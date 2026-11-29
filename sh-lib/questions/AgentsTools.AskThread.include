@@ -64,13 +64,13 @@ AgentsToolsAskAnsweringAccountsInto(){ ## variable, the ask's addressees
 
 ## Prints, space-separated, "<question ts>/<state>" for every OTHER question the thread of
 ## the question at <channel>:<question ts> has held. <state> is `open` while its record
-## waits, the epoch second it was closed at, or `closed` for a record closed before that
-## was stamped. AgentsSlackThreadAnswers.awk takes it as -v others: a reply with no
+## waits, the ts of the reply that answered it, else the epoch second it was closed at, or
+## `closed` for a record closed before that was stamped. AgentsSlackThreadAnswers.awk takes it as -v others: a reply with no
 ## question number answers the latest question posted above it, only while that one is
 ## still open. Prints nothing for a thread that has held one question.
 AgentsToolsAskThreadOthers(){ ## channel, question ts
 	local othChannel="$1" othTs="$2" othStore="$MMDAPP/.local/agents/pending"
-	local othFile othLine othThread="" othFileChannel othFileThread othFileTs othFileStatus othFileEpoch othFileSelf othList=""
+	local othFile othLine othThread="" othFileChannel othFileThread othFileTs othFileStatus othFileEpoch othFileAnswer othFileSelf othList=""
 	[ -n "$othChannel" ] && [ -n "$othTs" ] && [ -d "$othStore" ] || return 0
 	while IFS= read -r othFile ; do
 		[ -f "$othFile" ] || continue
@@ -89,7 +89,7 @@ AgentsToolsAskThreadOthers(){ ## channel, question ts
 	[ -n "$othThread" ] || return 0
 	while IFS= read -r othFile ; do
 		[ -f "$othFile" ] || continue
-		othFileChannel="" othFileTs="" othFileStatus="" othFileEpoch="" othFileSelf=""
+		othFileChannel="" othFileTs="" othFileStatus="" othFileEpoch="" othFileAnswer="" othFileSelf=""
 		while IFS= read -r othLine ; do
 			case "$othLine" in
 				'channel: '*) othFileChannel="${othLine#channel: }" ;;
@@ -98,6 +98,7 @@ AgentsToolsAskThreadOthers(){ ## channel, question ts
 				'revision-ts: '*) othFileTs="${othLine#revision-ts: }" ; [ "$othFileTs" != "$othTs" ] || othFileSelf=1 ;;
 				'status: '*) othFileStatus="${othLine#status: }" ;;
 				'resolved-epoch: '*) othFileEpoch="${othLine#resolved-epoch: }" ;;
+				'answer-ts: '*) othFileAnswer="${othLine#answer-ts: }" ;;
 				'# '*) break ;;
 			esac
 		done < "$othFile"
@@ -105,7 +106,7 @@ AgentsToolsAskThreadOthers(){ ## channel, question ts
 		if [ "$othFileStatus" = "reply-pending" ] ; then
 			othList="$othList $othFileTs/open"
 		else
-			othList="$othList $othFileTs/${othFileEpoch:-closed}"
+			othList="$othList $othFileTs/${othFileAnswer:-${othFileEpoch:-closed}}"
 		fi
 	done < <( LC_ALL=C grep -r -l -x -F --include='*.md' "thread-ts: $othThread" "$othStore" 2>/dev/null )
 	printf '%s\n' "${othList# }"

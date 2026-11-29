@@ -63,10 +63,19 @@ case "$1" in
 			resolved="$( DistroAgentsToolsResolveTarget "$target" "$memberName" )" && rc=0 || rc=$?
 			case "$rc" in
 				0)
-					channel="$( printf '%s\n' "$resolved" | sed -n 's/^CHANNEL=//p' )"
+					type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
+					DistroAgentsToolsResolvedField channel "$resolved" CHANNEL
 					local targetUserId=""
-					targetUserId="$( printf '%s\n' "$resolved" | sed -n 's/^USER_ID=//p' )" || targetUserId=""
-					threadTs="$( printf '%s\n' "$resolved" | sed -n 's/^THREAD_TS=//p' )"
+					DistroAgentsToolsResolvedField targetUserId "$resolved" USER_ID
+					DistroAgentsToolsResolvedField threadTs "$resolved" THREAD_TS
+					## A direct conversation whose party is the team bot is taken under the bot at once (AgentsToolsCommsSlackConversationPartyInto).
+					case "$memberName" in client-*) ;; *)
+						if [ "$identityAsBot" != "true" ] ; then
+							local reactPartyIdentity="" reactPartyOther=""
+							type AgentsToolsCommsSlackConversationPartyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include" || return 1
+							! AgentsToolsCommsSlackConversationPartyInto reactPartyIdentity reactPartyOther "$memberName" "$channel" || [ "$reactPartyIdentity" != bot ] || identityAsBot="true"
+						fi
+					;; esac
 				;;
 				## A session address that names nowhere: the resolver's own line, why and what to pass instead.
 				3)

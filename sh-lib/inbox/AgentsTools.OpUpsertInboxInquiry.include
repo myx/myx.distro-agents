@@ -207,7 +207,8 @@
 		fi
 		## ONE SUBJECT, ONE OPEN INQUIRY (the human-owner: match, then append): where the target's open inbox holds an inquiry from the same
 		## sender whose title shares 0.7 or more of its words with this one's, the new text is appended to it under a dated heading instead
-		## of a second item. Only an inquiry given whole by --from-file is matched.
+		## of a second item. Only an inquiry given whole by --from-file is matched. A queue request (`update-target:`) never merges, and
+		## nothing merges into one: the librarian's queue takes each request as one edit of one target, so a request appended to another is never applied.
 		local inquirySource="" inquiryAt=0 inquiryWord inquiryNewTitle="" inquirySame="" inquiryMerged="" inquiryFiledName=""
 		for inquiryWord in "$@" ; do
 			[ "$inquiryAt" = 1 ] && { inquirySource="$inquiryWord" ; break ; }
@@ -215,14 +216,14 @@
 		done
 		if [ -n "$inquirySource" ] && [ -f "$inquirySource" ] && [ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "$inquiryFrom" ] && [ -d "$MDAT_DATA_ROOT/inboxes/${1:-}/incoming" ] ; then
 			inquiryNewTitle="$( LC_ALL=C awk '/^# / { print substr( $0, 3 ) ; exit ; }' "$inquirySource" )"
-			[ -z "$inquiryNewTitle" ] || inquirySame="$( LC_ALL=C awk -v want="$inquiryNewTitle" -v from="$inquiryFrom" -v self="${2:-}" '
+			[ -z "$inquiryNewTitle" ] || inquirySame="$( LC_ALL=C awk -v want="$inquiryNewTitle" -v from="$inquiryFrom" -v self="${2:-}" -v target="$( LC_ALL=C awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { exit ; } index( $0, "update-target: " ) == 1 { print substr( $0, 16 ) ; exit ; }' "$inquirySource" )" '
 				function words( t, set,   n, i, w ) { t = tolower( t ) ; gsub( /[^a-z0-9]+/, " ", t ) ; n = split( t, w, " " ) ; for ( i = 1 ; i <= n ; i++ ) if ( length( w[i] ) > 2 ) set[w[i]] = 1 ; }
 				function jac(   k, i, u ) { i = 0 ; u = 0 ; for ( k in A ) { u++ ; if ( k in B ) i++ ; } ; for ( k in B ) if ( !( k in A ) ) u++ ; return u ? i / u : 0 ; }
 				BEGIN { words( want, A ) ; }
-				FNR == 1 { hdr = 0 ; fr = "" ; ty = "" ; name = FILENAME ; sub( /.*\//, "", name ) ; }
+				FNR == 1 { hdr = 0 ; fr = "" ; ty = "" ; ut = "" ; name = FILENAME ; sub( /.*\//, "", name ) ; }
 				/^---$/ { hdr++ ; next ; }
-				hdr == 1 && /^from: / { fr = substr( $0, 7 ) ; } hdr == 1 && /^type: / { ty = substr( $0, 7 ) ; }
-				hdr >= 2 && /^# / { if ( fr == from && ty == "inquiry" && name != self ) { delete B ; words( substr( $0, 3 ), B ) ; if ( jac() >= 0.7 ) { print name ; exit ; } ; } nextfile ; }
+				hdr == 1 && /^from: / { fr = substr( $0, 7 ) ; } hdr == 1 && /^type: / { ty = substr( $0, 7 ) ; } hdr == 1 && /^update-target: / { ut = substr( $0, 16 ) ; }
+				hdr >= 2 && /^# / { if ( fr == from && ty == "inquiry" && ut == "" && target == "" && name != self ) { delete B ; words( substr( $0, 3 ), B ) ; if ( jac() >= 0.7 ) { print name ; exit ; } ; } nextfile ; }
 			' "$MDAT_DATA_ROOT/inboxes/${1:-}/incoming/"inquiry-*.md 2> /dev/null )" || inquirySame=""
 			if [ -n "$inquirySame" ] ; then
 				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null

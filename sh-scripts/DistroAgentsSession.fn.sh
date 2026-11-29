@@ -65,6 +65,11 @@ DistroAgentsSessionMoved(){
 			return $?
 		;;
 
+		--dismiss-owed-reply)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OpDismissOwedReply.include"
+			return $?
+		;;
+
 		--wait-for-input)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include"
 			return $?

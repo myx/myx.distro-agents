@@ -439,8 +439,9 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: could not resolve a channel for target '$etpTarget'" >&2
 			set +e ; return 1
 		fi
-		etpChannel="$( printf '%s\n' "$etpResolved" | sed -n 's/^CHANNEL=//p' )"
-		etpThread="$( printf '%s\n' "$etpResolved" | sed -n 's/^THREAD_TS=//p' )"
+		type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
+		DistroAgentsToolsResolvedField etpChannel "$etpResolved" CHANNEL
+		DistroAgentsToolsResolvedField etpThread "$etpResolved" THREAD_TS
 
 		local etpDir=""
 		etpDir="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/mdat-event-track-post.XXXXXX" )" || {

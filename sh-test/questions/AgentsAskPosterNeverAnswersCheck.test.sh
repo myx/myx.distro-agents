@@ -13,7 +13,8 @@ rigAssert(){ ## what is asserted, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 )) ; fi
 }
 rigRoot(){ ## reactions annotations -- Q224's own post, with those reactions on it
-	printf '1794985734.592889 | U0C4JFNT4Q7 | %s [sender: magic-devops] :hammer_and_pick: *_magic-devops_* @nine5s (work-duty) → :mouse: *_magic-coordinator_* <@U0BSXNNF9FV>. # :question: Question Q224  **:pushpin: About** magic-devops, work-duty (12fbbdd4)\n' "$1"
+	## Each annotation stands behind one space, as the formatter writes it: two spaces open the message's own text, where a typed mark is no mark.
+	printf '1794985734.592889 | U0C4JFNT4Q7 |%s [sender: magic-devops] :hammer_and_pick: *_magic-devops_* @nine5s (work-duty) → :mouse: *_magic-coordinator_* <@U0BSXNNF9FV>. # :question: Question Q224  **:pushpin: About** magic-devops, work-duty (12fbbdd4)\n' "${1:+ $1}"
 }
 rigVerdict(){ ## reactions annotations, the reply lines after the root -- the verdict and its author, read with the team account among those that answer
 	{ rigRoot "$1" ; printf '%s' "$2" ; } \

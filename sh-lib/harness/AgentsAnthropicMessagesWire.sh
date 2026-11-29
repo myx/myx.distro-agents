@@ -200,7 +200,10 @@ AgentsWireRequestBody(){
 		exit 1
 	fi
 	bodyMessagesJson="$( IFS=, ; echo "[${harnessMessages[*]}]" )"
-	bodyOut='{"model":"'"$harnessModel"'","max_tokens":'"$harnessOutputTokens"',"stream":true,"cache_control":'"$agentsWireCacheControl"',"system":'"$bodySystem"',"tools":'"${agentsWireToolsJson%]}${harnessMcpToolsJson:-}"'],"tool_choice":{"type":"'"${harnessToolChoice:-auto}"'"},"messages":'"$bodyMessagesJson"
+	## A RUN WITH NO TOOLS (MDAT_HARNESS_TOOLS_OFF=yes, the plain agent) sends no tools and no tool choice; every other body is as it was.
+	bodyOut='{"model":"'"$harnessModel"'","max_tokens":'"$harnessOutputTokens"',"stream":true,"cache_control":'"$agentsWireCacheControl"',"system":'"$bodySystem"
+	[ "${MDAT_HARNESS_TOOLS_OFF:-}" = yes ] || bodyOut="$bodyOut"',"tools":'"${agentsWireToolsJson%]}${harnessMcpToolsJson:-}"'],"tool_choice":{"type":"'"${harnessToolChoice:-auto}"'"}'
+	bodyOut="$bodyOut"',"messages":'"$bodyMessagesJson"
 	[ -z "$harnessReasoningEffort" ] || bodyOut="$bodyOut"',"output_config":{"effort":"'"$harnessReasoningEffort"'"}'
 	## The effort none: the thinking off (AgentsHarnessEffortApply).
 	[ -z "${harnessThinkingOff:-}" ] || bodyOut="$bodyOut"',"thinking":{"type":"disabled"}'

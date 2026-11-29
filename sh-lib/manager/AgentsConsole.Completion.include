@@ -20,7 +20,7 @@ case "$1" in
 	--completion-agents)
 		shift
 		Agents --completion-all \
-		| grep '^\(DistroAgents\|Agents\).*.fn.sh$' \
+		| grep -E '^(DistroAgents|Agents).*.fn.sh$' \
 		| sort -u \
 		| sed 's:\.fn\.sh$::'
 		return 0

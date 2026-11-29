@@ -604,6 +604,8 @@ AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 		SessionTranscriptAppend) harnessResult="$( AgentsHarnessToolSessionTranscriptAppend "${harnessArgV_note}" )" ;;
 		ThisSession) harnessResult="$( AgentsHarnessToolThisSession "${harnessArgV_operation}" "${harnessArgV_message}" "${harnessArgV_address_to}" "${harnessArgV_routine}" "${harnessArgV_move}" )" ;;
 		CheckList) harnessResult="$( AgentsHarnessToolCheckList "$harnessFuncArgsRaw" )" ;;
+		## The plain agent (team-design item 14): the dispatch goes on stdin to the operation that starts it, and its answer is the result.
+		PlainAgent) harnessResult="$( printf '%s\n' "${harnessArgV_dispatch:-}" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --spawn-plain-agent --from-stdin ${harnessArgV_cli_preset:+--cli-preset "$harnessArgV_cli_preset"} ${harnessArgV_thinking:+--thinking "$harnessArgV_thinking"} ${harnessArgV_tools:+--tools "$harnessArgV_tools"} 2>&1 )" ;;
 		BatchTools) harnessResult="$( AgentsHarnessToolBatchTools "$harnessFuncArgsRaw" )" ;;
 		## The secondary tools (agentsFrontSecondary): one arm a name, so the population is read here as it is
 		## on the wire, and one handler for all of them, because their difference is the tool file's own name.

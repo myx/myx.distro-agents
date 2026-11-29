@@ -94,10 +94,11 @@ case "$1" in
 					deleteFailed=$(( deleteFailed + 1 ))
 					continue
 				fi
-				channel="$( printf '%s\n' "$resolved" | sed -n 's/^CHANNEL=//p' )"
+				type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
+				DistroAgentsToolsResolvedField channel "$resolved" CHANNEL
 				local targetUserId=""
-				targetUserId="$( printf '%s\n' "$resolved" | sed -n 's/^USER_ID=//p' )" || targetUserId=""
-				threadTs="$( printf '%s\n' "$resolved" | sed -n 's/^THREAD_TS=//p' )"
+				DistroAgentsToolsResolvedField targetUserId "$resolved" USER_ID
+				DistroAgentsToolsResolvedField threadTs "$resolved" THREAD_TS
 				if [ -z "$threadTs" ] ; then
 					printf 'DELETE_TARGET=%s\n' "$oneTarget"
 					printf '%s\n' DELETE_STATE=no-message-ts

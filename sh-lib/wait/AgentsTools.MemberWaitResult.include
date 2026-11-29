@@ -218,7 +218,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 
 		case "$waitOutcome" in
 			RECEIVED)
-				local waitHit waitHitIndex waitLastTs waitLastLines="" waitHitKind waitHitFile
+				local waitHit waitHitIndex waitLastTs waitLastLines="" waitHitKind waitHitFile waitHitLine
 				## EVERY MESSAGE CARRIES ITS REPLY ADDRESS (AgentsWaitReplyAddress.awk). One pass over the hits, before either printing
 				## path, writes the rendering this return prints: a channel, a direct conversation and a thread are served the same way,
 				## and a message shown without an address is the one answered at the top of a conversation, never in its thread.
@@ -366,6 +366,12 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 				for waitHit in $waitHits ; do
 					waitHitIndex="${waitHit%%=*}"
 					waitHitKind="${waitHit#*=}" ; waitHitKind="${waitHitKind%%:*}"
+					## AN ENDED TASK IS DELIVERED ONCE: the result that shows its end marks it in this wait's own state, and the process probe
+					## renders a marked task as nothing, so it never wakes a later wait again (AgentsWaitProbeProcess).
+					if [ "$waitHitKind" = process ] && [ -n "${waitStateDir:-}" ] && [ -d "$waitStateDir" ] ; then
+						waitHitLine="" ; { IFS= read -r waitHitLine < "$waitDir/now.$waitHitIndex" ; } 2> /dev/null || :
+						case "$waitHitLine" in 'State: FINISHED'*|'State: STOPPED'*|'State: CLOSED'*) : > "$waitStateDir/delivered.${waitHit#*=process:}" 2> /dev/null || : ;; esac
+					fi
 					case " $agentsWaitKindFloor " in
 						*" $waitHitKind "*)
 							if [ "$waitHitKind" = "chat" ] ; then

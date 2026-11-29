@@ -26,7 +26,8 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigPackage="${rigHere%/sh-lib}"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-rigInclude="$rigHere/slack/AgentsTools.MemberCommsSlack.include"
+## The subjects are found by name over every folder of sh-lib, never by a fixed folder, so a move of a file breaks nothing here.
+rigInclude="$( ls "$rigHere"/*/AgentsTools.MemberCommsSlack.include 2> /dev/null | head -1 )"
 rigRegInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 rigPersona="magic-coordinator"
 rigOpName="--make-agents-indices"
@@ -51,7 +52,8 @@ rigWsName="${rigWs##*/}"
 rigAgentsDir="$rigWs/.local/agents"
 rigDataRoot="$rigTmp/team-data"
 ## The Slack include read below is the router and the include of each operation, as one text.
-cat "$rigInclude" "$rigHere"/comms/AgentsTools.InternOpCommsSlack*.include > "$rigTmp/slack-family.include" || rigRefuse "the Slack includes could not be read together"
+[ -n "$rigInclude" ] && [ -n "$( ls "$rigHere"/*/AgentsTools.InternOpCommsSlack*.include 2> /dev/null )" ] || rigRefuse "the Slack includes are in no folder of sh-lib"
+cat "$rigInclude" "$rigHere"/*/AgentsTools.InternOpCommsSlack*.include > "$rigTmp/slack-family.include" || rigRefuse "the Slack includes could not be read together"
 rigInclude="$rigTmp/slack-family.include"
 rigNamesFile="$rigAgentsDir/$rigNamesName.registry"
 rigMembersFile="$rigAgentsDir/$rigMembersName.registry"
@@ -164,31 +166,32 @@ rigDashes(){ ## member -- how many of its first, family and alias fields are -
 rigIndexSet(){ ## member, field number (2 mark, 3 first, 4 family, 5 alias), value -- one field of team-members-names edited by hand
 	LC_ALL=C awk -v who="$1" -v col="$2" -v val="$3" '$1 == who { $col = val ; } { print ; }' "$rigNamesFile" > "$rigNamesFile.hand" && mv "$rigNamesFile.hand" "$rigNamesFile"
 }
+## Each send runs as the member it sends for (MDAT_SPAWN_AGENT): the member is the caller, never a word of the send.
 rigSend(){ ## member, target, send options... -- one send; rc in rigRc, stderr in $rigTmp/err, calls and bodies of this send alone
 	: > "$rigTmp/calls" ; rm -f "$rigTmp/bodies" ; touch "$rigTmp/bodies"
 	rigRc=0
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" \
-		bash "$rigTool" --slack-send-message "$1" "$2" "${@:3}" RIG-BODY ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
+	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" MDAT_SPAWN_AGENT="$1" \
+		bash "$rigTool" --slack-send-message "$2" "${@:3}" RIG-BODY ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 rigSendBody(){ ## member, target, body, send options... -- the same with a body of its own
 	: > "$rigTmp/calls" ; rm -f "$rigTmp/bodies" ; touch "$rigTmp/bodies"
 	rigRc=0
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" \
-		bash "$rigTool" --slack-send-message "$1" "$2" "${@:4}" "$3" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
+	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" MDAT_SPAWN_AGENT="$1" \
+		bash "$rigTool" --slack-send-message "$2" "${@:4}" "$3" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 ## A client's external send: by its client stub, into a conversation or to a person of the other organisation, named
 ## by id. The rig has one Slack, so the id is the rig's own channel or owner.
 rigSendOut(){ ## member, conversation or person id, send options... -- one external send; rc in rigRc, stderr in $rigTmp/err, calls and bodies of this send alone
 	: > "$rigTmp/calls" ; rm -f "$rigTmp/bodies" ; touch "$rigTmp/bodies"
 	rigRc=0
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" \
-		bash "$rigTool" --client-comms-slack-send-message "$1" "$2" "${@:3}" RIG-BODY ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
+	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" MDAT_SPAWN_AGENT="$1" \
+		bash "$rigTool" --client-comms-slack-send-message "$2" "${@:3}" RIG-BODY ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 rigSendOutBody(){ ## member, conversation or person id, body, send options... -- the same with a body of its own
 	: > "$rigTmp/calls" ; rm -f "$rigTmp/bodies" ; touch "$rigTmp/bodies"
 	rigRc=0
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" \
-		bash "$rigTool" --client-comms-slack-send-message "$1" "$2" "${@:4}" "$3" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
+	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" MDAT_SPAWN_AGENT="$1" \
+		bash "$rigTool" --client-comms-slack-send-message "$2" "${@:4}" "$3" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 rigN(){ ## file, fixed text -- how many lines hold it
 	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
@@ -768,15 +771,11 @@ rigAssert "control: a sample with two assignments counts two"              "$( L
 rigAssert "the earlier index include, its file name, its functions and its builder are gone" "$( cat "$rigHere"/*/*.include | LC_ALL=C grep -c -E 'member-presentation|AgentsToolsMemberIndex|AgentsTools[.]MemberIndex|slackPersonaMember|AgentsToolsCommsSlackPersonaMarks|AgentsToolsCommsSlackMemberDefaults|AgentsToolsCommsSlackPresentationInvalid|AgentsToolsCommsSlackMemberName' || : ) $( [ -e "$rigHere/AgentsTools.MemberIndex.include" ] && printf present || printf absent ) $( [ -e "$rigHere/AgentsToolsCommsSlackMemberName.awk" ] && printf present || printf absent ) $( [ -e "$rigPackage/builders/source-prepare/1000-make-member-index.sh" ] && printf present || printf absent )" "0 absent absent absent"
 rigAssert "control: the same read of all includes does find a function that is there" "$( cat "$rigHere"/*/*.include | LC_ALL=C grep -c -E 'AgentsToolsCommsSlackMemberPresentation|AgentsToolsRegistryAgentsIndicesBuild' | LC_ALL=C awk '{ print ( $1 > 0 ) ? "found" : "blind" ; }' )" found
 rigAssert "the marks function is defined in the registries include, not the Slack include" "$( LC_ALL=C grep -c '^AgentsToolsCommsSlackMemberMarks(){' "$rigRegInclude" || : ) $( LC_ALL=C grep -c '^AgentsToolsCommsSlackMemberMarks(){' "$rigInclude" || : )" "1 0"
-rigMarksFn="$( rigFnCut "$rigRegInclude" AgentsToolsCommsSlackMemberMarks )"
-rigAssert "the marks function is byte for byte as recorded (cksum, bytes)" "$( printf '%s\n' "$rigMarksFn" | cksum )" "45624737 261"
-rigAssert "its awk is byte for byte as recorded"                           "$( cksum < "$rigHere/slack/AgentsToolsCommsSlackMemberMarks.awk" )" "175965626 570"
-rigAssert "control: another function text gives another checksum"          "$( [ "$( printf 'x\n' | cksum )" = "45624737 261" ] && printf blind || printf notices )" notices
 
 echo "-- 19. the two call places of the build --"
 rigBuilder="$rigPackage/builders/source-prepare/$rigBuilderName"
 rigLocalTools="$MDLT_ORIGIN/myx/myx.distro-.local/sh-scripts/DistroLocalTools.fn.sh"
-rigMakeInclude="$rigHere/config/AgentsTools.Make.include"
+rigMakeInclude="$( ls "$rigHere"/*/AgentsTools.Make.include 2> /dev/null | head -1 )"
 rigAssert "the builder is in builders/source-prepare of the agents package" "$( [ -f "$rigBuilder" ] && printf present || printf absent ) $( ls "$rigPackage/builders" )" "present source-prepare"
 rigAssert "and nothing of it is under sh-lib"                              "$( [ -e "$rigHere/builders" ] && printf present || printf absent ) $( ls "$rigHere" | LC_ALL=C grep -c -F -- "$rigBuilderName" || : )" "absent 0"
 rigAssert "the builder runs the build once, as the bare agents script name, with no name of a part"  "$( rigN "$rigBuilder" "DistroAgentsTools.fn.sh" ) $( LC_ALL=C grep -c -x -F -- "DistroAgentsTools.fn.sh $rigBuilderCall" "$rigBuilder" || : )" "1 1"

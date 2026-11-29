@@ -59,6 +59,12 @@ DistroAgentsDispatcherMoved(){
 			return $?
 		;;
 
+		## The plain agent (team-design item 14): one dispatch to a model with no member loaded, its answer the result of the call.
+		--spawn-plain-agent)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.OpSpawnPlainAgent.include"
+			return $?
+		;;
+
 		## The runs this session may see: the executor's own front, AgentExecutorTools.fn.sh.
 		--list-session-runs)
 			echo "$MDSC_CMD: $1 moved to AgentExecutorTools.fn.sh $1 -- this name still works" >&2

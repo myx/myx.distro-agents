@@ -337,3 +337,15 @@ DistroAgentsToolsResolveTargetFresh(){ ## address, acting member (optional)
 	[ -z "$sessionParent" ] || printf 'PARENT_SESSION_ID=%s\n' "$sessionParent"
 	return 0
 }
+
+## ONE FIELD OF THE RESOLVER'S ANSWER (CHANNEL, USER_ID, THREAD_TS), into the variable, by the shell: no process. Empty where the
+## answer holds no such line. An eval sets the empty value, since printf -v leaves an empty result unassigned in bash 3.2.
+DistroAgentsToolsResolvedField(){ ## variable, the answer, the field name
+	local fieldText=$'\n'"$2"
+	case "$fieldText" in
+		*$'\n'"$3="*) fieldText="${fieldText#*$'\n'"$3="}" ; fieldText="${fieldText%%$'\n'*}" ;;
+		*) fieldText="" ;;
+	esac
+	[ -z "$fieldText" ] || { printf -v "$1" '%s' "$fieldText" ; return 0 ; }
+	eval "$1=''"
+}

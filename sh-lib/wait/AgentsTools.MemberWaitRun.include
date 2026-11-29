@@ -462,7 +462,9 @@
 					AgentsWaitChatCommit "$roundTarget" "$memberName" "$waitDir/now.$roundIndex.newest"
 				fi
 				if [ ! -f "$waitDir/base.$roundIndex" ] ; then
-					if [ "$waitBaselineMode" = "empty" ] || case " $agentsWaitKindEmptyBaseline " in *" $roundKind "*) true ;; *) false ;; esac ; then
+					## A task that had already ended when the wait began arrives at once: its delivered marker keeps it from arriving again.
+					if [ "$waitBaselineMode" = "empty" ] || case " $agentsWaitKindEmptyBaseline " in *" $roundKind "*) true ;; *) false ;; esac \
+						|| { [ "$roundKind" = "process" ] && LC_ALL=C grep -q -E -e '^State: (FINISHED|STOPPED|CLOSED)' "$waitDir/now.$roundIndex" 2> /dev/null ; } ; then
 						: > "$waitDir/base.$roundIndex"
 					else
 						cp "$waitDir/now.$roundIndex" "$waitDir/base.$roundIndex" 2>/dev/null || : > "$waitDir/base.$roundIndex"
@@ -479,9 +481,10 @@
 					continue
 				fi
 
-				## Every source is scanned and every changed one is returned. An empty rendering of an arrivals-only or Slack source is no arrival.
+				## Every source is scanned and every changed one is returned. An empty rendering of an arrivals-only, Slack or process source is no
+				## arrival: a process renders empty only once its end was delivered (AgentsWaitProbeProcess).
 				if ! AgentsWaitSameFile "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" \
-					&& { LC_ALL=C grep -q '[^[:space:]]' "$waitDir/now.$roundIndex" 2> /dev/null || case " $agentsWaitKindEmptyBaseline slack " in *" $roundKind "*) false ;; *) true ;; esac ; } \
+					&& { LC_ALL=C grep -q '[^[:space:]]' "$waitDir/now.$roundIndex" 2> /dev/null || case " $agentsWaitKindEmptyBaseline slack process " in *" $roundKind "*) false ;; *) true ;; esac ; } \
 					&& case " $agentsWaitKindArrivalsOnly " in
 						*" $roundKind "*) LC_ALL=C awk 'FILENAME == ARGV[1] { seen[$0] = 1 ; next ; } !( $0 in seen ) { added = 1 ; exit ; } END { exit !added ; }' "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" ;;
 						*) true ;;

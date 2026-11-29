@@ -378,6 +378,19 @@ case "$1" in
 			esac
 			[ -z "$mcpRootSessionId" ] || export MDAT_SPAWN_SESSION_ID="$mcpRootSessionId"
 		fi
+		## THE ROOT SESSION'S OWN SANDBOX, as a spawn's is handed in: the session's folder of the spawned store, which holds its run record,
+		## with the input/ and output/ a mint or an adopt made there (AgentsToolsRootSessionRecord). The harness reads it as it reads a
+		## spawn's, so the session's Edit and Write reach its output/ with no grant. Set only where none is set and both folders are real.
+		if [ -n "$mcpRootSessionId" ] && [ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
+			type AgentsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
+			AgentsSpawnedStoreDirInto mcpRootSandbox "${MMDAPP:-}" || mcpRootSandbox=""
+			mcpRootSandbox="${mcpRootSandbox:+$mcpRootSandbox/$mcpRootSessionId}"
+			if [ -n "$mcpRootSandbox" ] && [ -d "$mcpRootSandbox/input" ] && [ ! -L "$mcpRootSandbox/input" ] && [ -d "$mcpRootSandbox/output" ] && [ ! -L "$mcpRootSandbox/output" ] && [ ! -L "$mcpRootSandbox" ] ; then
+				export MDAT_SPAWN_SANDBOX_ROOT="$mcpRootSandbox"
+				MDAT_SPAWN_SANDBOX_ROOT_REAL="$( cd "$mcpRootSandbox" 2> /dev/null && pwd -P )" || MDAT_SPAWN_SANDBOX_ROOT_REAL=""
+				export MDAT_SPAWN_SANDBOX_ROOT_REAL
+			fi
+		fi
 		## The member the session runs as, read from its own folder: the environment answers only when it recorded none.
 		mcpRootSessionMember=''
 		if [ -n "$mcpRootSessionId" ] ; then
@@ -402,67 +415,64 @@ case "$1" in
 			esac
 			if [ -n "$mcpClientSession" ] && [ -z "$mcpRootSessionId" ] ; then export MDAT_SPAWN_SESSION_ID="$mcpClientSession" ; fi
 		fi
-		## Its own request directory: requests are parsed in parallel now, so one shared
-		## req/ would hand this request the next one's fields.
-		if ! mkdir -p "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ" ; then
-			printf '%s\n' "$MDSC_CMD: mcp-request: ⛔ ERROR: cannot create request scratch directory, skipping one message" >&2
-			return 1
-		fi
-
 		## The message, read by the shell whole, its trailing newlines dropped as a command substitution of cat dropped them: no process a call.
 		mcpLine="" ; IFS= read -r -d '' mcpLine || :
 		while [ "${mcpLine%$'\n'}" != "$mcpLine" ] ; do mcpLine="${mcpLine%$'\n'}" ; done
-		printf '%s\n' "$mcpLine" | LC_ALL=C awk -v outDir="$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonParseRequest.awk"
+		## THE FIELDS, one `<field><TAB><value>` line each, decoded into mcpReq_<field> by the shell: no folder and no file a request.
+		## An empty value is never decoded, since printf -v leaves an empty result unassigned in bash 3.2; a name that is no variable name is passed over.
+		while IFS=$'\t' read -r mcpFieldName mcpFieldValue ; do
+			case "$mcpFieldName" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) continue ;; esac
+			[ -z "$mcpFieldValue" ] || printf -v mcpFieldValue '%b' "$mcpFieldValue"
+			eval "mcpReq_$mcpFieldName=\"\$mcpFieldValue\""
+		done < <( printf '%s\n' "$mcpLine" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonParseRequest.awk" )
 
 		mcpMethod='' ; mcpId='' ; mcpToolName=''
-		[ ! -f "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/method" ] || IFS= read -r mcpMethod < "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/method" || true
-		[ ! -f "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/tool_name" ] || IFS= read -r mcpToolName < "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/tool_name" || true
-		[ ! -f "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/has_id" ] || IFS= read -r mcpId < "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/id" || true
-		## EACH ARGUMENT FILE IS READ BY THE SHELL, by name, into its variable: no process per argument (call-path audit row 8). The
-		## trailing newlines go, as a command substitution of cat took them, and the lines inside a script stay. A file that is not
-		## there reads as empty.
-		AgentsMcpArgRead(){ ## variable name, file
-			local argRead=""
-			if [ -f "$2" ] ; then IFS= read -r -d '' argRead < "$2" || : ; fi
+		mcpMethod="${mcpReq_method:-}" ; mcpMethod="${mcpMethod%%$'\n'*}"
+		mcpToolName="${mcpReq_tool_name:-}" ; mcpToolName="${mcpToolName%%$'\n'*}"
+		[ -z "${mcpReq_has_id:-}" ] || { mcpId="${mcpReq_id:-}" ; mcpId="${mcpId%%$'\n'*}" ; }
+		## EACH ARGUMENT IS TAKEN FROM ITS FIELD BY THE SHELL, by name, into its variable: no process per argument (call-path audit row 8).
+		## The trailing newlines go, as a command substitution of cat took them, and the lines inside a script stay. A field that is
+		## not there reads as empty.
+		AgentsMcpArgRead(){ ## variable name, field variable (mcpReq_<field>)
+			local argRead="${!2:-}"
 			while [ "${argRead%$'\n'}" != "$argRead" ] ; do argRead="${argRead%$'\n'}" ; done
 			eval "$1=\"\$argRead\""
 		}
-		AgentsMcpArgRead mcpScript "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_command"
+		AgentsMcpArgRead mcpScript mcpReq_arg_command
 		## Optional per-call workspace override; empty means this server has its own MMDAPP, unchanged.
-		AgentsMcpArgRead mcpWorkspace "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_workspace"
-		AgentsMcpArgRead mcpTimeout "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_timeout"
-		AgentsMcpArgRead mcpBackground "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_background"
-		AgentsMcpArgRead mcpJob "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_job"
-		AgentsMcpArgRead mcpAction "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_action"
-		AgentsMcpArgRead mcpMergeStderr "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_merge_stderr"
-		AgentsMcpArgRead mcpTimeoutAction "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_timeout_action"
+		AgentsMcpArgRead mcpWorkspace mcpReq_arg_workspace
+		AgentsMcpArgRead mcpTimeout mcpReq_arg_timeout
+		AgentsMcpArgRead mcpBackground mcpReq_arg_background
+		AgentsMcpArgRead mcpJob mcpReq_arg_job
+		AgentsMcpArgRead mcpAction mcpReq_arg_action
+		AgentsMcpArgRead mcpMergeStderr mcpReq_arg_merge_stderr
+		AgentsMcpArgRead mcpTimeoutAction mcpReq_arg_timeout_action
 		## The own arguments of RootSession: the operation, and for adopt the id and the token mint printed.
-		AgentsMcpArgRead mcpRootSessionOp "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_operation"
-		AgentsMcpArgRead mcpRootSessionGiven "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_session"
-		AgentsMcpArgRead mcpRootSessionToken "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_token"
+		AgentsMcpArgRead mcpRootSessionOp mcpReq_arg_operation
+		AgentsMcpArgRead mcpRootSessionGiven mcpReq_arg_session
+		AgentsMcpArgRead mcpRootSessionToken mcpReq_arg_token
 		## Its own name: mcpRootSessionMember is the member the session recorded, which the gate below decides for.
-		AgentsMcpArgRead mcpRootSessionMemberArg "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_member"
+		AgentsMcpArgRead mcpRootSessionMemberArg mcpReq_arg_member
 		## Out of the same parse, read here before the request folder goes (below): the tool arguments as the request's own bytes,
 		## for a served tool or a batch that takes them whole, and the progress token of a Wait or an ask (call-path audit row 14).
-		AgentsMcpArgRead mcpToolArgs "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arguments_raw"
+		AgentsMcpArgRead mcpToolArgs mcpReq_arguments_raw
 		mcpProgressToken=''
-		[ ! -f "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/progress_token" ] || IFS= read -r mcpProgressToken < "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/progress_token" || mcpProgressToken=''
+		mcpProgressToken="${mcpReq_progress_token:-}" ; mcpProgressToken="${mcpProgressToken%%$'\n'*}"
 		## Where a script's stderr goes: 1 is the result (the default), 4 is the daemon side. Only an explicit false moves it.
 		mcpStderrFd=1
 		[ "false" != "$mcpMergeStderr" ] || mcpStderrFd=4
-		## A secondary tool call: the operation, and its own positional args, parsed into files
+		## A secondary tool call: the operation, and its own positional args, parsed into fields
 		## by AgentsMcpJsonParseRequest.awk (arg_operation, arg_args_<n>).
-		AgentsMcpArgRead mcpSecondaryOp "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_operation"
-		AgentsMcpArgRead mcpSecondaryArgsCount "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_args_count"
+		AgentsMcpArgRead mcpSecondaryOp mcpReq_arg_operation
+		AgentsMcpArgRead mcpSecondaryArgsCount mcpReq_arg_args_count
 		case "$mcpSecondaryArgsCount" in ''|*[!0123456789]*) mcpSecondaryArgsCount=0 ;; esac
 		mcpSecondaryArgs=()
 		mcpSecondaryAt=0
 		while [ "$mcpSecondaryAt" -lt "$mcpSecondaryArgsCount" ] ; do
-			AgentsMcpArgRead mcpSecondaryArg "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ/arg_args_$mcpSecondaryAt"
+			AgentsMcpArgRead mcpSecondaryArg "mcpReq_arg_args_$mcpSecondaryAt"
 			mcpSecondaryArgs+=( "$mcpSecondaryArg" )
 			mcpSecondaryAt=$(( mcpSecondaryAt + 1 ))
 		done
-		rm -rf "$mcpScratchRoot/req.$AGENTS_MCP_REQ_SEQ"
 
 		## The tool list is the run's, rendered once when the server started (AgentsTools.McpToolList.include) into tools.d: tools/list reads it whole, and
 		## a call tests its name against the served piece, so a call reads none of the list. A server reached through another one serves `execute` only.

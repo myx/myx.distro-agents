@@ -2,6 +2,7 @@
 ## The apply tool (W2, DistroAgentsTesting.fn.sh --apply-tool) against a throwaway rig: the four beats mark, level, plan and
 ## apply, and the faults the tool refuses. Each scenario runs the operation in its own bash, on a rig whose repository is
 ## OUTSIDE the workspace it runs in, one repository per call. Nothing touches a real tree; the lock lives under the rig.
+## A file on live keeps its own mode through an apply: an executable one stays executable though its scratch copy lost the bit.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh"
@@ -134,6 +135,12 @@ rigAssert "each applied file is named by its absolute path, and read back" \
 	"$( LC_ALL=C grep -c -x -F "read-back: $rigLiveD/a.sh, cmp clean against the staged file" "$rigTmp/base.out" ):$( LC_ALL=C grep -c -x -F "read-back: $rigLiveD/b.txt, cmp clean against the staged file" "$rigTmp/base.out" )" 1:1
 rigAssert "and the put line names that path too" \
 	"$( LC_ALL=C grep -c -x -F "put in place (base): myx/p/d/a.sh -> $rigLiveD/a.sh" "$rigTmp/base.out" )" 1
+
+echo "-- live at its base keeps its own mode --"
+rigFresh ; chmod 755 "$rigLiveD/a.sh" "$rigBaseD/a.sh" ; chmod 644 "$rigMineD/a.sh"
+rigOp "$rigTmp/mode.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "the executable file on live is still executable, its new text in place" "$( [ -x "$rigLiveD/a.sh" ] && printf executable || printf plain ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "executable:1"
+rigAssert "control: the plain file on live stays plain" "$( [ -x "$rigLiveD/b.txt" ] && printf executable || printf plain )" plain
 
 echo "-- live moved on a line far from this work's: the merge is made now, the other's hunk stays --"
 rigFresh ; sed 's/^seven$/seven THEIRS/' "$rigLiveD/a.sh" > "$rigTmp/x" && mv "$rigTmp/x" "$rigLiveD/a.sh"

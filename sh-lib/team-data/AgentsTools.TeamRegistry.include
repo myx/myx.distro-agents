@@ -140,12 +140,12 @@ AgentsToolsTeamMemberIndexText(){ ## workspace
 ## first, from the member set root MDAT_SKILLSET_ROOT names, then, for every name not already
 ## listed, another workspace's row from the shared registry -- the member's home
 ## (member-homes.registry, AgentsTools.MemberHomes.include), else the row whose kind is
-## source-symlink (the workspace holding that member's source), else the first. Read at the
+## source-symlink (the workspace holding that member's source), else the first, of the rows whose folder is on this machine. Read at the
 ## point of use by a reader that names members of other workspaces (routing, a spawn, the
 ## client sweeps); never written into a workspace. Each name once.
 AgentsToolsTeamMemberDirectoryText(){
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
-	local directoryRoot="" directoryShared directoryHomes directoryEntry
+	local directoryRoot="" directoryShared directoryHomes directoryEntry directoryFolder
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto directoryRoot "${MMDAPP:-}"
 	directoryShared="${HOME:-}/.agents/magic-team/members.registry"
@@ -167,7 +167,18 @@ AgentsToolsTeamMemberDirectoryText(){
 			[ -d "$directoryEntry" ] && [ "${directoryEntry##*/}" != trash ] || continue
 			printf '%s\t%s\n' "${directoryEntry##*/}" "$directoryEntry"
 		done
-	) "$directoryHomes" "$directoryShared"
+	) "$directoryHomes" <(
+		## A ROW COUNTS ONLY WHERE ITS FOLDER IS ON THIS MACHINE: a workspace moved or a volume unmounted leaves its rows in the shared
+		## registry, and the first row of a member may be one of them while a later row is real. A builtin test a row, no process.
+		## Inside this substitution a case pattern opens with its own paren, and no comment holds a quote mark.
+		while IFS= read -r directoryEntry || [ -n "$directoryEntry" ] ; do
+			case "$directoryEntry" in (*$'\t'*$'\t'*$'\t'*$'\t'*) ;; (*) continue ;; esac
+			## The folder is the fifth field: the first four are taken off, and anything after a fifth tab with them.
+			directoryFolder="${directoryEntry#*$'\t'}" ; directoryFolder="${directoryFolder#*$'\t'}" ; directoryFolder="${directoryFolder#*$'\t'}" ; directoryFolder="${directoryFolder#*$'\t'}"
+			[ -d "${directoryFolder%%$'\t'*}" ] || continue
+			printf '%s\n' "$directoryEntry"
+		done < "$directoryShared"
+	)
 }
 
 ## One member's directory, from AgentsToolsTeamMemberDirectoryText: this workspace's own

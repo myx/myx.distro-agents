@@ -24,6 +24,8 @@
 ##   9. the call itself returns while the process it started still runs: a caller that reads the call's result
 ##      through a capture pipe, and keeps a descriptor at 10 on that pipe, is handed back in seconds while the
 ##      process runs on -- a call that waited for the process would hold for that process's whole life
+##  10. a process that had already ended when the wait began arrives at once, with its end, and once only: the
+##      wait after it brings nothing more from that source
 ## The rig is a workspace of its own, under the scratch of this one, with its own MMDAPP and a member the
 ## served identity resolves; the package under it is the one at the origin, never a copy. Every call is
 ## bounded by its own alarm, and the check itself needs no endpoint, no credential and no network.
@@ -325,6 +327,21 @@ rigAssert "the call returns while the process it started still runs: it did not 
 rigCall Bash "{\"handle\":\"$rigHandle10\",\"stop\":true}" "$rigSession10" stop10
 rigAssert "the process the call returned from is the one its handle stops: the caller was handed a live process, not a dead one" \
 	"$( rigSaid 'PROCESS-RESULT: CLOSED' stop10 ):$( rigStillRuns "$rigPid10" )" "1:gone"
+
+## ---- 10. a process that ended before the wait began arrives at once, and once ----
+echo "-- 10. a process that had already ended when the wait began arrives at once, and once only --"
+rigSession11="rig-detached-ended-before"
+rigStart "$rigSession11" 'echo RIG-ENDED-BEFORE' start11
+rigHandle11="$( rigHandle start11 )"
+rigEndRc=0 ; rigAwaitEnd "$rigSession11" "$rigHandle11" read11 || rigEndRc=$?
+rigAssert "control: the process has ended before any wait looks at it" "$rigEndRc:$( rigSaid '>RIG-ENDED-BEFORE' read11 )" "0:1"
+rigCall Wait "{\"sources\":\"process:$rigHandle11\",\"timeout\":20}" "$rigSession11" watch11a
+rigAssert "the first wait returns at once with the end it found, not at its timeout" \
+	"$( rigHead watch11a ):$( rigSaid "# arrived on: process:$rigHandle11" watch11a ):$( rigSaidRe '^State: FINISHED' watch11a )" \
+	"WAIT-RESULT: RECEIVED:1:1"
+rigCall Wait '{"mode":"continue","timeout":3}' "$rigSession11" watch11b
+rigAssert "the wait after it brings nothing more from that source: the end arrived once" \
+	"$( rigSaidRe '^WAIT-RESULT: TIMEOUT' watch11b ):$( rigSaidRe '^State: FINISHED' watch11b )" "1:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DETACHED PROCESS WAIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -1,6 +1,7 @@
 #!/usr/bin/env awk
 
-# One single-line JSON-RPC message on stdin -> one file per field under -v outDir.
+# One single-line JSON-RPC message on stdin -> one `<field><TAB><value>` line per field on stdout, no file: a value's
+# backslash, newline and tab are written \\, \n and \t, for the reader's printf %b to give back.
 # Caller must set LC_ALL=C for byte safety. Emitted field names: see MAGIC.md.
 
 # Must be a real 0: "" would build "arg_env_name_" with no index.
@@ -91,37 +92,53 @@ function parseString(   c, out, hex, code, hex2, code2, cp) {
 	return out
 }
 
-function emitLeaf(path, raw, val,   f, idx, argName) {
-	if (path == "method") { f = outDir "/method"; print val > f; close(f); }
-	else if (path == "id") {
-		f = outDir "/id"; print raw > f; close(f)
-		f = outDir "/has_id"; print "1" > f; close(f)
+# A field, one line. Each backslash, newline and tab is found by index(), a literal match on every awk, and the run before it
+# copied whole: a bracket expression and gsub read a backslash differently between awks.
+function emitField(name, v,   out, at, atNl, atTab, ch) {
+	out = ""
+	while (1) {
+		at = index(v, "\\") ; atNl = index(v, "\n") ; atTab = index(v, "\t")
+		if (atNl && (!at || atNl < at)) at = atNl
+		if (atTab && (!at || atTab < at)) at = atTab
+		if (!at) break
+		ch = substr(v, at, 1)
+		out = out substr(v, 1, at - 1) (ch == "\\" ? "\\\\" : (ch == "\n" ? "\\n" : "\\t"))
+		v = substr(v, at + 1)
 	}
-	else if (path == "params.name") { f = outDir "/tool_name"; print val > f; close(f); }
-	else if (path == "params.uri") { f = outDir "/uri"; print val > f; close(f); }
-	else if (path == "params.requestId") { f = outDir "/cancel_request_id"; print raw > f; close(f); }
-	else if (path == "params._meta.progressToken") { f = outDir "/progress_token"; print raw > f; close(f); }
-	else if (path == "params.clientInfo.name") { f = outDir "/client_name"; print val > f; close(f); }
-	else if (path == "params.clientInfo.version") { f = outDir "/client_version"; print val > f; close(f); }
-	else if (path == "params.clientInfo.sessionId") { f = outDir "/client_session"; print val > f; close(f); }
-	else if (path == "params.arguments.args.__count") { f = outDir "/arg_args_count"; print val > f; close(f); }
+	print name "\t" out v
+}
+
+function emitLeaf(path, raw, val,   f, idx, argName) {
+	if (path == "method") { emitField("method", val); }
+	else if (path == "id") {
+		emitField("id", raw);
+		emitField("has_id", "1");
+	}
+	else if (path == "params.name") { emitField("tool_name", val); }
+	else if (path == "params.uri") { emitField("uri", val); }
+	else if (path == "params.requestId") { emitField("cancel_request_id", raw); }
+	else if (path == "params._meta.progressToken") { emitField("progress_token", raw); }
+	else if (path == "params.clientInfo.name") { emitField("client_name", val); }
+	else if (path == "params.clientInfo.version") { emitField("client_version", val); }
+	else if (path == "params.clientInfo.sessionId") { emitField("client_session", val); }
+	else if (path == "params.arguments.args.__count") { emitField("arg_args_count", val); }
 	else if (index(path, "params.arguments.args.") == 1) {
 		idx = substr(path, length("params.arguments.args.") + 1)
-		f = outDir "/arg_args_" idx; print val > f; close(f)
+		emitField("arg_args_" idx, val);
 	}
 	else if (index(path, "params.arguments.env.") == 1) {
 		idx = substr(path, length("params.arguments.env.") + 1)
 		if (idx ~ /^[A-Za-z_][A-Za-z0-9_]*$/) {
-			f = outDir "/arg_env_name_" envEntryCount; print idx > f; close(f)
-			f = outDir "/arg_env_val_" envEntryCount; print val > f; close(f)
+			emitField("arg_env_name_" envEntryCount, idx);
+			emitField("arg_env_val_" envEntryCount, val);
 			envEntryCount++
-			f = outDir "/arg_env_count"; print envEntryCount > f; close(f)
+			emitField("arg_env_count", envEntryCount);
 		}
 	}
-	# The name becomes a filename, so the env gate above applies to every argument alike.
+	# The name becomes a shell variable name, so the env gate above applies to every argument alike.
 	else if (index(path, "params.arguments.") == 1) {
 		argName = substr(path, length("params.arguments.") + 1)
-		if (argName ~ /^[A-Za-z_][A-Za-z0-9_]*$/) { f = outDir "/arg_" argName; print val > f; close(f); }
+		if (argName ~ /^[A-Za-z_][A-Za-z0-9_]*$/) { emitField("arg_" argName, val); }
 		else print "# myx.distro agentMcp: argument dropped, name is not [A-Za-z_][A-Za-z0-9_]*: " argName > "/dev/stderr"
 	}
 }
@@ -139,7 +156,7 @@ function parseValue(path,   c, startp, val, raw, f) {
 		parseObject(path)
 		# The tool arguments as the bytes of the request, for a served tool that takes them whole (call-path audit row 14):
 		# already escaped for JSON, so the reader hands them over unchanged.
-		if (path == "params.arguments") { f = outDir "/arguments_raw"; print substr(s, startp, p - startp) > f; close(f); }
+		if (path == "params.arguments") { emitField("arguments_raw", substr(s, startp, p - startp)); }
 	} else if (c == "[") {
 		parseArray(path)
 	} else if (c == "t") {

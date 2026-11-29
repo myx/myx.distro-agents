@@ -286,7 +286,8 @@ rigSequence "$rigWireFile" "$rigWs" \
 	"{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"CheckList\",\"arguments\":$rigListJson}}" \
 	'{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"Wait","arguments":{"timeout":2}}}' \
 	'{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"Skill","arguments":{"name":"rig-skill","file":"SKILL.md"}}}' \
-	'{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"execute","arguments":{"command":"printf \"%s\\n\" \"${MDAT_SPAWN_SESSION_ID:-none}\""}}}' > /dev/null
+	'{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"execute","arguments":{"command":"printf \"%s\\n\" \"${MDAT_SPAWN_SESSION_ID:-none}\""}}}' \
+	'{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"execute","arguments":{"command":"printf \"%s\\n\" \"${MDAT_SPAWN_SANDBOX_ROOT:-none}\""}}}' > /dev/null
 rigInit="$( rigReply "$rigWireFile" 1 )"
 [ "$( rigAnswered "$rigInit" )" = yes ] || {
 	echo "-- the server answered no initialize, so its stderr follows --" >&2
@@ -360,6 +361,14 @@ rigAssert "Skill read the skillset file" "$( rigHolds "$rigSkillText" 'RIG-SKILL
 rigAssert "an execute call runs with the session in its environment" \
 	"$( rigLine "$( rigText "$rigExecAnswer" )" "$rigSession" )" yes
 
+## S1, the sandbox: the mint gave the session its own, as a spawn has one -- input/ and output/ in its folder of the spawned
+## store -- and the next calls run with it named.
+rigSandbox="$rigWs/.local/agents/spawned/$rigSession"
+rigAssert "the mint made the session's sandbox, input/ and output/ beside its record" \
+	"$( [ -d "$rigSandbox/input" ] && [ -d "$rigSandbox/output" ] && printf yes || printf no )" yes
+rigAssert "a call after the mint runs with that sandbox named" \
+	"$( rigText "$( rigReply "$rigWireFile" 9 )" | LC_ALL=C grep -c -x -E ".*/\.local/agents/spawned/$rigSession" )" 1
+
 ## S2 again, from the other side: none of it needed a console, a spawn record or a thread.
 rigAssert "no console run: the workspace holds no spawn record" "$( rigSpawnRecords "$rigWs" )" 0
 rigAssert "no session thread was opened" "$( [ ! -e "$( rigSessionDir "$rigWs" "$rigSession" )/session.thread" ] && printf yes || printf no )" yes
@@ -367,6 +376,21 @@ rigAssert "no Slack message was posted by the calls" "$( rigCount "$rigSlack/cal
 rigAssert "no board item was written" "$( find "$rigWs" -path '*/board/*' -type f 2> /dev/null | LC_ALL=C grep -c . )" 0
 rigAssert "the calls wrote into the session folder only, as their own session record" \
 	"$( [ -f "$( rigSessionDir "$rigWs" "$rigSession" )/root-session.token" ] && printf yes || printf no )" yes
+
+## ---- S1, the sandbox written: a new server adopts the session, writes its output/, and no other session's ----
+echo "-- S1: the adopted session writes its own sandbox output/, and no other session's --"
+rigWireAdopt="$rigTmp/with-session-adopt.wire"
+mkdir -p "$rigWs/.local/agents/spawned/rig-other/input" "$rigWs/.local/agents/spawned/rig-other/output" || rigRefuse "cannot make the other session's sandbox"
+rigSequence "$rigWireAdopt" "$rigWs" \
+	'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+	"{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"RootSession\",\"arguments\":{\"operation\":\"adopt\",\"session\":\"$rigSession\",\"token\":\"$rigToken\"}}}" \
+	"{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"Write\",\"arguments\":{\"file_path\":\"$rigSandbox/output/rig-own.txt\",\"content\":\"RIG-OWN\\n\"}}}" \
+	"{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"Write\",\"arguments\":{\"file_path\":\"$rigWs/.local/agents/spawned/rig-other/output/rig-other.txt\",\"content\":\"RIG-OTHER\\n\"}}}" > /dev/null
+rigAssert "the adopt answered, not an error" "$( rigAnswered "$( rigReply "$rigWireAdopt" 2 )" ):$( rigIsError "$( rigReply "$rigWireAdopt" 2 )" )" yes:no
+rigAssert "THE SESSION WRITES ITS OWN SANDBOX output/ WITH NO GRANT" \
+	"$( rigIsError "$( rigReply "$rigWireAdopt" 3 )" ):$( cat "$rigSandbox/output/rig-own.txt" 2> /dev/null )" no:RIG-OWN
+rigAssert "and not the output/ of another session" \
+	"$( rigHolds "$( rigText "$( rigReply "$rigWireAdopt" 4 )" )" 'not in the allowed write-root set' ):$( [ -e "$rigWs/.local/agents/spawned/rig-other/output/rig-other.txt" ] && printf written || printf none )" yes:none
 
 ## ---- S3: with no session, the floor is the same and execution is today's ----
 echo "-- S3: a server carrying no session lists the same tools and refuses at execution --"

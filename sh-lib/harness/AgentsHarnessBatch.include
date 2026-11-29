@@ -121,6 +121,11 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 		AgentsHarnessCheckListAppend
 		return 0
 	fi
+	## One item of the caller's own list, changed in place: the operation's own file, read only on this branch.
+	if [ -n "${harnessArgV_item:-}" ] || AgentsHarnessArgFind item ; then
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckListItem.include" || return 1
+		return 0
+	fi
 	if ! AgentsHarnessArgFind todos.__count ; then
 		## A value that is there and is no list is told apart from no value at all, which reads.
 		while [ "$todoPathNo" -lt "${#harnessArgPaths[@]}" ] ; do

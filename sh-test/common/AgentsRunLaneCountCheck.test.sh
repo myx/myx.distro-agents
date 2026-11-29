@@ -71,19 +71,19 @@ rigEpoch(){ date +%s ; }
 ## 1. no measure at all
 rm -f "$rigMeasure"
 rigRun without
-rigAssert "no pace measure of the rig takes one lane"        "$( rigLanesTaken without )" "1"
+rigAssert "no pace measure of the rig keeps the machine's max"  "$( rigLanesTaken without )" "3"
 rigAssert "and the reason says the rig records none"         "$( rigText without 'records no pace measure' )" "yes"
 
 ## 2. a measure past its TTL
 printf '%s 300 2000 15\n' "$(( $( rigEpoch ) - 600 ))" > "$rigMeasure"
 rigRun stale
-rigAssert "a measure older than its TTL takes one lane"      "$( rigLanesTaken stale )" "1"
-rigAssert "and the reason says how old it is"                "$( rigText stale 'too little to judge' )" "yes"
+rigAssert "a measure older than its TTL keeps the machine's max" "$( rigLanesTaken stale )" "3"
+rigAssert "and the reason says how old it is"                "$( rigText stale 's old, so the machine keeps its own count' )" "yes"
 
 ## 3. a fresh measure over too few calls
 printf '%s 300 2000 1\n' "$( rigEpoch )" > "$rigMeasure"
 rigRun few
-rigAssert "a fresh measure over too few calls takes one lane" "$( rigLanesTaken few )" "1"
+rigAssert "a fresh measure over too few calls keeps the machine's max" "$( rigLanesTaken few )" "3"
 
 ## 4. control: a fresh measure under the gate over enough calls
 printf '%s 300 2000 15\n' "$( rigEpoch )" > "$rigMeasure"

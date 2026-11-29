@@ -15,6 +15,11 @@
 ## `[addressee-run:`, `[sender:`), which every post of the tooling carries (AgentsSlackMessagesFormat.awk). The member's own posts
 ## never reach a Wait with include-own=false, so they are not noted.
 ##
+## ONLY A MESSAGE THAT NEEDS AN ANSWER IS OWED: a post of the team bot's account and one of the member's own account are not noted,
+## nor a commit notice (a text that opens with `COMMIT:` in a code mark), nor a review verdict (a text whose first word is accept,
+## return or reject), which is itself an answer. One message is noted once, by its time stamp as well as its reply address, whatever
+## conversation id it arrives under. The human-owner's account is never passed over, whatever a cache names it.
+##
 ## The file: schedule/owed/<member>, one line an owed reply: `<epoch>\t<reply address>\t<user>\t<first 120 characters>`.
 
 ## The path of a member's owed store into the variable, with no folder made. rc 1 for no workspace or a bad name.
@@ -31,20 +36,43 @@ AgentsToolsOwedRepliesFile(){ ## member -- sets owedFile and makes the folder. r
 
 ## Notes every person's message in the text on stdin (a Wait's arrivals) that is not yet owed. Never fails.
 AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
-	local owedFile owedNow="${2:-}" owedNew
+	local owedFile owedNow="${2:-}" owedNew owedSkip="" owedOwner="" owedIdFile owedIdAt owedId owedRowMember owedRowId owedRowRest
 	AgentsToolsOwedRepliesFile "$1" || { cat > /dev/null ; return 0 ; }
 	case "$owedNow" in ''|*[!0123456789]*) owedNow="$( date +%s )" ;; esac
-	owedNew="$( LC_ALL=C awk -v now="$owedNow" -v known="$owedFile" '
-		BEGIN { while ( ( getline line < known ) > 0 ) { split( line, f, "\t" ) ; have[f[2]] = 1 ; } close( known ) ; }
+	## The accounts never owed: the team bot's and the member's own, as the tooling's caches give them (slack/.user-id-magic-team.txt,
+	## slack/.user-id-<member>.txt and the identity directory, AgentsTools.SlackIdentities.include), and never the human-owner's.
+	for owedIdFile in "$MMDAPP/.local/cache/comms/slack/.user-id-magic-team.txt" "$MMDAPP/.local/cache/comms/slack/.user-id-$1.txt" ; do
+		owedId=""
+		[ ! -f "$owedIdFile" ] || { read -r owedIdAt owedId < "$owedIdFile" ; } 2> /dev/null || owedId=""
+		case "$owedId" in U[A-Z0-9]*) owedSkip="$owedSkip $owedId" ;; esac
+	done
+	type AgentsSlackIdentityRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" 2> /dev/null || :
+	if type AgentsSlackIdentityRows > /dev/null 2>&1 ; then
+		while IFS='=' read -r owedRowMember owedRowId owedRowRest ; do
+			case "$owedRowMember" in
+				human-owner) owedOwner="$owedRowId" ;;
+				"$1") case "$owedRowId" in U[A-Z0-9]*) owedSkip="$owedSkip $owedRowId" ;; esac ;;
+			esac
+		done < <( AgentsSlackIdentityRows 2> /dev/null )
+	fi
+	owedNew="$( LC_ALL=C awk -v now="$owedNow" -v known="$owedFile" -v skip="$owedSkip" -v owner="$owedOwner" '
+		function stamp( key,   at ) { at = key ; sub( /.*:/, "", at ) ; return at ; }
+		BEGIN {
+			while ( ( getline line < known ) > 0 ) { split( line, f, "\t" ) ; have[f[2]] = 1 ; haveAt[stamp( f[2] )] = 1 ; } close( known )
+			skipCount = split( skip, skipList, " " ) ; for ( at = 1 ; at <= skipCount ; at++ ) { if ( skipList[at] != owner ) { notOwed[skipList[at]] = 1 ; } ; }
+		}
 		/^[0-9]+\.[0-9]+ \| [^|]+ \| / {
 			if ( index( $0, "[tracking:" ) || index( $0, "[author-run:" ) || index( $0, "[addressee-run:" ) || index( $0, "[sender:" ) ) next
 			if ( $0 ~ /\| (\[[^]]*\] )*:[a-z0-9_+-]+: \*?_?[a-z][a-z0-9-]*_?\*? @[a-z0-9]+( \([^)]*\))? → / ) next
+			if ( $3 in notOwed ) next
 			if ( !match( $0, /\[reply-to: [a-z]+:[^]]+\]/ ) ) next
 			key = substr( $0, RSTART + 11, RLENGTH - 12 )
-			if ( key in have ) next
-			have[key] = 1
+			if ( ( key in have ) || ( stamp( key ) in haveAt ) ) next
 			user = $3
 			text = $0 ; sub( /^[^|]*\| [^|]* \| /, "", text ) ; gsub( /\[[a-z-]+: [^]]*\] ?/, "", text ) ; gsub( /\t/, " ", text )
+			if ( text ~ /^`+COMMIT:/ ) next
+			if ( tolower( text ) ~ /^(accept|return|reject)([^a-z]|$)/ ) next
+			have[key] = 1 ; haveAt[stamp( key )] = 1
 			printf "%s\t%s\t%s\t%s\n", now, key, user, substr( text, 1, 120 )
 		}' )"
 	[ -z "$owedNew" ] || printf '%s\n' "$owedNew" >> "$owedFile" 2> /dev/null || :

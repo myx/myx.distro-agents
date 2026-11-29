@@ -1855,7 +1855,7 @@ contracts are here.
 - **Before each request, values the server derived at start are unset** (`MDAT_DATA_ROOT`, `MYXROOT`,
   `MDSC_*`). `MDAT_SKILLSET_ROOT` is kept.
 - **The wire is fd 3 in a request; the request's stdout is stderr.** Children get fd 3 closed, so a left
-  job cannot hold the host's pipe. Each request parses into its own `req.<seq>/`.
+  job cannot hold the host's pipe. Each request parses into shell variables, one per field, and writes no file.
 - **Responses are serialised by a `mkdir` lock on `wire.lock`**, held for one `printf`. The fork is before
   the lock. A lock whose recorded holder (`wire.holder`, a pid) is gone on two looks in a row is taken over. So is a lock with no record. A killed handler never holds the wire. A live holder is waited for 30 s, then the response is dropped. The server never exits on it.
 - **A message with no id is a notification** and is never answered.

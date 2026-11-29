@@ -274,6 +274,39 @@ rigAssert "the reasoning arrives as the model gave it" \
 second line'
 rigVerdict "quotes, backslashes, newlines and non-ASCII survive the resend"
 
+## ---------------------------------------------------------------------------
+## F. The effort none of a Qwen row, whose server switches thinking off by its chat template: the request carries
+##    chat_template_kwargs with enable_thinking false and no thinking field. Control: a row of thinking:disabled still
+##    sends the thinking field, and no template field.
+## ---------------------------------------------------------------------------
+rigBody(){ ## model name -- the request body of one round at the effort none, through the open model table
+	(
+		set -u
+		harnessHere="$rigHere" harnessWire=OpenAiChat
+		harnessDim="" harnessTool="" harnessOff="" harnessValue="" harnessWarn="" harnessBad="" harnessSelfName=rig
+		. "$rigHere/harness/AgentsOpenAiChatWire.sh"
+		. "$rigHere/harness/AgentsHarnessLimits.include"
+		HARNESS_MODEL_TABLE="$( AgentsHarnessOpenModelTable )"
+		AgentsHarnessLimitsResolve "$1" "" "" 2> /dev/null || exit 1
+		harnessModel="$1" harnessEffort=none
+		AgentsHarnessEffortApply || exit 1
+		harnessMessages=( '{"role":"user","content":"RIG-TASK"}' )
+		harnessToolsJson='[]' harnessMcpToolsJson="" agentsWireToolsSortedDone=yes agentsWirePromptCacheKey="" harnessToolChoice=""
+		AgentsWireRequestBody
+	)
+}
+rigStart f-template-thinking-off
+rigBody qwen3.8-27b-q8_0 > "$rigScenarioDir/req.qwen" || :
+rigBody deepseek-r1:14b > "$rigScenarioDir/req.r1" || :
+rigBody qwen3:8b > "$rigScenarioDir/req.qwen8" || :
+rigAssert "the Qwen body names its model"            "$( rigField "$rigScenarioDir/req.qwen" model )" qwen3.8-27b-q8_0
+rigAssert "THE QWEN 27B ROW SENDS enable_thinking FALSE BY THE CHAT TEMPLATE" "$( rigField "$rigScenarioDir/req.qwen" chat_template_kwargs.enable_thinking )" false
+rigAssert "and no thinking field"                    "$( rigField "$rigScenarioDir/req.qwen" thinking )" absent
+rigAssert "every Qwen row does: the 8B row sends it too, with no thinking field" "$( rigField "$rigScenarioDir/req.qwen8" chat_template_kwargs.enable_thinking ):$( rigField "$rigScenarioDir/req.qwen8" thinking )" false:absent
+rigAssert "control: a thinking:disabled row still sends the thinking field" "$( rigField "$rigScenarioDir/req.r1" thinking.type )" disabled
+rigAssert "control: and no chat template field"      "$( rigField "$rigScenarioDir/req.r1" chat_template_kwargs )" absent
+rigVerdict "a server that obeys its chat template is told so, and the thinking field stays for the rest"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ THINKING REASONING CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

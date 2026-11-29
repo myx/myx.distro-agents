@@ -20,6 +20,8 @@
 📘 syntax: AgentDispatcherTools.fn.sh --directive-end [--team-member <team-member>] --id <id> [--wait <seconds>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-update [--team-member <team-member>] <epic-file|epic-item> (--set-status <feature-id> <status>|--add-settled <feature-id> <text...>)
 📘 syntax: AgentDispatcherTools.fn.sh --epic-read <epic-file|epic-item> [--feature <feature-id>]
+📘 syntax: AgentDispatcherTools.fn.sh --epic-build-brief <epic-file|epic-item> --feature <feature-id>
+📘 syntax: AgentDispatcherTools.fn.sh --planning-read <planning-item|planning-file> [--wave <n>] [--task <id>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-list [<folder>]
 📘 syntax: AgentDispatcherTools.fn.sh --request-permission-set [--team-member <team-member>] <item> (--entry <tool[,tool...]:target>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]...
 📘 syntax: AgentDispatcherTools.fn.sh --spawn-run [--select-workspace <place-name>] (--routine <selector>|--routine-default) [<DistroAgentsDispatcher.fn.sh --spawn-session options>]
@@ -128,6 +130,23 @@
 			with its section count. A path must lie under a `todo-sketchpad`
 			folder and have no `..` part; one outside is an error, never an empty
 			result.
+
+		--epic-build-brief <epic-file|epic-item> --feature <feature-id>
+			The build brief a builder of one feature is dispatched with: the
+			skeleton of `sh-lib/templates/epic-build-brief.document.format.md`,
+			its epic, its feature id and the feature's own section filled in, so
+			the builder is given its whole task and never sent to find it. The
+			epic is found as `--epic-read` finds it, and any member may read it.
+
+		--planning-read <planning-item|planning-file> [--wave <n>] [--task <id>]
+			A planning document's tasks, by wave. A planning document is the group
+			whose forms are the epic, the backlog, the sprint and the plan. One
+			WAVE row per wave, then one TAB row per task: id, title, route,
+			cli-preset, effort, model-tier, thinking, owner, review-by, blocked-by,
+			with `-` where a field is absent. A task whose route is none of duty,
+			session and plain-agent, or that names no owner, is a FAULT row on
+			stderr, and the read ends 1. --task prints that task's block whole,
+			its dispatch included. Any member may read it, with no ask.
 
 		--supervise-rigs
 			The rigs the team runs, one line a rig, `<root>` and its owner account,

@@ -12,6 +12,8 @@
 ##     not read as a rung below it either.
 ##   rows 4 and 5 are the controls: another session's live rung still comes first, and a rung whose
 ##     recorded run has ended is the duty's.
+##   rows 6 and 7 are the dispatch's own rule: a reviewer the dispatch names settles its item, and another
+##     member does not while that reviewer runs; with none named, the session that asked for the work settles it.
 ## Offline: the fake `curl` first on PATH logs a Slack call and opens no socket; the board, the
 ## sandbox records and the workspace are this rig's own temp tree; the live runs are stand-ins of
 ## this check alone, ended at its end. Never the live team data or .local/agents.
@@ -152,6 +154,13 @@ rigReview task-rig-reviewer      rig-child-reviewer    "review-by: $rigJoined
 rigReview task-rig-solo-rung     rig-child-solo-rung   ""
 rigReview task-rig-other-rung    rig-child-other-rung  ""
 rigReview task-rig-ended-rung    rig-child-ended-rung  ""
+rigLiveRun rig-named-session rig-named-run keeper-rev
+rigLiveRun rig-asker-session rig-asker-run keeper-asker
+rigChildRun rig-child-named "rig-asker-session:keeper-asker"
+rigChildRun rig-child-asked "rig-asker-session:keeper-asker"
+rigReview task-rig-named rig-child-named "review-by: rig-named-session:keeper-rev
+"
+rigReview task-rig-asked rig-child-asked ""
 
 echo "-- 1. the session a run joined is no rung below it --"
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID="$rigOwnRun" MDAT_SESSION_ID="$rigJoined" )
@@ -174,6 +183,19 @@ rigVerdict "$rigTmp/c4" --accept-review --team-member magic-coordinator task-rig
 rigAssert "another session's live rung still comes first"              "$( cat "$rigTmp/c4.rc" ):$( rigLoc task-rig-other-rung )" 1:review
 rigVerdict "$rigTmp/c5" --accept-review --team-member magic-coordinator task-rig-ended-rung
 rigAssert "a rung whose recorded run has ended is the duty's"          "$( cat "$rigTmp/c5.rc" ):$( rigLoc task-rig-ended-rung )" 0:processed
+
+echo "-- 6. a reviewer the dispatch names settles its item --"
+rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID="$rigOwnRun" MDAT_SESSION_ID="$rigJoined" )
+rigVerdict "$rigTmp/c6a" --accept-review --team-member magic-coordinator task-rig-named
+rigAssert "control: another member does not, while the named reviewer runs" "$( cat "$rigTmp/c6a.rc" ):$( rigLoc task-rig-named )" 1:review
+rigEnv=( MDAT_SPAWN_AGENT=keeper-rev MDAT_SPAWN_SESSION_ID=rig-named-run MDAT_SESSION_ID=rig-named-session )
+rigVerdict "$rigTmp/c6" --accept-review --team-member keeper-rev task-rig-named
+rigAssert "the named reviewer, in its own session, settles it"          "$( cat "$rigTmp/c6.rc" ):$( rigLoc task-rig-named )" 0:processed
+
+echo "-- 7. with no reviewer named, the session that asked for the work settles it --"
+rigEnv=( MDAT_SPAWN_AGENT=keeper-asker MDAT_SPAWN_SESSION_ID=rig-asker-run MDAT_SESSION_ID=rig-asker-session )
+rigVerdict "$rigTmp/c7" --accept-review --team-member keeper-asker task-rig-asked
+rigAssert "the asking session's member settles the item its run reports to" "$( cat "$rigTmp/c7.rc" ):$( rigLoc task-rig-asked )" 0:processed
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ REVIEW OWN SESSION CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

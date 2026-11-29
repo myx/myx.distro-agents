@@ -20,6 +20,10 @@ type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 ##   PRESET_ENDPOINT_URL      optional: the endpoint its CLI service is reached at, an https URL (http for 127.0.0.1, [::1] and localhost only). Unset is the
 ##                            endpoint the CLI service's own harness leg states.
 ##   PRESET_MODEL_OR_MACRO    optional: a macro, low or easy, normal or default, high or hard; or a model name.
+##   PRESET_MODEL_TIER        optional: low, normal or high, how capable the preset's model is; the plain agent's choice reads it.
+##   PRESET_ROUTES            optional: session, plain-agent, or both, space-separated: the routes the preset serves by default. A preset
+##                            named on a task runs any route, whatever this says.
+##   PRESET_ORDER             optional, a whole number: its place among presets of the same marks, the lowest taken first.
 ##   PRESET_EFFORT            optional: unset, none, low, normal or high. unset sends no effort (the model's default); none is a
 ##                            level of its own, no reasoning, sent as each service expresses it (the wrapper's family table).
 ##   PRESET_INPUT_CACHE_TIME  optional, one of agentsPresetCacheTimes (5m or 1h): the lifetime the cache markers of a harness run on the
@@ -44,7 +48,7 @@ type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 
 ## The keys of a preset's block that are not credentials, in the order they are listed.
-agentsPresetKeys="PRESET_EXTEND PRESET_CLI_SERVICE PRESET_ENDPOINT_URL PRESET_MODEL_OR_MACRO PRESET_EFFORT PRESET_INPUT_CACHE_TIME PRESET_MODEL_TAKES_IMAGES PRESET_CONTEXT_MAX_SIZE PRESET_EXTRA_SPAWN_LINE"
+agentsPresetKeys="PRESET_EXTEND PRESET_CLI_SERVICE PRESET_ENDPOINT_URL PRESET_MODEL_OR_MACRO PRESET_EFFORT PRESET_INPUT_CACHE_TIME PRESET_MODEL_TAKES_IMAGES PRESET_CONTEXT_MAX_SIZE PRESET_EXTRA_SPAWN_LINE PRESET_MODEL_TIER PRESET_ROUTES PRESET_ORDER"
 ## The CLI services a preset may name, the owner's list.
 agentsPresetCliServices="claude copilot grok gemini scaleway standard-v1 deepseek local claude-native copilot-native grok-native"
 ## The macros of the model, and the ONE list of the values of the effort: `unset` is the service's own default, and it is
@@ -341,6 +345,18 @@ AgentsToolsPresetWriteCheck(){ ## workspace root, scope, operation, key, value (
 		PRESET_EFFORT)
 			AgentsToolsPresetEffortTaken "$checkValue" || { AgentsToolsPresetRefuse "PRESET_EFFORT is one of: ${agentsPresetEfforts// /, }" ; return 1 ; }
 		;;
+		PRESET_MODEL_TIER)
+			AgentsToolsPresetIsOneOf "$checkValue" "low normal high" || { AgentsToolsPresetRefuse "PRESET_MODEL_TIER is low, normal or high" ; return 1 ; }
+		;;
+		PRESET_ROUTES)
+			case " $checkValue " in
+				" session "|" plain-agent "|" session plain-agent "|" plain-agent session ") ;;
+				*) AgentsToolsPresetRefuse "PRESET_ROUTES is session, plain-agent, or both, space-separated" ; return 1 ;;
+			esac
+		;;
+		PRESET_ORDER)
+			case "$checkValue" in ''|*[!0123456789]*|??????????*) AgentsToolsPresetRefuse "PRESET_ORDER is a whole number, in digits alone" ; return 1 ;; esac
+		;;
 		PRESET_INPUT_CACHE_TIME)
 			AgentsToolsPresetIsOneOf "$checkValue" "$agentsPresetCacheTimes" || { AgentsToolsPresetRefuse "PRESET_INPUT_CACHE_TIME is one of: ${agentsPresetCacheTimes// /, }" ; return 1 ; }
 		;;
@@ -505,6 +521,51 @@ AgentsToolsPresetChosenLine(){ ## member (may be empty), tier asked (may be empt
 ## The CLI service a spawn runs on, resolved from the preset its tier names -- the one chosen for the spawn
 ## (MDAT_SPAWN_PRESET), else the team's choice for a read with no spawn behind it. Prints the service. rc 1, with one
 ## message naming SPAWN_TIER_NORMAL, where no tier is set; rc 2, said, where the preset or its CLI service cannot be read.
+## THE PLAIN AGENT'S PRESET (team-design item 16), where a task names none: of the presets whose PRESET_ROUTES holds plain-agent,
+## whose PRESET_MODEL_TIER is the task's tier or higher, and whose context holds the dispatch, the lowest tier, then the lowest
+## PRESET_ORDER. rc 1 where none fits, the tier and the size named.
+AgentsToolsPresetPlainAgentChosen(){ ## tier asked (low, normal or high; empty is low), dispatch size in tokens (empty: not judged)
+	local choiceRoot choiceScope choiceName choiceValue choiceRank choiceWant choiceOrder choiceKey choiceBest="" choiceBestKey=""
+	choiceRoot="$( AgentsToolsPresetPayRoot )" || return 1
+	case "${1:-low}" in low) choiceWant=1 ;; normal) choiceWant=2 ;; high) choiceWant=3 ;; *) echo "⛔ ERROR: the tier ${1:-} is none of low, normal or high" >&2 ; return 1 ;; esac
+	for choiceScope in $( AgentsSettingsScopes "$choiceRoot" ) ; do
+		case "$choiceScope" in preset-*) ;; *) continue ;; esac
+		choiceName="${choiceScope#preset-}"
+		choiceValue="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_ROUTES 2> /dev/null )" || choiceValue=""
+		case " $choiceValue " in *" plain-agent "*) ;; *) continue ;; esac
+		choiceValue="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_MODEL_TIER 2> /dev/null )" || choiceValue=""
+		case "$choiceValue" in low) choiceRank=1 ;; normal) choiceRank=2 ;; high) choiceRank=3 ;; *) continue ;; esac
+		[ "$choiceRank" -ge "$choiceWant" ] || continue
+		choiceValue="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || choiceValue=""
+		case "$choiceValue:${2:-}" in *[!0123456789:]*|:*|*:) ;; *) [ "$choiceValue" -ge "$2" ] || continue ;; esac
+		choiceOrder="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_ORDER 2> /dev/null )" || choiceOrder=""
+		case "$choiceOrder" in ''|*[!0123456789]*) choiceOrder=999999999 ;; esac
+		choiceKey=$(( choiceRank * 1000000000 + 10#$choiceOrder ))
+		[ -n "$choiceBest" ] && [ "$choiceKey" -ge "$choiceBestKey" ] || { choiceBest="$choiceName" ; choiceBestKey="$choiceKey" ; }
+	done
+	if [ -z "$choiceBest" ] ; then
+		echo "⛔ ERROR: no preset serves a plain agent of tier ${1:-low} or higher${2:+ with a context of $2 tokens}: mark one with PRESET_ROUTES plain-agent and PRESET_MODEL_TIER" >&2
+		return 1
+	fi
+	printf '%s\n' "$choiceBest"
+}
+
+## The presets as any member may read them: one TAB row a preset, its name, CLI service, model or macro, PRESET_MODEL_TIER, PRESET_ROUTES,
+## PRESET_ORDER and context size, `-` where unset. No credential and no endpoint is printed.
+AgentsToolsPresetListRows(){
+	local listRoot listScope listName listKey listRow listValue
+	listRoot="$( AgentsToolsPresetPayRoot )" || return 1
+	for listScope in $( AgentsSettingsScopes "$listRoot" ) ; do
+		case "$listScope" in preset-*) ;; *) continue ;; esac
+		listName="${listScope#preset-}" ; listRow="$listName"
+		for listKey in PRESET_CLI_SERVICE PRESET_MODEL_OR_MACRO PRESET_MODEL_TIER PRESET_ROUTES PRESET_ORDER PRESET_CONTEXT_MAX_SIZE ; do
+			listValue="$( AgentsToolsPresetEffective "$listRoot" "$listName" "$listKey" 2> /dev/null )" || listValue=""
+			listRow="$listRow"$'\t'"${listValue:--}"
+		done
+		printf '%s\n' "$listRow"
+	done
+}
+
 AgentsToolsPresetSpawnCli(){ ## (nothing)
 	local spawnCliSpec spawnCliRoot spawnCliName spawnCliService
 	spawnCliSpec="${MDAT_SPAWN_PRESET:-}"

@@ -11,7 +11,9 @@
 ## The first row whose glob matches the model chosen is the model's family. The none form says how the effort
 ## `none` is sent to this family: `effort:<word>` is the reasoning effort field with that word (a word that
 ## is not `none` is the service's lowest, because it has no none, and the start line says so),
-## `thinking:disabled` is the thinking switched off, `omit` is nothing to send (the model does not reason), `refuse` is a model
+## `thinking:disabled` is the thinking switched off by the thinking field, `thinking:template` is the thinking switched off by the
+## server's chat template (`chat_template_kwargs` with `enable_thinking` false), for a server that does not obey the thinking field,
+## `omit` is nothing to send (the model does not reason), `refuse` is a model
 ## whose thinking cannot be switched off: the effort `none` is refused with an error that names the model and the efforts it takes
 ## (AgentsHarnessEffortApply returns 1), never remapped to another effort.
 ## A source holds no `|`.
@@ -112,6 +114,10 @@ AgentsHarnessEffortApply(){
 					harnessThinkingOff=1
 					harnessEffortNote="effort none, the thinking is off"
 				;;
+				thinking:template)
+					harnessThinkingOff=1
+					harnessEffortNote="effort none, the thinking is off by the chat template"
+				;;
 				refuse)
 					echo "${harnessBad:-}⛔ ERROR:${harnessOff:-} ${harnessSelfName:-the harness}: the model '${harnessModel:-of this run}' cannot have its reasoning switched off, so the effort none is refused. It takes: unset, low, normal, high." >&2
 					return 1
@@ -141,12 +147,12 @@ AgentsHarnessEffortApply(){
 ## which stands ahead.
 AgentsHarnessOpenModelTable(){
 	printf '%s\n' \
-		"qwen*[-:_]9b*|262144|32768|thinking:disabled|Qwen/Qwen3.5-9B config.json max_position_embeddings and card output length, read 2026-10-26" \
-		"qwen*[-:_]27b*|262144|32768|thinking:disabled|Qwen/Qwen3.8-27B config.json max_position_embeddings and card final-response length, read 2026-10-26" \
-		"qwen*[-:_]4b*|32768|4096|thinking:disabled|https://huggingface.co/Qwen/Qwen3-4B card: context 32,768 native (131,072 with YaRN), output a budget (card recommends 32,768), read 2026-10-28" \
-		"qwen*[-:_]8b*|32768|8192|thinking:disabled|https://huggingface.co/Qwen/Qwen3-8B card: context 32,768 native (131,072 with YaRN), output a budget, read 2026-10-28" \
-		"qwen*[-:_]14b*|32768|8192|thinking:disabled|https://huggingface.co/Qwen/Qwen3-14B card: context 32,768 native (131,072 with YaRN), output a budget, read 2026-10-28" \
-		"qwen*|32768|8192|thinking:disabled|the Qwen3 cards of 4B, 8B and 14B (same 32,768 native), read 2026-10-28; a Qwen3 of another size is not read" \
+		"qwen*[-:_]9b*|262144|32768|thinking:template|Qwen/Qwen3.5-9B config.json max_position_embeddings and card output length, read 2026-10-26; thinking off by the chat template (enable_thinking), as the 27B row was measured 2026-11-28" \
+		"qwen*[-:_]27b*|262144|32768|thinking:template|Qwen/Qwen3.8-27B config.json max_position_embeddings and card final-response length, read 2026-10-26; its server obeys enable_thinking of the chat template and not the thinking field, measured on mdv-gpu001-qwen 2026-11-28" \
+		"qwen*[-:_]4b*|32768|4096|thinking:template|https://huggingface.co/Qwen/Qwen3-4B card: context 32,768 native (131,072 with YaRN), output a budget (card recommends 32,768), read 2026-10-28; thinking off by the chat template (enable_thinking), as the 27B row was measured 2026-11-28" \
+		"qwen*[-:_]8b*|32768|8192|thinking:template|https://huggingface.co/Qwen/Qwen3-8B card: context 32,768 native (131,072 with YaRN), output a budget, read 2026-10-28; thinking off by the chat template (enable_thinking), as the 27B row was measured 2026-11-28" \
+		"qwen*[-:_]14b*|32768|8192|thinking:template|https://huggingface.co/Qwen/Qwen3-14B card: context 32,768 native (131,072 with YaRN), output a budget, read 2026-10-28; thinking off by the chat template (enable_thinking), as the 27B row was measured 2026-11-28" \
+		"qwen*|32768|8192|thinking:template|the Qwen3 cards of 4B, 8B and 14B (same 32,768 native), read 2026-10-28; a Qwen3 of another size is not read; thinking off by the chat template (enable_thinking), as the 27B row was measured 2026-11-28" \
 		"gemma-3-4b*|131072|4096|omit|https://developers.googleblog.com/en/introducing-gemma3/ Gemma 3 4B: context up to 128k tokens (the card on huggingface.co is gated), output a budget, read 2026-10-28" \
 		"gemma3[-:_]4b*|131072|4096|omit|https://developers.googleblog.com/en/introducing-gemma3/ Gemma 3 4B (ollama-style name), read 2026-10-28" \
 		"gemma-3-12b*|131072|8192|omit|https://developers.googleblog.com/en/introducing-gemma3/ Gemma 3 12B: context up to 128k tokens, output a budget, read 2026-10-28" \

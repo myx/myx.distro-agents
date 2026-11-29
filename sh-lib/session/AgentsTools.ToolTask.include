@@ -74,7 +74,7 @@ AgentsToolsTaskMessagePending(){ ## session, member, mark file, seconds between 
 AgentsToolsTaskCall(){ ## label, background, timeout, action, function, args...
 	local callLabel="$1" callBackground="$2" callTimeout="$3" callAction="$4" callFn="$5"
 	shift 5
-	local callSession callMember callRun="" callPid callSelf callTimer="" callMessenger="" callGiven="" callEffective callReason="" callElapsed callStart callHandleOut=""
+	local callSession callMember callRun="" callPid callSelf callTimer="" callMessenger="" callGrace="" callGiven="" callEffective callReason="" callElapsed callStart callHandleOut=""
 	local callDefault="${MDAT_TOOL_TASK_SECONDS:-}" callCeiling="${MDAT_TOOL_TASK_CEILING:-3600}" callPoll="${MDAT_TOOL_TASK_POLL:-2}" callRemaining callHandle
 	## The window is the number this tool carries: a call reads it here, and MDAT_TOOL_TASK_SECONDS replaces every row with one value.
 	if [ -z "$callDefault" ] ; then
@@ -136,8 +136,12 @@ AgentsToolsTaskCall(){ ## label, background, timeout, action, function, args...
 	disown "$callMessenger" 2> /dev/null || :
 	fi
 	set +m
+	## A BACKGROUND CALL IS LET END FIRST, for one second: one that ends at once -- a refusal, a correction, an error -- answers in this
+	## result, and only one still running then is returned as a task. Timed as the timeout is, by a tick that names its reason.
 	if [ -n "$callBackground" ] ; then
-		( set -C ; printf 'background\n' > "$callRun/flag" ) 2> /dev/null || :
+		( set +m ; AgentsToolsTaskTick 1 "$callSelf" && ( set -C ; printf 'background\n' > "$callRun/flag" ) 2> /dev/null && kill -USR1 "$callSelf" 2> /dev/null ) > /dev/null 2>&1 3>&- < /dev/null &
+		callGrace=$!
+		disown "$callGrace" 2> /dev/null || :
 	fi
 	while [ ! -f "$callRun/status" ] && [ ! -f "$callRun/flag" ] ; do
 		wait "$callPid" 2> /dev/null || :
@@ -146,7 +150,7 @@ AgentsToolsTaskCall(){ ## label, background, timeout, action, function, args...
 	trap - USR1
 	kill -TERM -- "-$callTimer" 2> /dev/null || :
 	[ -z "$callMessenger" ] || kill -TERM -- "-$callMessenger" 2> /dev/null || :
-	kill -TERM "$callTimer" ${callMessenger:+"$callMessenger"} 2> /dev/null || :
+	kill -TERM "$callTimer" ${callMessenger:+"$callMessenger"} ${callGrace:+"$callGrace"} 2> /dev/null || :
 	callElapsed=$(( $( date +%s ) - callStart ))
 	if [ -f "$callRun/status" ] ; then
 		## Ended in time: the result is the function's own, and its stderr is said here.

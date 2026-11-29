@@ -142,7 +142,11 @@ rigQueueTicketState(){ ## ticket file -- `alive`, `own`, `gone`, `ended`, `stall
 	## A ticket with no session line was never written whole, and holds nobody's place.
 	[ -n "$ticketSession" ] || { printf 'gone' ; return 0 ; }
 	case "$ticketSession" in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) printf 'gone' ; return 0 ;; esac
-	if [ -n "$rigQueueSession" ] && [ "$ticketSession" = "$rigQueueSession" ] ; then printf 'own' ; return 0 ; fi
+	## One of this session whose process is gone is a run of it that died, given up like any other, or this session's line keeps it for good.
+	if [ -n "$rigQueueSession" ] && [ "$ticketSession" = "$rigQueueSession" ] ; then
+		if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] && [ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | LC_ALL=C tr -s ' ' | LC_ALL=C sed 's/^ //;s/ $//' )" != "$ticketPstart" ] ; then printf 'gone' ; else printf 'own' ; fi
+		return 0
+	fi
 	## The round's clock, set once per pass by the waiter; a reader called alone takes its own.
 	ticketClock="${rigQueueClock:-}"
 	case "$ticketClock" in ''|*[!0123456789]*) ticketClock="$( date +%s )" || { printf 'alive' ; return 0 ; } ;; esac

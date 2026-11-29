@@ -201,8 +201,9 @@ case "$1" in
 			resolved="$( DistroAgentsToolsResolveTarget "$target" "$memberName" )" && rc=0 || rc=$?
 			case "$rc" in
 				0)
-					channel="$( printf '%s\n' "$resolved" | sed -n 's/^CHANNEL=//p' )"
-					threadTs="$( printf '%s\n' "$resolved" | sed -n 's/^THREAD_TS=//p' )"
+					type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
+					DistroAgentsToolsResolvedField channel "$resolved" CHANNEL
+					DistroAgentsToolsResolvedField threadTs "$resolved" THREAD_TS
 				;;
 				2)
 					echo "⛔ ERROR: $MDSC_CMD --slack-search-messages: unrecognized target: $target" >&2

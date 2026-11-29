@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpSpawnPlainAgent.include -- the --spawn-plain-agent operation (team-design item 14): one dispatch to a model with no member
+## loaded, on the preset named or the one the tooling chooses (AgentsToolsPresetPlainAgentChosen), its answer printed as the call's result,
+## with no thinking text. The run is bare: no session, no board item and no thread. It offers the model no tool unless --tools workspace,
+## and switches thinking off unless --thinking on. A caller with no session is refused; the caller's security tier is kept in the record.
+## One record line a call, or a batch, in .local/agents/plain-agent.log. With --batch-from and --batch-to (item 15) one dispatch form, holding
+## {{input}} once, runs over every `<id>TAB<text>` line of the input, and each answer is one `<id>TAB<ok|failed>TAB<answer>` line out. The body of the operation, sourced from its own arm of DistroAgentsDispatcher.fn.sh.
+##
+## One answer of the model for one dispatch, into the variable, by the console started bare: its thinking cut, rc 1 where none came.
+## EVERY RUN HAS ITS OWN RECORD in spawned/, under the calling session, so the console app lists it, live while it runs and closed
+## once it ends; its progress lines go to that run's session.log.
+AgentsToolsPlainAgentAnswerInto(){ ## variable, the dispatch, preset, effort, tools-off
+	local answerOut answerRc=0 answerText="" answerRun answerLog answerFields answerPid answerBegan answerTask
+	answerRun="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
+	[ -n "$answerRun" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: uuidgen produced no run id, so the run could not be recorded. Nothing was started." >&2 ; return 1 ; }
+	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include" || return 1
+	answerLog="$MMDAPP/.local/agents/sessions/$answerRun/session.log"
+	mkdir -p "${answerLog%/*}" || return 1
+	answerTask="${2%%$'\n'*}" ; answerTask="${answerTask//[$'\t\r']/ }"
+	printf -v answerFields 'session-id: %s\nspawn-id: %s\nparent-spawn-id: %s\nstart-context: plain-agent\nparent-session-id: %s\nparent-member: %s\ntracking-name: %s\nsecurity-tier: %s\nworkspace: %s\npaying-workspace: %s\npreset: %s\nowner: plain-agent\nstarted-at: %s\noutput-file: %s\ndescription: %s\n' \
+		"$answerRun" "$answerRun" "${plainSession:-none}" "${plainSession:-none}" "${MDAT_SPAWN_AGENT:-magic-coordinator}" "$answerRun" "${plainTier:-system}" "${MMDAPP##*/}" \
+		"${MDAT_SPAWN_SETTINGS_WORKSPACE##*/}" "$3" "$( date +'%Y-%m-%d %H:%M %z' )" "$answerLog" "${answerTask:0:160}"
+	printf '%s%s' "---"$'\n' "${answerFields}status: spawn-started"$'\n'"---"$'\n' | AgentsSpawnRecordWrite "$answerRun" || return 1
+	answerOut="$( mktemp "$MMDAPP/.local/temp/plain-agent.XXXXXX" 2> /dev/null )" || return 1
+	printf '%s\n' "$2" | (
+		AgentsToolsSpawnConsoleLaunch -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SPAWN_SANDBOX_ROOT -u MDAT_SESSION_THREAD -u MDAT_SPAWN_RESUME -u MDAT_SPAWN_RESUME_FROM \
+			-u MDAT_CONVERSATION_THREADS -u MDAT_SKILLSET_ROOT -u MDAT_SPAWN_LAUNCH_MARKER -u MDAT_SPAWN_RESUME_EVENT_MARKER -u MDAT_HARNESS_RESUME_CONTEXT -u MDAT_HARNESS_RESUME_MARKER \
+			${MDAT_SPAWN_SETTINGS_WORKSPACE:+"MDAT_SPAWN_SETTINGS_WORKSPACE=$MDAT_SPAWN_SETTINGS_WORKSPACE"} \
+			MDAT_SPAWN_BARE=true MDAT_SPAWN_AGENT= MDAT_SPAWN_PRESET="$3" MDAT_SPAWN_EFFORT="$4" MDAT_HARNESS_TOOLS_OFF="$5" -- --cli-configured
+	) > "$answerOut" 2> "$answerLog" &
+	answerPid=$!
+	answerBegan="$( ps -o lstart= -p "$answerPid" 2> /dev/null | LC_ALL=C tr -s ' ' '_' | LC_ALL=C sed 's/^_//;s/_$//' )"
+	printf '%s%s' "---"$'\n' "${answerFields}status: spawn-started"$'\n'"run-process: $answerPid ${answerBegan:--}"$'\n'"---"$'\n' | AgentsSpawnRecordWrite "$answerRun" || :
+	wait "$answerPid" || answerRc=$?
+	printf '%s%s' "---"$'\n' "${answerFields}status: $( [ "$answerRc" = 0 ] && printf spawn-succeeded || printf spawn-failed )"$'\n'"run-process: $answerPid ${answerBegan:--}"$'\n'"exit-code: $answerRc"$'\n'"resolved-at: $( date +'%Y-%m-%d %H:%M %z' )"$'\n'"---"$'\n' | AgentsSpawnRecordWrite "$answerRun" || :
+	IFS= read -r -d '' answerText < "$answerOut" || :
+	rm -f "$answerOut"
+	## Whatever a model put before its closing </think> line is its thinking, never its answer.
+	case "$answerText" in *'</think>'*) answerText="${answerText##*</think>}" ;; esac
+	while [ "${answerText#[[:space:]]}" != "$answerText" ] ; do answerText="${answerText#[[:space:]]}" ; done
+	while [ "${answerText%[[:space:]]}" != "$answerText" ] ; do answerText="${answerText%[[:space:]]}" ; done
+	printf -v "$1" '%s' "${answerText:- }"
+	[ "$answerRc" = 0 ] && [ -n "$answerText" ]
+}
+
+shift
+local plainPreset="" plainThinking="off" plainTools="none" plainSource="" plainFile="" plainPrompt="" plainSession="" plainTier="" plainRc=0 plainLimit="" plainSize=0
+local plainBatchFrom="" plainBatchTo="" plainForm="" plainWorkers=1 plainSettings=""
+local plainSyntax="[--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]"
+while [ $# -gt 0 ] ; do
+	case "$1:${2:-}" in
+		--cli-preset:?*) plainPreset="$2" ; shift 2 ;;
+		--settings-workspace:/?*) [ -d "$2/.local" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --settings-workspace: no workspace at $2" >&2 ; set +e ; return 1 ; } ; plainSettings="${2%/}" ; shift 2 ;;
+		--thinking:on|--thinking:off) plainThinking="$2" ; shift 2 ;;
+		--tools:none|--tools:workspace) plainTools="$2" ; shift 2 ;;
+		--from-file:?*) [ -f "$2" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --from-file: file not found: $2" >&2 ; set +e ; return 1 ; } ; plainSource=file ; plainFile="$2" ; shift 2 ;;
+		--from-stdin:*) plainSource=stdin ; shift ;;
+		--batch-from:?*) [ -f "$2" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --batch-from: file not found: $2" >&2 ; set +e ; return 1 ; } ; plainBatchFrom="$2" ; shift 2 ;;
+		--batch-to:?*) plainBatchTo="$2" ; shift 2 ;;
+		--answer-form:?*) plainForm="$2" ; shift 2 ;;
+		--workers:[1-9]|--workers:[1-9][0-9]) plainWorkers="$2" ; shift 2 ;;
+		*) echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: syntax is $plainSyntax, got: $1" >&2 ; set +e ; return 1 ;;
+	esac
+done
+## The preset and its endpoint are read from the workspace that pays for the run, as a member spawn reads them (MDAT_SPAWN_SETTINGS_WORKSPACE).
+[ -z "$plainSettings" ] || local -x MDAT_SPAWN_SETTINGS_WORKSPACE="$plainSettings"
+## A plain agent is started from a session, and carries that session's security tier.
+plainSession="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || { set +e ; return 1 ; }
+AgentsSessionKnown "$plainSession" || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: this call belongs to no session, so it carries no security tier: start it from a session. Nothing was started." >&2 ; set +e ; return 1 ; }
+type AgentsToolsSessionTierRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTier.include" || { set +e ; return 1 ; }
+plainTier="$( AgentsToolsSessionTierRead "$plainSession" 2> /dev/null )" || plainTier=""
+case "$plainSource" in
+	file) IFS= read -r -d '' plainPrompt < "$plainFile" || : ;;
+	stdin) IFS= read -r -d '' plainPrompt || : ;;
+	*) echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: the dispatch is given by --from-stdin or --from-file -- syntax is $plainSyntax" >&2 ; set +e ; return 1 ;;
+esac
+case "$plainPrompt" in *[![:space:]]*) ;; *) echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: the dispatch is empty. Nothing was started." >&2 ; set +e ; return 1 ;; esac
+type AgentsToolsPresetPlainAgentChosen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" || { set +e ; return 1 ; }
+## The size the dispatch takes, at four bytes a token, against the preset's restart threshold, which is its window less its output.
+plainSize=$(( ${#plainPrompt} / 4 + 1 ))
+[ -n "$plainPreset" ] || plainPreset="$( AgentsToolsPresetPlainAgentChosen "" "$plainSize" )" || { set +e ; return 1 ; }
+plainLimit="$( AgentsToolsPresetEffective "$( AgentsToolsPresetPayRoot )" "$plainPreset" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || plainLimit=""
+case "$plainLimit" in
+	''|*[!0123456789]*) ;;
+	*) [ "$plainSize" -le "$plainLimit" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: the dispatch takes about $plainSize tokens, and $plainPreset holds $plainLimit, its window less its output. Nothing was started." >&2 ; set +e ; return 1 ; } ;;
+esac
+type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.include" || { set +e ; return 1 ; }
+[ -x "$MMDAPP/DistroAgentsConsole.sh" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: $MMDAPP/DistroAgentsConsole.sh is not executable, so no model can be started. Nothing was started." >&2 ; set +e ; return 1 ; }
+local plainEffort="" plainToolsOff="yes" plainAnswer=""
+[ "$plainThinking" = on ] || plainEffort="none"
+[ "$plainTools" = none ] || plainToolsOff=""
+mkdir -p "$MMDAPP/.local/agents" "$MMDAPP/.local/temp" 2> /dev/null || :
+if [ -n "$plainBatchFrom" ] ; then
+	[ -n "$plainBatchTo" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --batch-from needs --batch-to. Nothing was started." >&2 ; set +e ; return 1 ; }
+	case "$plainPrompt" in *'{{input}}'*) ;; *) echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: the dispatch form holds no {{input}} marker. Nothing was started." >&2 ; set +e ; return 1 ;; esac
+	local plainLine plainId plainText plainAll=0 plainOk=0 plainBad=0 plainSlot=0 plainDir plainDone
+	plainDir="$( mktemp -d "$MMDAPP/.local/temp/plain-batch.XXXXXX" 2> /dev/null )" || { set +e ; return 1 ; }
+	: > "$plainBatchTo" || { rm -rf "$plainDir" ; set +e ; return 1 ; }
+	## Up to --workers calls at once: a group is started, then waited for whole, so the answers keep the order of the input.
+	while IFS= read -r plainLine || [ -n "$plainLine" ] ; do
+		case "$plainLine" in *$'\t'*) ;; *) continue ;; esac
+		plainId="${plainLine%%$'\t'*}" ; plainText="${plainLine#*$'\t'}"
+		plainAll=$(( plainAll + 1 )) ; plainSlot=$(( plainSlot + 1 ))
+		(
+			if AgentsToolsPlainAgentAnswerInto plainAnswer "${plainPrompt//\{\{input\}\}/$plainText}" "$plainPreset" "$plainEffort" "$plainToolsOff" ; then plainDone=ok ; else plainDone=failed ; fi
+			plainAnswer="${plainAnswer//[$'\t\r\n']/ }"
+			if [ "$plainDone" = ok ] && [ -n "$plainForm" ] && ! printf '%s\n' "$plainAnswer" | LC_ALL=C grep -Eq -- "$plainForm" ; then plainDone=failed ; fi
+			printf '%s\t%s\t%s\n' "$plainId" "$plainDone" "$plainAnswer" > "$plainDir/$( printf '%08d' "$plainAll" )"
+		) &
+		[ "$plainSlot" -lt "$plainWorkers" ] || { wait ; plainSlot=0 ; }
+	done < "$plainBatchFrom"
+	wait
+	for plainLine in "$plainDir"/* ; do [ -f "$plainLine" ] && cat "$plainLine" >> "$plainBatchTo" ; done
+	rm -rf "$plainDir"
+	plainOk="$( LC_ALL=C awk -F'\t' '$2 == "ok" { n++ ; } END { print n + 0 ; }' "$plainBatchTo" )"
+	plainBad=$(( plainAll - plainOk ))
+	printf '%s\tcaller=%s\tsession=%s\ttier=%s\tpreset=%s\tbatch=%s\tok=%s\tfailed=%s\n' "$( date +"%Y-%m-%d %H:%M %z" )" "${MDAT_SPAWN_AGENT:-magic-coordinator}" "$plainSession" "${plainTier:--}" "$plainPreset" "$plainAll" "$plainOk" "$plainBad" >> "$MMDAPP/.local/agents/plain-agent.log" 2> /dev/null || :
+	printf 'inputs %s, ok %s, failed %s\n' "$plainAll" "$plainOk" "$plainBad"
+	set +e ; return 0
+fi
+AgentsToolsPlainAgentAnswerInto plainAnswer "$plainPrompt" "$plainPreset" "$plainEffort" "$plainToolsOff" || plainRc=1
+printf '%s\tcaller=%s\tsession=%s\ttier=%s\tpreset=%s\tin=%s\tout=%s\tanswered=%s\n' "$( date +"%Y-%m-%d %H:%M %z" )" "${MDAT_SPAWN_AGENT:-magic-coordinator}" "$plainSession" "${plainTier:--}" "$plainPreset" "${#plainPrompt}" "${#plainAnswer}" \
+	"$( [ "$plainRc" = 0 ] && printf yes || printf no )" >> "$MMDAPP/.local/agents/plain-agent.log" 2> /dev/null || :
+if [ "$plainRc" != 0 ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: the model on $plainPreset gave no answer" >&2
+	set +e ; return 1
+fi
+printf '%s\n' "$plainAnswer"
+set +e ; return 0

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpBoardQueue.include -- the --board-queue operation (epic S16, stage 4): the board's waiting documents, one TAB row each,
+## in priority order. The level in front is the item's tier, its `mark:` (emergency, urgent, important, then none); within a tier the
+## oldest first, by the date in its name. Each row names its state, tier, whether this sweep visits it (the round's own due
+## predicate), the reason that answer came from
+## (AgentsToolsBoardItemDue: condition, recheck-date and last-round-at), and its session. The view writes nothing. Read-only, any member.
+##
+shift
+local queueFiles=() queueState queueFile queueDue
+[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --board-queue: this workspace holds no team data, so it has no board" >&2 ; set +e ; return 1 ; }
+type AgentsToolsBoardItemDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || { set +e ; return 1 ; }
+for queueState in pending blocked parked review running ; do
+	for queueFile in "$MDAT_DATA_ROOT/board/$queueState"/*.md ; do [ -f "$queueFile" ] && queueFiles+=( "$queueFile" ) ; done
+done
+[ ${#queueFiles[@]} -gt 0 ] || { printf 'item\tstate\ttier\tin-this-sweep\treason\tsession\n' ; set +e ; return 0 ; }
+queueDue="$( AgentsToolsBoardItemDue ${queueFiles[@]+"${queueFiles[@]}"} )" || :
+printf 'item\tstate\ttier\tin-this-sweep\treason\tsession\n'
+## One awk pass: the due rows first, then the frontmatter of every file, then one sorted row a file.
+printf '%s\n' "$queueDue" | LC_ALL=C awk -v boardRoot="$MDAT_DATA_ROOT/board/" '
+	FILENAME == "-" { split( $0, dueField, "\034" ) ; if ( dueField[1] != "" ) { dueAnswer[dueField[1]] = dueField[2] ; dueWhy[dueField[1]] = dueField[3] ; } ; next ; }
+	FNR == 1 { headOpen = ( $0 == "---" ) ; itemFile[++fileCount] = FILENAME ; next ; }
+	headOpen && $0 == "---" { headOpen = 0 ; nextfile ; }
+	headOpen && /^mark: / { itemMark[FILENAME] = substr( $0, 7 ) ; }
+	headOpen && /^session-id: / { itemSession[FILENAME] = substr( $0, 13 ) ; }
+	END {
+		for ( fileAt = 1 ; fileAt <= fileCount ; fileAt++ ) {
+			filePath = itemFile[fileAt] ; itemName = filePath ; sub( /^.*\//, "", itemName ) ; sub( /\.md$/, "", itemName )
+			itemState = substr( filePath, length( boardRoot ) + 1 ) ; sub( /\/.*$/, "", itemState )
+			tierWord = ( filePath in itemMark ) ? itemMark[filePath] : "-"
+			tierRank = ( tierWord == "emergency" ) ? 0 : ( tierWord == "urgent" ) ? 1 : ( tierWord == "important" ) ? 2 : 3
+			itemAge = itemName ; if ( match( itemAge, /[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9]/ ) ) { itemAge = substr( itemAge, RSTART, RLENGTH ) ; } else { itemAge = "99999999T9999" ; }
+			printf "%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", tierRank, itemAge, itemName, itemState, tierWord, ( filePath in dueAnswer ) ? dueAnswer[filePath] : "-", ( filePath in dueWhy && dueWhy[filePath] != "" ) ? dueWhy[filePath] : "-", ( filePath in itemSession ) ? itemSession[filePath] : "-"
+		}
+	}
+' - ${queueFiles[@]+"${queueFiles[@]}"} | LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k2,2 | LC_ALL=C cut -f3-
+set +e ; return 0

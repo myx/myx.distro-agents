@@ -4,7 +4,9 @@
 ## the typed write refuse any other. A name with no type word is not the rule's. The rename moves an item to a name its
 ## contract accepts and repoints every board, inbox and vault item that names it, matched whole; it refuses a missing item,
 ## a name the rule refuses and a name already taken. Temp stores only, in a temp workspace, and every op goes through one
-## `env -i` whose child refuses to run outside it.
+## `env -i` whose child refuses to run outside it. The name check every writer shares (AgentsToolsItemNameShapeFault) reads the date
+## after the whole type word, a type of one word or of several joined by hyphens, so a name such as epic-blueprint-...T0000Z-... is
+## told no warning, and a name off the Rule's shape still is.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigItems="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh"
@@ -107,6 +109,11 @@ rigAssert "an old item that is not there"                     "$( cat "$rigDir/m
 rigItem "vault epic-blueprint-20261104T0000Z-other.md" "$( printf '# Other\n' )"
 rigOp "$rigDir/m4" "$rigTools" --intern-op-vault-item-rename magic-coordinator epic-blueprint-20261104T0000Z-other epic-blueprint-20261102T0000Z-rig
 rigAssert "a new name already taken"                          "$( cat "$rigDir/m4.rc" ):$( LC_ALL=C grep -c 'rig epic' "$rigStore/vault/epic-blueprint-20261102T0000Z-rig.md" ):$( [ -f "$rigStore/vault/epic-blueprint-20261104T0000Z-other.md" ] && printf kept )" "1:1:kept"
+
+echo "-- the name check reads the date after a type word of several words --"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.include" || rigRefuse "the name shape include did not load"
+rigAssert "epic-blueprint-20261128T0000Z-team-design.md is told no warning" "[$( AgentsToolsItemNameShapeFault epic-blueprint-20261128T0000Z-team-design.md )]" "[]"
+rigAssert "control: task-2026-11-28-x.md is still told the warning" "$( AgentsToolsItemNameShapeFault task-2026-11-28-x.md | LC_ALL=C grep -c 'does not follow the naming Rule' )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ VAULT ITEM NAME CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

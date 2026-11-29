@@ -125,7 +125,7 @@ echo "-- 2. the run's Wait returns DISMISSED from that file, while its read of t
 rigTool wait-duty Wait "$rigHelper" rig-duty-run rig-duty-sess "$rigDutyTs" "{\"timeout\":\"6\",\"mode\":\"default\",\"sources\":\"slack:$rigChannel:$rigDutyTs:conversation\"}"
 rigAssert "the Wait returns DISMISSED" "$( rigFirstLine wait-duty )" "WAIT-RESULT: DISMISSED"
 rigAssert "naming the sender" "$( LC_ALL=C grep -c "^WAIT-DISMISSED-BY: .*$rigLead" "$rigTmp/wait-duty.out" )" "1"
-## The fake Slack answers a thread it holds no file for with thread_not_found, so no read of it from Slack can carry the message.
+## The fake Slack answers a thread it holds no file for as a read refused for access, so no read of it from Slack can carry the message.
 rigAssert "control: Slack holds that thread for no reader, so the file alone carried it" "$( [ -f "$rigScn/replies.$rigChannel.$rigDutyTs.json" ] && printf held || printf none )" "none"
 
 echo "-- 3. a dismissal is not held behind the CheckList --"

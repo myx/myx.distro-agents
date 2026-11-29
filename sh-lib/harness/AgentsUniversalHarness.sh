@@ -1423,6 +1423,9 @@ if [ -n "$harnessToolOnly" ] ; then
 		*) harnessNeedsMcp="" ;;
 	esac
 fi
+## A RUN WITH NO TOOLS (MDAT_HARNESS_TOOLS_OFF=yes, the plain agent) reaches no MCP server: the model is offered no tool, and the wire
+## sends none (AgentsWireRequestBody). The wire itself still loads: it is how the model is reached at all.
+[ "${MDAT_HARNESS_TOOLS_OFF:-}" != yes ] || harnessMcpServers=()
 
 ## THE LIFETIME OF THE INPUT CACHE (F10.7): what the preset of the spawn asks the cache markers of the Anthropic wire for, which the console passes as
 ## HARNESS_INPUT_CACHE_TIME. Unset asks the wire's own split, the armed floor for the hour and the growing tail for the provider's 5m (S26 10); 1h puts its

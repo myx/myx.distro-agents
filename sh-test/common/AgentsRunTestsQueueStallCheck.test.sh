@@ -10,6 +10,8 @@
 ##      still moves is kept, as is one that has never beaten at all: no beat is no evidence that its holder stopped.
 ##   4. A TICKET THAT HAS HELD THE LINE PAST MDAT_SUITE_QUEUE_HOLD_SECONDS IS GIVEN UP, and one younger than that bound is
 ##      kept, however idle its holder looks.
+##   6. A TICKET OF THIS CHECK'S OWN SESSION IS NO PLACE AHEAD WHILE ITS PROCESS LIVES, and is given up once that process is
+##      gone, so a run of the session that died leaves no ticket in the line for good.
 ## Offline: a rig of its own, with its own queue under its own HOME.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -107,6 +109,18 @@ rigTicket 11 rig-held-turn-run "$( rigAgo 7 )" "$rigNow"
 printf 'turn-won=%s\n' "$(( rigNow - 25200 ))" >> "$rigQueue/00000000011.000000.rig-held-turn-run.ticket"
 rigAssert "control: the same ticket past the hold limit is still given up, so the turn it won does not make it for ever" \
 	"$( rigQueueTicketState "$rigQueue/00000000011.000000.rig-held-turn-run.ticket" )" "held"
+
+echo "-- 6. a ticket of this check's own session is its own while its process lives, and given up once it is gone --"
+rigQueueSessionWas="${rigQueueSession:-}" ; rigQueueSession=rig-own-session
+rigOwnStart="$( ps -o lstart= -p "$$" 2> /dev/null | LC_ALL=C tr -s ' ' | LC_ALL=C sed 's/^ //;s/ $//' )"
+printf 'session=rig-own-session\norigin=%s\nkind=check\nsince=%s\npid=%s\npstart=%s\n' "${MDLT_ORIGIN:-}" "$( rigAgo 0 )" "$$" "$rigOwnStart" > "$rigQueue/00000000012.000000.rig-own-session.ticket"
+rigAssert "control: a ticket of this session whose process lives is its own, no place ahead" \
+	"$( rigQueueTicketState "$rigQueue/00000000012.000000.rig-own-session.ticket" )" "own"
+## The same number, started at another moment: the process the ticket names is gone.
+printf 'session=rig-own-session\norigin=%s\nkind=check\nsince=%s\npid=%s\npstart=%s\n' "${MDLT_ORIGIN:-}" "$( rigAgo 0 )" "$$" "Thu Jan 1 00:00:00 1970" > "$rigQueue/00000000013.000000.rig-own-session.ticket"
+rigAssert "a ticket of this session whose process is gone is given up" \
+	"$( rigQueueTicketState "$rigQueue/00000000013.000000.rig-own-session.ticket" )" "gone"
+rigQueueSession="$rigQueueSessionWas"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SUITE QUEUE STALL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

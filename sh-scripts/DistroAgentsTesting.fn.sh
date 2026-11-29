@@ -531,7 +531,6 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 				if diff3 -m "$applyMine" "$applyBase" "$applyLive" > "$applyCand.merge" 2> /dev/null && [ "$( diff -u "$applyBase" "$applyMine" 2> /dev/null | LC_ALL=C grep -e '^[+-]' | LC_ALL=C grep -v -e '^+++' -e '^---' || : )" = "$( diff -u "$applyLive" "$applyCand.merge" 2> /dev/null | LC_ALL=C grep -e '^[+-]' | LC_ALL=C grep -v -e '^+++' -e '^---' || : )" ] ; then
 					printf 'merged\n' > "$applyStageDir/kind.$applyN"
 					cat "$applyCand.merge" > "$applyCand" ; rm -f "$applyCand.merge"
-					chmod --reference="$applyLive" "$applyCand" 2> /dev/null || chmod "$( stat -f '%Lp' "$applyLive" 2> /dev/null )" "$applyCand" 2> /dev/null
 				else
 					rm -f "$applyCand.merge"
 					echo "MOVED since the base and not mergeable cleanly and exactly now: $applyF" ; applyBad=1 ; break 2
@@ -569,7 +568,9 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 			else
 				applyStopped="the removal of $applyF failed"
 			fi
-		elif printf 'put\t%s\t%s\n' "$applyF" "$applyRun" >> "$applyRecord" && mv -f "$applyCand" "$applyLive" 2> /dev/null ; then
+		## A FILE ON LIVE KEEPS ITS OWN MODE: rsync with no -p onto an existing file keeps that file's mode, and renames into place itself, so a
+		## scratch copy that lost an exec bit never takes it from live. A new file takes its scratch copy's own mode by the rename.
+		elif printf 'put\t%s\t%s\n' "$applyF" "$applyRun" >> "$applyRecord" && { { [ "$applyKind" != new ] && rsync -tLO "$applyCand" "$applyLive" 2> /dev/null && rm -f "$applyCand" ; } || { [ "$applyKind" = new ] && mv -f "$applyCand" "$applyLive" 2> /dev/null ; } ; } ; then
 			applyDoneList="$applyDoneList $applyF ($applyKind)" ; echo "put in place ($applyKind): $applyF -> $applyAbs"
 		else
 			applyStopped="the rename of $applyF failed" ; rm -f "$applyCand" 2> /dev/null

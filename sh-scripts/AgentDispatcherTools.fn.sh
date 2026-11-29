@@ -91,8 +91,28 @@ AgentDispatcherToolsMoved(){
 		;;
 
 		## The epic reads (S17.4): an epic vault item or a plain epic file, read by any member with no ask.
-		--epic-read|--epic-list)
+		--epic-read|--epic-list|--epic-build-brief)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicEpic.include"
+			return $?
+		;;
+
+		## The planning read: a planning document's tasks by wave, with their run fields, read by any member with no ask.
+		--planning-read)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicPlanning.include"
+			return $?
+		;;
+
+		## The board's waiting documents in priority order: the tier, then age (epic S16, stage 4). Read-only.
+		--board-queue)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.OpBoardQueue.include"
+			return $?
+		;;
+
+		## The presets, as any member reads them: no credential and no endpoint (team-design item 16).
+		--list-presets)
+			type AgentsToolsPresetListRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" || return 1
+			printf 'name\tcli-service\tmodel\tmodel-tier\troutes\torder\tcontext\n'
+			AgentsToolsPresetListRows
 			return $?
 		;;
 

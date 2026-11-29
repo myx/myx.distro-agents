@@ -182,16 +182,19 @@ case "$1" in
 		resolved="$( DistroAgentsToolsResolveTarget "$target" "$memberName" )" && rc=0 || rc=$?
 		case "$rc" in
 			0)
-				channel="$( printf '%s\n' "$resolved" | sed -n 's/^CHANNEL=//p' )"
+				type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
+				DistroAgentsToolsResolvedField channel "$resolved" CHANNEL
 				## A client: marker has said its side above; Slack is given the id alone.
 				channel="${channel#client:}"
 				## Unit-2 forward compatibility -- "" until the Unit-3 flip.
 				local targetUserId=""
-				targetUserId="$( printf '%s\n' "$resolved" | sed -n 's/^USER_ID=//p' )" || targetUserId=""
+				type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
+				DistroAgentsToolsResolvedField targetUserId "$resolved" USER_ID
 				if [ -n "$targetUserId" ] ; then
 					channel="$targetUserId"
 				fi
-				threadTs="$( printf '%s\n' "$resolved" | sed -n 's/^THREAD_TS=//p' )"
+				type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
+				DistroAgentsToolsResolvedField threadTs "$resolved" THREAD_TS
 				## A SESSION ADDRESS NAMES ITS SESSION BY ID (S12.15, S12.29): the resolver read it from the session store, so the copy
 				## into that session's chat file is made by the id given, never by matching thread files across workspaces.
 				addressSessionId="$( printf '%s\n' "$resolved" | sed -n 's/^SESSION_ID=//p' )" || addressSessionId=""
@@ -246,17 +249,20 @@ case "$1" in
 				;; esac
 			;; esac
 		fi
-		local outsidePerson="false" outsideParty=""
+		local outsidePerson="false" outsideParty="" outsideIdentityKnown=""
 		case "$channel" in D[A-Z0-9]*)
 			case "$memberName" in client-*) ;; *)
 				local outsideInfo="" outsideAuthor="" outsideRead=""
-				## The conversation is read under the identity that is in it: the member's own account first, the team bot's where that
-				## account is not a party (the human-owner's conversation with the bot is such a one).
+				## THE PARTY OF A DIRECT CONVERSATION IS KNOWN BEFORE ANY CALL, from the session's kept roster (AgentsToolsCommsSlackConversationPartyInto).
+				type AgentsToolsCommsSlackConversationPartyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include" || return 1
+				AgentsToolsCommsSlackConversationPartyInto outsideIdentityKnown outsideParty "$memberName" "$channel" || :
+				## A conversation no roster names is read under the identity that is in it, the member's own account first, and the identity
+				## that answers is the one the post takes.
 				local outsideIdentity
-				for outsideIdentity in "" bot ; do
+				[ -n "$outsideParty" ] || for outsideIdentity in "" bot ; do
 					outsideInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api conversations.info --resolve-target "$channel" ${outsideIdentity:+--identity "$outsideIdentity"} --context "--slack-send-message" 2> /dev/null )" || outsideInfo=""
 					outsideParty="$( printf '%s\n' "$outsideInfo" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackConversationCounterparty.awk" 2> /dev/null )" || outsideParty=""
-					[ -z "$outsideParty" ] || break
+					[ -z "$outsideParty" ] || { outsideIdentityKnown="${outsideIdentity:-user}" ; break ; }
 				done
 				if [ -z "$outsideParty" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: whose direct conversation $channel is could not be read, so nothing is posted there: a message to a person goes under their own message, and the person must be known. Nothing was posted. NEXT: send it as the reply to their message, target <conversation>:<ts of their message>; where the person is not known, DistroAgentsContacts.fn.sh --contacted-by <their account> first; where the conversation still cannot be read, file this line to magic-coordinator with post-inquiry and do not retry." >&2
@@ -496,6 +502,21 @@ blocks|verbatim|caller|stdin file"
 			sendIdentity="bot"
 		elif [ -n "$memberUserToken" ] ; then
 			sendIdentity="user"
+		fi
+		## A channel's member identity is known the same way (AgentsToolsCommsSlackConversationPartyInto), so a channel only the bot is in
+		## is posted under the bot at once.
+		case "$channel:$memberName" in
+			[CG][A-Z0-9]*:client-*) ;;
+			[CG][A-Z0-9]*:*)
+				local outsideChannelOther=""
+				type AgentsToolsCommsSlackConversationPartyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include" || return 1
+				AgentsToolsCommsSlackConversationPartyInto outsideIdentityKnown outsideChannelOther "$memberName" "$channel" || :
+			;;
+		esac
+		## A direct conversation whose party is the team bot is posted under the bot: the member's own account is no party there.
+		if [ "$sendIdentity" = "user" ] && [ "$outsideIdentityKnown" = "bot" ] ; then
+			sendIdentity="bot"
+			echo "# $MDSC_CMD --slack-send-message: the team bot is the party of the conversation $channel, so it is posted under the bot." >&2
 		fi
 		if [ "$sendIdentity" = "user" ] && [ -z "$threadTs" ] && [ -n "$outsideOwner" ] && { [ "$channel" = "$outsideOwner" ] || [ "$outsideParty" = "$outsideOwner" ] ; } ; then
 			sendIdentity="bot"

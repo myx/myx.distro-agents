@@ -275,10 +275,11 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 			echo "ALIAS|$alias|configured=false|reachable=false|error=unresolved"
 			continue
 		fi
-		aliasChannel="$( printf '%s\n' "$aliasResolved" | sed -n 's/^CHANNEL=//p' )"
+		type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
+		DistroAgentsToolsResolvedField aliasChannel "$aliasResolved" CHANNEL
 		## Unit-2 forward compatibility, INERT today -- "" until the Unit-3 flip.
 		local aliasUserId=""
-		aliasUserId="$( printf '%s\n' "$aliasResolved" | sed -n 's/^USER_ID=//p' )" || aliasUserId=""
+		DistroAgentsToolsResolvedField aliasUserId "$aliasResolved" USER_ID
 		case "$aliasChannel" in
 			U*|W*)
 				aliasInfo="$( curl -sS --connect-timeout 10 --max-time 120 -G https://slack.com/api/users.info -H @- --data-urlencode "user=$aliasChannel" <<< "$authHeader" )"
@@ -344,6 +345,39 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 ## conversation conversations.list already named is looked up by its own
 ## users.info call, one per distinct id this scan actually saw -- never a
 ## users.list fetch of the whole workspace to label a handful of rows.
+## THE PARTY OF A DIRECT CONVERSATION, as the session's kept roster names it (sessions/<session>/dms-roster.<member>, the DM probe's):
+## the identity in it into the first variable and its counterparty into the second, rc 1 and both empty where no roster names it.
+## A DM's parties never change, so a kept row of any age holds. A session with no kept roster lists it once and keeps it. So a send,
+## a read and a react take the identity that is in the conversation, never one that fails first.
+AgentsToolsCommsSlackConversationPartyInto(){ ## identity variable, counterparty variable, member, conversation
+	local partyKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}" partyFile="" partyRoster="" partyRow="" partyWho="" partyOther=""
+	local partyKind="" partyTypes=""
+	printf -v "$1" '%s' "" ; printf -v "$2" '%s' ""
+	## A channel is answered the same way, from its own kept roster: it lists a channel only under an identity that is a member of it.
+	case "$4" in
+		D[A-Z0-9]*) partyKind="dms-roster" partyTypes="im,mpim" ;;
+		C[A-Z0-9]*|G[A-Z0-9]*) partyKind="channels-roster" partyTypes="public_channel,private_channel" ;;
+		*) return 1 ;;
+	esac
+	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
+	AgentsSessionKnown "$partyKey" || return 1
+	partyFile="$MMDAPP/.local/agents/sessions/$partyKey/$partyKind.$3"
+	if [ -s "$partyFile" ] ; then
+		IFS= read -r -d '' partyRoster < "$partyFile" 2> /dev/null || :
+	else
+		partyRoster="$( AgentsToolsCommsSlackConversationsRoster "$3" --types "$partyTypes" 2> /dev/null )" || :
+		[ -z "$partyRoster" ] || printf '%s\n' "$partyRoster" > "$partyFile" 2> /dev/null || :
+	fi
+	case "$partyRoster" in *"|id=$4|"*) ;; *) return 1 ;; esac
+	## The row, cut by the shell: its head up to the id holds the identity, its tail the counterparty.
+	partyRow="${partyRoster%%"|id=$4|"*}" ; partyRow="${partyRow##*$'\n'}"
+	partyWho="${partyRow#*|identity=}" ; partyWho="${partyWho%%|*}"
+	partyRow="${partyRoster#*"|id=$4|"}" ; partyRow="${partyRow%%$'\n'*}"
+	case "$partyRow" in *counterparty=*) partyOther="${partyRow#*counterparty=}" ; partyOther="${partyOther%%|*}" ;; esac
+	printf -v "$1" '%s' "$partyWho" ; printf -v "$2" '%s' "$partyOther"
+	return 0
+}
+
 AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print-required-scopes
 	local MDSC_CMD='DistroAgentsTools'
 	if [ "$1" = "--print-required-scopes" ] ; then

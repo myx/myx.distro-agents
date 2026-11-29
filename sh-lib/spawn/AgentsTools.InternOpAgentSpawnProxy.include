@@ -496,6 +496,28 @@ case "$1" in
 		}
 		[ -n "$spawnPayingWorkspace" ] || spawnPayingWorkspace="$MMDAPP"
 
+		## A BOARD ITEM SAYS HOW IT RUNS (AgentsTools.BoardItemRun.include): it is read once, here, ahead of the preset, and the source read
+		## below takes the same text. A value given on the start itself wins over the item's.
+		local itemRoute="" itemPreset="" itemEffort="" itemTier="" itemThinking=""
+		local -x MDAT_SPAWN_EFFORT=""
+		if [ "$sourceMode" = "board" ] ; then
+			AgentsToolsAssertBareName "$fromBoardName" "<board-item-name>" agent-spawn-proxy || { set +e ; return 1 ; }
+			type AgentsToolsBoardStateFoldersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" || { set +e ; return 1 ; }
+			local readArgs=( "$fromBoardName" --context "$opContext" ) boardFolder boardFolders=()
+			AgentsToolsBoardStateFoldersInto boardFolders ${boardStates[@]+"${boardStates[@]}"}
+			for boardFolder in ${boardFolders[@]+"${boardFolders[@]}"} ; do
+				readArgs+=( --lookup-folder "$boardFolder" )
+			done
+			spawnContext="$( AgentsToolsDataRead ${readArgs[@]+"${readArgs[@]}"} )" || { set +e ; return 1 ; }
+			type AgentsToolsBoardItemRunFieldsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemRun.include" || { set +e ; return 1 ; }
+			AgentsToolsBoardItemRunFieldsInto item "$spawnContext" "${fromBoardName%.md}" || { set +e ; return 1 ; }
+			if [ "$itemRoute" = "plain-agent" ] ; then
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: ${fromBoardName%.md} names route: plain-agent, which no session runs: it starts through the plain-agent start, with no member loaded -- nothing was started" >&2
+				set +e ; return 1
+			fi
+			[ -n "$spawnCliService" ] || spawnCliService="$itemPreset"
+			MDAT_SPAWN_EFFORT="$itemEffort"
+		fi
 		local -x MDAT_SPAWN_PRESET="" HARNESS_MODEL_LIGHT="" HARNESS_MODEL_MAIN="" HARNESS_EFFORT=""
 		type AgentsToolsPresetChosen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
 		## A --spawn-cli-service that names a preset of the paying workspace is that preset, not a bare CLI service.
@@ -505,7 +527,7 @@ case "$1" in
 		elif [ -n "$spawnCliService" ] ; then
 			MDAT_SPAWN_PRESET="-$spawnCliService"
 		else
-			MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$callerName" )" || MDAT_SPAWN_PRESET=""
+			MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$callerName" "$itemTier" )" || MDAT_SPAWN_PRESET=""
 		fi
 		## The lifetime the preset asks of the input cache (F10.7) is one of the two it takes, as the setting was checked when written: a
 		## value that got there another way is refused here, before any dispatch, sandbox or post is made.
@@ -606,14 +628,7 @@ case "$1" in
 			board)
 				trackedMode="true"
 				trackedItemName="$fromBoardName"
-				AgentsToolsAssertBareName "$fromBoardName" "<board-item-name>" agent-spawn-proxy || { set +e ; return 1 ; }
-				type AgentsToolsBoardStateFoldersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-				local readArgs=( "$fromBoardName" --context "$opContext" ) boardFolder boardFolders=()
-				AgentsToolsBoardStateFoldersInto boardFolders ${boardStates[@]+"${boardStates[@]}"}
-				for boardFolder in ${boardFolders[@]+"${boardFolders[@]}"} ; do
-					readArgs+=( --lookup-folder "$boardFolder" )
-				done
-				spawnContext="$( AgentsToolsDataRead ${readArgs[@]+"${readArgs[@]}"} )" || { set +e ; return 1 ; }
+				## The item's text was read ahead of the preset, with its run fields (A BOARD ITEM SAYS HOW IT RUNS).
 				## A DISPATCH DOES NOT START ON AN ITEM ITS BLOCKER HOLDS (the owner's ruling): a `blocked-by:` naming an item that stands in
 				## board-blocked refuses the start, with the blocker named. Measured at 13:32: a dispatch started and read dispatch-succeeded
 				## while the task its blocked-by named stood in blocked with an unmet condition.

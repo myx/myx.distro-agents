@@ -215,8 +215,12 @@ AgentsRunTicketState(){ ## ticket file, the lane holders now on one line (Agents
 	## A ticket with no session line was never written whole, and holds nobody's place.
 	[ -n "$ticketSession" ] || { printf 'gone' ; return 0 ; }
 	case "$ticketSession" in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) printf 'gone' ; return 0 ;; esac
-	## This run's own ticket is no place ahead of it: its own session is written on it.
-	[ "$ticketSession" != "$( AgentsRunOwnSession )" ] || { printf 'own' ; return 0 ; }
+	## This run's own ticket is no place ahead of it: its own session is written on it. One of this session whose process is
+	## gone is a run of it that died, given up like any other, or this session's line keeps it for good.
+	if [ "$ticketSession" = "$( AgentsRunOwnSession )" ] ; then
+		if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] && [ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | LC_ALL=C tr -s ' ' | LC_ALL=C sed 's/^ //;s/ $//' )" != "$ticketPstart" ] ; then printf 'gone' ; else printf 'own' ; fi
+		return 0
+	fi
 	## The round's clock, set once per pass by the waiting loop; a reader called alone takes its own.
 	ticketClock="${runQueueClock:-}"
 	case "$ticketClock" in ''|*[!0123456789]*) ticketClock="$( date +%s )" || { printf 'alive' ; return 0 ; } ;; esac
@@ -332,21 +336,22 @@ AgentsRunLaneCount(){ ## -- one line: how many runs may stand beside each other 
 	esac
 	case "$laneTtl" in ''|*[!0123456789]*) laneTtl=300 ;; esac
 	case "$laneLimit" in ''|*[!0123456789]*|0) laneLimit=4000 ;; esac
-	## THIS RIG'S OWN MEASURE, THE ONE THAT WANTS THE LANE: none, and the answer is one lane with the reason.
+	## THIS RIG'S OWN MEASURE, THE ONE THAT WANTS THE LANE: only a pace over the gate narrows the machine to one lane. No measure, a
+	## stale one or one on too few calls says nothing of the machine, so it keeps its own count.
 	laneAt="" laneHeld="" laneMedian=""
 	{ read -r laneAt _ laneMedian laneHeld < "$MMDAPP/.local/agents/schedule/pace.measure" ; } 2> /dev/null || :
 	case "$laneAt" in ''|*[!0123456789]*) laneAt="" ;; esac
 	if [ -z "$laneAt" ] ; then
-		printf '1 this rig records no pace measure, too little to judge\n' ; return 0
+		printf '%s this rig records no pace measure, so the machine keeps its own count\n' "$laneMax" ; return 0
 	fi
 	laneAge=$(( laneNow - laneAt ))
 	if [ "$laneAge" -lt 0 ] || [ "$laneAge" -ge "$laneTtl" ] ; then
-		printf '1 the pace measure of this rig is %ss old, too little to judge\n' "$laneAge" ; return 0
+		printf '%s the pace measure of this rig is %ss old, so the machine keeps its own count\n' "$laneMax" "$laneAge" ; return 0
 	fi
 	case "$laneHeld" in ''|*[!0123456789]*) laneHeld=0 ;; esac
 	case "$laneMedian" in ''|*[!0123456789]*) laneMedian=0 ;; esac
 	if [ "$laneHeld" -lt 3 ] ; then
-		printf '1 pace of this rig, %ss old: %s calls in its window, too few to judge\n' "$laneAge" "$laneHeld" ; return 0
+		printf '%s pace of this rig, %ss old: %s calls in its window, too few to judge, so the machine keeps its own count\n' "$laneMax" "$laneAge" "$laneHeld" ; return 0
 	fi
 	if [ "$laneMedian" -lt "$laneLimit" ] ; then
 		printf '%s pace of this rig, %ss old: median %s ms machinery a call over %s calls, under the %s ms gate\n' "$laneMax" "$laneAge" "$laneMedian" "$laneHeld" "$laneLimit"

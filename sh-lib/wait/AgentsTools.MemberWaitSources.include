@@ -35,7 +35,10 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $sessionResolved Nothing was waited on." >&2
 						set +e ; return 1
 					fi
-					sessionSource="slack:$( printf '%s\n' "$sessionResolved" | sed -n 's/^CHANNEL=//p' ):$( printf '%s\n' "$sessionResolved" | sed -n 's/^THREAD_TS=//p' )$sessionForm"
+					local sessionChannel="" sessionThread=""
+					DistroAgentsToolsResolvedField sessionChannel "$sessionResolved" CHANNEL
+					DistroAgentsToolsResolvedField sessionThread "$sessionResolved" THREAD_TS
+					sessionSource="slack:$sessionChannel:$sessionThread$sessionForm"
 				;;
 			esac
 			## The form chosen for the name the caller gave stays with the thread it names.

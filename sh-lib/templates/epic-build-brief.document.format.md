@@ -37,6 +37,10 @@ You are dispatched to build one feature of an epic.
 
 Inputs: {{epic-file}}; read the four beats of `magic-team.epic-build.routine` (readback-and-gaps, sandbox, gate, apply), the ground rules, the section of feature {{feature-id}} with its Settled lines, and the constraints naming that feature, and nothing else.
 
+The feature, whole, as the epic holds it:
+
+{{feature-text}}
+
 No gaps are invented: the epic is the full spec. Send a gap at once, one line, with your proposed reading by the owner's rules — no one-word keys; one mechanism, reuse before adding; existing name forms and `MAGIC.md` conventions; existing defaults; explicit values; keep it simple. Build only the parts the gap does not touch until it is answered.
 
 Tests: the feature's tests, those of the files touched, and the guards; quietly, only failure lines and the summary reaching the context; never a full sweep, except before one large atomic switch, in the scratch. `magic-tester` prepares each red test: it fails against the code as it stands, and the change turns it green. Why: a test written after the change tests the change, not the fault.
@@ -56,4 +60,5 @@ What the epic, the owner's rulings and the tests say is fixed. A proposal contra
 
 - rule: `{{epic-file}}` is the path of the epic file the dispatch names, as it names it.
 - rule: `{{feature-id}}` is the feature's id, the word after `## ` in its heading, as the dispatch names it.
+- rule: `{{feature-text}}` is the feature's own section, its heading down to the next heading, as `--epic-read --feature` prints it. `--epic-build-brief` fills all three slots.
 - rule: every line outside the slots is emitted exactly as written here.

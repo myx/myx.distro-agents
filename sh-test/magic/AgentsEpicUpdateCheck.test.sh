@@ -10,6 +10,8 @@
 ##   5. --set-status <feature-id>.<n> done <text...> closes one item: it and its nested lines leave, `## Done` gets
 ##      `- <feature-id>.<n>: <text>`, the caller's text and not the file's last line, and a feature is refused while
 ##      an item stands.
+##   7. --set-status <feature-id> done of a feature in the labelled form writes the line under its `Goal:` label into `## Done`,
+##      never its last line, which is its rank; a feature with no `Goal:` label keeps the body's last line.
 ##   6. REFUSED: a feature that stands more than once, or not at all; a status of more than one word; a bad mode; a missing epic file; no settled text; a date or an owner, wherever it stands; an option it does not know; an item that does not stand, stands twice, names no number, or is closed by a word other than done, with no text.
 ## Offline, rig tree only.
 set -u
@@ -117,6 +119,21 @@ rigRun "$rigTmp/i7" --epic-update "$rigItems2" --set-status S24.19 running
 rigRun "$rigTmp/i8" --epic-update "$rigItems2" --set-status S24.19 done
 rigRun "$rigTmp/i9" --epic-update "$rigItems2" --set-status S24.x done "x"
 rigAssert "an item that does not stand, a word other than done, no text, an id with no number: each refused, the file untouched" "$( rigHas 'item S24.9 must stand exactly once' "$rigTmp/i6.err" ) $( rigHas 'only done closes an item' "$rigTmp/i7.err" ) $( rigHas "the closed item's text is needed" "$rigTmp/i8.err" ) $( rigHas 'S24.x is no item id' "$rigTmp/i9.err" ) $( rigHasX '19. One open item. Owner: magic-developer.' "$rigItems2" )" "1 1 1 1 1"
+
+echo "-- 7. a feature in the labelled form closes with its goal and its check, not its rank --"
+rigLabelled="$rigWs/labelled-rig.md"
+printf '# Rig epic\n\n## S101 - Wave 1: The floor\n\nOwner: magic-developer. State: built.\n\nGoal:\nA wait holds the sources its routine declares.\n\nTests:\nA wait with no routine names no member-wide source.\n\nRank:\nEffect high, cost small.\n\n## Done\n' > "$rigLabelled"
+rigRun "$rigTmp/g1" --epic-update "$rigLabelled" --set-status S101 done
+rigAssert "the Done line holds the sentence under Goal:, then the first line under Tests:" "$( rigHasX '- S101: A wait holds the sources its routine declares. Check: A wait with no routine names no member-wide source.' "$rigLabelled" )" 1
+rigAssert "and not the rank, the feature's last line" "$( rigHas 'Effect high, cost small.' "$rigLabelled" )" 0
+rigPlain="$rigWs/plain-rig.md"
+printf '# Rig epic\n\n## S102 - Wave 1: No goal label\n\nThe whole of it holds now.\n\n## Done\n' > "$rigPlain"
+rigRun "$rigTmp/g2" --epic-update "$rigPlain" --set-status S102 done
+rigAssert "control: a feature with no Goal: label keeps the body's last line" "$( rigHasX '- S102: The whole of it holds now.' "$rigPlain" )" 1
+rigNoTests="$rigWs/no-tests-rig.md"
+printf '# Rig epic\n\n## S103 - Wave 1: No tests label\n\nGoal:\nThe goal alone holds.\n\nRank:\nEffect low, cost small.\n\n## Done\n' > "$rigNoTests"
+rigRun "$rigTmp/g3" --epic-update "$rigNoTests" --set-status S103 done
+rigAssert "a feature with Goal: and no Tests: closes with the goal alone" "$( rigHasX '- S103: The goal alone holds.' "$rigNoTests" )" 1
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ EPIC UPDATE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

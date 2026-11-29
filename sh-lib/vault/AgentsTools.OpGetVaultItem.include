@@ -2,8 +2,8 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpGetVaultItem.include -- the operation `--get-vault-item`, sourced by AgentsTools.Member.include with the operation's arguments.
-## One vault item, by bare filename. A stub: it checks who is asking, and
-## --intern-op-vault-item-read resolves and reads (AgentsTools.InternOpVaultAudit.include).
+## One vault item, by bare filename. A stub: --intern-op-vault-item-read resolves and reads (AgentsTools.InternOpVaultAudit.include).
+## The vault is the team's, so a read of it needs no member: a caller with none, as the console's own user is, reads it as a member does.
 		shift
 		local memberName="${1:-}"
 		shift || true
@@ -14,8 +14,6 @@
 			set +e ; return 1
 		fi
 		AgentsToolsAssertBareName "$memberName" "<team-member>" get-vault-item || { set +e ; return 1 ; }
-		type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
-		AgentsToolsSlackMemberPresent "$memberName" --get-vault-item || { set +e ; return 1 ; }
 		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		DistroAgentsTools --intern-op-vault-item-read "$itemName" "$@"
 		return $?

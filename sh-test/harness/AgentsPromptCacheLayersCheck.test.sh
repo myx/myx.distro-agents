@@ -134,6 +134,8 @@ rigSpawn(){ ## tag, member, policy, routine, dispatch, own routine (the record's
 		[ -z "$ownRoutine" ] || printf 'routine: %s\n' "$ownRoutine"
 		printf 'status: spawn-started\n---\n\n# Spawn session: %s\n' "$sid"
 	} > "$sandbox/$sid.spawn.md"
+	## A work-duty is a loop only a dismissal ends: its run is dismissed before it starts, so it ends after the one request measured here.
+	[ -z "$ownRoutine" ] || { mkdir -p "$rigWs/.local/agents/sessions/$sid" && : > "$rigWs/.local/agents/sessions/$sid/dismissed" ; } || rigRefuse "cannot mark the $tag run dismissed"
 	rigChatEnd "$dir/res.1"
 	( cd "$rigWs" || exit 1
 		env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" \
@@ -148,10 +150,13 @@ rigSpawn(){ ## tag, member, policy, routine, dispatch, own routine (the record's
 			HARNESS_MODEL_LIGHT="rig-light" HARNESS_MODEL_MAIN="rig-main" \
 			HARNESS_TOKEN_LIGHT="rig-not-a-credential" HARNESS_TOKEN_MAIN="rig-not-a-credential" \
 			HARNESS_OUTPUT_TOKENS_LIGHT="4101" HARNESS_OUTPUT_TOKENS_MAIN="4202" \
+			python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- \
 			bash "$rigHarness" --agent "$member" --tier normal --session-id "$sid" \
 				"${spawnRoots[@]}" \
-				"$dispatch" ) > "$dir/out" 2> "$dir/err"
+				"$dispatch" ) > "$dir/out" 2> "$dir/err" < /dev/null
 	rigRunStatus=$?
+	## One spawn is bounded: past its alarm it ends, and the check says so rather than holding its whole limit.
+	[ "$rigRunStatus" != 142 ] || rigRefuse "the $tag spawn did not end within 120 seconds -- its stderr ends: $( tail -5 "$dir/err" )"
 	[ -f "$dir/req.1" ] || rigRefuse "the $tag spawn issued no request at all -- its stderr: $( head -5 "$dir/err" )"
 }
 ## A work-duty dispatch, as AgentsTools.WorkDutyDispatch.include builds it: the static head (routine + member static guidance) and

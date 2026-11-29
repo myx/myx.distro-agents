@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.MagicPlanning.include -- the --planning-read operation. A planning document is the group whose forms are the epic, the
+## backlog, the sprint and the plan. Its tasks stand under `## The order`: a `### Wave <n>: <title>` heading over `#### T<id> - <title>`
+## blocks, each opening with its `- <field>: <value>` lines, then its dispatch. Any member reads it, with no ask. The body of the
+## operation, sourced from its own arm of AgentDispatcherTools.fn.sh.
+##
+shift
+local planFile="${1:-}" planWave="" planTask="" planNameFault="" planRc=0
+if [ -z "$planFile" ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --planning-read: syntax is <planning-item|planning-file> [--wave <n>] [--task <id>]" >&2
+	set +e ; return 1
+fi
+shift
+while [ $# -gt 0 ] ; do
+	case "$1:${2:-}" in
+		--wave:[0-9]|--wave:[0-9][0-9]) planWave="$2" ; shift 2 ;;
+		--task:T[0-9]*) planTask="$2" ; shift 2 ;;
+		*) echo "⛔ ERROR: $MDSC_CMD --planning-read: invalid option: $1 ${2:-} -- syntax is <planning-item|planning-file> [--wave <n>] [--task <id>]" >&2 ; set +e ; return 1 ;;
+	esac
+done
+## A file is read under a todo-sketchpad folder, with no `..` part. A name is a vault item, by a valid name of its contract.
+case "$planFile" in
+	*/*)
+		case "/$planFile" in */todo-sketchpad/*) ;; *) echo "⛔ ERROR: $MDSC_CMD --planning-read: $planFile is not under a todo-sketchpad folder -- a planning file is read there and nowhere else" >&2 ; set +e ; return 1 ;; esac
+		case "/$planFile/" in */../*) echo "⛔ ERROR: $MDSC_CMD --planning-read: $planFile has a .. part -- name the file by its own path" >&2 ; set +e ; return 1 ;; esac
+	;;
+	*)
+		case "$planFile" in *.md) ;; *.*) echo "⛔ ERROR: $MDSC_CMD --planning-read: $planFile is no vault item name" >&2 ; set +e ; return 1 ;; *) planFile="$planFile.md" ;; esac
+		type AgentsToolsDocValidateVaultItemName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.include" || { set +e ; return 1 ; }
+		planNameFault="$( AgentsToolsDocValidateVaultItemName "$planFile" )" || { echo "⛔ ERROR: $MDSC_CMD --planning-read: $planNameFault" >&2 ; set +e ; return 1 ; }
+		[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --planning-read: this workspace holds no team data, so no vault item is read here" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsVaultItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include" || { set +e ; return 1 ; }
+		planFile="$( AgentsToolsVaultItemPath "$planFile" )" || { set +e ; return 1 ; }
+	;;
+esac
+[ -f "$planFile" ] || { echo "⛔ ERROR: $MDSC_CMD --planning-read: no such planning item or file: ${planFile##*/}" >&2 ; set +e ; return 1 ; }
+## One pass: a WAVE row per wave, a TAB row per task, a FAULT row on stderr per bad route or missing owner. With --task, that block whole.
+LC_ALL=C awk -v wantWave="$planWave" -v wantTask="$planTask" -v opName="$MDSC_CMD --planning-read" '
+	function fieldOr( fieldName ) { return ( ( fieldName in taskField ) && taskField[fieldName] != "" ) ? taskField[fieldName] : "-" ; }
+	function taskFlush() {
+		if ( taskId == "" ) { return ; }
+		if ( wantTask == "" && ( wantWave == "" || waveNo == wantWave ) ) {
+			if ( taskField["route"] != "duty" && taskField["route"] != "session" && taskField["route"] != "plain-agent" ) { printf "FAULT\t%s\troute\t%s\n", taskId, fieldOr( "route" ) > "/dev/stderr" ; faultSeen = 1 ; }
+			if ( fieldOr( "owner" ) == "-" ) { printf "FAULT\t%s\towner\t-\n", taskId > "/dev/stderr" ; faultSeen = 1 ; }
+			printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", taskId, taskTitle, fieldOr( "route" ), fieldOr( "cli-preset" ), fieldOr( "effort" ), fieldOr( "model-tier" ), fieldOr( "thinking" ), fieldOr( "owner" ), fieldOr( "review-by" ), fieldOr( "blocked-by" )
+		}
+		taskId = "" ; split( "", taskField ) ;
+	}
+	/^## / { taskFlush() ; taskShown = 0 ; inOrder = ( $0 == "## The order" ) ; next ; }
+	!inOrder { next ; }
+	/^### Wave [0-9]+:/ { taskFlush() ; taskShown = 0 ; waveNo = $3 ; sub( /:$/, "", waveNo ) ; waveTitle = $0 ; sub( /^### Wave [0-9]+: */, "", waveTitle ) ; if ( wantTask == "" && ( wantWave == "" || waveNo == wantWave ) ) { printf "WAVE\t%s\t%s\n", waveNo, waveTitle ; } ; next ; }
+	/^#### T[0-9]+ - / { taskFlush() ; taskId = $2 ; taskTitle = $0 ; sub( /^#### T[0-9]+ - /, "", taskTitle ) ; inFields = 1 ; taskShown = ( taskId == wantTask ) ; if ( taskShown ) { taskFound = 1 ; } ; }
+	/^#/ && !/^#### T[0-9]+ - / { taskFlush() ; taskShown = 0 ; next ; }
+	taskId != "" && inFields && /^- [a-z-]+: / { fieldName = $2 ; sub( /:$/, "", fieldName ) ; fieldValue = $0 ; sub( /^- [a-z-]+: */, "", fieldValue ) ; taskField[fieldName] = fieldValue ; }
+	taskId != "" && inFields && NF && !/^- / && !/^#/ { inFields = 0 ; }
+	taskShown { print ; }
+	END {
+		taskFlush()
+		if ( wantTask != "" && !taskFound ) { printf "⛔ ERROR: %s: no task %s under ## The order\n", opName, wantTask > "/dev/stderr" ; exit 1 ; }
+		exit ( faultSeen ? 1 : 0 )
+	}
+' "$planFile" || planRc=$?
+set +e ; return "$planRc"

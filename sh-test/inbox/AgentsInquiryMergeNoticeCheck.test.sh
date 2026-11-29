@@ -11,6 +11,8 @@
 ##   6. No second item of the merged filing's name is left in the inbox.
 ##   7. THE MERGE STORES (the human-owner: match, then append): the same filing, the folder writable again, is appended to the open
 ##      inquiry under "## Added", the inquiry whole with its own frontmatter, and the success notice is said.
+##   8. A QUEUE REQUEST JOINS ONLY ONE OF ITS OWN TARGET: two update requests of one wording and two targets are two items, since the
+##      librarian's queue takes one target an item, and a second request of the first's target still joins it.
 ## Every call goes through one `env -i` whose child refuses to run outside this rig's mktemp tree; no Slack, no mail.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -117,6 +119,20 @@ rigAssert "the success notice is said" "$( rigSaid x 'instead of a second item' 
 rigAssert "the target holds both filings, the second under an Added heading" "$( rigHolds "$rigTarget" 'The first filing.' ):$( rigHolds "$rigTarget" 'The second filing.' ):$( rigHolds "$rigTarget" '## Added ' )" "yes:yes:yes"
 rigAssert "the target keeps its own frontmatter, one block, its type and author" "$( LC_ALL=C awk '$0 == "---" { n++ ; } END { print n + 0 ; }' "$rigTarget" ):$( rigHolds "$rigTarget" 'type: inquiry' ):$( rigHolds "$rigTarget" 'from: rig-member' )" "2:yes:yes"
 rigAssert "and still no second item of the merged filing's name" "$( rigIn inquiry-20261116T1002Z-rig-merge-subject.md )" no
+
+## 8. Queue requests: one wording, two targets.
+echo "-- 8. a queue request never merges, whatever its target --"
+rigRequest(){ ## target, body -- an update request, as the librarian's request writes it
+	printf -- '---\ntype: inquiry\nfrom: rig-member\nupdate-kind: skill\nupdate-target: %s\nupdate-form: edit\n---\n\n# Inquiry: rig-member asks for an update of a skill file\n\n%s\n' "$1" "$2"
+}
+rigRequest rig-member:rig-a.routine.md "The request for rig-a." > "$rigTmp/req-a.md"
+rigRequest rig-member:rig-b.routine.md "The request for rig-b." > "$rigTmp/req-b.md"
+rigRequest rig-member:rig-a.routine.md "A second request for rig-a." > "$rigTmp/req-a2.md"
+rigOp --upsert-inbox-inquiry magic-coordinator inquiry-20261116T1100Z-update-skill-rig-a.md --from-file "$rigTmp/req-a.md"
+rigOp --upsert-inbox-inquiry magic-coordinator inquiry-20261116T1101Z-update-skill-rig-b.md --from-file "$rigTmp/req-b.md"
+rigAssert "the request of another target is an item of its own" "$( rigIn inquiry-20261116T1101Z-update-skill-rig-b.md ):$( rigSaid x 'instead of a second item inquiry-20261116T1101Z' )" "yes:0"
+rigOp --upsert-inbox-inquiry magic-coordinator inquiry-20261116T1102Z-update-skill-rig-a.md --from-file "$rigTmp/req-a2.md"
+rigAssert "a second request of the first's target is an item of its own too" "$( rigIn inquiry-20261116T1102Z-update-skill-rig-a.md ):$( rigHolds "$rigData/inboxes/magic-coordinator/incoming/inquiry-20261116T1100Z-update-skill-rig-a.md" 'A second request for rig-a.' )" "yes:no"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INQUIRY MERGE NOTICE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

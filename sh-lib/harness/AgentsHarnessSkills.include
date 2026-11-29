@@ -450,6 +450,12 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 			mv -f "$harnessScratch/skill.section" "$harnessScratch/skill.out"
 			case "$( head -c 6 "$harnessScratch/skill.out" )" in ERROR:) cat "$harnessScratch/skill.out" ; return 0 ;; esac
 		fi
+		## A MEMBER'S SKILL LOADED IN A SESSION RECORDED AS ANOTHER MEMBER opens with how that member gets a root session of its own: its
+		## waits, asks and writes would carry the recorded name. A whole read of a member's bundle alone, where a member is recorded.
+		if [ ${#skillMixins[@]} -gt 0 ] && [ "$skillMember" != magic-team ] && [ -n "$skillReader" ] && [ "$skillReader" != "$skillMember" ] && [ -z "$toolSection" ] && [ "${toolOffset:-1}" = 1 ] ; then
+			{ printf 'NOTE: this session is recorded as %s. RootSession with operation mint and member %s makes the own root session of %s, so its waits, asks and writes carry its name.\n' "$skillReader" "$skillMember" "$skillMember" ; cat "$harnessScratch/skill.out" ; } > "$harnessScratch/skill.noted" \
+				&& mv -f "$harnessScratch/skill.noted" "$harnessScratch/skill.out"
+		fi
 		## Under the served path's cap, harnessReadCap, stated once in AgentsHarnessReadCap.include: a file under it comes back whole, and a
 		## longer one comes back cut, naming the offset to call Skill again with.
 		AgentsHarnessReadRange "$harnessScratch/skill.out" "$toolOffset" "$toolLimit"

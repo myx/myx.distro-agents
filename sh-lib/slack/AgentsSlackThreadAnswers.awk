@@ -156,7 +156,8 @@ function printNumberedReply(replyLead, replyText, replyTs,   latestTs, latestSta
 	openOthers = 0
 	for ( otherIdx = 1 ; otherIdx <= otherCount ; otherIdx++ ) {
 		if ( ! newerThan(replyTs, otherTs[otherIdx]) ) { continue ; }
-		if ( otherState[otherIdx] == "open" || ( otherState[otherIdx] ~ /^[0-9]+$/ && secOf(replyTs) <= otherState[otherIdx] + 0 ) ) { openOthers++ ; }
+		## Closed at a reply's ts (the answer that closed it): open to a reply not after that answer. Closed at an epoch second: open to a reply in or before that second.
+		if ( otherState[otherIdx] == "open" || ( otherState[otherIdx] ~ /^[0-9]+\.[0-9]+$/ && ! newerThan(replyTs, otherState[otherIdx]) ) || ( otherState[otherIdx] ~ /^[0-9]+$/ && secOf(replyTs) <= otherState[otherIdx] + 0 ) ) { openOthers++ ; }
 	}
 	if ( openOthers == 0 ) { print replyLead replyText ; return ; }
 	## Several stood open: no question takes it. For a reader that asks (-v whichMark=1) its head is marked, so he is asked once which one it answers.

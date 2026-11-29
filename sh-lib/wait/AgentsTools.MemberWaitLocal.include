@@ -61,6 +61,8 @@ AgentsWaitProbeProcess(){
 	local probeTarget="$2" probeOut="$4" probeRendered=""
 	[ -n "${waitSessionId:-}" ] || return 2
 	[ -n "$probeTarget" ] || return 2
+	## An ended task a result already delivered renders as nothing, so it arrives once and never wakes a later wait.
+	if [ -n "${waitStateDir:-}" ] && [ -f "$waitStateDir/delivered.$probeTarget" ] ; then AgentsWaitPut "$probeOut" "" || return 2 ; return 0 ; fi
 	type AgentsHarnessProcessProbeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include"
 	AgentsHarnessProcessProbeInto probeRendered "$waitSessionId" "$probeTarget" || return 2
 	## Written only where it differs (AgentsWaitPut): a quiet tick writes no file.

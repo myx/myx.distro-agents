@@ -97,8 +97,9 @@ case "$1" in
 			shareResolved="$( DistroAgentsToolsResolveTarget "$shareTarget" "$memberName" )" || shareResolveRc=$?
 			case "$shareResolveRc" in
 				0)
-					shareChannel="$( printf '%s\n' "$shareResolved" | sed -n 's/^CHANNEL=//p' )"
-					shareThreadTs="$( printf '%s\n' "$shareResolved" | sed -n 's/^THREAD_TS=//p' )"
+					type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
+					DistroAgentsToolsResolvedField shareChannel "$shareResolved" CHANNEL
+					DistroAgentsToolsResolvedField shareThreadTs "$shareResolved" THREAD_TS
 				;;
 				2)
 					echo "⛔ ERROR: $MDSC_CMD --slack-file-share: unrecognized target: $shareTarget -- nothing was uploaded." >&2

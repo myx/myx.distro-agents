@@ -525,6 +525,9 @@ rigToolingList(){
 		'sh-lib/harness/AgentsHarnessSpawn.include|1|kill -TERM "$stopPid"|@walk-now' \
 		'sh-lib/harness/AgentsHarnessSpawn.include|1|kill -KILL "$stopPid"|@walk-now' \
 		'sh-lib/session/AgentsTools.ToolTask.include|2|kill -USR1 "$callSelf"|@self' \
+		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s TERM $$|@self' \
+		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s INT $$|@self' \
+		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s HUP $$|@self' \
 		'sh-lib/session/AgentsTools.ToolTask.include|1|kill -TERM -- "-$callTimer"|NOT SAFE, LEFT: the timer started a moment before by this very shell, with no start kept beside its pid or its group to recheck' \
 		'sh-lib/session/AgentsTools.ToolTask.include|1|kill -TERM -- "-$callMessenger"|NOT SAFE, LEFT: the messenger started a moment before by this very shell, with no start kept beside its pid or its group to recheck' \
 		'sh-lib/session/AgentsTools.ToolTask.include|1|kill -TERM "$callTimer" "$callMessenger"|NOT SAFE, LEFT: the fallback plain-pid end of the same two, for a shell with no real process group, the same gap as the group kill just above' \

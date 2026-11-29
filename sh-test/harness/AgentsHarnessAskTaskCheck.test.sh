@@ -6,6 +6,8 @@
 ##   1. each of the five tools that ask takes `background` as a parameter, and none refuses it as an unknown one
 ##   2. the argument filler gives each of the five a `background`, and gives none to the six the dispatcher does not wrap
 ##   3. an ask with `background: true` returns at once with TASK-ID=process-N, so the run is not held for its whole wait
+##   3a. an ask with `background: true` whose one sentence of 26 words is returned for correction answers with the CORRECTION itself, and starts no task
+## The fake curl logs every call to RIG_CURL_LOG and fails without it, so the rig passes it: a post then waits its two seconds.
 ##   4. an ask's `timeout` stays its own seconds per waiting round: the early return names the window, never that timeout
 ##   5. `Wait` is not wrapped: at a window of 1 s it returns its own result, never a task
 ## Left undone, and said in the gate: a `timeout_action` on an ask, and the count of posts the task made. Its arm reads the same form
@@ -63,7 +65,7 @@ rigCall(){ ## tool, argument object, call name -- what the call printed in <name
 	local rigStatus=0
 	( cd "$rigTmp/ws" && printf '%s' "$2" | env -i HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" \
 		MDAT_SKILLSET_ROOT="${MDAT_SKILLSET_ROOT:-}" MDAT_SPAWN_AGENT="$rigMember" MDAT_SPAWN_SESSION_ID="$rigSession" \
-		MDAT_WAIT_REMIND=off MDAT_WAIT_POLL_SECONDS=1 MDAT_TOOL_TASK_CEILING=60 $rigExtraEnv \
+		MDAT_WAIT_REMIND=off MDAT_WAIT_POLL_SECONDS=1 MDAT_TOOL_TASK_CEILING=60 RIG_CURL_LOG="$rigTmp/curl.log" $rigExtraEnv \
 		python3 -I -B "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigHarness" --intern-tool "$1" --access-read-root "$rigTmp" --access-write-root "$rigTmp" ) \
 		> "$rigTmp/$3.out" 2> "$rigTmp/$3.err" || rigStatus=$?
 	printf '%s' "$rigStatus" > "$rigTmp/$3.rc"
@@ -98,7 +100,9 @@ for rigSkipTool in Wait ThisSession TaskOutput TaskStop SubagentHandback BatchTo
 done
 
 echo "-- 3. an ask returns at once as a task --"
-rigCall AskQuestion "{$( rigAsk 'Which check runs first, background?' ),\"background\":true}" bg1
+## The ask posts and does not wait for its answer, so its task ends once the post is through: the post takes two seconds, past the
+## grace of one, so the call comes back as a task, and the task then ends.
+rigCall AskQuestion "{$( rigAsk 'Which check runs first, background?' ),\"background\":true,\"wait\":false}" bg1
 rigHandle="$( rigHead bg1 | sed -n 's/^TASK-ID=//p' )"
 rigAssert "the ask comes back at once with its task id" "$( rigHead bg1 | cut -c1-8 )" "TASK-ID="
 rigAssert "and the hint names the three ways on" "$( rigSaidRe 'TaskOutput handle=|TaskStop handle=|Wait sources=process:' bg1 )" "3"
@@ -106,6 +110,11 @@ rigAssert "the task is published as a process of this session" "$( [ -n "$rigHan
 for rigWait in $(seq 1 60) ; do [ -f "$rigProc/$rigHandle.status" ] && break ; sleep 0.25 ; done
 rigCall TaskOutput "{\"handle\":\"$rigHandle\"}" to2
 rigAssert "TaskOutput reads the ask's own result once it ended" "$( rigHead to2 )" "PROCESS-RESULT: FINISHED"
+
+echo "-- 3a. a background ask returned for correction says so at once --"
+rigCall AskQuestion "{$( rigAsk 'Which check of the rig runs first when the background ask goes out to the owner and the reply comes back before the next round starts?' ),\"background\":true}" bg2
+rigAssert "the call answers with the correction" "$( rigHead bg2 | cut -c1-11 )" "CORRECTION:"
+rigAssert "and names no task id" "$( rigSaidRe '^TASK-ID=' bg2 )" "0"
 
 echo "-- 4. an ask's timeout never becomes the task's bound --"
 rigCall AskQuestion "{$( rigAsk 'Which check runs first, round?' ),\"wait\":false,\"timeout\":1}" round1

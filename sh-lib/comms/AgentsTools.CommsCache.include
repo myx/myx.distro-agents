@@ -131,24 +131,28 @@ AgentsToolsCommsCachePullTake(){ ## cache folder, now
 	rm -f "$1/.pulling.txt" 2> /dev/null
 	( set -o noclobber ; printf '%s\n' "$2" > "$1/.pulling.txt" ) 2> /dev/null
 }
+## The end of a pull wakes every reader waiting on the folder, whoever pulled.
 AgentsToolsCommsCachePullGive(){ ## cache folder
 	rm -f "$1/.pulling.txt" 2> /dev/null || :
+	AgentsToolsCommsCacheSayReady "$1"
 }
 
 ## THE PULL ANOTHER HOLDS, waited for: a read that misses where another pull of the same channel runs waits for that one, at most
-## its bound (default 30 s), by the shell itself, and is then served from what it brought. rc 0 once no pull holds the channel.
-## A pull older than 60 s is dead, as AgentsToolsCommsCachePullTake reads it, so it is not waited for, and no wait lasts longer than its life.
+## its bound (default 30 s), on the folder's fifo `.ready`, which the pull's end writes (AgentsToolsCommsCachePullGive), and is then
+## served from what it brought. rc 0 once no pull holds the channel. A pull older than 60 s is dead, as AgentsToolsCommsCachePullTake
+## reads it, so it is not waited for, and no wait lasts longer than its life.
 AgentsToolsCommsCachePullAwait(){ ## cache folder, bound in seconds (optional)
-	local awaitBound="${2:-30}" awaitAt="" awaitLeft awaitUntil
+	local awaitBound="${2:-30}" awaitAt="" awaitLeft
 	{ read -r awaitAt ; } 2> /dev/null < "$1/.pulling.txt" || return 0
 	case "$awaitAt" in ''|*[!0-9]*) awaitAt=0 ;; esac
 	awaitLeft=$(( 60 - ( $( date +%s ) - awaitAt ) ))
 	[ "$awaitLeft" -gt 0 ] || return 0
 	[ "$awaitBound" -le "$awaitLeft" ] || awaitBound="$awaitLeft"
-	awaitUntil=$(( SECONDS + awaitBound ))
-	while [ -f "$1/.pulling.txt" ] && [ "$SECONDS" -lt "$awaitUntil" ] ; do
-		sleep 1 2> /dev/null || return 1
-	done
+	## A reader whose mkfifo lost the race to another waiting reader finds the fifo made, and waits on it.
+	[ -p "$1/.ready" ] || mkfifo "$1/.ready" 2> /dev/null || [ -p "$1/.ready" ] || return 1
+	printf '.\n' >> "$1/.waiting" 2> /dev/null || :
+	## The lock is read again once the wait is marked, so a pull given up in between is not waited for.
+	[ ! -f "$1/.pulling.txt" ] || { read -r -n 1 -t "$awaitBound" 0<> "$1/.ready" ; } 2> /dev/null || :
 	[ ! -f "$1/.pulling.txt" ] || [ $(( $( date +%s ) - awaitAt )) -ge 60 ]
 }
 
@@ -158,8 +162,8 @@ AgentsToolsCommsCachePullAwait(){ ## cache folder, bound in seconds (optional)
 ## THE READER'S WAIT ON THE COMMS THREAD (the owner's design, epic S1 item 14): everything is pulled by the one comms thread into the
 ## cache, and a read that misses the cache either returns unread or waits until the data comes, by its request's budget in seconds
 ## (MDAT_COMMS_CACHE_WAIT_SECONDS; none or 0 is unread at once). The wait is a fifo in the cache folder, `.ready`, opened read-write by
-## both sides so neither blocks on the open; the puller writes one line into it after each pull of that folder while a reader waits
-## there (`.waiting`). rc 0 the data came within the budget, rc 1 it did not.
+## both sides so neither blocks on the open; the puller writes one character into it for each reader waiting
+## there, each having added its own line to `.waiting`. rc 0 the data came within the budget, rc 1 it did not.
 AgentsToolsCommsCacheWaitReady(){ ## cache folder, seconds
 	local readyLine="" readyRc=1 readyBudget="${2:-}" readyLeft=""
 	case "$readyBudget" in ''|*[!0-9]*|0) return 1 ;; esac
@@ -176,21 +180,29 @@ AgentsToolsCommsCacheWaitReady(){ ## cache folder, seconds
 	esac
 	set -- "$1" "$readyBudget"
 	mkdir -p "$1" 2> /dev/null || return 1
-	[ -p "$1/.ready" ] || mkfifo "$1/.ready" 2> /dev/null || return 1
-	: > "$1/.waiting" 2> /dev/null || :
+	## A reader whose mkfifo lost the race to another waiting reader finds the fifo made, and waits on it.
+	[ -p "$1/.ready" ] || mkfifo "$1/.ready" 2> /dev/null || [ -p "$1/.ready" ] || return 1
+	printf '.\n' >> "$1/.waiting" 2> /dev/null || :
 	## THE FIFO IS OPENED FOR THE READ ALONE, by the read's own redirection: the caller's descriptors are its own, and an exec here would take
 	## one of them and close it. A fifo that cannot be opened fails the read, so the wait returns unread.
-	{ read -r -t "$2" readyLine 0<> "$1/.ready" ; } 2> /dev/null && readyRc=0
-	rm -f "$1/.waiting" 2> /dev/null
+	## ONE CHARACTER IS ONE WAKE: a line read takes as many bytes as bash 3.2 finds in the fifo, so it could take another reader's.
+	{ read -r -n 1 -t "$2" readyLine 0<> "$1/.ready" ; } 2> /dev/null && readyRc=0
 	return "$readyRc"
 }
 
-## The puller's word to a reader waiting on a folder it just pulled: one line into the folder's fifo, only while a reader waits there.
+## The puller's word to the readers waiting on a folder it just pulled: one character into the folder's fifo for each line of `.waiting`, at
+## least one, so every same-key miss is woken by the one pull. `.waiting` is moved aside first, so a reader that marks its wait later
+## is woken by the next pull. A reader whose wait ran out leaves its line, and at most wakes a later reader early.
 ## THE FIFO IS OPENED FOR THE WRITE ALONE, by the printf's own redirection: the puller is the comms thread, whose wait between passes is
 ## its own pipe on 9, and an exec here took 9 and closed it, so the thread's wait returned at once and its loop spun.
 AgentsToolsCommsCacheSayReady(){ ## cache folder
+	local sayCount=0
 	[ -p "$1/.ready" ] && [ -f "$1/.waiting" ] || return 0
-	{ printf '.\n' 1<> "$1/.ready" ; } 2> /dev/null || :
+	mv -f "$1/.waiting" "$1/.waiting.said" 2> /dev/null || return 0
+	while IFS= read -r ; do sayCount=$(( sayCount + 1 )) ; done < "$1/.waiting.said"
+	rm -f "$1/.waiting.said" 2> /dev/null
+	[ "$sayCount" -gt 0 ] || sayCount=1
+	{ while [ "$sayCount" -gt 0 ] ; do printf '.' ; sayCount=$(( sayCount - 1 )) ; done 1<> "$1/.ready" ; } 2> /dev/null || :
 	return 0
 }
 

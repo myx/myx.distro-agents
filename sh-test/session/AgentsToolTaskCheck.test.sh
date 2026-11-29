@@ -2,7 +2,8 @@
 ## Behavioural check on a tool call that never blocks beyond the caller's control (epic S20, sh-lib/session/AgentsTools.ToolTask.include).
 ## Every call runs as a task underneath. Held:
 ##   1. a call that ends in time returns its own stdout and exit code, replays its stderr, and leaves nothing in the session's processes folder
-##   2. `background` returns at once with TASK-ID=process-N and the hint; the task goes on, writes through the handle's files, and records its status
+##   2. `background` returns within a second with TASK-ID=process-N and the hint; the task goes on, writes through the handle's files, and records its status
+##   2a. a `background` call that ends at once, as a correction returned to the caller does, answers in the same result and is no task
 ##   3. the window (MDAT_TOOL_TASK_SECONDS, which replaces every row of the table) returns the task early, naming the window
 ##   4. the caller's own timeout returns it early (the default action), naming the timeout
 ##   5. timeout_action kill ends the task at the timeout and returns what it wrote, the process gone
@@ -70,6 +71,12 @@ rigPid="$( head -1 "$rigProc/process-1.pid" )"
 rigAssert "the task is running and has no status yet" "$( kill -0 "$rigPid" 2> /dev/null && printf running ):$( [ -f "$rigProc/process-1.status" ] && printf status )" "running:"
 for rigWait in $(seq 1 60) ; do [ -f "$rigProc/process-1.status" ] && break ; sleep 0.25 ; done
 rigAssert "it goes on, ends, and records its status and output through the handle" "$( cat "$rigProc/process-1.status" 2> /dev/null ):$( tr '\n' ' ' < "$rigProc/process-1.out" )" "0:first second "
+
+echo "-- 2a. a background call that ends at once answers in the same result --"
+## The body takes a fifth of a second, as a check of a message does: long enough that a call returned at once is a task, short of the grace.
+rigOut="$( rigCall "rig correction" true "" "" 'sleep 0.2 ; echo "CORRECTION: the message was NOT sent" ; exit 0' )"
+rigAssert "it is not detached, and its own text comes back" "$( rigHead "$rigOut" ):$( rigText "$rigOut" )" "no|0|:CORRECTION: the message was NOT sent"
+rigAssert "and it leaves no task behind" "$( [ -e "$rigProc/process-2.pid" ] && printf task || printf none )" "none"
 
 echo "-- 3. the window --"
 rigOut="$( rigCall MDAT_TOOL_TASK_SECONDS=1 "rig slow" "" "" "" 'sleep 20' )"

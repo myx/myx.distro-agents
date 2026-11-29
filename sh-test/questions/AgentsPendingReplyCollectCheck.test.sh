@@ -241,7 +241,10 @@ echo "-- a handback carries what the tooling collected --"
 rigStart handback
 rigRecord "$rigQ1" 1700000001.000102 Q1 rig-sess-h ""
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it","thread_ts":"1700000001.000101"}'
-printf '%s' '{"to":"magic-team","outcome":"rig done"}' | rigEnv env MDAT_SPAWN_SESSION_ID=rig-sess-h MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$MDAT_SKILLSET_ROOT" \
+## The run reports to the team channel: a handback's route is the address on its own run record, never a word of the call.
+mkdir -p "$rigScenarioDir/ws/.local/agents/spawned/rig-sess-h-folder" || rigRefuse "cannot make the run record's folder"
+printf -- '---\nspawn-id: rig-sess-h\nparent-spawn-id: none\n%s: magic-team\n---\n' "$rigReportsTo" > "$rigScenarioDir/ws/.local/agents/spawned/rig-sess-h-folder/rig-sess-h.spawn.md"
+printf '%s' '{"outcome":"rig done"}' | rigEnv env MDAT_SPAWN_SESSION_ID=rig-sess-h MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$MDAT_SKILLSET_ROOT" \
 	bash "$rigHarness" --intern-tool SubagentHandback > "$rigScenarioDir/handback" 2> "$rigScenarioDir/handback.err"
 rigAssert "the handback is posted"                        "$( ls "$rigScenarioDir"/post.* 2>/dev/null | wc -l | tr -d ' ' )" 1
 rigAssert "with the collected field"                      "$( rigHolds "$rigScenarioDir/post.1" '**📬 Answers collected, and questions still open**' )" yes

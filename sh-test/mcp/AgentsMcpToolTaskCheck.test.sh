@@ -43,7 +43,8 @@ rigAssert(){ ## what is asserted, got, want
 rigCall(){ ## id, arguments JSON of execute
 	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"execute","arguments":%s}}\n' "$1" "$2"
 }
-## One server run with every request below, and the replies in files named by id.
+## One server run with every request below, and the replies in files named by id. Its input stays open until every request has its reply,
+## up to 30 s: a fixed sleep closes it before a reply that a slower machine, or a longer call, still owes.
 { printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"rig","version":"1"}}}' \
 	'{"jsonrpc":"2.0","method":"notifications/initialized"}' \
 	'{"jsonrpc":"2.0","id":9,"method":"tools/list"}'
@@ -53,7 +54,15 @@ rigCall(){ ## id, arguments JSON of execute
   rigCall 5 '{"command":"echo partial; sleep 22","timeout":1,"timeout_action":"kill"}'
   rigCall 6 '{"command":"exit 3"}'
   rigCall 7 '{"job":"process-1"}'
-  sleep 9 ; } \
+  rigWaitAt=0
+  while [ "$rigWaitAt" -lt 60 ] ; do
+  	rigWaitOwed=""
+  	for rigWaitId in 2 3 4 5 6 7 9 ; do
+  		LC_ALL=C grep -q "\"id\":$rigWaitId[,}]" "$rigTmp/replies" 2> /dev/null || rigWaitOwed="$rigWaitId"
+  	done
+  	[ -n "$rigWaitOwed" ] || break
+  	sleep 0.5 ; rigWaitAt=$(( rigWaitAt + 1 ))
+  done ; } \
 	| ( cd "$rigTmp/ws" && env -i HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_TOOL_TASK_CEILING=60 \
 		bash "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-server --run 2> "$rigTmp/server.err" ) \
 	> "$rigTmp/replies" || :

@@ -6,6 +6,7 @@
 
 agentsFrontTable='DistroAgentsSession	--append-transcript	member
 DistroAgentsSession	--settle-pending-reply	member
+DistroAgentsSession	--dismiss-owed-reply	member
 DistroAgentsSession	--wait-for-input	member
 AgentExecutorTools	--get-uninvited-participants	member
 AgentExecutorTools	--list-session-runs	member
@@ -24,6 +25,7 @@ DistroAgentsKnowledge	--magic-section-upsert	member
 DistroAgentsKnowledge	--member-help	member
 DistroAgentsMonitoring	--health	member
 DistroAgentsDispatcher	--shutdown-runs	coordinator
+DistroAgentsDispatcher	--spawn-plain-agent	member
 DistroAgentsDispatcher	--spawn-prompt	coordinator
 DistroAgentsDispatcher	--spawn-session	coordinator
 DistroAgentsTesting	--retest-drain	member
@@ -160,8 +162,12 @@ AgentDispatcherTools	--advance-sleep-run	coordinator
 AgentDispatcherTools	--client-operation-run	coordinator
 AgentDispatcherTools	--config-check	coordinator
 AgentDispatcherTools	--daily-lock-refresh	coordinator
+AgentDispatcherTools	--epic-build-brief	member
 AgentDispatcherTools	--epic-list	member
+AgentDispatcherTools	--board-queue	member
 AgentDispatcherTools	--epic-read	member
+AgentDispatcherTools	--planning-read	member
+AgentDispatcherTools	--list-presets	member
 AgentDispatcherTools	--grooming-lock-refresh	coordinator
 AgentDispatcherTools	--request-permission-set	coordinator
 AgentDispatcherTools	--retro-lock-refresh	coordinator

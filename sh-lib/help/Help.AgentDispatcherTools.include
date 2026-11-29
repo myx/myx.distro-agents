@@ -18,7 +18,11 @@ echo "📘 syntax: AgentDispatcherTools.fn.sh --spawn-run <member> [--session-id
 echo "📘 syntax: AgentDispatcherTools.fn.sh --contacts [--team-member <team-member>] [--organisation <slug>] [--reached-by <member>]" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --epic-update [--team-member <team-member>] <epic-file> (--set-status <feature-id> <status>|--add-settled <feature-id> <text...>)" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --epic-read [--team-member <team-member>] <epic-file> [--feature <feature-id>]" >&2
+echo "📘 syntax: AgentDispatcherTools.fn.sh --epic-build-brief [--team-member <team-member>] <epic-file> --feature <feature-id>" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --epic-list [--team-member <team-member>] <folder>" >&2
+echo "📘 syntax: AgentDispatcherTools.fn.sh --planning-read [--team-member <team-member>] <planning-item|planning-file> [--wave <n>] [--task <id>]" >&2
+echo "📘 syntax: AgentDispatcherTools.fn.sh --list-presets [--team-member <team-member>]" >&2
+echo "📘 syntax: AgentDispatcherTools.fn.sh --board-queue [--team-member <team-member>]" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh [--help-syntax [<op>]]" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh [--help]" >&2
 

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.BoardItemRun.include -- how a board item runs: the five fields of its own frontmatter that say it, route, cli-preset,
+## effort, model-tier and thinking (the dispatch and task contracts). Whatever starts the item reads them here, and a value given on the start
+## itself wins over the item's. Sourced, never run; functions only.
+##
+
+## The five fields of an item's text into <prefix>Route, <prefix>Preset, <prefix>Effort, <prefix>Tier and <prefix>Thinking, by the shell:
+## no process. A field the item does not carry is empty, and so is a cli-preset of `default`. A value outside its list is refused, rc 1, with the item, the field and the value named.
+AgentsToolsBoardItemRunFieldsInto(){ ## variable prefix, the item's text, the item's name
+	local runHead="${2#---$'\n'}" runField runKey runValue
+	[ "$runHead" != "$2" ] || runHead=""
+	runHead=$'\n'"${runHead%%$'\n'---*}"$'\n'
+	for runField in route:Route cli-preset:Preset effort:Effort model-tier:Tier thinking:Thinking ; do
+		runKey="${runField%%:*}" ; runValue=""
+		case "$runHead" in *$'\n'"$runKey: "*) runValue="${runHead#*$'\n'"$runKey: "}" ; runValue="${runValue%%$'\n'*}" ;; esac
+		case "$runKey:$runValue" in
+			*:|route:duty|route:session|route:plain-agent|effort:unset|effort:none|effort:low|effort:normal|effort:high|model-tier:low|model-tier:normal|model-tier:high|thinking:off|thinking:on) ;;
+			cli-preset:default) runValue="" ;;
+			cli-preset:*[!A-Za-z0-9._:-]*) echo "⛔ ERROR: the board item ${3:-} names cli-preset: $runValue, which is no preset name. Nothing was started." >&2 ; return 1 ;;
+			cli-preset:*) ;;
+			route:*) echo "⛔ ERROR: the board item ${3:-} names route: $runValue, which is none of duty, session or plain-agent. Nothing was started." >&2 ; return 1 ;;
+			effort:*) echo "⛔ ERROR: the board item ${3:-} names effort: $runValue, which is none of unset, none, low, normal or high. Nothing was started." >&2 ; return 1 ;;
+			model-tier:*) echo "⛔ ERROR: the board item ${3:-} names model-tier: $runValue, which is none of low, normal or high. Nothing was started." >&2 ; return 1 ;;
+			thinking:*) echo "⛔ ERROR: the board item ${3:-} names thinking: $runValue, which is neither off nor on. Nothing was started." >&2 ; return 1 ;;
+		esac
+		eval "$1${runField#*:}=\"\$runValue\""
+	done
+	return 0
+}

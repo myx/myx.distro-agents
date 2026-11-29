@@ -759,6 +759,8 @@ DagcHarnessContextExport(){
 DagcHarnessEffortExport(){
 	local DAGC_EFFORT
 	unset HARNESS_EFFORT
+	## The effort the board item of this spawn names (MDAT_SPAWN_EFFORT) wins over the preset's.
+	[ -z "${MDAT_SPAWN_EFFORT:-}" ] || { export "HARNESS_EFFORT=$MDAT_SPAWN_EFFORT" ; return 0 ; }
 	DAGC_EFFORT="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select HARNESS_EFFORT 2>/dev/null )" || DAGC_EFFORT=""
 	[ -z "$DAGC_EFFORT" ] || export "HARNESS_EFFORT=$DAGC_EFFORT"
 	return 0

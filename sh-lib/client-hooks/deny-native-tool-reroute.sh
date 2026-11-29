@@ -137,7 +137,7 @@ Grep)
 ;;
 
 WebFetch)
-	denyWith "use the myx.distro MCP instead, method mcp__myx_distro__WebFetch -- one fetch path for this estate, under its own settings, rather than the client own"
+	denyWith "use the myx.distro MCP instead, method mcp__myx_distro__WebFetch -- one fetch path for this estate, under its own settings, rather than the client own. A subagent that holds no mcp__myx_distro__WebFetch fetches nothing itself: it hands the URL and its question back to the caller that started it, which fetches the page with mcp__myx_distro__WebFetch"
 ;;
 
 WebSearch)

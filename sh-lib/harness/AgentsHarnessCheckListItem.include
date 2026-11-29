@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsHarnessCheckListItem.include -- THE ONE-ITEM CHANGE (sketch 3.4, epic S4): `item` names one item of the caller's own list and `status` sets it, so a call carries one
+## item and never the whole list. Several items are several such calls in one BatchTools call. `item` is the item's number in the list's
+## order, counting from 1, or its whole text, or the start of the text of exactly one item, and a whole text wins over a start. The line
+## keeps its due time while it stays open. Its mark stays, since a mark is keyed by the item's text and the text does not change. The list
+## is written under its lock, as a whole-list write is, and no other line of it moves.
+## The body of AgentsHarnessToolCheckList's `item` branch, sourced there, so its locals are that function's and a return ends the branch.
+local todoItemWant="${harnessArgV_item:-}" todoItemStatus="${harnessArgV_status:-}" todoItemOut=""
+[ -n "$todoItemWant" ] || { AgentsHarnessArgFind item && todoItemWant="$harnessArgFound" ; } || :
+if AgentsHarnessArgFind todos.__count || [ -n "${harnessArgV_member:-}" ] ; then
+	printf 'ERROR: item changes one item of your own list, so it takes no todos and no member: give item with status, or todos, not both. Nothing was written.\n' ; return 0
+fi
+case "$todoItemStatus" in
+	pending|in_progress|completed) ;;
+	'') printf 'ERROR: item needs status, one of pending, in_progress or completed. Nothing was written.\n' ; return 0 ;;
+	*) printf 'ERROR: status must be pending, in_progress or completed, got: %s. Nothing was written.\n' "$( AgentsHarnessTruncateArg "$todoItemStatus" )" ; return 0 ;;
+esac
+## A text echoed from a read carries the read's own suffix, which is never the item's text.
+todoItemWant="${todoItemWant% \[step\]}"
+todoItemWant="${todoItemWant% \[parent\]}"
+if [ -z "$todoItemWant" ] ; then
+	printf 'ERROR: item must name an item: its number in the list, counting from 1, or its text. Nothing was written.\n' ; return 0
+fi
+todoFile="$checkListFolder/$checkListMember.checklist.md"
+if [ ! -s "$todoFile" ] ; then
+	printf 'ERROR: the checklist of %s in session %s holds no item, so item names none: write the list with todos first. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0
+fi
+AgentsHarnessCheckListLock "$todoFile" || { printf 'ERROR: the checklist of %s in session %s is being written by another call and could not be taken in five seconds. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0 ; }
+todoTmp="$( mktemp "$todoFile.XXXXXX" 2> /dev/null )" || todoTmp=""
+if [ -z "$todoTmp" ] ; then
+	AgentsHarnessCheckListUnlock "$todoFile"
+	printf 'ERROR: the checklist of %s in session %s could not be written. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0
+fi
+## One awk reads the list, finds the item, writes the changed list to the temporary file and says the outcome as one line.
+todoItemOut="$( CHECKLIST_WANT="$todoItemWant" CHECKLIST_STATUS="$todoItemStatus" CHECKLIST_FORM="${harnessArgV_activeForm:-}" CHECKLIST_OUT="$todoTmp" \
+	CHECKLIST_WHOSE="$checkListMember in session $checkListSession" LC_ALL=C awk '
+	function itemText( line ) { sub( /^- \[[ x~]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }
+	{ line[++lineNo] = $0 ; if ( $0 ~ /^- \[[ x~]\] / ) { itemAt[++itemNo] = lineNo ; itemSay[itemNo] = itemText( $0 ) ; } ; }
+	END {
+		want = ENVIRON["CHECKLIST_WANT"] ; whose = ENVIRON["CHECKLIST_WHOSE"] ; pick = 0
+		if ( want ~ /^[0-9]+$/ ) {
+			pick = want + 0
+			if ( pick < 1 || pick > itemNo ) { printf "ERROR: item %s names no item: the checklist of %s holds %d item(s), numbered from 1. Nothing was written.\n", want, whose, itemNo ; exit ; }
+		} else {
+			for ( at = 1 ; at <= itemNo && ! pick ; at++ ) { if ( itemSay[at] == want ) { pick = at ; } ; }
+			if ( ! pick ) {
+				for ( at = 1 ; at <= itemNo ; at++ ) { if ( index( itemSay[at], want ) == 1 ) { starts = starts ( startCount++ ? ", " : "" ) at ; pick = at ; } ; }
+				if ( startCount > 1 ) { printf "ERROR: item \"%s\" begins the text of items %s: give its number, or more of its text. Nothing was written.\n", want, starts ; exit ; }
+				if ( ! startCount ) { printf "ERROR: no item of the checklist of %s has the text \"%s\" or begins with it: give its number, or its text as the read shows it. Nothing was written.\n", whose, want ; exit ; }
+			}
+		}
+		old = line[itemAt[pick]] ; text = itemSay[pick] ; status = ENVIRON["CHECKLIST_STATUS"] ; form = ENVIRON["CHECKLIST_FORM"]
+		rest = old ; sub( / \(in progress: .*$/, "", rest ) ; sub( / \[step\]$/, "", rest ) ; sub( / \[parent\]$/, "", rest )
+		due = "" ; if ( match( rest, / \(due: [^)]*\)$/ ) ) { due = substr( rest, RSTART ) ; }
+		if ( form == "" && match( old, / \(in progress: .*\)$/ ) ) { form = substr( old, RSTART + 15, RLENGTH - 16 ) ; }
+		if ( status == "in_progress" && form == "" ) { printf "ERROR: item %d is not in progress, so status in_progress needs activeForm, the task in the present continuous form. Nothing was written.\n", pick ; exit ; }
+		gsub( /[\t\r\n]/, " ", form )
+		if ( status == "pending" ) { new = "- [ ] " text due ; }
+		else if ( status == "in_progress" ) { new = "- [~] " text due " (in progress: " form ")" ; }
+		else { new = "- [x] " text ; }
+		line[itemAt[pick]] = new
+		for ( at = 1 ; at <= lineNo ; at++ ) { printf "%s\n", line[at] > ENVIRON["CHECKLIST_OUT"] ; }
+		for ( at = 1 ; at <= itemNo ; at++ ) {
+			l = line[itemAt[at]]
+			if ( l ~ /^- \[x\] / ) { done++ ; } else if ( l ~ /^- \[~\] / || l ~ / \(in progress: .*\)$/ ) { active++ ; } else { open++ ; }
+		}
+		printf "OK: item %d of the checklist of %s is now: %s. The list holds %d item(s): %d pending, %d in progress, %d completed.\n", pick, whose, new, itemNo, open, active, done
+	}
+' "$todoFile" 2> /dev/null )" || todoItemOut=""
+case "$todoItemOut" in
+	OK:*)
+		if ! mv -f "$todoTmp" "$todoFile" 2> /dev/null ; then
+			rm -f "$todoTmp" 2> /dev/null
+			AgentsHarnessCheckListUnlock "$todoFile"
+			printf 'ERROR: the checklist of %s in session %s could not be written. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0
+		fi
+	;;
+	*) rm -f "$todoTmp" 2> /dev/null ;;
+esac
+AgentsHarnessCheckListUnlock "$todoFile"
+[ -n "$todoItemOut" ] || todoItemOut="$( printf 'ERROR: the checklist of %s in session %s could not be read. Nothing was written.' "$checkListMember" "$checkListSession" )"
+printf '%s\n' "$todoItemOut"
+
+return 0

@@ -2,7 +2,8 @@
 ## Slack-shaped fake curl for AgentsSessionCommsCheck.test.sh. Opens no socket. Answers from the scenario directory
 ## ($RIG_SCENARIO) and logs every call as "<epoch> <method> <channel> <ts> <oldest> <token>" in api.log:
 ##   conversations.replies   the thread from replies.<channel>.<ts>.json (the whole file, whatever `oldest` says: what the
-##                           reader asks is in the log). A line of replies-script answers the call before it is read: `rate:<n>`
+##                           reader asks is in the log). A thread with no file is one the caller cannot read, answered as Slack
+##                           answers a read refused for access (not_in_channel): the thread may exist, so a send under it goes on. A line of replies-script answers the call before it is read: `rate:<n>`
 ##                           is HTTP 429 with a Retry-After of n seconds, `error:<name>` a Slack refusal.
 ##   chat.postMessage        what its payload is kept as post.<n>; a line of post-script, taken one a call, says what happens:
 ##                           `ok` (the default once the script is empty), `error:<name>` (Slack refuses), `rate:<n>` (429 with
@@ -62,7 +63,7 @@ case "$rigMethod" in
 		if [ -f "$RIG_SCENARIO/replies.$rigChannel.$rigTs.json" ] ; then
 			cat "$RIG_SCENARIO/replies.$rigChannel.$rigTs.json"
 		else
-			printf '{"ok":false,"error":"thread_not_found"}\n'
+			printf '{"ok":false,"error":"not_in_channel"}\n'
 		fi
 	;;
 	chat.postMessage)

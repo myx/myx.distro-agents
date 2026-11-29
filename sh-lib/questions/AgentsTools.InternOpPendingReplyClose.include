@@ -178,6 +178,9 @@
 				## The same moment in epoch seconds, which a reply's Slack ts compares with: a
 				## plain reply after this question was closed answers nothing (AgentsTools.AskThread.include).
 				printf 'upsert\tresolved-epoch\t%s\n' "$( date +%s )"
+				## The reply that answered it, where one did: the moment the question stopped being open, which a later plain reply
+				## in a shared thread compares with, whenever the close itself ran (AgentsToolsAskThreadOthers).
+				[ -z "$pendingAnswerTs" ] || printf 'upsert\tanswer-ts\t%s\n' "$pendingAnswerTs"
 			fi
 			[ -z "$pendingVerdict" ] || printf 'upsert\tverdict\t%s\n' "${pendingVerdict//$'\n'/ }"
 			[ -z "$pendingAnsweredBy" ] || printf 'upsert\tanswered-by\t%s\n' "${pendingAnsweredBy//$'\n'/ }"
