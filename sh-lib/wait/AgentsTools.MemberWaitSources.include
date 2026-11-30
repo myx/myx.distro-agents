@@ -141,7 +141,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 			fi
 		fi
 
-		## Defaults: the session's own thread, any post but its own, else the two team conversations. A named set replaces the defaults.
+		## Defaults: the session's own thread, any post but its own, and nothing of the team's conversations. A named set replaces the defaults.
 		if [ -z "$waitSources" ] ; then
 			type AgentsToolsWaitDefaultSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.include"
 			local defaultSessionSources=""
@@ -151,13 +151,13 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				waitSources="$defaultSessionSources "
 				## A thread source needs a floor: the stored one, else the session's own last post there, else the wait's start.
 			else
-				waitSources="slack:magic-team slack:human-owner "
-				## A native client session has no spawn thread, so it watches the two team conversations and its own session thread once on record.
+				## A native client session has no spawn thread, so it watches its own session thread once on record, and no conversation of the
+				## team's: a team conversation is the session's only where its routine's `wait-sources:` or its call names it.
 				local defaultOwnThread=""
 				type AgentsToolsSessionCurrentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
 				defaultOwnThread="$( AgentsToolsSessionCurrentThreadFind 2>/dev/null )" || defaultOwnThread=""
 				type AgentsToolsSpawnConversationThreadValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.include"
-				[ -z "$defaultOwnThread" ] || ! AgentsToolsSpawnConversationThreadValid "$defaultOwnThread" || waitSources="${waitSources}slack:$defaultOwnThread:conversation "
+				[ -z "$defaultOwnThread" ] || ! AgentsToolsSpawnConversationThreadValid "$defaultOwnThread" || waitSources="slack:$defaultOwnThread:conversation "
 			fi
 		fi
 		## An ask's wait item is carried while its record is open, and the rest of the stored set only by a call naming no source.
@@ -219,22 +219,23 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 					*) waitSources="replies:$waitSessionId $waitSources" ;;
 				esac
 			fi
-			## The floor adds its DMs, its mentions and its wake marker, each on its own TTL, with a work-duty's tags at the DM poll.
-			local floorWays="dms:$memberName" floorWay waitDutyRun="" waitDutyRecord=""
-			case "$waitSessionId" in ''|*/*|.|..) ;; *)
-				waitDutyRecord="${MDAT_SPAWN_SANDBOX_ROOT:-}/$waitSessionId.spawn.md"
-				[ -f "$waitDutyRecord" ] || { type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" ; AgentsSessionRunRecordInto waitDutyRecord "$waitSessionId" ; } || :
-				case "$( LC_ALL=C grep -m1 -E '^routine: [A-Za-z0-9-]+\.work-duty\.routine\.md$' "$waitDutyRecord" 2> /dev/null )" in
-					## A duty's own inbox is its input (the work-duty routine's wait-sources): every Wait of it reads the inbox, whatever sources
-					'routine: '*) waitDutyRun="true" ; floorWays="$floorWays tagged:$memberName inbox:$memberName" ;;
-				esac
-			esac
-			case "$memberName" in client-*) ;; *) floorWays="$floorWays mentions:$memberName" ;; esac
-			floorWays="$floorWays wake:$memberName"
-			for floorWay in $floorWays ; do
-				case " $waitSources " in *" $floorWay "*) continue ;; esac
-				waitSources="$waitSources${waitSources:+ }$floorWay "
-			done
+			## THE REST OF THE FLOOR IS THE ROUTINE'S: the member's DMs, mentions, wake marker, tags and inbox enter a wait only where the
+			## `wait-sources:` of the routine the session runs names them, so a session with no routine waits on its own sources alone.
+			## A routine that waits on its tags reads them at the DM poll, as a duty does.
+			local floorWay floorRoutine="" waitDutyRun=""
+			type AgentsToolsSessionRoutineFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include" || return 1
+			floorRoutine="$( AgentsToolsSessionRoutineFile "$waitSessionId" )" || floorRoutine=""
+			if [ -n "$floorRoutine" ] ; then
+				while IFS= read -r floorWay ; do
+					case "$floorWay" in
+						tagged:"$memberName") waitDutyRun="true" ;;
+						dms:"$memberName"|mentions:"$memberName"|wake:"$memberName"|inbox:"$memberName") ;;
+						*) continue ;;
+					esac
+					case " $waitSources " in *" $floorWay "*) continue ;; esac
+					waitSources="$waitSources${waitSources:+ }$floorWay "
+				done < <( AgentsToolsRoutineWaitWords "$floorRoutine" "$memberName" )
+			fi
 			waitSources="$( printf '%s' "$waitSources" | LC_ALL=C tr -s ' ' )"
 			waitSources="${waitSources% } "
 		fi

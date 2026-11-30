@@ -231,6 +231,15 @@ rigAssert "the draft and the edited file are kept, and said to be new and unmark
 	"$( LC_ALL=C grep -c -e 'new, unmarked: myx/p/d/draft.md' -e 'new, unmarked: myx/p/d/edited.txt' "$rigTmp/levelnew.out" ):$( [ -f "$rigMineD/draft.md" ] && [ -f "$rigMineD/edited.txt" ] && printf kept || printf gone )" 2:kept
 rigAssert "the level ends well" "$( cat "$rigTmp/levelnew.out.rc" )" 0
 
+echo "-- level: a repository nested in a package keeps its .git out of the scratch --"
+rigFresh
+mkdir -p "$rigLiveD/inner/.git/refs" "$rigMineD/inner"
+printf 'ref: refs/heads/main\n' > "$rigLiveD/inner/.git/HEAD"
+printf 'inner tracked\n' > "$rigLiveD/inner/tracked.txt"
+rigOp "$rigTmp/levelgit.out" level --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "the nested repository's own files are brought, and its .git is not" \
+	"$( [ -f "$rigMineD/inner/tracked.txt" ] && echo tracked ):$( [ -e "$rigMineD/inner/.git" ] && echo git-copied || echo no-git ):$( LC_ALL=C grep -c '/\.git/' "$rigTmp/levelgit.out" )" "tracked:no-git:0"
+
 rigTempLeft(){ ls "$rigWs/.local/temp" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
 
 echo "-- a rename and a removal at their base: written first, removed last, each step recorded --"
@@ -357,6 +366,22 @@ rigAssert "both namespaces are written, and the other one reads back" \
 	"$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" ):$( LC_ALL=C grep -c OTHER "$rigLiveQ/a.sh" ):$( LC_ALL=C grep -c -x -F "put in place (base): ndm/q/a.sh -> $rigLiveQ/a.sh" "$rigTmp/ns.out" ):$( LC_ALL=C grep -c -x -F "read-back: $rigLiveQ/a.sh, cmp clean against the staged file" "$rigTmp/ns.out" )" 1:1:1:1
 rigAssert "the apply ends well" "$( cat "$rigTmp/ns.out.rc" )" 0
 
+echo "-- a file put in place carries the time it landed, never its scratch copy's older one --"
+rigFresh ; rm -rf "$rigRepo/source/ndm" "$rigScratch/source/ndm" "$rigScratch/base/ndm"
+mkdir -p "$rigRepo/source/ndm/q" "$rigScratch/base/ndm/q" "$rigScratch/source/ndm/q"
+printf 'one\n' > "$rigRepo/source/ndm/q/c.sh"
+cp -p "$rigRepo/source/ndm/q/c.sh" "$rigScratch/base/ndm/q/c.sh"
+printf 'one\nlater\n' > "$rigScratch/source/ndm/q/c.sh"
+printf 'new\n' > "$rigScratch/source/ndm/q/d.sh"
+touch -t 202601010000 "$rigScratch/source/ndm/q/c.sh" "$rigScratch/source/ndm/q/d.sh"
+printf 'ndm/q/c.sh\nndm/q/d.sh\n' > "$rigScratch/changed-files.txt"
+cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt"
+printf 'ndm/q\n' > "$rigScratch/packages.txt"
+: > "$rigTmp/landed.mark"
+rigOp "$rigTmp/time.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a changed file and a new one, both staged with an older time, land with the time they landed, so no kept index reads them as unchanged" \
+	"$( cat "$rigTmp/time.out.rc" ) $( [ ! "$rigRepo/source/ndm/q/c.sh" -ot "$rigTmp/landed.mark" ] && printf now || printf old ) $( [ ! "$rigRepo/source/ndm/q/d.sh" -ot "$rigTmp/landed.mark" ] && printf now || printf old )" "0 now now"
+
 echo "-- a path the acting member holds no session or task grant for is refused --"
 rigOpSession="rig-nogrant"
 rigFresh ; rigOp "$rigTmp/nogrant.out" apply --repository "$rigRepo" --scratch "$rigScratch"
@@ -366,6 +391,29 @@ rigOpSession=""
 rigOp "$rigTmp/granted.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the control: the same work under the granted session lands" \
 	"$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )$( LC_ALL=C grep -c 'beta MINE' "$rigLiveD/b.txt" ):$( cat "$rigTmp/granted.out.rc" )" 11:0
+
+echo "-- a refusal of the apply tool names the ask that lifts it --"
+rigOpSession="rig-nogrant"
+rigRefusalDir="$rigWs/.local/agents/sessions/$rigOpSession"
+rm -f "$rigRefusalDir"/refusal-*.md
+rigFresh ; rigOp "$rigTmp/refusal.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/refusal.out" | LC_ALL=C sed -n 1p )"
+rigAssert "one REFUSAL-ID line of a refusal id, on the line after the GRANT REFUSED line" \
+	"$( LC_ALL=C grep -c -E '^REFUSAL-ID: refusal-[0-9a-f-]+$' "$rigTmp/refusal.out" ):$( LC_ALL=C awk '/^GRANT REFUSED:/ { gap = NR ; } /^REFUSAL-ID:/ { print NR - gap ; exit ; }' "$rigTmp/refusal.out" )" 1:1
+rigRefusalFile="$rigRefusalDir/$rigRefusalId.md"
+rigAssert "a record of that id is in the rig session's store: the member as owner, tool Write, the refused path as target" \
+	"$( LC_ALL=C grep -c -x "owner: $rigActor" "$rigRefusalFile" 2> /dev/null ):$( LC_ALL=C grep -c -x 'tool: Write' "$rigRefusalFile" 2> /dev/null ):$( LC_ALL=C grep -c -x -F "target: $rigLiveD/a.sh" "$rigRefusalFile" 2> /dev/null )" 1:1:1
+rigAssert "the hint lines follow as the file tools print them: the ask by that id, with no HINT: prefix" \
+	"$( LC_ALL=C grep -c -F "ask for it with RequestPermission refusal_id=$rigRefusalId," "$rigTmp/refusal.out" ):$( LC_ALL=C grep -c '^HINT:' "$rigTmp/refusal.out" )" 1:0
+rm -f "$rigRefusalDir"/refusal-*.md
+rigFresh ; rigOp "$rigTmp/refusal.plan" plan --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a plan refusing two paths: both named, one id under each, one record, for the first path" \
+	"$( LC_ALL=C grep -c '^GRANT REFUSED:' "$rigTmp/refusal.plan" ):$( LC_ALL=C grep -c '^REFUSAL-ID: refusal-' "$rigTmp/refusal.plan" ):$( LC_ALL=C grep '^REFUSAL-ID:' "$rigTmp/refusal.plan" | LC_ALL=C sort -u | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( ls "$rigRefusalDir"/refusal-*.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c -x -F "target: $rigLiveD/a.sh" "$rigRefusalDir"/refusal-*.md 2> /dev/null )" 2:2:1:1:1
+rigAssert "and one line says the ask's entries must cover every path listed" \
+	"$( LC_ALL=C grep -c -x -F "The ask for it must cover every path this call lists, this one and the others refused." "$rigTmp/refusal.plan" )" 1
+rigAssert "the control: the granted run printed no REFUSAL-ID and refused nothing" \
+	"$( LC_ALL=C grep -c '^REFUSAL-ID' "$rigTmp/granted.out" ):$( LC_ALL=C grep -c '^GRANT REFUSED:' "$rigTmp/granted.out" )" 0:0
+rigOpSession=""
 
 ## The grant every scenario applies under is recorded by rigFresh and rigRename, one path at a time, as the refusal route records one.
 mkdir -p "$rigWs/.local/agents" || exit 1

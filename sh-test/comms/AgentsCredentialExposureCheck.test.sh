@@ -102,13 +102,13 @@ rigAssert "536: the send log holds no body" "$( rigHas "$rigSendLog" "$rigBodyMa
 rigAdf="{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"$rigBodyMarker\"}]}]}"
 
 echo "-- an Atlassian call that succeeds --"
-rigCall ok --client-comms-jira-comment-add client-rig RIG-1 --body-adf "$rigAdf"
+rigCall ok --client-comms-jira-comment-add --team-member client-rig RIG-1 --body-adf "$rigAdf"
 grep -q 'rig.atlassian.invalid' "$rigScenario/argv.log" 2>/dev/null || rigRefuse "no Atlassian call reached the fake curl: $( grep -v SystemContext "$rigScenario/out" | grep -m1 -E "ERROR|WARNING" )"
 rigAssert "atlassian ok: rc" "$rigRc" 0
 rigExposure "atlassian ok" yes
 
 echo "-- an Atlassian call that fails --"
-rigCall fail --client-comms-jira-comment-add client-rig RIG-1 --body-adf "$rigAdf"
+rigCall fail --client-comms-jira-comment-add --team-member client-rig RIG-1 --body-adf "$rigAdf"
 rigAssert "atlassian fail: rc is non-zero" "$( [ "$rigRc" -ne 0 ] && echo non-zero || echo 0 )" non-zero
 rigExposure "atlassian fail" yes
 

@@ -190,6 +190,8 @@ rigRun "$rigTmp/r1b" --contact-record alice-one --team-member keeper-x
 rigAssert "the member option after the value is taken as if it stood first: the same file whole, and no refusal of the option" "$rigRc $( cmp -s "$rigTmp/r1b.out" "$rigPerson/alice-one.md" && printf same ) $( rigHas 'unknown option' "$rigTmp/r1b.err" )" "0 same 0"
 rigRun "$rigTmp/r1c" --find-contact alice-one --team-member keeper-x
 rigAssert "--find-contact the same way: its row, and no refusal of the option" "$rigRc $( rigHas 'alice-one' "$rigTmp/r1c.out" ) $( rigHas 'unknown option' "$rigTmp/r1c.err" )" "0 1 0"
+rigRun "$rigTmp/r1d" --collect-organisation --id rig-org --note "a --team-member word in the note"
+rigAssert "an option word inside a value is the value: the organisation is recorded, and no option is refused" "$rigRc $( rigHas 'takes a value' "$rigTmp/r1d.err" )" "0 0"
 rigAs=""
 rigRun "$rigTmp/r2" --contact-record nobody-at-all
 rigRun "$rigTmp/r3" --contact-record Bad_Id

@@ -9,6 +9,7 @@ review-by: inherit
 deliverables: the ideas listed and lightly assessed
 deliverables: the promising ideas handed on to magic-team.discuss.routine or to task creation
 runs-at: none
+references: magic-team/reference/rounds-and-conversations.md
 ---
 # magic-team.brainstorm.routine — the actual procedure
 

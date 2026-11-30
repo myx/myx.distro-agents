@@ -187,6 +187,9 @@ printf '%s\n' '{"ok":true,"messages":[{"ts":"1.000001","user":"U1","text":":m: *
 	| COMMS_USER_HANDLES=$'U5\talice' LC_ALL=C awk -v kind=slack -v source=magic-team -v channel=CRIG -f "$rigLib/comms/AgentsSessionContextCommsItems.awk" > "$rigTmp/s1"
 rigLines(){ LC_ALL=C grep -E '^(author|addressees): ' "$rigTmp/s1" | tr '\n' '|' ; }
 rigAssert "header, platform and @here forms"                "$( rigLines )" "author: magic-coordinator|addressees: rig-member, U7|author: magic-team|addressees: @here (unaddressed)|author: U2|addressees: U5 (alice)|author: U3|addressees: @here (unaddressed)|author: U3|addressees: (none stated)|"
+printf '%s\n' '{"ok":true,"messages":[{"ts":"1.000009","bot_id":"B1","text":"*_magic-team_* @Team → this conversation.\nbody"}],"has_more":false}' \
+	| LC_ALL=C awk -v kind=slack -v source=magic-team -v channel=CRIG -f "$rigLib/comms/AgentsSessionContextCommsItems.awk" > "$rigTmp/s2"
+rigAssert "a post headed 'this conversation' names nobody, as the send writes it" "$( LC_ALL=C grep -E '^addressees: ' "$rigTmp/s2" )" "addressees: @here (unaddressed)"
 rigAssert "placed right after user:"                        "$( LC_ALL=C awk '/^user: / { u = NR ; } /^author: / { print ( NR == u + 1 ) ? "ok" : "bad" ; exit ; }' "$rigTmp/s1" )" ok
 
 if [ "$rigFailCount" -ne 0 ] ; then

@@ -7,6 +7,7 @@
 ##   2. MIRRORED: the mirror's answer parses too
 ##   3. THE TWO AGREE: the same tool names, in the same order
 ##   4. THE CONTROL: a copy with one apostrophe written ASCII instead of ’ (U+2019) fails 1, so this check can fail
+##   5. THE ASK TOOLS: AskQuestion and ConfirmReadback each carry the sentence that says when not to ask
 ## Offline: nothing outside this rig's own temp folder is written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -62,6 +63,23 @@ LC_ALL=C awk 'done == 0 && index( $0, "\342\200\231" ) { sub( /\342\200\231/, "\
 rigAssert "the copy holds one ASCII apostrophe more than the file" "$(( $( tr -cd "'" < "$rigTmp/broken-wire.sh" | wc -c ) - $( tr -cd "'" < "$rigWire" | wc -c ) ))" "1"
 rigSourced "$rigTmp/broken-wire.sh" broken
 rigAssert "the sourced copy no longer parses" "$( rigNames "$rigTmp/broken.json" | LC_ALL=C sed -n 1p )" "broken"
+
+echo "-- 5. the two ask tools say when not to ask --"
+rigDescription(){ ## json file, tool name -- that tool's description, or the word missing
+	python3 -I -c 'import json, sys
+try:
+    for tool in json.load( open( sys.argv[1] ) ):
+        if tool["function"]["name"] == sys.argv[2]:
+            print( tool["function"]["description"] )
+            sys.exit( 0 )
+except Exception:
+    pass
+print( "missing" )' "$1" "$2"
+}
+rigAskText="$( rigDescription "$rigTmp/sourced.json" AskQuestion )"
+rigReadbackText="$( rigDescription "$rigTmp/sourced.json" ConfirmReadback )"
+rigAssert "AskQuestion asks only where nothing else gives the answer" "$( printf '%s\n' "$rigAskText" | LC_ALL=C grep -c -F -- 'only a person holds, and nothing in the task, the records or your tools gives it. Otherwise take the sensible default and say so.' || : )" "1"
+rigAssert "ConfirmReadback is for what cannot be undone" "$( printf '%s\n' "$rigReadbackText" | LC_ALL=C grep -c -F -- 'before you act on it, and wait for the answer. Use it where a wrong reading would cost what cannot be undone, or where the person asked to confirm first. A clear instruction needs no readback.' || : )" "1"
 
 printf 'RESULT: %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ]

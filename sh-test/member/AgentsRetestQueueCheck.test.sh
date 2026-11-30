@@ -150,6 +150,9 @@ rigRunnerPids(){ ## -- the pids of those runners now, to note before ending them
 rigRunFolder(){ ## result prefix -- the run folder the drain named for its batch, once its runner has started
 	LC_ALL=C sed -n 's/^# AgentsRunTests\.sh: .* run folder: //p' "$1.err" 2> /dev/null | LC_ALL=C tail -n 1
 }
+rigState(){ ## -- the queue's one state line, asked as a reader asks it: this rig's HOME, and the copy of the include under test
+	( HOME="$rigHome" MMDAPP="$rigWs" MDLT_ORIGIN="$rigLive" ; . "$rigLive/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.include" ; AgentsToolsRetestQueueState )
+}
 rigBatchOrder(){ ## result prefix -- the tests of that batch, in the order the batch will run them, on one line
 	LC_ALL=C awk '{ print $1 }' "$( rigRunFolder "$1" )/tests.list" 2> /dev/null | LC_ALL=C tr '\n' ' '
 }
@@ -534,6 +537,36 @@ rigEnd "$rigPidP"
 rigAssert "the boundary covers only a run a drain starts: with a narrow request waiting and no drain started, a plain run of the runner goes on to its next test, and that request still waits" \
 	"$( printf '%s' "${rigPlainAfter:-not-begun}" )|$( printf '%s' "$rigPlainWaiting" )|$( LC_ALL=C grep -c '^RETEST ' "$rigTmp/p15.out" )" \
 	"began|1|0"
+rigFresh
+
+echo "-- 16. the state line counts the batch that runs now, never the copy that ended before it --"
+## A batch of two copies runs its copies one after another, and each copy's run folder is written into the queue's lock. So
+## while the second copy runs, a field left by the first names a copy that has finished. What is read is the state line then:
+## the figure must be the run in flight's, of the two tests it took, and never the ended copy's one of one. Then, with no drain
+## alive, a lock left behind names no batch at all, so no figure is printed.
+rigFresh
+: > "$rigTmp/hold.RigTwo" ; : > "$rigTmp/hold.RigThree"
+rigAsk "$rigTmp/q16a" --by rig-first --why 'the copy that runs first, and ends' --about rig-scratch-a RigOne
+rigSecondWas="$( date +%S )"
+while [ "$( date +%S )" = "$rigSecondWas" ] ; do sleep 0.2 ; done
+rigAsk "$rigTmp/q16b" --by rig-second --why 'the copy that runs second, and is held' RigTwo RigThree
+rigCall "$rigTmp/d16" --retest-drain ; rigPidS=$rigLast
+rigUntil 'END rig-scratch-a RigOne' "$rigTmp/log" || rigRefuse "the first copy's run never ended, so nothing below would be measured"
+rigUntil 'BEGIN live RigTwo' "$rigTmp/log" || rigRefuse "the second copy's run never began, so nothing below would be measured"
+rigAssert "the state line counts the run in flight, of the two tests it took, and not the copy that ended, of its one" \
+	"$( rigState | LC_ALL=C sed -n 's/.* done=[0-9]*of//p' )" "2"
+rm -f "$rigTmp"/hold.* ; : > "$rigTmp/let.RigTwo" ; : > "$rigTmp/let.RigThree"
+rigEnd "$rigPidS"
+rm -f "$rigTmp"/let.*
+rigFresh
+rigEndedRun="$rigTmp/ended-run"
+mkdir -p "$rigEndedRun" "$rigQueue/drain.lock"
+printf 'RigEnded1\nRigEnded2\n' > "$rigEndedRun/tests.list"
+printf 'PASS  RigEnded1 1s\nPASS  RigEnded2 1s\n' > "$rigEndedRun/progress.txt"
+printf '%s\n' "$rigEndedRun" > "$rigQueue/drain.lock/folder"
+rigAsk "$rigTmp/q16c" --by rig-third --why 'nothing runs, so nothing is counted' RigOne
+rigAssert "with no drain alive, a lock left behind names no batch: the line says plainly that it holds none, not the ended copy's two" \
+	"$( rigState | LC_ALL=C sed -n 's/.* done=//p' )" "none"
 rigFresh
 
 if [ "$rigFails" -ne 0 ] ; then

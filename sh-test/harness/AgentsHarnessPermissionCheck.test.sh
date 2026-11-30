@@ -11,6 +11,10 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigMember="magic-tester"
+## The member that grants a refused call directly (--intern-op-permission-grant-open). The coordinator holds no write anywhere: the
+## package declares deny-write and deny-tool Bash for it in every workspace (project.inf), and a member grants only what it holds. So a
+## member that holds the rig workspace by a standing row grants it here.
+rigGranter="magic-devops"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -130,7 +134,7 @@ rigStart(){ ## scenario directory name, event-track configured (yes|no)
 	## account, and the granting coordinator holds the rig workspace and Bash by standing rows.
 	printf 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 	mkdir -p "$rigScenarioDir/ws/.local/agents"
-	printf 'magic-coordinator:ws:workspace:Edit(/%s/**)\nmagic-coordinator:ws:tool:Bash\n' "$rigScenarioDir/ws" > "$rigScenarioDir/ws/.local/agents/permissions.registry"
+	printf 'magic-coordinator:ws:workspace:Edit(/%s/**)\nmagic-coordinator:ws:tool:Bash\n%s:ws:workspace:Edit(/%s/**)\n' "$rigScenarioDir/ws" "$rigGranter" "$rigScenarioDir/ws" > "$rigScenarioDir/ws/.local/agents/permissions.registry"
 	RIG_CURL_LOG="$rigScenarioDir/curl.log"
 	export RIG_CURL_LOG
 	: > "$RIG_CURL_LOG"
@@ -263,7 +267,7 @@ rigStart allow-once no
 rigTarget="$rigScenarioDir/ws/OUT/o.txt"
 rigWriteCall rig-session "$rigTarget" > /dev/null
 rigIdOnce="$( rigRefusalId )"
-rigAssert "the grant is opened from the record"            "$( rigGrant magic-coordinator rig-session "$rigIdOnce" once )" "GRANT: once $rigIdOnce"
+rigAssert "the grant is opened from the record"            "$( rigGrant "$rigGranter" rig-session "$rigIdOnce" once )" "GRANT: once $rigIdOnce"
 rigAssert "another session cannot use it"                  "$( rigWriteCall rig-other "$rigTarget" )" "ERROR: path not in the allowed write-root set -- it may still be readable: $rigTarget"
 rigAssert "Edit on the same target is a different call"    "$( printf 'orig' > "$rigTarget.e" ; rigTool rig-session Edit "{\"path\":\"$rigTarget\",\"old_text\":\"orig\",\"new_text\":\"x\"}" ; rigFirstLine "$rigScenarioDir/out" )" "ERROR: path not in the allowed write-root set -- it may still be readable: $rigTarget"
 rigAssert "the exact retry is admitted"                    "$( rigWriteCall rig-session "$rigTarget" )" "$( rigOkLine "$rigTarget" )"
@@ -278,7 +282,7 @@ rigVerdict "allow once -- admitted exactly once, only in its session, only for i
 rigStart once-unconsumable no
 rigTarget="$rigScenarioDir/ws/OUT/u.txt"
 rigWriteCall rig-session "$rigTarget" > /dev/null
-rigGrant magic-coordinator rig-session "$( rigRefusalId )" once > /dev/null
+rigGrant "$rigGranter" rig-session "$( rigRefusalId )" once > /dev/null
 mkdir -p "$rigScenarioDir/ws/.local/agents/sessions/rig-session/consumed"
 chmod 500 "$rigScenarioDir/ws/.local/agents/sessions/rig-session/consumed"
 rigAssert "the retry is refused when the grant cannot be consumed" "$( rigWriteCall rig-session "$rigTarget" )" "ERROR: path not in the allowed write-root set -- it may still be readable: $rigTarget"
@@ -293,7 +297,7 @@ rigVerdict "allow once fails closed when it cannot be used up"
 rigStart allow-session no
 rigTarget="$rigScenarioDir/ws/OUT/foo"
 rigWriteCall rig-session "$rigTarget" > /dev/null
-rigGrant magic-coordinator rig-session "$( rigRefusalId )" session > /dev/null
+rigGrant "$rigGranter" rig-session "$( rigRefusalId )" session > /dev/null
 rigAssert "the first retry is admitted"                    "$( rigWriteCall rig-session "$rigTarget" )" "$( rigOkLine "$rigTarget" )"
 rigAssert "the second retry is admitted too"               "$( rigWriteCall rig-session "$rigTarget" )" "$( rigOkLine "$rigTarget" )"
 rigAssert "a similar path is not admitted"                 "$( rigWriteCall rig-session "${rigTarget}bar" )" "ERROR: path not in the allowed write-root set -- it may still be readable: ${rigTarget}bar"
@@ -316,7 +320,7 @@ rigTarget="$rigScenarioDir/ws/OUT/s.txt"
 rigWriteCall rig-session "$rigTarget" > /dev/null
 rigIdSelf="$( rigRefusalId )"
 rigAssert "the asking member cannot grant itself"          "$( rigGrant "$rigMember" rig-session "$rigIdSelf" session )" ""
-rigAssert "an unrecorded refusal id grants nothing"        "$( rigGrant magic-coordinator rig-session refusal-00000000-0000-0000-0000-000000000000 session )" ""
+rigAssert "an unrecorded refusal id grants nothing"        "$( rigGrant "$rigGranter" rig-session refusal-00000000-0000-0000-0000-000000000000 session )" ""
 printf 'session:Write:%s:%s:20260101T0000Z:%s\n' "$rigTarget" "$rigMember" "$rigIdSelf" >> "$rigScenarioDir/ws/.local/agents/sessions/rig-session/grants"
 printf 'session:Write:%s::20260101T0000Z:%s\n' "$rigTarget" "$rigIdSelf" >> "$rigScenarioDir/ws/.local/agents/sessions/rig-session/grants"
 rigAssert "a hand-written self-grant and an unsigned one admit nothing" "$( rigWriteCall rig-session "$rigTarget" )" "ERROR: path not in the allowed write-root set -- it may still be readable: $rigTarget"
@@ -330,11 +334,34 @@ mkdir -p "$rigScenarioDir/ws/DATA/board"
 RIG_DATA_ROOT="$rigScenarioDir/ws/DATA"
 rigTarget="$rigScenarioDir/ws/DATA/board/x.md"
 rigWriteCall rig-session "$rigTarget" > /dev/null
-rigGrant magic-coordinator rig-session "$( rigRefusalId )" session > /dev/null
+rigGrant "$rigGranter" rig-session "$( rigRefusalId )" session > /dev/null
 rigAssert "the granted retry is still refused by the store rule" "$( rigWriteCall rig-session "$rigTarget" )" "ERROR: path is in a team store that an unattended session never writes with Write or Edit -- use the team tooling operation for it: $rigTarget"
 rigAssert "and nothing was written"                        "$( [ -e "$rigTarget" ] && printf yes || printf no )" no
 RIG_DATA_ROOT=""
 rigVerdict "a grant does not override the team-store rule"
+
+## ---------------------------------------------------------------------------
+## 11a. A session's own output/ is its sandbox: written there, and nowhere else in the sessions store.
+## ---------------------------------------------------------------------------
+rigStart own-output no
+rigOwnOut="$rigScenarioDir/ws/.local/agents/sessions/rig-session/output"
+mkdir -p "$rigOwnOut" "$rigScenarioDir/ws/.local/agents/sessions/rig-other/output" "$rigScenarioDir/OUTSIDE"
+rigWsWrite(){ ## session id, path -- a Write whose write root is the whole rig workspace, so only the store rule can refuse it
+	( cd "$rigScenarioDir/ws" && printf '{"path":"%s","content":"x"}' "$2" | env -u MDAT_DATA_ROOT -u MDAT_SESSION_UNATTENDED -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID \
+		MDAT_SPAWN_SESSION_ID="$1" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT="$rigMember" \
+		bash "$rigHarness" --intern-tool Write --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws" ) \
+		> "$rigScenarioDir/out" 2> "$rigScenarioDir/err"
+	rigFirstLine "$rigScenarioDir/out"
+}
+rigAssert "a session writes into its own output/"             "$( rigWsWrite rig-session "$rigOwnOut/f.txt" )" "$( rigOkLine "$rigOwnOut/f.txt" )"
+rigAssert "and the file is there"                             "$( cat "$rigOwnOut/f.txt" 2> /dev/null )" x
+rigAssert "another session's output/ stays out of reach"      "$( rigWsWrite rig-session "$rigScenarioDir/ws/.local/agents/sessions/rig-other/output/f.txt" | cut -c1-62 )" "ERROR: path is in a team store that an unattended session neve"
+rigAssert "its own session folder outside output/ stays out of reach" "$( rigWsWrite rig-session "$rigScenarioDir/ws/.local/agents/sessions/rig-session/f.txt" | cut -c1-62 )" "ERROR: path is in a team store that an unattended session neve"
+## The link leads out of every write root: the sandbox is never a way past them.
+rm -rf -- "$rigOwnOut" ; ln -s "$rigScenarioDir/OUTSIDE" "$rigOwnOut"
+rigAssert "an output/ that is a link is no sandbox"           "$( rigWsWrite rig-session "$rigOwnOut/g.txt" | cut -c1-6 )" "ERROR:"
+rigAssert "and nothing reached the link's far end"            "$( [ -e "$rigScenarioDir/OUTSIDE/g.txt" ] && printf yes || printf no )" no
+rigVerdict "a session's own output/ is its sandbox, and only that"
 
 rigAskPid=""
 rigAskFinish(){ ## guard seconds; prints yes when the ask ended on its own
@@ -915,7 +942,7 @@ rigHookIdK="$( rigHookId )"
 rigAssert "with a recorded refusal id"                     "$( rigRecordField "$rigHookIdK" tool )" Write
 rigAssert "keyed to the same resolved target the harness uses" "$( rigRecordField "$rigHookIdK" target )" "$rigTarget"
 rigAssert "the message points to the escalation"           "$( rigHolds "$rigScenarioDir/hook.out" "RequestPermission refusal_id=$rigHookIdK" )" yes
-rigGrant magic-coordinator rig-session "$rigHookIdK" once > /dev/null
+rigGrant "$rigGranter" rig-session "$rigHookIdK" once > /dev/null
 rigHookCall true rig-session "$rigHookInput"
 rigAssert "an Allow once is allowed by the hook"           "$( rigHookBehavior )" allow
 rigHookCall true rig-session "$rigHookInput"
@@ -926,7 +953,7 @@ rigCommandInput='{"session_id":"x","tool_name":"Bash","tool_input":{"command":"r
 rigHookCall true rig-session "$rigCommandInput"
 rigHookIdC="$( rigHookId )"
 rigAssert "a command is recorded by its exact text"        "$( rigRecordField "$rigHookIdC" target )" "rm -rf /tmp/rig  x"
-rigGrant magic-coordinator rig-session "$rigHookIdC" session > /dev/null
+rigGrant "$rigGranter" rig-session "$rigHookIdC" session > /dev/null
 rigHookCall true rig-session "$rigCommandInput"
 rigAssert "a session grant allows the exact command"       "$( rigHookBehavior )" allow
 rigHookCall true rig-session '{"session_id":"x","tool_name":"Bash","tool_input":{"command":"rm -rf /tmp/rig x"}}'

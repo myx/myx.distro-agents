@@ -197,6 +197,32 @@ AgentsSessionChecklistOpenInto(){ ## variable, run, member
 	return 0
 }
 
+## The lines of a list text without its deferred items, into the named variable: a pending `- [ ]` item whose ` (due: <date-time>)` moment is after now, that is not in progress and not tagged ` [parent]`, is no open work yet.
+## Every other line stays, an item whose due mark reads as no date-time included. No process while no line holds a due mark; else one date and one awk. Only the two idle gates ask it: the close, the handback and the dismissal count every pending item.
+AgentsSessionChecklistDeferredDrop(){ ## variable, lines
+	local dropLine dropText dropTexts="" dropFound="" dropEpoch dropNow dropKept=""
+	case "$2" in *' (due: '*) ;; *) printf -v "$1" '%s' "$2" ; return 0 ;; esac
+	while IFS= read -r dropLine ; do
+		dropText="1970-01-01"
+		case "$dropLine" in
+			*' (in progress: '*|*' [parent]') ;;
+			'- [ ] '*' (due: '*)
+				dropText="${dropLine#* (due: }" ; dropText="${dropText%%)*}"
+				case "$dropText" in [0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]*) dropFound=yes ;; *) dropText="1970-01-01" ;; esac
+			;;
+		esac
+		dropTexts="$dropTexts$dropText"$'\n'
+	done <<< "$2"
+	[ -n "$dropFound" ] || { printf -v "$1" '%s' "$2" ; return 0 ; }
+	dropNow="$( date +%s )"
+	while IFS= read -r dropLine ; do
+		IFS= read -r dropEpoch <&3 || dropEpoch=0
+		case "$dropEpoch" in ''|*[!0123456789]*) dropEpoch=0 ;; esac
+		[ "$dropEpoch" -gt "$dropNow" ] || dropKept="$dropKept$dropLine"$'\n'
+	done 3< <( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" <<< "${dropTexts%$'\n'}" 2> /dev/null ) <<< "$2"
+	printf -v "$1" '%s' "${dropKept%$'\n'}"
+}
+
 ## A member's CheckList in a session, its lines as a reader of the list sees them (the store owner's tagged form): the list the
 ## CheckList tool keeps in the folder of the record of the session's founding run, else in the session's store. Nothing where
 ## the member kept none.

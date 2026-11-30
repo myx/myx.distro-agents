@@ -51,9 +51,9 @@ AgentExecutorTools(){
 		DistroAgentsContext --run-from-detect
 		DistroAgentsContext --distro-path-auto
 	fi
-	## The three help forms, as DistroAgentsTools.fn.sh has them.
+	## The bare call and --help, as DistroAgentsTools.fn.sh has them; --help-syntax is the front door's, below.
 	case "${1:-}" in
-		''|--help|--help-syntax)
+		''|--help)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.AgentExecutorTools.include"
 			return $?
 		;;

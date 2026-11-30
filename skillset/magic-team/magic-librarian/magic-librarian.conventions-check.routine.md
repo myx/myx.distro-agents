@@ -72,6 +72,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - check each rule is stated, or pointed to, at the step where it must fire
    - check every sentence against `magic-team/reference/skill-folder-model.md`'s "Duty content only": can a member perform this step without it? A leaked tooling internal is a genuine finding, fixed by moving it to the destination that rule names
    - check a `MAGIC.md` or `README.md` change against the `MAGIC.md` bar and the no-narration floor, not only its sibling files
+   - check the change against the cases that touch the changed sentence, and name them in the finding
    - report a missing or incomplete rule as its own finding
 7. **recheck-the-fix**: Re-run this check on the fix for each blocking finding. The same fix failing three times in a row is escalated to `magic-coordinator`, not tried a fourth time.
 8. **find-best-replacement-wording**: For each finding whose own wording is the fault, steps:

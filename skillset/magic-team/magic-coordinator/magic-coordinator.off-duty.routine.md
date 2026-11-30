@@ -4,7 +4,7 @@ executors: magic-coordinator
 maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 requires-session-kind: standalone
 input-scan-def: work-duty --session-id {{session-id}} --floor off-duty
-wait-sources: inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} board:backlog board:pending board:running board:review board:blocked board:parked
+wait-sources: inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}} board:backlog board:pending board:running board:review board:blocked board:parked
 reports-to: none
 review-by: none
 runs-at: none
@@ -19,7 +19,7 @@ The coordinator's out-of-hours duty session, the lazy duty. It works the light f
 ## Goals
 
 - Keep the coordinator reachable around the clock on one small session.
-- Answer only what a recorded decision settles, and leave every judgement for the work-duty.
+- Answer from the records what they settle. Leave the rest as a note for the work-duty.
 
 ## Scope
 
@@ -83,8 +83,8 @@ All statements apply at the same time, always. These rules override a participan
 - This routine's own executor is permitted and obliged to execute every step exactly as written.
 - Nothing is spawned here, and no member is woken out of hours. A member stays technically available, and this duty never calls on it.
 - The run takes the cheapest service preset its rig offers. This duty carries no work whose quality depends on a larger one.
-- Nothing substantive is done here. An edit, an investigation, a fix, a review and a dispatch all wait for the work-duty.
-- Only a decided thing is applied. A judgement is never made out of hours: it is left for the work-duty.
+- Nothing substantive is done here. A person's word that it is work time is a request to switch to the work-duty. The records answer his question meanwhile.
+- Only a decided thing is applied. A judgement is left as a note for the work-duty, and the asker is told when it is read.
 - The five handlers of **handle-inline** are closed. A sixth is a change to this file's design, never a live decision.
 - The floor narrows what arrives, never how the run is woken. A person's tag, an inbox item and the board all still wake it.
 - Keeping is the cheaper course while the wakes left before the next worktime cost less than one rebuild of the floor.

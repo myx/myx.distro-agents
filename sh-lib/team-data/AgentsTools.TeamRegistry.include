@@ -266,9 +266,11 @@ AgentsToolsRoutineFile(){ ## routine name
 ## Writes the member index and its members/ view for one workspace. The view is updated
 ## link by link, never removed as a whole, so a reader never finds it missing; a stale
 ## link goes -- a link to a member of another workspace among them -- and real content
-## there is refused rather than removed. Non-zero on a failure.
+## there is refused rather than removed. In a sandbox tree, where a link into source is
+## never made, the view holds copies (AgentsToolsLinkMake), and each is refreshed here from
+## its member. Non-zero on a failure.
 AgentsToolsTeamMemberIndexWrite(){ ## workspace
-	local writeWs="${1%/}" writeDir writeText writeName writeTarget writeRest writeSlot writeRc=0 writeNames=$'\n' writeTemp
+	local writeWs="${1%/}" writeDir writeText writeName writeTarget writeRest writeSlot writeRc=0 writeNames=$'\n' writeTemp writeEnd
 	type AgentsToolsLinkMake > /dev/null 2>&1 || . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include" || return 1
 	writeWs="$( cd "$writeWs" && pwd )" || return 1
 	writeDir="$writeWs/.local/agents"
@@ -286,6 +288,10 @@ AgentsToolsTeamMemberIndexWrite(){ ## workspace
 		writeNames="$writeNames$writeName"$'\n'
 		writeSlot="$writeDir/members/$writeName"
 		if [ -e "$writeSlot" ] && [ ! -L "$writeSlot" ] ; then
+			if [ -d "$writeSlot" ] && writeEnd="$( AgentsToolsLinkReaches "$writeTarget" "$writeSlot" symbolic )" && [ -d "$writeEnd" ] ; then
+				rsync -rtLO --delete --exclude=.git "$writeEnd/" "$writeSlot/" || writeRc=1
+				continue
+			fi
 			echo "⛔ ERROR: $writeSlot is real content, not a member link -- left untouched" >&2
 			writeRc=1 ; continue
 		fi

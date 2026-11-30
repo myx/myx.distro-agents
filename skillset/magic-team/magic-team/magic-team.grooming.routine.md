@@ -110,7 +110,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
      - a stalled item → `board-blocked`.
    - recheck every `board-blocked` item, with a real attempt each pass:
      - **Escalate** — push for resolution now; it stays blocked meanwhile.
-     - **Stays blocked** — only with something actually tried this pass. Any open `blocked-by` keeps it blocked.
+     - **Stays blocked** — only with something actually tried this pass. A `blocked-by` whose live record is closed, or whose run ended with an accepted handback, is cleared.
      - **Becomes parked** — active pursuit is no longer worth it: `--grooming-to-parked`.
      - **Unblocks** — its blocker cleared or dropped: `--grooming-to-pending`. An approved `approval-*` just moves to `board-processed`; the move unblocks what it gated.
      - **Archived** — even waiting is not worth it: `--grooming-to-archived`.
@@ -122,7 +122,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - re-score the 10 open items with the oldest scores, oldest first.
 6. **reprioritize-across-members**: order the triaged, scored set, steps:
    - apply the important-vs-eager distinction, informed by the scores, never decided by them.
-   - read the recorded `blocks:`/`blocked-by:` edges and surface them; never recompute them here.
+   - read the recorded `blocks:`/`blocked-by:` edges and surface them, never recompute them here. Name any circle among them, and the part that breaks it.
    - among items close in priority, prefer the one nearest to approval: the smallest remaining gap and the likeliest clean approval, whatever its size.
 7. **review-with-the-user**: present the reprioritised backlog to the human-owner as a conversation: what the team commits to, not each sub-task inside it. He reorders, pushes back or approves before it is final.
 
@@ -175,7 +175,10 @@ All statements apply at the same time, always. These rules override a participan
 
 - `magic-coordinator` is permitted and obliged to execute every step exactly as written, in order.
 - Participants obey this routine's own rules over their normal `.armed.md` rules while participating.
-- **A grooming round's output is planning steps a cold reader can build from.** Each step names its deliverable, its condition, its test, and what must land first.
+- **Grooming is where a plan becomes tasks.** It reads the plan at its macro level: the features, their order and what each delivers. It reads a detail section only for the task it is writing.
+- **A grooming round's output is tasks a cold reader can build from.** Each task names its deliverable, its condition, its test and what must land first, and carries every detail of the plan that it needs.
+- A task too big for one builder becomes sub-task dispatches, each whole in the same way, to run as a session or as a plain agent.
+- No run reads a plan document whole: a plan's detail is local to its tasks.
 - `magic-coordinator`, `magic-librarian` and `magic-architect` make every judgement call jointly; `magic-coordinator` alone executes the steps and writes the board. Another member may request a pass, never run one.
 - The group never lets one view win by default. Unresolved: escalate. Running unattended: leave the item where it is and flag the disagreement for the next pass.
 - Running unattended (its autorun): **review-with-the-user** does not block. Its findings are recorded as provisional and confirmed when the human-owner is next present. Silence is never approval.

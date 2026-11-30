@@ -210,13 +210,13 @@ rigSettle
 
 echo "-- 4. the spawn relay's start and a review return --"
 rigMadeBefore="$( rigMade )" ; rigStoresBefore="$( rigStores )"
-rigRun --spawn-prompt magic-team --description rig-team-not-member
+rigRun --spawn-prompt --team-member magic-team --description rig-team-not-member
 rigAssert "--spawn-prompt refuses in the same line, under its own name, and leaves nothing behind" \
 	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigRefused --spawn-prompt ) $( rigErrors ) $( rigMade ) / $( rigStores )" "1 0 1 1 $rigMadeBefore / $rigStoresBefore"
-rigRun --spawn-prompt keeper-myx --description rig-team-not-member
+rigRun --spawn-prompt --team-member keeper-myx --description rig-team-not-member
 rigAssert "control: a member the spawn relay does not start for is refused as before, as an unsupported caller" "$rigRc $( LC_ALL=C grep -c -F -- 'unsupported caller: keeper-myx' "$rigTmp/err" || : ) $( rigSaid "$rigTmp/err" )" "1 1 0"
 rigAssert "the root harness starts one member only, the coordinator, through that operation, and the main loop starts none itself: it names no other" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/harness/AgentsTools.InternRootHarness.include" | LC_ALL=C grep -c -F -- '--spawn-prompt magic-coordinator ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/magic/AgentsTools.InternMainLoop.include" | LC_ALL=C grep -c -e 'spawn-proxy "' -e 'spawn-member' -e 'spawn-session' || : )" "1 0"
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/harness/AgentsTools.InternRootHarness.include" | LC_ALL=C grep -c -F -- '--spawn-prompt --team-member magic-coordinator ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/magic/AgentsTools.InternMainLoop.include" | LC_ALL=C grep -c -e 'spawn-proxy "' -e 'spawn-member' -e 'spawn-session' || : )" "1 0"
 printf -- '---\ntype: dispatch\nowner: magic-team\nstatus: dispatch-started\nreview-since-epoch: 1000\n---\n\n# rig dispatch\n' | rigStoreItem "$rigData" board review dispatch-20261013T1200Z-team.md
 rigConsolesBefore="$( rigConsoles )"
 rigRun --return-review --team-member magic-coordinator dispatch-20261013T1200Z-team --message "redo the rig step"

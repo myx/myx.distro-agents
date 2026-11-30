@@ -38,6 +38,7 @@ Steps:
 6. **board-reopen-signaled-items**: An in-scope item that explicitly says a `board-processed`/`board-archived` item needs reopening → move that item to `board-backlog` (`--move-to-backlog`), noting the trigger.
 7. **board-reassess-parked-blocked**: `board-parked`/`board-blocked` items whose `recheck-date` has arrived, or which carry none, from this pass's data only:
    - An external check is needed: file an `inquiry-*` for it (`post-inquiry`), reference it on the item, with `--recheck-in 17`.
+   - `condition` waits for a run whose record this pass shows closed, or for an item this pass shows closed: it is met. Note the record that shows it. A run that died is not closed: its reviewer's verdict closes it.
    - `condition` not met: leave it in place with `--recheck-in 17`, note why.
    - `condition` met: move `board-parked` → `board-backlog`, or `board-blocked` → `board-backlog`/`board-pending`/`board-running` as its content decides, noting why.
 8. **board-reassess-archived-missing-flag**: A `board-archived` item carrying `processed-at` but no `archive: true` is flagged once for grooming, which decides whether to restore it. An item without `processed-at` was dropped directly and is in its normal state.

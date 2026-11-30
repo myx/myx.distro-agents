@@ -1,9 +1,9 @@
-## AgentsCommonSyntaxIndex.awk -- one pass over help/Help.DistroAgentsTools.help.md, one line an operation that takes a common
-## option or a member first: `<operation> TAB <the common options it needs, space-terminated> TAB <yes|no, a member is its first>`.
+## AgentsCommonSyntaxIndex.awk -- one pass over help/Help.DistroAgentsTools.help.md, written as one shell function, AgentsCommonSyntaxRow,
+## with a case arm for each operation that takes a common option or a member first: the options it needs, space-terminated, and yes or no.
 ## The same rules the call itself applies, read once for every operation instead of once per call, so the call path reads a
 ## small kept index (AgentsToolsCommonNeedsOf) instead of the 491 KB manual.
 BEGIN {
-	print "format: myx.distro common-syntax 1"
+	print "# format: myx.distro common-syntax 2"
 	want["--team-member"] = "^<(team-member|member)>" ; want["--session-id"] = "^<session-id>" ; want["--spawn-id"] = "^<spawn-id>"
 }
 ## The syntax line of an operation: `📘 syntax: <tool> <operation> ...`, or the operation's own index line in its entry.
@@ -19,6 +19,11 @@ atFirst {
 	atFirst = 0
 }
 END {
-	for ( op in needs ) if ( needs[op] != "" ) printf "%s|%s|%s\n", op, needs[op], ( op in found ? "yes" : "no" )
-	for ( op in found ) if ( ! ( op in needs ) || needs[op] == "" ) printf "%s||%s\n", op, "yes"
+	print "AgentsCommonSyntaxRow(){ ## operation -- sets agentsCommonNeeds and agentsCommonFirst for it"
+	print "\tcase \"$1\" in"
+	for ( op in needs ) if ( needs[op] != "" ) printf "\t\t%s) agentsCommonNeeds=\" %s \" agentsCommonFirst=%s ;;\n", op, needs[op], ( op in found ? "yes" : "no" )
+	for ( op in found ) if ( ! ( op in needs ) || needs[op] == "" ) printf "\t\t%s) agentsCommonNeeds=\"  \" agentsCommonFirst=yes ;;\n", op
+	print "\t\t*) agentsCommonNeeds=\" \" agentsCommonFirst=no ;;"
+	print "\tesac"
+	print "}"
 }

@@ -620,11 +620,19 @@ blocks|verbatim|caller|stdin file"
 		## A REPLY ANSWERS A PERSON, AND IS ADDRESSED TO THEM: in any conversation and any thread, the author of the message at the target ts, read from
 		## Slack, is the reply's addressee, whether the caller named anyone or not. Only a
 		## person counts: a bot's message, the team's own accounts (the mention cache) and the posting account leave the addressee to the caller.
-		local replyAuthor=""
-		case "$channel" in U*) ;; *)
+		local replyAuthor="" rpChannel="$channel"
+		## A REPLY TO A PERSON BY ACCOUNT ID is checked in that DM's own conversation, which the session's kept roster names for the sending identity.
+		case "$channel" in U*)
+			local rpRoster="" rpKey="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+			rpChannel=""
+			[ -z "$rpKey" ] || { IFS= read -r -d '' rpRoster < "$MMDAPP/.local/agents/sessions/$rpKey/dms-roster.$memberName" ; } 2> /dev/null || :
+			[ -z "$rpRoster" ] || rpChannel="$( printf '%s\n' "$rpRoster" | LC_ALL=C awk -F '|' -v who="identity=$sendIdentity" -v other="counterparty=$channel" '
+				$1 == "CONV" && $2 == who { rowId = "" ; rowHit = 0 ; for ( at = 3 ; at <= NF ; at++ ) { if ( $at == other ) { rowHit = 1 ; } ; if ( $at ~ /^id=/ ) { rowId = substr( $at, 4 ) ; } ; } ; if ( rowHit && rowId != "" ) { print rowId ; exit ; } ; }' )"
+		;; esac
+		case "$rpChannel" in ''|U*) ;; *)
 			if [ -n "$threadTs" ] ; then
 				local rpArgs rpInfo="" rpSelf=""
-				rpArgs=( "$memberName" --api conversations.replies --resolve-target "$channel" --form "ts=$threadTs" --form "oldest=$threadTs" --form inclusive=true --form limit=1 )
+				rpArgs=( "$memberName" --api conversations.replies --resolve-target "$rpChannel" --form "ts=$threadTs" --form "oldest=$threadTs" --form inclusive=true --form limit=1 )
 				[ "$sendIdentity" != "bot" ] || rpArgs+=( --identity bot )
 				rpArgs+=( --context "--slack-send-message" )
 				local rpErr="" rpErrFile=""

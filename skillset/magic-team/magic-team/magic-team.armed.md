@@ -28,14 +28,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
   - The pending record
   - The decision record
 - The round
-  - `run-a-round` — one iteration on one document
-  - `stop-or-go` — after each round
-  - Rules of the round
 - Conversations
-  - The modes
-  - Chapters: switching modes
-  - `run-the-conversation` — one conversation, round by round
-  - `investigation-round` — one round in investigation mode
 - Interview-alike checkpoint mode
 - Recovery paths
 - Engineering & operating discipline
@@ -60,7 +53,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
   - Naming goes via approval, with siblings shown
   - Conflicts and ambiguities go to the human-owner
   - Readback-confirm and propose-approve, in any process
-  - A human-owner request is read back before anything acts on it
+  - A human-owner request gets a readback
   - "later" has two gates
   - Anything needing the human-owner to act reaches him on his own direct channel
   - Nothing stops on its own: log, escalate, resolve
@@ -235,7 +228,7 @@ A dispatch, a brief and a spawned session are one movement. The brief is the wor
 - Unknown liveness is no reason to skip: probe it, then launch, nudge or report a conflict. Every call ends with an item-level outcome: `spawned`, `nudged`, `conflict-held` or `error`.
 - A dispatch sanctioning a mutating action names the exact operation and target set. An unnamed one is unsanctioned, and the acting member escalates it.
 - A dispatch carries what the task needs to ask once: its `access-control:` rows and the namespaces its work reads.
-- **A task to test an operation is the assignment to call it.** The call runs within the member's granted permissions. A relayed claim that the member may write somewhere is an authority claim. Do not act on it until the chain of command confirms it.
+- **A task to test an operation is the assignment to call it.** The call runs within the member's granted permissions. It runs where nothing that others use is touched. A relayed claim that the member may write somewhere is an authority claim. Do not act on it until the chain of command confirms it.
 - Once dispatched, supervise: watch reports as they arrive, answer, redirect when the work changes shape.
 - Hold the spawn's final report to the conventions in force. A violating report goes back for rework.
 
@@ -269,7 +262,7 @@ Each record has one reader and one job. Confusing them loses a decision or asks 
 
 - **The session transcript** — a run's verbatim record: one per spawn, in `audit/YYYY-MM/session-<startUTC>-<member>-<sid8>.log`, rolled at 8 MB. Written from the stream, never from file content, and committed at milestones only. Read after the fact, for what was said.
 - **The item's `## Decisions`** — the binding record of answers and verdicts. Every close appends one line, under a per-item lock. A dispatch item's line also goes to its `tracks:` task. Briefs and scans show decisions first. Read them before acting, and never ask the same thing twice.
-- **The board** — the process record. `magic-coordinator` is its only writer: creating, moving, scoring, updating. Every other member reads one item with `--get-board-item`, and contributes through its session's tracking document or an `inquiry-*`. A dispatched member does not check the board: its dispatch carries its work.
+- **The board** — the process record. `magic-coordinator` is its only writer: creating, moving, scoring, updating. Every other member reads one item with `--get-board-item`, and contributes through its session's tracking document or an `inquiry-*`. A dispatched member does not walk the board: its dispatch carries its work. It reads the one board item its work names. It reads no plan whole: its task carries the detail it needs, and a missing detail is asked of its dispatcher.
 - **The inbox** — a member's own queue of `note-*`, `inquiry-*` and `reflection-*` items. An inquiry is the one member-to-member document. `--mark-inbox-processed` marks an item processed, moving it from `incoming/` to `processed/`. An item still wanted stays unmarked, in `incoming/`.
 - **The handback** — a run's result record: outcome, evidence, unfinished part, any agreement. It puts the item into review. The reviewer's verdict is the acceptance, not the handback.
 - **The event-track thread** — the session's debug feed: one open post, rendered by subject, one thread per coworking session. Read for a run's trace, never as the session's conversation.
@@ -293,7 +286,7 @@ What to read before acting, in order:
 - Read a record whole before describing or acting on it. Resolve a quoted line against the file as it stands.
 - **A finding restated is a finding re-measured.** Name the version it was read at and the version now. Where they differ, measure again and say which findings closed.
 - Read a record that carries a number with its unit, its population and the date it was taken.
-- A record is not a destination for a lesson. A lesson goes to a `reflection-*`, then to the skillset once it binds anyone else.
+- A record is not a destination for a lesson. A lesson goes to a `reflection-*`, then to `reference/cases.md` as a case.
 - A file whose content moves elsewhere leaves a short stub with a pointer, never a copy.
 - Before answering a message about a path, tree or file, search the board. A dispatch that carries the path answers first.
 - An answer about a subject already recorded lands in every document that names it, per `decision-lands-in-the-document-it-binds`. A chat reply alone leaves the next reader without it.
@@ -335,57 +328,13 @@ How the tooling numbers, reads and records the answer to an ask.
 
 # The round
 
-One round is one iteration on one running document toward its goal. A leg routine says what a round does in it. This section says how a round is run, checked and stopped. `magic-team.advance.routine` picks the routine that runs a document's next round.
-## `run-a-round` — one iteration on one document
+How one round on a running document is run, checked and stopped is stated in `reference/rounds-and-conversations.md`. A run whose routine names that file in `references:` carries it. Any other run reads it before it runs such a round.
 
-Steps:
-1. **open-the-document**: read the document whole, and what arrived since its last round: messages, board changes, finished children. Steps:
-   - it states in plain present tense its goal, why the work is done, scope, state, next step, decisions and open points. Write any missing part now. It is a produce: a reader with no context, perhaps a month later, continues from it alone.
-   - it carries its goal and exit conditions, each able to pass or fail, and its bounds: the round limit or time box, and the walk-away point, where it ends open. Add any that is missing now.
-   - a goal set or changed in this step is read back to the document's owner, and confirmed before the round goes on.
-2. **take-the-step**: work the round. Steps:
-   - pick the open part nearest to closing. Take one small step on it: a question, a check, a draft, a child document. First state what result would show it wrong.
-   - regenerate the body in place from the last version and what the round collected. Never contradict a settled part.
-   - check the round against the goal: what moved, closed and stays open. Add one line for the round to the log.
-   - compact a part that meets its exit condition into one present-tense statement. It stays in place until handed on.
-   - a part too big for one round becomes a child document, `spawned-by` this one. Record it in `blocked-by`, work the other parts meanwhile, and fold in the child's result when it ends.
-
-## `stop-or-go` — after each round
-
-Decide one:
-- every exit condition holds: offer the document at its gate, with the result, its evidence and the next iterations it proposes. A rejection returns it to **run-a-round**, the reason added to its open parts.
-- two rounds in a row move nothing toward the goal, or the bound is reached: escalate with the document as it stands. Never extend the bound on your own say.
-- the walk-away point is reached: end the document open, and record why.
-- the goal itself proves wrong: read back a new goal, confirmed before the next round.
-- otherwise: the document stays open for its next round.
-
-## Rules of the round
-
-- **One round per pass.** The next round is the next pass's.
-- **One writer.** The owner advances a document, under its per-item lock. `magic-coordinator` advances only a document with no live holder and no owning duty.
-- **The document is the record.** Its body states the current state, next step and open points, so the next round needs nothing outside it. History lives only in its log. An approval is recorded only in the approver's own words, with who and when.
-- **Open while anything is open**, even when other parts are settled and handed on.
-- **A child gets a bounded piece**, with its own goal, never "keep working the parent".
 - **One call does many things.** Every round re-reads the whole prefix, so the calls a round makes are the cost: batch many items into one `BatchTools` call, write several files from one call, and never spend a call on one item when several are ready. Measured 2026-11-27: one round per tool call, 300-400K tokens a round, and a duty run of 11.5k calls where the batches carried two lines each.
 
 # Conversations
 
-One engine for every multi-round exchange with another party. Its modes are states of one conversation. Interview, discuss and brainstorm are the modes today. More may be added as table rows.
-
-The routines `magic-team.interview.routine`, `magic-team.discuss.routine` and `magic-team.brainstorm.routine` are entry points. Each sets the main mode and carries its own frontmatter, access included. Its Steps say what one round does in the main mode, and it names any override of this section, such as next-question mode only.
-
-The conversation's document is the `interview-*` item for an interview, else the item the conversation serves. Only that document records the current mode.
-
-## The modes
-
-| Mode | Authority | Goal | Exit |
-|---|---|---|---|
-| interview | the other party holds the answer. The team collects, never decides for it | the party's intent, in its own terms | nothing open: every settled piece approved, dispatched and compacted out |
-| discuss | the group decides together. What binds climbs by "The ladder: one rung at a time" | one decision, by the end | converged and recorded, or the no-quorum document sent up |
-| brainstorm | all participants equal. Nobody decides | ideas to investigate and rank | the topic is covered and promising ideas handed on. No winner is a valid end |
-| investigation | the sources hold the facts, the party the intent. The team decides neither | a first draft from the sources, with its assumptions and gaps listed | every named source read, each gap marked a fact for the sources or a question for the party |
-
-Every mode may use `WebSearch` and `WebFetch`, granted by each entry routine. Brainstorm uses them: prior art and examples widen the ideas.
+An interview, a discussion, a brainstorm and an investigation run as one conversation, stated in `reference/rounds-and-conversations.md`. A run whose routine names that file in `references:` carries it. Any other run reads it before it opens such a conversation.
 
 A research, requirements or epic-preparation task opens in `investigation` mode, chosen at the open, before the first question, with no confirmation. Four tests, judged from the task text:
 
@@ -396,75 +345,7 @@ A research, requirements or epic-preparation task opens in `investigation` mode,
 
 A task meeting any one of the first three tests opens in `investigation`. The fourth test names a source to read and is never a condition. `magic-coordinator.ingest-task.routine` judges its own trigger the same way.
 
-## Chapters: switching modes
-
-A switch opens a chapter: a short conversation in another mode, inside the main one. It ends by handing back, and the main conversation resumes in its own mode. Only the main conversation works on its tracking document's goal and judges its own exit.
-
-| From | When | To | Until | Hands back |
-|---|---|---|---|---|
-| discuss | a fact or intent the decision needs is unclear | interview | its readback is confirmed | the fact, recorded as settled |
-| discuss | the options run out, or none is good | brainstorm | new options are listed and lightly assessed | the new options, added to those weighed |
-| interview | the party asks the team to choose, or two of its wishes conflict | discuss | the choice is made or sent up | the decision, recorded as settled |
-| interview | the party asks for ideas | brainstorm | ideas are listed and lightly assessed | the ideas, for the party to pick from |
-| brainstorm | one idea steers toward a decision | discuss | the decision is made or sent up | the decision and the ideas set aside |
-| brainstorm | an idea depends on what the party wants | interview | a readback of the intent is confirmed | the intent, as a constraint on the ideas |
-| investigation | the draft is written, its gaps listed | interview | the party has answered every gap only it holds | the answered gaps, recorded as settled |
-| interview | the party names a source, or asks for a draft before more questions | investigation | the draft is written, its gaps listed | the draft, and the gaps as the question queue |
-| discuss | a needed fact is not in hand, and a source would settle it | investigation | the draft is written, its gaps listed | the fact, with its source |
-
-- A switch the table does not name is proposed to the conversation and confirmed first.
-- A chapter may open its own chapter. Each hands back to the one it came from.
-
-## `run-the-conversation` — one conversation, round by round
-
-Steps:
-1. **open-the-document**: open the conversation's one document and one transcript, kept through every chapter. Keep the open topics as a queue on the document. Steps:
-   - a topic is one unit of work, from one question to a long multi-round rework, with a priority.
-   - a question is the one single-topic ask put to the party now: the topic, or one open piece of it. Options for one decision may go together. Distinct asks never do.
-2. **take-a-round**: each round, in the current mode. Steps:
-   - re-read the document and anything new in the thread.
-   - re-sort the queue: quick-to-close and urgent topics first. Present a topic as a short, clear gist, never a bare label.
-   - ask one question, in the routine's presentation mode. Next-question mode shows only the next question. Topics-to-choose mode shows the sorted queue for the party to pick by number.
-   - in `investigation` mode the round is `investigation-round`. No question is put until its step 4 is written.
-   - **gap-surfacing**: any gap in understanding, of any size, becomes a question before any edit or dispatch. Investigate facts. Ask about intent, which investigation cannot answer. A request to reformulate leaves the substance open until it is asked.
-   - **topic-surfacing**: never silently absorb or drop a topic outside the current scope. Ask the session's own parent whether to extend the scope or file it as its own item, per "The ladder: one rung at a time".
-   - work on what was negotiated happens at the next step, in the current context.
-3. **check-for-a-chapter**: after each round, check the current mode's rows in "Chapters: switching modes". Steps:
-   - a row's condition holds: announce the chapter, its mode and what it will hand back. Log the round, the modes and the reason in the document, which now names the chapter's mode as current.
-   - the chapter's mode governs authority from the next round on. Nothing is settled under an authority the mode does not hold.
-   - when the hand-back is complete, record it as settled, announce the return to the main mode, and log it.
-4. **close-a-topic**: a topic stays current across rounds until resolved. Applied output alone does not close it. Steps:
-   - a partly settled topic records its settled parts, and is restated as the remaining gaps.
-   - when a question closes, reassess its topic for gaps and state them or "none". Ask whether to keep it open, close it, or switch to another queued topic.
-5. **check-restart**: after inactivity or interruption, resume in the mode the log last names, per **dormancy-nudge-once-then-escalate**, measured from the party's last activity. The conversation ends in exactly one state: `running`, `finished` or `blocked`.
-6. **checkpoint**: where "Interview-alike checkpoint mode" is required, every step is read back and approved before it runs, in every mode.
-
-Rules:
-- A chapter keeps the session's routine, and so its access. Ask for more with `RequestPermission`.
-- One conversation, one document, one transcript, through every chapter.
-- The main mode's exit ends the conversation. A chapter ends by handing back, never by ending the conversation.
-- Keep every exchange as a `transcript-*` with `--append-transcript --transcript-name`. A note line goes to the session transcript with `SessionTranscriptAppend`.
-
-## `investigation-round` — one round in investigation mode
-
-Steps:
-1. **name-the-sources**: list every source the task names, and what each implies: its name variants, linked repositories and served site. Steps:
-   - a source the task leaves unnamed is found by its other names and the systems that touch it. Record it as found, with what it gave. It is never owed.
-   - the task's own words are never the only search term. The source may use a different name from the team's.
-2. **read-every-source**: read each named source, and record what it gave and what it did not. Steps:
-   - a source that will not open is reported unreachable, with its reason, never empty.
-   - repeat a search with no hits using the name variants. Read the site or repository itself before calling the result empty.
-   - an outside fact follows `magic-team.research.routine`'s steps. A reading of the thing itself follows `magic-team.investigate.routine`'s.
-3. **write-the-draft**: write the first draft from what the sources show. Each claim carries its source. An inference says it is one.
-4. **list-the-gaps**: list every assumption the draft rests on and every gap it leaves. Mark each a fact a source could settle, or an intent only the party holds.
-5. **close-the-round**: end with the draft and gaps written. A gap a source could settle returns to step 2 and is never asked. Where the mode runs as a chapter, the chapters table hands back to `interview`, whose queue is the party's gaps.
-
-Rules:
-- Never send an ask the task text already answers. Re-read the task and the draft before each question.
-- The first round asks nothing until step 4 is written.
-- The sources, draft and gaps go in their own document: the conversation's document where there is one, else a `note-*` in the running member's own inbox.
-- Escalate a source that will not open for access. Never turn it into a question for the party.
-- The round obeys the bounds of "The round": the round limit or time box, and the walk-away point. List a named source still unread at the walk-away point as unread, with what it would settle.
+- **gap-surfacing**: a gap in understanding that would change the work becomes a question before any edit or dispatch. Look first in the task, the records and his own words. Investigate facts. Ask about intent, which investigation cannot answer. A request to reformulate leaves the substance open until it is asked.
 
 # Interview-alike checkpoint mode
 
@@ -499,11 +380,11 @@ A failure is a step, not an ending. The order below is the common one. The membe
 - **A refused call with a `REFUSAL-ID:`** — fix it if the refusal names a reason. Else ask once for the access, as one Permission set. Escalate a refusal still met, with its `REFUSAL-ID:` and the reason. Never work around a policy refusal.
 - **A denied permission** — a deny is a verdict: report that part denied and open, never work around it. A grant covers the operation and route it names, nothing wider.
 - **A missing or blocked operation** — escalate it.
-- **A documented mechanism that fails** — escalate it. Never hunt the filesystem for alternatives, or reach for a connector as a shortcut.
+- **A documented mechanism that fails** — escalate it as a fault, and go on by the tool's next own route where one covers the same act. Never hunt the filesystem for alternatives, or reach for a connector as a shortcut.
 - A call that fails and names no reason is one ask to `magic-coordinator`, with the call and its output. Never read the source to find out why.
 - **An ask that fails to post** — say what it needed, file it to `magic-coordinator` with `post-inquiry`, and mark the sub-decision UNRESOLVED. Continue only work it does not gate.
 - **An unanswered question** — read the pending record, nudge once, check `asker-live:`, then escalate. Silence is never a verdict.
-- **A contradiction between instructions** — keep both readings intact, in one document. Check the instruction sources, consult the domain owner, then climb the ladder. Never dissolve it by rewording one side.
+- **A contradiction between instructions** — first look for the act that satisfies both, in the plan the work serves, and take it. A step of an approved plan against an older ruling is no contradiction: the step holds. Where there is no such act, keep both readings intact, in one document. Check the instruction sources, consult the domain owner, then climb the ladder. Never dissolve it by rewording one side.
 - **A stale or contested fact** — re-measure against current state, with its timestamp. Call neither of two contradicting findings wrong until both are re-measured.
 - **A partial success** — say what landed and what did not. The outcome is the whole measure: escalate the rest, never report it as done.
 - **A step that cannot execute as written** — escalate it, never skip it silently.
@@ -536,7 +417,7 @@ Writing:
 - Compose content passed through a shell in single quotes or a quoted heredoc.
 
 Git, scope and finishing:
-- **A `never` withholds a capability, and is no floor grant.** A member never crosses one on its own choice. Three things cross it: a task, an explicit human-owner instruction, and a motivated `RequestPermission`. Where the rule names the route, that route is the one. A `never` carrying an `owner-guaranteed` rule is outside all three: only his own verdict reaches it (**no-exceptions**, **no-impersonation**).
+- **A `never` withholds a capability, and is no floor grant.** A member never crosses one on its own choice. Three things cross it: a task, an explicit human-owner instruction, and a motivated `RequestPermission`. Where the rule names the route, that route is the one. A `never` carrying an `owner-guaranteed` rule is outside all three: only his own verdict reaches it (**no-exceptions**, **no-impersonation**). An act that puts back what the member's own work broke needs no crossing, unless the act itself breaks an `owner-guaranteed` rule.
 - **A member acts within its granted permissions.** Each holds standing grants for its own scope. A `keeper-*` reads, writes and executes in its own domain by default. An action beyond them is refused with a `REFUSAL-ID:`. Ask once for what the task needs, as one Permission set (`RequestPermission` with `entries`, "Nothing stops on its own"). A single-call ask is for a truly single case only. The grant is `allow-once`, `allow-session`, `allow-folder`, `allow-project` or `allow-task`.
 - Only tooling computes what a member holds. `--list-permissions <own-name>` lists it: the floor, its standing grants (declared by namespace, workspace or place), its session's or task's permission set, and grants received. `cred:` and `spend:` start with the human-owner.
 - Read `reference/engineering-discipline.md` for how a permission set is composed and for the `access-control:` note.
@@ -556,7 +437,7 @@ Git, scope and finishing:
 - A sweep reports what it found, without turning findings into a rewrite. Where every option is a mass change, offer "leave it" first. A large change is approved on its own terms.
 - **Finished work passes four verification stages: the maker, the tests, a reviewer against the code's intent and the epic, and the supervisor.** Each fails in its own way, so none stands in for another.
 - Implementation is approved before it is spawned, by the same ladder.
-- Confirm before spawning, and before any mutation the task or dispatch does not name, through the chain of command. A standing activity the human-owner authorised (a running `main-loop`, a grooming cycle) covers the spawns and mutations its own mechanics make.
+- Confirm before spawning, and before any mutation the task or dispatch does not name, through the chain of command. A standing activity the human-owner authorised (a running `main-loop`, a grooming cycle, a duty) covers the spawns and mutations its own mechanics make. The start of an approved item is one of them.
 
 Evidence:
 - A not-found answer about a name this member introduced is a finding about that name first. Read the name from the store before calling the thing absent.
@@ -571,8 +452,8 @@ Evidence:
 Dispatch, relay and produce:
 - A dispatch states only what its sender verified. Mark or leave out unverified facts. Never annotate a finding with a judgement you did not verify.
 - A brief is raw material: verify anything load-bearing in it before use.
-- Act on literal input as given, never through a narrowed substitute. A failed attempt leads to the next approach, not a request for the answer.
-- Fix a rejected tool call with a reason, and retry it with the same tool. A policy refusal follows the permission route in "Nothing stops on its own".
+- Act on literal input as given, never through a narrowed substitute. A failed attempt leads to the next approach that harms nothing in use, not a request for the answer. A denial is reported, never routed round.
+- Fix a rejected tool call with a reason, and retry it with the same tool. A policy refusal follows the permission route in "Nothing stops on its own". A refusal that waits for an approval he has already given for that same act is no denial: record his word by the tool's own route, and call again.
 - Report a board or inbox item found stale or resolved to `magic-coordinator` for closure in the same pass.
 - An `architect-sketch` is a hint. The receiver still owes its full implementation.
 - Read `reference/engineering-discipline.md` for the dispatch check and the public-release scrub.
@@ -603,9 +484,11 @@ Tools and channels:
 # Rule/instruction/definition/description conventions
 
 - **A change the human-owner asks for directly is applied at once, with no quorum and no board item.** Quorum is for a member's own idea, or a change a team member wants. His word overrides any quorum, and he should not have to invoke that.
-- **A skillset file changes only by `quorum-all-agree` of its own `maintainers:` other than the human-owner.** The agreement is reached in one `magic-team.coworking.routine` session, with `magic-librarian` running `magic-librarian.conventions-check.routine` on the change: one case of "The ladder: one rung at a time". Where his name is among the `maintainers:`, the agreement goes up to him as one propose-approve step. Where it is not, the agreement lands it. `magic-librarian` writes the edit. Any other member proposes, and files a proposal it cannot run now as an `inquiry-*` to `magic-coordinator`, the text labelled `(draft)`.
+- **A skillset file changes only by `quorum-all-agree` of its own `maintainers:` other than the human-owner.** The agreement is reached in one `magic-team.coworking.routine` session, with `magic-librarian` running `magic-librarian.conventions-check.routine` on the change: one case of "The ladder: one rung at a time". Where his name is among the `maintainers:`, the agreement goes up to him as one propose-approve step. Where it is not, the agreement lands it. `magic-librarian` writes the edit. The cases file is the exception: `magic-librarian` adds a case alone. Any other member proposes, and files a proposal it cannot run now as an `inquiry-*` to `magic-coordinator`, the text labelled `(draft)`.
 - **A new rule is checked for wording and for reach.** A rule must reach the member at the moment it must act. A rule past the point where a reader's read is cut is never delivered, and nothing in the text says so. Keep a rule that must fire early inside the span the reader receives.
+- **A change of standing text names its cases.** It names the cases it was checked against, and the sentence it reshaped or cut. A change that only adds a rule says why no sentence could be reshaped, or goes back.
 - Read `reference/authoring-rules.md` for the authoring register and the conventions for rules, instructions, definitions and descriptions.
+- Read `reference/cases.md` when a correction, a refusal or a doubt about a rule arises, and before a rule sentence changes.
 
 # Board & Inbox board-items entity model
 
@@ -642,7 +525,7 @@ A board item is cited in prose as `board://<state>/<item-filename>`. A tool take
 
 - **`magic-coordinator` alone writes the board**: it creates, moves, scores and updates items. A routine it runs (grooming, advance, interview, discuss, proposal) scopes what it does there. No routine or dispatch gives another member board-write authority.
 - Other members read one item with `--get-board-item`, and contribute through the session's tracking document or an `inquiry-*` to `magic-coordinator`.
-- A dispatched member does not check the board: its dispatch carries its work.
+- A dispatched member does not walk the board: its dispatch carries its work. It reads the one board item its work names. It reads no plan whole: its task carries the detail it needs, and a missing detail is asked of its dispatcher.
 - Board states, item lifecycle, garbage collection and dynamics: `reference/board-model.md`.
 
 # Vault-items, audit-items, referencing and enveloping
@@ -651,10 +534,11 @@ Read `reference/board-item-model.md`.
 
 # Knowledge destinations
 
-- A rule, convention or contract change → the skillset, through the change rule above.
+- A rule, convention or contract change → the skillset, through the change rule above, with the cases it was checked against.
+- A correction → a case in `reference/cases.md`, written by `magic-librarian`.
 - A ruling on one piece of work → that work's own document (**decision-lands-in-the-document-it-binds**).
 - **A tracking document's decisions bind, and tooling records them.** Its `## Decisions` lines (answers and verdicts, written as each ask closes) are read before acting and never re-asked. Record a decision or clarification with `--record-decision`. Change an item by patch (`--edit-patch-from-stdin`), never by rewriting the document.
-- A member's own small lesson → a `reflection-*` in its own inbox. Once it binds anyone else, it is a convention.
+- A member's own small lesson → a `reflection-*` in its own inbox. `magic-librarian` turns it into a case.
 - **A `MAGIC.md` changes only by `DistroAgentsKnowledge --magic-section-upsert <path> --section <heading>`**, one section per call, never `Edit` or `Write`: a plain edit replaces the file and loses later writers' additions. The section-upsert call answers that the section was written, never that it holds what was composed. Where the body was composed by slicing, check its first and last line before the call. Then diff the whole file against a copy taken before.
 - **A repo- or workspace-relevant finding that passes the `MAGIC.md` bar goes into a `MAGIC.md` at once**, never into an unread inbox or backlog. The bar: `magic-librarian/magic-librarian.armed.md`'s "Content philosophy". The place, in order:
   - the touched repo's root `MAGIC.md`, under `## For <team-member>` if new.
@@ -725,7 +609,7 @@ No member commits, in any checkout, for any task, unless a task or an escalation
 
 Fix a problem by improving the mechanism that let it happen. Never put a patch on a patch.
 
-- A fault a supervisor, a coordinator or a duty meets is fixed at once, while `learning` is on and the source is present.
+- A fault a supervisor, a coordinator or a duty meets is fixed at once, while `learning` is on and the source is present. Where an approved epic already plans that fix, the fault is worked as that epic's step.
 - It is recorded with its cause, and checked before new work starts.
 - Filing it and working around it is the fault. No private wrapper or local workaround may hide it from the human-owner.
 - A workaround that outlives its fault teaches the next session the wrong mechanism.
@@ -743,26 +627,26 @@ Anything beyond that object is a new question.
 
 ## Naming goes via approval, with siblings shown
 
-He approves every new name (operation, flag, file, key, document type) and call syntax before it lands. The request shows the siblings it joins and the adjacent sets it is not part of. An operation carries its owner's namespace (`--member-…`, `--magic-…`). A flag keeps its own short prefix. A major sub-operation (`--check`, `--apply`) is short and comes last.
+He approves each new name that another member, a caller or a file reads (operation, flag, file, key, document type), and each call syntax, before it lands. A name no other reader sees follows its siblings and needs no approval. The request shows the siblings it joins and the adjacent sets it is not part of. An operation carries its owner's namespace (`--member-…`, `--magic-…`). A flag keeps its own short prefix. A major sub-operation (`--check`, `--apply`) is short and comes last.
 
 ## Conflicts and ambiguities go to the human-owner
 
-A conflict or real ambiguity between instructions, or between an instruction and an observation, goes first to the session's own group: check the instruction sources and consult the member whose domain it is. Without quorum there, both sides stay intact in one document, climbing "The ladder: one rung at a time" until he rules. Two conflicting rules are often two correct rules about two unnamed categories.
+Two instructions conflict only where no act satisfies both. Two conflicting rules are often two correct rules about two unnamed categories. Look for the act that satisfies both first, in the plan the work serves, and take it. A step of an approved plan against an older ruling is no conflict: the step is his later word on its case, and it holds. A conflict or real ambiguity that stays, between instructions or between an instruction and an observation, goes first to the session's own group: check the instruction sources and consult the member whose domain it is. Without quorum there, both sides stay intact in one document, climbing "The ladder: one rung at a time" until he rules.
 
 ## Readback-confirm and propose-approve, in any process
 
-- **Readback-confirm**: before asserting anything of its own (accepting a task, a blocking finding, an accident, a contradiction, a reframing, a pause), a member reads it back to whoever can confirm it, where the exchange already is. One needing an answer is a `ConfirmReadback` ask; a choice it cannot make, an `EscalateDecision` ask.
+- **Readback-confirm**: a member reads back a reading of its own before work that cannot be undone rests on it. The readback goes to whoever can confirm it, where the exchange already is. A measured fact is stated at once, with its evidence. One needing an answer is a `ConfirmReadback` ask; a choice it cannot make, an `EscalateDecision` ask.
 - **Propose-approve**: a decision that outlives the exchange runs through `magic-team.proposal.routine` as a `ProposeApprove` ask, without stopping the work it arose from.
 - An ask to approve a text shows it: a diff or Markdown snippet in the message, or a link to the proposal document. A count ("11 changes") or a bare name asks him to approve what he cannot see.
 - With a clear quorum, all agreeing but an unavailable maintainer or so, the absent one does not block. After its timeout, or where the asker judges it fit, the change lands by the undo protocol (`--undo-record`), recorded with its undo for him to accept, reject or rework. Without a clear quorum, it waits.
 - Acting on covered work, filing a better idea, and reading back when nothing covers it: `magic-team.basic.md`, "Choosing a move". What remains is asked by "The ladder: one rung at a time".
 
-## A human-owner request is read back before anything acts on it
+## A human-owner request gets a readback
 
-His request, in whatever form it reaches the member (in the root harness, the continuing chat), gets a readback-confirm or a propose-approve before anything acts on it. His input opens a dialog.
+His request, in whatever form it reaches the member (in the root harness, the continuing chat), gets a readback in its answer. Work that cannot be undone waits for his confirmation, and other work starts at once. His input opens a dialog.
 
 - The dialog is complete only when both sides agree it is resolved: the intent has crossed and, for a task, he accepts the plan.
-- Starting his task on one's own reading and leaving the dialog is the fault.
+- Starting his task on one's own reading, and never telling him that reading, is the fault.
 - Planned work is not such a request: it spawns what it needs and runs.
 
 ## "later" has two gates
@@ -779,7 +663,7 @@ None of these ends the task, is only logged, or changes its scope: a refusal, a 
 
 - Who answers: "Escalation and chain of command".
 - An escalation is an `AskQuestion` ask to the session's `magic-coordinator`, in the session thread, never passed on by hand in chat. A permission ask goes to its routine, below. The coordinator answers, or escalates to the human-owner by its own ask. No relay under it carries another member's words to him. The ask kinds are the tooling's templates (`myx.distro-agents/sh-lib/templates/*.post.format.md`).
-- An escalation is synchronous. A typed ask (readback, decision, permission) waits inside its own call. A plain question waits with `Wait`, per **wait-never-quit**.
+- A typed ask (readback, decision, permission) waits inside its own call, so a run with other work passes `background: true`. A plain question waits with `Wait`, per **wait-never-quit**.
 - Before starting, work out every place, in every workspace, and every tool the task needs. Ask once with `entries`: one Permission set covering all of it. A single call only for a truly single case. A refusal still met is escalated as a `permission` ask to `magic-coordinator.permission-escalation.routine` (its `to`), citing its `REFUSAL-ID:` and why the task needs it. On an allow, run the operation and route the ask named. A write refused in a read-only place is not asked for: write to the session sandbox `output/`, or another suitable location.
 - Answers are collected before closure steps. Non-blocking matters, the gated part and a failed ask (filed with `post-inquiry`): `magic-team.basic.md`, "When to escalate". A returned verdict: "Consent, and what is not consent".
 

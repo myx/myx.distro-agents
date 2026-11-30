@@ -116,8 +116,8 @@ The referencing session asks with the fitting tool, on his direct channel. The t
 - A one-word answer covers the object of its own question. Anything beyond that object is a new question.
 - No reply is never a verdict, neither a deny nor an allow.
 - A deny is a verdict: report that part denied and open, never work around it.
-- His direct word wins at once over an inferred assessment, a member's report, or a member's own finding, test or reading of code. Act on it as stated.
-- Never re-check his word against the conflicting source, and never offer that source back as a counter-argument.
+- His direct word wins at once over an inferred assessment, a member's report, or a member's own finding, test or reading of code. Act on it as stated, read in its thread.
+- Never argue with his word from a conflicting source. Check what acting on it would break. Leave what is in use, do the rest, and say in one line what was left and why.
 - A correction he repeats was never applied. Stop that behaviour first.
 - Restating his words keeps their exact scope. Never widen a precise term.
 - A relay of his words carries no framing. A relay of anyone else's words keeps them verbatim, and an added remark is labelled and separate.
@@ -129,13 +129,13 @@ The referencing session asks with the fitting tool, on his direct channel. The t
 - `--read-pending-reply` reads it. The record's `asker-live:` says whether the asking run is still there: `no-process` or `session-ended` means nobody is there to take the answer.
 - The ask's wait is the session's `Wait`. The item joins the stored wait.
 - An answered question keeps its thread watched. A later message arrives as `CLARIFIED`.
-- An open record never expires by age, and a reminder never closes one.
+- An open record never expires by age alone, and a reminder never closes one. It closes when its question is answered, void or a duplicate.
 - A question settled elsewhere is closed by its asker with `--settle-pending-reply`.
 - A withdrawal closes it with no verdict.
 - A question that loses its asker is worth escalating, not only waiting longer.
 - A question whose answer binds is registered by `magic-coordinator` as a board item blocking the work it gates.
 - A follow-up goes into the same thread. Read the thread before re-asking.
-- A question stays open until a verdict.
+- A question stays open until a verdict, or until the records answer it.
 
 # What is recorded
 
@@ -146,7 +146,7 @@ The referencing session asks with the fitting tool, on his direct channel. The t
 - A handback also states the agreement or approval it carries: what was agreed, who agreed, who approved.
 - The exchange goes to a `transcript-*`. A standing statement to a `verbatim-record-*`. A hand-off and a tracking document keep his requirements in their own words, and a readback to him may quote him, because he is its reader.
 - No file carries his words verbatim, a `MAGIC.md` included. On approval, the approved document becomes the only verbatim and replaces the earlier working material.
-- A correction or ruling is done only once written. A team-behaviour rule goes into the skillset. A ruling on one piece of work goes into that work's document.
+- A correction or ruling is done only once written. A fault in team behaviour becomes a case, and is fixed in the text that let it pass, by reshaping or cutting that sentence. A ruling on one piece of work goes into that work's document.
 - Committing instruction text is what approves it. Quotation marks confer no authority.
 - A readback states the member's understanding, labelled as its own, beside his quoted words. It is confirmed before acting. He is the reader of a readback, so quoting him there is right.
 - A comment or annotation lands in a file only after its exact wording was read back and approved.

@@ -445,6 +445,13 @@ rigAssert "a no keeps the line, and says so"       "$rigRc:$( tail -1 "$rigTmp/d
 rigDecWaited "yes" dstr2 --record-decision --team-member "$rigMember" "$rigAsked" --strike "$( rigAskedLine 'resolved: The rig asks before it records.' )" --reason "The rig records it a better way now." --with human-owner --wait
 rigDid4="$( LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/dstr2" | head -1 )"
 rigAssert "a yes strikes it, naming the readback"   "$rigRc:$( tail -1 "$rigTmp/dstr2" | cut -d' ' -f1 ):$( rigAskedLine 'resolved: The rig asks before it records.' | LC_ALL=C grep -c 'struck by magic-tester: The rig records it a better way now.' ):$( rigSection "$rigBoard/running/$rigAsked.md" | LC_ALL=C grep -c "dismissed: the line struck: .* (readback $rigDid4, confirmed by " )" 0:DECISION-RECORDED:1:1
+rigAssert "a strike's will_do names neither the asker nor the time" "$( cat "$RIG_SCENARIO"/post.* 2> /dev/null | LC_ALL=C grep -c -F 'naming you' || : ):$( [ "$( cat "$RIG_SCENARIO"/post.* 2> /dev/null | LC_ALL=C grep -c -F 'Mark that decision struck on the task with this reason. Nothing is deleted. A no keeps it.' )" -gt 0 ] && printf yes || printf no )" 0:yes
+## The record branch of the readback has no caller left in the operation (a line made with --with lands at once), so the function is called itself.
+rigPostsBefore="$( cat "$RIG_SCENARIO/posts" 2> /dev/null )"
+( cd "$rigTmp/ws" && env -u MDAT_SPAWN_AGENT -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" \
+	MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/members" MDAT_DATA_ROOT="$rigTmp/data" MDAT_HARNESS_WAIT_TIMEOUT=1 \
+	bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" ; AgentsToolsDecisionReadbackOpen "$@"' _ "$rigMember" "$rigAsked" resolved "The rig records it as a resolved decision." "" human-owner false ) > "$rigTmp/dopen1" 2> "$rigTmp/dopen1.err" || :
+rigAssert "a record readback's will_do names neither the asker nor the time" "$( [ "$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" != "$rigPostsBefore" ] && printf posted || printf none ):$( LC_ALL=C grep -c -F 'naming you' "$RIG_SCENARIO/post.$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F 'Record it on that task as a resolved. An edit records your words instead. A no records nothing.' "$RIG_SCENARIO/post.$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" 2> /dev/null || : )" posted:0:1
 
 echo "-- the rig's contacts reach their organisation through a client member --"
 ## A contact is reached through the client-* member of its organisation (AgentsTools.Contacts.include), so the rig holds

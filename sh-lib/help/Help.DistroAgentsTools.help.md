@@ -105,6 +105,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-trello-post-comment [--team-member <team-member>] <card-id> [<text...>|--from-stdin|--from-file <path>]
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-trello-read [--team-member <team-member>] <notification-id>
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-trello-whoami [--team-member <team-member>]
+📘 syntax: DistroAgentsTools.fn.sh --client-sweep-config-check [--team-member <team-member>]
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-file-find [--team-member <team-member>] (<search-term> [--full-text] [--include-trashed]|<drive-query> --raw-query) [--limit <n>]
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-comment-post [--team-member <team-member>] <file-id> (<text...>|--from-stdin|--from-file <path>)
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-google-comment-read [--team-member <team-member>] <file-id>
@@ -231,7 +232,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-session-control-start (--session-id <id>|--all)
 📘 syntax: DistroAgentsTools.fn.sh --manager-session-message --session-id <id> [--to <participant>]...
 📘 syntax: DistroAgentsTools.fn.sh --manager-session-join --session-id <id>
-📘 syntax: DistroAgentsTools.fn.sh --manager-spawn-member <team-member> [--kind coworking|standalone|work-duty|free] [--also <team-member>[,<team-member>]...] [--goal <text>] [--from-stdin|--from-file <path>] [--session-name-or-comment <text>] [--description <text>]
+📘 syntax: DistroAgentsTools.fn.sh --manager-spawn-member <target-member> [--kind coworking|standalone|work-duty|free] [--also <team-member>[,<team-member>]...] [--goal <text>] [--from-stdin|--from-file <path>] [--session-name-or-comment <text>] [--description <text>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-spawn-agent [--cli-service <cli-name>] [--goal <text>] [--from-stdin|--from-file <path>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-list
 📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-run (install|uninstall|update) <subsystem>
@@ -241,7 +242,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-run <command>
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-data-read <store> [<folder> [<item>]] [--include-processed]
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-list
-📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-files <team-member> [<file>]
+📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-files <target-member> [<file>]
 📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-read [--full] <team-member>
 📘 syntax: DistroAgentsItems.fn.sh --grooming-to-backlog [--team-member <team-member>] <item-filename> --from-state:<state> --owner-header-value <value> [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]
 📘 syntax: DistroAgentsItems.fn.sh --grooming-to-pending [--team-member <team-member>] <item-filename> --from-state:<state> --owner-header-value <value> [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]
@@ -1075,6 +1076,11 @@
 			`client-*` member is our own organisation's side, where
 			such a member holds no Trello settings: it says so in
 			one line and names the operation here.
+
+		--client-sweep-config-check [--team-member <team-member>]
+			Runs only as a `client-*` member: checks the settings that
+			member holds for its own incoming sweep, SLACK_CONVERSATIONS
+			required and its Slack, mail and Trello credentials optional.
 
 		--client-comms-trello-post-comment [--team-member <team-member>] <card-id> (text...|--from-stdin|--from-file <path>)
 			Runs only as a `client-*` member, on the side of the
@@ -5278,7 +5284,7 @@
 			`join <session-id> <member> <dispatch-item>`
 			<member> is `magic-coordinator`, <dispatch-item> the item the start made.
 
-		--manager-spawn-member <team-member> [--kind coworking|standalone|work-duty|free] [--also <team-member>[,<team-member>]...] [--goal <text>] [--from-stdin|--from-file <path>] [--session-name-or-comment <text>] [--description <text>]
+		--manager-spawn-member <target-member> [--kind coworking|standalone|work-duty|free] [--also <team-member>[,<team-member>]...] [--goal <text>] [--from-stdin|--from-file <path>] [--session-name-or-comment <text>] [--description <text>]
 			One of the console's own operations (see Notes). Starts one
 			member with a prompt, in a new coworking session of its own,
 			and does not wait for it. The prompt is stdin (default) or
@@ -5530,7 +5536,7 @@
 			says so. Exit 1, nothing printed, where a registry cannot be
 			rebuilt.
 
-		--manager-team-member-files <team-member> [<file>]
+		--manager-team-member-files <target-member> [<file>]
 			One of the console's own operations (see Notes). Lists the
 			files of one member's skillset folder, where the member is set
 			up, here or in another workspace of this machine, or prints one

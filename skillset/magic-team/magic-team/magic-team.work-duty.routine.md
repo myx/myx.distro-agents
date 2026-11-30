@@ -6,7 +6,7 @@ access-control: magic-librarian:allow-tool:skillset-upsert
 requires-session-kind: standalone
 routine-lock-document: inbox:{{team-member}}:note-20261020T000000Z-work-duty-state-and-lock.md
 input-scan-def: work-duty --session-id {{session-id}}
-wait-sources: inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} board:pending
+wait-sources: inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}} board:pending
 reports-to: none
 review-by: none
 runs-at: none
@@ -52,8 +52,8 @@ None.
 - Work the input before you wait; never wait with input unworked.
 - Every answer a duty gives follows these four rules:
   - **check-what-a-person-said**: a claim about what a person said is checked by searching that person's own messages first. A report of what was said is never the evidence.
-  - **stop-on-a-two-system-word**: a word naming two different systems is a stop sign, not a lead. Name both systems and ask which one is meant before acting.
-  - **separate-measured-from-assumed**: an answer says what was measured, and separately what was assumed. Each part is named as one.
+  - **stop-on-a-two-system-word**: a word naming two systems is read from the thread and the records first. Where both readings stay open and differ in effect, act on the one that harms nothing, name both, and ask.
+  - **separate-measured-from-assumed**: an answer says in plain words what is true now and what happens next. A part that was only assumed is named as assumed. The measurements, their times and their places stay in the record, unless the person asked for them.
   - **read-the-whole-thread**: a thread reply follows reading the whole thread, not its last message.
 
 # Routine-specific tooling

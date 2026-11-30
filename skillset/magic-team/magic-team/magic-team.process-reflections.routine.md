@@ -6,7 +6,7 @@ requires-session-kind: standalone
 start-context: any
 input-scan-def: none
 review-by: inherit
-deliverables: each reflection incorporated in the skillset, filed as an open question, or retired as covered
+deliverables: each reflection turned into a case, filed as an open question, or retired as covered
 runs-at: none
 routine-lock-document: inbox:{{team-member}}:note-20261020T000000Z-work-duty-state-and-lock.md
 ---
@@ -37,7 +37,7 @@ routine-lock-document: inbox:{{team-member}}:note-20261020T000000Z-work-duty-sta
 
 ## Goals
 
-- Close the loop on reflections: each lesson ends incorporated in the skillset, filed as an open question, or retired as already covered. It is never left in a growing pile.
+- Close the loop on reflections: each lesson ends as a case, filed as an open question, or retired as already covered. It is never left in a growing pile.
 
 ## Scope
 
@@ -59,18 +59,19 @@ Exact instructions. Execute in order, every step, literally as written — not l
 1. **process-own-inbox**: run `magic-team.process-inbox.routine magic-librarian` inline (`--routine-run-inline magic-team.process-inbox.routine`), collecting the `reflection-*` items and the lessons other members passed as `inquiry-*`.
 2. **assess-each-lesson**: per lesson, check the current source files, never the reflection's own claim about them, steps:
    - already captured in a skillset file or standing rule: a retirement candidate.
-   - not yet captured, and clear: draft the exact change — file, section, wording, labelled `(draft)` — as a `note-*` in own inbox. Never a live edit.
+   - not yet a case, and clear: write the case in the form of `reference/cases.md`, labelled `(draft)`, as a `note-*` in own inbox.
    - still unresolved: file it as an `inquiry-*` to `magic-coordinator`.
    - a conventions question: run `magic-librarian.conventions-check.routine` on it, inline (`--routine-run-inline magic-librarian.conventions-check.routine`).
-3. **merge-across-the-batch**: read the open set together, steps:
+3. **test-the-standing-text**: per case, read the standing text a member carries at that moment. Find the sentence that makes the wrong move compliant. Draft its reshape or cut, labelled `(draft)`, as a `note-*`. Where no sentence is found, the case stands alone. Where no sentence can be reshaped, propose one new rule and state why.
+4. **merge-across-the-batch**: read the open set together, steps:
    - fold lessons describing one underlying lesson into one replacement item or one consolidated draft.
    - sort the rest: ready now, still open, stale or superseded.
    - re-assess each lesson against the others; a lesson complete alone may be incomplete or contradicted beside another.
    - a consolidated draft joins the batch for **agree-with-maintainers**, never landed from here.
-4. **agree-with-maintainers**: bring the drafts to a `magic-team.coworking.routine` session whose participants are each target file's `maintainers:` other than the human-owner, with `magic-librarian` running `magic-librarian.conventions-check.routine` on them. A draft lands on `quorum-all-agree` of those maintainers. Where his name is also on the file's `maintainers:`, that agreement goes up to him as one propose-approve step first. No such session can run now: ask `magic-coordinator` to convene one, with `post-inquiry`. A draft not agreed returns to **assess-each-lesson**.
-5. **apply-approved-edit**: apply each agreed change to the real skillset file, exactly as agreed or as amended in that session.
-6. **reassess-against-new-cases**: re-check landed and pending lessons as new real cases arrive. A case exposing a gap reopens the lesson.
-7. **retire-ingested-files**: mark each lesson whose change has landed, and held against real cases, processed with `--librarian-inbox-to-processed`, which moves it to the inbox's `processed/`.
+5. **agree-with-maintainers**: bring the drafts to a `magic-team.coworking.routine` session whose participants are each target file's `maintainers:` other than the human-owner, with `magic-librarian` running `magic-librarian.conventions-check.routine` on them. A draft lands on `quorum-all-agree` of those maintainers. Where his name is also on the file's `maintainers:`, that agreement goes up to him as one propose-approve step first. No such session can run now: ask `magic-coordinator` to convene one, with `post-inquiry`. A draft not agreed returns to **assess-each-lesson**.
+6. **apply-approved-edit**: apply each agreed change to the real skillset file, exactly as agreed or as amended in that session.
+7. **reassess-against-new-cases**: re-check landed and pending lessons as new real cases arrive. A case exposing a gap reopens the lesson. A case that repeats after its change counts against the reshaped sentence and reopens it.
+8. **retire-ingested-files**: mark each lesson whose change has landed, and held against real cases, processed with `--librarian-inbox-to-processed`, which moves it to the inbox's `processed/`.
 
 # Closure steps
 
@@ -88,8 +89,8 @@ All statements apply at the same time, always. These rules override a participan
 
 - `magic-librarian` is permitted and obliged to execute every step exactly as written, in order.
 - Participants obey this routine's own rules over their normal `.armed.md` rules while participating.
-- Every lesson goes through **agree-with-maintainers**, however small, and whatever was processed elsewhere before.
-- A lesson is incorporated only by a real change to a real skillset file, never by content invented to close the item.
+- Every change of standing text goes through **agree-with-maintainers**, however small. A case lands in `reference/cases.md` through `magic-librarian` alone.
+- A lesson is incorporated only as a real case, never by content invented to close the item.
 - A lesson lands where "Knowledge destinations" says.
 - Waiting for maintainers follows **wait-never-quit**.
 - Goal-directedness: work toward the session's goal. Off-goal items are recorded quickly, not acted on now.
@@ -121,6 +122,7 @@ Used to check this file's own definitions against its own goals when it is updat
 ## Verbatim-tests (benchmarks)
 
 - A `reflection-*` item whose lesson already lives durably somewhere else (a section of the skillset md-files, a standing rule) becomes a candidate for retirement, not left sitting alongside its now-redundant duplicate.
+- A correction arrives. It becomes a case, and the sentence that let the wrong move pass is reshaped or cut. No rule is added beside it.
 
 ## Librarian Comments
 

@@ -8,6 +8,7 @@ input-scan-def: none
 review-by: inherit
 deliverables: each running document handed to the routine that runs its next iteration
 runs-at: none
+references: magic-team/reference/rounds-and-conversations.md
 ---
 # magic-team.advance.routine — the actual procedure
 
@@ -64,7 +65,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - otherwise: the type default from the table.
    - no row and no `handler-routine:`: flag the item for grooming once. Outcome `no-action`.
 2. **hand-or-run**: decide who runs the round, steps:
-   - the digest marks the item `held` (by <holder>): compare that holder's spawn id with this pass's own run. Another run holds it: run nothing, and name the holder. Outcome `no-action`. This pass's own run holds it: run the round, per the round's single-writer rule.
+   - the digest marks the item `held` (by <holder>): compare that holder's spawn id with this pass's own run. Another run holds it and is live: run nothing, and name the holder. Outcome `no-action`. A holder whose run has ended holds nothing: read its handback, then run the round. This pass's own run holds it: run the round, per the round's single-writer rule.
    - a live session holds the document: send it this pass's findings (`SendMessage`). Never start a second session for it. Outcome `nudged`.
    - the document's owner has a live duty: leave it to that duty, per the round's single-writer rule. Outcome `no-action`.
    - otherwise: run **run-a-round** with the picked routine, then **stop-or-go**. Outcome `advanced`, or the outcome **stop-or-go** ends on.
@@ -105,7 +106,7 @@ All statements apply at the same time, always. These rules override a participan
 `type` is the item's board type word; `proposal-root` is a `proposal` item that carries a `communication-channel-id`. `routine` is the routine file name without `.md`, or `-` where the iteration is an action with no routine of its own. A row with `gate` `yes` is never overridden by `handler-routine:`. A routine also handles a type when its `# Summary` carries the line `Handles: <type>, <type>`.
 
 What each row does:
-- `approval`: `recheck-date` due and unresolved — ask the human-owner
+- `approval`: `recheck-date` due and unresolved — read the epic, the board and his recorded words first. Where they settle it, close it with the ruling quoted. Otherwise ask the human-owner
   again, in its tracked thread. Otherwise use his direct channel
   (`AskQuestion`, `wait: false`), alone in its own message. Extend it with `--recheck-in 17±2`.
 - `proposal-root`: read the thread root's closing reaction (the human-owner's own) and apply it per `magic-team.proposal.routine`'s **close-on-root-reaction**. None there: take the `approval` row.

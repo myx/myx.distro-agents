@@ -9,6 +9,7 @@ review-by: inherit
 deliverables: the answer, each fact with its source, kept apart from the session's judgement
 deliverables: how firm the answer is, and why
 runs-at: none
+references: magic-team/reference/rounds-and-conversations.md
 ---
 # magic-team.research.routine — the actual procedure
 

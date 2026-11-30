@@ -51,7 +51,12 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **work-the-loop**: Take each item in the due-items section of the duty's input scan when run inline, else the items the dispatch names. For each, pick one action by its own history and urgency, never by rotation:
+1. **assess-each-item**: Take each item in the due-items section of the duty's input scan when run inline, else the items the dispatch names. Read each as it stands now: its body, its `## Decisions`, the item it gates and the state it asks about. Then settle it without its owner where that reading allows, steps:
+   - the records already answer it: close it on that record, and name the record in its resolution.
+   - the work it serves is done, replaced or gone: close it as void, with the reason in its resolution.
+   - a member or a measurement can answer it: get that answer, or route it to the member that owns it (`post-inquiry`).
+   - an item still open after these goes on to **work-the-loop**.
+2. **work-the-loop**: For each item still open, pick one action by its own history and urgency, never by rotation:
    - **Retry**: the last attempt may not have landed; try the same channel again.
    - **Communicate**: send a fresh status, to keep the item visibly alive.
    - **Remind**: nudge on something sent and not yet answered.
@@ -75,6 +80,7 @@ All statements apply at the same time, always. These rules override a participan
 - This routine's own executor is permitted and obliged to execute every step exactly as written.
 - Participants obey this routine's own rules over their normal `.armed.md` rules while participating.
 - Every attempt is logged on the item. A retry, reminder or channel switch leaves the item where it was.
+- An ask to an owner carries one question, and states what was read before it was asked.
 - An item reaches `board-processed` only on genuine resolution.
 - "Reasonable time" is judged from the item's urgency and history. Unsure: one more attempt before escalating, unless it is time-sensitive.
 - A contact's channel that appears dead is itself reported, never silently retried.
@@ -93,6 +99,10 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 ## Tooling operations
 
 - `--slack-send-message <target> [text...]` (`DistroAgentsSlack`)
+- `--get-board-item <item-filename>` (`DistroAgentsItems`)
+- `--record-decision [--team-member <team-member>] <item-filename> --kind <clarification|resolved|dismissed> --text <one line> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker]` (`DistroAgentsQuestions`)
+- `--move-to-processed <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
+- `--upsert-inbox-inquiry <target-member> <item-filename>` (`DistroAgentsItems`)
 
 # Maintainer Notes
 
@@ -101,10 +111,13 @@ Used to check this file's own definitions against its own goals when it is updat
 ## Verbatim-goals (intents)
 
 - This routine gives non-acting owners (human-owner, external contacts) the same working mailbox continuity acting members get from `magic-team.process-inbox.routine`, despite having no skill folder of their own.
+- An item reaches its owner only as a question the team could not settle from the records, the state or its own members.
 
 ## Verbatim-tests (benchmarks)
 
 - An external-contact item that gets no response within a reasonable time escalates to a direct DM to the human-owner, never resolved by skipping that channel.
+- A due item asks the human-owner for a choice its own `## Decisions` already record. It is closed on that record, and no ask goes out.
+- A due item serves a board item that is no longer on the board. It is closed as void, and no ask goes out.
 
 ## Librarian Comments
 

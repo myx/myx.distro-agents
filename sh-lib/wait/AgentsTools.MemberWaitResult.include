@@ -117,8 +117,6 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 		## line of the result is printed: a caller that is gone or moved to the background once the result is out has its floors in the state, and the next wait does not return it again.
 		if [ "$waitOutcome" = "RECEIVED" ] ; then
 			local commitHit commitIndex commitTs
-			type AgentsWaitMentionsCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.include"
-			type AgentsWaitDmsCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.include"
 			for commitHit in $waitHits ; do
 				commitIndex="${commitHit%%=*}"
 				case "${commitHit#*=}" in
@@ -130,8 +128,8 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 					scan:*)
 						type AgentsWaitScanCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.include"
 						AgentsWaitScanCommit "$memberName" "${commitHit#*=scan:}" "$waitDir/now.$commitIndex.sum" ;;
-					mentions:*) AgentsWaitMentionsCommit "$memberName" "$waitDir/now.$commitIndex.newest" ;;
-					dms:*) AgentsWaitDmsCommit "$memberName" "$waitDir/now.$commitIndex.newest" ;;
+					mentions:*) type AgentsWaitMentionsCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.include" ; AgentsWaitMentionsCommit "$memberName" "$waitDir/now.$commitIndex.newest" ;;
+					dms:*) type AgentsWaitDmsCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.include" ; AgentsWaitDmsCommit "$memberName" "$waitDir/now.$commitIndex.newest" ;;
 					slack:*)
 						commitTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { ts = $1; } END { if (ts != "") print ts; }' "$waitDir/now.$commitIndex" )"
 						[ -z "$commitTs" ] || waitFloorNew[$commitIndex]="$commitTs"
@@ -176,9 +174,8 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 		fi
 
 		echo "WAIT-RESULT: $waitOutcome"
-		## THE REPLIES THE MEMBER OWES open every result (AgentsTools.OwedReplies.include): those older than the bound are listed here.
-		## They are noted in the received part below, once for the wait, as the member is handed each person's message.
-		[ -z "$waitMode" ] || { type AgentsToolsOwedRepliesPrint > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.include" ; AgentsToolsOwedRepliesPrint "$memberName" "$waitEnd" ; }
+		## THE DUTY DISPATCHES LEFT UNANSWERED, each shown once past its bound; a member that sent none pays one test.
+		[ -z "$waitMode" ] || [ ! -s "$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitDutyDispatchPrint.include"
 		[ -z "$waitMode" ] || echo "WAIT-MODE: $waitMode"
 		[ -z "$seenFailed" ] || echo "# ERROR: the seen reaction (eyes) failed on ${seenFailed% }, so those messages show no sign that they were read"
 		[ -z "$waitNeverRead" ] || echo "WAIT-NEVER-READ: ${waitNeverRead% }"
@@ -193,7 +190,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 				if [ -n "$headerThread" ] ; then
 					echo "# session thread: $headerThread, the one on record for this session"
 				else
-					echo "# session thread: none on record for this session, so its defaults are the team channel and the owner DM alone"
+					echo "# session thread: none on record for this session, so it reads a team conversation only where its routine or its call names one"
 				fi
 			fi
 			echo "# reactions: $reactSummary"
@@ -290,7 +287,13 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 					done
 					[ -z "$owedInboxNoted" ] || { printf '%s' "$owedInboxNoted" > "$waitDir/owed.inbox" && owedFiles[${#owedFiles[@]}]="$waitDir/owed.inbox" ; } || echo "⛔ ERROR: the inbox arrivals of this wait could not be written, so none is noted as owed" >&2
 					type AgentsToolsOwedRepliesNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.include"
-					[ "${#owedFiles[@]}" -eq 0 ] || cat "${owedFiles[@]}" 2> /dev/null | AgentsToolsOwedRepliesNote "$memberName" "$waitEnd"
+					## Noted only by a wait whose sources hold the member's DMs or mentions: the session that owes the reply is the one whose routine
+					## reads them. The reply address an item shows above is every wait's.
+					case " $waitSources " in
+						*" dms:$memberName "*|*" mentions:$memberName "*) [ "${#owedFiles[@]}" -eq 0 ] || cat "${owedFiles[@]}" 2> /dev/null | AgentsToolsOwedRepliesNote "$memberName" "$waitEnd" ;;
+					esac
+					## A reply of a dispatched member in its dispatch's thread answers that duty dispatch.
+					[ "${#owedFiles[@]}" -eq 0 ] || [ ! -s "$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitDutyDispatchAnswered.include"
 				fi
 				## EVERY MESSAGE FROM A PERSON OUTSIDE THE TEAM CARRIES WHO THAT PERSON IS (AgentsWaitSenderMark.awk). The contact store is asked here, by the
 				## tooling, once for each account that wrote, so no run starts from a bare Slack id or has to remember to look. An account the store does
@@ -411,7 +414,13 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 				;;
 				esac
 				## The inbox line travels in the environment, never as -v, which would decode a backslash out of it (S18.3).
-				[ ! -s "$waitDir/rest.manifest" ] || INBOX_LINE="${waitInboxLine:-}" LC_ALL=C awk -v manifest="$waitDir/rest.manifest" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitArrivalsOrder.awk" < /dev/null
+				## The human-owner's messages are put first (AgentsWaitArrivalsOrder.awk): his account is read once for the return.
+				local waitOwnerId=""
+				if [ -s "$waitDir/rest.manifest" ] ; then
+					type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
+					waitOwnerId="$( AgentsSlackIdentityId human-owner 2> /dev/null )" || waitOwnerId=""
+				fi
+				[ ! -s "$waitDir/rest.manifest" ] || INBOX_LINE="${waitInboxLine:-}" LC_ALL=C awk -v manifest="$waitDir/rest.manifest" -v owner="$waitOwnerId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitArrivalsOrder.awk" < /dev/null
 				## The line that reads a cut message in full stands once in a return, not once for each message.
 				for waitCutOne in "$waitDir"/mode.*.cut ; do
 					[ -e "$waitCutOne" ] || break
@@ -419,8 +428,6 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 					break
 				done
 				## What the wait has said is stored, and the last ts of each Slack source named.
-				type AgentsWaitMentionsCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.include"
-				type AgentsWaitDmsCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.include"
 				for waitHit in $waitHits ; do
 					waitHitIndex="${waitHit%%=*}"
 					case "${waitHit#*=}" in
@@ -432,8 +439,8 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 						scan:*)
 							type AgentsWaitScanCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.include"
 							AgentsWaitScanCommit "$memberName" "${waitHit#*=scan:}" "$waitDir/now.$waitHitIndex.sum" ;;
-						mentions:*) AgentsWaitMentionsCommit "$memberName" "$waitDir/now.$waitHitIndex.newest" ;;
-						dms:*) AgentsWaitDmsCommit "$memberName" "$waitDir/now.$waitHitIndex.newest" ;;
+						mentions:*) type AgentsWaitMentionsCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.include" ; AgentsWaitMentionsCommit "$memberName" "$waitDir/now.$waitHitIndex.newest" ;;
+						dms:*) type AgentsWaitDmsCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.include" ; AgentsWaitDmsCommit "$memberName" "$waitDir/now.$waitHitIndex.newest" ;;
 					esac
 					## A slack rendering carries one "<ts> | ..." message head per line, in ts
 					## order; that newest ts is named, and is the floor a continued wait takes.
@@ -469,6 +476,20 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 			## the Wait tool description, and a source never read is named by WAIT-NEVER-READ above.
 		esac
 
+		## THE REPLIES THE MEMBER OWES follow what arrived, so a run reads a new message first, whatever its member owes: a wait whose
+		## sources hold the member's DMs or mentions, as its routine's `wait-sources:` sets them, lists those older than the bound here
+		## (AgentsTools.OwedReplies.include). They were noted in the received part above, once for the wait, as the member was handed
+		## each person's message; a reply noted by this very wait is younger than the bound and not listed. A session with no such source owes none.
+		## The conversations this wait's own sources read: the member's DMs, a conversation it names, and any where it reads mentions, tags or its inbox.
+		local owedConvs="" owedSource owedConv
+		for owedSource in $waitSources ; do
+			case "$owedSource" in
+				dms:"$memberName") owedConvs="$owedConvs D" ;;
+				mentions:"$memberName"|tagged:"$memberName"|inbox:"$memberName") owedConvs="$owedConvs *" ;;
+				slack:*) owedConv="${owedSource#slack:}" ; owedConvs="$owedConvs ${owedConv%%:*}" ;;
+			esac
+		done
+		[ -z "$waitMode" ] || [ -z "$owedConvs" ] || { type AgentsToolsOwedRepliesPrint > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.include" ; AgentsToolsOwedRepliesPrint "$memberName" "$waitEnd" "${owedConvs# }" ; }
 		## Stored again at the end, whatever the commit before the return said: the same state.
 		AgentsWaitStateStore || { AgentsWaitFolderEnd ; return 0 ; }
 		## The kept folder stays for the next Wait of the member, its keys saved where they changed and its hold let go.

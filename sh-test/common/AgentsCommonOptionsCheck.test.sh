@@ -145,6 +145,9 @@ rigRun "$rigTmp/h3" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --team-m
 rigRun "$rigTmp/h4" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --team-member magic-rig
 rigAssert "an operation without a member positional: another member is refused, itself is restated" "$( rigHas 'this session acts as magic-rig, so it cannot act as keeper-third' "$rigTmp/h3.err" ) $( [ ! -s "$rigTmp/h3.out" ] && printf none ) $( rigLine team-member "$rigTmp/h4.out" )" "1 none magic-rig"
 
+rigRun "$rigTmp/h5" MDAT_SPAWN_AGENT=magic-rig -- --settle-pending-reply --team-member magic-rig no-such-ask --reason "a --team-member word in the reason" --withdraw
+rigAssert "an option word inside a value is the value: the operation gets its member and its id, and refuses only the record it cannot find" "$( rigHas 'no pending-reply record no-such-ask' "$rigTmp/h5.err" ) $( rigHas 'invalid option' "$rigTmp/h5.err" )" "1 0"
+
 echo "-- 8. a member session: ids, workspace, origin --"
 rigRun "$rigTmp/i1" MDAT_SPAWN_AGENT=magic-rig MDAT_SESSION_ID=native-1 MDAT_SPAWN_SESSION_ID=child-9 -- --intern-context-show --session-id native-2
 rigRun "$rigTmp/i2" MDAT_SPAWN_AGENT=magic-rig MDAT_SESSION_ID=native-1 MDAT_SPAWN_SESSION_ID=child-9 -- --intern-context-show --spawn-id child-8
@@ -204,6 +207,25 @@ rigAssert "neither the variable nor the option: refused naming the option, and t
 rigAssert "the variable alone, and the option alone, are enough: the call goes on to the dispatcher" "$( rigHas 'needs --session-id' "$rigTmp/p2.err" ) $( rigHas 'invalid option: --librarian-rig-needs-session' "$rigTmp/p2.err" ) $( rigHas 'needs --session-id' "$rigTmp/p3.err" ) $( rigHas 'invalid option: --librarian-rig-needs-session' "$rigTmp/p3.err" )" "0 1 0 1"
 rigAssert "an option without a value is no value" "$( rigHas 'takes a value' "$rigTmp/p4.err" ) $( rigHas 'invalid option: --librarian-rig-needs-session' "$rigTmp/p4.err" )" "1 0"
 rigAssert "control: the same operation under the real manual does not need it, and the implied context-show runs with no session at all" "$( rigLine session-id "$rigTmp/a1.out" | LC_ALL=C awk '{ print ( $0 == "" ? "empty" : $0 ) ; }' ) $( rigHas 'needs --session-id' "$rigTmp/a1.err" )" "empty 0"
+
+echo "-- 11. the kept index of the manual --"
+rigAssert "a fresh workspace keeps the index at its first call: one shell function, which every later call parses once" "$( LC_ALL=C sed -n 1p "$rigWs/.local/agents/common-options/index" 2> /dev/null ) $( LC_ALL=C grep -c '^AgentsCommonSyntaxRow(){' "$rigWs/.local/agents/common-options/index" 2> /dev/null || : )" "# format: myx.distro common-syntax 2 1"
+
+echo "-- 12. the kept index follows its manual, whatever the manual's own time --"
+## A rig origin of the reader and its builder alone, and a manual of one line, so the manual can be put back with an older time.
+rigIdxOrg="$rigTmp/origin-index" rigIdxWs="$rigTmp/ws-index"
+mkdir -p "$rigIdxOrg/myx/myx.distro-agents/sh-lib/help" "$rigIdxOrg/myx/myx.distro-agents/sh-lib/common" "$rigIdxWs/.local/agents" || exit 1
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.include" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntaxIndex.awk" "$rigIdxOrg/myx/myx.distro-agents/sh-lib/common/" || exit 1
+rigIdxManual="$rigIdxOrg/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
+rigIdxFirst(){ ## -- whether the rig manual's one operation takes a member first, as a call of its own reads it
+	( cd "$rigIdxWs" && env -i PATH="$PATH" MMDAPP="$rigIdxWs" MDLT_ORIGIN="$rigIdxOrg" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.include" && AgentsCommonSyntaxOf DistroAgentsTools.fn.sh --rig-index-op && printf "%s\n" "$agentsCommonFirst"' )
+}
+printf '📘 syntax: DistroAgentsTools.fn.sh --rig-index-op [--team-member <team-member>] <thing>\n' > "$rigIdxManual"
+rigIdxThen="$( rigIdxFirst )"
+printf '📘 syntax: DistroAgentsTools.fn.sh --rig-index-op <thing>\n' > "$rigIdxManual"
+touch -t 202601010000 "$rigIdxManual"
+rigIdxNow="$( rigIdxFirst )"
+rigAssert "a manual put back with an older time than the index is a changed manual: the operation that took a member first then takes none" "$rigIdxThen $rigIdxNow" "yes no"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ COMMON OPTIONS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

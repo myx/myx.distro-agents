@@ -79,18 +79,20 @@ DistroAgentsContacts(){
 		;;
 	esac
 	## THE TEAM MEMBER OPTION STANDS ANYWHERE AFTER THE NAME: put after the operation's own words, it is taken as if it stood first. Words after `--` stay as given.
-	case " ${*:3} " in
-		*" --team-member "*)
-			local hoistOperation="$1" hoistMember="" hoistRest=()
+	## A re-call from AgentsToolsCommonRun has taken the option already, and only a word that is the option itself counts, never one inside a value.
+	case "${agentsCommonFronted:-}: ${*:3} " in
+		:*" --team-member "*)
+			local hoistOperation="$1" hoistMember="" hoistGiven="" hoistRest=()
 			shift
 			while [ $# -gt 0 ] ; do
 				case "$1" in
-					--team-member) hoistMember="${2:-}" ; shift ; [ $# -eq 0 ] || shift ;;
+					--team-member) hoistGiven=yes ; hoistMember="${2:-}" ; shift ; [ $# -eq 0 ] || shift ;;
 					--) hoistRest+=( "$@" ) ; break ;;
 					*) hoistRest+=( "$1" ) ; shift ;;
 				esac
 			done
-			set -- "$hoistOperation" --team-member "$hoistMember" ${hoistRest[@]+"${hoistRest[@]}"}
+			[ -z "$hoistGiven" ] || hoistRest=( --team-member "$hoistMember" ${hoistRest[@]+"${hoistRest[@]}"} )
+			set -- "$hoistOperation" ${hoistRest[@]+"${hoistRest[@]}"}
 		;;
 	esac
 	## The common option set (F2.2): a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,

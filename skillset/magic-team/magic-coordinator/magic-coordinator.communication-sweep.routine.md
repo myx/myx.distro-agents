@@ -80,7 +80,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    1. **read**: Read the full message. A message quoting a block is read past the quote: the instruction is usually after it.
    2. **analyze**: Cross-reference it with the board and the current todo state. Identify what it needs: work ready to dispatch, an idle-pass candidate, a knowledge candidate for `magic-librarian`, a reply. Nothing needed is a normal result. Whether it was handled is judged from what it asked and whether that was done, never from a later reply existing. Slack: react 👀 now.
    3. **act**: Settle whether it is routed or handled:
-      - Addressed to another member: deliver it into that member's inbox as an `inquiry-*` (`post-inquiry`), carrying its `communication-channel-id`. Routing is the whole handling. Never answer it on that member's behalf, however obvious the answer.
+      - Addressed to another member: deliver it into that member's inbox as an `inquiry-*` (`post-inquiry`), carrying its `communication-channel-id`. Never answer it on that member's behalf. Routing is the handling, and the asker is told in the thread who has it and when it is read.
       - Handled here, by size:
         - approved, simple and obvious → do it now through the standard dispatch.
         - bigger, needing the whole team → note it for the next daily.
@@ -126,10 +126,10 @@ All statements apply at the same time, always. These rules override a participan
 
 - This routine's own executor is permitted and obliged to execute every step exactly as written.
 - Participants obey this routine's own rules over their normal `.armed.md` rules while participating.
-- The human-owner's ask, on any platform, is the priority: never reinterpret it, narrow it, or substitute a smaller action.
+- The human-owner's ask, on any platform, is the priority. Take it as stated, read in its thread, and never for less: no smaller action stands in for it. Where acting on it would break something in use or undo finished work, say so in one line, leave that part, and do the rest.
 - Read each message in its own thread's context: a short reply ("post", "confirm") means what the thread so far makes it mean.
 - A candidate between "simple and obvious" and "bigger" goes to the more conservative bucket.
-- Unclear intent is asked about, never guessed. An unambiguous, already-scoped ask needs no fresh confirmation.
+- Unclear intent is read first from the thread, the item and the records. It is asked about only where two readings still give different results. An unambiguous, already-scoped ask needs no fresh confirmation. A requirement he sets or changes reaches a worker as the cold-reader text of its item, and he is shown that text. His decision is recorded from his own message at once, and his answer to a run's own ask goes back unchanged.
 - Step progress goes to `event-track`; milestones, blockers and escalations go to `magic-team`.
 - Credentials are never printed into a transcript, chat or log.
 
@@ -177,7 +177,7 @@ Used to check this file's own definitions against its own goals when it is updat
 - One member's sweep fails while others succeed. The run's own status reports that some sources were scanned and some were not, each member's own part says which it was, and no member is recorded as clean on the strength of another. With one `client-*` member on the roster this test cannot run, and says so rather than reporting clean.
 - A member's mail is read and answered but never marked seen. The next sweep reports the same messages as new: on mail the unread flag is what carries idempotence, and the stored high-water mark carries no per-member position.
 - One member posts to the team channel addressing another. It is recognised as inbound from its own author line rather than the platform's sender field, and is routed to the addressee's own inbox — not read as the coordinator's own post and passed over, which is what leaves an asker waiting on a reply nobody is composing.
-- A message addressed to another member has an answer the coordinator already knows. It is still routed, and still left to that member to answer.
+- A message addressed to another member has an answer the coordinator already knows. It is still routed, still left to that member to answer, and the asker is told in the thread who has it.
 - A message carries an author line and is addressed `@here`. It is unaddressed for routing, and the coordinator handles it itself — the conversation it arrived in settles neither who wrote it nor who it is for.
 - A member's chat message is fully handled and carries its terminal reaction. The next sweep still cannot tell it from an unhandled one out of the document alone, because the document carries no reaction — establishing it takes a direct read of that message.
 

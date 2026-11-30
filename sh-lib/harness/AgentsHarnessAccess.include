@@ -167,10 +167,16 @@ AgentsHarnessUnattended(){
 	return 0
 }
 
-## The team stores an unattended session never writes with Write or Edit, whatever its roots grant.
+## The team stores an unattended session never writes with Write or Edit, whatever its roots grant. The session's own output/ is its
+## sandbox, where it writes its copies, and is the one place of the sessions store it writes: a real folder only, never a link.
 AgentsHarnessWriteExcluded(){ ## resolved path
-	local excludeRoot excludeReal
+	local excludeRoot excludeReal excludeOwn
 	AgentsHarnessUnattended || return 1
+	excludeOwn="$( AgentsHarnessSessionKey )"
+	case "$excludeOwn" in ''|*/*|.|..) excludeOwn="" ;; *) excludeOwn="${MMDAPP:+$MMDAPP/.local/agents/sessions/$excludeOwn/output}" ;; esac
+	if [ -n "$excludeOwn" ] && [ -d "$excludeOwn" ] && [ ! -L "$excludeOwn" ] && excludeOwn="$( cd "$excludeOwn" && pwd -P )" ; then
+		case "$1" in "$excludeOwn"/*) return 1 ;; esac
+	fi
 	for excludeRoot in "${MDAT_DATA_ROOT:-}" "${MMDAPP:+$MMDAPP/.local/agents/sessions}" ; do
 		[ -n "$excludeRoot" ] || continue
 		excludeReal="$( cd "$excludeRoot" 2>/dev/null && pwd -P )" || excludeReal="$excludeRoot"

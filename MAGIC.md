@@ -1001,7 +1001,7 @@ User view: [docs/use.md](docs/use.md#running-the-agents-console).
   `MDAT_SPAWN_BARE=true` and an empty `MDAT_SPAWN_AGENT`. The console's
   template skips the coordinator default and the roots of a member for it. Its code is `sh-lib/manager/AgentsTools.ManagerSpawnAgent.include`;
   `AgentsManagerSpawnAgentCheck` is its test. The Launchpad's Free Prompt calls it where no member is chosen.
-- **`--manager-spawn-member <team-member>`** starts one member with a prompt, in a new coworking session
+- **`--manager-spawn-member <target-member>`** starts one member with a prompt, in a new coworking session
   of its own, and does not wait. The prompt comes on stdin or from a file, never as an argument. It
   brings no member itself: the spawn proxy brings it, and asks of it the same check every start asks.
   Its code is `sh-lib/manager/AgentsTools.ManagerSpawn.include`; `AgentsManagerSpawnMemberCheck` is its test.
@@ -1135,7 +1135,7 @@ User view: [docs/use.md](docs/use.md#running-the-agents-console).
   - `--manager-dashboard-read` (`AgentsManagerDashboardCheck`)
   - `--manager-team-data-read <store> [<folder> [<item>]]`
     (`AgentsManagerBrowseCheck`)
-  - `--manager-team-member-files <team-member> [<file>]`
+  - `--manager-team-member-files <target-member> [<file>]`
   - `--manager-pending-reply-read`, `-answer` and `-dismiss`
     (`AgentsManagerPendingReplyCheck`)
   - `--manager-place-list` and `--manager-place-read <place>`
@@ -2464,8 +2464,8 @@ thread from one it could not see at all.
 A NAMED SET REPLACES THE STORED SET, THE FLOOR IS ALWAYS ADDED, A CLOSED ASK LEAVES (; sketch 3.2: "either OWN
 
 set / either adding OWN implicit floor to current set"). A --wait-default call that names sources watches those in place of the defaults
-(the session thread, or the team channel and the owner DM), which it watches where it names none; the floor -- the replies to its posts,
-its session chat, its DMs and tags, its mentions and its wake marker -- is added either way, and what the stored wait holds comes beside
+(the session thread, or none), which it watches where it names none; the floor -- the replies to its posts, its session chat, and the DMs,
+tags, mentions, wake marker and inbox its routine's `wait-sources:` names -- is added either way, and what the stored wait holds comes beside
 it only where the call names no source of its own: a named set replaces the stored one, which is how a stale thread leaves it. An open
 ask:<pending-id> is carried either way, its answer having no other watcher. A floor lives for a
 source of the stored set alone and advances at every wait that watches it; the floor of a source that left the set is
@@ -2654,8 +2654,8 @@ write. Run in the wait's own scope.
 
 ~~~text
 A WAIT ON ITS FLOOR ALONE IS IDLE (S27.4). The harness marks a Wait call `tool Wait`, which the registry reads as `waiting`. Where every source of
-the wait is the floor (replies, chat, dms, mentions, wake, the scans, the session's own threads, or the two team conversations of a run with no
-thread), the run is idle: the mark is rewritten, in the round it holds, as `idle`, which the registry reads as `idling`. A mark that is not
+the wait is the floor (replies, chat, the sources its routine's `wait-sources:` names, the scans and the session's own threads), the run is idle:
+the mark is rewritten, in the round it holds, as `idle`, which the registry reads as `idling`. A mark that is not
 `tool Wait`, and a run with no mark (a native client's), is left alone. The harness writes `thinking` again when the run's next round begins.
 ~~~
 
@@ -3263,8 +3263,8 @@ Defaults. A caller inside a coworking session defaults to that session's
 own thread, any post but its own -- the common "tell me when this session
 moves" case. One shared by every entry point that reaches this operation,
 harness and MCP twin alike, since the default lives here and not above it.
-Absent a session thread, the two team conversations every member already
-watches: the common "tell me when anyone says anything to me" case.
+Absent a session thread, no team conversation: a session reads one only
+where its routine's `wait-sources:` or its call names it.
 A NAMED SET IS THE WAIT'S OWN SET (sketch 3.2: "either OWN set / either adding OWN implicit floor to current set"): the sources a
 call names replace the defaults, and the floor below is added to them whatever is named. The defaults stand only where nothing is.
 ~~~
@@ -4804,10 +4804,12 @@ Each instrument states what it proves and its red recipe in its own header. What
   the whole suite or of named tests, waits its turn machine-wide, in arrival order (`AgentsRunQueueTurn`, ticket
   files under `$HOME/.agents/magic-team/suite-queue`, never under the package). A run then takes a lane, of as many
   as `$HOME/.agents/magic-team/suite-lanes` allows, and gives it back when it ends. The count is the machine's own
-  ceiling (`suite-lanes/max`, 3 unless it holds a number) times `pace-floor` over `pace-now`: the floor is the fastest
-  pace this machine has shown, a slower pace never raises it, and it is read afresh once it is a day old.
-  `AgentsRunPaceMs` times one fixed piece of the shell's own work, no fork, best of three. Load average is never the
-  measure: at load 19.8 measured at 04:16Z on 2026-11-04 the pace had already returned to its fastest. A test whose
+  ceiling: `suite-lanes/max`, else `MDAT_SUITE_LANES`, else 3. This workspace's own pace measure narrows it. That
+  measure is the median machinery time of a tool call over `MDAT_TOOL_PACE_WINDOW_SECONDS` (300 s). A fresh measure
+  over 3 or more calls, at or over `MDAT_TOOL_PACE_MS` (4000 ms), gives one lane. A measure missing, stale past
+  `MDAT_TOOL_PACE_CACHE_SECONDS` (300 s), or over fewer calls keeps the ceiling. A count set by hand in
+  `suite-lanes/count` wins, up to that ceiling. Load average is never the measure, and no probe of this shell's own
+  speed is read. A test whose
   header carries `## lane: alone` measures its own timing, so its run takes every lane (`AgentsRunAloneWanted`).
   A run has one worker unless `-w` is given. The line is said once per wait, naming who it waits behind. The hand
   rule this replaces is `mkdir $MMDAPP/.local/temp/suite-run.lock` around a run, and it is kept on both sides: a lock

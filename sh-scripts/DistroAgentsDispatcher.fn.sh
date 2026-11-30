@@ -65,6 +65,18 @@ DistroAgentsDispatcherMoved(){
 			return $?
 		;;
 
+		## The duty dispatch (team-design S207): one call sends it and tracks its reply.
+		--send-duty-dispatch)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OpSendDutyDispatch.include"
+			return $?
+		;;
+
+		## The count of duty dispatches sent and answered, per day, dispatcher and member.
+		--duty-dispatch-count)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OpDutyDispatchCount.include"
+			return $?
+		;;
+
 		## The runs this session may see: the executor's own front, AgentExecutorTools.fn.sh.
 		--list-session-runs)
 			echo "$MDSC_CMD: $1 moved to AgentExecutorTools.fn.sh $1 -- this name still works" >&2

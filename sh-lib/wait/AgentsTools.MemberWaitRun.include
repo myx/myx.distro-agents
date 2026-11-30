@@ -502,14 +502,18 @@
 			done
 			[ "$waitOutcome" != "LOST" ] || break
 			[ "$waitOutcome" != "RECEIVED" ] || break
+			## THE ROUND'S END READS THE CLOCK AS IT STANDS: roundNow is the round's start, which its probes share, and a round that ran
+			## past the bound would read as inside it, nap the bound it no longer has and open another round. No process: SECONDS.
+			local waitNow waitRemaining waitNap
+			waitNow=$(( waitStart + SECONDS - waitSecs0 ))
 			## A wait whose bound is spent returns now, its detached probe named in the header. The next call reads on.
-			[ -z "$waitDetachedTask" ] || { [ -z "$waitDeadline" ] || [ "$roundNow" -lt "$waitDeadline" ] || break ; }
+			[ -z "$waitDetachedTask" ] || { [ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || break ; }
 			## Unbounded, a first round that read no source at all returns TIMEOUT with WAIT-NEVER-READ at once.
 			[ -n "$waitDeadline" ] || [ -n "$waitReadSources" ] || break
 
 			## The wake marker was written, so every source, scans included, is read again now with no sleep first. Past the bound a wake
-			if [ -n "$waitWakeSeen" ] && { [ -z "$waitDeadline" ] || [ "$roundNow" -lt "$waitDeadline" ] || [ -z "${waitWakeGraced:-}" ] ; } ; then
-				[ -z "$waitDeadline" ] || [ "$roundNow" -lt "$waitDeadline" ] || waitWakeGraced=1
+			if [ -n "$waitWakeSeen" ] && { [ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || [ -z "${waitWakeGraced:-}" ] ; } ; then
+				[ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || waitWakeGraced=1
 				waitWakeSeen=""
 				local waitWakeAt=0 waitWakeSource
 				for waitWakeSource in $waitSources ; do
@@ -519,8 +523,6 @@
 				continue
 			fi
 
-			local waitNow waitRemaining waitNap
-			waitNow=$roundNow
 			## The asks this wait stands for are reminded from here, after a round that brought nothing, at most once a minute.
 			if [ "$waitNow" -ge "$waitRemindNext" ] ; then
 				waitRemindNext=$(( waitNow + 60 ))

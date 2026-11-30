@@ -9,6 +9,7 @@ deliverables: the findings shown by evidence, kept apart from what is inferred o
 deliverables: a decision someone can act on, and the next step it leads to
 deliverables: the investigation report, published where the organisation reads it
 runs-at: none
+references: magic-team/reference/rounds-and-conversations.md
 ---
 # magic-team.investigate.routine — the actual procedure
 

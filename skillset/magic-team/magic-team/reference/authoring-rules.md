@@ -32,4 +32,4 @@ A rule takes the most general form that still covers its intent. A test or instr
 
 ## A rule that was violated is a proven gap
 
-A broken rule is insufficient as written. Find what let it fail: what it does not say, where it is written, what leaves no trace, which rule it loses to. Then fix the text or what makes it hold.
+A broken rule is insufficient as written. Find the sentence that made the wrong move compliant: what it does not say, where it sits, which rule it loses to. Reshape or cut that sentence, or fix what makes it hold. Add a rule only where no sentence can be reshaped.

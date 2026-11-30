@@ -9,6 +9,8 @@
 ##      source tree (the no-symlinks rule: a delete never runs over one), each kept one named with its reason, and the
 ##      source the link reaches is intact after the sweep.
 ##   4. A FILE THAT IS NO RIG FOLDER is named and left; a word where the hours should be is refused, rc 1.
+##   5. A RIG A CHECK MADE UNDER .local/temp (`Agents<Name>Check.XXXXXX`, by mktemp) is swept by the same rules, and nothing
+##      else of that folder is touched: an old lock and an old run folder stay.
 ## Red recipe: a runner that removes on the list form fails row 1; one that skips the flag clearing fails the frozen
 ## row; one that reads no process list fails the busy row; one that scans no links fails the link row.
 ## The link into source is made with /bin/ln: the guard ln a run puts first on PATH refuses it, as it should.
@@ -26,7 +28,8 @@ rigRefuse(){
 rigTmp="$( rigTempDir AgentsRunTestsSweepCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigBusyPid=""
-trap '[ -z "$rigBusyPid" ] || kill "$rigBusyPid" 2> /dev/null ; chflags -R nouchg "$rigTmp" 2> /dev/null ; chmod -R u+rwX "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
+## The busy process is a bash with a sleep under it: its children end first, else the sleep outlives the check.
+trap '[ -z "$rigBusyPid" ] || { pkill -TERM -P "$rigBusyPid" 2> /dev/null ; kill "$rigBusyPid" 2> /dev/null ; } ; chflags -R nouchg "$rigTmp" 2> /dev/null ; chmod -R u+rwX "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
 
 rigPassCount=0
@@ -93,7 +96,15 @@ rigAssert "the stray file is still there" "$( [ -f "$rigRigs/stray.out" ] && pri
 rigSweep --sweep-rigs x
 rigAssert "a word where the hours should be is refused, rc 1, nothing removed" "$rigRc:$( rigSaid 'takes a number of hours: x' ):$( ls -1 "$rigRigs" | LC_ALL=C grep -c . )" "1:1:4"
 
-kill "$rigBusyPid" 2> /dev/null ; wait "$rigBusyPid" 2> /dev/null ; rigBusyPid=""
+echo "-- 5. a check's rig under .local/temp is swept, and nothing else there --"
+rigTemp="$rigWs/.local/temp"
+mkdir -p "$rigTemp/AgentsOldTempCheck.ffffff/ws/.local" "$rigTemp/suite-run.lock" "$rigTemp/mdat-tests/20261101T000000Z" || exit 1
+for rigOne in AgentsOldTempCheck.ffffff suite-run.lock mdat-tests ; do touch -t 202611010000 "$rigTemp/$rigOne" || exit 1 ; done
+rigSweep --sweep-rigs 24
+rigAssert "the old rig under .local/temp is said removed, and is gone" "$rigRc:$( rigSaid 'removed AgentsOldTempCheck.ffffff' ):$( [ -e "$rigTemp/AgentsOldTempCheck.ffffff" ] && printf there || printf gone )" "0:1:gone"
+rigAssert "the lock and the run folder there are neither named nor touched" "$( rigSaid 'suite-run.lock' ):$( rigSaid 'mdat-tests' ):$( [ -d "$rigTemp/suite-run.lock" ] && [ -d "$rigTemp/mdat-tests/20261101T000000Z" ] && printf there || printf gone )" "0:0:there"
+
+pkill -TERM -P "$rigBusyPid" 2> /dev/null ; kill "$rigBusyPid" 2> /dev/null ; wait "$rigBusyPid" 2> /dev/null ; rigBusyPid=""
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ RUN TESTS SWEEP CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: the rig sweep removes what it should keep, or keeps what it should remove, or the list form removes" >&2

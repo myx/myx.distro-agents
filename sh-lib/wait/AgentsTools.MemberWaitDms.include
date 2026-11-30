@@ -10,8 +10,8 @@ type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-
 type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 
 ## THE DMS (sketch 3.2): `dms:<member>`, every message of every direct conversation of the member, under its user identity and the
-## team bot's, from the session's pointer of the source (`dms:<member>`, the newest DM returned) -- a part of the floor of every Wait,
-## so a DM that came while the member worked is not lost to a Wait that starts later. The roster of the conversations is kept in the
+## team bot's, from the session's pointer of the source (`dms:<member>`, the newest DM returned) -- a part of the floor of a wait whose
+## routine names it in `wait-sources:`, so a DM that came while the member worked is not lost to a Wait that starts later. The roster of the conversations is kept in the
 ## session for agentsWaitDmsRosterSeconds; each DM is one read from the pointer. A client-* member's DMs are the human-owner
 ## conversations its own scope names on the other organisation's side. Each part stands behind a `# in <conversation>` line.
 agentsWaitDmsRosterSeconds=300
@@ -81,6 +81,8 @@ AgentsWaitProbeDms(){
 					case "$probeKind" in im|mpim) ;; *) continue ;; esac
 					case "$probeQuickSeen" in *" $probeConv "*) continue ;; esac
 					probeQuickSeen="$probeQuickSeen$probeConv "
+					## UNDER A CACHE-ONLY READ the cache's newest is all a read would return, so a row with no latest takes it, by the shell.
+					[ "$probeLatest" != "-" ] || [ "${MDAT_COMMS_CACHE_ONLY:-}" != "true" ] || AgentsWaitDmCachedNewestInto probeLatest "$probeMember" "$probeConv" "$probeIdentity"
 					## A CONVERSATION THAT DID NOT MOVE HOLDS NOTHING NEW: its newest is at or before the pointer, S12.1.
 					[ "$probeLatest" = "-" ] || AgentsWaitTsNewer "$probeLatest" "$probePointer" || continue
 					type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
@@ -109,6 +111,8 @@ AgentsWaitProbeDms(){
 					done
 					[ -n "$probeConv" ] || continue
 					case "$probeKind" in im|mpim) ;; *) continue ;; esac
+					## UNDER A CACHE-ONLY READ the cache's newest is all a read would return, so a row with no latest takes it, by the shell.
+					[ "$probeLatest" != "-" ] || [ "${MDAT_COMMS_CACHE_ONLY:-}" != "true" ] || AgentsWaitDmCachedNewestInto probeLatest "$probeMember" "$probeConv" "$probeIdentity"
 					## A CONVERSATION THAT DID NOT MOVE HOLDS NOTHING NEW: its newest is at or before the pointer, S12.1.
 					[ "$probeLatest" = "-" ] || AgentsWaitTsNewer "$probeLatest" "$probePointer" || continue
 					## A DM both identities list is read once, under the first.
@@ -142,6 +146,18 @@ AgentsWaitProbeDms(){
 	## Written only where it differs (AgentsWaitPut): a quiet tick writes no file.
 	AgentsWaitPut "$probeOut.newest" "${probeNewestText:+$probeNewestText$'\n'}" || :
 	[ -z "${probeQuickKey:-}" ] || agentsWaitConvSeen="${agentsWaitConvSeen:-} $probeQuickKey"
+	return 0
+}
+
+## The newest message the comms cache holds of one direct conversation, into the variable, from its state by the shell: no process. The
+## variable is left as it is where the cache holds none, so that conversation is read.
+AgentsWaitDmCachedNewestInto(){ ## variable, member, conversation, identity (bot or user)
+	local cachedAsBot=false cachedAt="" cachedFrom="" cachedNewest=""
+	[ "$4" != "bot" ] || cachedAsBot=true
+	type AgentsToolsCommsCacheSlackDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" || return 1
+	AgentsToolsCommsCacheSlackDir "$2" "$cachedAsBot" "$3" || return 0
+	{ read -r cachedAt cachedFrom cachedNewest < "$agentsCommsCacheDir/.state.txt" ; } 2> /dev/null || return 0
+	case "$cachedNewest" in [0-9]*.[0-9]*) printf -v "$1" '%s' "$cachedNewest" ;; esac
 	return 0
 }
 

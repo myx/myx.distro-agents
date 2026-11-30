@@ -497,6 +497,8 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 		fi
 	fi
 	AgentsSessionChecklistOpenInto idleBusy "$MDAT_SPAWN_SESSION_ID" "$MDAT_SPAWN_AGENT"
+	## A pending item due later is no work yet: it holds no idle wait, and the list still shows it.
+	AgentsSessionChecklistDeferredDrop idleBusy "$idleBusy"
 	if [ -n "$idleBusy" ] ; then
 		idleBusyCount="$( LC_ALL=C awk 'END { print NR ; }' <<< "$idleBusy" )"
 		printf 'CHECKLIST: %s pending. Work or close them, then run --idle-wait again -- it returns at once while an item is pending.\n%s\n' "$idleBusyCount" "$idleBusy"

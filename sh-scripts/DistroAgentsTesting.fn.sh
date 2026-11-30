@@ -203,6 +203,7 @@ DistroAgentsTestingApply(){
 		esac
 	done
 	[ -n "$applyVerb" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool: syntax is <mark|level|plan|apply> [--repository <path>] [--scratch <path>] [mark: <namespace>/<package>/<relative-path>...]" >&2 ; return 1 ; }
+	testingApplyRefusalId=""
 	case "$applyVerb" in
 		mark) DistroAgentsTestingApplyMark "$applyRepo" "$applyScratch" "$@" ; return $? ;;
 		level) DistroAgentsTestingApplyLevel "$applyRepo" "$applyScratch" ; return $? ;;
@@ -242,13 +243,15 @@ DistroAgentsTestingApplyMark(){ ## repository, scratch, package/relative...
 	return 0
 }
 
-## level: brings the scratch packages level with live for every file this work has NOT marked. A file live changed and this work changed too is a
+## level: brings the scratch packages level with live for every file this work has NOT marked. Its files are a package's files as
+## myx.distro's source sync sees them (ScanSyncSourceChanges.include): one itemized rsync dry run with that sync's excludes, so no
+## `.git`, dot file or cache at any depth is a file of the work, and only the files it names are read. A file live changed and this work changed too is a
 ## conflict, never overwritten. A file that is NOT marked and differs from live is overwritten from live only if it is still what the last level left
 ## in it: a file somebody edited without marking it is refused and left alone. A file gone from live is removed from the scratch (not mine) only
 ## where a level put it there and it is unchanged; any other unmarked file live does not hold is a builder's new one, said and kept. Ends
 ## LEVEL: OK, or LEVEL: CONFLICT (rc 1).
 DistroAgentsTestingApplyLevel(){ ## repository, scratch
-	local levelRepo="$1" levelScratch="$2" levelPkg levelPkgName levelF levelL levelP levelConflict=0 levelKept levelSum
+	local levelRepo="$1" levelScratch="$2" levelPkg levelPkgName levelF levelL levelP levelConflict=0 levelKept levelSum levelList levelLine levelItem
 	[ -f "$levelScratch/packages.txt" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: $levelScratch/packages.txt is not there" >&2 ; return 1 ; }
 	touch "$levelScratch/changed-files.txt" "$levelScratch/levelled.sums" 2> /dev/null
 	while IFS= read -r levelPkg ; do
@@ -260,8 +263,33 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 		levelL="$levelRepo/source/$levelPkg"
 		levelP="$levelScratch/source/$levelPkg"
 		[ -d "$levelL" ] || continue
-		while IFS= read -r levelF ; do
-			levelF="${levelF#./}"
+		mkdir -p "$levelP" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not make the scratch folder of $levelPkg" >&2 ; return 1 ; }
+		## ONE ITEMIZED DRY RUN, as myx.distro's source sync makes it (ScanSyncSourceChanges.include), with that sync's excludes: rsync's
+		## own quick check names each file live holds that the scratch lacks or differs in (`>f`), and each file the scratch holds that
+		## live does not (`*deleting`). Only the files it names are looked at below; a time-only difference is compared before it counts.
+		levelList="$( rsync -rtpiOn --delete --out-format='%i %n' --exclude='.DS_Store' --exclude='Icon?' --exclude='._*' --exclude='.Spotlight-V100' --exclude='.Trashes' --exclude='.*' --exclude='CVS' --exclude='node_modules/' --exclude='__pycache__/' "$levelL/" "$levelP/" 2>&1 )" || {
+			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: the dry run of $levelPkg failed, so nothing is levelled: $levelList" >&2 ; return 1
+		}
+		while IFS= read -r levelLine ; do
+			[ -n "$levelLine" ] || continue
+			levelItem="${levelLine%% *}" ; levelF="${levelLine#* }"
+			case "$levelF" in */) continue ;; esac
+			case "$levelItem" in
+				'*deleting')
+					[ -f "$levelP/$levelF" ] || continue
+					if LC_ALL=C grep -Fxq -- "$levelPkg/$levelF" "$levelScratch/changed-files.txt" ; then
+						[ -f "$levelScratch/base/$levelPkg/$levelF" ] || echo "mine, new in the scratch: $levelPkg/$levelF"
+					## Removed only where a level put it there and it is still what that level left: else it is a builder's new file, and is kept.
+					elif [ "$( LC_ALL=C awk -v key="$levelPkg/$levelF" '$1 == key { print $2 ; }' "$levelScratch/levelled.sums" | LC_ALL=C tail -1 )" = "$( LC_ALL=C cksum < "$levelP/$levelF" 2> /dev/null | LC_ALL=C awk '{ print $1 "-" $2 ; }' )" ] ; then
+						rm -f -- "$levelP/$levelF" 2> /dev/null && echo "gone from live, removed from the scratch (not mine): $levelPkg/$levelF"
+					else
+						echo "new, unmarked: $levelPkg/$levelF -- kept; mark it before it is applied"
+					fi
+					continue
+				;;
+				'>f'*) ;;
+				*) continue ;;
+			esac
 			if [ -f "$levelP/$levelF" ] && cmp -s "$levelL/$levelF" "$levelP/$levelF" ; then continue ; fi
 			if LC_ALL=C grep -Fxq -- "$levelPkg/$levelF" "$levelScratch/changed-files.txt" ; then
 				if [ -f "$levelScratch/base/$levelPkg/$levelF" ] && cmp -s "$levelL/$levelF" "$levelScratch/base/$levelPkg/$levelF" ; then
@@ -282,26 +310,13 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 			levelSum="$( LC_ALL=C cksum < "$levelP/$levelF" 2> /dev/null | LC_ALL=C awk '{ print $1 "-" $2 ; }' )"
 			{ LC_ALL=C awk -v key="$levelPkg/$levelF" '$1 != key' "$levelScratch/levelled.sums" ; printf '%s %s\n' "$levelPkg/$levelF" "$levelSum" ; } > "$levelScratch/levelled.sums.new" 2> /dev/null && mv -f "$levelScratch/levelled.sums.new" "$levelScratch/levelled.sums" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not keep the checksum of $levelPkg/$levelF" >&2 ; return 1 ; }
 			echo "levelled from live: $levelPkg/$levelF"
-		done < <( cd "$levelL" && find . -type f ! -path './.git/*' | LC_ALL=C sort )
+		done <<< "$levelList"
 		## A file this work marked with its base and live no longer holds: another builder removed or renamed it.
 		while IFS= read -r levelF ; do
 			case "$levelF" in "$levelPkg"/*) ;; *) continue ;; esac
 			[ -f "$levelScratch/base/$levelF" ] && [ ! -e "$levelRepo/source/$levelF" ] || continue
 			echo "🙋 WARNING: CONFLICT: GONE on live: $levelF" ; levelConflict=1
 		done < "$levelScratch/changed-files.txt"
-		[ -d "$levelP" ] || continue
-		while IFS= read -r levelF ; do
-			levelF="${levelF#./}"
-			[ ! -f "$levelL/$levelF" ] || continue
-			if LC_ALL=C grep -Fxq -- "$levelPkg/$levelF" "$levelScratch/changed-files.txt" ; then
-				[ -f "$levelScratch/base/$levelPkg/$levelF" ] || echo "mine, new in the scratch: $levelPkg/$levelF"
-			## Removed only where a level put it there and it is still what that level left: else it is a builder's new file, and is kept.
-			elif [ "$( LC_ALL=C awk -v key="$levelPkg/$levelF" '$1 == key { print $2 ; }' "$levelScratch/levelled.sums" | LC_ALL=C tail -1 )" = "$( LC_ALL=C cksum < "$levelP/$levelF" 2> /dev/null | LC_ALL=C awk '{ print $1 "-" $2 ; }' )" ] ; then
-				rm -f -- "$levelP/$levelF" 2> /dev/null && echo "gone from live, removed from the scratch (not mine): $levelPkg/$levelF"
-			else
-				echo "new, unmarked: $levelPkg/$levelF -- kept; mark it before it is applied"
-			fi
-		done < <( cd "$levelP" && find . -type f ! -path './.git/*' | LC_ALL=C sort )
 	done < "$levelScratch/packages.txt"
 	if [ "$levelConflict" != 0 ] ; then echo "LEVEL: CONFLICT" ; return 1 ; fi
 	echo "LEVEL: OK"
@@ -323,8 +338,9 @@ DistroAgentsTestingApplyKey(){ ## <namespace>/<package>/<relative-path>
 ## the routine this run executes. The floor, a standing row and the human-owner hold many things, and none of them is this work's
 ## permission to write a tree: a dispatch that applies carries a Write row for the target subtree, and a member without one asks once.
 ## A human at the console acts as no member, and nothing is refused for them.
+## A refusal records one REFUSAL-ID for the call of the tool, in the session RequestPermission reads, and prints it under every path the call refuses.
 DistroAgentsTestingApplyGrantRefused(){ ## absolute live path
-	local grantMember grantSession grantStore grantDir
+	local grantMember grantSession grantStore grantDir grantOut="" grantLine
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	grantMember="$( AgentsToolsActingMember )"
 	[ -n "$grantMember" ] || return 1
@@ -342,6 +358,24 @@ DistroAgentsTestingApplyGrantRefused(){ ## absolute live path
 		if AgentsToolsPermissionRoutineHolds "$grantMember" Write "$1" "$grantSession" > /dev/null 2>&1 ; then return 1 ; fi
 	fi
 	printf 'GRANT REFUSED: %s -- %s holds no grant for it\n' "$1" "$grantMember"
+	if [ -z "${testingApplyRefusalId:-}" ] ; then
+		grantOut="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-refusal-log "$grantMember" --session-id "$( AgentsToolsActingSession )" \
+			--tool Write --target "$1" --reason "an apply of live paths this work holds no grant for" 2> /dev/null )" || grantOut=""
+		grantLine="${grantOut%%$'\n'*}"
+		case "$grantLine" in refusal-*) testingApplyRefusalId="$grantLine" ;; *) testingApplyRefusalId=none ;; esac
+	fi
+	if [ "$testingApplyRefusalId" = none ] ; then
+		printf 'REFUSAL-ID: none -- recording the refusal failed, so it cannot be escalated by id.\n'
+		return 0
+	fi
+	printf 'REFUSAL-ID: %s\n' "$testingApplyRefusalId"
+	if [ -n "$grantOut" ] ; then
+		while IFS= read -r grantLine ; do
+			case "$grantLine" in 'HINT: '*) printf '%s\n' "${grantLine#HINT: }" ;; esac
+		done <<< "$grantOut"
+	else
+		printf 'The ask for it must cover every path this call lists, this one and the others refused.\n'
+	fi
 	return 0
 }
 ## The path rules, at plan, stage and put: inside a package of packages.txt, relative, with no `.` or `..` part and no blank, and no symlink on
@@ -570,7 +604,9 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 			fi
 		## A FILE ON LIVE KEEPS ITS OWN MODE: rsync with no -p onto an existing file keeps that file's mode, and renames into place itself, so a
 		## scratch copy that lost an exec bit never takes it from live. A new file takes its scratch copy's own mode by the rename.
-		elif printf 'put\t%s\t%s\n' "$applyF" "$applyRun" >> "$applyRecord" && { { [ "$applyKind" != new ] && rsync -tLO "$applyCand" "$applyLive" 2> /dev/null && rm -f "$applyCand" ; } || { [ "$applyKind" = new ] && mv -f "$applyCand" "$applyLive" 2> /dev/null ; } ; } ; then
+		## A FILE PUT IN PLACE CARRIES THE TIME IT LANDED: a scratch copy keeps its own older time, and a kept index that is current while it is
+		## newer than its sources would read a landed source as unchanged.
+		elif printf 'put\t%s\t%s\n' "$applyF" "$applyRun" >> "$applyRecord" && touch -- "$applyCand" 2> /dev/null && { { [ "$applyKind" != new ] && rsync -tLO "$applyCand" "$applyLive" 2> /dev/null && rm -f "$applyCand" ; } || { [ "$applyKind" = new ] && mv -f "$applyCand" "$applyLive" 2> /dev/null ; } ; } ; then
 			applyDoneList="$applyDoneList $applyF ($applyKind)" ; echo "put in place ($applyKind): $applyF -> $applyAbs"
 		else
 			applyStopped="the rename of $applyF failed" ; rm -f "$applyCand" 2> /dev/null

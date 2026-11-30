@@ -230,10 +230,12 @@ rigKind scan "scan:permission-escalation"
 echo "-- 2. the floor of a session --"
 rigProcess '. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '"$rigMember"' --wait-default --wait-session-id rig-floor-1 --wait-source "file:'"$rigTmp"'/quiet.txt" --wait-timeout 2 --wait-poll-interval 1 > "$RIG_WAIT_OUT" ;'
 [ -z "${RIG_DEBUG:-}" ] || LC_ALL=C grep -m3 -e '^# waited' -e '^WAIT-RESULT' "$RIG_WAIT_OUT"
-rigAssert "a --wait-default wait of a file source in a session: the arm, the core, Local, Replies, Dms, Mentions and Slack, and no other" \
-	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceDms" "$rigPieceMentions" "$rigPieceSlack" )" )" ok
+## A wait's floor is its routine's `wait-sources:`, and this session runs no routine: it holds the source its call names and what is
+## addressed to the run (the replies to its posts, its session chat). The member's DMs and mentions are no part of it (AgentsWaitFloorByRoutineCheck).
+rigAssert "a wait of a file source in a session with no routine: the arm, the core, Local, Replies and Slack, and no other" \
+	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSlack" )" )" ok
 rigAssert "and it holds the probe functions of those pieces, and no other" \
-	"$( rigDiff "$( LC_ALL=C cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceDms" "$rigPieceMentions" "$rigPieceSlack" )" )" ok
+	"$( rigDiff "$( LC_ALL=C cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSlack" )" )" ok
 
 echo "-- 3. the callers that source a piece of the wait --"
 rigProcess '. "$1" ; set +e ; . "$MDLT_ORIGIN/'"$rigPackageRel"'/sh-lib/questions/AgentsTools.PendingReplyRecords.include" ; AgentsToolsPendingReplyPollOwn '"$rigMember"' ;'
@@ -299,8 +301,10 @@ rigAssert "the floor of the session chat delivered the new message, and moved th
 rigAssert "the floor advance: the core and at most one piece, and never the arm file" "$( rigAtMostOnePiece "$RIG_SOURCED_LOG" )" ok
 
 echo "-- 5. a finding beside the split: the poll of a member's own asks goes on to its records --"
-rigAssert "AgentsToolsPendingReplyPollOwn sourced the ask include it reads the records with, after the wait include" \
-	"$( LC_ALL=C grep -c 'AgentsHarnessAsk\.include$' "$RIG_POLLOWN_LOG" | LC_ALL=C tr -d ' ' )" 1
+## The poll reaches a record through that record's collect, run as an operation of its own (AgentsTools.PendingReplyRecords.include:
+## the harness resolve needs harnessAgent), never by sourcing the ask harness into the poll: so the harness include is not sourced here.
+rigAssert "AgentsToolsPendingReplyPollOwn leaves the records to their collect, and sources no ask harness include" \
+	"$( LC_ALL=C grep -c 'AgentsHarnessAsk\.include$' "$RIG_POLLOWN_LOG" | LC_ALL=C tr -d ' ' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT PATH ISOLATION CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

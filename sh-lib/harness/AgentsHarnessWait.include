@@ -314,6 +314,7 @@ AgentsHarnessWaitCheckListDue(){
 ## waiting on purpose and check nothing, except in a work duty: its list is its round, so one open ask holds only the item it gates.
 ## The mark `handback.given`, in the same folder, is written by a delivered handback and cleared by a Wait that delivers an arrival:
 ## it is the whole of "has handed back since its last arrival", one local file, and a work duty needs none of it.
+## A PENDING ITEM DUE LATER HOLDS NOTHING HERE: it is no work before its due time (AgentsSessionChecklistDeferredDrop). It is still counted by the close and the handback.
 AgentsHarnessWaitCheckListIdle(){ ## the sources the call itself named, its mode
 	type AgentsHarnessCheckListOpenItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 	type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
@@ -326,6 +327,9 @@ AgentsHarnessWaitCheckListIdle(){ ## the sources the call itself named, its mode
 	fi
 	idleOpen="$( AgentsHarnessCheckListOpenItems )" ; idleRc=$?
 	[ "$idleRc" = "0" ] || return 0
+	## A pending item due later is no work yet: it holds no idle Wait, and the list still shows it.
+	type AgentsSessionChecklistDeferredDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
+	AgentsSessionChecklistDeferredDrop idleOpen "$idleOpen"
 	while IFS= read -r idleItem ; do
 		[ -z "$idleItem" ] || idleCount=$(( idleCount + 1 ))
 	done <<< "$idleOpen"

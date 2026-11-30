@@ -9,6 +9,7 @@ review-by: inherit
 deliverables: the interview item narrowed until nothing open remains, each settled piece approved, dispatched and compacted out
 deliverables: the transcript of the exchange
 runs-at: none
+references: magic-team/reference/rounds-and-conversations.md
 ---
 # magic-team.interview.routine — the actual procedure
 

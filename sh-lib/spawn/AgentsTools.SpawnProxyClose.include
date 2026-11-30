@@ -555,6 +555,73 @@ AgentsToolsSpawnProxyParkClear(){ ## tracking file of the closing run
 	return 0
 }
 
+## THE ITEMS THAT NAMED THE RUN STOP WAITING ON IT: a run's end clears the clause that names it, so an
+## item gated only by that name is startable again in the next start pass, and a warning stops reading as a
+## live conflict. An item may name a run by its whole id or by its first eight characters, so both are
+## matched as words. `condition` and `execution-receipt` go whole, since they carry nothing else; `status`
+## keeps every sentence that is not about the run.
+AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
+	local ncRecord="$1" ncRuns="" ncItems ncPath ncState ncName ncField ncValue ncKept
+	[ -f "$ncRecord" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	for ncField in spawn-id session-id ; do
+		ncValue="$( AgentsToolsFrontmatterKey "$ncRecord" "$ncField" )"
+		case "$ncValue" in ''|-|.|..|*/*) continue ;; esac
+		case " $ncRuns " in *" $ncValue "*) continue ;; esac
+		ncRuns="$ncRuns $ncValue"
+	done
+	[ -n "$ncRuns" ] || return 0
+	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+	AgentsToolsBoardItemsInto ncItems "" backlog $agentsBoardActiveStates || return 0
+	[ "${#ncItems[@]}" -gt 0 ] || return 0
+	## The items that name the run, and the sentence about the run inside each field they name it in.
+	## One awk pass over every open item, so the scan costs no process per item; `ncRuns` carries the ids.
+	ncKept="$( LC_ALL=C awk -v runs="$ncRuns" -v cmd="${MDSC_CMD:-spawn-close}" '
+		function headOf( id ) { return substr( id, 1, 8 ) ; }
+		function namesRun( text , i ) {
+			for ( i = 1 ; i <= nRun ; i++ ) {
+				if ( index( text, runId[i] ) ) { return 1 ; }
+				if ( index( text, runHead[i] ) ) { return 1 ; }
+			}
+			return 0 ;
+		}
+		BEGIN { nRun = split( runs, runId, " " ) ; for ( i = 1 ; i <= nRun ; i++ ) { runHead[i] = headOf( runId[i] ) ; } }
+		FNR == 1 { fence = 0 ; }
+		$0 == "---" { fence++ ; if ( fence > 1 ) { nextfile ; } next ; }
+		fence == 1 && ( index( $0, "condition: " ) == 1 || index( $0, "status: " ) == 1 || index( $0, "execution-receipt: " ) == 1 ) {
+			kind = substr( $0, 1, index( $0, ": " ) - 1 ) ;
+			value = substr( $0, index( $0, ": " ) + 2 ) ;
+			if ( ! namesRun( value ) ) { next ; }
+			name = FILENAME ; sub( /^.*\//, "", name ) ;
+			state = FILENAME ; sub( /\/[^\/]*$/, "", state ) ; sub( /^.*\//, "", state ) ;
+			kept = "" ;
+			if ( kind == "status" ) {
+				nPart = split( value, part, ". " ) ;
+				for ( i = 1 ; i <= nPart ; i++ ) {
+					if ( part[i] == "" || namesRun( part[i] ) ) { continue ; }
+					kept = kept ( kept == "" ? "" : ". " ) part[i] ;
+				}
+				if ( kept == "" ) { next ; }
+			}
+			printf "%s\t%s\t%s\t%s\n", state, name, kind, kept ;
+		}
+	' "${ncItems[@]}" 2> /dev/null )"
+	[ -n "$ncKept" ] || return 0
+	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	while IFS=$'\t' read -r ncState ncName ncField ncValue ; do
+		[ -n "$ncState" ] && [ -n "$ncName" ] && [ -n "$ncField" ] || continue
+		if [ -n "$ncValue" ] ; then
+			DistroAgentsTools --intern-op-board-upsert-move-edit "$ncState" "$ncName" --from-state:"$ncState" \
+				--header:upsert:"$ncField":"$ncValue" --context "${MDSC_CMD:-spawn-close}" --log-verb:updated > /dev/null 2>&1 < /dev/null || :
+		else
+			DistroAgentsTools --intern-op-board-upsert-move-edit "$ncState" "$ncName" --from-state:"$ncState" \
+				--header:remove:"$ncField" --context "${MDSC_CMD:-spawn-close}" --log-verb:updated > /dev/null 2>&1 < /dev/null || :
+		fi
+	done <<< "$ncKept"
+	return 0
+}
+
 ## Whether a record has settled, printed as one line and rc 0 where it has. A close ends a run that still runs.
 AgentsToolsSpawnProxyCloseSettled(){ ## tracking file
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
@@ -578,6 +645,9 @@ AgentsToolsSpawnProxyCloseSandbox(){ ## tracking file, outcome, exit code, end r
 	## and nothing is said a second time about its end. The checks below all read a record that still says it was
 	## started, and this is the guard that makes that true for a second close as well as for a first.
 	AgentsToolsSpawnProxyCloseSettled "$1" && return 0
+	## THE RUN'S END IS ALSO THE BOARD'S NEWS: every item that named this run stops waiting on it in this same
+	## pass, so no item reads as held by a run that is gone however the record write below goes.
+	AgentsToolsSpawnProxyBoardNameClear "$1" || :
 	## The run's own questions are settled first, while its record still says it was started: a question
 	## of a run that has ended is withdrawn by it, and never left waiting for an answer nobody hears.
 	AgentsToolsSpawnProxyWithdrawAsks "$1" || :

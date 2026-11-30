@@ -8,6 +8,7 @@ input-scan-def: none
 review-by: inherit
 deliverables: the decision recorded in the document it binds, or the no-quorum document sent up
 runs-at: none
+references: magic-team/reference/rounds-and-conversations.md
 ---
 # magic-team.discuss.routine — the actual procedure
 

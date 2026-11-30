@@ -604,6 +604,8 @@ AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 		SessionTranscriptAppend) harnessResult="$( AgentsHarnessToolSessionTranscriptAppend "${harnessArgV_note}" )" ;;
 		ThisSession) harnessResult="$( AgentsHarnessToolThisSession "${harnessArgV_operation}" "${harnessArgV_message}" "${harnessArgV_address_to}" "${harnessArgV_routine}" "${harnessArgV_move}" )" ;;
 		CheckList) harnessResult="$( AgentsHarnessToolCheckList "$harnessFuncArgsRaw" )" ;;
+		## The duty dispatch (team-design S207): one call sends it, and its result names the thread the reply comes in.
+		DutyDispatch) harnessResult="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --send-duty-dispatch ${harnessAgent:+--team-member "$harnessAgent"} "${harnessArgV_member:-}" ${harnessArgV_thread:+"$harnessArgV_thread"} --goal "${harnessArgV_goal:-}" --act-on "${harnessArgV_act_on:-}" --reply "${harnessArgV_reply:-}" 2>&1 )" ;;
 		## The plain agent (team-design item 14): the dispatch goes on stdin to the operation that starts it, and its answer is the result.
 		PlainAgent) harnessResult="$( printf '%s\n' "${harnessArgV_dispatch:-}" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --spawn-plain-agent --from-stdin ${harnessArgV_cli_preset:+--cli-preset "$harnessArgV_cli_preset"} ${harnessArgV_thinking:+--thinking "$harnessArgV_thinking"} ${harnessArgV_tools:+--tools "$harnessArgV_tools"} 2>&1 )" ;;
 		BatchTools) harnessResult="$( AgentsHarnessToolBatchTools "$harnessFuncArgsRaw" )" ;;
@@ -792,6 +794,34 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 		;;
 	esac
 	case "${harnessArgV_async:-}" in true|1|yes) taskBackground="true" ;; esac
+	## A NEW ASK BOUND FOR THE BACKGROUND IS MEASURED FIRST: the asker's own words as its post carries them -- the question bare and the
+	## options split as the ask itself takes them (AgentsHarnessAskQuestionBare, AgentsHarnessAskOptionsSplit), measured as its send measures
+	## them (AgentsHarnessAskProse) -- against the floor a member's send refuses on. A message over it returns the correction as this call's
+	## result and starts no task. A call on a pending record (pending_id, withdraw, readback) posts the record's words, and is measured by its send.
+	## The fields are set in a subshell of their own, so no tool* value of this measurement reaches a function this call runs later.
+	if [ -n "$taskBackground" ] && [ -z "${harnessArgV_pending_id}${harnessArgV_withdraw}${harnessArgV_readback}" ] ; then
+		case "$taskName" in
+			AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove)
+				local taskFloorFaults=""
+				taskFloorFaults="$(
+					type AgentsHarnessAskProse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.include" || { echo "⚠️ WARNING: ${MDSC_CMD:-AgentsUniversalHarness}: the ask post functions could not be loaded, so this background ask is measured by its send alone" >&2 ; exit 0 ; }
+					toolQuestion="${harnessArgV_question}" toolContext="${harnessArgV_context}" toolUnderstood="${harnessArgV_understood}" toolFrom="${harnessArgV_source}"
+					toolWillDo="${harnessArgV_will_do}" toolReason="${harnessArgV_reason}" toolTaskRef="${harnessArgV_task_ref}" toolProposal="${harnessArgV_proposal}" toolOptions="${harnessArgV_options}"
+					AgentsHarnessAskQuestionBare
+					AgentsHarnessAskOptionsSplit
+					AgentsHarnessAskProse \
+						| LC_ALL=C awk -v textGroup=message -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsOutputStyleCheck.awk" \
+						| LC_ALL=C awk -F'\t' 'NF >= 2 && index( " word-cap semicolon paragraph-gate ", " " $1 " " ) > 0 { printf "- %s: %s\n", $1, $2 ; }'
+				)" || taskFloorFaults=""
+				if [ -n "$taskFloorFaults" ] ; then
+					## The correction is printed here, in this shell: the measuring subshell above loaded its functions for itself alone.
+					type AgentsHarnessFloorCorrection > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
+					harnessResult="$( printf '%s\n' "$taskFloorFaults" | AgentsHarnessFloorCorrection )"
+					return 0
+				fi
+			;;
+		esac
+	fi
 	## A background call returns its handle before the tool runs, so a cwd that tool would refuse is
 	## decided here: otherwise the member is told a task is running that never started.
 	if [ -n "$taskBackground" ] && [ "$taskName" = Bash ] ; then
@@ -800,7 +830,11 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 			return 0
 		fi
 	fi
-	AgentsToolsTaskCall "$taskName" "$taskBackground" "$taskTimeout" "$taskAction" AgentsHarnessTaskBody "$taskName" "$taskArgs"
+	## AN ASK IS NEVER CUT SHORT BY A MESSAGE IN ITS SESSION CHAT: it waits for its answer itself, and that chat carries the very answer it
+	## reads, so the task's message watcher would return the call as a task in place of its verdict. Its window and its rounds stay its own.
+	local taskNoMessage="${MDAT_TOOL_TASK_NO_MESSAGE:-}"
+	case "$taskName" in AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove) taskNoMessage="yes" ;; esac
+	MDAT_TOOL_TASK_NO_MESSAGE="$taskNoMessage" AgentsToolsTaskCall "$taskName" "$taskBackground" "$taskTimeout" "$taskAction" AgentsHarnessTaskBody "$taskName" "$taskArgs"
 	harnessResult="$agentsTaskOut"
 	## A session that was dismissed and has given its handback is ended by the harness itself.
 	[ "$agentsTaskDetached" = "yes" ] || AgentsHarnessDismissedAfter "$taskName"

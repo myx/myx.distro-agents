@@ -13,6 +13,8 @@
 ##   7. an idle Wait with nothing open waits as it always did
 ##   8. a work duty's list is its round: its Wait is given the open items first even where it names a source of its own or
 ##      continues, so one open ask holds only the item it gates; control: a duty with nothing open waits
+##   9. a pending item due later is no open work, for an idle Wait and for a duty's Wait: the Wait goes on to wait. Held as before:
+##      an item due now or past, one with no due mark, one in progress, one a parent set, and any such item beside one due later
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -55,6 +57,9 @@ rigCall(){ ## json argument object, the wait's own bound in seconds
 	local rigBound="${2:-2}"
 	( cd "$rigWs" && printf '%s' "$1" | env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT MDAT_SPAWN_SESSION_ID="$rigSession" MMDAPP="$rigWs" MDAT_SPAWN_AGENT="$rigMember" MDAT_HARNESS_WAIT_TIMEOUT="$rigBound" PATH="$rigWs/bin:$PATH" \
 		bash "$rigHarness" --intern-tool Wait ) > "$rigWs/out" 2> "$rigWs/err"
+}
+rigIso(){ ## seconds from now, as a UTC date-time
+	date -u -r "$(( $( date +%s ) + $1 ))" +%Y-%m-%dT%H:%M:%S 2> /dev/null || date -u -d "@$(( $( date +%s ) + $1 ))" +%Y-%m-%dT%H:%M:%S
 }
 rigHead(){ LC_ALL=C head -1 "$rigWs/out" | LC_ALL=C sed 's/ (.*//' ; }
 rigLines(){ LC_ALL=C grep -c -e "$1" "$rigWs/out" ; }
@@ -122,6 +127,43 @@ rigAssert "a duty continuing its wait is given it too" "$( LC_ALL=C head -1 "$ri
 printf -- '- [x] the inbox\n- [x] the due items\n' > "$rigWs/.local/agents/spawned/$rigDuty/$rigMember.checklist.md"
 rigCall "{\"sources\":\"file:$rigFile\",\"timeout\":2}"
 rigAssert "control: a duty with nothing open waits on what it named" "$( rigHead )" "WAIT-RESULT: TIMEOUT"
+rigSession="$rigSessionWas"
+
+echo "-- 9. an item due later is no open work yet --"
+rigLater="$( rigIso 3600 )" ; rigEarlier="$( rigIso -3600 )"
+rigDueCases(){ ## the list file, what is called, the wait's json argument object
+	local rigDueMarks="${1%.checklist.md}.checklist-sources.md"
+	printf -- '- [ ] RIG-LATER-ITEM (due: %s)\n' "$rigLater" > "$1"
+	rigCall "$3"
+	rigAssert "$2: a pending item due in an hour lets the Wait through" "$( rigLines '^WAIT-RESULT' )" "1"
+	printf -- '- [ ] RIG-EARLIER-ITEM (due: %s)\n' "$rigEarlier" > "$1"
+	rigCall "$3"
+	rigAssert "$2: a pending item due an hour ago is held" "$( rigLines '^WAIT-RESULT' )" "0"
+	printf -- '- [ ] RIG-PLAIN-ITEM\n' > "$1"
+	rigCall "$3"
+	rigAssert "$2: control: a pending item with no due mark is held" "$( rigLines '^WAIT-RESULT' ):$( rigLines '^CHECKLIST: 1 pending' )" "0:1"
+	printf -- '- [~] RIG-ACTIVE-ITEM (due: %s)\n' "$rigLater" > "$1"
+	rigCall "$3"
+	rigAssert "$2: an item in progress due in an hour is held" "$( rigLines '^WAIT-RESULT' )" "0"
+	printf -- '- [ ] RIG-ACTIVE-ITEM (due: %s) (in progress: Working on it)\n' "$rigLater" > "$1"
+	rigCall "$3"
+	rigAssert "$2: a pending item in the in-progress form, due in an hour, is held" "$( rigLines '^WAIT-RESULT' )" "0"
+	printf -- '- [ ] RIG-LATER-ITEM (due: %s)\n- [ ] RIG-PLAIN-ITEM\n' "$rigLater" > "$1"
+	rigCall "$3"
+	rigAssert "$2: an item due in an hour beside one with no due mark is held, and only the plain one is counted" "$( rigLines '^WAIT-RESULT' ):$( rigLines '^CHECKLIST: 1 pending' )" "0:1"
+	printf -- '- [ ] RIG-LATER-ITEM (due: %s)\n- [ ] RIG-EARLIER-ITEM (due: %s)\n' "$rigLater" "$rigEarlier" > "$1"
+	rigCall "$3"
+	rigAssert "$2: an item due in an hour beside one due an hour ago is held" "$( rigLines '^WAIT-RESULT' )" "0"
+	printf -- '- [ ] RIG-LATER-PARENT (due: %s)\n' "$rigLater" > "$1"
+	printf -- 'parent\tRIG-LATER-PARENT\n' > "$rigDueMarks"
+	rigCall "$3"
+	rigAssert "$2: an item a parent set, due in an hour, is held" "$( rigLines '^WAIT-RESULT' )" "0"
+	rm -f "$rigDueMarks"
+}
+date +%s > "$rigFolder/handback.given"
+rigDueCases "$rigList" "idle Wait" '{"timeout":2}'
+rigSessionWas="$rigSession" ; rigSession="$rigDuty"
+rigDueCases "$rigWs/.local/agents/spawned/$rigDuty/$rigMember.checklist.md" "duty Wait" "{\"sources\":\"file:$rigFile\",\"timeout\":2}"
 rigSession="$rigSessionWas"
 
 if [ "$rigFailCount" -ne 0 ] ; then

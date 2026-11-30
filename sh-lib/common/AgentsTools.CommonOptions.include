@@ -214,6 +214,8 @@ AgentsToolsCommonRun(){ ## main function, tool script, operation, arguments...
 				echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: needs --team-member: no MDAT_SPAWN_AGENT in this context and no account (USER) -- nothing was done" >&2
 				return 1
 			fi
+			## The harness Wait alone still names this same member first: that word is the member, not an argument of the operation.
+			[ "$runOp" != --wait-for-input ] || [ "$runFirst" != "$runMember" ] || runRest=( "${runRest[@]:1}" )
 			runRest=( "$runMember" ${runRest[@]+"${runRest[@]}"} )
 			runInserted=yes
 			type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"

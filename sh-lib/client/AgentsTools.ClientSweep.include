@@ -148,7 +148,7 @@ case "$1" in
 			printf 'resumed-from: %s (%s)\n\n' "${commsCutoffArgs[1]:-none}" "$clientCutoffOrigin"
 
 			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			DistroAgentsTools --client-sweep-config-check "$clientMember" || true
+			DistroAgentsTools --client-sweep-config-check --team-member "$clientMember" || true
 			printf '\n'
 
 			## --do-board-related-active supplies the state set; a --state list here would

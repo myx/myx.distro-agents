@@ -43,6 +43,8 @@ extra step. See [Installation](docs/installation.md#getting-started).
 - [Extension](docs/extension.md) — adding your own members, builders, directives and commands.
 - [Examples](docs/examples.md) — worked examples from start to finish.
 - [Troubleshooting](docs/troubleshooting.md) — symptoms, causes and actions.
+- [Skillset text](docs/skillset-text.md) — what the team's standing text must achieve, and what a change of it must show.
+- [Skillset quality](docs/skillset-quality.md) — how the skillset is tested and scored, comparably across models and versions of the text.
 
 Maintainers: see [MAGIC.md](MAGIC.md) for the decisions, conventions and gotchas behind the code.
 

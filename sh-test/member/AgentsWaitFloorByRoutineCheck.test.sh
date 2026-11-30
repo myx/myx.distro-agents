@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+## Behavioural check that a wait's floor is the routine's (`wait-sources:`), never the member's. It runs the real Wait over a fake Slack. Held:
+##   1. A SESSION WITH NO ROUTINE waits on its own sources alone: no dms:, mentions:, wake:, tagged: or inbox: of its member, no
+##      team conversation, no call to Slack, and no owed block, though its member owes a reply.
+##   2. A COWORKING SESSION, whose routine declares no wait source, names its chat source and no member-wide source.
+##   2a. A SESSION WHOSE ROUTINE DECLARES ONLY ITS OWN INBOX names inbox: of its member and none of dms:, mentions:, wake: or tagged:.
+##   3. A WORK-DUTY SESSION names each source its routine declares, and prints the owed block. Held before the change and after it, and
+##      the control that the rig's routine is found, so the absences of row 2 are its routine's.
+## Red before the change: every session's floor held dms:, mentions: and wake: of its member, a session with no own thread watched the
+## two team conversations, and every wait opened with the member's owed replies.
+## Offline: a Slack-shaped fake curl is first on PATH, every workspace is a folder of the rig's own, and no model CLI is started.
+set -u
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
+rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+rigFixtures="${rigHere%/sh-lib}/sh-test/check-fixtures"
+rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+rigMember="rig-member"
+rigRefuse(){
+	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
+}
+[ -x "$rigTool" ] || rigRefuse "the team tooling is not at the origin this workspace resolves: $rigTool"
+. "$rigFixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsWaitFloorByRoutineCheck )" || exit 1
+trap 'rm -rf -- "$rigTmp"' EXIT
+mkdir -p "$rigTmp/bin" "$rigTmp/skills/$rigMember"
+printf '%s\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.basic.md"
+printf -- '---\ntype: routine\nexecutors: %s\nwait-sources: inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}}\n---\n\n# rig work-duty\n' "$rigMember" \
+	> "$rigTmp/skills/$rigMember/$rigMember.work-duty.routine.md"
+printf -- '---\ntype: routine\nexecutors: %s\n---\n\n# rig coworking\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.coworking.routine.md"
+printf -- '---\ntype: routine\nexecutors: %s\nwait-sources: inbox:{{team-member}}\n---\n\n# rig inbox reader\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.inbox-reader.routine.md"
+cp "$rigFixtures/wait-own-post-replies.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+chmod +x "$rigTmp/bin/curl"
+
+rigPassCount=0
+rigFailCount=0
+rigAssert(){ ## what is asserted, got, want
+	if [ "$2" = "$3" ] ; then
+		rigPassCount=$(( rigPassCount + 1 ))
+	else
+		rigFailCount=$(( rigFailCount + 1 ))
+		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3"
+	fi
+}
+rigDir="" rigSession="" rigOut="" rigWs=""
+rigScene(){ ## scenario name, routine file name (empty for none)
+	rigDir="$rigTmp/$1" rigSession="rig-sess-$1" rigWs="$rigDir/ws"
+	mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/sessions/$rigSession" "$rigWs/.local/agents/schedule/owed" "$rigDir/data"
+	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=DRIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+	printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigWs/.local/.agents/$rigMember.agent.env"
+	## One reply the member has owed for an hour and more, so a wait that prints the owed block shows it.
+	printf '%s\tslack:CRIGXXX01:1700000001.000001\tURIGOTHER\tRIG-OWED an old question\n' "$(( $( date +%s ) - 7200 ))" > "$rigWs/.local/agents/schedule/owed/$rigMember"
+	: > "$rigDir/api.log"
+	if [ -n "${2:-}" ] ; then
+		mkdir -p "$rigWs/.local/agents/spawned/$rigSession"
+		printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: %s\nroutine: %s\nstatus: spawn-started\n---\n' "$rigSession" "$rigSession" "$rigMember" "$2" \
+			> "$rigWs/.local/agents/spawned/$rigSession/$rigSession.spawn.md"
+	fi
+}
+rigWait(){ ## output basename
+	local waitPid waitWatch
+	rigOut="$rigDir/$1.out"
+	env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_WAIT_POLL_SECONDS -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_CONVERSATION_THREADS -u MDAT_TEAM_MEMBER \
+		"PATH=$rigTmp/bin:$PATH" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigDir/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDAT_SESSION_ID=$rigSession" \
+		MDAT_WAIT_POLL_SECONDS=1 MDAT_WAIT_SETTLE_SECONDS=1 MDAT_WAIT_REMIND=off MDAT_COMMS_READER=off MDAT_COLLECT_THREAD=off \
+		"$rigTool" --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "$rigSession" --wait-timeout 3 > "$rigOut" 2> "$rigDir/$1.err" &
+	waitPid=$!
+	( waitLeft=60 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2>/dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
+	  printf 'rig: the wait did not return within 60s, and was killed\n' >> "$rigDir/$1.err" ; kill -TERM "$waitPid" 2>/dev/null ; sleep 2 ; kill -KILL "$waitPid" 2>/dev/null ) &
+	waitWatch=$!
+	wait "$waitPid" 2>/dev/null
+	## The watcher ends by itself within a second of the wait: a kill would leave its sleep running past this check.
+	wait "$waitWatch" 2>/dev/null || :
+	LC_ALL=C grep -q -E '^WAIT-RESULT: ' "$rigOut" || rigRefuse "the wait gave no result: $( head -3 "$rigDir/$1.err" )"
+}
+## The sources the wait says it read, one a line, from its own filters line.
+rigSources(){ LC_ALL=C sed -n 's/^# filters: sources=\(.*\) floors=.*$/\1/p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep . ; }
+rigHasSource(){ ## exact source -- yes or no
+	rigSources | LC_ALL=C grep -q -x -F -- "$1" && printf yes || printf no
+}
+rigMemberWide(){ ## -- the member-wide sources the wait named, space-separated, or none
+	local wideList=""
+	wideList="$( rigSources | LC_ALL=C grep -E "^(dms|mentions|wake|tagged|inbox):$rigMember\$" | LC_ALL=C tr '\n' ' ' )"
+	printf '%s' "${wideList:-none}"
+}
+
+echo "-- 1. a session with no routine waits on its own sources alone --"
+rigScene noroutine ""
+rigWait noroutine
+rigAssert "it names no dms:, mentions:, wake:, tagged: or inbox: of its member" "$( rigMemberWide )" none
+rigAssert "it watches no team conversation" "$( rigHasSource slack:magic-team ):$( rigHasSource slack:human-owner )" "no:no"
+rigAssert "it makes no call to Slack" "$( LC_ALL=C grep -c . "$rigDir/api.log" | LC_ALL=C tr -d ' ' )" 0
+rigAssert "it prints no owed block, though the member owes a reply" "$( LC_ALL=C grep -c '^OWED REPLIES:' "$rigOut" | LC_ALL=C tr -d ' ' )" 0
+rigAssert "control: it holds its own chat source" "$( rigHasSource "chat:$rigSession" )" yes
+
+echo "-- 2. a coworking session names its chat source and no member-wide source --"
+rigScene coworking "$rigMember.coworking.routine.md"
+rigWait coworking
+rigAssert "it names its chat source" "$( rigHasSource "chat:$rigSession" )" yes
+rigAssert "and no member-wide source" "$( rigMemberWide )" none
+
+echo "-- 2a. a session whose routine declares only its own inbox names that alone --"
+rigScene inboxonly "$rigMember.inbox-reader.routine.md"
+rigWait inboxonly
+rigAssert "it names inbox:$rigMember and no other member-wide source" "$( rigMemberWide )" "inbox:$rigMember "
+
+echo "-- 3. a work-duty session names what its routine declares, and prints the owed block --"
+rigScene workduty "$rigMember.work-duty.routine.md"
+rigWait workduty
+for rigWay in dms mentions wake tagged inbox ; do
+	rigAssert "it names $rigWay:$rigMember" "$( rigHasSource "$rigWay:$rigMember" )" yes
+done
+rigAssert "it prints the owed block" "$( LC_ALL=C grep -c '^OWED REPLIES:' "$rigOut" | LC_ALL=C tr -d ' ' )" 1
+
+
+if [ "$rigFailCount" -ne 0 ] ; then
+	echo "⛔ WAIT FLOOR BY ROUTINE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
+fi
+printf 'WAIT_FLOOR_BY_ROUTINE: OK (%d assertions, offline)\n' "$rigPassCount"

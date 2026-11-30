@@ -550,6 +550,9 @@ AgentsRunFolderMake(){ ## -- makes this run's folder, runDir, points latest at i
 	ln -sfn "$runDir" "$folderRoot/latest" 2>/dev/null || :
 	## the run folder on the ticket, so a waiter says how many of its checks are done
 	[ -z "$runTicket" ] || printf 'rundir=%s\n' "$runDir" >> "$runQueueDir/$runTicket" 2>/dev/null || :
+	## a retest drain's run names its folder in that drain's lock as soon as the folder exists, so a reader of the queue
+	## counts this run while it runs, never the copy that ran before it and has ended
+	[ -z "${MDAT_RETEST_LOCK:-}" ] || printf '%s\n' "$runDir" > "$MDAT_RETEST_LOCK/folder" 2>/dev/null || :
 }
 ## THE WAIT BETWEEN TWO PASSES OF A WAITING RUN starts no process. The line's fifo is held open at both
 ## ends, so a read on it blocks and never sees end of file; a waiter's own line wakes every waiter now,
@@ -841,11 +844,13 @@ AgentsRunOneTest(){ ## test name, timeout seconds -- one task line of the run li
 		export MDAT_TEAM_DATA_COMMIT_THREAD=off
 		export MDAT_SCHEDULE_THREAD=off
 		export MDAT_WORKSPACE_MODE=team-rig
+		## The rigs this check makes through rigTempDir are listed here: the only trees of it this run removes.
+		export MDAT_SUITE_RIG_LIST="$runDir/$oneName.rigs"
 		cd "$testDir" || exit 1
 		exec python3 -I -B "$runSlotKeeper" take "$runSlotDir" "$runSlotDefault" 8 "$runDir/slot-wait.said" "$runDir/$oneName.started" "$runTestLock" "$runOwnFolder" "$oneTimeout" "$BASH" "$( AgentsRunTestPath "$oneName" )"
 	) 8>&2 > "$runDir/$oneName.log" 2>&1 3>&- 4>&- &
 	onePid=$!
-	## THE CHECK'S OWN TREES ARE MARKED BY ITS START: what it makes after this mark, named after it, is its own to remove.
+	## The mark that the check has begun.
 	: > "$runDir/$oneName.begin" 2> /dev/null || :
 	wait "$onePid" || oneRc=$?
 	python3 -I -B "$runSlotKeeper" give "$runSlotDir" "$onePid" 2>/dev/null || :
@@ -862,17 +867,18 @@ AgentsRunOneTest(){ ## test name, timeout seconds -- one task line of the run li
 	printf 'rc=%s\nseconds=%s\nlast=%s\n' "$oneRc" "$(( oneEnd - oneStart ))" "$oneLast" > "$runDir/$oneName.receipt"
 	[ -z "$oneEnded" ] || printf 'ended-by=time-limit\n' >> "$runDir/$oneName.receipt"
 	if [ "$oneRc" = 0 ] ; then
-		## A PASSED CHECK LEAVES NO TREE BEHIND: its temp trees, named after it in the two places checks write (.local/temp and
-		## .local/agents/scratch/sh-test) and made after its begin mark, are removed, unless a live process still names one, as a second copy
-		## of the same check running beside it does. A failed check keeps its trees for reading.
-		if [ -f "$runDir/$oneName.begin" ] ; then
+		## A PASSED CHECK LEAVES NO RIG BEHIND: the rigs it listed itself (MDAT_SUITE_RIG_LIST) are removed, unless a live process still names
+		## one. A tree named after the check is no proof of its own: a copy of the same check in another lane of this workspace makes the
+		## same names, and a check between two calls has no process naming its rig. A failed check keeps its rigs for reading.
+		if [ -s "$runDir/$oneName.rigs" ] ; then
 			local cleanProcs cleanEntry
 			cleanProcs="$( ps -axo command= 2> /dev/null )"
 			while IFS= read -r cleanEntry ; do
-				[ -n "$cleanEntry" ] || continue
+				case "$cleanEntry" in "${MMDAPP%/}/.local/agents/scratch/sh-test/"?*) ;; *) continue ;; esac
 				case "$cleanProcs" in *"${cleanEntry##*/}"*) continue ;; esac
 				rm -rf -- "$cleanEntry" 2> /dev/null || :
-			done <<< "$( find "${MMDAPP%/}/.local/temp" "${MMDAPP%/}/.local/agents/scratch/sh-test" -mindepth 1 -maxdepth 1 \( -name "$oneName.*" -o -name "$oneName-*" \) -newer "$runDir/$oneName.begin" 2> /dev/null )"
+			done < "$runDir/$oneName.rigs"
+			rm -f "$runDir/$oneName.rigs"
 		fi
 		printf 'PASS  %-48s %4ss  %s\n' "$oneName" "$(( oneEnd - oneStart ))" "$oneLast"
 	else

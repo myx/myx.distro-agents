@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## The Wait result's step that shows a duty dispatch left unanswered (team-design S207): the body of that step, sourced where the
+## dispatcher's store schedule/duty-dispatch/<memberName> is not empty. A dispatch still open after MDAT_DUTY_DISPATCH_STALE_SECONDS
+## (3600) is printed, oldest first, and marked shown, so it is shown once.
+local printStore="$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" printAfter="${MDAT_DUTY_DISPATCH_STALE_SECONDS:-3600}" printBlock=""
+case "$printAfter" in ''|*[!0-9]*) printAfter=3600 ;; esac
+printBlock="$( LC_ALL=C sort -n "$printStore" 2> /dev/null | LC_ALL=C awk -F'\t' -v now="$waitEnd" -v after="$printAfter" '
+	$5 == "open" && now - $1 >= after { staleCount++ ; staleLines = staleLines sprintf( "- %dm %s %s: %s\n", ( now - $1 ) / 60, $3, $2, $4 ) }
+	END { if ( staleCount ) printf "UNANSWERED DUTY DISPATCHES: %d, shown this once; each reply is awaited in the thread shown\n%s", staleCount, staleLines }' )"
+if [ -n "$printBlock" ] ; then
+	LC_ALL=C awk -F'\t' -v OFS='\t' -v now="$waitEnd" -v after="$printAfter" '$5 == "open" && now - $1 >= after { $5 = "shown " now } { print }' "$printStore" > "$printStore.tmp" \
+		&& mv -f "$printStore.tmp" "$printStore" || rm -f "$printStore.tmp"
+	printf '%s' "$printBlock"
+fi

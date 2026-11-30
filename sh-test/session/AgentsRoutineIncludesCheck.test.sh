@@ -94,8 +94,9 @@ rigBad "$rigGoodIncludes" "$rigGoodWait" > /dev/null
 rigAssert "the checksum of a cached text knows the file the rig copy includes, and a duty includes none" "[$( rigIncludePaths "$rigSkills/rig-member/rig-member.bad.routine.md" )][$( rigIncludePaths "$rigDuty" )]" "[magic-team.advance.routine.md][]"
 
 echo "-- 5. the duty waits on its inbox, and the coordinator's on the board too --"
-rigAssert "the team's duty: its own inbox and its tags" "$( LC_ALL=C sed -n 's/^wait-sources: //p' "$rigTeamDuty" )" "inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}}"
-rigAssert "the coordinator's: its own inbox, its tags and mentions and the six active states of the board" "$( LC_ALL=C sed -n 's/^wait-sources: //p' "$rigDuty" )" "inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} board:backlog board:pending board:running board:review board:blocked board:parked"
+## A work-duty's floor alone holds the member's DMs and wake marker beside its tags and mentions (the owner's ruling): no other routine does.
+rigAssert "the team's duty: its own inbox, its tags, mentions, DMs and wake marker, and the pending board" "$( LC_ALL=C sed -n 's/^wait-sources: //p' "$rigTeamDuty" )" "inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}} board:pending"
+rigAssert "the coordinator's: its own inbox, its tags, mentions, DMs and wake marker, and the six active states of the board" "$( LC_ALL=C sed -n 's/^wait-sources: //p' "$rigDuty" )" "inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}} board:backlog board:pending board:running board:review board:blocked board:parked"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE INCLUDES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -83,7 +83,8 @@ rigSettings(){ ## whose, system... -- the settings of those systems, each value 
 	for setSystem in "$@" ; do
 		case "$setSystem" in
 			SLACK) printf '%s\n' "SLACK_USER_TOKEN=rig-user-token-$setWhose" "SLACK_WORKSPACE_DOMAIN=$setLow.slack.invalid" 'SLACK_CONVERSATIONS=CNDM00001' ;;
-			SLACKTEAM) printf '%s\n' "SLACK_BOT_TOKEN=rig-bot-token-$setWhose" "SLACK_WORKSPACE_DOMAIN=$setLow.slack.invalid" 'SLACK_CHANNEL_MAGIC_TEAM=CTEAM0001' 'SLACK_CHANNEL_HUMAN_OWNER=UTEAMOWNER' 'SLACK_CHANNEL_EVENT_TRACK=CTEAMTRCK' 'SLACK_CHANNEL_EVENT_ALERT=CTEAMALRT' ;;
+			## No event-track channel: each refusal would queue its tracking post to a drain paced at 7 s, which outlives its row and the check.
+			SLACKTEAM) printf '%s\n' "SLACK_BOT_TOKEN=rig-bot-token-$setWhose" "SLACK_WORKSPACE_DOMAIN=$setLow.slack.invalid" 'SLACK_CHANNEL_MAGIC_TEAM=CTEAM0001' 'SLACK_CHANNEL_HUMAN_OWNER=UTEAMOWNER' 'SLACK_CHANNEL_EVENT_ALERT=CTEAMALRT' ;;
 			EMAIL) printf '%s\n' "EMAIL_IMAP_HOST=imap-$setLow.invalid" "EMAIL_SMTP_HOST=smtp-$setLow.invalid" 'EMAIL_SMTP_PORT=587' "EMAIL_USER=us@$setLow.invalid" "EMAIL_APP_PASSWORD=rig-mail-secret-$setWhose" ;;
 			TRELLO) printf '%s\n' "TRELLO_KEY=rig-trello-key-$setWhose" "TRELLO_TOKEN=rig-trello-secret-$setWhose" ;;
 			GOOGLE) printf '%s\n' "GOOGLE_CLIENT_ID=rig-google-client-$setWhose" "GOOGLE_CLIENT_SECRET=rig-google-secret-$setWhose" "GOOGLE_REFRESH_TOKEN=rig-google-refresh-$setWhose" ;;
@@ -211,7 +212,7 @@ rigAllowed(){ ## who is calling, in words -- every family's operation from the s
 	local allowedOp allowedCmd
 	for allowedOp in "${rigOps[@]}" ; do
 		allowedCmd="${allowedOp#*|}"
-		rigRun $allowedCmd
+		rigRun ${allowedCmd%% *} --team-member ${allowedCmd#* }
 		rigAssert "${allowedOp%%|*}: ${allowedCmd%% *} called by $1 runs, with the settings the client holds" "$rigRc $( [ "$( rigFrom NDMHERE )" -gt 0 ] && printf reached || printf no-call ) $( rigN "$rigTmp/err" 'this session acts as' )" "0 reached 0"
 	done
 }
@@ -219,7 +220,7 @@ rigRefused(){ ## the member the session rigPre says acts as -- every family's op
 	local refusedOp refusedCmd refusedName
 	for refusedOp in "${rigOps[@]}" ; do
 		refusedCmd="${refusedOp#*|}" ; refusedName="${refusedCmd%% *}"
-		rigRun $refusedCmd
+		rigRun ${refusedCmd%% *} --team-member ${refusedCmd#* }
 		rigAssert "${refusedOp%%|*}: $refusedName called by a session of $1 is refused in one plain line, and nothing is called" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigRefusedLine "${refusedName#--}" "$1" )" "1 0 1 1"
 	done
 }
@@ -227,7 +228,7 @@ rigPointed(){ ## -- every family's operation from magic-coordinator's session: r
 	local pointedOp pointedCmd pointedName
 	for pointedOp in "${rigOps[@]}" ; do
 		pointedCmd="${pointedOp#*|}" ; pointedName="${pointedCmd%% *}"
-		rigRun $pointedCmd
+		rigRun ${pointedCmd%% *} --team-member ${pointedCmd#* }
 		rigAssert "${pointedOp%%|*}: $pointedName called by magic-coordinator's session is refused in one plain line that names --client-operation-run, and nothing is called" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigPointedLine "${pointedName#--}" )" "1 0 1 1"
 	done
 }
@@ -236,7 +237,7 @@ rigThrough(){ ## who is calling, in words -- every family's operation through --
 	for throughOp in "${rigOps[@]}" ; do
 		throughCmd="${throughOp#*|}" ; throughName="${throughCmd%% *}"
 		rigPre=( MDAT_SPAWN_AGENT=client-ndm )
-		rigRun $throughCmd
+		rigRun ${throughCmd%% *} --team-member ${throughCmd#* }
 		rigKeep own
 		rigPre=( ${throughPre[@]+"${throughPre[@]}"} )
 		rigRun --client-operation-run magic-coordinator $throughCmd
@@ -276,11 +277,13 @@ rigRefused client-mel
 echo "-- 5. the rest of each family is under the same rule: the operations that write, the presence and the socket, the sweep itself --"
 for rigOp in "${rigRest[@]}" ; do
 	rigName="${rigOp%% *}"
+	## A --client-* operation names its client by the member option; an internal one takes it as its own first word.
+	case "$rigOp" in --intern-*) rigWords=( $rigOp ) ;; *) rigWords=( ${rigOp%% *} --team-member ${rigOp#* } ) ;; esac
 	rigPre=( MDAT_SPAWN_AGENT=keeper-here )
-	rigRun $rigOp
+	rigRun "${rigWords[@]}"
 	rigAssert "$rigName called by a session of keeper-here is refused in the one line, and nothing is called or written" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigRefusedLine "${rigName#--}" keeper-here )" "1 0 1 1"
 	rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
-	rigRun $rigOp
+	rigRun "${rigWords[@]}"
 	rigAssert "$rigName called by magic-coordinator's session is refused in the line that names its own operation, and nothing is called or written" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigPointedLine "${rigName#--}" )" "1 0 1 1"
 done
 
@@ -290,7 +293,7 @@ rigThrough "magic-coordinator's session"
 printf '%s\n' '{"type":"doc","version":1,"content":[{"type":"paragraph","content":[{"type":"text","text":"Rig comment."}]}]}' > "$rigTmp/adf"
 rigStdin="$rigTmp/adf"
 rigPre=( MDAT_SPAWN_AGENT=client-ndm )
-rigRun --client-comms-jira-comment-add client-ndm RIG-1 --body-adf-from-stdin
+rigRun --client-comms-jira-comment-add --team-member client-ndm RIG-1 --body-adf-from-stdin
 rigKeep own
 rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
 rigRun --client-operation-run magic-coordinator --client-comms-jira-comment-add client-ndm RIG-1 --body-adf-from-stdin
@@ -300,14 +303,14 @@ rigStdin=/dev/null
 rigRun --client-operation-run magic-coordinator --client-comms-jira-comment-add client-ndm RIG-1 --body-adf-from-stdin
 rigAssert "control: with nothing on stdin the same call adds nothing" "$( [ "$rigRc" -ne 0 ] && printf refused || printf done ) $( rigLines "$rigTmp/calls" )" "refused 0"
 rigPre=( MDAT_SPAWN_AGENT=client-mel )
-rigRun --client-comms-jira-board-list client-mel
+rigRun --client-comms-jira-board-list --team-member client-mel
 rigKeep own
 rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
 rigRun --client-operation-run magic-coordinator --client-comms-jira-board-list client-mel
 rigKeep through
 rigAssert "the operation's own refusal and its own exit status come back unchanged: a client that holds no Jira settings" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" 'JIRA_SITE' ) $( rigSame own through )" "6 0 1 same"
 rigPre=( MDAT_SPAWN_AGENT=client-ndm )
-rigRun --client-comms-trello-post-comment client-ndm 5f0000000000000000000c01 Rig-comment.
+rigRun --client-comms-trello-post-comment --team-member client-ndm 5f0000000000000000000c01 Rig-comment.
 rigKeep own
 rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
 rigRun --client-operation-run magic-coordinator --client-comms-trello-post-comment client-ndm 5f0000000000000000000c01 Rig-comment.
@@ -367,7 +370,7 @@ echo "-- 10. what the rule leaves as it was --"
 rigPre=()
 rigAllowed "the console, a call from no session"
 rigPre=( MDAT_SPAWN_AGENT=keeper-here )
-rigRun --client-comms-jira-board-list keeper-here
+rigRun --client-comms-jira-board-list --team-member keeper-here
 rigAssert "a name that is no client's is refused by the operation itself, as before: the family runs only as a client-* member" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" '--client-comms-jira-board-list: runs only as a client-* member, and keeper-here is not one' ) $( rigN "$rigTmp/err" 'this session acts as' )" "1 0 1 0"
 rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
 rigRun --slack-read --team-member client-ndm magic-team --oldest 1

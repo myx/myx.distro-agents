@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpDutyDispatchCount.include -- the --duty-dispatch-count operation (team-design S207): the duty dispatches sent, one line a
+## day, dispatcher and member, from every dispatcher's store. Its body, sourced from its own arm of DistroAgentsDispatcher.fn.sh.
+
+shift
+[ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD --duty-dispatch-count: takes no argument, got: $1" >&2 ; set +e ; return 1 ; }
+## One line a day, dispatcher and member: `<YYYY-MM-DD>\t<dispatcher>\t<member>\t<sent>\t<answered>`, over every dispatcher's store.
+local countStore
+for countStore in "$MMDAPP/.local/agents/schedule/duty-dispatch"/* ; do
+	[ -s "$countStore" ] || continue
+	LC_ALL=C awk -F'\t' -v OFS='\t' -v dispatcherName="${countStore##*/}" '
+		{ countKey = $6 OFS dispatcherName OFS $3 ; sentCount[countKey]++ ; if ( $5 ~ /^answered / ) answeredCount[countKey]++ ; if ( !( countKey in keySeen ) ) { keySeen[countKey] = 1 ; keyOrder[++keyCount] = countKey } }
+		END { for ( keyAt = 1 ; keyAt <= keyCount ; keyAt++ ) print keyOrder[keyAt], sentCount[keyOrder[keyAt]], answeredCount[keyOrder[keyAt]] + 0 }' "$countStore" || { set +e ; return 1 ; }
+done
+return 0

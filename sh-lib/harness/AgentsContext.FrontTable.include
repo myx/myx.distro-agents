@@ -24,6 +24,8 @@ DistroAgentsKnowledge	--local-models-list	member
 DistroAgentsKnowledge	--magic-section-upsert	member
 DistroAgentsKnowledge	--member-help	member
 DistroAgentsMonitoring	--health	member
+DistroAgentsDispatcher	--duty-dispatch-count	member
+DistroAgentsDispatcher	--send-duty-dispatch	member
 DistroAgentsDispatcher	--shutdown-runs	coordinator
 DistroAgentsDispatcher	--spawn-plain-agent	member
 DistroAgentsDispatcher	--spawn-prompt	coordinator

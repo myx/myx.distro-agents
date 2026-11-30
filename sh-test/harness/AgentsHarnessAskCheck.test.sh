@@ -142,11 +142,11 @@ rigKindStrip(){ ## argument object -- without its kind
 rigKilled=""
 ## With from-read the guard counts from the first thread read, not from the start, so a slow
 ## startup under load does not eat it; the start itself is allowed up to 120 s.
-rigAsk(){ ## guard seconds, argument object, optional from-read
+rigAsk(){ ## guard seconds, argument object, optional from-read, optional env assignment (the variable that names the session)
 	local askPid askLeft askStartLeft=120
 	rigKilled="no"
 	set -m
-	( cd "$rigScenarioDir/ws" && rigKindStrip "$2" | env -u MDAT_DATA_ROOT -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID \
+	( cd "$rigScenarioDir/ws" && rigKindStrip "$2" | env -u MDAT_DATA_ROOT -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_ID ${4:+"$4"} \
 		RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT="$rigMember" MDAT_HARNESS_WAIT_TIMEOUT=1 \
 		bash "$rigHarness" --intern-tool "$( rigKindTool "$2" )" ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" &
 	askPid=$!
@@ -418,6 +418,37 @@ rigAsk 30 "{\"to\":\"magic-team\",\"question\":\"$rigQuestion\",\"address_to\":\
 rigAssert "a permission for an unrecorded refusal is refused" "$( rigHolds "$rigScenarioDir/out" 'no refusal refusal-0 is recorded' )" yes
 rigAssert "nothing was posted"                            "$( rigCalls chat.postMessage )" 0
 rigVerdict "typed kinds refuse a missing field, a missing record or an unknown kind before sending"
+
+## ---------------------------------------------------------------------------
+## 10b. A refusal of the contact gate is found by the permission ask under every name a session has:
+##      the gate records it, the ask asks for it by the id the refusal printed.
+## ---------------------------------------------------------------------------
+rigGateRefusal(){ ## env assignment naming the session -- the contact gate refuses a send in this scenario's workspace; prints the refusal id
+	( cd "$rigScenarioDir/ws" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigScenarioDir" PATH="$PATH" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigScenarioDir/data" "$1" MDAT_SPAWN_AGENT="$rigMember" \
+		bash -c '
+			DistroAgentsTools(){ "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.include"
+			AgentsToolsContactAssertKnown "$1" --tool email-send --target stranger@nowhere.example --message hello' rig "$rigMember" ) 2>&1 < /dev/null \
+		| LC_ALL=C sed -n 's/.*REFUSAL-ID: \(refusal-[0-9a-f-]*\)\..*/\1/p' | head -1
+}
+rigPermissionAsk(){ ## refusal id, env assignment naming the session
+	rigAsk 30 "{\"to\":\"magic-team\",\"question\":\"$rigQuestion\",\"address_to\":\"URIGOWNER\",\"kind\":\"permission\",\"refusal_id\":\"$1\",\"reason\":\"r\",\"task_ref\":\"t\"}" "" "$2"
+}
+for rigNamed in CLAUDE_CODE_SESSION_ID MDAT_SPAWN_SESSION_ID MDAT_SESSION_ID ; do
+	rigStart "permission-named-by-$rigNamed"
+	rigGateId="$( rigGateRefusal "$rigNamed=rig-named-session" )"
+	rigAssert "$rigNamed: the gate refused and printed a refusal id" "$( [ -n "$rigGateId" ] && printf yes || printf no )" yes
+	rigPermissionAsk "$rigGateId" "$rigNamed=rig-named-session"
+	rigAssert "$rigNamed: the ask finds the refusal the gate recorded" "$( rigHolds "$rigScenarioDir/out" 'is recorded for this session' )" no
+	rigAssert "$rigNamed: and posts the request" "$( rigCalls chat.postMessage )" 1
+done
+rigStart permission-named-by-other-session
+rigGateId="$( rigGateRefusal CLAUDE_CODE_SESSION_ID=rig-named-session )"
+rigPermissionAsk "$rigGateId" CLAUDE_CODE_SESSION_ID=rig-other-session
+rigAssert "control: asked under another session, the refusal is not found" "$( rigHolds "$rigScenarioDir/out" 'is recorded for this session' )" yes
+rigAssert "control: and nothing is posted" "$( rigCalls chat.postMessage )" 0
+rigVerdict "a refusal of the contact gate is found by the permission ask, whichever variable names the session"
 
 ## ---------------------------------------------------------------------------
 ## 11. A readback: its fields reach the post, the addressee's yes is the verdict,

@@ -182,7 +182,8 @@ function readHeader(text,   arrow, fromPart, toPart, endPos, n, parts, k, entry,
 	if (endPos == 0) { endPos = length(toPart) ; if (substr(toPart, endPos, 1) == ".") endPos-- ; else endPos = length(toPart) ; }
 	else endPos--
 	toPart = substr(toPart, 1, endPos)
-	if (toPart == "@here") { hdrAddressees = "@here (unaddressed)" ; return ; }
+	## A post that names nobody is headed "this conversation" (the owner's ruling; the send writes it); "@here" is the older form, still read.
+	if (toPart == "this conversation" || toPart == "@here") { hdrAddressees = "@here (unaddressed)" ; return ; }
 	n = split(toPart, parts, "; ")
 	out = ""
 	for (k = 1; k <= n; k++) {

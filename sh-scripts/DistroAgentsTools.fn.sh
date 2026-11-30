@@ -111,7 +111,7 @@ DistroAgentsTools(){
 		;;
 		## The internal operations are the tooling's own plumbing, with options of their own (--intern-op-permission-grant-consume --session-id): not commands of the set.
 		:--intern-*) ;;
-		:*:--team-member|:*:--session-id|:*:--spawn-id|:*:--select-workspace|:*:--tooling-origin|:--client-*:|:--client-*:--*|:--librarian-*:|:--librarian-*:--*|:--tester-*:|:--tester-*:--*)
+		:*)
 			local commonRc=0
 			type AgentsToolsCommonRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
 			AgentsToolsCommonRun DistroAgentsTools DistroAgentsTools.fn.sh "$@" || commonRc=$?
@@ -119,6 +119,8 @@ DistroAgentsTools(){
 		;;
 	esac
 	## We run from here: a member named by an operation uses this workspace; one set up elsewhere only has its skillset brought (AgentsToolsMemberSkillsetBring).
+	## A re-call from AgentsToolsCommonRun has brought the member it placed already.
+	if [ -z "${agentsCommonFronted:-}" ] ; then
 	case "$1:${2:-}" in
 		## The --intern-mcp-* operations take a process id second, never a member.
 		--intern-op-agent-spawn-proxy:*|--intern-op-routine-lock-*:*|--intern-merge-md-files:*|--intern-mcp-*:*|--intern-op-decisions-append:*|--intern-op-review-*:*|--intern-directory-*:*|--owner-workspace-*:*|--make-*:*|--manager-*:*|--session-floor-remove:*|--camunda-diagram-sync-stale:*|*:|*:-*) ;;
@@ -133,6 +135,7 @@ DistroAgentsTools(){
 			[ -z "$memberBrought" ] || AgentsToolsMemberSettingsBorrowedSay "$2" "$1" "$memberBroughtFrom"
 		;;
 	esac
+	fi
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 
 	## An operation of a tool file that was a --magic-* operation is magic-coordinator's, or the console's: asked in the tool file

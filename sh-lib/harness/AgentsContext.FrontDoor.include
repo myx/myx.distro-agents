@@ -36,79 +36,32 @@ if [ "${1:-}" = "--mdat-output-format" ] ; then
 fi
 
 ## THE TEAM MEMBER OPTION STANDS ANYWHERE AFTER THE NAME: put after the operation's own words, it is taken as if it stood first. Words after `--` stay as given.
-case " ${*:3} " in
-	*" --team-member "*)
-		local hoistOperation="$1" hoistMember="" hoistRest=()
+## A re-call from AgentsToolsCommonRun has taken the option already, and only a word that is the option itself counts, never one inside a value.
+case "${agentsCommonFronted:-}: ${*:3} " in
+	:*" --team-member "*)
+		local hoistOperation="$1" hoistMember="" hoistGiven="" hoistRest=()
 		shift
 		while [ $# -gt 0 ] ; do
 			case "$1" in
-				--team-member) hoistMember="${2:-}" ; shift ; [ $# -eq 0 ] || shift ;;
+				--team-member) hoistGiven=yes ; hoistMember="${2:-}" ; shift ; [ $# -eq 0 ] || shift ;;
 				--) hoistRest+=( "$@" ) ; break ;;
 				*) hoistRest+=( "$1" ) ; shift ;;
 			esac
 		done
-		set -- "$hoistOperation" --team-member "$hoistMember" ${hoistRest[@]+"${hoistRest[@]}"}
+		[ -z "$hoistGiven" ] || hoistRest=( --team-member "$hoistMember" ${hoistRest[@]+"${hoistRest[@]}"} )
+		set -- "$hoistOperation" ${hoistRest[@]+"${hoistRest[@]}"}
 	;;
 esac
 
 ## The common option set (F2.2): a run of options after the name is taken here, and the call is made again under what they resolve; where the name takes the member
 ## first and none is given, the implied one is placed (sh-lib/common/AgentsTools.CommonOptions.include). Rc 9 is "nothing to do": the call goes on as it is.
-if [ -z "${agentsCommonFronted:-}" ] && { [ -z "${2:-}" ] || case "$2" in -*) true ;; *) false ;; esac ; } ; then
+if [ -z "${agentsCommonFronted:-}" ] ; then
 	type AgentsToolsCommonRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
 	AgentsToolsCommonRun "$MDSC_CMD" "$MDSC_CMD.fn.sh" "$@" || frontRc=$?
 	if [ "$frontRc" != 9 ] ; then frontDone=yes ; return 0 ; fi
 	frontRc=0
 fi
 
-## WE RUN FROM HERE: a name that takes a team member first uses the workspace it is run from, for everything, and is carried to no other. A member set up only in
-## another workspace on this machine is invited: its skillset is read from there (AgentsToolsMemberSkillsetBring), and those of its own settings this workspace
-## holds none of, and it is stopped only when its skillset cannot be brought.
-## NOTHING CARRIES ITS FOLDER ACROSS A RE-RUN (S12 row 16): the bring answers whether the member can be brought at all, and which of
-## its settings this workspace holds none of; the call goes on here, in this process, and each reader of the member's folder resolves that
-## folder from the member registries at its own entry.
-## A real first argument reaching here, past gate 39, was never resolved by it: gate 39 only runs where none was
-## given. On the direct re-call AgentsToolsCommonRun makes once it has resolved the member itself, agentsCommonFronted
-## is still set the whole way down this same call, so this block is skipped there: "$2" is already its answer, not a
-## fresh one to find.
-if [ -z "${agentsCommonFronted:-}" ] ; then
-case "$1" in
-	--spawn-prompt|--spawn-session|--list-places|--get-place-path|--list-namespaces) ;;
-	*)
-		case "${2:-}" in
-			''|-*) ;;
-			*)
-				type AgentsCommonSyntaxOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.include"
-				AgentsCommonSyntaxOf "$MDSC_CMD.fn.sh" "$1"
-				if [ "$agentsCommonFirst" = yes ] ; then
-					## THE OLD POSITIONAL IS RETIRED (S21.3): a real first argument here is never the member any more,
-					## it is the operation's own. The member this call acts as is always the implied one.
-					local memberBrought memberBroughtFrom memberName frontOpName="$1"
-					type AgentsToolsTeamMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
-					memberName="$( AgentsToolsTeamMember )"
-					if [ -z "$memberName" ] ; then
-						echo "$MDSC_CMD: ${frontOpName#--}: ⛔ ERROR: needs --team-member: no MDAT_SPAWN_AGENT in this context and no account (USER) -- nothing was done" >&2
-						set +e ; frontDone=yes ; frontRc=1 ; return 0
-					fi
-					type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
-					memberBrought="$( AgentsToolsMemberSkillsetBring "$memberName" "$frontOpName" )" || { set +e ; frontDone=yes ; frontRc=1 ; return 0 ; }
-					memberBroughtFrom="${memberBrought#*$'\t'}"
-					memberBrought="${memberBrought%%$'\t'*}"
-					shift
-					## THE POSITIONAL IS RETIRED FOR EVERY OPERATION BUT ONE (S21.3): only the harness's own Wait still names this same member
-					## first, and only there is it not read as the operation's argument. For every other operation a positional member, the
-					## acting one included, is one argument too many and the operation's own check refuses it, so the retired form is
-					## honoured on no route.
-					[ "$frontOpName" != "--wait-for-input" ] || [ "${1:-}" != "$memberName" ] || shift
-					set -- "$frontOpName" "$memberName" "$@"
-					if [ -n "$memberBrought" ] ; then
-						AgentsToolsMemberSettingsBorrowedSay "$memberName" "$frontOpName" "$memberBroughtFrom"
-					fi
-				fi
-			;;
-		esac
-	;;
-esac
-fi
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 
 ## A name that was a --magic-* operation is magic-coordinator's, or the console's (AgentsToolsMagicCallerCheck).

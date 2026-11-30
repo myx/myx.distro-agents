@@ -385,7 +385,11 @@ rigTempDir(){
 	fi
 	rigQueueTurn || return 1
 	mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || return 1
-	mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/$1.XXXXXXXX"
+	local tempDir
+	tempDir="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/$1.XXXXXXXX" )" || return 1
+	## The runner removes, after a passed check, the rigs that check listed here, and no other tree (AgentsRunExecute.sh).
+	[ -z "${MDAT_SUITE_RIG_LIST:-}" ] || printf '%s\n' "$tempDir" >> "$MDAT_SUITE_RIG_LIST" || :
+	printf '%s\n' "$tempDir"
 }
 
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-copy.include.sh" || return 1

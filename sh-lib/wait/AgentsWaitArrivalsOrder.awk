@@ -11,6 +11,10 @@
 # has none. A line of a rendering that reads as a mark of this wait's own is printed one space in. Every closing brace is preceded
 # by a `;`.
 #
+# THE HUMAN-OWNER'S MESSAGES COME FIRST (-v owner=<his Slack user id>): a Slack message whose head names his account takes its place
+# before every other arrival, his among themselves by time, so a run reads what he just wrote first. A source's lines ahead of its first
+# message stay at the very front. With no owner given, the order is by time alone.
+#
 # AN INBOX BLOCK CLOSES WITH ITS INSTRUCTION (S18.3), the environment's `INBOX_LINE`: the one line magic-librarian words, saying what
 # the run does with each unprocessed item it was just handed. It stands inside the block, after the last item, so the reader meets
 # it there. IT COMES THROUGH THE ENVIRONMENT, NEVER `-v`, which decodes a backslash out of the value before the program sees it
@@ -70,7 +74,10 @@ BEGIN {
 					if ( isHead ) {
 						head = body[name, row] ;
 						sub(/ .*$/, "", head) ;
-						headKey = keyOf(head) ;
+						headUser = body[name, row] ;
+						sub(/^[^|]*\| */, "", headUser) ;
+						sub(/ *\|.*$/, "", headUser) ;
+						headKey = ( ( owner != "" && headUser == owner ) ? "0" : "1" ) keyOf(head) ;
 						from = row ;
 					}
 				}
@@ -80,9 +87,9 @@ BEGIN {
 			for ( row = 1 ; row <= count && firstHead == 0 ; row++ ) {
 				if ( body[name, row] ~ /^[0-9]+\.[0-9]+ \| / ) { firstHead = row ; }
 			}
-			if ( firstHead > 1 ) { addUnit(source, "000000000000.000000", 1, 1, firstHead - 1, name) ; }
+			if ( firstHead > 1 ) { addUnit(source, "0000000000000.000000", 1, 1, firstHead - 1, name) ; }
 		} else {
-			addUnit(source, ( newest == "" ) ? late : newest, 1, 1, count, name) ;
+			addUnit(source, "1" ( ( newest == "" ) ? late : newest ), 1, 1, count, name) ;
 		}
 	}
 	# a stable insertion sort by key

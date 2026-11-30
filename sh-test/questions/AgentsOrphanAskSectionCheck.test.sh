@@ -67,7 +67,7 @@ for rigId in rigalive rigtocoord rigother rigclosed rigunposted ; do
 done
 rm -f "$rigWs/.local/agents/pending/rigorphan.md"
 rigAssert "with no orphan ask the section reads (none)" "$( rigSection | LC_ALL=C grep -c -x '(none)' )" "1"
-rigAssert "the duty's scan step calls the section" "$( LC_ALL=C grep -l -F -- '--intern-op-work-duty-input-scan)' "$rigPkg"/sh-lib/*/*.include | xargs LC_ALL=C grep -c -x -F -- '			AgentsToolsOrphanAskSection "$workMember"' )" "1"
+rigAssert "the duty's scan step calls the section" "$( LC_ALL=C grep -l -F -- '--intern-op-work-duty-input-scan)' "$rigPkg"/sh-lib/*/*.include | xargs LC_ALL=C grep -c -x -F -- '				AgentsToolsOrphanAskSection "$workMember"' )" "1"
 
 ## The test itself, in one process of the origin under test, on a process list of this check's own.
 rigTestRows="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '

@@ -11,6 +11,8 @@
 ##   3. WHAT NEEDS NO RECORD stays so: a partner-* or human-owner member named by the sender, the human-owner's own configured address in any
 ##      case.
 ##   4. THE OLD NOTE IS NOT READ. A contacts note in the member's inbox, in the retired format, makes nothing known.
+##   5. THE REFUSAL IS RECORDED UNDER THE SESSION THE PERMISSION ASK READS: the harness's own id, else MDAT_SPAWN_SESSION_ID, else CLAUDE_CODE_SESSION_ID,
+##      else MDAT_SESSION_ID, and in no `no-session` store (where a call naming no session is kept) where one of them is set.
 ## Offline, rig tree only: a fake curl answers every request, so nothing here reaches Slack or any endpoint.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -44,9 +46,10 @@ rigTool(){ ## result prefix, the tool's words... -- DistroAgentsContacts.fn.sh a
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" ${rigAs:+MDAT_SPAWN_AGENT="$rigAs"} \
 		bash "$rigContacts" "$@" ) > "$toolOut.out" 2> "$toolOut.err" < /dev/null
 }
-rigGate(){ ## result prefix, the gate's words after the member... -- the gate asked as client-ndm in the session rig-session; rc in rigRc
+rigSessionEnv="MDAT_SPAWN_SESSION_ID=rig-session" ## the variables that name the session of the next rigGate, as env assignments
+rigGate(){ ## result prefix, the gate's words after the member... -- the gate asked as client-ndm in the session rigSessionEnv names; rc in rigRc
 	local gateOut="$1" ; shift
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" MDAT_SPAWN_SESSION_ID=rig-session MDAT_SPAWN_AGENT=client-ndm \
+	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" $rigSessionEnv MDAT_SPAWN_AGENT=client-ndm \
 		bash -c '
 			DistroAgentsTools(){ "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
@@ -54,8 +57,8 @@ rigGate(){ ## result prefix, the gate's words after the member... -- the gate as
 			AgentsToolsContactAssertKnown client-ndm "$@"' rig "$@" ) > "$gateOut.out" 2> "$gateOut.err" < /dev/null
 	rigRc=$?
 }
-rigRefusals(){ ## -- the refusal records of the rig session
-	ls "$rigWs/.local/agents/sessions/rig-session" 2> /dev/null | LC_ALL=C grep -c '^refusal-' || :
+rigRefusals(){ ## [session] -- the refusal records of the rig session, or of the session named
+	ls "$rigWs/.local/agents/sessions/${1:-rig-session}" 2> /dev/null | LC_ALL=C grep -c '^refusal-' || :
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
 	LC_ALL=C grep -c -F -- "$1" "$2" || :
@@ -112,6 +115,25 @@ rigOwnerInboxWrite client-ndm "note-20260904T190756Z-contacts.md" -- '%s\n' '| s
 rigGate "$rigTmp/o1" --tool slack-send-message --target UOLDNOTE1 --team client-ndm --message hello
 rigGate "$rigTmp/o2" --tool email-send --target old@example.com --message hello
 rigAssert "a recipient listed only in a contacts note of the retired format: refused" "$( cat "$rigTmp/o1.err" "$rigTmp/o2.err" | LC_ALL=C grep -c 'REFUSED' )" "2"
+
+echo "-- 5. the session a refusal is recorded under --"
+rigSessionEnv="CLAUDE_CODE_SESSION_ID=rig-claude-session"
+rigGate "$rigTmp/s5a" --tool email-send --target stranger5@nowhere.example --message hello
+rigAssert "CLAUDE_CODE_SESSION_ID alone: refused, with an id, and recorded in that session's store" "$rigRc $( rigHas 'REFUSAL-ID: refusal-' "$rigTmp/s5a.err" ) $( rigRefusals rig-claude-session )" "1 1 1"
+rigAssert "and in no no-session store" "$( rigRefusals no-session )" "0"
+rigSessionEnv="MDAT_SPAWN_SESSION_ID=rig-spawn-session"
+rigGate "$rigTmp/s5b" --tool email-send --target stranger5@nowhere.example --message hello
+rigAssert "control: MDAT_SPAWN_SESSION_ID alone: recorded in that session's store" "$rigRc $( rigRefusals rig-spawn-session )" "1 1"
+rigSessionEnv="MDAT_SPAWN_SESSION_ID=rig-spawn-session CLAUDE_CODE_SESSION_ID=rig-claude-session"
+rigGate "$rigTmp/s5c" --tool email-send --target stranger5@nowhere.example --message hello
+rigAssert "both set: MDAT_SPAWN_SESSION_ID is the session, as the ask reads it" "$( rigRefusals rig-spawn-session ) $( rigRefusals rig-claude-session )" "2 1"
+rigSessionEnv="harnessSessionId=rig-harness-session MDAT_SPAWN_SESSION_ID=rig-spawn-session CLAUDE_CODE_SESSION_ID=rig-claude-session"
+rigGate "$rigTmp/s5d" --tool email-send --target stranger5@nowhere.example --message hello
+rigAssert "the harness's own id first, over both" "$( rigRefusals rig-harness-session ) $( rigRefusals rig-spawn-session ) $( rigRefusals rig-claude-session )" "1 2 1"
+rigSessionEnv="MDAT_SESSION_ID=rig-joined-session"
+rigGate "$rigTmp/s5e" --tool email-send --target stranger5@nowhere.example --message hello
+rigAssert "MDAT_SESSION_ID alone: recorded in that session's store" "$( rigRefusals rig-joined-session )" "1"
+rigAssert "nothing of this section went into the no-session store" "$( rigRefusals no-session )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CONTACTS GATE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

@@ -125,9 +125,12 @@ AgentsToolsContactAssertKnown(){ ## <team-member> --tool <bare-op-name, no leadi
 	## recorded reason and the ERROR alike.
 	local assertChecks="not addressed as a partner-*/human-owner member, not a coordinate of a contact ${assertMember} holds (DistroAgentsContacts.fn.sh --find-contact), not one of the team's own Slack accounts, not one of the team's own configured addresses (human-owner or member)"
 	local assertRefusalId=""
+	## The session the permission ask reads the refusal from, by the one resolver.
+	type AgentsToolsActingSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+	local assertSession="$( AgentsToolsActingSession )"
 	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	assertRefusalId="$( DistroAgentsTools --intern-op-permission-refusal-log "$assertMember" \
-		--session-id "${MDAT_SPAWN_SESSION_ID:-no-session-$$}" \
+		--session-id "${assertSession:-no-session-$$}" \
 		--tool "$assertTool" --target "$assertBoundTarget" \
 		--reason "outbound --$assertTool to '$assertTarget' refused: $assertChecks" \
 		2>/dev/null | LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' | head -1 )" || assertRefusalId=""

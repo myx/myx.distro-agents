@@ -49,19 +49,26 @@ AgentsHarnessAskForm(){
 	printf '%s' "${agentsAskRowForm:-${toolSelect:-text}}"
 }
 
-## A question is refused before anything is sent when its kind or its answer form lacks a
-## field it needs. Prints the ERROR line and returns 1. For a permission the refused call is
-## read from its record into the caller's askRefused*, never taken from the asker's words,
-## and with it askRefusedCall, what a request for it is known by.
-## What a proposal lacks is a correction its caller makes, so its line starts with CORRECTION,
-## and so does the line for options given with no answer form.
-AgentsHarnessAskCheck(){ ## -- reads the caller's tool* fields
-	type AgentsToolsAskKindRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
-	type AgentsHarnessRefusedTargetDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include"
-	type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
-	## OPTIONS ARE ONE PER LINE, AND A CALLER THAT SENT A JSON LIST OF STRINGS ON ONE LINE MEANT THAT (2026-11-10 11:13: a question to
-	## the human-owner showed one option holding the whole list, and one click answered nothing): a single line shaped ["a", "b"] is
-	## split into its strings, one per line, their escapes read. Any other shape stays as given.
+## The question as the post shows it: the retired marker of a plain message, `NEEDS REPLY`, in front
+## of the text is taken off, as is a number the asker put there ("Q1: ...", "q2) ...", "Q3 - ...").
+## This tool is the question and waits for its answer itself, and it numbers its questions itself,
+## so either would show beside the tool's own. Rewrites the caller's toolQuestion.
+AgentsHarnessAskQuestionBare(){ ## -- rewrites the caller's toolQuestion
+	local askMarker='^NEEDS[[:space:]]+REPLY[[:space:]]*[-:.)]?[[:space:]]*'
+	if [[ "$toolQuestion" =~ $askMarker ]] ; then
+		toolQuestion="${toolQuestion:${#BASH_REMATCH[0]}}"
+	fi
+	local askLabel='^[Qq][0-9]+[[:space:]]*[-:.)][[:space:]]*'
+	if [[ "$toolQuestion" =~ $askLabel ]] ; then
+		toolQuestion="${toolQuestion:${#BASH_REMATCH[0]}}"
+	fi
+	return 0
+}
+
+## OPTIONS ARE ONE PER LINE, AND A CALLER THAT SENT A JSON LIST OF STRINGS ON ONE LINE MEANT THAT (2026-11-10 11:13: a question to
+## the human-owner showed one option holding the whole list, and one click answered nothing): a single line shaped ["a", "b"] is
+## split into its strings, one per line, their escapes read. Any other shape stays as given. Rewrites the caller's toolOptions.
+AgentsHarnessAskOptionsSplit(){ ## -- rewrites the caller's toolOptions
 	case "$toolOptions" in
 		"["*"]")
 			if [ "$( printf '%s\n' "$toolOptions" | LC_ALL=C grep -c . )" = "1" ] ; then
@@ -83,6 +90,20 @@ AgentsHarnessAskCheck(){ ## -- reads the caller's tool* fields
 			fi
 		;;
 	esac
+	return 0
+}
+
+## A question is refused before anything is sent when its kind or its answer form lacks a
+## field it needs. Prints the ERROR line and returns 1. For a permission the refused call is
+## read from its record into the caller's askRefused*, never taken from the asker's words,
+## and with it askRefusedCall, what a request for it is known by.
+## What a proposal lacks is a correction its caller makes, so its line starts with CORRECTION,
+## and so does the line for options given with no answer form.
+AgentsHarnessAskCheck(){ ## -- reads the caller's tool* fields
+	type AgentsToolsAskKindRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
+	type AgentsHarnessRefusedTargetDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include"
+	type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
+	AgentsHarnessAskOptionsSplit
 	case "$toolSelect" in
 		''|yes-no|one|many) ;;
 		*) printf 'ERROR: %s: select must be yes-no, one or many, got: %s. Nothing was sent.\n' "$harnessAskName" "$toolSelect" ; return 1 ;;
@@ -143,7 +164,7 @@ AgentsHarnessAskCheck(){ ## -- reads the caller's tool* fields
 			[ -n "$toolRefusalId" ] && [ -n "$toolReason" ] && [ -n "$toolTaskRef" ] || {
 				printf 'ERROR: %s: kind permission needs refusal_id, reason and task_ref, and one was empty. Nothing was sent.\n' "$harnessAskName" ; return 1
 			}
-			askSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+			askSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-${MDAT_SESSION_ID:-}}}}"
 			## The refused call is shown from the record, never from the asker's words.
 			type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 			if ! { AgentsHarnessBareName "$toolRefusalId" && [ -n "$askSession" ] \

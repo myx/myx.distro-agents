@@ -4,7 +4,7 @@
 ##
 ## AgentsTools.OpSpawnPlainAgent.include -- the --spawn-plain-agent operation (team-design item 14): one dispatch to a model with no member
 ## loaded, on the preset named or the one the tooling chooses (AgentsToolsPresetPlainAgentChosen), its answer printed as the call's result,
-## with no thinking text. The run is bare: no session, no board item and no thread. It offers the model no tool unless --tools workspace,
+## with no thinking text. The run is a session of its own (its record below), with no member, no board item and no thread. It offers the model no tool unless --tools workspace,
 ## and switches thinking off unless --thinking on. A caller with no session is refused; the caller's security tier is kept in the record.
 ## One record line a call, or a batch, in .local/agents/plain-agent.log. With --batch-from and --batch-to (item 15) one dispatch form, holding
 ## {{input}} once, runs over every `<id>TAB<text>` line of the input, and each answer is one `<id>TAB<ok|failed>TAB<answer>` line out. The body of the operation, sourced from its own arm of DistroAgentsDispatcher.fn.sh.

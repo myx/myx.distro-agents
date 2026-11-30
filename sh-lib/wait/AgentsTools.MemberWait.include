@@ -19,7 +19,8 @@ agentsWaitTickSeconds=10
 agentsWaitIdleSeconds="${MDAT_WAIT_IDLE_SECONDS:-30}"
 ## Kinds whose rendering holds arrivals only start from an empty baseline, so an arrival already there returns at once.
 agentsWaitKindEmptyBaseline="ask replies chat scan tagged dms mentions inbox"
-## The kinds of THE FLOOR: delivered ahead of every other source of a return, and by every plain Wait.
+## The kinds of THE FLOOR every wait holds, the session's own replies and chat: delivered ahead of every other source of a return.
+## The rest of a floor is its routine's `wait-sources:` (AgentsTools.MemberWaitSources.include).
 agentsWaitKindFloor="replies chat"
 ## Kinds whose rendering is a list of arrivals from a floor, so an item taken away is no arrival.
 agentsWaitKindArrivalsOnly="inbox"

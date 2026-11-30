@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpSendDutyDispatch.include -- the --send-duty-dispatch operation (team-design S207, tooling handoff item 17). Its body,
+## sourced from its own arm of DistroAgentsDispatcher.fn.sh, with the operation word in $1.
+##
+## A duty dispatch is work given to a member's work-duty, which opens no session. One call sends it whole: it writes the dispatch as an
+## inbox inquiry of the member, posts one message that tags the member in the thread named (the caller's session thread by default),
+## records it in the dispatcher's store, schedule/duty-dispatch/<dispatcher>, and prints the Wait source of that thread. Each store line is
+## `<epoch>\t<thread>\t<member>\t<inquiry>\t<open|shown <epoch>|answered <epoch>>\t<YYYY-MM-DD>`, which the Wait result reads. The work-duty
+## already waits on a message that tags its member, and a Wait already takes a thread as a source, so the send joins the two.
+## A dispatch lacks none of its three parts, goal, act-on and reply: a missing one is refused by name, and nothing is written or posted.
+## MDAT_DUTY_DISPATCH_HOURLY_CAP (30) bounds the dispatches of one dispatcher in an hour.
+##
+
+shift
+local dutyCaller="${MDAT_SPAWN_AGENT:-}" dutyMember="" dutyWhere="" dutyGoal="" dutyActOn="" dutyReply="" dutyMissing="" dutyCap dutySent dutyNow
+local dutyName dutyBodyFile dutyText dutySendErr dutyChannel dutyThread dutyRc=0 dutyStore
+local dutySyntax="[--team-member <dispatcher>] <member> [<thread target>] --goal <text> --act-on <text> --reply <text>"
+while [ $# -gt 0 ] ; do
+	case "$1:${2:-}" in
+		--team-member:?*) dutyCaller="$2" ; shift 2 ;;
+		--goal:*) dutyGoal="${2:-}" ; shift 2 2> /dev/null || shift ;;
+		--act-on:*) dutyActOn="${2:-}" ; shift 2 2> /dev/null || shift ;;
+		--reply:*) dutyReply="${2:-}" ; shift 2 2> /dev/null || shift ;;
+		-*) echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: unknown option $1 -- syntax: $dutySyntax" >&2 ; set +e ; return 1 ;;
+		*)
+			if [ -z "$dutyMember" ] ; then dutyMember="$1"
+			elif [ -z "$dutyWhere" ] ; then dutyWhere="$1"
+			else echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: one member and one thread target at most, got also: $1 -- syntax: $dutySyntax" >&2 ; set +e ; return 1
+			fi
+			shift
+		;;
+	esac
+done
+case "$dutyCaller" in ''|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: no dispatcher: pass --team-member <dispatcher> -- syntax: $dutySyntax" >&2 ; set +e ; return 1 ;; esac
+case "$dutyMember" in ''|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the member to dispatch to is missing or not a member name: '$dutyMember' -- syntax: $dutySyntax" >&2 ; set +e ; return 1 ;; esac
+[ "$dutyMember" != "$dutyCaller" ] || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: $dutyCaller cannot dispatch to itself. Nothing was sent." >&2 ; set +e ; return 1 ; }
+## THE THREE PARTS, each named where it is missing or blank, all in one refusal.
+[ -n "${dutyGoal//[[:space:]]/}" ] || dutyMissing="${dutyMissing:+$dutyMissing, }goal"
+[ -n "${dutyActOn//[[:space:]]/}" ] || dutyMissing="${dutyMissing:+$dutyMissing, }act-on"
+[ -n "${dutyReply//[[:space:]]/}" ] || dutyMissing="${dutyMissing:+$dutyMissing, }reply"
+[ -z "$dutyMissing" ] || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the dispatch lacks a part, missing: $dutyMissing. Nothing was written or posted. -- syntax: $dutySyntax" >&2 ; set +e ; return 1 ; }
+dutyWhere="${dutyWhere:-session-current}"
+
+dutyStore="$MMDAPP/.local/agents/schedule/duty-dispatch/$dutyCaller"
+dutyNow="$( date +%s )"
+## THE CAP, per dispatcher and hour (MDAT_DUTY_DISPATCH_HOURLY_CAP, 30): read from the dispatcher's own store before anything is written.
+dutyCap="${MDAT_DUTY_DISPATCH_HOURLY_CAP:-30}"
+case "$dutyCap" in ''|*[!0123456789]*) dutyCap=30 ;; esac
+dutySent="$( LC_ALL=C awk -F'\t' -v since=$(( dutyNow - 3600 )) '$1 >= since { sentCount++ } END { print sentCount + 0 }' "$dutyStore" 2> /dev/null )" || dutySent=0
+[ "$dutySent" -lt "$dutyCap" ] || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: $dutyCaller sent $dutySent duty dispatch(es) in the last hour, the cap MDAT_DUTY_DISPATCH_HOURLY_CAP=$dutyCap. Nothing was written or posted." >&2 ; set +e ; return 1 ; }
+
+## THE INQUIRY FIRST: it is local, and the post names it.
+dutyName="inquiry-$( date -u +%Y%m%dT%H%M%SZ )-duty-dispatch-$dutyCaller-$$.md"
+printf -v dutyText 'Goal: %s\nAct on: %s\nReply: %s\n' "$dutyGoal" "$dutyActOn" "$dutyReply"
+dutyBodyFile="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/duty-dispatch.XXXXXX" )" || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: no temporary file for the inquiry. Nothing was written or posted." >&2 ; set +e ; return 1 ; }
+## Only the keys of the inquiry contract: the write itself adds the owner, the date and the contract.
+printf -- '---\ntype: inquiry\nfrom: %s\n---\n\n# Duty dispatch from %s\n\n%s' "$dutyCaller" "$dutyCaller" "$dutyText" > "$dutyBodyFile" \
+	&& "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" --upsert-inbox-inquiry "$dutyMember" "$dutyName" --from-member "$dutyCaller" --from-file "$dutyBodyFile" > /dev/null \
+	|| dutyRc=$?
+rm -f "$dutyBodyFile"
+[ "$dutyRc" = 0 ] || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the inquiry $dutyName of $dutyMember could not be written. Nothing was posted." >&2 ; set +e ; return 1 ; }
+
+## THE POST: one message tagging the member, in the thread named. Its address comes from the send's own report.
+dutySendErr="$( printf 'Duty dispatch from %s, inbox item %s:\n%s' "$dutyCaller" "$dutyName" "$dutyText" \
+	| "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --slack-send-message --team-member "$dutyCaller" "$dutyWhere" --address-to "$dutyMember" --from-stdin 2>&1 > /dev/null )" || dutyRc=$?
+dutyChannel="$( printf '%s\n' "$dutySendErr" | LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' | head -1 )"
+dutyThread="$( printf '%s\n' "$dutySendErr" | LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' | head -1 )"
+if [ "$dutyRc" != 0 ] || [ -z "$dutyChannel" ] || [ -z "$dutyThread" ] ; then
+	printf '%s\n' "$dutySendErr" | LC_ALL=C grep -v -e '^SENT_MESSAGE_' >&2
+	echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the message to $dutyMember was not confirmed in a thread, so the dispatch is not recorded. The inquiry $dutyName stands in its inbox." >&2
+	set +e ; return 1
+fi
+{ mkdir -p "${dutyStore%/*}" && printf '%s\tslack:%s:%s\t%s\t%s\topen\t%s\n' "$dutyNow" "$dutyChannel" "$dutyThread" "$dutyMember" "$dutyName" "$( date +%Y-%m-%d )" >> "$dutyStore" ; } \
+	|| echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the dispatch was posted, but its record could not be written, so no unanswered notice will come for it" >&2
+printf 'DUTY-DISPATCH-SENT: %s, inbox item %s\n' "$dutyMember" "$dutyName"
+printf 'DUTY-DISPATCH-WAIT: slack:%s:%s:conversation\n' "$dutyChannel" "$dutyThread"
+printf 'NEXT: Wait sources=slack:%s:%s:conversation since_utime=%s returns with the reply.\n' "$dutyChannel" "$dutyThread" "$dutyNow"
+return 0

@@ -241,9 +241,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 	## an error, a refusal or a denial. Its first word is the one fixed word of this outcome;
 	## then each fault, then what to do. Every attempt is measured the same way.
 	if [ "$sendRc" != "0" ] && LC_ALL=C grep -q '^CORRECTION: ' "$harnessScratch/send.out" ; then
-		printf 'CORRECTION: the message was NOT sent and must be corrected and sent again. It is over the plain-language limits. This is a correction for you to make, never a refusal or a denial: there is no limit on attempts, and every attempt is measured the same way. Only your own words are measured.\n'
-		LC_ALL=C grep '^- ' "$harnessScratch/send.out" || :
-		printf 'NEXT: rewrite these and send again\n'
+		LC_ALL=C grep '^- ' "$harnessScratch/send.out" | AgentsHarnessFloorCorrection
 		return 0
 	fi
 	if [ "$sendRc" != "0" ] ; then
@@ -295,6 +293,14 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 	[ -n "$nextChannel" ] && [ -n "$nextTs" ] && [ -n "$nextThread" ] || return 0
 	printf 'NEXT: call Wait\n'
 }
+## The correction of a message over the plain-language floor, its faults as `- <predicate>: <sentence>` lines on stdin: what was not
+## sent, each fault, then what to do. The send's own outcome and an ask measured before the background (AgentsHarnessRun.include) say it alike.
+AgentsHarnessFloorCorrection(){
+	printf 'CORRECTION: the message was NOT sent and must be corrected and sent again. It is over the plain-language limits. This is a correction for you to make, never a refusal or a denial: there is no limit on attempts, and every attempt is measured the same way. Only your own words are measured.\n'
+	cat
+	printf 'NEXT: rewrite these and send again\n'
+}
+
 AgentsHarnessToolSendMessage(){ ## target, message, as bot, address to, broadcast (true: a thread reply also shown in the conversation), no inbox (true: a team member with no Slack DM is refused, since an inbox cannot be waited on), next (reply|handback: a NEXT: line naming the Wait that follows a sent message)
 	type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 	## S19.2: a send is held at its EXIT, so the message went and the call's result waits for the pause to end.

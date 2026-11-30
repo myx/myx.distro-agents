@@ -7,6 +7,8 @@
 ##   3. the refusal names the item, as the item and as the parent's
 ##   4. the refusal is not the answer an open item of the member's own gets: the two answers differ
 ##   5. control: with no open item, the idle wait goes on to wait, and its request is written
+##   6. a pending item due later is no open work: the idle wait goes on to wait. Held as before: an item due now or past,
+##      an item with no due mark, an item in progress, an item a parent set, and any such item beside one due later
 ## Red before the fix: 3 and 4 fail. The one reader both the idle wait and the wait use,
 ## `AgentsSessionChecklistOpenInto` (`sh-lib/session/AgentsTools.CheckListSeed.include`), reads the list's lines and
 ## never its marks, so a `parent` item and the member's own are one class and answer alike.
@@ -74,6 +76,9 @@ rigIdle(){ ## any arguments of the operation
 	rigRc=$?
 	rigOut="$( cat "$rigTmp/out" )" ; rigErr="$( cat "$rigTmp/err" )"
 }
+rigIso(){ ## seconds from now, as a UTC date-time
+	date -u -r "$(( $( date +%s ) + $1 ))" +%Y-%m-%dT%H:%M:%S 2> /dev/null || date -u -d "@$(( $( date +%s ) + $1 ))" +%Y-%m-%dT%H:%M:%S
+}
 rigRequest(){ LC_ALL=C awk 'NF { printf "%s%s", ( n++ ? ";" : "" ), $0 ; }' "$rigStore/checkpoint.request" 2>/dev/null ; }
 rigItem(){ ## a text -- the list's line for it, or nothing
 	[ -f "$rigList" ] || { printf 'no-list' ; return 0 ; }
@@ -113,6 +118,42 @@ printf -- '- [x] RIG-OWN-ITEM\n' > "$rigList"
 rigIdle
 rigAssert "the call writes its request, so it waits"       "$( LC_ALL=C grep -c -F -- 'idle' "$rigStore/checkpoint.request" 2>/dev/null )" 1
 rigAssert "and its answer names what it waits on"          "$( LC_ALL=C grep -c -e 'the harness waits on the floor' -e 'waits for any message addressed to it' "$rigTmp/out" )" 1
+
+echo "-- 6. an item due later is no open work yet --"
+rigLater="$( rigIso 3600 )" ; rigEarlier="$( rigIso -3600 )"
+printf -- '- [ ] RIG-LATER-ITEM (due: %s)\n' "$rigLater" > "$rigList"
+: > "$rigMarks"
+rigIdle
+rigAssert "a pending item due in an hour lets the wait through" "$( LC_ALL=C grep -c -F -- 'idle' "$rigStore/checkpoint.request" 2>/dev/null )" 1
+printf -- '- [ ] RIG-EARLIER-ITEM (due: %s)\n' "$rigEarlier" > "$rigList"
+rigIdle
+rigAssert "a pending item due an hour ago is held" "$( rigRequest )" ""
+printf -- '- [ ] RIG-PLAIN-ITEM\n' > "$rigList"
+rigIdle
+rigAssert "control: a pending item with no due mark is held" "$( rigRequest )" ""
+printf -- '- [~] RIG-ACTIVE-ITEM (due: %s)\n' "$rigLater" > "$rigList"
+rigIdle
+rigAssert "an item in progress due in an hour is held" "$( rigRequest )" ""
+printf -- '- [ ] RIG-ACTIVE-ITEM (due: %s) (in progress: Working on it)\n' "$rigLater" > "$rigList"
+rigIdle
+rigAssert "a pending item in the in-progress form, due in an hour, is held" "$( rigRequest )" ""
+printf -- '- [ ] RIG-LATER-ITEM (due: %s)\n- [ ] RIG-PLAIN-ITEM\n' "$rigLater" > "$rigList"
+rigIdle
+rigAssert "an item due in an hour beside one with no due mark: held" "$( rigRequest )" ""
+printf -- '- [ ] RIG-LATER-ITEM (due: %s)\n- [ ] RIG-EARLIER-ITEM (due: %s)\n' "$rigLater" "$rigEarlier" > "$rigList"
+rigIdle
+rigAssert "an item due in an hour beside one due an hour ago: held" "$( rigRequest )" ""
+printf -- '- [ ] RIG-LATER-PARENT (due: %s)\n' "$rigLater" > "$rigList"
+printf -- 'parent\tRIG-LATER-PARENT\n' > "$rigMarks"
+rigIdle
+rigAssert "an item a parent set, due in an hour, is held" "$( rigRequest )" ""
+## The reader itself keeps counting it for its other askers, the dismissal of a run that is no duty and the activity mark of a Wait.
+printf -- '- [ ] RIG-LATER-ITEM (due: %s)\n' "$rigLater" > "$rigList"
+: > "$rigMarks"
+rigAssert "the reader of the open work still returns an item due in an hour" \
+	"$( cd "$rigWs" && env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
+		bash -c '. "$1" || exit 1 ; AgentsSessionChecklistOpenInto rigOpenOut "$2" "$3" ; printf "%s" "$rigOpenOut"' rig "$rigSeed" "$rigId" "$rigMember" )" \
+	"- [ ] RIG-LATER-ITEM (due: $rigLater)"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ IDLE WAIT PARENT ITEM CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

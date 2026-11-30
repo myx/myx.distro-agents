@@ -342,6 +342,9 @@ rigAssert "the count is every item, the pending ones and the one in progress" "$
 printf -- '%s\n' '- [ ] Draft the plan' '- [ ] Write the check (in progress: Writing the check)' > "$rigWs/$rigRootPlace/magic-tester.checklist.md"
 rigAssert "a line the writer wrote before the mark reads as in progress" "$( rigReader tester AgentsHarnessCheckListCounts )" "2 1 1"
 rigAssert "and it is not printed as an open item" "$( rigReader tester AgentsHarnessCheckListOpenItems )" "- [ ] Draft the plan"
+printf -- '%s\n' '- [ ] Wait for the build (due: 2099-01-01 00:00 +0000)' > "$rigWs/$rigRootPlace/magic-tester.checklist.md"
+rigAssert "a pending item due later is still an open item, as the handback and the close count it" "$( rigReader tester AgentsHarnessCheckListOpenItems )" "- [ ] Wait for the build (due: 2099-01-01 00:00 +0000)"
+rigAssert "and it is still counted as pending" "$( rigReader tester AgentsHarnessCheckListCounts )" "1 1 0"
 printf -- '%s\n' '- [ ] Hand back to the parent' '- [~] Hand back the result (in progress: Handing it back)' > "$rigWs/$rigRootPlace/magic-tester.checklist.md"
 rigReader tester AgentsHarnessCheckListCloseHandback > /dev/null
 rigAssert "the handback closes an item in either open mark" "$( rigKept "$rigRootPlace/magic-tester.checklist.md" )" '- [x] Hand back to the parent

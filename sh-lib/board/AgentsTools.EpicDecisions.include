@@ -7,21 +7,25 @@
 ## An epic is active while an item of the board's running, pending, blocked or review state names it, in `epic:`, `spawned-by:`,
 ## `references:` or `tracks:`. magic-coordinator reads every active epic; any other member those of the items it owns or takes part in.
 ## The text changes only where a Decisions section, a title or the set of epics does, so it wakes no idle Wait by itself.
+## AgentsToolsEpicStepsSection prints the open steps of the same active epics, the section the coordinator's scan carries directly after the Decisions.
 ##
 
 ## The bytes one epic's Decisions may take in the section; MDAT_EPIC_DECISIONS_CAP_BYTES overrides it. Past it, the newest go first.
 type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 agentsEpicDecisionsCapBytes=16384
 
-## The section, a blank line before it, or nothing where no active epic is the member's. An empty member reads as magic-coordinator.
-AgentsToolsEpicDecisionsSection(){ ## member
-	local epicMember="${1:-magic-coordinator}" epicItems=() epicNames epicName epicCap="${MDAT_EPIC_DECISIONS_CAP_BYTES:-$agentsEpicDecisionsCapBytes}"
-	case "$epicCap" in ''|0|*[!0123456789]*) epicCap="$agentsEpicDecisionsCapBytes" ;; esac
+## The bytes one epic's open-step lines may take in the open-steps section; MDAT_EPIC_STEPS_CAP_BYTES overrides it. Past it, the first features stay.
+agentsEpicStepsCapBytes=4096
+
+## The names of the active epics the member may read, one a line, put into the variable named by the first argument (empty where there is none): the one
+## reading both sections of this file take. An empty member reads as magic-coordinator. rc 1 where the board's active items could not be listed.
+AgentsToolsEpicActiveInto(){ ## variable to fill, member
+	local epicMember="${2:-magic-coordinator}" epicItems=() epicActive=""
 	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	AgentsToolsBoardItemsInto epicItems "" $agentsBoardUnderwayStates || return 1
-	[ ${#epicItems[@]} -gt 0 ] || return 0
+	[ ${#epicItems[@]} -gt 0 ] || { printf -v "$1" '%s' "" ; return 0 ; }
 	## One pass over the frontmatter of every active item: the epic names of the items the member may read.
-	epicNames="$( LC_ALL=C awk -v who="$epicMember" '
+	epicActive="$( LC_ALL=C awk -v who="$epicMember" '
 		function listHas( listText, wantName,    partCount, partIdx, listPart ) {
 			partCount = split( listText, listPart, "[ ,]+" ) ;
 			for ( partIdx = 1 ; partIdx <= partCount ; partIdx++ ) { if ( listPart[partIdx] == wantName ) { return 1 ; } ; }
@@ -44,6 +48,14 @@ AgentsToolsEpicDecisionsSection(){ ## member
 		index( $0, "participants: " ) == 1 { partsText = substr( $0, 15 ) ; next ; }
 		/^(epic|spawned-by|references|tracks): / { linkText = linkText " " substr( $0, index( $0, ": " ) + 2 ) ; }
 	' "${epicItems[@]}" | LC_ALL=C sort -u )"
+	printf -v "$1" '%s' "$epicActive"
+}
+
+## The section, a blank line before it, or nothing where no active epic is the member's. An empty member reads as magic-coordinator.
+AgentsToolsEpicDecisionsSection(){ ## member
+	local epicMember="${1:-magic-coordinator}" epicNames epicName epicCap="${MDAT_EPIC_DECISIONS_CAP_BYTES:-$agentsEpicDecisionsCapBytes}"
+	case "$epicCap" in ''|0|*[!0123456789]*) epicCap="$agentsEpicDecisionsCapBytes" ;; esac
+	AgentsToolsEpicActiveInto epicNames "$epicMember" || return 1
 	[ -n "$epicNames" ] || return 0
 	if [ "$epicMember" = magic-coordinator ] ; then
 		printf '\n## Decisions of the active epics\n\nscope: every epic an item of the running, pending, blocked or review state names\n'
@@ -107,5 +119,61 @@ AgentsToolsEpicDecisionsSection(){ ## member
 				printf "\n(%d of %d decisions cut, the oldest: the whole section is the `## Decisions` of the vault item, read by `DistroAgentsItems.fn.sh --get-vault-item %s`)\n", entryCount - shownCount, entryCount, epicName ;
 			}'
 	done <<< "$epicNames"
+	return 0
+}
+
+## The `## Open steps of the active epics` section, a blank line before it, or nothing where no active epic is the member's: for each active epic the
+## Decisions section prints, in its order and under its heading, one line a feature in file order (the STEP records of AgentsEpicCheck.awk) and the `done:` count of its
+## `## Done` lines. The text changes only where a feature, its status, owner, title or open item ids, or the set of epics does.
+AgentsToolsEpicStepsSection(){ ## member
+	local stepMember="${1:-magic-coordinator}" stepNames stepName stepText stepRows stepCap="${MDAT_EPIC_STEPS_CAP_BYTES:-$agentsEpicStepsCapBytes}"
+	case "$stepCap" in ''|0|*[!0123456789]*) stepCap="$agentsEpicStepsCapBytes" ;; esac
+	AgentsToolsEpicActiveInto stepNames "$stepMember" || return 1
+	[ -n "$stepNames" ] || return 0
+	printf '\n## Open steps of the active epics\n'
+	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	while IFS= read -r stepName ; do
+		stepText="$( DistroAgentsTools --intern-op-vault-item-read "$stepName" 2> /dev/null < /dev/null )" || stepText=""
+		if [ -z "$stepText" ] ; then
+			printf '\n### %s\n\n(the vault holds no epic of this name that could be read)\n' "$stepName"
+			continue
+		fi
+		stepRows="$( printf '%s\n' "$stepText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsEpicCheck.awk" )" || stepRows=""
+		printf '%s\n' "$stepText" | STEP_ROWS="$stepRows" LC_ALL=C awk -v epicName="$stepName" -v capBytes="$stepCap" '
+			{ line[NR] = $0 ; }
+			END {
+				titleText = "" ; inFront = 0 ;
+				for ( lineIdx = 1 ; lineIdx <= NR ; lineIdx++ ) {
+					if ( lineIdx == 1 && line[lineIdx] == "---" ) { inFront = 1 ; continue ; }
+					if ( inFront ) { if ( line[lineIdx] == "---" ) { inFront = 0 ; } continue ; }
+					if ( line[lineIdx] ~ /^# / ) { titleText = substr( line[lineIdx], 3 ) ; break ; }
+				}
+				printf "\n### %s (%s)\n\n", ( titleText != "" ? titleText : "no title" ), epicName ;
+				rowCount = split( ENVIRON["STEP_ROWS"], rowText, "\n" ) ;
+				stepCount = 0 ; doneCount = 0 ;
+				for ( rowIdx = 1 ; rowIdx <= rowCount ; rowIdx++ ) {
+					split( rowText[rowIdx], rowField, "\t" ) ;
+					if ( rowField[1] == "STEP" ) {
+						## The status is its first clause: up to the first period and space, a closing period dropped, and past 160 bytes cut at 157 and ended in ` ...`.
+						statusText = rowField[5] ;
+						if ( match( statusText, /\. / ) ) { statusText = substr( statusText, 1, RSTART - 1 ) ; }
+						sub( /\.$/, "", statusText ) ;
+						if ( length( statusText ) > 160 ) { statusText = substr( statusText, 1, 157 ) ; sub( /[\300-\377][\200-\277]*$/, "", statusText ) ; statusText = statusText " ..." ; }
+						stepCount++ ; stepLine[stepCount] = sprintf( "- %s | %s | %s | owner: %s | open: %s", rowField[3], statusText, rowField[4], rowField[6], rowField[7] ) ;
+					}
+					else if ( rowField[1] == "STEPDONE" ) { doneCount = rowField[2] + 0 ; }
+				}
+				usedBytes = 0 ; shownCount = 0 ;
+				for ( stepIdx = 1 ; stepIdx <= stepCount ; stepIdx++ ) {
+					stepBytes = length( stepLine[stepIdx] ) + 1 ;
+					if ( shownCount > 0 && usedBytes + stepBytes > capBytes + 0 ) { break ; }
+					print stepLine[stepIdx] ; usedBytes += stepBytes ; shownCount++ ;
+				}
+				if ( stepCount == 0 && doneCount > 0 ) { print "(no feature stands)" ; }
+				if ( stepCount == 0 && doneCount == 0 ) { print "(no feature in the `## S<n> - <title>` form: no run reads it whole, and grooming writes its tasks)" ; }
+				printf "done: %d\n", doneCount ;
+				if ( shownCount < stepCount ) { printf "cap: %d of %d features shown; the rest is read with AgentDispatcherTools.fn.sh --epic-read %s --feature <id>\n", shownCount, stepCount, epicName ; }
+			}'
+	done <<< "$stepNames"
 	return 0
 }

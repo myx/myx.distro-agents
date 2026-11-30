@@ -229,7 +229,7 @@ rigSend keeper-myx magic-team
 echo "-- 1. a client's own user token: the external presentation is the persona's row --"
 rigSendOut client-ndm CRIG00001
 rigAssert "the send is posted under the client's own user token"          "$rigRc $( rigPostToken )" "0 rig-user-token-NDM"
-rigAssert "the text is the header from the persona's row: mark, name and alias" "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY'
+rigAssert "the text is the header from the persona's row: mark, name and alias" "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigAssert "the blocks carry the mark, the name in bold italic, and the alias" "$( rigBodyHas '{"type":"text","text":"🐭 "},{"type":"text","text":"Magic Vane","style":{"bold":true,"italic":true}},{"type":"text","text":" @dispatchr "}' )" 1
 rigAssert "no client identifier anywhere in the posted payload"            "$( rigBodyHas 'client-ndm' )" 0
 rigAssert "and no metadata key at all"                                     "$( rigBodyHas '"metadata"' )" 0
@@ -237,19 +237,19 @@ rigAssert "and nothing of the client's own bullets or the decoy frontmatter" "$(
 rigSendOut client-ndm URIGOWNER
 rigAssert "to the human-owner, with its own token: the same header, no relay" "$( rigText ) $( rigN "$rigTmp/err" 'has no SLACK_USER_TOKEN of its own' )" '🐭 *_Magic Vane_* @dispatchr → <@URIGOWNER>.\nRIG-BODY 0'
 rigSend keeper-myx magic-team
-rigAssert "control: a non-client member's header is its own row alias and mark, with its member name" "$( rigText )" '🔧 *_keeper-myx_* @forge → @here.\nRIG-BODY'
+rigAssert "control: a non-client member's header is its own row alias and mark, with its member name" "$( rigText )" '🔧 *_keeper-myx_* @forge → this conversation.\nRIG-BODY'
 rigAssert "control: no decoy frontmatter value there either"               "$( rigBodyHas 'Decoy' ) $( rigBodyHas 'decoy' )" "0 0"
 
 echo "-- 2. a client's own bot token with --identity-bot: external too --"
 rigSendOut client-mel CRIG00001 --identity-bot
 rigAssert "posted under the client's own bot token"                        "$rigRc $( rigPostToken )" "0 rig-bot-token-MEL"
-rigAssert "the text is the header from the persona's row, though the client has no bullets of its own" "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY'
+rigAssert "the text is the header from the persona's row, though the client has no bullets of its own" "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigAssert "no client identifier and no metadata in the payload"            "$( rigBodyHas 'client-mel' ) $( rigBodyHas '"metadata"' )" "0 0"
 
 echo "-- 3. --identity-bot with only the shared team bot token: internal --"
 rigSend client-ndm magic-team --identity-bot
 rigAssert "posted under the shared bot token"                              "$rigRc $( rigPostToken )" "0 rig-bot-token-TEAM"
-rigAssert "the header keeps the member name, as its alias too, with the mark of its row" "$( rigText )" '🐭 *_client-ndm_* → @here.\nRIG-BODY'
+rigAssert "the header keeps the member name, as its alias too, with the mark of its row" "$( rigText )" '🐭 *_client-ndm_* → this conversation.\nRIG-BODY'
 rigAssert "the row's names are absent, and the default metadata is present" "$( rigBodyHas 'Magic Vane' ) $( rigBodyHas '"metadata"' )" "0 1"
 rigAssert "control: the same payload check does find the client identifier here" "$( rigBodyHas 'client-ndm' )" 1
 
@@ -263,11 +263,11 @@ rigWorld
 
 echo "-- 5. other members: the header is its row alias and mark, or its member name --"
 rigSend keeper-myx magic-team
-rigAssert "a member with its own token and row"                            "$( rigText )" '🔧 *_keeper-myx_* @forge → @here.\nRIG-BODY'
+rigAssert "a member with its own token and row"                            "$( rigText )" '🔧 *_keeper-myx_* @forge → this conversation.\nRIG-BODY'
 rigSend keeper-myx magic-team --identity-bot
-rigAssert "the same member as the shared bot"                              "$( rigText )" '🔧 *_keeper-myx_* @forge → @here.\nRIG-BODY'
+rigAssert "the same member as the shared bot"                              "$( rigText )" '🔧 *_keeper-myx_* @forge → this conversation.\nRIG-BODY'
 rigSend magic-team magic-team --identity-bot
-rigAssert "the team member with a directory and no row: its own name as alias, with the default icon of its prefix group" "$( rigText )" '🤖 *_magic-team_* → @here.\nRIG-BODY'
+rigAssert "the team member with a directory and no row: its own name as alias, with the default icon of its prefix group" "$( rigText )" '🤖 *_magic-team_* → this conversation.\nRIG-BODY'
 
 echo "-- 6. a persona that cannot be read: client rows are dashes, one warning per field, an external send refused --"
 rigRefusal(){ ## label, how many fields the persona is missing
@@ -280,7 +280,7 @@ rigRefusal(){ ## label, how many fields the persona is missing
 	rigSend client-ndm magic-team --identity-bot
 	rigAssert "$1: sibling, the same client as the shared bot (internal) still sends, as its member name" "$rigRc $( rigPosts ) $( rigBodyHas '*_client-ndm_*' )" '0 1 1'
 	rigSend keeper-myx magic-team
-	rigAssert "$1: control, a non-client member is untouched"              "$rigRc $( rigText )" '0 🔧 *_keeper-myx_* @forge → @here.\nRIG-BODY'
+	rigAssert "$1: control, a non-client member is untouched"              "$rigRc $( rigText )" '0 🔧 *_keeper-myx_* @forge → this conversation.\nRIG-BODY'
 }
 rigWorld ; rm -f "$rigSkills/$rigPersona/$rigPersona.basic.md" ; rigBuild
 rigRefusal "persona basic.md missing" 3
@@ -322,14 +322,14 @@ rigSendOut client-ndm CRIG00001
 rigAssert "no registry file at all: refused, nothing sent"                 "$rigRc $( rigNoCalls ) $( rigN "$rigTmp/err" 'missing first-name, family-name, alias; nothing was sent' )" "1 0 1"
 rigWorld ; rigLinkDrop "$rigPersona" ; rm -f "$rigSkills/$rigPersona/SKILL.md" ; rigBuild
 rigSendOut client-ndm CRIG00001
-rigAssert "control: a persona with no path and no SKILL.md in this workspace still serves its bullets to the clients" "$rigRc $( rigText ) $( rigIndexRow "$rigPersona" )" '0 🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY '
+rigAssert "control: a persona with no path and no SKILL.md in this workspace still serves its bullets to the clients" "$rigRc $( rigText ) $( rigIndexRow "$rigPersona" )" '0 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY '
 rigWorld
 
 echo "-- 7. a localised or multi-word persona name passes byte for byte --"
 for rigName in "Zauberer Müller" "Магия Вейн" "Magic D'Vane" "Magic © Vane" "Ünal Ø" "Mary Ann van der Berg" "Jean-Luc Picard" ; do
 	rigWorld ; rigBullets "$rigPersona" "$rigName." dispatchr 🐭 ; rigBuild
 	rigSendOut client-ndm CRIG00001
-	rigAssert "$rigName: in the text, exactly"                             "$rigRc $( rigText )" "0 🐭 *_${rigName}_* @dispatchr → @here.\\nRIG-BODY"
+	rigAssert "$rigName: in the text, exactly"                             "$rigRc $( rigText )" "0 🐭 *_${rigName}_* @dispatchr → this conversation.\\nRIG-BODY"
 	rigAssert "$rigName: in the blocks, exactly"                           "$( rigBodyHas "{\"type\":\"text\",\"text\":\"$rigName\",\"style\":{\"bold\":true,\"italic\":true}}" )" 1
 done
 rigWorld ; rigBullets "$rigPersona" 'Mary Ann van der Berg.' dispatchr 🐭 ; rigBuild
@@ -376,7 +376,7 @@ rigScopeRaw client-ndm FIRST_NAME=OwnFirst FAMILY_NAME=OwnFamily ALIAS=ownscope
 rigBuild
 rigAssert "a client with its own Name, Alias, mark, scope keys and SKILL.md still has the persona's row" "$( rigIndexRow client-ndm )" 'client-ndm|🐭|Magic|Vane|dispatchr'
 rigSendOut client-ndm CRIG00001
-rigAssert "and presents the persona's, with nothing of its own in the payload" "$( rigText ) $( rigBodyHas 'Own' ) $( rigBodyHas 'own' ) $( rigBodyHas '🦉' ) $( rigBodyHas 'Decoy' )" '🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY 0 0 0 0'
+rigAssert "and presents the persona's, with nothing of its own in the payload" "$( rigText ) $( rigBodyHas 'Own' ) $( rigBodyHas 'own' ) $( rigBodyHas '🦉' ) $( rigBodyHas 'Decoy' )" '🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0 0 0 0'
 rigScopeRaw client-ndm 'FIRST_NAME=a"b' 'ALIAS=bad alias!'
 rigBuild
 rigAssert "bad values in a client's own scope are not read: the row is the persona's and nothing warns" "$( rigIndexRow client-ndm ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-ndm|🐭|Magic|Vane|dispatchr 0'
@@ -401,14 +401,14 @@ rigWorld
 echo "-- 11b. a persona's override reaches the client rows at the next build only --"
 rigScopeRaw "$rigPersona" FIRST_NAME=Alexa FAMILY_NAME=Quill ALIAS=pr.manager
 rigSendOut client-ndm CRIG00001
-rigAssert "before the build: the client's external header is unchanged"    "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY'
+rigAssert "before the build: the client's external header is unchanged"    "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigAssert "and both client rows and the persona's own row are unchanged"   "$( rigIndexRow client-ndm ) $( rigIndexRow client-mel ) $( rigIndexRow "$rigPersona" )" "client-ndm|🐭|Magic|Vane|dispatchr client-mel|🐭|Magic|Vane|dispatchr $rigPersona|🐭|Magic|Vane|dispatchr"
 rigBuild
 rigSendOut client-ndm CRIG00001
-rigAssert "after the build: the client's external header is the override"  "$( rigText )" '🐭 *_Alexa Quill_* @pr.manager → @here.\nRIG-BODY'
+rigAssert "after the build: the client's external header is the override"  "$( rigText )" '🐭 *_Alexa Quill_* @pr.manager → this conversation.\nRIG-BODY'
 rigAssert "both client rows and the persona's own row carry it"            "$( rigIndexRow client-ndm ) $( rigIndexRow client-mel ) $( rigIndexRow "$rigPersona" )" "client-ndm|🐭|Alexa|Quill|pr.manager client-mel|🐭|Alexa|Quill|pr.manager $rigPersona|🐭|Alexa|Quill|pr.manager"
 rigSend client-ndm magic-team --identity-bot
-rigAssert "control: the same client as the shared bot shows its member name, and the overridden alias is the persona's, not shown in our team" "$( rigText )" '🐭 *_client-ndm_* → @here.\nRIG-BODY'
+rigAssert "control: the same client as the shared bot shows its member name, and the overridden alias is the persona's, not shown in our team" "$( rigText )" '🐭 *_client-ndm_* → this conversation.\nRIG-BODY'
 rigWorld ; rigScope "$rigPersona" FIRST_NAME=Alexa
 rigAssert "FIRST_NAME alone: the family and alias stay from the bullets"   "$( rigIndexRow client-ndm )" 'client-ndm|🐭|Alexa|Vane|dispatchr'
 rigWorld ; rigScope "$rigPersona" FAMILY_NAME=Quill
@@ -418,7 +418,7 @@ rigAssert "ALIAS alone: the names stay from the bullets"                   "$( r
 rigWorld ; rigScope "$rigPersona" FIRST_NAME=Alexa
 rigBullets "$rigPersona" 'Wren Skinner.' dispatchr 🐭
 rigSendOut client-ndm CRIG00001
-rigAssert "a persona bullet edited without a rebuild is not followed"      "$( rigText )" '🐭 *_Alexa Vane_* @dispatchr → @here.\nRIG-BODY'
+rigAssert "a persona bullet edited without a rebuild is not followed"      "$( rigText )" '🐭 *_Alexa Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigBuild
 rigAssert "after the build the bullet's family and the override's first name are both there" "$( rigIndexRow client-ndm )" 'client-ndm|🐭|Alexa|Skinner|dispatchr'
 rigBullets "$rigPersona" 'Wren Skinner.' dispatchr 🦊
@@ -468,54 +468,54 @@ rigWorldPlain
 echo "-- 13. an edit shows in a send only through team-members-names --"
 rigIndexSet keeper-myx 5 handed
 rigSend keeper-myx magic-team
-rigAssert "the registry edited by hand is followed: the alias"             "$( rigText )" '🔧 *_keeper-myx_* @handed → @here.\nRIG-BODY'
+rigAssert "the registry edited by hand is followed: the alias"             "$( rigText )" '🔧 *_keeper-myx_* @handed → this conversation.\nRIG-BODY'
 rigIndexSet keeper-myx 2 ':wrench:'
 rigSend keeper-myx magic-team
-rigAssert "the mark by hand: a shortcode is an emoji element"              "$( rigText ) $( rigBodyHas '{"type":"emoji","name":"wrench"}' )" ':wrench: *_keeper-myx_* @handed → @here.\nRIG-BODY 1'
+rigAssert "the mark by hand: a shortcode is an emoji element"              "$( rigText ) $( rigBodyHas '{"type":"emoji","name":"wrench"}' )" ':wrench: *_keeper-myx_* @handed → this conversation.\nRIG-BODY 1'
 rigIndexSet client-ndm 3 Hand
 rigSendOut client-ndm CRIG00001
-rigAssert "a client's first name by hand: its external header follows"     "$( rigText )" '🐭 *_Hand Vane_* @dispatchr → @here.\nRIG-BODY'
+rigAssert "a client's first name by hand: its external header follows"     "$( rigText )" '🐭 *_Hand Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigIndexSet client-ndm 4 Two_Words
 rigSendOut client-ndm CRIG00001
-rigAssert "an underscore in a name by hand reads back as a space"          "$( rigText )" '🐭 *_Hand Two Words_* @dispatchr → @here.\nRIG-BODY'
+rigAssert "an underscore in a name by hand reads back as a space"          "$( rigText )" '🐭 *_Hand Two Words_* @dispatchr → this conversation.\nRIG-BODY'
 rigWorldPlain
 rm -f "$rigMembersFile"
 rigSendOut client-ndm CRIG00001
-rigAssert "the team-members registry is not read by a send: deleting it changes nothing" "$rigRc $( rigText )" '0 🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY'
+rigAssert "the team-members registry is not read by a send: deleting it changes nothing" "$rigRc $( rigText )" '0 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigWorldPlain
 rigBullets keeper-myx 'Forge Keeper.' changed 🔧
 rigSend keeper-myx magic-team
-rigAssert "a basic.md Alias edited without a rebuild is not followed"      "$( rigText )" '🔧 *_keeper-myx_* @forge → @here.\nRIG-BODY'
+rigAssert "a basic.md Alias edited without a rebuild is not followed"      "$( rigText )" '🔧 *_keeper-myx_* @forge → this conversation.\nRIG-BODY'
 rigBuild
 rigSend keeper-myx magic-team
-rigAssert "control: after the build the same edit is followed"             "$( rigText )" '🔧 *_keeper-myx_* @changed → @here.\nRIG-BODY'
+rigAssert "control: after the build the same edit is followed"             "$( rigText )" '🔧 *_keeper-myx_* @changed → this conversation.\nRIG-BODY'
 rigWorldPlain
 rigScopeRaw keeper-myx ALIAS=scoped FIRST_NAME=Other
 rigScopeRaw "$rigPersona" FIRST_NAME=Alexa FAMILY_NAME=Quill ALIAS=aquill
 rigSend keeper-myx magic-team
-rigAssert "a scope edited without a rebuild is not followed: internal"     "$( rigText )" '🔧 *_keeper-myx_* @forge → @here.\nRIG-BODY'
+rigAssert "a scope edited without a rebuild is not followed: internal"     "$( rigText )" '🔧 *_keeper-myx_* @forge → this conversation.\nRIG-BODY'
 rigSendOut client-ndm CRIG00001
-rigAssert "and external"                                                   "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY'
+rigAssert "and external"                                                   "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigBuild
 rigSend keeper-myx magic-team
-rigAssert "control: after the build the scope alias is followed"           "$( rigText )" '🔧 *_keeper-myx_* @scoped → @here.\nRIG-BODY'
+rigAssert "control: after the build the scope alias is followed"           "$( rigText )" '🔧 *_keeper-myx_* @scoped → this conversation.\nRIG-BODY'
 rigSendOut client-ndm CRIG00001
-rigAssert "control: and the persona's scope names are the client's"        "$( rigText )" '🐭 *_Alexa Quill_* @aquill → @here.\nRIG-BODY'
+rigAssert "control: and the persona's scope names are the client's"        "$( rigText )" '🐭 *_Alexa Quill_* @aquill → this conversation.\nRIG-BODY'
 rigWorldPlain
 rigBullets keeper-myx 'Forge Keeper.' forge 🪛
 rigSend keeper-myx magic-team
-rigAssert "a basic.md mark edited without a rebuild is not followed"       "$( rigText )" '🔧 *_keeper-myx_* @forge → @here.\nRIG-BODY'
+rigAssert "a basic.md mark edited without a rebuild is not followed"       "$( rigText )" '🔧 *_keeper-myx_* @forge → this conversation.\nRIG-BODY'
 rigBuild
 rigSend keeper-myx magic-team
-rigAssert "control: after the build it is"                                 "$( rigText )" '🪛 *_keeper-myx_* @forge → @here.\nRIG-BODY'
+rigAssert "control: after the build it is"                                 "$( rigText )" '🪛 *_keeper-myx_* @forge → this conversation.\nRIG-BODY'
 rigWorldPlain
 rigSkill keeper-myx reference-only
 rigSend keeper-myx magic-team
-rigAssert "a SKILL.md status edited without a rebuild changes nothing, and a send never reads it" "$rigRc $( rigText )" '0 🔧 *_keeper-myx_* @forge → @here.\nRIG-BODY'
+rigAssert "a SKILL.md status edited without a rebuild changes nothing, and a send never reads it" "$rigRc $( rigText )" '0 🔧 *_keeper-myx_* @forge → this conversation.\nRIG-BODY'
 rigWorldPlain
 rm -f "$rigSkills/client-ndm/SKILL.md" "$rigSkills/client-ndm/client-ndm.basic.md" "$rigSkills/keeper-myx/SKILL.md" "$rigSkills/keeper-myx/keeper-myx.basic.md" "$rigSkills/$rigPersona/$rigPersona.basic.md" "$rigLinkedFile"
 rigSendOut client-ndm CRIG00001
-rigAssert "the skill and basic files and the linked-members index deleted after the build change nothing: external" "$rigRc $( rigText )" '0 🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY'
+rigAssert "the skill and basic files and the linked-members index deleted after the build change nothing: external" "$rigRc $( rigText )" '0 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigSend keeper-myx magic-team --address-to client-ndm
 rigAssert "and internal: its member name as its alias, with the mark of its row" "$( rigText )" '🔧 *_keeper-myx_* @forge → 🐭 *_client-ndm_*.\nRIG-BODY'
 rigWorldPlain ; rigScopeRaw keeper-plain ALIAS=scopedplain ; rigBuild
@@ -670,30 +670,30 @@ rigAssert "persona ALIAS with a slash: the external send refuses, no fallback to
 rigScopeBad "an ordinary member's ALIAS with a space" keeper-myx 'ALIAS=a b' alias
 rigAssert "and its own warning is the member one, the clients' rows are untouched" "$( rigWarnsOf 'persona member' ) $( rigIndexRow client-ndm )" '0 client-ndm|🐭|Magic|Vane|dispatchr'
 rigSend keeper-myx magic-team
-rigAssert "an ordinary sender with an alias stored -: its member name, its mark, sent" "$rigRc $( rigText )" '0 🔧 *_keeper-myx_* → @here.\nRIG-BODY'
+rigAssert "an ordinary sender with an alias stored -: its member name, its mark, sent" "$rigRc $( rigText )" '0 🔧 *_keeper-myx_* → this conversation.\nRIG-BODY'
 rigWorldPlain ; rigScope "$rigPersona" 'FIRST_NAME=' 'ALIAS='
 rigAssert "sibling: an empty scope value is unset, the bullets apply, no warning" "$( rigIndexRow client-ndm ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-ndm|🐭|Magic|Vane|dispatchr 0'
 rigSendOut client-ndm CRIG00001
-rigAssert "sibling: and the external send goes out"                        "$rigRc $( rigText )" '0 🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY'
+rigAssert "sibling: and the external send goes out"                        "$rigRc $( rigText )" '0 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigWorldPlain ; rigScope "$rigPersona" FIRST_NAME=Alexa ALIAS=pr.manager
 rigAssert "sibling: valid values are stored, no warning"                   "$( rigIndexRow client-ndm ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-ndm|🐭|Alexa|Vane|pr.manager 0'
 rigSendOut client-ndm CRIG00001
-rigAssert "sibling: and they are what the external send shows"             "$rigRc $( rigText )" '0 🐭 *_Alexa Vane_* @pr.manager → @here.\nRIG-BODY'
+rigAssert "sibling: and they are what the external send shows"             "$rigRc $( rigText )" '0 🐭 *_Alexa Vane_* @pr.manager → this conversation.\nRIG-BODY'
 rigWorldPlain ; rigScope "$rigPersona" 'FIRST_NAME=Mary Ann'
 rigAssert "sibling: a scope first name with a space is valid, stored with an underscore" "$( rigIndexRow client-ndm ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-ndm|🐭|Mary_Ann|Vane|dispatchr 0'
 rigSendOut client-ndm CRIG00001
-rigAssert "sibling: and it reads back with the space"                      "$( rigText )" '🐭 *_Mary Ann Vane_* @dispatchr → @here.\nRIG-BODY'
+rigAssert "sibling: and it reads back with the space"                      "$( rigText )" '🐭 *_Mary Ann Vane_* @dispatchr → this conversation.\nRIG-BODY'
 
 echo "-- 17. non-client members are unchanged: their own bullets and their own scope --"
 rigWorldPlain ; rigScope keeper-plain ALIAS=kplain ; rigScope keeper-myx ALIAS=kmyx
 rigSend keeper-myx magic-team
-rigAssert "an ordinary member's scope alias is its internal sender alias, the member name unchanged" "$( rigText )" '🔧 *_keeper-myx_* @kmyx → @here.\nRIG-BODY'
+rigAssert "an ordinary member's scope alias is its internal sender alias, the member name unchanged" "$( rigText )" '🔧 *_keeper-myx_* @kmyx → this conversation.\nRIG-BODY'
 rigSend keeper-myx magic-team --address-to keeper-plain
 rigAssert "an addressee with no Slack account shows its scope alias"       "$( rigText )" '🔧 *_keeper-myx_* @kmyx → 🔨 *_keeper-plain_* @kplain.\nRIG-BODY'
 rigAssert "the persona's row and the clients' are not touched by them"     "$( rigIndexRow "$rigPersona" ) $( rigIndexRow client-ndm )" "$rigPersona|🐭|Magic|Vane|dispatchr client-ndm|🐭|Magic|Vane|dispatchr"
 rigWorldPlain ; rigScope keeper-plain ALIAS=kplain
 rigSend keeper-myx magic-team
-rigAssert "control: another member's alias is untouched by it"             "$( rigText )" '🔧 *_keeper-myx_* @forge → @here.\nRIG-BODY'
+rigAssert "control: another member's alias is untouched by it"             "$( rigText )" '🔧 *_keeper-myx_* @forge → this conversation.\nRIG-BODY'
 rigWorldPlain ; rigScope keeper-myx FIRST_NAME=Alexa FAMILY_NAME=Quill
 rigAssert "a non-client's own scope names replace its bullets'; the persona is not read for it" "$( rigIndexRow keeper-myx ) $( rigIndexRow "$rigPersona" )" "keeper-myx|🔧|Alexa|Quill|forge $rigPersona|🐭|Magic|Vane|dispatchr"
 rigWorldPlain ; rigScope "$rigPersona" FIRST_NAME=Alexa FAMILY_NAME=Quill ALIAS=pr.manager
@@ -702,7 +702,7 @@ rigWorldPlain
 for rigName in "Zoë" "Борис" "Ünal" ; do
 	rigScope "$rigPersona" "FIRST_NAME=$rigName"
 	rigSendOut client-ndm CRIG00001
-	rigAssert "$rigName in the persona's FIRST_NAME: in the text, exactly" "$rigRc $( rigText )" "0 🐭 *_$rigName Vane_* @dispatchr → @here.\\nRIG-BODY"
+	rigAssert "$rigName in the persona's FIRST_NAME: in the text, exactly" "$rigRc $( rigText )" "0 🐭 *_$rigName Vane_* @dispatchr → this conversation.\\nRIG-BODY"
 	rigAssert "$rigName in the persona's FIRST_NAME: in the blocks, exactly" "$( rigBodyHas "\"text\":\"$rigName Vane\",\"style\":{\"bold\":true,\"italic\":true}" )" 1
 	rigWorldPlain
 done
@@ -714,7 +714,7 @@ rigShape(){ ## label, Name text as written (empty: no line), first, family, warn
 	rigAssert "$1: warnings, as the persona and as a member"               "$( rigWarnsOf "persona member $rigPersona: required field" ) $( rigWarnsOf "indices: member $rigPersona: required field" )" "$5 $5"
 	rigSendOut client-ndm CRIG00001
 	if [ "$5" = 0 ] ; then
-		rigAssert "$1: the clients' rows are the persona's, and the external header is the name read back" "$( rigIndexRow client-ndm ) $rigRc $( rigText )" "client-ndm|🐭|$3|$4|dispatchr 0 🐭 *_$3 ${4//_/ }_* @dispatchr → @here.\\nRIG-BODY"
+		rigAssert "$1: the clients' rows are the persona's, and the external header is the name read back" "$( rigIndexRow client-ndm ) $rigRc $( rigText )" "client-ndm|🐭|$3|$4|dispatchr 0 🐭 *_$3 ${4//_/ }_* @dispatchr → this conversation.\\nRIG-BODY"
 	else
 		rigAssert "$1: the clients' rows are dashes, the external send refused with nothing posted" "$( rigIndexRow client-ndm ) $rigRc $( rigNoCalls )" "client-ndm|-|-|-|- 1 0"
 	fi

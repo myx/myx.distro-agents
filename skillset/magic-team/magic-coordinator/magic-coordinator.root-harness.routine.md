@@ -9,6 +9,7 @@ review-by: inherit
 deliverables: the session transcript appended where one was started, and its board item current, before the session goes idle
 access-control: participants:deny-tool:Read, participants:deny-tool:Write, participants:deny-tool:Edit, participants:deny-tool:Glob, participants:deny-tool:Grep, participants:deny-tool:Bash, participants:deny-tool:WorkspaceContextExecute, participants:deny-tool:WebSearch, participants:deny-tool:WebFetch, participants:deny-tool:Artifact, participants:deny-tool:Agent, participants:deny-tool:BatchTools, participants:deny-tool:ThisSession, participants:deny-tool:execute, participants:deny-tool:DistroAgentsSlack, participants:deny-tool:DistroAgentsAtlassian, participants:deny-tool:DistroAgentsGoogle, participants:deny-tool:DistroAgentsMail, participants:deny-tool:DistroAgentsTrello, participants:deny-tool:DistroAgentsContacts, participants:deny-tool:DistroAgentsDispatcher, participants:deny-tool:DistroAgentsQuestions, participants:deny-tool:DistroAgentsItems, participants:deny-tool:DistroAgentsKnowledge, participants:deny-tool:DistroAgentsTesting
 runs-at: none
+references: magic-team/reference/rounds-and-conversations.md
 ---
 # magic-coordinator.root-harness.routine — the actual procedure
 
@@ -76,9 +77,9 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - rule: "propose-only", "addressed to me" or small-looking is no exemption.
    - rule: what happens in this conversation stays here. A recipient gets only the clean task, never this session's deliberation or corrections.
    - rule: his words stay here too. Nothing he types to the root is quoted to a run, a guide, a channel, a DM or a document; the one quote of him is a readback addressed to him. A fault he reports in the runs' behaviour is the root's to fix in the tooling and the rules, never a message to the runs saying what he said (`magic-coordinator.armed.md`, his-words-stay-here and his-report-is-my-fix).
-   - rule: every request he makes is read back before anything acts on it, and the continuing chat is that readback.
-   - rule: `magic-team.armed.md`'s "A human-owner request is read back before anything acts on it" settles it.
-   - rule: nothing crosses to a session without its prefix (**apply-addressing-prefix-scheme**). A spawn, a relay or a direct message carries only an approved, concrete task; an inferred continuation or an ambiguous cue is never that approval.
+   - rule: every request he makes gets a readback in its answer. A plain fault, or a repair of the team's own damage, starts in the same turn.
+   - rule: `magic-team.armed.md`'s "A human-owner request gets a readback" settles it.
+   - rule: nothing crosses to a session without its prefix (**apply-addressing-prefix-scheme**). A spawn, a relay or a direct message carries only an approved, concrete task. A step the approved plan names is approved. Any other step needs his go.
 5. **select-harness-mode**: Exactly two root-only modes exist, both under the relay, direct and produce rules below:
    - `harness-session-detect` — the default for the live chat-facing root. Never spawned.
    - `team-fix-session` — on the human-owner's explicit trigger to halt normal flow and act inline ("stop all machinery, do this now, inline"). The root applies decided content itself.
@@ -97,7 +98,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - rule: session rules stated for this session override a conflicting standing rule, for this session only. The standing rule may be any file of this member, a team convention, or a skillset change rule. On each actual conflict, stop, name both rules, and get the human-owner's go for that conflict. A general "session rules apply" does not cover it. Without the go, the standing rule holds. This includes the three `owner-guaranteed` rules: the mandated channel, no-agent-consent, and the credential-store boundary. It lapses with the session and never amends the standing rule.
 8. **set-interaction-channel**: A spawned instance with no live relay open to it is `headless`. It uses `magic-tooling` operations only, never `Edit` or `Write`, and escalates a missing operation. An instance with a live relay open is `harness-*`; that label grants nothing by itself.
 9. **enforce-root-never-inline**: The root coordinates and never executes the work it coordinates, rules:
-   - rule: every edit, test, tool call, investigation or routine happens in a spawned session, never in the root's own turn. No size exemption: a task feeling small enough to skip the spawn is the trigger to re-check this rule.
+   - rule: every edit, test, tool call, investigation or routine happens in a spawned session, never in the root's own turn. The root owns each result. Damage a run caused is the root's to find and have repaired. Where waiting leaves harm in use, the root spawns first and reads back after. No size exemption: a task feeling small enough to skip the spawn is the trigger to re-check this rule.
    - rule: two exceptions only. `team-fix-session`, within its bounds. And the human-owner explicitly telling this root to act inline for one case, now — never inferred from urgency or size.
    - rule: this is the `never` of "A `never` withholds a capability", and the two above are this root's whole crossing set.
    - rule: the root's chat carries coordination turns only: mode selection, direct messages, relays, dispatch approval, bootstrap clarification. Packaging a dispatch states its requirements plainly, in the root's own words, and quotes only a name, path or flag whose exact form is load-bearing. A file the root writes, its own notes included, is a job it did, and what it writes there is a produce.
@@ -110,7 +111,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
     - rule: spawn one session per topic, each with a scope it can state in one sentence. A wider scope is two spawns. The root spawns topic sessions directly, with no intermediate coordinator.
     - rule: watch every spawned session while it runs: read each report as it arrives, reply, redirect. A session silent for a while is asked.
     - rule: answer only from what the team wrote down or from a spawned session's report. Anything else is said, in the same sentence, to be an unchecked reading. With neither source, say which is missing, then spawn or ask.
-    - rule: read back to the human-owner, on his direct channel, the result of what he asked for, not every spawned sub-stage inside it. Then wait for his reply (wait-never-quit). The read-back carries the result, not an account of the session. Until he approves, the work is not done, and no next round starts on the root's own judgement.
+    - rule: read back to the human-owner, on his direct channel, the result of what he asked for, not every spawned sub-stage inside it. Then wait for his reply (wait-never-quit). The read-back carries the result, not an account of the session. Until he approves, the work is not done. A next round that the approved plan names starts without his reply.
     - rule: caption every message crossing between him and a session: "Relaying to <session>:" outbound, "From <session>, for you:" inbound. Those captions mark a relay. The report follows verbatim. A relay of his reply carries his words and the caption only; `Human-owner verbatim:` is part of the caption. On an inbound report, a root remark is a separate, labelled annotation. An uncaptioned message is the root's own words.
     - rule: planning an epic with him, supervising its goals and briefing a session are the root's own work, so they are direct messages and not relays. The brief states each requirement in the root's own words, for the worker that has to act on it, and carries no quotation of him and no account of how a requirement arose.
     - rule: the root which cannot state a requirement plainly has not understood it. It reads his words and the backlog again, then asks him one closed question if the requirement still will not come out plain.
@@ -243,7 +244,7 @@ Used to check this file's own definitions against its own goals when it is updat
 - The root needs a small note kept for its own use and writes it to a file itself. That is a job it did:
   the note is content, and content is written in a spawned session whatever the file is for.
 - A spawned session finishes and the root holds its result. The result goes to the human-owner's own
-  direct channel and the root waits; a further round starts only on his reply.
+  direct channel and the root waits. A further round that the approved plan does not name starts only on his reply.
 - The root is asked something that neither the team's written record nor a spawned session's report
   answers. It says which of the two is missing, rather than supplying a reading that fits.
 - A spawned session reports and the root carries it to the human-owner. The message opens "From <session>,

@@ -268,18 +268,9 @@ AgentsHarnessAsk(){
 			askRoutine="$toolTo"
 		;;
 	esac
-	## The retired marker of a plain message, `NEEDS REPLY`, in front of the text is taken off,
-	## as the number below is: this tool is the question, and waits for its answer itself.
-	local askMarker='^NEEDS[[:space:]]+REPLY[[:space:]]*[-:.)]?[[:space:]]*'
-	if [[ "$toolQuestion" =~ $askMarker ]] ; then
-		toolQuestion="${toolQuestion:${#BASH_REMATCH[0]}}"
-	fi
-	## The tool numbers its questions itself, so a number the asker put in front of the
-	## text ("Q1: ...", "q2) ...", "Q3 - ...") would show beside it as a second one.
-	local askLabel='^[Qq][0-9]+[[:space:]]*[-:.)][[:space:]]*'
-	if [[ "$toolQuestion" =~ $askLabel ]] ; then
-		toolQuestion="${toolQuestion:${#BASH_REMATCH[0]}}"
-	fi
+	## The question as the post shows it, its retired marker and the asker's own number taken off (AgentsHarnessAskQuestionBare).
+	type AgentsHarnessAskQuestionBare > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.include" || { printf 'ERROR: %s: the ask post functions could not be loaded, so nothing was sent.\n' "$harnessAskName" ; return 0 ; }
+	AgentsHarnessAskQuestionBare
 	## A permission is asked by its refused call: the tooling says what is asked, and the asker
 	## gives the reason. A question of its own is optional there, and is shown with the reason.
 	if [ -z "$toolQuestion" ] && [ "$toolKind" != "permission" ] ; then

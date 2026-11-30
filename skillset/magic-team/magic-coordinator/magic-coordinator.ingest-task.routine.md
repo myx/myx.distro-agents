@@ -52,7 +52,7 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
 1. **process-own-inbox**: Run `magic-team.process-inbox.routine magic-coordinator` inline (`--routine-run-inline magic-team.process-inbox.routine`), so asks already queued are settled with this one rather than duplicated.
-2. **gather-and-agree**: Gather and agree with the requester, one topic at a time, with small, minimal-assumption questions, until the content is settled. Once a point is clear and agreed, move on.
+2. **gather-and-agree**: Read the epic, the board and the inbox for the idea first. Then ask the requester one question at a time on what they leave open. Once a point is clear and agreed, move on.
 3. **epic-threshold-hand-over**: When the open and queued items reach the threshold where the change needs waves and lanes, hand over to `magic-team.epic-intake.routine` instead of filing. Waves and lanes are the ordering and grouping of many tasks across several subsystems. The hand-over reads the same inputs that routine reads, a dispatch naming a sketch or an epic draft, and is described in it. End the run with a handback naming the sketch or epic draft, and that `epic-intake` runs next. Below the threshold, file as **output**.
 4. **output**: Once settled, route it, steps:
    - Default: the board, as a `task-*` item in `board-backlog`, written by `magic-coordinator` with `--grooming-create-backlog`. Where its pieces are already known, a `project-*` item with those pieces as children `spawned-by` it (`board-item.project`). Filing does not start the work.
@@ -78,7 +78,7 @@ All statements apply at the same time, always. These rules override a participan
 - Participants obey this routine's own rules over their normal `.armed.md` rules while participating.
 - A task whose nature is research, requirements or epic preparation starts in `investigation` mode (`magic-team.armed.md`'s "Conversations").
 - Which **output** branch applies is checked fresh each time against the mandate or a live authorisation, never taken from precedent.
-- Real ambiguity keeps the questions going. A task written from a guess looks settled when it is not.
+- Real ambiguity the records do not settle keeps the questions going. A task written from a guess looks settled when it is not.
 - Urgency is not an instruction to execute inline. Inline execution in the root chat happens only under `magic-coordinator.root-harness.routine`'s **enforce-root-never-inline** exception: the human-owner's explicit instruction, for this one request.
 - Unclear which inbox it belongs in: `magic-coordinator`'s own, which routes it on.
 - A requester declining further questions is respected, and the filed task states plainly what remains ambiguous. Where that requester is a group needing quorum, the unresolved part becomes the no-quorum document instead, per "The ladder: one rung at a time".

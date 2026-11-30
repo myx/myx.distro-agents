@@ -143,7 +143,10 @@ DistroAgentsSession(){
 			## A harness run that read this text into its first message (the prefetch, F10.8) is told so in one line while it is unchanged.
 			type AgentsToolsPrefetchRoutineSaid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.PrefetchRoutine.include"
 			! AgentsToolsPrefetchRoutineSaid "$routineTextFile" || return 0
-			AgentsToolsSpawnRoutineMixText "$routineTextFile"
+			AgentsToolsSpawnRoutineMixText "$routineTextFile" || return $?
+			## The files the routine names, as one block at the end of what is printed here: a run that reads its routine this way has no prefetch to carry them.
+			type AgentsToolsRoutineReferencesBlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineReferencesBlock.include" || { set +e ; return 1 ; }
+			AgentsToolsRoutineReferencesBlock "$routineTextFile"
 			return $?
 		;;
 

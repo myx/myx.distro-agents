@@ -94,5 +94,8 @@ AgentsToolsRoutineRunInline(){ ## routine selector
 		AgentsToolsMergeMdFiles --section-prefix 2 --mixin "$inlineIn" "input scan result"
 		rm -f "$inlineIn"
 	fi
-	return 0
+	## The files the routine names, as one block at the end: a run that reads its steps this way has no prefetch to carry them.
+	type AgentsToolsRoutineReferencesBlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineReferencesBlock.include" || return 1
+	AgentsToolsRoutineReferencesBlock "$inlineFile"
+	return $?
 }

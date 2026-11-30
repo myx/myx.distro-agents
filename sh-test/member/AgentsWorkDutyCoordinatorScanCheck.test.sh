@@ -12,6 +12,10 @@
 ##      review items, the registries, the items whose recheck-date has arrived (and not the ones ahead), and the dependencies as the tooling last computed them.
 ##   6. THE OPEN ASKS addressed to magic-coordinator, of any kind and any owner, opened through the tool: an open death ask of keeper-rig and an open
 ##      readback of another member are listed; one closed through the tool is not.
+##   7. THE ORDER of the coordinator's scan: the section of the human-owner's messages (Slack) and the board's active-state section (the digest) stand before the inbox section, and every named section stands in the order of the duty (first occurrence of each heading), the handbacks-ready section right after Slack, the open steps of the active epics directly after the epic decisions.
+##   8. THE INBOX IN ONE LINE PER ITEM in the coordinator's scan: an item of 200 body lines takes one line carrying its file name, sender, date and first body line, and a line says how a body is read.
+##   9. THE OPENING stays first in the coordinator's scan: its title line, the `**HOLDING:**` line ahead of every section where holding is set, and its standing state-and-lock note, whole, ahead of the Slack section.
+##  10. THE CONTROL: another member's scan of the same fixture is byte-identical to the scan it had before the order changed, its inbox item whole.
 ## Offline: a Slack-shaped fake curl first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -68,6 +72,18 @@ rigItem board/blocked approval-20261019T0104Z-rig-ext-future.md human-owner "209
 rigItem board/pending task-20261019T0105Z-rig-contact.md "contact:ndm-pm" "" new
 rigItem board/running task-20261019T0106Z-rig-member.md keeper-rig "" new
 rigItem board/processed task-20261019T0107Z-rig-done.md human-owner "" new
+rigLong(){ ## folder below the data root, name, sender, owner -- an inbox item of 200 body lines
+	mkdir -p "$rigData/$1"
+	{ printf -- '---\ntype: inquiry\nfrom: %s\nowner: %s\ndate: 2026-10-19 01:10 +0000\n---\n\n# rig long item first line\n' "$3" "$4" ; LC_ALL=C awk 'BEGIN { for ( rigLine = 1 ; rigLine <= 198 ; rigLine++ ) { printf "rig-long-line-%d\n", rigLine ; } ; }' ; } > "$rigData/$1/$2"
+}
+rigLong inboxes/magic-coordinator/incoming inquiry-20261019T0110Z-rig-long.md keeper-rig magic-coordinator
+rigItem inboxes/magic-coordinator/incoming note-20261020T000000Z-work-duty-state-and-lock.md magic-coordinator "" new
+rigLong inboxes/keeper-rig/incoming inquiry-20261019T0111Z-rig-keeper-long.md magic-coordinator keeper-rig
+. "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills" rigOwnerOrigin="$rigOrigin"
+rigEpicName=epic-blueprint-20261118T0000Z-rig-scan
+printf -- '---\ndocument-contract: vault-item.epic-blueprint\ntype: epic-blueprint\nfrom: magic-coordinator\ndate: 2026-11-18 00:00 +0200\n---\n# The rig scan epic\n\nSource: `rig.sketch.md`.\n\nBuilders: magic-developer.\n\n## Decisions\n\n- One rule holds.\n\n---\n\n## S1 - The rig feature\n\nOwner: magic-developer. State: open.\n\n1. One outcome. Owner: magic-developer.\n\n## Done\n\n' | rigOwnerVaultPut "$rigEpicName.md" || rigRefuse "the vault epic could not be written"
+printf -- '---\ntype: task\nowner: magic-coordinator\nreferences: %s\n---\n\n# rig\n' "$rigEpicName" > "$rigData/board/pending/task-20261019T0120Z-rig-epic.md"
 : > "$rigWs/.local/agents/schedule/duty/magic-coordinator"
 touch -t 202610150000 "$rigWs/.local/agents/schedule/duty/magic-coordinator"
 touch -t 202610010000 "$rigData/board/backlog/task-20261019T0102Z-rig-ext-old.md" "$rigData/board/backlog/task-20261019T0103Z-rig-ext-recheck.md" "$rigData/board/blocked/approval-20261019T0104Z-rig-ext-future.md"
@@ -122,6 +138,28 @@ rigAsks="$( rigScan magic-coordinator | LC_ALL=C awk '/^## open asks addressed t
 rigAssert "an open death ask of keeper-rig is listed" "$( printf '%s\n' "$rigAsks" | LC_ALL=C grep -c -x -F -e "- $rigDeath.md owner keeper-rig session -" || : )" 1
 rigAssert "an open readback of another member is listed" "$( printf '%s\n' "$rigAsks" | LC_ALL=C grep -c -x -F -e "- $rigReadback.md owner magic-rig session -" || : )" 1
 rigAssert "a closed one is not listed" "$( printf '%s\n' "$rigAsks" | LC_ALL=C grep -c -F -e "$rigClosed" || : )" 0
+
+echo "-- 7 to 9. the order, the inbox in one line per item, the opening --"
+rigOrder="$( rigScan magic-coordinator )"
+rigAssert "the section of the human-owner's messages stands before the inbox section" "$( printf '%s\n' "$rigOrder" | LC_ALL=C awk '/^## Slack: tagged to / { slack = NR ; } /^## Inbox: items not yet processed$/ { inbox = NR ; } END { print ( slack > 0 && inbox > slack ) ? "before" : "not-before" ; }' )" before
+rigAssert "the board's active-state section stands before the inbox section" "$( printf '%s\n' "$rigOrder" | LC_ALL=C awk '/^## board digest$/ { board = NR ; } /^## Inbox: items not yet processed$/ { inbox = NR ; } END { print ( board > 0 && inbox > board ) ? "before" : "not-before" ; }' )" before
+rigAssert "an inbox item of 200 body lines takes one line carrying its file name, sender, date and first body line" "$( printf '%s\n' "$rigOrder" | LC_ALL=C grep -F 'inquiry-20261019T0110Z-rig-long.md' )" '- inbox/inquiry-20261019T0110Z-rig-long.md | from keeper-rig | 2026-10-19 01:10 +0000 | # rig long item first line'
+rigAssert "none of the other 199 body lines of that item is in the scan" "$( printf '%s\n' "$rigOrder" | LC_ALL=C grep -c 'rig-long-line-' || : )" 0
+rigAssert "the first line after the inbox heading says how a body is read" "$( printf '%s\n' "$rigOrder" | LC_ALL=C awk '/^## Inbox: items not yet processed$/ { on = 1 ; next ; } on && NF { print ( index( $0, "--get-inbox-item" ) > 0 ) ? "says" : "silent" ; exit ; }' )" says
+rigAssert "in the coordinator's scan the handbacks-ready heading stands before the board digest heading" "$( printf '%s\n' "$rigOrder" | LC_ALL=C awk '/^## Handbacks ready for the duty$/ { ready = NR ; } /^## board digest$/ { board = NR ; } END { print ( ready > 0 && board > ready ) ? "before" : "not-before" ; }' )" before
+rigAssert "the sections stand in the order of the duty: Slack, handbacks ready, review queue, board digest, rechecks, dependencies, epic decisions, open steps, external owners, permission asks, open asks, inbox" "$( printf '%s\n' "$rigOrder" | LC_ALL=C awk 'BEGIN { want = split( "^## Slack: tagged to |^## Handbacks ready for the duty$|^## review items addressed to advance.routine$|^## board digest$|^## recheck dates due$|^## board dependencies|^## Decisions of the active epics$|^## Open steps of the active epics$|^## External owners|^## permission asks addressed to permission-escalation.routine|^## open asks addressed to magic-coordinator$|^## Inbox: items not yet processed$", head, "|" ) ; } { for ( rigAt = 1 ; rigAt <= want ; rigAt++ ) { if ( ! seen[rigAt] && $0 ~ head[rigAt] ) { seen[rigAt] = NR ; } } } END { for ( rigAt = 1 ; rigAt <= want ; rigAt++ ) { if ( ! seen[rigAt] || ( rigAt > 1 && seen[rigAt] < seen[rigAt - 1] ) ) { print "out-of-order-at:" head[rigAt] ; exit ; } } print "in-order" ; }' )" in-order
+rigAssert "the open-steps heading stands directly after the decisions and before the due items" "$( printf '%s\n' "$rigOrder" | LC_ALL=C awk '/^## / { if ( prior == "## Decisions of the active epics" ) { afterDecisions = $0 ; } if ( prior == "## Open steps of the active epics" ) { afterSteps = $0 ; } prior = $0 ; } END { print ( afterDecisions == "## Open steps of the active epics" && afterSteps ~ /^## External owners/ ) ? "directly" : "not-directly:" afterDecisions ; }' )" directly
+rigAssert "the standing state-and-lock note stays whole and stands ahead of the Slack section, not as an inbox line" "$( printf '%s\n' "$rigOrder" | LC_ALL=C awk '/^## inbox\/note-20261020T000000Z-work-duty-state-and-lock.md$/ { lock = NR ; } /^## Slack: tagged to / { slack = NR ; } index( $0, "- inbox/note-20261020T000000Z-work-duty-state-and-lock.md" ) == 1 { line++ ; } END { print ( lock > 0 && slack > lock && line == 0 ) ? "whole-first" : "not-first" ; }' )" whole-first
+rigAssert "the scan opens with its title line" "$( printf '%s\n' "$rigOrder" | LC_ALL=C awk 'NR == 1 { sub( /, taken .*$/, "" ) ; print ; exit ; }' )" '# Work duty input scan: magic-coordinator'
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\nMDAT_SCHEDULE_HOLDING=on\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+rigHold="$( rigScan magic-coordinator )"
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+rigAssert "with holding set the HOLDING line is the third line, ahead of every section" "$( printf '%s\n' "$rigHold" | LC_ALL=C awk 'NR == 3 && /^\*\*HOLDING:\*\* the schedule holds new work\./ { line = 1 ; } /^## / && !firstHead { firstHead = NR ; } END { print ( line && firstHead > 3 ) ? "opens" : "does-not-open" ; }' )" opens
+
+echo "-- 10. the control: another member's scan is unchanged --"
+rigKeeperScan="$( rigScan keeper-rig | LC_ALL=C sed -e '1s/, taken .*$//' -e "s#$rigData#DATA#g" -e "s#$rigWs#WS#g" )"
+rigAssert "a keeper's inbox item stays whole: its 198 body lines are in the scan" "$( printf '%s\n' "$rigKeeperScan" | LC_ALL=C grep -c 'rig-long-line-' || : )" 198
+rigAssert "a keeper's scan is byte-identical to the one it had before the order changed (cksum, title time and rig paths set aside)" "$( printf '%s\n' "$rigKeeperScan" | cksum | LC_ALL=C awk '{ print $1 ":" $2 ; }' )" 1919854497:5242
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY COORDINATOR SCAN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -70,7 +70,8 @@ echo "-- the scan prints a note once --"
 ( cd "$rigW" && env -u MDAT_SKILLSET_ROOT -u CLAUDE_CODE_SESSION_ID HOME="$rigH" MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source" MDAT_DATA_ROOT="$rigD" RIG_SCENARIO="$rigTmp" \
 	MDAT_SESSION_ID="$rigSession" MDAT_SPAWN_SESSION_ID="$rigRun" MDAT_SPAWN_AGENT=magic-coordinator MDAT_WAIT_REMIND=off \
 	python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigW/source/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-work-duty-input-scan magic-coordinator ) > "$rigTmp/scan.out" 2> "$rigTmp/scan.err" < /dev/null || :
-rigAssert "the note's block is in the report once" "$( LC_ALL=C grep -c -x -F '## inbox/note-20261022T1900Z-printed-once.md' "$rigTmp/scan.out" )" 1
+## The coordinator's inbox is a line an item, so the note is the one line that names its file, not a `## inbox/` block.
+rigAssert "the note is in the report once" "$( LC_ALL=C grep -c -F 'inbox/note-20261022T1900Z-printed-once.md' "$rigTmp/scan.out" )" 1
 rigAssert "the board digest is still there, with the running item" "$( LC_ALL=C grep -c -x -F '## board digest' "$rigTmp/scan.out" ):$( LC_ALL=C grep -c -F 'dispatch-rig-running.md' "$rigTmp/scan.out" )" "1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then

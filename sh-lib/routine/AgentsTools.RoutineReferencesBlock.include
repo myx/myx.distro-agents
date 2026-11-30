@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RoutineReferencesBlock.include -- the block that ends the text of a routine read without the prefetch. `--get-routine-text`
+## and `--routine-run-inline` print a routine's steps for a run whose first message does not carry the files the routine's `references:`
+## lines name (the prefetch does, AgentsHarnessPrefetchReferenceReads); the block tells that run which they are. Sourced, never run.
+## Functions only.
+##
+
+## The block, or nothing where the routine names no valid line. The lines are the prefetch's own: its routine's lines, else its kind
+## routine's, each a file there is under the skillset root, read by AgentsHarnessPrefetchReferenceReads, which says a bad line on
+## stderr. A file named twice is listed once, in the order of its first naming.
+AgentsToolsRoutineReferencesBlock(){ ## routine file path
+	local blockReads blockMember blockFile blockSeen=$'\n' blockList=""
+	type AgentsToolsSpawnRoutineKindPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || return 1
+	type AgentsHarnessPrefetchReferenceReads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include" || return 1
+	blockReads="$( AgentsHarnessPrefetchReferenceReads "$1" "${MDAT_SKILLSET_ROOT:-}" )"
+	while IFS=$'\t' read -r blockMember blockFile ; do
+		[ -n "$blockMember" ] || continue
+		case "$blockSeen" in *$'\n'"$blockMember/$blockFile"$'\n'*) continue ;; esac
+		blockSeen="$blockSeen$blockMember/$blockFile"$'\n'
+		blockList="$blockList"$'\n'"- \`Skill\` name \`$blockMember\`, file \`$blockFile\`"
+	done <<< "$blockReads"
+	[ -n "$blockList" ] || return 0
+	printf '\n## Read before the first step\n\nThis routine names the files below. A file this run already carries is skipped. Each other file is read whole with `Skill`, before the first step.\n%s\n' "$blockList"
+}

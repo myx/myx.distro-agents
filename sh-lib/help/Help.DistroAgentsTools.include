@@ -128,6 +128,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --client-comms-trello-check [--team-m
 echo "📘 syntax: DistroAgentsTools.fn.sh --client-comms-trello-post-comment [--team-member <team-member>] <card-id> [<text...>|--from-stdin|--from-file <path>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --client-comms-trello-read [--team-member <team-member>] <notification-id>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --client-comms-trello-whoami [--team-member <team-member>]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --client-sweep-config-check [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --console-list [--override-workspace <path>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --console-send <channel> [-- <command...>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --console-start [--override-workspace <path>] [--console DistroSourceConsole.sh|DistroDeployConsole.sh] [--ttl <seconds>]" >&2
@@ -300,7 +301,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-session-resume --session-id
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-session-control-start (--session-id <id>|--all)" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-session-message --session-id <id> [--to <participant>]..." >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-session-join --session-id <id>" >&2
-echo "📘 syntax: DistroAgentsTools.fn.sh --manager-spawn-member <team-member> [--kind coworking|standalone|work-duty|free] [--also <team-member>[,<team-member>]...] [--goal <text>] [--from-stdin|--from-file <path>] [--session-name-or-comment <text>] [--description <text>]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-spawn-member <target-member> [--kind coworking|standalone|work-duty|free] [--also <team-member>[,<team-member>]...] [--goal <text>] [--from-stdin|--from-file <path>] [--session-name-or-comment <text>] [--description <text>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-spawn-agent [--cli-service <cli-name>] [--goal <text>] [--from-stdin|--from-file <path>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-subsystem-run (install|uninstall|update) <subsystem>" >&2
@@ -310,7 +311,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-list" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-workspace-command-run <command>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-data-read <store> [<folder> [<item>]] [--include-processed]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-list" >&2
-echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-files <team-member> [<file>]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-files <target-member> [<file>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --manager-team-member-read [--full] <team-member>" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --append-transcript [--team-member <team-member>] [--of-session <session-id>] [--speaker <speaker-name>] [--timestamp <ISO-UTC-date-time>] (--message <verbatim-text>|--from-stdin|--from-file <path>) [--transcript-name <transcript-file-name>] [--create]" >&2
 echo "📘 syntax: DistroAgentsKnowledge.fn.sh --list-places" >&2
@@ -387,6 +388,8 @@ echo "📘 syntax: DistroAgentsQuestions.fn.sh --read-pending-reply [--team-memb
 echo "📘 syntax: DistroAgentsSession.fn.sh --settle-pending-reply [--team-member <team-member>] <pending-id> --reason <text> [--withdraw]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --dismiss-owed-reply [--team-member <team-member>] <reply-address> --reason <text>" >&2
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --spawn-plain-agent [--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]" >&2
+echo "📘 syntax: DistroAgentsDispatcher.fn.sh --send-duty-dispatch [--team-member <team-member>] <member> [<thread target>] --goal <text> --act-on <text> --reply <text>" >&2
+echo "📘 syntax: DistroAgentsDispatcher.fn.sh --duty-dispatch-count [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsQuestions.fn.sh --amend-pending-reply [--team-member <team-member>] <pending-id> --verdict <text> --reason <text>" >&2
 echo "📘 syntax: DistroAgentsQuestions.fn.sh --reconcile-answered-status [--team-member <team-member>] [--apply]" >&2
 echo "📘 syntax: DistroAgentsQuestions.fn.sh --record-decision [--team-member <team-member>] <item-filename> --kind <clarification|resolved|dismissed> --text <one line> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker]" >&2

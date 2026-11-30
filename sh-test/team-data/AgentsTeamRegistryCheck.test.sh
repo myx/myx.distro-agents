@@ -95,15 +95,22 @@ rigAssert "the bundled magic-coordinator wins over the other workspace's copy" \
 rigAssert "a member only another workspace publishes has no row in the index" \
 	"$( LC_ALL=C awk -F'\t' '$1 == "keeper-rig"' "$rigIndex" | LC_ALL=C grep -c . )" 0
 rigAssert "each name once" "$( cut -f1 "$rigIndex" | LC_ALL=C sort | uniq -d | LC_ALL=C grep -c . )" 0
-rigAssert "the members/ view links each own member to its directory, and holds nothing else" \
-	"$( readlink "$rigWs/.local/agents/members/magic-coordinator" ) $( ls -A "$rigWs/.local/agents/members" | LC_ALL=C sort -u )" \
-	"$rigBundle/magic-coordinator $rigBundled"
+## The rig is a test tree, a sandbox, where a link into a source tree is never made (AgentsToolsLinkMake): a slot whose member is in a
+## source tree holds a copy of it, and any other holds a link to it.
+rigSlotReaches(){ ## slot, member directory -- `reaches` where the slot is that link, or a copy of that directory
+	if [ -L "$1" ] ; then [ "$( readlink "$1" )" = "$2" ] && printf reaches || printf 'links elsewhere' ; return 0 ; fi
+	[ -d "$1" ] && cmp -s "$1/SKILL.md" "$2/SKILL.md" && printf reaches || printf 'neither link nor copy'
+}
+rigAssert "the members/ view holds each own member, a link to its directory or a copy of it, and nothing else" \
+	"$( rigSlotReaches "$rigWs/.local/agents/members/magic-coordinator" "$rigBundle/magic-coordinator" ) $( ls -A "$rigWs/.local/agents/members" | LC_ALL=C sort -u )" \
+	"reaches $rigBundled"
 rigAssert "the other workspace's member has no link and no folder in the view" \
 	"$( [ -e "$rigWs/.local/agents/members/keeper-rig" ] || [ -L "$rigWs/.local/agents/members/keeper-rig" ] && printf present || printf absent )" absent
-rigAssert "MDAT_SKILLSET_ROOT defaults to that view (a member op names it)" \
-	"$( rigRun --get-audit-item no-such-rig-member rig-item 2>&1 | LC_ALL=C grep -c "$rigWs/.local/agents/members/no-such-rig-member" )" 1
+## Asked of the root's own reader: a member test names the member, never the root it searched (S12 row 16).
+rigAssert "MDAT_SKILLSET_ROOT defaults to that view" \
+	"$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" bash -c '. "'"$rigHere"'/member/AgentsTools.MemberWorkspace.Root.include" ; AgentsToolsSkillsetRootInto rigRoot "$MMDAPP" ; printf "%s" "$rigRoot"' )" "$rigWs/.local/agents/members"
 rigDirectory(){ ## member -- AgentsToolsTeamMemberDirectory in the rig workspace, rig HOME
-	env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDAT_SKILLSET_ROOT="$rigWs/.local/agents/members" bash -c '. "'"$rigHere"'/team-data/AgentsTools.TeamRegistry.include" ; AgentsToolsTeamMemberDirectory "$1" ; printf "rc=%s" "$?"' rig "$1"
+	env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigWs/.local/agents/members" bash -c '. "'"$rigHere"'/team-data/AgentsTools.TeamRegistry.include" ; AgentsToolsTeamMemberDirectory "$1" ; printf "rc=%s" "$?"' rig "$1"
 }
 rigAssert "a member of another workspace is still found, through the shared registry, its source link preferred" \
 	"$( rigDirectory keeper-rig | LC_ALL=C tr '\n' ' ' )" "$rigOther/source/ns/skillset/keeper-rig rc=0"
@@ -113,7 +120,8 @@ rigAssert "a name no workspace publishes is not found" "$( rigDirectory no-such-
 
 echo "-- a rewrite removes a stale link to another workspace's member --"
 ln -s "$rigOther/source/ns/skillset/keeper-rig" "$rigWs/.local/agents/members/keeper-rig"
-rm -f "$rigWs/.local/agents/members/magic-coordinator"
+## The slot is a link, or a copy of the rig's own making (rsync -L, so no link inside): either goes whole, never its far end.
+rm -rf -- "$rigWs/.local/agents/members/magic-coordinator"
 ln -s "$rigTmp/copy/magic-coordinator" "$rigWs/.local/agents/members/magic-coordinator"
 printf 'keeper-rig\t%s\t%s\tsource-symlink\n' "$rigOther/source/ns/skillset/keeper-rig" "$rigOther" >> "$rigIndex"
 rigAssert "control: the planted foreign link and row are there before the rewrite" \
@@ -121,8 +129,8 @@ rigAssert "control: the planted foreign link and row are there before the rewrit
 ( . "$rigHere/team-data/AgentsTools.TeamRegistry.include" ; HOME="$rigHome" AgentsToolsTeamMemberIndexWrite "$rigWs" )
 rigAssert "the rewrite removed the foreign link and the foreign row" \
 	"$( [ -L "$rigWs/.local/agents/members/keeper-rig" ] && printf link || printf none ) $( LC_ALL=C grep -c '^keeper-rig' "$rigIndex" )" "none 0"
-rigAssert "and re-pointed an own member's link from another workspace's copy to its own" \
-	"$( readlink "$rigWs/.local/agents/members/magic-coordinator" )" "$rigBundle/magic-coordinator"
+rigAssert "and replaced an own member's link to another workspace's copy with its own" \
+	"$( rigSlotReaches "$rigWs/.local/agents/members/magic-coordinator" "$rigBundle/magic-coordinator" )" "reaches"
 
 echo "-- nothing reads a vendor link folder back --"
 rm -f "$rigHome/.claude/skills/magic-coordinator" "$rigWs/.claude/skills/magic-coordinator"
@@ -136,11 +144,19 @@ rigAssert "acting members: the index's directories, a re-pointed home link ignor
 	"$( rigMembers acting | LC_ALL=C grep -c "$rigTmp/copy" )" 0
 rigAssert "readable members are this workspace's own: the other workspace's member is granted by its own" \
 	"$( rigMembers readable | LC_ALL=C grep -c "keeper-rig" )" 0
+## A link is read through to its member's directory; a copy is the member's directory in this tree.
+rigOwnReadable="$rigBundle/magic-coordinator"
+[ -L "$rigWs/.local/agents/members/magic-coordinator" ] || rigOwnReadable="$rigWs/.local/agents/members/magic-coordinator"
 rigAssert "control: readable members hold this workspace's own" \
-	"$( rigMembers readable | LC_ALL=C grep -c "$rigBundle/magic-coordinator" )" 1
+	"$( rigMembers readable | LC_ALL=C grep -c -x -e "$rigOwnReadable" )" 1
 ( . "$rigHere/team-data/AgentsTools.TeamRegistry.include" ; HOME="$rigHome" AgentsToolsTeamMemberIndexWrite "$rigWs" )
 rigAssert "a rebuilt index still ignores the vendor folders" \
 	"$( LC_ALL=C awk -F'\t' '$1 == "magic-coordinator" { print $2 ; }' "$rigIndex" )" "$rigBundle/magic-coordinator"
+## A copy drifts here; a link is never written through, since its far end is the member's own source.
+[ -L "$rigWs/.local/agents/members/magic-coordinator" ] || printf 'rig drift\n' >> "$rigWs/.local/agents/members/magic-coordinator/SKILL.md"
+rigRewriteRc=0 ; ( . "$rigHere/team-data/AgentsTools.TeamRegistry.include" ; HOME="$rigHome" AgentsToolsTeamMemberIndexWrite "$rigWs" ) 2> "$rigTmp/rewrite.err" || rigRewriteRc=$?
+rigAssert "a rewrite keeps each own slot reaching its member, a drifted copy refreshed, and succeeds" \
+	"$rigRewriteRc $( rigSlotReaches "$rigWs/.local/agents/members/magic-coordinator" "$rigBundle/magic-coordinator" ) $( LC_ALL=C grep -c 'real content' "$rigTmp/rewrite.err" )" "0 reaches 0"
 
 echo "-- the resolver, the grants, the tags and the workspace list read the new files --"
 rigAssert "the user-home install registers no workspace: registration is the update's own step" "$( ls "$rigHome/.agents/magic-team" 2>/dev/null | LC_ALL=C grep -c -e directories -e known-workspaces )" 0
@@ -150,9 +166,9 @@ rigAssert "the upsert writes this workspace's own registry: its own row, then th
 rigAssert "and the machine-wide pointers name both, under this workspace's root" "$( LC_ALL=C awk -F'\t' -v r="$rigWs" '$2 == r' "$rigHome/.agents/magic-team/directories.registry" 2>/dev/null | LC_ALL=C grep -c . )" 2
 rigAssert "and no list is written beside the vendor links" "$( [ -e "$rigHome/.claude/skills/.human-owner.workspaces.md" ] && printf yes || printf no )" no
 rigAssert "the resolver switches to the workspace publishing the member's source" \
-	"$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" bash -c '. "'"$rigHere"'/member/AgentsTools.MemberWorkspace.include" ; AgentsToolsMemberWorkspaceResolve keeper-rig --rig' 2>&1 )" "$rigOther"
+	"$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/member/AgentsTools.MemberWorkspace.include" ; AgentsToolsMemberWorkspaceResolve keeper-rig --rig' 2>&1 )" "$rigOther"
 rigAssert "and stays for a member present here" \
-	"$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" bash -c '. "'"$rigHere"'/member/AgentsTools.MemberWorkspace.include" ; AgentsToolsMemberWorkspaceResolve magic-coordinator --rig' 2>&1 )" ""
+	"$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/member/AgentsTools.MemberWorkspace.include" ; AgentsToolsMemberWorkspaceResolve magic-coordinator --rig' 2>&1 )" ""
 mkdir -p "$rigWs/.local/agents" "$rigOther/.local/agents" "$rigTmp/g1/deep" "$rigTmp/g2"
 printf 'a:ws-here:workspace:Edit(/%s/g1/deep/**)\n' "$rigTmp" > "$rigWs/.local/agents/permissions.registry"
 printf 'b:ws-other:workspace:Edit(/%s/g2/*.md)\n' "$rigTmp" > "$rigOther/.local/agents/permissions.registry"

@@ -9,6 +9,7 @@ deliverables: the plan's pieces, each with an owner and a proof
 deliverables: the pieces' order, needs and checks
 deliverables: the plan in the task's tracking document, put up for approval
 runs-at: none
+references: magic-team/reference/rounds-and-conversations.md
 ---
 # magic-team.plan.routine — the actual procedure
 

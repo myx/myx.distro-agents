@@ -87,7 +87,7 @@ rigAssert "and keeps the two answers apart: another run holds it, or this pass's
 
 echo "-- 4. each branch names what it does --"
 rigAssert "another run's branch runs nothing and names the no-action outcome" \
-	"$( rigCountIn "$rigStepText" 'Another run holds it: run nothing, and name the holder. Outcome `no-action`.' )" 1
+	"$( rigCountIn "$rigStepText" 'Another run holds it and is live: run nothing, and name the holder. Outcome `no-action`.' )" 1
 rigAssert "and this pass's own run's branch runs the round" \
 	"$( rigCountIn "$rigStepText" 'run the round, per the round' )" 1
 

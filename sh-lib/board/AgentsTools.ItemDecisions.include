@@ -898,7 +898,7 @@ AgentsToolsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be e
 		roJson="$roJson,\"context\":$( AgentsToolsDecisionJsonText "Board item $roItem. The decision to drop: $8" )"
 		roJson="$roJson,\"understood\":$( AgentsToolsDecisionJsonText "$4" )"
 		roJson="$roJson,\"source\":$( AgentsToolsDecisionJsonText "${5:-the strike $1 asks on $roTitle}" )"
-		roJson="$roJson,\"will_do\":$( AgentsToolsDecisionJsonText "Mark that decision struck on the task with this reason, naming you and the time. Nothing is deleted. A no keeps it." )"
+		roJson="$roJson,\"will_do\":$( AgentsToolsDecisionJsonText "Mark that decision struck on the task with this reason. Nothing is deleted. A no keeps it." )"
 	elif [ "$3" = review ] ; then
 		roJson="$roJson,\"question\":$( AgentsToolsDecisionJsonText "Which of these unconfirmed decisions on $roTitle stand?" )"
 		roJson="$roJson,\"context\":$( AgentsToolsDecisionJsonText "Board item $roItem. No line below has a confirmed readback behind it. Each line carries the action proposed for it: confirm keeps it as yours, prune strikes it, and re-ask strikes it and asks its text again." )"
@@ -913,7 +913,7 @@ AgentsToolsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be e
 		if [ -n "$roEscalate" ] ; then
 			roJson="$roJson,\"will_do\":$( AgentsToolsDecisionJsonText "Once you confirm it, it goes to the $roEscalate to decide, since you do not hold the rights over this task. Nothing is recorded before that. An edit sends your words instead. A no ends it here." )"
 		else
-			roJson="$roJson,\"will_do\":$( AgentsToolsDecisionJsonText "Record it on that task as a $3, naming you and the time. An edit records your words instead. A no records nothing." )"
+			roJson="$roJson,\"will_do\":$( AgentsToolsDecisionJsonText "Record it on that task as a $3. An edit records your words instead. A no records nothing." )"
 		fi
 	fi
 	roJson="$roJson,\"wait\":$7}"

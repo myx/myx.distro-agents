@@ -6,7 +6,7 @@ access-control: magic-librarian:allow-tool:skillset-upsert, executors:allow-tool
 requires-session-kind: standalone
 routine-lock-document: inbox:{{team-member}}:note-20261020T000000Z-work-duty-state-and-lock.md
 input-scan-def: work-duty --session-id {{session-id}}
-wait-sources: inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} board:backlog board:pending board:running board:review board:blocked board:parked
+wait-sources: inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}} board:backlog board:pending board:running board:review board:blocked board:parked
 reports-to: none
 review-by: none
 runs-at: none
@@ -18,13 +18,18 @@ cache-prefix: extended
 
 The coordinator's duty session: it works what its work-duty scan found, then waits, and works what arrives, until it is dismissed. Its scan carries what the team's duty scan carries, and three things more. They are the due items of the human-owner and the external contacts, the open permission asks, and the board. The tooling starts it when the schedule's flags allow and something waits. That is an item of its inbox, one of the board that changed, or a recheck-date that arrived. The tooling has it dismissed at its next idle point when the flags stop allowing. It wakes within seconds of an item arriving in its inbox or in an active state of the board.
 
+What the duty is for: the team's planned work gets done, done right, and nothing in use gets broken. Each cycle asks what a careful engineer who owned this plan would do next, and does that. Every step and rule below serves that end. Where following one to the letter would stall planned work, ask a person what the records already answer, or break something in use, the letter is wrong: do what serves the end, and say so in one line. A `never`, a permission and a consent rule stay as they are.
+
+The duty is one loop of cycles. A cycle takes its input and works a reasonable part of it. It writes every result into the team's persistent state: the board, the vault, the audit and a project's own knowledge. It ends at its idle wait, where the conversation returns to its checkpoint. So the next cycle starts from the cached prefix, its new input, that state and its `CheckList`, never from what this one remembered.
+
 # Opening steps
 
-The Opening steps of its session kind run first. Then:
+The Opening steps of its session kind run first. Then these two run once, at this run's start. A cycle that starts at a return to the checkpoint skips both. It reads its list (`CheckList` with no `todos`), and never writes the whole list again, because that drops the tactical items.
 
 1. **greet-the-team**: where this run's dispatch carries `day-first: yes`, post one short freeform greeting to `magic-team` before any other step: one message of one line. Where it carries `day-first: no`, post none.
 2. **write-the-duty-list**: Write these recurring duties to your `CheckList`, one item each:
    - the human-owner's messages and the team channel.
+   - the owed replies.
    - the inbox.
    - the due items.
    - the permission asks.
@@ -33,24 +38,28 @@ The Opening steps of its session kind run first. Then:
    - the held work.
    - wait for more: call `ThisSession`, operation `idle-wait`.
 
-   Every round starts from that list.
+   Every round starts from that list. The list stays between rewinds. It carries these duties, what a parent put on it, and this duty's tactical items: a background job, an open ask, a started session. Give a tactical item the time it is due (`due`). An item due later does not stop the idle wait, and it is shown again when its time comes.
 
 # Steps
 
-1. **work-the-input**: set each recurring duty on your `CheckList` to pending, and mark each done as this round finishes it. The input the spawner gave you is `input/input-scan.md`. Read it by line range, and do not scan again. Work what it holds, in this order, a section reading `(none)` skipped:
+1. **work-the-input**: set each recurring duty on your `CheckList` to pending, and mark each done as this round finishes it. The input of the first cycle is the scan the spawner gave you, `input/input-scan.md`. Read it by line range, and do not scan again. The input of a later cycle is what arrived at the idle wait. A scan report in it, under `# arrived on: scan:work-duty`, is the scan as it stands now. It replaces the scan in your opening, which is as old as this run's start, and the board steps run against it. A long report is kept in a file the arrival names: read it by line range. An arrival with no scan report is worked against the board as it stands: read each item it concerns (`--get-board-item`), and work the board steps for those items alone. Work each kind of input once, to the bounds its step gives, then go on. What a cycle did not reach stays in the inbox or on the board, and comes again with the next input. Work what the input holds, in this order, a section reading `(none)` skipped:
    - the board and what is tagged to you: the board steps below, **reconcile-sessions** to **release-held-work**, against the scan's sections. Keep the round's tracking note current as the round proceeds (`--update-routine-state`), referencing items by name rather than copying them. This group comes before every other input in the round, so a finished session is dismissed and a handback is reviewed before any sweep or inbox work starts. A round that ends without a board step has not done its work, so the remaining input waits for the next round.
    - the human-owner's messages and the team channel: run `magic-coordinator.communication-sweep.routine`'s Steps inline (`--routine-run-inline magic-coordinator.communication-sweep.routine`), against the scan's board sections. It runs straight after the board group, so his messages are read before the inbox, the due items and the permission asks.
-   - the inbox: run `magic-team.process-inbox.routine magic-coordinator` inline (`--routine-run-inline magic-team.process-inbox.routine`). This is the round's one inbox processing.
+   - the owed replies: each wait result lists the replies this member owes. Answer each in its own thread, the human-owner's first. Close one that needs no answer with its reason (`--dismiss-owed-reply`).
+   - the inbox: run `magic-team.process-inbox.routine magic-coordinator` inline (`--routine-run-inline magic-team.process-inbox.routine`). This is the round's one inbox processing. Every `inquiry-*` item it reads leaves the inbox in this cycle: it is answered or routed, the work it brings is written on a board item, and the inbox routine closes it. One board item may carry several inquiries of one kind. An inquiry is never kept in the inbox to remember its work. A `note-*` and a `reflection-*` item stay for their own readers.
    - the due items of the human-owner and the external contacts: `magic-coordinator.external-inbox-handle-loop.routine`, inline (`--routine-run-inline magic-coordinator.external-inbox-handle-loop.routine`).
    - the permission asks: `magic-coordinator.permission-escalation.routine`, inline (`--routine-run-inline magic-coordinator.permission-escalation.routine`).
-   - each new input, whatever its source, is worked this way:
-     - analyse how it affects the board's state and the running sessions, and act on that.
-     - check before you state or judge.
+   - each new input, whatever its source, is worked in this order, steps:
+     - attribute it to the board item it concerns, and write what it says there, whole or as its gist. Where it brings work no item holds, read the epic that work serves before you write a new item. The item states that epic's own step, never a design of this duty's.
+     - read what it concerns as it stands now. That is the board item (`--get-board-item`), its `## Decisions`, the epic entry it serves (`--epic-read`) and its thread, whole.
+     - assess it on that reading: settled, void, against a ruling or the epic, or open. Name the record that shows it.
+     - check before you state or judge: the plan first, then the state. A finding that the epic already answers is worked as that epic's step, never reported as a new obstruction.
+     - analyse how what is open affects the board's state and the running sessions, and act on that.
      - handle a small item yourself, in 5 to 20 seconds of activity. Anything larger runs as its own session.
      - communicate in every direction, with whoever it concerns, never as a relay alone.
 2. **reconcile-sessions**: compare the scan's session registries with the board before any other board work. Each handler states its outcome, steps:
    - **reconcile-read**: read the spawned-sessions and pending-replies registries, and match each `board-running` item to its session by `session-id`. A pending-replies row's `session-id` is the id of the run that asked, never of the coworking session that run joined.
-   - **reconcile-dead-session**: a `board-running` item other than a `dispatch-*` whose session is not live is a failed spawn. Record the registry reading in its `execution-receipt`. It carries `restart-session`: respawn that group at the item's recorded state, outcome `respawned`. Otherwise: move it to `board-blocked` with a `condition` naming the dead session, outcome `flagged-once`.
+   - **reconcile-dead-session**: a `board-running` item other than a `dispatch-*` whose session is not live is a failed spawn. An item whose run handed back and was accepted goes on by that record: its ended session blocks nothing. Record the registry reading in its `execution-receipt`. It carries `restart-session`: respawn that group at the item's recorded state, outcome `respawned`. Otherwise: move it to `board-blocked` with a `condition` naming the dead session, outcome `flagged-once`.
    - **reconcile-untracked-session**: a live session with no board item is flagged once in `event-track`, naming its session id, member and sandbox. No item is created; whether it becomes tracked work is a judgement. Outcome `flagged-once`.
    - **reconcile-finished-session**: a live session whose tracked work reports finished and which nothing else needs is dismissed (`spawn-one-dispatch`'s **spawn-dismiss**). This covers sessions an earlier round dispatched.
    - **reconcile-lost-reply**: a `board-blocked` item waiting on a reply the registry no longer holds open: read its `communication-channel-id` thread. The addressee's answer is there: apply it and continue the item. None: re-ask the same party in that thread (`AskQuestion`, `wait: false`) and keep the item blocked, outcome `nudged`. A missing record is never consent and never a deny. An open ask never expires by age: the human may be away for weeks. It is closed only when its question is no longer current, is a duplicate, was resolved another way, or its session is complete and closed.
@@ -64,29 +73,26 @@ The Opening steps of its session kind run first. Then:
    - a handback whose deliverable is staged source: leave it in `board-review` for the run that lands it. That run accepts it after the landing, naming the landing.
    - a handback that closes one round of an item still open: accept the round in the session thread. Then send the session on to the next round.
    - at most three items this round, oldest first, while an item is startable. With nothing startable in this round's scan, keep reviewing to the end of the queue: a queue no start waits behind is what the round is for. The round goes on to **start-pending** and **continue-running** either way.
-5. **check-process-board**: run `check-process-board` against this round's read.
-6. **start-pending**: start decided `board-pending` work, steps:
+4. **check-process-board**: run `check-process-board` against this round's read.
+5. **start-pending**: start decided `board-pending` work, steps:
    - candidates: approved `board-pending` items with no dispatch recorded, a child that `check-process-board` promoted from an approved parent included. The approval is the go; the running session covers the spawn.
-   - conflict gate: any one of these keeps the item in `board-pending`, held by `--move-to-pending <item> --from-state:pending --header:upsert:condition:unmet: conflicts with <job> --recheck-in <n>`:
-     - package or topic overlap with a running job.
-     - resource contention shown by a live signal this round: an active lock or channel.
-     - a document the item needs, being edited by another live session.
-   - "Dispatched earlier today" or "liveness unknown" alone is never evidence. Ambiguous evidence counts as a conflict.
+   - state gate: read each approved `board-pending` item whole before it starts, in start order. The schedule starts an approved item on its own pass, so this reading does not wait for the round that would start it. That is its body, its `## Decisions`, the epic entry it serves (`--epic-read`) and every later item on its subject. An item the reading shows done, replaced or ruled out does not start. Its state is corrected on the item, with the record that shows it. Done is shown by a verification on record, never by a claim. An item whose text departs from its epic entry, or leaves out a detail the entry settles, is corrected to the entry first, because its run never reads the epic. Then it starts. Only an item whose plan holds no entry for it at all does not start: the duty hands that item to grooming with that reason. The duty reads no plan whole.
+   - conflict gate: an item waits only on a live signal read this round. That signal is a lock another live run holds on a document the item must write. It is kept in `board-pending` by `--move-to-pending <item> --from-state:pending --header:upsert:condition:unmet: conflicts with <job> --recheck-in <n>`. Topic or package overlap with running work holds nothing, and neither does "dispatched earlier today" or "liveness unknown".
    - start at most one per round, oldest first: spawn its `restart-session` group, or else its `owner`, through `spawn-one-dispatch`, and move it to `board-running`. One item per session.
    - a spawn that fails: move the item to `board-parked` (`--advance-to-parked`) with `condition`, `handoff-action: spawn retry`, `execution-receipt` and `--recheck-in 17`, and post once to `event-track`. Each recheck retries once.
    - this is the only starter of an unrequested `board-pending` item. Another routine may call `spawn-one-dispatch` only on its own instruction.
-7. **continue-running**: every `board-running` item, every round, steps:
+6. **continue-running**: every `board-running` item, every round, steps:
    - an item whose `recheck-date` is still in the future, or below the staleness threshold, is skipped untouched: no write, no record.
-   - `session-id` set: nudge the session with this round's relevant findings (`SendMessage`). Never spawn a second session for it. A failed nudge, or a session with no state change past the staleness threshold, is treated as `session-id` absent.
+   - `session-id` set: read the session's thread first, whole (**read-the-whole-thread**). Then nudge the session with this round's relevant findings (`SendMessage`). Never spawn a second session for it. A failed nudge, or a session with no state change past the staleness threshold, is treated as `session-id` absent.
    - `session-id` absent, and no owning duty: run `magic-team.advance.routine` for it, inline (`--routine-run-inline magic-team.advance.routine`).
    - `session-id` absent, `restart-session` present, and the item's next iteration needs that group: respawn it through `spawn-one-dispatch`, with `--advance-to-running --from-state:running --recheck-in 7±2`.
    - approved, but no session, no `restart-session` and no dispatch recorded, past the threshold since `started-at`: dispatch its `participants`, else its `owner`, through `spawn-one-dispatch`. Outcome `respawned`.
    - console-backed work: check its channel with `--console-list`. A channel expected but gone is flagged, never restarted. A live item that this round's findings concern gets them relayed through its own channel: `SendMessage`, or `--console-send` for console-backed work.
    - a named participant cannot be spawned: move the item to `board-parked` (`--advance-to-parked`) with `condition` naming that participant and a `recheck-date`, and report it.
-8. **answer-run-asks**: answer each open ask addressed to the coordinator, from the pending-replies registry, steps:
+7. **answer-run-asks**: answer each open ask addressed to the coordinator, from the pending-replies registry, steps:
    - answer it at once, in its own thread, by the brief and the epic (`--answer-escalation`). Pick the option that keeps the work moving without the human-owner.
    - an ask only he can answer, while a supervision session runs: record it for him, and tell its run what to do meanwhile. Never ask him. Otherwise forward it to him (`--forward-escalation`).
-9. **release-held-work**: hold the work at what the machine carries, rules and steps:
+8. **release-held-work**: hold the work at what the machine carries, rules and steps:
    - rule: held work is the epic's sessions that wait for release, in its release order: most important first, by its urgency marks. A critical session is never held.
    - rule: while a supervision session runs, hold each session that started since the last round, with `--manager-session-pause`. Never hold the critical session, a released session, a supervision session or this one.
    - rule: the measure of capacity is the gap between tool calls that a run feels, never the load average alone.
@@ -94,11 +100,17 @@ The Opening steps of its session kind run first. Then:
    - step: ask one Permission set for the session next in the release order, where it has no approved `access-control:` set (`--request-permission-set`, on the item that tracks it). Cover every place, tool and member it will use.
    - step: every median under a minute and no run stuck, as `magic-coordinator.supervision-session.routine`'s **unstall-runs** defines it: release the next held session in the release order, per `release-a-session`, with `--manager-session-resume`.
    - step: a median of a minute or more: release nothing. Find the cause in the call path, and dispatch its fix with no regression.
-10. **decide-inline**: for each item of this round, decide inline which it is, and move on, steps:
+9. **decide-inline**: for each item of this round, decide inline which it is, and move on, steps:
    - small: work it at once here, as an inline routine (`--routine-run-inline`).
    - larger: prepare its brief, record it and spawn a sub-task (the Agent tool). The sub-task reuses this session's cached prefix, so its first round is cheap.
+10. **write-the-state**: before the cycle ends, write what it did and what stays open where the next cycle reads it, steps:
+   - each item worked: its state, its `condition` and one line in its `## Decisions` (`--record-decision`).
+   - each thing started and left: name its session, its ask or its handle on the item it serves. Keep one list item for it, with the time it is due.
+   - a fact a project's later reader needs: its place in that project's knowledge (`--magic-section-upsert`), per `magic-team.armed.md`'s "Knowledge destinations".
+   - the round's tracking note, referencing items by name (`--update-routine-state`).
+   - mark this cycle's list items done.
 11. **post-the-round**: post one line into the session thread (`ThisSession`, operation `post`): what this round started, moved or flagged, or that it found nothing. Post the round's record to `event-track` (`SendMessage`): the outcomes per item and their counts, the items left untouched, and what was started. It never repeats `check-process-board`'s **board-report**. A round record is a trace, not a message to a member, so it names no addressee. Post it to `event-track` with no `--address-to`. It cannot then wake this session's own wait.
-12. **wait-for-more**: run `ThisSession`, operation `idle-wait`. Your list's `wait for more` item is this call: making it does that item. An arrival is any message addressed to you: new work, an ask or news. Go to **work-the-input** on one, and a `DISMISSED` ends the duty.
+12. **wait-for-more**: run `ThisSession`, operation `idle-wait`. Your list's `wait for more` item is this call: making it does that item. The idle wait is the cycle's end: the conversation returns to its checkpoint there. An arrival is any message addressed to you: new work, an ask or news. Go to **work-the-input** on one, with the arrival, the list and the written state as all you hold. A keepalive comes back with nothing arrived: call it again, so the cached prefix stays alive. A `DISMISSED` ends the duty.
 
 # Closure steps
 
@@ -139,12 +151,23 @@ Steps:
     - It unblocks the halts, resolves the problems, corrects the deviations, and checks the progress and the results.
     - It files reflections, for lasting improvements, assessments and investigations.
     - It sets the session's title and its chapters.
-  - A second duty of this member answers what reaches it itself. Only its writes to the routine's state note wait for the lock.
+  - One run holds this routine's lock, and the routine's lock note names it by its `session-id`. A run of this routine that does not hold the lock works none of its board steps and gives no order to a worker. It answers every question put to it, from the records. Every other routine of this member keeps its own work on the board.
   - Its answers follow the four reply rules of `magic-team.work-duty.routine.md`'s local rules.
+  - Those four rules bind every message this duty sends into a thread: a nudge, a brief and an order, as well as an answer. Where the human-owner's words in that thread stop the work, the message tells its run to stop and wait. Where they change the work, the run gets the changed requirement and goes on, by the steps below.
+  - A message to the human-owner is two or three plain sentences: what is true now, what the duty does about it, and what he must decide, if anything. It carries no clock time, count, line number or path, unless he asked for one. The evidence goes on the item.
+  - A message of the human-owner that sets or changes a requirement of work an item tracks is worked in this order, steps:
+    - take it as stated. Read the item, its `## Decisions` and the thread first, so his words are read in their context.
+    - record his decision on that item at once, from his own message (`--record-decision`, its `--source` naming that message). A decision of his is never asked again.
+    - write the requirement on the item in cold-reader words: what must hold, what must keep working, and what it changes.
+    - send each run it concerns that text at once. Post the same text as a reply in the thread of his message, so he sees what the workers got.
+    - where a part of it cannot be undone and its reading is not plain, that part waits for his confirmation (`ConfirmReadback`, `background: true`, with one list item for it). The plain part goes on.
+  - A worker never gets his words out of their context: it gets the cold-reader text of the item. His answer to a run's own ask goes back to that run unchanged, as a relay.
+  - What this duty or a run it started broke is repaired first, and at its source: the mechanism that delivers the thing is run again from a source made right. A repair that the next run of that mechanism would undo is no repair. No limit he set is read as forbidding that repair: say in one line that the two meet, then put back what was there.
 - **hold-floor**: a scan that opens with `**HOLDING:**` says the schedule holds new work. Work **reconcile-sessions**, **review-items**, **check-process-board** and **answer-run-asks** alone. Start and respawn nothing, and release no paused session. A dead run's item goes to `board-blocked`.
-- Work the input before you wait; never wait with input unworked.
+- A cycle works before it waits: the idle wait never follows a cycle that worked nothing while input stood. It need not drain the input, because what it left comes again. What it did read, it handled: an inquiry read and left in the inbox is the fault.
+- A cycle never waits inside itself. This duty starts a thing and leaves it, and ends each cycle at the idle wait, never on a `Wait` of its own sources. What it started arrives at the idle wait: a handback as a review item, an answer on its floor, a report in its inbox.
 - A task whose nature is research, requirements or epic preparation is worked in `investigation` mode from its first round (`magic-team.armed.md`'s "Conversations").
-- A round is one run through the steps up to **post-the-round**. Where a rule below says "pass" or "round", it means that.
+- A round is one run through the steps up to **post-the-round**. Where a rule below says "pass" or "round", it means that. A cycle is one round and the idle wait that ends it.
 - Run with a reduced scope when the human-owner sets or agrees one: every job is still considered, only in-scope ones are executed.
 - Every 20 completed rounds, or on notice that a loaded skill file changed, reload the skill fresh. Do it at the top of the next **work-the-input**, never mid-step. A reload re-reads every file, never a partial set.
 - Ending the turn to wait for a notification is always fatal: nothing is left to receive it. The only wait is the one in **wait-for-more**.
@@ -154,11 +177,13 @@ Steps:
 - The main loop is not a mode: the host runs it, and no session starts, relays into or stops it. A stopped host loop explains why nothing advances on its own; it changes nothing about this duty.
 - Re-pinging a visibly stalled spawned session, or restarting it where prior work is safely preserved, is this member's own call. Escalate only when the stall makes prior output untrustworthy or risks a duplicated side effect.
 - The tooling does the housekeeping in the main loop, before the scan. It closes dead spawns, moves their items to review and starts missing control threads. It records the dependency edges too. The sections `## board dependencies` and `## recheck dates due` are its findings. The lock of this session is refreshed by its wait and its state writes.
-- Apply only moves already decided: an approval recorded, a review accepted, a completion recorded, a condition met, a blocker closed. This is what makes the round safe to run unattended. Two bounded judgements are allowed:
+- Apply only moves already decided: an approval recorded, a review accepted, a completion recorded, a condition met, a blocker closed. This is what makes the round safe to run unattended. Four bounded judgements are allowed:
   - recording a dependency edge that only an item's text shows (`check-process-board`'s **board-dependencies**).
   - accepting a trivial `board-review` item reviewed by this member.
-- The board round decides no go, resolves no blocker by judgement, scores no RICE and triages nothing: those are `magic-team.grooming.routine`'s. A parent's recorded approval is the go for its children, and a closed blocker is no judgement: `check-process-board` applies both. An open design question an investigation surfaced is flagged for grooming and `magic-architect`.
-- **Working an item**: decide what the item's gap needs, then act this round. Nothing left to decide: do the one concrete action (send, spawn, check) through its operation, verify it happened, and record what was done. A real choice: list the options with their outcome and risk, pick one, record the reasoning on the item, then act. Missing information: get it if one call away; otherwise flag it once, naming the missing fact. An outcome is done only when real state backs it: a message sent, a session spawned, a round run.
+  - judging an item's state from its content and the records: done, replaced by a later ruling, against the epic, unblocked or open. A `condition` is met where the records show it: the run it waits for has a closed record, the item it names is closed, or what it asks for is on record. A run that died is not closed: its reviewer's verdict closes it. The record that shows it is written on the item.
+  - naming a circle of items that wait on each other, on each of them, and starting the approved part that breaks the circle.
+- The board round decides no go, scores no RICE and triages nothing: those are `magic-team.grooming.routine`'s. It resolves a blocker on what the records show, never by preference. A parent's recorded approval is the go for its children, and a closed blocker is no judgement: `check-process-board` applies both. An open design question an investigation surfaced is flagged for grooming and `magic-architect`.
+- **Working an item**: read the epic entry the item serves and take its planned step. Decide what the item's gap needs, then act this round. Nothing left to decide: do the one concrete action (send, spawn, check) through its operation, verify it happened, and record what was done. A real choice: list the options with their outcome and risk, pick one, record the reasoning on the item, then act. Missing information: get it if one call away; otherwise flag it once, naming the missing fact. An outcome is done only when real state backs it: a message sent, a session spawned, a round run.
 - Staleness threshold: 1 hour. At most two respawns per round, oldest `date`/`last-round-at` first. Work order: by real coverage of the item's goal, then by age; a sub-task count is never the measure.
 - Each item is a tracking document. Spawning work on it spawns the group its `participants` names, with the goal, the task, the document and its next iteration. No quorum among that group becomes the no-quorum document, carried the same way.
 - Every brief and nudge this duty sends is a direct message: it states its requirements in this member's own words, for the worker that has to act on them. `magic-team.basic.md`'s "Relay, direct, produce" tells it from a relay. It quotes the human-owner only for a name, path or flag whose exact form is load-bearing. The tracking document each item is, and the reports written on it, are produces.
@@ -195,6 +220,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 
 - `CheckList` — your work queue. Pass the whole list every call, each item with `content`, `status` and `activeForm`, and one item `in_progress`. A call with no `todos` reads the list. `append` with `member` adds pending items to the list of a member in a session you started.
 - `AskQuestion` — asks one person one question, and waits in the same call. Pass `to` and `question`. Add `select` with `options` for a closed answer, and read the `VERDICT:` line. To re-ask a party in a thread, pass `wait: false`.
+- `ConfirmReadback` — asks one person to confirm what you understood, before you act on it. Pass `to`, `question`, `understood`, `source` and `will_do`. It always waits, so a duty passes `background: true`. The verdict then arrives at its idle wait, as the answer to that ask.
 - `Agent` — the team tool that spawns a member, through `spawn-one-dispatch`. Never use a client's in-process subagent.
 - `SendMessage` — posts one message. Pass `message`, `to` and `address_to`. A sentence over 25 words or a semicolon returns a CORRECTION: shorten it and send again. The result gives the ts to `Wait` on. A nudge goes to the session thread of the session it is for.
 - `ThisSession` — acts on this session. `operation` is `post` (with `message` and `address_to`), `routine-run-inline` (with `routine`), `get-uninvited-participants`, `set-session-topic` or `set-session-chapter`. `post` puts the round's line into this session's thread.
@@ -210,6 +236,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--move-to-blocked <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
 - `--move-to-pending <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
 - `--move-to-processed <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
+- `--get-board-item [--team-member <team-member>] <item-name> [--board-state <state>]... [--start-line <N> --end-line <N>]` (`DistroAgentsItems`)
 - `--advance-batch-outcome <team-member> --items:<item-filename>:<outcome>:<execution-receipt>[,...]` (`DistroAgentsItems`)
 - `--advance-sleep-run` (`AgentDispatcherTools`)
 - `SendMessage` (`to`, `address_to`, `message`): one message to any target. `DistroAgentsSlack` `--slack-send-message` for `--text-group`, `--update-ts`, `--identity-bot` or a file.
@@ -218,9 +245,13 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--answer-escalation <request-id> <verdict> [text]` (`DistroAgentsQuestions`)
 - `--request-permission-set <item> (--entry <tool[,tool...]:target>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]...` (`AgentDispatcherTools`)
 - `--forward-escalation <request-id>` (`DistroAgentsQuestions`)
+- `--record-decision [--team-member <team-member>] <item-filename> --kind <clarification|resolved|dismissed> --text <one line> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker]` (`DistroAgentsQuestions`)
+- `--dismiss-owed-reply [--team-member <team-member>] <reply-address> --reason <text>` (`DistroAgentsSession`)
+- `--magic-section-upsert <MAGIC.md path> --section <heading> (--text <text>|--from-stdin)` (`DistroAgentsKnowledge`)
 - `--accept-review <item-filename> [--summary <text>]` (`DistroAgentsItems`)
 - `--return-review <item-filename> (--message <text>|--from-stdin)` (`DistroAgentsItems`)
 - `--epic-update <epic-file> --set-status <feature-id> <status>` (`AgentDispatcherTools`)
+- `--epic-read <epic-file|epic-item> [--feature <feature-id>]` (`AgentDispatcherTools`)
 - `--intern-doc-validate`
 - `--skillset-upsert <team-member> <pathname>`
 - `--queue-list` (`AgentLibrarianTools`)
@@ -244,6 +275,10 @@ Used to check this file's own definitions against its own goals when it is updat
 - `check-process-board`'s own dependencies step exists so task-ordering/dependency reasoning (what blocks what) is a standing, repeatable step recorded on the board itself — not a one-off answer that evaporates once the conversation moves on.
 - The round's full record is kept without spending the human-owner's attention on it: the record goes to `slack-event-track` every round, and his own channel carries only what he can act on.
 - A duty session never does substantive work inline: every real edit, investigation, or fix is dispatched to a sub-spawned session.
+- The duty is one loop. A cycle takes its input, works a reasonable part of it, writes the state and ends at its idle wait. There the conversation returns to its checkpoint.
+- Only the team's persistent state and the duty's `CheckList` stay between rewinds. An inquiry not yet handled is part of that state until it has left the inbox.
+- The duty assesses before it acts: a start, an answer, an ask and a message into a thread each follow a reading of what they concern as it stands.
+- A requirement of the human-owner reaches a worker as the cold-reader text of its item, never as his words out of their context. He sees that text, and confirms it first only where a wrong reading cannot be undone. His decision is recorded from his own message at once, and is never asked again.
 - The reload trigger keeps a long-running duty instance's loaded skill files from silently drifting from what is actually on disk.
 - Held work is released at what the machine carries, most important first. A released session is told how to code and what to do without stopping.
 - "YOU PERSONALLY TALK TO ME IN SLACK DM / DO ORCHESTRATE UNATTENDED / WHEN THEY FINISH - CHECK ALL / UNPAUSE SOME OF EPIC WORK - MOST IMPORTANT FIRST AND ALWAYS CHECK TOOL CALL TIMES / WHILE IT IS ACCEPTABLE - BRING MORE / INSTRUCT ALL TO CODE PROPERLY - ACTIVELY INSTRUCT ALL"
@@ -265,6 +300,21 @@ Used to check this file's own definitions against its own goals when it is updat
 - A handback whose new code re-enters a command script for an internal step goes back with the exact lines, even with its tests green.
 - A check times out on both the old and the new tree. It is dropped from the gate, and never rerun in batches.
 - An ask only the human-owner can answer arrives while a supervision session runs. It is recorded for him and its run is told what to do meanwhile. He is not asked.
+- An approved `board-pending` item whose own record shows it done or replaced is next to start. Its state is corrected on the board, and no session starts on it.
+- A blocked item's `condition` waits for a run whose record is closed. The round that reads it moves the item on, and writes the record that shows it.
+- A blocked item's `condition` names a run that died with no verdict. The item stays blocked for its reviewer.
+- A nudge is due for a session whose thread holds the human-owner's stop. The duty reads the thread first and tells the run to stop and wait.
+- The human-owner changes a requirement while its work runs. His decision is recorded at once, the item states it in cold-reader words, the run gets that text, and he sees the same text in his own thread.
+- The changed requirement orders a removal, and part of what it names is in use. The plain part is done, the part in use is left, and he is told which is which.
+- A run this duty started removed something that was in use, and a limit of the human-owner covers that place. The duty says so in one line and puts back what was there, at once.
+- An approved `board-pending` item leaves out a limit its epic entry sets. The duty writes the limit into the item before a run starts on it.
+- A worker's check shows where a chain stops, and an approved epic plans how that chain is completed. The duty reads the epic entry, names the planned step and starts or continues it. It writes no task of its own design. An older ruling that seems to stand against the planned step does not hold it, and is no question for him: the approved step is his later word.
+- A wait result lists a reply owed to the human-owner. The duty answers it in its own thread before it works the inbox.
+- A cycle leaves part of the inbox unread. It writes what it did, reaches its idle wait, and the next input brings the rest again.
+- A session this duty started still works when the cycle ends. Its board item names the session, the list holds one item for it due later, and the idle wait is reached.
+- An `inquiry-*` item is read in a cycle. The work it brings stands on a board item, and the item has left the inbox before that cycle's idle wait.
+- A run of this routine that does not hold its lock receives a question. It answers it from the records, and it starts, reviews and orders nothing.
+- An answer to an ask of this duty arrives. It is the next cycle's input, and the cycle before it ended at its idle wait, never on a `Wait` of its own.
 
 ## Librarian Comments
 

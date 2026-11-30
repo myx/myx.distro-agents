@@ -9,6 +9,8 @@
 ## caller, by the MOVED records. Run as: LC_ALL=C awk -f AgentsEpicCheck.awk <file>
 ## Prints tab-separated records: `ROW <line> <rule> <text>` for a fault, `MOVED <line> <epic file> <feature id>` for each moved item,
 ## `CHECK <line> <done id> <check name>` for each check a Done line names. The caller finds the check's file.
+## `STEP <line> <id> <title> <status> <owners> <open ids>` for each feature still standing (status: its `Status:` text, else its `State:` text, else `open`;
+## `-` for no owner and for no open item), and one `STEPDONE <count>` at the end, the `## Done` lines. The scan that reads an epic's open steps takes them; the validator's caller takes no note.
 ##
 ## The rules:
 ##   epic-title        the line the epic opens with is not `# <title>`, or a second level-1 heading stands
@@ -50,6 +52,24 @@ function noteMoved(lineNo, textIn,   movedSeg, movedAt) {
 	return 1 ;
 }
 
+## The names an owner line or an item gives: after `Owner: ` up to the first period, else after `owned by `; empty where it names none.
+function ownerNames(textIn,   namesText) {
+	if (match(textIn, /[Oo]wner: [^.]*/)) namesText = substr(textIn, RSTART + 7, RLENGTH - 7) ;
+	else if (match(textIn, /owned by [^.]*/)) namesText = substr(textIn, RSTART + 9, RLENGTH - 9) ;
+	else return "" ;
+	gsub(/^ +| +$/, "", namesText) ;
+	return namesText ;
+}
+
+## The list of names with the comma-separated names added that it does not hold yet.
+function addNames(listText, namesText,   partCount, partIdx, partName) {
+	partCount = split(namesText, partName, /, */) ;
+	for (partIdx = 1 ; partIdx <= partCount ; partIdx++) {
+		if (partName[partIdx] != "" && index(", " listText ",", ", " partName[partIdx] ",") == 0) listText = listText (listText == "" ? "" : ", ") partName[partIdx] ;
+	}
+	return listText ;
+}
+
 ## The open item that just ended: its owner stands anywhere in its own block.
 function closeItem() {
 	if (inItem && !itemOwned) itemsWithoutOwner++ ;
@@ -62,6 +82,7 @@ function closeFeature() {
 	if (featureId == "") return ;
 	if (!featureOwnerLine && itemsWithoutOwner > 0) row(featureLine, "epic-owner", featureId " has no owner line, and " itemsWithoutOwner " open item(s) name no owner") ;
 	if (itemCount == 0 && movedCount == 0) row(featureLine, "epic-empty", featureId " holds no open item and no moved item: a closed item goes to ## Done") ;
+	printf "STEP\t%d\t%s\t%s\t%s\t%s\t%s\n", featureLine, featureId, featureTitle, (featureStatus != "" ? featureStatus : (featureState != "" ? featureState : "open")), (featureOwners != "" ? featureOwners : (itemOwners != "" ? itemOwners : "-")), (openIds != "" ? openIds : "-") ;
 	featureId = "" ;
 }
 
@@ -100,6 +121,8 @@ $0 ~ /^## / {
 	if (headingRank == 4 || headingRank == 5) {
 		featureId = $0 ; sub(/^## /, "", featureId) ; sub(/ .*$/, "", featureId) ;
 		featureLine = FNR ; featureOwnerLine = 0 ; itemCount = 0 ; movedCount = 0 ; itemsWithoutOwner = 0 ;
+		featureTitle = $0 ; sub(/^## [^ ]*/, "", featureTitle) ; sub(/^ - /, "", featureTitle) ; sub(/^ +/, "", featureTitle) ;
+		featureStatus = "" ; featureState = "" ; featureOwners = "" ; itemOwners = "" ; openIds = "" ;
 		if (featureId in featureSeen) row(FNR, "epic-feature", "the id " featureId " stands twice, first at line " featureSeen[featureId]) ;
 		else featureSeen[featureId] = FNR ;
 	}
@@ -115,6 +138,7 @@ firstSection == 0 {
 inDone {
 	if ($0 !~ /^[ \t]*$/ && $0 !~ /^- S[0-9]+(\.[0-9]+)?: ./) row(FNR, "epic-done", "the line is not `- <id>: <what holds now>`") ;
 	else if ($0 ~ /^- S[0-9]+(\.[0-9]+)?: /) {
+		doneCount++ ;
 		doneId = $0 ;
 		sub(/^- /, "", doneId) ;
 		sub(/:.*$/, "", doneId) ;
@@ -139,16 +163,21 @@ featureId != "" {
 	if ($0 ~ /^[0-9]+\. /) {
 		closeItem() ;
 		if (noteMoved(FNR, $0)) { movedCount++ ; }
-		else { itemCount++ ; inItem = 1 ; itemOwned = ($0 ~ /[Oo]wner:|owned by/) ; itemNo = $0 ; sub(/\..*$/, "", itemNo) ; openItem[featureId "." itemNo] = FNR ; }
+		else { itemCount++ ; inItem = 1 ; itemOwned = ($0 ~ /[Oo]wner:|owned by/) ; itemNo = $0 ; sub(/\..*$/, "", itemNo) ; openItem[featureId "." itemNo] = FNR ; openIds = openIds (openIds == "" ? "" : ", ") featureId "." itemNo ; itemOwners = addNames(itemOwners, ownerNames($0)) ; }
 		next ;
 	}
 	if ($0 ~ /^[^ \t]/) {
 		closeItem() ;
-		if ($0 ~ /Owner:|owned by/) featureOwnerLine = 1 ;
+		if ($0 ~ /^Status: / && featureStatus == "") { featureStatus = substr($0, 9) ; sub(/ +$/, "", featureStatus) ; }
+		if ($0 ~ /Owner:|owned by/) {
+			featureOwnerLine = 1 ;
+			if (featureOwners == "") featureOwners = ownerNames($0) ;
+			if (featureState == "" && match($0, /State: .*/)) { featureState = substr($0, RSTART + 7) ; sub(/[ .]+$/, "", featureState) ; }
+		}
 		if (noteMoved(FNR, $0)) movedCount++ ;
 		next ;
 	}
-	if (inItem && $0 ~ /[Oo]wner:|owned by/) itemOwned = 1 ;
+	if (inItem && $0 ~ /[Oo]wner:|owned by/) { itemOwned = 1 ; itemOwners = addNames(itemOwners, ownerNames($0)) ; }
 	if (noteMoved(FNR, $0)) movedCount++ ;
 	next ;
 }
@@ -163,4 +192,5 @@ END {
 	if (!buildersSeen) row(firstSection > 0 ? firstSection : 1, "epic-preface", "the `Builders:` line is absent before the first section") ;
 	if (!decisionsSeen) row(firstSection > 0 ? firstSection : 1, "epic-decisions", "the section ## Decisions is absent") ;
 	if (doneAt == 0) row(lastH2 > 0 ? lastH2 : 1, "epic-done", "the section ## Done is absent: it is the last section") ;
+	printf "STEPDONE\t%d\n", doneCount + 0 ;
 }

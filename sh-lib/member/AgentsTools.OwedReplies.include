@@ -19,6 +19,7 @@
 ## nor a commit notice (a text that opens with `COMMIT:` in a code mark), nor a review verdict (a text whose first word is accept,
 ## return or reject), which is itself an answer. One message is noted once, by its time stamp as well as its reply address, whatever
 ## conversation id it arrives under. The human-owner's account is never passed over, whatever a cache names it.
+## A noting pass also drops the stored rows whose user is an account it would skip, or the member's own name, and rewrites the store only then.
 ##
 ## The file: schedule/owed/<member>, one line an owed reply: `<epoch>\t<reply address>\t<user>\t<first 120 characters>`.
 
@@ -36,7 +37,7 @@ AgentsToolsOwedRepliesFile(){ ## member -- sets owedFile and makes the folder. r
 
 ## Notes every person's message in the text on stdin (a Wait's arrivals) that is not yet owed. Never fails.
 AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
-	local owedFile owedNow="${2:-}" owedNew owedSkip="" owedOwner="" owedIdFile owedIdAt owedId owedRowMember owedRowId owedRowRest
+	local owedFile owedNow="${2:-}" owedNew owedRc=0 owedSkip="" owedOwner="" owedIdFile owedIdAt owedId owedRowMember owedRowId owedRowRest
 	AgentsToolsOwedRepliesFile "$1" || { cat > /dev/null ; return 0 ; }
 	case "$owedNow" in ''|*[!0123456789]*) owedNow="$( date +%s )" ;; esac
 	## The accounts never owed: the team bot's and the member's own, as the tooling's caches give them (slack/.user-id-magic-team.txt,
@@ -55,11 +56,16 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 			esac
 		done < <( AgentsSlackIdentityRows 2> /dev/null )
 	fi
-	owedNew="$( LC_ALL=C awk -v now="$owedNow" -v known="$owedFile" -v skip="$owedSkip" -v owner="$owedOwner" '
+	## The awk exits 3 when it dropped a stored row: its output is then the whole store, kept rows first, and the store is rewritten.
+	owedNew="$( LC_ALL=C awk -v now="$owedNow" -v known="$owedFile" -v skip="$owedSkip" -v owner="$owedOwner" -v member="$1" '
 		function stamp( key,   at ) { at = key ; sub( /.*:/, "", at ) ; return at ; }
 		BEGIN {
-			while ( ( getline line < known ) > 0 ) { split( line, f, "\t" ) ; have[f[2]] = 1 ; haveAt[stamp( f[2] )] = 1 ; } close( known )
 			skipCount = split( skip, skipList, " " ) ; for ( at = 1 ; at <= skipCount ; at++ ) { if ( skipList[at] != owner ) { notOwed[skipList[at]] = 1 ; } ; }
+			while ( ( getline line < known ) > 0 ) {
+				split( line, f, "\t" ) ; have[f[2]] = 1 ; haveAt[stamp( f[2] )] = 1 ;
+				if ( ( f[3] in notOwed ) || f[3] == member ) { dropCount++ ; } else { keptText = keptText line "\n" ; }
+			}
+			close( known )
 		}
 		/^[0-9]+\.[0-9]+ \| [^|]+ \| / {
 			if ( index( $0, "[tracking:" ) || index( $0, "[author-run:" ) || index( $0, "[addressee-run:" ) || index( $0, "[sender:" ) ) next
@@ -73,9 +79,14 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 			if ( text ~ /^`+COMMIT:/ ) next
 			if ( tolower( text ) ~ /^(accept|return|reject)([^a-z]|$)/ ) next
 			have[key] = 1 ; haveAt[stamp( key )] = 1
-			printf "%s\t%s\t%s\t%s\n", now, key, user, substr( text, 1, 120 )
-		}' )"
-	[ -z "$owedNew" ] || printf '%s\n' "$owedNew" >> "$owedFile" 2> /dev/null || :
+			newText = newText sprintf( "%s\t%s\t%s\t%s\n", now, key, user, substr( text, 1, 120 ) )
+		}
+		END { if ( dropCount ) { printf "%s%s", keptText, newText ; exit 3 ; } ; printf "%s", newText ; }' )" || owedRc=$?
+	if [ "$owedRc" = 3 ] ; then
+		{ [ -z "$owedNew" ] || printf '%s\n' "$owedNew" ; } 2> /dev/null > "$owedFile.tmp" && mv -f "$owedFile.tmp" "$owedFile" 2> /dev/null || rm -f "$owedFile.tmp"
+	else
+		[ -z "$owedNew" ] || printf '%s\n' "$owedNew" >> "$owedFile" 2> /dev/null || :
+	fi
 	return 0
 }
 
@@ -91,17 +102,48 @@ AgentsToolsOwedRepliesClear(){ ## member, service, conversation, thread ts (may 
 	return 0
 }
 
-## Prints the block a Wait result opens with: the replies owed longer than MDAT_OWED_REPLY_SECONDS (1800, 0 for all), oldest first.
-## Prints nothing when none is due.
-AgentsToolsOwedRepliesPrint(){ ## member, now (epoch)
-	local owedFile owedNow="${2:-}" owedAfter="${MDAT_OWED_REPLY_SECONDS:-1800}"
+## Prints the owed block of a Wait result: the replies owed longer than MDAT_OWED_REPLY_SECONDS (1800, 0 for all), the human-owner's first,
+## newest first in each group, at most MDAT_OWED_REPLY_LINES rows (12), then one line counting the rows left out. Nothing when none is due.
+## ONLY THE CONVERSATIONS THE WAIT READS (the third argument, spaced): a conversation id, `D` for the member's direct conversations, or `*`
+## for any, always named: a call naming none is refused. The block is the queue that run drains, answering each, so it never lists a conversation its sources do not read.
+AgentsToolsOwedRepliesPrint(){ ## member, now (epoch), conversations
+	local owedFile owedNow="${2:-}" owedAfter="${MDAT_OWED_REPLY_SECONDS:-1800}" owedMax="${MDAT_OWED_REPLY_LINES:-12}" owedOwner="" owedRowMember owedRowId owedRowRest
 	AgentsToolsOwedRepliesFile "$1" || return 0
 	[ -s "$owedFile" ] || return 0
 	case "$owedNow" in ''|*[!0123456789]*) owedNow="$( date +%s )" ;; esac
 	case "$owedAfter" in ''|*[!0123456789]*) owedAfter=1800 ;; esac
-	LC_ALL=C sort -n "$owedFile" | LC_ALL=C awk -F'\t' -v now="$owedNow" -v after="$owedAfter" '
-		( now - $1 ) >= after { n++ ; lines = lines sprintf( "- %dm %s %s: %s\n", ( now - $1 ) / 60, $2, $3, $4 ) ; }
-		END { if ( n ) printf "OWED REPLIES: %d, each answered in its own thread, at the address shown; a send elsewhere does not close it\n%s", n, lines ; }'
+	case "$owedMax" in ''|*[!0123456789]*) owedMax=12 ;; *[!0]*) ;; *) owedMax=12 ;; esac
+	type AgentsSlackIdentityRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" 2> /dev/null || :
+	if type AgentsSlackIdentityRows > /dev/null 2>&1 ; then
+		while IFS='=' read -r owedRowMember owedRowId owedRowRest ; do
+			[ "$owedRowMember" != human-owner ] || owedOwner="$owedRowId"
+		done < <( AgentsSlackIdentityRows 2> /dev/null )
+	fi
+	[ -n "${3:-}" ] || { echo "⛔ ERROR: AgentsToolsOwedRepliesPrint: no conversation named, so no owed block is printed: name the conversations the caller reads, or * for any" >&2 ; return 1 ; }
+	LC_ALL=C awk -F'\t' -v now="$owedNow" -v after="$owedAfter" -v maxRows="$owedMax" -v owner="$owedOwner" -v convs=" ${3} " '
+		function readHere( address,   conv ) {
+			if ( index( convs, " * " ) ) return 1 ;
+			conv = address ; sub( /^slack:/, "", conv ) ; sub( /:.*$/, "", conv ) ;
+			if ( index( convs, " " conv " " ) ) return 1 ;
+			return ( conv ~ /^D/ && index( convs, " D " ) ) ;
+		}
+		( now - $1 ) >= after && readHere( $2 ) {
+			rowCount++ ; rowEpoch[rowCount] = $1 + 0 ; rowOwner[rowCount] = ( owner != "" && $3 == owner ) ;
+			rowText[rowCount] = sprintf( "- %dm %s %s: %s\n", ( now - $1 ) / 60, $2, $3, $4 ) ;
+		}
+		END {
+			if ( !rowCount ) exit ;
+			printf "OWED REPLIES: %d, each answered in its own thread, at the address shown; a send elsewhere does not close it\n", rowCount ;
+			for ( ownerGroup = 1 ; ownerGroup >= 0 ; ownerGroup-- ) {
+				while ( shownCount < maxRows ) {
+					bestRow = 0 ;
+					for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) { if ( !rowUsed[rowAt] && rowOwner[rowAt] == ownerGroup && ( !bestRow || rowEpoch[rowAt] >= rowEpoch[bestRow] ) ) bestRow = rowAt ; }
+					if ( !bestRow ) break ;
+					rowUsed[bestRow] = 1 ; shownCount++ ; printf "%s", rowText[bestRow] ;
+				}
+			}
+			if ( rowCount > shownCount ) printf "(%d more owed replies not shown)\n", rowCount - shownCount ;
+		}' "$owedFile"
 	return 0
 }
 

@@ -4,9 +4,10 @@
 ## none of which a plain `--wait-for-input` call sets -- so it silently skips detaching the probe at the wait's own
 ## bound (AgentsTools.MemberWait.include's round loop) and runs it straight through, however long it takes. This
 ## check asserts the plain, narrow signal: a costly probe taking longer than the wait's bound shows a detached task
-## in WAIT-RESULT ("detached at the bound"). It does not assert a wall-clock duration -- a separate, second cause
-## still affects that (tracked apart). Offline: a Slack-shaped fake curl, every process this check starts is ended
-## by it, through the rig's process helper.
+## in WAIT-RESULT ("detached at the bound"). A wait whose probe detached at its bound returns in the round that
+## detached it: the round's end reads the clock as it stands, never the clock of the round's start, so a round that ran
+## past the bound neither naps nor opens another. Offline: a Slack-shaped fake curl, every process this check starts is
+## ended by it, through the rig's process helper.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -76,6 +77,7 @@ rigWaitOp(){
 echo "-- a costly probe (3 DMs at 2s each) past a 2s bound detaches, instead of running straight through --"
 rigOut="$( rigWaitOp )"
 rigAssert "THE FIX: WAIT-RESULT names a detached task for the dms: probe" "$( rigTextHas "$rigOut" "detached at the bound" )" yes
+rigAssert "the wait returns in the round that detached its probe, past the bound" "$( rigTextHas "$rigOut" " 1 poll round(s)" )" yes
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT TASK SESSION ID CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

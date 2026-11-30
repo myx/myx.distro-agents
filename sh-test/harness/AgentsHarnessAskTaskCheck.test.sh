@@ -7,6 +7,8 @@
 ##   2. the argument filler gives each of the five a `background`, and gives none to the six the dispatcher does not wrap
 ##   3. an ask with `background: true` returns at once with TASK-ID=process-N, so the run is not held for its whole wait
 ##   3a. an ask with `background: true` whose one sentence of 26 words is returned for correction answers with the CORRECTION itself, and starts no task
+##   3b. control: a background ask whose options come as one JSON list on one line is measured option by option, as its post shows them, so
+##       four options of eight words are no 32-word sentence and the ask is not returned for correction
 ## The fake curl logs every call to RIG_CURL_LOG and fails without it, so the rig passes it: a post then waits its two seconds.
 ##   4. an ask's `timeout` stays its own seconds per waiting round: the early return names the window, never that timeout
 ##   5. `Wait` is not wrapped: at a window of 1 s it returns its own result, never a task
@@ -115,6 +117,8 @@ echo "-- 3a. a background ask returned for correction says so at once --"
 rigCall AskQuestion "{$( rigAsk 'Which check of the rig runs first when the background ask goes out to the owner and the reply comes back before the next round starts?' ),\"background\":true}" bg2
 rigAssert "the call answers with the correction" "$( rigHead bg2 | cut -c1-11 )" "CORRECTION:"
 rigAssert "and names no task id" "$( rigSaidRe '^TASK-ID=' bg2 )" "0"
+rigCall AskQuestion "{$( rigAsk 'Which floor check runs first?' ),\"select\":\"one\",\"options\":\"[\\\"Alpha runs the floor check before each send\\\", \\\"Beta runs the floor check after each send\\\", \\\"Gamma skips the floor check for every ask\\\", \\\"Delta asks the owner which floor check runs\\\"]\",\"background\":true,\"wait\":false}" bg3
+rigAssert "control: options given as one JSON list are measured one by one, and the ask is not returned for correction" "$( rigSaidRe '^CORRECTION:' bg3 )" "0"
 
 echo "-- 4. an ask's timeout never becomes the task's bound --"
 rigCall AskQuestion "{$( rigAsk 'Which check runs first, round?' ),\"wait\":false,\"timeout\":1}" round1

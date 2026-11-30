@@ -55,11 +55,13 @@ AgentsToolsRetestRunner(){ ## source root of a copy, runner arguments... -- that
 	## `NOT RUN` on a busy machine, which is a queue drained in name only. A run whose caller wants a shorter wait sets
 	## MDAT_RETEST_LANE_WAIT, and a check of this does.
 	## A DRAIN'S OWN RUN IS TOLD WHERE THE QUEUE'S WAITING FOLDER IS, so that it can stop at a check boundary for a narrower
-	## request. A run started by anything else names no folder and reads none.
+	## request, and where the queue's lock is, so that it names its own run folder there the moment it has one: a reader of
+	## the queue then counts the run in flight, never the copy that ran before it and has ended. A run started by anything
+	## else names neither and reads none.
 	if [ "$runnerRoot" = "$( cd "$MDLT_ORIGIN" 2> /dev/null && pwd -P )" ] ; then
-		( cd "$runnerRoot/myx/myx.distro-agents" && exec env MDAT_RETEST_YIELD_DIR="$retestStore/waiting" MDAT_SUITE_QUEUE_LIMIT="${MDAT_RETEST_LANE_WAIT:-86400}" "$BASH" sh-test/AgentsRunTests.sh --wait "$@" )
+		( cd "$runnerRoot/myx/myx.distro-agents" && exec env MDAT_RETEST_YIELD_DIR="$retestStore/waiting" MDAT_RETEST_LOCK="$retestStore/drain.lock" MDAT_SUITE_QUEUE_LIMIT="${MDAT_RETEST_LANE_WAIT:-86400}" "$BASH" sh-test/AgentsRunTests.sh --wait "$@" )
 	else
-		( cd "$runnerRoot/myx/myx.distro-agents" && exec env MDLT_ORIGIN="$runnerRoot" MDLT_OPTION="--run-from-path $runnerRoot" MDAT_RETEST_YIELD_DIR="$retestStore/waiting" MDAT_SUITE_QUEUE_LIMIT="${MDAT_RETEST_LANE_WAIT:-86400}" "$BASH" sh-test/AgentsRunTests.sh --wait "$@" )
+		( cd "$runnerRoot/myx/myx.distro-agents" && exec env MDLT_ORIGIN="$runnerRoot" MDLT_OPTION="--run-from-path $runnerRoot" MDAT_RETEST_YIELD_DIR="$retestStore/waiting" MDAT_RETEST_LOCK="$retestStore/drain.lock" MDAT_SUITE_QUEUE_LIMIT="${MDAT_RETEST_LANE_WAIT:-86400}" "$BASH" sh-test/AgentsRunTests.sh --wait "$@" )
 	fi
 }
 AgentsToolsRetestProcess(){ ## pid -- when that process was started, as the system tells it: empty where no such process is
@@ -126,7 +128,7 @@ AgentsToolsRetestQueue(){ ## operation, its arguments... -- one request into the
 				## below the package a file is named from there, whichever copy's path it was given by
 				queueFile="${queueName#file:}"
 				case "$queueFile" in *myx/myx.distro-agents/*) queueFile="${queueFile##*myx/myx.distro-agents/}" ;; esac
-				## a changed test is covered by itself, and that is all that can be known here of what covers a file.
+				## a changed test is covered by itself; any other file is covered by the tests that name it, below.
 				## A test stands in sh-test itself or in a subfolder of it, one level down, and nothing but a test ends
 				## in .test.sh there: a file further down is no test, and the runner would find none by it.
 				queueName="${queueFile#sh-test/}" ; queueName="${queueName%.test.sh}"
@@ -265,6 +267,9 @@ AgentsToolsRetestRunTests(){ ## batch folder, number of the copy, its source roo
 	## THE RUN STANDS IN A PROCESS GROUP OF ITS OWN: a drain that is ended ends its whole runner tree with it, and a drain that
 	## finds a dead batch's lock ends the runner that batch left before it starts its own. The group's pid and when it began go
 	## into the drain's lock, so the next drain can tell that same process from a number another process has taken over.
+	## NO FOLDER UNTIL THIS RUN HAS ONE: the field is emptied before this copy's run starts, so a reader never counts the
+	## copy that ran before it and has ended
+	: > "$retestStore/drain.lock/folder" 2> /dev/null || :
 	set -m
 	if [ "$runCount" = "$runEvery" ] ; then
 		AgentsToolsRetestRunner "$runRoot" 2>&1 | tee -a "$runWork/$runNo.out" >&2 &
@@ -278,9 +283,6 @@ AgentsToolsRetestRunTests(){ ## batch folder, number of the copy, its source roo
 	rm -f "$retestStore/drain.lock/run" 2> /dev/null || :
 	runFolder="$( LC_ALL=C sed -n 's/^# AgentsRunTests\.sh: .* run folder: //p' "$runWork/$runNo.out" | LC_ALL=C tail -n 1 )"
 	printf '%s\n' "$runFolder" > "$runWork/$runNo.folder"
-	## THE BATCH NAMES ITS RUN FOLDER IN ITS LOCK (the item's W2: a scan that says `waiting=` and nothing of the work done): a
-	## reader counts the tests it has finished from that folder's own progress, and never guesses at a batch it cannot see.
-	[ -z "$runFolder" ] || printf '%s\n' "$runFolder" > "$retestStore/drain.lock/folder" 2> /dev/null || :
 	## A RUN THE DRAIN STOPPED AT ITS BOUNDARY reached only the tests before the boundary: the rest come back to the queue
 	## with their request, and are counted as run for nobody.
 	runStopped=""
@@ -562,11 +564,11 @@ AgentsToolsRetestResult(){ ## operation, request id... -- where each request sta
 	return "$resultRc"
 }
 
-## The queue as one line, for a reader that asks once: `waiting=<n> oldest=<n>m holder=<alive|stale|unknown|none>`, the age counted
-## from the oldest request's own `asked:` stamp. Nothing printed where nothing waits and no drain lock stands, so a caller may
-## print its line only where this one is not empty. The oldest is the first by name, and a request is named by the moment it was
-## asked in UTC, so the name order is the age order. `unknown` is a probe that could not look at the pid, and it never reads as a
-## drain that ended.
+## The queue as one line, for a reader that asks once: `waiting=<n> oldest=<n>m holder=<alive|stale|unknown|none> done=<n>of<n>|none`,
+## the age counted from the oldest request's own `asked:` stamp. Nothing printed where nothing waits and no drain lock stands, so a
+## caller may print its line only where this one is not empty. The oldest is the first by name, and a request is named by the moment
+## it was asked in UTC, so the name order is the age order. `unknown` is a probe that could not look at the pid, and it never reads
+## as a drain that ended. `done` counts the run in flight's own folder, and reads `none` where no batch is in flight.
 AgentsToolsRetestQueueState(){
 	local stateCount=0 stateAsked="" stateAge=0 stateHolder=none stateFile statePid stateProbe stateProbeRc stateEpoch stateNow stateDone="" stateFolder="" stateTotal=0 stateAnswered=0
 	for stateFile in "$retestStore"/waiting/*.request ; do
@@ -593,9 +595,14 @@ AgentsToolsRetestQueueState(){
 		fi
 	fi
 	[ "$stateCount" -gt 0 ] || [ "$stateHolder" != none ] || return 0
-	## WHAT THE RUNNING BATCH HAS DONE, from its own run folder: the tests it has answered, of the ones it took.
-	stateDone="" stateFolder=""
-	[ ! -f "$retestStore/drain.lock/folder" ] || stateFolder="$( LC_ALL=C sed -n 1p "$retestStore/drain.lock/folder" 2> /dev/null )"
+	## WHAT THE RUN IN FLIGHT HAS DONE, from the run folder it names itself: the tests it has answered, of the ones it took.
+	## A run writes that folder when it begins, and the drain takes its run record away when that run ends, so a folder is
+	## counted only while its own run stands, and a folder left by a batch that has ended is never read. `done=none` says
+	## plainly that no batch is in flight.
+	stateDone=" done=none" stateFolder=""
+	if [ "$stateHolder" = alive ] && [ -f "$retestStore/drain.lock/run" ] ; then
+		stateFolder="$( LC_ALL=C sed -n 1p "$retestStore/drain.lock/folder" 2> /dev/null )"
+	fi
 	if [ -n "$stateFolder" ] && [ -f "$stateFolder/tests.list" ] ; then
 		stateTotal="$( LC_ALL=C grep -c . "$stateFolder/tests.list" 2> /dev/null )" ; stateTotal="${stateTotal:-0}"
 		stateAnswered=0

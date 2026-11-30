@@ -8,6 +8,7 @@ runs-at: none
 review-by: inherit
 deliverables: the epic file, its self-check clean and each answer recorded as a Settled line
 deliverables: the hand-over to magic-team.epic-wave.routine
+references: magic-team/reference/rounds-and-conversations.md
 ---
 # magic-team.epic-intake.routine — the actual procedure
 

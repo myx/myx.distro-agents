@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## The Wait result's step that marks a duty dispatch answered (team-design S207): the body of that step, sourced where the dispatcher's
+## store schedule/duty-dispatch/<memberName> is not empty, with the arrivals files in owedFiles. A line marked `[sender: <member>]` whose
+## `[reply-to: ...]` is the thread of a dispatch to that member not yet answered answers the oldest such dispatch. The store's lines are
+## --send-duty-dispatch's: `<epoch>\t<thread>\t<member>\t<inquiry>\t<open|shown <epoch>|answered <epoch>>\t<YYYY-MM-DD>`.
+local answeredStore="$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName"
+LC_ALL=C awk -F'\t' -v OFS='\t' -v now="$waitEnd" -v store="$answeredStore" '
+	FILENAME != store && /^[0-9]+\.[0-9]+ \| / && match( $0, /\[sender: [a-z][a-z0-9-]*\]/ ) {
+		senderName = substr( $0, RSTART + 9, RLENGTH - 10 )
+		if ( match( $0, /\[reply-to: slack:[^]]+\]/ ) ) wantCount[substr( $0, RSTART + 11, RLENGTH - 12 ) "\t" senderName]++
+		next
+	}
+	FILENAME == store { if ( $5 !~ /^answered / && wantCount[$2 "\t" $3] > 0 ) { wantCount[$2 "\t" $3]-- ; $5 = "answered " now } ; print }
+' "${owedFiles[@]}" "$answeredStore" > "$answeredStore.tmp" 2> /dev/null && mv -f "$answeredStore.tmp" "$answeredStore" || rm -f "$answeredStore.tmp"
