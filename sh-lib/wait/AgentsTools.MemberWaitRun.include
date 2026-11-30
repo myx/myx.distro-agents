@@ -547,9 +547,14 @@
 				[ "$napGap" -gt 0 ] || napGap=1
 				[ "$waitNap" -le "$napGap" ] || waitNap="$napGap"
 			done
+			## THE LAST ROUND IS READ INSIDE THE BOUND: a round that starts at the deadline reads no source (no probe starts past the
+			## bound), so a nap the deadline cuts short ends a second before it, and one more round reads every source in time.
 			if [ -n "$waitDeadline" ] ; then
 				waitRemaining=$(( waitDeadline - waitNow ))
-				[ "$waitNap" -le "$waitRemaining" ] || waitNap="$waitRemaining"
+				if [ "$waitNap" -ge "$waitRemaining" ] ; then
+					waitNap="$waitRemaining"
+					[ "$waitNap" -le 1 ] || waitNap=$(( waitNap - 1 ))
+				fi
 			fi
 			## The only thing this process does between probes. No spin, no token, and no process.
 			if [ -n "$waitNapFifo" ] ; then

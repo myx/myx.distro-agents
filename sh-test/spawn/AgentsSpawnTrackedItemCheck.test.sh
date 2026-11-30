@@ -213,6 +213,11 @@ rigAssert "it started, tracks nothing, and says one warning line about it" \
 	"$( rigStarted ):$( rigHeader "$( rigItemPath "$rigItem" )" tracks ):$( rigMarker )" "1:-:1"
 rigAssert "the warning names the item the brief named" \
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'task-20261015T0000Z-rig-alpha' || : )" 1
+## The tooling's own block ahead of the spawner's words lists the open warnings, board items among them: no spawner named those.
+rigBrief="$( printf 'SPAWN-PREPARE-BRIEF: keeper-myx\nOpen warnings: task-20261015T0000Z-rig-alpha\nWhen done, hand back and Wait until dismissed.\n\nChange the loader, and keep the rest.' )"
+rigSpawn keeper-myx
+rigAssert "a board item named only in the tooling's block ahead of the brief is no item the brief names: nothing is warned" \
+	"$( rigStarted ):$( rigMarker )" "1:0"
 rigBrief="RIG-TASK-TEXT"
 
 echo "-- 7. the wire's Agent declaration carries the argument, so a caller can pass it --"

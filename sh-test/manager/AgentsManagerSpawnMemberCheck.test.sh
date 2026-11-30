@@ -27,7 +27,7 @@ rigPackage="${rigHere%/sh-lib}"
 rigTest="$rigPackage/sh-test"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigOp="--manager-spawn-member"
-rigSyntaxWords="<team-member> [--kind coworking|standalone|work-duty|free] [--also <team-member>[,<team-member>]...] [--goal <text>] [--from-stdin|--from-file <path>] [--session-name-or-comment <text>] [--description <text>]"
+rigSyntaxWords="<target-member> [--kind coworking|standalone|work-duty|free] [--also <team-member>[,<team-member>]...] [--goal <text>] [--from-stdin|--from-file <path>] [--session-name-or-comment <text>] [--description <text>]"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -41,9 +41,14 @@ rigRefuse(){
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerSpawnMemberCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
+## THE OTHER WORKSPACE OF THE RIG MACHINE stands in a folder of its own outside the rig's: no folder under .local/agents/scratch/,
+## where every rig lives, is a workspace of a machine (LocalToolsPlacesWorkspaceRoots), so a member set up there would be set up nowhere.
+mkdir -p "$MMDAPP/.local/temp" || rigRefuse "the workspace has no .local/temp for the other workspace of the rig"
+rigMachine="$( mktemp -d "$MMDAPP/.local/temp/AgentsManagerSpawnMemberCheck.XXXXXXXX" )" || rigRefuse "no folder could be made for the other workspace of the rig"
+rigMachine="$( cd "$rigMachine" && pwd -P )" || exit 1
 rigPassPid=""
-trap '[ -z "$rigPassPid" ] || rigProcGroupSignal KILL "$rigPassPid" ; rigProcSignalKept KILL "$rigTmp"/sc/began.* ; chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp" 2> /dev/null || { sleep 3 ; rm -rf -- "$rigTmp" 2> /dev/null ; }' EXIT
-rigWs="$rigTmp/ws-here" ; rigThere="$rigTmp/ws-there" ; rigHome="$rigTmp/home" ; rigData="$rigTmp/data" ; rigSc="$rigTmp/sc"
+trap '[ -z "$rigPassPid" ] || rigProcGroupSignal KILL "$rigPassPid" ; rigProcSignalKept KILL "$rigTmp"/sc/began.* ; chmod -R u+rwX -- "$rigTmp" "$rigMachine" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigMachine" ; rm -rf -- "$rigTmp" 2> /dev/null || { sleep 3 ; rm -rf -- "$rigTmp" 2> /dev/null ; }' EXIT
+rigWs="$rigTmp/ws-here" ; rigThere="$rigMachine/ws-there" ; rigHome="$rigTmp/home" ; rigData="$rigTmp/data" ; rigSc="$rigTmp/sc"
 rigSkills="$rigWs/.local/agents/members"
 rigThereSkills="$rigThere/.local/agents/members"
 mkdir -p "$rigTmp/bin" "$rigSc" "$rigWs/.local/.agents" "$rigSkills" "$rigThere/.local/.agents" "$rigThereSkills" "$rigHome/.agents/magic-team" "$rigData/board"
@@ -281,7 +286,7 @@ rigRun "$rigTmp/prompt.two" "$rigOp" keeper-nowhere
 rigAssert "a name no workspace of the machine holds: rc 1, nothing on stdout, one error line, nothing started" \
 	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: no such team member: keeper-nowhere -- nothing was started" ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
 rigRun "$rigTmp/prompt.two" "$rigOp" ../keeper-myx
-rigAssert "a name that is no bare name never reaches a path: refused in one line" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "DistroAgentsTools: ${rigOp#--}: ❗ ASSERT: <team-member> must be a bare name" "$rigTmp/err" || : ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
+rigAssert "a name that is no bare name never reaches a path: refused in one line" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "DistroAgentsTools: ${rigOp#--}: ❗ ASSERT: <target-member> must be a bare name" "$rigTmp/err" || : ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
 rigRun "$rigTmp/prompt.two" "$rigOp"
 rigAssert "no member at all: one line with the syntax" "$rigRc $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is $rigSyntaxWords, got: no member" ) $( rigErrors ) [$( rigMade )]" "1 1 1 [$rigMadeBefore]"
 

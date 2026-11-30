@@ -36,6 +36,7 @@ rigTeamTs="$(( rigNow - 1000 )).000100"
 rigClientTs="$(( rigNow - 2000 )).000200"
 rigExplicitTs="$(( rigNow - 3000 )).000300"
 rigDir="$rigTmp/fix"
+## Each note is written into the rig's own workspace as its inbox's own member: the owner writes read neither by themselves.
 mkdir -p "$rigDir/bin" "$rigDir/home" "$rigDir/ws/.local/.agents" "$rigDir/ws/.local/temp" "$rigDir/ws/.local/agents/members/magic-coordinator" \
 	"$rigDir/data/inboxes/magic-coordinator/incoming" "$rigDir/data/board/running" "$rigDir/data/audit"
 cp "$rigPackage/sh-test/check-fixtures/sweep-concurrency.curl.stub.sh" "$rigDir/bin/curl" && chmod +x "$rigDir/bin/curl"
@@ -45,11 +46,12 @@ printf 'SLACK_USER_TOKEN=xoxp-fixture-coordinator\n' > "$rigDir/ws/.local/.agent
 for rigClient in 1 2 ; do
 	mkdir -p "$rigDir/ws/.local/agents/members/client-fix$rigClient"
 	printf '# fixture\n' > "$rigDir/ws/.local/agents/members/client-fix$rigClient/SKILL.md"
-	printf 'SLACK_USER_TOKEN=xoxp-fixture-client%s\nSLACK_CONVERSATIONS=CFIXAAAA00%s\n' "$rigClient" "$rigClient" > "$rigDir/ws/.local/.agents/client-fix$rigClient.agent.env"
+	## A client's own token is a CLIENT_-prefixed setting (AgentsToolsCommsClientKey): its calls on the other side read no other.
+	printf 'CLIENT_SLACK_USER_TOKEN=xoxp-fixture-client%s\nSLACK_CONVERSATIONS=CFIXAAAA00%s\n' "$rigClient" "$rigClient" > "$rigDir/ws/.local/.agents/client-fix$rigClient.agent.env"
 done
 rigNote="note-20260812T231137Z-sweep-state.md"
-rigOwnerData="$rigDir/data" rigOwnerInboxWrite magic-coordinator "$rigNote" -- '---\nlast_swept_ts: %s\n---\n\n# sweep-state-note\n\nteam body line\n' "$rigTeamTs"
-rigOwnerData="$rigDir/data" rigOwnerInboxWrite client-fix1 "$rigNote" -- '---\nlast_swept_ts: %s\n---\n\n# sweep-state-note\n' "$rigClientTs"
+rigOwnerData="$rigDir/data" rigOwnerWs="$rigDir/ws" rigOwnerHome="$rigDir/home" rigOwnerMember=magic-coordinator rigOwnerInboxWrite magic-coordinator "$rigNote" -- '---\nlast_swept_ts: %s\n---\n\n# sweep-state-note\n\nteam body line\n' "$rigTeamTs"
+rigOwnerData="$rigDir/data" rigOwnerWs="$rigDir/ws" rigOwnerHome="$rigDir/home" rigOwnerMember=client-fix1 rigOwnerInboxWrite client-fix1 "$rigNote" -- '---\nlast_swept_ts: %s\n---\n\n# sweep-state-note\n' "$rigClientTs"
 
 ## One tooling call in the fixture tree, guarded. rigSession names the member whose session the call comes from;
 ## empty, the call comes from no session: the console. rigLatency is the fake Slack's own wait per call, rigDms how
@@ -121,7 +123,9 @@ rigAssert "each client part is what the same sweep from the console gives it, bu
 rigAssert "and no session is refused on the way" "$( rigHas "$( cat "$rigTmp/session.err" )" "this session acts as" )" no
 
 echo "-- a client record that cannot be read is not a fallback --"
-rigOwnerData="$rigDir/data" rigOwnerInboxWrite client-fix2 "$rigNote" -- 'no frontmatter here\n'
+## A record that cannot be read is one no writer makes (the item writer gives every note its frontmatter), so it is put as it is.
+mkdir -p "$rigDir/data/inboxes/client-fix2/incoming" && printf 'no frontmatter here\n' > "$rigDir/data/inboxes/client-fix2/incoming/$rigNote" \
+	|| rigRefuse "the rig could not put the unreadable record"
 rigRun broken --intern-op-client-sweep-input-scan client-fix2
 rigAssert "the scan refuses"                                "$( cat "$rigTmp/broken.rc" )" 1
 rigAssert "and says why"                                    "$( rigHas "$( cat "$rigTmp/broken.err" )" "no frontmatter block" )" yes
@@ -133,7 +137,7 @@ rigWm(){ LC_ALL=C awk -f "$rigPackage/sh-lib/magic/AgentsMagicSweepStateWatermar
 ## The member is the operation's own --team-member option: a bare first argument is its own, never the
 ## member, since the old positional was retired (AgentsContext.FrontDoor.include, S21.3).
 rigNewTeam="$(( rigNow - 500 )).000001"
-rigOwnerData="$rigDir/data" rigOwnerInboxWrite magic-coordinator "$rigNote" -- '---\nlast_swept_ts: %s\nsource-UA-DB-last-swept-ts: 1.0\n---\n\n# sweep-state-note\n\nteam body line\n' "$rigTeamTs"
+rigOwnerData="$rigDir/data" rigOwnerWs="$rigDir/ws" rigOwnerHome="$rigDir/home" rigOwnerMember=magic-coordinator rigOwnerInboxWrite magic-coordinator "$rigNote" -- '---\nlast_swept_ts: %s\nsource-UA-DB-last-swept-ts: 1.0\n---\n\n# sweep-state-note\n\nteam body line\n' "$rigTeamTs"
 rigRun adv1 --sweep-state-advance --team-member magic-coordinator "$rigNewTeam"
 rigAssert "advance succeeds"                                "$( cat "$rigTmp/adv1.rc" )" 0
 rigAssert "the pointer moved"                               "$( rigWm magic-coordinator )" "$rigNewTeam"

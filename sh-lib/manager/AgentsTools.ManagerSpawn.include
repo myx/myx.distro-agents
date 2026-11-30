@@ -59,7 +59,7 @@ case "$1" in
 	## the help entry's.
 	--manager-spawn-member)
 		local spawnOp="$1" spawnMember="${2:-}" spawnSource="" spawnFile="" spawnName="" spawnDescription="" spawnKind="coworking" spawnAlso="" spawnGoal="" spawnGoalSet="" spawnFolder=""
-		local spawnSyntax="<team-member> [--kind coworking|standalone|work-duty|free] [--also <team-member>[,<team-member>]...] [--goal <text>] [--from-stdin|--from-file <path>] [--session-name-or-comment <text>] [--description <text>]"
+		local spawnSyntax="<target-member> [--kind coworking|standalone|work-duty|free] [--also <team-member>[,<team-member>]...] [--goal <text>] [--from-stdin|--from-file <path>] [--session-name-or-comment <text>] [--description <text>]"
 		case "$spawnMember" in
 			''|-*)
 				echo "⛔ ERROR: $MDSC_CMD $spawnOp: syntax is $spawnSyntax, got: ${spawnMember:-no member}" >&2
@@ -68,7 +68,7 @@ case "$1" in
 		esac
 		shift 2
 		## Names a folder, so the shared bare-name gate decides it before any path is made of it.
-		AgentsToolsAssertBareName "$spawnMember" "<team-member>" "${spawnOp#--}" || { set +e ; return 1 ; }
+		AgentsToolsAssertBareName "$spawnMember" "<target-member>" "${spawnOp#--}" || { set +e ; return 1 ; }
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-stdin|--from-file)

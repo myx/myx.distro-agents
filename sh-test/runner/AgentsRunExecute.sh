@@ -1258,6 +1258,9 @@ exec 8<&- 9<&-
 	echo "TOTAL $runCount  PASS $runPass  FAIL $(( runCount - runPass ))  WALL $(( $( date +%s ) - runStart ))s  OWNED $runOwned  UNOWNED $runUnowned  FIXED $runFixed"
 } > "$runDir/summary.txt"
 python3 -I -B "$runPassKeeper" prune "$runPassDir" "$runPassAge" 2>/dev/null || :
+## EVERY RUN SWEEPS THE RIGS NOBODY HOLDS, by the sweep's own rules (AgentsRunSweep.sh): older than a day, named by no process, holding no
+## link into a source tree. A rig a killed check left is gone by the next run of the workspace, and what was removed is said.
+env -u MDAT_SUITE_QUEUE_ADOPT MDAT_SUITE_TESTDIR="$testDir" "$BASH" "$testDir/runner/AgentsRunSweep.sh" --sweep-rigs 24 2> /dev/null | LC_ALL=C grep -e '^sweep: removed ' >&2 || :
 
 echo "---" >&2
 grep '^FAIL' "$runDir/summary.txt" || :

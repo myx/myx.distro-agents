@@ -184,7 +184,7 @@ rigStartWords(){ ## number -- the arguments of that start of the operation that 
 	LC_ALL=C grep -F -- '[--manager-spawn-member]' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C sed -n "${1}p"
 }
 rigOthers(){ ## how many starts were none of the four operations this screen may call here. The list of the locations, which every start of the screen reads, is not counted.
-	LC_ALL=C grep -c -v -e '^--manager-session-list' -e '^--manager-team-member-list$' -e '^--manager-team-member-read ' -e '^--manager-spawn-member ' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
+	LC_ALL=C grep -c -v -e '^--manager-session-active-list' -e '^--manager-team-member-list$' -e '^--manager-team-member-read ' -e '^--manager-spawn-member ' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigType(){ ## text -- the keys that type it, one a character
 	local typeText="$1" typeKeys="" typeChar
@@ -402,7 +402,7 @@ rigAssert "the operation is called once, for that member, with the name as one w
 rigAssert "the prompt is on its standard input, whole, with a line end" "$( rigInput 'fix the index, please' ) $( rigOthers )" "same 0"
 rigAssert "what the operation printed is shown: the session, the member, the name, the item" "[$( rigVal answered.notice )] [$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )][$( rigPane a 6 )][$( rigPane a 7 )][$( rigPane a 8 )]" \
 	"[started: keeper-myx, session $rigNew] [ the start, answered 02:30:00:][ session   $rigNew][ member    keeper-myx][ name      the index][ item      dispatch-20261013T023000Z-spawn-proxy-1][]"
-rigAssert "the list of the sessions is read again, and the new session is among its rows" "$( rigCalled --manager-session-list ) $( rigVal up.path ) [$( rigVal upRow3 )][$( rigVal upRow4 )]" "2 magic-team/activity/active-sessions [ the index               running ►][ daily of Monday         running ►]"
+rigAssert "the list of the sessions is read again, and the new session is among its rows" "$( rigCalled --manager-session-active-list ) $( rigVal up.path ) [$( rigVal upRow3 )][$( rigVal upRow4 )]" "2 magic-team/activity/active-sessions [ the index               running ►][ daily of Monday         running ►]"
 
 echo "-- no name, an empty prompt, Esc --"
 rigCase bare

@@ -192,6 +192,8 @@ rigRun "$rigTmp/r1c" --find-contact alice-one --team-member keeper-x
 rigAssert "--find-contact the same way: its row, and no refusal of the option" "$rigRc $( rigHas 'alice-one' "$rigTmp/r1c.out" ) $( rigHas 'unknown option' "$rigTmp/r1c.err" )" "0 1 0"
 rigRun "$rigTmp/r1d" --collect-organisation --id rig-org --note "a --team-member word in the note"
 rigAssert "an option word inside a value is the value: the organisation is recorded, and no option is refused" "$rigRc $( rigHas 'takes a value' "$rigTmp/r1d.err" )" "0 0"
+rigRun "$rigTmp/r1e" --find-contact alice-one --team-member keeper-x --team-member keeper-y
+rigAssert "two different members after the operation's words are refused as given twice, nothing printed" "$rigRc $( rigHas 'is given twice' "$rigTmp/r1e.err" ) $( [ -s "$rigTmp/r1e.out" ] && echo out || echo none )" "1 1 none"
 rigAs=""
 rigRun "$rigTmp/r2" --contact-record nobody-at-all
 rigRun "$rigTmp/r3" --contact-record Bad_Id

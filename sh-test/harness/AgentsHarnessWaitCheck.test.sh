@@ -1000,7 +1000,10 @@ rigAssert "control: it really waited"                          "$( rigAtLeast "$
 rigNewSession="rig-sess-inbox"
 rigNewIn inbox-default --wait-default --wait-source "inbox:$rigMember" --wait-timeout 2
 rigAssert "the first call times out"                           "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
-rigOwnerData="$rigNewDir/data" rigOwnerInboxWrite $rigMember "note-rig-arrival.md" -- 'RIG-INBOX-NOTE\n'
+## The member's own note, into the scene's own workspace, written as that member: a write the inbox refuses leaves the Wait
+## nothing to find, so its failure refuses the result.
+rigOwnerData="$rigNewDir/data" rigOwnerWs="$rigNewDir/ws" rigOwnerMember="$rigMember" rigOwnerLog="$rigNewDir/owner.log" rigOwnerInboxWrite $rigMember "note-rig-arrival.md" -- 'RIG-INBOX-NOTE\n' \
+	|| rigRefuse "the rig could not write the inbox note the Wait is to find: $( LC_ALL=C grep -m1 -e . "$rigNewDir/owner.log" )"
 rigNewIn inbox-continue --wait-continue --wait-timeout 30
 rigAssert "a file added between two calls: RECEIVED"           "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "it returned at once, not at the bound"              "$( rigWithin "$rigNewElapsed" 10 )" "within-10"
@@ -1088,7 +1091,11 @@ rigNewPoll="1"
 rigNewReplies ""
 : > "$rigNewDir/curl.log"
 rigNewIn activity-reads --wait-default --wait-source "slack:$rigReactChannel:$rigReactThread:conversation" --wait-source "slack:$rigReactChannel:1700000001.000999:conversation" --wait-since-utime "$rigReactThread" --wait-timeout 4 --wait-poll-interval 1
-rigAssert "two Slack thread sources: two reads per round, no more" "$( LC_ALL=C awk '$0 == "conversations.replies" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/curl.log" )" "$(( $( LC_ALL=C awk '/^# waited: / { roundText = $0 ; sub(/.*bound, /, "", roundText) ; sub(/ poll round.*/, "", roundText) ; print roundText ; }' "$rigNewOut" ) * 2 ))"
+rigActReads="$( LC_ALL=C awk '$0 == "conversations.replies" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/curl.log" )"
+rigActRounds="$( LC_ALL=C awk '/^# waited: / { roundText = $0 ; sub(/.*bound, /, "", roundText) ; sub(/ poll round.*/, "", roundText) ; print roundText ; }' "$rigNewOut" )"
+## The first round reads both threads; a later round reads only a source that is due, so the reads are at least two and never
+## more than two a round (the last round inside the bound reads the sources whose TTL has run out).
+rigAssert "two Slack thread sources: two reads per round, no more" "$( [ "$rigActReads" -ge 2 ] && [ "$rigActReads" -le $(( ${rigActRounds:-0} * 2 )) ] && printf within || printf "$rigActReads reads in ${rigActRounds:-?} rounds" )" "within"
 rigVerdict "the backoff counts from the newest activity: a fresh question or own post resets it to 5s, the 300s cap and formula unchanged"
 
 ## ---------------------------------------------------------------------------

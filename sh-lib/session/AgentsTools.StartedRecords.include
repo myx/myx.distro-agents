@@ -93,6 +93,22 @@ AgentsToolsSpawnedSessionRecords(){ ## session, kind (own|parent|any)
 	return 0
 }
 
+## THE OPEN RUNS OF THE NAMED MEMBERS, a row `<owner> TAB <record>` each, read from the registry's own columns (owner the fifth,
+## status the sixth, the record named by the first and the eighth as below), so no record is opened: a caller on every send asks
+## this before it asks any record to be live. The members are one spaced word list with a blank at each end. Rc 1, with nothing
+## printed, where the workspace keeps no registry: the caller then reads the records themselves.
+AgentsToolsSpawnedOpenRecordsOf(){ ## spaced members, workspace (default MMDAPP)
+	local openWs="${2:-${MMDAPP:-/nonexistent}}"
+	[ -s "${openWs%/}/.local/agents/spawned-sessions.registry" ] || return 1
+	LC_ALL=C awk -v wanted="$1" -v base="${openWs%/}/.local/agents/spawned" '
+		$6 == "spawn-started" && $5 != "" && $5 != "-" && index( wanted, " " $5 " " ) {
+			track = $1 ; spawn = $8
+			if ( spawn == "" || spawn == "-" ) { spawn = ( $2 != "" ? $2 : $1 ) ; }
+			if ( track ~ /^-/ || track ~ /[^A-Za-z0-9._-]/ || spawn ~ /^-/ || spawn ~ /[^A-Za-z0-9._-]/ ) { next ; }
+			print $5 "\t" base "/" track "/" spawn ".spawn.md"
+		}' "${openWs%/}/.local/agents/spawned-sessions.registry"
+}
+
 ## EVERY RUN RECORD OF THE WORKSPACE, into the named array, as the store keeps them: the one walk of spawned/ every reader
 ## of all the records takes, so no other part names the folders. A reader that hands the array to grep or awk adds
 ## /dev/null as a last file, so an empty store gives it nothing to read rather than its stdin. No process is started.

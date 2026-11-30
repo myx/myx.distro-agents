@@ -5,7 +5,8 @@
 ## AgentsTools.OpSpawnPlainAgent.include -- the --spawn-plain-agent operation (team-design item 14): one dispatch to a model with no member
 ## loaded, on the preset named or the one the tooling chooses (AgentsToolsPresetPlainAgentChosen), its answer printed as the call's result,
 ## with no thinking text. The run is a session of its own (its record below), with no member, no board item and no thread. It offers the model no tool unless --tools workspace,
-## and switches thinking off unless --thinking on. A caller with no session is refused; the caller's security tier is kept in the record.
+## and takes the preset's effort: low, normal or high stands, and none, unset or no effort switches thinking off. --thinking off forces it off, and
+## --thinking on leaves the effort to the preset as it stands. A caller with no session is refused; the caller's security tier is kept in the record.
 ## One record line a call, or a batch, in .local/agents/plain-agent.log. With --batch-from and --batch-to (item 15) one dispatch form, holding
 ## {{input}} once, runs over every `<id>TAB<text>` line of the input, and each answer is one `<id>TAB<ok|failed>TAB<answer>` line out. The body of the operation, sourced from its own arm of DistroAgentsDispatcher.fn.sh.
 ##
@@ -47,7 +48,7 @@ AgentsToolsPlainAgentAnswerInto(){ ## variable, the dispatch, preset, effort, to
 }
 
 shift
-local plainPreset="" plainThinking="off" plainTools="none" plainSource="" plainFile="" plainPrompt="" plainSession="" plainTier="" plainRc=0 plainLimit="" plainSize=0
+local plainPreset="" plainThinking="" plainTools="none" plainSource="" plainFile="" plainPrompt="" plainSession="" plainTier="" plainRc=0 plainLimit="" plainSize=0
 local plainBatchFrom="" plainBatchTo="" plainForm="" plainWorkers=1 plainSettings=""
 local plainSyntax="[--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]"
 while [ $# -gt 0 ] ; do
@@ -91,7 +92,11 @@ esac
 type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.include" || { set +e ; return 1 ; }
 [ -x "$MMDAPP/DistroAgentsConsole.sh" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: $MMDAPP/DistroAgentsConsole.sh is not executable, so no model can be started. Nothing was started." >&2 ; set +e ; return 1 ; }
 local plainEffort="" plainToolsOff="yes" plainAnswer=""
-[ "$plainThinking" = on ] || plainEffort="none"
+case "$plainThinking" in
+	on) ;;
+	off) plainEffort="none" ;;
+	*) case "$( AgentsToolsPresetEffective "$( AgentsToolsPresetPayRoot )" "$plainPreset" PRESET_EFFORT 2> /dev/null )" in low|normal|high|default|hard) ;; *) plainEffort="none" ;; esac ;;
+esac
 [ "$plainTools" = none ] || plainToolsOff=""
 mkdir -p "$MMDAPP/.local/agents" "$MMDAPP/.local/temp" 2> /dev/null || :
 if [ -n "$plainBatchFrom" ] ; then

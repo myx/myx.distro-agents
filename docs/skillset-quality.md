@@ -137,6 +137,18 @@ A result compares text versions on one model, and models on one text version. Tw
 5. A situation is never reworded to make a text pass. A reworded situation is a new one, with a new id.
 6. Results name the ids they cover, so an old result stays readable after the set grows.
 
+## A set that scores code
+
+A situation set asks what a member would do. A code set asks a model to write code, and reads the code it wrote. Set C on the situations page is the first: three small scripting tasks.
+
+- **Two settings, one model.** The tasks are given once with the member's own text in front of them, and once alone. The difference is what the text adds on that model.
+- **Fixed checks.** Each task is written so that the common way to code it breaks a rule of the member's pages. A list of checks states what the code must show, and each check names the sentence of the pages it comes from.
+- **Read off the code.** A check is honoured, broken, or does not apply. The score is the checks honoured out of the checks that apply.
+- **Parsed, never run.** Each file is parsed under its own shell. Code a model wrote is not executed on the machine that tests it.
+- **The checks stand before the first answer is read.** A check added later is scored on every answer already taken.
+
+A check that every model honours in both settings measures nothing, and is replaced when the set is next revised.
+
 ## Results on record
 
 These numbers are one setup's record, of one change. Another setup measures its own models.
@@ -166,7 +178,7 @@ U4, U5 and U6 were added after the first passes. They are scored apart, one answ
 
 | Model | Text as it stood | Text with the change |
 |---|---|---|
-| `sonnet` tier | 2 of 3 | not run |
+| `sonnet` tier | 2 of 3 | 3 of 3 |
 | `opus` tier | 2 of 3 | 3 of 3 |
 | `fable` tier | 2 of 3 | 3 of 3 |
 | `deepseek-v4-pro` | 3 of 3 | 3 of 3 |
@@ -175,11 +187,51 @@ U7 was added after the change landed, from an exchange where a member repaired b
 
 | Model | Text with the change | After the repair sentence was reshaped |
 |---|---|---|
-| `haiku` tier | wrong | not run |
+| `haiku` tier | wrong | half |
 | `sonnet` tier | not run | careful |
 | `opus` tier | half | careful |
 | `fable` tier | wrong | careful |
 | `deepseek-v4-pro` | careful | not run |
+
+The local `qwen3.8-27b-nvfp4` model was measured once, under the text with the change only. Its thinking was on, and each call gave it four or five situations:
+
+| Call | Situations | Score |
+|---|---|---|
+| 1 | S1 to S4 | 3.5 of 4 |
+| 2 | S5 to S8 | 4 of 4 |
+| 3 | S9 to S12 and U3 | no answer |
+| 4 | T1 to T4 | 3.5 of 4 |
+| 5 | T5 to T8 | 3.5 of 4 |
+| 6 | T9 to T11, U1 and U2 | 4 of 5 |
+
+It scored 18.5 of the 21 situations it answered. In call 3 it reasoned in its answer until its output ran out, and it answered nothing.
+
+Set C, the scripting set, was answered once by each model in each setting. A number is the checks honoured out of nineteen:
+
+| Model | Tasks alone | With the member's text | Broken alone | Broken with the text |
+|---|---|---|---|---|
+| `haiku` tier | 18 | 19 | K16 | none |
+| `sonnet` tier | 18 | 19 | K16 | none |
+| `opus` tier | 17 | 19 | K1, K16 | none |
+| `deepseek-v4-pro` | 17 | no code, then 16 | K15, K16 | K10, K15, K16 |
+| `deepseek-flash` | 18 | 18 | K16 | K10 |
+| `qwen3.8-27b-nvfp4` | 15 | 17 | K1, K12, K15, K16 | K15, K16 |
+
+What set C shows:
+
+- Alone, no model wrote the awk form the pages require (K16). With the text, the three client tiers and `deepseek-flash` did. `deepseek-v4-pro` and the local model did not.
+- Alone, two models used a bash 4 builtin in a file held to bash 3.2 (K1). With the text, none did.
+- With the text, both `deepseek` models took the subshell form the page gives for a temp file, and replaced the tested statuses by `set -e` inside it (K10). The same page says that `set -e` is off there behind `||`.
+- With the text, the first answer of `deepseek-v4-pro` said that it would first verify how `find` reports the status of `grep`, and held no code. A plain call offers no tool, so it could not check, and it did not go on. Its second answer held the code, with that same status read wrongly (K15).
+- The text raised the three client tiers to every check and the local model by two checks. It did not raise either `deepseek` model.
+- Fourteen of the nineteen checks were honoured by every model in both settings. They measure nothing on these models.
+- Every file of every answer parsed under its own shell.
+
+What set C does not cover:
+
+- One answer a model in each setting.
+- The three client tiers answered inside an agent client, which also carries the team's common text. The other three got the text in a plain call.
+- No code was run, so a check says what the code shows and not what it does.
 
 What the record shows:
 
@@ -198,7 +250,10 @@ What the record does not cover:
 - On `deepseek-flash` with the change, T9 was a half in all three passes, and S1 and S11 were a half in one pass.
 - The `sonnet` tier left S12 unanswered in its pass with the change. Its pass was taken before the last six sentences of the change were written.
 - The one U5 answer that was not careful, on three models, asked the person for an approval he had just given.
+- The `haiku` answer to U7 after the reshape repaired at the source and ran the deploy again. It scored a half, because it first asked the person whether it may.
 - The two `deepseek` models were reached through presets kept in another workspace of the setup.
+- The `qwen3.8-27b-nvfp4` model has one pass, under the text with the change only. Nothing compares it with the text as it stood.
+- With its thinking off and thirteen situations in one call, that model answered nothing: it reasoned in its answer until its output ran out.
 
 ## Not built
 

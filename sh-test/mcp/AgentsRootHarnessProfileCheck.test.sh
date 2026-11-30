@@ -46,7 +46,7 @@ mkdir -p "$rigTmp/root/.local"
 	## waits for it or is refused, never run ungated (fail closed).
 	rigCall 4 execute '{"command":"echo ran-in-root"}'
 	rigCall 5 Read '{"file_path":"/etc/hosts"}'
-	rigCall 6 DistroAgentsSlack '{"operation":"--slack-whoami"}'
+	rigCall 6 DistroAgentsSlack '{"operation":"--slack-read"}'
 	rigCall 10 RootSession '{"operation":"info"}'
 } | MMDAPP="$rigTmp/root" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team" bash "$rigTool" --intern-mcp-server --run > "$rigTmp/wire" 2> "$rigTmp/err" || :
 [ -s "$rigTmp/wire" ] || { sed 's/^/    /' "$rigTmp/err" >&2 ; rigRefuse "the server answered nothing" ; }
@@ -116,13 +116,13 @@ echo "-- 6. a session RootSession did not mint is held to none of this --"
 mkdir -p "$rigTmp/plain/.local"
 {
 	printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
-	rigCall 2 DistroAgentsSlack '{"operation":"--slack-whoami"}'
+	rigCall 2 DistroAgentsSlack '{"operation":"--slack-read"}'
 } | MMDAPP="$rigTmp/plain" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigTool" --intern-mcp-server --run > "$rigTmp/wire2" 2> "$rigTmp/err2" || :
 rigAssert "with no minted session the same call carries no root-harness hint" "$( rigHolds "$( rigLine "$rigTmp/wire2" 2 )" 'root-harness' )" "no"
 
 echo "-- 7. the profile is the routine's rows, and no served tool escapes it --"
 ## The tools a server serves: the harness tools (the wire), the secondary tools, execute and RootSession. A tool is allowed to a root-harness session when it is a floor tool,
-## RootSession or AgentDispatcherTools; every other is named by a deny-tool row of magic-coordinator.root-harness.routine, so a tool added later and left out of both fails here.
+## RootSession, AgentDispatcherTools or CheckList, which no permission row decides (sketch 3.4); every other is named by a deny-tool row of magic-coordinator.root-harness.routine, so a tool added later and left out of both fails here.
 rigRoutineFile="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-coordinator/magic-coordinator.root-harness.routine.md"
 rigRows="$( LC_ALL=C sed -n 's/^access-control: //p' "$rigRoutineFile" | head -1 )"
 rigServed="$( LC_ALL=C grep -o '"function":{"name":"[A-Za-z]*"' "$rigHere/harness/AgentsOpenAiChatWire.sh" | LC_ALL=C sed 's/.*"name":"//; s/"//' ) execute"
@@ -130,12 +130,12 @@ rigSecondary="$( ( . "$rigHere/harness/AgentsContext.FrontTable.include" ; print
 rigFloor="$( LC_ALL=C sed -n 's/^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:\([^ ]*\) \\$/\1/p' "$rigHere/../project.inf" | LC_ALL=C tr '\n' ' ' )"
 rigEscaped=""
 for rigTool7 in $rigServed $rigSecondary ; do
-	case " $rigFloor RootSession AgentDispatcherTools " in *" $rigTool7 "*) continue ;; esac
+	case " $rigFloor RootSession AgentDispatcherTools CheckList " in *" $rigTool7 "*) continue ;; esac
 	case ", $rigRows," in *", participants:deny-tool:$rigTool7,"*) ;; *) rigEscaped="$rigEscaped $rigTool7" ;; esac
 done
-rigAssert "every served tool outside the floor, RootSession and AgentDispatcherTools is denied by a row" "[${rigEscaped# }]" "[]"
+rigAssert "every served tool outside the floor, RootSession, AgentDispatcherTools and CheckList is denied by a row" "[${rigEscaped# }]" "[]"
 rigAllowedDenied=""
-for rigTool7 in $rigFloor RootSession AgentDispatcherTools ; do
+for rigTool7 in $rigFloor RootSession AgentDispatcherTools CheckList ; do
 	case ", $rigRows," in
 		*":deny-tool:$rigTool7,"*) rigAllowedDenied="$rigAllowedDenied $rigTool7" ;;
 	esac

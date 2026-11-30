@@ -8,8 +8,10 @@
 ##   4. a batch of three inputs writes three lines in the input's order, marks an answer outside --answer-form as failed,
 ##      and ends with the count line
 ##   5. a batch with an empty input file ends with a count of zero and exit 0
+##   6. with no --thinking word the preset's effort decides (low, normal or high, its own or through PRESET_EXTEND, is not forced to none; none,
+##      unset or nothing is none), on a call and on a batch; --thinking off is none and --thinking on is not none, whatever the preset states
 ## Offline: a rig workspace built here, whose DistroAgentsConsole.sh is a stand-in for the console, as the spawn checks use one:
-## it reads the dispatch and answers with a thinking block and the dispatch's own first word.
+## it reads the dispatch and answers with a thinking block and the dispatch's own first word, and records the effort it was started with.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
@@ -29,7 +31,7 @@ mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/sessions/rig-sess" "$rigW
 [ "$rigWs" != "${MMDAPP%/}" ] || rigRefuse "the rig workspace is the real one"
 printf '#!/bin/sh\nexit 7\n' > "$rigTmp/bin/curl" ; chmod +x "$rigTmp/bin/curl"
 ## The stand-in console: counts its starts, and answers with the first word of the dispatch, behind a thinking block.
-printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\necho start >> "$RIG_TMP/console.starts"\nrigWord="$( head -1 | cut -d" " -f1 )"\nprintf "<think>rig thinking</think>\\nANSWER-%%s\\n" "$rigWord"\nexit 0\n' > "$rigWs/DistroAgentsConsole.sh"
+printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\necho start >> "$RIG_TMP/console.starts"\necho "effort=[${MDAT_SPAWN_EFFORT-}]" >> "$RIG_TMP/console.efforts"\nrigWord="$( head -1 | cut -d" " -f1 )"\nprintf "<think>rig thinking</think>\\nANSWER-%%s\\n" "$rigWord"\nexit 0\n' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 
 rigPassCount=0
@@ -58,6 +60,38 @@ rigSet rig-plain PRESET_CLI_SERVICE standard-v1
 rigSet rig-plain PRESET_ENDPOINT_URL https://rig-plain.invalid/v1
 rigSet rig-plain PRESET_MODEL_OR_MACRO rig-model
 rigSet rig-plain PRESET_CONTEXT_MAX_SIZE 200
+rigSet rig-effort PRESET_CLI_SERVICE standard-v1
+rigSet rig-effort PRESET_ENDPOINT_URL https://rig-plain.invalid/v1
+rigSet rig-effort PRESET_MODEL_OR_MACRO rig-model
+rigSet rig-effort PRESET_CONTEXT_MAX_SIZE 200
+rigSet rig-effort PRESET_EFFORT normal
+rigSet rig-extend PRESET_EXTEND rig-effort
+rigSet rig-none PRESET_CLI_SERVICE standard-v1
+rigSet rig-none PRESET_ENDPOINT_URL https://rig-plain.invalid/v1
+rigSet rig-none PRESET_MODEL_OR_MACRO rig-model
+rigSet rig-none PRESET_CONTEXT_MAX_SIZE 200
+rigSet rig-none PRESET_EFFORT none
+rigEffortOf(){ ## preset, then any other words of the call -- the effort the stand-in console was started with: none, other, or not-started
+	local rigEffortPreset="$1" rigEffortLine
+	shift
+	rm -f "$rigTmp/console.efforts"
+	printf 'omega\n' | rigEnv bash "$rigDispatcher" --spawn-plain-agent --cli-preset "$rigEffortPreset" --from-stdin "$@" > /dev/null 2>&1
+	rigEffortLine="$( LC_ALL=C tail -1 "$rigTmp/console.efforts" 2> /dev/null )"
+	case "$rigEffortLine" in
+		'effort=[none]') printf none ;;
+		'effort=['*) printf other ;;
+		*) printf not-started ;;
+	esac
+}
+rigBatchEffortOf(){ ## preset -- the same, for a batch of one input and no --thinking word
+	rm -f "$rigTmp/console.efforts"
+	printf '{{input}}\n' | rigEnv bash "$rigDispatcher" --spawn-plain-agent --cli-preset "$1" --from-stdin --batch-from "$rigTmp/batch.in" --batch-to "$rigTmp/batch.effort.out" > /dev/null 2>&1
+	case "$( LC_ALL=C tail -1 "$rigTmp/console.efforts" 2> /dev/null )" in
+		'effort=[none]') printf none ;;
+		'effort=['*) printf other ;;
+		*) printf not-started ;;
+	esac
+}
 
 echo "-- 1. one call: the answer alone, and one record line --"
 printf 'alpha is the word\n' | rigEnv bash "$rigDispatcher" --spawn-plain-agent --cli-preset rig-plain --from-stdin > "$rigTmp/one.out" 2> "$rigTmp/one.err"
@@ -98,6 +132,16 @@ echo "-- 5. a batch of no input ends with a count of zero --"
 printf '{{input}}\n' | rigEnv bash "$rigDispatcher" --spawn-plain-agent --cli-preset rig-plain --from-stdin --batch-from "$rigTmp/empty.in" --batch-to "$rigTmp/empty.out" > "$rigTmp/empty.std" 2> "$rigTmp/empty.err"
 rigAssert "the empty batch ends at rc 0" "$?" "0"
 rigAssert "its count is zero" "$( LC_ALL=C tail -1 "$rigTmp/empty.std" )" "inputs 0, ok 0, failed 0"
+
+echo "-- 6. no --thinking word: the preset's effort decides; the word wins over it --"
+rigAssert "effort normal, no word: not forced to none" "$( rigEffortOf rig-effort )" "other"
+rigAssert "effort normal through one PRESET_EXTEND step, no word: not forced to none" "$( rigEffortOf rig-extend )" "other"
+rigAssert "control: no effort stated, no word: none" "$( rigEffortOf rig-plain )" "none"
+rigAssert "control: effort none stated, no word: none" "$( rigEffortOf rig-none )" "none"
+rigAssert "--thinking off on the effort preset: none" "$( rigEffortOf rig-effort --thinking off )" "none"
+rigAssert "--thinking on on the preset with no effort: not none" "$( rigEffortOf rig-plain --thinking on )" "other"
+rigAssert "a batch on the effort preset, no word: not forced to none" "$( rigBatchEffortOf rig-effort )" "other"
+rigAssert "control: a batch on the preset with no effort, no word: none" "$( rigBatchEffortOf rig-plain )" "none"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PLAIN AGENT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

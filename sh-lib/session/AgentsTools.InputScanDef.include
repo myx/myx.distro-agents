@@ -211,8 +211,10 @@ AgentsToolsInputScanDefAwait(){ ## definition lines (one a line), team member, s
 ## `tokens-total:` lines of every running item, and the harness rewrites those at every model round, so a report summed whole
 ## differs at every wait and the wait never idles. Only a line of exactly the counters' own shape is left out
 ## (AgentsSessionTokensRollupText). The seed below and the wait's probe (AgentsWaitProbeScan) both sum by this one rule.
+## The time in the heading of the work-duty scan is left out too: the heading names the minute the scan was taken, so a sum that
+## held it would differ at every pass in a new minute, and a waiting duty would be given an unchanged scan again as a change.
 AgentsToolsInputScanReportSum(){ ## report file
-	LC_ALL=C awk '/^tokens(-total)?: in=[0-9]+ cache-read=[0-9]+ cache-write=[0-9]+ out=[0-9]+( \(incl\. [0-9]+ sub-sessions?\))?$/ { next ; } { print ; }' "$1" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 "-" $2 ; }'
+	LC_ALL=C awk '/^tokens(-total)?: in=[0-9]+ cache-read=[0-9]+ cache-write=[0-9]+ out=[0-9]+( \(incl\. [0-9]+ sub-sessions?\))?$/ { next ; } /^# Work duty input scan: [^,]+, taken [0-9]+-[0-9]+-[0-9]+ [0-9]+:[0-9]+ [+-][0-9]+$/ { sub( /, taken .*$/, "" ) ; } { print ; }' "$1" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 "-" $2 ; }'
 }
 
 ## THE POINTER OF A SCAN, KEPT FOR THE RUN (F10.5 gate B). The spawner runs a routine's scans and gives the run their reports (input/input-scan.md). A

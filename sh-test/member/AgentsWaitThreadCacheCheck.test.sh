@@ -87,9 +87,10 @@ rigCached(){ ## -- the comms cache of the rig's thread: held, or absent
 }
 rigNeverRead(){ LC_ALL=C grep -c '^WAIT-NEVER-READ' "$rigTmp/out" || : ; }
 ## The thread: our own post at its ts, then the replies the cache and Slack are asked about.
-rigThreadJson(){ ## third reply or none -- the thread as Slack holds it
-	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"rig thread root"},{"ts":"1793000003.000100","thread_ts":"%s","user":"URIGSELF1","text":"RIG-FIRST-REPLY"},{"ts":"1793000009.000100","thread_ts":"%s","user":"URIGSELF1","text":"RIG-SECOND-REPLY"}%s],"has_more":false}\n' \
-		"$rigThread" "$rigThread" "$rigThread" "${1:+,{\"ts\":\"$1\",\"thread_ts\":\"$rigThread\",\"user\":\"URIGSELF1\",\"text\":\"RIG-THIRD-REPLY\"}}"
+## The thread as Slack holds it: the member's own root, and replies by another person, since a Wait never returns the run's own messages.
+rigThreadJson(){ ## third reply or none
+	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"rig thread root"},{"ts":"1793000003.000100","thread_ts":"%s","user":"URIGOTHER","text":"RIG-FIRST-REPLY"},{"ts":"1793000009.000100","thread_ts":"%s","user":"URIGOTHER","text":"RIG-SECOND-REPLY"}%s],"has_more":false}\n' \
+		"$rigThread" "$rigThread" "$rigThread" "${1:+,{\"ts\":\"$1\",\"thread_ts\":\"$rigThread\",\"user\":\"URIGOTHER\",\"text\":\"RIG-THIRD-REPLY\"}}"
 }
 rigWait(){ ## timeout, floor, cache ttl, settle seconds -- one Wait on the conversation source, the result in out
 	: > "$rigScenario/calls"

@@ -94,7 +94,10 @@ echo "-- 4. nothing changed: TIMEOUT --"
 rigWait w2
 rigAssert "the second read finds the report as it was"           "$( rigResult w2 )" "TIMEOUT"
 echo "-- 5. a note added to the inbox: the report differs, and the Wait wakes --"
-rigOwnerData="$rigD" rigOwnerInboxWrite magic-coordinator "note-20261021T0900Z-scan-wait-added.md" -- '---\ntype: note\nfrom: magic-coordinator\n---\n\n# Note: scan wait added\n'
+## The coordinator's own note, written as the coordinator into the rig's own workspace (this check names it rigW, which the
+## owner writes do not read by themselves): a write that fails would leave the scan nothing new, so it refuses the result.
+rigOwnerData="$rigD" rigOwnerWs="$rigW" rigOwnerHome="$rigH" rigOwnerMember=magic-coordinator rigOwnerLog="$rigTmp/owner.log" rigOwnerInboxWrite magic-coordinator "note-20261021T0900Z-scan-wait-added.md" -- '---\ntype: note\nfrom: magic-coordinator\n---\n\n# Note: scan wait added\n' \
+	|| rigRefuse "the rig could not write the note the scan is to find: $( LC_ALL=C grep -m1 -e . "$rigTmp/owner.log" )"
 rigWait w3
 rigAssert "RECEIVED, with the note added" "$( rigResult w3 ):$( LC_ALL=C grep -c -F 'note-20261021T0900Z-scan-wait-added' "$rigTmp/w3.out" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/shown/' )" "RECEIVED:shown"
 

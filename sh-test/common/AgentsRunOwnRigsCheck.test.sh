@@ -6,6 +6,7 @@
 ##   2. a tree named after that check and made after it began, which it did not list, is kept, though no process names it: that is
 ##      the rig of a copy of the same check in another lane of the workspace, between two of its calls.
 ##   3. control: a failed check keeps its own rig for reading.
+##   4. the run sweeps a rig older than a day that nothing holds, and keeps a young one.
 ## Red recipe: a runner that removes the trees named after a check and made after its begin mark fails row 2.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -55,6 +56,9 @@ echo "RIG_OWN: OK"
 RIGOWN
 cp "$rigPackage/sh-test/RigOwn.test.sh" "$rigPackage/sh-test/RigOwnPass.test.sh" && mv "$rigPackage/sh-test/RigOwn.test.sh" "$rigPackage/sh-test/RigOwnFail.test.sh" || exit 1
 
+## Two rigs a killed check left: one dated a month back, one of today.
+mkdir -p "$rigRigs/RigOldCheck.aaaaaaaa/deep" "$rigRigs/RigYoungCheck.bbbbbbbb" || exit 1
+TZ=UTC touch -t 202610010000 "$rigRigs/RigOldCheck.aaaaaaaa" || exit 1
 ( cd "$rigWs" && exec env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$rigRoot" MYXROOT="${MYXROOT:-}" RIG_SHARED="$rigTmp" \
 	MDAT_SPAWN_SESSION_ID="rig-session-own" bash "$rigPackage/sh-test/AgentsRunTests.sh" -w 1 --wait -t 120 RigOwn ) > "$rigTmp/run.out" 2>&1 < /dev/null
 rigRc=$?
@@ -71,6 +75,9 @@ rigAssert "the tree of another lane's copy of the passed check is still there" "
 
 echo "-- 3. control: a failed check keeps its rig --"
 rigAssert "the failed check's rig and its neighbour are both still there" "$( [ -d "$rigFailRig" ] && printf there || printf gone ) $( [ -d "$rigRigs/RigOwnFail.otherlane" ] && printf there || printf gone )" "there there"
+
+echo "-- 4. the run sweeps a rig nobody holds --"
+rigAssert "the rig older than a day is gone after the run, and the young one stays" "$( [ -e "$rigRigs/RigOldCheck.aaaaaaaa" ] && printf there || printf gone ) $( [ -d "$rigRigs/RigYoungCheck.bbbbbbbb" ] && printf there || printf gone )" "gone there"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ RUN OWN RIGS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2

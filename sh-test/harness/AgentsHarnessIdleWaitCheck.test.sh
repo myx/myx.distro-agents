@@ -25,6 +25,8 @@
 ##      and not for the rounds between, so that the last such line of a run's log is the cache's figure at its last wake: the work-duty's lifetime
 ##      reads it (a wake that read nothing from the cache ends the duty after 20 idle minutes, AgentsToolsScheduleDutyCache)
 ##  11. a message for the run in its session thread, with the wake marker its sender writes, wakes the idle-wait at once (within 5 s)
+##  12. a duty's dispatch holds no scan text, so no request holds the scan of the start: not the first, and not the one after a rewind, for the
+##      init kind and for the count kind
 ## Offline by construction: no socket, no credential; a call to anything but the model is refused and logged.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -156,7 +158,7 @@ MDAT_HARNESS_MAX_QUIET_ROUNDS="${MDAT_HARNESS_MAX_QUIET_ROUNDS:-20}" \
 		HARNESS_ENDPOINT="https://harness-idle-wait.invalid/v1/messages" HARNESS_HOST="harness-idle-wait.invalid" HARNESS_EXTRA_HEADERS="anthropic-version: 2023-06-01" \
 		HARNESS_MODEL_LIGHT="rig-light" HARNESS_MODEL_MAIN="rig-main" HARNESS_TOKEN_LIGHT="rig-not-a-credential" HARNESS_TOKEN_MAIN="rig-not-a-credential" \
 		HARNESS_OUTPUT_TOKENS_LIGHT="4101" HARNESS_OUTPUT_TOKENS_MAIN="4202" MDAT_HARNESS_CONTEXT_TOKENS=0 MDAT_HARNESS_MAX_RESTARTS=1 \
-		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 240 -- bash "$rigHarness" --agent rig-a --access-root "$rigDir" "$@" RIG-TASK-MARKER ) > "$rigDir/out" 2> "$rigDir/err"
+		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 240 -- bash "$rigHarness" --agent rig-a --access-root "$rigDir" "$@" RIG-TASK-MARKER ${rigTaskExtra:+"$rigTaskExtra"} ) > "$rigDir/out" 2> "$rigDir/err"
 	rigRunStatus=$?
 	[ "$( cat "$rigDir/round" )" != 0 ] || rigRefuse "the harness issued no request at all -- its stderr: $( head -5 "$rigDir/err" )"
 }
@@ -350,6 +352,25 @@ rigAssert "the fifth round is the plain reply, and the run ends normally" "$rigR
 rigAssert "three keepalive rounds were taken, so the named bound moved the stop" "$( rigCount "$rigDir/err" 'waking the model with a keepalive' )" 3
 rigAssert "the wait refuses to idle at the bound, naming the count it reached" "$( rigIn "$( cat "$rigDir/err" )" '3 quiet rounds in a row' )" yes
 rigAssert "its own answer is the result" "$( cat "$rigDir/out" )" RIG-DONE
+
+echo "-- 12. the dispatch of a duty holds no scan text, so no rewound request holds the scan of the start --"
+rigScanFile="$rigTmp/scan-of-start.md"
+printf '# Work duty input scan\n\nRIG-SCAN-OF-START-ONE the scan taken when the duty first started\nRIG-SCAN-OF-START-TWO and its second line\n' > "$rigScanFile"
+rigTaskExtra="$( ( export MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" ; . "$rigHere/schedule/AgentsTools.WorkDutyDispatch.include" ; AgentsToolsWorkDutyDispatchVariables rig-spawn rig-spawn '2026-10-26 14:00 UTC' "$rigScanFile" rig-a ) )"
+rigFixedLine="scan-result: $rigScanFile -- the current scan of this duty, kept current by the tooling: read its first two hundred lines with Read, once at the start of each cycle"
+rigScene scan-init rigduty
+rigToolStream "$rigDir/res.1" Bash "$( rigOpText 'DISPATCH-O$(printf N)E' --executor-checkpoint-rewind armed --from-stdin )"
+rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
+rigAssert "the first request names the file of the scan, once, and holds no line of the scan"      "$( rigCount "$rigDir/req.1" "$rigFixedLine" ):$( rigCount "$rigDir/req.1" RIG-SCAN-OF-START )" 1:0
+rigAssert "the init kind: the request after the rewind holds no text of the scan of the start"    "$( rigCount "$rigDir/req.2" RIG-SCAN-OF-START ):$( rigCount "$rigDir/req.2" 'The input scan of this start' )" 0:0
+rigAssert "and holds the task, the file's name and the dispatch"                                   "$( rigCount "$rigDir/req.2" RIG-TASK-MARKER ):$( rigCount "$rigDir/req.2" "$rigFixedLine" ):$( rigCount "$rigDir/req.2" DISPATCH-ONE )" 1:1:1
+rigScene scan-count rigduty
+rigToolStream "$rigDir/res.1" Bash "$( rigOp --executor-checkpoint-push opening )"
+rigToolStream "$rigDir/res.2" Bash "$( rigOpText 'DISPATCH-O$(printf N)E' --executor-checkpoint-rewind opening --from-stdin )"
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+rigAssert "the count kind: the request after the rewind holds no text of the scan of the start"   "$( rigCount "$rigDir/req.3" RIG-SCAN-OF-START ):$( rigCount "$rigDir/req.3" 'The input scan of this start' )" 0:0
+rigAssert "and holds the task, the file's name and the dispatch"                                   "$( rigCount "$rigDir/req.3" RIG-TASK-MARKER ):$( rigCount "$rigDir/req.3" "$rigFixedLine" ):$( rigCount "$rigDir/req.3" DISPATCH-ONE )" 1:1:1
+rigTaskExtra=""
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS IDLE WAIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

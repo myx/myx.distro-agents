@@ -175,6 +175,9 @@ AgentsToolsMemberSettingsSideClause(){ ## member
 	esac
 }
 
+## The systems a member's own settings are named after, each by its key prefix: read by the line below and by every reader of a system's settings.
+agentsMemberSettingSystems="SLACK EMAIL JIRA CONFLUENCE TRELLO GOOGLE"
+
 ## The line: which systems of an invited member's own settings are read from the workspace
 ## it is set up in, each by its key prefix. On stderr, once, and nothing where none is.
 

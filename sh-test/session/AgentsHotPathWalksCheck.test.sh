@@ -45,6 +45,7 @@ rigList(){
 		'sh-lib/board/AgentsTools.ProcessedRetention.include|AgentsToolsProcessedRetentionRun|2|@housekeeping' \
 		'sh-lib/board/AgentsTools.BoardRoundScan.include|AgentsToolsBoardRecheckDueSection|1|@call-path' \
 		'sh-lib/board/AgentsTools.BoardStates.include|AgentsToolsBoardStateCounts|2|@one-off' \
+		'sh-lib/board/AgentsTools.OpBoardQueue.include||1|@one-off' \
 		'sh-lib/board/AgentsTools.ReviewFlow.include|AgentsReviewItemsForRoutine|1|@call-path' \
 		'sh-lib/run/AgentsTools.ManagerSessionKill.include|AgentsToolsManagerSessionKill|1|@one-off' \
 		'sh-lib/manager/AgentsTools.ManagerSessionRows.include|AgentsToolsManagerSessionScope|2|@one-off' \

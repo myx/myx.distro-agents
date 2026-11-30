@@ -78,6 +78,9 @@
 			One dispatch to a model with no team member loaded, its answer printed as the
 			result, with no thinking text. It runs on the preset named, or on the one the
 			tooling chooses by its marks, and is offered no tool unless --tools workspace.
+			Its thinking follows the preset's PRESET_EFFORT: low, normal or high stands,
+			and none, unset or no effort switches it off. --thinking off forces it off, and
+			--thinking on leaves the effort to the preset as it stands.
 			It opens no board item and no thread, and its run is recorded as a session the
 			console lists. With --batch-from and --batch-to, one dispatch form holding
 			{{input}} runs over each `<id>TAB<text>` line, one answer line each.

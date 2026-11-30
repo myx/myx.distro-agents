@@ -33,7 +33,10 @@ done
 mkdir -p "$MMDAPP/.local/temp" || exit 1
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsHarnessAskOwnerBotCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+## The rig stays under .local/temp: its routed-member scene needs its workspace to be a known one, which no root under
+## .local/agents/scratch is. Its removal waits out a late writer, as every Ask check's does (rigTempRemove).
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+trap 'rigTempRemove "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/tmp"
 cp "$rigTest/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"

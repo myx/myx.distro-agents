@@ -42,7 +42,7 @@ The Opening steps of its session kind run first. Then these two run once, at thi
 
 # Steps
 
-1. **work-the-input**: set each recurring duty on your `CheckList` to pending, and mark each done as this round finishes it. The input of the first cycle is the scan the spawner gave you, `input/input-scan.md`. Read it by line range, and do not scan again. The input of a later cycle is what arrived at the idle wait. A scan report in it, under `# arrived on: scan:work-duty`, is the scan as it stands now. It replaces the scan in your opening, which is as old as this run's start, and the board steps run against it. A long report is kept in a file the arrival names: read it by line range. An arrival with no scan report is worked against the board as it stands: read each item it concerns (`--get-board-item`), and work the board steps for those items alone. Work each kind of input once, to the bounds its step gives, then go on. What a cycle did not reach stays in the inbox or on the board, and comes again with the next input. Work what the input holds, in this order, a section reading `(none)` skipped:
+1. **work-the-input**: set each recurring duty on your `CheckList` to pending, and mark each done as this round finishes it. The input of the first cycle is the scan the spawner gave you, `input/input-scan.md`. Read it by line range, and do not scan again. The input of a later cycle is what arrived at the idle wait. A scan report in it, under `# arrived on: scan:work-duty`, is the scan as it stands now. The scan is also the file your variables name as `scan-result`, and the tooling keeps that file current. Read its first two hundred lines with `Read` at the start of each cycle, after the opening checkpoint. The board steps run against it. A long report is kept in a file the arrival names: read it by line range. An arrival with no scan report is worked against the board as it stands: read each item it concerns (`--get-board-item`), and work the board steps for those items alone. Work each kind of input once, to the bounds its step gives, then go on. What a cycle did not reach stays in the inbox or on the board, and comes again with the next input. Work what the input holds, in this order, a section reading `(none)` skipped:
    - the board and what is tagged to you: the board steps below, **reconcile-sessions** to **release-held-work**, against the scan's sections. Keep the round's tracking note current as the round proceeds (`--update-routine-state`), referencing items by name rather than copying them. This group comes before every other input in the round, so a finished session is dismissed and a handback is reviewed before any sweep or inbox work starts. A round that ends without a board step has not done its work, so the remaining input waits for the next round.
    - the human-owner's messages and the team channel: run `magic-coordinator.communication-sweep.routine`'s Steps inline (`--routine-run-inline magic-coordinator.communication-sweep.routine`), against the scan's board sections. It runs straight after the board group, so his messages are read before the inbox, the due items and the permission asks.
    - the owed replies: each wait result lists the replies this member owes. Answer each in its own thread, the human-owner's first. Close one that needs no answer with its reason (`--dismiss-owed-reply`).
@@ -230,14 +230,14 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--idle-wait [--wait-timeout <seconds>]` (`ThisSession`)
 - `ThisSession`, operation `post` (`message`, `address_to <team-member>`): one line into this session's own thread.
 - `--routine-run-inline <routine>` (`ThisSession`)
-- `--update-routine-state [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--from-file <path>|--edit-patch-from-stdin]` (`DistroAgentsSession`)
+- `--update-routine-state [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--from-file <path>|--edit-patch-from-stdin]` (`DistroAgentsSession`, at the shell)
 - `--advance-to-running <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
 - `--advance-to-parked <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
 - `--move-to-blocked <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
 - `--move-to-pending <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
 - `--move-to-processed <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
 - `--get-board-item [--team-member <team-member>] <item-name> [--board-state <state>]... [--start-line <N> --end-line <N>]` (`DistroAgentsItems`)
-- `--advance-batch-outcome <team-member> --items:<item-filename>:<outcome>:<execution-receipt>[,...]` (`DistroAgentsItems`)
+- `--advance-batch-outcome [--team-member <team-member>] --items:<item-filename>:<outcome>:<execution-receipt>[,...]` (`DistroAgentsItems`)
 - `--advance-sleep-run` (`AgentDispatcherTools`)
 - `SendMessage` (`to`, `address_to`, `message`): one message to any target. `DistroAgentsSlack` `--slack-send-message` for `--text-group`, `--update-ts`, `--identity-bot` or a file.
 - `--console-list`
@@ -246,7 +246,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--request-permission-set <item> (--entry <tool[,tool...]:target>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]...` (`AgentDispatcherTools`)
 - `--forward-escalation <request-id>` (`DistroAgentsQuestions`)
 - `--record-decision [--team-member <team-member>] <item-filename> --kind <clarification|resolved|dismissed> --text <one line> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker]` (`DistroAgentsQuestions`)
-- `--dismiss-owed-reply [--team-member <team-member>] <reply-address> --reason <text>` (`DistroAgentsSession`)
+- `--dismiss-owed-reply [--team-member <team-member>] <reply-address> --reason <text>` (`DistroAgentsSession`, at the shell)
 - `--magic-section-upsert <MAGIC.md path> --section <heading> (--text <text>|--from-stdin)` (`DistroAgentsKnowledge`)
 - `--accept-review <item-filename> [--summary <text>]` (`DistroAgentsItems`)
 - `--return-review <item-filename> (--message <text>|--from-stdin)` (`DistroAgentsItems`)

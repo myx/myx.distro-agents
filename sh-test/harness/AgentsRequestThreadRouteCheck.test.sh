@@ -10,6 +10,7 @@
 ##      Two helpers it calls from other includes are stubbed in the rig: the seat take and the own post record. No other function may be missing.
 ## Every case asserts its own outcome. Each posting case asserts that exactly one post was made, so a path that posts nothing never passes.
 ## Offline: a fake curl answers the one Slack read, who wrote the root of the request thread, and a stub dispatcher takes the sends.
+## The root is read through the comms cache: a second route of the same thread asks Slack nothing.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -28,6 +29,8 @@ mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/cach
 	"$rigWs/.local/agents/schedule/duty-session" "$rigWs/.local/agents/members/magic-tester" "$rigWs/.local/agents/members/magic-coordinator" "$rigData/contacts/persons" || rigRefuse "cannot make the rig"
 printf -- '---\nname: magic-tester\ndescription: rig member\n---\n' > "$rigWs/.local/agents/members/magic-tester/SKILL.md"
 printf -- '---\nname: magic-coordinator\ndescription: rig member\n---\n' > "$rigWs/.local/agents/members/magic-coordinator/SKILL.md"
+## The acting member's own skill folder, which every Slack read asks for.
+mkdir -p "$rigTmp/skills/magic-tester" && printf 'magic-tester\n' > "$rigTmp/skills/magic-tester/magic-tester.basic.md" || rigRefuse "cannot make the member skill folder"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'SLACK_USER_TOKEN=rig-user-magic-tester\n' > "$rigWs/.local/.agents/magic-tester.agent.env"
 ## The identity cache: a generation line, then one row a member. The human-owner's account is the one the check reads it from.
@@ -114,7 +117,8 @@ rigSession rig-duty CRIGDUTY01:1700000000.000300
 printf 'rig-duty\n' > "$rigWs/.local/agents/schedule/duty-session/magic-coordinator"
 ## Who wrote the root of the request thread, and what the contact store holds of them.
 rigAuthor(){ ## the account that wrote the root, or `error:<slack error>` for a read that fails
-	rm -f "$rigScenario/replies-error" "$rigScenario/author"
+	## A root's author never changes on Slack, so the rig drops the cached thread with the author it changes.
+	rm -rf -- "$rigScenario/replies-error" "$rigScenario/author" "$rigWs/.local/cache/comms"
 	case "$1" in error:*) printf '%s\n' "${1#error:}" > "$rigScenario/replies-error" ;; *) printf '%s\n' "$1" > "$rigScenario/author" ;; esac
 }
 rigContact(){ ## id, account, tier line (may be empty), is-owner line (may be empty)
@@ -150,6 +154,10 @@ rigAuthor URIGOWNER
 rigRoute rig-chan "$rigOwnerThread"
 rigAssert "control: the owner wrote the root of the run's own channel thread: the report goes there, addressed to the coordinator, after one read" \
 	"$( rigTo ):$( rigGateReads )" "session-current|magic-coordinator:1"
+rigAssert "the read of the root is kept in the comms cache, under the thread's own channel id" \
+	"$( [ -f "$rigWs/.local/cache/comms/slack/slack-CRIGREQ01-1700000000.000100/.state.txt" ] && echo kept )" "kept"
+rigRoute rig-chan "$rigOwnerThread"
+rigAssert "the same request thread routed again is served from the cache: the same route, and no Slack read" "$( rigTo ):$( rigGateReads )" "session-current|magic-coordinator:0"
 rigRoute rig-direct "$rigDirectThread"
 rigAssert "the owner's direct thread that is the request: the report goes there too" "$( rigTo )" "session-current|magic-coordinator"
 rigRoute rig-direct "DRIGDIR01:1700000000.000999"

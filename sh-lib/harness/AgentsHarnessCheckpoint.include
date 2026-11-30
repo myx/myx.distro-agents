@@ -55,8 +55,11 @@ harnessSnapshots="" harnessCheckpointDir="" harnessCheckpointArmedTaken="" harne
 ## The run's own store, set only for a spawned run: any other has no executor to ask, and takes no snapshot. The task as the run was
 ## started with is kept here, for a return to the init kind to build its task block from.
 AgentsHarnessCheckpointInit(){
+	local initTail=$'\n\n'"${harnessRestartArrival:-}"
 	harnessCheckpointDir=""
 	harnessCheckpointTask="$harnessPrompt"
+	## The arrival a start in place was handed (harnessRestartArrival) is the input of this first cycle and no part of the task.
+	[ -z "${harnessRestartArrival:-}" ] || harnessCheckpointTask="${harnessPrompt%"$initTail"}"
 	[ -n "${MMDAPP:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] || return 0
 	type AgentsTranscriptSessionDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	harnessCheckpointDir="$( AgentsTranscriptSessionDir "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" || harnessCheckpointDir=""
@@ -213,8 +216,8 @@ AgentsHarnessIdleRoutineSources(){
 
 ## A DUTY COMES BACK ON NEW CODE AT A REWIND (the human-owner: the run keeps its start code with its prefix, a rewind takes the new one; in
 ## place, not through the schedule): where any code of the tooling is newer than this process's start (code.stamp), a work duty that is about
-## to rewind executes the harness again in place -- the same process, session and arguments -- with its start prompt and, after it, the
-## input the rewind would have given (an arrival, a keepalive), so nothing taken from the floor is lost. Returns where nothing changed or the
+## to rewind executes the harness again in place -- the same process, session and arguments -- with its start task, and the input the rewind
+## would have given (an arrival, a keepalive) in a file, as the input of its first cycle, so nothing taken from the floor is lost and no later return carries it. Returns where nothing changed or the
 ## run is no duty; never returns otherwise. The check is one find over the tooling, made only at a rewind.
 AgentsHarnessCodeRestart(){ ## the input the rewind carries (may be empty)
 	[ -f "${harnessScratch:-/nonexistent}/code.stamp" ] && [ -n "${harnessStartSelf:-}" ] && [ -f "$harnessStartSelf" ] || return 0
@@ -223,8 +226,17 @@ AgentsHarnessCodeRestart(){ ## the input the rewind carries (may be empty)
 	## In an emergency no restart is made (AgentsToolsEmergencyHolds).
 	{ type AgentsToolsEmergencyHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Emergency.include"; } ; ! AgentsToolsEmergencyHolds || return 0
 	[ -n "$( find "$harnessHere" -type f \( -name '*.include' -o -name '*.sh' -o -name '*.awk' -o -name '*.py' \) -newer "$harnessScratch/code.stamp" -print 2> /dev/null | head -1 )" ] || return 0
-	local restartPrompt="${harnessPrompt:-}"
-	[ -z "${1:-}" ] || printf -v restartPrompt '%s\n\n%s' "$restartPrompt" "$1"
+	local restartPrompt="${harnessCheckpointTask:-${harnessPrompt:-}}" restartArrival=""
+	## The arrival goes in a file beside the run's checkpoint files, so the new process's task is the start task alone and no later return carries the arrival.
+	if [ -n "${1:-}" ] && [ -n "${harnessCheckpointDir:-}" ] ; then
+		restartArrival="$( mktemp "$harnessCheckpointDir/restart.arrival.XXXXXX" 2> /dev/null )" || restartArrival=""
+		[ -z "$restartArrival" ] || printf '%s' "$1" > "$restartArrival" 2> /dev/null || { rm -f "$restartArrival" ; restartArrival="" ; }
+	fi
+	if [ -n "$restartArrival" ] ; then
+		export MDAT_HARNESS_RESTART_ARRIVAL_FILE="$restartArrival"
+	else
+		[ -z "${1:-}" ] || printf -v restartPrompt '%s\n\n%s' "$restartPrompt" "$1"
+	fi
 	printf '%s\n' "${harnessValue}🔄 new tooling code${harnessOff} ${harnessDim}-- the tooling changed since this duty started; it starts again in place at this rewind on the new code, with what the rewind carried${harnessOff}" >&2
 	rm -rf -- "$harnessScratch" 2> /dev/null || :
 	exec "$BASH" "$harnessStartSelf" ${harnessStartArgv[@]+"${harnessStartArgv[@]}"} <<< "$restartPrompt"

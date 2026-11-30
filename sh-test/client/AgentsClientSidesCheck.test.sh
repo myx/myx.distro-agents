@@ -222,7 +222,8 @@ echo "-- 1. a client-* member is invited like any other: its operation runs here
 rigRun --agents-config-option client-acme --select WHERE
 rigAssert "the settings read for a client set up in another workspace are those of the workspace it was called from" "$rigRc $( cat "$rigTmp/out" )" "0 ws-here"
 rigRun --member-help --team-member client-acme
-rigAssert "its skillset is read from the view of the workspace it is set up in" "$rigRc $( rigN "$rigTmp/err" "($( rigView ws-there )/client-acme/client-acme.armed.md)" )" "0 1"
+## Each reader of a member's folder resolves it from the member registries, so the help names the folder the member is set up in.
+rigAssert "its skillset is read from the workspace it is set up in" "$rigRc $( rigN "$rigTmp/err" "($rigWork/ws-there/source/myx/pkg/skillset/client-acme/client-acme.armed.md)" )" "0 1"
 rigAssert "its help offers both families: the member operations and the client ones, the Slack ones among them" "$( [ "$( rigN "$rigTmp/out" 'DistroAgentsSlack.fn.sh --slack-send-message ' )" -gt 0 ] && printf member || printf none ) $( [ "$( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-slack-send-message ' )" -gt 0 ] && printf client || printf none ) $( [ "$( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-jira-board-list ' )" -gt 0 ] && printf jira || printf none )" "member client jira"
 rigRun --member-help --team-member keeper-here
 rigAssert "control: a member that is no client is offered no client operation" "$rigRc $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-' ) $( [ "$( rigN "$rigTmp/out" 'DistroAgentsSlack.fn.sh --slack-send-message ' )" -gt 0 ] && printf member || printf none )" "0 0 member"
@@ -232,13 +233,13 @@ rigAssert "a --client-* Jira operation runs here: the site and the user this wor
 echo "-- 2. a --member-* operation of a client reaches our own team, whatever the client holds --"
 rigRun --slack-send-message --team-member client-acme magic-team RIG-BODY
 rigAssert "its send to magic-team is posted by our team's bot, into our team's conversation" "$rigRc $( rigTokens chat.postMessage )$( rigChannel )" "0 rig-bot-token-HERE CHERE0001"
-rigAssert "under its member name, as an invited member with no row in a names registry: with the default icon of its prefix group, and the metadata that names the sender" "$( rigText ) $( rigN "$rigTmp/bodies" '"event_payload":{"sender":"client-acme"}' )" '👥 *_client-acme_* → @here.\nRIG-BODY 1'
+rigAssert "under its member name, as an invited member with no row in a names registry: with the default icon of its prefix group, and the metadata that names the sender" "$( rigText ) $( rigN "$rigTmp/bodies" '"event_payload":{"sender":"client-acme"' )" '👥 *_client-acme_* (console) → this conversation.\nRIG-BODY 1'
 rigAssert "no call used the token it holds for the other organisation, and none anything of the other workspace" "$( rigTheirs ) $( rigElsewhere )" "0 0"
 rigAssert "what the send reports as its conversation carries no client: marker" "$( rigSent CHANNEL )" "CHERE0001"
 rigRun --slack-send-message --team-member client-acme magic-team --identity-bot RIG-BODY
 rigAssert "the same with --identity-bot: our team's bot" "$rigRc $( rigTokens chat.postMessage )" "0 rig-bot-token-HERE "
 rigRun --slack-send-message --team-member client-mel magic-team RIG-BODY
-rigAssert "a client set up here, that holds a bot token of its own: still our team's bot, its own never used, with the mark of its row and its member name as its alias, never the alias of its persona" "$rigRc $( rigTokens chat.postMessage )$( rigTheirs ) $( rigText )" '0 rig-bot-token-HERE 0 🐭 *_client-mel_* → @here.\nRIG-BODY'
+rigAssert "a client set up here, that holds a bot token of its own: still our team's bot, its own never used, with the mark of its row and its member name as its alias, never the alias of its persona" "$rigRc $( rigTokens chat.postMessage )$( rigTheirs ) $( rigText )" '0 rig-bot-token-HERE 0 🐭 *_client-mel_* (console) → this conversation.\nRIG-BODY'
 rigRun --slack-read --team-member client-acme magic-team --oldest 1
 rigAssert "its read of magic-team is our team's bot reading our team's conversation" "$rigRc $( rigTokens conversations.history )$( rigTheirs )" "0 rig-bot-token-HERE 0"
 rigRun --slack-react --team-member client-acme CHERE0001:1700000001.000101 eyes
@@ -257,7 +258,7 @@ rigAssert "an operation that needs the member's own account finds none on our si
 echo "-- 3. a --client-* operation reaches the other organisation, under what the client itself holds for it --"
 rigRun --client-comms-slack-send-message --team-member client-acme CACME00001 RIG-BODY
 rigAssert "its send is posted under the token the client holds, into the conversation named by its id" "$rigRc $( rigTokens chat.postMessage )$( rigChannel )" "0 rig-user-token-ACME CACME00001"
-rigAssert "under the persona member's row of this workspace, which is the invited client's row, with no client identifier and no metadata in the payload" "$( rigText ) $( rigN "$rigTmp/bodies" 'client-acme' ) $( rigN "$rigTmp/bodies" '"metadata"' )" '🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY 0 0'
+rigAssert "under the persona member's row of this workspace, which is the invited client's row, with no client identifier and no metadata in the payload" "$( rigText ) $( rigN "$rigTmp/bodies" 'client-acme' ) $( rigN "$rigTmp/bodies" '"metadata"' )" '🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0 0'
 LC_ALL=C grep -v '^magic-coordinator ' "$rigWork/ws-here/.local/agents/team-members-names.registry" > "$rigTmp/names.kept" && mv "$rigTmp/names.kept" "$rigWork/ws-here/.local/agents/team-members-names.registry"
 rigRun --client-comms-slack-send-message --team-member client-acme CACME00001 RIG-BODY
 rigAssert "with no persona row in this workspace either, the send there is refused by name and nothing is posted: never under the client's identifier" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" 'the external presentation needs the persona row in the team-members-names registry (--make-agents-indices): missing first-name, family-name, alias; nothing was sent' )" "1 0 1"
@@ -295,7 +296,7 @@ rigAssert "accepted sibling: the client's own session posts there" "$rigRc $( ri
 cp "$rigTmp/calls" "$rigTmp/calls.own" ; cp "$rigTmp/bodies" "$rigTmp/bodies.own"
 rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
 rigRun --client-operation-run magic-coordinator --client-comms-slack-send-message client-acme CACME00001 RIG-BODY
-rigAssert "magic-coordinator reaches the other organisation through its own operation, which runs the client's operation as that client: the client's token, its presentation there" "$rigRc $( rigTokens chat.postMessage )$( rigText ) $( rigOurs )" '0 rig-user-token-ACME 🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY 0'
+rigAssert "magic-coordinator reaches the other organisation through its own operation, which runs the client's operation as that client: the client's token, its presentation there" "$rigRc $( rigTokens chat.postMessage )$( rigText ) $( rigOurs )" '0 rig-user-token-ACME 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0'
 rigAssert "every call it makes and every body it posts is what the client's own session made and posted: the same sender" "$( cmp -s "$rigTmp/calls" "$rigTmp/calls.own" && printf same-calls || printf other-calls ) $( cmp -s "$rigTmp/bodies" "$rigTmp/bodies.own" && printf same-bodies || printf other-bodies )" "same-calls same-bodies"
 rigRun --client-comms-slack-send-message --team-member client-acme CACME00001 RIG-BODY
 rigAssert "and not by the client's operation itself: its session is refused in one line that names its own operation, and nothing is posted" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" "this session acts as magic-coordinator, and a --client-* operation in the name of client-acme is for client-acme's own session only -- nothing was done: magic-coordinator runs it with --client-operation-run magic-coordinator --client-comms-slack-send-message client-acme" )" "1 0 1"
@@ -340,7 +341,7 @@ rigFn AgentsToolsResolveSlackBotToken magic-team
 rigAssert "nor does the team's own bot token go missing there for a post that is the team's" "$fnRc ${fnOut%% *}" "0 shared-bot-token"
 rigPre=()
 rigRun --slack-send-message --team-member client-acme client:CACME00001 RIG-BODY
-rigAssert "a --member- send to a client: address is posted under the client's token, into that conversation, as its presentation there" "$rigRc $( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigOurs )" '0 rig-user-token-ACME CACME00001 🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY 0'
+rigAssert "a --member- send to a client: address is posted under the client's token, into that conversation, as its presentation there" "$rigRc $( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigOurs )" '0 rig-user-token-ACME CACME00001 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0'
 rigRun --slack-send-message --team-member client-acme client:CACME00001:1700000001.000101 RIG-BODY
 rigAssert "into a thread there" "$rigRc $( rigTokens chat.postMessage )$( rigN "$rigTmp/bodies" '"thread_ts":"1700000001.000101"' ) $( rigSent CHANNEL )" "0 rig-user-token-ACME 1 client:CACME00001"
 rigRun --slack-send-message --team-member client-acme client:CACME00001 --address-to client:UACMEPERSON RIG-BODY
@@ -389,7 +390,7 @@ rigAssert "and in a --member- read" "$rigRc $( rigLines "$rigTmp/calls" ) $( rig
 rigRun --slack-send-message --team-member client-acme client:keeper-here RIG-BODY
 rigAssert "a team member's name under the marker: the same hint" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" "'client:keeper-here' is refused: for 'keeper-here', $rigHintMarked." )" "1 0 1"
 rigRun --slack-send-message --team-member client-acme magic-team RIG-BODY
-rigAssert "a --magic-comms- send given a client, to one of our own named conversations, is our own side like the client's own --member- send: posted by our team's bot into our conversation, under the client's member name, and nothing the client holds is used" "$rigRc $( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigTheirs )" '0 rig-bot-token-HERE CHERE0001 👥 *_client-acme_* → @here.\nRIG-BODY 0'
+rigAssert "a --magic-comms- send given a client, to one of our own named conversations, is our own side like the client's own --member- send: posted by our team's bot into our conversation, under the client's member name, and nothing the client holds is used" "$rigRc $( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigTheirs )" '0 rig-bot-token-HERE CHERE0001 👥 *_client-acme_* (console) → this conversation.\nRIG-BODY 0'
 rigRun --client-operation-run magic-coordinator --client-comms-slack-send-message client-acme magic-team RIG-BODY
 rigAssert "through --client-operation-run that name is refused as in the client's own --client- send: the hint that names the --member- twin, and no post" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigHinted --client-comms-slack-send-message magic-team )" "1 0 1"
 rigRun --slack-send-message --team-member keeper-here magic-team RIG-BODY
@@ -422,19 +423,20 @@ for rigAlias in session-current session-parent ; do
 	rigRun --slack-read --team-member client-acme "client:$rigAlias" --thread
 	rigAssert "and in a --member- read" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" "'client:$rigAlias' is refused: for '$rigAlias', $rigHintMarked." )" "1 0 1"
 done
-rigToolAs client-acme SendMessage '{"to":"session-current","message":"RIG-BODY"}'
+## A body of its own in each tool row: the same body sent again to one place is refused as a loop.
+rigToolAs client-acme SendMessage '{"to":"session-current","message":"RIG-TOOL-CURRENT"}'
 rigAssert "SendMessage as a client to session-current: its session thread in our own Slack, by our team's bot" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigN "$rigTmp/bodies" '"thread_ts":"1700000009.000100"' ) $( rigTheirs )" "rig-bot-token-HERE CHERE0001 1 0"
-rigToolAs client-acme SendMessage '{"to":"session-parent","message":"RIG-BODY"}'
+rigToolAs client-acme SendMessage '{"to":"session-parent","message":"RIG-TOOL-PARENT"}'
 rigAssert "SendMessage as a client to session-parent: the parent's thread in our own Slack, by our team's bot" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigN "$rigTmp/bodies" '"thread_ts":"1700000007.000700"' ) $( rigTheirs )" "rig-bot-token-HERE CHERE0001 1 0"
 rigToolAs client-acme SendMessage '{"to":"client:session-parent","message":"RIG-BODY"}'
 rigAssert "SendMessage to a session address under the marker: not sent, and the plain line reaches the tool's result" "$( rigLines "$rigTmp/bodies" ) $( rigN "$rigTmp/out" "'client:session-parent' is refused: for 'session-parent', $rigHintMarked." )" "0 1"
 rigPre=()
 
 echo "-- 6. the tools with no marker reach our own team, a client: address the other organisation --"
-rigToolAs client-acme SendMessage '{"to":"magic-team","message":"RIG-BODY"}'
+rigToolAs client-acme SendMessage '{"to":"magic-team","message":"RIG-TOOL-TEAM"}'
 rigAssert "SendMessage as a client to magic-team: our team's bot, our team's conversation, its member name" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigTheirs )" 'rig-bot-token-HERE CHERE0001 👥 *_client-acme_* → @here.\nRIG-BODY 0'
 rigToolAs client-acme SendMessage '{"to":"client:CACME00001","message":"RIG-BODY"}'
-rigAssert "SendMessage as a client to a client: address: the client's token, that conversation, its presentation there" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigOurs )" 'rig-user-token-ACME CACME00001 🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY 0'
+rigAssert "SendMessage as a client to a client: address: the client's token, that conversation, its presentation there" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigOurs )" 'rig-user-token-ACME CACME00001 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0'
 rigAssert "and the post is recorded on the same side, for the plain Wait that follows" "$( LC_ALL=C sed -n '1p' "$rigWork/ws-here/.local/agents/sessions/rig-session-client/last-own-post" 2> /dev/null | LC_ALL=C cut -d' ' -f1 ):$( rigN "$rigTmp/out" 'NEXT: call Wait' )" "client:CACME00001:1700000001.000101:1"
 rigToolAs client-acme SendMessage '{"to":"client:magic-team","message":"RIG-BODY"}'
 rigAssert "SendMessage to one of our own names under the marker: not sent, and the hint reaches the tool's result" "$( rigLines "$rigTmp/bodies" ) $( rigN "$rigTmp/out" "'client:magic-team' is refused: for 'magic-team', $rigHintMarked." )" "0 1"
@@ -499,7 +501,8 @@ rigClean
 rigRc=0
 ( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SLACK_THREAD_CACHE_SECONDS=0 \
 	bash "$rigTool" --intern-op-agent-spawn-proxy client-acme --dispatch-doc:none --wait --context rig-client-sides ) > "$rigTmp/out" 2> "$rigTmp/err" <<< "RIG-TASK-TEXT" || rigRc=$?
-rigAssert "its session is launched by the console of the workspace it was called from, on the view of the workspace it is set up in" "$rigRc $( cat "$rigTmp/launched.HERE" 2> /dev/null | LC_ALL=C sed "s|$rigWork/||" ) $( cat "$rigTmp/roots.HERE" 2> /dev/null | LC_ALL=C sed "s|$rigWork/||" ) [$( cat "$rigTmp/launched.THERE" 2> /dev/null )]" "0 ws-here client-acme=ws-there/.local/agents/members []"
+## The launch carries no member set root (AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT): the session resolves its folder from the member registries.
+rigAssert "its session is launched by the console of the workspace it was called from, handed no member set root" "$rigRc $( cat "$rigTmp/launched.HERE" 2> /dev/null | LC_ALL=C sed "s|$rigWork/||" ) $( cat "$rigTmp/roots.HERE" 2> /dev/null | LC_ALL=C sed "s|$rigWork/||" ) [$( cat "$rigTmp/launched.THERE" 2> /dev/null )]" "0 ws-here client-acme=unset []"
 rigAssert "its session thread is opened in our own Slack by our team's bot, though the client holds a token of its own" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigTheirs ) $( rigElsewhere )" "rig-bot-token-HERE CHERE0001 0 0"
 rigClientRecord="$( LC_ALL=C grep -l -x 'owner: client-acme' "$rigWork/ws-here"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -v '/rig-session-client/' | LC_ALL=C sed -n 1p )"
 rigAssert "its record is kept here and says the three workspaces of the run as any invited member's does: executed and paid here, its member's the one it is set up in" "$( LC_ALL=C awk -F': ' '$1 == "executing-workspace" { e = $2 ; } $1 == "paying-workspace" { p = $2 ; } $1 == "member-workspace" { m = $2 ; } END { printf "%s/%s/%s", e, p, m ; }' "$rigClientRecord" 2> /dev/null ) $( ls "$rigWork/ws-there/.local/agents/spawned" 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "ws-here/ws-here/ws-there 0"
@@ -507,7 +510,7 @@ rigAssert "its record is kept here and says the three workspaces of the run as a
 echo "-- 9. static: the side is said in one place, and the settings are read by it --"
 rigAssert "the side is set where a --client-* operation is dispatched, once" "$( LC_ALL=C grep -c -F -e '--client-*) local -x MDAT_COMMS_SIDE=client MDAT_COMMS_OP="$1" ;;' "$rigTool" || : )" 1
 rigAssert "a --member- Slack operation says our own side itself, once, whatever it was called under" "$( LC_ALL=C grep -c -F -e 'local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP=""' "$rigHere/slack/AgentsTools.MemberCommsSlack.include" || : )" 1
-rigAssert "the two questions every reader of a member's own Slack settings asks are defined once, in the Slack include" "$( LC_ALL=C grep -c -E '^AgentsToolsSlack(OwnSettingsApply|ClientSide)\(\)\{' "$rigSlackInclude" || : ) $( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -E '^AgentsToolsSlack(OwnSettingsApply|ClientSide)\(\)\{' || : )" "2 2"
+rigAssert "the two questions every reader of a member's own settings asks are defined once, in the include of the side" "$( LC_ALL=C grep -l -E '^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{' "$rigHere"/*/*.include | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' ) $( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -E '^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{' || : )" "AgentsTools.CommsSide.include  2"
 rigAssert "every file of the package that reads a member's own Slack user token by the member's name asks the first of them" "$( for rigFile in "$rigHere"/*/*.include ; do LC_ALL=C grep -q -E -e 'AgentsToolsConfigOption "\$[A-Za-z]*" --select SLACK_USER_TOKEN' "$rigFile" || continue ; LC_ALL=C grep -q 'AgentsToolsCommsOwnSettingsApply' "$rigFile" || printf '%s ' "${rigFile##*/}" ; done )" ""
 rigAssert "control: the same search does find files that read it" "$( for rigFile in "$rigHere"/*/*.include ; do LC_ALL=C grep -q -E -e 'AgentsToolsConfigOption "\$[A-Za-z]*" --select SLACK_USER_TOKEN' "$rigFile" && printf 'x' ; done | LC_ALL=C awk '{ print ( length( $0 ) >= 5 ) ? "found" : "blind" ; }' )" found
 rigAssert "the spawn proxy has no arm of its own for a client-* member" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigSpawnInclude" | LC_ALL=C grep -c -F -e 'client-*)' || : )" 0

@@ -94,7 +94,7 @@ rigAssert "--spawn-id shell-console is the shell CLI: no spawned session" "$( ri
 
 echo "-- 4. refused: a value, once, a run after the operation, a stray argument --"
 rigRun "$rigTmp/d1" -- --intern-context-show --session-id
-rigRun "$rigTmp/d2" -- --intern-context-show --team-member user-rigacct --team-member user-rigacct
+rigRun "$rigTmp/d2" -- --intern-context-show --team-member user-rigacct --team-member user-other
 rigRun "$rigTmp/d3" -- --intern-context-show --session-id 'bad id'
 rigRun "$rigTmp/d4" -- --intern-context-show stray
 rigRun "$rigTmp/d5" -- --intern-context-show --select-workspace "$rigTmp/nowhere"
@@ -102,7 +102,7 @@ rigRun "$rigTmp/d6" -- --intern-context-show --select-workspace not-a-place
 rigRun "$rigTmp/d7" -- --intern-context-show --tooling-origin "$rigTmp/home"
 rigRun "$rigTmp/d8" -- --intern-context-show --tooling-origin somewhere
 rigRun "$rigTmp/d9" -- --intern-context-show --team-member 'bad/name'
-rigAssert "a missing value, a repeated option, a bad id, a stray argument, a missing and an unknown workspace, an origin without the tooling and one that is no spec, a bad member: each refused, rc 1, nothing printed" "$( for rigN in d1 d2 d3 d4 d5 d6 d7 d8 d9 ; do printf '%s' "$( [ ! -s "$rigTmp/$rigN.out" ] && [ -s "$rigTmp/$rigN.err" ] && printf y || printf n )" ; done ) $( rigHas 'takes a value' "$rigTmp/d1.err" ) $( rigHas 'is given twice' "$rigTmp/d2.err" ) $( rigHas 'takes only the common options' "$rigTmp/d4.err" ) $( rigHas 'is no place this machine knows' "$rigTmp/d6.err" ) $( rigHas 'holds no myx.distro-agents tooling' "$rigTmp/d7.err" )" "yyyyyyyyy 1 1 1 1 1"
+rigAssert "a missing value, a repeated option with another value, a bad id, a stray argument, a missing and an unknown workspace, an origin without the tooling and one that is no spec, a bad member: each refused, rc 1, nothing printed" "$( for rigN in d1 d2 d3 d4 d5 d6 d7 d8 d9 ; do printf '%s' "$( [ ! -s "$rigTmp/$rigN.out" ] && [ -s "$rigTmp/$rigN.err" ] && printf y || printf n )" ; done ) $( rigHas 'takes a value' "$rigTmp/d1.err" ) $( rigHas 'is given twice' "$rigTmp/d2.err" ) $( rigHas 'takes only the common options' "$rigTmp/d4.err" ) $( rigHas 'is no place this machine knows' "$rigTmp/d6.err" ) $( rigHas 'holds no myx.distro-agents tooling' "$rigTmp/d7.err" )" "yyyyyyyyy 1 1 1 1 1"
 rigRun "$rigTmp/d11" -- --intern-context-show --tooling-origin .local
 rigRun "$rigTmp/d12" -- --member-help ''
 rigAssert "the spec .local of a workspace that holds no tooling is refused; the old positional is retired (S21.3), so an empty first argument also gets the implied member ahead of it, one argument too many" "$( rigHas 'holds no myx.distro-agents tooling' "$rigTmp/d11.err" ) $( rigHas 'takes exactly one argument' "$rigTmp/d12.err" )" "1 1"
@@ -140,7 +140,7 @@ rigRun "$rigTmp/g6" -- --member-help
 rigAssert "at the console the implied member is user-<account>, the operation then says that member is none" "$( rigHas 'user-rigacct' "$rigTmp/g6.err" )" "1"
 rigRun "$rigTmp/h1" MDAT_SPAWN_AGENT=magic-rig -- --upsert-inbox-note keeper-third note-x.md
 rigRun "$rigTmp/h2" MDAT_SPAWN_AGENT=magic-rig -- --upsert-inbox-note --team-member keeper-third note-x.md
-rigAssert "the option still refuses a member session naming another member; the old positional is retired (S21.3), so its first word is the implied member's own operation argument, and the real one after it is unrecognized" "$( rigHas 'this session acts as magic-rig, so it cannot act as keeper-third' "$rigTmp/h2.err" ) $( rigHas 'unrecognized argument' "$rigTmp/h1.err" )" "1 1"
+rigAssert "the option still refuses a member session naming another member; the old positional is retired (S21.3), so its first word is the implied member's own operation argument, the item name, which that operation refuses" "$( rigHas 'this session acts as magic-rig, so it cannot act as keeper-third' "$rigTmp/h2.err" ) $( rigHas 'must end in .md -- every inbox item is a markdown document: keeper-third' "$rigTmp/h1.err" )" "1 1"
 rigRun "$rigTmp/h3" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --team-member keeper-third
 rigRun "$rigTmp/h4" MDAT_SPAWN_AGENT=magic-rig -- --intern-context-show --team-member magic-rig
 rigAssert "an operation without a member positional: another member is refused, itself is restated" "$( rigHas 'this session acts as magic-rig, so it cannot act as keeper-third' "$rigTmp/h3.err" ) $( [ ! -s "$rigTmp/h3.out" ] && printf none ) $( rigLine team-member "$rigTmp/h4.out" )" "1 none magic-rig"
@@ -226,6 +226,11 @@ printf '📘 syntax: DistroAgentsTools.fn.sh --rig-index-op <thing>\n' > "$rigId
 touch -t 202601010000 "$rigIdxManual"
 rigIdxNow="$( rigIdxFirst )"
 rigAssert "a manual put back with an older time than the index is a changed manual: the operation that took a member first then takes none" "$rigIdxThen $rigIdxNow" "yes no"
+
+echo "-- 13. a --team-member after the operation's own words is judged as one given first --"
+rigRun "$rigTmp/n1" MDAT_SPAWN_AGENT=magic-rig -- --settle-pending-reply --team-member magic-rig no-such-ask --team-member keeper-third --reason "a repeat" --withdraw
+rigRun "$rigTmp/n2" MDAT_SPAWN_AGENT=magic-rig -- --settle-pending-reply --team-member magic-rig no-such-ask --team-member magic-rig --reason "a repeat" --withdraw
+rigAssert "two different members, one of them later, are refused as given twice; the same member twice is one value and the operation runs on" "$( rigHas 'is given twice' "$rigTmp/n1.err" ) $( rigHas 'no pending-reply record' "$rigTmp/n1.err" ) $( rigHas 'is given twice' "$rigTmp/n2.err" ) $( rigHas 'no pending-reply record no-such-ask' "$rigTmp/n2.err" )" "1 0 0 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ COMMON OPTIONS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

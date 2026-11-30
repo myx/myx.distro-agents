@@ -24,7 +24,7 @@
 ## none of are named, by key alone, with the workspace they are read from. A name that is no member, a member whose
 ## workspace cannot be reached, a missing or a second argument are refused in one line, status 1, nothing on stdout.
 ## THE CALLER RULE of the family holds for both. And the help pair, with the row forms the output is checked
-## against. A fake `curl` first on PATH would log a request: none is made. Offline; only the rig's own tree is
+## against. A fake `curl` first on PATH would log a request: none is made. Offline; only the rig's own folders are
 ## read or written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -41,8 +41,13 @@ rigRefuse(){
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerTeamMemberCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
-rigWs="$rigTmp/ws-here" ; rigFar="$rigTmp/ws-far" ; rigHome="$rigTmp/home"
+## THE OTHER WORKSPACES OF THE RIG MACHINE stand in a folder of their own outside the rig's: no folder under .local/agents/scratch/,
+## where every rig lives, is a workspace of a machine (LocalToolsPlacesWorkspaceRoots), so a member set up there would be set up nowhere.
+mkdir -p "$MMDAPP/.local/temp" || rigRefuse "the workspace has no .local/temp for the other workspaces of the rig"
+rigMachine="$( mktemp -d "$MMDAPP/.local/temp/AgentsManagerTeamMemberCheck.XXXXXXXX" )" || rigRefuse "no folder could be made for the other workspaces of the rig"
+rigMachine="$( cd "$rigMachine" && pwd -P )" || exit 1
+trap 'chmod -R u+rwX -- "$rigTmp" "$rigMachine" 2> /dev/null ; rm -rf -- "$rigTmp" "$rigMachine"' EXIT
+rigWs="$rigTmp/ws-here" ; rigFar="$rigMachine/ws-far" ; rigHome="$rigTmp/home"
 rigAgents="$rigWs/.local/agents"
 rigSp="$rigAgents/spawned"
 rigShared="$rigHome/.agents/magic-team"
@@ -213,10 +218,10 @@ rigRec(){ ## sandbox, record name, session id, spawn id, owner, status, started-
 		printf -- '---\n\n# Spawn session: %s\n' "$3"
 	} > "$rigSp/$1/$2.spawn.md"
 }
-## The tooling keeps the process list it read for 10 s (AgentsToolsRunProcessArgs, .local/temp/ps-args.txt): a change of
-
-## the rig's list drops the kept one, so the next call reads the list as it stands.
-rigPsChanged(){ rm -f "$rigWs/.local/temp/ps-args.txt" ; }
+## The tooling keeps the process list it read for 10 s (AgentsToolsRunProcessArgs, .local/temp/ps-args.txt), and the list of
+## the sessions for 30 s while no record of the store changes (AgentsToolsManagerSessionRows, .local/agents/manager-sessions.ready.*):
+## a change of the rig's list drops both kept ones, so the next call measures the list as it stands.
+rigPsChanged(){ rm -f "$rigWs/.local/temp/ps-args.txt" "$rigWs/.local/agents"/manager-sessions.ready.* ; }
 rigLive(){ ## spawn id... -- the rig's process list: each a run by its own --session-id word
 	local liveId livePid=900100
 	: > "$rigTmp/ps.list" ; rigPsChanged
@@ -234,10 +239,13 @@ rigLive run-k1
 
 rigPre=()
 : > "$rigTmp/all.printed"
+## The registry's own housekeeping, which a rebuild starts at most every 5 minutes and detached (AgentsToolsRegistryHousekeepingDue), is held
+## off with AGENTS_REGISTRY_HOUSEKEEPING, and the schedule thread the list of the sessions asks for, detached too, with MDAT_SCHEDULE_THREAD:
+## their writes, the process list they keep among them, are their own, checked where they are.
 rigRunIn(){ ## workspace, tool arguments... -- one dispatcher call from that workspace; rc in rigRc, stdout in out, stderr in err
 	local runWs="$1" ; shift
 	rigRc=0
-	( cd "$runWs" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$runWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" ${rigPre[@]+"${rigPre[@]}"} \
+	( cd "$runWs" && env -i AGENTS_REGISTRY_HOUSEKEEPING=1 MDAT_SCHEDULE_THREAD=off HOME="$rigHome" PATH="$PATH" MMDAPP="$runWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" ${rigPre[@]+"${rigPre[@]}"} \
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 	cat "$rigTmp/out" "$rigTmp/err" >> "$rigTmp/all.printed"
 }
@@ -260,8 +268,8 @@ rigPrint(){ ## file -- its inode and the sum of its bytes; no-file where there i
 	[ -f "$1" ] || { printf 'no-file\n' ; return 0 ; }
 	printf '%s:%s\n' "$( ls -i "$1" | LC_ALL=C awk '{ print $1 ; exit ; }' )" "$( cksum < "$1" | LC_ALL=C tr -s ' \t' '-' )"
 }
-rigOthers(){ ## -- every file of the workspace we run from but the registries a call here rebuilds and the grants index, each with the sum of its bytes, as one sum
-	( cd "$rigWs" && find . -type f ! -name team-members.registry ! -name spawned-sessions.registry ! -name pending-replies.registry ! -name 'grants.index*' ! -name 'permissions*.registry' ! -name ps-args.txt | LC_ALL=C sort | while IFS= read -r othersFile ; do printf '%s %s\n' "$othersFile" "$( cksum < "$othersFile" )" ; done ) | cksum
+rigOthers(){ ## -- every file of the workspace we run from but the registries a call here rebuilds, the grants index and the two kept lists, each with the sum of its bytes, as one sum
+	( cd "$rigWs" && find . -type f ! -name team-members.registry ! -name spawned-sessions.registry ! -name pending-replies.registry ! -name 'grants.index*' ! -name 'permissions*.registry' ! -name ps-args.txt ! -name 'manager-sessions.ready.*' | LC_ALL=C sort | while IFS= read -r othersFile ; do printf '%s %s\n' "$othersFile" "$( cksum < "$othersFile" )" ; done ) | cksum
 }
 
 echo "-- 1. the list: each member of the workspace is one row --"
@@ -341,10 +349,10 @@ rigMemberRow "$rigIndex" "$rigWs" magic-coordinator source-symlink
 rigMemberRow "$rigIndex" "$rigWs" keeper-rig .local-symlink
 rigMemberRow "$rigIndex" "$rigFar" keeper-far source-symlink
 rigMemberRow "$rigIndex" "$rigFar" client-rig source-symlink
-rigMemberRow "$rigIndex" "$rigTmp/gone/ws-gone" keeper-gone source-symlink
-rigMemberRow "$rigIndex" "$rigTmp/ws-nolist" keeper-lost source-symlink
+rigMemberRow "$rigIndex" "$rigMachine/gone/ws-gone" keeper-gone source-symlink
+rigMemberRow "$rigIndex" "$rigMachine/ws-nolist" keeper-lost source-symlink
 printf '%s\t%s\trules-symlink\tmyx/pkg/skillset/magic-team/magic-team.basic.md\t%s\n' magic-team.basic.md "$rigFar" "$rigFar/source/myx/pkg/skillset/magic-team/magic-team.basic.md" >> "$rigIndex"
-printf '%s\t%s\n' ws-here "$rigWs" ws-far "$rigFar" ws-gone "$rigTmp/gone/ws-gone" > "$rigShared/directories.registry"
+printf '%s\t%s\n' ws-here "$rigWs" ws-far "$rigFar" ws-gone "$rigMachine/gone/ws-gone" > "$rigShared/directories.registry"
 printf '%s\t%s\n' keeper-far "$rigFar" > "$rigShared/member-homes.registry"
 ## Its scopes: here one Slack key of keeper-far, so its Slack settings are this workspace's alone; there a Slack
 ## key that is therefore never read, two Jira keys, which this workspace holds none of, and a key of no system.
@@ -374,9 +382,9 @@ rigAssert "nothing of the other workspace was written: its two registries are th
 echo "-- 4a. the icon of each member is the last field of its row --"
 ## Three more members the machine's index names and no workspace holds, of the prefix groups the rig has no member
 ## of yet: a partner, a warden, and a name of no group.
-rigMemberRow "$rigIndex" "$rigTmp/gone/ws-gone" partner-rig source-symlink
-rigMemberRow "$rigIndex" "$rigTmp/gone/ws-gone" warden-rig source-symlink
-rigMemberRow "$rigIndex" "$rigTmp/gone/ws-gone" scribe-rig source-symlink
+rigMemberRow "$rigIndex" "$rigMachine/gone/ws-gone" partner-rig source-symlink
+rigMemberRow "$rigIndex" "$rigMachine/gone/ws-gone" warden-rig source-symlink
+rigMemberRow "$rigIndex" "$rigMachine/gone/ws-gone" scribe-rig source-symlink
 rigRun "$rigListOp"
 rigIcons(){ ## -- each member of the last output with the last field of its row
 	rigRows member | LC_ALL=C awk '{ printf "%s=%s ", $2, $12 ; }'
@@ -487,9 +495,9 @@ rigAssert "the read refuses a name that is no member: one error line, status 1, 
 rigRun "$rigReadOp" magic-team.basic.md
 rigAssert "a rules file is no member to it either" "$( rigRefused )" "1 0 1"
 rigRun "$rigReadOp" keeper-gone
-rigAssert "a member whose workspace is not on this machine is refused in one line, which names the folder the machine's index gives for it" "$( rigRefused ) $( LC_ALL=C grep -c -F -- "⛔ ERROR: DistroAgentsTools $rigReadOp: member 'keeper-gone' is set up in no workspace that can be reached from $rigWs: the machine's members index ($rigIndex) names its folder as $( rigMemberDir "$rigTmp/gone/ws-gone" keeper-gone )," "$rigTmp/err" || : )" "1 0 1 1"
+rigAssert "a member whose workspace is not on this machine is refused in one line, which names the folder the machine's index gives for it" "$( rigRefused ) $( LC_ALL=C grep -c -F -- "⛔ ERROR: DistroAgentsTools $rigReadOp: member 'keeper-gone' is set up in no workspace that can be reached from $rigWs: the machine's members index ($rigIndex) names its folder as $( rigMemberDir "$rigMachine/gone/ws-gone" keeper-gone )," "$rigTmp/err" || : )" "1 0 1 1"
 rigRun "$rigReadOp" keeper-lost
-rigAssert "and so is one whose workspace the machine does not know" "$( rigRefused ) $( LC_ALL=C grep -c -F -- "member 'keeper-lost' is set up in no workspace that can be reached from $rigWs: the machine's members index ($rigIndex) names its folder as $( rigMemberDir "$rigTmp/ws-nolist" keeper-lost )," "$rigTmp/err" || : )" "1 0 1 1"
+rigAssert "and so is one whose workspace the machine does not know" "$( rigRefused ) $( LC_ALL=C grep -c -F -- "member 'keeper-lost' is set up in no workspace that can be reached from $rigWs: the machine's members index ($rigIndex) names its folder as $( rigMemberDir "$rigMachine/ws-nolist" keeper-lost )," "$rigTmp/err" || : )" "1 0 1 1"
 ## A member the index places in a workspace that does not hold its folder: known, and not to be read.
 rigMemberRow "$rigIndex" "$rigFar" keeper-hollow source-symlink
 rigRun "$rigReadOp" keeper-hollow
@@ -532,12 +540,12 @@ done
 rigPre=()
 rigAssert "from inside a member's session both are refused, rc 1, nothing on stdout, in the one line of the family: a member's by its spawn, and one known by its spawn record alone" "${rigCallerBad:-each refused}" "each refused"
 rigAssert "and a refused call rebuilt nothing: the registries are the files they were" "$( rigPrint "$rigAgents/team-members.registry" ) $( rigPrint "$rigAgents/spawned-sessions.registry" )" "$rigRegBefore"
-## The coordinator can do what a console admin does, so the acting magic-coordinator is admitted to the family.
+## THE COORDINATOR MANAGES ITS RUNS, AND NOTHING ELSE (AgentsToolsManagerCallerCheck): the acting magic-coordinator is admitted to the
+## operations of the family that manage runs alone, and these two are none of them.
 rigPre=( "MDAT_SPAWN_AGENT=magic-coordinator" )
 rigRun "$rigListOp"
-rigCoordRc="$rigRc"
 rigPre=()
-rigAssert "the acting magic-coordinator is admitted to the family: its list answers rc 0 and does not say it is the console's own" "$rigCoordRc $( LC_ALL=C grep -c -F -- "never run from inside a member's session" "$rigTmp/err" || : )" "0 0"
+rigAssert "the acting magic-coordinator is refused too, rc 1, nothing on stdout, in the one line of the family: it is admitted to the operations that manage its runs alone" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" || : )" "1 0 1"
 
 echo "-- 9. the place of the two operations --"
 rigInclude="$rigHere/manager/AgentsTools.ManagerTeamMember.include"
@@ -545,7 +553,7 @@ rigCode(){ ## file -- its lines that are no comment
 	LC_ALL=C grep -v '^[[:space:]]*#' "$1" 2> /dev/null
 }
 rigAssert "the family's include has one arm for the subject, which sources the subject's own include" "$( LC_ALL=C grep -c -x -e '	--manager-team-member-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamMember.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
-rigAssert "where a member of another workspace is set up is the tooling's own answer for an invited member, asked in one place; its name is the machine's own directory's, read by the list, the read and the files; and the machine's members index is read, a member brought and the resolver called by no code of this include" "$( rigCode "$rigInclude" | LC_ALL=C grep -c -e 'AgentsToolsMemberInvitedWorkspace "' || : ) $( rigCode "$rigInclude" | LC_ALL=C grep -c -e '"\$( AgentsToolsTeamMemberDirectoryText )"' || : ) $( rigCode "$rigInclude" | LC_ALL=C grep -c -e 'members\.registry' -e 'awk -F.*HOME' -e 'AgentsToolsMemberSkillsetBring' -e 'AgentsToolsMemberWorkspaceResolve' || : )" "1 3 0"
+rigAssert "where a member of another workspace is set up is the tooling's own answer for an invited member, asked in one place; its name is the machine's own directory's, read by the list, the read and the files; and the machine's members index is read, a member brought and the resolver called by no code of this include" "$( rigCode "$rigInclude" | LC_ALL=C grep -c -e 'AgentsToolsMemberInvitedWorkspace "' || : ) $( rigCode "$rigInclude" | LC_ALL=C grep -c -e '"\$( AgentsToolsTeamMemberDirectoryText )"' || : ) $( rigCode "$rigInclude" | LC_ALL=C grep -v -e '^[[:space:]]*echo ' | LC_ALL=C grep -c -e '\.agents/magic-team/members\.registry' -e 'awk -F.*HOME' -e 'AgentsToolsMemberSkillsetBring' -e 'AgentsToolsMemberWorkspaceResolve' || : )" "1 3 0"
 rigAssert "the sessions are read through the session list, and the store of the sessions and the process list are read by no code of this include" "$( rigCode "$rigInclude" | LC_ALL=C grep -c -e 'DistroAgentsTools --manager-session-list' || : ) $( rigCode "$rigInclude" | LC_ALL=C grep -c -e 'spawned' -e 'ps -' -e 'RunWords' -e 'MeasureRows' || : )" "1 0"
 rigAssert "the grants are read through the permission list and the settings through the digest, whose rule on secrets is the one of the family: no code of this include opens a scope, asks the setting reader or asks the catalogue" "$( rigCode "$rigInclude" | LC_ALL=C grep -c -e 'DistroAgentsTools --list-permissions --member' || : ) $( rigCode "$rigInclude" | LC_ALL=C grep -c -e 'DistroAgentsTools --manager-config-digest .*scopes' || : ) $( rigCode "$rigInclude" | LC_ALL=C grep -c -e 'agent\.env' -e 'config-option' -e 'LocalTools' -e 'AgentsToolsOwnerSetupOptionSpec' || : )" "1 1 0"
 

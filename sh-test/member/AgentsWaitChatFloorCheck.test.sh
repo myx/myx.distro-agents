@@ -119,6 +119,8 @@ rigWait(){ ## output basename, then the operation's arguments after the member
 	  printf 'rig: the wait did not return within 60s, and was killed\n' >> "$rigDir/$waitName.err" ; kill -TERM "$waitPid" 2>/dev/null ; sleep 2 ; kill -KILL "$waitPid" 2>/dev/null ) &
 	waitWatch=$!
 	wait "$waitPid" 2>/dev/null
+	## The watch's own sleep is ended with it, so no process of the watch outlives the check.
+	pkill -TERM -P "$waitWatch" 2> /dev/null || :
 	kill -TERM "$waitWatch" 2>/dev/null
 	wait "$waitWatch" 2>/dev/null || :
 }

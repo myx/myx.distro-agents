@@ -517,8 +517,8 @@ AgentsToolsPermissionSessionRoutine(){ ## session id
 		srCow="$( AgentsToolsPermissionField "$srRecord" session-id )"
 		break
 	done
-	## A root-harness session has no spawn record: the routine its mint kept in its folder is the one it runs.
-	if [ -z "$srRoutine" ] && [ -z "$srCow" ] ; then
+	## A root-harness session's record names no routine and no other session: the routine its mint kept in its folder is the one it runs.
+	if [ -z "$srRoutine" ] && { [ -z "$srCow" ] || [ "$srCow" = "$srSession" ] ; } ; then
 		type AgentsToolsRootHarnessRoutineRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.include"
 		srRoutine="$( AgentsToolsRootHarnessRoutineRead "$srSession" 2> /dev/null )" || srRoutine=""
 	fi

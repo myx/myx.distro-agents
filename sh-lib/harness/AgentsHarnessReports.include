@@ -199,16 +199,21 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 }
 
 ## Whether the person whose message started this run may read its reports and questions. rc 0 for the human-owner or a contact at tier-client or above.
-## It costs one conversations.replies read per run and request address, and it fails closed where no human-owner account is known for the workspace.
+## It reads the thread through the comms cache once per run and request address, and it fails closed where no human-owner account is known for the workspace.
 AgentsHarnessRequestThreadTakes(){ ## the request address, <channel>:<ts>
 	[ "${agentsRequestTakesKey:-}" != "$1" ] || return "${agentsRequestTakesRc:-1}"
-	local takesIdentity takesResp="" takesAuthor="" takesOwner="" takesId="" takesWhy="could not be read"
+	local takesAsBot takesRead="" takesAuthor="" takesOwner="" takesId="" takesWhy="could not be read"
 	agentsRequestTakesKey="$1" ; agentsRequestTakesRc=1
-	for takesIdentity in "" bot ; do
-		takesResp="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-slack-call "${harnessAgent:-magic-coordinator}" --api conversations.replies --form "channel=${1%%:*}" --form "ts=${1#*:}" --form limit=1 ${takesIdentity:+--identity "$takesIdentity"} --context "--request-thread" 2> /dev/null )" || takesResp=""
-		takesAuthor="$( printf '%s\n' "$takesResp" | LC_ALL=C awk -v path=messages.0.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || takesAuthor=""
+	type AgentsToolsCommsCacheSlackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" || echo "⛔ ERROR: AgentsTools.CommsCache.include did not load, so the request thread is not read" >&2
+	takesRead="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-request-thread.XXXXXX" )" || takesRead=""
+	## The author of the thread's first message, the user identity first, then the bot. A TTL of a day: an author never changes.
+	for takesAsBot in false true ; do
+		[ -n "$takesRead" ] || break
+		MDAT_SLACK_THREAD_CACHE_SECONDS=86400 AgentsToolsCommsCacheSlackThread "${harnessAgent:-magic-coordinator}" "$1" "$takesRead" "$takesAsBot" > /dev/null 2>&1 || continue
+		takesAuthor="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { if ( $3 ~ /^[UW][A-Z0-9]+$/ ) { print $3 ; } ; exit ; }' "$takesRead" )" || takesAuthor=""
 		[ -z "$takesAuthor" ] || break
 	done
+	[ -z "$takesRead" ] || rm -f "$takesRead" "$takesRead.read" "$takesRead.err"
 	if [ -n "$takesAuthor" ] ; then
 		type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || echo "⛔ ERROR: AgentsTools.SlackIdentities.include did not load, so the human-owner account is not looked up" >&2
 		takesOwner="$( AgentsSlackIdentityId human-owner )" || takesOwner=""

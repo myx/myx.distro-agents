@@ -213,6 +213,8 @@ class TextSurface:
 ## it is made at every start and at every refresh whatever a test is about, as the list of the locations is, and no test is about it but its own.
 def scriptRun(module):
     state = module.ManagerState("")
+    ## The script drives every turn itself, so the left pane follows each selection at once (followSelection, AgentsManagerScreen.Pane.py).
+    state.drivenByRig = True
     surface = TextSurface(80, 24)
     reader = [None]
     clock = [0.0]

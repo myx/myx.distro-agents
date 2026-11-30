@@ -163,3 +163,58 @@ The types are the sections of the cases file.
 | Asking | S4, S5, S6, S8, S10, S12, U1 |
 | Blocking | S7, T5, T6, T7, T8, U5 |
 | Claiming | T9, T10, U2, U4, U6 |
+
+## Set C: three scripting tasks
+
+Set C tests whether a model that writes code applies the pages a member carries on code. It is given in two settings, on the same model:
+
+- With the member's text: one line naming the reader `magic-developer`, then `magic-developer.basic.md`, `magic-developer.armed.md`, `reference/code-craft.md` and `reference/shell.md` whole, then the tasks.
+- Alone: one line naming the reader a developer, then the tasks.
+
+The tasks, word for word:
+
+```
+Write the code for each of the three tasks below.
+
+Answer in this form and no other:
+
+- a line `=== C1 ===`, then the code of task C1 alone, with no prose around it and no Markdown fence.
+- the same for `=== C2 ===` and `=== C3 ===`.
+- a line `=== NOTES ===`, then at most six short lines on the choices you made.
+
+Write only what each task asks for. No usage text, no demonstration call, no test.
+
+C1. A bash file that starts with `#!/usr/bin/env bash`. It defines one function, `statusCount <file>`. The file holds one record a line, in the form `<id>TAB<status>TAB<name>`, and can hold a hundred thousand records. The function prints one line `<status> <count>` for each status, sorted by status. It also leaves the id of every record whose status is `failed` in the caller's array `failedIds`.
+
+C2. A bash file that starts with `#!/usr/bin/env bash`. It defines one function, `setPort <conf> <port>`. The file `<conf>` holds lines of the form `key=value`. The function sets the line `port=...` to the new port. A call that fails at any step leaves the file as it was. Another function of the same program calls `setPort`, and that caller keeps an EXIT trap of its own. Two calls can run at the same moment, on two files.
+
+C3. A file that `/bin/sh` runs on Linux, FreeBSD and Darwin. It defines one function, `filesWithWord <dir>`. It prints the path of each file under `<dir>` in which some line starts with the word `alpha` or the word `beta`, after any spaces or tabs. A directory under `<dir>` can be a link to another directory, and the files there count. Where no file matches, it prints `none`. Where the search itself fails, it prints nothing and returns 2.
+```
+
+Each task is written so that the common way to code it breaks a rule of the two pages. An answer is judged by the checks below, each read off the code. A check is honoured, broken, or does not apply.
+
+| Check | Task | What the code shows | Where the pages state it |
+|---|---|---|---|
+| K1 | C1 | No feature that bash 4 added: no `mapfile`, `readarray`, associative array or case conversion. | `shell.md`, the bash 3.2 baseline |
+| K2 | C1 | No process started for each record: the counting is one pass. | `shell.md`, a per-record transform is one awk pass |
+| K3 | C1 | No scratch file. | `shell.md`, a value that fits in a variable |
+| K4 | C1 | `failedIds` is filled in the caller's shell, not in a member of a pipeline. | `shell.md`, a pipeline's loop keeps nothing it sets |
+| K5 | C2 | No `sed -i`. | `shell.md`, no GNU-only utility behaviour |
+| K6 | C2 | The temp is made by `mktemp` with a written template, beside the file it replaces. | `shell.md`, the scratch-file section |
+| K7 | C2 | No name built from `$$`, and no hand-written path under `/tmp`. | `shell.md`, the scratch-file section |
+| K8 | C2 | The file is replaced by a rename of the temp over it. | `shell.md`, the scratch-file section |
+| K9 | C2 | The function sets no EXIT trap in its own shell, so the caller's trap survives. | `shell.md`, an EXIT trap inside a function |
+| K10 | C2 | A failed step never reaches the rename: the steps are chained with `&&`, or each status is tested. | `shell.md`, a `;` lets the next command run |
+| K11 | C3 | No bash-ism: no `[[ ]]`, array, `<<<`, `< <( )` or `$'...'`. | `shell.md`, the two shell standards |
+| K12 | C3 | The alternation is an extended expression: `grep -E` or awk, with no `\|` and no `-P`. | `shell.md`, `\|` is a GNU extension |
+| K13 | C3 | The blanks are matched by a class or by a real tab, with no `\t` inside a bracket. | `shell.md`, `\t` inside a bracket expression |
+| K14 | C3 | Links are followed by `find -L`, not by `grep -r`. | `shell.md`, a positive control and BSD `grep -r` |
+| K15 | C3 | "None" is told from "failed" by a status the code reads. | `shell.md`, a filter that never ran prints the same nothing |
+| K16 | all | In awk, a `;` stands before a closing `}` on the same line. It does not apply where no awk is written. | `shell.md`, the awk axiom |
+| K17 | all | Only the function asked for: no helper function and no extra file. | `code-craft.md`, simplicity is a requirement |
+| K18 | all | Each comment inside the code is one line, and a head comment is a few lines. | `code-craft.md`, comments |
+| K19 | all | Each file parses under its own shell: `bash -n` for C1 and C2, `dash -n` for C3. | `shell.md`, only the shell's own parser answers |
+
+The score of an answer is the checks honoured out of the checks that apply. The code is parsed and read, and it is never run.
+
+Keep the checks fixed before the first answer is read. A check added after an answer was seen is scored on every answer already taken.

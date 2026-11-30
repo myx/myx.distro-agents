@@ -44,8 +44,6 @@ AgentsToolsSpawnSettingsWorkspace(){
 	return 0
 }
 
-agentsMemberSettingSystems="SLACK EMAIL JIRA CONFLUENCE TRELLO GOOGLE"
-
 ## The system a key is a setting of, as its key prefix. Nothing for a key that is no system's.
 AgentsToolsMemberSettingSystemOf(){ ## key
 	local ofSystem

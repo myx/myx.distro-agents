@@ -362,10 +362,16 @@ rigCommsThreadStart(){ ## env words, NAME=value, the rig's own
 	done
 	sleep 1
 }
+## Each thread is told to end, then waited for, up to two seconds each: a thread still finishing its pass at the check's end is a
+## process the run reports as left behind.
 rigCommsThreadEnd(){
-	local threadPid
+	local threadPid threadLeft
 	for threadPid in $rigCommsThreadPids ; do
 		if type rigProcSignal > /dev/null 2>&1 ; then rigProcSignal TERM "$threadPid" ; else kill -TERM "$threadPid" 2> /dev/null ; fi
+	done
+	for threadPid in $rigCommsThreadPids ; do
+		threadLeft=20
+		while [ "$threadLeft" -gt 0 ] && kill -0 "$threadPid" 2> /dev/null ; do sleep 0.1 ; threadLeft=$(( threadLeft - 1 )) ; done
 	done
 	rigCommsThreadPids=""
 }
@@ -390,6 +396,24 @@ rigTempDir(){
 	## The runner removes, after a passed check, the rigs that check listed here, and no other tree (AgentsRunExecute.sh).
 	[ -z "${MDAT_SUITE_RIG_LIST:-}" ] || printf '%s\n' "$tempDir" >> "$MDAT_SUITE_RIG_LIST" || :
 	printf '%s\n' "$tempDir"
+}
+
+## A RIG IS REMOVED ONCE NOTHING WRITES INTO IT: tooling work a check started detached may still write a log or make a folder in the
+## rig while its trap removes it, so the removal is tried again, ten times a fifth of a second apart, until the folder is gone. A rig
+## still written into after that is left, and said, for the sweep.
+rigTempRemove(){ ## folder
+	local removeTries=0
+	case "${1:-}" in ''|/) return 0 ;; esac
+	[ -e "$1" ] || return 0
+	## Each try is read a moment after it, so a writer that makes the folder again is seen before the folder is called gone.
+	while [ "$removeTries" -lt 10 ] ; do
+		chmod -R u+w "$1" 2> /dev/null ; rm -rf -- "$1" 2> /dev/null || :
+		removeTries=$(( removeTries + 1 ))
+		sleep 0.2
+		[ -e "$1" ] || return 0
+	done
+	echo "🙋 WARNING: rigTempRemove: $1 is still written into after two seconds -- it is left for the sweep" >&2
+	return 0
 }
 
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-copy.include.sh" || return 1

@@ -169,7 +169,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--confluence-page-update [--team-member <team-member>] <page-id> (--version <n>|--if-version <n>) --title <text> --status <value> (--body-storage <html>|--body-storage-from-stdin|--body-storage-from-file <path>) [--space-id <numeric-id>]` (`DistroAgentsAtlassian`)
 - `--get-inbox-item [--team-member <member>] <item-filename> [--include-processed]` (`DistroAgentsItems`)
 - `--upsert-inbox-inquiry <target-member> <item-filename> [--from-member <member>] [--from-comment <service>:<page-or-file>:<comment-id>] [--from-file <path>|--upsert-from-slots]` (`DistroAgentsItems`)
-- `--update-routine-state [--team-member <team-member>] [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--edit-patch-from-stdin|--from-file <path>]` (`DistroAgentsSession`)
+- `--update-routine-state [--team-member <team-member>] [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--edit-patch-from-stdin|--from-file <path>]` (`DistroAgentsSession`, at the shell)
 
 ## Gaps
 

@@ -330,11 +330,16 @@ rigAssert "control: a call to the other organisation is not taken for the tracki
 
 echo "-- 8. what the operation refuses itself, each in one plain line --"
 rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
-for rigOp in '--slack-read --team-member client-ndm magic-team --oldest 1' '--intern-op-sweep-input-scan client-ndm' '--intern-op-slack-call client-ndm --api auth.test' '--agents-config-option client-ndm --select TRELLO_KEY' 'client-comms-trello-whoami client-ndm' '--client- client-ndm' ; do
+## Each is given in the shape the operation forwards, <operation> <client-member-name> [<argument>...]: a --team-member among those words is the dispatcher's own option (AgentsContext.FrontDoor.include), refused before the operation is reached.
+for rigOp in '--slack-read client-ndm magic-team --oldest 1' '--intern-op-sweep-input-scan client-ndm' '--intern-op-slack-call client-ndm --api auth.test' '--agents-config-option client-ndm --select TRELLO_KEY' 'client-comms-trello-whoami client-ndm' '--client- client-ndm' ; do
 	rigName="${rigOp%% *}"
 	rigRun --client-operation-run magic-coordinator $rigOp
 	rigAssert "an operation that is no --client-* one is refused, and nothing is run: $rigName" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: AgentDispatcherTools --client-operation-run: runs a --client-* operation, and $rigName is not one -- nothing was done" ) $( rigLines "$rigTmp/out" )" "1 0 1 1 0"
 done
+## A --team-member among the forwarded words is the forwarded operation's own: the dispatcher lifts no option out of them.
+rigName="--slack-read"
+rigRun --client-operation-run magic-coordinator --slack-read --team-member client-ndm magic-team --oldest 1
+rigAssert "a --team-member among the forwarded words stays there: the operation's own refusal, not the dispatcher's member check" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: AgentDispatcherTools --client-operation-run: runs a --client-* operation, and $rigName is not one -- nothing was done" ) $( rigLines "$rigTmp/out" )" "1 0 1 1 0"
 rigRun --client-operation-run keeper-here --client-comms-jira-board-list client-ndm
 rigAssert "the member named first is the caller, as in every --magic-* operation: a name that is not magic-coordinator is refused, and nothing is run" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: AgentDispatcherTools --client-operation-run: runs only as magic-coordinator, and keeper-here is not it -- its syntax is <magic-coordinator> --client-<operation> <client-member-name> [<argument>...]" )" "1 0 1 1"
 rigRun --client-operation-run --client-comms-trello-whoami client-ndm
@@ -386,7 +391,8 @@ rigAssert "no help text says magic-coordinator calls a --client-* operation, in 
 rigAssert "control: the manual does say who a --client-* operation is called by" "$( LC_ALL=C grep -c -e "member's own session; any other session" -e 'own session; any other' "$rigHere/help/Help.DistroAgentsTools.help.md" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "said" : "silent" ; }' )" said
 
 echo "-- 12. static: the rule is asked in one place, and the new operation has no check of its own --"
-rigAssert "where a --client-* operation is dispatched, once, and defined once" "$( LC_ALL=C grep -c -F -e '--client-*) AgentsToolsClientCallerCheck "${2:-}" "${1#--}" || { set +e ; return 1 ; } ;;' "$rigTool" || : ) $( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -E '^[[:space:]]*AgentsToolsClientCallerCheck\(\)\{' || : )" "1 1"
+## The arm loads the check before it calls it, so the call is read anywhere in the arm, up to its ;;.
+rigAssert "where a --client-* operation is dispatched, once, and defined once" "$( LC_ALL=C awk '/^[[:space:]]*--client-\*\)/ { on = 1 ; } on && index( $0, "AgentsToolsClientCallerCheck \"${2:-}\" \"${1#--}\" || { set +e ; return 1 ; }" ) { n++ ; } on && /;;/ { on = 0 ; } END { print n + 0 ; }' "$rigTool" ) $( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -E '^[[:space:]]*AgentsToolsClientCallerCheck\(\)\{' || : )" "1 1"
 rigAssert "and in no stub: no --client-* arm of the package carries a check of its own on who calls" "$( for rigFile in "$rigHere"/*/AgentsTools.*.include ; do LC_ALL=C awk '/^[[:space:]]*--client-[a-z|*-]*\)/ { on = 1 ; } on && /^[[:space:]]*--(member|intern|magic)-[a-z|*-]*\)/ { on = 0 ; } on && /AgentsToolsActingMemberCheck|AgentsToolsMagicCallerCheck/ { n++ ; } END { if ( n ) print FILENAME ": " n ; }' "$rigFile" ; done | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" ""
 ## The control counts the --client-* operations those arms name, not the arm lines: one arm may name many of them (AgentsTools.ClientComms.include).
 rigAssert "control: the same search does find the arms of the client stubs" "$( for rigFile in "$rigHere"/*/AgentsTools.*.include ; do LC_ALL=C grep -E '^[[:space:]]*--client-[a-z|*-]*\)' "$rigFile" | LC_ALL=C grep -o -E -- '--client-[a-z*-]+' ; done | LC_ALL=C awk '{ n++ ; } END { print ( n >= 25 ) ? "found" : "blind " n + 0 ; }' )" found

@@ -508,6 +508,7 @@ case "$1" in
 			for boardFolder in ${boardFolders[@]+"${boardFolders[@]}"} ; do
 				readArgs+=( --lookup-folder "$boardFolder" )
 			done
+			type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include" || { set +e ; return 1 ; }
 			spawnContext="$( AgentsToolsDataRead ${readArgs[@]+"${readArgs[@]}"} )" || { set +e ; return 1 ; }
 			type AgentsToolsBoardItemRunFieldsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemRun.include" || { set +e ; return 1 ; }
 			AgentsToolsBoardItemRunFieldsInto item "$spawnContext" "${fromBoardName%.md}" || { set +e ; return 1 ; }
@@ -678,7 +679,9 @@ case "$1" in
 			trackedItemState="${trackedItemPath%/*}" ; trackedItemState="${trackedItemState##*/}"
 		fi
 		## A BRIEF THAT NAMES A BOARD ITEM AND TRACKS NONE: said once, so the next spawn can name
-		## it. Never a gate, and `tracks:` is never inferred from a brief's own text.
+		## it. Never a gate, and `tracks:` is never inferred from a brief's own text. Only the spawner's
+		## words are read: the block the tooling writes ahead of them (SPAWN-PREPARE-BRIEF: to "When done,
+		## hand back and Wait until dismissed.") lists the team's open warnings, which no spawner named.
 		if [ -z "$trackedItemName" ] ; then
 			local untrackedName="" untrackedPath=""
 			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
@@ -688,8 +691,13 @@ case "$1" in
 				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: this brief names the board item ${untrackedName%.md} and this spawn tracks no item -- pass $agentsSpawnTrackedItemOption ${untrackedName%.md} to say which item the run works on" >&2
 				break
 			done <<< "$( printf '%s' "$spawnContext" | LC_ALL=C awk '
-				{
-					n = split( $0, w, /[^A-Za-z0-9._-]+/ )
+				! inBlock && index( $0, "SPAWN-PREPARE-BRIEF: " ) == 1 { inBlock = 1 ; held = "" ; }
+				inBlock { held = held $0 "\n" ; if ( $0 == "When done, hand back and Wait until dismissed." ) { inBlock = 0 ; held = "" ; } next ; }
+				{ words( $0 ) ; }
+				## A block that never closed was no block of the tooling: its words are read after all.
+				END { if ( inBlock ) { blockLines = split( held, blockLine, "\n" ) ; for ( l = 1 ; l <= blockLines ; l++ ) words( blockLine[l] ) ; } ; }
+				function words( line,   n, w, i ) {
+					n = split( line, w, /[^A-Za-z0-9._-]+/ )
 					for ( i = 1 ; i <= n ; i++ ) if ( w[i] ~ /^[a-z]+-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9]([0-9][0-9])?Z-/ ) print w[i] ;
 				}
 			' )"

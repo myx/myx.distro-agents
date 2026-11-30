@@ -18,6 +18,9 @@ for rigArg in "$@" ; do
 		https://*) rigUrl="$rigArg" ;;
 		ts=*) rigAskTs="${rigArg#ts=}" ;;
 		limit=*) rigAskLimit="${rigArg#limit=}" ;;
+		## a form value travels in its own file, never argv (AgentsTools.InternOpSlackCall.include)
+		ts@*) rigAskTs="$( cat "${rigArg#ts@}" 2> /dev/null )" ;;
+		limit@*) rigAskLimit="$( cat "${rigArg#limit@}" 2> /dev/null )" ;;
 		channel@*) rigChannel="$( cat "${rigArg#channel@}" 2> /dev/null )" ;;
 		timestamp@*) rigStamp="$( cat "${rigArg#timestamp@}" 2> /dev/null )" ;;
 		name@*) rigName="$( cat "${rigArg#name@}" 2> /dev/null )" ;;
@@ -55,8 +58,8 @@ case "$rigMethod" in
 		if [ -f "$RIG_SCENARIO/thread.$rigToken.json" ] ; then
 			cat "$RIG_SCENARIO/thread.$rigToken.json"
 		elif [ "$rigMethod" = "conversations.replies" ] && [ "$rigAskLimit" = "1" ] && [ -n "$rigAskTs" ] ; then
-			## the parent-presence look of a reply sent under the bot (limit=1): the conversation holds the parent
-			printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"parent"}],"has_more":false}\n' "$rigAskTs"
+			## the parent-presence look of a reply (limit=1): the conversation holds the parent, posted by the account that asks
+			printf '{"ok":true,"messages":[{"ts":"%s","user":"%s","text":"parent"}],"has_more":false}\n' "$rigAskTs" "$rigUser"
 		else
 			printf '{"ok":true,"messages":[],"has_more":false}\n'
 		fi

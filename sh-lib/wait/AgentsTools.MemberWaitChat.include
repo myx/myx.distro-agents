@@ -105,6 +105,30 @@ AgentsWaitChatCommit(){ ## session, member, the file holding the number
 	return 0
 }
 
+## The run's own input/input-scan.md always holds its current scan: a report a wait takes is written over it, where the sandbox has an input folder and the routine declares this one scan.
+AgentsWaitScanInputKeep(){ ## scan, the file holding the report
+	local keepDir="${MDAT_SPAWN_SANDBOX_ROOT:-}/input" keepFile keepTemp="" keepWritable=no keepRoutine="" keepDeclared=""
+	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -d "$keepDir" ] && [ -f "$2" ] || return 0
+	keepFile="$keepDir/input-scan.md"
+	type AgentsToolsSessionRoutineFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include" || return 0
+	keepRoutine="$( AgentsToolsSessionRoutineFile "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" || keepRoutine=""
+	## One file holds the reports of every scan of a routine, so a routine that declares several is not written by one of them.
+	if [ -n "$keepRoutine" ] ; then
+		keepDeclared="$( AgentsToolsRoutineKeyLines "$keepRoutine" input-scan-def | LC_ALL=C awk 'NF > 0 && $1 != "none" { count++ ; first = $1 ; } END { print count + 0 ":" first ; }' )"
+		[ "$keepDeclared" = "1:$1" ] || return 0
+	fi
+	cmp -s "$2" "$keepFile" 2> /dev/null && return 0
+	## The spawner leaves the folder and the file with no write bit, so the folder is opened for the write and closed again.
+	[ ! -w "$keepDir" ] || keepWritable=yes
+	[ "$keepWritable" = yes ] || chmod u+w "$keepDir" 2> /dev/null || return 0
+	keepTemp="$( mktemp "$keepFile.XXXXXX" 2> /dev/null )" || keepTemp=""
+	if [ -n "$keepTemp" ] ; then
+		{ cp "$2" "$keepTemp" 2> /dev/null && chmod 444 "$keepTemp" 2> /dev/null && mv -f "$keepTemp" "$keepFile" 2> /dev/null ; } || rm -f "$keepTemp"
+	fi
+	[ "$keepWritable" = yes ] || chmod a-w "$keepDir" 2> /dev/null
+	return 0
+}
+
 ## A SCAN AS A SOURCE (F3.3): `scan:<scan>`, one of the scans of the tooling (AgentsToolsInputScanNames) for the tooling's own
 ## use -- a tool or a routine run that waits on a scan, as AskQuestion adds an ask to a set. No member is taught it (F6.4) and the
 ## default set holds none. The scan runs afresh at each pass that is past its TTL of the table (AgentsToolsSourceTtlOf) -- or at
@@ -161,6 +185,7 @@ AgentsWaitProbeScan(){
 		printf '%s\n' "$probeSum" > "$probeOut.sum"
 		## With no session to keep it in, the report this call has returned is kept for its later passes.
 		[ -n "$probeKey" ] || cp "$probeOut.sum" "$probeOut.stored" 2> /dev/null || :
+		AgentsWaitScanInputKeep "$probeScan" "$probeOut.report" || :
 	fi
 	return 0
 }

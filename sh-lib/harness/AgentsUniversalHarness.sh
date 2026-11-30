@@ -480,7 +480,7 @@ fi
 ## Remaining argv joined into one prompt; stdin when no argv prompt was given.
 ## --intern-tool takes neither: its argument object is on stdin and is read where the
 ## call is made, so reading a prompt here would swallow it.
-harnessPrompt=""
+harnessPrompt="" harnessRestartArrival=""
 if [ -z "$harnessToolOnly" ] ; then
 	harnessPrompt="$*"
 	if [ -z "$harnessPrompt" ] ; then
@@ -490,6 +490,12 @@ if [ -z "$harnessToolOnly" ] ; then
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: no prompt given -- pass it as trailing argv, or on stdin" >&2
 		exit 1
 	fi
+	## A start in place on new code (AgentsHarnessCodeRestart) names the file that holds the arrival that caused it: the arrival is the input of this first cycle and no part of the start task.
+	if [ -n "${MDAT_HARNESS_RESTART_ARRIVAL_FILE:-}" ] ; then
+		[ ! -f "$MDAT_HARNESS_RESTART_ARRIVAL_FILE" ] || { harnessRestartArrival="$( cat "$MDAT_HARNESS_RESTART_ARRIVAL_FILE" )" ; rm -f "$MDAT_HARNESS_RESTART_ARRIVAL_FILE" ; }
+		unset MDAT_HARNESS_RESTART_ARRIVAL_FILE
+	fi
+	[ -z "$harnessRestartArrival" ] || printf -v harnessPrompt '%s\n\n%s' "$harnessPrompt" "$harnessRestartArrival"
 fi
 
 ## The stub decides which model and which key; the core owns only the mapping's shape.

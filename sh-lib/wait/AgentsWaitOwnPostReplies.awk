@@ -16,6 +16,9 @@
 #                      floor, and only a message that mentions the run is printed, and nothing is counted.
 #   -v threadTs        the thread read, for a caller that gives no -v mode: thread where it is -v postTs (the post
 #                      opens it), else channel, since the post is a reply inside another's thread. Compared as text.
+#   -v teamIds         the team's own accounts, spaced with a blank at each end (channel mode). The first message
+#                      after the post from one of them that is no addressee's is another run's post: an addressee's
+#                      message at or after it answers that post, so only a mention of the run is printed from it on.
 #   -v callerId        the run's own Slack account, where known: a message that mentions it as <@id> mentions the run.
 #   -v postTs          the post itself. It is never printed, but its line gives the reactions it has.
 #   -v floorTs         only a message newer than this is new.
@@ -161,6 +164,8 @@ function releaseHeldOwn() {
 		reactions = reactionsOf($0)
 		next
 	}
+	## The cut is marked from the post on, below the floor too: another run's post before the floor still owns what follows it.
+	if ( mode == "channel" && cutTs == "" && teamIds != "" && newerThan(msgTs, postTs) && index(teamIds, " " $3 " ") && ! fromAddressee($0) ) { cutTs = msgTs ; }
 	if ( ! newerThan(msgTs, floorTs) ) { next ; }
 	if ( mode == "channel" && ! mentionsOnly ) {
 		if ( count >= maxCount ) { next ; }
@@ -171,7 +176,7 @@ function releaseHeldOwn() {
 		heldOwn = $0
 		next
 	}
-	if ( mode == "channel" && ! ( ( ! mentionsOnly && fromAddressee($0) ) || mentionsRun($0) ) ) { next ; }
+	if ( mode == "channel" && ! ( ( ! mentionsOnly && fromAddressee($0) && ( cutTs == "" || newerThan(cutTs, msgTs) ) ) || mentionsRun($0) ) ) { next ; }
 	if ( mode != "channel" && ! deliver ) { next ; }
 	emit = 1
 	print

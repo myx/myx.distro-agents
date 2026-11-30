@@ -66,7 +66,7 @@ rigLines(){ LC_ALL=C grep -c -e "$1" "$rigWs/out" ; }
 
 echo "-- 1. a Wait that named a source, come back quiet --"
 mkdir -p "$rigFolder"
-printf -- '- [x] Read the plan\n- [ ] Fix the index (in progress: Fixing the index)\n- [ ] Run the suite\n' > "$rigList"
+printf -- '- [x] Read the plan\n- [~] Fix the index (in progress: Fixing the index)\n- [ ] Run the suite\n' > "$rigList"
 rigCall "{\"sources\":\"file:$rigFile\",\"timeout\":2}"
 rigAssert "the call is a TIMEOUT" "$( rigHead )" "WAIT-RESULT: TIMEOUT"
 rigAssert "the count is carried, and only the count" "$( rigLines '^CHECKLIST: 1 pending, 1 in progress -- mark done what finished, add what you took on$' )" "1"
@@ -89,7 +89,7 @@ rigCall "{\"mode\":\"continue\"}"
 rigAssert "a session with no list is told to write one" "$( rigLines '^CHECKLIST: none on record, so write one with CheckList$' )" "1"
 
 echo "-- 4. an idle Wait returns the open items at once --"
-printf -- '- [x] Read the plan\n- [ ] Fix the index (in progress: Fixing the index)\n- [ ] Run the suite\n' > "$rigList"
+printf -- '- [x] Read the plan\n- [~] Fix the index (in progress: Fixing the index)\n- [ ] Run the suite\n' > "$rigList"
 date +%s > "$rigFolder/handback.given"
 rigCall '{"timeout":2}'
 rigAssert "it returns the items, not a wait" "$( LC_ALL=C head -1 "$rigWs/out" )" "CHECKLIST: 1 pending, 1 in progress. Finish or close them before you wait for DISMISSED."

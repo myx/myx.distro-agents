@@ -259,10 +259,10 @@ def readNow(state, standToo=False):
         ## selection that changes brings other words, and that read is made.
         if (READS.get(key) or {}).get("once") and state.answered.get(key) and (state.started.get(key) or {}).get("words") == words:
             continue
-        ## A READ THAT HAS ANSWERED IN THESE WORDS IS NOT FORCED AGAIN: the action that brought the user here does not change what it asks, and
-        ## asking it again is the same question twice.
+        ## A READ THAT HAS ANSWERED IN THESE WORDS IS NOT FORCED AGAIN: the move that brought the user here does not change what it asks, and
+        ## asking it again is the same question twice. After an action (standToo) it is: the action may have changed its answer.
         answered = state.answered.get(key) or (key in state.levelsOf and (state.started.get(key) or {}).get("words") == words)
-        if answered and (state.started.get(key) or {}).get("words") == words:
+        if answered and (state.started.get(key) or {}).get("words") == words and not standToo:
             continue
         ## one that is read on demand alone is asked for by its own command, not by this;
         ## neither is one that is read seldom, but while it is the list shown

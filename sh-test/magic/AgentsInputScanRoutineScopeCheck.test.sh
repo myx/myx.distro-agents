@@ -34,7 +34,10 @@ rigInbox="$rigTmp/data/inboxes/magic-coordinator/incoming"
 printf -- '---\ntype: note\n---\n\npending-slack-reaction rig record\n' > "$rigInbox/note-20260929T1000Z-pending-slack-reaction-rig.md"
 printf -- '---\ntype: inquiry\nstatus: open\n---\n\nrig own inquiry\n' > "$rigInbox/inquiry-20260929T1000Z-rig-own.md"
 printf -- '---\ntype: reflection\n---\n\nrig own reflection\n' > "$rigInbox/reflection-20260929T1000Z-rig-own.md"
-rigOwnerData="$rigTmp/data" rigOwnerInboxWrite client-rig "inquiry-20260929T1000Z-rig-client.md" -- '---\ntype: inquiry\nstatus: open\n---\n\nrig client inquiry\n'
+## The client's own inquiry, written as that client into the rig's own workspace: a write that fails leaves the scope nothing
+## to show, so its failure refuses the result.
+rigOwnerData="$rigTmp/data" rigOwnerWs="$rigTmp/ws" rigOwnerMember=client-rig rigOwnerLog="$rigTmp/owner.log" rigOwnerInboxWrite client-rig "inquiry-20260929T1000Z-rig-client.md" -- '---\ntype: inquiry\nstatus: open\n---\n\nrig client inquiry\n' \
+	|| rigRefuse "the rig could not write the client's inquiry: $( LC_ALL=C grep -m1 -e . "$rigTmp/owner.log" )"
 
 rigPassCount=0
 rigFailCount=0

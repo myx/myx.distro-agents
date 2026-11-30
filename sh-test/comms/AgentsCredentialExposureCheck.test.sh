@@ -37,7 +37,8 @@ rigSentinel="rig-sentinel-$$-CREDENTIAL"
 rigBodyMarker="RIG-BODY-MARKER-$$"
 rigSentinelB64="$( printf '%s' "rig@example.invalid:$rigSentinel" | base64 | tr -d '\n' )"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=%s\n' "$rigSentinel" > "$rigWs/.local/.agents/magic-team.agent.env"
-printf 'JIRA_SITE=rig.atlassian.invalid\nJIRA_USER=rig@example.invalid\nJIRA_API_TOKEN=%s\n' "$rigSentinel" > "$rigWs/.local/.agents/client-rig.agent.env"
+## A client-* member's own call reads the CLIENT_-prefixed names (AgentsToolsCommsClientKey).
+printf 'CLIENT_JIRA_SITE=rig.atlassian.invalid\nCLIENT_JIRA_USER=rig@example.invalid\nCLIENT_JIRA_API_TOKEN=%s\n' "$rigSentinel" > "$rigWs/.local/.agents/client-rig.agent.env"
 
 rigPasses=0 rigFails=0
 rigAssert(){ ## what is asserted, got, want

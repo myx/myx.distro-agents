@@ -330,10 +330,17 @@ AgentsHarnessWaitCheckListIdle(){ ## the sources the call itself named, its mode
 	## A pending item due later is no work yet: it holds no idle Wait, and the list still shows it.
 	type AgentsSessionChecklistDeferredDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
 	AgentsSessionChecklistDeferredDrop idleOpen "$idleOpen"
+	## THE PENDING ITEMS ARE THE ONES RETURNED AND COUNTED: an item in progress is work still owed, so it holds the Wait as a pending
+	## one does, but it is counted apart below and never carried as a line (the open-items reader gives both).
+	local idlePending="" idleWorked=0
 	while IFS= read -r idleItem ; do
-		[ -z "$idleItem" ] || idleCount=$(( idleCount + 1 ))
+		case "$idleItem" in
+			'- [ ] '*) idlePending="$idlePending$idleItem"$'\n' ; idleCount=$(( idleCount + 1 )) ;;
+			'- [~] '*) idleWorked=$(( idleWorked + 1 )) ;;
+		esac
 	done <<< "$idleOpen"
-	[ "$idleCount" -gt 0 ] || return 0
+	idleOpen="$idlePending"
+	[ $(( idleCount + idleWorked )) -gt 0 ] || return 0
 	AgentsHarnessCheckListPlace || return 0
 	idleFolder="$checkListFolder"
 	if [ -z "$idleDuty" ] && ! AgentsHarnessWorkDuty ; then

@@ -248,8 +248,9 @@ function printReactions(line,   rest, ann) {
 	}
 	inRoot = 0
 	if ( ! newerThan(msgTs, rootTs) ) { inOlder = 1 ; next ; }
-	## The poster of the question never answers it: a reply by its own account and its own sender is no answer.
-	if ( rootAccount != "" && $3 == rootAccount && lineSender($0) == rootSender ) { inOlder = 1 ; next ; }
+	## The poster of the question never answers it: a reply by its own account and its own sender is no answer. In
+	## conversation mode -v rootTs is a floor, never a question, so its poster's later posts count as any post does.
+	if ( ! conversationMode && rootAccount != "" && $3 == rootAccount && lineSender($0) == rootSender ) { inOlder = 1 ; next ; }
 	if ( ! conversationMode && ! index( " " fromUsers " ", " " $3 " " ) ) {
 		## A MEMBER WITH NO ACCOUNT OF ITS OWN answers under the team's one, so no account tells
 		## its reply. Among the accounts that answer (-v fromUsers) it stands by its member

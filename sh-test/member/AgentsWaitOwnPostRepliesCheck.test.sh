@@ -40,7 +40,7 @@ rigRefuse(){
 [ -f "$rigHarness" ] || rigRefuse "the harness is not at the origin this workspace resolves: $rigHarness"
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitOwnPostRepliesCheck )" || exit 1
-trap 'rm -rf -- "$rigTmp"' EXIT
+trap 'rigCommsThreadEnd ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/askbin" "$rigTmp/skills/$rigMember"
 printf '%s\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.basic.md"
 cp "$rigFixtures/wait-own-post-replies.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
@@ -84,6 +84,9 @@ mkdir -p "$rigDir/ws/.local/.agents" "$rigDir/ws/.local/temp" "$rigDir/ws/.local
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=DRIGOWN01\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigDir/ws/.local/.agents/magic-team.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigDir/ws/.local/.agents/$rigMember.agent.env"
 	: > "$rigDir/api.log"
+	## THE SCENE'S COMMS SERVICE THREAD: the Wait reads the cache this thread fills through the fake Slack, never Slack itself.
+	rigCommsThreadEnd
+	rigCommsThreadStart "PATH=$rigWaitPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills"
 }
 ## A message of the fake Slack: ts, user, text, optional thread ts, optional more JSON fields.
 rigMsg(){ ## ts user text [thread ts] [fields]
@@ -133,10 +136,13 @@ rigWait(){ ## output basename, then the operation's arguments after the member
 	  printf 'rig: the wait did not return within 40s, and was killed\n' >> "$rigDir/$waitName.err" ; kill -TERM "$waitPid" 2>/dev/null ; sleep 2 ; kill -KILL "$waitPid" 2>/dev/null ) &
 	waitWatch=$!
 	wait "$waitPid" 2>/dev/null
+	## The watch's own sleep is ended with it, so no process of the watch outlives the check.
+	pkill -TERM -P "$waitWatch" 2> /dev/null || :
 	kill -TERM "$waitWatch" 2>/dev/null
 	wait "$waitWatch" 2>/dev/null || :
 }
-## The plain Wait: no source named, a session of its own, a bound short enough for a quiet scenario.
+## The plain Wait: no source named, a session of its own, a bound short enough for a quiet scenario. A Wait that reads a
+## conversation the comms thread has not pulled yet takes 10s, so the pull it wants lands inside its bound.
 rigPlain(){ ## output basename
 	rigWait "$1" --wait-default --wait-session-id "$rigSession" --wait-timeout "${2:-3}"
 }
@@ -208,8 +214,9 @@ rigAssert "control: the channel watch of the field case, with no floor, misses t
 rigFieldScene field-named
 rigWait field-named --wait-default --wait-session-id "$rigSession" --wait-source slack:CRIGDM001 --wait-timeout 3
 rigAssert "the same watch in a session: the floor is always in, and returns the reply" "$( rigFirstLine ):$( rigHolds 'RIG-FIELD-REPLY' )" "WAIT-RESULT: RECEIVED:yes"
-## The sources are read shortest check interval first (S5.7), so the set is compared, sorted, not the order.
-rigAssert "the sources named are added to the floor's set"  "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf '%s\n' "replies:$rigSession" slack:CRIGDM001 "dms:$rigMember" "mentions:$rigMember" "wake:$rigMember" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
+## The sources are read shortest check interval first (S5.7), so the set is compared, sorted, not the order. A session that
+## runs no routine has the replies for its floor: the DMs, mentions and wake marker are the routine's `wait-sources:`.
+rigAssert "the sources named are added to the floor's set"  "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf '%s\n' "replies:$rigSession" slack:CRIGDM001 | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the conversation the Wait names is not read twice: the floor leaves it" "$( [ "$( rigReads conversations.history CRIGDM001 )" -le 1 ] && printf 1 || printf more )" 1
 
 ## ---------------------------------------------------------------------------
@@ -225,13 +232,41 @@ rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" \
 	"$( rigMsg "$( rigAt 200 100 )" URIGADDR1 RIG-FOLLOW-UP )" \
 	"$( rigMsg "$( rigAt 190 100 )" URIGOTHER RIG-BYSTANDER-CHANNEL )"
-rigPlain follow 4
+rigPlain follow 10
 rigAssert "RECEIVED"                                           "$( rigFirstLine )" "WAIT-RESULT: RECEIVED"
 rigAssert "the message of the addressee in the conversation"   "$( rigHolds 'RIG-FOLLOW-UP' )" yes
 rigAssert "not the bystander's in the conversation"            "$( rigHolds 'RIG-BYSTANDER-CHANNEL' )" no
 rigAssert "every reply in the thread, a bystander's too"       "$( rigHolds 'RIG-THREAD-BYSTANDER' )" yes
 rigAssert "never the run's own post"                           "$( rigHolds 'RIG-OWN-IN-THREAD' )" no
 rigAssert "the record keeps the conversation floor"            "$( rigField 1 5 )" "$( rigAt 190 100 )"
+rigScene otherrun
+## The run's account is one of the team's own (the token's own id), as every run of the member posts under it.
+mkdir -p "$rigDir/ws/.local/cache/comms/slack" && printf '%s URIGSELF1\n' "$rigNow" > "$rigDir/ws/.local/cache/comms/slack/.user-id-$rigMember.txt"
+rigPost="$( rigAt 300 100 )"
+rigRecord "CRIGDM001:$rigPost $rigPost URIGADDR1 - - 0 - 0"
+rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )"
+rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" \
+	"$( rigMsg "$( rigAt 280 100 )" URIGADDR1 RIG-ANSWER-MINE )" \
+	"$( rigMsg "$( rigAt 260 100 )" URIGSELF1 RIG-OTHER-RUN-POST )" \
+	"$( rigMsg "$( rigAt 240 100 )" URIGADDR1 RIG-ANSWER-OTHERS )"
+rigPlain otherrun 10
+rigAssert "an addressee's message before another run's post answers this post"            "$( rigHolds 'RIG-ANSWER-MINE' )" yes
+rigAssert "but not the one after another run's post in the conversation: that answers the other post" "$( rigHolds 'RIG-ANSWER-OTHERS' )" no
+rigAssert "and the other run's post is no reply either"                                    "$( rigHolds 'RIG-OTHER-RUN-POST' )" no
+rigScene teamaddr
+## The addressee is a team account too: its answer is a team post, and it is this post's answer. A mention of the run after another run's post is the run's.
+mkdir -p "$rigDir/ws/.local/cache/comms/slack" && printf '%s URIGSELF1\n' "$rigNow" > "$rigDir/ws/.local/cache/comms/slack/.user-id-$rigMember.txt" \
+	&& printf '%s URIGTEAM2\n' "$rigNow" > "$rigDir/ws/.local/cache/comms/slack/.user-id-magic-peer.txt"
+rigPost="$( rigAt 300 100 )"
+rigRecord "CRIGDM001:$rigPost $rigPost URIGTEAM2 - - 0 - 0"
+rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )"
+rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" \
+	"$( rigMsg "$( rigAt 280 100 )" URIGTEAM2 RIG-TEAM-ANSWER )" \
+	"$( rigMsg "$( rigAt 260 100 )" URIGSELF1 RIG-OTHER-RUN-POST )" \
+	"$( rigMsg "$( rigAt 240 100 )" URIGOTHER "🤖 *_other-member_* → 🤖 *_${rigMember}_*. RIG-MENTION-LATER" )"
+rigPlain teamaddr 10
+rigAssert "an addressee on a team account: its answer, itself a team post, answers this post"   "$( rigHolds 'RIG-TEAM-ANSWER' )" yes
+rigAssert "and a mention of the run after another run's post is the run's"                       "$( rigHolds 'RIG-MENTION-LATER' )" yes
 rigScene replypost
 rigRoot="$( rigAt 400 100 )"
 rigPost="$( rigAt 300 100 )"
@@ -335,7 +370,7 @@ rigPost="$( rigAt 400 100 )"
 rigRecord "CRIGDM001:$rigPost $rigPost URIGADDR1 - - 0 - 0"
 rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )"
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" "$( rigSiblings 10 RIG-SIB-FIRST-ADDRESSEE RIG-SIB-ELEVENTH-ADDRESSEE )"
-rigPlain ten 4
+rigPlain ten 10
 rigAssert "within the first ten: an addressee's message is returned"  "$( rigHolds 'RIG-SIB-FIRST-ADDRESSEE' )" yes
 rigAssert "after the tenth: an addressee's message is not"            "$( rigHolds 'RIG-SIB-ELEVENTH-ADDRESSEE' )" no
 rigAssert "the record keeps the count, ten"                          "$( rigField 1 6 )" 10
@@ -344,7 +379,7 @@ rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" "$( rigSiblings 10 RIG-SIB-FIRST-ADDRESSEE RIG-SIB-ELEVENTH-ADDRESSEE )" "$( rigMsg "$( rigAt 40 100 )" URIGADDR1 RIG-SIB-TWELFTH-ADDRESSEE )" \
 	"$( rigMsg "$( rigAt 30 100 )" URIGOTHER '🤖 *_other-member_* → 🤖 *_rig-member_*. RIG-LATE-MENTION' )"
 rigDue
-rigPlain ten-later 4
+rigPlain ten-later 10
 rigAssert "its thread stays watched: a later reply there comes"      "$( rigHolds 'RIG-LATE-THREAD-REPLY' )" yes
 rigAssert "the channel's later messages are not watched any more"    "$( rigHolds 'RIG-SIB-TWELFTH-ADDRESSEE' )" no
 rigAssert "but a mention of the run there is still caught"           "$( rigHolds 'RIG-LATE-MENTION' )" yes
@@ -355,13 +390,13 @@ rigPost="$( rigAt 400 100 )"
 rigRecord "CRIGDM001:$rigPost $rigPost URIGADDR1 - - 0 - 0"
 rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )"
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" "$( rigSiblings 8 RIG-SIB-FIRST-ADDRESSEE RIG-SIB-NINTH-ADDRESSEE )"
-rigPlain nine 4
+rigPlain nine 10
 rigAssert "control: nine siblings, the ninth an addressee's: returned"   "$( rigHolds 'RIG-SIB-NINTH-ADDRESSEE' )" yes
 rigAssert "control: the watch goes on, and counts nine"                 "$( rigField 1 6 )" 9
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" "$( rigSiblings 8 RIG-SIB-FIRST-ADDRESSEE RIG-SIB-NINTH-ADDRESSEE )" \
 	"$( rigMsg "$( rigAt 90 100 )" URIGADDR1 RIG-SIB-TENTH-ADDRESSEE )" "$( rigMsg "$( rigAt 80 100 )" URIGADDR1 RIG-SIB-AFTER-TENTH )"
 rigDue
-rigPlain nine-later 4
+rigPlain nine-later 10
 rigAssert "control: the tenth is returned the next time round"          "$( rigHolds 'RIG-SIB-TENTH-ADDRESSEE' )" yes
 rigAssert "control: the one after the tenth is not"                     "$( rigHolds 'RIG-SIB-AFTER-TENTH' )" no
 rigAssert "control: and then the count is ten"                          "$( rigField 1 6 )" 10
@@ -384,13 +419,13 @@ rigAssert "the same reaction is not returned twice"                 "$( rigFirst
 rigReactMore='"reactions":[{"name":"eyes","count":1,"users":["URIGADDR1"]},{"name":"white_check_mark","count":1,"users":["URIGADDR1"]}]'
 rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta,$rigReactMore" )"
 rigDue
-rigPlain react-more 4
+rigPlain react-more 10
 rigAssert "a reaction added later is"                               "$( rigHolds 'white_check_mark x1 (URIGADDR1)' )" yes
 rigScene react-closed
 rigPost="$( rigAt 300 100 )"
 rigRecord "CRIGDM001:$rigPost $rigPost URIGADDR1 - - 10 - 0"
 rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta,$rigReactEyes" )"
-rigPlain react-closed 4
+rigPlain react-closed 10
 rigAssert "a post whose channel watch has ended still has its reactions watched" "$( rigHolds 'reactions on your post' )" yes
 rigAssert "and its channel is read on, for a mention alone"          "$( rigReads conversations.history CRIGDM001 )" 1
 rigScene mention
@@ -400,7 +435,7 @@ rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" \
 	"$( rigMsg "$( rigAt 300 100 )" URIGOTHER '🤖 *_other-member_* → 🤖 *_rig-member_*. RIG-MENTION-SIBLING' )" \
 	"$( rigMsg "$( rigAt 290 100 )" URIGOTHER RIG-PLAIN-SIBLING )"
-rigPlain mention 4
+rigPlain mention 10
 rigAssert "a message that mentions the run is returned, whoever wrote it" "$( rigHolds 'RIG-MENTION-SIBLING' )" yes
 rigAssert "control: one that does not, from a bystander, is not"        "$( rigHolds 'RIG-PLAIN-SIBLING' )" no
 
@@ -424,7 +459,7 @@ rigThread CRIG00001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "
 rigHistory CRIG00001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" "$( rigMsg "$( rigAt 200 100 )" URIGADDR1 RIG-COVERED-FOLLOW-UP )"
 mkdir -p "$rigDir/ws/.local/agents/sessions/$rigSession/wait"
 printf 'sources: slack:magic-team slack:human-owner replies:%s \naddressee: \ninclude-own: false\nfloor slack:magic-team %s\nfloor slack:human-owner %s\n' "$rigSession" "$rigPost" "$rigPost" > "$rigDir/ws/.local/agents/sessions/$rigSession/wait/state"
-rigPlain covered-channel 4
+rigPlain covered-channel 10
 rigAssert "a conversation the Wait reads by name: its follow-up is returned once" "$( rigCount 'RIG-COVERED-FOLLOW-UP' )" 1
 
 ## ---------------------------------------------------------------------------
@@ -436,13 +471,14 @@ rigPost="$( rigAt 300 100 )"
 rigRecord "CRIGDM001:$rigPost $rigPost URIGADDR1 - - 0 - 0"
 rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )"
 rigPlain sources 2
-## The sources are read shortest check interval first (S5.7): the set is compared, sorted, with the floor in it.
-rigSourcesWant="$( printf '%s\n' "replies:$rigSession" slack:magic-team slack:human-owner "dms:$rigMember" "mentions:$rigMember" "wake:$rigMember" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
+## The sources are read shortest check interval first (S5.7): the set is compared, sorted, with the floor in it. A session with no
+## session thread and no routine reads no team conversation by default, and its floor is the replies alone.
+rigSourcesWant="$( printf '%s\n' "replies:$rigSession" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the plain Wait names the floor among its sources" "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$rigSourcesWant"
 rigWait sources-continue --wait-continue --wait-session-id "$rigSession" --wait-timeout 2
 rigAssert "a continued wait keeps it"                                "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$rigSourcesWant"
 rigWait sources-named --wait-default --wait-session-id "$rigSession" --wait-source "file:$rigDir/nothing" --wait-timeout 2
-rigAssert "a Wait that names a source replaces the stored set, and the floor stands beside it"      "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf '%s\n' "replies:$rigSession" "file:$rigDir/nothing" "dms:$rigMember" "mentions:$rigMember" "wake:$rigMember" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
+rigAssert "a Wait that names a source replaces the stored set, and the floor stands beside it"      "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf '%s\n' "replies:$rigSession" "file:$rigDir/nothing" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 rigWait sources-none --wait-timeout 2
 rigAssert "a call with no session has no record of posts to read: no floor"  "$( rigHolds 'replies:' )" no
 
@@ -452,11 +488,15 @@ rigAssert "a call with no session has no record of posts to read: no floor"  "$(
 ## ---------------------------------------------------------------------------
 echo "-- 8. the tools --"
 rigToolDir=""
+. "$rigFixtures/rig-contacts.include.sh" || exit 1
 rigToolStart(){ ## scenario name
 	rigToolDir="$rigTmp/tool-$1"
 	rm -rf "$rigToolDir"
 	mkdir -p "$rigToolDir/ws/.local/.agents" "$rigToolDir/ws/.local/agents/pending" "$rigToolDir/data"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigToolDir/ws/.local/.agents/magic-team.agent.env"
+	## The addressees are contacts the member holds, so the outbound contact gate lets the sends through.
+	rigContactSeed "$rigToolDir/data" "$rigMember" rig-some1 URIGSOME1 - || rigRefuse "the rig's contact could not be written"
+	rigContactSeed "$rigToolDir/data" "$rigMember" rig-some2 URIGSOME2 - || rigRefuse "the rig's contact could not be written"
 	RIG_CURL_LOG="$rigToolDir/curl.log"
 	export RIG_CURL_LOG
 	: > "$RIG_CURL_LOG"
@@ -497,8 +537,10 @@ printf 'CRIGDM001:%s %s URIGADDR1 - - 0 - 0\n' "$rigPost" "$rigPost" > "$rigTool
 rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" "$( rigMsg "$( rigAt 100 200 )" URIGADDR1 RIG-TOOL-REPLY "$rigPost" )"
 printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigToolDir/ws/.local/.agents/$rigMember.agent.env"
 : > "$rigToolDir/api.log"
+rigCommsThreadEnd
+rigCommsThreadStart "PATH=$rigWaitPath" "RIG_SCENARIO=$rigToolDir" "MMDAPP=$rigToolDir/ws" "MDAT_DATA_ROOT=$rigToolDir/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills"
 rigAskPath="$rigTmp/bin:$PATH"
-rigToolCall Wait '{"timeout":4}' wait
+rigToolCall Wait '{"timeout":10}' wait
 rigAskPath="$rigTmp/askbin:$PATH"
 rigAssert "the Wait tool with no sources carries the floor, first"          "$( LC_ALL=C grep -c -E '^# sources: replies:rig-child-id ' "$rigToolDir/wait.out" )" 1
 rigAssert "and returns the reply given in the thread"                        "$( LC_ALL=C grep -c -F 'RIG-TOOL-REPLY' "$rigToolDir/wait.out" )" 1

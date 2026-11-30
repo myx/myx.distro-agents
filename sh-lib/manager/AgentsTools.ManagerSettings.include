@@ -412,6 +412,8 @@ AgentsToolsManagerConfigCli(){
 ## lacks of a system beyond its empty keys is not known here, and not said.
 AgentsToolsManagerConfigSystems(){
 	local sysName sysGroup sysScope sysScopes sysCatalogue="" sysKey sysSpec sysKeys sysSeen sysLacking sysHolds sysAny sysValue sysKeyLines
+	## The systems are a list kept in AgentsTools.MemberWorkspace.include, none of whose functions this one calls: that file is loaded for the list alone.
+	[ -n "${agentsMemberSettingSystems:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 	while IFS= read -r sysKey ; do
 		[ -n "$sysKey" ] || continue
 		sysSpec="$( AgentsToolsOwnerSetupOptionSpec "$sysKey" )" || sysSpec=""

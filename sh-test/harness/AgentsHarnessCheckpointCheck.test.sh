@@ -14,6 +14,8 @@
 ##   6. a new leg of the kept context is opened by a rewind, and the transcript is told
 ##   7. where the routine does not allow the operations they take no snapshot, say so and the run goes on
 ##   8. the include's own refusal of a snapshot in the middle of a round, and of a name that is not bare
+##   9. a work duty that starts again in place on new tooling code at a rewind (AgentsHarnessCodeRestart) takes the arrival of that rewind as the input
+##      of that cycle, and its task is the start task alone: the next return does not carry the first arrival
 ## Offline by construction: no socket, no credential.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -304,6 +306,40 @@ rigAssert "a bound named by the call is the call's: a quiet round ends it, and t
 rigAssert "so is a quiet round that holds a source never read, whose silence means nothing"                              "$( rigIdleSeq "$rigQuiet|WAIT-NEVER-READ: [slack:x]" "$rigGot" 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait - scan:a' | cut -c1-120 )" '2:{"role":"user","content":"Your --idle-wait ended with no arrask[scan:a;;default] '
 rigAssert "and a bound set for the run (MDAT_HARNESS_WAIT_TIMEOUT) ends it too"                                           "$( rigIdleSeq "$rigQuiet" "$rigGot" 'harnessWaitTimeout=60 ; AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait - scan:a' | cut -c1-120 )" '2:{"role":"user","content":"Your --idle-wait ended with no arrask[scan:a;;default] '
 rigAssert "a dismissal after a keepalive round is the model's to read, and the conversation is not returned"  "$( rigIdleSeq 'WAIT-RESULT: DISMISSED|NEXT: end' "$rigGot" 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait - scan:a' | cut -c1-120 )" '2:{"role":"user","content":"Your --idle-wait ended on a dismisask[scan:a;;default] '
+
+echo "-- 10. a restart in place on new tooling code: the arrival is the input of its cycle, and the task stays the start task --"
+## The harness runs from the rig's own copy of the origin, so that a file made newer than the process's start is the rig's and not the package's.
+rigOrigin="$rigTmp/origin"
+rigCopyTree "$MDLT_ORIGIN" "$rigOrigin" || rigRefuse "the rig's copy of the origin could not be made"
+rigRoutine work-duty 'executors:allow-tool:--executor-checkpoint-push,executors:allow-tool:--executor-checkpoint-rewind,executors:allow-tool:--executor-checkpoint-exit'
+rigSessionLive="$rigSession"
+rigSession="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh"
+rigOpText(){ ## text, operation word and arguments -- the Bash call that makes it with the text on its standard input
+	printf '{"cwd":"%s","command":"printf %%s %s | bash \\"%s\\" %s"}' "$rigDir" "$1" "$rigSession" "${*:2}"
+}
+rigScene restart work-duty
+## The first round holds a call that takes two seconds beside the rewind, so the file made newer lands before the round ends.
+rigToolStream "$rigDir/res.1" Bash "{\"cwd\":\"$rigDir\",\"command\":\"sleep 2\"}" Bash "$( rigOpText 'RIG-ARRIVAL-O$(printf N)E' --executor-checkpoint-rewind armed --from-stdin )"
+rigToolStream "$rigDir/res.2" Bash "$( rigOpText 'RIG-ARRIVAL-TW$(printf O)' --executor-checkpoint-rewind armed --from-stdin )"
+rigTextStream "$rigDir/res.3" RIG-DONE
+( rigTries=0 ; until [ -e "$rigDir/req.1" ] || [ "$rigTries" -ge 600 ] ; do sleep 0.1 ; rigTries=$(( rigTries + 1 )) ; done ; touch "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/rig-newer.include" ) &
+rigLaterTouch=$!
+## A duty ends on a dismissal alone, and a run that is dismissed already does not idle on its plain reply: so its last reply ends it.
+mkdir -p "$rigStore" ; printf 'rig-boss\n' > "$rigStore/dismissed"
+( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
+	MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_SESSION_ID="$rigSpawn" MDAT_SPAWN_AGENT=rig-a MDAT_SPAWN_SANDBOX_ROOT="$rigSandbox" MDAT_HARNESS_PREFETCH=on RIG_SCENARIO="$rigDir" \
+	HARNESS_PROVIDER_NAME="checkpoint rig" HARNESS_SELF_NAME="AgentsHarnessCheckpointCheck.test.sh" HARNESS_WIRE="AnthropicMessages" HARNESS_CREDENTIAL_NAMES="none" \
+	HARNESS_ENDPOINT="https://harness-checkpoint.invalid/v1/messages" HARNESS_HOST="harness-checkpoint.invalid" HARNESS_EXTRA_HEADERS="anthropic-version: 2023-06-01" \
+	HARNESS_MODEL_LIGHT="rig-light" HARNESS_MODEL_MAIN="rig-main" HARNESS_TOKEN_LIGHT="rig-not-a-credential" HARNESS_TOKEN_MAIN="rig-not-a-credential" \
+	HARNESS_OUTPUT_TOKENS_LIGHT="4101" HARNESS_OUTPUT_TOKENS_MAIN="4202" MDAT_HARNESS_CONTEXT_TOKENS=0 MDAT_HARNESS_MAX_RESTARTS=1 \
+	python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 240 -- bash "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --agent rig-a --access-root "$rigDir" <<< 'RIG-TASK-MARKER' ) > "$rigDir/out" 2> "$rigDir/err"
+rigRunStatus=$?
+wait "$rigLaterTouch" 2> /dev/null
+rigSession="$rigSessionLive"
+rigAssert "the duty started again in place on the new code, and the run ended after three requests"  "$( rigIn "$( cat "$rigDir/err" )" 'new tooling code' ):$( cat "$rigDir/round" )" yes:3
+rigAssert "the new process takes the arrival as the input of its cycle: the first request holds the task and the arrival"  "$( rigCount "$rigDir/req.2" RIG-TASK-MARKER ):$( rigCount "$rigDir/req.2" RIG-ARRIVAL-ONE )" 1:1
+rigAssert "the next return carries its own dispatch and the task, and not the arrival that caused the restart"  "$( rigCount "$rigDir/req.3" RIG-TASK-MARKER ):$( rigCount "$rigDir/req.3" RIG-ARRIVAL-TWO ):$( rigCount "$rigDir/req.3" RIG-ARRIVAL-ONE )" 1:1:0
+rigAssert "no file of the hand-over is left in the run's store"  "$( ls -A "$rigStore" 2> /dev/null | LC_ALL=C grep -c '^restart\.arrival' || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS CHECKPOINT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

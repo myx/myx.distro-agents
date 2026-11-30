@@ -195,7 +195,15 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 					keep || NR == 1 { print ; }' < "$lookFile.chan" > "$lookFile.chan.cut" 2> /dev/null && mv -f "$lookFile.chan.cut" "$lookFile.chan" || rm -f "$lookFile.chan.cut"
 			fi
 		fi
-		LC_ALL=C awk -v mode=channel -v postTs="$lookTs" -v floorTs="$lookFrom" -v callerName="$lookMember" -v addressees="${lookAddr//,/ }" \
+		## A TOP-LEVEL MESSAGE AFTER ANOTHER RUN'S POST ANSWERS THAT POST: the read below marks the first team post after this one, whichever
+		## run made it, and an addressee's message from it on is not this post's answer (AgentsWaitOwnPostReplies.awk, -v teamIds). The
+		## accounts are read once for the wait into agentsWaitRepliesTeamIds, space-padded, so a look costs no process for them.
+		if [ -z "${agentsWaitRepliesTeamIdsSeen:-}" ] ; then
+			agentsWaitRepliesTeamIdsSeen="yes"
+			type AgentsSlackIdentityOwnIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || return 2
+			agentsWaitRepliesTeamIds=" $( AgentsSlackIdentityOwnIds | LC_ALL=C grep -v -x -F -- "$( AgentsSlackIdentityId human-owner )" | LC_ALL=C tr '\n' ' ' ) "
+		fi
+		LC_ALL=C awk -v mode=channel -v teamIds="$agentsWaitRepliesTeamIds" -v postTs="$lookTs" -v floorTs="$lookFrom" -v callerName="$lookMember" -v addressees="${lookAddr//,/ }" \
 			-v siblings="$lookSibs" -v siblingsMax="$agentsWaitRepliesSiblings" -v mentionsOnly="$lookMentionsOnly" -v side="$lookFile.chan.side" \
 			-v oursReactIds="$( AgentsToolsWaitOursReactIds )" -v callerId="$( AgentsSlackIdentityId "$lookMember" )" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitOwnPostReplies.awk" \
