@@ -1134,6 +1134,9 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 			opState="$( statePath="${opPath%/*}" ; printf '%s' "${statePath##*/}" )"
 			## In this context, never the reviewer's workspace: the item is on the spawner's board.
 			type AgentsToolsBoardToProcessed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardMoves.include"
+			## The move tells the askers of the inquiries the item names, as every end of an item does. The accept holds that back
+			## until its verdict is on the item, so the resolution the answer carries is the verdict, and gives it below.
+			local agentsInquiryNotifyHeld=1
 			opOut="$( AgentsToolsBoardToProcessed "$opWho" "$opItem" --from-state:"$opState" 2>&1 )" || {
 				printf '%s\n' "$opOut" >&2
 				echo "$MDSC_CMD: ⛔ ERROR: the move of ${opItem%.md} to processed failed, so nothing was accepted" >&2
@@ -1142,6 +1145,9 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 			printf '%s\n' "$opOut" | LC_ALL=C grep -v '^# ' || :
 			opWhy="$( printf '%s\n' "$opOut" | LC_ALL=C sed -n 's/^ACCEPT-DISMISS: //p' | head -1 )"
 			AgentsReviewRecord "$opWho" "$opItem" verdict "accepted${opText:+: $opText}${opWhy:+ (child: $opWhy)}" VERDICT ""
+			## Each inquiry the item names is answered to its asker, once (AgentsTools.InquiryClose.include). It never fails the accept.
+			type AgentsToolsInquiryNotifyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InquiryClose.include"
+			AgentsToolsInquiryNotifyClose "$opItem" || :
 			AgentsReviewPromptSettle "$opWho" "$opItem" accepted
 			AgentsReviewCloseAccepted "$opWho" "$opItem" "$opWhy"
 			printf 'VERDICT: %s accepted -> processed\n' "${opItem%.md}"

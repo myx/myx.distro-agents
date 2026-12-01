@@ -6,7 +6,7 @@ access-control: magic-librarian:allow-tool:skillset-upsert
 requires-session-kind: standalone
 routine-lock-document: inbox:{{team-member}}:note-20261020T000000Z-work-duty-state-and-lock.md
 input-scan-def: work-duty --session-id {{session-id}}
-wait-sources: inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}} board:pending
+wait-sources: inquiries:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}} board:pending
 reports-to: none
 review-by: none
 runs-at: none
@@ -16,7 +16,7 @@ cache-prefix: extended
 
 # Summary
 
-A member's duty session: it works what its work-duty scan found, then waits for the next, until it is dismissed. The tooling starts it for a member when the schedule's flags allow and the member has something to work on. It has it dismissed at its next idle point when they stop allowing (`DistroAgentsDispatcher --current-flags`). It wakes within seconds of an item arriving in the member's inbox.
+A member's duty session: it works what its work-duty scan found, then waits for the next, until it is dismissed. The tooling starts it for a member when the schedule's flags allow and the member has something to work on. It has it dismissed at its next idle point when they stop allowing (`DistroAgentsDispatcher --current-flags`). It wakes within seconds of an inquiry arriving in the member's inbox.
 
 # Opening steps
 
@@ -34,10 +34,10 @@ The Opening steps of its session kind run first. Then:
 # Steps
 
 1. **work-the-input**: set each recurring duty on your `CheckList` to pending, and mark each done as this cycle finishes it. The scan is the file your variables name as `scan-result`, and the tooling keeps it current. Read its first two hundred lines with `Read` at the start of each cycle. Work it as your duty instructions (your `.armed.md`) say.
-   Each inbox item a cycle works ends trashed with `--trash-inbox-item`, or marked processed where the record must stay. An item kept instead states its reason, and a stale item is closed.
+   Each inbox item a cycle works ends trashed with `--trash-inbox-item`, or marked processed where the record must stay. An inquiry leaves the inbox by being answered, placed on a board item that names it, or trashed. An inquiry is placed on a board item by naming its file name in that item's `references`, and the item's close answers its asker. An inquiry routed on to another member is marked with `--reason`, the reason in one line. `--mark-inbox-processed` refuses an inquiry that has no answer on record, no board item naming it and no `--reason`. An item kept instead states its reason, and a stale item is closed. An inquiry still worked is the exception: its work goes on a board item that names it, and it is marked.
    Before an inbox item is trashed, read every board item it names as a placement target, and confirm each placement is there. The inquiry does not close on the answer's own words. Then check that the item's own rules still hold over the list it now carries. A rule that counts, totals or cross-refers to that list is re-read with it.
 2. **decide-inline**: for each item, decide inline which it is, and move on. Work it at once in this session. Or, for anything larger, prepare its brief, record it and spawn a sub-task (the Agent tool). The sub-task reuses this session's cached prefix, so its first round is cheap.
-3. **wait-for-more**: run `ThisSession`, operation `idle-wait`. Your list's `wait for more` item is this call: making it does that item. A keepalive round comes back before the input cache expires with nothing arrived: run it again, so the cache stays alive. An arrival is any message addressed to you: new work, an ask or news. Go to step 1 on one, and a `DISMISSED` ends the duty.
+3. **wait-for-more**: run `ThisSession`, operation `idle-wait`. Your list's `wait for more` item is this call: making it does that item. A keepalive round comes back before the input cache expires with nothing arrived: run it again, so the cache stays alive. The wait returns at once while an inquiry stands, so a cycle that drained some is started again on the rest. An arrival is any message addressed to you: new work, an ask or news. Go to step 1 on one, and a `DISMISSED` ends the duty.
 
 # Closure steps
 
@@ -69,7 +69,8 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 
 - `--idle-wait [--wait-timeout <seconds>]` (`ThisSession`)
 - `--skillset-upsert [--team-member <team-member>] <pathname>` (`AgentLibrarianTools`)
-- `--mark-inbox-processed <item-filename>` (`DistroAgentsItems`)
+- `--mark-inbox-processed <item-filename> [--reason <text>]` (`DistroAgentsItems`)
+- `--answer-inbox-inquiry <item-filename> (--text <words>|--from-file <path>)` (`DistroAgentsItems`)
 - `--get-board-item <item-filename>` (`DistroAgentsItems`)
 - `--trash-inbox-item <item-filename>` (`DistroAgentsItems`)
 - `--queue-list` (`AgentLibrarianTools`)

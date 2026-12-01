@@ -18,7 +18,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -d "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" ] || rigRefuse "no myx.distro-agents at the origin this workspace resolves: $MDLT_ORIGIN"
-rigTmp="$( mkdir -p "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsOriginPathsExistCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsOriginPathsExistCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
 rigPassCount=0

@@ -638,8 +638,9 @@ AgentsToolsRoutineStateWrite(){ ## the inbox member, the note, the operation (fo
 ## a record in a file, a patch of the stored one, or header edits of the stored one. `--document` names the note, only where
 ## the session locked several (a routine that runs another inline). The lock-owned fields stay as they are (AgentsToolsRoutineStateWrite),
 ## so a participant can update the state as often as it has updates, and can neither take the lock nor give it back.
+## `--append-line <text>` is ThisSession's `state-line` (AgentsToolsThisSessionStateLine), never typed by a caller: the stored record with that one line added at the end of its body.
 AgentsToolsRoutineSessionStateUpdate(){ ## the operation's arguments
-	local updOp="--update-routine-state" updDocument="" updHeaders="" updModes=0 updMode="" updFile="" updArg
+	local updOp="--update-routine-state" updDocument="" updHeaders="" updModes=0 updMode="" updFile="" updArg updAppend=""
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsToolsInboxNotePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
@@ -671,6 +672,10 @@ AgentsToolsRoutineSessionStateUpdate(){ ## the operation's arguments
 				updFile="$2" ; updMode="file" ; updModes=$(( updModes + 1 )) ; shift 2
 			;;
 			--edit-patch-from-stdin) updMode="patch" ; updModes=$(( updModes + 1 )) ; shift ;;
+			--append-line)
+				[ -n "${2:-}" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} $updOp: --append-line needs the line" >&2 ; return 1 ; }
+				updAppend="$2" ; updMode="append" ; updModes=$(( updModes + 1 )) ; shift 2
+			;;
 			*)
 				echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} $updOp: unrecognized argument: $1 -- syntax is [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--from-file <path>|--edit-patch-from-stdin]" >&2
 				return 1
@@ -749,6 +754,8 @@ AgentsToolsRoutineSessionStateUpdate(){ ## the operation's arguments
 		updContent="$( printf '%s%s' "$( cat )" "$( cat "$updPath" )" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" "$updOp" )" || return 1
 	elif [ "$updMode" = "file" ] ; then
 		updContent="$( cat "$updFile" )"
+	elif [ "$updMode" = "append" ] ; then
+		updContent="$( printf '%s\n%s\n' "$( cat "$updPath" )" "$updAppend" )"
 	else
 		updContent="$( cat )"
 	fi

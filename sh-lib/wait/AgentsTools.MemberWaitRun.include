@@ -178,7 +178,7 @@
 						[ ! -f "$waitStateDir/base.$floorIndex" ] || AgentsWaitCopy "$waitStateDir/base.$floorIndex" "$waitDir/base.$floorIndex"
 						## An inbox renders from its floor, continued from when the stored wait ended, so what came between two calls is new.
 						case "$checkSource" in
-							inbox:*) [ ! -f "$waitStateDir/base.$floorIndex" ] || waitFloorOf[$floorIndex]="$( date -r "$waitStateDir/base.$floorIndex" +%s 2> /dev/null || printf '%s' "${waitFloorOf[$floorIndex]}" )" ;;
+							inbox:*|inquiries:*) [ ! -f "$waitStateDir/base.$floorIndex" ] || waitFloorOf[$floorIndex]="$( date -r "$waitStateDir/base.$floorIndex" +%s 2> /dev/null || printf '%s' "${waitFloorOf[$floorIndex]}" )" ;;
 						esac
 					elif [ "$waitMode" = "default" ] ; then
 						## The kept directory still holds the baseline of whatever source stood at this index in the last call. It goes: a source

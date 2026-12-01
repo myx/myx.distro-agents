@@ -8,10 +8,12 @@
 📘 syntax: DistroAgentsSession.fn.sh --post-tier-message [--team-member <team-member>] [--address-to <team-member>]... --from-stdin
 📘 syntax: DistroAgentsSession.fn.sh --get-session-thread [--team-member <team-member>] [--own]
 📘 syntax: DistroAgentsSession.fn.sh --settle-pending-reply [--team-member <team-member>] <pending-id> --reason <text> [--withdraw]
+📘 syntax: DistroAgentsSession.fn.sh --dismiss-owed-reply [--team-member <team-member>] <reply-address> --reason <text>
 📘 syntax: DistroAgentsSession.fn.sh --wait-session-channel [--team-member <team-member>] [--to-@me] [--to-@here] [--to-@any] [--wait-timeout <seconds>]
 📘 syntax: DistroAgentsSession.fn.sh --get-dispatch-text [--team-member <team-member>]
 📘 syntax: DistroAgentsSession.fn.sh --get-uninvited-participants [--team-member <team-member>]
 📘 syntax: DistroAgentsSession.fn.sh --update-routine-state [--team-member <team-member>] [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--edit-patch-from-stdin|--from-file <path>]
+📘 syntax: DistroAgentsSession.fn.sh --state-line [--team-member <team-member>] <text...>
 📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-push [--team-member <team-member>] [<name>]
 📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-rewind [--team-member <team-member>] [<name>] [--from-stdin]
 📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-exit [--team-member <team-member>]
@@ -97,6 +99,11 @@
 			Closes a question that was settled elsewhere, so it stops waiting for an answer,
 			and says why. `--withdraw` closes it with no verdict at all.
 
+		--dismiss-owed-reply [--team-member <team-member>] <reply-address> --reason <text>
+			Closes an owed reply with a reason and no send, for a message that needs no
+			answer. Its line leaves the member's owed store, and the reason is kept beside
+			it in <member>.dismissed.
+
 		--update-routine-state [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--edit-patch-from-stdin|--from-file <path>]
 			The update of the locked document of the session's routine. The session
 			knows the routine and the document the spawner locked, so the call needs
@@ -107,6 +114,13 @@
 			With no mode named, the whole record is read from standard input and
 			replaces the stored one. A JSON array given as a whole record, there or
 			by --from-file, is refused: a patch goes with --edit-patch-from-stdin.
+
+		--state-line <text...>
+			One dated list line added at the end of the body of the state note the
+			session's routine locked. It is written as `--update-routine-state`
+			writes, so the lock fields and the earlier lines stay. Refused, with
+			nothing written, for an empty text, a text with a line break, and a
+			session that runs no routine with a state note.
 
 		--executor-checkpoint-push [<name>]
 		--executor-checkpoint-rewind [<name>] [--from-stdin]

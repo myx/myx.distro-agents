@@ -14,14 +14,20 @@
 ##
 ## The refusal holds every ask, whatever its addressee: a file path, a file name with a line
 ## number, a code token in backticks, an internal id and a bare uuid each name nothing to a
-## cold reader, and the detail belongs in the context.
+## cold reader. Said to a member, the detail belongs in the context.
+##
+## An ask of a person is held to more. Its options and its context are read as its question is,
+## no field holds a clock time, and the context holds at most 60 words. For a person the detail
+## belongs on the board item the ask is about, which the post names by its title.
+##
+## Options that answer two decisions at once are refused for every addressee.
 ##
 
 if ! type AgentsToolsAskAboutLine > /dev/null 2>&1 ; then
 
 	## The About line of one ask: `<title> -- <system>`, either part alone where the other is
 	## not there, and nothing at all where neither is.
-	AgentsToolsAskAboutLine(){ ## session id, item name (may be empty)
+	AgentsToolsAskAboutLine(){ ## session id, item name (may be empty), title (to print the title alone)
 		type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
 		local aboutSession="${1:-}" aboutItem="${2:-}" aboutSpawned="" aboutDispatch="" aboutComment="" aboutDescription="" aboutSystem="" aboutFile="" aboutLines="" aboutTitle=""
@@ -43,16 +49,19 @@ if ! type AgentsToolsAskAboutLine > /dev/null 2>&1 ; then
 		fi
 		[ -n "$aboutTitle" ] || aboutTitle="$( AgentsToolsTaskTextLine "$aboutComment" )"
 		[ -n "$aboutTitle" ] || aboutTitle="$( AgentsToolsTaskTextLine "$aboutDescription" )"
+		[ "${3:-}" != title ] || { printf '%s' "$aboutTitle" ; return 0 ; }
 		[ -z "$aboutTitle" ] && [ -z "$aboutSystem" ] || printf '%s%s' "$aboutTitle" "${aboutTitle:+${aboutSystem:+ -- }}$aboutSystem"
 	}
 
-	## A question in plain words, whatever its addressee: a cold reader has none of the asking
+	## A field in plain words, whatever its addressee: a cold reader has none of the asking
 	## run's context. Prints the CORRECTION line and returns 1 for the first shape that names
-	## nothing to that reader, and nothing at all where the question is plain. The shapes are a
+	## nothing to that reader, and nothing at all where the field is plain. The shapes are a
 	## file path, a file name with a line number, a code token between backticks, an internal id
-	## and a bare uuid.
-	AgentsToolsAskPlainCheck(){ ## tool name, question text
-		local plainName="${1:-ask}" plainText="${2:-}" plainPath="" plainId=""
+	## and a bare uuid, and for a person a clock time as well. The field is the question unless
+	## the caller names another, and the detail goes in the context unless the caller says where.
+	## A caller that asks for a place, and says so, may name that place in its words: the file path is not refused.
+	AgentsToolsAskPlainCheck(){ ## tool name, text, field (question), where the detail goes (in the context), person (yes or empty), place (yes or empty)
+		local plainName="${1:-ask}" plainText="${2:-}" plainField="${3:-question}" plainWhere="${4:-in the context}" plainPerson="${5:-}" plainPlace="${6:-}" plainPath="" plainId="" plainClock=""
 		plainPath="$( printf '%s\n' "$plainText" | LC_ALL=C awk '
 			{
 				wordTotal = split( $0, wordList, " " ) ;
@@ -61,8 +70,9 @@ if ! type AgentsToolsAskAboutLine > /dev/null 2>&1 ; then
 				}
 			}
 		' )"
+		[ -z "$plainPlace" ] || plainPath=""
 		if [ -n "$plainPath" ] ; then
-			printf 'CORRECTION: %s: the question carries a file path ("%s"), which names nothing to the person reading it, so say the question in plain words and put the path in the context. Nothing was sent.\n' "$plainName" "$plainPath"
+			printf 'CORRECTION: %s: the %s carries a file path ("%s"), which names nothing to the person reading it, so say the %s in plain words and put the path %s. Nothing was sent.\n' "$plainName" "$plainField" "$plainPath" "$plainField" "$plainWhere"
 			return 1
 		fi
 		plainPath="$( printf '%s\n' "$plainText" | LC_ALL=C awk '
@@ -74,12 +84,12 @@ if ! type AgentsToolsAskAboutLine > /dev/null 2>&1 ; then
 			}
 		' )"
 		if [ -n "$plainPath" ] ; then
-			printf 'CORRECTION: %s: the question carries a file name and line ("%s"), which names nothing to the person reading it, so say the question in plain words and put the file and line in the context. Nothing was sent.\n' "$plainName" "$plainPath"
+			printf 'CORRECTION: %s: the %s carries a file name and line ("%s"), which names nothing to the person reading it, so say the %s in plain words and put the file and line %s. Nothing was sent.\n' "$plainName" "$plainField" "$plainPath" "$plainField" "$plainWhere"
 			return 1
 		fi
 		case "$plainText" in
 			*'`'*)
-				printf 'CORRECTION: %s: the question carries a code token between backticks, which names nothing to the person reading it, so say the question in plain words and put the code in the context. Nothing was sent.\n' "$plainName"
+				printf 'CORRECTION: %s: the %s carries a code token between backticks, which names nothing to the person reading it, so say the %s in plain words and put the code %s. Nothing was sent.\n' "$plainName" "$plainField" "$plainField" "$plainWhere"
 				return 1
 			;;
 		esac
@@ -101,7 +111,72 @@ if ! type AgentsToolsAskAboutLine > /dev/null 2>&1 ; then
 			}
 		' )"
 		if [ -n "$plainId" ] ; then
-			printf 'CORRECTION: %s: the question carries an internal id ("%s"), which names nothing to the person reading it, so say what it is in plain words and put the id in the context. Nothing was sent.\n' "$plainName" "$plainId"
+			printf 'CORRECTION: %s: the %s carries an internal id ("%s"), which names nothing to the person reading it, so say what it is in plain words and put the id %s. Nothing was sent.\n' "$plainName" "$plainField" "$plainId" "$plainWhere"
+			return 1
+		fi
+		[ -n "$plainPerson" ] || return 0
+		## A clock time is HH:MM, with a zone after it or none: `11:53`, `11:53 UTC`, `11:53Z`, `T11:53:00`.
+		plainClock="$( printf '%s\n' "$plainText" | LC_ALL=C awk '
+			{
+				wordTotal = split( $0, wordList, " " ) ;
+				for ( wordNo = 1 ; wordNo <= wordTotal ; wordNo++ ) {
+					word = wordList[wordNo] ;
+					gsub( /^[[(]+/ , "", word ) ; gsub( /[]),.;!?]+$/ , "", word ) ;
+					if ( match( word, /(^|[^0-9:])([01]?[0-9]|2[0-3]):[0-5][0-9]($|[^0-9])/ ) ) { print word ; exit ; }
+				}
+			}
+		' )"
+		if [ -n "$plainClock" ] ; then
+			printf 'CORRECTION: %s: the %s carries a clock time ("%s"), which names nothing to the person reading it, so say when in plain words and put the time %s. Nothing was sent.\n' "$plainName" "$plainField" "$plainClock" "$plainWhere"
+			return 1
+		fi
+		return 0
+	}
+
+	## Options that answer two decisions at once, for every addressee. An option that begins with
+	## both or neither, in any letter case and after an optional bullet and number, does. Prints
+	## the CORRECTION line and returns 1 for the first, and nothing at all where there is none.
+	AgentsToolsAskDecisionsCheck(){ ## tool name, options (one per line)
+		local decisionName="${1:-ask}" decisionOptions="${2:-}" decisionWord=""
+		decisionWord="$( printf '%s\n' "$decisionOptions" | LC_ALL=C awk '
+			{
+				line = $0 ;
+				sub( /^[ \t]*(-|\*|•)?[ \t]*/ , "", line ) ;
+				sub( /^[0-9]+[.):]?[ \t]+/ , "", line ) ;
+				split( line, wordList, /[ \t]+/ ) ;
+				word = wordList[1] ; gsub( /[,.:;!?]+$/ , "", word ) ;
+				if ( tolower( word ) == "both" || tolower( word ) == "neither" ) { print word ; exit ; }
+			}
+		' )"
+		if [ -n "$decisionWord" ] ; then
+			printf 'CORRECTION: %s: an option begins with "%s", so this ask holds two decisions. Ask each alone, and before asking check each against the records, the routine that owns the work and the member whose grants cover it. Nothing was sent.\n' "$decisionName" "$decisionWord"
+			return 1
+		fi
+		return 0
+	}
+
+	## What an ask may say, field by field, in the order the corrections come: two decisions, the
+	## question, the options, the context. An ask of a member holds the question to the plain
+	## words alone. An ask of a person holds all three fields to them, sends the detail to the
+	## item the ask is about, by its title, and limits the context to 60 words. A permission ask names the
+	## place it asks for, in its question and its reason, so for a person the file path is not refused there.
+	AgentsToolsAskFieldsCheck(){ ## tool name, person (yes or empty), item title (may be empty), question, options, context, kind
+		local fieldsName="${1:-ask}" fieldsPerson="${2:-}" fieldsTitle="${3:-}" fieldsQuestion="${4:-}" fieldsOptions="${5:-}" fieldsContext="${6:-}" fieldsKind="${7:-}" fieldsPlace="" fieldsWhere="" fieldsCount="" fieldsOver=""
+		[ "$fieldsKind" != permission ] || fieldsPlace=yes
+		AgentsToolsAskDecisionsCheck "$fieldsName" "$fieldsOptions" || return 1
+		if [ -z "$fieldsPerson" ] ; then
+			AgentsToolsAskPlainCheck "$fieldsName" "$fieldsQuestion" || return 1
+			return 0
+		fi
+		fieldsWhere="on the item this ask is about"
+		[ -z "$fieldsTitle" ] || fieldsWhere="on the item \"$fieldsTitle\""
+		AgentsToolsAskPlainCheck "$fieldsName" "$fieldsQuestion" question "$fieldsWhere" yes "$fieldsPlace" || return 1
+		[ -z "$fieldsOptions" ] || AgentsToolsAskPlainCheck "$fieldsName" "$fieldsOptions" option "$fieldsWhere" yes || return 1
+		[ -z "$fieldsContext" ] || AgentsToolsAskPlainCheck "$fieldsName" "$fieldsContext" context "$fieldsWhere" yes "$fieldsPlace" || return 1
+		fieldsCount="$( printf '%s\n' "$fieldsContext" | LC_ALL=C awk '{ for ( wordNo = 1 ; wordNo <= NF ; wordNo++ ) { wordSum++ ; if ( wordSum == 61 ) { over = $wordNo ; } } } END { printf "%d\t%s", wordSum, over ; }' )"
+		fieldsOver="${fieldsCount#*$'\t'}" ; fieldsCount="${fieldsCount%%$'\t'*}"
+		if [ "$fieldsCount" -gt 60 ] ; then
+			printf 'CORRECTION: %s: the context holds %d words, which is more than the 60 a person reads, and its first word over that is "%s", so say it in 60 words or fewer and put the evidence %s. Nothing was sent.\n' "$fieldsName" "$fieldsCount" "$fieldsOver" "$fieldsWhere"
 			return 1
 		fi
 		return 0

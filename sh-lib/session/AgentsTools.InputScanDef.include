@@ -213,8 +213,82 @@ AgentsToolsInputScanDefAwait(){ ## definition lines (one a line), team member, s
 ## (AgentsSessionTokensRollupText). The seed below and the wait's probe (AgentsWaitProbeScan) both sum by this one rule.
 ## The time in the heading of the work-duty scan is left out too: the heading names the minute the scan was taken, so a sum that
 ## held it would differ at every pass in a new minute, and a waiting duty would be given an unchanged scan again as a change.
-AgentsToolsInputScanReportSum(){ ## report file
-	LC_ALL=C awk '/^tokens(-total)?: in=[0-9]+ cache-read=[0-9]+ cache-write=[0-9]+ out=[0-9]+( \(incl\. [0-9]+ sub-sessions?\))?$/ { next ; } /^# Work duty input scan: [^,]+, taken [0-9]+-[0-9]+-[0-9]+ [0-9]+:[0-9]+ [+-][0-9]+$/ { sub( /, taken .*$/, "" ) ; } { print ; }' "$1" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 "-" $2 ; }'
+## A DUTY WAITS ON INQUIRIES ALONE. Of the inbox a duty's report shows, only its inquiries are summed. Its state notes, which the scan
+## shows whole, its reflections, its notes and its other documents are read into its dispatch and wake nothing, so no line of them is
+## in the sum, nor is the count of items scanned. An item shown as a block is taken whole by the count of its body lines, so a heading
+## inside a body ends nothing. The rule is the duty report's, known by its own heading.
+## Blank lines are left out of every report: the first scan of a run has one more than the later ones.
+## THE WAITING SESSION'S OWN ROW IS NO INPUT. The table of spawned sessions holds a row for the session that waits, and its last columns
+## say what that run does at the moment of the scan, tool or idling. With the session named, its row is left out, by its session id or
+## its spawn id. The row of every other session is summed, so a run that ends wakes the wait.
+## THE WAITING SESSION'S OWN BOARD ITEM IS NO INPUT. With the session named, the block of the board item of its own run is left out: the block that
+## starts at a `## <state>/<item>` heading of a board state and holds the line `session-id: <session>`, up to the next `## ` heading. So is every
+## later line that names that item's file name. The block of every other session is summed.
+## The time in the heading `## board dependencies (recomputed <stamp>)` is left out too, with or without a session named: it names the moment of the scan.
+## THE VIEW OF A REPORT is the text of the lines the sum is taken of, and the sum is the checksum of that view: one rule, two outputs. The view a
+## session was given is kept beside its pointer (AgentsToolsInputScanViewKeep), so that the lines of a later report that it lacks can be told.
+AgentsToolsInputScanReportView(){ ## report file, the waiting session (optional)
+	LC_ALL=C awk -v report="$1" -v own="${2:-}" '
+		BEGIN {
+			while ( own != "" && ( getline ownLine < report ) > 0 ) {
+				if ( ownLine ~ /^## / ) { ownHeading = ownLine ; }
+				else if ( ownLine == "session-id: " own && ownHeading ~ /^## (pending|running|review|blocked|parked)\// ) { ownHeads[ ownHeading ] = 1 ; }
+			}
+			close( report ) ;
+		}
+		!sumFirst && /[^ \t]/ { sumFirst = 1 ; sumDuty = ( $0 ~ /^# Work duty input scan: / ) ; }
+		sumBodyLeft > 0 { sumBodyLeft-- ; if ( sumKeep && $0 ~ /[^ \t]/ ) print ; next ; }
+		sumHead && /^body-lines: [0-9]+$/ { sumHead = 0 ; sumBodyLeft = substr( $0, 13 ) + 0 ; if ( sumKeep ) print ; next ; }
+		sumHead && $0 !~ /^## / { if ( sumKeep && $0 ~ /[^ \t]/ ) print ; next ; }
+		{ sumHead = 0 ; }
+		sumDuty && /^## inbox\// { sumHead = 1 ; sumKeep = ( $0 ~ /^## inbox\/inquiry-/ ) ; if ( sumKeep ) print ; next ; }
+		/^## / { sumRows = ( $0 == "## spawned sessions" ) ; sumOwn = ( $0 in ownHeads ) ; if ( sumOwn ) { ownName = $0 ; sub( /^## [a-z]+\//, "", ownName ) ; ownNames[ ownName ] = 1 ; } }
+		sumOwn { next ; }
+		{ sumNamed = 0 ; for ( ownName in ownNames ) { if ( index( $0, ownName ) > 0 ) { sumNamed = 1 ; break ; } } }
+		sumNamed { next ; }
+		sumRows && own != "" && ( $2 == own || $8 == own ) { next ; }
+		sumDuty && /^## / { sumCut = ( $0 == "## Current Inbox Reflections" || $0 == "## Current Inbox Notes" || $0 == "## Other Inbox Items" ) ; }
+		sumDuty && $0 == "-- (end of scan) --" { sumCut = 0 ; }
+		sumCut { next ; }
+		sumDuty && /^\*\*NOTE:\*\* no new Active Inbox Inquiry Items -- / { next ; }
+		sumDuty && /^- inbox\// && $0 !~ /^- inbox\/inquiry-/ { next ; }
+		/^tokens(-total)?: in=[0-9]+ cache-read=[0-9]+ cache-write=[0-9]+ out=[0-9]+( \(incl\. [0-9]+ sub-sessions?\))?$/ { next ; }
+		/^# Work duty input scan: [^,]+, taken [0-9]+-[0-9]+-[0-9]+ [0-9]+:[0-9]+ [+-][0-9]+$/ { sub( /, taken .*$/, "" ) ; }
+		/^## board dependencies \(recomputed [^)]*\)$/ { sub( / \(recomputed [^)]*\)$/, "" ) ; }
+		/[^ \t]/ { print ; }' "$1"
+}
+AgentsToolsInputScanReportSum(){ ## report file, the waiting session (optional)
+	AgentsToolsInputScanReportView "$1" "${2:-}" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 "-" $2 ; }'
+}
+
+## The file that keeps the view a session was given of a scan, one small file for a scan and a member, in the session's own folder. rc 1 for a name that is none.
+AgentsToolsInputScanViewFile(){ ## session, scan, team member
+	local viewDir
+	case "$2:$3" in *[!A-Za-z0-9:._-]*|:*|*:) return 1 ;; esac
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+	viewDir="$( AgentsToolsSessionChatDir "$1" )" || return 1
+	printf '%s/scan-view.%s.%s\n' "$viewDir" "$2" "$3"
+}
+
+## Keeps a view as the one the session was given of the scan: the file of the view is copied over the kept one, whole or not at all.
+AgentsToolsInputScanViewKeep(){ ## session, scan, team member, the file holding the view
+	local keepFile keepTemp
+	[ -f "$4" ] || return 0
+	keepFile="$( AgentsToolsInputScanViewFile "$1" "$2" "$3" )" || return 0
+	mkdir -p "${keepFile%/*}" 2> /dev/null || return 0
+	keepTemp="$( mktemp "$keepFile.XXXXXX" 2> /dev/null )" || return 0
+	{ cp "$4" "$keepTemp" 2> /dev/null && mv -f "$keepTemp" "$keepFile" 2> /dev/null ; } || rm -f "$keepTemp"
+	return 0
+}
+
+## The lines of a report's view that a kept view does not hold, in the report's order, a line that the report holds more often than the kept view
+## counted by its extra times. A line only the kept view holds is gone and is no news. rc 1, nothing printed, where no view is kept.
+AgentsToolsInputScanReportNew(){ ## report file, the waiting session (optional), the kept view file
+	[ -f "${3:-}" ] || return 1
+	AgentsToolsInputScanReportView "$1" "${2:-}" | LC_ALL=C awk -v kept="$3" '
+		BEGIN { while ( ( getline heldLine < kept ) > 0 ) { held[ heldLine ]++ ; } close( kept ) ; }
+		held[ $0 ] > 0 { held[ $0 ]-- ; next ; }
+		{ print ; }'
 }
 
 ## THE POINTER OF A SCAN, KEPT FOR THE RUN (F10.5 gate B). The spawner runs a routine's scans and gives the run their reports (input/input-scan.md). A
@@ -223,8 +297,9 @@ AgentsToolsInputScanReportSum(){ ## report file
 ## see it again. The spawner therefore keeps the pointer of the session, `scan:<scan>:<member>`, at the report it gave: the sum the wait keeps of a
 ## report (<cksum>-<size>), so the first wait has only what is new beyond it. The wait reads a scan by its name, so a definition with options is
 ## read by its name here too (the run waits on that view, not on the one the options made). A scan that failed has none.
+## The view of that report is kept for the session beside the pointer (AgentsToolsInputScanViewKeep): it is the view the session was given.
 AgentsToolsInputScanDefSeed(){ ## definition line, scan, team member, session id, the file the spawner's run of the scan printed
-	local seedFile="$5" seedKept seedSum
+	local seedFile="$5" seedKept seedSum seedView="$5.view"
 	[ -n "$4" ] || return 0
 	type AgentsToolsSessionChatPointerSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	if [ "$1" != "$2" ] ; then
@@ -238,9 +313,14 @@ AgentsToolsInputScanDefSeed(){ ## definition line, scan, team member, session id
 	seedKept="$( LC_ALL=C sed -n 's/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p' "$seedFile" | head -1 )"
 	[ -z "$seedKept" ] || [ ! -f "$seedKept" ] || seedFile="$seedKept"
 	## The same sum a wait keeps of a report (AgentsToolsInputScanReportSum), so the first --idle-wait compares content.
-	seedSum="$( AgentsToolsInputScanReportSum "$seedFile" )"
+	seedSum="$( AgentsToolsInputScanReportSum "$seedFile" "${MDAT_SPAWN_SESSION_ID:-$4}" )"
+	AgentsToolsInputScanReportView "$seedFile" "${MDAT_SPAWN_SESSION_ID:-$4}" > "$seedView" 2> /dev/null || rm -f "$seedView"
 	[ "$1" = "$2" ] || rm -f "$5.seed"
-	[ -n "$seedSum" ] && AgentsToolsSessionChatPointerSet "$4" "scan:$2:$3" "$seedSum" || :
+	if [ -n "$seedSum" ] ; then
+		AgentsToolsSessionChatPointerSet "$4" "scan:$2:$3" "$seedSum" || :
+		AgentsToolsInputScanViewKeep "$4" "$2" "$3" "$seedView"
+	fi
+	rm -f "$seedView"
 	return 0
 }
 

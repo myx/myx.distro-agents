@@ -148,9 +148,11 @@ rigOwnerInboxWrite(){ ## member, item, format, arguments...
 ## The commit is taken here rather than handed to the team-data thread, as rigStoreItem's own call does, so a check
 ## reads the commit it caused.
 rigOwnerInboxPutHandled(){ ## member, item, stamp -- the item's content on stdin
-	local ownerMember="$1" ownerItem="$2" ownerStamp="$3"
+	local ownerMember="$1" ownerItem="$2" ownerStamp="$3" ownerReason=""
+	## An inquiry is marked with a reason, as the mark asks of it.
+	case "$ownerItem" in inquiry-*) ownerReason=" --reason rig-fixture" ;; esac
 	rigOwnerInboxPut "$ownerMember" "$ownerItem" || return 1
-	rigOwnerWrap "MDAT_TEAM_DATA_COMMIT_THREAD=off bash \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh\" --mark-inbox-processed --team-member '$ownerMember' '$ownerItem' --header:$( printf '%q' "upsert:processed-at:$ownerStamp" )" \
+	rigOwnerWrap "MDAT_TEAM_DATA_COMMIT_THREAD=off bash \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh\" --mark-inbox-processed --team-member '$ownerMember' '$ownerItem'$ownerReason --header:$( printf '%q' "upsert:processed-at:$ownerStamp" )" \
 		"mark inboxes/$ownerMember/$ownerItem handled"
 }
 

@@ -80,7 +80,8 @@ AgentsToolsCommsContactRoute(){ ## contact id
 
 ## is kept a day in .local/cache/comms/slack/.resolve-<member>.txt, one writer a member, and read on demand. A session address is never
 
-## kept: it follows the run. Only a resolution that succeeded is kept.
+## kept: it follows the run. Only a resolution that succeeded is kept, and a write keeps only the rows of the day, which a read can serve:
+## every send and read walks the file line by line, so a row past its day costs each call and answers none.
 ## Whether an address's first word names a session this workspace's store holds, so the address reads that session's thread by its id
 ## (`<session>:<member>[:<run>]`, S12.15, S12.29). A name the store does not hold is no session address, so the address is read by the
 ## grammar below. No process: the store's own test.
@@ -124,7 +125,7 @@ DistroAgentsToolsResolveTarget(){ ## address, acting member (optional)
 	{
 		mkdir -p "${rvFile%/*}" \
 			&& rvTmp="$( mktemp "$rvFile.XXXXXX" )" \
-			&& { [ ! -f "$rvFile" ] || LC_ALL=C awk -F'\t' -v k="$rvKey" '$1 != k' "$rvFile" ; printf '%s\t%s\t%s\n' "$rvKey" "$rvNow" "${rvOut//$'\n'/$'\037'}" ; } > "$rvTmp" \
+			&& { [ ! -f "$rvFile" ] || LC_ALL=C awk -F'\t' -v k="$rvKey" -v now="$rvNow" '$1 != k && $2 ~ /^[0-9]+$/ && now - $2 < 86400' "$rvFile" ; printf '%s\t%s\t%s\n' "$rvKey" "$rvNow" "${rvOut//$'\n'/$'\037'}" ; } > "$rvTmp" \
 			&& mv -f "$rvTmp" "$rvFile"
 	} 2> /dev/null || rm -f "${rvTmp:-}" 2> /dev/null
 	return 0

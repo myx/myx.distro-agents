@@ -24,6 +24,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 ##                                       a snapshot of the run's conversation, a return to one, the end of both (F10.5, below)
 ##   --idle-wait [--wait-timeout <s>]    wait for new input, and on an arrival return to the run's checkpoint with it as the next input
 ##                                       (F10.5, below)
+##   --state-line <text>                 one dated list line added at the end of the body of the state note of the routine the session runs
 ## (--get-routine-text and --update-routine-state, --routine-run-inline are older, and unchanged.)
 ##
 ## THE SESSION THREAD IS READ FROM THE ONE STORE of its messages, the session chat file (AgentsTools.SessionChat.include), filtered at
@@ -424,6 +425,33 @@ AgentsToolsThisSessionFloorRemove(){ ## the operation's arguments
 	printf 'OK: --session-floor-remove: the delivery floor is removed.\n'
 }
 
+## ---- --state-line ----
+## One list line, `- <UTC date and time> <text>`, added at the end of the body of the state note this session's routine locked. The write is
+## `--update-routine-state`'s own, so the lock, the commit and the frontmatter are its: no second writer is made here. A message that is empty or
+## holds a line break, and a session that runs no routine with a state note, are refused with one plain line and nothing is written.
+AgentsToolsThisSessionStateLine(){ ## the operation's arguments: the line, as one word or several
+	local stateText="$*" stateBreak=$'\n' stateReturn=$'\r'
+	case "$stateText" in
+		*"$stateBreak"*|*"$stateReturn"*)
+			echo "$MDSC_CMD: ⛔ ERROR: --state-line: the message holds a line break. Pass one line. Nothing was written." >&2
+			return 1
+		;;
+		*[![:space:]]*) ;;
+		*)
+			echo "$MDSC_CMD: ⛔ ERROR: --state-line: the message is empty. Pass the cycle's line as the message. Nothing was written." >&2
+			return 1
+		;;
+	esac
+	AgentsToolsThisSessionNeedMember --state-line || return 1
+	type AgentsToolsRoutineSessionLockValue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
+	if [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || ! AgentsToolsRoutineSessionLockValue "$MDAT_SPAWN_SESSION_ID" > /dev/null 2>&1 ; then
+		echo "$MDSC_CMD: ⛔ ERROR: --state-line: this session runs no routine with a state note. Post the line to the session thread instead. Nothing was written." >&2
+		return 1
+	fi
+	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	DistroAgentsTools --intern-op-update-routine-state --append-line "- $( date -u '+%Y-%m-%d %H:%M +0000' ) $stateText"
+}
+
 ## ---- --idle-wait (F10.5 gate B) ----
 ## The way ANY participant says it has finished its batch (S18.2): it means all done, and it waits for any message addressed to the run --
 ## the executor gives tasks, others give asks. It WRITES A REQUEST as the checkpoint operations do (`idle <timeout or -> [signal]
@@ -518,7 +546,7 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 			case " $idleSources " in *" scan:$idleScan "*) continue ;; esac
 			idleSources="$idleSources${idleSources:+ }scan:$idleScan"
 		done <<< "$( AgentsToolsRoutineKeyLines "$idleFile" input-scan-def )"
-		## The sources the routine declares besides (`wait-sources:`, words of the forms the wait takes: `inbox:<own member>` and `board:<state>`; the macro
+		## The sources the routine declares besides (`wait-sources:`, words of the forms the wait takes: `inquiries:<own member>` and `board:<state>`; the macro
 		## {{team-member}} is the member of the run), which are read at every pass of the wait, so an item arriving in them wakes the run within seconds.
 		for idleWord in $( AgentsToolsRoutineWaitWords "$idleFile" "${MDAT_SPAWN_AGENT:-}" ) ; do
 			case " $idleSources " in *" $idleWord "*) continue ;; esac

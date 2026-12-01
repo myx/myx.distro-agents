@@ -31,7 +31,8 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsCommsCacheCleanupCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsCommsCacheCleanupCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigCache="$rigTmp/ws/.local/cache/comms"
 rigMarks="$rigCache/.interest"

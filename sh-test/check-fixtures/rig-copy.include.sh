@@ -56,12 +56,26 @@ rigCopyTree(){ ## source, destination
 	)
 }
 
+## THE REAL TOOL'S PATH: the first on PATH outside the runner's guard folder. A guard (AgentsTools.SandboxLinks.include) finds its own
+## real tool on PATH again, so a shim that handed on to the guard would run twice for one call. rc 1 where none is found.
+rigRealToolPath(){ ## command name
+	local realDir realPath="${PATH:-}"
+	while [ -n "$realPath" ] ; do
+		realDir="${realPath%%:*}"
+		if [ "$realDir" = "$realPath" ] ; then realPath="" ; else realPath="${realPath#*:}" ; fi
+		case "$realDir" in ''|*/guard-bin) continue ;; esac
+		[ -f "$realDir/$1" ] && [ -x "$realDir/$1" ] || continue
+		printf '%s\n' "$realDir/$1"
+		return 0
+	done
+	return 1
+}
 ## The real binary of a rig, where a stub beside it must call the real one: a script that runs it, never a link to it.
 ## The command is looked up now, on this PATH, and the script calls that one path. Returns 1, saying why, when the
 ## command is not on PATH or the script cannot be written, so a check ends there rather than measuring a stub alone.
 rigRealTool(){ ## command name, destination
 	local toolPath
-	toolPath="$( command -v "$1" 2> /dev/null )" || { echo "⛔ ERROR: rigRealTool: no $1 on PATH" >&2 ; return 1 ; }
+	toolPath="$( rigRealToolPath "$1" )" || { echo "⛔ ERROR: rigRealTool: no $1 on PATH" >&2 ; return 1 ; }
 	mkdir -p "${2%/*}" || return 1
 	printf '#!/bin/sh\nexec %s "$@"\n' "'$toolPath'" > "$2" || return 1
 	chmod +x "$2" || return 1

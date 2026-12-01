@@ -62,6 +62,18 @@ AgentsToolsThreadLockGive(){ ## lock path, `<pid> <start>` of this process
 	return 0
 }
 
+## A thread runs the code it loaded at its start. rc 0 where an include of the package, its dispatcher script or a file named after
+## the lock is newer than the lock, with the variable set to that file's name; rc 1 none. The shell's own test, no process.
+AgentsToolsThreadCodeChanged(){ ## variable name, lock path, other files...
+	local changedFile
+	for changedFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/*.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "${@:3}" ; do
+		[ "$changedFile" -nt "$2" ] || continue
+		printf -v "$1" '%s' "${changedFile##*/}"
+		return 0
+	done
+	return 1
+}
+
 ## The log is bounded so the process never fills a disk with it: over 128 KiB it is cut back to its last 64, from the first whole line, by one
 ## rename. rc 0 it was cut, and the process points its own descriptors at the new file; rc 1 nothing was done.
 AgentsToolsThreadLogBound(){ ## log path

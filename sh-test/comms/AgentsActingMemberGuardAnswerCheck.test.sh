@@ -26,7 +26,8 @@ rigRefuse(){
 [ -f "$rigTrello" ] || rigRefuse "the Trello operations are not at the origin this workspace resolves: $rigTrello"
 [ -f "$rigSession" ] || rigRefuse "the session operations are not at the origin this workspace resolves: $rigSession"
 [ -f "$rigInclude" ] || rigRefuse "the guard's own include is not at the origin this workspace resolves: $rigInclude"
-rigTmp="$( mkdir -p "${MMDAPP%/}/.local/temp" && mktemp -d "${MMDAPP%/}/.local/temp/AgentsActingMemberGuardAnswerCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsActingMemberGuardAnswerCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"

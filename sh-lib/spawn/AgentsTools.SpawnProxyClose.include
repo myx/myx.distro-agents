@@ -555,11 +555,12 @@ AgentsToolsSpawnProxyParkClear(){ ## tracking file of the closing run
 	return 0
 }
 
-## THE ITEMS THAT NAMED THE RUN STOP WAITING ON IT: a run's end clears the clause that names it, so an
-## item gated only by that name is startable again in the next start pass, and a warning stops reading as a
-## live conflict. An item may name a run by its whole id or by its first eight characters, so both are
-## matched as words. `condition` and `execution-receipt` go whole, since they carry nothing else; `status`
-## keeps every sentence that is not about the run.
+## THE ITEMS THAT NAMED THE RUN STOP WAITING ON IT: a run's end clears the sentence that holds the item,
+## so an item gated only by that sentence is startable again in the next start pass, and a warning stops
+## reading as a live conflict. An item may name a run by its whole id or by its first eight characters, so
+## both are matched as words. A `condition` that reads `met:` or `none:` holds nothing and is left alone,
+## and a `status` sentence is cleared only where it states the run as the item's holder. Every other
+## mention stays: it is what the item reports about the run, not a wait on it.
 AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
 	local ncRecord="$1" ncRuns="" ncItems ncPath ncState ncName ncField ncValue ncKept
 	[ -f "$ncRecord" ] || return 0
@@ -586,6 +587,12 @@ AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
 			}
 			return 0 ;
 		}
+		function holdsItem( kind, part ) {
+			if ( kind == "execution-receipt" ) { return ( index( part, "spawn:" ) == 1 ) ; }
+			sub( /^[[:space:]]+/, "", part ) ;
+			if ( kind == "condition" ) { return ( part !~ /^([Mm][Ee][Tt]|[Nn][Oo][Nn][Ee]):/ ) ; }
+			return ( tolower( part ) ~ /hold|live run/ ) ;
+		}
 		BEGIN { nRun = split( runs, runId, " " ) ; for ( i = 1 ; i <= nRun ; i++ ) { runHead[i] = headOf( runId[i] ) ; } }
 		FNR == 1 { fence = 0 ; }
 		$0 == "---" { fence++ ; if ( fence > 1 ) { nextfile ; } next ; }
@@ -597,13 +604,15 @@ AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
 			state = FILENAME ; sub( /\/[^\/]*$/, "", state ) ; sub( /^.*\//, "", state ) ;
 			kept = "" ;
 			if ( kind == "status" ) {
-				nPart = split( value, part, ". " ) ;
+				## A sentence ends at a dot and a space, never at a dot alone: the dots of a stamp sit inside it.
+				nPart = split( value, part, /[.] / ) ;
 				for ( i = 1 ; i <= nPart ; i++ ) {
-					if ( part[i] == "" || namesRun( part[i] ) ) { continue ; }
+					if ( part[i] == "" ) { continue ; }
+					if ( namesRun( part[i] ) && holdsItem( kind, part[i] ) ) { continue ; }
 					kept = kept ( kept == "" ? "" : ". " ) part[i] ;
 				}
 				if ( kept == "" ) { next ; }
-			}
+			} else if ( ! holdsItem( kind, value ) ) { next ; }
 			printf "%s\t%s\t%s\t%s\n", state, name, kind, kept ;
 		}
 	' "${ncItems[@]}" 2> /dev/null )"
@@ -641,13 +650,15 @@ AgentsToolsSpawnProxyCloseSandbox(){ ## tracking file, outcome, exit code, end r
 	## record that has settled is a stale one, and the settled guard below ends this close before any later
 	## step could take it away. So it is taken away at the top, on every close a run takes.
 	AgentsToolsSpawnProxyParkClear "$1" || :
+	## THE RUN'S END IS ALSO THE BOARD'S NEWS: every item that named this run stops waiting on it in this same
+	## pass, so no item reads as held by a run that is gone however the record write below goes. It stands
+	## above the settled guard because a record an earlier close settled still ends here, and an item can be
+	## written naming the run after that end.
+	AgentsToolsSpawnProxyBoardNameClear "$1" || :
 	## A SETTLED RECORD IS CLOSED BY NOTHING (S6.26): no question of it is withdrawn, no run of its session is dismissed,
 	## and nothing is said a second time about its end. The checks below all read a record that still says it was
 	## started, and this is the guard that makes that true for a second close as well as for a first.
 	AgentsToolsSpawnProxyCloseSettled "$1" && return 0
-	## THE RUN'S END IS ALSO THE BOARD'S NEWS: every item that named this run stops waiting on it in this same
-	## pass, so no item reads as held by a run that is gone however the record write below goes.
-	AgentsToolsSpawnProxyBoardNameClear "$1" || :
 	## The run's own questions are settled first, while its record still says it was started: a question
 	## of a run that has ended is withdrawn by it, and never left waiting for an answer nobody hears.
 	AgentsToolsSpawnProxyWithdrawAsks "$1" || :

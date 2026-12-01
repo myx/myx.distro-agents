@@ -21,6 +21,8 @@ rigRefuse(){
 rigTmp="$( rigTempDir AgentsBoardWriteIdentityGateCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigData="$rigTmp/data" rigWs="$rigTmp/ws"
+. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
 
 rigPassCount=0
 rigFailCount=0
@@ -29,15 +31,13 @@ rigAssert(){ ## what is asserted, got, want
 		rigPassCount=$(( rigPassCount + 1 ))
 	else
 		rigFailCount=$(( rigFailCount + 1 ))
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
-rigOwnerBoardReady
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3"
 	fi
 }
 rigScene(){ ## scenario name
 	rm -rf "$rigWs" "$rigData"
 mkdir -p "$rigWs/.local/.agents"
+	rigOwnerBoardReady
 	printf -- '---\ndocument-contract: board-item.task\ntype: task\nfrom: rig-member\nowner: rig-member\ndate: 2026-10-20 04:00 +0300\n---\n\n# task: the thing\n\nbody of it\n' | rigOwnerBoardPut backlog task-20261020T0100Z-rig-old.md
 	printf 'RIG-INBOX-BODY' | rigOwnerInboxPut rig-member note-20261020T0100Z-rig.md
 }

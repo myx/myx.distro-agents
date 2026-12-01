@@ -267,7 +267,8 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 		## ONE ITEMIZED DRY RUN, as myx.distro's source sync makes it (ScanSyncSourceChanges.include), with that sync's excludes: rsync's
 		## own quick check names each file live holds that the scratch lacks or differs in (`>f`), and each file the scratch holds that
 		## live does not (`*deleting`). Only the files it names are looked at below; a time-only difference is compared before it counts.
-		levelList="$( rsync -rtpiOn --delete --out-format='%i %n' --exclude='.DS_Store' --exclude='Icon?' --exclude='._*' --exclude='.Spotlight-V100' --exclude='.Trashes' --exclude='.*' --exclude='CVS' --exclude='node_modules/' --exclude='__pycache__/' "$levelL/" "$levelP/" 2>&1 )" || {
+		## -8 prints a name's bytes as they are: rsync escapes a non-ASCII byte as \#ooo otherwise, which names no file.
+		levelList="$( rsync -rtpiOn8 --delete --out-format='%i %n' --exclude='.DS_Store' --exclude='Icon?' --exclude='._*' --exclude='.Spotlight-V100' --exclude='.Trashes' --exclude='.*' --exclude='CVS' --exclude='node_modules/' --exclude='__pycache__/' "$levelL/" "$levelP/" 2>&1 )" || {
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: the dry run of $levelPkg failed, so nothing is levelled: $levelList" >&2 ; return 1
 		}
 		while IFS= read -r levelLine ; do

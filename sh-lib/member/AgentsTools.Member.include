@@ -25,6 +25,10 @@ case "$1" in
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include"
 	;;
 
+	--answer-inbox-inquiry)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpAnswerInboxInquiry.include"
+	;;
+
 	--upsert-inbox-reflection)
 		shift
 		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"

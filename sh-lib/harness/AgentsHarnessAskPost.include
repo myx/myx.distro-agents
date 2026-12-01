@@ -242,9 +242,10 @@ AgentsHarnessAskBody(){ ## optional revised (1: the question asked again, change
 
 ## The About line of a post: the task the asking run works on, and the system it concerns
 ## (AgentsTools.AskAbout.include). Every ask has a cold reader, a member as much as a person.
-AgentsHarnessAskAbout(){
+## Given `title`, it prints the title of that task alone.
+AgentsHarnessAskAbout(){ ## optional title
 	type AgentsToolsAskAboutLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
-	AgentsToolsAskAboutLine "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "$toolTaskRef"
+	AgentsToolsAskAboutLine "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "$toolTaskRef" "${1:-}"
 }
 
 ## The root a proposal opens its thread with: the `## root` block of its template, the

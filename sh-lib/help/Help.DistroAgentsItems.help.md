@@ -26,7 +26,7 @@
 📘 syntax: DistroAgentsItems.fn.sh --list-inbox-items [--team-member <member>] [--of <member>] [--include-processed] [--grep <text>]
 📘 syntax: DistroAgentsItems.fn.sh --trash-inbox-item [--team-member <member>] <item-filename> [--exclude-incoming]
 📘 syntax: DistroAgentsItems.fn.sh --trash-board-item [--team-member <member>] <item-filename> --from-state:<state>
-📘 syntax: DistroAgentsItems.fn.sh --mark-inbox-processed [--team-member <team-member>] <item-filename> [--include-processed] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]
+📘 syntax: DistroAgentsItems.fn.sh --mark-inbox-processed [--team-member <team-member>] <item-filename> [--include-processed] [--reason <text>] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]
 📘 syntax: DistroAgentsItems.fn.sh --upsert-inbox-note [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]
 📘 syntax: DistroAgentsItems.fn.sh --upsert-inbox-reflection [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]
 📘 syntax: DistroAgentsItems.fn.sh --get-audit-item [--team-member <team-member>] <document-name> [--start-line <N> --end-line <N>]
@@ -41,6 +41,7 @@
 📘 syntax: DistroAgentsItems.fn.sh --get-board-item [--team-member <team-member>] <item-name> [--board-state <state>]... [--start-line <N> --end-line <N>]
 📘 syntax: DistroAgentsItems.fn.sh --get-my-board-items <team-member>
 📘 syntax: DistroAgentsItems.fn.sh --upsert-inbox-inquiry <target-member> <item-filename> [--from-member <member>] [--include-processed] [--from-reflection <reflection-file>] [--from-comment <service>:<page-or-file>:<comment-id>] [--reply] [--from-file <path>|--upsert-from-slots]
+📘 syntax: DistroAgentsItems.fn.sh --answer-inbox-inquiry [--team-member <member>] <item-filename> (--text <words>|--from-file <path>)
 📘 syntax: DistroAgentsItems.fn.sh --request-review [--team-member <team-member>] <item-filename> --reason <text>
 📘 syntax: DistroAgentsItems.fn.sh --accept-review [--team-member <team-member>] <item-filename> [--summary <text>]
 📘 syntax: DistroAgentsItems.fn.sh --return-review [--team-member <team-member>] <item-filename> (--message <text>|--from-stdin)
@@ -176,9 +177,23 @@
 			Files an inquiry into another member's inbox: a question that needs an answer, or
 			a piece of work handed over. `--reply` asks for a note with the outcome.
 
-		--mark-inbox-processed <item-filename> [--include-processed] [--header:<upsert|append|remove>:name[:value]]...
+		--answer-inbox-inquiry <item-filename> (--text <words>|--from-file <path>)
+			Answers one open inquiry of your own inbox in one act: writes the answer as one new inquiry into the
+			inbox of the member the inquiry is from, and marks the inquiry processed. The answer is headed
+			`# Answer: <the inquiry's title>` and its `references` header names the inquiry. The inquiry's own
+			`references` header names the answer. The answer's name is built from the inquiry's name, so answering
+			the same item again rewrites the one answer. An answer never asks for a reply, and `--reply` is refused.
+			Where the inquiry asked for a reply, the answer is that reply and no second note is filed. A note, a
+			processed item or a name that is not there is refused, and nothing is written.
+
+		--mark-inbox-processed <item-filename> [--include-processed] [--reason <text>] [--header:<upsert|append|remove>:name[:value]]...
 			Handles one inbox item: stamps `processed-at`, moves it from `incoming/` into
-			`processed/`, and writes the header edits given.
+			`processed/`, and writes the header edits given. An open inquiry-* is marked only where it is
+			answered (its `references` header names the answer `--answer-inbox-inquiry` wrote), or where a board
+			item names it, in `references`, `follows-up`, `groomed-from`, `from` or its body, or with `--reason`.
+			`--reason` takes one line, kept on the inquiry in its `status` header, and a route to another member is
+			closed with it, naming the member and the new item. Otherwise nothing is moved. An inquiry with no work
+			in it is trashed with `--trash-inbox-item`. A note and a reflection are marked as they always were.
 
 		--list-inbox-items [--of <member>] [--include-processed] [--grep <text>]
 			The items of an inbox, one row each, newest first: <state> <item> <type> <from> <date> <title>. Your own, or
@@ -200,7 +215,10 @@
 
 		--accept-review <item-filename> [--summary <text>]
 			Accepts the handback: the work is taken and the item closes, with the summary
-			kept where one is given.
+			kept where one is given. Each inquiry the item names, in `references`, `follows-up`,
+			`groomed-from`, `from` or its body, is answered to its asker once, with the item's name,
+			the state it ended in and its resolution. An inquiry already answered gets no second
+			answer, and an answer that cannot be written is said and never stops the close.
 
 		--return-review <item-filename> (--message <text>|--from-stdin)
 			Returns the work to the member that made it, with the reason given, and the

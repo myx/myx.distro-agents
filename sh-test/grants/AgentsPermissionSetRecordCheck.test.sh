@@ -17,9 +17,9 @@ rigHarness="$rigHere/sh-lib/harness/AgentsUniversalHarness.sh"
 rigFixture="$rigHere/sh-test/check-fixtures/harness-ask-forms.curl.stub.sh"
 
 rigRefuse(){
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
+. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 [ -f "$rigHarness" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHarness"
 [ -f "$rigFixture" ] || rigRefuse "the fake curl fixture is missing from the package"
 [ -r "${MDAT_SKILLSET_ROOT:-}/magic-tester/magic-tester.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold magic-tester, so the tool would have no identity to send under"

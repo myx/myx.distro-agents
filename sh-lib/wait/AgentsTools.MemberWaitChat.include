@@ -105,9 +105,10 @@ AgentsWaitChatCommit(){ ## session, member, the file holding the number
 	return 0
 }
 
-## The run's own input/input-scan.md always holds its current scan: a report a wait takes is written over it, where the sandbox has an input folder and the routine declares this one scan.
+## The run's own input-scan.md always holds its current scan: a report a wait takes is written over it, where the sandbox holds the run's own folder of input/ and the routine declares this one scan.
 AgentsWaitScanInputKeep(){ ## scan, the file holding the report
-	local keepDir="${MDAT_SPAWN_SANDBOX_ROOT:-}/input" keepFile keepTemp="" keepWritable=no keepRoutine="" keepDeclared=""
+	## The run's own folder of input/ is named by its spawn id, as the spawner makes and fills it (sandboxInput, AgentsTools.InternOpAgentSpawnProxy.include).
+	local keepDir="${MDAT_SPAWN_SANDBOX_ROOT:-}/input/${MDAT_SPAWN_SESSION_ID:-}" keepFile keepTemp="" keepWritable=no keepRoutine="" keepDeclared=""
 	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -d "$keepDir" ] && [ -f "$2" ] || return 0
 	keepFile="$keepDir/input-scan.md"
 	type AgentsToolsSessionRoutineFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include" || return 0
@@ -137,8 +138,13 @@ AgentsWaitScanInputKeep(){ ## scan, the file holding the report
 ## and its report is the one the scan returned; the Wait wakes when the report differs from the one this session was last given
 ## (the pointer `scan:<scan>:<member>` of session.chat.pointers, kept once a wait has returned it; with no session, the one an
 ## earlier pass of the same call saw), and the first time with the report it has.
+## A REPORT THAT ONLY LOST LINES IS NO ARRIVAL, in a wait that waits for a session (the mode of the wait, waitMode of the Wait operation, is default or
+## continue). Where the sum differs from the stored one, a view is kept for the session (AgentsToolsInputScanViewKeep) and the report's view holds no line
+## of it that the kept view lacks, nothing is returned, and the pointer and the kept view stay as they are, so a line that goes and comes back was shown
+## already. The run's own file of the scan is still kept current. A report that says `# ready: <N>` above 0, and a read that waits for no session -- a
+## mode once, a call with no mode, the wait of a start with no session -- return the report as they always did.
 AgentsWaitProbeScan(){
-	local probeMember="$1" probeScan="$2" probeOut="$4" probeKept probeSum probeKey probeStored=""
+	local probeMember="$1" probeScan="$2" probeOut="$4" probeKept probeSum probeKey probeStored="" probeViewFile=""
 	type AgentsToolsInputScanNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include" || return 2
 	AgentsToolsInputScanNames | LC_ALL=C grep -q -x -- "$probeScan" || return 2
 	## The scan's own include, never the dispatcher, which is no command on a console (S6.24).
@@ -170,9 +176,10 @@ AgentsWaitProbeScan(){
 		cp "$probeOut.reply" "$probeOut.report" 2> /dev/null || return 2
 	fi
 	## The sum of the report less its token counters, by the scan's own rule (AgentsToolsInputScanReportSum); the report returned is whole.
-	probeSum="$( AgentsToolsInputScanReportSum "$probeOut.report" )"
 	type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	probeKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+	## The waiting session is named to the sum, which leaves its own row of the spawned sessions out: by the spawn id, as the seed of its start names it.
+	probeSum="$( AgentsToolsInputScanReportSum "$probeOut.report" "${MDAT_SPAWN_SESSION_ID:-$probeKey}" )"
 	if [ -n "$probeKey" ] ; then
 		probeStored="$( AgentsToolsSessionChatPointer "$probeKey" "scan:$probeScan:$probeMember" 2> /dev/null )" || probeStored=""
 	elif [ -f "$probeOut.stored" ] ; then
@@ -180,9 +187,22 @@ AgentsWaitProbeScan(){
 	fi
 	: > "$probeOut" || return 2
 	## A report that says `# ready: <N>` for N above 0 holds input the member has not taken (S23.5): the Wait returns with it again, whatever it last gave, until it is taken.
+	if [ "$probeSum" != "$probeStored" ] && [ -n "$probeStored" ] && [ -n "$probeKey" ] && ! LC_ALL=C grep -q '^# ready: [1-9]' "$probeOut.report" ; then
+		case "${waitMode:-}" in
+			default|continue)
+				probeViewFile="$( AgentsToolsInputScanViewFile "$probeKey" "$probeScan" "$probeMember" 2> /dev/null )" || probeViewFile=""
+				if [ -n "$probeViewFile" ] && [ -f "$probeViewFile" ] && [ -z "$( AgentsToolsInputScanReportNew "$probeOut.report" "${MDAT_SPAWN_SESSION_ID:-$probeKey}" "$probeViewFile" )" ] ; then
+					AgentsWaitScanInputKeep "$probeScan" "$probeOut.report" || :
+					return 0
+				fi
+			;;
+		esac
+	fi
 	if [ "$probeSum" != "$probeStored" ] || LC_ALL=C grep -q '^# ready: [1-9]' "$probeOut.report" ; then
 		cp "$probeOut.report" "$probeOut" 2> /dev/null || return 2
 		printf '%s\n' "$probeSum" > "$probeOut.sum"
+		## The view of the report returned, kept for the session once the wait has said it (AgentsWaitScanCommit).
+		AgentsToolsInputScanReportView "$probeOut.report" "${MDAT_SPAWN_SESSION_ID:-$probeKey}" > "$probeOut.view" 2> /dev/null || rm -f "$probeOut.view"
 		## With no session to keep it in, the report this call has returned is kept for its later passes.
 		[ -n "$probeKey" ] || cp "$probeOut.sum" "$probeOut.stored" 2> /dev/null || :
 		AgentsWaitScanInputKeep "$probeScan" "$probeOut.report" || :
@@ -190,14 +210,15 @@ AgentsWaitProbeScan(){
 	return 0
 }
 
-## Keeps the report a wait has returned as the one the session was last given.
-AgentsWaitScanCommit(){ ## member, scan, the file holding the report's sum
+## Keeps the report a wait has returned as the one the session was last given: its sum as the pointer, and its view beside it.
+AgentsWaitScanCommit(){ ## member, scan, the file holding the report's sum (the file of its view is the one beside it, named .view)
 	local commitSum="" commitKey
 	[ -f "$3" ] && IFS= read -r commitSum < "$3" || return 0
 	[ -n "$commitSum" ] || return 0
 	type AgentsToolsSessionChatPointerSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+	type AgentsToolsInputScanViewKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
 	commitKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
-	[ -z "$commitKey" ] || AgentsToolsSessionChatPointerSet "$commitKey" "scan:$2:$1" "$commitSum"
+	[ -z "$commitKey" ] || { AgentsToolsSessionChatPointerSet "$commitKey" "scan:$2:$1" "$commitSum" ; AgentsToolsInputScanViewKeep "$commitKey" "$2" "$1" "${3%.sum}.view" ; }
 	return 0
 }
 

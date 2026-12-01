@@ -8,10 +8,11 @@
 ##   2. THE ADVANCE ROUTINE (magic-team.advance.routine) says `runs-at: none`: nothing starts it by itself
 ##   3. THE VALIDATOR takes the duty routines and the advance routine with no row, and, on a rig copy of the duty with an `includes:` line, refuses an `includes:`
 ##      that names no routine, a section that cannot be taken, a section the routine does not hold, and a `wait-sources:` word that is none of
-##      inbox:{{team-member}}, tagged:{{team-member}}, mentions:{{team-member}} and board:<state>
+##      inquiries:{{team-member}}, tagged:{{team-member}}, mentions:{{team-member}} and board:<state>; `inquiries:{{team-member}}` passes, `inbox:{{team-member}}`
+##      is refused with a row that names `inquiries:{{team-member}}`, and every routine of the skillset that has a `wait-sources:` line passes the validator
 ##   4. THE FILES a routine includes are known to the checksum of a cached text (AgentsToolsSpawnRoutineIncludePaths): none for a duty, the advance routine's
 ##      for the rig copy
-##   5. THE DUTY WAITS on its own inbox and what is tagged to it or mentions it (a mention, a DM) for every member, and for the coordinator also on the active
+##   5. THE DUTY WAITS on its own inquiries and what is tagged to it or mentions it (a mention, a DM) for every member, and for the coordinator also on the active
 ##      states of the board (`wait-sources:`), `mentions:{{team-member}}` in both
 ## Offline: a skillset root of this rig, with the real folders of the package linked in; every call through `env -i`.
 set -u
@@ -78,13 +79,22 @@ includes: $1/" -e 's/^executors: .*$/executors: rig-member/' -e 's/^# magic-coor
 	rigValidate "$badFile"
 }
 rigGoodIncludes="magic-team.advance.routine.md: Steps"
-rigGoodWait="inbox:{{team-member}} mentions:{{team-member}} board:running"
+rigGoodWait="inquiries:{{team-member}} mentions:{{team-member}} board:running"
 rigAssert "a copy with good keys has no row" "[$( rigBad "$rigGoodIncludes" "$rigGoodWait" )]" "[]"
 rigAssert "an includes: naming no routine is refused" "$( rigBad "magic-nonesuch.routine.md: Steps" "$rigGoodWait" | LC_ALL=C grep -c -F 'includes: magic-nonesuch.routine.md names no one routine' )" 1
 rigAssert "a section that cannot be taken is refused" "$( rigBad "magic-team.advance.routine.md: Closure steps" "$rigGoodWait" | LC_ALL=C grep -c -F 'includes: Closure steps is none of' )" 1
 printf -- '---\ntype: routine\nexecutors: rig-member\nmaintainers: rig-member\nrequires-session-kind: standalone\n---\n# rig-member.bare.routine — the actual procedure\n\n# Summary\n\nA rig routine.\n\n# Steps\n\n1. **work**: work.\n' > "$rigSkills/rig-member/rig-member.bare.routine.md"
 rigAssert "a section the routine does not hold is refused" "$( rigBad "rig-member.bare.routine.md: Routine's local procedures" "$rigGoodWait" | LC_ALL=C grep -c -F 'has no section' )" 1
-rigAssert "a wait-sources: word that is no source of the wait is refused" "$( rigBad "$rigGoodIncludes" "inbox:{{team-member}} slack:magic-team" | LC_ALL=C grep -c -F 'wait-sources: slack:magic-team is none of' )" 1
+rigAssert "a wait-sources: word that is no source of the wait is refused" "$( rigBad "$rigGoodIncludes" "inquiries:{{team-member}} slack:magic-team" | LC_ALL=C grep -c -F 'wait-sources: slack:magic-team is none of' )" 1
+rigAssert "inquiries:{{team-member}} alone is no row" "[$( rigBad "$rigGoodIncludes" "inquiries:{{team-member}}" )]" "[]"
+rigAssert "inbox:{{team-member}} is refused, and the row names inquiries:{{team-member}} as the source to use" "$( rigBad "$rigGoodIncludes" "inbox:{{team-member}} mentions:{{team-member}}" | LC_ALL=C grep -c -F 'wait-sources: inbox:{{team-member}} is no wait source of a routine: write inquiries:{{team-member}}' )" 1
+rigWaitFiles=0 rigWaitRows=0
+while IFS= read -r rigWaitFile ; do
+	rigWaitFiles=$(( rigWaitFiles + 1 ))
+	rigWaitRows=$(( rigWaitRows + $( rigValidate "$rigWaitFile" | LC_ALL=C grep -c -F 'wait-sources:' || : ) ))
+done <<< "$( LC_ALL=C grep -l -r -E '^wait-sources:' --include='*.routine.md' "$rigTeamDir" | LC_ALL=C sort )"
+rigAssert "every routine of the skillset that has a wait-sources: line passes the wait-sources rule (the figure is the routines that have one: $rigWaitFiles)" "$rigWaitRows:$( [ "$rigWaitFiles" -ge 5 ] && echo enough || echo few )" "0:enough"
+rigAssert "no routine of the skillset names inbox:{{team-member}} on its wait-sources: line" "$( LC_ALL=C grep -r -h -c -E '^wait-sources:.*inbox:' --include='*.routine.md' "$rigTeamDir" | LC_ALL=C awk '{ n += $1 } END { print n + 0 }' )" 0
 
 echo "-- 4. the files a routine includes --"
 rigIncludePaths(){ ## file -- the names of the files the routine includes
@@ -93,10 +103,10 @@ rigIncludePaths(){ ## file -- the names of the files the routine includes
 rigBad "$rigGoodIncludes" "$rigGoodWait" > /dev/null
 rigAssert "the checksum of a cached text knows the file the rig copy includes, and a duty includes none" "[$( rigIncludePaths "$rigSkills/rig-member/rig-member.bad.routine.md" )][$( rigIncludePaths "$rigDuty" )]" "[magic-team.advance.routine.md][]"
 
-echo "-- 5. the duty waits on its inbox, and the coordinator's on the board too --"
+echo "-- 5. the duty waits on its inquiries, and the coordinator's on the board too --"
 ## A work-duty's floor alone holds the member's DMs and wake marker beside its tags and mentions (the owner's ruling): no other routine does.
-rigAssert "the team's duty: its own inbox, its tags, mentions, DMs and wake marker, and the pending board" "$( LC_ALL=C sed -n 's/^wait-sources: //p' "$rigTeamDuty" )" "inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}} board:pending"
-rigAssert "the coordinator's: its own inbox, its tags, mentions, DMs and wake marker, and the six active states of the board" "$( LC_ALL=C sed -n 's/^wait-sources: //p' "$rigDuty" )" "inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}} board:backlog board:pending board:running board:review board:blocked board:parked"
+rigAssert "the team's duty: its own inquiries, its tags, mentions, DMs and wake marker, and the pending board" "$( LC_ALL=C sed -n 's/^wait-sources: //p' "$rigTeamDuty" )" "inquiries:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}} board:pending"
+rigAssert "the coordinator's: its own inquiries, its tags, mentions, DMs and wake marker, and the six active states of the board" "$( LC_ALL=C sed -n 's/^wait-sources: //p' "$rigDuty" )" "inquiries:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}} board:backlog board:pending board:running board:review board:blocked board:parked"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE INCLUDES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

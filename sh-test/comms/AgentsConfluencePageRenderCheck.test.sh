@@ -5,8 +5,9 @@
 ## socket is opened and no page is written.
 ##
 ## Held, in this order:
-##  1. the green direction first: two renders of one source are byte-identical, so a difference
-##     printed later is the change and not a render that never settles
+##  1. the green direction first: the source's own first block leads the render, the page carries
+##     exactly one `Source:` line, and two renders of one source are byte-identical, so a
+##     difference printed later is the change and not a render that never settles
 ##  2. one changed source line changes exactly one rendered line
 ##  3. the hand-edit report, both ways: a page carrying one extra line is reported and exits 1, and a
 ##     page differing only by the attributes a save adds is reported clean
@@ -22,10 +23,11 @@
 ##  9. a list item's text and a table cell's render inside a `<p>`, header cells included, the way a
 ##     live body holds them
 ##
-## Red recipe: an engine that emits a timestamp fails arm 1 on the second render, a render arm that
-## ignores `#<heading>` fails arm 4, a `--if-version` that trusts its caller fails arm 5's
-## CONFLICT, an inline grammar with no italic construct fails arm 8, and a render that writes an
-## item or a cell bare fails arm 9.
+## Red recipe: an engine that composes its own `Source:` line fails arm 1's one-source count, an
+## engine that emits a timestamp fails arm 1 on the second render, a render arm that ignores
+## `#<heading>` fails arm 4, a `--if-version` that trusts its caller fails arm 5's CONFLICT, an
+## inline grammar with no italic construct fails arm 8, and a render that writes an item or a cell
+## bare fails arm 9.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -55,8 +57,9 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 ## The source under test: the shape a real page's source has, one construct per line of the kind the
-## render turns into a block. The section is deliberately shorter than the whole document, so a
-## render that ignores `#<heading>` fails arm 4.
+## render turns into a block. Its first block is the page's own `Source:` line, which the render must
+## carry once and compose no second. The section is deliberately shorter than the whole document, so
+## a render that ignores `#<heading>` fails arm 4.
 rigSource="$rigTmp/source.md"
 cat > "$rigSource" <<'EOF'
 ---
@@ -67,6 +70,8 @@ type: planning
 This paragraph is outside the section, and belongs to no render of it.
 
 ## The section that is rendered
+
+Source: rmm2/docs/plan.md
 
 - the first bullet
 - the second bullet
@@ -97,8 +102,10 @@ rigRenderRun(){ ## spec...
 ## 1. THE GREEN DIRECTION FIRST. One source, rendered twice, is one body.
 rigRenderRun --source "$rigSource#The section that is rendered"
 rigAssert "arm 1: a render of a named section answers 0" "$rigRc" "0"
-rigAssert "arm 1: the render carries its source line" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n '1p' )" "<p>Source: $rigSource</p>"
+rigAssert "arm 1: the render's first line is the source's own first block" \
+	"$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n '1p' )" "<p>Source: rmm2/docs/plan.md</p>"
+rigAssert "arm 1: the render composes no Source line of its own, so the page holds exactly one" \
+	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'Source:' || : )" "1"
 rigAssert "arm 1: the render names no reviewer, so a page it writes is unconfirmed" \
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n '2p' )" "<p>AI-generated — not yet reviewed</p>"
 rigAssert "arm 1: the paragraph outside the section is not rendered" \

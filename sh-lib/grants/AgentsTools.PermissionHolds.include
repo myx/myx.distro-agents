@@ -474,24 +474,105 @@ AgentsToolsPermissionGrantScan(){ ## session dir, member, tool, natural target, 
 	return 1
 }
 
+## The item a member's run works, printed as its bare name, else empty: the first item its record
+## names, `spawns:` before `spawned-by:`, and for a dispatch item the item it `tracks:`. The one
+## reader of that link, so a grant and the gate reach the same item.
+AgentsToolsPermissionRunItem(){ ## run id
+	local runRecord runNamed="" runTracked=""
+	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
+	type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+	AgentsSessionRunHeadersInto "$1" runNamed=spawns runTracked=spawned-by || :
+	[ -n "$runNamed" ] || runNamed="$runTracked"
+	runNamed="${runNamed%%,*}" ; runNamed="${runNamed%% *}" ; runNamed="${runNamed%.md}"
+	case "$runNamed" in ''|.|..|*/*) return 0 ;; esac
+	case "$runNamed" in
+		dispatch-*)
+			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			AgentsToolsBoardItemInto runRecord "$runNamed" || runRecord=""
+			[ -z "$runRecord" ] || runTracked="$( AgentsToolsPermissionField "$runRecord" tracks )"
+			runTracked="${runTracked%%,*}" ; runTracked="${runTracked%% *}" ; runTracked="${runTracked%.md}"
+			case "$runTracked" in
+				''|.|..|*/*) ;;
+				*) runNamed="$runTracked" ;;
+			esac
+		;;
+	esac
+	printf '%s' "$runNamed"
+}
+
 ## The first live session or task grant a member holds through another run of its own on the
 ## same board item in the same coworking session, printed as "<kind> <ref>": a review return or
 ## a resume starts the run again under a new id. What was allowed it for the session holds
 ## until the item is closed or that session ends (AgentsToolsGrantsItemRuns); what was allowed
 ## it for a task holds while the item that grant names is open, as in the run it was given to.
+## The item the run tracks carries a set of its own in its `access-control:` rows, and that set
+## admits the run that tracks it: alone in its own session as one of several, for the members
+## the item takes part in, never for another member, another item or another session. Such a
+## grant is printed `planned <item>`, as the item's own planned allow is named.
 ## rc 1 for none.
 AgentsToolsPermissionItemRunsScan(){ ## member, tool, natural target, session id
-	local runsDir runsFound runsMode=item-runs
+	local runsDir runsFound runsMode=item-runs runsItemRef runsItemPath runsRows runsRow runsRest runsVerb
+	local runsBy runsValue runsTool runsTakes runsHint runsHintUsed
 	[ -n "$1" ] && [ -n "$4" ] && [ -n "${MMDAPP:-}" ] || return 1
 	type AgentsToolsGrantsItemRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
-	AgentsToolsGrantsItemRuns "${MMDAPP%/}" "$4" "$1" || return 1
-	AgentsToolsGrantsItemRunsLive "$agentsGrantsItemRunsItem" "$agentsGrantsItemRunsSession" || runsMode=item-runs-task
-	while IFS= read -r runsDir ; do
-		[ -n "$runsDir" ] || continue
-		runsFound="$( AgentsToolsPermissionGrantScan "$runsDir" "$1" "$2" "$3" "$runsMode" )" || continue
-		printf '%s\n' "$runsFound"
+	if AgentsToolsGrantsItemRuns "${MMDAPP%/}" "$4" "$1" ; then
+		AgentsToolsGrantsItemRunsLive "$agentsGrantsItemRunsItem" "$agentsGrantsItemRunsSession" || runsMode=item-runs-task
+		while IFS= read -r runsDir ; do
+			[ -n "$runsDir" ] || continue
+			runsFound="$( AgentsToolsPermissionGrantScan "$runsDir" "$1" "$2" "$3" "$runsMode" )" || continue
+			printf '%s\n' "$runsFound"
+			return 0
+		done <<< "$agentsGrantsItemRunsStores"
+	fi
+	type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	runsItemRef="$( AgentsToolsPermissionRunItem "$4" )"
+	[ -n "$runsItemRef" ] || return 1
+	AgentsToolsBoardItemInto runsItemPath "$runsItemRef" || return 1
+	## The item's set is for the members it takes part in: its own `owner:` and `participants:`.
+	runsTakes=" $( AgentsToolsPermissionField "$runsItemPath" owner ) $( AgentsToolsPermissionField "$runsItemPath" participants | LC_ALL=C tr ',' ' ' ) "
+	case "$runsTakes" in *" $1 "*) ;; *) return 1 ;; esac
+	AgentsToolsPermissionItemOpen "$runsItemRef" || return 1
+	## The place the wanted target lies in, read once: a row of that same place is matched
+	## against the relative path, and only a row of another place is resolved.
+	type AgentsToolsPermissionPlaceHint > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
+	runsHint="$( AgentsToolsPermissionPlaceHint "$3" )"
+	runsRows="$( AgentsToolsPermissionField "$runsItemPath" access-control )"
+	while [ -n "$runsRows" ] ; do
+		runsRow="${runsRows%%,*}"
+		if [ "$runsRow" != "$runsRows" ] ; then runsRows="${runsRows#*,}" ; else runsRows="" ; fi
+		runsRow="${runsRow# }"
+		runsRest="${runsRow#*:}"
+		runsVerb="${runsRest%%:*}"
+		runsRest="${runsRest#*:}"
+		runsRest="${runsRest%:*}"
+		runsBy="${runsRest##*:}"
+		runsValue="${runsRest%:*}"
+		[ -n "$runsVerb" ] && [ -n "$runsValue" ] && [ -n "$runsBy" ] || continue
+		case "$runsVerb" in
+			allow-write) runsTool=Write ;;
+			allow-read) runsTool=Read ;;
+			allow-tool) runsTool="${runsValue%%:*}" ; runsValue="${runsValue#*:}" ;;
+			*) continue ;;
+		esac
+		AgentsToolsGrantsToolCovers "$runsTool" "$2" || continue
+		runsValue="$( AgentsToolsPermissionUnescape "$runsValue" )"
+		[ "$runsValue" != "-" ] || runsValue=""
+		## A row names its target as a path, or as `<place>:<relative>` from the entry a member
+		## wrote. Only a row of the place the wanted target itself lies in can cover it.
+		runsHintUsed="$3"
+		case "$runsValue" in
+			/*|''|'*'|'**'|*://*) ;;
+			*:*)
+				[ -n "$runsHint" ] && [ "${runsValue%%:*}" = "${runsHint%%:*}" ] || continue
+				runsValue="${runsValue#*:}" ; runsHintUsed="${runsHint#*:}"
+			;;
+		esac
+		AgentsToolsPermissionCovers "$runsValue" "$runsHintUsed" || continue
+		[ "$runsBy" != "$1" ] || continue
+		AgentsToolsPermissionHolds "$runsBy" "$runsTool" "$runsValue" > /dev/null || continue
+		printf 'planned %s\n' "${runsItemPath##*/}"
 		return 0
-	done <<< "$agentsGrantsItemRunsStores"
+	done
 	return 1
 }
 

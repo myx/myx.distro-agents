@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 ## Behavioural check that a wait's floor is the routine's (`wait-sources:`), never the member's. It runs the real Wait over a fake Slack. Held:
-##   1. A SESSION WITH NO ROUTINE waits on its own sources alone: no dms:, mentions:, wake:, tagged: or inbox: of its member, no
+##   1. A SESSION WITH NO ROUTINE waits on its own sources alone: no dms:, mentions:, wake:, tagged: or inquiries: of its member, no
 ##      team conversation, no call to Slack, and no owed block, though its member owes a reply.
 ##   2. A COWORKING SESSION, whose routine declares no wait source, names its chat source and no member-wide source.
-##   2a. A SESSION WHOSE ROUTINE DECLARES ONLY ITS OWN INBOX names inbox: of its member and none of dms:, mentions:, wake: or tagged:.
+##   2a. A SESSION WHOSE ROUTINE DECLARES ONLY ITS OWN INQUIRIES names inquiries: of its member and none of dms:, mentions:, wake: or tagged:.
 ##   3. A WORK-DUTY SESSION names each source its routine declares, and prints the owed block. Held before the change and after it, and
 ##      the control that the rig's routine is found, so the absences of row 2 are its routine's.
 ## Red before the change: every session's floor held dms:, mentions: and wake: of its member, a session with no own thread watched the
@@ -24,10 +24,10 @@ rigTmp="$( rigTempDir AgentsWaitFloorByRoutineCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/skills/$rigMember"
 printf '%s\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.basic.md"
-printf -- '---\ntype: routine\nexecutors: %s\nwait-sources: inbox:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}}\n---\n\n# rig work-duty\n' "$rigMember" \
+printf -- '---\ntype: routine\nexecutors: %s\nwait-sources: inquiries:{{team-member}} tagged:{{team-member}} mentions:{{team-member}} dms:{{team-member}} wake:{{team-member}}\n---\n\n# rig work-duty\n' "$rigMember" \
 	> "$rigTmp/skills/$rigMember/$rigMember.work-duty.routine.md"
 printf -- '---\ntype: routine\nexecutors: %s\n---\n\n# rig coworking\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.coworking.routine.md"
-printf -- '---\ntype: routine\nexecutors: %s\nwait-sources: inbox:{{team-member}}\n---\n\n# rig inbox reader\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.inbox-reader.routine.md"
+printf -- '---\ntype: routine\nexecutors: %s\nwait-sources: inquiries:{{team-member}}\n---\n\n# rig inquiries reader\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.inbox-reader.routine.md"
 cp "$rigFixtures/wait-own-post-replies.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 
@@ -79,14 +79,14 @@ rigHasSource(){ ## exact source -- yes or no
 }
 rigMemberWide(){ ## -- the member-wide sources the wait named, space-separated, or none
 	local wideList=""
-	wideList="$( rigSources | LC_ALL=C grep -E "^(dms|mentions|wake|tagged|inbox):$rigMember\$" | LC_ALL=C tr '\n' ' ' )"
+	wideList="$( rigSources | LC_ALL=C grep -E "^(dms|mentions|wake|tagged|inquiries):$rigMember\$" | LC_ALL=C tr '\n' ' ' )"
 	printf '%s' "${wideList:-none}"
 }
 
 echo "-- 1. a session with no routine waits on its own sources alone --"
 rigScene noroutine ""
 rigWait noroutine
-rigAssert "it names no dms:, mentions:, wake:, tagged: or inbox: of its member" "$( rigMemberWide )" none
+rigAssert "it names no dms:, mentions:, wake:, tagged: or inquiries: of its member" "$( rigMemberWide )" none
 rigAssert "it watches no team conversation" "$( rigHasSource slack:magic-team ):$( rigHasSource slack:human-owner )" "no:no"
 rigAssert "it makes no call to Slack" "$( LC_ALL=C grep -c . "$rigDir/api.log" | LC_ALL=C tr -d ' ' )" 0
 rigAssert "it prints no owed block, though the member owes a reply" "$( LC_ALL=C grep -c '^OWED REPLIES:' "$rigOut" | LC_ALL=C tr -d ' ' )" 0
@@ -98,15 +98,15 @@ rigWait coworking
 rigAssert "it names its chat source" "$( rigHasSource "chat:$rigSession" )" yes
 rigAssert "and no member-wide source" "$( rigMemberWide )" none
 
-echo "-- 2a. a session whose routine declares only its own inbox names that alone --"
+echo "-- 2a. a session whose routine declares only its own inquiries names that alone --"
 rigScene inboxonly "$rigMember.inbox-reader.routine.md"
 rigWait inboxonly
-rigAssert "it names inbox:$rigMember and no other member-wide source" "$( rigMemberWide )" "inbox:$rigMember "
+rigAssert "it names inquiries:$rigMember and no other member-wide source" "$( rigMemberWide )" "inquiries:$rigMember "
 
 echo "-- 3. a work-duty session names what its routine declares, and prints the owed block --"
 rigScene workduty "$rigMember.work-duty.routine.md"
 rigWait workduty
-for rigWay in dms mentions wake tagged inbox ; do
+for rigWay in dms mentions wake tagged inquiries ; do
 	rigAssert "it names $rigWay:$rigMember" "$( rigHasSource "$rigWay:$rigMember" )" yes
 done
 rigAssert "it prints the owed block" "$( LC_ALL=C grep -c '^OWED REPLIES:' "$rigOut" | LC_ALL=C tr -d ' ' )" 1

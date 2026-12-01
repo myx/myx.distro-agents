@@ -75,7 +75,7 @@ A question or hand-off that needs an answer. The one member-to-member document.
 
 - `type` equals the type word in the filename (`inquiry`).
 - [store] The inbox holds `note-*`, `inquiry-*` and `reflection-*` only. Any other type in an inbox is misfiled and is reported to `magic-coordinator`.
-- [store] An item is handled by marking it processed with `--mark-inbox-processed`; an item still wanted stays unmarked.
+- [store] An item is handled by marking it processed with `--mark-inbox-processed`; an item still wanted stays unmarked. An inquiry leaves the inbox by being answered, placed on a board item that names it, or trashed. An inquiry is placed on a board item by naming its file name in that item's `references`, and the item's close answers its asker. An inquiry routed on to another member is marked with `--reason`, the reason in one line. `--mark-inbox-processed` refuses an inquiry that has no answer on record, no board item naming it and no `--reason`.
 - [store] A member never writes a key whose writer is `tooling`.
 - [store] Posted with `--upsert-inbox-inquiry <target-member> <item-filename>`, adding `--from-member` only when writing on another member's behalf.
 - [judged] `communication-channel-id` is given when the inquiry traces back to one external message.

@@ -74,12 +74,15 @@ AgentsToolsPendingReplyReact(){ ## member, <channel>:<ts>, emoji, pending id, th
 	return 0
 }
 
-## True while any question in that thread still waits.
+## True while any question in that thread still waits. The records of the thread come from the kept keys of the open records.
 AgentsToolsPendingReplyThreadHasOpen(){ ## channel, thread ts
-	local openFile
-	while IFS= read -r openFile ; do
-		LC_ALL=C grep -q -x -F "channel: $1" "$openFile" && LC_ALL=C grep -q -x -F "status: reply-pending" "$openFile" && return 0
-	done < <( LC_ALL=C grep -l -x -F "thread-ts: $2" "$MMDAPP/.local/agents/pending"/*.md 2>/dev/null )
+	local openId openFile
+	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+	while IFS= read -r openId ; do
+		[ -n "$openId" ] || continue
+		openFile="$MMDAPP/.local/agents/pending/$openId.md"
+		LC_ALL=C grep -q -x -F "channel: $1" "$openFile" 2>/dev/null && LC_ALL=C grep -q -x -F "status: reply-pending" "$openFile" 2>/dev/null && return 0
+	done < <( AgentsToolsPendingKeys ids "thread-ts: $2" )
 	return 1
 }
 

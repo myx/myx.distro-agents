@@ -106,7 +106,7 @@ rigHas(){ rigItems "$1" | LC_ALL=C grep -c -F -e "$2" ; }
 rigPass(){ ## member -- the pass's rc
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
-		"MDAT_DATA_ROOT=$rigData" "MDAT_SPAWN_AGENT=$1" "MDAT_WORKSPACE_MODE=team-rig" \
+		"MDAT_DATA_ROOT=$rigData" "MDAT_SPAWN_AGENT=$1" "MDAT_WORKSPACE_MODE=${rigMode:-team-rig}" \
 		bash -c '. "$1" ; AgentsCommsTransferSlack "$2"' _ "$rigInclude" "$1" ) > "$rigScn/pass.out" 2> "$rigScn/pass.err"
 }
 
@@ -214,6 +214,21 @@ rigAssert "every id in it is the EventIdentifier form" \
 	"$( LC_ALL=C awk '{ id = ( $1 == "pointer" ) ? $2 : $3 ; n++ ; if (id ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/) ok++ ; } END { print ( n == ok ) ? "all" : n - ok ; }' "$( rigPointerFile "$rigReader" )" )" all
 rigAssert "and its moment is this pass's" \
 	"$( [ -n "$( find "$( rigPointerFile "$rigReader" )" -newer "$rigStore/$rigDmName/.ingest.txt" 2> /dev/null )" ] && printf newer || printf older )" newer
+
+echo "-- 12. a workspace that keeps no team data has no inbox: a pass hands nothing over, refuses nothing and moves no pointer --"
+rigEvent "$rigDmMonth" 20261110T101000000Z-00000CA01 msg 1793600000.000005 "$rigOtherId" RIG-NO-TEAM-DATA
+sleep 1 ; printf '20261110T101000000Z-00000CA01\n' > "$rigStore/$rigDmName/.ingest.txt"
+rigCountBefore="$( rigItemCount "$rigReader" )"
+rigPointerBefore="$( cat "$( rigPointerFile "$rigReader" )" )"
+rigMode=just-agents ; rigPass "$rigReader" ; rigRcNoData=$? ; rigMode=""
+rigAssert "the pass ran, and said nothing" "$rigRcNoData $( LC_ALL=C grep -c . "$rigScn/pass.err" )" "0 0"
+rigAssert "no item was written" "$( rigItemCount "$rigReader" )" "$rigCountBefore"
+rigAssert "and the pointer is as it was" "$( cat "$( rigPointerFile "$rigReader" )" )" "$rigPointerBefore"
+
+echo "-- 12a. control: the same message, in a team rig, is handed over --"
+rigPass "$rigReader"
+rigAssert "the pass ran" "$?" 0
+rigAssert "and the message is handed over" "$( rigHas "$rigReader" '-slack-1793600000.000005.md' )" 1
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

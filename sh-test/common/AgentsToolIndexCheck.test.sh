@@ -34,7 +34,8 @@ rigRefuse(){
 [ -f "$rigTool" ] && [ -f "$rigHarness" ] || rigRefuse "the tool or the harness is not at the origin this workspace resolves: $MDLT_ORIGIN"
 ## It names the advance scan, as text it looks for, never as a call: the guard reads names, so the rig ends threads all the same.
 . "${rigHere%/sh-lib}/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-rigTmp="$( mkdir -p "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsToolIndexCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsToolIndexCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
@@ -131,6 +132,14 @@ rigHelp h2 --manager-
 rigAssert "a family prefix: its operations alone, more than one" "$( cat "$rigTmp/h2.rc" ):$( rigSyntaxOf h2 | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -v -e '^--manager-' -e '^$' ):$( rigSyntaxOf h2 | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c '^--manager-' )" "0:0:$( LC_ALL=C sed -n 's/^📘 syntax: [^ ]* \(--manager-[^ ]*\).*/\1/p' "${rigHere}/help/Help.DistroAgentsTools.help.md" | LC_ALL=C sort -u | LC_ALL=C grep -c . )"
 rigHelp h3 --no-such-operation
 rigAssert "a word that names none is refused"                 "$( cat "$rigTmp/h3.rc" ):$( LC_ALL=C grep -c -F -- '--help-syntax --no-such-operation: no operation is named so' "$rigTmp/h3.err" )" "1:1"
+
+echo "-- 8. a build from inside a session records no refusal: its member probes are no refused calls --"
+mkdir -p "$rigWs/.local/agents/sessions/rig-probe-session"
+rm -f "$rigWs/.local/agents/tool-index.md"
+( cd "$rigWs" && env -u MDAT_DATA_ROOT CLAUDE_CODE_SESSION_ID=rig-probe-session HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
+	MDAT_SKILLSET_ROOT="$rigTmp/skills" bash "$rigTool" --intern-op-tool-index ) > "$rigTmp/g8.out" 2> "$rigTmp/g8.err"
+rigAssert "the index is written"                                "$( [ -s "$rigIndex" ] && printf written || printf none )" "written"
+rigAssert "no refusal record anywhere in the workspace"         "$( find "$rigWs/.local" -name 'refusal-*.md' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TOOL INDEX CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -80,8 +80,6 @@ rigFailCount=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then
 		rigPassCount=$(( rigPassCount + 1 ))
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
 	else
 		rigFailCount=$(( rigFailCount + 1 ))
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3"

@@ -17,8 +17,8 @@ rigFn="$rigPkg/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigFn" ] || rigRefuse "the tooling is not at the origin this workspace resolves: $rigFn"
 command -v git > /dev/null || rigRefuse "git is not installed"
-rigRealGit="$( command -v git )"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigRealGit="$( rigRealToolPath git )" || rigRefuse "no git on PATH"
 . "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 . "$rigPkg/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends threads is missing from the package"
 rigTmp="$( rigTempDir AgentsItemDeferPushCheck )" || exit 1

@@ -269,6 +269,15 @@ DistroAgentsSession(){
 			return $?
 		;;
 
+		## One dated list line added at the end of the locked document's body, written by the update above: <text>.
+		--state-line)
+			shift
+			DistroAgentsSessionTools
+			type AgentsToolsThisSessionStateLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			AgentsToolsThisSessionStateLine "$@"
+			return $?
+		;;
+
 		## The executor's checkpoint operations (F10.5): a snapshot of the run's conversation, a return to one, and the end of both. They
 		## write a request that the harness of the run reads at the end of the round; in the run of a native client, or where the routine does
 		## not allow them, they take no checkpoint and say so.

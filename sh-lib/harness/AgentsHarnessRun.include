@@ -486,6 +486,7 @@ AgentsHarnessArmGate(){ ## tool name -- prints the redirect when the call must w
 AgentsHarnessArmNoteBatch(){ ## batch arguments JSON, batch result
 	local noteAt=0 noteCount noteText
 	type AgentsToolsBatchArg > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.BatchTools.include"
+	set -- "$( AgentsToolsBatchCalls "$1" )" "$2"
 	noteCount="$( AgentsToolsBatchArg "$1" calls.__count )"
 	case "$noteCount" in ''|*[!0123456789]*) return 0 ;; esac
 	while [ "$noteAt" -lt "$noteCount" ] && [ -z "$harnessArmedAt" ] ; do

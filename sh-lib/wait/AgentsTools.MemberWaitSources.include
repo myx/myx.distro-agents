@@ -219,7 +219,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 					*) waitSources="replies:$waitSessionId $waitSources" ;;
 				esac
 			fi
-			## THE REST OF THE FLOOR IS THE ROUTINE'S: the member's DMs, mentions, wake marker, tags and inbox enter a wait only where the
+			## THE REST OF THE FLOOR IS THE ROUTINE'S: the member's DMs, mentions, wake marker, tags and inquiries enter a wait only where the
 			## `wait-sources:` of the routine the session runs names them, so a session with no routine waits on its own sources alone.
 			## A routine that waits on its tags reads them at the DM poll, as a duty does.
 			local floorWay floorRoutine="" waitDutyRun=""
@@ -229,7 +229,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				while IFS= read -r floorWay ; do
 					case "$floorWay" in
 						tagged:"$memberName") waitDutyRun="true" ;;
-						dms:"$memberName"|mentions:"$memberName"|wake:"$memberName"|inbox:"$memberName") ;;
+						dms:"$memberName"|mentions:"$memberName"|wake:"$memberName"|inquiries:"$memberName") ;;
 						*) continue ;;
 					esac
 					case " $waitSources " in *" $floorWay "*) continue ;; esac
@@ -329,7 +329,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				mentions|tagged) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.include" ;;
 				dms) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.include" ;;
 				chat|scan) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.include" ;;
-				file|process|inbox|board|checklist|wake) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitLocal.include" ;;
+				file|process|inbox|inquiries|board|checklist|wake) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitLocal.include" ;;
 			esac
 			## A source that reads Slack loads the Slack router here, once, ahead of its probes: a probe runs in a subshell and would load it again on every tick.
 			case "$checkKind" in
@@ -340,9 +340,9 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: no input source of kind '$checkKind' exists in this build, so nothing was waited on -- this is NOT a wait that found nothing. Kinds this build carries: $agentsWaitSourceKinds" >&2
 				set +e ; return 1
 			fi
-			## A board source is one of the nine states, or one item by its own name; inbox:<member> is the own inbox only.
+			## A board source is one of the nine states, or one item by its own name; inbox:<member> and inquiries:<member> are the own inbox only.
 			case "$checkKind:$checkTarget" in
-				inbox:"$memberName"|board:backlog|board:pending|board:running|board:review|board:blocked|board:parked|board:processed|board:archived|board:retained) ;;
+				inbox:"$memberName"|inquiries:"$memberName"|board:backlog|board:pending|board:running|board:review|board:blocked|board:parked|board:processed|board:archived|board:retained) ;;
 				board:*)
 					## An item named one of the nine state words is refused here: the two forms would be the one source.
 					type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
@@ -358,9 +358,9 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 						;;
 					esac
 				;;
-				inbox:*)
+				inbox:*|inquiries:*)
 					echo "WAIT-RESULT: ERROR"
-					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names nothing this build can wait on: inbox:<own member name> is the own inbox only. Nothing was waited on." >&2
+					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names nothing this build can wait on: ${checkKind}:<own member name> is the own inbox only. Nothing was waited on." >&2
 					set +e ; return 1
 				;;
 				## A scan is one of the tooling's own scans (AgentsToolsInputScanNames); the tags are the member's own; the session chat is a session's.

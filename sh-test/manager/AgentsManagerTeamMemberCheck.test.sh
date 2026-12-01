@@ -461,6 +461,23 @@ rigAssert "a description written on its own line of the frontmatter is read too;
 rigRun "$rigReadOp" human-owner
 rigAssert "a reference-only member is read like any other, and marked: its row says so, and it is in no session" "$rigRc $( rigRowOf member human-owner | LC_ALL=C awk '{ print $10, $11 ; }' ) $( rigRows session | LC_ALL=C awk 'END { print NR + 0 ; }' ) $( rigRowOf info description | LC_ALL=C awk '{ print $3 ; }' )" "0 reference-only no-process 0 Reference-only_record_of_the_rig's_owner."
 
+echo "-- 5a. a session that only a grant of the member names --"
+## sess-grant is a session where no run of keeper-rig stands: only a grant of keeper-rig that names it ("until session sess-grant ends")
+## can bring it into the read. The grant is written as its store keeps it (a `grants` line and the record of its refusal): the operations that
+## write it post to Slack and start the comms thread, and this check issues no request and owns no thread.
+rigRec sess-grant sess-grant sess-grant sess-grant magic-coordinator spawn-started '2026-10-14 09:00 +0300' '' ''
+rigGrantStore="$rigAgents/sessions/sess-grant"
+mkdir -p "$rigGrantStore"
+printf -- '---\nstatus: refused\nowner: keeper-rig\nsession-id: sess-grant\ntool: Read\ntarget: %s\n---\n\n# Refused\n\nrig\n' "$rigTmp/grant-target.txt" > "$rigGrantStore/refusal-rig-0001.md"
+printf 'session:Read:%s:human-owner:20261014T090000Z:refusal-rig-0001\n' "$rigTmp/grant-target.txt" > "$rigGrantStore/grants"
+rigPsChanged
+rigRun --manager-session-list
+cp "$rigTmp/out" "$rigTmp/sessions.list"
+rigRun "$rigReadOp" keeper-rig
+rigAssert "control: the grant is among its grants, in the words of the permission list: until session sess-grant ends" "$rigRc $( rigRows grant | LC_ALL=C grep -c -F -e 'until_session_sess-grant_ends' || : )" "0 1"
+rigAssert "the session its grant names is shown, once, as the session list prints it, and with no run of the member in it" "$( rigRows session | LC_ALL=C awk '$2 == "sess-grant" { n++ ; } END { print n + 0 ; }' ) $( rigRowOf session sess-grant ) / $( rigRows run | LC_ALL=C awk '$2 == "sess-grant" { n++ ; } END { print n + 0 ; }' )" "1 $( rigSessionRows sess-grant | LC_ALL=C tr '\t' ' ' ) / 0"
+rigAssert "the live session still comes first, and the sessions it has no live run in follow in the order of the session list" "$( rigRows session | LC_ALL=C awk '{ printf "%s ", $2 ; }' )" "sess-live $( LC_ALL=C awk -F'\t' '$1 == "session" && ( $2 == "sess-done" || $2 == "sess-grant" ) { printf "%s ", $2 ; }' "$rigTmp/sessions.list" )"
+
 echo "-- 6. the read of a member set up only in another workspace --"
 rigRun "$rigReadOp" keeper-far
 rigWant="$( {

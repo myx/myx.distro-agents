@@ -9,6 +9,11 @@
 ##   4. NOT TAKEN, the next wait returns at once again, with the same item: RECEIVED
 ##   5. an item addressed to another member's duty is no input of this one: the report is as before, and a wait on it idles once the ready one is taken
 ##   6. TAKEN (moved out of review): the report changes once (RECEIVED, `# ready: 0`), and the wait after it idles: TIMEOUT
+##   7. AN INQUIRY STANDING in the member's inbox is a ready input too, under `## Inquiries standing in the inbox` with its own `# ready: <N>` line, and a
+##      handback section that keeps to handbacks: a note alone and a reflection alone leave the wait idle (TIMEOUT), an inquiry makes it return at once, twice
+##      in a row (RECEIVED), and once the inquiry is marked processed the report changes once and the wait idles again
+##   8. the table of spawned sessions that a scan prints comes from a render kept for each question it answers: the live form the housekeeping asks leaves the
+##      copy of the agents view as it was, so a scan does not lose its table at some look and a wait on it does not return on lines it has only lost
 ## Offline: a Slack-shaped fake curl logs and answers any call; every tree is this rig's own; the collect window of the scan is one second.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -75,12 +80,30 @@ rigSection(){ ## result name -- the lines of the report's `Handbacks ready for t
 	LC_ALL=C awk '/^## Handbacks ready for the duty/ { on = 1 ; next ; } on && /^## / { exit ; } on { print ; }' "$rigTmp/$1.out"
 }
 
+rigReportOf(){ ## result name -- the scan report a wait returned: the lines inside the block of its source
+	LC_ALL=C awk '/^# --- what that source holds now follows ---$/ { on = 1 ; next ; } /^# --- end ---$/ { on = 0 ; } on { print ; }' "$rigTmp/$1.out"
+}
+rigViewOfReport(){ ## report file -- its view, with the run's spawn id named, as a wait compares it
+	( export MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source"
+		. "$rigW/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
+		AgentsToolsInputScanReportView "$1" "$rigRun" ) 2> /dev/null
+}
+rigDiffReports(){ ## first result name, second result name -- the lines of the second report's view that the first lacks, and the lines gone, as a failure names them
+	rigReportOf "$1" > "$rigTmp/$1.report" ; rigReportOf "$2" > "$rigTmp/$2.report"
+	rigViewOfReport "$rigTmp/$1.report" > "$rigTmp/$1.view" ; rigViewOfReport "$rigTmp/$2.report" > "$rigTmp/$2.view"
+	printf '        lines of the view: %s before, %s after\n' "$( wc -l < "$rigTmp/$1.view" | tr -d ' ' )" "$( wc -l < "$rigTmp/$2.view" | tr -d ' ' )"
+	LC_ALL=C grep -v -x -F -f "$rigTmp/$1.view" "$rigTmp/$2.view" | head -8 | LC_ALL=C cut -c1-200 | sed 's/^/        new line: /'
+	LC_ALL=C grep -v -x -F -f "$rigTmp/$2.view" "$rigTmp/$1.view" | head -8 | LC_ALL=C cut -c1-200 | sed 's/^/        gone line: /'
+}
+
 echo "-- 1. the first wait reads the report --"
 rigWait w1
 rigAssert "RECEIVED, with no ready handback" "$( rigResult w1 ):$( rigHolds w1 '# ready: 0' )" "RECEIVED:yes"
 echo "-- 2. nothing changed: TIMEOUT --"
 rigWait w2
 rigAssert "the second read finds the report as it was" "$( rigResult w2 )" "TIMEOUT"
+## A failure of this row names what made the two reports differ.
+[ "$( rigResult w2 )" = TIMEOUT ] || rigDiffReports w1 w2
 echo "-- 3. a handback addressed to the duty appears --"
 rigReview dispatch-rig-ready magic-coordinator.work-duty.routine
 rigWait w3
@@ -98,6 +121,55 @@ rigWait w6
 rigAssert "RECEIVED once, with nothing ready" "$( rigResult w6 ):$( rigHolds w6 '# ready: 0' )" "RECEIVED:yes"
 rigWait w7
 rigAssert "and the wait after it idles" "$( rigResult w7 )" "TIMEOUT"
+
+rigInquirySection(){ ## result name -- the lines of the report's `Inquiries standing in the inbox` section
+	LC_ALL=C awk '/^## Inquiries standing in the inbox/ { on = 1 ; next ; } on && /^## / { exit ; } on { print ; }' "$rigTmp/$1.out"
+}
+rigIncoming="$rigD/inboxes/magic-coordinator/incoming"
+mkdir -p "$rigIncoming" "$rigD/inboxes/magic-coordinator/processed"
+rigDoc(){ ## file name, type -- one document in the coordinator's incoming/
+	printf -- '---\ntype: %s\nfrom: keeper-rig\ndate: 2026-10-18 09:00 +0000\n---\n\n# Rig document %s\n' "$2" "$1" > "$rigIncoming/$1"
+}
+echo "-- 7. an inquiry standing in the inbox is ready input, a note or a reflection alone is not --"
+rigAssert "the report of step 6 says none stand, in the section of the inquiries" "$( rigInquirySection w6 | LC_ALL=C grep -c '^# ready: 0$' || : )" "1"
+rigDoc note-20261018T0900Z-rig.md note
+rigWait w9
+rigAssert "a note alone: the wait idles" "$( rigResult w9 )" "TIMEOUT"
+rigDoc reflection-20261018T0900Z-rig.md reflection
+rigWait w10
+rigAssert "a reflection beside the note: the wait idles" "$( rigResult w10 )" "TIMEOUT"
+rigDoc inquiry-20261018T0900Z-rig.md inquiry
+rigWait w11
+rigAssert "an inquiry: RECEIVED, one stands" "$( rigResult w11 ):$( rigInquirySection w11 | LC_ALL=C grep -c '^# ready: 1$' || : )" "RECEIVED:1"
+rigWait w12
+rigAssert "not taken: RECEIVED again at once, one stands" "$( rigResult w12 ):$( rigInquirySection w12 | LC_ALL=C grep -c '^# ready: 1$' || : )" "RECEIVED:1"
+rigWait w13
+rigAssert "and a third time" "$( rigResult w13 )" "RECEIVED"
+rigAssert "the handbacks section still holds no inquiry, and its own count is as it was" "$( rigSection w13 | LC_ALL=C grep -c 'inquiry' || : ):$( rigSection w13 | LC_ALL=C grep -c '^# ready: 0$' || : )" "0:1"
+mv "$rigIncoming/inquiry-20261018T0900Z-rig.md" "$rigD/inboxes/magic-coordinator/processed/inquiry-20261018T0900Z-rig.md"
+rigWait w14
+rigAssert "marked processed: the report changes once, with none standing" "$( rigResult w14 ):$( rigInquirySection w14 | LC_ALL=C grep -c '^# ready: 0$' || : )" "RECEIVED:1"
+rigWait w15
+rigAssert "and the wait after it idles, the note and the reflection still in the inbox" "$( rigResult w15 )" "TIMEOUT"
+echo "-- 8. the render of the spawned sessions that a scan prints is kept for each question it answers --"
+## The scan prints the table of spawned sessions from a copy kept for the question (AgentsToolsRegistryRenderSpawnedSessionsKept). The pass of the housekeeping asks the
+## render in its live form, by the fifth argument, and a copy of that form kept in the file of the agents view cut the table of every scan after it down to its first lines: a
+## scan whose table came and went was a different report at the next look, and a wait on it returned on lines it had only lost. The order is fixed here, not left to the hour
+## the housekeeping runs at: the copy of the agents view goes stale, the live form is asked, its refresh is waited for, and the agents view is asked again.
+rigRenderCall(){ ## function, arguments -- one call of the render, as a pass of the tooling makes it, in the rig's own workspace
+	( cd "$rigW" && env -i HOME="$rigH" PATH="$PATH" MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" ; "$@"' rig-render "$@" ) 2> /dev/null < /dev/null
+}
+rm -f "$rigW/.local/agents"/spawned-sessions.render.agents.* 2> /dev/null
+rigRenderCall AgentsToolsRegistryRenderSpawnedSessions agents > /dev/null
+rigKeptFirst="$( rigRenderCall AgentsToolsRegistryRenderSpawnedSessionsKept agents 1 )"
+sleep 2
+rigRenderCall AgentsToolsRegistryRenderSpawnedSessionsKept agents 1 "" "" live > /dev/null
+rigTries=0
+while [ -n "$( find "$rigW/.local/agents" -maxdepth 1 -name 'spawned-sessions.render.??????' 2> /dev/null | head -1 )" ] && [ "$rigTries" -lt 60 ] ; do sleep 0.5 ; rigTries=$(( rigTries + 1 )) ; done
+sleep 1
+rigKeptSecond="$( rigRenderCall AgentsToolsRegistryRenderSpawnedSessionsKept agents 600 )"
+rigAssert "control: the agents view prints the table of spawned sessions" "$( printf '%s\n' "$rigKeptFirst" | LC_ALL=C grep -c '^columns: ' || : )" 1
+rigAssert "the live form asked in between leaves the copy of the agents view as it was" "$( [ "$rigKeptFirst" = "$rigKeptSecond" ] && printf same || printf differs ):$( printf '%s\n' "$rigKeptSecond" | LC_ALL=C grep -c '^columns: ' || : )" "same:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DUTY HANDBACK READY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

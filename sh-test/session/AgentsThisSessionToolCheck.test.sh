@@ -13,6 +13,8 @@
 ##   3. A SESSION WITH NO THREAD IS REFUSED WITH ERROR, and nothing is posted.
 ##   4. THE OPERATION IS THE ARGUMENT: an operation the tool has not is refused, naming the ones it
 ##      has, and a required argument it is given none of is refused before anything runs.
+##   5. state-line is an operation of the same tool: declared, refused with one plain line for an empty
+##      message, a message with a line break and a session with no state note, and written nowhere.
 ## Offline: a Slack-shaped fake curl is first on PATH, the workspace and its session are folders of
 ## the rig's own, and no model CLI is started.
 set -u
@@ -166,6 +168,17 @@ rigCall t-1 '{"operation":"set-session-topic"}' session
 rigAssert "a title with no words is refused before anything runs"    "$rigRc:$( rigOutHolds 'message is required' ):$( rigOutHolds 'Nothing was set' )" "1:1:1"
 rigCall t-2 '{"operation":"set-session-chapter","message":"RIG-CHAPTER"}' nomember
 rigAssert "the words reach the tool file, from no member's session: refused there and nothing set" "$rigRc:$( rigOutHolds 'no member' ):$( [ -f "$rigChat/chapter" ] && printf written || printf none )" "1:1:none"
+
+echo "-- 7. state-line, offered on this one tool --"
+rigScene state-line
+rigAssert "the operation is declared, with its words" "$( LC_ALL=C grep -c -F -- '"idle-wait","state-line"]' "$rigWire" ):$( LC_ALL=C grep -c -F -- 'operation state-line appends message' "$rigWire" )" "1:1"
+rigCall s-1 '{"operation":"state-line"}' session
+rigAssert "a line with no words is refused before anything runs" "$rigRc:$( rigOutHolds 'message is required' ):$( rigOutHolds 'Nothing was written' )" "1:1:1"
+rigCall s-2 '{"operation":"state-line","message":"RIG-A\nRIG-B"}' session
+rigAssert "a line with a break is refused with one plain line" "$rigRc:$( rigOutHolds 'holds a line break' ):$( rigOutHolds 'unknown operation' )" "1:1:0"
+rigCall s-3 '{"operation":"state-line","message":"RIG-LINE"}' session
+rigAssert "a session that runs no routine with a state note is refused, saying what to do" "$rigRc:$( rigOutHolds 'runs no routine with a state note' ):$( rigOutHolds 'unknown operation' )" "1:1:0"
+rigAssert "and nothing was posted" "$( [ -f "$rigScn/posts" ] && cat "$rigScn/posts" || printf 0 )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ THIS SESSION TOOL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

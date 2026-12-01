@@ -169,6 +169,14 @@ AgentsSessionChecklistFileInto(){ ## variable, run, member
 	return 0
 }
 
+## rc 0 where one line of a list names the idle wait itself, by its text alone: the four forms AgentsSessionChecklistOpenInto lists. No list is read and no process runs.
+AgentsSessionChecklistLineNamesWait(){ ## one line of a list
+	case "$1" in
+		*--idle-wait*|*[Ww]ait-for-more*|*[Ww]ait\ for\ more*|*[Ww]ait\ for\ the\ next\ arrival*) return 0 ;;
+	esac
+	return 1
+}
+
 ## The open work on a run's own CheckList, into the named variable: each open or in-progress item, a line each, empty where
 ## none is open. The list is kept where the CheckList tool keeps it: the folder of the record of the run's session, else
 ## that session's store. The item that means the idle wait itself is no open work, and it is known by its text alone. Four
@@ -190,7 +198,7 @@ AgentsSessionChecklistOpenInto(){ ## variable, run, member
 		if [ -n "$openParents" ] ; then
 			case $'\n'"$openParents"$'\n' in *$'\n'"$openLine"$'\n'*) openBusy="$openBusy$openLine"$'\n' ; continue ;; esac
 		fi
-		case "$openLine" in *--idle-wait*|*[Ww]ait-for-more*|*[Ww]ait\ for\ more*|*[Ww]ait\ for\ the\ next\ arrival*) continue ;; esac
+		! AgentsSessionChecklistLineNamesWait "$openLine" || continue
 		openBusy="$openBusy$openLine"$'\n'
 	done < "$openList"
 	printf -v "$1" '%s' "${openBusy%$'\n'}"

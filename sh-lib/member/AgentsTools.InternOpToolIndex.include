@@ -35,6 +35,8 @@ agentsToolIndexFile=""
 AgentsToolsToolIndexMay(){ ## family, member
 	(
 		MDAT_SPAWN_AGENT="$2" ; harnessAgent="" ; MDAT_SPAWN_SESSION_ID=""
+		## A PROBE IS NO REFUSED CALL: its refusal is recorded nowhere, and starts no process to record it.
+		AgentsToolsCallerRefusalId(){ printf ' REFUSAL-ID: none' ; }
 		case "$1" in
 			coordinator) AgentsToolsMagicCallerCheck coordinator-tool-index-probe ;;
 			--client-)

@@ -15,7 +15,7 @@
 ##   7. THE ORDER of the coordinator's scan: the section of the human-owner's messages (Slack) and the board's active-state section (the digest) stand before the inbox section, and every named section stands in the order of the duty (first occurrence of each heading), the handbacks-ready section right after Slack, the open steps of the active epics directly after the epic decisions.
 ##   8. THE INBOX IN ONE LINE PER ITEM in the coordinator's scan: an item of 200 body lines takes one line carrying its file name, sender, date and first body line, and a line says how a body is read.
 ##   9. THE OPENING stays first in the coordinator's scan: its title line, the `**HOLDING:**` line ahead of every section where holding is set, and its standing state-and-lock note, whole, ahead of the Slack section.
-##  10. THE CONTROL: another member's scan of the same fixture is byte-identical to the scan it had before the order changed, its inbox item whole.
+##  10. THE CONTROL: another member's scan of the same fixture is as the order left it, with no reflections section while learning is off and the inquiries section added, its inbox item whole.
 ## Offline: a Slack-shaped fake curl first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -159,7 +159,7 @@ rigAssert "with holding set the HOLDING line is the third line, ahead of every s
 echo "-- 10. the control: another member's scan is unchanged --"
 rigKeeperScan="$( rigScan keeper-rig | LC_ALL=C sed -e '1s/, taken .*$//' -e "s#$rigData#DATA#g" -e "s#$rigWs#WS#g" )"
 rigAssert "a keeper's inbox item stays whole: its 198 body lines are in the scan" "$( printf '%s\n' "$rigKeeperScan" | LC_ALL=C grep -c 'rig-long-line-' || : )" 198
-rigAssert "a keeper's scan is byte-identical to the one it had before the order changed (cksum, title time and rig paths set aside)" "$( printf '%s\n' "$rigKeeperScan" | cksum | LC_ALL=C awk '{ print $1 ":" $2 ; }' )" 1919854497:5242
+rigAssert "a keeper's scan is as the order of the coordinator's left it, with learning off and the inquiries section (cksum, title time and rig paths set aside)" "$( printf '%s\n' "$rigKeeperScan" | cksum | LC_ALL=C awk '{ print $1 ":" $2 ; }' )" 375398742:5057
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY COORDINATOR SCAN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

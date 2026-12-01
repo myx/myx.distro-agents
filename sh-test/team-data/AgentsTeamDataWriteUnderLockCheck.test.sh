@@ -47,8 +47,8 @@ rigRefuse(){
 [ -f "$rigFn" ] || rigRefuse "the tooling is not at the origin this workspace resolves: $rigFn"
 command -v git > /dev/null || rigRefuse "git is not installed"
 command -v ps > /dev/null || rigRefuse "ps is not on PATH"
-rigRealGit="$( command -v git )"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigRealGit="$( rigRealToolPath git )" || rigRefuse "no git on PATH"
 . "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 ## And every thread a scene of this rig starts, the store's commit thread among them, ended before the rig goes.
 . "$rigPkg/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends threads is missing from the package"

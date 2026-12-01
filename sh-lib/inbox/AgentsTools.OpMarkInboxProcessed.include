@@ -20,14 +20,21 @@
 			set +e ; return 1
 		fi
 		if [ -z "$memberName" ] || [ -z "$itemName" ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --mark-inbox-processed: syntax is [--team-member <team-member>] <item-filename> [--include-processed] [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
+			echo "⛔ ERROR: $MDSC_CMD --mark-inbox-processed: syntax is [--team-member <team-member>] <item-filename> [--include-processed] [--header:<upsert|append|remove>:name[:value]]... [--reason <text>] [--upsert-from-stdin|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 			set +e ; return 1
 		fi
-		local passthrough=()
+		local passthrough=() markReason=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--header:*|--upsert-from-stdin|--edit-script-from-stdin:*|--edit-patch-from-stdin|--include-processed)
 					passthrough+=( "$1" ) ; shift
+				;;
+				--reason)
+					if [ -z "${2:-}" ] || [ "$2" != "${2//$'\n'/}" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --mark-inbox-processed: --reason takes the reason in one line of words -- nothing was done" >&2
+						set +e ; return 1
+					fi
+					markReason="$2" ; shift 2
 				;;
 				*)
 					echo "⛔ ERROR: $MDSC_CMD --mark-inbox-processed: invalid option: $1 -- this op marks an item in <team-member>'s own inbox processed, nothing else" >&2
@@ -54,6 +61,23 @@
 		fi
 		[ "$repairedName" = "$itemName" ] || echo "# $MDSC_CMD: mark-inbox-processed: $itemName was a stray, renamed to $repairedName" >&2
 		itemName="$repairedName"
+		## An inquiry leaves the inbox answered, placed on a board item that names it, or with a stated reason (AgentsTools.InquiryClose.include).
+		case "$itemName" in
+			inquiry-*)
+				type AgentsToolsInquiryMayClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InquiryClose.include"
+				if ! AgentsToolsInquiryMayClose "$memberName" "$itemName" "$markReason" ; then
+					echo "⛔ ERROR: $MDSC_CMD --mark-inbox-processed: $itemName is an inquiry with no answer on record, no board item that names it and no reason -- nothing was moved. Answer it with --answer-inbox-inquiry, or name it on the board item that carries its work and mark it again, or give --reason <text>. An inquiry with no work in it is trashed with --trash-inbox-item." >&2
+					set +e ; return 1
+				fi
+				[ -z "$markReason" ] || passthrough+=( "--header:upsert:status:closed with a reason: $markReason" )
+			;;
+			*)
+				if [ -n "$markReason" ] ; then
+					echo "⛔ ERROR: $MDSC_CMD --mark-inbox-processed: --reason is for an inquiry, and $itemName is not one -- nothing was moved" >&2
+					set +e ; return 1
+				fi
+			;;
+		esac
 		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		DistroAgentsTools --intern-op-inbox-to-processed "$memberName" "$itemName" \
 			--context --mark-inbox-processed \

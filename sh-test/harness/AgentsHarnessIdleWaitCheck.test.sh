@@ -27,6 +27,13 @@
 ##  11. a message for the run in its session thread, with the wake marker its sender writes, wakes the idle-wait at once (within 5 s)
 ##  12. a duty's dispatch holds no scan text, so no request holds the scan of the start: not the first, and not the one after a rewind, for the
 ##      init kind and for the count kind
+##  13. the duty sees its scan before the wait starts: where the wait returns on its declared scan alone, in its first poll round, the conversation is
+##      NOT returned. The model is told its wait has not started and is given the lines of the scan that the view it was given lacks. That return
+##      counts as the report given, so the next wait starts from it. A return with another source beside the scan, one in a later poll round, and
+##      the third in a row, return the conversation as before
+##  14. the idle wait decides its own return: the Wait it makes inside leaves no floor-rewind request behind (AgentsHarnessWaitFloorRewind), so a
+##      duty whose last round is at or above half its restart threshold is not rewound a round after a seen return, nor a second time a round
+##      after an ordinary idle arrival. The model's own Wait tool keeps its floor rewind on the same arrival
 ## Offline by construction: no socket, no credential; a call to anything but the model is refused and logged.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -129,7 +136,7 @@ rigToolStream(){ ## canned-stream file, then name and input JSON for each call o
 	local streamFile="$1" streamIndex=0
 	shift
 	{
-		printf 'event: message_start\ndata: {"type":"message_start","message":{"id":"msg_rig1","type":"message","role":"assistant","content":[],"usage":{"input_tokens":100,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}\n\n'
+		printf 'event: message_start\ndata: {"type":"message_start","message":{"id":"msg_rig1","type":"message","role":"assistant","content":[],"usage":{"input_tokens":%s,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}\n\n' "${rigPromptTokens:-100}"
 		while [ $# -ge 2 ] ; do
 			printf 'event: content_block_start\ndata: {"type":"content_block_start","index":%s,"content_block":{"type":"tool_use","id":"toolu_RIG%s","name":"%s","input":{}}}\n\n' "$streamIndex" "$streamIndex" "$1"
 			printf 'event: content_block_delta\ndata: {"type":"content_block_delta","index":%s,"delta":{"type":"input_json_delta","partial_json":"%s"}}\n\n' "$streamIndex" "$( rigEsc "$2" )"
@@ -157,7 +164,7 @@ MDAT_HARNESS_MAX_QUIET_ROUNDS="${MDAT_HARNESS_MAX_QUIET_ROUNDS:-20}" \
 		HARNESS_PROVIDER_NAME="idle-wait rig" HARNESS_SELF_NAME="AgentsHarnessIdleWaitCheck.test.sh" HARNESS_WIRE="AnthropicMessages" HARNESS_CREDENTIAL_NAMES="none" \
 		HARNESS_ENDPOINT="https://harness-idle-wait.invalid/v1/messages" HARNESS_HOST="harness-idle-wait.invalid" HARNESS_EXTRA_HEADERS="anthropic-version: 2023-06-01" \
 		HARNESS_MODEL_LIGHT="rig-light" HARNESS_MODEL_MAIN="rig-main" HARNESS_TOKEN_LIGHT="rig-not-a-credential" HARNESS_TOKEN_MAIN="rig-not-a-credential" \
-		HARNESS_OUTPUT_TOKENS_LIGHT="4101" HARNESS_OUTPUT_TOKENS_MAIN="4202" MDAT_HARNESS_CONTEXT_TOKENS=0 MDAT_HARNESS_MAX_RESTARTS=1 \
+		HARNESS_OUTPUT_TOKENS_LIGHT="4101" HARNESS_OUTPUT_TOKENS_MAIN="4202" MDAT_HARNESS_CONTEXT_TOKENS="${rigContextTokens:-0}" MDAT_HARNESS_MAX_RESTARTS=1 \
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 240 -- bash "$rigHarness" --agent rig-a --access-root "$rigDir" "$@" RIG-TASK-MARKER ${rigTaskExtra:+"$rigTaskExtra"} ) > "$rigDir/out" 2> "$rigDir/err"
 	rigRunStatus=$?
 	[ "$( cat "$rigDir/round" )" != 0 ] || rigRefuse "the harness issued no request at all -- its stderr: $( head -5 "$rigDir/err" )"
@@ -356,7 +363,7 @@ rigAssert "its own answer is the result" "$( cat "$rigDir/out" )" RIG-DONE
 echo "-- 12. the dispatch of a duty holds no scan text, so no rewound request holds the scan of the start --"
 rigScanFile="$rigTmp/scan-of-start.md"
 printf '# Work duty input scan\n\nRIG-SCAN-OF-START-ONE the scan taken when the duty first started\nRIG-SCAN-OF-START-TWO and its second line\n' > "$rigScanFile"
-rigTaskExtra="$( ( export MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" ; . "$rigHere/schedule/AgentsTools.WorkDutyDispatch.include" ; AgentsToolsWorkDutyDispatchVariables rig-spawn rig-spawn '2026-10-26 14:00 UTC' "$rigScanFile" rig-a ) )"
+rigTaskExtra="$( ( export MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" ; unset MDAT_SPAWN_SANDBOX_ROOT ; . "$rigHere/schedule/AgentsTools.WorkDutyDispatch.include" ; AgentsToolsWorkDutyDispatchVariables rig-spawn rig-spawn '2026-10-26 14:00 UTC' "$rigScanFile" rig-a ) )"
 rigFixedLine="scan-result: $rigScanFile -- the current scan of this duty, kept current by the tooling: read its first two hundred lines with Read, once at the start of each cycle"
 rigScene scan-init rigduty
 rigToolStream "$rigDir/res.1" Bash "$( rigOpText 'DISPATCH-O$(printf N)E' --executor-checkpoint-rewind armed --from-stdin )"
@@ -371,6 +378,153 @@ rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
 rigAssert "the count kind: the request after the rewind holds no text of the scan of the start"   "$( rigCount "$rigDir/req.3" RIG-SCAN-OF-START ):$( rigCount "$rigDir/req.3" 'The input scan of this start' )" 0:0
 rigAssert "and holds the task, the file's name and the dispatch"                                   "$( rigCount "$rigDir/req.3" RIG-TASK-MARKER ):$( rigCount "$rigDir/req.3" "$rigFixedLine" ):$( rigCount "$rigDir/req.3" DISPATCH-ONE )" 1:1:1
 rigTaskExtra=""
+
+echo "-- 13. the scan is seen before the wait starts --"
+## The scene is given the report of the scan as the spawner gives it (as in 9), then the rig makes the scan differ from what the session was given: it
+## takes the report's `state-and-lock` line out of the view kept for the session and moves the pointer of the scan, as a cycle's own work changes a scan.
+rigSeedScene(){ ## the spawner's two runs of the scan (the first settles what a first run stores), as in 9
+	local seedPass
+	cp "$rigTmp/tamper.sh" "$rigDir/tamper.sh" 2> /dev/null || :
+	for seedPass in settle given ; do
+		( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
+			MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_AGENT=rig-a RIG_SESSION="$rigSpawn" RIG_OUT="$rigDir/input-scan.md" bash "$rigTmp/spawner-run.sh" ) > "$rigDir/spawner.out" 2> "$rigDir/spawner.err"
+	done
+}
+cat > "$rigTmp/tamper.sh" << 'RIG_TAMPER'
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
+rigViewFile="$( AgentsToolsInputScanViewFile "$1" grooming rig-a )" || exit 1
+[ -f "$rigViewFile" ] || exit 2
+LC_ALL=C grep -v -F 'state-and-lock (routine-grooming)' "$rigViewFile" > "$rigViewFile.rig" ; mv -f "$rigViewFile.rig" "$rigViewFile"
+AgentsToolsSessionChatPointerSet "$1" scan:grooming:rig-a 0-0
+## The scan is read again at the next wait, though its last look is inside its TTL: a cycle of a duty is longer than that.
+rm -f "$MMDAPP/.local/agents/sessions/$1/wait/probed" 2> /dev/null
+## A stored wait holds the report it last returned as the baseline of its source, and a report the same as that is no arrival: the cycle's work made the next one differ.
+rm -f "$MMDAPP/.local/agents/sessions/$1/wait/"base.* 2> /dev/null
+RIG_TAMPER
+rigTamperJson(){ printf '{"cwd":"%s","command":"bash \\"%s/tamper.sh\\" %s"}' "$rigDir" "$rigDir" "$rigSpawn" ; }
+rigNoticeText='Your idle wait has not started'
+
+rigScene seen-first rigduty
+rigSeedScene
+rigToolStream "$rigDir/res.1" Bash "$( rigTamperJson )" Bash "$( rigOp --idle-wait )"
+rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
+rigAssert "a first-round return on the scan alone: two requests, and the conversation is not returned" "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/req.2" 'toolu_RIG0' ):$( rigCount "$rigDir/req.2" 'toolu_RIG1' ):$( rigIn "$( cat "$rigDir/err" )" 'rewound' )" 0:2:2:2:no
+rigAssert "the model is told its wait has not started, and is given the new line"           "$( rigCount "$rigDir/req.2" "$rigNoticeText" ):$( rigIn "$( cat "$rigDir/req.2" )" 'These lines are new' ):$( rigCount "$rigDir/req.2" "$rigArrival" )" 1:yes:1
+rigAssert "the text says what to do with the lines, to call the wait again, and the lines are few"  "$( rigIn "$( cat "$rigDir/req.2" )" 'Act on any that is not your own work' ):$( rigIn "$( cat "$rigDir/req.2" )" 'call your idle wait again' ):$( rigIn "$( cat "$rigDir/req.2" )" 'More new lines' )" yes:yes:no
+rigAssert "no part of it is the return to a checkpoint, and no snapshot is dropped"          "$( rigIn "$( cat "$rigDir/req.2" )" 'returned to its checkpoint' ):$( rigHeld )" no:armed
+rigAssert "that return counts as the report given: the view kept holds the line again, and the pointer is not the rig's" "$( LC_ALL=C grep -c -F "$rigArrival" "$rigWs/.local/agents/sessions/$rigSpawn/scan-view.grooming.rig-a" 2> /dev/null ):$( LC_ALL=C cat "$rigWs/.local/agents/member-pointers/rig-a.pointers" 2> /dev/null | LC_ALL=C grep -c '^scan:grooming:rig-a.0-0$' )" 1:0
+rigAssert "nothing but the model was called"                                                  "$( rigOther )" 0
+
+## The decision alone, on the results of a wait as the Wait tool prints them (AgentsHarnessIdleSeen): which return is a scan seen before the wait starts.
+rigSeenUnit(){ ## poll round, sources arrived on (space-separated), returns in a row so far, `yes` where a view is held, then `ready` or `same` for a report with a ready line or one the view holds whole (optional) -- the exit status, then the first words of the text
+	local unitDir="$rigTmp/seen-unit" unitSource unitReady=""
+	[ "${5:-}" != ready ] || unitReady=$'# ready: 2\n'
+	rm -rf "$unitDir" ; mkdir -p "$unitDir"
+	[ "$4" != yes ] || printf 'old line\n' > "$unitDir/idle.held.grooming"
+	[ -z "${5:-}" ] || printf 'new line of scan:grooming\n' > "$unitDir/idle.held.grooming"
+	[ "${5:-}" != ready ] || printf '# ready: 2\n' >> "$unitDir/idle.held.grooming"
+	{
+		printf 'WAIT-RESULT: RECEIVED\n# member: rig-a\n# sources: scan:grooming\n# waited: 0s of no bound, %s poll round(s) at 1s, baseline: fresh\n' "$1"
+		for unitSource in $2 ; do printf '# arrived on: %s\n# --- what that source holds now follows ---\nnew line of %s\n%s# --- end ---\n' "$unitSource" "$unitSource" "$unitReady" ; done
+		printf 'NEXT: go on\n'
+	} > "$unitDir/result.txt"
+	( export MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="$rigSpawn"
+		harnessScratch="$unitDir" harnessSeenText=""
+		. "$rigHere/session/AgentsTools.InputScanDef.include"
+		. "$rigHere/harness/AgentsHarnessCheckpoint.include"
+		AgentsHarnessReply(){ harnessReply="$2" ; }
+		unitRc=0
+		AgentsHarnessIdleSeen "$( cat "$unitDir/result.txt" )" "$3" > /dev/null 2>&1 || unitRc=$?
+		printf '%s:%s' "$unitRc" "$( printf '%s' "$harnessSeenText" | head -n 1 | cut -c1-30 )" )
+}
+rigAssert "the scan alone, the first round, a view held, none before: seen before the wait starts"   "$( rigSeenUnit 1 scan:grooming 0 yes )" "0:$rigNoticeText"
+rigAssert "the same as the second such return in a row"                                           "$( rigSeenUnit 1 scan:grooming 1 yes )" "0:$rigNoticeText"
+rigAssert "the same as the third in a row: a return as before"                                     "$( rigSeenUnit 1 scan:grooming 2 yes )" "1:"
+rigAssert "the scan and the floor of the session: a return as before"                               "$( rigSeenUnit 1 'scan:grooming chat:rig-spawn-idle' 0 yes )" "1:"
+rigAssert "the scan and an inbox: a return as before"                                              "$( rigSeenUnit 1 'scan:grooming inbox:rig-a' 0 yes )" "1:"
+rigAssert "the scan alone in the second poll round: a return as before"                            "$( rigSeenUnit 2 scan:grooming 0 yes )" "1:"
+rigAssert "the scan alone, no view held before the wait: a return as before"                       "$( rigSeenUnit 1 scan:grooming 0 no )" "1:"
+rigAssert "a report the view holds whole, nothing ready: seen before the wait starts, with no line new" "$( rigSeenUnit 1 scan:grooming 0 yes same )" "0:$rigNoticeText"
+rigAssert "a report that says ready above 0 and holds no line the view lacks: a return as before, at once"  "$( rigSeenUnit 1 scan:grooming 0 yes ready )" "1:"
+rigAssert "the same where two such returns came before: a return as before"                     "$( rigSeenUnit 1 scan:grooming 2 yes ready )" "1:"
+rigAssert "no source arrived on: a return as before"                                               "$( rigSeenUnit 1 '' 0 yes )" "1:"
+
+rigScene seen-late rigduty
+rigSeedScene
+## The scan differs only after the wait has begun: its arrival is in a later poll round, and the wake marker brings that pass forward.
+( rigTries=0 ; until [ -s "$rigStore/session.chat.pointers" ] || [ "$rigTries" -ge 120 ] ; do sleep 1 ; rigTries=$(( rigTries + 1 )) ; done ; sleep 3 ; cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
+	bash "$2/tamper.sh" "$1"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.include"
+	AgentsToolsWakeTouch rig-a magic-coordinator' rig-late "$rigSpawn" "$rigDir" "$rigTmp" ) &
+rigLater=$!
+rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait --wait-timeout 30 )"
+rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
+wait "$rigLater" 2> /dev/null
+rigAssert "a scan arrival in a later poll round: the conversation is returned to armed, as before" "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/req.2" 'toolu_RIG0' ):$( rigIn "$( cat "$rigDir/req.2" )" 'returned to its checkpoint armed' ):$( rigCount "$rigDir/req.2" "$rigNoticeText" ):$( rigCount "$rigDir/req.2" "$rigArrival" )" 0:2:0:yes:0:1
+
+rigScene seen-third rigduty
+rigSeedScene
+rigToolStream "$rigDir/res.1" Bash "$( rigTamperJson )" Bash "$( rigOp --idle-wait )"
+rigToolStream "$rigDir/res.2" Bash "$( rigTamperJson )" Bash "$( rigOp --idle-wait )"
+rigToolStream "$rigDir/res.3" Bash "$( rigTamperJson )" Bash "$( rigOp --idle-wait )"
+rigTextStream "$rigDir/res.4" RIG-DONE ; rigRun
+rigAssert "two returns in a row on the scan: the conversation grows by each, with the text of each"  "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/req.2" "$rigNoticeText" ):$( rigCount "$rigDir/req.3" "$rigNoticeText" )" 0:4:1:2
+rigAssert "the third in a row returns the conversation to armed: the texts of the two are not in it" "$( rigCount "$rigDir/req.4" "$rigNoticeText" ):$( rigIn "$( cat "$rigDir/req.4" )" 'returned to its checkpoint armed' ):$( rigCount "$rigDir/req.4" 'toolu_RIG0' ):$( rigCount "$rigDir/req.4" "$rigArrival" )" 0:yes:0:1
+
+echo "-- 14. the idle wait decides its own return, and leaves no floor rewind behind --"
+## A work-duty (its routine is named so) whose last round is at or above half its restart threshold: the threshold is 20000 tokens, a round of the rig is 10000, and its restart growth bound (8192) keeps the run from restarting; the stream of the rig
+## reports that round, so the gate of AgentsHarnessWaitFloorRewind passes at an arrival on a scan. The last round of each scene is the model's plain
+## reply, which ends the run once the session is dismissed, so the dismissal is made by the model's own call in the round before it.
+rigRoutine work-duty grooming
+rigContextTokens=20000 rigPromptTokens=10000
+cat > "$rigTmp/leftover.sh" << 'RIG_LEFTOVER'
+{ cat "$1/checkpoint.request" 2> /dev/null ; printf 'end-of-request\n' ; } > "$2/leftover.txt"
+{ cat "$1/checkpoint.dispatch" 2> /dev/null ; printf 'end-of-dispatch\n' ; } > "$2/leftover.dispatch"
+RIG_LEFTOVER
+cat > "$rigTmp/dismiss.sh" << 'RIG_DISMISS'
+mkdir -p "$1" ; printf 'rig-boss\n' > "$1/dismissed"
+RIG_DISMISS
+rigScriptJson(){ ## script name -- the Bash call that runs a script of the scene's folder on the scene's store and folder
+	printf '{"cwd":"%s","command":"bash \\"%s/%s\\" \\"%s\\" \\"%s\\""}' "$rigDir" "$rigDir" "$1" "$rigStore" "$rigDir"
+}
+rigDutyScripts(){ cp "$rigTmp/leftover.sh" "$rigTmp/dismiss.sh" "$rigDir/" ; }
+rigFloorText='You returned to your checkpoint at this floor wait'
+rigDiag(){ ## a run that did not end normally names where its stderr stopped, so a failure of the rows below is read from the run
+	[ "$rigRunStatus" = 0 ] || { printf '        the run ended with status %s, the tail of its stderr:\n' "$rigRunStatus" ; tail -n 14 "$rigDir/err" | LC_ALL=C cut -c1-220 | LC_ALL=C sed 's/^/        | /' ; }
+}
+
+rigScene duty-seen work-duty
+rigSeedScene
+rigDutyScripts
+rigToolStream "$rigDir/res.1" Bash "$( rigTamperJson )" Bash "$( rigOp --idle-wait )"
+rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson leftover.sh )" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+rigDiag
+rigAssert "a duty at half its threshold: a seen return, one more round, the run ends in three requests"  "$rigRunStatus:$( cat "$rigDir/round" )" 0:3
+rigAssert "the seen return was a return on the scan: the model was told its wait has not started"     "$( rigCount "$rigDir/req.2" "$rigNoticeText" )" 1
+rigAssert "the wait of the seen return left no rewind request and no dispatch behind it"                "$( rigCount "$rigDir/leftover.txt" 'rewind' ):$( rigCount "$rigDir/leftover.dispatch" 'floor wait' )" 0:0
+rigAssert "one more round later the conversation is still not rewound"                                  "$( rigCount "$rigDir/err" 'to snapshot armed' ):$( rigCount "$rigDir/req.3" 'toolu_RIG0' ):$( rigCount "$rigDir/req.3" "$rigNoticeText" ):$( rigCount "$rigDir/req.3" "$rigFloorText" )" 0:4:1:0
+
+rigScene duty-once work-duty
+rigDutyScripts
+rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait )"
+rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson leftover.sh )" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+rigDiag
+rigAssert "a duty at half its threshold, an ordinary idle arrival: three requests"                        "$rigRunStatus:$( cat "$rigDir/round" )" 0:3
+rigAssert "the idle wait rewound the conversation once, to armed, with the arrival"                      "$( rigIn "$( cat "$rigDir/req.2" )" 'returned to its checkpoint armed' ):$( rigCount "$rigDir/req.2" "$rigArrival" )" yes:1
+rigAssert "it left no rewind request behind, so the round after it makes no second rewind"              "$( rigCount "$rigDir/leftover.txt" 'rewind' ):$( rigCount "$rigDir/err" 'to snapshot armed' ):$( rigCount "$rigDir/req.3" 'toolu_RIG0' ):$( rigCount "$rigDir/req.3" "$rigFloorText" )" 0:1:2:0
+
+rigScene duty-own-wait work-duty
+rigDutyScripts
+rigToolStream "$rigDir/res.1" Wait '{"sources":"scan:grooming"}'
+rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+rigDiag
+rigAssert "control: the model's own Wait tool on the same arrival still returns the duty to its checkpoint at the round's end" "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/err" 'to snapshot armed' ):$( rigCount "$rigDir/req.2" "$rigFloorText" ):$( rigCount "$rigDir/req.2" 'toolu_RIG0' )" 0:3:1:1:0
+rigContextTokens="" rigPromptTokens=""
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS IDLE WAIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

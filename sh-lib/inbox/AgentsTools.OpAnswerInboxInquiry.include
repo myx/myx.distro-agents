@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpAnswerInboxInquiry.include -- the operation `--answer-inbox-inquiry`, sourced by AgentsTools.Member.include with the operation's arguments.
+## One act answers one open inquiry of the calling member's own inbox: the answer is written as one new inquiry into the inbox of the
+## original's sender, and the original is marked processed with a header that names the answer.
+## The answer's name is built from the original's name, so answering the same item again rewrites the one answer.
+## An answer never asks for a reply. Where the original asked for one, the answer is that reply and no second note is filed.
+## The one-subject rule of --upsert-inbox-inquiry is not asked: the answer is written by the inbox writer itself, under its own name.
+		shift
+		local memberName="${1:-}"
+		shift || true
+		local itemName="${1:-}"
+		shift || true
+		local answerText="" answerFile="" answerTextGiven="" answerFileGiven=""
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--text)
+					if [ $# -lt 2 ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: --text takes the words of the answer -- nothing was written" >&2
+						set +e ; return 1
+					fi
+					answerText="$2" ; answerTextGiven=1 ; shift 2
+				;;
+				--from-file)
+					if [ $# -lt 2 ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: --from-file takes the path of the file that holds the answer -- nothing was written" >&2
+						set +e ; return 1
+					fi
+					answerFile="$2" ; answerFileGiven=1 ; shift 2
+				;;
+				--reply|--reply-requested)
+					echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: $1 is not taken: an answer never asks for a reply -- nothing was written" >&2
+					set +e ; return 1
+				;;
+				*)
+					echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: invalid option: $1 -- syntax is [--team-member <member>] <item-filename> (--text <words>|--from-file <path>)" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		if [ -z "$memberName" ] || [ -z "$itemName" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: syntax is [--team-member <member>] <item-filename> (--text <words>|--from-file <path>) -- nothing was written" >&2
+			set +e ; return 1
+		fi
+		AgentsToolsAssertBareName "$memberName" "<member>" answer-inbox-inquiry || { set +e ; return 1 ; }
+		AgentsToolsAssertBareName "$itemName" "<item-filename>" answer-inbox-inquiry || { set +e ; return 1 ; }
+		if [ -n "${MDAT_SPAWN_AGENT:-}" ] && [ "$MDAT_SPAWN_AGENT" != "$memberName" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: this session acts as $MDAT_SPAWN_AGENT, and only its own inbox items are its to answer -- not $memberName's -- nothing was written" >&2
+			set +e ; return 1
+		fi
+		case "$itemName" in
+			inquiry-*.md) ;;
+			*)
+				echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: $itemName is no inquiry-* item, and only an inquiry is answered -- nothing was written" >&2
+				set +e ; return 1
+			;;
+		esac
+		if [ -n "$answerTextGiven" ] && [ -n "$answerFileGiven" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: give the answer with --text <words> or with --from-file <path>, not both -- nothing was written" >&2
+			set +e ; return 1
+		fi
+		if [ -z "$answerTextGiven" ] && [ -z "$answerFileGiven" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: give the answer with --text <words> or --from-file <path> -- nothing was written" >&2
+			set +e ; return 1
+		fi
+		if [ -n "$answerFileGiven" ] ; then
+			if [ ! -f "$answerFile" ] ; then
+				echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: --from-file: file not found: $answerFile -- nothing was written" >&2
+				set +e ; return 1
+			fi
+			answerText="$( cat "$answerFile" )"
+		fi
+		if [ -z "${answerText//[[:space:]]/}" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: the answer is empty -- nothing was written" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+		if ! AgentsToolsTeamMemberDirectory "$memberName" > /dev/null 2>&1 ; then
+			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: no such member skill directory: $memberName -- nothing was written" >&2
+			set +e ; return 1
+		fi
+		## Only an open inquiry is answered: one in incoming/ of the member's own inbox, which a processed or an absent item is not.
+		type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
+		local answerOriginal=""
+		answerOriginal="$( AgentsToolsInboxItemFind "$memberName" "$itemName" no )" || answerOriginal=""
+		if [ -z "$answerOriginal" ] ; then
+			if AgentsToolsInboxItemProcessed "$memberName" "$itemName" ; then
+				echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: $itemName is processed already, and only an open inquiry is answered -- nothing was written" >&2
+			else
+				echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: $itemName is not in $memberName's inbox -- nothing was written" >&2
+			fi
+			set +e ; return 1
+		fi
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+		local answerTo="" answerTitle="" answerName="" answerStem="" answerRefs="" answerOut="" answerRc=0
+		answerTo="$( AgentsToolsFrontmatterKey "$answerOriginal" from )"
+		if [ -z "$answerTo" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: $itemName names no sender in its from header, so no inbox is the answer's -- nothing was written" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsInquiryAnswerName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InquiryClose.include"
+		answerTitle="$( AgentsToolsInquiryTitle "$answerOriginal" "$itemName" )"
+		## The answer's name: the original's own date stays, `answer-` goes in front of its matter, so the same original always gives the same name.
+		answerName="$( AgentsToolsInquiryAnswerName "$itemName" )"
+		answerStem="${answerName%.md}"
+		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+		## The answer is written first, by the one writer of answers. The original is marked only after it is stored, so a failed write leaves the original open.
+		if ! AgentsToolsInquiryAnswerWrite "$memberName" "$itemName" "$answerTo" "$answerTitle" "$answerText" ; then
+			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: the answer $answerName could not be written into $answerTo's inbox -- $itemName is not marked, nothing was done" >&2
+			set +e ; return 1
+		fi
+		echo "# $MDSC_CMD: answer-inbox-inquiry: wrote $answerName into $answerTo's inbox, incoming/" >&2
+		## The original keeps the items it already cites, and gains the answer. Where it asked for a reply, the answer is that reply.
+		answerRefs="$( AgentsToolsInquiryRefsWith "$answerOriginal" "$answerStem" )"
+		answerRc=0
+		answerOut="$( DistroAgentsTools --intern-op-inbox-to-processed "$memberName" "$itemName" --context --answer-inbox-inquiry "--header:upsert:references:$answerRefs" --no-reply-note 2>&1 )" || answerRc=$?
+		if [ "$answerRc" != 0 ] ; then
+			printf '%s\n' "$answerOut" >&2
+			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: the answer $answerName is written, but $itemName could not be marked processed -- call this again, which rewrites the answer, or mark it with --mark-inbox-processed" >&2
+			set +e ; return 1
+		fi
+		printf '%s\n' "$answerOut" | LC_ALL=C grep -v '^# ' >&2 || :
+		echo "# $MDSC_CMD: answer-inbox-inquiry: marked $itemName processed in $memberName's inbox, answered by $answerName" >&2
+		return 0

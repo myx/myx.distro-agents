@@ -7,23 +7,23 @@ type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 
 ## The kinds this build carries, one word per adapter, in the order they are offered to a caller.
-agentsWaitSourceKinds="slack file inbox board ask replies chat checklist scan tagged dms mentions process wake"
-agentsWaitKindEvery="slack:1 file:1 inbox:1 board:1 ask:1 replies:1 chat:1 checklist:1 scan:1 tagged:1 dms:1 mentions:1 process:1 wake:1"
+agentsWaitSourceKinds="slack file inbox inquiries board ask replies chat checklist scan tagged dms mentions process wake"
+agentsWaitKindEvery="slack:1 file:1 inbox:1 inquiries:1 board:1 ask:1 replies:1 chat:1 checklist:1 scan:1 tagged:1 dms:1 mentions:1 process:1 wake:1"
 ## The tick and the slow look: local sources are read every second, and sources that cost a request are read on the slow gap.
-agentsWaitKindLocal="file inbox board process chat replies checklist wake"
+agentsWaitKindLocal="file inbox inquiries board process chat replies checklist wake"
 ## The local kinds minus chat and replies, which still make a real Slack call and need the bound wrapper.
-agentsWaitKindUnbounded="file inbox board process checklist wake"
+agentsWaitKindUnbounded="file inbox inquiries board process checklist wake"
 ## The seconds of the tick, when no interval was named: an arrival in a local source is woken on within it.
 agentsWaitTickSeconds=10
 ## The fallback nap of a wait that is woken by pokes (AgentsToolsWakePoke): the seconds it naps when no interval was named and none of its sources is a file,
 agentsWaitIdleSeconds="${MDAT_WAIT_IDLE_SECONDS:-30}"
 ## Kinds whose rendering holds arrivals only start from an empty baseline, so an arrival already there returns at once.
-agentsWaitKindEmptyBaseline="ask replies chat scan tagged dms mentions inbox"
+agentsWaitKindEmptyBaseline="ask replies chat scan tagged dms mentions inbox inquiries"
 ## The kinds of THE FLOOR every wait holds, the session's own replies and chat: delivered ahead of every other source of a return.
 ## The rest of a floor is its routine's `wait-sources:` (AgentsTools.MemberWaitSources.include).
 agentsWaitKindFloor="replies chat"
 ## Kinds whose rendering is a list of arrivals from a floor, so an item taken away is no arrival.
-agentsWaitKindArrivalsOnly="inbox"
+agentsWaitKindArrivalsOnly="inbox inquiries"
 ## How far a floor may lead this host's clock, in seconds. A floor further ahead is refused before anything is waited on.
 agentsWaitFloorAhead=300
 
@@ -59,7 +59,7 @@ AgentsWaitActivityIdle(){ ## the sources of the wait, as they stand after the fl
 	type AgentsToolsWaitDefaultSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.include"
 	idleDefaults=" slack:magic-team slack:human-owner $( AgentsToolsWaitDefaultSources 2> /dev/null | LC_ALL=C tr '\n' ' ' ) "
 	for idleOne in $1 ; do
-		case "$idleOne" in replies:*|chat:*|dms:*|mentions:*|wake:*|scan:*|tagged:*|inbox:*|board:*|checklist*) continue ;; esac
+		case "$idleOne" in replies:*|chat:*|dms:*|mentions:*|wake:*|scan:*|tagged:*|inbox:*|inquiries:*|board:*|checklist*) continue ;; esac
 		case "$idleDefaults" in *" $idleOne "*) continue ;; esac
 		return 0
 	done
@@ -228,6 +228,7 @@ AgentsWaitProbeFunctionName(){
 		slack) printf 'AgentsWaitProbeSlack' ; return 0 ;;
 		file) printf 'AgentsWaitProbeFile' ; return 0 ;;
 		inbox) printf 'AgentsWaitProbeInbox' ; return 0 ;;
+		inquiries) printf 'AgentsWaitProbeInquiries' ; return 0 ;;
 		board) printf 'AgentsWaitProbeBoard' ; return 0 ;;
 		ask) printf 'AgentsWaitProbeAsk' ; return 0 ;;
 		replies) printf 'AgentsWaitProbeReplies' ; return 0 ;;

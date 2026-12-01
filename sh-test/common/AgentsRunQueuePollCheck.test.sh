@@ -20,7 +20,8 @@ set -u
 rigPackage="${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents"
 rigRunner="$rigPackage/sh-test/AgentsRunTests.sh"
 [ -f "$rigRunner" ] || { echo "⛔ ERROR: no runner at $rigRunner" >&2 ; exit 1 ; }
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsRunQueuePollCheck.XXXXXX" )" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsRunQueuePollCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigFail(){ echo "⛔ FAIL: $1" >&2 ; exit 1 ; }
 

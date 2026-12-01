@@ -1,0 +1,216 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.InquiryClose.include -- how an open inquiry may leave the inbox: answered, placed on a board item that names it, or closed
+## with a stated reason. And how the answer is written and filed, whether a member gives it or a board item's close does.
+## Definitions only, sourced by --answer-inbox-inquiry, by --mark-inbox-processed and by the accept of a board item.
+## An inquiry with none of the three is trashed with --trash-inbox-item, and that operation is not asked.
+##
+
+## The name of the answer to an inquiry, built from the inquiry's name alone, so the same inquiry always has the same answer.
+## The inquiry's own date stays, and `answer-` goes in front of its matter.
+AgentsToolsInquiryAnswerName(){ ## inquiry item name, with .md
+	case "$1" in
+		inquiry-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9]Z-*) printf '%s\n' "${1:0:23}answer-${1:23}" ;;
+		*) printf 'inquiry-answer-%s\n' "${1#inquiry-}" ;;
+	esac
+}
+
+## The title of an inquiry: its first `# ` line after the frontmatter. The item's name without `.md` where it has none.
+AgentsToolsInquiryTitle(){ ## inquiry file, inquiry item name
+	local titleText=""
+	titleText="$( LC_ALL=C awk 'NR == 1 && $0 == "---" { front = 1 ; next ; } front { if ( $0 == "---" ) front = 0 ; next ; } /^# / { print substr( $0, 3 ) ; exit ; }' "$1" 2> /dev/null )" || titleText=""
+	[ -n "$titleText" ] || titleText="${2%.md}"
+	printf '%s\n' "$titleText"
+}
+
+## The `references` an inquiry carries once its answer is recorded on it: what it cites already, and the answer.
+AgentsToolsInquiryRefsWith(){ ## inquiry file, answer name without .md
+	local refsNow="" refsPlain=""
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	refsNow="$( AgentsToolsFrontmatterKey "$1" references )"
+	refsPlain="${refsNow//[[:space:]]/}"
+	case ",$refsPlain," in
+		*",$2,"*) printf '%s\n' "$refsNow" ;;
+		*) printf '%s\n' "${refsNow:+$refsNow, }$2" ;;
+	esac
+}
+
+## The one writer of an answer: it files the answer into the asker's inbox under the name AgentsToolsInquiryAnswerName gives.
+## The answer is an inquiry from the answering member, headed `# Answer: <title>`, holding the text, and citing the inquiry in `references`.
+## It marks nothing. Nothing is printed where it is written. The writer's own lines are printed where it is not, and rc 1 is returned.
+AgentsToolsInquiryAnswerWrite(){ ## answering member, inquiry item name, asker, title, text
+	local writeName="" writeFile="" writeOut="" writeRc=0
+	writeName="$( AgentsToolsInquiryAnswerName "$2" )"
+	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
+	writeFile="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-answer.XXXXXX" 2> /dev/null )" || writeFile=""
+	if [ -z "$writeFile" ] ; then
+		echo "⛔ ERROR: the answer is composed before it is written, and a temp file for it could not be made" >&2
+		return 1
+	fi
+	printf -- '---\ntype: inquiry\nfrom: %s\ndate: %s\nowner: %s\ndocument-contract: inbox-item.inquiry\nreferences: %s\n---\n# Answer: %s\n\n%s\n' \
+		"$1" "$( date '+%Y-%m-%d %H:%M %z' )" "$3" "${2%.md}" "$4" "$5" > "$writeFile" || {
+		rm -f "$writeFile"
+		echo "⛔ ERROR: the answer could not be composed" >&2
+		return 1
+	}
+	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	writeOut="$( DistroAgentsTools --intern-op-member-inbox-upsert "$3" "$writeName" --from-file "$writeFile" --context --answer-inbox-inquiry 2>&1 )" || writeRc=$?
+	rm -f "$writeFile"
+	if [ "$writeRc" != 0 ] ; then
+		printf '%s\n' "$writeOut" >&2
+		return 1
+	fi
+	printf '%s\n' "$writeOut" | LC_ALL=C grep -v '^# ' >&2 || :
+	return 0
+}
+
+## Whether a file names an inquiry, rc 0 where it does. The name, with or without `.md`, must stand as a whole name.
+## It is read in the keys `references`, `follows-up`, `groomed-from` and `from` of the frontmatter, and anywhere in the body.
+## A longer name that begins with it is another name.
+AgentsToolsInquiryNamedIn(){ ## file, inquiry name without .md
+	LC_ALL=C awk -v want="$2" '
+		function hit( text,   at, before, after ) {
+			while ( ( at = index( text, want ) ) > 0 ) {
+				before = ( at == 1 ) ? "" : substr( text, at - 1, 1 )
+				after = substr( text, at + length( want ), 1 )
+				if ( before !~ /[A-Za-z0-9._-]/ && after !~ /[A-Za-z0-9_-]/ ) return 1
+				text = substr( text, at + 1 )
+			}
+			return 0
+		}
+		NR == 1 && $0 == "---" { front = 1 ; next ; }
+		front && $0 == "---" { front = 0 ; next ; }
+		front {
+			key = $0 ; sub( /:.*/, "", key )
+			if ( key == "references" || key == "follows-up" || key == "groomed-from" || key == "from" ) { if ( hit( substr( $0, length( key ) + 2 ) ) ) { found = 1 ; exit ; } }
+			next
+		}
+		{ if ( hit( $0 ) ) { found = 1 ; exit ; } }
+		END { exit ( found ? 0 : 1 ) }
+	' "$1" 2> /dev/null
+}
+
+## The inquiries a file names, the other way round: one name a line, without `.md`, in the places AgentsToolsInquiryNamedIn reads.
+AgentsToolsInquiryNamesIn(){ ## file
+	LC_ALL=C awk '
+		function scan( text,   off, st, len, tok, before ) {
+			off = 0
+			while ( match( substr( text, off + 1 ), /inquiry-[A-Za-z0-9._-]*/ ) ) {
+				st = off + RSTART ; len = RLENGTH
+				tok = substr( text, st, len )
+				before = ( st == 1 ) ? "" : substr( text, st - 1, 1 )
+				off = st + len - 1
+				if ( before ~ /[A-Za-z0-9._-]/ ) continue
+				sub( /\.md$/, "", tok ) ; sub( /[.]+$/, "", tok )
+				if ( tok != "inquiry-" && !( tok in seen ) ) { seen[tok] = 1 ; print tok ; }
+			}
+		}
+		NR == 1 && $0 == "---" { front = 1 ; next ; }
+		front && $0 == "---" { front = 0 ; next ; }
+		front {
+			key = $0 ; sub( /:.*/, "", key )
+			if ( key == "references" || key == "follows-up" || key == "groomed-from" || key == "from" ) scan( substr( $0, length( key ) + 2 ) )
+			next
+		}
+		{ scan( $0 ) }
+	' "$1" 2> /dev/null
+}
+
+## The board item that names an inquiry, in whichever state holds it: its path printed, rc 0. Nothing printed and rc 1 where none does.
+## One search of the files for the name finds the candidates, and only they are read by key.
+AgentsToolsInquiryOnBoard(){ ## inquiry name without .md
+	local boardPaths=() boardHit
+	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	AgentsToolsBoardItemsInto boardPaths "" || return 1
+	[ ${#boardPaths[@]} -gt 0 ] || return 1
+	while IFS= read -r boardHit ; do
+		[ -n "$boardHit" ] || continue
+		if AgentsToolsInquiryNamedIn "$boardHit" "$1" ; then printf '%s\n' "$boardHit" ; return 0 ; fi
+	done < <( LC_ALL=C grep -l -F -e "$1" -- "${boardPaths[@]}" 2> /dev/null )
+	return 1
+}
+
+## Whether an open inquiry may be marked processed, rc 0 where it may. Nothing is moved here.
+## It may where it has its answer on record: the `references` header --answer-inbox-inquiry puts on it.
+## It may where a board item names it, or where a reason is given.
+## An update request may too, since the librarian's queue closes that one.
+AgentsToolsInquiryMayClose(){ ## member, inquiry item name, reason (may be empty)
+	local mayPath="" mayRefs="" mayAnswer="" mayOne=""
+	type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	mayPath="$( AgentsToolsInboxItemFind "$1" "$2" no )" || mayPath=""
+	## Not open here: the operation behind it says what it is, as it always did.
+	[ -n "$mayPath" ] || return 0
+	[ -z "$3" ] || return 0
+	[ -z "$( AgentsToolsFrontmatterKey "$mayPath" update-kind )" ] || return 0
+	mayAnswer="$( AgentsToolsInquiryAnswerName "$2" )"
+	mayRefs="$( AgentsToolsFrontmatterKey "$mayPath" references )"
+	mayRefs="${mayRefs//[[:space:]]/}"
+	case ",$mayRefs," in *",${mayAnswer%.md},"*) return 0 ;; esac
+	## An answer asks for no reply, so its asker marks it freely. It is an item whose name is the answer name of an inquiry its `references` names.
+	for mayOne in ${mayRefs//,/ } ; do
+		case "$mayOne" in
+			inquiry-*) [ "$( AgentsToolsInquiryAnswerName "$mayOne.md" )" != "$2" ] || return 0 ;;
+		esac
+	done
+	AgentsToolsInquiryOnBoard "${2%.md}" > /dev/null && return 0
+	return 1
+}
+
+## The end of a board item: each inquiry the item names is answered to its asker, once, with the item's name, the state it ended in and its resolution.
+## The inquiries are the names the item holds (AgentsToolsInquiryNamesIn), found in the processed/ folder of whichever inbox holds them.
+## An inquiry that is open, that is an update request, that has no sender, or that has its answer on record already, is left as it is.
+## The answer is recorded in the inquiry's `references`. A step that cannot be done prints one line, and the close goes on: this never fails.
+AgentsToolsInquiryNotifyClose(){ ## board item name, with or without .md
+	local closeItem="${1%.md}" closePath="" closeState="" closeNames="" closeName="" closeFile="" closeInbox="" closeAsker="" closeAnswer="" closeStem="" closeRefs="" closeResolution="" closeText="" closeOut="" closeRc=0
+	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	closePath="$( AgentsToolsDecisionsItemPath "$closeItem" )" || return 0
+	closeNames="$( AgentsToolsInquiryNamesIn "$closePath" )"
+	[ -n "$closeNames" ] || return 0
+	closeState="${closePath%/*}" ; closeState="${closeState##*/}"
+	## The resolution is what the item records: the newest Decisions line of kind verdict or resolved, else its `outcome` header,
+	## else its `execution-receipt` where that is evidence and not the plain stamp of a move into processed.
+	closeResolution="$( AgentsToolsDecisionsLines "$closePath" 30 | LC_ALL=C awk '{ at = index( $0, " verdict: " ) ; skip = 10 ; if ( ! at ) { at = index( $0, " resolved: " ) ; skip = 11 ; } if ( at ) { text = substr( $0, at + skip ) ; sub( / \([^()]*\)$/, "", text ) ; print text ; exit ; } }' )"
+	[ -n "$closeResolution" ] || closeResolution="$( AgentsToolsFrontmatterKey "$closePath" outcome )"
+	if [ -z "$closeResolution" ] ; then
+		closeRefs="$( AgentsToolsFrontmatterKey "$closePath" execution-receipt )"
+		case "$closeRefs" in ''|processed:[0-9][0-9][0-9][0-9]-*) ;; *) closeResolution="$closeRefs" ;; esac
+	fi
+	closeText="$( printf 'Board item: %s\nState: %s\nResolution: %s' "$closeItem" "$closeState" "${closeResolution:-not recorded on the item}" )"
+	while IFS= read -r closeName ; do
+		[ -n "$closeName" ] || continue
+		for closeFile in "$MDAT_DATA_ROOT"/inboxes/*/processed/"$closeName.md" ; do
+			[ -f "$closeFile" ] || continue
+			[ -z "$( AgentsToolsFrontmatterKey "$closeFile" update-kind )" ] || continue
+			closeInbox="${closeFile%/processed/*}" ; closeInbox="${closeInbox##*/}"
+			closeAsker="$( AgentsToolsFrontmatterKey "$closeFile" from )"
+			if [ -z "$closeAsker" ] ; then
+				echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: $closeName names no sender in its from header, so its asker is not told of the close of $closeItem -- the close goes on" >&2
+				continue
+			fi
+			closeAnswer="$( AgentsToolsInquiryAnswerName "$closeName.md" )"
+			closeStem="${closeAnswer%.md}"
+			closeRefs="$( AgentsToolsFrontmatterKey "$closeFile" references )"
+			case ",${closeRefs//[[:space:]]/}," in *",$closeStem,"*) continue ;; esac
+			if ! closeOut="$( AgentsToolsInquiryAnswerWrite "$closeInbox" "$closeName.md" "$closeAsker" "$( AgentsToolsInquiryTitle "$closeFile" "$closeName.md" )" "$closeText" 2>&1 )" ; then
+				printf '%s\n' "$closeOut" >&2
+				echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the answer to $closeName.md could not be written into $closeAsker's inbox, so its asker is not told of the close of $closeItem -- the close goes on" >&2
+				continue
+			fi
+			closeRc=0
+			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			closeOut="$( DistroAgentsTools --intern-op-inbox-to-processed "$closeInbox" "$closeName.md" --include-processed --context --answer-inbox-inquiry "--header:upsert:references:$( AgentsToolsInquiryRefsWith "$closeFile" "$closeStem" )" --no-reply-note 2>&1 )" || closeRc=$?
+			if [ "$closeRc" != 0 ] ; then
+				printf '%s\n' "$closeOut" >&2
+				echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the answer $closeAnswer is written into $closeAsker's inbox, but $closeName.md could not record it -- the close goes on" >&2
+				continue
+			fi
+			echo "# ${MDSC_CMD:-DistroAgentsTools}: inquiry-close: $closeItem ended in $closeState, so $closeAnswer answers $closeName.md into $closeAsker's inbox" >&2
+		done
+	done <<< "$closeNames"
+	return 0
+}

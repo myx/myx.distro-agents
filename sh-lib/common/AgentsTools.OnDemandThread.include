@@ -272,7 +272,7 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	local serveFolder="${1:-}" serveIdle="${2:-60}" serveHandler="${3:-}" serveTick="${4:--}" serveOnce="${5:-no}"
 	local serveEnd="" servePid="" serveMe="" serveHolder="" serveTook="" serveLine="" serveSplit="" serveLeave=""
-	local serveLoops=0 serveLast=0 serveFields=() serveReply="" serveRc=0 serveCode=""
+	local serveTestAt="$SECONDS" serveLast=0 serveFields=() serveReply="" serveRc=0 serveCode=""
 	if [ -z "$serveFolder" ] || [ -z "$serveHandler" ] ; then
 		printf '⛔ ERROR: the thread needs a folder and a handler\n' >&2
 		return 1
@@ -381,23 +381,21 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 		set +e +u
 		[ -z "$serveEnd" ] || { serveLeave="it was ended by $serveEnd" ; break ; }
 		[ "$(( SECONDS - serveLast ))" -lt "$serveIdle" ] || { serveLeave="no request came for ${serveIdle}s" ; break ; }
-		serveLoops=$(( serveLoops + 1 ))
 		## THE LOCK IS READ EVERY LOOP, one shell read of a one-line file: a loop is one tick, and a tick under load is minutes, so a
 		## thread whose folder went with its rig (a check's rig, a stopped workspace) ends at its next tick, not thirty ticks on.
 		serveHolder=""
 		{ IFS= read -r serveHolder < "$serveFolder/thread.lock" || [ -n "$serveHolder" ] ; } 2> /dev/null || serveHolder=""
 		[ "$serveHolder" = "$serveMe" ] || { serveLeave="its folder or its lock is gone" ; serveMe="" ; break ; }
-		if [ "$(( serveLoops % 30 ))" = 0 ] ; then
+		## The log bound and the code test every 30 s.
+		if [ "$(( SECONDS - serveTestAt ))" -ge 30 ] ; then
+			serveTestAt="$SECONDS"
 			if AgentsToolsThreadLogBound "$serveFolder/thread.log" > /dev/null 2>&1 ; then
 				exec < /dev/null >> "$serveFolder/thread.log" 2>&1
 			fi
-			## A THREAD RUNS THE CODE IT LOADED AT ITS START, for hours: the files the starter named in agentsOnDemandCodeFiles are the ones
-			## whose change must reach it. One newer than its lock (written when it took it) ends the thread, and the next ask starts one
-			## on the current code. The test is the shell's own, no process a tick.
-			for serveCode in ${agentsOnDemandCodeFiles:-} ; do
-				[ "$serveCode" -nt "$serveFolder/thread.lock" ] || continue
-				serveLeave="its code changed: ${serveCode##*/}" ; break 2
-			done
+			## A THREAD RUNS THE CODE IT LOADED AT ITS START, for hours: every include of its package, its dispatcher script and the files the
+			## starter named in agentsOnDemandCodeFiles are the ones whose change must reach it. One newer than its lock (written when it took it)
+			## ends the thread, and the next ask starts one on the current code.
+			! AgentsToolsThreadCodeChanged serveCode "$serveFolder/thread.lock" ${agentsOnDemandCodeFiles:-} || { serveLeave="its code changed: $serveCode" ; break ; }
 		fi
 	done
 	trap - EXIT

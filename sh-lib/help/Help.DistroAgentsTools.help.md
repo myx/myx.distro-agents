@@ -127,12 +127,13 @@
 📘 syntax: DistroAgentsTools.fn.sh --librarian-inbox-to-processed [--team-member <team-member>] <item-filename> [--include-processed] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--edit-script-from-stdin:<py|awk>]
 📘 syntax: DistroAgentsItems.fn.sh --upsert-inbox-note [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]
 📘 syntax: DistroAgentsItems.fn.sh --upsert-inbox-inquiry <target-member> <item-filename> [--from-member <member>] [--include-processed] [--from-reflection <reflection-file>] [--from-comment <service>:<page-or-file>:<comment-id>] [--reply] [--from-file <path>|--upsert-from-slots]
+📘 syntax: DistroAgentsItems.fn.sh --answer-inbox-inquiry [--team-member <member>] <item-filename> (--text <words>|--from-file <path>)
 📘 syntax: DistroAgentsItems.fn.sh --upsert-inbox-reflection [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]
 📘 syntax: DistroAgentsSession.fn.sh --append-transcript [--team-member <team-member>] [--of-session <session-id>] [--speaker <speaker-name>] [--timestamp <ISO-UTC-date-time>] (--message <verbatim-text>|--from-stdin|--from-file <path>) [--transcript-name <transcript-file-name>] [--create]
 📘 syntax: DistroAgentsItems.fn.sh --get-inbox-item [--team-member <member>] <item-filename> [--include-processed] [--start-line <N> --end-line <N>]
 📘 syntax: DistroAgentsItems.fn.sh --trash-inbox-item [--team-member <member>] <item-filename> [--exclude-incoming]
 📘 syntax: DistroAgentsItems.fn.sh --trash-board-item [--team-member <member>] <item-filename> --from-state:<state>
-📘 syntax: DistroAgentsItems.fn.sh --mark-inbox-processed [--team-member <team-member>] <item-filename> [--include-processed] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]
+📘 syntax: DistroAgentsItems.fn.sh --mark-inbox-processed [--team-member <team-member>] <item-filename> [--include-processed] [--reason <text>] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]
 📘 syntax: DistroAgentsItems.fn.sh --get-audit-item [--team-member <team-member>] <document-name> [--start-line <N> --end-line <N>]
 📘 syntax: DistroAgentsItems.fn.sh --get-vault-item [--team-member <team-member>] <item-name> [--start-line <N> --end-line <N>]
 📘 syntax: DistroAgentsItems.fn.sh --upsert-vault-item [--team-member <team-member>] <item-name> [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--from-file <path>|--upsert-from-stdin]
@@ -2463,7 +2464,7 @@
 			plain re-mark succeeds as a no-op; an edit needs
 			`--include-processed`.
 
-		--mark-inbox-processed [--team-member <team-member>] <item-filename> [--include-processed] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--edit-script-from-stdin:<py|awk>]
+		--mark-inbox-processed [--team-member <team-member>] <item-filename> [--include-processed] [--reason <text>] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--edit-script-from-stdin:<py|awk>]
 			Marks one of `<team-member>`'s OWN inbox items handled:
 			`processed-at` stamped, and the item moved to `processed/`,
 			exactly as
@@ -2529,6 +2530,10 @@
 			shows it, and a spawn is given it in its brief), `no` an
 			ordinary one. The rest of the content is as given; to change
 			the header alone give `--edit-patch-from-stdin` with `[]`.
+
+		--answer-inbox-inquiry [--team-member <member>] <item-filename> (--text <words>|--from-file <path>)
+			Answers one open inquiry of the member's own inbox in one act: writes the answer as one new inquiry into the inbox
+			of the member the inquiry is from, and marks the inquiry processed. Its manual is `Help.DistroAgentsItems.help.md`.
 
 		--upsert-inbox-inquiry <target-member> <item-filename> [--from-member <member>] [--include-processed] [--from-reflection <reflection-file>] [--from-comment <service>:<page-or-file>:<comment-id>] [--reply] [--from-file <path>|--upsert-from-slots]
 			Passes an inquiry into a member's own inbox -- the standard
@@ -5869,7 +5874,9 @@
 			`file:<absolute-path>` on a local path (file or dir)
 			-- an absent path is a state, not a failure;
 			`inbox:<member>` on that member's own inbox, which
-			must be the caller's own; `board:<state>` on one
+			must be the caller's own; `inquiries:<member>` on the
+			`inquiry-*` items of that inbox alone, which must be
+			the caller's own too; `board:<state>` on one
 			board state (backlog, pending, running, review,
 			blocked, parked, processed, archived or retained);
 			`board:<item name>` on one board item, wherever it

@@ -344,6 +344,11 @@ AgentsToolsManagerTeamMemberReadRows(){ ## the operation as it was called, membe
 		{ bulletOut() ; }
 		END { bulletOut() ; }
 	' "$readFile" 2> /dev/null )" || readBullets=""
+	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	readGrants="$( DistroAgentsTools --list-permissions --member "$readMember" )" || {
+		echo "⛔ ERROR: $MDSC_CMD $readOp: the grants of $readMember could not be listed -- nothing is shown" >&2
+		return 1
+	}
 	## THE SESSIONS ARE THOSE IT HAS A RUN IN, AND THOSE ITS GRANTS NAME: a grant of a session is shown with the state of that session, and this read
 	## already carries the list of sessions.
 	readGrantSessions="$( printf '%s\n' "$readGrants" | LC_ALL=C awk -F'\t' 'match( $0, /session [^ ]+ (ends|runs)/ ) { held = substr( $0, RSTART + 8 ) ; sub( / .*/, "", held ) ; print held ; }' )" || readGrantSessions=""
@@ -364,11 +369,6 @@ AgentsToolsManagerTeamMemberReadRows(){ ## the operation as it was called, membe
 			}
 		}
 	' )" || readSessions=""
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	readGrants="$( DistroAgentsTools --list-permissions --member "$readMember" )" || {
-		echo "⛔ ERROR: $MDSC_CMD $readOp: the grants of $readMember could not be listed -- nothing is shown" >&2
-		return 1
-	}
 	readGrants="$( printf '%s\n' "$readGrants" | LC_ALL=C awk -F'\t' -v OFS='\t' 'NF { for ( fieldAt = 1 ; fieldAt <= NF ; fieldAt++ ) { gsub( /[ ]+/, "_", $fieldAt ) ; if ( $fieldAt == "" ) { $fieldAt = "-" ; } ; } print "grant", $0 ; }' )" || readGrants=""
 	readSettings="$( AgentsToolsManagerTeamMemberSettingRows "$readMember" "$placedSetUp" )" || {
 		echo "⛔ ERROR: $MDSC_CMD $readOp: the settings of $readMember could not be read -- nothing is shown" >&2

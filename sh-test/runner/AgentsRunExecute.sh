@@ -866,6 +866,32 @@ AgentsRunOneTest(){ ## test name, timeout seconds -- one task line of the run li
 	rm -f "$runDir/$oneName.started.limit"
 	printf 'rc=%s\nseconds=%s\nlast=%s\n' "$oneRc" "$(( oneEnd - oneStart ))" "$oneLast" > "$runDir/$oneName.receipt"
 	[ -z "$oneEnded" ] || printf 'ended-by=time-limit\n' >> "$runDir/$oneName.receipt"
+	## A CHECK LEAVES NO TOOLING THREAD RUNNING IN ITS RIGS, passed or failed: a thread a rig command started detaches into its own process
+	## group, out of the leak report's reach. Its lock, any file named lock or thread.lock, names it as `<pid> <start>`, and it is signalled only while that pid is still the
+	## process that wrote the lock. The start is read as AgentsToolsRunProcessesBegan reads it: a runner copied alone into a rig has no sh-lib.
+	if [ -s "$runDir/$oneName.rigs" ] ; then
+		local reapRig reapLock reapHeld reapPid reapKind reapKinds="" reapCount=0 reapTries
+		while IFS= read -r reapRig ; do
+			case "$reapRig" in "${MMDAPP%/}/.local/agents/scratch/sh-test/"?*) ;; *) continue ;; esac
+			[ -d "$reapRig" ] || continue
+			while IFS= read -r reapLock ; do
+				reapHeld="" ; { IFS= read -r reapHeld < "$reapLock" || [ -n "$reapHeld" ] ; } 2> /dev/null || reapHeld=""
+				reapPid="${reapHeld%% *}"
+				case "$reapPid" in ''|*[!0123456789]*) continue ;; esac
+				[ "$( LC_ALL=C ps -o pid=,stat=,lstart= -p "$reapPid" 2> /dev/null | LC_ALL=C awk 'NF > 2 && $2 !~ /^Z/ { beganPid = $1 ; $1 = "" ; $2 = "" ; sub( /^ +/, "" ) ; gsub( / +/, "_" ) ; print beganPid, $0 ; }' )" = "$reapHeld" ] || continue
+				kill -TERM "$reapPid" 2> /dev/null || continue
+				reapTries=0
+				while [ "$reapTries" -lt 20 ] && [ "$( LC_ALL=C ps -o pid=,stat=,lstart= -p "$reapPid" 2> /dev/null | LC_ALL=C awk 'NF > 2 && $2 !~ /^Z/ { beganPid = $1 ; $1 = "" ; $2 = "" ; sub( /^ +/, "" ) ; gsub( / +/, "_" ) ; print beganPid, $0 ; }' )" = "$reapHeld" ] ; do
+					sleep 0.1 ; reapTries=$(( reapTries + 1 ))
+				done
+				[ "$reapTries" -lt 20 ] || kill -KILL "$reapPid" 2> /dev/null || :
+				reapCount=$(( reapCount + 1 ))
+				case "$reapLock" in */.local/agents/comms/lock) reapKind=comms-reader ;; */control/lock) reapKind=session-control ;; *) reapKind="${reapLock%/*}" ; reapKind="${reapKind##*/}" ;; esac
+				case ", $reapKinds, " in *", $reapKind, "*) ;; *) reapKinds="${reapKinds:+$reapKinds, }$reapKind" ;; esac
+			done < <( find "$reapRig" \( -name lock -o -name thread.lock \) -type f 2> /dev/null )
+		done < "$runDir/$oneName.rigs"
+		[ "$reapCount" = 0 ] || echo "# AgentsRunTests.sh: ended $reapCount thread(s) the check left in its rigs: $reapKinds" >&2
+	fi
 	if [ "$oneRc" = 0 ] ; then
 		## A PASSED CHECK LEAVES NO RIG BEHIND: the rigs it listed itself (MDAT_SUITE_RIG_LIST) are removed, unless a live process still names
 		## one. A tree named after the check is no proof of its own: a copy of the same check in another lane of this workspace makes the
@@ -890,12 +916,17 @@ AgentsRunOneTest(){ ## test name, timeout seconds -- one task line of the run li
 ## check started by hand waits behind every ticket ahead of it, and a run only where no lane is free for it. With no ticket behind
 ## this run, the common case at a boundary, it is one glob of the line and no process.
 AgentsRunYieldWaiters(){
-	local yieldFile yieldKey yieldValue yieldSession yieldPid yieldKind yieldWon yieldHolders="" yieldFree=""
+	local yieldFile yieldKey yieldValue yieldSession yieldPid yieldKind yieldWon yieldHolders="" yieldFree="" yieldTier yieldOwnTier=""
 	runYieldWaiters=""
 	[ -n "$runTicket" ] && [ -n "$runLaneMine" ] || return 0
+	## A HIGHER TIER IS SERVED FIRST AT EVERY BOUNDARY TOO: a run yields only to a ticket of its own tier. Every ticket behind a tiered
+	## run is of its tier or below, and one below waits until that run has ended, as it waited at the start (A HIGHER TIER IS SERVED FIRST).
+	case "$runTicket" in 0[abc]-*) yieldOwnTier="${runTicket%%-*}" ;; esac
 	for yieldFile in "$runQueueDir"/*.ticket ; do
 		[ -f "$yieldFile" ] || continue
 		[ "${yieldFile##*/}" \> "$runTicket" ] || continue
+		yieldTier="" ; case "${yieldFile##*/}" in 0[abc]-*) yieldTier="${yieldFile##*/}" ; yieldTier="${yieldTier%%-*}" ;; esac
+		[ "$yieldTier" = "$yieldOwnTier" ] || continue
 		[ ! -f "$yieldFile.yield" ] || continue
 		yieldSession="" yieldPid="" yieldKind="" yieldWon=""
 		while IFS='=' read -r yieldKey yieldValue ; do

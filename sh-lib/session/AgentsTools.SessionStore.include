@@ -146,16 +146,25 @@ AgentsSessionKnown(){ ## session
 }
 
 AgentsSessionRunRecordInto(){ ## variable, run id, workspace (default MMDAPP)
-	local recordOne="" recordWs="${3:-${MMDAPP:-/nonexistent}}" recordLine recordSaid
+	local recordOne="" recordWs="${3:-${MMDAPP:-/nonexistent}}" recordLine recordSaid recordPass
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	for recordOne in "${recordWs%/}/$agentsSpawnedStoreLeaf/$2/$2.spawn.md" "${recordWs%/}/$agentsSpawnedStoreLeaf"/*/"$2.spawn.md" ; do
-		[ -f "$recordOne" ] || continue
-		recordSaid=""
-		while IFS= read -r recordLine ; do
-			case "$recordLine" in 'spawn-id: '*) recordSaid="${recordLine#spawn-id: }" ; break ;; '# '*) break ;; esac
-		done < "$recordOne"
-		case "$recordSaid" in ''|"$2") printf -v "$1" '%s' "$recordOne" ; return 0 ;; esac
+	## THE RUN'S OWN FOLDER FIRST, every folder of the store only where it holds no record of the run: a `for` list is expanded whole
+	## before its first turn, so a glob beside the exact path read the whole store on every call.
+	for recordPass in own all ; do
+		if [ "$recordPass" = own ] ; then
+			set -- "$1" "$2" "${recordWs%/}/$agentsSpawnedStoreLeaf/$2/$2.spawn.md"
+		else
+			set -- "$1" "$2" "${recordWs%/}/$agentsSpawnedStoreLeaf"/*/"$2.spawn.md"
+		fi
+		for recordOne in "${@:3}" ; do
+			[ -f "$recordOne" ] || continue
+			recordSaid=""
+			while IFS= read -r recordLine ; do
+				case "$recordLine" in 'spawn-id: '*) recordSaid="${recordLine#spawn-id: }" ; break ;; '# '*) break ;; esac
+			done < "$recordOne"
+			case "$recordSaid" in ''|"$2") printf -v "$1" '%s' "$recordOne" ; return 0 ;; esac
+		done
 	done
 	return 1
 }

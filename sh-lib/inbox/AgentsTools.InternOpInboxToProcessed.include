@@ -88,6 +88,8 @@ case "$1" in
 		local headerOps=""
 		## Split inbox: whether a processed item is seen too (AgentsTools.InboxPlace.include).
 		local includeProcessed="no"
+		## --no-reply-note: the mark files no outcome note. --answer-inbox-inquiry gives it, since its answer is the reply.
+		local noReplyNote="no"
 
 		while [ $# -gt 0 ] ; do
 			case "$1" in
@@ -163,6 +165,10 @@ case "$1" in
 					includeProcessed="yes"
 					shift
 				;;
+				--no-reply-note)
+					noReplyNote="yes"
+					shift
+				;;
 				*)
 					echo "$MDSC_CMD: inbox-to-processed: ⛔ ERROR: invalid option: $1" >&2
 					set +e ; return 1
@@ -218,6 +224,7 @@ case "$1" in
 		replyWanted="$( AgentsToolsFrontmatterKey "$sourcePath" reply-requested )"
 		replyFrom="$( AgentsToolsFrontmatterKey "$sourcePath" from )"
 		replyKind="$( AgentsToolsFrontmatterKey "$sourcePath" update-kind )"
+		[ "$noReplyNote" != yes ] || replyWanted=""
 
 		## Already marked: the item keeps its original processed-at (it is the GC's
 		## retention clock), and a plain re-mark is a successful no-op -- no write,

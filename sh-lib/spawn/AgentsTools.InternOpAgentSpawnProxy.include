@@ -1933,6 +1933,9 @@ case "$1" in
 		if [ -z "$spawnLaunched" ] && [ "$spawnLaunchRc" != "0" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-agent-spawn-proxy: $callerName was not started: no agent CLI was launched, so its session ran nothing and nothing will hand back. Its console ended rc=$spawnLaunchRc. What it reported follows, from $outputFile:" >&2
 			{ LC_ALL=C tail -n 20 "$outputFile" 2> /dev/null || : ; } >&2
+			## A START THAT DIED IS AN END TOO: its record is closed here rather than left claiming a live run, and
+			## every item that named it stops waiting on it in this same pass.
+			AgentsToolsSpawnProxyCloseSandbox "$sandboxTracking" failed "$spawnLaunchRc" "no agent CLI was launched" || :
 			set +e ; return 1
 		fi
 		echo "RECEIPT_ID=$receiptId"

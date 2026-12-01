@@ -315,11 +315,12 @@ AgentsHarnessWaitCheckListDue(){
 ## The mark `handback.given`, in the same folder, is written by a delivered handback and cleared by a Wait that delivers an arrival:
 ## it is the whole of "has handed back since its last arrival", one local file, and a work duty needs none of it.
 ## A PENDING ITEM DUE LATER HOLDS NOTHING HERE: it is no work before its due time (AgentsSessionChecklistDeferredDrop). It is still counted by the close and the handback.
+## THE LIST'S OWN WAIT ITEM HOLDS NOTHING HERE, PENDING OR IN PROGRESS: it is this very call (AgentsSessionChecklistLineNamesWait), so it is neither counted nor carried. A wait item a parent set still holds.
 AgentsHarnessWaitCheckListIdle(){ ## the sources the call itself named, its mode
 	type AgentsHarnessCheckListOpenItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 	type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	local idleOwn="$1" idleModeArg="$2" idleOpen="" idleRc=0 idleCount=0 idleItem=""
-	local idleFolder="" idleGiven="" idleActive=0 idleDuty=""
+	local idleFolder="" idleGiven="" idleActive=0 idleDuty="" idleKept="" idleWaitActive=0 idleWaitState=0
 	case "$idleModeArg" in default|continue) ;; *) return 0 ;; esac
 	if [ -n "$idleOwn" ] || [ "$idleModeArg" = continue ] ; then
 		AgentsHarnessWorkDuty || return 0
@@ -330,6 +331,22 @@ AgentsHarnessWaitCheckListIdle(){ ## the sources the call itself named, its mode
 	## A pending item due later is no work yet: it holds no idle Wait, and the list still shows it.
 	type AgentsSessionChecklistDeferredDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
 	AgentsSessionChecklistDeferredDrop idleOpen "$idleOpen"
+	## The list's own wait item is no open work, in either state, and an in-progress one is taken off the count below too.
+	type AgentsHarnessCheckListLineState > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
+	while IFS= read -r idleItem ; do
+		if AgentsSessionChecklistLineNamesWait "$idleItem" ; then
+			case "$idleItem" in
+				*' [parent]') ;;
+				*)
+					idleWaitState=0 ; AgentsHarnessCheckListLineState "$idleItem" || idleWaitState=$?
+					[ "$idleWaitState" != "1" ] || idleWaitActive=$(( idleWaitActive + 1 ))
+					continue
+				;;
+			esac
+		fi
+		idleKept="$idleKept$idleItem"$'\n'
+	done <<< "$idleOpen"
+	idleOpen="${idleKept%$'\n'}"
 	## THE PENDING ITEMS ARE THE ONES RETURNED AND COUNTED: an item in progress is work still owed, so it holds the Wait as a pending
 	## one does, but it is counted apart below and never carried as a line (the open-items reader gives both).
 	local idlePending="" idleWorked=0
@@ -350,6 +367,8 @@ AgentsHarnessWaitCheckListIdle(){ ## the sources the call itself named, its mode
 	fi
 	idleActive="$( AgentsHarnessCheckListCounts )" ; idleActive="${idleActive##* }"
 	case "$idleActive" in ''|*[!0123456789]*) idleActive=0 ;; esac
+	idleActive=$(( idleActive - idleWaitActive ))
+	[ "$idleActive" -ge 0 ] || idleActive=0
 	if [ "$idleActive" != "0" ] ; then
 		printf 'CHECKLIST: %s pending, %s in progress. Finish or close them before you wait for DISMISSED.\n%s' "$idleCount" "$idleActive" "$idleOpen"
 	else
@@ -418,7 +437,7 @@ AgentsHarnessWaitFloorRewind(){ ## the sources the Wait named, the wait result f
 	[ -n "${fwArrived// /}" ] || return 0
 	for fwSource in $fwArrived ; do
 		case "$fwSource" in
-			ask:*|inbox:*|scan:*|chat:*|floor|board:*) ;;
+			ask:*|inbox:*|inquiries:*|scan:*|chat:*|floor|board:*) ;;
 			*) return 0 ;;
 		esac
 	done
@@ -745,7 +764,8 @@ AgentsHarnessToolWait(){
 	[ "$waitTool" = "true" ] || return 0
 	## An asked question's wait item that arrived is taken into its record here, as the asking call would.
 	[ "$( head -1 "$harnessScratch/wait.out" )" != "WAIT-RESULT: RECEIVED" ] || AgentsHarnessWaitAskResolve "$harnessScratch/wait.out"
-	[ "$( head -1 "$harnessScratch/wait.out" )" != "WAIT-RESULT: RECEIVED" ] || AgentsHarnessWaitFloorRewind "$toolSources" "$harnessScratch/wait.out"
+	## The idle wait makes this wait itself and decides its own return (AgentsHarnessIdleWait sets harnessIdleOwnWait for that one call), so it leaves no floor rewind behind.
+	[ "$( head -1 "$harnessScratch/wait.out" )" != "WAIT-RESULT: RECEIVED" ] || [ -n "${harnessIdleOwnWait:-}" ] || AgentsHarnessWaitFloorRewind "$toolSources" "$harnessScratch/wait.out"
 	case "$( head -1 "$harnessScratch/wait.out" )" in
 		"WAIT-RESULT: RECEIVED")
 			## An arrival is the moment a member is about to act on something new: the list's own line comes with it, and the

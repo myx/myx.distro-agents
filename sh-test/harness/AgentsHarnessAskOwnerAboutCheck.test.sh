@@ -6,8 +6,11 @@
 ## plain title of the task it works on, and the system it concerns -- and left out whole where
 ## those records name neither; the plain-words refusal of a question carrying a file path, a
 ## file name with a line, a code token in backticks, an internal id or a bare uuid, for every
-## ask kind and every addressee, with the same detail in the context accepted; and the request
-## an authority check posts, which says in words what it allows and about what.
+## ask kind and every addressee, with the same detail in the context accepted for a member; the
+## same refusal of its options and context, a clock time anywhere and a context of more than 60
+## words, for an ask of a person, with the detail sent to the item the post names; the refusal of
+## options that answer two decisions at once, for every addressee; and the request an authority
+## check posts, which says in words what it allows and about what.
 ## Offline: a Slack-shaped fake curl is first on PATH, and every scenario runs in its own
 ## workspace under this check's temp tree, in $MMDAPP/.local/temp.
 set -u
@@ -78,6 +81,32 @@ rigPosts(){ ## method
 }
 rigVerdictLine(){
 	LC_ALL=C awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+}
+## The first correction the call printed, or `none`.
+rigCorrectionLine(){
+	LC_ALL=C awk '/^CORRECTION: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$rigScenarioDir/out"
+}
+## The word the first correction names: its first double-quoted text, or `none`.
+rigCorrectionWord(){
+	LC_ALL=C awk '/^CORRECTION: / { sub( /^[^"]*"/, "" ) ; sub( /".*$/, "" ) ; print ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$rigScenarioDir/out"
+}
+## Whether the first correction carries a text, as yes or no.
+rigCorrectionHas(){ ## text
+	if rigCorrectionLine | LC_ALL=C grep -q -F -- "$1" ; then printf 'yes' ; else printf 'no' ; fi
+}
+## A text of that many words in sentences of ten, none of them a shape the check refuses, and
+## none a fault of the plain-language floor, which measures the post as well. A remainder of
+## fewer than five words joins the last sentence.
+rigWords(){ ## how many
+	LC_ALL=C awk -v wantCount="$1" '
+		BEGIN {
+			wordTotal = split( "the report job reads the old sync and then stops", wordList, " " ) ;
+			for ( wordNo = 1 ; wordNo <= wantCount ; wordNo++ ) {
+				printf "%s%s", ( wordNo > 1 ? " " : "" ), wordList[ ( wordNo - 1 ) % wordTotal + 1 ] ;
+				if ( wordNo == wantCount || ( wordNo % 10 == 0 && wantCount - wordNo >= 5 ) ) { printf "." ; }
+			}
+		}
+	'
 }
 ## The shape the refusal names, as the check reads it out of the line: `<a shape>` or `none`.
 rigRefusalShape(){ ## the call's output file
@@ -222,11 +251,9 @@ rigAssert "a question to a member: refused too, since a member is a cold reader"
 
 rigStart context-path about-context
 rigAskRunRecords
-rigThread 000101 "$( rigOwnerClick two )" ""
-rigCall 180 EscalateDecision '{"to":"human-owner","question":"Which of these two should I keep?","context":"They are the two folders /Volumes/rig/skin/a and /Volumes/rig/skin/b.","options":"keep -- the first\nother -- the second"}'
-rigAssert "the same path in the context is accepted: the About line on the post, the path once" \
-	"$rigKilled:$( rigPosts chat.postMessage ):$( rigTimes 1 "$rigAskTitle" ):$( rigTimes 1 '/Volumes/rig/skin/a' )" "no:2:1:1"
-rigAssert "and the answer reads: the second option" "$( rigVerdictLine )" "VERDICT: other"
+rigCall 180 AskQuestion '{"to":"magic-team","address_to":"magic-tester","question":"Which of these two should I keep?","context":"They are the two folders /Volumes/rig/skin/a and /Volumes/rig/skin/b.","wait":false}'
+rigAssert "the same path in the context of an ask to a member is accepted: the About line on the post, the path once" \
+	"$rigKilled:$( rigPosts chat.postMessage ):$( rigTimes 1 "$rigAskTitle" ):$( rigTimes 1 '/Volumes/rig/skin/a' )" "no:1:1:1"
 
 echo "-- a file name with a line, a code token, an internal id and a bare uuid are refused by name --"
 rigStart shape-line about-line
@@ -260,6 +287,138 @@ rigAskRunRecords
 rigCall 180 AskQuestion '{"to":"magic-team","address_to":"magic-tester","question":"Should cafe food stay cheap?","wait":false}'
 rigAssert "a plain question, with no shape in it, is posted with no correction" \
 	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigPosts chat.postMessage )" "none:1"
+
+echo "-- an ask of a person: its options and its context are said in plain words too, and the detail goes on the item --"
+rigItemPlace="on the item \"$rigAskTitle\""
+rigStart owner-option-id about-owner-option-id
+rigAskRunRecords
+rigCall 40 EscalateDecision '{"to":"human-owner","question":"Which of these two should I keep?","options":"keep -- the first\nlift -- lift refusal-f76d9a57 first"}'
+rigAssert "an option with an internal id, to the human-owner: refused, naming the id, and nothing posted" \
+	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigCorrectionWord ):$( rigPosts chat.postMessage )" "an internal id:refusal-f76d9a57:0"
+rigAssert "it says the id goes on the item, by its title, never in the context, and that nothing was sent" \
+	"$( rigCorrectionHas "put the id $rigItemPlace" ):$( rigCorrectionHas 'in the context' ):$( rigCorrectionHas 'Nothing was sent.' )" "yes:no:yes"
+
+rigStart member-option-id about-member-option-id
+rigAskRunRecords
+rigCall 180 AskQuestion '{"to":"magic-team","address_to":"magic-tester","question":"Which of these two should I keep?","select":"one","options":"keep -- the first\nlift -- lift refusal-f76d9a57 first","wait":false}'
+rigAssert "the same ask to a member is sent as before, with no correction" "$( rigCorrectionLine ):$( rigPosts chat.postMessage )" "none:1"
+
+rigOwnerContext(){ ## scenario name, context text
+	rigStart "$1" "about-$1"
+	rigAskRunRecords
+	rigCall 40 AskQuestion "{\"to\":\"human-owner\",\"question\":\"Should it go ahead?\",\"select\":\"yes-no\",\"context\":\"$2\",\"wait\":false}"
+}
+rigOwnerContext context-owner-path 'The folder is /Volumes/rig/skin/a today.'
+rigAssert "a file path in the context, to the human-owner: refused, naming it, nothing posted" \
+	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigCorrectionWord ):$( rigPosts chat.postMessage )" "a file path:/Volumes/rig/skin/a:0"
+rigAssert "it says the path goes on the item, never in the context" \
+	"$( rigCorrectionHas "put the path $rigItemPlace" ):$( rigCorrectionHas 'in the context' )" "yes:no"
+rigOwnerContext context-owner-line 'The change is at FORK.md:53 today.'
+rigAssert "a file name with a line in the context: refused, naming it" \
+	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigCorrectionWord ):$( rigCorrectionHas "put the file and line $rigItemPlace" )" "a file name and line:FORK.md:53:yes"
+rigOwnerContext context-owner-ticks 'The command is `alpha` today.'
+rigAssert "a code token in backticks in the context: refused" \
+	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigCorrectionHas "put the code $rigItemPlace" )" "a code token between backticks:yes"
+rigOwnerContext context-owner-id 'The refusal refusal-f76d9a57 is open.'
+rigAssert "an internal id in the context: refused, naming it" \
+	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigCorrectionWord ):$( rigCorrectionHas "put the id $rigItemPlace" )" "an internal id:refusal-f76d9a57:yes"
+rigOwnerContext context-owner-uuid 'The run 5f1007f3-4d21-4c0e-9a77-8c1f2b3d4e5f is still open.'
+rigAssert "a bare uuid in the context: refused, naming it" \
+	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigCorrectionWord )" "an internal id:5f1007f3-4d21-4c0e-9a77-8c1f2b3d4e5f"
+rigOwnerContext context-owner-clock 'It stopped at 11:53 UTC today.'
+rigAssert "a clock time with a zone after it in the context: refused, naming the time, nothing posted" \
+	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigCorrectionWord ):$( rigPosts chat.postMessage )" "a clock time:11:53:0"
+rigAssert "it says the time goes on the item, never in the context, and that nothing was sent" \
+	"$( rigCorrectionHas "put the time $rigItemPlace" ):$( rigCorrectionHas 'in the context' ):$( rigCorrectionHas 'Nothing was sent.' )" "yes:no:yes"
+rigOwnerContext context-owner-clock-bare 'It stopped at 09:05 today.'
+rigAssert "a clock time with no zone: refused too" "$( rigCorrectionWord )" "09:05"
+
+rigStart clock-owner-question about-clock-owner-question
+rigAskRunRecords
+rigCall 40 AskQuestion '{"to":"human-owner","question":"Did it stop at 09:05?","select":"yes-no","wait":false}'
+rigAssert "a clock time in the question, to the human-owner: refused, naming it" \
+	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigCorrectionWord ):$( rigPosts chat.postMessage )" "a clock time:09:05:0"
+rigStart clock-owner-option about-clock-owner-option
+rigAskRunRecords
+rigCall 40 EscalateDecision '{"to":"human-owner","question":"When should it run?","options":"later -- at 14:30Z\nnow -- right away"}'
+rigAssert "a clock time in an option, to the human-owner: refused, naming it" \
+	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigCorrectionWord ):$( rigPosts chat.postMessage )" "a clock time:14:30Z:0"
+rigStart clock-member about-clock-member
+rigAskRunRecords
+rigCall 180 AskQuestion '{"to":"magic-team","address_to":"magic-tester","question":"Did it stop at 09:05?","context":"It stopped at 11:53 UTC.","wait":false}'
+rigAssert "a clock time in an ask to a member is sent as before" "$( rigCorrectionLine ):$( rigPosts chat.postMessage )" "none:1"
+
+rigStart order-option-first about-order-option-first
+rigAskRunRecords
+rigCall 40 AskQuestion '{"to":"human-owner","question":"Which one should I keep?","select":"one","options":"keep -- /Volumes/rig/skin/a\nlift -- the second","context":"The folder is /Volumes/rig/skin/b today.","wait":false}'
+rigAssert "the options are read before the context: the first offending word is the option's" "$( rigCorrectionWord )" "/Volumes/rig/skin/a"
+
+echo "-- the context of an ask of a person holds at most 60 words --"
+rigOwnerContext context-owner-words-61 "$( rigWords 61 )"
+rigAssert "61 words, to the human-owner: refused, saying how many, nothing posted" \
+	"$( rigCorrectionHas 'holds 61 words' ):$( rigCorrectionHas 'the 60 a person reads' ):$( rigPosts chat.postMessage )" "yes:yes:0"
+rigAssert "it says the evidence goes on the item, never in the context, and that nothing was sent" \
+	"$( rigCorrectionHas "put the evidence $rigItemPlace" ):$( rigCorrectionHas 'in the context' ):$( rigCorrectionHas 'Nothing was sent.' )" "yes:no:yes"
+rigOwnerContext context-owner-words-60 "$( rigWords 60 )"
+rigAssert "60 words: sent, with no correction" "$( rigCorrectionLine ):$( rigPosts chat.postMessage )" "none:1"
+rigStart context-member-words-61 about-context-member-words-61
+rigAskRunRecords
+rigCall 180 AskQuestion "{\"to\":\"magic-team\",\"address_to\":\"magic-tester\",\"question\":\"Should it go ahead?\",\"context\":\"$( rigWords 61 )\",\"wait\":false}"
+rigAssert "61 words, to a member: sent as before" "$( rigCorrectionLine ):$( rigPosts chat.postMessage )" "none:1"
+
+echo "-- options that answer two decisions at once are refused, whoever is asked --"
+rigStart both-owner about-both-owner
+rigAskRunRecords
+rigCall 40 EscalateDecision '{"to":"human-owner","question":"Which of these should I keep?","options":"both -- keep the two\nfirst -- the first only"}'
+rigAssert "an option that begins both, to the human-owner: refused as two decisions, naming the word, nothing posted" \
+	"$( rigCorrectionWord ):$( rigCorrectionHas 'this ask holds two decisions' ):$( rigPosts chat.postMessage )" "both:yes:0"
+rigAssert "it says to ask each alone, and to check each against the records, the routine and the member whose grants cover it" \
+	"$( rigCorrectionHas 'Ask each alone, and before asking check each against the records, the routine that owns the work and the member whose grants cover it.' ):$( rigCorrectionHas 'Nothing was sent.' )" "yes:yes"
+rigStart neither-owner about-neither-owner
+rigAskRunRecords
+rigCall 40 EscalateDecision '{"to":"human-owner","question":"Which of these should I keep?","options":"1) first -- the first only\n2) NEITHER -- keep none"}'
+rigAssert "a numbered option that begins NEITHER, in capitals: refused, naming the word" "$( rigCorrectionWord ):$( rigPosts chat.postMessage )" "NEITHER:0"
+rigStart both-member about-both-member
+rigAskRunRecords
+rigCall 40 AskQuestion '{"to":"magic-team","address_to":"magic-tester","question":"Which of these should I keep?","select":"one","options":"- Both, the two\n- first -- the first only","wait":false}'
+rigAssert "a bulleted option that begins Both, to a team member: refused too, nothing posted" \
+	"$( rigCorrectionWord ):$( rigCorrectionHas 'this ask holds two decisions' ):$( rigPosts chat.postMessage )" "Both:yes:0"
+rigStart both-order about-both-order
+rigAskRunRecords
+rigCall 40 EscalateDecision '{"to":"human-owner","question":"Which of the two files under /Volumes/rig/skin/ should go?","options":"both -- the two\nfirst -- the first only"}'
+rigAssert "two decisions are checked before the question: the question's path is not the correction" "$( rigCorrectionHas 'this ask holds two decisions' ):$( rigCorrectionHas 'a file path' )" "yes:no"
+rigStart both-middle-owner about-both-middle-owner
+rigAskRunRecords
+rigCall 180 AskQuestion '{"to":"human-owner","question":"Which of these should I keep?","select":"one","options":"keep -- both files stay\nlift -- the second only","wait":false}'
+rigAssert "an option that has the word both in its middle: sent to the human-owner" "$( rigCorrectionLine ):$( rigPosts chat.postMessage )" "none:1"
+rigStart both-middle-member about-both-middle-member
+rigAskRunRecords
+rigCall 180 AskQuestion '{"to":"magic-team","address_to":"magic-tester","question":"Which of these should I keep?","select":"one","options":"keep -- both files stay\nlift -- the second only","wait":false}'
+rigAssert "and to a team member" "$( rigCorrectionLine ):$( rigPosts chat.postMessage )" "none:1"
+
+echo "-- a well-formed ask of a person goes, and its post is the one it always was --"
+rigStart control-owner about-control-owner
+rigAskRunRecords
+rigThread 000101 "$( rigOwnerClick one )" ""
+rigCall 180 EscalateDecision '{"to":"human-owner","question":"Which check should run first?","context":"The two checks both take about a minute.","options":"alpha -- the unit checks\nbeta -- the lint"}'
+rigAssert "two posts and the owner's click is the answer" "$( rigPosts chat.postMessage ):$rigKilled:$( rigCorrectionLine ):$( rigVerdictLine )" "2:no:none:VERDICT: alpha"
+rigAssert "the first post is the same text as on the tree before this check was added" "$( rigPostedLines 1 | LC_ALL=C cksum )" "1610090972 512"
+
+echo "-- a permission ask to a person names the place it asks for, and its reason is read as any context is --"
+## The check itself, called as the harness calls it, with the tool name, whether a person is asked, the item title, the
+## question, the options, the context and the kind. The set's own entries are fields of the post and are not read.
+rigPermQuestion='May the rig write the skin folder /Volumes/rig/skin/a?'
+rigPermReason='The rig builds the skin in the folder /Volumes/rig/skin and needs it to finish the work.'
+rigAssert "to a person: the place in the question and in the reason is not refused" \
+	"$( AgentsToolsAskFieldsCheck RequestPermission yes "$rigAskTitle" "$rigPermQuestion" "" "$rigPermReason" permission ):rc=$?" ":rc=0"
+rigAssert "the same words of another kind to a person are refused, naming the path" \
+	"$( AgentsToolsAskFieldsCheck AskQuestion yes "$rigAskTitle" "$rigPermQuestion" "" "$rigPermReason" question | LC_ALL=C awk '{ sub( /^[^"]*"/, "" ) ; sub( /".*$/, "" ) ; print ; exit ; }' )" "/Volumes/rig/skin/a?"
+rigAssert "to a person, a permission reason still holds no internal id, which stays on the item" \
+	"$( AgentsToolsAskFieldsCheck RequestPermission yes "$rigAskTitle" "May the rig write it?" "" "The refusal refusal-f76d9a57 is open." permission | LC_ALL=C grep -c -F "an internal id (\"refusal-f76d9a57\")" ):$( AgentsToolsAskFieldsCheck RequestPermission yes "$rigAskTitle" "May the rig write it?" "" "It stopped at 11:53." permission | LC_ALL=C grep -c -F 'a clock time ("11:53")' )" "1:1"
+rigAssert "to a person, a permission reason holds at most 60 words" \
+	"$( AgentsToolsAskFieldsCheck RequestPermission yes "$rigAskTitle" "May the rig write it?" "" "$( rigWords 61 )" permission | LC_ALL=C grep -c -F 'holds 61 words' )" "1"
+rigAssert "to a member, a permission question naming the path is refused as before, in the context" \
+	"$( AgentsToolsAskFieldsCheck RequestPermission '' '' "$rigPermQuestion" "" "$rigPermReason" permission | LC_ALL=C grep -c -F 'put the path in the context. Nothing was sent.' )" "1"
 
 echo "-- the request an authority check posts says in words what it allows, and about what --"
 rigStart authority-words about-authority

@@ -70,14 +70,23 @@ AgentsWaitProbeProcess(){
 	return 0
 }
 
-## The own inbox and one board state are listings of a directory, so they are the file probe over it.
+## The own inbox, its inquiries and one board state are listings of a directory, so they are the file probe over it.
 ## The inbox listing is names only, deliberately: an arrival adds a name and wakes the wait.
 ## THE INBOX IS LISTED WHOLE: every item in its incoming/ (AgentsTools.InboxPlace.include), whatever its date. An item there is input
 ## not yet handled, and a member that was busy while it came must find it on its next wait, not lose it to a floor set when the wait
 ## began (an idle wait of keeper-ae3 read nothing three rounds running while four items stood in incoming/). What is new is what the
 ## rendering holds and the baseline does not: marking an item handled moves it out of incoming/ and is the waiting member's own act,
 ## never new input for it. No date process per item.
-AgentsWaitProbeInbox(){
+## THE INQUIRIES SOURCE IS THE SAME LISTING, held to the `inquiry-*` items alone: the notes and reflections of the inbox are read by an input scan, never waited on.
+AgentsWaitProbeInbox(){ ## kind, target, ts, out file
+	AgentsWaitProbeInboxListing "" "$@"
+}
+AgentsWaitProbeInquiries(){ ## kind, target, ts, out file
+	AgentsWaitProbeInboxListing "inquiry-" "$@"
+}
+AgentsWaitProbeInboxListing(){ ## name prefix the listing holds (none: every item), kind, target, ts, out file
+	local probePrefix="$1"
+	shift
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 2
 	local probeFile probeList="" probeFolder=""
 	type AgentsToolsInboxFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
@@ -85,6 +94,7 @@ AgentsWaitProbeInbox(){
 	[ -n "$probeFolder" ] && [ -d "$probeFolder" ] || { AgentsWaitPut "$4" "" || return 2 ; return 0 ; }
 	for probeFile in "$probeFolder"/*.md ; do
 		[ -f "$probeFile" ] || continue
+		case "${probeFile##*/}" in "$probePrefix"*) ;; *) continue ;; esac
 		probeList="$probeList${probeFile##*/}"$'\n'
 	done
 	AgentsWaitPut "$4" "$probeList" || return 2

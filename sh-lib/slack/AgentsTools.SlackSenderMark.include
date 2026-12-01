@@ -204,7 +204,8 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 		## is this post's names the ask, and a number emoji names the option. The run is told to take the verdict now, with the one call that
 		## reads the click; until it does, the ask stands open and nothing it gates moves.
 		local sigAsk="" sigOption=""
-		sigAsk="$( LC_ALL=C grep -l -x -F "question-ts: $sigTs" "$MMDAPP/.local/agents/pending"/*.md 2> /dev/null | while IFS= read -r sigAskFile ; do LC_ALL=C grep -q -x -F 'status: reply-pending' "$sigAskFile" && { basename "$sigAskFile" .md ; break ; } ; done )"
+		type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+		sigAsk="$( AgentsToolsPendingKeys ids "question-ts: $sigTs" | while IFS= read -r sigAskId ; do LC_ALL=C grep -q -x -F 'status: reply-pending' "$MMDAPP/.local/agents/pending/$sigAskId.md" 2> /dev/null && { printf '%s\n' "$sigAskId" ; break ; } ; done )"
 		case "$sigEmoji" in one) sigOption=1 ;; two) sigOption=2 ;; three) sigOption=3 ;; four) sigOption=4 ;; five) sigOption=5 ;; six) sigOption=6 ;; seven) sigOption=7 ;; eight) sigOption=8 ;; nine) sigOption=9 ;; keycap_ten) sigOption=10 ;; esac
 		if [ -n "$sigPoster" ] ; then
 			case "$sigAsk:$sigOption" in

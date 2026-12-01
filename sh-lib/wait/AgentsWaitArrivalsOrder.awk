@@ -115,7 +115,7 @@ BEGIN {
 			print "# --- what that source holds now follows ---" ;
 			open = 1 ;
 			current = ( uWhole[i] ) ? "" : uSource[i] ;
-			openInbox = ( uSource[i] ~ /^inbox:/ ) ? 1 : 0 ;
+			openInbox = ( uSource[i] ~ /^(inbox|inquiries):/ ) ? 1 : 0 ;
 		}
 		for ( row = uFrom[i] ; row <= uTo[i] ; row++ ) { print neutral(body[uName[i], row]) ; }
 	}

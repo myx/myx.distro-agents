@@ -68,7 +68,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 	## by the text given, with one blank line before the next heading and none after the body where the section ends the file; a file with no such section gets it at its end. The
 	## word printed at the end says which.
 	upsertWord="$( MDAT_MAGIC_HEADING="$upsertHeading" MDAT_MAGIC_BODY="$upsertBody" LC_ALL=C awk '
-		BEGIN { heading = "## " ENVIRON["MDAT_MAGIC_HEADING"] ; body = ENVIRON["MDAT_MAGIC_BODY"] ; sub( /[ \t\n]+$/, "", body ) ; inSection = 0 ; found = 0 ; }
+		BEGIN { heading = "## " ENVIRON["MDAT_MAGIC_HEADING"] ; title = "# " ENVIRON["MDAT_MAGIC_HEADING"] ; body = ENVIRON["MDAT_MAGIC_BODY"] ; sub( /[ \t\n]+$/, "", body ) ; inSection = 0 ; found = 0 ; titled = 0 ; }
 		function emitBody() { print "" ; print body ; }
 		{
 			if ( inSection ) {
@@ -78,9 +78,12 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 			print ;
 			lastBlank = ( $0 == "" ) ? 1 : 0 ;
 			if ( $0 == heading ) { found = 1 ; inSection = 1 ; emitBody() ; }
+			if ( $0 == title ) { titled = 1 ; }
 		}
 		END {
-			if ( ! found ) {
+			if ( ! found && titled ) {
+				print "LEVEL1" > "/dev/stderr" ;
+			} else if ( ! found ) {
 				## An added section ends the file: one blank before its heading where the file does not end on one, then the heading, a blank, the body.
 				if ( NR > 0 && lastBlank != 1 ) print "" ;
 				print heading ; print "" ; print body ;
@@ -90,6 +93,12 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 			}
 		}
 	' "$upsertPath" 2>&1 > "$upsertTemp" )" || { rm -f "$upsertTemp" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the file could not be read whole: $upsertPath -- nothing was written" >&2 ; return 1 ; }
+	## A heading the file holds as a level-1 line is no section here: adding it as one would copy that part of the file.
+	case "$upsertWord" in *LEVEL1*)
+		rm -f "$upsertTemp"
+		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: $upsertHeading is a level-1 heading of $upsertPath, never a section here: name a '## ' section under it -- nothing was written" >&2
+		return 1
+	;; esac
 	## A trailing blank the awk may leave twice at the end is cut to one.
 	LC_ALL=C awk '{ lines[NR] = $0 ; } END { last = NR ; while ( last > 1 && lines[last] == "" && lines[last - 1] == "" ) last-- ; for ( i = 1 ; i <= last ; i++ ) print lines[i] ; }' "$upsertTemp" > "$upsertTemp.2" 2> /dev/null && mv -f "$upsertTemp.2" "$upsertTemp" || { rm -f "$upsertTemp" "$upsertTemp.2" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the temp beside $upsertPath could not be written -- nothing was written" >&2 ; return 1 ; }
 	chmod --reference="$upsertPath" "$upsertTemp" 2> /dev/null || chmod "$( LC_ALL=C stat -f '%Lp' "$upsertPath" 2> /dev/null || echo 644 )" "$upsertTemp" 2> /dev/null || :

@@ -15,6 +15,8 @@
 ##      continues, so one open ask holds only the item it gates; control: a duty with nothing open waits
 ##   9. a pending item due later is no open work, for an idle Wait and for a duty's Wait: the Wait goes on to wait. Held as before:
 ##      an item due now or past, one with no due mark, one in progress, one a parent set, and any such item beside one due later
+##  10. the list's own wait item is the call being made, so it holds no idle Wait, pending or in progress, for an idle Wait and for a
+##      duty's Wait. Held as before: any other open item, beside it or alone, and a wait item a parent set; and it is never counted or carried
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -164,6 +166,50 @@ date +%s > "$rigFolder/handback.given"
 rigDueCases "$rigList" "idle Wait" '{"timeout":2}'
 rigSessionWas="$rigSession" ; rigSession="$rigDuty"
 rigDueCases "$rigWs/.local/agents/spawned/$rigDuty/$rigMember.checklist.md" "duty Wait" "{\"sources\":\"file:$rigFile\",\"timeout\":2}"
+rigSession="$rigSessionWas"
+
+echo "-- 10. the list's own wait item holds no idle Wait --"
+rigWaitCases(){ ## the list file, what is called, the wait's json argument object
+	local rigWaitMarks="${1%.checklist.md}.checklist-sources.md" rigWaitText='wait for more: call `ThisSession`, operation `idle-wait`.'
+	printf -- '- [ ] %s\n' "$rigWaitText" > "$1"
+	rigCall "$3"
+	rigAssert "$2: the wait item pending lets the Wait through" "$( rigLines '^WAIT-RESULT' )" "1"
+	printf -- '- [~] %s (in progress: Waiting)\n' "$rigWaitText" > "$1"
+	rigCall "$3"
+	rigAssert "$2: the wait item in progress lets the Wait through" "$( rigLines '^WAIT-RESULT' )" "1"
+	printf -- '- [ ] %s (in progress: Waiting)\n' "$rigWaitText" > "$1"
+	rigCall "$3"
+	rigAssert "$2: the wait item in the in-progress form lets the Wait through" "$( rigLines '^WAIT-RESULT' )" "1"
+	printf -- '- [ ] wait-for-more\n' > "$1"
+	rigCall "$3"
+	rigAssert "$2: the bare step name of the wait item lets the Wait through" "$( rigLines '^WAIT-RESULT' )" "1"
+	printf -- '- [x] RIG-DONE-ITEM\n- [ ] %s\n' "$rigWaitText" > "$1"
+	rigCall "$3"
+	rigAssert "$2: the wait item pending beside a closed item lets the Wait through" "$( rigLines '^WAIT-RESULT' )" "1"
+	printf -- '- [ ] %s\n- [ ] RIG-OTHER-ITEM\n' "$rigWaitText" > "$1"
+	rigCall "$3"
+	rigAssert "$2: another pending item beside the wait item holds the Wait" "$( rigLines '^WAIT-RESULT' )" "0"
+	rigAssert "$2: and only that item is counted and carried" "$( rigLines '^CHECKLIST: 1 pending\. ' ):$( rigLines '^- \[ \] RIG-OTHER-ITEM$' ):$( rigLines 'wait for more' )" "1:1:0"
+	printf -- '- [~] %s (in progress: Waiting)\n- [ ] RIG-OTHER-ITEM\n' "$rigWaitText" > "$1"
+	rigCall "$3"
+	rigAssert "$2: another pending item beside the wait item in progress holds the Wait" "$( rigLines '^WAIT-RESULT' )" "0"
+	rigAssert "$2: and the wait item in progress is not counted as work in progress" "$( LC_ALL=C head -1 "$rigWs/out" )" "CHECKLIST: 1 pending. Finish or close them before you wait for DISMISSED."
+	printf -- '- [~] RIG-ACTIVE-ITEM (in progress: Working on it)\n- [ ] %s\n' "$rigWaitText" > "$1"
+	rigCall "$3"
+	rigAssert "$2: another item in progress beside the wait item pending holds the Wait" "$( rigLines '^WAIT-RESULT' ):$( LC_ALL=C head -1 "$rigWs/out" )" "0:CHECKLIST: 0 pending, 1 in progress. Finish or close them before you wait for DISMISSED."
+	printf -- '- [ ] RIG-PLAIN-ITEM\n' > "$1"
+	rigCall "$3"
+	rigAssert "$2: control: a list with no wait item holds the Wait as it did" "$( rigLines '^WAIT-RESULT' ):$( rigLines '^CHECKLIST: 1 pending' )" "0:1"
+	printf -- '- [ ] %s\n' "$rigWaitText" > "$1"
+	printf -- 'parent\t%s\n' "$rigWaitText" > "$rigWaitMarks"
+	rigCall "$3"
+	rigAssert "$2: control: a wait item a parent set holds the Wait" "$( rigLines '^WAIT-RESULT' ):$( rigLines '^CHECKLIST: 1 pending' )" "0:1"
+	rm -f "$rigWaitMarks"
+}
+date +%s > "$rigFolder/handback.given"
+rigWaitCases "$rigList" "idle Wait" '{"timeout":2}'
+rigSessionWas="$rigSession" ; rigSession="$rigDuty"
+rigWaitCases "$rigWs/.local/agents/spawned/$rigDuty/$rigMember.checklist.md" "duty Wait" "{\"sources\":\"file:$rigFile\",\"timeout\":2}"
 rigSession="$rigSessionWas"
 
 if [ "$rigFailCount" -ne 0 ] ; then

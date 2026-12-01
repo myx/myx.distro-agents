@@ -44,13 +44,20 @@
 ## arrival or the keepalive the same way. Any request after an idle one, in the same round, is dropped: it was made for a conversation
 ## that is no more.
 ##
+## A SCAN IS SEEN BEFORE THE WAIT STARTS. The scan a duty waits on differs from the one it was given by its own cycle's work, so the first look of a wait
+## would return on it and rewind the conversation to a cycle with no input. Where the wait returns in its first poll round and the scans it declares are the ONLY
+## sources it arrived on, the conversation is not rewound: the model is told its wait has not started and is given the lines of the scan that the view it was
+## given lacks (AgentsToolsInputScanReportNew). The wait has kept that report as the one given, so the next idle wait starts from it. The model tells its own work from
+## news, since it holds the cycle. A third such return in a row rewinds as any arrival does, so a scan that changes at every look cannot hold a duty in one
+## conversation for ever. The count is kept in this process, and a rewind or a wait that started and came to anything else resets it.
+##
 ## Files, in the run's own session folder: `snapshots` (the stack as it stands now, a line each: name, kind, count, tools
 ## checksum, system checksum, time, tab-separated), `checkpoint.request` (what the executor asked, a line each: push <name>, rewind
 ## [<name>], exit, idle <timeout or -> [<source> ...]), `checkpoint.dispatch` (the input a rewind is given, whole). Nothing here is team
 ## data.
 ##
 
-harnessSnapshots="" harnessCheckpointDir="" harnessCheckpointArmedTaken="" harnessCheckpointTask=""
+harnessSnapshots="" harnessCheckpointDir="" harnessCheckpointArmedTaken="" harnessCheckpointTask="" harnessSeenReturns=0 harnessSeenText=""
 
 ## The run's own store, set only for a spawned run: any other has no executor to ask, and takes no snapshot. The task as the run was
 ## started with is kept here, for a return to the init kind to build its task block from.
@@ -166,6 +173,7 @@ AgentsHarnessRewindTo(){ ## name, dispatch text ('' for none)
 	AgentsHarnessContextBegin 0
 	harnessRoundTotal=0
 	harnessLegRound=0
+	harnessSeenReturns=0
 	type AgentsTranscriptHarnessRewind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
 	AgentsTranscriptHarnessRewind "$rewindName" "$rewindDropped" "$rewindKind" || :
 	printf '%s\n' "${harnessValue}⏪ rewound${harnessOff} ${harnessDim}-- to snapshot $rewindName ($rewindKind, $rewindCount message(s)); $rewindDropped message(s) dropped${rewindInput:+; the next input follows}${harnessOff}" >&2
@@ -242,11 +250,76 @@ AgentsHarnessCodeRestart(){ ## the input the rewind carries (may be empty)
 	exec "$BASH" "$harnessStartSelf" ${harnessStartArgv[@]+"${harnessStartArgv[@]}"} <<< "$restartPrompt"
 }
 
+## The views the session was given of the scans a wait names, copied before the wait starts: the wait keeps the report it returns as the one given, so what is
+## new in that report is told against the view as it stood before.
+AgentsHarnessIdleHeldKeep(){ ## the sources of the wait
+	local heldKey heldSource heldScan heldFile
+	rm -f "${harnessScratch:-/nonexistent}"/idle.held.* 2> /dev/null
+	[ -n "${harnessScratch:-}" ] && [ -d "$harnessScratch" ] || return 0
+	heldKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+	[ -n "$heldKey" ] || return 0
+	type AgentsToolsInputScanViewFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
+	for heldSource in $1 ; do
+		case "$heldSource" in scan:?*) ;; *) continue ;; esac
+		heldScan="${heldSource#scan:}"
+		heldFile="$( AgentsToolsInputScanViewFile "$heldKey" "$heldScan" "$harnessAgent" )" || continue
+		[ ! -f "$heldFile" ] || cp "$heldFile" "$harnessScratch/idle.held.$heldScan" 2> /dev/null || :
+	done
+	return 0
+}
+
+## rc 0, and harnessSeenText the text the model is given in place of the return, where a wait that returned is a scan seen before the wait starts: a first poll
+## round (the wait's line `# waited: ... <n> poll round(s)`), arrived on declared scans alone (its lines `# arrived on: <source>`), a view kept before the wait for each,
+## and fewer than two such returns in a row before. rc 1, nothing changed, for any other return.
+AgentsHarnessIdleSeen(){ ## the Wait result, the count of such returns in a row so far
+	local seenOut="$1" seenRound seenArrived seenSource seenScan seenReport seenNew seenAll="" seenKey seenCount=0 seenKept
+	harnessSeenText=""
+	[ "${2:-0}" -lt 2 ] || return 1
+	[ -n "${harnessScratch:-}" ] && [ -d "$harnessScratch" ] || return 1
+	seenRound="$( printf '%s\n' "$seenOut" | LC_ALL=C sed -n 's/^# waited: .*, \([0-9][0-9]*\) poll round(s) at .*$/\1/p' | head -n 1 )"
+	[ "$seenRound" = 1 ] || return 1
+	seenArrived="$( printf '%s\n' "$seenOut" | LC_ALL=C sed -n 's/^# arrived on: //p' | LC_ALL=C tr ',' ' ' )"
+	[ -n "${seenArrived// /}" ] || return 1
+	for seenSource in $seenArrived ; do
+		case "$seenSource" in scan:?*) ;; *) return 1 ;; esac
+		[ -f "$harnessScratch/idle.held.${seenSource#scan:}" ] || return 1
+	done
+	type AgentsToolsInputScanReportNew > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
+	seenKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+	for seenSource in $seenArrived ; do
+		seenScan="${seenSource#scan:}"
+		seenReport="$harnessScratch/idle.report.$seenScan"
+		## The block of the source in the result, the lines the Wait printed one space in put back as they were.
+		printf '%s\n' "$seenOut" | LC_ALL=C awk -v want="# arrived on: $seenSource" '
+			$0 == want { open = 1 ; skip = 1 ; next ; }
+			open && skip && $0 == "# --- what that source holds now follows ---" { skip = 0 ; next ; }
+			open && $0 == "# --- end ---" { exit ; }
+			open && ! skip { print ( $0 ~ /^ (WAIT-|# --- |# arrived on: )/ ? substr( $0, 2 ) : $0 ) ; }' > "$seenReport" 2> /dev/null || return 1
+		## A report that says `# ready: <N>` above 0 holds input not yet taken and returns the wait at every look (AgentsWaitProbeScan): it is an arrival, whatever its lines.
+		if LC_ALL=C grep -q '^# ready: [1-9]' "$seenReport" ; then rm -f "$seenReport" ; return 1 ; fi
+		seenNew="$( AgentsToolsInputScanReportNew "$seenReport" "${MDAT_SPAWN_SESSION_ID:-$seenKey}" "$harnessScratch/idle.held.$seenScan" )" || return 1
+		[ -z "$seenNew" ] || seenAll="$seenAll${seenAll:+$'\n'}$seenNew"
+		rm -f "$seenReport"
+	done
+	[ -z "$seenAll" ] || seenCount="$( printf '%s\n' "$seenAll" | LC_ALL=C awk 'END { print NR ; }' )"
+	## A long report is kept whole in the session's results/, and the model is told where.
+	AgentsHarnessReply Wait "$( AgentsHarnessIdleDropNext "$seenOut" )"
+	seenKept="$( printf '%s\n' "$harnessReply" | LC_ALL=C sed -n 's/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p' | head -n 1 )"
+	if [ "$seenCount" -gt 0 ] ; then
+		harnessSeenText="Your idle wait has not started. The scan differs from the one you were given. These lines are new. Each is your own work of this cycle, or input you have not seen. Act on any that is not your own work. Then call your idle wait again."$'\n\n'"$( printf '%s\n' "$seenAll" | head -n 40 )"
+		[ "$seenCount" -le 40 ] || harnessSeenText="$harnessSeenText"$'\n\n'"More new lines: $(( seenCount - 40 ))."
+	else
+		harnessSeenText="Your idle wait has not started. The scan differs from the one you were given, and no line of it is new: lines of it are gone. Call your idle wait again."
+	fi
+	[ -z "$seenKept" ] || harnessSeenText="$harnessSeenText"$'\n\n'"The whole report is in $seenKept."
+	return 0
+}
+
 AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading `signal` asking for no return
 	type AgentsHarnessSessionKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
 	type AgentsHarnessActivityWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 	type AgentsHarnessReply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include"
-	local idleTimeout="${1:--}" idleSources idleShown idleOut idleHead idleTarget="" idleArrival idleText idleWaitSources idleKey idleKeepalive=0 idleSignal=""
+	local idleTimeout="${1:--}" idleSources idleShown idleOut idleHead idleTarget="" idleArrival idleText idleWaitSources idleKey idleKeepalive=0 idleSignal="" idleSeenBefore
 	## MDAT_HARNESS_MAX_QUIET_ROUNDS quiet rounds in a row end the idling: this call waits nothing more, and says why. The
 	## count is kept here, in the one function every idling path of a run passes through, so no path can idle past it.
 	if [ "${harnessMaxQuiet:-20}" != 0 ] && [ "${harnessQuietRounds:-0}" -ge "${harnessMaxQuiet:-20}" ] && [ "${1:--}" != signal ] ; then
@@ -267,6 +340,9 @@ AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading 
 	## The checkpoint the run returns to, where it holds one: `opening` first, else `armed`. Taken before the wait, for an arrival and for
 	## the keepalive alike. A run that asked for the signal alone returns nowhere: the return for its kind of session is not decided yet.
 	if [ -n "$idleSignal" ] ; then : ; elif AgentsHarnessSnapshotHeld opening ; then idleTarget=opening ; elif AgentsHarnessSnapshotHeld armed ; then idleTarget=armed ; fi
+	## A wait that starts ends the count of returns before it, and takes the views it will tell the news of the scans against (AgentsHarnessIdleSeen).
+	idleSeenBefore="${harnessSeenReturns:-0}" ; harnessSeenReturns=0
+	[ -z "$idleTarget" ] || AgentsHarnessIdleHeldKeep "$idleWaitSources"
 	## An idle wait is the run idle, whatever scans it names (S27.4).
 	AgentsHarnessActivityWrite idle
 	printf '%s\n' "${harnessDim}💤 idle-wait -- waiting on $idleShown${harnessOff}" >&2
@@ -275,7 +351,9 @@ AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading 
 	## run, that quiet round is the KEEPALIVE: the wait stops there, the conversation is returned to its checkpoint and the model is woken
 	## with the keepalive text, so its next turn refreshes the cache from the cached prefix instead of paying the whole history again.
 	while : ; do
-		idleOut="$( AgentsHarnessToolWait "$idleWaitSources" "$idleTimeout" "" "" "" "" "default" )"
+		## The wait is the idle wait's own: it decides its return below, so the Wait tool's floor rewind (AgentsHarnessWaitFloorRewind) is not asked for it, which
+		## would leave a rewind request for the round after this one. The variable is set for this one call and read at that one place (AgentsHarnessToolWait).
+		idleOut="$( harnessIdleOwnWait=1 AgentsHarnessToolWait "$idleWaitSources" "$idleTimeout" "" "" "" "" "default" )"
 		idleHead="$( printf '%s\n' "$idleOut" | head -1 )"
 		case "$idleHead" in
 			"WAIT-RESULT: TIMEOUT"*)
@@ -292,6 +370,13 @@ AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading 
 	case "$idleHead" in
 		"WAIT-RESULT: RECEIVED")
 			harnessQuietRounds=0
+			## A scan seen before the wait starts is no return of the conversation: the model is told, and its wait is still to be made.
+			if [ -n "$idleTarget" ] && AgentsHarnessIdleSeen "$idleOut" "$idleSeenBefore" ; then
+				harnessSeenReturns=$(( idleSeenBefore + 1 ))
+				printf '%s\n' "${harnessDim}💤 idle-wait -- the scan differs from the one given, in the first round: its new lines are shown to the model, and its conversation is kept${harnessOff}" >&2
+				harnessMessages+=( "$( AgentsWireUserRecord "$harnessSeenText" )" )
+				return 0
+			fi
 			## The Wait tool's own last line says to go on with Wait: not a Wait that goes on here, so that line is left off.
 			idleArrival="$( AgentsHarnessIdleDropNext "$idleOut" )"
 			## What arrived is given as a Wait result is: a long report is kept in the session's results/ and named (the one reply layer).

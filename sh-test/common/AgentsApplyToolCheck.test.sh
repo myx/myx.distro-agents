@@ -240,6 +240,14 @@ rigOp "$rigTmp/levelgit.out" level --repository "$rigRepo" --scratch "$rigScratc
 rigAssert "the nested repository's own files are brought, and its .git is not" \
 	"$( [ -f "$rigMineD/inner/tracked.txt" ] && echo tracked ):$( [ -e "$rigMineD/inner/.git" ] && echo git-copied || echo no-git ):$( LC_ALL=C grep -c '/\.git/' "$rigTmp/levelgit.out" )" "tracked:no-git:0"
 
+echo "-- level: a file whose name is not ASCII is levelled under the name live gives it --"
+rigFresh
+rigOddName="$( printf 'note-\360\237\223\213.txt' )"
+printf 'odd name\n' > "$rigLiveD/$rigOddName"
+rigOp "$rigTmp/levelodd.out" level --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "it is brought from live, and the level ends well" \
+	"$( cmp -s "$rigLiveD/$rigOddName" "$rigMineD/$rigOddName" && echo same || echo missing ):$( cat "$rigTmp/levelodd.out.rc" )" "same:0"
+
 rigTempLeft(){ ls "$rigWs/.local/temp" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
 
 echo "-- a rename and a removal at their base: written first, removed last, each step recorded --"

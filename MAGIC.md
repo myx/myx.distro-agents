@@ -1470,10 +1470,10 @@ User view: [docs/use.md](docs/use.md#running-the-agents-console).
   A work-duty start takes the thread of the newest person message in the member's inbox. That message must be newer than the tag pointer and no older than three owed-reply bounds.
   Its author is not checked, so an outside person's message opens the duty thread in that message's thread. A kept duty session keeps its own thread, and the start says so and sets `request_thread_not_used:`.
   The opening post and the status posts of a session go into the request thread whoever wrote it. Only a handback and a question are gated by the tier of the person.
-  The gate reads the author of the thread with one `conversations.replies` call per run and request address. It fails closed where the workspace has no known human-owner account, and the answer keeps its usual place.
+  The gate reads the author of the thread through the comms cache, kept a day (`AgentsHarnessRequestThreadTakes`), so a run reads Slack for it at most once a day per request address. It fails closed where the workspace has no known human-owner account, and the answer keeps its usual place.
   The start-pending pass names no tracked item to the proxy, so its line for an item with no `communication-channel-id` is the only one said for that start. The proxy says its own for a start that names the item.
   The request-thread step of a top-level send has no age bound. Every top-level post of the run into that channel goes into the thread until `--told` is given.
-  The root post proves its thread from `message.thread_ts` in the answer. Where that is absent, `conversations.replies` is read, and only a post not found in the thread is deleted. The delete is logged with channel and timestamp.
+  The root post proves its thread from `message.thread_ts` in the answer. Where that is absent, `conversations.replies` is read, and only a post not found in the thread is deleted. The delete is logged with channel and timestamp. This is the one direct Slack read of that post (`AgentsToolsSpawnProxySessionRootPost`): it never goes through the comms cache, because a stale read would delete a correct post.
 - **Who holds the authority over a run** (`AgentsToolsAuthorityHolds`, `AgentsTools.Authority.include`): the
   caller that an address of the holder names, or one a grant in the session names. The root
   `magic-coordinator` holds throughout, as the human-owner's representative. Where the run's parent session
@@ -1745,7 +1745,7 @@ contracts are here.
   checksum of a cached text. The rules stand in the advance routine alone. The duty's scan carries the board for them
   (`AgentsTools.BoardRoundScan.include`: the digest, the review items, the
   registries, the rechecks due, the dependencies). Its `wait-sources:`
-  (`inbox:{{team-member}}` for every member's duty, the five active states of
+  (`inquiries:{{team-member}}` for every member's duty, the five active states of
   the board for the coordinator's) are read at every pass of its wait. So an
   arrival wakes it within seconds. A recheck-date that falls due changes the
   scan, read at its TTL. It is started (`AgentsToolsScheduleDemand`) for an inbox item that is no
@@ -2262,8 +2262,8 @@ contracts are here.
   `AgentsWaitProbeReplies`, `AgentsTools.MemberWaitReplies.include`). That floor is
   the replies to the run's own posts, whatever tool posted them, read from
   `last-own-post`. A named set is the Wait's own (sketch 3.2: "either OWN set / either adding OWN implicit floor to
-  current set"). The sources a call names replace the defaults: the session thread, or the team
-  channel and the owner DM. Those defaults stand only where none is named. The floor is added
+  current set"). The sources a call names replace the defaults: the session's own thread, or none where no thread
+  is on record. Those defaults stand only where none is named. The floor is added
   either way. It is every way a person may reach the member:
   - the replies;
   - the session chat (`chat:`);
@@ -2275,7 +2275,9 @@ contracts are here.
   left to that source, so a message is returned once. Three limits keep the watch bounded. A post is looked at when its TTL has passed: 5 seconds, and 1
   more for every 20 it has been quiet. So a quiet thread is looked at ever more rarely, and never
   dropped by time alone. A post at the top of a conversation has the messages after it watched only
-  until ten have followed it. After that, only a mention of the run is watched. Reactions to a post
+  until ten have followed it. After that, only a mention of the run is watched. For a top-level post, another run's post cuts the
+  sibling watch: an addressee's message at or after that post answers the other post, and only a mention
+  of the run is taken from then on (`AgentsWaitOwnPostReplies.awk`, `-v teamIds`). Reactions to a post
   and mentions of the run are always watched.
    A bare conversation source (`slack:<id>`) returns its arrivals: its read is already formatted,
   and the JSON formatter is applied to a thread's read only.
@@ -2465,7 +2467,7 @@ A NAMED SET REPLACES THE STORED SET, THE FLOOR IS ALWAYS ADDED, A CLOSED ASK LEA
 
 set / either adding OWN implicit floor to current set"). A --wait-default call that names sources watches those in place of the defaults
 (the session thread, or none), which it watches where it names none; the floor -- the replies to its posts, its session chat, and the DMs,
-tags, mentions, wake marker and inbox its routine's `wait-sources:` names -- is added either way, and what the stored wait holds comes beside
+tags, mentions, wake marker and inquiries its routine's `wait-sources:` names -- is added either way, and what the stored wait holds comes beside
 it only where the call names no source of its own: a named set replaces the stored one, which is how a stale thread leaves it. An open
 ask:<pending-id> is carried either way, its answer having no other watcher. A floor lives for a
 source of the stored set alone and advances at every wait that watches it; the floor of a source that left the set is
@@ -2565,7 +2567,7 @@ most one extra run. Ten messages in an hour are ten scans, where a one-second ti
 hundred. A quiet wait runs no scan at all once its TTL has passed, exactly as before.
 
 Not built, one probe away: repo:<name>, returning that repository HEAD through the
-team git tooling. inbox:<member> is the own inbox only, board:<state> one board state.
+team git tooling. inbox:<member> is the own inbox only, inquiries:<member> its inquiries alone, board:<state> one board state.
 
 THE FLOOR. A --wait-default or --wait-continue call, in a session, always waits on
 replies:<session id>: the replies to the run's own posts, ahead of its other sources (AgentsWaitProbeReplies),
@@ -4687,6 +4689,16 @@ op's own option arm.
   `runs` row of the index, the item and that session. A task grant given to that run holds the same way, while the item it names stays
   open: a `task` row like any other. A run started since the index was built is found on the way to a
   refusal (`--intern-op-permission-grant-read`).
+- **The set an item carries admits the run that tracks it, session or not**
+  (`AgentsToolsPermissionItemRunsScan`). The arm resolves the item a run works
+  by `AgentsToolsPermissionRunItem`: its record's `spawns:`, else `spawned-by:`,
+  and for a dispatch item the item it `tracks:`. It then reads that item's own
+  `access-control:` rows, for a member the item takes part in (its `owner:` or
+  `participants:`), while the item is open. So a run alone in its own session is
+  admitted where `AgentsToolsGrantsItemRuns` finds no store to share. A row
+  signed by the member itself admits nothing, and a row's target written as
+  `<place>:<relative>` is resolved through `AgentsToolsPermissionPlacePath`.
+  The grant reads `planned <item>`.
 - **A write grant reads too.** A session, `runs` or `task` row for Edit, Write or Execute admits a Read,
   Grep or Glob of the same target as well (`AgentsToolsGrantsToolCovers`). It never works the other way
   round.

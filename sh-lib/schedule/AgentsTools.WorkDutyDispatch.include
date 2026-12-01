@@ -75,7 +75,7 @@ AgentsToolsWorkDutyDispatchHead(){ ## routine file path, skillset root, member
 ## set for it, and the input scan's result, named by one fixed line.
 AgentsToolsWorkDutyDispatchVariables(){ ## session id, spawn id, started-at, scan file (may be empty), member (taken, no longer needed)
 	local dutySession="$1" dutySpawn="$2" dutyStarted="$3" dutyScan="${4:-}"
-	## A rewind rebuilds from this dispatch, so it holds no scan text and no count: input/input-scan.md is kept current by the tooling (AgentsWaitScanInputKeep).
+	## A rewind rebuilds from this dispatch, so it holds no scan text and no count: the run's own input-scan.md is kept current by the tooling (AgentsWaitScanInputKeep).
 	## The scan file is tested and never read, and the fifth argument stays in the call so its callers are unchanged.
 	printf '## This run -- its own variables\n\n'
 	printf 'session-id: %s\n' "$dutySession"
@@ -83,8 +83,12 @@ AgentsToolsWorkDutyDispatchVariables(){ ## session id, spawn id, started-at, sca
 	printf 'started-at: %s\n' "$dutyStarted"
 	printf 'day-first: %s\n' "${MDAT_SPAWN_DAY_FIRST:-no}"
 	if [ -n "$dutyScan" ] && [ -f "$dutyScan" ] ; then
-		## The file is named by its whole path, so the run reads it with one call and looks for nothing.
-		printf 'scan-result: %s -- the current scan of this duty, kept current by the tooling: read its first two hundred lines with Read, once at the start of each cycle\n' "$dutyScan"
+		## The file is named by its whole path, so the run reads it with one call and looks for nothing. The spawner moves its own
+		## scan file into the run's input folder after this block is made (AgentsToolsSpawnSandboxFillInput), so that place is named.
+		local dutyScanAt="$dutyScan"
+		## That folder is the run's own of input/, named by the spawn id (sandboxInput, AgentsTools.InternOpAgentSpawnProxy.include).
+		[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || dutyScanAt="$MDAT_SPAWN_SANDBOX_ROOT/input/$dutySpawn/input-scan.md"
+		printf 'scan-result: %s -- the current scan of this duty, kept current by the tooling: read its first two hundred lines with Read, once at the start of each cycle\n' "$dutyScanAt"
 	else
 		printf 'scan-result: none\n'
 	fi

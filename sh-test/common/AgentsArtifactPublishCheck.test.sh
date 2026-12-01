@@ -32,7 +32,8 @@ rigRefuse(){
 for rigFixture in artifact-publish.curl.stub.sh artifact-publish.confluence.stub.py artifact-publish.sitecustomize.stub.py harness-ask-check.curl.stub.sh ; do
 	[ -f "$rigTest/check-fixtures/$rigFixture" ] || rigRefuse "the fixture $rigFixture is missing from the package"
 done
-rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsArtifactPublishCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsArtifactPublishCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/tmp"
 cp "$rigTest/check-fixtures/artifact-publish.curl.stub.sh" "$rigTmp/bin/curl"

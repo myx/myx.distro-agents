@@ -4,6 +4,8 @@
 ## (--intern-op-work-duty-input-scan, AgentsTools.InternOpWorkDuty.include)
 ##   1. WITH HOLDING SET the scan exits 0 and carries the line `**HOLDING:**` once, ahead of the inbox section.
 ##   2. THE CONTROL: with no holding set the same scan exits 0 and does not carry it.
+##   3. THE LEARNING FLAG decides the reflections: with it on a reflection of the inbox is in the scan, under `## Current Inbox Reflections`; with it off
+##      the section is absent, with no line in its place, and a note of the inbox is in the scan either way.
 ## Offline: a Slack-shaped fake curl first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -67,6 +69,24 @@ rigEnv ""
 rigAssert "the scan exits 0" "$( rigScan "$rigTmp/free.out" "$rigTmp/free.err" )" "0"
 rigAssert "it carries no holding line" "$( LC_ALL=C grep -c -F '**HOLDING:**' "$rigTmp/free.out" || : )" "0"
 rigAssert "and it still carries the inbox section, so the scan read what it reads" "$( LC_ALL=C grep -c -x -F '## Inbox: items not yet processed' "$rigTmp/free.out" || : )" "1"
+
+## A reflection and a note in the coordinator's inbox: the reflection is read only while the schedule's learning flag is on.
+rigIn="$rigData/inboxes/magic-coordinator/incoming"
+mkdir -p "$rigIn"
+printf -- '---\ntype: reflection\nfrom: magic-librarian\ndate: 2026-10-18 09:00 +0000\n---\n\n# Rig reflection\n' > "$rigIn/reflection-20261018T0900Z-rig.md"
+printf -- '---\ntype: note\nfrom: magic-librarian\ndate: 2026-10-18 09:00 +0000\n---\n\n# Rig note\n' > "$rigIn/note-20261018T0900Z-rig.md"
+rigReflectionRows(){ ## scan file -- the section heading, the reflection's name and the note's name, as counts
+	printf '%s:%s:%s' "$( LC_ALL=C grep -c -x -F '## Current Inbox Reflections' "$1" || : )" "$( LC_ALL=C grep -c -F 'reflection-20261018T0900Z-rig.md' "$1" || : )" "$( LC_ALL=C grep -c -F 'note-20261018T0900Z-rig.md' "$1" || : )"
+}
+
+echo "-- 3. the reflections of the inbox are in the scan while learning is on, and only then --"
+rigEnv "MDAT_SCHEDULE_LEARNING=on"
+rigAssert "the scan exits 0 with learning on" "$( rigScan "$rigTmp/learn.out" "$rigTmp/learn.err" )" "0"
+rigAssert "learning on: the reflections section and the reflection are in the scan, and the note too" "$( rigReflectionRows "$rigTmp/learn.out" | LC_ALL=C sed 's/:[1-9][0-9]*/:in/g' )" "1:in:in"
+rigEnv ""
+rigAssert "the scan exits 0 with learning off" "$( rigScan "$rigTmp/nolearn.out" "$rigTmp/nolearn.err" )" "0"
+rigAssert "learning off: no reflections section and no reflection in the scan, the note still there" "$( rigReflectionRows "$rigTmp/nolearn.out" | LC_ALL=C sed 's/:[1-9][0-9]*/:in/g' )" "0:0:in"
+rigAssert "learning off: no line of the scan names the reflections section, not even as not requested" "$( LC_ALL=C grep -c 'Inbox Reflections' "$rigTmp/nolearn.out" || : )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY HOLDING SCAN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

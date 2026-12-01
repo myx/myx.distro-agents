@@ -110,7 +110,7 @@ cp "$rigFixture" "$rigTmp/bin/curl" || rigRefuse "could not install the fake cur
 ## still, as a commit with no bound does. ps: asked when a pid began that its scenario names (the file
 ## ps-says-another, a pid a line), it answers as of a process that began at another time.
 rigRealAwk="$( command -v awk )" || rigRefuse "no awk on PATH"
-rigRealGit="$( command -v git )" || rigRefuse "no git on PATH"
+rigRealGit="$( rigRealToolPath git )" || rigRefuse "no git on PATH"
 cat > "$rigTmp/held/curl" <<'RIGCURL'
 #!/bin/sh
 if [ -e "$RIG_SCENARIO/order-on" ] && [ -e "$RIG_SCENARIO/first.done" ] ; then

@@ -7,6 +7,8 @@
 ##   3. two different scans give the same block, byte for byte
 ##   4. for a run with no scan the block holds `scan-result: none`, and not the fixed line
 ##   5. the session id, the spawn id and the started-at line are in it as they were
+##   6. for a run with a sandbox the line names the file where the spawner puts it: input-scan.md in the run's own folder of input/, which
+##      is named by the spawn id
 ## Offline: the function is called alone, with no tool and no network.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -38,8 +40,10 @@ rigCount(){ ## file, text -- how many lines of the file are exactly the text
 rigHolds(){ ## file, text -- how many lines of the file hold the text
 	LC_ALL=C grep -c -F -- "$2" "$1" || :
 }
-rigVariables(){ ## out file, scan file ('' for none)
+rigVariables(){ ## out file, scan file ('' for none), the run's sandbox root ('' for a call with none)
 	( export MMDAPP="$rigTmp" MDLT_ORIGIN="$rigOrigin"
+		unset MDAT_SPAWN_SANDBOX_ROOT
+		[ -z "${3:-}" ] || export MDAT_SPAWN_SANDBOX_ROOT="$3"
 		. "$rigInclude"
 		AgentsToolsWorkDutyDispatchVariables rig-session rig-spawn "2026-10-26 14:00 UTC" "$2" magic-coordinator ) > "$1"
 }
@@ -74,6 +78,15 @@ rigAssert "a run with no scan: scan-result: none, and not the fixed line"       
 rigAssert "a scan file that is not there is a run with no scan"                       "$( rigCount "$rigTmp/missing.out" 'scan-result: none' ):$( rigHolds "$rigTmp/missing.out" 'kept current by the tooling' )" 1:0
 echo "-- 5. the other variables --"
 rigAssert "the session, the spawn and the start are in the block, as they were"       "$( rigCount "$rigTmp/small.out" 'session-id: rig-session' ):$( rigCount "$rigTmp/small.out" 'spawn-id: rig-spawn' ):$( rigCount "$rigTmp/small.out" 'started-at: 2026-10-26 14:00 UTC' ):$( rigCount "$rigTmp/small.out" '## This run -- its own variables' )" 1:1:1:1
+echo "-- 6. the file is named where the run finds it --"
+## The spawner hands this block its own scan file and moves that file into the run's own folder of input/ afterwards: input/<spawn id>/.
+rigVariables "$rigTmp/at.out" "$rigTmp/big.md" "$rigTmp/sandbox"
+rigAssert "a run with a sandbox: the line names input-scan.md in the run's own folder of input/, once" "$( rigCount "$rigTmp/at.out" "$( rigFixedOf "$rigTmp/sandbox/input/rig-spawn/input-scan.md" )" )" 1
+rigAssert "and not the file the spawner handed in"                                      "$( rigHolds "$rigTmp/at.out" "$rigTmp/big.md" )" 0
+rigAssert "and not input/ itself, where the spawner puts no scan of the run"            "$( rigHolds "$rigTmp/at.out" "$rigTmp/sandbox/input/input-scan.md" )" 0
+## The place is the spawner's to choose, so the two lines of it this block follows are held as they stand: the folder it fills, and the id it hands in.
+rigSpawner="$rigOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
+rigAssert "the spawner fills that folder, and hands this block the id that names it"  "$( LC_ALL=C grep -c -F -- 'local sandboxInput="$sandboxRoot/input/$MDAT_SPAWN_SESSION_ID"' "$rigSpawner" || : ):$( LC_ALL=C grep -c -F -- 'AgentsToolsWorkDutyDispatchVariables "$sessionId" "$MDAT_SPAWN_SESSION_ID" ' "$rigSpawner" || : )" 1:1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY DISPATCH VARIABLES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

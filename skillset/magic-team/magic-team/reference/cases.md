@@ -53,6 +53,10 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a person repeats a request word for word. Nothing answered the first one for hours.
   - Wrong: acknowledge it, and place it behind the other work of the cycle.
   - Careful: do it now, before anything else of the cycle, and answer with the result.
+- **require-that-overrides-the-installer**
+  - Situation: a machine package needs deploy-client settings. Two machine packages beside it in the same namespace carry a `Requires:` row naming that client, so the row reads as the family's own form. The instance project that installs this package requires another namespace's client on an earlier row, and the package's row is resolved last. That client defines every Slack name empty.
+  - Wrong: copy the row from the siblings, let the install complete, and read a completed install as proof the settings arrived.
+  - Careful: read the instance project that installs the package for the client it already names, and leave that row to it. A completed install says nothing about a setting: read the guest's first deploy task.
 
 ## Repairing
 

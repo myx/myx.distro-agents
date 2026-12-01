@@ -6,7 +6,7 @@ requires-session-kind: coworking
 skips-inherited: fold-in-learned-lessons, dismiss-participants
 routine-lock-document: inbox:{{team-member}}:note-20261020T000000Z-work-duty-state-and-lock.md
 input-scan-def: work-duty --session-id {{session-id}} --wait 300
-wait-sources: inbox:{{team-member}} board:pending board:running board:review board:blocked board:parked
+wait-sources: inquiries:{{team-member}} board:pending board:running board:review board:blocked board:parked
 review-by: inherit
 cache-prefix: routine
 runs-at: none

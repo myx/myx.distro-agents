@@ -13,9 +13,14 @@
 ## `<heading>` renders that one section; without it the whole document is rendered and its
 ## frontmatter is left out.
 ##
-## ONE SOURCE PER PAGE, AND LINKS RESOLVED AT RENDER TIME. An internal link is emitted unpinned. A
-## save adds a pin where there is none, so a body written once carries its targets' versions at that
-## moment and a later page move leaves it stale; re-rendering and writing again is what clears it.
+## THE PAGE'S ONE SOURCE LINE IS THE SOURCE'S OWN. The render composes no `Source:` line, so a page
+## names the one source its body's header block names, never this call's input spec. The review line
+## is the render's whole contribution, and it sits where a live body carries it: straight after the
+## body's own `Source:` line.
+##
+## LINKS ARE RESOLVED AT RENDER TIME. An internal link is emitted unpinned. A save adds a pin where
+## there is none, so a body written once carries its targets' versions at that moment, and a later
+## page move leaves it stale; re-rendering and writing again is what clears it.
 ## Measured on pages 4930174978 and 4930338817: an unpinned link came back pinned at the target's
 ## version then, and a later write of that target left the pin alone.
 ##
@@ -110,7 +115,6 @@ AgentsToolsAtlassianConfluencePageRender(){ ## --member <team-member> --source <
 		fi
 	fi
 
-	AGENTS_RENDER_SOURCE_SPEC="$rendPath" \
 	AGENTS_RENDER_HEADING="$rendHeading" \
 	AGENTS_RENDER_LIVE_FILE="$rendLiveFile" \
 	LC_ALL=C.UTF-8 python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsConfluencePageRender.py" < "$rendSourceFile" || rendRc=$?

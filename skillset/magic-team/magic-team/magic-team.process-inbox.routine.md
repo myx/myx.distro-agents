@@ -55,7 +55,7 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **read-and-classify**: read the inbox from this run's input scan result, and each body with `--get-inbox-item` where it was truncated. Classify each item by what it says: a status or block report, a request or question, a hand-off, a reflection, anything else. Read the new arrivals only. A standing note is never this routine's to drain: leave it, and its presence does not make the pass unfinished. A reflection is routed, not consolidated here: send this member's own reflections to `magic-librarian` in one inquiry, then mark them processed in the same pass.
+1. **read-and-classify**: read the inbox from this run's input scan result, and each body with `--get-inbox-item` where it was truncated. Classify each item by what it says: a status or block report, a request or question, a hand-off, a reflection, anything else. Read the new arrivals only. A note is your own standing memo, and keeping your notes true is your own work, done in this pass by your own judgement. One still in force stays, and its presence does not make the pass unfinished. One whose matter changed is rewritten in place. One that no longer holds is trashed, or marked processed where the record must stay. A routine's state-and-lock note is the tooling's own, and is left as it is. A reflection is routed, not consolidated here: send this member's own reflections to `magic-librarian` in one inquiry, then mark them processed in the same pass. A duty's scan shows reflections only while learning is on, so with it off none is read here.
 2. **act-lightweight**: per item, steps:
    - reply, route it on with `post-inquiry`, or resolve it inline when it is simple, obvious and within this member's own duties. Failing that bar, route it.
    - a kind of item that one action covers is handled once for the whole kind, never one ask each: this member's reflections go to the librarian in one inquiry, and a hundred of them cost the same pass as one.
@@ -64,7 +64,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - a needed board change: `magic-coordinator` makes it; any other member routes it to `magic-coordinator`, however small.
    - an item of a type other than `note-*`, `inquiry-*` or `reflection-*` is misfiled: report it to `magic-coordinator`.
 3. **reply-on-cross-member-handoff**: a reply, route or hand-off touching another member gets an immediate compact post into the session thread: who, and which item. `magic-coordinator` posts it for a hand-off it decided, even where another member did the write. Unsure whether it is significant: post it.
-4. **mark-handled**: mark each handled item processed with `--mark-inbox-processed`: it moves to the inbox's `processed/`, out of the scan and of `Wait`. Replying to, routing on or resolving an item handles it, so the pass marks it at once. An item this member still works stays unmarked until it finishes; a standing note is never marked. The pass reads every item once and ends. A member runs this routine on new arrivals, never again on a scan it has already read.
+4. **mark-handled**: mark each handled item processed with `--mark-inbox-processed`: it moves to the inbox's `processed/`, out of the scan and of `Wait`. An inquiry answered to its asker is answered and marked in the one call `--answer-inbox-inquiry`. An inquiry leaves the inbox by being answered, placed on a board item that names it, or trashed. An inquiry is placed on a board item by naming its file name in that item's `references`, and the item's close answers its asker. An inquiry routed on to another member is marked with `--reason`, the reason in one line. `--mark-inbox-processed` refuses an inquiry that has no answer on record, no board item naming it and no `--reason`. Replying to, routing on or resolving an item handles it, so the pass marks it at once. An answer to an inquiry of yours asks for no reply: act on it, then mark it processed. An item this member still works stays unmarked until it finishes. An inquiry still worked is the exception: its work goes on a board item that names it, and it is marked. A note still in force is never marked. The pass reads every item once and ends. A member runs this routine on new arrivals, never again on a scan it has already read.
 
 # Closure steps
 
@@ -102,7 +102,8 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--get-inbox-item [--team-member <member>] <item-filename> [--include-processed] [--start-line <N> --end-line <N>]` (`DistroAgentsItems`)
 - `--upsert-inbox-inquiry <target-member> <item-filename> [--from-member <member>] [--include-processed] [--from-reflection <reflection-file>] [--reply] [--from-file <path>|--upsert-from-slots]` (`DistroAgentsItems`)
 - `--slack-send-message <target> [text...]` (`DistroAgentsSlack`)
-- `--mark-inbox-processed <item-filename> [--include-processed] [--header:<upsert|append|remove>:name[:value]]...` (`DistroAgentsItems`)
+- `--mark-inbox-processed <item-filename> [--include-processed] [--reason <text>] [--header:<upsert|append|remove>:name[:value]]...` (`DistroAgentsItems`)
+- `--answer-inbox-inquiry <item-filename> (--text <words>|--from-file <path>)` (`DistroAgentsItems`)
 
 # Maintainer Notes
 

@@ -40,6 +40,10 @@ AgentsToolsSpawnSessionParentClose(){ ## parent record
 	' "$closeRecord" )" && [ -n "$closeText" ] || return 1
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 	printf '%s\n' "$closeText" | AgentsSpawnRecordWrite "$closeRecord" || return 1
+	## THE RUN'S END IS ALSO THE BOARD'S NEWS: this close writes the record itself rather than going through the
+	## spawn closer, so an item that named this parent stops waiting on it here too.
+	type AgentsToolsSpawnProxyBoardNameClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
+	AgentsToolsSpawnProxyBoardNameClear "$closeRecord" || :
 	## Its handback, in the caller's thread, where the parent has one. Best-effort, never the parent's outcome.
 	closeThread="$( AgentsToolsFrontmatterKey "$closeRecord" session-thread )"
 	[ -n "$closeThread" ] || return 0

@@ -881,7 +881,7 @@ AgentsToolsDecisionAccountDecides(){ ## account, item path (its projects and pro
 AgentsToolsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be empty), party, wait (true|false), the line to strike (strike only)
 	local roItem="${2##*/}" roJson roOut roId roFile roStatus roVerdict roBy roPath="" roTitle=""
 	roItem="${roItem%.md}"
-	## The person reads the item by its heading; its id goes in the context.
+	## The person reads the item by its heading, which the About line of the post carries.
 	roPath="$( AgentsToolsDecisionsItemPath "$roItem" 2> /dev/null )" || roPath=""
 	[ -z "$roPath" ] || roTitle="$( LC_ALL=C awk '/^# / { sub( /^# +/, "" ) ; print ; exit ; }' "$roPath" 2> /dev/null )"
 	roTitle="${roTitle:-the task in the context}"
@@ -892,22 +892,32 @@ AgentsToolsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be e
 	if { [ -z "${8:-}" ] || [ "$3" = review ] ; } && ! AgentsToolsPermissionIsHumanOwner "$6" && ! { [ "$3" != review ] && [ -n "$roPath" ] && AgentsToolsItemIsParty "$roPath" "$6" ; } && ! AgentsToolsDecisionPartyDecides "$6" "$roPath" ; then
 		roEscalate="human-owner"
 	fi
+	## A member's context names the item by its id. A person's names no internal id (AgentsToolsAskFieldsCheck), so the id stays
+	## out of it and the line to strike is said in plain words: the bookkeeping at its start, the time and the member, and at its
+	## end, the source in parentheses and the marks in brackets, is left off, and any internal id still in it is replaced.
+	local roRef="Board item $roItem. " roLine="${8:-}"
+	case "$6" in contact:?*) roRef="" ;; *) ! AgentsToolsPermissionIsHumanOwner "$6" || roRef="" ;; esac
+	if [ -z "$roRef" ] ; then
+		type AgentsToolsAskWordsPlain > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
+		roLine="$( printf '%s\n' "${8:-}" | LC_ALL=C awk '{ plainLine = $0 ; if ( match( plainLine, / (clarification|resolved|dismissed): / ) ) { plainLine = substr( plainLine, RSTART + 1 ) ; } ; while ( sub( / \[[^]]*\]$/, "", plainLine ) ) { } ; sub( / \([^)]*(readback|slack:|confirmed by|his message|with [^ ]+ at )[^)]*\)$/, "", plainLine ) ; print plainLine ; }' )"
+		roLine="$( AgentsToolsAskWordsPlain "$roLine" )"
+	fi
 	roJson="{\"to\":$( AgentsToolsDecisionJsonText "$6" ),\"address_to\":$( AgentsToolsDecisionJsonText "$6" )"
 	if [ -n "${8:-}" ] && [ "$3" != review ] ; then
 		roJson="$roJson,\"question\":$( AgentsToolsDecisionJsonText "May a decision on $roTitle be dropped, for the reason below?" )"
-		roJson="$roJson,\"context\":$( AgentsToolsDecisionJsonText "Board item $roItem. The decision to drop: $8" )"
+		roJson="$roJson,\"context\":$( AgentsToolsDecisionJsonText "${roRef}The decision to drop: $roLine" )"
 		roJson="$roJson,\"understood\":$( AgentsToolsDecisionJsonText "$4" )"
 		roJson="$roJson,\"source\":$( AgentsToolsDecisionJsonText "${5:-the strike $1 asks on $roTitle}" )"
 		roJson="$roJson,\"will_do\":$( AgentsToolsDecisionJsonText "Mark that decision struck on the task with this reason. Nothing is deleted. A no keeps it." )"
 	elif [ "$3" = review ] ; then
 		roJson="$roJson,\"question\":$( AgentsToolsDecisionJsonText "Which of these unconfirmed decisions on $roTitle stand?" )"
-		roJson="$roJson,\"context\":$( AgentsToolsDecisionJsonText "Board item $roItem. No line below has a confirmed readback behind it. Each line carries the action proposed for it: confirm keeps it as yours, prune strikes it, and re-ask strikes it and asks its text again." )"
+		roJson="$roJson,\"context\":$( AgentsToolsDecisionJsonText "${roRef}No line below has a confirmed readback behind it. Each line carries the action proposed for it: confirm keeps it as yours, prune strikes it, and re-ask strikes it and asks its text again." )"
 		roJson="$roJson,\"understood\":$( AgentsToolsDecisionJsonText "$4" )"
 		roJson="$roJson,\"source\":$( AgentsToolsDecisionJsonText "${5:-the review $1 asks on $roTitle}" )"
 		roJson="$roJson,\"will_do\":$( AgentsToolsDecisionJsonText "yes: each line gets its listed action. edit: name the lines to change, such as 3 confirm, 5 prune, and the rest get their listed action. no: nothing changes.${roEscalate:+ You do not hold the rights over this task, so once you answer, the list goes to the $roEscalate to decide.}" )"
 	else
 		roJson="$roJson,\"question\":$( AgentsToolsDecisionJsonText "Is this the decision on $roTitle, as you made it?" )"
-		roJson="$roJson,\"context\":$( AgentsToolsDecisionJsonText "Board item $roItem." )"
+		roJson="$roJson,\"context\":$( AgentsToolsDecisionJsonText "${roRef% }" )"
 		roJson="$roJson,\"understood\":$( AgentsToolsDecisionJsonText "$4" )"
 		roJson="$roJson,\"source\":$( AgentsToolsDecisionJsonText "${5:-the decision $1 made with you on $roTitle}" )"
 		if [ -n "$roEscalate" ] ; then

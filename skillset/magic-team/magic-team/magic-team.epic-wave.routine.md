@@ -6,7 +6,7 @@ requires-session-kind: standalone
 tracking-item: required
 runs-at: none
 input-scan-def: work-duty --session-id {{session-id}}
-wait-sources: inbox:{{team-member}}
+wait-sources: inquiries:{{team-member}}
 review-by: inherit
 deliverables: each chosen feature dispatched to a builder, and each gate checked
 deliverables: each closed item moved to the epic's Done

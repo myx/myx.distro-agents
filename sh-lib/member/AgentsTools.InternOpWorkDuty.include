@@ -103,6 +103,9 @@ case "$1" in
 			printf '**HOLDING:** the schedule holds new work. Work the board group alone, start nothing, and take no other input.\n\n'
 		fi
 
+		## REFLECTIONS ARE READ ONLY WHILE LEARNING IS ON: the schedule's `learning` flag, read as the schedule reads it, from one setting. With it off the section is not in the scan.
+		local workReflections=--no-inbox-reflections
+		[ -z "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_LEARNING "$( date +%s )" )" ] || workReflections=--do-inbox-reflections
 		## The inbox: the items not yet processed, which is what the member's incoming/ holds. A MEMBER GETS ITS OWN BOARD TASKS here, the items of
 		## the pending and running states it owns (`--do-board-related-startable`); the coordinator's own tasks are in its board digest, below, and never twice.
 		local workBoardOwn=--do-board-related-startable
@@ -112,7 +115,7 @@ case "$1" in
 			printf '## Inbox: items not yet processed\n\n'
 			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			DistroAgentsTools --intern-op-session-context-scan "$workMember" --all-types \
-				--do-inbox-reflections --do-inbox-notes --do-inbox-inquiry-active --do-inbox-other \
+				"$workReflections" --do-inbox-notes --do-inbox-inquiry-active --do-inbox-other \
 				--no-slack --no-email --no-trello "$workBoardOwn" \
 				--header type --header owner --header mark --header restart-session \
 				--context --intern-op-work-duty-input-scan > "$workWork/inbox.out" 2> "$workWork/inbox.err" || workInboxRc=$?
@@ -167,6 +170,17 @@ case "$1" in
 			workReady="$( AgentsReviewItemsForRoutine "$workMember.work-duty" 2> /dev/null )" || workReady="(none)"
 			printf '%s\n# ready: %s\n' "$workReady" "$( printf '%s\n' "$workReady" | LC_ALL=C grep -c '^- ' || : )"
 		} > "$workWork/ready.sec"
+		## THE INQUIRIES STANDING IN THE MEMBER'S INBOX are unhandled input too: an inquiry leaves incoming/ answered, placed on a board item or trashed.
+		## They have a section and a `# ready: <N>` line of their own, which the same Wait reads, and the handbacks section keeps to handbacks. Inquiries only: no note or reflection.
+		{
+			local workInqFolder="" workInqFile workInqCount=0
+			type AgentsToolsInboxFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
+			AgentsToolsInboxFolderInto workInqFolder "$workMember" incoming 2> /dev/null || workInqFolder=""
+			for workInqFile in "$workInqFolder"/inquiry-*.md ; do
+				[ ! -f "$workInqFile" ] || workInqCount=$(( workInqCount + 1 ))
+			done
+			printf '\n## Inquiries standing in the inbox\n\n# ready: %s\n' "$workInqCount"
+		} >> "$workWork/ready.sec"
 		{
 			## The Decisions of the epics the member takes part in, every active epic for the coordinator: read before anyone acts on them.
 			type AgentsToolsEpicDecisionsSection > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.EpicDecisions.include"

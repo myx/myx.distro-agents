@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 ## Behavioural check on the polling bound of a bounded Slack read (AgentsToolsSlackReadBounded, sh-lib/slack/AgentsTools.CommsSlack.include).
-## The read runs in the background and its caller looks at it once a second. A look at the caller's own parent costs a process, a pipe and a
+## The read runs in the background, a watch of its own looks at it once a second, and its caller waits on the read itself. A look at the caller's own parent costs a process, a pipe and a
 ## capture, so one a second for every live read is the poll's whole cost. Held:
 ##   1. a read that takes three seconds looks at its caller's parent no more than the one time it starts
 ##   2. the control: a read whose caller has gone is still ended before its own end, rc 1, so 1 is no guard taken away
+##   3. a read that ends at once hands back at once: five of them take under two seconds, where a poll of one a second takes five
 ## The look is counted by a stand-in for ps that counts its calls and runs the real one. Offline: the read is a sleep.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -52,6 +53,12 @@ RIG_FN="$rigLift" RIG_OUT="$rigTmp/gone.out" RIG_ERR="$rigTmp/gone.err" RIG_RESU
 rigWaited=0
 while [ ! -s "$rigTmp/gone.result" ] && [ "$rigWaited" -lt 20 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "the read was ended within twenty seconds of its caller going, before its own forty" "$( LC_ALL=C sed -n 1p "$rigTmp/gone.result" 2> /dev/null )" "rc=1"
+
+echo "-- 3. a read that ends at once --"
+rigFrom="$SECONDS"
+for rigN in 1 2 3 4 5 ; do AgentsToolsSlackReadBounded "$rigTmp/quick.out" "$rigTmp/quick.err" true || rigRc=$? ; done
+rigAssert "five reads that end at once take under two seconds in all" "$(( SECONDS - rigFrom < 2 ))" "1"
+rigAssert "...and no watch of theirs is left running" "$( jobs -p | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SLACK READ BOUNDED POLL CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

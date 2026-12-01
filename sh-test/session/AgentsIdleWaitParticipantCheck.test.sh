@@ -57,7 +57,7 @@ rigRoutine(){ ## short name, kind, executors, invitees, then the lines to add to
 	} > "$rigSkills/magic-team/magic-team.$routineName.routine.md"
 }
 rigRoutine cowork coworking rig-a rig-b 'input-scan-def: routine-coworking-session'
-rigRoutine duty standalone rig-a none 'input-scan-def: work-duty' 'wait-sources: inbox:{{team-member}} board:running'
+rigRoutine duty standalone rig-a none 'input-scan-def: work-duty' 'wait-sources: inquiries:{{team-member}} board:running'
 
 rigBind(){ ## routine short name, or empty for a spawn record with no routine
 	{
@@ -100,7 +100,7 @@ echo "-- 3. and 4. who may return to its checkpoint --"
 rigBind cowork ; rigHarnessRun yes ; rigOp --idle-wait
 rigAssert "a coworking participant signals alone: the return there is not decided"      "$( rigRequests ):$( rigIn "$rigOut" 'signal' )" "idle - signal scan:routine-coworking-session wake:rig-a:yes"
 rigBind duty ; rigHarnessRun yes ; printf 'armed\tinit\t0\t1\t2\t2026-01-01T00:00:00Z\n' > "$rigStore/snapshots" ; rigOp --idle-wait
-rigAssert "a single-participant run asks for the return, as it did: no signal word"      "$( rigRequests ):$( rigIn "$rigOut" 'returns to its checkpoint armed' )" "idle - scan:work-duty inbox:rig-a board:running wake:rig-a:yes"
+rigAssert "a single-participant run asks for the return, as it did: no signal word"      "$( rigRequests ):$( rigIn "$rigOut" 'returns to its checkpoint armed' )" "idle - scan:work-duty inquiries:rig-a board:running wake:rig-a:yes"
 rm -f "$rigStore/checkpoint.request" "$rigStore/snapshots"
 
 echo "-- 5. the CheckList gate --"
@@ -112,16 +112,16 @@ rigAssert "the answer names the condition and says to retry"                    
 echo "-- 6. the wait-for-more item passes the gate by its own text --"
 rigBind duty ; rigHarnessRun yes ; rigList '- [x] Work the round' '- [~] Wait for more: run --idle-wait (in progress: waiting)'
 rigOp --idle-wait
-rigAssert "the recurring item does not block its own idle wait"                         "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inbox:rig-a board:running wake:rig-a"
+rigAssert "the recurring item does not block its own idle wait"                         "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inquiries:rig-a board:running wake:rig-a"
 rm -f "$rigStore/checkpoint.request" ; rigList '- [ ] Wait for more, which is done by running --idle-wait'
 rigOp --idle-wait
-rigAssert "and it passes whether it is open or in progress, by its text alone"           "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inbox:rig-a board:running wake:rig-a"
+rigAssert "and it passes whether it is open or in progress, by its text alone"           "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inquiries:rig-a board:running wake:rig-a"
 rm -f "$rigStore/checkpoint.request" ; rigList '- [ ] wait for more: run --idle-wait'
 rigOp --idle-wait
-rigAssert "the duty's own list item passes too, as the two duty routines word it"        "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inbox:rig-a board:running wake:rig-a"
+rigAssert "the duty's own list item passes too, as the two duty routines word it"        "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inquiries:rig-a board:running wake:rig-a"
 rm -f "$rigStore/checkpoint.request" ; rigList '- [ ] Wait for the next arrival, then answer it'
 rigOp --idle-wait
-rigAssert "so does the wording a live duty wrote on it"                                  "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inbox:rig-a board:running wake:rig-a"
+rigAssert "so does the wording a live duty wrote on it"                                  "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inquiries:rig-a board:running wake:rig-a"
 ## The wordings live duties wrote, with a capital and no dashes: taken for open work, they turned every idle wait of the leg back, so
 ## the run never returned to its checkpoint and its history only grew.
 for rigItem in '- [~] Wait for more: idle-wait, which brings the open answers and any new inquiry (in progress: waiting)' \
@@ -129,16 +129,16 @@ for rigItem in '- [~] Wait for more: idle-wait, which brings the open answers an
 	'- [~] Wait for more: idle-wait (in progress: Waiting for more with idle-wait)' ; do
 	rm -f "$rigStore/checkpoint.request" ; rigList "$rigItem"
 	rigOp --idle-wait
-	rigAssert "a live wording passes: ${rigItem:6:40}"                                     "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inbox:rig-a board:running wake:rig-a"
+	rigAssert "a live wording passes: ${rigItem:6:40}"                                     "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inquiries:rig-a board:running wake:rig-a"
 done
 
 echo "-- 7. a closed list, and no list at all --"
 rigBind duty ; rigHarnessRun yes ; rigList '- [x] Work the round'
 rigOp --idle-wait
-rigAssert "a list of closed items waits as it should"                                   "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inbox:rig-a board:running wake:rig-a"
+rigAssert "a list of closed items waits as it should"                                   "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inquiries:rig-a board:running wake:rig-a"
 rm -f "$rigStore/checkpoint.request" "$rigWs/.local/agents/spawned/rig/rig-a.checklist.md"
 rigOp --idle-wait
-rigAssert "a session with no list waits as it should"                                   "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inbox:rig-a board:running wake:rig-a"
+rigAssert "a session with no list waits as it should"                                   "$rigRc:$( rigRequests )" "0:idle - scan:work-duty inquiries:rig-a board:running wake:rig-a"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ IDLE WAIT PARTICIPANT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

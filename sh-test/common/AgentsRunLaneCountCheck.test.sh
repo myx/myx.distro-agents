@@ -21,7 +21,8 @@ rigRefuse(){
 [ -f "$rigRunner" ] || rigRefuse "the test runner is not at the origin this workspace resolves: $rigRunner"
 [ -f "$rigPkg/sh-test/runner/AgentsRunExecute.sh" ] || rigRefuse "the runner's part is missing from the package: sh-test/runner/AgentsRunExecute.sh"
 
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsRunLaneCountCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsRunLaneCountCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigHome="$rigTmp/home"

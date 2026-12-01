@@ -76,8 +76,6 @@ mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/sess
 	printf 'mentions:keeper-rig\t%s.000000\n' "$(( rigNow - 100 ))" > "$rigWs/.local/agents/sessions/$rigSession/session.chat.pointers"
 	[ "$3" = "none" ] || printf 'mentions:keeper-rig\t%s\ndms:keeper-rig\t%s\n' "$(( rigNow - $3 ))" "$(( rigNow - $3 ))" > "$rigWs/.local/agents/sessions/$rigSession/wait/probed"
 	rigDutyRoot=""
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
 	if [ "$2" = "yes" ] ; then
 		## The run's own sandbox, as a real run has it: the record is read at its exact path.
 		mkdir -p "$rigWs/.local/agents/spawned/rig"

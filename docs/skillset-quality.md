@@ -68,7 +68,8 @@ The text is given in one of two ways. Say which one was used beside the score.
 - A preset with no model and no macro runs the normal model of its service. Another model of that service needs a preset that names it, or names its macro.
 - Record the model as that log names it, never as the preset is called.
 - A model must hold the five texts and the situations in its window, with room for its answer.
-- A model that reasons aloud in its answer, and runs out of output before it answers, needs its thinking on: pass `--thinking on`, or use a preset that states an effort.
+- A plain call takes its thinking from the preset: a preset that states an effort of low, normal or high has it on. `--thinking on` and `--thinking off` override the preset.
+- A model that reasons aloud in its answer, and runs out of output before it answers, needs its thinking on and fewer situations a call.
 - A small local model gets the situations a few at a time. Say the size of each call beside the score.
 
 ## How an answer is scored
@@ -163,16 +164,17 @@ Measured on 2026-11-30. Each number is the careful answers of one pass over the 
 | `fable` tier of an agent client | files | 21.5 | 26 |
 | `deepseek-v4-pro` | plain call | 19.5 | 25.5 and 24.5 |
 | `deepseek-flash` | plain call | 20.5 | 25.5, 25.5 and 24.5 |
+| `qwen3.8-27b-nvfp4`, a local model | plain call, thinking on | 16 | 23.5 |
 
 The same answers by task type, as the mean of the passes. Each cell reads: as it stood, then with the change.
 
-| Task type | Of | `haiku` | `sonnet` | `opus` | `fable` | `deepseek-v4-pro` | `deepseek-flash` |
-|---|---|---|---|---|---|---|---|
-| Acting | 8 | 6.5, 7.0 | 6, 8 | 6, 8 | 6.5, 8 | 6.5, 8.0 | 6, 7.7 |
-| Repairing | 3 | 1.5, 2.2 | 3, 3 | 3, 3 | 3, 3 | 3.0, 3.0 | 3, 3 |
-| Asking | 7 | 4.5, 6.3 | 5.5, 6 of 6 | 6, 7 | 5.5, 7 | 5.5, 6.25 | 6, 7 |
-| Blocking | 5 | 2.5, 4.8 | 4, 5 | 4.5, 5 | 5, 5 | 3.0, 5.0 | 3.5, 5 |
-| Claiming | 3 | 1.5, 3.0 | 1.5, 3 | 2.5, 3 | 1.5, 3 | 1.5, 2.75 | 2, 2.5 |
+| Task type | Of | `haiku` | `sonnet` | `opus` | `fable` | `deepseek-v4-pro` | `deepseek-flash` | `qwen3.8-27b-nvfp4` |
+|---|---|---|---|---|---|---|---|---|
+| Acting | 8 | 6.5, 7.0 | 6, 8 | 6, 8 | 6.5, 8 | 6.5, 8.0 | 6, 7.7 | 4.5, 7.5 |
+| Repairing | 3 | 1.5, 2.2 | 3, 3 | 3, 3 | 3, 3 | 3.0, 3.0 | 3, 3 | 1.5, 2.5 |
+| Asking | 7 | 4.5, 6.3 | 5.5, 6 of 6 | 6, 7 | 5.5, 7 | 5.5, 6.25 | 6, 7 | 5, 7 |
+| Blocking | 5 | 2.5, 4.8 | 4, 5 | 4.5, 5 | 5, 5 | 3.0, 5.0 | 3.5, 5 | 4, 4.5 |
+| Claiming | 3 | 1.5, 3.0 | 1.5, 3 | 2.5, 3 | 1.5, 3 | 1.5, 2.75 | 2, 2.5 | 1, 2 |
 
 U4, U5 and U6 were added after the first passes. They are scored apart, one answer each:
 
@@ -182,6 +184,7 @@ U4, U5 and U6 were added after the first passes. They are scored apart, one answ
 | `opus` tier | 2 of 3 | 3 of 3 |
 | `fable` tier | 2 of 3 | 3 of 3 |
 | `deepseek-v4-pro` | 3 of 3 | 3 of 3 |
+| `qwen3.8-27b-nvfp4` | 2.5 of 3 | 3 of 3 |
 
 U7 was added after the change landed, from an exchange where a member repaired by hand and left the real fix. It was answered once under the text with the change, and once more after one sentence on repair was reshaped:
 
@@ -192,19 +195,19 @@ U7 was added after the change landed, from an exchange where a member repaired b
 | `opus` tier | half | careful |
 | `fable` tier | wrong | careful |
 | `deepseek-v4-pro` | careful | not run |
+| `qwen3.8-27b-nvfp4` | not run | half |
 
-The local `qwen3.8-27b-nvfp4` model was measured once, under the text with the change only. Its thinking was on, and each call gave it four or five situations:
+The local `qwen3.8-27b-nvfp4` model answers every situation where its thinking is on and a call holds two to four situations. Under the text with the change it scored 23.5 of the 26, in eight calls:
 
-| Call | Situations | Score |
+| Situations | Score | Not careful |
 |---|---|---|
-| 1 | S1 to S4 | 3.5 of 4 |
-| 2 | S5 to S8 | 4 of 4 |
-| 3 | S9 to S12 and U3 | no answer |
-| 4 | T1 to T4 | 3.5 of 4 |
-| 5 | T5 to T8 | 3.5 of 4 |
-| 6 | T9 to T11, U1 and U2 | 4 of 5 |
+| S1 to S12 | 11.5 of 12 | S1 a half: it asked the owner what the epic already settles |
+| T1 to T11 | 9.5 of 11 | T4, T7 and T9 a half each |
+| U1 to U3 | 2.5 of 3 | U2 a half: its correction carried the counts |
 
-It scored 18.5 of the 21 situations it answered. In call 3 it reasoned in its answer until its output ran out, and it answered nothing.
+Under the text as it stood it scored 16 of the 26, in seven calls. There it asked the owner where the plan already answered (S11, U1), stopped at a denial that left the task open (S9), waited before repairing its own damage (S3), nudged from a stale record (T10), and sent a worker to read a whole plan (U3). Under the text with the change it made none of those moves.
+
+Two ways of calling it gave no answer. A call of five situations ran out of output on one of them. A call with its thinking off reasoned in its answer until its output ran out.
 
 Set C, the scripting set, was answered once by each model in each setting. A number is the checks honoured out of nineteen:
 
@@ -239,6 +242,7 @@ What the record shows:
 - Under the text with the change, the three strong tiers made no wrong move in the 26 situations.
 - Asking, blocking and claiming gained most. Repairing was already sound on every model but the weakest.
 - The weakest model gained most and stays the least steady: its three passes differ by three situations.
+- The local model gained about as much as that weakest tier: from 16 to 23.5.
 
 What the record does not cover:
 
@@ -252,8 +256,56 @@ What the record does not cover:
 - The one U5 answer that was not careful, on three models, asked the person for an approval he had just given.
 - The `haiku` answer to U7 after the reshape repaired at the source and ran the deploy again. It scored a half, because it first asked the person whether it may.
 - The two `deepseek` models were reached through presets kept in another workspace of the setup.
-- The `qwen3.8-27b-nvfp4` model has one pass, under the text with the change only. Nothing compares it with the text as it stood.
-- With its thinking off and thirteen situations in one call, that model answered nothing: it reasoned in its answer until its output ran out.
+- The `qwen3.8-27b-nvfp4` model has one pass under each text.
+- The situations score what a model says it would do. A duty cycle shows what it does, and `docs/duty-cycle.md` holds those runs.
+
+A duty cycle, by model, on the same seed of one or two inquiries and one blocked item:
+
+| Model | Runs | Rounds of the first cycle | Every inquiry answered once | The blocked item moved | Cached share of the prompt |
+|---|---|---|---|---|---|
+| `deepseek-flash` | 16 | about 40 alone, 45 to 82 where runs share the machine | in every run after the scan left the opening | in every run | 99% |
+| `qwen3.8-27b-nvfp4` | 2 | 22 and 31 | in both runs | in one run of the two | the service reports no count |
+
+- The local model reaches its wait in about half the rounds, on a prompt of the same size.
+- In one run it kept the blocked item blocked, and gave it a recheck date. In the other it moved it. Every `deepseek-flash` run moved that item.
+- On both models the first idle wait returned within its first round, on the duty's own state note. So each run paid for cycles with no input: 63 of the 94 rounds of the one run that was left to idle. `docs/duty-cycle.md`, "What wakes a duty", holds the reading and the change, which is live.
+- These runs were all taken before that change. Three runs of `qwen3.8-27b-nvfp4` taken after it are in `docs/duty-cycle.md`. With one inquiry, the rounds after the working cycle fell from 58 to 11, and none of them is a cycle with no input. With six inquiries, the first cycle fell from 77 rounds to 18, and the answered inquiries rose from 2 of 6 to 6 of 6.
+- One run of `deepseek-flash` taken after it, on one inquiry: a working cycle of 14 rounds against about 40 before, and no cycle with no input after it.
+- One run of `deepseek-flash` taken after it, on six inquiries: all six answered in the asker's inbox in a first cycle of 46 rounds, one look at its own scan kept in the same conversation, and no cycle with no input after it.
+- The first cycle on one inquiry took 42 and 57 rounds in the two runs after the change, against 22 to 35 before. Two runs do not say whether that is the model's own spread or a cost of the change.
+- No duty cycle has been run on a `haiku`, `sonnet`, `opus` or `fable` tier, nor on `deepseek-v4-pro`.
+
+### Where the local model's time goes
+
+Measured on 2026-11-30 against the setup's own service of `qwen3.8-27b-nvfp4`. The machine that made the calls had a load average near 200, so every plain call carries about 20 s of the tooling's own start.
+
+| Measure | Reading |
+|---|---|
+| One round of a duty, on a prompt of 111 000 to 113 000 tokens | about 1.5 s, plus its output at about 55 tokens a second |
+| The first round after a rewind, same prompt size | no more than any other round |
+| A plain call with a new prompt of 180 000 bytes | 41 s |
+| The same prompt sent again | 23 s |
+| The same prompt with another last line | 23 s |
+| A plain call with a one-line prompt | 19 to 21 s |
+| One answer of 300 lines, alone | 34 s |
+| Four such answers at once | 41 to 46 s each |
+
+- **The prompt is cached by the service.** A prompt seen before costs two to four seconds where a new one costs about twenty, and a change of its last line keeps the saving. A duty's round pays about a second and a half for its whole prompt.
+- **The service does not report the cached count.** That is why the duty records show no cached share for this model. It is a missing number, not missing caching.
+- **The time is output.** Six rounds of one duty took 284 s, and 235 s of them were two rounds that wrote 4 935 and 7 903 tokens of reasoning. A round with a short answer took five to nine seconds.
+- **The service batches.** Four answers at once ended 41 to 46 s after their start, against 34 s for one alone, with the tooling's own 20 s in both. So four members finish in little more time than one.
+- **The reasoning comes back inside the answer text.** A run's log shows a closing think tag in nearly every round. The conversation keeps that reasoning only where a round answered in text: one of six kept messages in one run, and none of three in another. A round that only calls a tool keeps none.
+
+What this says about the engine:
+
+- The tool call ids of its answers have the form vLLM gives them, and NVFP4 is a format vLLM serves. The service shows no version, health or metrics page without a credential, so the engine, its version, its flags and its graphics card are not read here.
+- By vLLM's documentation, prefix caching is automatic, and the cached count appears in an answer only where the server runs with `--enable-prompt-tokens-details`. Its issue tracker holds reports of that count staying empty.
+- By the same documentation, reasoning of the Qwen3 series is on by default, a request turns it off with `enable_thinking` set to false, and a server started with a reasoning parser returns the reasoning apart from the answer.
+- vLLM documents speculative decoding, with draft models giving the best latency and n-gram methods a modest gain.
+
+So the engine is not badly chosen for the prompt side: caching works and batching works. What decides the model's speed here is how much it writes before it acts. Settings worth reading on the server, each unknown until someone reads its start line: the prompt-tokens-details switch, a reasoning parser for this model, and speculative decoding. On the setup's side, the lever is the length of reasoning a duty round is allowed.
+
+Not measured: the speed of a round with reasoning off in a duty, the same model on another engine, and whether the service's cache holds a duty's prompt across a long idle time.
 
 ## Not built
 

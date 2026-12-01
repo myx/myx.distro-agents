@@ -19,9 +19,62 @@
 
 agentsBatchModes="sequence-stop-on-error sequence-all-through parallel-concurrent parallel-all-any-match parallel-all-through"
 
-## One argument of the batch: decoded, or as its own source bytes with raw; empty where it is absent.
-AgentsToolsBatchArg(){ ## raw arguments, dot path, raw (optional)
-	printf '%s\n' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 ${3:+-v mode=raw} -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null
+## One argument of the batch: decoded, or as its own source bytes with raw, or its child key names with keys; empty where it is absent.
+AgentsToolsBatchArg(){ ## raw arguments, dot path, raw or keys (optional)
+	printf '%s\n' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 ${3:+-v mode=$3} -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null
+}
+
+## The calls as one document {"calls":[{"tool":..,"arguments":..}, ..]} (a string-held list, one call object, `name` for `tool`, flat arguments read), nothing printed where unreadable.
+AgentsToolsBatchCalls(){ ## raw arguments
+	local callsRaw callsText callsDoc callsCount callsKeys callsAt=0 callsKey callsTool callsArgs callsHas callsFlat callsStray callsOut="" callsValue
+	callsRaw="$( AgentsToolsBatchArg "$1" calls raw )"
+	case "$callsRaw" in
+		'"'*) callsText="$( AgentsToolsBatchArg "$1" calls )" ; callsText="${callsText#"${callsText%%[![:space:]]*}"}" ;;
+		*) callsText="$callsRaw" ;;
+	esac
+	case "$callsText" in
+		'{'*) callsText="[$callsText]" ;;
+		'['*) ;;
+		*) return 0 ;;
+	esac
+	callsDoc="{\"calls\":$callsText}"
+	## A list whose calls hold only tool, arguments and description is the document already.
+	case "$callsRaw" in
+		'['*) callsKeys="$( printf '%s\n' "$callsDoc" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsBatchCallKeys.awk" 2> /dev/null )" || { printf '%s' "$1" ; return 0 ; }
+			[ -n "$callsKeys" ] || { printf '%s' "$1" ; return 0 ; }
+		;;
+	esac
+	callsCount="$( AgentsToolsBatchArg "$callsDoc" calls.__count )"
+	case "$callsCount" in ''|*[!0123456789]*|0) return 0 ;; esac
+	while [ "$callsAt" -lt "$callsCount" ] ; do
+		callsTool="$( AgentsToolsBatchArg "$callsDoc" "calls.$callsAt.tool" )"
+		[ -n "$callsTool" ] || callsTool="$( AgentsToolsBatchArg "$callsDoc" "calls.$callsAt.name" )"
+		callsHas=no ; callsFlat="" ; callsStray=""
+		while IFS= read -r callsKey ; do
+			case "$callsKey" in
+				'') ;;
+				tool|name|description) ;;
+				arguments) callsHas=yes ;;
+				*)
+					callsValue="$( AgentsToolsBatchArg "$callsDoc" "calls.$callsAt.$callsKey" raw )"
+					if [ -n "$callsValue" ] ; then callsFlat="$callsFlat${callsFlat:+,}\"$callsKey\":$callsValue" ; else callsStray="$callsStray,\"$callsKey\":0" ; fi
+				;;
+			esac
+		done <<EOF
+$( AgentsToolsBatchArg "$callsDoc" "calls.$callsAt" keys )
+EOF
+		if [ "$callsHas" = yes ] ; then
+			callsArgs="$( AgentsToolsBatchArg "$callsDoc" "calls.$callsAt.arguments" raw )"
+			[ -n "$callsArgs" ] || callsArgs="{}"
+			## Two readings: the other keys are named, and the batch is refused by the first of them.
+			[ -z "$callsFlat" ] || callsStray="$callsStray,${callsFlat%%\":*}\":0"
+		else
+			callsArgs="{$callsFlat}"
+		fi
+		callsOut="$callsOut${callsOut:+,}{\"tool\":\"$( printf '%s' "$callsTool" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )\",\"arguments\":$callsArgs$callsStray}"
+		callsAt=$(( callsAt + 1 ))
+	done
+	printf '{"calls":[%s]}' "$callsOut"
 }
 
 ## Starts one call, in a group of its own; its result in <n>.out, its status in <n>.rc once it has ended, and the second it
@@ -75,9 +128,9 @@ AgentsToolsBatchCancel(){ ## folder, call number
 	return 0
 }
 
-## The batch: refused, with nothing run, for a mode none of the five, a call with no tool, or a tool the server
+## The batch: refused, with nothing run, for a mode none of the five, no call, a call with no tool, or a tool the server
 ## does not serve (the served test, by name, as the second function given: rc 0 serves it); else every call by its
-## mode, and the result as text or, with format json, as one JSON object.
+## mode, and the result as text or, with format json, as one JSON object. The calls are read as AgentsToolsBatchCalls reads them.
 AgentsToolsBatchRun(){ ## runner, served test, raw arguments
 	type AgentsHarnessBashReadOnly > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include"
 	type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
@@ -101,9 +154,10 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments
 		''|text|json) ;;
 		*) printf 'ERROR: BatchTools: format takes text or json, got: %s -- nothing was run.\n' "$batchFormat" ; return 0 ;;
 	esac
+	batchArgs="$( AgentsToolsBatchCalls "$batchArgs" )"
 	batchCount="$( AgentsToolsBatchArg "$batchArgs" calls.__count )"
 	case "$batchCount" in
-		''|*[!0123456789]*|0) printf 'ERROR: BatchTools: calls takes a list of one call or more, each {"tool": <name>, "arguments": {...}} -- nothing was run.\n' ; return 0 ;;
+		''|*[!0123456789]*|0) printf 'ERROR: BatchTools: calls takes a list of one call or more, such as {"calls": [{"tool": "Read", "arguments": {"file_path": "/x"}}]} -- nothing was run.\n' ; return 0 ;;
 	esac
 	## Every call is checked before any runs.
 	batchAt=0
@@ -114,12 +168,11 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments
 		fi
 		batchAt=$(( batchAt + 1 ))
 	done
-	## A KEY OF A CALL OTHER THAN `tool` AND `arguments` IS REFUSED, NAMED, in one pass over the whole batch: the key would be dropped,
-	## and the tool would run with no arguments, failing as a call of its own that hides the cause.
+	## A KEY BESIDE `arguments` OTHER THAN `tool` AND `description` IS REFUSED, NAMED, in one pass over the batch: it has two readings, and a dropped key would hide its cause.
 	batchKeys="$( printf '%s\n' "$batchArgs" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsBatchCallKeys.awk" 2> /dev/null )" || batchKeys=""
 	if [ -n "$batchKeys" ] ; then
 		batchKeys="${batchKeys%%$'\n'*}"
-		printf 'ERROR: BatchTools: call %s has the key %s. A call takes only "tool" and "arguments", the tool'"'"'s own arguments inside "arguments": {"tool": <name>, "arguments": {...}} -- nothing was run.\n' "${batchKeys%%$'\t'*}" "${batchKeys#*$'\t'}" ; return 0
+		printf 'ERROR: BatchTools: call %s has the key %s. A call that has "arguments" takes no other key but "tool" and "description": the tool'"'"'s own arguments go inside "arguments" -- nothing was run.\n' "${batchKeys%%$'\t'*}" "${batchKeys#*$'\t'}" ; return 0
 	fi
 	if [ -z "$batchMode" ] ; then
 		local batchAllReads=yes batchCommand=""

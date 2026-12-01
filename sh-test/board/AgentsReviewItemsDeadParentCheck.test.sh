@@ -44,6 +44,8 @@ rigTmp="$( rigTempDir AgentsReviewItemsDeadParentCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rigParentEnd ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigData="$rigTmp/data" rigHome="$rigTmp/home" rigSkills="$rigTmp/skills"
+. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
 rigSpawned="$rigWs/.local/agents/spawned"
 rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigSpawned" \
@@ -51,6 +53,7 @@ mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigSpawned" \
 printf 'rig\n' > "$rigSkills/magic-coordinator/magic-coordinator.basic.md"
 printf 'rig\n' > "$rigSkills/magic-coordinator/magic-coordinator.armed.md"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nNO_PROXY=*\nWAIT_COLLECT_SECONDS=1\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+rigOwnerBoardReady
 
 rigPassCount=0
 rigFailCount=0
@@ -72,9 +75,6 @@ rigParentStart(){ ## session id the stand-in runs as
 	rigProcNote "$rigParentPid"
 	disown "$rigParentPid" 2> /dev/null || :
 	rigParentChild="$( PATH="$rigProcPath" ps -o lstart= -p "$rigParentPid" 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
-rigOwnerBoardReady
 	[ -n "$rigParentChild" ] || rigRefuse "the live parent stand-in did not start, so nothing below would be measured"
 }
 rigParentEnd(){ rigProcSignalWithChildren TERM $rigParentPid > /dev/null 2>&1 || : ; }

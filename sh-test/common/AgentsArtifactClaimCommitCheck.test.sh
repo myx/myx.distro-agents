@@ -37,7 +37,7 @@ command -v git > /dev/null || rigRefuse "git is not installed"
 . "$rigPkg/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsArtifactClaimCommitCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-rigRealGit="$( command -v git )"
+rigRealGit="$( rigRealToolPath git )" || rigRefuse "no git on PATH"
 rigThreadLock=""
 trap 'rigClaimThreadEnd ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigData="$rigTmp/data" rigBin="$rigTmp/bin" rigHome="$rigTmp/home" rigSkills="$rigTmp/skills"

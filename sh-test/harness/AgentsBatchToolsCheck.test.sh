@@ -205,12 +205,40 @@ rigServe auto-write "{\"calls\":[{\"tool\":\"Read\",\"arguments\":{\"file_path\"
 rigAssert "no mode, one call may write: one after another (sequence-all-through)" "$( rigSummary auto-write | LC_ALL=C cut -d' ' -f1 )" "sequence-all-through"
 
 echo "-- a key of a call other than tool and arguments --"
-rigServe stray-key "{\"calls\":[{\"tool\":\"Read\",\"arguments\":{\"file_path\":\"$rigFix/a.txt\"}},{\"tool\":\"Read\",\"args\":{\"file_path\":\"$rigFix/b.txt\"}}]}"
-rigAssert "a call with the key args is refused, naming call 2 and the key" \
+rigServe stray-key "{\"calls\":[{\"tool\":\"Read\",\"arguments\":{\"file_path\":\"$rigFix/a.txt\"}},{\"tool\":\"Read\",\"arguments\":{\"file_path\":\"$rigFix/b.txt\"},\"args\":{\"file_path\":\"$rigFix/b.txt\"}}]}"
+rigAssert "a call with arguments and the key args is refused, naming call 2 and the key" \
 	"$( LC_ALL=C grep -c -F 'ERROR: BatchTools: call 2 has the key args.' "$rigTmp/stray-key.out" )" "1"
 rigAssert "the refusal runs nothing: no BATCH-ENTRY line" "$( LC_ALL=C grep -c '^BATCH-ENTRY:' "$rigTmp/stray-key.out" )" "0"
 rigServe no-arguments "{\"calls\":[{\"tool\":\"Read\",\"arguments\":{\"file_path\":\"$rigFix/a.txt\"}},{\"tool\":\"Grep\"}]}"
 rigAssert "a call with no arguments key at all is not refused for its keys" "$( LC_ALL=C grep -c 'has the key' "$rigTmp/no-arguments.out" )" "0"
+
+echo "-- the shapes a model plainly means are read --"
+rigQ='"'
+rigOne="{${rigQ}tool${rigQ}:${rigQ}Read${rigQ},${rigQ}arguments${rigQ}:{${rigQ}file_path${rigQ}:${rigQ}$rigFix/a.txt${rigQ}}}"
+rigServe shape-list "{\"calls\":[$rigOne]}"
+rigAssert "control: a list of one well-formed call runs" "$( rigEntries shape-list ):$( LC_ALL=C grep -c -F RIG-LINE-A "$rigTmp/shape-list.out" )" "1 Read ok:1"
+rigServe shape-string "{\"calls\":$( printf '%s' "[$rigOne]" | LC_ALL=C sed 's/\\/\\\\/g ; s/"/\\"/g ; s/^/"/ ; s/$/"/' )}"
+rigAssert "calls given as a string that holds the list: its call runs" "$( rigEntries shape-string ):$( LC_ALL=C grep -c -F RIG-LINE-A "$rigTmp/shape-string.out" )" "1 Read ok:1"
+rigServe shape-object "{\"calls\":$rigOne}"
+rigAssert "calls given as one call object: it runs as a list of one" "$( rigEntries shape-object ):$( LC_ALL=C grep -c -F RIG-LINE-A "$rigTmp/shape-object.out" )" "1 Read ok:1"
+rigServe shape-name "{\"calls\":[{\"name\":\"Read\",\"arguments\":{\"file_path\":\"$rigFix/a.txt\"}}]}"
+rigAssert "a call naming its tool by name instead of tool runs" "$( rigEntries shape-name ):$( LC_ALL=C grep -c -F RIG-LINE-A "$rigTmp/shape-name.out" )" "1 Read ok:1"
+rigServe shape-desc "{\"calls\":[{\"tool\":\"Read\",\"description\":\"read a\",\"arguments\":{\"file_path\":\"$rigFix/a.txt\"}}]}"
+rigAssert "a description key beside tool and arguments is no error and the call runs" "$( rigEntries shape-desc ):$( LC_ALL=C grep -c 'has the key' "$rigTmp/shape-desc.out" )" "1 Read ok:0"
+rigServe shape-flat "{\"calls\":[{\"tool\":\"Read\",\"description\":\"read a\",\"file_path\":\"$rigFix/a.txt\"},$rigOne]}"
+rigAssert "a call with no arguments key runs with its other keys as arguments, beside a well-formed call" "$( rigEntries shape-flat ):$( LC_ALL=C grep -c -F RIG-LINE-A "$rigTmp/shape-flat.out" )" "1 Read ok|2 Read ok:2"
+rigServe shape-mixed "{\"calls\":[{\"tool\":\"Read\",\"arguments\":{\"file_path\":\"$rigFix/a.txt\"},\"file_path\":\"$rigFix/b.txt\"}]}"
+rigAssert "a call with arguments and another key is still refused, naming call 1 and the key" "$( LC_ALL=C grep -c -F 'ERROR: BatchTools: call 1 has the key file_path.' "$rigTmp/shape-mixed.out" ):$( LC_ALL=C grep -c '^BATCH-ENTRY:' "$rigTmp/shape-mixed.out" )" "1:0"
+rigServe shape-notool "{\"calls\":[$rigOne,{\"arguments\":{\"file_path\":\"$rigFix/b.txt\"}}]}"
+rigAssert "a call that names no tool is still refused, naming call 2, and nothing runs" "$( LC_ALL=C grep -c -F 'ERROR: BatchTools: call 2 names no tool' "$rigTmp/shape-notool.out" ):$( LC_ALL=C grep -c '^BATCH-ENTRY:' "$rigTmp/shape-notool.out" )" "1:0"
+rigServe shape-notool-flat "{\"calls\":[{\"file_path\":\"$rigFix/b.txt\"}]}"
+rigAssert "a call of keys only, with no tool or name, is still refused for its tool" "$( LC_ALL=C grep -c -F 'ERROR: BatchTools: call 1 names no tool' "$rigTmp/shape-notool-flat.out" ):$( LC_ALL=C grep -c '^BATCH-ENTRY:' "$rigTmp/shape-notool-flat.out" )" "1:0"
+rigServe shape-empty "{\"calls\":[]}"
+rigAssert "an empty list is still refused, and the refusal shows one whole correct call" "$( LC_ALL=C grep -c -F 'ERROR: BatchTools: calls takes a list of one call or more' "$rigTmp/shape-empty.out" ):$( LC_ALL=C grep -c -F '{"tool": "Read", "arguments": {"file_path": "/x"}}' "$rigTmp/shape-empty.out" )" "1:1"
+rigServe shape-unknown "{\"calls\":[{\"name\":\"NoSuchRigTool\",\"arguments\":{}},$rigOne]}"
+rigAssert "a tool the server does not serve is still refused by name, read from name too, and nothing runs" "$( LC_ALL=C grep -c -F 'call 1 names NoSuchRigTool, which is no tool this server serves' "$rigTmp/shape-unknown.out" ):$( LC_ALL=C grep -c '^BATCH-ENTRY:' "$rigTmp/shape-unknown.out" )" "1:0"
+rigMcp shape-mcp "{\"calls\":[{\"name\":\"Read\",\"file_path\":\"$rigFix/a.txt\"}]}"
+rigAssert "through the MCP server too: a name and flat arguments run" "$( rigEntries shape-mcp ):$( LC_ALL=C grep -c -F RIG-LINE-A "$rigTmp/shape-mcp.out" )" "1 Read ok:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BATCH TOOLS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

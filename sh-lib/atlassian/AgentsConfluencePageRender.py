@@ -23,8 +23,11 @@
 # stored bodies of 4919689217 and 4861362189. A render emits neither, so a raw byte comparison of a
 # live body against a render reports every block as changed and measures nothing.
 #
+# THE PAGE'S ONE SOURCE LINE IS ITS SOURCE'S OWN. The render composes no `Source:` line, and no
+# other header block either: a page's field lines are its body's, so a source that left them out
+# would drop them from the page. The review line is the render's whole contribution.
+#
 # Input: the source text on stdin. Environment:
-#   AGENTS_RENDER_SOURCE_SPEC  the spec as the caller gave it; its own `Source:` line
 #   AGENTS_RENDER_HEADING      the heading whose section is rendered (empty for the whole source)
 #   AGENTS_RENDER_LIVE_FILE    optional: a file holding the live body, for the hand-edit report
 import difflib
@@ -118,9 +121,8 @@ def isTableRule(line):
     return bool(re.match(r"^\|?[\s:-]*-[\s|:-]*$", line.strip()))
 
 
-def renderBlocks(lines, sourceSpec):
-    blocks = ["<p>Source: %s</p>" % html.escape(sourceSpec, quote=False),
-              "<p>%s</p>" % REVIEW_LINE]
+def renderBlocks(lines):
+    blocks = []
     items, rows, para = [], [], []
     listTag, listStart = "ul", 1
 
@@ -223,12 +225,17 @@ def reportHandEdit(renderText, liveText):
     return len(liveOnly)
 
 
-sourceSpec = os.environ.get("AGENTS_RENDER_SOURCE_SPEC", "").strip()
 headingText = os.environ.get("AGENTS_RENDER_HEADING", "").strip()
 liveFile = os.environ.get("AGENTS_RENDER_LIVE_FILE", "").strip()
 
 sourceText = sys.stdin.read()
-renderText = "\n".join(renderBlocks(sectionLines(sourceText, headingText), sourceSpec)) + "\n"
+blockList = renderBlocks(sectionLines(sourceText, headingText))
+# The review line sits where a live body carries it, straight after the body's own Source line, so a
+# write changes no line this render does not own. A body naming no source takes it first.
+blockList.insert(
+    next((blockAt + 1 for blockAt, bodyBlock in enumerate(blockList) if bodyBlock.startswith("<p>Source: ")), 0),
+    "<p>%s</p>" % REVIEW_LINE)
+renderText = "\n".join(blockList) + "\n"
 
 if liveFile:
     try:

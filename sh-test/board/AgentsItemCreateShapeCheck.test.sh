@@ -150,7 +150,7 @@ RIG_AGENT=rig-member rigOp "$rigTmp/a5" --trash-inbox-item --team-member rig-mem
 rigAssert "its own session trashes its own item"           "$( cat "$rigTmp/a5.rc" ):$( [ -f "$rigData/inboxes/rig-member/incoming/warning-20261006T0930Z-rig-misfiled.md" ] && echo kept || echo gone )" "0:gone"
 
 echo "-- --mark-inbox-processed --"
-rigOp "$rigTmp/p1" --mark-inbox-processed --team-member "$rigInquiryTo" "$rigI1"
+rigOp "$rigTmp/p1" --mark-inbox-processed --team-member "$rigInquiryTo" "$rigI1" --reason "rig reason"
 rigAssert "the member's own item is marked and moves to processed/" "$( cat "$rigTmp/p1.rc" ):$( [ -f "$rigI1Path" ] && echo still || echo gone ):$( [ -f "$rigData/inboxes/$rigInquiryTo/processed/$rigI1" ] && echo moved || echo absent )" "0:gone:moved"
 rigAssert "with processed-at stamped"                       "$( rigFieldCount "$rigData/inboxes/$rigInquiryTo/processed/$rigI1" processed-at )" 1
 RIG_AGENT=rig-other rigOp "$rigTmp/p2" --mark-inbox-processed --team-member rig-member note-20261006T0930Z-given.md

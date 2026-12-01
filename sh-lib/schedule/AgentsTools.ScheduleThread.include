@@ -261,14 +261,13 @@ AgentsToolsScheduleThreadAsk(){
 		askHolder="$( cat "$askLock" 2> /dev/null )" || askHolder=""
 		AgentsToolsThreadLockHolderLives "$askHolder" 2> /dev/null ; askTold=$?
 		if [ "$askTold" = 0 ] ; then
-			## A THREAD RUNS THE CODE IT LOADED AT ITS START, for hours. Where a file of its pass is newer than its lock it is told to end, and the next ask starts
-			## one on the current code, so a change to the schedule reaches a live rig with no hand on it. The shell's own test, no process.
-			for askCode in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" ; do
-				[ "$askCode" -nt "$askLock" ] || continue
+			## A THREAD RUNS THE CODE IT LOADED AT ITS START, for hours. Where an include of its package, or its dispatcher script, is newer than its lock it is
+			## told to end, and the next ask starts one on the current code, so a change reaches a live rig with no hand on it.
+			if AgentsToolsThreadCodeChanged askCode "$askLock" ; then
 				kill -TERM "${askHolder%% *}" 2> /dev/null || :
-				printf 'ending - its code changed: %s\n' "${askCode##*/}"
+				printf 'ending - its code changed: %s\n' "$askCode"
 				return 0
-			done
+			fi
 			if [ $(( askNow - askAsked )) -lt "$agentsScheduleAskGap" ] ; then printf 'waiting\n' ; return 0 ; fi
 			{ printf '%s\n' "$askNow" > "$askDir/thread.asked" ; date +%s > "$askDir/thread.wanted" ; } 2> /dev/null || :
 			printf 'alive %s\n' "${askHolder%% *}"

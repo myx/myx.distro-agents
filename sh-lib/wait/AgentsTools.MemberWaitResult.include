@@ -234,8 +234,8 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 						owedIndex="${owedHit%%=*}" ; owedSource="${owedHit#*=}"
 						case "${owedSource%%:*}" in
 							slack|replies|chat|dms|mentions|channel|thread) [ ! -f "$waitDir/addr.$owedIndex" ] || owedFiles[${#owedFiles[@]}]="$waitDir/addr.$owedIndex" ;;
-							inbox)
-								owedInboxMember="${owedSource#inbox}" ; owedInboxMember="${owedInboxMember#:}"
+							inbox|inquiries)
+								owedInboxMember="${owedSource#"${owedSource%%:*}"}" ; owedInboxMember="${owedInboxMember#:}"
 								[ -n "$owedInboxMember" ] || owedInboxMember="$memberName"
 								type AgentsToolsInboxFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include" || echo "⛔ ERROR: the inbox include could not be loaded, so no inbox item shows its reply address" >&2
 								AgentsToolsInboxFolderInto owedInboxFolder "$owedInboxMember" incoming 2> /dev/null || continue
@@ -408,7 +408,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 				## AN INBOX BLOCK CLOSES WITH ITS INSTRUCTION (S18.3), the one line magic-librarian words: what the run does with each
 				## unprocessed item it was just handed. Read once, and only where an inbox source arrived in this wait.
 				local waitInboxLine="" waitCutOne
-				case " $waitHits " in *"=inbox:"*)
+				case " $waitHits " in *"=inbox:"*|*"=inquiries:"*)
 					type AgentsToolsInboxInstruction > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 					waitInboxLine="$( AgentsToolsInboxInstruction )"
 				;;
@@ -485,7 +485,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 		for owedSource in $waitSources ; do
 			case "$owedSource" in
 				dms:"$memberName") owedConvs="$owedConvs D" ;;
-				mentions:"$memberName"|tagged:"$memberName"|inbox:"$memberName") owedConvs="$owedConvs *" ;;
+				mentions:"$memberName"|tagged:"$memberName"|inbox:"$memberName"|inquiries:"$memberName") owedConvs="$owedConvs *" ;;
 				slack:*) owedConv="${owedSource#slack:}" ; owedConvs="$owedConvs ${owedConv%%:*}" ;;
 			esac
 		done

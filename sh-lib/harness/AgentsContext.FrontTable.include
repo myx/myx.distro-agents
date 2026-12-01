@@ -72,6 +72,7 @@ DistroAgentsItems	--repair-team-data-checkout	coordinator
 DistroAgentsItems	--request-review	member
 DistroAgentsItems	--return-review	member
 DistroAgentsItems	--trash-inbox-item	member
+DistroAgentsItems	--answer-inbox-inquiry	member
 DistroAgentsItems	--upsert-inbox-inquiry	member
 DistroAgentsItems	--upsert-inbox-note	member
 DistroAgentsItems	--upsert-inbox-reflection	member

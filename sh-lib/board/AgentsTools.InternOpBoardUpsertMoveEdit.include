@@ -555,6 +555,18 @@ case "$1" in
 			AgentsToolsBoardJiraReflect "$( AgentsToolsActingMember )" "$itemName" "$toState" "$( [ "$isCreate" != "true" ] || printf create )"
 		fi
 
+		## THE END OF AN ITEM'S WORK IS THIS STEP: a real move into processed, archived or retained tells the asker of each inquiry the item names
+		## (AgentsTools.InquiryClose.include). An inquiry already answered gets no second answer, so a move between two end states writes nothing new.
+		## A review accept holds it back until its verdict is on the item, and gives it itself. It runs after the commit and never fails the move.
+		if [ "$isCreate" != "true" ] && [ "$sourcePath" != "$targetPath" ] && [ -z "${agentsInquiryNotifyHeld:-}" ] ; then
+			case "$toState" in
+				processed|archived|retained)
+					type AgentsToolsInquiryNotifyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InquiryClose.include"
+					AgentsToolsInquiryNotifyClose "$itemName" || :
+				;;
+			esac
+		fi
+
 		return 0
 	;;
 

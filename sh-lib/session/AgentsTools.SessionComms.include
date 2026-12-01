@@ -124,14 +124,17 @@ AgentsToolsCommsActivityPass(){ ## now
 	[ -n "${MMDAPP:-}" ] && [ $(( actNow - ${agentsCommsActivityAt:-0} )) -ge 20 ] || return 0
 	agentsCommsActivityAt="$actNow"
 	actStore="$MMDAPP/.local/agents/comms/activity"
-	## The last listing found no run started, and the store's stamp is the one it was taken with: no record was made, closed or removed since.
+	## The last listing found no run started, and the store has not moved since: activity/.idle carries the store's date as that listing
+	## copied it, and the shell's own -nt compares the two, so this pass starts no process (S5.6). No record was made, closed or removed since.
+	[ "${agentsCommsActivityIdle:-}" != yes ] || [ "$MMDAPP/.local/agents/spawned" -nt "$actStore/.idle" ] || return 0
 	type AgentsSpawnedStoreStampInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-	## The clock before the stamp, so a stamp older than it was read in a second already gone: the pass's own `now` may run ahead of it.
+	## The clock before the date is copied and the stamp read, so a stamp older than the clock was read in a second already gone: the pass's
+	## own `now` may run ahead of it. The copy is never newer than the stamp read after it.
 	actClock="$( date +%s )" || actClock=""
+	mkdir -p "$actStore" 2> /dev/null || return 0
+	touch -r "$MMDAPP/.local/agents/spawned" "$actStore/.idle" 2> /dev/null || :
 	AgentsSpawnedStoreStampInto actStamp "$MMDAPP"
 	case "$actStamp:$actClock" in *[!0123456789:]*|:*|*:) actStamp="" ;; esac
-	[ "${agentsCommsActivityIdle:-}" != yes ] || [ -z "$actStamp" ] || [ "$actStamp" != "${agentsCommsActivityStamp:-}" ] || return 0
-	mkdir -p "$actStore" 2> /dev/null || return 0
 	type AgentsEventTrackPostQueueLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include" dummy-arg
 	type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
 	type AgentsEventTrackFeedPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
@@ -139,8 +142,8 @@ AgentsToolsCommsActivityPass(){ ## now
 	## The stamp was read before the list: a record made while it is read moves it. A stamp of the second it was read in is not kept.
 	actListed="$( type AgentsToolsSpawnedStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.include"; AgentsToolsSpawnedStartedRecords )"
 	agentsCommsActivityIdle="" ; [ -n "$actListed" ] || agentsCommsActivityIdle=yes
-	agentsCommsActivityStamp=""
-	[ -z "$agentsCommsActivityIdle" ] || [ -z "$actStamp" ] || [ "$actStamp" -ge "$actClock" ] || agentsCommsActivityStamp="$actStamp"
+	## The copied date stands only for a listing that found no run, under a stamp of a second already gone; else the next pass lists again.
+	{ [ -n "$agentsCommsActivityIdle" ] && [ -n "$actStamp" ] && [ "$actStamp" -lt "$actClock" ] ; } || rm -f "$actStore/.idle" 2> /dev/null || :
 	while IFS= read -r actRecord ; do
 		[ -f "$actRecord" ] || continue
 		actSpawn="${actRecord##*/}" ; actSpawn="${actSpawn%.spawn.md}"
@@ -590,10 +593,8 @@ AgentsToolsSessionCommsOrder(){
 }
 
 ## Whether a wait is blocked on the session (its marker touched in the last 15 seconds), or its chat file changed in the last
-## minute. rc 0 it is. THE AGES ARE COMPARED BY THE SHELL against the reader's own beat files: the shell writes one empty file a pass,
-## and the beat of fifteen passes ago and the one of sixty are the two moments asked about, so the test starts no process (S5.6). A beat
-## that is not there yet -- a reader's first fifteen passes, a call of `--one`, a caller outside the reader -- leaves that one test on the
-## file's own date, exactly as it was before. So a reader that has been running a minute stops paying for stat(), and nothing else moves.
+## minute. rc 0 it is. THE AGES ARE COMPARED BY THE SHELL against the reader's own beat files, the newest written at least 15 s and 60 s ago, so the test starts no process (S5.6).
+## Where no beat is set -- a call of `--one`, a caller outside the reader -- that test reads the file's own date.
 
 AgentsToolsSessionCommsActive(){ ## session, now
 	local activeDir activeAt
@@ -697,15 +698,20 @@ AgentsToolsSessionCommsPauseSet(){ ## epoch
 }
 
 ## The member a session is read as: the owner of the record of the run that opened it (its own id is the session's), else of any
-## record that carries the id as its session-id. Nothing for none.
+## record that carries the id as its session-id. Nothing for none. Its own folder's record first: the other folders are read only
+## where that holds none, so a tick walks no folder of the store, and a record of the id in another folder never stands for it.
 AgentsToolsSessionCommsMember(){ ## session
 	local memberRecord="" memberFile
+	case "${1:-}" in ''|.|..|*/*) return 0 ;; esac
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	for memberFile in "$MMDAPP/.local/agents/spawned"/*/"$1.spawn.md" ; do
-		[ -f "$memberFile" ] || continue
-		memberRecord="$memberFile"
-		break
-	done
+	[ ! -f "$MMDAPP/.local/agents/spawned/$1/$1.spawn.md" ] || memberRecord="$MMDAPP/.local/agents/spawned/$1/$1.spawn.md"
+	if [ -z "$memberRecord" ] ; then
+		for memberFile in "$MMDAPP/.local/agents/spawned"/*/"$1.spawn.md" ; do
+			[ -f "$memberFile" ] || continue
+			memberRecord="$memberFile"
+			break
+		done
+	fi
 	if [ -z "$memberRecord" ] && [ -d "$MMDAPP/.local/agents/spawned" ] ; then
 		## The session's first record from the kept per-session list (AgentsTools.StartedRecords.include), never a grep of every record on a comms pass.
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"

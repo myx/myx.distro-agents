@@ -88,7 +88,7 @@ DistroAgentsItems(){
 			return $?
 		;;
 
-		--get-audit-item|--get-board-item|--get-inbox-item|--list-inbox-items|--get-vault-item|--mark-inbox-processed|--trash-inbox-item|--trash-board-item|--upsert-inbox-inquiry|--upsert-inbox-note|--upsert-inbox-reflection|--upsert-vault-*)
+		--answer-inbox-inquiry|--get-audit-item|--get-board-item|--get-inbox-item|--list-inbox-items|--get-vault-item|--mark-inbox-processed|--trash-inbox-item|--trash-board-item|--upsert-inbox-inquiry|--upsert-inbox-note|--upsert-inbox-reflection|--upsert-vault-*)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include"
 			return $?
 		;;

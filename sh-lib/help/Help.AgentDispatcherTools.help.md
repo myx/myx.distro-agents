@@ -22,6 +22,8 @@
 📘 syntax: AgentDispatcherTools.fn.sh --epic-read <epic-file|epic-item> [--feature <feature-id>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-build-brief <epic-file|epic-item> --feature <feature-id>
 📘 syntax: AgentDispatcherTools.fn.sh --planning-read <planning-item|planning-file> [--wave <n>] [--task <id>]
+📘 syntax: AgentDispatcherTools.fn.sh --list-presets [--team-member <team-member>]
+📘 syntax: AgentDispatcherTools.fn.sh --board-queue [--team-member <team-member>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-list [<folder>]
 📘 syntax: AgentDispatcherTools.fn.sh --request-permission-set [--team-member <team-member>] <item> (--entry <tool[,tool...]:target>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]...
 📘 syntax: AgentDispatcherTools.fn.sh --spawn-run [--select-workspace <place-name>] (--routine <selector>|--routine-default) [<DistroAgentsDispatcher.fn.sh --spawn-session options>]
@@ -147,6 +149,16 @@
 			session and plain-agent, or that names no owner, is a FAULT row on
 			stderr, and the read ends 1. --task prints that task's block whole,
 			its dispatch included. Any member may read it, with no ask.
+
+		--list-presets [--team-member <team-member>]
+			The presets this workspace knows, one TAB row each under a header row:
+			name, cli-service, model, model-tier, routes, order and context.
+
+		--board-queue [--team-member <team-member>]
+			The board's waiting documents, one TAB row each, in priority order: the
+			item, its state, its tier (its mark: emergency, urgent, important, or
+			none), whether this sweep visits it and why, and its session. Within a
+			tier the oldest comes first, by the date in its name. Read-only, any member.
 
 		--supervise-rigs
 			The rigs the team runs, one line a rig, `<root>` and its owner account,

@@ -62,7 +62,7 @@ rigRoutine(){ ## short name, kind, executors, invitees, then the lines to add to
 }
 rigRoutine solonone standalone rig-a none 'input-scan-def: none'
 rigRoutine soloquiet standalone rig-a none
-rigRoutine solowait standalone rig-a none 'input-scan-def: work-duty' 'wait-sources: inbox:{{team-member}} board:running board:pending' 'wait-sources: board:running'
+rigRoutine solowait standalone rig-a none 'input-scan-def: work-duty' 'wait-sources: inquiries:{{team-member}} board:running board:pending' 'wait-sources: board:running'
 rigRoutine soloduty standalone rig-a none 'input-scan-def: work-duty'
 rigRoutine solomany standalone rig-a none 'input-scan-def: grooming --select-workspace somewhere' 'input-scan-def: work-duty' 'input-scan-def: grooming'
 rigRoutine soloplus standalone rig-a none 'input-scan-def: work-duty' 'access-control: executors:allow-tool:--executor-checkpoint-push,executors:allow-tool:--executor-checkpoint-rewind'
@@ -150,7 +150,7 @@ rigAssert "a timeout is carried, and the answer says what a quiet wait does"    
 rigBind soloduty ; rigOp --idle-wait --wait-timeout 0
 rigAssert "a timeout of 0 is one: read once and return"                                 "$rigRc:$( rigRequests )" "0:idle 0 scan:work-duty wake:rig-a"
 rigBind solowait ; rigOp --idle-wait
-rigAssert "the sources a routine declares are added after its scans: its own inbox by the macro, the board states, none twice" "$( rigRequests ):$( rigIn "$rigOut" 'inbox:rig-a, board:running, board:pending' )" "idle - scan:work-duty inbox:rig-a board:running board:pending wake:rig-a:yes"
+rigAssert "the sources a routine declares are added after its scans: its own inquiries by the macro, the board states, none twice" "$( rigRequests ):$( rigIn "$rigOut" 'inquiries:rig-a, board:running, board:pending' )" "idle - scan:work-duty inquiries:rig-a board:running board:pending wake:rig-a:yes"
 rigBind soloplus ; rigOp --executor-checkpoint-push a ; rigOp --idle-wait
 rigAssert "in the order of the calls of the round, after the snapshot asked before it"  "$( rigRequests )" "push a;idle - scan:work-duty wake:rig-a"
 rigBind soloduty ; rigOp --executor-checkpoint-push a ; rigOp --idle-wait

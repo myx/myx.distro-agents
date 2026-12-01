@@ -27,6 +27,7 @@
 ## flight (10a); one worker yields twice and takes its one lane back each time (10b). A check started by hand judges a run at work by its
 ## lane, never by its beat, says the same of it, and passes a yielding run by (sections 11 and 12). A run that yielded waits for the
 ## run it yielded to only until that run holds a lane, so a lane that stands free is taken while that run still works (10f).
+## A run of a higher tier yields to no ordinary run behind it, so its tier holds at every boundary, not only at its start (10g).
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigRunner="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
@@ -764,6 +765,22 @@ rigLet q.1 ; rigLet q.2 ; rigLet q.3 ; rigLet p.2 ; rigLet p.3
 rigEnd "$rigPidQ" ; rigRcQ=$rigRc
 rigEnd "$rigPidP"
 rigAssert "and both runs ended whole" "$rigRcQ $rigRc" "0 0"
+
+echo "-- 10g. a run of a higher tier gives its lane up to no ordinary run behind it: it runs its checks first --"
+rigFresh ; rigHold=1
+rigTier=urgent ; rigRun p ; rigPidP=$rigLast ; rigTier=""
+rigUntil 'BEGIN p.1' "$rigTmp/log" || rigRefuse "the urgent run of three checks never began, so nothing below would be measured"
+rigRun a ; rigPidA=$rigLast
+rigUntil 'waits its turn behind' "$rigTmp/a.out" || rigRefuse "the ordinary run behind it never said it waits, so the order below would be nobody's"
+rigLet p.1
+rigUntilBegun 2 || rigRefuse "nothing began once the first check had ended"
+rigAssert "the urgent run's second check goes before the ordinary run behind it" "$( rigOrder )" "BEGIN p.1 END p.1 BEGIN p.2"
+## every hold is let go before any run is waited for, so no order of the runs can leave one waiting on another
+rigLet p.2 ; rigLet p.3 ; rigLet a
+rigEnd "$rigPidP" ; rigRcP=$rigRc
+rigEnd "$rigPidA"
+rigAssert "both runs passed, the urgent one never yielded, and the ordinary one ran once it had ended" "$rigRcP $rigRc $( LC_ALL=C grep -c -F -- 'back between two checks' "$rigTmp/p.out" || : ) $( rigOrder )" "0 0 0 BEGIN p.1 END p.1 BEGIN p.2 END p.2 BEGIN p.3 END p.3 BEGIN a END a"
+rigAssert "and every lane is given back, with no mark left in the line" "$( rigLaneHolders )$( ls "$rigQueue" 2> /dev/null | LC_ALL=C grep -c '\.yield$' || : )" "0"
 
 echo "-- 11. a check started by hand judges a run at work by its lane, and says how far it is --"
 rigFresh

@@ -73,8 +73,6 @@ mkdir -p "$rigDir/ws/.local/.agents" "$rigDir/ws/.local/temp" "$rigDir/ws/.local
 	: > "$rigDir/api.log"
 	rigChat="$rigDir/ws/.local/agents/sessions/$rigSession"
 	rigThread="CRIGSES01:$(( rigNow - 400 )).000001"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
 	printf '%s\n' "$rigThread" > "$rigChat/session.thread"
 	: > "$rigDir/launch.marker"
 	## the default sources (the team channel, the owner DM) read as quiet

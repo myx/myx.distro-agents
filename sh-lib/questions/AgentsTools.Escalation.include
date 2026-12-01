@@ -30,7 +30,8 @@ AgentsToolsEscalationField(){ ## record file, field
 	done < "$1"
 }
 
-## Upserts header fields through this package's own header writer. Pairs of key, value.
+## Upserts header fields through this package's own header writer. Pairs of key, value. Written aside and put in place by one
+## rename, as every writer of a pending record writes it: no reader sees it half written, and the stamp of the store moves.
 AgentsToolsEscalationUpsert(){ ## record file, key, value, ...
 	local upsertFile="$1" upsertOps="" upsertBody
 	shift
@@ -44,7 +45,9 @@ AgentsToolsEscalationUpsert(){ ## record file, key, value, ...
 		printf '%s' "$upsertOps" > "$opsFile" || exit 1
 		LC_ALL=C awk -v opsFile="$opsFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$upsertFile" )" || upsertBody=""
 	[ -n "$upsertBody" ] || return 1
-	printf '%s\n' "$upsertBody" > "$upsertFile"
+	local upsertTemp
+	upsertTemp="$( mktemp "$upsertFile.XXXXXX" 2> /dev/null )" || return 1
+	printf '%s\n' "$upsertBody" > "$upsertTemp" && mv -f "$upsertTemp" "$upsertFile" || { rm -f "$upsertTemp" ; return 1 ; }
 }
 
 ## The result lines of an answered record, as it was recorded.

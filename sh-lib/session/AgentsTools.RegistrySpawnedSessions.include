@@ -403,8 +403,8 @@ $( LC_ALL=C awk '$2 ~ /\\/ { print $2 ; }' "$measuredFile" 2> /dev/null | LC_ALL
 ## store ever had at every pass is the whole load of a machine with no work in it. A view a person asks for reads fresh, through
 ## AgentsToolsRegistryRenderSpawnedSessions itself.
 AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may stand, then the render's own filters
-	## THE CACHE IS PER QUESTION: view and both filters shape the text, and one file for all of them served a wrong answer that looked fresh.
-	local keptName="${3:-all}.${4:-all}"
+	## THE CACHE IS PER QUESTION: view, both filters and the live form (the fifth argument) shape the text, and one file for all of them served a wrong answer that looked fresh.
+	local keptName="${3:-all}.${4:-all}${5:+.$5}"
 	case "$keptName" in *[!A-Za-z0-9._-]*) keptName="unfiltered" ;; esac
 	local keptFile="$MMDAPP/.local/agents/spawned-sessions.render.${1:-agents}.$keptName" keptAt keptNow keptTtl keptTemp keptStale keptRefresh
 	local keptStamp="" keptStampFile=""

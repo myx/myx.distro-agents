@@ -418,10 +418,17 @@ AgentsHarnessAsk(){
 	## A QUESTION IS SAID IN PLAIN WORDS, WHATEVER ITS ADDRESSEE: a file path, a file name with a
 	## line, a code token between backticks, an internal id and a bare uuid each name nothing to
 	## a cold reader, and the detail belongs in the context (AgentsTools.AskAbout.include).
+	## AN ASK OF A PERSON IS HELD TO MORE. A person is the human-owner, asked by the team bot (askOwnerBot), or a contact
+	## (askContactMember). Its options and its context are read as its question is, no field holds a clock time, and the
+	## context holds 60 words at most. The detail goes on the item the ask is about.
+	## A permission ask names the place it asks for, so its file path is not refused to a person.
+	## Options that answer two decisions at once are refused to every addressee.
 	## Refused before any lock is taken or anything is posted, and the asker rewrites it.
 	if [ "$toolKind" != "proposal" ] ; then
-		type AgentsToolsAskPlainCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
-		AgentsToolsAskPlainCheck "$harnessAskName" "$toolQuestion" || return 0
+		local askPerson=""
+		[ -z "$askOwnerBot$askContactMember" ] || askPerson="yes"
+		type AgentsToolsAskFieldsCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
+		AgentsToolsAskFieldsCheck "$harnessAskName" "$askPerson" "$( [ -z "$askPerson" ] || AgentsHarnessAskAbout title )" "$toolQuestion" "$toolOptions" "$toolContext" "$toolKind" || return 0
 	fi
 	## A CALL ANOTHER PARTICIPANT RUNNING IN THIS SESSION ALREADY HOLDS IS NOT ASKED OF HIM (sketch
 	## 12.5): the member is told to ask that participant, or to pass the permission on. The explicit
@@ -942,15 +949,20 @@ AgentsHarnessAsk(){
 			;;
 		esac
 	done
+	## The own record answered by the end of the round is this call's answer, whichever source brought word of it.
+	if [ -z "$askAnsweredElsewhere" ] && [ -n "$askPendingId" ] && [ ! -f "$MMDAPP/.local/agents/pending/$askPendingId.md" ] \
+		&& LC_ALL=C grep -q -x 'status: reply-received' "$MMDAPP/.local/agents/pending/closed/$askPendingId.md" 2> /dev/null ; then
+		askAnsweredElsewhere=1
+	fi
 	## The stored wait returns on whatever of it arrives. What is not this call's own answer is
 	## taken as a Wait takes it and given to the asker, saying what it is. With the own answer
 	## not among it, the call returns on that: the ask stays open and in the Wait set, and the
 	## last lines are the exact calls that go on waiting for it.
-	if [ -n "$askSessionWait" ] && [ -z "$askAnsweredElsewhere" ] ; then
+	if [ -n "$askSessionWait" ] ; then
 		case "${askWaitOut%%$'\n'*}" in
 			'WAIT-RESULT: RECEIVED'*)
 				askOthers="$( AgentsHarnessAskSessionArrivals "$askPendingId" "$askWaitOut" )"
-				if [ ! -s "$harnessScratch/ask-own.out" ] ; then
+				if [ ! -s "$harnessScratch/ask-own.out" ] && [ -z "$askAnsweredElsewhere" ] ; then
 					printf 'ASK-RESULT: ARRIVED-OTHER\nThis call returned because something else this session waits on arrived, and not the answer to what it asked. Pending reply %s (%s) is NOT answered yet: it stays open and in your Wait set, and nothing about it is lost. What arrived follows, each part saying what it is. Read it, then go on waiting for this answer with the call on the last line, which posts nothing -- or cancel the task with TaskStop, and the question stays open for a later call.\n' "$askPendingId" "$toolKind"
 					[ -z "$askRouteNote" ] || printf '%s\n' "$askRouteNote"
 					[ -z "$askWaitNote" ] || printf '%s\n' "$askWaitNote"

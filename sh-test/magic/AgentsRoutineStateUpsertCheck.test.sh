@@ -20,6 +20,10 @@
 ##      back, a session holding several documents without `--document`; `--document` names the one
 ##   6. the per-routine `--magic-<routine>-state-upsert` and `--magic-morning-review-state-advance` answer `invalid option`
 ##   7. the old `-state-and-lock-upsert` and `-close-state-and-unlock` are gone from the help, and refused as retired
+##   8. ThisSession's `--state-line` appends one dated list line at the end of the state note's body, through the same write as
+##      `--update-routine-state`: the earlier lines stay, two calls give two lines in order, every frontmatter line stays but the
+##      recheck-date, which a running note has refreshed as a patch write refreshes it, and an empty message, a message with a
+##      line break and a session with no state note are refused with one plain line and nothing written
 ## Offline: the git remote is a bare repository of this rig; a fake curl first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -68,6 +72,9 @@ rigSeedNote magic-coordinator note-20261001T000000Z-rig-a-state.md rig-a rig-ses
 rigSeedNote magic-coordinator note-20261001T000000Z-rig-b-state.md rig-b rig-sess-multi
 rigSeedNote magic-coordinator note-20261001T000000Z-rig-done-state.md rig-done rig-sess-done
 sed -i.bak 's/^state: rig-done-running$/state: rig-done-finished/' "$rigData/inboxes/magic-coordinator/incoming/note-20261001T000000Z-rig-done-state.md" && rm -f "$rigData/inboxes/magic-coordinator/incoming/note-20261001T000000Z-rig-done-state.md.bak"
+rigSeedNote magic-coordinator note-20261002T000000Z-rig-line-state.md rig-line rig-sess-line
+rigSeedNote magic-coordinator note-20261002T000000Z-rig-held-state.md rig-held rig-sess-held
+sed -i.bak 's/^state: rig-held-running$/state: rig-held-open/' "$rigData/inboxes/magic-coordinator/incoming/note-20261002T000000Z-rig-held-state.md" && rm -f "$rigData/inboxes/magic-coordinator/incoming/note-20261002T000000Z-rig-held-state.md.bak"
 rigGit -C "$rigData" add -A && rigGit -C "$rigData" commit -q -m seed && rigGit -C "$rigData" push -q origin HEAD 2> /dev/null || rigRefuse "could not seed the rig's remote"
 printf 'TEAM_DATA_GIT_REMOTE=%s\n' "$rigTmp/remote.git" > "$rigWs/.local/.agents/magic-team.agent.env"
 ## The records of the runs: the run that took the lock carries `routine-lock:`, a participant's record carries none.
@@ -83,6 +90,8 @@ rigRecord magic-librarian rig-run-mr rig-sess-mr "inbox:magic-librarian:$rigMrNo
 rigRecord magic-coordinator rig-run-multi rig-sess-multi "inbox:magic-coordinator:note-20261001T000000Z-rig-a-state.md,inbox:magic-coordinator:note-20261001T000000Z-rig-b-state.md"
 rigRecord magic-coordinator rig-run-done rig-sess-done "inbox:magic-coordinator:note-20261001T000000Z-rig-done-state.md"
 rigRecord magic-coordinator rig-run-nolock rig-sess-nolock ""
+rigRecord magic-coordinator rig-run-line rig-sess-line "inbox:magic-coordinator:note-20261002T000000Z-rig-line-state.md"
+rigRecord magic-coordinator rig-run-held rig-sess-held "inbox:magic-coordinator:note-20261002T000000Z-rig-held-state.md"
 ## A second duty, detached from the lock it once held: its record names the advance note, which another session holds now.
 rigRecord magic-coordinator rig-run-detached rig-sess-detached "inbox:magic-coordinator:note-20260809T154715Z-advance-state-and-lock.md"
 
@@ -103,6 +112,16 @@ rigUpdate(){ ## result name, run id (or -), acting member, standard input text, 
 	( cd "$rigWs" && printf '%s' "$callIn" | env -i MDAT_WORKSPACE_MODE=team-rig MYXROOT="$rigMyxRoot" HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 		MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigTmp/skills" ${callEnv[@]+"${callEnv[@]}"} \
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigSession" --update-routine-state "$@" ) > "$rigTmp/$callName.out" 2> "$rigTmp/$callName.err" || callRc=$?
+	printf '%s' "$callRc" > "$rigTmp/$callName.rc"
+}
+## One call of ThisSession's state-line as a run of a session, rc in <name>.rc; no run id: a call from no session.
+rigStateLine(){ ## result name, run id (or -), acting member, arguments...
+	local callName="$1" callRun="$2" callMember="$3" callRc=0 callEnv=()
+	shift 3
+	[ "$callRun" = "-" ] || callEnv=( MDAT_SPAWN_SESSION_ID="$callRun" MDAT_SPAWN_AGENT="$callMember" )
+	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig MYXROOT="$rigMyxRoot" HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
+		MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigTmp/skills" ${callEnv[@]+"${callEnv[@]}"} \
+		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigSession" --state-line "$@" ) > "$rigTmp/$callName.out" 2> "$rigTmp/$callName.err" < /dev/null || callRc=$?
 	printf '%s' "$callRc" > "$rigTmp/$callName.rc"
 }
 rigCall(){ ## result name, operation words... -- one call of the tool as magic-coordinator's console run; rc in <name>.rc
@@ -224,6 +243,53 @@ for rigPair in $rigNotes ; do
 done
 rigAssert "none of them stands in the help any more"   "[${rigInHelp# }]" "[]"
 rigAssert "the dispatcher refuses every one of them as retired, and none runs" "[${rigGone# }]" "[]"
+
+echo "-- 8. state-line: one call appends the cycle's line to the end of the state note's body --"
+rigLineNote="$( rigNotePath magic-coordinator note-20261002T000000Z-rig-line-state.md )"
+rigHeldNote="$( rigNotePath magic-coordinator note-20261002T000000Z-rig-held-state.md )"
+rigFront(){ ## note path -- the frontmatter lines of the note, as stored
+	LC_ALL=C awk 'NR == 1 { next ; } $0 == "---" { exit ; } { print ; }' "$1"
+}
+rigBody(){ ## note path -- the lines after the frontmatter, as stored
+	LC_ALL=C awk 'f { print ; next ; } NR > 1 && $0 == "---" { f = 1 ; }' "$1"
+}
+rigFrontKept(){ ## note path -- the checksum of its frontmatter lines but the recheck-date, in sorted order
+	rigFront "$1" | LC_ALL=C grep -v '^recheck-date: ' | LC_ALL=C sort | cksum
+}
+rigRecheck(){ ## note path -- the epoch of its recheck-date
+	rigFront "$1" | LC_ALL=C sed -n 's/^recheck-date: //p' | LC_ALL=C awk -f "$rigOrigin/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk"
+}
+rigLineFmt='^- [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} \+0000 '
+rigFrontSum="$( rigFrontKept "$rigLineNote" )" ; rigBodyBefore="$( rigBody "$rigLineNote" )"
+rigHeldFront="$( rigFrontKept "$rigHeldNote" )" ; rigHeldRecheck="$( rigRecheck "$rigHeldNote" )"
+rigStateLine sl-one rig-run-line magic-coordinator "RIG-LINE-ONE"
+rigBodyAfter="$( rigBody "$rigLineNote" )"
+rigAssert "one call: the line is the last of the body, dated, and every earlier line is as it was" \
+	"$( cat "$rigTmp/sl-one.rc" ):$( printf '%s\n' "$rigBodyAfter" | LC_ALL=C sed '$d' | LC_ALL=C cmp -s - <( printf '%s\n' "$rigBodyBefore" ) && echo same || echo changed ):$( printf '%s\n' "$rigBodyAfter" | LC_ALL=C tail -n 1 | LC_ALL=C grep -c -E "${rigLineFmt}RIG-LINE-ONE\$" )" "0:same:1"
+rigStateLine sl-two rig-run-line magic-coordinator "RIG-LINE-TWO"
+rigAssert "two calls give two lines, in the order of the calls" "$( cat "$rigTmp/sl-two.rc" ):$( rigBody "$rigLineNote" | LC_ALL=C tail -n 2 | LC_ALL=C sed -n 's/^- [0-9-]* [0-9:]* +0000 //p' | LC_ALL=C tr '\n' ' ' )" "0:RIG-LINE-ONE RIG-LINE-TWO "
+rigLineRecheck="$( rigRecheck "$rigLineNote" )"
+rigAssert "every frontmatter line of a running note but its recheck-date is as it was, in the one write that gave the line" \
+	"$( rigFrontKept "$rigLineNote" ):$( LC_ALL=C grep -c -F 'RIG-LINE-TWO' "$rigLineNote" )" "$rigFrontSum:1"
+rigStateLine sl-held rig-run-held magic-coordinator "RIG-LINE-HELD"
+rigAssert "a note whose state is not running keeps every frontmatter line, its recheck-date included, and gets the line at the end" \
+	"$( cat "$rigTmp/sl-held.rc" ):$( rigFrontKept "$rigHeldNote" ):$( rigRecheck "$rigHeldNote" ):$( rigBody "$rigHeldNote" | LC_ALL=C tail -n 1 | LC_ALL=C grep -c -E "${rigLineFmt}RIG-LINE-HELD\$" )" "0:$rigHeldFront:$rigHeldRecheck:1"
+rigBodyKept="$( rigBody "$rigLineNote" | cksum )"
+rigStateLine sl-empty rig-run-line magic-coordinator ""
+rigAssert "an empty message is refused with one plain line, and nothing is written" "$( cat "$rigTmp/sl-empty.rc" ):$( LC_ALL=C grep -c -F -e 'the message is empty. Pass the cycle' "$rigTmp/sl-empty.err" ):$( rigBody "$rigLineNote" | cksum )" "1:1:$rigBodyKept"
+rigStateLine sl-nomessage rig-run-line magic-coordinator
+rigAssert "a call with no message is refused the same way, and nothing is written" "$( cat "$rigTmp/sl-nomessage.rc" ):$( LC_ALL=C grep -c -F -e 'the message is empty. Pass the cycle' "$rigTmp/sl-nomessage.err" ):$( rigBody "$rigLineNote" | cksum )" "1:1:$rigBodyKept"
+rigStateLine sl-linebreak rig-run-line magic-coordinator "$( printf 'RIG-BREAK-A\nRIG-BREAK-B' )"
+rigAssert "a message with a line break is refused with one plain line, and nothing is written" "$( cat "$rigTmp/sl-linebreak.rc" ):$( LC_ALL=C grep -c -F -e 'the message holds a line break. Pass one line' "$rigTmp/sl-linebreak.err" ):$( LC_ALL=C grep -c 'RIG-BREAK' "$rigLineNote" ):$( rigBody "$rigLineNote" | cksum )" "1:1:0:$rigBodyKept"
+rigStateLine sl-nostatenote rig-run-nolock magic-coordinator "RIG-LINE-NOWHERE"
+rigAssert "a session that runs no routine with a state note is refused with what to do instead" "$( cat "$rigTmp/sl-nostatenote.rc" ):$( LC_ALL=C grep -c -F -e 'runs no routine with a state note. Post the line' "$rigTmp/sl-nostatenote.err" )" "1:1"
+rigStateLine sl-nosession - magic-coordinator "RIG-LINE-NOWHERE"
+rigAssert "a call from no session is refused, and nothing is written" "$( cat "$rigTmp/sl-nosession.rc" ):$( LC_ALL=C grep -c -F 'a call from no member' "$rigTmp/sl-nosession.err" ):$( LC_ALL=C grep -c -F 'RIG-LINE-NOWHERE' "$rigLineNote" )" "1:1:0"
+rigSeedRecheck="$( printf '%s\n' '2099-01-01 00:00 +0000' | LC_ALL=C awk -f "$rigOrigin/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" )"
+rigUpdate sl-patch rig-run-line magic-coordinator '[{"op":"replace","old":"The state of rig-line.","new":"The state of rig-line, patched."}]' --edit-patch-from-stdin
+rigPatchRecheck="$( rigRecheck "$rigLineNote" )"
+rigAssert "while the state is running, state-line refreshes the recheck-date as a patch write does: moved off the seed, and within five minutes of it" \
+	"$( cat "$rigTmp/sl-patch.rc" ):$( [ "$rigLineRecheck" != "$rigSeedRecheck" ] && [ "$rigPatchRecheck" != "$rigSeedRecheck" ] && echo moved || echo kept ):$( [ "$(( rigLineRecheck - rigPatchRecheck ))" -ge -300 ] && [ "$(( rigLineRecheck - rigPatchRecheck ))" -le 300 ] && echo near || echo apart )" "0:moved:near"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE STATE UPSERT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

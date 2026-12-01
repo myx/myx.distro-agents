@@ -4,7 +4,7 @@
 ##   1. THE INSTRUMENT. A reader shim, first on PATH, records every path it is handed under the rig's spawned/ folder. Run over
 ##      the old shape of the read (`spawned/*/<session>.spawn.md`) it records every folder's record: it is able to see a scan.
 ##   2. THE FLOOR'S READ (`MemberWaitSources.include:222`). A work-duty session's wait hands no reader one path inside another
-##      session's folder, reads its own record, and its floor carries tagged:<member> beside its DMs and mentions.
+##      session's folder, and its floor carries tagged:<member> beside its DMs and mentions, which only its own record's routine gives.
 ##   3. THE ASK BRANCH (`MemberWaitSources.include:404`). A wait on another session's ask is refused, reads its own record, and
 ##      hands no reader a foreign path before the refusal.
 ##   4. THE RUN'S OWN ID (`MemberWait.include:415`). The same wait carrying a real run's session id, as every spawned run does,
@@ -30,6 +30,8 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/skills/keeper-rig" "$rigTmp/skills/magic-coordinator"
 printf 'rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md" ; printf 'rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.armed.md"
 printf 'rig\n' > "$rigTmp/skills/magic-coordinator/magic-coordinator.basic.md"
+## The duty routine the run's record names: its floor is the routine's own wait-sources (sketch 8), so the tags, DMs and mentions come from it.
+printf -- '---\ntype: routine\nwait-sources: tagged:{{team-member}} dms:{{team-member}} mentions:{{team-member}}\n---\n# rig work duty\n' > "$rigTmp/skills/keeper-rig/keeper-rig.work-duty.routine.md"
 cp "$rigTest/check-fixtures/work-duty.curl.stub.sh" "$rigTmp/bin/curl.real" || rigRefuse "the fake curl fixture is missing from the package"
 cat > "$rigTmp/bin/curl" <<'EOF'
 #!/usr/bin/env bash
@@ -42,7 +44,7 @@ EOF
 ## THE READER SHIM: every path a reader is handed under the rig's spawned/ folder is written down, then the real reader runs.
 ## One file, `scan.log`, a line `foreign <path>` inside another session's folder and `own <path>` inside the run's own.
 for rigShim in grep cat ; do
-	rigReal="$( command -v "$rigShim" )" || rigRefuse "no $rigShim on PATH"
+	rigReal="$( rigRealToolPath "$rigShim" )" || rigRefuse "no $rigShim on PATH"
 	printf '#!/usr/bin/env bash\nexec %q "$@"\n' "$rigReal" > "$rigTmp/bin/$rigShim.real" || rigRefuse "the real $rigShim could not be written"
 	cat > "$rigTmp/bin/$rigShim" <<'EOF' || rigRefuse "the reader shim could not be written"
 #!/usr/bin/env bash
@@ -75,7 +77,9 @@ rigAssert(){ ## what is asserted, got, want
 rigSession="rig-scan-session" rigOther="rig-other-session"
 rigDir="$rigTmp/scene" rigWs="$rigDir/ws" rigData="$rigDir/data" rigSpawned="$rigWs/.local/agents/spawned"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/sessions/$rigSession/wait" \
-	"$rigData/inboxes/keeper-rig/incoming" "$rigData/board" "$rigWs/.local/agents/pending"
+	"$rigData/inboxes/keeper-rig/incoming" "$rigData/board" "$rigWs/.local/agents/pending" "$rigWs/.local/agents/children"
+## The children index a workspace keeps (AgentsTools.ChildrenIndex.include), marked complete: without the mark every caller greps every record.
+: > "$rigWs/.local/agents/children/.indexed"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_USER_TOKEN=rig-user-KEEPER\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'SLACK_USER_TOKEN=rig-user-KEEPER\n' > "$rigWs/.local/.agents/keeper-rig.agent.env"
 printf 'keeper-rig=URIGKEEP1=k=K=K=d\n' > "$rigWs/.local/.agents/slack-mention-ids.cache"
@@ -101,6 +105,7 @@ rigScanCount(){ ## own|foreign -- how many paths the readers were handed in that
 	case "$scanCount" in ''|*[!0-9]*) scanCount=0 ;; esac
 	printf '%s' "$scanCount"
 }
+## The wait's own read is measured: no background thread is started in the rig, so none reads beside it and none outlives the check.
 rigCall(){ ## result name, run id (yes|no), op words...
 	local callName="$1" callRun="$2" callRc=0 callRunId=""
 	shift 2
@@ -110,6 +115,7 @@ rigCall(){ ## result name, run id (yes|no), op words...
 		MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 		MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigTmp/skills" RIG_SCENARIO="$rigDir" \
 		RIG_SPAWNED="$rigSpawned" RIG_SESSION="$rigSession" MDAT_WAIT_REMIND=off MDAT_SPAWN_AGENT=keeper-rig \
+		MDAT_COMMS_READER=off MDAT_COLLECT_THREAD=off MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_SCHEDULE_THREAD=off MDAT_SESSION_CONTROL_THREADS=off \
 		MDAT_SPAWN_SESSION_ID="$callRunId" \
 		python3 -I -B "$rigTest/check-fixtures/rig-exec.py" --alarm 400 -- bash "$rigTool" "$@" ) > "$rigDir/$callName.out" 2> "$rigDir/$callName.err" < /dev/null || callRc=$?
 	printf '%s' "$callRc" > "$rigDir/$callName.rc"
@@ -147,8 +153,8 @@ rigWaitCall floor no
 printf '  measured: rc %s, first line "%s", own record read %s time(s)\n' "$( cat "$rigDir/floor.rc" )" "$( rigSaid floor )" "$( rigScanCount own )"
 [ "$( cat "$rigDir/floor.rc" )" = 0 ] || rigShow floor
 rigAssert "the floor's read touches no other session's folder" "$( rigScanCount foreign )" "0"
-rigAssert "the run's own record is read at its exact path" "$(( $( rigScanCount own ) >= 1 ))" "1"
-rigAssert "the floor carries the duty's tags beside its DMs and mentions" \
+## The shell reads the record with its own read, which no shim sees: the tags are the proof, since only the run's own record names the duty.
+rigAssert "the floor carries the duty's tags beside its DMs and mentions, so its routine came from the run's own record" \
 	"$( rigFloorHas floor "tagged:keeper-rig" dms:keeper-rig mentions:keeper-rig )" "yes"
 
 echo "-- 3. the ask branch: a refused ask of another session scans no folder first --"
