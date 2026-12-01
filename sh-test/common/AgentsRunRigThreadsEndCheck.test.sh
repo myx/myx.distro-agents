@@ -57,7 +57,11 @@ rigTinyControl=$!
 set +m
 disown -a
 ## `<pid> <start>` of each, and the two stand-in locks, by the tooling's own reader and lock taker.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include" || exit 1
+for rigTinyFunction in AgentsToolsRunProcessesBegan AgentsToolsThreadLockTake ; do
+	rigTinyLib="$( LC_ALL=C grep -l "^$rigTinyFunction()" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+	[ -f "$rigTinyLib" ] || { echo "no include of the package defines $rigTinyFunction" >&2 ; exit 1 ; }
+	. "$rigTinyLib" || exit 1
+done
 rigTinyBegan="$( printf '%s\n' "$rigTinyStand" "$rigTinyCtrlStand" "$rigTinyControl" | AgentsToolsRunProcessesBegan )"
 printf '%s\n' "$rigTinyBegan" > "$RIG_SHARED/$rigTinyName.noted"
 AgentsToolsThreadLockTake "$rigTinyRig/ws/.local/agents/comms/lock" "$( printf '%s\n' "$rigTinyBegan" | LC_ALL=C awk -v standPid="$rigTinyStand" '$1 == standPid' )" > /dev/null || exit 1

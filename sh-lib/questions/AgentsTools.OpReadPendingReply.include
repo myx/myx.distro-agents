@@ -15,7 +15,7 @@
 		shift
 		MDSC_CMD="$MDSC_CMD --read-pending-reply"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-		type AgentsToolsPendingReplyField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
+		type AgentsToolsPendingReplyFieldInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include" || { set +e ; return 1 ; }
 		local readMember="${1:-}" readId="" readAll="" readAnyOwner="" readCount="" readFile readRegistry readAskers=""
 		shift || true
 		while [ $# -gt 0 ] ; do
@@ -49,22 +49,24 @@
 			[ -z "$readCount" ] || { echo "$MDSC_CMD: ⛔ ERROR: --count counts the list, and takes no <pending-id>" >&2 ; set +e ; return 1 ; }
 			AgentsToolsAssertBareName "$readId" "<pending-id>" pending-reply-read || { set +e ; return 1 ; }
 			## In either store: the asks, and the requests for the authority (AgentsToolsPendingRecordPath).
-			type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-			readFile="$( AgentsToolsPendingRecordPath "$readId" )" || { echo "$MDSC_CMD: ⛔ ERROR: no pending-reply record $readId" >&2 ; set +e ; return 1 ; }
-			[ "$( AgentsToolsPendingReplyField "$readFile" status )" != "reply-pending" ] \
-				|| readAskers="$( AgentsToolsPendingReplyField "$readFile" session-id | AgentsToolsPendingReplyAskers )"
+			type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || { set +e ; return 1 ; }
+			AgentsToolsPendingRecordPathInto readFile "$readId" || { echo "$MDSC_CMD: ⛔ ERROR: no pending-reply record $readId" >&2 ; set +e ; return 1 ; }
+			local readStatus readSession
+			AgentsToolsPendingReplyFieldInto readStatus "$readFile" status
+			if [ "$readStatus" = "reply-pending" ] ; then
+				AgentsToolsPendingReplyFieldInto readSession "$readFile" session-id
+				readAskers="$( AgentsToolsPendingReplyAskers <<< "$readSession" )"
+			fi
 			AgentsToolsPendingReplyWholeFind "$readFile" "$readId"
 			MDAT_PENDING_WHOLE=1 MDAT_PENDING_BESIDE="$replyWholeBeside" MDAT_PENDING_REFUSAL="$replyWholeRefusal" MDAT_PENDING_CHANGE="$replyWholeChange" \
 				AgentsToolsPendingReplyScan "" "" "" "$readAskers" "$readFile"
 			return 0
 		fi
 		if [ -z "$readCount" ] ; then
-			type AgentsToolsRegistryPendingRepliesRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.include"
+			type AgentsToolsRegistryPendingRepliesCurrent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.include"
 			readRegistry="$MMDAPP/.local/agents/pending-replies.registry"
-			if AgentsToolsRegistryPendingRepliesRebuild ; then
-				## That an open ask has no live asker is found in this same call, from the rows just
-				## written: the asking ids of the asks still open, each measured now. It is never
-				## stored -- no registry holds liveness -- so it is said in what this prints.
+			if AgentsToolsRegistryPendingRepliesCurrent ; then
+				## An open ask with no live asker is found now from the rows, never stored, so only this output says it.
 				readAskers="$( LC_ALL=C awk '$2 == "ask" && $5 == "reply-pending" && $3 != "-" && ! askerSeen[$3]++ { print $3 ; }' "$readRegistry" 2> /dev/null | AgentsToolsPendingReplyAskers )"
 			else
 				echo "$MDSC_CMD: ⚠️ WARNING: the pending-replies registry could not be rebuilt at $readRegistry -- the list is read from the records themselves, and no asker of it was measured" >&2

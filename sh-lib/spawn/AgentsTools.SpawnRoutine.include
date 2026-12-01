@@ -100,6 +100,16 @@ AgentsToolsSpawnRoutineKindPath(){ ## routine file path
 	AgentsToolsSpawnRoutineResolve "$kindFile" 2> /dev/null || :
 }
 
+## The same path, into the named variable: empty where the routine inherits from nobody.
+AgentsToolsSpawnRoutineKindPathInto(){ ## variable, routine file path
+	local kindFile
+	printf -v "$1" '%s' ""
+	kindFile="$( AgentsToolsSpawnRoutineKindRoutine "$( AgentsToolsSpawnRoutineKindOwn "$2" )" )" || return 0
+	[ "${2##*/}" != "$kindFile" ] || return 0
+	kindFile="$( AgentsToolsSpawnRoutineResolve "$kindFile" 2> /dev/null )" || return 0
+	printf -v "$1" '%s' "$kindFile"
+}
+
 ## THE MIX-IN: a routine file's text with the routine of its kind mixed in, by the tooling, so no
 ## agent has to perform the ordering. Opening steps: the kind routine's, then the routine's own.
 ## Steps: the routine's own. Closure steps: the routine's own, then the kind routine's. Its local
@@ -110,7 +120,7 @@ AgentsToolsSpawnRoutineKindPath(){ ## routine file path
 ## AgentsToolsSpawnRoutineMixSections. The same inputs give the same bytes.
 AgentsToolsSpawnRoutineMixText(){ ## routine file path
 	local mixKindPath mixSkips
-	mixKindPath="$( AgentsToolsSpawnRoutineKindPath "$1" )"
+	AgentsToolsSpawnRoutineKindPathInto mixKindPath "$1"
 	if [ -z "$mixKindPath" ] ; then
 		cat "$1"
 		return 0
@@ -283,8 +293,9 @@ AgentsToolsSpawnRoutineContractCheck(){ ## routine file path
 		echo "⛔ ERROR: $routineFile: requires-session-kind: ${routineKind:-<absent>} is not a session kind of the tooling (coworking or standalone); the key is mandatory and a routine is never started without it" >&2
 		return 1
 	fi
-	local routineFm routineExecutorsLine routineMaintainersLine routineInviteesLine
-	routineFm="$( AgentsToolsSpawnRoutineFrontmatter "$routineFile" "$( AgentsToolsSpawnRoutineKindPath "$routineFile" )" )"
+	local routineFm routineExecutorsLine routineMaintainersLine routineInviteesLine routineKindPath
+	AgentsToolsSpawnRoutineKindPathInto routineKindPath "$routineFile"
+	routineFm="$( AgentsToolsSpawnRoutineFrontmatter "$routineFile" "$routineKindPath" )"
 	{
 		IFS= read -r routineExecutorsLine
 		IFS= read -r routineMaintainersLine

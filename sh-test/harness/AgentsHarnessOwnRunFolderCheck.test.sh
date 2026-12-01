@@ -8,6 +8,7 @@
 ## the member set are this check's own, so no live grant row, team store or skillset is read or written.
 ##
 ## Red recipe, run: take the roots text out of the refusal in AgentsHarnessReadGate (sh-lib/harness/AgentsHarnessAccess.include): the refusal rows fail.
+## The roots it names are those beside the path, so the skillset, a root away from it, fails the row where it is named.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -114,6 +115,11 @@ rigAssert "Read of its brief"                                               "$( 
 rigAssert "Glob and Grep of its own input folder"                           "$( rigGlob "$rigWs" "$rigSandbox/input/$rigRunId" ):$( rigGrep "$rigWs" "$rigSandbox/input/$rigRunId" )" passed:passed
 rigAssert "Read, Glob and Grep of its own output folder"                    "$( rigRead "$rigWs" "$rigSandbox/output/magic-tester/note.txt" ):$( rigGlob "$rigWs" "$rigSandbox/output" ):$( rigGrep "$rigWs" "$rigSandbox/output" )" passed:passed:passed
 rigAssert "Read of its own output through the link"                         "$( rigRead "$rigTmp/wslink" "$rigTmp/wslink/.local/agents/spawned/$rigRunId/output/magic-tester/note.txt" )" passed
+## The Bash tool is the one writer of a session's processes/ folder: its own claim makes the file a reply names.
+rigProcessLib="$( LC_ALL=C grep -l '^AgentsHarnessProcessClaimHandle()' "$rigHere"/*/*.include 2> /dev/null )"
+[ -f "$rigProcessLib" ] || rigRefuse "no include of the package defines AgentsHarnessProcessClaimHandle"
+rigProcessHandle="$( MMDAPP="$rigWs" bash -c '. "$1" || exit 9 ; AgentsHarnessProcessClaimHandle "$2"' rig "$rigProcessLib" "$rigRunId" )" || rigRefuse "the Bash tool's claim made no output file for the run"
+rigAssert "Read of its own background output, where a tool's reply sends it"   "$( rigRead "$rigWs" "$rigWs/.local/agents/sessions/$rigRunId/processes/$rigProcessHandle.out" )" passed
 rigRealUnset="-"
 rigAssert "with no resolved name of the sandbox exported, scan and output pass" "$( rigRead "$rigTmp/wslink" "$rigScanLink" ):$( rigRead "$rigWs" "$rigSandbox/output/magic-tester/note.txt" )" passed:passed
 rigRealUnset=""
@@ -124,6 +130,7 @@ rigAssert "a Read outside the roots is refused"                             "$( 
 rigAssert "the first line opens as it did, with the path"                   "$( head -1 "$rigTmp/out" | cut -c1-$(( ${#rigTarget} + 48 )) )" "ERROR: path not in the allowed access-root set: $rigTarget"
 rigAssert "the refusal lists the folders the run holds as roots"            "$( rigHas "$rigTmp/out" "The folders this run holds as roots: " )" yes
 rigAssert "they include the run's own input and output folders"             "$( rigHas "$rigTmp/out" "$rigSandbox/input, $rigSandbox/output" )" yes
+rigAssert "and no root that lies away from the path, as the skillset does"    "$( rigHas "$rigTmp/out" "$rigSkills" )" no
 rigAssert "the refusal id and the ask that widens the roots are kept"       "$( rigHas "$rigTmp/out" 'REFUSAL-ID: refusal-' ):$( rigHas "$rigTmp/out" 'RequestPermission refusal_id=refusal-' )" yes:yes
 rigAssert "Grep and Glob outside the roots say it too"                      "$( rigGrep "$rigWs" "$rigWs/OUT" ):$( rigHas "$rigTmp/out" 'The folders this run holds as roots: ' ):$( rigGlob "$rigWs" "$rigWs/OUT" ):$( rigHas "$rigTmp/out" 'The folders this run holds as roots: ' )" refused:yes:refused:yes
 rigAssert "the whole spawned store is not a root"                           "$( rigGlob "$rigWs" "$rigWs/.local/agents/spawned" )" refused

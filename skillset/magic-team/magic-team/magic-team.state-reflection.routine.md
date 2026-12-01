@@ -2,6 +2,7 @@
 type: routine
 executors: magic-librarian
 maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
+access-control: magic-librarian:allow-tool:--confluence-comment-read, magic-librarian:allow-tool:--confluence-comment-resolve, magic-librarian:allow-tool:--confluence-page-check, magic-librarian:allow-tool:--confluence-page-render, magic-librarian:allow-tool:--confluence-page-read, magic-librarian:allow-tool:--confluence-page-update
 requires-session-kind: standalone
 review-by: inherit
 routine-lock-document: inbox:magic-librarian:note-20261125T000000Z-page-estate-state.md

@@ -12,13 +12,13 @@ type AgentsToolsWorkspaceByName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 
 
 AgentsToolsSpawnSettingKey(){ ## key
-	local keyNames
 	case "$1" in
 		SPAWN_CLI_SERVICE|SPAWN_HARNESS_TIER|HARNESS_MODEL_LIGHT|HARNESS_MODEL_MAIN|HARNESS_EFFORT|HARNESS_ENDPOINT_URL|HARNESS_INPUT_CACHE_TIME|HARNESS_MODEL_TAKES_IMAGES|PRESET_CONTEXT_MAX_SIZE) return 0 ;;
 		''|SPAWN_*|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_]*) return 1 ;;
 	esac
-	keyNames="$( LC_ALL=C sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "${BASH_SOURCE[0]%/*}/../harness/"Agents*Harness.sh 2> /dev/null | LC_ALL=C tr -c 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_' ' ' )" || keyNames=""
-	case " $keyNames " in
+	## The credential names the harness legs declare, read once a process: a process that outlives an edit of them is restarted on new code.
+	[ -n "${agentsSpawnKeyNames+set}" ] || agentsSpawnKeyNames="$( LC_ALL=C sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "${BASH_SOURCE[0]%/*}/../harness/"Agents*Harness.sh 2> /dev/null | LC_ALL=C tr -c 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_' ' ' )" || agentsSpawnKeyNames=""
+	case " $agentsSpawnKeyNames " in
 		*" $1 "*) return 0 ;;
 	esac
 	return 1

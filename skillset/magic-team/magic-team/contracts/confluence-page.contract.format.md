@@ -32,7 +32,7 @@ The rule ids are the convention's own, kept so a row of the check reads the same
 | R10 | No internal vocabulary on a published page | no match for `magic-[a-z]+`, `armed\.md`, `board://` or a Slack `channel:ts` |
 | R11 | No credential value, no secret's path and line, no exploit command, no private contact detail | no bearer token, private-key header or password-shaped assignment; the rest is the reviewer's |
 | R13 | A frozen archive carries no approval block, carries `Superseded by <link>`, and does not change after its freeze | three predicates over the body, the freeze declared as `frozen <date> at version <n>` |
-| R15 | The stored body equals the render of its source, apart from the render stamp | a byte comparison after normalising the stamp |
+| R15 | The stored body equals the render of its source, apart from the render stamp and the change log's last line, which the write path composes | a byte comparison after normalising the stamp and that line |
 
 The legend's seven status values: `DRAFT`, `IN REVIEW`, `WAITING FOR DECISION`, `APPROVED`, `LIVING`, `KNOWN WRONG / REJECTED`, `ARCHIVED`.
 
@@ -56,4 +56,5 @@ Three of the convention's rules are not mechanical, or not mechanical here. R6 n
 - The change log is the page's last `h2`. Its last rendered line carries the version, alone or in a comma-separated list, as `v<n>` or as the page's own `<n>`. A `Version:` field in the header block is read too.
 - R13's freeze is declared in the page's own text as `frozen <YYYY-MM-DD> at version <n>`, and a page at another version has changed since its freeze.
 - R9's map is the current version of every title in the checked set, and of every page of each space the set lives in, listed once per space.
+- R15's exception is the change log's last line. The write path composes it from the version the write produces, as R5 asks the page to name. The comparison normalises that line out, as it does the render stamp. A render composes no change-log line.
 - A row is `<page id> TAB <rule> TAB <finding>`, and the exit status is non-zero wherever a row printed.

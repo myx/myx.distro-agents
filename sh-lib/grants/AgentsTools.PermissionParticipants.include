@@ -46,9 +46,11 @@ AgentsToolsPermissionEscalationAsk(){ ## caller, workspace root, pending id, ask
 		)"
 		eaHolders="$( printf '%s\n' "$eaHolders" | LC_ALL=C awk 'NF { printf "%s%s", ( n++ ? ", " : "" ), $0 ; }' )"
 	fi
-	for eaSetFile in "$eaRoot/.local/agents/pending"/*.set ; do
-		[ -f "$eaSetFile" ] && [ -f "${eaSetFile%.set}.md" ] || continue
-		[ "$( AgentsToolsPermissionField "${eaSetFile%.set}.md" status )" = "reply-pending" ] || continue
+	## The open sets: the asks still pending, from the kept keys of the open store, each with a set beside its record.
+	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+	while IFS= read -r eaSetFile ; do
+		eaSetFile="$eaRoot/.local/agents/pending/$eaSetFile.set"
+		[ -f "$eaSetFile" ] || continue
 		eaSetItem="" ; eaSetSession="" ; eaSetEntries=""
 		while IFS= read -r eaLine ; do
 			case "$eaLine" in
@@ -60,7 +62,7 @@ AgentsToolsPermissionEscalationAsk(){ ## caller, workspace root, pending id, ask
 		{ [ -n "$eaItem" ] && [ "$eaSetItem" = "$eaItem" ] ; } || { [ -n "$eaSession" ] && [ "$eaSetSession" = "$eaSession" ] ; } || continue
 		eaSetFile="${eaSetFile##*/}"
 		eaSets="${eaSets:+$eaSets; }${eaSetFile%.set} ($eaSetEntries)"
-	done
+	done < <( MMDAPP="$eaRoot" AgentsToolsPendingKeys ids "status: reply-pending" )
 	printf '\n## permission ask %s\n\n' "$eaId"
 	printf 'workspace: %s\n' "$eaRoot"
 	printf 'asked-at: %s\n' "${eaAt:-unknown}"
@@ -145,10 +147,12 @@ AgentsToolsPermissionSessionRunning(){ ## session id (a spawn's own, or the cowo
 ## session (or names none) and holds an entry that covers this target and speaks for this tool
 ## -- its own tool, or a read where it is to Edit or Write, as the grant it becomes does
 ## (AgentsToolsGrantsToolCovers, never the other way); and the member's own open permission
-## question about this very call in this session.
-AgentsToolsPermissionOpenAsks(){ ## member, session id, tool, natural target
+## question about this very call in this session. A set of a task, which names its board item, is
+## the item's and not its session's: a run of the same item in another session is given it too, so
+## the item is asked once whichever run asks (the optional item, as the run works it).
+AgentsToolsPermissionOpenAsks(){ ## member, session id, tool, natural target, optional board item the run works
 	type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	local oaMember="$1" oaSession="$2" oaTool="$3" oaTarget="$4" oaFile oaId oaKind oaLine oaCow oaSetSession oaParts oaHit oaEntry oaRefusal oaRecord oaAskTool oaAskTarget
+	local oaMember="$1" oaSession="$2" oaTool="$3" oaTarget="$4" oaItem="${5:-}" oaFile oaId oaKind oaLine oaCow oaSetSession oaSetScope oaSetItem oaParts oaHit oaEntry oaRefusal oaRecord oaAskTool oaAskTarget
 	type AgentsToolsPermissionShareStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 	type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
@@ -160,10 +164,12 @@ AgentsToolsPermissionOpenAsks(){ ## member, session id, tool, natural target
 		case "$oaKind" in
 			permission-set)
 				[ -f "${oaFile%.md}.set" ] || continue
-				oaSetSession="" ; oaParts="" ; oaHit=""
+				oaSetSession="" ; oaSetScope="" ; oaSetItem="" ; oaParts="" ; oaHit=""
 				while IFS= read -r oaLine ; do
 					case "$oaLine" in
 						'session-id: '*) oaSetSession="${oaLine#session-id: }" ;;
+						'scope: '*) oaSetScope="${oaLine#scope: }" ;;
+						'item: '*) oaSetItem="${oaLine#item: }" ;;
 						'participants: '*) oaParts=" ${oaLine#participants: } " ;;
 						'entry: '*)
 							oaEntry="${oaLine#entry: }"
@@ -176,7 +182,7 @@ AgentsToolsPermissionOpenAsks(){ ## member, session id, tool, natural target
 				done < "${oaFile%.md}.set"
 				[ -n "$oaHit" ] || continue
 				case "$oaParts" in *" $oaMember "*) ;; *) continue ;; esac
-				[ -z "$oaSetSession" ] || [ "$( AgentsToolsPermissionShareStore "$oaSetSession" )" = "$oaCow" ] || continue
+				[ -z "$oaSetSession" ] || [ "$( AgentsToolsPermissionShareStore "$oaSetSession" )" = "$oaCow" ] || { [ "$oaSetScope" = task ] && [ -n "$oaItem" ] && [ "$oaSetItem" = "$oaItem" ] ; } || continue
 				printf '%s\n' "$oaId"
 			;;
 			permission)

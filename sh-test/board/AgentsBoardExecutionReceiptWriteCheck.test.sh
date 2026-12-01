@@ -6,7 +6,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rcInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 [ -f "$rcInclude" ] || { echo "⛔ ERROR: the review flow include is not at the origin" >&2 ; exit 1 ; }
-rcRoot="$( mktemp -d "${TMPDIR:-/tmp}/AgentsBoardExecutionReceiptWriteCheck.XXXXXX" )" || exit 1
+rcRoot="$( mktemp -d "$MMDAPP/.local/temp/AgentsBoardExecutionReceiptWriteCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$rcRoot" 2> /dev/null || :' EXIT
 mkdir -p "$rcRoot/.local/agents/team-data-root/board/running" "$rcRoot/.local/agents/team-data-root/board/review"
 rcData="$rcRoot/.local/agents/team-data-root"

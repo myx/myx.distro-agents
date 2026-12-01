@@ -111,7 +111,7 @@ AgentsWaitScanInputKeep(){ ## scan, the file holding the report
 	local keepDir="${MDAT_SPAWN_SANDBOX_ROOT:-}/input/${MDAT_SPAWN_SESSION_ID:-}" keepFile keepTemp="" keepWritable=no keepRoutine="" keepDeclared=""
 	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -d "$keepDir" ] && [ -f "$2" ] || return 0
 	keepFile="$keepDir/input-scan.md"
-	type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include" || return 0
+	type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include" || return 1
 	AgentsToolsSessionRoutineFileInto keepRoutine "$MDAT_SPAWN_SESSION_ID" 2> /dev/null || keepRoutine=""
 	## One file holds the reports of every scan of a routine, so a routine that declares several is not written by one of them.
 	if [ -n "$keepRoutine" ] ; then

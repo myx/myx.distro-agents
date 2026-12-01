@@ -13,6 +13,10 @@
 ##      transcribe sends a file, or the one second of silence it makes and removes
 ##   5. the check fragment: with MDCI_CHECK_PARSE=1 the key: value lines on standard output and the status of the check; without it the human report on standard error and 0
 ##   6. the check fragment of setup.feature-lancedb prints `lancedb:` first, in a home that is not there
+##   7. the rc scripts keep their pid file where the service user can write it, and pass that same path to daemon -P
+##   8. serve chat uses the router preset only where the router can spawn its children (not FreeBSD without procfs), else the profile default model by -m; LAI_CHAT_ARGS comes last
+##   9. the manifest as shipped: the default chat model of each profile, and the shared-cpu default fits a 4 GiB host
+##  10. install exits non-zero, after its refresh, and names the part whose service did not start; a part with no model yet stays a warning
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -35,12 +39,15 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 ## THE RIG: the command with its data folder in the rig, in a folder of its own with a manifest and an rc.d (so it reads its source there), as the staged copy stands.
-rigData="$rigTmp/data" rigFiles="$rigTmp/files" rigStubs="$rigTmp/stubs"
+rigData="$rigTmp/data" rigFiles="$rigTmp/files" rigStubs="$rigTmp/stubs" rigProc="$rigTmp/proc-file"
 rigTool="$rigFiles/local-ai/mdci-local-ai"
-mkdir -p "$rigFiles/local-ai/rc.d" "$rigStubs" "$rigData/models" "$rigData/stt" "$rigData/state" "$rigData/run"
-LC_ALL=C sed -e "s|^LAI_DATA=.*|LAI_DATA=$rigData|" -e "s|^LAI_BIN=.*|LAI_BIN=$rigTmp/sbin/mdci-local-ai|" "$rigFeature/data/local-ai/mdci-local-ai" > "$rigTool"
+mkdir -p "$rigFiles/local-ai/rc.d" "$rigStubs" "$rigData/models" "$rigData/stt" "$rigData/state" "$rigData/run" "$rigTmp/rc.d"
+cp "$rigFeature/data/local-ai/rc.d/"* "$rigFiles/local-ai/rc.d/" || rigRefuse "the rc scripts of the feature are not copied"
+## the copy differs from the command in four constants: the data folder, the installed command, the rc folder and the procfs file the router needs
+LC_ALL=C sed -e "s|^LAI_DATA=.*|LAI_DATA=$rigData|" -e "s|^LAI_BIN=.*|LAI_BIN=$rigTmp/sbin/mdci-local-ai|" -e "s|^LAI_RCDIR=.*|LAI_RCDIR=$rigTmp/rc.d|" -e "s|/proc/curproc/file|$rigProc|" "$rigFeature/data/local-ai/mdci-local-ai" > "$rigTool"
 chmod +x "$rigTool"
 [ "$( LC_ALL=C grep -c -x "LAI_DATA=$rigData" "$rigTool" )" = 1 ] || rigRefuse "the command has no line LAI_DATA= to point into the rig"
+[ "$( LC_ALL=C grep -c -x "LAI_RCDIR=$rigTmp/rc.d" "$rigTool" )" = 1 ] || rigRefuse "the command has no line LAI_RCDIR= to point into the rig"
 rigTab="$( printf '\t' )"
 {
 	printf '# id\tpart\tfamily\tparams\tquant\tprofiles\tfile\tsize_bytes\tsha256\turl\n'
@@ -62,13 +69,50 @@ cat > "$rigStubs/curl" <<- 'EOF'
 	esac
 	exit 0
 EOF
-printf '#!/bin/sh\nexit 0\n' > "$rigStubs/llama-server"
+## llama-server lists the flags the command asks for and logs the arguments it is started with; the host stand-ins answer for a FreeBSD host only where RIG_OS says so
+cat > "$rigStubs/llama-server" <<- 'EOF'
+	#!/bin/sh
+	case "$*" in
+		*--help*) printf '%s\n' '--cache-reuse N' '--slot-save-path PATH' '--models-preset PATH' ;;
+		*) printf '%s\n' "$*" > "$RIG_LOG/llama.args" ;;
+	esac
+	exit 0
+EOF
+cat > "$rigStubs/uname" <<- 'EOF'
+	#!/bin/sh
+	[ -z "${RIG_OS:-}" ] || { echo "$RIG_OS" ; exit 0 ; }
+	exec /usr/bin/uname "$@"
+EOF
+cat > "$rigStubs/id" <<- 'EOF'
+	#!/bin/sh
+	[ -z "${RIG_UID:-}" ] || [ "$1" != -u ] || { echo "$RIG_UID" ; exit 0 ; }
+	exec /usr/bin/id "$@"
+EOF
+cat > "$rigStubs/sysctl" <<- 'EOF'
+	#!/bin/sh
+	[ "${RIG_OS:-}" != FreeBSD ] || [ "$2" != hw.physmem ] || { echo 4294967296 ; exit 0 ; }
+	for sysctlReal in /usr/sbin/sysctl /sbin/sysctl ; do [ ! -x "$sysctlReal" ] || exec "$sysctlReal" "$@" ; done
+	exit 1
+EOF
+## a start that fails leaves the model list stale, which removing it stands for: install must write it again after the failure
+cat > "$rigStubs/service" <<- 'EOF'
+	#!/bin/sh
+	printf '%s\n' "$*" >> "$RIG_LOG/service.calls"
+	[ "${RIG_SERVICE_FAIL:-}" != 1 ] || { rm -f "$RIG_DATA/models.json" ; exit 1 ; }
+	exit 0
+EOF
+cat > "$rigStubs/chown" <<- 'EOF'
+	#!/bin/sh
+	printf '%s\n' "$*" >> "$RIG_LOG/chown.args"
+EOF
+printf '#!/bin/sh\nexit 0\n' > "$rigStubs/pw"
+printf '#!/bin/sh\nexit 0\n' > "$rigStubs/sysrc"
 chmod +x "$rigStubs"/*
 rigLog="$rigTmp/log" ; mkdir -p "$rigLog"
 rigRun(){ ## input file, command and arguments... -- the command with the rig PATH; rc in rigRc, standard output in out, standard error in err
 	local runInput="$1" ; shift
 	rigRc=0
-	env -i HOME="$rigTmp" PATH="$rigPath" RIG_LOG="$rigLog" MDCI_FILES_PATH="$rigFiles" "$@" > "$rigTmp/out" 2> "$rigTmp/err" < "$runInput" || rigRc=$?
+	env -i HOME="$rigTmp" PATH="$rigPath" RIG_LOG="$rigLog" RIG_DATA="$rigData" MDCI_FILES_PATH="$rigFiles" "$@" > "$rigTmp/out" 2> "$rigTmp/err" < "$runInput" || rigRc=$?
 }
 rigPath="$rigStubs:/usr/bin:/bin:/usr/sbin:/sbin"
 rigNoEngines="/usr/bin:/bin:/usr/sbin:/sbin"
@@ -169,6 +213,67 @@ rigAssert "the comments of the fragment hold no apostrophe (the generated instal
 echo "-- 6. the check fragment of LanceDB --"
 rigRun /dev/null env LANCEDB_HOME="$rigTmp/lancedb-home" sh "$rigLancedb/host/install/feature-lancedb.check.txt"
 rigAssert "no home: the first line says what the feature is (not installed, or not supported where the machine is not covered), key: value all through, nothing created" "$( sed -n 1p "$rigTmp/out" | LC_ALL=C sed -e 's/^lancedb: not installed$/lancedb: ok/' -e 's/^lancedb: not supported here$/lancedb: ok/' ) $( LC_ALL=C grep -c -v '^[A-Za-z0-9._-]*: ' "$rigTmp/out" || : ) $( [ -e "$rigTmp/lancedb-home" ] && echo made )" "lancedb: ok 0 "
+
+echo "-- 7. the rc scripts --"
+cat > "$rigTmp/rc.subr" <<- 'EOF'
+	load_rc_config() { : ; }
+	run_rc_command() { printf 'pidfile=%s\nargs=%s\n' "$pidfile" "$command_args" ; }
+EOF
+for rigName in mdci_ai_chat mdci_ai_stt ; do
+	LC_ALL=C sed -e "s|^\. /etc/rc.subr\$|. $rigTmp/rc.subr|" "$rigFeature/data/local-ai/rc.d/$rigName" > "$rigTmp/$rigName.rc"
+	[ "$( LC_ALL=C grep -c -x ". $rigTmp/rc.subr" "$rigTmp/$rigName.rc" )" = 1 ] || rigRefuse "$rigName does not load /etc/rc.subr on a line of its own"
+	rigRun /dev/null sh "$rigTmp/$rigName.rc" start
+	rigAssert "$rigName: the pid file is in the run folder of the service user, not in /var/run, and daemon -P is given that same path" "$rigRc $( sed -n 's/^pidfile=//p' "$rigTmp/out" ) $( LC_ALL=C grep -c -F -e "args=-P /var/db/mdci-local-ai/run/$rigName.pid " "$rigTmp/out" )" "0 /var/db/mdci-local-ai/run/$rigName.pid 1"
+done
+
+echo "-- 8. serve: the router only where it can spawn --"
+rigServe(){ ## host -- serve chat as that host: rc, how often the router preset is among the arguments llama-server was started with, and how often the default model is by -m
+	: > "$rigLog/llama.args"
+	rigRun /dev/null env RIG_OS="$1" "$rigTool" serve chat
+	printf '%s\n' "$rigRc $( LC_ALL=C grep -c -F -e '--models-preset' "$rigLog/llama.args" || : ) $( LC_ALL=C grep -c -F -e " -m $rigData/models/chat-a.gguf " "$rigLog/llama.args" || : )"
+}
+rm -f "$rigProc"
+rigAssert "FreeBSD with no procfs: one model by -m, the default of the profile, and no router preset" "$( rigServe FreeBSD )" "0 0 1"
+: > "$rigProc"
+rigAssert "FreeBSD with procfs: the router preset" "$( rigServe FreeBSD )" "0 1 0"
+rm -f "$rigProc"
+rigAssert "another host, which has no such procfs file: the router preset" "$( rigServe Darwin )" "0 1 0"
+: > "$rigLog/llama.args"
+rigRun /dev/null env RIG_OS=FreeBSD "$rigTool" serve chat
+rigAssert "the context of the profile is passed once" "$( LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) if ( $i == "-c" ) { n++ ; last = $( i + 1 ) ; } ; print n, last ; }' "$rigLog/llama.args" )" "1 8192"
+printf 'LAI_CHAT_ARGS="-c 2048"\n' > "$rigData/local-ai.conf"
+: > "$rigLog/llama.args"
+rigRun /dev/null env RIG_OS=FreeBSD "$rigTool" serve chat
+rigAssert "LAI_CHAT_ARGS comes after the profile, so its last -c is the one the server is given" "$( LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) if ( $i == "-c" ) { n++ ; last = $( i + 1 ) ; } ; print n, last, $NF ; }' "$rigLog/llama.args" )" "2 2048 2048"
+rm -f "$rigData/local-ai.conf"
+
+echo "-- 9. the manifest as shipped --"
+mkdir -p "$rigTmp/real/rc.d"
+cp "$rigTool" "$rigTmp/real/mdci-local-ai" && cp "$rigFeature/data/local-ai/models.tsv" "$rigTmp/real/models.tsv" || rigRefuse "the shipped manifest is not copied"
+rigDefaults=
+for rigProfile in shared-cpu big-cpu gpu ; do
+	printf 'LAI_PROFILE="%s"\n' "$rigProfile" > "$rigData/local-ai.conf"
+	rigRun /dev/null "$rigTmp/real/mdci-local-ai" install --parse chat
+	rigDefaults="$rigDefaults $rigProfile=$( rigKv plan.model | LC_ALL=C awk '{ print $1 ; }' )"
+	[ "$rigProfile" != shared-cpu ] || rigSharedNeed="$( rigKv plan.ram_need_bytes )"
+done
+rm -f "$rigData/local-ai.conf"
+rigAssert "the default chat model of each profile" "$rigDefaults" " shared-cpu=qwen3.5-4b-q4_k_m big-cpu=qwen3.5-9b-q8_0 gpu=qwen3.8-27b-q8_0"
+rigAssert "the shared-cpu default needs memory to run, by the install check, with 512 MiB of a 4 GiB host left for the system" "$( LC_ALL=C awk -v need="$rigSharedNeed" 'BEGIN { print ( need > 0 && need <= 4294967296 - 536870912 ) ? "fits" : "too big" ; }' )" "fits"
+rigAssert "one default for each profile of the manifest, and one for the speech model" "$( LC_ALL=C awk -F'\t' '$0 !~ /^#/ { n = split( $6, a, "," ) ; for ( i = 1 ; i <= n ; i++ ) if ( a[i] ~ /\*$/ ) c[a[i]]++ ; } END { print c["shared-cpu*"], c["big-cpu*"], c["gpu*"], c["all*"] ; }' "$rigTmp/real/models.tsv" )" "1 1 1 1"
+rigRun /dev/null "$rigTmp/real/mdci-local-ai" list --available
+rigAssert "the q8_0 row of shared-cpu stays, and is no default" "$( LC_ALL=C awk '$1 == "qwen3.5-4b-q8_0" { print $NF ; }' "$rigTmp/out" )" "shared-cpu"
+
+echo "-- 10. install: a service that should start and does not --"
+rm -f "$rigData/models.json" "$rigLog/service.calls" "$rigLog/chown.args"
+rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 RIG_SERVICE_FAIL=1 "$rigTool" install chat-engine stt-engine
+rigAssert "chat starts and fails, stt has no model: the exit is 1, the error names chat, stt is a warning, the model list is written again after the failure" "$rigRc $( LC_ALL=C grep -c -F -- '⛔ ERROR: local-ai: install: service did not start: chat' "$rigTmp/err" ) $( LC_ALL=C grep -c -F -- '🙋 WARNING: local-ai: install:stt: no model installed yet, service not started' "$rigTmp/err" ) $( [ -f "$rigData/models.json" ] && echo refreshed )" "1 1 1 refreshed"
+rigAssert "setup gives the run folder to the service user, where the pid file is written" "$( LC_ALL=C grep -c -x -F "mdci-ai:mdci-ai $rigData/cache $rigData/run" "$rigLog/chown.args" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "given" : "not given" ; }' )" "given"
+rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 RIG_SERVICE_FAIL=1 "$rigTool" install stt-engine
+rigAssert "a part with no model yet is a warning only: the exit is 0" "$rigRc $( LC_ALL=C grep -c -F -- '⛔ ERROR' "$rigTmp/err" || : )" "0 0"
+: > "$rigLog/service.calls"
+rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 "$rigTool" install chat-engine stt-engine
+rigAssert "every service starts: the exit is 0, no error, chat is restarted once and stt not at all" "$rigRc $( LC_ALL=C grep -c -F -- '⛔ ERROR' "$rigTmp/err" || : ) $( LC_ALL=C grep -c -x 'mdci_ai_chat restart' "$rigLog/service.calls" ) $( LC_ALL=C grep -c -e stt "$rigLog/service.calls" || : )" "0 0 1 0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ LOCAL AI CHECK PARSE FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

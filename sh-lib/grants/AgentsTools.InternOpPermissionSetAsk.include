@@ -18,8 +18,10 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 ## alone, starting from that refusal, whose call its entries must cover, and for its task --
 ## the board item its task_ref names, else the session, where no item is found. An ask
 ## that would allow that call and is open already is named instead (`THERE: <id>`), and
-## nothing is asked. Everything else is one code: the entries, the post, the record, the
-## answer. After `PERMISSION-SET: asked` it also prints `SCOPE: <scope>[ <item>]`,
+## nothing is asked: a set of a task is open for the item, whichever run of it asked. A deny on
+## record for the same entries and the same item is given back (`PERMISSION-SET: denied <id> |
+## <verdict> | <answered by> | <when>`), and nothing is asked either. Everything else is one
+## code: the entries, the post, the record, the answer. After `PERMISSION-SET: asked` it also prints `SCOPE: <scope>[ <item>]`,
 ## `ENTRIES: <how many are asked>` and where the post stands, as a send reports one.
 		local setOwn="" setEscalate=""
 		[ "$1" != "--intern-op-permission-set-ask" ] || setOwn=1
@@ -116,16 +118,20 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			fi
 			setRefusedTool="$( AgentsToolsPermissionField "$MMDAPP/.local/agents/sessions/$setSession/$setRefusal.md" tool )"
 			setRefusedTarget="$( AgentsToolsPermissionRecordDecode "$( AgentsToolsPermissionField "$MMDAPP/.local/agents/sessions/$setSession/$setRefusal.md" target )" )"
-			## An ask that would allow this very call is open already: it is named, and nothing is asked.
-			setOpenAsk="$( AgentsToolsPermissionOpenAsks "$setBy" "$setSession" "$setRefusedTool" "$setRefusedTarget" | head -1 )"
-			if [ -n "$setOpenAsk" ] ; then
-				printf 'THERE: %s\n' "$setOpenAsk"
-				return 0
-			fi
 			## Its task: the board item its task_ref names, else the session's own dispatch item.
 			## With one the set is for that task; with none it is for the session, and names no item.
 			setItem="$( AgentsToolsDecisionsItemFromRef "$setTaskRef" "$setSession" 2> /dev/null )" || setItem=""
 			[ -n "$setItem" ] && setScope="task" || setScope="session"
+			## An ask that would allow this very call is open already: it is named, and nothing is asked. A set of this
+			## item that another run of it asked is that ask. What was answered since is read and applied first, so an
+			## ask the answer closed is no longer open, and its grant or its deny is what the rest of this finds.
+			setOpenAsk="$( AgentsToolsPermissionOpenAsks "$setBy" "$setSession" "$setRefusedTool" "$setRefusedTarget" "$setItem" )" ; setOpenAsk="${setOpenAsk%%$'\n'*}"
+			if [ -n "$setOpenAsk" ] ; then
+				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+				DistroAgentsTools --intern-op-escalation-read "$setBy" "$setOpenAsk" > /dev/null 2>&1 || :
+				setOpenAsk="$( AgentsToolsPermissionOpenAsks "$setBy" "$setSession" "$setRefusedTool" "$setRefusedTarget" "$setItem" )" ; setOpenAsk="${setOpenAsk%%$'\n'*}"
+				[ -z "$setOpenAsk" ] || { printf 'THERE: %s\n' "$setOpenAsk" ; return 0 ; }
+			fi
 		else
 			if [ -z "$setBy" ] || [ -z "$setItem" ] || [ -z "$setEntries" ] ; then
 				echo "$MDSC_CMD: ⛔ ERROR: syntax is <magic-coordinator> <item> (--entry <tool[,tool...]:target>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]..." >&2
@@ -308,6 +314,17 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			printf 'PERMISSION-SET: held -- every entry is held by a participant, and passes on when its holder delegates\n'
 			return 0
 		fi
+		## A DENY ON RECORD FOR THIS SET AND THIS ITEM IS THE ANSWER: the same entries asked for the same item were denied, so the deny is given back and nothing is asked again.
+		## Only a deny stands: an allow is held as a grant, and an edit asks for another set.
+		local setDenied=""
+		if [ -n "$setItem" ] ; then
+			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			setDenied="$( DistroAgentsTools --intern-op-pending-reply-earlier "$setBy" --kind permission-set --item "$setItem" --set-entries "$setExtra" < /dev/null 2> /dev/null | LC_ALL=C sed -n 's/^EARLIER-RECORD //p' | head -1 )" || setDenied=""
+			if [ -n "$setDenied" ] ; then
+				printf 'PERMISSION-SET: denied %s\n' "$setDenied"
+				return 0
+			fi
+		fi
 		## ONE ask for the extras, to the human-owner, as the team bot.
 		local setBody setOut setChannel setTs setAddressees setAsking setId setThread
 		## Its text is its own template's (sh-lib/templates/permission-set.post.format.md): what is
@@ -318,7 +335,8 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			set +e ; return 1
 		fi
 		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		setOut="$( printf '%s\n' "$setBody" | DistroAgentsTools --intern-op-comms-slack-send-message "$setBy" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
+		## --told: an ask is a new subject, posted at the root of its own thread in his conversation with the bot, never as the answer in the thread of a message he owes a reply in.
+		setOut="$( printf '%s\n' "$setBody" | DistroAgentsTools --intern-op-comms-slack-send-message "$setBy" human-owner --identity-bot --address-to human-owner --told --from-stdin 2>&1 )" || {
 			echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask could not be posted, so nothing was asked or recorded: $( LC_ALL=C grep -m1 '⛔' <<< "$setOut" )" >&2
 			set +e ; return 1
 		}

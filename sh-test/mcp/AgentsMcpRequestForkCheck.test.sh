@@ -4,6 +4,7 @@
 ## counted by the file that calls them, as shell functions exported to the request, so the count costs no fork:
 ##   1. the request reads its message and the kept list, and joins names, with no cat and no tr
 ##   2. control: the answer carries the file's text
+##   3. no rm of the kill file or the heartbeat stop file, which a call that ends in time never makes, on a served call and on execute
 ## Red before the change: four cat and a tr a call: the message, and the three pieces of the kept list.
 ## Offline: a rig file read through the real request; nothing is requested.
 set -u
@@ -30,9 +31,15 @@ rigCall 900091 > /dev/null
 rigCount="$rigTmp/count.log" ; : > "$rigCount"
 cat(){ printf '%s cat\n' "${BASH_SOURCE[1]##*/}" >> "$RIG_COUNT" ; command cat "$@" ; }
 tr(){ printf '%s tr\n' "${BASH_SOURCE[1]##*/}" >> "$RIG_COUNT" ; command tr "$@" ; }
-rm(){ printf '%s rm\n' "${BASH_SOURCE[1]##*/}" >> "$RIG_COUNT" ; command rm "$@" ; }
+rm(){ printf '%s rm %s\n' "${BASH_SOURCE[1]##*/}" "$*" >> "$RIG_COUNT" ; command rm "$@" ; }
 export -f cat tr rm ; export RIG_COUNT="$rigCount"
 rigWire="$( rigCall 900092 )"
+rigMsg='{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"execute","arguments":{"command":"echo rig-executed"}}}'
+## The execute call counts into a file of its own, so the served call's rows read only that call. With no task it runs under its own kill file.
+rigExecCount="$rigTmp/count-exec.log" ; : > "$rigExecCount" ; RIG_COUNT="$rigExecCount"
+export MDAT_TOOL_TASK_OFF=yes
+rigExecWire="$( rigCall 900093 )"
+unset MDAT_TOOL_TASK_OFF
 unset -f cat tr rm
 rigOf(){ LC_ALL=C grep -cE "^AgentsTools\.(InternMcpRequest|McpToolList)\.include $1\$" "$rigCount" ; }
 
@@ -40,6 +47,11 @@ echo "-- 1. no cat and no tr --"
 rigAssert "cat and tr of the request and its tool list" "$( rigOf cat ) $( rigOf tr )" "0 0"
 echo "-- 2. control: the answer --"
 rigAssert "the answer carries the file's text" "$( case "$rigWire" in (*'for syntax checking in the editor only'*) echo carried ;; (*) echo "other: ${rigWire:0:900}" ;; esac )" carried
+echo "-- 3. no rm of a file the call never made --"
+## Counted by the file names, which only the request includes use: the caller's file reads empty past the call's own job.
+rigAssert "rm of the kill file and the heartbeat stop file" "$( LC_ALL=C awk '/ rm .*(killed[.]|[.]beatstop)/ { rmCount++ ; } END { print rmCount + 0 ; }' "$rigCount" "$rigExecCount" )" "0"
+rigAssert "control: execute ran its command" "$( case "$rigExecWire" in (*rig-executed*) echo ran ;; (*) echo "other: ${rigExecWire:0:300}" ;; esac )" ran
+rigAssert "control: the request removes its own output file" "$( LC_ALL=C awk '/ rm .*tool[.]900092$/ { rmCount++ ; } END { print rmCount + 0 ; }' "$rigCount" )" "1"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ MCP REQUEST FORK CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

@@ -126,11 +126,12 @@ AgentsToolsLnGuard(){ ## the arguments of ln
 }
 
 AgentsToolsLnGuardMake(){ ## folder -- writes the guard `ln` there, for a run to put first on its PATH; a guard already there is kept
-	local guardHere="$( cd -P "${BASH_SOURCE[0]%/*}" && pwd -P )/${BASH_SOURCE[0]##*/}" guardText guardTemp
+	local guardHere="$( cd -P "${BASH_SOURCE[0]%/*}" && pwd -P )/${BASH_SOURCE[0]##*/}" guardText guardTemp guardHad
 	## The guard runs under the bash that wrote it, never a fixed path (AgentsBashPathGuardCheck).
 	## The guard `ln` runs in any workspace, whose own origin may hold no myx.distro-agents: it then loads from the origin of this file.
 	guardText='#!/usr/bin/env bash'$'\n'"[ -f \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include\" ] || MDLT_ORIGIN='${guardHere%/myx/myx.distro-agents/sh-lib/spawn/*}'"$'\n'". '$guardHere' || exit 1"$'\n''AgentsToolsLnGuard "$@"'
-	[ "$( cat "$1/ln" 2> /dev/null )" = "$guardText" ] && [ -x "$1/ln" ] && return 0
+	guardHad="" ; { IFS= read -r -d '' guardHad < "$1/ln" ; } 2> /dev/null || :
+	[ "$guardHad" = "$guardText"$'\n' ] && [ -x "$1/ln" ] && return 0
 	type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 	{ [ -d "$1" ] || mkdir "$1" ; } && guardTemp="$( mktemp "$1/ln.XXXXXX" )" && AgentsToolsTempClaim "$guardTemp" && printf '%s\n' "$guardText" > "$guardTemp" && chmod +x "$guardTemp" && mv -f "$guardTemp" "$1/ln"
 }
@@ -144,7 +145,7 @@ AgentsToolsLnGuardMake(){ ## folder -- writes the guard `ln` there, for a run to
 ## call each other for ever. One `sh`, no include read: a grep stands in many a member's pipeline. A guard already there is
 ## kept while its text is the same.
 AgentsToolsGrepGuardMake(){ ## folder -- writes the guard `grep` there, for a run to put first on its PATH
-	local guardText guardTemp
+	local guardText guardTemp guardHad
 	guardText='#!/bin/sh
 ## The guard grep of the served Bash tool (AgentsTools.SandboxLinks.include, AgentsToolsGrepGuardMake): -D skip on a recursive grep only, then the real grep.
 guardPrev=""
@@ -167,7 +168,8 @@ for guardDir in $PATH ; do
 	exec "$guardDir/grep" "$@"
 done
 exec /usr/bin/grep "$@"'
-	[ "$( cat "$1/grep" 2> /dev/null )" = "$guardText" ] && [ -x "$1/grep" ] && return 0
+	guardHad="" ; { IFS= read -r -d '' guardHad < "$1/grep" ; } 2> /dev/null || :
+	[ "$guardHad" = "$guardText"$'\n' ] && [ -x "$1/grep" ] && return 0
 	type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 	{ [ -d "$1" ] || mkdir "$1" ; } && guardTemp="$( mktemp "$1/grep.XXXXXX" )" && AgentsToolsTempClaim "$guardTemp" && printf '%s\n' "$guardText" > "$guardTemp" && chmod +x "$guardTemp" && mv -f "$guardTemp" "$1/grep"
 }

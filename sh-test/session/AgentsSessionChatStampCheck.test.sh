@@ -29,6 +29,8 @@ rigAssert(){ ## what is asserted, got, want
 mkdir -p "$MMDAPP/.local/temp" || exit 1
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsSessionChatStampCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
+## The session lives in a workspace of the rig's own, never in the store of the workspace the check runs from; its appends take the direct path, so no writer thread is started.
+export MMDAPP="$rigTmp/ws" MDAT_SESSION_CHAT_WRITER=off
 rigSess="rig-session"
 rigDir="$MMDAPP/.local/agents/sessions/$rigSess"
 mkdir -p "$rigDir" || exit 1
@@ -39,17 +41,16 @@ export MDAT_SPAWN_SESSION_ID="$rigSess"
 . "$rigChat"
 
 rigIndexBytes(){ wc -c < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' ; }
-rigStampsLines(){ { wc -l < "$rigDir/session.chat.stamps" ; } 2> /dev/null | LC_ALL=C tr -d ' ' ; }
 rigStampsLines(){ if [ -f "$rigDir/session.chat.stamps" ] ; then wc -l < "$rigDir/session.chat.stamps" | LC_ALL=C tr -d ' ' ; else printf 0 ; fi ; }
 
 echo "-- 1 and 2. a stamp adds a line, and neither the index's bytes nor its mtime move --"
 rigBefore="$( rigIndexBytes )"
 type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-AgentsToolsFileMtimeInto rigIndexMtime "$rigDir/session.chat.index" || rigIndexMtime=""
+AgentsToolsFileMtimeInto rigIndexMtime "$rigDir/session.chat.index" || { echo "⛔ ERROR: the time of $rigDir/session.chat.index could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 sleep 1
 AgentsToolsSessionChatStamp "$rigSess" 2 1794900000.000200 "C0RIG:1794900000.000200"
 rigAssert "the index is byte for byte as it was after a stamp" "$( rigIndexBytes )" "$rigBefore"
-AgentsToolsFileMtimeInto rigIndexNow "$rigDir/session.chat.index" || rigIndexNow=""
+AgentsToolsFileMtimeInto rigIndexNow "$rigDir/session.chat.index" || { echo "⛔ ERROR: the time of $rigDir/session.chat.index could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "and its mtime is unmoved, so the write this stage removes is really gone" "$rigIndexNow" "$rigIndexMtime"
 rigAssert "and the stamps file holds one line" "$( rigStampsLines )" 1
 rigAssert "the line names that block and its ts" "$( LC_ALL=C awk -F'\t' '$1 == 2 && $2 == "1794900000.000200" { print "yes" ; }' "$rigDir/session.chat.stamps" 2> /dev/null )" yes

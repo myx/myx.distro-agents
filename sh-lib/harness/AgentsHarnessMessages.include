@@ -180,6 +180,8 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 	esac
 
 	[ -z "$toolAddressTo" ] || set -- "$@" --address-to "$toolAddressTo"
+	## A caller that posts an ask sets harnessSendTold to true for this one send: the post stays where it is written, never retargeted into the thread of a message the sender owes a reply in.
+	[ "${harnessSendTold:-}" != "true" ] || set -- "$@" --told
 	[ "$toolBroadcast" != "true" ] || set -- "$@" --reply-broadcast
 	[ "$toolAgain" != "true" ] || set -- "$@" --again
 	## Output to a file rather than a capture: the operation forks curl, and a capture

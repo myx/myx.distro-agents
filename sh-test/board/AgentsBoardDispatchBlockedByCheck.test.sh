@@ -6,7 +6,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 blkInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.include"
 [ -f "$blkInclude" ] || { echo "⛔ ERROR: the dependencies include is not at the origin: $blkInclude" >&2 ; exit 1 ; }
-blkTmp="$( mktemp -d "${TMPDIR:-/tmp}/AgentsBoardDispatchBlockedByCheck.XXXXXX" )" || exit 1
+blkTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsBoardDispatchBlockedByCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$blkTmp" 2> /dev/null || :' EXIT
 mkdir -p "$blkTmp/board/blocked"
 printf -- '---\ntype: task\nowner: magic-devops\n---\n' > "$blkTmp/board/blocked/task-alpha.md"

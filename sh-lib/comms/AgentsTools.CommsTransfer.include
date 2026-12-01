@@ -166,8 +166,8 @@ AgentsCommsTransferSlack(){ ## member
 		passMoved="true"
 		## THE TEAM'S OWN POSTS ARE NO WORK FOR A READER (the wait's test): the accounts the tooling posts as, the human-owner's apart, are read once a pass.
 		if [ -z "$passTeam" ] ; then
-			type AgentsSlackIdentityOwnIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || { set +e ; return 1 ; }
-			passTeam=" $( AgentsSlackIdentityOwnIds | LC_ALL=C grep -v -x -F -- "$( AgentsSlackIdentityId human-owner )" | LC_ALL=C tr '\n' ' ' ) "
+			type AgentsSlackIdentityOwnIdsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || { set +e ; return 1 ; }
+			AgentsSlackIdentityOwnIdsInto passTeam --not-owner
 		fi
 		for passFile in "$passPath"/[0-9][0-9][0-9][0-9][0-9][0-9]/events.txt ; do
 			[ -f "$passFile" ] || continue

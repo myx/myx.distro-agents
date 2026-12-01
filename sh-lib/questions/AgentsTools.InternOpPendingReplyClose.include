@@ -119,8 +119,8 @@
 		local pendingFile="$MMDAPP/.local/agents/pending/$pendingId.md"
 		[ -f "$pendingFile" ] || pendingFile="$MMDAPP/.local/agents/pending/closed/$pendingId.md"
 		if [ ! -f "$pendingFile" ] ; then
-			type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-			pendingFile="$( AgentsToolsPendingRecordPath "$pendingId" 2> /dev/null )" || pendingFile=""
+			type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || { set +e ; return 1 ; }
+			AgentsToolsPendingRecordPathInto pendingFile "$pendingId" || :
 		fi
 		if [ ! -f "$pendingFile" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: no pending-reply record: $pendingId" >&2

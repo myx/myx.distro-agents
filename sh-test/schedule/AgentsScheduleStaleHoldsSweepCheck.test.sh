@@ -5,7 +5,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 sweepInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 [ -f "$sweepInclude" ] || { echo "⛔ ERROR: the schedule include is not at the origin" >&2 ; exit 1 ; }
-sweepTmp="$( mktemp -d "${TMPDIR:-/tmp}/AgentsScheduleStaleHoldsSweepCheck.XXXXXX" )" || exit 1
+sweepTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsScheduleStaleHoldsSweepCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$sweepTmp" 2> /dev/null || :' EXIT
 mkdir -p "$sweepTmp/.local/agents/schedule/starting"
 sweepStore="$sweepTmp/.local/agents/schedule/starting"

@@ -422,6 +422,131 @@ rigAssert "withdrawn by its asker: closed with no verdict, nothing granted, its 
 	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status ):$( rigRecordField verdict ):$( rigGranted Write "$rigOut/reports/one.txt" ):$( rigHolds "$rigScenarioDir/edit.$( rigPostTs 1 )" 'Permission set' ):$( rigHolds "$rigScenarioDir/edit.$( rigPostTs 1 )" 'rig-out:reports/**' ):$( rigHolds "$rigScenarioDir/edit.$( rigPostTs 1 )" 'allow-set' )" \
 	"no:ASK-RESULT: WITHDRAWN:withdrawn:none:none:yes:yes:no"
 
+## A RUN OF THE ITEM, AS THE SPAWN STORE HOLDS IT, AND ITS END. The record is the run's own (`spawns:` names the item the
+## run works, as the gate reads it), and ending it is the spawn proxy's own close of what the run asked and still waits for.
+rigRunRecord(){ ## run, optional item the run works
+	local runSpawns=""
+	[ -z "${2:-}" ] || runSpawns="spawns: $2"$'\n'
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\ntracking-name: trk-%s\nhost: %s\nowner: %s\nstatus: spawn-started\n%s---\n\n# rig run\n' \
+		"$1" "$1" "$1" "$( hostname -s 2> /dev/null )" "$rigMember" "$runSpawns" | rigOwnerData="$rigScenarioDir/data" rigOwnerSpawnPut "$1" \
+		|| rigRefuse "the record of run $1 could not be written"
+}
+rigEndRun(){ ## run
+	( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID MDAT_DATA_ROOT="$rigScenarioDir/data" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigWs" MDAT_SPAWN_AGENT="$rigMember" \
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include" ; AgentsSessionRunRecordInto endRecord "$1" && AgentsToolsSpawnProxyWithdrawAsks "$endRecord"' _ "$1" ) > "$rigScenarioDir/end.out" 2> "$rigScenarioDir/end.err" || :
+}
+## A refusal of the run's own, made by the refusal record's own operation, as a refused call of a later run would make it: prints its id.
+rigRefusedOp(){ ## path
+	rigOp --intern-op-permission-refusal-log "$rigMember" --session-id "$rigSession" --tool Write --target "$1" --reason 'a write the rig made up'
+	rigFirstLine "$rigScenarioDir/op.out"
+}
+echo "-- a set that names a board item outlives the run that asked it: a later run of the item is given the open ask, and what was answered after the first run ended --"
+rigStart outlives task
+rigRunOne="$rigSession"
+rigRunRecord "$rigRunOne" "$rigItem"
+rigFirst="$( rigRefused "$rigOut/reports/one.txt" )"
+rigAskSet "$rigFirst" '["Read,Write:@rig-out:reports/**"]' 8
+rigAssert "control: the set of the task is posted and open" \
+	"$rigKilled:$( rigCalls chat.postMessage ):$( rigRecordCount ):$( rigRecordField status ):$( rigRecordField item )" "yes:1:1:reply-pending:$rigItem"
+rigOpenId="$( rigRecordId )"
+rigEndRun "$rigRunOne"
+rigAssert "the run that asked ends: its open set of the item is not withdrawn, and its post is left as it was" \
+	"$( rigRecordField status ):$( rigRecordField verdict ):$( rigCalls chat.update )" "reply-pending:none:0"
+rigSession="$rigRunOne-again"
+rigRunRecord "$rigSession" "$rigItem"
+rigSecond="$( rigRefusedOp "$rigOut/reports/one.txt" )"
+rigAskSet "$rigSecond" '["Read,Write:@rig-out:reports/**"]'
+rigAssert "a later run of the same item asks the same set: the open ask is named and nothing is posted or recorded" \
+	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigHolds "$rigScenarioDir/out" "pending reply $rigOpenId" ):$( rigCalls chat.postMessage ):$( rigRecordCount )" "no:ASK-RESULT: ALREADY-OPEN:yes:1:1"
+rigThreadNow 1 unlock
+rigAssert "his allow, given after the first run ended, is held by the later run, and the record closes with it" \
+	"$( rigGranted Write "$rigOut/reports/one.txt" ):$( rigGranted Read "$rigOut/reports/deep/two.txt" ):$( rigGranted Write "$rigOut/else/x.txt" ):$( rigRecordCount ):$( rigRecordField status ):$( rigRecordField verdict )" \
+	"planned:planned:none:1:reply-received:allow-set"
+
+echo "-- a deny on record for the same set and item is the answer of a later run, and no new ask --"
+rigStart denied task
+rigRunOne="$rigSession"
+rigRunRecord "$rigRunOne" "$rigItem"
+rigFirst="$( rigRefused "$rigOut/reports/one.txt" )"
+rigThreadNow 1 x
+rigAskSet "$rigFirst" '["Read,Write:@rig-out:reports/**"]'
+rigAssert "control: his cross on the set is a deny for all of it" \
+	"$rigKilled:$( rigVerdictLine ):$( rigRecordCount ):$( rigRecordField verdict ):$( rigCalls chat.postMessage ):$( rigGranted Write "$rigOut/reports/one.txt" )" "no:VERDICT: deny:1:deny:2:none"
+rigEndRun "$rigRunOne"
+rigSession="$rigRunOne-again"
+rigRunRecord "$rigSession" "$rigItem"
+rigSecond="$( rigRefusedOp "$rigOut/reports/one.txt" )"
+rigAskSet "$rigSecond" '["Read,Write:@rig-out:reports/**"]'
+rigAssert "a later run asks the same set for the same item: the verdict on record comes back, nothing is posted or recorded" \
+	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigVerdictLine ):$( rigCalls chat.postMessage ):$( rigRecordCount )" "no:ASK-RESULT: RECEIVED:VERDICT: deny:2:1"
+rigThreadNow 3 ""
+rigAskSet "$rigSecond" '["Read,Write:@rig-out:reports/**","Read:@rig-far:docs/**"]' 8
+rigAssert "control: another set for the same item is asked as before" \
+	"$rigKilled:$( rigCalls chat.postMessage ):$( rigRecordCount ):$( rigRecordField status 2 ):$( rigRecordField kind 2 )" "yes:3:2:reply-pending:permission-set"
+rigCall 60 RequestPermission "{\"pending_id\":\"$( rigRecordId 2 )\",\"withdraw\":\"the rig is done with this set\"}"
+
+echo "-- a set that names no item stays with its run: it is withdrawn when the run ends, and a later run asks again --"
+rigStart noitem
+rigRunOne="$rigSession"
+rigRunRecord "$rigRunOne"
+rigFirst="$( rigRefused "$rigOut/reports/one.txt" )"
+rigAskSet "$rigFirst" '["Read,Write:@rig-out:reports/**"]' 8
+rigAssert "control: the set of the session names no item, and is open" \
+	"$rigKilled:$( rigRecordCount ):$( rigRecordField status ):$( rigLines "$( rigSetFile )" 'scope: session' )" "yes:1:reply-pending:1"
+rigEndRun "$rigRunOne"
+rigAssert "the run that asked ends: its set is withdrawn, as before" "$( rigRecordField status )" "withdrawn"
+rigSession="$rigRunOne-again"
+rigRunRecord "$rigSession"
+rigSecond="$( rigRefusedOp "$rigOut/reports/one.txt" )"
+rigAskSet "$rigSecond" '["Read,Write:@rig-out:reports/**"]' 8
+rigAssert "a later run asks the same set: it is asked again, a record of its own, open" \
+	"$rigKilled:$( rigRecordCount ):$( rigRecordField status 2 ):$( rigRecordField kind 2 )" "yes:2:reply-pending:permission-set"
+
+echo "-- his newest message is in a thread of the team channel: a permission ask is still posted to his conversation with the bot, as the root of a thread of its own --"
+rigStart ownerthread task
+## The newest message he wrote that this member owes a reply to, in a thread of the team channel about another matter (the member's owed-reply store).
+mkdir -p "$rigWs/.local/agents/schedule/owed"
+## A reply posted into his thread clears what is owed there, so each post below that must answer in it is given the line again.
+rigOwed(){
+	printf '%s\tslack:CRIG00001:1699999999.000100\tURIGOWNER\ta question about another project\n' "$( date +%s )" > "$rigWs/.local/agents/schedule/owed/$rigMember"
+}
+rigOwed
+## That thread of his is a real one in the fake Slack: its thread holds his message and the post a reply would be, so a post sent into it is accepted.
+rigOwnerThread(){ ## optional: the ts of the post that stands beside his message
+	local threadBeside=""
+	[ -z "${1:-}" ] || threadBeside=",{\"ts\":\"$1\",\"user\":\"URIGSELF1\",\"text\":\"first\"}"
+	printf '{"ok":true,"messages":[{"ts":"1699999999.000100","user":"URIGOWNER","text":"a question about another project"}%s],"has_more":false}\n' \
+		"$threadBeside" > "$rigScenarioDir/replies.json"
+}
+rigFirst="$( rigRefused "$rigOut/reports/one.txt" )"
+rigOwnerThread "$( rigPostTs 1 )"
+rigThreadLater 1 unlock "$rigWs/.local/agents/pending/*.set"
+rigAskSet "$rigFirst" '["Read,Write:@rig-out:reports/**"]'
+rigAssert "a set is posted as a message of its own in his conversation with the bot: no thread of the team channel, no channel of the team, the bot's, and its text as it is" \
+	"$rigKilled:$( cat "$rigScenarioDir/posted-as.1" 2>/dev/null ):$( rigHolds "$rigScenarioDir/post.1" '"thread_ts"' ):$( rigHolds "$rigScenarioDir/post.1" 'CRIG00001' ):$( rigHolds "$rigScenarioDir/post.1" '1699999999.000100' ):$( rigTextLine "$rigScenarioDir/post.1" '# 🔐 Permission set' )" \
+	"no:$rigBotToken:no:no:no:yes"
+rigAssert "its record names the post as the root of its own thread: its question ts and its thread ts are that post's" \
+	"$( rigRecordField question-ts ):$( rigRecordField thread-ts ):$( rigRecordField kind )" "$( rigPostTs 1 ):$( rigPostTs 1 ):permission-set"
+rigOther="$( rigRefused "$rigFar/docs/new.md" )"
+rigThreadNow 3 ""
+rigAskOne "$rigOther" 8
+rigAssert "a call asked alone is posted the same way: a message of its own in his conversation, no thread of the team channel, the bot's" \
+	"$( cat "$rigScenarioDir/posted-as.3" 2>/dev/null ):$( rigHolds "$rigScenarioDir/post.3" '"thread_ts"' ):$( rigHolds "$rigScenarioDir/post.3" 'CRIG00001' ):$( rigHolds "$rigScenarioDir/post.3" '1699999999.000100' )" "$rigBotToken:no:no:no"
+rigAssert "and its record names that post as the root of its own thread" \
+	"$( rigRecordField question-ts 2 ):$( rigRecordField thread-ts 2 ):$( rigRecordField kind 2 )" "$( rigPostTs 3 ):$( rigPostTs 3 ):permission"
+rigOwnerThread
+rigOp --slack-send-message --team-member "$rigMember" human-owner "A plain note from the member, not an ask."
+rigAssert "control: the member's own plain message to him still answers in the thread he is owed a reply in" \
+	"$rigOpRc:$( rigHolds "$rigScenarioDir/op.err" 'the human-owner asked in the thread CRIG00001:1699999999.000100' ):$( rigHolds "$rigScenarioDir/post.4" '"thread_ts":"1699999999.000100"' )" "0:yes:yes"
+rigOwed
+rigCall 20 AskQuestion '{"to":"human-owner","question":"Should the rig proceed with the second scenario now?"}' settle
+rigAssert "control: a plain question to him is posted into the thread he is owed a reply in, as the send does" \
+	"$( rigHolds "$rigScenarioDir/post.5" '"thread_ts":"1699999999.000100"' ):$( rigHolds "$rigScenarioDir/post.5" 'CRIG00001' )" "yes:yes"
+rigOwed
+rigCall 20 ConfirmReadback '{"to":"human-owner","question":"Is this what the rig is to do next?","understood":"the rig runs the second scenario","source":"the rig brief","will_do":"run the second scenario"}' settle
+rigAssert "control: a readback to him is posted into the thread he is owed a reply in, as the send does" \
+	"$( rigHolds "$rigScenarioDir/post.6" '"thread_ts":"1699999999.000100"' ):$( rigHolds "$rigScenarioDir/post.6" 'CRIG00001' )" "yes:yes"
+
 echo "-- what counts as a call asked alone and answered by the human-owner, as the operation reads it --"
 rigStart counted task
 rigOwnerData="$rigScenarioDir/data" rigOwnerBoardWrite running "dispatch-20261012T1300Z-other.md" -- '---\nstatus: dispatch-started\nowner: %s\n---\n\n# Another task\n' "$rigMember"

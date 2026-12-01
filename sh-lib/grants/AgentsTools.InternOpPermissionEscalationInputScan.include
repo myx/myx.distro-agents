@@ -11,7 +11,7 @@ type AgentsToolsPermissionEscalationAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 		shift
 		MDSC_CMD="$MDSC_CMD --intern-op-permission-escalation-input-scan"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-		local escBy="${1:-}" escRoot escRows="" escEpoch escId escAt escTotal escCap=20 escSeen=$'\n' escOne=""
+		local escBy="${1:-}" escRoot escRows="" escEpoch escId escAt escTotal escCap=20 escSeen=$'\n' escOne="" escTeam=""
 		if [ -z "$escBy" ] || [ $# -gt 1 ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member>" >&2
 			set +e ; return 1
@@ -20,10 +20,13 @@ type AgentsToolsPermissionEscalationAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 		type LocalToolsPlacesWorkspaceRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
 		## This workspace first, wherever it sits: the known roots drop one inside a rig, and `rig` keeps only a rig's others.
+		## Another workspace is read only where it keeps this run's own team store: no organisation's asks reach another's coordinator.
+		type AgentsToolsTeamDataRootOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include"
 		while IFS= read -r escRoot ; do
 			[ -n "$escRoot" ] && [ -d "$escRoot" ] || continue
 			case "$escSeen" in *$'\n'"$escRoot"$'\n'*) continue ;; esac
 			escSeen="$escSeen$escRoot"$'\n'
+			escTeam="" ; [ "$escRoot" = "${MMDAPP%/}" ] || { [ -n "${MDAT_DATA_ROOT:-}" ] && escTeam="$( AgentsToolsTeamDataRootOf "$escRoot" )" && [ "${escTeam%/}" = "${MDAT_DATA_ROOT%/}" ] ; } || continue
 			escOne="$( AgentsPendingAsksForRoutine permission-escalation "$escRoot" | LC_ALL=C awk -F'\t' -v OFS='\t' -v root="$escRoot" '$3 == "permission" { print $1, root, $2, $5 ; }' )"
 			[ -z "$escOne" ] || escRows="$escRows$escOne"$'\n'
 		done <<< "$( printf '%s\n' "${MMDAPP%/}" ; LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" 2> /dev/null )"

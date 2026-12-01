@@ -478,7 +478,7 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 }
 
 AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state filter
-	type AgentsToolsRegistryRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
+	type AgentsToolsRegistryRowsEntry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 	local viewWanted="${1:-agents}" filterSession="${2:-}" filterState="${3:-}"
 	local measureFile="$MMDAPP/.local/agents/spawned-sessions.registry"
 	local registryFile thisHost thisWorkspace rowState rowLive
@@ -493,7 +493,8 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 		printf '%s\n\n' "**NOTE:** no scan was made -- the registry could not be rebuilt at $registryFile"
 		return 0
 	fi
-	AgentsToolsRegistryRebuild pending-replies || :
+	type AgentsToolsRegistryPendingRepliesCurrent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.include"
+	AgentsToolsRegistryPendingRepliesCurrent || :
 	thisHost="$( hostname -s 2>/dev/null )" || thisHost=""
 	[ -n "$thisHost" ] || thisHost="unknown"
 	thisWorkspace="$( basename "$MMDAPP" 2>/dev/null )" || thisWorkspace=""

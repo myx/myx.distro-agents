@@ -273,10 +273,14 @@ AgentsToolsSpawnedRegistryFile(){ ## workspace (default MMDAPP)
 	return 0
 }
 
-## THE RECORDED SESSION WHOSE OWN THREAD IS <channel>:<ts>, its id on stdout, read off the registry as it stands: rc 1 where none is.
-AgentsToolsSpawnedThreadSession(){ ## channel:ts
-	local threadRegistry
+## THE RECORDED SESSION WHOSE OWN THREAD IS <channel>:<ts>, its id into the variable, read off the registry as it stands (its 10th field): rc 1 where none is.
+AgentsToolsSpawnedThreadSessionInto(){ ## variable, channel:ts
+	local threadRegistry threadId threadAt threadSkip
+	printf -v "$1" '%s' ""
 	threadRegistry="$( AgentsToolsSpawnedRegistryFile )"
-	[ -n "$1" ] && [ -n "$threadRegistry" ] || return 1
-	LC_ALL=C awk -v threadWant="$1" '$10 == threadWant { print $2 ; threadFound = 1 ; exit ; } END { exit ( threadFound ? 0 : 1 ) ; }' "$threadRegistry"
+	[ -n "$2" ] && [ -n "$threadRegistry" ] || return 1
+	while read -r threadSkip threadId threadSkip threadSkip threadSkip threadSkip threadSkip threadSkip threadSkip threadAt threadSkip || [ -n "$threadId" ] ; do
+		[ "$threadAt" != "$2" ] || { printf -v "$1" '%s' "$threadId" ; return 0 ; }
+	done < "$threadRegistry"
+	return 1
 }

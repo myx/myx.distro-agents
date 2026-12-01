@@ -109,8 +109,8 @@ AgentsToolsRoutineDeliverablesInForce(){ ## session id
 	AgentsToolsRoutineKeyLines "$dlPath" deliverables
 }
 
-## The words of a routine's `wait-sources:` lines, one a line, the macro {{team-member}} filled with the member. The one reader of that key: the idle wait,
-## the wait of a scan at a start, and the floor of every wait of a session that runs the routine take their sources from it.
+## The words of a routine's `wait-sources:` lines, one a line, the macro {{team-member}} filled with the member, as the idle wait and the wait of a scan
+## at a start take them. The floor of a wait reads the key itself (AgentsTools.MemberWaitSources.include).
 AgentsToolsRoutineWaitWords(){ ## routine file path, team member
 	local wordsLine wordsOne
 	while IFS= read -r wordsLine ; do

@@ -109,7 +109,7 @@ AgentsToolsCommonOriginKnown(){ ## absolute origin
 ## AgentsToolsCommonRun <main function> <tool script> "$@"; the caller returns its result.
 AgentsToolsCommonRun(){ ## main function, tool script, operation, arguments...
 	local runFn="$1" runScript="$2" runOp="$3" runActing runMember="" runSession="" runSpawn="" runWs="" runOrigin="" runName runWsAbs runOriginAbs runFirst runHere runRootSession
-	local runGivenMember="" runGivenSession="" runGivenSpawn="" runGivenWs="" runGivenOrigin="" runRest=() runIsFirst=no runInserted=no runBrought="" agentsCommonFronted=1
+	local runGivenMember="" runGivenSession="" runGivenSpawn="" runGivenWs="" runGivenOrigin="" runRest=() runIsFirst=no agentsCommonPlaced=no runBrought="" agentsCommonFronted=1
 	shift 3
 	## The run of options after the operation word.
 	while [ $# -gt 0 ] ; do
@@ -216,8 +216,9 @@ AgentsToolsCommonRun(){ ## main function, tool script, operation, arguments...
 			fi
 			## The harness Wait alone still names this same member first: that word is the member, not an argument of the operation.
 			[ "$runOp" != --wait-for-input ] || [ "$runFirst" != "$runMember" ] || runRest=( "${runRest[@]:1}" )
+			## agentsCommonPlaced tells the operation that its first word is this placed member, so it shifts that word and no other.
 			runRest=( "$runMember" ${runRest[@]+"${runRest[@]}"} )
-			runInserted=yes
+			agentsCommonPlaced=yes
 			type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 			## NOTHING CARRIES THE MEMBER'S FOLDER (S12 row 16): the bring answers whether the member can be brought at all and
 			## which of its settings are read elsewhere; the call goes on here, and each reader of its folder resolves that folder
@@ -240,7 +241,7 @@ AgentsToolsCommonRun(){ ## main function, tool script, operation, arguments...
 	fi
 
 	## Nothing given and nothing placed: the call goes on as it was, in the caller (rc 9).
-	[ -n "$runGivenMember$runGivenSession$runGivenSpawn$runGivenWs$runGivenOrigin" ] || [ "$runInserted" = yes ] || return 9
+	[ -n "$runGivenMember$runGivenSession$runGivenSpawn$runGivenWs$runGivenOrigin" ] || [ "$agentsCommonPlaced" = yes ] || return 9
 	## Only a member placed, or a member named that changes no environment: the call is made again in place.
 	if [ -z "$runGivenSession$runGivenSpawn$runGivenWs$runGivenOrigin" ] ; then
 		"$runFn" "$runOp" ${runRest[@]+"${runRest[@]}"}
@@ -254,7 +255,7 @@ AgentsToolsCommonRun(){ ## main function, tool script, operation, arguments...
 			if [ "$runGivenSpawn" = shell-console ] ; then unset MDAT_SPAWN_SESSION_ID ; else export MDAT_SPAWN_SESSION_ID="$runGivenSpawn" ; fi
 		fi
 		if [ -n "$runGivenOrigin" ] ; then
-			export MDLT_ORIGIN="$runOriginAbs" MDLT_OPTION="--run-from-path $runOriginAbs"
+			export MDLT_ORIGIN="$runOriginAbs" MDLT_OPTION="--run-from-path $runOriginAbs" agentsCommonPlaced
 			exec "${BASH:-bash}" "$runOriginAbs/myx/myx.distro-agents/sh-scripts/$runScript" "$runOp" ${runRest[@]+"${runRest[@]}"}
 		fi
 		"$runFn" "$runOp" ${runRest[@]+"${runRest[@]}"}

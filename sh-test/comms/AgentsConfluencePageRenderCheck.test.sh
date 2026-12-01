@@ -22,12 +22,16 @@
 ##     a numbered run renders as an ordered list whose numerals are not written as item text
 ##  9. a list item's text and a table cell's render inside a `<p>`, header cells included, the way a
 ##     live body holds them
+## 10. the block unit and the entity form: a live body holding several blocks on one line, with a dash
+##     and a quotation mark written as the entities a save stores, is clean against its own render
+## 11. a render block the live page lacks still refused: the same body with one block taken out exits
+##     1, and the report names the block a write would add
 ##
 ## Red recipe: an engine that composes its own `Source:` line fails arm 1's one-source count, an
 ## engine that emits a timestamp fails arm 1 on the second render, a render arm that ignores
 ## `#<heading>` fails arm 4, a `--if-version` that trusts its caller fails arm 5's CONFLICT, an
-## inline grammar with no italic construct fails arm 8, and a render that writes an item or a cell
-## bare fails arm 9.
+## inline grammar with no italic construct fails arm 8, a render that writes an item or a cell
+## bare fails arm 9, and a comparison on lines rather than blocks, or on raw entities, fails arm 10.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -152,6 +156,7 @@ rigRenderRun --source "$rigSource#The section that is rendered" --page-id 500000
 rigAssert "arm 3: a page differing only by local-id and a save pin is clean" "$rigRc" "0"
 rigAssert "arm 3: the clean direction reports no hand edit" \
 	"$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'HAND EDIT' || : )" "0"
+
 
 ## 4. A SUBJECT IT CANNOT REACH FAILS LOUDLY AND PRINTS NO BODY.
 rigRenderRun --source "$rigSource#A heading the source does not hold"
@@ -288,6 +293,25 @@ rigAssert "arm 9: both header cells are in the render, each inside a paragraph" 
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<th>' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<th><p>' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "2:2"
 rigAssert "arm 9: both body cells are in the render, each inside a paragraph" \
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<td>' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<td><p>' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "2:2"
+
+## 10. THE BLOCK UNIT AND THE ENTITY FORM. The read page is the render's own blocks run together
+## on one line, with its dash and its attribute quotes written as the entities a save stores. Both
+## sides are one body, so the comparison reports nothing: a comparison on lines reports every block.
+rigLive="$( LC_ALL=C sed 's/—/\&mdash;/g; s/"/\&quot;/g' "$rigTmp/render-first" | LC_ALL=C tr -d '\n' )"
+AgentsToolsAtlassianConfluencePageRead(){ printf '%s' "$rigLive" ; return 0 ; }
+rigRenderRun --source "$rigSource#The section that is rendered" --page-id 5000000001
+rigAssert "arm 10: one line holding every block, in the saved entity form, is clean" "$rigRc" "0"
+rigAssert "arm 10: and no block of it is reported as a hand edit" \
+	"$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'HAND EDIT' || : )" "0"
+
+## 11. A BLOCK THE LIVE PAGE LACKS IS STILL A DIFFERENCE. The bullet list is taken out of that same
+## joined body, so the render carries a block the page does not and a write would add it.
+rigLive="$( printf '%s' "$rigLive" | LC_ALL=C sed 's|<ul><li><p>the first bullet[^<]*</p></li><li><p>the second bullet[^<]*</p></li></ul>||' )"
+AgentsToolsAtlassianConfluencePageRead(){ printf '%s' "$rigLive" ; return 0 ; }
+rigRenderRun --source "$rigSource#The section that is rendered" --page-id 5000000001
+rigAssert "arm 11: a render block the live page lacks exits 1, so no write follows it" "$rigRc" "1"
+rigAssert "arm 11: and the report names the block a write would add" \
+	"$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'only in the render, so a write would add it: <ul><li><p>the first bullet' || : )" "1"
 
 printf '\n%s assertion(s) failed of %s\n' "$rigFail" "$(( rigPass + rigFail ))"
 [ "$rigFail" -eq 0 ] || exit 1

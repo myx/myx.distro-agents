@@ -208,7 +208,7 @@ AgentsToolsDecisionsQuestionFirst(){ ## question text
 
 ## Text compared loosely: lower case, every run of other than letters and digits one space.
 AgentsToolsDecisionsNorm(){ ## text
-	printf '%s\n' "$1" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C sed -e 's/[^a-z0-9][^a-z0-9]*/ /g' -e 's/^ //' -e 's/ $//' | LC_ALL=C tr -d '\n'
+	printf '%s\n' "$1" | LC_ALL=C awk '{ normLine = tolower( $0 ) ; gsub( /[^a-z0-9]+/, " ", normLine ) ; sub( /^ /, "", normLine ) ; sub( / $/, "", normLine ) ; printf "%s", normLine ; }'
 }
 
 ## The marker line that makes a `## Decisions` heading the item's own.
@@ -736,7 +736,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 						[ "$revAction" = re-ask ] || continue
 						revKind="$( printf '%s\n' "$revLine" | LC_ALL=C awk '{ sub( /:$/, "", $4 ) ; print $4 ; }' )"
 						revText="${revLine#- * * * }" ; revText="${revText%% (*}"
-						env -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID="$( AgentsToolsDecisionsField "$decFile" session-id )" MDAT_SPAWN_AGENT="$revOwner" \
+						env -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID="$( AgentsToolsDecisionsField "$decFile" session-id )" MDAT_SPAWN_AGENT="$revOwner" MDAT_DECISIONS_ASK_FIRST=1 \
 							"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --record-decision --team-member "$revOwner" "$decItem" --kind "$revKind" --text "$revText" \
 							--with "${decTo:-human-owner}" --source "asked again from review readback $decId" > /dev/null 2>&1 < /dev/null \
 							|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId: line $revNumber of $decItem is struck, but its text was not asked again" >&2
@@ -759,7 +759,8 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 		else
 			decAsk=( --kind "$( AgentsToolsDecisionReadbackSlot "$decFile" decision-kind )" --text "$decText" --readback "$decId" ${decSource:+--source "$decSource"} )
 		fi
-		decOut="$( env -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID="$( AgentsToolsDecisionsField "$decFile" session-id )" MDAT_SPAWN_AGENT="$decOwner" \
+		## A decision sent up is read back to the party above, so nothing lands before that party answers.
+		decOut="$( env -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID="$( AgentsToolsDecisionsField "$decFile" session-id )" MDAT_SPAWN_AGENT="$decOwner" MDAT_DECISIONS_ASK_FIRST="$decUp" \
 			"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --record-decision --team-member "$decOwner" "$decItem" "${decAsk[@]}" 2>&1 < /dev/null )" \
 			|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: readback $decId is closed with $decVerdict, but it did not land on $decItem: $( printf '%s\n' "$decOut" | LC_ALL=C grep -m1 -E 'ERROR|CORRECTION' )" >&2
 		## A decision sent up keeps the readback it went up as, so it goes up once.
@@ -932,8 +933,8 @@ AgentsToolsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be e
 	printf '%s\n' "$roOut"
 	## Asked means recorded: with no record, nothing was asked, and the harness said why above.
 	roId="$( printf '%s\n' "$roOut" | LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1 )"
-	type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-	if [ -z "$roId" ] || ! roFile="$( AgentsToolsPendingRecordPath "$roId" )" ; then
+	type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
+	if [ -z "$roId" ] || ! AgentsToolsPendingRecordPathInto roFile "$roId" ; then
 		printf 'DECISION-NOT-ASKED %s: no readback was recorded, so nothing was asked or recorded; what the ask said is above\n' "$roItem"
 		return 1
 	fi
@@ -1269,8 +1270,8 @@ AgentsToolsDecisionSourceOwnerVerdict(){ ## source (a pending id)
 	## Any bare id the ask store resolves: production ids are uuids, and a rig names its own, so the store's own
 	## resolver is the judge and the shape here is only "one word, no path".
 	case "$sovId" in ''|*/*|*[[:space:]]*|.|..) return 1 ;; esac
-	type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-	sovFile="$( AgentsToolsPendingRecordPath "$sovId" 2> /dev/null )" || return 1
+	type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
+	AgentsToolsPendingRecordPathInto sovFile "$sovId" || return 1
 	[ -f "$sovFile" ] || return 1
 	sovKind="$( AgentsToolsDecisionsField "$sovFile" kind )"
 	sovStatus="$( AgentsToolsDecisionsField "$sovFile" status )"

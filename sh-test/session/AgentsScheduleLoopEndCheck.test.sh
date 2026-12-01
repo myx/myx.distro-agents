@@ -197,12 +197,12 @@ rigOwnerBoardWrite review task-20261019T0901Z-rig-standing-review.md -- '---\nty
 rigAt $(( rigMon13 + 86400 + 240 ))
 rigOneRun learnH
 type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-AgentsToolsFileMtimeInto rigSeenBefore "$rigWs/.local/agents/schedule/learned/.started" || rigSeenBefore=""
+AgentsToolsFileMtimeInto rigSeenBefore "$rigWs/.local/agents/schedule/learned/.started" || rigRefuse "the time of $rigWs/.local/agents/schedule/learned/.started could not be read"
 sleep 1
 : > "$rigData/board/review/.rig-sync" && rm -f "$rigData/board/review/.rig-sync"
 rigAt $(( rigMon13 + 86400 + 300 ))
 rigOneRun learnI
-AgentsToolsFileMtimeInto rigSeenAfter "$rigWs/.local/agents/schedule/learned/.started" || rigSeenAfter=""
+AgentsToolsFileMtimeInto rigSeenAfter "$rigWs/.local/agents/schedule/learned/.started" || rigRefuse "the time of $rigWs/.local/agents/schedule/learned/.started could not be read"
 rigAssert "a sync-style touch of the review folder, with no review changed, runs no look" "$rigSeenAfter" "$rigSeenBefore"
 
 echo "-- 6. a failing configuration check starts nothing --"

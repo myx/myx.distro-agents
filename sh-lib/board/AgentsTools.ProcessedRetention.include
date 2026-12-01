@@ -13,28 +13,32 @@
 
 AgentsToolsProcessedRetentionRun(){
 	local retentionRoot="${MDAT_DATA_ROOT:-${MMDAPP:-.}/.local/agents/team-data-root}" retentionDays="${MDAT_PROCESSED_RETENTION_DAYS:-30}"
-	local retentionNow retentionCutoff retentionRefs retentionFile retentionName retentionNameBase retentionRemoved=0 retentionStore retentionAt
+	local retentionRefs retentionRc retentionFile retentionRemoved=0 retentionStore retentionGone=() retentionAt retentionLive=()
 	case "$retentionDays" in ''|*[!0123456789]*|0) retentionDays=30 ;; esac
-	retentionNow="$( date +%s )" || return 0
-	retentionCutoff=$(( retentionNow - retentionDays * 86400 ))
 	[ -d "$retentionRoot" ] || return 0
-	retentionRefs="$( mktemp "${TMPDIR:-/tmp}/agents-processed-refs.XXXXXX" )" || return 0
-	trap 'rm -f -- "$retentionRefs" 2> /dev/null' RETURN
-	{
-		grep -rhoE '[a-z]+-[0-9]{8}T[0-9]{4}Z-[A-Za-z0-9._-]+' \
-			"$retentionRoot"/board/pending "$retentionRoot"/board/running "$retentionRoot"/board/review \
-			"$retentionRoot"/board/blocked "$retentionRoot"/board/parked \
-			"$retentionRoot"/inboxes/*/incoming "$retentionRoot"/vault 2> /dev/null
-	} | LC_ALL=C sort -u > "$retentionRefs"
-	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+	## The keep list is read whole, or nothing is deleted: grep ends 2 on a folder it cannot read, and an empty list would delete every old item.
+	retentionRefs="" retentionRc=0
+	for retentionStore in "$retentionRoot"/board/backlog "$retentionRoot"/board/pending "$retentionRoot"/board/running "$retentionRoot"/board/review \
+		"$retentionRoot"/board/blocked "$retentionRoot"/board/parked "$retentionRoot"/inboxes/*/incoming "$retentionRoot"/vault ; do
+		[ ! -d "$retentionStore" ] || retentionLive+=( "$retentionStore" )
+	done
+	[ "${#retentionLive[@]}" -eq 0 ] || retentionRefs="$( LC_ALL=C grep -rhoE '[a-z]+(-[a-z]+)*-[0-9]{8}T[0-9]{4}Z-[A-Za-z0-9._-]+' "${retentionLive[@]}" 2> /dev/null )" || retentionRc=$?
+	[ "$retentionRc" -le 1 ] || return 0
+	## One find a store gives the items past the age, whole days as find counts them, one awk keeps the referenced ones out, and one rm takes 500.
 	for retentionStore in "$retentionRoot"/board/processed "$retentionRoot"/inboxes/*/processed ; do
 		[ -d "$retentionStore" ] || continue
-		for retentionFile in "$retentionStore"/*.md ; do
-			[ -f "$retentionFile" ] || continue
-			retentionName="${retentionFile##*/}"
-			LC_ALL=C grep -qxF -- "$retentionName" "$retentionRefs" && continue
-			{ AgentsToolsFileMtimeInto retentionAt "$retentionFile" && [ "$retentionAt" -le "$retentionCutoff" ] ; } || continue
-			rm -f "$retentionFile" 2> /dev/null && retentionRemoved=$(( retentionRemoved + 1 ))
+		retentionGone=()
+		while IFS= read -r retentionFile ; do
+			[ -z "$retentionFile" ] || retentionGone+=( "$retentionFile" )
+		done < <( find "$retentionStore" -maxdepth 1 -type f -name '*.md' -mtime +"$(( retentionDays - 1 ))" 2> /dev/null \
+			| retentionKeep="$retentionRefs" LC_ALL=C awk 'BEGIN { keepCount = split( ENVIRON["retentionKeep"], keepList, "\n" ) ; for ( keepAt = 1 ; keepAt <= keepCount ; keepAt++ ) { keepItem = keepList[keepAt] ; sub( /[.]+$/, "", keepItem ) ; keepName[keepItem] = 1 ; } ; } { fileName = $0 ; sub( /.*\//, "", fileName ) ; if ( ! ( fileName in keepName ) ) print ; }' )
+		retentionAt=0
+		while [ "$retentionAt" -lt "${#retentionGone[@]}" ] ; do
+			rm -f -- "${retentionGone[@]:$retentionAt:500}" 2> /dev/null || :
+			retentionAt=$(( retentionAt + 500 ))
+		done
+		for retentionFile in ${retentionGone[@]+"${retentionGone[@]}"} ; do
+			[ -e "$retentionFile" ] || retentionRemoved=$(( retentionRemoved + 1 ))
 		done
 	done
 	[ "$retentionRemoved" -eq 0 ] || printf 'processed retention: removed %s unreferenced item(s) past %s days\n' "$retentionRemoved" "$retentionDays"

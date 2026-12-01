@@ -6,7 +6,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 heldInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 [ -f "$heldInclude" ] || { echo "⛔ ERROR: the schedule include is not at the origin: $heldInclude" >&2 ; exit 1 ; }
-heldTmp="$( mktemp -d "${TMPDIR:-/tmp}/AgentsScheduleDutyKeptHeldCheck.XXXXXX" )" || exit 1
+heldTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsScheduleDutyKeptHeldCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$heldTmp"' EXIT
 heldRecord(){ ## session, extra front-matter line
 	mkdir -p "$heldTmp/.local/agents/spawned/$1" "$heldTmp/.local/agents/sessions/$1"

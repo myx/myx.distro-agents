@@ -214,14 +214,15 @@ AgentsToolsGrantsIndexEnsure(){ ## workspace
 ## rows only, from the current index. Nothing printed when there is none. The member's slice is read
 ## while the index has not moved since it was cut, as AgentsToolsGrantsSessionCheck reads it.
 AgentsToolsGrantsMemberRows(){ ## workspace, member
-	local rowsWho rowsVerb rowsGlob rowsPattern rowsFrom rowsRest rowsFile
+	local rowsWho rowsVerb rowsGlob rowsPattern rowsFrom rowsRest rowsFile rowsText=""
 	AgentsToolsGrantsIndexEnsure "$1" || return 0
 	rowsFile="$agentsGrantsIndexFile"
 	case "$2" in ''|*/*|.|..) ;; *) [ -z "$rowsFile" ] || [ ! -f "$rowsFile.by-member/$2" ] || [ "$rowsFile" -nt "$rowsFile.by-member/$2" ] || rowsFile="$rowsFile.by-member/$2" ;; esac
+	if [ -n "$rowsFile" ] ; then { IFS= read -r -d '' rowsText < "$rowsFile" ; } 2> /dev/null || : ; else rowsText="$agentsGrantsIndexText" ; fi
 	while IFS=$'\t' read -r rowsWho rowsVerb rowsGlob rowsPattern rowsFrom rowsRest ; do
 		[ "$rowsWho" = "$2" ] || continue
 		case "$rowsVerb" in read|write|tool|deny-read|deny-write|deny-tool) printf '%s\t%s\t%s\t%s\n' "$rowsVerb" "$rowsGlob" "$rowsPattern" "$rowsFrom" ;; esac
-	done < <( if [ -n "$rowsFile" ] ; then cat "$rowsFile" ; else printf '%s\n' "$agentsGrantsIndexText" ; fi )
+	done <<< "$rowsText"
 }
 
 ## The read-only place a path lies in, by the ceiling rows of the current index: the deepest

@@ -247,7 +247,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 					done
 				done 2> /dev/null < "$floorFile"
 				[ -z "$floorFound" ] && [ "$floorFile" = "$floorRoutine" ] || break
-				type AgentsToolsSpawnRoutineKindPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || break
+				type AgentsToolsSpawnRoutineKindPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || return 1
 				floorFile="$( AgentsToolsSpawnRoutineKindPath "$floorRoutine" )"
 			done
 			waitSources="$( printf '%s' "$waitSources" | LC_ALL=C tr -s ' ' )"

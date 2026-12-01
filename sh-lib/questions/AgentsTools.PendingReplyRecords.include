@@ -68,6 +68,65 @@ AgentsToolsPendingReplyField(){ ## record file, field name
 	' "$1" 2>/dev/null
 }
 
+## What the open asks say, for a scan row, in one awk pass: the text given has a record file name (the name the pending-replies registry keys an ask by) as the first tab-separated
+## field of each line. Out, a row `name TAB addressee TAB item TAB question` per name, in the order given: the first 200 bytes of the question, and `-` for an addressee or item the record
+## lacks or for a record not in the open store.
+AgentsToolsPendingReplyDetails(){ ## lines whose first field is a record file name
+	local detailRows="$1" detailLine detailName
+	[ -n "$detailRows" ] || return 0
+	set --
+	while IFS= read -r detailLine ; do
+		detailName="${detailLine%%$'\t'*}"
+		[ -z "$detailName" ] || [ ! -f "$MMDAPP/.local/agents/pending/$detailName" ] || set -- "$@" "$MMDAPP/.local/agents/pending/$detailName"
+	done <<< "$detailRows"
+	printf '%s\n' "$detailRows" | LC_ALL=C awk '
+		function detailClose() {
+			if ( detailFile == "" ) { return ; }
+			gsub( /[ \t\r]+/, " ", detailAsk ) ;
+			sub( /^ /, "", detailAsk ) ;
+			if ( length( detailAsk ) > 200 ) { detailAsk = substr( detailAsk, 1, 200 ) ; sub( /[\300-\377][\200-\277]*$/, "", detailAsk ) ; }
+			detailRow[detailFile] = ( detailTo == "" ? "-" : detailTo ) "\t" ( detailItem == "" ? "-" : detailItem ) "\t" detailAsk ;
+		}
+		FNR == NR { split( $0, detailField, "\t" ) ; if ( detailField[1] != "" ) { detailName[++detailCount] = detailField[1] ; } next ; }
+		FNR == 1 { detailClose() ; detailFile = FILENAME ; sub( /^.*\//, "", detailFile ) ; detailTo = "" ; detailItem = "" ; detailAsk = "" ; detailFront = 0 ; detailQuestion = 0 ; }
+		FNR == 1 && $0 == "---" { detailFront = 1 ; next ; }
+		detailFront && $0 == "---" { detailFront = 0 ; next ; }
+		detailFront && index( $0, "address-to: " ) == 1 { detailTo = substr( $0, 13 ) ; next ; }
+		detailFront && index( $0, "item: " ) == 1 { detailItem = substr( $0, 7 ) ; next ; }
+		detailFront { next ; }
+		$0 == "# Question asked" { detailQuestion = 1 ; next ; }
+		detailQuestion && length( detailAsk ) < 300 { detailAsk = detailAsk " " $0 ; }
+		END {
+			detailClose() ;
+			for ( detailAt = 1 ; detailAt <= detailCount ; detailAt++ ) { print detailName[detailAt] "\t" ( detailName[detailAt] in detailRow ? detailRow[detailName[detailAt]] : "-\t-\t" ) ; }
+		}' - "$@"
+}
+
+## The same field, into the named variable, by the builtin: a file that cannot be read reads as empty.
+AgentsToolsPendingReplyFieldInto(){ ## variable, record file, field name
+	local fieldLine fieldFence=""
+	printf -v "$1" '%s' ""
+	[ -f "$2" ] || return 0
+	while IFS= read -r fieldLine || [ -n "$fieldLine" ] ; do
+		case "$fieldLine" in
+			---) [ -z "$fieldFence" ] || return 0 ; fieldFence=1 ;;
+			"$3: "*) [ -z "$fieldFence" ] || { printf -v "$1" '%s' "${fieldLine#"$3: "}" ; return 0 ; } ;;
+		esac
+	done 2> /dev/null < "$2"
+	return 0
+}
+
+## Whether an ask outlives the run that asked it, rc 0 it does. A permission set that names a board item is the item's: it is
+## answered for whichever run of the item works it next, so the end of its run does not withdraw it.
+AgentsToolsPendingReplyOutlivesRun(){ ## record file
+	local outlivesKind outlivesItem
+	AgentsToolsPendingReplyFieldInto outlivesKind "$1" kind
+	[ "$outlivesKind" = "permission-set" ] || return 1
+	AgentsToolsPendingReplyFieldInto outlivesItem "$1" item
+	case "$outlivesItem" in ''|-) return 1 ;; esac
+	return 0
+}
+
 ## The open ask a message stands on, if any: its pending id, empty where there is none. A message
 ## stands on an ask when it is that ask's question as first posted (`question-ts`), the version it
 ## was asked again as (`revision-ts`), or the parent of the thread it was posted in (`thread-ts`).
@@ -183,7 +242,7 @@ AgentsToolsPendingReplyAnswersSeed(){ ## no argument
 ## change whose own record names this ask, as grants answers it (AgentsChangeDir). Each is
 ## empty where there is none. Only what a store of this workspace holds: no thread is read.
 AgentsToolsPendingReplyWholeFind(){ ## record file, pending id
-	local wholeEntry wholeName wholeSession wholeRefusal
+	local wholeEntry wholeName wholeSession wholeRefusal wholeKind
 	replyWholeBeside="" ; replyWholeRefusal="" ; replyWholeChange=""
 	for wholeEntry in "${1%.md}".* ; do
 		[ -e "$wholeEntry" ] || continue
@@ -191,8 +250,8 @@ AgentsToolsPendingReplyWholeFind(){ ## record file, pending id
 		[ "$wholeName" = "md" ] || replyWholeBeside="$replyWholeBeside$wholeName "
 	done
 	replyWholeBeside="${replyWholeBeside% }"
-	wholeSession="$( AgentsToolsPendingReplyField "$1" session-id )"
-	wholeRefusal="$( AgentsToolsPendingReplyField "$1" refusal-id )"
+	AgentsToolsPendingReplyFieldInto wholeSession "$1" session-id
+	AgentsToolsPendingReplyFieldInto wholeRefusal "$1" refusal-id
 	case "$wholeRefusal" in
 		''|.|..|*/*) ;;
 		*)
@@ -203,7 +262,8 @@ AgentsToolsPendingReplyWholeFind(){ ## record file, pending id
 	case "$wholeSession" in
 		''|.|..|*/*) ;;
 		*)
-			[ "$( AgentsToolsPendingReplyField "$1" kind )" != "change" ] || {
+			AgentsToolsPendingReplyFieldInto wholeKind "$1" kind
+			[ "$wholeKind" != "change" ] || {
 				type AgentsChangeDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpChange.include"
 				replyWholeChange="$( AgentsChangeDir "$1" "$2" )" || replyWholeChange=""
 			}

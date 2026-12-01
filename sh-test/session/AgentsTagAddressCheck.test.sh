@@ -154,7 +154,7 @@ rigNote "note-20261124T0800Z-slack-$rigEA.000100.md" 'communication-channel-id: 
 rigNote "note-20261124T0900Z-slack-$rigEB.000200.md" 'communication-channel-id: slack:DRIGOWN01:1700000000.000300' "an answer in the thread of an open question"
 rigLine="$( rigRun )"
 rigAssert "a reply in an open question's own thread is passed over for the older person's message" "$( rigThread "$rigLine" )" "CRIGREQ01:1700000000.000100"
-rigAssert "and the start says so, naming the thread" "$( LC_ALL=C grep -c 'stands in the thread of an open question, DRIGOWN01:1700000000.000300' "$rigTmp/stderr" || : )" "1"
+rigAssert "and the start says so, naming the thread" "$( LC_ALL=C awk 'index( $0, "stands in the thread of an open question, DRIGOWN01:1700000000.000300" ) { saidCount++ ; } END { print saidCount + 0 ; }' "$rigTmp/stderr" )" "1"
 rigClear
 rigNote "note-20261124T0900Z-slack-$rigEB.000200.md" 'communication-channel-id: slack:DRIGOWN01:1700000000.000999' "a new message in the same conversation"
 rigLine="$( rigRun )"
@@ -173,7 +173,7 @@ rigNote "note-20261124T0800Z-slack-$rigEA.000100.md" 'communication-channel-id: 
 rigNote "note-20261124T0900Z-slack-$rigEB.000200.md" 'communication-channel-id: slack:CRIGSES01:1700000000.000400' "a reply in another session's thread"
 rigLine="$( rigRun )"
 rigAssert "a reply in another session's thread is passed over for the older person's message" "$( rigThread "$rigLine" )" "CRIGREQ01:1700000000.000100"
-rigAssert "and the start says so, naming the session" "$( LC_ALL=C grep -c 'stands in the thread of session rig-other-session, CRIGSES01:1700000000.000400' "$rigTmp/stderr" || : )" "1"
+rigAssert "and the start says so, naming the session" "$( LC_ALL=C awk 'index( $0, "stands in the thread of session rig-other-session, CRIGSES01:1700000000.000400" ) { saidCount++ ; } END { print saidCount + 0 ; }' "$rigTmp/stderr" )" "1"
 mkdir -p "$rigWs/.local/agents/schedule/duty-session"
 printf 'rig-other-session\n' > "$rigWs/.local/agents/schedule/duty-session/keeper-rig-one"
 rigLine="$( rigRun )"
@@ -186,7 +186,7 @@ printf '%s URIGBOT01\n' "$rigNowEpoch" > "$rigWs/.local/cache/comms/slack/.user-
 printf 'generation 1\nkeeper-rig-two=URIGMEM02=keeper-rig-two=-=-=-\nhuman-owner=URIGOWNER=owner=-=-=-\n' > "$rigWs/.local/agents/cache/slack-identities.cache"
 for rigAuthorRow in "URIGBOT01:the bot's own post:CRIGREQ01:1700000000.000100" "URIGMEM02:a member's own post:CRIGREQ01:1700000000.000100" "URIGOWNER:the human-owner's message:CRIGAUT01:1700000000.000500" ; do
 	rigClear
-	rigNote "note-20261124T0800Z-slack-$rigEA.000100.md" 'communication-channel-id: slack:CRIGREQ01:1700000000.000100' "$( printf 'author: UPERSON01\n\na person'"'"'s question' )"
+	rigNote "note-20261124T0800Z-slack-$rigEA.000100.md" 'communication-channel-id: slack:CRIGREQ01:1700000000.000100' "$( printf 'author: UPERSON01\n\na question from a person' )"
 	rigNote "note-20261124T0900Z-slack-$rigEB.000200.md" 'communication-channel-id: slack:CRIGAUT01:1700000000.000500' "$( printf 'author: %s\n\na post with no sender line' "${rigAuthorRow%%:*}" )"
 	rigLine="$( rigRun )"
 	rigAuthorWant="${rigAuthorRow#*:}" ; rigAuthorWant="${rigAuthorWant#*:}"

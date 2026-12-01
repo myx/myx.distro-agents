@@ -374,7 +374,7 @@ AgentsToolsPermissionShareStore(){ ## session id
 ## a member passing part of its job on keeps what it passed). Every grant in them is still
 ## the reading member's own only.
 AgentsToolsPermissionRelatedStores(){ ## session id
-	local relRecord relCow="" relParent=""
+	local relRecord relCow="" relParent="" relStore relSeen=" "
 	case "$1" in ''|*/*|.|..) return 0 ;; esac
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto relRecord "$1" || :
@@ -384,7 +384,13 @@ AgentsToolsPermissionRelatedStores(){ ## session id
 		relParent="$( AgentsToolsPermissionField "$relRecord" parent-spawn-id )"
 		break
 	done
-	printf '%s\n' "$1" "$relCow" "$relParent" | LC_ALL=C awk 'NF && $0 !~ /\// && $0 != "." && $0 != ".." && !seenStore[$0]++ { print ; }'
+	for relStore in "$1" "$relCow" "$relParent" ; do
+		case "$relStore" in *[![:space:]]*) ;; *) continue ;; esac
+		case "$relStore" in */*|.|..) continue ;; esac
+		case "$relSeen" in *" $relStore "*) continue ;; esac
+		relSeen="$relSeen$relStore "
+		printf '%s\n' "$relStore"
+	done
 }
 
 ## Whether an Allow once opened at <time>, the grants line's own UTC stamp (YYYYMMDDTHHMMZ,

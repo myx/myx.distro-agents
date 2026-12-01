@@ -50,6 +50,7 @@ AgentsToolsReviewUnseenEscalate(){ ## the member the scan acts as
 ## An open ask whose asking run is gone is closed as that run's record is: withdrawn, with no verdict, once nothing
 ## touched it for 15 minutes. An ask whose asker cannot be measured, or that names none, goes after the stale hours. The asker-live measure is
 ## the pending read's own (AgentsToolsPendingReplyAskers); only asks of this host are measured. One line per ask withdrawn.
+## A permission set that names a board item is the item's and outlives its run (AgentsToolsPendingReplyOutlivesRun): it is left open.
 AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
 	local askHours="$1" askBy askRoot="$MMDAPP/.local/agents/pending" askFile askId askSession askHost askIds="" askLive askThisHost askQuiet
 	askThisHost="$( hostname -s 2> /dev/null )"
@@ -66,6 +67,7 @@ AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
 		[ -f "$askFile" ] && LC_ALL=C grep -q -x 'status: reply-pending' "$askFile" || continue
 		askHost="$( LC_ALL=C sed -n 's/^host: //p' "$askFile" | head -1 )"
 		[ -z "$askHost" ] || [ "$askHost" = "$askThisHost" ] || continue
+		! AgentsToolsPendingReplyOutlivesRun "$askFile" || continue
 		askSession="$( LC_ALL=C sed -n 's/^session-id: //p' "$askFile" | head -1 )"
 		case "$askSession" in
 			''|-) askQuiet=$(( askHours * 60 )) ;;

@@ -12,16 +12,20 @@
 # reads the clock.
 #
 # ONE OUTPUT LINE PER BLOCK, so a change to one source line changes exactly one output line. That is
-# what makes the parity comparison a line diff rather than a byte diff, and what makes a hand edit
-# to a live page report as the lines the render did not produce.
+# what makes a hand edit to a live page report as the block the render did not produce.
+#
+# THE COMPARISON IS BY BLOCK AND IN THE ENTITY FORM. A save stores several blocks on one line and
+# writes `&mdash;` where the source holds the character, so a line no more matches a line than a raw
+# entity matches a character. Both sides are read as blocks of unescaped text.
 #
 # THE PARAGRAPH AROUND AN ITEM AND A CELL IS PART OF THE BODY. A live body holds a list item's text and
 # a table cell's inside a <p>, header cells included, so the render emits that wrapper too.
 #
 # WHAT CONFLUENCE ADDS AT SAVE, and what the comparison therefore normalises: a `local-id`
-# attribute on every block, and a `ri:version-at-save` pin on every internal link. Measured on the
-# stored bodies of 4919689217 and 4861362189. A render emits neither, so a raw byte comparison of a
-# live body against a render reports every block as changed and measures nothing.
+# attribute on every block, a `ri:version-at-save` pin on every internal link, and an empty paragraph
+# written as `<p />` where a render writes `<p></p>`. Measured on the stored bodies of 4919689217 and
+# 4861362189. A raw byte comparison of a live body against a render reports every block as changed
+# and measures nothing.
 #
 # THE PAGE'S ONE SOURCE LINE IS ITS SOURCE'S OWN. The render composes no `Source:` line, and no
 # other header block either: a page's field lines are its body's, so a source that left them out
@@ -37,6 +41,7 @@ import re
 import sys
 
 REVIEW_LINE = "AI-generated \u2014 not yet reviewed"
+REVIEW_BLOCK = "<p>%s</p>" % REVIEW_LINE
 headingShape = re.compile(r"^(#{1,6}) ")
 inlineShape = re.compile(
     r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]"
@@ -48,6 +53,8 @@ inlineShape = re.compile(
 )
 orderedItemShape = re.compile(r"^(\d+)\. ")
 addedAtSave = re.compile(r' local-id="[^"]*"| ri:version-at-save="[^"]*"')
+emptyParagraphShape = re.compile(r"<p\s*/>|<p></p>")
+blockCloseShape = re.compile(r"</p>|</h[1-6]>|</ul>|</ol>|</table>|</blockquote>|</pre>")
 frontmatterRule = re.compile(r"^---$")
 
 
@@ -200,29 +207,45 @@ def renderBlocks(lines):
     return blocks
 
 
-def normalise(bodyText):
-    """The live form and the render form of one body, with what a save adds taken out."""
-    return [addedAtSave.sub("", one).strip() for one in bodyText.split("\n") if one.strip()]
+def blockForms(bodyText):
+    """The blocks of one body, the unit compared: a save stores several on one line, and a render
+    writes one a line, so a line is no unit either side may compare in. The review line is out."""
+    blocks, startAt = [], 0
+    for found in blockCloseShape.finditer(bodyText):
+        if bodyText[found.end():found.end() + 2] == "</":
+            continue
+        blocks.append(bodyText[startAt:found.end()])
+        startAt = found.end()
+    blocks.append(bodyText[startAt:])
+    forms = []
+    for block in blocks:
+        block = block.strip()
+        if block and block != REVIEW_BLOCK:
+            forms.append(block)
+    return forms
 
 
 def reportHandEdit(renderText, liveText):
     """What the live page holds that the render does not produce, and the other way round. Returns
-    the count of lines only the live page carries: those are the hand edits."""
+    the count of blocks that differ either way: a write loses the first and adds the second."""
+    renderForm = html.unescape(emptyParagraphShape.sub("<p></p>", addedAtSave.sub("", renderText)))
+    liveForm = html.unescape(emptyParagraphShape.sub("<p></p>", addedAtSave.sub("", liveText)))
     liveOnly, renderOnly = [], []
-    for change in difflib.unified_diff(normalise(renderText), normalise(liveText), n=0, lineterm=""):
-        if change.startswith("---") or change.startswith("+++") or change.startswith("@@"):
-            continue
-        if change.startswith("-"):
-            renderOnly.append(change[1:])
-        elif change.startswith("+"):
-            liveOnly.append(change[1:])
-    sys.stderr.write("# page-render: the live page and the render differ: %d line(s) only in the "
+    if renderForm != liveForm:
+        for change in difflib.unified_diff(blockForms(renderForm), blockForms(liveForm), n=0, lineterm=""):
+            if change.startswith("---") or change.startswith("+++") or change.startswith("@@"):
+                continue
+            if change.startswith("-"):
+                renderOnly.append(change[1:])
+            elif change.startswith("+"):
+                liveOnly.append(change[1:])
+    sys.stderr.write("# page-render: the live page and the render differ: %d block(s) only in the "
                      "live page, %d only in the render\n" % (len(liveOnly), len(renderOnly)))
     for one in liveOnly[:10]:
         sys.stderr.write("# page-render: HAND EDIT, only in the live page: %s\n" % one)
     for one in renderOnly[:10]:
         sys.stderr.write("# page-render: only in the render, so a write would add it: %s\n" % one)
-    return len(liveOnly)
+    return len(liveOnly) + len(renderOnly)
 
 
 headingText = os.environ.get("AGENTS_RENDER_HEADING", "").strip()
@@ -234,7 +257,7 @@ blockList = renderBlocks(sectionLines(sourceText, headingText))
 # write changes no line this render does not own. A body naming no source takes it first.
 blockList.insert(
     next((blockAt + 1 for blockAt, bodyBlock in enumerate(blockList) if bodyBlock.startswith("<p>Source: ")), 0),
-    "<p>%s</p>" % REVIEW_LINE)
+    REVIEW_BLOCK)
 renderText = "\n".join(blockList) + "\n"
 
 if liveFile:

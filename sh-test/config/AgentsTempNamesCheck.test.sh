@@ -89,6 +89,16 @@ echo "-- 1. the guard: every \$\$ of the shell files is on the list, with its re
 ## not read, and neither is a dollar that is escaped (\$).
 rigList(){
 	printf '%s\n' \
+		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s TERM $$|no file name: the shell re-raises on itself the signal it trapped, once its claimed temps are removed' \
+		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s INT $$|no file name: the shell re-raises on itself the signal it trapped, once its claimed temps are removed' \
+		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s HUP $$|no file name: the shell re-raises on itself the signal it trapped, once its claimed temps are removed' \
+		'sh-lib/session/AgentsTools.SessionTokens.include|3|$rollupCache.tmp.$$|the rollup cache of one session store, rebuilt by its one harness process in its main shell and renamed into place' \
+		'sh-lib/manager/AgentsTools.ManagerRoutine.include|3|$indexFile.part.$$|the routine index of one console, rebuilt by that console in its main shell and renamed into place; two consoles are two processes' \
+		'sh-lib/comms/AgentsTools.OpSendDutyDispatch.include|1|-duty-dispatch-$dutyCaller-$$.md|the name of one inquiry, written once by the one call of the operation, with the second and the caller beside the pid' \
+		'sh-lib/harness/AgentsHarnessContext.include|3|"$$"|no file name: the pid of the writer of a context file, kept with its start and compared on a resume' \
+		'sh-lib/mcp/AgentsTools.InternMcpRequest.include|1|"$$" > "$mcpScratchRoot/wire.holder"|no file name: the pid of the request that holds the wire, written into the holder file' \
+		'sh-lib/run/AgentsTools.ManagerSessionKill.include|1|chainWalk="$$"|no file name: the walk up the chain of processes starts at this shell' \
+		'sh-lib/team-data/AgentsTools.TeamDataStoreLock.include|4|store.want.$$|the marker of the one process waiting for the store, named by its pid so a taker can tell whether it still lives' \
 		'sh-lib/harness/AgentsHarnessContext.include|1|$harnessContextFile.$$|the context file of one session, written by its one harness process in its main shell' \
 		'sh-lib/questions/AgentsTools.AskThread.include|3|$tagFile.$$|the counter of one addressee, taken under the ask-thread lock of that addressee' \
 		'sh-lib/event-track/AgentsTools.EventTrackThread.include|3|event-track.thread.$$|the thread record of one session store, written under the event-track lock of that store' \
@@ -127,7 +137,7 @@ rigList(){
 		'sh-lib/harness/AgentsHarnessToolsBash.include|1| $$ |no file name: the pid of this shell' \
 		'sh-lib/member/AgentsTools.ActingMember.include|1|no-session-$$|no file name: a session label for a refusal record' \
 		'sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include|2|$( date +%s )$$|no file name: a queue number' \
-		'sh-lib/session/AgentsTools.SessionTranscript.include|2|"$$"|no file name: the pid of the harness run' \
+		'sh-lib/session/AgentsTools.SessionTranscriptLoop.include|2|"$$"|no file name: the pid of the harness run' \
 		'sh-lib/mcp/AgentsTools.InternMcpServer.include|1|--intern-mcp-request "$$"|no file name: the server names itself to its request' \
 		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include|1|spawn-proxy-$timestamp-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a receipt id, made its own by the first eight of the spawn id' \
 		'sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.include|1|dispatch-$timestamp-spawn-proxy-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a dispatch item name, made its own by the first eight of the spawn id' \
@@ -147,7 +157,7 @@ rigList(){
 		'sh-lib/questions/AgentsTools.InternOpEscalationPermissionAdd.include|3|${addOpen%.md}.set.$$|under the claim on that one record and the lock of its pending reply' \
 		'sh-lib/questions/AgentsTools.InternOpEscalationPermissionAdd.include|3|$addOpen.$$|under the claim on that one record and the lock of its pending reply' \
 		'sh-lib/member/AgentsTools.MemberHomes.include|4|$homesFile.tmp.$$|under the lock of the member homes registry' \
-		'sh-lib/member/AgentsTools.RetestQueue.include|1|${queueId:-$$-$RANDOM}|no temp file: the id of a request, and only where the machine has no uuidgen' \
+		'sh-lib/member/AgentsTools.RetestQueue.include|1|${idSuffix:-$$-$RANDOM}|no temp file: the id of a request, and only where the machine has no uuidgen' \
 		'sh-lib/config/AgentsTools.OpOwnerCredentialStoreSelfTest.include|1|selftest-$$-|no file name: a value written to a setting and read back' \
 		'sh-lib/questions/AgentsTools.PendingReplyCollect.include|3|$2.$$|under the lock of that one pending reply' \
 		'sh-lib/questions/AgentsTools.PendingReplyRemind.include|3|$2.$$|under the lock of that one pending reply' \
@@ -156,7 +166,7 @@ rigList(){
 		'sh-lib/run/AgentsTools.RunLeft.include|1|${3:-$$}|no file name: the asking process, this one where none is given' \
 		'sh-lib/run/AgentsTools.RunProcesses.include|1|${3:-$$}|no file name: the asking process, this one where none is given' \
 		'sh-lib/run/AgentsTools.RunLeft.include|3|$keepFile.$$.aside|the file of one run, named by its spawn id: a stop or a kill of one run is one call at a time' \
-		'sh-lib/session/AgentsTools.SessionTranscript.include|2|$addDir/tokens.$$|inside the store of one session id, added to by its one harness process, a round after another' \
+		'sh-lib/session/AgentsTools.SessionTokens.include|2|$addDir/tokens.$$|inside the store of one session id, added to by its one harness process, a round after another' \
 		'sh-lib/spawn/AgentsTools.SpawnSandboxInput.include|1|.conversation.read.$$|inside the input folder of one sandbox, which one start fills: two fills of one sandbox share that whole folder, whatever this is named' \
 		'sh-lib/spawn/AgentsTools.SpawnProxyClose.include|1|mdat-session-run-ops.$$.$1|made its own by the process id of the console just started' \
 		'sh-lib/spawn/AgentsTools.SpawnSessionParent.include|1|queued-spawn-$$.md|no temp file: an inbox note name, unique by minute and pid' \
@@ -224,11 +234,11 @@ while IFS='|' read -r rigMadeFile rigMadeName ; do
 done <<< 'AgentsTools.ApprovalCascade.include|mktemp "$MMDAPP/.local/temp/mdat-approval-cascade.XXXXXX"
 AgentsTools.ClientComms.include|mktemp "$MMDAPP/.local/temp/mdat-snapshot.XXXXXX"
 AgentsTools.EventTrackThread.include|mktemp "$MMDAPP/.local/temp/mdat-event-track-post.XXXXXX"
-AgentsTools.InternOpBoardRename.include|mktemp "$MMDAPP/.local/temp/mdat-intern-op-rename.XXXXXX"
+AgentsTools.InternOpBoardRename.include|mktemp "$f.XXXXXX"
 AgentsTools.InternOpBoardUpsertMoveEdit.include|mktemp "$MMDAPP/.local/temp/mdat-intern-op-headers.XXXXXX"
 AgentsTools.InternOpInboxToProcessed.include|mktemp "$MMDAPP/.local/temp/mdat-inbox-to-processed-headers.XXXXXX"
 AgentsTools.InternOpItem.include|mktemp "$MMDAPP/.local/temp/mdat-item-upsert-headers.XXXXXX"
-AgentsTools.InternOpItemRename.include|mktemp "$MMDAPP/.local/temp/mdat-intern-op-item-rename.XXXXXX"
+AgentsTools.InternOpItemRename.include|mktemp "$f.XXXXXX"
 AgentsTools.InternOpMemberInboxUpsert.include|mktemp "$MMDAPP/.local/temp/mdat-intern-op-inbox-headers.XXXXXX"
 AgentsTools.InternOpPendingReplyClose.include|mktemp "$MMDAPP/.local/temp/mdat-pending-reply-ops.XXXXXX"
 AgentsTools.InternOpPendingReplyClarify.include|mktemp "$MMDAPP/.local/temp/mdat-pending-reply-clarify-ops.XXXXXX"
@@ -300,11 +310,12 @@ rigOwnerBoardWrite backlog "task-rig-old-one.md" -- '---\ntype: task\nowner: rig
 rigOwnerBoardWrite backlog "task-rig-old-two.md" -- '---\ntype: task\nowner: rig\n---\n\nrig item to rename, two\n'
 rigOwnerBoardWrite backlog "task-rig-refers-one.md" -- '---\ntype: task\nowner: rig\n---\n\nthe first referrer names task-rig-old-one.md and nothing else\n'
 rigOwnerBoardWrite backlog "task-rig-refers-two.md" -- '---\ntype: task\nowner: rig\n---\n\nthe second referrer names task-rig-old-two.md and nothing else\n'
-rigPair "$rigTmp/rename" mdat-intern-op-rename "$( rigCall a 'DistroAgentsTools --intern-op-board-rename task-rig-old-one.md task-rig-new-one.md --do-not-track' ; rigCall b 'DistroAgentsTools --intern-op-board-rename task-rig-old-two.md task-rig-new-two.md --do-not-track' ; echo wait )"
+## The rewrite reads each referrer and writes a temp beside it, so the two calls are held at the read of their referrers.
+rigPair "$rigTmp/rename" task-rig-refers- "$( rigCall a 'DistroAgentsTools --intern-op-board-rename task-rig-old-one.md task-rig-new-one.md --do-not-track' ; rigCall b 'DistroAgentsTools --intern-op-board-rename task-rig-old-two.md task-rig-new-two.md --do-not-track' ; echo wait )"
 rigAssert "control: both ran in subshells of one shell, stood at the read of their rewritten references together, and ended 0" "$( rigPairMet "$rigTmp/rename" )" "1 2 0 0"
 rigAssert "each referrer is its own text, with the new name of the item it names" \
 	"$( LC_ALL=C grep -c -x -F -- 'the first referrer names task-rig-new-one.md and nothing else' "$rigData/board/backlog/task-rig-refers-one.md" || : ) $( LC_ALL=C grep -c -x -F -- 'the second referrer names task-rig-new-two.md and nothing else' "$rigData/board/backlog/task-rig-refers-two.md" || : )" "1 1"
-rigAssert "and no temp file is left" "$( rigLeft mdat-intern-op-rename )" "0"
+rigAssert "and no temp file is left beside the items" "$( ls "$rigData/board/backlog" 2> /dev/null | LC_ALL=C awk '/[.]md[.]/ { leftCount++ ; } END { print leftCount + 0 ; }' )" "0"
 
 echo "-- 3e. two emails at once: the message each sends --"
 ## The send as the email check runs it offline: built whole and printed, never handed to curl. The mail settings of
@@ -385,6 +396,7 @@ rigNoTmpList(){
 		"myx.distro-agents/sh-test/harness/AgentsWireStreamDiffCheck.test.sh|1|\"input_json_delta\",\"partial_json\"|data: a path inside a streamed tool call of a fixture, never a place written" \
 		"myx.distro-agents/sh-test/harness/AgentsRunRuleReadersCheck.test.sh|1|rig-sw-ended-\$\$$rigNoTmpRoot|data: the tmp folder inside a spawn sandbox of the rig, a path of the rig and never the system's" \
 		"myx.distro-.local/sh-lib/python/LocalTools.EmbeddedPython.include|1|$rigNoTmpVar=\"\$embeddedBase/tmp\"|data: the temp-dir variable handed to uv's own process, set to the tmp folder of .local/embedded-python so that uv never writes in the system's" \
+		"myx.distro-agents/sh-test/session/AgentsSessionChatFloorForkCheck.test.sh|1|/ { n++ } END { print n + 0 }|data: a word an awk pattern counts in a trace, never a call" \
 		"myx.distro-agents/sh-test/mcp/AgentsMcpServerEndsHandlersCheck.test.sh|1|$rigNoTmpVar=\"\$runDir\" bash|data: the temp-dir variable handed to one spawned server, set to its own run folder under the rig's tmp so it never writes in the system's"
 }
 ## Rule 1: the root temp folder as a path of its own -- at the start, or after anything that ends no other path (not a

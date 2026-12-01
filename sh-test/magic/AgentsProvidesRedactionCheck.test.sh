@@ -8,6 +8,7 @@
 ##   - it keeps the array key of an operation that takes one;
 ##   - it leaves an import row alone, because that row holds a file reference and no literal;
 ##   - it leaves a host value as written;
+##   - it leaves an empty value of a credential-class name empty, since empty means unset to its reader;
 ##   - the index writer replaces the same value on a project's whole Provides line;
 ##   - neither output carries the literal;
 ##   - a known-positive control shows the probe can match at all.
@@ -57,6 +58,7 @@ rigFresh(){
 		'	image-install:context-variable:AUTH_TOKEN:insert:promtail2:anotherFixtureValue \' \
 		'	image-install:context-variable:VLOGS_HOST:define:vlogs.example.test \' \
 		'	image-install:context-variable:HOST_KEY:import:.:ssh/rsa.pub \' \
+		'	image-install:context-variable:NOTIFY_TOKEN:define: \' \
 		'	image-install:exec-update-before:host/install/setup.example.test.txt \' \
 		'' \
 		'Keywords: \' \
@@ -82,6 +84,8 @@ rigCheck "a host value is left as written" \
 	"$( grep -c 'context-variable:VLOGS_HOST:define:vlogs.example.test$' "$rigShellProvides" )" "1"
 rigCheck "an import row keeps its file reference" \
 	"$( grep -c 'context-variable:HOST_KEY:import:.:ssh/rsa.pub$' "$rigShellProvides" )" "1"
+rigCheck "an empty value of a credential-class name stays empty" \
+	"$( grep -c 'context-variable:NOTIFY_TOKEN:define:$' "$rigShellProvides" ):$( grep -c 'NOTIFY_TOKEN:define:REDACTED' "$rigShellProvides" )" "1:0"
 rigCheck "no row of the provides file carries the literal" \
 	"$( grep -c -F -- "$rigFixtureSecret" "$rigShellProvides" )" "0"
 
@@ -98,6 +102,8 @@ rigCheck "the index keeps the array key of an insert row" \
 	"$( grep -c 'AUTH_TOKEN\\:insert\\:promtail2\\:REDACTED' "$rigWork/index.out" )" "1"
 rigCheck "the host value is left as written in the index" \
 	"$( grep -c 'VLOGS_HOST\\:define\\:vlogs.example.test' "$rigWork/index.out" )" "1"
+rigCheck "the index leaves that empty value empty" \
+	"$( grep -c 'NOTIFY_TOKEN\\:define\\:' "$rigWork/index.out" ):$( grep -c 'NOTIFY_TOKEN\\:define\\:REDACTED' "$rigWork/index.out" )" "1:0"
 rigCheck "no index row carries the literal" \
 	"$( grep -c -F -- "$rigFixtureSecret" "$rigWork/index.out" )" "0"
 

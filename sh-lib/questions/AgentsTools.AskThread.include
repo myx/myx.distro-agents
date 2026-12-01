@@ -19,6 +19,7 @@ AgentsToolsAskThreadStanding(){ ## channel, question ts
 	local standChannel="$1" standTs="$2" standStore="$MMDAPP/.local/agents/pending"
 	local standFile standLine standTag="" standThread="" standFileChannel standFileThread standFileTag standTotal=0
 	[ -n "$standChannel" ] && [ -n "$standTs" ] && [ -d "$standStore" ] || { printf '\t0\n' ; return 0 ; }
+	type AgentsToolsPendingStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 	while IFS= read -r standFile ; do
 		[ -f "$standFile" ] || continue
 		standFileChannel="" standFileThread="" standFileTag=""
@@ -34,12 +35,12 @@ AgentsToolsAskThreadStanding(){ ## channel, question ts
 			standTag="$standFileTag" ; standThread="$standFileThread" ; break
 		fi
 	## By its first post, or by its live version once it was asked again, changed (`revision-ts`).
-	done < <( LC_ALL=C grep -r -l -x -F --include='*.md' -e "question-ts: $standTs" -e "revision-ts: $standTs" "$standStore" 2>/dev/null )
+	done <<< "$( AgentsToolsPendingStoreKeyFiles "question-ts: $standTs" "revision-ts: $standTs" )"
 	[ -n "$standThread" ] || { printf '%s\t0\n' "$standTag" ; return 0 ; }
 	while IFS= read -r standFile ; do
 		[ -f "$standFile" ] || continue
 		LC_ALL=C grep -q -x -F "channel: $standChannel" "$standFile" && standTotal=$(( standTotal + 1 ))
-	done < <( LC_ALL=C grep -r -l -x -F --include='*.md' "thread-ts: $standThread" "$standStore" 2>/dev/null )
+	done <<< "$( AgentsToolsPendingStoreKeyFiles "thread-ts: $standThread" )"
 	printf '%s\t%s\n' "$standTag" "$standTotal"
 }
 
@@ -72,6 +73,7 @@ AgentsToolsAskThreadOthers(){ ## channel, question ts
 	local othChannel="$1" othTs="$2" othStore="$MMDAPP/.local/agents/pending"
 	local othFile othLine othThread="" othFileChannel othFileThread othFileTs othFileStatus othFileEpoch othFileAnswer othFileSelf othList=""
 	[ -n "$othChannel" ] && [ -n "$othTs" ] && [ -d "$othStore" ] || return 0
+	type AgentsToolsPendingStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 	while IFS= read -r othFile ; do
 		[ -f "$othFile" ] || continue
 		othFileChannel="" othFileThread=""
@@ -85,7 +87,7 @@ AgentsToolsAskThreadOthers(){ ## channel, question ts
 		if [ "$othFileChannel" = "$othChannel" ] ; then
 			othThread="$othFileThread" ; break
 		fi
-	done < <( LC_ALL=C grep -r -l -x -F --include='*.md' -e "question-ts: $othTs" -e "revision-ts: $othTs" "$othStore" 2>/dev/null )
+	done <<< "$( AgentsToolsPendingStoreKeyFiles "question-ts: $othTs" "revision-ts: $othTs" )"
 	[ -n "$othThread" ] || return 0
 	while IFS= read -r othFile ; do
 		[ -f "$othFile" ] || continue
@@ -108,7 +110,7 @@ AgentsToolsAskThreadOthers(){ ## channel, question ts
 		else
 			othList="$othList $othFileTs/${othFileAnswer:-${othFileEpoch:-closed}}"
 		fi
-	done < <( LC_ALL=C grep -r -l -x -F --include='*.md' "thread-ts: $othThread" "$othStore" 2>/dev/null )
+	done <<< "$( AgentsToolsPendingStoreKeyFiles "thread-ts: $othThread" )"
 	printf '%s\n' "${othList# }"
 }
 
@@ -118,15 +120,18 @@ AgentsToolsAskThreadOthers(){ ## channel, question ts
 ## lock. On first use the counter starts above the highest `question-tag` any record to
 ## that addressee already carries, so no number in use is given again.
 AgentsToolsAskThreadNextTag(){ ## addressee
-	local tagDir="$MMDAPP/.local/agents/ask-counters" tagKey tagFile tagLast="" tagNext
+	local tagDir="$MMDAPP/.local/agents/ask-counters" tagKey tagFile tagLast="" tagNext tagRecord tagFiles=()
 	tagKey="$( printf '%s' "$1" | LC_ALL=C tr -c 'A-Za-z0-9._-' '_' )"
 	tagFile="$tagDir/$tagKey"
 	mkdir -p "$tagDir" 2>/dev/null || { printf 'Q1\n' ; return 0 ; }
 	[ ! -s "$tagFile" ] || tagLast="$( LC_ALL=C tr -cd '0-9' < "$tagFile" )"
 	if [ -z "$tagLast" ] ; then
-		tagLast="$( LC_ALL=C grep -r -l -x -F --include='*.md' "address-to: $1" "$MMDAPP/.local/agents/pending" 2>/dev/null \
-			| while IFS= read -r tagRecord ; do LC_ALL=C sed -n 's/^question-tag: [Qq]\([0-9][0-9]*\)$/\1/p' "$tagRecord" ; done \
-			| LC_ALL=C awk 'BEGIN { top = 0 ; } $1 + 0 > top { top = $1 + 0 ; } END { print top ; }' )"
+		## The records to that addressee, open and closed, from the kept keys of the store, and their highest tag in one pass.
+		type AgentsToolsPendingStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+		while IFS= read -r tagRecord ; do
+			tagFiles+=( "$tagRecord" )
+		done < <( AgentsToolsPendingStoreKeyFiles "address-to: $1" )
+		[ "${#tagFiles[@]}" -eq 0 ] || tagLast="$( LC_ALL=C awk 'BEGIN { tagTop = 0 ; } /^question-tag: [Qq][0-9]+$/ && substr( $0, 16 ) + 0 > tagTop { tagTop = substr( $0, 16 ) + 0 ; } END { print tagTop ; }' "${tagFiles[@]}" 2> /dev/null )"
 	fi
 	tagNext=$(( ${tagLast:-0} + 1 ))
 	printf '%s\n' "$tagNext" > "$tagFile.$$" 2>/dev/null && mv -f "$tagFile.$$" "$tagFile" 2>/dev/null || rm -f "$tagFile.$$"
@@ -154,8 +159,9 @@ AgentsToolsAskThreadFind(){ ## to, address_to, question key, asking member, item
 	local dupId="" dupOwner="" dupSession=""
 	local sameId="" sameChannel="" sameThread="" sameTag="" sameTs="" sameIdentity="" sameStatus=""
 	local fileStatus fileAddress fileKey fileOwner fileSession fileChannel fileThread fileTag fileTs fileIdentity
-	## A closed record lives in pending/closed/ (retention, T9): SAME finds one there to ask it again.
-	for findFile in "$MMDAPP/.local/agents/pending"/*.md "$MMDAPP/.local/agents/pending/closed"/*.md ; do
+	## Only a record that can match is read: one of the same key, open or closed, from the store keys, and an open one about the same item.
+	type AgentsToolsPendingStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+	while IFS= read -r findFile ; do
 		[ -f "$findFile" ] || continue
 		fileStatus="" fileAddress="" fileKey="" fileOwner="" fileSession="" fileChannel="" fileThread="" fileTag="" fileTs="" fileIdentity="" fileItem="" fileKind=""
 		while IFS= read -r findLine ; do
@@ -193,7 +199,7 @@ AgentsToolsAskThreadFind(){ ## to, address_to, question key, asking member, item
 			sameId="${findFile##*/}" ; sameId="${sameId%.md}" ; sameChannel="$fileChannel" ; sameThread="$fileThread" ; sameTag="$fileTag" ; sameTs="$fileTs"
 			sameIdentity="${fileIdentity:-member}" ; sameStatus="$fileStatus"
 		fi
-	done
+	done <<< "$( [ -z "$findKey" ] || AgentsToolsPendingStoreKeyFiles "question-key: $findKey" ; [ -z "$findItem" ] || AgentsToolsPendingKeys files "item: $findItem" )"
 	## The newest time it was asked ended in a withdraw: nothing of it is a thread to go back to.
 	[ "$sameStatus" != "withdrawn" ] || sameId=""
 	if [ -n "$dupId" ] ; then
@@ -222,6 +228,7 @@ AgentsToolsAskThreadFind(){ ## to, address_to, question key, asking member, item
 AgentsToolsAskThreadRootTag(){ ## channel or to, thread ts
 	local rootWhere="$1" rootTs="$2" rootFile rootLine rootChannel rootTo rootTag
 	[ -n "$rootWhere" ] && [ -n "$rootTs" ] && [ -d "$MMDAPP/.local/agents/pending" ] || return 1
+	type AgentsToolsPendingStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 	while IFS= read -r rootFile ; do
 		[ -f "$rootFile" ] || continue
 		rootChannel="" rootTo="" rootTag=""
@@ -238,6 +245,6 @@ AgentsToolsAskThreadRootTag(){ ## channel or to, thread ts
 		[ "$rootChannel" = "$rootWhere" ] || [ "$rootTo" = "$rootWhere" ] || continue
 		printf '%s\n' "$rootTag"
 		return 0
-	done < <( LC_ALL=C grep -r -l -x -F --include='*.md' "thread-ts: $rootTs" "$MMDAPP/.local/agents/pending" 2>/dev/null )
+	done <<< "$( AgentsToolsPendingStoreKeyFiles "thread-ts: $rootTs" )"
 	return 1
 }

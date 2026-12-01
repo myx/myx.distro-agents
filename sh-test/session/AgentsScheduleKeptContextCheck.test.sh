@@ -73,6 +73,27 @@ rigAssert "the start opens a session of its own" "$( rigJoined "$( rigStart rig-
 echo "-- 3. the drop takes the kept pointer with it --"
 rigAssert "the pointer now names the session the start made, not the dropped one" "$( cat "$rigDuty/rig-b" 2> /dev/null )" "rig-new"
 
+## A RUN OF THE KEPT SESSION THAT STILL RUNS IS THE DUTY, whatever its record says: the stand-in is a process that runs as the session by its own word.
+rigRunning(){ ## session -- starts one, prints its pid
+	bash -c 'while : ; do sleep 1 ; done' rig-run --session-id "$1" > /dev/null 2>&1 < /dev/null &
+	printf '%s' "$!"
+}
+rigRecord(){ ## session, status -- the session's record, as a run's close leaves it
+	mkdir -p "$rigSpawned/$1"
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-d\nroutine: rig.work-duty.routine.md\nstatus: %s\n---\n' "$1" "$1" "$2" > "$rigSpawned/$1/$1.spawn.md"
+}
+echo "-- 4. a run of the kept session is alive, and its record says it ended: no second start --"
+printf 'rig-kept-d\n' > "$rigDuty/rig-d"
+rigRecord rig-kept-d spawn-succeeded
+rigPid="$( rigRunning rig-kept-d )"
+rigAssert "the start is not made" "$( AgentsToolsScheduleSpawn "work-duty.rig-d" --routine rig.routine.md rig-d > /dev/null 2>&1 ; printf 'rc=%s' "$?" )" "rc=1"
+echo "-- 5. the same, with the session marked dismissed --"
+mkdir -p "$rigWs/.local/agents/sessions/rig-kept-d" && : > "$rigWs/.local/agents/sessions/rig-kept-d/dismissed"
+rigAssert "the start is not made" "$( AgentsToolsScheduleSpawn "work-duty.rig-d" --routine rig.routine.md rig-d > /dev/null 2>&1 ; printf 'rc=%s' "$?" )" "rc=1"
+echo "-- 6. the run is gone: the start joins the kept session as it did --"
+kill "$rigPid" 2> /dev/null ; wait "$rigPid" 2> /dev/null ; sleep 1
+rigAssert "the start joins the kept session" "$( rigJoined "$( rigStart rig-d )" )" joined
+
 export MMDAPP="$rigReal"
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SCHEDULE KEPT CONTEXT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

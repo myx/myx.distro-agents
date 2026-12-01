@@ -139,7 +139,7 @@ Every wait of a run holds its floor, and the floor adds its own sources. `sh-lib
 - A member's floor adds `dms:<member>`, `mentions:<member>` and `wake:<member>`.
 - A client member is given no `mentions:` source. `AgentsTools.MemberWaitSources.include:231`.
 - `replies:<session>` is added first, so a reply to the run's own post is always watched. `AgentsTools.MemberWaitSources.include:217` to `:218`.
-- A duty's floor adds `tagged:<member>` and `inquiries:<member>`, the words its routine's `wait-sources:` names, so every wait of a duty reads its inquiries and no other inbox document. `AgentsTools.MemberWaitSources.include`, at the loop over `AgentsToolsRoutineWaitWords`.
+- A duty's floor adds `tagged:<member>` and `inquiries:<member>`, the words its routine's `wait-sources:` names, so every wait of a duty reads its inquiries and no other inbox document. `AgentsTools.MemberWaitSources.include`, at the loop over the routine's own `wait-sources:` lines, or its kind routine's where it has none.
 
 The scans come last, because a scan takes minutes and a source after it would wait for it. `AgentsTools.MemberWaitSources.include:240`.
 

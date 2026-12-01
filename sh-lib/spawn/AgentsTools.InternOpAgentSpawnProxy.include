@@ -1881,9 +1881,9 @@ case "$1" in
 			bgOutcome="$( AgentsToolsSpawnProxyOutcome "$bgExitCode" "$MDAT_SPAWN_LAUNCH_MARKER" 0 )" || bgOutcome="failed"
 			## The handback retry before any close step, as in the waiting branch: the record still says started.
 			agentsSpawnProxyHandbackNoticeLater="yes"
-			AgentsToolsSpawnProxyHandbackWarn "$sessionThread" "$callerName" "$outputFile" "$sessionId" "$eventTrackThread" "$spawnerMember" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"} || :
-			## THE RECORD IS CLOSED FIRST, and then the item, as in the waiting branch: what is posted follows.
-			AgentsToolsSpawnProxyCloseSandbox "$sandboxTracking" "$bgOutcome" "$bgExitCode" || :
+			! AgentsToolsSpawnProxyRecordOwn "$sandboxTracking" || AgentsToolsSpawnProxyHandbackWarn "$sessionThread" "$callerName" "$outputFile" "$sessionId" "$eventTrackThread" "$spawnerMember" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"} || :
+			## THE RECORD IS CLOSED FIRST, and then the item, as in the waiting branch: what is posted follows. A record a later leg of the session wrote is that leg's to close.
+			! AgentsToolsSpawnProxyRecordOwn "$sandboxTracking" || AgentsToolsSpawnProxyCloseSandbox "$sandboxTracking" "$bgOutcome" "$bgExitCode" || :
 			local bgEndReason=""
 			bgEndReason="$( AgentsToolsFrontmatterKey "$sandboxTracking" end-reason 2>/dev/null )" || bgEndReason=""
 			if [ "$dispatchDocMode" = "create" ] ; then

@@ -129,7 +129,7 @@ type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 ## the trap runs, the function that ran the thread is gone. A shell that ended within five
 ## seconds of its start is counted, and the count travels to the next in the environment:
 ## the fifth such end in a row is not answered, so a fault that comes back at once ends.
-type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
 ## A PAUSED RUN IS JUDGED BY NOTHING (S19.3): the death reader of this thread asks the one pause flag reader.
 type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 
@@ -593,7 +593,7 @@ $startRun $(( SECONDS + controlPostBound ))"
 AgentsToolsSessionControlDeathStep(){
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsToolsSessionControlDeathMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.include"
-	local stepRun="${deathsLine%% *}" stepMarker stepHolder="" stepOne stepKey stepValue stepRead="" stepFailed="" stepError="" stepStamp stepRecord="" stepKeep="" stepUntil="" stepQuiet="" stepWait="" stepAsked stepStatus stepAnswer stepNot="" stepBack="" stepTries
+	local stepRun="${deathsLine%% *}" stepMarker stepHolder="" stepOne stepKey stepValue stepRead="" stepFailed="" stepError="" stepStamp stepRecord="" stepKeep="" stepUntil="" stepQuiet="" stepWait="" stepAsked stepStatus stepAnswer stepNot="" stepBack="" stepTries stepAskRecord
 	stepMarker="$controlDir/post.$stepRun"
 	stepStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
 	[ -n "$controlPostBound" ] || controlPostBound="$( AgentsToolsSessionControlSeconds SESSION_CONTROL_POST_SECONDS 120 )"
@@ -687,11 +687,13 @@ AgentsToolsSessionControlDeathStep(){
 				## A question is due: the reviewer is asked again, by the call that is started below.
 				:
 			elif [ "$( AgentsToolsSessionControlDeathCount "$deathsLine" answer )" -le "$stepTries" ] ; then
-				stepStatus="$( AgentsToolsFrontmatterKey "$( AgentsToolsPendingRecordPath "$stepAsked" || printf '%s' "$MMDAPP/.local/agents/pending/$stepAsked.md" )" status )"
+				AgentsToolsPendingRecordPathInto stepAskRecord "$stepAsked" || stepAskRecord="$MMDAPP/.local/agents/pending/$stepAsked.md"
+				stepStatus="$( AgentsToolsFrontmatterKey "$stepAskRecord" status )"
 				case "$stepStatus" in
 					reply-pending) stepQuiet="quiet" ;;
 					reply-received)
-						stepAnswer="$( AgentsToolsFrontmatterKey "$( AgentsToolsPendingRecordPath "$stepAsked" || printf '%s' "$MMDAPP/.local/agents/pending/$stepAsked.md" )" verdict )"
+						AgentsToolsPendingRecordPathInto stepAskRecord "$stepAsked" || stepAskRecord="$MMDAPP/.local/agents/pending/$stepAsked.md"
+						stepAnswer="$( AgentsToolsFrontmatterKey "$stepAskRecord" verdict )"
 						stepAnswer="${stepAnswer%%[!abcdefghijklmnopqrstuvwxyz]*}"
 						if AgentsToolsSessionControlDeathOption "$stepAnswer" ; then
 							deathsLine="$deathsLine answer=$stepAnswer answered=$stepStamp"

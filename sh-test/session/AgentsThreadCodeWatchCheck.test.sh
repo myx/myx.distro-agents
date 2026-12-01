@@ -20,11 +20,10 @@ rigPackage="${rigHere%/sh-lib}"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigDefines(){ ## package root, function -- the one include of its sh-lib/*/ that defines the function; the check refuses where there is not one
-	local definesFile
-	definesFile="$( LC_ALL=C grep -l -E "^$2\\(\\)[{]" "$1/sh-lib"/*/*.include 2> /dev/null )"
-	case "$definesFile" in ''|*$'\n'*) rigRefuse "$2 is defined in no one include of $1/sh-lib/*/: ${definesFile:-none}" ;; esac
-	printf '%s' "$definesFile"
+rigDefines(){ ## variable, package root, function -- sets the variable to the one include of its sh-lib/*/ that defines the function; the check refuses where there is not one
+	local definesFile="$( LC_ALL=C grep -l -E "^$3\\(\\)[{]" "$2/sh-lib"/*/*.include 2> /dev/null )"
+	case "$definesFile" in ''|*$'\n'*) rigRefuse "$3 is defined in no one include of $2/sh-lib/*/: ${definesFile:-none}" ;; esac
+	printf -v "$1" '%s' "$definesFile"
 }
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
@@ -39,10 +38,12 @@ trap 'exit 1' INT TERM
 mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/data" "$rigTmp/skills/keeper-rig" "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/sessions" "$rigOrigin"
 printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 rigCopyTree "$MDLT_ORIGIN" "$rigOrigin" || rigRefuse "the rig's copy of the origin could not be made"
-rigCode="$( rigDefines "$rigOrigin/myx/myx.distro-agents" AgentsCommsTransferSlack )" || exit 1
-rigThreadLock="$( rigDefines "$rigPackage" AgentsToolsThreadLockTake )" || exit 1
-rigScheduleThread="$( rigDefines "$rigOrigin/myx/myx.distro-agents" AgentsToolsScheduleThreadAsk )" || exit 1
-rigOnDemand="$( rigDefines "$rigOrigin/myx/myx.distro-agents" AgentsToolsOnDemandThreadServe )" || exit 1
+rigDefines rigCode "$rigOrigin/myx/myx.distro-agents" AgentsCommsTransferSlack
+rigDefines rigThreadLock "$rigPackage" AgentsToolsThreadLockTake
+rigDefines rigScheduleThread "$rigOrigin/myx/myx.distro-agents" AgentsToolsScheduleThreadAsk
+rigDefines rigOnDemand "$rigOrigin/myx/myx.distro-agents" AgentsToolsOnDemandThreadServe
+rigSchedule="$( LC_ALL=C grep -l -E '^[[:space:]]+--intern-schedule\)' "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
+case "$rigSchedule" in ''|*$'\n'*) rigRefuse "no one include of the copy holds the --intern-schedule operation: ${rigSchedule:-none}" ;; esac
 rigScript="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 [ -f "$rigScript" ] || rigRefuse "the copy of the origin holds no sh-scripts/DistroAgentsTools.fn.sh"
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/curl.calls"\nexit 7\n' "$rigTmp" > "$rigTmp/bin/curl"
@@ -133,17 +134,17 @@ rigAssert "the include newer than its lock: the thread ends as its code changed,
 echo "-- 5. the schedule thread's code test compares each file once --"
 touch -t 209912310000 "$rigTmp/code.lock"
 env -i PATH="$rigPath" HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
-	MDAT_WORKSPACE_MODE=team-rig MDSC_CMD=rig RIG_LOCK="$rigTmp/code.lock" RIG_TRACE="$rigTmp/code.trace" bash -c '
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.include" || exit 90
+	MDAT_WORKSPACE_MODE=team-rig MDSC_CMD=rig RIG_LOCK="$rigTmp/code.lock" RIG_TRACE="$rigTmp/code.trace" RIG_ON_DEMAND="$rigOnDemand" RIG_SCHEDULE="$rigSchedule" bash -c '
+	. "$RIG_ON_DEMAND" || exit 90
 	AgentsToolsOnDemandThreadServe(){ ( set -x ; AgentsToolsThreadCodeChanged rigCode "$RIG_LOCK" ${agentsOnDemandCodeFiles:-} ) 2> "$RIG_TRACE" ; return 0 ; }
-	rigArm(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.InternSchedule.include" ; }
+	rigArm(){ . "$RIG_SCHEDULE" ; }
 	rigArm --intern-schedule --run
 ' > "$rigTmp/arm.out" 2>&1 < /dev/null
 LC_ALL=C awk '{ for ( i = 2 ; i < NF ; i++ ) if ( $(i + 1) == "-nt" ) print $i ; }' "$rigTmp/code.trace" 2> /dev/null > "$rigTmp/code.tested"
-printf 'one code test of the schedule thread: %s comparisons, %s files\n' "$( LC_ALL=C wc -l < "$rigTmp/code.tested" | LC_ALL=C tr -d ' ' )" "$( LC_ALL=C sort -u "$rigTmp/code.tested" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+printf 'one code test of the schedule thread: %s comparisons, %s files\n' "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/code.tested" )" "$( LC_ALL=C awk '! ( $0 in fileSeen ) { fileSeen[$0] = 1 ; fileCount++ ; } END { print fileCount + 0 ; }' "$rigTmp/code.tested" )"
 rigAssert "control: the look compares every include of the copy with the lock" \
-	"$( LC_ALL=C sort -u "$rigTmp/code.tested" | LC_ALL=C grep -c '/sh-lib/[^/]*/[^/]*\.include$' )" "$( ls "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
-rigAssert "no include is compared twice in one look" "$( LC_ALL=C grep '\.include$' "$rigTmp/code.tested" | LC_ALL=C sort | LC_ALL=C uniq -d | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+	"$( LC_ALL=C awk '/\/sh-lib\/[^\/]*\/[^\/]*[.]include$/ && ! ( $0 in includeSeen ) { includeSeen[$0] = 1 ; includeCount++ ; } END { print includeCount + 0 ; }' "$rigTmp/code.tested" )" "$( ls "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include | LC_ALL=C awk 'END { print NR ; }' )"
+rigAssert "no include is compared twice in one look" "$( LC_ALL=C awk '/[.]include$/ && ++includeSeen[$0] == 2 { twiceCount++ ; } END { print twiceCount + 0 ; }' "$rigTmp/code.tested" )" 0
 
 echo "-- 4. nothing is left running, and nothing was asked of the network --"
 rigControlThreadsEnd "$rigWs"

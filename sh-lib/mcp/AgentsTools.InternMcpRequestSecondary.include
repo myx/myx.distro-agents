@@ -50,7 +50,7 @@ AgentsMcpMemberOptionSet(){
 					else
 						mcpOutFile="$mcpScratchRoot/tool.$AGENTS_MCP_REQ_SEQ"
 						mcpKillFile="$mcpScratchRoot/toolkilled.$AGENTS_MCP_REQ_SEQ"
-						rm -f "$mcpKillFile"
+						[ ! -e "$mcpKillFile" ] || rm -f "$mcpKillFile"
 						mcpCallStart="$(( mcpRequestEpoch + SECONDS - mcpRequestSeconds ))"
 						mcpExitCode=0
 						set -m

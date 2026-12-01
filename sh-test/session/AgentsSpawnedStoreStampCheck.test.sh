@@ -224,8 +224,8 @@ rigAssert "control: the record joined during the older rebuild" "$( [ -f "$rigTm
 wait "$rigOlder"
 rigAssert "the registry holds the record joined between the two rebuilds" "$( LC_ALL=C grep -c -w -F W-rig "$rigWs/.local/agents/spawned-sessions.registry" 2> /dev/null )" 1
 type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-AgentsToolsFileMtimeInto rigRegistryAt "$rigWs/.local/agents/spawned-sessions.registry" || rigRegistryAt=""
-AgentsToolsFileMtimeInto rigSpawnedAt "$rigWs/.local/agents/spawned" || rigSpawnedAt=""
+AgentsToolsFileMtimeInto rigRegistryAt "$rigWs/.local/agents/spawned-sessions.registry" || { echo "⛔ ERROR: the time of $rigWs/.local/agents/spawned-sessions.registry could not be read -- refusing to report a result" >&2 ; exit 1 ; }
+AgentsToolsFileMtimeInto rigSpawnedAt "$rigWs/.local/agents/spawned" || { echo "⛔ ERROR: the time of $rigWs/.local/agents/spawned could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "the registry is dated with the stamp as it stands" "$rigRegistryAt" "$rigSpawnedAt"
 
 if [ "$rigFail" -ne 0 ] ; then

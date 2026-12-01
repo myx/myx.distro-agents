@@ -35,8 +35,8 @@
 
 agentsTaskOut="" agentsTaskRc=0 agentsTaskDetached="no" agentsTaskHandle=""
 
-## This shell's own pid (bash 3.2 has no BASHPID) is the parent of a short-lived child: callSelf="$( exec sh -c 'echo $PPID' )". The capture's own subshell becomes
-## that child, so the call has to be made in the shell whose pid is wanted, never inside a function that opens another capture.
+## This shell's own pid (bash 3.2 has no BASHPID): $$ at the top of its process (BASH_SUBSHELL 0), else the parent of a short-lived child,
+## callSelf="$( exec sh -c 'echo $PPID' )", whose capture subshell becomes that child: never made inside a function that opens another capture.
 
 ## Sleeps <seconds> in steps of at most 5, and ends early (rc 1) when the process it serves is gone: a helper never outlives what it serves.
 AgentsToolsTaskTick(){ ## seconds, pid served
@@ -48,6 +48,19 @@ AgentsToolsTaskTick(){ ## seconds, pid served
 		kill -0 "$2" 2> /dev/null || return 1
 	done
 	return 0
+}
+
+## Run from a trap of AgentsToolsTaskCall while it waits, and reads that call's own variables: the shell is being ended from outside,
+## so the call ends with it, its helpers too, and its folder goes. Exits with the status the signal gives.
+AgentsToolsTaskAbandon(){ ## exit status
+	trap - TERM INT HUP USR1
+	## The body's whole tree goes first: a command in it may stand in a process group of its own, as a `timeout` makes one.
+	type AgentsHarnessEndTree > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include"
+	AgentsHarnessEndTree "$callPid"
+	kill -TERM -- "-$callPid" 2> /dev/null || :
+	kill -TERM "$callTimer" ${callMessenger:+"$callMessenger"} ${callGrace:+"$callGrace"} 2> /dev/null || :
+	rm -rf "$callRun"
+	exit "$1"
 }
 
 ## rc 0 where a message that is this run's own floor waits in the session chat (S13.11). The floor is read and nothing is delivered, so the
@@ -79,7 +92,7 @@ AgentsToolsTaskCall(){ ## label, background, timeout, action, function, args...
 	## The window is the number this tool carries: a call reads it here, and MDAT_TOOL_TASK_SECONDS replaces every row with one value.
 	if [ -z "$callDefault" ] ; then
 		type AgentsHarnessToolWindowSeconds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolWindow.include"
-		callDefault="$( AgentsHarnessToolWindowSeconds "$callLabel" )"
+		AgentsHarnessToolWindowSeconds callDefault "$callLabel"
 		[ -n "$callDefault" ] || callDefault=300
 	fi
 	agentsTaskOut="" agentsTaskRc=0 agentsTaskDetached="no" agentsTaskHandle=""
@@ -106,8 +119,9 @@ AgentsToolsTaskCall(){ ## label, background, timeout, action, function, args...
 	: > "$callRun/out" ; : > "$callRun/err"
 	printf '%s' "$callLabel" > "$callRun/cmd"
 	callMember="${harnessAgent:-${MDAT_SPAWN_AGENT:-}}"
-	callStart="$( date +%s )"
-	callSelf="$( exec sh -c 'echo $PPID' )"
+	## The shell's own second count times the call: whole seconds are all the ceiling needs, and no process is started for them.
+	callStart="$SECONDS"
+	if [ "${BASH_SUBSHELL:-1}" = 0 ] ; then callSelf="$$" ; else callSelf="$( exec sh -c 'echo $PPID' )" ; fi
 	set -m
 	( set +m
 	  export MDAT_TOOL_TASK_INNER=1
@@ -117,6 +131,10 @@ AgentsToolsTaskCall(){ ## label, background, timeout, action, function, args...
 	  printf '%s\n' "$callInnerRc" > "$callRun/status.tmp" && mv -f "$callRun/status.tmp" "$callRun/status"
 	) > /dev/null 2>&1 3>&- < /dev/null &
 	callPid=$!
+	## A signal ends the call with this shell (no caller of this traps these three): the body's own group is out of the reaper's reach.
+	trap 'AgentsToolsTaskAbandon 143' TERM
+	trap 'AgentsToolsTaskAbandon 130' INT
+	trap 'AgentsToolsTaskAbandon 129' HUP
 	## The timer and the message watcher wake this shell with a signal, naming the reason in a file first (the first to name one wins).
 	trap ':' USR1
 	if [ -n "$callGiven" ] ; then callEffective="$callTimeout" ; else callEffective="$callDefault" ; fi
@@ -147,15 +165,15 @@ AgentsToolsTaskCall(){ ## label, background, timeout, action, function, args...
 		wait "$callPid" 2> /dev/null || :
 		[ -f "$callRun/status" ] || [ -f "$callRun/flag" ] || kill -0 "$callPid" 2> /dev/null || break
 	done
-	trap - USR1
+	trap - USR1 TERM INT HUP
 	kill -TERM -- "-$callTimer" 2> /dev/null || :
 	[ -z "$callMessenger" ] || kill -TERM -- "-$callMessenger" 2> /dev/null || :
 	kill -TERM "$callTimer" ${callMessenger:+"$callMessenger"} ${callGrace:+"$callGrace"} 2> /dev/null || :
-	callElapsed=$(( $( date +%s ) - callStart ))
+	callElapsed=$(( SECONDS - callStart ))
 	if [ -f "$callRun/status" ] ; then
 		## Ended in time: the result is the function's own, and its stderr is said here.
 		read -r agentsTaskRc < "$callRun/status" || agentsTaskRc=0
-		agentsTaskOut="$( cat "$callRun/out" )"
+		agentsTaskOut="$( < "$callRun/out" )"
 		[ ! -s "$callRun/err" ] || cat "$callRun/err" >&2
 		rm -rf "$callRun"
 		return 0
@@ -168,11 +186,12 @@ AgentsToolsTaskCall(){ ## label, background, timeout, action, function, args...
 	fi
 	read -r callReason < "$callRun/flag" || callReason=""
 	if [ "$callReason" = timeout ] && [ -n "$callGiven" ] && [ "$callAction" = kill ] ; then
-		kill -TERM -- "-$callPid" 2> /dev/null || kill -TERM "$callPid" 2> /dev/null || :
+		AgentsHarnessEndTree "$callPid"
+		kill -TERM -- "-$callPid" 2> /dev/null || :
 		callRemaining=0
 		while [ "$callRemaining" -lt 20 ] && { kill -0 -- "-$callPid" 2> /dev/null || kill -0 "$callPid" 2> /dev/null ; } ; do sleep 0.1 ; callRemaining=$(( callRemaining + 1 )) ; done
 		kill -KILL -- "-$callPid" 2> /dev/null || kill -KILL "$callPid" 2> /dev/null || :
-		agentsTaskOut="ERROR: $callLabel was ended at your timeout of ${callTimeout}s (timeout_action kill). What it had written, if anything, follows."$'\n'"$( cat "$callRun/out" )"
+		agentsTaskOut="ERROR: $callLabel was ended at your timeout of ${callTimeout}s (timeout_action kill). What it had written, if anything, follows."$'\n'"$( < "$callRun/out" )"
 		[ ! -s "$callRun/err" ] || cat "$callRun/err" >&2
 		agentsTaskRc=124
 		rm -rf "$callRun"

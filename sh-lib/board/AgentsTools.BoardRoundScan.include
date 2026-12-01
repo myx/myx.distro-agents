@@ -21,7 +21,7 @@
 
 ## The board digest, the review items addressed to advance.routine and the registries. rc: that of the digest.
 AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is called as (for the log), the session of the duty reading it (its own run is no news to it)
-	local roundRc=0 roundRows roundFiles=() roundHeld="" roundSessions roundNamed roundState roundName roundType roundOwner roundSession roundSpawn roundRest roundLive roundWord roundKey roundSource roundAsker roundBlocked roundDetail roundTo roundItem roundQuestion roundShown roundSettled
+	local roundRc=0 roundRows roundFiles=() roundHeld="" roundSessions roundNamed roundState roundName roundType roundOwner roundSession roundSpawn roundRest roundLive roundWord roundKey roundSource roundAsker roundBlocked roundOpen roundLine roundTo roundItem roundQuestion roundShown roundSettled
 	## One scan of the type table and of the real spawned/ tree, for this one round -- not kept past this call, and not visible to any
 	## caller of AgentsToolsBoardTypeTable/AgentsToolsBoardItemHolders that does not itself set these two variables.
 	## Computed into plain locals FIRST: declaring the AGENTS_BOARD_*_CACHE locals before they hold a real value would
@@ -82,23 +82,30 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 	printf '\n%s\n\n' "## running items: run state"
 	roundShown=0
 	type AgentsToolsDecisionsLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	## The run state of every held row in one pass over the table of sessions (the last row of the item's spawn, else the last of its session), a line a row in the rows' order, read below on descriptor 3.
 	while IFS=$'\t' read -r roundState roundName roundType roundOwner roundSession roundSpawn ; do
+		IFS= read -r roundLive <&3 || roundLive=""
 		[ "$roundState" = running ] || continue
 		[ -z "${3:-}" ] || { [ "$roundSession" != "$3" ] && [ "$roundSpawn" != "$3" ] ; } || continue
-		roundLive="$( printf '%s\n' "$roundSessions" | LC_ALL=C awk -v spawn="$roundSpawn" -v session="$roundSession" '
-			NF == 13 && $1 != "columns:" && $12 ~ /^(running|gone|remote|unknown)$/ { if ( $8 == spawn ) { exactRow = $0 ; } else if ( $2 == session ) { otherRow = $0 ; } }
-			END {
-				if ( exactRow == "" ) { exactRow = otherRow ; }
-				if ( exactRow == "" ) { print "no session row" ; exit ; }
-				split( exactRow, rowField, " " ) ;
-				if ( rowField[12] == "running" || rowField[13] == "waiting" ) { print "live (" rowField[13] ")" ; }
-				else { print "ended (" rowField[13] ": " rowField[6] ", exit " rowField[7] ")" ; }
-			}' )"
-		roundWord="$( AgentsToolsDecisionsLines "$MDAT_DATA_ROOT/board/running/$roundName" 100000 | LC_ALL=C awk 'index( $0, " handback: " ) > 0 || index( $0, " verdict: " ) > 0 { sub( /^- /, "" ) ; print ; exit ; }' )"
+		roundWord=""
+		while IFS= read -r roundLine ; do
+			case "$roundLine" in *" handback: "*|*" verdict: "*) roundWord="${roundLine#- }" ; break ;; esac
+		done <<< "$( AgentsToolsDecisionsLines "$MDAT_DATA_ROOT/board/running/$roundName" 100000 )"
 		[ -z "$roundWord" ] || roundWord=" | $( AgentsToolsDecisionsOneLine "$roundWord" 300 )"
 		printf -- '- running/%s | %s %s | session %s %s%s\n' "$roundName" "$roundType" "$roundOwner" "$roundSession" "$roundLive" "$roundWord"
 		roundShown=$(( roundShown + 1 ))
-	done <<< "$roundHeld"
+	done <<< "$roundHeld" 3<<< "$( printf '%s\n@@held\n%s\n' "$roundSessions" "$roundHeld" | LC_ALL=C awk '
+		$0 == "@@held" { stateInHeld = 1 ; next ; }
+		! stateInHeld && NF == 13 && $1 != "columns:" && $12 ~ /^(running|gone|remote|unknown)$/ { stateBySpawn[$8] = $0 ; stateBySession[$2] = $0 ; next ; }
+		! stateInHeld || NF == 0 { next ; }
+		{
+			split( $0, stateHeld, "\t" ) ;
+			stateRow = ( stateHeld[6] in stateBySpawn ? stateBySpawn[stateHeld[6]] : stateBySession[stateHeld[5]] ) ;
+			if ( stateRow == "" ) { print "no session row" ; next ; }
+			split( stateRow, stateField, " " ) ;
+			if ( stateField[12] == "running" || stateField[13] == "waiting" ) { print "live (" stateField[13] ")" ; }
+			else { print "ended (" stateField[13] ": " stateField[6] ", exit " stateField[7] ")" ; }
+		}' )"
 	[ "$roundShown" -gt 0 ] || printf '(none)\n'
 	## All three registries ride in the scan's output because the round that reads the board also needs to know who can be spawned, what is
 	## actually running and what is waiting on an answer. The rescan is what keeps each one a cache rather than a record anyone maintains by
@@ -131,17 +138,19 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 		}' || :
 	## THE OPEN ASKS ALONE, each with its asker (the member that owns the ask), addressee, item and the first 200 bytes of its question; the settled ones are one counted line.
 	printf '## pending replies\n\n'
-	if AgentsToolsRegistryRebuild pending-replies ; then
-		printf 'registry: %s -- rebuilt by this scan\n\n' "$MMDAPP/.local/agents/pending-replies.registry"
-		type AgentsPendingAskDetail > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
+	## Brought current, not rebuilt whole: the rows are read again only where an ask or a listed board item changed since they were written.
+	type AgentsToolsRegistryPendingRepliesCurrent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.include"
+	if AgentsToolsRegistryPendingRepliesCurrent ; then
+		printf 'registry: %s -- current with its asks and items for this scan\n\n' "$MMDAPP/.local/agents/pending-replies.registry"
+		type AgentsToolsPendingReplyDetails > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 		roundShown=0
+		roundOpen="$( LC_ALL=C awk '$5 == "reply-pending" { print $1 "\t" $2 "\t" $3 "\t" $4 "\t" $6 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null )"
 		while IFS=$'\t' read -r roundKey roundSource roundSession roundAsker roundBlocked ; do
 			[ -n "$roundKey" ] || continue
-			roundDetail="$( AgentsPendingAskDetail "$roundKey" )" || roundDetail=""
-			IFS=$'\t' read -r roundTo roundItem roundQuestion <<< "$roundDetail"
+			IFS=$'\t' read -r _ roundTo roundItem roundQuestion <&3
 			printf -- '- %s asker %s to %s item %s session %s blocked-on %s | %s\n' "$roundKey" "$roundAsker" "${roundTo:--}" "${roundItem:--}" "$roundSession" "$roundBlocked" "$roundQuestion"
 			roundShown=$(( roundShown + 1 ))
-		done <<< "$( LC_ALL=C awk '$5 == "reply-pending" { print $1 "\t" $2 "\t" $3 "\t" $4 "\t" $6 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null )"
+		done <<< "$roundOpen" 3<<< "$( AgentsToolsPendingReplyDetails "$roundOpen" )"
 		[ "$roundShown" -gt 0 ] || printf '(none)\n'
 		roundSettled="$( LC_ALL=C awk '$5 != "reply-pending" { settled++ ; } END { print settled + 0 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null )"
 		[ "${roundSettled:-0}" -eq 0 ] || printf '... and %s settled asks (reply-received, withdrawn) not shown: only the open ones are listed\n' "$roundSettled"

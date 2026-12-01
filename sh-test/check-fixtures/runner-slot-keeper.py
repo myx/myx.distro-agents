@@ -309,10 +309,24 @@ try:
         rig_folders = [line.strip().rstrip("/") for line in rig_list if line.strip().startswith(rig_root) and len(line.strip().rstrip("/")) > len(rig_root)]
 except OSError:
     pass
+## A tooling thread a rig lock names (`<pid> <start>` in a file named lock or thread.lock) is the threads-end step's to end, never the test's leak.
+rig_locked = set()
+for rig_folder in rig_folders:
+    for lock_dir, lock_subdirs, lock_names in os.walk(rig_folder):
+        for lock_name in lock_names:
+            if lock_name not in ("lock", "thread.lock"):
+                continue
+            try:
+                with open(os.path.join(lock_dir, lock_name), encoding="utf-8", errors="replace") as lock_file:
+                    lock_words = lock_file.readline().split()
+            except OSError:
+                continue
+            if lock_words and lock_words[0].isdigit():
+                rig_locked.add(lock_words[0])
 rig_named = []
 for rig_line in (os.popen("ps -A -o pid= -o stat= -o command=").read().splitlines() if rig_folders else []):
     rig_parts = rig_line.split(None, 2)
-    if len(rig_parts) < 3 or rig_parts[1].startswith("Z") or rig_parts[0] in (str(child), str(os.getpid())):
+    if len(rig_parts) < 3 or rig_parts[1].startswith("Z") or rig_parts[0] in (str(child), str(os.getpid())) or rig_parts[0] in rig_locked:
         continue
     for rig_folder in rig_folders:
         rig_at = rig_parts[2].find(rig_folder)

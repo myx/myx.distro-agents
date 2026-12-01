@@ -130,9 +130,7 @@ case "$1" in
 				AgentsToolsDecisionReadbackOpen "$decWho" "$decItem" review "$revList" "$decSource" "$decWith" "$decWait" "$revPlan" || { set +e ; return 1 ; }
 				return 0
 			fi
-			## A RECORDED LINE LANDS AT ONCE AND ASKS NOTHING (): --with names the party the decision was made with,
-			## and that party and the time are the line's provenance. No readback is opened for it (task 2026-11-25T2218Z).
-			## --readback still records through a readback already confirmed, and a strike still goes through its own.
+			## A LINE RECORDED WITH A PARTY THAT DECIDES THE ITEM LANDS AT ONCE, that party and the time its provenance; any other party is read back first, and a strike always is.
 			if [ -n "$decWith" ] && [ -n "$decReadback" ] ; then
 				echo "$MDSC_CMD: ⛔ ERROR: --with names the party a decision was made with, and --readback names one already answered, so give one of them; nothing was asked or recorded" >&2
 				set +e ; return 1
@@ -162,12 +160,18 @@ case "$1" in
 					return 0
 				fi
 			fi
-			## A --with LINE IS WRITTEN HERE: its provenance is that party and this moment, so it enters the owner-ruling guard below like any other line.
+			## A --with line of a deciding party is written here, so it enters the owner-ruling guard below like any other line.
 			if [ -z "$decReadback" ] && [ -z "$decStrike" ] ; then
 				[ -n "$decWith" ] || {
 					echo "$MDSC_CMD: ⛔ ERROR: a decision is recorded with the party it was made with, by --with <party>, or through a readback they already confirmed, by --readback <pending id>" >&2
 					set +e ; return 1 ; }
 				[ -z "$decClear" ] || { echo "$MDSC_CMD: ⛔ ERROR: --clears-blocker is not carried on a line recorded by --with; record the decision, then clear the blocker" >&2 ; set +e ; return 1 ; }
+				## A party that may not decide the item, and an ask the tooling sends again, are read back first, and the readback sends the first up to the human-owner.
+				type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
+				if [ -n "${MDAT_DECISIONS_ASK_FIRST:-}" ] || ! { AgentsToolsPermissionIsHumanOwner "$decWith" || { [ -n "$decPath" ] && AgentsToolsItemIsParty "$decPath" "$decWith" ; } || AgentsToolsDecisionPartyDecides "$decWith" "$decPath" ; } ; then
+					AgentsToolsDecisionReadbackOpen "$decWho" "$decItem" "$decKind" "$( AgentsToolsDecisionsOneLine "$decText" 300 )" "$decSource" "$decWith" "$decWait" || { set +e ; return 1 ; }
+					return 0
+				fi
 				decSource="${decSource:+$decSource, }with $decWith at $( date -u +%Y-%m-%dT%H:%MZ )"
 			fi
 			## A STRIKE STILL ASKS ITS READBACK: the party named by --with confirms the reason before the line is marked.
@@ -180,9 +184,9 @@ case "$1" in
 			fi
 			## A READBACK ALREADY CONFIRMED IS READ HERE, and the line takes its text, its confirmer and its time from it.
 			if [ -n "$decReadback" ] ; then
-				type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+				type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || { set +e ; return 1 ; }
 				local decRbFile decRbKind="" decRbStatus="" decRbItem="" decRbVerdict="" decRbEdit="" decRbBy="" decRbAt="" decRbUnderstood=""
-				decRbFile="$( AgentsToolsPendingRecordPath "$decReadback" )" || { echo "$MDSC_CMD: ⛔ ERROR: no readback $decReadback in the ask store, so nothing was recorded" >&2 ; set +e ; return 1 ; }
+				AgentsToolsPendingRecordPathInto decRbFile "$decReadback" || { echo "$MDSC_CMD: ⛔ ERROR: no readback $decReadback in the ask store, so nothing was recorded" >&2 ; set +e ; return 1 ; }
 				IFS=$'\037' read -r decRbKind decRbStatus decRbItem decRbVerdict decRbEdit decRbBy decRbAt decRbUnderstood < <( LC_ALL=C awk '
 					$0 == "---" { dashes++ ; next ; }
 					dashes == 1 { colon = index( $0, ": " ) ; if ( colon > 1 ) { field[ substr( $0, 1, colon - 1 ) ] = substr( $0, colon + 2 ) ; } next ; }
@@ -257,8 +261,8 @@ case "$1" in
 						'')
 							;;
 						*)
-							type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-							if ownRecord="$( AgentsToolsPendingRecordPath "$ownFirst" 2> /dev/null )" \
+							type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || { set +e ; return 1 ; }
+							if AgentsToolsPendingRecordPathInto ownRecord "$ownFirst" \
 								&& [ "$( AgentsToolsDecisionsField "$ownRecord" status )" = "reply-received" ] ; then
 								AgentsToolsPermissionIsHumanOwner "$( AgentsToolsDecisionsField "$ownRecord" answered-by )" && ownSourced="his verdict $ownFirst"
 							fi

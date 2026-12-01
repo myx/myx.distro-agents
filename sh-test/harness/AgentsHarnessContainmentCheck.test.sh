@@ -97,6 +97,33 @@ rigRun "$rigTmp/real" "$rigTmp/real/../outside/secret.txt" REFUSE
 rigRun "$rigTmp/real" "relative/path" REFUSE
 rigRun "$rigTmp/real" "" REFUSE
 
+## Several roots, one a line, as the harness holds them; a root is never a prefix of a name, only of a path.
+rigRunRoots(){ ## roots (one a line), path, expected
+	harnessRoots="$1"
+	if AgentsHarnessPathAllowed "$2" ; then rigGot=ALLOW ; else rigGot=REFUSE ; fi
+	if [ "$rigGot" = "$3" ] ; then
+		printf '  PASS  %-6s  roots=%s path=%s\n' "$rigGot" "$( printf '%s' "$1" | LC_ALL=C tr '\n' ',' )" "${2#$rigTmp/}"
+	else
+		printf '  FAIL  got=%-6s want=%-6s roots=%s path=%s\n' "$rigGot" "$3" "$( printf '%s' "$1" | LC_ALL=C tr '\n' ',' )" "${2#$rigTmp/}"
+		rigFails=$(( rigFails + 1 ))
+	fi
+}
+AgentsHarnessResolveDir "$rigTmp/real" rigRootReal
+AgentsHarnessResolveDir "$rigTmp/outside" rigOutsideReal
+echo "-- SEVERAL ROOTS --"
+rigRunRoots "$rigOutsideReal"$'\n'"$rigRootReal" "$rigTmp/real/target.txt" ALLOW
+rigRunRoots "$rigOutsideReal"$'\n\n'"$rigRootReal"$'\n' "$rigTmp/real" ALLOW
+rigRunRoots "${rigRootReal%l}"$'\n'"$rigOutsideReal" "$rigTmp/real/target.txt" REFUSE
+rigRunRoots "$rigRootReal/target.txt/" "$rigTmp/real/target.txt" REFUSE
+## A path check writes no file: under bash 3.2 a here-string is a file, which a file size limit of nothing refuses.
+echo "-- MUST ALLOW WITH NO FILE WRITTEN --"
+rigGot="$( ulimit -f 0 ; trap '' XFSZ ; harnessRoots="$rigOutsideReal"$'\n'"$rigRootReal" ; if AgentsHarnessPathAllowed "$rigTmp/real/target.txt" ; then echo ALLOW ; else echo REFUSE ; fi )"
+if [ "$rigGot" = ALLOW ] ; then
+	printf '  PASS  ALLOW   with no file written\n'
+else
+	printf '  FAIL  got=%-6s want=ALLOW  with no file written\n' "$rigGot" ; rigFails=$(( rigFails + 1 ))
+fi
+
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CONTAINMENT CHECK FAILED: $rigFails case(s)" >&2 ; exit 1
 fi

@@ -59,15 +59,15 @@ END {
 		for ( i = 1 ; i <= nblk ; i++ ) { blockBytes += length( body[i] ) ; }
 		if ( blockBytes > imByteBound + 0 ) {
 			for ( i = 1 ; i <= nblk ; i++ ) { sortOrder[i] = i ; }
-			for ( x = 2 ; x <= nblk ; x++ ) {
-				v = sortOrder[x] ; j = x - 1 ;
-				while ( j >= 1 && ( bkey[sortOrder[j]] == "" ? "~" : bkey[sortOrder[j]] ) > ( bkey[v] == "" ? "~" : bkey[v] ) ) { sortOrder[j + 1] = sortOrder[j] ; j-- ; }
-				sortOrder[j + 1] = v ;
+			for ( imSlot = 2 ; imSlot <= nblk ; imSlot++ ) {
+				imMoving = sortOrder[imSlot] ; imBack = imSlot - 1 ;
+				while ( imBack >= 1 && ( bkey[sortOrder[imBack]] == "" ? "~" : bkey[sortOrder[imBack]] ) > ( bkey[imMoving] == "" ? "~" : bkey[imMoving] ) ) { sortOrder[imBack + 1] = sortOrder[imBack] ; imBack-- ; }
+				sortOrder[imBack + 1] = imMoving ;
 			}
 			usedBytes = 0 ; stopped = 0 ;
-			for ( x = 1 ; x <= nblk ; x++ ) {
-				i = sortOrder[x] ;
-				if ( x > 1 && ( stopped || usedBytes + length( body[i] ) > imByteBound + 0 ) ) { stopped = 1 ; bsrc[i] = "\001" ; imRemain++ ; continue ; }
+			for ( imSlot = 1 ; imSlot <= nblk ; imSlot++ ) {
+				i = sortOrder[imSlot] ;
+				if ( imSlot > 1 && ( stopped || usedBytes + length( body[i] ) > imByteBound + 0 ) ) { stopped = 1 ; bsrc[i] = "\001" ; imRemain++ ; continue ; }
 				usedBytes += length( body[i] ) ;
 			}
 			split( "", gseen ) ; split( "", gmax ) ; split( "", gn ) ; split( "", gname ) ; ng = 0 ;

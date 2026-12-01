@@ -85,6 +85,8 @@ AgentsToolsSpawnProxyWorkDutyContinue(){ ## session thread, session id, the sand
 		type AgentsToolsDutyRoutineIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.include"
 		AgentsToolsDutyRoutineIs "$( AgentsToolsFrontmatterKey "$contTracking" routine 2>/dev/null )" || return 0
 		! AgentsSessionMarked "$contSessionId" dismissed || return 0
+		## A DUTY A LATER LEG OF ITS SESSION HAS TAKEN OVER IS NOT RESUMED HERE: two runs of it would write the one context (AgentsToolsSpawnProxyRecordOwn).
+		AgentsToolsSpawnProxyRecordOwn "$contTracking" || return 0
 		contRounds=$(( contRounds + 1 ))
 		( trap - PIPE ; AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT MDAT_SESSION_ID="$contSessionId" MDAT_SESSION_THREAD="$contThread" MDAT_SPAWN_RESUME=true -- ${contCliArgs[@]+"${contCliArgs[@]}"} \
 			<<< "$( printf '%s\n%s\n' \

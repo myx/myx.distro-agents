@@ -21,6 +21,8 @@
 ##      in a folder no directive names is registered, and says on stderr that it is not eligible for system runs.
 ##   7. NAMES. The canonical --test-* and --run-* names are the operations' only names: each does what it says, and an unknown --test- word is
 ##      refused as an invalid option.
+##   8. THE ASKER. A request names its asker as every operation does (AgentsToolsTeamMember): a run's member, a root session's own member,
+##      then the person's account.
 ## Offline, rig tree only: nothing here reaches Slack or any endpoint.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -138,11 +140,13 @@ rigTesting "$rigTmp/l5g" --test-list --bogus x
 rigAssert "an option it does not know is refused" "$rigRc" "1"
 
 echo "-- 6. running --"
+## A request from the console is the person's, named by the account id gives, as AgentsToolsConsoleAccount reads it.
+rigConsoleAccount="$( id -un 2> /dev/null )"
 rigTesting "$rigTmp/o6" --run-oldest-untested
 rigIdA="$( LC_ALL=C sed -n 1p "$rigTmp/o6.out" )"
 rigFile="$rigQueue/waiting/$rigIdA.request"
 rigAssert "the oldest untested test is put in the one retest queue of the machine: rc 0, one line, its id" "$rigRc $( LC_ALL=C grep -c . "$rigTmp/o6.out" ) $( printf '%s' "$rigIdA" | LC_ALL=C grep -c -E '^retest-[0-9]{8}T[0-9]{6}Z-[0-9a-f-]+$' ) $( rigHolds waiting )" "0 1 1 1"
-rigAssert "it is RigOne, registered first, asked by the console user, with the priority no-wait, and says why" "$( rigField "$rigFile" test ) $( rigField "$rigFile" by ) $( rigField "$rigFile" priority ) $( rigField "$rigFile" why )" "RigOne user-console no-wait the oldest untested test of the testbed"
+rigAssert "it is RigOne, registered first, asked by the console user, with the priority no-wait, and says why" "$( rigField "$rigFile" test ) $( rigField "$rigFile" by ) $( rigField "$rigFile" priority ) $( rigField "$rigFile" why )" "RigOne user-$rigConsoleAccount no-wait the oldest untested test of the testbed"
 rigTools "$rigTmp/d6" --retest-drain
 rigAssert "the batch runs it, once" "$rigRc [$( rigBegun )]" "0 [live:RigOne]"
 rigTesting "$rigTmp/l6" --test-list
@@ -185,7 +189,7 @@ rigWaitFile="$( rigWaitingFile )"
 rigAssert "with --wait the priority of the request is wait, and the call has not ended" "$( rigField "$rigWaitFile" priority ) $( kill -0 "$rigWaitPid" 2> /dev/null && printf staying )" "wait staying"
 rigTools "$rigTmp/d6f" --retest-drain
 rigEnd "$rigWaitPid"
-rigAssert "once the batch has run the test the call ends, rc 0, and says how it came out" "$rigRc $( rigHas 'RETEST retest-' "$rigTmp/w6.out" ) $( rigHas ' PASS -- asked by user-console about live: 1 passed' "$rigTmp/w6.out" )" "0 1 1"
+rigAssert "once the batch has run the test the call ends, rc 0, and says how it came out" "$rigRc $( rigHas 'RETEST retest-' "$rigTmp/w6.out" ) $( rigHas " PASS -- asked by user-$rigConsoleAccount about live: 1 passed" "$rigTmp/w6.out" )" "0 1 1"
 
 echo "-- 6b. eligible folders: the testing directive of the package's project.inf --"
 rigDirective off
@@ -236,6 +240,22 @@ rigTesting "$rigTmp/s7" --test-unregister RigOne
 rigAssert "--test-invalidate and --test-unregister do as theirs" "$rigRc $( cat "$rigTmp/s6.out" ) $( cat "$rigTmp/s7.out" ) $( rigTestCount )" "0 invalidated: RigOne unregistered: RigOne 0"
 rigTesting "$rigTmp/s8" --test-bogus
 rigAssert "a --test- word of an operation that does not exist is refused as an invalid option" "$rigRc $( rigHas 'invalid option' "$rigTmp/s8.err" )" "1 1"
+
+echo "-- 8. the asker --"
+## A root session names its member as every operation reads it (AgentsToolsTeamMember), so its request is that member's, not the account's.
+rigFresh
+rigTesting "$rigTmp/t1" --test-register RigOne --project "$rigProject" --script sh-test/RigOne.test.sh
+rigTeamMember=magic-tester
+rigTesting "$rigTmp/t2" --run-oldest-untested
+rigAssert "a root session's request is its member's" "$rigRc $( rigField "$rigQueue/waiting/$( LC_ALL=C sed -n 1p "$rigTmp/t2.out" ).request" by )" "0 magic-tester"
+
+echo "-- 9. a member the common options placed --"
+## A --team-member is placed before the operation's words (agentsCommonPlaced): that word alone is shifted, and the id after it is read.
+rigTesting "$rigTmp/p1" --test-list --team-member magic-tester
+rigAssert "a list with the member given lists the test" "$rigRc $( rigRow "$rigTmp/p1.out" RigOne 2 )" "0 RigOne"
+rigTesting "$rigTmp/p2" --test-unregister --team-member magic-tester RigOne
+rigAssert "an unregister with the member given reads the id after it" "$rigRc $( cat "$rigTmp/p2.out" ) $( rigTestCount )" "0 unregistered: RigOne 0"
+rigTeamMember=""
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ TESTBED CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

@@ -73,7 +73,7 @@ rigAssert "a re-wait on its id finds the valid answer"     "$( rigLineOf 'VERDIC
 rigAssert "and still no grant"                             "$( rigLineOf 'GRANT: ' )" "no-GRANT: line"
 ## The deny it applied is confirmed by the answered mark on the question, a reaction: no reply is posted or queued for it.
 rigAssert "and the re-wait posts nothing itself, and marks the question answered" \
-	"$( cat "$rigScenarioDir/posts" ):$( cat "$rigScenarioDir"/ws/.local/cache/comms/slack/*/outbox.messages.txt 2> /dev/null | LC_ALL=C grep -c 'chat.postMessage' ):$( rigHolds "$rigScenarioDir/reactions" '1700000001.000101 white_check_mark' )" "1:0:yes"
+	"$( cat "$rigScenarioDir/posts" ):$( cat "$rigScenarioDir"/ws/.local/cache/comms/slack/*/outbox.messages.txt 2> /dev/null | LC_ALL=C awk '/chat.postMessage/ { postCount++ ; } END { print postCount + 0 ; }' ):$( rigHolds "$rigScenarioDir/reactions" '1700000001.000101 white_check_mark' )" "1:0:yes"
 rigTool other-session RequestPermission "{\"pending_id\":\"$rigRewaitId\"}"
 rigAssert "another session may not re-wait on it"          "$( rigHolds "$rigScenarioDir/out" 'belongs to session rig-session' )" yes
 rigVerdict "permission deny, or an unrecognised answer -- nothing is granted, and a re-wait finds the real answer"

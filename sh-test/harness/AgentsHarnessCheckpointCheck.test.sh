@@ -16,6 +16,7 @@
 ##   8. the include's own refusal of a snapshot in the middle of a round, and of a name that is not bare
 ##   9. a work duty that starts again in place on new tooling code at a rewind (AgentsHarnessCodeRestart) takes the arrival of that rewind as the input
 ##      of that cycle, and its task is the start task alone: the next return does not carry the first arrival
+##  10. a duty that is dismissed is not started again in place: the rewind goes on in the same process, on the code it has
 ## Offline by construction: no socket, no credential.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -317,29 +318,56 @@ rigSession="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.s
 rigOpText(){ ## text, operation word and arguments -- the Bash call that makes it with the text on its standard input
 	printf '{"cwd":"%s","command":"printf %%s %s | bash \\"%s\\" %s"}' "$rigDir" "$1" "$rigSession" "${*:2}"
 }
-rigScene restart work-duty
-## The first round holds a call that takes two seconds beside the rewind, so the file made newer lands before the round ends.
-rigToolStream "$rigDir/res.1" Bash "{\"cwd\":\"$rigDir\",\"command\":\"sleep 2\"}" Bash "$( rigOpText 'RIG-ARRIVAL-O$(printf N)E' --executor-checkpoint-rewind armed --from-stdin )"
-rigToolStream "$rigDir/res.2" Bash "$( rigOpText 'RIG-ARRIVAL-TW$(printf O)' --executor-checkpoint-rewind armed --from-stdin )"
-rigTextStream "$rigDir/res.3" RIG-DONE
-( rigTries=0 ; until [ -e "$rigDir/req.1" ] || [ "$rigTries" -ge 600 ] ; do sleep 0.1 ; rigTries=$(( rigTries + 1 )) ; done ; touch "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/rig-newer.include" ) &
-rigLaterTouch=$!
-## A duty ends on a dismissal alone, and a run that is dismissed already does not idle on its plain reply: so its last reply ends it.
-mkdir -p "$rigStore" ; printf 'rig-boss\n' > "$rigStore/dismissed"
-( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
-	MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_SESSION_ID="$rigSpawn" MDAT_SPAWN_AGENT=rig-a MDAT_SPAWN_SANDBOX_ROOT="$rigSandbox" MDAT_HARNESS_PREFETCH=on RIG_SCENARIO="$rigDir" \
-	HARNESS_PROVIDER_NAME="checkpoint rig" HARNESS_SELF_NAME="AgentsHarnessCheckpointCheck.test.sh" HARNESS_WIRE="AnthropicMessages" HARNESS_CREDENTIAL_NAMES="none" \
-	HARNESS_ENDPOINT="https://harness-checkpoint.invalid/v1/messages" HARNESS_HOST="harness-checkpoint.invalid" HARNESS_EXTRA_HEADERS="anthropic-version: 2023-06-01" \
-	HARNESS_MODEL_LIGHT="rig-light" HARNESS_MODEL_MAIN="rig-main" HARNESS_TOKEN_LIGHT="rig-not-a-credential" HARNESS_TOKEN_MAIN="rig-not-a-credential" \
-	HARNESS_OUTPUT_TOKENS_LIGHT="4101" HARNESS_OUTPUT_TOKENS_MAIN="4202" MDAT_HARNESS_CONTEXT_TOKENS=0 MDAT_HARNESS_MAX_RESTARTS=1 \
-	python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 240 -- bash "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --agent rig-a --access-root "$rigDir" <<< 'RIG-TASK-MARKER' ) > "$rigDir/out" 2> "$rigDir/err"
-rigRunStatus=$?
-wait "$rigLaterTouch" 2> /dev/null
+cat > "$rigTmp/procs.sh" <<'RIGEOF'
+ps -A -ww -o pid=,ppid=,args= | LC_ALL=C awk -v want="AgentsUniversalHarness.sh --agent rig-a --access-root $1" '
+	index( $0, want ) && index( $0, "awk -v want" ) == 0 { mine[$1] = 1 ; parent[$1] = $2 ; }
+	END { for ( one in mine ) { if ( ! ( parent[one] in mine ) ) { top++ ; } ; } ; print top + 0 ; }
+'
+RIGEOF
+rigRestartRun(){ ## scene name, `dismissed` where the run is dismissed before the new code lands, else it is dismissed once its restarted process has asked
+	rigScene "$1" work-duty
+	## The first round holds a call that takes two seconds beside the rewind, so the file made newer lands before the round ends.
+	rigToolStream "$rigDir/res.1" Bash "{\"cwd\":\"$rigDir\",\"command\":\"sleep 2\"}" Bash "$( rigOpText 'RIG-ARRIVAL-O$(printf N)E' --executor-checkpoint-rewind armed --from-stdin )"
+	## The second round counts the runs of this duty: the processes with the harness's command line whose own parent has not (a forked subshell of a run has it too).
+	rigToolStream "$rigDir/res.2" Bash "{\"cwd\":\"$rigDir\",\"command\":\"bash $rigTmp/procs.sh $rigDir > $rigDir/procs\"}" Bash "$( rigOpText 'RIG-ARRIVAL-TW$(printf O)' --executor-checkpoint-rewind armed --from-stdin )"
+	rigTextStream "$rigDir/res.3" RIG-DONE
+	( rigTries=0 ; until [ -e "$rigDir/req.1" ] || [ "$rigTries" -ge 600 ] ; do sleep 0.1 ; rigTries=$(( rigTries + 1 )) ; done ; touch "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/rig-newer.include" ) &
+	rigLaterTouch=$!
+	## A duty ends on a dismissal alone, and a run that is dismissed already does not idle on its plain reply: so its last reply ends it.
+	mkdir -p "$rigStore"
+	if [ "$2" = dismissed ] ; then
+		printf 'rig-boss\n' > "$rigStore/dismissed"
+	else
+		( rigTries=0 ; until [ -e "$rigDir/req.2" ] || [ "$rigTries" -ge 1800 ] ; do sleep 0.1 ; rigTries=$(( rigTries + 1 )) ; done ; printf 'rig-boss\n' > "$rigStore/dismissed" ) &
+		rigLaterMark=$!
+	fi
+	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
+		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_SESSION_ID="$rigSpawn" MDAT_SPAWN_AGENT=rig-a MDAT_SPAWN_SANDBOX_ROOT="$rigSandbox" MDAT_HARNESS_PREFETCH=on RIG_SCENARIO="$rigDir" \
+		HARNESS_PROVIDER_NAME="checkpoint rig" HARNESS_SELF_NAME="AgentsHarnessCheckpointCheck.test.sh" HARNESS_WIRE="AnthropicMessages" HARNESS_CREDENTIAL_NAMES="none" \
+		HARNESS_ENDPOINT="https://harness-checkpoint.invalid/v1/messages" HARNESS_HOST="harness-checkpoint.invalid" HARNESS_EXTRA_HEADERS="anthropic-version: 2023-06-01" \
+		HARNESS_MODEL_LIGHT="rig-light" HARNESS_MODEL_MAIN="rig-main" HARNESS_TOKEN_LIGHT="rig-not-a-credential" HARNESS_TOKEN_MAIN="rig-not-a-credential" \
+		HARNESS_OUTPUT_TOKENS_LIGHT="4101" HARNESS_OUTPUT_TOKENS_MAIN="4202" MDAT_HARNESS_CONTEXT_TOKENS=0 MDAT_HARNESS_MAX_RESTARTS=1 \
+		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 240 -- bash "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --agent rig-a --access-root "$rigDir" <<< 'RIG-TASK-MARKER' ) > "$rigDir/out" 2> "$rigDir/err"
+	rigRunStatus=$?
+	wait "$rigLaterTouch" 2> /dev/null
+	[ -z "${rigLaterMark:-}" ] || wait "$rigLaterMark" 2> /dev/null
+	rigLaterMark=""
+}
+rigRestartRun restart not-dismissed
 rigSession="$rigSessionLive"
 rigAssert "the duty started again in place on the new code, and the run ended after three requests"  "$( rigIn "$( cat "$rigDir/err" )" 'new tooling code' ):$( cat "$rigDir/round" )" yes:3
+rigAssert "after the restart in place one process runs the duty"  "$( cat "$rigDir/procs" 2> /dev/null )" 1
 rigAssert "the new process takes the arrival as the input of its cycle: the first request holds the task and the arrival"  "$( rigCount "$rigDir/req.2" RIG-TASK-MARKER ):$( rigCount "$rigDir/req.2" RIG-ARRIVAL-ONE )" 1:1
 rigAssert "the next return carries its own dispatch and the task, and not the arrival that caused the restart"  "$( rigCount "$rigDir/req.3" RIG-TASK-MARKER ):$( rigCount "$rigDir/req.3" RIG-ARRIVAL-TWO ):$( rigCount "$rigDir/req.3" RIG-ARRIVAL-ONE )" 1:1:0
 rigAssert "no file of the hand-over is left in the run's store"  "$( ls -A "$rigStore" 2> /dev/null | LC_ALL=C grep -c '^restart\.arrival' || : )" 0
+
+echo "-- 11. a dismissed duty is not started again in place on new tooling code --"
+rigSession="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh"
+rigRestartRun dismissed dismissed
+rigSession="$rigSessionLive"
+rigAssert "no restart in place was made, and the run went through its three requests on the code it had" "$( rigIn "$( cat "$rigDir/err" )" 'new tooling code' ):$( cat "$rigDir/round" )" no:3
+rigAssert "one process runs the duty"  "$( cat "$rigDir/procs" 2> /dev/null )" 1
+rigAssert "the arrival of the rewind reached the same process's next request, with the task once" "$( rigCount "$rigDir/req.2" RIG-TASK-MARKER ):$( rigCount "$rigDir/req.2" RIG-ARRIVAL-ONE )" 1:1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS CHECKPOINT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

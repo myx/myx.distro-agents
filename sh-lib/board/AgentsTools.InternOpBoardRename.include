@@ -77,8 +77,8 @@ case "$1" in
 			[ "${f##*/}" = "$oldName" ] && continue
 			if grep -q -F -- "$oldName" "$f" ; then
 				local tmp
-				## A file of this rename's own, by mktemp and never by $$, which every subshell of one shell shares.
-				mkdir -p "$MMDAPP/.local/temp" && tmp="$( mktemp "$MMDAPP/.local/temp/mdat-intern-op-rename.XXXXXX" )" || { set +e ; return 1 ; }
+				## Written to a file of this rename's own beside the item (mktemp, never $$), with its mode, and renamed into place: the kept list of the active items is guarded by the folder a rename moves.
+				tmp="$( mktemp "$f.XXXXXX" )" && cp -p "$f" "$tmp" || { [ -z "$tmp" ] || rm -f "$tmp" ; echo "$MDSC_CMD: board-rename: ⛔ ERROR: could not rewrite $f" >&2 ; set +e ; return 1 ; }
 				LC_ALL=C awk '
 					BEGIN {
 						old = ENVIRON["MDAT_RENAME_OLD"] ;
@@ -95,11 +95,7 @@ case "$1" in
 						print out line ;
 					}
 				' "$f" > "$tmp"
-				## Written aside, with the item's own mode, and renamed into place, as every board writer writes: the kept list of the active items is guarded by the folder a rename moves.
-				local boardRenameAside=""
-				boardRenameAside="$( mktemp "$f.XXXXXX" )" && cp -p "$f" "$boardRenameAside" && cat "$tmp" > "$boardRenameAside" && mv -f "$boardRenameAside" "$f" \
-					|| { rm -f "$tmp" ; [ -z "$boardRenameAside" ] || rm -f "$boardRenameAside" ; echo "$MDSC_CMD: board-rename: ⛔ ERROR: could not rewrite $f" >&2 ; set +e ; return 1 ; }
-				rm -f "$tmp"
+				mv -f "$tmp" "$f" || { rm -f "$tmp" ; echo "$MDSC_CMD: board-rename: ⛔ ERROR: could not rewrite $f" >&2 ; set +e ; return 1 ; }
 				touched=$(( touched + 1 ))
 				boardRenameCommitPaths+=( "$f" )
 			fi

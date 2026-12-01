@@ -19,7 +19,7 @@
 AgentsToolsBoardActiveRowsInto(){ ## variable
 	local activeKept="${MMDAPP:-}/.local/agents/board/active-items.kept" activeState activeFile activeFiles=() activeStamp="" activeTemp="" activeRows="" activeFresh=yes
 	printf -v "$1" '%s' ""
-	type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || return 1
+	[ -n "${agentsBoardActiveStates:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || return 1
 	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -d "$MDAT_DATA_ROOT/board" ] || return 0
 	if [ -n "${MMDAPP:-}" ] && [ -f "$activeKept" ] && [ "$activeKept" -nt "$MDAT_DATA_ROOT/board" ] ; then
 		for activeState in $agentsBoardActiveStates ; do
@@ -43,7 +43,7 @@ AgentsToolsBoardActiveRowsInto(){ ## variable
 		done
 	done
 	## The field a run's route is kept under is the route module's own name for it.
-	type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include" || return 1
+	[ -n "${agentsRunRouteField:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include" || return 1
 	## One awk opens every item itself: an item it cannot open is a `not-read` row, and never stops the pass.
 	activeRows="$( LC_ALL=C awk -v activeRouteKey="$agentsRunRouteField: " '
 		BEGIN {

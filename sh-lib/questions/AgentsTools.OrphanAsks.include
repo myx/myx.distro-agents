@@ -21,18 +21,19 @@ AgentsToolsOrphanAskTest(){ ## address-to, question-ts, process list text
 ## asked <asked-at> age=<n>m`. The asks are the member's rows of the kept pending-replies registry, never a walk of the store. Nothing
 ## here dispatches or closes one: each is listed at every scan until it is settled.
 AgentsToolsOrphanAskSection(){ ## asking member
-	local orphanKey orphanFile orphanTo orphanItem orphanAt orphanAge orphanEpoch orphanPs orphanPsRead="" orphanNow orphanRows=""
-	type AgentsToolsPendingReplyField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
+	local orphanKey orphanFile orphanTo orphanItem orphanAt orphanAge orphanEpoch orphanPs orphanPsRead="" orphanNow orphanRows="" orphanQuestion
+	type AgentsToolsPendingReplyFieldInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include" || return 1
 	orphanNow="$( date -u +%s )"
 	while IFS= read -r orphanKey ; do
 		[ -n "$orphanKey" ] || continue
 		orphanFile="$MMDAPP/.local/agents/pending/$orphanKey"
-		orphanTo="$( AgentsToolsPendingReplyField "$orphanFile" address-to )"
+		AgentsToolsPendingReplyFieldInto orphanTo "$orphanFile" address-to
 		## The process list, read once a section, at its first ask.
 		[ -n "$orphanPsRead" ] || { orphanPs="$( ps -A -ww -o args= 2> /dev/null | LC_ALL=C grep -v -- '--intern-session-control' )" || orphanPs="" ; orphanPsRead=1 ; }
-		AgentsToolsOrphanAskTest "$orphanTo" "$( AgentsToolsPendingReplyField "$orphanFile" question-ts )" "$orphanPs" || continue
-		orphanItem="$( AgentsToolsPendingReplyField "$orphanFile" item )"
-		orphanAt="$( AgentsToolsPendingReplyField "$orphanFile" asked-at )"
+		AgentsToolsPendingReplyFieldInto orphanQuestion "$orphanFile" question-ts
+		AgentsToolsOrphanAskTest "$orphanTo" "$orphanQuestion" "$orphanPs" || continue
+		AgentsToolsPendingReplyFieldInto orphanItem "$orphanFile" item
+		AgentsToolsPendingReplyFieldInto orphanAt "$orphanFile" asked-at
 		orphanAge="-"
 		orphanEpoch="$( printf '%s\n' "$orphanAt" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || orphanEpoch=""
 		case "$orphanEpoch" in ''|*[!0123456789]*) ;; *) orphanAge="$(( ( orphanNow - orphanEpoch ) / 60 ))m" ;; esac

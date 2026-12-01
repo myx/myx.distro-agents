@@ -235,8 +235,7 @@ rigRun "$rigTmp/n2" MDAT_SPAWN_AGENT=magic-rig -- --settle-pending-reply --team-
 rigAssert "two different members, one of them later, are refused as given twice; the same member twice is one value and the operation runs on" "$( rigHas 'is given twice' "$rigTmp/n1.err" ) $( rigHas 'no pending-reply record' "$rigTmp/n1.err" ) $( rigHas 'is given twice' "$rigTmp/n2.err" ) $( rigHas 'no pending-reply record no-such-ask' "$rigTmp/n2.err" )" "1 0 0 1"
 
 echo "-- 14. the hoist of --team-member is one rule in both places it stands, forwarded words excepted --"
-## Two files hold the hoist: AgentsContext.FrontDoor.include (every tool's operations that came out of DistroAgentsTools.fn.sh) and the operations of DistroAgentsContacts.fn.sh.
-## The forwarding operation, --client-operation-run, keeps its forwarded words as given, so the --team-member among them is the forwarded operation's and is never judged.
+## The hoist stands in AgentsContext.FrontDoor.include and DistroAgentsContacts.fn.sh; --client-operation-run keeps its forwarded --team-member words unjudged.
 rigToolMain="$rigTool"
 rigTool="$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh"
 rigRun "$rigTmp/o1" MDAT_SPAWN_AGENT=magic-rig -- --contact-record --team-member magic-rig no-such-id --team-member keeper-third
@@ -247,12 +246,24 @@ rigTool="$rigToolMain"
 rigAssert "control: an operation of DistroAgentsContacts.fn.sh judges a --team-member given after its words as one given first: two different members are refused" "$( rigHas 'is given twice' "$rigTmp/o1.err" )" "1"
 rigAssert "the forwarding operation under DistroAgentsContacts.fn.sh is no operation of it: its forwarded --team-member words are not judged, and the call meets the operation" "$( rigHas 'is given twice' "$rigTmp/o2.err" ) $( rigHas 'invalid option: --client-operation-run' "$rigTmp/o2.err" )" "0 1"
 rigAssert "control: the dispatcher's FrontDoor does not judge the same forwarded words either" "$( rigHas 'is given twice' "$rigTmp/o3.err" )" "0"
-rigHoistBlock(){ ## file -- the hoist from its first comment line to the end of its case, without the indentation
-	LC_ALL=C awk '/THE TEAM MEMBER OPTION STANDS ANYWHERE/ { on = 1 } on { sub( /^[ \t]+/, "" ) ; print ; if ( $0 ~ /^set -- "\$hoistOperation"/ ) left = 3 ; if ( left > 0 && --left == 0 ) exit ; }' "$1"
-}
-rigHoistBlock "$rigPackage/sh-lib/harness/AgentsContext.FrontDoor.include" > "$rigTmp/hoist-door"
-rigHoistBlock "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" > "$rigTmp/hoist-contacts"
-rigAssert "the hoist in DistroAgentsContacts.fn.sh is the hoist of AgentsContext.FrontDoor.include, line for line" "$( [ -s "$rigTmp/hoist-door" ] && printf found ) $( rigSame "$rigTmp/hoist-door" "$rigTmp/hoist-contacts" )" "found same"
+rigDoor="$( LC_ALL=C grep -l 'THE TEAM MEMBER OPTION STANDS ANYWHERE' "$rigPackage"/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$rigDoor" ] || rigRefuse "no one include of the package holds the hoist of --team-member: ${rigDoor:-none}"
+## Each hoist runs from its first comment line to the end of its case, read without its indentation.
+rigAssert "the hoist in DistroAgentsContacts.fn.sh is the hoist of AgentsContext.FrontDoor.include, line for line" "$( LC_ALL=C awk '
+	FNR == 1 { fileIndex++ ; blockOn = 0 ; linesLeft = 0 ; }
+	/THE TEAM MEMBER OPTION STANDS ANYWHERE/ { blockOn = 1 ; }
+	blockOn {
+		sub( /^[ \t]+/, "" ) ; hoistBlock[fileIndex] = hoistBlock[fileIndex] $0 "\n"
+		if ( $0 ~ /^set -- "\$hoistOperation"/ ) linesLeft = 3
+		if ( linesLeft > 0 && --linesLeft == 0 ) nextfile
+	}
+	END {
+		blockFound = ( hoistBlock[1] != "" ? "found" : "" )
+		if ( hoistBlock[1] == hoistBlock[2] ) { printf "%s same", blockFound ; exit ; }
+		doorCount = split( hoistBlock[1], doorLines, "\n" ) ; split( hoistBlock[2], contactLines, "\n" ) ; lineIndex = 1
+		while ( lineIndex <= doorCount && doorLines[lineIndex] == contactLines[lineIndex] ) lineIndex++
+		printf "%s DIFF:line %d: %s ~ %s", blockFound, lineIndex, doorLines[lineIndex], contactLines[lineIndex]
+	}' "$rigDoor" "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" )" "found same"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ COMMON OPTIONS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

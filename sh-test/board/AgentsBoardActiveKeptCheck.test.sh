@@ -19,7 +19,10 @@ rigTest="$rigOrigin/myx/myx.distro-agents/sh-test"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardRoundScan.include" ] || rigRefuse "the board round scan include is missing from the package"
+rigScanLib="$( LC_ALL=C grep -l '^AgentsToolsBoardRecheckDueSection()' "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$rigScanLib" ] || rigRefuse "no include of the package defines AgentsToolsBoardRecheckDueSection"
+rigReviewLib="$( LC_ALL=C grep -l '^AgentsReviewItemsForRoutine()' "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$rigReviewLib" ] || rigRefuse "no include of the package defines AgentsReviewItemsForRoutine"
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsBoardActiveKeptCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -80,19 +83,18 @@ rigScan(){ ## output file
 	: > "$rigTmp/reads"
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/shim:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" \
-		RIG_BOARD="$rigData/board" RIG_READS="$rigTmp/reads" \
+		RIG_BOARD="$rigData/board" RIG_READS="$rigTmp/reads" RIG_SCAN_LIB="$rigScanLib" RIG_REVIEW_LIB="$rigReviewLib" \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardRoundScan.include" || exit 90
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include" || exit 90
+			. "$RIG_SCAN_LIB" || exit 90
+			. "$RIG_REVIEW_LIB" || exit 90
 			AgentsToolsBoardRecheckDueSection
 			printf "\n%s\n\n" "## review items addressed to advance.routine"
 			AgentsReviewItemsForRoutine advance
 		' rig > "$1" 2>&1 < /dev/null
 	printf '%s' "$?" > "$1.rc"
 }
-## How many board items the last scan gave a tool, counted once per item, and counted at every opening.
+## How many board items the last scan gave a tool, counted once per item.
 rigReadItems(){ LC_ALL=C sort -u "$rigTmp/reads" | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
-rigReadOpens(){ LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/reads" ; }
 rigHas(){ ## file, whole line -- yes|no
 	LC_ALL=C grep -q -x -F -- "$2" "$1" && printf yes || printf no
 }
@@ -105,6 +107,7 @@ rigItem pending task-20261201T0102Z-rig-plain.md
 rigItem review task-20261201T0103Z-rig-routine.md "review-by: magic-coordinator.advance.routine"
 rigItem review task-20261201T0104Z-rig-human.md "review-by: human-owner"
 rigItem backlog task-20261201T0105Z-rig-backlog.md
+rigActiveItems="$( ls "$rigData/board"/*/*.md | LC_ALL=C awk '$0 !~ /\/backlog\// { activeCount++ ; } END { print activeCount + 0 ; }' )"
 rigDueLine="- running/task-20261201T0100Z-rig-due.md recheck-date $rigStampBehind last-round-at -"
 rigAheadLine="- running/task-20261201T0101Z-rig-ahead.md recheck-date $rigStampBehind last-round-at -"
 rigRoutineLine="- task-20261201T0103Z-rig-routine [review-by: magic-coordinator.advance.routine]"
@@ -116,9 +119,9 @@ rigScan "$rigTmp/scan1"
 rigAssert "control: the first scan ran" "$( cat "$rigTmp/scan1.rc" )" 0
 rigAssert "control: it answered, the due item and the routine's review item listed" \
 	"$( rigHas "$rigTmp/scan1" "$rigDueLine" ):$( rigHas "$rigTmp/scan1" "$rigRoutineLine" )" "yes:yes"
-rigAssert "control: the first scan read each of the five active items, the instrument sees a read" "$( rigReadItems )" 5
+rigAssert "control: the first scan read each active item, the instrument sees a read" "$( rigReadItems )" "$rigActiveItems"
 rigScan "$rigTmp/scan2"
-rigAssert "the second scan, with no write between, reads no item" "$( rigReadOpens )" 0
+rigAssert "the second scan, with no write between, reads no item" "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/reads" )" 0
 rigAssert "and it answers exactly as the first" "$( cmp -s "$rigTmp/scan1" "$rigTmp/scan2" && printf same || printf differs )" same
 rigAssert "the list is kept beside the store's data, under .local/agents" "$( [ -f "$rigKept" ] && printf kept || printf absent )" kept
 
@@ -142,11 +145,10 @@ if [ -f "$rigKept" ] ; then
 fi
 rigScan "$rigTmp/scan5"
 rigAssert "the item the write moved ahead is no longer due" "$( rigHas "$rigTmp/scan5" "$rigDueLine" )" no
-rigAssert "the scan read the items again to answer it" "$( rigReadItems )" 5
+rigAssert "the scan read the items again to answer it" "$( rigReadItems )" "$rigActiveItems"
 
 echo "-- 4. the rename sweeps write a citing item aside: the next scan reads the rewritten citation --"
-## The renamed item stands in backlog, a state the list does not guard: only the citing item's own rewrite, in review, can
-## tell the list it is stale. Its review-by names the routine, so the section prints the citation it holds.
+## The renamed item stands in backlog, which the list does not guard, so only the citing item's own rewrite in review makes the list stale.
 rigItem backlog task-20261201T0120Z-rig-board-old.md
 rigItem review task-20261201T0121Z-rig-board-cites.md "review-by: task-20261201T0120Z-rig-board-old.md magic-coordinator.advance.routine"
 rigItem backlog task-20261201T0122Z-rig-item-old.md

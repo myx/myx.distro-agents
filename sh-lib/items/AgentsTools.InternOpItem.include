@@ -616,6 +616,14 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: could not write $target" >&2
 		set +e ; return 1
 	fi
+	## A board item's blocked-on enters or leaves the waiting-replies index here as at the board's move-edit, so the asks registry sees every writer's.
+	if [ "$category" = board ] ; then
+		type AgentsToolsBoardWaitingRepliesIndexSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardWaitingRepliesIndex.include"
+		case $'\n'"$content" in
+			*$'\n'"blocked-on: "*) AgentsToolsBoardWaitingRepliesIndexSet "$boardState" "$itemName" yes || : ;;
+			*) AgentsToolsBoardWaitingRepliesIndexSet "$boardState" "$itemName" no || : ;;
+		esac
+	fi
 	## An item is written: the waits of the workspace are poked, so one that naps long still reads it at once (AgentsToolsWakePoke).
 	type AgentsHookFire > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.include"
 	AgentsHookFire store-changed wake

@@ -11,9 +11,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigMember="magic-tester"
-## The member the rig's registry gives the workspace by a standing row: the one that grants a refused call
-## there (--intern-op-permission-grant-open), and the holder an escalation goes to. The coordinator holds no
-## write and grants none.
+## The member whose standing row holds the rig workspace: it grants a refused call there, and an escalation goes to it.
 rigGranter="magic-devops"
 
 rigRefuse(){
@@ -37,12 +35,7 @@ mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" \
 	|| rigRefuse "the fake curl fixture is missing from the package: $rigTest/check-fixtures/harness-ask-check.curl.stub.sh"
 chmod +x "$rigTmp/bin/curl"
-## THE RIG'S OWN PROCESS LIST. A spawn is found running by a process list read from the host
-## (ps -A). A rig that read the real one would take whatever command line of this host holds
-## one of its ids for a run of its own, and another copy of this check for its own. So the ps
-## first on PATH answers the whole-host listing from the rig's own list, beside it, one
-## `<pid> <command line>` line a process, and hands every other call to the real ps.
-mkdir -p "$rigTmp/bin"
+## THE RIG'S OWN PROCESS LIST: the ps first on PATH answers `ps -A` from ps.list, `<pid> <command line>` a line, so no host process reads as a rig run.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
@@ -63,8 +56,7 @@ PATH="$rigTmp/bin:$PATH"
 export PATH
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check could issue real requests"
 [ "$( command -v ps )" = "$rigTmp/bin/ps" ] || rigRefuse "the rig's own ps is not first on PATH, so this check would read the host's process list"
-## A served call is measured by its result: on a loaded machine it must not outlast its tool's window, or
-## be cut short by a message waiting in the session chat, and come back as a task handle instead.
+## A served call is measured by its result, never turned into a task handle by a loaded machine or a waiting chat message.
 MDAT_TOOL_TASK_SECONDS=900
 MDAT_TOOL_TASK_NO_MESSAGE=yes
 export MDAT_TOOL_TASK_SECONDS MDAT_TOOL_TASK_NO_MESSAGE
@@ -139,8 +131,7 @@ rigStart(){ ## scenario directory name, event-track configured (yes|no)
 	mkdir -p "$rigScenarioDir/ws/.local/.agents" "$rigScenarioDir/ws/IN" "$rigScenarioDir/ws/OUT" "$rigScenarioDir/home"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 	[ "$2" != "yes" ] || printf 'SLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
-	## The answering URIGOWNER is the human-owner's account. The rig workspace is held by one standing
-	## row, the granter's: the coordinator holds no write and grants none.
+	## URIGOWNER is the human-owner's account; the granter's standing row alone holds the rig workspace.
 	printf 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 	mkdir -p "$rigScenarioDir/ws/.local/agents"
 	printf '%s:ws:workspace:Edit(/%s/**)\n' "$rigGranter" "$rigScenarioDir/ws" > "$rigScenarioDir/ws/.local/agents/permissions.registry"
@@ -148,8 +139,7 @@ rigStart(){ ## scenario directory name, event-track configured (yes|no)
 	export RIG_CURL_LOG
 	: > "$RIG_CURL_LOG"
 	## Each scenario has its own empty HOME, so no row of the machine's $HOME/.agents/magic-team reaches the rig.
-	HOME="$rigScenarioDir/home"
-	export HOME
+	export HOME="$rigScenarioDir/home"
 }
 
 ## One served tool call with its session and launch values stated outright.

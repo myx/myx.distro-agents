@@ -210,8 +210,7 @@ AgentsWaitProbeSlack(){
 					[ ! -s "$probeOut.rendered.err" ] || LC_ALL=C awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$probeOut.rendered.err" >&2
 					return 2
 				fi
-				## A CACHE-ONLY WAIT NEVER READS SLACK ITSELF: a thread the cache does not hold yet is the comms thread's want, and this probe
-				## made no call of its own. It is not read until a round finds it served (rc 5), as a conversation is.
+				## A cache-only wait never reads Slack itself: a thread the cache does not hold yet is left to the comms thread, unread until a round finds it served (rc 5).
 				[ "$probeCached" != "1" ] || [ "${MDAT_COMMS_CACHE_ONLY:-}" != "true" ] || [ "${MDAT_COMMS_CACHE_PULLER:-}" = "true" ] || return 5
 			;;
 		esac
@@ -424,8 +423,7 @@ AgentsWaitReadRendered(){ ## member, read target, thread|conversation, oldest (a
 			0) [ -n "${agentsWaitThreadUnchanged:-}" ] || AgentsWaitTrackingDropFile "$readMember" "$readOut" ; return 0 ;;
 			2) [ ! -s "$readOut.err" ] || LC_ALL=C awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$readOut.err" >&2 ; return 2 ;;
 		esac
-		## A CACHE-ONLY WAIT NEVER READS SLACK ITSELF (AgentsToolsCommsCacheSlackThread): a thread the cache does not hold yet is unread, its file
-		## left as it was for the comms thread to bring, and the caller keeps what it had (agentsWaitThreadUnchanged). A file still absent is unread too.
+		## A cache-only wait never reads Slack itself (AgentsToolsCommsCacheSlackThread): a thread the cache does not hold, its file absent or not, is unread and the caller keeps what it had.
 		if [ "${MDAT_COMMS_CACHE_ONLY:-}" = "true" ] && [ "${MDAT_COMMS_CACHE_PULLER:-}" != "true" ] ; then agentsWaitThreadUnchanged="yes" ; return 0 ; fi
 		readRc=0
 	fi

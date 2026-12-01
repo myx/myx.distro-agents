@@ -108,7 +108,7 @@ AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 				printf 'Image file (%s): it cannot be shown on this path, only through the served Read tool: %s\n' "$toolMime" "$toolPath" ; return 0
 			fi
 			imagePath="$toolPath"
-			toolBytes="$( wc -c < "$toolPath" | tr -d ' ' )"
+			toolBytes=$(( $( wc -c < "$toolPath" ) )) || toolBytes=0
 			## Shrunk only when over budget; sips -Z enlarges as readily as it shrinks, so the edge only halves from the real one.
 			if [ $(( ( toolBytes + 2 ) / 3 * 4 )) -gt "$harnessReadCap" ] && command -v sips >/dev/null 2>&1 ; then
 				imageEdge="$( sips -g pixelWidth -g pixelHeight "$toolPath" 2>/dev/null | LC_ALL=C awk '( $1 == "pixelWidth:" || $1 == "pixelHeight:" ) && $2 + 0 > edgeMax { edgeMax = $2 + 0 ; } END { print edgeMax + 0 ; }' )"
@@ -116,7 +116,7 @@ AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 					imageEdge=$(( imageEdge / 2 ))
 					sips -Z "$imageEdge" "$toolPath" --out "$harnessScratch/read.image" >/dev/null 2>&1 || break
 					imagePath="$harnessScratch/read.image"
-					toolBytes="$( wc -c < "$imagePath" | tr -d ' ' )"
+					toolBytes=$(( $( wc -c < "$imagePath" ) )) || toolBytes=0
 				done
 			fi
 			if [ $(( ( toolBytes + 2 ) / 3 * 4 )) -gt "$harnessReadCap" ] ; then
@@ -562,7 +562,7 @@ AgentsHarnessToolGlob(){
 		printf 'No files found\n' ; return 0
 	fi
 	## Capped and said so: a truncated list reads as the complete set of matches.
-	toolBytes="$( wc -c < "$harnessScratch/glob.out" | tr -d ' ' )"
+	toolBytes=$(( $( wc -c < "$harnessScratch/glob.out" ) )) || toolBytes=0
 	if [ "$toolBytes" -gt "$harnessReadCap" ] ; then
 		AgentsHarnessReadRange "$harnessScratch/glob.out" 1 "" "" "narrow the pattern or path to see the rest"
 	else
@@ -723,7 +723,7 @@ AgentsHarnessToolGrep(){ ## pattern, path, context, before, after, ignore_case, 
 		END { if ( keepCount > 0 && NR > skipCount + keepCount ) { printf "... head_limit reached: showed %d of %d lines or entries; continue with offset %d ...\n", keepCount, NR, skipCount + keepCount ; } ; }
 	' > "$harnessScratch/grep.out"
 	## Capped and said so: a truncated search reads as "there are no further matches".
-	toolBytes="$( wc -c < "$harnessScratch/grep.out" | tr -d ' ' )"
+	toolBytes=$(( $( wc -c < "$harnessScratch/grep.out" ) )) || toolBytes=0
 	if [ "$toolBytes" -gt "$harnessReadCap" ] ; then
 		AgentsHarnessReadRange "$harnessScratch/grep.out" 1 "" "" "narrow the pattern or path to see the rest"
 	elif [ ! -s "$harnessScratch/grep.out" ] ; then

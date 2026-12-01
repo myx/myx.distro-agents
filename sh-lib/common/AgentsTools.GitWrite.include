@@ -242,10 +242,11 @@ AgentsToolsGitGuard(){ ## the arguments of git
 }
 
 AgentsToolsGitGuardMake(){ ## folder -- writes the guard `git` and its BASH_ENV file there; the same text is kept
-	local guardHere guardText guardTemp
+	local guardHere guardText guardTemp guardHad
 	guardHere="$( cd -P "${BASH_SOURCE[0]%/*}" 2> /dev/null && pwd -P )/${BASH_SOURCE[0]##*/}"
 	guardText='#!/usr/bin/env bash'$'\n'"[ -f \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include\" ] || MDLT_ORIGIN='${guardHere%/myx/myx.distro-agents/sh-lib/common/*}'"$'\n'". '$guardHere' || exit 1"$'\n''AgentsToolsGitGuard "$@"'
-	if [ "$( cat "$1/git" 2> /dev/null )" != "$guardText" ] || [ ! -x "$1/git" ] ; then
+	guardHad="" ; { IFS= read -r -d '' guardHad < "$1/git" ; } 2> /dev/null || :
+	if [ "$guardHad" != "$guardText"$'\n' ] || [ ! -x "$1/git" ] ; then
 		## The folder alone is made, never its parents: a guard folder stands only in a workspace's own existing .local/agents.
 		{ [ -d "$1" ] || mkdir "$1" ; } || return 1
 		guardTemp="$( mktemp "$1/git.XXXXXX" 2> /dev/null )" || return 1

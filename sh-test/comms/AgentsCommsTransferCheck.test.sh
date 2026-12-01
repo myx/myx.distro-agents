@@ -242,7 +242,7 @@ sleep 1 ; printf '20261110T101000000Z-00000CA01\n' > "$rigStore/$rigDmName/.inge
 rigCountBefore="$( rigItemCount "$rigReader" )"
 rigPointerBefore="$( cat "$( rigPointerFile "$rigReader" )" )"
 rigMode=just-agents ; rigSweep ; rigRcNoData=$? ; rigMode=""
-rigAssert "the sweep ran, and said nothing" "$rigRcNoData $( LC_ALL=C grep -c . "$rigScn/pass.err" )" "0 0"
+rigAssert "the sweep ran, and said nothing" "$rigRcNoData $( LC_ALL=C awk '/./ { errorLines++ ; } END { print errorLines + 0 ; }' "$rigScn/pass.err" )" "0 0"
 rigAssert "no item was written" "$( rigItemCount "$rigReader" )" "$rigCountBefore"
 rigAssert "and the pointer is as it was" "$( cat "$( rigPointerFile "$rigReader" )" )" "$rigPointerBefore"
 
@@ -256,7 +256,7 @@ rm -f "$rigScn/gates"
 rigSweep
 rigAssert "the sweep ran" "$?" 0
 rigAssert "control: the sweep's list names both readers" "$( LC_ALL=C awk -F'\t' 'NF { print $1 ; }' "$rigPointerDir/sources.txt" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "$rigReader $rigOther "
-rigAssert "the gate was asked once" "$( LC_ALL=C grep -c . "$rigScn/gates" 2> /dev/null | LC_ALL=C tr -d ' ' )" 1
+rigAssert "the gate was asked once" "$( LC_ALL=C awk '/./ { gateCount++ ; } END { print gateCount + 0 ; }' "$rigScn/gates" 2> /dev/null )" 1
 
 echo "-- 14. the team's own post is not handed over, whatever it tags; a person's, a contact's and another bot's are --"
 printf '1793600000 %s\n' "$rigBotId" > "$rigStore/.user-id-rig-bot.txt"

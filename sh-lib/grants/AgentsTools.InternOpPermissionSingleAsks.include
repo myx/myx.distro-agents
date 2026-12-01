@@ -41,6 +41,7 @@ type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 		local singleItem singleWords singleFile singleHas singleFound=""
 		singleItem="$( AgentsToolsDecisionsItemFromRef "$singleTaskRef" "$singleSession" 2> /dev/null )" || singleItem=""
 		singleWords="$( AgentsToolsDecisionsNorm "$singleTaskRef" )"
+		type AgentsToolsPendingStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 		while IFS= read -r singleFile ; do
 			[ -n "$singleFile" ] && [ -f "$singleFile" ] || continue
 			[ "$( AgentsToolsPermissionField "$singleFile" owner )" = "$singleMember" ] && [ "$( AgentsToolsPermissionField "$singleFile" status )" = "reply-received" ] || continue
@@ -65,7 +66,7 @@ type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 		## An answer closes its record, and a closed record is retained in pending/closed/
 		## (retention, T9): both stores are read, or a request he has answered is counted only
 		## until it is closed, and the one after it is posted as if it were the first.
-		done <<< "$( LC_ALL=C grep -l -x -F -- "session-id: $singleSession" "$MMDAPP/.local/agents/pending"/*.md "$MMDAPP/.local/agents/pending/closed"/*.md 2> /dev/null )"
+		done <<< "$( AgentsToolsPendingStoreKeyFiles "session-id: $singleSession" )"
 		singleFound="$( printf '%s' "$singleFound" | LC_ALL=C sort | LC_ALL=C cut -f2- )"
 		singleHas="$( printf '%s\n' "$singleFound" | LC_ALL=C grep -c . || : )"
 		printf 'SINGLE-ASKS: %s %s %s\n' "$( [ "$singleHas" -ge "$agentsPermissionSingleAsks" ] && printf 'stop' || printf 'go' )" "$singleHas" "$agentsPermissionSingleAsks"

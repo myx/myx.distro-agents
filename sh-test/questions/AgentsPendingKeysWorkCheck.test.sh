@@ -6,6 +6,7 @@
 ##   3. A RECORD ADDED moves the store, and the next look names it.
 ##   4. A RECORD THAT LANDS DURING A WALK is named by the next look: the list that walk kept is not trusted.
 ##   5. `has` over a list longer than a pipe holds, matched on its first row, reads its producer to the end: no write error.
+##   6. `values` names each value a header field holds, once each; the same field in a body is no header.
 ## Red before the change: 1 and 2 count a stat a look, and 5 reports a write into a closed pipe.
 ## Offline: a rig workspace of this check alone; nothing is requested.
 set -u
@@ -15,7 +16,8 @@ rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPkg/sh-lib/questions/AgentsTools.PendingPaths.include" ] || rigRefuse "the include of the kept keys is not in the package"
+rigLib="$( LC_ALL=C grep -l '^AgentsToolsPendingKeys()' "$rigPkg"/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$rigLib" ] || rigRefuse "no include of the package defines AgentsToolsPendingKeys"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPendingKeysWorkCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -44,10 +46,10 @@ rigRecord(){ ## id, question ts, thread ts
 rigLook(){ ## has|ids, line... -- its answer, then `rc=<rc>`; the calls it made are in calls, its stderr in look.err
 	: > "$rigTmp/calls"
 	( cd "$rigTmp/ws" && env PATH="$rigTmp/bin:$PATH" MMDAPP="$rigTmp/ws" bash -c 'trap "" PIPE
-		. "$1/sh-lib/questions/AgentsTools.PendingPaths.include" || exit 9
-		shift ; AgentsToolsPendingKeys "$@" ; printf "rc=%s\n" "$?"' rig "$rigPkg" "$@" ) 2> "$rigTmp/look.err" | LC_ALL=C tr '\n' ' '
+		. "$1" || exit 9
+		shift ; AgentsToolsPendingKeys "$@" ; printf "rc=%s\n" "$?"' rig "$rigLib" "$@" ) 2> "$rigTmp/look.err" | LC_ALL=C tr '\n' ' '
 }
-rigCalls(){ LC_ALL=C awk '{ n[$1]++ ; } END { printf "stat=%d date=%d grep=%d awk=%d", n["stat"], n["date"], n["grep"], n["awk"] ; }' "$rigTmp/calls" ; }
+rigCalls(){ LC_ALL=C awk '{ callCount[$1]++ ; } END { printf "stat=%d date=%d grep=%d awk=%d", callCount["stat"], callCount["date"], callCount["grep"], callCount["awk"] ; }' "$rigTmp/calls" ; }
 
 echo "-- 1. control: ids and has answer from a walk, which asks no stat or date --"
 rigRecord ask-a 1700000001.000001 1700000000.000001
@@ -81,7 +83,13 @@ while [ "$rigAt" -lt 2000 ] ; do
 done
 rigAssert "control: the records hold more than a pipe does" "$( [ "$( cat "$rigStore"/*.md | LC_ALL=C wc -c | LC_ALL=C tr -d ' ' )" -gt 131072 ] && echo longer )" longer
 rigAssert "has of the first row's line is 0" "$( rigLook has 'question-ts: 1700001000.100000' )" "rc=0 "
-rigAssert "and no write error is reported" "$( LC_ALL=C grep -c -i 'write error\|broken pipe' "$rigTmp/look.err" )" 0
+rigAssert "and no write error is reported" "$( LC_ALL=C awk 'tolower( $0 ) ~ /write error|broken pipe/ { errorCount++ ; } END { print errorCount + 0 ; }' "$rigTmp/look.err" )" 0
+
+echo "-- 6. values: each value of a header field, once each --"
+printf -- '---\nstatus: reply-pending\nsession-id: rig-one\n---\n\nsession-id: rig-body\n' > "$rigStore/ask-v1.md"
+printf -- '---\nstatus: reply-pending\nsession-id: rig-one\n---\n' > "$rigStore/ask-v2.md"
+printf -- '---\nstatus: reply-pending\nsession-id: rig-two\n---\n' > "$rigStore/ask-v3.md"
+rigAssert "the sessions of the open records, once each, and never a body line" "$( rigLook values 'session-id: ' )" "rig-one rig-two rc=0 "
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ PENDING KEYS WORK CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

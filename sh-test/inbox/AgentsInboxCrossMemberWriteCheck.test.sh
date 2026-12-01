@@ -11,6 +11,8 @@
 ##      nothing is written for it
 ##   4. the caller's own member-set view is not a gate: the same member is unknown to it and the
 ##      write still lands
+##   5. a member writes to another member directly only as the reply to an item from it heard within a day
+##      in its own inbox; otherwise the coordinator takes it
 ## Rig: ws-a is where every call runs, ws-b is the workspace whose member view a session carries as
 ## its root, ws-c is where the members written to are set up. Offline; no remote.
 set -u
@@ -118,6 +120,24 @@ rigAssert "control: the member written to is unknown to the root the session car
 rigAssert "control: and it is unknown to the caller's own view as well" \
 	"$( [ -d "$rigViewA/magic-coordinator" ] && printf known || printf unknown )" unknown
 rigAssert "the write above landed all the same" "$( rigIn inquiry-20261104T0900Z-rig-cross.md magic-coordinator )" yes
+
+echo "-- 5. a member writes to a member directly only as the reply to its own inquiry --"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the owner writers are missing from the package"
+rigToday="$( date -u +%Y%m%dT%H%MZ )"
+rigOp rig-elsewhere --upsert-inbox-inquiry rig-there "inquiry-$rigToday-rig-unasked.md" --from-file "$rigTmp/inq.md"
+rigAssert "with nothing from the target in the sender's inbox, the coordinator takes the inquiry" \
+	"$rigRc $( rigIn "inquiry-$rigToday-rig-unasked.md" magic-coordinator ) $( rigIn "inquiry-$rigToday-rig-unasked.md" )" "0 yes no"
+printf -- '---\ntype: note\n---\n\nRIG-FROM-THERE\n' | rigOwnerWs="$rigWsA" rigOwnerMember=rig-there rigOwnerInboxPut rig-elsewhere "note-$rigToday-rig-from-there.md" \
+	|| rigRefuse "the item from rig-there could not be put in the inbox of rig-elsewhere"
+rigOp rig-elsewhere --upsert-inbox-inquiry rig-there "inquiry-$rigToday-rig-reply.md" --from-file "$rigTmp/inq.md"
+rigAssert "with an item from the target stamped today, the inquiry is the reply and goes to it directly" \
+	"$rigRc $( rigIn "inquiry-$rigToday-rig-reply.md" ) $( rigIn "inquiry-$rigToday-rig-reply.md" magic-coordinator )" "0 yes no"
+## An item name carries no reliable stamp (older names are dated otherwise, or not at all), so the file's own time decides.
+printf -- '---\ntype: note\n---\n\nRIG-UNDATED-NAME\n' | rigOwnerWs="$rigWsA" rigOwnerMember=rig-there rigOwnerInboxPut rig-here note-rig-undated-from-there.md \
+	|| rigRefuse "the item from rig-there could not be put in the inbox of rig-here"
+rigOp rig-here --upsert-inbox-inquiry rig-there "inquiry-$rigToday-rig-undated-reply.md" --from-file "$rigTmp/inq.md"
+rigAssert "an item heard within a day counts by the file's own time, whatever its name carries" \
+	"$rigRc $( rigIn "inquiry-$rigToday-rig-undated-reply.md" ) $( rigIn "inquiry-$rigToday-rig-undated-reply.md" magic-coordinator )" "0 yes no"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INBOX CROSS-MEMBER WRITE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

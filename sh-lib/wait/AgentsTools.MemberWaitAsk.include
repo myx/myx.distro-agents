@@ -83,7 +83,7 @@ AgentsWaitProbeAsk(){
 	local probeMember="$1" probeTarget="$2" probeOut="$4" probeRecord probeLine
 	local probeStatus="" probeChannel="" probeTs="" probeThreadTs="" probeAddressees="" probeFollow=""
 	local probeAsking="" probeRevision="" probeKind="" probeSelect="" probeIdentity=""
-	local probeBySession="" probeByOperation="" probeUnread="" probeContactMember="" probeReadMember="" probeUnseen="" probeWant="" probeSkipped="" probeMarkIdentity="" probeMarkReader="" probeMarkThread="" probeMarkAt=""
+	local probeBySession="" probeByOperation="" probeUnread="" probeContactMember="" probeReadMember="" probeUnseen="" probeWant="" probeSkipped="" probeMarkIdentity="" probeMarkReader="" probeMarkThread="" probeMarkAt="" probeWho=""
 	probeRecord="$( AgentsWaitAskRecord "$probeTarget" )"
 	[ -f "$probeRecord" ] || return 2
 	while IFS= read -r probeLine ; do
@@ -149,8 +149,9 @@ AgentsWaitProbeAsk(){
 		fi
 		## The first refusal is said once in the wait's result and kept beside the record. A refusal again, of an open ask after the hour, only moves the mark; a read that now succeeds takes it away.
 		if [ -n "$probeUnread" ] ; then
+			probeWho="the team bot" ; [ "$probeIdentity" = "bot" ] || probeWho="$probeReadMember's own account and the team bot"
 			if [ -z "$probeSkipped" ] && [ "$probeUnread" != "5" ] && [ -f "$probeRecord" ] \
-				&& AgentsWaitRefusedSay "$( [ "$probeUnseen" = "$probeWant" ] || printf '%s' "$probeOut" )" "$probeReadMember" "$probeChannel:$probeThreadTs" "$( [ "$probeIdentity" = "bot" ] && printf 'the team bot' || printf "%s's own account and the team bot" "$probeReadMember" )" "the open ask $probeTarget" \
+				&& AgentsWaitRefusedSay "$( [ "$probeUnseen" = "$probeWant" ] || printf '%s' "$probeOut" )" "$probeReadMember" "$probeChannel:$probeThreadTs" "$probeWho" "the open ask $probeTarget" \
 					"$( [ "$probeStatus" = "reply-pending" ] && printf 'it is looked at again once an hour, since a person may answer there' || printf 'it is not read again' )" \
 					"$probeOut.err" "$probeOut.rendered.err" "$probeOut.root.err" "$probeOut.root.rendered.err" ; then
 				printf '%s %s\n' "$probeWant" "${agentsWaitRoundNow:-$( date +%s )}" > "${probeRecord%.md}.unseen" 2> /dev/null || :

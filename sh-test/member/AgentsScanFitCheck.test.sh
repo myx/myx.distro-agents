@@ -32,7 +32,7 @@ rigLivePids=""
 trap 'rigProcSignalWithChildren TERM $rigLivePids ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigData="$rigTmp/data"
 rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
-mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigWs/.local/.agents" "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/schedule/duty" "$rigData/board" "$rigData/inboxes/keeper-rig/incoming" "$rigData/inboxes/magic-coordinator/incoming"
+mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigWs/.local/.agents" "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/schedule/duty"
 for rigMember in magic-coordinator keeper-rig magic-rig ; do
 	mkdir -p "$rigTmp/skills/$rigMember"
 	printf 'rig\n' > "$rigTmp/skills/$rigMember/$rigMember.basic.md" ; printf 'rig\n' > "$rigTmp/skills/$rigMember/$rigMember.armed.md"
@@ -41,6 +41,10 @@ mkdir -p "$rigTmp/skills/human-owner" && printf -- '---\nstatus: reference-only\
 cp "$rigTest/check-fixtures/work-duty.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+. "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills" rigOwnerOrigin="$rigOrigin"
+rigOwnerInboxReady keeper-rig || rigRefuse "the inbox of keeper-rig could not be made ready"
+rigOwnerInboxReady magic-coordinator || rigRefuse "the inbox of magic-coordinator could not be made ready"
 
 rigPassCount=0
 rigFailCount=0
@@ -89,8 +93,7 @@ run-process: $livePid $liveBegan
 "
 }
 rigItem(){ ## state, item name, header lines (each ending in a newline), body
-	mkdir -p "$rigData/board/$1"
-	printf -- '---\n%s---\n\n%s\n' "$3" "$4" > "$rigData/board/$1/$2.md"
+	printf -- '---\n%s---\n\n%s\n' "$3" "$4" | rigOwnerBoardPut "$1" "$2.md" || rigRefuse "the board item $1/$2 could not be written"
 }
 rigDecided(){ ## title, the Decisions lines
 	printf '# %s\n\n## Decisions\n\n%s' "$1" "$2"
@@ -161,13 +164,11 @@ rigItem blocked task-20261123T0300Z-rig-blocked "type: task
 owner: magic-developer
 recheck-date: 2099-01-01 00:00 +0000
 " '# Rig blocked item'
-. "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills" rigOwnerOrigin="$rigOrigin"
 printf -- '---\ndocument-contract: vault-item.epic-blueprint\ntype: epic-blueprint\nfrom: magic-coordinator\ndate: 2026-11-18 00:00 +0200\n---\n# The rig fit epic\n\nSource: `rig.sketch.md`.\n\nBuilders: magic-developer.\n\n## Decisions\n\n- One rule holds.\n\n---\n\n## S1 - The rig feature\n\nOwner: magic-developer. State: open.\n\n1. One outcome. Owner: magic-developer.\n\n## Done\n\n' | rigOwnerVaultPut "$rigEpicName.md" || rigRefuse "the vault epic could not be written"
 
 ## The inbox of the member: three notes (two of them written before the scan its kept view stands for, one after) and an inquiry.
 rigNote(){ ## file name, first body line, tail marker
-	printf -- '---\ntype: note\nfrom: keeper-src\ndate: 2026-10-19 01:00 +0000\n---\n\n%s\nbody two %s\nbody three %s\n' "$2" "$3" "$3" > "$rigData/inboxes/keeper-rig/incoming/$1"
+	printf -- '---\ntype: note\nfrom: keeper-src\ndate: 2026-10-19 01:00 +0000\n---\n\n%s\nbody two %s\nbody three %s\n' "$2" "$3" "$3" | rigOwnerInboxPut keeper-rig "$1" || rigRefuse "the note $1 could not be written"
 }
 rigNote note-20261019T0100Z-rig-old1.md 'OLD1 FIRST LINE' OLD1-TAIL
 rigNote note-20261019T0200Z-rig-old2.md 'OLD2 FIRST LINE' OLD2-TAIL
@@ -178,7 +179,7 @@ mkdir -p "$rigWs/.local/agents/sessions/rig-session" "$rigWs/.local/agents/sessi
 printf 'the view the session was last given\n' > "$rigKept"
 touch -t 202610150000 "$rigKept"
 rigNote note-20261120T0300Z-rig-new.md 'NEW FIRST LINE' NEW-TAIL
-printf -- '---\ntype: inquiry\nfrom: magic-coordinator\ndate: 2026-11-20 03:00 +0000\n---\n\nINQUIRY-FIRST-LINE\nINQUIRY-TAIL\n' > "$rigData/inboxes/keeper-rig/incoming/inquiry-20261120T0310Z-rig-inq.md"
+printf -- '---\ntype: inquiry\nfrom: magic-coordinator\ndate: 2026-11-20 03:00 +0000\n---\n\nINQUIRY-FIRST-LINE\nINQUIRY-TAIL\n' | rigOwnerInboxPut keeper-rig inquiry-20261120T0310Z-rig-inq.md || rigRefuse "the inquiry could not be written"
 
 ## Slack: a plain team-channel message, one naming another member, one tagging the member.
 rigNow="$( date +%s )"

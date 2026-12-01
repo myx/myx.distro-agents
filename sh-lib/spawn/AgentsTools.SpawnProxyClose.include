@@ -279,6 +279,17 @@ AgentsToolsSpawnProxyRunRecord(){ ## pid of the console process just started
 	return 0
 }
 
+## Whether the record at a path is still the record of the run this shell supervises: its `spawn-id:` is the id the run was started under (spawnRunId of a
+## joined leg, else the spawn's own id), read from the proxy that calls this. A joined leg is started under its session's id, so a later leg of the same duty
+## writes the same file again: the earlier leg's shell then resumes nothing and closes nothing there, and leaves the record to that leg. rc 0 it is its own, or
+## it names no id to compare; rc 1 it is another leg's.
+AgentsToolsSpawnProxyRecordOwn(){ ## tracking file
+	local ownRun="${spawnRunId:-${MDAT_SPAWN_SESSION_ID:-}}" ownRecorded
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	ownRecorded="$( AgentsToolsFrontmatterKey "$1" spawn-id )"
+	[ -z "$ownRun" ] || [ -z "$ownRecorded" ] || [ "$ownRecorded" = "$ownRun" ]
+}
+
 ## Closes the session tracking file by updating its frontmatter, through this
 ## package's own header writer -- nothing here parses or re-emits frontmatter of its
 ## own. The headers ARE the state, so a close is a header update and never a rewrite
@@ -386,7 +397,8 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 ## finds it, and the question is never withdrawn over it. Only the rest are withdrawn, through the
 ## one withdraw an asker has (--settle-pending-reply --withdraw): the record closes as withdrawn,
 ## with the reason, and the person who was asked is told in the question's own thread by that same
-## operation. A readback, decision or permission is read here as the main loop's own pass reads
+## operation. A PERMISSION SET THAT NAMES A BOARD ITEM IS THE ITEM'S, NOT THE RUN'S: read here as the rest are,
+## it is not withdrawn when no answer stands, and stays open for the next run of the item (AgentsToolsPendingReplyOutlivesRun). A readback, decision or permission is read here as the main loop's own pass reads
 ## it, and never withdrawn unread: at the close of the run that asked, nobody else is left to
 ## read it, and the escalation read applies a verdict only from an account that may give it. THE ASKER IS READ FROM THE ASK: an ask carries the id of the run that asked it
 ## in `session-id`, which is that run's own spawn id (a run that founded its session has the two equal),
@@ -401,6 +413,7 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 	## (AgentsTools.PendingReplyCollect.include): the run that asked is gone either way.
 	local collectTyped=1
 	[ -f "${1:-}" ] || return 0
+	type AgentsToolsPendingReplyOutlivesRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	[ "$( AgentsToolsFrontmatterKey "$1" status )" = "spawn-started" ] || return 0
 	## The run's own id: its spawn-id, and for a record written without one the session it names,
@@ -451,9 +464,11 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 			;;
 			ALREADY-CLOSED) continue ;;
 			UNREADABLE)
-				[ -n "$askWarned" ] || { askWarned="yes" ; echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the thread of $askId could not be read, so it is withdrawn without knowing whether an answer stood in it" >&2 ; }
+				AgentsToolsPendingReplyOutlivesRun "$MMDAPP/.local/agents/pending/$askId.md" || [ -n "$askWarned" ] || { askWarned="yes" ; echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the thread of $askId could not be read, so it is withdrawn without knowing whether an answer stood in it" >&2 ; }
 			;;
 		esac
+		## No answer stands: a set of a board item stays open for the next run of that item.
+		! AgentsToolsPendingReplyOutlivesRun "$MMDAPP/.local/agents/pending/$askId.md" || continue
 		## The asker's own withdraw, done in the asker's name: the member that asked is what this
 		## call acts as, so the one gate every withdraw has sees the run that asked it and nobody else.
 		if type DistroAgentsTools > /dev/null 2>&1 ; then

@@ -551,7 +551,7 @@ case "$1" in
 			fi
 		fi
 
-		local h val mi handlerRc handlerOut boardHeldRows boardDecisionLines parkedOut parkedDate parkedEpoch
+		local h val mi handlerRc handlerOut boardHeldRows boardDecisionLines parkedLine parkedTitle parkedDate parkedEpoch parkedNow=""
 		## Each item's token totals, summed now over what sits under it, never stored
 		## (AgentsTools.SessionTokens.include); one read of the board for all of them.
 		local boardTokenRows=""
@@ -588,14 +588,17 @@ case "$1" in
 
 			## A PARKED ITEM WHOSE RECHECK-DATE IS DAYS AHEAD is one line: nothing about it is due, and the item is one --get-board-item away.
 			if [ "$state" = parked ] && [ -n "$boardParkedLineDays" ] ; then
-				parkedOut="$( LC_ALL=C awk -v title=1 -v cap=0 -v headers=recheck-date -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$f" )"
-				parkedDate="$( printf '%s\n' "$parkedOut" | LC_ALL=C sed -n 's/^recheck-date: //p' )"
+				parkedDate="" ; parkedTitle=""
+				while IFS= read -r parkedLine ; do
+					case "$parkedLine" in 'recheck-date: '*) parkedDate="${parkedLine#recheck-date: }" ;; 'title: '*) parkedTitle="${parkedLine#title: }" ;; esac
+				done <<< "$( LC_ALL=C awk -v title=1 -v cap=0 -v headers=recheck-date -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$f" )"
 				parkedEpoch="$( AgentsToolsBoardItemEpoch "$parkedDate" )"
 				case "$parkedEpoch" in
 					''|*[!0123456789]*) ;;
 					*)
-						if [ "$parkedEpoch" -gt "$(( $( date +%s ) + boardParkedLineDays * 86400 ))" ] ; then
-							printf -- '- %s/%s | %s | recheck-date %s\n' "$state" "$base" "$( printf '%s\n' "$parkedOut" | LC_ALL=C sed -n 's/^title: //p' )" "$parkedDate"
+						[ -n "$parkedNow" ] || parkedNow="$( date +%s )"
+						if [ "$parkedEpoch" -gt "$(( parkedNow + boardParkedLineDays * 86400 ))" ] ; then
+							printf -- '- %s/%s | %s | recheck-date %s\n' "$state" "$base" "$parkedTitle" "$parkedDate"
 							continue
 						fi
 					;;

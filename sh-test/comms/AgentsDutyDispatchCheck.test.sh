@@ -153,7 +153,7 @@ rigAssert "the store keeps the dispatch and the answer: 4 rows, 2 answered" \
 
 echo "-- 9. a stale bound outside 0-9 is refused in a UTF-8 locale, so a dispatch past the default bound is shown --"
 rigAssert "under a bound of U+2185 the default bound holds" \
-	"$( rigLocale=en_US.UTF-8 rigStale="$( printf '\342\206\205' )" rigStoreCall Print magic-coordinator < /dev/null "$(( $( date +%s ) + 7200 ))" | LC_ALL=C grep -c -e '^UNANSWERED DUTY DISPATCHES: ' )" "1"
+	"$( rigLocale=en_US.UTF-8 rigStale="$( printf '\342\206\205' )" rigStoreCall Print magic-coordinator < /dev/null "$(( $( date +%s ) + 7200 ))" | LC_ALL=C awk '/^UNANSWERED DUTY DISPATCHES: / { headingCount++ ; } END { print headingCount + 0 ; }' )" "1"
 
 printf '\n%d passed, %d failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

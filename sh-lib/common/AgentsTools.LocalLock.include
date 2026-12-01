@@ -20,16 +20,22 @@
 
 agentsLocalLockPath=""
 
-## The pid the lock at <path> names: its own text, or the target of the link an older
-## release made. Empty where it names nobody.
-AgentsToolsLocalLockHolder(){ ## lock path
-	if [ -L "$1" ] ; then readlink "$1" 2> /dev/null ; else cat "$1" 2> /dev/null ; fi
+## The pid the lock at <path> names, into the variable: its own text, read by the builtin, or the target
+## of the link an older release made. Empty where it names nobody.
+AgentsToolsLocalLockHolderInto(){ ## variable, lock path
+	local holderText=""
+	if [ -L "$2" ] ; then
+		holderText="$( readlink "$2" 2> /dev/null )" || holderText=""
+	else
+		{ IFS= read -r holderText ; } 2> /dev/null < "$2" || :
+	fi
+	printf -v "$1" '%s' "$holderText"
 }
 
 ## Takes the lock named <key>, polling up to <tries> times a second apart. rc 0 held,
 ## rc 1 not taken -- held by a live holder all along, or the lock area unusable.
 AgentsToolsLocalLockTake(){ ## key, tries (default 30), label for warnings
-	local lockKey="$1" lockTries="${2:-30}" lockLabel="${3:-$1}" lockTry=0 lockPid lockStale lockMoved lockClobber
+	local lockKey="$1" lockTries="${2:-30}" lockLabel="${3:-$1}" lockTry=0 lockPid lockStale lockMoved lockClobber lockHolderNow
 	agentsLocalLockPath=""
 	[ -n "${MMDAPP:-}" ] && [ -n "$lockKey" ] || return 1
 	case "$lockKey" in
@@ -51,7 +57,7 @@ AgentsToolsLocalLockTake(){ ## key, tries (default 30), label for warnings
 			return 0
 		fi
 		[ -z "$lockClobber" ] || set +C
-		lockPid="$( AgentsToolsLocalLockHolder "$agentsLocalLockPath" 2> /dev/null )" || lockPid=""
+		AgentsToolsLocalLockHolderInto lockPid "$agentsLocalLockPath"
 		if [ -n "$lockPid" ] && ! kill -0 "$lockPid" 2>/dev/null ; then
 			## Claimed by rename, so of two breakers only one moves it. The breaker that moved
 			## the dead lock takes the next pass free: the state it tested is gone, so the loop
@@ -60,7 +66,7 @@ AgentsToolsLocalLockTake(){ ## key, tries (default 30), label for warnings
 			## in subshells of one shell have one $$, and one would remove what the other just moved.
 			lockStale="$( mktemp "$agentsLocalLockPath.stale.XXXXXX" 2>/dev/null )" || { lockTry=$(( lockTry + 1 )) ; continue ; }
 			if mv "$agentsLocalLockPath" "$lockStale" 2>/dev/null ; then
-				lockMoved="$( AgentsToolsLocalLockHolder "$lockStale" 2> /dev/null )" || lockMoved=""
+				AgentsToolsLocalLockHolderInto lockMoved "$lockStale"
 				rm -f "$lockStale"
 				if [ "$lockMoved" = "$lockPid" ] ; then
 					printf 'WARNING: broke a stale lock on %s, held by pid %s which is gone\n' "$lockLabel" "$lockPid" >&2
@@ -69,8 +75,9 @@ AgentsToolsLocalLockTake(){ ## key, tries (default 30), label for warnings
 				## A fresh lock moved by mistake, taken between the read and the rename, is
 				## recreated for its holder -- `set -C` creates or fails, never overwrites.
 				if [ -n "$lockMoved" ] && ! ( set -C ; printf '%s' "$lockMoved" > "$agentsLocalLockPath" ) 2> /dev/null ; then
+					AgentsToolsLocalLockHolderInto lockHolderNow "$agentsLocalLockPath"
 					printf 'WARNING: LOCK_CONFLICT on %s: the lock of pid %s was moved while being broken and could not be restored, because pid %s holds it now -- both believe they hold it\n' \
-						"$lockLabel" "$lockMoved" "$( AgentsToolsLocalLockHolder "$agentsLocalLockPath" 2> /dev/null )" >&2
+						"$lockLabel" "$lockMoved" "$lockHolderNow" >&2
 				fi
 			else
 				## not moved: the name made for it goes

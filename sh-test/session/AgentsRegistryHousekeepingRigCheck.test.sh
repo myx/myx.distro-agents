@@ -7,11 +7,11 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigInclude" ] || rigRefuse "the include is not at the origin this workspace resolves: $rigInclude"
+rigInclude="$( LC_ALL=C grep -l '^AgentsToolsRegistryHousekeepingDue()' "$rigPackage"/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$rigInclude" ] || rigRefuse "no include of the package defines AgentsToolsRegistryHousekeepingDue"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRegistryHousekeepingRigCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -29,20 +29,24 @@ rigOrigin="$rigTmp/origin" rigWs="$rigTmp/ws" rigPlain="$rigTmp/plain.include"
 mkdir -p "$rigOrigin/myx/myx.distro-agents/sh-scripts" "$rigWs/.local/agents/spawned"
 printf '#!/usr/bin/env bash\nsleep 1\necho "pending-reply collect: rig"\n' > "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 ## The include with the rig rule cut out: what the call does where the workspace is no rig.
-LC_ALL=C grep -v -F -e '/.local/agents/scratch/sh-test/' "$rigInclude" > "$rigPlain" || rigRefuse "the include holds no line to cut"
-rigCollect(){ ## include -- one call of the housekeeping in the rig workspace, then what stands at its return and a few seconds after
-	local collectHere collectLater
+LC_ALL=C grep -q -F -e '/.local/agents/scratch/sh-test/' "$rigInclude" || rigRefuse "the include holds no line to cut"
+{ LC_ALL=C grep -v -F -e '/.local/agents/scratch/sh-test/' "$rigInclude" || : ; } > "$rigPlain"
+rigCollect(){ ## variable, include -- one call of the housekeeping in the rig workspace; the variable gets what stands at its return and a few seconds after
+	local collectHere collectLater collectRc=0
 	rm -f "$rigWs/.local/agents/pending-collect.last" "$rigWs/.local/agents/spawned/.housekeeping.txt"
 	( cd "$rigWs" && env -i PATH="$PATH" HOME="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" AGENTS_HOUSEKEEPING_PASS_RUNNING=1 \
-		bash -c '. "$1" && AgentsToolsRegistryHousekeepingDue' rig "$1" ) > /dev/null 2>&1 < /dev/null
+		bash -c '. "$1" || exit 9 ; AgentsToolsRegistryHousekeepingDue' rig "$2" ) > /dev/null 2>&1 < /dev/null || collectRc=$?
+	[ "$collectRc" -ne 9 ] || rigRefuse "the housekeeping include did not load: $2"
 	[ ! -e "$rigWs/.local/agents/pending-collect.last" ] && collectHere=absent || collectHere=present
 	sleep 3
 	[ ! -e "$rigWs/.local/agents/pending-collect.last" ] && collectLater=absent || collectLater=present
-	printf '%s %s' "$collectHere" "$collectLater"
+	printf -v "$1" '%s %s' "$collectHere" "$collectLater"
 }
 echo "-- 1. a rig under scratch/sh-test starts no detached collect --"
-rigAssert "control: where the workspace is no rig, the collect is detached (nothing at return) and writes the file after" "$( rigCollect "$rigPlain" )" "absent present"
-rigAssert "in a rig workspace under env -i, nothing is written at the return nor after it" "$( rigCollect "$rigInclude" )" "absent absent"
+rigCollect rigPlainSeen "$rigPlain"
+rigAssert "control: where the workspace is no rig, the collect is detached (nothing at return) and writes the file after" "$rigPlainSeen" "absent present"
+rigCollect rigRigSeen "$rigInclude"
+rigAssert "in a rig workspace under env -i, nothing is written at the return nor after it" "$rigRigSeen" "absent absent"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ REGISTRY HOUSEKEEPING RIG CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

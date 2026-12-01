@@ -138,8 +138,8 @@ AgentsToolsContactsTierAnswerWord(){ ## contact id, [scope]
 	local answeredFile answeredWord
 	[ -n "${MDAT_AUTHORITY_REQUEST:-}" ] || return 1
 	type AgentsToolsAuthorityField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
-	answeredFile="$( AgentsToolsPendingRecordPath "$MDAT_AUTHORITY_REQUEST" )" || answeredFile=""
-	[ -n "$answeredFile" ] || return 1
+	type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
+	AgentsToolsPendingRecordPathInto answeredFile "$MDAT_AUTHORITY_REQUEST" || return 1
 	[ "$( AgentsToolsAuthorityField "$answeredFile" request-of )" = "$1" ] || return 1
 	[ "$( AgentsToolsAuthorityField "$answeredFile" request-what )" = "the tier of the contact $1${2:+ for the scope $2}" ] || return 1
 	[ "$( AgentsToolsAuthorityField "$answeredFile" status )" = reply-received ] || return 1
@@ -173,9 +173,8 @@ AgentsToolsContactsTierApply(){ ## contact id, [--by <member>], [--scope <scope>
 	## HIS ANSWER IS SPENT ONCE IT HAS SET A TIER (S6.36): the mark is set on the request he answered, so a second run of this action, and any
 	## later call reading that request, finds it used and asks him afresh instead of standing as if he had just ruled. A closed record lives in
 	## pending/closed/, so its path is asked for rather than built here.
-	type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-	applySet="$( AgentsToolsPendingRecordPath "$MDAT_AUTHORITY_REQUEST" )" || applySet=""
-	[ -n "$applySet" ] || { echo "$MDSC_CMD: ⛔ ERROR: --intern-op-contact-tier-apply: the tier of $applyId was written, and the request $MDAT_AUTHORITY_REQUEST it came from is not found, so the answer could set a second tier" >&2 ; return 1 ; }
+	type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
+	AgentsToolsPendingRecordPathInto applySet "$MDAT_AUTHORITY_REQUEST" || { echo "$MDSC_CMD: ⛔ ERROR: --intern-op-contact-tier-apply: the tier of $applyId was written, and the request $MDAT_AUTHORITY_REQUEST it came from is not found, so the answer could set a second tier" >&2 ; return 1 ; }
 	type AgentsToolsAuthorityFieldSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
 	AgentsToolsAuthorityFieldSet "$applySet" acted-at "$( date +"%Y-%m-%d %H:%M %z" )" || { echo "$MDSC_CMD: ⛔ ERROR: --intern-op-contact-tier-apply: the tier of $applyId was written, and the answer it came from could not be marked as used, so it could set a second tier" >&2 ; return 1 ; }
 	return 0

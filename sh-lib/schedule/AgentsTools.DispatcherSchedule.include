@@ -843,7 +843,7 @@ AgentsToolsScheduleStartBlocked(){ ## key
 }
 
 AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
-	local spawnKey="$1" spawnStore="$MMDAPP/.local/agents/schedule/starting" spawnDutySession="" spawnDutyFile="" spawnDayFirst="" spawnKeptRoot="" spawnKeptStore="" spawnDutyHeld=no spawnDutyRecord spawnDutyGiven spawnStartItem=""
+	local spawnKey="$1" spawnStore="$MMDAPP/.local/agents/schedule/starting" spawnDutySession="" spawnDutyFile="" spawnDayFirst="" spawnKeptRoot="" spawnKeptStore="" spawnDutyHeld=no spawnDutyRecord spawnDutyRun spawnDutyGiven spawnStartItem=""
 	shift
 	## A pending item's start names its item, so the spawner gives the run that item whole (MDAT_SPAWN_START_ITEM); no other key has one.
 	case "$spawnKey" in pending.?*) spawnStartItem="${spawnKey#pending.}.md" ;; esac
@@ -855,6 +855,17 @@ AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
 			spawnDutyFile="$MMDAPP/.local/agents/schedule/duty-session/${spawnKey#work-duty.}"
 			[ ! -s "$spawnDutyFile" ] || IFS= read -r spawnDutySession < "$spawnDutyFile" || spawnDutySession=""
 			case "$spawnDutySession" in ''|*[!A-Za-z0-9._-]*) spawnDutySession="" ;; esac
+			## A RUN OF THE KEPT SESSION THAT STILL RUNS IS THE DUTY, whatever its record says: no second one is started beside it. Its process is asked
+			## (AgentsToolsSpawnRuns), so a record closed or written over by another run's end hides no live run from this start.
+			if [ -n "$spawnDutySession" ] ; then
+				type AgentsToolsSpawnRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+				type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
+				while IFS= read -r spawnDutyRecord ; do
+					[ -n "$spawnDutyRecord" ] || continue
+					spawnDutyRun="${spawnDutyRecord##*/}"
+					! AgentsToolsSpawnRuns "${spawnDutyRun%.spawn.md}" "$spawnDutyRecord" || return 1
+				done <<< "$( AgentsToolsSpawnedSessionRecords "$spawnDutySession" own )"
+			fi
 			## A kept session on another team data is no duty of this rig: its id is dropped, and the start makes a session of its own (S12.19).
 			type AgentsSessionDataRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include"
 			AgentsSessionDataRootInto spawnKeptRoot "$spawnDutySession"
@@ -2155,8 +2166,8 @@ AgentsToolsScheduleWorkDuty(){
 				## The team's own accounts are the bot's and every member's but the human-owner's, read once a pass off the identity directory, as the Wait reads them.
 				if [ -z "$dutyItemTeam" ] && [ -n "$dutyItemAuthor" ] ; then
 					if [ -z "$dutyTeamIds" ] ; then
-						type AgentsSlackIdentityOwnIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
-						dutyTeamIds=" $( AgentsSlackIdentityOwnIds | LC_ALL=C grep -v -x -F -- "$( AgentsSlackIdentityId human-owner )" | LC_ALL=C tr '\n' ' ' ) "
+						type AgentsSlackIdentityOwnIdsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
+						AgentsSlackIdentityOwnIdsInto dutyTeamIds --not-owner
 					fi
 					case "$dutyTeamIds" in *" $dutyItemAuthor "*) dutyItemTeam=yes ;; esac
 				fi
@@ -2180,10 +2191,10 @@ AgentsToolsScheduleWorkDuty(){
 						echo "work-duty: ${dutyItem##*/} of $dutyMember stands in the thread of an open question, $dutyItemId, so an older message is read" >&2
 						continue
 					fi
-					type AgentsToolsSpawnedThreadSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
+					type AgentsToolsSpawnedThreadSessionInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 					dutyKeptSession=""
 					[ ! -s "$MMDAPP/.local/agents/schedule/duty-session/$dutyMember" ] || IFS= read -r dutyKeptSession < "$MMDAPP/.local/agents/schedule/duty-session/$dutyMember" || :
-					if dutyItemSession="$( AgentsToolsSpawnedThreadSession "$dutyItemId" )" && [ "$dutyItemSession" != "$dutyKeptSession" ] ; then
+					if AgentsToolsSpawnedThreadSessionInto dutyItemSession "$dutyItemId" && [ "$dutyItemSession" != "$dutyKeptSession" ] ; then
 						echo "work-duty: ${dutyItem##*/} of $dutyMember stands in the thread of session $dutyItemSession, $dutyItemId, so an older message is read" >&2
 						continue
 					fi

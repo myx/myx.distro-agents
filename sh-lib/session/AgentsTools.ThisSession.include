@@ -470,10 +470,11 @@ AgentsToolsThisSessionStateLine(){ ## the operation's arguments: the line, as on
 ## rc 0 when a routine is a single-participant one: its kind is standalone, it has one executor (not the whole team) and no invitee.
 ## The validator holds the same shape for a routine that allows the checkpoint operations (AgentsToolsDocValidate).
 AgentsToolsThisSessionSingleParticipant(){ ## routine file path
-	local singleFm singleExecutors singleInvitees
+	local singleFm singleExecutors singleInvitees singleKindPath
 	type AgentsToolsSpawnRoutineKindOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 	[ "$( AgentsToolsSpawnRoutineKindOwn "$1" )" = "standalone" ] || return 1
-	singleFm="$( AgentsToolsSpawnRoutineFrontmatter "$1" "$( AgentsToolsSpawnRoutineKindPath "$1" )" )"
+	AgentsToolsSpawnRoutineKindPathInto singleKindPath "$1"
+	singleFm="$( AgentsToolsSpawnRoutineFrontmatter "$1" "$singleKindPath" )"
 	singleExecutors="$( printf '%s\n' "$singleFm" | LC_ALL=C sed -n 's/^executors: //p' | head -1 )"
 	singleInvitees="$( printf '%s\n' "$singleFm" | LC_ALL=C sed -n 's/^invitees: //p' | head -1 )"
 	case "$singleExecutors" in

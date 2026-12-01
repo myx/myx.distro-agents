@@ -52,7 +52,7 @@ rigAssert "an empty body"                        "$( cat "$rigTmp/rig.rc" ):$( L
 rigOp --magic-section-upsert "$rigMagic" --text x > /dev/null
 rigAssert "no --section"                         "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'syntax is' "$rigTmp/rig.err" )" "1:1"
 rigOp --magic-section-upsert "$rigMagic" --section 'rig project' --text x > /dev/null
-rigAssert "a heading the file holds as its level-1 title is refused, never added as a second section" "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'level-1 heading' "$rigTmp/rig.err" )" "1:1"
+rigAssert "a heading the file holds as its level-1 title is refused, never added as a second section" "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C awk '/level-1 heading/ { refusalCount++ ; } END { print refusalCount + 0 ; }' "$rigTmp/rig.err" )" "1:1"
 rigAssert "and the file is as it was"            "$( [ "$( cat "$rigMagic" )" = "$rigBefore" ] && printf same || printf changed )" same
 rigAssert "no temp is left beside it"            "$( ls "$rigTmp/proj" | LC_ALL=C tr '\n' ' ' )" "MAGIC.md "
 

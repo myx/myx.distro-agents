@@ -323,6 +323,8 @@ rigStale2(){
 		printf '%s.md ask rig-asker-one-%s magic-tester reply-pending reply_from_human-owner slack:human-owner\n' "$rigA3" "$$"
 		printf '22222222-0000-0000-0000-00000000gone.md ask rig-asker-gone magic-tester reply-pending - -\n'
 	} > "$rigReg2"
+	## Older than the store, as a rebuild before the store changed leaves it: a registry newer than the store is read as current.
+	touch -t 202001010000 "$rigReg2" || rigRefuse "the stale registry could not be dated back"
 }
 rigStale2
 rigOp2 list2 --read-pending-reply --team-member magic-tester
@@ -333,8 +335,10 @@ rigAssert "a row of a record the store no longer has is gone" "$( LC_ALL=C grep 
 rigAssert "the board item that waits is a row, the data root being the operation's own" "$( rigRegRow2 task-rig-blocked.md | LC_ALL=C awk '{ print $2 ":" $3 ; }' )" "board-item:s-rig-board"
 rigRows2 > "$rigTmp/rows2.want"
 rigAssert "the file is, byte for byte, what the one rebuild writes: every row of the store, and nothing else" "$( cmp -s "$rigReg2" "$rigTmp/rows2.want" && echo same || echo differs ):$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigReg2" )" "same:4"
+rigRowsInclude="$( LC_ALL=C grep -l '^AgentsToolsRegistryPendingRepliesCurrent()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$rigRowsInclude" ] || rigRefuse "no include of the package defines AgentsToolsRegistryPendingRepliesCurrent"
 rigAssert "the read rebuilds through the one rebuild function and writes no registry itself" \
-	"$( LC_ALL=C grep -q 'AgentsToolsRegistryPendingRepliesRebuild' "$rigReadInclude" && echo calls-it || echo never ):$( LC_ALL=C grep -c 'AgentsToolsRegistryWrite' "$rigReadInclude" )" "calls-it:0"
+	"$( LC_ALL=C grep -q 'AgentsToolsRegistryPendingRepliesCurrent' "$rigReadInclude" && LC_ALL=C awk '/^AgentsToolsRegistryPendingRepliesCurrent\(\)/ { inFn = 1 ; } inFn && /AgentsToolsRegistryPendingRepliesRebuild/ { found = 1 ; } inFn && /^}/ { exit ; } END { exit ! found ; }' "$rigRowsInclude" && echo calls-it || echo never ):$( LC_ALL=C grep -c 'AgentsToolsRegistryWrite' "$rigReadInclude" )" "calls-it:0"
 rigAssert "no temp file of the rebuild is left"       "$( ls "$rigAgents2" | LC_ALL=C grep -c '^pending-replies\.registry\.' )" 0
 ## The list prints what it printed before: the two open ones, each field in its place, and the count.
 {
@@ -477,7 +481,8 @@ rigStoreBefore="$( cat "$rigStore2"/*.md | cksum )"
 rigOp2 askers2 --read-pending-reply --team-member magic-tester
 rigAssert "once its process is gone the next read says so" "$( rigAskerOf askers2 1 ):$( rigAskerOf askers2 4 )" "no-process:running"
 rigAssert "and the read closed, withdrew and marked nothing: every record is as it was" "$( cat "$rigStore2"/*.md | cksum )" "$rigStoreBefore"
-## The registry cannot be written: the list still stands, read from the records, and says that it measured no asker.
+## The registry cannot be written when a record changed: the list still stands, read from the records, and says that it measured no asker.
+touch "$rigStore2" || rigRefuse "the store could not be marked changed"
 chmod a-w "$rigAgents2"
 rigOp2 askers3 --read-pending-reply --team-member magic-tester
 chmod u+w "$rigAgents2"

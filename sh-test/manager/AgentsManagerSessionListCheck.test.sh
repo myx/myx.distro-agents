@@ -510,8 +510,7 @@ rigTokRun tok-done done-b spawn-failed '2026-10-03 09:01 +0300' '2026-10-03 09:3
 rigTokRun tok-part tok-part spawn-succeeded '2026-10-02 09:00 +0300' '2026-10-02 09:40 +0300' '9 9 9 9'
 rigTokRun tok-part part-b spawn-succeeded '2026-10-02 09:01 +0300' '2026-10-02 09:30 +0300' '12 x 3 4'
 rigTokRun tok-part part-c spawn-succeeded '2026-10-02 09:02 +0300' '2026-10-02 09:20 +0300' ''
-## The running sum is kept under the session's id: a session whose one run has another id keeps it there alone; one whose run
-## keeps a sum of its own beside it adds the two; one whose run has the session's own id keeps one.
+## The running sum is kept under the session's id: a run with another id adds a sum of its own, and a run with the session's id counts once.
 rigTokRun tok-side side-run spawn-succeeded '2026-10-01 09:00 +0300' '2026-10-01 09:30 +0300' ''
 mkdir -p "$rigStores/tok-side" && printf '1000 200 30 4\n' > "$rigStores/tok-side/tokens"
 rigTokRun tok-both both-run spawn-succeeded '2026-09-30 09:00 +0300' '2026-09-30 09:30 +0300' '10 0 0 1'

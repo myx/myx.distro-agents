@@ -46,7 +46,7 @@ for rigShim in awk sed grep ; do
 	chmod +x "$rigTmp/bin/$rigShim"
 done
 rigKeyReads(){ ## -- how many processes the last wait gave a routine file to read its `wait-sources:`
-	LC_ALL=C grep -c 'want=wait-sources' "$rigTmp/routine-reads" 2> /dev/null | LC_ALL=C tr -d ' '
+	LC_ALL=C awk '/want=wait-sources/ { wantCount++ ; } END { print wantCount + 0 ; }' "$rigTmp/routine-reads" 2> /dev/null
 }
 
 rigPassCount=0
@@ -136,7 +136,7 @@ done
 rigAssert "it prints the owed block" "$( LC_ALL=C grep -c '^OWED REPLIES:' "$rigOut" | LC_ALL=C tr -d ' ' )" 1
 echo "-- 4. the floor starts no process to read a routine's wait-sources: --"
 rigAssert "no process read the routine's wait-sources: for the work-duty wait" "$( rigKeyReads )" 0
-printf 'processes given a routine file in the work-duty wait: %s\n' "$( LC_ALL=C grep -c '\.routine\.md' "$rigTmp/routine-reads" | LC_ALL=C tr -d ' ' )"
+printf 'processes given a routine file in the work-duty wait: %s\n' "$( LC_ALL=C awk '/[.]routine[.]md/ { routineCount++ ; } END { print routineCount + 0 ; }' "$rigTmp/routine-reads" )"
 
 
 if [ "$rigFailCount" -ne 0 ] ; then

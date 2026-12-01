@@ -41,13 +41,14 @@ agentsWaitRepliesSiblings=10
 ## THE SLACK ACCOUNTS THAT REACT FOR THE TEAM, spaced: the bot's own account, and every member's account this workspace knows. A
 ## reaction only they hold is the tooling's own and no input to handle (S6.38: the human-owner's rule is at least the bot's reactions on
 ## a session root message). Both are files the workspace already keeps, so this starts no request of its own:
-## `.local/cache/comms/slack/.user-id-<member>.txt` (`<epoch> <U-id>`, what the tooling reacts as), and the mention-id cache. One awk
-## over a few small files, once for the process.
+## `.local/cache/comms/slack/.user-id-<member>.txt` (`<epoch> <U-id>`, what the tooling reacts as), and the mention-id cache, read
+## once for the process.
 AgentsToolsWaitOursReactIds(){
 	if [ -z "${agentsWaitOursReactIds+set}" ] ; then
 		agentsWaitOursReactIds=""
 		if [ -n "${MMDAPP:-}" ] ; then
-			agentsWaitOursReactIds="$( AgentsSlackIdentityOwnIds | LC_ALL=C awk 'NF { printf "%s ", $0 ; }' )"
+			AgentsSlackIdentityOwnIdsInto agentsWaitOursReactIds
+			agentsWaitOursReactIds="${agentsWaitOursReactIds# }"
 		fi
 	fi
 	printf '%s' "${agentsWaitOursReactIds% }"
@@ -67,7 +68,8 @@ AgentsWaitRepliesLook(){ ## member, now (epoch), the post's line, the rendering 
 	AgentsWaitRepliesLookRead "$@" || lookRc=$?
 	if [ "$lookRc" = "2" ] || [ "$lookRc" = "6" ] ; then
 		lookFail="$( printf '%s\n' "$3" | LC_ALL=C awk -v now="$2" '{ print $1 " " $2 " " ( NF >= 3 ? $3 : "-" ) " " ( NF >= 4 ? $4 : "-" ) " " ( NF >= 5 ? $5 : "-" ) " " ( NF >= 6 ? $6 : 0 ) " " ( NF >= 7 ? $7 : "-" ) " " now ( $9 == "bot" || $9 == "user" ? " " $9 : "" ) ; }' )"
-		printf '%s\n' "$lookFail$( [ "$lookRc" != "6" ] || printf ' unseen' )" >> "$4.advance"
+		[ "$lookRc" != "6" ] || lookFail="$lookFail unseen"
+		printf '%s\n' "$lookFail" >> "$4.advance"
 		[ "$lookRc" != "6" ] || lookRc=2
 	fi
 	return "$lookRc"
@@ -89,7 +91,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	local lookMember="$1" lookNow="$2" lookOut="$4" lookFile="$4.post.$5" lookRc=0
 	local lookWhere lookTs lookAddr lookThreadFloor lookChanFloor lookSibs lookReact lookChecked lookRest
 	local lookChannel lookThread lookActivity lookQuiet lookTtlQuiet lookFrom lookDeliver=1 lookChannelCovered="" lookFound="" lookSide lookNew
-	local lookNewThreadFloor lookNewChanFloor lookNewSibs lookNewReact lookReactions lookSignature lookMentionsOnly lookStart lookId=""
+	local lookNewThreadFloor lookNewChanFloor lookNewSibs lookNewReact lookReactions lookSignature lookMentionsOnly lookStart lookId="" lookAsBot="" lookWho
 	read -r lookWhere lookTs lookAddr lookThreadFloor lookChanFloor lookSibs lookReact lookChecked lookRest <<< "$3"
 	lookAddr="${lookAddr:--}" ; lookThreadFloor="${lookThreadFloor:--}" ; lookChanFloor="${lookChanFloor:--}"
 	lookSibs="${lookSibs:-0}" ; lookReact="${lookReact:--}" ; lookChecked="${lookChecked:-0}"
@@ -97,7 +99,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	case "$lookSibs$lookChecked" in ''|*[!0123456789]*) return 1 ;; esac
 	## After its check time a line may carry the identity the post was made under (`bot` or `user`, the send's own word) and the word `unseen`, set where Slack refused its thread
 	## as not visible: such a post is left alone, read no more. A post made under the bot is read as the bot, whose conversation it is.
-	case " $lookRest " in *" unseen "*) return 1 ;; *" bot "*) lookId="bot" ;; *" user "*) lookId="user" ;; esac
+	case " $lookRest " in *" unseen "*) return 1 ;; *" bot "*) lookId="bot" ; lookAsBot="true" ;; *" user "*) lookId="user" ;; esac
 	case "$lookWhere" in
 		*:*) lookChannel="${lookWhere%:*}" ; lookThread="${lookWhere##*:}" ;;
 		*) return 1 ;;
@@ -148,8 +150,9 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	lookFrom="$lookTs"
 	[ "$lookNewThreadFloor" = "-" ] || ! AgentsWaitTsNewer "$lookNewThreadFloor" "$lookFrom" || lookFrom="$lookNewThreadFloor"
 	## A thread refused as not visible is said once in the wait's result and marked on the post's line (rc 6, AgentsWaitRepliesLook).
-	MDAT_WAIT_READ_AS_BOT="$( [ "$lookId" = "bot" ] && printf true )" AgentsWaitReadRendered "$lookMember" "$lookChannel:$lookThread" thread "" "$lookFile.thread" || {
-		AgentsWaitRefusedSay "$lookOut" "$lookMember" "$lookChannel:$lookThread" "$( [ "$lookId" = "bot" ] && printf 'the team bot' || printf "%s's own account and the team bot" "$lookMember" )" "your post $lookTs" "it is not read again" "$lookFile.thread.err" && return 6
+	MDAT_WAIT_READ_AS_BOT="$lookAsBot" AgentsWaitReadRendered "$lookMember" "$lookChannel:$lookThread" thread "" "$lookFile.thread" || {
+		lookWho="the team bot" ; [ "$lookId" = "bot" ] || lookWho="$lookMember's own account and the team bot"
+		AgentsWaitRefusedSay "$lookOut" "$lookMember" "$lookChannel:$lookThread" "$lookWho" "your post $lookTs" "it is not read again" "$lookFile.thread.err" && return 6
 		return 2
 	}
 	## A thread the cache does not hold yet has no rendering: unread, and looked at again next round.
@@ -184,7 +187,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		## returned, and the conversation is read as empty, so its floor and its siblings stay where they were and its next look reads it
 		## from the same place. Failing the look here threw away replies already read, and left the whole source unread (a run's first
 		## look at a top-level post, whose conversation the comms thread had not pulled yet).
-		if ! MDAT_WAIT_READ_AS_BOT="$( [ "$lookId" = "bot" ] && printf true )" AgentsWaitReadRendered "$lookMember" "$lookChannel" conversation "$lookFrom" "$lookFile.chan" ; then
+		if ! MDAT_WAIT_READ_AS_BOT="$lookAsBot" AgentsWaitReadRendered "$lookMember" "$lookChannel" conversation "$lookFrom" "$lookFile.chan" ; then
 			: > "$lookFile.chan"
 		fi
 		## A top-level message is the reply of the LATEST post of the run above it in that conversation, and is returned once: what stands at or after the run's next
@@ -211,8 +214,8 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		## accounts are read once for the wait into agentsWaitRepliesTeamIds, space-padded, so a look costs no process for them.
 		if [ -z "${agentsWaitRepliesTeamIdsSeen:-}" ] ; then
 			agentsWaitRepliesTeamIdsSeen="yes"
-			type AgentsSlackIdentityOwnIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || return 2
-			agentsWaitRepliesTeamIds=" $( AgentsSlackIdentityOwnIds | LC_ALL=C grep -v -x -F -- "$( AgentsSlackIdentityId human-owner )" | LC_ALL=C tr '\n' ' ' ) "
+			type AgentsSlackIdentityOwnIdsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || return 2
+			AgentsSlackIdentityOwnIdsInto agentsWaitRepliesTeamIds --not-owner
 		fi
 		LC_ALL=C awk -v mode=channel -v teamIds="$agentsWaitRepliesTeamIds" -v postTs="$lookTs" -v floorTs="$lookFrom" -v callerName="$lookMember" -v addressees="${lookAddr//,/ }" \
 			-v siblings="$lookSibs" -v siblingsMax="$agentsWaitRepliesSiblings" -v mentionsOnly="$lookMentionsOnly" -v side="$lookFile.chan.side" \

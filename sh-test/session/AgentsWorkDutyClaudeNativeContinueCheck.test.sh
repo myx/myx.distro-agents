@@ -50,6 +50,12 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'printf "%s\n" "$MDAT_SESSION_ID" > "$RIG_SCENARIO/session.$callN"' \
 	'printf "📦 SubagentHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
+	'if [ "$callN" = "1" ] && [ -f "$RIG_SCENARIO/takeover" ] ; then' \
+	'	## A later leg of the duty starts under the same session id and writes the one record again: its spawn-id is another.' \
+	'	rigRec="$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.spawn.md" ; rigTry=0' \
+	'	while ! LC_ALL=C grep -q "^supervisor-process: " "$rigRec" 2> /dev/null && [ "$rigTry" -lt 100 ] ; do sleep 0.1 ; rigTry=$(( rigTry + 1 )) ; done' \
+	'	LC_ALL=C sed "s/^spawn-id: .*/spawn-id: rig-later-leg/" "$rigRec" > "$rigRec.rig" && mv -f "$rigRec.rig" "$rigRec"' \
+	'fi' \
 	'if [ "$callN" = "2" ] ; then' \
 	'	mkdir -p "$MMDAPP/.local/agents/sessions/$MDAT_SESSION_ID"' \
 	'	: > "$MMDAPP/.local/agents/sessions/$MDAT_SESSION_ID/dismissed"' \
@@ -90,6 +96,30 @@ rigAssert "the second call ran in the same session as the first" \
 ## confirm no third call ever came.
 sleep 2
 rigAssert "a dismissed session is not resumed a third time" "$( [ -f "$rigTmp/resume.3" ] && echo yes || echo no )" "no"
+
+echo "-- a leg whose record a later leg of the duty wrote is neither resumed nor closed by the earlier leg's shell --"
+## Its own session: a start of a duty routine joins the session the schedule kept for its member, and that session was dismissed above.
+rm -f "$rigTmp/calls" "$rigTmp"/brief.* "$rigTmp"/resume.* "$rigTmp"/session.* "$rigWs/.local/agents/schedule/duty-session/keeper-myx" ; : > "$rigTmp/takeover"
+env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" RIG_TOOL="$rigTool" \
+	bash -c 'cd "$MMDAPP" && exec bash "$RIG_TOOL" --spawn-session --routine keeper-myx.work-duty.routine.md keeper-myx' \
+	> "$rigTmp/run2.out" 2>&1 < /dev/null
+rigSessionTwo="$( LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' "$rigTmp/run2.out" )"
+rigRecordTwo="$( ls "$rigWs/.local/agents/spawned"/*/"$rigSessionTwo.spawn.md" 2> /dev/null | head -n 1 )"
+rigWaited=0
+while [ ! -f "$rigTmp/session.1" ] && [ "$rigWaited" -lt 60 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
+## The earlier leg's shell is the supervisor its record names; it has ended when that process has.
+rigSuper="" rigWaited=0
+while [ -z "$rigSuper" ] && [ "$rigWaited" -lt 30 ] ; do
+	rigSuper="$( LC_ALL=C awk '$0 == "---" { if ( ++fence > 1 ) exit ; next ; } fence == 1 && index( $0, "supervisor-process: " ) == 1 { split( substr( $0, 21 ), word, " " ) ; print word[1] ; exit ; }' "$rigRecordTwo" 2> /dev/null )"
+	[ -n "$rigSuper" ] || { sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; }
+done
+rigWaited=0
+while [ -n "$rigSuper" ] && kill -0 "$rigSuper" 2> /dev/null && [ "$rigWaited" -lt 90 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
+rigAssert "the earlier leg's shell ended" "$( [ -n "$rigSuper" ] && ! kill -0 "$rigSuper" 2> /dev/null && echo yes || echo no )" "yes"
+rigAssert "the console was called once: the earlier leg's shell resumed nothing" "$( cat "$rigTmp/calls" 2> /dev/null )" "1"
+rigAssert "the record of the later leg still says it runs" "$( LC_ALL=C awk '$0 == "---" { if ( ++fence > 1 ) exit ; next ; } fence == 1 && index( $0, "status: " ) == 1 { print substr( $0, 9 ) ; exit ; }' "$rigRecordTwo" 2> /dev/null )" "spawn-started"
+[ "$rigFails" -eq 0 ] || { echo "  what the second start said:" ; tail -n 12 "$rigTmp/run2.out" | cut -c1-200 ; }
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ WORK DUTY CLAUDE-NATIVE CONTINUE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

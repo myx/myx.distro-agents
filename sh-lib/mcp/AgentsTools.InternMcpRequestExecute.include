@@ -176,7 +176,7 @@ AgentsMcpExecuteRun(){
 
 					mcpOutFile="$mcpScratchRoot/out.$AGENTS_MCP_REQ_SEQ"
 					mcpKillFile="$mcpScratchRoot/killed.$AGENTS_MCP_REQ_SEQ"
-					rm -f "$mcpKillFile"
+					[ ! -e "$mcpKillFile" ] || rm -f "$mcpKillFile"
 
 					## Both forks run under set -m, each in a process group of its own, so
 					## one signal reaches the whole tree and the watchdog's own sleep dies

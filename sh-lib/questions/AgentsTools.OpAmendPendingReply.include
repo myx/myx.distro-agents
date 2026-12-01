@@ -8,7 +8,7 @@
 		shift
 		MDSC_CMD="$MDSC_CMD --amend-pending-reply"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-		type AgentsToolsPendingReplyField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
+		type AgentsToolsPendingReplyFieldInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include" || { set +e ; return 1 ; }
 		local amendMember="${1:-}" amendId="${2:-}" amendVerdict="" amendReason="" amendRc=0
 		shift 2 2>/dev/null || shift $#
 		while [ $# -gt 0 ] ; do
@@ -42,7 +42,7 @@
 		[ -f "$amendFile" ] || { echo "$MDSC_CMD: ⛔ ERROR: no pending-reply record $amendId" >&2 ; set +e ; return 1 ; }
 		## A readback, decision or permission verdict may have written a grant at its close;
 		## amending the record alone would leave the grant disagreeing with it.
-		amendKind="$( AgentsToolsPendingReplyField "$amendFile" kind )"
+		AgentsToolsPendingReplyFieldInto amendKind "$amendFile" kind
 		case "$amendKind" in
 			''|question) ;;
 			*)

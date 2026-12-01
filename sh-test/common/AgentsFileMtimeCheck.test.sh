@@ -4,7 +4,6 @@
 ##   2. with this host's real stat and its own OSTYPE, the same epoch
 ##   3. an absent file, and a form the stat does not take, leave the variable empty and return 1
 ## Control: the old `stat -f %m || stat -c %Y` retry, under the same GNU stat, captures no number.
-## Red before the change: every site read through that retry, which on Linux captures the file-system block before the epoch.
 ## Offline: a file and a stand-in GNU stat of this check alone, under its own temp folder.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -18,7 +17,9 @@ rigAssert(){ ## what, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPass=$(( rigPass + 1 ))
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
-. "$rigPkg/sh-lib/common/AgentsTools.FileMtime.include" || exit 1
+rigLib="$( LC_ALL=C grep -l '^AgentsToolsFileMtimeInto()' "$rigPkg"/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$rigLib" ] || { echo "⛔ ERROR: no include of the package defines AgentsToolsFileMtimeInto -- refusing to report a result" >&2 ; exit 1 ; }
+. "$rigLib" || exit 1
 mkdir -p "$rigTmp/bin" || exit 1
 ## 2020-01-02 03:04:05 UTC, the one epoch every row expects.
 rigFile="$rigTmp/dated.md"
@@ -55,14 +56,11 @@ rigRead(){ ## OSTYPE, PATH, path -- the value the function gives and its status
 	( OSTYPE="$1" ; PATH="$2" ; hash -r ; readGot="unset"
 	AgentsToolsFileMtimeInto readGot "$3" && printf '%s 0' "$readGot" || printf '%s %s' "$readGot" "$?" )
 }
-rigOldChain(){ ## PATH, path -- the old retry, as AgentsTools.CleanupSweep.include read an entry
-	( PATH="$1" ; hash -r ; sweepPath="$2"
-	sweepMtime="$( stat -f %m "$sweepPath" 2> /dev/null || stat -c %Y "$sweepPath" 2> /dev/null )" || sweepMtime=""
-	case "$sweepMtime" in ''|*[!0123456789]*) printf 'no number: %s' "$sweepMtime" ;; *) printf 'number' ;; esac )
-}
 
 echo "-- control: the stand-in is a GNU stat --"
-rigAssert "the old retry under it captures the file-system block, no number" "$( rigOldChain "$rigGnu" "$rigFile" | LC_ALL=C sed -n '1s/:.*//p' )" "no number"
+rigAssert "the old retry under it captures the file-system block, no number" "$( PATH="$rigGnu" ; hash -r
+	sweepMtime="$( stat -f %m "$rigFile" 2> /dev/null || stat -c %Y "$rigFile" 2> /dev/null )" || sweepMtime=""
+	case "$sweepMtime" in (''|*[!0123456789]*) printf 'no number' ;; (*) printf 'number' ;; esac )" "no number"
 
 echo "-- 1. Linux --"
 rigAssert "OSTYPE linux-gnu under a GNU stat gives the epoch" "$( rigRead linux-gnu "$rigGnu" "$rigFile" )" "1577934245 0"

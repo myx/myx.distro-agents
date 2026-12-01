@@ -217,7 +217,7 @@ AgentsHarnessProcessProbeInto(){ ## variable, session, handle
 AgentsHarnessProcessRunOpen(){ ## variable, session
 	local openDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$2/processes" openMade=""
 	printf -v "$1" '%s' ""
-	mkdir -p "$openDir" 2> /dev/null || return 1
+	[ -d "$openDir" ] || mkdir -p "$openDir" 2> /dev/null || return 1
 	openMade="$( mktemp -d "$openDir/.run.XXXXXX" 2> /dev/null )" || return 1
 	[ -n "$openMade" ] || return 1
 	printf -v "$1" '%s' "$openMade"

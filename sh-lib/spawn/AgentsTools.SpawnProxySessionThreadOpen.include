@@ -38,10 +38,10 @@
 			local openRequestOwner="" openRequestNone=""
 			if [ -n "$openRequest" ] ; then
 				type AgentsToolsPendingThreadOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-				type AgentsToolsSpawnedThreadSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
+				type AgentsToolsSpawnedThreadSessionInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 				if AgentsToolsPendingThreadOwn "${openRequest%%:*}" "${openRequest#*:}" ; then
 					openRequestOwner="an open question"
-				elif openRequestOwner="$( AgentsToolsSpawnedThreadSession "$openRequest" )" && [ "$openRequestOwner" != "$sessionId" ] ; then
+				elif AgentsToolsSpawnedThreadSessionInto openRequestOwner "$openRequest" && [ "$openRequestOwner" != "$sessionId" ] ; then
 					openRequestOwner="session $openRequestOwner"
 				else
 					openRequestOwner=""

@@ -411,7 +411,6 @@ AgentsToolsEscalationClaim(){ ## record file, finish (non-empty|empty)
 	claimPid="$( exec sh -c 'echo "$PPID"' )"
 	claimSelf="$( hostname -s 2>/dev/null || echo unknown ):$claimPid:$( AgentsToolsEscalationClaimStart "$claimPid" )"
 	[ -n "$claimFinish" ] || { mkdir "$claimDir" 2>/dev/null && claimMade=1 ; }
-	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	while : ; do
 		AgentsToolsEscalationClaimOpen "$1" "$claimFinish" || return 3
 		claimGen=0 ; claimHolder="" ; claimKept=""
@@ -425,6 +424,7 @@ AgentsToolsEscalationClaim(){ ## record file, finish (non-empty|empty)
 			! AgentsToolsEscalationClaimAlive "$claimHolder" || claimKept=1
 		elif [ -z "$claimMade" ] ; then
 			## No holder named, and not this process's own: respected while it is new.
+			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 			AgentsToolsFileMtimeInto claimAt "$claimDir" || claimAt="$( date +%s )"
 			[ $(( $( date +%s ) - claimAt )) -ge 30 ] || claimKept=1
 		fi

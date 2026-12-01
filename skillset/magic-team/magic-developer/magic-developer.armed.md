@@ -147,7 +147,7 @@ Read the ones the task needs:
 
 - `<<<` carries data with no file.
 - Two things earn a file: a real file another process must open, and a whole document buffered before any of it is emitted.
-- Create a temp beside its target with `mktemp "$target.XXXXXX"`, or a directory with `mktemp -d "${TMPDIR:-/tmp}/<name>.XXXXXX"`. Never a hand-written path under `/tmp`.
+- Create a temp beside its target with `mktemp "$target.XXXXXX"`, or under the workspace with `mktemp "$MMDAPP/.local/temp/<name>.XXXXXX"` (`mktemp -d` for a directory), written where it is used. Never `/tmp`, `TMPDIR` or a template-less `mktemp`: the system temp folder is shared with every user of the machine.
 - Inside a function, an EXIT trap is not the safety net it looks like: it is the process's trap. Inside a `( … )` subshell it is sound, provided the trap names no function local.
 - A file feeding a loop disappears under `while … done < <( … )`: no path, no trap, no cleanup, no exit status. A producer status that must be tested needs a real pipeline.
 - One dataset is materialised once.

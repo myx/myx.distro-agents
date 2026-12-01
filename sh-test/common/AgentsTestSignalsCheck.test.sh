@@ -541,7 +541,7 @@ rigToolingList(){
 		'sh-lib/slack/AgentsTools.MemberCommsSlackPresence.include|1|pkill -USR1 -f "$presenceMatch"|a sweep by the command line of the tooling'"'"'s own presence holder for one key, its script and that key: no pid is kept, and whatever else carries both on its command line is reached too' \
 		'sh-lib/slack/AgentsTools.MemberCommsSlackSocket.include|1|pkill -TERM -f "$socketMatch"|a sweep by the command line of the tooling'"'"'s own socket receiver for one app: no pid is kept, and whatever else carries that on its command line is reached too' \
 		'sh-lib/slack/AgentsTools.CommsSlack.include|1|kill -KILL "$boundSleep"|@uncollected' \
-		'sh-lib/slack/AgentsTools.CommsSlack.include|1|kill -TERM "$boundPid" ;|the read the caller started and still waits on: the probe at the head of this turn of the watch found it, and the caller collects it only once it has ended' \
+		'sh-lib/slack/AgentsTools.CommsSlack.include|1|kill -TERM "$boundPid"|the read the caller started and still waits on: the probe at the head of this turn of the watch found it, and the caller collects it only once it has ended' \
 		'sh-lib/slack/AgentsTools.CommsSlack.include|1|kill -KILL "$boundPid"|the hard end of the same read, a second after the polite one, only while the caller has not ended this watch, which it does only after collecting the read' \
 		'sh-lib/slack/AgentsTools.CommsSlack.include|1|kill -TERM "$boundWatch"|@own-watch' \
 		'sh-lib/session/AgentsTools.SessionControlDeath.include|1|kill -TERM -- "-$postPid"|@probed' \
@@ -576,9 +576,9 @@ rigToolingList(){
 		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s HUP $$|@self' \
 		'sh-lib/session/AgentsTools.ToolTask.include|1|kill -TERM -- "-$callTimer"|NOT SAFE, LEFT: the timer started a moment before by this very shell, with no start kept beside its pid or its group to recheck' \
 		'sh-lib/session/AgentsTools.ToolTask.include|1|kill -TERM -- "-$callMessenger"|NOT SAFE, LEFT: the messenger started a moment before by this very shell, with no start kept beside its pid or its group to recheck' \
-		'sh-lib/session/AgentsTools.ToolTask.include|1|kill -TERM "$callTimer" ${callMessenger:+"$callMessenger"} ${callGrace:+"$callGrace"}|NOT SAFE, LEFT: the fallback plain-pid end of the same two and of the grace timer, for a shell with no real process group, the same gap as the group kill just above; the grace timer is disowned, so its number may already be given again' \
-		'sh-lib/session/AgentsTools.ToolTask.include|3|kill -TERM -- "-$callPid"|NOT SAFE, LEFT: the task own pid, signalled with no start kept beside it to recheck' \
-		'sh-lib/session/AgentsTools.ToolTask.include|3|kill -TERM "$callPid" 2|NOT SAFE, LEFT: the fallback plain-pid form of the same end, for a shell with no real process group, the same gap' \
+		'sh-lib/session/AgentsTools.ToolTask.include|2|kill -TERM "$callTimer" ${callMessenger:+"$callMessenger"} ${callGrace:+"$callGrace"}|NOT SAFE, LEFT: the fallback plain-pid end of the same two and of the grace timer, for a shell with no real process group, the same gap as the group kill just above; the grace timer is disowned, so its number may already be given again' \
+		'sh-lib/session/AgentsTools.ToolTask.include|4|kill -TERM -- "-$callPid"|NOT SAFE, LEFT: the task own pid, signalled with no start kept beside it to recheck' \
+		'sh-lib/session/AgentsTools.ToolTask.include|2|kill -TERM "$callPid" 2|NOT SAFE, LEFT: the fallback plain-pid form of the same end, for a shell with no real process group, the same gap' \
 		'sh-lib/session/AgentsTools.ToolTask.include|2|kill -KILL -- "-$callPid"|NOT SAFE, LEFT: the hard end of the same task, with no start kept beside its pid to recheck' \
 		'sh-lib/session/AgentsTools.ToolTask.include|2|kill -KILL "$callPid" 2|NOT SAFE, LEFT: the fallback plain-pid form of the hard end, for a shell with no real process group, the same gap' \
 		'sh-lib/session/AgentsTools.ToolTask.include|1|timeout_action=kill|@text' \
@@ -713,7 +713,7 @@ rigAssert "every line of that list gives its reason: one of the named ones, or o
 ## text, so its line and this count go with it, and a new one cannot be added quietly as one more of them.
 rigAssert "what is left by the number alone says so: the places not safe, and those not proved, by their lines and how often they stand" \
 	"$( LC_ALL=C awk -F'|' 'index( $4, "NOT SAFE, LEFT: " ) == 1 { unsafeLines++ ; unsafePlaces += $2 ; } index( $4, "NOT PROVED, LEFT: " ) == 1 { unprovedLines++ ; unprovedPlaces += $2 ; } END { print "not safe " unsafeLines + 0 " lines " unsafePlaces + 0 " places, not proved " unprovedLines + 0 " lines " unprovedPlaces + 0 " places" ; }' "$rigTmp/tooling.list" )" \
-	"not safe 7 lines 13 places, not proved 0 lines 0 places"
+	"not safe 7 lines 14 places, not proved 0 lines 0 places"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ TEST SIGNALS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

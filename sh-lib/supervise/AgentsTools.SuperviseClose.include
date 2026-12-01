@@ -113,7 +113,7 @@ AgentsToolsSuperviseCloseOrphans(){ ## [--execute] [--workspace <path>]...
 				closeLivePid="$( printf '%s\n' "$closeSid" | MMDAPP="$closeWs" AgentsToolsSessionControlLive 2> /dev/null | LC_ALL=C awk '{ print $2 ; }' )"
 				[ -z "$closeLivePid" ] || kill -TERM "$closeLivePid" 2> /dev/null || :
 				closeWait=0
-				while [ "$closeWait" -lt 20 ] && kill -0 "$closePid" 2> /dev/null ; do sleep 0.1 ; closeWait=$(( closeWait + 1 )) ; done
+				while [ -n "$closeLivePid" ] && [ "$closeWait" -lt 20 ] && kill -0 "$closeLivePid" 2> /dev/null ; do sleep 0.1 ; closeWait=$(( closeWait + 1 )) ; done
 				case $'\n'"$( printf '%s\n' "$closeSid" | MMDAPP="$closeWs" AgentsToolsSessionControlLive 2> /dev/null | LC_ALL=C awk '{ print $1 ; }' )"$'\n' in
 					*$'\n'"$closeSid"$'\n'*) closeVerdict="still-alive" ;;
 					*) closeVerdict="closed" ;;

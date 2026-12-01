@@ -4477,8 +4477,12 @@ op's own option arm.
   the asker's own questions close as withdrawn by the member that asked. The
   reason is the note template's `Reasons/asker-ended`. A question the tooling
   asked *about* the run (a review prompt, kind `review`) is not the run's and
-  stays open. A finished session therefore leaves no
-  `reply-pending` ask behind, and the session state counts any ask that still waits as waiting.
+  stays open. A Permission set that names a board item is the item's and not the run's
+  (`AgentsToolsPendingReplyOutlivesRun`): the close reads it and does not withdraw it, nor does the
+  housekeeping that withdraws the asks of a gone run, so a later run of the item is given the open ask
+  (`AgentsToolsPermissionOpenAsks` takes a task set by its item) or the answer already on record
+  (`--intern-op-pending-reply-earlier --kind permission-set`, a deny). A finished session therefore leaves no
+  other `reply-pending` ask behind, and the session state counts any ask that still waits as waiting.
 - **Collect** (`--intern-op-pending-reply-collect`, `AgentsTools.PendingReplyCollect.include`), no model:
   reads each open plain question once with a zero-bound wait. Readbacks, decisions and permissions are
   never collected by default. Runs at `SubagentHandback`, at spawn close (marking `collect: ended`) and in
@@ -5576,7 +5580,8 @@ A RUN GIVES ITS LANES UP BETWEEN ITS CHECKS WHILE ANOTHER WAITS FOR THEM. At eac
 run that holds lanes reads the line: a check started by hand behind it, or a run behind it with no lane free, waits for
 it. Its workers stop at their boundaries, its lanes go back, and `<ticket>.yield` tells every waiter to pass it by. Once
 each ticket it yielded to holds a lane, has won its turn or is gone, the mark goes and it takes free lanes again; it never
-waits for such a run to end, and waits 120 s at most in all. It runs a check between two yields, so it is
+waits for such a run to end, and waits 120 s at most in all. It yields only to a waiter of its own tier, so an urgent
+run never gives its lanes to an ordinary run behind it. It runs a check between two yields, so it is
 never starved, and its order, logs, receipts and summary are as they were. At its turn a run writes `rundir=` on its
 ticket, so a waiter says of it how many of its checks are done.
 

@@ -140,13 +140,13 @@
 			AgentsToolsSpawnProxyAnnounceCli "$MDAT_SPAWN_LAUNCH_MARKER" || :
 			## The handback retry first, before any close step: it resumes this very session, so it
 			## runs while the record still says started.
-			AgentsToolsSpawnProxyHandbackWarn "$sessionThread" "$callerName" "$outputFile" "$sessionId" "$eventTrackThread" "$spawnerMember" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"} || :
+			! AgentsToolsSpawnProxyRecordOwn "$sandboxTracking" || AgentsToolsSpawnProxyHandbackWarn "$sessionThread" "$callerName" "$outputFile" "$sessionId" "$eventTrackThread" "$spawnerMember" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"} || :
 			## THE RECORD IS CLOSED FIRST, and then the item: both are files of this machine. Whatever
 			## is posted follows, in the order it always had, so a network that does not answer
 			## delays what is said about the end and never the close.
 			## THE REASON THE BOUND GAVE IS IN THE RECORD IT CLOSES (S6.47). It is written before the close, because the
 			## record is the file a later reader opens: a notice is a message, and a message is not the record.
-			AgentsToolsSpawnProxyCloseSandbox "$sandboxTracking" "$spawnOutcome" "$exitCode" "$( AgentsToolsSpawnProxyBoundReason "$timedOut" "$waitTimeoutSeconds" )" || :
+			! AgentsToolsSpawnProxyRecordOwn "$sandboxTracking" || AgentsToolsSpawnProxyCloseSandbox "$sandboxTracking" "$spawnOutcome" "$exitCode" "$( AgentsToolsSpawnProxyBoundReason "$timedOut" "$waitTimeoutSeconds" )" || :
 			local spawnEndReason=""
 			spawnEndReason="$( AgentsToolsFrontmatterKey "$sandboxTracking" end-reason 2>/dev/null )" || spawnEndReason=""
 			if [ "$dispatchDocMode" = "create" ] ; then

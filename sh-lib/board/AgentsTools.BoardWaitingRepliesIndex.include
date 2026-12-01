@@ -22,6 +22,19 @@ AgentsToolsBoardWaitingRepliesIndexInto(){ ## variable, workspace
 ## One item's line put in or taken out, by the two facts the caller already holds: whether the body it just wrote carries a
 ## `blocked-on:` header, and the state the item now stands in. The list is rewritten whole, beside itself, only where the
 ## item's own line and those two facts disagree: every other board write of the workspace costs one grep of a small file.
+## rc 0 where the waiting-replies index, or a board item it lists, is not older than the file: a reader kept beside the board rebuilds then.
+AgentsToolsBoardWaitingRepliesChangedSince(){ ## file
+	local sinceIndex="" sinceLine
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
+	AgentsToolsBoardWaitingRepliesIndexInto sinceIndex "$MMDAPP" || return 0
+	[ -f "$sinceIndex" ] || return 1
+	[ "$1" -nt "$sinceIndex" ] || return 0
+	while IFS= read -r sinceLine ; do
+		[ -z "$sinceLine" ] || [ "$1" -nt "$MDAT_DATA_ROOT/board/$sinceLine" ] || return 0
+	done < "$sinceIndex"
+	return 1
+}
+
 AgentsToolsBoardWaitingRepliesIndexSet(){ ## state, item filename, "yes" where the item carries blocked-on
 	local setState="${1:-}" setItem="${2:-}" setHeld="${3:-}" setFile setLine setWanted="" setTemp
 	case " $agentsBoardWaitingReplyStates " in *" $setState "*) ;; *) setHeld="" ;; esac

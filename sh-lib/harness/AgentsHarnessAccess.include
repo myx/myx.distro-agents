@@ -85,7 +85,7 @@ AgentsHarnessReapChildren(){
 ## prefix-matched against the resolved roots. A final symlink component that exists
 ## is followed to its target and judged there; a dangling or cyclic one is judged as given.
 AgentsHarnessPathAllowed(){
-	local checkPath="$1" checkRoots="${2:-$harnessRoots}" checkRoot checkReal checkLinkDir
+	local checkPath="$1" checkRoots="${2:-$harnessRoots}" checkAncestor checkReal checkLinkDir checkNl=$'\n'
 	harnessResolvedPath=""
 	case "$checkPath" in
 		/*) ;;
@@ -131,12 +131,12 @@ AgentsHarnessPathAllowed(){
 	done
 	## Published so every tool operates on this rather than the spelling the model typed.
 	harnessResolvedPath="$checkReal"
-	while IFS= read -r checkRoot ; do
-		[ -n "$checkRoot" ] || continue
-		case "$checkReal" in
-			"$checkRoot"|"$checkRoot"/*) return 0 ;;
-		esac
-	done <<< "$checkRoots"
+	## A root holds the path where it is the path or an ancestor of it: each ancestor is looked up in the roots in place, with no loop over them.
+	checkAncestor="$checkReal"
+	while [ -n "$checkAncestor" ] ; do
+		case "$checkNl$checkRoots$checkNl" in *"$checkNl$checkAncestor$checkNl"*) return 0 ;; esac
+		case "$checkAncestor" in */*) checkAncestor="${checkAncestor%/*}" ;; *) break ;; esac
+	done
 	return 1
 }
 
@@ -213,8 +213,8 @@ AgentsHarnessOwnPostRecord(){ ## send output file
 	ownAddressees="$( LC_ALL=C sed -n -e 's/^SENT_MESSAGE_ADDRESSEES=//p' -e 's/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p' "$1" | LC_ALL=C tr -s ' ' '\n' | LC_ALL=C awk 'NF { printf "%s%s", ( count++ ? "," : "" ), $1 ; }' )"
 	[ -n "$ownAddressees" ] || ownAddressees="-"
 	## The identity the send reports it posted under (SENT_MESSAGE_IDENTITY), kept after the check time: the wait reads the thread as that identity. A send that reports none leaves the line as it was.
-	ownIdentity="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$1" | head -1 )"
-	case "$ownIdentity" in bot|user) ;; *) ownIdentity="" ;; esac
+	ownIdentity="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$1" )"
+	case "${ownIdentity%%$'\n'*}" in bot) ownIdentity="bot" ;; user) ownIdentity="user" ;; *) ownIdentity="" ;; esac
 	## The wait that looks at these posts rewrites their words: the record takes its one lock for both.
 	AgentsOwnPostsAdd "$ownSession" "$( printf '%s:%s %s %s - - 0 - 0%s' "$ownChannel" "${ownThread:-$ownTs}" "$ownTs" "$ownAddressees" "${ownIdentity:+ $ownIdentity}" )"
 	return 0
@@ -383,6 +383,17 @@ AgentsHarnessFileGate(){ ## tool, path, read|write
 ## floor, its own standing rows, routine, session, task, planned, an unexpired once).
 ## Anything else is a recorded refusal, printed here, and rc 1. Publishes
 ## $harnessResolvedPath, as the check does.
+## The roots that share the most folders with a refused path, two below the top at least, joined by commas: a refusal names what lies
+## beside the path, never every root the run holds.
+AgentsHarnessRootsNear(){ ## roots text, one a line; path
+	printf '%s\n' "$1" | agentsRefusalPath="$2" LC_ALL=C awk '
+		BEGIN { refCount = split( ENVIRON["agentsRefusalPath"], refPart, "/" ) ; bestDepth = 0 ; }
+		$0 != "" { rootCount = split( $0, rootPart, "/" ) ; shareDepth = 0
+			for ( partAt = 2 ; partAt <= rootCount && partAt <= refCount && rootPart[partAt] == refPart[partAt] ; partAt++ ) shareDepth++
+			rootText[NR] = $0 ; rootDepth[NR] = shareDepth ; if ( shareDepth > bestDepth ) bestDepth = shareDepth ; }
+		END { if ( bestDepth >= 2 ) for ( rootAt = 1 ; rootAt <= NR ; rootAt++ ) if ( ( rootAt in rootText ) && rootDepth[rootAt] == bestDepth ) { printf "%s%s", joinSep, rootText[rootAt] ; joinSep = ", " ; } ; }'
+}
+
 AgentsHarnessReadGate(){ ## tool, path
 	local readGateRc=0 readGateRoots
 	AgentsHarnessFileGate "$1" "$2" read || readGateRc=$?
@@ -390,10 +401,10 @@ AgentsHarnessReadGate(){ ## tool, path
 		0) return 0 ;;
 		1) return 1 ;;
 	esac
-	## The roots this run holds, listed as the cwd refusal lists them (AgentsHarnessCwdAllowed), so the refusal says what works.
+	## The roots beside the path, as the cwd refusal lists them (AgentsHarnessRootsNear), so the refusal says what works.
 	readGateRoots="$harnessRoots" ; [ -z "$harnessGateIndexed" ] || readGateRoots="$harnessRuntimeRoots"
-	readGateRoots="$( printf '%s\n' "$readGateRoots" | LC_ALL=C awk '$0 != "" { printf "%s%s", sep, $0 ; sep = ", " ; }' )"
-	AgentsHarnessRefusal "$1" "${harnessResolvedPath:-$2}" "ERROR: path not in the allowed access-root set: $2. The folders this run holds as roots: ${readGateRoots:-none}.$( AgentsHarnessDeniedHint "$2" )"
+	readGateRoots="$( AgentsHarnessRootsNear "$readGateRoots" "$2" )"
+	AgentsHarnessRefusal "$1" "${harnessResolvedPath:-$2}" "ERROR: path not in the allowed access-root set: $2. The folders this run holds as roots: ${readGateRoots:-none beside this path}${readGateRoots:+ (the ones beside this path)}.$( AgentsHarnessDeniedHint "$2" )"
 	return 1
 }
 
@@ -419,8 +430,8 @@ AgentsHarnessCwdAllowed(){ ## cwd
 	cwdPath="${harnessResolvedPath:-$1}"
 	if AgentsHarnessGranted Bash "$cwdPath" ; then return 0 ; fi
 	cwdRoots="$harnessRoots" ; [ -z "$harnessGateIndexed" ] || cwdRoots="$harnessRuntimeRoots"
-	cwdRoots="$( printf '%s\n' "$cwdRoots" | LC_ALL=C awk '$0 != "" { printf "%s%s", sep, $0 ; sep = ", " ; }' )"
-	AgentsHarnessRefusal Bash "$cwdPath" "ERROR: cwd not in the allowed access-root set: $cwdPath. Nothing was started. The folders this run holds as roots: ${cwdRoots:-none}. Pass one of them, or a folder under it, as the cwd argument, written as an absolute path.$( AgentsHarnessDeniedHint "$1" )"
+	cwdRoots="$( AgentsHarnessRootsNear "$cwdRoots" "$cwdPath" )"
+	AgentsHarnessRefusal Bash "$cwdPath" "ERROR: cwd not in the allowed access-root set: $cwdPath. Nothing was started. The folders this run holds as roots: ${cwdRoots:-none beside this path}${cwdRoots:+ (the ones beside this path)}. Pass one of them, or a folder under it, as the cwd argument, written as an absolute path.$( AgentsHarnessDeniedHint "$1" )"
 	return 1
 }
 

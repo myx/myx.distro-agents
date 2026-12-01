@@ -498,25 +498,6 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 	return 0
 }
 
-## What an open ask says, for a scan row: its addressee, the item it is filed on (`-` where none) and the first 200 bytes of its question, tab-separated, from the
-## record of the ask (the file name the pending-replies registry keys it by). Nothing printed where the record is not in the open store.
-AgentsPendingAskDetail(){ ## the ask record's file name
-	[ -f "$MMDAPP/.local/agents/pending/$1" ] || return 0
-	LC_ALL=C awk '
-		NR == 1 && $0 == "---" { inFront = 1 ; next ; }
-		inFront && $0 == "---" { inFront = 0 ; next ; }
-		inFront && index( $0, "address-to: " ) == 1 { askTo = substr( $0, 13 ) ; next ; }
-		inFront && index( $0, "item: " ) == 1 { askItem = substr( $0, 7 ) ; next ; }
-		inFront { next ; }
-		$0 == "# Question asked" { inQuestion = 1 ; next ; }
-		inQuestion && length( askText ) < 300 { askText = askText " " $0 ; }
-		END {
-			gsub( /[ \t\r]+/, " ", askText ) ; sub( /^ /, "", askText ) ;
-			if ( length( askText ) > 200 ) { askText = substr( askText, 1, 200 ) ; sub( /[\300-\377][\200-\277]*$/, "", askText ) ; }
-			printf "%s\t%s\t%s\n", ( askTo == "" ? "-" : askTo ), ( askItem == "" ? "-" : askItem ), askText ;
-		}' "$MMDAPP/.local/agents/pending/$1"
-}
-
 ## Review items addressed to a routine (`review-by: <name>.routine`, or its full
 ## `<member>.<name>.routine`), one `- <item> [review-by: <value>]` line each, or `(none)`.
 ## A third argument `handback` adds ` | <the handback line of the item's Decisions, its first 300 bytes>` to the row of an item that has one, so the row is enough to act on.

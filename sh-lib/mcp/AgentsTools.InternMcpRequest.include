@@ -616,7 +616,7 @@ case "$1" in
 
 					mcpOutFile="$mcpScratchRoot/tool.$AGENTS_MCP_REQ_SEQ"
 					mcpKillFile="$mcpScratchRoot/toolkilled.$AGENTS_MCP_REQ_SEQ"
-					rm -f "$mcpKillFile"
+					[ ! -e "$mcpKillFile" ] || rm -f "$mcpKillFile"
 					mcpCallStart="$(( mcpRequestEpoch + SECONDS - mcpRequestSeconds ))"
 
 					## STDOUT ONLY is the result. The harness announces the call and
@@ -673,7 +673,7 @@ case "$1" in
 					set +m
 					## The heartbeat keeps fd 3: it is the one child that writes to the wire.
 					mcpBeatPid='' ; mcpBeatStop="$mcpOutFile.beatstop"
-					rm -f "$mcpBeatStop"
+					[ ! -e "$mcpBeatStop" ] || rm -f "$mcpBeatStop"
 					if [ -n "$mcpProgressToken" ] ; then
 						AgentsMcpProgressBeat "$mcpProgressToken" "$mcpProgressSeconds" "$mcpCmdPid" "$mcpBeatStop" &
 						mcpBeatPid=$!

@@ -570,7 +570,6 @@ AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one cal
 		[ "${watchAll[$watchStep]##*/}" != "$watchCursor" ] || { watchStart=$(( watchStep + 1 )) ; break ; }
 		watchStep=$(( watchStep + 1 ))
 	done
-	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	for (( watchStep = 0 ; watchStep < ${#watchAll[@]} ; watchStep++ )) ; do
 		watchMark="${watchAll[$(( ( watchStart + watchStep ) % ${#watchAll[@]} ))]}"
 		[ -f "$watchMark" ] || continue
@@ -585,6 +584,7 @@ AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one cal
 		## A PULL THAT FAILED IS NOT TRIED AGAIN FOR AN HOUR (`.pull.failed`): a thread of more than 999 replies fails every read the same way, after hundreds of requests, and the one reader
 		## spent its life on it while every other channel waited. A reader waiting by the folder is let go, with what the cache holds.
 		if [ -f "$watchDir/.pull.failed" ] ; then
+			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 			AgentsToolsFileMtimeInto watchFailedAt "$watchDir/.pull.failed" || watchFailedAt=0
 			case "$watchFailedAt" in ''|*[!0123456789]*) watchFailedAt=0 ;; esac
 			if [ $(( $1 - watchFailedAt )) -lt 3600 ] ; then

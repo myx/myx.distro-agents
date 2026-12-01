@@ -50,10 +50,10 @@ rigAssert "the mark carries the sizes the record already had" "$( LC_ALL=C tr '\
 
 echo "-- 2. a second look does nothing --"
 type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-AgentsToolsFileMtimeInto rigMarkAt "$rigDir/left-dead.closed" || rigMarkAt=""
+AgentsToolsFileMtimeInto rigMarkAt "$rigDir/left-dead.closed" || { echo "⛔ ERROR: the time of $rigDir/left-dead.closed could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 sleep 1
 rigAssert "the second look answers no line either" "$( rigEndLeftovers | wc -l | tr -d ' ' )" "0"
-AgentsToolsFileMtimeInto rigMarkNow "$rigDir/left-dead.closed" || rigMarkNow=""
+AgentsToolsFileMtimeInto rigMarkNow "$rigDir/left-dead.closed" || { echo "⛔ ERROR: the time of $rigDir/left-dead.closed could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "and does not rewrite the mark" "$rigMarkNow" "$rigMarkAt"
 
 echo "-- 3. the control: no begun stamp, no mark --"

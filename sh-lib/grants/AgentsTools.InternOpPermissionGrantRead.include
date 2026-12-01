@@ -10,7 +10,8 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 ## AgentsTools.InternOpPermissionGrantRead.include -- the operation `--intern-op-permission-grant-read`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
 		## A CALL ABOUT TO BE REFUSED first takes an answer that is already there. With no grant
 		## found, an open ask that would allow this call -- a permission set the member is a
-		## participant of, its own permission question about this call -- has its thread read
+		## participant of, in its session or, for a task set, of the item the run works, its own
+		## permission question about this call -- has its thread read
 		## once, by the one operation that reads and applies a verdict; then the grants are read
 		## again. So an allow nobody has collected yet lets the call through by itself. Still not
 		## granted, each such ask still open is named (`OPEN-ASK: <id> <kind> <who it waits on>`,
@@ -32,7 +33,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			done
 			case "$outerSession" in ''|*/*|.|..) outerSession="" ;; esac
 			[ -z "$outerMember" ] || [ -z "$outerSession" ] || [ -z "$outerTool" ] || [ -z "$outerTarget" ] || [ ! -d "$MMDAPP/.local/agents/pending" ] \
-				|| outerAsks="$( AgentsToolsPermissionOpenAsks "$outerMember" "$outerSession" "$outerTool" "$outerTarget" 2> /dev/null )" || outerAsks=""
+				|| outerAsks="$( AgentsToolsPermissionOpenAsks "$outerMember" "$outerSession" "$outerTool" "$outerTarget" "$( AgentsToolsPermissionRunItem "$outerSession" 2> /dev/null )" 2> /dev/null )" || outerAsks=""
 			if [ -n "$outerAsks" ] ; then
 				while IFS= read -r outerAsk ; do
 					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"

@@ -112,7 +112,7 @@ case "$1" in
 		export MDAT_RENAME_OLD_STEM="$sweepOldStem"
 		export MDAT_RENAME_NEW_STEM="${newName%.*}"
 
-		local touched=0 f tmp sweepTarget sweepAside=""
+		local touched=0 f tmp sweepTarget
 		local renameCommitPaths=()
 
 		for sweepTarget in "$MDAT_DATA_ROOT/board" "$MDAT_DATA_ROOT/inboxes" "$MDAT_DATA_ROOT/audit" "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" ; do
@@ -123,8 +123,8 @@ case "$1" in
 				## by rename, not by substitution.
 				[ "$f" = "$sourcePath" ] && continue
 				grep -q -F -- "$sweepOldStem" "$f" || continue
-				## A file of this sweep's own, by mktemp and never by $$, which every subshell of one shell shares.
-				mkdir -p "$MMDAPP/.local/temp" && tmp="$( mktemp "$MMDAPP/.local/temp/mdat-intern-op-item-rename.XXXXXX" )" || { unset MDAT_RENAME_OLD MDAT_RENAME_NEW MDAT_RENAME_OLD_STEM MDAT_RENAME_NEW_STEM ; set +e ; return 1 ; }
+				## Written to a file of this sweep's own beside the file (mktemp, never $$), with its mode, and renamed into place: the kept list of the board's active items is guarded by the folder a rename moves.
+				tmp="$( mktemp "$f.XXXXXX" )" && cp -p "$f" "$tmp" || { [ -z "$tmp" ] || rm -f "$tmp" ; unset MDAT_RENAME_OLD MDAT_RENAME_NEW MDAT_RENAME_OLD_STEM MDAT_RENAME_NEW_STEM ; echo "$MDSC_CMD: item-rename: ⛔ ERROR: could not rewrite $f" >&2 ; set +e ; return 1 ; }
 				if ! LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsItemRenameSweep.awk" "$f" > "$tmp" ; then
 					rm -f "$tmp"
 					unset MDAT_RENAME_OLD MDAT_RENAME_NEW MDAT_RENAME_OLD_STEM MDAT_RENAME_NEW_STEM
@@ -135,10 +135,7 @@ case "$1" in
 					rm -f "$tmp"
 					continue
 				fi
-				## Written aside, with the file's own mode, and renamed into place: the kept list of the board's active items is guarded by the folder a rename moves.
-				sweepAside="$( mktemp "$f.XXXXXX" )" && cp -p "$f" "$sweepAside" && cat "$tmp" > "$sweepAside" && mv -f "$sweepAside" "$f" \
-					|| { rm -f "$tmp" ; [ -z "$sweepAside" ] || rm -f "$sweepAside" ; unset MDAT_RENAME_OLD MDAT_RENAME_NEW MDAT_RENAME_OLD_STEM MDAT_RENAME_NEW_STEM ; echo "$MDSC_CMD: item-rename: ⛔ ERROR: could not rewrite $f" >&2 ; set +e ; return 1 ; }
-				rm -f "$tmp"
+				mv -f "$tmp" "$f" || { rm -f "$tmp" ; unset MDAT_RENAME_OLD MDAT_RENAME_NEW MDAT_RENAME_OLD_STEM MDAT_RENAME_NEW_STEM ; echo "$MDSC_CMD: item-rename: ⛔ ERROR: could not rewrite $f" >&2 ; set +e ; return 1 ; }
 				touched=$(( touched + 1 ))
 				## Only team-data rewrites are committed; skillset/ is in the
 				## source tree (a different repo) and is never staged from an op.

@@ -168,7 +168,7 @@ AgentsToolsSuperviseScan(){
 				END { for ( oneTs in count ) if ( count[ oneTs ] > 1 ) print oneTs ; }
 			' "${scanAskFiles[@]}" 2> /dev/null )" || scanNoiseThreads=""
 		fi
-		type AgentsToolsPendingReplyField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
+		type AgentsToolsPendingReplyFieldInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include" || return 1
 		type AgentsToolsOrphanAskTest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OrphanAsks.include"
 		for scanFile in ${scanAskFiles[@]+"${scanAskFiles[@]}"} ; do
 			[ -f "$scanFile" ] || continue
@@ -216,7 +216,7 @@ AgentsToolsSuperviseScan(){
 			scanEpoch="$( LC_ALL=C sed -n 's/^asked-at: //p' "$scanFile" | head -1 \
 				| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || scanEpoch=""
 			case "$scanEpoch" in ''|*[!0123456789]*) ;; *) scanOwnerAge="$(( ( scanNow - scanEpoch ) / 60 ))m" ;; esac
-			scanReminders="$( AgentsToolsPendingReplyField "$scanFile" reminders )"
+			AgentsToolsPendingReplyFieldInto scanReminders "$scanFile" reminders
 			case "$scanReminders" in ''|*[!0123456789]*) scanReminders=0 ;; esac
 			printf 'owner-ask %s %s age=%s reminders=%s\n' "${scanWs##*/}" "$( basename "$scanFile" .md | cut -c1-8 )" "$scanOwnerAge" "$scanReminders"
 			## BOTH ANSWERS COME FROM THE RECORD TABLE READ ONCE ABOVE (S13.18): the asking run's parent and that parent's member, in

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
 
 ## AgentsHarnessAskResolve.include: an answer a wait saw on an asked question, taken into its pending record: its wait item, its record's fields, and what the asker is told.
 ## Sourced by AgentsHarnessAsk.include, definitions only.
@@ -283,7 +283,7 @@ AgentsHarnessAskReturnedHint(){ ## pending reply id, kind, answer form (empty fo
 ## AgentsHarnessAskResolve, from its own section of what the wait returned, after that output.
 AgentsHarnessWaitAskResolve(){ ## wait output file
 	type AgentsHarnessAskAnswerBody > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.include"
-	local resolveItem resolveId resolveSection resolveStatus
+	local resolveItem resolveId resolveSection resolveStatus resolveRecord
 	for resolveItem in $( LC_ALL=C sed -n 's/^# arrived on: \(ask:[0-9A-Za-z._-]*\)$/\1/p' "$1" ) ; do
 		resolveId="${resolveItem#ask:}"
 		resolveSection="$( LC_ALL=C awk -v item="$resolveItem" '
@@ -295,8 +295,9 @@ AgentsHarnessWaitAskResolve(){ ## wait output file
 		resolveStatus="$( AgentsHarnessAskRecordField "$resolveId" status )"
 		printf '# --- pending reply %s, as the asking call would take it ---\n' "$resolveId"
 		## Which ask it is, in its own first words: a result may carry the answers to several.
+		AgentsToolsPendingRecordPathInto resolveRecord "$resolveId" || resolveRecord="$MMDAPP/.local/agents/pending/$resolveId.md"
 		printf 'ASKED: %s, %s: %s\n' "$( AgentsHarnessAskRecordField "$resolveId" kind )" "$( AgentsHarnessAskRecordField "$resolveId" asked-at )" \
-			"$( LC_ALL=C awk '$0 == "---" { dashes++ ; next ; } dashes >= 2 && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print substr( $0, 1, 200 ) ; exit ; }' "$( AgentsToolsPendingRecordPath "$resolveId" || printf '%s' "$MMDAPP/.local/agents/pending/$resolveId.md" )" 2> /dev/null )"
+			"$( LC_ALL=C awk '$0 == "---" { dashes++ ; next ; } dashes >= 2 && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print substr( $0, 1, 200 ) ; exit ; }' "$resolveRecord" 2> /dev/null )"
 		## Withdrawn by its asker: nothing more to take, and it leaves the Wait set.
 		if [ "$resolveStatus" = "withdrawn" ] ; then
 			printf 'NOTE: pending reply %s is withdrawn, so nothing that arrives there is taken as an answer, and it leaves your Wait set.\n' "$resolveId"

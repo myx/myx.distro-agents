@@ -5,7 +5,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 parInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
 [ -f "$parInclude" ] || { echo "⛔ ERROR: the handler include is not at the origin: $parInclude" >&2 ; exit 1 ; }
-parTmp="$( mktemp -d "${TMPDIR:-/tmp}/AgentsBoardHandlerCacheParityCheck.XXXXXX" )" || exit 1
+parTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsBoardHandlerCacheParityCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$parTmp" 2> /dev/null || :' EXIT
 printf -- '---\ntype: task\nowner: magic-devops\ndocument-contract: board-item.task\n---\n\n# Task: a fixture\n' > "$parTmp/task-fixture.md"
 printf -- '---\ntype: dispatch\nowner: magic-devops\ndocument-contract: board-item.dispatch\n---\n\n# Dispatch: a fixture\n' > "$parTmp/dispatch-fixture.md"

@@ -82,7 +82,7 @@ case "$1" in
 		local content contentFromFile="false" bodyMode="" bodyModeCount=0
 		## Who is writing: the `from` a new item is stamped with when its content names none.
 		## A spawned session's own member when not given, else user-<account> for a person at a console.
-		local fromMember="${MDAT_SPAWN_AGENT:-}" fromAccount=""
+		local fromMember="${MDAT_SPAWN_AGENT:-}"
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-file)
@@ -255,12 +255,11 @@ case "$1" in
 		fi
 		if [ "$existedBefore" = "false" ] && [ "$openFrontmatter" = "false" ] ; then
 			[ -n "$fromMember" ] && AgentsToolsAssertBareName "$fromMember" "MDAT_SPAWN_AGENT" member-inbox-upsert 2>/dev/null || fromMember=""
-			## A person at a console, with no session spawned, is user-<account> (the team member default of the common
-			## option set, F2.2); with not even an account, the item has no writer and the gate refuses it.
-			type AgentsToolsConsoleAccount > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-			if [ -z "$fromMember" ] && [ -z "${MDAT_SPAWN_AGENT:-}" ] && fromAccount="$( AgentsToolsConsoleAccount )" && [ -n "$fromAccount" ] ; then
-				fromMember="user-$fromAccount"
-				AgentsToolsAssertBareName "$fromMember" "user-\$USER" member-inbox-upsert 2>/dev/null || fromMember=""
+			## With no session spawned the writer is the team member every operation reads (AgentsToolsTeamMember): the acting member, a root session's own, else user-<account>; with none, the gate refuses the item.
+			if [ -z "$fromMember" ] && [ -z "${MDAT_SPAWN_AGENT:-}" ] ; then
+				type AgentsToolsTeamMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include" || { set +e ; return 1 ; }
+				fromMember="$( AgentsToolsTeamMember )"
+				AgentsToolsAssertBareName "$fromMember" "the team member" member-inbox-upsert 2>/dev/null || fromMember=""
 			fi
 			local createDefaults="" createType
 			createType="$( AgentsToolsItemNameType "$itemName" )"

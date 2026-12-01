@@ -77,7 +77,7 @@ rigCall(){ ## result prefix, words... -- one call of the script in rigScript fro
 	callTool="$rigLive/myx/myx.distro-agents/sh-scripts/$rigScript.fn.sh"
 	case "$rigWs" in "$rigTmp"/*) ;; *) rigRefuse "the workspace is outside this rig's own tree: $rigWs" ;; esac
 	( cd "$rigWs" && exec env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$rigLive" MDLT_OPTION="--run-from-path $rigLive" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" \
-		RIG_TMP="$rigTmp" RIG_SHARED="$rigTmp" ${rigAs:+MDAT_SPAWN_AGENT="$rigAs"} \
+		RIG_TMP="$rigTmp" RIG_SHARED="$rigTmp" ${rigAs:+MDAT_SPAWN_AGENT="$rigAs"} ${rigTeamMember:+MDAT_TEAM_MEMBER="$rigTeamMember"} \
 		bash -c 'case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac ; case "$MDAT_DATA_ROOT" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac ; exec bash "$0" "$@"' "$callTool" "$@" ) > "$callOut.out" 2> "$callOut.err" < /dev/null &
 	rigLast=$!
 	rigStarted="$rigStarted $rigLast" ; rigProcNote "$rigLast"

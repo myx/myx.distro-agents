@@ -168,8 +168,10 @@ rigBody(){ ## the first body line of block N
 	LC_ALL=C awk -v want="$1" '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { count++ ; next ; } count == want { print ; exit ; }' "$rigChat"
 }
 ## The index of a session as a reader sees it: a stamp is a line of session.chat.stamps laid over the index (AgentsToolsSessionChatResolvedStream).
+rigResolvedLib="$( LC_ALL=C grep -l '^AgentsToolsSessionChatResolvedStream()' "$rigHere"/*/*.include 2> /dev/null )"
+[ -f "$rigResolvedLib" ] || rigRefuse "no include of the package defines AgentsToolsSessionChatResolvedStream"
 rigResolved(){ ## session
-	MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere/session/AgentsTools.SessionChat.include' ; AgentsToolsSessionChatResolvedStream '$1'"
+	MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" || exit 9 ; AgentsToolsSessionChatResolvedStream "$2"' rig "$rigResolvedLib" "$1"
 }
 rigIndex(){ ## ts, where and origin of block N
 	[ -f "$rigChat.index" ] || { printf 'no-index' ; return 0 ; }
@@ -512,8 +514,7 @@ rigAssert "the activity pass with no run started: a pass after the one that list
 	"$( rigCounted "AgentsToolsCommsActivityPass $rigNow5 ; : > \"\$RIG_FORKS\" ; AgentsToolsCommsActivityPass $(( rigNow5 + 20 )) ; echo listed-once" )" "listed-once 0"
 
 echo "-- 6. the wait stands down --"
-## One pass, --wait-timeout 0: its probe is read in line and ends with the call, so the log holds every read the wait made. Under a bound a probe
-## that outlasts it is detached and calls Slack after the call returned (AgentsTools.MemberWaitRun.include, a zero bound is one pass).
+## One pass, --wait-timeout 0: its probe runs in line and ends with the call, so the log holds every read the wait made.
 rigWaitOp(){ ## output basename -- a wait of keeper-exec on the session, one pass, with the reader's last look as the scene left it
 	( cd "$rigDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_WAIT_POLL_SECONDS -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_CONVERSATION_THREADS -u MDAT_TEAM_MEMBER -u MDAT_SPAWN_AGENT \
 		"PATH=$rigPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" "MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDAT_SESSION_ID=$rigSession" \
@@ -599,7 +600,9 @@ printf '%s\n' "$rigOtherThread" > "$rigOtherDir/session.thread"
 ## A thread's session is found in the spawned-sessions registry (AgentsToolsSessionChatThreadSessions): its record through the store's writer, the registry by its own rebuild.
 printf -- '---\nsession-id: rig-other\nspawn-id: rig-other\nhost: rig\nworkspace: rigws\nowner: keeper-addr\nstatus: spawn-started\nsession-thread: %s\nstarted-at: 2026-10-19 09:00 +0300\n---\n\n# Spawn session: rig-other\n' "$rigOtherThread" \
 	| rigOwnerWs="$rigDir/ws" rigOwnerSpawnPut rig-other || rigRefuse "the record of rig-other could not be written"
-( cd "$rigDir/ws" && env MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" AGENTS_REGISTRY_HOUSEKEEPING=1 bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" && AgentsToolsRegistrySpawnedSessionsRebuild' ) \
+rigRebuildLib="$( LC_ALL=C grep -l '^AgentsToolsRegistrySpawnedSessionsRebuild()' "$rigHere"/*/*.include 2> /dev/null )"
+[ -f "$rigRebuildLib" ] || rigRefuse "no include of the package defines AgentsToolsRegistrySpawnedSessionsRebuild"
+( cd "$rigDir/ws" && env MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" AGENTS_REGISTRY_HOUSEKEEPING=1 bash -c '. "$1" && AgentsToolsRegistrySpawnedSessionsRebuild' rig "$rigRebuildLib" ) \
 	|| rigRefuse "the spawned-sessions registry of the rig could not be rebuilt"
 printf '' > "$rigDir/post-script"
 rigSendAsync "QX-ONE" "$rigOtherThread"
@@ -607,16 +610,16 @@ rigAssert "a send into another session's thread is queued too, no Slack call mad
 rigAssert "the other session's file holds it at once, from the start in its own thread, no ts" "$( LC_ALL=C awk -F'\t' '$1 == 1 { print $2 " " $3 " " $4 ; }' "$rigOtherDir/session.chat.index" )" "- $rigOtherThread delivered"
 rigAssert "the sender's block has the thread already, and the copies' rows are kept for the writer" "$( rigIndex 1 ):$( ls "$rigSessDir/chat.copies" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "- $rigOtherThread own:1 "
 rigPush queued-x-ok
-rigAssert "after the writer's post the copy has the ts too, and the rows are gone" "$( rigResolved rig-other | LC_ALL=C awk -F'\t' '$1 == 1 { print ( $2 != "-" ) ? "has-ts" : "no-ts" ; }' ):$( ls "$rigSessDir/chat.copies" 2> /dev/null | LC_ALL=C grep -c . || : )" "has-ts:0"
+rigAssert "after the writer's post the copy has the ts too, and the rows are gone" "$( rigResolved rig-other | LC_ALL=C awk -F'\t' '$1 == 1 { print ( $2 != "-" ) ? "has-ts" : "no-ts" ; }' ):$( ls "$rigSessDir/chat.copies" 2> /dev/null | LC_ALL=C awk '/./ { copyCount++ ; } END { print copyCount + 0 ; }' )" "has-ts:0"
 
 echo "-- 8. the places --"
 rigProxy="$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
 rigAssert "the spawner starts the reader once, beside the control thread" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigProxy" | LC_ALL=C grep -c '"\$( AgentsToolsSessionCommsStart' )" 1
 ## The runner's run is its part, runner/AgentsRunExecute.sh, which AgentsRunTests.sh execs.
-rigAssert "the runner keeps it out of the checks it runs"                "$( LC_ALL=C grep -c '^[[:space:]]*export MDAT_COMMS_READER=off$' "$rigTest/runner/AgentsRunExecute.sh" )" 1
+rigAssert "the runner keeps it out of the checks it runs"                "$( LC_ALL=C awk '/^[[:space:]]*export MDAT_COMMS_READER=off$/ { exportCount++ ; } END { print exportCount + 0 ; }' "$rigTest/runner/AgentsRunExecute.sh" )" 1
 rigAssert "a rig's fixture that ends threads ends this one too"          "$( LC_ALL=C grep -c -F -e "'*/comms/log'" "$rigFixtures/rig-control-threads.include.sh" )" 1
 ## THE SERVICE THREADS START CHEAP: the arm stands in the dispatcher's first case, which a start reaches before the front table.
-rigAssert "the arm is in the dispatcher, in its cheap start"             "$( LC_ALL=C awk '/^DistroAgentsTools\(\)\{/ { inFn = 1 ; next ; } inFn && /^[[:space:]]*esac$/ { exit ; } inFn && index( $0, "--intern-session-comms)" ) { count++ ; } END { print count + 0 ; }' "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" )" 1
+rigAssert "the arm is in the dispatcher, in its cheap start"             "$( LC_ALL=C awk '/^DistroAgentsTools\(\)\{/ { inFn = 1 ; next ; } inFn && /^[[:space:]]*esac$/ { exit ; } inFn && index( $0, "--intern-session-comms)" ) { armCount++ ; } END { print armCount + 0 ; }' "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SESSION COMMS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

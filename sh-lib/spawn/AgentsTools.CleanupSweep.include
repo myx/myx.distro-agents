@@ -73,7 +73,7 @@ AgentsToolsCleanupSweep(){ ## preview|apply
 		AgentsToolsFileMtimeInto sweepMtime "$sweepPath" || sweepMtime="$sweepNow"
 		case "$sweepName" in
 			*.stale.*) [ $(( sweepNow - sweepMtime )) -ge 3600 ] || continue ;;
-			*) sweepHolder="$( AgentsToolsLocalLockHolder "$sweepPath" )" || sweepHolder=""
+			*) AgentsToolsLocalLockHolderInto sweepHolder "$sweepPath"
 				case "$sweepHolder" in ''|*[!0123456789]*) continue ;; esac
 				! kill -0 "$sweepHolder" 2> /dev/null || continue ;;
 		esac

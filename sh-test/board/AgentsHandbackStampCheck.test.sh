@@ -5,7 +5,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 hsInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.HandbackStamp.include"
 [ -f "$hsInclude" ] || { echo "⛔ ERROR: the stamp include is not at the origin" >&2 ; exit 1 ; }
-hsRoot="$( mktemp -d "${TMPDIR:-/tmp}/AgentsHandbackStampCheck.XXXXXX" )" || exit 1
+hsRoot="$( mktemp -d "$MMDAPP/.local/temp/AgentsHandbackStampCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$hsRoot" 2> /dev/null || :' EXIT
 hsData="$hsRoot/.local/agents/team-data-root"
 mkdir -p "$hsData/board/running" "$hsRoot/.local/agents/spawned/11111111-1111-4111-8111-111111111111" "$hsRoot/.local/agents/spawned/22222222-2222-4222-8222-222222222222"

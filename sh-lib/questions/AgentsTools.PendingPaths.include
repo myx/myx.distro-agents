@@ -19,14 +19,27 @@ AgentsToolsPendingRecordPath(){ ## pending id
 	return 1
 }
 
+## The same path, into the named variable: empty, rc 1, where no store holds the id or it is no bare name.
+AgentsToolsPendingRecordPathInto(){ ## variable, pending id
+	local pathStore
+	printf -v "$1" '%s' ""
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include" || return 1
+	AgentsToolsAssertBareName "$2" "<pending-id>" pending-record 2> /dev/null || return 1
+	for pathStore in "${MMDAPP:-/nonexistent}/.local/agents/pending" "${MMDAPP:-/nonexistent}/.local/agents/pending/closed" "${MMDAPP:-/nonexistent}/.local/questions" ; do
+		[ ! -f "$pathStore/$2.md" ] || { printf -v "$1" '%s' "$pathStore/$2.md" ; return 0 ; }
+	done
+	return 1
+}
+
 ## THE KEYS OF THE OPEN RECORDS: each `question-ts: ` and `thread-ts: ` line of a record in pending/ itself, and its header's `status: `,
 ## `session-id: `, `item: `, `address-to: ` and `collect: ` lines, as `<id><TAB><line>`, kept in pending-keys.kept under a head naming those
 ## fields, and read while it is newer than pending/. `has <line>...`: rc 0 where a record holds one, rc 1 where none does. `ids <line>...`:
 ## the id of each record holding one, once each, in the order a grep of the store names them. `files <line>...`: the path of each.
-AgentsToolsPendingKeys(){ ## has|ids|files, line, ...
+## `values <field>: ...`: each value the records hold for those fields, once each, in the same order.
+AgentsToolsPendingKeys(){ ## has|ids|files|values, line, ...
 	local keysMode="${1:-}" keysList="" keysMark="" keysRc=0 keysHead="stamp:- fields:status,session-id,item,address-to,collect"
 	shift
-	case "$keysMode" in has|ids|files) ;; *) return 2 ;; esac
+	case "$keysMode" in has|ids|files|values) ;; *) return 2 ;; esac
 	[ $# -gt 0 ] && [ -n "${MMDAPP:-}" ] && [ -d "$MMDAPP/.local/agents/pending" ] || { [ "$keysMode" != has ] ; return $? ; }
 	## The kept list: rc 3 where its first line is another, rc 2 where it cannot be read.
 	if [ "$MMDAPP/.local/agents/pending-keys.kept" -nt "$MMDAPP/.local/agents/pending" ] ; then
@@ -51,35 +64,36 @@ AgentsToolsPendingKeys(){ ## has|ids|files, line, ...
 	{ printf '%s\n' "$keysHead" ; [ -z "$keysList" ] || printf '%s\n' "$keysList" ; } | AgentsToolsPendingKeysMatch "$keysMode" "$keysHead" - "$@"
 }
 
-## THE QUESTION KEYS OF EVERY RECORD, open or closed: each `question-key: ` line of a record in pending/ or pending/closed/, as
-## `<id or closed/id><TAB><line>`, kept in pending-question-keys.kept and read while it is newer than both folders, as AgentsToolsPendingKeys
-## keeps its list. A record enters or leaves either folder only by a rename or a removal there, so their times move with every change of the
-## list. The path of each record holding the line, pending/ first.
-AgentsToolsPendingQuestionKeyFiles(){ ## line
-	local qkStore="${MMDAPP:-}/.local/agents/pending" qkList="" qkMark="" qkRc=0 qkHead="stamp:- keys:question-key"
+## THE KEYS OF EVERY RECORD, open or closed: each `question-key: `, `question-ts: `, `revision-ts: `, `thread-ts: `, `address-to: ` and `session-id: ` line of a
+## record in pending/ or pending/closed/, as `<id or closed/id><TAB><line>`, kept in pending-store-keys.kept and read while it is newer than both
+## folders, as AgentsToolsPendingKeys keeps its list. A record enters or leaves either folder only by a rename or a removal there, so their times
+## move with every change of the list. The path of each record holding one of the lines, pending/ first.
+AgentsToolsPendingStoreKeyFiles(){ ## line, ...
+	local qkStore="${MMDAPP:-}/.local/agents/pending" qkList="" qkMark="" qkRc=0 qkHead="stamp:- keys:question-key,question-ts,revision-ts,thread-ts,address-to,session-id"
 	[ -n "${1:-}" ] && [ -n "${MMDAPP:-}" ] && [ -d "$qkStore" ] || return 0
-	if [ "$MMDAPP/.local/agents/pending-question-keys.kept" -nt "$qkStore" ] && [ "$MMDAPP/.local/agents/pending-question-keys.kept" -nt "$qkStore/closed" ] ; then
-		AgentsToolsPendingKeysMatch files "$qkHead" "$MMDAPP/.local/agents/pending-question-keys.kept" "$1" || qkRc=$?
+	if [ "$MMDAPP/.local/agents/pending-store-keys.kept" -nt "$qkStore" ] && [ "$MMDAPP/.local/agents/pending-store-keys.kept" -nt "$qkStore/closed" ] ; then
+		AgentsToolsPendingKeysMatch files "$qkHead" "$MMDAPP/.local/agents/pending-store-keys.kept" "$@" || qkRc=$?
 		[ "$qkRc" = "3" ] || [ "$qkRc" = "2" ] || return "$qkRc"
 	fi
-	qkMark="$( mktemp "$MMDAPP/.local/agents/pending-question-keys.kept.XXXXXX" 2> /dev/null )" || qkMark=""
-	qkList="$( LC_ALL=C grep -a -H '^question-key: ' "$qkStore"/*.md "$qkStore"/closed/*.md 2> /dev/null | LC_ALL=C awk -v keysPrefix="$qkStore/" '
+	qkMark="$( mktemp "$MMDAPP/.local/agents/pending-store-keys.kept.XXXXXX" 2> /dev/null )" || qkMark=""
+	qkList="$( LC_ALL=C grep -a -H -E '^(question-key|question-ts|revision-ts|thread-ts|address-to|session-id): ' "$qkStore"/*.md "$qkStore"/closed/*.md 2> /dev/null | LC_ALL=C awk -v keysPrefix="$qkStore/" '
 		index( $0, keysPrefix ) == 1 { keysRest = substr( $0, length( keysPrefix ) + 1 ) ; keysCut = index( keysRest, ".md:" ) ; if ( keysCut > 1 ) print substr( keysRest, 1, keysCut - 1 ) "\t" substr( keysRest, keysCut + 4 ) ; }
 	' )"
 	## Kept only where both folders are still older than the mark made before the walk, so the walk saw every change.
 	if [ -n "$qkMark" ] ; then
 		{ printf '%s\n' "$qkHead" ; [ -z "$qkList" ] || printf '%s\n' "$qkList" ; } > "$qkMark.list" 2> /dev/null \
-			&& [ "$qkMark" -nt "$qkStore" ] && [ "$qkMark" -nt "$qkStore/closed" ] && mv -f "$qkMark.list" "$MMDAPP/.local/agents/pending-question-keys.kept" 2> /dev/null || :
+			&& [ "$qkMark" -nt "$qkStore" ] && [ "$qkMark" -nt "$qkStore/closed" ] && mv -f "$qkMark.list" "$MMDAPP/.local/agents/pending-store-keys.kept" 2> /dev/null || :
 		rm -f "$qkMark" "$qkMark.list" 2> /dev/null || :
 	fi
-	{ printf '%s\n' "$qkHead" ; [ -z "$qkList" ] || printf '%s\n' "$qkList" ; } | AgentsToolsPendingKeysMatch files "$qkHead" - "$1"
+	{ printf '%s\n' "$qkHead" ; [ -z "$qkList" ] || printf '%s\n' "$qkList" ; } | AgentsToolsPendingKeysMatch files "$qkHead" - "$@"
 }
 
 ## The match over a list of the kept form, its head line then `<id><TAB><line>` a line each, read from the file named, or
 ## from stdin for `-`. A first line other than the head given: rc 3, nothing printed. `has`: rc 0 where a line wanted stands,
 ## rc 1 where none does. `ids`: the id of each record holding a line wanted, once each, in list order, rc 0; `files`: its path.
+## `values`: each line wanted is a field and its `: `, and each value after it, once each, in list order, rc 0.
 ## The lines wanted are compared whole, and go to awk by its environment, so no character of theirs is read as an escape.
-AgentsToolsPendingKeysMatch(){ ## has|ids|files, head, file or -, line, ...
+AgentsToolsPendingKeysMatch(){ ## has|ids|files|values, head, file or -, line, ...
 	local -x agentsPendingKeysWant agentsPendingKeysStore="${MMDAPP:-}/.local/agents/pending/"
 	printf -v agentsPendingKeysWant '%s\n' "${@:4}"
 	LC_ALL=C awk -v keysMode="$1" -v keysHead="$2" '
@@ -91,6 +105,12 @@ AgentsToolsPendingKeysMatch(){ ## has|ids|files, head, file or -, line, ...
 		{
 			keysTab = index( $0, "\t" ) ; if ( keysTab < 2 ) next
 			keysId = substr( $0, 1, keysTab - 1 ) ; keysLine = substr( $0, keysTab + 1 )
+			if ( keysMode == "values" ) {
+				keysColon = index( keysLine, ": " ) ; if ( keysColon < 2 ) next
+				keysField = substr( keysLine, 1, keysColon + 1 )
+				if ( ( keysField in keysWanted ) && ! ( keysLine in keysShown ) ) { keysShown[keysLine] = 1 ; print substr( keysLine, length( keysField ) + 1 ) ; }
+				next
+			}
 			if ( ! ( keysLine in keysWanted ) ) next
 			keysFound = 1
 			if ( keysMode != "has" && ! ( keysId in keysShown ) ) { keysShown[keysId] = 1 ; print ( keysMode == "files" ? ENVIRON["agentsPendingKeysStore"] keysId ".md" : keysId ) ; }

@@ -45,3 +45,14 @@ AgentsToolsRegistryPendingRepliesRebuild(){
 	type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 	AgentsToolsRegistryWrite pending-replies AgentsToolsRegistryPendingRepliesRows
 }
+
+## A reader on a call path takes the registry as it stands while it is newer than every input: the two folders of the ask store, the
+## waiting-replies index and each board item it lists. A writer renames its file into place, which moves those stamps, and rebuilds after.
+AgentsToolsRegistryPendingRepliesCurrent(){
+	local currentFile="$MMDAPP/.local/agents/pending-replies.registry"
+	if [ "$currentFile" -nt "$MMDAPP/.local/agents/pending" ] && [ "$currentFile" -nt "$MMDAPP/.local/agents/pending/closed" ] ; then
+		type AgentsToolsBoardWaitingRepliesChangedSince > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardWaitingRepliesIndex.include"
+		AgentsToolsBoardWaitingRepliesChangedSince "$currentFile" || return 0
+	fi
+	AgentsToolsRegistryPendingRepliesRebuild
+}

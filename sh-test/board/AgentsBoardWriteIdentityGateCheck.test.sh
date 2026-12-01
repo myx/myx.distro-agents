@@ -69,6 +69,14 @@ for rigWho in magic-coordinator '' user-myx ; do
 	rigAssert "move-to-processed as '$rigWho': not refused" "$( rigRefused "$( rigGate "$rigWho" --move-to-processed task-20261020T0100Z-rig-old.md --from-state:backlog )" )" no
 done
 
+echo "-- 4. a root session, no spawn, files what it writes as its own member, never as the console account --"
+rigScene root-writer
+printf 'RIG-ROOT-NOTE\n' > "$rigTmp/root-note.md"
+rigGate magic-coordinator --upsert-inbox-note note-20261020T0200Z-rig-root.md --from-file "$rigTmp/root-note.md" > "$rigTmp/root-note.out"
+rigAssert "an inbox note it files names it as the writer" "$( LC_ALL=C awk '$0 == "---" { if ( ++fenceCount >= 2 ) exit ; next ; } index( $0, "from: " ) == 1 { print substr( $0, 7 ) ; exit ; }' "$rigData/inboxes/magic-coordinator/incoming/note-20261020T0200Z-rig-root.md" 2> /dev/null )" magic-coordinator
+printf 'RIG-ROOT-TASK\n' | rigGate magic-coordinator --grooming-create-backlog task-20261020T0200Z-rig-root.md --owner-header-value magic-coordinator --upsert-from-stdin > "$rigTmp/root-task.out"
+rigAssert "a board item it creates names it as the writer" "$( LC_ALL=C awk '$0 == "---" { if ( ++fenceCount >= 2 ) exit ; next ; } index( $0, "from: " ) == 1 { print substr( $0, 7 ) ; exit ; }' "$rigData/board/backlog/task-20261020T0200Z-rig-root.md" 2> /dev/null )" magic-coordinator
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BOARD WRITE IDENTITY GATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a member other than magic-coordinator can still write the board, or a legitimate bare or console call is now refused" >&2

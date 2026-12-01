@@ -237,14 +237,18 @@ AgentsHarnessIdleRoutineSources(){
 ## A DUTY COMES BACK ON NEW CODE AT A REWIND (the human-owner: the run keeps its start code with its prefix, a rewind takes the new one; in
 ## place, not through the schedule): where any code of the tooling is newer than this process's start (code.stamp), a work duty that is about
 ## to rewind executes the harness again in place -- the same process, session and arguments -- with its start task, and the input the rewind
-## would have given (an arrival, a keepalive) in a file, as the input of its first cycle, so nothing taken from the floor is lost and no later return carries it. Returns where nothing changed or the
-## run is no duty; never returns otherwise. The check is one find over the tooling, made only at a rewind.
+## would have given (an arrival, a keepalive) in a file, as the input of its first cycle, so nothing taken from the floor is lost and no later return carries it. Returns where nothing changed, the
+## run is no duty or it is dismissed; never returns otherwise. The check is one find over the tooling, made only at a rewind.
 AgentsHarnessCodeRestart(){ ## the input the rewind carries (may be empty)
 	[ -f "${harnessScratch:-/nonexistent}/code.stamp" ] && [ -n "${harnessStartSelf:-}" ] && [ -f "$harnessStartSelf" ] || return 0
 	type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	AgentsHarnessWorkDuty || return 0
 	## In an emergency no restart is made (AgentsToolsEmergencyHolds).
 	{ type AgentsToolsEmergencyHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Emergency.include"; } ; ! AgentsToolsEmergencyHolds || return 0
+	## A DISMISSED RUN IS NOT STARTED AGAIN: one whose Wait kept a dismissal, or one with a DISMISSED waiting for it in its chat, ends on the code it has.
+	type AgentsHarnessWaitChatDismissal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
+	! AgentsHarnessDismissedBy > /dev/null || return 0
+	! AgentsHarnessWaitChatDismissal || return 0
 	[ -n "$( find "$harnessHere" -type f \( -name '*.include' -o -name '*.sh' -o -name '*.awk' -o -name '*.py' \) -newer "$harnessScratch/code.stamp" -print 2> /dev/null | head -1 )" ] || return 0
 	local restartPrompt="${harnessCheckpointTask:-${harnessPrompt:-}}" restartArrival=""
 	## The arrival goes in a file beside the run's checkpoint files, so the new process's task is the start task alone and no later return carries the arrival.

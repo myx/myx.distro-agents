@@ -536,20 +536,6 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The control thread of one coworking session, a sibling of --intern-main-loop above: a
-		## shell process of the tooling that watches the runs of one session and keeps its state.
-		--intern-session-control)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionControl.include"
-			return $?
-		;;
-
-		## The communications reader and writer of the workspace (F9.3), beside the control thread above: one shell process
-		## of the tooling on a host that keeps the session chat files up to date with Slack, and Slack with them.
-		--intern-session-comms)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionComms.include"
-			return $?
-		;;
-
 		## The background thread of the collection of the sources an input scan reads (F4.2): one shell process of the tooling on a host
 		## that keeps the mail and the Trello notes of the members a scan reads up to date in their inboxes. A scan and the main loop
 		## want it and start it; no agent calls it.

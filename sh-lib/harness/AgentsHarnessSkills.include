@@ -263,7 +263,7 @@ AgentsHarnessPrefetchBuild(){
 		agentsPrefetchRoutineFile="$pfRefPath"
 		[ -n "$agentsPrefetchRoutineFile" ] || agentsPrefetchRoutineFile="$( AgentsToolsSpawnRoutineResolve "$pfRoutine" 2> /dev/null )" || agentsPrefetchRoutineFile=""
 		if [ -f "$agentsPrefetchRoutineFile" ] ; then
-			pfKindFile="$( AgentsToolsSpawnRoutineKindPath "$agentsPrefetchRoutineFile" 2> /dev/null )" || pfKindFile=""
+			AgentsToolsSpawnRoutineKindPathInto pfKindFile "$agentsPrefetchRoutineFile" 2> /dev/null
 			printf -v pfBoardAwk '%s/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk' "${MDLT_ORIGIN:-}"
 			## No further condition: the policy names the routine, and the routine's own text is the session's first item.
 			pfStamp="$( AgentsHarnessPrefetchStamp "$agentsPrefetchRoutineFile" "${pfKindFile:-$agentsPrefetchRoutineFile}" "$harnessHere/spawn/AgentsTools.SpawnRoutine.include" \

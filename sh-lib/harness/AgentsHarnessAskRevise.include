@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
 
 ## AgentsHarnessAskRevise.include: a question already asked: acted on by its asker, revised, and a proposal's verdict and reply.
 ## Sourced by AgentsHarnessAsk.include, definitions only.
@@ -19,7 +19,7 @@ AgentsHarnessAskAct(){ ## pending id, readback option, withdraw reason, understo
 	if [ -n "$actReadback" ] && [ -n "$actWithdraw" ] ; then
 		printf 'ERROR: %s: readback and withdraw are two different acts, and both were given. Nothing was done to pending reply %s.\n' "$harnessAskName" "$actId" ; return 0
 	fi
-	if ! AgentsHarnessBareName "$actId" || ! AgentsToolsPendingRecordPath "$actId" > /dev/null ; then
+	if ! AgentsHarnessBareName "$actId" || ! AgentsToolsPendingRecordPathInto actOut "$actId" ; then
 		printf 'ERROR: %s: pending_id %s names no pending reply in this workspace. Nothing was done.\n' "$harnessAskName" "$actId" ; return 0
 	fi
 	if [ -n "$actWithdraw" ] ; then

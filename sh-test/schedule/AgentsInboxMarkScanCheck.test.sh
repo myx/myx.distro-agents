@@ -6,7 +6,7 @@ set -u
 scanAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxMarkScan.awk"
 oneAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrint.awk"
 [ -f "$scanAwk" ] && [ -f "$oneAwk" ] || { echo "⛔ ERROR: the awk scripts are not at the origin" >&2 ; exit 1 ; }
-scanTmp="$( mktemp -d "${TMPDIR:-/tmp}/AgentsInboxMarkScanCheck.XXXXXX" )" || exit 1
+scanTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsInboxMarkScanCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$scanTmp"' EXIT
 printf -- '---\nmark: important\ntype: note\n---\nbody\n' > "$scanTmp/note-a.md"
 printf -- '---\nmark: emergency\n---\n' > "$scanTmp/note-b.md"

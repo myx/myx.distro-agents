@@ -320,9 +320,9 @@ AgentsSessionRowsInto(){ ## array variable, workspace (default MMDAPP)
 	rowsFile="${rowsWs%/}/.local/agents/spawned-sessions.registry"
 	if [ "${rowsWs%/}" = "${MMDAPP%/}" ] ; then
 		AgentsToolsRegistrySpawnedSessionsRebuild || return 1
-		## The state of a session is derived from the asks still open, so their registry is rebuilt here too.
-		type AgentsToolsRegistryRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
-		AgentsToolsRegistryRebuild pending-replies || return 1
+		## The state of a session is derived from the asks still open, so their registry is brought current here too.
+		type AgentsToolsRegistryPendingRepliesCurrent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.include"
+		AgentsToolsRegistryPendingRepliesCurrent || return 1
 	fi
 	[ -f "$rowsFile" ] || return 0
 	AgentsToolsRegistryMeasureRows "$rowsFile" "" "" 17

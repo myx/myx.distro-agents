@@ -462,7 +462,8 @@ if [ -n "$harnessAgent" ] ; then
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: --agent $harnessAgent: no such file, or unreadable: $harnessAgentBasicFile -- check MDAT_SKILLSET_ROOT in the MCP server environment" >&2
 		exit 1
 	fi
-	harnessAgentBasicText="$( cat "$harnessAgentBasicFile" )"
+	## A served tool call ends before the model text is put together, so it reads none of it, as the team text below is read.
+	[ -n "$harnessToolOnly" ] || harnessAgentBasicText="$( cat "$harnessAgentBasicFile" )"
 	## Resolved so the sentence handed to the model names the real file.
 	harnessAgentRealDir="$( cd "$harnessAgentDir" 2>/dev/null && pwd -P )" || harnessAgentRealDir="$harnessAgentDir"
 fi
@@ -837,8 +838,8 @@ fi
 fi
 
 ## A result too long for its reply is kept in the session's own results/ folder (AgentsTranscriptReplyLong,
-## AgentsTools.SessionTranscript.include), and the reply says to read the rest there: the session reads
-## that one folder and writes nothing in it. Named, never made here: the first result kept makes it.
+## AgentsTools.SessionTranscript.include), and the output of its background tasks in its processes/ folder: the replies say to read
+## the rest there, so the session reads those two folders and writes nothing in them. Named, never made here.
 harnessResultsKey="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 case "$harnessResultsKey" in
 	''|*/*|.|..|*' '*) ;;
@@ -846,8 +847,8 @@ case "$harnessResultsKey" in
 		if [ -n "${MMDAPP:-}" ] ; then
 			AgentsHarnessResolveDir "$MMDAPP/.local/agents/sessions" harnessResultsReal
 			harnessResultsReal="$harnessResultsReal/$harnessResultsKey/results"
-			harnessRoots="${harnessRoots}$harnessResultsReal"$'\n'
-			harnessRuntimeRoots="${harnessRuntimeRoots}$harnessResultsReal"$'\n'
+			harnessRoots="${harnessRoots}$harnessResultsReal"$'\n'"${harnessResultsReal%/results}/processes"$'\n'
+			harnessRuntimeRoots="${harnessRuntimeRoots}$harnessResultsReal"$'\n'"${harnessResultsReal%/results}/processes"$'\n'
 		fi
 	;;
 esac
@@ -912,9 +913,9 @@ if [ "${harnessWriteRoots:0:${#harnessSystemWriteRoots}}" = "$harnessSystemWrite
 ## The context already carries it for an entry of a batch, and an empty one it carries stands for the refusal below.
 if [ -z "$harnessFromContext" ] ; then
 harnessScratchBase=""
-if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && mkdir -p "$MDAT_SPAWN_SANDBOX_ROOT/tmp" 2>/dev/null ; then
+if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && { [ -d "$MDAT_SPAWN_SANDBOX_ROOT/tmp" ] || mkdir -p "$MDAT_SPAWN_SANDBOX_ROOT/tmp" 2>/dev/null ; } ; then
 	harnessScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/tmp"
-elif [ -n "${MMDAPP:-}" ] && [ -d "$MMDAPP" ] && mkdir -p "$MMDAPP/.local/agents/scratch" 2>/dev/null ; then
+elif [ -n "${MMDAPP:-}" ] && [ -d "$MMDAPP" ] && { [ -d "$MMDAPP/.local/agents/scratch" ] || mkdir -p "$MMDAPP/.local/agents/scratch" 2>/dev/null ; } ; then
 	harnessScratchBase="$MMDAPP/.local/agents/scratch"
 else
 	[ -z "$harnessToolOnly" ] || printf 'ERROR: no workspace to keep the scratch of this call in -- MMDAPP names none, so nothing was done\n'

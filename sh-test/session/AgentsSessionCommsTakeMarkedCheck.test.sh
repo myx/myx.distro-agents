@@ -34,19 +34,21 @@ mkdir -p "$rigSessions/$rigMarked/chat.inbox" "$rigSessions/$rigUnmarked/chat.in
 printf 'magic-rig -> all:\nhello\n' > "$rigSessions/$rigMarked/chat.inbox/20261127T000000Z.a.msg"
 printf 'magic-rig -> all:\nhello\n' > "$rigSessions/$rigUnmarked/chat.inbox/20261127T000000Z.b.msg"
 printf '1\n' > "$rigWork/$rigMarked" ; printf '1\n' > "$rigWork/$rigEmpty"
+MMDAPP="$rigTmp/ws" bash -c '. "$1" || exit 9' rig "$rigPkg/sh-lib/session/AgentsTools.SessionComms.include" \
+	|| { echo "⛔ ERROR: the session comms include did not load -- refusing to report a result" >&2 ; exit 1 ; }
 rigTake(){ ## argument for the take: run it in the rig, the take recorded instead of sent
 	MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" bash -c '
-		. "$rigPkg/sh-lib/session/AgentsTools.SessionComms.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionComms.include" || exit 9
 		AgentsToolsSessionCommsTake(){ printf "%s\n" "$1" ; rm -f "$2" ; }
-		AgentsToolsSessionCommsTakeAll '"$1" 2> /dev/null
+		AgentsToolsSessionCommsTakeAll '"$1"' 2> /dev/null'
 }
 rigSettle(){ ## session, a message to land as the mark is removed (empty: none): the settle run in the rig, its rc printed
 	MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" bash -c '
-		. "$rigPkg/sh-lib/session/AgentsTools.SessionComms.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionComms.include" || exit 9
 		rigSettleSession="$1" rigSettleLand="$2"
 		rm(){ case "$*" in *"/comms/work/$rigSettleSession") [ -z "$rigSettleLand" ] || printf "magic-rig -> all:\nraced\n" > "$rigSettleLand" ;; esac ; command rm "$@" ; }
-		AgentsToolsSessionCommsSettle "$rigSettleSession" ; printf "%s" "$?"
-	' rig "$1" "$2" 2> /dev/null
+		AgentsToolsSessionCommsSettle "$rigSettleSession" 2> /dev/null ; printf "%s" "$?"
+	' rig "$1" "$2"
 }
 
 echo "-- 1. a pass takes the marked session alone --"
@@ -54,8 +56,7 @@ rigAssert "the sessions taken by a pass" "$( rigTake '' | tr '\n' ' ' )" "$rigMa
 echo "-- 2. two passes with nothing changed read no unmarked folder, all or not --"
 rigAssert "a second pass, then one asked for all: nothing taken, the unmarked message where it was" "$( rigTake '' | tr '\n' ' ' )|$( rigTake all | tr '\n' ' ' )|$( ls "$rigSessions/$rigUnmarked/chat.inbox" )" "||20261127T000000Z.b.msg"
 echo "-- 3. the writer's message between two passes is taken by the next --"
-rigAssert "the writer left it and marked its session" "$( printf 'hello\n' | MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" bash -c '. "$rigPkg/sh-lib/session/AgentsTools.SessionComms.include" && MDSC_CMD=rig AgentsToolsSessionCommsInject "$1" magic-rig all > /dev/null' rig "$rigWriter" 2> /dev/null ; echo "$?" ; [ -f "$rigWork/$rigWriter" ] && echo marked )" "0
-marked"
+rigAssert "the writer left it and marked its session" "$( printf 'hello\n' | MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" bash -c '. "$rigPkg/sh-lib/session/AgentsTools.SessionComms.include" || exit 9 ; MDSC_CMD=rig AgentsToolsSessionCommsInject "$1" magic-rig all > /dev/null 2>&1' rig "$rigWriter" ; printf '%s:' "$?" ; [ -f "$rigWork/$rigWriter" ] && printf marked )" "0:marked"
 rigAssert "the next pass takes it" "$( rigTake '' | tr '\n' ' ' )" "$rigWriter "
 echo "-- 4. a message put in place while the settle removes the mark keeps the session marked --"
 printf '1\n' > "$rigWork/$rigRace"

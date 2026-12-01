@@ -34,7 +34,7 @@ rigPath="$rigTmp/bin:$PATH"
 ## The stand-in pass end: a row for the pass, then six seconds.
 printf '%s\n' 'AgentsToolsScheduleThreadAskDue(){' \
 	'	printf "%s pass\n" "$commsNow" >> "$RIG_PASSES"' \
-	'	( set -o posix ; set ) | LC_ALL=C grep -c "want=[0-9]" >> "$RIG_BUILT" || :' \
+	'	( set -o posix ; set ) | LC_ALL=C awk "/want=[0-9]/ { wantCount++ ; } END { print wantCount + 0 ; }" >> "$RIG_BUILT" || :' \
 	'	sleep 6' \
 	'}' > "$rigTmp/bash-env"
 rigPasses="$rigTmp/passes"

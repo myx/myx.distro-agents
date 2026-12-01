@@ -210,8 +210,8 @@ AgentsToolsManagerPendingRecord(){ ## the operation as it was called, its syntax
 	fi
 	AgentsToolsAssertBareName "$managerPendingId" "<pending-id>" "${recordOp#--}" || return 1
 	## In either store: the asks, and the requests for the authority (AgentsToolsPendingRecordPath).
-	type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-	managerPendingFile="$( AgentsToolsPendingRecordPath "$managerPendingId" )" || {
+	type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
+	AgentsToolsPendingRecordPathInto managerPendingFile "$managerPendingId" || {
 		echo "⛔ ERROR: $MDSC_CMD $recordOp: no pending question $managerPendingId -- nothing was done" >&2
 		return 1
 	}

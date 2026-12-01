@@ -172,12 +172,7 @@ rigAssert "the pass ran" "$?" 0
 rigAssert "it is in no pass's list" "$( rigList | LC_ALL=C grep -c -F 'CRIGNONE001' )" 0
 
 echo "-- 7. the client's protocol lines stay out of the reader's log, and its other lines reach it --"
-cat > "$rigTmp/rig-ingest" <<'STUB'
-#!/bin/sh
-printf '%s\n' 'X-Request-Detail: slack-workspace=rig; client-member=keeper-rig; channel-id=CRIGONE001' 'ACTING_IDENTITY=keeper-rig' \
-	'RESPONSE_BODY_STATE=present' 'RESPONSE_BODY={"ok":true}' 'WARNING: a rig line of the client' >&2
-exit 0
-STUB
+printf '%s\n' '#!/bin/sh' "printf '%s\\n' 'X-Request-Detail: slack-workspace=rig; client-member=keeper-rig; channel-id=CRIGONE001' 'ACTING_IDENTITY=keeper-rig' 'RESPONSE_BODY_STATE=present' 'RESPONSE_BODY={\"ok\":true}' 'WARNING: a rig line of the client' >&2" 'exit 0' > "$rigTmp/rig-ingest"
 chmod +x "$rigTmp/rig-ingest"
 rigPulled slack-CRIGONE001
 ( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
@@ -189,8 +184,8 @@ rigPulled slack-CRIGONE001
 		AgentsCommsTransferSlack(){ return 0 ; }
 		AgentsToolsCollectCommit(){ return 0 ; }
 		AgentsCommsSweepPass 1' _ "$rigInclude" ) > "$rigScn/sweep.out" 2> "$rigScn/sweep.log"
-rigAssert "the log holds the client's WARNING line" "$( LC_ALL=C grep -c -x 'WARNING: a rig line of the client' "$rigScn/sweep.log" )" 1
-rigAssert "and none of its protocol lines" "$( LC_ALL=C grep -c -E '^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=|RESPONSE_BODY=)' "$rigScn/sweep.log" )" 0
+rigAssert "the log holds the client's WARNING line" "$( LC_ALL=C awk '$0 == "WARNING: a rig line of the client" { warningCount++ ; } END { print warningCount + 0 ; }' "$rigScn/sweep.log" )" 1
+rigAssert "and none of its protocol lines" "$( LC_ALL=C awk '/^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=|RESPONSE_BODY=)/ { protocolCount++ ; } END { print protocolCount + 0 ; }' "$rigScn/sweep.log" )" 0
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

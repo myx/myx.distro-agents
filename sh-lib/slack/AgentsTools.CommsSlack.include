@@ -263,7 +263,7 @@ AgentsToolsSlackReadBounded(){ ## output file, error file, then the command and 
 			sleep 1 < /dev/null > /dev/null 2>&1 &
 			boundSleep=$! boundReaped=""
 			[ -n "$boundEnd" ] || { wait "$boundSleep" && boundReaped=yes ; }
-			[ -z "$boundEnd" ] || { [ -n "$boundReaped" ] || kill -KILL "$boundSleep" 2> /dev/null ; exit 0 ; }
+			[ -z "$boundEnd" ] || { [ -n "$boundReaped" ] || kill -KILL "$boundSleep" 2> /dev/null || : ; exit 0 ; }
 			boundRound=$(( boundRound + 1 ))
 			if [ -n "$boundCaller" ] && [ $(( boundRound % 5 )) -eq 0 ] && [ "$( ps -o ppid= -p $$ 2> /dev/null | LC_ALL=C tr -d ' ' )" != "$boundCaller" ] ; then
 				boundWhy="a Slack read was ended because the process that asked for it has gone, so its answer had nobody to reach. Nothing was read."
@@ -273,7 +273,7 @@ AgentsToolsSlackReadBounded(){ ## output file, error file, then the command and 
 			[ -n "$boundWhy" ] || continue
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: $boundWhy" >&2
 			## The caller collects the read once TERM ends it and then ends the watch, so KILL goes only to a read that outlived TERM.
-			{ kill -TERM "$boundPid" ; sleep 1 ; [ -n "$boundEnd" ] || kill -KILL "$boundPid" ; } < /dev/null > /dev/null 2>&1
+			{ kill -TERM "$boundPid" || : ; sleep 1 ; [ -n "$boundEnd" ] || kill -KILL "$boundPid" || : ; } < /dev/null > /dev/null 2>&1
 			exit 0
 		done
 	) &

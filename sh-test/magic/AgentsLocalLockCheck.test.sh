@@ -117,13 +117,16 @@ echo "-- a free take and its give start no mkdir and no cat, and the caller's ow
 mkdir -p "$rigTmp/shim"
 for rigShimTool in mkdir cat readlink ; do printf '#!/bin/bash\nprintf "%%s\\n" %s >> "%s/shim.calls"\nexec /bin/%s "$@"\n' "$rigShimTool" "$rigTmp" "$rigShimTool" > "$rigTmp/shim/$rigShimTool" ; chmod +x "$rigTmp/shim/$rigShimTool" ; done
 : > "$rigTmp/shim.calls"
-rigShimSaid="$( MMDAPP="$rigTmp/ws" PATH="$rigTmp/shim:/usr/bin:/bin" bash -c '. "$1" ; set -C ; AgentsToolsLocalLockTake rig-free 3 rig ; case "$-" in *C*) printf C ;; *) printf - ;; esac ; set +C ; AgentsToolsLocalLockGive "$agentsLocalLockPath" ; case "$-" in *C*) printf C ;; *) printf - ;; esac' rig-free "$rigInclude" 2> /dev/null )"
+PATH="$rigTmp/shim:/usr/bin:/bin" bash -c 'mkdir -p "$1" && cat /dev/null' rig "$rigTmp/shim-probe"
+rigAssert "control: a mkdir and a cat on the same PATH are seen by the shim" "$( LC_ALL=C awk '$1 == "mkdir" || $1 == "cat" { rigSeen++ ; } END { print rigSeen + 0 ; }' "$rigTmp/shim.calls" 2> /dev/null )" 2
+: > "$rigTmp/shim.calls"
+rigShimSaid="$( MMDAPP="$rigTmp/ws" PATH="$rigTmp/shim:/usr/bin:/bin" bash -c '. "$1" || exit 9 ; set -C ; AgentsToolsLocalLockTake rig-free 3 rig ; case "$-" in *C*) printf C ;; *) printf - ;; esac ; set +C ; AgentsToolsLocalLockGive "$agentsLocalLockPath" ; case "$-" in *C*) printf C ;; *) printf - ;; esac' rig-free "$rigInclude" 2> /dev/null )" || { [ $? -ne 9 ] || rigRefuse "the local lock include did not load: $rigInclude" ; }
 rigAssert "no mkdir and no cat ran for a free take and its give" "$( LC_ALL=C awk '$1 == "mkdir" || $1 == "cat" { rigSeen++ ; } END { print rigSeen + 0 ; }' "$rigTmp/shim.calls" 2> /dev/null )" 0
 rigAssert "the caller's set -C was on through the take and off after it turned it off" "$rigShimSaid" "C-"
 
 echo "-- a give of a lock already gone, or of an empty one, lets a set -e caller go on --"
 : > "$rigLocks/empty"
-rigGoneSaid="$( MMDAPP="$rigTmp/ws" bash -c 'set -e ; . "$1" ; AgentsToolsLocalLockGive "$2/gone" ; printf gone- ; AgentsToolsLocalLockGive "$2/empty" ; printf empty' rig "$rigInclude" "$rigLocks" 2> /dev/null )"
+rigGoneSaid="$( MMDAPP="$rigTmp/ws" bash -c 'set -e ; . "$1" || exit 9 ; AgentsToolsLocalLockGive "$2/gone" ; printf gone- ; AgentsToolsLocalLockGive "$2/empty" ; printf empty' rig "$rigInclude" "$rigLocks" 2> /dev/null )" || { [ $? -ne 9 ] || rigRefuse "the local lock include did not load: $rigInclude" ; }
 rigAssert "a set -e caller goes on past both gives" "$rigGoneSaid" gone-empty
 rigAssert "and the empty lock, held by nobody it can name, is left" "$( [ -e "$rigLocks/empty" ] && printf left || printf removed )" left
 rm -f "$rigLocks/empty"
