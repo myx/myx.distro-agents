@@ -73,21 +73,14 @@ AgentsToolsInboxItemInto(){ ## variable, member, item name
 	printf -v "$1" '%s/%s' "$itemFolder" "$3"
 }
 
-## THE ITEMS of that inbox into the named array, a path each: that member's, or every inbox's where no member is
-## named. The one walk of the inboxes, so a reader of many items takes this and names no folder. No process. Empty
-## where no inbox is there or holds none.
-AgentsToolsInboxFilesInto(){ ## array variable, member (empty for every inbox), include processed (yes|no)
+## THE ITEMS of that member's inbox into the named array, a path each. An empty member names no inbox, never every
+## member's. No process. Empty where no inbox is there or holds none.
+AgentsToolsInboxFilesInto(){ ## array variable, member, include processed (yes|no)
 	local filesVar="$1" filesMember="${2:-}" filesFolders=() filesFolder filesOne
 	case "$filesVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
 	eval "$filesVar=()"
-	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
-	if [ -n "$filesMember" ] ; then
-		AgentsToolsInboxFoldersInto filesFolders "$filesMember" "${3:-no}"
-	else
-		for filesFolder in "$MDAT_DATA_ROOT/inboxes"/*/incoming "$MDAT_DATA_ROOT/inboxes"/*/processed ; do
-			[ -d "$filesFolder" ] && filesFolders+=( "$filesFolder" )
-		done
-	fi
+	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "$filesMember" ] || return 0
+	AgentsToolsInboxFoldersInto filesFolders "$filesMember" "${3:-no}"
 	for filesFolder in ${filesFolders[@]+"${filesFolders[@]}"} ; do
 		for filesOne in "$filesFolder"/*.md ; do
 			[ -f "$filesOne" ] && eval "$filesVar+=( \"\$filesOne\" )"

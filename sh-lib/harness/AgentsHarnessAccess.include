@@ -434,5 +434,6 @@ AgentsHarnessLockTake(){ ## resolved target
 	local lockKey
 	lockKey="$( printf '%s' "$1" | LC_ALL=C cksum | LC_ALL=C tr ' ' '-' )" || return 1
 	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-	AgentsToolsLocalLockTake "$lockKey" 30 "$1"
+	## 20 tries, inside the 30 s window of Edit and Write (AgentsHarnessToolWindow.include), so a held lock is refused within the call.
+	AgentsToolsLocalLockTake "$lockKey" 20 "$1"
 }

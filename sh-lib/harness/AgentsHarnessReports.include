@@ -202,14 +202,17 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 ## It reads the thread through the comms cache once per run and request address, and it fails closed where no human-owner account is known for the workspace.
 AgentsHarnessRequestThreadTakes(){ ## the request address, <channel>:<ts>
 	[ "${agentsRequestTakesKey:-}" != "$1" ] || return "${agentsRequestTakesRc:-1}"
-	local takesAsBot takesRead="" takesAuthor="" takesOwner="" takesId="" takesWhy="could not be read"
+	local takesAsBot takesRead="" takesAuthor="" takesOwner="" takesId="" takesWhy="could not be read" takesCacheOnly=false
 	agentsRequestTakesKey="$1" ; agentsRequestTakesRc=1
 	type AgentsToolsCommsCacheSlackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" || echo "⛔ ERROR: AgentsTools.CommsCache.include did not load, so the request thread is not read" >&2
 	takesRead="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-request-thread.XXXXXX" )" || takesRead=""
+	## Cache-only where a comms thread is live, as the Wait reads: the thread fetches, and this reader waits a little on its fill, never fetching (epic S1, item 14).
+	type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
+	! AgentsToolsSessionCommsLive > /dev/null 2>&1 || takesCacheOnly=true
 	## The author of the thread's first message, the user identity first, then the bot. A TTL of a day: an author never changes.
 	for takesAsBot in false true ; do
 		[ -n "$takesRead" ] || break
-		MDAT_SLACK_THREAD_CACHE_SECONDS=86400 AgentsToolsCommsCacheSlackThread "${harnessAgent:-magic-coordinator}" "$1" "$takesRead" "$takesAsBot" > /dev/null 2>&1 || continue
+		MDAT_COMMS_CACHE_ONLY="$takesCacheOnly" MDAT_COMMS_CACHE_WAIT_SECONDS=3 MDAT_SLACK_THREAD_CACHE_SECONDS=86400 AgentsToolsCommsCacheSlackThread "${harnessAgent:-magic-coordinator}" "$1" "$takesRead" "$takesAsBot" > /dev/null 2>&1 || continue
 		takesAuthor="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { if ( $3 ~ /^[UW][A-Z0-9]+$/ ) { print $3 ; } ; exit ; }' "$takesRead" )" || takesAuthor=""
 		[ -z "$takesAuthor" ] || break
 	done

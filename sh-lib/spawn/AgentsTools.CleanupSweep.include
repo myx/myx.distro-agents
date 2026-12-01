@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.CleanupSweep.include -- the sweep of what nothing needs any more: aged scratch in the workspace's
-## temp folder, and the source-tree copies a settled sandbox left in its output/.
+## temp folder, local locks whose holder is gone, and the source-tree copies a settled sandbox left in its output/.
 ##
 ## One pass, `preview` or `apply`. Each entry is one line, the class, its age in hours, its bytes and its path, then
 ## one summary line. The age of a temp entry is its own; the age of a sandbox is its folder's. Preview removes
@@ -27,7 +27,7 @@ AgentsToolsCleanupSweepLine(){ ## class age bytes path
 
 AgentsToolsCleanupSweep(){ ## preview|apply
 	local sweepMode="${1:-preview}" sweepNow sweepHours sweepRunDays sweepSessionDays sweepCount=0 sweepBytes=0 sweepRemoved=0 sweepStanding=0
-	local sweepList sweepPath sweepName sweepMtime sweepKb sweepSize sweepRoot="" sweepDir sweepOutput sweepOutputCount=0 sweepHeld sweepEntry sweepOutputHours sweepStagedHours sweepFloor
+	local sweepList sweepPath sweepName sweepMtime sweepKb sweepSize sweepRoot="" sweepDir sweepOutput sweepOutputCount=0 sweepHeld sweepEntry sweepOutputHours sweepStagedHours sweepFloor sweepHolder
 	sweepNow="$( date +%s )" || return 0
 	sweepHours="${MDAT_CLEANUP_TEMP_AGE_HOURS:-24}"
 	case "$sweepHours" in ''|*[!0123456789]*) sweepHours=24 ;; esac
@@ -64,6 +64,28 @@ AgentsToolsCleanupSweep(){ ## preview|apply
 		rm -rf -- "$sweepPath" 2> /dev/null || continue
 		sweepRemoved=$(( sweepRemoved + 1 ))
 	done <<< "$sweepList"
+	## THE LOCK CLASS: a local lock whose holder is gone, broken by the lock's own take so a lock taken meanwhile is never lost, and a `.stale.` name an hour old that an ended breaker left.
+	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	for sweepPath in "$MMDAPP/.local/agents/locks"/* ; do
+		[ -f "$sweepPath" ] || [ -L "$sweepPath" ] || continue
+		[ "$sweepCount" -lt "$agentsCleanupSweepMost" ] || break
+		sweepName="${sweepPath##*/}"
+		AgentsToolsFileMtimeInto sweepMtime "$sweepPath" || sweepMtime="$sweepNow"
+		case "$sweepName" in
+			*.stale.*) [ $(( sweepNow - sweepMtime )) -ge 3600 ] || continue ;;
+			*) sweepHolder="$( AgentsToolsLocalLockHolder "$sweepPath" )" || sweepHolder=""
+				case "$sweepHolder" in ''|*[!0123456789]*) continue ;; esac
+				! kill -0 "$sweepHolder" 2> /dev/null || continue ;;
+		esac
+		AgentsToolsCleanupSweepLine lock "$(( ( sweepNow - sweepMtime ) / 3600 ))" 0 "$sweepPath"
+		sweepCount=$(( sweepCount + 1 ))
+		[ "$sweepMode" = apply ] || continue
+		case "$sweepName" in
+			*.stale.*) rm -f -- "$sweepPath" 2> /dev/null || continue ;;
+			*) AgentsToolsLocalLockTake "$sweepName" 1 "$sweepName" 2> /dev/null || continue ; AgentsToolsLocalLockGive "$agentsLocalLockPath" ;;
+		esac
+		sweepRemoved=$(( sweepRemoved + 1 ))
+	done
 	type AgentsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	AgentsSpawnedStoreDirInto sweepRoot "$MMDAPP" || sweepRoot=""
 	[ -d "$sweepRoot" ] || sweepRoot=""

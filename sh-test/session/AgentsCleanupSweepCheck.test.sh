@@ -88,6 +88,15 @@ rigSandbox rigcl-fresh "" || rigRefuse "the fresh output's sandbox was not made"
 rigSandbox rigcl-stagemid "$( rigAgo 259200 )" yes || rigRefuse "the staged output's sandbox was not made"
 rigSandbox rigcl-stageold 202611010000 yes || rigRefuse "the old staged output's sandbox was not made"
 
+## THE LOCKS: one whose holder is gone, one this check holds, a breaker's name a day old, and one a moment old.
+mkdir -p "$rigWs/.local/agents/locks" || exit 1
+sleep 0 & rigGone=$! ; wait "$rigGone" 2> /dev/null || :
+printf '%s' "$rigGone" > "$rigWs/.local/agents/locks/rig-dead"
+printf '%s' "$$" > "$rigWs/.local/agents/locks/rig-live"
+printf '%s' "$rigGone" > "$rigWs/.local/agents/locks/rig-old.stale.AbCdEf"
+touch -t 202611200000 "$rigWs/.local/agents/locks/rig-old.stale.AbCdEf"
+printf '%s' "$rigGone" > "$rigWs/.local/agents/locks/rig-new.stale.GhIjKl"
+
 ## THE RECORD: one session folder 40 days old, which no age of the sweep's may take.
 mkdir -p "$rigSess/rigcl-session" || exit 1
 printf 'rig log\n' > "$rigSess/rigcl-session/log" || exit 1
@@ -100,11 +109,15 @@ echo "-- one apply pass over the rig --"
 	MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_CLEANUP_OUTPUT_AGE_HOURS="${RIG_OUTPUT_FLOOR_HOURS:-48}" MDAT_CLEANUP_STAGED_AGE_HOURS="${RIG_STAGED_FLOOR_HOURS:-120}" \
 	bash "$rigTool" --intern-cleanup-sweep --apply ) > "$rigTmp/sweep.out" 2> "$rigTmp/sweep.err"
 printf '%s' "$?" > "$rigTmp/sweep.rc"
-rigSummary="$( LC_ALL=C grep -x -e 'removed=3 left-records=1' "$rigTmp/sweep.out" "$rigTmp/sweep.err" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
-rigAssert "one apply pass says removed=3 left-records=1: the aged scratch, the old output, the old staged output" "$( cat "$rigTmp/sweep.rc" ):$rigSummary" "0:1"
+rigSummary="$( LC_ALL=C grep -x -e 'removed=5 left-records=1' "$rigTmp/sweep.out" "$rigTmp/sweep.err" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+rigAssert "one apply pass says removed=5 left-records=1: the aged scratch, the dead holder's lock, the old breaker's name, the old output, the old staged output" "$( cat "$rigTmp/sweep.rc" ):$rigSummary" "0:1"
 rigHolds(){ ## run -- yes where its output still holds a file
 	[ -n "$( find "$rigSp/$1/output" -mindepth 1 -type f -print -quit 2> /dev/null )" ] && printf yes || printf no
 }
+rigAssert "a lock whose holder is gone is removed" "$( [ -e "$rigWs/.local/agents/locks/rig-dead" ] && printf kept || printf removed )" removed
+rigAssert "a lock its holder still holds is kept" "$( [ -e "$rigWs/.local/agents/locks/rig-live" ] && printf kept || printf removed )" kept
+rigAssert "a breaker's name a day old is removed" "$( [ -e "$rigWs/.local/agents/locks/rig-old.stale.AbCdEf" ] && printf kept || printf removed )" removed
+rigAssert "a breaker's name a moment old is kept" "$( [ -e "$rigWs/.local/agents/locks/rig-new.stale.GhIjKl" ] && printf kept || printf removed )" kept
 rigAssert "the output of a closed item that was written a moment ago is kept" "$( rigHolds rigcl-fresh )" yes
 rigAssert "a staged output 72 hours old, inside its floor of 120, is kept" "$( rigHolds rigcl-stagemid )" yes
 rigAssert "the output of an item in review is kept" "$( rigHolds rigcl-review )" yes

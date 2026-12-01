@@ -29,13 +29,13 @@ AgentsToolsLocalLockHolder(){ ## lock path
 ## Takes the lock named <key>, polling up to <tries> times a second apart. rc 0 held,
 ## rc 1 not taken -- held by a live holder all along, or the lock area unusable.
 AgentsToolsLocalLockTake(){ ## key, tries (default 30), label for warnings
-	local lockKey="$1" lockTries="${2:-30}" lockLabel="${3:-$1}" lockTry=0 lockPid lockStale lockMoved
+	local lockKey="$1" lockTries="${2:-30}" lockLabel="${3:-$1}" lockTry=0 lockPid lockStale lockMoved lockClobber
 	agentsLocalLockPath=""
 	[ -n "${MMDAPP:-}" ] && [ -n "$lockKey" ] || return 1
 	case "$lockKey" in
 		*/*|.|..) return 1 ;;
 	esac
-	mkdir -p "$MMDAPP/.local/agents/locks" 2>/dev/null || return 1
+	[ -d "$MMDAPP/.local/agents/locks" ] || mkdir -p "$MMDAPP/.local/agents/locks" 2>/dev/null || return 1
 	agentsLocalLockPath="$MMDAPP/.local/agents/locks/$lockKey"
 	while [ "$lockTry" -lt "$lockTries" ] ; do
 		## Checked first: a lock of an older release is a directory, which `set -C` cannot make over.
@@ -44,11 +44,13 @@ AgentsToolsLocalLockTake(){ ## key, tries (default 30), label for warnings
 			printf 'WARNING: removed an old-form lock on %s\n' "$lockLabel" >&2
 			continue
 		fi
-		## `set -C` writes over nothing: the file is made here, or one already there is left alone.
-		## An older release's link is never written through, so it is stood aside first.
-		if [ ! -L "$agentsLocalLockPath" ] && ( set -C ; printf '%s' "$$" > "$agentsLocalLockPath" ) 2> /dev/null ; then
+		## `set -C` writes over nothing, in this shell with no subshell, and the caller's own -C is put back; a link is never written through.
+		lockClobber="" ; case "$-" in *C*) ;; *) lockClobber="yes" ; set -C ;; esac
+		if [ ! -L "$agentsLocalLockPath" ] && { printf '%s' "$$" > "$agentsLocalLockPath" ; } 2> /dev/null ; then
+			[ -z "$lockClobber" ] || set +C
 			return 0
 		fi
+		[ -z "$lockClobber" ] || set +C
 		lockPid="$( AgentsToolsLocalLockHolder "$agentsLocalLockPath" 2> /dev/null )" || lockPid=""
 		if [ -n "$lockPid" ] && ! kill -0 "$lockPid" 2>/dev/null ; then
 			## Claimed by rename, so of two breakers only one moves it. The breaker that moved
@@ -88,5 +90,9 @@ AgentsToolsLocalLockTake(){ ## key, tries (default 30), label for warnings
 ## Gives back the lock at <path>, the one Take returned; one another process holds is
 ## left alone, and an empty path gives back nothing.
 AgentsToolsLocalLockGive(){ ## lock path
-	[ -z "$1" ] || [ "$( AgentsToolsLocalLockHolder "$1" 2> /dev/null )" != "$$" ] || rm -f "$1"
+	local giveHolder=""
+	## Read by the builtin: this shell never makes a link, so a link is another's and is left.
+	[ -n "$1" ] && [ ! -L "$1" ] || return 0
+	{ IFS= read -r giveHolder ; } 2> /dev/null < "$1" || :
+	[ "$giveHolder" != "$$" ] || rm -f "$1"
 }

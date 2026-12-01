@@ -76,7 +76,6 @@ rigList(){
 		'sh-lib/board/AgentsTools.BoardDependencies.include|AgentsToolsBoardDependencies|1|@housekeeping' \
 		'sh-lib/session/AgentsTools.SessionChat.include|AgentsToolsSessionChatMessagesToSince|1|@one-off' \
 		'sh-lib/inbox/AgentsTools.InternTeamDataReflectionSweep.include||1|@one-off' \
-		'sh-lib/inbox/AgentsTools.InboxPlace.include|AgentsToolsInboxFilesInto|1|@call-path' \
 		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.include|AgentsToolsRegistryRenderSpawnedSessions|1|@rebuild' \
 		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.include|AgentsToolsRegistryRenderSpawnedSessionsKept|5|@rebuild' \
 		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.include|AgentsToolsRegistrySpawnedSessionsRebuild|2|@rebuild' \
@@ -160,6 +159,7 @@ rigWalks(){ ## file (relative to the package)
 	## session-store and inbox walks; a case pattern or a one-file glob is none.
 	if ( n ~ /agents\/sessions"?\/\*\/[^ ]*\)/ ) { next ; }
 	if ( n ~ /sessions"?\/\*\/[a-z.]*\/?"?\$/ ) { next ; }
+	if ( n ~ /inboxes"?\/\*\/([a-z.]+\/)?"\$\{?[A-Za-z_][A-Za-z0-9_]*\}?(\.[a-z]+)?"([^\/*]|$)/ ) { next ; }
 	if ( n ~ /inboxes"?\/\*\/[^ ]*\)|inboxes"?\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)?"?\/\*[^ ]*\)/ ) { next ; }
 	if ( n ~ /agents\/sessions"?\/\*\/|inboxes"?\/\*\/|inboxes"?\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)?"?\/\*|find "?\$\{?MMDAPP[^ ]*\/(sessions|inboxes)|find "?\$\{?MDAT_DATA_ROOT[^ ]*inboxes/ ) { print file "|" fn ; next ; }
 	## registry rebuilds over the spawned store, read whole by design.
@@ -227,6 +227,7 @@ rigAssert "every store-path shape and the top level, none for the comment, the o
 cat > "$rigTmp/probe/sh-lib/ProbeSkip.include" <<'PROBE'
 ProbeSkip(){
 	for one in "$x"/sessions/*/"$ref.md" ; do : ; done
+	for one in "$x"/inboxes/*/processed/"$ref.md" ; do : ; done
 	case "$y" in sessions/*/*) return 0 ;; esac
 }
 ProbeHit(){
@@ -249,7 +250,7 @@ ProbeHelperCall(){
 }
 PROBE
 rigProbe="$( rigPackage="$rigTmp/probe" rigWalks sh-lib/ProbeSkip.include | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
-rigAssert "a one-file sessions glob, a sessions case and a stat of one named folder read nothing; a find over the sessions store, a stat, ls or test over every folder of a store, and a call of the walking stamp are walks" "$rigProbe" "sh-lib/ProbeSkip.include|ProbeHelperCall sh-lib/ProbeSkip.include|ProbeHit sh-lib/ProbeSkip.include|ProbeLs sh-lib/ProbeSkip.include|ProbeStat sh-lib/ProbeSkip.include|ProbeTest "
+rigAssert "a one-file sessions or inbox glob, a sessions case and a stat of one named folder read nothing; a find over the sessions store, a stat, ls or test over every folder of a store, and a call of the walking stamp are walks" "$rigProbe" "sh-lib/ProbeSkip.include|ProbeHelperCall sh-lib/ProbeSkip.include|ProbeHit sh-lib/ProbeSkip.include|ProbeLs sh-lib/ProbeSkip.include|ProbeStat sh-lib/ProbeSkip.include|ProbeTest "
 cat > "$rigTmp/probe/sh-lib/ProbePending.include" <<'PROBE'
 ProbePendingLiteral(){
 	grep -q -x -F "thread-ts: $1" "$MMDAPP/.local/agents/pending"/*.md 2> /dev/null

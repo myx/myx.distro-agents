@@ -700,8 +700,8 @@ AgentsToolsSessionCommsPauseSet(){ ## epoch
 }
 
 ## The member a session is read as: the owner of the record of the run that opened it (its own id is the session's), else of any
-## record that carries the id as its session-id. Nothing for none. Its own folder's record first; the store is walked for a record of
-## the id in another folder only where that is missing, and the kept per-session list is asked only where neither stands.
+## record that carries the id as its session-id. Nothing for none. Its own folder's record first, then a one-file glob over the
+## folders for a record of that id, and the kept per-session list only where neither stands.
 AgentsToolsSessionCommsMember(){ ## session
 	local memberRecord="" memberFile
 	case "${1:-}" in ''|.|..|*/*) return 0 ;; esac

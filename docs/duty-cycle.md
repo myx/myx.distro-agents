@@ -378,17 +378,16 @@ One inquiry on `deepseek-flash`, with all of it live, a bound of 20 minutes: the
 One whole day of a real coordinator's duty was read from its own log and transcript. Its counts belong to the organisation it serves and are not kept here. What they show:
 
 - A real cycle is many times longer than a rig cycle. It runs until the prompt is near the context limit, and each round then reads that whole prompt.
-- The cause is in the harness. A work duty that calls its idle wait while its CheckList has open items is given the items back in the same conversation, "so it finishes or closes them first". So it cannot rewind until all its work is done. The list is tactical state that passes from one cycle to the next, and it must not hold the rewind.
+- The cause is in the harness. A work duty that calls its idle wait while its CheckList has open items is given the items back in the same conversation, "so it finishes or closes them first". It has no way to declare which items it leaves open on purpose, as a handback has with its count. So it cannot rewind until all its work is done. The list and the written team state are the two things that make a rewind safe, and the duty confirms both.
 - A large share of the rounds only read something. After a return on an arrival that is no scan report, the run's scan file is as old as the last time the wait's scan source returned, which can be hours. The dispatch calls that file "kept current by the tooling". The duty sees it is stale and rebuilds the picture itself, an item or two a round.
 - Most file reads were of the duty's own kept tool results. A result over 4096 bytes is cut to a preview of about 1 KB and kept whole in a file. Most cuts were followed by a read of the rest, a whole round each, and most cut results were under 16 KB.
 - A steady share of the rounds held a refused call. The commonest refusals did not say what was wrong with that call: a batch refused for the shape of its list, a batch that named an operation group as a tool, a shell call refused for the folder `.`, and a failed send whose cause stands on a later line.
 
 In build, each in a lane of its own, test first:
 
-- An open list item never holds a duty's rewind: the idle wait returns the conversation to its checkpoint at once, and the open items are the next cycle's input. A list unchanged since such a return is not rewound for again.
+- A duty ends its cycle by declaring the count of the list items it leaves open, after writing its state. A count that matches the list returns the conversation to its checkpoint at once, and the open items are the next cycle's input. A missing or wrong count gives the items back as before. A list unchanged since such a return is not rewound for again.
 - The harness says once when a cycle has run long, by its rounds and by the growth of its prompt.
 - Every cycle starts on a scan taken for it, and each return text says what happened, what state the duty is in and its next act.
-- A tool result of 16 KB or less is shown whole.
 - Each of those refusals says what was wrong with the call, then the call that works.
 
 A busy seed for the rig holds eight inquiries and nine blocked items whose condition is met. Before those changes, one run on each model, 40 minutes:

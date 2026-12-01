@@ -155,6 +155,8 @@ AgentsToolsCollectCommit(){ ## what, push (yes|no)
 AgentsToolsCollectKnown(){ ## kind, member
 	local knownKind="$1" knownMember="$2" knownFile knownId knownOut="" knownMark="-email-u"
 	[ "$knownKind" = "trello" ] && knownMark="-trello-"
+	## A collect is one member's: an empty member names no inbox, never every member's.
+	[ -n "$knownMember" ] || { printf '\n' ; return 0 ; }
 	type AgentsToolsInboxFilesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	local knownFiles=()
 	AgentsToolsInboxFilesInto knownFiles "$knownMember" yes
@@ -173,6 +175,8 @@ AgentsToolsCollectKnown(){ ## kind, member
 AgentsToolsCollectBlocks(){ ## kind, member, since, cap, blocks variable, total variable
 	local blkKind="$1" blkMember="$2" blkSince="${3:-}" blkCap="$4" blkVarBlocks="$5" blkVarTotal="$6" blkMark="-email-u" blkFile blkName blkDate blkCount=0 blkTotal=0 blkText="" blkBody blkOne blkPending
 	[ "$blkKind" = "trello" ] && blkMark="-trello-"
+	## A collect is one member's: an empty member names no inbox, never every member's.
+	[ -n "$blkMember" ] || { printf -v "$blkVarBlocks" '%s' "" ; printf -v "$blkVarTotal" '%s' 0 ; return 0 ; }
 	## The notes by the shell's own glob, sorted in the byte order a sort of the names gave: no ls and no sort, no process a collect.
 	local LC_COLLATE=C
 	type AgentsToolsInboxFilesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
