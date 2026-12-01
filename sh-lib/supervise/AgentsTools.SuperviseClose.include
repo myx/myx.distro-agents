@@ -23,7 +23,7 @@ type AgentsSessionRigTermNoteInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.di
 
 AgentsToolsSuperviseCloseOrphans(){ ## [--execute] [--workspace <path>]...
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
-	local closeWorkspaces=() closeWs closeAgents closeExecute="" closeRow closePid closeRest closePath closeNow closeNote closeSpid closeStatus closeVerdict closeFound=0 closeWait closeCtlRows closeCtlLive closeSid closeAt closeAll closeDone closeRecord closeTab=$'\t'
+	local closeWorkspaces=() closeWs closeAgents closeExecute="" closeRow closePid closeRest closePath closeNow closeNote closeSpid closeStatus closeVerdict closeFound=0 closeWait closeCtlRows closeCtlLive closeLivePid closeSid closeAt closeAll closeDone closeRecord closeTab=$'\t'
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--execute) closeExecute=yes ; shift ;;
@@ -109,7 +109,9 @@ AgentsToolsSuperviseCloseOrphans(){ ## [--execute] [--workspace <path>]...
 			if [ -z "$closeExecute" ] ; then
 				closeVerdict="would-close"
 			else
-				kill -TERM "$closePid" 2> /dev/null || :
+				## The pid the thread's own files give now, checked against its start, never the number read before this session's records were walked.
+				closeLivePid="$( printf '%s\n' "$closeSid" | MMDAPP="$closeWs" AgentsToolsSessionControlLive 2> /dev/null | LC_ALL=C awk '{ print $2 ; }' )"
+				[ -z "$closeLivePid" ] || kill -TERM "$closeLivePid" 2> /dev/null || :
 				closeWait=0
 				while [ "$closeWait" -lt 20 ] && kill -0 "$closePid" 2> /dev/null ; do sleep 0.1 ; closeWait=$(( closeWait + 1 )) ; done
 				case $'\n'"$( printf '%s\n' "$closeSid" | MMDAPP="$closeWs" AgentsToolsSessionControlLive 2> /dev/null | LC_ALL=C awk '{ print $1 ; }' )"$'\n' in

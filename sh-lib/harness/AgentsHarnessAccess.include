@@ -201,7 +201,7 @@ AgentsHarnessSessionKey(){
 ## looks): the addressees comma-joined, a word not known yet `-`, the siblings and the check time 0.
 AgentsHarnessOwnPostRecord(){ ## send output file
 	type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
-	local ownSession ownChannel ownTs ownThread ownAddressees
+	local ownSession ownChannel ownTs ownThread ownAddressees ownIdentity
 	ownSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	[ -n "$ownSession" ] && [ -n "${MMDAPP:-}" ] && AgentsHarnessBareName "$ownSession" || return 0
 	ownChannel="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' "$1" | head -1 )"
@@ -212,8 +212,11 @@ AgentsHarnessOwnPostRecord(){ ## send output file
 	[ -z "$ownThread" ] || AgentsHarnessBareName "$ownThread" || return 0
 	ownAddressees="$( LC_ALL=C sed -n -e 's/^SENT_MESSAGE_ADDRESSEES=//p' -e 's/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p' "$1" | LC_ALL=C tr -s ' ' '\n' | LC_ALL=C awk 'NF { printf "%s%s", ( count++ ? "," : "" ), $1 ; }' )"
 	[ -n "$ownAddressees" ] || ownAddressees="-"
+	## The identity the send reports it posted under (SENT_MESSAGE_IDENTITY), kept after the check time: the wait reads the thread as that identity. A send that reports none leaves the line as it was.
+	ownIdentity="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$1" | head -1 )"
+	case "$ownIdentity" in bot|user) ;; *) ownIdentity="" ;; esac
 	## The wait that looks at these posts rewrites their words: the record takes its one lock for both.
-	AgentsOwnPostsAdd "$ownSession" "$( printf '%s:%s %s %s - - 0 - 0' "$ownChannel" "${ownThread:-$ownTs}" "$ownTs" "$ownAddressees" )"
+	AgentsOwnPostsAdd "$ownSession" "$( printf '%s:%s %s %s - - 0 - 0%s' "$ownChannel" "${ownThread:-$ownTs}" "$ownTs" "$ownAddressees" "${ownIdentity:+ $ownIdentity}" )"
 	return 0
 }
 
@@ -381,13 +384,16 @@ AgentsHarnessFileGate(){ ## tool, path, read|write
 ## Anything else is a recorded refusal, printed here, and rc 1. Publishes
 ## $harnessResolvedPath, as the check does.
 AgentsHarnessReadGate(){ ## tool, path
-	local readGateRc=0
+	local readGateRc=0 readGateRoots
 	AgentsHarnessFileGate "$1" "$2" read || readGateRc=$?
 	case "$readGateRc" in
 		0) return 0 ;;
 		1) return 1 ;;
 	esac
-	AgentsHarnessRefusal "$1" "${harnessResolvedPath:-$2}" "ERROR: path not in the allowed access-root set: $2$( AgentsHarnessDeniedHint "$2" )"
+	## The roots this run holds, listed as the cwd refusal lists them (AgentsHarnessCwdAllowed), so the refusal says what works.
+	readGateRoots="$harnessRoots" ; [ -z "$harnessGateIndexed" ] || readGateRoots="$harnessRuntimeRoots"
+	readGateRoots="$( printf '%s\n' "$readGateRoots" | LC_ALL=C awk '$0 != "" { printf "%s%s", sep, $0 ; sep = ", " ; }' )"
+	AgentsHarnessRefusal "$1" "${harnessResolvedPath:-$2}" "ERROR: path not in the allowed access-root set: $2. The folders this run holds as roots: ${readGateRoots:-none}.$( AgentsHarnessDeniedHint "$2" )"
 	return 1
 }
 

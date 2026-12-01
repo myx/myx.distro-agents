@@ -129,7 +129,11 @@
 		--current-flags
 			The flags of the schedule now, derived from the settings and the clock:
 			worktime, weekend, holidays, holding, emergency, overtime, learning and
-			supervised, a line each, `<flag>: yes|no`. Read-only.
+			supervised, a line each, `<flag>: yes|no`. Where the optional setting
+			`MDAT_TOOLING_REQUESTS_EMAIL` is set, a last line says how a request to improve
+			the tooling, or a hint of a problem in it, leaves the workspace:
+			`tooling requests: send by email to <address> (DistroAgentsMail --email-send), once, with the evidence`.
+			Read-only.
 
 		--override-flag [--no] <flag> [<ttl>] [--days <n>] [--member <member>]
 			An override of a flag: emergency, with a TTL; overtime; holidays, with a

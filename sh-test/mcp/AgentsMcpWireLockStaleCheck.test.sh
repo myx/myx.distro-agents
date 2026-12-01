@@ -15,13 +15,14 @@ rigTools="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 [ -f "$rigTools" ] || { echo "⛔ ERROR: no tool script at $rigTools" >&2 ; exit 1 ; }
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsMcpWireLockStaleCheck.XXXXXX" )" || exit 1
 rigFail(){ echo "⛔ FAIL: $1" >&2 ; exit 1 ; }
+. "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 
 ## The server this request answers through is this very shell, so its scratch root is the one the request builds for that pid.
 rigServerPid=$$
 rigScratch="$MMDAPP/.local/temp/agent-mcp.$rigServerPid"
 mkdir -p "$rigScratch/inflight" || exit 1
 rigLive=""
-trap 'kill $rigLive 2> /dev/null ; rm -rf -- "$rigTmp" "$rigScratch"' EXIT
+trap 'rigProcSignal TERM $rigLive ; rm -rf -- "$rigTmp" "$rigScratch"' EXIT
 
 rigSeq=900100
 rigRequest(){ ## wire file -- starts one ping request on the scratch root, its response goes to the wire file; sets rigReqPid
@@ -30,6 +31,7 @@ rigRequest(){ ## wire file -- starts one ping request on the scratch root, its r
 		env -u MDAT_SPAWN_SANDBOX_ROOT MMDAPP="$MMDAPP" MDLT_ORIGIN="${MDLT_ORIGIN}" MDAT_SPAWN_SESSION_ID="" \
 		"$rigTools" --intern-mcp-request "$rigServerPid" "$rigSeq" 3> "$1" > /dev/null 2> "$rigTmp/ping.err" &
 	rigReqPid=$!
+	rigProcNote "$rigReqPid"
 	rigLive="$rigLive $rigReqPid"
 }
 rigAnswered(){ ## wire file, seconds -- 0 when the response frame is in the file within the seconds
@@ -65,6 +67,7 @@ rmdir "$rigScratch/wire.lock" 2> /dev/null || :
 
 ## 3. The control: a holder that lives keeps the wire. It is released after 7 s, and no response is written before that.
 sleep 8 & rigHolder=$!
+rigProcNote "$rigHolder"
 rigLive="$rigLive $rigHolder"
 mkdir "$rigScratch/wire.lock" || exit 1
 printf '%s\n' "$rigHolder" > "$rigScratch/wire.holder"

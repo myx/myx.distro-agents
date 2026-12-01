@@ -2541,7 +2541,12 @@
 			written to, wherever it is set up, whatever member view the caller
 			carries: the item lands in the team data of the workspace the call
 			runs from, and no skillset of that member is read. Only a name no
-			workspace publishes is refused. `<item-filename>` a bare filename. Inbox created
+			workspace publishes is refused. `<item-filename>` a bare filename. Where the addressee
+			is a member the schedule starts no duty for, the item is filed as routed and the call
+			says so in a line: a member on vacation is disabled in this workspace and its domain
+			is not worked here; a member that is not standing (a partner or client) is tasked or
+			invited when needed, and from the coordinator the line names how it is started for the
+			item. Inbox created
 			lazily if missing. Content via stdin by default, or
 			`--from-file <path>`. A new item's required
 			`type`/`from`/`date`/`owner` headers are completed as in
@@ -7316,7 +7321,7 @@
 			allows it. Drops every snapshot of the run at the end of the round; the run goes
 			on as a run that takes none.
 
-		--idle-wait [--wait-timeout <seconds>]
+		--idle-wait [--wait-timeout <seconds>] [--checklist-pending-count <n>]
 			ThisSession's operation (DistroAgentsSession.fn.sh). Wait for new input and,
 			on an arrival, return to the run's checkpoint with the arrival as the next
 			input: `opening` where the run holds it (the kind routines' last Opening step),
@@ -7457,7 +7462,11 @@
 			timezone, its days (`MDAT_SCHEDULE_WEEKEND`) and the clock. Where they are
 			not set a line reads `no (not set)`; worktime days of `workdays` or `weekend`
 			with no weekend set read `no (weekend not set)`. An override that has an end
-			shows the seconds left, `yes (3600 seconds left)`. Read-only.
+			shows the seconds left, `yes (3600 seconds left)`. Where the optional setting
+			`MDAT_TOOLING_REQUESTS_EMAIL` is set, a last line says how a request to improve
+			the tooling, or a hint of a problem in it, leaves the workspace:
+			`tooling requests: send by email to <address> (DistroAgentsMail --email-send), once, with the evidence`.
+			Read-only.
 
 		--override-flag [--no] <flag> [<ttl>] [--days <n>] [--member <member>]
 			TeamDispatcher's operation (DistroAgentsDispatcher.fn.sh). An override of a flag,

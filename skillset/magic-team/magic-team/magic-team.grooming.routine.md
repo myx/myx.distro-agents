@@ -110,7 +110,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
      - a stalled item → `board-blocked`.
    - recheck every `board-blocked` item, with a real attempt each pass:
      - **Escalate** — push for resolution now; it stays blocked meanwhile.
-     - **Stays blocked** — only with something actually tried this pass. A `blocked-by` whose live record is closed, or whose run ended with an accepted handback, is cleared.
+     - **Stays blocked** — only with something actually tried this pass. The item's line names what was tried and what came of it. A line that says only that the item stays blocked is the token action, and it is not written. A `blocked-by` whose live record is closed, or whose run ended with an accepted handback, is cleared.
      - **Becomes parked** — active pursuit is no longer worth it: `--grooming-to-parked`.
      - **Unblocks** — its blocker cleared or dropped: `--grooming-to-pending`. An approved `approval-*` just moves to `board-processed`; the move unblocks what it gated.
      - **Archived** — even waiting is not worth it: `--grooming-to-archived`.

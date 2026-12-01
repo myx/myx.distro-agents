@@ -11,12 +11,13 @@ rigRefuse(){
 }
 [ -f "$rigInclude" ] || rigRefuse "the queue library is not at the origin this workspace resolves: $rigInclude"
 
+## A group this rig starts is ended only while one of its members is still the process noted as it began.
+. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRetestDrainGroupCheck )" || exit 1
 rigGroups=""
 rigCleanup(){
-	local rigOne
-	for rigOne in $rigGroups ; do kill -KILL -- "-$rigOne" 2> /dev/null ; done
+	rigProcGroupSignal KILL $rigGroups || :
 	rm -rf -- "$rigTmp"
 }
 trap rigCleanup EXIT
@@ -46,6 +47,7 @@ rigStart(){
 	sleep 300 | tee -a "$rigTmp/run.out" > /dev/null &
 	rigRunPid=$!
 	set +m
+	rigProcNote "$rigRunPid"
 	rigRunGroup="$( ps -o pgid= -p "$rigRunPid" 2> /dev/null | LC_ALL=C tr -d ' ' )"
 	[ -n "$rigRunGroup" ] || rigRefuse "the rig's own run has no process group, so nothing below would be measured"
 	rigGroups="$rigGroups $rigRunGroup"

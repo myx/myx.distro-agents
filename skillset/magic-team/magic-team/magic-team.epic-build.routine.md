@@ -70,16 +70,17 @@ answered.
    - rule: the readback is taken from the item, never from source. A fact the build needs that the feature row does not state is a gap, sent with its proposed reading.
    - rule: source is where the part is built, never where the item's state is settled. A reading taken from source is named as a gap, and never presented as settled.
 2. **sandbox**: Build and test in your own scratch, in the session sandbox. Write a test for each statement of the spec, red against live first for the stated reason, then green. `magic-tester` prepares each of these tests.
-3. **gate**: Send the coordinator the conformance gate, in the compact form (the
-gate's form, filled by the tooling). The gate carries the diff path, and each
+3. **gate**: Send the coordinator the conformance gate, as one compact message that
+you write yourself. No tool fills it and no template is read for it: its parts are
+the ones this step names. The gate carries the diff path, and each
 statement mapped to `file:line`. It carries the tests, red on live then green.
 It carries anything the coordinator must rule, and the economy and
 script-writes cases left undone. Nothing else.
 4. **apply**: On a yes, apply through the apply tool (W2). Then smoke, the named
 tests on live, a queued retest, and the knowledge lines for the librarian
 (`--request-update --kind knowledge ...`).
-5. **apply-report**: End the run with the apply report (the apply report's form,
-filled by the tooling). It carries what was applied, the smoke, the named
+5. **apply-report**: End the run with the apply report, which you write yourself.
+No tool fills it and no template is read for it. It carries what was applied, the smoke, the named
 tests on live, the queued retest, the knowledge lines, and the time.
 
 # Closure steps

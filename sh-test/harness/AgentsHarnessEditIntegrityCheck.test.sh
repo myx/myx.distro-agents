@@ -62,7 +62,8 @@ rigTool(){ ## tool, arguments JSON, result file
 	local watchPid=$!
 	rigProcNote "$watchPid"
 	wait "$toolPid" || toolRc=$?
-	{ rigProcSignal TERM "$watchPid" ; wait "$watchPid" ; } 2>/dev/null
+	## The watch ends with its sleep: a TERM to the subshell alone leaves the sleep running out its minute.
+	{ rigProcSignalWithChildren TERM "$watchPid" ; wait "$watchPid" ; } 2>/dev/null
 	printf '%s\n' "$toolRc" > "$3"
 	cat "$3.out" >> "$3"
 }

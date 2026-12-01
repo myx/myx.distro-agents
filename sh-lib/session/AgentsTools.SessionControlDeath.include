@@ -285,7 +285,8 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 	askContext="$( ASKP_F_item="$askItem" AgentsToolsSessionControlDeathText context )" || askContext=""
 	askSent="$MMDAPP/.local/agents/sessions/$askSession/control/post.$askRun.sent"
 	## The question of this death is recorded already: nothing is posted, its emoji are placed again.
-	askFound="$( LC_ALL=C grep -r -l -x -F --include='*.md' -- "question-key: $askKey" "$MMDAPP/.local/agents/pending" 2> /dev/null | LC_ALL=C sed -n '1p' )" || askFound=""
+	type AgentsToolsPendingQuestionKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+	askFound="$( AgentsToolsPendingQuestionKeyFiles "question-key: $askKey" | LC_ALL=C sed -n '1p' )" || askFound=""
 	if [ -n "$askFound" ] ; then
 		askId="${askFound##*/}" ; askId="${askId%.md}"
 		askChannel="$( AgentsToolsAskPostField "$askFound" channel )" ; askTs="$( AgentsToolsAskPostField "$askFound" question-ts )"

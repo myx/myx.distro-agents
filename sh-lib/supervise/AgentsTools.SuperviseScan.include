@@ -153,10 +153,13 @@ AgentsToolsSuperviseScan(){
 		## A MEMBER'S DUTY THAT IS NOT RUNNING, or runs in a session the schedule does not keep, from the same table.
 		type AgentsToolsSuperviseDutyDown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseDutyDown.include"
 		AgentsToolsSuperviseDutyDown "$scanWs" "$scanNow" "$scanTable"
-		## AN OPEN ASK WHOSE THREAD ANOTHER OPEN ASK ALSO NAMES, counted in one pass over the store before the loop below reads it.
-		scanAskFiles=( "$scanAgents"/pending/*.md )
+		## AN OPEN ASK WHOSE THREAD ANOTHER OPEN ASK ALSO NAMES, counted in one pass over the open records before the loop below reads
+		## them: the records of this workspace whose status is open, from the kept keys of its store, read once for every loop below.
+		type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+		scanAskFiles=()
+		while IFS= read -r scanFile ; do scanAskFiles+=( "$scanFile" ) ; done < <( MMDAPP="$scanWs" AgentsToolsPendingKeys files 'status: reply-pending' )
 		scanNoiseThreads=""
-		if [ -f "${scanAskFiles[0]}" ] ; then
+		if [ "${#scanAskFiles[@]}" -gt 0 ] ; then
 			scanNoiseThreads="$( LC_ALL=C awk -v statusKey="status: " -v threadKey="thread-ts: " '
 				FNR == 1 { fence = 0 ; status = "" ; threadTs = "" ; }
 				$0 == "---" { fence++ ; if ( fence == 2 && status == "reply-pending" && threadTs != "" ) count[ threadTs ]++ ; next ; }
@@ -167,7 +170,7 @@ AgentsToolsSuperviseScan(){
 		fi
 		type AgentsToolsPendingReplyField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 		type AgentsToolsOrphanAskTest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OrphanAsks.include"
-		for scanFile in "$scanAgents"/pending/*.md ; do
+		for scanFile in ${scanAskFiles[@]+"${scanAskFiles[@]}"} ; do
 			[ -f "$scanFile" ] || continue
 			LC_ALL=C grep -q -x 'status: reply-pending' "$scanFile" || continue
 			scanTo="$( LC_ALL=C sed -n 's/^address-to: //p' "$scanFile" | head -1 )"
@@ -258,7 +261,7 @@ AgentsToolsSuperviseScan(){
 		fi
 		## EVERY OPEN QUESTION READ ONCE, with the session it asks for, so a run's ask count is one pass over that list.
 		scanAskSet=""
-		for scanAsk in "$scanAgents"/pending/*.md ; do
+		for scanAsk in ${scanAskFiles[@]+"${scanAskFiles[@]}"} ; do
 			[ -f "$scanAsk" ] || continue
 			LC_ALL=C grep -q -x 'status: reply-pending' "$scanAsk" || continue
 			scanAskSid="$( LC_ALL=C sed -n 's/^session-id: //p' "$scanAsk" | head -1 )"

@@ -328,6 +328,21 @@ rigAssert "a call with no flag is refused, rc 1, and the syntax message names al
 	"$rigRc:$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/.*syntax is .*, the flag \(.*\), or vacation or overtime with.*/\1/p' | LC_ALL=C sed 's/ or /, /g' | LC_ALL=C tr ', ' '\n\n' \
 		| LC_ALL=C grep -c -x -e holidays -e holding -e emergency -e overtime -e learning -e supervised -e planned-maintenance )" "1:7"
 
+## THE TOOLING-REQUESTS ADDRESS: `MDAT_TOOLING_REQUESTS_EMAIL`, optional, read as the schedule's settings are. --current-flags says how a tooling request
+## leaves the workspace in one last line where it is set, and prints nothing for it where it is not.
+echo "-- 8. the tooling-requests address in --current-flags --"
+rigRun "$rigDispatcher" --current-flags
+rigAssert "with no address set, no line names tooling requests" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'tooling requests' )" 0
+rigRun "$rigTool" --agents-config-option magic-team --upsert MDAT_TOOLING_REQUESTS_EMAIL rig@example.invalid
+rigAssert "the address is stored as a setting of the team scope" "$( rigSetting MDAT_TOOLING_REQUESTS_EMAIL )" "rig@example.invalid"
+rigRun "$rigDispatcher" --current-flags
+rigAssert "with the address set, the last line says to send a tooling request by email, once, with the evidence" \
+	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'tooling requests' ):$( printf '%s\n' "$rigOut" | LC_ALL=C tail -n 1 )" \
+	"1:tooling requests: send by email to rig@example.invalid (DistroAgentsMail --email-send), once, with the evidence"
+rigRun "$rigTool" --agents-config-option magic-team --delete MDAT_TOOLING_REQUESTS_EMAIL
+rigRun "$rigDispatcher" --current-flags
+rigAssert "with the address cleared again, the line is gone" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'tooling requests' )" 0
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SCHEDULER FLAGS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

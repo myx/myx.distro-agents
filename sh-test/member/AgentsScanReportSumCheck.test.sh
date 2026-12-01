@@ -106,6 +106,14 @@ rigDuty "$rigTmp/duty-state.md"  work-duty-finished 'cycle two, with a line more
 rigDuty "$rigTmp/duty-ref.md"    work-duty-running  'cycle one' "$rigNoInq" "$( rigLine reflection-20261026T1200Z-rig.md )" "$rigNoNote" "$rigNoOther" "$rigBody"
 rigDuty "$rigTmp/duty-note.md"   work-duty-running  'cycle one' "$rigNoInq" "$rigNoRef" "$( rigLine note-20260812T231137Z-sweep-state.md )" "$rigNoOther" "$rigBody"
 rigDuty "$rigTmp/duty-other.md"  work-duty-running  'cycle one' "$rigNoInq" "$rigNoRef" "$rigNoNote" "$( rigLine memo-20261026T1200Z-rig.md )" "$rigBody"
+## A member's lean notes: one line each, the section ending on the call that reads one (the whole block of a note new since the previous scan is held in section 8).
+rigLean="- inbox/note-20261026T1200Z-rig.md | from magic-librarian | 2026-10-26 13:00 +0200 | # Rig note
+- inbox/note-20261026T1100Z-rig.md | from magic-librarian | 2026-10-26 12:00 +0200 | # Rig older note
+
+$rigHandle
+
+Each note is one line: file name, sender, date and first body line. A note is read with --get-inbox-item <file name>."
+rigDuty "$rigTmp/duty-lean.md"   work-duty-running  'cycle one' "$rigNoInq" "$rigNoRef" "$rigLean" "$rigNoOther" "$rigBody"
 rigDuty "$rigTmp/duty-count.md"  work-duty-running  'cycle one' "$( rigNone 'Active Inbox Inquiry Items' inquiry 4 )" "$( rigNone 'Current Inbox Reflections' reflection 4 )" "$( rigNone 'Current Inbox Notes' note 4 )" "$( rigNone 'Other Inbox Items' other 4 )" "$rigBody"
 rigDuty "$rigTmp/duty-inq.md"    work-duty-running  'cycle one' "$( rigLine inquiry-20261026T1200Z-which-state.md )" "$rigNoRef" "$rigNoNote" "$rigNoOther" "$rigBody"
 rigDuty "$rigTmp/duty-inq2.md"   work-duty-running  'cycle one' "$( rigLine inquiry-20261026T1300Z-who-owns.md )" "$rigNoRef" "$rigNoNote" "$rigNoOther" "$rigBody"
@@ -116,6 +124,7 @@ rigAssert "its own state note rewritten, with another state and body: the same s
 rigAssert "a reflection listed: the same sum"                                         "$( rigSame "$rigTmp/duty.md" "$rigTmp/duty-ref.md" )" same
 rigAssert "a note listed: the same sum"                                               "$( rigSame "$rigTmp/duty.md" "$rigTmp/duty-note.md" )" same
 rigAssert "a document of another kind listed: the same sum"                           "$( rigSame "$rigTmp/duty.md" "$rigTmp/duty-other.md" )" same
+rigAssert "notes listed one line each, with the call that reads one: the same sum"    "$( rigSame "$rigTmp/duty.md" "$rigTmp/duty-lean.md" )" same
 rigAssert "another count of items scanned, no inquiry among them: the same sum"       "$( rigSame "$rigTmp/duty.md" "$rigTmp/duty-count.md" )" same
 echo "-- 6. an inquiry, and the board, are summed --"
 rigAssert "an inquiry listed: another sum"                                            "$( rigSame "$rigTmp/duty.md" "$rigTmp/duty-inq.md" )" differs

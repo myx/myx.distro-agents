@@ -85,6 +85,8 @@ sleep 2
 rigAssert "one marker stands while the lock is held" "$( ls "$rigDir" | grep -c '^store\.want\.' )" "1"
 kill "$rigHolder" 2> /dev/null
 wait "$rigBlocked" 2> /dev/null
+## Collected now, so its number may be given again: the trap signals it no more.
+rigPids="${rigPids% "$rigBlocked"}"
 rigAssert "the waiter took the lock and its marker is gone" "$( ls "$rigDir" | grep -c '^store\.want\.' )" "0"
 
 printf '%s: %s passed, %s failed\n' "${0##*/}" "$rigPassCount" "$rigFailCount"

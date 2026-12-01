@@ -120,6 +120,7 @@ All statements apply at the same time, always. These rules override a participan
 - Participants obey this routine's own rules over their normal `.armed.md` rules while participating.
 - **The claim is not evidence.** The builder's report of a pass is read as a claim. The round runs its own checks.
 - **The verifier is not the builder.** The member who did the work never gives its verdict.
+- **A verdict that stands is not checked again.** A round runs again only where the work or its criteria changed since the last verdict. Otherwise the item waits for its reviewer.
 - **Partial is not clean.** A round with any criterion unchecked gives "not verified", whatever the rest shows.
 - **Run on a copy.** A check runs against a copy, a scratch workspace or a test rig. It never runs against the live original without the approval for that.
 - **Domain questions go to the owner.** A question touching a domain's internals goes to the owning member, per **routing-to-owner**.

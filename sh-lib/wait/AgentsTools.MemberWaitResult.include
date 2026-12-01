@@ -209,6 +209,11 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 		fi
 		echo "# waited: ${waitElapsed}s of ${waitBoundText}, ${waitRound} poll round(s) at $waitPollText, baseline: $waitBaselineMode"
 		[ -z "$waitProbeFailures" ] || echo "# probes that could not run this wait (their diagnostics are on stderr): ${waitProbeFailures% }"
+		## A thread Slack refused as not visible is said here once, by the source that met the refusal (AgentsWaitRefusedSay), and is read no more.
+		local waitUnseenFile
+		for waitUnseenFile in "$waitDir"/now.*.unseen ; do
+			[ ! -f "$waitUnseenFile" ] || { cat "$waitUnseenFile" ; rm -f "$waitUnseenFile" ; }
+		done
 		[ -z "$waitDetachedTask" ] || echo "# detached at the bound: a probe for $waitDetachedTask is still running -- Wait sources=process:${waitDetachedTask%% *} returns on its output and its end, TaskOutput handle=${waitDetachedTask%% *} reads it, TaskStop handle=${waitDetachedTask%% *} cancels it"
 
 		[ -z "$waitCollect" ] || echo "# returned: $waitReturned"

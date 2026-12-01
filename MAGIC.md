@@ -3511,7 +3511,7 @@ flag would be a silent no-op there -- refused instead, same shape as the
 - **A state move belongs to the routine that makes it.** `--grooming-to-parked`,
   `--advance-to-parked`, `--move-to-parked` stay separate stubs; each stamps its own
   provenance. Grooming stamps `owner`, `groomed-at`, `groomed-from`, `track`; a create stamps no
-  `groomed-from`. `--grooming-to-backlog` clears `approved-by`/`approved-at`. `processed-at`, not
+  `groomed-from`. `--grooming-to-backlog` clears `approved-by`/`approved-at`. An approval into pending writes `approved-record`, the checksum of the item's condition and body with its start stamp. The next approval is refused where a run started since and that record is the same, unless `--reason` is given (`AgentsTools.ApprovalRecord.include`). `processed-at`, not
   `groomed-at`, answers how long an item has been processed.
 - **`board-review` is entered only by the spawn proxy** (`AgentsToolsSpawnProxyCloseDispatch` create mode
   passes `review`, with `review-by` only from an explicit `--review-by`), and by a dead run's `resume` or

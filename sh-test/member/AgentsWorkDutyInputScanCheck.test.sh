@@ -130,7 +130,8 @@ rigHistory CRIG00001 "$( rigMsg "$(( rigNow - 50 )).000001" URIGOTHER RIG-TEAM-P
 rigScan window
 rigAssert "after the window: not before it, and not long after"      "$( [ "$( rigTook window )" -ge 3 ] && [ "$( rigTook window )" -le 25 ] && echo window || echo "took:$( rigTook window )" )" window
 rigAssert "saying so"                                                "$( rigHolds window '# returned: window' )" 1
-rigAssert "the message that tags nobody is in the report"            "$( rigHolds window RIG-TEAM-PLAIN )" 1
+## A MEMBER'S SCAN HOLDS WHAT IS ADDRESSED TO IT, whole, and counts the rest of the team channel (AgentsScanFitCheck holds the section's form): the message that tags nobody is a count.
+rigAssert "the message that tags nobody is not in the report, and is counted as a team-channel row left out" "$( rigHolds window RIG-TEAM-PLAIN ):$( rigHolds window '# team-channel rows left out: 1 -- ' )" "0:1"
 rigAssert "behind the source it is of"                               "$( rigHolds window '# arrived on: slack:magic-team' )" 1
 
 echo "-- 4. the inbox: what is not processed --"
@@ -142,7 +143,7 @@ rigHistory CRIG00001 "$( rigMsg "$(( rigNow - 50 )).000001" URIGOTHER RIG-TEAM-E
 rigScan tagged
 rigAssert "long before the window"                                   "$( [ "$( rigTook tagged )" -lt 20 ] && echo quick || echo "took:$( rigTook tagged )" )" quick
 rigAssert "returned: immediate"                                      "$( rigHolds tagged '# returned: immediate' )" 1
-rigAssert "the tagged message and what was accumulated before it"    "$( rigHolds tagged RIG-TEAM-TAGGED ):$( rigHolds tagged RIG-TEAM-EARLIER )" "1:1"
+rigAssert "the tagged message is in the report, whole; what was accumulated before it, naming nobody, is a count"    "$( rigHolds tagged RIG-TEAM-TAGGED ):$( rigHolds tagged RIG-TEAM-EARLIER ):$( rigHolds tagged '# team-channel rows left out: 1 -- ' )" "1:0:1"
 rigScene account 25
 printf 'keeper-rig=URIGKEEP1=rigk=Rig=Keeper=d\n' > "$rigWs/.local/.agents/slack-mention-ids.cache"
 rigHistory CRIG00001 "$( rigMsg "$(( rigNow - 40 )).000001" URIGOTHER 'RIG-ACCOUNT-TAGGED <@URIGKEEP1> look' )"
@@ -174,7 +175,7 @@ rigScene pointer 3
 rigHistory CRIG00001 "$( rigMsg "$(( rigNow - 50 )).000001" URIGOTHER RIG-TEAM-ONCE )"
 rigScan p1
 rigScan p2
-rigAssert "the first scan returns the message, the second of the session does not"  "$( rigHolds p1 RIG-TEAM-ONCE ):$( rigHolds p2 RIG-TEAM-ONCE )" "1:0"
+rigAssert "the first scan returns the message (as a count of the team channel's rows left out), the second of the session does not"  "$( rigHolds p1 '# team-channel rows left out: 1 -- ' ):$( rigHolds p2 '# team-channel rows left out' )" "1:0"
 rigAssert "the pointer is kept for the member, at the last message returned"        "$( LC_ALL=C awk -F'\t' '$1 == "collect:keeper-rig:slack:magic-team" { print $2 ; }' "$rigWs/.local/agents/member-pointers/keeper-rig.pointers" )" "$(( rigNow - 50 )).000001"
 
 echo "-- 8. what the tooling posted itself is no input --"

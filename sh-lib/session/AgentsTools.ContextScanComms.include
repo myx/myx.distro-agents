@@ -1263,7 +1263,7 @@ AgentsToolsContextScanComms(){
 						"$imSourcesScanned" "$imSourcesTotal" "$imInstrument"
 				else
 					local imRendered=""
-					imRendered="$( printf '%s' "$imBlocks" | IM_SOURCE_RESUME="$imSourceResume" LC_ALL=C awk -v cap="$sessionContextCapIm" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextImRender.awk" )" || {
+					imRendered="$( printf '%s' "$imBlocks" | IM_SOURCE_RESUME="$imSourceResume" LC_ALL=C awk -v cap="$sessionContextCapIm" -v imByteBound="$imByteBound" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextImRender.awk" )" || {
 						imRendered=""
 						printf 'conversations: unknown -- the grouping/cap filter failed\n'
 						printf '**NOTE:** partial -- the conversation grouping/cap filter failed; IM item blocks are omitted from this document, though their sources WERE read and are counted in sources-scanned above\n\n'
@@ -1370,7 +1370,7 @@ AgentsToolsContextScanComms(){
 			local inboxFolder
 			local inboxScanned inboxMatched=() inboxOrdered inboxScopeLine inboxFilterText inboxHeading inboxPrefix
 			local inboxSpec inboxWanted inboxWithProcessed inboxDeclined ii
-			local inboxFilterDesc inboxCandidates=() ci inboxEmit=()
+			local inboxFilterDesc inboxCandidates=() ci inboxEmit=() inboxWhole=() inboxLines=() inboxOlderText
 
 			## The acting member's own inbox first -- byte-for-byte the same sections as
 			## before this option existed -- and then one labelled group per widened
@@ -1495,37 +1495,55 @@ AgentsToolsContextScanComms(){
 					inboxOlderCount=$(( ${#inboxMatched[@]} - inboxSectionCap ))
 					[ "$inboxOlderCount" -le 0 ] || printf '**NOTE:** truncated -- %s items found, capped at %s -- NEWEST kept in full, %s older not shown in full\n' "${#inboxMatched[@]}" "$inboxSectionCap" "$inboxOlderCount"
 					printf '\n'
-					inboxOrdered="$( LC_ALL=C ls -tr ${inboxMatched[@]+"${inboxMatched[@]}"} )" || inboxOrdered=""
+					## NEWEST FIRST: a cut of the report at its bound drops the oldest. The newest <cap> items are shown, and the ones older than that are named, nearest first.
+					inboxOrdered="$( LC_ALL=C ls -t ${inboxMatched[@]+"${inboxMatched[@]}"} )" || inboxOrdered=""
 					inboxEmit=()
+					inboxWhole=()
+					inboxLines=()
 					inboxOlderListed=0
+					inboxOlderText=""
 					ii=0
 					while IFS= read -r f ; do
 						[ -n "$f" ] || continue
 						ii=$(( ii + 1 ))
-						if [ "$ii" -le "$inboxOlderCount" ] ; then
+						if [ "$ii" -gt "$inboxSectionCap" ] ; then
 							## Older than the newest cap: a header line, the name only, from the listing
 							## already in hand. Reflections get the count above and no names.
 							if [ "$inboxPrefix" != "reflection-" ] && [ "$inboxOlderListed" -lt "$sessionContextCapInboxOlderListed" ] ; then
 								inboxOlderListed=$(( inboxOlderListed + 1 ))
-								printf 'older: inbox/%s\n' "${f##*/}"
+								inboxOlderText="${inboxOlderText}older: inbox/${f##*/}"$'\n'
 							fi
 							continue
 						fi
 						inboxEmit+=( "$f" )
+						## THE NOTES OF A LEAN SCAN are one line each, and the ones written or changed since the file named (the kept view of the member's previous scan) stay whole once.
+						if [ "$inboxPrefix" = "note-" ] && [ "$inboxNotesLines" = "true" ] && { [ ! -f "$inboxNotesSince" ] || [ ! "$f" -nt "$inboxNotesSince" ] ; } ; then
+							inboxLines+=( "$f" )
+						else
+							inboxWhole+=( "$f" )
+						fi
 					done <<< "$inboxOrdered"
+					[ ${#inboxWhole[@]} -eq 0 ] || LC_ALL=C awk \
+						-v bodyByteCap="$inboxSectionBytes" \
+						-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxItemBlockPrint.awk" \
+						${inboxWhole[@]+"${inboxWhole[@]}"}
+					[ ${#inboxLines[@]} -eq 0 ] || LC_ALL=C awk \
+						-v lineMode=1 -v lineCap=300 \
+						-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxItemBlockPrint.awk" \
+						${inboxLines[@]+"${inboxLines[@]}"}
+					[ ${#inboxLines[@]} -eq 0 ] || printf '\n'
+					printf '%s' "$inboxOlderText"
 					if [ "$inboxOlderCount" -gt "$inboxOlderListed" ] && [ "$inboxPrefix" != "reflection-" ] ; then
 						printf 'older: (+%s more, not listed)\n' "$(( inboxOlderCount - inboxOlderListed ))"
 					fi
 					[ "$inboxOlderListed" -eq 0 ] || printf '\n'
-					[ ${#inboxEmit[@]} -eq 0 ] || LC_ALL=C awk \
-						-v bodyByteCap="$inboxSectionBytes" \
-						-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxItemBlockPrint.awk" \
-						${inboxEmit[@]+"${inboxEmit[@]}"}
 					## THE SECTION'S CLOSING INSTRUCTION (S18.3): the acting member's own unprocessed items, never a widened read-only inbox,
 					## whose items are not that member's to mark. A section is one block, so the line stands once in it.
 					if [ "$inboxMember" = "$actingMember" ] ; then
 						printf '%s\n\n' "$( AgentsToolsInboxInstruction )"
 					fi
+					## THE NOTES OF A LEAN SCAN END ON THE CALL THAT READS ONE.
+					[ "$inboxPrefix" != "note-" ] || [ "$inboxNotesLines" != "true" ] || printf 'Each note is one line: file name, sender, date and first body line. A note is read with --get-inbox-item <file name>.\n\n'
 					## Named-item lookup below is the ACTING member's own inbox only, so
 					## only its paths belong in the already-emitted set.
 					if [ "$inboxMember" = "$actingMember" ] ; then

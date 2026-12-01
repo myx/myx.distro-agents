@@ -135,8 +135,8 @@ rigClosed="$( printf 'a question\n' | rigAsk --intern-op-pending-reply-open keep
 [ -n "$rigDeath" ] && [ -n "$rigReadback" ] && [ -n "$rigClosed" ] || rigRefuse "the open op gave no record id"
 rigAsk --intern-op-pending-reply-close "$rigClosed" --if-open --status reply-received --verdict fine > /dev/null
 rigAsks="$( rigScan magic-coordinator | LC_ALL=C awk '/^## open asks addressed to magic-coordinator$/ { on = 1 ; next ; } /^## / { on = 0 ; } on && NF' )"
-rigAssert "an open death ask of keeper-rig is listed" "$( printf '%s\n' "$rigAsks" | LC_ALL=C grep -c -x -F -e "- $rigDeath.md owner keeper-rig session -" || : )" 1
-rigAssert "an open readback of another member is listed" "$( printf '%s\n' "$rigAsks" | LC_ALL=C grep -c -x -F -e "- $rigReadback.md owner magic-rig session -" || : )" 1
+rigAssert "an open death ask of keeper-rig is listed" "$( printf '%s\n' "$rigAsks" | LC_ALL=C grep -c -F -e "- $rigDeath.md owner keeper-rig session - item - | " || : )" 1
+rigAssert "an open readback of another member is listed" "$( printf '%s\n' "$rigAsks" | LC_ALL=C grep -c -F -e "- $rigReadback.md owner magic-rig session - item - | " || : )" 1
 rigAssert "a closed one is not listed" "$( printf '%s\n' "$rigAsks" | LC_ALL=C grep -c -F -e "$rigClosed" || : )" 0
 
 echo "-- 7 to 9. the order, the inbox in one line per item, the opening --"
@@ -159,7 +159,10 @@ rigAssert "with holding set the HOLDING line is the third line, ahead of every s
 echo "-- 10. the control: another member's scan is unchanged --"
 rigKeeperScan="$( rigScan keeper-rig | LC_ALL=C sed -e '1s/, taken .*$//' -e "s#$rigData#DATA#g" -e "s#$rigWs#WS#g" )"
 rigAssert "a keeper's inbox item stays whole: its 198 body lines are in the scan" "$( printf '%s\n' "$rigKeeperScan" | LC_ALL=C grep -c 'rig-long-line-' || : )" 198
-rigAssert "a keeper's scan is as the order of the coordinator's left it, with learning off and the inquiries section (cksum, title time and rig paths set aside)" "$( printf '%s\n' "$rigKeeperScan" | cksum | LC_ALL=C awk '{ print $1 ":" $2 ; }' )" 375398742:5057
+## THE GOLDEN SUM, recomputed (was 375398742:5057): a member's scan puts what is acted on first -- handbacks ready, inquiries, what is addressed to the member, its board
+## items, notes, the Decisions of the epics -- under a Slack heading that says what it now holds (`addressed to <member>`), its board entries are lean, and a blank line
+## stands between the three groups. Each of those is a held behaviour of AgentsScanFitCheck; the sum pins the whole text once more.
+rigAssert "a keeper's scan is the member's order (handbacks ready, inquiries, Slack, board items, notes, epic decisions), with learning off (cksum, title time and rig paths set aside)" "$( printf '%s\n' "$rigKeeperScan" | cksum | LC_ALL=C awk '{ print $1 ":" $2 ; }' )" 4051797951:5134
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY COORDINATOR SCAN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -23,15 +23,16 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigFn" ] || rigRefuse "the dispatcher is not at the origin: $rigFn"
+## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
+. "$rigPkg/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSuperviseFrameStallCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigPids=""
 rigReap(){
-	local reapOne
-	for reapOne in $rigPids ; do kill -TERM "$reapOne" 2> /dev/null ; done
+	rigProcSignal TERM $rigPids || :
 	sleep 0.3
-	for reapOne in $rigPids ; do kill -KILL "$reapOne" 2> /dev/null ; done
+	rigProcSignal KILL $rigPids || :
 	rm -rf -- "$rigTmp"
 }
 trap 'rigReap' EXIT
@@ -68,6 +69,7 @@ rigRun(){ ## run id (eight characters, as a scan line names it), the routine-sta
 	: > "$rigData/audit/2026-11/$runId.log"
 	python3 -I -B -c 'import time; time.sleep(300)' -- --session-id "$runId" > /dev/null 2>&1 &
 	rigPids="$rigPids $!"
+	rigProcNote "$!"
 	disown "$!" 2> /dev/null || :
 }
 rigPush(){ ## routine, seconds ago -- the push line that put it on top

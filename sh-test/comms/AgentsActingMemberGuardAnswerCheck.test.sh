@@ -54,15 +54,15 @@ rigAs(){ ## output name, command...
 		bash "$@" ) > "$rigTmp/$asOut.out" 2> "$rigTmp/$asOut.err" < /dev/null
 	printf '%s' "$?" > "$rigTmp/$asOut.rc"
 }
-## A wait that outlives its bound would hold this check open: a limiter kills it, and the row reads the kill.
-## The wall clock is bash's own, since Darwin carries neither `timeout` nor `gtimeout`.
+## A wait that outlives its bound would hold this check open: an alarm of its own ends it, and the row reads that end.
+## The wall clock is the rig's alarm (rig-exec.py), since Darwin carries neither `timeout` nor `gtimeout`; no pid is kept.
 rigBounded(){ ## output name, seconds, command...
 	local boundOut="$1" boundSeconds="$2" ; shift 2
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" \
 		PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_DATA_ROOT="$rigTmp/data" \
 		MDAT_SPAWN_AGENT="$rigMember" MDAT_SPAWN_SESSION_ID="rig-$rigMember-run" \
-		bash -c 'exec "$@" & here=$! ; ( sleep '"$boundSeconds"' ; kill -9 $here 2> /dev/null ) > /dev/null 2>&1 & limiter=$! ; wait $here ; rc=$? ; kill $limiter 2> /dev/null ; exit $rc' rig "$@" ) \
+		python3 -I -B "$rigPackage/sh-test/check-fixtures/rig-exec.py" --alarm "$boundSeconds" -- "$@" ) \
 		> "$rigTmp/$boundOut.out" 2> "$rigTmp/$boundOut.err" < /dev/null
 	printf '%s' "$?" > "$rigTmp/$boundOut.rc"
 }

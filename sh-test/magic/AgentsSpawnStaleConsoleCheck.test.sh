@@ -112,7 +112,8 @@ rigRun(){ ## stdin content, then --spawn-session args... -- one spawn, made as t
 	rigProcNote "$runDog"
 	wait "$runPid"
 	rigSpawnRc=$?
-	rigProcSignal TERM "$runDog"
+	## The watch ends with its sleep: a TERM to the subshell alone leaves the sleep running out its two minutes.
+	rigProcSignalWithChildren TERM "$runDog"
 	wait "$runDog" 2> /dev/null || :
 	printf '%s' "$rigSpawnRc" > "$rigTmp/spawn.rc"
 	## The status is the function's own, so the caller reads it off the pipe: a `printf` last would make

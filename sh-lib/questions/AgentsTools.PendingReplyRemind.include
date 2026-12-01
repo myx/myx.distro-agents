@@ -385,7 +385,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 ## wait stands for no ask.
 AgentsToolsPendingReplyRemindWaitRun(){ ## the waiting session's id (may be empty), the wait's sources
 	type AgentsToolsPendingReplyCollectFieldOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
-	local waitStore="$MMDAPP/.local/agents/pending" waitSource waitId waitSession waitCow waitIds="" waitCows=" " waitKnown=" "
+	local waitStore="$MMDAPP/.local/agents/pending" waitSource waitId waitSession waitCow waitIds="" waitCows=" " waitKnown=" " waitFile waitFiles=()
 	[ -d "$waitStore" ] || return 0
 	type AgentsToolsPermissionShareStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 	waitCow="$( AgentsToolsPermissionShareStore "$1" )"
@@ -399,7 +399,9 @@ AgentsToolsPendingReplyRemindWaitRun(){ ## the waiting session's id (may be empt
 		case "$waitCows" in *" $waitCow "*) ;; *) [ -z "$waitCow" ] || waitCows="$waitCows$waitCow " ;; esac
 	done
 	[ "$waitCows" != " " ] || [ -n "$waitIds" ] || return 0
-	## Every open ask with the session it was asked in, one `<id>\t<session-id>` row each.
+	## Every open ask with the session it was asked in, one `<id>\t<session-id>` row each, of the open records the kept keys name.
+	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+	while IFS= read -r waitFile ; do waitFiles+=( "$waitFile" ) ; done < <( AgentsToolsPendingKeys files 'status: reply-pending' )
 	while IFS=$'\t' read -r waitId waitSession ; do
 		case "$waitSession" in ''|-|*[!A-Za-z0-9._-]*) continue ;; esac
 		case "$waitKnown" in
@@ -408,7 +410,7 @@ AgentsToolsPendingReplyRemindWaitRun(){ ## the waiting session's id (may be empt
 		esac
 		case "$waitCows" in *" $waitCow "*) ;; *) continue ;; esac
 		case "$waitIds " in *" $waitId "*) ;; *) waitIds="$waitIds $waitId" ;; esac
-	done < <( LC_ALL=C find "$waitStore" -maxdepth 1 -type f -name '*.md' -exec awk '
+	done < <( [ "${#waitFiles[@]}" -eq 0 ] || LC_ALL=C awk '
 		FNR == 1 { dashes = 0 ; isOpen = 0 ; session = "" ; }
 		$0 == "---" {
 			dashes++ ;
@@ -417,7 +419,7 @@ AgentsToolsPendingReplyRemindWaitRun(){ ## the waiting session's id (may be empt
 		}
 		dashes == 1 && $0 == "status: reply-pending" { isOpen = 1 ; }
 		dashes == 1 && index( $0, "session-id: " ) == 1 { session = substr( $0, 13 ) ; }
-	' {} + 2>/dev/null )
+	' "${waitFiles[@]}" 2>/dev/null )
 	[ -n "$waitIds" ] || return 0
 	AgentsToolsPendingReplyRemindRun $waitIds
 }

@@ -62,7 +62,8 @@ rigRun(){ ## output file, command...
 	set +m
 	rigProcNote "$watchPid"
 	wait "$runPid" || runRc=$?
-	{ rigProcSignal TERM "$watchPid" ; wait "$watchPid" ; } 2>/dev/null
+	## The watch ends with its sleep: a TERM to the subshell alone leaves the sleep running out its minute, in a group of its own.
+	{ rigProcSignalWithChildren TERM "$watchPid" ; wait "$watchPid" ; } 2>/dev/null
 	return "$runRc"
 }
 

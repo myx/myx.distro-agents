@@ -283,6 +283,8 @@ rigStateLine sl-linebreak rig-run-line magic-coordinator "$( printf 'RIG-BREAK-A
 rigAssert "a message with a line break is refused with one plain line, and nothing is written" "$( cat "$rigTmp/sl-linebreak.rc" ):$( LC_ALL=C grep -c -F -e 'the message holds a line break. Pass one line' "$rigTmp/sl-linebreak.err" ):$( LC_ALL=C grep -c 'RIG-BREAK' "$rigLineNote" ):$( rigBody "$rigLineNote" | cksum )" "1:1:0:$rigBodyKept"
 rigStateLine sl-nostatenote rig-run-nolock magic-coordinator "RIG-LINE-NOWHERE"
 rigAssert "a session that runs no routine with a state note is refused with what to do instead" "$( cat "$rigTmp/sl-nostatenote.rc" ):$( LC_ALL=C grep -c -F -e 'runs no routine with a state note. Post the line' "$rigTmp/sl-nostatenote.err" )" "1:1"
+rigAssert "a written state note leaves the mark the harness reads for the cycle (AgentsHarnessIdleOpenRewind), and a refused call leaves none" \
+	"$( [ -e "$rigWs/.local/agents/sessions/rig-run-line/routine-state.written" ] && printf yes || printf no ):$( [ -e "$rigWs/.local/agents/sessions/rig-run-nolock/routine-state.written" ] && printf yes || printf no )" yes:no
 rigStateLine sl-nosession - magic-coordinator "RIG-LINE-NOWHERE"
 rigAssert "a call from no session is refused, and nothing is written" "$( cat "$rigTmp/sl-nosession.rc" ):$( LC_ALL=C grep -c -F 'a call from no member' "$rigTmp/sl-nosession.err" ):$( LC_ALL=C grep -c -F 'RIG-LINE-NOWHERE' "$rigLineNote" )" "1:1:0"
 rigSeedRecheck="$( printf '%s\n' '2099-01-01 00:00 +0000' | LC_ALL=C awk -f "$rigOrigin/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" )"

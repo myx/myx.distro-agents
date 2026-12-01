@@ -784,6 +784,10 @@ AgentsToolsRoutineSessionStateUpdate(){ ## the operation's arguments
 	AgentsToolsRoutineStateWrite "$updMember" "$updNote" "$updOp" "$updContent" || return $?
 	## The holder's write is its newest, so a write it kept while another held the lock is spent.
 	[ -z "$updKept" ] || rm -f "$updKept/state-kept.$updNote" 2> /dev/null
+	## THE ONE PLACE THAT KNOWS A STATE NOTE WAS WRITTEN: every write of it, ThisSession's state-line included, ends here. The run's own store keeps the mark,
+	## and the harness takes it away at the start of each cycle (AgentsHarnessRewindTo), so an idle wait that ends a duty's cycle finds it only where this cycle wrote the note.
+	type AgentsTranscriptSessionDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
+	updKept="$( AgentsTranscriptSessionDir "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" && [ -n "$updKept" ] && mkdir -p "$updKept" 2> /dev/null && : > "$updKept/routine-state.written" 2> /dev/null || :
 	return 0
 }
 

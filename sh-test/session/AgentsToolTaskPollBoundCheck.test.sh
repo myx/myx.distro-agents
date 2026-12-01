@@ -16,6 +16,8 @@ rigRefuse(){
 }
 [ -f "$rigPkg/sh-lib/session/AgentsTools.ToolTask.include" ] || rigRefuse "the tool task include is not in the package: $rigPkg"
 [ -f "$rigPkg/sh-lib/session/AgentsTools.SessionChat.include" ] || rigRefuse "the session chat include is not in the package: $rigPkg"
+## A process this rig signals later is known by when it began, and is signalled only while its pid is still that process.
+. "$rigPkg/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsToolTaskPollBoundCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -26,7 +28,10 @@ rigReap(){
 	for reapFile in "$rigWs/.local/agents/sessions/$rigSession/processes"/*.pid ; do
 		[ -f "$reapFile" ] || continue
 		reapPid="$( head -1 "$reapFile" )"
-		[ -z "$reapPid" ] || kill -TERM -- "-$reapPid" 2> /dev/null || kill -TERM "$reapPid" 2> /dev/null || :
+		## Only as the process its .began beside the pid keeps, `<pid> <start>`: a pid file alone shows nothing of whose the number is now.
+		[ -n "$reapPid" ] && [ -f "${reapFile%.pid}.began" ] || continue
+		rigProcNoteFrom "${reapFile%.pid}.began"
+		rigProcGroupSignal TERM "$reapPid" || rigProcSignal TERM "$reapPid" || :
 	done
 	sleep 0.3
 	rm -rf -- "$rigTmp"

@@ -34,6 +34,15 @@
 ##  14. the idle wait decides its own return: the Wait it makes inside leaves no floor-rewind request behind (AgentsHarnessWaitFloorRewind), so a
 ##      duty whose last round is at or above half its restart threshold is not rewound a round after a seen return, nor a second time a round
 ##      after an ordinary idle arrival. The model's own Wait tool keeps its floor rewind on the same arrival
+##  15. an open item of a work duty's list never holds its rewind once the duty declares it: a duty that holds a checkpoint and calls its idle wait
+##      with the count of its pending items (checklist_pending_count, as a handback declares it), and has written its state note in the cycle, is
+##      returned to the checkpoint at once, with no wait made, and the next input carries the open items. With no count, a wrong count, or no state
+##      note written, the items come back into the conversation, with one sentence that says what to do. The same list unchanged at the next idle wait
+##      is returned as it was, with no second rewind. A list that changed is rewound again. Controls: a session that is no duty, a duty whose only
+##      open item is the list's own wait item or one due later
+##  16. the harness says once, on a tool result, when a duty's cycle has filled its context half-way: when the last round's prompt has grown to the
+##      midpoint between the cycle's first round's prompt and the restart threshold. Once a cycle, again after a rewind. A session that is no duty is
+##      told nothing, nor is a run whose provider reports no prompt sizes
 ## Offline by construction: no socket, no credential; a call to anything but the model is refused and logged.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -136,7 +145,7 @@ rigToolStream(){ ## canned-stream file, then name and input JSON for each call o
 	local streamFile="$1" streamIndex=0
 	shift
 	{
-		printf 'event: message_start\ndata: {"type":"message_start","message":{"id":"msg_rig1","type":"message","role":"assistant","content":[],"usage":{"input_tokens":%s,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}\n\n' "${rigPromptTokens:-100}"
+		printf 'event: message_start\ndata: {"type":"message_start","message":{"id":"msg_rig1","type":"message","role":"assistant","content":[],"usage":{%s"output_tokens":1}}}\n\n' "$( [ "${rigPromptTokens:-}" = none ] || printf '"input_tokens":%s,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,' "${rigPromptTokens:-100}" )"
 		while [ $# -ge 2 ] ; do
 			printf 'event: content_block_start\ndata: {"type":"content_block_start","index":%s,"content_block":{"type":"tool_use","id":"toolu_RIG%s","name":"%s","input":{}}}\n\n' "$streamIndex" "$streamIndex" "$1"
 			printf 'event: content_block_delta\ndata: {"type":"content_block_delta","index":%s,"delta":{"type":"input_json_delta","partial_json":"%s"}}\n\n' "$streamIndex" "$( rigEsc "$2" )"
@@ -524,6 +533,217 @@ rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson dismiss.sh )"
 rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
 rigDiag
 rigAssert "control: the model's own Wait tool on the same arrival still returns the duty to its checkpoint at the round's end" "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/err" 'to snapshot armed' ):$( rigCount "$rigDir/req.2" "$rigFloorText" ):$( rigCount "$rigDir/req.2" 'toolu_RIG0' )" 0:3:1:1:0
+rigContextTokens="" rigPromptTokens=""
+
+echo "-- 15. an open item of a duty's list never holds its rewind --"
+## A work duty with no declared scan: its idle wait is made on the floor alone. The scene's list is written before the run, and by the scripts of
+## the scene's folder while it runs. The checkpoint is `armed` (the run is prefetched). The last round of each scene is the model's plain reply, which
+## ends the run once the model has dismissed the session in the round before it.
+rigRoutine work-duty ''
+rigListFile(){ printf '%s/.local/agents/spawned/rig/rig-a.checklist.md' "$rigWs" ; }
+rigListSet(){ ## the list text -- the list the scene starts with
+	printf '%s\n' "$1" > "$( rigListFile )"
+}
+rigListScript(){ ## script name, list text -- a script of the scene's folder that makes the list what the text says
+	printf 'cat > "%s" << "RIG_LIST_END"\n%s\nRIG_LIST_END\n' "$( rigListFile )" "$2" > "$rigDir/$1"
+}
+rigListJson(){ ## script name -- the Bash call that runs a script of the scene's folder
+	printf '{"cwd":"%s","command":"bash \\"%s/%s\\""}' "$rigDir" "$rigDir" "$1"
+}
+rigOpenIntro='Your cycle ended at your idle wait with work still open on your CheckList.'
+rigOpenBack='The conversation is returned to its checkpoint armed, so none of the work after it is in front of you.'
+rigOpenFiles='The files and the team state are as that work left them.'
+rigOpenRead='Read the scan again by line range, then go on with these open items:'
+rigIsoLater="$( date -u -r "$(( $( date +%s ) + 3600 ))" +%Y-%m-%dT%H:%M:%S 2> /dev/null || date -u -d "@$(( $( date +%s ) + 3600 ))" +%Y-%m-%dT%H:%M:%S )"
+
+rigLockRecords(){ ## the scene's spawn records get a routine lock, so the session holds a state note
+	local lockFile
+	for lockFile in "$rigWs/.local/agents/spawned/rig/$rigSpawn.spawn.md" "$rigSandbox/$rigSpawn.spawn.md" ; do
+		LC_ALL=C awk '{ print ; } /^status: / { print "routine-lock: inbox:rig-a:note-rig.md" ; }' "$lockFile" > "$lockFile.rig" && mv -f "$lockFile.rig" "$lockFile"
+	done
+}
+rigStateScript(){ ## a script of the scene's folder that leaves the mark a written state note leaves (AgentsToolsRoutineSessionStateUpdate)
+	printf 'mkdir -p "%s"\n: > "%s/routine-state.written"\n' "$rigStore" "$rigStore" > "$rigDir/state-written.sh"
+}
+rigSentence='write your state line, then call your idle wait with checklist_pending_count set to 1.'
+
+echo "-- 15.1 a duty that declares its open items and has written its state ends its cycle: the conversation is returned at once --"
+rigScene list-rewind work-duty
+rigLockRecords
+rigDutyScripts
+rigStateScript
+rigListSet '- [ ] RIG-OPEN-ONE'
+rigToolStream "$rigDir/res.1" Bash "$( rigListJson state-written.sh )" Bash "$( rigOp --idle-wait --checklist-pending-count 1 )"
+rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+rigDiag
+rigAssert "15.1 three requests, and the run ends normally"                                               "$rigRunStatus:$( cat "$rigDir/round" )" 0:3
+rigAssert "15.1 the next input says the cycle ended, where the conversation is, and what to read and do"  "$( rigCount "$rigDir/req.2" "$rigOpenIntro" ):$( rigCount "$rigDir/req.2" "$rigOpenBack" ):$( rigCount "$rigDir/req.2" "$rigOpenFiles" ):$( rigCount "$rigDir/req.2" "$rigOpenRead" )" 1:1:1:1
+rigAssert "15.1 it carries the open item, as the list prints it"                                           "$( rigCount "$rigDir/req.2" '- [ ] RIG-OPEN-ONE' )" 1
+rigAssert "15.1 the work after the checkpoint is not in front of the model, and no answer of the old kind is" "$( rigCount "$rigDir/req.2" 'toolu_RIG0' ):$( rigCount "$rigDir/req.2" 'Work or close them' ):$( rigCount "$rigDir/req.2" 'Finish or close them' )" 0:0:0
+rigAssert "15.1 no wait was made: no Wait result beyond the tools' own text in the request, no keepalive round" "$(( $( rigCount "$rigDir/req.2" 'WAIT-RESULT' ) - $( rigCount "$rigDir/req.1" 'WAIT-RESULT' ) )):$( rigCount "$rigDir/err" 'waking the model with a keepalive' )" 0:0
+rigAssert "15.1 the one return path was taken, once, to the snapshot the run holds, and the new cycle starts with no state mark" "$( rigCount "$rigDir/err" 'to snapshot armed' ):$( rigHeld ):$( [ -e "$rigStore/routine-state.written" ] && printf kept || printf cleared )" 1:armed:cleared
+
+echo "-- 15.2 the same list, unchanged, at the next idle wait: no second rewind, the items are returned --"
+rigScene list-same work-duty
+rigDutyScripts
+rigListSet '- [ ] RIG-OPEN-ONE'
+rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait --checklist-pending-count 1 )"
+rigToolStream "$rigDir/res.2" Bash "$( rigOp --idle-wait --checklist-pending-count 1 )"
+rigToolStream "$rigDir/res.3" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.4" RIG-DONE ; rigRun
+rigDiag
+rigAssert "15.2 four requests, and one return only"                                                       "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/err" 'to snapshot armed' )" 0:4:1
+rigAssert "15.2 the conversation of the second cycle is kept: its call is in the request, under the first return" "$( rigCount "$rigDir/req.3" "$rigOpenIntro" ):$( rigCount "$rigDir/req.3" 'toolu_RIG0' )" 1:2
+rigAssert "15.2 the items come back in it, as they do for a wait that is not made, with no sentence added" "$( rigCount "$rigDir/req.3" 'Finish or close them before you wait for DISMISSED' ):$( rigCount "$rigDir/req.3" '- [ ] RIG-OPEN-ONE' ):$( rigCount "$rigDir/req.3" 'your conversation was not returned' ):$( rigCount "$rigDir/req.3" "$rigSentence" )" 1:2:1:0
+
+echo "-- 15.3 a list that changed between is rewound again --"
+rigScene list-changed work-duty
+rigDutyScripts
+rigListSet '- [ ] RIG-OPEN-ONE'
+rigListScript list-b.sh '- [x] RIG-OPEN-ONE
+- [ ] RIG-OPEN-TWO'
+rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait --checklist-pending-count 1 )"
+rigToolStream "$rigDir/res.2" Bash "$( rigListJson list-b.sh )" Bash "$( rigOp --idle-wait --checklist-pending-count 1 )"
+rigToolStream "$rigDir/res.3" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.4" RIG-DONE ; rigRun
+rigDiag
+rigAssert "15.3 four requests, and two returns"                                                           "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/err" 'to snapshot armed' )" 0:4:2
+rigAssert "15.3 the second return carries the new item and not the closed one, and none of the cycle's work" "$( rigCount "$rigDir/req.3" "$rigOpenIntro" ):$( rigCount "$rigDir/req.3" '- [ ] RIG-OPEN-TWO' ):$( rigCount "$rigDir/req.3" 'RIG-OPEN-ONE' ):$( rigCount "$rigDir/req.3" 'toolu_RIG' )" 1:1:0:0
+
+echo "-- 15.6 no count declared, or a count that differs: the items come back, and the sentence names the count --"
+rigScene list-nocount work-duty
+rigDutyScripts
+rigListSet '- [ ] RIG-OPEN-ONE'
+rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait )"
+rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+rigDiag
+rigAssert "15.6 no count: the open item is answered at the call, in the same conversation, with the sentence, and nothing is returned" "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/req.2" 'toolu_RIG0' ):$( rigCount "$rigDir/req.2" 'Work or close them, then run --idle-wait again' ):$( rigCount "$rigDir/req.2" "$rigSentence" ):$( rigCount "$rigDir/req.2" "$rigOpenIntro" ):$( rigCount "$rigDir/err" 'to snapshot' )" 0:3:2:1:1:0:0
+rigScene list-wrongcount work-duty
+rigDutyScripts
+rigListSet '- [ ] RIG-OPEN-ONE'
+rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait --checklist-pending-count 2 )"
+rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+rigDiag
+rigAssert "15.6 a count that differs: the same answer, and the sentence names the list's own count"      "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/req.2" 'toolu_RIG0' ):$( rigCount "$rigDir/req.2" "$rigSentence" ):$( rigCount "$rigDir/req.2" "$rigOpenIntro" ):$( rigCount "$rigDir/err" 'to snapshot' )" 0:3:2:1:0:0
+
+echo "-- 15.7 the right count and no state note written in this cycle: no rewind, and the sentence says to write it --"
+rigScene list-nostate work-duty
+rigLockRecords
+rigDutyScripts
+rigStateScript
+rigListSet '- [ ] RIG-OPEN-ONE'
+rigStateSentence='Write your state line first, then call your idle wait again.'
+rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait --checklist-pending-count 1 )"
+rigToolStream "$rigDir/res.2" Bash "$( rigListJson state-written.sh )" Bash "$( rigOp --idle-wait --checklist-pending-count 1 )"
+rigToolStream "$rigDir/res.3" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.4" RIG-DONE ; rigRun
+rigDiag
+rigAssert "15.7 four requests"                                                                            "$rigRunStatus:$( cat "$rigDir/round" )" 0:4
+rigAssert "15.7 with no state note written the conversation is kept, the items are in it, and the sentence says what to do first" "$( rigCount "$rigDir/req.2" 'toolu_RIG0' ):$( rigCount "$rigDir/req.2" '- [ ] RIG-OPEN-ONE' ):$( rigCount "$rigDir/req.2" "$rigStateSentence" ):$( rigCount "$rigDir/req.2" "$rigOpenIntro" )" 2:1:1:0
+rigAssert "15.7 with the state note written the same call ends the cycle: the conversation is returned, once"  "$( rigCount "$rigDir/err" 'to snapshot armed' ):$( rigCount "$rigDir/req.3" "$rigOpenIntro" ):$( rigCount "$rigDir/req.3" 'toolu_RIG' ):$( rigCount "$rigDir/req.3" "$rigStateSentence" )" 1:1:0:0
+
+echo "-- 15.4 control: a session that is no duty is answered as it was --"
+rigScene list-noduty rigduty
+rigListSet '- [ ] RIG-OPEN-ONE'
+rigListScript list-close.sh '- [x] RIG-OPEN-ONE'
+rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait )"
+rigToolStream "$rigDir/res.2" Bash "$( rigListJson list-close.sh )"
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+rigAssert "15.4 three requests, and the run ends normally"                                                "$rigRunStatus:$( cat "$rigDir/round" )" 0:3
+rigAssert "15.4 the open item is answered at the call, in the same conversation, with no sentence added, and nothing is returned"  "$( rigCount "$rigDir/req.2" 'toolu_RIG0' ):$( rigCount "$rigDir/req.2" 'Work or close them, then run --idle-wait again' ):$( rigCount "$rigDir/req.2" "$rigOpenIntro" ):$( rigCount "$rigDir/err" 'to snapshot' ):$( rigCount "$rigDir/req.2" 'checklist_pending_count set to' )" 2:1:0:0:0
+
+echo "-- 15.5 control: the list's own wait item and an item due later hold nothing --"
+rigScene list-waititem work-duty
+rigDutyScripts
+rigListSet '- [ ] wait for more: run `ThisSession`, operation `idle-wait`.'
+rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait --wait-timeout 1 )"
+rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+rigDiag
+rigAssert "15.5 the wait item alone: the wait is made as before, and the conversation is not returned"  "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/req.2" 'toolu_RIG0' ):$( rigIn "$( cat "$rigDir/req.2" )" 'ended with no arrival' ):$( rigCount "$rigDir/req.2" "$rigOpenIntro" )" 0:3:2:yes:0
+rigScene list-later work-duty
+rigDutyScripts
+rigListSet "- [ ] RIG-LATER-ITEM (due: $rigIsoLater)"
+rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait --wait-timeout 1 )"
+rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+rigDiag
+rigAssert "15.5 an item due later: the wait is made as before, and the conversation is not returned"      "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/req.2" 'toolu_RIG0' ):$( rigIn "$( cat "$rigDir/req.2" )" 'ended with no arrival' ):$( rigCount "$rigDir/req.2" "$rigOpenIntro" )" 0:3:2:yes:0
+
+echo "-- 16. a duty's long cycle is said once --"
+rigLongText='CYCLE-LONG: this cycle'"'"'s context is half-way to the size at which the run is restarted.'
+rigLongLine='CYCLE-LONG: this cycle'"'"'s context is half-way to the size at which the run is restarted. Finish the task in hand, take no new one, write your state line, and call your idle wait with the count of the items you leave open: the conversation rewinds and they come back as the next cycle'"'"'s input.'
+
+echo "-- 16.7 when the cycle's prompt has grown to the midpoint between its first round's size and the restart threshold --"
+## The threshold is 40000 tokens. The first round of the cycle reads 22000, which is above half the threshold already, so the size alone says nothing. The midpoint is 31000.
+## The rounds read 22000, 22000, 25000, 28000 and 31000 tokens: the line is due at the result of the fifth. The restart growth bound (8192) keeps the run from restarting before it.
+rigContextTokens=40000
+rigScene long-prompt work-duty
+rigDutyScripts
+rigPromptTokens=22000 ; rigToolStream "$rigDir/res.1" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=22000 ; rigToolStream "$rigDir/res.2" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=25000 ; rigToolStream "$rigDir/res.3" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=28000 ; rigToolStream "$rigDir/res.4" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=31000 ; rigToolStream "$rigDir/res.5" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=31000 ; rigToolStream "$rigDir/res.6" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.7" RIG-DONE ; rigRun
+rigDiag
+rigAssert "16.7 a first round above half the threshold says nothing, nor do the rounds under the midpoint" "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/req.2" "$rigLongText" ):$( rigCount "$rigDir/req.3" "$rigLongText" ):$( rigCount "$rigDir/req.4" "$rigLongText" ):$( rigCount "$rigDir/req.5" "$rigLongText" )" 0:7:0:0:0:0
+rigAssert "16.7 at the midpoint the result of that round says it, as the line the result ends with, and the later request holds that line once" "$( rigCount "$rigDir/req.6" "$rigLongLine" ):$( rigCount "$rigDir/req.6" '\nCYCLE-LONG: this cycle' ):$( rigCount "$rigDir/req.7" "$rigLongText" )" 1:1:1
+rigAssert "16.7 the line names no count of rounds" "$( rigCount "$rigDir/req.6" 'CYCLE-LONG: this cycle has run' )" 0
+rigScene long-prompt-flat work-duty
+rigDutyScripts
+rigPromptTokens=23000
+for rigRound in 1 2 3 4 ; do rigToolStream "$rigDir/res.$rigRound" Write "$( rigWorkJson work.txt )" ; done
+rigToolStream "$rigDir/res.5" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.6" RIG-DONE ; rigRun
+rigDiag
+rigAssert "16.7 control: a prompt that stays above half the threshold from the first round, and does not grow, says nothing" "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/req.6" "$rigLongText" )" 0:6:0
+
+echo "-- 16.7 and again, once, in the next cycle after a rewind --"
+## The rounds read 22000, 25000, 28000 and 31000 (the line is due at the fourth), 31000 and 31000 (the rewind), then 22000, 25000, 28000 and 31000 in the new cycle.
+rigScene long-prompt-rewind work-duty
+rigDutyScripts
+rigPromptTokens=22000 ; rigToolStream "$rigDir/res.1" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=25000 ; rigToolStream "$rigDir/res.2" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=28000 ; rigToolStream "$rigDir/res.3" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=31000 ; rigToolStream "$rigDir/res.4" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=31000 ; rigToolStream "$rigDir/res.5" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=31000 ; rigToolStream "$rigDir/res.6" Bash "$( rigOpText 'DISPATCH-O$(printf N)E' --executor-checkpoint-rewind armed --from-stdin )"
+rigPromptTokens=22000 ; rigToolStream "$rigDir/res.7" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=25000 ; rigToolStream "$rigDir/res.8" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=28000 ; rigToolStream "$rigDir/res.9" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=31000 ; rigToolStream "$rigDir/res.10" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=31000 ; rigToolStream "$rigDir/res.11" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.12" RIG-DONE ; rigRun
+rigDiag
+rigAssert "16.7 twelve requests, and one return"                                                           "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/err" 'to snapshot armed' )" 0:12:1
+rigAssert "16.7 nothing under the midpoint, and the line at the fourth round, once in that cycle"            "$( rigCount "$rigDir/req.2" "$rigLongText" ):$( rigCount "$rigDir/req.3" "$rigLongText" ):$( rigCount "$rigDir/req.4" "$rigLongText" ):$( rigCount "$rigDir/req.5" "$rigLongText" ):$( rigCount "$rigDir/req.6" "$rigLongText" )" 0:0:0:1:1
+rigAssert "16.7 the rewind drops the cycle and its line: the requests after it hold none under the midpoint" "$( rigCount "$rigDir/req.7" "$rigLongText" ):$( rigCount "$rigDir/req.8" "$rigLongText" ):$( rigCount "$rigDir/req.9" "$rigLongText" ):$( rigCount "$rigDir/req.10" "$rigLongText" )" 0:0:0:0
+rigAssert "16.7 after the rewind the line appears again, once, at the midpoint of the new cycle"           "$( rigCount "$rigDir/req.11" "$rigLongLine" ):$( rigCount "$rigDir/req.12" "$rigLongText" )" 1:1
+
+echo "-- 16.8 control: a session that is no duty is told nothing --"
+rigScene long-noduty rigduty
+rigPromptTokens=22000 ; rigToolStream "$rigDir/res.1" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=22000 ; rigToolStream "$rigDir/res.2" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=25000 ; rigToolStream "$rigDir/res.3" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=28000 ; rigToolStream "$rigDir/res.4" Write "$( rigWorkJson work.txt )"
+rigPromptTokens=31000 ; rigToolStream "$rigDir/res.5" Write "$( rigWorkJson work.txt )"
+rigTextStream "$rigDir/res.6" RIG-DONE ; rigRun
+rigAssert "16.8 the prompt grows to the midpoint as in 16.7, and no request holds the line"                 "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/req.6" "$rigLongText" )" 0:6:0
+
+echo "-- 16.9 control: a run whose provider reports no prompt sizes is told nothing --"
+rigScene long-nosizes work-duty
+rigDutyScripts
+rigPromptTokens=none
+for rigRound in 1 2 3 4 5 6 ; do rigToolStream "$rigDir/res.$rigRound" Write "$( rigWorkJson work.txt )" ; done
+rigToolStream "$rigDir/res.7" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.8" RIG-DONE ; rigRun
+rigDiag
+rigAssert "16.9 eight requests with no reported prompt size, and none holds the line"                      "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/req.8" "$rigLongText" )" 0:8:0
 rigContextTokens="" rigPromptTokens=""
 
 if [ "$rigFailCount" -ne 0 ] ; then

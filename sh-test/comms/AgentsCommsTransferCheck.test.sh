@@ -19,6 +19,8 @@
 ##  11. the pointer file is `pointer <id>` and one `source <key> <id>` a source, and its moment is this pass's
 ##  12. a sweep in a workspace that keeps no team data hands nothing over, and 12a the same message in a team rig is handed over
 ##  13. a sweep over two readers asks the team-data gate once. Red where each reader's pass asks it: two asks.
+##  14. a message the team's own account wrote is not handed over, though it tags the reader: a person's message, a contact's and another
+##      team's bot's are, and the source's cursor moves past the skipped message, so a later pass does not look at it again
 ## Offline: no service is reached, and the store is the check's own.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -40,6 +42,8 @@ mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/skills/keeper-rig" "$rigTmp/skill
 printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 printf 'unread-rig\n' > "$rigTmp/skills/unread-rig/unread-rig.basic.md"
 rigReader="keeper-rig" rigReaderId="URIGME01" rigOther="unread-rig" rigOtherId="URIGOTHER1"
+## A PERSON writes the messages handed over, and the team's own accounts (the members' reading ids, the team bot) write none a reader is given.
+rigPersonId="URIGPERSON1" rigContactId="URIGCONTACT1" rigBotId="URIGBOT0001" rigForeignBotId="URIGFOREIGN1"
 
 ## THE SUBJECT HAS TO BE THERE. A check whose include is absent would report rows about nothing: an empty store, a pointer never
 ## written and a pass that never ran all look alike from here.
@@ -71,21 +75,21 @@ rigEvent(){ ## the month folder, the id, the kind, the message id, the author, t
 ## The reader's own direct conversation: someone else's message, a second one that is edited later, then the reader's own message.
 rigDmName="slack-URIGME01-D0RIGDM01"
 rigDmMonth="$( rigSource "$rigDmName" D0RIGDM01:1793600000.000001 "$rigReader" )"
-rigEvent "$rigDmMonth" 20261110T100000000Z-000001A01 msg 1793600000.000001 "$rigOtherId" RIG-DM-ONE
-rigEvent "$rigDmMonth" 20261110T100100000Z-000002A01 msg 1793600000.000002 "$rigOtherId" RIG-DM-TWO
-rigEvent "$rigDmMonth" 20261110T100200000Z-000003A01 edit 1793600000.000002 "$rigOtherId" RIG-DM-TWO-EDITED
+rigEvent "$rigDmMonth" 20261110T100000000Z-000001A01 msg 1793600000.000001 "$rigPersonId" RIG-DM-ONE
+rigEvent "$rigDmMonth" 20261110T100100000Z-000002A01 msg 1793600000.000002 "$rigPersonId" RIG-DM-TWO
+rigEvent "$rigDmMonth" 20261110T100200000Z-000003A01 edit 1793600000.000002 "$rigPersonId" RIG-DM-TWO-EDITED
 rigEvent "$rigDmMonth" 20261110T100300000Z-000004A01 msg 1793600000.000003 "$rigReaderId" RIG-DM-OWN
 printf '20261110T100300000Z-000004A01\n' > "$rigStore/$rigDmName/.ingest.txt"
 ## A channel thread: one message tagging the reader, one naming nobody.
 rigChName="slack-CRIGCH00001-1793600000.000010"
 rigChMonth="$( rigSource "$rigChName" CRIGCH00001:1793600000.000010 "$rigReader" )"
-rigEvent "$rigChMonth" 20261110T100400000Z-000005A01 msg 1793600000.000011 "$rigOtherId" "RIG-TAGGED-<@$rigReaderId>"
-rigEvent "$rigChMonth" 20261110T100500000Z-000006A01 msg 1793600000.000012 "$rigOtherId" RIG-UNTAGGED
+rigEvent "$rigChMonth" 20261110T100400000Z-000005A01 msg 1793600000.000011 "$rigPersonId" "RIG-TAGGED-<@$rigReaderId>"
+rigEvent "$rigChMonth" 20261110T100500000Z-000006A01 msg 1793600000.000012 "$rigPersonId" RIG-UNTAGGED
 printf '20261110T100500000Z-000006A01\n' > "$rigStore/$rigChName/.ingest.txt"
 ## Another member's own direct conversation: never this reader's to see.
 rigOtName="slack-URIGOTHER1-D0RIGOT001"
 rigOtMonth="$( rigSource "$rigOtName" D0RIGOT001:1793600000.000020 "$rigOther" )"
-rigEvent "$rigOtMonth" 20261110T100600000Z-000007A01 msg 1793600000.000021 "$rigReaderId" RIG-OTHER-DM
+rigEvent "$rigOtMonth" 20261110T100600000Z-000007A01 msg 1793600000.000021 "$rigPersonId" RIG-OTHER-DM
 printf '20261110T100600000Z-000007A01\n' > "$rigStore/$rigOtName/.ingest.txt"
 ## The readers' own Slack ids, the files the cache keeps: `<epoch> <U-id>`.
 printf '1793600000 %s\n' "$rigReaderId" > "$rigStore/.user-id-$rigReader.txt"
@@ -193,17 +197,17 @@ echo "-- 9. a reader with no .user-id hands over its direct conversation and not
 rm -f "$rigStore/.user-id-$rigOther.txt"
 rigOt2Name="slack-URIGOTHER1-D0RIGOT002"
 rigOt2Month="$( rigSource "$rigOt2Name" D0RIGOT002:1793600000.000030 "$rigOther" )"
-rigEvent "$rigOt2Month" 20261110T100700000Z-000008A01 msg 1793600000.000031 "$rigReaderId" RIG-OTHER-DM-TWO
+rigEvent "$rigOt2Month" 20261110T100700000Z-000008A01 msg 1793600000.000031 "$rigPersonId" RIG-OTHER-DM-TWO
 printf '20261110T100700000Z-000008A01\n' > "$rigStore/$rigOt2Name/.ingest.txt"
 rigCh2Name="slack-CRIGCH00001-1793600000.000040"
 rigCh2Month="$( rigSource "$rigCh2Name" CRIGCH00001:1793600000.000040 "$rigOther" )"
-rigEvent "$rigCh2Month" 20261110T100800000Z-000009A01 msg 1793600000.000032 "$rigReaderId" "RIG-TAG-<@$rigOtherId>"
+rigEvent "$rigCh2Month" 20261110T100800000Z-000009A01 msg 1793600000.000032 "$rigPersonId" "RIG-TAG-<@$rigOtherId>"
 printf '20261110T100800000Z-000009A01\n' > "$rigStore/$rigCh2Name/.ingest.txt"
 rigPass "$rigOther"
 rigAssert "the pass ran" "$?" 0
 ## THE FIRST PASS SEEDS EACH SOURCE TO ITS OWN NEWEST, so it hands nothing over by design. A message that arrives after
 ## that seed is the one this row asks about, and its id sorts after the seed because the store mints ids in time order.
-rigEvent "$rigOt2Month" 20261110T100900000Z-00000BA01 msg 1793600000.000033 "$rigReaderId" RIG-OTHER-DM-THREE
+rigEvent "$rigOt2Month" 20261110T100900000Z-00000BA01 msg 1793600000.000033 "$rigPersonId" RIG-OTHER-DM-THREE
 sleep 1 ; printf '20261110T100900000Z-00000BA01\n' > "$rigStore/$rigOt2Name/.ingest.txt"
 printf '20261110T100900000Z-00000BA01\n' > "$rigStore/$rigCh2Name/.ingest.txt"
 rigPass "$rigOther"
@@ -214,7 +218,7 @@ rigAssert "and the pass says why it reads no tag" "$( LC_ALL=C grep -c 'no .user
 
 echo "-- 10. a message in a slower source, its own id before the reader's mark, is still handed over --"
 rigSlowId="20261110T100450000Z-000001A01"
-rigEvent "$rigDmMonth" "$rigSlowId" msg 1793600000.000004 "$rigOtherId" RIG-SLOW-SOURCE
+rigEvent "$rigDmMonth" "$rigSlowId" msg 1793600000.000004 "$rigPersonId" RIG-SLOW-SOURCE
 sleep 1 ; printf '%s\n' "$rigSlowId" > "$rigStore/$rigDmName/.ingest.txt"
 rigAssert "the slow message's id sorts before the reader's mark" \
 	"$( [ "$rigSlowId" \< "$( rigMark "$rigReader" )" ] && printf yes || printf no )" yes
@@ -233,7 +237,7 @@ rigAssert "and its moment is this pass's" \
 	"$( [ -n "$( find "$( rigPointerFile "$rigReader" )" -newer "$rigStore/$rigDmName/.ingest.txt" 2> /dev/null )" ] && printf newer || printf older )" newer
 
 echo "-- 12. a workspace that keeps no team data has no inbox: a sweep hands nothing over, refuses nothing and moves no pointer --"
-rigEvent "$rigDmMonth" 20261110T101000000Z-00000CA01 msg 1793600000.000005 "$rigOtherId" RIG-NO-TEAM-DATA
+rigEvent "$rigDmMonth" 20261110T101000000Z-00000CA01 msg 1793600000.000005 "$rigPersonId" RIG-NO-TEAM-DATA
 sleep 1 ; printf '20261110T101000000Z-00000CA01\n' > "$rigStore/$rigDmName/.ingest.txt"
 rigCountBefore="$( rigItemCount "$rigReader" )"
 rigPointerBefore="$( cat "$( rigPointerFile "$rigReader" )" )"
@@ -253,6 +257,31 @@ rigSweep
 rigAssert "the sweep ran" "$?" 0
 rigAssert "control: the sweep's list names both readers" "$( LC_ALL=C awk -F'\t' 'NF { print $1 ; }' "$rigPointerDir/sources.txt" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "$rigReader $rigOther "
 rigAssert "the gate was asked once" "$( LC_ALL=C grep -c . "$rigScn/gates" 2> /dev/null | LC_ALL=C tr -d ' ' )" 1
+
+echo "-- 14. the team's own post is not handed over, whatever it tags; a person's, a contact's and another bot's are --"
+printf '1793600000 %s\n' "$rigBotId" > "$rigStore/.user-id-rig-bot.txt"
+rigTmName="slack-CRIGCH00002-1793600000.000050"
+rigTmMonth="$( rigSource "$rigTmName" CRIGCH00002:1793600000.000050 "$rigReader" )"
+rigEvent "$rigTmMonth" 20261110T101100000Z-000013A01 msg 1793600000.000050 "$rigPersonId" RIG-SEED-ROOT
+printf '20261110T101100000Z-000013A01\n' > "$rigStore/$rigTmName/.ingest.txt"
+rigPass "$rigReader"
+rigAssert "the first pass over the new source only seeds it" "$?:$( rigHas "$rigReader" '-slack-1793600000.000050.md' )" "0:0"
+rigEvent "$rigTmMonth" 20261110T101200000Z-000014A01 msg 1793600000.000051 "$rigPersonId" "RIG-PERSON-<@$rigReaderId>"
+rigEvent "$rigTmMonth" 20261110T101300000Z-000015A01 msg 1793600000.000052 "$rigContactId" "RIG-CONTACT-<@$rigReaderId>"
+rigEvent "$rigTmMonth" 20261110T101400000Z-000016A01 msg 1793600000.000053 "$rigForeignBotId" "RIG-FOREIGN-BOT-<@$rigReaderId>"
+rigEvent "$rigTmMonth" 20261110T101500000Z-000017A01 msg 1793600000.000054 "$rigBotId" "RIG-TEAM-STATUS-<@$rigReaderId>"
+sleep 1 ; printf '20261110T101500000Z-000017A01\n' > "$rigStore/$rigTmName/.ingest.txt"
+rigPass "$rigReader"
+rigAssert "the pass ran" "$?" 0
+rigAssert "a status post of the team's own bot that tags the reader is not handed over" "$( rigHas "$rigReader" '-slack-1793600000.000054.md' )" 0
+rigAssert "a person's message that tags the reader is handed over" "$( rigHas "$rigReader" '-slack-1793600000.000051.md' )" 1
+rigAssert "a contact's message that tags the reader is handed over" "$( rigHas "$rigReader" '-slack-1793600000.000052.md' )" 1
+rigAssert "another team's bot message that tags the reader is handed over" "$( rigHas "$rigReader" '-slack-1793600000.000053.md' )" 1
+rigAssert "the source's cursor is past the skipped message" "$( rigCursorOf "$rigReader" "$rigTmName" )" 20261110T101500000Z-000017A01
+rigCountBefore="$( rigItemCount "$rigReader" )"
+sleep 1 ; touch "$rigStore/$rigTmName/.ingest.txt"
+rigPass "$rigReader"
+rigAssert "a later pass looks at the skipped message no more: no item is added" "$( rigItemCount "$rigReader" )" "$rigCountBefore"
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

@@ -53,6 +53,10 @@ case "$1" in
 		local noInboxInquiry="false" noInboxReflections="false"
 		local noInboxNotes="false" noInboxOther="false"
 		local noBoardRelated="false"
+		## What a scan that is put before a member each cycle asks to be lean (the work-duty and the member-work-session scans): the notes as one line each, a
+		## note newer than the file named whole; the board entries without the run records, the run lines or the handler line, with the newest Decisions lines, a
+		## parked item whose recheck-date is days ahead as one line; the board as a count line.
+		local inboxNotesLines="false" inboxNotesSince="" boardSkipPrefixes=() boardNoHeldTokens="false" boardNoHandlerLine="false" boardDecisionsNewest="" boardParkedLineDays="" boardCountLine="false" imByteBound=0
 		## Read-only widening of the INBOX section only. Never touches actingMember:
 		## the acting identity, the credentials every comms read uses, the board's
 		## owner scoping and the named-item lookup all stay with actingMember, and
@@ -157,6 +161,30 @@ case "$1" in
 				--no-inbox-notes)          noInboxNotes="true" ; shift ;;
 				--no-inbox-other)          noInboxOther="true" ; shift ;;
 				--no-board-related)        noBoardRelated="true" ; shift ;;
+				--inbox-notes-lines)       inboxNotesLines="true" ; shift ;;
+				--board-no-held-tokens)    boardNoHeldTokens="true" ; shift ;;
+				--board-no-handler-line)   boardNoHandlerLine="true" ; shift ;;
+				--board-count-line)        boardCountLine="true" ; shift ;;
+				--inbox-notes-since|--board-skip-prefix|--board-decisions-newest|--board-parked-line-days|--im-byte-bound)
+					if [ -z "${2:-}" ] ; then
+						echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: $1: value required" >&2
+						set +e ; return 1
+					fi
+					case "$1:$2" in
+						--board-decisions-newest:*[!0123456789]*|--board-parked-line-days:*[!0123456789]*|--im-byte-bound:*[!0123456789]*)
+							echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: $1: a whole number, got: $2" >&2
+							set +e ; return 1
+						;;
+					esac
+					case "$1" in
+						--inbox-notes-since) inboxNotesSince="$2" ;;
+						--board-skip-prefix) boardSkipPrefixes+=( "$2" ) ;;
+						--board-decisions-newest) boardDecisionsNewest="$2" ;;
+						--board-parked-line-days) boardParkedLineDays="$2" ;;
+						--im-byte-bound) imByteBound="$2" ;;
+					esac
+					shift 2
+				;;
 				--item-include-inbox)      itemIncludeInbox="true" ; shift ;;
 				--include-processed)       itemIncludeProcessed="yes" ; shift ;;
 				--comms-since-date-time|--comms-since-utime)
@@ -372,7 +400,7 @@ case "$1" in
 		local matchedFiles=() matchedStates=()
 		local inboxEmittedPaths=()
 		local boardScanned=0
-		local state f base it tp matched ownerVal stateItems=()
+		local state f base it tp matched ownerVal stateItems=() skipPrefix
 		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 		for state in ${states[@]+"${states[@]}"} ; do
 			AgentsToolsBoardItemsInto stateItems "" "$state"
@@ -380,6 +408,9 @@ case "$1" in
 				[ -f "$f" ] || continue
 				boardScanned=$(( boardScanned + 1 ))
 				base="${f##*/}"
+				for skipPrefix in ${boardSkipPrefixes[@]+"${boardSkipPrefixes[@]}"} ; do
+					case "$base" in "$skipPrefix"*) continue 2 ;; esac
+				done
 
 				if [ ${#items[@]} -gt 0 ] ; then
 					matched="false"
@@ -498,6 +529,11 @@ case "$1" in
 		boardTree="$MDAT_DATA_ROOT/board"
 		boardScopeLine="board/<state>/*.md -- $boardStatesText, $boardTypeText, $boardOwnerText, tree: $boardTree"
 
+		## A COUNT LINE IN PLACE OF THE ITEMS: the scan that is put before a member at the start of a run, which no step of its routine reads the items of.
+		if [ "$boardCountLine" = "true" ] ; then
+			printf '## Board Items\n\n%s open board items of %s (%s). List them with --get-my-board-items %s.\n\n' "${#matchedFiles[@]}" "$actingMember" "$boardStatesText" "$actingMember"
+			matchedFiles=() ; matchedStates=()
+		fi
 		## The item blocks are emitted below, outside this block: a decline may
 		## drop the heading only when there are none for it to head.
 		if [ "$noBoardRelated" != "true" ] || [ ${#matchedFiles[@]} -gt 0 ] ; then
@@ -515,12 +551,12 @@ case "$1" in
 			fi
 		fi
 
-		local h val mi handlerRc handlerOut boardHeldRows
+		local h val mi handlerRc handlerOut boardHeldRows boardDecisionLines parkedOut parkedDate parkedEpoch
 		## Each item's token totals, summed now over what sits under it, never stored
 		## (AgentsTools.SessionTokens.include); one read of the board for all of them.
 		local boardTokenRows=""
 		type AgentsSessionTokensRollupRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
-		if [ ${#matchedFiles[@]} -gt 0 ] ; then
+		if [ ${#matchedFiles[@]} -gt 0 ] && [ "$boardNoHeldTokens" != "true" ] ; then
 			boardTokenRows="$( AgentsSessionTokensRollupRows "${matchedFiles[@]##*/}" 2>/dev/null )"
 		fi
 		## ONE READING OF THE TYPE TABLE AND OF THE SPAWN TREE FOR THE WHOLE SCAN. Each item below asks the handler
@@ -528,7 +564,7 @@ case "$1" in
 		## 266-item board that was 28 seconds of the scan's own work. The snapshot is taken here, once, so every item
 		## of one scan answers against the same reading. Both are the opt-in overrides of AgentsTools.BoardItemHandler.
 		local boardTypeTable boardLiveHolders
-		if [ ${#matchedFiles[@]} -gt 0 ] ; then
+		if [ ${#matchedFiles[@]} -gt 0 ] && { [ "$boardNoHandlerLine" != "true" ] || [ "$boardNoHeldTokens" != "true" ] ; } ; then
 			type AgentsToolsBoardTypeTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
 			boardTypeTable="$( AgentsToolsBoardTypeTable )" || boardTypeTable=""
 			boardLiveHolders="$( AgentsToolsBoardLiveHolders )" || boardLiveHolders=""
@@ -550,6 +586,21 @@ case "$1" in
 				continue
 			fi
 
+			## A PARKED ITEM WHOSE RECHECK-DATE IS DAYS AHEAD is one line: nothing about it is due, and the item is one --get-board-item away.
+			if [ "$state" = parked ] && [ -n "$boardParkedLineDays" ] ; then
+				parkedOut="$( LC_ALL=C awk -v title=1 -v cap=0 -v headers=recheck-date -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$f" )"
+				parkedDate="$( printf '%s\n' "$parkedOut" | LC_ALL=C sed -n 's/^recheck-date: //p' )"
+				parkedEpoch="$( AgentsToolsBoardItemEpoch "$parkedDate" )"
+				case "$parkedEpoch" in
+					''|*[!0123456789]*) ;;
+					*)
+						if [ "$parkedEpoch" -gt "$(( $( date +%s ) + boardParkedLineDays * 86400 ))" ] ; then
+							printf -- '- %s/%s | %s | recheck-date %s\n' "$state" "$base" "$( printf '%s\n' "$parkedOut" | LC_ALL=C sed -n 's/^title: //p' )" "$parkedDate"
+							continue
+						fi
+					;;
+				esac
+			fi
 			printf '## %s/%s\n' "$state" "$base"
 			## An item the scan was named for (one task's own input) shows its Decisions first: they bind it.
 			if [ ${#items[@]} -gt 0 ] ; then
@@ -563,22 +614,32 @@ case "$1" in
 			fi
 			## The routine that runs the item's next iteration (AgentsTools.BoardItemHandler.include): its handler-routine, else the default of its type in the
 			## table of magic-team.advance.routine. A flagged item runs nothing. Printed only where the table can be read and the item has a type.
-			type AgentsToolsBoardItemHandler > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
-			handlerRc=0 ; handlerOut="$( AgentsToolsBoardItemHandler "$f" 2> /dev/null )" || handlerRc=$?
-			case "$handlerRc" in
-				0) printf 'handler-routine (resolved): %s (%s)\n' "$( printf '%s' "$handlerOut" | LC_ALL=C awk -F'\t' '{ print $2 ; exit ; }' )" "$( printf '%s' "$handlerOut" | LC_ALL=C awk -F'\t' '{ print $3 ; exit ; }' )" ;;
-				3) printf 'handler-routine (resolved): FLAGGED %s -- nothing runs\n' "$( printf '%s' "$handlerOut" | LC_ALL=C awk -F'\t' '$1 == "flag" { printf "%s%s", sep, $2 ; sep = "," ; }' )" ;;
-			esac
+			if [ "$boardNoHandlerLine" != "true" ] ; then
+				type AgentsToolsBoardItemHandler > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
+				handlerRc=0 ; handlerOut="$( AgentsToolsBoardItemHandler "$f" 2> /dev/null )" || handlerRc=$?
+				case "$handlerRc" in
+					0) printf 'handler-routine (resolved): %s (%s)\n' "$( printf '%s' "$handlerOut" | LC_ALL=C awk -F'\t' '{ print $2 ; exit ; }' )" "$( printf '%s' "$handlerOut" | LC_ALL=C awk -F'\t' '{ print $3 ; exit ; }' )" ;;
+					3) printf 'handler-routine (resolved): FLAGGED %s -- nothing runs\n' "$( printf '%s' "$handlerOut" | LC_ALL=C awk -F'\t' '$1 == "flag" { printf "%s%s", sep, $2 ; sep = "," ; }' )" ;;
+				esac
+			fi
 			## WHO HOLDS THE ITEM, as the DOCUMENT says it and never as the asker does: one view field, a
 			## function of the item and its live runs alone, so the holder, another member and the
 			## coordinator are answered alike. One writer is a separate rule, and it is the round
 			## check's own (AgentsToolsBoardItemRoundMay).
-			type AgentsToolsBoardItemHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
-			boardHeldRows="$( AgentsToolsBoardItemHolders "$f" 2> /dev/null )" || :
-			if [ -n "$boardHeldRows" ] ; then
-				printf 'held (by %s)\n' "$( printf '%s' "$boardHeldRows" | LC_ALL=C awk -F'\t' '{ printf "%s%s (%s)", sep, $1, $2 ; sep = ", " ; }' )"
+			if [ "$boardNoHeldTokens" != "true" ] ; then
+				type AgentsToolsBoardItemHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
+				boardHeldRows="$( AgentsToolsBoardItemHolders "$f" 2> /dev/null )" || :
+				if [ -n "$boardHeldRows" ] ; then
+					printf 'held (by %s)\n' "$( printf '%s' "$boardHeldRows" | LC_ALL=C awk -F'\t' '{ printf "%s%s (%s)", sep, $1, $2 ; sep = ", " ; }' )"
+				fi
+				[ -z "$boardTokenRows" ] || AgentsSessionTokensRollupText "$( AgentsSessionTokensRollupRowOf "$boardTokenRows" "$base" )" tokens-total
 			fi
-			[ -z "$boardTokenRows" ] || AgentsSessionTokensRollupText "$( AgentsSessionTokensRollupRowOf "$boardTokenRows" "$base" )" tokens-total
+			## THE NEWEST LINES OF THE ITEM'S OWN DECISIONS, so the entry says what was last settled on it.
+			if [ -n "$boardDecisionsNewest" ] && [ "$boardDecisionsNewest" != 0 ] ; then
+				type AgentsToolsDecisionsLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+				boardDecisionLines="$( AgentsToolsDecisionsLines "$f" "$boardDecisionsNewest" )"
+				[ -z "$boardDecisionLines" ] || printf 'decisions (newest %s):\n%s\n' "$boardDecisionsNewest" "$boardDecisionLines"
+			fi
 			printf '\n'
 		done
 

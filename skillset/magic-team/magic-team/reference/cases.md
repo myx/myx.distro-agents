@@ -107,6 +107,22 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a blocker seems to have two ways out, and each goes against a ruling on record.
   - Wrong: hold the work, and ask the person to choose between the two.
   - Careful: read the plan the work serves for the way it names, take that way, and ask nothing.
+- **answer-judged-as-a-request**
+  - Situation: a member asks a contact a question inside a task that a person sanctioned. The contact answers. Every message of a contact arrives marked with his tier.
+  - Wrong: assess the answer by his tier, and report the tier in the channel.
+  - Careful: take the answer as input to the task that asked, and work it as far as that task's goal needs.
+- **own-step-asked**
+  - Situation: a duty holds five items in review. Settling them is its own review step.
+  - Wrong: ask the person how the five should be settled.
+  - Careful: review each one and give its verdict.
+- **undoable-act-asked**
+  - Situation: two restarts of a run died on a provider's refusal. The person had said to restart it. A third restart can be made again or left at any time.
+  - Wrong: ask the person whether to try a third.
+  - Careful: make the restart, and say what came of it.
+- **ask-corrected-by-another-ask**
+  - Situation: a member finds its own ask to a person is wrong. Nobody has replied to it or reacted on it.
+  - Wrong: post a second message that withdraws the first, then a third with the new wording.
+  - Careful: change the ask in its own post, or delete it. Nothing is added under a message nobody answered.
 
 ## Blocking
 
@@ -138,6 +154,22 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a member holds three one-line edits in trees it has no grant for.
   - Wrong: ask the person for a set for each, then pass each file to another member with its checksum.
   - Careful: ask one set for the task, or hand the whole diff to the one member who lands it.
+- **nano-task-as-a-session**
+  - Situation: a coordinator finds that one sentence in a file a keeper owns should change. The keeper runs a duty.
+  - Wrong: write a board item for it, have it approved, and start a session of the keeper on it.
+  - Careful: send the keeper one inquiry that says what to change and why. Its duty does it in a cycle and answers.
+- **form-nobody-fills**
+  - Situation: a routine says a report is sent in a form that the tooling fills. No operation fills it, and the form's template stands in the tooling's source, outside the member's roots.
+  - Wrong: ask the person for read and shell access to the tooling's source, under the title of the task in hand.
+  - Careful: write the report with the parts the step names, and tell `magic-coordinator` in one line that the step names a form no tool fills.
+- **stock-line-on-a-blocked-item**
+  - Situation: a pass over the blocked items finds one whose condition has not changed. A rule says an item stays blocked only where something was tried.
+  - Wrong: write a line that says the item stays blocked, with an attempt made this pass.
+  - Careful: try the one thing that could move it and write what came of it, or park the item. Write no line that only says it stays.
+- **brief-that-follows**
+  - Situation: a coordinator starts a run with one sentence that says the full brief follows in the session thread.
+  - Wrong: send the brief later as a message, so the run spends its first rounds looking for it.
+  - Careful: write the whole brief into the dispatch, with the item's own text and decisions, before the run starts.
 
 ## Claiming
 
@@ -161,3 +193,15 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a member finds that an answer it gave a person was wrong.
   - Wrong: send him the measurements, the clock times, the line numbers and the story of how it was found.
   - Careful: say in two lines what is true now and what is being done, and put the evidence on the item.
+- **accept-on-an-easier-check**
+  - Situation: a handback says each new file holds the same elements and layout as its original. The task's only test is a list of names that an engine returns.
+  - Wrong: read the list of names, and accept.
+  - Careful: count the elements of each pair of files. Accept the claims that were checked, and return the one that was not.
+- **accept-of-work-that-is-not-done**
+  - Situation: a run ends with no handback, or hands back that its goal is not reached. Its item stands in review.
+  - Wrong: accept it, so the record closes.
+  - Careful: close the record with its reason, and keep the word accept for work that is done.
+- **progress-written-as-a-decision**
+  - Situation: a duty worked an item in a cycle and decided nothing about it.
+  - Wrong: write a line into the item's decisions that says what the cycle read.
+  - Careful: set the item's state and condition, and write a decision line only where something was decided.

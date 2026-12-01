@@ -307,7 +307,7 @@ AgentsHarnessWaitCheckListDue(){
 ## The idle Wait (): a call naming no source of its own, from a session that has handed back since the floor last
 
 ## returned an arrival, or that is a work duty's own quiet loop, is that member asking for more work, a review or DISMISSED. Its open
-## items are returned at once then, before any probe and any wait, so it finishes or closes them first; what the floor already holds
+## items are returned at once then, before any probe and any wait, so it finishes or closes them first (a work duty that holds a checkpoint and declares their count is rewound with them instead, see the end of this comment); what the floor already holds
 ## comes with this return, from the reply layer every tool result carries, so nothing is probed for it and no network is read.
 ## EVERY SUCH CALL, WHILE ANY ITEM IS PENDING (S22 item 6): the list is the queue, so a member that has handed back is given its
 ## open items on each idle call, not once and then left to wait. A call that names a source of its own, and `mode continue`, are
@@ -316,6 +316,9 @@ AgentsHarnessWaitCheckListDue(){
 ## it is the whole of "has handed back since its last arrival", one local file, and a work duty needs none of it.
 ## A PENDING ITEM DUE LATER HOLDS NOTHING HERE: it is no work before its due time (AgentsSessionChecklistDeferredDrop). It is still counted by the close and the handback.
 ## THE LIST'S OWN WAIT ITEM HOLDS NOTHING HERE, PENDING OR IN PROGRESS: it is this very call (AgentsSessionChecklistLineNamesWait), so it is neither counted nor carried. A wait item a parent set still holds.
+## IN A WORK DUTY THAT HOLDS A CHECKPOINT THIS RETURN IS THE END OF THE CYCLE, where the call declares the count of the pending items and the state note is written.
+## The idle wait of the harness (AgentsHarnessIdleWait) then returns the conversation to the checkpoint and gives these items as the next input (AgentsHarnessIdleOpenRewind).
+## Any other call, and a list unchanged since that return, is answered into the conversation as it stands, with a sentence that says what to do where the call can end the cycle.
 AgentsHarnessWaitCheckListIdle(){ ## the sources the call itself named, its mode
 	type AgentsHarnessCheckListOpenItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 	type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
@@ -667,6 +670,7 @@ AgentsHarnessToolWait(){
 		[ -z "$waitIdleReturn" ] || { printf '%s\n' "$waitIdleReturn" ; return 0 ; }
 		## Then the idle Wait: a member that has handed back and still holds open items is given them, not made to
 		## wait (AgentsHarnessWaitCheckListIdle). Nothing where its list holds none, or has not changed since the last such return.
+		## The idle wait of a work duty that holds a checkpoint turns that return into its rewind where the call declares the count (AgentsHarnessIdleOpenRewind).
 		waitIdleReturn="$( AgentsHarnessWaitCheckListIdle "$waitOwnSources" "$toolMode" )"
 		[ -z "$waitIdleReturn" ] || { printf '%s\n' "$waitIdleReturn" ; return 0 ; }
 	fi

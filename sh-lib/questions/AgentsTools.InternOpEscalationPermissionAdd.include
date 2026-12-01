@@ -76,6 +76,7 @@
 		addGate="$agentsLocalLockPath"
 		## The open prompt, the oldest that takes a call.
 		local addFile="" addOpen="" addTs="" addOpenTs="" addOpenThread="" addOpenKind="" addKind addLine addSetScope addSetSession addSetParts
+		type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 		while IFS= read -r addFile ; do
 			[ -n "$addFile" ] && [ -f "$addFile" ] || continue
 			[ "$( AgentsToolsEscalationField "$addFile" owner )" = "$addMember" ] && [ "$( AgentsToolsEscalationField "$addFile" session-id )" = "$addSession" ] || continue
@@ -106,7 +107,7 @@
 			esac
 			[ -z "$addOpen" ] || [ "$addTs" \< "$addOpenTs" ] || continue
 			addOpen="$addFile" ; addOpenTs="$addTs" ; addOpenThread="$( AgentsToolsEscalationField "$addFile" thread-ts )" ; addOpenKind="$addKind"
-		done <<< "$( LC_ALL=C grep -l -x -F 'status: reply-pending' "$MMDAPP/.local/agents/pending"/*.md 2> /dev/null )"
+		done <<< "$( AgentsToolsPendingKeys files 'status: reply-pending' )"
 		if [ -z "$addOpen" ] ; then
 			AgentsToolsLocalLockGive "$addGate"
 			printf 'NOT-ADDED: no permission question of session %s to the human-owner is open\n' "$addSession"

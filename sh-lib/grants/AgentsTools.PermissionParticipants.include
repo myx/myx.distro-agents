@@ -151,6 +151,7 @@ AgentsToolsPermissionOpenAsks(){ ## member, session id, tool, natural target
 	local oaMember="$1" oaSession="$2" oaTool="$3" oaTarget="$4" oaFile oaId oaKind oaLine oaCow oaSetSession oaParts oaHit oaEntry oaRefusal oaRecord oaAskTool oaAskTarget
 	type AgentsToolsPermissionShareStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 	type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
+	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 	oaCow="$( AgentsToolsPermissionShareStore "$oaSession" )"
 	while IFS= read -r oaFile ; do
 		[ -n "$oaFile" ] && [ -f "$oaFile" ] || continue
@@ -190,7 +191,7 @@ AgentsToolsPermissionOpenAsks(){ ## member, session id, tool, natural target
 				printf '%s\n' "$oaId"
 			;;
 		esac
-	done <<< "$( LC_ALL=C grep -l -x -F 'status: reply-pending' "$MMDAPP/.local/agents/pending"/*.md 2> /dev/null )"
+	done <<< "$( AgentsToolsPendingKeys files 'status: reply-pending' )"
 }
 
 ## The thread of a coworking session, `<channel>:<ts>`, or nothing: the one its starter's

@@ -23,6 +23,9 @@
 ##   8. a Read given offset or limit comes back whole though it is over 8 KB, served and through MCP, within Read's own cap;
 ##      the same file read with neither is kept to a file (1), and its hint names the original file and the next offset to
 ##      read by range, not the kept copy. Every other tool keeps the 8 KB rule (4 holds for execute).
+##   9. max_bytes: the optional byte bound of one Read, from 1024 up to Read's own cap, cuts at a whole line and names the offset to
+##      continue from; a bound outside the bounds is refused with them named; the hint under a cut result says that the bound sets how
+##      much of the rest comes back
 ## Red before F2.4: every result is returned whole (1-5 and 7 fail).
 ## Offline: MMDAPP and HOME are this rig's own; the loop's model is a fake curl replaying one canned round.
 
@@ -207,6 +210,38 @@ rigAssert "and its hint names the original file and the next offset" \
 	"$( LC_ALL=C grep -c -F -- "Read file_path=$rigFix/long.txt offset=$rigNext" "$rigTmp/mkept.out" || : ) $( LC_ALL=C grep -c -F -- "Read file_path=$rigMcpKept" "$rigTmp/mkept.out" || : )" "1 0"
 rigExec="$( rigNamed mlong 'rig line 0399 of the long result' )"
 rigAssert "control: another tool keeps the 8 KB rule and its hint reads the kept copy" "$( LC_ALL=C grep -c -F -- "Read file_path=$rigExec" "$rigTmp/mlong.out" || : )" 1
+
+echo "-- 9. max_bytes sets the size of the block a Read returns, and the hint under a cut result says so --"
+## rigCap is Read's own cap through MCP (section 8); the ceiling of max_bytes is that cap, the floor 1024.
+rigCeiling=$rigCap
+rigMcp mb2048 Read "{\"file_path\":\"$rigFix/long.txt\",\"offset\":1,\"limit\":400,\"max_bytes\":2048}"
+## The first line is 33 bytes and each other line 50, numbered and ended 8 more: 42 + 34 * 59 is 2048, so 35 lines fit and the 36th is the next.
+rigAssert "a ranged Read with max_bytes 2048: whole lines within 2048 bytes (34 of the lines after the first), and the offset to continue from" \
+	"$( LC_ALL=C grep -o 'rig line [0-9]* of the long result' "$rigTmp/mb2048.out" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ) $( rigHasBody mb2048 'rig line 0035 of the long result' ) $( rigHasBody mb2048 'rig line 0036 of the long result' ) $( rigHasBody mb2048 'continue with offset 36' )" "34 1 0 1"
+rigMcp mbigmax Read "{\"file_path\":\"$rigFix/big.txt\",\"limit\":2000,\"max_bytes\":$(( rigCap + 40000 ))}"
+rigAssert "a bound above the default cap is refused, with the cap named as the ceiling, and nothing read" \
+	"$( rigHasBody mbigmax "from 1024 up to $rigCeiling, got: $(( rigCap + 40000 ))." ) $( rigHasBody mbigmax 'rig line 0001 of the big result' )" "1 0"
+rigMcp mbigeq Read "{\"file_path\":\"$rigFix/big.txt\",\"limit\":2000,\"max_bytes\":$rigCap}"
+rigAssert "a bound equal to the default cap gives the reply a call with no bound gives, byte for byte" "$( cmp -s "$rigTmp/mbig.out" "$rigTmp/mbigeq.out" && printf same || printf different )" same
+rigMcp mbmin Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":1024}"
+rigAssert "a bound of 1024, the floor, is taken, and a read with it alone is a range: cut at a whole line with the offset to continue from, and not kept" \
+	"$( rigHasBody mbmin 'continue with offset' ) $( rigHasBody mbmin 'KEPT:' ) $( rigHasBody mbmin 'max_bytes must be' )" "1 0 0"
+rigMcp mbceil Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":$rigCeiling}"
+rigAssert "a bound at the ceiling, the cap itself, is taken" "$( rigHasBody mbceil 'max_bytes must be' ) $( rigHasBody mbceil 'rig line 0400 of the long result' )" "0 1"
+rigMcp mblow Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":100}"
+rigAssert "a bound of 100 is refused, with the bounds and the value named, and nothing read" \
+	"$( rigHasBody mblow "ERROR: max_bytes must be a whole number of bytes from 1024 up to $rigCeiling, got: 100. Correct it and call again, or leave it out for the default of $rigCap. Nothing was read." ) $( rigHasBody mblow 'RIG-FIRST-LINE' )" "1 0"
+rigMcp mbhigh Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":$(( rigCeiling + 1 ))}"
+rigAssert "a bound one above the ceiling is refused, with the bounds named" "$( rigHasBody mbhigh "from 1024 up to $rigCeiling, got: $(( rigCeiling + 1 ))." ) $( rigHasBody mbhigh 'RIG-FIRST-LINE' )" "1 0"
+rigMcp mbtext Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":\"lots\"}"
+rigAssert "a bound that is no whole number is refused, naming it" "$( rigHasBody mbtext 'from 1024 up to' ) $( rigHasBody mbtext 'got: lots.' )" "1 1"
+rigServe mbonly Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":60000}"
+rigAssert "served, a Read with max_bytes alone is a range: whole, with no file" "$( rigHasBody mbonly 'rig line 0400 of the long result' ) $( rigHasBody mbonly 'KEPT:' )" "1 0"
+rigHint='... max_bytes on that Read sets how much of the rest comes back, so read the rest only where the work needs it ...'
+rigAssert "the hint under a cut Read result holds the new sentence once, and its old line to read the rest from the file" \
+	"$( LC_ALL=C grep -c -F -- "$rigHint" "$rigTmp/long.out" || : ) $( LC_ALL=C grep -c -F -- "... read the rest from the file itself, by line range: Read file_path=$rigFix/long.txt offset=$rigNext ..." "$rigTmp/long.out" || : ) $( LC_ALL=C grep -c -E -- '^\.\.\. KEPT: the whole result, [0-9]+ bytes in [0-9]+ lines, is in [^ ]+ -- lines 1 to [0-9]+ are shown above \.\.\.$' "$rigTmp/long.out" || : )" "1 1 1"
+rigAssert "through MCP, under a cut result of another tool: the new sentence once, after the old line that reads the rest by range" \
+	"$( rigHasBody mlong "$rigHint" ) $( rigHasBody mlong 'read the rest, lines ' )" "1 1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ REPLY LONG RESULT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

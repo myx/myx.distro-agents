@@ -300,13 +300,37 @@ for named_pid, named_line in command_of(left_over).items():
     left_behind.setdefault(named_pid, named_line)
 for named_pid, named_line in command_of(left_tree).items():
     left_behind.setdefault(named_pid, named_line)
+## A child the test gave a group of its own and left, init its parent, is in neither net: a process whose command names a rig the test
+## listed (MDAT_SUITE_RIG_LIST, under the workspace's sh-test scratch alone) is the test's own too.
+rig_root = os.environ.get("MMDAPP", "").rstrip("/") + "/.local/agents/scratch/sh-test/"
+rig_folders = []
+try:
+    with open(os.environ.get("MDAT_SUITE_RIG_LIST") or "/nonexistent", encoding="utf-8", errors="replace") as rig_list:
+        rig_folders = [line.strip().rstrip("/") for line in rig_list if line.strip().startswith(rig_root) and len(line.strip().rstrip("/")) > len(rig_root)]
+except OSError:
+    pass
+rig_named = []
+for rig_line in (os.popen("ps -A -o pid= -o stat= -o command=").read().splitlines() if rig_folders else []):
+    rig_parts = rig_line.split(None, 2)
+    if len(rig_parts) < 3 or rig_parts[1].startswith("Z") or rig_parts[0] in (str(child), str(os.getpid())):
+        continue
+    for rig_folder in rig_folders:
+        rig_at = rig_parts[2].find(rig_folder)
+        if rig_at >= 0 and rig_parts[2][rig_at + len(rig_folder):rig_at + len(rig_folder) + 1] in ("", "/", " "):
+            rig_named.append(rig_parts[0])
+            left_behind.setdefault(rig_parts[0], rig_parts[2].strip())
+            break
 left_behind = {pid: line for pid, line in left_behind.items() if int(pid) != child and not line.startswith("[")}
 if left_behind or left_over or left_tree:
     end_group(signal.SIGTERM)
-    end_tree(signal.SIGTERM, left_tree)
+    end_tree(signal.SIGTERM, left_tree + rig_named)
     time.sleep(1)
     end_group(signal.SIGKILL)
-    end_tree(signal.SIGKILL, left_tree)
+    end_tree(signal.SIGKILL, left_tree + rig_named)
+    time.sleep(0.2)
+    ## Read back: a process still there after the kill is named, never reported as ended.
+    for named_pid, named_line in command_of(left_behind).items():
+        sys.stdout.write("leak-survivor: %s %s\n" % (named_pid, named_line))
     if left_behind:
         sys.stdout.write("leak-pids: %s\n" % " ".join(sorted(left_behind, key=int)))
         for named_pid in sorted(left_behind, key=int):

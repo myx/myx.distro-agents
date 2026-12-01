@@ -463,7 +463,9 @@ AgentsToolsThisSessionStateLine(){ ## the operation's arguments: the line, as on
 ## keeps its conversation, since a return there is not yet decided. Either way it marks itself idle, so whoever gives the next task or
 ## dismisses it sees that it is waiting. A native client's run writes no request: nothing there reads one.
 ## A GATE (S18.2): a run whose CheckList still holds work is given it at once and waits on nothing. The item naming --idle-wait is the
-## recurring wait-for-more item, done by this very call, so it passes the gate.
+## recurring wait-for-more item, done by this very call, so it passes the gate. A work duty that holds a checkpoint is not held by its open items
+## where it declares their count (--checklist-pending-count, the pending items, as a handback declares them). It passes the gate, and the harness returns
+## its conversation to the checkpoint with the items as the next input (AgentsHarnessIdleOpenRewind), once its state note is written.
 
 ## rc 0 when a routine is a single-participant one: its kind is standalone, it has one executor (not the whole team) and no invitee.
 ## The validator holds the same shape for a routine that allows the checkpoint operations (AgentsToolsDocValidate).
@@ -484,9 +486,23 @@ AgentsToolsThisSessionSingleParticipant(){ ## routine file path
 	return 0
 }
 
+## rc 0 where the idle wait of this run can return its conversation to a checkpoint with open list items: a work duty (AgentsHarnessWorkDuty) with `opening` or `armed` among its
+## snapshots and a single-participant routine, which is not made to signal alone. The harness gives it its open items as the next input (AgentsHarnessIdleOpenRewind).
+AgentsToolsThisSessionDutyRewinds(){
+	local rewindHeld="" rewindFile=""
+	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MMDAPP:-}" ] || return 1
+	rewindHeld=" $( LC_ALL=C awk -F '\t' 'NF { print $1 ; }' "$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID/snapshots" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
+	case "$rewindHeld" in *" opening "*|*" armed "*) ;; *) return 1 ;; esac
+	type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
+	AgentsHarnessWorkDuty || return 1
+	type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
+	AgentsToolsSessionRoutineFileInto rewindFile "$MDAT_SPAWN_SESSION_ID" || return 1
+	[ -n "$rewindFile" ] && AgentsToolsThisSessionSingleParticipant "$rewindFile"
+}
+
 AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
-	local idleBound="" idleRoutine idleFile="" idleLine idleScan idleWord idleSources="" idleStore idleHeld idleTarget="" idleShown idleTail idleQuiet=""
-	local idleBusy="" idleBusyCount idleMark idleSignal="" idleGateList="" idleParents=""
+	local idleBound="" idleRoutine idleFile="" idleLine idleScan idleWord idleSources="" idleStore idleHeld idleTarget="" idleShown idleTail idleQuiet="" idleOpenNote=""
+	local idleBusy="" idleBusyCount idleMark idleSignal="" idleGateList="" idleParents="" idleDeclared="" idleDutyOpen="" idleLeft=""
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--wait-timeout)
@@ -498,8 +514,17 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 				esac
 				idleBound="$2" ; shift 2
 			;;
+			--checklist-pending-count)
+				case "${2:-}" in
+					''|*[!0123456789]*)
+						echo "$MDSC_CMD: ⛔ ERROR: --idle-wait: --checklist-pending-count takes a whole number of pending items. Nothing was waited on." >&2
+						return 1
+					;;
+				esac
+				idleDeclared="$2" ; shift 2
+			;;
 			*)
-				echo "$MDSC_CMD: ⛔ ERROR: --idle-wait: invalid option: $1 -- syntax is --idle-wait [--wait-timeout <seconds>]. Nothing was waited on." >&2
+				echo "$MDSC_CMD: ⛔ ERROR: --idle-wait: invalid option: $1 -- syntax is --idle-wait [--wait-timeout <seconds>] [--checklist-pending-count <n>]. Nothing was waited on." >&2
 				return 1
 			;;
 		esac
@@ -510,6 +535,7 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 		return 1
 	fi
 	## THE GATE: what the run's own list still holds is work, and it is given back at once, so a list is the queue here as it is at a Wait.
+	## A work duty that holds a checkpoint is the exception where it declares the count of its pending items (below).
 	## The item naming --idle-wait is the recurring wait-for-more one and is done by this call, so it passes.
 	type AgentsSessionChecklistOpenInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
 	## A MANDATORY ITEM IS NO WAIT'S: the parent's items are read here, before the wait-item exemption below, so an item reading
@@ -527,10 +553,20 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	AgentsSessionChecklistOpenInto idleBusy "$MDAT_SPAWN_SESSION_ID" "$MDAT_SPAWN_AGENT"
 	## A pending item due later is no work yet: it holds no idle wait, and the list still shows it.
 	AgentsSessionChecklistDeferredDrop idleBusy "$idleBusy"
+	## A work duty that holds a checkpoint ends its cycle with open items where it declares the count of its pending items, as a handback does
+	## (--checklist-pending-count). The harness then returns its conversation to the checkpoint with them (AgentsHarnessIdleOpenRewind). Any other call is refused as before.
 	if [ -n "$idleBusy" ] ; then
 		idleBusyCount="$( LC_ALL=C awk 'END { print NR ; }' <<< "$idleBusy" )"
-		printf 'CHECKLIST: %s pending. Work or close them, then run --idle-wait again -- it returns at once while an item is pending.\n%s\n' "$idleBusyCount" "$idleBusy"
-		return 0
+		if AgentsToolsThisSessionDutyRewinds ; then
+			idleDutyOpen="$( LC_ALL=C awk '/^- \[ \] / { n++ ; } END { print n + 0 ; }' <<< "$idleBusy" )"
+			idleLeft=" To end the cycle with these items open, write your state line, then call your idle wait with checklist_pending_count set to $idleDutyOpen."
+		fi
+		if [ -n "$idleDutyOpen" ] && [ "${idleDeclared:-0}" = "$idleDutyOpen" ] ; then
+			idleOpenNote=" You declared $idleDutyOpen pending CheckList items open. The harness returns the conversation to its checkpoint with them once your state note is written, unless it just did so for the same list."
+		else
+			printf 'CHECKLIST: %s pending. Work or close them, then run --idle-wait again -- it returns at once while an item is pending.%s\n%s\n' "$idleBusyCount" "$idleLeft" "$idleBusy"
+			return 0
+		fi
 	fi
 	type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 	AgentsToolsSessionRoutineFileInto idleFile "$MDAT_SPAWN_SESSION_ID" || idleFile=""
@@ -581,7 +617,7 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 			*" armed "*) idleTarget=armed ;;
 		esac
 	fi
-	printf 'idle %s%s%s\n' "${idleBound:--}" "${idleSignal:+ signal}" "${idleSources:+ $idleSources}" >> "$idleStore/checkpoint.request" || { echo "$MDSC_CMD: ⛔ ERROR: --idle-wait: the request could not be written. Nothing was done." >&2 ; return 1 ; }
+	printf 'idle %s%s%s%s\n' "${idleBound:--}" "${idleSignal:+ signal}" "${idleDutyOpen:+ pending=$idleDutyOpen}" "${idleSources:+ $idleSources}" >> "$idleStore/checkpoint.request" || { echo "$MDSC_CMD: ⛔ ERROR: --idle-wait: the request could not be written. Nothing was done." >&2 ; return 1 ; }
 	if [ -n "$idleSignal" ] ; then
 		idleTail="this run signals that it is all done and waits, so its conversation is kept; the message that arrives is its next turn"
 	elif [ -n "$idleTarget" ] ; then
@@ -594,7 +630,7 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	else
 		idleQuiet="; with nothing arrived, a keepalive round wakes the run before the input cache expires, and it calls --idle-wait again"
 	fi
-	printf 'OK: --idle-wait: at the end of this round the harness waits on %s for any message addressed to this run; %s%s.\n' "$idleShown" "$idleTail" "$idleQuiet"
+	printf 'OK: --idle-wait: at the end of this round the harness waits on %s for any message addressed to this run; %s%s.%s\n' "$idleShown" "$idleTail" "$idleQuiet" "$idleOpenNote"
 }
 
 ## ---- --set-session-topic / --set-session-chapter ----

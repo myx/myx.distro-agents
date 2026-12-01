@@ -339,16 +339,16 @@ rigReadCall(){ ## session id, path
 rigAssert "a read inside the read roots is allowed, unrecorded" "$( rigReadCall rig-session "$rigScenarioDir/ws/in.txt" )" "yes:no"
 rigAssert "a read outside them is refused and recorded"   "$( rigReadCall rig-session "$rigScenarioDir/outside/r.txt" )" "no:yes"
 rigIdRead="$( rigRefusalId )"
-rigAssert "the original ERROR line opens the result"      "$( rigFirstLine "$rigScenarioDir/out" )" "ERROR: path not in the allowed access-root set: $rigScenarioDir/outside/r.txt"
+rigAssert "the original ERROR line opens the result"      "$( rigFirstLine "$rigScenarioDir/out" | LC_ALL=C sed "s/\. The folders this run holds as roots: .*$//" )" "ERROR: path not in the allowed access-root set: $rigScenarioDir/outside/r.txt"
 rigAssert "the record carries the tool and resolved target" "$( rigRecordField "$rigIdRead" status ):$( rigRecordField "$rigIdRead" tool ):$( rigRecordField "$rigIdRead" target )" "refused:Read:$rigScenarioDir/outside/r.txt"
 rigAssert "the result names how to ask"                    "$( rigHolds "$rigScenarioDir/out" "RequestPermission refusal_id=$rigIdRead" )" yes
 rigTool rig-session Grep "{\"pattern\":\"rig-read-seed\",\"path\":\"$rigScenarioDir/outside\"}"
 rigIdGrep="$( rigRefusalId )"
-rigAssert "a Grep over that root is refused and recorded" "$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField "$rigIdGrep" tool ):$( rigRecordField "$rigIdGrep" target )" "ERROR: path not in the allowed access-root set: $rigScenarioDir/outside:Grep:$rigScenarioDir/outside"
+rigAssert "a Grep over that root is refused and recorded" "$( rigFirstLine "$rigScenarioDir/out" | LC_ALL=C sed "s/\. The folders this run holds as roots: .*$//" ):$( rigRecordField "$rigIdGrep" tool ):$( rigRecordField "$rigIdGrep" target )" "ERROR: path not in the allowed access-root set: $rigScenarioDir/outside:Grep:$rigScenarioDir/outside"
 rigAssert "and matched nothing there"                      "$( rigHolds "$rigScenarioDir/out" 'r.txt' )" no
 rigTool rig-session Glob "{\"pattern\":\"*\",\"path\":\"$rigScenarioDir/outside\"}"
 rigIdGlob="$( rigRefusalId )"
-rigAssert "a Glob over that root is refused and recorded" "$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField "$rigIdGlob" tool ):$( rigRecordField "$rigIdGlob" target )" "ERROR: path not in the allowed access-root set: $rigScenarioDir/outside:Glob:$rigScenarioDir/outside"
+rigAssert "a Glob over that root is refused and recorded" "$( rigFirstLine "$rigScenarioDir/out" | LC_ALL=C sed "s/\. The folders this run holds as roots: .*$//" ):$( rigRecordField "$rigIdGlob" tool ):$( rigRecordField "$rigIdGlob" target )" "ERROR: path not in the allowed access-root set: $rigScenarioDir/outside:Glob:$rigScenarioDir/outside"
 rigAssert "and listed nothing there"                       "$( rigHolds "$rigScenarioDir/out" 'r.txt' )" no
 rigAssert "three ids, one per refused call"                "$( rigRecordCount ):$( [ "$rigIdRead" != "$rigIdGrep" ] && [ "$rigIdGrep" != "$rigIdGlob" ] && printf distinct || printf same )" "3:distinct"
 rigAssert "an allow-once is opened for the refused read"   "$( rigGrant human-owner rig-session "$rigIdRead" once )" "GRANT: once $rigIdRead"

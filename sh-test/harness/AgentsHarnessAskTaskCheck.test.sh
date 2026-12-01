@@ -30,6 +30,8 @@ rigRefuse(){
 [ -f "$rigFillAwk" ] || rigRefuse "the task argument filler is not in the package: $rigFillAwk"
 [ -f "$rigWire" ] || rigRefuse "the chat wire is not in the package: $rigWire"
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so a posted question would have no identity to post under"
+## A process this rig signals later is known by when it began, and is signalled only while its pid is still that process.
+. "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessAskTaskCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -38,7 +40,10 @@ rigReap(){
 	for reapFile in "$rigTmp/ws/.local/agents/sessions/$rigSession/processes"/*.pid ; do
 		[ -f "$reapFile" ] || continue
 		reapPid="$( head -1 "$reapFile" )"
-		[ -z "$reapPid" ] || kill -TERM -- "-$reapPid" 2> /dev/null || kill -TERM "$reapPid" 2> /dev/null || :
+		## Only as the process its .began beside the pid keeps, `<pid> <start>`: a pid file alone shows nothing of whose the number is now.
+		[ -n "$reapPid" ] && [ -f "${reapFile%.pid}.began" ] || continue
+		rigProcNoteFrom "${reapFile%.pid}.began"
+		rigProcGroupSignal TERM "$reapPid" || rigProcSignal TERM "$reapPid" || :
 	done
 	pkill -TERM -f "$rigTmp" 2> /dev/null || :
 	sleep 0.3

@@ -12,8 +12,9 @@
 ##   6. The guard: no file of sh-test spins a stand-in round a sleep, in a loop that never ends by itself.
 ##   7. The keeper runs on the python this machine has. It called os.waitid, which /usr/bin/python3 3.9.6 does not have,
 ##      so every test raised AttributeError and the runner reported FAIL while the test's log said OK.
+##   9. A process the test gave a group of its own and left, init its parent, is in neither net: it is found by the rig it names.
 ## Red recipe: before the keeper named what it ended and failed the test for it, sections 2 and 3 report PASS and name
-## nothing; with waitid back in the keeper, section 7 reports FAIL where the test's own log says OK.
+## nothing; with waitid back in the keeper, section 7 reports FAIL where the test's own log says OK; without the rig read, section 9 reports PASS.
 ## Offline: every tree is the rig's own, the line and the budget are under the rig's HOME, and every process this check
 ## starts is ended by it.
 set -u
@@ -84,6 +85,15 @@ cat > "$rigPkg/sh-test/RigQuiet.test.sh" <<'RIGQUIET'
 #!/usr/bin/env bash
 echo "RIG_QUIET: OK"
 RIGQUIET
+## A test that gives its stand-in a group of its own and leaves it, so init is its parent: its command names a rig the test listed.
+cat > "$rigPkg/sh-test/RigDetacher.test.sh" <<'RIGDETACHER'
+#!/usr/bin/env bash
+rigDetachRig="$MMDAPP/.local/agents/scratch/sh-test/RigDetacher.$RIG_MARK"
+mkdir -p "$rigDetachRig" && printf '%s\n' "$rigDetachRig" >> "$MDAT_SUITE_RIG_LIST"
+mkfifo "$rigDetachRig/detach.fifo" 2> /dev/null
+( set -m ; bash -c 'exec 0<"$1" ; IFS= read -r rigDetachLine' "rig-detach-$RIG_MARK" "$rigDetachRig/detach.fifo" > /dev/null 2>&1 < /dev/null & )
+echo "RIG_DETACHER: OK"
+RIGDETACHER
 chmod +x "$rigPkg/sh-test"/Rig*.test.sh
 
 rigMark="m$$x$( date +%s )"
@@ -118,7 +128,11 @@ rigLeft(){ ## mark -- the pids of the processes with that mark in their command 
 	ps -A -o pid= -o command= 2> /dev/null | LC_ALL=C awk -v leakMark="$1" 'index( $0, leakMark ) && !index( $0, "awk" ) { printf "%s ", $1 ; }'
 }
 rigEndMarked(){ ## mark -- ends what is left of that mark, read at this very moment, and only while it is that same process
-	rigBlockingStandInEnd $( rigLeft "$1" )
+	local endPids
+	endPids="$( rigLeft "$1" )"
+	## The mark alone makes a process this check's own: it is noted as it is now, since the end signals only a noted process.
+	rigProcNote $endPids
+	rigBlockingStandInEnd $endPids
 	return 0
 }
 
@@ -295,6 +309,15 @@ rigLanes 1
 rigRun -t 60 RigTimed
 rigAssert "with one lane the machine is as it was: the alone test takes that one lane, and runs" \
 	"$( LC_ALL=C sed -n 's/^TIMED_LANES //p' "$rigTmp/timed" 2> /dev/null | LC_ALL=C sed -n 1p ) $( rigVerdict RigTimed )" "1 PASS"
+
+echo "-- 9. a process the test gave a group of its own and left is its leak too: named, failed for, and ended --"
+rigRun -t 60 RigDetacher
+rigAssert "control: the detacher itself said it was well, so a FAIL is the leak and nothing else" "$( rigNamedLines RigDetacher 'RIG_DETACHER: OK' )" 1
+rigAssert "the detacher fails for what it left" "$( rigVerdict RigDetacher )" FAIL
+rigAssert "a leak-pid line holds the detached process's own command line, the rig it names included" \
+	"$( LC_ALL=C grep -c -E "^leak-pid: [0-9]+ .*rig-detach-$rigMark .*/RigDetacher\.$rigMark/" "$rigFolder/RigDetacher.log" 2> /dev/null || : )" 1
+rigAssert "and no process of that mark is left running" "$( rigLeft "rig-detach-$rigMark" )" ""
+rigEndMarked "rig-detach-$rigMark"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ RUN TESTS LEAK CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

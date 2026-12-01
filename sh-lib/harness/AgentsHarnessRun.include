@@ -603,7 +603,7 @@ AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 		TaskOutput) harnessResult="$( AgentsHarnessToolTaskOutput "${harnessArgV_handle}" "${harnessArgV_offset}" "${harnessArgV_limit}" "${harnessArgV_output_file}" )" ;;
 		ToolSearch) harnessResult="$( AgentsHarnessToolToolSearch "${harnessArgV_query}" "${harnessArgV_max_results}" )" ;;
 		SessionTranscriptAppend) harnessResult="$( AgentsHarnessToolSessionTranscriptAppend "${harnessArgV_note}" )" ;;
-		ThisSession) harnessResult="$( AgentsHarnessToolThisSession "${harnessArgV_operation}" "${harnessArgV_message}" "${harnessArgV_address_to}" "${harnessArgV_routine}" "${harnessArgV_move}" )" ;;
+		ThisSession) harnessResult="$( AgentsHarnessToolThisSession "${harnessArgV_operation}" "${harnessArgV_message}" "${harnessArgV_address_to}" "${harnessArgV_routine}" "${harnessArgV_move}" "${harnessArgV_checklist_pending_count}" )" ;;
 		CheckList) harnessResult="$( AgentsHarnessToolCheckList "$harnessFuncArgsRaw" )" ;;
 		## The duty dispatch (team-design S207): one call sends it, and its result names the thread the reply comes in.
 		DutyDispatch) harnessResult="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --send-duty-dispatch ${harnessAgent:+--team-member "$harnessAgent"} "${harnessArgV_member:-}" ${harnessArgV_thread:+"$harnessArgV_thread"} --goal "${harnessArgV_goal:-}" --act-on "${harnessArgV_act_on:-}" --reply "${harnessArgV_reply:-}" 2>&1 )" ;;
@@ -853,6 +853,20 @@ AgentsHarnessReply(){ ## tool name, result -- sets harnessReply
 	type AgentsTranscriptReplyFinish > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	## A Read given offset, limit or max_bytes is a range, and comes back whole (AgentsTranscriptReplyFinish).
 	harnessReply="$( AgentsTranscriptReplyFinish "$1" "$2" "$( [ "$1" != Read ] || printf '%s' "${harnessArgV_file_path:-${harnessArgV_path}}" )" "$( [ "$1" != Read ] || [ -z "${harnessArgV_offset:-}${harnessArgV_limit:-}${harnessArgV_max_bytes:-}" ] || printf ranged )" )" || harnessReply="$2"
+}
+
+## THE LONG-CYCLE LINE, on the reply layer every tool result of the loop passes (the call follows AgentsHarnessReply): one last line on harnessReply, once in a cycle, for a work duty only, never refusing or changing a call.
+## It is due when the last round's prompt (harnessPromptLast) has grown to the midpoint between the prompt of the cycle's first round (harnessCycleFirstPrompt) and the restart threshold (harnessContextTokens).
+## Where a prompt size is not known (a provider that reports none) or there is no restart threshold, the line is never due. The cycle is the leg being run (harnessLegRound), named by the round it began after (harnessCycleLongLeg).
+AgentsHarnessCycleLongLine(){
+	local longLeg=$(( harnessRound - harnessLegRound ))
+	[ "${harnessCycleLongLeg:-}" != "$longLeg" ] || return 0
+	case "${harnessCycleFirstPrompt:-}:${harnessPromptLast:-}:${harnessContextTokens:-}" in *[!0123456789:]*|:*|*::*|*:) return 0 ;; esac
+	[ "$harnessContextTokens" -gt "$harnessCycleFirstPrompt" ] && [ "$harnessPromptLast" -ge $(( harnessCycleFirstPrompt + ( harnessContextTokens - harnessCycleFirstPrompt ) / 2 )) ] || return 0
+	harnessCycleLongLeg="$longLeg"
+	type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
+	AgentsHarnessWorkDuty || return 0
+	harnessReply="$harnessReply"$'\n'"CYCLE-LONG: this cycle's context is half-way to the size at which the run is restarted. Finish the task in hand, take no new one, write your state line, and call your idle wait with the count of the items you leave open: the conversation rewinds and they come back as the next cycle's input."
 }
 
 AgentsHarnessFileText(){ ## file

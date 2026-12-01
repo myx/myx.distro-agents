@@ -175,7 +175,7 @@ rm -rf "$rigWs/.local/agents/sessions/rig-src"
 echo "-- a read outside the set is refused, recorded, and escalatable --"
 rigTarget="$rigWs/OUT/seed.txt"
 rigAssert "a Read outside the set is refused"              "$( rigRead magic-tester rig-session "$rigTarget" )" refused
-rigAssert "the original ERROR line opens the result"       "$( rigFirstLine )" "ERROR: path not in the allowed access-root set: $rigTarget"
+rigAssert "the original ERROR line opens the result"       "$( rigFirstLine | LC_ALL=C sed 's/\. The folders this run holds as roots: .*$//' )" "ERROR: path not in the allowed access-root set: $rigTarget"
 rigId="$( rigRefusalId )"
 rigAssert "a refusal id is named"                          "$( [ -n "$rigId" ] && printf yes || printf no )" yes
 rigAssert "the record is in the session's own store"       "$( rigRecordField rig-session "$rigId" status )" refused

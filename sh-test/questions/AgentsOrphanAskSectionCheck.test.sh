@@ -60,14 +60,14 @@ rigOut="$( rigSection )"
 [ -s "$rigWs/.local/agents/pending-replies.registry" ] || rigRefuse "the registry was not rebuilt on the rig: $rigOut"
 rigAge="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^- rigorphan .* age=\([0-9]*\)m$/\1/p' )"
 rigAssert "the orphan ask is listed with its addressee, item and asked-at" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -x -- "- rigorphan to rig-absent-member item task-rig-item-rigorphan asked $rigAskedAt age=${rigAge}m" )" "1"
-rigAssert "its age is the minutes since it was asked" "$( case "$rigAge" in 90|91) echo in-bound ;; *) echo "${rigAge:-none}" ;; esac )" "in-bound"
+rigAssert "its age is the minutes since it was asked" "$( case "$rigAge" in (90|91) echo in-bound ;; (*) echo "${rigAge:-none}" ;; esac )" "in-bound"
 rigAssert "the section names the two moves" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- 'Dispatch that member on its item, or close the ask: DistroAgentsSession.fn.sh --settle-pending-reply' )" "1"
 for rigId in rigalive rigtocoord rigother rigclosed rigunposted ; do
 	rigAssert "$rigId is no orphan ask of the coordinator" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -- "^- $rigId " )" "0"
 done
 rm -f "$rigWs/.local/agents/pending/rigorphan.md"
 rigAssert "with no orphan ask the section reads (none)" "$( rigSection | LC_ALL=C grep -c -x '(none)' )" "1"
-rigAssert "the duty's scan step calls the section" "$( LC_ALL=C grep -l -F -- '--intern-op-work-duty-input-scan)' "$rigPkg"/sh-lib/*/*.include | xargs LC_ALL=C grep -c -x -F -- '				AgentsToolsOrphanAskSection "$workMember"' )" "1"
+rigAssert "the duty's scan step calls the section" "$( LC_ALL=C grep -l -F -- '--intern-op-work-duty-input-scan)' "$rigPkg"/sh-lib/*/*.include | LC_ALL=C xargs grep -c -x -F -- '				AgentsToolsOrphanAskSection "$workMember"' )" "1"
 
 ## The test itself, in one process of the origin under test, on a process list of this check's own.
 rigTestRows="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
@@ -78,7 +78,7 @@ rigTestRows="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_O
 		printf "%s=%s " "$rigRow" "$rigRc"
 	done' 2>&1 )"
 rigAssert "the orphan-ask test answers each row" "$rigTestRows" "rig-absent-member:1.1=0 rig-live-member:1.1=1 magic-coordinator:1.1=2 human-owner:1.1=2 U0RIGUSER:1.1=2 :1.1=2 rig-absent-member:=2 "
-rigAssert "--supervise-scan calls the one orphan-ask test" "$( LC_ALL=C grep -l -F -- 'AgentsToolsSuperviseScan(){' "$rigPkg"/sh-lib/*/*.include | xargs LC_ALL=C grep -c -F -- 'AgentsToolsOrphanAskTest "$scanTo" "$scanTs" "$scanPs"' )" "1"
+rigAssert "--supervise-scan calls the one orphan-ask test" "$( LC_ALL=C grep -l -F -- 'AgentsToolsSuperviseScan(){' "$rigPkg"/sh-lib/*/*.include | LC_ALL=C xargs grep -c -F -- 'AgentsToolsOrphanAskTest "$scanTo" "$scanTs" "$scanPs"' )" "1"
 
 [ "$rigFail" = 0 ] || { printf 'ORPHAN_ASK_SECTION: FAIL (%d of %d assertions)\n' "$rigFail" "$(( rigPass + rigFail ))" ; exit 1 ; }
 printf 'ORPHAN_ASK_SECTION: OK (%d assertions, offline, rig tree only)\n' "$rigPass"

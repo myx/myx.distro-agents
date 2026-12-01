@@ -225,6 +225,8 @@ while [ -n "$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.name" 
 done
 rigAssert "the listed Read declares file_path and requires no argument" \
 	"$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.properties.file_path.type" -v optional=1 -f "$rigField" 2>/dev/null ) $( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.required.__count" -v optional=1 -f "$rigField" 2>/dev/null )" "string 0"
+rigAssert "the listed Read declares max_bytes, an integer, with its bounds named in its description" \
+	"$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.properties.max_bytes.type" -v optional=1 -f "$rigField" 2>/dev/null ) $( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.properties.max_bytes.description" -v optional=1 -f "$rigField" 2>/dev/null | LC_ALL=C grep -c -E 'From 1024 up to the [0-9]+-byte cap\. Default: that cap\.' )" "integer 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ READ NATIVE CHECK FAILED: $rigFails assertion(s)" >&2

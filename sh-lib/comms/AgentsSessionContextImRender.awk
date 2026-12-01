@@ -51,6 +51,36 @@ function flush(   i, t, g) {
 END {
 	flush()
 	loadResume()
+	## THE BYTE BOUND OF A PASS (-v imByteBound=<n>, none where 0): a section past it shows the OLDEST messages, by their own time and across every conversation, that fit
+	## whole -- never a cut message, and never a gap behind the last one shown -- so the pointer a pass moves to the newest message it handled never passes one it did not show.
+	## The newest remain for the next pass, and the last line says how many.
+	imRemain = 0 ;
+	if ( imByteBound + 0 > 0 ) {
+		for ( i = 1 ; i <= nblk ; i++ ) { blockBytes += length( body[i] ) ; }
+		if ( blockBytes > imByteBound + 0 ) {
+			for ( i = 1 ; i <= nblk ; i++ ) { sortOrder[i] = i ; }
+			for ( x = 2 ; x <= nblk ; x++ ) {
+				v = sortOrder[x] ; j = x - 1 ;
+				while ( j >= 1 && ( bkey[sortOrder[j]] == "" ? "~" : bkey[sortOrder[j]] ) > ( bkey[v] == "" ? "~" : bkey[v] ) ) { sortOrder[j + 1] = sortOrder[j] ; j-- ; }
+				sortOrder[j + 1] = v ;
+			}
+			usedBytes = 0 ; stopped = 0 ;
+			for ( x = 1 ; x <= nblk ; x++ ) {
+				i = sortOrder[x] ;
+				if ( x > 1 && ( stopped || usedBytes + length( body[i] ) > imByteBound + 0 ) ) { stopped = 1 ; bsrc[i] = "\001" ; imRemain++ ; continue ; }
+				usedBytes += length( body[i] ) ;
+			}
+			split( "", gseen ) ; split( "", gmax ) ; split( "", gn ) ; split( "", gname ) ; ng = 0 ;
+			for ( i = 1 ; i <= nblk ; i++ ) {
+				g = bsrc[i] ;
+				if ( g == "\001" ) { continue ; }
+				if ( ! ( g in gseen ) ) { gseen[g] = 1 ; gname[++ng] = g ; gmax[g] = "" ; gn[g] = 0 ; }
+				gn[g]++ ;
+				if ( bkey[i] == "" ) { gmax[g] = "~" ; }
+				else if ( gmax[g] != "~" && bkey[i] > gmax[g] ) { gmax[g] = bkey[i] ; }
+			}
+		}
+	}
 	## ONE comparator drives both stages -- ranked by NEWEST message, SELECTION keeps the top cap, PRESENTATION renders that window ascending.
 	for (i = 1; i <= ng; i++) gord[i] = i
 	for (x = 2; x <= ng; x++) {
@@ -89,4 +119,5 @@ END {
 		}
 		for (y = 1; y <= m; y++) printf("%s\n", body[ord[y]])
 	}
+	if ( imRemain > 0 ) { printf( "**NOTE:** bounded -- %d of %d messages remain, not shown: this pass shows the oldest that fit in %d bytes, cut at a whole message; the next pass continues from the pointer, which moves only past what was shown\n", imRemain, nblk, imByteBound ) ; }
 }

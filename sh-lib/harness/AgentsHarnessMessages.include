@@ -462,11 +462,11 @@ AgentsHarnessToolSessionTranscriptAppend(){ ## note
 ## this session inline. get-uninvited-participants reads the participants the session's record
 ## names that have no run in it yet, one a line. set-session-topic and set-session-chapter set the
 ## session's title and what it does now, from the message. idle-wait says this run is all done and
-## waits for any message addressed to it (S18.2). state-line adds one dated line, the message, at the end of
+## waits for any message addressed to it (S18.2), and takes checklist_pending_count, the pending items a work duty leaves open as its cycle ends. state-line adds one dated line, the message, at the end of
 ## the state note of the routine the session runs. Nothing here reads the thread: every wait already
 ## brings its replies.
-AgentsHarnessToolThisSession(){ ## operation, message, who the post is for, routine, the move of a routine-stack call
-	local toolOp="$1" toolMessage="$2" toolAddressTo="$3" toolRoutine="$4" toolMove="$5"
+AgentsHarnessToolThisSession(){ ## operation, message, who the post is for, routine, the move of a routine-stack call, the pending count an idle-wait declares
+	local toolOp="$1" toolMessage="$2" toolAddressTo="$3" toolRoutine="$4" toolMove="$5" toolPendingCount="${6:-}"
 	local toolOut="" toolRc=0 toolChannel="" toolThread="" toolTs=""
 	local -a toolArgs=()
 	local toolFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh"
@@ -498,7 +498,11 @@ AgentsHarnessToolThisSession(){ ## operation, message, who the post is for, rout
 			toolArgs=( "--$toolOp" "$toolMessage" )
 		;;
 		idle-wait)
+			case "$toolPendingCount" in
+				*[!0123456789]*) printf 'ERROR: ThisSession idle-wait: checklist_pending_count must be a whole number of pending items, got: %s. Nothing was done.\n' "$toolPendingCount" ; return 0 ;;
+			esac
 			toolArgs=( --idle-wait )
+			[ -z "$toolPendingCount" ] || toolArgs+=( --checklist-pending-count "$toolPendingCount" )
 		;;
 		state-line)
 			[ -n "$toolMessage" ] || { printf 'ERROR: ThisSession state-line: message is required, and this call named none. Nothing was written.\n' ; return 0 ; }

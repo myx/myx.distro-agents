@@ -1854,6 +1854,8 @@ if { case "$harnessMaxQuiet" in ''|*[!0123456789]*) true ;; *) false ;; esac ; }
 	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_MAX_QUIET_ROUNDS must be a whole number of rounds, got: $harnessMaxQuiet" >&2
 	exit 1
 fi
+## The prompt of the first round of the cycle being run, which the long-cycle line (AgentsHarnessCycleLongLine) measures the cycle's context growth from.
+harnessCycleFirstPrompt=""
 ## At this many tokens in one round the leg asks the model to summarise its own work
 ## and restarts from that summary plus the original task, so nothing is dropped by age
 ## or by eviction -- the model judges what is worth carrying. 0 turns it off entirely.
@@ -2222,6 +2224,7 @@ while : ; do
 	## live in these variables, which the round header shows, and in no file at all.
 	if [ -s "$harnessScratch/stream.usage" ] ; then
 		read -r harnessRoundPrompt harnessRoundCompletion harnessRoundTotal < "$harnessScratch/stream.usage" || :
+		[ "$harnessLegRound" != 1 ] || harnessCycleFirstPrompt=""
 		case "${harnessRoundPrompt:-}" in
 			''|*[!0123456789]*) ;;
 			*)
@@ -2230,6 +2233,8 @@ while : ; do
 					harnessPromptGrowth=$(( harnessRoundPrompt - harnessPromptLast ))
 				fi
 				harnessPromptLast="$harnessRoundPrompt"
+				## The prompt of the first round of a cycle, which the size bound of the long-cycle line measures the cycle's growth from (AgentsHarnessCycleLongLine).
+				[ "$harnessLegRound" != 1 ] || harnessCycleFirstPrompt="$harnessRoundPrompt"
 			;;
 		esac
 		harnessUsagePrompt=$(( harnessUsagePrompt + harnessRoundPrompt ))
@@ -2601,6 +2606,8 @@ while : ; do
 		## it, so a line rendered from the context is the line the hook writes; every check
 		## below still reads the result itself.
 		AgentsHarnessReply "$harnessFuncName" "$harnessResult"
+		## A work duty's cycle that has run long is told once, as the last line of the next result it reads (AgentsHarnessCycleLongLine).
+		AgentsHarnessCycleLongLine
 		## The date and the floor beside the reply: the model is given them, and the floor moves its pointer, so only this loop takes them.
 		harnessReplyDate=""
 		if [ -n "$harnessResult" ] ; then

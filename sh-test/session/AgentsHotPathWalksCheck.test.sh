@@ -83,34 +83,22 @@ rigList(){
 		'sh-lib/team-data/AgentsTools.StrayStore.include|AgentsToolsStrayStoreList|1|@one-off' \
 		'sh-lib/board/AgentsTools.BoardDispatchRuns.include|AgentsToolsBoardDispatchRunsTableInto|1|@one-off' \
 		'sh-lib/questions/AgentsTools.PendingPaths.include|AgentsToolsPendingKeys|1|@kept' \
+		'sh-lib/questions/AgentsTools.PendingPaths.include|AgentsToolsPendingQuestionKeyFiles|1|@kept' \
 		'sh-lib/board/AgentsTools.BoardHousekeeping.include|AgentsToolsPendingAskHousekeeping|2|@housekeeping' \
 		'sh-lib/questions/AgentsTools.PendingReplyRemind.include|AgentsToolsPendingReplyRemindRun|1|@housekeeping' \
 		'sh-lib/board/AgentsTools.ReviewFlow.include|AgentsReviewPromptSettle|1|@one-off' \
 		'sh-lib/questions/AgentsTools.OpReadPendingReply.include||1|@one-off' \
 		'sh-lib/questions/AgentsTools.PendingReplyRecords.include|AgentsToolsPendingReplyAnswersSeed|1|@one-off' \
-		'sh-lib/board/AgentsTools.ReviewFlow.include|AgentsPendingAsksForRoutine|1|@call-path' \
 		'sh-lib/grants/AgentsTools.InternOpPermissionSingleAsks.include||1|@call-path' \
 		'sh-lib/grants/AgentsTools.PermissionParticipants.include|AgentsToolsPermissionEscalationAsk|1|@call-path' \
-		'sh-lib/grants/AgentsTools.PermissionParticipants.include|AgentsToolsPermissionOpenAsks|1|@call-path' \
 		'sh-lib/questions/AgentsTools.AskThread.include|AgentsToolsAskThreadFind|1|@call-path' \
 		'sh-lib/questions/AgentsTools.AskThread.include|AgentsToolsAskThreadNextTag|1|@call-path' \
 		'sh-lib/questions/AgentsTools.AskThread.include|AgentsToolsAskThreadOthers|2|@call-path' \
 		'sh-lib/questions/AgentsTools.AskThread.include|AgentsToolsAskThreadRootTag|1|@call-path' \
 		'sh-lib/questions/AgentsTools.AskThread.include|AgentsToolsAskThreadStanding|2|@call-path' \
-		'sh-lib/questions/AgentsTools.Escalation.include|AgentsToolsEscalationWhichAsk|1|@call-path' \
-		'sh-lib/questions/AgentsTools.InternOpEscalationPermissionAdd.include||1|@call-path' \
-		'sh-lib/questions/AgentsTools.InternOpPendingReplyCollect.include||3|@call-path' \
 		'sh-lib/questions/AgentsTools.InternOpPendingReplyEarlier.include||2|@call-path' \
 		'sh-lib/questions/AgentsTools.PendingReplyCollect.include|AgentsToolsPendingReplySessionsRunning|1|@call-path' \
-		'sh-lib/questions/AgentsTools.PendingReplyRecords.include|AgentsToolsPendingReplyOpenAt|1|@call-path' \
-		'sh-lib/questions/AgentsTools.PendingReplyRecords.include|AgentsToolsPendingReplyPollOwn|1|@call-path' \
-		'sh-lib/questions/AgentsTools.PendingReplyRemind.include|AgentsToolsPendingReplyRemindWaitRun|1|@call-path' \
 		'sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.include|AgentsToolsRegistryPendingRepliesRows|1|@call-path' \
-		'sh-lib/schedule/AgentsTools.DispatcherSchedule.include|AgentsToolsScheduleIdleNoWorkEnd|1|@call-path' \
-		'sh-lib/session/AgentsTools.SessionControlDeath.include|AgentsToolsSessionControlDeathAsk|1|@call-path' \
-		'sh-lib/spawn/AgentsTools.SpawnProxyClose.include|AgentsToolsSpawnProxyWithdrawAsks|1|@call-path' \
-		'sh-lib/supervise/AgentsTools.SuperviseScan.include|AgentsToolsSuperviseScan|3|@call-path' \
-		'sh-lib/wait/AgentsTools.MemberWaitMentions.include|AgentsWaitAddressedAsks|1|@call-path' \
 		'sh-lib/undo/AgentsTools.UndoRecord.include||1|@one-off'
 }
 

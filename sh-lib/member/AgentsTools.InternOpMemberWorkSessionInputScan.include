@@ -26,16 +26,17 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 		type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 		AgentsToolsSlackMemberPresent "$memberName" --intern-op-member-work-session-input-scan || { set +e ; return 1 ; }
 
-		## Every non-terminal state, owner-filtered, and the member's whole own inbox: the item's own terms.
+		## The member's whole own inbox, its notes one line each (a note is read with --get-inbox-item), and the member's open board items as one count line with the call that lists
+		## them: no step of the routine reads the items of the board from this scan.
 		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		DistroAgentsTools --intern-op-session-context-scan "$memberName" \
 			--state ${agentsBoardOpenStates// / --state } \
 			--all-types --filter-owner "$memberName" \
 			--do-inbox-reflections \
-			--do-inbox-notes \
+			--do-inbox-notes --inbox-notes-lines \
 			--do-inbox-inquiry-active \
 			--do-inbox-other \
 			--no-slack --no-email --no-trello \
-			--no-board-related \
+			--no-board-related --board-count-line \
 			--context --intern-op-member-work-session-input-scan
 		return $?

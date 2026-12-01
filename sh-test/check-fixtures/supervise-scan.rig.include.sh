@@ -16,6 +16,8 @@
 ## workspace's settings name.
 ##
 
+## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 
 rigPids=""
@@ -46,12 +48,11 @@ rigScanBegin(){ ## the check's name -- makes the rig, sets every path the helper
 }
 
 rigScanEnd(){
-	local reapOne
-	for reapOne in $rigPids ; do kill -TERM "$reapOne" 2> /dev/null ; done
-	for reapOne in ${rigGroups:-} ; do kill -TERM -- "-$reapOne" 2> /dev/null ; done
+	rigProcSignal TERM $rigPids || :
+	rigProcGroupSignal TERM ${rigGroups:-} || :
 	sleep 0.3
-	for reapOne in $rigPids ; do kill -KILL "$reapOne" 2> /dev/null ; done
-	for reapOne in ${rigGroups:-} ; do kill -KILL -- "-$reapOne" 2> /dev/null ; done
+	rigProcSignal KILL $rigPids || :
+	rigProcGroupSignal KILL ${rigGroups:-} || :
 	[ -z "${rigTmp:-}" ] || rm -rf -- "$rigTmp"
 }
 
@@ -101,6 +102,7 @@ rigChat(){ ## run id, seconds ago, who, text -- one post of the run's session ch
 rigStand(){ ## run id -- a process carrying the id, so the run reads live
 	python3 -I -B -c 'import time; time.sleep(240)' -- --session-id "$1" > /dev/null 2>&1 &
 	rigPids="$rigPids $!"
+	rigProcNote "$!"
 	disown "$!" 2> /dev/null || :
 }
 
@@ -175,9 +177,13 @@ else:
     os._exit(0)' > /dev/null 2>&1 &
 	groupPid="$!"
 	rigGroups="${rigGroups:-} $groupPid"
+	rigProcNote "$groupPid"
 	disown "$groupPid" 2> /dev/null || :
 	rigRunProcess "$1" "$groupPid $( LC_ALL=C ps -o lstart= -p "$groupPid" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
-	sleep 2
+	## The child is noted too while its leader stands, so the group is shown this rig's own once the leader has ended.
+	sleep 0.5
+	rigProcGroupSignal 0 "$groupPid" || :
+	sleep 1.5
 }
 
 rigRetestQueue(){ ## the machine's queue folder this rig stands in, so the scan's own read is the rig's

@@ -56,6 +56,28 @@ rigAssert "never one already answered"                        "$( printf '%s\n' 
 rigAssert "never one of someone else"                         "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'ask-other.md' )" 0
 rigAssert "with no floor, the one before it is returned too"  "$( rigRun magic-coordinator '' | LC_ALL=C grep -c 'ask-old.md' )" 1
 
+echo "-- the open asks come from the kept keys of the store: a record that is not open is never read --"
+## A shim before each reader on PATH notes the words it is given. The stamp of the store is set back, so its keys are kept.
+mkdir -p "$rigTmp/shim" || rigRefuse "the shim folder could not be made"
+for rigTool in grep awk sed cat find ; do
+	rigReal="$( command -v "$rigTool" )" || rigRefuse "no $rigTool on PATH"
+	printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s"\nexec "%s" "$@"\n' "$rigTmp/shim.log" "$rigReal" > "$rigTmp/shim/$rigTool" || rigRefuse "the $rigTool shim could not be written"
+	chmod +x "$rigTmp/shim/$rigTool" || rigRefuse "the $rigTool shim could not be made runnable"
+done
+rigRunShimmed(){ ## member, floor
+	( PATH="$rigTmp/shim:$PATH" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" 2> /dev/null ; AgentsWaitAddressedAsks "$2" "$3"' rig "$rigLib" "$1" "$2" )
+}
+touch -t 202001010000 "$rigTmp/ws/.local/agents/pending" || rigRefuse "the stamp of the store could not be set back"
+rigRun magic-coordinator 1700000002 > /dev/null
+: > "$rigTmp/shim.log"
+rigAssert "the open ask is returned all the same"             "$( rigRunShimmed magic-coordinator 1700000002 | LC_ALL=C grep -c 'ask-open.md' )" 1
+rigAssert "the answered record is read by no reader"           "$( LC_ALL=C grep -c 'ask-done\.md' "$rigTmp/shim.log" )" 0
+## The control: with the stamp moved past the kept list, as a write to the store moves it, the keys are read again from every record, and the shim sees that walk.
+touch "$rigTmp/ws/.local/agents/pending" || rigRefuse "the stamp of the store could not be moved"
+: > "$rigTmp/shim.log"
+rigRunShimmed magic-coordinator 1700000002 > /dev/null
+rigAssert "control: a walk of the store is seen by the shim"   "$( LC_ALL=C grep -q 'ask-done\.md' "$rigTmp/shim.log" && printf 'seen' )" "seen"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT ADDRESSED ASKS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

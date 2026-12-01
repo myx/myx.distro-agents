@@ -76,7 +76,7 @@ rigItem(){ ## file name, then header lines -- one board item, written by the boa
 	shift
 	{ printf '%s\n' '---' ; printf '%s\n' "$@" ; printf '%s\n' '---' '' '# an item' ; } | rigOwnerBoardPut pending "$itemName"
 }
-rigReset(){ rm -f "$rigPending"/*.md "$rigData/vault"/*.md "$rigSpawnLog" "$rigItemsLog" ; rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=yes ; unset RIG_ITEMS_FAIL ; }
+rigReset(){ rm -f "$rigPending"/*.md "$rigData/vault"/*.md "$rigSpawnLog" "$rigItemsLog" "$rigWs/.local/agents/schedule/seen/skips-said" ; rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=yes ; unset RIG_ITEMS_FAIL ; }
 rigSpawned(){ [ -f "$rigSpawnLog" ] && wc -l < "$rigSpawnLog" | tr -d ' ' || printf '0' ; }
 rigRunPass(){ rigOut="$( AgentsToolsScheduleStartPending 2>&1 )" ; }
 
@@ -254,6 +254,45 @@ rigAssert "three verify items processed: three verdicts kept" "$( ls "$rigWs/.lo
 rigReset
 rigRunPass
 rigAssert "none of them pending any more, moved on or gone: no kept file is left" "$( ls "$rigWs/.local/agents/schedule/verify-stale" 2> /dev/null | LC_ALL=C grep -c 'task-v' )" "0"
+
+## A SKIP IS SAID, NAMING THE ITEM AND THE REASON, ONCE AN HOUR: what is started does not change, the three skips that said nothing before each say a line, and the same item and reason say no second line within the hour.
+rigSaid(){ ## fixed text -- how many lines of the last pass hold it
+	printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- "$1"
+}
+rigUntouched(){ [ ! -f "$rigItemsLog" ] && [ "$( rigSpawned )" = 0 ] && printf untouched || printf started ; }
+rigReset
+agentsSchedulePassNow=2000000000
+rigItem task-a.md 'owner: magic-developer'
+rigRunPass
+rigAssert "NO APPROVAL: the item is left, as before, and the pass says it carries no approval, naming it" "$( rigUntouched ):$( rigSaid 'start-pending: task-a.md is not started: it carries no approval' )" "untouched:1"
+rigRunPass
+rigAssert "the same pass again an instant later says nothing more of it" "$( rigUntouched ):$( rigSaid 'task-a.md is not started: it carries no approval' )" "untouched:0"
+agentsSchedulePassNow=2000003599 ; rigRunPass
+rigAssert "one second short of the hour it is still not said again" "$( rigSaid 'task-a.md is not started: it carries no approval' )" "0"
+agentsSchedulePassNow=2000003601 ; rigRunPass
+rigAssert "past the hour it is said again, once" "$( rigUntouched ):$( rigSaid 'task-a.md is not started: it carries no approval' )" "untouched:1"
+rigReset
+agentsSchedulePassNow=2000000000
+rigDutyMembers="magic-developer"
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer'
+rigRunPass
+rigAssert "BATCHED INTO THE DUTY: the item is left, as before, and the pass names the owner whose duty works it" "$( rigUntouched ):$( rigSaid 'task-a.md is not started by the schedule: its owner magic-developer holds a live duty' )" "untouched:1"
+rigRunPass
+rigAssert "and says nothing more of it within the hour" "$( rigUntouched ):$( rigSaid 'task-a.md is not started by the schedule' )" "untouched:0"
+rigReset
+agentsSchedulePassNow=2000000000
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' 'condition: the rig waits for an answer' 'recheck-date: 2099-01-01 00:00 +0000'
+rigRunPass
+rigAssert "RECHECK NOT DUE: the item is left, as before, and the pass names the date it waits for" "$( rigUntouched ):$( rigSaid 'task-a.md is not started yet: its recheck date 2099-01-01 00:00 +0000 is not due' )" "untouched:1"
+rigRunPass
+rigAssert "and says nothing more of it within the hour" "$( rigUntouched ):$( rigSaid 'task-a.md is not started yet' )" "untouched:0"
+rigReset
+agentsSchedulePassNow=2000000000
+rigItem task-a.md 'owner: magic-developer'
+rigItem task-b.md 'approved-by: human-owner' 'owner: magic-tester'
+rigRunPass
+rigAssert "a skipped item is no hold on the next: the approved one is started, and the unapproved one is named" "$( rigSpawned ):$( awk '{ print $NF ; }' "$rigSpawnLog" ):$( rigSaid 'task-a.md is not started: it carries no approval' )" "1:magic-tester:1"
+unset agentsSchedulePassNow
 
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ START PENDING CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi
 echo "START_PENDING: OK ($rigPasses assertions, offline)"

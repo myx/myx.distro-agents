@@ -8,9 +8,9 @@ type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 ## The document-contract guard's one decision function, shared by the Write and Edit doors here and by the native hook.
 type AgentsToolsDocGuardDecide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocGuard.include"
 
-## A line range is the only way past the byte cap, so it states what it showed. Read and
+## A line range is the only way past the byte cap, so it states what it showed (a Read's max_bytes sets a smaller block). Read and
 ## Skill both take one; Read passes numbered, for cat -n lines, and Skill does not.
-AgentsHarnessReadRange(){ ## path, offset, limit, optional numbered
+AgentsHarnessReadRange(){ ## path, offset, limit, optional numbered, optional rest hint, optional byte cap (default: the reader's own)
 	local rangeOffset="${2:-1}" rangeLimit="$3"
 	if { case "$rangeOffset" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } || [ "$rangeOffset" -lt 1 ] ; then
 		printf 'ERROR: offset must be a whole line number counting from 1, got: %s\n' "$rangeOffset" ; return 0
@@ -19,16 +19,23 @@ AgentsHarnessReadRange(){ ## path, offset, limit, optional numbered
 		printf 'ERROR: limit must be a whole number of lines, at least 1, got: %s\n' "$rangeLimit" ; return 0
 	fi
 	## Digits by the checks above and the mode a literal, so there is nothing here for -v to backslash-decode.
-	LC_ALL=C awk -v fromLine="$rangeOffset" -v lineLimit="${rangeLimit:-0}" -v byteCap="$harnessReadCap" -v numberLines="$4" -v restHint="$5" -f "$harnessHere/harness/AgentsHarnessReadRange.awk" "$1"
+	LC_ALL=C awk -v fromLine="$rangeOffset" -v lineLimit="${rangeLimit:-0}" -v byteCap="${6:-$harnessReadCap}" -v numberLines="$4" -v restHint="$5" -f "$harnessHere/harness/AgentsHarnessReadRange.awk" "$1"
 }
 
-AgentsHarnessToolRead(){
+AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 	type AgentsHarnessReadGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
 	## S19.2: a read is one of the two points held at its START, so a paused run reads nothing while it holds.
 	AgentsToolsSessionPauseWait
-	local toolPath="${5:-$1}" toolOffset="$2" toolLimit="$3" toolPages="$4" toolBytes toolMime pdfFirst pdfLast pdfText imagePath imageEdge
+	local toolPath="${5:-$1}" toolOffset="$2" toolLimit="$3" toolPages="$4" toolMaxBytes="${6:-}" toolCap="$harnessReadCap" toolBytes toolMime pdfFirst pdfLast pdfText imagePath imageEdge
 	if [ -z "$toolPath" ] ; then
 		printf 'ERROR: file_path is required and was empty. Nothing was read.\n' ; return 0
+	fi
+	## max_bytes sets the size of the block this one call returns, from 1024 bytes up to the reader's own cap, never more than a plain read returns; without it the cap is the reader's own.
+	if [ -n "$toolMaxBytes" ] ; then
+		if { case "$toolMaxBytes" in *[!0123456789]*) true ;; *) false ;; esac ; } || [ "${#toolMaxBytes}" -gt 9 ] || [ "$toolMaxBytes" -lt 1024 ] || [ "$toolMaxBytes" -gt "$harnessReadCap" ] ; then
+			printf 'ERROR: max_bytes must be a whole number of bytes from 1024 up to %s, got: %s. Correct it and call again, or leave it out for the default of %s. Nothing was read.\n' "$harnessReadCap" "$toolMaxBytes" "$harnessReadCap" ; return 0
+		fi
+		toolCap="$toolMaxBytes"
 	fi
 	AgentsHarnessReadGate Read "$toolPath" || return 0
 	toolPath="$harnessResolvedPath"
@@ -81,13 +88,13 @@ AgentsHarnessToolRead(){
 				ERROR:*) printf '%s\n' "$pdfText" ; return 0 ;;
 			esac
 			## One record per page; validated above, so nothing here for -v to decode.
-			printf '%s' "$pdfText" | LC_ALL=C awk -v RS='\f' -v firstPage="$pdfFirst" -v pagesAsked="$toolPages" -v byteCap="$harnessReadCap" -f "$harnessHere/harness/AgentsHarnessPdfPageRead.awk"
+			printf '%s' "$pdfText" | LC_ALL=C awk -v RS='\f' -v firstPage="$pdfFirst" -v pagesAsked="$toolPages" -v byteCap="$toolCap" -f "$harnessHere/harness/AgentsHarnessPdfPageRead.awk"
 			return 0
 		;;
 		*.[iI][pP][yY][nN][bB])
 			## jq, not python3: nested JSON, and jq ships in the macOS base where python3 is a stub.
 			pdfText="$( jq -r 'def flat: if type == "array" then join("") else . end ; .cells | to_entries[] | "--- cell \(.key + 1): \(.value.cell_type // "unknown") ---", (.value.source // "" | flat), (.value.outputs // [] | .[] | "--- output: \(.output_type // "unknown") ---", (if .text then (.text | flat) elif .data["text/plain"] then (.data["text/plain"] | flat) else (.traceback // [] | join("\n")) end), (.data // {} | keys[] | select(startswith("image/")) | "[image output: \(.), not shown]"))' "$toolPath" 2>/dev/null )" || { printf 'ERROR: could not render this notebook -- not notebook JSON, or no jq on this host: %s\n' "$toolPath" ; return 0 ; }
-			printf '%s\n' "$pdfText" | LC_ALL=C awk -v byteCap="$harnessReadCap" '{ shownBytes = shownBytes + length($0) + 1 ; if ( shownBytes > byteCap ) { print "... TRUNCATED: the rest of this notebook is over the " byteCap "-byte cap of this reader ..." ; exit ; } print ; }'
+			printf '%s\n' "$pdfText" | LC_ALL=C awk -v byteCap="$toolCap" '{ shownBytes = shownBytes + length($0) + 1 ; if ( shownBytes > byteCap ) { print "... TRUNCATED: the rest of this notebook is over the " byteCap "-byte cap of this reader ..." ; exit ; } print ; }'
 			return 0
 		;;
 	esac
@@ -123,14 +130,14 @@ AgentsHarnessToolRead(){
 		;;
 	esac
 	if [ -n "$toolOffset" ] || [ -n "$toolLimit" ] ; then
-		AgentsHarnessReadRange "$toolPath" "$toolOffset" "${toolLimit:-2000}" numbered
+		AgentsHarnessReadRange "$toolPath" "$toolOffset" "${toolLimit:-2000}" numbered "" "$toolCap"
 		return 0
 	fi
 	## Capped and said so, never silently: an unbounded read risks the request itself.
 	## Measured as numbered, since that is what goes back: a file under the cap can be over it once numbered.
-	toolBytes="$( LC_ALL=C awk -v byteCap="$harnessReadCap" '{ numberedBytes = numberedBytes + length(sprintf("%6d", NR)) + length($0) + 2 ; if ( NR > 2000 ) numberedBytes = byteCap + 1 ; if ( numberedBytes > byteCap ) exit ; } END { print numberedBytes + 0 ; }' "$toolPath" )"
-	if [ "$toolBytes" -gt "$harnessReadCap" ] ; then
-		AgentsHarnessReadRange "$toolPath" 1 2000 numbered
+	toolBytes="$( LC_ALL=C awk -v byteCap="$toolCap" '{ numberedBytes = numberedBytes + length(sprintf("%6d", NR)) + length($0) + 2 ; if ( NR > 2000 ) numberedBytes = byteCap + 1 ; if ( numberedBytes > byteCap ) exit ; } END { print numberedBytes + 0 ; }' "$toolPath" )"
+	if [ "$toolBytes" -gt "$toolCap" ] ; then
+		AgentsHarnessReadRange "$toolPath" 1 2000 numbered "" "$toolCap"
 	else
 		LC_ALL=C awk '{ printf "%6d\t%s\n", NR, $0 ; }' "$toolPath"
 	fi

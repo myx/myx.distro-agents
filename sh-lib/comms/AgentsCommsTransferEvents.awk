@@ -4,7 +4,8 @@
 ##   MSG <TAB> <event id> <TAB> <message id> <TAB> <channel> <TAB> <the message's own minute, YYYYMMDD'T'HHmm'Z'> <TAB> <thread root ts> <TAB> <author> <TAB> <text>
 ##   LAST <TAB> <the greatest event id in the file>
 ## A message qualifies when its event sorts after the pointer, its kind is `msg` or `edit`, its author is not the reader, and either
-## the source is a direct conversation the reader is party to or its text carries `<@the reader's id>`. The tag is tested on the raw
+## the source is a direct conversation the reader is party to or its text carries `<@the reader's id>`, and its author is none of -v teamIds, the team's own
+## posting accounts as ` U1 U2 ` (a status post of the team is no work for a reader; LAST still passes it). The tag is tested on the raw
 ## column, before any escape is undone, because Slack's own text holds it as `<@U…>`.
 ## -v target is the source's own target, `<channel>:<ts>` or `D…`. -v dir names the month folder a long body's file sits in.
 ## THE TEXT IS PRINTED STILL ESCAPED, as the store keeps it: `\037` a newline, `\036` a TAB. One event is one physical line here, so
@@ -51,6 +52,7 @@ NF < 16 { next ; }
 	if ($1 <= pointer) next
 	if ($2 != "msg" && $2 != "edit") next
 	if ($4 == myId) next
+	if ($4 != "" && index(teamIds, " " $4 " ") > 0) next
 	text = $7
 	if ($16 != "") {
 		text = ""

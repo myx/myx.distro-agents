@@ -383,10 +383,10 @@ One whole day of a real coordinator's duty was read from its own log and transcr
 - Most file reads were of the duty's own kept tool results. A result over 4096 bytes is cut to a preview of about 1 KB and kept whole in a file. Most cuts were followed by a read of the rest, a whole round each, and most cut results were under 16 KB.
 - A steady share of the rounds held a refused call. The commonest refusals did not say what was wrong with that call: a batch refused for the shape of its list, a batch that named an operation group as a tool, a shell call refused for the folder `.`, and a failed send whose cause stands on a later line.
 
-In build, each in a lane of its own, test first:
+Live, the first two, and in build, the third:
 
 - A duty ends its cycle by declaring the count of the list items it leaves open, after writing its state. A count that matches the list returns the conversation to its checkpoint at once, and the open items are the next cycle's input. A missing or wrong count gives the items back as before. A list unchanged since such a return is not rewound for again.
-- The harness says once when a cycle has run long, by its rounds and by the growth of its prompt.
+- The harness says once in a cycle when its context is filling: its prompt has grown half-way from its first round's size to the size at which the run is restarted. It counts no rounds, since a cycle is measured by its context and its tasks.
 - Every cycle gets its whole scan inline after the cached prefix, the first cycle too, since the scan is part of the dispatch. Each return text says what happened, what state the duty is in and its next act. A quiet keepalive return carries no scan.
 
 Live:

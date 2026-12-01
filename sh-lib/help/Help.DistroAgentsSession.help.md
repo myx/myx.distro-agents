@@ -17,7 +17,7 @@
 📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-push [--team-member <team-member>] [<name>]
 📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-rewind [--team-member <team-member>] [<name>] [--from-stdin]
 📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-exit [--team-member <team-member>]
-📘 syntax: DistroAgentsSession.fn.sh --idle-wait [--team-member <team-member>] [--wait-timeout <seconds>]
+📘 syntax: DistroAgentsSession.fn.sh --idle-wait [--team-member <team-member>] [--wait-timeout <seconds>] [--checklist-pending-count <n>]
 📘 syntax: DistroAgentsSession.fn.sh --session-floor-remove [--team-member <team-member>] <seconds>
 📘 syntax: DistroAgentsSession.fn.sh --set-session-topic [--team-member <team-member>] <text...>
 📘 syntax: DistroAgentsSession.fn.sh --set-session-chapter [--team-member <team-member>] <text...>
@@ -130,7 +130,7 @@
 			the run reads at the end of the round; a native client's run, or a
 			routine that does not allow them, takes no checkpoint and says so.
 
-		--idle-wait [--wait-timeout <seconds>]
+		--idle-wait [--wait-timeout <seconds>] [--checklist-pending-count <n>]
 			Waits for new input and, on an arrival, returns to the run's checkpoint
 			with it as the next input. A native client's run, or a session with
 			several participants, waits on nothing: a notice says so and Wait is the

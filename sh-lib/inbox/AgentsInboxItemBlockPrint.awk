@@ -65,11 +65,15 @@
 ##
 ## Variables: -v bodyByteCap=<n> (default 8192). LC_ALL=C is required by the
 ## caller so `length()` counts bytes rather than characters.
+## -v lineMode=1 prints one line an item instead of the block, the form the coordinator's inbox has: `- inbox/<name> | from <sender> | <date> | <first body
+## line>`, the first body line cut at -v lineCap=<n> bytes (default 300) on a character boundary.
 ##
 BEGIN {
 	RS = "\004" ;
 	if ( bodyByteCap == "" ) { bodyByteCap = 8192 ; }
 	bodyByteCap = bodyByteCap + 0 ;
+	if ( lineCap == "" ) { lineCap = 300 ; }
+	lineCap = lineCap + 0 ;
 	## Index of the next ARGV operand this script still owes a block for. The
 	## boundary rule below and END between them walk it to ARGC, so every
 	## operand gets exactly one block whether or not it produced a record.
@@ -109,6 +113,7 @@ BEGIN {
 function emitEmptyOperandStub( path,    stubName ) {
 	stubName = path ;
 	sub( /^.*\//, "", stubName ) ;
+	if ( lineMode ) { printf "- inbox/%s | from - | - | item-empty: 0 bytes stored\n", stubName ; return ; }
 	printf "## inbox/%s\n", stubName ;
 	printf "item-empty: 0 bytes stored -- no frontmatter and no body; an interrupted write leaves exactly this\n" ;
 	print "body-lines: 0" ;
@@ -131,7 +136,7 @@ FNR == 1 {
 {
 	name = FILENAME ;
 	sub( /^.*\//, "", name ) ;
-	printf "## inbox/%s\n", name ;
+	if ( ! lineMode ) { printf "## inbox/%s\n", name ; }
 
 	content = $0 ;
 	contentLen = length( content ) ;
@@ -163,6 +168,20 @@ FNR == 1 {
 	} else {
 		fmFrom = 1 ; fmTo = 0 ;
 		bodyFrom = 1 ; bodyTo = total ;
+	}
+
+	if ( lineMode ) {
+		lineFrom = "-" ; lineDate = "-" ; lineFirst = "-" ;
+		for ( i = fmFrom ; i <= fmTo ; i++ ) {
+			if ( L[i] ~ /^from: / ) { lineFrom = substr( L[i], 7 ) ; }
+			else if ( L[i] ~ /^date: / ) { lineDate = substr( L[i], 7 ) ; }
+		}
+		for ( i = bodyFrom ; i <= bodyTo ; i++ ) {
+			if ( L[i] ~ /[^ \t]/ ) { lineFirst = L[i] ; break ; }
+		}
+		if ( length( lineFirst ) > lineCap ) { lineFirst = substr( lineFirst, 1, lineCap ) ; sub( /[\300-\377][\200-\277]*$/, "", lineFirst ) ; }
+		printf "- inbox/%s | from %s | %s | %s\n", name, lineFrom, lineDate, lineFirst ;
+		next ;
 	}
 
 	for ( i = fmFrom ; i <= fmTo ; i++ ) { print L[i] ; }

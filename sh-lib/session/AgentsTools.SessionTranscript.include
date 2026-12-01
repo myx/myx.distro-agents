@@ -447,7 +447,7 @@ agentsReplyLongBytes=4096
 ## and not the kept copy.
 AgentsTranscriptReplyRef(){ ## file, the file a Read read (optional)
 	[ -f "$1" ] || return 1
-	LC_ALL=C awk -v refPath="$1" -v refOrigin="${2:-}" -v refBytes="$( LC_ALL=C wc -c < "$1" | tr -d ' ' )" -v refLines="$( LC_ALL=C wc -l < "$1" | tr -d ' ' )" '
+	LC_ALL=C awk -v refPath="$1" -v refOrigin="${2:-}" -v refBytes="$( LC_ALL=C wc -c < "$1" | tr -d ' ' )" -v refLines="$( LC_ALL=C wc -l < "$1" | tr -d ' ' )" -v refMore="... max_bytes on that Read sets how much of the rest comes back, so read the rest only where the work needs it ..." '
 		{ total += length( $0 ) + 1 ; if ( NR > 10 && total > 3584 ) { exit ; } ; if ( total <= 1024 ) { fit = NR ; } ; if ( total <= 3584 ) { cap = NR ; } ; kept[ NR ] = $0 ; seen = NR ; }
 		END {
 			shown = ( fit > 10 ) ? fit : 10 ; if ( shown > seen ) { shown = seen ; } ; if ( shown > cap ) { shown = cap ; } ;
@@ -457,6 +457,7 @@ AgentsTranscriptReplyRef(){ ## file, the file a Read read (optional)
 				printf "... KEPT: the whole result, %d bytes in %d lines, is in %s -- its line 1 is too long to show, and its first 1024 bytes are shown above ...\n", refBytes, refLines, refPath
 				if ( refOrigin != "" ) { printf "... read it by line range: Read file_path=%s offset=1 limit=1 ...\n", refOrigin ; }
 				else { printf "... read it by line range: Read file_path=%s offset=1 limit=%d ...\n", refPath, refLines ; }
+				print refMore ;
 			} else if ( shown >= refLines ) {
 				printf "... KEPT: the whole result, %d bytes in %d lines, is in %s -- all of it is shown above ...\n", refBytes, refLines, refPath
 			} else {
@@ -464,6 +465,7 @@ AgentsTranscriptReplyRef(){ ## file, the file a Read read (optional)
 				nextAt = shown + 1 ; if ( match( kept[ shown ], /^ *[0-9]+\t/ ) ) { nextAt = substr( kept[ shown ], 1, RLENGTH - 1 ) + 1 ; }
 				if ( refOrigin != "" ) { printf "... read the rest from the file itself, by line range: Read file_path=%s offset=%d ...\n", refOrigin, nextAt ; }
 				else { printf "... read the rest, lines %d to %d, by line range: Read file_path=%s offset=%d limit=%d ...\n", shown + 1, refLines, refPath, shown + 1, refLines - shown ; }
+				print refMore ;
 			}
 		}' "$1"
 }
@@ -602,12 +604,12 @@ AgentsTranscriptReplyBeside(){
 ## The reply to one tool result: kept when long. Skill and ToolSearch are never
 ## kept: an armed file, and the schema of a tool to be called, must reach the model whole.
 ## Neither is a Read of a kept result, which would only be kept again, so Read names the path
-## it read. Nor is a Read given a range, `offset` or `limit` (the fourth argument, `ranged`): it
+## it read. Nor is a Read given a range, `offset`, `limit` or `max_bytes` (the fourth argument, `ranged`): it
 ## returns its lines whole, within Read's own byte cap, which cuts at a whole line and names the
 ## offset to continue. A Read given neither is kept as any result is, and its hint reads the file
 ## it read (AgentsTranscriptReplyRef). Every other tool keeps the rule. An empty result stays
 ## empty, for its caller to report as the broken contract it is.
-AgentsTranscriptReplyFinish(){ ## tool name, result text, path a Read read (optional), `ranged` for a Read given offset or limit (optional)
+AgentsTranscriptReplyFinish(){ ## tool name, result text, path a Read read (optional), `ranged` for a Read given offset, limit or max_bytes (optional)
 	local finishText="$2" finishBase
 	[ -n "$2" ] || return 0
 	AgentsTranscriptBaseToolInto finishBase "$1"

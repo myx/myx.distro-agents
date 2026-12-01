@@ -321,14 +321,15 @@ AgentsWaitMentionsCommit(){ ## member, the file holding the newest ts
 ## THE ASKS ADDRESSED TO A MEMBER: every open ask of another member that names it in address-to, asked after the floor, read from
 ## the ask's own record, each behind a `# in <channel>:<thread ts>` line. An ask posted inside another session's thread -- a duty's
 ## thread in the team bot's DM, which no history read and no search of the member's account reaches -- is the member's to answer
-## all the same. Local: one grep over the pending records, then the open ones alone. AN OPEN ASK FROM BEFORE THE FLOOR IS STILL
+## all the same. Local: the open records from the kept keys of the store (AgentsToolsPendingKeys), then those alone. AN OPEN ASK FROM BEFORE THE FLOOR IS STILL
 ## THE MEMBER'S: one the member was never shown is returned once all the same -- it was asked while nothing read it -- and is kept
 ## in .local/agents/wait/asks-shown.<member>, so no later call shows it again.
 
 AgentsWaitAddressedAsks(){ ## member, floor (a ts or epoch seconds; empty for none)
 	local askMember="$1" askFloor="${2:-}" askFile askHead askTs askLine askShown="${MMDAPP:-/nonexistent}/.local/agents/wait/asks-shown.$1" askShownList=""
 	[ ! -f "$askShown" ] || askShownList=" $( LC_ALL=C tr '\n' ' ' < "$askShown" 2> /dev/null ) "
-	for askFile in $( LC_ALL=C grep -l -x 'status: reply-pending' "${MMDAPP:-/nonexistent}/.local/agents/pending/"*.md 2> /dev/null ) ; do
+	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+	for askFile in $( AgentsToolsPendingKeys files 'status: reply-pending' ) ; do
 		[ -f "$askFile" ] || continue
 		askHead="$( LC_ALL=C awk 'NR == 1 && /^---$/ { f = 1 ; next ; } f && /^---$/ { exit ; } f' "$askFile" 2> /dev/null )" || continue
 		case "$askHead" in *"status: reply-pending"*) ;; *) continue ;; esac

@@ -128,11 +128,14 @@ rigProxy fail "$rigTmp/pe" --wait
 rigAssert "no review-by header is written"             "$( LC_ALL=C grep -c '^review-by:' "$rigStore/board/review/$( rigDispatchItem "$rigTmp/pe" )" )" 0
 
 echo "-- an interrupt while waiting --"
+rigChildLogs="$( LC_ALL=C grep -l -x 'rig-child-output' "$rigTmp/ws/.local/agents/sessions"/*/session.log 2> /dev/null | LC_ALL=C grep -c . )"
 set -m
 rigProxy sleep "$rigTmp/t" --wait &
 rigProxyPid=$!
 set +m
-sleep 4
+## The TERM waits until the child has written to its log, so a start slowed by load still reaches the close it tests.
+rigLeft=40
+while [ "$( LC_ALL=C grep -l -x 'rig-child-output' "$rigTmp/ws/.local/agents/sessions"/*/session.log 2> /dev/null | LC_ALL=C grep -c . )" -le "$rigChildLogs" ] && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 kill -TERM -- "-$rigProxyPid" 2>/dev/null
 rigLeft=20
 while kill -0 "$rigProxyPid" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done

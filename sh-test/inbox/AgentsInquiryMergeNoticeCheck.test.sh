@@ -11,6 +11,9 @@
 ##   6. No second item of the merged filing's name is left in the inbox.
 ##   7. THE MERGE STORES (the human-owner: match, then append): the same filing, the folder writable again, is appended to the open
 ##      inquiry under "## Added", the inquiry whole with its own frontmatter, and the success notice is said.
+##   9. AN ADDRESSEE THE SCHEDULE STARTS NO DUTY FOR IS SAID TO THE SENDER, the item filed where it was filed: a member on vacation is disabled in
+##      this workspace (and the line names the tooling-requests address where the settings name one, and the warning-* way where not), a member that
+##      is not standing runs no standing duty, a standing member with no flag is said nothing of, and magic-coordinator is told the member is not started.
 ##   8. A QUEUE REQUEST JOINS ONLY ONE OF ITS OWN TARGET: two update requests of one wording and two targets are two items, since the
 ##      librarian's queue takes one target an item, and a second request of the first's target still joins it.
 ## Every call goes through one `env -i` whose child refuses to run outside this rig's mktemp tree; no Slack, no mail.
@@ -58,7 +61,7 @@ rigOp(){ ## args... -- stdout and stderr in out, rc in rigRc
 	rigRc=0
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigTmp/ws" \
 		MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SPAWN_AGENT=rig-member \
+		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SPAWN_AGENT="${rigAgent:-rig-member}" \
 		MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_WAIT_REMIND=off \
 		RIG_TMP="$rigTmp" RIG_FN="$rigFn" \
 		bash -c '
@@ -133,6 +136,51 @@ rigOp --upsert-inbox-inquiry magic-coordinator inquiry-20261116T1101Z-update-ski
 rigAssert "the request of another target is an item of its own" "$( rigIn inquiry-20261116T1101Z-update-skill-rig-b.md ):$( rigSaid x 'instead of a second item inquiry-20261116T1101Z' )" "yes:0"
 rigOp --upsert-inbox-inquiry magic-coordinator inquiry-20261116T1102Z-update-skill-rig-a.md --from-file "$rigTmp/req-a2.md"
 rigAssert "a second request of the first's target is an item of its own too" "$( rigIn inquiry-20261116T1102Z-update-skill-rig-a.md ):$( rigHolds "$rigData/inboxes/magic-coordinator/incoming/inquiry-20261116T1100Z-update-skill-rig-a.md" 'A second request for rig-a.' )" "yes:no"
+
+## 9. The addressee's state: a vacation flag, a member with no armed skill, a standing member, and the coordinator as the sender.
+echo "-- 9. an addressee the schedule starts no duty for is told to the sender; the filing stands where it was filed --"
+mkdir -p "$rigSkills/keeper-stand" "$rigSkills/keeper-vac" "$rigSkills/partner-rig" "$rigTmp/ws/.local/.agents"
+printf 'rig\n' > "$rigSkills/keeper-stand/keeper-stand.armed.md"
+printf 'rig\n' > "$rigSkills/keeper-vac/keeper-vac.armed.md"
+printf 'MDAT_SCHEDULE_VACATION_KEEPER_VAC=on\n' > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
+rigInOf(){ ## target, item filename -- yes where it is in that member's own incoming/
+	[ -f "$rigData/inboxes/$1/incoming/$2" ] && printf yes || printf no
+}
+rigCoFile(){ ## title -- a whole inquiry from the coordinator
+	printf -- '---\ntype: inquiry\nfrom: magic-coordinator\n---\n\n# Inquiry: %s\n\nThe coordinator writes.\n' "$1"
+}
+rigFile "rig vacation addressee" "A finding for a member on vacation." > "$rigTmp/vac.md"
+rigOp --upsert-inbox-inquiry keeper-vac inquiry-20261116T1200Z-rig-vacation.md --from-file "$rigTmp/vac.md"
+rigAssert "VACATION: the call succeeds and the item is filed in the vacation member's own inbox" "$rigRc:$( rigInOf keeper-vac inquiry-20261116T1200Z-rig-vacation.md )" "0:yes"
+rigAssert "the item is stored whole, its text and its sender" "$( rigHolds "$rigData/inboxes/keeper-vac/incoming/inquiry-20261116T1200Z-rig-vacation.md" 'A finding for a member on vacation.' ):$( rigHolds "$rigData/inboxes/keeper-vac/incoming/inquiry-20261116T1200Z-rig-vacation.md" 'from: rig-member' )" "yes:yes"
+rigAssert "the line says the member is disabled in this workspace and its domain is not worked here" "$( rigSaid x 'keeper-vac is disabled in this workspace (flagged on vacation), so its domain is not worked here' )" 1
+rigAssert "it says nobody here will work the item, and to queue no more work for the member and ask no access to do its work" "$( rigSaid x 'nobody here will work it. Do not queue further work for keeper-vac and do not ask for access to do its work yourself.' )" 1
+rigAssert "it names magic-coordinator, once, and the way a problem the team lives with is recorded" "$( rigSaid x 'tell magic-coordinator once, naming inquiry-20261116T1200Z-rig-vacation.md' ):$( rigSaid x 'record it once as a warning-* board item through magic-coordinator' )" "1:1"
+rigAssert "with no tooling-requests address in the settings, the line says nothing of email" "$( rigSaid x 'DistroAgentsMail' )" 0
+printf 'MDAT_SCHEDULE_VACATION_KEEPER_VAC=on\nMDAT_TOOLING_REQUESTS_EMAIL=rig@example.invalid\n' > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
+rigFile "tooling address line for a member on leave" "A second finding for a member on vacation." > "$rigTmp/vac2.md"
+rigOp --upsert-inbox-inquiry keeper-vac inquiry-20261116T1201Z-rig-vacation-mail.md --from-file "$rigTmp/vac2.md"
+rigAssert "with the address set, the line says to send a tooling request there by email, once, with the evidence" "$( rigSaid x 'send by email to rig@example.invalid (DistroAgentsMail --email-send), once, with the evidence' )" 1
+rigAssert "the item is filed as before" "$( rigInOf keeper-vac inquiry-20261116T1201Z-rig-vacation-mail.md )" yes
+rigFile "rig partner addressee" "A finding for a member that is not standing." > "$rigTmp/par.md"
+rigOp --upsert-inbox-inquiry partner-rig inquiry-20261116T1202Z-rig-partner.md --from-file "$rigTmp/par.md"
+rigAssert "NOT STANDING: the call succeeds and the item is filed in that member's own inbox" "$rigRc:$( rigInOf partner-rig inquiry-20261116T1202Z-rig-partner.md ):$( rigHolds "$rigData/inboxes/partner-rig/incoming/inquiry-20261116T1202Z-rig-partner.md" 'A finding for a member that is not standing.' )" "0:yes:yes"
+rigAssert "the line says the member runs no standing duty and the item stands unread until it is started" "$( rigSaid x 'partner-rig runs no standing duty here (a partner or client is tasked or invited when needed), so inquiry-20261116T1202Z-rig-partner.md stands unread until that member is started.' )" 1
+rigAssert "it sends work that needs an answer now to magic-coordinator, with the inquiry's name" "$( rigSaid x 'Work that needs an answer now goes to magic-coordinator, naming inquiry-20261116T1202Z-rig-partner.md' )" 1
+rigFile "rig standing addressee" "A finding for a standing member." > "$rigTmp/stand.md"
+rigOp --upsert-inbox-inquiry keeper-stand inquiry-20261116T1203Z-rig-standing.md --from-file "$rigTmp/stand.md"
+rigAssert "STANDING: the call succeeds and the item is filed in that member's own inbox" "$rigRc:$( rigInOf keeper-stand inquiry-20261116T1203Z-rig-standing.md ):$( rigHolds "$rigData/inboxes/keeper-stand/incoming/inquiry-20261116T1203Z-rig-standing.md" 'A finding for a standing member.' )" "0:yes:yes"
+rigAssert "a standing member with no flag gets no such line: nothing about a duty, a vacation or a start" "$( rigSaid x 'runs no standing duty' ):$( rigSaid x 'is disabled in this workspace' ):$( rigSaid x 'is not started' )" "0:0:0"
+rigAgent=magic-coordinator
+rigCoFile "rig coordinator to a partner" > "$rigTmp/co-par.md"
+rigOp --upsert-inbox-inquiry partner-rig inquiry-20261116T1204Z-rig-co-partner.md --from-file "$rigTmp/co-par.md"
+rigAssert "COORDINATOR: the item is filed in the partner's own inbox, as before" "$rigRc:$( rigInOf partner-rig inquiry-20261116T1204Z-rig-co-partner.md )" "0:yes"
+rigAssert "the line says the member is not started, and names the team Agent tool through spawn-one-dispatch" "$( rigSaid x 'partner-rig runs no standing duty here, so it is not started by the schedule and inquiry-20261116T1204Z-rig-co-partner.md stands unread. Start it for this inquiry with the team Agent tool (spawn-one-dispatch).' )" 1
+rigAssert "and it holds none of the line a member that is not the coordinator is given" "$( rigSaid x 'goes to magic-coordinator' )" 0
+rigCoFile "rig coordinator to a vacation member" > "$rigTmp/co-vac.md"
+rigOp --upsert-inbox-inquiry keeper-vac inquiry-20261116T1205Z-rig-co-vacation.md --from-file "$rigTmp/co-vac.md"
+rigAssert "the coordinator's item to a vacation member is filed, and the line says the member is disabled and not started" "$rigRc:$( rigInOf keeper-vac inquiry-20261116T1205Z-rig-co-vacation.md ):$( rigSaid x 'keeper-vac is disabled in this workspace (flagged on vacation) and is not started' )" "0:yes:1"
+rigAgent=""
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INQUIRY MERGE NOTICE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

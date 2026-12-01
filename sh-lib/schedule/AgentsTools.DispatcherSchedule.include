@@ -264,7 +264,7 @@ AgentsToolsSchedulePassFlagsInto(){ ## variable name
 
 ## --current-flags: worktime, weekend, holidays, holding, emergency, overtime, learning and supervised, a line each, `<flag>: yes|no`. Read-only.
 AgentsToolsScheduleCurrentFlags(){ ## the operation as it was called, its arguments...
-	local flagsOp="$1" flagsEpoch flagsOffset flagsDay flagsSeconds flagsFlag flagsAt flagsMedian flagsHeld
+	local flagsOp="$1" flagsEpoch flagsOffset flagsDay flagsSeconds flagsFlag flagsAt flagsMedian flagsHeld flagsRequests
 
 	if [ $# -gt 1 ] ; then
 		echo "⛔ ERROR: $MDSC_CMD $flagsOp: takes no argument, got: $2" >&2
@@ -304,6 +304,16 @@ AgentsToolsScheduleCurrentFlags(){ ## the operation as it was called, its argume
 		[ -n "$flagsRigs" ] || printf 'pace: this workspace runs no team and names no rig, so no pace is read here -- a duty start is not run here\n'
 	fi
 	AgentsToolsScheduleMemberFlagLines "$flagsEpoch"
+	flagsRequests="$( AgentsToolsScheduleToolingRequests )"
+	[ -z "$flagsRequests" ] || printf 'tooling requests: %s\n' "$flagsRequests"
+	return 0
+}
+
+## How a tooling request leaves this workspace: the sentence naming the address of MDAT_TOOLING_REQUESTS_EMAIL, or nothing where it is not set.
+AgentsToolsScheduleToolingRequests(){
+	local requestAddress
+	requestAddress="$( AgentsToolsScheduleSetting MDAT_TOOLING_REQUESTS_EMAIL )"
+	[ -z "$requestAddress" ] || printf 'send by email to %s (DistroAgentsMail --email-send), once, with the evidence\n' "$requestAddress"
 	return 0
 }
 
@@ -1793,7 +1803,8 @@ AgentsToolsScheduleIdleNoWorkEnd(){ ## the run's spawn record
 	## AN OPEN ASK OF ITS OWN IS WORK: the run waits on an answer, and its question ends that wait.
 	idleSession="$( AgentsToolsFrontmatterKey "$idleRecord" session-id )"
 	case "$idleSession" in ''|*[!A-Za-z0-9._-]*) idleSession="$idleSpawn" ;; esac
-	LC_ALL=C grep -l -x -F "session-id: $idleSession" "$MMDAPP/.local/agents/pending/"*.md 2> /dev/null | LC_ALL=C grep -q . && return 1
+	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+	AgentsToolsPendingKeys has "session-id: $idleSession" && return 1
 	idleMember="$( AgentsToolsFrontmatterKey "$idleRecord" owner )"
 	type AgentsSessionChecklistOpenInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
 	AgentsSessionChecklistOpenInto idleList "$idleSpawn" "$idleMember"
@@ -2488,6 +2499,27 @@ AgentsToolsScheduleVerifyStale(){ ## item file name, the item's file (may be emp
 	[ "$staleWord" = stale ]
 }
 
+## A SKIP SAID ONCE AN HOUR: an item and reason say nothing again for an hour; rows `<reason> <item> <epoch>` in schedule/seen/skips-said, a row past its hour dropped on read.
+AgentsToolsScheduleSkipSay(){ ## item file name, reason, the line, epoch now
+	local skipFile="$MMDAPP/.local/agents/schedule/seen/skips-said" skipReason skipItem skipAt skipDropped=""
+	if [ "${agentsScheduleSkipAt:-}" != "$MMDAPP:$4" ] ; then
+		agentsScheduleSkipAt="$MMDAPP:$4" ; agentsScheduleSkipRows=""
+		if [ -f "$skipFile" ] ; then
+			while read -r skipReason skipItem skipAt ; do
+				case "$skipAt" in ''|*[!0123456789]*) continue ;; esac
+				[ $(( $4 - skipAt )) -lt 3600 ] || { skipDropped=yes ; continue ; }
+				agentsScheduleSkipRows="$agentsScheduleSkipRows$skipReason $skipItem $skipAt"$'\n'
+			done < "$skipFile"
+			[ -z "$skipDropped" ] || { printf '%s' "$agentsScheduleSkipRows" > "$skipFile" ; } 2> /dev/null || :
+		fi
+	fi
+	case $'\n'"$agentsScheduleSkipRows" in *$'\n'"$2 $1 "*) return 0 ;; esac
+	agentsScheduleSkipRows="$agentsScheduleSkipRows$2 $1 $4"$'\n'
+	{ mkdir -p "${skipFile%/*}" && printf '%s %s %s\n' "$2" "$1" "$4" >> "$skipFile" ; } 2> /dev/null || :
+	printf '%s\n' "$3"
+	return 0
+}
+
 ## THE START OF APPROVED PENDING WORK, with no agent: at most one item a pass, the first of the queue's order (its tier, then its age). A candidate is a `board-pending` item that
 ## carries `approved-by:`, whose `recheck-date:` is absent, due, unreadable or set beside no unmet `condition:`, and whose next-iteration routine resolves (AgentsToolsBoardItemHandler rc 0,
 ## naming a routine). The start is `magic-coordinator.work-duty.routine`'s **start-pending** done by the thread: the item moves to `board-running`
@@ -2556,13 +2588,13 @@ AgentsToolsScheduleStartPending(){
 		done < "$pendFile"
 		## The go is the item's own, else its epic's: a child of an approved epic carries `epic:` alone and no copy of the go.
 		[ -n "$pendGo" ] || pendGo="$( AgentsToolsBoardItemEpicGo "$pendFile" )"
-		[ -n "$pendGo" ] || continue
+		[ -n "$pendGo" ] || { AgentsToolsScheduleSkipSay "$pendName" no-approval "start-pending: $pendName is not started: it carries no approval (approved-by, its own or its epic's), so nothing starts it until it is approved" "$pendNow" ; continue ; }
 		## A RECHECK-DATE RE-CHECKS AN UNMET CONDITION (AgentsToolsRecheckConditionUnmet): beside any other, it holds nothing.
 		AgentsToolsRecheckConditionUnmet "$pendCondition" || pendRecheck=""
 		if [ -n "$pendRecheck" ] ; then
 			pendEpoch="$( printf '%s\n' "$pendRecheck" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )"
 			## A date its reader cannot take holds nothing back, as in AgentsToolsBoardItemDue.
-			case "$pendEpoch" in ''|*[!0123456789]*) ;; *) [ "$pendEpoch" -le "$pendNow" ] || continue ;; esac
+			case "$pendEpoch" in ''|*[!0123456789]*) ;; *) [ "$pendEpoch" -le "$pendNow" ] || { AgentsToolsScheduleSkipSay "$pendName" recheck-not-due "start-pending: $pendName is not started yet: its recheck date $pendRecheck is not due" "$pendNow" ; continue ; } ;; esac
 		fi
 		pendRc=0
 		pendRoutine="$( AgentsToolsBoardItemHandler "$pendFile" 2> /dev/null )" || pendRc=$?
@@ -2608,7 +2640,7 @@ AgentsToolsScheduleStartPending(){
 				[ -z "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_EMERGENCY "$pendNow" )" ] || pendMark=emergency
 				## BATCH INTO THE DUTY: an item whose start is its owner alone, and whose owner holds a live work-duty, is not started. The duty's input
 				## scan carries the board items its member owns, pending and running, and its idle Wait rereads that scan, so the duty works the item in its loop.
-				[ "$pendMark" = emergency ] || [ -n "$pendRestart" ] || ! AgentsToolsScheduleWorkDutyRecord "$pendOwner" > /dev/null || continue
+				[ "$pendMark" = emergency ] || [ -n "$pendRestart" ] || ! AgentsToolsScheduleWorkDutyRecord "$pendOwner" > /dev/null || { AgentsToolsScheduleSkipSay "$pendName" batched-into-duty "start-pending: $pendName is not started by the schedule: its owner $pendOwner holds a live duty, which works it from its input scan" "$pendNow" ; continue ; }
 				[ "$pendMark" = emergency ] || for pendOne in $pendMembers ; do
 					AgentsToolsScheduleMemberRuns "$pendOne" || continue
 					if [ -z "$pendFast" ] ; then

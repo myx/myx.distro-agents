@@ -15,7 +15,7 @@ rigScanBegin "$rigCheckName"
 rigRunEnded rigends endrunx
 python3 -I -B -c 'import time; time.sleep(300)' -- --intern-session-control rigends > /dev/null 2>&1 &
 rigEndsPid="$!"
-rigPids="$rigPids $rigEndsPid"
+rigPids="$rigPids $rigEndsPid" ; rigProcNote "$rigEndsPid"
 disown "$rigEndsPid" 2> /dev/null || :
 sleep 1
 rigControl rigends "$rigEndsPid"
@@ -24,7 +24,7 @@ rigControlQuiet rigends 900
 rigRun rigopen rigopen-run
 python3 -I -B -c 'import time; time.sleep(300)' -- --intern-session-control rigopen > /dev/null 2>&1 &
 rigOpenPid="$!"
-rigPids="$rigPids $rigOpenPid"
+rigPids="$rigPids $rigOpenPid" ; rigProcNote "$rigOpenPid"
 disown "$rigOpenPid" 2> /dev/null || :
 sleep 1
 rigControl rigopen "$rigOpenPid"
@@ -33,7 +33,7 @@ rigControlQuiet rigopen 900
 rigRunEnded rigclos rigclos-run
 python3 -I -B -c 'import time; time.sleep(300)' -- --intern-session-control rigclos > /dev/null 2>&1 &
 rigClosPid="$!"
-rigPids="$rigPids $rigClosPid"
+rigPids="$rigPids $rigClosPid" ; rigProcNote "$rigClosPid"
 disown "$rigClosPid" 2> /dev/null || :
 sleep 1
 rigControl rigclos "$rigClosPid"

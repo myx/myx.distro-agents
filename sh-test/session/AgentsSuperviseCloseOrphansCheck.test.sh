@@ -20,11 +20,15 @@
 ##  12. A SESSION'S CONTROL THREAD THAT OUTLIVED ITS SESSION is closed with TERM only: its pid and start match, its log is quiet past the
 ##      no-run limit, and every record of its session is closed. It reads would-close, then closed, or still-alive on every pass, never KILL.
 ##      Kept with no row: a session with an open record, one with no record, a fresh log, a start mismatch, the supervising session's own.
+##  13. A STUCK THREAD WHOSE PID NAMES NO SUCH PROCESS BY THE TIME ITS SESSION'S RECORDS ARE READ is sent no TERM: the signal goes to the
+##      pid the thread's own files give at that moment, checked against its start, never to the number read before the records were walked.
+##      The began reader's ps is a stand-in that names no process at its second call naming that pid, as when the number came round.
 ## Red before the operation: each call is refused as an invalid option, so 1 to 4 fail. Red before the harder signal: no pass writes a
 ## note and no pass sends KILL, so 5 to 8 fail, and 8's first assertion fails because the owner's note call is not there to write one.
 ## Red before the note sweep: a note whose process ended on its own stands for ever, so 9 fails.
 ## Red before the closed-status rule: each of 11's rigs but the started one reads would-close, then closed, and its process is gone.
 ## Red before the session close: none of 12's threads has a row, and the one that answers TERM is never sent it.
+## Red on a pass that signals the pid it read before walking the records: 13's thread is ended.
 ## Offline: the tool from the package under test, over a rig workspace; the control threads are sleepers, ended at the end.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -92,7 +96,7 @@ rigClosedRun(){ ## the spawn id -- its output folder, its closed record and its 
 rigClose(){ ## the workspace, the options...
 	local ws="$1" ; shift
 	## A supervisor write runs as magic-coordinator's session, as the hands check calls one.
-	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="${rigClosePath:-/usr/bin:/bin:/usr/sbin:/sbin}" RIG_SURVIVOR="${rigSurvivor:-}" RIG_SURVIVOR_BEGAN="${rigSurvivorBegan:-}" \
+	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="${rigClosePath:-/usr/bin:/bin:/usr/sbin:/sbin}" RIG_SURVIVOR="${rigSurvivor:-}" RIG_SURVIVOR_BEGAN="${rigSurvivorBegan:-}" RIG_GONE_AFTER="${rigGoneAfter:-}" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDSC_CMD=AgentDispatcherTools \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_COMMS_READER=off MDAT_COLLECT_THREAD=off MDAT_SPAWN_AGENT=magic-coordinator ${rigOwnSession:+"MDAT_SPAWN_SESSION_ID=$rigOwnSession"} \
 		MDAT_SUPERVISE_RIG_WALK_SECONDS=0 \
@@ -272,6 +276,22 @@ rigAssert "the closed one has no row" "$( rigCtlRow "$rigOut" rig-sq01 )" "absen
 for rigEach in $rigPidsS ; do
 	[ "$rigEach" = "$rigPidSq" ] || rigAssert "no thread but the closed one was ended: $rigEach lives" "$( rigAlive "$rigEach" )" "alive"
 done
+
+echo "-- 13. a stuck thread whose pid names no such process by the time its session's records are read is sent no TERM --"
+rigSessionThread rig-sg01 no 120 spawn-succeeded ; rigPidSg="$rigLastPid"
+mkdir -p "$rigTmp/gone" || exit 1
+cat > "$rigTmp/gone/ps" <<'RIGPS'
+#!/bin/sh
+## The rig's ps: the host's own, except that from its second call naming the pid in RIG_GONE_AFTER on it names no process.
+case ",$( printf '%s' "$*" | tr ' ' ',' )," in
+	*",$RIG_GONE_AFTER,"*) ! read -r rigSeen 2> /dev/null < "$HOME/rig-gone.seen" || exit 0 ; printf 'seen\n' > "$HOME/rig-gone.seen" ;;
+esac
+PATH="/usr/bin:/bin:/usr/sbin:/sbin" exec ps "$@"
+RIGPS
+chmod +x "$rigTmp/gone/ps" || exit 1
+rigOut="$( rigClosePath="$rigTmp/gone:/usr/bin:/bin:/usr/sbin:/sbin" rigGoneAfter="$rigPidSg" rigOwnSession=rig-sw01 rigClose "$rigWs" --execute )"
+rigAssert "control: the pass took it for a stuck thread at its first look" "$( rigCtlRow "$rigOut" rig-sg01 )" "closed"
+rigAssert "and sent it no TERM once its pid read as no such process: it lives" "$( rigAlive "$rigPidSg" )" "alive"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SUPERVISE CLOSE ORPHANS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

@@ -1502,6 +1502,8 @@ blocks|verbatim|caller|stdin file"
 				echo "SENT_MESSAGE_CHANNEL=$sentChannel" >&2
 				echo "SENT_MESSAGE_TS=$sentTs" >&2
 				echo "SENT_MESSAGE_THREAD_TS=$sentThreadTs" >&2
+				## The identity that really posted it, which a swap between the bot and the member's own account may have changed from the one asked: every later read, reaction and edit of this post goes by it.
+				echo "SENT_MESSAGE_IDENTITY=$sendIdentity" >&2
 				## The reply the member owed here is answered (AgentsTools.OwedReplies.include). THE MESSAGE ANSWERED IS
 				## THE ONE THE SEND AIMED AT, never the thread Slack answered with: Slack flattens a reply under a
 				## message inside a thread to that thread's ROOT, so a clear on the answer leaves the message's own

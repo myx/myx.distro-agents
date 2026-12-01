@@ -409,9 +409,10 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 	case "$askRun" in ''|'-') askRun="$( AgentsToolsFrontmatterKey "$1" session-id )" ;; esac
 	case "$askRun" in ''|-|.|..|*/*) return 0 ;; esac
 	local askFiles=()
+	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 	while IFS= read -r askFile ; do
 		[ -z "$askFile" ] || [ ! -f "$askFile" ] || askFiles[${#askFiles[@]}]="$askFile"
-	done <<< "$( LC_ALL=C grep -l -x -F "session-id: $askRun" "$MMDAPP/.local/agents/pending"/*.md 2> /dev/null )"
+	done <<< "$( AgentsToolsPendingKeys files "session-id: $askRun" )"
 	[ "${#askFiles[@]}" -gt 0 ] || return 0
 	## The open ones, with the member that asked each: its record read once, its header fields only.
 	askList="$( LC_ALL=C awk '

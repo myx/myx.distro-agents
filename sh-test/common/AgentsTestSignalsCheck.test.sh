@@ -334,7 +334,6 @@ rigList(){
 		'runner/AgentsRunExecute.sh|1|kill "$runStallPid"|@running-job' \
 		'common/AgentsRunTestsQueueCheck.test.sh|1|kill -TERM "$rigPidB"|@at-once' \
 		'common/AgentsRunTestsQueueCheck.test.sh|1|kill -KILL "$rigSlotGiver" "$rigPidA"|@at-once' \
-		'common/AgentsRunTestsQueueCheck.test.sh|1|kill -KILL "$rigSlotPid"|@at-once' \
 		'check-fixtures/runner-slot-keeper.py|1|os.killpg(child, group_signal)|the process group the keeper made for its own child, signalled only while that child is alive or ended and not yet reaped (it is waited for with WNOWAIT), so the group id is still that test and no other' \
 		'common/AgentsRunTestsStallCheck.test.sh|1|kill -KILL "$1" $( rigUnder "$1" )|@running-job' \
 		'common/AgentsRunTestsStallCheck.test.sh|1|kill -STOP "$rigWorkerPid"|@at-once' \
@@ -454,7 +453,49 @@ rigList(){
 		'session/AgentsSpawnSessionParentCheck.test.sh|1|kill "$rigChildPid2" 2|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the same gap as rigChildPid above, for this scenes own second child' \
 		'session/AgentsSpawnSessionParentCheck.test.sh|1|kill "$rigParentPid2" 2|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the same gap as rigParentPid above, for this scenes own second parent loop' \
 		'session/AgentsWaitChildSourcesCheck.test.sh|1|kill -TERM "$waitPid" 2>/dev/null ; sleep 2 ; kill -KILL "$waitPid"|@probed' \
-		'session/AgentsWaitChildSourcesCheck.test.sh|1|kill -TERM "$waitWatch"|@own-watch'
+		'AgentsRunTestsSweepCheck.test.sh|2|pkill -TERM -P "$rigBusyPid"|the children of this check'"'"'s own child, read by their parent pid at that moment: the parent is not yet waited on, so only its children carry that number' \
+		'common/AgentsHookFireCheck.test.sh|2|kill $( jobs -pr )|@running-job' \
+		'common/AgentsOnDemandWakeCoalesceCheck.test.sh|2|kill "$rigServer" 2> /dev/null|@uncollected' \
+		'common/AgentsOnDemandWakeCoalesceCheck.test.sh|1|kill "$rigAsker" 2> /dev/null|@uncollected' \
+		'common/AgentsRigTempRemoveCheck.test.sh|1|kill "$rigOne" 2> /dev/null|@uncollected' \
+		'common/AgentsRunTestsYieldBoundCheck.test.sh|1|kill -KILL "$1" $( rigUnder "$1" )|a running background job of this shell, not yet waited on, and every process under it read at that very moment' \
+		'common/AgentsScheduleTickAndAskCheck.test.sh|1|kill -KILL $rigStarted|@uncollected' \
+		'comms/AgentsDutyDispatchCheck.test.sh|1|kill "$rigAnswerJob"|@uncollected' \
+		'comms/AgentsSlackReadBoundedPollCheck.test.sh|1|kill(){|@handed-on' \
+		'comms/AgentsSlackReadBoundedPollCheck.test.sh|1|builtin kill "$@"|@handed-on' \
+		'config/AgentsTempExitCheck.test.sh|2|kill -s TERM $$|@self' \
+		'grants/AgentsPermissionHoldsCheck.test.sh|1|kill "${rigTick:-}" 2> /dev/null|@live-sleep' \
+		'harness/AgentsHarnessAskOwnerAboutCheck.test.sh|1|kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "$callPid"|@uncollected' \
+		'harness/AgentsHarnessAskTaggedWakeCheck.test.sh|1|kill -TERM -- "-$askPid" ; sleep 1 ; kill -KILL -- "-$askPid"|@uncollected' \
+		'harness/AgentsHarnessAskTaskCheck.test.sh|1|pkill -TERM -f "$rigTmp"|@own-path' \
+		'harness/AgentsHarnessRootsIndexParseCheck.test.sh|1|pkill -P "$rigPid"|the children of this check'"'"'s own child, read by their parent pid at that moment: the parent is not yet waited on, so only its children carry that number' \
+		'harness/AgentsHarnessRootsIndexParseCheck.test.sh|1|kill "$rigPid" 2> /dev/null|@uncollected' \
+		'magic/AgentsRoutineStateUpsertCheck.test.sh|1|kill "$rigLockPid" 2> /dev/null|@uncollected' \
+		'manager/AgentsManagerKillOwnChainCheck.test.sh|1|kill -TERM "$rigChild"|@uncollected' \
+		'manager/AgentsManagerRestartOneRunCheck.test.sh|2|kill -TERM "$rigPeer"|@uncollected' \
+		'member/AgentsOwedRepliesWaitNoteCheck.test.sh|1|kill -TERM "$waitPid" 2>/dev/null ; sleep 2 ; kill -KILL "$waitPid"|@probed' \
+		'member/AgentsWaitFloorByRoutineCheck.test.sh|1|kill -TERM "$waitPid" 2>/dev/null ; sleep 2 ; kill -KILL "$waitPid"|@probed' \
+		'member/AgentsWaitChatFloorCheck.test.sh|1|pkill -TERM -P "$waitWatch"|the sleep of this check'"'"'s own watchdog, read by its parent pid at that moment: the watchdog is a child of this shell not yet waited on, so only its own children carry that number' \
+		'member/AgentsWaitOwnPostRepliesCheck.test.sh|1|pkill -TERM -P "$waitWatch"|the sleep of this check'"'"'s own watchdog, read by its parent pid at that moment: the watchdog is a child of this shell not yet waited on, so only its own children carry that number' \
+		'member/AgentsWaitRepliesFirstLookCheck.test.sh|1|pkill -TERM -P "$waitWatch"|the sleep of this check'"'"'s own watchdog, read by its parent pid at that moment: the watchdog is a child of this shell not yet waited on, so only its own children carry that number' \
+		'member/AgentsWaitSharedThreadLeakCheck.test.sh|1|pkill -TERM -P "$waitWatch"|the sleep of this check'"'"'s own watchdog, read by its parent pid at that moment: the watchdog is a child of this shell not yet waited on, so only its own children carry that number' \
+		'member/AgentsWaitSourceModeCheck.test.sh|1|pkill -TERM -P "$waitWatch"|the sleep of this check'"'"'s own watchdog, read by its parent pid at that moment: the watchdog is a child of this shell not yet waited on, so only its own children carry that number' \
+		'member/AgentsWaitDirProbeCheck.test.sh|1|kill -TERM "$rigWaitPid"|@uncollected' \
+		'monitoring/AgentsMonitoringHealthCheck.test.sh|1|kill "$rigLivePid"|@uncollected' \
+		'questions/AgentsOrphanAskSectionCheck.test.sh|1|kill -KILL "$rigOne"|@uncollected' \
+		'runner/AgentsRunExecute.sh|1|kill -TERM -- "-$turnChild"|@probed' \
+		'runner/AgentsRunExecute.sh|1|kill -TERM "$turnChild"|@probed' \
+		'runner/AgentsRunExecute.sh|1|kill -TERM "$oneHolder"|a thread a rig lock names as `<pid> <start>`, signalled only where AgentsRunHolderLives, in the statement before, found that pid still the process that began then' \
+		'runner/AgentsRunExecute.sh|1|kill -KILL "$oneHolder"|the hard end of the same thread, only after AgentsRunHolderLives, at the last turn of the loop before, still found it that process' \
+		'session/AgentsAuditLogOneFormatCheck.test.sh|1|kill "$rigLivePid"|@uncollected' \
+		'session/AgentsDutyKeptSessionCheck.test.sh|1|kill -9 "$rigLivePid"|@uncollected' \
+		'session/AgentsDutyKeptSessionDropCheck.test.sh|1|kill -9 "$proxyPid"|NOT SAFE, LEFT: the pid the spawn proxy printed as PID=, read from its output, with no start compared' \
+		'session/AgentsExecutorToolsCheck.test.sh|1|kill "$rigLivePid"|@uncollected' \
+		'session/AgentsScheduleManualSupervisionCheck.test.sh|1|printf '"'"'kill %s|@text' \
+		'session/AgentsThreadCodeWatchCheck.test.sh|2|kill -TERM "$rigPid"|@uncollected' \
+		'team-data/AgentsStoreLockFairnessCheck.test.sh|1|kill "$rigPid" 2> /dev/null|@uncollected' \
+		'team-data/AgentsStoreLockFairnessCheck.test.sh|1|kill "$rigWaiter" 2> /dev/null|@uncollected' \
+		'team-data/AgentsStoreLockFairnessCheck.test.sh|1|kill "$rigHolder" 2> /dev/null|@uncollected'
 }
 rigToolingList(){
 	printf '%s\n' \
@@ -476,19 +517,21 @@ rigToolingList(){
 		'sh-lib/mcp/AgentsTools.InternMcpRequest.include|1|AgentsToolsRunGroupBegan "$watchBegan" 2> /dev/null )" && { : > "$3" ; kill -TERM -- "-$2"|@own-group' \
 		'sh-lib/mcp/AgentsTools.InternMcpRequest.include|1|= "$watchBegan" ] ; then kill -KILL -- "-$2"|@own-group' \
 		'sh-lib/mcp/AgentsTools.InternMcpRequest.include|1|kill -KILL $watchLeft|the hard end of a call whose leader the polite one has ended: the group of that number is no longer signalled, and this goes, at once, to what AgentsToolsRunGroupLeft gave at that moment, the members kept while the leader lived that are still the processes they were and what those started since' \
-		'sh-lib/mcp/AgentsTools.InternMcpRequest.include|3|kill -TERM -- "-$mcpWatchPid"|@own-watch' \
+		'sh-lib/mcp/AgentsTools.InternMcpRequest.include|1|kill -TERM -- "-$mcpWatchPid"|@own-watch' \
+		'sh-lib/mcp/AgentsTools.InternMcpRequestExecute.include|1|kill -TERM -- "-$mcpWatchPid"|@own-watch' \
+		'sh-lib/mcp/AgentsTools.InternMcpRequestSecondary.include|1|kill -TERM -- "-$mcpWatchPid"|@own-watch' \
 		'sh-lib/mcp/AgentsTools.InternMcpRequest.include|1|kill -TERM "$mcpBeatPid"|the heartbeat of the call that has just returned: it ends only as that call ends, or on the stop file written in the statement before' \
-		'sh-lib/mcp/AgentsTools.InternMcpRequest.include|1|= "$mcpJobKept" ] && kill -TERM -- "-$mcpJobPid"|the kill action of a job: the group of the pid its file names, only while that pid is still the process that began when the file says, kept there with the pid by one rename as the job started (AgentsToolsRunProcessesBegan); the line of the list holds that comparison with the signal, and a file that holds no start is not signalled by the number alone' \
+		'sh-lib/mcp/AgentsTools.InternMcpRequestExecute.include|1|= "$mcpJobKept" ] && kill -TERM -- "-$mcpJobPid"|the kill action of a job: the group of the pid its file names, only while that pid is still the process that began when the file says, kept there with the pid by one rename as the job started (AgentsToolsRunProcessesBegan); the line of the list holds that comparison with the signal, and a file that holds no start is not signalled by the number alone' \
 		'sh-lib/harness/AgentsTools.BatchTools.include|1|kill -TERM $cancelTree|a call of a batch and what it started, read from the process list at that very moment from its leader down, the leader an uncollected child of this shell, and signalled at once' \
 		'sh-lib/harness/AgentsTools.BatchTools.include|1|kill -KILL $cancelStill|two seconds on, only to those of that call that are still the processes they were when read, by the one reading a process is kept by (AgentsToolsRunProcessesBegan)' \
-		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include|1|= "$warnRetryBegan" ] && kill -TERM "$warnRetryPid"|@still-itself' \
-		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include|1|= "$warnRetryBegan" ] && kill -KILL "$warnRetryPid"|@still-itself' \
-		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include|1|kill "$warnWatchSleep"|@live-sleep' \
-		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include|1|kill "$warnWatchPid"|@own-watch' \
-		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include|1|= "$1" ] && kill "-${2:-TERM}" "${1%% *}"|a helper of a run, the reader of its log, the poster of its feed or the poller of its launch, kept with when it began as it was started and signalled only while its pid is still that process, by the one reading a process is kept by (AgentsToolsRunProcessesBegan): the line of the list holds that comparison with the signal' \
-		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include|1|kill -TERM "$spawnPid" 2>/dev/null ; AgentsToolsSpawnProxyHelperEnd "$tailBegan"|@waited-on' \
-		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include|1|kill -TERM "$spawnPid"|@probed' \
-		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include|1|kill -KILL "$spawnPid"|@probed' \
+		'sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.include|1|= "$warnRetryBegan" ] && kill -TERM "$warnRetryPid"|@still-itself' \
+		'sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.include|1|= "$warnRetryBegan" ] && kill -KILL "$warnRetryPid"|@still-itself' \
+		'sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.include|1|kill "$warnWatchSleep"|@live-sleep' \
+		'sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.include|1|kill "$warnWatchPid"|@own-watch' \
+		'sh-lib/spawn/AgentsTools.SpawnProxyHelpers.include|1|= "$1" ] && kill "-${2:-TERM}" "${1%% *}"|a helper of a run, the reader of its log, the poster of its feed or the poller of its launch, kept with when it began as it was started and signalled only while its pid is still that process, by the one reading a process is kept by (AgentsToolsRunProcessesBegan): the line of the list holds that comparison with the signal' \
+		'sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.include|1|kill -TERM "$spawnPid" 2>/dev/null ; AgentsToolsSpawnProxyHelperEnd "$tailBegan"|@waited-on' \
+		'sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.include|1|kill -TERM "$spawnPid"|@probed' \
+		'sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.include|1|kill -KILL "$spawnPid"|@probed' \
 		'sh-lib/manager/AgentsTools.ManagerCheck.include|1|kill -TERM $endFound|the polite end of a check past its bound, at once, to what AgentsToolsRunGroupLeft gave at that moment: the check while it is still the process that began when it was started, and every process it started that stayed in its group, each by its own pid, never the group by its number' \
 		'sh-lib/manager/AgentsTools.ManagerCheck.include|1|kill -KILL $endLeft|the hard end of a check past its bound, two seconds after the polite one, at once, to what AgentsToolsRunGroupLeft gave at that moment: of the processes signalled, those that are still the processes they were, each kept with when it began, and what those started since, each by its own pid' \
 		'sh-lib/manager/AgentsTools.ManagerRunActivity.include|1|kill -TERM "$hostPid"|@probed' \
@@ -497,24 +540,27 @@ rigToolingList(){
 		'sh-lib/slack/AgentsTools.MemberCommsSlackPresence.include|1|pkill -TERM -f "$presenceMatch"|a sweep by the command line of the tooling'"'"'s own presence holder for one key, its script and that key: no pid is kept, and whatever else carries both on its command line is reached too' \
 		'sh-lib/slack/AgentsTools.MemberCommsSlackPresence.include|1|pkill -USR1 -f "$presenceMatch"|a sweep by the command line of the tooling'"'"'s own presence holder for one key, its script and that key: no pid is kept, and whatever else carries both on its command line is reached too' \
 		'sh-lib/slack/AgentsTools.MemberCommsSlackSocket.include|1|pkill -TERM -f "$socketMatch"|a sweep by the command line of the tooling'"'"'s own socket receiver for one app: no pid is kept, and whatever else carries that on its command line is reached too' \
-		'sh-lib/slack/AgentsTools.CommsSlack.include|2|kill -TERM "$boundPid" 2> /dev/null|@probed' \
-		'sh-lib/slack/AgentsTools.CommsSlack.include|2|kill -KILL "$boundPid" 2> /dev/null|the hard end of the same read, a second after the polite one: a read this shell started and has watched at every turn of its loop since, so the number is its own' \
+		'sh-lib/slack/AgentsTools.CommsSlack.include|1|kill -KILL "$boundSleep"|@uncollected' \
+		'sh-lib/slack/AgentsTools.CommsSlack.include|1|kill -TERM "$boundPid" ;|the read the caller started and still waits on: the probe at the head of this turn of the watch found it, and the caller collects it only once it has ended' \
+		'sh-lib/slack/AgentsTools.CommsSlack.include|1|kill -KILL "$boundPid"|the hard end of the same read, a second after the polite one, only while the caller has not ended this watch, which it does only after collecting the read' \
+		'sh-lib/slack/AgentsTools.CommsSlack.include|1|kill -TERM "$boundWatch"|@own-watch' \
 		'sh-lib/session/AgentsTools.SessionControlDeath.include|1|kill -TERM -- "-$postPid"|@probed' \
 		'sh-lib/session/AgentsTools.SessionControlDeath.include|1|kill -KILL -- "-$postPid"|@probed' \
 		'sh-lib/session/AgentsTools.SessionControlRequest.include|1|= "$wakeLine" ] && kill -USR1 "$wakePid"|the wake of a control thread, which holds USR1 and ends nothing on it: the pid its pid file names, kept there with when it began by one rename, and signalled only while that pid is still the process that began then (AgentsToolsRunProcessesBegan): the line of the list holds that comparison with the signal; before it the command line of that process is read as the thread of that session, never a call of one tick, and its file of what it takes names the kind, which a thread empties before its shell is replaced' \
-		'sh-lib/board/AgentsTools.BoardHousekeeping.include|1|kill -TERM -- "-$leftoverPid" 2> /dev/null|@file-start' \
+		'sh-lib/harness/AgentsHarnessToolsBash.include|1|kill -TERM -- "-$leftoverPid" 2> /dev/null|@file-start' \
 		'sh-lib/comms/AgentsTools.CommsCache.include|1|kill -USR1 "$wantPid" 2> /dev/null|@file-start' \
 		'sh-lib/harness/AgentsHarnessToolsBash.include|2|kill $( jobs -p ) 2>/dev/null ; exit 0'"'"' TERM|@uncollected' \
 		'sh-lib/harness/AgentsHarnessMcpClient.sh|1|kill $( jobs -p ) 2>/dev/null ; exit 0'"'"' TERM|@uncollected' \
 		'sh-lib/harness/AgentsHarnessHooks.sh|1|kill "$watchSleep" 2>/dev/null ; exit 0'"'"' TERM|@waited-on' \
 		'sh-lib/mcp/AgentsTools.InternMcpRequest.include|1|kill "$watchSleep" 2>/dev/null ; exit 0'"'"' TERM|@waited-on' \
-		'sh-lib/board/AgentsTools.BoardHousekeeping.include|1|kill -TERM "$leftoverPid" 2> /dev/null|the pid of the same leftover, after its group was signalled: kept beside it with when it began (AgentsToolsRunProcessesBegan), and signalled only while it is still that process' \
-		'sh-lib/board/AgentsTools.BoardHousekeeping.include|1|kill -KILL -- "-$leftoverPid" 2> /dev/null|the hard end of the same leftover, two seconds after the polite one: the pid is signalled at once, only while it is still the process that began when the Bash tool started it, kept beside it (AgentsToolsRunProcessesBegan), and a file that holds no start is not signalled by the number alone' \
-		'sh-lib/board/AgentsTools.BoardHousekeeping.include|1|kill -KILL "$leftoverPid" 2> /dev/null|the hard end of that same pid, after its group: the number kept beside the process it began as, signalled at once' \
+		'sh-lib/harness/AgentsHarnessToolsBash.include|1|kill -TERM "$leftoverPid" 2> /dev/null|the pid of the same leftover, after its group was signalled: kept beside it with when it began (AgentsToolsRunProcessesBegan), and signalled only while it is still that process' \
+		'sh-lib/harness/AgentsHarnessToolsBash.include|1|kill -KILL -- "-$leftoverPid" 2> /dev/null|the hard end of the same leftover, two seconds after the polite one: the pid is signalled at once, only while it is still the process that began when the Bash tool started it, kept beside it (AgentsToolsRunProcessesBegan), and a file that holds no start is not signalled by the number alone' \
+		'sh-lib/harness/AgentsHarnessToolsBash.include|1|kill -KILL "$leftoverPid" 2> /dev/null|the hard end of that same pid, after its group: the number kept beside the process it began as, signalled at once' \
 		'sh-lib/session/AgentsTools.SessionControlRequest.include|1|kill -TERM -- "-$carryPid"|@probed' \
 		'sh-lib/session/AgentsTools.SessionControlRequest.include|1|kill -KILL -- "-$carryPid"|@probed' \
 		'sh-lib/harness/AgentsHarnessAccess.include|1|kill -TERM "$reapPid"|the one cleanup of the harness: a pid record stands in its scratch only while the process it names is in flight, and is removed as that process is waited for' \
-		'sh-lib/harness/AgentsHarnessToolsBash.include|1|= "$harnessRunBegan" ] && kill -TERM "$harnessRunPid"|@still-itself' \
+		'sh-lib/harness/AgentsHarnessToolsBash.include|1|kill -TERM "$1" 2> /dev/null|@walk-now' \
+		'sh-lib/harness/AgentsHarnessToolsBash.include|1|kill -TERM -- -"$repSendPid"|@probed' \
 		'sh-lib/harness/AgentsHarnessToolsBash.include|2|kill -TERM "$harnessWatchPid"|@own-watch' \
 		'sh-lib/harness/AgentsHarnessToolsBash.include|1|= "$harnessRunBegan" ] && kill -TERM -- "-$harnessRunPid"|@still-itself' \
 		'sh-lib/harness/AgentsHarnessToolsBash.include|1|= "$processBegan" ] && processMine=1 && { kill -TERM -"$processPid" 2>/dev/null|@file-start' \
@@ -524,13 +570,13 @@ rigToolingList(){
 		'sh-lib/harness/AgentsHarnessWait.include|1|kill -TERM "$afterPid"|after a wait, to the processes read at that moment by the one rule a run is recognised by: no pid is kept across the wait' \
 		'sh-lib/harness/AgentsHarnessSpawn.include|1|kill -TERM "$stopPid"|@walk-now' \
 		'sh-lib/harness/AgentsHarnessSpawn.include|1|kill -KILL "$stopPid"|@walk-now' \
-		'sh-lib/session/AgentsTools.ToolTask.include|2|kill -USR1 "$callSelf"|@self' \
+		'sh-lib/session/AgentsTools.ToolTask.include|3|kill -USR1 "$callSelf"|@self' \
 		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s TERM $$|@self' \
 		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s INT $$|@self' \
 		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s HUP $$|@self' \
 		'sh-lib/session/AgentsTools.ToolTask.include|1|kill -TERM -- "-$callTimer"|NOT SAFE, LEFT: the timer started a moment before by this very shell, with no start kept beside its pid or its group to recheck' \
 		'sh-lib/session/AgentsTools.ToolTask.include|1|kill -TERM -- "-$callMessenger"|NOT SAFE, LEFT: the messenger started a moment before by this very shell, with no start kept beside its pid or its group to recheck' \
-		'sh-lib/session/AgentsTools.ToolTask.include|1|kill -TERM "$callTimer" "$callMessenger"|NOT SAFE, LEFT: the fallback plain-pid end of the same two, for a shell with no real process group, the same gap as the group kill just above' \
+		'sh-lib/session/AgentsTools.ToolTask.include|1|kill -TERM "$callTimer" ${callMessenger:+"$callMessenger"} ${callGrace:+"$callGrace"}|NOT SAFE, LEFT: the fallback plain-pid end of the same two and of the grace timer, for a shell with no real process group, the same gap as the group kill just above; the grace timer is disowned, so its number may already be given again' \
 		'sh-lib/session/AgentsTools.ToolTask.include|3|kill -TERM -- "-$callPid"|NOT SAFE, LEFT: the task own pid, signalled with no start kept beside it to recheck' \
 		'sh-lib/session/AgentsTools.ToolTask.include|3|kill -TERM "$callPid" 2|NOT SAFE, LEFT: the fallback plain-pid form of the same end, for a shell with no real process group, the same gap' \
 		'sh-lib/session/AgentsTools.ToolTask.include|2|kill -KILL -- "-$callPid"|NOT SAFE, LEFT: the hard end of the same task, with no start kept beside its pid to recheck' \
@@ -544,7 +590,11 @@ rigToolingList(){
 		'sh-lib/member/AgentsTools.Incoming.include|1|kill -TERM -- "-$syncPid"|@probed' \
 		'sh-lib/member/AgentsTools.Incoming.include|1|kill -TERM "$syncPid"|@probed' \
 		'sh-lib/supervise/AgentsTools.SuperviseClose.include|1|kill -TERM "$closePid"|the pid a run keeps in its `<pid> <start>` file under spawned/, signalled on the one branch where AgentsToolsRunProcessesBegan, read three lines above, gave the start the file holds; a file with no start, or a start that differs, takes another branch and sends nothing' \
+		'sh-lib/supervise/AgentsTools.SuperviseClose.include|1|kill -TERM "$closeLivePid"|the pid of a session control thread, read in the statement before from AgentsToolsSessionControlLive, which names it only while its pid file and the process give the same start' \
 		'sh-lib/supervise/AgentsTools.SuperviseClose.include|1|kill -KILL "$closePid"|the harder signal of the same branch, one pass later: the note beside the pid file names that very pid and began moment, read in the same pass by AgentsSessionRigTermNoteInto, which says `same` only for the run the pid file and the process both give; a note naming another process is removed and takes this branch with it' \
+		'sh-lib/schedule/AgentsTools.ScheduleThread.include|1|kill -TERM "${askHolder%% *}"|the schedule thread that holds `thread.lock`, kept there as `<pid> <start>`, signalled only when AgentsToolsThreadLockHolderLives, read three lines above, found that pid still the process that began then and its code had changed since' \
+		'sh-lib/member/AgentsTools.RetestQueue.include|1|kill -TERM -- "-$endRunPid"|the runner tree of a drain, by the pid its lock record keeps with when it began, signalled only where AgentsToolsRetestProcess gives that same start in the statement before' \
+		'sh-lib/member/AgentsTools.RetestQueue.include|1|kill -TERM "$endRunPid"|the same pid of the same statement, signalled alone only where its group is refused' \
 		'sh-scripts/DistroAgentsDispatcher.fn.sh|1|kill -TERM "${stopHolder%% *}"|the schedule thread that holds `thread.lock`, kept there as `<pid> <start>` by one write as it took the lock, and signalled only when AgentsToolsThreadLockHolderLives, in the statement before, found that pid still the process that began then (AgentsToolsRunProcessesBegan); its other answers, gone or alive with no start to compare, send nothing'
 }
 ## THE READER. A signal is the word of a command that sends one, where it stands as a command: first of its line,

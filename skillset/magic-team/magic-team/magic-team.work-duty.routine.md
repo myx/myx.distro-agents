@@ -33,7 +33,7 @@ The Opening steps of its session kind run first. Then:
 
 # Steps
 
-1. **work-the-input**: set each recurring duty on your `CheckList` to pending, and mark each done as this cycle finishes it. The scan is the file your variables name as `scan-result`, and the tooling keeps it current. Read its first two hundred lines with `Read` at the start of each cycle. Work it as your duty instructions (your `.armed.md`) say.
+1. **work-the-input**: set each recurring duty on your `CheckList` to pending, and mark each done as this cycle finishes it. The input of every cycle carries the scan whole, taken for that cycle. It is part of your dispatch: work from it. The file your variables name as `scan-result` holds the same report, for reading on by line range where the input says the scan was cut. Work it as your duty instructions (your `.armed.md`) say.
    Each inbox item a cycle works ends trashed with `--trash-inbox-item`, or marked processed where the record must stay. An inquiry leaves the inbox by being answered, placed on a board item that names it, or trashed. An inquiry is placed on a board item by naming its file name in that item's `references`, and the item's close answers its asker. An inquiry routed on to another member is marked with `--reason`, the reason in one line. `--mark-inbox-processed` refuses an inquiry that has no answer on record, no board item naming it and no `--reason`. An item kept instead states its reason, and a stale item is closed. An inquiry still worked is the exception: its work goes on a board item that names it, and it is marked.
    Before an inbox item is trashed, read every board item it names as a placement target, and confirm each placement is there. The inquiry does not close on the answer's own words. Then check that the item's own rules still hold over the list it now carries. A rule that counts, totals or cross-refers to that list is re-read with it.
 2. **decide-inline**: for each item, decide inline which it is, and move on. Work it at once in this session. Or, for anything larger, prepare its brief, record it and spawn a sub-task (the Agent tool). The sub-task reuses this session's cached prefix, so its first round is cheap.
@@ -50,6 +50,11 @@ None.
 # Routine's local rules
 
 - Work the input before you wait; never wait with input unworked.
+- **A cycle drains its input and writes the team state, then rewinds.** Each inquiry leaves the inbox, each message is worked, and each item the cycle touched has its true state on the board.
+- A cycle is a reasonable piece of work, never the whole backlog. When a tool result ends with `CYCLE-LONG`, finish the step in hand and write your state line.
+- End the cycle with the idle wait, giving `checklist_pending_count` the count of the list items you leave open. Those items come back as the next cycle's input, so nothing is lost by ending.
+- Only the team state and your `CheckList` pass to the next cycle. What a cycle learned and did not write is gone.
+- A cycle that changed nothing posts nothing and writes no state line. The next cycle reads the store, never a note that nothing happened.
 - Every answer a duty gives follows these four rules:
   - **check-what-a-person-said**: a claim about what a person said is checked by searching that person's own messages first. A report of what was said is never the evidence.
   - **stop-on-a-two-system-word**: a word naming two systems is read from the thread and the records first. Where both readings stay open and differ in effect, act on the one that harms nothing, name both, and ask.

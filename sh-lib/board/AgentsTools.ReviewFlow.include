@@ -498,8 +498,28 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 	return 0
 }
 
+## What an open ask says, for a scan row: its addressee, the item it is filed on (`-` where none) and the first 200 bytes of its question, tab-separated, from the
+## record of the ask (the file name the pending-replies registry keys it by). Nothing printed where the record is not in the open store.
+AgentsPendingAskDetail(){ ## the ask record's file name
+	[ -f "$MMDAPP/.local/agents/pending/$1" ] || return 0
+	LC_ALL=C awk '
+		NR == 1 && $0 == "---" { inFront = 1 ; next ; }
+		inFront && $0 == "---" { inFront = 0 ; next ; }
+		inFront && index( $0, "address-to: " ) == 1 { askTo = substr( $0, 13 ) ; next ; }
+		inFront && index( $0, "item: " ) == 1 { askItem = substr( $0, 7 ) ; next ; }
+		inFront { next ; }
+		$0 == "# Question asked" { inQuestion = 1 ; next ; }
+		inQuestion && length( askText ) < 300 { askText = askText " " $0 ; }
+		END {
+			gsub( /[ \t\r]+/, " ", askText ) ; sub( /^ /, "", askText ) ;
+			if ( length( askText ) > 200 ) { askText = substr( askText, 1, 200 ) ; sub( /[\300-\377][\200-\277]*$/, "", askText ) ; }
+			printf "%s\t%s\t%s\n", ( askTo == "" ? "-" : askTo ), ( askItem == "" ? "-" : askItem ), askText ;
+		}' "$MMDAPP/.local/agents/pending/$1"
+}
+
 ## Review items addressed to a routine (`review-by: <name>.routine`, or its full
 ## `<member>.<name>.routine`), one `- <item> [review-by: <value>]` line each, or `(none)`.
+## A third argument `handback` adds ` | <the handback line of the item's Decisions, its first 300 bytes>` to the row of an item that has one, so the row is enough to act on.
 ## With a member named, the items that are that member's to review are listed too (S24.7): one whose
 ## `review-by` names it, and one that names no reviewer whose parent no longer runs. A live parent
 ## keeps its item, and the person's items and another routine's stay as they were. The items' own fields are read
@@ -508,7 +528,7 @@ AgentsReviewItemsForRoutine(){ ## routine short name, e.g. advance; the member w
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 	type AgentsToolsBoardActiveRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardActiveItems.include"
-	local rfState rfName rfRead rfRecheck rfLast rfCondition rfRows="" rfBy rfMine rfSpawn rfRecord rfParent rfMember rfLive=" " rfGone=" " rfCount=0
+	local rfState rfName rfRead rfRecheck rfLast rfCondition rfRows="" rfBy rfMine rfSpawn rfRecord rfParent rfMember rfLive=" " rfGone=" " rfCount=0 rfHand
 	AgentsToolsBoardActiveRowsInto rfRows || { echo "⛔ ERROR: ${MDSC_CMD:-review}: the review items could not be read" >&2 ; return 1 ; }
 	## Read on descriptor 3: the route probe below runs commands that must not take the rows from stdin.
 	while IFS=$'\x1c' read -r rfState rfName rfRead rfRecheck rfLast rfCondition rfBy rfSpawn rfParent <&3 ; do
@@ -562,10 +582,16 @@ AgentsReviewItemsForRoutine(){ ## routine short name, e.g. advance; the member w
 			esac
 		fi
 		[ "$rfMine" = yes ] || continue
+		rfHand=""
+		if [ "${3:-}" = handback ] ; then
+			type AgentsToolsDecisionsLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			rfHand="$( AgentsToolsDecisionsLines "$MDAT_DATA_ROOT/board/review/$rfName.md" 100000 | LC_ALL=C awk 'index( $0, " handback: " ) > 0 { sub( /^- /, "" ) ; print ; exit ; }' )"
+			[ -z "$rfHand" ] || rfHand=" | $( AgentsToolsDecisionsOneLine "$rfHand" 300 )"
+		fi
 		if [ -n "$rfBy" ] ; then
-			printf -- '- %s [review-by: %s]\n' "$rfName" "$rfBy"
+			printf -- '- %s [review-by: %s]%s\n' "$rfName" "$rfBy" "$rfHand"
 		else
-			printf -- '- %s [no review-by, parent gone]\n' "$rfName"
+			printf -- '- %s [no review-by, parent gone]%s\n' "$rfName" "$rfHand"
 		fi
 		rfCount=$(( rfCount + 1 ))
 	done 3<<< "$rfRows"
@@ -581,7 +607,9 @@ AgentsPendingAsksForRoutine(){ ## routine short name, e.g. permission-escalation
 	local paRoot="${2:-${MMDAPP:-}}" paFile paLine paStatus paTo paKind paAt paRows=""
 	paRoot="${paRoot%/}"
 	[ -n "$paRoot" ] && [ -d "$paRoot/.local/agents/pending" ] || return 0
-	for paFile in "$paRoot/.local/agents/pending"/*.md ; do
+	## The open records of that workspace, from the kept keys of its store.
+	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+	while IFS= read -r paFile ; do
 		[ -f "$paFile" ] || continue
 		paStatus="" ; paTo="" ; paKind="" ; paAt=""
 		while IFS= read -r paLine ; do
@@ -600,7 +628,7 @@ AgentsPendingAsksForRoutine(){ ## routine short name, e.g. permission-escalation
 		esac
 		paFile="${paFile##*/}"
 		paRows="$paRows${paFile%.md}"$'\t'"${paKind:-question}"$'\t'"$paTo"$'\t'"$paAt"$'\n'
-	done
+	done < <( MMDAPP="$paRoot" AgentsToolsPendingKeys files 'status: reply-pending' )
 	[ -n "$paRows" ] || return 0
 	## The epoch by the one ISO reader (LocalIsoToEpoch.awk); `asked-at` is `YYYY-MM-DD HH:MM +HHMM`.
 	LC_ALL=C paste <( printf '%s' "$paRows" | LC_ALL=C awk -F'\t' '

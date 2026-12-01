@@ -434,7 +434,7 @@ echo "📘 syntax: DistroAgentsSession.fn.sh --update-routine-state [--team-memb
 echo "📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-push [--team-member <team-member>] [<name>]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-rewind [--team-member <team-member>] [<name>] [--from-stdin]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --executor-checkpoint-exit [--team-member <team-member>]" >&2
-echo "📘 syntax: DistroAgentsSession.fn.sh --idle-wait [--team-member <team-member>] [--wait-timeout <seconds>]" >&2
+echo "📘 syntax: DistroAgentsSession.fn.sh --idle-wait [--team-member <team-member>] [--wait-timeout <seconds>] [--checklist-pending-count <n>]" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --session-floor-remove [--team-member <team-member>] <seconds>" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --set-session-topic [--team-member <team-member>] <text...>" >&2
 echo "📘 syntax: DistroAgentsSession.fn.sh --set-session-chapter [--team-member <team-member>] <text...>" >&2

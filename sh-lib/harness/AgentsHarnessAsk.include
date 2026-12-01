@@ -752,6 +752,8 @@ AgentsHarnessAsk(){
 	askTs="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' | head -1 )"
 	askThreadTs="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' | head -1 )"
 	askAddressees="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n 's/^SENT_MESSAGE_ADDRESSEES=//p' | head -1 )"
+	## THE IDENTITY THAT REALLY POSTED IT is the record's, its emoji's and every later read's: a send swaps from the bot to the member's own account where the bot cannot reach the conversation, and then the post is not the bot's. A send that reports none leaves the identity as asked.
+	case "$( printf '%s\n' "$askSent" | LC_ALL=C sed -n 's/^SENT_MESSAGE_IDENTITY=//p' | head -1 )" in bot) toolAsBot="true" ;; user) toolAsBot="false" ;; esac
 	local askAccountIds="$askAddressees" askClickers="" askClickId=""
 	## A member with no account of its own is asked by its name and answers under the team's
 	## account: its name stands among the accounts that answer, and every reader of the answer

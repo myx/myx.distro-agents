@@ -111,7 +111,7 @@ AgentsCommsTransferCursorSet(){ ## the source key, the id
 AgentsCommsTransferSlack(){ ## member
 	local passMember="${1:-}" passDir passList passPointer passMark="" passId="" passStore passLine passKey
 	local passSource passPath passMoved="false" passFile passMonth passRows passKind passEvent passMessage passChannel passStamp passRoot passAuthor passText
-	local passName passWork passItemRc=0 passSeed passCursor passAt passMax passLines
+	local passName passWork passItemRc=0 passSeed passCursor passAt passMax passLines passTeam=""
 	case "$passMember" in ''|-*|*[!A-Za-z0-9._-]*) echo "⛔ ERROR: the transfer takes one member name, got: $passMember" >&2 ; set +e ; return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: the transfer needs a workspace" >&2 ; set +e ; return 1 ; }
 	passStore="$MMDAPP/.local/cache/comms/slack"
@@ -164,11 +164,16 @@ AgentsCommsTransferSlack(){ ## member
 		passKey="${passPath##*/}"
 		passCursor="$( AgentsCommsTransferCursor "$passKey" )" || continue
 		passMoved="true"
+		## THE TEAM'S OWN POSTS ARE NO WORK FOR A READER (the wait's test): the accounts the tooling posts as, the human-owner's apart, are read once a pass.
+		if [ -z "$passTeam" ] ; then
+			type AgentsSlackIdentityOwnIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || { set +e ; return 1 ; }
+			passTeam=" $( AgentsSlackIdentityOwnIds | LC_ALL=C grep -v -x -F -- "$( AgentsSlackIdentityId human-owner )" | LC_ALL=C tr '\n' ' ' ) "
+		fi
 		for passFile in "$passPath"/[0-9][0-9][0-9][0-9][0-9][0-9]/events.txt ; do
 			[ -f "$passFile" ] || continue
 			passMonth="${passFile%/events.txt}" ; passMonth="${passMonth##*/}"
 			[ "$passMonth" \< "${passCursor:0:6}" ] && continue
-			passRows="$( LC_ALL=C awk -v pointer="$passCursor" -v myId="$passId" \
+			passRows="$( LC_ALL=C awk -v pointer="$passCursor" -v myId="$passId" -v teamIds="$passTeam" \
 				-v target="$( LC_ALL=C awk 'NF == 4 && $1 ~ /^slack-/ { print $2 ; exit ; }' "$passPath/.state.txt" 2> /dev/null )" \
 				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsTransferEvents.awk" "$passFile" 2> /dev/null )" \
 				|| { echo "⛔ ERROR: the transfer could not read $passFile" >&2 ; set +e ; return 1 ; }

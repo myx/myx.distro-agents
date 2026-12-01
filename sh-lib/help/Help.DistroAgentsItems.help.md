@@ -178,6 +178,9 @@
 			comma-separated, go to the coordinator as one inquiry. A member is written to directly only by the coordinator, as
 			the librarian or a domain owner (keeper-*, partner-*, client-*), or as the reply to its inquiry of the last day;
 			any other goes to the coordinator, and the call says so.
+			Where the addressee is a member the schedule starts no duty for, the item is filed as routed and the call says so in a line: a member on
+			vacation is disabled in this workspace and its domain is not worked here; a member that is not standing (a partner or client) is tasked or
+			invited when needed, and from the coordinator the line names how it is started for the item.
 			Files an inquiry into another member's inbox: a question that needs an answer, or
 			a piece of work handed over. `--reply` asks for a note with the outcome.
 

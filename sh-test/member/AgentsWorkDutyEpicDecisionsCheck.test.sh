@@ -95,7 +95,7 @@ rigCoord="$( rigScan magic-coordinator )"
 rigKeeper="$( rigScan keeper-rig )"
 rigOther="$( rigScan keeper-other )"
 [ -n "$rigCoord" ] && [ -n "$rigOther" ] || rigRefuse "a scan of the rig printed nothing"
-rigAssert "control: keeper-other's scan ran, its Slack section printed" "$( printf '%s\n' "$rigOther" | LC_ALL=C grep -c '^## Slack: tagged to keeper-other' || : )" 1
+rigAssert "control: keeper-other's scan ran, its Slack section printed" "$( printf '%s\n' "$rigOther" | LC_ALL=C grep -c '^## Slack: addressed to keeper-other' || : )" 1
 rigCoordSection="$( rigSection "$rigCoord" )"
 rigKeeperSection="$( rigSection "$rigKeeper" )"
 rigAssert "the coordinator sees A, B and D, by references:, spawned-by: and epic:, and not C of the backlog" \

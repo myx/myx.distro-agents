@@ -1100,6 +1100,7 @@ AgentsToolsEscalationRecord(){ ## request id
 ## asks reads it first, by a mark in the pending store taken with no clobber; it names the asks open in the thread and is addressed to the reply's author.
 AgentsToolsEscalationWhichAsk(){ ## record file, channel, thread root, "<reply ts> <author>" lines
 	local whichStore="$MMDAPP/.local/agents/pending" whichLine whichTs whichWho whichMark whichTags="" whichFile whichKey whichStatus whichTag whichChannel
+	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 	while IFS= read -r whichFile ; do
 		[ -f "$whichFile" ] || continue
 		whichStatus="" whichTag="" whichChannel=""
@@ -1113,7 +1114,7 @@ AgentsToolsEscalationWhichAsk(){ ## record file, channel, thread root, "<reply t
 		done < "$whichFile"
 		[ "$whichStatus" = reply-pending ] && [ "$whichChannel" = "$2" ] && [ -n "$whichTag" ] || continue
 		whichTags="$whichTags${whichTags:+, }$whichTag"
-	done < <( LC_ALL=C grep -l -x -F --include='*.md' "thread-ts: $3" "$whichStore"/*.md 2> /dev/null )
+	done < <( AgentsToolsPendingKeys files "thread-ts: $3" )
 	[ -n "$whichTags" ] || return 0
 	while read -r whichTs whichWho ; do
 		[ -n "$whichTs" ] && [ -n "$whichWho" ] || continue

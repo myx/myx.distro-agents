@@ -15,7 +15,8 @@ rigAskFinish(){ ## guard seconds; prints yes when the ask ended on its own
 	local finishLeft="$1"
 	while kill -0 "$rigAskPid" 2>/dev/null && [ "$finishLeft" -gt 0 ] ; do sleep 1 ; finishLeft=$(( finishLeft - 1 )) ; done
 	if kill -0 "$rigAskPid" 2>/dev/null ; then
-		{ kill -TERM -- "-$rigAskPid" ; sleep 1 ; kill -KILL -- "-$rigAskPid" ; wait "$rigAskPid" ; } 2>/dev/null
+		## Its whole tree first, read at once: the tool body and its wait run in subshells of the ask, which a TERM to the ask alone leaves running.
+		{ rigProcSignalWithChildren KILL "$rigAskPid" ; kill -TERM -- "-$rigAskPid" ; sleep 1 ; kill -KILL -- "-$rigAskPid" ; wait "$rigAskPid" ; } 2>/dev/null
 		printf 'no'
 		return 0
 	fi
@@ -52,6 +53,8 @@ rigAskMember(){ ## session id, refusal id, addressee member
 	set -m
 	rigTool "$1" RequestPermission "{\"to\":\"magic-team\",\"question\":\"May this task write the refused file?\",\"address_to\":\"$3\",\"refusal_id\":\"$2\",\"reason\":\"the task report goes there\",\"task_ref\":\"dispatch-rig\"}" &
 	rigAskPid=$!
+	rigProcNote "$rigAskPid"
+	rigAskAll="$rigAskAll $rigAskPid"
 	set +m
 	## A bound on a loaded machine, left the moment the record is there.
 	local waitLeft=120
@@ -278,6 +281,8 @@ rigAskRoutine(){ ## session id, refusal id, question
 	set -m
 	rigTool "$1" RequestPermission "{\"to\":\"permission-escalation.routine\",\"question\":\"$3\",\"refusal_id\":\"$2\",\"reason\":\"the task report goes there\",\"task_ref\":\"dispatch-rig\"}" &
 	rigAskPid=$!
+	rigProcNote "$rigAskPid"
+	rigAskAll="$rigAskAll $rigAskPid"
 	set +m
 	## A bound on a loaded machine, left the moment the record is there.
 	local waitLeft=120

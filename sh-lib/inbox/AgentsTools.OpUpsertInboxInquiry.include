@@ -272,6 +272,26 @@
 		}
 		[ -z "$inquiryMerged" ] || rm -f "$inquiryMerged"
 		[ -z "$inquiryMerged" ] || echo "# $MDSC_CMD --upsert-inbox-inquiry: appended to $inquirySame in $1's inbox, the open inquiry from $inquiryFrom on the same subject, instead of a second item $inquiryFiledName." >&2
+		## AN ADDRESSEE THE SCHEDULE STARTS NO DUTY FOR IS SAID TO THE SENDER, the filing standing where it was routed: a member on vacation is disabled in this workspace, and one that is not standing is tasked when needed.
+		type AgentsToolsScheduleMemberFlag > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+		type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+		local inquiryAway="" inquiryDir="" inquiryTooling=""
+		if [ -n "$( AgentsToolsScheduleMemberFlag vacation "$1" "$( date +%s )" )" ] ; then
+			inquiryAway=vacation
+		else
+			inquiryDir="$( AgentsToolsTeamMemberDirectory "$1" 2> /dev/null )" || inquiryDir=""
+			AgentsToolsScheduleStanding "$1" "$inquiryDir" || inquiryAway=standing
+		fi
+		case "$inquiryAway:$inquiryFrom" in
+			vacation:magic-coordinator) echo "# $MDSC_CMD --upsert-inbox-inquiry: $1 is disabled in this workspace (flagged on vacation) and is not started, so ${2:-the inquiry} is filed and stands unread. Its domain is not worked here: pass the finding to the place that works that domain." >&2 ;;
+			vacation:*)
+				echo "# $MDSC_CMD --upsert-inbox-inquiry: $1 is disabled in this workspace (flagged on vacation), so its domain is not worked here: ${2:-the inquiry} is filed and nobody here will work it. Do not queue further work for $1 and do not ask for access to do its work yourself." >&2
+				inquiryTooling="$( AgentsToolsScheduleToolingRequests )"
+				echo "# $MDSC_CMD --upsert-inbox-inquiry: Where the finding matters, tell magic-coordinator once, naming ${2:-the inquiry}; it passes the finding to the place that works that domain.${inquiryTooling:+ A request to improve the tooling, or a hint of a problem in it: $inquiryTooling.} A problem the team lives with: record it once as a warning-* board item through magic-coordinator." >&2
+			;;
+			standing:magic-coordinator) echo "# $MDSC_CMD --upsert-inbox-inquiry: $1 runs no standing duty here, so it is not started by the schedule and ${2:-the inquiry} stands unread. Start it for this inquiry with the team Agent tool (spawn-one-dispatch)." >&2 ;;
+			standing:*) echo "# $MDSC_CMD --upsert-inbox-inquiry: $1 runs no standing duty here (a partner or client is tasked or invited when needed), so ${2:-the inquiry} stands unread until that member is started. Work that needs an answer now goes to magic-coordinator, naming ${2:-the inquiry}: it starts that member for it." >&2 ;;
+		esac
 		## THE FILED COMMENT IS RECORDED WHERE THE NEXT PASS READS IT, once the inquiry has landed.
 		if [ -n "$inquiryComment" ] ; then
 			mkdir -p "${inquiryCommentNote%/*}" 2> /dev/null

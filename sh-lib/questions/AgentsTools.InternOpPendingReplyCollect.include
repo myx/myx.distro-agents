@@ -45,15 +45,16 @@
 			type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 			AgentsToolsAuthorityRequestsSweep >&2 || :
 		fi
-		## Found by grep over whole header lines, so a pass costs one scan however the store grows.
+		## Found by whole header lines in the kept keys of the store, so a pass reads no record it does not take.
+		type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 		if [ -n "$collectId" ] ; then
 			[ ! -f "$collectStore/$collectId.md" ] || collectFiles=( "$collectStore/$collectId.md" )
 		elif [ -n "$collectSession" ] ; then
 			while IFS= read -r collectFile ; do collectFiles+=( "$collectFile" ) ; done \
-				< <( LC_ALL=C grep -l -x -F "session-id: $collectSession" "$collectStore"/*.md 2>/dev/null )
+				< <( AgentsToolsPendingKeys files "session-id: $collectSession" )
 		else
 			while IFS= read -r collectFile ; do collectFiles+=( "$collectFile" ) ; done \
-				< <( LC_ALL=C grep -l -x -F "collect: ended" "$collectStore"/*.md 2>/dev/null )
+				< <( AgentsToolsPendingKeys files "collect: ended" )
 			## Only a spawn's own close marks its records ended, so an ask from any other session
 			## (a native or console one) was never collected and stayed pending for good. Every
 			## open one asked over MDAT_PENDING_COLLECT_STALE_MINUTES ago (default 120) is
@@ -64,7 +65,7 @@
 			case "$collectStaleMax" in ''|*[!0123456789]*) collectStaleMax=40 ;; esac
 			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 			while IFS= read -r collectFile ; do collectFiles+=( "$collectFile" ) ; done < <(
-				LC_ALL=C grep -l -x -F "status: reply-pending" "$collectStore"/*.md 2>/dev/null \
+				AgentsToolsPendingKeys files "status: reply-pending" \
 					| while IFS= read -r collectFile ; do
 						LC_ALL=C grep -q -x -F "collect: ended" "$collectFile" && continue
 						LC_ALL=C awk -v file="$collectFile" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, "question-ts: " ) == 1 { split( substr( $0, 14 ), part, "." ) ; print part[1] "\t" file ; exit ; }' "$collectFile" 2>/dev/null

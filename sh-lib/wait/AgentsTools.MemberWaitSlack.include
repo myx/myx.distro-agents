@@ -123,6 +123,21 @@ AgentsWaitProbeSlackPerson(){ ## member, target, since, the probe's out file
 	return 0
 }
 
+## A THREAD SLACK REFUSED AS NOT VISIBLE TO THE READING IDENTITY (channel_not_found, not_in_channel or thread_not_found, in the read's own error files): its one plain line
+## goes beside the source's rendering as <rendering>.unseen, which the wait's result says and removes, and rc 0. An empty rendering file only tests: nothing is said.
+## rc 1 where the read failed for another reason. A channel_not_found says what it means: the conversation is of another Slack than the one read, or the identity is not in it.
+AgentsWaitRefusedSay(){ ## the source's rendering file, the reading member, <channel>:<thread>, the identity words, what made the wait read it, what happens next, the read's error files...
+	local saySource="$1" sayMember="$2" sayThread="$3" sayIdentity="$4" sayWhy="$5" sayNext="$6" sayCause="Slack refused it as not visible to that identity"
+	shift 6
+	LC_ALL=C grep -q -E 'channel_not_found|not_in_channel|thread_not_found' "$@" 2> /dev/null || return 1
+	[ -n "$saySource" ] || return 0
+	if LC_ALL=C grep -q 'channel_not_found' "$@" 2> /dev/null ; then
+		type AgentsToolsSlackWhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include" || return 1
+		sayCause="Slack answered channel_not_found: that conversation is of another Slack than the one read ($( AgentsToolsSlackWhere "$sayMember" )), or the identity it was read as is not in it"
+	fi
+	printf '# not visible: thread %s could not be read as %s: %s; it was read for %s, and %s\n' "$sayThread" "$sayIdentity" "$sayCause" "$sayWhy" "$sayNext" >> "$saySource.unseen"
+}
+
 AgentsWaitProbeSlack(){
 	local probeMember="$1" probeTarget="$2" probeSince="$3" probeOut="$4" probeAddressee="$5" probeIncludeOwn="$6" probeRc=0 probeNext=""
 	## Given by the ask probe only: the accounts that asked, whose reaction never answers, and

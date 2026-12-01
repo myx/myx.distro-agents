@@ -37,6 +37,8 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 			esac
 		done
 
+		## THE BYTE BOUND OF A PASS on the incoming messages of the team's section: the oldest that fit, whole; the rest wait for the next pass (AgentsSessionContextImRender.awk).
+		local sweepImBytes=200000
 		local phaseAOutput
 		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		phaseAOutput="$( DistroAgentsTools --intern-op-session-context-scan "$callingMember" \
@@ -152,6 +154,7 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 				if [ "$1" = "team" ] ; then
 					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 					DistroAgentsTools --intern-op-session-context-scan "$callingMember" ${phaseBArgs[@]+"${phaseBArgs[@]}"} --all-types ${commsArgs[@]+"${commsArgs[@]}"} \
+						--im-byte-bound "$sweepImBytes" \
 						--do-inbox-inquiry-active --do-inbox-reflections \
 						--do-inbox-notes --do-inbox-other \
 						--no-board-related \

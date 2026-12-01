@@ -276,7 +276,8 @@ AgentsHarnessProcessLeftoversEnd(){ ## session
 		kill -0 "$leftoverPid" 2> /dev/null && kill -TERM "$leftoverPid" 2> /dev/null || :
 		leftoverTurns=0
 		while [ "$leftoverTurns" -lt 20 ] && kill -0 "$leftoverPid" 2> /dev/null ; do sleep 0.1 ; leftoverTurns=$(( leftoverTurns + 1 )) ; done
-		if [ "$leftoverTurns" -ge 20 ] ; then
+		## The hard end goes only while the pid is still the process kept: one that ended in the two seconds gave its number back.
+		if [ "$leftoverTurns" -ge 20 ] && [ "$( printf '%s\n' "$leftoverPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$leftoverBegan" ] ; then
 			kill -KILL -- "-$leftoverPid" 2> /dev/null || :
 			kill -0 "$leftoverPid" 2> /dev/null && kill -KILL "$leftoverPid" 2> /dev/null || :
 		fi

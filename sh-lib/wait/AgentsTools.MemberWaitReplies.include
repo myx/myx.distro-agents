@@ -65,9 +65,10 @@ AgentsWaitRepliesSide(){ ## side file, key
 AgentsWaitRepliesLook(){ ## member, now (epoch), the post's line, the rendering file, a number for its working files
 	local lookRc=0 lookFail
 	AgentsWaitRepliesLookRead "$@" || lookRc=$?
-	if [ "$lookRc" = "2" ] ; then
-		lookFail="$( printf '%s\n' "$3" | LC_ALL=C awk -v now="$2" '{ print $1 " " $2 " " ( NF >= 3 ? $3 : "-" ) " " ( NF >= 4 ? $4 : "-" ) " " ( NF >= 5 ? $5 : "-" ) " " ( NF >= 6 ? $6 : 0 ) " " ( NF >= 7 ? $7 : "-" ) " " now ; }' )"
-		printf '%s\n' "$lookFail" >> "$4.advance"
+	if [ "$lookRc" = "2" ] || [ "$lookRc" = "6" ] ; then
+		lookFail="$( printf '%s\n' "$3" | LC_ALL=C awk -v now="$2" '{ print $1 " " $2 " " ( NF >= 3 ? $3 : "-" ) " " ( NF >= 4 ? $4 : "-" ) " " ( NF >= 5 ? $5 : "-" ) " " ( NF >= 6 ? $6 : 0 ) " " ( NF >= 7 ? $7 : "-" ) " " now ( $9 == "bot" || $9 == "user" ? " " $9 : "" ) ; }' )"
+		printf '%s\n' "$lookFail$( [ "$lookRc" != "6" ] || printf ' unseen' )" >> "$4.advance"
+		[ "$lookRc" != "6" ] || lookRc=2
 	fi
 	return "$lookRc"
 }
@@ -88,12 +89,15 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	local lookMember="$1" lookNow="$2" lookOut="$4" lookFile="$4.post.$5" lookRc=0
 	local lookWhere lookTs lookAddr lookThreadFloor lookChanFloor lookSibs lookReact lookChecked lookRest
 	local lookChannel lookThread lookActivity lookQuiet lookTtlQuiet lookFrom lookDeliver=1 lookChannelCovered="" lookFound="" lookSide lookNew
-	local lookNewThreadFloor lookNewChanFloor lookNewSibs lookNewReact lookReactions lookSignature lookMentionsOnly lookStart
+	local lookNewThreadFloor lookNewChanFloor lookNewSibs lookNewReact lookReactions lookSignature lookMentionsOnly lookStart lookId=""
 	read -r lookWhere lookTs lookAddr lookThreadFloor lookChanFloor lookSibs lookReact lookChecked lookRest <<< "$3"
 	lookAddr="${lookAddr:--}" ; lookThreadFloor="${lookThreadFloor:--}" ; lookChanFloor="${lookChanFloor:--}"
 	lookSibs="${lookSibs:-0}" ; lookReact="${lookReact:--}" ; lookChecked="${lookChecked:-0}"
 	case "$lookTs" in ''|.*|*.|*.*.*|*[!0-9.]*) return 1 ;; esac
 	case "$lookSibs$lookChecked" in ''|*[!0123456789]*) return 1 ;; esac
+	## After its check time a line may carry the identity the post was made under (`bot` or `user`, the send's own word) and the word `unseen`, set where Slack refused its thread
+	## as not visible: such a post is left alone, read no more. A post made under the bot is read as the bot, whose conversation it is.
+	case " $lookRest " in *" unseen "*) return 1 ;; *" bot "*) lookId="bot" ;; *" user "*) lookId="user" ;; esac
 	case "$lookWhere" in
 		*:*) lookChannel="${lookWhere%:*}" ; lookThread="${lookWhere##*:}" ;;
 		*) return 1 ;;
@@ -143,7 +147,11 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	## Its thread: every reply after the post, or after the last one returned. A post inside another's thread gets only its addressees and mentions.
 	lookFrom="$lookTs"
 	[ "$lookNewThreadFloor" = "-" ] || ! AgentsWaitTsNewer "$lookNewThreadFloor" "$lookFrom" || lookFrom="$lookNewThreadFloor"
-	AgentsWaitReadRendered "$lookMember" "$lookChannel:$lookThread" thread "" "$lookFile.thread" || return 2
+	## A thread refused as not visible is said once in the wait's result and marked on the post's line (rc 6, AgentsWaitRepliesLook).
+	MDAT_WAIT_READ_AS_BOT="$( [ "$lookId" = "bot" ] && printf true )" AgentsWaitReadRendered "$lookMember" "$lookChannel:$lookThread" thread "" "$lookFile.thread" || {
+		AgentsWaitRefusedSay "$lookOut" "$lookMember" "$lookChannel:$lookThread" "$( [ "$lookId" = "bot" ] && printf 'the team bot' || printf "%s's own account and the team bot" "$lookMember" )" "your post $lookTs" "it is not read again" "$lookFile.thread.err" && return 6
+		return 2
+	}
 	## A thread the cache does not hold yet has no rendering: unread, and looked at again next round.
 	[ -f "$lookFile.thread" ] || return 3
 	## The sibling cap is off for a thread read: the awk reads nothing at a cap of 0, and a thread never holds a million.
@@ -176,7 +184,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		## returned, and the conversation is read as empty, so its floor and its siblings stay where they were and its next look reads it
 		## from the same place. Failing the look here threw away replies already read, and left the whole source unread (a run's first
 		## look at a top-level post, whose conversation the comms thread had not pulled yet).
-		if ! AgentsWaitReadRendered "$lookMember" "$lookChannel" conversation "$lookFrom" "$lookFile.chan" ; then
+		if ! MDAT_WAIT_READ_AS_BOT="$( [ "$lookId" = "bot" ] && printf true )" AgentsWaitReadRendered "$lookMember" "$lookChannel" conversation "$lookFrom" "$lookFile.chan" ; then
 			: > "$lookFile.chan"
 		fi
 		## A top-level message is the reply of the LATEST post of the run above it in that conversation, and is returned once: what stands at or after the run's next
@@ -240,7 +248,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		cat "$lookFile.thread.out" "$lookFile.chan.out" >> "$lookOut"
 		[ -z "$lookFound" ] || printf '%s\n' "$lookFound" >> "$lookOut"
 	fi
-	lookNew="$lookWhere $lookTs $lookAddr $lookNewThreadFloor $lookNewChanFloor $lookNewSibs $lookNewReact $lookNow"
+	lookNew="$lookWhere $lookTs $lookAddr $lookNewThreadFloor $lookNewChanFloor $lookNewSibs $lookNewReact $lookNow${lookId:+ $lookId}"
 	printf '%s\n' "$lookNew" >> "$lookOut.advance"
 	return 0
 }

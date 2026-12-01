@@ -25,12 +25,14 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this run resolves: $rigTool"
+## A process this rig signals later is noted with when it began, and is signalled only while its pid is still that process.
+. "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSpawnSecurityTierCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-## Each proxy a case starts keeps its pid in `$rigTmp/pids`, and what it left running, its children first, is ended with the rig.
-trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; [ ! -f "$rigTmp/pids" ] || while IFS= read -r rigLeftPid ; do pkill -P "$rigLeftPid" 2> /dev/null ; kill "$rigLeftPid" 2> /dev/null ; done < "$rigTmp/pids" ; rm -rf -- "$rigTmp"' EXIT
+## Each proxy a case starts notes itself in `$rigTmp/pids` with when it began, and is ended with what it left running, only while it is still that process.
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; [ ! -f "$rigTmp/pids" ] || { rigProcNoteFrom "$rigTmp/pids" ; while read -r rigLeftPid rigLeftBegan ; do rigProcSignalWithChildren TERM "$rigLeftPid" ; done < "$rigTmp/pids" ; } ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 rigSkills="$rigTmp/skills"
 rigHome="$rigTmp/home"
@@ -91,7 +93,7 @@ rigAssert(){ ## what is asserted, got, want
 ## running member joins the session it works in; the proxy has no join flag of its own.rigSpawnOut="" ; rigSpawnRc=0 ; rigCallerSession=""
 rigSpawn(){ ## the proxy's own arguments...
 	: > "$rigScenario/brief"
-	rigSpawnOut="$( ( cd "$rigWs" && sh -c 'echo $$ >> "$1" ; shift ; exec "$@"' sh "$rigTmp/pids" env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" \
+	rigSpawnOut="$( ( cd "$rigWs" && bash -c '. "$1" ; rigProcNoteFile "$2" $$ ; shift 2 ; exec "$@"' rig-proxy "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" "$rigTmp/pids" env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" \
 		MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$rigScenario" \
 		${rigCallerSession:+MDAT_SESSION_ID="$rigCallerSession" MDAT_SESSION_WORKSPACE="$rigWs"} \
 		bash "$rigTool" --intern-op-agent-spawn-proxy rig-member "$@" --dispatch-doc:none --wait --context rig-tier 2>&1 <<< 'RIG-TASK-TEXT' ) )" ; rigSpawnRc=$?

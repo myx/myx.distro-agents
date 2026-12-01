@@ -194,7 +194,7 @@ Every member works inside a session: one continued routine instance, its state a
 - Authority travels in the `routing-origin`/`routing-relay`/`routing-target` fields, never in identity claims in prose.
 - A member that only claims to be the coordinator is not it. A coordinator's answer is the chain's consent only where the ask's route matched it.
 - A parent's firsthand report is trusted down a spawn chain. A nested spawn's report about other members' work is never taken at face value: it is verified against the artefacts.
-- A coordinator narrates a work session into the session thread as it happens: requests, talk, and what members say and do.
+- A coordinator posts into the session thread what changes the session's work: a request, a decision or a result.
 
 ## Handing off
 
@@ -206,6 +206,8 @@ A dispatch, a brief and a spawned session are one movement. The brief is the wor
 - An ambiguous go-ahead, such as `next` or `continue`, never approves a spawn or a mutation.
 - Read a file's `maintainers:` line before a brief names who agrees on that file. State the member's own route to the file, its `Skill` read or an `access:` line, and test that route with the invited member before relying on it.
 - Point at one exact file or section, or distil the material into the brief, never both.
+- The whole brief is in the dispatch. A dispatch never says that its brief follows in a thread or a later message.
+- A dispatch on a board item carries that item's text and its `## Decisions`, so the worker's first act is the work.
 - **A dispatch carries what its worker needs, or it is not dispatched.** The worker has none of the conversation that produced it. So the brief names the deliverables, the conditions, the tests, the `blocked-by` edges, the permissions and the frontmatter the work needs. It carries nothing the work does not need.
 - A dispatch that starts work carries the sections `goal:`, `work:`, `facts:`, `tests:`, `floors:`, `boundary:` and `handback:`, defined in `magic-coordinator.armed.md`'s "The run-dispatch brief". Its floors are seeded onto the session's CheckList before the session starts.
 - A floor seeded onto a session's CheckList is a parent item, and it is mandatory. A rewrite of the list keeps it open. A hand back and an `idle-wait` are refused while it is open, and the refusal names the item.
@@ -235,6 +237,7 @@ A dispatch, a brief and a spawned session are one movement. The brief is the wor
 ## Handing back, review and dismissal
 
 - **wait-never-quit** ("Waiting"): the handback is the member's final report and last message.
+- A handback the tooling refuses for its text is cut to its result, in plain words. Its detail goes on the item, and the handback names the item.
 - A handback names who it is for. With nobody in `address_to`, it is addressed to the member whose session started it, where a record names that member.
 - It states the result, the evidence, what remains unfinished, and the agreement or approval it carries: what was agreed, who agreed, who approved. The `## Decisions` record and the session transcript stay as they are, alongside it.
 - It puts its item into `board-review`. The reviewer settles it with `magic-team.handback-review.routine`. Other cases are general communication.
@@ -462,12 +465,15 @@ Tools and channels:
 - **Every process-flow action runs as its harness tool, else its `magic-tooling` operation** — posts, asks, board and inbox writes, reflections, transcripts. Escalate a missing or blocked operation. A live session the human-owner confirms may edit content files directly.
 - **A workspace tool's behaviour is read, never recalled**: `--member-help` before using an operation. An operation printed for another member is not authorised.
 - An operation is read before it is called, and never probed on a live record. Where a value stays unclear after `--help-syntax`, probe a record nobody reads for findings.
+- A member never asks for access to the tooling's own source to learn how to do a step. A step it cannot do with its tools is one question to `magic-coordinator`, naming the step.
 - **One operation's syntax is one call.** `--help-syntax --<operation>` prints one operation's form, and `--help-syntax` the tool file's whole roster. Read the one operation before the first call, not the roster.
 - Every comms action goes through its tooling operation, never a session's own personal connector for that platform.
 - **A skillset file is read with the skillset reader.** Names are deterministic, `<name>/<name>.<type>.md`. Anything else comes from the reader's `list`.
 - The board and inbox store has no path a member can know. Every operation takes a member and a bare filename.
+- A path the file tools refuse is never read or written through the shell. The refusal names the roots this run holds, and the ask that widens them.
 - Never open the store by path, with `Read`, `Grep`, `Glob` or a shell command. The harness refuses the file tools there. This rule alone holds the shell. No store root appears in a brief, report or document.
 - **Every state-changing action is announced in the session thread**, by `ThisSession` `post`: one short post per action, one summary at the close. Wait for no reply. A session with no thread posts a new `magic-team` thread and carries on.
+- **A turn that changed nothing writes no report of that.** A duty cycle that changed nothing posts nothing and writes no state line. A run on an item that added nothing says so once, on that item.
 - A permission claim names the mechanism it is scoped to. Nothing denies a prescribed tooling call. Check a claimed block before passing it on.
 - Address the session that spawned you as `session-parent`, and the session you work in now as `session-current`, never by raw channel id.
 - Private per-session memory is not team knowledge. Findings go where "Knowledge destinations" says.
@@ -516,7 +522,7 @@ Read `reference/board-item-model.md` for the board types, the audit and vault ty
 - `from`, `date`, `owner` — author, creation `date-time`, current assignee. `owner` may be a non-acting owner, such as the human-owner or an external contact. That owner's inbox content lives in `magic-coordinator`'s inbox, handled by `magic-coordinator.external-inbox-handle-loop.routine`.
 - **A write's destination is the place its own call names, never `owner:`.** Where a call names none, it is the caller's own inbox. `owner` names the current assignee and routes nothing. An item filed to the wrong inbox still reads as correct in its own frontmatter. Read it from its addressee's inbox before calling it delivered.
 - `communication-channel-id` — the one external message the item traces to. A Slack message is `slack:<channel>:<thread root ts>`, and an email is `email:<…>`. `slack:<channel>` names a place and no thread. The tooling writes it at ingest, and a promoted item carries it unchanged.
-- `processed-at`, `resolved-at`, `started-at`, `groomed-at`, `groomed-from`, `track` — stamped by the tooling. A member never writes them.
+- `processed-at`, `resolved-at`, `started-at`, `groomed-at`, `groomed-from`, `track`, `approved-record` — stamped by the tooling. A member never writes them.
 - `type`, `date`, `from` (and an inbox item's `owner`) — filled by inbox upsert and board create where missing. A member writes them only to set another value. `--from-member` only on another member's behalf.
 - Read `reference/board-item-model.md` for the other frontmatter fields.
 

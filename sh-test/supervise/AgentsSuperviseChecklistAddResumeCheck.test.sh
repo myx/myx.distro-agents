@@ -21,7 +21,6 @@ rigRefuse(){
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSuperviseChecklistAddResumeCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-rigPids=""
 rigCleanup(){
 	local cleanOne cleanLeft=30
 	: > "$rigTmp/release"
@@ -30,9 +29,6 @@ rigCleanup(){
 		[ "$cleanOne" = 0 ] || [ "$cleanLeft" -lt 15 ] || { sleep 1 ; cleanLeft=$(( cleanLeft - 1 )) ; continue ; }
 		break
 	done
-	for cleanOne in $rigPids ; do kill -TERM "$cleanOne" 2> /dev/null ; done
-	sleep 0.5
-	for cleanOne in $rigPids ; do kill -KILL "$cleanOne" 2> /dev/null ; done
 	rm -rf -- "$rigTmp"
 }
 trap 'rigCleanup' EXIT

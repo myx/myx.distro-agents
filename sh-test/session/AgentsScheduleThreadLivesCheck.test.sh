@@ -68,6 +68,7 @@ case "$rigAskSaid" in
 	*) rigRefuse "the ask did not start the thread, so nothing below would be measured: $rigAskSaid" ;;
 esac
 rigPid="${rigAskSaid#started }" ; rigPid="${rigPid%% *}"
+rigProcNote "$rigPid"
 rigLeft=150
 while [ "$rigLeft" -gt 0 ] ; do
 	LC_ALL=C grep -q 'the thread runs as pid' "$rigThreadDir/thread.log" 2> /dev/null && break
@@ -94,7 +95,7 @@ rigAssert "its log holds no end line" "$( rigEndLines )" "0"
 rigAssert "its lock names the process it began with, and that process lives" "$( rigThreadPid )" "$rigPid"
 
 echo "-- 3. the control: a thread ended by TERM reads as ended --"
-kill -TERM "$rigPid" 2> /dev/null || :
+rigProcSignal TERM "$rigPid" || :
 rigLeft=150
 while [ "$rigLeft" -gt 0 ] && [ "$( rigEndLines )" = 0 ] ; do
 	sleep 0.1 ; rigLeft=$(( rigLeft - 1 ))
