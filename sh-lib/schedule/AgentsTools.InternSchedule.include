@@ -84,9 +84,9 @@ case "$1" in
 		mkdir -p "$schDir" 2> /dev/null || { echo "⛔ ERROR: $MDSC_CMD --intern-schedule: $schDir could not be made -- nothing was started" >&2 ; return 1 ; }
 		exec < /dev/null >> "$schDir/thread.log" 2>&1
 		case "$MMDAPP:$MDLT_ORIGIN" in /*:/*) cd / 2> /dev/null ;; esac
-		## The code this thread runs for hours is every file of the tooling it sources, at any pass: a change to any one ends it between two passes, and
-		## it starts again on the current code (AgentsToolsOnDemandThreadServe). The patterns are expanded at each look, so a file added since counts.
-		agentsOnDemandCodeFiles="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/*.include $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/*.awk $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/*.py $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/*.sh $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/*.sh ${MDAT_SCHEDULE_CODE_EXTRA:-}"
+		## The code this thread runs for hours is every file of the tooling it sources: a change to any one ends it between two passes, and it starts again
+		## on the current code (AgentsToolsOnDemandThreadServe). The test walks every include itself, so the list names the rest, its patterns expanded at each look.
+		agentsOnDemandCodeFiles="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/*.awk $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/*.py $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/*.sh $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/*.sh ${MDAT_SCHEDULE_CODE_EXTRA:-}"
 		local schServeRc=0
 		agentsOnDemandLeft=""
 		AgentsToolsOnDemandThreadServe "$schDir" "$schIdle" AgentsToolsScheduleThreadPass AgentsToolsScheduleThreadPass no || schServeRc=$?

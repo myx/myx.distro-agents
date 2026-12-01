@@ -245,7 +245,14 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		return 0
 	fi
 	if [ "$sendRc" != "0" ] ; then
-		printf 'ERROR: the send failed (rc=%s) and nothing was posted. What the operation reported follows:\n' "$sendRc"
+		## The operation's own cause leads, so a caller who reads one line learns what to change before it sends again.
+		local sendCause
+		sendCause="$( LC_ALL=C awk 'match( $0, /(ERROR|CORRECTION): / ) { print substr( $0, RSTART + RLENGTH ) ; exit ; }' "$harnessScratch/send.out" )"
+		if [ -n "$sendCause" ] ; then
+			printf 'ERROR: %s\nThe send failed (rc=%s) and nothing was posted. What the operation reported follows:\n' "$sendCause" "$sendRc"
+		else
+			printf 'ERROR: the send failed (rc=%s) and nothing was posted. The operation printed no ERROR or CORRECTION line. What it reported follows:\n' "$sendRc"
+		fi
 	else
 		printf 'Sent to %s as %s. What the operation reported follows:\n' "${toolShown:-$toolTarget}" "$harnessAgent"
 	fi

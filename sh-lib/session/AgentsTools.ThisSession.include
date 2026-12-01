@@ -532,8 +532,8 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 		printf 'CHECKLIST: %s pending. Work or close them, then run --idle-wait again -- it returns at once while an item is pending.\n%s\n' "$idleBusyCount" "$idleBusy"
 		return 0
 	fi
-	type AgentsToolsSessionRoutineFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
-	idleFile="$( AgentsToolsSessionRoutineFile "$MDAT_SPAWN_SESSION_ID" )" || idleFile=""
+	type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
+	AgentsToolsSessionRoutineFileInto idleFile "$MDAT_SPAWN_SESSION_ID" || idleFile=""
 	type AgentsToolsPermissionSessionRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 	idleRoutine="$( AgentsToolsPermissionSessionRoutine "$MDAT_SPAWN_SESSION_ID" )"
 	if [ -n "$idleRoutine" ] ; then

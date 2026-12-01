@@ -192,7 +192,7 @@ case "$1" in
 
 		local commsList="" commsListAt=-100 commsIdleFrom="$SECONDS" commsIdleLimit commsSweepAt="$SECONDS" commsCodeAt="$SECONDS" commsAny commsOne commsThread commsForce="" commsFrom2 commsLeave="" commsCode="" commsLockTries=0
 		local commsBase commsNow commsMark commsRows commsRow commsCount commsIdx commsBest commsBestAt commsBestIdx commsAt commsPick="" commsHeld commsSaidWait=""
-		local commsBeatDir="" commsBeatSlot=0 commsBeatAt=() commsPassAt commsPhaseAt commsPhases
+		local commsBeatDir="" commsBeatSlot=0 commsBeatAt=() commsPassAt commsPhaseWant commsPhaseTake commsPhaseTicks commsPhasePush commsPhaseActivity commsPhasePull commsPhaseAsk
 		commsIdleLimit="${MDAT_COMMS_IDLE_SECONDS:-600}"
 		case "$commsIdleLimit" in ''|*[!0123456789]*|0) commsIdleLimit=600 ;; esac
 		## ONE READING OF THE CLOCK for the whole process, taken here with one process and read by the shell alone after
@@ -232,7 +232,7 @@ case "$1" in
 			[ "$commsNow" -ge "$commsBase" ] || { commsBase="$( date +%s )" || commsBase=0 ; commsNow="$commsBase" ; }
 			## One moment for the whole pass (AgentsToolsSessionCommsTick reads it), by the shell's own clock.
 			commsPassNow="$commsNow"
-			commsPassAt="$SECONDS" commsPhaseAt="$SECONDS" commsPhases=""
+			commsPassAt="$SECONDS"
 			## A WANT FIRST: a reader waiting by a folder's fifo flagged the rig (`.wanted`, AgentsToolsCommsCacheWanted) and woke this thread,
 			## so its pull comes before the pass's other work, and the reader is served within its budget rather than after the console's
 			## messages and the outboxes. The pull at the pass's end stays for the watched channels on their own schedule.
@@ -243,7 +243,7 @@ case "$1" in
 				type AgentsToolsCommsCachePullWatched > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 				AgentsToolsCommsCachePullWatched "$commsNow" "$agentsSessionCommsPullsPerPass"
 			fi
-			commsPhases="$commsPhases want=$(( SECONDS - commsPhaseAt ))" ; commsPhaseAt="$SECONDS"
+			commsPhaseWant="$SECONDS"
 			## THE BEAT of this pass, written by the shell's own redirection and by nothing else: a ring of 61 empty files, one a pass, with the second each was written.
 			## A session's activity is measured against the newest beat written at least 15 s ago and the newest at least 60 s ago, the oldest where none is (AgentsToolsSessionCommsActive).
 			## No stat, and no process, per pass or per session (S5.6). Ring order is time order, so the walk back from this beat meets the newest first.
@@ -266,7 +266,7 @@ case "$1" in
 			## one pass and never a queue of sessions. A local read of folders, and no network call of its own beyond its one send.
 			## The sessions the writer marked, every pass: no folder of a session is walked.
 			[ "$commsMode" = "--one" ] || AgentsToolsSessionCommsTakeAll
-			commsPhases="$commsPhases take=$(( SECONDS - commsPhaseAt ))" ; commsPhaseAt="$SECONDS"
+			commsPhaseTake="$SECONDS"
 			if [ "$commsMode" = "--one" ] ; then
 				while read -r commsOne commsThread ; do
 					[ -n "$commsOne" ] || continue
@@ -333,7 +333,7 @@ case "$1" in
 					[ -z "$commsEnd" ] || break
 				done
 			fi
-			commsPhases="$commsPhases ticks=$(( SECONDS - commsPhaseAt ))" ; commsPhaseAt="$SECONDS"
+			commsPhaseTicks="$SECONDS"
 			[ -z "$commsAny" ] || commsIdleFrom="$SECONDS"
 			## What waits in the outboxes of the comms cache, pushed every pass, and only this pass's share of it: a backlog of posts is drained
 			## over passes, so the pass that drains it still takes the console's messages and reads the threads (AgentsToolsCommsCachePushAll).
@@ -345,7 +345,7 @@ case "$1" in
 				## in which it had only posted them). A backlog that posts nothing -- Slack down, a record refused -- is no work, and the thread ends as it did.
 				[ "${agentsCommsCachePushAllMade:-0}" -le 0 ] || commsIdleFrom="$SECONDS"
 			fi
-			commsPhases="$commsPhases push=$(( SECONDS - commsPhaseAt ))" ; commsPhaseAt="$SECONDS"
+			commsPhasePush="$SECONDS"
 			## The activity of the live runs, from their logs (AgentsToolsCommsActivityPass): this thread is the one sender, and the spawner only adds to
 			## the log. A pass that posted some counts as something done, so the thread does not end while runs are tracked.
 			if [ "$commsMode" = "--run" ] && [ -z "$commsEnd" ] ; then
@@ -353,7 +353,7 @@ case "$1" in
 				AgentsToolsCommsActivityPass "$commsNow"
 				[ -z "${agentsCommsActivityPosted:-}" ] || commsIdleFrom="$SECONDS"
 			fi
-			commsPhases="$commsPhases activity=$(( SECONDS - commsPhaseAt ))" ; commsPhaseAt="$SECONDS"
+			commsPhaseActivity="$SECONDS"
 			## The rig's pull of the channels members read lately (AgentsToolsCommsCachePullWatched), every 30 s: it reads a mark a channel
 			## watched, and a workspace of hundreds of them would otherwise spend every pass on it, holding the console's messages behind it.
 			## A reader that wants a channel the cache does not hold flags the rig (`.wanted`, AgentsToolsCommsCacheWanted): the pull then comes
@@ -365,7 +365,7 @@ case "$1" in
 				type AgentsToolsCommsCachePullWatched > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 				AgentsToolsCommsCachePullWatched "$commsNow" "$agentsSessionCommsPullsPerPass"
 			fi
-			commsPhases="$commsPhases pull=$(( SECONDS - commsPhaseAt ))" ; commsPhaseAt="$SECONDS"
+			commsPhasePull="$SECONDS"
 			## The log is bounded on every pass: a pass that holds it to its size cannot be the long one. The list's sweep runs every 60 s.
 			AgentsToolsSessionCommsLogBound
 			[ "$(( SECONDS - commsSweepAt ))" -lt 60 ] || { commsSweepAt="$SECONDS" ; AgentsToolsSessionCommsListSweep ; }
@@ -383,9 +383,9 @@ case "$1" in
 			type AgentsToolsScheduleThreadAskDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include"
 			type AgentsToolsScheduleThreadAskDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include"
 			AgentsToolsScheduleThreadAskDue "" "$commsNow"
-			commsPhases="$commsPhases ask=$(( SECONDS - commsPhaseAt ))" ; commsPhaseAt="$SECONDS"
-			## A LONG PASS SAYS WHERE ITS TIME WENT, by the shell's own clock, so a slow phase is named and never guessed.
-			[ $(( SECONDS - commsPassAt )) -lt 5 ] || AgentsToolsSessionCommsSay "a pass took $(( SECONDS - commsPassAt ))s:$commsPhases"
+			commsPhaseAsk="$SECONDS"
+			## A LONG PASS SAYS WHERE ITS TIME WENT, by the shell's own clock, so a slow phase is named and never guessed. The line is built only here.
+			[ $(( commsPhaseAsk - commsPassAt )) -lt 5 ] || AgentsToolsSessionCommsSay "a pass took $(( commsPhaseAsk - commsPassAt ))s: want=$(( commsPhaseWant - commsPassAt )) take=$(( commsPhaseTake - commsPhaseWant )) ticks=$(( commsPhaseTicks - commsPhaseTake )) push=$(( commsPhasePush - commsPhaseTicks )) activity=$(( commsPhaseActivity - commsPhasePush )) pull=$(( commsPhasePull - commsPhaseActivity )) ask=$(( commsPhaseAsk - commsPhasePull ))"
 			## A WANTED SCHEDULE THREAD KEEPS THIS READER ALIVE (S12.12): at the hour of worktime with no session of the host doing anything,
 			## this pass is the only place that asks for the schedule, so the reader's own idle bound must not end it. It reads the value the
 			## ask has just set.

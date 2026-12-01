@@ -43,6 +43,24 @@ DistroAgentsItems
 DistroAgentsKnowledge
 DistroAgentsTesting'
 
+## The tools of the harness that serve operations of a tool file that is no tool: the file, then the tools, one row a file.
+agentsFrontServedBy='DistroAgentsSession	ThisSession, Wait, SessionTranscriptAppend
+AgentExecutorTools	ThisSession'
+
+## What a refusal of a name that is no tool of this server adds after it: that the name is a tool file where it is one, then the tools that serve
+## operations of it where agentsFrontServedBy names them, else the tools this server serves (the second word, one a line).
+AgentsToolsFrontNoTool(){ ## name, the tools this server serves
+	local noToolFile noToolTools noToolBy="" noToolIs=""
+	case "$1" in */*) ;; *) [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$1.fn.sh" ] || noToolIs="$1 is a tool file, not a tool. " ;; esac
+	while IFS=$'\t' read -r noToolFile noToolTools ; do
+		[ "$noToolFile" != "$1" ] || noToolBy="$noToolTools"
+	done <<< "$agentsFrontServedBy"
+	if [ -n "$noToolBy" ] ; then printf '%sTools that serve operations of it: %s.' "$noToolIs" "$noToolBy"
+	elif [ -n "$2" ] ; then printf '%sThe tools this server serves: %s.' "$noToolIs" "${2//$'\n'/, }"
+	else printf '%s' "${noToolIs% }"
+	fi
+}
+
 AgentsToolsFrontSummary(){ ## entry function name
 	printf '%s\n' "$agentsFrontSummary" | LC_ALL=C awk -F'\t' -v key="$1" '$1 == key { print $2 ; exit ; }'
 }

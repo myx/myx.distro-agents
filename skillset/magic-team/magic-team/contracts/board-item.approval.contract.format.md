@@ -66,6 +66,7 @@ A live negotiation for the human-owner's go or no-go on another item.
 | `started-at` | optional | tooling | `date-time` | Stamped when work on the item starts. |
 | `groomed-at` | optional | tooling | `date-time` | Stamped at a grooming move. |
 | `groomed-from` | optional | tooling | `text` | The board state the item was groomed from. |
+| `approved-record` | optional | tooling | `text` | The item's record as its last approval into `board-pending` read it, then the `started-at` of that time. The next approval reads it. |
 | `track` | optional | tooling | `flag` | Stamped by the tooling. |
 | `spawn-id` | optional | tooling | `session-id` | The spawn that tracks the item, written when a spawn reuses the item as its tracking document. |
 | `executing-workspace` | optional | tooling | `workspace-name` | The workspace that spawn executes in. Written with `spawn-id`. |

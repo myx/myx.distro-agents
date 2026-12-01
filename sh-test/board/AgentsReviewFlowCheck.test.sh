@@ -231,7 +231,7 @@ rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-child-sf )
 rigTool "$rigTmp/h1d" SubagentHandback '{"outcome":"never posted"}'
 rigEnv=()
 rm -f "$rigTmp/post-exits"
-rigAssert "a failed Slack send moves nothing"              "$( LC_ALL=C grep -c '^ERROR: the send failed' "$rigTmp/h1d" ):$( rigLoc dispatch-20261008T1200Z-sf ):$( rigDecisions "$rigData/board/running/dispatch-20261008T1200Z-sf.md" 'handback:' )" 1:running:0
+rigAssert "a failed Slack send moves nothing"              "$( LC_ALL=C grep -c '^The send failed (rc=[0-9]*) and nothing was posted\.' "$rigTmp/h1d" ):$( LC_ALL=C grep -B 1 '^The send failed (rc=' "$rigTmp/h1d" | LC_ALL=C sed -n '1p' | LC_ALL=C cut -c1-6 ):$( rigLoc dispatch-20261008T1200Z-sf ):$( rigDecisions "$rigData/board/running/dispatch-20261008T1200Z-sf.md" 'handback:' )" 1:ERROR::running:0
 
 printf '%s ' "$( date +%s )" ; echo "-- 1c. a rejected verify is re-armed to its build routine --"
 rigItem review dispatch-20261008T1200Z-rejv "" 'handler-routine: magic-coordinator.verify.routine.md

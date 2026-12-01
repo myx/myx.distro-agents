@@ -240,6 +240,59 @@ rigAssert "a tool the server does not serve is still refused by name, read from 
 rigMcp shape-mcp "{\"calls\":[{\"name\":\"Read\",\"file_path\":\"$rigFix/a.txt\"}]}"
 rigAssert "through the MCP server too: a name and flat arguments run" "$( rigEntries shape-mcp ):$( LC_ALL=C grep -c -F RIG-LINE-A "$rigTmp/shape-mcp.out" )" "1 Read ok:1"
 
+echo "-- a refusal says what it received, then the call that works --"
+rigOneCall='{"tool": "Read", "arguments": {"file_path": "/x"}}'
+rigServe recv-missing '{"mode":"sequence-all-through"}'
+rigAssert "calls missing: the refusal says that no calls key was received, shows the call that works, and nothing runs" \
+	"$( LC_ALL=C grep -c -F 'ERROR: BatchTools: calls takes a list of one call or more. It received no "calls" key' "$rigTmp/recv-missing.out" ):$( LC_ALL=C grep -c -F "$rigOneCall" "$rigTmp/recv-missing.out" ):$( LC_ALL=C grep -c '^BATCH-ENTRY:' "$rigTmp/recv-missing.out" )" "1:1:0"
+rigServe recv-null '{"calls":null}'
+rigAssert "calls null: the refusal says calls was null" "$( LC_ALL=C grep -c -F 'It received calls as null.' "$rigTmp/recv-null.out" )" "1"
+rigWords="read the files a and b and then report what is in each of them, quickly and in order, thank you very much"
+rigServe recv-text "{\"calls\":\"$rigWords\"}"
+rigAssert "calls a string that holds no list: the refusal shows its first 80 characters and not the rest" \
+	"$( LC_ALL=C grep -c -F "It received calls as a string that holds no list of calls: \"$( printf '%s' "$rigWords" | LC_ALL=C cut -c1-80 )...\"." "$rigTmp/recv-text.out" ):$( LC_ALL=C grep -c -F 'thank you very much' "$rigTmp/recv-text.out" )" "1:0"
+rigServe recv-short '{"calls":"Read /x"}'
+rigAssert "calls a short string: the refusal shows all of it, with no cut mark" "$( LC_ALL=C grep -c -F 'It received calls as a string that holds no list of calls: "Read /x".' "$rigTmp/recv-short.out" )" "1"
+rigServe recv-number '{"calls":5}'
+rigAssert "calls a number: the refusal names the value" "$( LC_ALL=C grep -c -F 'It received calls as a value that is no list: 5.' "$rigTmp/recv-number.out" )" "1"
+rigAssert "calls an empty list: the refusal says so (the empty list of the row above, read again)" "$( LC_ALL=C grep -c -F 'It received calls as an empty list.' "$rigTmp/shape-empty.out" )" "1"
+rigServe recv-badlist '{"calls":[{"tool":"Read"}'
+rigAssert "arguments that do not parse as one JSON object: the refusal says no calls key was read, or that the arguments are no object" "$( LC_ALL=C grep -c -F 'It received no "calls" key, or arguments that are not one JSON object.' "$rigTmp/recv-badlist.out" )" "1"
+rigServe recv-object '{"calls":{"foo":1}}'
+rigAssert "calls one object that is no call: refused as a call with no tool, naming its key" "$( LC_ALL=C grep -c -F 'ERROR: BatchTools: call 1 names no tool. It holds the keys foo.' "$rigTmp/recv-object.out" )" "1"
+rigServe recv-nokeys '{"calls":[1,2]}'
+rigAssert "calls a list of numbers: call 1 names no tool and holds no keys" "$( LC_ALL=C grep -c -F 'ERROR: BatchTools: call 1 names no tool. It holds no keys.' "$rigTmp/recv-nokeys.out" )" "1"
+rigServe recv-operation "{\"calls\":[$rigOne,{\"operation\":\"Read\",\"arguments\":{\"file_path\":\"$rigFix/b.txt\"}}]}"
+rigAssert "a call with operation where tool is wanted: the refusal names call 2 and its keys, and shows the call that works" \
+	"$( LC_ALL=C grep -c -F 'ERROR: BatchTools: call 2 names no tool. It holds the keys operation, arguments. The tool goes in "tool", as in {"tool": "Read", "arguments": {"file_path": "/x"}} -- nothing was run.' "$rigTmp/recv-operation.out" ):$( LC_ALL=C grep -c '^BATCH-ENTRY:' "$rigTmp/recv-operation.out" )" "1:0"
+rigServe recv-emptyname "{\"calls\":[{\"name\":\"\",\"file_path\":\"$rigFix/b.txt\"}]}"
+rigAssert "a call with an empty name and a flat argument: the refusal names both keys as it was sent" "$( LC_ALL=C grep -c -F 'ERROR: BatchTools: call 1 names no tool. It holds the keys name, file_path.' "$rigTmp/recv-emptyname.out" )" "1"
+rigAssert "a call of keys only: the refusal names the key" "$( LC_ALL=C grep -c -F 'ERROR: BatchTools: call 1 names no tool. It holds the keys file_path.' "$rigTmp/shape-notool-flat.out" )" "1"
+
+echo "-- a name that is a tool file, or nothing, is refused with the tools that serve --"
+rigServe name-session "{\"calls\":[$rigOne,{\"tool\":\"DistroAgentsSession\",\"arguments\":{}}]}"
+rigAssert "DistroAgentsSession: refused by name as a tool file, with the tools that serve its operations, in one line" \
+	"$( LC_ALL=C grep -c -F 'ERROR: BatchTools: call 2 names DistroAgentsSession, which is no tool this server serves. DistroAgentsSession is a tool file, not a tool. Tools that serve operations of it: ThisSession, Wait, SessionTranscriptAppend. -- nothing was run.' "$rigTmp/name-session.out" ):$( LC_ALL=C grep -c '^BATCH-ENTRY:' "$rigTmp/name-session.out" )" "1:0"
+rigServe name-grants "{\"calls\":[{\"tool\":\"DistroAgentsGrants\",\"arguments\":{}}]}"
+rigAssert "DistroAgentsGrants: a tool file with no serving tool in the table: said so, then the tools this server serves" \
+	"$( LC_ALL=C grep -c -E 'call 1 names DistroAgentsGrants, which is no tool this server serves\. DistroAgentsGrants is a tool file, not a tool\. The tools this server serves: (.*, )?(BatchTools|Read)(, .*)?\. -- nothing was run\.$' "$rigTmp/name-grants.out" ):$( LC_ALL=C grep -c 'Tools that serve operations of it' "$rigTmp/name-grants.out" || : )" "1:0"
+rigAssert "a word that is nothing: the tools this server serves, with BatchTools and Read among them, and no tool file said" \
+	"$( LC_ALL=C grep -c -E 'call 1 names NoSuchRigTool, which is no tool this server serves\. The tools this server serves: (.*, )?BatchTools(, .*)?\. -- nothing was run\.$' "$rigTmp/shape-unknown.out" ):$( LC_ALL=C grep -c -E 'serves: (.*, )?Read(, |\.)' "$rigTmp/shape-unknown.out" ):$( LC_ALL=C grep -c 'is a tool file' "$rigTmp/shape-unknown.out" || : )" "1:1:0"
+rigMcp name-mcp-session "{\"calls\":[{\"tool\":\"DistroAgentsSession\",\"arguments\":{}}]}"
+rigAssert "through the MCP server: the same text for a tool file" "$( LC_ALL=C grep -c -F 'DistroAgentsSession is a tool file, not a tool. Tools that serve operations of it: ThisSession, Wait, SessionTranscriptAppend.' "$rigTmp/name-mcp-session.out" )" "1"
+rigMcp name-mcp-none "{\"calls\":[{\"tool\":\"NoSuchRigTool\",\"arguments\":{}}]}"
+rigAssert "through the MCP server: a word that is nothing lists the tools it serves, execute among them" "$( LC_ALL=C grep -c -E 'The tools this server serves: (.*, )?execute(, .*)?\.' "$rigTmp/name-mcp-none.out" )" "1"
+rigServeTool(){ ## name, tool, arguments JSON -- one served call of any tool; its reply in <name>.out
+	printf '%s' "$3" > "$rigTmp/$1.args"
+	( cd "$rigFix" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_DATA_ROOT -u MDAT_SKILLSET_ROOT MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" HOME="$rigTmp/home" \
+		MDAT_SPAWN_AGENT=magic-tester MDAT_SPAWN_SESSION_ID=rig-batch-run bash "$rigHarness" --intern-tool "$2" < "$rigTmp/$1.args" ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err"
+}
+rigServeTool plain-session DistroAgentsSession '{}'
+rigAssert "outside a batch: the unknown tool DistroAgentsSession gets the same text" \
+	"$( LC_ALL=C grep -c -F 'ERROR: unknown tool: DistroAgentsSession. DistroAgentsSession is a tool file, not a tool. Tools that serve operations of it: ThisSession, Wait, SessionTranscriptAppend.' "$rigTmp/plain-session.out" )" "1"
+rigServeTool plain-none NoSuchRigTool '{}'
+rigAssert "outside a batch: a word that is nothing lists the tools this server serves" "$( LC_ALL=C grep -c -E '^ERROR: unknown tool: NoSuchRigTool\. The tools this server serves: (.*, )?Read(, .*)?\.$' "$rigTmp/plain-none.out" )" "1"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BATCH TOOLS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

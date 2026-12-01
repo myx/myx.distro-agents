@@ -153,6 +153,10 @@ AgentsMcpBatchServes(){ ## tool name
 	case "$1" in execute) return 0 ;; RootSession) [ -z "${MDAT_MCP_SERVED_MARKER:-}" ] ; return ;; esac
 	[ -n "$mcpToolsDir" ] && LC_ALL=C grep -qF -- "{\"name\":\"$1\"," "$mcpToolsDir/served" "$mcpToolsDir/unserved" "$mcpToolsDir/secondary" 2> /dev/null
 }
+## The tools this server lists, one a line, for the refusal of a name BatchTools does not serve.
+AgentsMcpBatchServedNames(){
+	{ printf '%s\n' execute ; [ -z "$mcpToolsDir" ] || LC_ALL=C grep -h -o '{"name":"[^"]*"' "$mcpToolsDir/served" "$mcpToolsDir/unserved" "$mcpToolsDir/secondary" 2> /dev/null ; } | LC_ALL=C sed -e 's/^.*:"//' -e 's/"$//' | LC_ALL=C awk '!seen[$0]++ { print $0 ; }'
+}
 ## One call of a batch: a request of its own, exactly as this server makes one, its sequence number its own
 ## (a million to each request, then the call), its reply's own result text on stdout, rc 1 where the reply
 ## marks an error.
@@ -587,7 +591,7 @@ case "$1" in
 					mcpIsHarnessTool=''
 					[ -n "$mcpToolArgs" ] || mcpToolArgs='{}'
 					type AgentsToolsBatchRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.BatchTools.include"
-					mcpOutput="$( AgentsToolsBatchRun AgentsMcpBatchCall AgentsMcpBatchServes "$mcpToolArgs" )"
+					mcpOutput="$( AgentsToolsBatchRun AgentsMcpBatchCall AgentsMcpBatchServes "$mcpToolArgs" AgentsMcpBatchServedNames )"
 					mcpIsError='false'
 					case "$mcpOutput" in ERROR:*) mcpIsError='true' ;; esac
 					AgentsMcpSendResult "$mcpId" "$( printf '{"content":[{"type":"text","text":"%s"}%s],"isError":%s}' "$( AgentsMcpReplyText "$mcpToolName" "$mcpOutput" )" "$( AgentsMcpReplyBesidePart )" "$mcpIsError" )"

@@ -58,7 +58,8 @@ AgentsWaitRepliesSide(){ ## side file, key
 }
 
 ## One post of the record: looked at when its TTL has passed. Appends what it found to the rendering
-## file ($4) and its new line to $4.advance. rc 0 looked, 1 left alone (not due, or not this floor's), 2 could not be read.
+## file ($4) and its new line to $4.advance. rc 0 looked, 1 left alone (not due, or not this floor's), 2 could not be read,
+## 3 looked and unread: the comms cache does not hold its thread yet, so the post keeps its line and is looked at the next round.
 ## A post that could not be read is not looked at again at the next round: it keeps its words and has its
 ## check time moved, so the TTL paces the retry.
 AgentsWaitRepliesLook(){ ## member, now (epoch), the post's line, the rendering file, a number for its working files
@@ -143,6 +144,8 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	lookFrom="$lookTs"
 	[ "$lookNewThreadFloor" = "-" ] || ! AgentsWaitTsNewer "$lookNewThreadFloor" "$lookFrom" || lookFrom="$lookNewThreadFloor"
 	AgentsWaitReadRendered "$lookMember" "$lookChannel:$lookThread" thread "" "$lookFile.thread" || return 2
+	## A thread the cache does not hold yet has no rendering: unread, and looked at again next round.
+	[ -f "$lookFile.thread" ] || return 3
 	## The sibling cap is off for a thread read: the awk reads nothing at a cap of 0, and a thread never holds a million.
 	LC_ALL=C awk -v threadTs="$lookThread" -v addressees="${lookAddr//,/ }" -v siblingsMax=1000000 -v postTs="$lookTs" -v floorTs="$lookFrom" -v callerName="$lookMember" -v deliver="$lookDeliver" -v side="$lookFile.thread.side" \
 		-v oursReactIds="$( AgentsToolsWaitOursReactIds )" -v callerId="$( AgentsSlackIdentityId "$lookMember" )" \
@@ -151,7 +154,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	AgentsWaitOwnFile "$lookFile.thread.out" || return 2
 	AgentsWaitOwnFile "$lookFile.thread.side" || return 2
 	if [ "$lookRc" != "0" ] ; then
-		[ ! -s "$lookFile.thread.err" ] || cat "$lookFile.thread.err" >&2
+		[ ! -s "$lookFile.thread.err" ] || LC_ALL=C awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$lookFile.thread.err" >&2
 		return 2
 	fi
 	if [ "$lookDeliver" = "1" ] ; then
@@ -211,7 +214,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		AgentsWaitOwnFile "$lookFile.chan.out" || return 2
 		AgentsWaitOwnFile "$lookFile.chan.side" || return 2
 		if [ "$lookRc" != "0" ] ; then
-			[ ! -s "$lookFile.chan.err" ] || cat "$lookFile.chan.err" >&2
+			[ ! -s "$lookFile.chan.err" ] || LC_ALL=C awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$lookFile.chan.err" >&2
 			return 2
 		fi
 		lookSide="$( AgentsWaitRepliesSide "$lookFile.chan.side" newest )"
@@ -313,6 +316,7 @@ AgentsWaitProbeReplies(){
 		case "$probeRc" in
 			0) probeAttempted=$(( probeAttempted + 1 )) ; probeWatched=$(( probeWatched + 1 )) ;;
 			2) probeAttempted=$(( probeAttempted + 1 )) ; probeFailed=$(( probeFailed + 1 )) ; probeWatched=$(( probeWatched + 1 )) ;;
+			3) probeWatched=$(( probeWatched + 1 )) ;;
 		esac
 	done
 	if [ "$probeAttempted" != "0" ] && [ "$probeFailed" -ge "$probeAttempted" ] ; then

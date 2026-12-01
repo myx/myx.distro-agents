@@ -75,17 +75,18 @@ AgentsToolsRoutineKeyLines(){ ## routine file path, key
 	[ -z "$linesValue" ] || printf '%s\n' "$linesValue"
 }
 
-## The routine file a session runs: its spawn record's `routine:` (or its coworking session's) found in the team members' folders. Prints the
-## path; rc 1, nothing printed, where the session runs no routine or the file is nowhere.
-AgentsToolsSessionRoutineFile(){ ## session id
+## The routine file a session runs: its spawn record's `routine:` (or its coworking session's) found in the team members' folders. Its path
+## into the variable named; rc 1, the variable empty, where the session runs no routine or the file is nowhere.
+AgentsToolsSessionRoutineFileInto(){ ## variable name, session id
 	local fileRoutine fileOwner fileDir
+	printf -v "$1" '%s' ""
 	type AgentsToolsPermissionSessionRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include" || return 1
-	fileRoutine="$( AgentsToolsPermissionSessionRoutine "$1" )"
+	fileRoutine="$( AgentsToolsPermissionSessionRoutine "$2" )"
 	[ -n "$fileRoutine" ] || return 1
 	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || return 1
 	while IFS=$'\t' read -r fileOwner fileDir ; do
 		[ -n "$fileDir" ] && [ -f "$fileDir/$fileRoutine" ] || continue
-		printf '%s\n' "$fileDir/$fileRoutine"
+		printf -v "$1" '%s' "$fileDir/$fileRoutine"
 		return 0
 	done <<< "$( AgentsToolsTeamMemberDirectoryText 2> /dev/null )"
 	return 1
@@ -103,7 +104,7 @@ AgentsToolsRoutineDeliverablesInForce(){ ## session id
 		type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 		dlPath="$( AgentsToolsSpawnRoutineResolve "$dlFrame" 2> /dev/null )" || dlPath=""
 	fi
-	[ -n "$dlPath" ] || dlPath="$( AgentsToolsSessionRoutineFile "$dlSession" )" || :
+	[ -n "$dlPath" ] || AgentsToolsSessionRoutineFileInto dlPath "$dlSession" || :
 	[ -n "$dlPath" ] || return 0
 	AgentsToolsRoutineKeyLines "$dlPath" deliverables
 }

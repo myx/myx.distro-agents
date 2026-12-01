@@ -211,8 +211,8 @@ AgentsHarnessIdleDropNext(){ ## the Wait result
 
 AgentsHarnessIdleRoutineSources(){
 	local sourcesFile="" sourcesLine sourcesOne
-	type AgentsToolsSessionRoutineFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
-	sourcesFile="$( AgentsToolsSessionRoutineFile "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" 2> /dev/null )" || sourcesFile=""
+	type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
+	AgentsToolsSessionRoutineFileInto sourcesFile "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" 2> /dev/null || sourcesFile=""
 	[ -n "$sourcesFile" ] && [ -f "$sourcesFile" ] || return 0
 	while IFS= read -r sourcesLine ; do
 		sourcesOne="${sourcesLine%%[[:space:]]*}"

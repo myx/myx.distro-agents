@@ -387,8 +387,11 @@ In build, each in a lane of its own, test first:
 
 - A duty ends its cycle by declaring the count of the list items it leaves open, after writing its state. A count that matches the list returns the conversation to its checkpoint at once, and the open items are the next cycle's input. A missing or wrong count gives the items back as before. A list unchanged since such a return is not rewound for again.
 - The harness says once when a cycle has run long, by its rounds and by the growth of its prompt.
-- Every cycle starts on a scan taken for it, and each return text says what happened, what state the duty is in and its next act.
-- Each of those refusals says what was wrong with the call, then the call that works.
+- Every cycle gets its whole scan inline after the cached prefix, the first cycle too, since the scan is part of the dispatch. Each return text says what happened, what state the duty is in and its next act. A quiet keepalive return carries no scan.
+
+Live:
+
+- Each of those refusals says what it received, then the call that works. A batch refused for its list says what came in the list's place. A call that names no tool lists the keys it holds. A name that is no tool says whether it is a tool file, and which tools serve it. A shell call with no working folder runs in the run's own output folder, and a refused folder names the folders the run holds. A failed send leads with the operation's own cause. `AgentsBatchToolsCheck` and `AgentsBashCwdRefusalHintCheck` hold them.
 
 A busy seed for the rig holds eight inquiries and nine blocked items whose condition is met. Before those changes, one run on each model, 40 minutes:
 

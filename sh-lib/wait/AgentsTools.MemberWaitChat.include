@@ -111,8 +111,8 @@ AgentsWaitScanInputKeep(){ ## scan, the file holding the report
 	local keepDir="${MDAT_SPAWN_SANDBOX_ROOT:-}/input/${MDAT_SPAWN_SESSION_ID:-}" keepFile keepTemp="" keepWritable=no keepRoutine="" keepDeclared=""
 	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -d "$keepDir" ] && [ -f "$2" ] || return 0
 	keepFile="$keepDir/input-scan.md"
-	type AgentsToolsSessionRoutineFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include" || return 0
-	keepRoutine="$( AgentsToolsSessionRoutineFile "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" || keepRoutine=""
+	type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include" || return 0
+	AgentsToolsSessionRoutineFileInto keepRoutine "$MDAT_SPAWN_SESSION_ID" 2> /dev/null || keepRoutine=""
 	## One file holds the reports of every scan of a routine, so a routine that declares several is not written by one of them.
 	if [ -n "$keepRoutine" ] ; then
 		keepDeclared="$( AgentsToolsRoutineKeyLines "$keepRoutine" input-scan-def | LC_ALL=C awk 'NF > 0 && $1 != "none" { count++ ; first = $1 ; } END { print count + 0 ":" first ; }' )"
@@ -162,7 +162,7 @@ AgentsWaitProbeScan(){
 		*) return 2 ;;
 	esac
 	if [ "$probeScanRc" -ne 0 ] ; then
-		[ ! -s "$probeOut.err" ] || cat "$probeOut.err" >&2
+		[ ! -s "$probeOut.err" ] || LC_ALL=C awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$probeOut.err" >&2
 		return 2
 	fi
 	AgentsWaitOwnFile "$probeOut.reply" || return 2

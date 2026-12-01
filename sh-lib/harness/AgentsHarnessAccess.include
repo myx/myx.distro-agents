@@ -397,12 +397,12 @@ AgentsHarnessReadGate(){ ## tool, path
 ## started. A Bash row on it opens it too, which is what an answer to a refused cwd leaves.
 ## The refusal names Bash, the tool the member is refused.
 AgentsHarnessCwdAllowed(){ ## cwd
-	local cwdGateRc=0 cwdPath
-	## A RELATIVE cwd IS THE RUN'S OWN FOLDER (129 refused calls on 2026-11-10 named `.`): `.` and a relative path mean where this run works,
+	local cwdGateRc=0 cwdPath cwdRoots
+	## A RELATIVE cwd IS THE RUN'S OWN FOLDER (129 refused calls on 2026-11-10 named `.`): `.`, an empty cwd and a relative path mean where this run works,
 	## so they are made absolute against it before the gate decides, as the gate decides every other folder. Every cwd check comes here.
 	case "$1" in
-		.|./) set -- "$( pwd -P )" ;;
-		''|/*) ;;
+		''|.|./) set -- "$( pwd -P )" ;;
+		/*) ;;
 		*) set -- "$( pwd -P )/${1#./}" ;;
 	esac
 	AgentsHarnessFileGate Read "$1" read || cwdGateRc=$?
@@ -412,7 +412,9 @@ AgentsHarnessCwdAllowed(){ ## cwd
 	esac
 	cwdPath="${harnessResolvedPath:-$1}"
 	if AgentsHarnessGranted Bash "$cwdPath" ; then return 0 ; fi
-	AgentsHarnessRefusal Bash "$cwdPath" "ERROR: cwd not in the allowed access-root set: $1. Nothing was started.$( AgentsHarnessDeniedHint "$1" )"
+	cwdRoots="$harnessRoots" ; [ -z "$harnessGateIndexed" ] || cwdRoots="$harnessRuntimeRoots"
+	cwdRoots="$( printf '%s\n' "$cwdRoots" | LC_ALL=C awk '$0 != "" { printf "%s%s", sep, $0 ; sep = ", " ; }' )"
+	AgentsHarnessRefusal Bash "$cwdPath" "ERROR: cwd not in the allowed access-root set: $cwdPath. Nothing was started. The folders this run holds as roots: ${cwdRoots:-none}. Pass one of them, or a folder under it, as the cwd argument, written as an absolute path.$( AgentsHarnessDeniedHint "$1" )"
 	return 1
 }
 

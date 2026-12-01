@@ -53,8 +53,7 @@ AgentsToolsEpicActiveInto(){ ## variable to fill, member
 
 ## The section, a blank line before it, or nothing where no active epic is the member's. An empty member reads as magic-coordinator.
 AgentsToolsEpicDecisionsSection(){ ## member
-	local epicMember="${1:-magic-coordinator}" epicNames epicName epicCap="${MDAT_EPIC_DECISIONS_CAP_BYTES:-$agentsEpicDecisionsCapBytes}"
-	case "$epicCap" in ''|0|*[!0123456789]*) epicCap="$agentsEpicDecisionsCapBytes" ;; esac
+	local epicMember="${1:-magic-coordinator}" epicNames epicName
 	AgentsToolsEpicActiveInto epicNames "$epicMember" || return 1
 	[ -n "$epicNames" ] || return 0
 	if [ "$epicMember" = magic-coordinator ] ; then
@@ -62,9 +61,19 @@ AgentsToolsEpicDecisionsSection(){ ## member
 	else
 		printf '\n## Decisions of the active epics\n\nscope: the epics named by the active items %s owns or takes part in\n' "$epicMember"
 	fi
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	while IFS= read -r epicName ; do
-		## The vault reader's text, then the section the Decisions reader finds (agentsDecisionsOwnAwk), down to the next heading or rule.
+		AgentsToolsEpicDecisionsOne "$epicName"
+	done <<< "$epicNames"
+	return 0
+}
+
+## One epic's block of that section, `### <title> (<epic>)` and its Decisions under the cap, read from the vault: the one reader the section and the start of a run on an item of an epic share.
+AgentsToolsEpicDecisionsOne(){ ## epic name
+	local epicName="$1" epicCap="${MDAT_EPIC_DECISIONS_CAP_BYTES:-$agentsEpicDecisionsCapBytes}"
+	case "$epicCap" in ''|0|*[!0123456789]*) epicCap="$agentsEpicDecisionsCapBytes" ;; esac
+	type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" || return 1
+	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	## The vault reader's text, then the section the Decisions reader finds (agentsDecisionsOwnAwk), down to the next heading or rule.
 		DistroAgentsTools --intern-op-vault-item-read "$epicName" 2> /dev/null < /dev/null | LC_ALL=C awk -v epicName="$epicName" -v capBytes="$epicCap" \
 			-v ownMarker="<!-- decisions-of: $epicName -->" "$agentsDecisionsOwnAwk"'
 			function entryNewer( leftIdx, rightIdx ) {
@@ -118,7 +127,6 @@ AgentsToolsEpicDecisionsSection(){ ## member
 				}
 				printf "\n(%d of %d decisions cut, the oldest: the whole section is the `## Decisions` of the vault item, read by `DistroAgentsItems.fn.sh --get-vault-item %s`)\n", entryCount - shownCount, entryCount, epicName ;
 			}'
-	done <<< "$epicNames"
 	return 0
 }
 

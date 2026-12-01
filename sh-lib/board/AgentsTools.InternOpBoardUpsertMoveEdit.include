@@ -60,6 +60,7 @@ case "$1" in
 		## the .awk that reads them by path -- so no early return can leak a file.
 		local headerOps=""
 		local recheckIn=""
+		local approvalReason=""
 
 		while [ $# -gt 0 ] ; do
 			case "$1" in
@@ -185,6 +186,15 @@ case "$1" in
 				--log-verb:*)
 					msgVerb="${1#--log-verb:}"
 					shift
+				;;
+				## The reason a repeated approval is given (AgentsTools.ApprovalRecord.include).
+				--reason)
+					if [ -z "${2:-}" ] ; then
+						echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --reason: value required" >&2
+						set +e ; return 1
+					fi
+					approvalReason="$2"
+					shift 2
 				;;
 				## Who is creating the item: the `from` a --create stamps when the body names none.
 				--acting-member:*)
@@ -431,6 +441,15 @@ case "$1" in
 		## A RECHECK-DATE ON A PENDING ITEM RE-CHECKS AN UNMET CONDITION (AgentsToolsRecheckPendingBody): a date this call sets beside none is refused, one carried over dropped.
 		if [ "$toState" = pending ] ; then
 			body="$( printf '%s\n' "$body" | AgentsToolsRecheckPendingBody "$MDSC_CMD: board-upsert-move-edit" "${itemName%.md}" "$headerOps" )" || { set +e ; return 1 ; }
+		fi
+
+		## AN APPROVAL IS NOT GIVEN TWICE FOR AN UNCHANGED ITEM (AgentsTools.ApprovalRecord.include). The approval into pending records the item's record on it.
+		## The next one is refused, before anything is written, where a run was started since and the record is the same.
+		if [ "$toState" = pending ] && [ "$opContext" = --grooming-to-pending ] && [ "$isCreate" != "true" ] && [ "$fromState" != pending ] ; then
+			local approvalRc=0
+			type AgentsToolsApprovalRecordApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ApprovalRecord.include"
+			body="$( printf '%s\n' "$body" | AgentsToolsApprovalRecordApply "$sourcePath" "$itemName" "$approvalReason" )" || approvalRc=$?
+			[ "$approvalRc" = 0 ] || { set +e ; return "$approvalRc" ; }
 		fi
 
 		if [ -z "$body" ] ; then

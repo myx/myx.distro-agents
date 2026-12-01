@@ -12,6 +12,9 @@
 ##   5. a tracked item the member takes no part in: no row is granted by it, and its owner reads it
 ##   6. a brief naming a board item, tracks none: one stderr line, and the spawn still starts
 ##   7. the wire's Agent declaration carries the argument, so a caller can pass it
+##   8. a schedule start (MDAT_SPAWN_START_ITEM) gives its run the item whole in the dispatch, after the fixed head: its body and its Decisions,
+##      the Decisions of the epic it names and the plan row of the feature it names, only where it names them; a long item is cut at a line with
+##      the call that reads on; the head of the dispatch is the same bytes as with no start item; a second start reads the item as it stands then
 ## Offline: a fake console runs no model, a fake curl opens no socket, and every run is an `env -i`
 ## child of this rig's own trees.
 set -u
@@ -82,12 +85,15 @@ rigTask(){ ## item name, owner, participants (may be empty), path the row admits
 ## One spawn of this rig, waited for, with a dispatch document, so the item it writes is kept.
 ## Its brief is $rigBrief, and its output goes to a file, never a capture.
 rigBrief="RIG-TASK-TEXT"
+## The item a schedule start names, and the byte cap a row of this check lowers: both reach the proxy by the environment, as the schedule's own start passes them.
+rigStartItem="" rigStartCap=""
 rigSpawn(){ ## member, extra proxy arguments...
 	local spawnMember="$1"
 	shift
 	rm -f "$rigTmp/brief" "$rigTmp/last-spawn" "$rigTmp/spawn.out"
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" \
+		${rigStartItem:+MDAT_SPAWN_START_ITEM=$rigStartItem} ${rigStartCap:+MDAT_SPAWN_START_ITEM_CAP_BYTES=$rigStartCap} \
 		bash -c '
 			case "$MMDAPP" in "$RIG_SCENARIO"/*) ;; *) exit 99 ;; esac
 			case "$MDAT_DATA_ROOT" in "$RIG_SCENARIO"/*) ;; *) exit 99 ;; esac
@@ -225,6 +231,72 @@ rigDeclaration="$( LC_ALL=C awk '/\{"type":"function","function":\{"name":"Agent
 [ -n "$rigDeclaration" ] || rigRefuse "the wire declares no Agent tool, so the served schema was not measured"
 rigAssert "the Agent declaration is reached, and its arguments carry tracked_item beside session_id" \
 	"$( printf '%s' "$rigDeclaration" | LC_ALL=C grep -c '"session_id"' ):$( printf '%s' "$rigDeclaration" | LC_ALL=C grep -c '"tracked_item"' )" "1:1"
+
+echo "-- 8. a schedule start gives its run the item whole, after the fixed head of the dispatch --"
+rigStartEpic='epic-blueprint-20261015T0000Z-rig-start'
+printf -- '---\ndocument-contract: vault-item.epic-blueprint\ntype: epic-blueprint\nfrom: magic-coordinator\ndate: 2026-11-18 00:00 +0200\n---\n# The rig start epic\n\nSource: `rig.sketch.md`. The rig sprint.\n\nBuilders: keeper-myx.\n\n## Decisions\n\n- RIG-EPIC-DECISION-ONE\n\n---\n\n## S1 - The rig start feature\n\nOwner: keeper-myx. State: open.\n\n1. One outcome a check can pass. Owner: keeper-myx.\n\n## Done\n\n' \
+	| rigOwnerVaultPut "$rigStartEpic.md" || rigRefuse "the rig's epic could not be written"
+rigStartItemPut(){ ## item name, extra header line (may be empty), token, count of padding lines
+	{
+		printf -- '---\ntype: task\nowner: keeper-myx\n'
+		[ -z "$2" ] || printf '%s\n' "$2"
+		printf -- '---\n\n# Rig start item\n\nRIG-BODY-%s. This serves feature S1.\n\n' "$3"
+		LC_ALL=C awk -v padCount="$4" 'BEGIN { for ( padIdx = 1 ; padIdx <= padCount ; padIdx++ ) { printf "rig padding line %d of the item\n", padIdx ; } ; }'
+		printf '\n## Decisions\n\n- RIG-ITEM-DECISION-%s\n' "$3"
+	} | rigOwnerBoardPut running "$1.md" || rigRefuse "the rig's start item $1 could not be written"
+}
+rigBriefHas(){ ## text -- how many lines of the last brief hold it, whole
+	LC_ALL=C grep -c -F -- "$1" "$rigTmp/brief" || :
+}
+rigBriefNorm(){ ## brief text on stdin, the per-run ids and stamps of a start made the same
+	LC_ALL=C sed -E -e 's/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/UUID/g' -e 's/[0-9]{8}T[0-9]{4,6}Z/STAMP/g' -e 's/[0-9a-f]{8,}/HEX/g' -e 's/[0-9]{3,}/NUM/g'
+}
+rigStartA='task-20261015T0010Z-rig-start-a'
+rigStartItemPut "$rigStartA" "" ALPHA 0
+rigSpawn keeper-myx
+rigAssert "control: a start with no start item says nothing of one" "$( rigStarted ):$( rigBriefHas 'The item you start on' )" "1:0"
+rigPlainBrief="$( rigBriefNorm < "$rigTmp/brief" )"
+rigStartItem="$rigStartA.md"
+rigSpawn keeper-myx
+rigAssert "a start item: the dispatch holds the item's body line and its Decisions line" \
+	"$( rigStarted ):$( rigBriefHas 'RIG-BODY-ALPHA. This serves feature S1.' ):$( rigBriefHas '- RIG-ITEM-DECISION-ALPHA' )" "1:1:1"
+rigAssert "it says in one line that the item is given whole, and names the call that reads it again" \
+	"$( rigBriefHas "The item $rigStartA.md is given here whole, as it stood at your start, its Decisions included: read it again later with DistroAgentsItems.fn.sh --get-board-item $rigStartA.md, never at your first round." )" 1
+rigAssert "the item names no epic: no epic Decisions and no plan row come with it" \
+	"$( rigBriefHas 'Decisions of the epic the item names' ):$( rigBriefHas 'plan row of the feature' ):$( rigBriefHas 'RIG-EPIC-DECISION-ONE' )" "0:0:0"
+rigAssert "the head of the dispatch is the same bytes as with no start item: the rest of it, the item taken out, reads as the control does" \
+	"$( rigBriefNorm < "$rigTmp/brief" | LC_ALL=C awk '/^## The item you start on, whole/ { skipText = 1 ; } /^## Your sandbox/ { skipText = 0 ; } ! skipText { print ; }' | diff <( printf '%s\n' "$rigPlainBrief" ) - | head -8 )" ""
+rigAssert "CONTROL: with the item left in, the two dispatches differ, so the row above sees a difference where there is one" \
+	"$( [ "$( rigBriefNorm < "$rigTmp/brief" | diff <( printf '%s\n' "$rigPlainBrief" ) - | LC_ALL=C grep -c 'RIG-BODY-ALPHA' || : )" -ge 1 ] && echo differs || echo same )" "differs"
+rigStartItemPut task-20261015T0011Z-rig-start-b "epic: $rigStartEpic" BETA 0
+rigStartItem="task-20261015T0011Z-rig-start-b.md"
+rigSpawn keeper-myx
+rigAssert "an item that names an epic: the Decisions of that epic come with it, under their own heading" \
+	"$( rigStarted ):$( rigBriefHas '## Decisions of the epic the item names' ):$( rigBriefHas '### The rig start epic (epic-blueprint-20261015T0000Z-rig-start)' ):$( rigBriefHas '- RIG-EPIC-DECISION-ONE' )" "1:1:1:1"
+rigAssert "and the plan row of the feature the item names, where the epic holds it open" \
+	"$( rigBriefHas '- S1 | open | The rig start feature | owner: keeper-myx | open: S1.1' )" 1
+rigStartItemPut "$rigStartA" "" DELTA 0
+rigStartItem="$rigStartA.md"
+rigSpawn keeper-myx
+rigAssert "a second start of the same item, changed since, carries the item as it stands then and nothing of the first" \
+	"$( rigBriefHas 'RIG-BODY-DELTA' ):$( rigBriefHas 'RIG-BODY-ALPHA' )" "1:0"
+rigStartItemPut task-20261015T0012Z-rig-start-c "" GAMMA 400
+rigStartItem="task-20261015T0012Z-rig-start-c.md"
+rigStartCap=2000
+rigSpawn keeper-myx
+rigCutBlock="$( LC_ALL=C awk '/^\(the item is cut at line/ { exit ; } on { print ; } /^The item .* is given here whole/ { getline ; on = 1 ; }' "$rigTmp/brief" )"
+rigCutLine="$( LC_ALL=C sed -n 's/^(the item is cut at line \([0-9][0-9]*\) of \([0-9][0-9]*\), past the cap of 2000 bytes: read the rest with DistroAgentsItems.fn.sh --get-board-item task-20261015T0012Z-rig-start-c.md --start-line \([0-9][0-9]*\) --end-line \([0-9][0-9]*\))$/\1 \2 \3 \4/p' "$rigTmp/brief" )"
+rigCutKept="$( printf '%s\n' "$rigCutBlock" | LC_ALL=C awk 'END { print NR ; }' )"
+rigAssert "an item past the cap is cut at a line: the line it was cut at, of the whole, and the range that reads on" \
+	"$rigCutLine" "$rigCutKept $( wc -l < "$( rigItemPath task-20261015T0012Z-rig-start-c )" | tr -d ' ' ) $(( rigCutKept + 1 )) $( wc -l < "$( rigItemPath task-20261015T0012Z-rig-start-c )" | tr -d ' ' )"
+rigAssert "what it keeps is within the cap, and its first line stands where the last one past it does not" \
+	"$( [ "$( printf '%s\n' "$rigCutBlock" | wc -c | tr -d ' ' )" -le 2000 ] && echo within || echo over ):$( rigBriefHas 'rig padding line 1 of the item' ):$( rigBriefHas 'rig padding line 400 of the item' )" "within:1:0"
+rigStartCap=""
+rigStartItem="task-20261015T0013Z-rig-start-none.md"
+rigSpawn keeper-myx
+rigAssert "a start item that is no board item refuses, names it, and starts nothing" \
+	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'the start item task-20261015T0013Z-rig-start-none names no board item' || : ):$( rigStarted )" "1:0"
+rigStartItem=""
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN TRACKED ITEM CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

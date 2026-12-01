@@ -833,8 +833,10 @@ AgentsToolsScheduleStartBlocked(){ ## key
 }
 
 AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
-	local spawnKey="$1" spawnStore="$MMDAPP/.local/agents/schedule/starting" spawnDutySession="" spawnDutyFile="" spawnDayFirst="" spawnKeptRoot="" spawnKeptStore="" spawnDutyHeld=no spawnDutyRecord spawnDutyGiven
+	local spawnKey="$1" spawnStore="$MMDAPP/.local/agents/schedule/starting" spawnDutySession="" spawnDutyFile="" spawnDayFirst="" spawnKeptRoot="" spawnKeptStore="" spawnDutyHeld=no spawnDutyRecord spawnDutyGiven spawnStartItem=""
 	shift
+	## A pending item's start names its item, so the spawner gives the run that item whole (MDAT_SPAWN_START_ITEM); no other key has one.
+	case "$spawnKey" in pending.?*) spawnStartItem="${spawnKey#pending.}.md" ;; esac
 	## A THREAD TOLD TO END STARTS NOTHING MORE (S12.15), and that test precedes every read of the key's state: a start that is not made leaves
 	## the kept duty session, the day marker and the tags it would have moved exactly as the next thread finds them.
 	AgentsToolsScheduleStartingAllowed || return 1
@@ -889,13 +891,13 @@ AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
 		## THE PARENT IS THE COORDINATOR (epic S6 item 28: the duty of magic-coordinator reviews, and a handback goes to the run's
 		## parent-member): the thread that starts a duty is a console process, so without this every duty read `parent-member:
 		## user-myx` and handed its work back to the human-owner.
-		spawnOut="$( MDAT_SPAWN_STARTED_BY="the schedule, $spawnKey" MDAT_SPAWN_DAY_FIRST="$spawnDayFirst" DistroAgentsTools --spawn-session ${spawnDutySession:+--join-session "$spawnDutySession"} --parent-member magic-coordinator "$@" 2>&1 < /dev/null )" ; spawnRc=$?
+		spawnOut="$( MDAT_SPAWN_STARTED_BY="the schedule, $spawnKey" MDAT_SPAWN_DAY_FIRST="$spawnDayFirst" MDAT_SPAWN_START_ITEM="$spawnStartItem" DistroAgentsTools --spawn-session ${spawnDutySession:+--join-session "$spawnDutySession"} --parent-member magic-coordinator "$@" 2>&1 < /dev/null )" ; spawnRc=$?
 		## A KEPT ID THAT NAMES NOTHING IS REPLACED IN THE SAME ATTEMPT: the spawner refused to join, so the id is dropped and the start is made again
 		## with no --join-session, which is a session of its own. That is the one failure a start answers itself; any other is held below.
 		if [ "$spawnRc" != 0 ] && [ -n "$spawnDutySession" ] && printf '%s\n' "$spawnOut" | LC_ALL=C grep -q -F 'refusing to join' ; then
 			rm -f "$spawnDutyFile"
 			spawnDutySession=""
-			spawnOut="$( MDAT_SPAWN_STARTED_BY="the schedule, $spawnKey" MDAT_SPAWN_DAY_FIRST="$spawnDayFirst" DistroAgentsTools --spawn-session --parent-member magic-coordinator "$@" 2>&1 < /dev/null )" ; spawnRc=$?
+			spawnOut="$( MDAT_SPAWN_STARTED_BY="the schedule, $spawnKey" MDAT_SPAWN_DAY_FIRST="$spawnDayFirst" MDAT_SPAWN_START_ITEM="$spawnStartItem" DistroAgentsTools --spawn-session --parent-member magic-coordinator "$@" 2>&1 < /dev/null )" ; spawnRc=$?
 		fi
 		if [ -n "$spawnDutyFile" ] && [ "$spawnRc" = 0 ] ; then
 			spawnDutySession="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )"

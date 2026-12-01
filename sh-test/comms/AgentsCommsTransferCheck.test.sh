@@ -17,6 +17,8 @@
 ##  10. a message in a slower source, whose own id sorts before the reader's mark, is still handed over: the row a single
 ##      member-wide pointer fails
 ##  11. the pointer file is `pointer <id>` and one `source <key> <id>` a source, and its moment is this pass's
+##  12. a sweep in a workspace that keeps no team data hands nothing over, and 12a the same message in a team rig is handed over
+##  13. a sweep over two readers asks the team-data gate once. Red where each reader's pass asks it: two asks.
 ## Offline: no service is reached, and the store is the check's own.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -108,6 +110,21 @@ rigPass(){ ## member -- the pass's rc
 		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
 		"MDAT_DATA_ROOT=$rigData" "MDAT_SPAWN_AGENT=$1" "MDAT_WORKSPACE_MODE=${rigMode:-team-rig}" \
 		bash -c '. "$1" ; AgentsCommsTransferSlack "$2"' _ "$rigInclude" "$1" ) > "$rigScn/pass.out" 2> "$rigScn/pass.err"
+}
+
+## ONE SWEEP, the transfer's one caller in the tooling: its ingest and its commit are stand-ins, and each ask of the team-data gate is a
+## line of gates before the gate's own answer.
+rigSweep(){ ## -- the sweep's rc
+	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
+		"MDAT_DATA_ROOT=$rigData" "MDAT_WORKSPACE_MODE=${rigMode:-team-rig}" "RIG_GATES=$rigScn/gates" \
+		bash -c '. "$1" || exit 90
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include" || exit 90
+			eval "rigGateReal()$( declare -f AgentsToolsTeamDataGateOpen | sed 1d )"
+			AgentsToolsTeamDataGateOpen(){ printf "gate\n" >> "$RIG_GATES" ; rigGateReal ; }
+			AgentsCommsIngestPass(){ return 0 ; }
+			AgentsToolsCollectCommit(){ return 0 ; }
+			AgentsCommsSweepPass 0' _ "$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngestPass.include" ) > "$rigScn/pass.out" 2> "$rigScn/pass.err"
 }
 
 echo "-- 0. the control: the rig's store holds the events this check wrote --"
@@ -215,13 +232,13 @@ rigAssert "every id in it is the EventIdentifier form" \
 rigAssert "and its moment is this pass's" \
 	"$( [ -n "$( find "$( rigPointerFile "$rigReader" )" -newer "$rigStore/$rigDmName/.ingest.txt" 2> /dev/null )" ] && printf newer || printf older )" newer
 
-echo "-- 12. a workspace that keeps no team data has no inbox: a pass hands nothing over, refuses nothing and moves no pointer --"
+echo "-- 12. a workspace that keeps no team data has no inbox: a sweep hands nothing over, refuses nothing and moves no pointer --"
 rigEvent "$rigDmMonth" 20261110T101000000Z-00000CA01 msg 1793600000.000005 "$rigOtherId" RIG-NO-TEAM-DATA
 sleep 1 ; printf '20261110T101000000Z-00000CA01\n' > "$rigStore/$rigDmName/.ingest.txt"
 rigCountBefore="$( rigItemCount "$rigReader" )"
 rigPointerBefore="$( cat "$( rigPointerFile "$rigReader" )" )"
-rigMode=just-agents ; rigPass "$rigReader" ; rigRcNoData=$? ; rigMode=""
-rigAssert "the pass ran, and said nothing" "$rigRcNoData $( LC_ALL=C grep -c . "$rigScn/pass.err" )" "0 0"
+rigMode=just-agents ; rigSweep ; rigRcNoData=$? ; rigMode=""
+rigAssert "the sweep ran, and said nothing" "$rigRcNoData $( LC_ALL=C grep -c . "$rigScn/pass.err" )" "0 0"
 rigAssert "no item was written" "$( rigItemCount "$rigReader" )" "$rigCountBefore"
 rigAssert "and the pointer is as it was" "$( cat "$( rigPointerFile "$rigReader" )" )" "$rigPointerBefore"
 
@@ -229,6 +246,13 @@ echo "-- 12a. control: the same message, in a team rig, is handed over --"
 rigPass "$rigReader"
 rigAssert "the pass ran" "$?" 0
 rigAssert "and the message is handed over" "$( rigHas "$rigReader" '-slack-1793600000.000005.md' )" 1
+
+echo "-- 13. a sweep over two readers asks the team-data gate once --"
+rm -f "$rigScn/gates"
+rigSweep
+rigAssert "the sweep ran" "$?" 0
+rigAssert "control: the sweep's list names both readers" "$( LC_ALL=C awk -F'\t' 'NF { print $1 ; }' "$rigPointerDir/sources.txt" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "$rigReader $rigOther "
+rigAssert "the gate was asked once" "$( LC_ALL=C grep -c . "$rigScn/gates" 2> /dev/null | LC_ALL=C tr -d ' ' )" 1
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

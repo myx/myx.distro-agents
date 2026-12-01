@@ -160,6 +160,7 @@ Run per item during **triage-per-item**. Steps:
    - a dependency still open → `--grooming-to-blocked`, with a note. No `approval-*`: not a human decision.
    - real doubt about priority or a dependency → an `approval-*` in `board-running` (`--grooming-create-running`), and the item to `board-blocked`, linked by `blocks`/`blocked-by`.
    - not yet assessed → stays in `board-backlog`.
+4. An item approved before whose record has not changed since is not approved again: close it, block it on its one condition, or record what changed.
 
 ## `check-reassess` — whether an active item returns to `board-backlog`
 

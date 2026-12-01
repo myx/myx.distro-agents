@@ -6,6 +6,7 @@
 ##      so a duty that ended is restarted on its own rule (AgentsToolsScheduleDutyRestartDue).
 ##   2. A KEPT SESSION ID WITH NO REGISTRY ROW STARTS A FRESH SESSION, in the same attempt. Where the spawner refuses the join, the duty's start is
 ##      made again with no `--join-session`, and the new id is kept for the next start.
+##   3. A PENDING ITEM'S START NAMES THE ITEM TO THE SPAWNER (MDAT_SPAWN_START_ITEM), so the run it starts is given that item whole; no other start does.
 ## The real Dispatcher include runs, over a rig of its own. The spawner is a stand-in on PATH that records every call and answers from a scenario
 ## file, so each fault is made to happen and then read back. No clock is faked: the hold's ten minutes are read through `-mmin`, as the guard does.
 ## Offline, rig tree only.
@@ -38,13 +39,14 @@ mkdir -p "$rigWs/.local/agents/schedule" "$rigWs/.local/agents/spawned" "$rigTmp
 ## calls file for every call, the scenario's answer, and the scenario's status.
 DistroAgentsTools(){
 	printf '%s\n' "$*" >> "$RIG_CALLS"
+	printf '%s\n' "${MDAT_SPAWN_START_ITEM-unset}" >> "$RIG_START_ITEMS"
 	cat "$RIG_ANSWER" 2> /dev/null
 	return "$( cat "$RIG_RC" 2> /dev/null || echo 0 )"
 }
 export -f DistroAgentsTools
 : > "$rigTmp/answer" ; printf '0\n' > "$rigTmp/rc" ; : > "$rigTmp/calls"
 export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigTmp/store" MDLT_ORIGIN="$MDLT_ORIGIN"
-export RIG_CALLS="$rigTmp/calls" RIG_ANSWER="$rigTmp/answer" RIG_RC="$rigTmp/rc"
+export RIG_CALLS="$rigTmp/calls" RIG_ANSWER="$rigTmp/answer" RIG_RC="$rigTmp/rc" RIG_START_ITEMS="$rigTmp/startitems"
 export PATH="$rigTmp/bin:$PATH"
 cd "$rigWs" || exit 1
 ## The include is sourced with one harmless positional word: the tooling's own context reader reads $1, and must not be handed the check's arguments.
@@ -106,6 +108,17 @@ sleep 1
 printf '3\n' > "$rigWs/.local/agents/schedule/starting/escalated-key.fails"
 rigAssert "CONTROL: a hold newer than the thread stands" \
 	"$( AgentsToolsScheduleStartHeld escalated-key ; printf '%s' "$?" ):$( [ -e "$rigWs/.local/agents/schedule/starting/escalated-key.escalated" ] && echo kept || echo gone )" "0:kept"
+
+echo "-- 4. a pending item's start names the item to the spawner, and no other start does --"
+: > "$rigTmp/startitems"
+rm -f "$rigWs/.local/agents/schedule/starting/"*
+printf '%s\n' 'SESSION_ID=pend-one' > "$rigTmp/answer" ; printf '0\n' > "$rigTmp/rc"
+rigStart pending.task-rig-a --routine magic-team.verify.routine.md --description 'Board item task-rig-a.md' pend-member
+## The first line is the spawner's own call; a later one is the receipt the start writes through the same stand-in.
+rigAssert "a pending key's start passes the file name of its item" "$( head -1 "$rigTmp/startitems" )" "task-rig-a.md"
+: > "$rigTmp/startitems"
+rigStart work-duty.pend-member --routine magic-team.work-duty.routine.md pend-member
+rigAssert "CONTROL: a duty's start passes no item: the variable is empty" "$( head -1 "$rigTmp/startitems" )" ""
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SCHEDULE START HOLD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

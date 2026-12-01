@@ -23,7 +23,7 @@
 ## alone -- the hooks, the arm gate and the reply layer -- and pays no startup of its own.
 AgentsHarnessToolBatchTools(){ ## raw arguments
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.BatchTools.include" || { printf 'ERROR: BatchTools: its engine is missing from this package -- nothing was run.\n' ; return 0 ; }
-	AgentsToolsBatchRun AgentsHarnessBatchCall AgentsHarnessBatchServes "$1"
+	AgentsToolsBatchRun AgentsHarnessBatchCall AgentsHarnessBatchServes "$1" AgentsHarnessBatchServedNames
 }
 
 ## A tool this harness serves: one it declares, or an MCP server's own.
@@ -32,6 +32,11 @@ AgentsHarnessBatchServes(){ ## tool name
 		mcp__?*__?*) return 0 ;;
 	esac
 	LC_ALL=C grep -q -F -- "{\"type\":\"function\",\"function\":{\"name\":\"$1\"," "$harnessWireFile"
+}
+
+## The tools this harness serves, one a line: the names its wire declares.
+AgentsHarnessBatchServedNames(){
+	LC_ALL=C grep -o '"function":{"name":"[^"]*"' "$harnessWireFile" | LC_ALL=C sed -e 's/^.*:"//' -e 's/"$//'
 }
 
 ## One call of a batch, made as the call alone would be: the arm gate first, in the model loop, then the body

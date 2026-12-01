@@ -220,20 +220,36 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				esac
 			fi
 			## The member's DMs, mentions, wake marker, tags and inquiries join the floor only where the session's routine `wait-sources:` names them.
-			local floorWay floorRoutine="" waitDutyRun=""
-			type AgentsToolsSessionRoutineFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include" || return 1
-			floorRoutine="$( AgentsToolsSessionRoutineFile "$waitSessionId" )" || floorRoutine=""
-			if [ -n "$floorRoutine" ] ; then
-				while IFS= read -r floorWay ; do
-					case "$floorWay" in
-						tagged:"$memberName") waitDutyRun="true" ;;
-						dms:"$memberName"|mentions:"$memberName"|wake:"$memberName"|inquiries:"$memberName") ;;
+			local floorWay floorRoutine="" floorFile floorLine floorHead floorFound="" waitDutyRun=""
+			type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include" || return 1
+			AgentsToolsSessionRoutineFileInto floorRoutine "$waitSessionId" || floorRoutine=""
+			## The words of the routine's own `wait-sources:` lines, read from its frontmatter by the shell; where it has none, its kind routine's.
+			floorFile="$floorRoutine"
+			while [ -n "$floorFile" ] ; do
+				floorHead=""
+				while IFS= read -r floorLine || [ -n "$floorLine" ] ; do
+					case "$floorHead:$floorLine" in
+						:---) floorHead=open ; continue ;;
+						:*|open:---) break ;;
+						"open:wait-sources: "*) ;;
 						*) continue ;;
 					esac
-					case " $waitSources " in *" $floorWay "*) continue ;; esac
-					waitSources="$waitSources${waitSources:+ }$floorWay "
-				done < <( AgentsToolsRoutineWaitWords "$floorRoutine" "$memberName" )
-			fi
+					for floorWay in ${floorLine#wait-sources: } ; do
+						floorFound=yes
+						floorWay="${floorWay//\{\{team-member\}\}/$memberName}"
+						case "$floorWay" in
+							tagged:"$memberName") waitDutyRun="true" ;;
+							dms:"$memberName"|mentions:"$memberName"|wake:"$memberName"|inquiries:"$memberName") ;;
+							*) continue ;;
+						esac
+						case " $waitSources " in *" $floorWay "*) continue ;; esac
+						waitSources="$waitSources${waitSources:+ }$floorWay "
+					done
+				done 2> /dev/null < "$floorFile"
+				[ -z "$floorFound" ] && [ "$floorFile" = "$floorRoutine" ] || break
+				type AgentsToolsSpawnRoutineKindPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || break
+				floorFile="$( AgentsToolsSpawnRoutineKindPath "$floorRoutine" )"
+			done
 			waitSources="$( printf '%s' "$waitSources" | LC_ALL=C tr -s ' ' )"
 			waitSources="${waitSources% } "
 		fi

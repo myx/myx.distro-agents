@@ -130,14 +130,16 @@ AgentsWaitProbeAsk(){
 		## A proposal is answered on its root alone: the clicks under its root, never those under
 		## the proposal reply, and the replies after that reply (AgentsSlackThreadAnswersSince.awk).
 		if [ "$probeKind" = "proposal" ] && [ -n "$probeRevision" ] && [ -z "$probeFollow" ] ; then
-			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "$probeTs" "$probeOut.root" "$probeAddressees" "false" "$probeAsking" "" "$( [ "$probeIdentity" = "bot" ] && printf 'true' || printf 'false' )" || probeUnread=1
+			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "$probeTs" "$probeOut.root" "$probeAddressees" "false" "$probeAsking" "" "$( [ "$probeIdentity" = "bot" ] && printf 'true' || printf 'false' )" || probeUnread=$?
 			[ -n "$probeUnread" ] || LC_ALL=C awk -v sinceTs="$probeRevision" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswersSince.awk" \
 				< "$probeOut.root" > "$probeOut" 2>/dev/null || probeUnread=1
 		else
-			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "${probeFollow:-${probeRevision:-$probeTs}}" "$probeOut" "$probeAddressees" "false" "$probeAsking" "$probeAlso" "$( [ "$probeIdentity" = "bot" ] && printf 'true' || printf 'false' )" || probeUnread=1
+			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "${probeFollow:-${probeRevision:-$probeTs}}" "$probeOut" "$probeAddressees" "false" "$probeAsking" "$probeAlso" "$( [ "$probeIdentity" = "bot" ] && printf 'true' || printf 'false' )" || probeUnread=$?
 		fi
 		## A thread that cannot be read is an unreadable source, except where the record itself
 		## holds the answer: what the team operation answered is said from the record alone.
+		## A thread a cache-only Wait has not had served yet is no failure: the comms thread has it as a want (rc 5).
+		[ "$probeUnread" != "5" ] || [ -n "$probeByOperation" ] || return 5
 		if [ -n "$probeUnread" ] ; then
 			[ -n "$probeByOperation" ] || return 2
 			: > "$probeOut" || return 2

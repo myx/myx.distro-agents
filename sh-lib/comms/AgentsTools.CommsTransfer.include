@@ -107,16 +107,13 @@ AgentsCommsTransferCursorSet(){ ## the source key, the id
 }
 
 ## ONE PASS FOR ONE READER, and nothing else. rc 0 the pass ran, whether or not it handed anything over. rc 1 a source could not be
-## read or an item could not be written, and then the pointer is where it was.
+## read or an item could not be written, and then the pointer is where it was. Its caller, the sweep, has asked the team-data gate.
 AgentsCommsTransferSlack(){ ## member
 	local passMember="${1:-}" passDir passList passPointer passMark="" passId="" passStore passLine passKey
 	local passSource passPath passMoved="false" passFile passMonth passRows passKind passEvent passMessage passChannel passStamp passRoot passAuthor passText
 	local passName passWork passItemRc=0 passSeed passCursor passAt passMax passLines
 	case "$passMember" in ''|-*|*[!A-Za-z0-9._-]*) echo "⛔ ERROR: the transfer takes one member name, got: $passMember" >&2 ; set +e ; return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: the transfer needs a workspace" >&2 ; set +e ; return 1 ; }
-	## A WORKSPACE THAT KEEPS NO TEAM DATA HAS NO INBOX TO HAND INTO: the pass ends with nothing to do, never with a write refused at every pass.
-	type AgentsToolsTeamDataGateOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
-	AgentsToolsTeamDataGateOpen || return 0
 	passStore="$MMDAPP/.local/cache/comms/slack"
 	passDir="$( AgentsCommsTransferDir )" || { set +e ; return 1 ; }
 	mkdir -p "$passDir" 2> /dev/null || { set +e ; return 1 ; }

@@ -67,6 +67,7 @@ The brief given to one spawned session, carried exactly as the spawner wrote it,
 | `started-at` | optional | tooling | `date-time` | Stamped when work on the item starts. |
 | `groomed-at` | optional | tooling | `date-time` | Stamped at a grooming move. |
 | `groomed-from` | optional | tooling | `text` | The board state the item was groomed from. |
+| `approved-record` | optional | tooling | `text` | The item's record as its last approval into `board-pending` read it, then the `started-at` of that time. The next approval reads it. |
 | `track` | optional | tooling | `flag` | Stamped by the tooling. |
 | `spawn-id` | required | tooling | `session-id` | This spawn's own identity. |
 | `executing-workspace` | required | tooling | `workspace-name` | The workspace the session executes in. Always written, also where all three workspaces are one. |

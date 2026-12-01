@@ -9,6 +9,8 @@
 ##      include newer than the lock, then the dispatcher script newer: `ending - its code changed: <that file>`, the stand-in ended.
 ##   3. AN ON-DEMAND THREAD (AgentsToolsOnDemandThreadServe) whose starter named no code file. CONTROL: it lives past its code test.
 ##      That include newer than its lock: its log says it ends as its code changed, naming the file.
+##   5. THE SCHEDULE THREAD'S CODE TEST (--intern-schedule --run, its serve a stand-in that makes one code test under xtrace): every file
+##      is compared with the lock once. CONTROL: the look compares every include. Red where its starter names the includes again.
 ## Red where a thread tests only a hand-kept list: the rows naming a file fail, the controls hold.
 ## Offline: a curl that fails is first on PATH, every workspace is the rig's own, and every process this check starts is ended by it.
 set -u
@@ -127,6 +129,21 @@ touch -t 209902020000 "$rigCode"
 rigLeft=45
 while [ "$rigLeft" -gt 0 ] && [ -z "$( rigEndWord "$rigTmp/serve.log" )" ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "the include newer than its lock: the thread ends as its code changed, naming it" "$( rigEndWord "$rigTmp/serve.log" )" "its code changed: ${rigCode##*/}"
+
+echo "-- 5. the schedule thread's code test compares each file once --"
+touch -t 209912310000 "$rigTmp/code.lock"
+env -i PATH="$rigPath" HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
+	MDAT_WORKSPACE_MODE=team-rig MDSC_CMD=rig RIG_LOCK="$rigTmp/code.lock" RIG_TRACE="$rigTmp/code.trace" bash -c '
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.include" || exit 90
+	AgentsToolsOnDemandThreadServe(){ ( set -x ; AgentsToolsThreadCodeChanged rigCode "$RIG_LOCK" ${agentsOnDemandCodeFiles:-} ) 2> "$RIG_TRACE" ; return 0 ; }
+	rigArm(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.InternSchedule.include" ; }
+	rigArm --intern-schedule --run
+' > "$rigTmp/arm.out" 2>&1 < /dev/null
+LC_ALL=C awk '{ for ( i = 2 ; i < NF ; i++ ) if ( $(i + 1) == "-nt" ) print $i ; }' "$rigTmp/code.trace" 2> /dev/null > "$rigTmp/code.tested"
+printf 'one code test of the schedule thread: %s comparisons, %s files\n' "$( LC_ALL=C wc -l < "$rigTmp/code.tested" | LC_ALL=C tr -d ' ' )" "$( LC_ALL=C sort -u "$rigTmp/code.tested" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+rigAssert "control: the look compares every include of the copy with the lock" \
+	"$( LC_ALL=C sort -u "$rigTmp/code.tested" | LC_ALL=C grep -c '/sh-lib/[^/]*/[^/]*\.include$' )" "$( ls "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+rigAssert "no include is compared twice in one look" "$( LC_ALL=C grep '\.include$' "$rigTmp/code.tested" | LC_ALL=C sort | LC_ALL=C uniq -d | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
 
 echo "-- 4. nothing is left running, and nothing was asked of the network --"
 rigControlThreadsEnd "$rigWs"

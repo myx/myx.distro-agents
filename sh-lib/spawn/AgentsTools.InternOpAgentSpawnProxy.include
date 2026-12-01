@@ -73,6 +73,8 @@ case "$1" in
 		## The board item this run works on, given beside any brief source: what `tracks:` is
 		## written from where the source is not an item itself.
 		local trackedItemSaid=""
+		## The board item the schedule started this run on, named by its start (MDAT_SPAWN_START_ITEM): given whole in the dispatch, after its fixed head.
+		local startItemSaid="${MDAT_SPAWN_START_ITEM:-}" startItemBlock=""
 		## The state the tracked item was found in, which the readers below find it by. Settled here
 		## where this spawn named the item, and again by the reuse branch below where it reuses one.
 		local trackedItemState=""
@@ -678,6 +680,7 @@ case "$1" in
 			## The state it was found in, which the readers below find a tracked item by.
 			trackedItemState="${trackedItemPath%/*}" ; trackedItemState="${trackedItemState##*/}"
 		fi
+		[ -z "$startItemSaid" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyStartItem.include" || { set +e ; return 1 ; }
 		## A BRIEF THAT NAMES A BOARD ITEM AND TRACKS NONE: said once, so the next spawn can name
 		## it. Never a gate, and `tracks:` is never inferred from a brief's own text. Only the spawner's
 		## words are read: the block the tooling writes ahead of them (SPAWN-PREPARE-BRIEF: to "When done,
@@ -958,7 +961,7 @@ case "$1" in
 			[ -z "$startedByMember" ] || spawnStartedBy="$startedByMember, ${startedByRoutine:-root harness}"
 		fi
 		[ -n "$spawnStartedBy" ] || spawnStartedBy="$spawnerMember"
-		unset MDAT_SPAWN_STARTED_BY
+		unset MDAT_SPAWN_STARTED_BY MDAT_SPAWN_START_ITEM
 		## The member that makes this spawn call: the calling session's own, else the one its
 		## caller said the call is made as (--calling-member). Kept on the spawn's record
 		## (`parent-member:`), and who the lines this spawn posts for its caller are addressed to.
@@ -1648,6 +1651,8 @@ case "$1" in
 			[ -z "${dispatchItemName:-$trackedItemState}" ] || AgentsTranscriptSetItem "$MDAT_SPAWN_SESSION_ID" "${dispatchItemName:-$trackedItemName}" || :
 		fi
 
+		## The item a schedule start works on comes after the brief and before the sandbox lines: per-run text, so the head of the dispatch is the same bytes as without it.
+		[ -z "$startItemBlock" ] || spawnContext="$( printf '%s\n' "$spawnContext" "" "$startItemBlock" )"
 		## His own instruction: the sandbox path is named in the dispatch text, or the
 		## spawned session cannot use it at all. Appended after the dispatch document was
 		## written from the brief, so that document keeps the brief exactly as given.

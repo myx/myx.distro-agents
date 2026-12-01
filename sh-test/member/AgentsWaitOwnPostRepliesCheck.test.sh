@@ -21,7 +21,12 @@
 ##   7. THE NEXT LINE of SendMessage and of the tools that ask says only to call Wait; the record of the run's
 ##      own posts (sessions/<id>/last-own-post) keeps the latest first, with its first two words as ever.
 ##   8. EVERY OWN POST IS WATCHED. A record of five own posts, one unread reply each: the newest three come in the
-##      first Wait, the other two in the next, and one round reads no more than three threads.
+##      first Wait, the other two in the next, and one round looks at no more than three threads.
+##   9. A CACHE-ONLY WAIT READS NO THREAD OF SLACK ITSELF. With no comms thread running, a Wait made cache-only on a post whose
+##      thread the cache does not hold yet asks the fake Slack for nothing; the thread, started after it, pulls what that Wait
+##      wanted, and the reply is delivered once over the two Waits. Red where the Wait reads the thread itself: one read.
+##  10. THE SAME FOR A THREAD NAMED AS A SOURCE (AgentsWaitProbeSlack): none of its own read, and the reply the comms thread pulled is
+##      delivered once. Red where the probe reads a thread the cache does not hold itself.
 ## Offline: a Slack-shaped fake curl is first on PATH, every workspace is a folder of the rig's own, and no
 ## model CLI is started.
 set -u
@@ -43,9 +48,12 @@ rigTmp="$( rigTempDir AgentsWaitOwnPostRepliesCheck )" || exit 1
 trap 'rigCommsThreadEnd ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/askbin" "$rigTmp/skills/$rigMember"
 printf '%s\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.basic.md"
-cp "$rigFixtures/wait-own-post-replies.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+cp "$rigFixtures/wait-own-post-replies.curl.stub.sh" "$rigTmp/bin/curl.fake" || rigRefuse "the fake curl fixture is missing from the package"
+## WHO READS: a cache-only Wait runs its probes with MDAT_COMMS_CACHE_ONLY=true and the comms thread pulls with it empty, so each call of the
+## fake Slack is noted in the scenario's who.log with the one or the other, before the fake answers it.
+printf '#!/bin/sh\nprintf "%%s %%s\\n" "${MDAT_COMMS_CACHE_ONLY:--}" "$*" >> "${RIG_SCENARIO:-/nonexistent}/who.log" 2> /dev/null\nexec "%s/curl.fake" "$@"\n' "$rigTmp/bin" > "$rigTmp/bin/curl"
 cp "$rigFixtures/harness-ask-check.curl.stub.sh" "$rigTmp/askbin/curl" || rigRefuse "the posting fake curl fixture is missing from the package"
-chmod +x "$rigTmp/bin/curl" "$rigTmp/askbin/curl"
+chmod +x "$rigTmp/bin/curl" "$rigTmp/bin/curl.fake" "$rigTmp/askbin/curl"
 rigWaitPath="$rigTmp/bin:$PATH"
 rigAskPath="$rigTmp/askbin:$PATH"
 [ "$( PATH="$rigWaitPath" command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on its PATH"
@@ -160,8 +168,48 @@ rigFirstLine(){
 rigReads(){ ## method, channel, optional ts
 	LC_ALL=C awk -v wantMethod="$1" -v wantChannel="$2" -v wantTs="${3:-}" '$1 == wantMethod && $2 == wantChannel && ( wantTs == "" || $3 == wantTs ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/api.log"
 }
+## How many thread reads of Slack a cache-only Wait made itself, as who.log notes them.
+rigWaitReadsOwn(){
+	LC_ALL=C awk '$1 == "true" && /conversations\.replies/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/who.log" 2> /dev/null || printf '0'
+}
+## How many processes read that method of Slack: one read whose transport failed is retried by the client inside it, and is still one try.
+rigReaders(){ ## method
+	LC_ALL=C awk -v wantMethod="$1" '$0 ~ ( "/api/" wantMethod "([^A-Za-z.]|$)" ) { if ( match( $0, /mdat-slack-call\.[0-9]+\./ ) ) seenPid[substr( $0, RSTART, RLENGTH )] = 1 ; } END { for ( onePid in seenPid ) hitCount++ ; print hitCount + 0 ; }' "$rigDir/who.log" 2> /dev/null || printf '0'
+}
+## How many channel reads of Slack a cache-only Wait made itself, as who.log notes them.
+rigWaitChannelReadsOwn(){
+	LC_ALL=C awk '$1 == "true" && /conversations\.history/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/who.log" 2> /dev/null || printf '0'
+}
 rigAt(){ ## seconds back from now, microseconds
 	printf '%s.%06d' "$(( rigNow - $1 ))" "$2"
+}
+
+## THE THREAD'S PULL IS MADE BEFORE THE WAIT THAT MUST SEE ITS OUTCOME. A cache-only Wait reads no thread of Slack itself. So the rig asks
+## the cache owner for the pull as a Wait's look does (interest, then want), and waits until the cache holds a pull made since, or that
+## pull's failure (`.pull.failed`).
+rigCacheShell(){ ## script, arguments -- the script in the scenario's workspace, with the comms cache include loaded
+	local cacheScript="$1"
+	shift
+	env -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_COMMS_CACHE_PULLER "PATH=$rigWaitPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" \
+		"MDAT_SKILLSET_ROOT=$rigTmp/skills" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" || exit 90
+		'"$cacheScript" rig "$rigMember" "$@"
+}
+rigLand(){ ## <channel>:<thread ts>...
+	rigCacheShell 'landMember="$1" ; shift
+		for landWhere in "$@" ; do
+			landStart="$( date +%s )"
+			AgentsToolsCommsCacheSlackDir "$landMember" false "${landWhere%%:*}" "${landWhere#*:}" || exit 91
+			landDir="$agentsCommsCacheDir"
+			AgentsToolsCommsCacheInterest "$landDir" "$landStart" 15
+			AgentsToolsCommsCacheWanted "$landDir" "slack-thread $landWhere $landMember false"
+			landLeft=120
+			while : ; do
+				if AgentsToolsCommsCacheState "$landDir" && [ "$agentsCommsCacheAt" -ge "$landStart" ] ; then break ; fi
+				[ ! -f "$landDir/.pull.failed" ] || [ -f "$landDir/.want" ] || break
+				[ "$landLeft" -gt 0 ] || exit 92
+				sleep 0.5 ; landLeft=$(( landLeft - 1 ))
+			done
+		done' "$@" || rigRefuse "the rig comms thread did not land the pull of $* within a minute"
 }
 
 ## ---------------------------------------------------------------------------
@@ -172,9 +220,9 @@ rigAt(){ ## seconds back from now, microseconds
 echo "-- 0. a bare conversation source returns what is newer --"
 rigScene bare
 rigHistory CRIG00001 "$( rigMsg "$( rigAt 100 100 )" URIGOTHER RIG-BARE-NEWER )"
-rigWait bare-id --wait-source slack:CRIG00001 --wait-since-utime "$(( rigNow - 300 ))" --wait-timeout 4
+rigWait bare-id --wait-source slack:CRIG00001 --wait-since-utime "$(( rigNow - 300 ))" --wait-timeout 15
 rigAssert "a conversation named by its id: a newer message is RECEIVED"  "$( rigFirstLine ):$( rigHolds RIG-BARE-NEWER )" "WAIT-RESULT: RECEIVED:yes"
-rigWait bare-name --wait-source slack:magic-team --wait-since-utime "$(( rigNow - 300 ))" --wait-timeout 4
+rigWait bare-name --wait-source slack:magic-team --wait-since-utime "$(( rigNow - 300 ))" --wait-timeout 15
 rigAssert "a conversation named by its name: the same"                  "$( rigFirstLine ):$( rigHolds RIG-BARE-NEWER )" "WAIT-RESULT: RECEIVED:yes"
 rigWait bare-after --wait-source slack:CRIG00001 --wait-since-utime "$(( rigNow - 50 ))" --wait-timeout 3
 rigAssert "control: a floor past the message: nothing arrives"           "$( rigFirstLine ):$( rigHolds RIG-BARE-NEWER )" "WAIT-RESULT: TIMEOUT:no"
@@ -189,13 +237,17 @@ rigReply="$( rigAt 100 200 )"
 rigRecord "CRIGDM001:$rigPost $rigPost URIGADDR1 - - 0 - 0"
 rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" "$( rigMsg "$rigReply" URIGADDR1 RIG-FIELD-REPLY "$rigPost" )"
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )"
-rigPlain field-plain
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land, and the one Slack read is that pull.
+rigPlain field-plain 30
 rigAssert "a plain Wait returns RECEIVED"                      "$( rigFirstLine )" "WAIT-RESULT: RECEIVED"
 rigAssert "with the reply given in the thread"                 "$( rigHolds 'RIG-FIELD-REPLY' )" yes
 rigAssert "from the floor, which names the post it replies to" "$( rigHolds "# replies to your post CRIGDM001:$rigPost" )" yes
 rigAssert "the floor is a source of the plain Wait"            "$( rigHolds "replies:$rigSession" )" yes
 rigAssert "the post itself is not returned as a reply"         "$( rigHolds 'RIG-QUESTION' )" no
-rigAssert "the reply was read in the thread of the post"       "$( rigReads conversations.replies CRIGDM001 "$rigPost" )" 1
+## The comms thread pulls a thread a reader marked on its own clock as well as for the Wait's want, so its pulls are counted as at least one,
+## and the Wait's own reads, which a cache-only Wait never makes, as none.
+rigAssert "the reply was read in the thread of the post, by the comms thread and never by the Wait itself" \
+	"$( [ "$( rigReads conversations.replies CRIGDM001 "$rigPost" )" -ge 1 ] && printf pulled ):$( rigWaitReadsOwn )" "pulled:0"
 rigDue
 rigPlain field-again 3
 rigAssert "the reply is returned once: the next plain Wait finds none" "$( rigFirstLine ):$( rigHolds 'RIG-FIELD-REPLY' )" "WAIT-RESULT: TIMEOUT:no"
@@ -210,7 +262,8 @@ rigFieldScene field-channel
 rigWait field-channel --wait-source slack:CRIGDM001 --wait-timeout 3
 rigAssert "control: the channel watch of the field case, with no floor, misses the reply" "$( rigFirstLine ):$( rigHolds 'RIG-FIELD-REPLY' )" "WAIT-RESULT: TIMEOUT:no"
 rigFieldScene field-named
-rigWait field-named --wait-default --wait-session-id "$rigSession" --wait-source slack:CRIGDM001 --wait-timeout 3
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land, and the one Slack read is that pull.
+rigWait field-named --wait-default --wait-session-id "$rigSession" --wait-source slack:CRIGDM001 --wait-timeout 30
 rigAssert "the same watch in a session: the floor is always in, and returns the reply" "$( rigFirstLine ):$( rigHolds 'RIG-FIELD-REPLY' )" "WAIT-RESULT: RECEIVED:yes"
 ## The sources are read shortest check interval first (S5.7), so the set is compared, sorted, not the order. A session that
 ## runs no routine has the replies for its floor: the DMs, mentions and wake marker are the routine's `wait-sources:`.
@@ -230,7 +283,8 @@ rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" \
 	"$( rigMsg "$( rigAt 200 100 )" URIGADDR1 RIG-FOLLOW-UP )" \
 	"$( rigMsg "$( rigAt 190 100 )" URIGOTHER RIG-BYSTANDER-CHANNEL )"
-rigPlain follow 10
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land.
+rigPlain follow 30
 rigAssert "RECEIVED"                                           "$( rigFirstLine )" "WAIT-RESULT: RECEIVED"
 rigAssert "the message of the addressee in the conversation"   "$( rigHolds 'RIG-FOLLOW-UP' )" yes
 rigAssert "not the bystander's in the conversation"            "$( rigHolds 'RIG-BYSTANDER-CHANNEL' )" no
@@ -247,7 +301,8 @@ rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMet
 	"$( rigMsg "$( rigAt 280 100 )" URIGADDR1 RIG-ANSWER-MINE )" \
 	"$( rigMsg "$( rigAt 260 100 )" URIGSELF1 RIG-OTHER-RUN-POST )" \
 	"$( rigMsg "$( rigAt 240 100 )" URIGADDR1 RIG-ANSWER-OTHERS )"
-rigPlain otherrun 10
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land.
+rigPlain otherrun 30
 rigAssert "an addressee's message before another run's post answers this post"            "$( rigHolds 'RIG-ANSWER-MINE' )" yes
 rigAssert "but not the one after another run's post in the conversation: that answers the other post" "$( rigHolds 'RIG-ANSWER-OTHERS' )" no
 rigAssert "and the other run's post is no reply either"                                    "$( rigHolds 'RIG-OTHER-RUN-POST' )" no
@@ -262,7 +317,8 @@ rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMet
 	"$( rigMsg "$( rigAt 280 100 )" URIGTEAM2 RIG-TEAM-ANSWER )" \
 	"$( rigMsg "$( rigAt 260 100 )" URIGSELF1 RIG-OTHER-RUN-POST )" \
 	"$( rigMsg "$( rigAt 240 100 )" URIGOTHER "🤖 *_other-member_* → 🤖 *_${rigMember}_*. RIG-MENTION-LATER" )"
-rigPlain teamaddr 10
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land.
+rigPlain teamaddr 30
 rigAssert "an addressee on a team account: its answer, itself a team post, answers this post"   "$( rigHolds 'RIG-TEAM-ANSWER' )" yes
 rigAssert "and a mention of the run after another run's post is the run's"                       "$( rigHolds 'RIG-MENTION-LATER' )" yes
 rigScene replypost
@@ -274,7 +330,8 @@ rigThread CRIGDM001 "$rigRoot" "$( rigMsg "$rigRoot" URIGOTHER RIG-ROOT )" \
 	"$( rigMsg "$rigPost" URIGSELF1 RIG-OWN-POST "$rigRoot" "$rigOwnMeta" )" \
 	"$( rigMsg "$( rigAt 250 100 )" URIGADDR1 RIG-AFTER-POST "$rigRoot" )"
 rigHistory CRIGDM001 "$( rigMsg "$( rigAt 200 100 )" URIGADDR1 RIG-CHANNEL-LEVEL )"
-rigPlain replypost 4
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land, and the one Slack read is that pull.
+rigPlain replypost 30
 rigAssert "a post that is a reply: what follows it in its thread"  "$( rigHolds 'RIG-AFTER-POST' )" yes
 rigAssert "not what came before it"                                "$( rigHolds 'RIG-BEFORE-POST' )" no
 rigAssert "nor the thread's root"                                  "$( rigHolds 'RIG-ROOT' )" no
@@ -297,7 +354,8 @@ rigPlain ttl-wait 3
 rigAssert "quiet an hour, looked at a minute ago (TTL 185s): not looked at again" "$( rigReads conversations.replies CRIGDM001 )" 0
 rigAssert "so its reply waits"                                 "$( rigFirstLine )" "WAIT-RESULT: TIMEOUT"
 rigTtl ttl-due 3600 400
-rigPlain ttl-due 3
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land, and the one Slack read is that pull.
+rigPlain ttl-due 30
 rigAssert "control: looked at 400s ago, past its TTL: looked at"  "$( rigReads conversations.replies CRIGDM001 )" 1
 rigAssert "and its reply comes"                                "$( rigHolds 'RIG-TTL-REPLY' )" yes
 rigAssert "the record keeps when it was looked at"             "$( rigField 1 8 | LC_ALL=C awk -v floorNow="$rigNow" '{ print ( $1 >= floorNow ? "now" : "old" ) ; }' )" now
@@ -308,7 +366,8 @@ rigTtl ttl-grows-hour 3600 40
 rigPlain ttl-grows-hour 3
 rigAssert "the same 40s, quiet an hour: not yet, the TTL has grown"   "$( rigReads conversations.replies CRIGDM001 )" 0
 rigTtl ttl-old 2592000 2592000
-rigPlain ttl-old 3
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land, and the one Slack read is that pull.
+rigPlain ttl-old 30
 rigAssert "a post a month old is not expired: it is looked at"     "$( rigReads conversations.replies CRIGDM001 )" 1
 rigAssert "and its reply comes"                                "$( rigHolds 'RIG-TTL-REPLY' )" yes
 rigScene ttl-rounds
@@ -340,8 +399,10 @@ rigAssert "a proposal: its root and its reply are the pending record's, and a cl
 rigScene unreadable
 rigPost="$( rigAt 120 100 )"
 rigRecord "CRIGDM001:$rigPost $rigPost URIGADDR1 - - 0 - 0"
+## A cache-only Wait reads no thread itself: the comms thread's one pull fails first, the Wait says so from the cache, and the thread waits its hour.
+rigLand "CRIGDM001:$rigPost"
 rigPlain unreadable 5
-rigAssert "a thread that cannot be read is tried once in five rounds, not at every round" "$( rigReads conversations.replies CRIGDM001 )" 1
+rigAssert "a thread that cannot be read is tried once in five rounds, not at every round" "$( rigReaders conversations.replies ):$( rigWaitReadsOwn )" "1:0"
 rigAssert "and its check time moves, so its TTL paces the next try"  "$( rigField 1 8 | LC_ALL=C awk -v floorNow="$rigNow" '{ print ( $1 >= floorNow ? "now" : "old" ) ; }' )" now
 rigAssert "the Wait says the source could not run"              "$( rigHolds 'probes that could not run' )" yes
 
@@ -368,7 +429,8 @@ rigPost="$( rigAt 400 100 )"
 rigRecord "CRIGDM001:$rigPost $rigPost URIGADDR1 - - 0 - 0"
 rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )"
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" "$( rigSiblings 10 RIG-SIB-FIRST-ADDRESSEE RIG-SIB-ELEVENTH-ADDRESSEE )"
-rigPlain ten 10
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land, and the one Slack read is that pull.
+rigPlain ten 30
 rigAssert "within the first ten: an addressee's message is returned"  "$( rigHolds 'RIG-SIB-FIRST-ADDRESSEE' )" yes
 rigAssert "after the tenth: an addressee's message is not"            "$( rigHolds 'RIG-SIB-ELEVENTH-ADDRESSEE' )" no
 rigAssert "the record keeps the count, ten"                          "$( rigField 1 6 )" 10
@@ -377,24 +439,27 @@ rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" "$( rigSiblings 10 RIG-SIB-FIRST-ADDRESSEE RIG-SIB-ELEVENTH-ADDRESSEE )" "$( rigMsg "$( rigAt 40 100 )" URIGADDR1 RIG-SIB-TWELFTH-ADDRESSEE )" \
 	"$( rigMsg "$( rigAt 30 100 )" URIGOTHER '🤖 *_other-member_* → 🤖 *_rig-member_*. RIG-LATE-MENTION' )"
 rigDue
-rigPlain ten-later 10
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land, and the one Slack read is that pull.
+rigPlain ten-later 30
 rigAssert "its thread stays watched: a later reply there comes"      "$( rigHolds 'RIG-LATE-THREAD-REPLY' )" yes
 rigAssert "the channel's later messages are not watched any more"    "$( rigHolds 'RIG-SIB-TWELFTH-ADDRESSEE' )" no
 rigAssert "but a mention of the run there is still caught"           "$( rigHolds 'RIG-LATE-MENTION' )" yes
-rigAssert "found by reading the channel on, once more"               "$( rigReads conversations.history CRIGDM001 )" 2
+rigAssert "found by reading the channel on, once more, by the comms thread and never by the Wait" "$( [ "$( rigReads conversations.history CRIGDM001 )" -ge 2 ] && printf again || printf once ):$( rigWaitChannelReadsOwn )" "again:0"
 rigAssert "the count stays at ten"                                   "$( rigField 1 6 )" 10
 rigScene nine
 rigPost="$( rigAt 400 100 )"
 rigRecord "CRIGDM001:$rigPost $rigPost URIGADDR1 - - 0 - 0"
 rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )"
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" "$( rigSiblings 8 RIG-SIB-FIRST-ADDRESSEE RIG-SIB-NINTH-ADDRESSEE )"
-rigPlain nine 10
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land, and the one Slack read is that pull.
+rigPlain nine 30
 rigAssert "control: nine siblings, the ninth an addressee's: returned"   "$( rigHolds 'RIG-SIB-NINTH-ADDRESSEE' )" yes
 rigAssert "control: the watch goes on, and counts nine"                 "$( rigField 1 6 )" 9
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" "$( rigSiblings 8 RIG-SIB-FIRST-ADDRESSEE RIG-SIB-NINTH-ADDRESSEE )" \
 	"$( rigMsg "$( rigAt 90 100 )" URIGADDR1 RIG-SIB-TENTH-ADDRESSEE )" "$( rigMsg "$( rigAt 80 100 )" URIGADDR1 RIG-SIB-AFTER-TENTH )"
 rigDue
-rigPlain nine-later 10
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land, and the one Slack read is that pull.
+rigPlain nine-later 30
 rigAssert "control: the tenth is returned the next time round"          "$( rigHolds 'RIG-SIB-TENTH-ADDRESSEE' )" yes
 rigAssert "control: the one after the tenth is not"                     "$( rigHolds 'RIG-SIB-AFTER-TENTH' )" no
 rigAssert "control: and then the count is ten"                          "$( rigField 1 6 )" 10
@@ -408,7 +473,8 @@ rigPost="$( rigAt 300 100 )"
 rigRecord "CRIGDM001:$rigPost $rigPost URIGADDR1 - - 0 - 0"
 rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta,$rigReactEyes" )"
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta,$rigReactEyes" )"
-rigPlain react 4
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land, and the one Slack read is that pull.
+rigPlain react 30
 rigAssert "a reaction to the run's post is returned"                "$( rigHolds "reactions on your post $rigPost: [reactions: eyes x1 (URIGADDR1)]" )" yes
 rigAssert "the record keeps it as seen"                              "$( rigField 1 7 | LC_ALL=C awk '{ print ( $1 == "-" ? "none" : "kept" ) ; }' )" kept
 rigDue
@@ -417,13 +483,15 @@ rigAssert "the same reaction is not returned twice"                 "$( rigFirst
 rigReactMore='"reactions":[{"name":"eyes","count":1,"users":["URIGADDR1"]},{"name":"white_check_mark","count":1,"users":["URIGADDR1"]}]'
 rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta,$rigReactMore" )"
 rigDue
-rigPlain react-more 10
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land, and the one Slack read is that pull.
+rigPlain react-more 30
 rigAssert "a reaction added later is"                               "$( rigHolds 'white_check_mark x1 (URIGADDR1)' )" yes
 rigScene react-closed
 rigPost="$( rigAt 300 100 )"
 rigRecord "CRIGDM001:$rigPost $rigPost URIGADDR1 - - 10 - 0"
 rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta,$rigReactEyes" )"
-rigPlain react-closed 10
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land, and the one Slack read is that pull.
+rigPlain react-closed 30
 rigAssert "a post whose channel watch has ended still has its reactions watched" "$( rigHolds 'reactions on your post' )" yes
 rigAssert "and its channel is read on, for a mention alone"          "$( rigReads conversations.history CRIGDM001 )" 1
 rigScene mention
@@ -433,7 +501,8 @@ rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" \
 	"$( rigMsg "$( rigAt 300 100 )" URIGOTHER '🤖 *_other-member_* → 🤖 *_rig-member_*. RIG-MENTION-SIBLING' )" \
 	"$( rigMsg "$( rigAt 290 100 )" URIGOTHER RIG-PLAIN-SIBLING )"
-rigPlain mention 10
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land.
+rigPlain mention 30
 rigAssert "a message that mentions the run is returned, whoever wrote it" "$( rigHolds 'RIG-MENTION-SIBLING' )" yes
 rigAssert "control: one that does not, from a bystander, is not"        "$( rigHolds 'RIG-PLAIN-SIBLING' )" no
 
@@ -448,7 +517,8 @@ rigRecord "CSESS001:${rigSessionThread#*:} $rigPost URIGADDR1 - - 0 - 0"
 rigThread CSESS001 "${rigSessionThread#*:}" "$( rigMsg "${rigSessionThread#*:}" URIGOTHER RIG-SESSION-ROOT )" \
 	"$( rigMsg "$rigPost" URIGSELF1 RIG-OWN-POST "${rigSessionThread#*:}" "$rigOwnMeta" )" \
 	"$( rigMsg "$( rigAt 200 100 )" URIGADDR1 RIG-COVERED-REPLY "${rigSessionThread#*:}" )"
-rigPlain covered-thread 4
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land.
+rigPlain covered-thread 30
 rigAssert "a reply in the session thread, which the Wait reads as a source: once" "$( rigCount 'RIG-COVERED-REPLY' )" 1
 rigScene covered-channel
 rigPost="$( rigAt 300 100 )"
@@ -457,7 +527,8 @@ rigThread CRIG00001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "
 rigHistory CRIG00001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" "$( rigMsg "$( rigAt 200 100 )" URIGADDR1 RIG-COVERED-FOLLOW-UP )"
 mkdir -p "$rigDir/ws/.local/agents/sessions/$rigSession/wait"
 printf 'sources: slack:magic-team slack:human-owner replies:%s \naddressee: \ninclude-own: false\nfloor slack:magic-team %s\nfloor slack:human-owner %s\n' "$rigSession" "$rigPost" "$rigPost" > "$rigDir/ws/.local/agents/sessions/$rigSession/wait/state"
-rigPlain covered-channel 10
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land.
+rigPlain covered-channel 30
 rigAssert "a conversation the Wait reads by name: its follow-up is returned once" "$( rigCount 'RIG-COVERED-FOLLOW-UP' )" 1
 
 ## ---------------------------------------------------------------------------
@@ -538,7 +609,8 @@ printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigToolDir/ws/.local/.agents/
 rigCommsThreadEnd
 rigCommsThreadStart "PATH=$rigWaitPath" "RIG_SCENARIO=$rigToolDir" "MMDAPP=$rigToolDir/ws" "MDAT_DATA_ROOT=$rigToolDir/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills"
 rigAskPath="$rigTmp/bin:$PATH"
-rigToolCall Wait '{"timeout":10}' wait
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land.
+rigToolCall Wait '{"timeout":30}' wait
 rigAskPath="$rigTmp/askbin:$PATH"
 rigAssert "the Wait tool with no sources carries the floor, first"          "$( LC_ALL=C grep -c -E '^# sources: replies:rig-child-id ' "$rigToolDir/wait.out" )" 1
 rigAssert "and returns the reply given in the thread"                        "$( LC_ALL=C grep -c -F 'RIG-TOOL-REPLY' "$rigToolDir/wait.out" )" 1
@@ -549,21 +621,67 @@ rigAssert "and returns the reply given in the thread"                        "$(
 echo "-- 8. every own post --"
 rigScene many
 : > "$( rigRecordFile )"
-rigManyIndex=1
+rigManyIndex=1 rigManyAll=""
 while [ "$rigManyIndex" -le 5 ] ; do
 	rigManyPost="$( rigAt $(( 300 + rigManyIndex )) 100 )"
 	printf 'CRIG00001:%s %s URIGADDR1 - - 0 - 0\n' "$rigManyPost" "$rigManyPost" >> "$( rigRecordFile )"
 	rigThread CRIG00001 "$rigManyPost" \
 		"$( rigMsg "$rigManyPost" URIGSELF1 "RIG-MANY-QUESTION-$rigManyIndex" '' "$rigOwnMeta" )" \
 		"$( rigMsg "$( rigAt $(( 100 + rigManyIndex )) 200 )" URIGADDR1 "RIG-MANY-REPLY-$rigManyIndex" "$rigManyPost" )"
+	rigManyAll="$rigManyAll CRIG00001:$rigManyPost"
 	rigManyIndex=$(( rigManyIndex + 1 ))
 done
-rigPlain many-first 4
+## A cache-only Wait delivers what the comms thread pulls for it, waiting on that pull by its budget: the budget lets it land.
+rigPlain many-first 30
 rigAssert "a record of five posts: the first Wait returns a reply"     "$( rigFirstLine )" "WAIT-RESULT: RECEIVED"
 rigAssert "the newest post's reply is among them"                      "$( rigHolds 'RIG-MANY-REPLY-1' )" yes
-rigAssert "and one round reads no more than three threads"             "$( rigReads conversations.replies CRIG00001 )" 3
-rigPlain many-second 4
+## A cache-only round looks at a thread by asking the cache for it, which marks its interest; the comms thread pulls what was asked.
+rigAssert "and one round looks at no more than three threads"          "$( rigCacheShell 'markMember="$1" ; shift ; markCount=0
+	for markWhere in "$@" ; do
+		AgentsToolsCommsCacheSlackDir "$markMember" false "${markWhere%%:*}" "${markWhere#*:}" || exit 91
+		[ ! -f "$MMDAPP/.local/cache/comms/.interest/${agentsCommsCacheDir##*/}" ] || markCount=$(( markCount + 1 ))
+	done
+	printf "%s" "$markCount"' $rigManyAll )" 3
+## A cache-only Wait delivers what the comms thread pulled: the pulls of the posts the first Wait did not reach land first.
+rigLand $rigManyAll
+rigPlain many-second 30
 rigAssert "the posts the first Wait did not reach come in the next"    "$( rigHolds 'RIG-MANY-REPLY-5' )" yes
+
+echo "-- 9. a cache-only Wait reads no thread of Slack itself --"
+rigScene cacheonly
+rigCommsThreadEnd
+rigPost="$( rigAt 120 900 )"
+rigRecord "CRIGDM001:$rigPost $rigPost URIGADDR1 - - 0 - 0"
+rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta" )" "$( rigMsg "$( rigAt 100 901 )" URIGADDR1 RIG-CACHE-ONLY-REPLY "$rigPost" )"
+export MDAT_WAIT_CACHE_ONLY=true
+rigPlain cacheonly-first 3
+rigCacheFirst="$( rigCount RIG-CACHE-ONLY-REPLY )"
+rigAssert "the cache-only Wait asked Slack for no thread itself" "$( rigReads conversations.replies CRIGDM001 )" 0
+rigCommsThreadStart "PATH=$rigWaitPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills"
+rigLeft=20
+while [ "$rigLeft" -gt 0 ] && [ "$( rigReads conversations.replies CRIGDM001 )" = 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+rigAssert "control: the thread pulled what the Wait wanted" "$( [ "$( rigReads conversations.replies CRIGDM001 )" -ge 1 ] && printf pulled || printf none )" pulled
+rigPlain cacheonly-next 6
+unset MDAT_WAIT_CACHE_ONLY
+rigAssert "the reply is delivered once over the two Waits" "$(( rigCacheFirst + $( rigCount RIG-CACHE-ONLY-REPLY ) ))" 1
+rigCommsThreadEnd
+
+echo "-- 10. a cache-only Wait on a thread source reads no thread of Slack itself --"
+rigScene probethread
+rigCommsThreadEnd
+rigPost="$( rigAt 120 950 )"
+rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGOTHER RIG-PROBE-ROOT )" "$( rigMsg "$( rigAt 100 951 )" URIGADDR1 RIG-PROBE-REPLY "$rigPost" )"
+export MDAT_WAIT_CACHE_ONLY=true
+rigWait probethread-first --wait-source "slack:CRIGDM001:$rigPost:conversation" --wait-since-utime "$(( rigNow - 300 ))" --wait-timeout 3
+rigProbeFirst="$( rigCount RIG-PROBE-REPLY )"
+rigAssert "the cache-only Wait on a thread source asked Slack for the thread itself: never" "$( rigReads conversations.replies CRIGDM001 ):$( rigWaitReadsOwn )" "0:0"
+rigCommsThreadStart "PATH=$rigWaitPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills"
+rigWait probethread-next --wait-source "slack:CRIGDM001:$rigPost:conversation" --wait-since-utime "$(( rigNow - 300 ))" --wait-timeout 30
+unset MDAT_WAIT_CACHE_ONLY
+## Every read of the thread is the comms thread's pull for a want: neither Wait read it itself.
+rigAssert "the reply the comms thread pulled is delivered once over the two Waits, and neither Wait read the thread itself" \
+	"$(( rigProbeFirst + $( rigCount RIG-PROBE-REPLY ) )):$( rigWaitReadsOwn )" "1:0"
+rigCommsThreadEnd
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT OWN POST REPLIES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

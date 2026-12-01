@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.SpawnProxyStartItem.include -- the board item a schedule start works on, given whole in the dispatch of its run, so the run reads nothing to
+## learn its task. Sourced inside the spawn proxy, which has read the item's name into startItemSaid; fills startItemBlock and returns 1 where the name is no board item.
+## The block is per-run text, appended after the fixed head of the dispatch. It holds the item whole up to a byte cap, cut at a line; the Decisions of the epic
+## the item names in `epic:` (AgentsToolsEpicDecisionsOne); and the open-step row of the feature the item names as `feature S<n>` (AgentsEpicCheck.awk).
+## The cap is MDAT_SPAWN_START_ITEM_CAP_BYTES, else 120000.
+##
+
+local startItemPath="" startItemCapBytes="${MDAT_SPAWN_START_ITEM_CAP_BYTES:-120000}" startItemEpic="" startItemFeature="" startItemFile="${startItemSaid%.md}.md"
+case "$startItemCapBytes" in ''|0|*[!0123456789]*) startItemCapBytes=120000 ;; esac
+type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" || return 1
+AgentsToolsBoardItemInto startItemPath "${startItemSaid%.md}" || {
+	echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: the start item ${startItemSaid%.md} names no board item in any state -- nothing was started" >&2
+	return 1
+}
+startItemBlock="$(
+	printf '## The item you start on, whole\n\nThe item %s is given here whole, as it stood at your start, its Decisions included: read it again later with DistroAgentsItems.fn.sh --get-board-item %s, never at your first round.\n\n' "$startItemFile" "$startItemFile"
+	LC_ALL=C awk -v capBytes="$startItemCapBytes" -v itemFile="$startItemFile" '
+		{ usedBytes += length( $0 ) + 1 ; }
+		cutLine == 0 && usedBytes > capBytes + 0 { cutLine = NR ; }
+		cutLine == 0 { print ; }
+		END {
+			if ( cutLine > 0 ) { printf "\n(the item is cut at line %d of %d, past the cap of %d bytes: read the rest with DistroAgentsItems.fn.sh --get-board-item %s --start-line %d --end-line %d)\n", cutLine - 1, NR, capBytes, itemFile, cutLine, NR ; }
+		}
+	' "$startItemPath"
+)"
+type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include" || return 1
+startItemEpic="$( AgentsToolsFrontmatterKey "$startItemPath" epic )" || startItemEpic=""
+startItemEpic="${startItemEpic%.md}"
+case "$startItemEpic" in
+	epic-blueprint-*[!A-Za-z0-9._-]*) startItemEpic="" ;;
+	epic-blueprint-?*) ;;
+	*) startItemEpic="" ;;
+esac
+if [ -n "$startItemEpic" ] ; then
+	type AgentsToolsEpicDecisionsOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.EpicDecisions.include" || return 1
+	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	startItemFeature="$( LC_ALL=C awk 'match( $0, /feature S[0-9]+/ ) { print substr( $0, RSTART + 8, RLENGTH - 8 ) ; exit ; }' "$startItemPath" )"
+	startItemBlock="$(
+		printf '%s\n\n## Decisions of the epic the item names\n' "$startItemBlock"
+		AgentsToolsEpicDecisionsOne "$startItemEpic"
+		[ -z "$startItemFeature" ] || DistroAgentsTools --intern-op-vault-item-read "$startItemEpic" 2> /dev/null < /dev/null \
+			| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsEpicCheck.awk" \
+			| LC_ALL=C awk -F '\t' -v featureId="$startItemFeature" '
+				$1 == "STEP" && $3 == featureId {
+					statusText = $5 ;
+					if ( match( statusText, /\. / ) ) { statusText = substr( statusText, 1, RSTART - 1 ) ; }
+					sub( /\.$/, "", statusText ) ;
+					if ( length( statusText ) > 160 ) { statusText = substr( statusText, 1, 157 ) ; sub( /[\300-\377][\200-\277]*$/, "", statusText ) ; statusText = statusText " ..." ; }
+					printf "\n## The plan row of the feature the item serves\n\n- %s | %s | %s | owner: %s | open: %s\n", $3, statusText, $4, $6, $7 ;
+					exit ;
+				}
+			'
+	)"
+fi
+:

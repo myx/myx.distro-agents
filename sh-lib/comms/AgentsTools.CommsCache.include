@@ -246,6 +246,8 @@ AgentsToolsCommsCacheSlackThread(){ ## member, <channel>:<thread ts>, the render
 		AgentsToolsCommsCacheWanted "$tcDir" "slack-thread $2 $1 ${4:-false}"
 		AgentsToolsCommsCacheWaitReady "$tcDir" "${MDAT_COMMS_CACHE_WAIT_SECONDS:-0}" || :
 		if AgentsToolsCommsCacheState "$tcDir" && AgentsToolsCommsCacheServe "$tcDir" 0 nohead > "$3" ; then return 0 ; fi
+		## A THREAD WHOSE PULL FAILED is said as a failed read (rc 2), not as unread: the thread tries it again only after its hour (`.pull.failed`).
+		[ ! -f "$tcDir/.pull.failed" ] || { printf '%s\n' "the comms thread could not pull $2; it tries again within the hour" > "$3.err" 2> /dev/null ; return 2 ; }
 		return 1
 	fi
 	if AgentsToolsCommsCacheState "$tcDir" ; then

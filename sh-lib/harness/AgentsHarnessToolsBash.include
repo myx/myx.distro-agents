@@ -908,6 +908,8 @@ AgentsHarnessBashReadOnly(){ ## command
 }
 
 AgentsHarnessToolBash(){ ## cwd, command, timeout, detach, handle, stop, offset, limit, stdin, output mode
+	## A CALL WITH NO CWD RUNS IN THE RUN'S OWN OUTPUT FOLDER where the run has one: the harness's own folder is where its spawner stood, which is no root of the run.
+	[ -n "${1:-}" ] || [ -z "${harnessSandboxOutReal:-}" ] || set -- "$harnessSandboxOutReal" "${@:2}"
 	## ONE READ IS NO ROUND OF ITS OWN (BatchTools, F7.8): a lone Bash call that only reads re-sends the whole context to learn a few
 	## lines. It is answered with the batched form instead of run; inside a BatchTools call it runs, as a batch's reads are the point.
 	## A detached, handled or stopped call is never this case, nor one given stdin: it reads what the caller hands it, not a file.

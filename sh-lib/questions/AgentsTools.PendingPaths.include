@@ -19,38 +19,28 @@ AgentsToolsPendingRecordPath(){ ## pending id
 	return 1
 }
 
-## THE KEYS OF THE OPEN RECORDS, kept: every `question-ts: ` and `thread-ts: ` line of every record that stands in pending/
-## itself, as `<id><TAB><line>`, in .local/agents/pending-keys.kept under `stamp:<the stamp of the store>` on its first line. The
-## stamp is one stat of pending/ and of nothing under it. A record opened, closed, moved, removed or rewritten moves it: each
-## is a create, a rename or a removal in pending/ itself, as every writer of a record writes it aside and renames it into
-## place. The one write in place is a clarification, appended as `- ` lines, which can hold no key line. So the list holds
-## what a grep of every record holds while the stamp stands. The list is read while its stamp is that of the store, compared by
-## inequality alone; the walk's own key takes the clock first, then the stamp, and a list of the current second is never
-## kept, since the store can still move within that second. The list stands outside pending/, so keeping it moves no stamp.
-## `has <line>...`: rc 0 where any record holds one of the lines, rc 1 where none does. `ids <line>...`: the id of each
-## record holding one of them, once each, in the order a grep of the store names them.
+## THE KEYS OF THE OPEN RECORDS: each `question-ts: ` and `thread-ts: ` line of a record in pending/ itself, as `<id><TAB><line>`, kept in
+## pending-keys.kept and read while it is newer than pending/. `has <line>...`: rc 0 where a record holds one, rc 1 where none does.
+## `ids <line>...`: the id of each record holding one, once each, in the order a grep of the store names them.
 AgentsToolsPendingKeys(){ ## has|ids, line, ...
-	local keysMode="${1:-}" keysStore="${MMDAPP:-}/.local/agents/pending" keysKept keysStamp="" keysNow="" keysList="" keysTemp keysRc=0
+	local keysMode="${1:-}" keysList="" keysMark="" keysRc=0
 	shift
 	case "$keysMode" in has|ids) ;; *) return 2 ;; esac
-	[ $# -gt 0 ] && [ -n "${MMDAPP:-}" ] && [ -d "$keysStore" ] || { [ "$keysMode" = ids ] ; return $? ; }
-	keysKept="$MMDAPP/.local/agents/pending-keys.kept"
-	keysStamp="$( LC_ALL=C stat -f '%m' "$keysStore" 2> /dev/null || LC_ALL=C stat -c '%Y' "$keysStore" 2> /dev/null )" || keysStamp=""
-	case "$keysStamp" in ''|*[!0123456789]*) keysStamp="" ;; esac
-	## The kept list, read where its first line is this stamp: rc 3 where it is another, rc 2 where it cannot be read.
-	if [ -n "$keysStamp" ] && [ -f "$keysKept" ] ; then
-		AgentsToolsPendingKeysMatch "$keysMode" "stamp:$keysStamp" "$keysKept" "$@" || keysRc=$?
+	[ $# -gt 0 ] && [ -n "${MMDAPP:-}" ] && [ -d "$MMDAPP/.local/agents/pending" ] || { [ "$keysMode" = ids ] ; return $? ; }
+	## The kept list: rc 3 where its first line is another, rc 2 where it cannot be read.
+	if [ "$MMDAPP/.local/agents/pending-keys.kept" -nt "$MMDAPP/.local/agents/pending" ] ; then
+		AgentsToolsPendingKeysMatch "$keysMode" "stamp:-" "$MMDAPP/.local/agents/pending-keys.kept" "$@" || keysRc=$?
 		[ "$keysRc" = "3" ] || [ "$keysRc" = "2" ] || return "$keysRc"
 	fi
-	keysNow="$( date +%s )" || keysNow=""
-	keysStamp="$( LC_ALL=C stat -f '%m' "$keysStore" 2> /dev/null || LC_ALL=C stat -c '%Y' "$keysStore" 2> /dev/null )" || keysStamp=""
-	case "$keysStamp:$keysNow" in *[!0123456789:]*|:*|*:) keysStamp="" ;; esac
-	keysList="$( LC_ALL=C grep -a -H -E '^(question|thread)-ts: ' "$keysStore"/*.md 2> /dev/null | LC_ALL=C awk -v keysPrefix="$keysStore/" '
+	keysMark="$( mktemp "$MMDAPP/.local/agents/pending-keys.kept.XXXXXX" 2> /dev/null )" || keysMark=""
+	keysList="$( LC_ALL=C grep -a -H -E '^(question|thread)-ts: ' "$MMDAPP/.local/agents/pending"/*.md 2> /dev/null | LC_ALL=C awk -v keysPrefix="$MMDAPP/.local/agents/pending/" '
 		index( $0, keysPrefix ) == 1 { keysRest = substr( $0, length( keysPrefix ) + 1 ) ; keysCut = index( keysRest, ".md:" ) ; if ( keysCut > 1 ) print substr( keysRest, 1, keysCut - 1 ) "\t" substr( keysRest, keysCut + 4 ) ; }
 	' )"
-	if [ -n "$keysStamp" ] && [ "$keysStamp" -lt "$keysNow" ] && keysTemp="$( mktemp "$keysKept.XXXXXX" 2> /dev/null )" ; then
-		{ printf 'stamp:%s\n' "$keysStamp" ; [ -z "$keysList" ] || printf '%s\n' "$keysList" ; } > "$keysTemp" 2> /dev/null \
-			&& mv -f "$keysTemp" "$keysKept" 2> /dev/null || rm -f "$keysTemp" 2> /dev/null
+	## Kept only where pending/ is still older than a mark made before the walk, once the list is written: its change is older than the clock's second, and the walk saw it.
+	if [ -n "$keysMark" ] ; then
+		{ printf 'stamp:-\n' ; [ -z "$keysList" ] || printf '%s\n' "$keysList" ; } > "$keysMark.list" 2> /dev/null \
+			&& [ "$keysMark" -nt "$MMDAPP/.local/agents/pending" ] && mv -f "$keysMark.list" "$MMDAPP/.local/agents/pending-keys.kept" 2> /dev/null || :
+		rm -f "$keysMark" "$keysMark.list" 2> /dev/null || :
 	fi
 	{ printf 'stamp:-\n' ; [ -z "$keysList" ] || printf '%s\n' "$keysList" ; } | AgentsToolsPendingKeysMatch "$keysMode" "stamp:-" - "$@"
 }
@@ -60,9 +50,9 @@ AgentsToolsPendingKeys(){ ## has|ids, line, ...
 ## rc 1 where none is. `ids`: the id of each record holding a line wanted, once each, in list order, rc 0. The lines
 ## wanted are compared whole, and go to awk by its environment, so no character of theirs is read as an escape.
 AgentsToolsPendingKeysMatch(){ ## has|ids, head, file or -, line, ...
-	local matchMode="$1" matchHead="$2" matchFile="$3"
-	shift 3
-	agentsPendingKeysWant="$( printf '%s\n' "$@" )" LC_ALL=C awk -v keysMode="$matchMode" -v keysHead="$matchHead" '
+	local -x agentsPendingKeysWant
+	printf -v agentsPendingKeysWant '%s\n' "${@:4}"
+	LC_ALL=C awk -v keysMode="$1" -v keysHead="$2" '
 		BEGIN {
 			keysCount = split( ENVIRON["agentsPendingKeysWant"], keysWantList, "\n" )
 			for ( keysAt = 1 ; keysAt <= keysCount ; keysAt++ ) if ( keysWantList[keysAt] != "" ) keysWanted[keysWantList[keysAt]] = 1
@@ -73,15 +63,14 @@ AgentsToolsPendingKeysMatch(){ ## has|ids, head, file or -, line, ...
 			keysId = substr( $0, 1, keysTab - 1 ) ; keysLine = substr( $0, keysTab + 1 )
 			if ( ! ( keysLine in keysWanted ) ) next
 			keysFound = 1
-			if ( keysMode == "has" ) exit 0
-			if ( ! ( keysId in keysShown ) ) { keysShown[keysId] = 1 ; print keysId ; }
+			if ( keysMode == "ids" && ! ( keysId in keysShown ) ) { keysShown[keysId] = 1 ; print keysId ; }
 		}
 		END {
 			if ( keysStale || NR == 0 ) exit 3
 			if ( keysMode == "has" ) exit ( keysFound ? 0 : 1 )
 			exit 0
 		}
-	' "$matchFile" 2> /dev/null
+	' "$3" 2> /dev/null
 }
 
 ## WHETHER <channel>:<ts> IS THE OWN THREAD OF AN OPEN ASK: a record in pending/ posted in that channel that opened the thread, its <to>

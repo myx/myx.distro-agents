@@ -245,7 +245,7 @@ AgentsToolsScheduleThreadKnowledgeKeep(){
 
 ## THE ONE ASK. Its callers are the periodic places that already look at the workspace: the control thread of a session, at its read in full, and the
 ## spawn proxy, at a start. Prints one line: off, waiting (looked too recently), alive <pid>, started <pid>, or failed - <why>. One look at most in
-## MDAT_SCHEDULE_ASK_SECONDS: the ask is not a thing to check on every call, so a caller that comes often costs one test of one file.
+## MDAT_SCHEDULE_ASK_SECONDS: the ask is not a thing to check on every call, so a caller that comes often costs a read of the lock, never a walk of the code.
 AgentsToolsScheduleThreadAsk(){
 	local askDir askNow askAsked askLock askHolder askTold askSaid askCode
 	[ "${MDAT_SCHEDULE_THREAD:-}" != "off" ] || { printf 'off\n' ; return 0 ; }
@@ -262,6 +262,7 @@ AgentsToolsScheduleThreadAsk(){
 		askHolder="$( cat "$askLock" 2> /dev/null )" || askHolder=""
 		AgentsToolsThreadLockHolderLives "$askHolder" 2> /dev/null ; askTold=$?
 		if [ "$askTold" = 0 ] ; then
+			if [ $(( askNow - askAsked )) -lt "$agentsScheduleAskGap" ] ; then printf 'waiting\n' ; return 0 ; fi
 			## A THREAD RUNS THE CODE IT LOADED AT ITS START, for hours. Where an include of its package, or its dispatcher script, is newer than its lock it is
 			## told to end, and the next ask starts one on the current code, so a change reaches a live rig with no hand on it.
 			if AgentsToolsThreadCodeChanged askCode "$askLock" ; then
@@ -269,7 +270,6 @@ AgentsToolsScheduleThreadAsk(){
 				printf 'ending - its code changed: %s\n' "$askCode"
 				return 0
 			fi
-			if [ $(( askNow - askAsked )) -lt "$agentsScheduleAskGap" ] ; then printf 'waiting\n' ; return 0 ; fi
 			{ printf '%s\n' "$askNow" > "$askDir/thread.asked" ; date +%s > "$askDir/thread.wanted" ; } 2> /dev/null || :
 			printf 'alive %s\n' "${askHolder%% *}"
 			return 0

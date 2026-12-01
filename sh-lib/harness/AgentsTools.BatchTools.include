@@ -25,7 +25,8 @@ AgentsToolsBatchArg(){ ## raw arguments, dot path, raw or keys (optional)
 }
 
 ## The calls as one document {"calls":[{"tool":..,"arguments":..}, ..]} (a string-held list, one call object, `name` for `tool`, flat arguments read), nothing printed where unreadable.
-AgentsToolsBatchCalls(){ ## raw arguments
+## With a call number as the second word: the key names of that call as it was sent, one a line, and nothing else.
+AgentsToolsBatchCalls(){ ## raw arguments, call number (optional)
 	local callsRaw callsText callsDoc callsCount callsKeys callsAt=0 callsKey callsTool callsArgs callsHas callsFlat callsStray callsOut="" callsValue
 	callsRaw="$( AgentsToolsBatchArg "$1" calls raw )"
 	case "$callsRaw" in
@@ -38,6 +39,7 @@ AgentsToolsBatchCalls(){ ## raw arguments
 		*) return 0 ;;
 	esac
 	callsDoc="{\"calls\":$callsText}"
+	[ -z "${2:-}" ] || { AgentsToolsBatchArg "$callsDoc" "calls.$(( $2 - 1 ))" keys ; return 0 ; }
 	## A list whose calls hold only tool, arguments and description is the document already.
 	case "$callsRaw" in
 		'['*) callsKeys="$( printf '%s\n' "$callsDoc" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsBatchCallKeys.awk" 2> /dev/null )" || { printf '%s' "$1" ; return 0 ; }
@@ -131,10 +133,10 @@ AgentsToolsBatchCancel(){ ## folder, call number
 ## The batch: refused, with nothing run, for a mode none of the five, no call, a call with no tool, or a tool the server
 ## does not serve (the served test, by name, as the second function given: rc 0 serves it); else every call by its
 ## mode, and the result as text or, with format json, as one JSON object. The calls are read as AgentsToolsBatchCalls reads them.
-AgentsToolsBatchRun(){ ## runner, served test, raw arguments
+AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that lists the served tools one a line (optional)
 	type AgentsHarnessBashReadOnly > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include"
 	type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
-	local batchRunner="$1" batchServes="$2" batchArgs="$3" batchMode batchWorkers batchFormat batchCount batchAt batchTool
+	local batchRunner="$1" batchServes="$2" batchArgs="$3" batchLister="${4:-}" batchMode batchWorkers batchFormat batchCount batchAt batchTool batchGot
 	local batchDir batchRunning batchStarted batchNext batchStatus batchOk=0 batchFound="" batchLine batchPid="" batchRunAt batchKeys
 	batchMode="$( AgentsToolsBatchArg "$batchArgs" mode )"
 	## NO MODE IS AUTO: every call that only reads (Read, Grep, Glob, a Bash command that is a pure read) runs at once, and any batch
@@ -157,14 +159,36 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments
 	batchArgs="$( AgentsToolsBatchCalls "$batchArgs" )"
 	batchCount="$( AgentsToolsBatchArg "$batchArgs" calls.__count )"
 	case "$batchCount" in
-		''|*[!0123456789]*|0) printf 'ERROR: BatchTools: calls takes a list of one call or more, such as {"calls": [{"tool": "Read", "arguments": {"file_path": "/x"}}]} -- nothing was run.\n' ; return 0 ;;
+		''|*[!0123456789]*|0)
+			## What came in place of the list, read from the arguments as they were sent.
+			batchGot="$( AgentsToolsBatchArg "$3" calls raw )"
+			case "$batchGot" in
+				'') batchGot='no "calls" key, or arguments that are not one JSON object' ;;
+				null) batchGot='calls as null' ;;
+				true|false) batchGot="calls as the boolean $batchGot" ;;
+				'"'*)
+					batchGot="$( AgentsToolsBatchArg "$3" calls )" ; batchGot="${batchGot//$'\n'/ }"
+					[ "${#batchGot}" -le 80 ] || batchGot="${batchGot:0:80}..."
+					batchGot="calls as a string that holds no list of calls: \"$batchGot\""
+				;;
+				'['*) case "${batchGot//[[:space:]]/}" in '[]') batchGot='calls as an empty list' ;; *) batchGot='calls as a list that cannot be read as calls' ;; esac ;;
+				'{'*) batchGot='calls as an object that cannot be read as a call' ;;
+				*) batchGot="calls as a value that is no list: ${batchGot:0:40}" ;;
+			esac
+			printf 'ERROR: BatchTools: calls takes a list of one call or more. It received %s. A working batch is {"calls": [{"tool": "Read", "arguments": {"file_path": "/x"}}]} -- nothing was run.\n' "$batchGot" ; return 0
+		;;
 	esac
 	## Every call is checked before any runs.
 	batchAt=0
 	while [ "$batchAt" -lt "$batchCount" ] ; do
 		batchTool="$( AgentsToolsBatchArg "$batchArgs" "calls.$batchAt.tool" )"
-		if [ -z "$batchTool" ] || ! "$batchServes" "$batchTool" ; then
-			printf 'ERROR: BatchTools: call %s names %s, which is no tool this server serves -- nothing was run.\n' "$(( batchAt + 1 ))" "${batchTool:-no tool}" ; return 0
+		if [ -z "$batchTool" ] ; then
+			batchKeys="$( AgentsToolsBatchCalls "$3" "$(( batchAt + 1 ))" )" ; batchKeys="${batchKeys//$'\n'/, }"
+			printf 'ERROR: BatchTools: call %s names no tool. It holds %s. The tool goes in "tool", as in {"tool": "Read", "arguments": {"file_path": "/x"}} -- nothing was run.\n' "$(( batchAt + 1 ))" "${batchKeys:+the keys }${batchKeys:-no keys}" ; return 0
+		fi
+		if ! "$batchServes" "$batchTool" ; then
+			type AgentsToolsFrontNoTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.include" || { printf 'ERROR: BatchTools: call %s names %s, which is no tool this server serves -- nothing was run.\n' "$(( batchAt + 1 ))" "$batchTool" ; return 0 ; }
+			printf 'ERROR: BatchTools: call %s names %s, which is no tool this server serves. %s -- nothing was run.\n' "$(( batchAt + 1 ))" "$batchTool" "$( AgentsToolsFrontNoTool "$batchTool" "$( ${batchLister:-:} )" )" ; return 0
 		fi
 		batchAt=$(( batchAt + 1 ))
 	done

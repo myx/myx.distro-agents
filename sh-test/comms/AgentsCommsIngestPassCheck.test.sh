@@ -13,6 +13,8 @@
 ##   4. a source whose read failed leaves its pointer where it was and writes no event
 ##   5. the pass stops at its budget, and the next pass starts after the source it served last
 ##   6. a channel folder whose state names no recipe is skipped
+##   7. a sweep whose ingest is a stand-in client printing its per-call protocol lines and one WARNING line on stderr: the reader's
+##      log (the sweep's stderr) holds the WARNING line and none of the protocol lines. Red where the ingest's stderr is passed whole.
 ## Offline: a Slack-shaped fake curl first on PATH, which records every API method it answers.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -168,6 +170,27 @@ printf '1793600000 0 0\n## target=CRIGNONE001 channel=CRIGNONE001\n' > "$rigStor
 rigIngestPass 0
 rigAssert "the pass ran" "$?" 0
 rigAssert "it is in no pass's list" "$( rigList | LC_ALL=C grep -c -F 'CRIGNONE001' )" 0
+
+echo "-- 7. the client's protocol lines stay out of the reader's log, and its other lines reach it --"
+cat > "$rigTmp/rig-ingest" <<'STUB'
+#!/bin/sh
+printf '%s\n' 'X-Request-Detail: slack-workspace=rig; client-member=keeper-rig; channel-id=CRIGONE001' 'ACTING_IDENTITY=keeper-rig' \
+	'RESPONSE_BODY_STATE=present' 'RESPONSE_BODY={"ok":true}' 'WARNING: a rig line of the client' >&2
+exit 0
+STUB
+chmod +x "$rigTmp/rig-ingest"
+rigPulled slack-CRIGONE001
+( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+	"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
+	"MDAT_DATA_ROOT=$rigScn/data" "RIG_SCN=$rigScn" "MDAT_WORKSPACE_MODE=team-rig" "RIG_INGEST=$rigTmp/rig-ingest" \
+	bash -c '. "$1" || exit 90
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTransfer.include" || exit 90
+		BASH="$RIG_INGEST"
+		AgentsCommsTransferSlack(){ return 0 ; }
+		AgentsToolsCollectCommit(){ return 0 ; }
+		AgentsCommsSweepPass 1' _ "$rigInclude" ) > "$rigScn/sweep.out" 2> "$rigScn/sweep.log"
+rigAssert "the log holds the client's WARNING line" "$( LC_ALL=C grep -c -x 'WARNING: a rig line of the client' "$rigScn/sweep.log" )" 1
+rigAssert "and none of its protocol lines" "$( LC_ALL=C grep -c -E '^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=|RESPONSE_BODY=)' "$rigScn/sweep.log" )" 0
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

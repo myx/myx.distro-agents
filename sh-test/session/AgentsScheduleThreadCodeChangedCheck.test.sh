@@ -8,10 +8,12 @@
 ## check. The last leg starts a real thread.
 ## Held:
 ##   1. CONTROL, NO CODE FILE NEWER THAN THE LOCK: `alive <pid>`, and the stand-in lives.
+##   1b. A CODE FILE NEWER, ASKED INSIDE THE GAP: `waiting`, and the stand-in lives. The code is compared only past the gap.
 ##   2. EACH OF THE THREE CODE FILES, NEWER ALONE: `ending - its code changed: <that file>`, and the stand-in is ended.
 ##   3. THE NEXT ASK STARTS ONE, the lock naming a process that is gone. It says `started <pid>`. The lock names that process, which lives
 ##      and is not the one ended. The ask after it does not end it again, since its lock is newer than the code.
 ## Red where the ask does not compare the code: 2 fails, 3 fails with it since no thread was ended, and the control 1 holds.
+## Red where the ask compares the code before the gap: 1b says `ending`.
 ## Offline: only the rig's own tree is read or written, and this check ends every process it starts.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -80,9 +82,10 @@ rigFake="$rigTmp/stand-in-origin"
 mkdir -p "$rigFake/myx/myx.distro-agents/sh-lib/schedule" "$rigFake/myx/myx.distro-agents/sh-lib/session"
 rigFiles="schedule/AgentsTools.ScheduleThread.include schedule/AgentsTools.DispatcherSchedule.include session/AgentsTools.SessionControlStart.include"
 rigPid=""
-rigLeg(){ ## code file newer than the lock, as the ask names it (empty for none) -- a stand-in holds the lock, the ask of the stand-in origin is made, its answer is in ask.out
+rigLeg(){ ## code file newer than the lock, as the ask names it (empty for none), `asked` for a last look now -- a stand-in holds the lock, the ask of the stand-in origin is made, its answer is in ask.out
 	local legNewer="$1" legFile
 	rm -rf "$rigDir" ; mkdir -p "$rigDir"
+	[ -z "${2:-}" ] || date +%s > "$rigDir/thread.asked"
 	sleep 600 > /dev/null 2>&1 < /dev/null &
 	rigPid=$!
 	rigProcNote "$rigPid" ; rigStarted="$rigStarted $rigPid"
@@ -104,6 +107,10 @@ rigLeg(){ ## code file newer than the lock, as the ask names it (empty for none)
 echo "-- 1. control: no code file newer than the lock --"
 rigLeg ''
 rigAssert "the ask says alive with the process, and the stand-in lives" "$( LC_ALL=C sed -n '1p' "$rigTmp/ask.out" ):$( rigEnded "$rigPid" && echo ended || echo lives )" "alive $rigPid:lives"
+
+echo "-- 1b. a code file newer, asked inside the gap --"
+rigLeg AgentsTools.ScheduleThread.include asked
+rigAssert "the ask inside the gap says waiting, and the stand-in lives" "$( LC_ALL=C sed -n '1p' "$rigTmp/ask.out" ):$( rigEnded "$rigPid" && echo ended || echo lives )" "waiting:lives"
 
 echo "-- 2. each of the three code files, newer alone --"
 for rigNewer in AgentsTools.ScheduleThread.include AgentsTools.DispatcherSchedule.include AgentsTools.SessionControlStart.include ; do

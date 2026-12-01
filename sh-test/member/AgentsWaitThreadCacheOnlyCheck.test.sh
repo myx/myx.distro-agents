@@ -2,7 +2,7 @@
 ## Behavioural check on the Wait's thread read under a cache-only read (AgentsWaitReadRendered, sh-lib/wait/AgentsTools.MemberWaitSlack.include):
 ## a thread the cache did not serve is unread, and the Wait never calls the service itself (epic S1, item 14).
 ## Holds:
-##   1. cache-only: a thread the cache did not serve returns unread (rc 2), with no read of the service.
+##   1. cache-only: a thread the cache did not serve is left as it was (rc 0, unchanged) for the comms thread to bring, with no read of the service.
 ##   2. control: with no cache-only read, the same thread is read from the service, and its failure passes the error on without the Slack client's per-call lines.
 ## Offline: the cache read and the service read are stand-ins; the service read logs each call.
 set -u
@@ -37,8 +37,8 @@ rigRead(){ ## cache-only (true or empty) -- the read's rc, then the number of se
 	printf ':%s' "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/service.calls" )"
 }
 
-echo "-- 1. cache-only: a thread the cache did not serve is unread, and the service is not read --"
-rigAssert "the read returns unread, and makes no read of the service" "$( rigRead true )" "2:0"
+echo "-- 1. cache-only: a thread the cache did not serve is left as it was, and the service is not read --"
+rigAssert "the read leaves the thread as it was, and makes no read of the service" "$( rigRead true )" "0:0"
 echo "-- 2. control: with no cache-only read, the service is read --"
 rigAssert "the same thread is read from the service" "$( rigRead "" | LC_ALL=C cut -d: -f2 )" "1"
 rigAssert "and its failure passes the error on, and none of the Slack client's per-call lines" "$( LC_ALL=C grep -c '^ERROR: rig read failed' "$rigTmp/read.err" ):$( LC_ALL=C grep -c -e '^X-Request-Detail' -e '^ACTING_IDENTITY' -e '^RESPONSE_BODY_STATE' "$rigTmp/read.err" )" "1:0"

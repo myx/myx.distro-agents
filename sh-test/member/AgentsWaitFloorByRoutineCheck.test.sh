@@ -4,10 +4,13 @@
 ##      team conversation, no call to Slack, and no owed block, though its member owes a reply.
 ##   2. A COWORKING SESSION, whose routine declares no wait source, names its chat source and no member-wide source.
 ##   2a. A SESSION WHOSE ROUTINE DECLARES ONLY ITS OWN INQUIRIES names inquiries: of its member and none of dms:, mentions:, wake: or tagged:.
+##   2b. A SESSION WHOSE ROUTINE DECLARES NONE, AND WHOSE KIND ROUTINE DECLARES INQUIRIES, names the inherited inquiries: alone.
 ##   3. A WORK-DUTY SESSION names each source its routine declares, and prints the owed block. Held before the change and after it, and
 ##      the control that the rig's routine is found, so the absences of row 2 are its routine's.
+##   4. THE FLOOR STARTS NO PROCESS TO READ A ROUTINE'S `wait-sources:`: a shim first on PATH notes each awk, sed or grep given a routine file.
 ## Red before the change: every session's floor held dms:, mentions: and wake: of its member, a session with no own thread watched the
 ## two team conversations, and every wait opened with the member's owed replies.
+## Red where the floor reads the key through a process: 4 counts an awk a wait.
 ## Offline: a Slack-shaped fake curl is first on PATH, every workspace is a folder of the rig's own, and no model CLI is started.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -29,8 +32,22 @@ printf -- '---\ntype: routine\nexecutors: %s\nwait-sources: inquiries:{{team-mem
 	> "$rigTmp/skills/$rigMember/$rigMember.work-duty.routine.md"
 printf -- '---\ntype: routine\nexecutors: %s\n---\n\n# rig coworking\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.coworking.routine.md"
 printf -- '---\ntype: routine\nexecutors: %s\nwait-sources: inquiries:{{team-member}}\n---\n\n# rig inquiries reader\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.inbox-reader.routine.md"
+## The kind routine of `coworking`, which a routine naming that kind inherits its `wait-sources:` from.
+mkdir -p "$rigTmp/skills/magic-team"
+printf 'magic-team\n' > "$rigTmp/skills/magic-team/magic-team.basic.md"
+printf -- '---\ntype: routine\nexecutors: %s\nwait-sources: inquiries:{{team-member}}\n---\n\n# rig kind routine\n' "$rigMember" > "$rigTmp/skills/magic-team/magic-team.coworking.routine.md"
+printf -- '---\ntype: routine\nexecutors: %s\nrequires-session-kind: coworking\n---\n\n# rig kinded\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.kinded.routine.md"
 cp "$rigFixtures/wait-own-post-replies.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
+## THE SHIM: an awk, sed or grep given a routine file is one line of routine-reads, then the real tool runs.
+for rigShim in awk sed grep ; do
+	rigReal="$( command -v "$rigShim" )" || rigRefuse "no $rigShim on PATH to hand the calls to"
+	printf '#!/bin/sh\nfor rigArg in "$@" ; do case "$rigArg" in *.routine.md) printf "%%s %%s\\n" %s "$*" >> "%s/routine-reads" ; break ;; esac ; done\nexec "%s" "$@"\n' "$rigShim" "$rigTmp" "$rigReal" > "$rigTmp/bin/$rigShim"
+	chmod +x "$rigTmp/bin/$rigShim"
+done
+rigKeyReads(){ ## -- how many processes the last wait gave a routine file to read its `wait-sources:`
+	LC_ALL=C grep -c 'want=wait-sources' "$rigTmp/routine-reads" 2> /dev/null | LC_ALL=C tr -d ' '
+}
 
 rigPassCount=0
 rigFailCount=0
@@ -59,6 +76,7 @@ rigScene(){ ## scenario name, routine file name (empty for none)
 rigWait(){ ## output basename
 	local waitPid waitWatch
 	rigOut="$rigDir/$1.out"
+	: > "$rigTmp/routine-reads"
 	env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_WAIT_POLL_SECONDS -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_CONVERSATION_THREADS -u MDAT_TEAM_MEMBER \
 		"PATH=$rigTmp/bin:$PATH" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigWs" "MDAT_DATA_ROOT=$rigDir/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDAT_SESSION_ID=$rigSession" \
 		MDAT_WAIT_POLL_SECONDS=1 MDAT_WAIT_SETTLE_SECONDS=1 MDAT_WAIT_REMIND=off MDAT_COMMS_READER=off MDAT_COLLECT_THREAD=off \
@@ -103,6 +121,12 @@ rigScene inboxonly "$rigMember.inbox-reader.routine.md"
 rigWait inboxonly
 rigAssert "it names inquiries:$rigMember and no other member-wide source" "$( rigMemberWide )" "inquiries:$rigMember "
 
+echo "-- 2b. a session whose routine declares none names what its kind routine declares --"
+rigScene kinded "$rigMember.kinded.routine.md"
+rigWait kinded
+rigAssert "it names the inherited inquiries:$rigMember and no other member-wide source" "$( rigMemberWide )" "inquiries:$rigMember "
+rigAssert "no process read a routine's wait-sources: for it" "$( rigKeyReads )" 0
+
 echo "-- 3. a work-duty session names what its routine declares, and prints the owed block --"
 rigScene workduty "$rigMember.work-duty.routine.md"
 rigWait workduty
@@ -110,6 +134,9 @@ for rigWay in dms mentions wake tagged inquiries ; do
 	rigAssert "it names $rigWay:$rigMember" "$( rigHasSource "$rigWay:$rigMember" )" yes
 done
 rigAssert "it prints the owed block" "$( LC_ALL=C grep -c '^OWED REPLIES:' "$rigOut" | LC_ALL=C tr -d ' ' )" 1
+echo "-- 4. the floor starts no process to read a routine's wait-sources: --"
+rigAssert "no process read the routine's wait-sources: for the work-duty wait" "$( rigKeyReads )" 0
+printf 'processes given a routine file in the work-duty wait: %s\n' "$( LC_ALL=C grep -c '\.routine\.md' "$rigTmp/routine-reads" | LC_ALL=C tr -d ' ' )"
 
 
 if [ "$rigFailCount" -ne 0 ] ; then

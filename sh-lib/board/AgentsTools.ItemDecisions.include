@@ -20,8 +20,8 @@
 ##
 
 ## The kinds a Decisions line carries.
-## handback and review are the review flow's own (AgentsTools.ReviewFlow.include).
-agentsDecisionsKinds=" answer verdict resolved dismissed clarification handback review handler "
+## handback and review are the review flow's own (AgentsTools.ReviewFlow.include). approval is the reason a repeated approval was given (AgentsTools.ApprovalRecord.include).
+agentsDecisionsKinds=" answer verdict resolved dismissed clarification handback review handler approval "
 
 ## The board path of an item, by name (with or without .md, a board/<state>/ prefix dropped).
 

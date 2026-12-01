@@ -67,7 +67,7 @@ AgentsCommsIngestPassSources(){ ## the list path, the store folder
 ## yet is asked of stat once; the moment of an ingest it ran is its own.
 AgentsCommsIngestPass(){ ## most (0 for no bound), the caller's epoch (optional)
 	local passMost="${1:-0}" passKey passDir passList passTurn="" passNow passAt=0 passStep=0 passServed=0 passFailed=0 passStart=0
-	local passLine passMember passTarget passPath passBot passIngest passIngestAt passTtl passRows=() passTab
+	local passLine passMember passTarget passPath passBot passIngest passIngestAt passTtl passRows=() passTab passErr passRc
 	case "$passMost" in ''|*[!0123456789]*) passMost=0 ;; esac
 	[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: the comms ingest pass needs a workspace" >&2 ; set +e ; return 1 ; }
 	passDir="$( AgentsCommsIngestPassDir )" || { set +e ; return 1 ; }
@@ -119,7 +119,14 @@ AgentsCommsIngestPass(){ ## most (0 for no bound), the caller's epoch (optional)
 		## THE INGEST RUNS AS A PROCESS OF ITS OWN (S10.31): sourcing the entry script into this one ends this one where the
 		## caller is the comms reader, whose own command line is that script, so a pass that could not read a source ended the
 		## reader it ran in, once every pass, and the reader's lifetime fell to the gap between starts.
-		"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-comms-ingest --run "$passMember" "$passTarget" ${passBot:+--as-bot} --folder "$passPath" || passFailed=$(( passFailed + 1 ))
+		passRc=0
+		"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-comms-ingest --run "$passMember" "$passTarget" ${passBot:+--as-bot} --folder "$passPath" 2> "$passDir/ingest.err" || passRc=$?
+		[ "$passRc" = 0 ] || passFailed=$(( passFailed + 1 ))
+		## The Slack client's per-call protocol lines stay out of the reader's log, which is this pass's stderr, unless the ingest failed:
+		## they are then its diagnosis, the source they name included. Every other line of the ingest reaches the log.
+		while IFS= read -r passErr || [ -n "$passErr" ] ; do
+			case "$passRc:$passErr" in "0:X-Request-Detail: "*|0:ACTING_IDENTITY=*|0:RESPONSE_BODY_STATE=*|0:RESPONSE_BODY=*) ;; *) printf '%s\n' "$passErr" >&2 ;; esac
+		done < "$passDir/ingest.err"
 		printf -v "$passKey" '%s' "$passNow"
 		printf '%s\n' "${passPath##*/}" > "$passDir/turn" 2> /dev/null || :
 		passServed=$(( passServed + 1 ))
@@ -135,10 +142,14 @@ AgentsCommsSweepPass(){ ## most (0 for no bound), the caller's epoch (optional)
 	type AgentsCommsTransferSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTransfer.include"
 	sweepList="$MMDAPP/.local/cache/comms/.transfer/sources.txt"
 	AgentsCommsTransferSources "$sweepList" "$MMDAPP/.local/cache/comms/slack" || return 1
-	while IFS= read -r sweepMember ; do
-		[ -n "$sweepMember" ] || continue
-		AgentsCommsTransferSlack "$sweepMember" || :
-	done < <( AgentsCommsTransferMembers "$sweepList" )
+	## A WORKSPACE THAT KEEPS NO TEAM DATA HAS NO INBOX TO HAND INTO: no reader's pass runs, and no write is refused at every sweep. Asked once a sweep.
+	type AgentsToolsTeamDataGateOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
+	if AgentsToolsTeamDataGateOpen ; then
+		while IFS= read -r sweepMember ; do
+			[ -n "$sweepMember" ] || continue
+			AgentsCommsTransferSlack "$sweepMember" || :
+		done < <( AgentsCommsTransferMembers "$sweepList" )
+	fi
 	type AgentsToolsCollectCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
 	AgentsToolsCollectCommit "comms sweep" yes
 	return 0

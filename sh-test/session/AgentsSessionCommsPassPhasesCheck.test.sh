@@ -6,7 +6,8 @@
 ##   2. the line names every phase
 ##   3. the slow phase is named with its seconds: ask, 6 or more
 ##   4. the phases add up to the pass
-## Red where the reader says nothing of its passes: every row fails.
+##   5. a pass builds the line only where it says it: at the stand-in, the pass's last call, no variable holds a phase line yet
+## Red where the reader says nothing of its passes: every row fails. Red where every pass builds the line: 5 fails.
 ## Offline: a curl that fails is first on PATH, every workspace is the rig own, and every process this check starts is ended by it.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -33,9 +34,11 @@ rigPath="$rigTmp/bin:$PATH"
 ## The stand-in pass end: a row for the pass, then six seconds.
 printf '%s\n' 'AgentsToolsScheduleThreadAskDue(){' \
 	'	printf "%s pass\n" "$commsNow" >> "$RIG_PASSES"' \
+	'	( set -o posix ; set ) | LC_ALL=C grep -c "want=[0-9]" >> "$RIG_BUILT" || :' \
 	'	sleep 6' \
 	'}' > "$rigTmp/bash-env"
 rigPasses="$rigTmp/passes"
+rigBuilt="$rigTmp/built"
 
 rigFails=0 rigPassCount=0
 rigAssert(){ ## what is asserted, got, want
@@ -51,7 +54,7 @@ rigNewest(){ ## the moment of the reader last row, 0 before its first
 
 ( cd "$rigWs" && exec env -u MDAT_DATA_ROOT -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_CONVERSATION_THREADS \
 	-u MDAT_TEAM_MEMBER -u MDAT_SPAWN_AGENT -u MDAT_COMMS_READER -u MDAT_COMMS_IDLE_SECONDS -u MDAT_COMMS_CODE_TEST_SECONDS \
-	"BASH_ENV=$rigTmp/bash-env" "RIG_PASSES=$rigPasses" "HOME=$rigTmp/home" "PATH=$rigPath" "MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" \
+	"BASH_ENV=$rigTmp/bash-env" "RIG_PASSES=$rigPasses" "RIG_BUILT=$rigBuilt" "HOME=$rigTmp/home" "PATH=$rigPath" "MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" \
 	"MDAT_DATA_ROOT=$rigTmp/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills" MDAT_WAIT_REMIND=off MDAT_WORKSPACE_MODE=team-rig MDAT_SCHEDULE_THREAD=off \
 	bash "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-session-comms --run ) > "$rigTmp/reader.out" 2>&1 &
 rigReader=$!
@@ -79,6 +82,10 @@ echo "-- 3. the slow phase is named with its seconds --"
 rigAssert "ask took six seconds or more" "$( printf '%s\n' "$rigLine" | LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) { if ( $i ~ /^ask=[0-9]+$/ ) { split( $i, part, "=" ) ; print ( part[2] + 0 >= 6 ? "yes" : "no" ) } } }' )" "yes"
 echo "-- 4. the phases add up to the pass --"
 rigAssert "the sum of the phases is the pass, within a second" "$( printf '%s\n' "$rigLine" | LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) { if ( $i ~ /^[0-9]+s:$/ ) { total = $i + 0 } ; if ( $i ~ /^[a-z]+=[0-9]+$/ ) { split( $i, part, "=" ) ; sum += part[2] } } ; print ( total > 0 && total - sum <= 1 && sum - total <= 1 ? "yes" : "no" ) }' )" "yes"
+
+echo "-- 5. a pass builds its phase line only where it says it --"
+rigAssert "control: the stand-in looked at two passes or more" "$( [ "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigBuilt" 2> /dev/null )" -ge 2 ] && echo yes || echo no )" yes
+rigAssert "no pass held a phase line before its end" "$( LC_ALL=C awk '$1 > 0 { n++ ; } END { print n + 0 ; }' "$rigBuilt" 2> /dev/null )" 0
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SESSION COMMS PASS PHASES CHECK FAILED: $rigFails of $(( rigPassCount + rigFails )) assertion(s)" >&2 ; exit 1

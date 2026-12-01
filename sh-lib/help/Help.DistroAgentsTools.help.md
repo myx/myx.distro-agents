@@ -5610,7 +5610,7 @@
 			body-input modes pass through for whatever else the move
 			also needs.
 
-		--grooming-to-pending [--team-member <team-member>] <item-filename> --from-state:<state> --owner-header-value <value> [--header:<upsert|append|remove>:name[:value]]... [--recheck-in <minutes>[±<jitter-minutes>]] [--edit-patch-from-stdin|--upsert-from-stdin|--edit-script-from-stdin:<py|awk>]
+		--grooming-to-pending [--team-member <team-member>] <item-filename> --from-state:<state> --owner-header-value <value> [--header:<upsert|append|remove>:name[:value]]... [--recheck-in <minutes>[±<jitter-minutes>]] [--reason <text>] [--edit-patch-from-stdin|--upsert-from-stdin|--edit-script-from-stdin:<py|awk>]
 			Same shape as `--grooming-to-backlog`, target fixed to
 			board/pending/ -- the Advancement-review case (backlog ->
 			pending), e.g. `--header:upsert:approved-by:"<team-member>
@@ -5618,6 +5618,15 @@
 			<date>`. `approved-by`'s value is validated: must match
 			`<team-member> (<session-id>, <date-time>)` with an ISO UTC
 			date-time (suffix `Z`).
+			A move into pending from another state records the item's
+			record on it, as `approved-record`: the checksum of its
+			`condition` header and of everything after its front matter,
+			and its `started-at` of that time. The next such move is
+			refused, with a CORRECTION (rc 6) and nothing moved, where
+			a run was started since and the record is the same.
+			`--reason <text>` gives that repeat once and writes the
+			reason as a line of the item's Decisions. An empty reason is
+			refused.
 
 		--grooming-to-processed [--team-member <team-member>] <item-filename> --from-state:<state> --owner-header-value <value> [--header:<upsert|append|remove>:name[:value]]... [--recheck-in <minutes>[±<jitter-minutes>]] [--edit-patch-from-stdin|--upsert-from-stdin|--edit-script-from-stdin:<py|awk>]
 			Same shape as `--grooming-to-backlog`, target fixed to

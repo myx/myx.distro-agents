@@ -383,7 +383,8 @@ AgentsWaitProbeTagged(){
 			probeFyi=""
 			type AgentsToolsSessionMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 			AgentsToolsSessionMemberPresent "$probeSession" "$probeMember" 2> /dev/null && probeFyi="the session chat thread of $probeMember's instance"
-			probeText="$probeText$( AgentsWaitTaggedPart "$probeMember" "$probeThread" mentions "$probeFloor" "$probeOut.session" "$probeOut" "" "$probeFyi" )" || probeFailed=$(( probeFailed + 1 ))
+			## A thread the cache does not hold yet has no rendering, and nothing to say yet.
+			[ ! -f "$probeOut.session" ] || probeText="$probeText$( AgentsWaitTaggedPart "$probeMember" "$probeThread" mentions "$probeFloor" "$probeOut.session" "$probeOut" "" "$probeFyi" )" || probeFailed=$(( probeFailed + 1 ))
 		else
 			probeFailed=$(( probeFailed + 1 ))
 		fi
