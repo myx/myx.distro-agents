@@ -30,8 +30,8 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 		## up to a small cap; every source that differs from its baseline then is returned,
 		## each rendering whole and oldest first. A re-read that fails keeps what was read.
 		local settleSeconds="${MDAT_WAIT_SETTLE_SECONDS:-3}" settleRounds="${MDAT_WAIT_SETTLE_ROUNDS:-3}" settleRound=0 settleChanged settleSlackHit="false" settleIndex settleSource settleRc settleRead=""
-		case "$settleSeconds" in ''|*[!0-9]*) settleSeconds=3 ;; esac
-		case "$settleRounds" in ''|*[!0-9]*) settleRounds=3 ;; esac
+		case "$settleSeconds" in ''|*[!0123456789]*) settleSeconds=3 ;; esac
+		case "$settleRounds" in ''|*[!0123456789]*) settleRounds=3 ;; esac
 		case " $waitHits" in *"=slack:"*) settleSlackHit="true" ;; esac
 		while [ "$waitOutcome" = "RECEIVED" ] && [ "$settleSlackHit" = "true" ] && [ -z "$waitCollect" ] && [ "$settleSeconds" -gt 0 ] && [ "$settleRound" -lt "$settleRounds" ] ; do
 			settleRound=$(( settleRound + 1 ))
@@ -287,8 +287,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 					done
 					[ -z "$owedInboxNoted" ] || { printf '%s' "$owedInboxNoted" > "$waitDir/owed.inbox" && owedFiles[${#owedFiles[@]}]="$waitDir/owed.inbox" ; } || echo "⛔ ERROR: the inbox arrivals of this wait could not be written, so none is noted as owed" >&2
 					type AgentsToolsOwedRepliesNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.include"
-					## Noted only by a wait whose sources hold the member's DMs or mentions: the session that owes the reply is the one whose routine
-					## reads them. The reply address an item shows above is every wait's.
+					## Noted as owed only by a wait whose sources hold the member's DMs or mentions: the session whose routine reads them owes the reply.
 					case " $waitSources " in
 						*" dms:$memberName "*|*" mentions:$memberName "*) [ "${#owedFiles[@]}" -eq 0 ] || cat "${owedFiles[@]}" 2> /dev/null | AgentsToolsOwedRepliesNote "$memberName" "$waitEnd" ;;
 					esac

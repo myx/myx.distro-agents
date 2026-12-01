@@ -49,10 +49,12 @@ rigAssert "and the record carries its closed mark" "$( [ -f "$rigDir/left-dead.c
 rigAssert "the mark carries the sizes the record already had" "$( LC_ALL=C tr '\n' ' ' < "$rigDir/left-dead.closed" 2> /dev/null )" "out 4 err 4 "
 
 echo "-- 2. a second look does nothing --"
-rigMarkAt="$( LC_ALL=C stat -f '%m' "$rigDir/left-dead.closed" 2> /dev/null || LC_ALL=C stat -c '%Y' "$rigDir/left-dead.closed" 2> /dev/null )"
+type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+AgentsToolsFileMtimeInto rigMarkAt "$rigDir/left-dead.closed" || rigMarkAt=""
 sleep 1
 rigAssert "the second look answers no line either" "$( rigEndLeftovers | wc -l | tr -d ' ' )" "0"
-rigAssert "and does not rewrite the mark" "$( LC_ALL=C stat -f '%m' "$rigDir/left-dead.closed" 2> /dev/null || LC_ALL=C stat -c '%Y' "$rigDir/left-dead.closed" 2> /dev/null )" "$rigMarkAt"
+AgentsToolsFileMtimeInto rigMarkNow "$rigDir/left-dead.closed" || rigMarkNow=""
+rigAssert "and does not rewrite the mark" "$rigMarkNow" "$rigMarkAt"
 
 echo "-- 3. the control: no begun stamp, no mark --"
 rigEndLeftovers > /dev/null

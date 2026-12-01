@@ -24,8 +24,8 @@ rigRefuse(){
 [ -f "$rigFixture" ] || rigRefuse "the fake curl fixture is missing from the package"
 [ -r "${MDAT_SKILLSET_ROOT:-}/magic-tester/magic-tester.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold magic-tester, so the tool would have no identity to send under"
 
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsPermissionSetRecordCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsPermissionSetRecordCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap '[ "${KEEP:-}" = 1 ] || { chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp" ; }' EXIT
 mkdir -p "$rigTmp/bin"

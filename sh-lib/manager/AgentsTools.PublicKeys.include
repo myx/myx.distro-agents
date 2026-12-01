@@ -308,5 +308,6 @@ AgentsToolsManagerKeysTrustedFinger(){ ## type, key
 
 ## The mode of a file, to put it back after a write: BSD and GNU stat both.
 AgentsToolsManagerKeysMode(){ ## file
-	stat -f '%Lp' "$1" 2> /dev/null || stat -c '%a' "$1"
+	## GNU stat takes -f as file-system mode and still prints, so the form follows $OSTYPE, never a retry.
+	case "$OSTYPE" in linux*) stat -c '%a' "$1" ;; *) stat -f '%Lp' "$1" 2> /dev/null ;; esac
 }

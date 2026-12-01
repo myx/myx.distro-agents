@@ -30,7 +30,6 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 ))
 	fi
 }
-mkdir -p "$MMDAPP/.local/temp" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsCommsCacheCleanupCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -70,16 +69,17 @@ rigAssert "an entry with no mark is removed" "$( [ -d "$rigCache/slack/slack-C0R
 
 ## 3. A mark 200 hours old is past the 48-hour refresh stop: a read leaves its write time alone. It moves on the code before item 12.
 rigEntry 'slack-C0RIGCHAN-1793000000.000006' 12000 ''
-rigBefore="$( LC_ALL=C stat -f '%m' "$rigMarks/slack-C0RIGCHAN-1793000000.000006" 2>/dev/null || LC_ALL=C stat -c '%Y' "$rigMarks/slack-C0RIGCHAN-1793000000.000006" 2>/dev/null )"
+type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+AgentsToolsFileMtimeInto rigBefore "$rigMarks/slack-C0RIGCHAN-1793000000.000006" || rigBefore=""
 ( MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsCommsCacheInterest "$2" "$3" 15' _ "$rigInclude" "$rigCache/slack/slack-C0RIGCHAN-1793000000.000006" "$rigNow" ) > /dev/null 2>&1 || :
-rigAfter="$( LC_ALL=C stat -f '%m' "$rigMarks/slack-C0RIGCHAN-1793000000.000006" 2>/dev/null || LC_ALL=C stat -c '%Y' "$rigMarks/slack-C0RIGCHAN-1793000000.000006" 2>/dev/null )"
+AgentsToolsFileMtimeInto rigAfter "$rigMarks/slack-C0RIGCHAN-1793000000.000006" || rigAfter=""
 rigAssert "a read leaves a mark 200 hours old unrefreshed" "$( [ "$rigBefore" = "$rigAfter" ] && echo unchanged || printf 'moved' )" unchanged
 
 ## 3b. A mark 47 hours old is inside the refresh window, so the same read moves its write time. The control the row above needs.
 rigEntry 'slack-C0RIGCHAN-1793000000.000007' 2820 ''
-rigBefore="$( LC_ALL=C stat -f '%m' "$rigMarks/slack-C0RIGCHAN-1793000000.000007" 2>/dev/null || LC_ALL=C stat -c '%Y' "$rigMarks/slack-C0RIGCHAN-1793000000.000007" 2>/dev/null )"
+AgentsToolsFileMtimeInto rigBefore "$rigMarks/slack-C0RIGCHAN-1793000000.000007" || rigBefore=""
 ( MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsCommsCacheInterest "$2" "$3" 15' _ "$rigInclude" "$rigCache/slack/slack-C0RIGCHAN-1793000000.000007" "$rigNow" ) > /dev/null 2>&1 || :
-rigAfter="$( LC_ALL=C stat -f '%m' "$rigMarks/slack-C0RIGCHAN-1793000000.000007" 2>/dev/null || LC_ALL=C stat -c '%Y' "$rigMarks/slack-C0RIGCHAN-1793000000.000007" 2>/dev/null )"
+AgentsToolsFileMtimeInto rigAfter "$rigMarks/slack-C0RIGCHAN-1793000000.000007" || rigAfter=""
 rigAssert "a read refreshes a mark 47 hours old" "$( [ "$rigBefore" = "$rigAfter" ] && echo unchanged || printf 'moved' )" moved
 
 ## 4. A mark 35 hours old: inside the 36-hour delete age, so the entry stays. The inside edge of the age.

@@ -44,10 +44,9 @@ rigList(){
 		'sh-lib/board/AgentsTools.BoardHousekeeping.include|AgentsToolsAdvanceSpawnHousekeeping|3|@housekeeping' \
 		'sh-lib/board/AgentsTools.BoardHousekeeping.include|AgentsToolsReviewUnseenEscalate|1|@housekeeping' \
 		'sh-lib/board/AgentsTools.ProcessedRetention.include|AgentsToolsProcessedRetentionRun|2|@housekeeping' \
-		'sh-lib/board/AgentsTools.BoardRoundScan.include|AgentsToolsBoardRecheckDueSection|1|@call-path' \
+		'sh-lib/board/AgentsTools.BoardActiveItems.include|AgentsToolsBoardActiveRowsInto|1|@kept' \
 		'sh-lib/board/AgentsTools.BoardStates.include|AgentsToolsBoardStateCounts|2|@one-off' \
 		'sh-lib/board/AgentsTools.OpBoardQueue.include||1|@one-off' \
-		'sh-lib/board/AgentsTools.ReviewFlow.include|AgentsReviewItemsForRoutine|1|@call-path' \
 		'sh-lib/run/AgentsTools.ManagerSessionKill.include|AgentsToolsManagerSessionKill|1|@one-off' \
 		'sh-lib/manager/AgentsTools.ManagerSessionRows.include|AgentsToolsManagerSessionScope|3|@one-off' \
 		'sh-lib/manager/AgentsTools.ManagerSessionRows.include|AgentsToolsManagerSessionRows|2|@kept' \
@@ -55,11 +54,10 @@ rigList(){
 		'sh-lib/manager/AgentsTools.OpManagerSessionControlStart.include||1|@rebuild' \
 		'sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include||1|@call-path' \
 		'sh-lib/session/AgentsTools.SessionComms.include|AgentsToolsSessionCommsSessions|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionComms.include|AgentsToolsSessionCommsTakeAll|1|@call-path' \
 		'sh-lib/session/AgentsTools.SessionControlStart.include|AgentsToolsSessionControlCheckWorkspace|1|@rebuild' \
 		'sh-lib/session/AgentsTools.ChildrenIndex.include|AgentsToolsChildrenIndexRepair|1|@housekeeping' \
 		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include||3|@rebuild' \
-		'sh-lib/session/AgentsTools.StartedRecords.include|AgentsToolsSpawnedAllRecordsInto|1|@call-path' \
+		'sh-lib/session/AgentsTools.StartedRecords.include|AgentsToolsSpawnedAllRecordsInto|1|@fallback' \
 		'sh-lib/session/AgentsTools.StartedRecords.include|AgentsToolsSpawnedChildRecords|1|@fallback' \
 		'sh-lib/session/AgentsTools.StartedRecords.include|AgentsToolsSpawnedRegistryFile|1|@kept' \
 		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSessionFoldersFind|1|@one-off' \
@@ -72,7 +70,7 @@ rigList(){
 		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSessionDeathSessions|1|@one-off' \
 		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSessionFeedLinesSince|1|@one-off' \
 		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSessionRunRecordInto|1|@fallback' \
-		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSessionsMarked|1|@call-path' \
+		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSessionsMarked|1|@housekeeping' \
 		'sh-lib/supervise/AgentsTools.SuperviseWorkspace.include|AgentsToolsSuperviseRunIdInto|1|@one-off' \
 		'sh-lib/spawn/AgentsTools.SpawnSandbox.include|AgentsSessionRigControlRows|1|@kept' \
 		'sh-lib/board/AgentsTools.BoardDependencies.include|AgentsToolsBoardDependencies|1|@housekeeping' \
@@ -134,9 +132,7 @@ rigWalks(){ ## file (relative to the package)
 	## A walk written through the leaf variable of a store is a walk of that store: `"$agentsSpawnedStoreLeaf"/*/` reads every folder as the literal does.
 	if ( n ~ /\$agents(Spawned|Session)StoreLeaf"?\/\*\// ) { print file "|" fn ; next ; }
 
-	## pending-store walks: every record of the pending-question store (.local/agents/pending) or of its closed/ folder, by a
-	## glob of the store, a recursive grep or a find over it, the store named literally or by a variable of the same function
-	## that holds its path. A case pattern, one record by its id and a glob of the ids under one prefix are none.
+	## pending-store walks: a glob, recursive grep or find over the store or its closed/ folder, named literally or by a variable holding it.
 	pendingLine = n
 	while ( match( pendingLine, /[A-Za-z_][A-Za-z0-9_]*="[^"]*\/\.local\/agents\/pending"/ ) ) {
 		pendingName = substr( pendingLine, RSTART, RLENGTH ) ; sub( /=.*/, "", pendingName ) ; pendingVar[pendingName] = 1

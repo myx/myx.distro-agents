@@ -282,7 +282,8 @@ that the code and docs do not readily tell you.
   one-true-awk). A stream whose first records do not reach the call runs fine, then dies.
 - **`mv -n` returns 0 when it refuses to overwrite** (Darwin). Test `[ -e ]` before the move.
 - **`mv` keeps mtime.** A file moved somewhere that starts a clock needs `touch`.
-- **`stat(1)` differs by platform.** Probe the flavour once against `/`. A `bsd || gnu` retry
+- **`stat(1)` differs by platform.** Decide the flavour once, by `$OSTYPE` (no process, as
+  `AgentsToolsFileMtimeInto` does) or by one probe against `/`, never by a `bsd || gnu` retry, which
   concatenates partial output. For ordering, `ls -tr` avoids `stat` entirely.
 - **`date(1)` arithmetic is not portable** (`-v+30M` vs `-d '+30 min'`). Use `date +%s` and shell
   arithmetic.
@@ -956,8 +957,8 @@ User view: [docs/use.md](docs/use.md#running-the-agents-console).
   call. Each `session` row ends `<session-state> <session-state-at> <control-thread>
   <tokens>`. It holds the stored state beside the one derived at this call.
   The thread is `alive`, `gone` or `none`, measured at the call and stored
-  nowhere. It ends with the tokens of the session (`sessions/<spawn
-  id>/tokens`, summed by `AgentsManagerSessionTokens.awk`). The last field of a `session` row is its phase, `active`, `ended` or
+  nowhere. It ends with the tokens of the session (`sessions/<id>/tokens` of the
+  session's own id and of its runs' ids, each id once, summed by `AgentsManagerSessionTokens.awk`). The last field of a `session` row is its phase, `active`, `ended` or
   `closed`: the one rule of an active session, which `--active` and the console's lists both take as it is
   (`AgentsManagerSessionRows.awk`). An `unknown-foreign` session, another host's, is `closed` at both doors, a live one too:
   nothing can be done with it from this host. The last field of the `counters` row is the full name of the host, asked once
@@ -4166,8 +4167,8 @@ op's own option arm.
   wrappers: `--send-contact-digest` (origin given) and `--send-contact-digest` (origin is the
   caller). See the floor rule `non-owner-contact-tiers-and-escalation`.
 - **The session comms reader is bounded on every pass, and takes the console first**
-  (`AgentsTools.SessionComms.include`, `AgentsTools.InternSessionComms.include`). A pass takes every session's `chat.inbox`
-  before any session's turn, so a console message waits one pass. Its cache push is `agentsSessionCommsPostsPerPass`, a
+  (`AgentsTools.SessionComms.include`, `AgentsTools.InternSessionComms.include`). A pass takes the `chat.inbox` of every session the
+  console's writer marked (`comms/work`) before any session's turn, so a console message waits one pass. Its cache push is `agentsSessionCommsPostsPerPass`, a
   running total over the channels. Its session turns stop at `agentsSessionCommsPassSeconds`. Its watched-channel pull is
   every 30 s and `agentsSessionCommsPullsPerPass` channels. The log is bound on every pass. These numbers exist because an
   unbounded push drained a backlog of thousands of event-track feed posts in one pass, and no console message or thread

@@ -507,7 +507,7 @@ AgentsToolsSessionControlWitnessLives(){
 	local witnessPid witnessRest
 	[ -n "$controlWitness" ] || return 1
 	while read -r witnessPid witnessRest ; do
-		case "$witnessPid" in ''|*[!0-9]*) continue ;; esac
+		case "$witnessPid" in ''|*[!0123456789]*) continue ;; esac
 		kill -0 "$witnessPid" 2> /dev/null && return 0
 	done <<< "$controlWitness"
 	return 1

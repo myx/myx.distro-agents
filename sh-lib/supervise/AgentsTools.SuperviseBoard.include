@@ -28,7 +28,7 @@
 ## record rows (AgentsToolsSpawnedRecordRows); nothing here builds a path into either store.
 
 AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
-	local boardWs="${1%/}" boardNow="${2:-$( date +%s )}" boardRoot boardWsName boardItems=() boardEpics boardEpic boardName boardAge
+	local boardWs="${1%/}" boardNow="${2:-$( date +%s )}" boardRoot boardWsName boardItems=() boardEpics boardEpic boardName boardAge boardAt
 	local boardMoved boardRun boardClosed boardEnd boardItem boardKey boardRecheck boardEpoch boardRecords boardRow boardStatus
 	boardWsName="${boardWs##*/}"
 	type AgentsToolsTeamDataRootOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include"
@@ -51,6 +51,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 		type AgentsToolsVaultFilesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include"
 		AgentsToolsVaultFolderInto boardVault || boardVault=""
 		AgentsToolsVaultFilesInto boardEpicFiles epic-blueprint-
+		type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 		for boardEpic in ${boardEpicFiles[@]+"${boardEpicFiles[@]}"} ; do
 			[ "${boardEpic%/*}" = "$boardVault" ] || continue
 			case "${boardEpic##*/}" in epic-blueprint-*.md) ;; *) continue ;; esac
@@ -62,7 +63,8 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 			' "$boardEpic" )"
 			case "$boardClosed" in superseded) continue ;; esac
 			boardName="${boardEpic##*/}" ; boardName="${boardName%.md}"
-			boardAge=$(( ( boardNow - $( stat -f %m "$boardEpic" 2> /dev/null || stat -c %Y "$boardEpic" ) ) / 60 ))
+			AgentsToolsFileMtimeInto boardAt "$boardEpic" || continue
+			boardAge=$(( ( boardNow - boardAt ) / 60 ))
 			boardEpics=0 ; [ -z "$boardMoved" ] || boardEpics="$( printf '%s\n' "$boardMoved" | LC_ALL=C xargs grep -l -F -- "$boardName" 2> /dev/null | LC_ALL=C wc -l | tr -d ' ' )"
 			AgentsToolsBoardItemsInto boardItems "" running
 			boardRun=0 ; [ ${#boardItems[@]} -eq 0 ] || boardRun="$( LC_ALL=C grep -l -F -- "$boardName" "${boardItems[@]}" 2> /dev/null | LC_ALL=C wc -l | tr -d ' ' )"

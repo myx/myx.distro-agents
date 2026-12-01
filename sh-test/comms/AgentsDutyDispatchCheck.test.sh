@@ -12,6 +12,9 @@
 ##      again. An answered one is never shown.
 ##   5. THE COUNT gives, per day and member, the dispatches sent and how many were answered.
 ##   6. THE CAP: a dispatch over MDAT_DUTY_DISPATCH_HOURLY_CAP in one hour is refused, with nothing posted.
+##   7. A WAIT WHOSE ARRIVALS ANSWER NOTHING leaves the store as it was: the same inode, the same time.
+##   8. A DISPATCH RECORDED WHILE THE ANSWERED STEP REWRITES THE STORE waits for that rewrite, and is kept.
+##   9. A STALE BOUND OUTSIDE 0-9 is refused in a UTF-8 locale too, where a range would admit U+2185 and no dispatch is ever shown.
 ## Offline: a Slack-shaped fake curl first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -20,7 +23,8 @@ rigFront="$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh"
 rigTest="$rigPackage/sh-test"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigFront" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigFront"
-rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsDutyDispatchCheck-XXXXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsDutyDispatchCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigScenario="$rigTmp/scenario"
@@ -62,7 +66,7 @@ rigInbox(){ find "$rigWs/.local/agents" -path '*inbox*' -name 'inquiry-*duty-dis
 ## answered step, the arrivals in owedFiles. stdin holds the arrivals for that step.
 rigStoreCall(){ ## step (Answered or Print), member, now
 	cat > "$rigTmp/arrivals"
-	( cd "$rigWs" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_ARRIVALS="$rigTmp/arrivals" \
+	( cd "$rigWs" && env -i HOME="$rigHome" PATH="$PATH" LC_ALL="${rigLocale:-C}" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_ARRIVALS="$rigTmp/arrivals" \
 		MDAT_DUTY_DISPATCH_STALE_SECONDS="${rigStale:-3600}" bash -c 'rigStep(){ local memberName="$2" waitEnd="$3" owedFiles=( "$RIG_ARRIVALS" ) ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitDutyDispatch$1.include" ; } ; rigStep "$@"' _ "$@" ) < /dev/null
 }
 
@@ -116,6 +120,40 @@ echo "-- 6. the cap per dispatcher and hour --"
 rigCap=3 rigSend magic-developer "magic-team:$rigRoot" --goal "G4" --act-on "A4" --reply "R4" ; rigRc=$?
 rigAssert "a fourth dispatch in the hour over a cap of 3 is refused, with nothing posted" \
 	"$rigRc:$( LC_ALL=C grep -c -e 'MDAT_DUTY_DISPATCH_HOURLY_CAP' "$rigTmp/err" ):$( rigPosts )" "1:1:0"
+
+echo "-- 7. a Wait whose arrivals answer nothing leaves the store as it was --"
+touch -t 202001010000 "$rigTmp/old" "$rigStore"
+rigInode="$( ls -i "$rigStore" )"
+printf '%s\n' "1794216500.000100 | URIGBOT01 | noted [sender: magic-tester] [reply-to: slack:CRIG00001:$rigRoot]" \
+	| rigStoreCall Answered magic-coordinator "$( date +%s )"
+rigAssert "the store keeps its inode and its time" "$( ls -i "$rigStore" ):$( find "$rigStore" -newer "$rigTmp/old" )" "$rigInode:"
+
+echo "-- 8. a dispatch recorded while the answered step rewrites the store waits for it, and is kept --"
+## The answered step's mv stops at a gate the rig opens once the dispatch's own post is made.
+mkdir "$rigTmp/slow-mv" && mkfifo "$rigTmp/mv-gate" || rigRefuse "the gated mv could not be made"
+printf '#!/bin/sh\n: > '\''%s'\''\nread rigGate < '\''%s'\''\nexec '\''%s'\'' "$@"\n' "$rigTmp/mv-reached" "$rigTmp/mv-gate" "$( command -v mv )" > "$rigTmp/slow-mv/mv"
+chmod +x "$rigTmp/slow-mv/mv"
+printf '%s\n' "1794216600.000100 | URIGBOT01 | done [sender: magic-developer] [reply-to: slack:CRIG00001:$rigRoot]" \
+	| PATH="$rigTmp/slow-mv:$PATH" rigStoreCall Answered magic-coordinator "$( date +%s )" &
+rigAnswerJob=$!
+rigWait=0 ; while [ ! -e "$rigTmp/mv-reached" ] && [ "$rigWait" -lt 100 ] ; do sleep 0.1 ; rigWait=$(( rigWait + 1 )) ; done
+rigAssert "the answered step reached its rename" "$( [ -e "$rigTmp/mv-reached" ] && echo reached )" "reached"
+[ -e "$rigTmp/mv-reached" ] || { kill "$rigAnswerJob" 2> /dev/null || : ; rigRefuse "the answered step never reached its rename, so the gate cannot be opened" ; }
+rigSend magic-developer "magic-team:$rigRoot" --goal "G6" --act-on "A6" --reply "R6" &
+rigSendJob=$!
+rigWait=0 ; while [ "$( rigPosts )" = 0 ] && [ "$rigWait" -lt 200 ] ; do sleep 0.1 ; rigWait=$(( rigWait + 1 )) ; done
+sleep 2
+rigHeldRows="$( LC_ALL=C awk 'END { print NR ; }' "$rigStore" )"
+: > "$rigTmp/mv-gate"
+wait "$rigAnswerJob" || :
+wait "$rigSendJob" || :
+rigAssert "the dispatch waits while the rewrite holds the store" "$rigHeldRows" "3"
+rigAssert "the store keeps the dispatch and the answer: 4 rows, 2 answered" \
+	"$( LC_ALL=C awk -F'\t' '$5 ~ /^answered / { answeredCount++ ; } END { print NR ":" answeredCount + 0 ; }' "$rigStore" )" "4:2"
+
+echo "-- 9. a stale bound outside 0-9 is refused in a UTF-8 locale, so a dispatch past the default bound is shown --"
+rigAssert "under a bound of U+2185 the default bound holds" \
+	"$( rigLocale=en_US.UTF-8 rigStale="$( printf '\342\206\205' )" rigStoreCall Print magic-coordinator < /dev/null "$(( $( date +%s ) + 7200 ))" | LC_ALL=C grep -c -e '^UNANSWERED DUTY DISPATCHES: ' )" "1"
 
 printf '\n%d passed, %d failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

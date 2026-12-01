@@ -3,17 +3,17 @@
 ## asked on every comms tick of every session. Held:
 ##   1. THE SESSION'S OWN RECORD (spawned/<session>/<session>.spawn.md) is the one read, though a record of the same id stands in another
 ##      folder that sorts before it (the shape a resumed run leaves): the owner is the session's own.
-##   2. NO OWN RECORD: a record of the id in another folder is read, as before.
-##   3. NO RECORD AT ALL: the kept per-session list is asked, as before.
+##   2. NO OWN RECORD: a record of the id in another folder is read.
+##   3. NO RECORD AT ALL: the kept per-session list is asked.
 ## The function is lifted from the include; the reader of a record's key and the per-session list are stand-ins that note what they are handed.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigInclude" ] || rigRefuse "the session comms include is not in the package: $rigInclude"
+rigInclude="$( LC_ALL=C grep -l -E '^AgentsToolsSessionCommsMember\(\)[{]' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
+case "$rigInclude" in ''|*$'\n'*) rigRefuse "AgentsToolsSessionCommsMember is defined in no one include of sh-lib/*/: ${rigInclude:-none}" ;; esac
 rigLift="$( LC_ALL=C awk '
 	/^AgentsToolsSessionCommsMember\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
@@ -21,18 +21,20 @@ rigLift="$( LC_ALL=C awk '
 	END { if ( seen != 1 ) exit 1 ; }
 ' "$rigInclude" )" || rigRefuse "AgentsToolsSessionCommsMember was not found in $rigInclude"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionCommsMemberCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
+rigSession="rig-member-session"
+rigWs="$rigTmp/ws"
+rigSpawned="$rigWs/.local/agents/spawned"
+## The two records by the store's own writer, before the stand-ins below replace the readers it loads.
+printf -- '---\nowner: rig-own-member\n---\n' | rigOwnerSpawnPut "$rigSession" || rigRefuse "the session's own record could not be written"
+printf -- '---\nowner: rig-other-member\n---\n' | rigOwnerStore AgentsSpawnRecordWrite "$rigSession" a-resumed-elsewhere || rigRefuse "the record in another folder could not be written"
+MMDAPP="$rigWs"
 eval "$rigLift"
 ## The key reader answers a record's owner from the record, and notes the record it was handed; the list notes that it was asked.
 AgentsToolsFrontmatterKey(){ printf '%s\n' "$1" >> "$rigTmp/read.log" ; LC_ALL=C sed -n "s/^$2: //p" "$1" | head -1 ; }
 AgentsToolsSpawnedSessionRecords(){ printf 'list %s\n' "$1" >> "$rigTmp/read.log" ; }
-rigSession="rig-member-session"
-MMDAPP="$rigTmp/ws"
-rigSpawned="$MMDAPP/.local/agents/spawned"
-mkdir -p "$rigSpawned/$rigSession" "$rigSpawned/a-resumed-elsewhere" || rigRefuse "the rig store could not be made"
-printf -- '---\nowner: rig-own-member\n---\n' > "$rigSpawned/$rigSession/$rigSession.spawn.md"
-printf -- '---\nowner: rig-other-member\n---\n' > "$rigSpawned/a-resumed-elsewhere/$rigSession.spawn.md"
 
 rigPass=0
 rigFail=0

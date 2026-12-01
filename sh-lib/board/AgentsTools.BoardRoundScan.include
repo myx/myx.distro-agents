@@ -76,32 +76,35 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 ## predicate, never a set this section filters, so every line here carries the very dates the answer came from.
 ## A DOCUMENT THE SECTION COULD NOT READ IS NAMED IN ONE `not read:` LINE, and the section returns rc 1. A fault is
 ## never an empty set: the duty reads this section, and a silent `(none)` over an unreadable board would read as a
-## sweep with nothing to do.
+## sweep with nothing to do. The items are read from the kept list of the active items (AgentsTools.BoardActiveItems.include).
 AgentsToolsBoardRecheckDueSection(){
-	local dueState dueFile dueFiles=() dueRows dueLabel dueRecheck dueLast dueCount=0 dueBlind=0 dueRc=0
+	local dueState dueName dueRead dueCondition dueRest dueKept="" dueFile dueRows="" dueUnread="" dueLabel dueRecheck dueLast dueCount=0 dueBlind=0 dueRc=0
 	type AgentsToolsBoardItemDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+	type AgentsToolsBoardActiveRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardActiveItems.include"
 	printf '\n%s\n\n' "## recheck dates due"
-	for dueState in $agentsBoardActiveStates ; do
-		for dueFile in "$MDAT_DATA_ROOT/board/$dueState"/*.md ; do
-			[ -f "$dueFile" ] || continue
-			dueFiles+=( "$dueFile" )
-		done
-	done
-	if [ ${#dueFiles[@]} -gt 0 ] ; then
-		dueRows="$( AgentsToolsBoardItemDue ${dueFiles[@]+"${dueFiles[@]}"} )" || dueRc=$?
+	AgentsToolsBoardActiveRowsInto dueKept || dueRc=2
+	## The predicate takes the rows of its own read; an item that holds no line gives it none, and one not read is named below.
+	while IFS=$'\x1c' read -r dueState dueName dueRead dueRecheck dueLast dueCondition dueRest ; do
+		case "$dueRead" in
+			read) dueRows="$dueRows$MDAT_DATA_ROOT/board/$dueState/$dueName"$'\x1c'"$dueState"$'\x1c'"$dueRecheck"$'\x1c'"$dueLast"$'\x1c'"$dueCondition"$'\n' ;;
+			not-read) dueUnread="$dueUnread$dueState/$dueName"$'\n' ;;
+		esac
+	done <<< "$dueKept"
+	if [ -n "$dueRows" ] ; then
+		dueRows="$( AgentsToolsBoardItemDue --rows "$dueRows" )" || dueRc=$?
 		while IFS=$'\x1c' read -r dueFile dueDue dueWhy dueRecheck dueLast ; do
 			[ -n "$dueFile" ] || continue
-			if [ "$dueWhy" = not-read ] ; then
-				printf 'not read: %s -- so the rows below are not the whole answer\n' "${dueFile#"$MDAT_DATA_ROOT/board/"}"
-				dueBlind=$(( dueBlind + 1 ))
-				continue
-			fi
 			[ "$dueDue" = yes ] || continue
 			dueLabel="${dueFile#"$MDAT_DATA_ROOT/board/"}"
 			printf -- '- %s recheck-date %s last-round-at %s\n' "$dueLabel" "$dueRecheck" "$dueLast"
 			dueCount=$(( dueCount + 1 ))
 		done <<< "$dueRows"
 	fi
+	while IFS= read -r dueLabel ; do
+		[ -n "$dueLabel" ] || continue
+		printf 'not read: %s -- so the rows below are not the whole answer\n' "$dueLabel"
+		dueBlind=$(( dueBlind + 1 ))
+	done <<< "$dueUnread"
 	[ "$dueCount" -gt 0 ] || [ "$dueBlind" -gt 0 ] || printf '(none)\n'
 	## rc 1: a document could not be read, and is named above, so the set this section printed is
 	## incomplete. rc 2: the predicate could not answer at all (a path that is no board item file),

@@ -84,7 +84,8 @@ rigIndexRoot="$rigDws/.local/knowledge-index"
 rigStamp(){ printf '%s.%s.stamp' "$rigIndexRoot" "$1" ; }
 rigMoment(){ ## path -- its mtime in seconds, or 0
 	local momentAt=""
-	momentAt="$( LC_ALL=C stat -f '%m' "$1" 2> /dev/null || LC_ALL=C stat -c '%Y' "$1" 2> /dev/null )" || momentAt=""
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+	AgentsToolsFileMtimeInto momentAt "$1" || momentAt=""
 	case "$momentAt" in ''|*[!0123456789]*) printf '0' ;; *) printf '%s' "$momentAt" ;; esac
 }
 rigBodyCount=0

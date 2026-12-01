@@ -41,6 +41,8 @@ AgentsToolsRegistrySpawnedSessionsRows(){
 ## `spawned-housekeeping` hook it declares in sh-lib/common/hooks.registry.
 AgentsToolsRegistryHousekeepingDue(){
 	[ -z "${AGENTS_REGISTRY_HOUSEKEEPING:-}" ] || return 0
+	## A check's rig (rigTempDir) lives under .local/agents/scratch/sh-test/ and goes when its check ends: housekeeping detached from a call there would write into it after the call returned.
+	case "$MMDAPP" in */.local/agents/scratch/sh-test/*) return 0 ;; esac
 	local dueStamp="$MMDAPP/.local/agents/spawned/.housekeeping.txt" collectTmp
 	[ -d "$MMDAPP/.local/agents/spawned" ] || return 0
 	[ ! -f "$dueStamp" ] || [ -n "$( find "$dueStamp" -mmin +5 2> /dev/null )" ] || return 0
@@ -81,7 +83,8 @@ AgentsToolsRegistrySpawnedSessionsRebuild(){
 	rebuildNow="$( date +%s )" || rebuildNow=""
 	AgentsSpawnedStoreStampInto rebuildStamp "$MMDAPP"
 	case "$rebuildStamp:$rebuildNow" in *[!0123456789:]*|:*|*:) rebuildStamp="" ;; esac
-	rebuildOwn="$( LC_ALL=C stat -f '%m' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null || LC_ALL=C stat -c '%Y' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null )" || rebuildOwn=""
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+	AgentsToolsFileMtimeInto rebuildOwn "$MMDAPP/.local/agents/spawned-sessions.registry" || rebuildOwn=""
 	## THE STORE'S COUNT AS WELL AS ITS STAMP: a record added with an older date than the registry (a restored store, or a rig
 	## modelling a run that failed an hour ago) moves no stamp, so the stamp alone served a registry without it -- the ListAgents
 	## check read no row for a `spawn-failed` record its own store held (measured 2026-11-26 08:10). One find a rebuild test.

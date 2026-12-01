@@ -45,7 +45,7 @@ case "$1" in
 			case "$scheduleLine" in
 				*' seconds left'*)
 					scheduleLeft="${scheduleLine#* (}" ; scheduleLeft="${scheduleLeft%% *}"
-					case "$scheduleLeft" in ''|*[!0-9]*) ;; *) printf 'flag-end\t%s\t%s\n' "$scheduleFlag" "$(( scheduleEpoch + scheduleLeft ))" ;; esac
+					case "$scheduleLeft" in ''|*[!0123456789]*) ;; *) printf 'flag-end\t%s\t%s\n' "$scheduleFlag" "$(( scheduleEpoch + scheduleLeft ))" ;; esac
 				;;
 			esac
 		done

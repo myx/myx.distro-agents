@@ -70,7 +70,7 @@ AgentsToolsCommsEmailCacheDir(){ ## account, mailbox
 AgentsToolsCommsEmailCacheFile(){ ## cache folder, uid, month (YYYYMM), from, subject, the body file
 	local mailFolder="$1" mailUid="$2" mailMonth="$3" mailFrom="$4" mailSubject="$5" mailBody="$6"
 	local mailLine mailBodyName mailStateAt mailStateFrom mailStateNewest mailStateTmp mailCap="${agentsCommsCacheLineCap:-2000}"
-	case "$mailUid$mailMonth" in ''|*[!0-9]*) return 1 ;; esac
+	case "$mailUid$mailMonth" in ''|*[!0123456789]*) return 1 ;; esac
 	mkdir -p "$mailFolder/$mailMonth" 2> /dev/null || return 1
 	mailLine="$mailUid | $mailFrom | $mailSubject"
 	mailBodyName="$mailMonth/$mailUid.body.txt"
@@ -107,7 +107,7 @@ AgentsToolsCommsEmailCacheServe(){ ## cache folder, floor uid
 ## where the folder holds no such UID, which is the caller's cue to fetch it and file it.
 AgentsToolsCommsEmailCacheMessage(){ ## cache folder, uid
 	local heldFolder="$1" heldUid="$2" heldMonth heldFile
-	case "$heldUid" in ''|*[!0-9]*) return 1 ;; esac
+	case "$heldUid" in ''|*[!0123456789]*) return 1 ;; esac
 	for heldMonth in "$heldFolder"/[0-9][0-9][0-9][0-9][0-9][0-9] ; do
 		heldFile="$heldMonth/$heldUid.body.txt"
 		[ -f "$heldFile" ] || continue

@@ -34,6 +34,26 @@
 			fi
 			## A request thread opens the root as a reply in it. Where that fails the cause is said and the thread opens in the old place, never nowhere.
 			local openRequest="$requestThread" openRequestUsed="" openHeaderOp=""
+			## A THREAD ANOTHER OWNS TAKES NO NEW ROOT: an open ask's own thread, or another session's. The root opens in its usual place, and a start alone opens none.
+			local openRequestOwner="" openRequestNone=""
+			if [ -n "$openRequest" ] ; then
+				type AgentsToolsPendingThreadOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+				type AgentsToolsSpawnedThreadSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
+				if AgentsToolsPendingThreadOwn "${openRequest%%:*}" "${openRequest#*:}" ; then
+					openRequestOwner="an open question"
+				elif openRequestOwner="$( AgentsToolsSpawnedThreadSession "$openRequest" )" && [ "$openRequestOwner" != "$sessionId" ] ; then
+					openRequestOwner="session $openRequestOwner"
+				else
+					openRequestOwner=""
+				fi
+				if [ -n "$openRequestOwner" ] && [ "$sessionThreadMode" = "event-track" ] && [ -z "$sessionJoined" ] && [ -z "$workDutyStart" ] ; then
+					echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: request thread $openRequest is the thread of $openRequestOwner, so this start, which starts alone, opens no session thread" >&2
+					openRequest="" openRequestNone="true"
+				elif [ -n "$openRequestOwner" ] ; then
+					echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: request thread $openRequest is the thread of $openRequestOwner, so the session thread opens in $rootTarget" >&2
+					openRequest=""
+				fi
+			fi
 			sessionThread=""
 			if [ -n "$openRequest" ] ; then
 				sessionThread="$(
@@ -60,7 +80,7 @@
 						|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the dispatch item $dispatchItemName still names the request thread $openRequest" >&2
 				fi
 			fi
-			[ -n "$sessionThread" ] || sessionThread="$(
+			[ -n "$sessionThread" ] || [ -n "$openRequestNone" ] || sessionThread="$(
 				AgentsToolsSpawnProxySessionRootPost "$callerName" "$rootTitle" "$spawnStartedBy" "$rootTarget" "$rootStack"
 			)" || sessionThread=""
 			## Recorded at once as the session's, so the member brought in next finds it, and the

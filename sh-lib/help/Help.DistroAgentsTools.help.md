@@ -21,7 +21,7 @@
 📘 syntax: DistroAgentsSlack.fn.sh --slack-resolve-ids [--team-member <team-member>] [--user-name <name>]... [--channel-name <name>]... [--raw]
 📘 syntax: DistroAgentsSlack.fn.sh --slack-conversations-roster [--team-member <team-member>] [--identity user|bot|both] [--types <csv>]
 📘 syntax: DistroAgentsSlack.fn.sh --slack-send-message [--team-member <team-member>] <magic-team|human-owner|event-track|event-alert|session-current|session-parent|<alias>:<ts>|<conversation-id>|<channel>:<ts>|<team-member>[:<ts>]> [--identity-bot] [--reply-broadcast] [--again] [--update-ts <ts>] [--address-to <who>]... [<text...>|--from-stdin|--from-file <path>] [--format markdown|blocks] [--message-text <text>|--message-text-from-file <path>] [--metadata <json>] [--text-group report|brief|relay]
-📘 syntax: DistroAgentsMail.fn.sh --email-send [--team-member <team-member>] <email@address>... -- <subject> -- (<body...>|--from-stdin|--from-file <path>) [--format markdown|text] [--in-reply-to <message-id>] [--text-group report|brief|relay]
+📘 syntax: DistroAgentsMail.fn.sh --email-send [--team-member <team-member>] <email@address>... [--cc <email@address>]... -- <subject> -- (<body...>|--from-stdin|--from-file <path>) [--format markdown|text] [--in-reply-to <message-id>] [--text-group report|brief|relay]
 📘 syntax: DistroAgentsMail.fn.sh --email-mark-seen [--team-member <team-member>] <uid>
 📘 syntax: AgentDispatcherTools.fn.sh --client-operation-run <magic-coordinator> --client-<operation> <client-member-name> [<argument>...]
 📘 syntax: DistroAgentsMail.fn.sh --email-check [--team-member <team-member>]
@@ -100,7 +100,7 @@
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-email-check [--team-member <team-member>]
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-email-read [--team-member <team-member>] <uid> [--seen]
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-email-mark-seen [--team-member <team-member>] <uid>
-📘 syntax: DistroAgentsTools.fn.sh --client-comms-email-send [--team-member <team-member>] <email@address>... -- <subject> -- (<body...>|--from-stdin|--from-file <path>) [--format markdown|text] [--in-reply-to <message-id>] [--text-group report|brief|relay]
+📘 syntax: DistroAgentsTools.fn.sh --client-comms-email-send [--team-member <team-member>] <email@address>... [--cc <email@address>]... -- <subject> -- (<body...>|--from-stdin|--from-file <path>) [--format markdown|text] [--in-reply-to <message-id>] [--text-group report|brief|relay]
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-trello-check [--team-member <team-member>]
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-trello-post-comment [--team-member <team-member>] <card-id> [<text...>|--from-stdin|--from-file <path>]
 📘 syntax: DistroAgentsTools.fn.sh --client-comms-trello-read [--team-member <team-member>] <notification-id>
@@ -740,7 +740,7 @@
 			conversation with him. --needs-ruling goes to his own Slack
 			DM, where he replies.
 
-		--email-send [--team-member <team-member>] <email@address>... -- <subject> -- (<body...>|--from-stdin|--from-file <path>) [--format markdown|text] [--in-reply-to <message-id>] [--text-group report|brief|relay]
+		--email-send [--team-member <team-member>] <email@address>... [--cc <email@address>]... -- <subject> -- (<body...>|--from-stdin|--from-file <path>) [--format markdown|text] [--in-reply-to <message-id>] [--text-group report|brief|relay]
 			`<team-member>` is who the send authenticates as --
 			strict, no fallback to another member's mailbox; a
 			member without one fails here. It comes first, ahead
@@ -1044,7 +1044,7 @@
 		--client-comms-email-check [--team-member <team-member>]
 		--client-comms-email-read [--team-member <team-member>] <uid> [--seen]
 		--client-comms-email-mark-seen [--team-member <team-member>] <uid>
-		--client-comms-email-send [--team-member <team-member>] <email@address>... -- <subject> -- (<body...>|--from-stdin|--from-file <path>) [--format markdown|text] [--in-reply-to <message-id>] [--text-group report|brief|relay]
+		--client-comms-email-send [--team-member <team-member>] <email@address>... [--cc <email@address>]... -- <subject> -- (<body...>|--from-stdin|--from-file <path>) [--format markdown|text] [--in-reply-to <message-id>] [--text-group report|brief|relay]
 			Runs only as a `client-*` member, on the side of the
 			other organisation that member represents: the mailbox
 			of the EMAIL_* settings the member itself holds for it,
@@ -7551,7 +7551,8 @@
 			it last SUCCEEDED, its tokens and members) and `tokens.index` (the tokens by day,
 			member, routine, preset and credential). The store is an index and never a source:
 			every fact in it is read from the run records (`spawned/<session>/<run>.md`) and
-			the token files the harness keeps (`sessions/<run>/tokens`). `--rebuild-stats`
+			the token files the harness keeps (`sessions/<session>/tokens`, and an older
+			run's own `sessions/<run>/tokens`). `--rebuild-stats`
 			derives it whole and prints `STATS: rebuilt <runs> run(s), <routines> routine(s),
 			<token rows> token row(s)`. `--stats-check` brings it up to date, derives the same
 			whole in a scratch place and compares: rc 0 `STATS-CHECK: same (<n> run(s))`, rc 1

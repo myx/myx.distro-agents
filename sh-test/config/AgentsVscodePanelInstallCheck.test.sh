@@ -18,7 +18,7 @@
 ##   a .code-workspace file is opened directly, without start.sh: dangling reclaimed,
 ##   already-correct kept, real content warned about and left alone, never removed.
 ## What this cannot show: VS Code offering the panel. Only a real open shows that.
-## Offline: the whole tree, the temp files included, under the workspace's own .local/temp, and a
+## Offline: the whole tree, the temp files included, in a rigTempDir folder (under .local/agents/scratch/sh-test), and a
 ## temp origin copy.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -32,7 +32,8 @@ rigRefuse(){
 }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-copy.include.sh" || rigRefuse "the rig's copy helper is missing from the package: sh-test/check-fixtures/rig-copy.include.sh"
 [ -f "$rigGenerator" ] || rigRefuse "the workspace generator is not at the origin: $rigGenerator"
-rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsVscodePanelInstallCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsVscodePanelInstallCheck )" || exit 1
 trap 'chflags -R nouchg "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
 
 rigPassCount=0

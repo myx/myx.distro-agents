@@ -137,11 +137,13 @@ AgentsToolsBoardItemEpoch(){ ## date-time
 ## `not-read`. A date its reader cannot take holds nothing back. rc 0 where one is due, 1 where
 ## none is, 2 where a path is no board item file OR a document could not be read: a fault is
 ## never reported as an empty set, and the document that could not be read is named.
-AgentsToolsBoardItemDue(){ ## item file...
-	local duePath dueState dueRecheck dueLast dueCondition dueRows dueNow dueEpoch dueWhy dueAny=0 dueUnread=0
+## `--rows <rows>` takes the rows its own read gives, `<item path> <state> <recheck-date> <last-round-at> <condition>`, already read.
+AgentsToolsBoardItemDue(){ ## item file... | --rows rows
+	local duePath dueState dueRecheck dueLast dueCondition dueRows="" dueNow dueEpoch dueWhy dueAny=0 dueUnread=0
 	type AgentsToolsRecheckConditionUnmet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 	local dueRead=() dueBlind=()
 	[ $# -gt 0 ] || return 1
+	[ "$1" != --rows ] || { dueRows="${2:-}" ; shift $# ; }
 	for duePath in "$@" ; do
 		[ -f "$duePath" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: AgentsToolsBoardItemDue: not a board item file: $duePath" >&2 ; return 2 ; }
 		[ -r "$duePath" ] || { dueBlind+=( "$duePath" ) ; continue ; }
@@ -152,7 +154,6 @@ AgentsToolsBoardItemDue(){ ## item file...
 	## fork per file is what F7.12's own sections were batched to remove. The fields are separated
 	## by \x1c and never by a tab: a tab is IFS whitespace, so `read` would collapse an empty
 	## field and shift the next one into its place.
-	dueRows=""
 	if [ ${#dueRead[@]} -gt 0 ] ; then
 		dueRows="$(
 			LC_ALL=C awk '

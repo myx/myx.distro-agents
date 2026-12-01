@@ -6,11 +6,19 @@
 ## `[reply-to: ...]` is the thread of a dispatch to that member not yet answered answers the oldest such dispatch. The store's lines are
 ## --send-duty-dispatch's: `<epoch>\t<thread>\t<member>\t<inquiry>\t<open|shown <epoch>|answered <epoch>>\t<YYYY-MM-DD>`.
 local answeredStore="$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName"
-LC_ALL=C awk -F'\t' -v OFS='\t' -v now="$waitEnd" -v store="$answeredStore" '
-	FILENAME != store && /^[0-9]+\.[0-9]+ \| / && match( $0, /\[sender: [a-z][a-z0-9-]*\]/ ) {
-		senderName = substr( $0, RSTART + 9, RLENGTH - 10 )
-		if ( match( $0, /\[reply-to: slack:[^]]+\]/ ) ) wantCount[substr( $0, RSTART + 11, RLENGTH - 12 ) "\t" senderName]++
-		next
-	}
-	FILENAME == store { if ( $5 !~ /^answered / && wantCount[$2 "\t" $3] > 0 ) { wantCount[$2 "\t" $3]-- ; $5 = "answered " now } ; print }
-' "${owedFiles[@]}" "$answeredStore" > "$answeredStore.tmp" 2> /dev/null && mv -f "$answeredStore.tmp" "$answeredStore" || rm -f "$answeredStore.tmp"
+type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+## The store's one lock, shared with --send-duty-dispatch, is held from the read to the rename; awk exits 1 where it marked none, so nothing is rewritten.
+if AgentsToolsLocalLockTake "duty-dispatch-$memberName" 5 "the duty dispatches of $memberName" ; then
+	LC_ALL=C awk -F'\t' -v OFS='\t' -v now="$waitEnd" -v store="$answeredStore" '
+		FILENAME != store && /^[0-9]+\.[0-9]+ \| / && match( $0, /\[sender: [a-z][a-z0-9-]*\]/ ) {
+			senderName = substr( $0, RSTART + 9, RLENGTH - 10 )
+			if ( match( $0, /\[reply-to: slack:[^]]+\]/ ) ) wantCount[substr( $0, RSTART + 11, RLENGTH - 12 ) "\t" senderName]++
+			next
+		}
+		FILENAME == store { if ( $5 !~ /^answered / && wantCount[$2 "\t" $3] > 0 ) { wantCount[$2 "\t" $3]-- ; $5 = "answered " now ; markedCount++ ; } print ; }
+		END { exit ( markedCount ? 0 : 1 ) ; }
+	' "${owedFiles[@]}" "$answeredStore" > "$answeredStore.tmp" 2> /dev/null && mv -f "$answeredStore.tmp" "$answeredStore" || rm -f "$answeredStore.tmp"
+	AgentsToolsLocalLockGive "$agentsLocalLockPath"
+else
+	echo "⛔ ERROR: the duty dispatches of $memberName stayed locked, so no reply of this wait marks one answered" >&2
+fi

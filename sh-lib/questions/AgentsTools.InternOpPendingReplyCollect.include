@@ -59,9 +59,10 @@
 			## open one asked over MDAT_PENDING_COLLECT_STALE_MINUTES ago (default 120) is
 			## collected too, at most MDAT_PENDING_COLLECT_STALE_MAX (default 40) a pass, oldest
 			## first: a live session's wait finds it closed and says so, which costs nothing.
-			local collectStaleMinutes="${MDAT_PENDING_COLLECT_STALE_MINUTES:-120}" collectStaleMax="${MDAT_PENDING_COLLECT_STALE_MAX:-40}"
-			case "$collectStaleMinutes" in ''|*[!0-9]*) collectStaleMinutes=120 ;; esac
-			case "$collectStaleMax" in ''|*[!0-9]*) collectStaleMax=40 ;; esac
+			local collectStaleMinutes="${MDAT_PENDING_COLLECT_STALE_MINUTES:-120}" collectStaleMax="${MDAT_PENDING_COLLECT_STALE_MAX:-40}" collectAt
+			case "$collectStaleMinutes" in ''|*[!0123456789]*) collectStaleMinutes=120 ;; esac
+			case "$collectStaleMax" in ''|*[!0123456789]*) collectStaleMax=40 ;; esac
+			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 			while IFS= read -r collectFile ; do collectFiles+=( "$collectFile" ) ; done < <(
 				LC_ALL=C grep -l -x -F "status: reply-pending" "$collectStore"/*.md 2>/dev/null \
 					| while IFS= read -r collectFile ; do
@@ -72,7 +73,8 @@
 					| while IFS=$'\t' read -r collectTs collectFile ; do
 						## Least recently checked first: a checked record is touched below, so one
 						## still unanswered goes to the back and the cap never starves newer asks.
-						printf '%s\t%s\n' "$( stat -f %m "$collectFile" 2>/dev/null || stat -c %Y "$collectFile" 2>/dev/null || printf '%s' "$collectTs" )" "$collectFile"
+						AgentsToolsFileMtimeInto collectAt "$collectFile" || collectAt="$collectTs"
+						printf '%s\t%s\n' "$collectAt" "$collectFile"
 					done \
 					| LC_ALL=C sort -n | head -n "$collectStaleMax" | cut -f2- )
 			collectTyped=1

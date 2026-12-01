@@ -502,15 +502,18 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 ## `<member>.<name>.routine`), one `- <item> [review-by: <value>]` line each, or `(none)`.
 ## With a member named, the items that are that member's to review are listed too (S24.7): one whose
 ## `review-by` names it, and one that names no reviewer whose parent no longer runs. A live parent
-## keeps its item, and the person's items and another routine's stay as they were.
+## keeps its item, and the person's items and another routine's stay as they were. The items' own fields are read
+## from the kept list of the active items (AgentsTools.BoardActiveItems.include), never from each item.
 AgentsReviewItemsForRoutine(){ ## routine short name, e.g. advance; the member whose duty reviews, where one is
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
-	local rfPath rfName rfBy rfMine rfSpawn rfRecord rfParent rfMember rfLive=" " rfGone=" " rfCount=0
-	for rfPath in "$MDAT_DATA_ROOT"/board/review/*.md ; do
-		[ -f "$rfPath" ] || continue
-		rfName="${rfPath##*/}" ; rfName="${rfName%.md}"
-		rfBy="$( AgentsToolsFrontmatterKey "$rfPath" review-by )"
+	type AgentsToolsBoardActiveRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardActiveItems.include"
+	local rfState rfName rfRead rfRecheck rfLast rfCondition rfRows="" rfBy rfMine rfSpawn rfRecord rfParent rfMember rfLive=" " rfGone=" " rfCount=0
+	AgentsToolsBoardActiveRowsInto rfRows || { echo "⛔ ERROR: ${MDSC_CMD:-review}: the review items could not be read" >&2 ; return 1 ; }
+	## Read on descriptor 3: the route probe below runs commands that must not take the rows from stdin.
+	while IFS=$'\x1c' read -r rfState rfName rfRead rfRecheck rfLast rfCondition rfBy rfSpawn rfParent <&3 ; do
+		[ "$rfState" = review ] || continue
+		rfName="${rfName%.md}"
 		rfMine=no
 		case "$rfBy" in
 			"$1.routine"|*".$1.routine") rfMine=yes ;;
@@ -523,10 +526,8 @@ AgentsReviewItemsForRoutine(){ ## routine short name, e.g. advance; the member w
 				"$2") rfMine=yes ;;
 			esac
 			[ "$rfMine" = no ] && [ -n "$rfBy" ] && continue
-			rfSpawn="$( AgentsToolsFrontmatterKey "$rfPath" spawn-id )"
 			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 			AgentsSessionRunRecordInto rfRecord "$rfSpawn" || :
-			rfParent="$( AgentsToolsFrontmatterKey "$rfPath" "$agentsRunRouteField" )"
 			[ -n "$rfParent" ] || [ -z "$rfRecord" ] || rfParent="$( AgentsToolsFrontmatterKey "$rfRecord" "$agentsRunRouteField" )"
 			rfMember=""
 			case "$rfParent" in
@@ -567,7 +568,7 @@ AgentsReviewItemsForRoutine(){ ## routine short name, e.g. advance; the member w
 			printf -- '- %s [no review-by, parent gone]\n' "$rfName"
 		fi
 		rfCount=$(( rfCount + 1 ))
-	done
+	done 3<<< "$rfRows"
 	[ "$rfCount" -gt 0 ] || printf '(none)\n'
 	return 0
 }

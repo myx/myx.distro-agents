@@ -8,117 +8,7 @@
 ## in its own workspace under this check's temp tree.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigMember="magic-tester"
-## The member the rig's registry gives the workspace by a standing row: the one that grants a refused call
-## there (--intern-op-permission-grant-open), and the holder an escalation goes to. The coordinator holds no
-## write and grants none.
-rigGranter="magic-devops"
-
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
-
-[ -f "$rigHarness" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHarness"
-[ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to record under"
-
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigTmp="$( rigTempDir AgentsHarnessPermissionGateCheck )" || exit 1
-rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
-
-mkdir -p "$rigTmp/bin"
-cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" \
-	|| rigRefuse "the fake curl fixture is missing from the package: $rigTest/check-fixtures/harness-ask-check.curl.stub.sh"
-chmod +x "$rigTmp/bin/curl"
-## THE RIG'S OWN PROCESS LIST. A spawn is found running by a process list read from the host
-## (ps -A). A rig that read the real one would take whatever command line of this host holds
-## one of its ids for a run of its own, and another copy of this check for its own. So the ps
-## first on PATH answers the whole-host listing from the rig's own list, beside it, one
-## `<pid> <command line>` line a process, and hands every other call to the real ps.
-mkdir -p "$rigTmp/bin"
-rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
-: > "$rigTmp/ps.list"
-cat > "$rigTmp/bin/ps" <<'RIGPS'
-#!/bin/sh
-case " $* " in
-	*" -A "*)
-		case "$*" in
-			*pid=*) cat "${0%/*}/../ps.list" 2> /dev/null ;;
-			*) sed 's/^[^ ]* //' "${0%/*}/../ps.list" 2> /dev/null ;;
-		esac
-		exit 0
-	;;
-esac
-exec "${0%/*}/ps.real" "$@"
-RIGPS
-chmod +x "$rigTmp/bin/ps"
-PATH="$rigTmp/bin:$PATH"
-export PATH
-[ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check could issue real requests"
-[ "$( command -v ps )" = "$rigTmp/bin/ps" ] || rigRefuse "the rig's own ps is not first on PATH, so this check would read the host's process list"
-## A served call is measured by its result: on a loaded machine it must not outlast its tool's window, or
-## be cut short by a message waiting in the session chat, and come back as a task handle instead.
-MDAT_TOOL_TASK_SECONDS=900
-MDAT_TOOL_TASK_NO_MESSAGE=yes
-export MDAT_TOOL_TASK_SECONDS MDAT_TOOL_TASK_NO_MESSAGE
-
-rigPassCount=0
-rigFailCount=0
-rigScenarioCount=0
-rigScenarioPass=0
-rigScenarioFail=0
-rigAssert(){ ## what is asserted, got, want
-	if [ "$2" = "$3" ] ; then
-		rigScenarioPass=$(( rigScenarioPass + 1 ))
-	else
-		rigScenarioFail=$(( rigScenarioFail + 1 ))
-		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3"
-	fi
-}
-
-rigVerdict(){ ## scenario title
-	local verdictMark=PASS
-	[ "$rigScenarioFail" = 0 ] || verdictMark=FAIL
-	printf '  %s  %s -- %d of %d assertions\n' "$verdictMark" "$1" "$rigScenarioPass" "$(( rigScenarioPass + rigScenarioFail ))"
-	rigPassCount=$(( rigPassCount + rigScenarioPass ))
-	rigFailCount=$(( rigFailCount + rigScenarioFail ))
-	rigScenarioCount=$(( rigScenarioCount + 1 ))
-	rigScenarioPass=0
-	rigScenarioFail=0
-}
-
-rigHolds(){ ## file, text
-	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	case "$( cat "$1" )" in
-		*"$2"*) printf 'yes' ;;
-		*)      printf 'no' ;;
-	esac
-}
-
-rigFirstLine(){ ## file
-	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
-}
-
-rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
-}
-
-## The refusal id the tool result carries, or none.
-rigRefusalId(){
-	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | head -1
-}
-
-## One field of one refusal record, or a value saying there is no record.
-rigRecordField(){ ## refusal id, field
-	local recordFile="$rigScenarioDir/ws/.local/agents/sessions/rig-session/$1.md"
-	[ -n "$1" ] && [ -f "$recordFile" ] || { printf 'no-record' ; return 0 ; }
-	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$recordFile"
-}
+. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/harness-permission.rig.include.sh" AgentsHarnessPermissionGateCheck || exit 1
 
 ## THE TWO WAYS A REFUSAL POST LEAVES (AgentsTools.InternOpEventTrackPost.include), each from a job of its own after the
 ## call returns: a root post, whose ts opens the session's thread, is sent; a post into that thread is queued in the
@@ -134,45 +24,6 @@ rigAllPosts(){ ## -> how many posts left, either way
 rigPostsLanded(){ ## post count, guard seconds
 	local landedLeft="$2"
 	while [ "$( rigAllPosts )" -lt "$1" ] && [ "$landedLeft" -gt 0 ] ; do sleep 1 ; landedLeft=$(( landedLeft - 1 )) ; done
-}
-
-rigRecordCount(){
-	local recordCount=0 recordFile
-	for recordFile in "$rigScenarioDir/ws/.local/agents/sessions"/*/refusal-*.md ; do
-		[ -f "$recordFile" ] || continue
-		recordCount=$(( recordCount + 1 ))
-	done
-	printf '%s' "$recordCount"
-}
-
-rigScenarioDir=""
-RIG_DATA_ROOT=""
-rigStart(){ ## scenario directory name, event-track configured (yes|no)
-	rigScenarioDir="$rigTmp/$1"
-	mkdir -p "$rigScenarioDir/ws/.local/.agents" "$rigScenarioDir/ws/IN" "$rigScenarioDir/ws/OUT" "$rigScenarioDir/home"
-	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
-	[ "$2" != "yes" ] || printf 'SLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
-	## The answering URIGOWNER is the human-owner's account. The rig workspace is held by one standing
-	## row, the granter's: the coordinator holds no write and grants none.
-	printf 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
-	mkdir -p "$rigScenarioDir/ws/.local/agents"
-	printf '%s:ws:workspace:Edit(/%s/**)\n' "$rigGranter" "$rigScenarioDir/ws" > "$rigScenarioDir/ws/.local/agents/permissions.registry"
-	RIG_CURL_LOG="$rigScenarioDir/curl.log"
-	export RIG_CURL_LOG
-	: > "$RIG_CURL_LOG"
-	## THE SCENARIO'S OWN HOME. The tooling reads the machine-wide grant pointers, the member index and the member homes from
-	## $HOME/.agents/magic-team, which would bring the rows of every other workspace of the machine into the rig. So every
-	## scenario runs under a HOME of its own, empty but for what the scenario makes in it.
-	HOME="$rigScenarioDir/home"
-	export HOME
-}
-
-## One served tool call with its session and launch values stated outright.
-rigTool(){ ## session id (may be empty), tool, argument object
-	( cd "$rigScenarioDir/ws" && printf '%s' "$3" | env -u MDAT_DATA_ROOT -u MDAT_SESSION_UNATTENDED -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID \
-		${1:+MDAT_SPAWN_SESSION_ID="$1"} ${RIG_DATA_ROOT:+MDAT_DATA_ROOT="$RIG_DATA_ROOT"} RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT="$rigMember" \
-		bash "$rigHarness" --intern-tool "$2" --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws/IN" ) \
-		> "$rigScenarioDir/out" 2> "$rigScenarioDir/err"
 }
 
 ## ---------------------------------------------------------------------------
@@ -261,21 +112,6 @@ rigAssert "an allowed write succeeds"                      "$( rigFirstLine "$ri
 rigAssert "and names no refusal"                           "$( rigHolds "$rigScenarioDir/out" 'REFUSAL-ID' )" no
 rigAssert "one record only, the relative one"              "$( rigRecordCount )" 1
 rigVerdict "a relative path is recorded as given, and an allowed write records nothing"
-
-## One grant through the tooling op, as the verdict path will call it.
-rigGrant(){ ## granting member, session id, refusal id, kind
-	( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT MMDAPP="$rigScenarioDir/ws" \
-		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-grant-open "$1" \
-		--session-id "$2" --refusal-id "$3" --kind "$4" ) > "$rigScenarioDir/grant.out" 2> "$rigScenarioDir/grant.err"
-	LC_ALL=C sed -n 's/^\(GRANT: .*\)$/\1/p' "$rigScenarioDir/grant.out" | head -1
-}
-rigWriteCall(){ ## session id, path
-	rigTool "$1" Write "{\"path\":\"$2\",\"content\":\"x\"}"
-	rigFirstLine "$rigScenarioDir/out"
-}
-rigOkLine(){ ## path
-	printf 'OK: wrote %s' "$1"
-}
 
 ## ---------------------------------------------------------------------------
 ## 6. Deny writes nothing: the retry is refused again, under a new refusal id.
@@ -392,13 +228,6 @@ rigAssert "an output/ that is a link is no sandbox"           "$( rigWsWrite rig
 rigAssert "and nothing reached the link's far end"            "$( [ -e "$rigScenarioDir/OUTSIDE/g.txt" ] && printf yes || printf no )" no
 rigVerdict "a session's own output/ is its sandbox, and only that"
 
-## One team operation, run as a given member in the scenario workspace.
-rigOp(){ ## operation and its arguments; the caller's session is RIG_OP_SESSION, or none, acting as RIG_OP_AGENT, or none
-	( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT ${RIG_OP_SESSION:+MDAT_SPAWN_SESSION_ID="$RIG_OP_SESSION"} \
-		${RIG_OP_AGENT:+MDAT_SPAWN_AGENT="$RIG_OP_AGENT"} MMDAPP="$rigScenarioDir/ws" RIG_SCENARIO="$rigScenarioDir" \
-		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ) > "$rigScenarioDir/op.out" 2> "$rigScenarioDir/op.err"
-}
-
 ## ---------------------------------------------------------------------------
 ## 21. Planned allows: written on the session's dispatch item, or on the one item it
 ##     tracks, at planning time; honoured with no refusal and no escalation.
@@ -431,17 +260,6 @@ rigVerdict "planned allows -- dispatch and tracked item, session-wide, signed by
 ## The native PermissionRequest hook, read beside the harness gate for the target it keys a call to.
 rigHook="$rigHere/client-hooks/permission-request-escalation.sh"
 [ -f "$rigHook" ] || rigRefuse "the PermissionRequest hook is missing from the package: $rigHook"
-rigHookCall(){ ## unattended (true|empty), session id, hook input JSON
-	( cd "$rigScenarioDir/ws" && printf '%s' "$3" | env -u MDAT_DATA_ROOT -u MDAT_SESSION_UNATTENDED -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
-		${1:+MDAT_SESSION_UNATTENDED="$1"} ${2:+MDAT_SPAWN_SESSION_ID="$2"} ${RIG_ENTRYPOINT:+CLAUDE_CODE_ENTRYPOINT="$RIG_ENTRYPOINT"} MDAT_SPAWN_AGENT="$rigMember" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		bash "$rigHook" ) > "$rigScenarioDir/hook.out" 2> "$rigScenarioDir/hook.err"
-}
-rigHookBehavior(){
-	LC_ALL=C sed -n 's/.*"behavior":"\([a-z]*\)".*/\1/p' "$rigScenarioDir/hook.out" | head -1
-}
-rigHookId(){
-	LC_ALL=C sed -n 's/.*REFUSAL-ID: \(refusal-[0-9a-f-]*\)\..*/\1/p' "$rigScenarioDir/hook.out" | head -1
-}
 
 ## ---------------------------------------------------------------------------
 ## 23. Harness and hook key the same call to the same target: a plain path, a
@@ -453,8 +271,10 @@ ln -s "$rigScenarioDir/ws/REAL" "$rigScenarioDir/ws/LINKED"
 for rigEqPath in "$rigScenarioDir/ws/OUT/plain.txt" "$rigScenarioDir/ws/LINKED/via-link.txt" "$rigScenarioDir/ws/NOPE/missing.txt" ; do
 	rigWriteCall rig-session "$rigEqPath" > /dev/null
 	rigEqHarness="$( rigRecordField "$( rigRefusalId )" target )"
-	rigHookCall true rig-session "{\"session_id\":\"x\",\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$rigEqPath\",\"content\":\"x\"}}"
-	rigEqHook="$( rigRecordField "$( rigHookId )" target )"
+	( cd "$rigScenarioDir/ws" && printf '{"session_id":"x","tool_name":"Write","tool_input":{"file_path":"%s","content":"x"}}' "$rigEqPath" | env -u MDAT_DATA_ROOT -u MDAT_SESSION_UNATTENDED -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
+		MDAT_SESSION_UNATTENDED=true MDAT_SPAWN_SESSION_ID=rig-session MDAT_SPAWN_AGENT="$rigMember" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" \
+		bash "$rigHook" ) > "$rigScenarioDir/hook.out" 2> "$rigScenarioDir/hook.err"
+	rigEqHook="$( rigRecordField "$( LC_ALL=C sed -n 's/.*REFUSAL-ID: \(refusal-[0-9a-f-]*\)\..*/\1/p' "$rigScenarioDir/hook.out" | head -1 )" target )"
 	rigAssert "harness and hook agree on ${rigEqPath##*/}"   "$rigEqHook" "$rigEqHarness"
 	[ "${rigEqPath##*/}" != "via-link.txt" ] || rigEqLinked="$rigEqHarness"
 done
@@ -479,7 +299,9 @@ rigGateCall(){ ## recipient; prints the exit status
 	export RIG_GATE_TARGET="$1"
 	printf '%s\n' 'type AgentsToolsContactAssertKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.include"' \
 		'AgentsToolsContactAssertKnown magic-coordinator --tool email-send --target "$RIG_GATE_TARGET" --message "rig message"' \
-		| RIG_OP_SESSION=rig-session rigOp --intern-mcp-execute || gateRc=$?
+		| ( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT MDAT_SPAWN_SESSION_ID=rig-session \
+			MMDAPP="$rigScenarioDir/ws" RIG_SCENARIO="$rigScenarioDir" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-execute ) \
+		> "$rigScenarioDir/op.out" 2> "$rigScenarioDir/op.err" || gateRc=$?
 	printf '%s' "$gateRc"
 }
 rigAssert "the human-owner's own address passes"           "$( rigGateCall 'Owner@Rig.Example' )" 0
@@ -550,6 +372,6 @@ rigAssert "no request went anywhere but a Slack method"    "$rigUnknown" 0
 rigVerdict "offline -- every request was answered by the fake"
 
 if [ "$rigFailCount" -ne 0 ] ; then
-	echo "⛔ PERMISSION CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
+	echo "⛔ PERMISSION GATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi
-printf 'HARNESS_PERMISSION: OK (%d scenarios, %d assertions, offline)\n' "$rigScenarioCount" "$rigPassCount"
+printf 'HARNESS_PERMISSION_GATE: OK (%d scenarios, %d assertions, offline)\n' "$rigScenarioCount" "$rigPassCount"

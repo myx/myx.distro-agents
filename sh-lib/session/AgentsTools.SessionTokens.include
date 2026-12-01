@@ -10,8 +10,8 @@
 ## (AgentsTranscriptSessionDirInto, AgentsTools.SessionTranscript.include), loaded where it is called.
 ##
 
-## Every run's token sums, into the named variable, `<run><TAB><in><TAB><cache-read><TAB><cache-write><TAB><out>` a line: the running sum the
-## harness keeps in the run's own folder. A file that holds no four numbers names no line. One read of the store, on the schedule's
+## Every token sum, into the named variable, `<id><TAB><in><TAB><cache-read><TAB><cache-write><TAB><out>` a line: the running sum
+## AgentsSessionTokensAdd keeps in the folder of a session's id. A file that holds no four numbers names no line. One read of the store, on the schedule's
 ## own index pass, and no path built outside it.
 AgentsSessionTokensRowsInto(){ ## variable, workspace (default MMDAPP)
 	local tokensVar="$1" tokensWs="${2:-${MMDAPP:-}}" tokensFile tokensRun tokensIn tokensCr tokensCw tokensOut tokensRest tokensAll=""

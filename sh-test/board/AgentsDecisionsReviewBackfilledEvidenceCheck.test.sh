@@ -28,7 +28,7 @@
 ## `confirm` and `prune` after it. Rows 4 to 5 and 7 to 11 are the controls, and the fix must move none
 ## of them. A build that flips a control has widened the ruling, and one that leaves row 1 at `prune`
 ## has not built it.
-## Offline: a rig workspace and data root under .local/temp, and a Slack-shaped fake curl first on PATH.
+## Offline: a rig workspace and data root in a rigTempDir folder, and a Slack-shaped fake curl first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"

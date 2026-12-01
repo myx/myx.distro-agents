@@ -8,7 +8,7 @@
 ## question its Decisions answer; the spawn's conversation.md and a named-item scan show
 ## the Decisions first; a decision asked of a member party or a contact party is landed by
 ## that party's own yes, and a contact's project tier decides it there and nowhere else.
-## Offline: a temp workspace and data root under .local/temp, no Slack.
+## Offline: a temp workspace and data root in a rigTempDir folder, no Slack.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigTool="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"

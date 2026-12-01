@@ -54,7 +54,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 		upsertRel="$( git -C "$upsertDir" ls-files --full-name -- "${upsertPath##*/}" 2> /dev/null | head -n 1 )"
 		if [ -n "$upsertRel" ] && [ -z "$( git -C "$upsertDir" status --porcelain -- "${upsertPath##*/}" 2> /dev/null )" ] ; then
 			upsertBehind="$( git -C "$upsertDir" rev-list --count 'HEAD..@{u}' -- "$upsertRel" 2> /dev/null )" || upsertBehind=""
-			case "$upsertBehind" in ''|0|*[!0-9]*) ;; *)
+			case "$upsertBehind" in ''|0|*[!0123456789]*) ;; *)
 				echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: $upsertPath is behind its upstream by $upsertBehind commit(s) as last fetched, and carries no local change: pull the checkout first, then edit -- nothing was written" >&2
 				return 1
 			;; esac
@@ -68,7 +68,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 	## by the text given, with one blank line before the next heading and none after the body where the section ends the file; a file with no such section gets it at its end. The
 	## word printed at the end says which.
 	upsertWord="$( MDAT_MAGIC_HEADING="$upsertHeading" MDAT_MAGIC_BODY="$upsertBody" LC_ALL=C awk '
-		BEGIN { heading = "## " ENVIRON["MDAT_MAGIC_HEADING"] ; title = "# " ENVIRON["MDAT_MAGIC_HEADING"] ; body = ENVIRON["MDAT_MAGIC_BODY"] ; sub( /[ \t\n]+$/, "", body ) ; inSection = 0 ; found = 0 ; titled = 0 ; }
+		BEGIN { heading = "## " ENVIRON["MDAT_MAGIC_HEADING"] ; titleLine = "# " ENVIRON["MDAT_MAGIC_HEADING"] ; body = ENVIRON["MDAT_MAGIC_BODY"] ; sub( /[ \t\n]+$/, "", body ) ; inSection = 0 ; found = 0 ; titleSeen = 0 ; }
 		function emitBody() { print "" ; print body ; }
 		{
 			if ( inSection ) {
@@ -78,11 +78,11 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 			print ;
 			lastBlank = ( $0 == "" ) ? 1 : 0 ;
 			if ( $0 == heading ) { found = 1 ; inSection = 1 ; emitBody() ; }
-			if ( $0 == title ) { titled = 1 ; }
+			if ( $0 == titleLine ) { titleSeen = 1 ; }
 		}
 		END {
-			if ( ! found && titled ) {
-				print "LEVEL1" > "/dev/stderr" ;
+			if ( ! found && titleSeen ) {
+				print "TITLE-HEADING" > "/dev/stderr" ;
 			} else if ( ! found ) {
 				## An added section ends the file: one blank before its heading where the file does not end on one, then the heading, a blank, the body.
 				if ( NR > 0 && lastBlank != 1 ) print "" ;
@@ -94,7 +94,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 		}
 	' "$upsertPath" 2>&1 > "$upsertTemp" )" || { rm -f "$upsertTemp" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the file could not be read whole: $upsertPath -- nothing was written" >&2 ; return 1 ; }
 	## A heading the file holds as a level-1 line is no section here: adding it as one would copy that part of the file.
-	case "$upsertWord" in *LEVEL1*)
+	case "$upsertWord" in *TITLE-HEADING*)
 		rm -f "$upsertTemp"
 		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: $upsertHeading is a level-1 heading of $upsertPath, never a section here: name a '## ' section under it -- nothing was written" >&2
 		return 1

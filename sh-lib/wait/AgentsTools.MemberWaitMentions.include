@@ -397,8 +397,9 @@ AgentsWaitProbeTagged(){
 	[ -z "$probeSession" ] || probeRosterFile="$MMDAPP/.local/agents/sessions/$probeSession/dms-roster.$probeMember"
 	if [ -n "$probeRosterFile" ] && [ -s "$probeRosterFile" ] ; then
 		[ -n "$probeRosterNow" ] || probeRosterNow="$( date +%s )"
-		probeRosterAt="$( LC_ALL=C stat -f %m "$probeRosterFile" 2> /dev/null || stat -c %Y "$probeRosterFile" 2> /dev/null || echo 0 )"
-		case "$probeRosterAt" in ''|*[!0-9]*) probeRosterAt=0 ;; esac
+		type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+		AgentsToolsFileMtimeInto probeRosterAt "$probeRosterFile" || probeRosterAt=0
+		case "$probeRosterAt" in ''|*[!0123456789]*) probeRosterAt=0 ;; esac
 	fi
 	## A roster one identity could not list is a partial one, used for what it names (the context scan's rule): only an empty answer is a failure.
 	if [ -n "$probeRosterFile" ] && [ -s "$probeRosterFile" ] && [ $(( probeRosterNow - probeRosterAt )) -lt "${agentsWaitDmsRosterSeconds:-300}" ] ; then

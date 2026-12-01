@@ -12,7 +12,7 @@
 ##   3. a zero bound reads every source once, slow probe or not: both arrive
 ##   4. a quiet round past the bound (no news in either thread) still reads the source after the slow one: nothing is named
 
-## Offline: a Slack-shaped fake curl first on PATH, logging and answering every call; every tree is this rig's own.
+## Offline: a Slack-shaped fake curl first on PATH, answering every call; every tree is this rig's own.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -27,9 +27,7 @@ rigTmp="$( rigTempDir AgentsWaitBoundBetweenSourcesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
-## The fake Slack: every call is logged. A thread's history carries a message, unless the scenario has its `quiet` flag; the
-## history of a thread whose name holds SLOW sleeps 3 s first where the scenario has its `slow` flag, and says in slow.took how
-## many seconds that call took by its own clock, since the wall clock of a wait under load is noise.
+## The fake Slack: a history holds news unless `quiet`; a SLOW thread's sleeps 3 s under `slow` and writes its own time to slow.took.
 cat > "$rigTmp/bin/curl" <<'EOF'
 #!/usr/bin/env bash
 set -u

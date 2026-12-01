@@ -1,4 +1,4 @@
-📘 syntax: DistroAgentsMail.fn.sh --email-send [--team-member <team-member>] <email@address>... -- <subject> -- (<body...>|--from-stdin|--from-file <path>) [--format markdown|text] [--in-reply-to <message-id>] [--text-group report|brief|relay]
+📘 syntax: DistroAgentsMail.fn.sh --email-send [--team-member <team-member>] <email@address>... [--cc <email@address>]... -- <subject> -- (<body...>|--from-stdin|--from-file <path>) [--format markdown|text] [--in-reply-to <message-id>] [--text-group report|brief|relay]
 📘 syntax: DistroAgentsMail.fn.sh --email-mark-seen [--team-member <team-member>] <uid>
 📘 syntax: DistroAgentsMail.fn.sh --email-check [--team-member <team-member>]
 📘 syntax: DistroAgentsMail.fn.sh --email-read [--team-member <team-member>] <uid> [--seen]
@@ -12,9 +12,10 @@
 
 ##  Options:
 
-		--email-send <email@address>... -- <subject> -- (<body...>|--from-stdin|--from-file <path>)
+		--email-send <email@address>... [--cc <email@address>]... -- <subject> -- (<body...>|--from-stdin|--from-file <path>)
 			Sends one mail from the member's own account to each address, the subject and
-			the body each behind its own `--`. `--format` chooses markdown or plain text,
+			the body each behind its own `--`. `--cc` names one address that gets a copy, in the
+			message's own Cc field, and is given once for each such address. `--format` chooses markdown or plain text,
 			`--in-reply-to` answers a message, and `--text-group` says a report, a brief or
 			a relay.
 

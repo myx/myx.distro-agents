@@ -14,7 +14,7 @@
 ## a number: one that loses the push resyncs and takes the next, and a failed publish releases
 ## its number. Offline: a fake curl answers for Slack and Confluence, a sitecustomize stands in
 ## for urlopen for Google, and the origin is a bare repository in the rig. Each scenario has its
-## own workspace and team data under the workspace's .local/temp.
+## own workspace and team data in the rig's rigTempDir folder.
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE

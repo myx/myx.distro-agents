@@ -136,8 +136,9 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 			esac
 			## The launcher's marker file, written once at launch, is the floor of a thread with no stored floor and no own post.
 			if [ -n "${MDAT_SPAWN_LAUNCH_MARKER:-}" ] && [ -f "$MDAT_SPAWN_LAUNCH_MARKER" ] ; then
-				waitSessionStart="$( stat -f %m "$MDAT_SPAWN_LAUNCH_MARKER" 2>/dev/null || stat -c %Y "$MDAT_SPAWN_LAUNCH_MARKER" 2>/dev/null )" || waitSessionStart=""
-				case "$waitSessionStart" in ''|*[!0-9]*) waitSessionStart="" ;; esac
+				type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+				AgentsToolsFileMtimeInto waitSessionStart "$MDAT_SPAWN_LAUNCH_MARKER" || waitSessionStart=""
+				case "$waitSessionStart" in ''|*[!0123456789]*) waitSessionStart="" ;; esac
 			fi
 		fi
 
@@ -151,8 +152,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				waitSources="$defaultSessionSources "
 				## A thread source needs a floor: the stored one, else the session's own last post there, else the wait's start.
 			else
-				## A native client session has no spawn thread, so it watches its own session thread once on record, and no conversation of the
-				## team's: a team conversation is the session's only where its routine's `wait-sources:` or its call names it.
+				## A native client session has no spawn thread: it watches its own session thread once on record, and no team conversation.
 				local defaultOwnThread=""
 				type AgentsToolsSessionCurrentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
 				defaultOwnThread="$( AgentsToolsSessionCurrentThreadFind 2>/dev/null )" || defaultOwnThread=""
@@ -219,9 +219,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 					*) waitSources="replies:$waitSessionId $waitSources" ;;
 				esac
 			fi
-			## THE REST OF THE FLOOR IS THE ROUTINE'S: the member's DMs, mentions, wake marker, tags and inquiries enter a wait only where the
-			## `wait-sources:` of the routine the session runs names them, so a session with no routine waits on its own sources alone.
-			## A routine that waits on its tags reads them at the DM poll, as a duty does.
+			## The member's DMs, mentions, wake marker, tags and inquiries join the floor only where the session's routine `wait-sources:` names them.
 			local floorWay floorRoutine="" waitDutyRun=""
 			type AgentsToolsSessionRoutineFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include" || return 1
 			floorRoutine="$( AgentsToolsSessionRoutineFile "$waitSessionId" )" || floorRoutine=""
@@ -257,7 +255,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 
 		case "$waitTimeout" in
 			'') ;;
-			*[!0-9]*)
+			*[!0123456789]*)
 				echo "WAIT-RESULT: ERROR"
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-timeout must be a whole number of seconds, got: $waitTimeout" >&2
 				set +e ; return 1
@@ -273,14 +271,14 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 					type AgentsToolsCliServiceWaitRound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.include"
 					waitRound="$( AgentsToolsCliServiceWaitRound "$( AgentsToolsCliServiceOfSession "$waitSessionId" )" )"
 					case "$waitRound" in
-						''|*[!0-9]*) ;;
+						''|*[!0123456789]*) ;;
 						*) [ -n "$waitTimeout" ] && [ "$waitTimeout" -le "$waitRound" ] || waitTimeout="$waitRound" ;;
 					esac
 				;;
 			esac
 		fi
 		case "$waitPoll" in
-			''|*[!0-9]*)
+			''|*[!0123456789]*)
 				echo "WAIT-RESULT: ERROR"
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-poll-interval must be a whole number of seconds, got: $waitPoll" >&2
 				set +e ; return 1

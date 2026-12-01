@@ -81,8 +81,10 @@ DistroAgentsContacts(){
 	## THE TEAM MEMBER OPTION STANDS ANYWHERE AFTER THE NAME: put after the operation's own words, it is taken as if it stood first. Words after `--` stay as given.
 	## A re-call from AgentsToolsCommonRun has taken the option already, and only a word that is the option itself counts, never one inside a value.
 	## Every pair moves, in its order, so AgentsToolsCommonRun judges a repeat: two different values are refused there.
-	case "${agentsCommonFronted:-}: ${*:3} " in
-		:*" --team-member "*)
+	## A forwarding operation (--client-operation-run) keeps its words as given: a --team-member among them is its own.
+	case "${agentsCommonFronted:-}:$1: ${*:3} " in
+		:--client-operation-run:*) ;;
+		:*:*" --team-member "*)
 			local hoistOperation="$1" hoistPairs=() hoistRest=()
 			shift
 			while [ $# -gt 0 ] ; do

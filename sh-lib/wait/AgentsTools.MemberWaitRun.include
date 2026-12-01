@@ -67,7 +67,7 @@
 			roundPlanTtl=""
 			case "$waitTtls" in *" $roundPlanSource="*) roundPlanTtl="${waitTtls#* $roundPlanSource=}" ; roundPlanTtl="${roundPlanTtl%% *}" ;; esac
 			[ -n "$roundPlanTtl" ] || roundPlanTtl="$( AgentsWaitTtlOf "$roundPlanSource" )"
-			case "$roundPlanTtl" in ''|*[!0-9]*) roundPlanTtl=0 ;; esac
+			case "$roundPlanTtl" in ''|*[!0123456789]*) roundPlanTtl=0 ;; esac
 			roundPlanAt="$roundPlanCount"
 			while [ "$roundPlanAt" -gt 0 ] && AgentsWaitPlanAfter "${roundPlanTtls[$(( roundPlanAt - 1 ))]}" "${roundPlanNames[$(( roundPlanAt - 1 ))]}" "$roundPlanTtl" "$roundPlanSource" ; do
 				roundPlanTtls[$roundPlanAt]="${roundPlanTtls[$(( roundPlanAt - 1 ))]}" ; roundPlanNames[$roundPlanAt]="${roundPlanNames[$(( roundPlanAt - 1 ))]}"
@@ -226,7 +226,7 @@
 
 		## A SOURCE READ ONCE IS BOUND BY THE WAIT'S DEADLINE (S12.27). A probe whose Slack thread the cache cannot serve falls back to a live
 		local waitReadBoundBase="${MDAT_SLACK_READ_BOUND_SECONDS:-120}"
-		case "$waitReadBoundBase" in ''|*[!0-9]*) waitReadBoundBase=120 ;; esac
+		case "$waitReadBoundBase" in ''|*[!0123456789]*) waitReadBoundBase=120 ;; esac
 		local waitRound=0 waitOutcome="TIMEOUT" waitHits=""
 		local waitProbeFailures="" waitReadSources="" waitRemindNext=0 waitProbedAt=() waitDeferred="" waitReturned="" waitPermissionErrors="" waitDetachedTask=""
 		## The TTL holds across Waits. A source is checked only once its TTL has passed since any Wait of the session last checked it.
@@ -250,7 +250,7 @@
 						probedAt="${probedAt%%$'\n'*}"
 					;;
 				esac
-				case "$probedAt" in ''|*[!0-9]*) probedAt=0 ;; esac
+				case "$probedAt" in ''|*[!0123456789]*) probedAt=0 ;; esac
 				[ "$probedAt" = 0 ] || waitProbedAt[$probedIndex]="$probedAt"
 			done
 		fi
@@ -270,7 +270,7 @@
 			waitRound=$(( waitRound + 1 ))
 			## A caller that is gone takes its wait with it: signal 0 asks about the starting process and forks nothing.
 			case "$waitCallerPid" in
-				''|*[!0-9]*) ;;
+				''|*[!0123456789]*) ;;
 				*)
 					if ! kill -0 "$waitCallerPid" 2> /dev/null ; then
 						AgentsWaitFolderEnd
@@ -296,7 +296,7 @@
 				roundEvery="${agentsWaitKindEvery#*"$roundKind:"}"
 				roundEvery="${roundEvery%% *}"
 				## A kind the list does not name is read every round.
-				case "$roundEvery" in ''|*[!0-9]*) roundEvery=1 ;; esac
+				case "$roundEvery" in ''|*[!0123456789]*) roundEvery=1 ;; esac
 				[ "$waitRound" = "1" ] || [ $(( ( waitRound - 1 ) % roundEvery )) = "0" ] || continue
 				## While the previous check of a source is inside its TTL the source is skipped, and a source skipped so is not one never read.
 				case "$roundKind" in
@@ -326,7 +326,7 @@
 								case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
 								## The source backs off while it brings nothing, from its TTL to twenty times it -- quiet from its floor, or from this wait's start where the floor is older (S27.9).
 								roundQuietFrom="${waitFloorOf[$roundIndex]%%.*}"
-								case "$roundQuietFrom" in ''|*[!0-9]*) roundQuietFrom="$waitStart" ;; *) [ "$roundQuietFrom" -ge "$waitStart" ] || roundQuietFrom="$waitStart" ;; esac
+								case "$roundQuietFrom" in ''|*[!0123456789]*) roundQuietFrom="$waitStart" ;; *) [ "$roundQuietFrom" -ge "$waitStart" ] || roundQuietFrom="$waitStart" ;; esac
 								roundQuiet=$(( roundNow - roundQuietFrom ))
 								[ "$roundQuiet" -ge 0 ] || roundQuiet=0
 								[ "$roundQuiet" -le $(( roundTtl * 200 )) ] || roundQuiet=$(( roundTtl * 200 ))
@@ -389,7 +389,7 @@
 				esac
 				## A wrapper is never given the last second, because below two seconds the round reads that source in line instead.
 				case "$roundProbeTimeout" in
-					''|*[!0-9]*) roundProbeTimeout="" ;;
+					''|*[!0123456789]*) roundProbeTimeout="" ;;
 					*) [ "$roundProbeTimeout" -ge 2 ] || roundProbeTimeout="" ;;
 				esac
 				## CACHE-ONLY WHERE A COMMS THREAD IS LIVE: with none (a check rig, a rig whose thread ended) a cache-only read waits on a cache
@@ -542,7 +542,7 @@
 				napIndex=$(( napIndex + 1 ))
 				[ -n "${waitRoundTtl[$napIndex]:-}" ] || waitRoundTtl[$napIndex]="$( AgentsWaitTtlOf "$roundPlanSource" )"
 				napNext="${waitRoundTtl[$napIndex]}"
-				case "$napNext" in ''|*[!0-9]*|0) continue ;; esac
+				case "$napNext" in ''|*[!0123456789]*|0) continue ;; esac
 				napGap=$(( ${waitProbedAt[$napIndex]:-0} + napNext - waitNow ))
 				[ "$napGap" -gt 0 ] || napGap=1
 				[ "$waitNap" -le "$napGap" ] || waitNap="$napGap"

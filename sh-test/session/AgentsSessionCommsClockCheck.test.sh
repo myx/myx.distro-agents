@@ -16,17 +16,19 @@ rigRefuse(){
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig fixture that ends threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-copy.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionCommsClockCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigWs="$rigTmp/ws" ; rigOrigin="$rigTmp/origin"
 rigStarted=""
 trap 'rigProcSignalWithChildren KILL $rigStarted ; rigControlThreadsEnd "$rigWs" ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
-mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/data" "$rigTmp/skills/keeper-rig" "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/sessions/rig-clock" "$rigOrigin"
+mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/data" "$rigTmp/skills/keeper-rig" "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigOrigin"
 printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 rigCopyTree "$MDLT_ORIGIN" "$rigOrigin" || rigRefuse "the rig copy of the origin could not be made"
-rigCode="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTransfer.include"
-[ -f "$rigCode" ] || rigRefuse "the copy of the origin holds no sh-lib/comms/AgentsTools.CommsTransfer.include"
+( rigOwnerSessionFolder rig-clock ) || rigRefuse "the session store could not make the folder of the rig session"
+rigCode="$( LC_ALL=C grep -l -E '^AgentsCommsTransferSlack\(\)[{]' "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
+case "$rigCode" in ''|*$'\n'*) rigRefuse "the copy of the origin defines AgentsCommsTransferSlack in no one include of sh-lib/*/: ${rigCode:-none}" ;; esac
 printf '#!/bin/sh\nexit 7\n' > "$rigTmp/bin/curl"
 chmod +x "$rigTmp/bin/curl"
 rigPath="$rigTmp/bin:$PATH"
@@ -46,10 +48,10 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigSaid(){ ## from, to -- the words of the rows whose age since the touch lies in from..to, one each
-	LC_ALL=C awk -v touchAt="$rigTouchAt" -v ageFrom="$1" -v ageTo="$2" '$1 - touchAt >= ageFrom && $1 - touchAt <= ageTo { seenWord[$2] = 1 } END { for ( oneWord in seenWord ) printf "%s ", oneWord }' "$rigPasses" 2> /dev/null
+	LC_ALL=C awk -v touchAt="$rigTouchAt" -v ageFrom="$1" -v ageTo="$2" '$1 - touchAt >= ageFrom && $1 - touchAt <= ageTo { seenWord[$2] = 1 ; } END { for ( oneWord in seenWord ) printf "%s ", oneWord ; }' "$rigPasses" 2> /dev/null
 }
 rigNewest(){ ## the moment of the reader last row, 0 before its first
-	LC_ALL=C awk 'END { print ( NR ? $1 : 0 ) }' "$rigPasses" 2> /dev/null || echo 0
+	LC_ALL=C awk 'END { print ( NR ? $1 : 0 ) ; }' "$rigPasses" 2> /dev/null || echo 0
 }
 
 ( cd "$rigWs" && exec env -u MDAT_DATA_ROOT -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_CONVERSATION_THREADS \
@@ -84,7 +86,7 @@ rigCodeAt="$SECONDS"
 rigLeft=60
 while [ "$rigLeft" -gt 0 ] && ! LC_ALL=C grep -q ' ends: ' "$rigLog" 2> /dev/null ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigEndIn="$(( SECONDS - rigCodeAt ))"
-rigAssert "the include touched: the reader ends as its code changed, naming it" "$( LC_ALL=C sed -n 's/.* ends: //p' "$rigLog" 2> /dev/null | head -1 )" "its code changed: AgentsTools.CommsTransfer.include"
+rigAssert "the include touched: the reader ends as its code changed, naming it" "$( LC_ALL=C sed -n 's/.* ends: //p' "$rigLog" 2> /dev/null | head -1 )" "its code changed: ${rigCode##*/}"
 rigAssert "it ends within 45 s of the touch (took ${rigEndIn}s)" "$( [ "$rigEndIn" -le 45 ] && echo within || echo late )" "within"
 
 if [ "$rigFails" -ne 0 ] ; then

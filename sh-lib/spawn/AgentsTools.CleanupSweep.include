@@ -46,13 +46,14 @@ AgentsToolsCleanupSweep(){ ## preview|apply
 	case "$sweepSessionDays" in ''|*[!0123456789]*) sweepSessionDays=30 ;; esac
 	type AgentsToolsSpawnSandboxLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.include"
 	sweepList="$( find "$MMDAPP/.local/temp" -mindepth 1 -maxdepth 1 -mmin +$(( sweepHours * 60 )) 2> /dev/null )" || sweepList=""
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	while IFS= read -r sweepPath ; do
 		[ -n "$sweepPath" ] || continue
 		[ "$sweepCount" -lt "$agentsCleanupSweepMost" ] || break
 		sweepName="${sweepPath##*/}"
 		case "$sweepName" in mdat-member-wait*) continue ;; esac
 		## An entry whose age cannot be read is left alone: nothing goes on a guess.
-		sweepMtime="$( stat -f %m "$sweepPath" 2> /dev/null || stat -c %Y "$sweepPath" 2> /dev/null )" || sweepMtime=""
+		AgentsToolsFileMtimeInto sweepMtime "$sweepPath" || sweepMtime=""
 		case "$sweepMtime" in ''|*[!0123456789]*) continue ;; esac
 		sweepKb="$( du -sk "$sweepPath" 2> /dev/null )" || sweepKb=""
 		sweepKb="${sweepKb%%[!0123456789]*}" ; sweepSize=$(( ${sweepKb:-0} * 1024 ))
@@ -94,7 +95,7 @@ AgentsToolsCleanupSweep(){ ## preview|apply
 		sweepFloor="$sweepOutputHours"
 		[ -z "$( find "$sweepOutput" -maxdepth 4 \( -type d -name stage -o -name '*.patch' -o -name '*.diff' \) -print -quit 2> /dev/null )" ] || sweepFloor="$sweepStagedHours"
 		[ -z "$( find "$sweepOutput" -mmin -$(( sweepFloor * 60 )) -print -quit 2> /dev/null )" ] || continue
-		sweepMtime="$( stat -f %m "$sweepDir" 2> /dev/null || stat -c %Y "$sweepDir" 2> /dev/null )" || sweepMtime="$sweepNow"
+		AgentsToolsFileMtimeInto sweepMtime "$sweepDir" || sweepMtime="$sweepNow"
 		case "$sweepMtime" in ''|*[!0123456789]*) sweepMtime="$sweepNow" ;; esac
 		sweepKb="$( du -sk "$sweepOutput" 2> /dev/null )" || sweepKb=""
 		sweepKb="${sweepKb%%[!0123456789]*}" ; sweepSize=$(( ${sweepKb:-0} * 1024 ))

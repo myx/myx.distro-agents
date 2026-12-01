@@ -264,7 +264,7 @@ case "$1" in
 				;;
 			esac
 			AgentsToolsCommsOwnSideCheck "$memberName" mail email-send || { set +e ; return 1 ; }
-			local recipients subject bodyLines state="recipients" bodyFromStdin="false" bodyFromFile="false" inReplyTo="" textGroup="" format="markdown"
+			local recipients subject bodyLines state="recipients" ccRecipients="" bodyFromStdin="false" bodyFromFile="false" inReplyTo="" textGroup="" format="markdown"
 			local textPartBody="" htmlPartBody="" markdownAwk="" htmlRenderer=""
 			while [ $# -gt 0 ] ; do
 				case "$1" in
@@ -285,6 +285,21 @@ case "$1" in
 							set +e ; return 1
 						fi
 						format="$2" ; shift 2
+					;;
+					## A copy address goes into the message's own Cc field and into the envelope, never into To. It is
+					## named before the subject, each address behind its own --cc.
+					--cc)
+						if [ "$state" != "recipients" ] ; then
+							echo "⛔ ERROR: $MDSC_CMD --email-send: --cc stands before the subject, beside the addresses" >&2
+							set +e ; return 1
+						fi
+						case "${2:-}" in
+							""|--*)
+								echo "⛔ ERROR: $MDSC_CMD --email-send: --cc value missing -- one <email@address> behind each --cc" >&2
+								set +e ; return 1
+							;;
+						esac
+						ccRecipients="$ccRecipients $2" ; shift 2
 					;;
 					--)
 						if [ "$state" = "recipients" ] ; then state="subject"
@@ -373,6 +388,7 @@ case "$1" in
 				esac
 			done
 			recipients="${recipients# }"
+			ccRecipients="${ccRecipients# }"
 			subject="${subject# }"
 
 			if [ "$bodyFromStdin" = "true" ] ; then
@@ -429,7 +445,7 @@ case "$1" in
 			## address is checked, with no $presentExternal-style exemption.
 			local gateAddr
 			type AgentsToolsContactAssertKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.include"
-			for gateAddr in $recipients ; do
+			for gateAddr in $recipients $ccRecipients ; do
 				AgentsToolsContactAssertKnown "$memberName" \
 					--tool email-send --target "$gateAddr" \
 					--message "$subject"$'\n'"$bodyLines" || { set +e ; return 1 ; }
@@ -455,7 +471,7 @@ case "$1" in
 			## it cannot replace the caller's -- a console session and the MCP
 			## server both keep one -- and it fires on every way out, including a
 			## failure not enumerated here. curl's status leaves as the subshell's.
-			echo "# $MDSC_CMD --email-send: sending via smtp://${smtpHost}:${smtpPort} to: $recipients" >&2
+			echo "# $MDSC_CMD --email-send: sending via smtp://${smtpHost}:${smtpPort} to: $recipients${ccRecipients:+, cc: $ccRecipients}" >&2
 			local rc=0
 			(
 				## A file of this message's own, by mktemp and never by $$: two sends from subshells of
@@ -507,6 +523,7 @@ case "$1" in
 				{
 					printf 'From: %s\n' "$emailUser"
 					printf 'To: %s\n' "$( printf '%s' "$recipients" | tr ' ' ',' )"
+					[ -z "$ccRecipients" ] || printf 'Cc: %s\n' "$( printf '%s' "$ccRecipients" | tr ' ' ',' )"
 					printf 'Subject: %s\n' "$subject"
 					if [ -n "$inReplyTo" ] ; then
 						printf 'In-Reply-To: %s\n' "$inReplyTo"
@@ -548,7 +565,7 @@ case "$1" in
 				printf -v netrcLine 'machine %s login %s password %s' "$smtpHost" "$emailUser" "$emailPass"
 
 				rcptArgs=()
-				for addr in $recipients ; do
+				for addr in $recipients $ccRecipients ; do
 					rcptArgs+=( --mail-rcpt "$addr" )
 				done
 
@@ -560,7 +577,7 @@ case "$1" in
 			) || rc=$?
 
 			if [ "$rc" -eq 0 ] ; then
-				echo "# $MDSC_CMD --email-send: sent to $recipients" >&2
+				echo "# $MDSC_CMD --email-send: sent to $recipients${ccRecipients:+, cc: $ccRecipients}" >&2
 			else
 				echo "⛔ $MDSC_CMD --email-send: FAILED (curl exit $rc)" >&2
 			fi

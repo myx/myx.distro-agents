@@ -7,7 +7,8 @@ set -u
 leg="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsStandardV1Harness.sh"
 [ -f "$leg" ] || { echo "⛔ ERROR: the full service leg is not there: $leg" >&2 ; exit 1 ; }
 ## The leg's output and its home live under the workspace's own temp folder, never the system's.
-rigTmp="$( mkdir -p "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsStandardV1LegCheck.XXXXXX" )" || { echo "⛔ ERROR: no scratch folder under the workspace" >&2 ; exit 1 ; }
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsStandardV1LegCheck )" || { echo "⛔ ERROR: no scratch folder under the workspace" >&2 ; exit 1 ; }
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/home"
 rigOut="$rigTmp/standard-v1.out" rigErr="$rigTmp/standard-v1.err"

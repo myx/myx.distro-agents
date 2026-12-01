@@ -223,9 +223,10 @@ rigAssert "control: the record joined during the older rebuild" "$( [ -f "$rigTm
 ( AGENTS_REGISTRY_HOUSEKEEPING=1 ; export AGENTS_REGISTRY_HOUSEKEEPING ; AgentsToolsRegistrySpawnedSessionsRebuild ) > /dev/null 2>&1
 wait "$rigOlder"
 rigAssert "the registry holds the record joined between the two rebuilds" "$( LC_ALL=C grep -c -w -F W-rig "$rigWs/.local/agents/spawned-sessions.registry" 2> /dev/null )" 1
-rigAssert "the registry is dated with the stamp as it stands" \
-	"$( LC_ALL=C stat -f '%m' "$rigWs/.local/agents/spawned-sessions.registry" 2> /dev/null || LC_ALL=C stat -c '%Y' "$rigWs/.local/agents/spawned-sessions.registry" 2> /dev/null )" \
-	"$( LC_ALL=C stat -f '%m' "$rigWs/.local/agents/spawned" 2> /dev/null || LC_ALL=C stat -c '%Y' "$rigWs/.local/agents/spawned" 2> /dev/null )"
+type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+AgentsToolsFileMtimeInto rigRegistryAt "$rigWs/.local/agents/spawned-sessions.registry" || rigRegistryAt=""
+AgentsToolsFileMtimeInto rigSpawnedAt "$rigWs/.local/agents/spawned" || rigSpawnedAt=""
+rigAssert "the registry is dated with the stamp as it stands" "$rigRegistryAt" "$rigSpawnedAt"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SPAWNED STORE STAMP CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

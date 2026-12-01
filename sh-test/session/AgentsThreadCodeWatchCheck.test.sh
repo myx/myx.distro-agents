@@ -4,7 +4,7 @@
 ## of the origin, whose files this check touches; the live package is never touched.
 ## Held:
 ##   1. THE COMMS READER (--intern-session-comms --run, a code test every loop). CONTROL: nothing touched, it lives and logs no end.
-##      sh-lib/comms/AgentsTools.CommsTransfer.include of the copy touched: its log says it ends as its code changed, naming that file.
+##      The include of the copy defining AgentsCommsTransferSlack touched: its log says it ends as its code changed, naming that file.
 ##   2. THE ASK FOR THE SCHEDULE THREAD (AgentsToolsScheduleThreadAsk), a stand-in holding the lock. CONTROL: `alive <pid>`. That
 ##      include newer than the lock, then the dispatcher script newer: `ending - its code changed: <that file>`, the stand-in ended.
 ##   3. AN ON-DEMAND THREAD (AgentsToolsOnDemandThreadServe) whose starter named no code file. CONTROL: it lives past its code test.
@@ -17,6 +17,12 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigPackage="${rigHere%/sh-lib}"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
+}
+rigDefines(){ ## package root, function -- the one include of its sh-lib/*/ that defines the function; the check refuses where there is not one
+	local definesFile
+	definesFile="$( LC_ALL=C grep -l -E "^$2\\(\\)[{]" "$1/sh-lib"/*/*.include 2> /dev/null )"
+	case "$definesFile" in ''|*$'\n'*) rigRefuse "$2 is defined in no one include of $1/sh-lib/*/: ${definesFile:-none}" ;; esac
+	printf '%s' "$definesFile"
 }
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
@@ -31,9 +37,12 @@ trap 'exit 1' INT TERM
 mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/data" "$rigTmp/skills/keeper-rig" "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/sessions" "$rigOrigin"
 printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 rigCopyTree "$MDLT_ORIGIN" "$rigOrigin" || rigRefuse "the rig's copy of the origin could not be made"
-rigCode="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTransfer.include"
+rigCode="$( rigDefines "$rigOrigin/myx/myx.distro-agents" AgentsCommsTransferSlack )" || exit 1
+rigThreadLock="$( rigDefines "$rigPackage" AgentsToolsThreadLockTake )" || exit 1
+rigScheduleThread="$( rigDefines "$rigOrigin/myx/myx.distro-agents" AgentsToolsScheduleThreadAsk )" || exit 1
+rigOnDemand="$( rigDefines "$rigOrigin/myx/myx.distro-agents" AgentsToolsOnDemandThreadServe )" || exit 1
 rigScript="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-[ -f "$rigCode" ] && [ -f "$rigScript" ] || rigRefuse "the copy of the origin holds no sh-lib/comms/AgentsTools.CommsTransfer.include or no sh-scripts/DistroAgentsTools.fn.sh"
+[ -f "$rigScript" ] || rigRefuse "the copy of the origin holds no sh-scripts/DistroAgentsTools.fn.sh"
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/curl.calls"\nexit 7\n' "$rigTmp" > "$rigTmp/bin/curl"
 chmod +x "$rigTmp/bin/curl"
 rigPath="$rigTmp/bin:$PATH"
@@ -65,7 +74,7 @@ rigAssert "control: nothing touched, the reader lives and logs no end" "$( rigLi
 touch "$rigCode"
 rigLeft=60
 while [ "$rigLeft" -gt 0 ] && [ -z "$( rigEndWord "$rigLog" )" ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
-rigAssert "the include touched: the reader ends as its code changed, naming it" "$( rigEndWord "$rigLog" )" "its code changed: AgentsTools.CommsTransfer.include"
+rigAssert "the include touched: the reader ends as its code changed, naming it" "$( rigEndWord "$rigLog" )" "its code changed: ${rigCode##*/}"
 rigCommsThreadEnd
 rigControlThreadsEnd "$rigWs"
 
@@ -78,16 +87,16 @@ rigAskLeg(){ ## lock stamp, file made newer (empty for none), its stamp -- a sta
 	rigPid=$!
 	rigProcNote "$rigPid" ; rigStarted="$rigStarted $rigPid"
 	disown "$rigPid" 2> /dev/null || :
-	( . "$rigHere/common/AgentsTools.ThreadLock.include" && AgentsToolsThreadLockTake "$rigDir/thread.lock" "$( rigProcBegan "$rigPid" )" ) > /dev/null || rigRefuse "the lock of the stand-in could not be taken by the owner"
+	( . "$rigThreadLock" && AgentsToolsThreadLockTake "$rigDir/thread.lock" "$( rigProcBegan "$rigPid" )" ) > /dev/null || rigRefuse "the lock of the stand-in could not be taken by the owner"
 	touch -t "$1" "$rigDir/thread.lock"
 	[ -z "$2" ] || touch -t "$3" "$2"
-	( cd "$rigWs" && env -i PATH="$rigPath" HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include" || exit 90 ; AgentsToolsScheduleThreadAsk' ) > "$rigTmp/ask.out" 2> "$rigTmp/ask.err" < /dev/null
+	( cd "$rigWs" && env -i PATH="$rigPath" HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" RIG_SCHEDULE_THREAD="$rigScheduleThread" \
+		bash -c '. "$RIG_SCHEDULE_THREAD" || exit 90 ; AgentsToolsScheduleThreadAsk' ) > "$rigTmp/ask.out" 2> "$rigTmp/ask.err" < /dev/null
 }
 rigAskLeg 209901010000 "" ""
 rigAssert "control: nothing newer than the lock, the ask says alive and the stand-in lives" "$( LC_ALL=C sed -n '1p' "$rigTmp/ask.out" ):$( rigLives "$rigPid" )" "alive $rigPid:lives"
 kill -TERM "$rigPid" 2> /dev/null
-for rigLeg in "$rigCode 209901020000 AgentsTools.CommsTransfer.include" "$rigScript 209901040000 DistroAgentsTools.fn.sh" ; do
+for rigLeg in "$rigCode 209901020000 ${rigCode##*/}" "$rigScript 209901040000 DistroAgentsTools.fn.sh" ; do
 	set -- $rigLeg
 	rigAskLeg "$(( $2 - 10000 ))" "$1" "$2"
 	rigLeft=25
@@ -98,9 +107,9 @@ done
 
 echo "-- 3. an on-demand thread whose starter named no code file --"
 rigServeDir="$rigWs/.local/agents/rig-on-demand"
-env -i PATH="$rigPath" HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" RIG_SERVE_DIR="$rigServeDir" bash -c '
+env -i PATH="$rigPath" HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" RIG_SERVE_DIR="$rigServeDir" RIG_ON_DEMAND="$rigOnDemand" bash -c '
 	cd / || exit 91
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.include" || exit 90
+	. "$RIG_ON_DEMAND" || exit 90
 	rigServeNothing(){ return 0 ; }
 	AgentsToolsOnDemandThreadServe "$RIG_SERVE_DIR" 600 rigServeNothing - no
 ' > "$rigTmp/serve.log" 2>&1 < /dev/null &
@@ -117,7 +126,7 @@ rigAssert "control: nothing newer than its lock, past its code test it lives and
 touch -t 209902020000 "$rigCode"
 rigLeft=45
 while [ "$rigLeft" -gt 0 ] && [ -z "$( rigEndWord "$rigTmp/serve.log" )" ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
-rigAssert "the include newer than its lock: the thread ends as its code changed, naming it" "$( rigEndWord "$rigTmp/serve.log" )" "its code changed: AgentsTools.CommsTransfer.include"
+rigAssert "the include newer than its lock: the thread ends as its code changed, naming it" "$( rigEndWord "$rigTmp/serve.log" )" "its code changed: ${rigCode##*/}"
 
 echo "-- 4. nothing is left running, and nothing was asked of the network --"
 rigControlThreadsEnd "$rigWs"

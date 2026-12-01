@@ -20,10 +20,10 @@ AgentsToolsRetentionRun(){
 	local retentionStamp="${MMDAPP:-.}/.local/agents/retention.stamp"
 	local retentionNow retentionLast="" retentionInterval="${MDAT_RETENTION_INTERVAL:-3600}"
 	retentionNow="$( date +%s )"
-	case "$retentionInterval" in ""|*[!0-9]*) retentionInterval=3600 ;; esac
+	case "$retentionInterval" in ""|*[!0123456789]*) retentionInterval=3600 ;; esac
 	[ ! -f "$retentionStamp" ] || read -r retentionLast < "$retentionStamp" || retentionLast=""
 	case "$retentionLast" in
-		""|*[!0-9]*) ;;
+		""|*[!0123456789]*) ;;
 		*) [ "$(( retentionNow - retentionLast ))" -ge "$retentionInterval" ] || return 0 ;;
 	esac
 	mkdir -p "${retentionStamp%/*}" 2> /dev/null && printf '%s\n' "$retentionNow" > "$retentionStamp" || :

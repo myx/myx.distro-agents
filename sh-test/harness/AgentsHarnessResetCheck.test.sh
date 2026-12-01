@@ -57,7 +57,10 @@ rigPresent(){ ## file -- there or gone
 	[ -e "$1" ] && printf there || printf gone
 }
 rigMtime(){ ## file -- its modification time in epoch seconds
-	stat -f %m "$1" 2> /dev/null || stat -c %Y "$1" 2> /dev/null || printf none
+	local mtimeAt
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+	AgentsToolsFileMtimeInto mtimeAt "$1" || mtimeAt=none
+	printf '%s' "$mtimeAt"
 }
 
 ## The skillset of the rig: the team's files with the standalone kind routine, a member, and a routine of the member that declares a scan.

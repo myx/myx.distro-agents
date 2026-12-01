@@ -20,6 +20,7 @@ rigRefuse(){
 }
 [ -x "$rigTool" ] || rigRefuse "the team tooling is not at the origin this workspace resolves: $rigTool"
 . "$rigFixtures/rig-temp.include.sh" || exit 1
+. "$rigFixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitFloorByRoutineCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/skills/$rigMember"
@@ -51,9 +52,8 @@ rigScene(){ ## scenario name, routine file name (empty for none)
 	printf '%s\tslack:CRIGXXX01:1700000001.000001\tURIGOTHER\tRIG-OWED an old question\n' "$(( $( date +%s ) - 7200 ))" > "$rigWs/.local/agents/schedule/owed/$rigMember"
 	: > "$rigDir/api.log"
 	if [ -n "${2:-}" ] ; then
-		mkdir -p "$rigWs/.local/agents/spawned/$rigSession"
 		printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: %s\nroutine: %s\nstatus: spawn-started\n---\n' "$rigSession" "$rigSession" "$rigMember" "$2" \
-			> "$rigWs/.local/agents/spawned/$rigSession/$rigSession.spawn.md"
+			| rigOwnerSpawnPut "$rigSession" || rigRefuse "the spawn record of $rigSession could not be written"
 	fi
 }
 rigWait(){ ## output basename

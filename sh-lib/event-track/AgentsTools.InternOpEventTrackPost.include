@@ -493,7 +493,7 @@ case "$1" in
 			cat "$etpQueue/done/$etpSeq/out" 2>/dev/null || :
 			cat "$etpQueue/done/$etpSeq/err" >&2 2>/dev/null || :
 			etpPostRc="$( cat "$etpQueue/done/$etpSeq/rc" 2>/dev/null )" || etpPostRc=1
-			case "$etpPostRc" in ''|*[!0-9]*) etpPostRc=1 ;; esac
+			case "$etpPostRc" in ''|*[!0123456789]*) etpPostRc=1 ;; esac
 			rm -rf "$etpQueue/done/$etpSeq" 2>/dev/null || :
 		else
 			etpPostRc=1

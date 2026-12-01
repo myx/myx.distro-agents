@@ -737,7 +737,7 @@ AgentsHarnessToolWait(){
 	waitWaitedSec="$( LC_ALL=C sed -n 's/^# waited: \([0-9]*\)s of .*/\1/p' "$harnessScratch/wait.out" 2> /dev/null | head -1 )"
 	## Kept where the record reads it (AgentsHarnessToolRunMsKeep, where the kept context is loaded), else in the variable alone.
 	type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
-	case "$waitWaitedSec" in ''|*[!0-9]*) ;; *) AgentsHarnessToolRunMsKeep "$(( waitWaitedSec * 1000 ))" ;; esac
+	case "$waitWaitedSec" in ''|*[!0123456789]*) ;; *) AgentsHarnessToolRunMsKeep "$(( waitWaitedSec * 1000 ))" ;; esac
 	if [ "$waitTool" = "true" ] && [ "$( head -1 "$harnessScratch/wait.out" )" = "WAIT-RESULT: TIMEOUT" ] ; then
 		waitCounts="$( AgentsHarnessCheckListCounts )" || waitCounts=""
 		waitOpen="" waitActive=""

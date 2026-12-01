@@ -184,11 +184,11 @@ printf 'magic-coordinator (the daily is over)\n' > "$rigStores/run-c/dismissed"
 : > "$rigStores/run-c/ended"
 printf '%s\n' "$rigData/audit/gone.log" > "$rigStores/run-c/transcript"
 
-rigSessionRow="$( printf 'session\tsess-a\tdaily_of_Monday\trunning\t2026-10-13_09:00_+0300\t-\t3\tthinking=1,waiting=1,finished=1\t-\t-\tnone\t88076795+\t-\t-\t-\tactive' )"
+rigSessionRow="$( printf 'session\tsess-a\tdaily_of_Monday\trunning\t2026-10-13_09:00_+0300\t-\t3\tthinking=1,waiting=1,finished=1\t-\t-\tnone\t88076795\t-\t-\t-\tactive' )"
 rigControlRow="$( printf 'control\tsess-a\t-\t-\tnone\t-' )"
-## The tokens of the session: the figures of its founder alone, the one run of the three whose figures are known,
-## which runs still; the session runs, so it is a total so far, and two runs are left out of it.
-rigTokensRow="$( printf 'tokens\tsess-a\t608\t87390597\t685590\t0\t1\t1\tso-far\t2' )"
+## The tokens of the session: the sum kept under its id, the founder's own; the two other runs keep none of their own, so
+## their rounds are in it: three runs summed, two of them running; the session runs, so it is a total so far.
+rigTokensRow="$( printf 'tokens\tsess-a\t608\t87390597\t685590\t0\t3\t2\tso-far\t0' )"
 rigDispatchRow="$( printf 'dispatch\tsess-a\trecord\tmagic-coordinator\tmagic-team.daily.routine\tdispatch-20261013T060000Z-spawn-proxy-1\tCSESS:2.000200\tCTRACK:1.000100\tRun the daily\\tof Monday, and keep C:\\\\notes.' )"
 rigFounderRows="$( {
 	printf 'run\tsess-a\tsess-a\tmagic-coordinator\tspawn-started\trunning\twaiting\t2026-10-13_09:00_+0300\t-\t%s\trigws\twaiting\n' "$rigHost"
@@ -472,6 +472,13 @@ rigTokRecord tok-done done-b keeper-rig spawn-failed '2026-10-03 09:01 +0300' '2
 rigTokRecord tok-part tok-part magic-coordinator spawn-succeeded '2026-10-02 09:00 +0300' '2026-10-02 09:40 +0300' '9 9 9 9'
 rigTokRecord tok-part part-b keeper-rig spawn-succeeded '2026-10-02 09:01 +0300' '2026-10-02 09:30 +0300' '12 x 3 4'
 rigTokRecord tok-part part-c magic-tester spawn-succeeded '2026-10-02 09:02 +0300' '2026-10-02 09:20 +0300' ''
+## The running sum is kept under the session's id: a session whose one run has another id keeps it there alone; one whose run
+## keeps a sum of its own beside it adds the two; one whose run has the session's own id keeps one.
+rigTokRecord tok-side side-run keeper-rig spawn-succeeded '2026-10-01 09:00 +0300' '2026-10-01 09:30 +0300' ''
+mkdir -p "$rigStores/tok-side" && printf '1000 200 30 4\n' > "$rigStores/tok-side/tokens"
+rigTokRecord tok-both both-run keeper-rig spawn-succeeded '2026-09-30 09:00 +0300' '2026-09-30 09:30 +0300' '10 0 0 1'
+mkdir -p "$rigStores/tok-both" && printf '100 0 0 0\n' > "$rigStores/tok-both/tokens"
+rigTokRecord tok-duty tok-duty magic-coordinator spawn-succeeded '2026-09-29 09:00 +0300' '2026-09-29 09:30 +0300' '1 1 1 1'
 rigLive tok-two two-b tok-mix
 rigTok(){ ## -- of the last output: its `tokens` rows, TAB written as a space, then the tokens field of its `session` row
 	## tokens stands before the usage-limit, the refused count and the chapter at the end (sketch 3.6, S25.14).
@@ -488,14 +495,23 @@ rigAssert "the read of one run of it carries the total of the whole session, and
 rigRun "$rigOp" --session-id tok-done
 rigAssert "a session whose runs have all ended: the total is final, none of its runs running; figures above four thousand million are whole numbers" "$rigRc $( rigTok )" "0 tokens tok-done 4000000007 4000000000 1 4 2 0 final 0 / 8000000012"
 rigRun "$rigOp" --session-id tok-part
-rigAssert "a run whose figures are not known is left out of the sum and counted: one whose tokens are no four numbers, one with no store; the number of the session row says with + that it is not the whole" "$rigRc $( rigTok )" "0 tokens tok-part 9 9 9 9 1 0 final 2 / 36+"
-rigAssert "the total is the sum of exactly the figures the store rows of its runs show, each run's four known or none of them taken" \
+rigAssert "a run whose own tokens are no four numbers is left out of the sum and counted, and the number of the session row says with + that it is not the whole; a run with no store of its own is in the sum kept under the session's id" "$rigRc $( rigTok )" "0 tokens tok-part 9 9 9 9 2 0 final 1 / 36+"
+rigAssert "where the session's id is its founder's, the total is the sum of exactly the figures the store rows of its runs show, each run's four known or none of them taken" \
 	"$( LC_ALL=C awk -F'\t' '$1 == "store" { printf "%s=%s,%s,%s,%s ", $2, $5, $6, $7, $8 ; if ( $5 $6 $7 $8 ~ /^[0-9]+$/ ) { sumIn += $5 ; sumRead += $6 ; sumWrite += $7 ; sumOut += $8 ; } ; } END { print "/ " sumIn + 0, sumRead + 0, sumWrite + 0, sumOut + 0 ; }' "$rigTmp/out" ) / $( rigRows tokens | LC_ALL=C awk '{ print $3, $4, $5, $6 ; }' )" \
 	"tok-part=9,9,9,9 part-b=12,-,3,4 part-c=-,-,-,- / 9 9 9 9 / 9 9 9 9"
 rigRun "$rigOp" --session-id sess-n
 rigAssert "a session none of whose runs has known figures: no figure, no run summed, and - in the session row" "$rigRc $( rigTok )" "0 tokens sess-n - - - - 0 0 final 1 / -"
 rigRun "$rigOp" --session-id sess-desk
 rigAssert "a session that is not finished, with no run that runs, is a total so far: final is said of a finished session alone" "$rigRc $( rigRows session | LC_ALL=C awk '{ print $4 ; }' ) $( rigTok )" "0 unclosed tokens sess-desk - - - - 0 0 so-far 2 / -"
+rigTokTwelve(){ ## -- of the last output: its `tokens` rows, TAB written as a space, then the tokens field of its `session` row, its twelfth
+	printf '%s / %s' "$( rigRows tokens )" "$( rigRows session | LC_ALL=C awk '{ print $12 ; }' )"
+}
+rigRun "$rigOp" --session-id tok-side
+rigAssert "a session whose one run has another id: the sum kept under the session's id, that run summed, and its store row shows no figures of its own" "$rigRc $( rigTokTwelve ) / $( LC_ALL=C awk -F'\t' '$1 == "store" { printf "%s=%s,%s,%s,%s ", $2, $5, $6, $7, $8 ; }' "$rigTmp/out" )" "0 tokens tok-side 1000 200 30 4 1 0 final 0 / 1234 / side-run=-,-,-,- "
+rigRun "$rigOp" --session-id tok-both
+rigAssert "a session with a sum under its own id and one under its run's: both added, each once, and the store row shows the run's own" "$rigRc $( rigTokTwelve ) / $( LC_ALL=C awk -F'\t' '$1 == "store" { printf "%s=%s,%s,%s,%s ", $2, $5, $6, $7, $8 ; }' "$rigTmp/out" )" "0 tokens tok-both 110 0 0 1 1 0 final 0 / 111 / both-run=10,0,0,1 "
+rigRun "$rigOp" --session-id tok-duty
+rigAssert "a session whose one run has the session's own id: its sum once, not twice" "$rigRc $( rigTokTwelve )" "0 tokens tok-duty 1 1 1 1 1 0 final 0 / 4"
 
 echo "-- 12. nothing was posted --"
 rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && wc -l < "$rigTmp/curl.calls" | LC_ALL=C tr -d ' ' || echo 0 )" "0"

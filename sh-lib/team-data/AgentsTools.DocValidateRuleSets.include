@@ -264,9 +264,7 @@ AgentsToolsDocValidateRoutine(){ ## file, file as shown
 			AgentsToolsDocValidateRow "$routineShown" "$routineIncludesLine" includes "includes: $routineIncName has no section $routineIncSection"
 		fi
 	done
-	## The sources a run of the routine waits on besides its own (`wait-sources: <source> ...`, the floor of its every wait): `inquiries:{{team-member}}`, the own inquiries,
-	## `tagged:{{team-member}}`, what is for the member by name, `mentions:{{team-member}}`, its mentions anywhere, `dms:{{team-member}}`, its direct
-	## conversations, `wake:{{team-member}}`, the marker a direct message wakes it by, and `board:<state>`, one state of the board.
+	## A routine's `wait-sources:` words, the floor of its every wait: the member's own inquiries, tags, mentions, DMs and wake marker, or one board state.
 	for routineIncSection in ${routineWaitLines[@]+"${routineWaitLines[@]}"} ; do
 		for routineIncWord in $routineIncSection ; do
 			case "$routineIncWord" in

@@ -796,7 +796,7 @@ AgentsToolsAuthorityRequestDiscardPost(){ ## request record
 
 AgentsToolsAuthorityRequestWaitLoop(){ ## request id, bound in seconds (empty: none)
 	local waitFile waitBegan waitReadAt=0 waitNow waitChecks=0 waitErrors=0 waitProgressAt waitProgressEvery="${MDAT_AUTHORITY_WAIT_PROGRESS_SECONDS:-300}"
-	case "$waitProgressEvery" in ''|*[!0-9]*) waitProgressEvery=300 ;; esac
+	case "$waitProgressEvery" in ''|*[!0123456789]*) waitProgressEvery=300 ;; esac
 	waitFile="${MMDAPP:-/nonexistent}/.local/questions/$1.md"
 	waitBegan="$( date +%s )" ; waitProgressAt="$waitBegan"
 	while : ; do
@@ -849,13 +849,13 @@ AgentsToolsAuthorityRequestWaitLoop(){ ## request id, bound in seconds (empty: n
 AgentsToolsAuthorityWaitTtl(){ ## request record, the time this wait began
 	local ttlNow ttlActivity ttlQuiet ttlOther
 	ttlNow="$( date +%s )" ; ttlActivity="$( AgentsToolsAuthorityField "$1" question-ts )" ; ttlActivity="${ttlActivity%%.*}"
-	case "$ttlActivity" in ''|*[!0-9]*) ;; *) [ "$ttlActivity" -ge "${2:-0}" ] || ttlActivity="${2:-0}" ;; esac
+	case "$ttlActivity" in ''|*[!0123456789]*) ;; *) [ "$ttlActivity" -ge "${2:-0}" ] || ttlActivity="${2:-0}" ;; esac
 	for ttlOther in "$( AgentsToolsAuthorityField "$1" told-unclear )" "$( AgentsToolsAuthorityField "$1" told-unthreaded )" ; do
 		ttlOther="${ttlOther%%.*}"
-		case "$ttlOther" in ''|*[!0-9]*) continue ;; esac
+		case "$ttlOther" in ''|*[!0123456789]*) continue ;; esac
 		[ -n "$ttlActivity" ] && [ "$ttlOther" -le "$ttlActivity" ] || ttlActivity="$ttlOther"
 	done
-	case "$ttlActivity" in ''|*[!0-9]*) ttlActivity="$ttlNow" ;; esac
+	case "$ttlActivity" in ''|*[!0123456789]*) ttlActivity="$ttlNow" ;; esac
 	ttlQuiet=$(( ttlNow - ttlActivity )) ; [ "$ttlQuiet" -ge 0 ] || ttlQuiet=0
 	printf '%d\n' $(( ${MDAT_AUTHORITY_WAIT_READ_SECONDS:-5} + ttlQuiet / 20 ))
 }
@@ -1105,7 +1105,7 @@ AgentsToolsAuthorityRequestsPollOwn(){
 		[ -n "$( AgentsToolsAuthorityField "$pollFile" request-of )" ] || continue
 		[ "$( AgentsToolsAuthorityField "$pollFile" requester )" = "$agentsAuthorityCallerId" ] || continue
 		pollNow="$( date +%s )"
-		pollChecked="$( AgentsToolsAuthorityField "$pollFile" checked-at )" ; case "$pollChecked" in ''|*[!0-9]*) pollChecked=0 ;; esac
+		pollChecked="$( AgentsToolsAuthorityField "$pollFile" checked-at )" ; case "$pollChecked" in ''|*[!0123456789]*) pollChecked=0 ;; esac
 		[ $(( pollNow - pollChecked )) -ge "$( AgentsToolsAuthorityWaitTtl "$pollFile" 0 )" ] || continue
 		AgentsToolsAuthorityFieldSet "$pollFile" checked-at "$pollNow" || :
 		AgentsToolsAuthorityRequestRead "$pollFile" || :
@@ -1116,7 +1116,7 @@ AgentsToolsAuthorityRequestsPollOwn(){
 AgentsToolsAuthoritySweepAge(){
 	local sweepAt
 	sweepAt="$( cat "${MMDAPP:-/nonexistent}/.local/temp/mdat-authority-sweep-at" 2> /dev/null )" || sweepAt=""
-	case "$sweepAt" in ''|*[!0-9]*) printf 'never\n' ;; *) printf '%d\n' $(( $( date +%s ) - sweepAt )) ;; esac
+	case "$sweepAt" in ''|*[!0123456789]*) printf 'never\n' ;; *) printf '%d\n' $(( $( date +%s ) - sweepAt )) ;; esac
 }
 
 ## The open request this caller made for that very action on that original, if any: its id. A call asks once; asked again it finds the request it made.

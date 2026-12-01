@@ -76,7 +76,7 @@ AgentsHarnessReapChildren(){
 	for reapFile in "$harnessScratch"/*.pid ; do
 		[ -f "$reapFile" ] || continue
 		read -r reapPid < "$reapFile" || continue
-		case "$reapPid" in ''|*[!0-9]*) continue ;; esac
+		case "$reapPid" in ''|*[!0123456789]*) continue ;; esac
 		kill -TERM "$reapPid" 2>/dev/null || :
 	done
 }

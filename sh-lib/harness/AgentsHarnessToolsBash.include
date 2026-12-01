@@ -46,8 +46,8 @@ AgentsHarnessProcessClosedAt(){ ## session, handle -- "outBytes errBytes", nothi
 		esac
 	done < "$closedDir/$2.closed"
 	[ -n "$closedSeen" ] || return 0
-	case "$closedOut" in ''|*[!0-9]*) closedOut=0 ;; esac
-	case "$closedErr" in ''|*[!0-9]*) closedErr=0 ;; esac
+	case "$closedOut" in ''|*[!0123456789]*) closedOut=0 ;; esac
+	case "$closedErr" in ''|*[!0123456789]*) closedErr=0 ;; esac
 	printf '%s %s' "$closedOut" "$closedErr"
 }
 
@@ -458,7 +458,7 @@ AgentsHarnessBashKillForeign(){ ## command text
 				killOpts=""
 			fi
 			case "$killWord" in -[0-9]*) killWord="${killWord#-}" ;; esac
-			case "$killWord" in ''|*[!0-9]*) continue ;; esac
+			case "$killWord" in ''|*[!0123456789]*) continue ;; esac
 			killPids="$killPids $killWord"
 		done
 		[ -z "$killProbe" ] && [ -n "$killPids" ] || continue
@@ -858,7 +858,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 			## The child's own run is not machinery time (the owner's pace ruling): its span is kept for the call's record (mach_ms).
 			harnessRunT0="$( date +%s )000" || harnessRunT0=""
 			wait "$harnessRunPid" || toolStatus=$?
-			case "$harnessRunT0" in ''|*[!0-9]*) ;; *) harnessToolRunMs=$(( $( date +%s )000 - harnessRunT0 )) ; [ "$harnessToolRunMs" -ge 0 ] || harnessToolRunMs=0 ; ! type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || AgentsHarnessToolRunMsKeep "$harnessToolRunMs" ;; esac
+			case "$harnessRunT0" in ''|*[!0123456789]*) ;; *) harnessToolRunMs=$(( $( date +%s )000 - harnessRunT0 )) ; [ "$harnessToolRunMs" -ge 0 ] || harnessToolRunMs=0 ; ! type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || AgentsHarnessToolRunMsKeep "$harnessToolRunMs" ;; esac
 			kill -TERM "$harnessWatchPid" 2>/dev/null || :
 			wait "$harnessWatchPid" 2>/dev/null || :
 			## Reaped normally: the records exist so the cleanup can reach a child the
@@ -984,7 +984,7 @@ AgentsHarnessToolWorkspaceContextExecuteRun(){ ## command, workspace, timeout
 			## The child's own run is not machinery time (the owner's pace ruling): its span is kept for the call's record (mach_ms).
 			harnessRunT0="$( date +%s )000" || harnessRunT0=""
 			wait "$harnessRunPid" || toolStatus=$?
-			case "$harnessRunT0" in ''|*[!0-9]*) ;; *) harnessToolRunMs=$(( $( date +%s )000 - harnessRunT0 )) ; [ "$harnessToolRunMs" -ge 0 ] || harnessToolRunMs=0 ; ! type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || AgentsHarnessToolRunMsKeep "$harnessToolRunMs" ;; esac
+			case "$harnessRunT0" in ''|*[!0123456789]*) ;; *) harnessToolRunMs=$(( $( date +%s )000 - harnessRunT0 )) ; [ "$harnessToolRunMs" -ge 0 ] || harnessToolRunMs=0 ; ! type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || AgentsHarnessToolRunMsKeep "$harnessToolRunMs" ;; esac
 			kill -TERM "$harnessWatchPid" 2>/dev/null || :
 			wait "$harnessWatchPid" 2>/dev/null || :
 			rm -f "$harnessScratch/run.pid" "$harnessScratch/watch.pid"

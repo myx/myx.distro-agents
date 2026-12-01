@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.FileMtime.include -- a file's modification time in epoch seconds, read the same way on Darwin, FreeBSD and Linux.
+## Loaded where it is first called: type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . <this file>.
+##
+
+AgentsToolsFileMtimeInto(){ ## variable, path: empty and 1 where the path is absent or the value is no number
+	local mtimeIntoRead=""
+	## GNU stat takes -f as file-system mode and still prints, so a `-f || -c` retry captures junk: the form follows $OSTYPE.
+	case "$OSTYPE" in
+		linux*) mtimeIntoRead="$( stat -c %Y "$2" 2> /dev/null )" || mtimeIntoRead="" ;;
+		*) mtimeIntoRead="$( stat -f %m "$2" 2> /dev/null )" || mtimeIntoRead="" ;;
+	esac
+	case "$mtimeIntoRead" in ''|*[!0123456789]*) printf -v "$1" '%s' "" ; return 1 ;; esac
+	printf -v "$1" '%s' "$mtimeIntoRead"
+}

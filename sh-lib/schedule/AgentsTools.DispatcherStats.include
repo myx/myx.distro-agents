@@ -12,7 +12,7 @@
 ##                   beside it, when it last SUCCEEDED, its tokens and the members that ran it (AgentsDispatcherStatsRoll.awk, want routines).
 ##   tokens.index    the tokens by day, member, routine, preset and credential: the one aggregation the token views read (want tokens).
 ## IT IS AN INDEX, NEVER A SOURCE. Every fact in it is read from the run records (.local/agents/spawned/<session>/<run>.spawn.md) and the token files the harness
-## keeps (sessions/<run>/tokens); a fact never first appears here, so the store can be deleted and rebuilt and cannot drift. A reader brings it up to date
+## keeps (sessions/<session>/tokens, and an older run's own sessions/<run>/tokens); a fact never first appears here, so the store can be deleted and rebuilt and cannot drift. A reader brings it up to date
 ## first: the records and token files newer than runs.index are read again, and the rows of those runs replaced (--refresh); a run record that was removed is
 ## dropped only by a rebuild (--rebuild-stats). The check that is free: rebuild in a scratch place and compare (--stats-check): a difference is a missed read
 ## or a hand edit. Per workspace: it covers the runs recorded in this workspace, of every member, with the workspace each executed and was paid in.

@@ -97,7 +97,10 @@ case "$1" in
 			if [ ${#findRoots[@]} -gt 0 ] ; then
 				find -L ${findRoots[@]+"${findRoots[@]}"} -type f -name '*.md' 2>/dev/null | while IFS= read -r foundPath ; do
 					local mtime relPath
-					mtime="$( stat -f '%Sm' -t '%Y-%m-%d %H:%M:%S' "$foundPath" 2>/dev/null || stat -c '%y' "$foundPath" 2>/dev/null | cut -c1-19 )"
+					case "$OSTYPE" in
+						linux*) mtime="$( stat -c '%y' "$foundPath" 2>/dev/null | cut -c1-19 )" ;;
+						*) mtime="$( stat -f '%Sm' -t '%Y-%m-%d %H:%M:%S' "$foundPath" 2>/dev/null )" ;;
+					esac
 					relPath="${foundPath#"$skillRoot"/}"
 					printf '%s  %s\n' "$mtime" "$relPath"
 				done | sort -r

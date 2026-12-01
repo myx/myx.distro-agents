@@ -95,7 +95,10 @@ case "$1" in
 						print out line ;
 					}
 				' "$f" > "$tmp"
-				cat "$tmp" > "$f"
+				## Written aside, with the item's own mode, and renamed into place, as every board writer writes: the kept list of the active items is guarded by the folder a rename moves.
+				local boardRenameAside=""
+				boardRenameAside="$( mktemp "$f.XXXXXX" )" && cp -p "$f" "$boardRenameAside" && cat "$tmp" > "$boardRenameAside" && mv -f "$boardRenameAside" "$f" \
+					|| { rm -f "$tmp" ; [ -z "$boardRenameAside" ] || rm -f "$boardRenameAside" ; echo "$MDSC_CMD: board-rename: ⛔ ERROR: could not rewrite $f" >&2 ; set +e ; return 1 ; }
 				rm -f "$tmp"
 				touched=$(( touched + 1 ))
 				boardRenameCommitPaths+=( "$f" )

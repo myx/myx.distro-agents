@@ -1118,7 +1118,7 @@ blocks|verbatim|caller|stdin file"
 			if [ -n "$sentRecent" ] ; then
 				while IFS=$'\t' read -r sentAt sentTo sentText ; do
 					[ "$sentTo" = "$sentKey" ] && [ "$sentText" = "$sentSum" ] || continue
-					case "$sentAt" in ''|*[!0-9]*) continue ;; esac
+					case "$sentAt" in ''|*[!0123456789]*) continue ;; esac
 					if [ $(( sentNow - sentAt )) -lt 1800 ] ; then
 						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the same message was sent to $sentKey $(( ( sentNow - sentAt ) / 60 )) minutes ago: a repeat is a loop, not a correction. Say the new thing, or pass --again where the repeat is meant. Nothing was posted." >&2
 						set +e ; return 1
@@ -1250,7 +1250,7 @@ blocks|verbatim|caller|stdin file"
 				asyncLock="$( cat "$MMDAPP/.local/agents/comms/lock" 2> /dev/null )" || asyncLock=""
 			fi
 			asyncPid="${asyncLock%% *}"
-			case "$asyncPid" in ''|*[!0-9]*) asyncPid="" ;; esac
+			case "$asyncPid" in ''|*[!0123456789]*) asyncPid="" ;; esac
 			## The thread of this host's own session, or of another session of this host whose chat file took the copy above: both are posts the
 			## chat files already carry, so Slack's copy of them is queued. Any other thread is a person's, and is posted before the call returns.
 			if { [ "$asyncOwn" = "$channel:$threadTs" ] || [ -n "$chatCopies" ] ; } && [ -n "$asyncPid" ] && kill -0 "$asyncPid" 2> /dev/null ; then

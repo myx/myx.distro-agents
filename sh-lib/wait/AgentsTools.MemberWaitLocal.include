@@ -146,7 +146,7 @@ AgentsWaitProbeChecklist(){
 	## A due mark is compared against now, as the Wait's own block compares it: the mark's presence alone is not due-ness, and a
 	## duty some hours off would otherwise arrive as due and be said twice. One reader call per due-marked item, as the block does.
 	probeNow="${roundNow:-}"
-	case "$probeNow" in ''|*[!0-9]*) probeNow="$( date +%s )" ;; esac
+	case "$probeNow" in ''|*[!0123456789]*) probeNow="$( date +%s )" ;; esac
 	while IFS= read -r probeLine || [ -n "$probeLine" ] ; do
 		case "$probeLine" in
 			'- [ ] '*|'- [~] '*) ;;
@@ -158,7 +158,7 @@ AgentsWaitProbeChecklist(){
 				probeDueText="${probeDueText%%)*}"
 				probeDueAt="$( printf '%s\n' "$probeDueText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || probeDueAt=""
 				case "$probeDueAt" in
-					''|*[!0-9]*) ;;
+					''|*[!0123456789]*) ;;
 					*) [ "$probeDueAt" -gt "$probeNow" ] || probeDue="$probeDue"$'due\t'"$probeLine"$'\n' ;;
 				esac
 			;;

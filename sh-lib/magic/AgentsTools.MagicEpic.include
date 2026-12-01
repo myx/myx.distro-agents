@@ -206,7 +206,7 @@ case "$1" in
 					set +e ; return 1
 				fi
 				case "${featureId##*.}" in
-					*[!0-9]*)
+					*[!0123456789]*)
 						[ "$featureId" = "${featureId%.*}" ] || { echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: $statusItemId is no item id -- the form is <feature-id>.<n>" >&2 ; set +e ; return 1 ; }
 						## An id with no item number is a feature's, and its status is one word: no text rides on it.
 						[ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: invalid option: $1 -- the status is one line, passed as one argument" >&2 ; set +e ; return 1 ; }

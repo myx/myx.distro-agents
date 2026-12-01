@@ -56,11 +56,12 @@ bash -c 'while : ; do sleep 1 ; done' RigThreadControl < /dev/null > /dev/null 2
 rigTinyControl=$!
 set +m
 disown -a
-## `<pid> <start>`, read the way the tooling reads when a process began.
-rigTinyBegan="$( LC_ALL=C ps -o pid=,stat=,lstart= -p "$rigTinyStand,$rigTinyCtrlStand,$rigTinyControl" | LC_ALL=C awk 'NF > 2 { beganPid = $1 ; $1 = "" ; $2 = "" ; sub( /^ +/, "" ) ; gsub( / +/, "_" ) ; print beganPid, $0 ; }' )"
+## `<pid> <start>` of each, and the two stand-in locks, by the tooling's own reader and lock taker.
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include" || exit 1
+rigTinyBegan="$( printf '%s\n' "$rigTinyStand" "$rigTinyCtrlStand" "$rigTinyControl" | AgentsToolsRunProcessesBegan )"
 printf '%s\n' "$rigTinyBegan" > "$RIG_SHARED/$rigTinyName.noted"
-printf '%s\n' "$rigTinyBegan" | LC_ALL=C awk -v standPid="$rigTinyStand" '$1 == standPid' > "$rigTinyRig/ws/.local/agents/comms/lock"
-printf '%s\n' "$rigTinyBegan" | LC_ALL=C awk -v standPid="$rigTinyCtrlStand" '$1 == standPid' > "$rigTinyRig/ws/.local/agents/sessions/rig-session-x/control/lock"
+AgentsToolsThreadLockTake "$rigTinyRig/ws/.local/agents/comms/lock" "$( printf '%s\n' "$rigTinyBegan" | LC_ALL=C awk -v standPid="$rigTinyStand" '$1 == standPid' )" > /dev/null || exit 1
+AgentsToolsThreadLockTake "$rigTinyRig/ws/.local/agents/sessions/rig-session-x/control/lock" "$( printf '%s\n' "$rigTinyBegan" | LC_ALL=C awk -v standPid="$rigTinyCtrlStand" '$1 == standPid' )" > /dev/null || exit 1
 printf '%s Mon_Jan_1_00:00:00_2001' "$rigTinyControl" > "$rigTinyRig/ws/.local/agents/schedule-thread/thread.lock"
 printf 'STAND %s %s\nCTRLSTAND %s %s\nCONTROL %s %s\n' "$rigTinyName" "$rigTinyStand" "$rigTinyName" "$rigTinyCtrlStand" "$rigTinyName" "$rigTinyControl" >> "$RIG_SHARED/log"
 echo "RIG_THREADS: started"

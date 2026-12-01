@@ -369,7 +369,7 @@ AgentsToolsEscalationClaimAlive(){ ## holder, `<host>:<pid>:<start>`
 	[ "$aliveStart" != "$aliveRest" ] || aliveStart=""
 	## A process on another host cannot be seen from here: its claim is respected.
 	[ "$aliveHost" = "$( hostname -s 2>/dev/null || echo unknown )" ] || return 0
-	case "$alivePid" in ''|*[!0-9]*) return 1 ;; esac
+	case "$alivePid" in ''|*[!0123456789]*) return 1 ;; esac
 	aliveNow="$( AgentsToolsEscalationClaimStart "$alivePid" )"
 	if [ -z "$aliveNow" ] ; then
 		## No such process -- where this host can tell: one whose own start cannot be read
@@ -405,18 +405,19 @@ AgentsToolsEscalationClaimOpen(){ ## record file, finish (non-empty|empty)
 ## For a finish (second argument) it is the claim on a record already closed whose apply
 ## stopped before its end: taken while its verdict is noted and not marked applied.
 AgentsToolsEscalationClaim(){ ## record file, finish (non-empty|empty)
-	local claimDir="$( AgentsToolsEscalationClaimDir "$1" )" claimFinish="${2:-}" claimMade="" claimPid claimSelf claimGen claimName claimHolder claimKept claimWaited=0 claimLost=0
+	local claimDir="$( AgentsToolsEscalationClaimDir "$1" )" claimFinish="${2:-}" claimMade="" claimPid claimSelf claimGen claimName claimHolder claimKept claimWaited=0 claimLost=0 claimAt
 	agentsEscalationClaimHolder=""
 	## The shell this runs in, a subshell included: $$ would name the script's first shell.
 	claimPid="$( exec sh -c 'echo "$PPID"' )"
 	claimSelf="$( hostname -s 2>/dev/null || echo unknown ):$claimPid:$( AgentsToolsEscalationClaimStart "$claimPid" )"
 	[ -n "$claimFinish" ] || { mkdir "$claimDir" 2>/dev/null && claimMade=1 ; }
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	while : ; do
 		AgentsToolsEscalationClaimOpen "$1" "$claimFinish" || return 3
 		claimGen=0 ; claimHolder="" ; claimKept=""
 		for claimName in "$claimDir"/holder.* ; do
 			[ -e "$claimName" ] || [ -L "$claimName" ] || continue
-			case "${claimName##*.}" in ''|*[!0-9]*) continue ;; esac
+			case "${claimName##*.}" in ''|*[!0123456789]*) continue ;; esac
 			[ "${claimName##*.}" -le "$claimGen" ] || claimGen="${claimName##*.}"
 		done
 		if [ "$claimGen" != "0" ] ; then
@@ -424,7 +425,8 @@ AgentsToolsEscalationClaim(){ ## record file, finish (non-empty|empty)
 			! AgentsToolsEscalationClaimAlive "$claimHolder" || claimKept=1
 		elif [ -z "$claimMade" ] ; then
 			## No holder named, and not this process's own: respected while it is new.
-			[ $(( $( date +%s ) - $( stat -f %m "$claimDir" 2>/dev/null || stat -c %Y "$claimDir" 2>/dev/null || date +%s ) )) -ge 30 ] || claimKept=1
+			AgentsToolsFileMtimeInto claimAt "$claimDir" || claimAt="$( date +%s )"
+			[ $(( $( date +%s ) - claimAt )) -ge 30 ] || claimKept=1
 		fi
 		if [ -n "$claimKept" ] ; then
 			## A live holder is given a few seconds to finish, so what its loser says is its

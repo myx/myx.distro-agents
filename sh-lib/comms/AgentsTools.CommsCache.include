@@ -76,21 +76,21 @@ agentsCommsMonthAwk='function monthOf(t,  z, era, doe, yoe, y, doy, mp, m) { z =
 ## The rig's reader pulls only channels read lately, each from its mark's TTL (AgentsToolsCommsCachePullWatched).
 AgentsToolsCommsCacheInterest(){ ## cache folder, now, the reader's TTL (optional)
 	local interestName="${1##*/}" interestAt="" interestMark interestWas="" interestWasTtl="" interestTtl="${3:-}"
-	case "$interestTtl" in ''|*[!0-9]*) interestTtl="" ;; esac
+	case "$interestTtl" in ''|*[!0123456789]*) interestTtl="" ;; esac
 	## The rig's own pull is no reader: it never keeps a channel of interest.
 	[ "${MDAT_COMMS_CACHE_PULLER:-}" != "true" ] && [ -n "${MMDAPP:-}" ] || return 0
 	case "${agentsCommsInterestSeen:-} " in
 		*" $interestName:"*)
 			interestAt="${agentsCommsInterestSeen##* $interestName:}" ; interestAt="${interestAt%% *}"
-			case "$interestAt" in ''|*[!0-9]*) ;; *) [ $(( $2 - interestAt )) -ge 3600 ] || return 0 ;; esac
+			case "$interestAt" in ''|*[!0123456789]*) ;; *) [ $(( $2 - interestAt )) -ge 3600 ] || return 0 ;; esac
 		;;
 	esac
 	agentsCommsInterestSeen="${agentsCommsInterestSeen:-} $interestName:$2"
 	interestMark="$MMDAPP/.local/cache/comms/.interest/$interestName"
 	{ read -r interestWas interestWasTtl < "$interestMark" ; } 2> /dev/null || interestWas=""
-	case "$interestWasTtl" in ''|*[!0-9]*) interestWasTtl="" ;; esac
+	case "$interestWasTtl" in ''|*[!0123456789]*) interestWasTtl="" ;; esac
 	case "$interestWas" in
-		''|*[!0-9]*) ;;
+		''|*[!0123456789]*) ;;
 		*)
 			if [ $(( $2 - interestWas )) -lt 3600 ] ; then
 				[ -n "$interestTtl" ] && { [ -z "$interestWasTtl" ] || [ "$interestTtl" -lt "$interestWasTtl" ] ; } || return 0
@@ -126,7 +126,7 @@ AgentsToolsCommsCachePullTake(){ ## cache folder, now
 	mkdir -p "$1" 2> /dev/null || return 1
 	( set -o noclobber ; printf '%s\n' "$2" > "$1/.pulling.txt" ) 2> /dev/null && return 0
 	{ read -r pullAt ; } 2> /dev/null < "$1/.pulling.txt" || pullAt=""
-	case "$pullAt" in ''|*[!0-9]*) pullAt=0 ;; esac
+	case "$pullAt" in ''|*[!0123456789]*) pullAt=0 ;; esac
 	[ $(( $2 - pullAt )) -ge 60 ] || return 1
 	rm -f "$1/.pulling.txt" 2> /dev/null
 	( set -o noclobber ; printf '%s\n' "$2" > "$1/.pulling.txt" ) 2> /dev/null
@@ -144,7 +144,7 @@ AgentsToolsCommsCachePullGive(){ ## cache folder
 AgentsToolsCommsCachePullAwait(){ ## cache folder, bound in seconds (optional)
 	local awaitBound="${2:-30}" awaitAt="" awaitLeft
 	{ read -r awaitAt ; } 2> /dev/null < "$1/.pulling.txt" || return 0
-	case "$awaitAt" in ''|*[!0-9]*) awaitAt=0 ;; esac
+	case "$awaitAt" in ''|*[!0123456789]*) awaitAt=0 ;; esac
 	awaitLeft=$(( 60 - ( $( date +%s ) - awaitAt ) ))
 	[ "$awaitLeft" -gt 0 ] || return 0
 	[ "$awaitBound" -le "$awaitLeft" ] || awaitBound="$awaitLeft"
@@ -166,12 +166,12 @@ AgentsToolsCommsCachePullAwait(){ ## cache folder, bound in seconds (optional)
 ## there, each having added its own line to `.waiting`. rc 0 the data came within the budget, rc 1 it did not.
 AgentsToolsCommsCacheWaitReady(){ ## cache folder, seconds
 	local readyLine="" readyRc=1 readyBudget="${2:-}" readyLeft=""
-	case "$readyBudget" in ''|*[!0-9]*|0) return 1 ;; esac
+	case "$readyBudget" in ''|*[!0123456789]*|0) return 1 ;; esac
 	## ONE BUDGET FOR THE WHOLE PROBE (MDAT_COMMS_CACHE_WAIT_UNTIL, an epoch the Wait sets beside the seconds): a probe that reads several
 	## folders -- the ask probe reads every open ask's thread and conversation -- waited the seconds once per folder, and a 300 s Wait
 	## stood 500 s and more in one round, its asks unanswered meanwhile. Past the moment, nothing waits.
 	case "${MDAT_COMMS_CACHE_WAIT_UNTIL:-}" in
-		''|*[!0-9]*) ;;
+		''|*[!0123456789]*) ;;
 		*)
 			readyLeft=$(( MDAT_COMMS_CACHE_WAIT_UNTIL - $( date +%s ) ))
 			[ "$readyLeft" -gt 0 ] || return 1
@@ -222,16 +222,16 @@ AgentsToolsCommsCacheWanted(){ ## cache folder, the recipe line
 	## `recent`: a start was made inside the gap and the reader it made is not holding the lock yet, so there is no pid to wake; it pulls
 	## every want on its first loop.
 	case "$wantSaid" in alive\ *|started\ *) wantPid="${wantSaid#* }" ; wantPid="${wantPid%% *}" ;; esac
-	case "$wantPid" in ''|*[!0-9]*) ;; *) kill -USR1 "$wantPid" 2> /dev/null || : ;; esac
+	case "$wantPid" in ''|*[!0123456789]*) ;; *) kill -USR1 "$wantPid" 2> /dev/null || : ;; esac
 	return 0
 }
 
 AgentsToolsCommsCacheSlackThread(){ ## member, <channel>:<thread ts>, the rendering file, as bot (true|false), now
 	local tcChannel="${2%%:*}" tcTs="${2#*:}" tcDir tcNow="$5" tcFetch="" tcTtl="${MDAT_SLACK_THREAD_CACHE_SECONDS:-15}" tcArgs tcRc=0
-	case "$tcTtl" in ''|*[!0-9]*) tcTtl=15 ;; esac
+	case "$tcTtl" in ''|*[!0123456789]*) tcTtl=15 ;; esac
 	[ "$tcTtl" != 0 ] && [ -n "${MMDAPP:-}" ] || return 1
 	case "$tcChannel:$tcTs" in *[!A-Za-z0-9.:]*|:*|*:) return 1 ;; esac
-	case "$tcNow" in ''|*[!0-9]*) tcNow="$( date +%s )" ;; esac
+	case "$tcNow" in ''|*[!0123456789]*) tcNow="$( date +%s )" ;; esac
 	AgentsToolsCommsCacheSlackDir "$1" "${4:-false}" "$tcChannel" "$tcTs" || return 1
 	tcDir="$agentsCommsCacheDir"
 	## A WAIT'S READ IS CACHE ONLY (MDAT_COMMS_CACHE_ONLY=true) on a team rig: the comms thread pulls what is of interest, so this serves
@@ -355,7 +355,7 @@ AgentsToolsCommsCachePostAppend(){ ## cache folder, month, first field, member, 
 AgentsToolsCommsCachePostLink(){ ## cache folder, member, local id, the post's own epoch, the ts, the text (optional)
 	local linkMonth linkAt="${4:-}"
 	case "$5" in [0-9][0-9]*.[0-9][0-9][0-9][0-9][0-9][0-9]) ;; *) return 1 ;; esac
-	case "$linkAt" in ''|*[!0-9]*|*.*) linkAt="$( date +%s )" ;; esac
+	case "$linkAt" in ''|*[!0123456789]*|*.*) linkAt="$( date +%s )" ;; esac
 	linkMonth="$( LC_ALL=C awk -v t="${5%%.*}" "$agentsCommsMonthAwk"' BEGIN { print monthOf(t + 0) ; }' )" || return 1
 	AgentsToolsCommsCachePostAppend "$1" "$linkMonth" "$5" "$2" "$3" "${6:-}"
 }
@@ -373,7 +373,7 @@ AgentsToolsCommsCachePush(){ ## cache folder, now, most (optional; 0 or none: no
 	[ -f "$pushDir/outbox.pushing.txt" ] || [ -s "$pushDir/outbox.messages.txt" ] || [ -s "$pushDir/.fold.txt" ] || return 0
 	if ! ( set -o noclobber ; printf '%s\n' "$pushNow" > "$pushDir/.pushlock.txt" ) 2> /dev/null ; then
 		{ read -r pushLock < "$pushDir/.pushlock.txt" ; } 2> /dev/null || pushLock=0
-		case "$pushLock" in ''|*[!0-9]*) pushLock=0 ;; esac
+		case "$pushLock" in ''|*[!0123456789]*) pushLock=0 ;; esac
 		[ $(( pushNow - pushLock )) -ge 120 ] || return 0
 		rm -f "$pushDir/.pushlock.txt"
 		( set -o noclobber ; printf '%s\n' "$pushNow" > "$pushDir/.pushlock.txt" ) 2> /dev/null || return 0
@@ -415,7 +415,7 @@ AgentsToolsCommsCachePush(){ ## cache folder, now, most (optional; 0 or none: no
 		while IFS=$'\t' read -r pushSession pushBlock pushMember pushIdentity pushMethod pushPayload ; do
 			pushNo=$(( pushNo + 1 ))
 			[ "$pushNo" -gt "$pushSent" ] || continue
-			case "$pushBlock" in ''|*[!0-9]*) pushSent="$pushNo" ; continue ;; esac
+			case "$pushBlock" in ''|*[!0123456789]*) pushSent="$pushNo" ; continue ;; esac
 			## The reason a caller kept in front of the payload, where it kept one, and the local id of an own post (S1 item 11).
 			## A record of an older release has neither.
 			pushWhy="" pushLocal=""
@@ -447,7 +447,7 @@ AgentsToolsCommsCachePush(){ ## cache folder, now, most (optional; 0 or none: no
 				pushPauseDir="${MMDAPP:+$MMDAPP/.local/agents/comms}"
 				pushPauseUntil=""
 				[ -z "$pushPauseDir" ] || { IFS= read -r pushPauseUntil < "$pushPauseDir/pause" ; } 2> /dev/null
-				case "$pushPauseUntil" in ''|*[!0-9]*) pushPauseUntil="" ;; esac
+				case "$pushPauseUntil" in ''|*[!0123456789]*) pushPauseUntil="" ;; esac
 				[ -z "$pushPauseUntil" ] || [ "$pushPauseUntil" -le "$pushNow" ] || pushRetry="$pushPauseUntil"
 				printf '%s %s %s\n' "$pushSent" "$pushRetry" "$pushTries" > "$pushDir/.push.txt"
 				break
@@ -530,7 +530,7 @@ AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one cal
 	local watchMarks="$MMDAPP/.local/cache/comms/.interest" watchService watchEntry watchEntryMark watchMark watchName watchDir watchHow watchTarget watchMember watchBot watchFloor watchQuiet watchBase watchMarkAt watchMarkTtl watchTtl="${MDAT_SLACK_THREAD_CACHE_SECONDS:-15}"
 	local watchMost="${2:-0}" watchDone=0 watchAll=() watchStart=0 watchStep=0 watchLast="" watchCursor="" watchFailed="" watchFailedAt=""
 	case "$watchMost" in ''|*[!0123456789]*) watchMost=0 ;; esac
-	case "$watchTtl" in ''|*[!0-9]*) watchTtl=15 ;; esac
+	case "$watchTtl" in ''|*[!0123456789]*) watchTtl=15 ;; esac
 	## THE SWEEP (S1.12 stage 3), in item 12's order: the due channel sources are ingested, then the transfer hands over what the ingest
 	## wrote. It stands before the marks' own guard, because a rig with no mark still owes its sources their ingest.
 	type AgentsCommsSweepPass > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngestPass.include"
@@ -568,6 +568,7 @@ AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one cal
 		[ "${watchAll[$watchStep]##*/}" != "$watchCursor" ] || { watchStart=$(( watchStep + 1 )) ; break ; }
 		watchStep=$(( watchStep + 1 ))
 	done
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	for (( watchStep = 0 ; watchStep < ${#watchAll[@]} ; watchStep++ )) ; do
 		watchMark="${watchAll[$(( ( watchStart + watchStep ) % ${#watchAll[@]} ))]}"
 		[ -f "$watchMark" ] || continue
@@ -576,13 +577,13 @@ AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one cal
 		## Each channel from the TTL its readers read it at, kept in its mark; the default where the mark names none.
 		watchBase="$watchTtl" watchMarkTtl="" watchMarkAt=""
 		{ read -r watchMarkAt watchMarkTtl < "$watchMark" ; } 2> /dev/null || { watchMarkAt="" ; watchMarkTtl="" ; }
-		case "$watchMarkAt" in ''|*[!0-9]*) continue ;; esac
+		case "$watchMarkAt" in ''|*[!0123456789]*) continue ;; esac
 		[ $(( $1 - watchMarkAt )) -lt 3660 ] || continue
 		watchDir="$MMDAPP/.local/cache/comms/${watchName%%-*}/$watchName"
 		## A PULL THAT FAILED IS NOT TRIED AGAIN FOR AN HOUR (`.pull.failed`): a thread of more than 999 replies fails every read the same way, after hundreds of requests, and the one reader
 		## spent its life on it while every other channel waited. A reader waiting by the folder is let go, with what the cache holds.
 		if [ -f "$watchDir/.pull.failed" ] ; then
-			watchFailedAt="$( LC_ALL=C stat -f '%m' "$watchDir/.pull.failed" 2> /dev/null || LC_ALL=C stat -c '%Y' "$watchDir/.pull.failed" 2> /dev/null )" || watchFailedAt=0
+			AgentsToolsFileMtimeInto watchFailedAt "$watchDir/.pull.failed" || watchFailedAt=0
 			case "$watchFailedAt" in ''|*[!0123456789]*) watchFailedAt=0 ;; esac
 			if [ $(( $1 - watchFailedAt )) -lt 3600 ] ; then
 				[ ! -f "$watchDir/.want" ] || { rm -f "$watchDir/.want" 2> /dev/null ; AgentsToolsCommsCacheSayReady "$watchDir" ; }
@@ -600,12 +601,12 @@ AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one cal
 			IFS= read -r agentsCommsCacheRecipe < "$watchDir/.want" 2> /dev/null || continue
 			agentsCommsCacheAt=0 agentsCommsCacheFrom="" agentsCommsCacheNewest=""
 		fi
-		case "$watchMarkTtl" in ''|*[!0-9]*|0) ;; *) watchBase="$watchMarkTtl" ;; esac
+		case "$watchMarkTtl" in ''|*[!0123456789]*|0) ;; *) watchBase="$watchMarkTtl" ;; esac
 		## The puller's own clock (): a channel quiet since its newest message is pulled ever more rarely, to
 
 		## nineteen times the TTL at two hundred and ten times it, so a reader that needs it sooner pulls it itself.
 		watchQuiet="${agentsCommsCacheNewest%%.*}"
-		case "$watchQuiet" in ''|*[!0-9]*) watchQuiet="$1" ;; esac
+		case "$watchQuiet" in ''|*[!0123456789]*) watchQuiet="$1" ;; esac
 		watchQuiet=$(( $1 - watchQuiet ))
 		[ "$watchQuiet" -ge 0 ] || watchQuiet=0
 		[ "$watchQuiet" -le $(( watchBase * 210 )) ] || watchQuiet=$(( watchBase * 210 ))
@@ -787,8 +788,8 @@ AgentsToolsCommsCacheMerge(){ ## cache folder, fresh read, covered from (ts), no
 	mergeNewest="$( LC_ALL=C sort -t "$tab" -k2,2n "$mergeRecs" | LC_ALL=C tail -1 | LC_ALL=C cut -f2 )"
 	rm -f "$mergeRecs"
 	AgentsToolsCommsCacheState "$1" || :
-	case "${agentsCommsCacheFrom%%.*}" in ''|*[!0-9]*) ;; *) [ "${agentsCommsCacheFrom%%.*}" -ge "${mergeFrom%%.*}" ] || mergeFrom="$agentsCommsCacheFrom" ;; esac
-	case "${agentsCommsCacheNewest%%.*}" in ''|*[!0-9]*) ;; *) [ -n "$mergeNewest" ] && [ "${mergeNewest%%.*}" -ge "${agentsCommsCacheNewest%%.*}" ] || mergeNewest="$agentsCommsCacheNewest" ;; esac
+	case "${agentsCommsCacheFrom%%.*}" in ''|*[!0123456789]*) ;; *) [ "${agentsCommsCacheFrom%%.*}" -ge "${mergeFrom%%.*}" ] || mergeFrom="$agentsCommsCacheFrom" ;; esac
+	case "${agentsCommsCacheNewest%%.*}" in ''|*[!0123456789]*) ;; *) [ -n "$mergeNewest" ] && [ "${mergeNewest%%.*}" -ge "${agentsCommsCacheNewest%%.*}" ] || mergeNewest="$agentsCommsCacheNewest" ;; esac
 	[ -n "$mergeNewest" ] || mergeNewest="$mergeFrom"
 	[ -n "$mergeHead" ] || mergeHead="$agentsCommsCacheHead"
 	mergeStateTmp="$( mktemp "$1/.state.txt.XXXXXX" )" || return 1
@@ -809,10 +810,10 @@ AgentsToolsCommsCacheSearchServe(){ ## signature, ttl (optional; the state's own
 	local serveDir="$MMDAPP/.local/cache/comms/search/search-$1" serveAt="" serveTtl="" serveNow
 	[ -f "$serveDir/answer.txt" ] || return 1
 	{ read -r serveAt serveTtl < "$serveDir/.state.txt" ; } 2> /dev/null || return 1
-	case "$serveAt" in ''|*[!0-9]*) return 1 ;; esac
+	case "$serveAt" in ''|*[!0123456789]*) return 1 ;; esac
 	[ -n "${2:-}" ] || [ -n "$serveTtl" ] || return 1
 	[ -z "${2:-}" ] || serveTtl="$2"
-	case "$serveTtl" in ''|*[!0-9]*) return 1 ;; esac
+	case "$serveTtl" in ''|*[!0123456789]*) return 1 ;; esac
 	serveNow="$( date +%s )"
 	[ "$serveTtl" -gt 0 ] || return 1
 	[ $(( serveNow - serveAt )) -lt "$serveTtl" ] || return 1

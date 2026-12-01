@@ -19,8 +19,7 @@ agentsWaitTickSeconds=10
 agentsWaitIdleSeconds="${MDAT_WAIT_IDLE_SECONDS:-30}"
 ## Kinds whose rendering holds arrivals only start from an empty baseline, so an arrival already there returns at once.
 agentsWaitKindEmptyBaseline="ask replies chat scan tagged dms mentions inbox inquiries"
-## The kinds of THE FLOOR every wait holds, the session's own replies and chat: delivered ahead of every other source of a return.
-## The rest of a floor is its routine's `wait-sources:` (AgentsTools.MemberWaitSources.include).
+## The kinds of the floor every wait holds, the session's own replies and chat: delivered ahead of every other source of a return.
 agentsWaitKindFloor="replies chat"
 ## Kinds whose rendering is a list of arrivals from a floor, so an item taken away is no arrival.
 agentsWaitKindArrivalsOnly="inbox inquiries"
@@ -36,7 +35,7 @@ AgentsWaitProbedFlush(){
 	for flushSource in $waitSources ; do
 		flushIndex=$(( flushIndex + 1 ))
 		case "${flushSource%%:*}" in tagged|scan|mentions|dms|slack) ;; *) continue ;; esac
-		case "${waitProbedAt[$flushIndex]:-}" in ''|*[!0-9]*) continue ;; esac
+		case "${waitProbedAt[$flushIndex]:-}" in ''|*[!0123456789]*) continue ;; esac
 		flushKeep="$flushKeep[$flushSource]"
 		flushLines="$flushLines$flushSource"$'\t'"${waitProbedAt[$flushIndex]}"$'\n'
 	done
@@ -265,14 +264,14 @@ AgentsWaitNewestActivity(){ ## call start (epoch), session id, sources, floors u
 	local actChannel actThread actQts actFollow actRecord
 	for actOne in $4 ; do
 		actOne="${actOne##*=}" ; actOne="${actOne%%.*}"
-		case "$actOne" in ''|*[!0-9]*) continue ;; esac
+		case "$actOne" in ''|*[!0123456789]*) continue ;; esac
 		[ "$actOne" -le "$actBest" ] || { actBest="$actOne" ; actWhat="floor" ; }
 	done
 	if [ -n "$2" ] && AgentsOwnPostsHas "$2" ; then
 		actOwn="$( AgentsOwnPostsLast "$2" )"
 		## The record's first line is its latest post, and its first two words are the thread and the ts.
 		actOwnWhere="${actOwn%% *}" ; actOwnTs="${actOwn#* }" ; actOwnTs="${actOwnTs%% *}" ; actOwnTs="${actOwnTs%%.*}"
-		case "$actOwnTs" in ''|*[!0-9]*) actOwnTs="" ;; esac
+		case "$actOwnTs" in ''|*[!0123456789]*) actOwnTs="" ;; esac
 	fi
 	for actSource in $3 ; do
 		## Here and below, a slack source's shape is read past a client: marker.
@@ -298,7 +297,7 @@ AgentsWaitNewestActivity(){ ## call start (epoch), session id, sources, floors u
 				[ "$actChannel:$actThread" != "$actOwnWhere" ] || actOwnSeen=1
 				for actOne in "$actQts" "$actFollow" ; do
 					actOne="${actOne%%.*}"
-					case "$actOne" in ''|*[!0-9]*) continue ;; esac
+					case "$actOne" in ''|*[!0123456789]*) continue ;; esac
 					[ "$actOne" -le "$actBest" ] || { actBest="$actOne" ; actWhat="question" ; }
 				done
 			;;
@@ -364,7 +363,8 @@ AgentsWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <start>` for
 		' "$sweepDir/owner" 2>/dev/null )" || sweepOwner=""
 		[ ! -f "$sweepDir/kept" ] || sweepOwner=""
 		if [ -z "$sweepOwner" ] ; then
-			sweepAged="$( stat -c %Y "$sweepDir" 2>/dev/null || stat -f %m "$sweepDir" 2>/dev/null )" || sweepAged=""
+			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+			AgentsToolsFileMtimeInto sweepAged "$sweepDir" || sweepAged=""
 			case "$sweepAged" in ''|*[!0123456789]*) continue ;; esac
 			[ $(( sweepNow - sweepAged )) -lt 86400 ] || rm -rf "$MMDAPP/.local/temp/mdat-member-wait.$1.${sweepDir##*.}" 2> /dev/null || :
 			continue
@@ -518,7 +518,7 @@ case "$1" in
 						sourceTail="${sourceSpec##*#}" ; sourceSpec="${sourceSpec%'#'*}"
 						case "$sourceTail" in
 							short|full) sourceMode="$sourceTail" ;;
-							ttl=[1-9]*) case "${sourceTail#ttl=}" in *[!0-9]*) sourceTail="" ;; *) sourceTtl="${sourceTail#ttl=}" ;; esac ;;
+							ttl=[1-9]*) case "${sourceTail#ttl=}" in *[!0123456789]*) sourceTail="" ;; *) sourceTtl="${sourceTail#ttl=}" ;; esac ;;
 							*) sourceTail="" ;;
 						esac
 						if [ -z "$sourceTail" ] ; then
@@ -534,7 +534,7 @@ case "$1" in
 				;;
 				--wait-source-ttl)
 					case "${2:-}" in
-						''|*[!0-9]*|0)
+						''|*[!0123456789]*|0)
 							echo "WAIT-RESULT: ERROR"
 							echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source-ttl: whole seconds above zero, the TTL of the --wait-source after it" >&2
 							set +e ; return 1

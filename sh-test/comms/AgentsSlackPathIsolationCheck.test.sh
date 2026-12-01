@@ -26,7 +26,7 @@
 ## was not sourced" and section 3 fails on 3173 lines parsed where the router limit is 120; section 5 fails on the first search
 ## (status 127, the arm calls AgentsToolsCommsSlackSearchAnswer before the router file has defined it, and AgentsToolsCommsCacheSearchSignature
 ## is never loaded); sections 4 and 6 pass on it.
-## Offline: a Slack-shaped fake curl is first on PATH, and every workspace is a folder of the rig's own under $MMDAPP/.local/temp.
+## Offline: a Slack-shaped fake curl is first on PATH, and every workspace is a folder of the rig's own, in a rigTempDir folder (under .local/agents/scratch/sh-test).
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:=$MMDAPP/.local}"
@@ -66,8 +66,8 @@ rigPackage="$MDLT_ORIGIN/$rigPackageRel"
 [ -f "$rigPackage/sh-lib/slack/$rigRouter" ] || rigRefuse "no router at the origin: $rigPackage/sh-lib/slack/$rigRouter"
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so a stub would have no member to act as"
 
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsSlackPathIsolationCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsSlackPathIsolationCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap '[ -n "${RIG_KEEP:-}" ] && echo "kept: $rigTmp" || { chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp" ; }' EXIT
 

@@ -15,8 +15,8 @@
 ## A DISMISSED sent with SendMessage and address_to dismisses the member it names and nobody
 ## else, read by the one dismissal rule the Wait uses, and no text inside a message body
 ## dismisses anybody. Offline: the Slack-shaped fake curl is first on PATH, model CLIs on
-## PATH only log, the skillset is a fixture, and each scenario has its own workspace under
-## the workspace's .local/temp.
+## PATH only log, the skillset is a fixture, and each scenario has its own workspace in
+## a rigTempDir folder (under .local/agents/scratch/sh-test).
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -35,7 +35,8 @@ rigRefuse(){
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -f "$rigContacts" ] || rigRefuse "the contacts tool is not at the origin this workspace resolves: $rigContacts"
-rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsPostAddresseeCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsPostAddresseeCheck )" || exit 1
 ## The parent's run, alive by the one rule a run is alive by: a stand-in whose own --session-id is
 ## the parent's id, ended with the rig, through the one way a check signals what it kept
 ## (sh-test/check-fixtures/rig-processes.include.sh). A route to a session goes to a member that runs there.

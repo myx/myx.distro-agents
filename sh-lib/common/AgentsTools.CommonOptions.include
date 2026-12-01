@@ -76,7 +76,7 @@ AgentsToolsCommonWorkspaceKnown(){ ## absolute path
 	while IFS= read -r knownRoot ; do
 		[ -n "$knownRoot" ] || continue
 		[ "$knownRoot" != "$1" ] || return 0
-	done <<< "$( LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" rig 2> /dev/null )"
+	done <<< "$( LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" with-rig 2> /dev/null )"
 	return 1
 }
 

@@ -15,7 +15,7 @@
 ## real reply reads as a message outside any thread, alike with the one that only ends with
 ## the words; take the one space out, and text starting with a mark reads as a reply.
 ## Offline: a Slack-shaped fake curl is first on PATH, and the operation runs in a workspace
-## under this check's temp tree, in $MMDAPP/.local/temp. Never the live team data.
+## under this check's temp tree, in a rigTempDir folder (under .local/agents/scratch/sh-test). Never the live team data.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -31,8 +31,8 @@ rigRefuse(){
 [ -x "$rigTools" ] || rigRefuse "dispatcher not found at the origin this workspace resolves: $rigTools"
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the operation would have no member to search as"
 
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsSlackSearchFormCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsSlackSearchFormCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
 

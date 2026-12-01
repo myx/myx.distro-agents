@@ -12,11 +12,11 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigInclude" ] || rigRefuse "the grants include is not in the package: $rigInclude"
+rigInclude="$( LC_ALL=C grep -l -E '^AgentsToolsGrantsMemberRows\(\)[{]' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
+case "$rigInclude" in ''|*$'\n'*) rigRefuse "AgentsToolsGrantsMemberRows is defined in no one include of sh-lib/*/: ${rigInclude:-none}" ;; esac
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsGrantsMemberRowsSliceCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT

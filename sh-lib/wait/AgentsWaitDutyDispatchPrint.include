@@ -5,12 +5,19 @@
 ## dispatcher's store schedule/duty-dispatch/<memberName> is not empty. A dispatch still open after MDAT_DUTY_DISPATCH_STALE_SECONDS
 ## (3600) is printed, oldest first, and marked shown, so it is shown once.
 local printStore="$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" printAfter="${MDAT_DUTY_DISPATCH_STALE_SECONDS:-3600}" printBlock=""
-case "$printAfter" in ''|*[!0-9]*) printAfter=3600 ;; esac
+case "$printAfter" in ''|*[!0123456789]*) printAfter=3600 ;; esac
 printBlock="$( LC_ALL=C sort -n "$printStore" 2> /dev/null | LC_ALL=C awk -F'\t' -v now="$waitEnd" -v after="$printAfter" '
-	$5 == "open" && now - $1 >= after { staleCount++ ; staleLines = staleLines sprintf( "- %dm %s %s: %s\n", ( now - $1 ) / 60, $3, $2, $4 ) }
-	END { if ( staleCount ) printf "UNANSWERED DUTY DISPATCHES: %d, shown this once; each reply is awaited in the thread shown\n%s", staleCount, staleLines }' )"
+	$5 == "open" && now - $1 >= after { staleCount++ ; staleLines = staleLines sprintf( "- %dm %s %s: %s\n", ( now - $1 ) / 60, $3, $2, $4 ) ; }
+	END { if ( staleCount ) printf "UNANSWERED DUTY DISPATCHES: %d, shown this once; each reply is awaited in the thread shown\n%s", staleCount, staleLines ; }' )"
 if [ -n "$printBlock" ] ; then
-	LC_ALL=C awk -F'\t' -v OFS='\t' -v now="$waitEnd" -v after="$printAfter" '$5 == "open" && now - $1 >= after { $5 = "shown " now } { print }' "$printStore" > "$printStore.tmp" \
-		&& mv -f "$printStore.tmp" "$printStore" || rm -f "$printStore.tmp"
+	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	## The store's one lock, shared with --send-duty-dispatch, is held from the read to the rename.
+	if AgentsToolsLocalLockTake "duty-dispatch-$memberName" 5 "the duty dispatches of $memberName" ; then
+		LC_ALL=C awk -F'\t' -v OFS='\t' -v now="$waitEnd" -v after="$printAfter" '$5 == "open" && now - $1 >= after { $5 = "shown " now ; } { print ; }' "$printStore" > "$printStore.tmp" \
+			&& mv -f "$printStore.tmp" "$printStore" || rm -f "$printStore.tmp"
+		AgentsToolsLocalLockGive "$agentsLocalLockPath"
+	else
+		echo "⛔ ERROR: the duty dispatches of $memberName stayed locked, so the ones shown here are not marked shown and come again" >&2
+	fi
 	printf '%s' "$printBlock"
 fi

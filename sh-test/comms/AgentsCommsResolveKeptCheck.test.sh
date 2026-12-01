@@ -22,8 +22,8 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 ))
 	fi
 }
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsCommsResolveKeptCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsCommsResolveKeptCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 MMDAPP="$rigTmp/ws"
 mkdir -p "$MMDAPP/.local/cache/comms/slack" || exit 1

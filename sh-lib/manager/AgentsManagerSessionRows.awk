@@ -15,7 +15,7 @@
 ## each session whose control thread left a pid file or a lock, as it was measured for this
 ## call (AgentsToolsManagerSessionControls): a session with no line there has none. The
 ## tokens of each run are taken from the store's facts, by the one reading the read of a
-## session has too (tokensOfRun, AgentsManagerSessionTokens.awk, loaded with -f before this file),
+## session has too (tokensTakeRun, AgentsManagerSessionTokens.awk, loaded with -f before this file),
 ## and so are the usage-limit flag of a run and the chapter of a session. The
 ## minutes of a date are dateMinutes of AgentsManagerDateMinutes.awk, loaded with -f before this file too.
 ##
@@ -28,10 +28,10 @@
 ## session, and reads `-` there; one of nineteen carries the refused count too (sketch 3.6).
 ## The state its control thread stored for a session stands at the end of its row beside the
 ## state derived here, each as it is: where the two differ, neither is changed.
-## THE TOKENS OF A SESSION are the last field but one of its row, one number: the four figures
-## of each of its runs, in, cache read, cache write and out, all added. A run whose figures
+## THE TOKENS OF A SESSION are the last field but one of its row, one number: the four figures,
+## in, cache read, cache write and out, of the session's own id and of each of its runs' ids, each id once, all added. A run whose figures
 ## are not known is left out, and the number then ends with `+`: it is not the whole. `-` where
-## no run of the session has known figures. A spawn id that two records carry is one run.
+## no id of the session has known figures. A spawn id that two records carry is one run.
 ## THE USAGE-LIMIT FLAG of a session, the third-last field of its row, is the one wording
 ## the run's own store keeps when the provider refused it for its API usage limit -- that it
 ## stopped on the provider usage limit and the date it reopens (usageLimitOfRun, one more
@@ -167,11 +167,10 @@ NF != 16 && NF != 18 && NF != 19 { next ; }
 	## the asking id its row carries, the session's own id or the id of one of its runs.
 	if (($2 != "-" && ($2 in openAsker)) || ($8 != "-" && ($8 in openAsker))) sessionAsked[sessionKey] = 1 ;
 	sessionRuns[sessionKey]++ ;
-	## The tokens of the run, added to those of its session; a run with no known figures is counted apart.
+	## The tokens of the run, in the sum of its session with the session's own; a run with no known figures is counted apart.
 	if (!( ( sessionKey, $8 ) in tokenTaken )) {
 		if ($8 != "-") tokenTaken[sessionKey, $8] = 1 ;
-		if (tokensOfRun($8, tokenWords)) { sessionTokens[sessionKey] += tokenWords[1] + tokenWords[2] + tokenWords[3] + tokenWords[4] ; sessionTokenRuns[sessionKey]++ ; }
-		else sessionTokenUnknown[sessionKey]++ ;
+		if (!tokensTakeRun(sessionKey, $8, $2)) sessionTokenUnknown[sessionKey]++ ;
 	}
 	## A run stopped on the provider's usage limit flags its session, with the date it reopens:
 	## the last of its runs that says so wins, since a later refusal is the one that still holds.
@@ -230,7 +229,7 @@ END {
 		## Then, at the end of the row, what its control thread stored and whether that thread lives;
 		## its tokens; the usage-limit flag of its runs, `-` where none was refused; its refused count, its chapter, and, last, its phase.
 		print sessionStart[sessionKey], sessionAt, 0, 0, 0, "session", sessionKey, sessionName[sessionKey], sessionState[sessionKey], ( sessionStart[sessionKey] < 0 ? "-" : sessionStartText[sessionKey] ), ( ( sessionState[sessionKey] == "finished" || sessionState[sessionKey] == "failed" ) && sessionEnd[sessionKey] >= 0 ? sessionEndText[sessionKey] : "-" ), sessionRuns[sessionKey], stateTally, sessionStored[sessionKey], sessionStoredAt[sessionKey], ( ( sessionKey in sessionById ) && ( sessionKey in controlOf ) ? controlOf[sessionKey] : "none" ), \
-			( ( sessionKey in sessionTokenRuns ) ? tokensFigure(sessionTokens[sessionKey]) ( ( sessionKey in sessionTokenUnknown ) ? "+" : "" ) : "-" ), \
+			( ( sessionKey in tokensIdSummed ) ? tokensFigure(tokensIdSum[sessionKey, 1] + tokensIdSum[sessionKey, 2] + tokensIdSum[sessionKey, 3] + tokensIdSum[sessionKey, 4]) ( ( sessionKey in sessionTokenUnknown ) ? "+" : "" ) : "-" ), \
 			( ( sessionKey in sessionUsageLimit ) ? sessionUsageLimit[sessionKey] : "-" ), \
 			( ( sessionKey in sessionRefused ) && sessionRefused[sessionKey] > 0 ? sessionRefused[sessionKey] : "-" ), \
 			( ( sessionKey in sessionById ) ? chapterOfSession(sessionKey) : "-" ), sessionPhase[sessionKey] ;

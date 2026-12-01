@@ -18,7 +18,7 @@ agentsWaitDmsRosterSeconds=300
 
 AgentsWaitProbeDms(){
 	local probeMember="$1" probeTarget="$2" probeFloor="$3" probeOut="$4" probeKey="" probePointer="" probeRoster="" probeRosterFile="" probeLine probeConv probeKind probeIdentity probeParty probeIdentArg
-	local probeParts=0 probeFailed=0 probeSeenConvs="" probeNow probeClientConvs="" probeClientConv probeRosterRc=0 probeText="" probeLatest=""
+	local probeParts=0 probeFailed=0 probeSeenConvs="" probeNow probeClientConvs="" probeClientConv probeRosterRc=0 probeText="" probeLatest="" probeRosterAt=0
 	[ "$probeTarget" = "$probeMember" ] || return 2
 	type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 2
 	probeKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
@@ -49,7 +49,8 @@ AgentsWaitProbeDms(){
 		;;
 		*)
 			## The roster, kept for its time in the session: a list of conversations changes far more rarely than they are read.
-			if [ -n "$probeRosterFile" ] && [ -s "$probeRosterFile" ] && [ $(( probeNow - $( LC_ALL=C stat -f %m "$probeRosterFile" 2> /dev/null || stat -c %Y "$probeRosterFile" 2> /dev/null || echo 0 ) )) -lt "$agentsWaitDmsRosterSeconds" ] ; then
+			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+			if [ -n "$probeRosterFile" ] && [ -s "$probeRosterFile" ] && { AgentsToolsFileMtimeInto probeRosterAt "$probeRosterFile" || probeRosterAt=0 ; } && [ $(( probeNow - probeRosterAt )) -lt "$agentsWaitDmsRosterSeconds" ] ; then
 				## The kept roster is read by the shell, no process (call-path audit row 15); the trailing newlines go as a command substitution took them.
 				probeRoster="" ; IFS= read -r -d '' probeRoster < "$probeRosterFile" 2> /dev/null || :
 				while [ "${probeRoster%$'\n'}" != "$probeRoster" ] ; do probeRoster="${probeRoster%$'\n'}" ; done

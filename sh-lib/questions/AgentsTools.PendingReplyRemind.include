@@ -301,7 +301,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 			fForward="none"
 		fi
 		## A wait's run leaves an ask whose send failed in the last half hour to a later run.
-		case "$fFailedAt" in ''|*[!0-9]*) fFailedAt=0 ;; esac
+		case "$fFailedAt" in ''|*[!0123456789]*) fFailedAt=0 ;; esac
 		[ -z "$remindOnly" ] || [ "$(( remindNow - fFailedAt ))" -ge 1800 ] || continue
 		remindEpoch="${fQts%%.*}"
 		if [ -z "$fChannel" ] || [ -z "$fTts" ] || [ -z "$fOwner" ] || [ -z "$fAddr" ] ; then
@@ -309,12 +309,12 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 			remindSkipped=$(( remindSkipped + 1 )) ; continue
 		fi
 		case "$remindEpoch" in
-			''|*[!0-9]*)
+			''|*[!0123456789]*)
 				printf 'SKIPPED %s | the record has no question ts to time a reminder from\n' "$remindId"
 				remindSkipped=$(( remindSkipped + 1 )) ; continue
 			;;
 		esac
-		case "$fCount" in ''|*[!0-9]*) fCount=0 ;; esac
+		case "$fCount" in ''|*[!0123456789]*) fCount=0 ;; esac
 		remindAge=$(( remindNow - remindEpoch ))
 		remindStages=""
 		## ONE NUDGE, THEN NO REPEAT (the team rule dormancy-nudge-once-then-escalate: a quiet party gets one nudge restating the open matter,

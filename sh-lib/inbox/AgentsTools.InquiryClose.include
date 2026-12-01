@@ -88,7 +88,7 @@ AgentsToolsInquiryNamedIn(){ ## file, inquiry name without .md
 			next
 		}
 		{ if ( hit( $0 ) ) { found = 1 ; exit ; } }
-		END { exit ( found ? 0 : 1 ) }
+		END { exit ( found ? 0 : 1 ) ; }
 	' "$1" 2> /dev/null
 }
 

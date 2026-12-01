@@ -237,7 +237,7 @@ The six built-in send targets are `magic-team`, `human-owner`, `event-track`, `e
 - The ask leads its own message, without the work that produced it. A one-line question inside a screen of status has not been asked.
 - A report never carries an ask. A question for him is asked with an ask tool, alone in its own message.
 - A question to the human-owner offers the likely answers as options where they can be guessed, with room for his own words.
-- An ask whose every option goes against a ruling on record is the wrong ask. Read the plan the work serves for the way it names, and take that way.
+- An ask is wrong where any option of it goes against a rule or a ruling on record. A breach of a rule on record is a defect to fix, never a choice to offer. Read the plan the work serves for the way it names, and take that way.
 - One topic per message. Two or more distinct points become a list. A message that bundles unrelated topics is the fault, not a shape to be tested for.
 - In a live exchange, one question per message.
 - An ask that will not state itself briefly identifies a choice not yet found. The work owed is finding it.

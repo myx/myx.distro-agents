@@ -13,7 +13,7 @@
 
 AgentsToolsProcessedRetentionRun(){
 	local retentionRoot="${MDAT_DATA_ROOT:-${MMDAPP:-.}/.local/agents/team-data-root}" retentionDays="${MDAT_PROCESSED_RETENTION_DAYS:-30}"
-	local retentionNow retentionCutoff retentionRefs retentionFile retentionName retentionNameBase retentionRemoved=0 retentionStore
+	local retentionNow retentionCutoff retentionRefs retentionFile retentionName retentionNameBase retentionRemoved=0 retentionStore retentionAt
 	case "$retentionDays" in ''|*[!0123456789]*|0) retentionDays=30 ;; esac
 	retentionNow="$( date +%s )" || return 0
 	retentionCutoff=$(( retentionNow - retentionDays * 86400 ))
@@ -26,13 +26,14 @@ AgentsToolsProcessedRetentionRun(){
 			"$retentionRoot"/board/blocked "$retentionRoot"/board/parked \
 			"$retentionRoot"/inboxes/*/incoming "$retentionRoot"/vault 2> /dev/null
 	} | LC_ALL=C sort -u > "$retentionRefs"
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	for retentionStore in "$retentionRoot"/board/processed "$retentionRoot"/inboxes/*/processed ; do
 		[ -d "$retentionStore" ] || continue
 		for retentionFile in "$retentionStore"/*.md ; do
 			[ -f "$retentionFile" ] || continue
 			retentionName="${retentionFile##*/}"
 			LC_ALL=C grep -qxF -- "$retentionName" "$retentionRefs" && continue
-			{ [ "$( stat -f %m "$retentionFile" 2> /dev/null || stat -c %Y "$retentionFile" 2> /dev/null )" -le "$retentionCutoff" ] ; } 2> /dev/null || continue
+			{ AgentsToolsFileMtimeInto retentionAt "$retentionFile" && [ "$retentionAt" -le "$retentionCutoff" ] ; } || continue
 			rm -f "$retentionFile" 2> /dev/null && retentionRemoved=$(( retentionRemoved + 1 ))
 		done
 	done

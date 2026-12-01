@@ -256,7 +256,7 @@ AgentsHarnessContextToolMeta(){ ## tool name, call id, result, preset outcome
 	## MACHINERY TIME (the owner's pace ruling): what the tooling spent around the call, which is the call's whole time less what the
 	## call itself ran -- the Bash child's run (AgentsHarnessToolsBash sets harnessToolRunMs around its wait), the Wait's own waiting
 	## (AgentsHarnessWait sets it from the seconds waited). A tool that sets nothing is all machinery. The pace gate reads mach_ms.
-	case "${harnessToolRunMs:-}" in ''|*[!0-9]*) metaMach="$metaDur" ;; *) metaMach=$(( metaDur - harnessToolRunMs )) ; [ "$metaMach" -ge 0 ] || metaMach=0 ;; esac
+	case "${harnessToolRunMs:-}" in ''|*[!0123456789]*) metaMach="$metaDur" ;; *) metaMach=$(( metaDur - harnessToolRunMs )) ; [ "$metaMach" -ge 0 ] || metaMach=0 ;; esac
 	harnessToolRunMs=""
 	AgentsTranscriptOutcomeOfInto metaOutcome "$3" "$4"
 	AgentsHarnessContextEscapeInto metaTool "$1" ; AgentsHarnessContextEscapeInto metaId "$2"

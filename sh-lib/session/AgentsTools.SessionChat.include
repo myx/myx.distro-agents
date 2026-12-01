@@ -104,7 +104,7 @@ AgentsToolsSessionChatMessagesToSince(){ ## member, since epoch, since ISO stamp
 	while IFS= read -r toStat ; do
 		case "${toStat%% *}" in ''|*[!0123456789]*) continue ;; esac
 		[ "${toStat%% *}" -lt "$2" ] || toChats+=( "${toStat#* }" )
-	done <<< "$( stat -f '%m %N' "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/session.chat 2> /dev/null || stat -c '%Y %n' "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/session.chat 2> /dev/null )"
+	done <<< "$( case "$OSTYPE" in (linux*) stat -c '%Y %n' "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/session.chat 2> /dev/null ;; (*) stat -f '%m %N' "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/session.chat 2> /dev/null ;; esac )"
 	[ ${#toChats[@]} -gt 0 ] || return 0
 	LC_ALL=C awk -v since="$3" -v member="$1" '
 		FNR == 1 { chatSession = FILENAME ; sub( /\/[^\/]*$/, "", chatSession ) ; sub( /.*\//, "", chatSession ) ; }
@@ -692,7 +692,8 @@ AgentsToolsSessionChatImportDirect(){ ## session, conversation:thread, rendering
 		importHistory="$( date +%s )"
 		importMarker="${6:-${MDAT_SPAWN_LAUNCH_MARKER:-}}"
 		if [ -n "$importMarker" ] && [ -f "$importMarker" ] ; then
-			importStamp="$( stat -f %m "$importMarker" 2> /dev/null || stat -c %Y "$importMarker" 2> /dev/null )" || importStamp=""
+			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+			AgentsToolsFileMtimeInto importStamp "$importMarker" || importStamp=""
 			case "$importStamp" in ''|*[!0123456789]*) ;; *) importHistory="$importStamp" ;; esac
 		fi
 		## Written under the lock this function holds already, so it is not asked for again.

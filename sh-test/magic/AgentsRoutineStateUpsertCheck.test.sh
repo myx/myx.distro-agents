@@ -41,8 +41,8 @@ rigRefuse(){
 [ -f "$rigSession" ] || rigRefuse "ThisSession is not at the origin this workspace resolves: $rigSession"
 [ -f "$rigHelp" ] || rigRefuse "the help of the tool is not in the package: $rigHelp"
 command -v git > /dev/null 2>&1 || rigRefuse "no git on PATH, so no remote can be made"
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsRoutineStateUpsertCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsRoutineStateUpsertCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The team-data sync reaches myx.common's git helpers through $MYXROOT, which it resolves from PATH: the calls below run under env -i, so it is given here.
 rigMyxRoot="$( myx.common which lib/catMarkdown 2> /dev/null )" ; rigMyxRoot="${rigMyxRoot%/bin/lib/catMarkdown*}"

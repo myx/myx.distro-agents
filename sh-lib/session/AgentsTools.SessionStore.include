@@ -99,11 +99,12 @@ AgentsSessionLaunchWordInto(){ ## variable, session
 AgentsSessionLaunchEpochInto(){ ## variable, session, launch marker the run was given (may be empty)
 	local launchMark="" launchAt=""
 	printf -v "$1" '%s' ""
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	for launchMark in "${3:-}" "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/${2:-.}/launch" ; do
 		[ -n "$launchMark" ] && [ -f "$launchMark" ] || continue
-		launchAt="$( stat -f %m "$launchMark" 2> /dev/null || stat -c %Y "$launchMark" 2> /dev/null )" || launchAt=""
+		AgentsToolsFileMtimeInto launchAt "$launchMark" || launchAt=""
 		launchAt="${launchAt%%$'\n'*}"
-		case "$launchAt" in ''|*[!0-9]*) continue ;; esac
+		case "$launchAt" in ''|*[!0123456789]*) continue ;; esac
 		printf -v "$1" '%s' "$launchAt"
 		return 0
 	done
@@ -149,8 +150,7 @@ AgentsSessionRunRecordInto(){ ## variable, run id, workspace (default MMDAPP)
 	local recordOne="" recordWs="${3:-${MMDAPP:-/nonexistent}}" recordLine recordSaid recordPass
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	## THE RUN'S OWN FOLDER FIRST, every folder of the store only where it holds no record of the run: a `for` list is expanded whole
-	## before its first turn, so a glob beside the exact path read the whole store on every call.
+	## The run's own folder first, the whole store only where that holds no record: two passes, since a `for` list is expanded whole before its first turn.
 	for recordPass in own all ; do
 		if [ "$recordPass" = own ] ; then
 			set -- "$1" "$2" "${recordWs%/}/$agentsSpawnedStoreLeaf/$2/$2.spawn.md"
@@ -298,7 +298,8 @@ AgentsSessionRunActivityInto(){ ## word variable, run (may be empty)
 		*) return 0 ;;
 	esac
 	[ -f "$activityDir/wait/state" ] || { printf -v "$activityVar" '%s' "waiting" ; return 0 ; }
-	activityEnded="$( stat -f '%m' "$activityDir/wait/state" 2> /dev/null || stat -c '%Y' "$activityDir/wait/state" 2> /dev/null )" || activityEnded=""
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+	AgentsToolsFileMtimeInto activityEnded "$activityDir/wait/state" || activityEnded=""
 	## A wait/state that cannot be dated says nothing of a wait: working, as any run not known to wait.
 	case "$activityEnded" in ''|*[!0123456789]*) return 0 ;; esac
 	## The line's own time, `2026-10-12T23:15:19Z`, as seconds since 1970, by the calendar alone.
@@ -347,7 +348,8 @@ AgentsSessionLogEpochInto(){ ## variable, run, session (may be empty)
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	[ -f "$epochLog" ] || epochLog="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/${3:-}/session.log"
 	[ -f "$epochLog" ] || return 1
-	epochValue="$( stat -f %m "$epochLog" 2> /dev/null || stat -c %Y "$epochLog" 2> /dev/null )" || epochValue=""
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+	AgentsToolsFileMtimeInto epochValue "$epochLog" || epochValue=""
 	case "$epochValue" in ''|*[!0123456789]*) return 1 ;; esac
 	printf -v "$1" '%s' "$epochValue"
 }
@@ -362,7 +364,7 @@ AgentsSessionFeedLinesSince(){ ## since epoch, since ISO stamp
 		[ "${feedStat%% *}" -ge "$1" ] || continue
 		feedFeeds+=( "${feedStat#* }" ) ; feedDir="${feedStat#* }" ; feedDir="${feedDir%/*}"
 		for feedRoster in "$feedDir"/dms-roster.* ; do [ ! -e "$feedRoster" ] || { feedMembers="$feedMembers${feedDir##*/} ${feedRoster##*/dms-roster.}"$'\n' ; break ; } ; done
-	done <<< "$( stat -f '%m %N' "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf"/*/feed.posting 2> /dev/null || stat -c '%Y %n' "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf"/*/feed.posting 2> /dev/null )"
+	done <<< "$( case "$OSTYPE" in (linux*) stat -c '%Y %n' "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf"/*/feed.posting 2> /dev/null ;; (*) stat -f '%m %N' "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf"/*/feed.posting 2> /dev/null ;; esac )"
 	[ ${#feedFeeds[@]} -gt 0 ] || return 0
 	feedMembers="$feedMembers" LC_ALL=C awk -v since="$2" '
 		BEGIN { rosterCount = split( ENVIRON["feedMembers"], rosterLine, "\n" ) ; for ( at = 1 ; at <= rosterCount ; at++ ) { split( rosterLine[at], rosterPair, " " ) ; memberOf[rosterPair[1]] = rosterPair[2] ; } ; }

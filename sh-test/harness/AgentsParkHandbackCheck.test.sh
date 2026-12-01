@@ -19,8 +19,8 @@ rigRefuse(){
 [ -f "$rigHarness" ] || rigRefuse "the harness is not at the origin: $rigHarness"
 [ -f "$rigExec" ] || rigRefuse "the rig's process helper is missing: $rigExec"
 [ -f "$rigRoutine" ] || rigRefuse "the standalone routine is not in the package: $rigRoutine"
-mkdir -p "$MMDAPP/.local/temp"
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsParkHandbackCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsParkHandbackCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/skills/magic-team" "$rigTmp/skills/human-owner" "$rigTmp/skills/magic-coordinator"

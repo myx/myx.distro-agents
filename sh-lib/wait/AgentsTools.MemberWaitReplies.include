@@ -92,7 +92,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	lookAddr="${lookAddr:--}" ; lookThreadFloor="${lookThreadFloor:--}" ; lookChanFloor="${lookChanFloor:--}"
 	lookSibs="${lookSibs:-0}" ; lookReact="${lookReact:--}" ; lookChecked="${lookChecked:-0}"
 	case "$lookTs" in ''|.*|*.|*.*.*|*[!0-9.]*) return 1 ;; esac
-	case "$lookSibs$lookChecked" in ''|*[!0-9]*) return 1 ;; esac
+	case "$lookSibs$lookChecked" in ''|*[!0123456789]*) return 1 ;; esac
 	case "$lookWhere" in
 		*:*) lookChannel="${lookWhere%:*}" ; lookThread="${lookWhere##*:}" ;;
 		*) return 1 ;;
@@ -102,7 +102,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	lookActivity="${lookTs%%.*}"
 	for lookRest in "$lookThreadFloor" "$lookChanFloor" ; do
 		lookRest="${lookRest%%.*}"
-		case "$lookRest" in ''|*[!0-9]*) continue ;; esac
+		case "$lookRest" in ''|*[!0123456789]*) continue ;; esac
 		[ "$lookRest" -le "$lookActivity" ] || lookActivity="$lookRest"
 	done
 	lookQuiet=$(( lookNow - lookActivity ))
@@ -125,9 +125,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 			[ "$lookChannel:$lookThread" != "$agentsWaitRepliesSessionThread" ] || return 1
 		;;
 	esac
-	## A question the ask tools opened, and the thread it lives in, are answered through its pending record --
-	## its answer, its clicks, what the person adds -- which the stored wait carries as an ask: source. Read from the kept keys of
-	## the open records, never a grep of every record each look.
+	## A question the ask tools opened, and its thread, are answered through its pending record (an ask: source), read from the kept keys of the open records.
 	AgentsToolsPendingKeys has "question-ts: $lookTs" "thread-ts: $lookThread" && return 1
 	case " $agentsWaitCovered " in *" $lookChannel "*) lookChannelCovered=1 ;; esac
 	lookNewThreadFloor="$lookThreadFloor" ; lookNewChanFloor="$lookChanFloor" ; lookNewSibs="$lookSibs" ; lookNewReact="$lookReact"
@@ -219,7 +217,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		lookSide="$( AgentsWaitRepliesSide "$lookFile.chan.side" newest )"
 		[ "$lookSide" = "-" ] || [ -z "$lookSide" ] || lookNewChanFloor="$lookSide"
 		lookSide="$( AgentsWaitRepliesSide "$lookFile.chan.side" siblings )"
-		case "$lookSide" in ''|*[!0-9]*) ;; *) lookNewSibs="$lookSide" ;; esac
+		case "$lookSide" in ''|*[!0123456789]*) ;; *) lookNewSibs="$lookSide" ;; esac
 	fi
 	## A reaction to the post: returned when the post has a set it did not have when it was last returned.
 	if [ -n "$lookReactions" ] && [ "$lookReactions" != "-" ] ; then
@@ -255,7 +253,7 @@ AgentsWaitProbeReplies(){
 	AgentsOwnPostsHas "$probeSession" || return 0
 	## The round's own moment where there is one: no date process per tick.
 	probeNow="${roundNow:-}"
-	case "$probeNow" in ''|*[!0-9]*) probeNow="$( date +%s )" ;; esac
+	case "$probeNow" in ''|*[!0123456789]*) probeNow="$( date +%s )" ;; esac
 	while IFS= read -r probeLine ; do
 		[ -z "$probeLine" ] || { probeCount=$(( probeCount + 1 )) ; probeLines[$probeCount]="$probeLine" ; }
 	done <<< "$( AgentsOwnPostsLines "$probeSession" )"

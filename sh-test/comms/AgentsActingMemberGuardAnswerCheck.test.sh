@@ -11,7 +11,7 @@
 ##   2. --wait-for-input answers: it returns its WAIT-RESULT line rather than ERROR.
 ## Red before the fix: both operations fail with `AgentsToolsActingMemberCheck: command not found`.
 ## Green after: each prints its own result.
-## Offline: a rig workspace and data root under .local/temp, a stub curl first on PATH, no Slack, no Trello.
+## Offline: a rig workspace and data root in a rigTempDir folder, a stub curl first on PATH, no Slack, no Trello.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"

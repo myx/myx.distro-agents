@@ -12,7 +12,8 @@ AgentsToolsContactsNotAddedFresh(){ ## prints the floor epoch: entries newer tha
 	local freshNow freshOrg=""
 	freshNow="$( date +%s )"
 	freshOrg="$( LC_ALL=C ls -t "${MDAT_DATA_ROOT:-${MMDAPP%/}/.local/agents/team-data-root}/contacts/organisations/"*.md 2> /dev/null | head -1 )"
-	[ -z "$freshOrg" ] || freshOrg="$( stat -f %m "$freshOrg" 2> /dev/null || stat -c %Y "$freshOrg" 2> /dev/null || echo 0 )"
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+	[ -z "$freshOrg" ] || AgentsToolsFileMtimeInto freshOrg "$freshOrg" || freshOrg=0
 	LC_ALL=C awk -v a="$(( freshNow - 43200 ))" -v b="${freshOrg:-0}" 'BEGIN { print ( a > b ? a : b ) ; }'
 }
 

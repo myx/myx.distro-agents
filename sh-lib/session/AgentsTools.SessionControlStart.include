@@ -450,7 +450,8 @@ AgentsSessionControlLogEpochInto(){ ## variable, session
 	AgentsSessionStoreDirInto controlStore "${MMDAPP:-}" || return 1
 	printf -v controlLog '%s/%s/control/log' "$controlStore" "$2"
 	[ -f "$controlLog" ] || return 1
-	controlAt="$( stat -f %m "$controlLog" 2> /dev/null || stat -c %Y "$controlLog" 2> /dev/null )" || controlAt=""
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+	AgentsToolsFileMtimeInto controlAt "$controlLog" || controlAt=""
 	case "$controlAt" in ''|*[!0123456789]*) return 1 ;; esac
 	printf -v "$1" '%s' "$controlAt"
 }

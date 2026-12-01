@@ -68,7 +68,7 @@ fi
 if [ -z "${COLUMNS:-}" ] && [ -t 2 ] ; then
 	COLUMNS="$( tput cols 2>/dev/null )"
 fi
-case "${COLUMNS:-}" in ''|*[!0-9]*) COLUMNS=100 ;; esac
+case "${COLUMNS:-}" in ''|*[!0123456789]*) COLUMNS=100 ;; esac
 [ "$COLUMNS" -ge 40 ] || COLUMNS=100
 export COLUMNS
 
@@ -951,7 +951,7 @@ trap 'harnessExitStatus=$? ; [ "$harnessExitStatus" != 0 ] || [ -n "$harnessExit
 ## Off unless asked for: the human-owner judges this by eye before it is anyone's default.
 if [ -n "${MDAT_HARNESS_STATUS_LINE:-}" ] && [ -n "$harnessTitleActive" ] ; then
 	harnessStatusRows="$( tput lines 2>/dev/null )"
-	case "$harnessStatusRows" in ''|*[!0-9]*) harnessStatusRows="" ;; esac
+	case "$harnessStatusRows" in ''|*[!0123456789]*) harnessStatusRows="" ;; esac
 	[ -z "$harnessStatusRows" ] || [ "$harnessStatusRows" -ge 10 ] || harnessStatusRows=""
 	[ -z "$harnessStatusRows" ] || printf '\n\n\033[1;%dr\033[%d;1H' "$(( harnessStatusRows - 1 ))" "$(( harnessStatusRows - 1 ))" >&2
 fi
@@ -1946,7 +1946,8 @@ AgentsHarnessCheckListNudgeWanted(){
 	AgentsHarnessCheckListPlace || return 1
 	[ -f "$checkListFolder/$checkListMember.checklist.md" ] || return 1
 	nudgeFolder="$checkListFolder"
-	nudgeAge="$( stat -f %m "$nudgeFolder/$checkListMember.checklist.md" 2> /dev/null || stat -c %Y "$nudgeFolder/$checkListMember.checklist.md" 2> /dev/null )" || return 1
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+	AgentsToolsFileMtimeInto nudgeAge "$nudgeFolder/$checkListMember.checklist.md" || return 1
 	if [ "$nudgeAge" != "$harnessNudgeSeen" ] ; then
 		harnessNudgeSeen="$nudgeAge"
 		harnessNudgeCalls=0
@@ -1956,7 +1957,7 @@ AgentsHarnessCheckListNudgeWanted(){
 	nudgeStamp=0
 	nudgeMark="$nudgeFolder/checklist.nudge"
 	[ ! -f "$nudgeMark" ] || IFS= read -r nudgeStamp < "$nudgeMark" || :
-	case "$nudgeStamp" in ''|*[!0-9]*) nudgeStamp=0 ;; esac
+	case "$nudgeStamp" in ''|*[!0123456789]*) nudgeStamp=0 ;; esac
 	[ $(( $( date +%s ) - nudgeStamp )) -ge 1800 ] || return 1
 	return 0
 }
@@ -2488,7 +2489,7 @@ while : ; do
 				"$quitHash "*)
 					quitLeft="${quitStored##* }"
 					case "$quitLeft" in
-						''|*[!0-9]*) quitLeft=5 ; quitAttempt=1 ;;
+						''|*[!0123456789]*) quitLeft=5 ; quitAttempt=1 ;;
 						*) quitLeft=$(( quitLeft - 1 )) ; quitAttempt=$(( 6 - quitLeft )) ;;
 					esac
 				;;

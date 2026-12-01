@@ -124,12 +124,10 @@ AgentsToolsCommsActivityPass(){ ## now
 	[ -n "${MMDAPP:-}" ] && [ $(( actNow - ${agentsCommsActivityAt:-0} )) -ge 20 ] || return 0
 	agentsCommsActivityAt="$actNow"
 	actStore="$MMDAPP/.local/agents/comms/activity"
-	## The last listing found no run started, and the store has not moved since: activity/.idle carries the store's date as that listing
-	## copied it, and the shell's own -nt compares the two, so this pass starts no process (S5.6). No record was made, closed or removed since.
+	## An idle pass starts no process: the last listing found no run, and the store is not newer than the date it copied into activity/.idle.
 	[ "${agentsCommsActivityIdle:-}" != yes ] || [ "$MMDAPP/.local/agents/spawned" -nt "$actStore/.idle" ] || return 0
 	type AgentsSpawnedStoreStampInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-	## The clock before the date is copied and the stamp read, so a stamp older than the clock was read in a second already gone: the pass's
-	## own `now` may run ahead of it. The copy is never newer than the stamp read after it.
+	## The clock is read before the copy and the stamp, so a stamp older than the clock is of a second already gone.
 	actClock="$( date +%s )" || actClock=""
 	mkdir -p "$actStore" 2> /dev/null || return 0
 	touch -r "$MMDAPP/.local/agents/spawned" "$actStore/.idle" 2> /dev/null || :
@@ -342,9 +340,10 @@ AgentsToolsSessionCommsStart(){ ## what (optional: `restart` for the reader repl
 	[ "${1:-}" != "restart" ] || rmdir "$startDir/.starting" 2> /dev/null || :
 	if ! mkdir "$startDir/.starting" 2> /dev/null ; then
 		local startMarkAt startMarkNow
-		startMarkAt="$( stat -f '%m' "$startDir/.starting" 2> /dev/null || stat -c '%Y' "$startDir/.starting" 2> /dev/null )" || startMarkAt=""
+		type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+		AgentsToolsFileMtimeInto startMarkAt "$startDir/.starting" || startMarkAt=""
 		startMarkNow="$( date +%s )"
-		case "$startMarkAt" in ''|*[!0-9]*) startMarkAt=0 ;; esac
+		case "$startMarkAt" in ''|*[!0123456789]*) startMarkAt=0 ;; esac
 		if [ $(( startMarkNow - startMarkAt )) -lt "$agentsSessionCommsStartGap" ] ; then printf 'recent %s\n' "$startMarkAt" ; return 0 ; fi
 		rmdir "$startDir/.starting" 2> /dev/null ; mkdir "$startDir/.starting" 2> /dev/null || :
 	fi
@@ -455,9 +454,12 @@ AgentsToolsSessionCommsSettle(){ ## session
 	[ -e "$settleMark" ] || return 0
 	for settleFile in "$settleDir"/chat.outbox/*.retry "$settleDir"/chat.inbox/*.msg ; do
 		[ ! -e "$settleFile" ] || return 1
-		break
 	done
 	rm -f "$settleMark" 2> /dev/null || :
+	## A file put in place while the mark went is marked again: its writer marks only after its rename, which may come before this removal.
+	for settleFile in "$settleDir"/chat.outbox/*.retry "$settleDir"/chat.inbox/*.msg ; do
+		[ ! -e "$settleFile" ] || { AgentsToolsSessionCommsMark "$settleSession" ; return 1 ; }
+	done
 	return 0
 }
 
@@ -698,8 +700,8 @@ AgentsToolsSessionCommsPauseSet(){ ## epoch
 }
 
 ## The member a session is read as: the owner of the record of the run that opened it (its own id is the session's), else of any
-## record that carries the id as its session-id. Nothing for none. Its own folder's record first: the other folders are read only
-## where that holds none, so a tick walks no folder of the store, and a record of the id in another folder never stands for it.
+## record that carries the id as its session-id. Nothing for none. Its own folder's record first; the store is walked for a record of
+## the id in another folder only where that is missing, and the kept per-session list is asked only where neither stands.
 AgentsToolsSessionCommsMember(){ ## session
 	local memberRecord="" memberFile
 	case "${1:-}" in ''|.|..|*/*) return 0 ;; esac
@@ -958,30 +960,20 @@ AgentsToolsSessionCommsTake(){ ## session, the file left in chat.inbox
 ## EVERY CONSOLE MESSAGE, at the top of a pass: a message a person left is taken before any session's turn comes, so its wait is a pass of
 ## its own and never the queue of the sessions ahead of it. The files are local, so this costs the pass no network call.
 ## THE SESSIONS ARE THOSE THE WRITER MARKED (comms/work, AgentsToolsSessionCommsMark): the console's one writer marks the session it leaves a
-## message for, and the mark stays while one is there (AgentsToolsSessionCommsSettle). A walk over every session's inbox, thousands of
-## folders on a rig, every second, is the rarer check: with `all`, by the reader once a minute, for a message no mark names.
-AgentsToolsSessionCommsTakeAll(){ ## `all` for the walk over every session's inbox (optional)
-	local allSessions=() allCount=0 allIdx allFile allName allDir allMark
+## message for once the message is in place, and the mark stays while one is there (AgentsToolsSessionCommsSettle), so no folder is walked.
+AgentsToolsSessionCommsTakeAll(){
+	local allSessions=() allCount=0 allIdx allFile allName allMark
 	[ -n "${MMDAPP:-}" ] || return 0
-	if [ "${1:-}" = all ] ; then
-		for allFile in "$MMDAPP"/.local/agents/sessions/*/chat.inbox/*.msg ; do
+	for allMark in "$MMDAPP/.local/agents/comms/work"/* ; do
+		[ -f "$allMark" ] || continue
+		allName="${allMark##*/}"
+		case "$allName" in ''|-|*/*|*[[:space:]]*) continue ;; esac
+		for allFile in "$MMDAPP/.local/agents/sessions/$allName"/chat.inbox/*.msg ; do
 			[ -f "$allFile" ] || continue
-			allDir="${allFile%/chat.inbox/*}" ; allName="${allDir##*/}"
-			case "$allName" in ''|-|*/*|*[[:space:]]*) continue ;; esac
 			allSessions[allCount]="$allName" ; allCount=$(( allCount + 1 ))
+			break
 		done
-	else
-		for allMark in "$MMDAPP/.local/agents/comms/work"/* ; do
-			[ -f "$allMark" ] || continue
-			allName="${allMark##*/}"
-			case "$allName" in ''|-|*/*|*[[:space:]]*) continue ;; esac
-			for allFile in "$MMDAPP/.local/agents/sessions/$allName"/chat.inbox/*.msg ; do
-				[ -f "$allFile" ] || continue
-				allSessions[allCount]="$allName" ; allCount=$(( allCount + 1 ))
-				break
-			done
-		done
-	fi
+	done
 	for (( allIdx = 0 ; allIdx < allCount ; allIdx++ )) ; do
 		for allFile in "$MMDAPP/.local/agents/sessions/${allSessions[$allIdx]}"/chat.inbox/*.msg ; do
 			[ -f "$allFile" ] || continue
@@ -1041,7 +1033,7 @@ AgentsToolsSessionCommsTick(){ ## session, conversation:thread (may be empty: th
 	[ -n "$tickThread" ] || return 0
 	## The pass's own moment where the reader keeps one (commsPassNow): one date a pass, not one a session.
 	tickNow="${commsPassNow:-}"
-	case "$tickNow" in ''|*[!0-9]*) tickNow="$( date +%s )" ;; esac
+	case "$tickNow" in ''|*[!0123456789]*) tickNow="$( date +%s )" ;; esac
 	[ "${3:-}" = "force" ] || AgentsToolsSessionCommsDue "$tickSession" "$tickNow" || return 0
 	if ! AgentsToolsSessionCommsBudgetTake "$tickNow" ; then
 		AgentsToolsSessionCommsOnce "budget" "the reads of the last minute are at the budget of $agentsSessionCommsReadsPerMinute: a session waits for the minute to pass"

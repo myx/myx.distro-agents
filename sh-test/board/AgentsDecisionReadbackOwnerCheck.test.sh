@@ -4,7 +4,7 @@
 ## nothing; a `--with` line is recorded at once too, and its provenance is that party and the time; a text over
 ## the 300 bytes of a decision line is refused, never cut; and a text that tells a decision by the human-owner is
 ## refused where no source stands behind it.
-## Offline: a temp workspace and data root under .local/temp, a Slack-shaped fake curl first on PATH, no Slack.
+## Offline: a temp workspace and data root in a rigTempDir folder, a Slack-shaped fake curl first on PATH, no Slack.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigTool="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"

@@ -83,3 +83,25 @@ AgentsToolsPendingKeysMatch(){ ## has|ids, head, file or -, line, ...
 		}
 	' "$matchFile" 2> /dev/null
 }
+
+## WHETHER <channel>:<ts> IS THE OWN THREAD OF AN OPEN ASK: a record in pending/ posted in that channel that opened the thread, its <to>
+## naming no thread, since one asked into a person's thread leaves it the person's. By the kept keys, then the records they name.
+AgentsToolsPendingThreadOwn(){ ## channel, thread ts -- rc 0 where an open ask owns the thread, rc 1 where none does
+	local ownId ownLine ownChannel ownTo
+	[ -n "$1" ] && [ -n "$2" ] || return 1
+	while IFS= read -r ownId ; do
+		[ -n "$ownId" ] && [ -f "$MMDAPP/.local/agents/pending/$ownId.md" ] || continue
+		ownChannel="" ownTo=""
+		while IFS= read -r ownLine ; do
+			case "$ownLine" in
+				'channel: '*) ownChannel="${ownLine#channel: }" ;;
+				'communication-channel-id: slack:'*) ownTo="${ownLine#communication-channel-id: slack:}" ;;
+				'# '*) break ;;
+			esac
+		done < "$MMDAPP/.local/agents/pending/$ownId.md"
+		[ "$ownChannel" = "$1" ] || continue
+		case "${ownTo#client:}" in *:*|'') continue ;; esac
+		return 0
+	done <<< "$( AgentsToolsPendingKeys ids "thread-ts: $2" "question-ts: $2" )"
+	return 1
+}

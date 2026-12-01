@@ -67,6 +67,14 @@ AgentsToolsRetestRunner(){ ## source root of a copy, runner arguments... -- that
 AgentsToolsRetestProcess(){ ## pid -- when that process was started, as the system tells it: empty where no such process is
 	ps -o lstart= -p "$1" 2> /dev/null | LC_ALL=C sed -e 's/^ *//' -e 's/ *$//'
 }
+## THE RUN'S RECORD NAMES ITS PROCESS GROUP: `$!` of a backgrounded pipeline is its last member, and a second process
+## cannot signal a group by that number. The group's own id is what the end path signals, with when its leader began.
+AgentsToolsRetestRunRecord(){ ## pid of any member of the run's pipeline -- the two lines the drain's lock keeps for its run
+	local recordGroup=""
+	recordGroup="$( ps -o pgid= -p "$1" 2> /dev/null | LC_ALL=C tr -d ' ' )"
+	[ -n "$recordGroup" ] || recordGroup="$1"
+	printf 'pid: %s\nstarted: %s\n' "$recordGroup" "$( AgentsToolsRetestProcess "$recordGroup" )"
+}
 
 ## THE TESTS THAT NAME ONE CHANGED FILE: the covering relation the tree itself carries, read once an ask. A test stands
 ## in sh-test itself or one level down, and it names what it exercises -- the file's package-relative path, or its
@@ -278,7 +286,7 @@ AgentsToolsRetestRunTests(){ ## batch folder, number of the copy, its source roo
 	fi
 	runGroup=$!
 	set +m
-	printf 'pid: %s\nstarted: %s\n' "$runGroup" "$( AgentsToolsRetestProcess "$runGroup" )" > "$retestStore/drain.lock/run" 2> /dev/null || :
+	AgentsToolsRetestRunRecord "$runGroup" > "$retestStore/drain.lock/run" 2> /dev/null || :
 	wait "$runGroup" || :
 	rm -f "$retestStore/drain.lock/run" 2> /dev/null || :
 	runFolder="$( LC_ALL=C sed -n 's/^# AgentsRunTests\.sh: .* run folder: //p' "$runWork/$runNo.out" | LC_ALL=C tail -n 1 )"
@@ -342,6 +350,9 @@ AgentsToolsRetestDrainEnd(){ ## -- the runner tree this lock's drain started, en
 	fi
 	if [ -n "$endRunPid" ] && [ "$( AgentsToolsRetestProcess "$endRunPid" )" = "$endRunThen" ] ; then
 		kill -TERM -- "-$endRunPid" 2> /dev/null || kill -TERM "$endRunPid" 2> /dev/null || :
+		## THE LOCK GOES BACK ONLY ONCE THE TREE IS GONE: a takeover that began while the batch still lived held two runner trees.
+		local endTries=0
+		while kill -0 -- "-$endRunPid" 2> /dev/null && [ "$endTries" -lt 50 ] ; do sleep 0.2 ; endTries=$(( endTries + 1 )) ; done
 	fi
 	rm -f "$retestStore/drain.lock/run" "$retestStore/drain.lock/holder" "$retestStore/drain.lock/folder" 2> /dev/null
 	rmdir "$retestStore/drain.lock" 2> /dev/null

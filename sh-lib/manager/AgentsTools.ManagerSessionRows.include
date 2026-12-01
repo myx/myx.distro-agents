@@ -455,11 +455,11 @@ AgentsToolsManagerSessionReadRows(){ ## the operation as it was called, the id, 
 		readStores="$readStores$readSpawn"$'\n'
 	done <<< "$scopeMeasured"
 	[ "$scopeRun" != "-" ] || scopeRun=""
-	## The store's facts of every run, for the session's total; the record headers of the founder and of the run shown.
+	## The store's facts of every run and of the session, for the session's total; the record headers of the founder and of the run shown.
 	printf '%s\n' "$scopeListed" \
 		| MDAT_MANAGER_ROWS="$scopeMeasured" MDAT_MANAGER_STORES="$readStores" MDAT_MANAGER_RUN="$scopeRun" MDAT_MANAGER_CONTROL="$scopeControl" MDAT_MANAGER_DEATHS="$( AgentsSessionDeathLines "$scopeSession" )" \
 			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRead.awk" \
-			<( printf '%s' "$readSpawns" | AgentsSessionRunFacts tokens model milestone wait mark log transcript ) \
+			<( { printf '%s' "$readSpawns" ; printf '%s\n' "$scopeSession" ; } | AgentsSessionRunFacts tokens model milestone wait mark log transcript ) \
 			<( { printf '%s\n' "$scopeSession" ; if [ -n "$scopeRun" ] ; then printf '%s\n' "$scopeRun" ; else printf '%s' "$readSpawns" ; fi ; } | AgentsSessionRunHeaderRows ) \
 			"$MMDAPP/.local/agents/pending-replies.registry" -
 	return 0

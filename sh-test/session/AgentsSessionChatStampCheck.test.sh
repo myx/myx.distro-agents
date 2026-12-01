@@ -44,11 +44,13 @@ rigStampsLines(){ if [ -f "$rigDir/session.chat.stamps" ] ; then wc -l < "$rigDi
 
 echo "-- 1 and 2. a stamp adds a line, and neither the index's bytes nor its mtime move --"
 rigBefore="$( rigIndexBytes )"
-rigIndexMtime="$( stat -f %m "$rigDir/session.chat.index" 2> /dev/null || stat -c %Y "$rigDir/session.chat.index" 2> /dev/null )"
+type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+AgentsToolsFileMtimeInto rigIndexMtime "$rigDir/session.chat.index" || rigIndexMtime=""
 sleep 1
 AgentsToolsSessionChatStamp "$rigSess" 2 1794900000.000200 "C0RIG:1794900000.000200"
 rigAssert "the index is byte for byte as it was after a stamp" "$( rigIndexBytes )" "$rigBefore"
-rigAssert "and its mtime is unmoved, so the write this stage removes is really gone" "$( stat -f %m "$rigDir/session.chat.index" 2> /dev/null || stat -c %Y "$rigDir/session.chat.index" 2> /dev/null )" "$rigIndexMtime"
+AgentsToolsFileMtimeInto rigIndexNow "$rigDir/session.chat.index" || rigIndexNow=""
+rigAssert "and its mtime is unmoved, so the write this stage removes is really gone" "$rigIndexNow" "$rigIndexMtime"
 rigAssert "and the stamps file holds one line" "$( rigStampsLines )" 1
 rigAssert "the line names that block and its ts" "$( LC_ALL=C awk -F'\t' '$1 == 2 && $2 == "1794900000.000200" { print "yes" ; }' "$rigDir/session.chat.stamps" 2> /dev/null )" yes
 AgentsToolsSessionChatStamp "$rigSess" 1 1794800000.000300 "C0RIG:1794800000.000300"

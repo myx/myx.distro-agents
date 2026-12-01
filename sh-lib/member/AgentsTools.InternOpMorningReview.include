@@ -39,7 +39,7 @@ AgentsToolsMorningReviewStoredTs(){ ## member
 		END { if (!sawFm || !closed) exit 1 ; if (v == "") exit 3 ; print v ; }
 	' "$storedTarget" )" || return $?
 	case "$storedTs" in
-		''|*[!0-9]*) return 1 ;;
+		''|*[!0123456789]*) return 1 ;;
 	esac
 	## A cut-off ahead of now would hide every change until then: not a cut-off, a record that cannot be read.
 	[ "${#storedTs}" -le 12 ] && [ "$storedTs" -le "$(( $( date +%s ) + 60 ))" ] || return 1

@@ -31,7 +31,8 @@ rigRefuse(){
 }
 [ -f "$rigContract" ] || rigRefuse "no routine contract at the origin this workspace resolves: $rigContract"
 [ -f "$rigTool" ] || rigRefuse "no dispatcher at the origin: $rigTool"
-rigTmp="$( mkdir -p "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsRoutineContractCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsRoutineContractCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 

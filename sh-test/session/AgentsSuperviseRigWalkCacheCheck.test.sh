@@ -54,24 +54,26 @@ rigLeft=10 ; while { [ ! -f "$rigAgents/schedule/supervise.rig-pids" ] || [ -d "
 rigOut="$( rigWalk 900 )"
 rigAssert "the background walk kept the rig's control pid inside the output folder" "$rigOut" "rig-spawn-one/output/magic-tester/rig/.local/agents/sessions/rig-sess-one/control/pid"
 rigAssert "the walk's result is kept in schedule/supervise.rig-pids" "$( [ -f "$rigAgents/schedule/supervise.rig-pids" ] && echo kept )" "kept"
-rigKeptAt="$( stat -f %m "$rigAgents/schedule/supervise.rig-pids" 2> /dev/null || stat -c %Y "$rigAgents/schedule/supervise.rig-pids" )"
+type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+AgentsToolsFileMtimeInto rigKeptAt "$rigAgents/schedule/supervise.rig-pids" || rigKeptAt=""
 rigPidFile rig-spawn-two rig-sess-two
 sleep 1
 rigOut="$( rigWalk 900 )"
 rigAssert "a second call within the TTL reads the kept list: the new rig is not listed yet" "$( printf '%s\n' "$rigOut" | grep -c 'rig-sess' )" "1"
-rigAssert "and the kept list was not rewritten" "$( stat -f %m "$rigAgents/schedule/supervise.rig-pids" 2> /dev/null || stat -c %Y "$rigAgents/schedule/supervise.rig-pids" )" "$rigKeptAt"
+AgentsToolsFileMtimeInto rigKeptNow "$rigAgents/schedule/supervise.rig-pids" || rigKeptNow=""
+rigAssert "and the kept list was not rewritten" "$rigKeptNow" "$rigKeptAt"
 rigOut="$( rigWalk 0 )"
 rigAssert "TTL 0 walks every call: both rigs listed" "$( printf '%s\n' "$rigOut" | grep -c 'rig-sess' )" "2"
 rigAssert "the run's own control pid, outside an output folder, is never listed" "$( printf '%s\n' "$rigOut" | grep -c 'rig-spawn-one/control/pid' )" "0"
 touch -t 202001010000 "$rigAgents/schedule/supervise.rig-pids"
 mkdir -p "$rigAgents/schedule/supervise.rig-pids.walk" && printf '%s\n' "$$" > "$rigAgents/schedule/supervise.rig-pids.walk/pid"
 rigWalk 900 > /dev/null ; sleep 2
-rigAssert "a list past its TTL starts no walk while a live walker holds the lock" "$( stat -f %Sm -t %Y "$rigAgents/schedule/supervise.rig-pids" 2> /dev/null || date -r "$( stat -c %Y "$rigAgents/schedule/supervise.rig-pids" )" +%Y )" "2020"
+rigAssert "a list past its TTL starts no walk while a live walker holds the lock" "$( case "$OSTYPE" in (linux*) date -r "$rigAgents/schedule/supervise.rig-pids" +%Y ;; (*) stat -f %Sm -t %Y "$rigAgents/schedule/supervise.rig-pids" 2> /dev/null ;; esac )" "2020"
 ( exit 0 ) & rigGone=$! ; wait "$rigGone"
 printf '%s\n' "$rigGone" > "$rigAgents/schedule/supervise.rig-pids.walk/pid"
 rigWalk 900 > /dev/null
 rigLeft=10 ; while [ -d "$rigAgents/schedule/supervise.rig-pids.walk" ] && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
-rigAssert "a lock whose walker is gone is taken over: the list is walked again" "$( stat -f %Sm -t %Y "$rigAgents/schedule/supervise.rig-pids" 2> /dev/null || date -r "$( stat -c %Y "$rigAgents/schedule/supervise.rig-pids" )" +%Y )" "$( date +%Y )"
+rigAssert "a lock whose walker is gone is taken over: the list is walked again" "$( case "$OSTYPE" in (linux*) date -r "$rigAgents/schedule/supervise.rig-pids" +%Y ;; (*) stat -f %Sm -t %Y "$rigAgents/schedule/supervise.rig-pids" 2> /dev/null ;; esac )" "$( date +%Y )"
 ## A FINISHED SANDBOX IS NOT WALKED AGAIN, in a workspace of its own. Its runs' records: a started run, a finished run written long before the last
 ## walk, a finished one written since, and a finished one the kept list names; a sandbox with no record. Each holds a rig made after the last walk.
 rigWs="$rigTmp/ws-ended" ; rigAgents="$rigWs/.local/agents"

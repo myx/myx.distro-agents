@@ -17,7 +17,7 @@
 ##
 
 agentsMonitoringOutboxAlarm="${MDAT_MONITORING_OUTBOX_ALARM:-1000}"
-case "$agentsMonitoringOutboxAlarm" in ''|*[!0-9]*) agentsMonitoringOutboxAlarm=1000 ;; esac
+case "$agentsMonitoringOutboxAlarm" in ''|*[!0123456789]*) agentsMonitoringOutboxAlarm=1000 ;; esac
 ## The floor a spawn refuses under is read where it is used, by AgentsToolsSpawnDiskFreeRefused. The headroom over that floor which clears
 ## the once-only disk alarm record is a percentage of the floor.
 agentsMonitoringDiskFreeClearPercent=25

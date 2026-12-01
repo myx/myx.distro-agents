@@ -93,7 +93,8 @@ AgentsToolsSurfaceTasks(){ ## the operation, its arguments...
 				## ONE REFRESH AT A TIME: its mark is taken with `set -C`, so two callers cannot both start the walk, and a mark
 				## left older than two minutes is a refresh that died and is taken over.
 				tasksMark="$tasksKept.refreshing" tasksMarkAt=""
-				[ ! -f "$tasksMark" ] || tasksMarkAt="$( LC_ALL=C stat -f '%m' "$tasksMark" 2> /dev/null || LC_ALL=C stat -c '%Y' "$tasksMark" 2> /dev/null )" || tasksMarkAt=""
+				type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+				[ ! -f "$tasksMark" ] || AgentsToolsFileMtimeInto tasksMarkAt "$tasksMark" || tasksMarkAt=""
 				case "$tasksMarkAt" in ''|*[!0123456789]*) tasksMarkAt="" ;; esac
 				if [ -n "$tasksMarkAt" ] && [ "$(( $( date +%s ) - tasksMarkAt ))" -gt 120 ] ; then rm -f "$tasksMark" 2> /dev/null ; fi
 				if [ ! -e "$tasksMark" ] && ( set -C ; : > "$tasksMark" ) 2> /dev/null ; then

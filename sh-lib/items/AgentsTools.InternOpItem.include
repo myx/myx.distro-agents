@@ -120,7 +120,7 @@ AgentsToolsItemUnlockVerify(){ ## note path, header ops (op<TAB>name<TAB>value l
 ## dropped by a reset one second later, and it reached no commit for the next 50 minutes.
 AgentsToolsItemUnlockKeep(){ ## restore|as-is, what failed
 	if [ "$1" = "restore" ] ; then
-		local relPath="${target#"$repoRoot"/}" keepSubject=""
+		local relPath="${target#"$repoRoot"/}" keepSubject="" keepAside=""
 		if [ -n "$repoRoot" ] && [ "$unlockCommitted" = "true" ] ; then
 			keepSubject="$( git -C "$repoRoot" log -1 --format=%s HEAD 2>/dev/null )"
 			[ "$keepSubject" = "${commitMessage:-}" ] || keepSubject=""
@@ -129,7 +129,9 @@ AgentsToolsItemUnlockKeep(){ ## restore|as-is, what failed
 		[ -z "$repoRoot" ] || git -C "$repoRoot" reset -q -- "$relPath" >/dev/null 2>&1 || :
 		unlockCommitted="false"
 		if [ "$priorExisted" = "true" ] ; then
-			printf '%s' "$priorContent" > "$target" || :
+			## Written aside and renamed into place, as the write it undoes was: the kept list of the board's active items is guarded by the folder a rename moves.
+			keepAside="$( mktemp "$target.XXXXXX" 2> /dev/null )" && printf '%s' "$priorContent" > "$keepAside" && mv -f "$keepAside" "$target" \
+				|| { [ -z "$keepAside" ] || rm -f "$keepAside" ; }
 		fi
 	fi
 	echo "$MDSC_CMD: item-upsert: ⛔ ERROR: CLOSE_NOT_RECORDED -- $2; the lock is KEPT, NOT released (the note is not marked finished); fix the cause and re-run the close" >&2

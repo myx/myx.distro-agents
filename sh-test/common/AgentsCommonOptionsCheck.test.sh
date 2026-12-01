@@ -18,6 +18,8 @@
 ##   9. REQUIRED WHERE THE CONTEXT DOES NOT HOLD IT: an operation whose syntax writes a common option unbracketed needs its value from the option or its variable;
 ##      with neither the call is refused naming the option ("needs --session-id: no MDAT_SESSION_ID in this context"), never run with an empty value.
 ##   8. EVERY TOOL takes the options (the entry of each of the eight), and a call under --select-workspace reads that workspace.
+##  10. THE HOIST of a --team-member after the operation's own words is one rule where it stands twice, in AgentsContext.FrontDoor.include and in DistroAgentsContacts.fn.sh: the
+##      words a forwarding operation (--client-operation-run) carries are never judged, and the two blocks are the same text.
 ## Offline, rig tree only.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -231,6 +233,26 @@ echo "-- 13. a --team-member after the operation's own words is judged as one gi
 rigRun "$rigTmp/n1" MDAT_SPAWN_AGENT=magic-rig -- --settle-pending-reply --team-member magic-rig no-such-ask --team-member keeper-third --reason "a repeat" --withdraw
 rigRun "$rigTmp/n2" MDAT_SPAWN_AGENT=magic-rig -- --settle-pending-reply --team-member magic-rig no-such-ask --team-member magic-rig --reason "a repeat" --withdraw
 rigAssert "two different members, one of them later, are refused as given twice; the same member twice is one value and the operation runs on" "$( rigHas 'is given twice' "$rigTmp/n1.err" ) $( rigHas 'no pending-reply record' "$rigTmp/n1.err" ) $( rigHas 'is given twice' "$rigTmp/n2.err" ) $( rigHas 'no pending-reply record no-such-ask' "$rigTmp/n2.err" )" "1 0 0 1"
+
+echo "-- 14. the hoist of --team-member is one rule in both places it stands, forwarded words excepted --"
+## Two files hold the hoist: AgentsContext.FrontDoor.include (every tool's operations that came out of DistroAgentsTools.fn.sh) and the operations of DistroAgentsContacts.fn.sh.
+## The forwarding operation, --client-operation-run, keeps its forwarded words as given, so the --team-member among them is the forwarded operation's and is never judged.
+rigToolMain="$rigTool"
+rigTool="$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh"
+rigRun "$rigTmp/o1" MDAT_SPAWN_AGENT=magic-rig -- --contact-record --team-member magic-rig no-such-id --team-member keeper-third
+rigRun "$rigTmp/o2" MDAT_SPAWN_AGENT=magic-rig -- --client-operation-run magic-coordinator --client-comms-jira-board-list client-mel --team-member magic-rig --team-member keeper-third
+rigTool="$rigPackage/sh-scripts/AgentDispatcherTools.fn.sh"
+rigRun "$rigTmp/o3" MDAT_SPAWN_AGENT=magic-rig -- --client-operation-run magic-coordinator --client-comms-jira-board-list client-mel --team-member magic-rig --team-member keeper-third
+rigTool="$rigToolMain"
+rigAssert "control: an operation of DistroAgentsContacts.fn.sh judges a --team-member given after its words as one given first: two different members are refused" "$( rigHas 'is given twice' "$rigTmp/o1.err" )" "1"
+rigAssert "the forwarding operation under DistroAgentsContacts.fn.sh is no operation of it: its forwarded --team-member words are not judged, and the call meets the operation" "$( rigHas 'is given twice' "$rigTmp/o2.err" ) $( rigHas 'invalid option: --client-operation-run' "$rigTmp/o2.err" )" "0 1"
+rigAssert "control: the dispatcher's FrontDoor does not judge the same forwarded words either" "$( rigHas 'is given twice' "$rigTmp/o3.err" )" "0"
+rigHoistBlock(){ ## file -- the hoist from its first comment line to the end of its case, without the indentation
+	LC_ALL=C awk '/THE TEAM MEMBER OPTION STANDS ANYWHERE/ { on = 1 } on { sub( /^[ \t]+/, "" ) ; print ; if ( $0 ~ /^set -- "\$hoistOperation"/ ) left = 3 ; if ( left > 0 && --left == 0 ) exit ; }' "$1"
+}
+rigHoistBlock "$rigPackage/sh-lib/harness/AgentsContext.FrontDoor.include" > "$rigTmp/hoist-door"
+rigHoistBlock "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" > "$rigTmp/hoist-contacts"
+rigAssert "the hoist in DistroAgentsContacts.fn.sh is the hoist of AgentsContext.FrontDoor.include, line for line" "$( [ -s "$rigTmp/hoist-door" ] && printf found ) $( rigSame "$rigTmp/hoist-door" "$rigTmp/hoist-contacts" )" "found same"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ COMMON OPTIONS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

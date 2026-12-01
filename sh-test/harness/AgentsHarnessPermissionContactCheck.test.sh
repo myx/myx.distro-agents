@@ -12,7 +12,7 @@
 ##   5. WHO ANSWERS: an answer from one who does not hold the call goes up the chain, still open, with nothing granted; the human-owner holds everything.
 ##   6. THE VERDICT READER, asked directly: the click and the word count only where the contact is offered, and two clicks never widen what one gives.
 ## Offline: a Slack-shaped fake curl is first on PATH, a ps that lists nothing of the host is beside it, and every scenario runs in its own workspace under this
-## check's temp tree, in $MMDAPP/.local/temp.
+## check's temp tree, in a rigTempDir folder (under .local/agents/scratch/sh-test).
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
@@ -30,8 +30,8 @@ rigRefuse(){
 [ -f "$rigHarness" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHarness"
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to send under"
 
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsHarnessPermissionContactCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsHarnessPermissionContactCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/tmp"

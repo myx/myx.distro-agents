@@ -777,8 +777,9 @@ AgentsToolsScheduleStartHeld(){ ## key
 	fi
 	## Aged on the pass clock, as the ten-minute hold of a start is (AgentsToolsScheduleSpawn), so the two holds read one clock.
 	heldNow="${agentsSchedulePassNow:-$( date +%s )}"
-	heldAt="$( stat -f %m "$heldStore/$1.escalated" 2> /dev/null || stat -c %Y "$heldStore/$1.escalated" 2> /dev/null )" || heldAt=0
-	case "$heldAt" in ''|*[!0-9]*) heldAt=0 ;; esac
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+	AgentsToolsFileMtimeInto heldAt "$heldStore/$1.escalated" || heldAt=0
+	case "$heldAt" in ''|*[!0123456789]*) heldAt=0 ;; esac
 	[ $(( heldNow - heldAt )) -lt $(( heldHold * 60 )) ] || { rm -f "$heldStore/$1.escalated" "$heldStore/$1.fails" 2> /dev/null ; return 1 ; }
 	return 0
 }
@@ -799,10 +800,11 @@ AgentsToolsScheduleStaleHoldsSweep(){
 	local sweepStore="$MMDAPP/.local/agents/schedule/starting" sweepFile sweepAt sweepNow sweepRemoved=""
 	sweepNow="${agentsSchedulePassNow:-$( date +%s )}"
 	[ -d "$sweepStore" ] || return 0
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	for sweepFile in "$sweepStore"/*.hold ; do
 		[ -f "$sweepFile" ] || continue
-		sweepAt="$( stat -f %m "$sweepFile" 2> /dev/null || stat -c %Y "$sweepFile" 2> /dev/null )" || continue
-		case "$sweepAt" in ''|*[!0-9]*) continue ;; esac
+		AgentsToolsFileMtimeInto sweepAt "$sweepFile" || continue
+		case "$sweepAt" in ''|*[!0123456789]*) continue ;; esac
 		[ $(( sweepNow - sweepAt )) -ge 600 ] || continue
 		rm -f "$sweepFile" 2> /dev/null || continue
 		sweepRemoved="$sweepRemoved ${sweepFile##*/}"
@@ -818,11 +820,12 @@ AgentsToolsScheduleStaleHoldsSweep(){
 AgentsToolsScheduleStartBlocked(){ ## key
 	local blockedStore="$MMDAPP/.local/agents/schedule/starting" blockedFile blockedAt blockedNow="${agentsSchedulePassNow:-}"
 	AgentsToolsScheduleStartHeld "$1" && return 0
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	for blockedFile in "$blockedStore/$1" "$blockedStore/$1.hold" ; do
 		[ -e "$blockedFile" ] || continue
 		[ -n "$blockedNow" ] || blockedNow="$( date +%s )"
-		blockedAt="$( stat -f %m "$blockedFile" 2> /dev/null || stat -c %Y "$blockedFile" 2> /dev/null )" || blockedAt=0
-		case "$blockedAt" in ''|*[!0-9]*) blockedAt=0 ;; esac
+		AgentsToolsFileMtimeInto blockedAt "$blockedFile" || blockedAt=0
+		case "$blockedAt" in ''|*[!0123456789]*) blockedAt=0 ;; esac
 		[ $(( blockedNow - blockedAt )) -ge 600 ] || return 0
 		rm -f "$blockedFile" 2> /dev/null
 	done
@@ -2115,8 +2118,8 @@ AgentsToolsScheduleWorkDuty(){
 		fi
 		## A DUTY STARTED FOR A PERSON'S MESSAGE opens its thread under it, by the thread the header of the newest Slack message in the member's inbox names.
 		## That message must be newer than the tag pointer and no older than three owed-reply bounds, else it is passed over and said.
-		## A message with a `[sender: ` line is the team's own and is passed over. With none found the start passes none, and the duty thread opens in the owner conversation.
-		local dutyRequest="" dutyItems=() dutyItem dutyItemLine dutyItemId dutyItemFence dutyItemTeam dutyIndex dutyItemTs dutyItemEpoch dutyPointer dutyNow dutyBound
+		## A message with a `[sender: ` line, or by one of the team's own Slack accounts, is the team's own and is passed over. With none found the start passes none, and the duty thread opens in the owner conversation.
+		local dutyRequest="" dutyItems=() dutyItem dutyItemLine dutyItemId dutyItemFence dutyItemTeam dutyIndex dutyItemTs dutyItemEpoch dutyPointer dutyNow dutyBound dutyItemSession dutyItemAuthor dutyTeamIds=""
 		if AgentsToolsInboxFolderInto dutyInbox "$dutyMember" incoming && [ -d "$dutyInbox" ] ; then
 			dutyItems=( "$dutyInbox"/note-*-slack-*.md )
 			dutyIndex=${#dutyItems[@]}
@@ -2124,7 +2127,7 @@ AgentsToolsScheduleWorkDuty(){
 				dutyIndex=$(( dutyIndex - 1 ))
 				dutyItem="${dutyItems[$dutyIndex]}"
 				[ -f "$dutyItem" ] || continue
-				dutyItemId="" dutyItemTeam="" dutyItemFence=0
+				dutyItemId="" dutyItemTeam="" dutyItemFence=0 dutyItemAuthor=""
 				while IFS= read -r dutyItemLine ; do
 					if [ "$dutyItemFence" -lt 2 ] ; then
 						case "$dutyItemLine" in
@@ -2133,8 +2136,17 @@ AgentsToolsScheduleWorkDuty(){
 						esac
 						continue
 					fi
+					case "$dutyItemLine" in author:\ *) [ -n "$dutyItemAuthor" ] || dutyItemAuthor="${dutyItemLine#author: }" ;; esac
 					case "$dutyItemLine" in *"[sender: "*) dutyItemTeam=yes ; break ;; esac
 				done < "$dutyItem"
+				## The team's own accounts are the bot's and every member's but the human-owner's, read once a pass off the identity directory, as the Wait reads them.
+				if [ -z "$dutyItemTeam" ] && [ -n "$dutyItemAuthor" ] ; then
+					if [ -z "$dutyTeamIds" ] ; then
+						type AgentsSlackIdentityOwnIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
+						dutyTeamIds=" $( AgentsSlackIdentityOwnIds | LC_ALL=C grep -v -x -F -- "$( AgentsSlackIdentityId human-owner )" | LC_ALL=C tr '\n' ' ' ) "
+					fi
+					case "$dutyTeamIds" in *" $dutyItemAuthor "*) dutyItemTeam=yes ;; esac
+				fi
 				[ -z "$dutyItemTeam" ] || continue
 				case "$dutyItemId" in slack:*) ;; *) continue ;; esac
 				dutyItemTs="${dutyItem##*-slack-}" ; dutyItemEpoch="${dutyItemTs%%.*}"
@@ -2148,7 +2160,21 @@ AgentsToolsScheduleWorkDuty(){
 				fi
 				type AgentsToolsSpawnConversationThreadValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.include" || echo "work-duty: AgentsTools.SpawnSandboxInput.include did not load, so the duty of $dutyMember starts with no request thread" >&2
 				if AgentsToolsSpawnConversationThreadValid "${dutyItemId#slack:}" ; then
-					dutyRequest="${dutyItemId#slack:}"
+					## A MESSAGE IN A THREAD ANOTHER OWNS IS NO REQUEST OF A DUTY: an open ask's own thread, or a session's other than the duty's kept one. The next older message is read.
+					dutyItemId="${dutyItemId#slack:}"
+					type AgentsToolsPendingThreadOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+					if AgentsToolsPendingThreadOwn "${dutyItemId%%:*}" "${dutyItemId#*:}" ; then
+						echo "work-duty: ${dutyItem##*/} of $dutyMember stands in the thread of an open question, $dutyItemId, so an older message is read" >&2
+						continue
+					fi
+					type AgentsToolsSpawnedThreadSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
+					dutyKeptSession=""
+					[ ! -s "$MMDAPP/.local/agents/schedule/duty-session/$dutyMember" ] || IFS= read -r dutyKeptSession < "$MMDAPP/.local/agents/schedule/duty-session/$dutyMember" || :
+					if dutyItemSession="$( AgentsToolsSpawnedThreadSession "$dutyItemId" )" && [ "$dutyItemSession" != "$dutyKeptSession" ] ; then
+						echo "work-duty: ${dutyItem##*/} of $dutyMember stands in the thread of session $dutyItemSession, $dutyItemId, so an older message is read" >&2
+						continue
+					fi
+					dutyRequest="$dutyItemId"
 				else
 					echo "work-duty: the newest Slack message of $dutyMember names ${dutyItemId#slack:}, which is no <channel>:<thread ts>, so its duty thread opens in the owner conversation" >&2
 				fi
@@ -2362,7 +2388,7 @@ AgentsToolsScheduleLearning(){
 	learnStarted="$learnStarted"$'\n'"$( LC_ALL=C awk '$2 == "ask" && $5 == "reply-pending" { print $1 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null | LC_ALL=C sort )"
 	AgentsToolsBoardStateFoldersInto learnReview review || learnReview=()
 	for learnClock in ${learnReview[@]+"${learnReview[@]}"} ; do
-		learnStarted="$learnStarted"$'\n'"$( LC_ALL=C stat -f '%m %N' "$learnClock"/*.md 2> /dev/null || LC_ALL=C stat -c '%Y %n' "$learnClock"/*.md 2> /dev/null )"
+		learnStarted="$learnStarted"$'\n'"$( case "$OSTYPE" in (linux*) LC_ALL=C stat -c '%Y %n' "$learnClock"/*.md 2> /dev/null ;; (*) LC_ALL=C stat -f '%m %N' "$learnClock"/*.md 2> /dev/null ;; esac )"
 	done
 	learnStarted="$learnStarted"$'\n'"$( AgentsToolsSpawnedStartedRecords )"
 	learnSeen="" ; [ -n "$learnFirst" ] || { IFS= read -r -d '' learnSeen < "$learnStore/.started" ; } 2> /dev/null || :

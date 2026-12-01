@@ -42,11 +42,11 @@ AgentsWaitProbeSlackPerson(){ ## member, target, since, the probe's out file
 	## person is not kept: the caller reads it as a conversation every time.
 	local personDmFile="$MMDAPP/.local/cache/comms/slack/.dm-$personMember.txt" personNow personKnownIdentity personKnownPerson personKnownDm personKnownAt
 	personNow="${roundNow:-}"
-	case "$personNow" in ''|*[!0-9]*) personNow="$( date +%s )" ;; esac
+	case "$personNow" in ''|*[!0123456789]*) personNow="$( date +%s )" ;; esac
 	if [ -f "$personDmFile" ] ; then
 		while read -r personKnownIdentity personKnownPerson personKnownDm personKnownAt ; do
 			[ "$personKnownIdentity:$personKnownPerson" = "target:$personTarget" ] || continue
-			case "$personKnownAt" in ''|*[!0-9]*) break ;; esac
+			case "$personKnownAt" in ''|*[!0123456789]*) break ;; esac
 			[ $(( personNow - personKnownAt )) -lt 604800 ] && personId="$personKnownDm"
 			break
 		done < "$personDmFile"
@@ -88,7 +88,7 @@ AgentsWaitProbeSlackPerson(){ ## member, target, since, the probe's out file
 		if [ -f "$personDmFile" ] ; then
 			while read -r personKnownIdentity personKnownPerson personKnownDm personKnownAt ; do
 				[ "$personKnownIdentity:$personKnownPerson" = "$personIdentity:$personId" ] || continue
-				case "$personKnownAt" in ''|*[!0-9]*) break ;; esac
+				case "$personKnownAt" in ''|*[!0123456789]*) break ;; esac
 				[ $(( personNow - personKnownAt )) -lt 604800 ] && personDm="$personKnownDm"
 				break
 			done < "$personDmFile"
@@ -370,9 +370,9 @@ AgentsWaitChatImportRead(){ ## member, conversation:thread, the rendering file
 AgentsWaitThreadCached(){ ## member, <channel>:<thread ts>, the rendering file, as bot (true|false)
 	local tcNow="${roundNow:-}"
 	type AgentsToolsCommsCacheSlackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" || return 1
-	case "$tcNow" in ''|*[!0-9]*) tcNow="$( date +%s )" ;; esac
+	case "$tcNow" in ''|*[!0123456789]*) tcNow="$( date +%s )" ;; esac
 	local tcServed="" tcTtl="${MDAT_SLACK_THREAD_CACHE_SECONDS:-15}" tcRc=0
-	case "$tcTtl" in ''|*[!0-9]*) tcTtl=15 ;; esac
+	case "$tcTtl" in ''|*[!0123456789]*) tcTtl=15 ;; esac
 	## Says to the caller that the file is as it left it, so it keeps what it made of it (agentsWaitThreadUnchanged).
 	agentsWaitThreadUnchanged=""
 	case "$2" in

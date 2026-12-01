@@ -48,7 +48,8 @@ AgentsSpawnedStoreStampInto(){ ## variable, workspace (default MMDAPP)
 	local stampStore="${2:-${MMDAPP:-}}"
 	printf -v "$1" '%s' ""
 	case "${stampStore%/}" in ''|/) return 1 ;; esac
-	printf -v "$1" '%s' "$( LC_ALL=C stat -f '%m' "${stampStore%/}/.local/agents/spawned" 2> /dev/null || LC_ALL=C stat -c '%Y' "${stampStore%/}/.local/agents/spawned" 2> /dev/null )"
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+	AgentsToolsFileMtimeInto "$1" "${stampStore%/}/.local/agents/spawned" || :
 	return 0
 }
 
@@ -192,7 +193,7 @@ AgentsToolsSpawnedRecordRows(){ ## workspace (empty: MMDAPP), key...
 	case "$rowsBound" in ''|*[!0123456789]*) rowsBound="" ;; esac
 	[ -z "$rowsBound" ] || rowsNow="$( date +%s )"
 	[ -z "$rowsBound" ] || rowsStarted="$( AgentsSpawnedStartedRecords "$rowsWs" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
-	{ LC_ALL=C stat -f '%m %N' "${rowsRecords[@]}" 2> /dev/null || LC_ALL=C stat -c '%Y %n' "${rowsRecords[@]}" 2> /dev/null ; printf '=\n' ; } | LC_ALL=C awk -v keys="$*" \
+	{ case "$OSTYPE" in linux*) LC_ALL=C stat -c '%Y %n' "${rowsRecords[@]}" 2> /dev/null ;; *) LC_ALL=C stat -f '%m %N' "${rowsRecords[@]}" 2> /dev/null ;; esac ; printf '=\n' ; } | LC_ALL=C awk -v keys="$*" \
 		-v bound="$rowsBound" -v now="${rowsNow:-0}" -v startedList="$rowsStarted" '
 		function flush( ) {
 			if ( record == "" ) return
@@ -262,11 +263,20 @@ AgentsToolsSpawnedRegistryFile(){ ## workspace (default MMDAPP)
 	[ -n "$registryWs" ] && [ -d "$registryWs/.local/agents/spawned" ] || return 0
 	registryFile="$registryWs/.local/agents/spawned-sessions.registry"
 	AgentsSpawnedStoreStampInto registryStamp "$registryWs"
-	registryOwn="$( LC_ALL=C stat -f '%m' "$registryFile" 2> /dev/null || LC_ALL=C stat -c '%Y' "$registryFile" 2> /dev/null )" || registryOwn=""
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+	AgentsToolsFileMtimeInto registryOwn "$registryFile" || registryOwn=""
 	if [ -z "$registryStamp" ] || [ "$registryOwn" != "$registryStamp" ] ; then
 		type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 		( MMDAPP="$registryWs" AGENTS_REGISTRY_HOUSEKEEPING=1 ; export MMDAPP AGENTS_REGISTRY_HOUSEKEEPING ; AgentsToolsRegistrySpawnedSessionsRebuild ) > /dev/null 2>&1 || return 0
 	fi
 	[ ! -f "$registryFile" ] || printf '%s\n' "$registryFile"
 	return 0
+}
+
+## THE RECORDED SESSION WHOSE OWN THREAD IS <channel>:<ts>, its id on stdout, read off the registry as it stands: rc 1 where none is.
+AgentsToolsSpawnedThreadSession(){ ## channel:ts
+	local threadRegistry
+	threadRegistry="$( AgentsToolsSpawnedRegistryFile )"
+	[ -n "$1" ] && [ -n "$threadRegistry" ] || return 1
+	LC_ALL=C awk -v threadWant="$1" '$10 == threadWant { print $2 ; threadFound = 1 ; exit ; } END { exit ( threadFound ? 0 : 1 ) ; }' "$threadRegistry"
 }

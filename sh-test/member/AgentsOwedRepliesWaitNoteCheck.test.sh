@@ -67,8 +67,7 @@ rigScene(){ ## scenario name
 	rigDutyRun "$rigSession"
 }
 rigDutyRun(){ ## run id -- the run's spawn record, naming the rig's duty routine
-	mkdir -p "$rigWs/.local/agents/spawned/$1"
-	printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: %s\nroutine: %s.work-duty.routine.md\nstatus: spawn-started\n---\n' "$1" "$1" "$rigMember" "$rigMember" > "$rigWs/.local/agents/spawned/$1/$1.spawn.md"
+	printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: %s\nroutine: %s.work-duty.routine.md\nstatus: spawn-started\n---\n' "$1" "$1" "$rigMember" "$rigMember" | rigOwnerSpawnPut "$1" || rigRefuse "the spawn record of $1 could not be written"
 }
 rigHistory(){ ## the conversation: one person's message and one line of the tooling
 	printf '{"ok":true,"messages":[{"ts":"%s.000001","user":"URIGOTHER","text":"RIG-N-ONE where does the variable go?"},{"ts":"%s.000001","user":"URIGOTHER","text":"[tracking: start] RIG-N-TOOL a line of the tooling"}],"has_more":false}\n' \
@@ -187,7 +186,7 @@ rigAssert "the collect noted the person's message once and not the line of the t
 
 echo "-- 9. the owed block lists only the conversations the wait reads --"
 rigScene noroutine
-rm -rf "$rigWs/.local/agents/spawned/$rigSession"
+( rigOwnerStore AgentsSpawnRecordRemove "$rigSession" ) || rigRefuse "the spawn record of $rigSession could not be removed"
 mkdir -p "$rigWs/.local/agents/schedule/owed" || rigRefuse "could not make the owed store's folder"
 printf '%s\tslack:CRIGXXX01:1700000001.000001\tURIGOTHER\tRIG-OWED-HERE a question in the conversation it reads\n%s\tslack:CRIGELSE1:1700000002.000001\tURIGOTHER\tRIG-OWED-ELSEWHERE a question in another\n' "$(( rigNow - 7200 ))" "$(( rigNow - 7100 ))" > "$( rigOwedFile )"
 rigWait noroutine-1 --wait-default --wait-session-id "$rigSession" --wait-source slack:CRIGXXX01 --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 3
@@ -204,7 +203,7 @@ rigOwedShown(){ ## -- DM and channel row counts in the last output, as d:c
 }
 echo "-- 9b. a session that reads no conversation prints no owed block --"
 rigScene noconv
-rm -rf "$rigWs/.local/agents/spawned/$rigSession"
+( rigOwnerStore AgentsSpawnRecordRemove "$rigSession" ) || rigRefuse "the spawn record of $rigSession could not be removed"
 rigOwedTwo
 : > "$rigDir/quiet.txt"
 rigWait noconv-1 --wait-default --wait-session-id "$rigSession" --wait-source "file:$rigDir/quiet.txt" --wait-timeout 2
@@ -212,7 +211,7 @@ rigAssert "no owed block, though two replies are owed" "$( LC_ALL=C grep -c '^OW
 echo "-- 9c. a floor of dms: alone lists the direct conversation's owed reply, not the channel's --"
 rigScene dmsonly
 printf -- '---\ntype: routine\nexecutors: %s\nwait-sources: dms:{{team-member}}\n---\n\n# rig dms-only duty\n' "$rigMember" > "$rigSkills/$rigMember/$rigMember.dmsonly.routine.md"
-printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: %s\nroutine: %s.dmsonly.routine.md\nstatus: spawn-started\n---\n' "$rigSession" "$rigSession" "$rigMember" "$rigMember" > "$rigWs/.local/agents/spawned/$rigSession/$rigSession.spawn.md"
+printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: %s\nroutine: %s.dmsonly.routine.md\nstatus: spawn-started\n---\n' "$rigSession" "$rigSession" "$rigMember" "$rigMember" | rigOwnerSpawnPut "$rigSession" || rigRefuse "the spawn record of $rigSession could not be written"
 rigOwedTwo
 : > "$rigDir/quiet.txt"
 rigWait dmsonly-1 --wait-default --wait-session-id "$rigSession" --wait-source "file:$rigDir/quiet.txt" --wait-timeout 2

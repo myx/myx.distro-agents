@@ -30,7 +30,7 @@ AgentsWaitChatTopUp(){ ## member, session, thread (channel:ts), a name for the r
 	[ -z "${agentsWaitTopUpAt:-}" ] || [ $(( SECONDS - agentsWaitTopUpAt )) -ge 5 ] || return 0
 	agentsWaitTopUpAt="$SECONDS"
 	topNow="${roundNow:-}"
-	case "$topNow" in ''|*[!0-9]*) topNow="$( date +%s )" ;; esac
+	case "$topNow" in ''|*[!0123456789]*) topNow="$( date +%s )" ;; esac
 	topLast="$( AgentsToolsSessionChatPointer "$2" "topup:$3" )" || topLast=0
 	case "$topLast" in ''|*[!0123456789]*) topLast=0 ;; esac
 	AgentsToolsSessionChatNewestInto topNewest "$2" "$3"

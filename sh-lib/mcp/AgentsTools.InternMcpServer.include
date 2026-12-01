@@ -73,7 +73,7 @@ case "$1" in
 			local endChild
 			## The children are read a line each, whatever the field separator of this shell is at the end: a trap runs with the one the loop left.
 			while IFS= read -r endChild ; do
-				case "$endChild" in ''|*[!0-9]*) continue ;; esac
+				case "$endChild" in ''|*[!0123456789]*) continue ;; esac
 				AgentsToolsMcpServerEndDescendants "$endChild"
 			done <<< "$( ps -ax -o pid=,ppid= 2> /dev/null | LC_ALL=C awk -v parent="$1" '$2 == parent { print $1 ; }' )"
 			kill -TERM "$1" 2> /dev/null || :
@@ -85,7 +85,7 @@ case "$1" in
 			for endFile in "$mcpScratchRoot/inflight"/* ; do
 				[ -f "$endFile" ] || continue
 				IFS=' ' read -r endPid endBegan < "$endFile" 2> /dev/null || continue
-				case "$endPid" in ''|*[!0-9]*) continue ;; esac
+				case "$endPid" in ''|*[!0123456789]*) continue ;; esac
 				endNow="$( printf '%s\n' "$endPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
 				[ -n "$endNow" ] && [ "$endNow" = "$endPid $endBegan" ] || continue
 				AgentsToolsMcpServerEndDescendants "$endPid"

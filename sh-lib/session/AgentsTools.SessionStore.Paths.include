@@ -60,7 +60,7 @@ AgentsToolsSessionLiveIds(){
 		case "$liveId" in ''|*/*|*[[:space:]]*) continue ;; esac
 		livePid="" liveStart=""
 		{ IFS=' ' read -r livePid liveStart < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$liveId/control/pid" ; } 2> /dev/null || :
-		case "$livePid" in ''|*[!0-9]*) continue ;; esac
+		case "$livePid" in ''|*[!0123456789]*) continue ;; esac
 		kill -0 "$livePid" 2> /dev/null || continue
 		printf '%s\n' "$liveId"
 	done < "$liveFile"

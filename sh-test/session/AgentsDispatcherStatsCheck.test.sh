@@ -176,6 +176,23 @@ rigRun "$rigTmp/x5" --rebuild-stats now
 rigRun "$rigTmp/x6" --run-stats --member
 rigAssert "a date that is none, a key that is none, no key, an option it does not know, a word after --rebuild-stats, an option with no value: each refused with its reason" "$( rigHas 'a date is YYYY-MM-DD: 20261020' "$rigTmp/x1.err" ) $( rigHas '--by is day, weekday, hour, member, routine, preset, credential or session: nothing' "$rigTmp/x2.err" ) $( rigHas '--by is day, weekday, hour, member, routine, preset, credential or session: <nothing>' "$rigTmp/x3.err" ) $( rigHas 'unknown option: --soon' "$rigTmp/x4.err" ) $( rigHas 'takes no option: now' "$rigTmp/x5.err" ) $( rigHas '--member takes a value' "$rigTmp/x6.err" )" "1 1 1 1 1 1"
 
+echo "-- 7. a session's own tokens --"
+## The running sum is kept under a session's id. A run with another id (a join, a client's session) has its record named after
+## the session: that record's row carries the session's sum, once; a run with a sum of its own keeps its own.
+rigRecord ses-j run-j1 keeper-j rj.routine.md spawn-succeeded "2026-10-22 08:00" - -
+mv "$rigAgents/spawned/ses-j/run-j1.spawn.md" "$rigAgents/spawned/ses-j/ses-j.spawn.md" ; rigTokens ses-j 1000 200 30 4
+rigRecord ses-j run-j2 keeper-j rj.routine.md spawn-succeeded "2026-10-22 09:00" - - ; rigTokens run-j2 1 1 1 1
+rigJoined(){ ## -- the tokens of the two runs in the last --run-stats output
+	LC_ALL=C awk -F'\t' '$2 == "run-j1" || $2 == "run-j2" { printf "%s=%s,%s,%s,%s ", $2, $15, $16, $17, $18 ; }' "$rigTmp/j2.out"
+}
+rigRun "$rigTmp/j1" --rebuild-stats
+rigRun "$rigTmp/j2" --run-stats
+rigAssert "the record named after its session carries the session's sum, once; a run with its own sum keeps its own" "$( rigJoined )" "run-j1=1000,200,30,4 run-j2=1,1,1,1 "
+sleep 1
+rigTokens ses-j 2000 200 30 4
+rigRun "$rigTmp/j2" --run-stats
+rigAssert "the session's sum moved after the index: read again on the next read" "$( rigJoined )" "run-j1=2000,200,30,4 run-j2=1,1,1,1 "
+
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ DISPATCHER STATS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
 fi

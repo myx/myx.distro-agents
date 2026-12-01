@@ -47,7 +47,7 @@ AgentsWaitAskDirectRead(){ ## member, record file, channel, floor, addressees, a
 		im) ;;
 		other\ *)
 			directThen="${directKind#other }"
-			case "$directThen" in ''|*[!0-9]*) directThen=0 ;; esac
+			case "$directThen" in ''|*[!0123456789]*) directThen=0 ;; esac
 			[ $(( directNow - directThen )) -ge 300 ] || return 1
 			directKind=""
 		;;

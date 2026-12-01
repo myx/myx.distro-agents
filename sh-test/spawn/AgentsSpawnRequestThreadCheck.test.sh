@@ -14,6 +14,9 @@
 ##      Slack inbox item with no header, are said. An `# arrived on:` line is the request, a permalink and a `[reply-to:]` mark are not.
 ##   8. A start that joins a session keeps its thread, says so, and the brief marks the request as not used.
 ##   9. A member that owes a reply and spawns for no conversation is told once, for a spawn made by a run and a young line alone.
+##  10. A thread another owns takes no new root: an open question's own thread, and another session's for an event-track start, each said.
+##      An event-track start whose only request is dropped opens no session thread at all, as a start alone with no request.
+##      A person's thread a question was asked into still takes it.
 ## Offline: a fake console runs no model, a fake curl opens no socket, and every run is an `env -i` child of this rig's own trees.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -160,6 +163,11 @@ rigSaid(){ ## text -- how many lines of the last spawn's output hold it
 }
 rigThreadLine(){ LC_ALL=C sed -n 's/^session_thread_ts: //p' "$rigTmp/brief" 2> /dev/null | head -1 ; }
 rigMark(){ LC_ALL=C grep -c '^request_thread_not_used: ' "$rigTmp/brief" 2> /dev/null || : ; }
+rigAsk(){ ## to, channel, question ts, thread ts -- one open question, by the asks concern's own writer
+	printf 'Rig question?\n' | ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
+		bash "$rigTool" --intern-op-pending-reply-open keeper-myx --to "$1" --session-id rig-asking-session --channel "$2" --question-ts "$3" --thread-ts "$4" ) > /dev/null 2>&1
+	LC_ALL=C grep -q -x -F "thread-ts: $4" "$rigWs/.local/agents/pending"/*.md 2> /dev/null || rigRefuse "the question record of $2:$4 was not written"
+}
 rigTask(){ ## item name, extra header line (may be empty)
 	{ printf -- '---\ntype: task\nowner: keeper-myx\n' ; [ -z "$2" ] || printf '%s\n' "$2" ; printf -- '---\n\n# Rig task\n' ; } | rigOwnerBoardPut running "$1.md"
 }
@@ -321,6 +329,26 @@ rigReset
 rigSpawn keeper-myx --session-new --calling-member keeper-myx
 rigAssert "a line older than three owed periods is told nothing" "$( rigSaid 'owes a reply' ):$( rigSaid LAUNCHED=true )" "0:1"
 rigExtraEnv=()
+
+echo "-- 10. a thread another owns takes no new root --"
+rigReset
+rigAsk human-owner CRIGASK01 1700000000.000910 1700000000.000910
+rigSpawn keeper-myx --conversation CRIGASK01:1700000000.000910
+rigAssert "an open question's own thread takes no root, which opens at the top of the team channel" "$( rigRootsIn CRIGASK01 1700000000.000910 ):$( rigRootsIn CRIGTEAM1 top )" "0:1"
+rigAssert "it is said, naming the thread" "$( rigSaid 'request thread CRIGASK01:1700000000.000910 is the thread of an open question' )" "1"
+rigAssert "and the brief marks the request as not used" "$( rigMark )" "1"
+rigReset
+rigAsk CRIGREQ03:1700000000.000920 CRIGREQ03 1700000000.000930 1700000000.000920
+rigSpawn keeper-myx --conversation CRIGREQ03:1700000000.000920
+rigAssert "a person's thread a question was asked into still takes the root" "$( rigRootsIn CRIGREQ03 1700000000.000920 )" "1"
+rm -rf "$rigWs/.local/agents/pending"
+rigReset
+printf '%s\n' '---' 'session-id: rig-other-session' 'spawn-id: rig-other-session' 'parent-spawn-id: none' 'tracking-name: rig-other-session' \
+	"host: $( hostname -s )" 'workspace: ws' 'owner: keeper-myx' 'status: spawn-failed' 'session-thread: CRIGSES01:1700000000.000400' '---' \
+	| rigOwnerSpawnPut rig-other-session || rigRefuse "the record of rig-other-session was not written"
+rigSpawn keeper-myx --session-thread:event-track --conversation CRIGSES01:1700000000.000400
+rigAssert "an event-track start takes no root in another session's thread, and says so" "$( rigRootsIn CRIGSES01 1700000000.000400 ):$( rigSaid 'request thread CRIGSES01:1700000000.000400 is the thread of session rig-other-session' )" "0:1"
+rigAssert "and opens no session thread at all, as a start alone with no request: no root anywhere, and the brief marks the request as not used" "$( rigRoots ):$( rigSaid 'which starts alone, opens no session thread' ):$( rigMark )" "0:1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN REQUEST THREAD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

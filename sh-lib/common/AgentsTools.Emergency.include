@@ -18,7 +18,7 @@ AgentsToolsEmergencyHolds(){
 		on) return 0 ;;
 		"until "[0-9]*)
 			emergencyEnd="${emergencyValue#until }"
-			case "$emergencyEnd" in *[!0-9]*) return 1 ;; esac
+			case "$emergencyEnd" in *[!0123456789]*) return 1 ;; esac
 			[ "$emergencyEnd" -gt "$( date +%s )" ]
 			return
 		;;

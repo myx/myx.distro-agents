@@ -190,7 +190,7 @@ case "$1" in
 		fi
 		[ "$commsMode" != "--run" ] || AgentsToolsSessionCommsSay "the communications reader runs as pid $commsPid: it looks after the sessions of $MMDAPP, and TERM ends it in order"
 
-		local commsList="" commsListAt=-100 commsIdleFrom="$SECONDS" commsIdleLimit commsTakeAllAt=-100 commsSweepAt="$SECONDS" commsCodeAt="$SECONDS" commsAny commsOne commsThread commsForce="" commsFrom2 commsLeave="" commsCode="" commsLockTries=0
+		local commsList="" commsListAt=-100 commsIdleFrom="$SECONDS" commsIdleLimit commsSweepAt="$SECONDS" commsCodeAt="$SECONDS" commsAny commsOne commsThread commsForce="" commsFrom2 commsLeave="" commsCode="" commsLockTries=0
 		local commsBase commsNow commsMark commsRows commsRow commsCount commsIdx commsBest commsBestAt commsBestIdx commsAt commsPick="" commsHeld commsSaidWait=""
 		local commsBeatDir="" commsBeatSlot=0 commsBeatAt=() commsPassAt commsPhaseAt commsPhases
 		commsIdleLimit="${MDAT_COMMS_IDLE_SECONDS:-600}"
@@ -264,10 +264,8 @@ case "$1" in
 			commsPick=""
 			## THE CONSOLE FIRST, every pass: a message a person left for any session is taken before the sessions' turns, so it waits
 			## one pass and never a queue of sessions. A local read of folders, and no network call of its own beyond its one send.
-			## The marked sessions every pass; the walk over every inbox on the first pass and then every 60 s.
-			if [ "$commsMode" != "--one" ] ; then
-				if [ "$(( SECONDS - commsTakeAllAt ))" -ge 60 ] ; then commsTakeAllAt="$SECONDS" ; AgentsToolsSessionCommsTakeAll all ; else AgentsToolsSessionCommsTakeAll ; fi
-			fi
+			## The sessions the writer marked, every pass: no folder of a session is walked.
+			[ "$commsMode" = "--one" ] || AgentsToolsSessionCommsTakeAll
 			commsPhases="$commsPhases take=$(( SECONDS - commsPhaseAt ))" ; commsPhaseAt="$SECONDS"
 			if [ "$commsMode" = "--one" ] ; then
 				while read -r commsOne commsThread ; do

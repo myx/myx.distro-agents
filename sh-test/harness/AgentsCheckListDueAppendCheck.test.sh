@@ -15,8 +15,8 @@ set -u
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigHarness="$rigPkg/sh-lib/harness/AgentsUniversalHarness.sh"
 [ -f "$rigHarness" ] || { echo "ERROR: no harness at $rigHarness" >&2 ; exit 1 ; }
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsCheckListDueAppendCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsCheckListDueAppendCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigSp="$rigWs/.local/agents/spawned"

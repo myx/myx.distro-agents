@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.BoardActiveItems.include -- the fields a round reads of every item of the five active states, kept in
+## `.local/agents/board/active-items.kept`, so the work-duty scan and the review list read one file and no item. Sourced,
+## never run. Functions only.
+##
+## THE GUARD is the builtin `-nt` of the list against the board folder and each active state folder. A create, a rename or
+## a removal in a folder moves its mtime, and every writer of an item writes it aside and renames it into place. The list
+## carries as its own mtime the second its read began, so a write in that second or later reads as newer and the list is
+## built again: a list of the current second is never trusted.
+##
+
+## The rows of the active items into a variable, in state order then glob order, `\x1c`-separated: <state> <item file>
+## <read|not-read|no-line> <recheck-date> <last-round-at> <condition> <review-by> <spawn-id> <reports-to>. Each field is read
+## as its reader reads it: the two dates as AgentsToolsBoardItemDue (the last line), the rest as AgentsToolsFrontmatterKey (the first).
+## The last field is the one `agentsRunRouteField` names (AgentsTools.RunRoute.include).
+AgentsToolsBoardActiveRowsInto(){ ## variable
+	local activeKept="${MMDAPP:-}/.local/agents/board/active-items.kept" activeState activeFile activeFiles=() activeStamp="" activeTemp="" activeRows="" activeFresh=yes
+	printf -v "$1" '%s' ""
+	type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || return 1
+	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -d "$MDAT_DATA_ROOT/board" ] || return 0
+	if [ -n "${MMDAPP:-}" ] && [ -f "$activeKept" ] && [ "$activeKept" -nt "$MDAT_DATA_ROOT/board" ] ; then
+		for activeState in $agentsBoardActiveStates ; do
+			[ "$activeKept" -nt "$MDAT_DATA_ROOT/board/$activeState" ] || { activeFresh=no ; break ; }
+		done
+		if [ "$activeFresh" = yes ] ; then
+			IFS= read -r -d '' activeRows < "$activeKept" || :
+			if [ "${activeRows%%$'\n'*}" = "root:$MDAT_DATA_ROOT" ] ; then
+				activeRows="${activeRows#*$'\n'}"
+				printf -v "$1" '%s' "${activeRows%$'\n'}"
+				return 0
+			fi
+		fi
+	fi
+	## The clock before the read, in UTC so no change of local time can move it.
+	activeStamp="$( TZ=UTC0 date +%Y%m%d%H%M.%S )" || activeStamp=""
+	for activeState in $agentsBoardActiveStates ; do
+		for activeFile in "$MDAT_DATA_ROOT/board/$activeState"/*.md ; do
+			[ -f "$activeFile" ] || continue
+			activeFiles+=( "$activeFile" )
+		done
+	done
+	## The field a run's route is kept under is the route module's own name for it.
+	type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include" || return 1
+	## One awk opens every item itself: an item it cannot open is a `not-read` row, and never stops the pass.
+	activeRows="$( LC_ALL=C awk -v activeRouteKey="$agentsRunRouteField: " '
+		BEGIN {
+			for ( activeAt = 1 ; activeAt < ARGC ; activeAt++ ) {
+				activeFile = ARGV[activeAt] ; activeDepth = split( activeFile, activePart, "/" )
+				activeFlag = "no-line" ; activeLines = 0 ; activeFm = 0
+				activeRecheck = "" ; activeLast = "" ; activeCondition = "" ; activeBy = "" ; activeSpawn = "" ; activeRoute = ""
+				activeConditionSeen = 0 ; activeBySeen = 0 ; activeSpawnSeen = 0 ; activeRouteSeen = 0
+				while ( ( activeGot = ( getline activeLine < activeFile ) ) > 0 ) {
+					activeLines++
+					if ( activeLines == 1 ) { activeFlag = "read" ; activeFm = ( activeLine == "---" ) ; continue ; }
+					if ( ! activeFm ) break
+					if ( activeLine == "---" ) break
+					if ( index( activeLine, "recheck-date: " ) == 1 ) { activeRecheck = substr( activeLine, 15 ) ; continue ; }
+					if ( index( activeLine, "last-round-at: " ) == 1 ) { activeLast = substr( activeLine, 16 ) ; continue ; }
+					if ( ! activeConditionSeen && index( activeLine, "condition: " ) == 1 ) { activeConditionSeen = 1 ; activeCondition = substr( activeLine, 12 ) ; continue ; }
+					if ( ! activeBySeen && index( activeLine, "review-by: " ) == 1 ) { activeBySeen = 1 ; activeBy = substr( activeLine, 12 ) ; continue ; }
+					if ( ! activeSpawnSeen && index( activeLine, "spawn-id: " ) == 1 ) { activeSpawnSeen = 1 ; activeSpawn = substr( activeLine, 11 ) ; continue ; }
+					if ( ! activeRouteSeen && index( activeLine, activeRouteKey ) == 1 ) { activeRouteSeen = 1 ; activeRoute = substr( activeLine, length( activeRouteKey ) + 1 ) ; continue ; }
+				}
+				if ( activeGot < 0 ) activeFlag = "not-read"
+				close( activeFile )
+				printf "%s\x1c%s\x1c%s\x1c%s\x1c%s\x1c%s\x1c%s\x1c%s\x1c%s\n", activePart[activeDepth - 1], activePart[activeDepth], activeFlag, activeRecheck, activeLast, activeCondition, activeBy, activeSpawn, activeRoute
+			}
+			exit
+		}
+	' ${activeFiles[@]+"${activeFiles[@]}"} )" || return 1
+	printf -v "$1" '%s' "$activeRows"
+	[ -n "${MMDAPP:-}" ] && [ -n "$activeStamp" ] || return 0
+	[ -d "${activeKept%/*}" ] || mkdir -p "${activeKept%/*}" 2> /dev/null || return 0
+	activeTemp="$( mktemp "$activeKept.XXXXXX" 2> /dev/null )" || return 0
+	{ printf 'root:%s\n' "$MDAT_DATA_ROOT" ; [ -z "$activeRows" ] || printf '%s\n' "$activeRows" ; } > "$activeTemp" 2> /dev/null \
+		&& chmod 644 "$activeTemp" 2> /dev/null && TZ=UTC0 touch -t "$activeStamp" "$activeTemp" 2> /dev/null \
+		&& mv -f "$activeTemp" "$activeKept" 2> /dev/null || rm -f "$activeTemp" 2> /dev/null
+	return 0
+}

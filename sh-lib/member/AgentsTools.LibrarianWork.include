@@ -824,13 +824,13 @@ AgentsToolsLibrarianDocDrift(){ ## the operation, its arguments...
 	for driftPath in ${driftFound[@]+"${driftFound[@]}"} ; do
 		[ -d "$driftPath" ] || continue
 		driftCodeNewest="$( AgentsToolsLibrarianDocDriftCodeNewest "$driftPath" )" || driftCodeNewest=0
-		case "$driftCodeNewest" in ''|*[!0-9]*) driftCodeNewest=0 ;; esac
+		case "$driftCodeNewest" in ''|*[!0123456789]*) driftCodeNewest=0 ;; esac
 		[ "$driftCodeNewest" -gt 0 ] || continue
 		while IFS= read -r driftDoc ; do
 			[ -n "$driftDoc" ] || continue
 			[ -f "$driftDoc" ] || continue
 			driftEpoch="$( AgentsToolsLibrarianEpoch "$driftDoc" )" || continue
-			case "$driftEpoch" in ''|*[!0-9]*) continue ;; esac
+			case "$driftEpoch" in ''|*[!0123456789]*) continue ;; esac
 			if [ "$driftCodeNewest" -gt "$driftEpoch" ] ; then
 				driftStale=$(( driftStale + 1 ))
 				driftRel="${driftDoc#"$MDLT_ORIGIN"/}"

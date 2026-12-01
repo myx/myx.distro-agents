@@ -2,7 +2,7 @@
 ##
 ## AgentsManagerSessionRead.awk -- the rows of --manager-session-read: one coworking session,
 ## or one run of it, in full. Called by AgentsTools.ManagerSession.include with four inputs, in
-## this order: the store's facts of the runs given (AgentsSessionRunFacts tokens model milestone
+## this order: the store's facts of the runs and the session given (AgentsSessionRunFacts tokens model milestone
 ## wait mark log transcript), the record headers of the runs given (AgentsSessionRunHeaderRows),
 ## the pending-replies registry file, then the rows the list prints for that one
 ## session (its `session` row and its `run` rows, TAB between the fields, as
@@ -29,13 +29,13 @@
 ## then for each run its `run` row as
 ## given, a `header` row for every header of its record, and one `store` row. A run with no
 ## spawn id has no record to find by name and no store: its `run` row alone.
-## THE `tokens` ROW is the sum over every run of the session, whichever runs are shown, of the
-## four figures its `store` row gives, by the same reading (tokensOfRun,
+## THE `tokens` ROW is the sum of the four figures of the session's own id and of every run's id, whichever runs
+## are shown, each id once, by the reading the list has too (tokensTakeRun,
 ## AgentsManagerSessionTokens.awk, loaded with -f before this file): in, cache read, cache
 ## write, out; then how many runs are summed, and how many of those run still; then `so-far`,
 ## or `final` for a session that reads `finished` or `failed`, every run of it ended and closed; then how
-## many runs are left out, their figures not known. With no run summed the four read `-`. A
-## spawn id that two records carry is one run.
+## many runs are left out, their figures not known. With no id known the four read `-`. A
+## spawn id that two records carry is one run. A `store` row gives the run's own figures.
 ##
 
 ## A free text as one field, exact: its backslash written `\\`, a TAB `\t`, a carriage return
@@ -100,12 +100,13 @@ BEGIN {
 	OFS = "\t" ;
 	onlyRun = ENVIRON["MDAT_MANAGER_RUN"] ;
 	markTotal = split("dismissed dismissed.handback ended review-expired", markNames, " ") ;
-	## The measured rows: the sandbox a run's record lies in, column 1, and the threads, columns
+	## The measured rows: the sandbox a run's record lies in, column 1, the session's own id, column 2, and the threads, columns
 	## 9 and 10, the founder's own first.
 	rowTotal = split(ENVIRON["MDAT_MANAGER_ROWS"], rowLines, "\n") ;
 	for (rowAt = 1 ; rowAt <= rowTotal ; rowAt++) {
 		rowWidth = split(rowLines[rowAt], rowWords, " ") ;
 		if (rowWidth != 16 && rowWidth != 18 && rowWidth != 19) continue ;
+		if (rowWords[2] != "-") sessionOwnId = rowWords[2] ;
 		if (rowWords[8] != "-" && rowWords[8] == rowWords[2]) { if (rowWords[9] != "-") trackingThread = rowWords[9] ; if (rowWords[10] != "-") sessionThread = rowWords[10] ; }
 		if (anyTracking == "" && rowWords[9] != "-") anyTracking = rowWords[9] ;
 		if (anySession == "" && rowWords[10] != "-") anySession = rowWords[10] ;
@@ -174,18 +175,16 @@ END {
 	else print "dispatch", sessionId, "no-record", "-", "-", "-", ( sessionThread == "" ? "-" : sessionThread ), ( trackingThread == "" ? "-" : trackingThread ), "-" ;
 	## The control thread of the session: what the `session` row says of it, and its process.
 	print "control", sessionId, sessionStored, sessionStoredAt, sessionControl, ( sessionControl != "none" && ( sessionId in controlPid ) ? controlPid[sessionId] : "-" ) ;
-	## The tokens of the session: every run of it, shown or not, each by the figures of its own store.
+	## The tokens of the session: its own id's and every run's, shown or not, each id once.
 	tokenRuns = 0 ; tokenRunning = 0 ; tokenUnknown = 0 ;
-	for (tokenAt = 1 ; tokenAt <= 4 ; tokenAt++) tokenSum[tokenAt] = 0 ;
 	for (runAt = 1 ; runAt <= runTotal ; runAt++) {
 		if (runSpawn[runAt] != "-" && ( runSpawn[runAt] in tokenTaken )) continue ;
 		tokenTaken[runSpawn[runAt]] = 1 ;
-		if (!tokensOfRun(runSpawn[runAt], tokenWords)) { tokenUnknown++ ; continue ; }
+		if (!tokensTakeRun(sessionId, runSpawn[runAt], sessionOwnId)) { tokenUnknown++ ; continue ; }
 		tokenRuns++ ;
 		if (runLive[runAt] == "running") tokenRunning++ ;
-		for (tokenAt = 1 ; tokenAt <= 4 ; tokenAt++) tokenSum[tokenAt] += tokenWords[tokenAt] ;
 	}
-	for (tokenAt = 1 ; tokenAt <= 4 ; tokenAt++) tokenSaid[tokenAt] = ( tokenRuns > 0 ? tokensFigure(tokenSum[tokenAt]) : "-" ) ;
+	for (tokenAt = 1 ; tokenAt <= 4 ; tokenAt++) tokenSaid[tokenAt] = ( ( sessionId in tokensIdSummed ) ? tokensFigure(tokensIdSum[sessionId, tokenAt]) : "-" ) ;
 	print "tokens", sessionId, tokenSaid[1], tokenSaid[2], tokenSaid[3], tokenSaid[4], tokenRuns, tokenRunning, ( sessionState == "finished" || sessionState == "failed" ? "final" : "so-far" ), tokenUnknown ;
 	## THE REASON A RUN FAILED: the words the session's control/dead keeps beside its id, handed by the
 	## session's owner. A run the file names reads failed, and this says why (S21.4).

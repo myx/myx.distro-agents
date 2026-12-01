@@ -113,7 +113,7 @@ DistroAgentsToolsResolveTarget(){ ## address, acting member (optional)
 	if [ -f "$rvFile" ] ; then
 		while IFS="$tab" read -r rvIn rvAt rvOut ; do
 			[ "$rvIn" = "$rvKey" ] || continue
-			case "$rvAt" in ''|*[!0-9]*) break ;; esac
+			case "$rvAt" in ''|*[!0123456789]*) break ;; esac
 			[ $(( rvNow - rvAt )) -lt 86400 ] || break
 			printf '%s\n' "${rvOut//$'\037'/$'\n'}"
 			return 0

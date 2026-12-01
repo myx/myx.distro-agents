@@ -196,12 +196,14 @@ rigAssert "a session that finishes by its verdict alone is learned on the next p
 rigOwnerBoardWrite review task-20261019T0901Z-rig-standing-review.md -- '---\ntype: task\nowner: keeper-rig-09\n---\n\n# rig review\n' || rigRefuse "could not put a standing review item"
 rigAt $(( rigMon13 + 86400 + 240 ))
 rigOneRun learnH
-rigSeenBefore="$( LC_ALL=C stat -f '%m' "$rigWs/.local/agents/schedule/learned/.started" 2> /dev/null || LC_ALL=C stat -c '%Y' "$rigWs/.local/agents/schedule/learned/.started" )"
+type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+AgentsToolsFileMtimeInto rigSeenBefore "$rigWs/.local/agents/schedule/learned/.started" || rigSeenBefore=""
 sleep 1
 : > "$rigData/board/review/.rig-sync" && rm -f "$rigData/board/review/.rig-sync"
 rigAt $(( rigMon13 + 86400 + 300 ))
 rigOneRun learnI
-rigAssert "a sync-style touch of the review folder, with no review changed, runs no look" "$( LC_ALL=C stat -f '%m' "$rigWs/.local/agents/schedule/learned/.started" 2> /dev/null || LC_ALL=C stat -c '%Y' "$rigWs/.local/agents/schedule/learned/.started" )" "$rigSeenBefore"
+AgentsToolsFileMtimeInto rigSeenAfter "$rigWs/.local/agents/schedule/learned/.started" || rigSeenAfter=""
+rigAssert "a sync-style touch of the review folder, with no review changed, runs no look" "$rigSeenAfter" "$rigSeenBefore"
 
 echo "-- 6. a failing configuration check starts nothing --"
 ## Two days on, the autorun of keeper-rig-01.auto is due again; without any Slack token the check fails, and the iteration fails with it.

@@ -510,6 +510,13 @@ rigTokRun tok-done done-b spawn-failed '2026-10-03 09:01 +0300' '2026-10-03 09:3
 rigTokRun tok-part tok-part spawn-succeeded '2026-10-02 09:00 +0300' '2026-10-02 09:40 +0300' '9 9 9 9'
 rigTokRun tok-part part-b spawn-succeeded '2026-10-02 09:01 +0300' '2026-10-02 09:30 +0300' '12 x 3 4'
 rigTokRun tok-part part-c spawn-succeeded '2026-10-02 09:02 +0300' '2026-10-02 09:20 +0300' ''
+## The running sum is kept under the session's id: a session whose one run has another id keeps it there alone; one whose run
+## keeps a sum of its own beside it adds the two; one whose run has the session's own id keeps one.
+rigTokRun tok-side side-run spawn-succeeded '2026-10-01 09:00 +0300' '2026-10-01 09:30 +0300' ''
+mkdir -p "$rigStores/tok-side" && printf '1000 200 30 4\n' > "$rigStores/tok-side/tokens"
+rigTokRun tok-both both-run spawn-succeeded '2026-09-30 09:00 +0300' '2026-09-30 09:30 +0300' '10 0 0 1'
+mkdir -p "$rigStores/tok-both" && printf '100 0 0 0\n' > "$rigStores/tok-both/tokens"
+rigTokRun tok-duty tok-duty spawn-succeeded '2026-09-29 09:00 +0300' '2026-09-29 09:30 +0300' '1 1 1 1'
 rigLive tok-two two-b tok-mix
 rigTokOf(){ ## session id -- its state and the tokens field of its row in the last output
 	rigRowOf session "$1" | LC_ALL=C awk '{ print $4 "=" $12 ; }'
@@ -521,6 +528,7 @@ rigAssert "the call ends 0, with no error and no warning, and every session row 
 rigAssert "a session of two runs that both run ends with the four figures of the two added, as one number; so does one with a run that runs and one that ended" "$( rigTokOf tok-two ) $( rigTokOf tok-mix )" "running=2144 running=120"
 rigAssert "a session whose runs have all ended carries its total too, a whole number above four thousand million" "$( rigTokOf tok-done )" "finished=8000000012"
 rigAssert "a session with a run whose figures are not known says with + that its number is not the whole; one with no known figure at all reads -" "$( rigTokOf tok-part ) $( rigTokOf sess-fin ) $( rigTokOf sess-nospawn )" "finished=36+ finished=- finished=-"
+rigAssert "a session whose run has another id shows the sum kept under the session's id; one with sums under both ids adds both, each once; one whose run has the session's id shows its sum once" "$( rigTokOf tok-side ) $( rigTokOf tok-both ) $( rigTokOf tok-duty )" "finished=1234 finished=111 finished=4"
 rigRun "$rigOp" --active
 rigAssert "--active keeps the same number at the end of each row it keeps" "$rigRc $( rigTokOf tok-two ) $( rigTokOf tok-mix ) $( rigRows session | LC_ALL=C awk '$2 == "tok-done" { n++ ; } END { print n + 0 ; }' )" "0 running=2144 running=120 0"
 rigAssert "nothing but the two registries is written for it" "$( [ "$( rigOthers )" = "$rigTokBefore" ] && echo unchanged || echo changed )" "unchanged"

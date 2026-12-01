@@ -8,6 +8,10 @@
 ##   3. A start with no Slack message in the inbox passes no flag: the arguments are the old ones, byte for byte.
 ##   4. A header that names no thread passes no flag and says so on stderr.
 ##   5. A message older than three owed periods, or not newer than the tag pointer, passes no flag and says so. The start is still made.
+##   6. A message in a thread another owns is passed over for the next older one, and said: an open question's own thread, or another session's.
+##      A question asked into a person's thread, another thread of the question's conversation and the duty's own kept session still give the request.
+##   7. A message written by one of the team's own accounts, the bot's or a member's, is passed over with no `[sender: ` line and no open question.
+##      The human-owner's own message still gives the request.
 ## Offline: no clock is faked, no workspace is read, and the spawner is a recorder.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -80,6 +84,11 @@ rigBefore(){ ## the argument list -- the two words just before the member
 	printf '%s\n' "$1" | LC_ALL=C awk '{ print $(NF-2), $(NF-1), $NF ; }'
 }
 rigOld="work-duty.keeper-rig-one --session-thread:event-track --routine"
+rigAsk(){ ## to, channel, question ts, thread ts -- one open question, by the asks concern's own writer
+	printf 'Rig question?\n' | ( cd "$rigWs" && env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" HOME="$rigHome" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_WORKSPACE_MODE=team-rig MDLT_ORIGIN="$MDLT_ORIGIN" \
+		bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-open keeper-rig-one --to "$1" --session-id rig-asking-session --channel "$2" --question-ts "$3" --thread-ts "$4" ) > /dev/null 2>&1
+	LC_ALL=C grep -q -x -F "thread-ts: $4" "$rigWs/.local/agents/pending"/*.md 2> /dev/null || rigRefuse "the question record of $2:$4 was not written"
+}
 rigNowEpoch="$( date +%s )" ; rigEA="$(( rigNowEpoch - 300 ))" ; rigEB="$(( rigNowEpoch - 200 ))" ; rigPointer=0
 
 echo "-- 1. the newest Slack message gives the request --"
@@ -137,6 +146,53 @@ rigLine="$( rigRun )"
 rigAssert "an item not newer than the tag pointer: the start is made with no conversation, and says why" \
 	"$( rigThread "$rigLine" ):$( [ "$rigLine" != none ] && printf started || printf none ):$( LC_ALL=C grep -c 'is not newer than the tag pointer or is older than' "$rigTmp/stderr" || : )" "-:started:1"
 rigPointer=0
+
+echo "-- 6. a message in a thread another owns gives no request --"
+rigClear
+rigAsk human-owner DRIGOWN01 1700000000.000300 1700000000.000300
+rigNote "note-20261124T0800Z-slack-$rigEA.000100.md" 'communication-channel-id: slack:CRIGREQ01:1700000000.000100' "a person's question"
+rigNote "note-20261124T0900Z-slack-$rigEB.000200.md" 'communication-channel-id: slack:DRIGOWN01:1700000000.000300' "an answer in the thread of an open question"
+rigLine="$( rigRun )"
+rigAssert "a reply in an open question's own thread is passed over for the older person's message" "$( rigThread "$rigLine" )" "CRIGREQ01:1700000000.000100"
+rigAssert "and the start says so, naming the thread" "$( LC_ALL=C grep -c 'stands in the thread of an open question, DRIGOWN01:1700000000.000300' "$rigTmp/stderr" || : )" "1"
+rigClear
+rigNote "note-20261124T0900Z-slack-$rigEB.000200.md" 'communication-channel-id: slack:DRIGOWN01:1700000000.000999' "a new message in the same conversation"
+rigLine="$( rigRun )"
+rigAssert "another thread of the question's conversation is still the request" "$( rigThread "$rigLine" )" "DRIGOWN01:1700000000.000999"
+rigClear
+rigAsk CRIGREQ02:1700000000.000050 CRIGREQ02 1700000000.000060 1700000000.000050
+rigNote "note-20261124T0900Z-slack-$rigEB.000200.md" 'communication-channel-id: slack:CRIGREQ02:1700000000.000050' "a person's thread a question was asked into"
+rigLine="$( rigRun )"
+rigAssert "a person's thread a question was asked into is still the request" "$( rigThread "$rigLine" )" "CRIGREQ02:1700000000.000050"
+rm -rf "$rigWs/.local/agents/pending"
+rigClear
+printf '%s\n' '---' 'session-id: rig-other-session' 'spawn-id: rig-other-session' 'parent-spawn-id: none' 'tracking-name: rig-other-session' \
+	"host: $( hostname -s )" 'workspace: ws' 'owner: keeper-rig-two' 'status: spawn-failed' 'session-thread: CRIGSES01:1700000000.000400' '---' \
+	| rigOwnerSpawnPut rig-other-session || rigRefuse "the record of rig-other-session was not written"
+rigNote "note-20261124T0800Z-slack-$rigEA.000100.md" 'communication-channel-id: slack:CRIGREQ01:1700000000.000100' "a person's question"
+rigNote "note-20261124T0900Z-slack-$rigEB.000200.md" 'communication-channel-id: slack:CRIGSES01:1700000000.000400' "a reply in another session's thread"
+rigLine="$( rigRun )"
+rigAssert "a reply in another session's thread is passed over for the older person's message" "$( rigThread "$rigLine" )" "CRIGREQ01:1700000000.000100"
+rigAssert "and the start says so, naming the session" "$( LC_ALL=C grep -c 'stands in the thread of session rig-other-session, CRIGSES01:1700000000.000400' "$rigTmp/stderr" || : )" "1"
+mkdir -p "$rigWs/.local/agents/schedule/duty-session"
+printf 'rig-other-session\n' > "$rigWs/.local/agents/schedule/duty-session/keeper-rig-one"
+rigLine="$( rigRun )"
+rigAssert "the thread of the duty's own kept session is still the request" "$( rigThread "$rigLine" )" "CRIGSES01:1700000000.000400"
+rm -rf "$rigWs/.local/agents/schedule/duty-session"
+
+echo "-- 7. a message by one of the team's own accounts gives no request --"
+mkdir -p "$rigWs/.local/cache/comms/slack" "$rigWs/.local/agents/cache"
+printf '%s URIGBOT01\n' "$rigNowEpoch" > "$rigWs/.local/cache/comms/slack/.user-id-magic-team.txt"
+printf 'generation 1\nkeeper-rig-two=URIGMEM02=keeper-rig-two=-=-=-\nhuman-owner=URIGOWNER=owner=-=-=-\n' > "$rigWs/.local/agents/cache/slack-identities.cache"
+for rigAuthorRow in "URIGBOT01:the bot's own post:CRIGREQ01:1700000000.000100" "URIGMEM02:a member's own post:CRIGREQ01:1700000000.000100" "URIGOWNER:the human-owner's message:CRIGAUT01:1700000000.000500" ; do
+	rigClear
+	rigNote "note-20261124T0800Z-slack-$rigEA.000100.md" 'communication-channel-id: slack:CRIGREQ01:1700000000.000100' "$( printf 'author: UPERSON01\n\na person'"'"'s question' )"
+	rigNote "note-20261124T0900Z-slack-$rigEB.000200.md" 'communication-channel-id: slack:CRIGAUT01:1700000000.000500' "$( printf 'author: %s\n\na post with no sender line' "${rigAuthorRow%%:*}" )"
+	rigLine="$( rigRun )"
+	rigAuthorWant="${rigAuthorRow#*:}" ; rigAuthorWant="${rigAuthorWant#*:}"
+	rigAssert "the newest message is $( printf '%s' "${rigAuthorRow#*:}" | LC_ALL=C cut -d: -f1 ): the request is the right one" "$( rigThread "$rigLine" )" "$rigAuthorWant"
+done
+rm -f "$rigWs/.local/cache/comms/slack/.user-id-magic-team.txt" "$rigWs/.local/agents/cache/slack-identities.cache"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TAG ADDRESS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

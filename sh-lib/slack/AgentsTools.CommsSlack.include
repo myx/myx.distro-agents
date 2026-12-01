@@ -252,30 +252,28 @@ AgentsToolsSlackReadBounded(){ ## output file, error file, then the command and 
 	fi
 	"$@" > "$boundOut" 2> "$boundErr" &
 	boundPid=$!
-	## THE WATCH IS A PROCESS OF ITS OWN, and the caller waits on the read itself, so a read hands back the moment it ends: a poll in the
-	## caller cost every read a whole second at least. The watch looks once a second, at its caller's parent every fifth look, and ends
-	## the read on either event, saying why first. It holds no descriptor of a capture. TERM only marks its end: the mark is read once the
-	## sleep's pid is known, so a TERM that comes while the sleep starts still ends that sleep, and no sleep outlives the watch. The sleep
-	## is ended by KILL: a child started in the background of a shell that traps TERM ignores TERM (measured on bash 3.2, Darwin).
+	## The watch, a process of its own, ends the read at its bound or once its caller has gone; the caller waits on the read itself.
 	(
-		watchEnd=""
-		trap 'watchEnd=yes' TERM
+		boundEnd=""
+		trap 'boundEnd=yes' TERM
 		exec > /dev/null
-		watchStart="$SECONDS" watchRound=0 watchSleep="" watchWhy=""
+		boundStart="$SECONDS" boundRound=0 boundSleep="" boundWhy=""
 		while kill -0 "$boundPid" 2> /dev/null ; do
+			## A background child of a shell that traps TERM ignores TERM, so the sleep is ended by KILL, and only while wait has not collected it.
 			sleep 1 < /dev/null > /dev/null 2>&1 &
-			watchSleep=$!
-			[ -n "$watchEnd" ] || wait "$watchSleep"
-			[ -z "$watchEnd" ] || { kill -KILL "$watchSleep" 2> /dev/null ; exit 0 ; }
-			watchRound=$(( watchRound + 1 ))
-			if [ -n "$boundCaller" ] && [ $(( watchRound % 5 )) -eq 0 ] && [ "$( ps -o ppid= -p $$ 2> /dev/null | LC_ALL=C tr -d ' ' )" != "$boundCaller" ] ; then
-				watchWhy="a Slack read was ended because the process that asked for it has gone, so its answer had nobody to reach. Nothing was read."
-			elif [ $(( SECONDS - watchStart )) -ge "${MDAT_SLACK_READ_BOUND_SECONDS:-120}" ] ; then
-				watchWhy="a Slack read was ended at its bound of ${MDAT_SLACK_READ_BOUND_SECONDS:-120} s without finishing. Nothing is known from this call: the read did not complete."
+			boundSleep=$! boundReaped=""
+			[ -n "$boundEnd" ] || { wait "$boundSleep" && boundReaped=yes ; }
+			[ -z "$boundEnd" ] || { [ -n "$boundReaped" ] || kill -KILL "$boundSleep" 2> /dev/null ; exit 0 ; }
+			boundRound=$(( boundRound + 1 ))
+			if [ -n "$boundCaller" ] && [ $(( boundRound % 5 )) -eq 0 ] && [ "$( ps -o ppid= -p $$ 2> /dev/null | LC_ALL=C tr -d ' ' )" != "$boundCaller" ] ; then
+				boundWhy="a Slack read was ended because the process that asked for it has gone, so its answer had nobody to reach. Nothing was read."
+			elif [ $(( SECONDS - boundStart )) -ge "${MDAT_SLACK_READ_BOUND_SECONDS:-120}" ] ; then
+				boundWhy="a Slack read was ended at its bound of ${MDAT_SLACK_READ_BOUND_SECONDS:-120} s without finishing. Nothing is known from this call: the read did not complete."
 			fi
-			[ -n "$watchWhy" ] || continue
-			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: $watchWhy" >&2
-			{ kill -TERM "$boundPid" ; sleep 1 ; kill -KILL "$boundPid" ; } < /dev/null > /dev/null 2>&1
+			[ -n "$boundWhy" ] || continue
+			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: $boundWhy" >&2
+			## The caller collects the read once TERM ends it and then ends the watch, so KILL goes only to a read that outlived TERM.
+			{ kill -TERM "$boundPid" ; sleep 1 ; [ -n "$boundEnd" ] || kill -KILL "$boundPid" ; } < /dev/null > /dev/null 2>&1
 			exit 0
 		done
 	) &

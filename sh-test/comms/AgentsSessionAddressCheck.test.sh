@@ -19,7 +19,7 @@
 ## harness resolves neither name itself; and the help of each operation and tool that takes
 ## an address lists both names. Offline: the
 ## Slack-shaped fake curl is first on PATH, model CLIs on PATH only log, and each scenario
-## has its own workspace under the workspace's .local/temp.
+## has its own workspace in a rigTempDir folder (under .local/agents/scratch/sh-test).
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -36,7 +36,8 @@ rigRefuse(){
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to send under"
-rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsSessionAddressCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsSessionAddressCheck )" || exit 1
 ## The parent's run, alive by the one rule a run is alive by: a stand-in whose own --session-id is
 ## the parent's id, ended with the rig, through the one way a check signals what it kept
 ## (sh-test/check-fixtures/rig-processes.include.sh). A route to a session goes to a member that runs there.

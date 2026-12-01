@@ -400,7 +400,7 @@ AgentsToolsRunProcessArgs(){
 		## costing nearly the ps it spares, where `cat` reaches the same text in a quarter of the time.
 		{ IFS= read -r argsAt < "$argsFile" ; } 2> /dev/null || argsAt=""
 		case "$argsAt" in
-			''|*[!0-9]*) ;;
+			''|*[!0123456789]*) ;;
 			*) if [ $(( argsNow - argsAt )) -ge 0 ] && [ $(( argsNow - argsAt )) -lt 10 ] ; then
 				agentsProcessArgs="$( cat "$argsFile" 2> /dev/null )" || agentsProcessArgs=""
 				agentsProcessArgs="${agentsProcessArgs#*$'\n'}"

@@ -34,7 +34,7 @@ agentsTranscriptFromLog=""
 AgentsTranscriptNowInto(){ ## variable: epoch seconds, now
 	local intoClock=""
 	case "${agentsTranscriptClockEpoch:-}${agentsTranscriptClockSeconds:-x}" in
-		*[!0-9]*) intoClock=read ;;
+		*[!0123456789]*) intoClock=read ;;
 		*) [ "$(( SECONDS - agentsTranscriptClockSeconds ))" -lt 60 ] || intoClock=read ;;
 	esac
 	if [ -n "$intoClock" ] ; then
@@ -47,7 +47,7 @@ AgentsTranscriptNowInto(){ ## variable: epoch seconds, now
 ## An epoch as UTC, `YYYY-MM-DDTHH:MM:SSZ`, or `YYYYMMDDTHHMMSSZ` with compact, by the civil-from-days rule that
 ## AgentsCommsEventIdStamp writes by: arithmetic only, so it starts no process.
 AgentsTranscriptUtcInto(){ ## variable, epoch seconds, compact (optional)
-	case "${2:-}" in ''|*[!0-9]*) return 1 ;; esac
+	case "${2:-}" in ''|*[!0123456789]*) return 1 ;; esac
 	local utcDay=$(( $2 / 86400 + 719468 )) utcSec=$(( $2 % 86400 )) utcEra utcDoe utcYoe utcDoy utcMp utcYear utcMonth utcDate
 	utcEra=$(( utcDay / 146097 )) ; utcDoe=$(( utcDay - utcEra * 146097 ))
 	utcYoe=$(( ( utcDoe - utcDoe / 1460 + utcDoe / 36524 - utcDoe / 146096 ) / 365 ))
@@ -566,7 +566,7 @@ AgentsTranscriptReplyFloor(){
 	  AgentsToolsCommsCacheInterest "$agentsCommsCacheDir" "$floorNow"
 	  ## A reader that looked at this session lately fills its chat file itself: nothing is done here then.
 	  floorLooked="$( AgentsToolsSessionChatReaderLooked "$floorKey" )"
-	  case "$floorLooked" in ''|*[!0-9]*) floorLooked=0 ;; esac
+	  case "$floorLooked" in ''|*[!0123456789]*) floorLooked=0 ;; esac
 	  [ $(( floorNow - floorLooked )) -ge 15 ] || exit 0
 	  if AgentsToolsCommsCacheState "$agentsCommsCacheDir" ; then
 		floorSeen="$( LC_ALL=C awk -F'\t' -v where="$floorThread" '

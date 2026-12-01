@@ -382,7 +382,7 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 		[ -z "$serveEnd" ] || { serveLeave="it was ended by $serveEnd" ; break ; }
 		[ "$(( SECONDS - serveLast ))" -lt "$serveIdle" ] || { serveLeave="no request came for ${serveIdle}s" ; break ; }
 		## THE LOCK IS READ EVERY LOOP, one shell read of a one-line file: a loop is one tick, and a tick under load is minutes, so a
-		## thread whose folder went with its rig (a check's rig, a stopped workspace) ends at its next tick, not thirty ticks on.
+		## thread whose folder went with its rig (a check's rig, a stopped workspace) ends at its next tick, not at the 30 s test below.
 		serveHolder=""
 		{ IFS= read -r serveHolder < "$serveFolder/thread.lock" || [ -n "$serveHolder" ] ; } 2> /dev/null || serveHolder=""
 		[ "$serveHolder" = "$serveMe" ] || { serveLeave="its folder or its lock is gone" ; serveMe="" ; break ; }

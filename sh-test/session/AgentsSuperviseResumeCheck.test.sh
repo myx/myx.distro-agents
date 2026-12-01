@@ -87,11 +87,12 @@ rigRecord(){ ## run id, member, status, extra frontmatter lines (may be empty)
 }" "$1" > "$recFile" || rigRefuse "the record could not be written: $1"
 }
 rigEndedAgo(){ ## run id, seconds ago -- the record's own mtime, which is the close's. touch -t reads a local time.
-	local agoStamp
+	local agoStamp agoAt
 	agoStamp="$( date -r "$(( $( date +%s ) - $2 ))" '+%Y%m%d%H%M.%S' 2> /dev/null )" \
 		|| agoStamp="$( date -d "@$(( $( date +%s ) - $2 ))" '+%Y%m%d%H%M.%S' 2> /dev/null )"
 	touch -t "$agoStamp" "$rigAgents/spawned/$1/$1.spawn.md" || rigRefuse "the record's date could not be set back: $1"
-	[ "$(( $( date +%s ) - $( stat -f '%m' "$rigAgents/spawned/$1/$1.spawn.md" 2> /dev/null || stat -c '%Y' "$rigAgents/spawned/$1/$1.spawn.md" ) ))" -ge 5 ] \
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+	AgentsToolsFileMtimeInto agoAt "$rigAgents/spawned/$1/$1.spawn.md" && [ "$(( $( date +%s ) - agoAt ))" -ge 5 ] \
 		|| rigRefuse "the record of $1 did not end as long ago as asked"
 }
 rigItem(){ ## item stem, run id, state, review-reason (empty for none)
