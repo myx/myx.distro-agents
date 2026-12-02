@@ -310,7 +310,7 @@ AgentsHarnessPrefetchBuild(){
 ## under the root, whatever that root later resolves to.
 AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, section
 	local toolName="$1" toolFile="$2" toolList="$3" toolOffset="$4" toolLimit="$5" toolSkill="$6" toolArgs="$7" toolSection="${8:-}"
-	local skillDir skillPath skillRest skillSeg skillPrefix skillLeaf skillSought pluginRoot skillPluginData skillOwnRoot skillSelfRoot skillCandidate skillOther skillOwnSum
+	local skillDir skillPath skillRest skillSeg skillPrefix skillLeaf skillSought pluginRoot skillPluginData skillOwnRoot skillSelfRoot skillCandidate skillOther skillOwnSum skillRuleText skillRuleOwn
 	local skillVendor=()
 	## A member of another workspace is found through the shared registry, never through this workspace's own index.
 	type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
@@ -458,7 +458,14 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 		fi
 		## Under the served path's cap, harnessReadCap, stated once in AgentsHarnessReadCap.include: a file under it comes back whole, and a
 		## longer one comes back cut, naming the offset to call Skill again with.
-		AgentsHarnessReadRange "$harnessScratch/skill.out" "$toolOffset" "$toolLimit"
+		## What the read served of a team member bundle is kept as the session rules (AgentsTools.SessionRules.include): the bundle holds the team armed
+		## file, and the member own armed file where the reader is that member, so a whole read of it serves both.
+		type AgentsToolsSessionRulesServe > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+		skillRuleText="$( AgentsHarnessReadRange "$harnessScratch/skill.out" "$toolOffset" "$toolLimit" )"
+		printf '%s\n' "$skillRuleText"
+		skillRuleOwn="magic-team/magic-team.armed.md"
+		[ "$skillMember" != "${harnessAgent:-${MDAT_SPAWN_AGENT:-${MDAT_TEAM_MEMBER:-magic-coordinator}}}" ] || skillRuleOwn="$skillRuleOwn $skillMember/$skillMember.armed.md"
+		[ ${#skillMixins[@]} -eq 0 ] || [ -n "$toolSection" ] || AgentsToolsSessionRulesServe "bundle/$skillMember" "$skillRuleText" "$skillRuleOwn"
 		return 0
 	fi
 	## ANY SKILLSET FILE, BY ANY PATH FORM: Skill is the unquestioned read of any member's files and magic-team's. With no
@@ -584,5 +591,9 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 	fi
 	## A SKILLSET FILE COMES BACK WHOLE under the served path's cap, harnessReadCap, stated once in AgentsHarnessReadCap.include. A longer one
 	## comes back cut, naming the offset to call Skill again with: Skill is the route for every skillset read, never Read.
-	AgentsHarnessReadRange "$skillPath" "$toolOffset" "$toolLimit"
+	## What a read of a rule file served is kept as the session rules (AgentsTools.SessionRules.include), the footer of the text it returns the record.
+	type AgentsToolsSessionRulesServe > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+	skillRuleText="$( AgentsHarnessReadRange "$skillPath" "$toolOffset" "$toolLimit" )"
+	printf '%s\n' "$skillRuleText"
+	[ -n "$toolSection" ] || AgentsToolsSessionRulesServe "$toolName/$toolFile" "$skillRuleText"
 }

@@ -16,7 +16,7 @@
 
 shift
 local dutyCaller="${MDAT_SPAWN_AGENT:-}" dutyMember="" dutyWhere="" dutyGoal="" dutyActOn="" dutyReply="" dutyMissing="" dutyCap dutySent dutyNow
-local dutyName dutyBodyFile dutyText dutySendErr dutyChannel dutyThread dutyRc=0 dutyStore
+local dutyName dutyBodyFile dutyText dutySendErr dutyChannel dutyThread dutyRc=0 dutyStore dutyRules
 local dutySyntax="[--team-member <dispatcher>] <member> [<thread target>] --goal <text> --act-on <text> --reply <text>"
 while [ $# -gt 0 ] ; do
 	case "$1:${2:-}" in
@@ -42,6 +42,11 @@ case "$dutyMember" in ''|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) echo "⛔ E
 [ -n "${dutyActOn//[[:space:]]/}" ] || dutyMissing="${dutyMissing:+$dutyMissing, }act-on"
 [ -n "${dutyReply//[[:space:]]/}" ] || dutyMissing="${dutyMissing:+$dutyMissing, }reply"
 [ -z "$dutyMissing" ] || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the dispatch lacks a part, missing: $dutyMissing. Nothing was written or posted. -- syntax: $dutySyntax" >&2 ; set +e ; return 1 ; }
+## A dispatch that names code waits for the rules of a run whose context was cut (AgentsTools.SessionRules.include).
+type AgentsToolsSessionRulesSayInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+if AgentsToolsSessionRulesNamesCode "$dutyGoal $dutyActOn" && AgentsToolsSessionRulesSayInto dutyRules "a dispatch that names code" ; then
+	printf '%s\n' "$dutyRules" >&2 ; set +e ; return 1
+fi
 dutyWhere="${dutyWhere:-session-current}"
 
 dutyStore="$MMDAPP/.local/agents/schedule/duty-dispatch/$dutyCaller"

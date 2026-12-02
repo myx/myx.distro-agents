@@ -28,6 +28,8 @@ rigSpawnInclude="$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
 rigHint="this addressee alias is only usable in"
 rigHintEnd="and connects to our own organisation"
 rigHintMarked="$rigHint a DistroAgentsSlack.fn.sh operation, with no client: marker, $rigHintEnd"
+## env -i drops the runner's thread switches, so in worktime a call here would start the schedule thread, which calls our own Slack.
+rigThreadsOff="MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_COMMS_READER=off MDAT_COLLECT_THREAD=off MDAT_SCHEDULE_THREAD=off"
 rigHintPlain="$rigHint a DistroAgentsSlack.fn.sh operation $rigHintEnd"
 
 rigRefuse(){
@@ -147,12 +149,12 @@ rigPre=()
 rigRun(){ ## args... -- one dispatcher call from ws-here; stdout in out, stderr in err, rc in rigRc
 	rigClean
 	rigRc=0
-	( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SLACK_THREAD_CACHE_SECONDS=0 ${rigPre[@]+"${rigPre[@]}"} \
+	( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig $rigThreadsOff HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SLACK_THREAD_CACHE_SECONDS=0 ${rigPre[@]+"${rigPre[@]}"} \
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 rigFn(){ ## function and arguments... -- one function of the Slack include on its own, in ws-here; stdout in fnOut, rc in fnRc
 	fnRc=0
-	fnOut="$( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SLACK_THREAD_CACHE_SECONDS=0 RIG_TOOL="$rigTool" RIG_INCLUDE="$rigSlackInclude" ${rigPre[@]+"${rigPre[@]}"} \
+	fnOut="$( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig $rigThreadsOff HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SLACK_THREAD_CACHE_SECONDS=0 RIG_TOOL="$rigTool" RIG_INCLUDE="$rigSlackInclude" ${rigPre[@]+"${rigPre[@]}"} \
 		bash -c '
 			. "$RIG_TOOL"
 			MDSC_CMD=rig
@@ -166,7 +168,7 @@ rigToolAs(){ ## agent, tool, json -- one harness tool call as that agent, in a s
 	[ "$1" != client-acme ] || toolRoot="$( rigView ws-there )"
 	rigClean
 	rigRc=0
-	( cd "$rigWork/ws-here" && printf '%s' "$3" | env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$toolRoot" RIG_SCENARIO="$rigTmp" MDAT_SLACK_THREAD_CACHE_SECONDS=0 \
+	( cd "$rigWork/ws-here" && printf '%s' "$3" | env -i MDAT_WORKSPACE_MODE=team-rig $rigThreadsOff HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$toolRoot" RIG_SCENARIO="$rigTmp" MDAT_SLACK_THREAD_CACHE_SECONDS=0 \
 		MDAT_SPAWN_SESSION_ID=rig-session-client MDAT_SPAWN_AGENT="$1" MDAT_HARNESS_WAIT_TIMEOUT=1 ${rigPre[@]+"${rigPre[@]}"} bash "$rigHarness" --intern-tool "$2" ) > "$rigTmp/out" 2> "$rigTmp/err" || rigRc=$?
 }
 rigN(){ ## file, fixed text -- how many lines hold it
@@ -499,7 +501,7 @@ rigAssert "a question to one of our own names under the marker is not posted, no
 echo "-- 8. a client's session is started here, like any invited member's --"
 rigClean
 rigRc=0
-( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SLACK_THREAD_CACHE_SECONDS=0 \
+( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig $rigThreadsOff HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SLACK_THREAD_CACHE_SECONDS=0 \
 	bash "$rigTool" --intern-op-agent-spawn-proxy client-acme --dispatch-doc:none --wait --context rig-client-sides ) > "$rigTmp/out" 2> "$rigTmp/err" <<< "RIG-TASK-TEXT" || rigRc=$?
 ## The launch carries no member set root (AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT): the session resolves its folder from the member registries.
 rigAssert "its session is launched by the console of the workspace it was called from, handed no member set root" "$rigRc $( cat "$rigTmp/launched.HERE" 2> /dev/null | LC_ALL=C sed "s|$rigWork/||" ) $( cat "$rigTmp/roots.HERE" 2> /dev/null | LC_ALL=C sed "s|$rigWork/||" ) [$( cat "$rigTmp/launched.THERE" 2> /dev/null )]" "0 ws-here client-acme=unset []"

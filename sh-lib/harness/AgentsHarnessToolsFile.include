@@ -247,7 +247,7 @@ AgentsHarnessChangeHold(){ ## tool, resolved target, the file as it stands (empt
 ## Whole-file overwrite or create, never a partial patch; Edit is the partial path.
 AgentsHarnessToolWriteRun(){
 	type AgentsHarnessRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
-	local toolPath="${3:-$1}" toolContent="$2" toolTemp toolLock="" toolGateRc=0 toolHeld=""
+	local toolPath="${3:-$1}" toolContent="$2" toolTemp toolLock="" toolGateRc=0 toolHeld="" toolRules
 	if [ -z "$toolPath" ] ; then
 		AgentsHarnessRefusal Write "" "ERROR: no path was given -- pass file_path, or path. Keys received: $( printf '{"a":%s}' "$4" | LC_ALL=C awk -v path=a -v mode=keys -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C awk 'BEGIN { keyList = "" ; } { keyList = keyList ( NR > 1 ? ", " : "" ) $0 ; } END { print ( keyList == "" ? "none" : keyList ) ; }' ). Nothing was written." ; return 0
 	fi
@@ -259,6 +259,13 @@ AgentsHarnessToolWriteRun(){
 		4) [ -n "$harnessChangeApply" ] || toolHeld=1 ;;
 	esac
 	toolPath="$harnessResolvedPath"
+	## A write of code waits for the rules of a run whose context was cut (AgentsTools.SessionRules.include). A change the owner approved is applied as it was shown.
+	if [ -z "$harnessChangeApply" ] ; then
+		type AgentsToolsSessionRulesSayInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+		if AgentsToolsSessionRulesNamesCode "$toolPath" && AgentsToolsSessionRulesSayInto toolRules "an edit of code" ; then
+			printf '%s\n' "$toolRules" ; return 0
+		fi
+	fi
 	if AgentsHarnessWriteExcluded "$toolPath" ; then
 		AgentsHarnessRefusal Write "$toolPath" "ERROR: path is in a team store that an unattended session never writes with Write or Edit -- use the team tooling operation for it: $toolPath" ; return 0
 	fi
@@ -338,7 +345,7 @@ AgentsHarnessToolEditRun(){
 	type AgentsHarnessArgParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include"
 	local toolPath="${5:-$1}" toolOld="$2" toolNew="$3" toolAll="$4" toolCount toolTemp toolLock="" toolGateRc=0
 	local editsListed="" editsCount=1 editsIndex=0 editsOld=() editsNew=() editsAll=() editsSource editsOut editsSpare editsWhere="" editsNote=""
-	local toolHeld="" editsSeen=""
+	local toolHeld="" editsSeen="" toolRules
 	if [ -z "$toolPath" ] ; then
 		AgentsHarnessRefusal Edit "" "ERROR: no path was given -- pass file_path, or path. Keys received: $( printf '{"a":%s}' "$6" | LC_ALL=C awk -v path=a -v mode=keys -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C awk 'BEGIN { keyList = "" ; } { keyList = keyList ( NR > 1 ? ", " : "" ) $0 ; } END { print ( keyList == "" ? "none" : keyList ) ; }' ). Nothing was written." ; return 0
 	fi
@@ -350,6 +357,13 @@ AgentsHarnessToolEditRun(){
 		4) [ -n "$harnessChangeApply" ] || toolHeld=1 ;;
 	esac
 	toolPath="$harnessResolvedPath"
+	## An edit of code waits for the rules of a run whose context was cut, as a write does.
+	if [ -z "$harnessChangeApply" ] ; then
+		type AgentsToolsSessionRulesSayInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+		if AgentsToolsSessionRulesNamesCode "$toolPath" && AgentsToolsSessionRulesSayInto toolRules "an edit of code" ; then
+			printf '%s\n' "$toolRules" ; return 0
+		fi
+	fi
 	if AgentsHarnessWriteExcluded "$toolPath" ; then
 		AgentsHarnessRefusal Edit "$toolPath" "ERROR: path is in a team store that an unattended session never writes with Write or Edit -- use the team tooling operation for it: $toolPath" ; return 0
 	fi

@@ -126,7 +126,7 @@
 				for (atName = 1 ; atName <= nameCount ; atName++) { if (nameList[atName] == headingText) logEnds = 1 }
 				if (logEnds != 1) { print trimmed ; print "keep" ; exit }
 				if (trimmed ~ /<p[^>]*>v[0-9]+(\.[0-9]+)*<\/p>$/) {
-					sub(/<p[^>]*>[^<]*<\/p>$/, "", trimmed)
+					sub(/[ \t\n]*<p[^>]*>[^<]*<\/p>$/, "", trimmed)
 					print trimmed ; print "replace"
 				} else {
 					print trimmed ; print "append"

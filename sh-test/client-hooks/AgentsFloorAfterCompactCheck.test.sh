@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 ## Behavioural check on the floor of a spawned native session after its client compacted the conversation (## a compaction replaces the history with a summary, so what the member loaded on its way to armed may be gone). client-hooks/floor-after-compact.sh
 ## tells the member to load its floor again. Held:
-##   1. Claude Code: the hook `serve` prints the pointer on stdout, naming the team's armed file and the member's own, and the client tool policy
+##   1. Claude Code: the hook `serve` prints the note on stdout, naming the team's armed file and the member's own, and the client tool policy
 ##      states it as a native SessionStart hook with the matcher `compact`; the harness has no counterpart for it
-##   2. nothing for a session the tooling did not spawn (no member), for a name that is no bare name, and the exit is always 0
+##   2. a session the tooling did not spawn is told as magic-coordinator, a name that is no bare name gets no note, and the exit is always 0
 ##   3. Grok Build: PostCompact has no output, so `mark` keeps a marker; the next PreToolUse (`grok`) answers once with `additionalContext` as the
 ##      hook JSON says it, and the marker goes; without a mark it answers nothing
 ##   4. Copilot CLI: the same through preCompact (`mark`) and postToolUse (`copilot`), whose JSON is `additionalContext`
@@ -44,17 +44,17 @@ rigRun(){ ## mode and arguments, then env assignments after `--` -- the hook as 
 rigMarker="$rigWs/.local/agents/sessions/$rigId/floor-dropped"
 
 echo "-- 1. Claude Code: SessionStart, matcher compact --"
-rigRun serve -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId"
+rigRun serve -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "the pointer names the team's armed file and the member's own, and says it was compacted" \
-	"$( LC_ALL=C grep -c -F 'magic-team.armed.md' "$rigTmp/hook.out" ):$( LC_ALL=C grep -c -F 'rig-member.armed.md' "$rigTmp/hook.out" ):$( LC_ALL=C grep -c -F 'was just compacted' "$rigTmp/hook.out" ):$rigRc" "1:1:1:0"
+	"$( LC_ALL=C grep -c -F 'magic-team.armed.md' "$rigTmp/hook.out" ):$( LC_ALL=C grep -c -F 'rig-member.armed.md' "$rigTmp/hook.out" ):$( LC_ALL=C grep -c -F 'rules are gone' "$rigTmp/hook.out" ):$rigRc" "1:1:1:0"
 rigPolicy="$( . "$rigHere/client/AgentsTools.ClientToolPolicy.include" ; AgentsToolsClientToolPolicyHookRecords )"
 rigAssert "the client tool policy wires it as a native SessionStart hook with the matcher compact" \
 	"$( printf '%s\n' "$rigPolicy" | LC_ALL=C awk -F '\t' '$1 == "SessionStart" && $2 == "native" && $4 == "compact" && $5 == "floor-after-compact.sh" && $6 == "serve"' | wc -l | tr -d ' ' )" "1"
 
-echo "-- 2. nothing for a session the tooling did not spawn, and always exit 0 --"
-rigRun serve -- MDAT_SPAWN_SESSION_ID="$rigId"
-rigAssert "no member: nothing on stdout, exit 0" "$( wc -c < "$rigTmp/hook.out" | tr -d ' ' ):$rigRc" "0:0"
-rigRun serve -- MDAT_SPAWN_AGENT='../evil;x' MDAT_SPAWN_SESSION_ID="$rigId"
+echo "-- 2. a session the tooling did not spawn is told as magic-coordinator, a name that is no bare name gets no note, and always exit 0 --"
+rigRun serve -- MDLT_ORIGIN="$MDLT_ORIGIN"
+rigAssert "no member: the note names the armed file of magic-coordinator, exit 0" "$( LC_ALL=C grep -c -F 'magic-coordinator.armed.md' "$rigTmp/hook.out" ):$rigRc" "1:0"
+rigRun serve -- MDAT_SPAWN_AGENT='../evil;x' MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "a name that is no bare name: nothing on stdout, exit 0" "$( wc -c < "$rigTmp/hook.out" | tr -d ' ' ):$rigRc" "0:0"
 
 echo "-- 3. Grok Build: PostCompact marks, the next PreToolUse answers once --"
@@ -62,19 +62,19 @@ echo "-- 3. Grok Build: PostCompact marks, the next PreToolUse answers once --"
 ## reads one: this check takes the package's own.
 rigParts="$rigWs/.local/myx/myx.distro-agents/sh-lib/session/AgentsSessionParts.include"
 mkdir -p "${rigParts%/*}" && cp "$rigHere/session/AgentsSessionParts.include" "$rigParts"
-rigRun grok -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId"
+rigRun grok -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "without a mark the PreToolUse hook answers nothing" "$( wc -c < "$rigTmp/hook.out" | tr -d ' ' ):$rigRc" "0:0"
-rigRun mark -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId"
+rigRun mark -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "the compaction hook prints nothing and keeps the marker" "$( wc -c < "$rigTmp/hook.out" | tr -d ' ' ):$( [ -f "$rigMarker" ] && echo marked )" "0:marked"
-rigRun grok -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId"
+rigRun grok -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "the next tool hook answers with additionalContext in Grok's hook JSON, and the marker goes" \
 	"$( python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); o=d["hookSpecificOutput"]; print(o["hookEventName"], "rig-member.armed.md" in o["additionalContext"])' "$rigTmp/hook.out" 2> /dev/null ):$( [ -f "$rigMarker" ] && echo marked || echo clear )" "PreToolUse True:clear"
-rigRun grok -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId"
+rigRun grok -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "and it answers once: the next call says nothing" "$( wc -c < "$rigTmp/hook.out" | tr -d ' ' )" "0"
 
 echo "-- 4. Copilot CLI: preCompact marks, the next postToolUse answers once --"
-rigRun mark -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId"
-rigRun copilot -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId"
+rigRun mark -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
+rigRun copilot -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "the postToolUse hook answers with additionalContext as Copilot's JSON says it" \
 	"$( python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print("magic-team.armed.md" in d["additionalContext"])' "$rigTmp/hook.out" 2> /dev/null ):$( [ -f "$rigMarker" ] && echo marked || echo clear )" "True:clear"
 

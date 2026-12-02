@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.SessionRules.include -- the record of a run's rules: when its context was cut, and which rule files it was served since.
+## The owner of both files, which live in the session's own folder. rules.cut is one line, `<n> <UTC> <reason>`: n counts the cuts. rules.served has
+## one line a rule file, `<n> <file> <reach> <total>`: n is the cut it was served after, reach the last line served in one run from line 1.
+## A line of another n is stale, so a new cut re-arms every file with no write to rules.served. A session with no rules.cut has no record
+## and is never gated. The gate (AgentsToolsSessionRulesSayInto) reads both files with builtins and walks no store.
+## The session is MDAT_CLIENT_SESSION_ID (the client's own id, which is the id of a hook payload) before the harness's own key.
+##
+
+type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
+
+## The rule files of code work besides the member's own armed file, `<skill folder>/<file>`, and the kinds of file that are code.
+agentsRulesKeys="magic-team/magic-team.armed.md magic-developer/reference/code-craft.md magic-developer/reference/shell.md magic-tester/reference/code-review.md"
+agentsRulesCodeKinds="sh bash zsh include awk py rb pl js mjs cjs ts tsx jsx go java kt c h cc cpp hpp rs php xsl xslt css scss html htm sql"
+
+## The one statement of the session a record belongs to, which the cut hook, the Skill reader and every gate must read alike: a harness run's own id, else
+## the native client's own (the hook's payload names no other), else the spawn's. A child of a native session inherits its parent's client id, so the harness id wins.
+AgentsToolsSessionRulesKeyInto(){ ## variable
+	printf -v "$1" '%s' "${harnessSessionId:-${MDAT_CLIENT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+}
+
+## Records a cut: the count up by one, the reason (compact, restart, rewind) in the line. A harness cut (member given) leaves the team's armed file served, and each whole
+## read in its prefetch reads (cksum, TAB, skill, TAB, file, TAB, sections); a rewind names its checkpoint, whose kept set (rules.served-at-<name>) is served again instead.
+## A REWIND IS A CALL PATH: no process but the lock's release (rm) while the folder exists and the clock is held (AgentsTranscriptNowInto, the harness's own); the text is
+## built in the shell and written in place (`>|`), the served file first, so a reader that sees the cut sees its set. rc 1 where the session or the store is unknown.
+AgentsToolsSessionRulesCut(){ ## reason, member (harness runs), prefetch reads, checkpoint name (a rewind)
+	local cutKey cutFile cutServed cutCount=0 cutRest cutText="" cutSum cutSkill cutRead cutSections cutFailed=0 cutEpoch cutStamp cutName cutReach cutTotal
+	AgentsToolsSessionRulesKeyInto cutKey
+	AgentsSessionMarkerFileInto cutFile "$cutKey" rules.cut && AgentsSessionMarkerFileInto cutServed "$cutKey" rules.served || return 1
+	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	type AgentsTranscriptNowInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
+	[ -d "${cutFile%/*}" ] || mkdir -p "${cutFile%/*}" 2> /dev/null
+	AgentsToolsLocalLockTake "rules-$cutKey" 10 || return 1
+	{ IFS=' ' read -r cutCount cutRest < "$cutFile" ; } 2> /dev/null || :
+	case "$cutCount" in ''|*[!0123456789]*) cutCount=0 ;; esac
+	cutCount=$(( cutCount + 1 ))
+	if [ -n "${4:-}" ] && [ -f "$cutServed-at-$4" ] ; then
+		while IFS=' ' read -r cutRest cutName cutReach cutTotal ; do
+			[ -z "$cutName" ] || cutText="$cutText$cutCount $cutName $cutReach $cutTotal"$'\n'
+		done < "$cutServed-at-$4"
+	else
+		[ -z "${2:-}" ] || cutText="$cutCount magic-team/magic-team.armed.md 1 1"$'\n'
+		while IFS=$'\t' read -r cutSum cutSkill cutRead cutSections ; do
+			[ -z "$cutSections" ] || continue
+			case " $agentsRulesKeys $cutSkill/$cutSkill.armed.md " in *" $cutSkill/$cutRead "*) cutText="$cutText$cutCount $cutSkill/$cutRead 1 1"$'\n' ;; esac
+		done <<< "${3:-}"
+	fi
+	AgentsTranscriptNowInto cutEpoch
+	AgentsTranscriptUtcInto cutStamp "$cutEpoch"
+	{ printf '%s' "$cutText" >| "$cutServed" && printf '%s %s %s\n' "$cutCount" "$cutStamp" "$1" >| "$cutFile" ; } 2> /dev/null || cutFailed=1
+	AgentsToolsLocalLockGive "$agentsLocalLockPath"
+	return "$cutFailed"
+}
+
+## Records what a Skill read served of a rule file (or of a skill bundle, `bundle/<skill>`): the lines in the footer the reader ends its text with. The
+## file's reach grows where the read starts at or inside it, and a changed total starts it again. `also` names the files a whole read of this
+## one serves too, a bundle's. A file that is no rule file, text with no footer and a session with no record write nothing.
+AgentsToolsSessionRulesServe(){ ## file, the text the read returned, also
+	local serveKey serveCutFile serveFile serveCount="" serveRest serveOut serveFoot serveShown serveFirst serveTotal serveMember="${harnessAgent:-${MDAT_SPAWN_AGENT:-${MDAT_TEAM_MEMBER:-magic-coordinator}}}"
+	case "$1" in bundle/*) ;; *) case " $agentsRulesKeys $serveMember/$serveMember.armed.md " in *" $1 "*) ;; *) return 0 ;; esac ;; esac
+	serveFoot="${2##*$'\n'}"
+	case "$serveFoot" in '... read '*' line(s) from line '*'; the file has '*' lines ...') ;; *) return 0 ;; esac
+	serveShown="${serveFoot#... read }" ; serveShown="${serveShown%% *}"
+	serveFirst="${serveFoot#*from line }" ; serveFirst="${serveFirst%%;*}"
+	serveTotal="${serveFoot#*the file has }" ; serveTotal="${serveTotal%% *}"
+	case "$serveShown$serveFirst$serveTotal" in ''|*[!0123456789]*) return 0 ;; esac
+	[ "$serveShown" -gt 0 ] || return 0
+	AgentsToolsSessionRulesKeyInto serveKey
+	AgentsSessionMarkerFileInto serveCutFile "$serveKey" rules.cut && AgentsSessionMarkerFileInto serveFile "$serveKey" rules.served || return 0
+	{ IFS=' ' read -r serveCount serveRest < "$serveCutFile" ; } 2> /dev/null || return 0
+	case "$serveCount" in ''|*[!0123456789]*) return 0 ;; esac
+	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	AgentsToolsLocalLockTake "rules-$serveKey" 10 || return 0
+	serveOut="$( LC_ALL=C awk -v cutCount="$serveCount" -v readKey="$1" -v readFirst="$serveFirst" -v readLast="$(( serveFirst + serveShown - 1 ))" -v readTotal="$serveTotal" -v alsoText="${3:-}" '
+		BEGIN { reachLine = 0 ; alsoCount = split( alsoText, alsoKey, " " ) ; for ( alsoAt = 1 ; alsoAt <= alsoCount ; alsoAt++ ) alsoSet[alsoKey[alsoAt]] = 1 ; }
+		$1 != cutCount { next ; }
+		$2 == readKey { if ( $4 == readTotal ) reachLine = $3 + 0 ; next ; }
+		{ rowText[++rowCount] = $0 ; rowName[rowCount] = $2 ; }
+		END {
+			if ( readFirst + 0 <= reachLine + 1 && readLast + 0 > reachLine ) reachLine = readLast + 0 ;
+			whole = ( reachLine >= readTotal + 0 ) ;
+			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) if ( ! ( whole && ( rowName[rowAt] in alsoSet ) ) ) print rowText[rowAt] ;
+			print cutCount, readKey, reachLine, readTotal ;
+			if ( whole ) for ( alsoAt = 1 ; alsoAt <= alsoCount ; alsoAt++ ) print cutCount, alsoKey[alsoAt], 1, 1 ;
+		}
+	' "$serveFile" )" && printf '%s\n' "$serveOut" > "$serveFile.new" && mv -f "$serveFile.new" "$serveFile"
+	AgentsToolsLocalLockGive "$agentsLocalLockPath"
+	return 0
+}
+
+## A checkpoint holds the context as it was, so it holds the rules served up to it: the served set is kept under the snapshot's name
+## (rules.served-at-<name>), taken under the lock the writers take. A name is a bare name, which AgentsHarnessSnapshotTake holds.
+AgentsToolsSessionRulesKeep(){ ## snapshot name
+	local keepKey keepFile
+	AgentsToolsSessionRulesKeyInto keepKey
+	AgentsSessionMarkerFileInto keepFile "$keepKey" rules.served || return 0
+	[ -f "$keepFile" ] || return 0
+	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	AgentsToolsLocalLockTake "rules-$keepKey" 10 || return 0
+	cp -p "$keepFile" "$keepFile-at-$1" 2> /dev/null || :
+	AgentsToolsLocalLockGive "$agentsLocalLockPath"
+	return 0
+}
+
+## The kept sets go with their checkpoints: those of a snapshot not on the stack text given (one snapshot a line, its name the first tab-separated word) are removed.
+AgentsToolsSessionRulesKeepOnly(){ ## the stack of snapshots, as the harness holds it
+	local onlyKey onlyFile onlyPath
+	AgentsToolsSessionRulesKeyInto onlyKey
+	AgentsSessionMarkerFileInto onlyFile "$onlyKey" rules.served || return 0
+	for onlyPath in "$onlyFile"-at-* ; do
+		[ -f "$onlyPath" ] || continue
+		case $'\n'"$1" in *$'\n'"${onlyPath##*rules.served-at-}"$'\t'*) ;; *) rm -f "$onlyPath" ;; esac
+	done
+	return 0
+}
+
+## Whether the words of the text name a code file: a word that ends in the extension of a code kind, its trailing punctuation left off.
+AgentsToolsSessionRulesNamesCode(){ ## text
+	local codeWord codeWords=()
+	read -r -d '' -a codeWords <<< "$1" || :
+	for codeWord in ${codeWords[@]+"${codeWords[@]}"} ; do
+		while case "$codeWord" in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]) true ;; *) false ;; esac ; do codeWord="${codeWord%?}" ; done
+		case "$codeWord" in *.*) ;; *) continue ;; esac
+		case " $agentsRulesCodeKinds " in *" ${codeWord##*.} "*) return 0 ;; esac
+	done
+	return 1
+}
+
+## The refusal of `act`, or the note a first message carries where act is `note`, into the variable: the rule files not served since the
+## session's last cut, and the one call that reads them (each from the line it reached). rc 1, nothing set, where the session has no record or
+## every file is served. A refusal is a line of its own that begins ERROR: and a note says nothing of an act.
+AgentsToolsSessionRulesSayInto(){ ## variable, act
+	local sayKey sayMember="${harnessAgent:-${MDAT_SPAWN_AGENT:-${MDAT_TEAM_MEMBER:-magic-coordinator}}}" sayCutFile sayServedFile sayCount="" sayStamp sayReason=""
+	local sayRow sayName sayReach sayTotal sayServed=" " sayReaches=" " sayMissing="" sayCalls="" sayOffset
+	case "$sayMember" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) return 1 ;; esac
+	AgentsToolsSessionRulesKeyInto sayKey
+	AgentsSessionMarkerFileInto sayCutFile "$sayKey" rules.cut && AgentsSessionMarkerFileInto sayServedFile "$sayKey" rules.served || return 1
+	{ IFS=' ' read -r sayCount sayStamp sayReason < "$sayCutFile" ; } 2> /dev/null || return 1
+	case "$sayCount" in ''|*[!0123456789]*) return 1 ;; esac
+	if [ -f "$sayServedFile" ] ; then
+		while IFS=' ' read -r sayRow sayName sayReach sayTotal ; do
+			[ "$sayRow" = "$sayCount" ] || continue
+			if [ "$sayReach" -ge "$sayTotal" ] 2> /dev/null ; then sayServed="$sayServed$sayName " ; else sayReaches="$sayReaches$sayName=$sayReach " ; fi
+		done < "$sayServedFile"
+	fi
+	for sayName in "$sayMember/$sayMember.armed.md" $agentsRulesKeys ; do
+		case "$sayServed, $sayMissing," in *" $sayName "*|*", $sayName,"*) continue ;; esac
+		sayMissing="$sayMissing${sayMissing:+, }$sayName"
+		sayOffset=""
+		case "$sayReaches" in *" $sayName="*) sayOffset="${sayReaches#*" $sayName="}" ; sayOffset=$(( ${sayOffset%% *} + 1 )) ;; esac
+		sayCalls="$sayCalls${sayCalls:+,}{\"tool\":\"Skill\",\"arguments\":{\"name\":\"${sayName%%/*}\",\"file\":\"${sayName#*/}\"${sayOffset:+,\"offset\":$sayOffset}}}"
+	done
+	[ -n "$sayMissing" ] || return 1
+	case "$2" in
+		note) printf -v "$1" 'Your context was cut (%s), so your rules are gone. Refused until they are read: an edit or write of code, an apply, an accept of a review, and a dispatch that names code. Not served since the cut: %s. One call reads them: BatchTools {"calls":[%s]}' "$sayReason" "$sayMissing" "$sayCalls" ;;
+		*) printf -v "$1" 'ERROR: %s is refused: your rules are gone since your context was cut (%s), and these were not served since: %s. One call reads them: BatchTools {"calls":[%s]} -- nothing was done.' "$2" "$sayReason" "$sayMissing" "$sayCalls" ;;
+	esac
+	return 0
+}

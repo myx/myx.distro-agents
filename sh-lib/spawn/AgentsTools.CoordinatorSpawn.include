@@ -74,7 +74,7 @@ AgentsToolsCoordinatorSpawnAllowed(){ ## operation
 ## The spawn: the `session` form is delegated whole to DistroAgentsDispatcher; the `prompt` form starts the named member with its prompt on stdin, through
 ## AgentsHarnessToolAgent (AgentsHarnessSpawn.include), made as the member this call is made as.
 AgentsToolsCoordinatorSpawn(){ ## operation, arguments...
-	local spawnForm spawnMember spawnCli="" spawnName="" spawnSession="" spawnConversation="" spawnDescription="" spawnNew="" spawnSettings="" spawnPrompt spawnOut spawnPromptFile=""
+	local spawnForm spawnMember spawnCli="" spawnName="" spawnSession="" spawnConversation="" spawnDescription="" spawnNew="" spawnSettings="" spawnPrompt spawnOut spawnPromptFile="" spawnRules
 	local spawnOp="$1" spawnPlace="" spawnTake="" spawnWord
 	local spawnArgs=()
 	## --spawn-run is called straight, past the front door's common options, so a --select-workspace anywhere in the call is taken out here.
@@ -122,6 +122,11 @@ AgentsToolsCoordinatorSpawn(){ ## operation, arguments...
 	else
 	[ -t 0 ] && { echo "AgentDispatcherTools: ⛔ ERROR: --spawn-run: the prompt of the member goes in on stdin, or in --prompt-file -- nothing was done" >&2 ; return 1 ; }
 	IFS= read -r -d '' spawnPrompt || :
+	fi
+	## A dispatch that names code waits for the rules of a run whose context was cut (AgentsTools.SessionRules.include).
+	type AgentsToolsSessionRulesSayInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+	if AgentsToolsSessionRulesNamesCode "$spawnPrompt" && AgentsToolsSessionRulesSayInto spawnRules "a dispatch that names code" ; then
+		printf '%s\n' "$spawnRules" >&2 ; return 1
 	fi
 	type AgentsHarnessToolAgent > /dev/null 2>&1 || {
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" || {

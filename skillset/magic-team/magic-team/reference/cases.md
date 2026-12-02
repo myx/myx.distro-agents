@@ -421,3 +421,15 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a tool refuses a call, and another document says that tool should have allowed it.
   - Wrong: name the tool as the faulty side, and file the fault against it.
   - Careful: read the refusing tool's own contract for the gate it describes, measure both sides, and file against the sentence that named the tool wrongly.
+- **token-handler-read-as-the-gate**
+  - Situation: two staged copies of one small service are compared. One copy carries the code that mints a bearer token and no gate, and the other registers one. The difference is read as one among three.
+  - Wrong: read the minting code as the service's authentication, and take the copies as one design with a variation.
+  - Careful: find what the server registers as its gate, and read both copies against it. Code that issues a token authenticates nothing until something checks it.
+- **delete-scoped-to-a-row-reaches-a-shared-root**
+  - Situation: two declarations write one shared output root, and each names its own subtree. A sync scoped to one row's subtree runs with `--delete`.
+  - Wrong: argue the delete safe from the row's own subtree, and read the collision out of the builder's code.
+  - Careful: read the declarations together, because a row may name a path inside another row's subtree. The collision is in what the rows declare, and the repair is the declaration's own contract.
+- **path-in-a-code-span-is-rewritten**
+  - Situation: a message names a file path inside a code span, and the path's stem matches a chat account with no record.
+  - Wrong: trust the send, and let the posted text carry a path no reader can open.
+  - Careful: read the send's own output for a substitution line before trusting the post. Where one fired on a path, name the file in words instead.

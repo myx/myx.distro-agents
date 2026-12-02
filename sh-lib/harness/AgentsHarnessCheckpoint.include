@@ -131,6 +131,9 @@ AgentsHarnessSnapshotTake(){ ## name, kind (count|init)
 	done <<< "$harnessSnapshots"
 	harnessSnapshots="$takeKept$takeLine"$'\n'
 	AgentsHarnessCheckpointWrite
+	## The checkpoint holds the rules served up to it: that set is kept under its name, for a rewind to it (AgentsTools.SessionRules.include).
+	type AgentsToolsSessionRulesKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+	AgentsToolsSessionRulesKeep "$takeName"
 	printf '%s\n' "${harnessDim}📌 snapshot $takeName -- ${takeKind}, $takeCount message(s)${harnessOff}" >&2
 	return 0
 }
@@ -194,7 +197,7 @@ AgentsHarnessScanFill(){ ## the input a return carries, `quiet` where nothing ar
 ## The conversation put back to the snapshot of that name (the newest where none is named), with the input given, if any, as the next one.
 AgentsHarnessRewindTo(){ ## name, dispatch text ('' for none), `quiet` where nothing arrived with it (optional)
 	type AgentsHarnessContextBegin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
-	local rewindName="$1" rewindInput="${2:-}" rewindRow rewindLine="" rewindKept="" rewindKind rewindCount rewindTools rewindSystem rewindTime rewindDropped nowSum
+	local rewindName="$1" rewindInput="${2:-}" rewindRow rewindLine="" rewindKept="" rewindKind rewindCount rewindTools rewindSystem rewindTime rewindDropped nowSum rewindRules
 	[ -n "$harnessCheckpointDir" ] || return 1
 	## The stack from the bottom to the snapshot rewound to is kept: the newest where no name is given, else the one of that name.
 	while IFS= read -r rewindRow ; do
@@ -214,6 +217,10 @@ AgentsHarnessRewindTo(){ ## name, dispatch text ('' for none), `quiet` where not
 	## Every return of the conversation passes here: the scan file is current, and the text says so, before the model's next round.
 	rewindInput="$( AgentsHarnessScanFill "$rewindInput" "${3:-}" )"
 	IFS=$'\t' read -r rewindName rewindKind rewindCount rewindTools rewindSystem rewindTime <<< "$rewindLine"
+	## A rewind is a cut of the rules that serves again the set kept for its checkpoint (MAGIC.md, the rules gate); the note goes only on input that arrived.
+	type AgentsToolsSessionRulesCut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+	AgentsToolsSessionRulesCut rewind "$harnessAgent" "${harnessPrefetchReads:-}" "$rewindName" || :
+	[ -z "$rewindInput" ] || [ "${3:-}" = quiet ] || ! AgentsToolsSessionRulesSayInto rewindRules note || rewindInput="$rewindInput"$'\n\n'"$rewindRules"
 	rewindDropped=$(( ${#harnessMessages[@]} - rewindCount ))
 	[ "$rewindKind" != "init" ] || rewindDropped="${#harnessMessages[@]}"
 	nowSum="$( AgentsHarnessCheckpointSum )"
@@ -232,6 +239,7 @@ AgentsHarnessRewindTo(){ ## name, dispatch text ('' for none), `quiet` where not
 	esac
 	harnessSnapshots="$rewindKept"
 	AgentsHarnessCheckpointWrite
+	AgentsToolsSessionRulesKeepOnly "$harnessSnapshots"
 	## A new cycle begins: its state note is not yet written.
 	rm -f "$harnessCheckpointDir/routine-state.written" 2> /dev/null || :
 	## A new leg of the kept context holds the array as it is, as a restart does; the old rounds are in the transcript already.
@@ -570,6 +578,8 @@ AgentsHarnessCheckpointRound(){
 			;;
 			exit)
 				harnessSnapshots="" ; AgentsHarnessCheckpointWrite
+				type AgentsToolsSessionRulesKeepOnly > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+				AgentsToolsSessionRulesKeepOnly ""
 				printf '%s\n' "${harnessDim}📌 snapshots dropped${harnessOff}" >&2
 			;;
 			idle)

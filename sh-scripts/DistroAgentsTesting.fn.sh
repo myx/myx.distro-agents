@@ -192,7 +192,7 @@ DistroAgentsTesting(){
 ## back leaving no temp behind. A repository outside the workspace applies the same, one repository per call. The self-test
 ## sh-test/common/AgentsApplyToolCheck.test.sh is its test; MDAT_APPLY_BEFORE_PUT and MDAT_APPLY_BEFORE_CHECK are that test's alone.
 DistroAgentsTestingApply(){
-	local applyVerb="${1:-}" applyRepo="$MMDAPP" applyScratch="$MMDAPP/.local/temp/agents-scratch"
+	local applyVerb="${1:-}" applyRepo="$MMDAPP" applyScratch="$MMDAPP/.local/temp/agents-scratch" applyRules
 	shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -208,7 +208,12 @@ DistroAgentsTestingApply(){
 		mark) DistroAgentsTestingApplyMark "$applyRepo" "$applyScratch" "$@" ; return $? ;;
 		level) DistroAgentsTestingApplyLevel "$applyRepo" "$applyScratch" ; return $? ;;
 		plan) DistroAgentsTestingApplyPlan "$applyRepo" "$applyScratch" ; return $? ;;
-		apply) DistroAgentsTestingApplyDo "$applyRepo" "$applyScratch" ; return $? ;;
+		apply)
+			## An apply waits for the rules of a run whose context was cut (AgentsTools.SessionRules.include); mark, level and plan stay free.
+			type AgentsToolsSessionRulesSayInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+			if AgentsToolsSessionRulesSayInto applyRules "an apply" ; then printf '%s\n' "$applyRules" >&2 ; return 1 ; fi
+			DistroAgentsTestingApplyDo "$applyRepo" "$applyScratch" ; return $?
+		;;
 		*) echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool: syntax is <mark|level|plan|apply> ..., got: $applyVerb" >&2 ; return 1 ;;
 	esac
 }

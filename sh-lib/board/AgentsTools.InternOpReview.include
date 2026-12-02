@@ -26,7 +26,7 @@ case "$1" in
 		shift
 		MDSC_CMD="$MDSC_CMD $reviewOp"
 		agentsReviewExecute=""
-		local reviewWho="${1:-}" reviewItem="" reviewNew="" reviewText="" reviewReason="" reviewSession="" reviewDismiss=yes reviewStdin="" reviewRung="" reviewChecked=""
+		local reviewWho="${1:-}" reviewItem="" reviewNew="" reviewText="" reviewReason="" reviewSession="" reviewDismiss=yes reviewStdin="" reviewRung="" reviewChecked="" reviewRules
 		[ $# -eq 0 ] || shift
 		case "$reviewVerb" in
 			handback|shutdown|next) ;;
@@ -113,6 +113,11 @@ case "$1" in
 				fi
 			;;
 		esac
+		## An accept waits for the rules of a run whose context was cut (AgentsTools.SessionRules.include); the other verdicts stay free.
+		if [ "$reviewVerb" = accept ] ; then
+			type AgentsToolsSessionRulesSayInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+			if AgentsToolsSessionRulesSayInto reviewRules "an accept of a review" ; then printf '%s\n' "$reviewRules" >&2 ; set +e ; return 1 ; fi
+		fi
 		[ -z "$reviewStdin" ] || reviewText="$( cat )"
 		AgentsReviewOp "$reviewVerb" "$reviewWho" "$reviewItem" "$reviewNew" "$reviewText" "$reviewReason" "$reviewSession" "$reviewDismiss" "$reviewChecked" || { set +e ; return 1 ; }
 		return 0

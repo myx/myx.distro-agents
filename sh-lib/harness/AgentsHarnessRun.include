@@ -875,11 +875,14 @@ AgentsHarnessRunRootsText(){ ## roots, write roots -- one a line each; the parag
 }
 
 AgentsHarnessRunNotesBuild(){
-	local notesBlank=$'\n\n'
+	local notesBlank=$'\n\n' notesRules
 	harnessRunNotes=""
 	[ -z "$harnessRunRoots" ] || harnessRunNotes="$( AgentsHarnessRunRootsText "$harnessRunRoots" "$harnessRunWriteRoots" )"
 	[ -z "$harnessSpawnedWaitNote" ] || harnessRunNotes="${harnessRunNotes}${harnessRunNotes:+$notesBlank}${harnessSpawnedWaitNote# }"
 	[ -z "$harnessMcpUnavailableNote" ] || harnessRunNotes="${harnessRunNotes}${harnessRunNotes:+$notesBlank}${harnessMcpUnavailableNote%$'\n'}"
+	## A cut of the rules is said in the first message that follows it (AgentsTools.SessionRules.include).
+	type AgentsToolsSessionRulesSayInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+	! AgentsToolsSessionRulesSayInto notesRules note || harnessRunNotes="${harnessRunNotes}${harnessRunNotes:+$notesBlank}$notesRules"
 	## The session layer's own label: what follows is this run's, never the team's or the member's, and the task comes after it.
 	[ -z "$harnessRunNotes" ] || harnessRunNotes="## This session -- what is yours for this run alone"$'\n\n'"$harnessRunNotes"
 	return 0

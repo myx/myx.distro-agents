@@ -410,6 +410,8 @@ case "$1" in
 		## tool served here records what it does in that run's store as the harness's own loop does. A root session's own
 		## store stands above it, and a server whose client named none serves exactly as it did before.
 		mcpClientSession=''
+		## Set from the handshake below, and empty where the client named none: a value inherited from a parent session is never this one's.
+		export MDAT_CLIENT_SESSION_ID=""
 		if [ ! -s "$mcpScratchRoot/client-session" ] ; then
 			:
 		else
@@ -418,6 +420,8 @@ case "$1" in
 				''|.|..|*/*|*[[:space:]]*) mcpClientSession='' ;;
 			esac
 			if [ -n "$mcpClientSession" ] && [ -z "$mcpRootSessionId" ] ; then export MDAT_SPAWN_SESSION_ID="$mcpClientSession" ; fi
+			## The client's own id is the session of the rules record whatever root session the server carries: it is the id the cut hook is given.
+			[ -z "$mcpClientSession" ] || export MDAT_CLIENT_SESSION_ID="$mcpClientSession"
 		fi
 		## The message, read by the shell whole, its trailing newlines dropped as a command substitution of cat dropped them: no process a call.
 		mcpLine="" ; IFS= read -r -d '' mcpLine || :

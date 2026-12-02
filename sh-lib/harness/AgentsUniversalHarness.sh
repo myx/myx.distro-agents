@@ -1690,6 +1690,8 @@ harnessSystemTeamFirst="" harnessSystemTeamRest="" harnessSystemTeam="" harnessM
 ## The skill of a spawned member, read for it ahead of its task (F10.8), and the run armed by it: made before the member text, which
 ## says whether the member has its skill files in its first message or is to read them. A resumed run holds them in its kept context.
 AgentsHarnessPrefetchBuild
+## The rules include is loaded for the restart legs below, which record a cut (a start records none).
+type AgentsToolsSessionRulesCut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
 
 ## --agent given: the member's own identity replaces the generic opener entirely.
 ## Skill below is a tool name in prose, which no structural check can see.
@@ -2362,7 +2364,8 @@ while : ; do
 		## The task is re-rendered from $harnessPrompt, the same variable the first leg
 		## was built from and one nothing past argument parsing writes, so every restart
 		## carries the task itself rather than a summary of a summary of it.
-		## The fresh leg's first message carries the note as the latest enumeration left it.
+		## The fresh leg's first message carries the note as the latest enumeration left it. A restart is a cut of the rules, and the note of the cut is in it.
+		AgentsToolsSessionRulesCut restart "$harnessAgent" "${harnessPrefetchReads:-}" || :
 		AgentsHarnessRunNotesBuild
 		harnessMcpNoteTold="$harnessMcpUnavailableNote"
 		AgentsWireInitMessages
@@ -2421,6 +2424,7 @@ while : ; do
 				fi
 				harnessCutRound="$harnessRound"
 				harnessSummary="$( AgentsHarnessStateOnDiskText "Your previous answer was stopped at the provider's output limit, so this run continues on the task above and a fresh context. Nothing from that leg survives except the records below. Name this continuation in your handback: run ${MDAT_SPAWN_SESSION_ID:-unknown}, reason finish_reason=$harnessFinishReason." )"
+				AgentsToolsSessionRulesCut restart "$harnessAgent" "${harnessPrefetchReads:-}" || :
 				AgentsHarnessRunNotesBuild
 				harnessMcpNoteTold="$harnessMcpUnavailableNote"
 				AgentsWireInitMessages
