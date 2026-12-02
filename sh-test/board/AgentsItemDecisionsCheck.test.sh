@@ -143,7 +143,7 @@ printf 'Should the rig keep the vendor contract clause?\n' | rigOp early4 --inte
 rigAssert "a permission needs the same refusal"   "$( cat "$rigTmp/early4" )" ""
 
 echo "-- AskQuestion posts nothing for an answered question --"
-( cd "$rigTmp/ws" && printf '%s' '{"to":"human-owner","address_to":"human-owner","question":"Should the rig keep the vendor contract clause?","wait":false}' \
+( cd "$rigTmp/ws" && printf '%s' '{"to":"human-owner","address_to":"human-owner","level":"scope","question":"Should the rig keep the vendor contract clause?","wait":false}' \
 	| env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" MDAT_SPAWN_SESSION_ID=rig-session-a MMDAPP="$rigTmp/ws" \
 		MDAT_SKILLSET_ROOT="${MDAT_SKILLSET_ROOT:-$rigTmp/skills}" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SPAWN_AGENT="$rigMember" MDAT_HARNESS_WAIT_TIMEOUT=1 \
 		bash "$rigHarness" --intern-tool AskQuestion ) > "$rigTmp/ask1" 2> "$rigTmp/ask1.err"
@@ -296,7 +296,7 @@ rigGate="task-20261008T1600Z-rig-readback-gate"
 printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig readback gate\n' > "$rigBoard/running/$rigGate.md"
 rigGateLines(){ rigSection "$rigBoard/running/$rigGate.md" | wc -l | tr -d ' ' ; }
 rigOp gate1 --record-decision --team-member "$rigMember" "$rigGate" --kind resolved --text "The rig ships on the next train."
-rigAssert "no readback: refused, nothing recorded" "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigGateLines ):$( LC_ALL=C grep -c 'only through its confirmed readback' "$rigTmp/gate1.err" )" refused:0:1
+rigAssert "no readback: refused, nothing recorded" "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigGateLines ):$( LC_ALL=C grep -c 'by --with <party>, or through a readback they already confirmed' "$rigTmp/gate1.err" )" refused:0:1
 rigConfirmed rb-other "$rigParty" "The rig ships on the next train."
 rigOp gate2 --record-decision --team-member "$rigMember" "$rigGate" --kind resolved --text "The rig ships on the next train." --readback rb-other
 rigAssert "another item's readback: refused"        "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigGateLines )" refused:0
@@ -420,6 +420,13 @@ rigDecWaited(){ ## reply text, output name, op, arguments...
 	rigAnswerAsked "$waitedReply" "$rigAnswerAccount" "${rigAnswerWait:-120}" || :
 	rigRc=0 ; wait "$waitedPid" 2> /dev/null || rigRc=$?
 }
+## A decision made with the human-owner, a party that decides every item, lands at once: he and the time are its provenance.
+rigLanded="task-20261008T1650Z-rig-decision-landed"
+printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig decision landed\n' > "$rigBoard/running/$rigLanded.md"
+rigDecOp dland1 --record-decision --team-member "$rigMember" "$rigLanded" --kind resolved --text "The rig lands this at once." --with human-owner
+rigAssert "with the human-owner: it lands at once, naming him and the time, and nothing is asked" "$rigRc:$( head -1 "$rigTmp/dland1" | cut -d' ' -f1 ):$( rigAskedId dland1 ):$( rigSection "$rigBoard/running/$rigLanded.md" | LC_ALL=C grep -c -F 'resolved: The rig lands this at once. (with human-owner at ' )" "0:DECISION-RECORDED::1"
+## The readback path, which an ask the tooling sends again takes (MDAT_DECISIONS_ASK_FIRST), as a party that may not decide does.
+export MDAT_DECISIONS_ASK_FIRST=1
 rigDecOp dask1 --record-decision --team-member "$rigMember" "$rigAsked" --kind resolved --text "The rig asks before it records." --with human-owner
 rigDid1="$( rigAskedId dask1 )"
 rigAssert "asked: nothing recorded yet, and said so" "$rigRc:$( rigAskedLines ):$( LC_ALL=C grep -c "^DECISION-ASKED $rigDid1 human-owner: " "$rigTmp/dask1" )" 0:0:1
@@ -438,6 +445,7 @@ rigAssert "a no lands nothing, and says what next"   "$rigRc:$( rigAskedLines ):
 [ "$( rigAskedLines )" = 2 ] || rigSection "$rigBoard/running/$rigAsked.md" | LC_ALL=C sed 's/^/        | /'
 rigDecOp dask4 --record-decision --team-member "$rigMember" "$rigAsked" --kind clarification --text "Both." --with human-owner --readback "$rigDid1"
 rigAssert "--with and --readback together: refused"  "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigAskedLines )" refused:2
+unset MDAT_DECISIONS_ASK_FIRST
 
 echo "-- a strike asked: its readback goes to the party, and its answer strikes the line --"
 rigAskedLine(){ rigSection "$rigBoard/running/$rigAsked.md" | LC_ALL=C grep -F -- "$1" | head -1 ; }
@@ -501,28 +509,29 @@ rigPartyConfirmedBy(){ ## item, account -- the party's own yes named on a line
 rigMemberParty="task-20261008T2100Z-rig-member-party"
 printf -- '---\ntype: task\nowner: magic-tester\nreview-by: magic-coordinator\n---\n\n# Rig member party\n' > "$rigBoard/running/$rigMemberParty.md"
 rigAnswerAccount="UCOORD0001"
-rigDecWaited "yes" mparty1 --record-decision --team-member "$rigMember" "$rigMemberParty" --kind resolved --text "The rig member party decides this." --with magic-coordinator --wait
-rigMemberPartyId="$( rigAskedId mparty1 )"
-rigAssert "a member party is asked, and its own yes lands exactly one line" "$rigRc:$( rigReadbackField "$rigMemberPartyId" address-to ):$( rigPartyLines "$rigMemberParty" )" "0:magic-coordinator:1"
-rigAssert "that line names the member's own confirmation"          "$( rigPartyConfirmedBy "$rigMemberParty" UCOORD0001 )" 1
+## A party of the item decides it: the line lands at once, that party and the time its provenance, and nothing is asked.
+rigDecOp mparty1 --record-decision --team-member "$rigMember" "$rigMemberParty" --kind resolved --text "The rig member party decides this." --with magic-coordinator
+rigAssert "a member party of the item: exactly one line lands at once, and nothing is asked" "$rigRc:$( rigAskedId mparty1 ):$( rigPartyLines "$rigMemberParty" )" "0::1"
+rigAssert "that line names the member and the time it was made with" "$( rigSection "$rigBoard/running/$rigMemberParty.md" | LC_ALL=C grep -c -F '(with magic-coordinator at ' )" 1
 rigContactDecided="task-20261008T2200Z-rig-contact-decided"
 printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig contact decided\n' > "$rigBoard/running/$rigContactDecided.md"
 ## A contact asked here is never posted to, so its row waits seconds rather than minutes for the ask that never comes.
 rigAnswerAccount="URIGADMIN1" ; rigAnswerWait=8
-rigDecWaited "yes" cparty1 --record-decision --team-member "$rigMember" "$rigContactDecided" --kind clarification --text "The rig contact decides this." --with contact:rig-admin --wait
-rigContactDecidedId="$( rigAskedId cparty1 )"
-rigAssert "a contact party is asked, and its own yes lands exactly one line" "$rigRc:$( rigReadbackField "$rigContactDecidedId" address-to ):$( rigPartyLines "$rigContactDecided" )" "0:contact:rig-admin:1"
-rigAssert "that line names the contact's own confirmation"             "$( rigPartyConfirmedBy "$rigContactDecided" URIGADMIN1 )" 1
+rigDecOp cparty1 --record-decision --team-member "$rigMember" "$rigContactDecided" --kind clarification --text "The rig contact decides this." --with contact:rig-admin
+rigAssert "a contact whose tier decides the item: exactly one line lands at once, and nothing is asked" "$rigRc:$( rigAskedId cparty1 ):$( rigPartyLines "$rigContactDecided" )" "0::1"
+rigAssert "that line names the contact and the time it was made with" "$( rigSection "$rigBoard/running/$rigContactDecided.md" | LC_ALL=C grep -c -F '(with contact:rig-admin at ' )" 1
 rigContactScope="task-20261008T2201Z-rig-contact-scope"
 printf -- '---\ntype: task\nowner: magic-tester\nprojects: rig-other, rig-proj\n---\n\n# Rig contact scope\n' > "$rigBoard/running/$rigContactScope.md"
 rigContactElsewhere="task-20261008T2202Z-rig-contact-elsewhere"
 printf -- '---\ntype: task\nowner: magic-tester\nprojects: rig-other\n---\n\n# Rig contact elsewhere\n' > "$rigBoard/running/$rigContactElsewhere.md"
 rigAnswerAccount="URIGPROJA"
-rigDecWaited "yes" cscope1 --record-decision --team-member "$rigMember" "$rigContactScope" --kind resolved --text "The rig project admin decides this." --with contact:rig-projadmin --wait
-rigContactScopeId="$( rigAskedId cscope1 )"
-rigAssert "a contact holding the item's project decides it there, with nothing going up" "$( rigPartyConfirmedBy "$rigContactScope" URIGPROJA ):$( rigReadbackSlots "$rigContactScopeId" | LC_ALL=C grep -c '^decision-escalate' )" "1:0"
-rigDecWaited "yes" celsewhere1 --record-decision --team-member "$rigMember" "$rigContactElsewhere" --kind resolved --text "The rig project admin decides this too." --with contact:rig-projadmin --wait
+rigDecOp cscope1 --record-decision --team-member "$rigMember" "$rigContactScope" --kind resolved --text "The rig project admin decides this." --with contact:rig-projadmin
+rigAssert "a contact holding the item's project decides it there at once, with nothing asked or going up" "$rigRc:$( rigAskedId cscope1 ):$( rigSection "$rigBoard/running/$rigContactScope.md" | LC_ALL=C grep -c -F '(with contact:rig-projadmin at ' )" "0::1"
+## Asked on the client's side, whose thread the rig serves only once it is answered: the contact answers, and another member's read takes it.
+rigDecOp celsewhere1 --record-decision --team-member "$rigMember" "$rigContactElsewhere" --kind resolved --text "The rig project admin decides this too." --with contact:rig-projadmin
 rigContactElsewhereId="$( rigAskedId celsewhere1 )"
+rigAnswerAsked "yes" URIGPROJA 8 || :
+rigDecOp celseread1 --intern-op-escalation-read magic-coordinator "$rigContactElsewhereId" || :
 rigContactUpId="$( rigReadbackSlots "$rigContactElsewhereId" | LC_ALL=C awk -F'\t' '$1 == "escalated" { print $2 ; exit }' )"
 rigAssert "the same contact outside that scope lands nothing, and goes up to the human-owner" "$( rigPartyLines "$rigContactElsewhere" ):$( [ -n "$rigContactUpId" ] && echo up ):$( rigReadbackField "$rigContactUpId" address-to )" "0:up:human-owner"
 rigAnswerAccount="" ; rigAnswerWait=""

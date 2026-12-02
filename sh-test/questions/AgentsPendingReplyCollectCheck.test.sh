@@ -409,7 +409,7 @@ rigRow allParentPush PushNotification '{"to":"session-parent","severity":"info",
 rigAssert "PushNotification to session-parent"            "$( rigPosts )$( rigPostedTo CPARENT1 1700000001.000101 )" 1yes
 rigRow allParentArtifact Artifact '{"to":"session-parent","url":"https://x/y"}'
 rigAssert "Artifact to session-parent"                    "$( rigPosts )$( rigPostedTo CPARENT1 1700000001.000101 )" 1yes
-rigRow allParentAsk AskQuestion '{"to":"session-parent","address_to":"human-owner","question":"May the rig go on?","wait":false}'
+rigRow allParentAsk AskQuestion '{"to":"session-parent","address_to":"human-owner","level":"scope","question":"May the rig go on?","wait":false}'
 rigAssert "AskQuestion to session-parent"             "$( rigPosts )$( rigPostedTo CPARENT1 1700000001.000101 )" 1yes
 rigRow allParentAskBare AskQuestion '{"to":"session-parent","question":"May the rig go on?","wait":false}'
 rigAssert "AskQuestion there needs address_to, as for any thread" "$( rigPosts )$( rigFirstIs 'ERROR: AskQuestion:' )" 0yes

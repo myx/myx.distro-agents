@@ -34,7 +34,7 @@ deliverables: the apply report
 # Summary
 
 `magic-team.epic-build.routine` is the builder's run on one feature. It holds
-the four beats of "How a feature is delivered", the build brief, and the apply
+the four beats of this routine, the build brief, and the apply
 tool, ending with the apply report.
 
 Handles: task
@@ -76,9 +76,9 @@ the ones this step names. The gate carries the diff path, and each
 statement mapped to `file:line`. It carries the tests, red on live then green.
 It carries anything the coordinator must rule, and the economy and
 script-writes cases left undone. Nothing else.
-4. **apply**: On a yes, apply through the apply tool (W2). Then smoke, the named
+4. **apply**: On a yes, apply through `DistroAgentsTesting`, operation `--apply-tool`. Then smoke, the named
 tests on live, a queued retest, and the knowledge lines for the librarian
-(`--request-update --kind knowledge ...`).
+(`AgentLibrarianTools.fn.sh --request-update --kind knowledge ...`, a shell call).
 5. **apply-report**: End the run with the apply report, which you write yourself.
 No tool fills it and no template is read for it. It carries what was applied, the smoke, the named
 tests on live, the queued retest, the knowledge lines, and the time.
@@ -121,8 +121,9 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 
 ## Tooling operations
 
-- `--request-update --kind knowledge --target <topic> --why <text> [--from-stdin|--from-file <path>] [--reply]`
+- `--request-update --kind document|knowledge|skill --target <target> --why <text> (--from-stdin|--from-file <path>) [--reply]` (`AgentLibrarianTools`, at the shell)
 - `--slack-send-message <target> [text...]` (`DistroAgentsSlack`)
+- `--apply-tool <mark|level|plan|apply> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <namespace>/<package>/<relative-path>...]` (`DistroAgentsTesting`)
 
 # Maintainer Notes
 
@@ -141,7 +142,7 @@ Used to check this file's own definitions against its own goals when it is updat
 ### Reference
 
 - `magic-team.epic-wave.routine` — the coordinator that dispatches this routine and checks its gate.
-- The apply tool (W2) — the one tool this routine applies through on a yes.
+- `DistroAgentsTesting`, operation `--apply-tool` — the one operation this routine applies through on a yes.
 
 ### Conventions
 

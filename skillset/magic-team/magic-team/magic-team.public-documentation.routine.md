@@ -204,8 +204,8 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--confluence-space-list [--cursor <value>]` (`DistroAgentsAtlassian`)
 - `--confluence-page-search <cql> [--limit <n>]` (`DistroAgentsAtlassian`)
 - `--confluence-page-read <page-id> [--format storage|atlas_doc_format] [--version <n>]` (`DistroAgentsAtlassian`)
-- `--confluence-page-create (--space <key>|--space-id <numeric-id>) --title <text> (--body-storage <html>|--body-storage-from-stdin|--body-storage-from-file <path>) [--parent-id <id>]` (`DistroAgentsAtlassian`)
-- `--confluence-page-update <page-id> --version <n> --title <text> --status <value> (--body-storage <html>|--body-storage-from-stdin|--body-storage-from-file <path>)` (`DistroAgentsAtlassian`)
+- `--confluence-page-create (--space <key>|--space-id <numeric-id>) --title <text> (--body-storage <html>|--body-storage-from-stdin|--body-storage-from-file <path>) [--parent-id <id>]` (`DistroAgentsAtlassian`) — `magic-coordinator` or `magic-librarian` only
+- `--confluence-page-update <page-id> --version <n> --title <text> --status <value> (--body-storage <html>|--body-storage-from-stdin|--body-storage-from-file <path>)` (`DistroAgentsAtlassian`) — `magic-coordinator` or `magic-librarian` only
 - `--google-file-find <search-term> [--full-text] [--limit <n>]` (`DistroAgentsGoogle`)
 - `--google-doc-read <doc-id>` (`DistroAgentsGoogle`)
 - `--google-doc-write <doc-id> (--from-stdin|--from-file <path>)` (`DistroAgentsGoogle`)

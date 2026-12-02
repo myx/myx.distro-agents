@@ -31,6 +31,9 @@ mkdir -p "$rigWs/.local/temp" "$rigWs/.local/.agents" "$rigHome" "$rigBin"
 ## the effective account is whatever RIG_ID says; none where it is empty (the system gives no account)
 printf '#!/bin/sh\n[ "$*" = "-un" ] || exec /usr/bin/id "$@"\n[ -n "${RIG_ID:-}" ] || exit 1\necho "$RIG_ID"\n' > "$rigBin/id"
 chmod +x "$rigBin/id"
+## A tr on the rig PATH that notes each start, so the reading of an ordinary name is seen to start none.
+printf '#!/bin/sh\necho tr >> "%s"\nexec %s "$@"\n' "$rigTmp/tr.starts" "$( command -v tr )" > "$rigBin/tr"
+chmod +x "$rigBin/tr"
 rigRun(){ ## effective account, USER, SUDO_USER, script -- the output of a script run in the rig's environment with exactly those, in the rig's workspace
 	local runId="$1" runUser="$2" runSudo="$3" runScript="$4"
 	( cd "$rigWs" && env -i HOME="$rigHome" PATH="$rigBin:$PATH" RIG_ID="$runId" ${runUser:+USER="$runUser"} ${runSudo:+SUDO_USER="$runSudo"} MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
@@ -46,6 +49,9 @@ rigAssert "with no sudo: the account itself" "$( rigLine mdci mdci '' "$rigAccou
 rigAssert "where the system gives no account, the USER of the environment, and the LOGNAME after it" "$( rigLine '' nikitine '' "$rigAccount" ) $( rigRun '' '' '' 'LOGNAME=pat; export LOGNAME; '"$rigAccount" | LC_ALL=C tr '\n' ' ' )" "nikitine rc=0  pat rc=0 "
 rigAssert "with none at all: nothing, and the refusal rc 1" "$( rigLine '' '' '' "$rigAccount" )" "rc=1 "
 rigAssert "a blank in a name is one underscore" "$( rigLine mdci mdci 'my x' "$rigAccount" )" "my_x rc=0 "
+rigAssert "and a pair of underscores is one too, as before" "$( rigLine mdci mdci 'my__x' "$rigAccount" )" "my_x rc=0 "
+: > "$rigTmp/tr.starts"
+rigAssert "a name with no blank in it is read with no tr" "$( rigLine mdci mdci myx "$rigAccount" ):$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/tr.starts" )" "myx rc=0 :0"
 
 echo "-- every caller takes it from there --"
 rigContext(){ ## effective account, USER, SUDO_USER -- the team member the common options default to

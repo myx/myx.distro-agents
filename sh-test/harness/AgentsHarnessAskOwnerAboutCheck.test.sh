@@ -200,7 +200,7 @@ echo "-- a decision to the human-owner from a run working a task: its post says 
 rigStart decision-about about-run
 rigAskRunRecords
 rigThread 000101 "$( rigOwnerClick one )" ""
-rigCall 180 EscalateDecision "{\"to\":\"human-owner\",\"question\":\"Which check should run first?\",$rigDecisionOptions}"
+rigCall 180 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check should run first?\",$rigDecisionOptions}"
 rigAssert "the post carries the task's title once, above the question" \
 	"$( rigTimes 1 "$rigAskTitle" ):$( [ "$( rigLineOf 1 "$rigAskTitle" )" -gt 0 ] && [ "$( rigLineOf 1 "$rigAskTitle" )" -lt "$( rigLineOf 1 'Which check should run first?' )" ] && echo above || echo not-above )" \
 	"1:above"
@@ -214,9 +214,9 @@ rigAssert "two posts made -- the question, then its confirmation -- and the owne
 echo "-- a run whose records name no task: the About line is left out whole, and the ask still goes --"
 rigStart decision-no-records about-none
 rigThread 000101 "$( rigOwnerClick two )" ""
-rigCall 180 EscalateDecision "{\"to\":\"human-owner\",\"question\":\"Which check should run first?\",$rigDecisionOptions}"
-rigAssert "no About line, and the question goes: two posts, its confirmation after it" \
-	"$( rigTimes 1 'About' ):$( rigPosts chat.postMessage )" "0:2"
+rigCall 180 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check should run first?\",$rigDecisionOptions}"
+rigAssert "no title and no system, so the About group holds the level line alone, and the question goes: two posts, its confirmation after it" \
+	"$( rigTimes 1 "$rigAskTitle" ):$( rigTimes 1 "$rigAskSystem" ):$( rigTimes 1 'About' ):$( rigTimes 1 'Level:' ):$( rigPosts chat.postMessage )" "0:0:1:1:2"
 rigAssert "the answer still reads: the second option" "$rigKilled:$( rigVerdictLine )" "no:VERDICT: beta"
 
 echo "-- the same About line on an ask to a team member, who is a cold reader too --"
@@ -229,18 +229,18 @@ rigAssert "a question to a member carries the title and the system once each" \
 echo "-- a path is refused for every ask kind and every addressee, and accepted in the context --"
 rigStart kind-decision-path about-kind-decision
 rigAskRunRecords
-rigCall 40 EscalateDecision '{"to":"human-owner","question":"Which of these two should I keep, /Volumes/rig/skin/a or b?","options":"keep -- the first\nother -- the second"}'
+rigCall 40 EscalateDecision '{"to":"human-owner","level":"scope","question":"Which of these two should I keep, /Volumes/rig/skin/a or b?","options":"keep -- the first\nother -- the second"}'
 rigAssert "a decision to the human-owner: refused, naming the path, and nothing posted" \
 	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigPosts chat.postMessage )" "a file path:0"
 
 rigStart kind-question-path about-kind-question
 rigAskRunRecords
-rigCall 40 AskQuestion '{"to":"human-owner","question":"Which of the two files under /Volumes/rig/skin/ should go?","select":"yes-no"}'
+rigCall 40 AskQuestion '{"to":"human-owner","level":"scope","question":"Which of the two files under /Volumes/rig/skin/ should go?","select":"yes-no"}'
 rigAssert "a question to the human-owner: refused too" "$( rigRefusalShape "$rigScenarioDir/out" )" "a file path"
 
 rigStart kind-readback-path about-kind-readback
 rigAskRunRecords
-rigCall 40 ConfirmReadback '{"to":"human-owner","question":"Is /Volumes/rig/skin/a the right file?","understood":"The rig keeps it.","source":"The message of today.","will_do":"Keep it."}'
+rigCall 40 ConfirmReadback '{"to":"human-owner","level":"scope","question":"Is /Volumes/rig/skin/a the right file?","understood":"The rig keeps it.","source":"The message of today.","will_do":"Keep it."}'
 rigAssert "a readback: refused too" "$( rigRefusalShape "$rigScenarioDir/out" )" "a file path"
 
 rigStart kind-permission-path about-kind-permission
@@ -258,27 +258,27 @@ rigAssert "the same path in the context of an ask to a member is accepted: the A
 echo "-- a file name with a line, a code token, an internal id and a bare uuid are refused by name --"
 rigStart shape-line about-line
 rigAskRunRecords
-rigCall 40 AskQuestion '{"to":"human-owner","question":"Is FORK.md:53 the line that changed?","select":"yes-no"}'
+rigCall 40 AskQuestion '{"to":"human-owner","level":"scope","question":"Is FORK.md:53 the line that changed?","select":"yes-no"}'
 rigAssert "a file name and line" "$( rigRefusalShape "$rigScenarioDir/out" )" "a file name and line"
 
 rigStart shape-backticks about-backticks
 rigAskRunRecords
-rigCall 40 AskQuestion '{"to":"human-owner","question":"Which of `alpha` and `beta` should I run?","select":"yes-no"}'
+rigCall 40 AskQuestion '{"to":"human-owner","level":"scope","question":"Which of `alpha` and `beta` should I run?","select":"yes-no"}'
 rigAssert "a code token between backticks" "$( rigRefusalShape "$rigScenarioDir/out" )" "a code token between backticks"
 
 rigStart shape-id about-id
 rigAskRunRecords
-rigCall 40 AskQuestion '{"to":"human-owner","question":"Should refusal-f76d9a57 be lifted now?","select":"yes-no"}'
+rigCall 40 AskQuestion '{"to":"human-owner","level":"scope","question":"Should refusal-f76d9a57 be lifted now?","select":"yes-no"}'
 rigAssert "an internal id" "$( rigRefusalShape "$rigScenarioDir/out" )" "an internal id"
 
 rigStart shape-uuid about-uuid
 rigAskRunRecords
-rigCall 40 AskQuestion '{"to":"human-owner","question":"Is 5f1007f3-4d21-4c0e-9a77-8c1f2b3d4e5f still waiting?","select":"yes-no"}'
+rigCall 40 AskQuestion '{"to":"human-owner","level":"scope","question":"Is 5f1007f3-4d21-4c0e-9a77-8c1f2b3d4e5f still waiting?","select":"yes-no"}'
 rigAssert "a bare uuid" "$( rigRefusalShape "$rigScenarioDir/out" )" "an internal id"
 
 rigStart shape-hex about-hex
 rigAskRunRecords
-rigCall 40 AskQuestion '{"to":"human-owner","question":"May I answer question 7e6ebbc0 with yes?","select":"yes-no"}'
+rigCall 40 AskQuestion '{"to":"human-owner","level":"scope","question":"May I answer question 7e6ebbc0 with yes?","select":"yes-no"}'
 rigAssert "a bare hex id, as a permission request showed it" "$( rigRefusalShape "$rigScenarioDir/out" )" "an internal id"
 
 echo "-- a plain question still goes, which is the control on the refusal --"
@@ -292,7 +292,7 @@ echo "-- an ask of a person: its options and its context are said in plain words
 rigItemPlace="on the item \"$rigAskTitle\""
 rigStart owner-option-id about-owner-option-id
 rigAskRunRecords
-rigCall 40 EscalateDecision '{"to":"human-owner","question":"Which of these two should I keep?","options":"keep -- the first\nlift -- lift refusal-f76d9a57 first"}'
+rigCall 40 EscalateDecision '{"to":"human-owner","level":"scope","question":"Which of these two should I keep?","options":"keep -- the first\nlift -- lift refusal-f76d9a57 first"}'
 rigAssert "an option with an internal id, to the human-owner: refused, naming the id, and nothing posted" \
 	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigCorrectionWord ):$( rigPosts chat.postMessage )" "an internal id:refusal-f76d9a57:0"
 rigAssert "it says the id goes on the item, by its title, never in the context, and that nothing was sent" \
@@ -306,7 +306,7 @@ rigAssert "the same ask to a member is sent as before, with no correction" "$( r
 rigOwnerContext(){ ## scenario name, context text
 	rigStart "$1" "about-$1"
 	rigAskRunRecords
-	rigCall 40 AskQuestion "{\"to\":\"human-owner\",\"question\":\"Should it go ahead?\",\"select\":\"yes-no\",\"context\":\"$2\",\"wait\":false}"
+	rigCall 40 AskQuestion "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Should it go ahead?\",\"select\":\"yes-no\",\"context\":\"$2\",\"wait\":false}"
 }
 rigOwnerContext context-owner-path 'The folder is /Volumes/rig/skin/a today.'
 rigAssert "a file path in the context, to the human-owner: refused, naming it, nothing posted" \
@@ -335,12 +335,12 @@ rigAssert "a clock time with no zone: refused too" "$( rigCorrectionWord )" "09:
 
 rigStart clock-owner-question about-clock-owner-question
 rigAskRunRecords
-rigCall 40 AskQuestion '{"to":"human-owner","question":"Did it stop at 09:05?","select":"yes-no","wait":false}'
+rigCall 40 AskQuestion '{"to":"human-owner","level":"scope","question":"Did it stop at 09:05?","select":"yes-no","wait":false}'
 rigAssert "a clock time in the question, to the human-owner: refused, naming it" \
 	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigCorrectionWord ):$( rigPosts chat.postMessage )" "a clock time:09:05:0"
 rigStart clock-owner-option about-clock-owner-option
 rigAskRunRecords
-rigCall 40 EscalateDecision '{"to":"human-owner","question":"When should it run?","options":"later -- at 14:30Z\nnow -- right away"}'
+rigCall 40 EscalateDecision '{"to":"human-owner","level":"scope","question":"When should it run?","options":"later -- at 14:30Z\nnow -- right away"}'
 rigAssert "a clock time in an option, to the human-owner: refused, naming it" \
 	"$( rigRefusalShape "$rigScenarioDir/out" ):$( rigCorrectionWord ):$( rigPosts chat.postMessage )" "a clock time:14:30Z:0"
 rigStart clock-member about-clock-member
@@ -350,7 +350,7 @@ rigAssert "a clock time in an ask to a member is sent as before" "$( rigCorrecti
 
 rigStart order-option-first about-order-option-first
 rigAskRunRecords
-rigCall 40 AskQuestion '{"to":"human-owner","question":"Which one should I keep?","select":"one","options":"keep -- /Volumes/rig/skin/a\nlift -- the second","context":"The folder is /Volumes/rig/skin/b today.","wait":false}'
+rigCall 40 AskQuestion '{"to":"human-owner","level":"scope","question":"Which one should I keep?","select":"one","options":"keep -- /Volumes/rig/skin/a\nlift -- the second","context":"The folder is /Volumes/rig/skin/b today.","wait":false}'
 rigAssert "the options are read before the context: the first offending word is the option's" "$( rigCorrectionWord )" "/Volumes/rig/skin/a"
 
 echo "-- the context of an ask of a person holds at most 60 words --"
@@ -369,14 +369,14 @@ rigAssert "61 words, to a member: sent as before" "$( rigCorrectionLine ):$( rig
 echo "-- options that answer two decisions at once are refused, whoever is asked --"
 rigStart both-owner about-both-owner
 rigAskRunRecords
-rigCall 40 EscalateDecision '{"to":"human-owner","question":"Which of these should I keep?","options":"both -- keep the two\nfirst -- the first only"}'
+rigCall 40 EscalateDecision '{"to":"human-owner","level":"scope","question":"Which of these should I keep?","options":"both -- keep the two\nfirst -- the first only"}'
 rigAssert "an option that begins both, to the human-owner: refused as two decisions, naming the word, nothing posted" \
 	"$( rigCorrectionWord ):$( rigCorrectionHas 'this ask holds two decisions' ):$( rigPosts chat.postMessage )" "both:yes:0"
 rigAssert "it says to ask each alone, and to check each against the records, the routine and the member whose grants cover it" \
 	"$( rigCorrectionHas 'Ask each alone, and before asking check each against the records, the routine that owns the work and the member whose grants cover it.' ):$( rigCorrectionHas 'Nothing was sent.' )" "yes:yes"
 rigStart neither-owner about-neither-owner
 rigAskRunRecords
-rigCall 40 EscalateDecision '{"to":"human-owner","question":"Which of these should I keep?","options":"1) first -- the first only\n2) NEITHER -- keep none"}'
+rigCall 40 EscalateDecision '{"to":"human-owner","level":"scope","question":"Which of these should I keep?","options":"1) first -- the first only\n2) NEITHER -- keep none"}'
 rigAssert "a numbered option that begins NEITHER, in capitals: refused, naming the word" "$( rigCorrectionWord ):$( rigPosts chat.postMessage )" "NEITHER:0"
 rigStart both-member about-both-member
 rigAskRunRecords
@@ -385,11 +385,11 @@ rigAssert "a bulleted option that begins Both, to a team member: refused too, no
 	"$( rigCorrectionWord ):$( rigCorrectionHas 'this ask holds two decisions' ):$( rigPosts chat.postMessage )" "Both:yes:0"
 rigStart both-order about-both-order
 rigAskRunRecords
-rigCall 40 EscalateDecision '{"to":"human-owner","question":"Which of the two files under /Volumes/rig/skin/ should go?","options":"both -- the two\nfirst -- the first only"}'
+rigCall 40 EscalateDecision '{"to":"human-owner","level":"scope","question":"Which of the two files under /Volumes/rig/skin/ should go?","options":"both -- the two\nfirst -- the first only"}'
 rigAssert "two decisions are checked before the question: the question's path is not the correction" "$( rigCorrectionHas 'this ask holds two decisions' ):$( rigCorrectionHas 'a file path' )" "yes:no"
 rigStart both-middle-owner about-both-middle-owner
 rigAskRunRecords
-rigCall 180 AskQuestion '{"to":"human-owner","question":"Which of these should I keep?","select":"one","options":"keep -- both files stay\nlift -- the second only","wait":false}'
+rigCall 180 AskQuestion '{"to":"human-owner","level":"scope","question":"Which of these should I keep?","select":"one","options":"keep -- both files stay\nlift -- the second only","wait":false}'
 rigAssert "an option that has the word both in its middle: sent to the human-owner" "$( rigCorrectionLine ):$( rigPosts chat.postMessage )" "none:1"
 rigStart both-middle-member about-both-middle-member
 rigAskRunRecords
@@ -400,9 +400,9 @@ echo "-- a well-formed ask of a person goes, and its post is the one it always w
 rigStart control-owner about-control-owner
 rigAskRunRecords
 rigThread 000101 "$( rigOwnerClick one )" ""
-rigCall 180 EscalateDecision '{"to":"human-owner","question":"Which check should run first?","context":"The two checks both take about a minute.","options":"alpha -- the unit checks\nbeta -- the lint"}'
+rigCall 180 EscalateDecision '{"to":"human-owner","level":"scope","question":"Which check should run first?","context":"The two checks both take about a minute.","options":"alpha -- the unit checks\nbeta -- the lint"}'
 rigAssert "two posts and the owner's click is the answer" "$( rigPosts chat.postMessage ):$rigKilled:$( rigCorrectionLine ):$( rigVerdictLine )" "2:no:none:VERDICT: alpha"
-rigAssert "the first post is the same text as on the tree before this check was added" "$( rigPostedLines 1 | LC_ALL=C cksum )" "1610090972 512"
+rigAssert "the first post is the text it was, with the level line added under the About line" "$( rigPostedLines 1 | LC_ALL=C cksum )" "1480642601 586"
 
 echo "-- a permission ask to a person names the place it asks for, and its reason is read as any context is --"
 ## The check itself, called as the harness calls it, with the tool name, whether a person is asked, the item title, the
@@ -433,6 +433,150 @@ rigAssert "its first line says the act without the id, and the line under it doe
 	"$( printf '%s\n' "$rigAuthorityPost" | LC_ALL=C grep -c 'Allow \*\*answer question that one with yes\*\*' ):$( printf '%s\n' "$rigAuthorityPost" | LC_ALL=C grep -c 'This allows: answer question that one with yes.' )" "1:1"
 rigAssert "and it carries the About line, so a cold reader knows what it is about" \
 	"$( printf '%s\n' "$rigAuthorityPost" | LC_ALL=C grep -c -F "$rigAskTitle" )" "1"
+
+echo "-- an ask to the human-owner names its level, from the closed list, or it is refused before anything is posted --"
+## A header field of the scenario's pending record, open or closed, or `none`.
+rigPendingField(){ ## field
+	local fieldFile
+	for fieldFile in "$rigScenarioDir"/ws/.local/agents/pending/*.md "$rigScenarioDir"/ws/.local/agents/pending/closed/*.md ; do
+		[ -f "$fieldFile" ] || continue
+		LC_ALL=C awk -v wantField="$1" 'index( $0, wantField ": " ) == 1 { print substr( $0, length( wantField ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$fieldFile"
+		return 0
+	done
+	printf 'none'
+}
+rigLevelShown(){ ## level -- the line the owner reads
+	case "$1" in
+		irreversible) printf 'Level: irreversible -- an act that cannot be undone, or that reaches a production system, other people or a paid service.' ;;
+		commitment) printf 'Level: commitment -- the team takes on or drops a piece of work, a client request or a deadline.' ;;
+		money) printf 'Level: money -- a cost, a purchase or a paid resource.' ;;
+		scope) printf 'Level: scope -- the scope, the plan or the goal of approved work changes.' ;;
+		priority) printf 'Level: priority -- one goal goes before another.' ;;
+		ruling) printf 'Level: ruling -- a rule or an earlier ruling of yours changes, or two of them conflict.' ;;
+		access) printf 'Level: access -- who may reach what.' ;;
+	esac
+}
+rigLevelRefusal(){ ## tool, what the ask named
+	printf 'CORRECTION: %s: an ask to the human-owner names its level, and this one names %s. His levels are irreversible, commitment, money, scope, priority, ruling and access. A design choice goes to magic-architect. A choice inside the code or domain of one member goes to that member. The go of a backlog item belongs to magic-team.grooming.routine. A review, a stalled task and the next step of approved work are your own. A matter a rule or a record settles is acted on, never asked. Nothing was sent.' "$1" "$2"
+}
+rigLevelAsk(){ ## scenario, tool, argument object -- one ask, made in a run that records its task
+	rigStart "$1" "level-$1"
+	rigAskRunRecords
+	rigCall 40 "$2" "$3"
+}
+rigQuestionNoLevel='"question":"Should cafe food stay cheap?","select":"yes-no","wait":false'
+rigLevelAsk level-none-question AskQuestion "{\"to\":\"human-owner\",$rigQuestionNoLevel}"
+rigAssert "a question to the human-owner with no level: refused with the whole correction, and nothing posted" \
+	"$( [ "$( rigCorrectionLine )" = "$( rigLevelRefusal AskQuestion 'none' )" ] && echo same || rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigPendingField kind )" "same:0:none"
+rigLevelAsk level-none-decision EscalateDecision "{\"to\":\"human-owner\",\"question\":\"Which check should run first?\",$rigDecisionOptions}"
+rigAssert "a decision to the human-owner with no level: refused the same way, and nothing posted" \
+	"$( [ "$( rigCorrectionLine )" = "$( rigLevelRefusal EscalateDecision 'none' )" ] && echo same || rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigPendingField kind )" "same:0:none"
+rigLevelAsk level-none-readback ConfirmReadback '{"to":"human-owner","question":"Is this the plan?","understood":"The rig keeps it.","source":"The message of today.","will_do":"Keep it."}'
+rigAssert "a readback to the human-owner with no level: refused the same way, and nothing posted" \
+	"$( [ "$( rigCorrectionLine )" = "$( rigLevelRefusal ConfirmReadback 'none' )" ] && echo same || rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigPendingField kind )" "same:0:none"
+rigLevelAsk level-none-default AskQuestion "{\"to\":\"magic-team\",\"address_to\":\"human-owner\",$rigQuestionNoLevel}"
+rigAssert "an ask to the team addressed to him by address_to is his too: refused, nothing posted" \
+	"$( rigCorrectionHas 'names its level, and this one names none.' ):$( rigPosts chat.postMessage )" "yes:0"
+rigLevelAsk level-none-empty AskQuestion "{\"to\":\"human-owner\",\"level\":\"\",$rigQuestionNoLevel}"
+rigAssert "an empty level names none" "$( rigCorrectionHas 'and this one names none.' ):$( rigPosts chat.postMessage )" "yes:0"
+
+rigLevelAsk level-word-outside AskQuestion "{\"to\":\"human-owner\",\"level\":\"urgent\",$rigQuestionNoLevel}"
+rigAssert "a word outside the list: refused with the whole correction, naming the word, and nothing posted" \
+	"$( [ "$( rigCorrectionLine )" = "$( rigLevelRefusal AskQuestion '"urgent", which is none of them' )" ] && echo same || rigCorrectionLine ):$( rigPosts chat.postMessage )" "same:0"
+rigLevelAsk level-word-case AskQuestion "{\"to\":\"human-owner\",\"level\":\"Scope\",$rigQuestionNoLevel}"
+rigAssert "the list is exact: a word in another letter case is outside it" "$( rigCorrectionHas '"Scope", which is none of them' ):$( rigPosts chat.postMessage )" "yes:0"
+
+for rigLevelWord in irreversible commitment money scope priority ruling access ; do
+	rigLevelAsk "level-word-$rigLevelWord" AskQuestion "{\"to\":\"human-owner\",\"level\":\"$rigLevelWord\",$rigQuestionNoLevel}"
+	rigAssert "level $rigLevelWord: posted with no correction, its line once on the post, and the pending record holds it" \
+		"$( rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigTimes 1 "$( rigLevelShown "$rigLevelWord" )" ):$( rigPendingField level )" "none:1:1:$rigLevelWord"
+done
+rigAssert "the level line stands in the About group, under the title and the system" \
+	"$( [ "$( rigLineOf 1 'Level: access' )" -gt "$( rigLineOf 1 "$rigAskTitle" )" ] && [ "$( rigLineOf 1 "$rigAskTitle" )" -gt "$( rigLineOf 1 'About' )" ] && echo under || echo not-under ):$( rigLineOf 1 'Level: access' )" "under:$(( $( rigLineOf 1 "$rigAskTitle" ) + 1 ))"
+
+rigStart level-decision-scope level-decision-scope
+rigAskRunRecords
+rigThread 000101 "$( rigOwnerClick one )" ""
+rigCall 180 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check should run first?\",$rigDecisionOptions}"
+rigAssert "a decision with a level: posted, its line on the post, the record holds it, and the owner's click is the answer" \
+	"$( rigTimes 1 "$( rigLevelShown scope )" ):$( rigPendingField level ):$( rigCorrectionLine ):$( rigVerdictLine )" "1:scope:none:VERDICT: alpha"
+rigLevelAsk level-readback-ruling ConfirmReadback '{"to":"human-owner","level":"ruling","question":"Is this the plan?","understood":"The rig keeps it.","source":"The message of today.","will_do":"Keep it.","wait":false}'
+rigAssert "a readback with a level: posted, its line on the post, and the record holds it" \
+	"$( rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigTimes 1 "$( rigLevelShown ruling )" ):$( rigPendingField level )" "none:1:1:ruling"
+
+echo "-- an ask to a team member is as it was: no level needed, and one given is ignored --"
+rigLevelAsk level-member-none AskQuestion '{"to":"magic-team","address_to":"magic-tester","question":"Which check should run first?","wait":false}'
+rigAssert "a question to a member with no level: posted, with no correction and no level line and no level on the record" \
+	"$( rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigTimes 1 'Level:' ):$( rigPendingField level )" "none:1:0:none"
+rigMemberNoLevelSum="$( rigPostedLines 1 | LC_ALL=C cksum )"
+rigAssert "its post is the one it always was, byte for byte" "$rigMemberNoLevelSum" "3812564631 234"
+rigLevelAsk level-member-given AskQuestion '{"to":"magic-team","address_to":"magic-tester","level":"money","question":"Which check should run first?","wait":false}'
+rigAssert "the same question to a member with a level: posted with no correction, the level absent from the post and from the record" \
+	"$( rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigTimes 1 'Level:' ):$( rigPendingField level )" "none:1:0:none"
+rigAssert "and its post is byte for byte the one with no level" "$( rigPostedLines 1 | LC_ALL=C cksum )" "$rigMemberNoLevelSum"
+rigLevelAsk level-member-outside AskQuestion '{"to":"magic-team","address_to":"magic-tester","level":"urgent","question":"Which check should run first?","wait":false}'
+rigAssert "a word outside the list given to a member is ignored as well: posted, no correction" "$( rigCorrectionLine ):$( rigPosts chat.postMessage )" "none:1"
+
+echo "-- a permission request is its own level, and a contact is not bound --"
+rigStart level-permission level-permission
+rigAskRunRecords
+rigCall 40 Write '{"path":"/Volumes/rig/level/a","content":"x"}'
+rigLevelRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | head -1 )"
+[ -n "$rigLevelRefusalId" ] || rigRefuse "the rig produced no refusal to ask permission for"
+rigCall 60 RequestPermission "{\"to\":\"human-owner\",\"question\":\"May the rig write this file?\",\"refusal_id\":\"$rigLevelRefusalId\",\"reason\":\"the rig needs it\",\"task_ref\":\"dispatch-rig\",\"wait\":false}"
+rigAssert "a permission request to the human-owner with no level: posted, with no level correction and no level line, and the record holds none" \
+	"$( rigCorrectionHas 'names its level' ):$( rigPosts chat.postMessage ):$( rigTimes 1 'Level:' ):$( rigPendingField kind ):$( rigPendingField level )" "no:1:0:permission:none"
+rigContactTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsContacts.fn.sh"
+rigStart level-contact level-contact
+rigAskRunRecords
+( cd "$rigScenarioDir/ws" && MMDAPP="$rigScenarioDir/ws" MDAT_DATA_ROOT="$rigScenarioDir/data" MDAT_SPAWN_AGENT="$rigMember" MDAT_SPAWN_SESSION_ID="$rigSession" \
+	bash "$rigContactTool" --collect-contact --id alice-two --name "Alice Two" --email alice@rig.example --reached-by "$rigMember" ) > "$rigScenarioDir/contact.out" 2> "$rigScenarioDir/contact.err"
+rigCall 60 AskQuestion "{\"to\":\"contact:alice-two\",$rigQuestionNoLevel}"
+rigAssert "a question to a contact with no level: no level correction, and the record holds none" "$( rigCorrectionHas 'names its level' ):$( rigPendingField level )" "no:none"
+
+echo "-- a process whose own declarations give the tool no level field asks as it did, since its model cannot pass one --"
+## What a model-loop process holds of the declarations it sent: `harnessToolsJson`, or `agentsWireToolsJson` on the Anthropic wire.
+rigDeclNoLevel='{"type":"function","function":{"name":"AskQuestion","description":"rig","parameters":{"type":"object","properties":{"to":{"type":"string"},"question":{"type":"string"}}}}}'
+rigDeclLevel='{"type":"function","function":{"name":"AskQuestion","description":"rig","parameters":{"type":"object","properties":{"to":{"type":"string"},"level":{"type":"string"},"question":{"type":"string"}}}}}'
+rigDeclOther='{"type":"function","function":{"name":"SendMessage","description":"rig","parameters":{"type":"object","properties":{"to":{"type":"string"}}}}}'
+rigDeclAnthropicNoLevel='[{"name":"AskQuestion","description":"rig","input_schema":{"type":"object","properties":{"to":{"type":"string"}}}},{"name":"SendMessage","description":"rig","input_schema":{"type":"object","properties":{"level":{"type":"string"}}}}]'
+rigLevelStart(){ ## scenario
+	rigStart "$1" "level-$1"
+	rigAskRunRecords
+}
+rigLevelStart decl-none-harness
+harnessToolsJson="$rigDeclNoLevel" rigCall 40 AskQuestion "{\"to\":\"human-owner\",$rigQuestionNoLevel}"
+rigAssert "declarations with no level for the tool: an ask to the owner with none is posted as before, no correction, no level line, no level on the record" \
+	"$( rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigTimes 1 'Level:' ):$( rigPendingField level ):$( rigPendingField kind )" "none:1:0:none:question"
+rigAssert "and its post is the one a member's ask makes: the title and the system, no level" \
+	"$( rigTimes 1 "$rigAskTitle" )" "1"
+rigLevelStart decl-given-harness
+harnessToolsJson="$rigDeclNoLevel" rigCall 40 AskQuestion "{\"to\":\"human-owner\",\"level\":\"money\",$rigQuestionNoLevel}"
+rigAssert "a level given where the declarations lack the field is ignored: posted, absent from the post and from the record" \
+	"$( rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigTimes 1 'Level:' ):$( rigPendingField level )" "none:1:0:none"
+rigLevelStart decl-none-anthropic
+agentsWireToolsJson="$rigDeclAnthropicNoLevel" rigCall 40 AskQuestion "{\"to\":\"human-owner\",$rigQuestionNoLevel}"
+rigAssert "the Anthropic wire's own list is read the same way, and a level in another tool's entry is not this tool's: posted as before" \
+	"$( rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigTimes 1 'Level:' ):$( rigPendingField level )" "none:1:0:none"
+rigLevelStart decl-with-level
+harnessToolsJson="$rigDeclLevel" rigCall 40 AskQuestion "{\"to\":\"human-owner\",$rigQuestionNoLevel}"
+rigAssert "declarations that carry the level: an ask to the owner with none is refused as today, and nothing is posted" \
+	"$( [ "$( rigCorrectionLine )" = "$( rigLevelRefusal AskQuestion 'none' )" ] && echo same || rigCorrectionLine ):$( rigPosts chat.postMessage )" "same:0"
+rigLevelStart decl-with-level-given
+harnessToolsJson="$rigDeclLevel" rigCall 40 AskQuestion "{\"to\":\"human-owner\",\"level\":\"money\",$rigQuestionNoLevel}"
+rigAssert "declarations that carry the level, and a level given: posted with its line, and the record holds it" \
+	"$( rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigTimes 1 "$( rigLevelShown money )" ):$( rigPendingField level )" "none:1:1:money"
+rigLevelStart decl-other-tool
+harnessToolsJson="$rigDeclOther" rigCall 40 AskQuestion "{\"to\":\"human-owner\",$rigQuestionNoLevel}"
+rigAssert "declarations that do not name the tool at all say nothing of its level: the gate holds, refused, nothing posted" \
+	"$( rigCorrectionHas 'names its level, and this one names none.' ):$( rigPosts chat.postMessage )" "yes:0"
+
+echo "-- the tools that can address him declare the level with its closed list, and a permission request does not --"
+for rigLevelTool in AskQuestion ConfirmReadback EscalateDecision ProposeApprove RequestPermission ; do
+	rigAssert "$rigLevelTool: the level and its list are declared once, or not at all for a permission request" \
+		"$( LC_ALL=C grep -F "{\"type\":\"function\",\"function\":{\"name\":\"$rigLevelTool\"," "$rigHere/harness/AgentsOpenAiChatWire.sh" | LC_ALL=C grep -c -F '"level":{"type":"string","enum":["irreversible","commitment","money","scope","priority","ruling","access"]' )" \
+		"$( [ "$rigLevelTool" = RequestPermission ] && echo 0 || echo 1 )"
+done
 
 echo
 if [ "$rigFailCount" -eq 0 ] ; then

@@ -3,7 +3,7 @@ maintainers: magic-librarian, magic-coordinator, human-owner
 ---
 # audit-item.declaration — frontmatter contract
 
-Normative contract: this file's own `# Contract` section, at its end. The document shape is the tooling's `sh-lib/templates/audit-item.declaration.document.format.md`, filled by the output-style writer. Read by the document validator, `--intern-doc-validate audit-item.declaration <file>`.
+Normative contract: this file's own `# Contract` section, at its end. The document shape is the tooling's own form, filled by the output-style writer. Read by the document validator, which the tooling runs.
 
 ## Contents
 

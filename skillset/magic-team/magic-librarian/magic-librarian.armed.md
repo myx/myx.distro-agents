@@ -102,7 +102,7 @@ Steps:
 Steps:
 1. Once per workday, before `magic-coordinator.daily.routine`, collect every doc-fix item in this member's inbox: its own `note-*` items and the `inquiry-*` items other members posted.
 2. Apply them together in one pass, each edit under its file's rule. A skillset edit lands only by the skillset change rule. Writing the `.md` file itself needs no separate ask, under this member's standing grant below.
-3. Mark each handled item processed with `--librarian-inbox-to-processed`.
+3. Mark each handled item processed with `--mark-inbox-processed`.
 
 ## `team-self-sufficiency-audit` — daily check across every `magic-*` skill folder
 
@@ -223,7 +223,7 @@ Every `magic-tooling` operation this team-member uses. Behaviour is read with `-
 - A skillset file's text lands by `DistroAgentsTesting --apply-tool mark|level|plan|apply`. `--librarian-skillset-upsert` works only where the routine in force names it in `access-control:`. Until S6.42 closes, the apply lane is the route.
 - `--librarian-list-team-files [<path>...]`
 - `--librarian-list-team-files-dates [<path>...]`
-- `--librarian-inbox-to-processed <team-member> <item-filename> [--include-processed]`
+- `--mark-inbox-processed [--team-member <team-member>] <item-filename> [--include-processed] [--reason <text>] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]` (`DistroAgentsItems`)
 - `--librarian-inbox-item-trash <team-member> <item-filename> --from-inbox:<member> [--exclude-incoming]`
 - `--upsert-inbox-inquiry <target-member> <item-filename>` (`DistroAgentsItems`)
 - `--knowledge-store-spread <path> [--keep <glob>]...`

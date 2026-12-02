@@ -8,8 +8,10 @@
 ## coordinator may also settle another member's question on its behalf.
 ## --withdraw instead discards the asker's own open question, of any kind: the record
 ## closes as withdrawn, with the reason and no verdict, so it answers, grants and decides
-## nothing; reminders stop with it, and a short note in its thread tells the person it is
-## no longer needed. Only the member that asked it, on either stub.
+## nothing; reminders stop with it. A post nobody but its asking accounts replied to or reacted
+## on is deleted, with the replies those accounts made under it, and nothing is posted. Any other
+## keeps its place, marked cancelled, with a short note in its thread that tells the person it is
+## no longer needed. `POST-STATE:` says which. Only the member that asked it, on either stub.
 ## The console's arm comes here too (--manager-pending-reply-dismiss, sourced by
 ## AgentsTools.ManagerPendingReply.include): the same withdraw, of any member's question,
 ## by whoever is at the console.
@@ -85,9 +87,42 @@
 			AgentsTranscriptEvent "$( AgentsTranscriptSessionKey )" NOTE "withdrew ask ${settleId}" 4096 by "${settleBy:-$settleMember}" 2> /dev/null || :
 			## The close moved the now-withdrawn record to closed/ (retention, T9): read its post fields from there.
 			[ -f "$settleFile" ] || settleFile="$MMDAPP/.local/agents/pending/closed/$settleId.md"
-			local settleChannel settleThread settleNote settleSession settleChat settleAsked settleIdentity="" settleRead settleUser settleKept="" settleUpdate settleQuestion settleAskIdentity settleAsker
+			local settleChannel settleThread settleNote settleSession settleChat settleIdentity="" settleQts settleLive settleReads settleState="" settlePosts settlePost settleGone=" " settlePostSaid="" settleAskIdentity settleAsker settleAsking
 			AgentsToolsPendingReplyFieldInto settleChannel "$settleFile" channel
 			AgentsToolsPendingReplyFieldInto settleThread "$settleFile" thread-ts
+			AgentsToolsPendingReplyFieldInto settleQts "$settleFile" question-ts
+			AgentsToolsPendingReplyFieldInto settleLive "$settleFile" revision-ts
+			AgentsToolsPendingReplyFieldInto settleAskIdentity "$settleFile" ask-identity
+			[ "$settleAskIdentity" != "bot" ] || settleIdentity="--identity-bot"
+			AgentsToolsPendingReplyFieldInto settleAsking "$settleFile" asking-accounts
+			## A post nobody but its asking accounts replied to or reacted on is deleted from the conversation, and nothing is posted. In a thread of its
+			## own that is the replies those accounts made under it (its updates, its reminders), then the root. Inside another thread it is the question's
+			## own versions alone, and never the root of somebody else. A reply it cannot delete, or a thread it cannot read, leaves the post as it is.
+			if [ -n "$settleChannel" ] && [ -n "$settleQts" ] && [ -n "$settleThread" ] ; then
+				type AgentsToolsAskPostUntouched > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
+				settleReads="$( AgentsToolsAskPostUntouched "$settleMember" "$settleChannel" "$settleThread" "$settleQts" "$settleAskIdentity" "$settleAsking" )"
+				settleState="${settleReads%%$'\n'*}"
+				if [ "$settleState" = "UNTOUCHED" ] ; then
+					settlePosts="${settleReads#UNTOUCHED}"
+					[ "$settleThread" = "$settleQts" ] || { AgentsToolsPendingReplyFieldInto settlePosts "$settleFile" superseded ; settlePosts="${settlePosts//,/ } $settleLive" ; }
+					for settlePost in $settlePosts $settleQts ; do
+						case "$settleGone" in *" $settlePost "*) continue ;; esac
+						if "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --slack-delete-message --team-member "$settleMember" "$settleChannel:$settlePost" $settleIdentity > /dev/null 2>&1 ; then
+							settleGone="$settleGone$settlePost "
+						else
+							settleState="DELETE-FAILED" ; break
+						fi
+					done
+					[ "$settleState" != "UNTOUCHED" ] || settleState="DELETED"
+				fi
+			fi
+			## What became of the post, said to the asker in its own session chat and in the result.
+			case "$settleState" in
+				DELETED) settlePostSaid="Its post is deleted: nobody replied or reacted on it, so nothing stands in its place." ;;
+				ENGAGED) settlePostSaid="Its post stays, marked cancelled, with a note in its thread: somebody replied or reacted there." ;;
+				UNREAD) settlePostSaid="Its post stays, marked cancelled, with a note in its thread: its thread could not be read." ;;
+				DELETE-FAILED) settlePostSaid="Its post stays, marked cancelled, with a note in its thread: it could not be deleted." ;;
+			esac
 			## Its asker is told in its own session chat, whatever becomes of the post.
 			AgentsToolsPendingReplyFieldInto settleSession "$settleFile" session-id
 			case "$settleSession" in ''|none|-|.|..|*/*) ;; *)
@@ -96,32 +131,13 @@
 				if AgentsSessionKnown "$settleSession" ; then
 					settleChat="$( AgentsSessionThread "$settleSession" )" ; case "$settleChat" in ''|-) settleChat="local" ;; esac
 					AgentsToolsPendingReplyFieldInto settleAsker "$settleFile" owner
-					printf 'Your question %s is withdrawn%s. It takes no answer, and it has left your Wait set.\n' "$settleId" "${settleSaid:+: $settleSaid}" \
+					printf 'Your question %s is withdrawn%s. %sIt takes no answer, and it has left your Wait set.\n' "$settleId" "${settleSaid:+: $settleSaid}" "${settlePostSaid:+$settlePostSaid }" \
 						| AgentsToolsSessionChatAppend "$settleSession" tooling "$settleAsker" - "$settleChat" own > /dev/null 2>&1 || :
 				fi
 			;; esac
-			## A question nobody but its asking identity replied to or reacted on is deleted from the conversation, and nothing is posted.
-			AgentsToolsPendingReplyFieldInto settleQuestion "$settleFile" question-ts
-			AgentsToolsPendingReplyFieldInto settleKind "$settleFile" kind
-			if [ -n "$settleChannel" ] && [ "$settleThread" = "$settleQuestion" ] && [ "$settleKind" != "proposal" ] ; then
-				AgentsToolsPendingReplyFieldInto settleAsked "$settleFile" asking-accounts
-				settleAsked=" $settleAsked "
-				AgentsToolsPendingReplyFieldInto settleAskIdentity "$settleFile" ask-identity
-				[ "$settleAskIdentity" != "bot" ] || settleIdentity="--identity-bot"
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				settleRead="$( DistroAgentsTools --slack-read --team-member "$settleMember" "$settleChannel:$settleThread" --thread $settleIdentity 2> /dev/null | LC_ALL=C grep '^{' | head -1 )" || settleRead=""
-				case "$settleRead" in *'"ok":true'*) ;; *) settleKept="unread" ;; esac
-				[ "$settleAsked" != "  " ] || settleKept="no asking account"
-				for settleUser in $( printf '%s' "$settleRead" | LC_ALL=C grep -oE '"(user|users|reply_users)":(\[[^]]*\]|"[A-Z0-9]+")' | LC_ALL=C grep -oE '[UW][A-Z0-9]{4,}' ) ; do
-					case "$settleAsked" in *" $settleUser "*) ;; *) settleKept="engaged" ;; esac
-				done
-				AgentsToolsPendingReplyFieldInto settleUpdate "$settleFile" revision-ts
-				if [ -z "$settleKept" ] \
-					&& { [ -z "$settleUpdate" ] || [ "$settleUpdate" = "$settleThread" ] || DistroAgentsTools --slack-delete-message --team-member "$settleMember" "$settleChannel:$settleUpdate" $settleIdentity > /dev/null 2>&1 ; } \
-					&& DistroAgentsTools --slack-delete-message --team-member "$settleMember" "$settleChannel:$settleThread" $settleIdentity > /dev/null 2>&1 ; then
-					printf 'WITHDRAWN %s\n' "$settleId"
-					return 0
-				fi
+			if [ "$settleState" = "DELETED" ] ; then
+				printf 'WITHDRAWN %s\nPOST-STATE: %s\n' "$settleId" "$settlePostSaid"
+				return 0
 			fi
 			## Said in the question's own thread, under the identity it was asked with, so the
 			## person knows it needs no answer. Best effort: the record is already closed.
@@ -146,9 +162,6 @@
 			## template, loses the tooling's own answer emoji, and its How to answer part is
 			## edited away. The post is the root of a question with its own thread, else the
 			## live version of one asked inside another thread. Best effort, each step.
-			local settleQts settleLive
-			AgentsToolsPendingReplyFieldInto settleQts "$settleFile" question-ts
-			AgentsToolsPendingReplyFieldInto settleLive "$settleFile" revision-ts
 			if [ -n "$settleChannel" ] && [ -n "$settleQts" ] ; then
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 				AgentsToolsPendingReplyFieldInto settleKind "$settleFile" kind
@@ -172,6 +185,7 @@
 				fi
 			fi
 			printf 'WITHDRAWN %s\n' "$settleId"
+			[ -z "$settlePostSaid" ] || printf 'POST-STATE: %s\n' "$settlePostSaid"
 			return 0
 		fi
 		AgentsToolsPendingReplyFieldInto settleKind "$settleFile" kind

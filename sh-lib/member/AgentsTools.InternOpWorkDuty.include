@@ -98,7 +98,7 @@ case "$1" in
 			printf '**PAUSED:** session %s is paused, so its runs hold at their pause points and none is stuck, dead or idle.\n\n' "$workSession"
 		fi
 		## A HOLD IS SAID IN THE SCAN: while the schedule holds new work, the duty works its board group alone and starts nothing (its routine's hold-floor rule).
-		type AgentsToolsScheduleOverrideLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" || { rm -rf "$workWork" ; set +e ; return 1 ; }
+		type AgentsToolsScheduleOverrideLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include" || { rm -rf "$workWork" ; set +e ; return 1 ; }
 		if [ -n "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLDING "$( date +%s )" )" ] ; then
 			printf '**HOLDING:** the schedule holds new work. Work the board group alone, start nothing, and take no other input.\n\n'
 		fi

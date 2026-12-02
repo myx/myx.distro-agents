@@ -365,6 +365,23 @@ rigAssert "the rendering of a round gone as it is written is no arrival: status 
 	"${rigWaitRc[1]}:$( rigFirstLine "$rigScenarioDir/wait.1.out" ):$( rigCount "$rigScenarioDir/wait.1.err" 'ERROR: .*--wait-for-input: ' ):$( rigCount "$rigScenarioDir/wait.1.err" 'ERROR: .*/now[.][0-9][0-9]*, which a step of this wait wrote, is not there' ):$( rigCount "$rigScenarioDir/wait.1.out" 'arrived on' ):$( rigCount "$rigScenarioDir/wait.1.err" 'can.t open file' )" \
 	"1:WAIT-RESULT: ERROR:1:1:0:0"
 
+echo "-- the sweep of a member with no other folder starts no hostname, sh or date --"
+## Shims before the three on PATH note each start; the sweep is called alone, in a shell of its own, on a workspace with no folder of the member.
+mkdir -p "$rigTmp/sweepshim" "$rigTmp/sweepws/.local/temp" || rigRefuse "the sweep's rig could not be made"
+for rigShimmed in hostname sh date ; do
+	rigShimReal="$( PATH="/usr/bin:/bin:/usr/sbin:/sbin" command -v "$rigShimmed" )" || rigRefuse "no $rigShimmed on the rig PATH"
+	printf '#!/bin/sh\nprintf "%%s\\n" %s >> "%s"\nexec "%s" "$@"\n' "$rigShimmed" "$rigTmp/sweep.starts" "$rigShimReal" > "$rigTmp/sweepshim/$rigShimmed" && chmod +x "$rigTmp/sweepshim/$rigShimmed" || rigRefuse "the $rigShimmed shim could not be written"
+done
+## The include is a dispatcher, so the sweep is cut out of it by its own name and run alone.
+rigSweepFn="$( LC_ALL=C awk '/^AgentsWaitFolderSweep\(\)[{]/ { on = 1 } on { print } on && /^}/ { exit }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" )"
+[ -n "$rigSweepFn" ] || rigRefuse "AgentsWaitFolderSweep is not in the wait include"
+: > "$rigTmp/sweep.starts"
+rigSweepSaid="$( env -i HOME="$rigTmp" PATH="$rigTmp/sweepshim:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/sweepws" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	bash -c 'eval "$1" || exit 9 ; AgentsWaitFolderSweep rig-sweeper ; printf "%s|%s\n" "$$" "$agentsWaitFolderShell"' rig "$rigSweepFn" 2> /dev/null )"
+rigSweepShell="${rigSweepSaid#*|}"
+rigAssert "control: the sweep keeps the shell's own process, by its pid and its start" "$( [ -n "${rigSweepSaid%%|*}" ] && [ "${rigSweepShell%% *}" = "${rigSweepSaid%%|*}" ] && [ "${rigSweepShell#* }" != "$rigSweepShell" ] && echo kept || echo "none: $rigSweepSaid" )" "kept"
+rigAssert "with no other folder of the member, it starts no hostname, sh or date" "$( LC_ALL=C sort "$rigTmp/sweep.starts" | LC_ALL=C uniq -c | LC_ALL=C awk '{ printf "%s%s=%s", sep, $2, $1 ; sep = " " ; }' )" ""
+
 rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 

@@ -9,7 +9,7 @@
 		shift || true
 		local pendingTo="" pendingSession="" pendingBlockedOn=""
 		local pendingStore="" pendingRequestOf="" pendingRequester="" pendingRequesterRun="" pendingRequestMode="" pendingRequestWhat=""
-		local pendingKind="" pendingAddressTo="" pendingChannel="" pendingQuestionTs="" pendingThreadTs="" pendingAddressees="" pendingAsking="" pendingRefusal="" pendingOptions="" pendingTag="" pendingKey="" pendingIdentity="" pendingItem="" pendingTaskRef="" pendingReason="" pendingSelect="" pendingFields="" pendingRevisionTs=""
+		local pendingKind="" pendingAddressTo="" pendingChannel="" pendingQuestionTs="" pendingThreadTs="" pendingAddressees="" pendingAsking="" pendingRefusal="" pendingOptions="" pendingTag="" pendingKey="" pendingIdentity="" pendingItem="" pendingTaskRef="" pendingReason="" pendingSelect="" pendingFields="" pendingRevisionTs="" pendingLevel=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				## A typed question's own facts, kept so an answer can be classified and applied later.
@@ -28,6 +28,8 @@
 				--fields) pendingFields="${2:-}" ; shift 2 ;;
 				## The live version where the first post is not it: the reply a proposal is, under its root.
 				--revision-ts) pendingRevisionTs="${2:-}" ; shift 2 ;;
+				## The level an ask to the human-owner names, kept so asks are counted by level.
+				--level) pendingLevel="${2:-}" ; shift 2 ;;
 				## Its tag within a thread several questions share, and the key a duplicate is found by.
 				--question-tag) pendingTag="${2:-}" ; shift 2 ;;
 				--question-key) pendingKey="${2:-}" ; shift 2 ;;
@@ -121,6 +123,7 @@
 			printf 'blocked-on: %s\n' "$pendingBlockedOn"
 			[ -z "$pendingSession" ] || printf 'session-id: %s\n' "$pendingSession"
 			[ -z "$pendingKind" ] || printf 'kind: %s\n' "${pendingKind//$'\n'/ }"
+			[ -z "$pendingLevel" ] || printf 'level: %s\n' "${pendingLevel//$'\n'/ }"
 			[ -z "$pendingAddressTo" ] || printf 'address-to: %s\n' "${pendingAddressTo//$'\n'/ }"
 			[ -z "$pendingChannel" ] || printf 'channel: %s\n' "${pendingChannel//$'\n'/ }"
 			[ -z "$pendingQuestionTs" ] || printf 'question-ts: %s\n' "${pendingQuestionTs//$'\n'/ }"

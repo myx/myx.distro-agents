@@ -209,22 +209,22 @@ rigAssert "PushNotification, the marker in what it asks for: the same" "$rigKill
 
 echo "-- a tool that asks never posts the marker --"
 rigStart ask-leading
-rigCall 30 AskQuestion '{"to":"magic-team","address_to":"human-owner","question":"NEEDS REPLY: should the rig go on?","wait":false}'
+rigCall 30 AskQuestion '{"to":"magic-team","address_to":"human-owner","level":"scope","question":"NEEDS REPLY: should the rig go on?","wait":false}'
 rigAssert "the marker in front of the question is taken off: the question is posted without it, and recorded" \
 	"$rigKilled:$( rigFirstWord "$rigScenarioDir/out" ):$( rigCalls chat.postMessage ):$( rigHolds "$rigScenarioDir/post.1" 'should the rig go on?' ):$( rigHolds "$rigScenarioDir/post.1" 'NEEDS REPLY' ):$( rigRecords )" \
 	"no:ASK-RESULT::1:yes:no:1"
 rigAssert "nor does its record keep the marker" "$( rigHolds "$( ls "$rigScenarioDir/ws/.local/agents/pending"/*.md 2>/dev/null | head -1 )" 'NEEDS REPLY' )" "no"
 rigStart ask-leading-dash
-rigCall 30 AskQuestion '{"to":"magic-team","address_to":"human-owner","question":"NEEDS REPLY - should the rig go on?","wait":false}'
+rigCall 30 AskQuestion '{"to":"magic-team","address_to":"human-owner","level":"scope","question":"NEEDS REPLY - should the rig go on?","wait":false}'
 rigAssert "the same with a dash after it" \
 	"$rigKilled:$( rigCalls chat.postMessage ):$( rigHolds "$rigScenarioDir/post.1" 'should the rig go on?' ):$( rigHolds "$rigScenarioDir/post.1" 'NEEDS REPLY' )" "no:1:yes:no"
 rigStart ask-inside
-rigCall 30 AskQuestion '{"to":"magic-team","address_to":"human-owner","question":"The rig finished its run. NEEDS REPLY: should it go on?","wait":false}'
+rigCall 30 AskQuestion '{"to":"magic-team","address_to":"human-owner","level":"scope","question":"The rig finished its run. NEEDS REPLY: should it go on?","wait":false}'
 rigAssert "the marker inside its words: nothing is posted or recorded, and the correction says to take the marker out and ask again" \
 	"$rigKilled:$( rigFirstWord "$rigScenarioDir/out" ):$( rigCalls chat.postMessage ):$( rigRecords ):$( rigCount "$rigScenarioDir/out" '- needs-reply-marker: ' ):$( rigHolds "$rigScenarioDir/out" 'NEXT: take the marker out and ask again: a question asked with this tool already waits for its answer' ):$( rigHolds "$rigScenarioDir/out" 'send this message again' )" \
 	"no:CORRECTION::0:0:1:yes:no"
 rigStart ask-clean
-rigCall 30 AskQuestion '{"to":"magic-team","address_to":"human-owner","question":"Should the rig go on?","wait":false}'
+rigCall 30 AskQuestion '{"to":"magic-team","address_to":"human-owner","level":"scope","question":"Should the rig go on?","wait":false}'
 rigAssert "accepted sibling: a question with no marker is posted as before" \
 	"$rigKilled:$( rigFirstWord "$rigScenarioDir/out" ):$( rigCalls chat.postMessage ):$( rigRecords )" "no:ASK-RESULT::1:1"
 

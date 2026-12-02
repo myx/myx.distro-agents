@@ -6,6 +6,8 @@
 ## an item whose start is its owner alone, and whose owner holds a live duty, is left for that duty, unless it is emergency or the emergency flag is
 ## on; an item with a restart-session group is started whatever the owner's duty; a member that runs a session already gets another only at a median tool call
 ## of 5 s or less, unless the item is emergency, and an urgent item is an order and not a pass; one item is started a pass, the oldest by name, and an item the rules leave is no hold on the next.
+## Small work: an item whose handler is `magic-team.inline.routine.md` is no session. Its owner's duty live, it is moved to running with a receipt that says it went to the duty, and the duty is woken
+## (the wake marker); the spawn limit and the one-session-a-member throttle do not hold it, and the pace gate, a held start and worktime do. Its owner's duty not live, it stays in pending for the duty start.
 ## Offline: nothing is spawned, posted or moved.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -60,7 +62,9 @@ export MDLT_ORIGIN="$rigOrigin"
 ## The stubs: what the function asks of the rest of the tooling.
 rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=yes
 AgentsToolsScheduleCurrentFlags(){ printf 'worktime: %s\novertime: no\nemergency: %s\n' "$rigWorktime" "$rigEmergency" ; }
-AgentsToolsBoardItemHandler(){ printf 'routine\tmagic-team.verify.routine.md\tstub\n' ; }
+AgentsToolsBoardItemHandler(){ printf 'routine\t%s\tstub\n' "$( LC_ALL=C sed -n 's/^handler-routine: //p' "$1" | LC_ALL=C sed -n 1p | LC_ALL=C grep . || printf 'magic-team.verify.routine.md' )" ; }
+rigLimitLine=""
+AgentsToolsSpawnLimitReached(){ [ -n "$rigLimitLine" ] || return 1 ; printf '%s\n' "$rigLimitLine" ; }
 AgentsToolsScheduleSpawn(){ printf '%s\n' "$*" >> "$rigSpawnLog" ; }
 AgentsToolsSchedulePaceText(){ ## the median the check sets, against the limit the caller sets
 	local paceLimit="${MDAT_TOOL_PACE_MS:-7000}"
@@ -76,7 +80,9 @@ rigItem(){ ## file name, then header lines -- one board item, written by the boa
 	shift
 	{ printf '%s\n' '---' ; printf '%s\n' "$@" ; printf '%s\n' '---' '' '# an item' ; } | rigOwnerBoardPut pending "$itemName"
 }
-rigReset(){ rm -f "$rigPending"/*.md "$rigData/vault"/*.md "$rigSpawnLog" "$rigItemsLog" "$rigWs/.local/agents/schedule/seen/skips-said" ; rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=yes ; unset RIG_ITEMS_FAIL ; }
+rigReset(){ rm -rf "$rigPending"/*.md "$rigData/vault"/*.md "$rigSpawnLog" "$rigItemsLog" "$rigWs/.local/agents/wake" "$rigWs/.local/agents/schedule/seen/skips-said" ; rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=yes rigLimitLine="" ; unset RIG_ITEMS_FAIL ; }
+rigWoken(){ [ -s "$rigWs/.local/agents/wake/$1" ] && printf 'woken' || printf 'quiet' ; }
+rigMoved(){ [ -f "$rigItemsLog" ] && printf 'moved' || printf 'untouched' ; }
 rigSpawned(){ [ -f "$rigSpawnLog" ] && wc -l < "$rigSpawnLog" | tr -d ' ' || printf '0' ; }
 rigRunPass(){ rigOut="$( AgentsToolsScheduleStartPending 2>&1 )" ; }
 
@@ -254,6 +260,80 @@ rigAssert "three verify items processed: three verdicts kept" "$( ls "$rigWs/.lo
 rigReset
 rigRunPass
 rigAssert "none of them pending any more, moved on or gone: no kept file is left" "$( ls "$rigWs/.local/agents/schedule/verify-stale" 2> /dev/null | LC_ALL=C grep -c 'task-v' )" "0"
+
+## SMALL WORK IS NO SESSION: an item whose handler is the inline routine goes to its owner's duty (the item is moved to running, its receipt says so, the duty is woken).
+rigInline='handler-routine: magic-team.inline.routine.md'
+rigReset
+rigDutyMembers="magic-developer"
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' "$rigInline"
+rigRunPass
+rigAssert "INLINE, the owner's duty live: no session is spawned, and the item is moved to running first, from pending" "$( rigSpawned ):$( head -1 "$rigItemsLog" 2> /dev/null | cut -c1-100 )" "0:--advance-to-running --team-member magic-coordinator task-a.md --from-state:pending"
+rigAssert "its receipt says it went to the owner's duty, and no spawn receipt is written" "$( grep -c -F -- '--from-state:running --header:upsert:execution-receipt:duty:magic-developer:' "$rigItemsLog" ):$( grep -c -F 'execution-receipt:spawn:' "$rigItemsLog" )" "1:0"
+rigAssert "the owner's duty is woken: its wake marker holds the first arrival, written by the start" "$( LC_ALL=C awk '{ print $2 " " $3 ; }' "$rigWs/.local/agents/wake/magic-developer" 2> /dev/null )" "1 start-pending"
+rigAssert "and no other member is woken" "$( ls "$rigWs/.local/agents/wake" 2> /dev/null )" "magic-developer"
+
+rigReset
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' "$rigInline"
+rigRunPass
+rigAssert "INLINE, the owner holding no duty: no session on the item, the item stays in pending, nobody is woken" "$( rigSpawned ):$( rigMoved ):$( rigWoken magic-developer )" "0:untouched:quiet"
+rigAssert "and the line says the item waits for the duty of its owner" "$( printf '%s\n' "$rigOut" | grep -c 'start-pending: task-a.md waits for the duty of magic-developer' )" "1"
+
+rigReset
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' 'handler-routine: magic-team.epic-build.routine.md'
+rigRunPass
+rigAssert "ANOTHER HANDLER is spawned exactly as before: its routine and its owner, moved to running first, nobody woken" \
+	"$( rigSpawned ):$( LC_ALL=C awk '{ print $1, $2, $3, $NF ; }' "$rigSpawnLog" ):$( head -1 "$rigItemsLog" | cut -c1-100 ):$( rigWoken magic-developer )" \
+	"1:pending.task-a --routine magic-team.epic-build.routine.md magic-developer:--advance-to-running --team-member magic-coordinator task-a.md --from-state:pending:quiet"
+rigReset
+rigDutyMembers="magic-developer"
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' 'handler-routine: magic-team.epic-build.routine.md'
+rigRunPass
+rigAssert "ANOTHER HANDLER, the owner's duty live: left for the duty as before, not moved, nobody woken" "$( rigSpawned ):$( rigMoved ):$( rigWoken magic-developer )" "0:untouched:quiet"
+rigReset
+rigDutyMembers="magic-developer"
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' 'mark: urgent' 'handler-routine: magic-team.epic-build.routine.md'
+rigRunPass
+rigAssert "ANOTHER HANDLER, urgent, the owner's duty live: spawned as before, nobody woken" "$( rigSpawned ):$( rigWoken magic-developer )" "1:quiet"
+
+## THE HOLDS STILL HOLD AN INLINE ITEM: the pace gate, a held start and worktime; the spawn limit and the throttle are about sessions, and it spawns none.
+rigReset
+rigDutyMembers="magic-developer"
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' "$rigInline"
+rigMedian=9000 ; rigRunPass
+rigAssert "the pace gate holds an inline item: not moved, nobody woken, and the line says the gate held it" "$( rigSpawned ):$( rigMoved ):$( rigWoken magic-developer ):$( printf '%s\n' "$rigOut" | grep -c 'held by the pace gate' )" "0:untouched:quiet:1"
+rigReset
+rigDutyMembers="magic-developer"
+mkdir -p "$rigWs/.local/agents/schedule/starting" && : > "$rigWs/.local/agents/schedule/starting/pending.task-a.hold"
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' "$rigInline"
+rigRunPass
+rigAssert "an inline item whose start is held is not moved, not woken, and the line says so" "$( rigMoved ):$( rigWoken magic-developer ):$( printf '%s\n' "$rigOut" | grep -c 'task-a.md waits: its start is held' )" "untouched:quiet:1"
+rm -f "$rigWs/.local/agents/schedule/starting/pending.task-a.hold"
+rigReset
+rigDutyMembers="magic-developer" rigWorktime=no
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' "$rigInline"
+rigRunPass
+rigAssert "worktime off: an inline item with no mark is not moved and not woken" "$( rigMoved ):$( rigWoken magic-developer )" "untouched:quiet"
+rigReset
+rigDutyMembers="magic-developer" rigWorktime=no
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' 'mark: urgent' "$rigInline"
+rigRunPass
+rigAssert "worktime off: an urgent inline item goes to its owner's duty all the same" "$( rigSpawned ):$( rigMoved ):$( rigWoken magic-developer )" "0:moved:woken"
+rigReset
+rigDutyMembers="magic-developer" rigLimitLine="3 3"
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' "$rigInline"
+rigRunPass
+rigAssert "AT THE SPAWN LIMIT an inline item still goes to its owner's duty: it spawns no session" "$( rigSpawned ):$( rigMoved ):$( rigWoken magic-developer )" "0:moved:woken"
+rigReset
+rigRunMembers="magic-developer" rigDutyMembers="magic-developer" rigLimitLine="3 3"
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' 'mark: urgent' 'handler-routine: magic-team.epic-build.routine.md'
+rigRunPass
+rigAssert "CONTROL: at the spawn limit an item of another handler is held, as before" "$( rigSpawned ):$( rigMoved ):$( printf '%s\n' "$rigOut" | grep -c 'held by the spawn limit' )" "0:untouched:1"
+rigReset
+rigRunMembers="magic-developer" rigDutyMembers="magic-developer" rigMedian=6000
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' "$rigInline"
+rigRunPass
+rigAssert "a member that runs a session, at a median of 6 s: its inline item goes to its duty all the same, since no second session starts" "$( rigSpawned ):$( rigMoved ):$( rigWoken magic-developer )" "0:moved:woken"
+rigReset
 
 ## A SKIP IS SAID, NAMING THE ITEM AND THE REASON, ONCE AN HOUR: what is started does not change, the three skips that said nothing before each say a line, and the same item and reason say no second line within the hour.
 rigSaid(){ ## fixed text -- how many lines of the last pass hold it

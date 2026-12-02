@@ -162,7 +162,8 @@ rigAssert "a keeper's inbox item stays whole: its 198 body lines are in the scan
 ## THE GOLDEN SUM, recomputed (was 375398742:5057): a member's scan puts what is acted on first -- handbacks ready, inquiries, what is addressed to the member, its board
 ## items, notes, the Decisions of the epics -- under a Slack heading that says what it now holds (`addressed to <member>`), its board entries are lean, and a blank line
 ## stands between the three groups. Each of those is a held behaviour of AgentsScanFitCheck; the sum pins the whole text once more.
-rigAssert "a keeper's scan is the member's order (handbacks ready, inquiries, Slack, board items, notes, epic decisions), with learning off (cksum, title time and rig paths set aside)" "$( printf '%s\n' "$rigKeeperScan" | cksum | LC_ALL=C awk '{ print $1 ":" $2 ; }' )" 4051797951:5134
+## The inbox instruction line in it is the one of the inquiry rule (AgentsInboxInstructionLineCheck), which is 203 bytes longer than the line the lean order was first summed with.
+rigAssert "a keeper's scan is the member's order (handbacks ready, inquiries, Slack, board items, notes, epic decisions), with learning off (cksum, title time and rig paths set aside)" "$( printf '%s\n' "$rigKeeperScan" | cksum | LC_ALL=C awk '{ print $1 ":" $2 ; }' )" 4119280887:5337
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY COORDINATOR SCAN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

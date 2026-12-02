@@ -144,7 +144,7 @@ rigAccepts(){ ## item
 	( cd "$rigDir/ws" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$rigTmp/served:/usr/bin:/bin:/usr/sbin:/sbin" RIG_SCENARIO="$rigDir" RIG_CURL_LOG="$rigDir/curl.log" \
 		MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigDir/data" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
 		MDAT_SPAWN_AGENT=magic-coordinator \
-		bash "$rigFn" --accept-review "$1" --summary "The work is good." ) > "$rigDir/accept.out" 2>&1
+		bash "$rigFn" --accept-review "$1" --summary "The work is good." --claim-checked "rig: the item was read" ) > "$rigDir/accept.out" 2>&1
 	printf '%s' "$?" > "$rigDir/accept.rc"
 	for accItemPath in "$rigDir/data/board"/*/"$1.md" ; do
 		[ ! -f "$accItemPath" ] || accRun="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$accItemPath" | head -1 )"

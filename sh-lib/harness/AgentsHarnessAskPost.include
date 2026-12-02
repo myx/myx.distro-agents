@@ -242,10 +242,13 @@ AgentsHarnessAskBody(){ ## optional revised (1: the question asked again, change
 
 ## The About line of a post: the task the asking run works on, and the system it concerns
 ## (AgentsTools.AskAbout.include). Every ask has a cold reader, a member as much as a person.
-## Given `title`, it prints the title of that task alone.
+## Given `title`, it prints the title of that task alone. An ask to the human-owner adds the line of its level (toolLevel).
 AgentsHarnessAskAbout(){ ## optional title
 	type AgentsToolsAskAboutLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
-	AgentsToolsAskAboutLine "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "$toolTaskRef" "${1:-}"
+	local aboutText=""
+	aboutText="$( AgentsToolsAskAboutLine "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "$toolTaskRef" "${1:-}" )"
+	[ "${1:-}" = title ] || [ -z "${toolLevel:-}" ] || aboutText="${aboutText:+$aboutText$'\n'}$( AgentsToolsAskLevelLine "$toolLevel" )"
+	printf '%s' "$aboutText"
 }
 
 ## The root a proposal opens its thread with: the `## root` block of its template, the
@@ -270,7 +273,7 @@ AgentsHarnessAskProse(){
 AgentsHarnessAskFields(){
 	type AgentsToolsAskPostFieldsPack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	AgentsHarnessAskPost || return 0
-	AgentsToolsAskPostFieldsPack asked-as "${askPostName:-$harnessAskName}" tag "$askTag" question "$toolQuestion" context "$toolContext" about "$( AgentsHarnessAskAbout )" understood "$toolUnderstood" source "$toolFrom" will-do "$toolWillDo" \
+	AgentsToolsAskPostFieldsPack asked-as "${askPostName:-$harnessAskName}" tag "$askTag" question "$toolQuestion" context "$toolContext" about "$( AgentsHarnessAskAbout )" level "${toolLevel:-}" understood "$toolUnderstood" source "$toolFrom" will-do "$toolWillDo" \
 		refused-tool "$askRefusedTool" refused-target "$askRefusedTarget" refused-for "$askRefusedOwner" refusal-id "$toolRefusalId" folder "${askRefusedFolder:-}" project "${askRefusedProject:-}" contact "${askRefusedContact:-}" \
 		contact-member "${askContactMember:-}" \
 		reason "$toolReason" task "$toolTaskRef" proposal "$toolProposal" document "$toolDocument" \

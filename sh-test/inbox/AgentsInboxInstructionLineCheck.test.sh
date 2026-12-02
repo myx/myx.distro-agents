@@ -10,6 +10,7 @@
 ##   6. a NAMED unprocessed item, whose block is printed on its own (--item --item-include-inbox with every section declined), ends
 ##      with the line too: it delivers an unprocessed item as a section does, so it says what to do with it
 ##   7. the named read of an item ALREADY processed carries none: it is not an unprocessed item, so nothing is owed on it
+##   8. the line printed with an inquiry says an inquiry never stays, and that it leaves answered, placed on a board item that names it, marked with its reason where it is routed on, or trashed
 ## Red before the change: no such line is delivered anywhere, and the scan's sections pass straight from the last item to the next heading.
 ## Offline: no comms source is read or configured; every tree is this rig's own.
 set -u
@@ -18,7 +19,7 @@ set -u
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigPkg="$rigOrigin/myx/myx.distro-agents"
 rigTool="$rigPkg/sh-scripts/DistroAgentsTools.fn.sh"
-rigInstruction='inbox items: handle each item, then trash it with --trash-inbox-item, or --mark-inbox-processed where the record must stay, or keep it with a stated reason.'
+rigInstruction='inbox items: handle each item, then trash it with --trash-inbox-item, or --mark-inbox-processed where the record must stay. An item that is no inquiry may stay with a stated reason. An inquiry never stays: it leaves the inbox answered with --answer-inbox-inquiry, placed on a board item that names it, marked with its reason where it is routed on, or trashed.'
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -162,6 +163,15 @@ printf 'note-rig-6.md\n' > "$rigTmp/line6.body"
 rigLine6='keep it where the record says C:\path and stays'
 rigAssert "a wording carrying a backslash is printed as it was written" \
 	"$( INBOX_LINE="$rigLine6" LC_ALL=C awk -v manifest="$rigTmp/line6.manifest" -f "$rigPkg/sh-lib/wait/AgentsWaitArrivalsOrder.awk" < /dev/null | LC_ALL=C grep -c -x -F -- "$rigLine6" )" 1
+
+echo "-- 8. the line printed with an inquiry reads true for an inquiry --"
+## An inquiry leaves the inbox answered, placed on a board item that names it, or trashed (AgentsTools.InquiryClose.include), and is never kept.
+rigScene inquiryline
+rigItem rig-member inquiry-20261101T0100Z-rig-nine.md "Inquiry: nine"
+rigCall scan9 --intern-op-session-context-scan rig-member --all-types --no-slack --no-email --no-trello --no-board-related --do-inbox-inquiry-active --context rig
+rigPrinted="$( LC_ALL=C grep -m 1 '^inbox items: ' "$rigDir/scan9.out" )"
+rigAssert "the line ends the inquiry section, and says an inquiry never stays and how it leaves"  "$( rigSectionEnds scan9 '## Active Inbox Inquiry Items' ):$( for rigWord in 'An inquiry never stays' '--answer-inbox-inquiry' 'placed on a board item that names it' 'marked with its reason where it is routed on' 'or trashed' ; do case "$rigPrinted" in (*"$rigWord"*) printf y ;; (*) printf n ;; esac ; done )" 1:yyyyy
+rigAssert "it no longer says to keep an item with a stated reason without naming the inquiry"       "$( case "$rigPrinted" in (*'or keep it with a stated reason'*) printf kept ;; (*) printf gone ;; esac )" gone
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INBOX INSTRUCTION LINE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

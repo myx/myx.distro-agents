@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ScheduleMemberFlags.include -- what the schedule says of one member: the magic-team settings it reads, a member's own flags (vacation, overtime),
+## the tooling-requests address, and whether the member holds a duty. Sourced by AgentsTools.DispatcherSchedule.include, and by a caller that needs only these. Functions only.
+##
+
+## A setting of the magic-team scope; nothing printed where none is stored.
+AgentsToolsScheduleSetting(){ ## key
+	local settingValue
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+	settingValue="$( AgentsToolsConfigOption magic-team --select-default "$1" "-" 2> /dev/null )" || settingValue="-"
+	case "$settingValue" in ''|-) return 0 ;; esac
+	printf '%s\n' "$settingValue"
+}
+
+## What an override says now: "on" for one with no end, the seconds left for one that has not ended, nothing for none or an ended one.
+AgentsToolsScheduleOverrideLeft(){ ## setting key, epoch now
+	local leftValue leftEnd
+	leftValue="$( AgentsToolsScheduleSetting "$1" )"
+	case "$leftValue" in
+		on) printf 'on\n' ;;
+		"until "[0-9]*)
+			leftEnd="${leftValue#until }"
+			[ "$leftEnd" -le "$2" ] || printf '%s\n' "$(( leftEnd - $2 ))"
+		;;
+	esac
+}
+
+## A member's own flag, `vacation` or `overtime`, set with `--override-flag <flag> --member <member>`: the setting key is the flag and the member, as
+## MDAT_SCHEDULE_<FLAG>_<MEMBER>, the member upper-cased and its hyphens as underscores. A member on vacation holds no duty and the schedule starts
+## nothing for it; a member on overtime holds a duty out of worktime. Both end at their TTL, or stand until cleared.
+## Upper-cases a name in the shell alone, a hyphen to an underscore where asked: a pass makes a key for every member of the roster, and `tr` was
+## two processes a key (call-path audit row 50). Bash 3.2 on the fleet has no ${x^^}, so the letters go through one case.
+AgentsToolsScheduleUpperInto(){ ## variable name, text, hyphen (keep|underscore)
+	local upIn="$2" upOut="" upCh
+	while [ -n "$upIn" ] ; do
+		upCh="${upIn:0:1}" ; upIn="${upIn:1}"
+		case "$upCh" in
+			a) upCh=A ;; b) upCh=B ;; c) upCh=C ;; d) upCh=D ;; e) upCh=E ;; f) upCh=F ;; g) upCh=G ;; h) upCh=H ;; i) upCh=I ;; j) upCh=J ;; k) upCh=K ;; l) upCh=L ;; m) upCh=M ;;
+			n) upCh=N ;; o) upCh=O ;; p) upCh=P ;; q) upCh=Q ;; r) upCh=R ;; s) upCh=S ;; t) upCh=T ;; u) upCh=U ;; v) upCh=V ;; w) upCh=W ;; x) upCh=X ;; y) upCh=Y ;; z) upCh=Z ;;
+			-) [ "${3:-keep}" != underscore ] || upCh=_ ;;
+		esac
+		upOut="$upOut$upCh"
+	done
+	printf -v "$1" '%s' "$upOut"
+}
+## Sets the variable named to the member's flag key and prints nothing: the form a pass takes.
+AgentsToolsScheduleMemberKeyInto(){ ## variable name, flag, member
+	local keyFlag keyMember
+	AgentsToolsScheduleUpperInto keyFlag "$2" keep
+	AgentsToolsScheduleUpperInto keyMember "$3" underscore
+	printf -v "$1" 'MDAT_SCHEDULE_%s_%s' "$keyFlag" "$keyMember"
+}
+## What a member's flag says now, as AgentsToolsScheduleOverrideLeft does: `on`, the seconds left, or nothing.
+## A pass asks this for every member of the roster, and each ask is a name made with `tr` and a read of the settings, a dozen processes: so the settings file is
+## looked at once for the second of the pass, with one `grep`, and where no member has a vacation or overtime stored the answer is nothing, at no cost.
+AgentsToolsScheduleMemberFlag(){ ## flag, member, epoch now
+	if [ "${agentsScheduleMemberFlagsAt:-}" != "$MMDAPP:$3" ] ; then
+		agentsScheduleMemberFlagsAt="$MMDAPP:$3"
+		type AgentsSettingsHoldsKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+		if AgentsSettingsHoldsKeys "$MMDAPP" magic-team MDAT_SCHEDULE_VACATION_ || AgentsSettingsHoldsKeys "$MMDAPP" magic-team MDAT_SCHEDULE_OVERTIME_ ; then
+			agentsScheduleMemberFlagsAny=yes
+		else
+			agentsScheduleMemberFlagsAny=no
+		fi
+	fi
+	[ "$agentsScheduleMemberFlagsAny" = yes ] || return 0
+	local memberFlagKey
+	AgentsToolsScheduleMemberKeyInto memberFlagKey "$1" "$2"
+	AgentsToolsScheduleOverrideLeft "$memberFlagKey" "$3"
+}
+
+## How a tooling request leaves this workspace: the sentence naming the address of MDAT_TOOLING_REQUESTS_EMAIL, or nothing where it is not set.
+AgentsToolsScheduleToolingRequests(){
+	local requestAddress
+	requestAddress="$( AgentsToolsScheduleSetting MDAT_TOOLING_REQUESTS_EMAIL )"
+	[ -z "$requestAddress" ] || printf 'send by email to %s (DistroAgentsMail --email-send), once, with the evidence\n' "$requestAddress"
+	return 0
+}
+
+## Whether a member of the roster is a standing member, one that holds a work-duty: a magic or keeper member that is not the team itself and not a
+## reference-only record. A partner, warden or client member holds no duty: it is tasked or invited when needed, and its run ends with its task.
+## A member whose directory holds no armed skill, `<member>.armed.md`, holds none either: the grants make a directory for a member name
+## nobody set up (AgentsTools.Install.include, "Auto-created access-grant directory"), and the spawn refuses a member with no armed skill,
+## so a duty start for it would fail at every pass.
+AgentsToolsScheduleStanding(){ ## member, its directory
+	case "$1" in
+		magic-team) return 1 ;;
+		magic-*|keeper-*) ;;
+		*) return 1 ;;
+	esac
+	[ -f "$2/$1.armed.md" ] || return 1
+	type AgentsToolsTeamMemberReferenceOnly > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || return 1
+	! AgentsToolsTeamMemberReferenceOnly "$2"
+}
+

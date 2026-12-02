@@ -26,8 +26,10 @@
 ##
 ## A HAND EDIT IS REPORTED, NEVER OVERWRITTEN. With `--page-id` the live body is read and compared
 ## against the render, every `local-id` and `ri:version-at-save` attribute a save adds being taken
-## out first. Any line only the live page carries is a hand edit, printed on stderr, and the call
-## exits 1 so a write cannot follow it unnoticed.
+## out first, and R5's last change-log line with them: the write path composes that line from the
+## version it produces, so no source holds it. Any block only the live page carries is a hand edit,
+## printed on stderr, and the call exits 1 so a write cannot follow it unnoticed. The same read
+## answers whether the stored change log names the page's current version.
 ##
 ## A PAGE THAT WAS NOT READ IS NEVER REPORTED CLEAN. The engine is python3 for the same reason
 ## AgentsConfluencePageCheck.py is: the inline conversions are capture-group matches, which the
@@ -101,22 +103,27 @@ AgentsToolsAtlassianConfluencePageRender(){ ## --member <team-member> --source <
 		return 1
 	fi
 
-	local rendLiveFile="" rendRc=0
+	local rendLiveFile="" rendRc=0 rendLiveHeader=""
 	if [ -n "$rendPageId" ] ; then
 		type AgentsToolsAtlassianConfluencePageRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.ConfluenceReads.include"
 		## An earned file: python3 opens it by path, and the comparison is against the page as it
 		## stands rather than against anything this process could have edited.
 		mkdir -p "$MMDAPP/.local/temp" || return 3
 		rendLiveFile="$( mktemp "$MMDAPP/.local/temp/agents-page-render-live.XXXXXX" )" || return 3
-		if ! AgentsToolsAtlassianConfluencePageRead --member "$rendMember" --page-id "$rendPageId" --context "$rendContext" --format storage > "$rendLiveFile" ; then
+		## The read answers its header line on stderr, and the version on it is what R5's change-log
+		## line must name. The header travels with the body, and the engine reads the version off it.
+		if ! rendLiveHeader="$( AgentsToolsAtlassianConfluencePageRead --member "$rendMember" --page-id "$rendPageId" --context "$rendContext" --format storage 2>&1 > "$rendLiveFile" )" ; then
+			printf '%s\n' "$rendLiveHeader" >&2
 			rm -f -- "$rendLiveFile"
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$rendContext: page $rendPageId was not read, so whether it differs from its render is UNKNOWN -- nothing was reported" >&2
 			return 3
 		fi
+		[ -z "$rendLiveHeader" ] || printf '%s\n' "$rendLiveHeader" >&2
 	fi
 
 	AGENTS_RENDER_HEADING="$rendHeading" \
 	AGENTS_RENDER_LIVE_FILE="$rendLiveFile" \
+	AGENTS_RENDER_LIVE_HEADER="$rendLiveHeader" \
 	LC_ALL=C.UTF-8 python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsConfluencePageRender.py" < "$rendSourceFile" || rendRc=$?
 	[ -z "$rendLiveFile" ] || rm -f -- "$rendLiveFile"
 	return "$rendRc"

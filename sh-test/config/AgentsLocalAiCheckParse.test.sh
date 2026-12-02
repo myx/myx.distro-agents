@@ -2,7 +2,7 @@
 ## Behavioural check on the key: value forms of setup.feature-local-ai (mdci-packages-myx): `mdci-local-ai check --parse`, `install --dry-run --parse`,
 ## `uninstall --dry-run`, `ask` and `transcribe`, and the check fragment host/install/feature-local-ai.2.check.txt with MDCI_CHECK_PARSE=1, which the console's
 ## optional features read (--manager-feature-list). The command is the real one, a copy of it with its one fixed data folder pointed into the rig (the constant stays
-## a constant in the package; only the copy is changed), a manifest of three small models beside it, and stand-ins for curl, llama-server and whisper-server on a PATH of
+## a constant in the package; only the copy is changed), a manifest of three small models beside it, and stand-ins for curl, ollama, su, pkg and whisper-server on a PATH of
 ## the rig. Nothing is installed, downloaded or served, no request leaves the rig, and no file of the package is written. Held:
 ##   1. check --parse: the first line is the feature (broken while a model is of the wrong size, installed when it is whole, not installed where nothing is there);
 ##      each model of the manifest has its part, state, bytes on disk, bytes expected, memory and whether it runs; a broken one says why; the exit is the human check's
@@ -13,10 +13,17 @@
 ##      transcribe sends a file, or the one second of silence it makes and removes
 ##   5. the check fragment: with MDCI_CHECK_PARSE=1 the key: value lines on standard output and the status of the check; without it the human report on standard error and 0
 ##   6. the check fragment of setup.feature-lancedb prints `lancedb:` first, in a home that is not there
-##   7. the rc scripts keep their pid file where the service user can write it, and pass that same path to daemon -P
-##   8. serve chat uses the router preset only where the router can spawn its children (not FreeBSD without procfs), else the profile default model by -m; LAI_CHAT_ARGS comes last
+##   7. the rc scripts keep their pid file where the service user can write it, and pass that same path to daemon -P; rc.subr runs them as the service user, and daemon gets no -u
+##   8. serve chat runs ollama serve with its address, model folder, home and working folder in the data folder, one request at a time, the models kept loaded as the profile gives
 ##   9. the manifest as shipped: the default chat model of each profile, and the shared-cpu default fits a 4 GiB host
 ##  10. install exits non-zero, after its refresh, and names the part whose service did not start; a part with no model yet stays a warning
+##  11. setup on FreeBSD mounts procfs where /proc/curproc/file is not readable and adds its line to the fstab unless the fstab already mounts procfs on /proc; a second
+##      setup does neither; a mount that fails stops setup, naming procfs
+##  12. an ollama model for every installed chat model, named by its id, made from its file with the context of the profile (LAI_CHAT_CTX where set), by the service user, once;
+##      made again where its context changed or the server lost it; none while the chat endpoint is down
+##  13. the chat endpoint is probed on /api/version, and the model list says so
+##  14. uninstall removes the ollama model of a chat model before the engine goes; with the endpoint down it says what is left
+##  15. the chat package is ollama, on FreeBSD and on Darwin
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -39,15 +46,16 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 ## THE RIG: the command with its data folder in the rig, in a folder of its own with a manifest and an rc.d (so it reads its source there), as the staged copy stands.
-rigData="$rigTmp/data" rigFiles="$rigTmp/files" rigStubs="$rigTmp/stubs" rigProc="$rigTmp/proc-file"
+rigData="$rigTmp/data" rigFiles="$rigTmp/files" rigStubs="$rigTmp/stubs" rigProc="$rigTmp/proc-file" rigFstab="$rigTmp/fstab"
 rigTool="$rigFiles/local-ai/mdci-local-ai"
-mkdir -p "$rigFiles/local-ai/rc.d" "$rigStubs" "$rigData/models" "$rigData/stt" "$rigData/state" "$rigData/run" "$rigTmp/rc.d"
+mkdir -p "$rigFiles/local-ai/rc.d" "$rigStubs" "$rigData/models" "$rigData/stt" "$rigData/state" "$rigData/run" "$rigData/cache" "$rigData/ollama" "$rigTmp/rc.d"
 cp "$rigFeature/data/local-ai/rc.d/"* "$rigFiles/local-ai/rc.d/" || rigRefuse "the rc scripts of the feature are not copied"
-## the copy differs from the command in four constants: the data folder, the installed command, the rc folder and the procfs file the router needs
-LC_ALL=C sed -e "s|^LAI_DATA=.*|LAI_DATA=$rigData|" -e "s|^LAI_BIN=.*|LAI_BIN=$rigTmp/sbin/mdci-local-ai|" -e "s|^LAI_RCDIR=.*|LAI_RCDIR=$rigTmp/rc.d|" -e "s|/proc/curproc/file|$rigProc|" "$rigFeature/data/local-ai/mdci-local-ai" > "$rigTool"
+## the copy differs from the command in five constants: the data folder, the installed command, the rc folder, the fstab and the procfs file the router needs
+LC_ALL=C sed -e "s|^LAI_DATA=.*|LAI_DATA=$rigData|" -e "s|^LAI_BIN=.*|LAI_BIN=$rigTmp/sbin/mdci-local-ai|" -e "s|^LAI_RCDIR=.*|LAI_RCDIR=$rigTmp/rc.d|" -e "s|^LAI_FSTAB=.*|LAI_FSTAB=$rigFstab|" -e "s|/proc/curproc/file|$rigProc|" "$rigFeature/data/local-ai/mdci-local-ai" > "$rigTool"
 chmod +x "$rigTool"
 [ "$( LC_ALL=C grep -c -x "LAI_DATA=$rigData" "$rigTool" )" = 1 ] || rigRefuse "the command has no line LAI_DATA= to point into the rig"
 [ "$( LC_ALL=C grep -c -x "LAI_RCDIR=$rigTmp/rc.d" "$rigTool" )" = 1 ] || rigRefuse "the command has no line LAI_RCDIR= to point into the rig"
+[ "$( LC_ALL=C grep -c -F /etc/fstab "$rigTool" || : )" = 0 ] || rigRefuse "the copy of the command still names the real /etc/fstab, so a setup would write it"
 rigTab="$( printf '\t' )"
 {
 	printf '# id\tpart\tfamily\tparams\tquant\tprofiles\tfile\tsize_bytes\tsha256\turl\n'
@@ -60,6 +68,7 @@ rigTab="$( printf '\t' )"
 cat > "$rigStubs/curl" <<- 'EOF'
 	#!/bin/sh
 	printf '%s\n' "$*" >> "$RIG_LOG/curl.args"
+	[ "${RIG_CURL_FAIL:-}" != 1 ] || exit 7
 	case "$*" in
 		*--data-binary*) cat > "$RIG_LOG/curl.body" ;;
 	esac
@@ -69,13 +78,45 @@ cat > "$rigStubs/curl" <<- 'EOF'
 	esac
 	exit 0
 EOF
-## llama-server lists the flags the command asks for and logs the arguments it is started with; the host stand-ins answer for a FreeBSD host only where RIG_OS says so
-cat > "$rigStubs/llama-server" <<- 'EOF'
+## ollama logs every subcommand it is given, and keeps its models in a list of the rig: serve records what it is started with, create and rm change the list;
+## the host stand-ins answer for a FreeBSD host only where RIG_OS says so
+cat > "$rigStubs/ollama" <<- 'EOF'
 	#!/bin/sh
-	case "$*" in
-		*--help*) printf '%s\n' '--cache-reuse N' '--slot-save-path PATH' '--models-preset PATH' ;;
-		*) printf '%s\n' "$*" > "$RIG_LOG/llama.args" ;;
+	printf '%s\n' "$*" >> "$RIG_LOG/ollama.calls"
+	printf 'ollama %s\n' "$*" >> "$RIG_LOG/order.calls"
+	case "${1:-}" in
+		serve)
+			printf '%s\n' "$PATH" > "$RIG_LOG/ollama.path"
+			printf 'HOME=%s\nPWD=%s\nOLLAMA_HOST=%s\nOLLAMA_MODELS=%s\nOLLAMA_KEEP_ALIVE=%s\nOLLAMA_NUM_PARALLEL=%s\nOLLAMA_MAX_LOADED_MODELS=%s\n' "$HOME" "$( pwd -P )" "${OLLAMA_HOST:-}" "${OLLAMA_MODELS:-}" "${OLLAMA_KEEP_ALIVE:-}" "${OLLAMA_NUM_PARALLEL:-}" "${OLLAMA_MAX_LOADED_MODELS:-}" > "$RIG_LOG/ollama.env"
+			printf '%s\n' "$*" > "$RIG_LOG/ollama.args"
+			;;
+		list)
+			printf 'NAME ID SIZE MODIFIED\n'
+			[ ! -f "$RIG_LOG/ollama.models" ] || while read -r ollamaId ; do printf '%s:latest abc123 1 GB now\n' "$ollamaId" ; done < "$RIG_LOG/ollama.models"
+			;;
+		create)
+			printf 'HOME=%s\nPWD=%s\nOLLAMA_HOST=%s\nOLLAMA_MODELS=%s\n' "$HOME" "$( pwd -P )" "${OLLAMA_HOST:-}" "${OLLAMA_MODELS:-}" > "$RIG_LOG/ollama.createenv"
+			cat "$4" > "$RIG_LOG/ollama.modelfile.$2"
+			{ grep -v -x -F -e "$2" "$RIG_LOG/ollama.models" 2> /dev/null ; printf '%s\n' "$2" ; } > "$RIG_LOG/ollama.models.new"
+			mv "$RIG_LOG/ollama.models.new" "$RIG_LOG/ollama.models"
+			;;
+		rm)
+			{ grep -v -x -F -e "$2" "$RIG_LOG/ollama.models" 2> /dev/null ; : ; } > "$RIG_LOG/ollama.models.new"
+			mv "$RIG_LOG/ollama.models.new" "$RIG_LOG/ollama.models"
+			;;
 	esac
+	exit 0
+EOF
+## su as the service user is asked: the user and the command are logged, and the command runs in the rig, as su -m leaves the environment
+cat > "$rigStubs/su" <<- 'EOF'
+	#!/bin/sh
+	printf '%s\n' "$2" >> "$RIG_LOG/su.users"
+	[ "$1" = -m ] && [ "$3" = -c ] || exit 64
+	exec sh -c "$4"
+EOF
+cat > "$rigStubs/pkg" <<- 'EOF'
+	#!/bin/sh
+	printf 'pkg %s\n' "$*" >> "$RIG_LOG/order.calls"
 	exit 0
 EOF
 cat > "$rigStubs/uname" <<- 'EOF'
@@ -105,6 +146,13 @@ cat > "$rigStubs/chown" <<- 'EOF'
 	#!/bin/sh
 	printf '%s\n' "$*" >> "$RIG_LOG/chown.args"
 EOF
+## a mount of procfs makes the procfs file of the rig readable, as the real one makes /proc/curproc/file; RIG_MOUNT_FAIL=1 refuses it
+cat > "$rigStubs/mount" <<- 'EOF'
+	#!/bin/sh
+	printf '%s\n' "$*" >> "$RIG_LOG/mount.calls"
+	[ "${RIG_MOUNT_FAIL:-}" != 1 ] || exit 1
+	: > "$RIG_PROC"
+EOF
 printf '#!/bin/sh\nexit 0\n' > "$rigStubs/pw"
 printf '#!/bin/sh\nexit 0\n' > "$rigStubs/sysrc"
 chmod +x "$rigStubs"/*
@@ -112,7 +160,7 @@ rigLog="$rigTmp/log" ; mkdir -p "$rigLog"
 rigRun(){ ## input file, command and arguments... -- the command with the rig PATH; rc in rigRc, standard output in out, standard error in err
 	local runInput="$1" ; shift
 	rigRc=0
-	env -i HOME="$rigTmp" PATH="$rigPath" RIG_LOG="$rigLog" RIG_DATA="$rigData" MDCI_FILES_PATH="$rigFiles" "$@" > "$rigTmp/out" 2> "$rigTmp/err" < "$runInput" || rigRc=$?
+	env -i HOME="$rigTmp" PATH="$rigPath" RIG_LOG="$rigLog" RIG_DATA="$rigData" RIG_PROC="$rigProc" MDCI_FILES_PATH="$rigFiles" "$@" > "$rigTmp/out" 2> "$rigTmp/err" < "$runInput" || rigRc=$?
 }
 rigPath="$rigStubs:/usr/bin:/bin:/usr/sbin:/sbin"
 rigNoEngines="/usr/bin:/bin:/usr/sbin:/sbin"
@@ -217,35 +265,45 @@ rigAssert "no home: the first line says what the feature is (not installed, or n
 echo "-- 7. the rc scripts --"
 cat > "$rigTmp/rc.subr" <<- 'EOF'
 	load_rc_config() { : ; }
-	run_rc_command() { printf 'pidfile=%s\nargs=%s\n' "$pidfile" "$command_args" ; }
+	run_rc_command() { eval "rigUser=\${${name}_user:-}" ; printf 'pidfile=%s\nargs=%s\nuser=%s\n' "$pidfile" "$command_args" "$rigUser" ; }
 EOF
 for rigName in mdci_ai_chat mdci_ai_stt ; do
 	LC_ALL=C sed -e "s|^\. /etc/rc.subr\$|. $rigTmp/rc.subr|" "$rigFeature/data/local-ai/rc.d/$rigName" > "$rigTmp/$rigName.rc"
 	[ "$( LC_ALL=C grep -c -x ". $rigTmp/rc.subr" "$rigTmp/$rigName.rc" )" = 1 ] || rigRefuse "$rigName does not load /etc/rc.subr on a line of its own"
 	rigRun /dev/null sh "$rigTmp/$rigName.rc" start
 	rigAssert "$rigName: the pid file is in the run folder of the service user, not in /var/run, and daemon -P is given that same path" "$rigRc $( sed -n 's/^pidfile=//p' "$rigTmp/out" ) $( LC_ALL=C grep -c -F -e "args=-P /var/db/mdci-local-ai/run/$rigName.pid " "$rigTmp/out" )" "0 /var/db/mdci-local-ai/run/$rigName.pid 1"
+	rigAssert "$rigName: rc.subr runs it as the service user, and daemon is given no -u, so a restart of its child can set the user" "$( sed -n 's/^user=//p' "$rigTmp/out" ) $( LC_ALL=C grep -c -e '^args=.* -u ' "$rigTmp/out" )" "mdci-ai 0"
 done
 
-echo "-- 8. serve: the router only where it can spawn --"
-rigServe(){ ## host -- serve chat as that host: rc, how often the router preset is among the arguments llama-server was started with, and how often the default model is by -m
-	: > "$rigLog/llama.args"
-	rigRun /dev/null env RIG_OS="$1" "$rigTool" serve chat
-	printf '%s\n' "$rigRc $( LC_ALL=C grep -c -F -e '--models-preset' "$rigLog/llama.args" || : ) $( LC_ALL=C grep -c -F -e " -m $rigData/models/chat-a.gguf " "$rigLog/llama.args" || : )"
+echo "-- 8. serve chat: ollama serve, everything in the data folder --"
+rigServeChat(){ ## environment... -- serve chat as a FreeBSD host: rc, the arguments ollama was started with, and the environment and working folder it was given
+	: > "$rigLog/ollama.args" ; : > "$rigLog/ollama.env"
+	rigRun /dev/null env RIG_OS=FreeBSD "$@" "$rigTool" serve chat
+	printf '%s | %s | %s\n' "$rigRc" "$( cat "$rigLog/ollama.args" )" "$( LC_ALL=C paste -s -d ' ' "$rigLog/ollama.env" )"
 }
-rm -f "$rigProc"
-rigAssert "FreeBSD with no procfs: one model by -m, the default of the profile, and no router preset" "$( rigServe FreeBSD )" "0 0 1"
-: > "$rigProc"
-rigAssert "FreeBSD with procfs: the router preset" "$( rigServe FreeBSD )" "0 1 0"
-rm -f "$rigProc"
-rigAssert "another host, which has no such procfs file: the router preset" "$( rigServe Darwin )" "0 1 0"
-: > "$rigLog/llama.args"
-rigRun /dev/null env RIG_OS=FreeBSD "$rigTool" serve chat
-rigAssert "the context of the profile is passed once" "$( LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) if ( $i == "-c" ) { n++ ; last = $( i + 1 ) ; } ; print n, last ; }' "$rigLog/llama.args" )" "1 8192"
-printf 'LAI_CHAT_ARGS="-c 2048"\n' > "$rigData/local-ai.conf"
-: > "$rigLog/llama.args"
-rigRun /dev/null env RIG_OS=FreeBSD "$rigTool" serve chat
-rigAssert "LAI_CHAT_ARGS comes after the profile, so its last -c is the one the server is given" "$( LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) if ( $i == "-c" ) { n++ ; last = $( i + 1 ) ; } ; print n, last, $NF ; }' "$rigLog/llama.args" )" "2 2048 2048"
-rm -f "$rigData/local-ai.conf"
+rigAssert "serve chat: ollama serve with no thread or context flag; its address, model folder, keep-alive and one request at a time; its home and working folder in the data folder" "$( rigServeChat )" "0 | serve | HOME=$rigData/cache PWD=$rigData/cache OLLAMA_HOST=127.0.0.1:8181 OLLAMA_MODELS=$rigData/ollama OLLAMA_KEEP_ALIVE=24h OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1"
+rigAssert "the server is started with the package folders on its PATH, as rc.subr gives a service the base PATH alone" "$( case ":$( cat "$rigLog/ollama.path" ):" in (*:/usr/local/bin:*) printf yes ;; (*) printf no ;; esac )" yes
+rigLoaded=
+for rigProfile in shared-cpu big-cpu gpu ; do
+	printf 'LAI_PROFILE="%s"\n' "$rigProfile" > "$rigData/local-ai.conf"
+	rigServeChat > /dev/null
+	rigLoaded="$rigLoaded $( LC_ALL=C sed -n 's/^OLLAMA_MAX_LOADED_MODELS=//p' "$rigLog/ollama.env" )"
+done
+rigAssert "the models kept loaded at once: one on shared-cpu, two on big-cpu and on gpu" "$rigLoaded" " 1 2 2"
+printf 'LAI_CHAT_ADDR="127.0.0.1:9191"\n' > "$rigData/local-ai.conf"
+rigAssert "the chat address of the configuration is the one ollama listens on" "$( rigServeChat | LC_ALL=C sed 's/.*OLLAMA_HOST=\([^ ]*\) .*/\1/' )" "127.0.0.1:9191"
+rm -f "$rigData/local-ai.conf" "$rigData/state/chat-a.ok"
+rigServeChat > /dev/null
+rigAssert "no chat model installed: nothing is started, and the exit is 78 so the service retries and does not spin" "$rigRc $( wc -c < "$rigLog/ollama.args" | LC_ALL=C tr -d ' ' )" "78 0"
+printf 'a' > "$rigData/state/chat-a.ok"
+rigPath="$rigNoEngines"
+rigServeChat > /dev/null
+rigAssert "no ollama on the host: the exit is 78 and the reason is said" "$rigRc $( LC_ALL=C grep -c -F -- 'serve:chat: ollama not installed' "$rigTmp/err" )" "78 1"
+rigPath="$rigStubs:/usr/bin:/bin:/usr/sbin:/sbin"
+mv "$rigData/cache" "$rigData/cache.away"
+rigServeChat > /dev/null
+rigAssert "the cache folder, where the working folder must be, is missing: the exit is 78, it is said, and nothing is started" "$rigRc $( LC_ALL=C grep -c -F -- 'serve:chat: ' "$rigTmp/err" ) $( wc -c < "$rigLog/ollama.args" | LC_ALL=C tr -d ' ' )" "78 1 0"
+mv "$rigData/cache.away" "$rigData/cache"
 
 echo "-- 9. the manifest as shipped --"
 mkdir -p "$rigTmp/real/rc.d"
@@ -268,12 +326,103 @@ echo "-- 10. install: a service that should start and does not --"
 rm -f "$rigData/models.json" "$rigLog/service.calls" "$rigLog/chown.args"
 rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 RIG_SERVICE_FAIL=1 "$rigTool" install chat-engine stt-engine
 rigAssert "chat starts and fails, stt has no model: the exit is 1, the error names chat, stt is a warning, the model list is written again after the failure" "$rigRc $( LC_ALL=C grep -c -F -- '⛔ ERROR: local-ai: install: service did not start: chat' "$rigTmp/err" ) $( LC_ALL=C grep -c -F -- '🙋 WARNING: local-ai: install:stt: no model installed yet, service not started' "$rigTmp/err" ) $( [ -f "$rigData/models.json" ] && echo refreshed )" "1 1 1 refreshed"
-rigAssert "setup gives the run folder to the service user, where the pid file is written" "$( LC_ALL=C grep -c -x -F "mdci-ai:mdci-ai $rigData/cache $rigData/run" "$rigLog/chown.args" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "given" : "not given" ; }' )" "given"
+rigAssert "setup gives the run folder, where the pid file is written, and the model folder of ollama to the service user" "$( LC_ALL=C grep -c -x -F "mdci-ai:mdci-ai $rigData/cache $rigData/run $rigData/ollama" "$rigLog/chown.args" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "given" : "not given" ; }' )" "given"
 rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 RIG_SERVICE_FAIL=1 "$rigTool" install stt-engine
 rigAssert "a part with no model yet is a warning only: the exit is 0" "$rigRc $( LC_ALL=C grep -c -F -- '⛔ ERROR' "$rigTmp/err" || : )" "0 0"
 : > "$rigLog/service.calls"
 rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 "$rigTool" install chat-engine stt-engine
 rigAssert "every service starts: the exit is 0, no error, chat is restarted once and stt not at all" "$rigRc $( LC_ALL=C grep -c -F -- '⛔ ERROR' "$rigTmp/err" || : ) $( LC_ALL=C grep -c -x 'mdci_ai_chat restart' "$rigLog/service.calls" ) $( LC_ALL=C grep -c -e stt "$rigLog/service.calls" || : )" "0 0 1 0"
+
+echo "-- 11. setup: procfs on FreeBSD --"
+rigSetup(){ ## environment... -- setup as root on FreeBSD: rc, how often mount was called, the lines of the fstab, and of them the lines that mount procfs on /proc
+	rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 "$@" "$rigTool" setup
+	printf '%s\n' "$rigRc $( LC_ALL=C grep -c -x -F -e '-t procfs proc /proc' "$rigLog/mount.calls" || : ) $( LC_ALL=C grep -c . "$rigFstab" || : ) $( LC_ALL=C awk '$1 !~ /^#/ && $2 == "/proc" && $3 == "procfs" { n++ ; } END { print n + 0 ; }' "$rigFstab" )"
+}
+rm -f "$rigProc" ; : > "$rigLog/mount.calls"
+printf '%s\n' '/dev/ada0p2 / ufs rw 1 1' '#proc /proc procfs rw 0 0' > "$rigFstab"
+rigAssert "no procfs: mount is called once with -t procfs proc /proc, and the fstab gains one line, the commented procfs line not counting" "$( rigSetup )" "0 1 3 1"
+rigAssert "the line is the one asked for" "$( LC_ALL=C grep -c -x -F 'proc /proc procfs rw 0 0' "$rigFstab" )" "1"
+: > "$rigLog/mount.calls"
+rigAssert "a second setup: procfs is there, so no second mount call and no second fstab line" "$( rigSetup )" "0 0 3 1"
+rm -f "$rigProc" ; : > "$rigLog/mount.calls"
+printf '%s\n' '/dev/ada0p2 / ufs rw 1 1' "proc${rigTab}/proc${rigTab}procfs${rigTab}rw,nosuid${rigTab}0${rigTab}0" > "$rigFstab"
+rigAssert "an fstab that already mounts procfs on /proc, in its own spelling: mounted, and no line added" "$( rigSetup )" "0 1 2 1"
+rm -f "$rigProc" ; : > "$rigLog/mount.calls"
+printf '%s\n' '/dev/ada0p2 / ufs rw 1 1' > "$rigFstab"
+rigAssert "the mount fails: setup exits 1, names procfs in its error, and writes nothing to the fstab" "$( rigSetup RIG_MOUNT_FAIL=1 ) $( LC_ALL=C grep -c -F -- '⛔ ERROR: local-ai: setup: mounting procfs' "$rigTmp/err" )" "1 1 1 0 1"
+
+echo "-- 12. the ollama model of every installed chat model --"
+rigChatA(){ ## -- chat-a is installed, whole and marked
+	printf '%0100d' 0 > "$rigData/models/chat-a.gguf" ; printf 'a' > "$rigData/state/chat-a.ok"
+}
+rigCreates(){ ## -- how often ollama was asked to create a model
+	LC_ALL=C grep -c '^create ' "$rigLog/ollama.calls" || :
+}
+rigChatA
+rm -f "$rigLog/ollama.models" "$rigLog/ollama.calls" "$rigLog/su.users" "$rigData/ollama/Modelfile."* "$rigData/local-ai.conf"
+rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 "$rigTool" refresh
+rigAssert "refresh with the chat endpoint up: one ollama model, named by the id, from the file, with the context of the profile" "$rigRc $( rigCreates ) $( LC_ALL=C grep -c -x -F "create chat-a -f $rigData/ollama/Modelfile.chat-a" "$rigLog/ollama.calls" ) | $( LC_ALL=C paste -s -d '|' "$rigData/ollama/Modelfile.chat-a" )" "0 1 1 | FROM $rigData/models/chat-a.gguf|PARAMETER num_ctx 8192"
+rigAssert "it is made by the service user, with its home and working folder and its model folder in the data folder, against the chat address" "$( LC_ALL=C sort -u "$rigLog/su.users" ) $( LC_ALL=C paste -s -d ' ' "$rigLog/ollama.createenv" )" "mdci-ai HOME=$rigData/cache PWD=$rigData/cache OLLAMA_HOST=127.0.0.1:8181 OLLAMA_MODELS=$rigData/ollama"
+rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 "$rigTool" refresh
+rigAssert "a second refresh finds it listed, with the same Modelfile: nothing is made again" "$( rigCreates )" "1"
+printf 'LAI_CHAT_CTX="4096"\n' > "$rigData/local-ai.conf"
+rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 "$rigTool" refresh
+rigAssert "LAI_CHAT_CTX set: the model is made again with that context" "$( rigCreates ) $( LC_ALL=C sed -n 's/^PARAMETER num_ctx //p' "$rigData/ollama/Modelfile.chat-a" )" "2 4096"
+rigCtx=
+for rigProfile in big-cpu gpu shared-cpu ; do
+	printf 'LAI_PROFILE="%s"\n' "$rigProfile" > "$rigData/local-ai.conf"
+	rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 "$rigTool" refresh
+	rigCtx="$rigCtx $( LC_ALL=C sed -n 's/^PARAMETER num_ctx //p' "$rigData/ollama/Modelfile.chat-a" )"
+done
+rigAssert "LAI_CHAT_CTX empty: the context follows the profile, 16384 on big-cpu, 32768 on gpu, 8192 on shared-cpu" "$rigCtx" " 16384 32768 8192"
+printf 'LAI_CHAT_CTX="12x"\n' > "$rigData/local-ai.conf"
+rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 "$rigTool" setup
+rigAssert "setup refuses a context that is not a number of tokens, in one line" "$rigRc $( LC_ALL=C grep -c -F -- '⛔ ERROR: local-ai: LAI_CHAT_CTX must be empty or a number of tokens' "$rigTmp/err" )" "1 1"
+rm -f "$rigData/local-ai.conf" "$rigLog/ollama.models"
+rigCreatesBefore="$( rigCreates )"
+rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 "$rigTool" refresh
+rigAssert "the server has lost the model, the Modelfile is as it was: it is made again" "$(( $( rigCreates ) - rigCreatesBefore ))" "1"
+rm -f "$rigLog/ollama.models" ; : > "$rigLog/ollama.calls"
+rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 RIG_CURL_FAIL=1 "$rigTool" refresh
+rigAssert "the chat endpoint is down: no call to ollama, and refresh still exits 0" "$rigRc $( wc -c < "$rigLog/ollama.calls" | LC_ALL=C tr -d ' ' )" "0 0"
+rm -f "$rigLog/su.users" ; : > "$rigLog/ollama.calls"
+rigRun /dev/null env RIG_OS=Darwin "$rigTool" refresh
+rigAssert "on Darwin the client runs directly, not through su, with the same folders" "$( rigCreates ) $( [ -f "$rigLog/su.users" ] && echo su || echo direct ) $( LC_ALL=C paste -s -d ' ' "$rigLog/ollama.createenv" )" "1 direct HOME=$rigData/cache PWD=$rigData/cache OLLAMA_HOST=127.0.0.1:8181 OLLAMA_MODELS=$rigData/ollama"
+rigAssert "models.ini is still written for readers of it, one section for the installed chat model" "$( LC_ALL=C paste -s -d '|' "$rigData/models.ini" )" "[chat-a]|model = $rigData/models/chat-a.gguf|"
+
+echo "-- 13. the chat endpoint is probed on /api/version --"
+: > "$rigLog/curl.args"
+rigRun /dev/null env RIG_OS=FreeBSD "$rigTool" check --parse
+rigAssert "the probe asks /api/version of the chat address, and never /health" "$( LC_ALL=C grep -c -F -- 'http://127.0.0.1:8181/api/version' "$rigLog/curl.args" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "probed" : "not probed" ; }' ) $( LC_ALL=C grep -c -F -- '/health' "$rigLog/curl.args" || : )" "probed 0"
+rigAssert "the model list names /api/version as the liveness URL of the chat endpoint" "$( LC_ALL=C sed -n 's/.*"health":"\([^"]*\)".*/\1/p' "$rigData/models.json" )" "http://127.0.0.1:8181/api/version"
+
+echo "-- 14. uninstall: the ollama model goes before the engine --"
+rigChatA ; printf 'chat-a\n' > "$rigLog/ollama.models" ; : > "$rigLog/ollama.calls"
+rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 "$rigTool" uninstall chat-a
+rigAssert "a model id: its ollama model is removed and its file goes" "$rigRc $( LC_ALL=C grep -c -x 'rm chat-a' "$rigLog/ollama.calls" ) $( [ -f "$rigData/models/chat-a.gguf" ] && echo file || echo gone ) $( wc -l < "$rigLog/ollama.models" | LC_ALL=C tr -d ' ' )" "0 1 gone 0"
+for rigToken in chat all ; do
+	rigChatA ; printf 'chat-a\n' > "$rigLog/ollama.models" ; : > "$rigLog/order.calls"
+	rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 "$rigTool" uninstall "$rigToken"
+	rigAssert "$rigToken: the ollama model is removed before the package ollama is" "$rigRc $( LC_ALL=C awk '/^ollama rm chat-a$/ { r = NR ; } /^pkg delete -y ollama$/ { p = NR ; } END { print ( r > 0 && p > r ) ? "model first" : "wrong order " r " " p ; }' "$rigLog/order.calls" )" "0 model first"
+done
+rigChatA ; printf 'chat-a\n' > "$rigLog/ollama.models" ; : > "$rigLog/ollama.calls"
+rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 RIG_CURL_FAIL=1 "$rigTool" uninstall chat-a
+rigAssert "the chat endpoint down: the file goes, no rm is made, and the ollama model left is said" "$rigRc $( LC_ALL=C grep -c '^rm ' "$rigLog/ollama.calls" || : ) $( LC_ALL=C grep -c -F -- 'ollama model chat-a not removed' "$rigTmp/err" ) $( [ -f "$rigData/models/chat-a.gguf" ] && echo file || echo gone )" "0 0 1 gone"
+
+echo "-- 15. the chat package is ollama --"
+rigPath="$rigNoEngines"
+rigPackages=
+for rigHost in FreeBSD Darwin ; do
+	rigRun /dev/null env RIG_OS="$rigHost" "$rigTool" install --dry-run --parse chat-engine
+	rigPackages="$rigPackages $rigHost=$( rigKv plan.package )"
+done
+rigPath="$rigStubs:/usr/bin:/bin:/usr/sbin:/sbin"
+rigAssert "chat-engine installs the package ollama, on FreeBSD and on Darwin" "$rigPackages" " FreeBSD=ollama Darwin=ollama"
+mv "$rigStubs/ollama" "$rigStubs/ollama.away"
+rigChatA ; : > "$rigLog/order.calls"
+rigRun /dev/null env RIG_OS=FreeBSD RIG_UID=0 "$rigTool" install chat-engine
+rigAssert "install on FreeBSD asks pkg for ollama, and for no other chat package" "$rigRc $( LC_ALL=C grep -c -x 'pkg install -y ollama' "$rigLog/order.calls" ) $( LC_ALL=C grep -c -e 'llama-cpp' -e 'llama\.cpp' "$rigLog/order.calls" || : )" "0 1 0"
+mv "$rigStubs/ollama.away" "$rigStubs/ollama"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ LOCAL AI CHECK PARSE FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

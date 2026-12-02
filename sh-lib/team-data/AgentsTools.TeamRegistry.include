@@ -204,8 +204,12 @@ AgentsToolsTeamMemberDirectory(){ ## member
 ## as the grants and the access roots read it (AgentsTools.Grants.include,
 ## AgentsTools.ClientAccessRoots.include). rc 1 for a directory that says no such thing, a
 ## member with no SKILL.md and a name with no directory among them.
+## Read by the shell itself: a walk over every member, once a workspace, starts no process.
 AgentsToolsTeamMemberReferenceOnly(){ ## member directory
-	[ -n "${1:-}" ] && [ -f "$1/SKILL.md" ] && LC_ALL=C grep -q '^status: reference-only' "$1/SKILL.md" 2> /dev/null
+	local refOnlyLine=""
+	[ -n "${1:-}" ] && [ -f "$1/SKILL.md" ] || return 1
+	{ while IFS= read -r refOnlyLine || [ -n "$refOnlyLine" ] ; do case "$refOnlyLine" in 'status: reference-only'*) return 0 ;; esac ; refOnlyLine="" ; done ; } 2> /dev/null < "$1/SKILL.md"
+	return 1
 }
 
 ## Whether a name is the team's own: the entry of the member set that is the team itself

@@ -105,7 +105,8 @@ AgentsWaitChatCommit(){ ## session, member, the file holding the number
 	return 0
 }
 
-## The run's own input-scan.md always holds its current scan: a report a wait takes is written over it, where the sandbox holds the run's own folder of input/ and the routine declares this one scan.
+## The run's own input-scan.md holds the report a wait last took: it is written over it, where the sandbox holds the run's own folder of input/ and the routine declares this one scan.
+## A wait writes it only where the report changed, so a duty's return takes the scan again and writes it as well (AgentsHarnessScanFill, AgentsHarnessCheckpoint.include).
 AgentsWaitScanInputKeep(){ ## scan, the file holding the report
 	## The run's own folder of input/ is named by its spawn id, as the spawner makes and fills it (sandboxInput, AgentsTools.InternOpAgentSpawnProxy.include).
 	local keepDir="${MDAT_SPAWN_SANDBOX_ROOT:-}/input/${MDAT_SPAWN_SESSION_ID:-}" keepFile keepTemp="" keepWritable=no keepRoutine="" keepDeclared=""
@@ -185,6 +186,8 @@ AgentsWaitProbeScan(){
 	elif [ -f "$probeOut.stored" ] ; then
 		IFS= read -r probeStored < "$probeOut.stored" || :
 	fi
+	## MDAT_SCAN_FORCE: a look that takes the report as news whatever the pointer holds, as a duty's return does to bring its file current (AgentsHarnessScanFill).
+	[ -z "${MDAT_SCAN_FORCE:-}" ] || probeStored=""
 	: > "$probeOut" || return 2
 	## A report that says `# ready: <N>` for N above 0 holds input the member has not taken (S23.5): the Wait returns with it again, whatever it last gave, until it is taken.
 	if [ "$probeSum" != "$probeStored" ] && [ -n "$probeStored" ] && [ -n "$probeKey" ] && ! LC_ALL=C grep -q '^# ready: [1-9]' "$probeOut.report" ; then

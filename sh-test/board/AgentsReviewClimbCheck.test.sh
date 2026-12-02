@@ -32,10 +32,11 @@ rigRefuse(){
 command -v ps > /dev/null || rigRefuse "ps is not on PATH"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPkg/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsReviewClimbCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigLivePids=""
-trap 'rigProcSignalWithChildren TERM $rigLivePids ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigControlThreadsEnd "$rigTmp" ; rigProcSignalWithChildren TERM $rigLivePids ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigData="$rigTmp/data" rigHome="$rigTmp/home" rigSkills="$rigTmp/skills"
 rigSpawned="$rigWs/.local/agents/spawned"
 rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
@@ -162,7 +163,7 @@ rigReview task-rig-duty-other  rig-child-other  ""
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID=rig-duty-session )
 
 echo "-- 1. no rung is skipped: a live parent's item is not the duty's to settle --"
-rigVerdict "$rigTmp/c1" --accept-review --team-member magic-coordinator task-rig-live-parent
+rigVerdict "$rigTmp/c1" --accept-review --team-member magic-coordinator task-rig-live-parent --claim-checked "rig: the item was read"
 rigAssert "the duty gives no verdict on it"                    "$( cat "$rigTmp/c1.rc" ):$( rigLoc task-rig-live-parent )" 1:review
 rigVerdict "$rigTmp/c2" --reject-review --team-member magic-coordinator task-rig-live-parent --message "not its call"
 rigAssert "and a reject waits for that rung too"               "$( cat "$rigTmp/c2.rc" ):$( rigLoc task-rig-live-parent )" 1:review
@@ -170,38 +171,38 @@ rigLocNow="$( rigLoc task-rig-live-parent )"
 rigAssert "so the item carries no verdict of the duty's"       "${rigLocNow}:$( [ -f "$rigData/board/$rigLocNow/task-rig-live-parent.md" ] && LC_ALL=C grep -c '^## Review: ' "$rigData/board/$rigLocNow/task-rig-live-parent.md" )" "review:0"
 
 echo "-- 2. the controls: every case the climb leaves as it was --"
-rigVerdict "$rigTmp/c3" --accept-review --team-member magic-coordinator task-rig-gone-parent
+rigVerdict "$rigTmp/c3" --accept-review --team-member magic-coordinator task-rig-gone-parent --claim-checked "rig: the item was read"
 rigAssert "the parent gone: the duty accepts, as last resort"  "$( cat "$rigTmp/c3.rc" ):$( rigLoc task-rig-gone-parent )" 0:processed
-rigVerdict "$rigTmp/c4" --accept-review --team-member magic-coordinator task-rig-own-rung
+rigVerdict "$rigTmp/c4" --accept-review --team-member magic-coordinator task-rig-own-rung --claim-checked "rig: the item was read"
 rigAssert "the duty's own rung accepts"                        "$( cat "$rigTmp/c4.rc" ):$( rigLoc task-rig-own-rung )" 0:processed
-rigVerdict "$rigTmp/c5" --accept-review --team-member magic-coordinator task-rig-bare-member
+rigVerdict "$rigTmp/c5" --accept-review --team-member magic-coordinator task-rig-bare-member --claim-checked "rig: the item was read"
 rigAssert "a bare member reviewer with no run: last resort"    "$( cat "$rigTmp/c5.rc" ):$( rigLoc task-rig-bare-member )" 0:processed
 rigEnv=()
-rigVerdict "$rigTmp/c6" --accept-review --team-member human-owner task-rig-human-rung
+rigVerdict "$rigTmp/c6" --accept-review --team-member human-owner task-rig-human-rung --claim-checked "rig: the item was read"
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID=rig-duty-session )
 rigAssert "the human-owner acts on his own item"               "$( cat "$rigTmp/c6.rc" ):$( rigLoc task-rig-human-rung )" 0:processed
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-own-run )
-rigVerdict "$rigTmp/c7" --accept-review --team-member keeper-myx task-rig-reviewer-run
+rigVerdict "$rigTmp/c7" --accept-review --team-member keeper-myx task-rig-reviewer-run --claim-checked "rig: the item was read"
 rigEnv=()
 rigAssert "the reviewer's own run accepts its own item"        "$( cat "$rigTmp/c7.rc" ):$( rigLoc task-rig-reviewer-run )" 0:processed
 
 echo "-- 3. a duty round settles the dispatch it spawned, and only that --"
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID=rig-duty-run )
-rigVerdict "$rigTmp/c8" --accept-review --team-member magic-coordinator task-rig-duty-own
+rigVerdict "$rigTmp/c8" --accept-review --team-member magic-coordinator task-rig-duty-own --claim-checked "rig: the item was read"
 rigAssert "the round's run accepts the dispatch it spawned"     "$( cat "$rigTmp/c8.rc" ):$( rigLoc task-rig-duty-own )" 0:processed
-rigVerdict "$rigTmp/c9" --accept-review --team-member magic-coordinator task-rig-duty-other
+rigVerdict "$rigTmp/c9" --accept-review --team-member magic-coordinator task-rig-duty-other --claim-checked "rig: the item was read"
 rigAssert "a rung in another live session still comes first"    "$( cat "$rigTmp/c9.rc" ):$( rigLoc task-rig-duty-other )" 1:review
 rigEnv=()
 
 echo "-- 4. the person is the top rung: his own item never takes the duty's verdict --"
-rigVerdict "$rigTmp/c10" --accept-review --team-member magic-coordinator task-rig-person-rung
+rigVerdict "$rigTmp/c10" --accept-review --team-member magic-coordinator task-rig-person-rung --claim-checked "rig: the item was read"
 rigAssert "the duty gives no verdict on his item"                "$( cat "$rigTmp/c10.rc" ):$( rigLoc task-rig-person-rung )" 1:review
 rigVerdict "$rigTmp/c11" --reject-review --team-member magic-coordinator task-rig-person-rung --message "not its call"
 rigAssert "and his rung holds a reject too"                      "$( cat "$rigTmp/c11.rc" ):$( rigLoc task-rig-person-rung )" 1:review
 rigVerdict "$rigTmp/c12" --return-review --team-member magic-coordinator task-rig-person-rung --message "not its call"
 rigAssert "and a return waits for him as well"                   "$( cat "$rigTmp/c12.rc" ):$( rigLoc task-rig-person-rung )" 1:review
 rigEnv=()
-rigVerdict "$rigTmp/c13" --accept-review --team-member human-owner task-rig-person-rung
+rigVerdict "$rigTmp/c13" --accept-review --team-member human-owner task-rig-person-rung --claim-checked "rig: the item was read"
 rigAssert "his own verdict still lands"                          "$( cat "$rigTmp/c13.rc" ):$( rigLoc task-rig-person-rung )" 0:processed
 
 if [ "$rigFailCount" -ne 0 ] ; then

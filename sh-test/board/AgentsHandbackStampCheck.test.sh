@@ -8,17 +8,20 @@ hsInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.HandbackS
 hsRoot="$( mktemp -d "$MMDAPP/.local/temp/AgentsHandbackStampCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$hsRoot" 2> /dev/null || :' EXIT
 hsData="$hsRoot/.local/agents/team-data-root"
-mkdir -p "$hsData/board/running" "$hsRoot/.local/agents/spawned/11111111-1111-4111-8111-111111111111" "$hsRoot/.local/agents/spawned/22222222-2222-4222-8222-222222222222"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigOwnerWs="$hsRoot" rigOwnerData="$hsData"
+rigOwnerBoardReady || exit 1
+mkdir -p "$hsRoot/.local/agents/spawned/11111111-1111-4111-8111-111111111111" "$hsRoot/.local/agents/spawned/22222222-2222-4222-8222-222222222222"
 : > "$hsRoot/.local/agents/spawned/11111111-1111-4111-8111-111111111111/handback.given"
-hsItem(){ ## file, session-or-empty
-	local hsF="$1" hsS="${2:-}"
-	printf -- '---\ntype: task\nowner: keeper-myx\ndocument-contract: board-item.task\ndate: 2026-11-27 02:00 +0200\napproved-by: human-owner (cad2c625-5d9b-4771-9d59-453380a4ffe0, 2026-11-26T12:36:32Z)\napproved-at: 2026-11-26 14:36 +0200\nstatus: dispatch-started\n' > "$hsF"
-	[ -z "$hsS" ] || printf 'execution-receipt: spawn:%s:2026-11-26T18:00:00Z\n' "$hsS" >> "$hsF"
-	printf -- '---\n\n# Task: fixture\n' >> "$hsF"
+hsItem(){ ## item name, session-or-empty -- a running item, written by the board's own writer
+	local hsS="${2:-}"
+	{ printf -- '---\ntype: task\nowner: keeper-myx\ndocument-contract: board-item.task\ndate: 2026-11-27 02:00 +0200\napproved-by: human-owner (cad2c625-5d9b-4771-9d59-453380a4ffe0, 2026-11-26T12:36:32Z)\napproved-at: 2026-11-26 14:36 +0200\nstatus: dispatch-started\n'
+	  [ -z "$hsS" ] || printf 'execution-receipt: spawn:%s:2026-11-26T18:00:00Z\n' "$hsS"
+	  printf -- '---\n\n# Task: fixture\n' ; } | rigOwnerBoardPut running "$1" || exit 1
 }
-hsItem "$hsData/board/running/task-20261127T0200Z-handed-back.md" 11111111-1111-4111-8111-111111111111
-hsItem "$hsData/board/running/task-20261127T0200Z-still-running.md" 22222222-2222-4222-8222-222222222222
-hsItem "$hsData/board/running/task-20261127T0201Z-no-receipt.md"
+hsItem task-20261127T0200Z-handed-back.md 11111111-1111-4111-8111-111111111111
+hsItem task-20261127T0200Z-still-running.md 22222222-2222-4222-8222-222222222222
+hsItem task-20261127T0201Z-no-receipt.md
 hsOut="$( MMDAPP="$hsRoot" MDAT_DATA_ROOT="$hsData" MDAT_WORKSPACE_MODE=team-rig MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$hsInclude"'" ; AgentsToolsHandbackStampRun' 2> /dev/null )"
 hsPasses=0 hsFails=0
 hsAssert(){ ## what, got, want

@@ -9,7 +9,10 @@
 set -u
 rigCheckName="SUPERVISE_ENDED_OPEN"
 . "$( dirname "${BASH_SOURCE[0]}" )/../check-fixtures/supervise-scan.rig.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 rigScanBegin "$rigCheckName"
+## The rig's control threads end with it, before the fixture's own end removes its folder.
+trap 'rigControlThreadsEnd "$rigTmp" ; rigScanEnd' EXIT
 
 ## The session whose runs have all ended: a closed record, and a live thread quiet past its closing window.
 rigRunEnded rigends endrunx

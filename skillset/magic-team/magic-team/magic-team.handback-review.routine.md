@@ -69,15 +69,17 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
 1. **review-read**: Read the item, its handback, the output it names, its `## Decisions`, and any end-of-run note the tooling left in the session's own thread.
-2. **review-against-brief**: Read the dispatch's brief the item records, its `floors:` and `tests:` above all. A seeded floor is a parent item, and it is mandatory. The tooling refuses a hand back while a parent item is open, and the refusal names the item. Every floor is closed, and its closure names its evidence. Every `work:` item has a decision. Each `tests:` check failed before the change and passes after it. The reviewer reruns it from a fresh copy of live with the change applied. The change stays inside the `boundary:`. Return a handback with any of these: an open floor, an item without a decision, a check without a run, a change outside the boundary. The finding names which.
-3. **review-against-spec**: Find the spec each changed file serves: the brief's, its board item's or its epic row's. Read every changed hunk in full against that section, with the live content around it. Quote the line each hunk serves. A hunk that no line calls for is returned. Change a test that contradicts the section, and write the reason. Land staged source hunk by hunk onto live. Then run the touched operations from a fresh process, before accept (`magic-coordinator.armed.md`, "What to hand off").
-4. **review-code**: Where the handback changed code, read every changed line against `magic-tester/reference/code-review.md`, its checks run one finding each. Its rules are `magic-developer/reference/code-craft.md` and, for shell and awk, `shell.md`. A green test is the gate before review, never the review. The change is read against the epic row it serves and the sketch section it belongs to. A change that meets its tests but not its epic row is returned. A line that fails a check is returned, and the finding names the check it failed. Where the change adds a read of a store, ask the call-path rule in `magic-team.armed.md`, "Engineering & operating discipline". `AgentsHotPathWalksCheck` (`sh-test/session`) answers it.
-5. **review-choose**: Choose a verdict, or a combination of them:
-   - accept: the work is done.
+2. **review-claims**: List each claim of the handback, one thing it says is now true each. For each claim, read or run the thing itself, and note what you read or ran. A claim checked through an easier thing is unchecked. A claim you did not check yourself is not accepted. Return it with your corrections, or send it to a verify by name, `magic-team.verify.routine`.
+3. **review-against-brief**: Read the dispatch's brief the item records, its `floors:` and `tests:` above all. A seeded floor is a parent item, and it is mandatory. The tooling refuses a hand back while a parent item is open, and the refusal names the item. Every floor is closed, and its closure names its evidence. Every `work:` item has a decision. Each `tests:` check failed before the change and passes after it. The reviewer reruns it from a fresh copy of live with the change applied. The change stays inside the `boundary:`. Return a handback with any of these: an open floor, an item without a decision, a check without a run, a change outside the boundary. The finding names which.
+4. **review-against-spec**: Find the spec each changed file serves: the brief's, its board item's or its epic row's. Read every changed hunk in full against that section, with the live content around it. Quote the line each hunk serves. A hunk that no line calls for is returned. Change a test that contradicts the section, and write the reason. Land staged source hunk by hunk onto live. Then run the touched operations from a fresh process, before accept (`magic-coordinator.armed.md`, "What to hand off").
+5. **review-code**: Where the handback changed code, read every changed line against `magic-tester/reference/code-review.md`, its checks run one finding each. Its rules are `magic-developer/reference/code-craft.md` and, for shell and awk, `shell.md`. A green test is the gate before review, never the review. The change is read against the epic row it serves and the sketch section it belongs to. A change that meets its tests but not its epic row is returned. A line that fails a check is returned, and the finding names the check it failed. Where the change adds a read of a store, ask the call-path rule in `magic-team.armed.md`, "Engineering & operating discipline". `AgentsHotPathWalksCheck` answers it. A reviewer that holds the source tree runs that test through the test runner. Any other reviewer asks `magic-tester` to run it and reads its result.
+6. **review-choose**: Choose a verdict, or a combination of them:
+   - accept: the work is done. Name `--claim-checked` once for each claim, with what you read or ran for it.
+   - close: the record ends, and the work is not accepted. Give the reason. Close a record whose work lives on another item or is void: a run's dispatch record, one round of a task that stays open, a duplicate. A task whose own work is not done is returned or rejected, never closed.
    - return: the same session continues, with your corrections. You may edit its documents or its sandbox first.
    - reject: the item goes back to `board-pending`, for a fresh session, with your corrections.
    - follow-up: a new pending item for work the handback left open.
-6. **review-apply**: Run the operation of each chosen verdict.
+7. **review-apply**: Run the operation of each chosen verdict.
 
 # Closure steps
 
@@ -111,7 +113,8 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 ## Tooling operations
 
 - `--get-board-item <item-name> [--board-state <state>]...` (`DistroAgentsItems`)
-- `--accept-review <item-filename> [--summary <text>]` (`DistroAgentsItems`)
+- `--accept-review <item-filename> --claim-checked <text> [--claim-checked <text>]... [--summary <text>]` (`DistroAgentsItems`)
+- `--close-review <item-filename> --reason <text>` (`DistroAgentsItems`)
 - `--return-review <item-filename> (--message <text>|--from-stdin)` (`DistroAgentsItems`)
 - `--reject-review <item-filename> (--message <text>|--from-stdin)` (`DistroAgentsItems`)
 - `--follow-up-review <item-filename> <new-item-name> --from-stdin` (`DistroAgentsItems`)

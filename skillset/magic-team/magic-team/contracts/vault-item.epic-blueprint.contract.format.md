@@ -3,7 +3,7 @@ maintainers: magic-librarian, magic-coordinator, magic-architect, human-owner
 ---
 # vault-item.epic-blueprint — frontmatter contract
 
-Normative contract: this file's own `# Contract` section, at its end. The document shape is the tooling's `sh-lib/templates/vault-item.epic-blueprint.document.format.md`, and `--upsert-vault-epic-blueprint` writes it. Read by the document validator, `--intern-doc-validate vault-item.epic-blueprint <file>`. The epic's own sections, features and `## Done` are the `epic` contract's, checked by `--intern-doc-validate epic <file>`.
+Normative contract: this file's own `# Contract` section, at its end. The document shape is the tooling's own form, and `--upsert-vault-epic-blueprint` writes it. Read by the document validator, which the tooling runs. The epic's own sections, features and `## Done` are the `epic` contract's, checked by the same validator.
 
 ## Contents
 
@@ -61,7 +61,7 @@ An epic blueprint: the tracking document of the epic-* routines, kept as a stand
 
 ## Body
 
-The body is the `epic` contract's shape, unchanged: the title, the `Source:` and `Builders:` preface, `## Decisions`, the `## <id> - <title>` features, `## Plans from investigations`, and `## Done` last. `--intern-doc-validate epic` reads it; this file adds nothing the epic checker does not already state.
+The body is the `epic` contract's shape, unchanged: the title, the `Source:` and `Builders:` preface, `## Decisions`, the `## <id> - <title>` features, `## Plans from investigations`, and `## Done` last. The document validator, which the tooling runs, reads it with the `epic` rules. This file adds nothing the epic checker does not already state.
 
 A `## Sketch` chapter may hold a copy of the owner's own sketch. It says it is a copy, and it names the owner's file.
 

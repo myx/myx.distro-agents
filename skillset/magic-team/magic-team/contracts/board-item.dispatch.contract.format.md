@@ -3,7 +3,7 @@ maintainers: magic-librarian, magic-coordinator, human-owner
 ---
 # board-item.dispatch — frontmatter contract
 
-Normative contract: this file's own `# Contract` section, at its end. The document shape is `board-item.dispatch.document.format.md`. Read by the document validator, `--intern-doc-validate board-item.dispatch <file>`.
+Normative contract: this file's own `# Contract` section, at its end. The document shape is the tooling's own form. Read by the document validator, which the tooling runs.
 
 ## Contents
 
@@ -33,9 +33,9 @@ The brief given to one spawned session, carried exactly as the spawner wrote it,
 | key | presence | writer | value form | rule |
 |---|---|---|---|---|
 | `document-contract` | required | tooling | `literal board-item.dispatch` | Names this contract. The writer fills it where missing. |
-| `type` | required | tooling | `literal dispatch` | The filename's type word, never a genre. Filled by board create where missing. |
-| `from` | required | tooling | `member` | The author. Filled by board create where missing; a member sets another value only on another member's behalf. |
-| `date` | required | tooling | `date-time` | Creation. Filled by board create where missing. |
+| `type` | required | tooling | `literal dispatch` | The filename's type word, never a genre. Filled by the board writer where missing. |
+| `from` | required | tooling | `member` | The author. Filled by the board writer where missing; a member sets another value only on another member's behalf. |
+| `date` | required | tooling | `date-time` | Creation. Filled by the board writer where missing. |
 | `owner` | required | tooling | `owner-name` | The member the session is run as: the caller named in the spawn request. |
 | `author` | optional | member | `member` | The creating author, where it differs from `from`. |
 | `blocks` | optional | member | `item-names` | Items this item gates. |

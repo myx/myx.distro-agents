@@ -36,8 +36,8 @@ The Opening steps of its session kind run first. Then:
 1. **work-the-input**: set each recurring duty on your `CheckList` to pending, and mark each done as this cycle finishes it. The input of every cycle carries the scan whole, taken for that cycle. It is part of your dispatch: work from it. The file your variables name as `scan-result` holds the same report, for reading on by line range where the input says the scan was cut. Work it as your duty instructions (your `.armed.md`) say.
    Each inbox item a cycle works ends trashed with `--trash-inbox-item`, or marked processed where the record must stay. An inquiry leaves the inbox by being answered, placed on a board item that names it, or trashed. An inquiry is placed on a board item by naming its file name in that item's `references`, and the item's close answers its asker. An inquiry routed on to another member is marked with `--reason`, the reason in one line. `--mark-inbox-processed` refuses an inquiry that has no answer on record, no board item naming it and no `--reason`. An item kept instead states its reason, and a stale item is closed. An inquiry still worked is the exception: its work goes on a board item that names it, and it is marked.
    Before an inbox item is trashed, read every board item it names as a placement target, and confirm each placement is there. The inquiry does not close on the answer's own words. Then check that the item's own rules still hold over the list it now carries. A rule that counts, totals or cross-refers to that list is re-read with it.
-2. **decide-inline**: for each item, decide inline which it is, and move on. Work it at once in this session. Or, for anything larger, prepare its brief, record it and spawn a sub-task (the Agent tool). The sub-task reuses this session's cached prefix, so its first round is cheap.
-3. **wait-for-more**: run `ThisSession`, operation `idle-wait`. Your list's `wait for more` item is this call: making it does that item. A keepalive round comes back before the input cache expires with nothing arrived: run it again, so the cache stays alive. The wait returns at once while an inquiry stands, so a cycle that drained some is started again on the rest. An arrival is any message addressed to you: new work, an ask or news. Go to step 1 on one, and a `DISMISSED` ends the duty.
+2. **decide-inline**: for each item, decide inline which it is, and move on. Work it at once in this session. Or, for anything larger, prepare its brief, record it and spawn a sub-task (the Agent tool). The sub-task reuses this session's cached prefix, so its first round is cheap. Work a running board item of yours whose `handler-routine` is `magic-team.inline.routine.md` in this cycle, from its own text. Then hand it to review with `--request-review` and a one-line `--reason`.
+3. **wait-for-more**: run `ThisSession`, operation `idle-wait`. Your list's `wait for more` item is this call: making it does that item. With items still open on the CheckList, write the state line first and pass the count of those items as `checklist_pending_count`. A keepalive round comes back before the input cache expires with nothing arrived: run it again, so the cache stays alive. The wait returns at once while an inquiry stands, so a cycle that drained some is started again on the rest. An arrival is any message addressed to you: new work, an ask or news. Go to step 1 on one, and a `DISMISSED` ends the duty.
 
 # Closure steps
 
@@ -51,7 +51,10 @@ None.
 
 - Work the input before you wait; never wait with input unworked.
 - **A cycle drains its input and writes the team state, then rewinds.** Each inquiry leaves the inbox, each message is worked, and each item the cycle touched has its true state on the board.
-- A cycle is a reasonable piece of work, never the whole backlog. When a tool result ends with `CYCLE-LONG`, finish the step in hand and write your state line.
+- A reasonable amount of work is the floor of a cycle, never its ceiling.
+- A cycle drains. It handles whole tasks: a hundred small related items in one cycle, or several different tasks, or one batch of similar ones. It never leaves a task part done to rewind.
+- The measure of a cycle is how full its context is. Rounds and time are at most a runaway guard. Between two tasks, judge it: a clean context takes the next task, and a cluttered one rewinds.
+- A tool result that ends with `CYCLE-LONG` says the context is filling. Finish the task in hand, take no new one, and write your state line.
 - End the cycle with the idle wait, giving `checklist_pending_count` the count of the list items you leave open. Those items come back as the next cycle's input, so nothing is lost by ending.
 - Only the team state and your `CheckList` pass to the next cycle. What a cycle learned and did not write is gone.
 - A cycle that changed nothing posts nothing and writes no state line. The next cycle reads the store, never a note that nothing happened.
@@ -68,16 +71,18 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 ## Harness tools
 
 - `CheckList` — your work queue. Pass the whole list every call, each item with `content`, `status` and `activeForm`, and one item `in_progress`. A call with no `todos` reads the list.
-- `Agent` — the team tool that spawns a member, through `spawn-one-dispatch`. Never use a client's in-process subagent.
+- `Agent` — the team tool that spawns a member. A member spawns through its routine's own spawn step, and `magic-coordinator` through its `spawn-one-dispatch` procedure. Never use a client's in-process subagent.
 
 ## Tooling operations
 
-- `--idle-wait [--wait-timeout <seconds>]` (`ThisSession`)
-- `--skillset-upsert [--team-member <team-member>] <pathname>` (`AgentLibrarianTools`)
+- `ThisSession`, operation `idle-wait`, with `checklist_pending_count`
+- `--skillset-upsert [--team-member <team-member>] <pathname> (--from-stdin|--from-file <path>)` (`AgentLibrarianTools`) — `magic-librarian` only
 - `--mark-inbox-processed <item-filename> [--reason <text>]` (`DistroAgentsItems`)
 - `--answer-inbox-inquiry <item-filename> (--text <words>|--from-file <path>)` (`DistroAgentsItems`)
 - `--get-board-item <item-filename>` (`DistroAgentsItems`)
+- `--request-review <item-filename> --reason <text>` (`DistroAgentsItems`)
 - `--trash-inbox-item <item-filename>` (`DistroAgentsItems`)
 - `--queue-list` (`AgentLibrarianTools`)
 - `--queue-take` (`AgentLibrarianTools`)
-- `--queue-done <name> (--apply|--refuse <reason>|--result <text>)` (`AgentLibrarianTools`)
+- `--queue-done <name> (--apply|--refuse <reason>|--result <text>)` (`AgentLibrarianTools`) — `magic-librarian` only
+- `AgentLibrarianTools` has no tool of its own: call its operations at the shell, as `AgentLibrarianTools.fn.sh --<operation> …`.

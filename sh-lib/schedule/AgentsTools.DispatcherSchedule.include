@@ -30,21 +30,13 @@ agentsScheduleDayList='(mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|s
 type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 type AgentsToolsRoutineKeyOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 type AgentsToolsDispatcherHistory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
+type AgentsToolsScheduleUpperInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 
 ## The tooling's own function, for the settings and the posts: the loader of ThisSession finds the common library and sources it.
 AgentsToolsScheduleTools(){
 	type DistroAgentsTools > /dev/null 2>&1 && return 0
 	type DistroAgentsSessionTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh"
 	DistroAgentsSessionTools
-}
-
-## A setting of the magic-team scope; nothing printed where none is stored.
-AgentsToolsScheduleSetting(){ ## key
-	local settingValue
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	settingValue="$( AgentsToolsConfigOption magic-team --select-default "$1" "-" 2> /dev/null )" || settingValue="-"
-	case "$settingValue" in ''|-) return 0 ;; esac
-	printf '%s\n' "$settingValue"
 }
 
 ## THE DEFAULTS (): the computer knows its time, so an unset setting stops nothing. The timezone is the host's (the clock
@@ -163,19 +155,6 @@ AgentsToolsScheduleNextWorkStart(){ ## epoch, offset seconds
 	done
 }
 
-## What an override says now: "on" for one with no end, the seconds left for one that has not ended, nothing for none or an ended one.
-AgentsToolsScheduleOverrideLeft(){ ## setting key, epoch now
-	local leftValue leftEnd
-	leftValue="$( AgentsToolsScheduleSetting "$1" )"
-	case "$leftValue" in
-		on) printf 'on\n' ;;
-		"until "[0-9]*)
-			leftEnd="${leftValue#until }"
-			[ "$leftEnd" -le "$2" ] || printf '%s\n' "$(( leftEnd - $2 ))"
-		;;
-	esac
-}
-
 ## The flags, a line each, in the order of the epic.
 AgentsToolsScheduleFlagLine(){ ## flag, weekday name, seconds into the day, epoch now
 	local lineLeft lineValue lineTag
@@ -202,55 +181,11 @@ AgentsToolsScheduleFlagLine(){ ## flag, weekday name, seconds into the day, epoc
 	esac
 }
 
-## A member's own flag, `vacation` or `overtime`, set with `--override-flag <flag> --member <member>`: the setting key is the flag and the member, as
-## MDAT_SCHEDULE_<FLAG>_<MEMBER>, the member upper-cased and its hyphens as underscores. A member on vacation holds no duty and the schedule starts
-## nothing for it; a member on overtime holds a duty out of worktime. Both end at their TTL, or stand until cleared.
-## Upper-cases a name in the shell alone, a hyphen to an underscore where asked: a pass makes a key for every member of the roster, and `tr` was
-## two processes a key (call-path audit row 50). Bash 3.2 on the fleet has no ${x^^}, so the letters go through one case.
-AgentsToolsScheduleUpperInto(){ ## variable name, text, hyphen (keep|underscore)
-	local upIn="$2" upOut="" upCh
-	while [ -n "$upIn" ] ; do
-		upCh="${upIn:0:1}" ; upIn="${upIn:1}"
-		case "$upCh" in
-			a) upCh=A ;; b) upCh=B ;; c) upCh=C ;; d) upCh=D ;; e) upCh=E ;; f) upCh=F ;; g) upCh=G ;; h) upCh=H ;; i) upCh=I ;; j) upCh=J ;; k) upCh=K ;; l) upCh=L ;; m) upCh=M ;;
-			n) upCh=N ;; o) upCh=O ;; p) upCh=P ;; q) upCh=Q ;; r) upCh=R ;; s) upCh=S ;; t) upCh=T ;; u) upCh=U ;; v) upCh=V ;; w) upCh=W ;; x) upCh=X ;; y) upCh=Y ;; z) upCh=Z ;;
-			-) [ "${3:-keep}" != underscore ] || upCh=_ ;;
-		esac
-		upOut="$upOut$upCh"
-	done
-	printf -v "$1" '%s' "$upOut"
-}
-## Sets the variable named to the member's flag key and prints nothing: the form a pass takes.
-AgentsToolsScheduleMemberKeyInto(){ ## variable name, flag, member
-	local keyFlag keyMember
-	AgentsToolsScheduleUpperInto keyFlag "$2" keep
-	AgentsToolsScheduleUpperInto keyMember "$3" underscore
-	printf -v "$1" 'MDAT_SCHEDULE_%s_%s' "$keyFlag" "$keyMember"
-}
 ## The same printed, for a one-off reader.
 AgentsToolsScheduleMemberKey(){ ## flag, member
 	local memberKey
 	AgentsToolsScheduleMemberKeyInto memberKey "$1" "$2"
 	printf '%s\n' "$memberKey"
-}
-
-## What a member's flag says now, as AgentsToolsScheduleOverrideLeft does: `on`, the seconds left, or nothing.
-## A pass asks this for every member of the roster, and each ask is a name made with `tr` and a read of the settings, a dozen processes: so the settings file is
-## looked at once for the second of the pass, with one `grep`, and where no member has a vacation or overtime stored the answer is nothing, at no cost.
-AgentsToolsScheduleMemberFlag(){ ## flag, member, epoch now
-	if [ "${agentsScheduleMemberFlagsAt:-}" != "$MMDAPP:$3" ] ; then
-		agentsScheduleMemberFlagsAt="$MMDAPP:$3"
-		type AgentsSettingsHoldsKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
-		if AgentsSettingsHoldsKeys "$MMDAPP" magic-team MDAT_SCHEDULE_VACATION_ || AgentsSettingsHoldsKeys "$MMDAPP" magic-team MDAT_SCHEDULE_OVERTIME_ ; then
-			agentsScheduleMemberFlagsAny=yes
-		else
-			agentsScheduleMemberFlagsAny=no
-		fi
-	fi
-	[ "$agentsScheduleMemberFlagsAny" = yes ] || return 0
-	local memberFlagKey
-	AgentsToolsScheduleMemberKeyInto memberFlagKey "$1" "$2"
-	AgentsToolsScheduleOverrideLeft "$memberFlagKey" "$3"
 }
 
 ## THE FLAGS ONCE A PASS: --current-flags reads the pace and every member's own flags, seconds of work, and each step of a pass asks for them. Inside a
@@ -306,14 +241,6 @@ AgentsToolsScheduleCurrentFlags(){ ## the operation as it was called, its argume
 	AgentsToolsScheduleMemberFlagLines "$flagsEpoch"
 	flagsRequests="$( AgentsToolsScheduleToolingRequests )"
 	[ -z "$flagsRequests" ] || printf 'tooling requests: %s\n' "$flagsRequests"
-	return 0
-}
-
-## How a tooling request leaves this workspace: the sentence naming the address of MDAT_TOOLING_REQUESTS_EMAIL, or nothing where it is not set.
-AgentsToolsScheduleToolingRequests(){
-	local requestAddress
-	requestAddress="$( AgentsToolsScheduleSetting MDAT_TOOLING_REQUESTS_EMAIL )"
-	[ -z "$requestAddress" ] || printf 'send by email to %s (DistroAgentsMail --email-send), once, with the evidence\n' "$requestAddress"
 	return 0
 }
 
@@ -1046,7 +973,8 @@ AgentsToolsScheduleAutorun(){
 				esac
 			done <<< "$autoOut"
 			[ "$autoRc" = 0 ] || continue
-			autoExecutors="$( AgentsToolsSpawnRoutineFrontmatter "$autoFile" "$( AgentsToolsSpawnRoutineKindPath "$autoFile" )" | LC_ALL=C sed -n 's/^executors: //p' | head -1 )"
+			AgentsToolsSpawnRoutineKindPathInto autoExecutors "$autoFile"
+			autoExecutors="$( AgentsToolsSpawnRoutineFrontmatter "$autoFile" "$autoExecutors" | LC_ALL=C sed -n 's/^executors: //p' | head -1 )"
 			case "$autoExecutors" in ''|"magic-team"|"*") continue ;; esac
 			if AgentsToolsScheduleSpawn "$autoName" --routine "$autoName" ; then
 				printf 'autorun: started %s\n' "$autoName"
@@ -1094,8 +1022,8 @@ AgentsToolsSchedulePaceText(){ ## -- one line: what was read, and what it decide
 	## THE LIVE RUNS COME FROM THE REGISTRY, NEVER FROM A WALK OF THE STORE: `spawned-sessions.registry` lists every run's record
 	## with its status, and its `spawn-started` rows are the population this measure wants. A walk of 1,150 sandboxes was most of
 	## this pass's cost.
-	type AgentsToolsSpawnedRegistryFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-	paceRegistry="$( AgentsToolsSpawnedRegistryFile "$MMDAPP" 2> /dev/null )" || paceRegistry=""
+	type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || return 1
+	AgentsToolsSpawnedRegistryFileInto paceRegistry "$MMDAPP" 2> /dev/null
 	paceMedian="$( { [ ! -f "$paceRegistry" ] || LC_ALL=C awk '$6 == "spawn-started" { print $2 ; }' "$paceRegistry" 2> /dev/null ; } \
 		| while IFS= read -r paceRun ; do
 			## A LIVE RUN'S CONTEXT IS ITS SANDBOX'S BY CONVENTION: no record names it, and every live run read carries
@@ -1823,21 +1751,6 @@ AgentsToolsScheduleIdleNoWorkEnd(){ ## the run's spawn record
 	AgentsToolsScheduleDismiss "$idleRecord" "its work is done: its list holds nothing pending and it waits"
 }
 
-## Whether a member of the roster is a standing member, one that holds a work-duty: a magic or keeper member that is not the team itself and not a
-## reference-only record. A partner, warden or client member holds no duty: it is tasked or invited when needed, and its run ends with its task.
-## A member whose directory holds no armed skill, `<member>.armed.md`, holds none either: the grants make a directory for a member name
-## nobody set up (AgentsTools.Install.include, "Auto-created access-grant directory"), and the spawn refuses a member with no armed skill,
-## so a duty start for it would fail at every pass.
-AgentsToolsScheduleStanding(){ ## member, its directory
-	case "$1" in
-		magic-team) return 1 ;;
-		magic-*|keeper-*) ;;
-		*) return 1 ;;
-	esac
-	[ -f "$2/$1.armed.md" ] || return 1
-	! AgentsToolsTeamMemberReferenceOnly "$2"
-}
-
 ## The cache of a run, from its own log: what the harness said of the shared prefix on its last wake or rewind (round 1 of its leg, F10.7). `read`
 ## where the prefix was read from the cache; `nothing` where it was written or cached nothing, so that the wake read nothing from the cache;
 ## `unknown` where no such line is known (a native CLI prints none, a run just begun has none).
@@ -2535,9 +2448,10 @@ AgentsToolsScheduleSkipSay(){ ## item file name, reason, the line, epoch now
 ## carries `approved-by:`, whose `recheck-date:` is absent, due, unreadable or set beside no unmet `condition:`, and whose next-iteration routine resolves (AgentsToolsBoardItemHandler rc 0,
 ## naming a routine). The start is `magic-coordinator.work-duty.routine`'s **start-pending** done by the thread: the item moves to `board-running`
 ## first, then its `restart-session` group, else its `owner`, is spawned on that routine. A move refused starts nothing, and says why.
+## SMALL WORK IS NO SESSION: an item on `magic-team.inline.routine.md` is moved to running, receipted `duty:<owner>:<utc>` and its owner's live duty is woken, with the spawn limit and the session throttle not holding it; without a live duty it waits in pending for the duty start.
 AgentsToolsScheduleStartPending(){
 	local pendFile pendName pendNow pendRecheck pendEpoch pendRoutine pendRc pendMembers pendOut pendMark pendOne pendFast="" pendFlags pendOpen=no pendHeld="" pendGo="" pendLimit
-	local pendLine pendFence pendSeen pendRestart pendOwner pendCondition pendAddress pendSlack pendRequest
+	local pendLine pendFence pendSeen pendRestart pendOwner pendCondition pendAddress pendSlack pendRequest pendInline
 	AgentsToolsScheduleStartsAllowed || return 0
 	type AgentsToolsRecheckConditionUnmet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 	type AgentsToolsBoardTypeTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
@@ -2636,6 +2550,11 @@ AgentsToolsScheduleStartPending(){
 		[ -n "$pendMembers" ] || pendMembers="$pendOwner"
 		pendMembers="${pendMembers//,/ }"
 		[ -n "${pendMembers// /}" ] || continue
+		pendInline=""
+		if [ "$pendRoutine" = magic-team.inline.routine.md ] ; then
+			[ -n "$pendOwner" ] || continue
+			pendInline=yes
+		fi
 		## ONE SESSION PER MEMBER UNLESS THE MACHINE IS FAST: a member that runs a session already gets another only while the median tool call is 5 s or
 		## less, or for an emergency item, or while the emergency flag is on. Otherwise the item waits in pending.
 		## URGENT IS AN ORDER, NOT A PASS (): an urgent item waits for the pace like any item and only goes first in the queue
@@ -2651,8 +2570,8 @@ AgentsToolsScheduleStartPending(){
 				[ -z "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_EMERGENCY "$pendNow" )" ] || pendMark=emergency
 				## BATCH INTO THE DUTY: an item whose start is its owner alone, and whose owner holds a live work-duty, is not started. The duty's input
 				## scan carries the board items its member owns, pending and running, and its idle Wait rereads that scan, so the duty works the item in its loop.
-				[ "$pendMark" = emergency ] || [ -n "$pendRestart" ] || ! AgentsToolsScheduleWorkDutyRecord "$pendOwner" > /dev/null || { AgentsToolsScheduleSkipSay "$pendName" batched-into-duty "start-pending: $pendName is not started by the schedule: its owner $pendOwner holds a live duty, which works it from its input scan" "$pendNow" ; continue ; }
-				[ "$pendMark" = emergency ] || for pendOne in $pendMembers ; do
+				[ -n "$pendInline" ] || [ "$pendMark" = emergency ] || [ -n "$pendRestart" ] || ! AgentsToolsScheduleWorkDutyRecord "$pendOwner" > /dev/null || { AgentsToolsScheduleSkipSay "$pendName" batched-into-duty "start-pending: $pendName is not started by the schedule: its owner $pendOwner holds a live duty, which works it from its input scan" "$pendNow" ; continue ; }
+				[ -n "$pendInline" ] || [ "$pendMark" = emergency ] || for pendOne in $pendMembers ; do
 					AgentsToolsScheduleMemberRuns "$pendOne" || continue
 					if [ -z "$pendFast" ] ; then
 						if MDAT_TOOL_PACE_MS=5000 AgentsToolsSchedulePaceText 2> /dev/null | LC_ALL=C grep -q 'a duty start is allowed' ; then pendFast=yes ; else pendFast=no ; fi
@@ -2661,9 +2580,14 @@ AgentsToolsScheduleStartPending(){
 				done
 			;;
 		esac
+		## AN INLINE ITEM WHOSE OWNER HOLDS NO LIVE DUTY WAITS IN PENDING: the duty step starts the duty of an owner of a pending item, and the next pass finds it live.
+		if [ -n "$pendInline" ] && ! AgentsToolsScheduleWorkDutyRecord "$pendOwner" > /dev/null ; then
+			printf 'start-pending: %s waits for the duty of %s: it is not live, and the duty start takes the owner of a pending item\n' "$pendName" "$pendOwner"
+			continue
+		fi
 		## THE SPAWN LIMIT HOLDS THE START, as it holds a dispatch of the coordinator: the item stays in pending, which is the queue, and no inquiry is filed for it.
 		type AgentsToolsSpawnLimitReached > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.include" || return 1
-		if pendLimit="$( AgentsToolsSpawnLimitReached )" ; then
+		if [ -z "$pendInline" ] && pendLimit="$( AgentsToolsSpawnLimitReached )" ; then
 			printf 'start-pending: held by the spawn limit, %s runs of %s allowed, nothing started\n' "${pendLimit%% *}" "${pendLimit#* }"
 			return 0
 		fi
@@ -2677,6 +2601,15 @@ AgentsToolsScheduleStartPending(){
 			printf 'start-pending: %s not moved to running, nothing started: %s\n' "$pendName" "$( printf '%s\n' "$pendOut" | LC_ALL=C grep -m 1 -E 'ERROR|REFUS' | LC_ALL=C cut -c1-300 )"
 			continue
 		}
+		## SMALL WORK: the receipt says it went to the duty, and the duty is woken to read it in its scan, with no session spawned.
+		if [ -n "$pendInline" ] ; then
+			type AgentsToolsWakeTouch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.include" || return 1
+			"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" --advance-to-running --team-member magic-coordinator "$pendName" --from-state:running --header:upsert:execution-receipt:"duty:$pendOwner:$( date -u +%Y-%m-%dT%H:%M:%SZ )" > /dev/null 2>&1 < /dev/null \
+				|| printf 'start-pending: %s is running, and its receipt could not be written\n' "$pendName"
+			AgentsToolsWakeTouch "$pendOwner" start-pending
+			printf 'start-pending: %s goes to the duty of %s, which is woken, and no session is started\n' "$pendName" "$pendOwner"
+			return 0
+		fi
 		## THE REQUEST THREAD RIDES ON THE ITEM, read here where the start is made, so a held or unapproved item says nothing. A header that names no thread, or an item from a Slack inbox item with no header, is said and the start goes on.
 		pendRequest=""
 		case "$pendAddress" in

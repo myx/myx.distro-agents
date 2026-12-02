@@ -332,6 +332,12 @@ case "$1" in
 				&& mv -f "$MMDAPP/.local/agents/pending-remind.last.$$" "$MMDAPP/.local/agents/pending-remind.last" \
 				&& echo "# $MDSC_CMD --intern-main-loop: $( tail -1 "$MMDAPP/.local/agents/pending-remind.last" )" >&2 \
 				|| { rm -f "$MMDAPP/.local/agents/pending-remind.last.$$" ; echo "# $MDSC_CMD --intern-main-loop: the pending-reply reminders could not run" >&2 ; }
+			## What a person wrote in the thread of a question after it closed, to magic-coordinator's inbox, from the kept rows of closed asks
+			## (AgentsTools.InternOpPendingReplyLate.include). Tooling only; a failure is logged and the iteration goes on.
+			local mainLoopLate=""
+			mainLoopLate="$( DistroAgentsTools --intern-op-pending-reply-late --context --intern-main-loop 2>/dev/null )" \
+				&& echo "# $MDSC_CMD --intern-main-loop: $mainLoopLate" >&2 \
+				|| echo "# $MDSC_CMD --intern-main-loop: the late-reply pass could not run" >&2
 			## The on-demand check of the health of the sessions, included here because the loop
 			## runs: the control thread of each session of this workspace that is not finished and
 			## has none alive is started, detached and never waited for

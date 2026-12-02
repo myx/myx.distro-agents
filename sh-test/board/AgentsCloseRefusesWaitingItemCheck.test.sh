@@ -93,21 +93,21 @@ printf -- '---\ntype: task\nowner: rig\ncondition: has the human-owner answered 
 printf -- '---\ntype: task\nowner: rig\n---\n\nrig item finished\n' | rigOwnerBoardPut review task-rig-ready.md
 
 echo "-- accept: an item whose condition stands is refused, and the condition is named --"
-rigOp "$rigTmp/a1" --accept-review --team-member magic-coordinator task-rig-waits --summary "good work"
+rigOp "$rigTmp/a1" --accept-review --team-member magic-coordinator task-rig-waits --summary "good work" --claim-checked "rig: the item was read"
 rigAssert "the accept is refused"                     "$( cat "$rigTmp/a1.rc" )" 1
 rigAssert "the item stays in review"                  "$( rigLoc task-rig-waits.md )" review
 rigAssert "the refusal names the condition"           "$( LC_ALL=C grep -c 'has the human-owner answered the rig question' "$rigTmp/a1" )" 1
 rigAssert "nothing was accepted"                      "$( LC_ALL=C grep -c 'verdict: accepted' "$rigData/board/review/task-rig-waits.md" )" 0
 
 echo "-- accept: an item with nothing outstanding still closes --"
-rigOp "$rigTmp/a2" --accept-review --team-member magic-coordinator task-rig-ready --summary "good work"
+rigOp "$rigTmp/a2" --accept-review --team-member magic-coordinator task-rig-ready --summary "good work" --claim-checked "rig: the item was read"
 rigAssert "the accept succeeds"                       "$( cat "$rigTmp/a2.rc" )" 0
 rigAssert "the item is processed"                     "$( rigLoc task-rig-ready.md )" processed
 
 echo "-- accept: an item in board-parked is refused, and being parked is said --"
 printf -- '---\ntype: task\nowner: rig\ncondition: has the rig release been cut?\n---\n\nrig item deferred\n' \
 	| rigOwnerBoardPut parked task-rig-deferred.md
-rigOp "$rigTmp/a3" --accept-review --team-member magic-coordinator task-rig-deferred
+rigOp "$rigTmp/a3" --accept-review --team-member magic-coordinator task-rig-deferred --claim-checked "rig: the item was read"
 rigAssert "the accept is refused"                     "$( cat "$rigTmp/a3.rc" )" 1
 rigAssert "the item stays parked"                     "$( rigLoc task-rig-deferred.md )" parked
 rigAssert "the refusal says it is parked"             "$( LC_ALL=C grep -c 'parked' "$rigTmp/a3" )" 1

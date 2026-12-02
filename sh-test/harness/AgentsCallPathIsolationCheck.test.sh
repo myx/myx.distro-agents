@@ -23,8 +23,9 @@ rigPresent="AgentsContext.include AgentsContext.UseAgentsTools.include"
 
 [ -f "$rigEntry" ] || { echo "⛔ ERROR: AgentsCallPathIsolationCheck: no front door at $rigEntry -- refusing to report a result" >&2 ; exit 1 ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsCallPathIsolationCheck )" || exit 1
-trap 'rm -rf -- "$rigTmp"' EXIT
+trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 
 ## The classifier: the call's verbatim sources, counted once each, with the total, the files past the cap, the absent ones the
 ## call did parse, and the present ones it did not. One awk process, no fork a file.

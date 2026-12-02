@@ -433,6 +433,10 @@ rigList(){
 		'harness/AgentsBashKillGuardCheck.test.sh|1|pkill -TERM -f rig-nothing-named-so|@text' \
 		'harness/AgentsBashKillGuardCheck.test.sh|1|pkill is a word here|@text' \
 		'harness/AgentsBashKillGuardCheck.test.sh|1|kill -0 99999999|@text' \
+		'config/AgentsTempNamesCheck.test.sh|1|kill -s TERM $$|@text' \
+		'config/AgentsTempNamesCheck.test.sh|1|kill -s INT $$|@text' \
+		'config/AgentsTempNamesCheck.test.sh|1|kill -s HUP $$|@text' \
+		'harness/AgentsBashCwdRefusalHintCheck.test.sh|1|pkill -TERM -f "$rigTmp"|the processes whose command names the unique rig folder of this check, read at that moment, so no kept number is signalled and no process outside the rig matches' \
 		'harness/AgentsBashKillGuardCheck.test.sh|1|# pkill nothing|@text' \
 		'harness/AgentsBashKillGuardCheck.test.sh|2|kill -TERM $rigSleep|@text' \
 		'harness/AgentsBashKillGuardCheck.test.sh|1|kill -0 $rigSleep|@text' \

@@ -14,6 +14,7 @@
 ##   9. AN ADDRESSEE THE SCHEDULE STARTS NO DUTY FOR IS SAID TO THE SENDER, the item filed where it was filed: a member on vacation is disabled in
 ##      this workspace (and the line names the tooling-requests address where the settings name one, and the warning-* way where not), a member that
 ##      is not standing runs no standing duty, a standing member with no flag is said nothing of, and magic-coordinator is told the member is not started.
+##      A member whose directory the lookup does not find is told the lookup failed, and nothing of a duty or a start.
 ##   8. A QUEUE REQUEST JOINS ONLY ONE OF ITS OWN TARGET: two update requests of one wording and two targets are two items, since the
 ##      librarian's queue takes one target an item, and a second request of the first's target still joins it.
 ## Every call goes through one `env -i` whose child refuses to run outside this rig's mktemp tree; no Slack, no mail.
@@ -59,7 +60,7 @@ rigTile(){ ## file -- the hash of the item's bytes, so an unchanged item is told
 }
 rigOp(){ ## args... -- stdout and stderr in out, rc in rigRc
 	rigRc=0
-	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigTmp/ws" \
+	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigTmp/ws" ${rigEnvFile:+BASH_ENV="$rigEnvFile"} \
 		MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SPAWN_AGENT="${rigAgent:-rig-member}" \
 		MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_WAIT_REMIND=off \
@@ -171,6 +172,17 @@ rigFile "rig standing addressee" "A finding for a standing member." > "$rigTmp/s
 rigOp --upsert-inbox-inquiry keeper-stand inquiry-20261116T1203Z-rig-standing.md --from-file "$rigTmp/stand.md"
 rigAssert "STANDING: the call succeeds and the item is filed in that member's own inbox" "$rigRc:$( rigInOf keeper-stand inquiry-20261116T1203Z-rig-standing.md ):$( rigHolds "$rigData/inboxes/keeper-stand/incoming/inquiry-20261116T1203Z-rig-standing.md" 'A finding for a standing member.' )" "0:yes:yes"
 rigAssert "a standing member with no flag gets no such line: nothing about a duty, a vacation or a start" "$( rigSaid x 'runs no standing duty' ):$( rigSaid x 'is disabled in this workspace' ):$( rigSaid x 'is not started' )" "0:0:0"
+## A member's directory is found when the write is gated, and not found when the notice looks again: the lookup is stood in for by one that fails for the caller of the notice only.
+mkdir -p "$rigSkills/keeper-lookup"
+printf 'rig\n' > "$rigSkills/keeper-lookup/keeper-lookup.armed.md"
+printf '%s\n' 'AgentsToolsTeamMemberDirectory(){ case "${BASH_SOURCE[1]:-}" in *AgentsTools.OpUpsertInboxInquiry.include) return 1 ;; esac ; [ -d "$MDAT_SKILLSET_ROOT/$1" ] || return 1 ; printf "%s\n" "$MDAT_SKILLSET_ROOT/$1" ; }' > "$rigTmp/lookup-stub.sh"
+rigFile "rig addressee whose directory is not found" "A finding for a member whose directory the lookup does not return." > "$rigTmp/lookup.md"
+rigEnvFile="$rigTmp/lookup-stub.sh"
+rigOp --upsert-inbox-inquiry keeper-lookup inquiry-20261116T1206Z-rig-lookup.md --from-file "$rigTmp/lookup.md"
+rigEnvFile=""
+rigAssert "LOOKUP FAILED: the call succeeds and the item is filed in that member's own inbox" "$rigRc:$( rigInOf keeper-lookup inquiry-20261116T1206Z-rig-lookup.md )" "0:yes"
+rigAssert "the line says the lookup failed, and that it is not known whether the schedule starts the member" "$( rigSaid x 'the directory of keeper-lookup could not be found, so it is not known whether the schedule starts it' )" 1
+rigAssert "it states no fact about the member: no standing duty, no vacation, no start" "$( rigSaid x 'runs no standing duty' ):$( rigSaid x 'is disabled in this workspace' ):$( rigSaid x 'is not started' )" "0:0:0"
 rigAgent=magic-coordinator
 rigCoFile "rig coordinator to a partner" > "$rigTmp/co-par.md"
 rigOp --upsert-inbox-inquiry partner-rig inquiry-20261116T1204Z-rig-co-partner.md --from-file "$rigTmp/co-par.md"

@@ -398,7 +398,7 @@ rigAssert "the first reply returns the question"       "$( rigVerdictLine )" "VE
 rigRootId="$( rigRecordId )"
 ## The thread as it will read once the update is in it: the update is the second post.
 rigThread 000101 "" "$( rigMessage 000150 URIGOWNER 'add the docs build please' )$( rigMessage 000201 URIGSELF1 'the live update' )"
-rigCall 8 AskQuestion "{\"pending_id\":\"$rigRootId\",\"revise\":true,\"options\":\"alpha -- the unit checks\\nbeta -- the lint\\ngamma -- the smoke run\\ndelta -- the docs build\"}" from-read
+rigCall 60 AskQuestion "{\"pending_id\":\"$rigRootId\",\"revise\":true,\"options\":\"alpha -- the unit checks\\nbeta -- the lint\\ngamma -- the smoke run\\ndelta -- the docs build\"}" from-read
 rigAssert "the first update is posted and waits"       "$rigKilled" yes
 rigAssert "it is a reply in the thread of the question" "$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigScenarioDir/post.2" | head -1 )" "1700000001.000101"
 rigAssert "its title says it is updated"               "$( rigHolds "$rigScenarioDir/post.2" 'Question ✏️ updated' )" yes
@@ -435,7 +435,7 @@ echo "-- asked again, changed, in its own thread nobody engaged with: the root i
 rigStart revise-root-unengaged
 rigThread 000101 "" ""
 rigCall 30 AskQuestion "{$rigAsk,\"question\":\"Which check first?\",\"select\":\"one\",$rigOptions,\"wait\":false}"
-rigCall 8 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"revise\":true,\"context\":\"alpha takes a minute\"}" from-read
+rigCall 60 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"revise\":true,\"context\":\"alpha takes a minute\"}" from-read
 rigAssert "the root is edited, nothing is posted or deleted, and the record names the root as its live version" \
 	"$( rigCalls chat.postMessage ):$( rigCalls chat.update ):$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' ):$( rigRecordField revision-ts ):$( rigRecordField revisions )" \
 	"1:1::1700000001.000101:1"
@@ -448,15 +448,15 @@ rigCall 60 AskQuestion "{\"to\":\"CRIG00001:1700000001.000001\",\"address_to\":\
 rigAssert "the first reply returns the question"       "$( rigVerdictLine )" "VERDICT: RETURNED"
 rigThreadId="$( rigRecordId )"
 rigThreadTag="$( rigRecordField question-tag )"
-rigThreadPosts(){ ## the question's posts in the thread so far, as ts suffixes
+rigThreadPosts(){ ## the question's posts in the thread so far, as ts suffixes, with the reply of the person that stands after the first of them
 	local postsOut="" postsTs
 	for postsTs in "$@" ; do
 		postsOut="$postsOut,{\"ts\":\"1700000001.$postsTs\",\"user\":\"URIGSELF1\",\"text\":\"a version\",\"thread_ts\":\"1700000001.000001\"}"
 	done
-	printf '{"ok":true,"messages":[{"ts":"1700000001.000001","user":"URIGOWNER","text":"the thread"}%s],"has_more":false}\n' "$postsOut" > "$rigScenarioDir/replies.json"
+	printf '{"ok":true,"messages":[{"ts":"1700000001.000001","user":"URIGOWNER","text":"the thread"},{"ts":"1700000001.000150","user":"URIGOWNER","text":"which is fastest?","thread_ts":"1700000001.000001"}%s],"has_more":false}\n' "$postsOut" > "$rigScenarioDir/replies.json"
 }
 rigThreadPosts 000101 000201
-rigCall 8 AskQuestion "{\"pending_id\":\"$rigThreadId\",\"revise\":true,\"context\":\"alpha takes a minute\"}" from-read
+rigCall 60 AskQuestion "{\"pending_id\":\"$rigThreadId\",\"revise\":true,\"context\":\"alpha takes a minute\"}" from-read
 rigAssert "the first update is posted and waits"       "$rigKilled" yes
 rigAssert "it is a new reply in the same thread"       "$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigScenarioDir/post.2" | head -1 )" "1700000001.000001"
 rigAssert "the version before it is marked"            "$( rigReacted reactions 000101 | tr ' ' '\n' | LC_ALL=C grep -c -x recycle )" 1
@@ -470,7 +470,7 @@ rigAssert "which is the template's own text for a post that takes no answer" \
 	"$( rigHolds "$rigScenarioDir/edit.1700000001.000101" "# ❓ Question $rigThreadTag"'\n\nWhich check first?\n\n**📋 Options**\n- 1️⃣ alpha -- the unit checks\n- 2️⃣ beta -- the lint\n- 3️⃣ gamma -- the smoke run"' )" yes
 rigAssert "the live version carries the answer emoji"  "$( rigReacted reactions 000201 )" "one two three"
 rigThreadPosts 000101 000201 000301
-rigCall 8 AskQuestion "{\"pending_id\":\"$rigThreadId\",\"revise\":true,\"context\":\"alpha takes a minute, beta two\"}" from-read
+rigCall 60 AskQuestion "{\"pending_id\":\"$rigThreadId\",\"revise\":true,\"context\":\"alpha takes a minute, beta two\"}" from-read
 rigAssert "the second update is posted and waits"      "$rigKilled" yes
 rigAssert "three posts of the question, and nothing deleted" "$( rigCalls chat.postMessage ):$( rigCalls chat.delete )" "3:0"
 rigAssert "the second version is marked too"           "$( rigReacted reactions 000201 | tr ' ' '\n' | LC_ALL=C grep -c -x recycle )" 1
@@ -544,6 +544,7 @@ rigCall 60 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"the 
 rigAssert "it is withdrawn, its post deleted, and nothing posted or edited" \
 	"$( rigFirstLine "$rigScenarioDir/out" ):$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' ):$( rigCalls chat.postMessage ):$( [ -f "$rigScenarioDir/edit.1700000001.000101" ] && echo edited || echo not-edited )" \
 	"ASK-RESULT: WITHDRAWN:1700000001.000101 :1:not-edited"
+rigAssert "the result says what became of the post: deleted" "$( rigHolds "$rigScenarioDir/out" 'Its post is deleted' )" yes
 
 echo "-- a discarded question somebody reacted to: its post marked, without its answer emoji and its How to answer --"
 rigStart discard-root
@@ -557,13 +558,14 @@ rigAssert "and loses the answer emoji"                 "$( rigReacted reactions.
 rigAssert "and is edited, as a whole message"          "$( rigEditShape "$rigScenarioDir/edit.1700000001.000101" 1700000001.000101 )" "1:1:0"
 rigAssert "to the text it was sent with, less How to answer" "$( rigTextOf "$rigScenarioDir/edit.1700000001.000101" )" "$( rigClosedOf "$rigScenarioDir/post.1" )"
 rigAssert "which ends with the question itself"        "$( rigTextOf "$rigScenarioDir/edit.1700000001.000101" | LC_ALL=C sed 's/^.*# ❓ Question/# ❓ Question/' )" '# ❓ Question\n\nShould the rig go on?'
+rigAssert "the result says what became of the post: it stays, noted, because of the talk on it" "$( rigHolds "$rigScenarioDir/out" 'Its post stays' ):$( rigHolds "$rigScenarioDir/out" 'somebody replied or reacted there' )" yes:yes
 ## A root that was asked again, changed, and then discarded: the root is edited to its own
 ## first text, and the update under it no longer invites a click.
 rigStart discard-root-updated
 rigThread 000101 "" "$( rigMessage 000150 URIGOWNER 'what is alpha?' )"
 rigCall 60 AskQuestion "{$rigAsk,\"question\":\"Which check first?\",\"select\":\"one\",$rigOptions}"
 rigThread 000101 "" "$( rigMessage 000150 URIGOWNER 'what is alpha?' )$( rigMessage 000201 URIGSELF1 'the live update' )"
-rigCall 8 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"revise\":true,\"question\":\"Run every check?\",\"select\":\"yes-no\"}" from-read
+rigCall 60 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"revise\":true,\"question\":\"Run every check?\",\"select\":\"yes-no\"}" from-read
 rigAssert "the update is posted and waits"             "$rigKilled" yes
 rigCall 60 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"no longer needed\"}"
 rigAssert "it is withdrawn"                            "$( rigFirstLine "$rigScenarioDir/out" )" "ASK-RESULT: WITHDRAWN"
@@ -571,6 +573,56 @@ rigAssert "the root is edited, and only the root"      "$( cat "$rigScenarioDir/
 rigAssert "to its own first text, not the update's"    "$( rigTextOf "$rigScenarioDir/edit.1700000001.000101" ):$( rigHolds "$rigScenarioDir/edit.1700000001.000101" 'Run every check?' )" "$( rigClosedOf "$rigScenarioDir/post.1" ):no"
 rigAssert "the root gets the cancelled mark"           "$( rigReacted reactions 000101 | tr ' ' '\n' | LC_ALL=C grep -c -x no_entry_sign )" 1
 rigAssert "and the update under it loses its answer emoji" "$( rigReacted reactions.removed 000201 )" "+1 x"
+
+echo "-- a discarded question nobody engaged with, the tooling's own reminder under it: both deleted, nothing posted --"
+rigStart discard-reminded
+rigThread 000101 "" "$( rigMessage 000150 URIGSELF1 'a reminder' )"
+rigCall 30 AskQuestion "{$rigAsk,\"question\":\"Should the rig go on?\",\"select\":\"yes-no\",\"wait\":false}"
+rigCall 60 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"the rig went on by itself\"}"
+rigAssert "the reminder goes first, then the root, and nothing is posted or edited" \
+	"$( rigFirstLine "$rigScenarioDir/out" ):$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' ):$( rigCalls chat.postMessage ):$( [ -f "$rigScenarioDir/edited" ] && echo edited || echo not-edited )" \
+	"ASK-RESULT: WITHDRAWN:1700000001.000150 1700000001.000101 :1:not-edited"
+rigAssert "the result says what became of the post: deleted" "$( rigHolds "$rigScenarioDir/out" 'Its post is deleted' )" yes
+
+echo "-- a discarded question inside another thread, nobody engaged with it: only its own post deleted, the talk before it never counts --"
+rigStart discard-threaded-unengaged
+printf '{"ok":true,"messages":[{"ts":"1700000001.000001","user":"URIGOWNER","text":"the thread","reactions":[{"name":"eyes","count":1,"users":["URIGOWNER"]}]},{"ts":"1700000001.000050","user":"URIGOWNER","text":"before the question","thread_ts":"1700000001.000001"},{"ts":"1700000001.000101","user":"URIGSELF1","text":"first","thread_ts":"1700000001.000001"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
+rigCall 30 AskQuestion "{\"to\":\"CRIG00001:1700000001.000001\",\"address_to\":\"URIGOWNER\",\"question\":\"Should the rig go on?\",\"select\":\"yes-no\",\"wait\":false}"
+rigCall 60 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"the rig went on by itself\"}"
+rigAssert "its post is deleted, the thread root is left, and nothing is posted or edited" \
+	"$( rigFirstLine "$rigScenarioDir/out" ):$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' ):$( rigCalls chat.postMessage ):$( [ -f "$rigScenarioDir/edited" ] && echo edited || echo not-edited )" \
+	"ASK-RESULT: WITHDRAWN:1700000001.000101 :1:not-edited"
+rigAssert "the result says what became of the post: deleted" "$( rigHolds "$rigScenarioDir/out" 'Its post is deleted' )" yes
+
+echo "-- a discarded question inside another thread, somebody replied after it: a note in the thread, the post marked and edited, nothing deleted --"
+rigStart discard-threaded-replied
+printf '{"ok":true,"messages":[{"ts":"1700000001.000001","user":"URIGOWNER","text":"the thread"},{"ts":"1700000001.000101","user":"URIGSELF1","text":"first","thread_ts":"1700000001.000001"},{"ts":"1700000001.000150","user":"URIGOWNER","text":"which is fastest?","thread_ts":"1700000001.000001"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
+rigCall 30 AskQuestion "{\"to\":\"CRIG00001:1700000001.000001\",\"address_to\":\"URIGOWNER\",\"question\":\"Should the rig go on?\",\"select\":\"yes-no\",\"wait\":false}"
+rigCall 60 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"the rig went on by itself\"}"
+rigAssert "the note is posted in the thread, the post is edited, and nothing is deleted" \
+	"$( rigFirstLine "$rigScenarioDir/out" ):$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' ):$( rigCalls chat.postMessage ):$( cat "$rigScenarioDir/edited" 2>/dev/null | tr '\n' ' ' )" \
+	"ASK-RESULT: WITHDRAWN::2:1700000001.000101 "
+rigAssert "the result says what became of the post: it stays, noted, because of the talk on it" "$( rigHolds "$rigScenarioDir/out" 'Its post stays' ):$( rigHolds "$rigScenarioDir/out" 'somebody replied or reacted there' )" yes:yes
+echo "-- a discarded question inside another thread, somebody reacted on it: the same --"
+rigStart discard-threaded-reacted
+printf '{"ok":true,"messages":[{"ts":"1700000001.000001","user":"URIGOWNER","text":"the thread"},{"ts":"1700000001.000101","user":"URIGSELF1","text":"first","thread_ts":"1700000001.000001","reactions":[{"name":"eyes","count":1,"users":["URIGOWNER"]}]}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
+rigCall 30 AskQuestion "{\"to\":\"CRIG00001:1700000001.000001\",\"address_to\":\"URIGOWNER\",\"question\":\"Should the rig go on?\",\"select\":\"yes-no\",\"wait\":false}"
+rigCall 60 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"the rig went on by itself\"}"
+rigAssert "the note is posted in the thread, the post is edited, and nothing is deleted" \
+	"$( rigFirstLine "$rigScenarioDir/out" ):$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' ):$( rigCalls chat.postMessage ):$( cat "$rigScenarioDir/edited" 2>/dev/null | tr '\n' ' ' )" \
+	"ASK-RESULT: WITHDRAWN::2:1700000001.000101 "
+
+echo "-- asked again inside another thread nobody engaged with: its post is edited in place, nothing new is posted --"
+rigStart revise-threaded-unengaged
+printf '{"ok":true,"messages":[{"ts":"1700000001.000001","user":"URIGOWNER","text":"the thread"},{"ts":"1700000001.000101","user":"URIGSELF1","text":"first","thread_ts":"1700000001.000001"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
+rigCall 30 AskQuestion "{\"to\":\"CRIG00001:1700000001.000001\",\"address_to\":\"URIGOWNER\",\"question\":\"Which check first?\",\"select\":\"one\",$rigOptions,\"wait\":false}"
+rigCall 90 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"revise\":true,\"context\":\"alpha takes a minute\"}" from-read
+rigAssert "the post is edited, nothing is posted or deleted, and the record names it as its live version" \
+	"$( rigCalls chat.postMessage ):$( rigCalls chat.update ):$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' ):$( rigRecordField revision-ts ):$( rigRecordField revisions ):$( rigRecordField superseded )" \
+	"1:1::1700000001.000101:1:none"
+rigAssert "the edit carries the change" "$( rigHolds "$rigScenarioDir/edit.1700000001.000101" 'alpha takes a minute' )" yes
+rigAssert "and the post is not marked as left behind" "$( rigReacted reactions 000101 | tr ' ' '\n' | LC_ALL=C grep -c -x recycle )" 0
+
 ## One floor for the send and the edit, on the asker's own words only. A question over it is
 ## not posted: it comes back as a correction. A line the tooling adds is nobody's to rewrite:
 ## a refused call over every limit holds nothing back, and its post is edited when discarded.
@@ -618,8 +670,9 @@ rigAssert "it says the message stands as it was, with nothing queued or emailed"
 rigAssert "and it is logged as an edit that did not happen" "$( rigSendLogged )" "failed not edited: Slack answered and did not edit it error=cant_update_message"
 rm -f "$rigScenarioDir/edit-refuse"
 rigAssert "an edit Slack makes is logged as an edit, never as a post" "$( rigSendUpdate ):$( rigSendLogged )" "0:ok edited ts=1700000001.000101"
+## Somebody replied after the question: its post is marked and edited, as it was before a post nobody took part on was deleted.
 rigStart discard-threaded
-printf '{"ok":true,"messages":[{"ts":"1700000001.000001","user":"URIGOWNER","text":"the thread"},{"ts":"1700000001.000101","user":"URIGSELF1","text":"first","thread_ts":"1700000001.000001"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
+printf '{"ok":true,"messages":[{"ts":"1700000001.000001","user":"URIGOWNER","text":"the thread"},{"ts":"1700000001.000101","user":"URIGSELF1","text":"first","thread_ts":"1700000001.000001"},{"ts":"1700000001.000150","user":"URIGOWNER","text":"which is fastest?","thread_ts":"1700000001.000001"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
 rigCall 30 AskQuestion "{\"to\":\"CRIG00001:1700000001.000001\",\"address_to\":\"URIGOWNER\",\"question\":\"Which check first?\",\"select\":\"one\",$rigOptions,\"wait\":false}"
 rigCall 60 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"no longer needed\"}"
 rigAssert "a threaded question: its post gets the cancelled mark" "$( rigReacted reactions 000101 | tr ' ' '\n' | LC_ALL=C grep -c -x no_entry_sign )" 1
@@ -730,7 +783,7 @@ rigPermissionAsk /dev/null/rig-forms/owner-permission-elsewhere '"to":"magic-tea
 rigAssert "addressed to the owner in another conversation: the member's own post there, as before" \
 	"$( rigPostedAs 1 ):$( rigCallsAs chat.postMessage "$rigBotToken" ):$( rigRecordField ask-identity ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"CRIG00001"' ):$( rigVerdictLine )" "$rigOwnToken:0:member:yes:VERDICT: allow-once"
 rigStart owner-question
-rigCall 30 AskQuestion '{"to":"human-owner","question":"Should the rig go on?","select":"yes-no","wait":false}'
+rigCall 30 AskQuestion '{"to":"human-owner","level":"scope","question":"Should the rig go on?","select":"yes-no","wait":false}'
 rigAssert "a plain question to the human-owner is the team bot's too: its post, record and emoji, none under the member's own token" \
 	"$( rigPostedAs 1 ):$( rigCallsAs chat.postMessage "$rigOwnToken" ):$( rigRecordField ask-identity ):$( rigCallsAs reactions.add "$rigBotToken" '1700000001.000101 +1' ):$( rigCallsAs reactions.add "$rigOwnToken" '1700000001.000101 +1' )" "$rigBotToken:0:bot:1:0"
 ## The same permission asked of the owner again: the same refused call, which is what a

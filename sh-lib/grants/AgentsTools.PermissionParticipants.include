@@ -124,12 +124,12 @@ AgentsToolsPermissionSessionRunning(){ ## session id (a spawn's own, or the cowo
 	runCow="$( AgentsToolsPermissionShareStore "${1:-}" )"
 	[ -n "$runCow" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	type AgentsToolsSpawnedRegistryFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-	## The registry as it stands (AgentsToolsSpawnedRegistryFile), measured for this session's rows: this
+	type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || return 1
+	## The registry as it stands (AgentsToolsSpawnedRegistryFileInto), measured for this session's rows: this
 	## runs on each ask routed, so it never rebuilds the registry from every record itself. The measure is
 	## the render's own (AgentsToolsRegistryMeasureRows): one process list, live is never stored.
 	local runRegistry measuredRows="" measuredDated="" measuredAny="false" runRecord=""
-	runRegistry="$( AgentsToolsSpawnedRegistryFile )"
+	AgentsToolsSpawnedRegistryFileInto runRegistry
 	[ -n "$runRegistry" ] || return 0
 	AgentsToolsRegistryMeasureRows "$runRegistry" "" "$runCow"
 	## An agent-less parent runs no member: its owner is not running there by it.

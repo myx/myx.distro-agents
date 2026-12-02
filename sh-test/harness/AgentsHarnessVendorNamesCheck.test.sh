@@ -27,7 +27,7 @@ rigCode(){ ## file -- its lines that are no comment
 }
 
 echo "-- 1. the harness serves no call under the vendor's ask name --"
-( cd "$rigTmp/ws" && printf '{"to":"human-owner","question":"x","wait":false}' | env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID \
+( cd "$rigTmp/ws" && printf '{"to":"human-owner","level":"scope","question":"x","wait":false}' | env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID \
 	MMDAPP="$rigTmp/ws" MDAT_SPAWN_AGENT=magic-tester MDAT_WORKSPACE_MODE=team-rig bash "$rigHarness" --intern-tool AskUserQuestion ) > "$rigTmp/out" 2> "$rigTmp/err"
 rigAssert "the call is an unknown tool" "$( LC_ALL=C grep -c -F 'ERROR: unknown tool: AskUserQuestion' "$rigTmp/out" || : )" "1"
 rigAssert "...and nothing was asked: no ask result, no pending record" "$( LC_ALL=C grep -c -E '^ASK-RESULT' "$rigTmp/out" || : ):$( ls "$rigTmp/ws/.local/agents/pending" 2> /dev/null | wc -l | tr -d ' ' )" "0:0"

@@ -19,9 +19,10 @@ rigPackage="$rigOrigin/myx/myx.distro-agents"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -d "$rigPackage/sh-lib" ] || rigRefuse "no package at the origin: $rigPackage"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRoutineExecutorsParseCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'rm -rf -- "$rigTmp"' EXIT
+trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigHome="$rigTmp/home" rigMembers="$rigTmp/members" rigRoutines="$rigTmp/routines"
 mkdir -p "$rigWs/.local" "$rigHome" "$rigMembers" "$rigRoutines"
 [ "$rigWs" != "${MMDAPP%/}" ] || rigRefuse "the rig workspace is the real one"

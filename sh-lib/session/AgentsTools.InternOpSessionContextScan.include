@@ -571,6 +571,70 @@ case "$1" in
 		fi
 		local AGENTS_BOARD_TYPE_TABLE_CACHE="$boardTypeTable" AGENTS_BOARD_LIVE_HOLDERS_CACHE="$boardLiveHolders"
 		export AGENTS_BOARD_TYPE_TABLE_CACHE AGENTS_BOARD_LIVE_HOLDERS_CACHE
+		## THE RUN STATE OF A BLOCKED OR PARKED ITEM THAT NAMES A RUN IN ITS blocked-on, a line a run: one pass over those items, one over the table of sessions, and for an ended run the state of its dispatch item as its review word.
+		local blockRunFiles=() blockRunText="" blockRunRows="" blockRunItem blockRunToken blockRunLive blockRunState blockRunStatus blockRunExit blockRunSpawn blockRunReview blockRunRecord blockRunLine blockRunDispatch blockRunBy blockRunPath
+		for (( mi = 0 ; mi < ${#matchedFiles[@]} ; mi++ )) ; do
+			case "${matchedStates[$mi]}" in blocked|parked) blockRunFiles+=( "${matchedFiles[$mi]}" ) ;; esac
+		done
+		[ ${#blockRunFiles[@]} -eq 0 ] || blockRunRows="$( LC_ALL=C awk '
+			FNR == 1 { fenceCount = 0 ; }
+			$0 == "---" { fenceCount++ ; next ; }
+			fenceCount != 1 { next ; }
+			index( $0, "blocked-on: " ) == 1 && ! ( FILENAME in onSeen ) {
+				onSeen[FILENAME] = 1 ; onWords = substr( $0, 13 ) ; gsub( /[^A-Za-z0-9._-]+/, " ", onWords ) ;
+				partCount = split( FILENAME, onPart, "/" ) ; printf "%s/%s\t%s\n", onPart[partCount - 1], onPart[partCount], onWords ;
+			}' "${blockRunFiles[@]}" )"
+		if [ -n "$blockRunRows" ] ; then
+			type AgentsToolsRegistryRenderSpawnedSessionsKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
+			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+			while IFS=$'\t' read -r blockRunItem blockRunToken blockRunLive blockRunState blockRunStatus blockRunExit blockRunSpawn ; do
+				[ -n "$blockRunItem" ] || continue
+				if [ "$blockRunLive" = live ] ; then
+					blockRunText="$blockRunText$blockRunItem"$'\t'"blocked-on run state: $blockRunToken live ($blockRunState)"$'\n'
+					continue
+				fi
+				blockRunReview="none (no dispatch item)" ; blockRunDispatch="" ; blockRunBy="" ; blockRunRecord=""
+				AgentsSessionRunRecordInto blockRunRecord "$blockRunSpawn" || blockRunRecord=""
+				if [ -n "$blockRunRecord" ] ; then
+					while IFS= read -r blockRunLine ; do
+						case "$blockRunLine" in 'spawns: '*) blockRunDispatch="${blockRunLine#*: }" ; break ;; 'spawned-by: '*) blockRunBy="${blockRunLine#*: }" ;; '# '*) break ;; esac
+					done < "$blockRunRecord"
+				fi
+				blockRunDispatch="${blockRunDispatch:-$blockRunBy}" ; blockRunDispatch="${blockRunDispatch%%,*}" ; blockRunDispatch="${blockRunDispatch%% *}"
+				if [ -n "$blockRunDispatch" ] && AgentsToolsBoardItemInto blockRunPath "$blockRunDispatch" ; then
+					blockRunReview="${blockRunPath%/*}" ; blockRunReview="${blockRunReview##*/}"
+					case "$blockRunReview" in
+						processed) blockRunReview=accepted ;;
+						review) blockRunReview="in review" ;;
+						archived|retained) blockRunReview=closed ;;
+						running)
+							blockRunReview="none (item running)"
+							while IFS= read -r blockRunLine ; do
+								case "$blockRunLine" in *" verdict: returned"*) blockRunReview=returned ;; *" verdict: "*) blockRunReview="none (item running)" ;; esac
+							done < "$blockRunPath"
+						;;
+						*) blockRunReview="none (item in $blockRunReview)" ;;
+					esac
+				fi
+				blockRunText="$blockRunText$blockRunItem"$'\t'"blocked-on run state: $blockRunToken ended ($blockRunState: $blockRunStatus, exit $blockRunExit), review $blockRunReview"$'\n'
+			done <<< "$( printf '%s\n@@blocked\n%s\n' "$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2> /dev/null )" "$blockRunRows" | LC_ALL=C awk '
+				$0 == "@@blocked" { onRows = 1 ; next ; }
+				! onRows && NF == 13 && $1 != "columns:" && $12 ~ /^(running|gone|remote|unknown)$/ { runBySpawn[$8] = $0 ; runBySession[$2] = $0 ; next ; }
+				! onRows || NF == 0 { next ; }
+				{
+					split( $0, onField, "\t" ) ; wordCount = split( onField[2], onWord, " " ) ;
+					for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) {
+						if ( onWord[wordAt] in runBySpawn ) { runRow = runBySpawn[onWord[wordAt]] ; }
+						else if ( onWord[wordAt] in runBySession ) { runRow = runBySession[onWord[wordAt]] ; }
+						else { continue ; }
+						if ( ( onField[1] SUBSEP runRow ) in rowShown ) { continue ; }
+						rowShown[onField[1] SUBSEP runRow] = 1 ;
+						split( runRow, runField, " " ) ;
+						printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", onField[1], onWord[wordAt], ( runField[12] == "running" || runField[13] == "waiting" ) ? "live" : "ended", runField[13], runField[6], runField[7], runField[8] ;
+					}
+				}' )"
+		fi
 		mi=0
 		while [ "$mi" -lt "${#matchedFiles[@]}" ] ; do
 			f="${matchedFiles[$mi]}"
@@ -615,6 +679,12 @@ case "$1" in
 			else
 				LC_ALL=C awk -v title=1 -v cap="${MDAT_SCAN_HEADER_CAP:-0}" -v headers="$headersJoined" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$f"
 			fi
+			## The run each blocked-on of a blocked or parked item names: one line a run, read above.
+			if [ -n "$blockRunText" ] ; then
+				while IFS=$'\t' read -r blockRunItem blockRunLine ; do
+					case "$blockRunItem" in "$state/$base") printf '%s\n' "$blockRunLine" ;; esac
+				done <<< "$blockRunText"
+			fi
 			## The routine that runs the item's next iteration (AgentsTools.BoardItemHandler.include): its handler-routine, else the default of its type in the
 			## table of magic-team.advance.routine. A flagged item runs nothing. Printed only where the table can be read and the item has a type.
 			if [ "$boardNoHandlerLine" != "true" ] ; then
@@ -633,7 +703,7 @@ case "$1" in
 				type AgentsToolsBoardItemHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
 				boardHeldRows="$( AgentsToolsBoardItemHolders "$f" 2> /dev/null )" || :
 				if [ -n "$boardHeldRows" ] ; then
-					printf 'held (by %s)\n' "$( printf '%s' "$boardHeldRows" | LC_ALL=C awk -F'\t' '{ printf "%s%s (%s)", sep, $1, $2 ; sep = ", " ; }' )"
+					printf 'held (by %s)\n' "$( printf '%s' "$boardHeldRows" | LC_ALL=C awk -F'\t' '{ printf "%s%s (%s)", listSep, $1, $2 ; listSep = ", " ; }' )"
 				fi
 				[ -z "$boardTokenRows" ] || AgentsSessionTokensRollupText "$( AgentsSessionTokensRollupRowOf "$boardTokenRows" "$base" )" tokens-total
 			fi

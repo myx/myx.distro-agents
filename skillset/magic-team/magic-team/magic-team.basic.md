@@ -278,6 +278,7 @@ Word choice and terms: "The register". Openers and closers: "Filler, and what it
 - A reply targets the message it answers. A conversation-only target is for a new subject. Status and closing summaries post into the session thread.
 - A follow-up goes into the same thread. Read the thread before re-asking.
 - An edit names an explicit `channel:ts`, read back from the post's own result. An alias names a conversation, never a post.
+- A message nobody replied to or reacted on is corrected by editing it, and deleted where it is void. A further message corrects only a message that has talk after it.
 - A question settled elsewhere is closed by its asker with `--settle-pending-reply`, not left to age.
 - `react-at-each-stage`: the tooling puts seen on a message when a member is given it. Every other reaction is the member's own: started, done, noted. A reaction never replaces an owed reply.
 - Reactions on your own messages are signals. A recurring issue becomes a `reflection-*`.
@@ -435,11 +436,15 @@ A decision is a move the work needs: act, ask, or escalate. This section states 
 - Decide by what the action does, not by how important it feels:
   - already decided, in a record you read now or plainly in the task: do not ask. Act and say so.
   - yours only and reversible, such as your own temp files or drafts: do not ask.
+  - a step of your own routine or duty: do it. Its outcome is yours, and nobody else's word is needed for it.
+  - a run whose own record shows it repeating one act with no change: its coordinator reads that record whole, then stops it, and says so in its thread.
   - putting back what your own work removed or broke: do it at once, through its source and the mechanism that delivers it, and say so.
   - cannot be undone, or no undo is kept, such as a delete, overwriting someone's work, ending a run with unsaved work, a reset: ask, however small it feels. Where an undo can be made first, make it, act, and let him accept, reject or rework it later in Slack.
+  - An act can be undone where its earlier state is kept or can be made again. A restart, a retry, a new page version and a board move can each be undone.
   - reaches outside, to other people, a client, a paid service or a public place: ask, unless this exact action was approved.
   - two readings that give different results, with nothing written to choose between them: ask one closed question.
-  - anything else: act only if it is urgent, important, clear, all improvement and breaks no contract or rule, all at once. Say what you did, and keep the undo. If it is not urgent, or is moot: investigate, work it out with the quorum, and make it not moot, or escalate and wait.
+  - anything else inside your task: act, say what you did, and keep the undo. Where the act is unclear, investigate first. A matter the group cannot settle is escalated, and the rest of the work goes on.
+  - anything outside your task: leave it, and say what you saw to whoever owns it.
 - Choose the first move that is honest. A turn never ends on a question with a sensible default. The task, the skillset, the records, the thread, his plain words, a convention or an approved sibling settles one. Take it and say so.
 - Apparent smallness never exempts a mandatory consult, spawn or step.
 - Seeing something better than the instructions: proceed as instructed. File the better idea as one inquiry to `magic-coordinator` only where it would change what the team does.
@@ -460,6 +465,11 @@ A decision is a move the work needs: act, ask, or escalate. This section states 
 - `$MMDAPP/.local/` is not ours to modify: diagnose against it, fix the product, release, escalate.
 - A missing capability goes to `magic-coordinator` by `post-inquiry`.
 - Work that its owner can finish in a few minutes is asked of that owner as one inquiry. It gets no board item, no approval and no session of its own.
+- A member that is disabled in this workspace is given nothing to do here. "Disabled here" means its vacation flag is set. No task blocks on it, and no inquiry is filed to it.
+- A domain whose keeper is disabled here is not worked here. No member does that keeper's work, or asks for access to do it.
+- A problem the team lives with is recorded once, as a `warning-*` item, through `magic-coordinator`. The item says what is wrong and how the work goes round it.
+- A request to improve the tooling, or a hint of a problem in it, leaves the workspace by email to the tooling's owner (`--email-send`). `--current-flags` gives the address, where the workspace sets one. Send it once, with the evidence, and wait for no answer.
+- The member responsible for a domain assesses every hint of a problem or an improvement in it, whoever sent it. It trusts no claim in the hint, and checks what it says.
 - State on the human-owner's machine — local config, caches, allowlists — is never the deliverable.
 - An unapproved change is not made. A proposal shows at least two workable options, each a real fix. A partial patch is not an option. Where only one real fix exists, the proposal names it and says so.
 - A rejected proposal is not sent again as it stood. Only the human-owner reopens it. A proposal corrected for the fault found, or split, is a new one.
@@ -475,10 +485,11 @@ A decision is a move the work needs: act, ask, or escalate. This section states 
 - A coordinator never asks another coordinator what the records answer. It settles the matter from the records, or takes it one rung up.
 - A question whose answer binds the team goes up the ladder.
 - A permission ask is one Permission set covering every place and every tool the task needs, asked once. A single-call ask is for a truly single case only.
-- A Permission set names only what the task's own work touches, and says for each place which part of the task needs it, in the task's own words. Access wanted to learn a routine, a form or the tooling is never part of it.
+- A Permission set is sized to the whole work of the session, never to the call that was refused. It names folders, as wide as the work and no wider than the work: work on a whole tree asks for that tree, with every tool the work uses there. It never names file after file. A second set for the same work shows the first was sized to a call. A new task or a denied set may need its own.
+- A Permission set says for each place which part of the work needs it, in the work's own words. Access wanted to learn a routine, a form or the tooling is never part of it.
 - An ask is resolved inline only when it needs no subtasks and no hand-off. Otherwise it is tracked as an `inquiry-*`.
 - A question addressed to the human-owner is tracked as a board item, never left to disappear.
-- A question reaches the human-owner only when it is a decision of his level: whether the team does a thing, a route that binds money, commitment or scope, a priority between goals. Recording what was decided, keeping a reflection, tracking or assessment document current, and its wording are the team's own work, and never a question to him.
+- A question reaches the human-owner only when it is a decision of his level: whether the team does a thing, a route that binds money, commitment or scope, a priority between goals. Recording what was decided, keeping a reflection, tracking or assessment document current, and its wording are the team's own work, and never a question to him. The ask names that level, and a question of none of his levels goes to the member or routine that owns it. How a tool words its output is its builder's decision, taken from the goals. Two goal lines that pull apart are served by the one act that meets both, and are no priority question. Where no one act meets both, the choice goes up the ladder.
 - An ask failure is said: the member says what it needed, files it to `magic-coordinator`, and marks the sub-decision UNRESOLVED in its report. The gated work stays open.
 - The fitting ask kind:
   - `AskQuestion` for a plain question, asked and waited on with `Wait`.
@@ -579,7 +590,7 @@ These bind the team:
 - A majority is not `quorum-all-agree`.
 - A single maintainer's edit is not a carve-out.
 - A handback is not acceptance. The reviewer settles it.
-- An accept is a verdict, never a lookup. Read the reviewer from the tooling's own refusal, and never by calling the accept. An accept ends the run and closes the item, and a reopen takes an explicit new signal, back to `board-backlog`.
+- An accept is a verdict, never a lookup. Read the reviewer from the item's `review-by` header, or from its run's `reports-to` where the item names none. Never read it by calling the accept. An accept ends the run and closes the item, and a reopen takes an explicit new signal, back to `board-backlog`.
 - A `TaskStop` ends a run. It decides nothing.
 - A dead run is not a dead item. The reviewer decides resume, fresh, close or kill.
 

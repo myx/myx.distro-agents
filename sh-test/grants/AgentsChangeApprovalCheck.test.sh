@@ -521,6 +521,8 @@ rigAssert "two changes of the same text: the first approved is applied, the othe
 echo "-- 10. taken back by its asker --"
 rigStart withdrawn
 rigEdit edit "$rigWs/held/notes.md" beta BETA
+## He replied under the prompt, so it is marked and edited: a prompt nobody replied to or reacted on is deleted instead.
+rigThread "" "$( rigReply 000250 URIGOWNER 'why BETA?' )"
 rigTool "$rigDir/withdraw" AskQuestion '{"pending_id":"'"$( rigId )"'","withdraw":"a better wording came up"}'
 rigAssert "the asker takes its held change back with the call its result named" "$( LC_ALL=C grep -c -x 'ASK-RESULT: WITHDRAWN' "$rigDir/withdraw" ):$( rigField status ):$( rigField withdrawn-by )" "1:withdrawn:keeper-myx"
 rigAssert "its prompt is closed and marked, and it has left the Wait" "$( rigReacted reactions.removed ):$( rigReacted reactions | LC_ALL=C awk '{ print $NF ; }' ):$( rigWaitSet )" "+1 x:no_entry_sign:0"
@@ -743,6 +745,8 @@ rigAssert "and its thread is told what was read" "$( LC_ALL=C grep -l -F 'Read: 
 rigStart before-withdrawn
 rigEdit edit "$rigWs/held/notes.md" beta BETA "Raise the second word"
 rigBefore
+## He replied under the prompt, so it is marked and edited: a prompt nobody replied to or reacted on is deleted instead.
+rigThread "" "$( rigReply 000250 URIGOWNER 'why BETA?' )"
 rigTool "$rigDir/withdraw" AskQuestion '{"pending_id":"'"$( rigId )"'","withdraw":"a better wording came up"}'
 rigBeforeEdit="$rigDir/edit.$( rigField question-ts )"
 rigAssert "taken back by its asker: closed and marked, its post the one post it was without How to answer" \

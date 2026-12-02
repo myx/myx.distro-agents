@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.InternOpPendingReplyLate.include -- the operation `--intern-op-pending-reply-late`, sourced by AgentsTools.InternOpPendingReply.include with the operation's arguments.
+## What a person writes in the thread of a question after it stopped needing an answer (withdrawn, answered, settled) reaches magic-coordinator as one
+## inquiry in its inbox, which wakes its duty, from the member that asked, naming the question, its item and the run that asked. The kept list is the rows of `.local/agents/pending-late/`, one a closed
+## record, written by the close (`<close epoch> <last read epoch> <floor ts or ->`): no pass walks the pending store, and no Wait round runs this.
+## A row is read again after a quarter of its age (the divisor is MDAT_PENDING_LATE_BACKOFF, 4; 0 for none), never sooner than MDAT_PENDING_LATE_EVERY_MINUTES (15), the least recently read first, at most
+## MDAT_PENDING_LATE_MAX (10) a pass, and goes once older than MDAT_PENDING_LATE_DAYS (7). A message is kept once, by its ts, on the record
+## (--intern-op-pending-reply-clarify), so one the asker's own Wait kept is not delivered again. Prints `LATE: read=<n> delivered=<n> unreadable=<n> dropped=<n>`.
+		shift
+		MDSC_CMD="$MDSC_CMD --intern-op-pending-reply-late"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--context) shift 2 ;;
+				*)
+					echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		local lateDays="${MDAT_PENDING_LATE_DAYS:-7}" lateEvery="${MDAT_PENDING_LATE_EVERY_MINUTES:-15}" lateMax="${MDAT_PENDING_LATE_MAX:-10}" lateBack="${MDAT_PENDING_LATE_BACKOFF:-4}"
+		case "$lateDays" in ''|*[!0123456789]*) lateDays=7 ;; esac
+		case "$lateEvery" in ''|*[!0123456789]*) lateEvery=15 ;; esac
+		case "$lateMax" in ''|*[!0123456789]*) lateMax=10 ;; esac
+		case "$lateBack" in ''|*[!0123456789]*) lateBack=4 ;; esac
+		local lateStore="$MMDAPP/.local/agents/pending-late" lateNow lateRow lateId lateClosed lateReadAt lateFloor lateAge lateGap lateDue="" lateLock
+		local lateReadCount=0 lateDelivered=0 lateUnreadable=0 lateDropped=0
+		if [ -d "$lateStore" ] ; then
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+			AgentsToolsLocalLockTake "pending-late" 1 || { echo "$MDSC_CMD: ⚠️ WARNING: another late-reply pass holds the lock, so this one read nothing" >&2 ; printf 'LATE: read=0 delivered=0 unreadable=0 dropped=0\n' ; return 0 ; }
+			lateLock="$agentsLocalLockPath"
+			lateNow="$( date +%s )"
+			for lateRow in "$lateStore"/* ; do
+				[ -f "$lateRow" ] || continue
+				lateId="${lateRow##*/}"
+				lateClosed="" lateReadAt="" lateFloor=""
+				{ IFS=' ' read -r lateClosed lateReadAt lateFloor ; } 2> /dev/null < "$lateRow" || :
+				case "$lateClosed$lateReadAt" in ''|*[!0123456789]*) rm -f "$lateRow" ; lateDropped=$(( lateDropped + 1 )) ; continue ;; esac
+				lateAge=$(( lateNow - lateClosed ))
+				if [ "$lateAge" -gt $(( lateDays * 86400 )) ] ; then rm -f "$lateRow" ; lateDropped=$(( lateDropped + 1 )) ; continue ; fi
+				lateGap=0
+				[ "$lateBack" -eq 0 ] || lateGap=$(( lateAge / lateBack ))
+				[ "$lateGap" -ge $(( lateEvery * 60 )) ] || lateGap=$(( lateEvery * 60 ))
+				[ $(( lateNow - lateReadAt )) -ge "$lateGap" ] || continue
+				lateDue="$lateDue$lateReadAt $lateId"$'\n'
+			done
+			lateDue="$( printf '%s' "$lateDue" | LC_ALL=C sort -n | head -n "$lateMax" )"
+			type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+			type AgentsToolsPendingReplyCollectFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
+			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			local lateOrder lateFile lateKey lateValue lateOut lateSaid lateNew lateKept lateTop lateText lateBy lateTs
+			local lateStatus lateOwner lateChannel lateThread lateAddressees lateIdentity lateItem lateSession lateKind lateFollow lateAnswerTs lateRevision lateQuestionTs lateFirst lateWithdrawnBy lateWithdrawReason lateHow
+			while IFS=' ' read -r lateOrder lateId ; do
+				[ -n "$lateId" ] || continue
+				lateRow="$lateStore/$lateId"
+				AgentsToolsPendingRecordPathInto lateFile "$lateId" || { rm -f "$lateRow" ; lateDropped=$(( lateDropped + 1 )) ; continue ; }
+				lateClosed="" lateReadAt="" lateFloor=""
+				{ IFS=' ' read -r lateClosed lateReadAt lateFloor ; } 2> /dev/null < "$lateRow" || :
+				lateStatus="" lateOwner="" lateChannel="" lateThread="" lateAddressees="" lateIdentity="" lateItem="" lateSession="" lateKind="" lateFollow="" lateAnswerTs="" lateRevision="" lateQuestionTs="" lateFirst="" lateWithdrawnBy="" lateWithdrawReason=""
+				while IFS=$'\t' read -r lateKey lateValue ; do
+					case "$lateKey" in
+						status) lateStatus="$lateValue" ;;
+						owner) lateOwner="$lateValue" ;;
+						channel) lateChannel="$lateValue" ;;
+						thread-ts) lateThread="$lateValue" ;;
+						addressees) lateAddressees="$lateValue" ;;
+						ask-identity) lateIdentity="$lateValue" ;;
+						item) lateItem="$lateValue" ;;
+						session-id) lateSession="$lateValue" ;;
+						kind) lateKind="$lateValue" ;;
+						follow-floor) lateFollow="$lateValue" ;;
+						answer-ts) lateAnswerTs="$lateValue" ;;
+						revision-ts) lateRevision="$lateValue" ;;
+						question-ts) lateQuestionTs="$lateValue" ;;
+						first) lateFirst="$lateValue" ;;
+						withdrawn-by) lateWithdrawnBy="$lateValue" ;;
+						withdraw-reason) lateWithdrawReason="$lateValue" ;;
+					esac
+				done < <( AgentsToolsPendingReplyCollectFields "$lateFile" )
+				## News starts after the last message kept, else the answer, else the question. The thread is read from the question: a read from an addressee message drops that addressee.
+				case "$lateFloor" in ''|-) lateFloor="${lateFollow:-${lateAnswerTs:-${lateRevision:-$lateQuestionTs}}}" ;; esac
+				## A record that names no thread, addressee, asker or floor has nobody to hear from, and one still open is the Wait's own.
+				if [ "$lateStatus" = "reply-pending" ] || [ -z "$lateOwner" ] || [ -z "$lateChannel" ] || [ -z "$lateThread" ] || [ -z "$lateAddressees" ] || [ -z "$lateFloor" ] ; then
+					rm -f "$lateRow" ; lateDropped=$(( lateDropped + 1 )) ; continue
+				fi
+				lateReadCount=$(( lateReadCount + 1 ))
+				lateOut="$( MDAT_WAIT_READ_AS_BOT="$( [ "$lateIdentity" = "bot" ] && printf 'true' || printf 'false' )" \
+					DistroAgentsTools --intern-op-wait-for-input "$lateOwner" --wait-source "slack:$lateChannel:$lateThread" \
+						--wait-timeout 0 --wait-since-utime "${lateRevision:-$lateQuestionTs}" --wait-addressee "$lateAddressees" 2> /dev/null )" || lateOut=""
+				case "$lateOut" in
+					*'WAIT-NEVER-READ: '*) lateOut="" ;;
+					*'WAIT-RESULT: RECEIVED'*|*'WAIT-RESULT: TIMEOUT'*) ;;
+					*) lateOut="" ;;
+				esac
+				if [ -z "$lateOut" ] ; then
+					lateUnreadable=$(( lateUnreadable + 1 ))
+					printf '%s %s %s\n' "$lateClosed" "$lateNow" "${lateFloor:--}" > "$lateRow" 2> /dev/null || :
+					continue
+				fi
+				lateSaid="$( printf '%s\n' "$lateOut" | LC_ALL=C awk '
+					$0 == "# --- what that source holds now follows ---" { inBody = 1 ; next ; }
+					$0 == "# --- end ---" { inBody = 0 ; next ; }
+					inBody { print ; }
+				' | ( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyOwnWords.awk" 2> /dev/null ) \
+					| LC_ALL=C awk -v answerTs="$lateFloor" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyClarifications.awk" 2> /dev/null )" || lateSaid=""
+				if [ -z "$lateSaid" ] ; then
+					printf '%s %s %s\n' "$lateClosed" "$lateNow" "${lateFloor:--}" > "$lateRow" 2> /dev/null || :
+					continue
+				fi
+				lateTop="${lateSaid##*$'\n'}" ; lateTop="${lateTop%%$'\t'*}"
+				## What the record kept already (by the asker's own Wait) is no news.
+				lateNew="$( printf '%s\n' "$lateSaid" | LC_ALL=C awk -F'\t' 'NR == FNR { if ( substr( $0, 1, 2 ) == "- " ) { lateSeen = substr( $0, 3 ) ; sub( / .*/, "", lateSeen ) ; keptTs[lateSeen] = 1 ; } next ; } ! ( $1 in keptTs )' "$lateFile" - )" || lateNew=""
+				if [ -n "$lateNew" ] ; then
+					lateKept="$( printf '%s\n' "$lateNew" | DistroAgentsTools --intern-op-pending-reply-clarify "$lateId" --from-stdin --context "$MDSC_CMD" 2> /dev/null )" || lateKept=""
+					case "$lateKept" in
+						"CLARIFIED $lateId "*) ;;
+						*)
+							echo "$MDSC_CMD: ⚠️ WARNING: $lateId has a late reply, but it could not be kept on the record, so nothing was delivered" >&2
+							printf '%s %s %s\n' "$lateClosed" "$lateNow" "${lateFloor:--}" > "$lateRow" 2> /dev/null || :
+							continue
+						;;
+					esac
+					case "$lateStatus" in
+						withdrawn) lateHow="withdrawn by ${lateWithdrawnBy:-its asker}${lateWithdrawReason:+ ($lateWithdrawReason)}" ;;
+						reply-received) lateHow="answered" ;;
+						*) lateHow="closed as $lateStatus" ;;
+					esac
+					{
+						printf -- '---\ntype: inquiry\nfrom: %s\nowner: magic-coordinator\ndate: %s\n---\n\n' "$lateOwner" "$( date +'%Y-%m-%d %H:%M %z' )"
+						printf '# Inquiry: a late reply on a closed question\n\n'
+						printf 'Question `%s` (%s) was asked by %s in run `%s`%s, and is %s. Nothing waits on it.\n' "$lateId" "${lateKind:-question}" "$lateOwner" "${lateSession:-unknown}" "${lateItem:+, item \`$lateItem\`}" "$lateHow"
+						[ -z "$lateFirst" ] || printf 'Asked: %s\n' "${lateFirst:0:300}"
+						printf '\nWhat its addressee wrote in the thread since:\n\n'
+						while IFS=$'\t' read -r lateTs lateBy lateText ; do
+							printf -- '- %s %s: %s\n' "$lateTs" "$lateBy" "$lateText"
+						done <<< "$lateNew"
+						printf '\nIt is kept on the record of the question%s. Work it into every document it concerns, and read a significant change back to the person first.\n' "${lateItem:+ and on the Decisions of its item}"
+					} | DistroAgentsTools --intern-op-member-inbox-upsert magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%M%SZ )-late-${lateId%%-*}-${lateTop%%.*}.md" \
+						--context "$MDSC_CMD" > /dev/null 2>&1 \
+						|| { echo "$MDSC_CMD: ⚠️ WARNING: $lateId has a late reply, kept on its record, but the inquiry to magic-coordinator was not written" >&2 ; continue ; }
+					lateDelivered=$(( lateDelivered + 1 ))
+				fi
+				printf '%s %s %s\n' "$lateClosed" "$lateNow" "$lateTop" > "$lateRow" 2> /dev/null || :
+			done <<< "$lateDue"
+			AgentsToolsLocalLockGive "$lateLock"
+		fi
+		printf 'LATE: read=%s delivered=%s unreadable=%s dropped=%s\n' "$lateReadCount" "$lateDelivered" "$lateUnreadable" "$lateDropped"
+		return 0

@@ -51,7 +51,7 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **process-own-inbox**: Run `magic-team.process-inbox.routine magic-coordinator` inline (`--routine-run-inline magic-team.process-inbox.routine`), so asks already queued are settled with this one rather than duplicated.
+1. **process-own-inbox**: Run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), so asks already queued are settled with this one rather than duplicated.
 2. **gather-and-agree**: Read the epic, the board and the inbox for the idea first. Then ask the requester one question at a time on what they leave open. Once a point is clear and agreed, move on.
 3. **epic-threshold-hand-over**: When the open and queued items reach the threshold where the change needs waves and lanes, hand over to `magic-team.epic-intake.routine` instead of filing. Waves and lanes are the ordering and grouping of many tasks across several subsystems. The hand-over reads the same inputs that routine reads, a dispatch naming a sketch or an epic draft, and is described in it. End the run with a handback naming the sketch or epic draft, and that `epic-intake` runs next. Below the threshold, file as **output**.
 4. **output**: Once settled, route it, steps:
@@ -93,15 +93,15 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 ## Harness tools
 
 - `ThisSession` — acts on this session. `operation` is `post` (with `message` and `address_to`), `routine-run-inline` (with `routine`), `get-uninvited-participants`, `set-session-topic` or `set-session-chapter`.
-- `Agent` — the team tool that spawns a member, through `spawn-one-dispatch`. Never use a client's in-process subagent.
+- `Agent` — the team tool that spawns a member. A member spawns through its routine's own spawn step, and `magic-coordinator` through its `spawn-one-dispatch` procedure. Never use a client's in-process subagent.
 
 ## Tooling operations
 
-- `--upsert-inbox-note <team-member> <item-filename>` (`DistroAgentsItems`)
+- `--upsert-inbox-note [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]` (`DistroAgentsItems`)
 - `--upsert-inbox-inquiry <target-member> <item-filename>` (`DistroAgentsItems`)
 - `--grooming-create-backlog <item-filename> --owner-header-value <value>` (`DistroAgentsItems`)
 - `--slack-send-message <target> [text...]` (`DistroAgentsSlack`)
-- `--routine-run-inline <routine>` (`ThisSession`)
+- `ThisSession`, operation `routine-run-inline`, with `routine`
 
 # Maintainer Notes
 

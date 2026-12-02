@@ -418,9 +418,9 @@ rigAskSet "$rigFirst" '["Read,Write:@rig-out:reports/**"]'
 rigAssert "asked again while it is open: already open, nothing posted, nothing recorded" \
 	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigCalls chat.postMessage ):$( rigRecordCount )" "no:ASK-RESULT: ALREADY-OPEN:1:1"
 rigCall 60 RequestPermission "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"the rig no longer needs the folder\"}"
-rigAssert "withdrawn by its asker: closed with no verdict, nothing granted, its post left with no way to answer" \
-	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status ):$( rigRecordField verdict ):$( rigGranted Write "$rigOut/reports/one.txt" ):$( rigHolds "$rigScenarioDir/edit.$( rigPostTs 1 )" 'Permission set' ):$( rigHolds "$rigScenarioDir/edit.$( rigPostTs 1 )" 'rig-out:reports/**' ):$( rigHolds "$rigScenarioDir/edit.$( rigPostTs 1 )" 'allow-set' )" \
-	"no:ASK-RESULT: WITHDRAWN:withdrawn:none:none:yes:yes:no"
+rigAssert "withdrawn by its asker: closed with no verdict, nothing granted, its post, which nobody replied to or reacted on, deleted and never edited" \
+	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status ):$( rigRecordField verdict ):$( rigGranted Write "$rigOut/reports/one.txt" ):$( cat "$rigScenarioDir/deleted" 2>/dev/null | LC_ALL=C tr '\n' ' ' ):$( [ -e "$rigScenarioDir/edited" ] && printf edited || printf not-edited )" \
+	"no:ASK-RESULT: WITHDRAWN:withdrawn:none:none:$( rigPostTs 1 ) :not-edited"
 
 ## A RUN OF THE ITEM, AS THE SPAWN STORE HOLDS IT, AND ITS END. The record is the run's own (`spawns:` names the item the
 ## run works, as the gate reads it), and ending it is the spawn proxy's own close of what the run asked and still waits for.

@@ -53,7 +53,7 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **run-the-board-round**: run `magic-coordinator.work-duty.routine`'s steps **work-the-input** to **post-the-round** once, against this run's scan. They include the inbox (`--routine-run-inline magic-team.process-inbox.routine`), the trivial reviews (`--routine-run-inline magic-team.handback-review.routine`) and the communication sweep (`--routine-run-inline magic-coordinator.communication-sweep.routine`). Never run its **wait-for-more**.
+1. **run-the-board-round**: run `magic-coordinator.work-duty.routine`'s steps **work-the-input** to **post-the-round** once, against this run's scan. They include the inbox (`ThisSession`, operation `routine-run-inline`, with `routine`), the trivial reviews (`ThisSession`, operation `routine-run-inline`, with `routine`) and the communication sweep (`ThisSession`, operation `routine-run-inline`, with `routine`). Never run its **wait-for-more**.
 
 # Closure steps
 
@@ -82,7 +82,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 
 ## Tooling operations
 
-- `--routine-run-inline <routine>` (`ThisSession`)
+- `ThisSession`, operation `routine-run-inline`, with `routine`
 
 # Maintainer Notes
 

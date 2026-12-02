@@ -33,6 +33,10 @@ runs-at: none
 
 `magic-team.inline.routine` is what a routine run inline inherits, in place of its session kind's routine. That is the Closure steps and the rules of a call inside the caller's own session.
 
+An item whose `handler-routine` names this routine is small work, marked so by grooming or the coordinator after judging its task: its owner's duty works it in a cycle, and no session starts for it.
+
+Handles: task
+
 ## Goals
 
 - Make an inline run a call: it inherits the caller's session, its thread and its context, and gives back only its result.
@@ -41,7 +45,7 @@ runs-at: none
 ## Scope
 
 - Does:
-  - Supply the Closure steps and the rules that `--routine-run-inline` mixes around the Steps of the routine it hands the caller.
+  - Supply the Closure steps and the rules that `ThisSession`, operation `routine-run-inline`, mixes around the Steps of the routine it hands the caller.
 - Doesn't:
   - Run on its own: it is never started as a session (`start-context: inline`). It has no Opening steps and no Steps: a routine run inline brings its own.
   - Start a session, name a transcript, hand back or dismiss anyone: the caller's session does.
@@ -77,7 +81,7 @@ All statements apply at the same time, always. These rules override a participan
 - The caller is permitted and obliged to execute every step exactly as written, in order.
 - An inline run is the caller's own: the same member, the same session thread, the same workspace and tracking documents. It starts no session of its own, and every wait in it follows the caller's.
 - The tracking document the run updates stands alone: the goal, why, the scope, the current state, the next step, the decisions taken and the open points, as plain present-tense statements. It is a produce under `magic-team.basic.md`'s "Relay, direct, produce", so a restarted session continues from it alone.
-- The input scan of the routine run inline was run for this call by `--routine-run-inline`. Its result is where that call said: "this run's input scan result" means that file.
+- The input scan of the routine run inline was run for this call by `ThisSession`, operation `routine-run-inline`. Its result is where that call said: "this run's input scan result" means that file.
 - Steps are never inherited. A routine run inline inherits this routine's Closure steps and these rules, in place of those of its session kind, and runs its own Steps.
 
 # Routine-specific tooling
@@ -103,7 +107,7 @@ Used to check this file's own definitions against its own goals when it is updat
 
 ## Verbatim-tests (benchmarks)
 
-- `--routine-run-inline` of a routine hands the run the routine's Steps with this routine's Closure steps after them, and none of its session kind's Opening or Closure steps.
+- `ThisSession`, operation `routine-run-inline`, of a routine hands the run the routine's Steps with this routine's Closure steps after them, and none of its session kind's Opening or Closure steps.
 - The text handed back has neither the routine's frontmatter nor its Maintainer Notes.
 
 ## Librarian Comments

@@ -446,10 +446,32 @@ case "$1" in
 		## AN APPROVAL IS NOT GIVEN TWICE FOR AN UNCHANGED ITEM (AgentsTools.ApprovalRecord.include). The approval into pending records the item's record on it.
 		## The next one is refused, before anything is written, where a run was started since and the record is the same.
 		if [ "$toState" = pending ] && [ "$opContext" = --grooming-to-pending ] && [ "$isCreate" != "true" ] && [ "$fromState" != pending ] ; then
-			local approvalRc=0
-			type AgentsToolsApprovalRecordApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ApprovalRecord.include"
-			body="$( printf '%s\n' "$body" | AgentsToolsApprovalRecordApply "$sourcePath" "$itemName" "$approvalReason" )" || approvalRc=$?
-			[ "$approvalRc" = 0 ] || { set +e ; return "$approvalRc" ; }
+			local approvalStored approvalStarted approvalReceipt approvalWho
+			type AgentsToolsApprovalRecordMeasure > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ApprovalRecord.include"
+			type AgentsToolsDecisionsField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			approvalStored="$( AgentsToolsDecisionsField "$sourcePath" approved-record )"
+			approvalStarted="$( AgentsToolsDecisionsField "$sourcePath" started-at )"
+			## A REPEAT: the stored item carries an approval record, a `started-at:` other than the one that record names, and the record of this item is the stored one.
+			## It is refused with its CORRECTION and rc 6, and nothing is moved. With a reason it is given once, and the reason is a line of the item's Decisions.
+			if [ -n "$approvalStored" ] && [ -n "$approvalStarted" ] && [ "$approvalStarted" != "${approvalStored#* }" ] && [ "${approvalStored%% *}" = "$( printf '%s\n' "$body" | AgentsToolsApprovalRecordMeasure )" ] ; then
+				if [ -z "$approvalReason" ] ; then
+					approvalReceipt="$( AgentsToolsDecisionsField "$sourcePath" execution-receipt )"
+					case "$approvalReceipt" in spawn:*) approvalReceipt="${approvalReceipt#spawn:}" ; approvalReceipt=" Its last run, session ${approvalReceipt%%:*}, was started at $approvalStarted." ;; *) approvalReceipt="" ;; esac
+					echo "CORRECTION: ${MDSC_CMD:-board-upsert-move-edit}: ${itemName%.md} was approved before, and its record has not changed since: a run was started for it and added nothing.$approvalReceipt It is not approved again as it stands. Close it with its outcome, block it on the one condition it waits for, or record what changed and approve it then. A true repeat is approved with --reason <text>. Nothing was moved." >&2
+					set +e ; return 6
+				fi
+				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+				approvalWho="$( AgentsToolsActingMember )"
+				body="$( printf '%s\n' "$body" | MDAT_DECISIONS_MARKER="<!-- decisions-of: ${itemName%.md} -->" \
+					MDAT_DECISIONS_LINE="- $( date -u +%Y-%m-%dT%H:%MZ ) ${approvalWho:-unknown} approval: approved again with its record unchanged: $( AgentsToolsDecisionsOneLine "$approvalReason" 300 )" \
+					LC_ALL=C awk "$agentsDecisionsAppendAwk" )"
+			fi
+			body="$( printf '%s\n' "$body" | LC_ALL=C awk -v recordLine="approved-record: $( printf '%s\n' "$body" | AgentsToolsApprovalRecordMeasure ) ${approvalStarted:--}" '
+				NR == 1 && $0 == "---" { inFront = 1 ; print ; next ; }
+				inFront && $0 == "---" { if ( ! recordDone ) print recordLine ; recordDone = 1 ; inFront = 0 ; print ; next ; }
+				inFront && index( $0, "approved-record: " ) == 1 { if ( ! recordDone ) print recordLine ; recordDone = 1 ; next ; }
+				{ print ; }
+			' )"
 		fi
 
 		if [ -z "$body" ] ; then

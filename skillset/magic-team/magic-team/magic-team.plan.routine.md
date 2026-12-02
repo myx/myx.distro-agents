@@ -59,7 +59,7 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **process-own-inbox**: run `magic-team.process-inbox.routine <own-name>` inline (`--routine-run-inline magic-team.process-inbox.routine`), collecting notes on the same task.
+1. **process-own-inbox**: run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), collecting notes on the same task.
 2. **state-the-outcome**: state what the task delivers, before any breakdown, steps:
    - the outcome, as a result someone can see, never as a list of actions.
    - the done criteria: each one a check that can pass or fail.
@@ -79,7 +79,9 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - an order is a claim about the state of the work each piece meets when it runs. Probe each piece against that state, and name every piece you did not probe.
 6. **name-what-each-piece-needs**: for each piece, make the best guess its dispatch can carry, steps:
    - the members and expertise, the access permissions, and the tools, worked out from its targets: paths, pages, any text.
-   - every piece's access together, as one Permission set asked at the first dispatch, per `spawn-one-dispatch`'s **spawn-ask-access-once**.
+   - every piece's access together, as one Permission set of `entries`, one for each place, asked once at the first dispatch.
+   - a member asks for the set with `RequestPermission` and `entries`.
+   - `magic-coordinator` asks for the pieces' access at the first dispatch, through its own procedure `spawn-one-dispatch`, **spawn-ask-access-once**.
    - the standards it is written to, named in the piece: `magic-developer/reference/code-craft.md`, and `shell.md` where the code is shell or awk. The reviewer's `magic-tester/reference/code-review.md` belongs to the piece's check, beside it.
    - nothing that moves: an open `warning-*` item and a standing note are read by the tooling at the start, never copied into the piece. A piece outlives them by weeks, and a copied warning is read as current when it is not.
    - its verification: the check that proves it done, and the case it must fail on. Agree both with the member who will verify it (`magic-tester` for software).
@@ -136,6 +138,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 ## Harness tools
 
 - `ConfirmReadback` — asks a person to confirm what you understood, and waits. Pass `to`, `question`, `understood`, `source` and `will_do`. The `VERDICT:` is yes, no or correct.
+- `RequestPermission` — asks for the access a task needs. Pass `refusal_id`, `reason`, `task_ref` and `entries`, one entry for each place.
 - `SendMessage` — posts one message. Pass `message`, `to` and `address_to`. A sentence over 25 words or a semicolon returns a CORRECTION: shorten it and send again. The result gives the ts to `Wait` on.
 - `SessionTranscriptAppend` — appends one line, `note`, to this session's transcript. It names no file. The verbatim record stays `--append-transcript`.
 - `SubagentHandback` — gives the final report to the session that started you. `outcome` is required. Add `findings`, `unfinished` and `checklist_pending_count`. Then `Wait` until dismissed.
@@ -143,11 +146,11 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 ## Tooling operations
 
 - `--append-transcript --speaker <speaker-name> --timestamp <ISO-UTC-date-time> (--message <text>|--from-stdin|--from-file <path>) --transcript-name <transcript-file-name> [--create]` — the named `transcript-*` this routine keeps. `SessionTranscriptAppend` takes a note line.
-- `--upsert-inbox-reflection <member> <item-filename> [--include-processed] [--from-file <path>|--edit-patch-from-stdin]` (`DistroAgentsItems`)
+- `--upsert-inbox-reflection [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]` (`DistroAgentsItems`)
 - `--upsert-inbox-inquiry <target-member> <item-filename> [--include-processed] [--from-file <path>]` (`DistroAgentsItems`)
-- `--grooming-create-pending <item-filename> --owner-header-value <value>` (`DistroAgentsItems`)
+- `--grooming-create-pending <item-filename> --owner-header-value <value>` (`DistroAgentsItems`) — `magic-coordinator` only
 - `--get-board-item <item-filename>` (`DistroAgentsItems`)
-- `--routine-run-inline <routine>` (`ThisSession`)
+- `ThisSession`, operation `routine-run-inline`, with `routine`
 
 # Maintainer Notes
 

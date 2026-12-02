@@ -557,8 +557,9 @@ AgentsToolsSessionControlDeathSay(){ ## thread, member, whom it is told, line, r
 ##                   process its record names; and where the item already names a newer run
 ##                   that lives, the answer was carried out by a try that could not say so,
 ##                   and nothing is started again.
-##   close           the record is closed as ended without close, and its item is accepted, as
-##                   the accept of a review closes one (--intern-op-review-accept): processed.
+##   close           the record is closed as ended without close, and its item is closed, as
+##                   the close of a review closes one (--intern-op-review-close): processed,
+##                   with its work not accepted.
 ##   kill            every live run of the session is ended by the console's kill
 ##                   (--manager-session-kill), and the record of the dead run is closed.
 ## What was done is told once, in the thread of the question to the one who answered, and in
@@ -657,8 +658,8 @@ AgentsToolsSessionControlDeathAct(){ ## session id, record file, the line of the
 			case "$actWhy:$actItem:$actState" in
 				:?*:review|:?*:running)
 					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-					actOut="$( DistroAgentsTools --intern-op-review-accept "$actBy" "$actItem" --context "${MDSC_CMD:-session-control}" 2>&1 )" \
-						|| actWhy="its item could not be accepted: $( printf '%s\n' "$actOut" | LC_ALL=C grep -m1 'ERROR' | LC_ALL=C cut -c1-200 )"
+					actOut="$( DistroAgentsTools --intern-op-review-close "$actBy" "$actItem" --reason "its run died, and $actBy answered close: the record ends and the work is not accepted" --context "${MDSC_CMD:-session-control}" 2>&1 )" \
+						|| actWhy="its item could not be closed: $( printf '%s\n' "$actOut" | LC_ALL=C grep -m1 'ERROR' | LC_ALL=C cut -c1-200 )"
 				;;
 				:?*:processed) ;;
 				*) actItem="" ;;

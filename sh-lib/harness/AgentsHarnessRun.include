@@ -828,9 +828,10 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 		esac
 	fi
 	## A background call returns its handle before the tool runs, so a cwd that tool would refuse is
-	## decided here: otherwise the member is told a task is running that never started.
+	## decided here: otherwise the member is told a task is running that never started. A call with no cwd
+	## runs where the tool runs it (AgentsHarnessToolBash): the run's output folder, else the folder the harness stands in (.).
 	if [ -n "$taskBackground" ] && [ "$taskName" = Bash ] ; then
-		if taskCwdRefusal="$( AgentsHarnessCwdRefusalText "${harnessArgV_cwd:-}" )" ; then
+		if taskCwdRefusal="$( AgentsHarnessCwdRefusalText "${harnessArgV_cwd:-${harnessSandboxOutReal:-.}}" )" ; then
 			harnessResult="$taskCwdRefusal"
 			return 0
 		fi
@@ -853,20 +854,6 @@ AgentsHarnessReply(){ ## tool name, result -- sets harnessReply
 	type AgentsTranscriptReplyFinish > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	## A Read given offset, limit or max_bytes is a range, and comes back whole (AgentsTranscriptReplyFinish).
 	harnessReply="$( AgentsTranscriptReplyFinish "$1" "$2" "$( [ "$1" != Read ] || printf '%s' "${harnessArgV_file_path:-${harnessArgV_path}}" )" "$( [ "$1" != Read ] || [ -z "${harnessArgV_offset:-}${harnessArgV_limit:-}${harnessArgV_max_bytes:-}" ] || printf ranged )" )" || harnessReply="$2"
-}
-
-## THE LONG-CYCLE LINE, on the reply layer every tool result of the loop passes (the call follows AgentsHarnessReply): one last line on harnessReply, once in a cycle, for a work duty only, never refusing or changing a call.
-## It is due when the last round's prompt (harnessPromptLast) has grown to the midpoint between the prompt of the cycle's first round (harnessCycleFirstPrompt) and the restart threshold (harnessContextTokens).
-## Where a prompt size is not known (a provider that reports none) or there is no restart threshold, the line is never due. The cycle is the leg being run (harnessLegRound), named by the round it began after (harnessCycleLongLeg).
-AgentsHarnessCycleLongLine(){
-	local longLeg=$(( harnessRound - harnessLegRound ))
-	[ "${harnessCycleLongLeg:-}" != "$longLeg" ] || return 0
-	case "${harnessCycleFirstPrompt:-}:${harnessPromptLast:-}:${harnessContextTokens:-}" in *[!0123456789:]*|:*|*::*|*:) return 0 ;; esac
-	[ "$harnessContextTokens" -gt "$harnessCycleFirstPrompt" ] && [ "$harnessPromptLast" -ge $(( harnessCycleFirstPrompt + ( harnessContextTokens - harnessCycleFirstPrompt ) / 2 )) ] || return 0
-	harnessCycleLongLeg="$longLeg"
-	type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
-	AgentsHarnessWorkDuty || return 0
-	harnessReply="$harnessReply"$'\n'"CYCLE-LONG: this cycle's context is half-way to the size at which the run is restarted. Finish the task in hand, take no new one, write your state line, and call your idle wait with the count of the items you leave open: the conversation rewinds and they come back as the next cycle's input."
 }
 
 AgentsHarnessFileText(){ ## file

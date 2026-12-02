@@ -59,15 +59,7 @@ AgentsToolsPendingReplyPollOwn(){ ## <team-member>
 	' "$@" )
 }
 
-## One header field of a record, empty when absent. The header ends at its second `---`.
-AgentsToolsPendingReplyField(){ ## record file, field name
-	[ -f "$1" ] || return 0
-	LC_ALL=C awk -v key="$2" '
-		$0 == "---" { dashes++ ; if ( dashes == 2 ) { exit ; } next ; }
-		dashes == 1 && index($0, key ": ") == 1 { print substr($0, length(key) + 3) ; exit ; }
-	' "$1" 2>/dev/null
-}
-
+## One header field of a record, into the named variable, by the builtin: empty when absent or unreadable. The header ends at its second `---`.
 ## What the open asks say, for a scan row, in one awk pass: the text given has a record file name (the name the pending-replies registry keys an ask by) as the first tab-separated
 ## field of each line. Out, a row `name TAB addressee TAB item TAB question` per name, in the order given: the first 200 bytes of the question, and `-` for an addressee or item the record
 ## lacks or for a record not in the open store.
@@ -130,7 +122,7 @@ AgentsToolsPendingReplyOutlivesRun(){ ## record file
 ## The open ask a message stands on, if any: its pending id, empty where there is none. A message
 ## stands on an ask when it is that ask's question as first posted (`question-ts`), the version it
 ## was asked again as (`revision-ts`), or the parent of the thread it was posted in (`thread-ts`).
-## One pass over the open records the kept keys of the store name, their header fields taken as AgentsToolsPendingReplyField takes them.
+## One pass over the open records the kept keys of the store name, their header fields taken as AgentsToolsPendingReplyFieldInto takes them.
 AgentsToolsPendingReplyOpenAt(){ ## channel, the message's ts
 	local atChannel="$1" atTs="$2" atStore="$MMDAPP/.local/agents/pending" atFile
 	[ -n "$atChannel" ] && [ -n "$atTs" ] && [ -d "$atStore" ] || return 0

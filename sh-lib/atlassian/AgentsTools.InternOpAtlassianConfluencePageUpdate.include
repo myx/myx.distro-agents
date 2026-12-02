@@ -95,8 +95,54 @@
 		confPUIdEsc="$( printf '%s' "$confPUPageId" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 		confPUStatusEsc="$( printf '%s' "$confPUStatus" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 		confPUTitleEsc="$( printf '%s' "$confPUTitle" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
-		confPUBodyEsc="$( printf '%s' "$confPUBodyStorage" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 		local confPUNextVersion=$(( confPUVersion + 1 ))
+		local confPUComposeAnswer=""
+		## R5's last change-log line is this write's own: a body generated from its source carries the
+		## source's change log, and no source can name the version this write produces. Only a body whose
+		## last section is a change log takes it: an index page has no change log for it to end, and the
+		## line would be a visible paragraph nobody wrote. A body already carrying the line gains this
+		## write's in place of it, so one composed line ends any body. The awk hands back the body first
+		## and its own word on the last line: the body trimmed, and for one that already carried the
+		## line, without it. The body comes first because an empty body has no line of its own.
+		confPUComposeAnswer="$( printf '%s' "$confPUBodyStorage" | LC_ALL=C.UTF-8 awk '
+			{ body = body $0 "\n" }
+			END {
+				endAt = length(body)
+				while (endAt > 0 && substr(body, endAt, 1) ~ /[ \t\n]/) endAt--
+				trimmed = substr(body, 1, endAt)
+				rest = body ; headingText = ""
+				while (match(rest, /<h2[^>]*>/)) {
+					rest = substr(rest, RSTART + RLENGTH)
+					headingText = rest
+					sub(/<\/h2>.*$/, "", headingText)
+				}
+				if (headingText == "") { print trimmed ; print "keep" ; exit }
+				gsub(/<[^>]*>/, "", headingText)
+				gsub(/^[ \t]+|[ \t]+$/, "", headingText)
+				sub(/^[0-9]+[.)][ \t]*/, "", headingText)
+				headingText = tolower(headingText)
+				logEnds = 0
+				nameCount = split("change log\trevision log\t\320\266\321\203\321\200\320\275\320\260\320\273 \320\277\321\200\320\260\320\262\320\276\320\272", nameList, "\t")
+				for (atName = 1 ; atName <= nameCount ; atName++) { if (nameList[atName] == headingText) logEnds = 1 }
+				if (logEnds != 1) { print trimmed ; print "keep" ; exit }
+				if (trimmed ~ /<p[^>]*>v[0-9]+(\.[0-9]+)*<\/p>$/) {
+					sub(/<p[^>]*>[^<]*<\/p>$/, "", trimmed)
+					print trimmed ; print "replace"
+				} else {
+					print trimmed ; print "append"
+				}
+			}' )"
+		local confPUComposeShape="${confPUComposeAnswer##*$'\n'}"
+		local confPUComposeBody="${confPUComposeAnswer%$'\n'*}"
+		case "$confPUComposeShape" in
+			append | replace) confPUBodyStorage="$confPUComposeBody<p>v$confPUNextVersion</p>" ;;
+			keep) confPUBodyStorage="$confPUComposeBody" ;;
+			*)
+				printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confPUContext: whether the body ends in a change log could not be read ('${confPUComposeShape}'), so where the version line goes is UNKNOWN and nothing was written" >&2
+				set +e ; return 1
+			;;
+		esac
+		confPUBodyEsc="$( printf '%s' "$confPUBodyStorage" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 		local confPUUpdateBody="{\"id\":\"$confPUIdEsc\",\"status\":\"$confPUStatusEsc\",\"title\":\"$confPUTitleEsc\",\"version\":{\"number\":$confPUNextVersion}"
 		[ -n "$confPUSpaceId" ] && confPUUpdateBody="$confPUUpdateBody,\"spaceId\":\"$confPUSpaceId\""
 		confPUUpdateBody="$confPUUpdateBody,\"body\":{\"representation\":\"storage\",\"value\":\"$confPUBodyEsc\"}}"

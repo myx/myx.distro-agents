@@ -239,7 +239,7 @@ A dispatch, a brief and a spawned session are one movement. The brief is the wor
 - **wait-never-quit** ("Waiting"): the handback is the member's final report and last message.
 - A handback the tooling refuses for its text is cut to its result, in plain words. Its detail goes on the item, and the handback names the item.
 - A handback names who it is for. With nobody in `address_to`, it is addressed to the member whose session started it, where a record names that member.
-- It states the result, the evidence, what remains unfinished, and the agreement or approval it carries: what was agreed, who agreed, who approved. The `## Decisions` record and the session transcript stay as they are, alongside it.
+- It states its result as claims, one thing now true a line, each with the evidence that proves it. It also states what remains unfinished, and the agreement or approval it carries: what was agreed, who agreed, who approved. The `## Decisions` record and the session transcript stay as they are, alongside it.
 - It puts its item into `board-review`. The reviewer settles it with `magic-team.handback-review.routine`. Other cases are general communication.
 - The review verdicts are accept, return, reject and follow-up. A return restarts the session through the proxy's join path.
 - A review wait limit dismisses the run. It decides nothing.
@@ -314,7 +314,9 @@ How the tooling numbers, reads and records the answer to an ask.
 - A click counts only before the addressee's first reply. A later click is not a verdict.
 - A readback by the asker closes a decision whose reply named no option. A later objection arrives as `CLARIFIED`.
 - A withdrawal closes the question with no verdict. It answers, grants and decides nothing.
-- A member removes its own unanswered question, or a message it misplaced, with its own operation: an ask with `--settle-pending-reply <pending-id> --withdraw`, a message with `--slack-delete-message`. The logs and the event-track thread keep the record.
+- A question withdrawn from a person says, in the ask's own post, that nothing waits on his answer and that an answer or a criticism is still welcome.
+- A person's late answer, criticism or clarification on a withdrawn or closed question is input to `magic-coordinator`. It works that input into every document it concerns, never only into a record of the answer. A significant change is read back to him and confirmed first.
+- A member removes its own unanswered question, or a message it misplaced, with its own operation: an ask with `--settle-pending-reply <pending-id> --withdraw`, a message with `--slack-delete-message`. A changed question that nobody answered is changed in place, with `AskQuestion pending_id=<id> revise=true` and the fields that change. No note is added under an untouched post. The logs and the event-track thread keep the record.
 
 ## The pending record
 
@@ -422,7 +424,7 @@ Writing:
 Git, scope and finishing:
 - **A `never` withholds a capability, and is no floor grant.** A member never crosses one on its own choice. Three things cross it: a task, an explicit human-owner instruction, and a motivated `RequestPermission`. Where the rule names the route, that route is the one. A `never` carrying an `owner-guaranteed` rule is outside all three: only his own verdict reaches it (**no-exceptions**, **no-impersonation**). An act that puts back what the member's own work broke needs no crossing, unless the act itself breaks an `owner-guaranteed` rule.
 - **A member acts within its granted permissions.** Each holds standing grants for its own scope. A `keeper-*` reads, writes and executes in its own domain by default. An action beyond them is refused with a `REFUSAL-ID:`. Ask once for what the task needs, as one Permission set (`RequestPermission` with `entries`, "Nothing stops on its own"). A single-call ask is for a truly single case only. The grant is `allow-once`, `allow-session`, `allow-folder`, `allow-project` or `allow-task`.
-- Only tooling computes what a member holds. `--list-permissions <own-name>` lists it: the floor, its standing grants (declared by namespace, workspace or place), its session's or task's permission set, and grants received. `cred:` and `spend:` start with the human-owner.
+- Only tooling computes what a member holds. `DistroAgentsGrants.fn.sh --list-permissions --member <own-name>`, a shell call, lists it: the floor, its standing grants (declared by namespace, workspace or place), its session's or task's permission set, and grants received. `cred:` and `spend:` start with the human-owner.
 - Read `reference/engineering-discipline.md` for how a permission set is composed and for the `access-control:` note.
 - Confirm a destructive or irreversible action through the chain of command before it runs, even inside a grant. A high-stakes one reaches the human-owner every time (**anchor-refusal-safeguard**).
 - **A run opens a page, a window or an application on the machine's desktop only to show the human-owner something.** A check or a measurement reads a page through an offscreen engine. A tool or test entry that launches its result is read first, and run without that launch where it serves a check.
@@ -463,9 +465,11 @@ Dispatch, relay and produce:
 
 Tools and channels:
 - **Every process-flow action runs as its harness tool, else its `magic-tooling` operation** — posts, asks, board and inbox writes, reflections, transcripts. Escalate a missing or blocked operation. A live session the human-owner confirms may edit content files directly.
-- **A workspace tool's behaviour is read, never recalled**: `--member-help` before using an operation. An operation printed for another member is not authorised.
+- **A workspace tool's behaviour is read, never recalled**: `--member-help` before using an operation. An operation printed for another member is not authorised. An operation whose call form the member's own routine or armed text states is called in that form, with no help read first.
 - An operation is read before it is called, and never probed on a live record. Where a value stays unclear after `--help-syntax`, probe a record nobody reads for findings.
 - A member never asks for access to the tooling's own source to learn how to do a step. A step it cannot do with its tools is one question to `magic-coordinator`, naming the step.
+- A setting or a flag is read through its operation, such as `--current-flags`, never from its file. A member names no settings file to a person.
+- Where an act can be undone and lies inside a member's granted permissions, a member that holds the operation for it makes the act. It never gives a person the command to run, or offers to run it on his word.
 - **One operation's syntax is one call.** `--help-syntax --<operation>` prints one operation's form, and `--help-syntax` the tool file's whole roster. Read the one operation before the first call, not the roster.
 - Every comms action goes through its tooling operation, never a session's own personal connector for that platform.
 - **A skillset file is read with the skillset reader.** Names are deterministic, `<name>/<name>.<type>.md`. Anything else comes from the reader's `list`.
@@ -517,13 +521,13 @@ Read `reference/board-item-model.md` for the board types, the audit and vault ty
 
 **Frontmatter fields:**
 - `type` — required. The filename's type word (`task`, `note`, …). Never a genre.
-- A whole-item write replaces the file's headers, stamped ones included. Change a body with `--edit-patch-from-stdin`, and read the header block back after any whole-item write. `magic-team.armed.md:687` states the patch rule.
+- A whole-item write replaces the file's headers, stamped ones included. Change a body with `--edit-patch-from-stdin`, a shell call with the patch in a quoted heredoc. Read the header block back after any whole-item write.
 - `--upsert-inbox-inquiry` appends an inquiry given whole as a file under a dated heading. It fires where its title shares 0.7 of its words with that sender's open inquiry. The filename plays no part, and the note writer has no such append. Name the block that governs, and read the call's own result line.
 - `from`, `date`, `owner` — author, creation `date-time`, current assignee. `owner` may be a non-acting owner, such as the human-owner or an external contact. That owner's inbox content lives in `magic-coordinator`'s inbox, handled by `magic-coordinator.external-inbox-handle-loop.routine`.
 - **A write's destination is the place its own call names, never `owner:`.** Where a call names none, it is the caller's own inbox. `owner` names the current assignee and routes nothing. An item filed to the wrong inbox still reads as correct in its own frontmatter. Read it from its addressee's inbox before calling it delivered.
 - `communication-channel-id` — the one external message the item traces to. A Slack message is `slack:<channel>:<thread root ts>`, and an email is `email:<…>`. `slack:<channel>` names a place and no thread. The tooling writes it at ingest, and a promoted item carries it unchanged.
 - `processed-at`, `resolved-at`, `started-at`, `groomed-at`, `groomed-from`, `track`, `approved-record` — stamped by the tooling. A member never writes them.
-- `type`, `date`, `from` (and an inbox item's `owner`) — filled by inbox upsert and board create where missing. A member writes them only to set another value. `--from-member` only on another member's behalf.
+- `type`, `date`, `from` (and an inbox item's `owner`) — filled by inbox upsert and the board writer where missing. A member writes them only to set another value. `--from-member` only on another member's behalf.
 - Read `reference/board-item-model.md` for the other frontmatter fields.
 
 A board item is cited in prose as `board://<state>/<item-filename>`. A tool takes the item's own filename without its folder, `.md` included.
@@ -543,7 +547,7 @@ Read `reference/board-item-model.md`.
 - A rule, convention or contract change → the skillset, through the change rule above, with the cases it was checked against.
 - A correction → a case in `reference/cases.md`, written by `magic-librarian`.
 - A ruling on one piece of work → that work's own document (**decision-lands-in-the-document-it-binds**).
-- **A tracking document's decisions bind, and tooling records them.** Its `## Decisions` lines (answers and verdicts, written as each ask closes) are read before acting and never re-asked. Record a decision or clarification with `--record-decision`. Change an item by patch (`--edit-patch-from-stdin`), never by rewriting the document.
+- **A tracking document's decisions bind, and tooling records them.** Its `## Decisions` lines (answers and verdicts, written as each ask closes) are read before acting and never re-asked. A decision is recorded with `--record-decision`, and a clarification that decides nothing is not written on the item. Change an item by patch (`--edit-patch-from-stdin`, a shell call), never by rewriting the document.
 - A member's own small lesson → a `reflection-*` in its own inbox. `magic-librarian` turns it into a case.
 - **A `MAGIC.md` changes only by `DistroAgentsKnowledge --magic-section-upsert <path> --section <heading>`**, one section per call, never `Edit` or `Write`: a plain edit replaces the file and loses later writers' additions. The section-upsert call answers that the section was written, never that it holds what was composed. Where the body was composed by slicing, check its first and last line before the call. Then diff the whole file against a copy taken before.
 - **A repo- or workspace-relevant finding that passes the `MAGIC.md` bar goes into a `MAGIC.md` at once**, never into an unread inbox or backlog. The bar: `magic-librarian/magic-librarian.armed.md`'s "Content philosophy". The place, in order:
@@ -668,7 +672,7 @@ A question, link or blocking decision reaches him at once on his direct channel,
 None of these ends the task, is only logged, or changes its scope: a refusal, a failed mechanism, a missing operation or grant, an unverified source, an open question, a finding needing confirmation.
 
 - Who answers: "Escalation and chain of command".
-- An escalation is an `AskQuestion` ask to the session's `magic-coordinator`, in the session thread, never passed on by hand in chat. A permission ask goes to its routine, below. The coordinator answers, or escalates to the human-owner by its own ask. No relay under it carries another member's words to him. The ask kinds are the tooling's templates (`myx.distro-agents/sh-lib/templates/*.post.format.md`).
+- An escalation is an `AskQuestion` ask to the session's `magic-coordinator`, in the session thread, never passed on by hand in chat. A permission ask goes to its routine, below. The coordinator answers, or escalates to the human-owner by its own ask. No relay under it carries another member's words to him. The ask tools' own descriptions name the ask kinds. The tooling fills each post from its own template.
 - A typed ask (readback, decision, permission) waits inside its own call, so a run with other work passes `background: true`. A plain question waits with `Wait`, per **wait-never-quit**.
 - Before starting, work out every place, in every workspace, and every tool the task needs. Ask once with `entries`: one Permission set covering all of it. A single call only for a truly single case. A refusal still met is escalated as a `permission` ask to `magic-coordinator.permission-escalation.routine` (its `to`), citing its `REFUSAL-ID:` and why the task needs it. On an allow, run the operation and route the ask named. A write refused in a read-only place is not asked for: write to the session sandbox `output/`, or another suitable location.
 - Answers are collected before closure steps. Non-blocking matters, the gated part and a failed ask (filed with `post-inquiry`): `magic-team.basic.md`, "When to escalate". A returned verdict: "Consent, and what is not consent".
@@ -777,14 +781,15 @@ Ask the session's `magic-coordinator` for a coordinator's own operation. `magic-
 - `DistroAgentsContacts`: `--send-contact-digest`.
 - `DistroAgentsQuestions`: `--read-escalation`, `--answer-escalation`, `--read-pending-reply`, `--record-decision`.
 - `DistroAgentsItems`: `--upsert-inbox-note`, `--upsert-inbox-inquiry`, `--upsert-inbox-reflection`, `--get-inbox-item`, `--mark-inbox-processed`, `--answer-inbox-inquiry`, `--get-board-item`, `--get-audit-item`, `--get-vault-item`.
-- No tool named: `--help`, `--settle-pending-reply`, `--list-permissions`, `--pass-permission --to <member> --tool <tool> --target <target> --kind once|session|task`, `--owner-cleanup-purge`.
+- No tool named: `--help`, `--settle-pending-reply`, `--pass-permission --to <member> --tool <tool> --target <target> --kind once|session|task`, `--owner-cleanup-purge`.
 - `SessionTranscriptAppend` (harness tool): one note line in the own session's transcript. A routine that keeps a `transcript-*` lists `--append-transcript --transcript-name` itself.
 - `CheckList` (harness tool): the member's own work queue, always current. Write it at the start, mark the item in progress, close each as it lands, rewrite it when the work changes. Every Wait result shows its counts. A still list reads as a hung run to whoever watches.
+- A long tool result is cut to a short preview, and the whole is kept in a file the result names. Read the preview first, and read the rest only where the work needs it, with a byte bound on that read.
 
 ## Execution mechanisms
 
 - Every command runs on the session's own shell tool (`Bash` in the team harness, which carries the workspace environment). Call a tooling command as `<Tool>.fn.sh --<operation> …`, the form its help's syntax lines print, `DistroAgentsTools.fn.sh` included. The workspace's console path resolves it by name; the console sets that path up, and so does `mcp__myx_distro__execute`. Commands come from many projects, so never rebuild a full path by hand. A name that does not resolve is a context-setup defect: escalate it, never work around it. A function name such as `DistroAgentsTools` is never a call form: it exists only inside prepared tooling scripts, and misses source changes.
-- **An operation a tool serves is called through that tool, never a shell**: `DistroAgentsItems`, `DistroAgentsQuestions`, `DistroAgentsKnowledge`, `DistroAgentsDispatcher`, `DistroAgentsTesting`, `AgentDispatcherTools`, and the Slack, Mail, Trello, Google, Atlassian and Contacts harness tools `DistroAgentsSlack`, `DistroAgentsMail`, `DistroAgentsTrello`, `DistroAgentsGoogle`, `DistroAgentsAtlassian` and `DistroAgentsContacts`. A shell is for what no tool serves.
+- **An operation a tool serves is called through that tool**: `DistroAgentsItems`, `DistroAgentsQuestions`, `DistroAgentsKnowledge`, `DistroAgentsDispatcher`, `DistroAgentsTesting`, `AgentDispatcherTools`, and the Slack, Mail, Trello, Google, Atlassian and Contacts harness tools `DistroAgentsSlack`, `DistroAgentsMail`, `DistroAgentsTrello`, `DistroAgentsGoogle`, `DistroAgentsAtlassian` and `DistroAgentsContacts`. An operation that takes its text from stdin is the exception. Call it at the shell, with the text in a quoted heredoc. Its option names carry `from-stdin`, such as `--edit-patch-from-stdin` and `--upsert-from-stdin`. Otherwise a shell is for what no tool serves.
 - **Two MCP execute tools exist, neither mandated: a member understands the difference and chooses.** `mcp__myx_distro__execute` runs a command in the calling workspace's tooling environment, console path set (for example `DistroAgentsDispatcher.fn.sh --current-flags`). `mcp__myx_common__lib_execShStdin` runs a plain shell snippet with no tooling environment (for example `ls -la /tmp`). `myx.common` is part of the tooling and the standard skillset, as `myx.distro` is.
 - A session with no shell tool at all escalates, never works around it.
 - Only `DistroAgentsTools`'s owner edits it. A board item describing a change to it carries `restart-session:` with the owning `keeper-*`, `magic-architect`, `magic-developer`, `magic-tester` and `magic-librarian`.

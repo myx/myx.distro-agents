@@ -63,7 +63,7 @@ The Opening steps of the routine it inherits from run first (its session kind's,
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **process-own-inbox**: run `magic-team.process-inbox.routine <own-name>` inline (`--routine-run-inline magic-team.process-inbox.routine`), collecting notes on the same work.
+1. **process-own-inbox**: run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), collecting notes on the same work.
 2. **state-the-claim**: state what is claimed done, before any check, steps:
    - the item, its done criteria from the plan or the task, and the ask it came from.
    - what the work changed, read from the work itself, never from the claim.
@@ -145,7 +145,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--test-list [--team-member <team-member>] [--project <p>] [--namespace <n>] [--keyword <k>]` (`DistroAgentsTesting`) — software only
 - `--upsert-inbox-inquiry <target-member> <item-filename> [--include-processed] [--from-file <path>]` (`DistroAgentsItems`)
 - `--get-board-item <item-filename>` (`DistroAgentsItems`)
-- `--routine-run-inline <routine>` (`ThisSession`)
+- `ThisSession`, operation `routine-run-inline`, with `routine`
 
 # Maintainer Notes
 

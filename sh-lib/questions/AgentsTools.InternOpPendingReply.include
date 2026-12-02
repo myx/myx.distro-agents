@@ -112,6 +112,10 @@ case "$1" in
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReplyEarlier.include"
 	;;
 
+	--intern-op-pending-reply-late)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReplyLate.include"
+	;;
+
 	*)
 		echo "$MDSC_CMD: ⛔ ERROR: invalid operation: $1" >&2
 		set +e ; return 1

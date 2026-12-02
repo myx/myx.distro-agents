@@ -39,7 +39,7 @@ AgentsToolsJiraAssigneeLearningAllowed() { ## <team-member>, <contact>, <project
 	learnTier="$( AgentsToolsFrontmatterKey "$contactsPersons/$learnContact.md" tier )"
 	case "$learnTier" in tier-client|tier-admin) return 0 ;; esac
 	[ "$( AgentsToolsFrontmatterKey "$contactsPersons/$learnContact.md" is-owner )" != yes ] || return 0
-	type AgentsToolsScheduleSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+	type AgentsToolsScheduleSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 	[ "$( AgentsToolsScheduleSetting MDAT_SCHEDULE_LEARNING )" = on ] || return 0
 	type AgentsToolsAuthorityApproved > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include" || return 1
 	## HIS ANSWER HAS ALREADY LET THIS CALL THROUGH: it runs as the action the ask kept, and the answer is taken here, so it lets

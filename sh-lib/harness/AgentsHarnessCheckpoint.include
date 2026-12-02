@@ -51,11 +51,14 @@
 ## news, since it holds the cycle. A third such return in a row rewinds as any arrival does, so a scan that changes at every look cannot hold a duty in one
 ## conversation for ever. The count is kept in this process, and a rewind or a wait that started and came to anything else resets it.
 ##
+## EVERY CYCLE OF A DUTY STARTS ON A SCAN TAKEN FOR IT: a return (AgentsHarnessRewindTo) and a restart in place (AgentsHarnessCodeRestart) take the routine's scan again (AgentsHarnessScanFill) and end their text with it, whole up to agentsDutyScanInlineBytes. The spawner gives the first cycle its scan the same way.
+## No scan is taken where the arrival carries one from the same wait, or where nothing arrived (a keepalive): the text then says the file is as it was.
+##
 ## AN OPEN LIST ITEM NEVER HOLDS A DUTY'S REWIND, ONCE THE DUTY DECLARES IT. The list is the tactical state that passes from one cycle to the next.
 ## An idle wait of a work duty that holds `opening` or `armed` ends the cycle where the call declares the count of the pending items it leaves open,
 ## as a handback does, and the routine's state note was written in this cycle. No wait is made. The conversation is returned to the checkpoint,
 ## and the next input carries the open items (AgentsHarnessIdleOpenRewind). The list's own wait item, an item due later and an item a parent set keep their exemptions.
-## With no count, a count that differs, or no state note, the items are given back into the conversation as before, with one sentence that says what to do.
+## With no count, a count that differs, no state note, or an item in progress (work in hand), the items are given back into the conversation as before, with one sentence that says what to do.
 ## A duty is not returned twice in a row for the same list. The open-items text of the last such return is kept in this process.
 ## A wait that gives the same text again answers as it did before this rewind existed, with the items in the conversation as it stands.
 ##
@@ -65,7 +68,7 @@
 ## data.
 ##
 
-harnessSnapshots="" harnessCheckpointDir="" harnessCheckpointArmedTaken="" harnessCheckpointTask="" harnessSeenReturns=0 harnessSeenText="" harnessOpenSum="" harnessOpenNote=""
+harnessSnapshots="" harnessCheckpointDir="" harnessCheckpointArmedTaken="" harnessCheckpointTask="" harnessSeenReturns=0 harnessSeenText="" harnessOpenLast="" harnessOpenNote=""
 
 ## The run's own store, set only for a spawned run: any other has no executor to ask, and takes no snapshot. The task as the run was
 ## started with is kept here, for a return to the init kind to build its task block from.
@@ -140,8 +143,56 @@ AgentsHarnessSnapshotHeld(){ ## name
 	return 1
 }
 
+## The input of a return, made ready: the scan file of a duty is brought current (see EVERY CYCLE OF A DUTY STARTS ON A SCAN TAKEN FOR IT), the sentence about it is put where the text holds `{{scan-state}}`, and the scan follows the text.
+## Prints the input, which is the one given where the run is no duty or declares no single scan. Always rc 0: a scan that cannot be taken is said in the text, and the return is made. A `quiet` second argument says nothing arrived with it: no scan is taken or appended.
+AgentsHarnessScanFill(){ ## the input a return carries, `quiet` where nothing arrived with it
+	local fillInput="$1" fillState="" fillTail="" fillDir="${MDAT_SPAWN_SANDBOX_ROOT:-}/input/${MDAT_SPAWN_SESSION_ID:-}" fillScan="" fillFile fillArrived fillOut fillStart="$SECONDS"
+	fillFile="$fillDir/input-scan.md"
+	if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -d "$fillDir" ] && [ -d "${harnessScratch:-/nonexistent}" ] ; then
+		type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
+		if AgentsHarnessWorkDuty ; then
+			fillScan="$( AgentsHarnessIdleRoutineSources | LC_ALL=C awk -F : '$1 == "scan" { fillCount++ ; fillFirst = $2 ; } END { if ( fillCount == 1 ) print fillFirst ; }' )"
+		fi
+	fi
+	if [ -n "$fillScan" ] ; then
+		## The sources an arrival came on are the words of its `# arrived on:` line, split at the commas.
+		fillArrived=$'\n'"$fillInput"
+		fillArrived="${fillArrived#*$'\n'# arrived on: }" ; fillArrived="${fillArrived%%$'\n'*}"
+		case " ${fillArrived//,/ } " in
+			*" scan:$fillScan "*)
+				fillState="Your scan file, $fillFile, holds the scan that came with this arrival, taken in the same wait. Its first line gives the time. It, not your start task, is your current picture. "
+			;;
+			*)
+				if [ "${2:-}" = quiet ] ; then
+					fillState="Your scan file, $fillFile, is unchanged since the time in its first line, so no new scan was taken. It, not your start task, is your current picture. "
+				else
+					## The scan is read by the Wait, as the duty's own idle wait reads it, in a process of the tooling that sets up its own context. MDAT_SCAN_FORCE takes the report as news
+					## whatever the pointer holds, so the wait keeps the run's file and moves the pointer and the kept view to it. MDAT_SCAN_SEED_QUIET runs no collect of Slack: the report says
+					## `Nothing new in Slack` under the heading the next look of the wait prints, so that look does not return on it, and a return waits no collect window.
+					## Both streams are read together, so the first line of a failed call is its own words.
+					fillOut="$( MDAT_SCAN_SEED_QUIET=1 MDAT_SCAN_FORCE=1 "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member "$harnessAgent" --wait-source "scan:$fillScan" --wait-timeout 0 2>&1 < /dev/null )"
+					case $'\n'"$fillOut"$'\n' in
+						*$'\n'"WAIT-RESULT: RECEIVED"$'\n'*$'\n'"# arrived on: scan:$fillScan"$'\n'*)
+							type AgentsToolsWorkDutyScanBlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.include"
+							fillState="Your scan file, $fillFile, was taken just now for this cycle. It, not your start task, is your current picture. The scan follows this text under a heading, whole unless the lines after it say where to read on. The file holds the same report. "
+							fillTail="$( AgentsToolsWorkDutyScanBlock "$fillFile" )"
+							printf '%s\n' "${harnessDim}📋 scan $fillScan taken for this return in $(( SECONDS - fillStart )) s${harnessOff}" >&2
+						;;
+						*)
+							fillState="The scan could not be taken, so your scan file, $fillFile, is the old one: its first line gives when it was taken. "
+							printf '%s\n' "${harnessWarn}⚠️  WARNING:${harnessOff} $harnessSelfName: the scan $fillScan could not be taken at this return, so the scan file keeps the old report${fillOut:+: ${fillOut%%$'\n'*}}" >&2
+						;;
+					esac
+				fi
+			;;
+		esac
+	fi
+	printf '%s%s' "${fillInput//"{{scan-state}}"/$fillState}" "$fillTail"
+	return 0
+}
+
 ## The conversation put back to the snapshot of that name (the newest where none is named), with the input given, if any, as the next one.
-AgentsHarnessRewindTo(){ ## name, dispatch text ('' for none)
+AgentsHarnessRewindTo(){ ## name, dispatch text ('' for none), `quiet` where nothing arrived with it (optional)
 	type AgentsHarnessContextBegin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
 	local rewindName="$1" rewindInput="${2:-}" rewindRow rewindLine="" rewindKept="" rewindKind rewindCount rewindTools rewindSystem rewindTime rewindDropped nowSum
 	[ -n "$harnessCheckpointDir" ] || return 1
@@ -160,6 +211,8 @@ AgentsHarnessRewindTo(){ ## name, dispatch text ('' for none)
 		printf '%s\n' "${harnessWarn}⚠️  WARNING:${harnessOff} $harnessSelfName: no rewind: no snapshot ${rewindName:+named '$rewindName'}is held" >&2
 		return 1
 	fi
+	## Every return of the conversation passes here: the scan file is current, and the text says so, before the model's next round.
+	rewindInput="$( AgentsHarnessScanFill "$rewindInput" "${3:-}" )"
 	IFS=$'\t' read -r rewindName rewindKind rewindCount rewindTools rewindSystem rewindTime <<< "$rewindLine"
 	rewindDropped=$(( ${#harnessMessages[@]} - rewindCount ))
 	[ "$rewindKind" != "init" ] || rewindDropped="${#harnessMessages[@]}"
@@ -239,7 +292,7 @@ AgentsHarnessIdleRoutineSources(){
 ## to rewind executes the harness again in place -- the same process, session and arguments -- with its start task, and the input the rewind
 ## would have given (an arrival, a keepalive) in a file, as the input of its first cycle, so nothing taken from the floor is lost and no later return carries it. Returns where nothing changed, the
 ## run is no duty or it is dismissed; never returns otherwise. The check is one find over the tooling, made only at a rewind.
-AgentsHarnessCodeRestart(){ ## the input the rewind carries (may be empty)
+AgentsHarnessCodeRestart(){ ## the input the rewind carries (may be empty), `quiet` where nothing arrived with it (optional)
 	[ -f "${harnessScratch:-/nonexistent}/code.stamp" ] && [ -n "${harnessStartSelf:-}" ] && [ -f "$harnessStartSelf" ] || return 0
 	type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	AgentsHarnessWorkDuty || return 0
@@ -250,16 +303,17 @@ AgentsHarnessCodeRestart(){ ## the input the rewind carries (may be empty)
 	! AgentsHarnessDismissedBy > /dev/null || return 0
 	! AgentsHarnessWaitChatDismissal || return 0
 	[ -n "$( find "$harnessHere" -type f \( -name '*.include' -o -name '*.sh' -o -name '*.awk' -o -name '*.py' \) -newer "$harnessScratch/code.stamp" -print 2> /dev/null | head -1 )" ] || return 0
-	local restartPrompt="${harnessCheckpointTask:-${harnessPrompt:-}}" restartArrival=""
+	## The restart is a return too: the scan file is made current before the exec, and the input of the first cycle carries its sentence and its first lines.
+	local restartInput="$( AgentsHarnessScanFill "${1:-}" "${2:-}" )" restartPrompt="${harnessCheckpointTask:-${harnessPrompt:-}}" restartArrival=""
 	## The arrival goes in a file beside the run's checkpoint files, so the new process's task is the start task alone and no later return carries the arrival.
-	if [ -n "${1:-}" ] && [ -n "${harnessCheckpointDir:-}" ] ; then
+	if [ -n "$restartInput" ] && [ -n "${harnessCheckpointDir:-}" ] ; then
 		restartArrival="$( mktemp "$harnessCheckpointDir/restart.arrival.XXXXXX" 2> /dev/null )" || restartArrival=""
-		[ -z "$restartArrival" ] || printf '%s' "$1" > "$restartArrival" 2> /dev/null || { rm -f "$restartArrival" ; restartArrival="" ; }
+		[ -z "$restartArrival" ] || printf '%s' "$restartInput" > "$restartArrival" 2> /dev/null || { rm -f "$restartArrival" ; restartArrival="" ; }
 	fi
 	if [ -n "$restartArrival" ] ; then
 		export MDAT_HARNESS_RESTART_ARRIVAL_FILE="$restartArrival"
 	else
-		[ -z "${1:-}" ] || printf -v restartPrompt '%s\n\n%s' "$restartPrompt" "$1"
+		[ -z "$restartInput" ] || printf -v restartPrompt '%s\n\n%s' "$restartPrompt" "$restartInput"
 	fi
 	printf '%s\n' "${harnessValue}🔄 new tooling code${harnessOff} ${harnessDim}-- the tooling changed since this duty started; it starts again in place at this rewind on the new code, with what the rewind carried${harnessOff}" >&2
 	rm -rf -- "$harnessScratch" 2> /dev/null || :
@@ -331,27 +385,22 @@ AgentsHarnessIdleSeen(){ ## the Wait result, the count of such returns in a row 
 	return 0
 }
 
-## A WORK DUTY'S OPEN LIST ITEMS ARE ITS NEXT CYCLE'S INPUT, once it declares them. The Wait gives them back at once (AgentsHarnessWaitCheckListIdle, with every exemption of the list).
-## This function returns the conversation to the checkpoint with them. rc 0 where it did.
-## The return is the idle wait's own, through AgentsHarnessRewindTo, after the new-code restart that every return has.
-## THE DECLARED COUNT: the call declares how many pending items it leaves open, as a handback does (checklist_pending_count).
-## The return is made only where that equals the pending count the open-items text names. Items in progress are not counted.
-## THE WRITTEN STATE: where the session holds a routine state note, it must have been written in this cycle (routine-state.written, see AgentsToolsRoutineSessionStateUpdate).
-## NO SPIN: harnessOpenSum holds the cksum of the whole open-items text, its count line and its items, at the last such return.
-## The same text again means the cycle made no change to the list. There is then no second return, and the items are answered into the conversation as before.
-## Any other result of the wait clears the sum.
-## Where the count or the state note is wrong, there is no return. The answer is the items as before, and harnessOpenNote says what to do in one sentence.
-## A session that is no duty, a duty with no checkpoint, the plain-reply wait (harnessIdleForce) and a run that only signals are answered as before.
+## A WORK DUTY'S OPEN LIST ITEMS ARE ITS NEXT CYCLE'S INPUT, once it declares their count. rc 0 where the conversation was returned to the checkpoint with them (AgentsHarnessRewindTo).
+## No return, and the answer is the items as the Wait gave them, where an item is in progress or the count or the state note is wrong (harnessOpenNote says what to do), and where the text is the one of the last return.
+## harnessOpenLast holds the open-items text of the last return, compared as text, so a wait that gives it again is no second return.
 AgentsHarnessIdleOpenRewind(){ ## the Wait result, the checkpoint it returns to ('' for none), the count the call declared ('' for none)
-	local openOut="$1" openTarget="$2" openDeclared="${3:-0}" openSum="" openText="" openPending=""
+	local openOut="$1" openTarget="$2" openDeclared="${3:-0}" openText="" openPending=""
 	harnessOpenNote=""
 	case "$openOut" in
 		"CHECKLIST: "*) ;;
-		*) harnessOpenSum="" ; return 1 ;;
+		*) harnessOpenLast="" ; return 1 ;;
 	esac
 	[ -n "$openTarget" ] && [ -z "${harnessIdleForce:-}" ] || return 1
 	type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	AgentsHarnessWorkDuty || return 1
+	case "${openOut%%$'\n'*}" in
+		*" in progress. "*) harnessOpenNote="Finish or close the item you have in progress, then call your idle wait again." ; return 1 ;;
+	esac
 	openPending="${openOut#CHECKLIST: }" ; openPending="${openPending%% *}"
 	if [ "$openPending" != "$openDeclared" ] ; then
 		harnessOpenNote="To end the cycle with these items open, write your state line, then call your idle wait with checklist_pending_count set to $openPending."
@@ -362,9 +411,8 @@ AgentsHarnessIdleOpenRewind(){ ## the Wait result, the checkpoint it returns to 
 		harnessOpenNote="Write your state line first, then call your idle wait again."
 		return 1
 	fi
-	openSum="$( printf '%s' "$openOut" | LC_ALL=C cksum )"
-	[ "$openSum" != "${harnessOpenSum:-}" ] || return 1
-	harnessOpenSum="$openSum"
+	[ "$openOut" != "${harnessOpenLast:-}" ] || return 1
+	harnessOpenLast="$openOut"
 	printf -v openText '%s\n\n%s' "Your cycle ended at your idle wait with work still open on your CheckList. The conversation is returned to its checkpoint $openTarget, so none of the work after it is in front of you. The files and the team state are as that work left them. Read the scan again by line range, then go on with these open items:" "${openOut#*$'\n'}"
 	AgentsHarnessCodeRestart "$openText"
 	AgentsHarnessRewindTo "$openTarget" "$openText"
@@ -442,8 +490,8 @@ AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading 
 			AgentsHarnessReply Wait "$idleArrival"
 			idleArrival="$harnessReply"
 			if [ -n "$idleTarget" ] ; then
-				printf -v idleText '%s\n\n%s' "Your --idle-wait returned: a message arrived while this run was idle, and it may be new work, an ask or news. The conversation is returned to its checkpoint $idleTarget, so none of the work after it is in front of you; the files are as that work left them. What arrived:" "$idleArrival"
-				AgentsHarnessCodeRestart "A message arrived while this run was idle. Read your CheckList and the Decisions of the items you work before you act on it. What arrived:"$'\n\n'"$idleArrival"
+				printf -v idleText '%s\n\n%s' "Your --idle-wait returned: a message arrived while this run was idle, and it may be new work, an ask or news. The conversation is returned to its checkpoint $idleTarget, so none of the work after it is in front of you. The files are as that work left them. {{scan-state}}Read your CheckList and the Decisions of the items you work, then act on what arrived. What arrived:" "$idleArrival"
+				AgentsHarnessCodeRestart "Your --idle-wait returned: a message arrived while this run was idle, and it may be new work, an ask or news. Your duty started again in place on new tooling code, so your conversation begins again at your start task. The files are as your earlier work left them. {{scan-state}}Read your CheckList and the Decisions of the items you work, then act on what arrived. What arrived:"$'\n\n'"$idleArrival"
 				if AgentsHarnessRewindTo "$idleTarget" "$idleText" ; then
 					return 0
 				fi
@@ -462,9 +510,9 @@ AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading 
 				## The keepalive: return to the checkpoint with a text that says the task was already worked, so the next turn is a cheap
 				## request over the cached prefix (the model spends a little to refresh the cache, never the whole history).
 				if [ -n "$idleTarget" ] ; then
-					printf -v idleText '%s' "Your --idle-wait made its keepalive round before the input cache expired: nothing arrived. The task above is the one you already worked. The conversation is returned to its checkpoint $idleTarget so the next turn is read from the cache. Do not redo that work: call --idle-wait again to keep waiting."
-					AgentsHarnessCodeRestart "Your --idle-wait made its keepalive round: nothing arrived. Read your CheckList and the Decisions of the items you work before you act, then call --idle-wait again to keep waiting."
-					if AgentsHarnessRewindTo "$idleTarget" "$idleText" ; then
+					printf -v idleText '%s' "Your --idle-wait made its keepalive round before the input cache expired, and nothing arrived. The conversation is returned to its checkpoint $idleTarget, so the next turn is read from the cache. The task above is the one you already worked. {{scan-state}}Do not redo that work. Call --idle-wait again to keep waiting."
+					AgentsHarnessCodeRestart "Your --idle-wait made its keepalive round, and nothing arrived. Your duty started again in place on new tooling code, so your conversation begins again at your start task. The files are as your earlier work left them. {{scan-state}}Read your CheckList and the Decisions of the items you work. Then call --idle-wait again to keep waiting." quiet
+					if AgentsHarnessRewindTo "$idleTarget" "$idleText" quiet ; then
 						return 0
 					fi
 				fi
@@ -486,8 +534,8 @@ AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading 
 	## (harnessIdleForce, AgentsUniversalHarness.sh) returns the conversation to the held checkpoint whatever the wait came to, a bound the run
 	## named or an error included, so every loop ends on the same cached prefix. A dismissal alone is the end and is not returned.
 	if [ -n "${harnessIdleForce:-}" ] && [ -n "$idleTarget" ] && [ "$idleHead" != "WAIT-RESULT: DISMISSED" ] ; then
-		printf -v idleText '%s\n\n%s' "Your --idle-wait ended with no arrival. The conversation is returned to its checkpoint $idleTarget, so the next turn is read from the cache and none of the work after it is in front of you. Call --idle-wait again to keep waiting." "$( AgentsHarnessIdleDropNext "$idleOut" )"
-		if AgentsHarnessRewindTo "$idleTarget" "$idleText" ; then
+		printf -v idleText '%s\n\n%s' "Your --idle-wait ended with no arrival. The conversation is returned to its checkpoint $idleTarget, so the next turn is read from the cache. None of the work after it is in front of you. {{scan-state}}Call --idle-wait again to keep waiting. What the wait said:" "$( AgentsHarnessIdleDropNext "$idleOut" )"
+		if AgentsHarnessRewindTo "$idleTarget" "$idleText" quiet ; then
 			return 0
 		fi
 	fi

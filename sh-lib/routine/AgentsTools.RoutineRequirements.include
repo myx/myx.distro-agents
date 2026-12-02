@@ -36,7 +36,7 @@ AgentsToolsRoutineKey(){ ## routine file path, key
 	local keyValue keyKindPath
 	keyValue="$( AgentsToolsRoutineKeyOwn "$1" "$2" )"
 	if [ -z "$keyValue" ] ; then
-		keyKindPath="$( AgentsToolsSpawnRoutineKindPath "$1" )"
+		AgentsToolsSpawnRoutineKindPathInto keyKindPath "$1"
 		[ -z "$keyKindPath" ] || keyValue="$( AgentsToolsRoutineKeyOwn "$keyKindPath" "$2" )"
 	fi
 	printf '%s\n' "$keyValue"
@@ -69,7 +69,7 @@ AgentsToolsRoutineKeyLines(){ ## routine file path, key
 	local linesValue linesKindPath
 	linesValue="$( AgentsToolsRoutineKeyLinesOwn "$1" "$2" )"
 	if [ -z "$linesValue" ] ; then
-		linesKindPath="$( AgentsToolsSpawnRoutineKindPath "$1" )"
+		AgentsToolsSpawnRoutineKindPathInto linesKindPath "$1"
 		[ -z "$linesKindPath" ] || linesValue="$( AgentsToolsRoutineKeyLinesOwn "$linesKindPath" "$2" )"
 	fi
 	[ -z "$linesValue" ] || printf '%s\n' "$linesValue"

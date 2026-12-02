@@ -274,14 +274,14 @@ rigServe name-session "{\"calls\":[$rigOne,{\"tool\":\"DistroAgentsSession\",\"a
 rigAssert "DistroAgentsSession: refused by name as a tool file, with the tools that serve its operations, in one line" \
 	"$( LC_ALL=C grep -c -F 'ERROR: BatchTools: call 2 names DistroAgentsSession, which is no tool this server serves. DistroAgentsSession is a tool file, not a tool. Tools that serve operations of it: ThisSession, Wait, SessionTranscriptAppend. -- nothing was run.' "$rigTmp/name-session.out" ):$( LC_ALL=C grep -c '^BATCH-ENTRY:' "$rigTmp/name-session.out" )" "1:0"
 rigServe name-grants "{\"calls\":[{\"tool\":\"DistroAgentsGrants\",\"arguments\":{}}]}"
-rigAssert "DistroAgentsGrants: a tool file with no serving tool in the table: said so, then the tools this server serves" \
-	"$( LC_ALL=C grep -c -E 'call 1 names DistroAgentsGrants, which is no tool this server serves\. DistroAgentsGrants is a tool file, not a tool\. The tools this server serves: (.*, )?(BatchTools|Read)(, .*)?\. -- nothing was run\.$' "$rigTmp/name-grants.out" ):$( LC_ALL=C grep -c 'Tools that serve operations of it' "$rigTmp/name-grants.out" || : )" "1:0"
-rigAssert "a word that is nothing: the tools this server serves, with BatchTools and Read among them, and no tool file said" \
-	"$( LC_ALL=C grep -c -E 'call 1 names NoSuchRigTool, which is no tool this server serves\. The tools this server serves: (.*, )?BatchTools(, .*)?\. -- nothing was run\.$' "$rigTmp/shape-unknown.out" ):$( LC_ALL=C grep -c -E 'serves: (.*, )?Read(, |\.)' "$rigTmp/shape-unknown.out" ):$( LC_ALL=C grep -c 'is a tool file' "$rigTmp/shape-unknown.out" || : )" "1:1:0"
+rigAssert "DistroAgentsGrants: a tool file with no serving tool in the table: said so, then how many tools this server serves and the call that lists them" \
+	"$( LC_ALL=C grep -c -E 'call 1 names DistroAgentsGrants, which is no tool this server serves\. DistroAgentsGrants is a tool file, not a tool\. This server serves [0-9]+ tools\. ToolSearch lists them\. -- nothing was run\.$' "$rigTmp/name-grants.out" ):$( LC_ALL=C grep -c 'Tools that serve operations of it' "$rigTmp/name-grants.out" || : )" "1:0"
+rigAssert "a word that is nothing: the count of the tools this server serves and the call that lists them, in a refusal of thirty words or fewer, and no tool file said" \
+	"$( LC_ALL=C grep -c -E 'call 1 names NoSuchRigTool, which is no tool this server serves\. This server serves [0-9]+ tools\. ToolSearch lists them\. -- nothing was run\.$' "$rigTmp/shape-unknown.out" ):$( LC_ALL=C awk '/^ERROR: BatchTools: call 1 names/ { print ( NF <= 30 ) ? 1 : 0 ; }' "$rigTmp/shape-unknown.out" ):$( LC_ALL=C grep -c 'is a tool file' "$rigTmp/shape-unknown.out" || : )" "1:1:0"
 rigMcp name-mcp-session "{\"calls\":[{\"tool\":\"DistroAgentsSession\",\"arguments\":{}}]}"
 rigAssert "through the MCP server: the same text for a tool file" "$( LC_ALL=C grep -c -F 'DistroAgentsSession is a tool file, not a tool. Tools that serve operations of it: ThisSession, Wait, SessionTranscriptAppend.' "$rigTmp/name-mcp-session.out" )" "1"
 rigMcp name-mcp-none "{\"calls\":[{\"tool\":\"NoSuchRigTool\",\"arguments\":{}}]}"
-rigAssert "through the MCP server: a word that is nothing lists the tools it serves, execute among them" "$( LC_ALL=C grep -c -E 'The tools this server serves: (.*, )?execute(, .*)?\.' "$rigTmp/name-mcp-none.out" )" "1"
+rigAssert "through the MCP server: a word that is nothing says how many tools it serves and the call that lists them" "$( LC_ALL=C grep -c -E 'This server serves [0-9]+ tools\. ToolSearch lists them\.' "$rigTmp/name-mcp-none.out" )" "1"
 rigServeTool(){ ## name, tool, arguments JSON -- one served call of any tool; its reply in <name>.out
 	printf '%s' "$3" > "$rigTmp/$1.args"
 	( cd "$rigFix" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_DATA_ROOT -u MDAT_SKILLSET_ROOT MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" HOME="$rigTmp/home" \
@@ -291,7 +291,7 @@ rigServeTool plain-session DistroAgentsSession '{}'
 rigAssert "outside a batch: the unknown tool DistroAgentsSession gets the same text" \
 	"$( LC_ALL=C grep -c -F 'ERROR: unknown tool: DistroAgentsSession. DistroAgentsSession is a tool file, not a tool. Tools that serve operations of it: ThisSession, Wait, SessionTranscriptAppend.' "$rigTmp/plain-session.out" )" "1"
 rigServeTool plain-none NoSuchRigTool '{}'
-rigAssert "outside a batch: a word that is nothing lists the tools this server serves" "$( LC_ALL=C grep -c -E '^ERROR: unknown tool: NoSuchRigTool\. The tools this server serves: (.*, )?Read(, .*)?\.$' "$rigTmp/plain-none.out" )" "1"
+rigAssert "outside a batch: a word that is nothing says how many tools this server serves and the call that lists them" "$( LC_ALL=C grep -c -E '^ERROR: unknown tool: NoSuchRigTool\. This server serves [0-9]+ tools\. ToolSearch lists them\.$' "$rigTmp/plain-none.out" )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BATCH TOOLS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

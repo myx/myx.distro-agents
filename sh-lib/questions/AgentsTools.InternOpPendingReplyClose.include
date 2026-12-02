@@ -198,6 +198,8 @@
 		{ printf '%s\n' "$pendingBody" > "$pendingFile.$$" && mv -f "$pendingFile.$$" "$pendingFile" ; } \
 			|| { rm -f "$pendingFile.$$" ; AgentsToolsLocalLockGive "$pendingLock" ; set +e ; return 1 ; }
 		AgentsToolsLocalLockGive "$pendingLock"
+		## One row in the kept list of closed asks the late-reply pass reads (AgentsTools.InternOpPendingReplyLate.include): its close moment, never read, no floor. Best effort.
+		[ -n "$pendingAmend" ] || { mkdir -p "$MMDAPP/.local/agents/pending-late" && printf '%s 0 -\n' "$( date +%s )" > "$MMDAPP/.local/agents/pending-late/$pendingId" ; } 2> /dev/null || :
 		## AN ANSWERED ASK RESTARTS THE REVIEW COUNT OF ITS SESSION (AgentsReviewWaitLeft): its moment goes in
 		## one line beside the records, after the record's own rename, and never lowers a later one. Best effort.
 		if [ "$pendingStatus" = "reply-received" ] && [ -z "$pendingAmend" ] ; then

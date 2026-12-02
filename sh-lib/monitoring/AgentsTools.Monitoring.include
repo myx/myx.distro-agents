@@ -84,7 +84,7 @@ AgentsToolsMonitoringHealth(){ ## workspace (default MMDAPP)
 	healthNow="$( date +%s )"
 
 	## THE FLAGS FIRST: planned maintenance decides how an alarm prints, holding says the schedule starts nothing.
-	type AgentsToolsScheduleOverrideLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+	type AgentsToolsScheduleOverrideLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 		healthMaintLeft="$( MMDAPP="$healthWs" AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_PLANNED_MAINTENANCE "$healthNow" 2> /dev/null )" || healthMaintLeft=""
 		healthHold="$( MMDAPP="$healthWs" AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLDING "$healthNow" 2> /dev/null )" || healthHold=""
 	case "$healthMaintLeft" in '') healthMaint="" ;; on) healthMaint="on" ;; *) healthMaint="$healthMaintLeft" ;; esac

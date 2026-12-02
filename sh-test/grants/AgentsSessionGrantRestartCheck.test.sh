@@ -51,7 +51,8 @@ for rigMember in magic-coordinator keeper-myx magic-tester ; do
 done
 ## The fake console: the vintage strings the proxy greps for; its stdin kept per spawn; it runs
 ## while the rig's hold file is there, so a restarted run can be asked as a running one.
-printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat >> "$RIG_TMP/console-in.$MDAT_SPAWN_SESSION_ID"\necho rig-child-output\nwhile [ -e "$RIG_TMP/hold" ] ; do sleep 1 ; done\nexit 0\n' > "$rigWs/DistroAgentsConsole.sh"
+## The stand-in marks its launch as a console does once its CLI runs (MDAT_SPAWN_LAUNCH_MARKER), so a run held here is a started one.
+printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat >> "$RIG_TMP/console-in.$MDAT_SPAWN_SESSION_ID"\n[ -z "${MDAT_SPAWN_LAUNCH_MARKER:-}" ] || echo rig-cli > "$MDAT_SPAWN_LAUNCH_MARKER"\necho rig-child-output\nwhile [ -e "$RIG_TMP/hold" ] ; do sleep 1 ; done\nexit 0\n' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
 

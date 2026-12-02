@@ -3,7 +3,7 @@ maintainers: magic-librarian, magic-coordinator, human-owner
 ---
 # vault-item.investigation-report — frontmatter contract
 
-Normative contract: this file's own `# Contract` section, at its end. The document shape is the tooling's `sh-lib/templates/vault-item.investigation-report.document.format.md`, and `--upsert-vault-investigation-report` writes it. Read by the document validator, `--intern-doc-validate vault-item.investigation-report <file>`.
+Normative contract: this file's own `# Contract` section, at its end. The document shape is the tooling's own form, and `--upsert-vault-investigation-report` writes it. Read by the document validator, which the tooling runs.
 
 ## Contents
 

@@ -22,6 +22,9 @@
 ##
 ## Options that answer two decisions at once are refused for every addressee.
 ##
+## An ask to the human-owner names its level, one word of a closed list. The About line of its
+## post carries that level and what it means, and the tool refuses an ask that names none.
+##
 
 if ! type AgentsToolsAskAboutLine > /dev/null 2>&1 ; then
 
@@ -51,6 +54,31 @@ if ! type AgentsToolsAskAboutLine > /dev/null 2>&1 ; then
 		[ -n "$aboutTitle" ] || aboutTitle="$( AgentsToolsTaskTextLine "$aboutDescription" )"
 		[ "${3:-}" != title ] || { printf '%s' "$aboutTitle" ; return 0 ; }
 		[ -z "$aboutTitle" ] && [ -z "$aboutSystem" ] || printf '%s%s' "$aboutTitle" "${aboutTitle:+${aboutSystem:+ -- }}$aboutSystem"
+	}
+
+	## The levels of an ask to the human-owner, and what each means to him in one line. Prints the line,
+	## or nothing and returns 1 where the word is no level.
+	AgentsToolsAskLevelLine(){ ## level
+		case "${1:-}" in
+			irreversible) printf 'Level: irreversible -- an act that cannot be undone, or that reaches a production system, other people or a paid service.' ;;
+			commitment) printf 'Level: commitment -- the team takes on or drops a piece of work, a client request or a deadline.' ;;
+			money) printf 'Level: money -- a cost, a purchase or a paid resource.' ;;
+			scope) printf 'Level: scope -- the scope, the plan or the goal of approved work changes.' ;;
+			priority) printf 'Level: priority -- one goal goes before another.' ;;
+			ruling) printf 'Level: ruling -- a rule or an earlier ruling of yours changes, or two of them conflict.' ;;
+			access) printf 'Level: access -- who may reach what.' ;;
+			*) return 1 ;;
+		esac
+	}
+
+	## An ask to the human-owner names its level. Prints the CORRECTION line and returns 1 where the level
+	## is empty or outside the list, and nothing at all where it is one of the list.
+	AgentsToolsAskLevelCheck(){ ## tool name, level
+		local levelName="${1:-ask}" levelWord="${2:-}" levelSaid="none"
+		AgentsToolsAskLevelLine "$levelWord" > /dev/null && return 0
+		[ -z "$levelWord" ] || levelSaid="\"$levelWord\", which is none of them"
+		printf 'CORRECTION: %s: an ask to the human-owner names its level, and this one names %s. His levels are irreversible, commitment, money, scope, priority, ruling and access. A design choice goes to magic-architect. A choice inside the code or domain of one member goes to that member. The go of a backlog item belongs to magic-team.grooming.routine. A review, a stalled task and the next step of approved work are your own. A matter a rule or a record settles is acted on, never asked. Nothing was sent.\n' "$levelName" "$levelSaid"
+		return 1
 	}
 
 	## A field in plain words, whatever its addressee: a cold reader has none of the asking

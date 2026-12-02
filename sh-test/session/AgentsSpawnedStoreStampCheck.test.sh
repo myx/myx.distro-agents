@@ -189,7 +189,7 @@ echo "-- 3. a registry rebuild that a record joins during its walk is rebuilt ag
 . "$rigPackage/sh-lib/team-data/AgentsTools.Registries.include" || exit 1
 . "$rigPackage/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" || exit 1
 rigRecord T-rig T-rig | rigOwnerSpawnPut T-rig || { echo "⛔ the session's record could not be written" >&2 ; exit 1 ; }
-rigFound="$( AgentsToolsSpawnedRegistryFile )"
+AgentsToolsSpawnedRegistryFileInto rigFound
 rigAssert "control: the registry as it stands lists the session" "$( LC_ALL=C grep -c -w -F T-rig "$rigFound" 2> /dev/null )" 1
 ## The slow rebuild: its rows are read, a record joins the session, and the rows land a second later, without the record.
 eval "rigRowsReal$( declare -f AgentsToolsRegistrySpawnedSessionsRows | LC_ALL=C sed '1s/^AgentsToolsRegistrySpawnedSessionsRows//' )"
@@ -202,7 +202,7 @@ AgentsToolsRegistrySpawnedSessionsRows(){
 ( AGENTS_REGISTRY_HOUSEKEEPING=1 ; export AGENTS_REGISTRY_HOUSEKEEPING ; AgentsToolsRegistrySpawnedSessionsRebuild ) > /dev/null 2>&1
 eval "AgentsToolsRegistrySpawnedSessionsRows$( declare -f rigRowsReal | LC_ALL=C sed '1s/^rigRowsReal//' )"
 rigAssert "control: the slow rebuild left the joined record out" "$( LC_ALL=C grep -c -w -F U-rig "$rigWs/.local/agents/spawned-sessions.registry" 2> /dev/null )" 0
-rigFound="$( AgentsToolsSpawnedRegistryFile )"
+AgentsToolsSpawnedRegistryFileInto rigFound
 rigAssert "the registry as it stands lists the record that joined during the slow rebuild" "$( LC_ALL=C grep -c -w -F U-rig "$rigFound" 2> /dev/null )" 1
 
 echo "-- 4. two rebuilds racing, a record joined between them, end with the newer rows under the current stamp --"
@@ -227,6 +227,16 @@ type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro
 AgentsToolsFileMtimeInto rigRegistryAt "$rigWs/.local/agents/spawned-sessions.registry" || { echo "⛔ ERROR: the time of $rigWs/.local/agents/spawned-sessions.registry could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 AgentsToolsFileMtimeInto rigSpawnedAt "$rigWs/.local/agents/spawned" || { echo "⛔ ERROR: the time of $rigWs/.local/agents/spawned could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "the registry is dated with the stamp as it stands" "$rigRegistryAt" "$rigSpawnedAt"
+
+echo "-- 5. a record joined into a session whose list is not kept yet is listed with the session's earlier records --"
+rigRecord X-rig X-rig | rigOwnerSpawnPut X-rig || { echo "⛔ the session's record could not be written" >&2 ; exit 1 ; }
+rigOwnerSessionFolder X-rig > /dev/null 2>&1 || { echo "⛔ the session's folder could not be made" >&2 ; exit 1 ; }
+rigAssert "control: the session keeps no list yet" "$( [ -e "$rigWs/.local/agents/sessions/X-rig/records.kept" ] && echo kept || echo none )" none
+rigRecord X-rig Y-rig | rigOwnerStore AgentsSpawnRecordWrite Y-rig X-rig || { echo "⛔ the joined record could not be written" >&2 ; exit 1 ; }
+rigAssert "the joined record is listed with the session's own" "$( AgentsToolsSpawnedSessionRecords X-rig own | LC_ALL=C sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "X-rig.spawn.md Y-rig.spawn.md "
+sleep 1
+rigFound="$( AgentsToolsSpawnedSessionRecords X-rig own | LC_ALL=C sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
+rigAssert "and still once the list is kept, a second later" "$rigFound:$( [ -s "$rigWs/.local/agents/sessions/X-rig/records.kept" ] && echo kept )" "X-rig.spawn.md Y-rig.spawn.md :kept"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SPAWNED STORE STAMP CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

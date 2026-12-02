@@ -59,6 +59,8 @@ rigRefusal(){ ## legacy|current, tool name, raw args, pre-parse (1/0), out dir, 
 		harnessSessionId='sess "id" \ with	tab'
 		harnessDim='' harnessTool='' harnessValue='' harnessWarn='' harnessBad='' harnessOff=''
 		harnessTimeoutCmd=""
+		## The harness sets this before it sources the hooks file (a batch entry's context); the rig loads nothing from one.
+		harnessFromContext=""
 		harnessArgRaw="" harnessArgParsed=0 harnessArgPaths=() harnessArgEncs=() harnessArgFound=""
 		rigLegacyField="$rigTest/check-fixtures/AgentsHarnessJsonField.legacy.awk"
 		export RIG_HOOK_DIR="$5" RIG_HOOK_SCRIPT="$rigTmp/hook.sh"

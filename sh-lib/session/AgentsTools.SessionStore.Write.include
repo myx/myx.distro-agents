@@ -107,23 +107,24 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 				AgentsToolsSpawnRowsBlockWrite "$writeTracking" || :
 				## THE SESSION'S OWN LIST GROWS WITH ITS RECORD: the control thread of a session reads that list at every tick, and a walk of
 				## the store there was the whole load of a machine with eleven sessions on it. The stamp is taken after this write, so the
-				## list reads as current until the next record of any run changes the store.
+				## list reads as current until the next record of any run changes the store. ONLY A LIST THAT STANDS GROWS: a list
+				## written here for a session with none yet would name this record alone, and a kept list is trusted
+				## (AgentsToolsSpawnedSessionRecords), so the session's earlier records would drop out of it. The first read walks.
 				writeSession="$( LC_ALL=C awk 'FNR == 1 { fence = 0 ; } $0 == "---" { if ( ++fence > 1 ) exit ; next ; } fence == 1 && index( $0, "session-id: " ) == 1 { print substr( $0, 13 ) ; exit ; }' "$writeRecord" 2> /dev/null )" || writeSession=""
 				case "$writeSession" in ''|*/*|'.'|'..'|*[[:space:]]*) writeSession="" ;; esac
 				if [ -n "$writeSession" ] && [ -d "${MMDAPP:-}/.local/agents/sessions/$writeSession" ] ; then
 					writeKept="${MMDAPP:-}/.local/agents/sessions/$writeSession/records.kept"
 					type AgentsSpawnedStoreStampInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 					AgentsSpawnedStoreStampInto writeStamp "$MMDAPP"
-					if [ ! -f "$writeKept" ] || ! LC_ALL=C grep -q -x -F -- "own	$writeRecord" "$writeKept" 2> /dev/null ; then
+					if [ -f "$writeKept" ] && ! LC_ALL=C grep -q -x -F -- "own	$writeRecord" "$writeKept" 2> /dev/null ; then
 						writeKeptTemp="$( mktemp "$writeKept.XXXXXX" 2> /dev/null )" || writeKeptTemp=""
 						AgentsToolsTempClaim "$writeKeptTemp"
-						if [ -n "$writeKeptTemp" ] ; then
-							{
+						## A list that cannot grow is dropped, never left trusted without this record: the next read walks.
+						[ -n "$writeKeptTemp" ] && {
 								case "$writeStamp" in ''|*[!0123456789]*) ;; *) printf 'stamp:%s\n' "$writeStamp" ;; esac
-								[ ! -f "$writeKept" ] || LC_ALL=C awk 'NR > 1' "$writeKept" 2> /dev/null
-								printf 'own\t%s\n' "$writeRecord"
-							} > "$writeKeptTemp" 2> /dev/null && mv -f "$writeKeptTemp" "$writeKept" 2> /dev/null || rm -f "$writeKeptTemp" 2> /dev/null
-						fi
+								LC_ALL=C awk 'NR > 1' "$writeKept" 2> /dev/null && printf 'own\t%s\n' "$writeRecord"
+							} > "$writeKeptTemp" 2> /dev/null && mv -f "$writeKeptTemp" "$writeKept" 2> /dev/null \
+							|| rm -f ${writeKeptTemp:+"$writeKeptTemp"} "$writeKept" 2> /dev/null
 					fi
 				fi
 				## AND THE SESSION'S LIVE BLOCK, where its thread keeps one: a run that opened, closed or handed back is what
@@ -344,11 +345,14 @@ AgentsToolsSpawnedRetentionRunDetached(){
 }
 
 AgentsSpawnRecordRemove(){ ## folder
-	local removeFolder removeIndex removeTemp
+	local removeFolder removeIndex removeTemp removeSessions="" removeSession removeKept
 	case "${1:-}" in ''|-|.|..|-*|*/*|*[[:space:]]*) return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1
 	printf -v removeFolder '%s/%s/%s' "$MMDAPP" "$agentsSpawnedStoreLeaf" "$1"
 	[ -e "$removeFolder" ] || return 0
+	## THE SESSIONS WHOSE KEPT LISTS NAME THESE RECORDS, read before they go: a kept list is trusted (AgentsToolsSpawnedSessionRecords),
+	## so a record removed here leaves its session's list, and its parent session's, below, or a reader lists a record that is gone.
+	removeSessions="$( LC_ALL=C awk 'FNR == 1 { fence = 0 ; } $0 == "---" { if ( ++fence > 1 ) nextfile ; next ; } fence == 1 && ( index( $0, "session-id: " ) == 1 || index( $0, "parent-session-id: " ) == 1 ) { sub( /^[a-z-]*: /, "" ) ; print ; }' "$removeFolder"/*.spawn.md 2> /dev/null | LC_ALL=C sort -u )" || removeSessions=""
 	chmod -R u+w "$removeFolder" 2> /dev/null || :
 	rm -rf -- "$removeFolder" 2> /dev/null || :
 	[ ! -e "$removeFolder" ] || return 1
@@ -365,6 +369,17 @@ AgentsSpawnRecordRemove(){ ## folder
 			rm -f "$removeTemp" 2> /dev/null
 		fi
 	fi
+	## A list that cannot be rewritten is dropped, never left naming what is gone: the next read walks.
+	for removeSession in $removeSessions ; do
+		case "$removeSession" in ''|-|.|..|*/*) continue ;; esac
+		removeKept="$MMDAPP/.local/agents/sessions/$removeSession/records.kept"
+		[ -f "$removeKept" ] || continue
+		removeTemp="$( mktemp "$removeKept.XXXXXX" 2> /dev/null )" || removeTemp=""
+		AgentsToolsTempClaim "$removeTemp"
+		[ -n "$removeTemp" ] && LC_ALL=C awk -v gone="${removeFolder}/" 'NR == 1 || index( substr( $0, index( $0, "\t" ) + 1 ), gone ) != 1' "$removeKept" > "$removeTemp" 2> /dev/null \
+			&& mv -f "$removeTemp" "$removeKept" 2> /dev/null \
+			|| rm -f ${removeTemp:+"$removeTemp"} "$removeKept" 2> /dev/null
+	done
 	return 0
 }
 

@@ -128,8 +128,8 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--epic-update <epic-file> --add-settled <feature-id> <text...>` (`AgentDispatcherTools`)
 - `--grooming-create-pending <item-filename> --owner-header-value <member> (--upsert-from-stdin|--upsert-body:<text>)` (`DistroAgentsItems`)
 - `--grooming-to-blocked <item-filename> --from-state:pending --owner-header-value <member> --header:upsert:blocked-by:<item-names>` (`DistroAgentsItems`)
-- `--intern-op-state-note-upsert magic-coordinator`
-- `--state-note-read magic-coordinator` (`AgentDispatcherTools`)
+- `--intern-op-state-note-upsert magic-coordinator [--from-file <path>|--edit-patch-from-stdin]` (`DistroAgentsTools`, at the shell), the content on stdin where no option is given
+- `--state-note-read --team-member magic-coordinator` (`AgentDispatcherTools`)
 - `SendMessage` (`to`, `address_to`, `message`): one message to any target. `DistroAgentsSlack` `--slack-send-message` for `--text-group`, `--update-ts`, `--identity-bot` or a file.
 
 # Maintainer Notes

@@ -71,7 +71,8 @@ AgentsToolsEpicDecisionsSection(){ ## member
 AgentsToolsEpicDecisionsOne(){ ## epic name
 	local epicName="$1" epicCap="${MDAT_EPIC_DECISIONS_CAP_BYTES:-$agentsEpicDecisionsCapBytes}"
 	case "$epicCap" in ''|0|*[!0123456789]*) epicCap="$agentsEpicDecisionsCapBytes" ;; esac
-	type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" || return 1
+	## The program below is agentsDecisionsOwnAwk, a variable of the Decisions include: the load is guarded on that variable, the one thing this body takes from it.
+	[ -n "${agentsDecisionsOwnAwk:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" || return 1
 	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	## The vault reader's text, then the section the Decisions reader finds (agentsDecisionsOwnAwk), down to the next heading or rule.
 		DistroAgentsTools --intern-op-vault-item-read "$epicName" 2> /dev/null < /dev/null | LC_ALL=C awk -v epicName="$epicName" -v capBytes="$epicCap" \

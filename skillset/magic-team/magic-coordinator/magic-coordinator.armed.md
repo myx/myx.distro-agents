@@ -85,7 +85,7 @@ Takes the dispatch text, or the board item tracking the work. Every process-flow
 Steps:
 1. **spawn-choose-shape**: Reuse by message a live session already on the same line of work. Otherwise spawn fresh. One session holds one line of work.
    - rule: a spawned session commands only members it spawned itself (`magic-team.coworking.routine`'s "An executor can only command members it spawned itself"). Work needing a quorum of existing members is convened by the session that spawned them.
-2. **spawn-prepare-brief**: Write the brief per "The run-dispatch brief", "How to hand off" and "What to hand off" below, and per `magic-team.armed.md`'s "Handing off". The team `Agent` tool prepends the mechanical block (the tooling's `sh-lib/templates/spawn-brief.document.format.md`) itself, and the brief never copies it. The brief carries a `## spawn-prepare-brief` heading with four labelled lines, each present even when the answer is none:
+2. **spawn-prepare-brief**: Write the brief per "The run-dispatch brief", "How to hand off" and "What to hand off" below, and per `magic-team.armed.md`'s "Handing off". The team `Agent` tool prepends the mechanical block (the tooling's own spawn-brief form) itself, and the brief never copies it. The brief carries a `## spawn-prepare-brief` heading with four labelled lines, each present even when the answer is none:
    - `warnings:` — the open `warning-*` items relevant to this dispatch, restated short. Relevance is this session's judgement now. A warning it cannot say why it includes is left out. `none relevant` when the open set was read and none qualified, `none open` when there was none.
    - `held-context:` — the messages, briefs and relays the calling session holds that the spawn needs, or `none`.
    - `checked:` — what the brief did on both points above, so a brief that looked and found nothing differs from one that never looked.
@@ -322,7 +322,7 @@ Every `magic-tooling` operation this member's own procedures and rules use. Beha
 - `--create-running <item-filename> [--header:...]...` (`DistroAgentsItems`)
 - `--advance-to-running <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
 - `--spawn-session (--routine <selector>|--routine-default) [--session-name-or-comment <text>] [--spawn-settings-workspace <name>] [--spawn-cli-service <name>] [--participants <entry>[,<entry>...]|none] [--likely-permission <tool>:<target>]... [--likely-tool <tool>]... [--workers <n>] [<team-member>...]` (`DistroAgentsDispatcher`)
-- `--upsert-inbox-note <team-member> <item-filename>` (`DistroAgentsItems`)
+- `--upsert-inbox-note [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]` (`DistroAgentsItems`)
 - `--upsert-inbox-inquiry <target-member> <item-filename>` (`DistroAgentsItems`)
 - `--get-roster` (`DistroAgentsKnowledge`)
 - `--roster-upsert` (`AgentDispatcherTools`)

@@ -27,6 +27,12 @@
 # 4861362189. A raw byte comparison of a live body against a render reports every block as changed
 # and measures nothing.
 #
+# R5's LAST CHANGE-LOG LINE IS THE WRITE PATH'S OWN. It names the version the write produces, which no
+# source can hold, so the comparison sets that line aside as it sets aside the stamp, and reports which
+# version the change log names. That report reads the page's last line as comma-separated fields, as R5
+# does: a line reading `2026-12-01, v13, added the closing paragraph` names v13. The render composes no
+# such line.
+#
 # THE PAGE'S ONE SOURCE LINE IS ITS SOURCE'S OWN. The render composes no `Source:` line, and no
 # other header block either: a page's field lines are its body's, so a source that left them out
 # would drop them from the page. The review line is the render's whole contribution.
@@ -34,6 +40,7 @@
 # Input: the source text on stdin. Environment:
 #   AGENTS_RENDER_HEADING      the heading whose section is rendered (empty for the whole source)
 #   AGENTS_RENDER_LIVE_FILE    optional: a file holding the live body, for the hand-edit report
+#   AGENTS_RENDER_LIVE_HEADER  optional: that body's own read header, which carries its version
 import difflib
 import html
 import os
@@ -42,6 +49,7 @@ import sys
 
 REVIEW_LINE = "AI-generated \u2014 not yet reviewed"
 REVIEW_BLOCK = "<p>%s</p>" % REVIEW_LINE
+composedLogShape = re.compile(r"<p>v(\d+(\.\d+)*)</p>$")
 headingShape = re.compile(r"^(#{1,6}) ")
 inlineShape = re.compile(
     r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]"
@@ -228,8 +236,19 @@ def blockForms(bodyText):
 def reportHandEdit(renderText, liveText):
     """What the live page holds that the render does not produce, and the other way round. Returns
     the count of blocks that differ either way: a write loses the first and adds the second."""
-    renderForm = html.unescape(emptyParagraphShape.sub("<p></p>", addedAtSave.sub("", renderText)))
-    liveForm = html.unescape(emptyParagraphShape.sub("<p></p>", addedAtSave.sub("", liveText)))
+    renderForm = html.unescape(emptyParagraphShape.sub("<p></p>", addedAtSave.sub("", renderText))).rstrip()
+    liveForm = html.unescape(emptyParagraphShape.sub("<p></p>", addedAtSave.sub("", liveText))).rstrip()
+    ## The line R5 reads, parsed as R5 parses it: the last block of the body as it stands, its markup
+    ## taken off and its fields split on commas, which is the write path's own composed line when that
+    ## line is there.
+    liveBlocks = blockForms(liveForm)
+    lastLine = " ".join(html.unescape(re.sub(r"<[^>]+>", "", liveBlocks[-1] if liveBlocks else "")).split())
+    logVersions = [one.strip().lstrip("v") for one in lastLine.split(",")
+                   if re.match(r"^v?\d+(\.\d+)*$", one.strip())]
+    namedVersion = liveVersion if liveVersion in logVersions else (logVersions[0] if logVersions else "")
+    logFound = composedLogShape.search(liveForm)
+    if logFound:
+        liveForm = liveForm[:logFound.start()].rstrip()
     liveOnly, renderOnly = [], []
     if renderForm != liveForm:
         for change in difflib.unified_diff(blockForms(renderForm), blockForms(liveForm), n=0, lineterm=""):
@@ -239,17 +258,26 @@ def reportHandEdit(renderText, liveText):
                 renderOnly.append(change[1:])
             elif change.startswith("+"):
                 liveOnly.append(change[1:])
-    sys.stderr.write("# page-render: the live page and the render differ: %d block(s) only in the "
-                     "live page, %d only in the render\n" % (len(liveOnly), len(renderOnly)))
+    if liveOnly or renderOnly:
+        sys.stderr.write("# page-render: the live page and the render differ: %d block(s) only in the "
+                         "live page, %d only in the render\n" % (len(liveOnly), len(renderOnly)))
     for one in liveOnly[:10]:
         sys.stderr.write("# page-render: HAND EDIT, only in the live page: %s\n" % one)
     for one in renderOnly[:10]:
         sys.stderr.write("# page-render: only in the render, so a write would add it: %s\n" % one)
+    sys.stderr.write("# page-render: change log: last line names %s, page at %s, current version "
+                     "named: %s\n"
+                     % ("v" + namedVersion if namedVersion else "none",
+                        "v" + liveVersion if liveVersion else "an unread version",
+                        "yes" if namedVersion and namedVersion == liveVersion else "no"))
     return len(liveOnly) + len(renderOnly)
 
 
 headingText = os.environ.get("AGENTS_RENDER_HEADING", "").strip()
 liveFile = os.environ.get("AGENTS_RENDER_LIVE_FILE", "").strip()
+liveVersion = ""
+for headerFound in re.finditer(r" version=(\d+)", os.environ.get("AGENTS_RENDER_LIVE_HEADER", "")):
+    liveVersion = headerFound.group(1)
 
 sourceText = sys.stdin.read()
 blockList = renderBlocks(sectionLines(sourceText, headingText))

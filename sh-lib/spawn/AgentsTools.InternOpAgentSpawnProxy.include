@@ -1708,6 +1708,11 @@ case "$1" in
 			spawnContext="$( printf '%s\n\n%s\n' "$spawnContext" "$( AgentsToolsWorkDutyDispatchVariables "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$timestamp" "$inputScanFile" "$callerName" )" )"
 		fi
 		AgentsToolsSpawnSandboxFillInput "$sandboxInput" "$spawnContext" "$sandboxItem" "$callerName" "$conversationThreads" "$inputScanFile"
+		## A duty's first cycle gets its scan as its first input, never inside the start task (which a rewind restores and which holds no scan): the harness takes the file this names as the input of its first cycle.
+		if [ -n "$workDutyDispatchFile" ] && [ -f "$sandboxInput/input-scan.md" ] ; then
+			type AgentsToolsWorkDutyScanBlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.include"
+			{ printf 'Your first cycle starts here. Your scan file, %s, was taken for this start, and its first line gives the time. It is your current picture. The scan follows this text under a heading, whole unless the lines after it say where to read on. The file holds the same report. Work your duty as your start task says.' "$sandboxInput/input-scan.md" ; AgentsToolsWorkDutyScanBlock "$sandboxInput/input-scan.md" ; } > "$sandboxRoot/.first-input.$MDAT_SPAWN_SESSION_ID.md" && export MDAT_HARNESS_RESTART_ARRIVAL_FILE="$sandboxRoot/.first-input.$MDAT_SPAWN_SESSION_ID.md"
+		fi
 		type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
 		seedRoutineSteps=""
 		if [ -n "$routineFilePath" ] && [ -z "$workDutyDispatchFile" ] ; then

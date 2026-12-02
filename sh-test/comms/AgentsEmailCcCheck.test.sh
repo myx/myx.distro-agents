@@ -74,15 +74,19 @@ rigCount(){
 rigContactSeed "$rigWs/.local/agents/team-data-root" keeper-myx rig-second - second@example.com
 rigContactSeed "$rigWs/.local/agents/team-data-root" keeper-myx rig-copy - copy@example.com
 
-## One send through the real path, build-only: the arguments before the subject as given, the body on stdin.
-rigSendArgs(){ ## subject, then every argument that stands before the first `--`
-	local subject="$1" ; shift
+## One send through the real path, build-only: every argument after the member as given, the body on stdin.
+rigSendRaw(){
 	local out=""
 	out="$( cd "$rigWs" && env -u MDAT_DATA_ROOT MDAT_TEAM_MEMBER=keeper-myx RIG_CURL_LOG="$rigTmp/curl-calls" AGENTS_EMAIL_SEND_BUILD_ONLY=true \
 		MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --email-send --team-member keeper-myx "$@" -- "$subject" -- --from-stdin 2>"$rigTmp/stderr" )" \
+		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --email-send --team-member keeper-myx "$@" 2>"$rigTmp/stderr" )" \
 		|| { printf 'send-failed: %s' "$( grep ERROR "$rigTmp/stderr" | head -1 )" ; return 0 ; }
 	printf '%s' "$out"
+}
+## One send with the subject and the body in their usual places: the arguments before the subject as given.
+rigSendArgs(){ ## subject, then every argument that stands before the first `--`
+	local subject="$1" ; shift
+	rigSendRaw "$@" -- "$subject" -- --from-stdin
 }
 ## The one header line of that name in a built message, its value alone.
 rigHeader(){ ## message, header name
@@ -114,6 +118,19 @@ rigAssert "an unknown cc address is refused, and no message is built" "$( rigHas
 echo "-- a --cc with no address is refused --"
 rigMsg="$( printf '%s\n' 'Smoke test line.' | rigSendArgs 'Smoke subject' test@example.com --cc )"
 rigAssert "it names the missing value" "$( rigHas "$rigMsg" '--cc value missing' )" yes
+
+echo "-- a body flag right after the subject ends the subject, as the second -- does --"
+rigMsg="$( printf '%s\n' 'Stdin body line.' | rigSendRaw test@example.com -- 'Flag subject' --from-stdin )"
+rigAssert "--from-stdin is no word of the subject" "$( rigHeader "$rigMsg" Subject )" 'Flag subject'
+rigAssert "and the body is the text on stdin" "$( rigHas "$rigMsg" 'Stdin body line.' )" yes
+printf '%s\n' 'File body line.' > "$rigTmp/body.md"
+rigMsg="$( rigSendRaw test@example.com -- 'File subject' --from-file "$rigTmp/body.md" < /dev/null )"
+rigAssert "--from-file is no word of the subject" "$( rigHeader "$rigMsg" Subject )" 'File subject'
+rigAssert "and the body is the text of the file" "$( rigHas "$rigMsg" 'File body line.' )" yes
+
+echo "-- an empty body is refused --"
+rigMsg="$( printf '' | rigSendRaw test@example.com -- 'Empty subject' -- --from-stdin )"
+rigAssert "it names the empty body, and no message is built" "$( rigHas "$rigMsg" 'the body is empty' ):$( rigHas "$rigMsg" 'MIME-Version: 1.0' )" yes:no
 
 if [ -s "$rigTmp/curl-calls" ] ; then
 	rigRefuse "curl was invoked during an offline check: $( cat "$rigTmp/curl-calls" )"

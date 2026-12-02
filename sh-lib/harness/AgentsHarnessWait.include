@@ -460,8 +460,8 @@ AgentsHarnessWaitFloorRewind(){ ## the sources the Wait named, the wait result f
 		printf 'NOTE: no return to the checkpoint on this floor wait: the tools or the system text changed since the snapshot %s, so its cached prefix would not be read.\n' "$fwTarget" ; return 0
 	fi
 	printf 'rewind %s\n' "$fwTarget" >> "$harnessCheckpointDir/checkpoint.request" 2> /dev/null || return 0
-	{ cat "$2" 2> /dev/null
-	  printf '\nYou returned to your checkpoint at this floor wait, as a duty does at its cycle end. What you did before it is recorded in your CheckList and in the Decisions of the items you worked: read them before you act on this.\n'
+	{ printf 'You returned to your checkpoint at this floor wait, as a duty does at its cycle end. The work you did before it is no longer in your conversation. It is recorded in your CheckList and in the Decisions of the items you worked. The files are as that work left them. {{scan-state}}Read your CheckList and those Decisions, then act on what arrived. What arrived:\n\n'
+	  cat "$2" 2> /dev/null
 	} > "$harnessCheckpointDir/checkpoint.dispatch" 2> /dev/null || :
 	printf 'NOTE: this duty returns to its checkpoint %s at the end of this round (its last round was %s tokens, half its restart threshold is %s): this arrival is its next input.\n' "$fwTarget" "$harnessPromptLast" "$fwHalf"
 }

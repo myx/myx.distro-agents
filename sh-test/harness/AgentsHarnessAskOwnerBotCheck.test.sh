@@ -240,7 +240,7 @@ echo "-- a question to the human-owner from a member with no account of its own:
 ## into the coordinator's conversation with the owner, where the bot can place no answer emoji.
 rigStart question-no-account no-account
 rigThread 000101 "$( rigReactions "$rigBoth" +1 )" ""
-rigCall 60 AskQuestion '{"to":"human-owner","question":"Should the rig go on?","select":"yes-no"}'
+rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"Should the rig go on?","select":"yes-no"}'
 rigAssert "a yes-no question: its post goes out under the team bot's token, none under the coordinator's, to the owner, and its record says the bot asked" \
 	"$( rigOwnerPost )" "$rigBotToken:0:yes:bot:human-owner"
 rigAssert "the thumbs up and the cross are placed under the bot's token, none under the coordinator's" \
@@ -252,7 +252,7 @@ rigAssert "the answer is confirmed once in its thread, by the bot" \
 
 rigStart readback-no-account no-account
 rigThread 000101 "" "$( rigMessage 000200 URIGOWNER 'yes' )"
-rigCall 60 ConfirmReadback '{"to":"human-owner","question":"Is this right?","understood":"The rig keeps the report.","source":"The message of today.","will_do":"Keep the report."}'
+rigCall 60 ConfirmReadback '{"to":"human-owner","level":"scope","question":"Is this right?","understood":"The rig keeps the report.","source":"The message of today.","will_do":"Keep the report."}'
 rigAssert "a readback: the same, the bot's post to the owner and the bot on its record" \
 	"$( rigOwnerPost )" "$rigBotToken:0:yes:bot:human-owner"
 rigAssert "its thumbs up and cross are placed under the bot's token" \
@@ -264,7 +264,7 @@ rigAssert "the answer is confirmed once in its thread, by the bot" \
 
 rigStart decision-no-account no-account
 rigThread 000101 "$( rigReactions "$rigBoth" two )" ""
-rigCall 60 EscalateDecision "{\"to\":\"human-owner\",\"question\":\"Which check first?\",$rigOptions}"
+rigCall 60 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check first?\",$rigOptions}"
 rigAssert "a decision: the same, the bot's post to the owner and the bot on its record" \
 	"$( rigOwnerPost )" "$rigBotToken:0:yes:bot:human-owner"
 rigAssert "its three numbers are placed under the bot's token" \
@@ -276,7 +276,7 @@ rigAssert "the answer is confirmed once in its thread, by the bot" \
 
 rigStart text-no-account no-account
 rigThread 000101 "" "$( rigMessage 000200 URIGOWNER 'Go on with it.' )"
-rigCall 60 AskQuestion '{"to":"human-owner","question":"What should the rig do next?"}'
+rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"What should the rig do next?"}'
 rigAssert "a free-text question: the bot's post to the owner and the bot on its record" \
 	"$( rigOwnerPost )" "$rigBotToken:0:yes:bot:human-owner"
 rigAssert "read as the bot, and the owner's reply is received" \
@@ -298,7 +298,7 @@ rigOwnMarks(){ ## how many emoji names to show
 }
 rigStart question-own-account
 rigThread 000101 "$( rigReactions "$rigBoth" +1 )" ""
-rigCall 60 AskQuestion '{"to":"human-owner","question":"Should the rig go on?","select":"yes-no"}'
+rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"Should the rig go on?","select":"yes-no"}'
 rigAssert "a yes-no question: the bot's post to the owner, none under the member's own token, and the bot on its record" \
 	"$( rigOwnPost )" "$rigBotToken:0:yes:bot:human-owner:0"
 rigAssert "its thumbs up and cross are placed and its thread is read under the bot's token, never under the member's own, and the owner's click is the answer" \
@@ -307,44 +307,44 @@ rigAssert "the answer is confirmed once in its thread, by the bot" \
 	"$( rigConfirmed 'Read: `yes` by human-owner. It is recorded as the answer.' )" "$rigBotToken:yes:yes:2"
 rigStart readback-own-account
 rigThread 000101 "" "$( rigMessage 000200 URIGOWNER 'yes' )"
-rigCall 60 ConfirmReadback '{"to":"human-owner","question":"Is this right?","understood":"The rig keeps the report.","source":"The message of today.","will_do":"Keep the report."}'
+rigCall 60 ConfirmReadback '{"to":"human-owner","level":"scope","question":"Is this right?","understood":"The rig keeps the report.","source":"The message of today.","will_do":"Keep the report."}'
 rigAssert "a readback: the same, and the owner's reply is the answer" \
 	"$( rigOwnPost ):$( rigOwnMarks 2 ):$rigKilled:$( rigVerdictLine )" "$rigBotToken:0:yes:bot:human-owner:0:+1 x:no:yes:no:no:VERDICT: yes"
 rigAssert "confirmed once in its thread, by the bot" \
 	"$( rigConfirmed 'Read: `yes` by human-owner. It is recorded as the answer to this readback.' )" "$rigBotToken:yes:yes:2"
 rigStart decision-own-account
 rigThread 000101 "$( rigReactions "$rigBoth" two )" ""
-rigCall 60 EscalateDecision "{\"to\":\"human-owner\",\"question\":\"Which check first?\",$rigOptions}"
+rigCall 60 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check first?\",$rigOptions}"
 rigAssert "a decision: the same, and the number the owner clicked is the option" \
 	"$( rigOwnPost ):$( rigOwnMarks 3 ):$rigKilled:$( rigVerdictLine )" "$rigBotToken:0:yes:bot:human-owner:0:one two three:no:yes:no:no:VERDICT: beta"
 rigAssert "confirmed once in its thread, by the bot" \
 	"$( rigConfirmed 'Read: `beta` by human-owner. It is recorded as the decision.' )" "$rigBotToken:yes:yes:2"
 rigStart text-own-account
 rigThread 000101 "" "$( rigMessage 000200 URIGOWNER 'Go on with it.' )"
-rigCall 60 AskQuestion '{"to":"human-owner","question":"What should the rig do next?"}'
+rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"What should the rig do next?"}'
 rigAssert "a free-text question: the bot's post, read as the bot, and the owner's reply is received" \
 	"$( rigOwnPost ):$( rigUsedAs conversations.replies "$rigBotToken" ):$( rigUsedAs conversations.replies "$rigOwnToken" ):$rigKilled:$( rigFirstLine "$rigScenarioDir/out" )" \
 	"$rigBotToken:0:yes:bot:human-owner:0:yes:no:no:ASK-RESULT: RECEIVED"
 rigStart question-own-account-as-bot
 rigThread 000101 "$( rigReactions "$rigBoth" x )" ""
-rigCall 60 AskQuestion '{"to":"human-owner","as_bot":true,"question":"Should the rig go on?","select":"yes-no"}'
+rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","as_bot":true,"question":"Should the rig go on?","select":"yes-no"}'
 rigAssert "with as_bot true it is the bot's, as before: post, record, emoji and read" \
 	"$( rigOwnPost ):$( rigOwnMarks 2 ):$( rigVerdictLine )" "$rigBotToken:0:yes:bot:human-owner:0:+1 x:no:yes:no:VERDICT: no"
 rigStart question-own-account-not-as-bot
 rigThread 000101 "$( rigReactions "$rigBoth" +1 )" ""
-rigCall 60 AskQuestion '{"to":"human-owner","as_bot":false,"question":"Should the rig go on?","select":"yes-no"}'
+rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","as_bot":false,"question":"Should the rig go on?","select":"yes-no"}'
 rigAssert "and with as_bot false it is the bot's too: whatever as_bot says" \
 	"$( rigOwnPost ):$( rigOwnMarks 2 ):$( rigVerdictLine )" "$rigBotToken:0:yes:bot:human-owner:0:+1 x:no:yes:no:VERDICT: yes"
 
 echo "-- the accepted siblings ask as before --"
 rigStart question-no-account-elsewhere no-account
 rigThread 000101 "$( rigReactions "$rigBoth" +1 )" ""
-rigCall 60 AskQuestion '{"to":"magic-team","address_to":"human-owner","question":"Should the rig go on?","select":"yes-no"}'
+rigCall 60 AskQuestion '{"to":"magic-team","address_to":"human-owner","level":"scope","question":"Should the rig go on?","select":"yes-no"}'
 rigAssert "addressed to the owner in another conversation, by a member with no account: asked there as before, and its record says the member asked" \
 	"$( rigHolds "$rigScenarioDir/post.1" '"channel":"CRIG00001"' ):$( rigRecordField ask-identity ):$( rigRecordField address-to ):$( rigVerdictLine )" "yes:member:human-owner:VERDICT: yes"
 rigStart question-own-account-elsewhere
 rigThread 000101 "$( rigReactions "$rigBoth" +1 )" ""
-rigCall 60 AskQuestion '{"to":"magic-team","address_to":"human-owner","question":"Should the rig go on?","select":"yes-no"}'
+rigCall 60 AskQuestion '{"to":"magic-team","address_to":"human-owner","level":"scope","question":"Should the rig go on?","select":"yes-no"}'
 rigAssert "and by a member with an account of its own: its own post there, its own emoji and read, none of them the bot's" \
 	"$( rigPostedAs 1 ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"CRIG00001"' ):$( rigCallsAs chat.postMessage "$rigBotToken" ):$( rigRecordField ask-identity ):$( rigPlacedAs "$rigOwnToken" 000101 | cut -d' ' -f1-2 ):$( rigUsedAs reactions.add "$rigBotToken" ):$( rigUsedAs conversations.replies "$rigBotToken" ):$( rigVerdictLine )" \
 	"$rigOwnToken:yes:0:member:+1 x:no:no:VERDICT: yes"
@@ -353,7 +353,7 @@ echo "-- a proposal stays the coordinator's own: two posts under its account, an
 rigStart proposal
 rigAs="magic-coordinator"
 rigThread 000101 "$( rigReactions '"URIGOWNER"' white_check_mark )" ""
-rigCall 60 ProposeApprove '{"question":"Do we retire the old sync on Friday?","proposal":"Retire the old sync on Friday. The new sync covers every case it had.","document":"https://example.invalid/wiki/PRO-007"}'
+rigCall 60 ProposeApprove '{"level":"scope","question":"Do we retire the old sync on Friday?","proposal":"Retire the old sync on Friday. The new sync covers every case it had.","document":"https://example.invalid/wiki/PRO-007"}'
 rigAs="$rigMember"
 rigAssert "its root and its proposal reply go out under the coordinator's own token, to the owner, and its record says the member asked" \
 	"$( rigPostedAs 1 ):$( rigPostedAs 2 ):$( rigCallsAs chat.postMessage "$rigBotToken" ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"URIGOWNER"' ):$( rigRecordField ask-identity ):$( rigRecordField kind )" \
@@ -366,7 +366,7 @@ rigCollectMarks(){ ## token -> "<eyes on the reply>:<check mark on the question>
 	printf '%s:%s' "$( rigCallsAs reactions.add "$1" '1700000001.000200 eyes' )" "$( rigCallsAs reactions.add "$1" '1700000001.000101 white_check_mark' )"
 }
 rigStart collect-bot-asked
-rigCall 30 AskQuestion '{"to":"human-owner","as_bot":true,"question":"What should the rig do next?","wait":false}'
+rigCall 30 AskQuestion '{"to":"human-owner","level":"scope","as_bot":true,"question":"What should the rig do next?","wait":false}'
 rigAssert "control: asked by the bot for a member with an account of its own, and left open" \
 	"$( rigFirstLine "$rigScenarioDir/out" ):$( rigPostedAs 1 ):$( rigRecordField ask-identity ):$( rigRecordField status )" "ASK-RESULT: POSTED:$rigBotToken:bot:reply-pending"
 rigCallsAside ask
@@ -377,7 +377,7 @@ rigAssert "the collector reads its thread under the bot's token, never under the
 rigAssert "its resolved marks go on under the bot's token, and no call for them is made under the member's own" \
 	"$( rigCollectMarks "$rigBotToken" ) $( rigUsedAs reactions.add "$rigOwnToken" )" "1:1 no"
 rigStart collect-member-asked
-rigCall 30 AskQuestion '{"to":"magic-team","address_to":"human-owner","question":"What should the rig do next?","wait":false}'
+rigCall 30 AskQuestion '{"to":"magic-team","address_to":"human-owner","level":"scope","question":"What should the rig do next?","wait":false}'
 rigCallsAside ask
 rigThread 000101 "" "$( rigMessage 000200 URIGOWNER 'Go on with it.' )"
 rigOp --intern-op-pending-reply-collect --id "$( rigRecordId )" --context rig

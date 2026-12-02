@@ -487,23 +487,9 @@ AgentsToolsThisSessionSingleParticipant(){ ## routine file path
 	return 0
 }
 
-## rc 0 where the idle wait of this run can return its conversation to a checkpoint with open list items: a work duty (AgentsHarnessWorkDuty) with `opening` or `armed` among its
-## snapshots and a single-participant routine, which is not made to signal alone. The harness gives it its open items as the next input (AgentsHarnessIdleOpenRewind).
-AgentsToolsThisSessionDutyRewinds(){
-	local rewindHeld="" rewindFile=""
-	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MMDAPP:-}" ] || return 1
-	rewindHeld=" $( LC_ALL=C awk -F '\t' 'NF { print $1 ; }' "$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID/snapshots" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
-	case "$rewindHeld" in *" opening "*|*" armed "*) ;; *) return 1 ;; esac
-	type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
-	AgentsHarnessWorkDuty || return 1
-	type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
-	AgentsToolsSessionRoutineFileInto rewindFile "$MDAT_SPAWN_SESSION_ID" || return 1
-	[ -n "$rewindFile" ] && AgentsToolsThisSessionSingleParticipant "$rewindFile"
-}
-
 AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	local idleBound="" idleRoutine idleFile="" idleLine idleScan idleWord idleSources="" idleStore idleHeld idleTarget="" idleShown idleTail idleQuiet="" idleOpenNote=""
-	local idleBusy="" idleBusyCount idleMark idleSignal="" idleGateList="" idleParents="" idleDeclared="" idleDutyOpen="" idleLeft=""
+	local idleBusy="" idleBusyCount idleMark idleSignal="" idleGateList="" idleParents="" idleDeclared="" idleDutyOpen="" idleLeft="" idleSnaps="" idleDutyFile=""
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--wait-timeout)
@@ -558,10 +544,18 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	## (--checklist-pending-count). The harness then returns its conversation to the checkpoint with them (AgentsHarnessIdleOpenRewind). Any other call is refused as before.
 	if [ -n "$idleBusy" ] ; then
 		idleBusyCount="$( LC_ALL=C awk 'END { print NR ; }' <<< "$idleBusy" )"
-		if AgentsToolsThisSessionDutyRewinds ; then
-			idleDutyOpen="$( LC_ALL=C awk '/^- \[ \] / { n++ ; } END { print n + 0 ; }' <<< "$idleBusy" )"
-			idleLeft=" To end the cycle with these items open, write your state line, then call your idle wait with checklist_pending_count set to $idleDutyOpen."
-		fi
+		## The idle wait can return this run to a checkpoint with its open items (AgentsHarnessIdleOpenRewind) where it is a work duty holding `opening` or `armed` among its snapshots, on a single-participant routine.
+		[ -z "${MMDAPP:-}" ] || idleSnaps=" $( LC_ALL=C awk -F '\t' 'NF { print $1 ; }' "$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID/snapshots" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
+		case "$idleSnaps" in
+			*" opening "*|*" armed "*)
+				type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
+				type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
+				if AgentsHarnessWorkDuty && AgentsToolsSessionRoutineFileInto idleDutyFile "$MDAT_SPAWN_SESSION_ID" && [ -n "$idleDutyFile" ] && AgentsToolsThisSessionSingleParticipant "$idleDutyFile" ; then
+					idleDutyOpen="$( LC_ALL=C awk '/^- \[ \] / { n++ ; } END { print n + 0 ; }' <<< "$idleBusy" )"
+					idleLeft=" To end the cycle with these items open, write your state line, then call your idle wait with checklist_pending_count set to $idleDutyOpen."
+				fi
+			;;
+		esac
 		if [ -n "$idleDutyOpen" ] && [ "${idleDeclared:-0}" = "$idleDutyOpen" ] ; then
 			idleOpenNote=" You declared $idleDutyOpen pending CheckList items open. The harness returns the conversation to its checkpoint with them once your state note is written, unless it just did so for the same list."
 		else

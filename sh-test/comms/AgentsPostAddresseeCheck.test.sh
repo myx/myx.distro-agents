@@ -219,7 +219,7 @@ while IFS= read -r rigPair ; do
 done <<< "$rigAddressTools"
 
 echo "-- it is resolved by the code that resolves it for a question, and shown the same way --"
-rigRow askOwner AskQuestion "{\"to\":\"session-current\",\"address_to\":\"human-owner\",\"question\":\"May the rig go on?\",\"wait\":false}"
+rigRow askOwner AskQuestion "{\"to\":\"session-current\",\"address_to\":\"human-owner\",\"level\":\"scope\",\"question\":\"May the rig go on?\",\"wait\":false}"
 rigAskHeader="$( rigHeader )"
 [ -n "$rigAskHeader" ] || rigRefuse "the question was not posted, so there is no header to compare with: $( rigFirst )"
 rigRow sendOwner SendMessage '{"to":"session-current","address_to":"human-owner","message":"m"}'
@@ -345,6 +345,7 @@ while IFS= read -r rigWord ; do
 	rigShapeNo=$(( rigShapeNo + 1 ))
 	rigRow "shapeNot$rigShapeNo" SendMessage "{\"to\":\"session-current\",\"address_to\":\"$( printf '%s' "$rigWord" | LC_ALL=C sed 's/\\/\\\\/g;s/"/\\"/g' )\",\"message\":\"m\"}"
 	rigAssert "no id, and no member: $rigWord -- nothing posted, refused in the one line" "$( rigPosts ):$( rigFirst | LC_ALL=C cut -c1-46 ):$( rigRefusal "$rigWord" ):$( LC_ALL=C grep -c -e 'ASSERT' -e 'must be a bare name' "$rigScenarioDir/tool.out" )" "0:ERROR: DistroAgentsTools --slack-send-message::1:0"
+	rigAssert "the same refusal ends with the one call that works, and names no second one: $rigWord" "$( rigReported | LC_ALL=C grep -c -F -- "Nothing was sent. Send it again with --address-to set to a team member's name or to a Slack account id, as the user field of their message in --slack-read shows it." ):$( rigReported | LC_ALL=C grep -c -F -- 'NEXT:' || : )" "1:0"
 done <<'RIG_WORDS'
 URIGSOME1.x
 URIGSOME1","x":"y

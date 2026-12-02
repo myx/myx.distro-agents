@@ -281,7 +281,8 @@
 📘 syntax: DistroAgentsQuestions.fn.sh --reconcile-answered-status [--team-member <team-member>] [--apply]
 📘 syntax: DistroAgentsQuestions.fn.sh --record-decision [--team-member <team-member>] <item-filename> --kind <clarification|resolved|dismissed> --text <one line> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker]
 📘 syntax: DistroAgentsItems.fn.sh --request-review [--team-member <team-member>] <item-filename> --reason <text>
-📘 syntax: DistroAgentsItems.fn.sh --accept-review [--team-member <team-member>] <item-filename> [--summary <text>]
+📘 syntax: DistroAgentsItems.fn.sh --accept-review [--team-member <team-member>] <item-filename> --claim-checked <text> [--claim-checked <text>]... [--summary <text>]
+📘 syntax: DistroAgentsItems.fn.sh --close-review [--team-member <team-member>] <item-filename> --reason <text>
 📘 syntax: DistroAgentsItems.fn.sh --return-review [--team-member <team-member>] <item-filename> (--message <text>|--from-stdin)
 📘 syntax: DistroAgentsItems.fn.sh --reject-review [--team-member <team-member>] <item-filename> (--message <text>|--from-stdin)
 📘 syntax: DistroAgentsItems.fn.sh --follow-up-review [--team-member <team-member>] <item-filename> <new-item-name> (--message <text>|--from-stdin)
@@ -4514,8 +4515,10 @@
 			open question of any member with no answer, as its asker's own
 			withdraw does (--settle-pending-reply --withdraw): the
 			record closes as withdrawn, `withdrawn-by: console:<account>`,
-			with the reason; it answers, grants and decides nothing; one
-			line by the team bot in its thread says it was dismissed from
+			with the reason; it answers, grants and decides nothing. A post
+			nobody but its asking accounts replied to or reacted on is
+			deleted, and nothing is posted; on any other one line by the
+			team bot in its thread says it was dismissed from
 			the console and by which account. Prints one row: `dismissed`,
 			<pending-id>, `console:<account>`, the reason. Refused, rc 1,
 			one line: no such question, or one not pending.
@@ -6553,16 +6556,21 @@
 			it closes with status `withdrawn`, `withdrawn-by:` and
 			`withdraw-reason: <text>`, and no verdict, so it answers,
 			grants and decides nothing, and is reminded no more. Its
-			item's `## Decisions` gets a `dismissed` line. A short note
-			in the question's own thread, addressed as the question
-			was, tells the person it is no longer needed. The
-			question's post gets the cancelled mark
+			item's `## Decisions` gets a `dismissed` line. A post
+			nobody but its asking accounts replied to or reacted on is
+			deleted, with the replies those accounts made under it,
+			and nothing is posted. Inside another thread only the
+			question's own versions go, never the thread root. Any
+			other post stays: a short note in the question's own
+			thread, addressed as the question was, tells the person it
+			is no longer needed. That post gets the cancelled mark
 			of its template, loses the answer emoji the tooling placed,
 			and is edited to drop its How to answer part: the root of a
 			question with its own thread, else the live version of one
 			asked inside another thread. Of a proposal it is the
 			proposal reply, and its root is left as it is. Prints
-			`WITHDRAWN <id>`.
+			`WITHDRAWN <id>`, then
+			`POST-STATE: <what became of the post>`.
 			AskQuestion pending_id=<id> withdraw=<reason> calls it.
 
 		--amend-pending-reply [--team-member <team-member>] <pending-id> --verdict <text> --reason <text>
@@ -6635,13 +6643,21 @@
 			(`review-wait-expired`, recorded), and the item stays in
 			review, where a return can restart that same session.
 
-		--accept-review [--team-member <team-member>] <item-filename> [--summary <text>]
-			The accept verdict on an item in review or running: moves it
+		--accept-review [--team-member <team-member>] <item-filename> --claim-checked <text> [--claim-checked <text>]... [--summary <text>]
+			The accept verdict on an item in review or running, for work
+			that is done: moves it
 			to processed through --move-to-processed, which sends
 			DISMISSED to its live child (the ACCEPT-DISMISS line), and
 			records `verdict: accepted[: <summary>]` in its `## Decisions`
 			and its session transcript. Prints
 			`VERDICT: <item> accepted -> processed`.
+			Each claim of the handback is one `--claim-checked` line,
+			saying what the reviewer read or ran itself for it. Each is
+			recorded as its own `review: claim-checked: <text>` line, cut
+			at 300 bytes. With no such line, or only blank ones, the call
+			is refused and nothing moves: a claim the reviewer could not
+			check itself is returned with --return-review or sent to a
+			verify, and never accepted. No other verdict takes the flag.
 			Every verdict, this one and return, reject and follow-up, is
 			given only by the reviewer the item's `review-by` names:
 			empty or `magic-coordinator`, magic-coordinator; `human-owner`,
@@ -6650,6 +6666,18 @@
 			`<id>:<member>`), that session, the member it names or its
 			own member; a member name, that member. A spawned session
 			gives a verdict as its own member only.
+
+		--close-review [--team-member <team-member>] <item-filename> --reason <text>
+			The close verdict on an item in review or running whose work
+			is not accepted: a run that ended, was dismissed or failed
+			with no handback, a duplicate, or one round of work whose
+			tracked task stays open. It moves the item and dismisses its
+			child as --accept-review does, and records
+			`verdict: closed: <reason>`, never the word accepted. It marks
+			no epic step and no tracked task done. A call with no
+			`--reason`, or a blank one, is refused and nothing moves.
+			Prints `VERDICT: <item> closed -> processed`. It is given by
+			the same reviewer as every other verdict.
 
 		--return-review [--team-member <team-member>] <item-filename> (--message <text>|--from-stdin)
 			The return verdict on an item in review: the same session

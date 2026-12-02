@@ -43,7 +43,8 @@
 📘 syntax: DistroAgentsItems.fn.sh --upsert-inbox-inquiry <target-member> <item-filename> [--from-member <member>] [--include-processed] [--from-reflection <reflection-file>] [--from-comment <service>:<page-or-file>:<comment-id>] [--reply] [--from-file <path>|--upsert-from-slots]
 📘 syntax: DistroAgentsItems.fn.sh --answer-inbox-inquiry [--team-member <member>] <item-filename> (--text <words>|--from-file <path>)
 📘 syntax: DistroAgentsItems.fn.sh --request-review [--team-member <team-member>] <item-filename> --reason <text>
-📘 syntax: DistroAgentsItems.fn.sh --accept-review [--team-member <team-member>] <item-filename> [--summary <text>]
+📘 syntax: DistroAgentsItems.fn.sh --accept-review [--team-member <team-member>] <item-filename> --claim-checked <text> [--claim-checked <text>]... [--summary <text>]
+📘 syntax: DistroAgentsItems.fn.sh --close-review [--team-member <team-member>] <item-filename> --reason <text>
 📘 syntax: DistroAgentsItems.fn.sh --return-review [--team-member <team-member>] <item-filename> (--message <text>|--from-stdin)
 📘 syntax: DistroAgentsItems.fn.sh --reject-review [--team-member <team-member>] <item-filename> (--message <text>|--from-stdin)
 📘 syntax: DistroAgentsItems.fn.sh --follow-up-review [--team-member <team-member>] <item-filename> <new-item-name> (--message <text>|--from-stdin)
@@ -220,12 +221,26 @@
 		--request-review <item-filename> --reason <text>
 			Asks the item's reviewer to settle the handback, saying why the work is ready.
 
-		--accept-review <item-filename> [--summary <text>]
-			Accepts the handback: the work is taken and the item closes, with the summary
-			kept where one is given. Each inquiry the item names, in `references`, `follows-up`,
+		--accept-review <item-filename> --claim-checked <text> [--claim-checked <text>]... [--summary <text>]
+			Accepts the handback as work that is done: the work is taken and the item closes, with
+			the summary kept where one is given. Each claim of the handback is one `--claim-checked`
+			line, saying what the reviewer read or ran itself for that claim. A call with no
+			`--claim-checked` line, or only blank ones, is refused and nothing moves. Each line is kept
+			on the item as its own `review: claim-checked: <text>` Decisions line, cut at 300 bytes.
+			A claim the reviewer could not check itself is returned with --return-review or sent to a
+			verify, and is never accepted. `--claim-checked` belongs to this operation alone.
+			Each inquiry the item names, in `references`, `follows-up`,
 			`groomed-from`, `from` or its body, is answered to its asker once, with the item's name,
 			the state it ended in and its resolution. An inquiry already answered gets no second
 			answer, and an answer that cannot be written is said and never stops the close.
+
+		--close-review <item-filename> --reason <text>
+			Closes the record of an item whose work is not accepted: a run that ended, was dismissed
+			or failed with no handback, a duplicate, or one round of work whose tracked task stays
+			open. The item moves where an accept moves it, and the child is dismissed as an accept
+			dismisses it, but its Decisions line reads `verdict: closed: <reason>`, never accepted.
+			It marks no epic step and no tracked task done. A call with no `--reason`, or a blank
+			one, is refused and nothing moves. Work that is done is accepted with --accept-review.
 
 		--return-review <item-filename> (--message <text>|--from-stdin)
 			Returns the work to the member that made it, with the reason given, and the
@@ -234,7 +249,7 @@
 		--reject-review <item-filename> (--message <text>|--from-stdin)
 			Rejects the work: it is not taken. The item goes back to `board-pending`,
 			with `status: review-rejected`, to be done again. Work that is not to be
-			done again is closed with --accept-review and a message saying so.
+			done again is closed with --close-review and its reason.
 
 		--follow-up-review <item-filename> <new-item-name> (--message <text>|--from-stdin)
 			Accepts the work and files a follow-up item under that name, its text from the

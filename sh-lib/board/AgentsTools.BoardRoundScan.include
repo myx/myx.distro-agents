@@ -21,7 +21,7 @@
 
 ## The board digest, the review items addressed to advance.routine and the registries. rc: that of the digest.
 AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is called as (for the log), the session of the duty reading it (its own run is no news to it)
-	local roundRc=0 roundRows roundFiles=() roundHeld="" roundSessions roundNamed roundState roundName roundType roundOwner roundSession roundSpawn roundRest roundLive roundWord roundKey roundSource roundAsker roundBlocked roundOpen roundLine roundTo roundItem roundQuestion roundShown roundSettled
+	local roundRc=0 roundRows roundFiles=() roundHeld="" roundSessions roundNamed roundState roundName roundType roundOwner roundSession roundSpawn roundOn roundRest roundLive roundWord roundKey roundSource roundAsker roundBlocked roundOpen roundLine roundTo roundItem roundQuestion roundShown roundSettled
 	## One scan of the type table and of the real spawned/ tree, for this one round -- not kept past this call, and not visible to any
 	## caller of AgentsToolsBoardTypeTable/AgentsToolsBoardItemHolders that does not itself set these two variables.
 	## Computed into plain locals FIRST: declaring the AGENTS_BOARD_*_CACHE locals before they hold a real value would
@@ -58,23 +58,24 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 	type AgentsReviewItemsForRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 	printf '\n%s\n\n' "## review items addressed to advance.routine"
 	AgentsReviewItemsForRoutine advance "$1" handback
-	## The running and review items, from the kept list of the active items: the session and the run each names, read from those items alone (the ones the scan shows).
+	## The running, review, blocked and parked items, from the kept list of the active items: the session and the run each names, and the words of its blocked-on, read from those items alone (the ones the scan shows).
 	type AgentsToolsBoardActiveRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardActiveItems.include"
 	AgentsToolsBoardActiveRowsInto roundRows || roundRows=""
 	while IFS=$'\x1c' read -r roundState roundName roundRest ; do
-		case "$roundState" in running|review) roundFiles+=( "$MDAT_DATA_ROOT/board/$roundState/$roundName" ) ;; esac
+		case "$roundState" in running|review|blocked|parked) roundFiles+=( "$MDAT_DATA_ROOT/board/$roundState/$roundName" ) ;; esac
 	done <<< "$roundRows"
 	[ ${#roundFiles[@]} -eq 0 ] || roundHeld="$( LC_ALL=C awk '
-		function heldRow() { if ( heldPath != "" ) { printf "%s\t%s\t%s\t%s\t%s\t%s\n", heldState, heldName, heldType, heldOwner, heldSession, heldSpawn ; } }
-		FNR == 1 { heldRow() ; fenceCount = 0 ; heldPath = FILENAME ; partCount = split( FILENAME, heldPart, "/" ) ; heldName = heldPart[partCount] ; heldState = heldPart[partCount - 1] ; heldType = "-" ; heldOwner = "-" ; heldSession = "-" ; heldSpawn = "-" ; }
+		function heldRow() { if ( heldPath != "" ) { printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", heldState, heldName, heldType, heldOwner, heldSession, heldSpawn, heldOn ; } }
+		FNR == 1 { heldRow() ; fenceCount = 0 ; heldPath = FILENAME ; partCount = split( FILENAME, heldPart, "/" ) ; heldName = heldPart[partCount] ; heldState = heldPart[partCount - 1] ; heldType = "-" ; heldOwner = "-" ; heldSession = "-" ; heldSpawn = "-" ; heldOn = "-" ; }
 		$0 == "---" { fenceCount++ ; next ; }
 		fenceCount != 1 { next ; }
 		index( $0, "type: " ) == 1 { heldType = substr( $0, 7 ) ; next ; }
 		index( $0, "owner: " ) == 1 { heldOwner = substr( $0, 8 ) ; next ; }
 		index( $0, "session-id: " ) == 1 { heldSession = substr( $0, 13 ) ; next ; }
 		index( $0, "spawn-id: " ) == 1 { heldSpawn = substr( $0, 11 ) ; next ; }
+		index( $0, "blocked-on: " ) == 1 { heldOn = substr( $0, 13 ) ; gsub( /[^A-Za-z0-9._-]+/, " ", heldOn ) ; if ( heldOn ~ /^ *$/ ) { heldOn = "-" ; } next ; }
 		END { heldRow() ; }' "${roundFiles[@]}" )"
-	roundNamed="$( printf '%s\n' "$roundHeld" | LC_ALL=C awk -F'\t' 'NF { printf " %s %s", $5, $6 ; }' )"
+	roundNamed="$( printf '%s\n' "$roundHeld" | LC_ALL=C awk -F'\t' 'NF { printf " %s %s %s", $5, $6, $7 ; }' )"
 	## ONE READING OF THE TABLE OF SESSIONS, for the run state of the running items and for the table itself: the copy kept for a pass.
 	type AgentsToolsRegistryRenderSpawnedSessionsKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 	roundSessions="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2> /dev/null )" || roundSessions=""
@@ -83,7 +84,7 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 	roundShown=0
 	type AgentsToolsDecisionsLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	## The run state of every held row in one pass over the table of sessions (the last row of the item's spawn, else the last of its session), a line a row in the rows' order, read below on descriptor 3.
-	while IFS=$'\t' read -r roundState roundName roundType roundOwner roundSession roundSpawn ; do
+	while IFS=$'\t' read -r roundState roundName roundType roundOwner roundSession roundSpawn roundOn ; do
 		IFS= read -r roundLive <&3 || roundLive=""
 		[ "$roundState" = running ] || continue
 		[ -z "${3:-}" ] || { [ "$roundSession" != "$3" ] && [ "$roundSpawn" != "$3" ] ; } || continue
@@ -113,7 +114,7 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 	type AgentsToolsRegistryRenderPlain > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 	printf '\n'
 	AgentsToolsRegistryRenderPlain "team members" team-members "member workspace link-kind skillset-path" || :
-	## THE TABLE OF SESSIONS shows every live session and each session a running or review item names, newest first; the ended ones nothing names are one counted line.
+	## THE TABLE OF SESSIONS shows every live session and each session a running, review, blocked or parked item names (by its blocked-on, for the last two), newest first; the ended ones nothing names are one counted line.
 	printf '%s\n' "$roundSessions" | LC_ALL=C awk -v named="$roundNamed " -v registry="$MMDAPP/.local/agents/spawned-sessions.registry" '
 		BEGIN { while ( ( getline registryLine < registry ) > 0 ) { split( registryLine, registryField, " " ) ; startedAt[ registryField[8] ] = registryField[12] ; } close( registry ) ; named = " " named ; }
 		NF == 13 && $1 != "columns:" && $12 ~ /^(running|gone|remote|unknown)$/ {
@@ -133,7 +134,7 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 			for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) {
 				if ( lineAt != rowSlot ) { print lineText[lineAt] ; continue ; }
 				for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) { print rowText[rowOrder[rowAt]] ; }
-				if ( leftOut > 0 ) { printf "... and %d ended sessions not shown: no board item in running or review names them\n", leftOut ; }
+				if ( leftOut > 0 ) { printf "... and %d ended sessions not shown: no board item in running, review, blocked or parked names them\n", leftOut ; }
 			}
 		}' || :
 	## THE OPEN ASKS ALONE, each with its asker (the member that owns the ask), addressee, item and the first 200 bytes of its question; the settled ones are one counted line.
@@ -152,7 +153,7 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 			roundShown=$(( roundShown + 1 ))
 		done <<< "$roundOpen" 3<<< "$( AgentsToolsPendingReplyDetails "$roundOpen" )"
 		[ "$roundShown" -gt 0 ] || printf '(none)\n'
-		roundSettled="$( LC_ALL=C awk '$5 != "reply-pending" { settled++ ; } END { print settled + 0 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null )"
+		roundSettled="$( LC_ALL=C awk '$5 != "reply-pending" { settledCount++ ; } END { print settledCount + 0 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null )"
 		[ "${roundSettled:-0}" -eq 0 ] || printf '... and %s settled asks (reply-received, withdrawn) not shown: only the open ones are listed\n' "$roundSettled"
 		printf '\n'
 	else

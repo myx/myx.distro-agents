@@ -26,7 +26,7 @@ AgentsHarnessAskAct(){ ## pending id, readback option, withdraw reason, understo
 		actOut="$( "$BASH" "$actTools" --settle-pending-reply --team-member "$harnessAgent" "$actId" --reason "$actWithdraw" --withdraw 2>&1 )" || actRc=$?
 		if [ "$actRc" = "0" ] && printf '%s\n' "$actOut" | LC_ALL=C grep -q -x -F "WITHDRAWN $actId" ; then
 			AgentsHarnessAskWaitItem drop "$actId" || :
-			printf 'ASK-RESULT: WITHDRAWN\nPending reply %s is withdrawn: closed with your reason and no verdict, so it answers, grants and decides nothing, and it is reminded no more. A note in its thread tells the person it is no longer needed, and it has left your Wait set.\n' "$actId"
+			printf 'ASK-RESULT: WITHDRAWN\nPending reply %s is withdrawn: closed with your reason and no verdict, so it answers, grants and decides nothing, and it is reminded no more. %sIt has left your Wait set.\n' "$actId" "$( printf '%s\n' "$actOut" | LC_ALL=C sed -n 's/^POST-STATE: \(.*\)$/\1 /p' | head -1 )"
 			## What could not be done to its post (its mark, its answer emoji, the edit) fails no
 			## withdraw, and is logged as every warning of this tool is, never dropped.
 			printf '%s\n' "$actOut" | LC_ALL=C grep -F -- '⚠️ WARNING: ' >&2 || :
@@ -51,7 +51,9 @@ AgentsHarnessAskAct(){ ## pending id, readback option, withdraw reason, understo
 
 ## The same question asked again, changed (revise): the same record, id and number, however
 ## much of it changes. A field given replaces the one the question was asked with, and the
-## rest stay. A question with its own thread keeps its first post as the place to answer:
+## rest stay. Where nobody but its asking accounts replied to or reacted on its post, that
+## post is edited in place and nothing is posted: the rules that follow are for a post that
+## somebody took part on. A question with its own thread keeps its first post as the place to answer:
 ## that post is marked once, its answer emoji follow the changed answers, and the changed
 ## question is one reply under it, the one before it removed. A question asked inside
 ## another thread is asked again as a new reply there: the version before it stays, marked,
@@ -73,12 +75,15 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 	if [ -z "$toolQuestion$toolContext$toolUnderstood$toolFrom$toolWillDo$toolReason$toolTaskRef$toolProposal$toolDocument$revOptions$revSelect" ] ; then
 		printf 'ERROR: %s: revise asks the same question again, changed, so it needs at least one changed field. Nothing was posted, and pending reply %s stands as it was.\n' "$harnessAskName" "$toolPendingId" ; return 1
 	fi
+	toolLevel=""
 	while IFS=$'\t' read -r revSlot revValue ; do
 		## Never `printf -v` an empty result: bash 3.2 then leaves the buffer of the one before.
 		[ -z "$revValue" ] || printf -v revValue '%b' "$revValue"
 		case "$revSlot" in
 			## The post keeps the skeleton of the name the question was first asked by.
 			asked-as) askPostName="$revValue" ;;
+			## The level an ask to the human-owner was asked with stays: a changed ask is the same ask.
+			level) toolLevel="$revValue" ;;
 			question) [ -n "$toolQuestion" ] || toolQuestion="$revValue" ;;
 			context) [ -n "$toolContext" ] || toolContext="$revValue" ;;
 			understood) [ -n "$toolUnderstood" ] || toolUnderstood="$revValue" ;;
@@ -110,20 +115,17 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 	if [ -z "$askBody" ] ; then
 		printf 'ERROR: %s: the changed post could not be filled from its template, so nothing was posted and pending reply %s stands as it was. What the fill reported follows:\n%s\n' "$harnessAskName" "$toolPendingId" "$( cat "$harnessScratch/ask-post.err" 2>/dev/null )" ; return 1
 	fi
-	## A question in its own thread that nobody but its asker replied to or reacted on is edited in place; nothing new is posted.
-	local revInPlace="" revRead revUser revAsked
-	if [ "$askThreadTs" = "$askTs" ] && [ "$toolKind" != "proposal" ] ; then
-		revAsked=" $( AgentsHarnessAskRecordField "$toolPendingId" asking-accounts ) "
-		revRead="$( "$BASH" "$revTools" --slack-read --team-member "$harnessAgent" "$askChannel:$askTs" --thread $( [ "$revAsBot" != "true" ] || printf -- '--identity-bot' ) 2> /dev/null | LC_ALL=C grep '^{' | head -1 )" || revRead=""
-		case "$revRead" in *'"ok":true'*) [ "$revAsked" = "  " ] || revInPlace="yes" ;; esac
-		for revUser in $( printf '%s' "$revRead" | LC_ALL=C grep -oE '"(user|users|reply_users)":(\[[^]]*\]|"[A-Z0-9]+")' | LC_ALL=C grep -oE '[UW][A-Z0-9]{4,}' ) ; do
-			case "$revAsked" in *" $revUser "*) ;; *) revInPlace="" ;; esac
-		done
-	fi
+	## A post nobody but its asking accounts replied to or reacted on is edited in place, where it stands, and nothing new is posted. It is the root of a
+	## question with its own thread, the proposal reply of a proposal, else the live version of a question asked inside another thread.
+	local revInPlace="" revLive="${revPrev:-$askTs}" revWhere="$askChannel:$askThreadTs" revState="" revOn
+	[ "$askThreadTs" != "$askTs" ] || [ "$toolKind" = "proposal" ] || { revLive="$askTs" ; revWhere="$askChannel" ; }
+	[ "$toolKind" != "proposal" ] || [ -n "$revPrev" ] || revLive=""
+	revState="$( [ -z "$revLive" ] || AgentsToolsAskPostUntouched "$harnessAgent" "$askChannel" "$askThreadTs" "$askTs" "$( AgentsHarnessAskRecordField "$toolPendingId" ask-identity )" "$( AgentsHarnessAskRecordField "$toolPendingId" asking-accounts )" )"
+	[ "${revState%%$'\n'*}" != "UNTOUCHED" ] || revInPlace="yes"
 	if [ -n "$revInPlace" ] ; then
-		revOut="$( printf '%s' "$askBody" | "$BASH" "$revTools" --intern-op-comms-slack-send-message "$harnessAgent" "$askChannel" --update-ts "$askTs" --from-stdin \
+		revOut="$( printf '%s' "$askBody" | "$BASH" "$revTools" --intern-op-comms-slack-send-message "$harnessAgent" "$revWhere" --update-ts "$revLive" --from-stdin \
 			$( [ "$revAsBot" != "true" ] || printf -- '--identity-bot' ) ${toolAddressTo:+--address-to "$toolAddressTo"} 2>&1 )"
-		case "$revOut" in *'"ok":true'*) revTs="$askTs" ;; *) revTs="" ;; esac
+		case "$revOut" in *'"ok":true'*) revTs="$revLive" ;; *) revTs="" ;; esac
 	else
 		revOut="$( harnessSendProse="$( AgentsHarnessAskProse )" AgentsHarnessToolSendMessage "$askChannel:$askThreadTs" "$askBody" "$revAsBot" "$toolAddressTo" "" true )"
 		revTs="$( printf '%s\n' "$revOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' | head -1 )"
@@ -136,21 +138,22 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 		printf 'ERROR: %s: the changed question could NOT be posted, so pending reply %s stands as it was asked. What the send reported follows:\n%s\n' "$harnessAskName" "$toolPendingId" "$revOut" ; return 1
 	fi
 	revNew=" $( AgentsHarnessAskSeedNames | LC_ALL=C tr '\n' ' ' )"
-	if [ "$askThreadTs" = "$askTs" ] ; then
-		if [ -n "$revPrev" ] && [ "$revPrev" != "$askTs" ] ; then
+	if [ "$askThreadTs" = "$askTs" ] || [ -n "$revInPlace" ] ; then
+		revOn="$askTs" ; [ "$askThreadTs" = "$askTs" ] || revOn="$revTs"
+		if [ "$askThreadTs" = "$askTs" ] && [ -n "$revPrev" ] && [ "$revPrev" != "$askTs" ] && [ "$revPrev" != "$revTs" ] ; then
 			## One live update under the root: the one before it goes, under the identity that posted it.
 			"$BASH" "$revTools" --slack-delete-message --team-member "$harnessAgent" "$askChannel:$revPrev" $( [ "$revAsBot" != "true" ] || printf -- '--identity-bot' ) > /dev/null 2>&1 \
 				|| printf 'WARNING: %s: the update before this one, %s:%s, could not be removed, so the thread holds two.\n' "$harnessAskName" "$askChannel" "$revPrev" >&2
 		elif [ -z "$revInPlace" ] && AgentsToolsAskKindRow "$toolKind" ; then
 			AgentsHarnessAskReact "$askChannel:$askTs" "$revAsBot" add $( ASKP_BLOCK="Marks/superseded" AgentsToolsAskPostFill block "$agentsAskRowTemplate" "" 2> /dev/null )
 		fi
-		## The emoji under the root follow the live version: those that no longer answer go,
+		## The emoji under the root, or under the post edited in place, follow the live version: those that no longer answer go,
 		## and the missing ones are placed.
 		for revName in $revOld ; do
-			case "$revNew" in *" $revName "*) ;; *) AgentsHarnessAskReact "$askChannel:$askTs" "$revAsBot" remove "$revName" ;; esac
+			case "$revNew" in *" $revName "*) ;; *) AgentsHarnessAskReact "$askChannel:$revOn" "$revAsBot" remove "$revName" ;; esac
 		done
 		for revName in $revNew ; do
-			case "$revOld" in *" $revName "*) ;; *) AgentsHarnessAskReact "$askChannel:$askTs" "$revAsBot" add "$revName" ;; esac
+			case "$revOld" in *" $revName "*) ;; *) AgentsHarnessAskReact "$askChannel:$revOn" "$revAsBot" add "$revName" ;; esac
 		done
 	else
 		revSuperseded="${revPrev:-$askTs}"
@@ -165,6 +168,12 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 	## Its wait item starts afresh: what the thread held before the change is no arrival.
 	AgentsHarnessAskWaitItem drop "$toolPendingId" || :
 	askSent="(pending reply $toolPendingId asked again, changed: its live version is $askChannel:$revTs, in the thread of the question. ${revOut##*$'\n'})"
+	## What became of the post, said in the result.
+	case "${revState%%$'\n'*}" in
+		UNTOUCHED) askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: nobody replied or reacted on its post, so $askChannel:$revTs is edited in place, and nothing is posted under it." ;;
+		ENGAGED) askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: somebody replied or reacted there, so the changed version is posted as a new post in its thread, and the version before it is marked or removed." ;;
+		*) askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: its thread could not be read, so the changed version is posted as a new post in it, and the version before it is marked or removed." ;;
+	esac
 	return 0
 }
 

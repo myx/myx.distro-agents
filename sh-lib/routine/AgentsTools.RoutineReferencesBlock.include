@@ -13,7 +13,7 @@
 ## stderr. A file named twice is listed once, in the order of its first naming.
 AgentsToolsRoutineReferencesBlock(){ ## routine file path
 	local blockReads blockMember blockFile blockSeen=$'\n' blockList=""
-	type AgentsToolsSpawnRoutineKindPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || return 1
+	type AgentsToolsSpawnRoutineKindPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || return 1
 	type AgentsHarnessPrefetchReferenceReads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include" || return 1
 	blockReads="$( AgentsHarnessPrefetchReferenceReads "$1" "${MDAT_SKILLSET_ROOT:-}" )"
 	while IFS=$'\t' read -r blockMember blockFile ; do

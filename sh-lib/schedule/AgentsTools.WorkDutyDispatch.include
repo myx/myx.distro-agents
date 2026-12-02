@@ -22,6 +22,28 @@
 ## `## Work-duty dispatch --`, which this file writes first and nothing else does.
 ##
 
+## The bytes of the scan a duty is given inline in the input of each cycle, cut at a whole line: one number for the dispatch's line, for the first input the spawner hands the harness
+## and for the input of a return (AgentsHarnessScanFill).
+agentsDutyScanInlineBytes=300000
+
+## The scan as the end of a cycle's input: a blank line, a heading that gives the time in the scan's first line, the scan from its first line up to agentsDutyScanInlineBytes cut at a whole line,
+## and the reply layer's KEPT lines: one saying all of it is shown, or two naming the line to read on from in the file. One awk pass: the counts of the KEPT lines are its own.
+AgentsToolsWorkDutyScanBlock(){ ## the scan file
+	LC_ALL=C awk -v blockBound="$agentsDutyScanInlineBytes" '
+		NR == 1 { blockTime = "" ; if ( match( $0, /^.*, taken / ) && RLENGTH < length( $0 ) ) { blockTime = ", taken " substr( $0, RLENGTH + 1 ) ; } ; printf "\n\n## Your scan file%s\n\n", blockTime ; }
+		{ blockBytes += length( $0 ) + 1 ; if ( ! blockCut && blockBytes <= blockBound ) { print ; blockShown = NR ; } else { blockCut = 1 ; } }
+		END {
+			if ( NR == 0 ) { printf "\n\n## Your scan file\n\n" ; }
+			if ( blockShown < NR ) {
+				printf "... KEPT: the whole scan, %d bytes in %d lines, is in %s -- lines 1 to %d are shown above ...\n", blockBytes, NR, FILENAME, blockShown ;
+				printf "... read the rest, lines %d to %d, by line range: Read file_path=%s offset=%d limit=%d ...\n", blockShown + 1, NR, FILENAME, blockShown + 1, NR - blockShown ;
+			} else {
+				printf "... KEPT: the whole scan, %d bytes in %d lines, is in %s -- all of it is shown above ...\n", blockBytes, NR, FILENAME ;
+			}
+		}
+	' "$1"
+}
+
 ## 1. The routine's text, mixed with its kind's (AgentsToolsSpawnRoutineMixText), under the dispatch's heading and the
 ## call that serves the same bytes on demand. Read fresh from the skillset on every spawn, so a changed procedure is in
 ## the very next run.
@@ -75,8 +97,8 @@ AgentsToolsWorkDutyDispatchHead(){ ## routine file path, skillset root, member
 ## set for it, and the input scan's result, named by one fixed line.
 AgentsToolsWorkDutyDispatchVariables(){ ## session id, spawn id, started-at, scan file (may be empty), member (taken, no longer needed)
 	local dutySession="$1" dutySpawn="$2" dutyStarted="$3" dutyScan="${4:-}"
-	## A rewind rebuilds from this dispatch, so it holds no scan text and no count: the run's own input-scan.md is kept current by the tooling (AgentsWaitScanInputKeep).
-	## The scan file is tested and never read, and the fifth argument stays in the call so its callers are unchanged.
+	## A rewind rebuilds from this dispatch, so it holds no scan text and no count: the run's own input-scan.md is brought current at each return (AgentsHarnessScanFill), and
+	## the input of each cycle carries it, up to agentsDutyScanInlineBytes. The scan file is tested and never read, and the fifth argument stays in the call so its callers are unchanged.
 	printf '## This run -- its own variables\n\n'
 	printf 'session-id: %s\n' "$dutySession"
 	printf 'spawn-id: %s\n' "$dutySpawn"
@@ -88,7 +110,7 @@ AgentsToolsWorkDutyDispatchVariables(){ ## session id, spawn id, started-at, sca
 		local dutyScanAt="$dutyScan"
 		## That folder is the run's own of input/, named by the spawn id (sandboxInput, AgentsTools.InternOpAgentSpawnProxy.include).
 		[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || dutyScanAt="$MDAT_SPAWN_SANDBOX_ROOT/input/$dutySpawn/input-scan.md"
-		printf 'scan-result: %s -- the current scan of this duty, kept current by the tooling: read its first two hundred lines with Read, once at the start of each cycle\n' "$dutyScanAt"
+		printf 'scan-result: %s -- the current scan of this duty. The tooling brings this file current at the start of every cycle, and says in the return text when it could not. The first line of the file says when it was taken. The input of a cycle carries the scan, whole up to %s bytes, or says why not. The file holds the same report, for reading on from the line the input names\n' "$dutyScanAt" "$agentsDutyScanInlineBytes"
 	else
 		printf 'scan-result: none\n'
 	fi

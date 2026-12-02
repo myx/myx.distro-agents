@@ -252,13 +252,14 @@ AgentsToolsSpawnedChildRecords(){ ## parent spawn id, workspace (default MMDAPP)
 	return 0
 }
 
-## THE SPAWNED-SESSIONS REGISTRY AS IT STANDS, its path on stdout: for a reader on a call path, which
+## THE SPAWNED-SESSIONS REGISTRY AS IT STANDS, its path into the variable: for a reader on a call path, which
 ## takes the registry (AgentsTools.Registries.include) and never a rebuild of its own. Its mtime is the
 ## store's stamp it was built against (AgentsToolsRegistrySpawnedSessionsRebuild), so a registry whose
 ## mtime is not the stamp now, or a store with no stamp, is rebuilt here once, with no housekeeping
-## (that is the renders' own 5-minute duty). Nothing, rc 0, where the workspace has no store or the rebuild failed.
-AgentsToolsSpawnedRegistryFile(){ ## workspace (default MMDAPP)
-	local registryWs="${1:-${MMDAPP:-}}" registryFile registryStamp="" registryOwn
+## (that is the renders' own 5-minute duty). Empty, rc 0, where the workspace has no store or the rebuild failed.
+AgentsToolsSpawnedRegistryFileInto(){ ## variable, workspace (default MMDAPP)
+	local registryWs="${2:-${MMDAPP:-}}" registryFile registryStamp="" registryOwn
+	printf -v "$1" '%s' ""
 	registryWs="${registryWs%/}"
 	[ -n "$registryWs" ] && [ -d "$registryWs/.local/agents/spawned" ] || return 0
 	registryFile="$registryWs/.local/agents/spawned-sessions.registry"
@@ -269,7 +270,7 @@ AgentsToolsSpawnedRegistryFile(){ ## workspace (default MMDAPP)
 		type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 		( MMDAPP="$registryWs" AGENTS_REGISTRY_HOUSEKEEPING=1 ; export MMDAPP AGENTS_REGISTRY_HOUSEKEEPING ; AgentsToolsRegistrySpawnedSessionsRebuild ) > /dev/null 2>&1 || return 0
 	fi
-	[ ! -f "$registryFile" ] || printf '%s\n' "$registryFile"
+	[ ! -f "$registryFile" ] || printf -v "$1" '%s' "$registryFile"
 	return 0
 }
 
@@ -277,7 +278,7 @@ AgentsToolsSpawnedRegistryFile(){ ## workspace (default MMDAPP)
 AgentsToolsSpawnedThreadSessionInto(){ ## variable, channel:ts
 	local threadRegistry threadId threadAt threadSkip
 	printf -v "$1" '%s' ""
-	threadRegistry="$( AgentsToolsSpawnedRegistryFile )"
+	AgentsToolsSpawnedRegistryFileInto threadRegistry
 	[ -n "$2" ] && [ -n "$threadRegistry" ] || return 1
 	while read -r threadSkip threadId threadSkip threadSkip threadSkip threadSkip threadSkip threadSkip threadSkip threadAt threadSkip || [ -n "$threadId" ] ; do
 		[ "$threadAt" != "$2" ] || { printf -v "$1" '%s' "$threadId" ; return 0 ; }

@@ -5,6 +5,7 @@
 ##   1. the request reads its message and the kept list, and joins names, with no cat and no tr
 ##   2. control: the answer carries the file's text
 ##   3. no rm of the kill file or the heartbeat stop file, which a call that ends in time never makes, on a served call and on execute
+##   4. a served Glob that finds its files starts no cat of its empty error output
 ## Red before the change: four cat and a tr a call: the message, and the three pieces of the kept list.
 ## Offline: a rig file read through the real request; nothing is requested.
 set -u
@@ -40,6 +41,12 @@ rigExecCount="$rigTmp/count-exec.log" ; : > "$rigExecCount" ; RIG_COUNT="$rigExe
 export MDAT_TOOL_TASK_OFF=yes
 rigExecWire="$( rigCall 900093 )"
 unset MDAT_TOOL_TASK_OFF
+## A Glob of the rig's own fixtures folder, its cat calls named by their file: the empty error output is never read.
+rigGlobCount="$rigTmp/count-glob.log" ; : > "$rigGlobCount" ; RIG_COUNT="$rigGlobCount"
+cat(){ printf '%s cat %s\n' "${BASH_SOURCE[1]##*/}" "$*" >> "$RIG_COUNT" ; command cat "$@" ; }
+export -f cat
+rigMsg='{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"Glob","arguments":{"pattern":"rig-temp.include.sh","path":"'"$MMDAPP"'/source/myx/myx.distro-agents/sh-test/check-fixtures"}}}'
+rigGlobWire="$( rigCall 900094 )"
 unset -f cat tr rm
 rigOf(){ LC_ALL=C grep -cE "^AgentsTools\.(InternMcpRequest|McpToolList)\.include $1\$" "$rigCount" ; }
 
@@ -52,6 +59,9 @@ echo "-- 3. no rm of a file the call never made --"
 rigAssert "rm of the kill file and the heartbeat stop file" "$( LC_ALL=C awk '/ rm .*(killed[.]|[.]beatstop)/ { rmCount++ ; } END { print rmCount + 0 ; }' "$rigCount" "$rigExecCount" )" "0"
 rigAssert "control: execute ran its command" "$( case "$rigExecWire" in (*rig-executed*) echo ran ;; (*) echo "other: ${rigExecWire:0:300}" ;; esac )" ran
 rigAssert "control: the request removes its own output file" "$( LC_ALL=C awk '/ rm .*tool[.]900092$/ { rmCount++ ; } END { print rmCount + 0 ; }' "$rigCount" )" "1"
+echo "-- 4. a Glob reads no empty error output --"
+rigAssert "cat of the Glob's error output" "$( LC_ALL=C awk '/ cat .*glob[.]err/ { catCount++ ; } END { print catCount + 0 ; }' "$rigGlobCount" )" "0"
+rigAssert "control: the Glob found its file" "$( case "$rigGlobWire" in (*rig-temp.include.sh*) echo found ;; (*) echo "other: ${rigGlobWire:0:300}" ;; esac )" found
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ MCP REQUEST FORK CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

@@ -45,7 +45,7 @@ rigThread="CRIGSES01:$rigRoot"
 rigCacheDir="$rigDir/ws/.local/cache/comms/slack/slack-CRIGSES01-$rigRoot"
 mkdir -p "$rigDir/ws/.local/.agents" "$rigDir/ws/.local/temp" "$rigSessDir/chat.inbox" "$rigSessDir/chat.outbox" \
 	"$rigDir/ws/.local/agents/spawned/trk" "$rigDir/data" "$rigCacheDir"
-printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=DRIGOWN01\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigDir/ws/.local/.agents/magic-team.agent.env"
+printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigDir/ws/.local/.agents/magic-team.agent.env"
 printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigDir/ws/.local/.agents/keeper-rig.agent.env"
 printf '%s\n' "$rigThread" > "$rigSessDir/session.thread"
 printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: rig\nworkspace: rigws\nowner: keeper-rig\nstatus: spawn-started\nstarted-at: 2026-11-05 09:00 +0200\n---\n\n# Spawn session: %s\n' "$rigSession" "$rigSession" "$rigSession" > "$rigDir/ws/.local/agents/spawned/trk/$rigSession.spawn.md"
@@ -61,8 +61,13 @@ printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGOWNER","text":"RIG-ROOT","
 : > "$rigDir/api.log"
 
 ## A backlog of queued posts to the channel, as the event-track feed and the async sends leave them: each one a record of the cache
-## outbox, so the comms reader's push has work for many passes.
-for rigRecord in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 ; do
+## outbox, two shares of a pass and four more, the share read from the reader's own setting, so the push has work for three passes.
+rigShare="$( LC_ALL=C awk -F= '/^agentsSessionCommsPostsPerPass=[0-9]+$/ { print $2 ; exit }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include" )"
+case "$rigShare" in ''|*[!0123456789]*) rigRefuse "the reader's share of a pass is not in its include" ;; esac
+rigBacklog=$(( rigShare * 2 + 4 ))
+rigRecord=0
+while [ "$rigRecord" -lt "$rigBacklog" ] ; do
+	rigRecord=$(( rigRecord + 1 ))
 	printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rigSession" "17938800$rigRecord" keeper-rig bot chat.postMessage \
 		"{\"channel\":\"CRIGSES01\",\"text\":\"RIG-BACKLOG-$rigRecord\",\"thread_ts\":\"$rigRoot\"}" >> "$rigCacheDir/outbox.messages.txt"
 done
@@ -95,8 +100,8 @@ rigChatPosted(){ ## whether the chat file records the console's block as slack
 rigAssert "one pass ends well"                                   "$rigRc" 0
 rigAssert "the console's message is posted in that one pass"     "$( rigChatPosted )" 1
 rigAssert "and it is the first thing the pass posts, never behind the backlog" "$( rigFirstCall )" "RIG-CONSOLE-BODY"
-rigAssert "the pass posts no more than its own share of the backlog" "$( rigCalls chat.postMessage )" "5"
-rigAssert "and the rest of the backlog waits for the next pass"  "$( rigLeftInCache )" "36"
+rigAssert "the pass posts the console's message and no more than its own share of the backlog" "$( rigCalls chat.postMessage )" "$(( rigShare + 1 ))"
+rigAssert "and the rest of the backlog waits for the next pass"  "$( rigLeftInCache )" "$(( rigShare + 4 ))"
 
 echo "-- 2. the next pass drains more, and takes no console message there is none of --"
 ( cd "$rigDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD \
@@ -105,8 +110,8 @@ echo "-- 2. the next pass drains more, and takes no console message there is non
 	bash "$rigTool" --intern-session-comms --one --session-id "$rigSession" ) > "$rigDir/pass-2.out" 2> "$rigDir/pass-2.err"
 rigRc=$?
 rigAssert "the second pass ends well"                            "$rigRc" 0
-rigAssert "and the backlog is shorter by that share again"       "$( rigLeftInCache )" "32"
-rigAssert "so a backlog drains over passes, and no pass is the long one" "$( rigCalls chat.postMessage )" "9"
+rigAssert "and the backlog is shorter by that share again"       "$( rigLeftInCache )" "4"
+rigAssert "so a backlog drains over passes, and no pass is the long one" "$( rigCalls chat.postMessage )" "$(( rigShare * 2 + 1 ))"
 
 echo "-- 3. the session's own outbox is bounded the same way --"
 printf 'RIG-QUEUED-ONE' > /dev/null

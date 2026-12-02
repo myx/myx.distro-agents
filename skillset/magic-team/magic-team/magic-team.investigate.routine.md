@@ -63,7 +63,7 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **process-own-inbox**: run `magic-team.process-inbox.routine <own-name>` inline (`--routine-run-inline magic-team.process-inbox.routine`), collecting earlier notes on the same question.
+1. **process-own-inbox**: run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), collecting earlier notes on the same question.
 2. **state-the-question**: state what is to be found out, before looking. Write it in the investigation's own document, its `investigation-*` item (`board-item.investigation`). Its sections are Question, Goal, Current, Next, Settled, Open and Log. Steps:
    - the question, the thing it is about, and what the answer is for.
    - the scope: what the investigation may touch, and what it must not touch.
@@ -107,6 +107,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - the report is duplicated to Confluence, and its Jira task is created or linked, through `DistroAgentsAtlassian`.
    - both happen in the workspace that holds that organisation's identities: `--confluence-page-create` with the report's body, then `--jira-issue-create`.
    - where the task already exists, `--jira-issue-search` finds it, and `--jira-issue-link-page <issue-key> --url <page-url> --title <text>` links the page to it.
+   - `--confluence-page-create` runs as `magic-coordinator` or `magic-librarian`. `--jira-issue-create` and `--jira-issue-link-page` run as `magic-coordinator` only. A member that may not run an operation asks `magic-coordinator` to run it.
    - where that organisation has no Confluence or Jira configured, record that and close the investigation anyway.
    - an identity missing, or a refusal, is escalated, never worked around.
 
@@ -163,10 +164,10 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 ## Tooling operations
 
 - `--append-transcript --speaker <speaker-name> --timestamp <ISO-UTC-date-time> (--message <text>|--from-stdin|--from-file <path>) --transcript-name <transcript-file-name> [--create]` — the named `transcript-*` this routine keeps. `SessionTranscriptAppend` takes a note line.
-- `--upsert-inbox-reflection <member> <item-filename> [--include-processed] [--from-file <path>|--edit-patch-from-stdin]` (`DistroAgentsItems`)
+- `--upsert-inbox-reflection [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]` (`DistroAgentsItems`)
 - `--upsert-inbox-inquiry <target-member> <item-filename> [--include-processed] [--from-file <path>]` (`DistroAgentsItems`)
 - `--get-board-item <item-filename>` (`DistroAgentsItems`)
-- `--routine-run-inline <routine>` (`ThisSession`)
+- `ThisSession`, operation `routine-run-inline`, with `routine`
 
 # Maintainer Notes
 

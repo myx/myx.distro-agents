@@ -62,7 +62,7 @@ input already settles. Ask only what the input leaves for him. Before the first
 question, run one `investigation` round over every source the input names
 (`magic-team.armed.md`'s "Conversations", `investigation-round`).
 4. **record-settled**: Rewrite the statement each answer changes, where it stands, as a present-tense rule (`--epic-update <epic-file> --add-settled <feature-id> <text...>`). No date, owner or story goes with it.
-5. **validate-document**: Run the epic self-check (`--intern-doc-validate epic <epic-file>`) until it is clean.
+5. **validate-document**: Run the epic self-check (`DistroAgentsTools.fn.sh --intern-doc-validate epic <epic-file>`, a shell call) until it is clean.
 6. **hand-over**: Hand over to `magic-team.epic-wave.routine`: end the run with a handback naming the epic file and that `epic-wave` runs next. The handback carries the access the whole epic needs: every place and every tool its stages touch.
 
 # Closure steps
@@ -101,10 +101,10 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 
 - `--epic-update <epic-file> --set-status <feature-id> <status>` (`AgentDispatcherTools`)
 - `--epic-update <epic-file> --add-settled <feature-id> <text...>` (`AgentDispatcherTools`)
-- `--intern-doc-validate epic <epic-file>`
-- `--intern-op-state-note-upsert magic-coordinator`
-- `--state-note-read magic-coordinator` (`AgentDispatcherTools`)
-- `--routine-run-inline magic-team.interview.routine` (`ThisSession`)
+- `--intern-doc-validate epic <epic-file|--from-stdin [--as <path>]>` (`DistroAgentsTools`, at the shell)
+- `--intern-op-state-note-upsert magic-coordinator [--from-file <path>|--edit-patch-from-stdin]` (`DistroAgentsTools`, at the shell), the content on stdin where no option is given
+- `--state-note-read --team-member magic-coordinator` (`AgentDispatcherTools`)
+- `ThisSession`, operation `routine-run-inline`, with `routine` set to `magic-team.interview.routine`
 - `--slack-send-message <target> [text...]` (`DistroAgentsSlack`)
 
 # Maintainer Notes

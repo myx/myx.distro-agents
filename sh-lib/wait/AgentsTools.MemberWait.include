@@ -84,8 +84,9 @@ AgentsWaitStateStore(){
 				storeIndex=$(( storeIndex + 1 ))
 				case "$storeSource" in
 					ask:*)
+						AgentsWaitAskRecordInto storeAsk "${storeSource#ask:}"
 						storeAsk="$( LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } index($0, "status: ") == 1 { print substr($0, 9) ; exit ; }' \
-							"$( AgentsWaitAskRecord "${storeSource#ask:}" )" 2> /dev/null )" || storeAsk=""
+							"$storeAsk" 2> /dev/null )" || storeAsk=""
 						if [ "$storeAsk" != "reply-pending" ] ; then
 							## A closed ask the caller named is stored with its own base, so a later call naming it again stays quiet.
 							case " $waitNamedSources " in *" $storeSource "*) ;; *) continue ;; esac
@@ -166,7 +167,7 @@ AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Sla
 			seenChannel="$( DistroAgentsToolsResolveTarget "${2#slack:}" "$1" 2> /dev/null | LC_ALL=C sed -n 's/^CHANNEL=//p' | head -1 )" ;;
 		ask:*)
 			local seenRecord
-			seenRecord="$( AgentsWaitAskRecord "${2#ask:}" )"
+			AgentsWaitAskRecordInto seenRecord "${2#ask:}"
 			seenChannel="$( LC_ALL=C awk '/^# / { exit ; } index( $0, "channel: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$seenRecord" 2> /dev/null )"
 		;;
 		## THE SESSION CHAT: the ids are the probe's own, from the block numbers it read (S6.48).
@@ -282,7 +283,7 @@ AgentsWaitNewestActivity(){ ## call start (epoch), session id, sources, floors u
 			## The replies to the run's own posts carry the reply to any of them.
 			replies:*) actOwnSeen=1 ;;
 			ask:*)
-				actRecord="$( AgentsWaitAskRecord "${actSource#ask:}" )"
+				AgentsWaitAskRecordInto actRecord "${actSource#ask:}"
 				[ -f "$actRecord" ] || continue
 				actChannel="" actThread="" actQts="" actFollow=""
 				while IFS= read -r actLine ; do
@@ -346,14 +347,12 @@ AgentsWaitRemind(){ ## session id (may be empty), sources, the wait's working di
 
 ## The working directory of a wait and whose it is: stale ones of the member are swept by owner, never by age.
 AgentsWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <start>` for the record (agentsWaitFolderShell)
-	local sweepDir sweepOwner sweepHere sweepSelf sweepBegan sweepNow sweepAged sweepList=""
+	local sweepDir sweepOwner sweepHere="" sweepSelf="" sweepBegan sweepNow="" sweepAged sweepList="" sweepPids sweepLine
 	agentsWaitFolderShell=""
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
-	sweepHere="$( hostname -s 2>/dev/null )" || sweepHere="unknown"
-	## This shell's own process, which `$$` does not name in a subshell: what a command it starts has as its parent.
-	sweepSelf="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || sweepSelf=""
+	## This shell's own process: `$$` at the top of the process, else the parent of a child, as `$$` names no subshell.
+	if [ "${BASH_SUBSHELL:-1}" = 0 ] ; then sweepSelf="$$" ; else sweepSelf="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || sweepSelf="" ; fi
 	case "$sweepSelf" in ''|*[!0123456789]*) return 0 ;; esac
-	sweepNow="$( date +%s )"
 	for sweepDir in "$MMDAPP/.local/temp/mdat-member-wait.$1."* ; do
 		[ -d "$sweepDir" ] && [ ! -L "$sweepDir" ] || continue
 		sweepOwner="$( LC_ALL=C awk '
@@ -365,15 +364,20 @@ AgentsWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <start>` for
 		if [ -z "$sweepOwner" ] ; then
 			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 			AgentsToolsFileMtimeInto sweepAged "$sweepDir" || sweepAged=""
+			[ -n "$sweepNow" ] || sweepNow="$( date +%s )"
 			case "$sweepAged" in ''|*[!0123456789]*) continue ;; esac
 			[ $(( sweepNow - sweepAged )) -lt 86400 ] || rm -rf "$MMDAPP/.local/temp/mdat-member-wait.$1.${sweepDir##*.}" 2> /dev/null || :
 			continue
 		fi
+		[ -n "$sweepHere" ] || { sweepHere="$( hostname -s 2>/dev/null )" || sweepHere="unknown" ; }
 		[ "${sweepOwner%%$'\t'*}" = "$sweepHere" ] || continue
 		sweepList="$sweepList${sweepOwner#*$'\t'}"$'\t'"$sweepDir"$'\n'
 	done
-	sweepBegan="$( { printf '%s\n' "$sweepSelf" ; printf '%s' "$sweepList" | LC_ALL=C awk '{ print $1 ; }' ; } | AgentsToolsRunProcessesBegan )" || sweepBegan=""
-	agentsWaitFolderShell="$( printf '%s\n' "$sweepBegan" | LC_ALL=C awk -v selfPid="$sweepSelf" '$1 == selfPid { print ; exit ; }' )" || agentsWaitFolderShell=""
+	## The pids of the list and this shell's own, and this shell's line of their reading, by the shell itself.
+	sweepPids="$sweepSelf"
+	while IFS= read -r sweepLine ; do [ -z "$sweepLine" ] || sweepPids="$sweepPids"$'\n'"${sweepLine%% *}" ; done <<< "$sweepList"
+	sweepBegan="$( printf '%s\n' "$sweepPids" | AgentsToolsRunProcessesBegan )" || sweepBegan=""
+	while IFS= read -r sweepLine ; do case "$sweepLine" in "$sweepSelf "*) agentsWaitFolderShell="$sweepLine" ; break ;; esac ; done <<< "$sweepBegan"
 	[ -n "$agentsWaitFolderShell" ] || return 0
 	printf '%s' "$sweepList" | while IFS=$'\t' read -r sweepOwner sweepDir ; do
 		case $'\n'"$sweepBegan"$'\n' in *$'\n'"$sweepOwner"$'\n'*) continue ;; esac

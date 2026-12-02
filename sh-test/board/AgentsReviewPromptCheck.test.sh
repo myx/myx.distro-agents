@@ -397,7 +397,7 @@ echo "-- 9. a review settled another way: the prompt is closed, marked, and take
 rigStart settled
 rigWork human-owner
 rigHandback "rig work done"
-rigOp "$rigDir/typed" --accept-review --team-member magic-coordinator "$rigItem" --summary "last resort"
+rigOp "$rigDir/typed" --accept-review --team-member magic-coordinator "$rigItem" --summary "last resort" --claim-checked "rig: the item was read"
 rigAssert "the coordinator's typed verdict is applied"     "$( cat "$rigDir/typed.rc" ):$( rigLoc )" "0:processed"
 rigAssert "the prompt's record is withdrawn, by whom and why" "$( rigField status ):$( rigField withdrawn-by ):$( rigField withdraw-reason )" "withdrawn:magic-coordinator:$rigItem was accepted by magic-coordinator"
 rigAssert "its click answers are taken off, and it is marked" "$( rigReacted reactions.removed ):$( rigReacted reactions | LC_ALL=C awk '{ print $NF ; }' )" "+1 leftwards_arrow_with_hook x:no_entry_sign"

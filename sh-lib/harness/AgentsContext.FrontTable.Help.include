@@ -48,15 +48,15 @@ agentsFrontServedBy='DistroAgentsSession	ThisSession, Wait, SessionTranscriptApp
 AgentExecutorTools	ThisSession'
 
 ## What a refusal of a name that is no tool of this server adds after it: that the name is a tool file where it is one, then the tools that serve
-## operations of it where agentsFrontServedBy names them, else the tools this server serves (the second word, one a line).
+## operations of it where agentsFrontServedBy names them, else how many tools this server serves (the second word, one a line) and the call that lists them.
 AgentsToolsFrontNoTool(){ ## name, the tools this server serves
-	local noToolFile noToolTools noToolBy="" noToolIs=""
+	local noToolFile noToolTools noToolBy="" noToolIs="" noToolBreaks="${2//[!$'\n']/}"
 	case "$1" in */*) ;; *) [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$1.fn.sh" ] || noToolIs="$1 is a tool file, not a tool. " ;; esac
 	while IFS=$'\t' read -r noToolFile noToolTools ; do
 		[ "$noToolFile" != "$1" ] || noToolBy="$noToolTools"
 	done <<< "$agentsFrontServedBy"
 	if [ -n "$noToolBy" ] ; then printf '%sTools that serve operations of it: %s.' "$noToolIs" "$noToolBy"
-	elif [ -n "$2" ] ; then printf '%sThe tools this server serves: %s.' "$noToolIs" "${2//$'\n'/, }"
+	elif [ -n "$2" ] ; then printf '%sThis server serves %s tools. ToolSearch lists them.' "$noToolIs" "$(( ${#noToolBreaks} + 1 ))"
 	else printf '%s' "${noToolIs% }"
 	fi
 }

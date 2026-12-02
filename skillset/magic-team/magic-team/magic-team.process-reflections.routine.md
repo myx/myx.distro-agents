@@ -56,12 +56,12 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **process-own-inbox**: run `magic-team.process-inbox.routine magic-librarian` inline (`--routine-run-inline magic-team.process-inbox.routine`), collecting the `reflection-*` items and the lessons other members passed as `inquiry-*`.
+1. **process-own-inbox**: run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), collecting the `reflection-*` items and the lessons other members passed as `inquiry-*`.
 2. **assess-each-lesson**: per lesson, check the current source files, never the reflection's own claim about them, steps:
    - already captured in a skillset file or standing rule: a retirement candidate.
    - not yet a case, and clear: write the case in the form of `reference/cases.md`, labelled `(draft)`, as a `note-*` in own inbox.
    - still unresolved: file it as an `inquiry-*` to `magic-coordinator`.
-   - a conventions question: run `magic-librarian.conventions-check.routine` on it, inline (`--routine-run-inline magic-librarian.conventions-check.routine`).
+   - a conventions question: run `magic-librarian.conventions-check.routine` on it, inline (`ThisSession`, operation `routine-run-inline`, with `routine`).
 3. **test-the-standing-text**: per case, read the standing text a member carries at that moment. Find the sentence that makes the wrong move compliant. Draft its reshape or cut, labelled `(draft)`, as a `note-*`. Where no sentence is found, the case stands alone. Where no sentence can be reshaped, propose one new rule and state why.
 4. **merge-across-the-batch**: read the open set together, steps:
    - fold lessons describing one underlying lesson into one replacement item or one consolidated draft.
@@ -71,7 +71,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
 5. **agree-with-maintainers**: bring the drafts to a `magic-team.coworking.routine` session whose participants are each target file's `maintainers:` other than the human-owner, with `magic-librarian` running `magic-librarian.conventions-check.routine` on them. A draft lands on `quorum-all-agree` of those maintainers. Where his name is also on the file's `maintainers:`, that agreement goes up to him as one propose-approve step first. No such session can run now: ask `magic-coordinator` to convene one, with `post-inquiry`. A draft not agreed returns to **assess-each-lesson**.
 6. **apply-approved-edit**: apply each agreed change to the real skillset file, exactly as agreed or as amended in that session.
 7. **reassess-against-new-cases**: re-check landed and pending lessons as new real cases arrive. A case exposing a gap reopens the lesson. A case that repeats after its change counts against the reshaped sentence and reopens it.
-8. **retire-ingested-files**: mark each lesson whose change has landed, and held against real cases, processed with `--librarian-inbox-to-processed`, which moves it to the inbox's `processed/`.
+8. **retire-ingested-files**: mark each lesson whose change has landed, and held against real cases, processed with `--mark-inbox-processed`, which moves it to the inbox's `processed/`.
 
 # Closure steps
 
@@ -106,10 +106,10 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 
 ## Tooling operations
 
-- `--upsert-inbox-note <member> <item-filename> [--include-processed] [--from-file <path>|--edit-patch-from-stdin]` (`DistroAgentsItems`)
+- `--upsert-inbox-note [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]` (`DistroAgentsItems`)
 - `--upsert-inbox-inquiry <target-member> <item-filename> [--include-processed] [--from-file <path>]` (`DistroAgentsItems`)
-- `--librarian-inbox-to-processed <team-member> <item-filename> [--include-processed] [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]`
-- `--routine-run-inline <routine>` (`ThisSession`)
+- `--mark-inbox-processed [--team-member <team-member>] <item-filename> [--include-processed] [--reason <text>] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]` (`DistroAgentsItems`)
+- `ThisSession`, operation `routine-run-inline`, with `routine`
 
 # Maintainer Notes
 

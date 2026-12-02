@@ -638,8 +638,8 @@ rigDeath d-done d-done keeper-rig human-owner
 rigOwnerBoardReady || rigRefuse "the board could not be made ready to be written"
 mv "$rigData/board/running/item-d-done.md" "$rigData/board/processed/item-d-done.md"
 rigAnswer d-done d-done close ; rigCarry d-done d-done
-rigAssert "close on a death whose item already sits in processed settles the death, leaves the item in processed, and names it as accepted" \
-	"$( rigHeader d-done status ):$( rigDeadSettled d-done d-done && echo settled || echo unsettled ):$( rigItemIn item-d-done ):$( rigLines 'and its item `item-d-done` is accepted' d-done )" "spawn-ended-without-close:settled:processed:DRIG00001 thread magic-coordinator;"
+rigAssert "close on a death whose item already sits in processed settles the death, leaves the item in processed, and names it as processed, its work not accepted by this answer" \
+	"$( rigHeader d-done status ):$( rigDeadSettled d-done d-done && echo settled || echo unsettled ):$( rigItemIn item-d-done ):$( rigLines 'and its item `item-d-done` is processed, its work not accepted by this answer' d-done )" "spawn-ended-without-close:settled:processed:DRIG00001 thread magic-coordinator;"
 ## A verdict that starts the member again on an item already accepted: the item goes back to review
 ## with its reason, and the answer goes on as for review -- the return of an item in review.
 rigDeath d-proc d-proc keeper-rig human-owner

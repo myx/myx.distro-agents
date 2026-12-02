@@ -4519,7 +4519,11 @@ op's own option arm.
   no main loop. It dismisses no run while another participant of its session runs (section 11). It does not run while a question about the death of a run stands open in the
   waiting run's session (`AgentsReviewWaitLeft` asks
   `AgentsToolsSessionControlDeathQuestion`). It counts again from that
-  question's close. Verdicts `--accept-review|return|reject|follow-up` (`--intern-op-review-*`); a
+  question's close. Verdicts `--accept-review|close|return|reject|follow-up` (`--intern-op-review-*`).
+  An accept names `--claim-checked` once for each claim, with what was read or run for it.
+  `--close-review --reason` ends a record whose work is not accepted: a run with no handback, a
+  duplicate, or one round of a task that stays open. Its Decisions line reads `verdict: closed:
+  <reason>`, and it marks no epic step or tracked task done. A
   return restarts the session through the proxy's join path. Endings (`archived`, `trashed`,
   `shutdown`, `taskstop`, `review-wait-expired`) are recorded as `dismissed:` lines. A parent with no
   thread gets `parent-thread:` written on the child's record. The end of a run is told to the session that requested it (see "The end of a
@@ -7423,3 +7427,11 @@ The human-owner's ruling of 2026-11-26: running git over the source is intention
 - **`mark` is the only writer of the changed list, and it refuses a scratch copy already edited.**
   The one append is at `:235`, and `:227` is the refusal. So a scratch copy edited before it is marked
   cannot be marked at all: level it, then mark, then edit.
+
+## A duty's cycle ends by its declared count, and starts on a scan taken for it
+
+- A work duty's open CheckList items are its next cycle's input once it declares their count at its idle wait (`checklist_pending_count`). `AgentsHarnessIdleOpenRewind` (`sh-lib/harness/AgentsHarnessCheckpoint.include`) returns the conversation to the checkpoint with them only where the count equals the pending count, the routine's state note was written in this cycle, and no item is in progress. Otherwise the items come back in the conversation with one sentence in `harnessOpenNote`.
+- No spin: `harnessOpenLast` holds the open-items text of the last such return, compared as text, so the same list is not rewound for twice. Any other wait result clears it.
+- Every return to the checkpoint and every restart in place takes the routine's scan again (`AgentsHarnessScanFill`) and gives it inline after the cached prefix, up to `agentsDutyScanInlineBytes` (300,000) cut at a line. A quiet keepalive return takes none. The spawner gives the first cycle its scan the same way, by the file a start in place reads.
+- A blocked or parked item's scan entry carries the state of the run its `blocked-on` names, its review word read from the run's dispatch item.
+- The schedule's member flags live in `sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include`, so a path that needs a flag (an inquiry filing) loads only that, never the whole schedule.

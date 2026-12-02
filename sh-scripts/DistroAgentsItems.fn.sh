@@ -53,7 +53,7 @@ DistroAgentsItems(){
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
-		--accept-review|--follow-up-review|--reject-review|--request-review|--return-review)
+		--accept-review|--close-review|--follow-up-review|--reject-review|--request-review|--return-review)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include"
 			return $?
 		;;

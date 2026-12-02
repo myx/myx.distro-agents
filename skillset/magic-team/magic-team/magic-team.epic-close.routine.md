@@ -61,9 +61,9 @@ Exact instructions. Execute in order, every step, literally as written — not l
 2. **final-run**: Run the final run: the retests and the guards, once, late. Run
 the whole suite only before one large atomic switch, in a scratch, never on
 live. Skipped for an epic that changes no code.
-3. **librarian-pass**: Run the librarian pass over the builders' knowledge lines, from the librarian's queue (`AgentLibrarianTools.fn.sh --queue-take`, `--queue-done`), never a loose file. Skipped for an epic that changes no code.
-4. **rig-update**: The owner runs his rig update. The fixes kept under "The rigs,
-once, at the end" are then applied in place, once, after the installer update. Skipped for an epic that changes no code.
+3. **librarian-pass**: Run the librarian pass over the builders' knowledge lines, never a loose file. Take the librarian's queue with `--queue-take`, then ask `magic-librarian` to close each entry. Only `magic-librarian` closes an entry. Skipped for an epic that changes no code.
+4. **rig-update**: The owner runs his rig update. The fixes kept for the rigs
+are then applied in place, once, after the installer update. Skipped for an epic that changes no code.
 5. **pack-delete**: Pack every temporary file and scratch folder of the run into
 the next epic's input, and delete them from the workspace. That way nothing of
 the run lingers.
@@ -87,7 +87,7 @@ All statements apply at the same time, always. These rules override a participan
 - An epic that changes no code skips steps 1 to 4 and runs **pack-delete**. Its handback names the skipped steps and why.
 - The owner commits what is applied; this routine tells him when, and never commits for him.
 - No production host is touched: the rigs get changes only through their installers, fixed in place once, at the epic's end.
-- The builders' knowledge lines reach the librarian through the queue (`--request-update`), never a loose file.
+- The builders' knowledge lines reach the librarian through the queue (`AgentLibrarianTools.fn.sh --request-update`, a shell call), never a loose file.
 - The tail moves to the next epic's input; nothing of the run is deleted before it is packed there.
 - Keep `event-track` current as the routine runs.
 
@@ -102,11 +102,12 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 
 ## Tooling operations
 
-- `--queue-take`
-- `--queue-done <name> --apply | --refuse <reason> | --result <text>`
+- `--queue-take` (`AgentLibrarianTools`)
+- `--queue-done <name> (--apply|--refuse <reason>|--result <text>)` (`AgentLibrarianTools`) — `magic-librarian` only
+- `AgentLibrarianTools` has no tool of its own: call its operations at the shell, as `AgentLibrarianTools.fn.sh --<operation> …`.
 - `--slack-send-message <target> [text...]` (`DistroAgentsSlack`)
-- `--intern-op-state-note-upsert magic-coordinator`
-- `--state-note-read magic-coordinator` (`AgentDispatcherTools`)
+- `--intern-op-state-note-upsert magic-coordinator [--from-file <path>|--edit-patch-from-stdin]` (`DistroAgentsTools`, at the shell), the content on stdin where no option is given
+- `--state-note-read --team-member magic-coordinator` (`AgentDispatcherTools`)
 
 # Maintainer Notes
 

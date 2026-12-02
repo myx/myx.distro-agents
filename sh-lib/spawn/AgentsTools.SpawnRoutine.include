@@ -90,17 +90,9 @@ AgentsToolsSpawnRoutineIsCoworking(){ ## routine file path
 }
 
 ## The routine a routine file inherits from: the bundled routine of the kind it names, found as
-## any routine is (AgentsToolsSpawnRoutineResolve). Its path; nothing for a file that names no
+## any routine is (AgentsToolsSpawnRoutineResolve). Its path into the named variable; empty for a file that names no
 ## kind of the list, for a kind routine itself (it inherits from nobody), and for a kind routine
 ## the skillset does not hold. One level, never a chain: no routine names another as its parent.
-AgentsToolsSpawnRoutineKindPath(){ ## routine file path
-	local kindFile
-	kindFile="$( AgentsToolsSpawnRoutineKindRoutine "$( AgentsToolsSpawnRoutineKindOwn "$1" )" )" || return 0
-	[ "${1##*/}" != "$kindFile" ] || return 0
-	AgentsToolsSpawnRoutineResolve "$kindFile" 2> /dev/null || :
-}
-
-## The same path, into the named variable: empty where the routine inherits from nobody.
 AgentsToolsSpawnRoutineKindPathInto(){ ## variable, routine file path
 	local kindFile
 	printf -v "$1" '%s' ""
@@ -256,7 +248,7 @@ AgentsToolsSpawnRoutineMixSections(){ ## kind routine file, routine file, skips-
 ## Reads executors/maintainers/invitees out of a routine file's own frontmatter, through
 ## AgentsBoardItemFrontmatterPrintSelected.awk, unchanged. One "key: value" line per key,
 ## in that fixed order; an absent or empty value reads as an empty string after the colon.
-## With a kind routine's path (AgentsToolsSpawnRoutineKindPath) a key the file does not set
+## With a kind routine's path (AgentsToolsSpawnRoutineKindPathInto) a key the file does not set
 ## takes the value that routine sets: its default settings are inherited.
 AgentsToolsSpawnRoutineFrontmatter(){ ## routine file path, [kind routine path]
 	local frontmatterOwn frontmatterKind=""

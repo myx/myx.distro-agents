@@ -167,7 +167,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				case " $waitSources " in *" $carrySource "*) continue ;; esac
 				case "$carrySource" in
 					ask:*)
-						carryRecord="$( AgentsWaitAskRecord "${carrySource#ask:}" )"
+						AgentsWaitAskRecordInto carryRecord "${carrySource#ask:}"
 						[ -f "$carryRecord" ] || continue
 						## A closed ask is closed for good once its note has been shown once, as its record is retained forever.
 						[ ! -f "${carryRecord%.md}.closed-delivered" ] || continue
@@ -247,8 +247,8 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 					done
 				done 2> /dev/null < "$floorFile"
 				[ -z "$floorFound" ] && [ "$floorFile" = "$floorRoutine" ] || break
-				type AgentsToolsSpawnRoutineKindPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || return 1
-				floorFile="$( AgentsToolsSpawnRoutineKindPath "$floorRoutine" )"
+				type AgentsToolsSpawnRoutineKindPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || return 1
+				AgentsToolsSpawnRoutineKindPathInto floorFile "$floorRoutine"
 			done
 			waitSources="$( printf '%s' "$waitSources" | LC_ALL=C tr -s ' ' )"
 			waitSources="${waitSources% } "
@@ -425,7 +425,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 					[ "$waitMode" != "drop" ] || continue
 					local checkAskLine checkAskSession="" checkAskRecord=""
 					## A record closed since it was asked is retired to pending/closed/ and is resolved there too, as AgentsWaitProbeAsk does.
-					checkAskRecord="$( AgentsWaitAskRecord "$checkTarget" )"
+					AgentsWaitAskRecordInto checkAskRecord "$checkTarget"
 					if ! AgentsToolsAssertBareName "$checkTarget" "<pending-id>" wait-for-input || [ ! -f "$checkAskRecord" ] ; then
 						echo "WAIT-RESULT: ERROR"
 						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names no pending reply in this workspace, so there is no question to wait on. Nothing was waited on." >&2

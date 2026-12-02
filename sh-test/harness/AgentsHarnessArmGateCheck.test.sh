@@ -233,15 +233,20 @@ printf 'SPAWN_TIER_NORMAL=rig-cli\n' >> "$rigDir/ws/.local/.agents/magic-team.ag
 ## The fake console leaves what a harness loop would: .harness, and .armed once armed.
 printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat > /dev/null\ncase "$RIG_ARM" in yes) : > "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.harness" ; echo "2026-09-29 10:00 +0300" > "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.armed" ;; no) : > "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.harness" ;; esac\n' > "$rigDir/ws/DistroAgentsConsole.sh"
 chmod +x "$rigDir/ws/DistroAgentsConsole.sh"
+## Each close leads a process group of its own, noted in a rig file (a close runs in a capture): its tracking sender, detached, waits out its pace before it posts, and the check waits for it.
 rigClose(){ ## armed mode (yes|no|unknown); prints the tracking record's armed lines
-	printf 'rig context' | env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigDir/ws" MDAT_DATA_ROOT="$rigDir/data" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	set -m
+	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigDir/ws" MDAT_DATA_ROOT="$rigDir/data" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/skills" RIG_ARM="$1" RIG_SCENARIO="$rigDir" RIG_CURL_LOG="$rigDir/curl.log" \
 		RIG_TMP="$rigTmp" RIG_FN="$rigFn" \
 		bash -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			case "$MDAT_DATA_ROOT" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-agent-spawn-proxy rig-member --dispatch-doc:none --wait
-		' > "$rigDir/close.$1" 2>&1
+		' > "$rigDir/close.$1" 2>&1 <<< 'rig context' &
+	printf '%s\n' "$!" >> "$rigTmp/close.groups"
+	set +m
+	wait "$!" 2> /dev/null || :
 	LC_ALL=C cat "$rigDir/ws/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | LC_ALL=C grep -E '^armed(-at)?: ' | LC_ALL=C sort | tr '\n' ' '
 	rm -rf "$rigDir/ws/.local/agents/spawned"
 }
@@ -250,6 +255,12 @@ rigAssert "armed no, a harness loop that never armed"  "$( rigClose no )" "armed
 rigAssert "armed unknown, no harness marker at all"    "$( rigClose unknown )" "armed: unknown "
 
 rigAssert "no request went anywhere but the fake's two kinds" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C grep -v -c -E '^(https://slack.com/api/|https://harness-arm-gate-check.invalid/)' || : )" 0
+
+## The senders the closes detached end by themselves once posted (S12.119, 6 to 7 s): waited for, at most 30 s, and never signalled.
+for rigCloseGroup in $( cat "$rigTmp/close.groups" 2> /dev/null ) ; do
+	rigGroupWaited=0
+	while kill -0 -- "-$rigCloseGroup" 2> /dev/null && [ "$rigGroupWaited" -lt 300 ] ; do sleep 0.1 ; rigGroupWaited=$(( rigGroupWaited + 1 )) ; done
+done
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ARM GATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

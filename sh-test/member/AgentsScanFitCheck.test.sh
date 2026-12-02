@@ -2,7 +2,7 @@
 ## Behavioural check on what the scans put in front of a member at the start of every cycle: the whole scan is given to the member, so each section is
 ## relevant to its routine, each entry is enough to act on, and nothing unneeded rides along. Held, run and not read, in a rig of this check's own
 ## (the coordinator's work-duty scan, a member's, the process-inbox scan, and the render of the sweep's incoming messages):
-##   A. the table of sessions shows every live session and each one a board item in running or review names, newest first; ended ones nothing names are one counted line
+##   A. the table of sessions shows every live session and each one a board item in running, review, blocked or parked names, newest first; ended ones nothing names are one counted line
 ##   B. the table of replies shows the open asks only, each with its asker, addressee, item and the first 200 bytes of its question, and one counted line for the settled
 ##   C. a member's notes are one line each, newest first, a note written or changed since its previous scan (the kept view of the scan) whole once, the section ending on the call that reads one
 ##   D. a member's Slack section is what is addressed to it, whole, and two counts of what the team channel held besides; the coordinator's section is as it was
@@ -13,6 +13,7 @@
 ##   H. the process-inbox scan has the count of the member's open board items and the call that lists them in place of the items, and the notes as lines
 ##   I. a member's scan puts what is acted on first: handbacks ready, inquiries, what is addressed to it, board items, notes, then the Decisions of the epics
 ##   J. the render of the sweep's incoming messages keeps to a byte bound a pass: the oldest messages that fit, whole, and a last line that says how many remain
+##   K. a blocked or parked entry whose blocked-on names a run carries one line with the state of that run: live, or ended with its status, exit and review word
 ## Offline: a Slack-shaped fake curl first on PATH; every tree is this rig's own.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -215,11 +216,56 @@ rigScan inbox --intern-op-member-work-session-input-scan keeper-rig
 rigCoord="$rigTmp/coord.out" rigKeep="$rigTmp/keep1.out" rigKeepTwo="$rigTmp/keep2.out" rigInbox="$rigTmp/inbox.out"
 [ -s "$rigCoord" ] && [ -s "$rigKeep" ] && [ -s "$rigInbox" ] || rigRefuse "a scan printed nothing: $( head -c 300 "$rigTmp/coord.err" )"
 
+## The runs and items of section K are written after the scans above and read by a scan of their own, so no other section reads them.
+rigRecord rig-ended-blk rig-ended-blk keeper-rig "status: spawn-succeeded
+exit-code: 0
+started-at: 2026-10-05 10:00 +0200
+spawns: dispatch-20261125T0100Z-rig-blk
+"
+rigRecord rig-ended-rej rig-ended-rej keeper-rig "status: spawn-succeeded
+exit-code: 0
+started-at: 2026-10-06 10:00 +0200
+spawns: dispatch-20261125T0200Z-rig-rej
+"
+rigItem processed dispatch-20261125T0100Z-rig-blk "type: dispatch
+owner: magic-developer
+spawn-id: rig-ended-blk
+" '# Rig accepted dispatch'
+rigItem pending dispatch-20261125T0200Z-rig-rej "type: dispatch
+owner: magic-developer
+spawn-id: rig-ended-rej
+" '# Rig rejected dispatch'
+rigItem blocked task-20261125T0300Z-rig-wait-ended "type: task
+owner: magic-developer
+blocked-on: rig-ended-blk
+recheck-date: 2099-01-01 00:00 +0000
+" '# Rig waits on an accepted run'
+rigItem blocked task-20261125T0400Z-rig-wait-live "type: task
+owner: magic-developer
+blocked-on: rig-live-sess
+recheck-date: 2099-01-01 00:00 +0000
+" '# Rig waits on a live run'
+rigItem blocked task-20261125T0500Z-rig-wait-none "type: task
+owner: magic-developer
+blocked-on: rig-no-such-run
+recheck-date: 2099-01-01 00:00 +0000
+" '# Rig waits on no run'
+rigItem parked task-20261125T0600Z-rig-wait-parked "type: task
+owner: magic-developer
+blocked-on: rig-ended-rej
+recheck-date: 2020-01-01 00:00 +0000
+" '# Rig parked on a rejected run'
+## The table of sessions is kept for a pass, with a stamp of its own: both go, so the scan reads the records above.
+rm -f "$rigWs/.local/agents/spawned-sessions.render."* "$rigWs/.local/agents/spawned-sessions.records.stamp"
+rigScan coordWait --intern-op-work-duty-input-scan magic-coordinator --session-id rig-session-c
+rigWait="$rigTmp/coordWait.out"
+[ -s "$rigWait" ] || rigRefuse "the scan of section K printed nothing: $( head -c 300 "$rigTmp/coordWait.err" )"
+
 echo "-- A. the table of sessions --"
 rigSessions="$( rigSection "$rigCoord" '## spawned sessions' )"
 rigRows="$( printf '%s\n' "$rigSessions" | LC_ALL=C awk 'NF == 13 && $1 != "columns:" { printf "%s ", $1 ; }' )"
 rigAssert "every live session, then each a running or review item names, newest first, and no other" "$rigRows" "rig-live-sess rig-live-free rig-disp-sess rig-ended-named "
-rigAssert "one line says how many ended sessions no item names were left out" "$( printf '%s\n' "$rigSessions" | LC_ALL=C grep -c -x -F '... and 3 ended sessions not shown: no board item in running or review names them' || : )" 1
+rigAssert "one line says how many ended sessions no item names were left out" "$( printf '%s\n' "$rigSessions" | LC_ALL=C grep -c -x -F '... and 3 ended sessions not shown: no board item in running, review, blocked or parked names them' || : )" 1
 
 echo "-- B. the table of replies --"
 rigReplies="$( rigSection "$rigCoord" '## pending replies' )"
@@ -243,6 +289,18 @@ rigAsks="$( rigSection "$rigCoord" '## open asks addressed to magic-coordinator'
 rigAssert "an open ask addressed to the coordinator has its asker, its item and its question's first 200 bytes" "$( printf '%s\n' "$rigAsks" | LC_ALL=C grep -F -- "- $rigAskOne.md owner keeper-rig session - item task-20261120T0100Z-rig-run | " | LC_ALL=C awk -F' [|] ' '{ print length( $2 ) ; }' )" 200
 rigAssert "one without an item says so" "$( printf '%s\n' "$rigAsks" | LC_ALL=C grep -c -F -- "- $rigAskTwo.md owner magic-rig session - item - | a readback" || : )" 1
 rigAssert "the coordinator's Slack section is the team channel as before: the plain message is in it" "$( rigCount "$rigCoord" 'D-PLAIN' ):$( rigCount "$rigCoord" '## Slack: tagged to magic-coordinator, and the team channel over ' )" "1:1"
+
+echo "-- K. the run a blocked or parked item waits on --"
+rigWaitSessions="$( rigSection "$rigWait" '## spawned sessions' )"
+rigWaitEnded="$( rigSection "$rigWait" '## blocked/task-20261125T0300Z-rig-wait-ended.md' )"
+rigWaitLive="$( rigSection "$rigWait" '## blocked/task-20261125T0400Z-rig-wait-live.md' )"
+rigWaitNone="$( rigSection "$rigWait" '## blocked/task-20261125T0500Z-rig-wait-none.md' )"
+rigWaitParked="$( rigSection "$rigWait" '## parked/task-20261125T0600Z-rig-wait-parked.md' )"
+rigAssert "a blocked entry waiting on an ended run whose dispatch item was accepted says how it ended and that it was accepted" "$( printf '%s\n' "$rigWaitEnded" | LC_ALL=C grep -c -x -F 'blocked-on run state: rig-ended-blk ended (finished: spawn-succeeded, exit 0), review accepted' || : )" 1
+rigAssert "a blocked entry waiting on a live run says it is live" "$( printf '%s\n' "$rigWaitLive" | LC_ALL=C grep -c -F 'blocked-on run state: rig-live-sess live (' || : )" 1
+rigAssert "control: a blocked entry naming no run has its entry and no run-state line" "$( rigCount "$rigWait" '## blocked/task-20261125T0500Z-rig-wait-none.md' ):$( printf '%s\n' "$rigWaitNone" | LC_ALL=C grep -c -F 'blocked-on run state:' || : )" "1:0"
+rigAssert "a parked entry waiting on an ended run whose dispatch item is pending says only that its item is pending" "$( printf '%s\n' "$rigWaitParked" | LC_ALL=C grep -c -x -F 'blocked-on run state: rig-ended-rej ended (finished: spawn-succeeded, exit 0), review none (item in pending)' || : )" 1
+rigAssert "the sessions a blocked or parked item names are rows of the table, and the left-out count does not hold them" "$( printf '%s\n' "$rigWaitSessions" | LC_ALL=C awk 'NF == 13 && ( $1 == "rig-ended-blk" || $1 == "rig-ended-rej" ) { found++ ; } END { print found + 0 ; }' ):$( printf '%s\n' "$rigWaitSessions" | LC_ALL=C grep -c -x -F '... and 3 ended sessions not shown: no board item in running, review, blocked or parked names them' || : )" "2:1"
 
 echo "-- D. a member's Slack section --"
 rigAssert "the heading says what the section holds" "$( rigCount "$rigKeep" '## Slack: addressed to keeper-rig (tagged, mentioned or a direct message), the team channel counted' )" 1

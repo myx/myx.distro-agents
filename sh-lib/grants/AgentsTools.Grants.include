@@ -67,13 +67,14 @@ AgentsToolsGrantsMemberSkills(){ ## workspace
 	local skillsSource skillsEntry skillsName skillsReal skillsSeen=$'\n'
 	type LocalToolsPlacesHomeSkills > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" || return 0
 	LocalToolsPlacesHomeSkills || return 0
+	type AgentsToolsTeamMemberReferenceOnly > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || return 1
 	skillsSource="$( cd "${1%/}/source" 2> /dev/null && pwd -P )" || skillsSource=""
 	for skillsEntry in "$localPlacesHomeSkills"/*/ ; do
 		skillsEntry="${skillsEntry%/}"
 		[ -d "$skillsEntry" ] || continue
 		skillsName="${skillsEntry##*/}"
 		[ -f "$skillsEntry/$skillsName.basic.md" ] || continue
-		! LC_ALL=C grep -q '^status: reference-only' "$skillsEntry/SKILL.md" 2> /dev/null || continue
+		! AgentsToolsTeamMemberReferenceOnly "$skillsEntry" || continue
 		skillsReal="$( cd "$skillsEntry" 2> /dev/null && pwd -P )" || continue
 		if [ -L "$skillsEntry" ] ; then
 			[ -n "$skillsSource" ] || continue

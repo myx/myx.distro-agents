@@ -52,7 +52,7 @@ rigServe(){ ## scenario name, MDAT_SPAWN_AGENT value or empty for unset, skillse
 		printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
 		printf '%s\n' '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"SendMessage","arguments":{"to":"human-owner","message":""}}}'
 		printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"Read\",\"arguments\":{\"path\":\"$rigTmp/ws/source/probe.txt\"}}}"
-		printf '%s\n' '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"AskQuestion","arguments":{"to":"human-owner","question":"rig","options":"one\n- two","wait":false}}}'
+		printf '%s\n' '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"AskQuestion","arguments":{"to":"human-owner","level":"scope","question":"rig","options":"one\n- two","wait":false}}}'
 	} | (
 		unset MDAT_MCP_SERVED_MARKER MDAT_SPAWN_AGENT MDAT_TEAM_MEMBER
 		[ -z "$2" ] || export MDAT_SPAWN_AGENT="$2"

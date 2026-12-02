@@ -84,7 +84,7 @@ AgentsWaitProbeAsk(){
 	local probeStatus="" probeChannel="" probeTs="" probeThreadTs="" probeAddressees="" probeFollow=""
 	local probeAsking="" probeRevision="" probeKind="" probeSelect="" probeIdentity=""
 	local probeBySession="" probeByOperation="" probeUnread="" probeContactMember="" probeReadMember="" probeUnseen="" probeWant="" probeSkipped="" probeMarkIdentity="" probeMarkReader="" probeMarkThread="" probeMarkAt="" probeWho=""
-	probeRecord="$( AgentsWaitAskRecord "$probeTarget" )"
+	AgentsWaitAskRecordInto probeRecord "$probeTarget"
 	[ -f "$probeRecord" ] || return 2
 	while IFS= read -r probeLine ; do
 		case "$probeLine" in

@@ -294,7 +294,7 @@ rigAccept(){ ## result file, item stem -- the accept of a board item in review, 
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			case "$MDAT_DATA_ROOT" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			[ "$( command -v curl )" = "$RIG_TMP/bin/curl" ] || exit 98
-			cd "$MMDAPP" && exec bash "$RIG_FN" --accept-review --team-member magic-coordinator "$1" --summary "all done"
+			cd "$MMDAPP" && exec bash "$RIG_FN" --accept-review --team-member magic-coordinator "$1" --summary "all done" --claim-checked "rig: the item was read"
 		' rig "$2" > "$accOut" 2>&1
 	printf '%s' "$?" > "$accOut.rc"
 }

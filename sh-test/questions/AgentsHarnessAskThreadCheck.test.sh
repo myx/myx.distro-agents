@@ -113,8 +113,8 @@ rigTwoOpen(){ ## scenario name, "to" fragment of the argument object
 	rigQ2Id="$( rigPendingOf "$rigScenarioDir/ask2" )"
 	[ -n "$rigQ1Id" ] && [ -n "$rigQ2Id" ] || rigRefuse "the two questions were not both recorded: $( head -2 "$rigScenarioDir/ask1" ) / $( head -2 "$rigScenarioDir/ask2" )"
 }
-rigToPerson='"to":"human-owner"'
-rigToNamed="\"to\":\"$rigNamed\",\"address_to\":\"human-owner\""
+rigToPerson='"to":"human-owner","level":"scope"'
+rigToNamed="\"to\":\"$rigNamed\",\"address_to\":\"human-owner\",\"level\":\"scope\""
 
 echo "-- each question to the same person is a new top-level message of its own --"
 rigTwoOpen separate "$rigToPerson"
@@ -129,7 +129,7 @@ rigAssert "its record names its own message as its thread" "$( LC_ALL=C grep -c 
 rigAssert "and carries no number"                         "$( LC_ALL=C grep -c '^question-tag: ' "$rigScenarioDir/ws/.local/agents/pending/$rigQ2Id.md" )" 0
 
 echo "-- an identical open question is not posted again --"
-rigAsk ask3 20 "{\"to\":\"human-owner\",\"question\":\"  $rigQ1 \",\"wait\":false}"
+rigAsk ask3 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"  $rigQ1 \",\"wait\":false}"
 rigAssert "it says already open"                          "$( head -1 "$rigScenarioDir/ask3" )" "ASK-RESULT: ALREADY-OPEN"
 rigAssert "naming the open record"                        "$( rigHolds "$rigScenarioDir/ask3" "pending reply $rigQ1Id" )" yes
 rigAssert "and nothing more is posted"                    "$( rigPosts )" 2
@@ -137,10 +137,10 @@ rigAssert "and nothing more is posted"                    "$( rigPosts )" 2
 echo "-- asked again once its thread holds the answer: nothing is posted, the record closes --"
 rigStart reask
 rigOwnReplies ""
-rigAsk ask1 20 "{\"to\":\"human-owner\",\"question\":\"$rigQ1\",\"wait\":false}"
+rigAsk ask1 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
 rigReaskId="$( rigPendingOf "$rigScenarioDir/ask1" )"
 rigOwnReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it","thread_ts":"1700000001.000101"}'
-rigAsk ask2 20 "{\"to\":\"human-owner\",\"question\":\"$rigQ1\",\"wait\":false}"
+rigAsk ask2 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
 rigAssert "it says received"                              "$( head -1 "$rigScenarioDir/ask2" )" "ASK-RESULT: RECEIVED"
 rigAssert "with the answer from the thread"               "$( rigHolds "$rigScenarioDir/ask2" 'yes, keep it' )" yes
 rigAssert "nothing more is posted"                        "$( rigPosts )" 1
@@ -161,10 +161,10 @@ rigCloseRecord(){ ## pending id, extra header lines
 echo "-- the same question asked again once closed, from another session, goes into its own thread --"
 rigStart sameclosed
 rigOwnReplies ""
-rigAsk ask1 20 "{\"to\":\"human-owner\",\"question\":\"$rigQ1\",\"wait\":false}"
+rigAsk ask1 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
 rigSameId="$( rigPendingOf "$rigScenarioDir/ask1" )"
 rigCloseRecord "$rigSameId" ""
-RIG_SESSION=rig-session-b rigAsk ask2 20 "{\"to\":\"human-owner\",\"question\":\"$rigQ1\",\"wait\":false}"
+RIG_SESSION=rig-session-b rigAsk ask2 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
 rigAssert "it is posted"                                  "$( head -1 "$rigScenarioDir/ask2" )" "ASK-RESULT: POSTED"
 rigAssert "as one more post, no new top-level one"        "$( rigPosts )" 2
 rigAssert "inside the first asking's thread"              "$( rigHolds "$rigScenarioDir/post.2" '"thread_ts":"1700000001.000101"' )" yes
@@ -176,33 +176,33 @@ rigAssert "and carries no number"                         "$( LC_ALL=C grep -c '
 echo "-- the same: asked first as the team bot by another member, it still goes into that thread --"
 rigStart samebot
 rigOwnReplies ""
-rigAsk ask1 20 "{\"to\":\"human-owner\",\"question\":\"$rigQ1\",\"wait\":false,\"as_bot\":true}"
+rigAsk ask1 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false,\"as_bot\":true}"
 rigSameId="$( rigPendingOf "$rigScenarioDir/ask1" )"
 rigCloseRecord "$rigSameId" "owner: magic-developer
 ask-identity: bot
 "
-RIG_SESSION=rig-session-b rigAsk ask2 20 "{\"to\":\"human-owner\",\"question\":\"$rigQ1\",\"wait\":false}"
+RIG_SESSION=rig-session-b rigAsk ask2 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
 rigAssert "inside the first asking's thread"              "$( rigHolds "$rigScenarioDir/post.2" '"thread_ts":"1700000001.000101"' )" yes
 rigAssert "and recorded as asked by the bot, like the first" "$( LC_ALL=C grep -c -x -F 'ask-identity: bot' "$rigScenarioDir/ws/.local/agents/pending/$( rigPendingOf "$rigScenarioDir/ask2" ).md" )" 1
 
 echo "-- control: asked first in another member's own DM, the asker cannot post there --"
 rigStart sameother
 rigOwnReplies ""
-rigAsk ask1 20 "{\"to\":\"human-owner\",\"question\":\"$rigQ1\",\"wait\":false}"
+rigAsk ask1 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
 rigSameId="$( rigPendingOf "$rigScenarioDir/ask1" )"
 rigCloseRecord "$rigSameId" "owner: magic-developer
 ask-identity: member
 "
-RIG_SESSION=rig-session-b rigAsk ask2 20 "{\"to\":\"human-owner\",\"question\":\"$rigQ1\",\"wait\":false}"
+RIG_SESSION=rig-session-b rigAsk ask2 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
 rigAssert "it is posted"                                  "$( head -1 "$rigScenarioDir/ask2" )" "ASK-RESULT: POSTED"
 rigAssert "so it is a message of its own"                 "$( [ -f "$rigScenarioDir/post.2" ] && rigHolds "$rigScenarioDir/post.2" '"thread_ts"' )" no
 
 echo "-- a follow-up to a question, to=<channel>:<ts> naming its message, goes into its thread with no number --"
 rigStart followup
 rigOwnReplies ""
-rigAsk ask1 20 "{\"to\":\"human-owner\",\"question\":\"$rigQ1\",\"wait\":false}"
+rigAsk ask1 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
 rigFollowRoot="$( rigPendingOf "$rigScenarioDir/ask1" )"
-rigAsk ask2 20 "{\"to\":\"CRIG00001:1700000001.000101\",\"address_to\":\"human-owner\",\"question\":\"To be clear, the first report file only?\",\"wait\":false}"
+rigAsk ask2 20 "{\"to\":\"CRIG00001:1700000001.000101\",\"address_to\":\"human-owner\",\"level\":\"scope\",\"question\":\"To be clear, the first report file only?\",\"wait\":false}"
 rigFollowUp="$( rigPendingOf "$rigScenarioDir/ask2" )"
 rigAssert "two posts"                                     "$( rigPosts )" 2
 rigAssert "the follow-up is in the question's thread"     "$( rigHolds "$rigScenarioDir/post.2" '"thread_ts":"1700000001.000101"' )" yes
@@ -310,9 +310,9 @@ rigAssert "and the second is that party's own Q1"         "$( rigHolds "$rigScen
 echo "-- control: numbers count per person, across threads, and top-level questions take none --"
 rigStart conversation
 rigReplies "" ""
-rigAsk ask1 20 "{\"to\":\"human-owner\",\"question\":\"$rigQ1\",\"wait\":false}"
+rigAsk ask1 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
 rigAsk ask2 20 "{$rigToNamed,\"question\":\"$rigQ2\",\"wait\":false}"
-rigAsk ask3 20 "{\"to\":\"CRIG00002:1700000002.000200\",\"address_to\":\"human-owner\",\"question\":\"May the rig keep report C?\",\"wait\":false}"
+rigAsk ask3 20 "{\"to\":\"CRIG00002:1700000002.000200\",\"address_to\":\"human-owner\",\"level\":\"scope\",\"question\":\"May the rig keep report C?\",\"wait\":false}"
 rigAssert "three questions and no opener"                 "$( rigPosts )" 3
 rigAssert "the top-level one carries no number"           "$( rigHolds "$rigScenarioDir/post.1" 'Question Q' )" no
 rigAssert "so the first in a thread is Q1"                "$( rigHolds "$rigScenarioDir/post.2" 'Question Q1' )" yes
@@ -331,7 +331,7 @@ rigAssert "a question has no earlier-question line"       "$( rigHolds "$rigScen
 echo "-- only the tool numbers a question, and no post says tag --"
 rigStart numbering
 rigReplies "" ""
-rigAsk ask1 20 "{\"to\":\"human-owner\",\"question\":\"Q7: May the rig keep its first report file?\",\"wait\":false}"
+rigAsk ask1 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Q7: May the rig keep its first report file?\",\"wait\":false}"
 rigAsk ask2 20 "{$rigToNamed,\"question\":\"q1) May the rig also keep its second report file?\",\"wait\":false}"
 rigAssert "the top-level heading carries no number"       "$( rigHolds "$rigScenarioDir/post.1" 'Question Q' )" no
 rigAssert "and its text keeps none of the asker's"        "$( rigHolds "$rigScenarioDir/post.1" 'Q7' )" no

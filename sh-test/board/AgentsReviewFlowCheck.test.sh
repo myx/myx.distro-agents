@@ -370,7 +370,7 @@ rigRecord rig-live-acc-$$ spawn-started CACC00001:1700000000.000300 dispatch-202
 rigItem review dispatch-20261008T1200Z-acc rig-live-acc-$$
 rigTranscript rig-live-acc-$$
 sleep 1
-rigOp "$rigTmp/v1" --accept-review --team-member magic-coordinator dispatch-20261008T1200Z-acc --summary "good work"
+rigOp "$rigTmp/v1" --accept-review --team-member magic-coordinator dispatch-20261008T1200Z-acc --summary "good work" --claim-checked "rig: the item was read"
 rigAssert "the op succeeds"                                "$( cat "$rigTmp/v1.rc" )" 0
 rigAssert "the item is processed"                          "$( rigLoc dispatch-20261008T1200Z-acc )" processed
 rigAssert "the child's dismissal is kept as the tooling's own mark (S6.25), naming the member that dismissed it" "$( LC_ALL=C sed -n 1p "$rigWs/.local/agents/sessions/rig-live-acc-$$/dismissed" 2> /dev/null | LC_ALL=C grep -c '^magic-coordinator' )" 1
@@ -482,7 +482,7 @@ rigEnv=()
 rigAssert "a member's question with no target goes to the session's live magic-coordinator, in the session thread" \
 	"$( LC_ALL=C grep -c '^ASK-RESULT: POSTED' "$rigTmp/q9c" ):$( LC_ALL=C grep '"channel": *"CSES9C001"' "$rigTmp/bodies" | LC_ALL=C grep -c -F 'Which way first?' ):$( LC_ALL=C grep '"channel": *"URIGOWNER"' "$rigTmp/bodies" | LC_ALL=C grep -c -F 'Which way first?' )" "1:1:0"
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID=rig-coord-9c-$$ MDAT_SESSION_ID=rig-sess-9c-$$ MDAT_SESSION_THREAD=CSES9C001:1700000000.000900 )
-rigTool "$rigTmp/q9c2" AskQuestion '{"question":"Which way first?","wait":false}'
+rigTool "$rigTmp/q9c2" AskQuestion '{"level":"scope","question":"Which way first?","wait":false}'
 rigEnv=()
 rigAssert "the coordinator's own question with no recorded address: up to the human-owner, never back to itself" \
 	"$( LC_ALL=C grep -c '^ASK-RESULT: POSTED' "$rigTmp/q9c2" ):$( LC_ALL=C grep -c '"channel": *"URIGOWNER"' "$rigTmp/bodies" ):$( LC_ALL=C grep -c '"channel": *"CSES9C001"' "$rigTmp/bodies" )" "1:1:0"
@@ -494,7 +494,7 @@ rigRun9e(){ ## spawn-id, member, session-id, status, more lines
 }
 rigAsk9e(){ ## result file -- the child's question with no target, wait:false
 	rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-kid-9e-$$ MDAT_SESSION_ID=rig-sess-9e-$$ MDAT_SESSION_THREAD=CSES9E001:1700000000.000910 )
-	rigTool "$1" AskQuestion "{\"question\":\"Which way first, for ${1##*/}?\",\"wait\":false}"
+	rigTool "$1" AskQuestion "{\"level\":\"scope\",\"question\":\"Which way first, for ${1##*/}?\",\"wait\":false}"
 	rigEnv=()
 }
 rigAskedOf9e(){ ## result file -- where it was asked and of whom: the session thread and its addressee, or the human-owner
@@ -608,7 +608,7 @@ rigAssert "the op succeeds"                                "$( cat "$rigTmp/v5.r
 rigAssert "the new item is pending"                        "$( rigLoc task-20261008T1300Z-rig-follow )" pending
 rigAssert "it carries follows-up"                          "$( LC_ALL=C grep -c -x 'follows-up: dispatch-20261008T1200Z-fu' "$rigData/board/pending/task-20261008T1300Z-rig-follow.md" )" 1
 rigAssert "the original records the follow-up"             "$( rigDecisions "$rigData/board/review/dispatch-20261008T1200Z-fu.md" 'verdict: follow-up: task-20261008T1300Z-rig-follow' )" 1
-rigOp "$rigTmp/v6" --accept-review --team-member magic-coordinator dispatch-20261008T1200Z-fu
+rigOp "$rigTmp/v6" --accept-review --team-member magic-coordinator dispatch-20261008T1200Z-fu --claim-checked "rig: the item was read"
 rigAssert "and the original is then accepted"              "$( cat "$rigTmp/v6.rc" ):$( rigLoc dispatch-20261008T1200Z-fu )" 0:processed
 
 ## ---------------------------------------------------------------- a routine as review-by
@@ -1098,47 +1098,47 @@ rigReviewItem(){ ## item stem, review-by value
 "
 }
 rigReviewItem dispatch-20261008T1500Z-vm keeper-myx
-rigOp "$rigTmp/va1" --accept-review --team-member magic-tester dispatch-20261008T1500Z-vm
+rigOp "$rigTmp/va1" --accept-review --team-member magic-tester dispatch-20261008T1500Z-vm --claim-checked "rig: the item was read"
 rigAssert "another member gives no verdict"                "$( cat "$rigTmp/va1.rc" ):$( rigLoc dispatch-20261008T1500Z-vm ):$( LC_ALL=C grep -c 'is reviewed by keeper-myx' "$rigTmp/va1" )" 1:review:1
 rigReviewItem dispatch-20261008T1500Z-vm2 keeper-myx
 rigOp "$rigTmp/va2" --reject-review --team-member magic-coordinator dispatch-20261008T1500Z-vm2 --message "not its call"
 rigAssert "magic-coordinator, named in the one op, gives its verdict as the reviewer of last resort: the item goes back"    "$( cat "$rigTmp/va2.rc" ):$( rigLoc dispatch-20261008T1500Z-vm2 )" 0:pending
 rigEnv=( MDAT_SPAWN_AGENT=magic-tester )
-rigOp "$rigTmp/va3" --accept-review --team-member keeper-myx dispatch-20261008T1500Z-vm
+rigOp "$rigTmp/va3" --accept-review --team-member keeper-myx dispatch-20261008T1500Z-vm --claim-checked "rig: the item was read"
 rigEnv=()
 rigAssert "a session naming the reviewer is refused"       "$( cat "$rigTmp/va3.rc" ):$( rigLoc dispatch-20261008T1500Z-vm )" 1:review
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx )
-rigOp "$rigTmp/va4" --accept-review --team-member keeper-myx dispatch-20261008T1500Z-vm
+rigOp "$rigTmp/va4" --accept-review --team-member keeper-myx dispatch-20261008T1500Z-vm --claim-checked "rig: the item was read"
 rigEnv=()
 rigAssert "the reviewer's own session accepts"             "$( cat "$rigTmp/va4.rc" ):$( rigLoc dispatch-20261008T1500Z-vm )" 0:processed
 rigReviewItem dispatch-20261008T1500Z-vc keeper-myx
-rigOp "$rigTmp/vc1" --accept-review --team-member keeper-myx dispatch-20261008T1500Z-vc
+rigOp "$rigTmp/vc1" --accept-review --team-member keeper-myx dispatch-20261008T1500Z-vc --claim-checked "rig: the item was read"
 rigAssert "the console, naming the reviewer, gives that reviewer's verdict" "$( cat "$rigTmp/vc1.rc" ):$( rigLoc dispatch-20261008T1500Z-vc )" 0:processed
 rigReviewItem dispatch-20261008T1500Z-vc2 keeper-myx
-rigOp "$rigTmp/vc2" --accept-review --team-member magic-coordinator dispatch-20261008T1500Z-vc2 --summary "last resort"
+rigOp "$rigTmp/vc2" --accept-review --team-member magic-coordinator dispatch-20261008T1500Z-vc2 --summary "last resort" --claim-checked "rig: the item was read"
 rigAssert "magic-coordinator, reviewer of last resort"     "$( cat "$rigTmp/vc2.rc" ):$( rigLoc dispatch-20261008T1500Z-vc2 ):$( rigDecisions "$rigData/board/processed/dispatch-20261008T1500Z-vc2.md" 'verdict: accepted: last resort' )" 0:processed:1
 rigReviewItem dispatch-20261008T1500Z-vh human-owner
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx )
-rigOp "$rigTmp/vh1" --accept-review --team-member keeper-myx dispatch-20261008T1500Z-vh
+rigOp "$rigTmp/vh1" --accept-review --team-member keeper-myx dispatch-20261008T1500Z-vh --claim-checked "rig: the item was read"
 rigEnv=()
 rigAssert "a human-owner item: no spawned session"         "$( cat "$rigTmp/vh1.rc" ):$( rigLoc dispatch-20261008T1500Z-vh )" 1:review
-rigOp "$rigTmp/vh2" --accept-review --team-member human-owner dispatch-20261008T1500Z-vh
+rigOp "$rigTmp/vh2" --accept-review --team-member human-owner dispatch-20261008T1500Z-vh --claim-checked "rig: the item was read"
 rigAssert "the human, at the console"                      "$( cat "$rigTmp/vh2.rc" ):$( rigLoc dispatch-20261008T1500Z-vh )" 0:processed
 rigReviewItem dispatch-20261008T1500Z-vs rig-rev-session
 rigReviewItem dispatch-20261008T1500Z-vs2 rig-rev-session
 rigEnv=( MDAT_SPAWN_AGENT=magic-tester MDAT_SPAWN_SESSION_ID=rig-other-session )
-rigOp "$rigTmp/vs1" --accept-review --team-member magic-tester dispatch-20261008T1500Z-vs2
+rigOp "$rigTmp/vs1" --accept-review --team-member magic-tester dispatch-20261008T1500Z-vs2 --claim-checked "rig: the item was read"
 rigEnv=()
 rigAssert "a session reviewer: another session is refused" "$( cat "$rigTmp/vs1.rc" ):$( rigLoc dispatch-20261008T1500Z-vs2 )" 1:review
 rigEnv=( MDAT_SPAWN_AGENT=magic-tester MDAT_SPAWN_SESSION_ID=rig-rev-session )
-rigOp "$rigTmp/vs2" --accept-review --team-member magic-tester dispatch-20261008T1500Z-vs
+rigOp "$rigTmp/vs2" --accept-review --team-member magic-tester dispatch-20261008T1500Z-vs --claim-checked "rig: the item was read"
 rigEnv=()
 rigAssert "that session itself accepts"                    "$( cat "$rigTmp/vs2.rc" ):$( rigLoc dispatch-20261008T1500Z-vs )" 0:processed
 printf -- '---\nexecutors: keeper-myx\nmaintainers: magic-coordinator\nrequires-session-kind: standalone\n---\n# rig routine\n' > "$rigWs/.local/agents/members/keeper-myx/keeper-myx.rigcheck.routine.md"
 rigReviewItem dispatch-20261008T1500Z-vr rigcheck.routine
-rigOp "$rigTmp/vr1" --accept-review --team-member magic-tester dispatch-20261008T1500Z-vr
+rigOp "$rigTmp/vr1" --accept-review --team-member magic-tester dispatch-20261008T1500Z-vr --claim-checked "rig: the item was read"
 rigAssert "a routine reviewer: a non-executor is refused"  "$( cat "$rigTmp/vr1.rc" ):$( rigLoc dispatch-20261008T1500Z-vr )" 1:review
-rigOp "$rigTmp/vr2" --accept-review --team-member keeper-myx dispatch-20261008T1500Z-vr
+rigOp "$rigTmp/vr2" --accept-review --team-member keeper-myx dispatch-20261008T1500Z-vr --claim-checked "rig: the item was read"
 rigAssert "the routine's executor accepts"                 "$( cat "$rigTmp/vr2.rc" ):$( rigLoc dispatch-20261008T1500Z-vr )" 0:processed
 rm -f "$rigWs/.local/agents/members/keeper-myx/keeper-myx.rigcheck.routine.md"
 
@@ -1188,7 +1188,7 @@ for rigVerb in accept reject follow-up ; do
 	rigTranscript "rig-live-nv-$rigVerb-$$"
 done
 sleep 1
-rigAssert "accept comes back at once"                      "$( rigPiped "$rigTmp/nva" 40 --accept-review --team-member magic-coordinator dispatch-20261008T1600Z-accept --summary "good" ):$( rigLoc dispatch-20261008T1600Z-accept )" returned:processed
+rigAssert "accept comes back at once"                      "$( rigPiped "$rigTmp/nva" 40 --accept-review --team-member magic-coordinator dispatch-20261008T1600Z-accept --summary "good" --claim-checked "rig: the item was read" ):$( rigLoc dispatch-20261008T1600Z-accept )" returned:processed
 rigAssert "reject comes back at once"                      "$( rigPiped "$rigTmp/nvr" 40 --reject-review --team-member magic-coordinator dispatch-20261008T1600Z-reject --message "start over" ):$( rigLoc dispatch-20261008T1600Z-reject )" returned:pending
 printf -- '---\ntype: task\n---\n\nthe one thing left\n' > "$rigTmp/nv.follow"
 rigPipedIn="$rigTmp/nv.follow"
@@ -1229,6 +1229,39 @@ rigOp "$rigTmp/fl3" --slack-send-message --team-member magic-coordinator CFL0000
 rigEnv=()
 rigAssert "a member's own send of the same text is not sent: a correction, with its own code" \
 	"$( cat "$rigTmp/fl3.rc" ):$( LC_ALL=C grep -c '^CORRECTION: ' "$rigTmp/fl3" ):$( LC_ALL=C grep -c '^- word-cap: ' "$rigTmp/fl3" ):$( LC_ALL=C grep -c '^- semicolon: ' "$rigTmp/fl3" ):$( LC_ALL=C grep -c -x 'NEXT: rewrite the sentences or paragraphs named above and send the message again' "$rigTmp/fl3" ):$( rigPosts )" 6:1:1:1:1:0
+
+printf '%s ' "$( date +%s )" ; echo "-- 23. an accept names what the reviewer checked for each claim; a close ends a record whose work is not accepted --"
+rigReviewItem dispatch-20261008T1800Z-ck1 magic-coordinator
+rigOp "$rigTmp/ck1" --accept-review --team-member magic-coordinator dispatch-20261008T1800Z-ck1 --summary "no claim line"
+rigAssert "an accept with no --claim-checked is refused, the item stays in review, no accepted line is written" \
+	"$( cat "$rigTmp/ck1.rc" ):$( rigLoc dispatch-20261008T1800Z-ck1 ):$( rigDecisions "$rigData/board/review/dispatch-20261008T1800Z-ck1.md" 'verdict: accepted' )" 1:review:0
+rigAssert "the refusal says what was wrong, then the working call, then where an unchecked claim goes, in that order" \
+	"$( LC_ALL=C awk 'BEGIN { wrong = 0 ; call = 0 ; back = 0 ; } { if ( ! wrong ) wrong = index( $0, "has no --claim-checked line" ) ; if ( ! call ) call = index( $0, "--accept-review --team-member magic-coordinator dispatch-20261008T1800Z-ck1 --claim-checked" ) ; if ( ! back ) back = index( $0, "returned with --return-review" ) ; } END { print ( wrong > 0 && call > wrong && back > call ) ; }' "$rigTmp/ck1" )" 1
+rigOp "$rigTmp/ck2" --accept-review --team-member magic-coordinator dispatch-20261008T1800Z-ck1 --claim-checked "   " --summary "a blank claim line"
+rigAssert "a blank --claim-checked is no claim line: refused, the item stays in review" "$( cat "$rigTmp/ck2.rc" ):$( rigLoc dispatch-20261008T1800Z-ck1 )" 1:review
+rigOp "$rigTmp/ck3" --return-review --team-member magic-coordinator dispatch-20261008T1800Z-ck1 --claim-checked "read the file" --message "redo it"
+rigAssert "--claim-checked belongs to the accept alone: a return that carries one is refused" "$( cat "$rigTmp/ck3.rc" ):$( rigLoc dispatch-20261008T1800Z-ck1 )" 1:review
+rigOp "$rigTmp/ck4" --accept-review --team-member magic-coordinator dispatch-20261008T1800Z-ck1 --claim-checked "read lines 1 to 20 of the changed file" --claim-checked "ran the touched operation from a fresh process" --summary "both claims read"
+rigAssert "an accept with two --claim-checked lines is accepted: processed, the verdict line kept" \
+	"$( cat "$rigTmp/ck4.rc" ):$( rigLoc dispatch-20261008T1800Z-ck1 ):$( rigDecisions "$rigData/board/processed/dispatch-20261008T1800Z-ck1.md" 'verdict: accepted: both claims read' )" 0:processed:1
+rigAssert "and both lines are on the item, one Decisions line each" \
+	"$( rigDecisions "$rigData/board/processed/dispatch-20261008T1800Z-ck1.md" 'review: claim-checked: read lines 1 to 20 of the changed file' ):$( rigDecisions "$rigData/board/processed/dispatch-20261008T1800Z-ck1.md" 'review: claim-checked: ran the touched operation from a fresh process' )" 1:1
+printf -- '---\ntype: task\nowner: keeper-myx\n---\n\n# rig tracked task\n' | rigOwnerBoardPut running task-20261008T1800Z-rigtrk.md
+rigItem review dispatch-20261008T1800Z-cl1 "" 'review-reason: ended-without-handback
+tracks: task-20261008T1800Z-rigtrk
+'
+rigOp "$rigTmp/cl1" --close-review --team-member magic-coordinator dispatch-20261008T1800Z-cl1
+rigAssert "a close with no --reason is refused, and the refusal names the working call" \
+	"$( cat "$rigTmp/cl1.rc" ):$( rigLoc dispatch-20261008T1800Z-cl1 ):$( LC_ALL=C grep -c -F -- '--close-review --team-member magic-coordinator dispatch-20261008T1800Z-cl1 --reason' "$rigTmp/cl1" )" 1:review:1
+rigOp "$rigTmp/cl2" --close-review --team-member magic-coordinator dispatch-20261008T1800Z-cl1 --reason "  "
+rigAssert "a blank --reason is none: refused, the item stays in review" "$( cat "$rigTmp/cl2.rc" ):$( rigLoc dispatch-20261008T1800Z-cl1 )" 1:review
+rigOp "$rigTmp/cl3" --close-review --team-member magic-coordinator dispatch-20261008T1800Z-cl1 --reason "the run ended with no handback"
+rigAssert "a close of an item that ended with no handback moves it to processed" "$( cat "$rigTmp/cl3.rc" ):$( rigLoc dispatch-20261008T1800Z-cl1 )" 0:processed
+rigAssert "its Decisions line reads closed: <reason> and the word accepted is nowhere on the item" \
+	"$( rigDecisions "$rigData/board/processed/dispatch-20261008T1800Z-cl1.md" 'verdict: closed: the run ended with no handback' ):$( LC_ALL=C grep -c -i 'accepted' "$rigData/board/processed/dispatch-20261008T1800Z-cl1.md" )" 1:0
+rigAssert "the verdict line the op prints says closed, never accepted" "$( LC_ALL=C grep -c -x 'VERDICT: dispatch-20261008T1800Z-cl1 closed -> processed' "$rigTmp/cl3" ):$( LC_ALL=C grep -c -i 'accepted' "$rigTmp/cl3" )" 1:0
+rigAssert "a close never changes the tracked task: it stays in running, with no accepted line" \
+	"$( rigLoc task-20261008T1800Z-rigtrk ):$( LC_ALL=C grep -c -i 'accepted' "$rigData/board/running/task-20261008T1800Z-rigtrk.md" 2> /dev/null || : )" running:0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ REVIEW FLOW CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

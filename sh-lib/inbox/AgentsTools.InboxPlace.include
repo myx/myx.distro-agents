@@ -208,7 +208,7 @@ AgentsToolsInboxNotePath(){ ## member, note name
 ## THE INSTRUCTION EVERY DELIVERED INBOX BLOCK CARRIES (S18.3): what the reading run does with each item it was handed, so an item ends
 ## handled instead of growing the pile. The wording is magic-librarian's and is revised here, in the one place every delivery reads.
 AgentsToolsInboxInstruction(){
-	printf '%s\n' 'inbox items: handle each item, then trash it with --trash-inbox-item, or --mark-inbox-processed where the record must stay, or keep it with a stated reason.'
+	printf '%s\n' 'inbox items: handle each item, then trash it with --trash-inbox-item, or --mark-inbox-processed where the record must stay. An item that is no inquiry may stay with a stated reason. An inquiry never stays: it leaves the inbox answered with --answer-inbox-inquiry, placed on a board item that names it, marked with its reason where it is routed on, or trashed.'
 }
 
 ## THE INDEX OF LOCK NOTES: every note a routine declares as its `routine-lock-document` (`inbox:<member>:<note>`), read from the

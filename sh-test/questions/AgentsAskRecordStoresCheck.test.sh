@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check of where an ask's record is found, and of who is told when an authority ask is answered:
-## every Wait reader of an `ask:` source resolves its record in each store a record lives in (AgentsWaitAskRecord): the live
+## every Wait reader of an `ask:` source resolves its record in each store a record lives in (AgentsWaitAskRecordInto): the live
 ## pending store, its closed one, and the questions store an authority ask is kept in (a contact's tier); an id in none
 ## resolves to a path that is no file. The ask probe reads a closed record of the questions store as closed, never as an
 ## unreadable source. The run that asked is told the answer in its own session chat (AgentsToolsAuthorityRequesterTell):
@@ -55,10 +55,10 @@ rigCall(){ ## shell text, run with the libraries loaded
 }
 
 echo "-- an ask's record is found in every store a record lives in --"
-rigAssert "the live pending store"        "$( rigCall 'AgentsWaitAskRecord ask-live' )"      "$rigWs/.local/agents/pending/ask-live.md"
-rigAssert "its closed store"              "$( rigCall 'AgentsWaitAskRecord ask-closed' )"    "$rigWs/.local/agents/pending/closed/ask-closed.md"
-rigAssert "the questions store"           "$( rigCall 'AgentsWaitAskRecord ask-authority' )" "$rigWs/.local/questions/ask-authority.md"
-rigAssert "an id in none: a path that is no file" "$( rigCall 'f="$( AgentsWaitAskRecord ask-none )" ; [ -f "$f" ] && printf file || printf no-file' )" "no-file"
+rigAssert "the live pending store"        "$( rigCall 'AgentsWaitAskRecordInto rigPath ask-live ; printf %s "$rigPath"' )"      "$rigWs/.local/agents/pending/ask-live.md"
+rigAssert "its closed store"              "$( rigCall 'AgentsWaitAskRecordInto rigPath ask-closed ; printf %s "$rigPath"' )"    "$rigWs/.local/agents/pending/closed/ask-closed.md"
+rigAssert "the questions store"           "$( rigCall 'AgentsWaitAskRecordInto rigPath ask-authority ; printf %s "$rigPath"' )" "$rigWs/.local/questions/ask-authority.md"
+rigAssert "an id in none: a path that is no file" "$( rigCall 'AgentsWaitAskRecordInto rigPath ask-none ; [ -f "$rigPath" ] && printf file || printf no-file' )" "no-file"
 
 echo "-- the ask probe reads a closed authority ask as closed, never as unreadable --"
 rigAssert "rc 0, and the closed line" \

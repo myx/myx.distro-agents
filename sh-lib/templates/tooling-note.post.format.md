@@ -178,7 +178,7 @@ What the tooling says in a session's thread about the session itself, and what i
 ## death-closed
 
 ```
-☑️ The run[[ `{{run}}`]] of {{member}} that died stays ended: its record is closed[[, and its item `{{item}}` is accepted]]. {{by}} answered `{{option}}`.
+☑️ The run[[ `{{run}}`]] of {{member}} that died stays ended: its record is closed[[, and its item `{{item}}` is processed, its work not accepted by this answer]]. {{by}} answered `{{option}}`.
 ```
 
 ## death-killed
@@ -276,7 +276,7 @@ If that is wrong, reply here. Your reply is kept on this decision.
 
 ```
 Withdrawn by {{member}}: {{reason}}
-This question no longer needs an answer.
+This question no longer needs an answer, and nothing waits on one. An answer or a criticism is still welcome here, and it will be read.
 ```
 
 ## reminder
@@ -314,7 +314,7 @@ A permission request asked by {{member}} is now yours to answer, {{address-to}}.
 
 ```
 🖥️ Dismissed from the console by {{by}}[[: {{reason}}]]
-This question no longer needs an answer.
+This question no longer needs an answer, and nothing waits on one. An answer or a criticism is still welcome here, and it will be read.
 ```
 
 # Schedule

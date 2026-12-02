@@ -1855,7 +1855,7 @@ if { case "$harnessMaxQuiet" in ''|*[!0123456789]*) true ;; *) false ;; esac ; }
 	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_MAX_QUIET_ROUNDS must be a whole number of rounds, got: $harnessMaxQuiet" >&2
 	exit 1
 fi
-## The prompt of the first round of the cycle being run, which the long-cycle line (AgentsHarnessCycleLongLine) measures the cycle's context growth from.
+## The prompt of the first round of the cycle being run, which the long-cycle line (the long-cycle line, after the reply layer) measures the cycle's context growth from.
 harnessCycleFirstPrompt=""
 ## At this many tokens in one round the leg asks the model to summarise its own work
 ## and restarts from that summary plus the original task, so nothing is dropped by age
@@ -2234,7 +2234,7 @@ while : ; do
 					harnessPromptGrowth=$(( harnessRoundPrompt - harnessPromptLast ))
 				fi
 				harnessPromptLast="$harnessRoundPrompt"
-				## The prompt of the first round of a cycle, which the size bound of the long-cycle line measures the cycle's growth from (AgentsHarnessCycleLongLine).
+				## The prompt of the first round of a cycle, which the size bound of the long-cycle line measures the cycle's growth from (the long-cycle line, after the reply layer).
 				[ "$harnessLegRound" != 1 ] || harnessCycleFirstPrompt="$harnessRoundPrompt"
 			;;
 		esac
@@ -2607,8 +2607,21 @@ while : ; do
 		## it, so a line rendered from the context is the line the hook writes; every check
 		## below still reads the result itself.
 		AgentsHarnessReply "$harnessFuncName" "$harnessResult"
-		## A work duty's cycle that has run long is told once, as the last line of the next result it reads (AgentsHarnessCycleLongLine).
-		AgentsHarnessCycleLongLine
+		## THE LONG-CYCLE LINE: a work duty is told once in a cycle, as the last line of the result it reads, when the last round's prompt (harnessPromptLast) has grown to the midpoint between the
+		## prompt of the cycle's first round (harnessCycleFirstPrompt) and the restart threshold (harnessContextTokens). The cycle is the leg, named by the round it began after (harnessCycleLongLeg).
+		harnessLongLeg=$(( harnessRound - harnessLegRound ))
+		if [ "${harnessCycleLongLeg:-}" != "$harnessLongLeg" ] ; then
+			case "${harnessCycleFirstPrompt:-}:${harnessPromptLast:-}:${harnessContextTokens:-}" in
+				*[!0123456789:]*|:*|*::*|*:) ;;
+				*)
+					if [ "$harnessContextTokens" -gt "$harnessCycleFirstPrompt" ] && [ "$harnessPromptLast" -ge $(( harnessCycleFirstPrompt + ( harnessContextTokens - harnessCycleFirstPrompt ) / 2 )) ] ; then
+						harnessCycleLongLeg="$harnessLongLeg"
+						type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
+						! AgentsHarnessWorkDuty || harnessReply="$harnessReply"$'\n'"CYCLE-LONG: this cycle's context is half-way to the size at which the run is restarted. Finish the task in hand, take no new one, write your state line, and call your idle wait with the count of the items you leave open: the conversation rewinds and they come back as the next cycle's input."
+					fi
+				;;
+			esac
+		fi
 		## The date and the floor beside the reply: the model is given them, and the floor moves its pointer, so only this loop takes them.
 		harnessReplyDate=""
 		if [ -n "$harnessResult" ] ; then

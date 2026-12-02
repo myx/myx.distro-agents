@@ -3,7 +3,7 @@ maintainers: magic-librarian, magic-coordinator, magic-architect, human-owner
 ---
 # epic — document contract
 
-Normative contract: this file's own `# Contract` section, at its end. The document is the body of a vault item, whose store, name and frontmatter are `vault-item.epic-blueprint`'s. The document validator reads it with `--intern-doc-validate epic <file>`, and `--epic-update` edits it.
+Normative contract: this file's own `# Contract` section, at its end. The document is the body of a vault item, whose store, name and frontmatter are `vault-item.epic-blueprint`'s. The document validator, which the tooling runs, reads it, and `--epic-update` edits it.
 
 ## Contents
 

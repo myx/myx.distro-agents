@@ -68,11 +68,11 @@ Post the session type and the goal, if framed, into the session thread, addresse
 
 ### fold-in-learned-lessons
 
-`magic-librarian`, when this session is its own, runs `magic-team.process-reflections.routine` inline (`--routine-run-inline magic-team.process-reflections.routine`) for this session's project or workspace. Any other member passes its own recent lessons to `magic-librarian` with `post-inquiry`, and may file a new `reflection-*`.
+`magic-librarian`, when this session is its own, runs `magic-team.process-reflections.routine` inline (`ThisSession`, operation `routine-run-inline`, with `routine`) for this session's project or workspace. Any other member passes its own recent lessons to `magic-librarian` with `post-inquiry`, and may file a new `reflection-*`.
 
 ### collect-reflections-output
 
-The member runs `magic-team.process-inbox.routine <own-name>` inline (`--routine-run-inline magic-team.process-inbox.routine`), picking up what **fold-in-learned-lessons** filed.
+The member runs `magic-team.process-inbox.routine` inline for itself (`ThisSession`, operation `routine-run-inline`, with `routine`), picking up what **fold-in-learned-lessons** filed.
 
 ## opening-checkpoint
 
@@ -103,7 +103,7 @@ The member checks its own part of the session, steps:
 - write anything important that lives only in this session into its own inbox: a `note-*` or a `reflection-*`. A proposed skillset change goes to `magic-coordinator` as an `inquiry-*`, its text labelled `(draft)`.
 - write a ruling on the work into that work's own document, per **decision-lands-in-the-document-it-binds**.
 - reflect on this session's real incidents, if any: corrections, conflicts with the human-owner's words, gaps found live. Frame a broken assumption as "the model was wrong".
-- run `magic-team.process-inbox.routine <own-name>` inline (`--routine-run-inline magic-team.process-inbox.routine`), covering what was just filed and any item this session touched.
+- run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), covering what was just filed and any item this session touched.
 
 ### compact-session-context
 
@@ -152,10 +152,10 @@ Contacts, the people you meet and reach, are kept by tooling, not by hand, with 
 - `--slack-send-message <target> [text...]` (`DistroAgentsSlack`)
 - `--slack-react <channel>:<ts> <emoji-name>` (`DistroAgentsSlack`)
 - `--append-transcript --speaker <speaker-name> --timestamp <ISO-UTC-date-time> (--message <text>|--from-stdin|--from-file <path>) --transcript-name <transcript-file-name> [--create]` — the named `transcript-*` this routine keeps. `SessionTranscriptAppend` takes a note line.
-- `--upsert-inbox-note <member> <item-filename> [--include-processed] [--from-file <path>|--edit-patch-from-stdin]` (`DistroAgentsItems`)
-- `--upsert-inbox-reflection <member> <item-filename> [--include-processed] [--from-file <path>|--edit-patch-from-stdin]` (`DistroAgentsItems`)
+- `--upsert-inbox-note [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]` (`DistroAgentsItems`)
+- `--upsert-inbox-reflection [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]` (`DistroAgentsItems`)
 - `--upsert-inbox-inquiry <target-member> <item-filename> [--include-processed] [--from-file <path>]` (`DistroAgentsItems`)
-- `--routine-run-inline <routine>` (`ThisSession`)
+- `ThisSession`, operation `routine-run-inline`, with `routine`
 - `--get-session-thread [--own]`
 - `--executor-checkpoint-push [<name>]`
 

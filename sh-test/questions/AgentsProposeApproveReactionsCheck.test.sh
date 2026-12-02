@@ -120,7 +120,7 @@ rigCall(){ ## guard seconds, tool, argument object, optional from-read
 	wait "$callPid" 2>/dev/null || :
 }
 rigLink='https://example.invalid/wiki/PRO-007'
-rigPropose="\"to\":\"magic-team\",\"question\":\"Do we retire the old sync on Friday?\",\"proposal\":\"Retire the old sync on Friday.\",\"document\":\"$rigLink\""
+rigPropose="\"to\":\"magic-team\",\"level\":\"scope\",\"question\":\"Do we retire the old sync on Friday?\",\"proposal\":\"Retire the old sync on Friday.\",\"document\":\"$rigLink\""
 
 echo "-- 1. the template names the emoji it places --"
 rigAssert "x, then white_check_mark, under # Reactions, for approve" \
@@ -149,7 +149,8 @@ echo "-- 5. discarded: the tooling's own two taken off the root --"
 rigStart discard
 rigThread 000101 "" "$( rigMessage 000101 000201 URIGSELF1 'the proposal' )"
 rigCall 8 ProposeApprove "{$rigPropose}" from-read
-rigThread 000101 ",\"reactions\":[$rigOwnPlaced]" "$( rigMessage 000101 000201 URIGSELF1 'the proposal' )"
+## Somebody commented on it, so its post stays and the tooling's own two are taken off the root: a post nobody took part on is deleted instead.
+rigThread 000101 ",\"reactions\":[$rigOwnPlaced]" "$( rigMessage 000101 000201 URIGSELF1 'the proposal' )$( rigMessage 000101 000250 URIGOWNER 'What does it cost us?' )"
 rigCall 60 ProposeApprove "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"superseded by a wider proposal\"}"
 rigAssert "it is withdrawn, and the two are taken off the root"  "$( LC_ALL=C awk 'NR == 1' "$rigScenarioDir/out" ):$( rigReactedSet reactions.removed 000101 )" "ASK-RESULT: WITHDRAWN:white_check_mark x"
 

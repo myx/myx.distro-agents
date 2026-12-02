@@ -55,7 +55,8 @@ for rigMember in magic-coordinator keeper-myx magic-tester ; do
 done
 ## The fake console: the vintage strings the proxy greps for; its stdin kept per spawn; it runs
 ## while the rig's hold file is there, so a restarted run can be asked as a running one.
-printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat >> "$RIG_TMP/console-in.$MDAT_SPAWN_SESSION_ID"\necho rig-child-output\nwhile [ -e "$RIG_TMP/hold" ] ; do sleep 1 ; done\nexit 0\n' > "$rigWs/DistroAgentsConsole.sh"
+## The stand-in marks its launch as a console does once its CLI runs (MDAT_SPAWN_LAUNCH_MARKER), so a run held here is a started one.
+printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat >> "$RIG_TMP/console-in.$MDAT_SPAWN_SESSION_ID"\n[ -z "${MDAT_SPAWN_LAUNCH_MARKER:-}" ] || echo rig-cli > "$MDAT_SPAWN_LAUNCH_MARKER"\necho rig-child-output\nwhile [ -e "$RIG_TMP/hold" ] ; do sleep 1 ; done\nexit 0\n' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
 
@@ -209,6 +210,20 @@ rigAssert "the new run has a new id, in the same coworking session, on the same 
 rigAssert "control: it is running, and its own store holds no grant" \
 	"$( LC_ALL=C grep -c -x 'status: spawn-started' "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" ):$( rigLoc "$rigItemA" ):$( [ -s "$rigSessions/$rigRun2/grants" ] && printf has || printf none )" 1:running:none
 rigAssert "the grant read admits the restarted run's call" "$( rigGrantRead keeper-myx "$rigRun2" "$rigFileA" )" task
+## A read that admits nothing shows what the share of an item's runs is made of, so the row's evidence stands in the log.
+if [ "$( rigGrantRead keeper-myx "$rigRun2" "$rigFileA" )" != task ] ; then
+	{
+		printf 'kept list of rig-cow:\n' ; cat "$rigSessions/rig-cow/records.kept" 2>&1
+		printf 'records:\n' ; ( cd "$rigSpawned" && ls -d */*.spawn.md ) 2>&1
+		printf 'the new run record:\n' ; LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } NR > 1 && NR < 16 { print ; }' "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" 2>&1
+		printf 'item runs, own %s:\n' "$rigRun2"
+		agentsGrantsItemRunsMember=keeper-myx agentsGrantsItemRunsOwn="$rigRun2" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsItemRuns.awk" "$rigSpawned"/*/*.spawn.md 2>&1
+		printf 'sessions:\n' ; ls "$rigSessions" 2>&1
+		printf 'the read said:\n' ; LC_ALL=C head -12 "$rigTmp/read.out" 2>&1
+		printf 'the grants of rig-run-1:\n' ; cat "$rigSessions/rig-run-1/grants" 2>&1 ; ls "$rigSessions/rig-run-1" 2>&1 | LC_ALL=C tr '\n' ' ' ; printf '\n'
+		printf 'the board item is in: %s\n' "$( rigLoc "$rigItemA" 2>&1 )"
+	} | LC_ALL=C cut -c1-240 | LC_ALL=C sed 's/^/  note: /'
+fi
 rigAssert "and names the grant it was given"               "$( LC_ALL=C grep -c -x "GRANT: task $rigIdA" "$rigTmp/read.out" )" 1
 rigAssert "its session index admits the call, for that task" "$( rigHookWrite keeper-myx "$rigRun2" "$rigFileA" )" "allow task $rigItemA"
 rigAssert "the restarted run's served Write goes through"  "$( rigWrite keeper-myx "$rigRun2" "$rigFileA" second-run )" written

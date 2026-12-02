@@ -81,7 +81,7 @@ rigAssert "the readback note, with nothing more said" \
 	$'🔁 Readback by keeper-rig: I take your reply to mean `beta`\nIf that is wrong, reply here. Your reply is kept on this decision.'
 rigAssert "the withdrawn note" \
 	"$( ASKP_F_member=keeper-rig ASKP_F_reason='the rig went on by itself' rigBlock "$rigNote" Ask/withdrawn )" \
-	$'Withdrawn by keeper-rig: the rig went on by itself\nThis question no longer needs an answer.'
+	$'Withdrawn by keeper-rig: the rig went on by itself\nThis question no longer needs an answer, and nothing waits on one. An answer or a criticism is still welcome here, and it will be read.'
 rigAssert "the reminder line, with the question quoted under it" \
 	"$( ASKP_F_asked='2026-09-29 12:00' ASKP_F_number=2 ASKP_F_question=$'> May the rig?\n> Its second line.' rigBlock "$rigNote" Ask/reminder )" \
 	$'⏰ Still waiting for your answer (asked 2026-09-29 12:00, reminder 2):\n> May the rig?\n> Its second line.'
@@ -337,7 +337,7 @@ rigStart withdrawn "$rigOrigin"
 rigRecord 11111111-0000-0000-0000-000000000001 question human-owner ""
 RIG_OP_AGENT="$rigMember" rigOp --settle-pending-reply --team-member "$rigMember" 11111111-0000-0000-0000-000000000001 --withdraw --reason "the rig went on by itself"
 rigAssert "the withdrawn note follows its template"       "$( head -1 "$rigScenarioDir/op.out" ):$( rigBodyOf 1 )" \
-	'WITHDRAWN 11111111-0000-0000-0000-000000000001:RIGMARK Withdrawn by magic-tester: the rig went on by itself\nThis question no longer needs an answer.'
+	'WITHDRAWN 11111111-0000-0000-0000-000000000001:RIGMARK Withdrawn by magic-tester: the rig went on by itself\nThis question no longer needs an answer, and nothing waits on one. An answer or a criticism is still welcome here, and it will be read.'
 
 rigStart readback "$rigOrigin"
 rigRecord 11111111-0000-0000-0000-000000000002 decision human-owner $'- alpha the first way\n- beta the second way'

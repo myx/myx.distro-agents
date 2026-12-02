@@ -203,7 +203,7 @@ rigOp(){ ## operation and its arguments
 rigOptions='"options":"alpha -- the unit checks\nbeta -- the lint\ngamma -- the smoke run"'
 ## A question to the human-owner posted with wait=false: the scenario's first post, 000101.
 rigAskNoWait(){ ## select (one|many)
-	rigCall 30 AskQuestion "{\"to\":\"human-owner\",\"question\":\"Which check first?\",\"select\":\"$1\",$rigOptions,\"wait\":false}"
+	rigCall 30 AskQuestion "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check first?\",\"select\":\"$1\",$rigOptions,\"wait\":false}"
 	rigQuestion="$( rigRecordOf question )"
 }
 ## A write the gate refuses, and the permission asked for it of the human-owner: the scenario's
@@ -320,7 +320,7 @@ rigAssert "an answer standing on a question posted with wait=false: the Wait ret
 	"no:WAIT-RESULT: RECEIVED:yes:1:VERDICT: beta:ANSWERED-BY: URIGOWNER:1:$rigBotToken"
 rigStart wait-decision
 rigThread 000101 "" ""
-rigCall 6 EscalateDecision "{\"to\":\"human-owner\",\"question\":\"Which check first?\",$rigOptions}"
+rigCall 6 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check first?\",$rigOptions}"
 rigDecision="$( rigRecordOf decision )"
 rigAssert "control: a decision nobody answered, its call cut short, stays open" "$rigKilled:$( rigField "$rigDecision" status )" "yes:reply-pending"
 rigThread 000101 "$( rigReactions "$rigBoth" two )" ""
@@ -329,7 +329,7 @@ rigAssert "an answer standing on an ask of another kind whose call was cut short
 	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigLineOf 'VERDICT: ' ):$( rigField "$rigDecision" status ):$( rigPostsIn 000101 'Read: `beta` by human-owner. It is recorded as the decision.' )" \
 	"no:WAIT-RESULT: RECEIVED:VERDICT: beta:reply-received:1:$rigBotToken"
 rigStart wait-text
-rigCall 30 AskQuestion '{"to":"human-owner","question":"What should the rig do next?","wait":false}'
+rigCall 30 AskQuestion '{"to":"human-owner","level":"scope","question":"What should the rig do next?","wait":false}'
 rigQuestion="$( rigRecordOf question )"
 rigThread 000101 "" "$( rigMessage 000101 000150 URIGOWNER 'Go on with it.' )"
 rigCall 45 Wait '{"mode":"continue","timeout":10}'
@@ -355,7 +355,7 @@ rigThread 000101 "" ""
 	rigConversation ',{"ts":"1700000000.000200","user":"URIGLEAD1","text":"RIG-NEXT-JOB for the tester","thread_ts":"1700000000.000001"}'
 	: > "$rigScenarioDir/posted-while-waiting" ) &
 rigWriter=$!
-rigCall 60 EscalateDecision "{\"to\":\"human-owner\",\"question\":\"Which check first?\",$rigOptions}"
+rigCall 60 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check first?\",$rigOptions}"
 wait "$rigWriter" 2>/dev/null || :
 rigDecision="$( rigRecordOf decision )"
 rigAssert "control: the message came after the decision was asked, while its call waited" "$( [ -f "$rigScenarioDir/posted-while-waiting" ] && printf yes || printf no )" yes

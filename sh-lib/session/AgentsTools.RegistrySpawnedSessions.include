@@ -66,7 +66,7 @@ AgentsToolsRegistryHousekeepingDue(){
 }
 
 ## THE REGISTRY IS DATED WITH THE STORE'S STAMP IT WAS BUILT AGAINST, read before the walk (AgentsSpawnedStoreStampInto): its mtime is that
-## stamp, so a reader rebuilds it where the two differ (AgentsToolsSpawnedRegistryFile). A stamp of the current second is not kept: the
+## stamp, so a reader rebuilds it where the two differ (AgentsToolsSpawnedRegistryFileInto). A stamp of the current second is not kept: the
 ## registry is dated a second before it, which no later stamp is. Set in UTC, so no daylight-saving hour reads two ways.
 ## One rebuild at a time, under the lock named as its hook, from the stamp's read to the date set: an older walk never lands over a newer
 ## one. A rebuild that finds the registry dated with the stamp as it stands, once it holds the lock, has nothing to do. rc 1 where the lock

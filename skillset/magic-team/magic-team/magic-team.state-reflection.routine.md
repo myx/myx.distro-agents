@@ -91,7 +91,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - rule: that list is `note-20261008T000000Z-doc-comments-state-and-lock.md`, which the operation writes itself.
    - rule: it is not this routine's state note. The state note holds the estate, the watermark and the open rows.
    - rule: a reply under a comment is not a new comment. The operation refuses one by its `PARENT_COMMENT_ID`.
-   - rule: a comment whose inquiry is answered is resolved on its page with `--confluence-comment-resolve <page-id> <comment-id>`. The row it prints names the state left.
+   - rule: a comment whose inquiry is answered is resolved on its page with `--confluence-comment-resolve <page-id> <comment-id>`. The row it prints names the state left. It runs as `magic-coordinator` or `magic-librarian` only.
 
 3. **check-the-estate**: run `--confluence-page-check` over the estate pages, rules:
    - rule: every estate page id is passed on the call. A bare call falls back to `CONFLUENCE_PAGE_CHECK_PAGES`, which names the estate only where the workspace sets it.
@@ -104,7 +104,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - step: render the page with `--confluence-page-render --source <source> --page-id <page-id>`, the source being the vault item the page's own `Source:` line names.
    - rule: a source reads as `vault:page-source-<page-id>-<name>`, the form the render reports for page `4861362189`.
    - rule: the render's `--page-id` arm compares the render against the live page. It exits 1 where the live page carries a rendered line the render does not produce. That case is not written, and it goes to **report-what-generation-cannot-close**.
-   - step: write a differing body with `--confluence-page-update <page-id> --if-version <version read> --title <title> --status current --body-storage-from-file <path>`.
+   - step: write a differing body with `--confluence-page-update <page-id> --if-version <version read> --title <title> --status current --body-storage-from-file <path>`. It runs as `magic-coordinator` or `magic-librarian` only.
    - rule: the title comes from the source's own header block, never from the page.
    - rule: `--status` is Confluence's page state, never the header block's `Status:` field. It is `current`, and `archived` where the body declares a freeze under R13.
    - rule: write order is pointers after their targets, and the landing page `4919263234` last.
@@ -163,11 +163,11 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 ## Tooling operations
 
 - `--confluence-comment-read [--team-member <team-member>] <page-id> [--inline] [--since <iso-utc-date>]` (`DistroAgentsAtlassian`)
-- `--confluence-comment-resolve [--team-member <team-member>] <page-id> <comment-id>` (`DistroAgentsAtlassian`)
+- `--confluence-comment-resolve [--team-member <team-member>] <page-id> <comment-id>` (`DistroAgentsAtlassian`) — `magic-coordinator` or `magic-librarian` only
 - `--confluence-page-check [--team-member <team-member>] [<page-id>...]` (`DistroAgentsAtlassian`)
 - `--confluence-page-render [--team-member <team-member>] --source <spec> [--page-id <page-id>]` (`DistroAgentsAtlassian`)
 - `--confluence-page-read [--team-member <team-member>] <page-id> [--format storage|atlas_doc_format] [--version <n>]` (`DistroAgentsAtlassian`)
-- `--confluence-page-update [--team-member <team-member>] <page-id> (--version <n>|--if-version <n>) --title <text> --status <value> (--body-storage <html>|--body-storage-from-stdin|--body-storage-from-file <path>) [--space-id <numeric-id>]` (`DistroAgentsAtlassian`)
+- `--confluence-page-update [--team-member <team-member>] <page-id> (--version <n>|--if-version <n>) --title <text> --status <value> (--body-storage <html>|--body-storage-from-stdin|--body-storage-from-file <path>) [--space-id <numeric-id>]` (`DistroAgentsAtlassian`) — `magic-coordinator` or `magic-librarian` only
 - `--get-inbox-item [--team-member <member>] <item-filename> [--include-processed]` (`DistroAgentsItems`)
 - `--upsert-inbox-inquiry <target-member> <item-filename> [--from-member <member>] [--from-comment <service>:<page-or-file>:<comment-id>] [--from-file <path>|--upsert-from-slots]` (`DistroAgentsItems`)
 - `--update-routine-state [--team-member <team-member>] [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--edit-patch-from-stdin|--from-file <path>]` (`DistroAgentsSession`, at the shell)

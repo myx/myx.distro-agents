@@ -839,7 +839,7 @@ blocks|verbatim|caller|stdin file"
 							addrIds="$( printf '%s\n' "$addrRecord" | LC_ALL=C sed -n 's/^slack-id: //p' | LC_ALL=C tr ', ' '\n\n' | LC_ALL=C sed -n 's/^[^:]*:\(U[A-Z0-9]\{8,\}\)$/\1/p' | LC_ALL=C sort -u )"
 							case "$addrIds" in
 								U*[!A-Z0-9]*|"")
-									echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --address-to '$addrWho': the contact record holds ${addrIds:+more than one Slack id}${addrIds:-no Slack id}, so the person cannot be addressed here. Nothing was sent. NEXT: a reply needs no --address-to, it goes to the author of the message it answers -- send it again without it. A new message: take the account from the message they wrote (its user, or user_record in --slack-read), and address that account; DistroAgentsContacts.fn.sh --contacted-by <that account> records it where they are an organisation contact." >&2
+									echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --address-to '$addrWho': the contact record holds ${addrIds:+more than one Slack id}${addrIds:-no Slack id}, so the person cannot be addressed here. Nothing was sent. Send it again with --address-to set to their Slack account id, as the user field of their message in --slack-read shows it." >&2
 									set +e ; return 1
 								;;
 							esac
@@ -850,7 +850,7 @@ blocks|verbatim|caller|stdin file"
 						fi
 					fi
 					if ! AgentsToolsAssertBareName "$addrWho" "--address-to" slack-send-message 2> /dev/null || ! AgentsToolsTeamMemberDirectory "$addrWho" > /dev/null ; then
-						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --address-to '$addrWho': no such team member and no contact of that id -- expected a team member the tooling holds, or a contact id the store holds. The word is no Slack id either: an account is U and a conversation C, D or G, then upper-case letters and digits only, nine characters or more in all. Nothing was sent. NEXT: a reply needs no --address-to, it goes to the author of the message it answers -- send it again without it. A person: address their account as it stands on their message (its user, or user_record in --slack-read), never a name; DistroAgentsContacts.fn.sh --find-contact <word> shows whether a contact is meant." >&2
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --address-to '$addrWho': no such team member and no contact of that id -- expected a team member the tooling holds, or a contact id the store holds. The word is no Slack id either: an account is U and a conversation C, D or G, then upper-case letters and digits only, nine characters or more in all. Nothing was sent. Send it again with --address-to set to a team member's name or to a Slack account id, as the user field of their message in --slack-read shows it." >&2
 						set +e ; return 1
 					fi
 					## Inside our own team an addressee is shown as a sender is (AgentsToolsCommsSlackMemberTeamPresentation); a member with no row reads as its name.

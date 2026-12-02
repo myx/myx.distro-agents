@@ -103,10 +103,10 @@ Every `.basic.md`, `.armed.md` and `.routine.md` follows the contract for its ki
 - Oncall / Expert — `contracts/oncall-expert.contract.format.md`
 - Human-owner — `contracts/human-owner.contract.format.md`
 
-Document formats are all the tooling's own (`myx.distro-agents/sh-lib/templates/`), not the skillset's:
-  - the ask templates of the `ConfirmReadback`, `EscalateDecision`, `RequestPermission` and `ProposeApprove` kinds.
+Document formats are all the tooling's own, not the skillset's:
+  - the ask posts of the `ConfirmReadback`, `EscalateDecision`, `RequestPermission` and `ProposeApprove` kinds. The ask tools' own descriptions name the kinds, and the tooling fills each post.
   - `session-context.document.format.md`, the generated session sweep report.
-  - `no-quorum.document.format.md`, the agreed-and-dissent document "The ladder: one rung at a time" names.
+  - `no-quorum.document.format.md`, the agreed-and-dissent document "The ladder: one rung at a time" names. No tool fills it, so a member writes it itself with the parts the routine names.
 
 Every section a contract names is present, in contract order, with its lead-in, even when empty: write "none". Fix a gap when the file is next touched.
 

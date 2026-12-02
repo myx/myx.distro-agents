@@ -400,10 +400,10 @@ AgentsHarnessRegistryRunLog(){ ## handle
 	local registryRun registrySpawn logPath
 	[ -f "$registryInclude" ] || { printf 'error the spawned-sessions registry reader is missing at %s, so this handle cannot be resolved through it\n' "$registryInclude" ; return 0 ; }
 	registryRun="$( { . "$registryInclude"
-		## The registry as it stands (AgentsToolsSpawnedRegistryFile, AgentsTools.StartedRecords.include): a tool
+		## The registry as it stands (AgentsToolsSpawnedRegistryFileInto, AgentsTools.StartedRecords.include): a tool
 		## call never rebuilds it from every record; it is rebuilt once only where a record landed since.
-		type AgentsToolsSpawnedRegistryFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-		registryStanding="$( AgentsToolsSpawnedRegistryFile 2> /dev/null )" || registryStanding=""
+		type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || { printf 'error the spawned-sessions registry reader could not be loaded, so this handle was not looked up in it\n' ; exit 0 ; }
+		AgentsToolsSpawnedRegistryFileInto registryStanding 2> /dev/null
 		[ -n "$registryStanding" ] || { printf 'error the spawned-sessions registry at %s could not be read, so this handle was not looked up in it\n' "$MMDAPP/.local/agents/spawned-sessions.registry" ; exit 0 ; }
 		AgentsToolsRegistryMeasureRows "$registryStanding" "" "" 14
 		printf '%s' "$measuredDated" | MDAT_HARNESS_WANT_ID="$1" LC_ALL=C awk '

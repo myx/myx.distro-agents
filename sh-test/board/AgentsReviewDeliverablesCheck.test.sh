@@ -21,9 +21,10 @@ rigRefuse(){
 [ -f "$rigFixture" ] || rigRefuse "the fake curl fixture is missing: $rigFixture"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set, so the rig has no workspace temp folder}"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsReviewDeliverablesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap '[ -n "${KEEP_RIG:-}" ] || rm -rf -- "$rigTmp"' EXIT
+trap 'rigControlThreadsEnd "$rigTmp" ; [ -n "${KEEP_RIG:-}" ] || rm -rf -- "$rigTmp"' EXIT
 rigData="$rigTmp/data"
 rigWs="$rigTmp/ws"
 rigSpawned="$rigWs/.local/agents/spawned"
@@ -122,7 +123,7 @@ rigOp "$rigTmp/r1" --intern-op-review-return magic-coordinator dispatch-rig-dlv.
 rigAssert "the return moves the item back to running" "$( cat "$rigTmp/r1.rc" ):$( [ -f "$rigData/board/running/dispatch-rig-dlv.md" ] && echo running )" "0:running"
 rigAssert "after the return the frame in force is still current" "$( rigFramesOf "$rigDlv" )" "keeper-myx.rig-deliver.routine.md:current -> keeper-myx.rig-base.routine.md:open"
 rigOp "$rigTmp/h2" --intern-op-review-handback keeper-myx --session-id "$rigDlv" --summary "the document is written"
-rigOp "$rigTmp/a1" --intern-op-review-accept magic-coordinator dispatch-rig-dlv.md
+rigOp "$rigTmp/a1" --intern-op-review-accept magic-coordinator dispatch-rig-dlv.md --claim-checked "rig: the item was read"
 rigAssert "the accept moves the item to processed" "$( cat "$rigTmp/h2.rc" ):$( cat "$rigTmp/a1.rc" ):$( [ -f "$rigData/board/processed/dispatch-rig-dlv.md" ] && echo processed )" "0:0:processed"
 rigAssert "after the accept the frame is done, and the frame below stays open" "$( rigFramesOf "$rigDlv" )" "keeper-myx.rig-deliver.routine.md:done -> keeper-myx.rig-base.routine.md:open"
 

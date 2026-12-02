@@ -3,7 +3,7 @@ maintainers: magic-librarian, magic-coordinator, human-owner
 ---
 # inbox-item.note — frontmatter contract
 
-Normative contract: this file's own `# Contract` section, at its end. The document shape is the tooling's `sh-lib/templates/inbox-item.note.document.format.md`, filled by the inbox writer from the member's slots. Read by the document validator, `--intern-doc-validate inbox-item.note <file>`.
+Normative contract: this file's own `# Contract` section, at its end. The document shape is the tooling's own form, filled by the inbox writer from the member's slots. Read by the document validator, which the tooling runs.
 
 ## Contents
 

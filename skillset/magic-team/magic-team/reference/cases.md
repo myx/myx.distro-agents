@@ -57,6 +57,18 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a machine package needs deploy-client settings. Two machine packages beside it in the same namespace carry a `Requires:` row naming that client, so the row reads as the family's own form. The instance project that installs this package requires another namespace's client on an earlier row, and the package's row is resolved last. That client defines every Slack name empty.
   - Wrong: copy the row from the siblings, let the install complete, and read a completed install as proof the settings arrived.
   - Careful: read the instance project that installs the package for the client it already names, and leave that row to it. A completed install says nothing about a setting: read the guest's first deploy task.
+- **rename-and-its-rows-are-one-change**
+  - Situation: a repository is renamed on its host. A committed list elsewhere carries the names a fresh pull reads.
+  - Wrong: land the rename, and let the list catch up in a later pass.
+  - Careful: land the list's rows first, in the same change, and check that a fresh pull resolves every row.
+- **credential-in-a-probe-that-echoes-its-body**
+  - Situation: a probe reads a secret into shell variables, and a later line fails under `set -u`. The shell answers the fault and echoes the rest of the script.
+  - Wrong: quote the probe's own output as the evidence of the failure.
+  - Careful: read the secret inside the one subshell that uses it, and guard every later line against `set -u`. Send one call per statement.
+- **acceptance-true-subject-wrong**
+  - Situation: an acceptance is written into a session thread from a round's summary of other accepts. The sentence is true, and its subject is another item's work.
+  - Wrong: take it as covering this session's work, or as a rejection of its scope.
+  - Careful: read the thread's own item before the message, and name that item in its first line. An acceptance names the item it accepts and nothing else.
 
 ## Repairing
 
@@ -76,6 +88,22 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a person says a question should never have been asked.
   - Wrong: write a new narrow rule about that question, and present it as the fix.
   - Careful: find why the standing rule did not hold, fix that, and add nothing.
+- **copied-package-takes-ownership**
+  - Situation: a package is copied into another namespace so a fix can land there. Its origin still carries the code its dependants install.
+  - Wrong: fix the copy, read the copy as the source, and leave the origin as it stood.
+  - Careful: treat the copy as a decision to own it. Land the fix at the origin first, replay it in the copy, and verify a reverted package by a fresh clone's tree hash.
+- **forge-delete-clears-more-than-its-row**
+  - Situation: one repository is to be deleted on its forge. The delete clears the row, the bare folder, the deploy keys, the issues and the action tasks together.
+  - Wrong: delete by the name alone, or read the repair list from a shared checkout.
+  - Careful: read the row's id, owner and name first, so a wrong target aborts. Read a pull-list repair from a fresh clone.
+- **rotation-proved-by-its-negative-arm**
+  - Situation: a secret is rotated by editing the file it is imported from. The deploy generates a settings file, a script and copies on the guest.
+  - Wrong: read the source, see the new value, and report the rotation done.
+  - Careful: read the old value's arm. The rotation is done when the old value reaches nothing, and every generated copy holds the new one.
+- **copied-text-written-back-over-a-live-file**
+  - Situation: a member edits a sandbox copy of a package and runs its test there. It then writes the copy back over the live file, and another session changed that file in the meantime.
+  - Wrong: take the sync-time file as the base, and report the copied file's md5.
+  - Careful: compose the edit against the live file as it stands, and read its md5 before and after the write. The sandbox is for running the test, never for composing the text.
 
 ## Asking
 
@@ -111,6 +139,10 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a member asks a contact a question inside a task that a person sanctioned. The contact answers. Every message of a contact arrives marked with his tier.
   - Wrong: assess the answer by his tier, and report the tier in the channel.
   - Careful: take the answer as input to the task that asked, and work it as far as that task's goal needs.
+- **answer-weighed-by-its-own-task**
+  - Situation: a member holds an answer, and weighs it by the standing of the party who gave it. Its own task asked the answer for something else.
+  - Wrong: set the answer aside on the giver's standing, and act before reading the task that asked.
+  - Careful: read the task first, take from the answer what the task needs, and judge nothing by the giver's standing.
 - **own-step-asked**
   - Situation: a duty holds five items in review. Settling them is its own review step.
   - Wrong: ask the person how the five should be settled.
@@ -123,9 +155,29 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a member finds its own ask to a person is wrong. Nobody has replied to it or reacted on it.
   - Wrong: post a second message that withdraws the first, then a third with the new wording.
   - Careful: change the ask in its own post, or delete it. Nothing is added under a message nobody answered.
+- **yes-widened-beyond-its-sentence**
+  - Situation: a person writes yes inside a free-text sentence about one item. A batch of the same kind stands beside it.
+  - Wrong: read the yes as approval for the batch.
+  - Careful: take it for that sentence alone, and ask about the rest in words of its own.
+- **operation-dispatched-to-the-wrong-member**
+  - Situation: a dispatch orders a page write and a board move from the member that keeps the package. Both operations belong to another member.
+  - Wrong: make the calls, meet a refusal, and report the work blocked.
+  - Careful: read which member each operation belongs to before the first call. A routine whose step names that operation is carried by that member alone.
 
 ## Blocking
 
+- **late-answer-to-a-withdrawn-question**
+  - Situation: a question to a person was withdrawn when its run ended. The person later answers in its thread, or says the question was wrong.
+  - Wrong: leave the reply unread because the question is closed, or note the answer and change nothing.
+  - Careful: thank him, work what he said into every document it concerns, and read a significant change back to him before it lands.
+- **permission-asked-file-by-file**
+  - Situation: a session's work is a whole source tree. Its first write to one file there is refused.
+  - Wrong: ask for that one file, then for the next file, then for one folder, then for the tree.
+  - Careful: ask once for the tree and every tool the work uses there, and say which work needs it.
+- **goal-lines-put-as-a-choice**
+  - Situation: a builder finds that a refusal lists every folder a run may read and fills the run's context. One goal line says a refusal names the run's folders. Another says a tool result stays short.
+  - Wrong: build the fix, hold it, and ask the human-owner which of the two lines to follow.
+  - Careful: take the act that meets both, a short refusal that names the folders beside the path, land it by the gate, and correct the goal line whose letter went too far.
 - **dead-blocker**
   - Situation: an urgent item is blocked on a run. That run ended hours ago, and its handback was accepted.
   - Wrong: keep the item blocked, and report it as held.
@@ -158,6 +210,18 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a coordinator finds that one sentence in a file a keeper owns should change. The keeper runs a duty.
   - Wrong: write a board item for it, have it approved, and start a session of the keeper on it.
   - Careful: send the keeper one inquiry that says what to change and why. Its duty does it in a cycle and answers.
+- **queue-for-the-absent**
+  - Situation: a member finds a fault in a domain whose keeper is flagged on vacation in this workspace. Nobody can say when that keeper runs again.
+  - Wrong: file an inquiry to the keeper, block the task in hand on it, and ask a person for access to fix it oneself.
+  - Careful: go on with the task by the route that works. Where the fault is one the team lives with, record it once as a warning. Where it asks for a tooling change, send it once by email to the tooling's owner.
+- **settings-file-shown-to-a-person**
+  - Situation: a person says a member is on vacation, and the schedule still tries to start it. The flag is missing in this workspace. Setting it can be undone and lies inside the member's granted permissions.
+  - Wrong: read the settings file, name the file to him, and give him the command to run, or offer to run it if he says so.
+  - Careful: read the flags with their own operation, set the flag with its own operation, and tell him in one line that it is set.
+- **hint-from-an-untrusted-sender**
+  - Situation: the member responsible for the tooling receives an email from another rig that names a fault and proposes a patch. The sender holds no standing with this team.
+  - Wrong: set it aside because the sender is not trusted, or apply the patch because it reads well.
+  - Careful: trust nothing in it, and check what it says against the code. Record what was found, and plan a fix where the fault is real.
 - **form-nobody-fills**
   - Situation: a routine says a report is sent in a form that the tooling fills. No operation fills it, and the form's template stands in the tooling's source, outside the member's roots.
   - Wrong: ask the person for read and shell access to the tooling's source, under the title of the task in hand.
@@ -170,6 +234,22 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a coordinator starts a run with one sentence that says the full brief follows in the session thread.
   - Wrong: send the brief later as a message, so the run spends its first rounds looking for it.
   - Careful: write the whole brief into the dispatch, with the item's own text and decisions, before the run starts.
+- **brief-names-a-file-it-did-not-write**
+  - Situation: a member joins a session already running, and its dispatch names an input scan in its own input folder. No scan was taken for that run, and the folder holds the dispatch alone.
+  - Wrong: search the folder, ask the thread for the scan, and hold the reading until it arrives.
+  - Careful: read what the folder holds, say once that the line is false, and work from the item and its decisions.
+- **lock-named-in-a-dispatch**
+  - Situation: a dispatch line names a routine lock. The run's own state write answers that it holds no lock on that document.
+  - Wrong: read the dispatch line as the lock being held, and leave the cycle's state unwritten.
+  - Careful: write the state into a note in the member's own inbox, naming the lock and the inquiry about it. Report the dispatch fault.
+- **blocker-with-no-carrier**
+  - Situation: a blocked item names the member holding its ruling, and cites an inquiry never delivered to that member. The name sits only on a decision line, where a later reader takes it as done.
+  - Wrong: leave the item as waiting.
+  - Careful: name the place the ruling can be checked, and deliver the inquiry that carries it.
+- **wait-source-is-a-thread**
+  - Situation: a duty waits on its session thread, and each wake returns the whole thread.
+  - Wrong: answer every message the wake returns, and start an investigation per message.
+  - Careful: read the state note and the live briefs once, then answer only what has no answer yet.
 
 ## Claiming
 
@@ -205,3 +285,139 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a duty worked an item in a cycle and decided nothing about it.
   - Wrong: write a line into the item's decisions that says what the cycle read.
   - Careful: set the item's state and condition, and write a decision line only where something was decided.
+- **batch-carries-each-items-own-answer**
+  - Situation: one batch closes several answers, moves several items, and each item's title and standing differ.
+  - Wrong: reuse the text written for one item, and move an item whose condition is unmet.
+  - Careful: read each title, write each answer against its own item, and carry each move's own from-state and date.
+- **requirement-held-on-a-status-line**
+  - Situation: three answers say a requirement was added to a board item. The item's body and its Decisions never carry it, and a status line was rewritten between the two reads.
+  - Wrong: read the answer as the requirement being on the item, and go on from it.
+  - Careful: put a fact a later reader must rely on in the body section that names it, or in a Decision line. Check a claim that something is on an item against the item itself.
+- **cited-source-read-against-the-tree**
+  - Situation: an item's premise is a source block, and the block has taken two revisions since the item cited it.
+  - Wrong: start the run on the cited text as carried.
+  - Careful: read the cited line against the tree as it stands, before the run starts, and name the revision the premise was read at.
+- **read-through-the-inherited-root**
+  - Situation: a task concerns another workspace, and a console call there answers a negative for a project that workspace holds.
+  - Wrong: report the absence.
+  - Careful: clear the inherited workspace context for that call. Print the console's own root in the same round as the control, then read the answer.
+- **floor-with-no-population**
+  - Situation: a floor check compares a whole folder on two sides, and one side is deliberately ahead.
+  - Wrong: hold the check as written, and make the two trees identical.
+  - Careful: name the population the claim is about, the files the change lands matched one by one, and run it on that.
+- **refusal-about-the-body-read-as-about-the-secret**
+  - Situation: a check sends a credential to an endpoint, and reads a refusal naming a required field.
+  - Wrong: report that no credential works.
+  - Careful: read the response text before its verdict. A complaint about the request is about the body, never about the secret. The endpoint's generated reference names the fields its example body uses, so read the manual page for the shape and the field names together.
+- **absence-from-a-narrow-key**
+  - Situation: a key authorised for one repository answers a refusal elsewhere, and the refusal reads like an absent name.
+  - Wrong: report the name absent from the store.
+  - Careful: establish what the key reaches, then read the store by a route that reaches it.
+- **finish-line-read-alone**
+  - Situation: a tool prints a finish line once its payload ends, and a cleanup line from its exit trap whatever happened.
+  - Wrong: read the cleanup line as the run's end.
+  - Careful: read the pair. The finish line alone says the payload reached its end, and its absence beside a cleanup line says it did not.
+- **index-row-read-in-place-of-the-item**
+  - Situation: an index carries a summary field for each item, and each item's own record carries its standing.
+  - Wrong: sort and report from the index field.
+  - Careful: read each item at its own record, and use the index only to find it. A row's date is when the file was written, never when the thing it is about happened.
+- **rows-of-rules-read-as-one-defect**
+  - Situation: a mechanical check prints one row per rule, and an item written before the rule set fails many rows at once.
+  - Wrong: size the repair from the row count, and treat each row as a defect of its own.
+  - Careful: sort the rows by what each rule is for. A rule that no item of a class can meet is a question about the rule.
+- **measurement-before-the-ruling**
+  - Situation: a dispatch carries a measurement taken hours earlier, and the ruling it serves would order a write on it.
+  - Wrong: rule on the number as carried.
+  - Careful: re-measure, name the reading the ruling used, and say what the earlier one no longer describes. A field that records a past read is a claim about that read, never about the body beside it. A present-state claim about a forge is probed in the run that sends it.
+- **name-held-by-another-front**
+  - Situation: a tool refuses an option as invalid. A second tool of the same family publishes that option and forwards it.
+  - Wrong: report the operation as missing, and file it as a gap.
+  - Careful: read the option's owner from the front whose own help lists it, and search the family that publishes such a name. A roster entry says the capability exists somewhere, never that the front you are reading holds it.
+- **reuse-claimed-from-one-side**
+  - Situation: two files read the same setting names, and a review says one pair of credentials serves both.
+  - Wrong: read a shared setting name as a shared account.
+  - Careful: read the mechanism each side resolves, and what creates the account behind it. A pair imported into new names describes a second account that nothing creates.
+- **copied-tree-as-the-input**
+  - Situation: a test rig reads a copied tree, and the base run is not green before a change is tried.
+  - Wrong: count the change's red arms against that rig.
+  - Careful: make the base green on the copy first, then count. A rig that reads outside its own folder answers about the tree it was given.
+- **rig-guards-one-of-two-inputs**
+  - Situation: a test rig needs two inputs, and its own script guards one of them. The other is missing, and the run shows one red arm.
+  - Wrong: read the one red arm as the subject failing.
+  - Careful: read what the rig requires before its first test, and supply both. A rig short of an input answers about its own setup.
+- **control-measured-in-another-pass**
+  - Situation: a task's premise is that no page links two others, taken from an earlier report. The page's own history carries both links from an earlier version on.
+  - Wrong: act on the old control, and re-save pages that already pass.
+  - Careful: measure the control in the same pass as the test. A control from a plan or an earlier report is a claim about that moment.
+- **check-that-cannot-fail**
+  - Situation: a comparison's expected and actual values come from the same stand-in server. A red reading is taken through a harness that never reached its subject.
+  - Wrong: report the red as the subject's, or the green as a working comparison.
+  - Careful: make the arm fail before trusting it. A red from a harness that never reached its subject is the harness's until the harness is shown able to fail.
+- **mixed-tree-proves-the-arm**
+  - Situation: one component writes a line and another normalises it away. The change and the base each carry their own half of the pair.
+  - Wrong: accept the change's own run as proof, since its arms pass.
+  - Careful: build three trees, the base, the change, and the mixed pair, and show the normalising arm fail on the mixed one.
+- **tree-behind-its-forge**
+  - Situation: a decision turns on a file that stands in a shared checkout and on its forge.
+  - Wrong: measure one copy and report it as the store's state.
+  - Careful: name the copy each measurement was read from, and measure the other before the work starts. A tree nine commits behind answers the opposite rule.
+- **heading-carries-no-measurement**
+  - Situation: a document's section heading states a count or a version, and the call that rewrites a section takes the heading as its key.
+  - Wrong: write the measurement into the heading.
+  - Careful: head the section with what it is about. Put the measurement in its first body line, where the same call can replace it.
+- **scope-is-part-of-the-instrument**
+  - Situation: a token is minted for one repository, or for `write:repository` alone, and a call asks it for the account it acts as.
+  - Wrong: read the refusal as the account being absent, or read a commit's author field as the acting account.
+  - Careful: read the acting account from the store itself. A token's scope is part of the instrument that answers.
+- **rows-read-one-by-one-miss-a-clash**
+  - Situation: a list is read by path, one row at a time, and a new row lands a name an existing row already provides.
+  - Wrong: diff each row against the new one, and find no clash.
+  - Careful: read the names the existing rows land, collect them, then compare the new row's own name against that set.
+- **provider-name-not-the-folder-name**
+  - Situation: a folder provides a symbol, and the folder that carries the provider does not carry the package name.
+  - Wrong: match folder names to package names, and report the symbol unprovided.
+  - Careful: read the provider from the declaration the project makes, never from its folder's name.
+- **versions-read-before-the-family-writes**
+  - Situation: a family of pages from one record each names the version its own save creates, and the record takes one more edit.
+  - Wrong: write the pages, correct the record, and rewrite the pages.
+  - Careful: take the source's last edit first, then read the version each page will stand at, then write once.
+- **correction-found-by-its-subjects-names**
+  - Situation: a correction is ruled from a line list in a design document, over a document thousands of lines long.
+  - Wrong: search the ruling's own words, correct the hits, and call it done.
+  - Careful: search again for the changed thing's own nouns with every verb of change. Search a third time for headings and cross-references to the retired wording.
+- **package-check-reads-outside-its-folder**
+  - Situation: a package's own check reads sibling paths at a fixed relative depth. It is run from a clone of the package alone.
+  - Wrong: read its failure as the package's, and its pass as a proof of the package.
+  - Careful: build the relative layout the check expects in scratch first, then run it. Read the check's own paths before its verdict.
+- **parse-and-render-are-two-questions**
+  - Situation: a front-end library's behaviour is recorded as unmeasurable, because no browser is installed and the harness refuses the paths holding one.
+  - Wrong: close the question as unrun for want of a browser.
+  - Careful: name which half is asked. What the code computes usually runs under a bare script engine with a shim, and what the screen shows needs a browser. Say which half the answer covers.
+- **exception-set-closed-at-a-count**
+  - Situation: a comparison's exception set is written down as four forms plus "five entity forms". Eleven subjects are compared against it, and the eleventh fails on two further forms.
+  - Wrong: read the written set as settled, because a number was given for it.
+  - Careful: count the exception over the whole population, and write each form beside the subject it appears on. Where one subject fails, re-measure the set first.
+- **mark-taken-against-a-moved-list**
+  - Situation: two runs of one member are live at once, and each reads the same inbox. Both scans list the same arrivals, and the later run begins marking from its scan.
+  - Wrong: mark every item the scan listed, and read each refusal as a fault to repair.
+  - Careful: read the list once more before the batch, mark only what is still incoming, and read a "processed already" answer as another run's work.
+- **two-starters-on-one-item**
+  - Situation: an item stands pending, and the schedule starts its own run on it. A duty's scan, taken before that start, lists the item as unstarted.
+  - Wrong: move the item to running and start a second run on it.
+  - Careful: read the item's decisions and its live run before any move. The schedule is a second starter, and the scan cannot tell the two apart.
+- **count-reported-over-an-outcome**
+  - Situation: a drain loop wraps every call, counts the successes, and prints both the failures and a summary count.
+  - Wrong: read the summary line, take the loop for a successful run, and go on.
+  - Careful: read the failures, and read the store's own row count before and after. A count of successes is not the outcome, and the store is the measure.
+- **later-writer-wins**
+  - Situation: one payload writes one host-level value in two fragments. The second sets it back to its old value. Both report success, and the deploy reads green.
+  - Wrong: trust the fragment that appears to set the value, or read the value from the running process alone.
+  - Careful: search the whole payload for every other writer of that file, and read the value in the host-level file itself. Name which reading was already right before the change.
+- **a-removal-filter-across-a-split-stream**
+  - Situation: a read writes a one-line header to stderr and the body to stdout, first line included. A capture joins the two streams into one file, then strips the first line of that file.
+  - Wrong: read the stripped body as the read's body.
+  - Careful: capture stdout alone, take the header from stderr, and remove nothing.
+- **refusal-blamed-on-the-tool**
+  - Situation: a tool refuses a call, and another document says that tool should have allowed it.
+  - Wrong: name the tool as the faulty side, and file the fault against it.
+  - Careful: read the refusing tool's own contract for the gate it describes, measure both sides, and file against the sentence that named the tool wrongly.

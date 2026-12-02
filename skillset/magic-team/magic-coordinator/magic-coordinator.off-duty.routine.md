@@ -105,7 +105,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 
 ## Tooling operations
 
-- `--idle-wait [--wait-timeout <seconds>]` (`ThisSession`)
+- `ThisSession`, operation `idle-wait`, with `checklist_pending_count`
 - `ThisSession`, operation `post` (`message`, `address_to <team-member>`): one line into this session's own thread.
 - `--override-flag [--no] <flag> [<ttl>] [--days <n>]` (`DistroAgentsDispatcher`)
 - `--answer-escalation <request-id> <verdict> [text]` (`DistroAgentsQuestions`)
@@ -115,7 +115,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--move-to-blocked <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
 - `--move-to-parked <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
 - `--move-to-processed <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
-- `--upsert-inbox-note <team-member> <item-filename> [--include-processed] [--from-file <path>|--edit-patch-from-stdin]` (`DistroAgentsItems`)
+- `--upsert-inbox-note [--team-member <member>] <item-filename> [--from-member <member>] [--include-processed] [--edit-patch-from-stdin|--from-file <path>|--upsert-from-slots]` (`DistroAgentsItems`)
 - `SendMessage` (`to`, `address_to`, `message`): one message to any target.
 
 ## Gaps

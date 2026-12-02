@@ -36,13 +36,14 @@
 ##      after an ordinary idle arrival. The model's own Wait tool keeps its floor rewind on the same arrival
 ##  15. an open item of a work duty's list never holds its rewind once the duty declares it: a duty that holds a checkpoint and calls its idle wait
 ##      with the count of its pending items (checklist_pending_count, as a handback declares it), and has written its state note in the cycle, is
-##      returned to the checkpoint at once, with no wait made, and the next input carries the open items. With no count, a wrong count, or no state
-##      note written, the items come back into the conversation, with one sentence that says what to do. The same list unchanged at the next idle wait
+##      returned to the checkpoint at once, with no wait made, and the next input carries the open items. With no count, a wrong count, no state
+##      note written, or an item in progress (work in hand), the items come back into the conversation, with one sentence that says what to do. The same list unchanged at the next idle wait
 ##      is returned as it was, with no second rewind. A list that changed is rewound again. Controls: a session that is no duty, a duty whose only
 ##      open item is the list's own wait item or one due later
 ##  16. the harness says once, on a tool result, when a duty's cycle has filled its context half-way: when the last round's prompt has grown to the
 ##      midpoint between the cycle's first round's prompt and the restart threshold. Once a cycle, again after a rewind. A session that is no duty is
 ##      told nothing, nor is a run whose provider reports no prompt sizes
+##  17. a duty returned on a message takes the scan its routine declares again, so its scan file is the scan of this cycle (AgentsHarnessScanFill)
 ## Offline by construction: no socket, no credential; a call to anything but the model is refused and logged.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -373,7 +374,7 @@ echo "-- 12. the dispatch of a duty holds no scan text, so no rewound request ho
 rigScanFile="$rigTmp/scan-of-start.md"
 printf '# Work duty input scan\n\nRIG-SCAN-OF-START-ONE the scan taken when the duty first started\nRIG-SCAN-OF-START-TWO and its second line\n' > "$rigScanFile"
 rigTaskExtra="$( ( export MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" ; unset MDAT_SPAWN_SANDBOX_ROOT ; . "$rigHere/schedule/AgentsTools.WorkDutyDispatch.include" ; AgentsToolsWorkDutyDispatchVariables rig-spawn rig-spawn '2026-10-26 14:00 UTC' "$rigScanFile" rig-a ) )"
-rigFixedLine="scan-result: $rigScanFile -- the current scan of this duty, kept current by the tooling: read its first two hundred lines with Read, once at the start of each cycle"
+rigFixedLine="scan-result: $rigScanFile -- the current scan of this duty. The tooling brings this file current at the start of every cycle, and says in the return text when it could not. The first line of the file says when it was taken. The input of a cycle carries the scan, whole up to 300000 bytes, or says why not. The file holds the same report, for reading on from the line the input names"
 rigScene scan-init rigduty
 rigToolStream "$rigDir/res.1" Bash "$( rigOpText 'DISPATCH-O$(printf N)E' --executor-checkpoint-rewind armed --from-stdin )"
 rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
@@ -645,6 +646,21 @@ rigAssert "15.7 four requests"                                                  
 rigAssert "15.7 with no state note written the conversation is kept, the items are in it, and the sentence says what to do first" "$( rigCount "$rigDir/req.2" 'toolu_RIG0' ):$( rigCount "$rigDir/req.2" '- [ ] RIG-OPEN-ONE' ):$( rigCount "$rigDir/req.2" "$rigStateSentence" ):$( rigCount "$rigDir/req.2" "$rigOpenIntro" )" 2:1:1:0
 rigAssert "15.7 with the state note written the same call ends the cycle: the conversation is returned, once"  "$( rigCount "$rigDir/err" 'to snapshot armed' ):$( rigCount "$rigDir/req.3" "$rigOpenIntro" ):$( rigCount "$rigDir/req.3" 'toolu_RIG' ):$( rigCount "$rigDir/req.3" "$rigStateSentence" )" 1:1:0:0
 
+echo "-- 15.8 an item in progress is work in hand: no rewind, even with the count declared and the state written, and the sentence says to finish or close it --"
+rigScene list-progress work-duty
+rigLockRecords
+rigDutyScripts
+rigStateScript
+rigListSet '- [~] RIG-WORK-ONE'
+rigProgressSentence='Finish or close the item you have in progress, then call your idle wait again.'
+rigToolStream "$rigDir/res.1" Bash "$( rigListJson state-written.sh )" Bash "$( rigOp --idle-wait --checklist-pending-count 0 )"
+rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+rigDiag
+rigAssert "15.8 three requests, and the run ends normally"                                                "$rigRunStatus:$( cat "$rigDir/round" )" 0:3
+rigAssert "15.8 the conversation is kept, nothing is returned, and the model is not told to go on with an empty list" "$( rigCount "$rigDir/req.2" 'toolu_RIG0' ):$( rigCount "$rigDir/req.2" "$rigOpenIntro" ):$( rigCount "$rigDir/req.2" 'go on with these open items' ):$( rigCount "$rigDir/err" 'to snapshot' )" 2:0:0:0
+rigAssert "15.8 the sentence says to finish or close the item in progress and call the idle wait again, once"   "$( rigCount "$rigDir/req.2" "$rigProgressSentence" )" 1
+
 echo "-- 15.4 control: a session that is no duty is answered as it was --"
 rigScene list-noduty rigduty
 rigListSet '- [ ] RIG-OPEN-ONE'
@@ -745,6 +761,40 @@ rigTextStream "$rigDir/res.8" RIG-DONE ; rigRun
 rigDiag
 rigAssert "16.9 eight requests with no reported prompt size, and none holds the line"                      "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/req.8" "$rigLongText" )" 0:8:0
 rigContextTokens="" rigPromptTokens=""
+
+echo "-- 17. a duty returned on a message takes its declared scan again, in the harness's own process --"
+## The scene is given the report of the scan as in 9, and the run's file of the start is made old. A message of the floor is the arrival, so no scan report came with it.
+## The routine of this scene declares the scan, as the one of 13 does: the list scenes above leave the routine with none declared.
+rigRoutine work-duty grooming
+rigScene duty-refresh work-duty
+rigSeedScene
+rigDutyScripts
+mkdir -p "$rigSandbox/input/$rigSpawn"
+printf 'RIG-SCAN-OF-START-REFRESH the scan taken when the duty first started\n' > "$rigSandbox/input/$rigSpawn/input-scan.md"
+chmod -R a-w "$rigSandbox/input/$rigSpawn"
+( rigTries=0 ; until [ -s "$rigStore/session.chat.pointers" ] || [ "$rigTries" -ge 120 ] ; do sleep 1 ; rigTries=$(( rigTries + 1 )) ; done ; sleep 2 ; cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.include"
+	printf "RIG-WATCHED-REFRESH for rig-a" | AgentsToolsSessionChatAppend "$1" magic-coordinator rig-a "$( date +%s ).000100" local slack > /dev/null
+	AgentsToolsWakeTouch rig-a magic-coordinator' rig-post "$rigSpawn" ) &
+rigLater=$!
+rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait --wait-timeout 30 )"
+rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+wait "$rigLater" 2> /dev/null
+rigDiag
+rigAssert "the message is the arrival: the run returns to armed with it, once"                          "$rigRunStatus:$( cat "$rigDir/round" ):$( rigCount "$rigDir/req.2" 'RIG-WATCHED-REFRESH' ):$( rigIn "$( cat "$rigDir/req.2" )" 'returned to its checkpoint armed' )" 0:3:1:yes
+rigAssert "the run's scan file holds the scan taken for the return, and no longer the scan of the start"  "$( LC_ALL=C grep -c -F "$rigArrival" "$rigSandbox/input/$rigSpawn/input-scan.md" ):$( LC_ALL=C grep -c -F 'RIG-SCAN-OF-START-REFRESH' "$rigSandbox/input/$rigSpawn/input-scan.md" )" 1:0
+rigAssert "the text names that file, and says it was taken for this cycle"                               "$( rigCount "$rigDir/req.2" "Your scan file, $rigSandbox/input/$rigSpawn/input-scan.md, was taken just now for this cycle" )" 1
+rigAssert "the harness says the scan was taken for the return, and nothing but the model was called"       "$( rigCount "$rigDir/err" 'scan grooming taken for this return' ):$( rigOther )" 1:0
+rigAssert "the input of the return ends with the scan's heading and its first lines, once"                 "$( rigCount "$rigDir/req.2" '## Your scan file' ):$( rigCount "$rigDir/req.2" "$rigArrival" )" 1:1
+## The first round after the return, as the request holds it: what is before the arrival is the cached prefix, byte for byte the first request's, and what is after it is new.
+rigTotal="$( wc -c < "$rigDir/req.2" | tr -d ' ' )"
+rigPrefix="$( LC_ALL=C grep -b -o -F -- 'Your --idle-wait returned' "$rigDir/req.2" | head -1 | cut -d : -f 1 )"
+rigScanAt="$( LC_ALL=C grep -b -o -F -- '## Your scan file' "$rigDir/req.2" | head -1 | cut -d : -f 1 )"
+printf '  measured: the request after the return is %s bytes. Cached prefix %s bytes (about %s tokens), new input %s bytes, of which the scan block is %s bytes (about %s tokens)\n' "$rigTotal" "$rigPrefix" "$(( rigPrefix / 4 ))" "$(( rigTotal - rigPrefix ))" "$(( rigTotal - rigScanAt ))" "$(( ( rigTotal - rigScanAt ) / 4 ))"
+printf '  measured: prefix share of the request: %s%% with the scan block, %s%% without it (the request as it was before this change)\n' "$(( rigPrefix * 100 / rigTotal ))" "$(( rigPrefix * 100 / rigScanAt ))"
+chmod -R u+rwx "$rigSandbox" 2> /dev/null
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS IDLE WAIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

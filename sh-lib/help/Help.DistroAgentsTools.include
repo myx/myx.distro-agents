@@ -394,7 +394,8 @@ echo "📘 syntax: DistroAgentsQuestions.fn.sh --amend-pending-reply [--team-mem
 echo "📘 syntax: DistroAgentsQuestions.fn.sh --reconcile-answered-status [--team-member <team-member>] [--apply]" >&2
 echo "📘 syntax: DistroAgentsQuestions.fn.sh --record-decision [--team-member <team-member>] <item-filename> --kind <clarification|resolved|dismissed> --text <one line> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker]" >&2
 echo "📘 syntax: DistroAgentsItems.fn.sh --request-review [--team-member <team-member>] <item-filename> --reason <text>" >&2
-echo "📘 syntax: DistroAgentsItems.fn.sh --accept-review [--team-member <team-member>] <item-filename> [--summary <text>]" >&2
+echo "📘 syntax: DistroAgentsItems.fn.sh --accept-review [--team-member <team-member>] <item-filename> --claim-checked <text> [--claim-checked <text>]... [--summary <text>]" >&2
+echo "📘 syntax: DistroAgentsItems.fn.sh --close-review [--team-member <team-member>] <item-filename> --reason <text>" >&2
 echo "📘 syntax: DistroAgentsItems.fn.sh --return-review [--team-member <team-member>] <item-filename> (--message <text>|--from-stdin)" >&2
 echo "📘 syntax: DistroAgentsItems.fn.sh --reject-review [--team-member <team-member>] <item-filename> (--message <text>|--from-stdin)" >&2
 echo "📘 syntax: DistroAgentsItems.fn.sh --follow-up-review [--team-member <team-member>] <item-filename> <new-item-name> --from-stdin" >&2

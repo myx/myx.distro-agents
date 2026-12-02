@@ -8,8 +8,10 @@ blkInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDep
 [ -f "$blkInclude" ] || { echo "⛔ ERROR: the dependencies include is not at the origin: $blkInclude" >&2 ; exit 1 ; }
 blkTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsBoardDispatchBlockedByCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$blkTmp" 2> /dev/null || :' EXIT
-mkdir -p "$blkTmp/board/blocked"
-printf -- '---\ntype: task\nowner: magic-devops\n---\n' > "$blkTmp/board/blocked/task-alpha.md"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigOwnerWs="$blkTmp" rigOwnerData="$blkTmp"
+rigOwnerBoardReady || exit 1
+printf -- '---\ntype: task\nowner: magic-devops\ndocument-contract: board-item.task\ndate: 2026-12-01 12:00 +0000\n---\n\n# Task: the blocker\n' | rigOwnerBoardPut blocked task-alpha.md || exit 1
 blkPasses=0 blkFails=0
 blkAssert(){ ## what, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; blkPasses=$(( blkPasses + 1 ))

@@ -70,7 +70,7 @@ printf '%s\n' "$rigTmp/tr-$rigSpawn.log" > "$rigWs/.local/agents/sessions/$rigSp
 python3 -I -B -c 'import time; time.sleep(600)' -- --session-id "$rigSpawn" > /dev/null 2>&1 &
 rigPids="$rigPids $!" ; disown "$!" 2> /dev/null || :
 sleep 2
-rigRun "$rigTmp/acc" bash "$rigFn" --accept-review --team-member magic-coordinator dispatch-20261101T2300Z-acc --summary "good work"
+rigRun "$rigTmp/acc" bash "$rigFn" --accept-review --team-member magic-coordinator dispatch-20261101T2300Z-acc --summary "good work" --claim-checked "rig: the item was read"
 rigAssert "the accept succeeds"                    "$( cat "$rigTmp/acc.rc" )" 0
 rigAssert "the item is processed"                  "$( [ -f "$rigData/board/processed/dispatch-20261101T2300Z-acc.md" ] && printf processed || printf elsewhere )" processed
 rigAssert "the run's record is no longer started"  "$( rigStatus "$rigSpawned/$rigSpawn/$rigSpawn.spawn.md" )" "spawn-succeeded"
@@ -85,7 +85,7 @@ printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\ntracking-na
 	"$rigSpawn2" "$rigSpawn2" "$rigSpawn2" "$rigHost" > "$rigSpawned/$rigSpawn2/$rigSpawn2.spawn.md"
 printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\nspawn-id: %s\nreview-by: magic-coordinator\n---\n\n# rig dispatch\n\n## Decisions\n\n' \
 	"$rigSpawn2" | rigStoreItem "$rigData" board review dispatch-20261101T2301Z-acc.md
-rigRun "$rigTmp/acc2" bash "$rigFn" --accept-review --team-member magic-coordinator dispatch-20261101T2301Z-acc --summary "also good"
+rigRun "$rigTmp/acc2" bash "$rigFn" --accept-review --team-member magic-coordinator dispatch-20261101T2301Z-acc --summary "also good" --claim-checked "rig: the item was read"
 rigAssert "the accept of an ended run's item succeeds" "$( cat "$rigTmp/acc2.rc" )" 0
 rigAssert "its record keeps the status it had"         "$( rigStatus "$rigSpawned/$rigSpawn2/$rigSpawn2.spawn.md" )" "spawn-succeeded"
 rigAssert "and gains no second closing"                "$( LC_ALL=C grep -c -E 'dismissed: accept: the run it settles is ended' "$rigData/board/processed/dispatch-20261101T2301Z-acc.md" 2> /dev/null || : )" 0

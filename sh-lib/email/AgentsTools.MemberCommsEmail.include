@@ -319,7 +319,9 @@ case "$1" in
 						inReplyTo="$2"
 						shift 2
 					;;
+					## --from-stdin and --from-file end the subject, as the second -- does.
 					--from-stdin)
+						[ "$state" != "subject" ] || state="body"
 						if [ "$state" = "body" ] ; then
 							if [ "$bodyFromFile" = "true" ] ; then
 								echo "⛔ ERROR: $MDSC_CMD --email-send: --from-stdin given alongside --from-file -- use one or the other, not both" >&2
@@ -327,14 +329,11 @@ case "$1" in
 							fi
 							bodyFromStdin="true" ; shift
 						else
-							case "$state" in
-								recipients) recipients="$recipients $1" ;;
-								subject) subject="$subject $1" ;;
-							esac
-							shift
+							recipients="$recipients $1" ; shift
 						fi
 					;;
 					--from-file)
+						[ "$state" != "subject" ] || state="body"
 						if [ "$state" = "body" ] ; then
 							if [ "$bodyFromStdin" = "true" ] ; then
 								echo "⛔ ERROR: $MDSC_CMD --email-send: --from-file given alongside --from-stdin -- use one or the other, not both" >&2
@@ -356,11 +355,7 @@ case "$1" in
 							bodyFromFile="true"
 							shift 2
 						else
-							case "$state" in
-								recipients) recipients="$recipients $1" ;;
-								subject) subject="$subject $1" ;;
-							esac
-							shift
+							recipients="$recipients $1" ; shift
 						fi
 					;;
 					*)
@@ -405,6 +400,10 @@ case "$1" in
 			fi
 			if [ -z "$subject" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-send: <subject> missing" >&2
+				set +e ; return 1
+			fi
+			if [ -z "$bodyLines" ] ; then
+				echo "⛔ ERROR: $MDSC_CMD --email-send: the body is empty -- give it after the second --, with --from-stdin or --from-file" >&2
 				set +e ; return 1
 			fi
 			case "$format" in

@@ -13,8 +13,8 @@ Every setup has its own CLI services, presets and credentials. So this page name
 A work duty is one session of one member. It works in cycles.
 
 1. **The prefix.** Every cycle starts from the same text: the team's common text, the member's own text and the duty's routine. A model service keeps that text cached, so a cycle pays little for it.
-2. **The scan.** The routine names a scan in its `input-scan-def:` key. The tooling runs it, and its output is the cycle's task: the inbox items, the board, the handbacks, the open asks. The report stands in one file of the run's input folder. The opening names that file by its whole path, and the tooling keeps it current.
-3. **The work.** The cycle works a reasonable part of what the scan shows.
+2. **The scan.** The routine names a scan in its `input-scan-def:` key. The tooling runs it, and its output is the cycle's task: the inbox items, the board, the handbacks, the open asks. The report stands in one file of the run's input folder. The tooling takes the scan again at every return to the checkpoint and gives it inline after the cached prefix; the first cycle gets it the same way. A quiet keepalive return takes none.
+3. **The work.** The cycle drains whole tasks of what the scan shows. A reasonable amount is the floor of a cycle, never its ceiling.
 4. **The state.** Each result is written into the team's stored state: the board, an inbox, the vault, and the routine's own state note.
 5. **The wait.** The cycle ends at an idle wait. When something arrives, the session is rewound to its start, and the next cycle begins from the prefix and what arrived. A scan whose content did not change is no arrival: the time in its heading does not count.
 
@@ -50,7 +50,7 @@ The suite's tests run offline, through `sh-test/AgentsRunTests.sh`. The live cyc
 | The state is kept | the routine's state note holds this run's session and a line for each cycle |
 | The cycle reached its wait | the idle-wait lines of the run's log |
 | The prefix was cached | the prompt tokens and the cached tokens of each round, and of the first round after a rewind |
-| The cost of a cycle | the count of rounds from the start to the wait |
+| The cost of a cycle | what it adds to its context after the cached prefix, with the tasks it finished; the rounds to its first act and to its wait are read beside it |
 | The answer is right | a person reads it |
 
 ## What makes two runs comparable
@@ -90,7 +90,7 @@ Four things changed in the tooling and went live together:
 
 - The opening of a duty holds no scan text. It names the scan file, and the idle wait's scan source keeps that file current.
 - The time in the scan's heading is left out of the sum a report is compared by. Before, the same report taken seven minutes later counted as a change, and woke a waiting duty.
-- A duty that starts again in place on new tooling code keeps its start task apart from the arrival that caused the restart.
+- A duty that starts again in place on new tooling code keeps its start task apart from the arrival that caused the restart. A dismissed duty is not started again in place.
 - The call lists of the coordinator's duty routine name no tool the harness lacks.
 
 Two runs were taken on the live tree after it, each with the second inquiry. The machine's load average was above 100 during both, far above any run before, so their rounds do not compare with the rounds above.
@@ -383,9 +383,9 @@ One whole day of a real coordinator's duty was read from its own log and transcr
 - Most file reads were of the duty's own kept tool results. A result over 4096 bytes is cut to a preview of about 1 KB and kept whole in a file. Most cuts were followed by a read of the rest, a whole round each, and most cut results were under 16 KB.
 - A steady share of the rounds held a refused call. The commonest refusals did not say what was wrong with that call: a batch refused for the shape of its list, a batch that named an operation group as a tool, a shell call refused for the folder `.`, and a failed send whose cause stands on a later line.
 
-Live, the first two, and in build, the third:
+Live, all three:
 
-- A duty ends its cycle by declaring the count of the list items it leaves open, after writing its state. A count that matches the list returns the conversation to its checkpoint at once, and the open items are the next cycle's input. A missing or wrong count gives the items back as before. A list unchanged since such a return is not rewound for again.
+- A duty ends its cycle by declaring the count of the list items it leaves open, after writing its state. A count that matches the list returns the conversation to its checkpoint at once, and the open items are the next cycle's input. A missing or wrong count gives the items back as before. A list unchanged since such a return is not rewound for again. A list that holds an item in progress is not rewound for: the duty is told to finish or close it.
 - The harness says once in a cycle when its context is filling: its prompt has grown half-way from its first round's size to the size at which the run is restarted. It counts no rounds, since a cycle is measured by its context and its tasks.
 - Every cycle gets its whole scan inline after the cached prefix, the first cycle too, since the scan is part of the dispatch. Each return text says what happened, what state the duty is in and its next act. A quiet keepalive return carries no scan.
 
@@ -404,7 +404,16 @@ A busy seed for the rig holds eight inquiries and nine blocked items whose condi
 | Inquiries answered in the asker's inbox | 8 of 8 | 8 of 8 |
 | Blocked items moved | 9 of 9 | 9 of 9 |
 
-The same seed is run again once the lanes are applied.
+After those changes, on `qwen3.8-27b-nvfp4`, one run each on 2026-12-02, the machine loaded unevenly:
+
+| Measure | before the inline scan | with the inline scan |
+|---|---|---|
+| Rounds to the first idle wait | 38 | 10 |
+| Rounds in all | 52 | 27 |
+| Prompt tokens | 6.6 million | 3.1 million |
+| Inquiries answered, items moved | 8 of 8, 9 of 9 | 8 of 8, 9 of 9 |
+
+On `deepseek-flash`, one run at each effort, the three started together: low 15 rounds to the first idle wait, normal 19, high 30, all delivered. High cost half as much again as the others.
 
 ## Not built
 

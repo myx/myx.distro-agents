@@ -561,11 +561,12 @@ rigToolCall SendMessage '{"to":"magic-team","address_to":"URIGSOME1","message":"
 rigAssert "SendMessage ends with a NEXT: line that says only to call Wait"  "$( rigLastLine "$rigToolDir/first.out" )" "NEXT: call Wait"
 ## A member's magic-team post that is not told to the channel goes to its session's thread (InternOpCommsSlackSend.include, the
 ## owner's design), here MDAT_SESSION_THREAD's 1700000002.000202; the record keeps it as it went, in that thread, with its addressee.
-rigAssert "the record of the run's own posts has the post, with its addressee" "$( rigRecordOf 1 )" "CRIG00001:1700000002.000202 1700000001.000101 URIGSOME1 - - 0 - 0"
+## Each line ends with the identity the send reports it posted under (AgentsHarnessOwnPostRecord): the rig's sends are the bot's.
+rigAssert "the record of the run's own posts has the post, with its addressee and its identity" "$( rigRecordOf 1 )" "CRIG00001:1700000002.000202 1700000001.000101 URIGSOME1 - - 0 - 0 bot"
 rigToolCall SendMessage '{"to":"CRIG00001:1700000001.000101","address_to":"URIGSOME2","message":"m"}' second
 rigAssert "a reply in a thread: the same line"                               "$( rigLastLine "$rigToolDir/second.out" )" "NEXT: call Wait"
-rigAssert "the latest post is the first line, as its first two words always were" "$( rigRecordOf 1 )" "CRIG00001:1700000001.000101 1700000001.000102 URIGSOME2 - - 0 - 0"
-rigAssert "the earlier post is kept under it"                                "$( rigRecordOf 2 )" "CRIG00001:1700000002.000202 1700000001.000101 URIGSOME1 - - 0 - 0"
+rigAssert "the latest post is the first line, as its first two words always were" "$( rigRecordOf 1 )" "CRIG00001:1700000001.000101 1700000001.000102 URIGSOME2 - - 0 - 0 bot"
+rigAssert "the earlier post is kept under it"                                "$( rigRecordOf 2 )" "CRIG00001:1700000002.000202 1700000001.000101 URIGSOME1 - - 0 - 0 bot"
 rigToolStart ask
 rigToolCall AskQuestion '{"to":"magic-team","address_to":"URIGSOME1","question":"May the rig go on?","wait":false}' ask
 rigAssert "a tool that asks ends with a NEXT: line that says only to call Wait" "$( rigLastLine "$rigToolDir/ask.out" )" "NEXT: call Wait"

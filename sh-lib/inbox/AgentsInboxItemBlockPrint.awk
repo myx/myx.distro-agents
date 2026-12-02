@@ -172,12 +172,12 @@ FNR == 1 {
 
 	if ( lineMode ) {
 		lineFrom = "-" ; lineDate = "-" ; lineFirst = "-" ;
-		for ( i = fmFrom ; i <= fmTo ; i++ ) {
-			if ( L[i] ~ /^from: / ) { lineFrom = substr( L[i], 7 ) ; }
-			else if ( L[i] ~ /^date: / ) { lineDate = substr( L[i], 7 ) ; }
+		for ( lineAt = fmFrom ; lineAt <= fmTo ; lineAt++ ) {
+			if ( L[lineAt] ~ /^from: / ) { lineFrom = substr( L[lineAt], 7 ) ; }
+			else if ( L[lineAt] ~ /^date: / ) { lineDate = substr( L[lineAt], 7 ) ; }
 		}
-		for ( i = bodyFrom ; i <= bodyTo ; i++ ) {
-			if ( L[i] ~ /[^ \t]/ ) { lineFirst = L[i] ; break ; }
+		for ( lineAt = bodyFrom ; lineAt <= bodyTo ; lineAt++ ) {
+			if ( L[lineAt] ~ /[^ \t]/ ) { lineFirst = L[lineAt] ; break ; }
 		}
 		if ( length( lineFirst ) > lineCap ) { lineFirst = substr( lineFirst, 1, lineCap ) ; sub( /[\300-\377][\200-\277]*$/, "", lineFirst ) ; }
 		printf "- inbox/%s | from %s | %s | %s\n", name, lineFrom, lineDate, lineFirst ;

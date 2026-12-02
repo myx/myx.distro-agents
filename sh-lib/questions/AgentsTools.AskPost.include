@@ -167,6 +167,16 @@ ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal
 		return 0
 	}
 
+	## Whether anybody but its asking accounts took part in the posts of a question: a reply after it, or a reaction on it or on a
+	## later post (AgentsAskPostUntouched.awk). Its own emoji, updates and reminders are its asking accounts' and never count.
+	## Prints UNTOUCHED, ENGAGED or UNREAD on its first line, and after UNTOUCHED the ts of each post the asking accounts made after it.
+	AgentsToolsAskPostUntouched(){ ## member, channel, thread ts, question ts, identity (bot|member), asking accounts
+		[ -n "${6// /}" ] || { printf 'UNREAD\n' ; return 0 ; }
+		"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --slack-read --team-member "$1" "$2:$3" --thread $( [ "$5" != "bot" ] || printf -- '--identity-bot' ) 2> /dev/null \
+			| LC_ALL=C grep '^{' | head -1 \
+			| LC_ALL=C awk -v fromTs="$4" -v asked=" $6 " -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAskPostUntouched.awk"
+	}
+
 	## A post that no longer takes an answer: the tooling's own answer emoji are taken off it, but for the chosen option's
 	## where it closes on a verdict (AgentsEscalationVerdict.awk, MDAT_VERDICT_CHOSEN): those stay, so the answer still shows,
 	## it gets one mark (a heading under `# Marks` of its template; none where no mark is named:

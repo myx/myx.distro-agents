@@ -33,7 +33,7 @@ The body of `# Maintainer Notes` in `human-owner.armed.md`. Read it when that fi
 - `human-owner.basic.md` — the unconditionally loaded statement of the impersonation rule.
 - `magic-coordinator/TEAM-ORGANIZATION-VISION.md`, "When the human-owner is actually needed" — the authority model.
 - `magic-team/magic-team.armed.md`, "Anything needing the human-owner to act reaches him on his own direct channel" — the rule this procedure carries out.
-- `myx.distro-agents/sh-lib/templates/*.post.format.md` — the ask templates of the `ConfirmReadback`, `EscalateDecision`, `RequestPermission` and `ProposeApprove` kinds.
+- The ask tools' own descriptions — the `ConfirmReadback`, `EscalateDecision`, `RequestPermission` and `ProposeApprove` kinds. The tooling fills each post from its own template.
 
 ### Conventions
 

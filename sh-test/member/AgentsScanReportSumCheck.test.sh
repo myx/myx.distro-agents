@@ -95,7 +95,7 @@ rigDuty(){ ## out file, the note's state, a line of the note's body, the inquiry
 rigNone(){ ## section name, the kind it matches, the count of items scanned -- the line of a section that lists nothing
 	printf '**NOTE:** no new %s -- scanned %s items, 0 matched %s-* in inboxes/magic-coordinator/ (excluding processed)' "$1" "$3" "$2"
 }
-rigHandle='inbox items: handle each item, then trash it with --trash-inbox-item, or --mark-inbox-processed where the record must stay, or keep it with a stated reason.'
+rigHandle='inbox items: handle each item, then trash it with --trash-inbox-item, or --mark-inbox-processed where the record must stay. An item that is no inquiry may stay with a stated reason. An inquiry never stays: it leaves the inbox answered with --answer-inbox-inquiry, placed on a board item that names it, marked with its reason where it is routed on, or trashed.'
 rigLine(){ ## file name -- the line of one listed item, with the line every listing ends on
 	printf -- '- inbox/%s | from magic-librarian | 2026-10-26 13:00 +0200 | # Rig item\n\n%s' "$1" "$rigHandle"
 }

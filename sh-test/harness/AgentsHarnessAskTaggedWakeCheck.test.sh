@@ -152,7 +152,7 @@ rigAsk(){ ## guard seconds, arrival delay, arrival text, marker state
 	rigKilled="no"
 	askStarted="$( date +%s )"
 	set -m
-	( cd "$rigScenarioDir/ws" && printf '%s' "{\"to\":\"human-owner\",\"question\":\"Rig: which check first?\",\"select\":\"one\",\"options\":\"alpha -- one\\nbeta -- two\"}" | \
+	( cd "$rigScenarioDir/ws" && printf '%s' "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Rig: which check first?\",\"select\":\"one\",\"options\":\"alpha -- one\\nbeta -- two\"}" | \
 		env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SESSION_THREAD -u MDAT_SESSION_ID \
 		MMDAPP="$rigScenarioDir/ws" MDAT_DATA_ROOT="$rigScenarioDir/data" RIG_SCENARIO="$rigScenarioDir/slack" \
 		MDAT_SESSION_ID="$rigSession" MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SPAWN_AGENT="$rigAsker" \

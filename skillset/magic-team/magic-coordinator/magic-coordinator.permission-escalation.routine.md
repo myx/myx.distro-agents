@@ -120,7 +120,7 @@ Used to check this file's own definitions against its own goals when it is updat
 ### Reference
 
 - `magic-team.work-duty.routine` — the coordinator's duty runs this routine at the permission asks of its scan.
-- `myx.distro-agents/sh-lib/templates/request-permission.post.format.md` — the `permission` kind and its verdicts.
+- The `RequestPermission` tool's own description — the `permission` kind and its verdicts. The tooling fills the post from its own template.
 
 ### Conventions
 

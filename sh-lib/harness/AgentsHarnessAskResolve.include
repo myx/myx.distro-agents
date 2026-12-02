@@ -297,7 +297,7 @@ AgentsHarnessWaitAskResolve(){ ## wait output file
 		## Which ask it is, in its own first words: a result may carry the answers to several.
 		AgentsToolsPendingRecordPathInto resolveRecord "$resolveId" || resolveRecord="$MMDAPP/.local/agents/pending/$resolveId.md"
 		printf 'ASKED: %s, %s: %s\n' "$( AgentsHarnessAskRecordField "$resolveId" kind )" "$( AgentsHarnessAskRecordField "$resolveId" asked-at )" \
-			"$( LC_ALL=C awk '$0 == "---" { dashes++ ; next ; } dashes >= 2 && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print substr( $0, 1, 200 ) ; exit ; }' "$resolveRecord" 2> /dev/null )"
+			"$( LC_ALL=C awk '$0 == "---" { dashes++ ; next ; } dashes >= 2 && aboutGroup { if ( $0 ~ /^[ \t]*$/ ) { aboutGroup = 0 ; } next ; } dashes >= 2 && $0 == "**📌 About**" { aboutGroup = 1 ; next ; } dashes >= 2 && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print substr( $0, 1, 200 ) ; exit ; }' "$resolveRecord" 2> /dev/null )"
 		## Withdrawn by its asker: nothing more to take, and it leaves the Wait set.
 		if [ "$resolveStatus" = "withdrawn" ] ; then
 			printf 'NOTE: pending reply %s is withdrawn, so nothing that arrives there is taken as an answer, and it leaves your Wait set.\n' "$resolveId"

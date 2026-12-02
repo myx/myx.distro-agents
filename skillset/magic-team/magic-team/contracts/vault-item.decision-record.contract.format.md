@@ -3,7 +3,7 @@ maintainers: magic-librarian, magic-coordinator, magic-architect, human-owner
 ---
 # vault-item.decision-record — frontmatter contract
 
-Normative contract: this file's own `# Contract` section, at its end. The document shape is the tooling's `sh-lib/templates/vault-item.decision-record.document.format.md`, and `--upsert-vault-decision-record` writes it. Read by the document validator, `--intern-doc-validate vault-item.decision-record <file>`.
+Normative contract: this file's own `# Contract` section, at its end. The document shape is the tooling's own form, and `--upsert-vault-decision-record` writes it. Read by the document validator, which the tooling runs.
 
 ## Contents
 

@@ -93,8 +93,9 @@ rigScene(){
 	rigSess="$rigWs/.local/agents/sessions/rig-live-$1"
 	mkdir -p "$rigSess/control" "$rigWs/.local/agents/spawned/trk" "$rigWs/.local/agents/comms" \
 		"$rigWs/.local/temp" "$rigWs/.local/.agents" "$rigDir/data"
-	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_USER_TOKEN=rig-user-token-RIG\nSESSION_CONTROL_TICK_SECONDS=1\n' > "$rigWs/.local/.agents/magic-team.agent.env"
+	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_USER_TOKEN=rig-user-token-RIG\nSESSION_CONTROL_TICK_SECONDS=1\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigWs/.local/.agents/keeper-rig.agent.env"
+	## The thread's root is the human-owner's (URIGOWNER, the setting above), so a reply in it is addressed to a person the team knows.
 	printf 'CRIGSES01:%s\n' "$rigRoot" > "$rigSess/session.thread"
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nowner: keeper-rig\nstatus: spawn-started\n---\n\n# s\n' \
 		"${rigSess##*/}" "${rigSess##*/}" "$( hostname -s 2> /dev/null )" > "$rigWs/.local/agents/spawned/trk/${rigSess##*/}.spawn.md"

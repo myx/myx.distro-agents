@@ -3,7 +3,7 @@
 
 ## AgentsHarnessAsk.include: the ask tools, pending replies and escalations. Sourced by AgentsUniversalHarness.sh, definitions only.
 
-type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
 
 ## The parts of the ask tools, one file per concern (AgentsHarnessAsk*.include). Loaded unconditionally: the
 ## harness stubs some of their functions to load this file, so a type test would find the stub and load nothing.
@@ -36,7 +36,7 @@ AgentsHarnessAskCall(){ ## the tool name as called
 			callEntryNo=$(( callEntryNo + 1 ))
 		done
 	fi
-	AgentsHarnessAsk "${harnessArgV_to}" "${harnessArgV_question}" "${harnessArgV_options}" "${harnessArgV_context}" "${harnessArgV_wait}" "${harnessArgV_timeout}" "${harnessArgV_wait_source}" "${harnessArgV_as_bot}" "${harnessArgV_address_to}" "$callKind" "${harnessArgV_understood}" "${harnessArgV_source}" "${harnessArgV_will_do}" "${harnessArgV_refusal_id}" "${harnessArgV_reason}" "${harnessArgV_task_ref}" "${harnessArgV_pending_id}" "${harnessArgV_readback}" "${harnessArgV_withdraw}" "${harnessArgV_select}" "${harnessArgV_revise}" "${harnessArgV_proposal}" "${harnessArgV_document}" "$callEntries" "${harnessArgV_escalate}"
+	AgentsHarnessAsk "${harnessArgV_to}" "${harnessArgV_question}" "${harnessArgV_options}" "${harnessArgV_context}" "${harnessArgV_wait}" "${harnessArgV_timeout}" "${harnessArgV_wait_source}" "${harnessArgV_as_bot}" "${harnessArgV_address_to}" "$callKind" "${harnessArgV_understood}" "${harnessArgV_source}" "${harnessArgV_will_do}" "${harnessArgV_refusal_id}" "${harnessArgV_reason}" "${harnessArgV_task_ref}" "${harnessArgV_pending_id}" "${harnessArgV_readback}" "${harnessArgV_withdraw}" "${harnessArgV_select}" "${harnessArgV_revise}" "${harnessArgV_proposal}" "${harnessArgV_document}" "$callEntries" "${harnessArgV_escalate}" "${harnessArgV_level}"
 }
 
 ## The four tools that ask, each its own name over the one ask function.
@@ -68,7 +68,7 @@ AgentsHarnessAsk(){
 	local toolKind="${10:-question}" toolUnderstood="${11}" toolFrom="${12}" toolWillDo="${13}" toolRefusalId="${14}" toolReason="${15}" toolTaskRef="${16}" toolPendingId="${17}"
 	## The readback of a decision is about the item the decision goes on (MDAT_ASK_DECISION_ITEM, set by --record-decision --with alone).
 	[ -z "${MDAT_ASK_DECISION_KIND:-}" ] || [ -n "$toolTaskRef" ] || toolTaskRef="${MDAT_ASK_DECISION_ITEM:-}"
-	local toolReadback="${18:-}" toolWithdraw="${19:-}" toolSelect="${20:-}" toolRevise="${21:-}" toolProposal="${22:-}" toolDocument="${23:-}" toolEntries="${24:-}" toolEscalate="${25:-}"
+	local toolReadback="${18:-}" toolWithdraw="${19:-}" toolSelect="${20:-}" toolRevise="${21:-}" toolProposal="${22:-}" toolDocument="${23:-}" toolEntries="${24:-}" toolEscalate="${25:-}" toolLevel="${26:-}"
 	local askBody askSent askWaitOut askFirst askOutcome askPendingId="" askSelectNote="" askPostName="" askRouteNote=""
 	## Free text is the form of a question with no select, so `text` names it too.
 	[ "$toolSelect" != "text" ] || toolSelect=""
@@ -100,9 +100,9 @@ AgentsHarnessAsk(){
 		## A closed record is retained, not deleted: it moves into pending/closed/
 		## (AgentsTools.InternOpPendingReply.include). Both are resolved here, so a closed one is
 		## told as closed rather than as a record this workspace never had -- and is not waited on.
-		## The questions store, where an authority ask (a contact's tier) is kept, is resolved too (AgentsToolsPendingRecordPath).
+		## The questions store, where an authority ask (a contact's tier) is kept, is resolved too (AgentsToolsPendingRecordPathInto).
 		if AgentsHarnessBareName "$toolPendingId" ; then
-			rewaitRecord="$( AgentsToolsPendingRecordPath "$toolPendingId" )" || rewaitRecord=""
+			AgentsToolsPendingRecordPathInto rewaitRecord "$toolPendingId" || :
 		fi
 		if [ -z "$rewaitRecord" ] || [ ! -f "$rewaitRecord" ] ; then
 			printf 'ERROR: %s: pending_id %s names no pending reply in this workspace, so there is nothing to wait on. Nothing was posted.\n' "$harnessAskName" "$toolPendingId" ; return 0
@@ -414,6 +414,22 @@ AgentsHarnessAsk(){
 				toolAsBot="true"
 			;;
 			esac
+	fi
+	## AN ASK TO THE HUMAN-OWNER NAMES ITS LEVEL (AgentsToolsAskLevelCheck). A proposal is always put to him, and a permission is its own
+	## level. For any other addressee the level is ignored. Refused before any lock is taken or anything is posted.
+	## A process whose own declarations (harnessToolsJson, or agentsWireToolsJson on the Anthropic wire) name this tool with no `level` field started
+	## before the field existed, and its model cannot pass one: its ask is posted as before, and a level it gave is ignored. Declarations that name
+	## no entry for the tool, or none at all (a served call), leave the gate on.
+	local askLevelOn="yes" askDeclJson="${harnessToolsJson:-${agentsWireToolsJson:-}}" askDeclKey="\"name\":\"$harnessAskName\"," askDeclNext='"name":"'
+	if [ -n "$askDeclJson" ] && [ "${askDeclJson#*"$askDeclKey"}" != "$askDeclJson" ] ; then
+		askDeclJson="${askDeclJson#*"$askDeclKey"}" ; askDeclJson="${askDeclJson%%"$askDeclNext"*}"
+		case "$askDeclJson" in *'"level":{'*) ;; *) askLevelOn="" ;; esac
+	fi
+	if [ -n "$askLevelOn" ] && { { [ -n "$askOwnerBot" ] && [ "$toolKind" != "permission" ] ; } || [ "$toolKind" = "proposal" ] ; } ; then
+		type AgentsToolsAskLevelCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
+		AgentsToolsAskLevelCheck "$harnessAskName" "$toolLevel" || return 0
+	else
+		toolLevel=""
 	fi
 	## A QUESTION IS SAID IN PLAIN WORDS, WHATEVER ITS ADDRESSEE: a file path, a file name with a
 	## line, a code token between backticks, an internal id and a bare uuid each name nothing to
@@ -777,7 +793,7 @@ AgentsHarnessAsk(){
 		[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
 		return 0
 	fi
-	[ -n "$askJoined" ] && askPendingId="$askJoined" || askPendingId="$( AgentsHarnessPendingReplyOpen "$toolTo" "${askRootBody:+$askRootBody$'\n\n'}$askBody" "$toolKind" "$toolAddressTo" "$askChannel" "$askTs" "$askThreadTs" "$askAddressees" "$askSelfIds" "$toolRefusalId" "$toolOptions" "$askTag" "$askKey" "$toolAsBot" "$toolTaskRef" "$toolReason" "$toolSelect" "$( AgentsHarnessAskFields )" "$askLiveTs" )"
+	[ -n "$askJoined" ] && askPendingId="$askJoined" || askPendingId="$( AgentsHarnessPendingReplyOpen "$toolTo" "${askRootBody:+$askRootBody$'\n\n'}$askBody" "$toolKind" "$toolAddressTo" "$askChannel" "$askTs" "$askThreadTs" "$askAddressees" "$askSelfIds" "$toolRefusalId" "$toolOptions" "$askTag" "$askKey" "$toolAsBot" "$toolTaskRef" "$toolReason" "$toolSelect" "$( AgentsHarnessAskFields )" "$askLiveTs" "$toolLevel" )"
 	[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
 	## The answer emoji are for a click, and only an addressee account other than the poster's clicks. An addressee that answers
 	## under the poster's own account answers in text, `Q<n>:`, and the reader never counts that account's reactions, so its

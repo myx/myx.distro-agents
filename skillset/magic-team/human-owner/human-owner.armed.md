@@ -58,7 +58,7 @@ Steps:
 1. **settle-who-asks**: The session's participants and its `magic-coordinator` assess the matter first, per "Escalation and chain of command".
    - The session's `magic-coordinator` forwards to him what it does not settle itself.
    - With no coordinator in the session, the member asks him directly.
-2. **ask-at-once**: Ask as soon as the assessment is done, with `AskQuestion`, `ConfirmReadback`, `EscalateDecision`, `RequestPermission` or `ProposeApprove`. Pick the fitting kind in the tooling's own ask templates (`myx.distro-agents/sh-lib/templates/*.post.format.md`). The tooling delivers it on his direct channel and waits inside the call. One topic, the decision first.
+2. **ask-at-once**: Ask as soon as the assessment is done, with `AskQuestion`, `ConfirmReadback`, `EscalateDecision`, `RequestPermission` or `ProposeApprove`. Pick the fitting kind from the ask tools' own descriptions. The tooling fills the post from its own template and delivers it on his direct channel and waits inside the call. One topic, the decision first.
 3. **keep-it-tracked**: A question whose answer binds the team is registered by `magic-coordinator` as a board item blocking the work it gates. A member with no coordinator present files it to `magic-coordinator` with `post-inquiry`.
 4. **wait-for-the-answer**: Wait per **wait-never-quit**. No reply is never a verdict, neither a deny nor an allow.
    - A follow-up goes into the same thread. Read the thread before re-asking, and the record's own `asker-live:` (`--read-pending-reply`): `no-process` or `session-ended` means nobody is there to take his answer.
@@ -157,7 +157,7 @@ The referencing session asks with the fitting tool, on his direct channel. The t
 These carry the `reach-human-owner` procedure into the places it meets a live exchange.
 
 - **settle-who-asks**: the session's participants and its `magic-coordinator` assess the matter first, per "Escalation and chain of command". The coordinator forwards what it does not settle itself. With no coordinator in the session, the member asks him directly.
-- **ask-at-once**: ask as soon as the assessment is done. The fitting ask kind is the tooling's own template for that kind.
+- **ask-at-once**: ask as soon as the assessment is done. The ask tools' own descriptions name the fitting ask kind, and the tooling fills the post from its own template.
 - **keep-it-tracked**: a question whose answer binds the team is registered by `magic-coordinator` as a board item blocking the work it gates. A member with no coordinator present files it to `magic-coordinator` with `post-inquiry`.
 - **wait-for-the-answer**: wait per **wait-never-quit**. No reply is never a verdict. A follow-up goes into the same thread. Read the thread before re-asking. Close a question settled elsewhere.
 - Never speak or act as him. A task that seems to call for it stops and runs `reach-human-owner`.

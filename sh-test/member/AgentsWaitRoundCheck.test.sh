@@ -311,7 +311,7 @@ echo "-- a call that asks: with nothing arrived it comes back the same way, its 
 rigStart ask-round
 rigRoundSet 3
 rigThread 000101 "" ""
-rigCall 45 EscalateDecision "{\"to\":\"human-owner\",\"question\":\"Which check first?\",$rigOptions}"
+rigCall 45 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check first?\",$rigOptions}"
 rigDecision="$( rigRecordOf decision )"
 rigAssert "one line and no more: nothing arrived, and the call that goes on waiting for this answer" \
 	"$rigKilled:$( LC_ALL=C awk 'END { print NR ; }' "$rigScenarioDir/out" ):$( LC_ALL=C sed -n "s/^ASK-RESULT: TIMEOUT ([0-9][0-9]*s) NEXT: EscalateDecision pending_id=$rigDecision\$/the-line/p" "$rigScenarioDir/out" )" "no:1:the-line"
@@ -334,7 +334,7 @@ rigThread 000101 "" ""
 	: > "$rigScenarioDir/clicked-while-waiting" ) &
 rigWriter=$!
 rigArrivalStart="$( date +%s )"
-rigCall 90 EscalateDecision "{\"to\":\"human-owner\",\"question\":\"Which check first?\",$rigOptions}"
+rigCall 90 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check first?\",$rigOptions}"
 wait "$rigWriter" 2>/dev/null || :
 rigAssert "an answer that comes while the call waits ends it then, long before a round of ten minutes is over" \
 	"$rigKilled:$( [ -f "$rigScenarioDir/clicked-while-waiting" ] && printf yes || printf no ):$( rigFirstLine "$rigScenarioDir/out" ):$( rigLineOf 'VERDICT: ' ):$( [ $(( $( date +%s ) - rigArrivalStart )) -lt 90 ] && printf 'in-time' || printf 'late' )" \

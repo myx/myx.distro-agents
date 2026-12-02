@@ -34,12 +34,13 @@ rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; 
 for rigNeed in "$rigTool" "$rigInclude" "$rigFixtures/session-comms.curl.stub.sh" ; do
 	[ -f "$rigNeed" ] || rigRefuse "the comms reader's own file is not at the origin this workspace resolves: $rigNeed"
 done
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionCommsLockRetakeCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigStarted=""
 ## The processes this check started are ended by TERM, which the reader takes as its own end, and waited for, so
 ## the rig leaves nothing running and no job notice behind.
-trap '{ rigProcSignalWithChildren TERM $rigStarted 2> /dev/null || : ; for rigLeft in $rigStarted ; do wait "$rigLeft" 2> /dev/null || : ; done ; rm -rf -- "$rigTmp" ; } 2> /dev/null' EXIT
+trap 'rigControlThreadsEnd "$rigTmp" ; { rigProcSignalWithChildren TERM $rigStarted 2> /dev/null || : ; for rigLeft in $rigStarted ; do wait "$rigLeft" 2> /dev/null || : ; done ; rm -rf -- "$rigTmp" ; } 2> /dev/null' EXIT
 trap 'exit 1' INT TERM
 
 rigPass=0

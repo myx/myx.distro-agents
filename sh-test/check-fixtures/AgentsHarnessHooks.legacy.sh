@@ -227,7 +227,9 @@ AgentsHarnessHooksRefusal(){
 			{
 				printf '%s' "$hookPayload" | CLAUDE_PROJECT_DIR="$MMDAPP" bash -c "$hookCommand" > "$harnessScratch/hook.out" 2>"$harnessScratch/hook.err" &
 				hookRunPid=$!
-				( sleep 60 ; kill -TERM "$hookRunPid" 2>/dev/null ) >/dev/null &
+				## The one change to this kept copy: its watchdog ends its own sleep when it is ended, as the current file's does,
+				## so a case leaves no `sleep 60` behind. What the check compares, the payload and the refusal, is untouched.
+				( watchSleep="" ; trap '[ -z "$watchSleep" ] || kill "$watchSleep" 2>/dev/null ; exit 0' TERM ; sleep 60 & watchSleep=$! ; wait "$watchSleep" || exit 0 ; kill -TERM "$hookRunPid" 2>/dev/null ) >/dev/null &
 				hookWatchPid=$!
 				wait "$hookRunPid" || hookRc=$?
 				kill -TERM "$hookWatchPid" 2>/dev/null || :

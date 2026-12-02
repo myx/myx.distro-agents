@@ -557,7 +557,7 @@ AgentsHarnessToolGlob(){
 		[ "${#globSlice[@]}" -eq 0 ] || find -L ${globSlice[@]+"${globSlice[@]}"} -maxdepth 0 -ls >> "$harnessScratch/glob.ls" 2>&1 || :
 		mv -f "$harnessScratch/glob.ls" "$harnessScratch/glob.out"
 	fi
-	cat "$harnessScratch/glob.err" >> "$harnessScratch/glob.out"
+	[ ! -s "$harnessScratch/glob.err" ] || cat "$harnessScratch/glob.err" >> "$harnessScratch/glob.out"
 	if [ -n "$toolPattern" ] && [ ! -s "$harnessScratch/glob.out" ] ; then
 		printf 'No files found\n' ; return 0
 	fi

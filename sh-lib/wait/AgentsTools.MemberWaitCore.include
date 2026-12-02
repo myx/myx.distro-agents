@@ -12,12 +12,10 @@
 agentsWaitCovered=""
 agentsWaitCoverSources=""
 
-## THE RECORD OF AN ASK, IN EVERY STORE A RECORD LIVES IN (AgentsToolsPendingRecordPath): the live pending store, its closed one, and the
-## questions store an authority ask is kept in (a contact's tier, a change of his). Printed; where none is, the live store's path, which
-## is no file, so a caller's test of it says the ask is not there. Every reader of an ask: source resolves it here, never by its own path.
-AgentsWaitAskRecord(){ ## pending id
-	type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-	AgentsToolsPendingRecordPath "$1" 2> /dev/null || printf '%s' "${MMDAPP:-/nonexistent}/.local/agents/pending/$1.md"
+## THE RECORD OF AN ASK into the variable, from the live pending store, its closed one or the questions store (AgentsToolsPendingRecordPathInto); where none holds it, the live store's path, which is no file. Every reader of an ask: source resolves it here.
+AgentsWaitAskRecordInto(){ ## variable, pending id
+	type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
+	AgentsToolsPendingRecordPathInto "$1" "$2" 2> /dev/null || printf -v "$1" '%s' "${MMDAPP:-/nonexistent}/.local/agents/pending/$2.md"
 }
 
 ## What the other sources of a wait read, for the floor to leave to them.
@@ -39,7 +37,7 @@ AgentsWaitCoveredSet(){ ## member, sources...
 				[ -z "$coverChannel" ] || coverList="$coverList $coverChannel"
 			;;
 			ask:*)
-				coverRecord="$( AgentsWaitAskRecord "${coverSource#ask:}" )"
+				AgentsWaitAskRecordInto coverRecord "${coverSource#ask:}"
 				[ -f "$coverRecord" ] || continue
 				coverChannel="" coverThread=""
 				while IFS= read -r coverLine ; do

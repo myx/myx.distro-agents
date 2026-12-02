@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 ## Behavioural check on the variables block of a work-duty dispatch (AgentsToolsWorkDutyDispatchVariables, AgentsTools.WorkDutyDispatch.include).
 ## The dispatch is the task of the run, and a rewind of a duty rebuilds from it, so it holds no scan text: a scan taken at the start would stay
-## in every later cycle, ahead of the current one. It names the one file that always holds the current scan. Held:
-##   1. for a run with a scan the block holds the fixed `scan-result:` line once
+## in every later cycle, ahead of the current one. It names the one file that holds the current scan: the tooling brings it current at the start of
+## every cycle, and its first line says when it was taken. Held:
+##   1. for a run with a scan the block holds the fixed `scan-result:` line once, which says when the file is brought current and where its time is
 ##   2. it holds no line of the scan's body, whatever the size of the scan, and no count of its bytes or lines
 ##   3. two different scans give the same block, byte for byte
 ##   4. for a run with no scan the block holds `scan-result: none`, and not the fixed line
@@ -48,7 +49,7 @@ rigVariables(){ ## out file, scan file ('' for none), the run's sandbox root (''
 		AgentsToolsWorkDutyDispatchVariables rig-session rig-spawn "2026-10-26 14:00 UTC" "$2" magic-coordinator ) > "$1"
 }
 rigFixedOf(){ ## scan file -- the one line the block gives for it
-	printf 'scan-result: %s -- the current scan of this duty, kept current by the tooling: read its first two hundred lines with Read, once at the start of each cycle' "$1"
+	printf 'scan-result: %s -- the current scan of this duty. The tooling brings this file current at the start of every cycle, and says in the return text when it could not. The first line of the file says when it was taken. The input of a cycle carries the scan, whole up to 300000 bytes, or says why not. The file holds the same report, for reading on from the line the input names' "$1"
 }
 
 ## A short scan, and one past the 16384 bytes the block used to copy: each line of its body is a marker no other text holds.
@@ -66,11 +67,13 @@ rigVariables "$rigTmp/missing.out" "$rigTmp/no-such-scan.md"
 echo "-- 1. the fixed line --"
 rigAssert "a run with a scan: the fixed scan-result line, once"                       "$( rigCount "$rigTmp/small.out" "$( rigFixedOf "$rigTmp/small.md" )" )" 1
 rigAssert "a scan past the old copy cap: the same line, once"                         "$( rigCount "$rigTmp/big.out" "$( rigFixedOf "$rigTmp/big.md" )" )" 1
+rigAssert "the line says when the file is brought current, and where its time is"     "$( rigHolds "$rigTmp/small.out" 'at the start of every cycle' ):$( rigHolds "$rigTmp/small.out" 'The first line of the file says when it was taken' ):$( rigHolds "$rigTmp/small.out" 'kept current by the tooling' )" 1:1:0
+rigAssert "it says what a later cycle is given, and the number of lines is the include's one number"  "$( rigHolds "$rigTmp/small.out" 'The input of a cycle carries the scan, whole up to 300000 bytes, or says why not.' ):$( LC_ALL=C grep -c -x 'agentsDutyScanInlineBytes=300000' "$rigInclude" || : ):$( rigHolds "$rigTmp/small.out" 'Read its first' )" 1:1:0
 echo "-- 2. no scan text and no count --"
 rigAssert "no line of a short scan's body is in the block"                            "$( rigHolds "$rigTmp/small.out" 'RIG-SCAN-BODY' )" 0
 rigAssert "no line of a long scan's body is in the block"                             "$( rigHolds "$rigTmp/big.out" 'RIG-BIG-BODY' )" 0
 rigAssert "no scan heading is in it"                                                  "$( rigHolds "$rigTmp/small.out" 'The input scan of this start' ):$( rigHolds "$rigTmp/small.out" '# Scan' )" 0:0
-rigAssert "no count of bytes or lines of the scan is in it"                           "$( LC_ALL=C grep -c -E '[0-9]+ (bytes|lines)' "$rigTmp/big.out" || : )" 0
+rigAssert "no count of bytes or lines of the scan is in it"                           "$( LC_ALL=C sed 's/up to [0-9][0-9]* bytes//' "$rigTmp/big.out" | LC_ALL=C grep -c -E '[0-9]+ (bytes|lines)' || : )" 0
 echo "-- 3. the scan does not change the block --"
 rigAssert "another scan in the same file gives the same block, byte for byte"         "$( cmp -s "$rigTmp/small.out" "$rigTmp/other.out" && printf same || printf differs )" same
 echo "-- 4. no scan --"
@@ -87,6 +90,28 @@ rigAssert "and not input/ itself, where the spawner puts no scan of the run"    
 ## The place is the spawner's to choose, so the two lines of it this block follows are held as they stand: the folder it fills, and the id it hands in.
 rigSpawner="$rigOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
 rigAssert "the spawner fills that folder, and hands this block the id that names it"  "$( LC_ALL=C grep -c -F -- 'local sandboxInput="$sandboxRoot/input/$MDAT_SPAWN_SESSION_ID"' "$rigSpawner" || : ):$( LC_ALL=C grep -c -F -- 'AgentsToolsWorkDutyDispatchVariables "$sessionId" "$MDAT_SPAWN_SESSION_ID" ' "$rigSpawner" || : )" 1:1
+
+echo "-- 7. the scan as the end of a cycle's input, and the first input of a started duty --"
+rigBlock(){ ## scan file, the byte bound ('' for the include's own)
+	( export MMDAPP="$rigTmp" MDLT_ORIGIN="$rigOrigin"
+		. "$rigInclude"
+		[ -z "${2:-}" ] || agentsDutyScanInlineBytes="$2"
+		AgentsToolsWorkDutyScanBlock "$1" )
+}
+{ printf '# Work duty input scan: magic-coordinator, taken 2026-12-01 04:05 +0200\n' ; rigAt=1 ; while [ "$rigAt" -le 19 ] ; do printf 'RIG-BLOCK-LINE-%02d 123456789\n' "$rigAt" ; rigAt=$(( rigAt + 1 )) ; done ; } > "$rigTmp/block.md"
+rigBlock "$rigTmp/block.md" > "$rigTmp/block.whole"
+rigAssert "a scan under the bound: a heading with the time, the whole scan, and the line that says all of it is shown"  "$( sed -n 3p "$rigTmp/block.whole" ):$( sed -n 5,24p "$rigTmp/block.whole" | cksum ):$( tail -n 1 "$rigTmp/block.whole" )" "## Your scan file, taken 2026-12-01 04:05 +0200:$( cksum < "$rigTmp/block.md" ):... KEPT: the whole scan, $( wc -c < "$rigTmp/block.md" | tr -d ' ' ) bytes in 20 lines, is in $rigTmp/block.md -- all of it is shown above ..."
+## A first line of 72 bytes and nineteen of 28, newline included: a bound of 200 bytes holds the first line and four more, cut at a whole line.
+rigBlock "$rigTmp/block.md" 200 > "$rigTmp/block.cut"
+rigAssert "a scan over the bound: whole lines up to it, and the two KEPT lines that name the line to read on from"  "$( sed -n 5,9p "$rigTmp/block.cut" | cksum ):$( tail -n 2 "$rigTmp/block.cut" )" "$( head -n 5 "$rigTmp/block.md" | cksum ):... KEPT: the whole scan, $( wc -c < "$rigTmp/block.md" | tr -d ' ' ) bytes in 20 lines, is in $rigTmp/block.md -- lines 1 to 5 are shown above ...
+... read the rest, lines 6 to 20, by line range: Read file_path=$rigTmp/block.md offset=6 limit=15 ..."
+## The spawner writes the first input of a duty with the one line that holds its text, over the scan in the run's own folder of input/: that line is run as it stands.
+cp "$rigTmp/block.md" "$rigTmp/input-scan.md"
+rigFirst="$( export MMDAPP="$rigTmp" MDLT_ORIGIN="$rigOrigin" ; . "$rigInclude" ; sandboxInput="$rigTmp" ; sandboxRoot="$rigTmp" ; MDAT_SPAWN_SESSION_ID=rig-first ; eval "$( LC_ALL=C grep -F -- 'Your first cycle starts here' "$rigSpawner" )" ; cat "$rigTmp/.first-input.rig-first.md" ; printf '\nARRIVAL=%s\n' "$MDAT_HARNESS_RESTART_ARRIVAL_FILE" )"
+rigAssert "the first input names the file, says it was taken for the start, and carries the scan whole"  "$( case "$rigFirst" in (*"Your first cycle starts here. Your scan file, $rigTmp/input-scan.md, was taken for this start"*) printf yes ;; (*) printf no ;; esac ):$( printf '%s\n' "$rigFirst" | grep -c '^RIG-BLOCK-LINE-' || : )" yes:19
+rigAssert "the start task of that duty holds none of it: the variables block holds no line of the scan"  "$( rigHolds "$rigTmp/small.out" 'RIG-BLOCK' )" 0
+## The spawner hands the first input to the harness by the file the harness already takes as the input of a first cycle.
+rigAssert "the spawner writes the first input once, and names the file it wrote for the harness"  "$( LC_ALL=C grep -c -F -- 'Your first cycle starts here' "$rigSpawner" || : ):$( printf '%s\n' "$rigFirst" | LC_ALL=C grep -c -x -F -- "ARRIVAL=$rigTmp/.first-input.rig-first.md" || : )" 1:1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY DISPATCH VARIABLES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

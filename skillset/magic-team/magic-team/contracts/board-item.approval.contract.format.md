@@ -3,7 +3,7 @@ maintainers: magic-librarian, magic-coordinator, human-owner
 ---
 # board-item.approval — frontmatter contract
 
-Normative contract: this file's own `# Contract` section, at its end. The document shape is `board-item.approval.document.format.md`. Read by the document validator, `--intern-doc-validate board-item.approval <file>`.
+Normative contract: this file's own `# Contract` section, at its end. The document shape is the tooling's own form. Read by the document validator, which the tooling runs.
 
 ## Contents
 
@@ -33,10 +33,10 @@ A live negotiation for the human-owner's go or no-go on another item.
 | key | presence | writer | value form | rule |
 |---|---|---|---|---|
 | `document-contract` | required | either | `literal board-item.approval` | Names this contract. The writer fills it where missing. |
-| `type` | required | either | `literal approval` | The filename's type word, never a genre. Filled by board create where missing. |
-| `from` | required | either | `member` | The author. Filled by board create where missing; a member sets another value only on another member's behalf. |
-| `date` | required | either | `date-time` | Creation. Filled by board create where missing. |
-| `owner` | required | either | `owner-name` | The current assignee. Filled by board create with the acting member where none is given; a create that has neither is refused. A non-acting owner, the human-owner or an external contact, has its inbox content in `magic-coordinator`'s inbox. |
+| `type` | required | either | `literal approval` | The filename's type word, never a genre. Filled by the board writer where missing. |
+| `from` | required | either | `member` | The author. Filled by the board writer where missing; a member sets another value only on another member's behalf. |
+| `date` | required | either | `date-time` | Creation. Filled by the board writer where missing. |
+| `owner` | required | either | `owner-name` | The current assignee. Filled by the board writer with the acting member where none is given; a create that has neither is refused. A non-acting owner, the human-owner or an external contact, has its inbox content in `magic-coordinator`'s inbox. |
 | `author` | optional | member | `member` | The creating author, where it differs from `from`. |
 | `blocks` | required | member | `item-names` | The gated item. It waits in `board-blocked` until the approval resolves. |
 | `blocked-by` | optional | member | `item-names` | Items gating this one. |

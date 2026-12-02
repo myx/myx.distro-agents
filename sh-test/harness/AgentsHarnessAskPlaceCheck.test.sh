@@ -237,7 +237,7 @@ rigAssert "a member named as the place and another as the addressee: the session
 
 echo "-- the accepted siblings are asked where they were --"
 rigMemberStart owner-in-thread
-rigCall 60 AskQuestion '{"to":"human-owner","question":"Which sample goes first?","wait":false}'
+rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"Which sample goes first?","wait":false}'
 rigAssert "the human-owner, asked from a session that has a thread: in the owner's own conversation, a message of its own" \
 	"$( rigFirstLine "$rigScenarioDir/out" ):$( rigPostedTo 1 ):$( rigRecordField address-to )" "ASK-RESULT: POSTED:URIGOWNER:top:human-owner"
 rigMemberStart thread-named
@@ -253,14 +253,14 @@ echo "-- a question asked again after its asker withdrew it: a new message of it
 ## The live fault: it was posted as a reply under the withdrawn one, whose post carries the
 ## cancelled mark.
 rigStart reask-after-withdraw
-rigCall 60 AskQuestion '{"to":"human-owner","question":"What should the rig do next?","wait":false}'
+rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"What should the rig do next?","wait":false}'
 rigAssert "control: asked first as a message of its own, and left open" \
 	"$( rigFirstLine "$rigScenarioDir/out" ):$( rigPostedTo 1 ):$( rigRecordField status )" "ASK-RESULT: POSTED:URIGOWNER:top:reply-pending"
 rigWithdrawnId="$( rigRecordId )"
 rigCall 60 AskQuestion "{\"pending_id\":\"$rigWithdrawnId\",\"withdraw\":\"the rig asked it the wrong way\"}"
 rigAssert "control: withdrawn" "$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status )" "ASK-RESULT: WITHDRAWN:withdrawn"
 rigPostsBefore="$( cat "$rigScenarioDir/posts" 2>/dev/null || printf 0 )"
-rigCall 60 AskQuestion '{"to":"human-owner","question":"What should the rig do next?","wait":false}'
+rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"What should the rig do next?","wait":false}'
 rigAssert "asked again: posted, as a new message of its own in the owner's conversation, never under the withdrawn one" \
 	"$( rigFirstLine "$rigScenarioDir/out" ):$( rigPostedTo "$(( rigPostsBefore + 1 ))" ):$( cat "$rigScenarioDir/posts" 2>/dev/null )" "ASK-RESULT: POSTED:URIGOWNER:top:$(( rigPostsBefore + 1 ))"
 rigAssert "and it is a record of its own, open, beside the withdrawn one" \
@@ -268,14 +268,14 @@ rigAssert "and it is a record of its own, open, beside the withdrawn one" \
 
 rigStart reask-after-answer
 rigSession="rig-askplace-first"
-rigCall 60 AskQuestion '{"to":"human-owner","question":"What should the rig do next?","wait":false}'
+rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"What should the rig do next?","wait":false}'
 rigThread 000101 "" "$( rigMessage 000200 URIGOWNER 'Go on with it.' )"
 rigOp --intern-op-pending-reply-collect --id "$( rigRecordId )" --context rig
 rigAssert "control: the first one was answered and is closed" "$( rigRecordField status )" "reply-received"
 rigPostsBefore="$( cat "$rigScenarioDir/posts" 2>/dev/null || printf 0 )"
 ## From another session: the session that asked it holds its answer, and asks nothing again.
 rigSession="rig-askplace-second"
-rigCall 60 AskQuestion '{"to":"human-owner","question":"What should the rig do next?","wait":false}'
+rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"What should the rig do next?","wait":false}'
 rigSession=""
 ## The fake Slack names every conversation it answers for CRIG00001, so that is the thread's.
 rigAssert "accepted sibling: asked again after it was answered, it still goes into its own thread" \

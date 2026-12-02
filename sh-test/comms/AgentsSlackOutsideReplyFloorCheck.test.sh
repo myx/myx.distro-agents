@@ -121,6 +121,8 @@ rigContactSeed "$rigTmp/data" magic-team ilya - ilya@rig.invalid || exit 1
 rigSend "$rigTmp/p" CRIGCHAN01 "Сообщение." --address-to ilya-magic-team
 rigAssert "a message, not a reply, --address-to <contact id> whose record holds no Slack id: refused, nothing posted" \
 	"$( cat "$rigTmp/p.rc" ) $( LC_ALL=C grep -c 'the contact record holds no Slack id' "$rigTmp/p" ) $( rigPosts )" "1 1 $rigPostsSoFar"
+rigAssert "and the refusal ends with the one call that works, and names no second one" \
+	"$( LC_ALL=C grep -c -F 'Nothing was sent. Send it again with --address-to set to their Slack account id, as the user field of their message in --slack-read shows it.' "$rigTmp/p" ) $( LC_ALL=C grep -c -F 'NEXT:' "$rigTmp/p" || : )" "1 0"
 
 echo "-- 1d. a reply under a message of another conversation --"
 ## Slack answers thread_not_found: the ts is no message of this conversation, and a post would land at its top level. Refused, nothing posted.

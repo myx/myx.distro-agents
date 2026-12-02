@@ -207,7 +207,7 @@ rigVerdict(){ ## the answers, as AgentsSlackThreadAnswers.awk prints them
 rigLink='https://example.invalid/wiki/PRO-007'
 rigLinkTwo='https://example.invalid/wiki/PRO-007?version=2'
 rigQuestion='Do we retire the old sync on Friday?'
-rigPropose="\"to\":\"magic-team\",\"question\":\"$rigQuestion\",\"proposal\":\"Retire the old sync on Friday. The new sync covers every case it had.\",\"document\":\"$rigLink\""
+rigPropose="\"to\":\"magic-team\",\"level\":\"scope\",\"question\":\"$rigQuestion\",\"proposal\":\"Retire the old sync on Friday. The new sync covers every case it had.\",\"document\":\"$rigLink\""
 
 echo "-- the two posts, from the tool's own template --"
 rigAssert "the root is the question alone, under its own title" \
@@ -298,6 +298,10 @@ rigAssert "another member than the coordinator: a correction" "$( rigOpens "$rig
 rigAssert "it names who called, and what to do"        "$( rigHolds "$rigScenarioDir/out" "this call is made as $rigOther. Hand the proposal to magic-coordinator" )" yes
 rigCall 30 ProposeApprove "{$rigPropose,\"options\":\"alpha\\nbeta\"}"
 rigAssert "ProposeApprove refuses a field of another kind" "$( rigHolds "$rigScenarioDir/out" 'ERROR: ProposeApprove: options is not a parameter of ProposeApprove' )" yes
+rigCall 30 ProposeApprove "{\"to\":\"magic-team\",\"question\":\"$rigQuestion\",\"proposal\":\"Retire it.\",\"document\":\"$rigLink\"}"
+rigAssert "no level: a correction naming it, and the levels"  "$( rigOpens "$rigScenarioDir/out" "CORRECTION: ProposeApprove: an ask to the human-owner names its level, and this one names none. His levels are irreversible, commitment, money, scope, priority, ruling and access." )" yes
+rigCall 30 ProposeApprove "{\"to\":\"magic-team\",\"level\":\"urgent\",\"question\":\"$rigQuestion\",\"proposal\":\"Retire it.\",\"document\":\"$rigLink\"}"
+rigAssert "a level outside the list: a correction naming the word" "$( rigHolds "$rigScenarioDir/out" 'and this one names "urgent", which is none of them.' )" yes
 rigAssert "none of them posted anything"               "$( rigCalls chat.postMessage )" 0
 rigAssert "and none left a record"                     "$( rigRecordCount )" 0
 
@@ -309,7 +313,7 @@ rigId="$( rigRecordId )"
 rigAssert "it ran to completion"                       "$rigKilled" no
 rigAssert "two posts: the root and the proposal"       "$( rigCalls chat.postMessage )" 2
 rigAssert "the root is a message of its own"           "$( rigThreadOf "$rigScenarioDir/post.1" )" ""
-rigAssert "the root is the question, under its title"  "$( rigHolds "$rigScenarioDir/post.1" "📜 Proposal\\n\\n$rigQuestion" )" yes
+rigAssert "the root is the question, under its title"  "$( rigHolds "$rigScenarioDir/post.1" "📜 Proposal\\n\\n**📌 About**\\nLevel: scope -- the scope, the plan or the goal of approved work changes.\\n\\n$rigQuestion" ):$( rigRecordField level )" yes:scope
 rigAssert "the root says nothing of the proposal, its link or how to answer" \
 	"$( LC_ALL=C grep -c -e 'example.invalid' -e 'How to answer' -e 'Retire the old sync on Friday\. The new' "$rigScenarioDir/post.1" )" 0
 rigAssert "the proposal is a reply under the root"     "$( rigThreadOf "$rigScenarioDir/post.2" )" "1700000001.000101"
@@ -330,13 +334,13 @@ rigAssert "the root is where it is answered"           "$( rigRecordField questi
 rigAssert "the proposal reply is its live version"     "$( rigRecordField revision-ts )" "1700000001.000201"
 rigAssert "it is addressed to the human-owner"         "$( rigRecordField address-to ):$( rigRecordField addressees )" "human-owner:URIGOWNER"
 rigAssert "the record keeps the question first, then the proposal" \
-	"$( LC_ALL=C awk 'body && NF && $0 !~ /^#/ { print ; exit ; } /^# Question asked$/ { body = 1 ; }' "$( rigRecordFile )" ):$( rigHolds "$( rigRecordFile )" "$rigLink" )" "$rigQuestion:yes"
+	"$( LC_ALL=C awk '/^# Question asked$/ { body = 1 ; next ; } body && about { if ( ! NF ) { about = 0 ; } next ; } body && $0 == "**📌 About**" { about = 1 ; next ; } body && NF && $0 !~ /^#/ { print ; exit ; }' "$( rigRecordFile )" ):$( rigHolds "$( rigRecordFile )" "$rigLink" )" "$rigQuestion:yes"
 rigAssert "the comment is kept on the record"          "$( rigHolds "$( rigRecordFile )" 'What does it cost us?' )" yes
 
 echo "-- changed: the reply before is removed, the changed one posted, the root never touched --"
 ## The thread as it reads once the changed proposal is in it: the third post.
 rigThread 000101 "" "$( rigMessage 000101 000250 URIGOWNER 'What does it cost us?' )$( rigMessage 000101 000301 URIGSELF1 'the changed proposal' )"
-rigCall 8 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"proposal\":\"Retire the old sync on Friday. It costs one hour of work.\"}" from-read
+rigCall 60 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"proposal\":\"Retire the old sync on Friday. It costs one hour of work.\"}" from-read
 rigAssert "the changed proposal is posted and waits"   "$rigKilled" yes
 rigAssert "it is a reply under the same root"          "$( rigThreadOf "$rigScenarioDir/post.3" )" "1700000001.000101"
 rigAssert "it carries the changed text and the same link" "$( rigHolds "$rigScenarioDir/post.3" 'It costs one hour of work.' ):$( rigHolds "$rigScenarioDir/post.3" "$rigLink" )" "yes:yes"
@@ -346,7 +350,7 @@ rigAssert "the comment before it is not given back again" "$( rigHolds "$rigScen
 rigAssert "the same record, now at its changed reply"  "$( rigRecordCount ):$( rigRecordId ):$( rigRecordField revision-ts ):$( rigRecordField revisions )" "1:$rigId:1700000001.000301:1"
 ## The second change gives another document.
 rigThread 000101 "" "$( rigMessage 000101 000250 URIGOWNER 'What does it cost us?' )$( rigMessage 000101 000401 URIGSELF1 'the changed proposal' )"
-rigCall 8 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"document\":\"$rigLinkTwo\"}" from-read
+rigCall 60 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"document\":\"$rigLinkTwo\"}" from-read
 rigAssert "the second change is posted and waits"      "$rigKilled" yes
 rigAssert "it carries the other link, and the text of the first change" "$( rigHolds "$rigScenarioDir/post.4" "$rigLinkTwo" ):$( rigHolds "$rigScenarioDir/post.4" 'It costs one hour of work.' )" "yes:yes"
 rigAssert "one proposal reply is live: both before it are removed" "$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' )" "1700000001.000201 1700000001.000301 "
@@ -356,6 +360,17 @@ rigAssert "the changes placed no emoji under any changed reply and took none off
 rigCall 30 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"question\":\"Another question?\"}"
 rigAssert "a change takes no question: a correction"   "$( rigOpens "$rigScenarioDir/out" "CORRECTION: ProposeApprove: the question of a proposal is the root of its thread" )" yes
 rigAssert "which posted nothing"                       "$( rigCalls chat.postMessage )" 4
+
+echo "-- changed, nobody engaged with it: the proposal reply is edited in place, nothing new is posted --"
+rigStart revise-unengaged
+rigThread 000101 "" "$( rigMessage 000101 000201 URIGSELF1 'the proposal' )"
+rigCall 60 ProposeApprove "{$rigPropose}" from-read
+rigId="$( rigRecordId )"
+rigCall 90 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"proposal\":\"Retire the old sync on Friday. It costs one hour of work.\"}" from-read
+rigAssert "the reply is edited, nothing is posted or deleted, and the record keeps it as its live version" \
+	"$( rigCalls chat.postMessage ):$( rigCalls chat.update ):$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' ):$( rigRecordField revision-ts ):$( rigRecordField revisions )" \
+	"2:1::1700000001.000201:1"
+rigAssert "the edit carries the changed text and the same link" "$( rigHolds "$rigScenarioDir/edit.1700000001.000201" 'It costs one hour of work.' ):$( rigHolds "$rigScenarioDir/edit.1700000001.000201" "$rigLink" )" "yes:yes"
 
 echo "-- approved: his own check mark on the root --"
 rigThread 000101 "$( rigReactions "$rigOwner" white_check_mark )" "$( rigMessage 000101 000250 URIGOWNER 'What does it cost us?' )$( rigMessage 000101 000401 URIGSELF1 'the changed proposal' )"
@@ -378,7 +393,7 @@ rigAssert "with the verdict"                           "$( rigVerdictLine ):$( r
 rigAssert "nothing was posted, and nothing removed"    "$( rigCalls chat.postMessage ):$( LC_ALL=C grep -c . "$rigScenarioDir/deleted" )" "5:2"
 rigStart verdict-first
 rigThread 000101 "" "$( rigMessage 000101 000201 URIGSELF1 'the proposal' )"
-rigCall 8 ProposeApprove "{$rigPropose}" from-read
+rigCall 60 ProposeApprove "{$rigPropose}" from-read
 rigAssert "put, and nobody answers yet"                "$rigKilled:$( rigRecordField status )" "yes:reply-pending"
 rigId="$( rigRecordId )"
 ## He approves while nobody waits, and the change comes after it.
@@ -437,19 +452,19 @@ rigAssert "whole: its every line, one that starts with a heading mark too" \
 rigId="$( rigRecordId )"
 ## The proposal is changed from it, so the comment now stands before the live proposal reply.
 rigThread 000101 "" "$( rigMessage 000101 000250 URIGOWNER "$rigComment" )$( rigMessage 000101 000301 URIGSELF1 'the changed proposal' )"
-rigCall 8 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"proposal\":\"Retire the old sync on Friday. It costs one hour of work.\"}" from-read
+rigCall 60 ProposeApprove "{\"pending_id\":\"$rigId\",\"revise\":true,\"proposal\":\"Retire the old sync on Friday. It costs one hour of work.\"}" from-read
 rigAssert "before the changed proposal it is ignored whole: no line of it arrives, and the wait goes on" \
 	"$rigKilled:$( rigHolds "$rigScenarioDir/out" 'In hours' ):$( rigHolds "$rigScenarioDir/out" 'who pays' ):$( rigHolds "$rigScenarioDir/out" 'VERDICT' ):$( rigRecordField status )" "yes:no:no:no:reply-pending"
 
 echo "-- to the human-owner by default, and never answered by an earlier verdict --"
 rigStart default-to
 rigThread 000101 "$( rigReactions "$rigOwner" white_check_mark )" "$( rigMessage 000101 000201 URIGSELF1 'the proposal' )"
-rigCall 60 ProposeApprove "{\"question\":\"$rigQuestion\",\"proposal\":\"Retire it.\",\"document\":\"$rigLink\"}"
+rigCall 60 ProposeApprove "{\"level\":\"scope\",\"question\":\"$rigQuestion\",\"proposal\":\"Retire it.\",\"document\":\"$rigLink\"}"
 rigAssert "with no to it is put to the human-owner"    "$rigKilled:$( rigVerdictLine ):$( rigRecordField communication-channel-id ):$( rigRecordField address-to )" "no:VERDICT: approved:slack:human-owner:human-owner"
 ## The same question again, for another document: the earlier approval is not its answer.
 ## The third post is the confirmation reply of the first approval, so the new root is the fourth.
 rigThread 000401 "" "$( rigMessage 000401 000501 URIGSELF1 'the proposal' )"
-rigCall 8 ProposeApprove "{\"question\":\"$rigQuestion\",\"proposal\":\"Retire it.\",\"document\":\"$rigLinkTwo\"}" from-read
+rigCall 60 ProposeApprove "{\"level\":\"scope\",\"question\":\"$rigQuestion\",\"proposal\":\"Retire it.\",\"document\":\"$rigLinkTwo\"}" from-read
 rigAssert "the same question for another document is put anew" "$rigKilled:$( rigCalls chat.postMessage ):$( rigRecordCount )" "yes:5:2"
 rigAssert "in a thread of its own"                     "$( rigThreadOf "$rigScenarioDir/post.4" ):$( rigThreadOf "$rigScenarioDir/post.5" )" ":1700000001.000401"
 rigAssert "no earlier verdict is given for it"         "$( rigHolds "$rigScenarioDir/out" 'NOT ASKED AGAIN' )" no
@@ -460,15 +475,26 @@ echo "-- a proposal asked from a session that is itself inside a thread: its roo
 rigStart sessioncurrent
 mkdir -p "$rigScenarioDir/ws/.local/agents/sessions/rig-propose-$rigScenarioName"
 printf 'CRIG00001:1700000001.000101\n' > "$rigScenarioDir/ws/.local/agents/sessions/rig-propose-$rigScenarioName/session.thread"
-rigCall 60 ProposeApprove "{\"to\":\"session-current\",\"question\":\"$rigQuestion\",\"proposal\":\"Retire it.\",\"document\":\"$rigLink\"}"
+rigCall 60 ProposeApprove "{\"to\":\"session-current\",\"level\":\"scope\",\"question\":\"$rigQuestion\",\"proposal\":\"Retire it.\",\"document\":\"$rigLink\"}"
 rigAssert "the root is a message of its own, with no thread under it" "$( rigThreadOf "$rigScenarioDir/post.1" )" ""
 rigAssert "and it lands in the session thread's channel"             "$( rigChannelOf "$rigScenarioDir/post.1" )" "CRIG00001"
 rigAssert "with the proposal reply under that root"                  "$( rigThreadOf "$rigScenarioDir/post.2" )" "1700000001.000101"
 
-echo "-- discarded: the proposal reply marked and closed, the root left as it is --"
-rigStart discard
+echo "-- discarded, nobody engaged with it: the proposal reply and its root deleted, nothing posted or edited --"
+rigStart discard-unengaged
 rigThread 000101 "" "$( rigMessage 000101 000201 URIGSELF1 'the proposal' )"
-rigCall 8 ProposeApprove "{$rigPropose}" from-read
+rigCall 60 ProposeApprove "{$rigPropose}" from-read
+rigId="$( rigRecordId )"
+rigCall 60 ProposeApprove "{\"pending_id\":\"$rigId\",\"withdraw\":\"superseded by a wider proposal\"}"
+rigAssert "it is withdrawn, the reply and then the root deleted, nothing posted or edited" \
+	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status ):$( cat "$rigScenarioDir/deleted" 2>/dev/null | tr '\n' ' ' ):$( rigCalls chat.postMessage ):$( rigCalls chat.update )" \
+	"no:ASK-RESULT: WITHDRAWN:withdrawn:1700000001.000201 1700000001.000101 :2:0"
+rigAssert "the result says what became of the post: deleted" "$( rigHolds "$rigScenarioDir/out" 'Its post is deleted' )" yes
+
+echo "-- discarded, somebody commented on it: the proposal reply marked and closed, the root left as it is --"
+rigStart discard
+rigThread 000101 "" "$( rigMessage 000101 000201 URIGSELF1 'the proposal' )$( rigMessage 000101 000250 URIGOWNER 'What does it cost us?' )"
+rigCall 60 ProposeApprove "{$rigPropose}" from-read
 rigId="$( rigRecordId )"
 rigCall 60 ProposeApprove "{\"pending_id\":\"$rigId\",\"withdraw\":\"superseded by a wider proposal\"}"
 rigAssert "it is withdrawn"                            "$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status )" "no:ASK-RESULT: WITHDRAWN:withdrawn"
@@ -493,7 +519,7 @@ echo "-- declared and served as the other tools that ask --"
 rigWire="$rigHere/harness/AgentsOpenAiChatWire.sh"
 rigDeclared="$( LC_ALL=C grep -F '{"type":"function","function":{"name":"ProposeApprove",' "$rigWire" )"
 rigAssert "the wire declares it once"                  "$( printf '%s\n' "$rigDeclared" | LC_ALL=C grep -c . )" 1
-for rigField in to question proposal document task_ref context address_to as_bot pending_id revise withdraw description ; do
+for rigField in to question proposal document task_ref context level address_to as_bot pending_id revise withdraw description ; do
 	rigAssert "its declaration carries '$rigField'"       "$( printf '%s' "$rigDeclared" | LC_ALL=C grep -c -F "\"$rigField\":{\"type\":" )" 1
 done
 rigAssert "and no field of another kind"               "$( printf '%s' "$rigDeclared" | LC_ALL=C grep -c -e '"kind":{' -e '"options":{' -e '"select":{' -e '"readback":{' -e '"refusal_id":{' )" 0

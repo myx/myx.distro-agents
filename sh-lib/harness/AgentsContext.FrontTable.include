@@ -39,6 +39,7 @@ DistroAgentsItems	--accept-review	member
 DistroAgentsItems	--advance-batch-outcome	coordinator
 DistroAgentsItems	--advance-to-parked	coordinator
 DistroAgentsItems	--advance-to-running	coordinator
+DistroAgentsItems	--close-review	member
 DistroAgentsItems	--commit-pending	coordinator
 DistroAgentsItems	--create-running	coordinator
 DistroAgentsItems	--follow-up-review	member

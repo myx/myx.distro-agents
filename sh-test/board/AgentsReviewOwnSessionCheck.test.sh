@@ -164,37 +164,37 @@ rigReview task-rig-asked rig-child-asked ""
 
 echo "-- 1. the session a run joined is no rung below it --"
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID="$rigOwnRun" MDAT_SESSION_ID="$rigJoined" )
-rigVerdict "$rigTmp/c1" --accept-review --team-member magic-coordinator task-rig-own-rung
+rigVerdict "$rigTmp/c1" --accept-review --team-member magic-coordinator task-rig-own-rung --claim-checked "rig: the item was read"
 rigAssert "the duty settles the item its own session's run reports to"  "$( cat "$rigTmp/c1.rc" ):$( rigLoc task-rig-own-rung )" 0:processed
 
 echo "-- 2. the session a run joined is the session whose reviewer it is --"
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-own-run-b MDAT_SESSION_ID="$rigJoined" )
-rigVerdict "$rigTmp/c2" --accept-review --team-member keeper-myx task-rig-reviewer
+rigVerdict "$rigTmp/c2" --accept-review --team-member keeper-myx task-rig-reviewer --claim-checked "rig: the item was read"
 rigAssert "the joining member reviews the item its own session reviews" "$( cat "$rigTmp/c2.rc" ):$( rigLoc task-rig-reviewer )" 0:processed
 
 echo "-- 3. a run's own spawn id is its own session too --"
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID="$rigSoloRun" )
-rigVerdict "$rigTmp/c3" --accept-review --team-member magic-coordinator task-rig-solo-rung
+rigVerdict "$rigTmp/c3" --accept-review --team-member magic-coordinator task-rig-solo-rung --claim-checked "rig: the item was read"
 rigAssert "the run that joined nothing settles its own item"           "$( cat "$rigTmp/c3.rc" ):$( rigLoc task-rig-solo-rung )" 0:processed
 
 echo "-- 4. the controls: every case the fix leaves as it was --"
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID="$rigOwnRun" MDAT_SESSION_ID="$rigJoined" )
-rigVerdict "$rigTmp/c4" --accept-review --team-member magic-coordinator task-rig-other-rung
+rigVerdict "$rigTmp/c4" --accept-review --team-member magic-coordinator task-rig-other-rung --claim-checked "rig: the item was read"
 rigAssert "another session's live rung still comes first"              "$( cat "$rigTmp/c4.rc" ):$( rigLoc task-rig-other-rung )" 1:review
-rigVerdict "$rigTmp/c5" --accept-review --team-member magic-coordinator task-rig-ended-rung
+rigVerdict "$rigTmp/c5" --accept-review --team-member magic-coordinator task-rig-ended-rung --claim-checked "rig: the item was read"
 rigAssert "a rung whose recorded run has ended is the duty's"          "$( cat "$rigTmp/c5.rc" ):$( rigLoc task-rig-ended-rung )" 0:processed
 
 echo "-- 6. a reviewer the dispatch names settles its item --"
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID="$rigOwnRun" MDAT_SESSION_ID="$rigJoined" )
-rigVerdict "$rigTmp/c6a" --accept-review --team-member magic-coordinator task-rig-named
+rigVerdict "$rigTmp/c6a" --accept-review --team-member magic-coordinator task-rig-named --claim-checked "rig: the item was read"
 rigAssert "control: another member does not, while the named reviewer runs" "$( cat "$rigTmp/c6a.rc" ):$( rigLoc task-rig-named )" 1:review
 rigEnv=( MDAT_SPAWN_AGENT=keeper-rev MDAT_SPAWN_SESSION_ID=rig-named-run MDAT_SESSION_ID=rig-named-session )
-rigVerdict "$rigTmp/c6" --accept-review --team-member keeper-rev task-rig-named
+rigVerdict "$rigTmp/c6" --accept-review --team-member keeper-rev task-rig-named --claim-checked "rig: the item was read"
 rigAssert "the named reviewer, in its own session, settles it"          "$( cat "$rigTmp/c6.rc" ):$( rigLoc task-rig-named )" 0:processed
 
 echo "-- 7. with no reviewer named, the session that asked for the work settles it --"
 rigEnv=( MDAT_SPAWN_AGENT=keeper-asker MDAT_SPAWN_SESSION_ID=rig-asker-run MDAT_SESSION_ID=rig-asker-session )
-rigVerdict "$rigTmp/c7" --accept-review --team-member keeper-asker task-rig-asked
+rigVerdict "$rigTmp/c7" --accept-review --team-member keeper-asker task-rig-asked --claim-checked "rig: the item was read"
 rigAssert "the asking session's member settles the item its run reports to" "$( cat "$rigTmp/c7.rc" ):$( rigLoc task-rig-asked )" 0:processed
 
 if [ "$rigFailCount" -ne 0 ] ; then

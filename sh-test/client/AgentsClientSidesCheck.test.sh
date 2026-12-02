@@ -472,7 +472,7 @@ rigAssert "once the person answers there, the wait returns that answer, read und
 rigAssert "and its record is closed as answered, by that person" "$( rigPendingField "$rigAsked" status ) $( rigPendingField "$rigAsked" answered-by )" "reply-received UACMEPERSON"
 rm -f "$rigTmp/thread.rig-user-token-ACME.json"
 rigPendingDrop
-rigToolAs client-acme AskQuestion '{"to":"human-owner","question":"May the rig go on here?","wait":false}'
+rigToolAs client-acme AskQuestion '{"to":"human-owner","level":"scope","question":"May the rig go on here?","wait":false}'
 rigAsked="$( rigPendingId )"
 rigAssert "AskQuestion as a client to the human-owner: posted in our own Slack, to our own owner, with no token the client holds" "$( LC_ALL=C sed -n '1p' "$rigTmp/out" ) $( rigChannel ) $( rigTheirs ) $( rigPendingField "$rigAsked" channel )" "ASK-RESULT: POSTED UHEREOWNER 0 DHEREOWNER"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGCOORD","text":"question"},{"ts":"1700000002.000200","user":"UHEREOWNER","text":"yes, here too"}],"has_more":false}\n' > "$rigTmp/thread.rig-bot-token-HERE.json"

@@ -65,7 +65,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
 1. **invite-participants**: invite `magic-librarian` and `magic-architect` per `magic-team.coworking.routine`'s **invite-participants-visibly**.
 2. **gather-the-backlog**: open with what changed since the last pass and today's top priority, steps:
    - read the open board and `magic-coordinator`'s inbox from this run's input scan result (`input/input-scan.md`). Its `state-and-lock` note is this pass's tracking document. Keep it current with `--update-routine-state`, referencing items by name rather than copying them. Hold the lock with `--grooming-lock-refresh` during a long pass. The note stands alone: the goal of the pass, why it runs, its scope, the current state, the next step, the decisions taken and the open points, as plain present-tense statements, so the next pass continues from it alone.
-   - run `magic-team.process-inbox.routine magic-coordinator` inline (`--routine-run-inline magic-team.process-inbox.routine`), so fresh inbox items are triaged with the backlog.
+   - run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), so fresh inbox items are triaged with the backlog.
    - refresh the `roster-note` with `--roster-upsert` where a member's `SKILL.md` description drifted from it.
    - check Trello board coverage.
    - check Google Drive and Sheets for files modified since the last grooming, with `--google-file-find`.
@@ -78,7 +78,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
      - stale, no longer worth doing → **Drop**.
      - too big for one work session → **Split**.
      - owned by the wrong member → **Reassign**.
-     - otherwise → **Refine**: change at least one of description, size, order or `recheck-date`. A `recheck-date` only beside an `unmet` condition.
+     - otherwise → **Refine**: change at least one of description, size, order or `recheck-date`. A `recheck-date` only beside an `unmet` condition. An item already on the board that one member can finish in a few minutes gets `handler-routine: magic-team.inline.routine.md`, with the reason in its decisions.
    - apply the verb, each one call:
      - **Refine**, **Reassign**: same-state `--grooming-to-<state>` with `--from-state:` that state.
      - **Defer**: `--grooming-to-parked`.
@@ -102,7 +102,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
      - `status: dispatch-succeeded` → `board-processed`.
      - `status: dispatch-failed` with `tracks:` → close it to `board-processed` with the reason; to retry, return the tracked item to `board-pending` with what the retry needs.
      - `status: dispatch-failed`, no `tracks:` → close it to `board-processed` with the failure. Its work may be dispatched anew by judgement.
-   - apply `magic-team.handback-review.routine` inline (`--routine-run-inline magic-team.handback-review.routine`) to each item the scan's `## review items addressed to grooming.routine` section lists. The group acts as this item's parent for review, per "The ladder: one rung at a time".
+   - apply `magic-team.handback-review.routine` inline (`ThisSession`, operation `routine-run-inline`, with `routine`) to each item the scan's `## review items addressed to grooming.routine` section lists. The group acts as this item's parent for review, per "The ladder: one rung at a time".
    - recheck `board-running` items, steps:
      - a claimed completion gets a `magic-tester` testing round, in place.
      - testing clean → `board-processed`; clean but needing the human-owner's sign-off → `board-blocked`.
@@ -215,13 +215,13 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 ## Tooling operations
 
 - `--grooming-lock-refresh` (`AgentDispatcherTools`)
-- `--update-routine-state [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--from-file <path>|--edit-patch-from-stdin]`
-- `--grooming-to-<state> <team-member> <item-filename> --from-state:<state> --owner-header-value <value> [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]`, `<state>` one of `backlog`, `pending`, `parked`, `blocked`, `processed`, `archived`, `retained`
-- `--grooming-create-<state> <team-member> <item-filename> --owner-header-value <value> (--upsert-from-stdin|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin) [--header:<upsert|append|remove>:name[:value]]...`, `<state>` one of `backlog`, `pending`, `running`, `blocked`, `processed`
+- `--update-routine-state [--team-member <team-member>] [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]... [--edit-patch-from-stdin|--from-file <path>]` (`DistroAgentsSession`, at the shell)
+- `--grooming-to-<state> [--team-member <team-member>] <item-filename> --from-state:<state> --owner-header-value <value> [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]`, `<state>` one of `backlog`, `pending`, `parked`, `blocked`, `processed`, `archived`, `retained`
+- `--grooming-create-<state> [--team-member <team-member>] <item-filename> --owner-header-value <value> (--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>) [--header:<upsert|append|remove>:name[:value]]...`, `<state>` one of `backlog`, `pending`, `running`, `blocked`, `processed`
 - `--roster-upsert [--from-file <path>|--edit-patch-from-stdin]` (`AgentDispatcherTools`)
 - `SendMessage` (`to`, `address_to`, `message`): one message to any target. `DistroAgentsSlack` `--slack-send-message` for `--text-group`, `--update-ts`, `--identity-bot` or a file.
-- `--google-file-find <team-member> <drive-query> --raw-query [--limit <n>]` (`DistroAgentsGoogle`)
-- `--routine-run-inline <routine>` (`ThisSession`)
+- `--google-file-find [--team-member <team-member>] (<search-term> [--full-text] [--include-trashed]|<drive-query> --raw-query) [--limit <n>]` (`DistroAgentsGoogle`)
+- `ThisSession`, operation `routine-run-inline`, with `routine`
 
 # Maintainer Notes
 
