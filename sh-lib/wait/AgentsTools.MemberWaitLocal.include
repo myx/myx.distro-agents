@@ -74,7 +74,7 @@ AgentsWaitProbeProcess(){
 ## The inbox listing is names only, deliberately: an arrival adds a name and wakes the wait.
 ## THE INBOX IS LISTED WHOLE: every item in its incoming/ (AgentsTools.InboxPlace.include), whatever its date. An item there is input
 ## not yet handled, and a member that was busy while it came must find it on its next wait, not lose it to a floor set when the wait
-## began (an idle wait of keeper-ae3 read nothing three rounds running while four items stood in incoming/). What is new is what the
+## began (an idle wait of keeper-app read nothing three rounds running while four items stood in incoming/). What is new is what the
 ## rendering holds and the baseline does not: marking an item handled moves it out of incoming/ and is the waiting member's own act,
 ## never new input for it. No date process per item.
 ## THE INQUIRIES SOURCE IS THE SAME LISTING, held to the `inquiry-*` items alone: the notes and reflections of the inbox are read by an input scan, never waited on.

@@ -126,16 +126,16 @@ rigWorld(){ ## -- a fresh workspace and skillset with the default tokens, member
 	rm -rf "$rigWs" "$rigSkills"
 	mkdir -p "$rigWs/.local/.agents" "$rigSkills"
 	rigBullets "$rigPersona" 'Magic Vane.' dispatchr 🐭 ; rigSkill "$rigPersona" active
-	rigBullets client-ndm 'Client Decoy.' clientdecoy 🦊 ; rigSkill client-ndm active
-	rigBullets client-mel '' '' 🦊 ; rigSkill client-mel active
+	rigBullets client-nrt 'Client Decoy.' clientdecoy 🦊 ; rigSkill client-nrt active
+	rigBullets client-sou '' '' 🦊 ; rigSkill client-sou active
 	rigBasic magic-team '# the team, no mark of its own'
 	rigBullets keeper-myx 'Forge Keeper.' forge 🔧 ; rigSkill keeper-myx active
 	mkdir -p "${rigLinkedFile%/*}" ; : > "$rigLinkedFile"
-	rigLinkAdd "$rigPersona" "$rigWsName" ; rigLinkAdd client-ndm "$rigWsName" ; rigLinkAdd client-mel "$rigWsName" ; rigLinkAdd keeper-myx "$rigWsName"
+	rigLinkAdd "$rigPersona" "$rigWsName" ; rigLinkAdd client-nrt "$rigWsName" ; rigLinkAdd client-sou "$rigWsName" ; rigLinkAdd keeper-myx "$rigWsName"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-COORD\n' > "$rigWs/.local/.agents/$rigPersona.agent.env"
-	printf 'CLIENT_SLACK_USER_TOKEN=rig-user-token-NDM\n' > "$rigWs/.local/.agents/client-ndm.agent.env"
-	printf 'CLIENT_SLACK_USER_TOKEN=rig-user-token-MEL\nCLIENT_SLACK_BOT_TOKEN=rig-bot-token-MEL\n' > "$rigWs/.local/.agents/client-mel.agent.env"
+	printf 'CLIENT_SLACK_USER_TOKEN=rig-user-token-NRT\n' > "$rigWs/.local/.agents/client-nrt.agent.env"
+	printf 'CLIENT_SLACK_USER_TOKEN=rig-user-token-SOU\nCLIENT_SLACK_BOT_TOKEN=rig-bot-token-SOU\n' > "$rigWs/.local/.agents/client-sou.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-KEEPER\n' > "$rigWs/.local/.agents/keeper-myx.agent.env"
 	: > "$rigTmp/post-answers"
 	## Each client's own contacts: an external send passes the outbound contact gate
@@ -146,12 +146,12 @@ rigWorld(){ ## -- a fresh workspace and skillset with the default tokens, member
 	local contactsMember
 	. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 	rm -rf "$rigDataRoot"
-	for contactsMember in client-ndm client-mel ; do
+	for contactsMember in client-nrt client-sou ; do
 		rigContactSeed "$rigDataRoot" "$contactsMember" rig-team CRIG00001 -
 		rigContactSeed "$rigDataRoot" "$contactsMember" rig-owner URIGOWNER -
 		rigContactSeed "$rigDataRoot" "$contactsMember" rig-owner-dm DRIG00001 -
 		rigContactSeed "$rigDataRoot" "$contactsMember" rig-keeper URIGKEEPER -
-		rigContactSeed "$rigDataRoot" "$contactsMember" rig-client-ndm URIGNDM -
+		rigContactSeed "$rigDataRoot" "$contactsMember" rig-client-nrt URIGNRT -
 		rigContactSeed "$rigDataRoot" "$contactsMember" rig-account URIGACCT -
 	done
 	rigBuild
@@ -246,37 +246,37 @@ rigSend keeper-myx magic-team
 [ "$rigRc" = 0 ] && [ "$( rigPosts )" = 1 ] || rigRefuse "the baseline send reached no post, so no row below would be measured: $( LC_ALL=C grep -m1 ERROR "$rigTmp/err" )"
 
 echo "-- 1. a client's own user token: the external presentation is the persona's row --"
-rigSendOut client-ndm CRIG00001
-rigAssert "the send is posted under the client's own user token"          "$rigRc $( rigPostToken )" "0 rig-user-token-NDM"
+rigSendOut client-nrt CRIG00001
+rigAssert "the send is posted under the client's own user token"          "$rigRc $( rigPostToken )" "0 rig-user-token-NRT"
 rigAssert "the text is the header from the persona's row: mark, name and alias" "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigAssert "the blocks carry the mark, the name in bold italic, and the alias" "$( rigBodyHas '{"type":"text","text":"🐭 "},{"type":"text","text":"Magic Vane","style":{"bold":true,"italic":true}},{"type":"text","text":" @dispatchr "}' )" 1
-rigAssert "no client identifier anywhere in the posted payload"            "$( rigBodyHas 'client-ndm' )" 0
+rigAssert "no client identifier anywhere in the posted payload"            "$( rigBodyHas 'client-nrt' )" 0
 rigAssert "and no metadata key at all"                                     "$( rigBodyHas '"metadata"' )" 0
 rigAssert "and nothing of the client's own bullets or the decoy frontmatter" "$( rigBodyHas 'Decoy' ) $( rigBodyHas 'decoy' ) $( rigBodyHas 'clientdecoy' ) $( rigBodyHas '🦊' )" "0 0 0 0"
-rigSendOut client-ndm URIGOWNER
+rigSendOut client-nrt URIGOWNER
 rigAssert "to the human-owner, with its own token: the same header, no relay" "$( rigText ) $( rigN "$rigTmp/err" 'has no SLACK_USER_TOKEN of its own' )" '🐭 *_Magic Vane_* @dispatchr → <@URIGOWNER>.\nRIG-BODY 0'
 rigSend keeper-myx magic-team
 rigAssert "control: a non-client member's header is its own row alias and mark, with its member name" "$( rigText )" '🔧 *_keeper-myx_* @forge (console) → this conversation.\nRIG-BODY'
 rigAssert "control: no decoy frontmatter value there either"               "$( rigBodyHas 'Decoy' ) $( rigBodyHas 'decoy' )" "0 0"
 
 echo "-- 2. a client's own bot token with --identity-bot: external too --"
-rigSendOut client-mel CRIG00001 --identity-bot
-rigAssert "posted under the client's own bot token"                        "$rigRc $( rigPostToken )" "0 rig-bot-token-MEL"
+rigSendOut client-sou CRIG00001 --identity-bot
+rigAssert "posted under the client's own bot token"                        "$rigRc $( rigPostToken )" "0 rig-bot-token-SOU"
 rigAssert "the text is the header from the persona's row, though the client has no bullets of its own" "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
-rigAssert "no client identifier and no metadata in the payload"            "$( rigBodyHas 'client-mel' ) $( rigBodyHas '"metadata"' )" "0 0"
+rigAssert "no client identifier and no metadata in the payload"            "$( rigBodyHas 'client-sou' ) $( rigBodyHas '"metadata"' )" "0 0"
 
 echo "-- 3. --identity-bot with only the shared team bot token: internal --"
-rigSend client-ndm magic-team --identity-bot
+rigSend client-nrt magic-team --identity-bot
 rigAssert "posted under the shared bot token"                              "$rigRc $( rigPostToken )" "0 rig-bot-token-TEAM"
-rigAssert "the header keeps the member name, as its alias too, with the mark of its row" "$( rigText )" '🐭 *_client-ndm_* (console) → this conversation.\nRIG-BODY'
+rigAssert "the header keeps the member name, as its alias too, with the mark of its row" "$( rigText )" '🐭 *_client-nrt_* (console) → this conversation.\nRIG-BODY'
 rigAssert "the row's names are absent, and the default metadata is present" "$( rigBodyHas 'Magic Vane' ) $( rigBodyHas '"metadata"' )" "0 1"
-rigAssert "control: the same payload check does find the client identifier here" "$( rigBodyHas 'client-ndm' )" 1
+rigAssert "control: the same payload check does find the client identifier here" "$( rigBodyHas 'client-nrt' )" 1
 
 echo "-- 4. a client without a user token sending to the human-owner: the shared team bot, internal --"
-rm -f "$rigWs/.local/.agents/client-mel.agent.env"
-rigSend client-mel human-owner
+rm -f "$rigWs/.local/.agents/client-sou.agent.env"
+rigSend client-sou human-owner
 rigAssert "posted under the shared bot token, never relayed under another member's" "$rigRc $( rigPostToken )" "0 rig-bot-token-TEAM"
-rigAssert "the header names the client, not its row names nor its row alias: internal, so its origin follows, and unaddressed" "$( rigText ) $( rigBodyHas 'Magic Vane' )" '🐭 *_client-mel_* (console) → this conversation.\nRIG-BODY 0'
+rigAssert "the header names the client, not its row names nor its row alias: internal, so its origin follows, and unaddressed" "$( rigText ) $( rigBodyHas 'Magic Vane' )" '🐭 *_client-sou_* (console) → this conversation.\nRIG-BODY 0'
 rigAssert "and nothing is said of another member's account"                "$( rigN "$rigTmp/err" "magic-coordinator's user account" )" 0
 rigWorld
 
@@ -291,13 +291,13 @@ rigAssert "the team member with a directory and no row: its own name as alias, w
 echo "-- 6. a persona that cannot be read: client rows are dashes, one warning per field, an external send refused --"
 rigRefusal(){ ## label, how many fields the persona is missing
 	rigAssert "$1: the persona warns once per missing field, naming the persona, the field and the bullets" "$( rigWarnsOf "persona member $rigPersona: required field" ) $( LC_ALL=C grep -c -E "persona member $rigPersona: required field .* is missing or not valid in its basic.md [(]a Name bullet of plain words, or its scope key[)]\$" "$rigTmp/build.err" || : )" "$2 $2"
-	rigAssert "$1: every client row is dashes, though the clients have two clients' own files" "$( rigIndexRow client-ndm ) $( rigIndexRow client-mel )" 'client-ndm|-|-|-|- client-mel|-|-|-|-'
-	rigSendOut client-ndm CRIG00001
+	rigAssert "$1: every client row is dashes, though the clients have two clients' own files" "$( rigIndexRow client-nrt ) $( rigIndexRow client-sou )" 'client-nrt|-|-|-|- client-sou|-|-|-|-'
+	rigSendOut client-nrt CRIG00001
 	rigAssert "$1: the external send exits 1 naming the persona row, all three fields, ending nothing was sent" "$rigRc $( LC_ALL=C grep -c -F -- "⛔ ERROR: DistroAgentsTools --slack-send-message: the external presentation needs the persona row in the team-members-names registry (--make-agents-indices): missing first-name, family-name, alias; nothing was sent" "$rigTmp/err" || : )" "1 1"
 	rigAssert "$1: the curl stub was never called"                         "$( rigNoCalls )" 0
 	rigAssert "$1: no body was posted, so nothing fell back to another name" "$( rigNoBodies )" 0
-	rigSend client-ndm magic-team --identity-bot
-	rigAssert "$1: sibling, the same client as the shared bot (internal) still sends, as its member name" "$rigRc $( rigPosts ) $( rigBodyHas '*_client-ndm_*' )" '0 1 1'
+	rigSend client-nrt magic-team --identity-bot
+	rigAssert "$1: sibling, the same client as the shared bot (internal) still sends, as its member name" "$rigRc $( rigPosts ) $( rigBodyHas '*_client-nrt_*' )" '0 1 1'
 	rigSend keeper-myx magic-team
 	rigAssert "$1: control, a non-client member is untouched"              "$rigRc $( rigText )" '0 🔧 *_keeper-myx_* @forge (console) → this conversation.\nRIG-BODY'
 }
@@ -333,116 +333,116 @@ rigAssert "and its own ordinary row, being reference-only, does not warn as a me
 rigWorld ; rigBullets "$rigPersona" '' dispatchr 🐭 ; rigBuild
 rigAssert "the persona's own ordinary row warns as a member too, once per field, besides the persona warning" "$( rigWarnsOf "indices: member $rigPersona: required field" ) $( rigIndexRow "$rigPersona" )" "2 $rigPersona|🐭|-|-|dispatchr"
 rigAssert "and two clients make the persona warnings no more: two, not four"   "$( rigWarnsOf "persona member $rigPersona: required field" )" 2
-rigWorld ; rigLinkDrop client-ndm ; rigBuild
-rigSendOut client-ndm CRIG00001
+rigWorld ; rigLinkDrop client-nrt ; rigBuild
+rigSendOut client-nrt CRIG00001
 rigAssert "a client with no path in this workspace has no row: an external send refuses, nothing sent" "$rigRc $( rigNoCalls ) $( rigN "$rigTmp/err" 'missing first-name, family-name, alias; nothing was sent' )" "1 0 1"
 rigWorld ; rm -f "$rigNamesFile"
-rigSendOut client-ndm CRIG00001
+rigSendOut client-nrt CRIG00001
 rigAssert "no registry file at all: refused, nothing sent"                 "$rigRc $( rigNoCalls ) $( rigN "$rigTmp/err" 'missing first-name, family-name, alias; nothing was sent' )" "1 0 1"
 rigWorld ; rigLinkDrop "$rigPersona" ; rm -f "$rigSkills/$rigPersona/SKILL.md" ; rigBuild
-rigSendOut client-ndm CRIG00001
+rigSendOut client-nrt CRIG00001
 rigAssert "control: a persona with no path and no SKILL.md in this workspace still serves its bullets to the clients" "$rigRc $( rigText ) $( rigIndexRow "$rigPersona" )" '0 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY '
 rigWorld
 
 echo "-- 7. a localised or multi-word persona name passes byte for byte --"
 for rigName in "Zauberer Müller" "Магия Вейн" "Magic D'Vane" "Magic © Vane" "Ünal Ø" "Mary Ann van der Berg" "Jean-Luc Picard" ; do
 	rigWorld ; rigBullets "$rigPersona" "$rigName." dispatchr 🐭 ; rigBuild
-	rigSendOut client-ndm CRIG00001
+	rigSendOut client-nrt CRIG00001
 	rigAssert "$rigName: in the text, exactly"                             "$rigRc $( rigText )" "0 🐭 *_${rigName}_* @dispatchr → this conversation.\\nRIG-BODY"
 	rigAssert "$rigName: in the blocks, exactly"                           "$( rigBodyHas "{\"type\":\"text\",\"text\":\"$rigName\",\"style\":{\"bold\":true,\"italic\":true}}" )" 1
 done
 rigWorld ; rigBullets "$rigPersona" 'Mary Ann van der Berg.' dispatchr 🐭 ; rigBuild
-rigAssert "a name of several words is stored first, then the rest with underscores" "$( rigIndexRow client-ndm )" 'client-ndm|🐭|Mary|Ann_van_der_Berg|dispatchr'
+rigAssert "a name of several words is stored first, then the rest with underscores" "$( rigIndexRow client-nrt )" 'client-nrt|🐭|Mary|Ann_van_der_Berg|dispatchr'
 rigWorld
 
 echo "-- 8. the addressee of an external send --"
-rigSendOut client-ndm CRIG00001 --address-to client-ndm
-rigAssert "to itself: the persona header and a real mention of the account that posts" "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → 🐭 *_Magic Vane_* <@URIGNDM>.\nRIG-BODY'
-rigAssert "and the blocks hold the user element for that id"               "$( rigBodyHas '{"type":"user","user_id":"URIGNDM"}' ) $( rigBodyHas 'client-ndm' )" "1 0"
-rigSendOut client-ndm CRIG00001 --address-to client-mel
+rigSendOut client-nrt CRIG00001 --address-to client-nrt
+rigAssert "to itself: the persona header and a real mention of the account that posts" "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → 🐭 *_Magic Vane_* <@URIGNRT>.\nRIG-BODY'
+rigAssert "and the blocks hold the user element for that id"               "$( rigBodyHas '{"type":"user","user_id":"URIGNRT"}' ) $( rigBodyHas 'client-nrt' )" "1 0"
+rigSendOut client-nrt CRIG00001 --address-to client-sou
 rigAssert "to another client: its row, which is the persona's, the plain alias, no mention id" "$( rigText ) $( rigN "$rigTmp/bodies" '<@' ) $( rigBodyHas '"type":"user"' )" '🐭 *_Magic Vane_* @dispatchr → 🐭 *_Magic Vane_* @dispatchr.\nRIG-BODY 0 0'
-rigAssert "and no client identifier"                                       "$( rigBodyHas 'client-mel' ) $( rigBodyHas 'client-ndm' )" "0 0"
-rigSendOut client-ndm CRIG00001 --address-to keeper-myx
+rigAssert "and no client identifier"                                       "$( rigBodyHas 'client-sou' ) $( rigBodyHas 'client-nrt' )" "0 0"
+rigSendOut client-nrt CRIG00001 --address-to keeper-myx
 rigAssert "to a non-client member: its own header and its mention"         "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → 🔧 *_keeper-myx_* <@URIGKEEPER>.\nRIG-BODY'
-rigSend keeper-myx magic-team --address-to client-ndm
-rigAssert "in our workspace, addressing a client: its member name, as its alias too, the mark of its row, no mention" "$( rigText ) $( rigBodyHas '"type":"user"' )" '🔧 *_keeper-myx_* @forge (console) → 🐭 *_client-ndm_*.\nRIG-BODY 0'
+rigSend keeper-myx magic-team --address-to client-nrt
+rigAssert "in our workspace, addressing a client: its member name, as its alias too, the mark of its row, no mention" "$( rigText ) $( rigBodyHas '"type":"user"' )" '🔧 *_keeper-myx_* @forge (console) → 🐭 *_client-nrt_*.\nRIG-BODY 0'
 
 echo "-- 9. an @name in the body --"
-rigSendOutBody client-ndm CRIG00001 "ping @client-ndm and @client-mel"
-rigAssert "external self-send: the sender's own name maps to its id, the other client stays literal" "$( rigBodyHas '{"type":"user","user_id":"URIGNDM"}' ) $( rigBodyHas '@client-mel' )" "1 1"
-rigSendBody keeper-myx magic-team "ping @client-ndm and @client-mel"
-rigAssert "internal send: neither client maps to a mention"                "$( rigBodyHas '"type":"user"' ) $( rigBodyHas '@client-ndm' )" "0 1"
+rigSendOutBody client-nrt CRIG00001 "ping @client-nrt and @client-sou"
+rigAssert "external self-send: the sender's own name maps to its id, the other client stays literal" "$( rigBodyHas '{"type":"user","user_id":"URIGNRT"}' ) $( rigBodyHas '@client-sou' )" "1 1"
+rigSendBody keeper-myx magic-team "ping @client-nrt and @client-sou"
+rigAssert "internal send: neither client maps to a mention"                "$( rigBodyHas '"type":"user"' ) $( rigBodyHas '@client-nrt' )" "0 1"
 
 echo "-- 10. the identity swap --"
 printf 'channel_not_found\nok\n' > "$rigTmp/post-answers"
-rigSendOut client-ndm CRIG00001
+rigSendOut client-nrt CRIG00001
 rigAssert "external send from a user token meeting channel_not_found: one post only, and the send fails" "$( rigPosts ) $( [ "$rigRc" -ne 0 ] && printf failed || printf sent )" "1 failed"
 rigAssert "no post was made under the shared bot token"                    "$( LC_ALL=C grep -c 'chat.postMessage rig-bot-token-TEAM' "$rigTmp/calls" || : )" 0
 printf 'channel_not_found\nok\n' > "$rigTmp/post-answers"
 rigSend keeper-myx magic-team
 rigAssert "control: an internal send retries once under the shared bot and succeeds" "$( rigPosts ) $rigRc $( LC_ALL=C awk '$1 == "chat.postMessage" { printf "%s ", $2 ; }' "$rigTmp/calls" )" "2 0 rig-user-token-KEEPER rig-bot-token-TEAM "
 printf 'channel_not_found\nok\n' > "$rigTmp/post-answers"
-rigSendOut client-mel CRIG00001
-rigAssert "an external send whose client has its own bot token may swap to that one, with the same payload" "$( rigPosts ) $rigRc $( LC_ALL=C awk '$1 == "chat.postMessage" { printf "%s ", $2 ; }' "$rigTmp/calls" ) $( rigBodyHas 'Magic Vane' ) $( rigBodyHas 'client-mel' )" "2 0 rig-user-token-MEL rig-bot-token-MEL  2 0"
+rigSendOut client-sou CRIG00001
+rigAssert "an external send whose client has its own bot token may swap to that one, with the same payload" "$( rigPosts ) $rigRc $( LC_ALL=C awk '$1 == "chat.postMessage" { printf "%s ", $2 ; }' "$rigTmp/calls" ) $( rigBodyHas 'Magic Vane' ) $( rigBodyHas 'client-sou' )" "2 0 rig-user-token-SOU rig-bot-token-SOU  2 0"
 : > "$rigTmp/post-answers"
 
 echo "-- 11. a client row equals the persona row, whatever the client holds --"
 rigWorld
-rigAssert "the two clients' rows are the persona's row under their own member names" "$( rigIndexRow client-ndm ) $( rigIndexRow client-mel ) $( rigIndexRow "$rigPersona" )" "client-ndm|🐭|Magic|Vane|dispatchr client-mel|🐭|Magic|Vane|dispatchr $rigPersona|🐭|Magic|Vane|dispatchr"
+rigAssert "the two clients' rows are the persona's row under their own member names" "$( rigIndexRow client-nrt ) $( rigIndexRow client-sou ) $( rigIndexRow "$rigPersona" )" "client-nrt|🐭|Magic|Vane|dispatchr client-sou|🐭|Magic|Vane|dispatchr $rigPersona|🐭|Magic|Vane|dispatchr"
 rigAssert "the build warned of nothing"                                    "$( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 0
-rigBullets client-ndm 'Own Name.' ownalias 🦉 ; rigSkill client-ndm reference-only
-rigScopeRaw client-ndm FIRST_NAME=OwnFirst FAMILY_NAME=OwnFamily ALIAS=ownscope
+rigBullets client-nrt 'Own Name.' ownalias 🦉 ; rigSkill client-nrt reference-only
+rigScopeRaw client-nrt FIRST_NAME=OwnFirst FAMILY_NAME=OwnFamily ALIAS=ownscope
 rigBuild
-rigAssert "a client with its own Name, Alias, mark, scope keys and SKILL.md still has the persona's row" "$( rigIndexRow client-ndm )" 'client-ndm|🐭|Magic|Vane|dispatchr'
-rigSendOut client-ndm CRIG00001
+rigAssert "a client with its own Name, Alias, mark, scope keys and SKILL.md still has the persona's row" "$( rigIndexRow client-nrt )" 'client-nrt|🐭|Magic|Vane|dispatchr'
+rigSendOut client-nrt CRIG00001
 rigAssert "and presents the persona's, with nothing of its own in the payload" "$( rigText ) $( rigBodyHas 'Own' ) $( rigBodyHas 'own' ) $( rigBodyHas '🦉' ) $( rigBodyHas 'Decoy' )" '🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0 0 0 0'
-rigScopeRaw client-ndm 'FIRST_NAME=a"b' 'ALIAS=bad alias!'
+rigScopeRaw client-nrt 'FIRST_NAME=a"b' 'ALIAS=bad alias!'
 rigBuild
-rigAssert "bad values in a client's own scope are not read: the row is the persona's and nothing warns" "$( rigIndexRow client-ndm ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-ndm|🐭|Magic|Vane|dispatchr 0'
-rm -f "$rigSkills/client-ndm/client-ndm.basic.md" "$rigSkills/client-ndm/SKILL.md"
+rigAssert "bad values in a client's own scope are not read: the row is the persona's and nothing warns" "$( rigIndexRow client-nrt ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-nrt|🐭|Magic|Vane|dispatchr 0'
+rm -f "$rigSkills/client-nrt/client-nrt.basic.md" "$rigSkills/client-nrt/SKILL.md"
 rigBuild
-rigAssert "a client with no basic.md and no SKILL.md at all has the persona's row too" "$( rigIndexRow client-ndm ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-ndm|🐭|Magic|Vane|dispatchr 0'
+rigAssert "a client with no basic.md and no SKILL.md at all has the persona's row too" "$( rigIndexRow client-nrt ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-nrt|🐭|Magic|Vane|dispatchr 0'
 rigWorld
-rigClientSum="$( cksum < "$rigSkills/client-ndm/client-ndm.basic.md" )"
-rigBuild ; rigSendOut client-ndm CRIG00001 ; rigSend client-ndm magic-team --identity-bot
-rigAssert "no bullet is written into the client's basic.md by a build or a send" "$( cksum < "$rigSkills/client-ndm/client-ndm.basic.md" ) $( LC_ALL=C grep -c -E 'Name|Alias' "$rigSkills/client-ndm/client-ndm.basic.md" || : )" "$rigClientSum 2"
-rigAssert "control: that file does hold a Name line of its own to begin with, the decoy" "$( LC_ALL=C grep -c 'Client Decoy' "$rigSkills/client-ndm/client-ndm.basic.md" || : )" 1
-rigBullets client-mel '' '' 🦊
+rigClientSum="$( cksum < "$rigSkills/client-nrt/client-nrt.basic.md" )"
+rigBuild ; rigSendOut client-nrt CRIG00001 ; rigSend client-nrt magic-team --identity-bot
+rigAssert "no bullet is written into the client's basic.md by a build or a send" "$( cksum < "$rigSkills/client-nrt/client-nrt.basic.md" ) $( LC_ALL=C grep -c -E 'Name|Alias' "$rigSkills/client-nrt/client-nrt.basic.md" || : )" "$rigClientSum 2"
+rigAssert "control: that file does hold a Name line of its own to begin with, the decoy" "$( LC_ALL=C grep -c 'Client Decoy' "$rigSkills/client-nrt/client-nrt.basic.md" || : )" 1
+rigBullets client-sou '' '' 🦊
 rigBuild
-rigAssert "the persona's mark, not the client's own, is the client's mark"  "$( rigIndexRow client-mel | LC_ALL=C awk -F'|' '{ print $2 ; }' )" '🐭'
-rigSendOut client-ndm CRIG00001 --address-to client-mel
+rigAssert "the persona's mark, not the client's own, is the client's mark"  "$( rigIndexRow client-sou | LC_ALL=C awk -F'|' '{ print $2 ; }' )" '🐭'
+rigSendOut client-nrt CRIG00001 --address-to client-sou
 rigAssert "an addressee client reads under the persona's row, which is its own row"   "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → 🐭 *_Magic Vane_* @dispatchr.\nRIG-BODY'
-rigLinkDrop client-mel ; rigBuild
-rigSendOut client-ndm CRIG00001 --address-to client-mel
-rigAssert "an addressee client with no row reads under the sender's external names, the same text" "$( rigText ) $( rigBodyHas 'client-mel' )" '🐭 *_Magic Vane_* @dispatchr → 🐭 *_Magic Vane_* @dispatchr.\nRIG-BODY 0'
+rigLinkDrop client-sou ; rigBuild
+rigSendOut client-nrt CRIG00001 --address-to client-sou
+rigAssert "an addressee client with no row reads under the sender's external names, the same text" "$( rigText ) $( rigBodyHas 'client-sou' )" '🐭 *_Magic Vane_* @dispatchr → 🐭 *_Magic Vane_* @dispatchr.\nRIG-BODY 0'
 rigWorld
 
 echo "-- 11b. a persona's override reaches the client rows at the next build only --"
 rigScopeRaw "$rigPersona" FIRST_NAME=Alexa FAMILY_NAME=Quill ALIAS=pr.manager
-rigSendOut client-ndm CRIG00001
+rigSendOut client-nrt CRIG00001
 rigAssert "before the build: the client's external header is unchanged"    "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
-rigAssert "and both client rows and the persona's own row are unchanged"   "$( rigIndexRow client-ndm ) $( rigIndexRow client-mel ) $( rigIndexRow "$rigPersona" )" "client-ndm|🐭|Magic|Vane|dispatchr client-mel|🐭|Magic|Vane|dispatchr $rigPersona|🐭|Magic|Vane|dispatchr"
+rigAssert "and both client rows and the persona's own row are unchanged"   "$( rigIndexRow client-nrt ) $( rigIndexRow client-sou ) $( rigIndexRow "$rigPersona" )" "client-nrt|🐭|Magic|Vane|dispatchr client-sou|🐭|Magic|Vane|dispatchr $rigPersona|🐭|Magic|Vane|dispatchr"
 rigBuild
-rigSendOut client-ndm CRIG00001
+rigSendOut client-nrt CRIG00001
 rigAssert "after the build: the client's external header is the override"  "$( rigText )" '🐭 *_Alexa Quill_* @pr.manager → this conversation.\nRIG-BODY'
-rigAssert "both client rows and the persona's own row carry it"            "$( rigIndexRow client-ndm ) $( rigIndexRow client-mel ) $( rigIndexRow "$rigPersona" )" "client-ndm|🐭|Alexa|Quill|pr.manager client-mel|🐭|Alexa|Quill|pr.manager $rigPersona|🐭|Alexa|Quill|pr.manager"
-rigSend client-ndm magic-team --identity-bot
-rigAssert "control: the same client as the shared bot shows its member name, and the overridden alias is the persona's, not shown in our team" "$( rigText )" '🐭 *_client-ndm_* (console) → this conversation.\nRIG-BODY'
+rigAssert "both client rows and the persona's own row carry it"            "$( rigIndexRow client-nrt ) $( rigIndexRow client-sou ) $( rigIndexRow "$rigPersona" )" "client-nrt|🐭|Alexa|Quill|pr.manager client-sou|🐭|Alexa|Quill|pr.manager $rigPersona|🐭|Alexa|Quill|pr.manager"
+rigSend client-nrt magic-team --identity-bot
+rigAssert "control: the same client as the shared bot shows its member name, and the overridden alias is the persona's, not shown in our team" "$( rigText )" '🐭 *_client-nrt_* (console) → this conversation.\nRIG-BODY'
 rigWorld ; rigScope "$rigPersona" FIRST_NAME=Alexa
-rigAssert "FIRST_NAME alone: the family and alias stay from the bullets"   "$( rigIndexRow client-ndm )" 'client-ndm|🐭|Alexa|Vane|dispatchr'
+rigAssert "FIRST_NAME alone: the family and alias stay from the bullets"   "$( rigIndexRow client-nrt )" 'client-nrt|🐭|Alexa|Vane|dispatchr'
 rigWorld ; rigScope "$rigPersona" FAMILY_NAME=Quill
-rigAssert "FAMILY_NAME alone: the first name and alias stay from the bullets" "$( rigIndexRow client-ndm )" 'client-ndm|🐭|Magic|Quill|dispatchr'
+rigAssert "FAMILY_NAME alone: the first name and alias stay from the bullets" "$( rigIndexRow client-nrt )" 'client-nrt|🐭|Magic|Quill|dispatchr'
 rigWorld ; rigScope "$rigPersona" ALIAS=pr.manager
-rigAssert "ALIAS alone: the names stay from the bullets"                   "$( rigIndexRow client-ndm )" 'client-ndm|🐭|Magic|Vane|pr.manager'
+rigAssert "ALIAS alone: the names stay from the bullets"                   "$( rigIndexRow client-nrt )" 'client-nrt|🐭|Magic|Vane|pr.manager'
 rigWorld ; rigScope "$rigPersona" FIRST_NAME=Alexa
 rigBullets "$rigPersona" 'Wren Skinner.' dispatchr 🐭
-rigSendOut client-ndm CRIG00001
+rigSendOut client-nrt CRIG00001
 rigAssert "a persona bullet edited without a rebuild is not followed"      "$( rigText )" '🐭 *_Alexa Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigBuild
-rigAssert "after the build the bullet's family and the override's first name are both there" "$( rigIndexRow client-ndm )" 'client-ndm|🐭|Alexa|Skinner|dispatchr'
+rigAssert "after the build the bullet's family and the override's first name are both there" "$( rigIndexRow client-nrt )" 'client-nrt|🐭|Alexa|Skinner|dispatchr'
 rigBullets "$rigPersona" 'Wren Skinner.' dispatchr 🦊
 rigBuild
-rigAssert "the persona's mark, edited and rebuilt, is every client's mark"  "$( rigIndexRow client-ndm ) $( rigIndexRow client-mel )" 'client-ndm|🦊|Alexa|Skinner|dispatchr client-mel|🦊|Alexa|Skinner|dispatchr'
+rigAssert "the persona's mark, edited and rebuilt, is every client's mark"  "$( rigIndexRow client-nrt ) $( rigIndexRow client-sou )" 'client-nrt|🦊|Alexa|Skinner|dispatchr client-sou|🦊|Alexa|Skinner|dispatchr'
 rigWorld
 
 echo "-- 12. the addressee: a missing directory refuses, a directory with no row is plain --"
@@ -450,7 +450,7 @@ rigWorldPlain
 rigSend keeper-myx magic-team --address-to keeper-ghost
 rigAssert "no skill directory: exit 1, no such team member and no contact of that id, nothing sent" "$rigRc $( LC_ALL=C grep -c -F -- "⛔ ERROR: DistroAgentsTools --slack-send-message: --address-to 'keeper-ghost': no such team member and no contact of that id -- expected a team member the tooling holds, or a contact id the store holds." "$rigTmp/err" || : ) $( rigNoCalls ) $( rigNoBodies )" "1 1 0 0"
 rigAssert "and the message names nothing registry-related"                 "$( LC_ALL=C grep -c -i 'registry' "$rigTmp/err" || : )" 0
-rigSendOut client-ndm CRIG00001 --address-to keeper-ghost
+rigSendOut client-nrt CRIG00001 --address-to keeper-ghost
 rigAssert "the same refusal in an external send"                           "$rigRc $( LC_ALL=C grep -c -F -- "'keeper-ghost': no such team member" "$rigTmp/err" || : ) $( rigNoCalls )" "1 1 0"
 mkdir -p "$rigSkills/keeper-bare"
 rigSend keeper-myx magic-team --address-to keeper-bare
@@ -463,11 +463,11 @@ rigSend keeper-myx magic-team --address-to keeper-myx
 rigAssert "control: the same send to a member with a row and an account does mention it" "$( rigText ) $( rigBodyHas '{"type":"user","user_id":"URIGKEEPER"}' )" '🔧 *_keeper-myx_* @forge (console) → 🔧 *_keeper-myx_* <@URIGKEEPER>.\nRIG-BODY 1'
 rigSend keeper-myx magic-team --address-to magic-team
 rigAssert "a directory holding only a basic.md has no row either: its member name, the default icon of its prefix group" "$rigRc $( rigText )" '0 🔧 *_keeper-myx_* @forge (console) → 🤖 *_magic-team_*.\nRIG-BODY'
-rigSendOut client-ndm CRIG00001 --address-to keeper-bare
+rigSendOut client-nrt CRIG00001 --address-to keeper-bare
 rigAssert "in an external send: plain as well"                             "$rigRc $( rigText )" '0 🐭 *_Magic Vane_* @dispatchr → *_keeper-bare_*.\nRIG-BODY'
 rigSend keeper-myx magic-team --address-to keeper-plain
 rigAssert "control: an addressee with a row, no Slack account: its mark and alias" "$( rigText )" '🔧 *_keeper-myx_* @forge (console) → 🔨 *_keeper-plain_* @plainalias.\nRIG-BODY'
-rigSendOut client-ndm CRIG00001 --address-to keeper-myx
+rigSendOut client-nrt CRIG00001 --address-to keeper-myx
 rigAssert "control: an addressee with a row and an account: its mention"   "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → 🔧 *_keeper-myx_* <@URIGKEEPER>.\nRIG-BODY'
 rm -f "$rigNamesFile"
 rigSend keeper-myx magic-team --address-to keeper-plain
@@ -475,9 +475,9 @@ rigAssert "no registry file at all: the sender and the addressee show their memb
 rigAssert "and no mention id for an addressee with no Slack account"       "$( rigN "$rigTmp/bodies" '<@' ) $( rigBodyHas '"type":"user"' )" "0 0"
 rigSend keeper-myx magic-team --address-to keeper-acct
 rigAssert "with no registry file an addressee with an account still gets its mention id, as before the registry" "$rigRc $( rigText ) $( rigBodyHas '{"type":"user","user_id":"URIGACCT"}' )" '0 🔏 *_keeper-myx_* (console) → 🔏 *_keeper-acct_* <@URIGACCT>.\nRIG-BODY 1'
-rigSend keeper-myx magic-team --address-to client-ndm
-rigAssert "a client addressee in an internal send with no registry: its member name, the default icon of its prefix group" "$rigRc $( rigText )" '0 🔏 *_keeper-myx_* (console) → 👥 *_client-ndm_*.\nRIG-BODY'
-rigSendOut client-ndm CRIG00001
+rigSend keeper-myx magic-team --address-to client-nrt
+rigAssert "a client addressee in an internal send with no registry: its member name, the default icon of its prefix group" "$rigRc $( rigText )" '0 🔏 *_keeper-myx_* (console) → 👥 *_client-nrt_*.\nRIG-BODY'
+rigSendOut client-nrt CRIG00001
 rigAssert "control: the external client send with no registry still refuses" "$rigRc $( rigNoCalls )" "1 0"
 rigWorldPlain ; rigBullets keeper-plain 'Plain Keeper.' '' 🔨 ; rigBullets keeper-myx 'Forge Keeper.' '' 🔧 ; rigBuild
 rigSend keeper-myx magic-team --address-to keeper-plain
@@ -491,15 +491,15 @@ rigAssert "the registry edited by hand is followed: the alias"             "$( r
 rigIndexSet keeper-myx 2 ':wrench:'
 rigSend keeper-myx magic-team
 rigAssert "the mark by hand: a shortcode is an emoji element"              "$( rigText ) $( rigBodyHas '{"type":"emoji","name":"wrench"}' )" ':wrench: *_keeper-myx_* @handed (console) → this conversation.\nRIG-BODY 1'
-rigIndexSet client-ndm 3 Hand
-rigSendOut client-ndm CRIG00001
+rigIndexSet client-nrt 3 Hand
+rigSendOut client-nrt CRIG00001
 rigAssert "a client's first name by hand: its external header follows"     "$( rigText )" '🐭 *_Hand Vane_* @dispatchr → this conversation.\nRIG-BODY'
-rigIndexSet client-ndm 4 Two_Words
-rigSendOut client-ndm CRIG00001
+rigIndexSet client-nrt 4 Two_Words
+rigSendOut client-nrt CRIG00001
 rigAssert "an underscore in a name by hand reads back as a space"          "$( rigText )" '🐭 *_Hand Two Words_* @dispatchr → this conversation.\nRIG-BODY'
 rigWorldPlain
 rm -f "$rigMembersFile"
-rigSendOut client-ndm CRIG00001
+rigSendOut client-nrt CRIG00001
 rigAssert "the team-members registry is not read by a send: deleting it changes nothing" "$rigRc $( rigText )" '0 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigWorldPlain
 rigBullets keeper-myx 'Forge Keeper.' changed 🔧
@@ -513,12 +513,12 @@ rigScopeRaw keeper-myx ALIAS=scoped FIRST_NAME=Other
 rigScopeRaw "$rigPersona" FIRST_NAME=Alexa FAMILY_NAME=Quill ALIAS=aquill
 rigSend keeper-myx magic-team
 rigAssert "a scope edited without a rebuild is not followed: internal"     "$( rigText )" '🔧 *_keeper-myx_* @forge (console) → this conversation.\nRIG-BODY'
-rigSendOut client-ndm CRIG00001
+rigSendOut client-nrt CRIG00001
 rigAssert "and external"                                                   "$( rigText )" '🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigBuild
 rigSend keeper-myx magic-team
 rigAssert "control: after the build the scope alias is followed"           "$( rigText )" '🔧 *_keeper-myx_* @scoped (console) → this conversation.\nRIG-BODY'
-rigSendOut client-ndm CRIG00001
+rigSendOut client-nrt CRIG00001
 rigAssert "control: and the persona's scope names are the client's"        "$( rigText )" '🐭 *_Alexa Quill_* @aquill → this conversation.\nRIG-BODY'
 rigWorldPlain
 rigBullets keeper-myx 'Forge Keeper.' forge 🪛
@@ -532,23 +532,23 @@ rigSkill keeper-myx reference-only
 rigSend keeper-myx magic-team
 rigAssert "a SKILL.md status edited without a rebuild changes nothing, and a send never reads it" "$rigRc $( rigText )" '0 🔧 *_keeper-myx_* @forge (console) → this conversation.\nRIG-BODY'
 rigWorldPlain
-rm -f "$rigSkills/client-ndm/SKILL.md" "$rigSkills/client-ndm/client-ndm.basic.md" "$rigSkills/keeper-myx/SKILL.md" "$rigSkills/keeper-myx/keeper-myx.basic.md" "$rigSkills/$rigPersona/$rigPersona.basic.md" "$rigLinkedFile"
-rigSendOut client-ndm CRIG00001
+rm -f "$rigSkills/client-nrt/SKILL.md" "$rigSkills/client-nrt/client-nrt.basic.md" "$rigSkills/keeper-myx/SKILL.md" "$rigSkills/keeper-myx/keeper-myx.basic.md" "$rigSkills/$rigPersona/$rigPersona.basic.md" "$rigLinkedFile"
+rigSendOut client-nrt CRIG00001
 rigAssert "the skill and basic files and the linked-members index deleted after the build change nothing: external" "$rigRc $( rigText )" '0 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
-rigSend keeper-myx magic-team --address-to client-ndm
-rigAssert "and internal: its member name as its alias, with the mark of its row" "$( rigText )" '🔧 *_keeper-myx_* @forge (console) → 🐭 *_client-ndm_*.\nRIG-BODY'
+rigSend keeper-myx magic-team --address-to client-nrt
+rigAssert "and internal: its member name as its alias, with the mark of its row" "$( rigText )" '🔧 *_keeper-myx_* @forge (console) → 🐭 *_client-nrt_*.\nRIG-BODY'
 rigWorldPlain ; rigScopeRaw keeper-plain ALIAS=scopedplain ; rigBuild
-chmod 000 "$rigSkills"/*/SKILL.md "$rigSkills"/*/*.basic.md "$rigWs/.local/.agents/$rigPersona.agent.env" "$rigWs/.local/.agents/client-mel.agent.env" "$rigWs/.local/.agents/keeper-plain.agent.env" "$rigLinkedFile"
-rigAssert "control: those files really are unreadable to this check"       "$( cat "$rigSkills/client-ndm/SKILL.md" 2> /dev/null | wc -c | tr -d ' ' ) $( cat "$rigSkills/client-ndm/client-ndm.basic.md" 2> /dev/null | wc -c | tr -d ' ' ) $( cat "$rigWs/.local/.agents/keeper-plain.agent.env" 2> /dev/null | wc -c | tr -d ' ' ) $( cat "$rigLinkedFile" 2> /dev/null | wc -c | tr -d ' ' )" "0 0 0 0"
-rigSendOut client-ndm CRIG00001 --address-to keeper-plain
+chmod 000 "$rigSkills"/*/SKILL.md "$rigSkills"/*/*.basic.md "$rigWs/.local/.agents/$rigPersona.agent.env" "$rigWs/.local/.agents/client-sou.agent.env" "$rigWs/.local/.agents/keeper-plain.agent.env" "$rigLinkedFile"
+rigAssert "control: those files really are unreadable to this check"       "$( cat "$rigSkills/client-nrt/SKILL.md" 2> /dev/null | wc -c | tr -d ' ' ) $( cat "$rigSkills/client-nrt/client-nrt.basic.md" 2> /dev/null | wc -c | tr -d ' ' ) $( cat "$rigWs/.local/.agents/keeper-plain.agent.env" 2> /dev/null | wc -c | tr -d ' ' ) $( cat "$rigLinkedFile" 2> /dev/null | wc -c | tr -d ' ' )" "0 0 0 0"
+rigSendOut client-nrt CRIG00001 --address-to keeper-plain
 rigAssert "unreadable skill, basic, scope and linked-index files change nothing: external" "$rigRc $( rigText )" '0 🐭 *_Magic Vane_* @dispatchr → 🔨 *_keeper-plain_* @scopedplain.\nRIG-BODY'
 rigSend keeper-myx magic-team --address-to keeper-plain
 rigAssert "and internal"                                                   "$rigRc $( rigText )" '0 🔧 *_keeper-myx_* @forge (console) → 🔨 *_keeper-plain_* @scopedplain.\nRIG-BODY'
 rigAssert "and no message names a skill file or a basic file as unreadable" "$( LC_ALL=C grep -c -E 'SKILL[.]md|[.]basic[.]md' "$rigTmp/err" || : )" 0
-chmod 644 "$rigSkills"/*/SKILL.md "$rigSkills"/*/*.basic.md "$rigWs/.local/.agents/$rigPersona.agent.env" "$rigWs/.local/.agents/client-mel.agent.env" "$rigWs/.local/.agents/keeper-plain.agent.env" "$rigLinkedFile"
+chmod 644 "$rigSkills"/*/SKILL.md "$rigSkills"/*/*.basic.md "$rigWs/.local/.agents/$rigPersona.agent.env" "$rigWs/.local/.agents/client-sou.agent.env" "$rigWs/.local/.agents/keeper-plain.agent.env" "$rigLinkedFile"
 rigWorldPlain
 rm -f "$rigSkills/keeper-myx/keeper-myx.basic.md" "$rigSkills/keeper-myx/SKILL.md"
-rigSend client-ndm keeper-myx
+rigSend client-nrt keeper-myx
 rigAssert "a member target is a directory test: with no skill files of its own it is still that member's DM, which a client reaches as our own team's bot" "$rigRc $( rigPosts ) $( rigPostToken )" "0 1 rig-bot-token-TEAM"
 rigWorld
 
@@ -589,7 +589,7 @@ rigAssert "the seeded log is untouched, and the two session registries are rebui
 rigAssert "the file naming rule: both new registries are <name>.registry, the earlier presentation file name is not written" "$( [ -f "$rigAgentsDir/team-members.registry" ] && printf yes || printf no ) $( [ -f "$rigAgentsDir/team-members-names.registry" ] && printf yes || printf no ) $( [ -e "$rigAgentsDir/member-presentation.index" ] && printf yes || printf no ) $( [ -e "$rigAgentsDir/member-presentation.index.registry" ] && printf yes || printf no )" "yes yes no no"
 rigAssert "a plain row: member, mark, first, family, alias from the bullets" "$( rigIndexRow keeper-w2 )" 'keeper-w2|🔧|Wren|Skinner|wren'
 rigAssert "the persona member's own row is an ordinary row"                "$( rigIndexRow "$rigPersona" )" "$rigPersona|🐭|Magic|Vane|dispatchr"
-rigAssert "the clients' rows are the persona's"                            "$( rigIndexRow client-ndm ) $( rigIndexRow client-mel )" 'client-ndm|🐭|Magic|Vane|dispatchr client-mel|🐭|Magic|Vane|dispatchr'
+rigAssert "the clients' rows are the persona's"                            "$( rigIndexRow client-nrt ) $( rigIndexRow client-sou )" 'client-nrt|🐭|Magic|Vane|dispatchr client-sou|🐭|Magic|Vane|dispatchr'
 rigAssert "a scope FIRST_NAME replaces the bullet's first name at build"   "$( rigIndexRow keeper-myx )" 'keeper-myx|🔧|Override|Keeper|forge'
 rigAssert "a one-word Name: first name only, the family is -"              "$( rigIndexRow keeper-w1 )" 'keeper-w1|🔧|Cher|-|cher'
 rigAssert "a three-word Name: first, then the rest with an underscore"     "$( rigIndexRow keeper-w3 )" 'keeper-w3|🔧|Mary|Ann_Smith|mary'
@@ -611,7 +611,7 @@ rigAssert "a member with bullets but no path in this workspace has no row in eit
 rigAssert "the row count: one per member linked in this workspace, in both files" "$( rigLines "$rigNamesFile" ) $( rigLines "$rigMembersFile" )" "21 21"
 rigAssert "every names row has exactly five whitespace-separated fields, no header" "$( LC_ALL=C awk 'NF != 5 { bad++ ; } END { print bad + 0 ; }' "$rigNamesFile" )" 0
 rigAssert "every team-members row has exactly four"                        "$( LC_ALL=C awk 'NF != 4 { bad++ ; } END { print bad + 0 ; }' "$rigMembersFile" )" 0
-rigAssert "a team-members row is member, workspace, link kind, path"       "$( LC_ALL=C grep '^client-ndm ' "$rigMembersFile" )" "client-ndm $rigWsName source-symlink myx/pkg/skillset/client-ndm"
+rigAssert "a team-members row is member, workspace, link kind, path"       "$( LC_ALL=C grep '^client-nrt ' "$rigMembersFile" )" "client-nrt $rigWsName source-symlink myx/pkg/skillset/client-nrt"
 rigAssert "the decoy SKILL.md names are in no row"                         "$( LC_ALL=C grep -c -i 'decoy' "$rigNamesFile" || : )" 0
 rigAssert "the warnings are in the package style on stderr, seventeen in all, and no error, no earlier style" "$( LC_ALL=C grep -c '^⚠️ WARNING: DistroAgentsTools --make-agents-indices: member ' "$rigTmp/build.err" || : ) $( LC_ALL=C grep -c 'ERROR: DistroAgentsTools' "$rigTmp/build.err" || : ) $( LC_ALL=C grep -c '🙋' "$rigTmp/build.err" || : )" "17 0 0"
 rigAssert "every warning ends with the bullets hint, and none says SKILL.md"  "$( LC_ALL=C grep -c 'WARNING: .* is missing or not valid in its basic.md (a Name bullet of plain words, or its scope key)$' "$rigTmp/build.err" || : ) $( LC_ALL=C grep 'WARNING' "$rigTmp/build.err" | LC_ALL=C grep -c 'SKILL.md' || : )" "17 0"
@@ -620,7 +620,7 @@ rigAssert "a prose Name warns for both names, and so does a quoted one and a mis
 rigAssert "a bad Alias bullet warns once, so does a bad scope alias, and the scope first name"  "$( rigWarnsOf 'member keeper-aq: required field alias' ) $( rigWarnsOf 'member keeper-ab: required field alias' ) $( rigWarnsOf 'member keeper-sc: required field alias' ) $( rigWarnsOf 'member keeper-sq: required field alias' ) $( rigWarnsOf 'member keeper-ud: required field first-name' )" "1 1 1 1 1"
 rigAssert "a member lacking family-name and alias warns for each"          "$( rigWarnsOf 'member keeper-mix: required field family-name' ) $( rigWarnsOf 'member keeper-mix: required field alias' )" "1 1"
 rigAssert "a linked member with no basic.md warns for all three"           "$( rigWarnsOf 'member keeper-nb: required field' )" 3
-rigAssert "no warning for the reference-only member, the plain ones, the clients or the persona" "$( LC_ALL=C grep -c -E 'member (keeper-ref|keeper-w2|keeper-w3|keeper-w5|keeper-bt|keeper-sh|keeper-myx|client-ndm|client-mel|magic-coordinator):' "$rigTmp/build.err" || : ) $( rigWarnsOf 'persona member' )" "0 0"
+rigAssert "no warning for the reference-only member, the plain ones, the clients or the persona" "$( LC_ALL=C grep -c -E 'member (keeper-ref|keeper-w2|keeper-w3|keeper-w5|keeper-bt|keeper-sh|keeper-myx|client-nrt|client-sou|magic-coordinator):' "$rigTmp/build.err" || : ) $( rigWarnsOf 'persona member' )" "0 0"
 rigAssert "a note per file on stderr: the path and the row count"          "$( rigN "$rigTmp/build.err" "# DistroAgentsTools $rigOpName: wrote $rigMembersFile (21 rows)" ) $( rigN "$rigTmp/build.err" "# DistroAgentsTools $rigOpName: wrote $rigNamesFile (21 rows)" )" "1 1"
 rigSum="$( cat "$rigMembersFile" "$rigNamesFile" | cksum )"
 rigBuild extra
@@ -678,8 +678,8 @@ rigBadNames=( 'a double quote' 'a backslash' 'a control byte' 'a C1 control byte
 rigAt=0
 for rigValue in "${rigBadValues[@]}" ; do
 	rigScopeBad "persona FIRST_NAME with ${rigBadNames[$rigAt]}" "$rigPersona" "FIRST_NAME=$rigValue" first-name
-	rigAssert "persona FIRST_NAME with ${rigBadNames[$rigAt]}: the persona warns, and the clients' rows are dashes" "$( rigWarnsOf "persona member $rigPersona: required field first-name" ) $( rigIndexRow client-ndm )" "1 client-ndm|-|-|-|-"
-	rigSendOut client-ndm CRIG00001
+	rigAssert "persona FIRST_NAME with ${rigBadNames[$rigAt]}: the persona warns, and the clients' rows are dashes" "$( rigWarnsOf "persona member $rigPersona: required field first-name" ) $( rigIndexRow client-nrt )" "1 client-nrt|-|-|-|-"
+	rigSendOut client-nrt CRIG00001
 	rigAssert "persona FIRST_NAME with ${rigBadNames[$rigAt]}: the external send refuses, nothing sent" "$rigRc $( rigN "$rigTmp/err" "missing first-name, family-name, alias; nothing was sent" ) $( rigNoCalls ) $( rigNoBodies )" "1 1 0 0"
 	rigAt=$(( rigAt + 1 ))
 done
@@ -688,23 +688,23 @@ rigScopeBad "persona ALIAS with a space" "$rigPersona" 'ALIAS=a b' alias
 rigScopeBad "persona ALIAS starting with a dash" "$rigPersona" 'ALIAS=-dash' alias
 rigScopeBad "persona ALIAS with a double quote" "$rigPersona" 'ALIAS=a"b' alias
 rigScopeBad "persona ALIAS with a slash" "$rigPersona" 'ALIAS=a/b' alias
-rigSendOut client-ndm CRIG00001
+rigSendOut client-nrt CRIG00001
 rigAssert "persona ALIAS with a slash: the external send refuses, no fallback to the bullet alias" "$rigRc $( rigNoCalls ) $( rigBodyHas 'dispatchr' )" "1 0 0"
 rigScopeBad "an ordinary member's ALIAS with a space" keeper-myx 'ALIAS=a b' alias
-rigAssert "and its own warning is the member one, the clients' rows are untouched" "$( rigWarnsOf 'persona member' ) $( rigIndexRow client-ndm )" '0 client-ndm|🐭|Magic|Vane|dispatchr'
+rigAssert "and its own warning is the member one, the clients' rows are untouched" "$( rigWarnsOf 'persona member' ) $( rigIndexRow client-nrt )" '0 client-nrt|🐭|Magic|Vane|dispatchr'
 rigSend keeper-myx magic-team
 rigAssert "an ordinary sender with an alias stored -: its member name, its mark, sent" "$rigRc $( rigText )" '0 🔧 *_keeper-myx_* (console) → this conversation.\nRIG-BODY'
 rigWorldPlain ; rigScope "$rigPersona" 'FIRST_NAME=' 'ALIAS='
-rigAssert "sibling: an empty scope value is unset, the bullets apply, no warning" "$( rigIndexRow client-ndm ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-ndm|🐭|Magic|Vane|dispatchr 0'
-rigSendOut client-ndm CRIG00001
+rigAssert "sibling: an empty scope value is unset, the bullets apply, no warning" "$( rigIndexRow client-nrt ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-nrt|🐭|Magic|Vane|dispatchr 0'
+rigSendOut client-nrt CRIG00001
 rigAssert "sibling: and the external send goes out"                        "$rigRc $( rigText )" '0 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY'
 rigWorldPlain ; rigScope "$rigPersona" FIRST_NAME=Alexa ALIAS=pr.manager
-rigAssert "sibling: valid values are stored, no warning"                   "$( rigIndexRow client-ndm ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-ndm|🐭|Alexa|Vane|pr.manager 0'
-rigSendOut client-ndm CRIG00001
+rigAssert "sibling: valid values are stored, no warning"                   "$( rigIndexRow client-nrt ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-nrt|🐭|Alexa|Vane|pr.manager 0'
+rigSendOut client-nrt CRIG00001
 rigAssert "sibling: and they are what the external send shows"             "$rigRc $( rigText )" '0 🐭 *_Alexa Vane_* @pr.manager → this conversation.\nRIG-BODY'
 rigWorldPlain ; rigScope "$rigPersona" 'FIRST_NAME=Mary Ann'
-rigAssert "sibling: a scope first name with a space is valid, stored with an underscore" "$( rigIndexRow client-ndm ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-ndm|🐭|Mary_Ann|Vane|dispatchr 0'
-rigSendOut client-ndm CRIG00001
+rigAssert "sibling: a scope first name with a space is valid, stored with an underscore" "$( rigIndexRow client-nrt ) $( LC_ALL=C grep -c 'WARNING' "$rigTmp/build.err" || : )" 'client-nrt|🐭|Mary_Ann|Vane|dispatchr 0'
+rigSendOut client-nrt CRIG00001
 rigAssert "sibling: and it reads back with the space"                      "$( rigText )" '🐭 *_Mary Ann Vane_* @dispatchr → this conversation.\nRIG-BODY'
 
 echo "-- 17. non-client members are unchanged: their own bullets and their own scope --"
@@ -713,7 +713,7 @@ rigSend keeper-myx magic-team
 rigAssert "an ordinary member's scope alias is its internal sender alias, the member name unchanged" "$( rigText )" '🔧 *_keeper-myx_* @kmyx (console) → this conversation.\nRIG-BODY'
 rigSend keeper-myx magic-team --address-to keeper-plain
 rigAssert "an addressee with no Slack account shows its scope alias"       "$( rigText )" '🔧 *_keeper-myx_* @kmyx (console) → 🔨 *_keeper-plain_* @kplain.\nRIG-BODY'
-rigAssert "the persona's row and the clients' are not touched by them"     "$( rigIndexRow "$rigPersona" ) $( rigIndexRow client-ndm )" "$rigPersona|🐭|Magic|Vane|dispatchr client-ndm|🐭|Magic|Vane|dispatchr"
+rigAssert "the persona's row and the clients' are not touched by them"     "$( rigIndexRow "$rigPersona" ) $( rigIndexRow client-nrt )" "$rigPersona|🐭|Magic|Vane|dispatchr client-nrt|🐭|Magic|Vane|dispatchr"
 rigWorldPlain ; rigScope keeper-plain ALIAS=kplain
 rigSend keeper-myx magic-team
 rigAssert "control: another member's alias is untouched by it"             "$( rigText )" '🔧 *_keeper-myx_* @forge (console) → this conversation.\nRIG-BODY'
@@ -724,7 +724,7 @@ rigAssert "a persona override does not reach a non-client member"          "$( r
 rigWorldPlain
 for rigName in "Zoë" "Борис" "Ünal" ; do
 	rigScope "$rigPersona" "FIRST_NAME=$rigName"
-	rigSendOut client-ndm CRIG00001
+	rigSendOut client-nrt CRIG00001
 	rigAssert "$rigName in the persona's FIRST_NAME: in the text, exactly" "$rigRc $( rigText )" "0 🐭 *_$rigName Vane_* @dispatchr → this conversation.\\nRIG-BODY"
 	rigAssert "$rigName in the persona's FIRST_NAME: in the blocks, exactly" "$( rigBodyHas "\"text\":\"$rigName Vane\",\"style\":{\"bold\":true,\"italic\":true}" )" 1
 	rigWorldPlain
@@ -735,11 +735,11 @@ rigShape(){ ## label, Name text as written (empty: no line), first, family, warn
 	rigWorld ; rigBullets "$rigPersona" "$2" dispatchr 🐭 ; rigBuild
 	rigAssert "$1: the persona's own row"                                  "$( rigIndexRow "$rigPersona" )" "$rigPersona|🐭|$3|$4|dispatchr"
 	rigAssert "$1: warnings, as the persona and as a member"               "$( rigWarnsOf "persona member $rigPersona: required field" ) $( rigWarnsOf "indices: member $rigPersona: required field" )" "$5 $5"
-	rigSendOut client-ndm CRIG00001
+	rigSendOut client-nrt CRIG00001
 	if [ "$5" = 0 ] ; then
-		rigAssert "$1: the clients' rows are the persona's, and the external header is the name read back" "$( rigIndexRow client-ndm ) $rigRc $( rigText )" "client-ndm|🐭|$3|$4|dispatchr 0 🐭 *_$3 ${4//_/ }_* @dispatchr → this conversation.\\nRIG-BODY"
+		rigAssert "$1: the clients' rows are the persona's, and the external header is the name read back" "$( rigIndexRow client-nrt ) $rigRc $( rigText )" "client-nrt|🐭|$3|$4|dispatchr 0 🐭 *_$3 ${4//_/ }_* @dispatchr → this conversation.\\nRIG-BODY"
 	else
-		rigAssert "$1: the clients' rows are dashes, the external send refused with nothing posted" "$( rigIndexRow client-ndm ) $rigRc $( rigNoCalls )" "client-ndm|-|-|-|- 1 0"
+		rigAssert "$1: the clients' rows are dashes, the external send refused with nothing posted" "$( rigIndexRow client-nrt ) $rigRc $( rigNoCalls )" "client-nrt|-|-|-|- 1 0"
 	fi
 }
 rigShape "two words with a final period" 'Magic Vane.' Magic Vane 0
@@ -764,7 +764,7 @@ rigWorld ; rigBullets keeper-as 'As Name.' 'bad alias' 🔧 ; rigLinkAdd keeper-
 rigAssert "an Alias bullet with a space is cut at the space by the marks function, which stays as it was: the first word is the alias" "$( rigIndexRow keeper-as )" 'keeper-as|🔧|As|Name|bad'
 rigAssert "and does not warn, because what the registry reads is the marks function's output" "$( rigWarnsOf 'member keeper-as:' )" 0
 rigWorld ; rigBullets "$rigPersona" 'Magic Vane.' 'dis"patchr' 🐭 ; rigBuild
-rigAssert "a persona Alias bullet with a double quote is absent, and the clients' rows are dashes" "$( rigIndexRow "$rigPersona" ) $( rigIndexRow client-ndm )" "$rigPersona|🐭|Magic|Vane|- client-ndm|-|-|-|-"
+rigAssert "a persona Alias bullet with a double quote is absent, and the clients' rows are dashes" "$( rigIndexRow "$rigPersona" ) $( rigIndexRow client-nrt )" "$rigPersona|🐭|Magic|Vane|- client-nrt|-|-|-|-"
 rigWorld
 
 echo "-- 18. static: the send reads team-members-names, the persona is named in one place --"
@@ -818,7 +818,7 @@ rigRunBuilder(){ ## agents scripts directory on the path or none -- the builder 
 }
 rigWorld ; rm -f "$rigNamesFile" "$rigMembersFile"
 rigRunBuilder "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts"
-rigAssert "the builder, run with the agents scripts on the path, builds both registries" "$rigRc $( [ -s "$rigMembersFile" ] && printf written || printf missing ) $( [ -s "$rigNamesFile" ] && printf written || printf missing ) $( rigIndexRow client-ndm )" '0 written written client-ndm|🐭|Magic|Vane|dispatchr'
+rigAssert "the builder, run with the agents scripts on the path, builds both registries" "$rigRc $( [ -s "$rigMembersFile" ] && printf written || printf missing ) $( [ -s "$rigNamesFile" ] && printf written || printf missing ) $( rigIndexRow client-nrt )" '0 written written client-nrt|🐭|Magic|Vane|dispatchr'
 rigAssert "and says what it builds on stderr, nothing on stdout"            "$( rigN "$rigTmp/err" 'Build: make agents indices' ) $( rigLines "$rigTmp/out" )" "1 0"
 rm -f "$rigNamesFile" "$rigMembersFile"
 rigRunBuilder ""

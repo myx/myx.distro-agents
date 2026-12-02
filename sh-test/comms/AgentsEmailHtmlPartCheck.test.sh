@@ -118,9 +118,9 @@ rigAssert "a bare https URL becomes a link in the html part" \
 rigAssert "the plain part still carries the same text literally, unconverted" \
 	"$( rigHas "$rigMsg" 'See https://example.com/path for details.' )" yes
 
-rigMsg="$( printf '%s\n' 'Contact myx@meloscope.com for help.' | rigSend 'test@example.com' 'Address case' )"
+rigMsg="$( printf '%s\n' 'Contact myx@sample.org for help.' | rigSend 'test@example.com' 'Address case' )"
 rigAssert "a bare address becomes bold blue text, not a link" \
-	"$( rigHas "$rigMsg" '<b style="color:#0000EE">myx@meloscope.com</b>' )" yes
+	"$( rigHas "$rigMsg" '<b style="color:#0000EE">myx@sample.org</b>' )" yes
 rigAssert "a bare address never becomes a mailto link" \
 	"$( rigHas "$rigMsg" 'mailto:' )" no
 
@@ -184,11 +184,11 @@ rigAssert "...while the html part is the rendered one, as the default's is" \
 	"$( rigHas "$rigMsg" '<strong>bold</strong>' )" yes
 
 echo "-- format=text has no markdown constructs, escaping and linkifying only --"
-rigMsg="$( printf '%s\n' 'A `code` span and myx@meloscope.com here.' | rigSend 'test@example.com' 'Text format case' 'text' )"
+rigMsg="$( printf '%s\n' 'A `code` span and myx@sample.org here.' | rigSend 'test@example.com' 'Text format case' 'text' )"
 rigAssert "format=text never opens a code span" \
 	"$( rigHas "$rigMsg" '<code>' )" no
 rigAssert "format=text still bolds a bare address" \
-	"$( rigHas "$rigMsg" '<b style="color:#0000EE">myx@meloscope.com</b>' )" yes
+	"$( rigHas "$rigMsg" '<b style="color:#0000EE">myx@sample.org</b>' )" yes
 rigAssert "format=text never makes the address a mailto link" \
 	"$( rigHas "$rigMsg" 'mailto:' )" no
 

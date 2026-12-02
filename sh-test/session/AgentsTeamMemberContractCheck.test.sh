@@ -40,7 +40,7 @@ rigMember magic-coordinator
 rigMember magic-developer invited
 rigMember keeper-myx
 rigMember keeper-far present
-rigMember partner-ndm
+rigMember partner-nrt
 
 . "$rigHere/spawn/AgentsTools.SpawnRoutine.include"
 

@@ -150,6 +150,19 @@ rigUpdateCall(){ ## version args...
 		--title 'RMM2 — the plan' --status current --body-storage-from-stdin "$@"
 	. "$rigUpdate"
 }
+## The same operation through its `--body-storage-from-file` arm: an empty file and a newline alone
+## are bodies a full replace is called with on purpose.
+rigUpdateFileRun(){ ## body file
+	rigRc=0 rigErr=""
+	: > "$rigBody" ; : > "$rigCalls"
+	rigErr="$( rigUpdateFileCall "$1" 2>&1 > "$rigTmp/out" )" || rigRc=$?
+	rigDecode
+}
+rigUpdateFileCall(){ ## body file
+	set -- --intern-op-atlassian-confluence-page-update --member magic-developer --page-id 5000000009 \
+		--title 'RMM2 — the plan' --status current --body-storage-from-file "$1" --version 12
+	. "$rigUpdate"
+}
 
 ## 1. THE WRITE PATH COMPOSES THE LINE, and it is the last block of the body that is sent.
 rigLiveVersion=12
@@ -318,6 +331,8 @@ rigAssert "arm 4: and it closes on the version line this write produces" \
 	"$( printf '%s' "$rigSentBody" | LC_ALL=C sed -n 's/.*\(<\/p><p>v14<\/p>\)$/\1/p' )" "</p><p>v14</p>"
 ## AN EMPTY BODY, AND ONE HOLDING ONLY SPACES, is sent as an empty body. A full-resource replace
 ## that took a page's body away leaves it empty, never carrying a word the operation wrote for itself.
+## The composed answer is two records, the body and the shape, so a body that trims to nothing keeps
+## its own separator: read the other way round, the four letters of the shape become the body.
 rigEmptyRun(){ ## the stdin body file's own content is already written
 	rigUpdateRun --version 12
 }
@@ -331,6 +346,15 @@ rigEmptyRun
 rigAssert "arm 4: a body of spaces and newlines alone is sent as an empty body" "$rigSentBody" ""
 rigAssert "arm 4: and neither body carries a word of the operation's own" \
 	"$( printf '%s' "$rigSentBody" | LC_ALL=C grep -c 'keep' || : )" "0"
+## The same two bodies through the `--body-storage-from-file` arm, on a file holding nothing and one
+## holding a newline alone: those are the two files a full replace is called with on purpose.
+: > "$rigTmp/empty.body"
+printf '\n' > "$rigTmp/blank.body"
+for rigEmptyFile in "$rigTmp/empty.body" "$rigTmp/blank.body" ; do
+	rigUpdateFileRun "$rigEmptyFile"
+	rigAssert "arm 4: $( basename "$rigEmptyFile" ) is sent as an empty body" "$rigSentBody" ""
+	rigAssert "arm 4: and $( basename "$rigEmptyFile" ) answers 0, so nothing was refused" "$rigRc" "0"
+done
 
 ## 5. THE VERSION THE CHANGE LOG NAMES WHEN IT IS ONE FIELD OF A COMMA LINE. R5 reads the last line
 ## as comma-separated fields and accepts a version in any of them, so the render reports from that

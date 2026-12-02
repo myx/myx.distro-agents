@@ -39,7 +39,7 @@ mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigHome" \
 printf -- '---\nmaintainers: rig\n---\nRIG-A own words\n' > "$rigSkills/$rigMember/$rigMember.basic.md"
 : > "$rigWs/.local/agents/members.registry"
 ## HOLD: a standing write row naming the whole folder. PATTERN: the same, written as a place
-## pattern, the shape keeper-ae3's own row has -- it is no root, so only the live decision can
+## pattern, the shape keeper-app's own row has -- it is no root, so only the live decision can
 ## open it. OUT: nothing holds it, so it is the refusal and the session grant.
 printf '%s:ws:workspace:Edit(%s/HOLD/**)\n' "$rigMember" "$rigWs" > "$rigWs/.local/agents/permissions.registry"
 printf '%s:ws:workspace:Edit(%s/PAT*/**)\n' "$rigMember" "$rigWs" >> "$rigWs/.local/agents/permissions.registry"

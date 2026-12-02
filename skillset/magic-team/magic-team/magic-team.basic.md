@@ -567,7 +567,7 @@ These bind the team:
 - A question whose answer binds the team is registered by `magic-coordinator` as a board item blocking the work it gates.
 - An approved document becomes the only verbatim and replaces the earlier working material.
 - A decision that outlives the exchange runs through `magic-team.proposal.routine`, as a `ProposeApprove` ask. It does not stop the work it arose from.
-- A decision already on record, in a tracking document, an item's `## Decisions` or a ruling, is not re-asked.
+- A decision already on record, in a tracking document, an item's text or a ruling, is not re-asked.
 - A record that already carries a reply is appended to, never rewritten. Earlier comments stay in place.
 
 ### Reading a decision

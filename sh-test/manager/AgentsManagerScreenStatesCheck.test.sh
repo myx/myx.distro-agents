@@ -66,7 +66,7 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow run "$rigS1" "$rigA3" magic-librarian spawn-started running waiting 2026-10-12_17:06_+0300 - rig-host ws-rig waiting
 	rigRow run "$rigS1" "$rigA4" magic-architect spawn-started running idling 2026-10-12_17:07_+0300 - rig-host ws-rig -
 	rigRow run "$rigS1" - keeper-myx spawn-succeeded gone parked 2026-10-12_17:07_+0300 2026-10-12_18:00_+0300 rig-host ws-rig -
-	rigRow run "$rigS1" - keeper-mel spawn-succeeded gone finished 2026-10-12_17:08_+0300 2026-10-12_18:10_+0300 rig-host ws-rig -
+	rigRow run "$rigS1" - keeper-sou spawn-succeeded gone finished 2026-10-12_17:08_+0300 2026-10-12_18:10_+0300 rig-host ws-rig -
 	rigRow session "$rigS2" Handed_back parked 2026-10-12_09:00_+0300 - 1 parked=1 - - none 40000 - - - active
 	rigRow run "$rigS2" "$rigB1" magic-developer spawn-succeeded gone parked 2026-10-12_09:00_+0300 2026-10-12_09:30_+0300 rig-host ws-rig -
 	rigRow session "$rigS3" Ended finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 1 finished=1 - - none 9000000 - - - closed
@@ -143,10 +143,10 @@ show s2
 RIGSCRIPT
 rigAssert "the chapter has its line, in the pane of the session that has one and in none other" "$( rigPaneHolds s1 'chapter  Writing the dispatch' ) $( rigPaneHolds s2 'chapter' )" "1 0"
 rigAssert "the agents read thinking, tool, waiting, idling, parked and finished, and nothing is added to a word" \
-	"$( rigPaneHolds s1 'magic-coordinator  thinking ' )$( rigPaneHolds s1 'magic-tester       tool ' )$( rigPaneHolds s1 'magic-librarian    waiting ' )$( rigPaneHolds s1 'magic-architect    idling ' )$( rigPaneHolds s1 'keeper-myx         parked ' )$( rigPaneHolds s1 'keeper-mel         finished ' )" "111111"
+	"$( rigPaneHolds s1 'magic-coordinator  thinking ' )$( rigPaneHolds s1 'magic-tester       tool ' )$( rigPaneHolds s1 'magic-librarian    waiting ' )$( rigPaneHolds s1 'magic-architect    idling ' )$( rigPaneHolds s1 'keeper-myx         parked ' )$( rigPaneHolds s1 'keeper-sou         finished ' )" "111111"
 rigAssert "thinking, tool and idling have the look of what is well, as running has" "$( rigWordLook s1 'magic-coordinator  thinking' thinking ) $( rigWordLook s1 'magic-tester       tool' tool ) $( rigWordLook s1 'magic-architect    idling' idling ) $( rigWordLook s1 'state    running' running )" "k k k k"
 rigAssert "waiting and parked have the look of what to look at" "$( rigWordLook s1 'magic-librarian    waiting' waiting ) $( rigWordLook s1 'keeper-myx         parked' parked )" "W W"
-rigAssert "finished is dim" "$( rigWordLook s1 'keeper-mel         finished' finished )" "D"
+rigAssert "finished is dim" "$( rigWordLook s1 'keeper-sou         finished' finished )" "D"
 
 echo "-- 3. the lists of agents keep those that work, those that wait and those that ended, an agent awaiting review among those that are not closed --"
 rigCase agents

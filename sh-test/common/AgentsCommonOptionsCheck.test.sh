@@ -239,9 +239,9 @@ echo "-- 14. the hoist of --team-member is one rule in both places it stands, fo
 rigToolMain="$rigTool"
 rigTool="$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh"
 rigRun "$rigTmp/o1" MDAT_SPAWN_AGENT=magic-rig -- --contact-record --team-member magic-rig no-such-id --team-member keeper-third
-rigRun "$rigTmp/o2" MDAT_SPAWN_AGENT=magic-rig -- --client-operation-run magic-coordinator --client-comms-jira-board-list client-mel --team-member magic-rig --team-member keeper-third
+rigRun "$rigTmp/o2" MDAT_SPAWN_AGENT=magic-rig -- --client-operation-run magic-coordinator --client-comms-jira-board-list client-sou --team-member magic-rig --team-member keeper-third
 rigTool="$rigPackage/sh-scripts/AgentDispatcherTools.fn.sh"
-rigRun "$rigTmp/o3" MDAT_SPAWN_AGENT=magic-rig -- --client-operation-run magic-coordinator --client-comms-jira-board-list client-mel --team-member magic-rig --team-member keeper-third
+rigRun "$rigTmp/o3" MDAT_SPAWN_AGENT=magic-rig -- --client-operation-run magic-coordinator --client-comms-jira-board-list client-sou --team-member magic-rig --team-member keeper-third
 rigTool="$rigToolMain"
 rigAssert "control: an operation of DistroAgentsContacts.fn.sh judges a --team-member given after its words as one given first: two different members are refused" "$( rigHas 'is given twice' "$rigTmp/o1.err" )" "1"
 rigAssert "the forwarding operation under DistroAgentsContacts.fn.sh is no operation of it: its forwarded --team-member words are not judged, and the call meets the operation" "$( rigHas 'is given twice' "$rigTmp/o2.err" ) $( rigHas 'invalid option: --client-operation-run' "$rigTmp/o2.err" )" "0 1"

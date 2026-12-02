@@ -89,7 +89,7 @@ asker-live: no-process
 PENDING-REPLY: ask-mid
 asked-at: 2026-10-13 00:30 +0000
 kind: question
-owner: keeper-acm
+owner: keeper-appc
 address-to: magic-coordinator
 question: Who owns the template of the report?
 asker-live: running

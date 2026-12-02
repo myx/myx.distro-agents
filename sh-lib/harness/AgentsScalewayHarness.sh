@@ -27,7 +27,7 @@ HARNESS_CREDENTIAL_NAMES="SCALEWAY_API_KEY"
 ## Scaleway is a cloud service provider, not a model: a key is scoped by Project and
 ## policy, never by model (confirmed live), and which model a run uses is the preset's
 ## PRESET_MODEL_OR_MACRO, which the console exports as HARNESS_MODEL_LIGHT and
-## HARNESS_MODEL_MAIN (F10.2). A preset called mel-scaleway-deepseek is only a name. The
+## HARNESS_MODEL_MAIN (F10.2). A preset called lab-scaleway-deepseek is only a name. The
 ## macros resolve to two models of the human-owner's pick: the light tier to
 ## gemma-4-26b-a4b-it, the normal and heavy tiers to deepseek-v4-flash-0731, the model this
 ## leg has been observed to serve -- a default, never a roster: this API's own /v1/models

@@ -49,7 +49,7 @@ echo "-- 1. the predicate answers for both kinds --"
 rigAssert "the team's work-duty routine"                     "$( rigIs magic-team.work-duty.routine.md )" "yes"
 rigAssert "the coordinator's own work-duty routine"          "$( rigIs magic-coordinator.work-duty.routine.md )" "yes"
 rigAssert "the coordinator's off-duty routine"               "$( rigIs magic-coordinator.off-duty.routine.md )" "yes"
-rigAssert "a keeper's off-duty routine"                      "$( rigIs keeper-mel.off-duty.routine.md )" "yes"
+rigAssert "a keeper's off-duty routine"                      "$( rigIs keeper-sou.off-duty.routine.md )" "yes"
 rigAssert "the same one by its path"                         "$( rigIs /x/skillset/magic-team/magic-coordinator/magic-coordinator.off-duty.routine.md )" "yes"
 
 echo "-- 2. the control: what is no duty --"

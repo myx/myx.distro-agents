@@ -187,7 +187,7 @@ rigAssert "an epic-blueprint reports against its contract, under the kind the va
 rigAssert "an investigation, an adr and a verbatim record the same" "$( rigVaultRow /rig/vault/investigation-20261101T1509Z-model.md | LC_ALL=C cut -d ' ' -f 2 ):$( rigVaultRow /rig/vault/adr-20261101T1509Z-x.md | LC_ALL=C cut -d ' ' -f 2 ):$( rigVaultRow /rig/vault/verbatim-record-20261101T1509Z-x.md | LC_ALL=C cut -d ' ' -f 2 )" "reporting:reporting:reporting"
 rigAssert "planning and tracking report against their contracts" "$( rigVaultRow /rig/vault/planning-20261109-sprint.md ):$( rigVaultRow /rig/vault/tracking-20261102-refactorings.md )" "0:vault-item.planning reporting vault-item.planning.contract.format.md:0:vault-item.tracking reporting vault-item.tracking.contract.format.md"
 rigAssert "MAGIC.md is declared, absent"                   "$( rigVaultRow /rig/vault/MAGIC.md )" "0:magic absent -"
-rigAssert "a vault file of no registered kind is no document type" "$( rigVaultRow /rig/vault/product-card-ae3.md )" "1:-"
+rigAssert "a vault file of no registered kind is no document type" "$( rigVaultRow /rig/vault/product-card-app.md )" "1:-"
 rigAssert "a routine is still matched by its ending"       "$( rigVaultRow /rig/team/x.routine.md | LC_ALL=C cut -d ' ' -f 1-2 )" "0:routine refusing"
 mkdir -p "$rigDir/vault"
 rigEpic="$( printf -- '---\ntype: epic-blueprint\ndocument-contract: vault-item.epic-blueprint\nfrom: user-rig\ndate: 2026-11-08 14:37 +0200\n---\n\n# A rig epic\n\nOne goal.\n' )"

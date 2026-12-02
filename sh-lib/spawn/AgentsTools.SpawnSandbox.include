@@ -172,7 +172,7 @@ AgentsSessionRigControlRows(){
 	if [ "$rigTtl" -eq 0 ] || [ $(( $( date +%s ) - rigAt )) -ge "$rigTtl" ] ; then
 		mkdir -p "${rigKept%/*}" 2> /dev/null
 		## The kept list is replaced after every walk, whatever find's status: in a store that changes while it is walked, find
-		## nearly always meets a file that went away and exits 1, and a list kept only on success was never renewed (MEL's was a day
+		## nearly always meets a file that went away and exits 1, and a list kept only on success was never renewed (SOU's was a day
 		## old, so every scan walked for minutes). A list short of a vanished path is safe: the caller tests each pid and record.
 		## ONE WALK, two ways to run it: with a TTL it runs in the background, one at a time (rig-pids.walk holds the walker's pid, and a
 		## lock whose walker is gone is taken over); with TTL 0 it runs at once, with no lock, and this call waits for it.

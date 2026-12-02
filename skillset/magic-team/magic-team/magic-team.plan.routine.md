@@ -66,7 +66,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - the scope boundary: what is in, what is out, and what must not be touched.
    - the constraints: deadlines, approvals, places, budgets.
    - read the statement back to whoever asked, per **rephrase-and-confirm-before-acting**.
-3. **read-the-record-first**: read the task's item and its `## Decisions`, the `MAGIC.md` of each tree it touches, and the help of each tool it uses. Find the sibling the work should match, per the family's existing form.
+3. **read-the-record-first**: read the task's item and the epic section it serves, the `MAGIC.md` of each tree it touches, and the help of each tool it uses. Find the sibling the work should match, per the family's existing form.
 4. **break-down-by-outcome**: split the outcome into pieces, steps:
    - name each piece by what it delivers, not by the actions inside it.
    - the pieces together cover the whole scope, and nothing outside it.

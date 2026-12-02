@@ -779,7 +779,7 @@ DistroAgentsTools(){
 			return 0
 		;;
 
-		## partner-ndm-camunda's diagram sync (routine-camunda-diagram-sync), made mechanical: the newest team-definition
+		## partner-nrt-camunda's diagram sync (routine-camunda-diagram-sync), made mechanical: the newest team-definition
 		## mtime against each diagram's, the stale diagrams printed. <definitions-dir> <diagrams-dir>. The agent only decides.
 		--camunda-diagram-sync-stale)
 			shift

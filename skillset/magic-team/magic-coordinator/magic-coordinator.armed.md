@@ -236,7 +236,7 @@ How to hand off:
 - Once dispatched, supervise. Dismiss the member when done (**spawn-dismiss**).
 
 What to hand off — binds the first brief and every later message into a running session:
-- A brief naming an epic item tells the member to read that item's whole section and the epic's `## Decisions` first.
+- A brief naming an epic item tells the member to read that item's whole section first.
 - Carrying a member's ask to the human-owner keeps the ask's own shape, not this session's context.
 - A multi-member re-spawn on one shared task runs `magic-team.coworking.routine`'s Steps, its opening broadcast included. Say so in the brief.
 - Work staged in a copy lands only onto the live it was based on. Before landing, check that every line the change removes is one the task meant to remove. A file changed in live since the copy was taken is merged hunk by hunk: the task's hunks onto current live, live's other hunks kept.

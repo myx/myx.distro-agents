@@ -98,7 +98,7 @@ asker-live: no-process
 PENDING-REPLY: ask-mid
 asked-at: 2026-10-13 00:30 +0000
 kind: question
-owner: keeper-acm
+owner: keeper-appc
 address-to: magic-coordinator
 question: Who owns the template of the report?
 asker-live: running
@@ -249,7 +249,7 @@ rigMagicRows="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^X|│ \([^│║]
 rigAssert "Magic-Team: no section it holds has a dash in its WHAT column" "$( printf '%s\n' "$rigMagicRows" | LC_ALL=C grep -c -E '^(Activity|Launchpad|Team Members|Routines|Schedule) +-$' || : )" "0"
 rigAssert "and Launchpad, Routines and Schedule each say what they hold" "$( printf '%s\n' "$rigMagicRows" | LC_ALL=C grep -c -E '^(Launchpad|Routines|Schedule) +[a-z]' || : )" "3"
 rigAssert "the sessions: the table of the root, its subsections and what each holds, and no session of any of them" "$( printf '%s' "$( rigLeft S )" | LC_ALL=C cut -d/ -f1 | LC_ALL=C sed -e 's/  */ /g' -e 's/ *$//' )" " FOLDER WHAT"
-rigAssert "the asks: every ask as a table, nothing above it, with how long it waits, its kind, who asks whom and the question" "$( rigLeft Q )" "    AGE KIND  FROM         TO               QUESTION /  ❓ 10m ques… keeper-myx   human-owner      Which of the two layouts stays? /  ❓ 2h  ques… keeper-acm   magic-           Who owns the template of the report? /                            coordinator /     3d  appr… magic-devops human-owner      May the old volume be removed now that /                                             the copy is proven on the second host?"
+rigAssert "the asks: every ask as a table, nothing above it, with how long it waits, its kind, who asks whom and the question" "$( rigLeft Q )" "    AGE KIND  FROM         TO               QUESTION /  ❓ 10m ques… keeper-myx   human-owner      Which of the two layouts stays? /  ❓ 2h  ques… keeper-appc  magic-           Who owns the template of the report? /                            coordinator /     3d  appr… magic-devops human-owner      May the old volume be removed now that /                                             the copy is proven on the second host?"
 rigAssert "the members: their table alone, numbered, and no line of a summary" "$( rigLeft T )" "$( printf ' %s  %-17s  %-7s  %-8s  %-6s  %s / ' '#' MEMBER RUN STATUS KIND WHERE 1 magic-coordinator running active lead - 2 keeper-myx - active keeper - 3 human-owner - ref-only human - 4 far-member - active keeper - | LC_ALL=C sed 's| / $||' )"
 rigAssert "the locations: every location as a table with its path, nothing above it" "$( rigLeft P )" "   PLACE     KIND     STATE   PATH                               SESSIONS CEILING /    gone-work workspa… absent  /rig/Volumes/gone-work             0        read-wr… /  • ws-one    workspa… present /rig/Workspaces/ws-one             2        read-wr… /    deep      directo… present /rig/Workspaces/ws-one/source/deep -        read-on…"
 rigAssert "what is to start: each as a table with its command, nothing above it" "$( rigLeft C )" " CONSOLE         GROUP   COMMAND /  Agents Console  Distro  bash DistroAgentsConsole.sh /  Source Console  Distro  bash DistroSourceConsole.sh /  Top             System  top"

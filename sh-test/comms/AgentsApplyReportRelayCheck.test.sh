@@ -74,12 +74,12 @@ rigAssert "and it names both faults" \
 	"$( LC_ALL=C grep -c -e '^applied-without-place-path: ' -e '^applied-without-read-back: ' "$rigTmp/b" )" "2"
 
 echo "-- 3. a relay naming the place path with no read-back is refused --"
-rigSend "$rigTmp/c" relay "Applied at ws-myx.ae3-devel:source/myx/style.css.tpl"
+rigSend "$rigTmp/c" relay "Applied at ws-sample:source/myx/style.css.tpl"
 rigAssert "refused, and only the read-back is named" \
 	"$( [ "$( cat "$rigTmp/c.rc" )" != 0 ] && printf refused || printf sent ):$( LC_ALL=C grep -c '^applied-without-place-path: ' "$rigTmp/c" ):$( LC_ALL=C grep -c '^applied-without-read-back: ' "$rigTmp/c" ):$( rigPosts )" "refused:0:1:1"
 
 echo "-- 4. a relay naming the path and its read-back goes through --"
-rigSend "$rigTmp/d" relay "Applied ws-myx.ae3-devel:source/myx/style.css.tpl, cksum 1234-99"
+rigSend "$rigTmp/d" relay "Applied ws-sample:source/myx/style.css.tpl, cksum 1234-99"
 rigAssert "sent, and a post reached Slack" "$( cat "$rigTmp/d.rc" ):$( rigPosts )" "0:2"
 
 echo "-- 5. a plain send that says fixed is not measured --"

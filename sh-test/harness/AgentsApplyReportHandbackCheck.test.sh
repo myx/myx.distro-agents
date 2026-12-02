@@ -79,13 +79,13 @@ rigAssert "and it names both faults" \
 
 echo "-- 3. the place path with no read-back is refused, and only that fault is named --"
 rigScene no-readback
-rigCall "Applied ws-myx.ae3-devel:source/myx/style.css.tpl and the checks pass."
+rigCall "Applied ws-sample:source/myx/style.css.tpl and the checks pass."
 rigAssert "refused, one read-back fault, nothing posted" \
 	"$( LC_ALL=C sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" ):$( LC_ALL=C grep -c '^applied-without-place-path: ' "$rigScenarioDir/tool.out" ):$( LC_ALL=C grep -c '^applied-without-read-back: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "REFUSED:0:1:0"
 
 echo "-- 4. the path and its read-back are posted --"
 rigScene named
-rigCall "Applied ws-myx.ae3-devel:source/myx/style.css.tpl, cmp clean against the staged file."
+rigCall "Applied ws-sample:source/myx/style.css.tpl, cmp clean against the staged file."
 rigAssert "not refused, and posted" "$( LC_ALL=C grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "0:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then

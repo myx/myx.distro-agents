@@ -261,7 +261,7 @@ case "$1" in
 		## The board scope below is already all types / any owner, so an item a
 		## client-* member filed on the board has always been visible here. An
 		## INBOX item was not: the scan read inboxes/<calling member>/ alone, and an
-		## inquiry the communication sweep filed into inboxes/client-ndm/ was
+		## inquiry the communication sweep filed into inboxes/client-nrt/ was
 		## invisible. Each client-* member's inbox is widened into the same scan,
 		## read-only -- grooming never acts as that identity and never writes into
 		## that inbox; --do-inbox-also-member widens the read and nothing else. Same

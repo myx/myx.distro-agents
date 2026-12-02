@@ -56,7 +56,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - the schedule flag the human-owner asks for: set it with `--override-flag <flag>`, and clear it with `--override-flag --no <flag>`. The call asks the schedule thread once, so a flag starts the duties it opens.
    - an ask that blocks a live run: answer it with `--answer-escalation`, from a decision already on its record. A record holding no decision leaves the ask to **leave-for-the-work-duty**.
    - the human-owner's own message to this bot: acknowledge it in its thread, then leave it by **leave-for-the-work-duty**.
-   - a board move whose verdict the item already records: make the move, and name that verdict in its `## Decisions`.
+   - a board move whose verdict the item already records: make the move.
    - an emergency item: the tooling confirms it and sets the flag. Handle it only as far as its record already decides. Ask the human-owner nothing, and set no flag.
 3. **leave-for-the-work-duty**: every other thing waits, steps:
    - write it into this member's own inbox as a `note-*`, in the words the work-duty needs to act on it.

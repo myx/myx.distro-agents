@@ -47,14 +47,14 @@ rigTool(){ ## result prefix, the tool's words... -- DistroAgentsContacts.fn.sh a
 		bash "$rigContacts" "$@" ) > "$toolOut.out" 2> "$toolOut.err" < /dev/null
 }
 rigSessionEnv="MDAT_SPAWN_SESSION_ID=rig-session" ## the variables that name the session of the next rigGate, as env assignments
-rigGate(){ ## result prefix, the gate's words after the member... -- the gate asked as client-ndm in the session rigSessionEnv names; rc in rigRc
+rigGate(){ ## result prefix, the gate's words after the member... -- the gate asked as client-nrt in the session rigSessionEnv names; rc in rigRc
 	local gateOut="$1" ; shift
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" $rigSessionEnv MDAT_SPAWN_AGENT=client-ndm \
+	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" $rigSessionEnv MDAT_SPAWN_AGENT=client-nrt \
 		bash -c '
 			DistroAgentsTools(){ "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.include"
-			AgentsToolsContactAssertKnown client-ndm "$@"' rig "$@" ) > "$gateOut.out" 2> "$gateOut.err" < /dev/null
+			AgentsToolsContactAssertKnown client-nrt "$@"' rig "$@" ) > "$gateOut.out" 2> "$gateOut.err" < /dev/null
 	rigRc=$?
 }
 rigRefusals(){ ## [session] -- the refusal records of the rig session, or of the session named
@@ -66,23 +66,23 @@ rigHas(){ ## fixed text, file -- how many lines of the file hold it
 rigBegin=$( date +%s )
 
 echo "-- 0. a store that is not there --"
-rigGate "$rigTmp/g0" --tool email-send --target alice@ndm.example --message hello
+rigGate "$rigTmp/g0" --tool email-send --target alice@nrt.example --message hello
 rigAssert "no store, no contact: refused with rc 1, a refusal id and one recorded refusal" "$rigRc $( rigHas 'REFUSAL-ID: refusal-' "$rigTmp/g0.err" ) $( rigRefusals )" "1 1 1"
 
 echo "-- 1. what is known --"
-rigAs=client-ndm
-rigTool "$rigTmp/s1" --collect-organisation --id ndm --name "NDM Ltd"
-rigTool "$rigTmp/s2" --collect-contact --id alice-one --name "Alice One" --organisation ndm --slack client-ndm:U111ABC --slack-conversation client-ndm:D222DEF --slack-handle client-ndm:@alice --email Alice@Ndm.example
+rigAs=client-nrt
+rigTool "$rigTmp/s1" --collect-organisation --id nrt --name "NRT Ltd"
+rigTool "$rigTmp/s2" --collect-contact --id alice-one --name "Alice One" --organisation nrt --slack client-nrt:U111ABC --slack-conversation client-nrt:D222DEF --slack-handle client-nrt:@alice --email Alice@Nrt.example
 rigAs=keeper-x
 rigTool "$rigTmp/s3" --collect-contact --id bob-two --name "Bob Two" --slack keeper-x:UBOB00001 --email bob@acme.example
-rigAs=client-ndm
+rigAs=client-nrt
 rigTool "$rigTmp/s4" --collect-contact --id cara-three --name "Cara Three" --slack other-team:UCARA0001
 rigAs=""
-rigGate "$rigTmp/k1" --tool slack-send-message --target U111ABC --team client-ndm --message hello
+rigGate "$rigTmp/k1" --tool slack-send-message --target U111ABC --team client-nrt --message hello
 rigAssert "a Slack id of a contact the member holds, within the sending team" "$rigRc" "0"
-rigGate "$rigTmp/k2" --tool slack-send-message --target D222DEF --team client-ndm --message hello
+rigGate "$rigTmp/k2" --tool slack-send-message --target D222DEF --team client-nrt --message hello
 rigAssert "a Slack conversation of that contact" "$rigRc" "0"
-rigGate "$rigTmp/k3" --tool email-send --target ALICE@NDM.EXAMPLE --message hello
+rigGate "$rigTmp/k3" --tool email-send --target ALICE@NRT.EXAMPLE --message hello
 rigAssert "an e-mail address of that contact, in any case, with no team" "$rigRc" "0"
 rigGate "$rigTmp/k4" --tool slack-send-message --target U111ABC --message hello
 rigAssert "a Slack id with no team given (a caller that does not name one): matched by the id alone" "$rigRc" "0"
@@ -90,16 +90,16 @@ rigAssert "none of them was refused or recorded: nothing printed, no new refusal
 
 echo "-- 2. what is not --"
 rigGate "$rigTmp/n1" --tool email-send --target stranger@nowhere.example --message hello
-rigAssert "a recipient of no contact: refused, rc 1, with a refusal id; the error says what the gate checked" "$rigRc $( rigHas 'REFUSAL-ID: refusal-' "$rigTmp/n1.err" ) $( rigHas "not a coordinate of a contact client-ndm holds (DistroAgentsContacts.fn.sh --find-contact)" "$rigTmp/n1.err" ) $( rigHas "not one of the team's own configured addresses (human-owner or member)" "$rigTmp/n1.err" )" "1 1 1 1"
+rigAssert "a recipient of no contact: refused, rc 1, with a refusal id; the error says what the gate checked" "$rigRc $( rigHas 'REFUSAL-ID: refusal-' "$rigTmp/n1.err" ) $( rigHas "not a coordinate of a contact client-nrt holds (DistroAgentsContacts.fn.sh --find-contact)" "$rigTmp/n1.err" ) $( rigHas "not one of the team's own configured addresses (human-owner or member)" "$rigTmp/n1.err" )" "1 1 1 1"
 rigGate "$rigTmp/n2" --tool email-send --target bob@acme.example --message hello
 rigAssert "a contact held by another member only: refused" "$rigRc" "1"
-rigGate "$rigTmp/n3" --tool slack-send-message --target UCARA0001 --team client-ndm --message hello
+rigGate "$rigTmp/n3" --tool slack-send-message --target UCARA0001 --team client-nrt --message hello
 rigAssert "a Slack id of another team: refused, as the id is unique within one Slack workspace only" "$rigRc" "1"
 rigGate "$rigTmp/n3b" --tool slack-send-message --target UCARA0001 --team other-team --message hello
 rigAssert "and known when the send is of that team (the contact is held by the member)" "$rigRc" "0"
-rigGate "$rigTmp/n4" --tool slack-send-message --target "Alice One" --team client-ndm --message hello
-rigGate "$rigTmp/n5" --tool slack-send-message --target alice-one --team client-ndm --message hello
-rigGate "$rigTmp/n6" --tool slack-send-message --target @alice --team client-ndm --message hello
+rigGate "$rigTmp/n4" --tool slack-send-message --target "Alice One" --team client-nrt --message hello
+rigGate "$rigTmp/n5" --tool slack-send-message --target alice-one --team client-nrt --message hello
+rigGate "$rigTmp/n6" --tool slack-send-message --target @alice --team client-nrt --message hello
 rigAssert "a name, a contact's id and a handle are no address: each refused" "$( cat "$rigTmp/n4.err" "$rigTmp/n5.err" "$rigTmp/n6.err" | LC_ALL=C grep -c 'REFUSED' )" "3"
 rigAssert "each refusal was recorded (the first one of the empty store, and these six)" "$( rigRefusals )" "7"
 
@@ -111,8 +111,8 @@ rigAssert "a partner-* member and the human-owner named by the sender, the human
 
 echo "-- 4. the old note is not read --"
 :  ## the store folders are made by the write that fills them
-rigOwnerInboxWrite client-ndm "note-20260904T190756Z-contacts.md" -- '%s\n' '| slack-id | contact | handle | email | organisation | permission level |' '| --- | --- | --- | --- | --- | --- |' '| UOLDNOTE1 | rig-old | @rig-old | old@example.com | rig | unset |'
-rigGate "$rigTmp/o1" --tool slack-send-message --target UOLDNOTE1 --team client-ndm --message hello
+rigOwnerInboxWrite client-nrt "note-20260904T190756Z-contacts.md" -- '%s\n' '| slack-id | contact | handle | email | organisation | permission level |' '| --- | --- | --- | --- | --- | --- |' '| UOLDNOTE1 | rig-old | @rig-old | old@example.com | rig | unset |'
+rigGate "$rigTmp/o1" --tool slack-send-message --target UOLDNOTE1 --team client-nrt --message hello
 rigGate "$rigTmp/o2" --tool email-send --target old@example.com --message hello
 rigAssert "a recipient listed only in a contacts note of the retired format: refused" "$( cat "$rigTmp/o1.err" "$rigTmp/o2.err" | LC_ALL=C grep -c 'REFUSED' )" "2"
 

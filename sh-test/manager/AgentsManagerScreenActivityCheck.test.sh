@@ -81,9 +81,9 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow session "$rigS3" - finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 1 finished=1 - - none 9000000 - - - closed
 	rigRow run "$rigS3" "$rigS3" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 rig-host ws-rig -
 	rigRow session "$rigS4" far_away unknown-foreign 2026-10-10_08:00_+0300 - 1 unknown-foreign=1 - - none - - - - closed
-	rigRow run "$rigS4" "$rigD1" keeper-mel spawn-started unknown-foreign unknown-foreign 2026-10-10_08:00_+0300 - other-host ws-rig -
+	rigRow run "$rigS4" "$rigD1" keeper-sou spawn-started unknown-foreign unknown-foreign 2026-10-10_08:00_+0300 - other-host ws-rig -
 	rigRow session "$rigS5" - unclosed 2026-09-30_10:34_+0300 - 1 unclosed=1 - - none 500 - - - active
-	rigRow run "$rigS5" "$rigE1" keeper-ae3 spawn-started no-process unclosed 2026-09-30_10:34_+0300 - rig-host ws-rig -
+	rigRow run "$rigS5" "$rigE1" keeper-app spawn-started no-process unclosed 2026-09-30_10:34_+0300 - rig-host ws-rig -
 	rigRow counters 1 0 1 1 3 0.42
 } > "$rigF/rows.--manager-session-list"
 ## The read of one run of the session that sits in a Wait: the run, and the store of it; it waits on an ask, since its last milestone at 21:00 UTC,
@@ -219,7 +219,7 @@ rigAssert "Top Tokens are the sessions whose tokens are known, the ones that ate
 	"$( rigVal top )" ".. $rigS3 $rigS1 $rigS2 $rigS5"
 rigAssert "one read of the list of the sessions makes them all" "$( rigCalled --manager-session-list )" "1"
 rigAssert "a session shows by its name and its state, with its tokens at the end" "[$( rigVal r1 )][$( rigVal r2 )][$( rigVal r3 )][$( rigVal r4 )]" \
-	"[ daily of Monday  running   1.5M ►][ 22222222-0000-4… waiting   40K+ ►][ far away unknown-foreign      - ►][ keeper-ae3 555… unclosed    500 ►]"
+	"[ daily of Monday  running   1.5M ►][ 22222222-0000-4… waiting   40K+ ►][ far away unknown-foreign      - ►][ keeper-app 555… unclosed    500 ►]"
 rigAssert "the left pane shows the table of that list: its sessions only" "[$( rigVal head )]" "[ SESSION              STATE     AGE AGENTS TOKENS MEMBERS]"
 rigAssert "the pane names no keys of the row in a line of its own: the status line has them" "$( rigPaneHolds sel 'keys:' ) $( rigPaneHolds sel ' k Kill' )" "0 1"
 
@@ -246,7 +246,7 @@ rigAssert "Waiting Agents are the ones that sit in a Wait" "$( rigVal waiting )"
 rigAssert "Closed Agents are the ones whose run is finished, one with no id of its own by the session it is in and its place there" \
 	"$( rigVal closed )" ".. -$rigS1.2 $rigB1 $rigB2 $rigS3"
 rigAssert "an agent shows by its member and the session it works in, with its state" "[$( rigVal r1 )][$( rigVal r2 )]" \
-	"[ magic-tester  daily o… thinking ►][ keeper-mel  fa… unknown-foreign ►]"
+	"[ magic-tester  daily o… thinking ►][ keeper-sou  fa… unknown-foreign ►]"
 rigAssert "the left pane shows the table of the agents of that list" "[$( rigVal head )]" "[ AGENT         STATE            SESSION              AGE]"
 
 echo "-- 5. diving into a session: its participants, each with a Summary; one in a Wait says what it waits on, and for how long --"

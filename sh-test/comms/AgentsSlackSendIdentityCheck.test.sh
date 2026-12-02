@@ -37,7 +37,7 @@ mkdir -p "$rigWs/.local/.agents" "$rigTmp/bin"
 ## keeper: on this one the suite's `MDAT_SKILLSET_ROOT` left every send refusing `no such member skill directory:
 ## keeper-myx` before any identity was reached (measured 2026-11-26 06:00 +0200). `nobody-rig` stays absent, which the
 ## negative case wants.
-for rigAsMember in magic-team keeper-myx magic-coordinator client-ndm ; do
+for rigAsMember in magic-team keeper-myx magic-coordinator client-nrt ; do
 	mkdir -p "$rigWs/.local/agents/members/$rigAsMember"
 	printf '%s\n' "$rigAsMember" > "$rigWs/.local/agents/members/$rigAsMember/$rigAsMember.basic.md"
 done
@@ -260,7 +260,7 @@ rigAssert "a top-level bot send to the human-owner stays the bot's: no swap to t
 	"$( rigMirror yes channel_not_found keeper-myx human-owner --identity-bot )" "1:rig-bot-token-TEAM::0:0:bot"
 rigMirrorOp=( --client-comms-slack-send-message ) rigMirrorEnv=( CLIENT_SLACK_USER_TOKEN=rig-user-token-CLIENT CLIENT_SLACK_BOT_TOKEN=rig-bot-token-CLIENT )
 rigAssert "a client-side member is not swapped: one post under its bot, and the verdict stands" \
-	"$( rigMirror yes channel_not_found client-ndm CRIG00001 --identity-bot )" "1:rig-bot-token-CLIENT::0:0:bot"
+	"$( rigMirror yes channel_not_found client-nrt CRIG00001 --identity-bot )" "1:rig-bot-token-CLIENT::0:0:bot"
 rigMirrorEnv=() rigMirrorOp=( --slack-send-message --team-member )
 
 if [ "$rigFails" -ne 0 ] ; then

@@ -156,7 +156,7 @@ AgentsToolsOwnerSetupOptionSpec(){
 		## confirmed live -- so there is ONE credential name, the key, and never one
 		## per model. Which model a run uses is the preset's PRESET_MODEL_OR_MACRO,
 		## exported to the leg as HARNESS_MODEL_LIGHT/MAIN (F10.2); a preset named
-		## after a model, mel-scaleway-deepseek or any other, is only a name.
+		## after a model, lab-scaleway-deepseek or any other, is only a name.
 		SCALEWAY_API_KEY)
 			printf '%s\n' 'preset-scaleway|<key>|secret|AgentsScalewayHarness.sh reads this name itself, for every tier, and the preset names the model. console.scaleway.com, IAM, API Keys -- a Project-scoped key carrying the GenerativeApisFullAccess policy.'
 		;;

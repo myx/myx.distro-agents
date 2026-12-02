@@ -117,7 +117,7 @@ rigResume(){ ## extra NAME=value words...
 ## Each control is one reason a run is left where it lies.
 rigRecord rigdead keeper-rig spawn-succeeded "spawns: item-dead
 cli: deepseek
-cli-setting: mel-deepseek-flash+-"
+cli-setting: lab-deepseek-flash+-"
 rigEndedAgo rigdead 600
 rigItem item-dead rigdead review ended-without-handback
 rigRecord rigopen keeper-rig spawn-started "spawns: item-open
@@ -125,29 +125,29 @@ rigRecord rigopen keeper-rig spawn-started "spawns: item-open
 rigItem item-open rigopen running
 rigRecord rigdism keeper-rig spawn-succeeded "spawns: item-dism
 cli: deepseek
-cli-setting: mel-deepseek-flash+-"
+cli-setting: lab-deepseek-flash+-"
 rigEndedAgo rigdism 600
 : > "$rigAgents/sessions/rigdism/dismissed"
 rigItem item-dism rigdism review ended-without-handback
 rigRecord rigyoun keeper-rig spawn-succeeded "spawns: item-youn
 cli: deepseek
-cli-setting: mel-deepseek-flash+-"
+cli-setting: lab-deepseek-flash+-"
 rigEndedAgo rigyoun 10
 rigItem item-youn rigyoun review ended-without-handback
 rigRecord rigduty keeper-rig spawn-succeeded "routine: magic-team.work-duty.routine.md
 spawns: item-duty
 cli: deepseek
-cli-setting: mel-deepseek-flash+-"
+cli-setting: lab-deepseek-flash+-"
 rigEndedAgo rigduty 600
 rigItem item-duty rigduty review ended-without-handback
 rigRecord rigrevd keeper-rig spawn-succeeded "spawns: item-revd
 cli: deepseek
-cli-setting: mel-deepseek-flash+-"
+cli-setting: lab-deepseek-flash+-"
 rigEndedAgo rigrevd 600
 rigItem item-revd rigrevd review review-requested
 rigRecord rigproc keeper-rig spawn-succeeded "spawns: item-proc
 cli: deepseek
-cli-setting: mel-deepseek-flash+-"
+cli-setting: lab-deepseek-flash+-"
 rigEndedAgo rigproc 600
 rigItem item-proc rigproc processed ""
 ## A NEWER RUN THAT HOLDS THE ITEM (S13.3): the run went, the item is in review for that reason, and its own `spawn-id`
@@ -161,12 +161,12 @@ rigNewerStart="$( { LC_ALL=C ps -o lstart= -p "$rigNewerPid" 2> /dev/null ; } | 
 [ -n "$rigNewerStart" ] || rigRefuse "a process of this host could not be named with when it began"
 rigRecord rigdead2 keeper-rig spawn-succeeded "spawns: item-held
 cli: deepseek
-cli-setting: mel-deepseek-flash+-"
+cli-setting: lab-deepseek-flash+-"
 rigEndedAgo rigdead2 600
 rigItem item-held rigdead2 review ended-without-handback
 rigRecord rignewer keeper-rig spawn-started "run-process: $rigNewerPid $rigNewerStart
 cli: deepseek
-cli-setting: mel-deepseek-flash+-"
+cli-setting: lab-deepseek-flash+-"
 ## The item is the dead run's, and its own `spawn-id` now names the newer run: the case the guard is for.
 LC_ALL=C awk '{ if ( $0 == "spawn-id: rigdead2" ) { print "spawn-id: rignewer" ; next ; } ; print ; }' "$rigData/board/review/item-held.md" \
 	| rigStoreItem "$rigData" board review item-held.md || rigRefuse "the item of the newer run could not be written"

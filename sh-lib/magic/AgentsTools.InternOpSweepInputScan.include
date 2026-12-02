@@ -167,7 +167,7 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 				## a different stream under different credentials, and the two have no
 				## common position. Forwarding it -- which is what this call used to do
 				## -- filtered every client's messages by the team's last team-side pass
-				## and reported the remainder as "nothing new": against the live NDM
+				## and reported the remainder as "nothing new": against the live NRT
 				## workspace that hid all ten of its messages. --intern-op-client-sweep-input-scan
 				## resolves that member's OWN stored position itself (its own
 				## sweep-state record, the default window only when it has none).

@@ -38,7 +38,7 @@ rigFlags="" rigMemberFlags="" rigLive="" rigDemand="" rigTagNews="" rigSlow="" r
 rigSpawnLog="$rigTmp/spawn.log" rigDismissLog="$rigTmp/dismiss.log" rigLifeLog="$rigTmp/life.log"
 ## A member stands only where its folder holds its armed file (AgentsToolsScheduleStanding), so each roster folder is a real one of this rig with that file.
 rigRoster=""
-for rigRow in magic-coordinator:c magic-developer:d magic-tester:t keeper-myx:k keeper-ae3:a partner-ndm-ndxs:p warden-x:w client-ndm:n magic-team:m human-owner:h ; do
+for rigRow in magic-coordinator:c magic-developer:d magic-tester:t keeper-myx:k keeper-app:a partner-nrt-ndxs:p warden-x:w client-nrt:n magic-team:m human-owner:h ; do
 	mkdir -p "$rigTmp/r/${rigRow#*:}" && : > "$rigTmp/r/${rigRow#*:}/${rigRow%%:*}.armed.md"
 	rigRoster="${rigRoster:+$rigRoster
 }${rigRow%%:*}	$rigTmp/r/${rigRow#*:}"
@@ -90,7 +90,7 @@ emergency: no
 overtime: no"
 
 rigReset
-rigFlags="$rigWork" rigDemand="magic-developer keeper-myx magic-coordinator partner-ndm-ndxs client-ndm warden-x"
+rigFlags="$rigWork" rigDemand="magic-developer keeper-myx magic-coordinator partner-nrt-ndxs client-nrt warden-x"
 rigRunLoop
 rigAssert "worktime: the magic and keeper members with work are started; a partner, a warden and a client never" "$( rigStarted )" "keeper-myx magic-coordinator magic-developer"
 
@@ -104,7 +104,7 @@ rigAssert "out of worktime with no flag: only the coordinator is started, on its
 rigReset
 rigFlags="worktime: no
 overtime: yes (3600 seconds left)
-emergency: no" rigDemand="magic-developer magic-tester keeper-myx keeper-ae3 magic-coordinator partner-ndm-ndxs"
+emergency: no" rigDemand="magic-developer magic-tester keeper-myx keeper-app magic-coordinator partner-nrt-ndxs"
 rigRunLoop
 rigAssert "team overtime: the magic members with work are started, and the keepers and partners are not" "$( rigStarted )" "magic-coordinator magic-developer magic-tester"
 
@@ -147,17 +147,17 @@ rigFlags="worktime: no
 overtime: no
 emergency: yes (3000 seconds left)" rigDemand="magic-coordinator"
 printf '%s\n' '---' 'owner: keeper-myx' 'mark: urgent' '---' | rigStoreItem "$rigData" board pending task-a.md
-printf '%s\n' '---' 'owner: keeper-ae3' 'mark: normal' '---' | rigStoreItem "$rigData" board pending task-b.md
+printf '%s\n' '---' 'owner: keeper-app' 'mark: normal' '---' | rigStoreItem "$rigData" board pending task-b.md
 rigRunLoop
 rigAssert "emergency out of hours: a member is started for its own urgent pending task, the coordinator by the flag, and no member with only an ordinary task" "$( rigStarted )" "keeper-myx magic-coordinator"
 
 rigReset
 rigFlags="$rigWork"
-rigRecord partner-ndm-ndxs spawn-started
+rigRecord partner-nrt-ndxs spawn-started
 rigRecord magic-developer spawn-started
-rigRecord client-ndm spawn-ended
+rigRecord client-nrt spawn-ended
 rigRunLoop
-rigAssert "a live duty of a partner is told to go at its idle point, and one of a magic member is not; one that has ended is no live duty" "$( [ -f "$rigDismissLog" ] && sed 's#.*/##' "$rigDismissLog" | tr '\n' ' ' | sed 's/ $//' )" "partner-ndm-ndxs-run.spawn.md"
+rigAssert "a live duty of a partner is told to go at its idle point, and one of a magic member is not; one that has ended is no live duty" "$( [ -f "$rigDismissLog" ] && sed 's#.*/##' "$rigDismissLog" | tr '\n' ' ' | sed 's/ $//' )" "partner-nrt-ndxs-run.spawn.md"
 
 if [ "$rigFails" -ne 0 ] ; then export MMDAPP="$rigReal" ; echo "⛔ WORK DUTY FLAGS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi
 export MMDAPP="$rigReal"

@@ -23,7 +23,7 @@ rigHome="$rigTmp/home" ; rigBin="$rigTmp/bin" ; rigSkills="$rigTmp/skills"
 rigHere="$rigTmp/ws/here" ; rigThere="$rigTmp/ws/there"
 rigHosts="$rigTmp/hosts" ; rigErr="$rigTmp/err"
 mkdir -p "$rigHere/.local/.agents" "$rigThere/.local/.agents" "$rigBin" "$rigHome/.agents/magic-team"
-for rigMember in keeper-here keeper-none client-ndm keeper-there ; do
+for rigMember in keeper-here keeper-none client-nrt keeper-there ; do
 	mkdir -p "$rigSkills/$rigMember"
 done
 
@@ -66,7 +66,7 @@ rigEnv(){ ## -- a fresh machine: no scope holds a credential, and no borrowed wo
 	: > "$rigHome/.agents/magic-team/members.registry"
 	printf '%s\n%s\n' "$rigHere" "$rigThere" > "$rigHome/.agents/magic-team/known-workspaces.registry"
 	: > "$rigHere/.local/.agents/magic-team.agent.env"
-	for rigMember in keeper-here keeper-none client-ndm ; do : > "$rigHere/.local/.agents/$rigMember.agent.env" ; done
+	for rigMember in keeper-here keeper-none client-nrt ; do : > "$rigHere/.local/.agents/$rigMember.agent.env" ; done
 	: > "$rigThere/.local/.agents/keeper-there.agent.env"
 }
 ## One call of the helper under test, from the workspace everything runs from: rc in rigRc, the
@@ -120,14 +120,14 @@ rigAssert "a member holding one key of the set here takes the whole set from the
 echo "-- 4. a client-* call never reaches the team's set --"
 rigEnv
 rigScope "$rigHere" magic-team "$( rigKeys TEAM jira )"
-rigCall client-ndm jira own
+rigCall client-nrt jira own
 rigAssert "a client-* member on our own side is refused with nothing sent" "$rigRc $rigHostSeen" "6 none"
 rigAssert "and the refusal names the way to the other organisation" "$( LC_ALL=C grep -c -F 'has no Jira settings on our own organisation' "$rigErr" )" 1
-rigCall client-ndm jira client
+rigCall client-nrt jira client
 rigAssert "on the client side with no set of its own, the team's set stands in for nothing" "$rigRc $rigHostSeen" "6 none"
-rigScope "$rigHere" client-ndm "$( rigKeys NDM jira CLIENT_ )"
-rigCall client-ndm jira client
-rigAssert "and with its own CLIENT_ set it is that one which answers" "$rigRc $rigHostSeen" "0 jira-NDM.invalid"
+rigScope "$rigHere" client-nrt "$( rigKeys NRT jira CLIENT_ )"
+rigCall client-nrt jira client
+rigAssert "and with its own CLIENT_ set it is that one which answers" "$rigRc $rigHostSeen" "0 jira-NRT.invalid"
 
 echo "-- 5. a set borrowed from the member's own workspace never outranks the team's --"
 rigEnv

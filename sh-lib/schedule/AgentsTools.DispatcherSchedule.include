@@ -1473,7 +1473,7 @@ AgentsToolsScheduleTagNews(){ ## member, since (epoch seconds, may be empty), th
 ## tagged source (AgentsToolsScheduleTagNote). <force> yes is the per-member sync's (AgentsTools.Incoming.include): the DMs are read now, whatever the
 ## TTL, for the members given.
 ## THE LOOK IS BOUNDED BY THE CLOCK: every roster and every read is a Slack call, and a pass under load spent 35 minutes here before it reached its
-## start (MEL, 16:39 to 17:14, one member's 19 conversations most of it). Once MDAT_SCHEDULE_DM_BUDGET_SECONDS (60, 0 for no bound) of this call
+## start (SOU, 16:39 to 17:14, one member's 19 conversations most of it). Once MDAT_SCHEDULE_DM_BUDGET_SECONDS (60, 0 for no bound) of this call
 ## have gone, no read starts: the members not yet looked at wait for the next pass, unstamped, so they are the first looked at then. A forced look has no bound.
 ## THE ROSTER IS KEPT AND THE READS RUN TOGETHER: a member's roster of DM conversations is kept in dm-roster/<member> for
 ## MDAT_SCHEDULE_DM_ROSTER_SECONDS (3600), its first line the moment it was read, so a pass calls it once an hour and a forced look reads it again.

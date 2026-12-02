@@ -119,13 +119,13 @@ AgentsToolsTeamMemberReferenceOnly(){ return 1 ; }
 ## A member's directory holds its armed skill, `<member>.armed.md`, once the member is set up. A directory without one is a member
 ## the grants made a directory for and nobody set up, and the spawn refuses it, so the schedule starts no duty for it.
 rigMembers="$rigTmp/members"
-for rigMember in magic-developer magic-coordinator keeper-myx keeper-ndm partner-ndm-ndxs partner-ndm-camunda warden-x client-ndm magic-team human-owner ; do
+for rigMember in magic-developer magic-coordinator keeper-myx keeper-nrt partner-nrt-ndxs partner-nrt-camunda warden-x client-nrt magic-team human-owner ; do
 	mkdir -p "$rigMembers/$rigMember" && : > "$rigMembers/$rigMember/$rigMember.armed.md"
 done
-for rigMember in magic-developer magic-coordinator keeper-myx keeper-ndm ; do
+for rigMember in magic-developer magic-coordinator keeper-myx keeper-nrt ; do
 	rigAssert "$rigMember holds a duty" "$( AgentsToolsScheduleStanding "$rigMember" "$rigMembers/$rigMember" && echo yes || echo no )" "yes"
 done
-for rigMember in partner-ndm-ndxs partner-ndm-camunda warden-x client-ndm magic-team human-owner ; do
+for rigMember in partner-nrt-ndxs partner-nrt-camunda warden-x client-nrt magic-team human-owner ; do
 	rigAssert "$rigMember holds none" "$( AgentsToolsScheduleStanding "$rigMember" "$rigMembers/$rigMember" && echo yes || echo no )" "no"
 done
 mkdir -p "$rigMembers/keeper-orch"
@@ -136,9 +136,9 @@ AgentsToolsTeamMemberReferenceOnly(){ return 0 ; }
 rigAssert "a member whose skill says reference-only holds none either" "$( AgentsToolsScheduleStanding magic-developer "$rigMembers/magic-developer" && echo yes || echo no )" "no"
 
 echo "-- the member flag key --"
-rigAssert "vacation of client-ndm" "$( AgentsToolsScheduleMemberKey vacation client-ndm )" "MDAT_SCHEDULE_VACATION_CLIENT_NDM"
+rigAssert "vacation of client-nrt" "$( AgentsToolsScheduleMemberKey vacation client-nrt )" "MDAT_SCHEDULE_VACATION_CLIENT_NRT"
 rigAssert "overtime of magic-developer" "$( AgentsToolsScheduleMemberKey overtime magic-developer )" "MDAT_SCHEDULE_OVERTIME_MAGIC_DEVELOPER"
-rigAssert "a member's flag reads nothing where none is set" "$( AgentsToolsScheduleMemberFlag vacation client-ndm 1800000000 )" ""
+rigAssert "a member's flag reads nothing where none is set" "$( AgentsToolsScheduleMemberFlag vacation client-nrt 1800000000 )" ""
 
 export MMDAPP="$rigReal"
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ SCHEDULE PACE AND STANDING CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi

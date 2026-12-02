@@ -11,7 +11,7 @@
 ## AgentsTools.BoardDependencies.include).
 ##
 ## S4.5/5.5: AgentsToolsBoardRoundSections' own call to the session-context-scan board digest, once per active board item (239 of them on
-## prv-farm's real team data), re-derived the fixed type table and, for a --for-round check, rescanned the whole real spawned/ tree -- both
+## sample-farm's real team data), re-derived the fixed type table and, for a --for-round check, rescanned the whole real spawned/ tree -- both
 ## again per item. Timed against that real data: 37s, almost all of it there. This function now scans each of those ONCE here and exports them
 ## (AGENTS_BOARD_TYPE_TABLE_CACHE, AGENTS_BOARD_LIVE_HOLDERS_CACHE) for AgentsTools.BoardItemHandler.include's functions to use instead of
 ## recomputing -- an opt-in override those functions fall back from when unset, so every other caller (AgentsBoardItemHandlerCheck.test.sh

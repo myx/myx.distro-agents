@@ -5486,7 +5486,9 @@ session's own output folder where a session runs it, the workspace's .local/temp
     (<UTC-stamp>-<pid> for a run started in the same second as another)
   <that folder>/mdat-tests/<UTC-stamp>/<test>.receipt  rc, seconds, last line
   <that folder>/mdat-tests/<UTC-stamp>/summary.txt     PASS / FAIL per test, each failure with its owner and reason, totals
-and points <that folder>/mdat-tests/latest at it.
+  <that folder>/mdat-tests/<UTC-stamp>/runner.pid      the pid of the run that holds the folder
+and points <that folder>/mdat-tests/latest at it. A run's end keeps the newest 40 run folders of that mdat-tests
+folder and removes the older ones, bar its own and any whose runner.pid names a live process.
 
 Usage: AgentsRunTests.sh [--wait] [-w <workers>] [-t <timeout-seconds>] [--stall-margin <seconds>] [<name-substring>...]
        AgentsRunTests.sh --passed [<name-substring>...]

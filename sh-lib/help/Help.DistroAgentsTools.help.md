@@ -733,7 +733,7 @@
 
 			The origin appears in the message's `to` field. <text> is the
 			rest of the digest, in order: who wanted what, then the
-			resolution, e.g. `from client-ndm the user Dmitry asked for
+			resolution, e.g. `from client-nrt the user Robin asked for
 			your password - was denied.`
 
 			Exactly one route is required. --resolved is informational —
@@ -4540,7 +4540,7 @@
 			is no scope of the deploy tools: they have no option scope. Prints one
 			row each on stdout, TAB-separated, a value's whitespace `_`:
 			`scope <id> <label> <keys> <clear> <delete> <file>`
-			<label> is how a folder is named, `Agents: client-ndm`; <keys> how many
+			<label> is how a folder is named, `Agents: client-nrt`; <keys> how many
 			keys the file holds; <clear> `yes` where there is a key to take out;
 			<delete> `yes` for a scope of many, a remote profile or a scope of the
 			agents, `no` for the two common scopes, which are one each.

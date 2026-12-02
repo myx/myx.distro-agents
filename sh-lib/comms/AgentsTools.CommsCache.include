@@ -595,7 +595,7 @@ AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one cal
 		watchFailed=""
 		## A WANT IS SERVED WHATEVER THE BUDGET: a reader waits by that folder's fifo now. The budget bounds the channels pulled on their own
 		## schedule, and once it is spent they wait for the next pass, while a wanted folder later in the order is still reached (a budget of
-		## two over a hundred and forty marks left keeper-ae3's mentions, late in the order, unpulled pass after pass).
+		## two over a hundred and forty marks left keeper-app's mentions, late in the order, unpulled pass after pass).
 		[ -f "$watchDir/.want" ] || [ "$watchMost" = 0 ] || [ "$watchDone" -lt "$watchMost" ] || continue
 		if ! AgentsToolsCommsCacheState "$watchDir" ; then
 			## A channel not in the cache yet that a cache-only reader left (`.want`, its recipe): pulled from nothing, whole.

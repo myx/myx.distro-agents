@@ -463,7 +463,7 @@ AgentsToolsSuperviseScan(){
 		scanNoRunMin=$(( ( ${SESSION_CONTROL_NO_RUN_END_SECONDS:-3600} + 300 ) / 60 ))
 		## Alive as the list of sessions reads it (AgentsToolsSessionControlLive): the pid the file names, begun when the file says.
 		## A bare pid test took a later process that reused the number for a thread that died days before. Asked ONCE for every
-		## session, so the process list is read once a workspace, never once a thread (it was 70 reads on MEL, most of the scan).
+		## session, so the process list is read once a workspace, never once a thread (it was 70 reads on SOU, most of the scan).
 		type AgentsToolsSessionControlLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include"
 		scanCtlRows="$( MMDAPP="$scanWs" AgentsSessionControlPidRows )"
 		scanCtlLive=$'\n'"$( printf '%s\n' "$scanCtlRows" | LC_ALL=C cut -f1 | MMDAPP="$scanWs" AgentsToolsSessionControlLive 2> /dev/null | LC_ALL=C awk '{ print $1 ; }' )"$'\n'

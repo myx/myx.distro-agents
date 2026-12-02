@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the clock bound of the work-duty DM look (`AgentsToolsScheduleDmTags`, sh-lib/schedule/AgentsTools.DispatcherSchedule.include).
-## A pass under load spent 35 minutes in the look before it reached its start (MEL, 2026-11-09): every roster and every read is a Slack call. Held:
+## A pass under load spent 35 minutes in the look before it reached its start (SOU, 2026-11-09): every roster and every read is a Slack call. Held:
 ##   1. UNDER THE BOUND every member is looked at, stamped, and given a floor; no line is printed.
 ##   2. OVER THE BOUND no read starts: the members whose reads did not start wait, unstamped, no floor, and one `dms:` line names them.
 ##   3. A MEMBER CUT MID-ROSTER keeps its floor and loses its stamp, so the next pass reads all of it again; the reads that started before the cut finished.

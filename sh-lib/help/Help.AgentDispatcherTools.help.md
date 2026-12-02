@@ -294,4 +294,4 @@
 		`AgentDispatcherTools.fn.sh --directive-set --text "No deploys before the review." --expires-at "2026-10-27 09:00"`
 		`AgentDispatcherTools.fn.sh --directive-end --id own-3`
 		# The other organisation's own operation, run as that client
-		`AgentDispatcherTools.fn.sh --client-operation-run magic-coordinator --client-comms-slack-send-message client-ndm magic-team Done.`
+		`AgentDispatcherTools.fn.sh --client-operation-run magic-coordinator --client-comms-slack-send-message client-nrt magic-team Done.`

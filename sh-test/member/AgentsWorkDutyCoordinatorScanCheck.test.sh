@@ -69,7 +69,7 @@ rigItem inboxes/magic-coordinator/incoming note-20261019T0101Z-rig-ext-new.md "h
 rigItem board/backlog task-20261019T0102Z-rig-ext-old.md human-owner "" old
 rigItem board/backlog task-20261019T0103Z-rig-ext-recheck.md human-owner "2020-01-01 00:00 +0000" old
 rigItem board/blocked approval-20261019T0104Z-rig-ext-future.md human-owner "2099-01-01 00:00 +0000" old
-rigItem board/pending task-20261019T0105Z-rig-contact.md "contact:ndm-pm" "" new
+rigItem board/pending task-20261019T0105Z-rig-contact.md "contact:nrt-pm" "" new
 rigItem board/running task-20261019T0106Z-rig-member.md keeper-rig "" new
 rigItem board/processed task-20261019T0107Z-rig-done.md human-owner "" new
 rigLong(){ ## folder below the data root, name, sender, owner -- an inbox item of 200 body lines
@@ -98,7 +98,7 @@ echo "-- 2 and 3. which items, and when they are due --"
 rigRows="$( rigSection "$rigCoord" )"
 rigAssert "a new item of the human-owner in the coordinator's incoming/ is due, as changed" "$( rigHasRow "$rigRows" incoming/note-20261019T0101Z-rig-ext-new.md human-owner - changed )" 1
 rigAssert "a board item of the human-owner whose recheck-date passed is due, as recheck-passed" "$( rigHasRow "$rigRows" backlog/task-20261019T0103Z-rig-ext-recheck.md human-owner '2020-01-01 00:00 +0000' recheck-passed )" 1
-rigAssert "an item of an external contact that changed since the duty started is due" "$( rigHasRow "$rigRows" pending/task-20261019T0105Z-rig-contact.md contact:ndm-pm - changed )" 1
+rigAssert "an item of an external contact that changed since the duty started is due" "$( rigHasRow "$rigRows" pending/task-20261019T0105Z-rig-contact.md contact:nrt-pm - changed )" 1
 rigAssert "an old item that waits for its owner, with no recheck-date, is not due" "$( printf '%s\n' "$rigRows" | LC_ALL=C grep -c 'rig-ext-old' || : )" 0
 rigAssert "one with a recheck-date ahead, untouched, is not due" "$( printf '%s\n' "$rigRows" | LC_ALL=C grep -c 'rig-ext-future' || : )" 0
 rigAssert "an item of a member, one of the coordinator's own and one that is done are none of them listed" "$( printf '%s\n' "$rigRows" | LC_ALL=C grep -c -e 'rig-member' -e 'rig-own' -e 'rig-done' || : )" 0

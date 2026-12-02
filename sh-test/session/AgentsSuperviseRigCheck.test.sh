@@ -78,7 +78,7 @@ rigAssert(){ ## what is asserted, got, want
 rigRecord(){ ## workspace, run id, member, status
 	local recWs="$1" recId="$2"
 	mkdir -p "$recWs/.local/agents/spawned/$recId" "$recWs/.local/agents/sessions/$recId"
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nworkspace: %s\nmember-workspace: %s\nowner: %s\nstatus: %s\nstarted-at: 2026-11-04 02:00 +0200\nsession-thread: -\nspawns: %s\ncli: deepseek\ncli-setting: mel-deepseek-flash+-\n---\n\n# Spawn session: %s\n' \
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nworkspace: %s\nmember-workspace: %s\nowner: %s\nstatus: %s\nstarted-at: 2026-11-04 02:00 +0200\nsession-thread: -\nspawns: %s\ncli: deepseek\ncli-setting: lab-deepseek-flash+-\n---\n\n# Spawn session: %s\n' \
 		"$recId" "$recId" "$rigHost" "${recWs##*/}" "${recWs##*/}" "$3" "$4" "$5" "$recId" > "$recWs/.local/agents/spawned/$recId/$recId.spawn.md"
 }
 rigAged(){ ## workspace, run id, seconds back

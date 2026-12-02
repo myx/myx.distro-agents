@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on how a permission post NAMES a target (defect of 2026-10-31, human-owner):
 ## by the place the asking member's own grant came from, never by a guess between the workspaces
-## that name the same folder. `eclipse-ae3` and `eclipse-acm` both name /Volumes/workspace/myx,
+## that name the same folder. `ws-sample2` and `eclipse-appc` both name /Volumes/workspace/myx,
 ## so a target below it was shown as its absolute path, or under the asker's own name.
 ##   1. a member whose home workspace names the folder: its own place, from any workspace.
 ##   2. the same name from the other workspace: still the member's own place, not that one's.
@@ -21,8 +21,8 @@ rigTmp="$( rigTempDir AgentsPermissionPlaceNameCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 [ -n "${RIG_KEEP:-}" ] || trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
 
-## Three workspaces and one folder two of them name, at the same depth, as eclipse-ae3 and
-## eclipse-acm do. The member's home is the first; every call below is made from the third.
+## Three workspaces and one folder two of them name, at the same depth, as ws-sample2 and
+## eclipse-appc do. The member's home is the first; every call below is made from the third.
 rigHome="$rigTmp/home"
 rigWsA="$rigTmp/ws-a"
 rigWsB="$rigTmp/ws-b"

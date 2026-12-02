@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on who runs a --client-* operation, run rather than read, against a fixture machine built
 ## here in the form of AgentsClientSettingsFallbackCheck: one HOME, ws-here where everything is run from and which
-## holds client-ndm's settings of all six systems, ws-there where client-ndm is set up. ONE RULE FOR THE WHOLE
+## holds client-nrt's settings of all six systems, ws-there where client-nrt is set up. ONE RULE FOR THE WHOLE
 ## FAMILY -- Slack, mail, Google, Trello, Jira, Confluence and the sweep: a --client-* operation runs for the
 ## client-* member it names, in that member's own session, and for nobody else. magic-coordinator is no exception:
 ## its session is refused like any other, in one plain line that names the operation that is its own,
@@ -82,7 +82,7 @@ rigSettings(){ ## whose, system... -- the settings of those systems, each value 
 	setLow="$( printf '%s' "$setWhose" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
 	for setSystem in "$@" ; do
 		case "$setSystem" in
-			SLACK) printf '%s\n' "SLACK_USER_TOKEN=rig-user-token-$setWhose" "SLACK_WORKSPACE_DOMAIN=$setLow.slack.invalid" 'SLACK_CONVERSATIONS=CNDM00001' ;;
+			SLACK) printf '%s\n' "SLACK_USER_TOKEN=rig-user-token-$setWhose" "SLACK_WORKSPACE_DOMAIN=$setLow.slack.invalid" 'SLACK_CONVERSATIONS=CNRT00001' ;;
 			## No event-track channel: each refusal would queue its tracking post to a drain paced at 7 s, which outlives its row and the check.
 			SLACKTEAM) printf '%s\n' "SLACK_BOT_TOKEN=rig-bot-token-$setWhose" "SLACK_WORKSPACE_DOMAIN=$setLow.slack.invalid" 'SLACK_CHANNEL_MAGIC_TEAM=CTEAM0001' 'SLACK_CHANNEL_HUMAN_OWNER=UTEAMOWNER' 'SLACK_CHANNEL_EVENT_ALERT=CTEAMALRT' ;;
 			EMAIL) printf '%s\n' "EMAIL_IMAP_HOST=imap-$setLow.invalid" "EMAIL_SMTP_HOST=smtp-$setLow.invalid" 'EMAIL_SMTP_PORT=587' "EMAIL_USER=us@$setLow.invalid" "EMAIL_APP_PASSWORD=rig-mail-secret-$setWhose" ;;
@@ -108,15 +108,15 @@ rigWorld(){ ## -- a fresh machine: this workspace holds the client's settings of
 	mkdir -p "${rigIndexFile%/*}" ; : > "$rigIndexFile"
 	local wsName memberName
 	for wsName in ws-here ws-there ; do mkdir -p "$rigWork/$wsName/.local/.agents" "$rigWork/$wsName/.local/agents/members" ; done
-	for memberName in magic-team human-owner magic-coordinator keeper-here client-mel ; do rigMemberAt ws-here "$memberName" ; done
-	for memberName in magic-team client-ndm keeper-there ; do rigMemberAt ws-there "$memberName" ; done
+	for memberName in magic-team human-owner magic-coordinator keeper-here client-sou ; do rigMemberAt ws-here "$memberName" ; done
+	for memberName in magic-team client-nrt keeper-there ; do rigMemberAt ws-there "$memberName" ; done
 	printf '%s\n' "$rigWork/ws-here" "$rigWork/ws-there" > "$rigListFile"
 	rigSettings TEAMHERE SLACKTEAM EMAIL TRELLO GOOGLE JIRA CONFLUENCE | rigScopeOf ws-here magic-team
 	rigSettings TEAMTHERE SLACKTEAM EMAIL TRELLO GOOGLE JIRA CONFLUENCE | rigScopeOf ws-there magic-team
-	rigSettings NDMTHERE SLACK EMAIL TRELLO GOOGLE JIRA CONFLUENCE | rigClientSide | rigScopeOf ws-there client-ndm
+	rigSettings NRTTHERE SLACK EMAIL TRELLO GOOGLE JIRA CONFLUENCE | rigClientSide | rigScopeOf ws-there client-nrt
 	## a member that is no client, set up in the other workspace too: the fallback is any invited member's
 	rigSettings KTHERE SLACK | rigScopeOf ws-there keeper-there
-	rigSettings NDMHERE SLACK EMAIL TRELLO GOOGLE JIRA CONFLUENCE | rigClientSide | rigScopeOf ws-here client-ndm
+	rigSettings NRTHERE SLACK EMAIL TRELLO GOOGLE JIRA CONFLUENCE | rigClientSide | rigScopeOf ws-here client-nrt
 	rigClean
 }
 rigClean(){ ## -- the logs of the calls made so far, emptied, and the comms cache of the workspace everything is run from
@@ -164,12 +164,12 @@ rigCallsBesideTracking(){ ## --
 	LC_ALL=C grep -c -v -x -F -- 'slack chat.postMessage rig-bot-token-TEAMHERE' "$rigTmp/calls" || :
 }
 ## The rule in its own words, as every refused session is told it.
-rigOwnOnly="a --client-* operation in the name of client-ndm is for client-ndm's own session only -- nothing was done"
+rigOwnOnly="a --client-* operation in the name of client-nrt is for client-nrt's own session only -- nothing was done"
 rigRefusedLine(){ ## operation with no leading --, the member the session acts as -- how many lines of the last run are the one plain line of the rule, whole: the rule, then whom to ask
-	rigWholeRefusal "$rigTmp/err" "DistroAgentsTools: $1: ⛔ ERROR: this session acts as $2, and $rigOwnOnly: ask the session's magic-coordinator, which can run it as client-ndm"
+	rigWholeRefusal "$rigTmp/err" "DistroAgentsTools: $1: ⛔ ERROR: this session acts as $2, and $rigOwnOnly: ask the session's magic-coordinator, which can run it as client-nrt"
 }
 rigPointedLine(){ ## operation with no leading -- -- how many lines of the last run are the line magic-coordinator's session is told, whole: the rule, then the operation that is its own
-	rigWholeRefusal "$rigTmp/err" "DistroAgentsTools: $1: ⛔ ERROR: this session acts as magic-coordinator, and $rigOwnOnly: magic-coordinator runs it with --client-operation-run magic-coordinator --$1 client-ndm"
+	rigWholeRefusal "$rigTmp/err" "DistroAgentsTools: $1: ⛔ ERROR: this session acts as magic-coordinator, and $rigOwnOnly: magic-coordinator runs it with --client-operation-run magic-coordinator --$1 client-nrt"
 }
 rigMagicOnlyLine(){ ## the member the session acts as -- how many lines of the last run are the refusal every --magic-* operation gives that session, whole
 	rigWholeRefusal "$rigTmp/err" "AgentDispatcherTools: client-operation-run: ⛔ ERROR: this session acts as $1, and client-operation-run is magic-coordinator's only -- nothing was done: ask the session's magic-coordinator, which owns it, to run it"
@@ -187,33 +187,33 @@ rigSame(){ ## label, label -- `same` where the two runs kept under them ended, p
 }
 ## One --client-* operation of each family of stubs: <the family in a word>|<operation and arguments>
 rigOps=(
-	'Slack|--client-comms-slack-read client-ndm CNDM00001 --oldest 1'
-	'mail|--client-comms-email-check client-ndm'
-	'Google|--client-comms-google-whoami client-ndm'
-	'Trello|--client-comms-trello-whoami client-ndm'
-	'Jira|--client-comms-jira-board-list client-ndm'
-	'Confluence|--client-comms-confluence-space-list client-ndm'
-	'the sweep|--client-sweep-config-check client-ndm'
+	'Slack|--client-comms-slack-read client-nrt CNRT00001 --oldest 1'
+	'mail|--client-comms-email-check client-nrt'
+	'Google|--client-comms-google-whoami client-nrt'
+	'Trello|--client-comms-trello-whoami client-nrt'
+	'Jira|--client-comms-jira-board-list client-nrt'
+	'Confluence|--client-comms-confluence-space-list client-nrt'
+	'the sweep|--client-sweep-config-check client-nrt'
 )
 ## The rest of each family: the operations that write, the presence and the socket, the sweep itself.
 rigRest=(
-	'--client-comms-slack-send-message client-ndm CNDM00001 RIG-BODY'
-	'--client-comms-slack-presence-status client-ndm'
-	'--client-comms-slack-socket-status client-ndm'
-	'--client-comms-email-send client-ndm person@ndm.invalid -- Subject -- Body.'
-	'--client-comms-google-doc-write client-ndm RIGDOC0001 Text.'
-	'--client-comms-trello-read client-ndm 5f0000000000000000000a01'
-	'--client-comms-trello-post-comment client-ndm 5f0000000000000000000c01 Rig-comment.'
-	'--client-comms-jira-issue-delete client-ndm RIG-1'
-	'--client-comms-confluence-page-delete client-ndm 12345'
-	'--intern-op-client-sweep-input-scan client-ndm'
+	'--client-comms-slack-send-message client-nrt CNRT00001 RIG-BODY'
+	'--client-comms-slack-presence-status client-nrt'
+	'--client-comms-slack-socket-status client-nrt'
+	'--client-comms-email-send client-nrt person@nrt.invalid -- Subject -- Body.'
+	'--client-comms-google-doc-write client-nrt RIGDOC0001 Text.'
+	'--client-comms-trello-read client-nrt 5f0000000000000000000a01'
+	'--client-comms-trello-post-comment client-nrt 5f0000000000000000000c01 Rig-comment.'
+	'--client-comms-jira-issue-delete client-nrt RIG-1'
+	'--client-comms-confluence-page-delete client-nrt 12345'
+	'--intern-op-client-sweep-input-scan client-nrt'
 )
 rigAllowed(){ ## who is calling, in words -- every family's operation from the session rigPre says: it runs, and reaches the other organisation with the client's own settings
 	local allowedOp allowedCmd
 	for allowedOp in "${rigOps[@]}" ; do
 		allowedCmd="${allowedOp#*|}"
 		rigRun ${allowedCmd%% *} --team-member ${allowedCmd#* }
-		rigAssert "${allowedOp%%|*}: ${allowedCmd%% *} called by $1 runs, with the settings the client holds" "$rigRc $( [ "$( rigFrom NDMHERE )" -gt 0 ] && printf reached || printf no-call ) $( rigN "$rigTmp/err" 'this session acts as' )" "0 reached 0"
+		rigAssert "${allowedOp%%|*}: ${allowedCmd%% *} called by $1 runs, with the settings the client holds" "$rigRc $( [ "$( rigFrom NRTHERE )" -gt 0 ] && printf reached || printf no-call ) $( rigN "$rigTmp/err" 'this session acts as' )" "0 reached 0"
 	done
 }
 rigRefused(){ ## the member the session rigPre says acts as -- every family's operation from that session: refused in the one line, and no call
@@ -236,13 +236,13 @@ rigThrough(){ ## who is calling, in words -- every family's operation through --
 	local throughOp throughCmd throughName throughPre=( ${rigPre[@]+"${rigPre[@]}"} )
 	for throughOp in "${rigOps[@]}" ; do
 		throughCmd="${throughOp#*|}" ; throughName="${throughCmd%% *}"
-		rigPre=( MDAT_SPAWN_AGENT=client-ndm )
+		rigPre=( MDAT_SPAWN_AGENT=client-nrt )
 		rigRun ${throughCmd%% *} --team-member ${throughCmd#* }
 		rigKeep own
 		rigPre=( ${throughPre[@]+"${throughPre[@]}"} )
 		rigRun --client-operation-run magic-coordinator $throughCmd
 		rigKeep through
-		rigAssert "${throughOp%%|*}: $throughName through --client-operation-run, called by $1, reaches the other organisation with the settings the client holds, exactly as the client's own call does" "$rigRc $( [ "$( rigFrom NDMHERE )" -gt 0 ] && printf reached || printf no-call ) $( rigSame own through )" "0 reached same"
+		rigAssert "${throughOp%%|*}: $throughName through --client-operation-run, called by $1, reaches the other organisation with the settings the client holds, exactly as the client's own call does" "$rigRc $( [ "$( rigFrom NRTHERE )" -gt 0 ] && printf reached || printf no-call ) $( rigSame own through )" "0 reached same"
 	done
 }
 rigThroughRefused(){ ## the member the session rigPre says acts as -- every family's operation through --client-operation-run from that session: refused as every --magic-* operation is to it, and no call
@@ -250,16 +250,16 @@ rigThroughRefused(){ ## the member the session rigPre says acts as -- every fami
 	for refusedOp in "${rigOps[@]}" ; do
 		refusedCmd="${refusedOp#*|}" ; refusedName="${refusedCmd%% *}"
 		rigRun --client-operation-run magic-coordinator $refusedCmd
-		rigAssert "${refusedOp%%|*}: --client-operation-run of $refusedName called by a session of $1 is refused, as every --magic-* operation is to it, and nothing is called but the refusal's own tracking post" "$rigRc $( rigCallsBesideTracking ) $( rigFrom NDMHERE ) $( rigErrors ) $( rigMagicOnlyLine "$1" )" "1 0 0 1 1"
+		rigAssert "${refusedOp%%|*}: --client-operation-run of $refusedName called by a session of $1 is refused, as every --magic-* operation is to it, and nothing is called but the refusal's own tracking post" "$rigRc $( rigCallsBesideTracking ) $( rigFrom NRTHERE ) $( rigErrors ) $( rigMagicOnlyLine "$1" )" "1 0 0 1 1"
 	done
 }
 
 rigWorld
-rigRun --agents-config-option client-ndm --select TRELLO_KEY
-[ "$rigRc" = 0 ] && [ "$( cat "$rigTmp/out" )" = "rig-trello-key-NDMHERE" ] || rigRefuse "the baseline read of the client's setting did not answer from the workspace everything is run from, so no row below would be measured: rc=$rigRc [$( cat "$rigTmp/out" )] $( LC_ALL=C grep -m1 -E 'ERROR|WARNING' "$rigTmp/err" )"
+rigRun --agents-config-option client-nrt --select TRELLO_KEY
+[ "$rigRc" = 0 ] && [ "$( cat "$rigTmp/out" )" = "rig-trello-key-NRTHERE" ] || rigRefuse "the baseline read of the client's setting did not answer from the workspace everything is run from, so no row below would be measured: rc=$rigRc [$( cat "$rigTmp/out" )] $( LC_ALL=C grep -m1 -E 'ERROR|WARNING' "$rigTmp/err" )"
 
 echo "-- 1. the client's own session runs a --client-* operation in its own name --"
-rigPre=( MDAT_SPAWN_AGENT=client-ndm )
+rigPre=( MDAT_SPAWN_AGENT=client-nrt )
 rigAllowed "the client's own session"
 
 echo "-- 2. magic-coordinator is no exception: its session is refused, in one plain line that names the operation that is its own --"
@@ -271,8 +271,8 @@ rigPre=( MDAT_SPAWN_AGENT=keeper-here )
 rigRefused keeper-here
 
 echo "-- 4. nor another client: one client's session does not act in another client's name --"
-rigPre=( MDAT_SPAWN_AGENT=client-mel )
-rigRefused client-mel
+rigPre=( MDAT_SPAWN_AGENT=client-sou )
+rigRefused client-sou
 
 echo "-- 5. the rest of each family is under the same rule: the operations that write, the presence and the socket, the sweep itself --"
 for rigOp in "${rigRest[@]}" ; do
@@ -292,83 +292,83 @@ rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
 rigThrough "magic-coordinator's session"
 printf '%s\n' '{"type":"doc","version":1,"content":[{"type":"paragraph","content":[{"type":"text","text":"Rig comment."}]}]}' > "$rigTmp/adf"
 rigStdin="$rigTmp/adf"
-rigPre=( MDAT_SPAWN_AGENT=client-ndm )
-rigRun --client-comms-jira-comment-add --team-member client-ndm RIG-1 --body-adf-from-stdin
+rigPre=( MDAT_SPAWN_AGENT=client-nrt )
+rigRun --client-comms-jira-comment-add --team-member client-nrt RIG-1 --body-adf-from-stdin
 rigKeep own
 rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
-rigRun --client-operation-run magic-coordinator --client-comms-jira-comment-add client-ndm RIG-1 --body-adf-from-stdin
+rigRun --client-operation-run magic-coordinator --client-comms-jira-comment-add client-nrt RIG-1 --body-adf-from-stdin
 rigKeep through
-rigAssert "what is given on stdin reaches the operation: a comment whose body is read from stdin is added in the client's Jira, as in the client's own call" "$rigRc $( rigCalls ) $( rigSame own through )" "0 http jira-ndmhere.invalid us@ndmhere.invalid same"
+rigAssert "what is given on stdin reaches the operation: a comment whose body is read from stdin is added in the client's Jira, as in the client's own call" "$rigRc $( rigCalls ) $( rigSame own through )" "0 http jira-nrthere.invalid us@nrthere.invalid same"
 rigStdin=/dev/null
-rigRun --client-operation-run magic-coordinator --client-comms-jira-comment-add client-ndm RIG-1 --body-adf-from-stdin
+rigRun --client-operation-run magic-coordinator --client-comms-jira-comment-add client-nrt RIG-1 --body-adf-from-stdin
 rigAssert "control: with nothing on stdin the same call adds nothing" "$( [ "$rigRc" -ne 0 ] && printf refused || printf done ) $( rigLines "$rigTmp/calls" )" "refused 0"
-rigPre=( MDAT_SPAWN_AGENT=client-mel )
-rigRun --client-comms-jira-board-list --team-member client-mel
+rigPre=( MDAT_SPAWN_AGENT=client-sou )
+rigRun --client-comms-jira-board-list --team-member client-sou
 rigKeep own
 rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
-rigRun --client-operation-run magic-coordinator --client-comms-jira-board-list client-mel
+rigRun --client-operation-run magic-coordinator --client-comms-jira-board-list client-sou
 rigKeep through
 rigAssert "the operation's own refusal and its own exit status come back unchanged: a client that holds no Jira settings" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" 'JIRA_SITE' ) $( rigSame own through )" "6 0 1 same"
-rigPre=( MDAT_SPAWN_AGENT=client-ndm )
-rigRun --client-comms-trello-post-comment --team-member client-ndm 5f0000000000000000000c01 Rig-comment.
+rigPre=( MDAT_SPAWN_AGENT=client-nrt )
+rigRun --client-comms-trello-post-comment --team-member client-nrt 5f0000000000000000000c01 Rig-comment.
 rigKeep own
 rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
-rigRun --client-operation-run magic-coordinator --client-comms-trello-post-comment client-ndm 5f0000000000000000000c01 Rig-comment.
+rigRun --client-operation-run magic-coordinator --client-comms-trello-post-comment client-nrt 5f0000000000000000000c01 Rig-comment.
 rigKeep through
-rigAssert "the Trello comment: through --client-operation-run it is posted on the other organisation's card under the account the client holds, exactly as the client's own call posts it" "$rigRc $( rigCalls ) $( rigSame own through )" "0 trello cards/5f0000000000000000000c01/actions/comments rig-trello-key-NDMHERE same"
+rigAssert "the Trello comment: through --client-operation-run it is posted on the other organisation's card under the account the client holds, exactly as the client's own call posts it" "$rigRc $( rigCalls ) $( rigSame own through )" "0 trello cards/5f0000000000000000000c01/actions/comments rig-trello-key-NRTHERE same"
 rigPre=()
-rigRun --client-operation-run magic-coordinator --client-comms-trello-whoami client-ndm
-rigAssert "the console, a call from no session, passes, as it does every check of who may call" "$rigRc $( rigCalls )" "0 trello members/me rig-trello-key-NDMHERE"
+rigRun --client-operation-run magic-coordinator --client-comms-trello-whoami client-nrt
+rigAssert "the console, a call from no session, passes, as it does every check of who may call" "$rigRc $( rigCalls )" "0 trello members/me rig-trello-key-NRTHERE"
 
 echo "-- 7. that operation is magic-coordinator's alone, by the rule of its prefix: another member's session is refused --"
 rigPre=( MDAT_SPAWN_AGENT=keeper-here )
 rigThroughRefused keeper-here
-rigPre=( MDAT_SPAWN_AGENT=client-ndm )
-rigRun --client-operation-run magic-coordinator --client-comms-trello-whoami client-ndm
-rigAssert "the client's own session is refused too: its own way is the --client-* operation itself" "$rigRc $( rigCallsBesideTracking ) $( rigFrom NDMHERE ) $( rigErrors ) $( rigMagicOnlyLine client-ndm )" "1 0 0 1 1"
-rigAssert "control: a call to the other organisation is not taken for the tracking post" "$( printf 'slack chat.postMessage rig-user-token-NDMHERE\nslack chat.postMessage rig-bot-token-TEAMHERE\n' > "$rigTmp/calls" ; rigCallsBesideTracking ) $( rigFrom NDMHERE )" "1 1"
+rigPre=( MDAT_SPAWN_AGENT=client-nrt )
+rigRun --client-operation-run magic-coordinator --client-comms-trello-whoami client-nrt
+rigAssert "the client's own session is refused too: its own way is the --client-* operation itself" "$rigRc $( rigCallsBesideTracking ) $( rigFrom NRTHERE ) $( rigErrors ) $( rigMagicOnlyLine client-nrt )" "1 0 0 1 1"
+rigAssert "control: a call to the other organisation is not taken for the tracking post" "$( printf 'slack chat.postMessage rig-user-token-NRTHERE\nslack chat.postMessage rig-bot-token-TEAMHERE\n' > "$rigTmp/calls" ; rigCallsBesideTracking ) $( rigFrom NRTHERE )" "1 1"
 
 echo "-- 8. what the operation refuses itself, each in one plain line --"
 rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
 ## Each is given in the shape the operation forwards, <operation> <client-member-name> [<argument>...]: a --team-member among those words is the dispatcher's own option (AgentsContext.FrontDoor.include), refused before the operation is reached.
-for rigOp in '--slack-read client-ndm magic-team --oldest 1' '--intern-op-sweep-input-scan client-ndm' '--intern-op-slack-call client-ndm --api auth.test' '--agents-config-option client-ndm --select TRELLO_KEY' 'client-comms-trello-whoami client-ndm' '--client- client-ndm' ; do
+for rigOp in '--slack-read client-nrt magic-team --oldest 1' '--intern-op-sweep-input-scan client-nrt' '--intern-op-slack-call client-nrt --api auth.test' '--agents-config-option client-nrt --select TRELLO_KEY' 'client-comms-trello-whoami client-nrt' '--client- client-nrt' ; do
 	rigName="${rigOp%% *}"
 	rigRun --client-operation-run magic-coordinator $rigOp
 	rigAssert "an operation that is no --client-* one is refused, and nothing is run: $rigName" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: AgentDispatcherTools --client-operation-run: runs a --client-* operation, and $rigName is not one -- nothing was done" ) $( rigLines "$rigTmp/out" )" "1 0 1 1 0"
 done
 ## A --team-member among the forwarded words is the forwarded operation's own: the dispatcher lifts no option out of them.
 rigName="--slack-read"
-rigRun --client-operation-run magic-coordinator --slack-read --team-member client-ndm magic-team --oldest 1
+rigRun --client-operation-run magic-coordinator --slack-read --team-member client-nrt magic-team --oldest 1
 rigAssert "a --team-member among the forwarded words stays there: the operation's own refusal, not the dispatcher's member check" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: AgentDispatcherTools --client-operation-run: runs a --client-* operation, and $rigName is not one -- nothing was done" ) $( rigLines "$rigTmp/out" )" "1 0 1 1 0"
-rigRun --client-operation-run keeper-here --client-comms-jira-board-list client-ndm
+rigRun --client-operation-run keeper-here --client-comms-jira-board-list client-nrt
 rigAssert "the member named first is the caller, as in every --magic-* operation: a name that is not magic-coordinator is refused, and nothing is run" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: AgentDispatcherTools --client-operation-run: runs only as magic-coordinator, and keeper-here is not it -- its syntax is <magic-coordinator> --client-<operation> <client-member-name> [<argument>...]" )" "1 0 1 1"
-rigRun --client-operation-run --client-comms-trello-whoami client-ndm
+rigRun --client-operation-run --client-comms-trello-whoami client-nrt
 rigAssert "the client's command line with no caller named before it gives the syntax, and nothing is run" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: AgentDispatcherTools --client-operation-run: syntax is <magic-coordinator> --client-<operation> <client-member-name> [<argument>...]" )" "1 0 1 1"
 rigRun --client-operation-run magic-coordinator --client-comms-jira-board-list keeper-here
 rigAssert "a member name that does not start with client- is refused, and nothing is run" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: AgentDispatcherTools --client-operation-run: runs a --client-* operation as a client-* member, and keeper-here is not one -- nothing was done" )" "1 0 1 1"
 rigRun --client-operation-run magic-coordinator --client-comms-jira-board-list client-nobody
 rigAssert "a client member that does not exist, here or in any workspace of this machine, is refused, and nothing is run" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: AgentDispatcherTools --client-operation-run: no such member: client-nobody is set up neither in $rigWork/ws-here nor in another workspace of this machine -- nothing was done" )" "1 0 1 1"
-rigRun --client-operation-run magic-coordinator --client-comms-jira-board-list client-mel
+rigRun --client-operation-run magic-coordinator --client-comms-jira-board-list client-sou
 rigAssert "control: a client set up in the workspace everything is run from exists, as the invited one does: its operation is reached, and answers for itself" "$rigRc $( rigN "$rigTmp/err" 'JIRA_SITE' ) $( rigN "$rigTmp/err" 'no such member' )" "6 1 0"
 rigRun --client-operation-run magic-coordinator --client-comms-trello-whoami
 rigAssert "with no client named it gives its syntax, and nothing is run" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: AgentDispatcherTools --client-operation-run: syntax is <magic-coordinator> --client-<operation> <client-member-name> [<argument>...]" )" "1 0 1 1"
 
 echo "-- 9. a --magic-comms-* operation given a client is our own side, as for any other member --"
 rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
-rigRun --slack-read --team-member client-ndm CTEAM0001 --oldest 1
-rigAssert "its Slack read in the client's name is in our own team's Slack, under the team's bot: nothing the client holds is used" "$rigRc $( rigCalls ) $( rigFrom NDMHERE )" "0 slack conversations.history rig-bot-token-TEAMHERE 0"
-rigSideLine="client-ndm has no mail settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use"
-rigRun --email-mark-seen --team-member client-ndm 41
-rigAssert "mail, where our side holds nothing for a client: the one plain line of the client's own --member-* operation, and it names --client-operation-run with the --client-* operation; no call" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools --email-mark-seen: $rigSideLine --client-operation-run magic-coordinator --client-comms-email-mark-seen client-ndm." )" "1 0 1 1"
-rigRun --email-send --team-member client-ndm person@ndm.invalid -- Subject -- Body.
+rigRun --slack-read --team-member client-nrt CTEAM0001 --oldest 1
+rigAssert "its Slack read in the client's name is in our own team's Slack, under the team's bot: nothing the client holds is used" "$rigRc $( rigCalls ) $( rigFrom NRTHERE )" "0 slack conversations.history rig-bot-token-TEAMHERE 0"
+rigSideLine="client-nrt has no mail settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use"
+rigRun --email-mark-seen --team-member client-nrt 41
+rigAssert "mail, where our side holds nothing for a client: the one plain line of the client's own --member-* operation, and it names --client-operation-run with the --client-* operation; no call" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools --email-mark-seen: $rigSideLine --client-operation-run magic-coordinator --client-comms-email-mark-seen client-nrt." )" "1 0 1 1"
+rigRun --email-send --team-member client-nrt person@nrt.invalid -- Subject -- Body.
 ## --email-send and --trello-post-comment are the operations of their own tool files (AgentsContext.FrontTable.include), and the line names the tool file that says it.
-rigAssert "the same for a mail it would send: the line, and nothing is sent" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsMail --email-send: $rigSideLine --client-operation-run magic-coordinator --client-comms-email-send client-ndm." )" "1 0 1 1"
-rigRun --trello-post-comment --team-member client-ndm 5f0000000000000000000c01 Rig-comment.
-rigAssert "Trello, where our side holds nothing for a client either: the same line for the comment, naming --client-operation-run with its --client-* operation, and nothing is posted" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTrello --trello-post-comment: client-ndm has no Trello settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --client-operation-run magic-coordinator --client-comms-trello-post-comment client-ndm." )" "1 0 1 1"
-rigRun --client-operation-run magic-coordinator --client-comms-email-mark-seen client-ndm 41
-rigAssert "and what the line names does mark the message in the mailbox the client holds" "$rigRc $( LC_ALL=C awk '{ print $1, $2, $3, $4, $5 ; }' "$rigTmp/calls" )" "0 imap imap-ndmhere.invalid us@ndmhere.invalid UID STORE"
-rigPre=( MDAT_SPAWN_AGENT=client-ndm )
-rigRun --email-mark-seen --team-member client-ndm 41
+rigAssert "the same for a mail it would send: the line, and nothing is sent" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsMail --email-send: $rigSideLine --client-operation-run magic-coordinator --client-comms-email-send client-nrt." )" "1 0 1 1"
+rigRun --trello-post-comment --team-member client-nrt 5f0000000000000000000c01 Rig-comment.
+rigAssert "Trello, where our side holds nothing for a client either: the same line for the comment, naming --client-operation-run with its --client-* operation, and nothing is posted" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTrello --trello-post-comment: client-nrt has no Trello settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --client-operation-run magic-coordinator --client-comms-trello-post-comment client-nrt." )" "1 0 1 1"
+rigRun --client-operation-run magic-coordinator --client-comms-email-mark-seen client-nrt 41
+rigAssert "and what the line names does mark the message in the mailbox the client holds" "$rigRc $( LC_ALL=C awk '{ print $1, $2, $3, $4, $5 ; }' "$rigTmp/calls" )" "0 imap imap-nrthere.invalid us@nrthere.invalid UID STORE"
+rigPre=( MDAT_SPAWN_AGENT=client-nrt )
+rigRun --email-mark-seen --team-member client-nrt 41
 rigAssert "control: the client's own --member-* operation says that line as it did, naming the --client-* operation that is its own" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools --email-mark-seen: $rigSideLine --client-comms-email-mark-seen." )" "1 0 1"
 
 echo "-- 10. what the rule leaves as it was --"
@@ -378,14 +378,14 @@ rigPre=( MDAT_SPAWN_AGENT=keeper-here )
 rigRun --client-comms-jira-board-list --team-member keeper-here
 rigAssert "a name that is no client's is refused by the operation itself, as before: the family runs only as a client-* member" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" '--client-comms-jira-board-list: runs only as a client-* member, and keeper-here is not one' ) $( rigN "$rigTmp/err" 'this session acts as' )" "1 0 1 0"
 rigPre=( MDAT_SPAWN_AGENT=magic-coordinator )
-rigRun --slack-read --team-member client-ndm magic-team --oldest 1
-rigAssert "a name the members and the coordinator share is not opened to a client's side by this rule: magic-coordinator's session runs it for the client on our own side, as its own --magic-* name did before the two were one, and is refused nothing" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" 'this session acts as magic-coordinator, so it cannot act as client-ndm -- nothing was done' )" "0 1 0"
+rigRun --slack-read --team-member client-nrt magic-team --oldest 1
+rigAssert "a name the members and the coordinator share is not opened to a client's side by this rule: magic-coordinator's session runs it for the client on our own side, as its own --magic-* name did before the two were one, and is refused nothing" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" 'this session acts as magic-coordinator, so it cannot act as client-nrt -- nothing was done' )" "0 1 0"
 rigPre=()
 
 echo "-- 11. help: the operation is magic-coordinator's, and no --client-* entry names a caller but the client --"
 rigRun --member-help --team-member magic-coordinator
 rigAssert "magic-coordinator's help offers the operation: its syntax line, and its entry in the manual" "$rigRc $( cat "$rigTmp/out" "$rigTmp/err" | LC_ALL=C grep -c -F -e 'AgentDispatcherTools.fn.sh --client-operation-run <magic-coordinator> --client-<operation> <client-member-name> [<argument>...]' ) $( LC_ALL=C grep -c -e '^		--client-operation-run <magic-coordinator> --client-<operation> <client-member-name> \[<argument>\.\.\.\]$' "$rigHere/help/Help.DistroAgentsTools.help.md" )" "0 1 1"
-rigRun --member-help --team-member client-ndm
+rigRun --member-help --team-member client-nrt
 rigAssert "a client's help does not offer it" "$rigRc $( cat "$rigTmp/out" "$rigTmp/err" | LC_ALL=C grep -c -F -e '--client-operation-run' )" "0 0"
 rigAssert "no help text says magic-coordinator calls a --client-* operation, in the client's name or otherwise" "$( cat "$rigHere"/help/Help.DistroAgentsTools.help.md "$rigHere"/help/Help.DistroAgentsTools.include | LC_ALL=C grep -c -e 'magic-coordinator in its' -e 'by magic-coordinator' -e "in the client's name" )" 0
 rigAssert "control: the manual does say who a --client-* operation is called by" "$( LC_ALL=C grep -c -e "member's own session; any other session" -e 'own session; any other' "$rigHere/help/Help.DistroAgentsTools.help.md" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "said" : "silent" ; }' )" said

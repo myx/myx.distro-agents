@@ -108,7 +108,7 @@ rigResume(){
 ## One run still open: the control, which the add leaves running.
 rigRecord rigdead keeper-rig spawn-succeeded "spawns: item-dead
 cli: deepseek
-cli-setting: mel-deepseek-flash+-"
+cli-setting: lab-deepseek-flash+-"
 rigEndedAgo rigdead 600
 rigItem item-dead rigdead review ended-without-handback
 rigRecord rigopen keeper-rig spawn-started "spawns: item-open

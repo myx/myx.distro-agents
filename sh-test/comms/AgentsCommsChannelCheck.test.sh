@@ -50,7 +50,7 @@ rigAssert "slack without a ts" "$( AgentsToolsCommsChannelParse 'slack:C123' | t
 rigAssert "an email address" "$( AgentsToolsCommsChannelParse 'email:rig@rig.invalid' | tr '\n' '|' )" "SERVICE=email|ADDRESS=rig@rig.invalid|"
 rigAssert "a telegram chat id" "$( AgentsToolsCommsChannelParse 'telegram:123456789' | tr '\n' '|' )" "SERVICE=telegram|ADDRESS=123456789|"
 rigAssert "a printback session, the root-native kind" "$( AgentsToolsCommsChannelParse 'printback:rig-session' | tr '\n' '|' )" "SERVICE=printback|ADDRESS=rig-session|"
-rigAssert "a client marker is read as an address, no ts" "$( AgentsToolsCommsChannelParse 'slack:client:UNDMPERSON' | tr '\n' '|' )" "SERVICE=slack|ADDRESS=client:UNDMPERSON|"
+rigAssert "a client marker is read as an address, no ts" "$( AgentsToolsCommsChannelParse 'slack:client:UNRTPERSON' | tr '\n' '|' )" "SERVICE=slack|ADDRESS=client:UNRTPERSON|"
 rigAssert "no service is refused" "$( AgentsToolsCommsChannelParse 'chat:C123' | tr '\n' '|' )" ""
 rigAssert "no address is refused" "$( AgentsToolsCommsChannelParse 'slack:' | tr '\n' '|' )" ""
 

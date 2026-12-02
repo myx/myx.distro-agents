@@ -522,7 +522,7 @@ AgentsToolsSpawnProxyChildrenDismiss(){ ## tracking file of the closing run
 ## A STALE PARK MARK GOES (S6.14): a mark is the harness's own, left while its run waits for a verdict, and the close
 ## takes it away. A record settled by an ACCEPT could keep the mark of its earlier handback beside it -- the run
 ## handed back and parked, and the verdict then closed the record -- and the mark alone holds its session in
-## `awaiting-review` for good: session d3206c74 on MEL read so from 2 November, its item already in `processed`.
+## `awaiting-review` for good: session d3206c74 on SOU read so from 2 November, its item already in `processed`.
 ## The store of a run whose record an accept settled gives its mark up here, in the pass that already closes what
 ## a dead spawn left open, so no store is edited by hand. Nothing else is swept: a record settled another way, and
 ## one still open, keeps its mark, which is the state a run waiting for a verdict reads by.

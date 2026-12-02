@@ -41,9 +41,9 @@ rigSmoke="$( rigConvert 'plain line' )"
 case "$rigSmoke" in \[*\]) : ;; *) rigRefuse "the converter produced no JSON array at all, so no case below would be measured" ;; esac
 
 echo "-- bare URL recognised, dotted non-URL text left alone --"
-rigJson="$( rigConvert 'See https://meloscope.slack.com/archives/C0BJ49W7ZCM/p1790872199715469 for context' )"
+rigJson="$( rigConvert 'See https://sample.slack.com/archives/C0BJ49W7ZCM/p1790872199715469 for context' )"
 rigAssert "the example thread URL becomes a link element, text equal to the url" \
-	"$( rigHas "$rigJson" '{"type":"link","url":"https://meloscope.slack.com/archives/C0BJ49W7ZCM/p1790872199715469","text":"https://meloscope.slack.com/archives/C0BJ49W7ZCM/p1790872199715469"}' )" yes
+	"$( rigHas "$rigJson" '{"type":"link","url":"https://sample.slack.com/archives/C0BJ49W7ZCM/p1790872199715469","text":"https://sample.slack.com/archives/C0BJ49W7ZCM/p1790872199715469"}' )" yes
 rigJson="$( rigConvert 'Owned by myx.distro-agents team' )"
 rigAssert "a dotted project name with no scheme stays literal, not a link" \
 	"$( rigHas "$rigJson" '"type":"link"' )" no
@@ -67,9 +67,9 @@ rigAssert "both the opening and the stripped closing bracket stay as literal tex
 	"$( rigHas "$rigJson" '{"type":"text","text":"("},{"type":"link","url":"https://example.com/path","text":"https://example.com/path"},{"type":"text","text":")"}' )" yes
 
 echo "-- valid address recognised, invalid-domain address left alone --"
-rigJson="$( rigConvert 'Contact myx@meloscope.com for help' )"
+rigJson="$( rigConvert 'Contact myx@sample.org for help' )"
 rigAssert "a valid address becomes bold plain text, text equal to the typed address" \
-	"$( rigHas "$rigJson" '{"type":"text","text":"myx@meloscope.com","style":{"bold":true}}' )" yes
+	"$( rigHas "$rigJson" '{"type":"text","text":"myx@sample.org","style":{"bold":true}}' )" yes
 rigAssert "a valid address never becomes a mailto link" \
 	"$( rigHas "$rigJson" 'mailto:' )" no
 rigJson="$( rigConvert 'Try foo@localhost, nothing else' )"

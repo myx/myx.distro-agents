@@ -140,7 +140,7 @@ AgentsToolsScheduleThreadPass(){
 		type AgentsToolsHandbackStampRunDetached > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.HandbackStamp.include"
 		AgentsToolsHandbackStampRunDetached
 		passAt="$SECONDS" ; AgentsToolsScheduleThreadWantedInto ; passTimes="$passTimes, wanted $(( SECONDS - passAt ))s"
-		## A PASS LONGER THAN ITS GAP IS SAID: a pass is seconds, and one that ran into minutes (35 on MEL, in the DM look) left a log that read as a stopped
+		## A PASS LONGER THAN ITS GAP IS SAID: a pass is seconds, and one that ran into minutes (35 on SOU, in the DM look) left a log that read as a stopped
 		## schedule. The line names the pass's own length, so a reader tells a slow pass from a dead thread, and each step's, so the cost is found where it is.
 		[ $(( SECONDS - agentsScheduleThreadLastPass )) -lt "$agentsScheduleThreadGap" ] || printf 'pass: took %ss, over the %ss gap between passes: the next begins at once -- %s\n' "$(( SECONDS - agentsScheduleThreadLastPass ))" "$agentsScheduleThreadGap" "$passTimes"
 		## THE LAST PASS'S TIMES ARE KEPT, every pass, in the thread's own folder (last-pass.times, one line, written over): a pass under its gap prints
@@ -223,7 +223,7 @@ AgentsToolsScheduleThreadKnowledgeKeep(){
 		&& [ -z "$( find "$keepBuilt" -mmin +$(( keepEvery / 60 )) 2> /dev/null )" ] ; then
 		return 0
 	fi
-	## THE BUILD RUNS BESIDE THE PASS, never in it: a build after a write took 100 s of a 180 s pass on MEL. One at a time: `<index root>.building`
+	## THE BUILD RUNS BESIDE THE PASS, never in it: a build after a write took 100 s of a 180 s pass on SOU. One at a time: `<index root>.building`
 	## holds the builder's pid, a mark whose builder is gone is taken over, and a mark that never got its pid is stale after a minute.
 	keepGuard="$( AgentsToolsKnowledgeIndexRoot ).building"
 	{ read -r keepBuilder < "$keepGuard/pid" ; } 2> /dev/null || keepBuilder=""

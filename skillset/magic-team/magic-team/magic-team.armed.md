@@ -207,7 +207,7 @@ A dispatch, a brief and a spawned session are one movement. The brief is the wor
 - Read a file's `maintainers:` line before a brief names who agrees on that file. State the member's own route to the file, its `Skill` read or an `access:` line, and test that route with the invited member before relying on it.
 - Point at one exact file or section, or distil the material into the brief, never both.
 - The whole brief is in the dispatch. A dispatch never says that its brief follows in a thread or a later message.
-- A dispatch on a board item carries that item's text and its `## Decisions`, so the worker's first act is the work.
+- A dispatch on a board item carries that item's text and the epic section it serves, so the worker's first act is the work.
 - **A dispatch carries what its worker needs, or it is not dispatched.** The worker has none of the conversation that produced it. So the brief names the deliverables, the conditions, the tests, the `blocked-by` edges, the permissions and the frontmatter the work needs. It carries nothing the work does not need.
 - A dispatch that starts work carries the sections `goal:`, `work:`, `facts:`, `tests:`, `floors:`, `boundary:` and `handback:`, defined in `magic-coordinator.armed.md`'s "The run-dispatch brief". Its floors are seeded onto the session's CheckList before the session starts.
 - A floor seeded onto a session's CheckList is a parent item, and it is mandatory. A rewrite of the list keeps it open. A hand back and an `idle-wait` are refused while it is open, and the refusal names the item.
@@ -264,7 +264,7 @@ A dispatch, a brief and a spawned session are one movement. The brief is the wor
 Each record has one reader and one job. Confusing them loses a decision or asks it twice.
 
 - **The session transcript** — a run's verbatim record: one per spawn, in `audit/YYYY-MM/session-<startUTC>-<member>-<sid8>.log`, rolled at 8 MB. Written from the stream, never from file content, and committed at milestones only. Read after the fact, for what was said.
-- **The item's `## Decisions`** — the binding record of answers and verdicts. Every close appends one line, under a per-item lock. A dispatch item's line also goes to its `tracks:` task. Briefs and scans show decisions first. Read them before acting, and never ask the same thing twice.
+- **The item's text** — the binding record: the item's body, and the epic section it serves, always correct and whole. A decision rewrites the text it binds where that text stands, and removes what it makes wrong. Briefs and scans show that text. Read it before acting, and never ask what it settles.
 - **The board** — the process record. `magic-coordinator` is its only writer: creating, moving, scoring, updating. Every other member reads one item with `--get-board-item`, and contributes through its session's tracking document or an `inquiry-*`. A dispatched member does not walk the board: its dispatch carries its work. It reads the one board item its work names. It reads no plan whole: its task carries the detail it needs, and a missing detail is asked of its dispatcher.
 - **The inbox** — a member's own queue of `note-*`, `inquiry-*` and `reflection-*` items. An inquiry is the one member-to-member document. A member's duty drains its inquiries. A run of another kind takes an inquiry only where that is its task, or where its routine names the inquiries in its input scan or its wait floor. `--mark-inbox-processed` marks an item processed, moving it from `incoming/` to `processed/`. An item still wanted stays unmarked, in `incoming/`.
 - **The handback** — a run's result record: outcome, evidence, unfinished part, any agreement. It puts the item into review. The reviewer's verdict is the acceptance, not the handback.
@@ -277,9 +277,9 @@ Each record has one reader and one job. Confusing them loses a decision or asks 
 What to read before acting, in order:
 
 1. The task or dispatch, with its scope boundary and its `access-control:` rows.
-   - A task naming an epic item is read with that item's whole section and the epic's `## Decisions`. Do not re-derive or ask what the epic settles.
+   - A task naming an epic item is read with that item's whole section. Do not re-derive or ask what the epic settles.
    - A standing or idle pass first reads the item that names that work, its `condition` and `blocked-on` fields included.
-2. The item's `## Decisions` and the tracking document, for what is already settled.
+2. The item's text and the tracking document, for what is already settled.
 3. The `MAGIC.md` of the tree, when the work touches one.
 4. The operation's own help (`--member-help`), never a recollection of its flags.
 5. The pending record, when a question is open.
@@ -547,7 +547,7 @@ Read `reference/board-item-model.md`.
 - A rule, convention or contract change → the skillset, through the change rule above, with the cases it was checked against.
 - A correction → a case in `reference/cases.md`, written by `magic-librarian`.
 - A ruling on one piece of work → that work's own document (**decision-lands-in-the-document-it-binds**).
-- **A tracking document's decisions bind, and tooling records them.** Its `## Decisions` lines (answers and verdicts, written as each ask closes) are read before acting and never re-asked. A decision is recorded with `--record-decision`, and a clarification that decides nothing is not written on the item. Change an item by patch (`--edit-patch-from-stdin`, a shell call), never by rewriting the document.
+- **A decision rewrites the document it binds.** The text it binds is patched where it stands (`--edit-patch-from-stdin`, a shell call), and what it makes wrong is removed, so the document reads correct and whole. A clarification that decides nothing is not written on the item. Change an item by patch, never by rewriting the whole document.
 - A member's own small lesson → a `reflection-*` in its own inbox. `magic-librarian` turns it into a case.
 - **A `MAGIC.md` changes only by `DistroAgentsKnowledge --magic-section-upsert <path> --section <heading>`**, one section per call, never `Edit` or `Write`: a plain edit replaces the file and loses later writers' additions. The section-upsert call answers that the section was written, never that it holds what was composed. Where the body was composed by slicing, check its first and last line before the call. Then diff the whole file against a copy taken before.
 - **A repo- or workspace-relevant finding that passes the `MAGIC.md` bar goes into a `MAGIC.md` at once**, never into an unread inbox or backlog. The bar: `magic-librarian/magic-librarian.armed.md`'s "Content philosophy". The place, in order:

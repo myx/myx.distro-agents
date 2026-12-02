@@ -62,7 +62,7 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-## One inbox write from the ws-a session, whose member-set root is ws-b's view: the shape keeper-ae3
+## One inbox write from the ws-a session, whose member-set root is ws-b's view: the shape keeper-app
 ## hit on a live rig. The acting member is rig-elsewhere, which ws-b's view holds and ws-c's does not.
 rigOp(){ ## acting member, args... -- stdout and stderr in out, rc in rigRc
 	local opActing="$1" ; shift

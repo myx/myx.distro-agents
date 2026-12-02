@@ -167,9 +167,9 @@ rigAssert "both credentials and CONFLUENCE_SPACE: Confluence, not Google" "$( ri
 ## A member own CONFLUENCE_SPACE: that member on Confluence, and the rest of its workspace on Google.
 rigStart memberSpace
 rigMarkdown
-mkdir -p "$rigTmp/skillset/client-ndm" "$rigTmp/skillset/keeper-mel"
-printf 'CONFLUENCE_SITE=rig.atlassian.invalid\nCONFLUENCE_USER=ndm@example.invalid\nCONFLUENCE_API_TOKEN=rig-ndm-token\nCONFLUENCE_SPACE=TEAM\n' > "$rigScenarioDir/ws/.local/.agents/client-ndm.agent.env"
-printf 'GOOGLE_CLIENT_ID=rig-client\nGOOGLE_CLIENT_SECRET=rig-secret\nGOOGLE_REFRESH_TOKEN=rig-refresh\n' > "$rigScenarioDir/ws/.local/.agents/keeper-mel.agent.env"
+mkdir -p "$rigTmp/skillset/client-nrt" "$rigTmp/skillset/keeper-sou"
+printf 'CONFLUENCE_SITE=rig.atlassian.invalid\nCONFLUENCE_USER=nrt@example.invalid\nCONFLUENCE_API_TOKEN=rig-nrt-token\nCONFLUENCE_SPACE=TEAM\n' > "$rigScenarioDir/ws/.local/.agents/client-nrt.agent.env"
+printf 'GOOGLE_CLIENT_ID=rig-client\nGOOGLE_CLIENT_SECRET=rig-secret\nGOOGLE_REFRESH_TOKEN=rig-refresh\n' > "$rigScenarioDir/ws/.local/.agents/keeper-sou.agent.env"
 printf '[{"id":"root-1","name":"magic-team","parent":"x"}]\n' > "$rigScenarioDir/google/folders.json"
 rigPublishMember(){ ## member, title, output name -- the operation itself, in this scenario
 	( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SPAWN_SESSION_ID \
@@ -177,10 +177,10 @@ rigPublishMember(){ ## member, title, output name -- the operation itself, in th
 		MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigScenarioDir/data" MDAT_SKILLSET_ROOT="$rigTmp/skillset" \
 		bash "$rigTool" --intern-artifact-publish "$1" --title "$2" --kind ADR --document "$rigWork/doc.md" --file "$rigWork/diagram.png" ) > "$rigScenarioDir/$3.out" 2> "$rigScenarioDir/$3.err"
 }
-rigPublishMember client-ndm 'Client decision' ndm
-rigPublishMember keeper-mel 'Team decision' mel
-rigAssert "its own CONFLUENCE_SPACE takes client-ndm to Confluence, as itself" "$( LC_ALL=C sed -n 's/^ARTIFACT_PLACE=//p' "$rigScenarioDir/ndm.out" )$( awk '{ print $3 ; }' "$rigScenarioDir/conf/calls" 2>/dev/null | sort -u )" "confluencendm@example.invalid"
-rigAssert "a team member of the same workspace still goes to Google" "$( LC_ALL=C sed -n 's/^ARTIFACT_PLACE=//p' "$rigScenarioDir/mel.out" )$( rigHolds "$rigScenarioDir/mel.err" 'CONFLUENCE' )" "googleno"
+rigPublishMember client-nrt 'Client decision' nrt
+rigPublishMember keeper-sou 'Team decision' sou
+rigAssert "its own CONFLUENCE_SPACE takes client-nrt to Confluence, as itself" "$( LC_ALL=C sed -n 's/^ARTIFACT_PLACE=//p' "$rigScenarioDir/nrt.out" )$( awk '{ print $3 ; }' "$rigScenarioDir/conf/calls" 2>/dev/null | sort -u )" "confluencenrt@example.invalid"
+rigAssert "a team member of the same workspace still goes to Google" "$( LC_ALL=C sed -n 's/^ARTIFACT_PLACE=//p' "$rigScenarioDir/sou.out" )$( rigHolds "$rigScenarioDir/sou.err" 'CONFLUENCE' )" "googleno"
 rigStart missingImage
 rigGrant ; rigConfluence ; rigTeam CONFLUENCE_SPACE=TEAM ; rigMarkdown
 printf '<p><img src="missing.png"> and <img src="images/diagram.png"></p>\n' > "$rigWork/doc.html"

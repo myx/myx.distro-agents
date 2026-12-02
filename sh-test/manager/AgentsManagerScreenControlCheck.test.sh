@@ -86,9 +86,9 @@ rigOthers(){
 	rigRow session "$rigS3" - finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 1 finished=1 finished 2026-10-11_14:51_+0000 none '' - - - closed
 	rigRow run "$rigS3" "$rigS3" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 rig-host ws-rig -
 	rigRow session "$rigS4" far_work waiting 2026-10-12_12:00_+0000 - 1 finished=1 - - none '' - - - active
-	rigRow run "$rigS4" "$rigS4" keeper-mel spawn-succeeded no-process finished 2026-10-12_12:00_+0000 2026-10-12_12:30_+0000 rig-host ws-rig -
+	rigRow run "$rigS4" "$rigS4" keeper-sou spawn-succeeded no-process finished 2026-10-12_12:00_+0000 2026-10-12_12:30_+0000 rig-host ws-rig -
 	rigRow session "$rigS5" broken_one finished 2026-10-12_09:00_+0000 2026-10-12_09:50_+0000 1 finished=1 running 2026-10-12_09:40_+0000 gone '' - - - closed
-	rigRow run "$rigS5" "$rigS5" keeper-ae3 spawn-failed no-process finished 2026-10-12_09:00_+0000 2026-10-12_09:50_+0000 rig-host ws-rig -
+	rigRow run "$rigS5" "$rigS5" keeper-app spawn-failed no-process finished 2026-10-12_09:00_+0000 2026-10-12_09:50_+0000 rig-host ws-rig -
 	rigRow counters 2 0 2 1 3 0.42
 }
 { rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 3 running=2,finished=1 running 2026-10-12_16:58_+0000 gone ; rigRunsS1 ; rigOthers ; } > "$rigF/rows"

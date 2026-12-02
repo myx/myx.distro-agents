@@ -2,7 +2,7 @@
 ## Behavioural check on S6.14: a settled run shows finished, and an accept is no provider refusal.
 ## The owner's case, end to end: a run handed back and parked, and the accept of its item then settled it, so
 ## its store kept a mark whose verdict had already arrived. The mark alone held the session in
-## `awaiting-review` for good -- session d3206c74 on MEL read so from 2 November, its item in `processed`.
+## `awaiting-review` for good -- session d3206c74 on SOU read so from 2 November, its item in `processed`.
 ## Three things are held here, each measured on a rig workspace of this check's own:
 ##   - a close takes its run's mark away, even where the record has already settled, so no new one is left;
 ##   - the pass over dead spawns clears a mark an accept left, so a store kept from before that fix is freed;

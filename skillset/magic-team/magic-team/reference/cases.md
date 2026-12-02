@@ -313,6 +313,10 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a key authorised for one repository answers a refusal elsewhere, and the refusal reads like an absent name.
   - Wrong: report the name absent from the store.
   - Careful: establish what the key reaches, then read the store by a route that reaches it.
+- **refused-probe-read-as-an-empty-thread**
+  - Situation: a wait source answers `WAIT-NEVER-READ` for an hour, while a sibling source reads clean in the same minute. The answer already stands in the record.
+  - Wrong: report that the other party has not answered, because the wait read nothing.
+  - Careful: read the record itself before reporting no answer. A refused probe and an empty thread print the same silence.
 - **finish-line-read-alone**
   - Situation: a tool prints a finish line once its payload ends, and a cleanup line from its exit trap whatever happened.
   - Wrong: read the cleanup line as the run's end.
@@ -433,3 +437,31 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a message names a file path inside a code span, and the path's stem matches a chat account with no record.
   - Wrong: trust the send, and let the posted text carry a path no reader can open.
   - Careful: read the send's own output for a substitution line before trusting the post. Where one fired on a path, name the file in words instead.
+- **check-that-fails-on-its-own-reader**
+  - Situation: a check reads a tab-separated row stream, and one row's empty field swallows a separator. Every field after it shifts, and the check reports a share that sets no header.
+  - Wrong: read the finding as the subject's, since the check printed a full set of PASS and FAIL lines.
+  - Careful: show the check returning the other value on a differing subject before trusting either line. One reader bug prints a plausible failure against a good subject and a faulty one alike. In shell, a field stream whose field may be empty never separates on IFS whitespace, which collapses a run. Use a byte no field can hold.
+- **listing-flag-read-as-the-named-tier**
+  - Situation: a listing call answers from the tree under every flag. Its `--no-index` and `--no-cache` forms return the same rows as the plain one, and a stale index was the subject.
+  - Wrong: read the matching rows as the index being current.
+  - Careful: grade an index on the index's own output, read back from the file it publishes. A presence difference between two listings grades the listing actually read, never the tier its call named.
+- **name-counted-in-place-of-its-block**
+  - Situation: a member reports how many projects require a name, counted by the files whose text holds it. The project that provides the name carries it too, on its own `Provides:` line.
+  - Wrong: report the file count as the requirer count, and read a second member's agreement as a check on it.
+  - Careful: count the name inside the block that gives it meaning. `Requires:` counts requirers and `Provides:` counts providers. Two readers of one search are one measurement.
+- **working-copy-read-as-the-estate**
+  - Situation: a member reports a package as provided by nothing in the estate. It read one working copy, which lacks the package. A placed copy and the repository answer differently about what exists.
+  - Wrong: read the copy's absence as the estate's, and write it into a report.
+  - Careful: name the store the answer came from before the claim. A folder with no `.git` and a months-old root `project.inf` is a copy somebody placed, not the repository.
+- **tree-completeness-before-its-count**
+  - Situation: a staged tree is measured by two instruments, and both agree. The tree lacks three repositories its own pull list names.
+  - Wrong: quote the agreement as a clean result.
+  - Careful: measure the tree against the list that builds it first. Compare its folder count with the list's row count, and name what is absent.
+- **brief-adds-a-requirement**
+  - Situation: a coordinator writes a dispatch brief, and puts into it a worker requirement the item never held.
+  - Wrong: send the brief, and let the added requirement stand as the item's own.
+  - Careful: state the item's own requirement, and file any new one on the item before a brief carries it.
+- **mirror-capture-counted-as-a-memo**
+  - Situation: a tooling pass writes a capture of a person's chat message into a member's inbox as a note. A later pass counts that inbox's notes.
+  - Wrong: count the captures as the member's own memos, and leave the drain to whoever notices.
+  - Careful: read whose words the item carries. A capture written for a reader other than the member is that reader's item, never the member's own note.

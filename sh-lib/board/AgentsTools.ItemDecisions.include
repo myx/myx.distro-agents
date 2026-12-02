@@ -857,7 +857,7 @@ AgentsToolsDecisionAccountDecides(){ ## account, item path (its projects and pro
 	AgentsToolsContactsStore decision-readback 2> /dev/null || return 1
 	for adFile in "$contactsPersons"/*.md ; do
 		[ -f "$adFile" ] || continue
-		## A coordinate is written bare, `URIGADMIN1`, or with the team it is on, `client-ndm:URIGADMIN1`, and the
+		## A coordinate is written bare, `URIGADMIN1`, or with the team it is on, `client-nrt:URIGADMIN1`, and the
 		## store writes the labelled form. The account is the same one either way, and a record holding several is
 		## read one by one.
 		LC_ALL=C awk -v want="$1" '

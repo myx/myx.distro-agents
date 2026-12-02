@@ -87,9 +87,9 @@ rigJson="$( rigSend 'See http://example.org/info for details.' )"
 rigAssert "a bare http URL becomes a link element in the posted body" \
 	"$( rigHas "$rigJson" '{"type":"link","url":"http://example.org/info","text":"http://example.org/info"}' )" yes
 
-rigJson="$( rigSend 'Contact myx@meloscope.com for help.' )"
+rigJson="$( rigSend 'Contact myx@sample.org for help.' )"
 rigAssert "a bare address becomes bold plain text, not a link" \
-	"$( rigHas "$rigJson" '{"type":"text","text":"myx@meloscope.com","style":{"bold":true}}' )" yes
+	"$( rigHas "$rigJson" '{"type":"text","text":"myx@sample.org","style":{"bold":true}}' )" yes
 rigAssert "a bare address never becomes a mailto link" \
 	"$( rigHas "$rigJson" 'mailto:' )" no
 

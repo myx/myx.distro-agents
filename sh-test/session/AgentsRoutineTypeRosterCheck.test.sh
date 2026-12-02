@@ -64,7 +64,7 @@ rigMember(){ ## name
 	printf -- '---\nmaintainers: rig\nattendance: invited\n---\nrig identity\n' > "$rigSkills/$1/$1.basic.md"
 	printf '# rig armed\n' > "$rigSkills/$1/$1.armed.md"
 }
-for rigMemberName in magic-team magic-coordinator client-ndm client-acme ; do rigMember "$rigMemberName" ; done
+for rigMemberName in magic-team magic-coordinator client-nrt client-acme ; do rigMember "$rigMemberName" ; done
 ## A routine file that meets the whole routine contract, its own frontmatter lines given, so the validator's only
 ## possible row about it is the one this check is about.
 rigRoutine(){ ## folder, file name, frontmatter lines
@@ -139,7 +139,7 @@ rigAssert "executors shows client-*, warden-* and client-? exactly as the files 
 	"$( rigFieldOf magic-coordinator.clients.routine.md 5 ) $( rigFieldOf magic-coordinator.wardens.routine.md 5 ) $( rigFieldOf magic-coordinator.one.routine.md 5 )" \
 	"client-* warden-* client-?"
 rigAssert "invitees is never folded into the executors column: the participants' glob of each routine stays its own line, and no expanded member name is printed as a contract" \
-	"$( rigFieldOf magic-coordinator.receivers.routine.md 5 ) $( LC_ALL=C grep -c -e 'client-acme' -e 'client-ndm' "$rigTmp/out" || : )" "magic-coordinator 0"
+	"$( rigFieldOf magic-coordinator.receivers.routine.md 5 ) $( LC_ALL=C grep -c -e 'client-acme' -e 'client-nrt' "$rigTmp/out" || : )" "magic-coordinator 0"
 ## The start word: a `<type>-*` with members starts by itself; one with none, and a `<type>-?`, do not.
 rigAssert "a client-* with two members reads startable, and needs nothing named" \
 	"$( rigFieldOf magic-coordinator.clients.routine.md 4 ) $( rigFieldOf magic-coordinator.clients.routine.md 10 )" "startable -"
@@ -177,7 +177,7 @@ echo "-- 3. the session spawner resolves them, and says the members it resolved 
 rigSpawn magic-coordinator.clients.routine.md
 rigAssert "client-* with two members and none named starts by itself: rc 0, an agent-less parent session, one child session per member, and both members in MEMBERS=" \
 	"$rigRc $( LC_ALL=C awk -F= '$1 == "SESSION_ID" && $2 != "" { print "session" ; }' "$rigTmp/start.out" ) $( LC_ALL=C awk -F= '$1 == "MEMBERS" { print $2 ; }' "$rigTmp/start.out" ) $( LC_ALL=C awk -F= '$1 == "CHILDREN" { print NF ; }' "$rigTmp/start.out" )" \
-	"0 session client-acme client-ndm 2"
+	"0 session client-acme client-nrt 2"
 rigPartitionId="$( LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' "$rigTmp/start.out" )"
 rigPartitionRecord="$rigWs/.local/agents/spawned/$rigPartitionId/$rigPartitionId.spawn.md"
 rigLeft=60
@@ -185,20 +185,20 @@ while [ -n "$rigPartitionId" ] && [ -f "$rigPartitionRecord" ] && LC_ALL=C grep 
 rigAssert "the parent says on its record that it is agent-less, and closes itself once its children are done" \
 	"$( [ -f "$rigPartitionRecord" ] && LC_ALL=C grep -c -x -e 'agent-less: true' "$rigPartitionRecord" || : ) $( [ -f "$rigPartitionRecord" ] && LC_ALL=C grep -c -E '^status: spawn-(succeeded|failed)$' "$rigPartitionRecord" || : )" "1 1"
 rigAssert "each resolved member ran its own console: the child sessions are the members, not one session of both" \
-	"$( LC_ALL=C sort "$rigTmp/started" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "client-acme client-ndm "
+	"$( LC_ALL=C sort "$rigTmp/started" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "client-acme client-nrt "
 rigSpawn magic-coordinator.wardens.routine.md
 rigAssert "warden-* with no member is refused by the spawner: rc 1, no session, and a hint that names the type and tells the caller to name the members" \
 	"$rigRc $( LC_ALL=C grep -c '^SESSION_ID=' "$rigTmp/start.out" || : ) $( LC_ALL=C grep -c -E "warden-\*.*type warden.*name the members" "$rigTmp/start.err" || : )" "1 0 1"
 rigSpawn magic-coordinator.one.routine.md
 rigAssert "client-? is never auto-selected, even with two members available: rc 1, no session, and the hint asks for ONE member" \
-	"$rigRc $( LC_ALL=C grep -c '^SESSION_ID=' "$rigTmp/start.out" || : ) $( LC_ALL=C grep -c -F -- 'name the one member to start' "$rigTmp/start.err" || : ) $( LC_ALL=C grep -c -x -e '  client-ndm' -e '  client-acme' "$rigTmp/start.err" || : )" "1 0 1 2"
+	"$rigRc $( LC_ALL=C grep -c '^SESSION_ID=' "$rigTmp/start.out" || : ) $( LC_ALL=C grep -c -F -- 'name the one member to start' "$rigTmp/start.err" || : ) $( LC_ALL=C grep -c -x -e '  client-nrt' -e '  client-acme' "$rigTmp/start.err" || : )" "1 0 1 2"
 rigSpawn magic-coordinator.one.routine.md client-acme
 rigAssert "client-? asked with one member named starts exactly that member, and MEMBERS= carries it" \
 	"$rigRc $( LC_ALL=C awk -F= '$1 == "MEMBERS" { print $2 ; }' "$rigTmp/start.out" )" "0 client-acme"
 ## The choice is the caller's, not the directory's: the other member of the type is not in the session.
-rigSpawn magic-coordinator.one.routine.md client-ndm
+rigSpawn magic-coordinator.one.routine.md client-nrt
 rigAssert "the same routine asked with the other member starts the other member: the choice, not the first of the type" \
-	"$rigRc $( LC_ALL=C awk -F= '$1 == "MEMBERS" { print $2 ; }' "$rigTmp/start.out" )" "0 client-ndm"
+	"$rigRc $( LC_ALL=C awk -F= '$1 == "MEMBERS" { print $2 ; }' "$rigTmp/start.out" )" "0 client-nrt"
 
 echo "-- 4. the slots a form offers, by the same rule, and the facts-only list --"
 rigSlots(){ ## selector -- its slot rows, TABs shown as |, one line
@@ -209,9 +209,9 @@ rigAssert "client-*: all, both members; warden-*: none; client-?: choose, both c
 	"$( rigSlots magic-coordinator.clients.routine.md )/$( rigSlots magic-coordinator.wardens.routine.md )/$( rigSlots magic-coordinator.one.routine.md )/$rigRc $( LC_ALL=C grep -c '^SESSION_ID=' "$rigTmp/out" || : )" \
 	"$( printf 'slot|executors|client-*|all|%s ' "$( rigRun --manager-routine-slots magic-coordinator.clients.routine.md ; LC_ALL=C cut -f5- "$rigTmp/out" | LC_ALL=C tr '\t' '|' )" )/slot|executors|warden-*|none /$( printf 'slot|executors|client-?|choose|%s ' "$( rigRun --manager-routine-slots magic-coordinator.one.routine.md ; LC_ALL=C cut -f5- "$rigTmp/out" | LC_ALL=C tr '\t' '|' )" )/0 0"
 rigAssert "the members of a choice and of a type are the members of the type" \
-	"$( rigRun --manager-routine-slots magic-coordinator.one.routine.md ; LC_ALL=C cut -f5- "$rigTmp/out" | LC_ALL=C tr '\t' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "client-acme client-ndm "
+	"$( rigRun --manager-routine-slots magic-coordinator.one.routine.md ; LC_ALL=C cut -f5- "$rigTmp/out" | LC_ALL=C tr '\t' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "client-acme client-nrt "
 rigAssert "participants: a named executor and a client-* choice side by side, and the standing keyword with none present" \
-	"$( rigSlots magic-coordinator.oneinv.routine.md | LC_ALL=C sed 's/client-acme|client-ndm/C/; s/client-ndm|client-acme/C/' )/$( rigSlots magic-coordinator.present.routine.md )" \
+	"$( rigSlots magic-coordinator.oneinv.routine.md | LC_ALL=C sed 's/client-acme|client-nrt/C/; s/client-nrt|client-acme/C/' )/$( rigSlots magic-coordinator.present.routine.md )" \
 	"slot|executors|magic-coordinator|named|magic-coordinator slot|participants|client-?|choose|C /slot|executors|magic-coordinator|named|magic-coordinator slot|participants|all-present-members|none "
 rigRun --manager-routine-slots
 rigAssert "no selector: refused, rc 1" "$rigRc $( LC_ALL=C grep -c -F 'syntax is <routine selector>' "$rigTmp/err" )" "1 1"

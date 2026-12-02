@@ -63,6 +63,7 @@ if [ -n "${MDAT_SUITE_QUEUE_ADOPT:-}" ] && [ -f "$runQueueDir/$MDAT_SUITE_QUEUE_
 	runTicket="$MDAT_SUITE_QUEUE_ADOPT"
 	trap AgentsRunQueueLeave EXIT
 	runDir="$( LC_ALL=C sed -n 's/^rundir=//p' "$runQueueDir/$runTicket" | LC_ALL=C sed -n 1p )"
+	[ -z "$runDir" ] || printf '%s\n' "$$" > "$runDir/runner.pid" 2>/dev/null || :
 fi
 unset MDAT_SUITE_QUEUE_ADOPT
 
@@ -548,6 +549,8 @@ AgentsRunFolderMake(){ ## -- makes this run's folder, runDir, points latest at i
 	mkdir -p "$folderRoot" 2>/dev/null
 	mkdir "$runDir" 2>/dev/null || { runDir="$runDir-$$" ; mkdir -p "$runDir" ; } || { echo "⛔ ERROR: AgentsRunTests.sh: cannot create $runDir" >&2 ; exit 1 ; }
 	ln -sfn "$runDir" "$folderRoot/latest" 2>/dev/null || :
+	## the pid of the run that holds this folder: the prune at a run's end leaves a folder whose pid is alive
+	printf '%s\n' "$$" > "$runDir/runner.pid" 2>/dev/null || :
 	## the run folder on the ticket, so a waiter says how many of its checks are done
 	[ -z "$runTicket" ] || printf 'rundir=%s\n' "$runDir" >> "$runQueueDir/$runTicket" 2>/dev/null || :
 	## a retest drain's run names its folder in that drain's lock as soon as the folder exists, so a reader of the queue
@@ -1291,6 +1294,16 @@ exec 8<&- 9<&-
 	echo "TOTAL $runCount  PASS $runPass  FAIL $(( runCount - runPass ))  WALL $(( $( date +%s ) - runStart ))s  OWNED $runOwned  UNOWNED $runUnowned  FIXED $runFixed"
 } > "$runDir/summary.txt"
 python3 -I -B "$runPassKeeper" prune "$runPassDir" "$runPassAge" 2>/dev/null || :
+## EVERY RUN KEEPS THE NEWEST 40 RUN FOLDERS OF ITS ROOT (the root is the folder this run's own stands in: the workspace's, or a session's sandbox), and
+## removes the older, bar this run's own and one whose runner.pid names a process still alive. Forty is what AgentsToolsTestbedRuns reads.
+while IFS= read -r runFolderOld ; do
+	runFolderOld="${runFolderOld%/}"
+	[ "$runFolderOld" != "$runDir" ] || continue
+	runFolderPid=""
+	[ ! -r "$runFolderOld/runner.pid" ] || IFS= read -r runFolderPid < "$runFolderOld/runner.pid" || :
+	case "$runFolderPid" in ''|*[!0123456789]*) ;; *) ! kill -0 "$runFolderPid" 2> /dev/null || continue ;; esac
+	rm -rf -- "$runFolderOld"
+done < <( printf '%s\n' "${runDir%/*}"/2*/ | LC_ALL=C sort -r | LC_ALL=C sed 1,40d )
 ## EVERY RUN SWEEPS THE RIGS NOBODY HOLDS, by the sweep's own rules (AgentsRunSweep.sh): older than a day, named by no process, holding no
 ## link into a source tree. A rig a killed check left is gone by the next run of the workspace, and what was removed is said.
 env -u MDAT_SUITE_QUEUE_ADOPT MDAT_SUITE_TESTDIR="$testDir" "$BASH" "$testDir/runner/AgentsRunSweep.sh" --sweep-rigs 24 2> /dev/null | LC_ALL=C grep -e '^sweep: removed ' >&2 || :

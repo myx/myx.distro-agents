@@ -97,7 +97,7 @@ case "$1" in
 		## routine's position is a position in the TEAM's traffic, and applying it
 		## to a client's own conversations silently drops every client message
 		## older than the team's last team-side pass -- measured against the live
-		## NDM workspace, that hid all ten of its messages behind a cut-off that
+		## NRT workspace, that hid all ten of its messages behind a cut-off that
 		## had nothing to do with them. the coordinator's sweep scan forwards nothing
 		## here; this member resolves its own.
 		local clientCutoffOrigin="stated on the command line"

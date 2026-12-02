@@ -33,7 +33,7 @@ rigRun(){ ## the text -- prints the faults, sets rigRc
 }
 
 echo "-- 1. control: the place path and its read-back --"
-rigRun 'put in place (base): myx/style.css.tpl -> ws-myx.ae3-devel:source/myx/style.css.tpl; read-back: ws-myx.ae3-devel:source/myx/style.css.tpl, cmp clean against the staged file'
+rigRun 'put in place (base): myx/style.css.tpl -> ws-sample:source/myx/style.css.tpl; read-back: ws-sample:source/myx/style.css.tpl, cmp clean against the staged file'
 rigAssert "clean, and no fault printed" "$rigRc:[$rigFaults]" "0:[]"
 
 echo "-- 2. a bare name and a line number: both faults --"

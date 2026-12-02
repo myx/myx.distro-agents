@@ -4,7 +4,7 @@
 ## The defect: a post's thread floor and conversation floor are recorded as `-` until a look has happened, and the look
 ## read from the POST'S OWN TS. So the first look after a run starts read back to that post and handed the whole thread
 ## over as new: every old message was delivered as an arrival and took a seen `eyes`. Measured for claims written on
-## 3 November: on MDV 373 of 373 were for messages over 6 hours old, on MEL 684 of 813.
+## 3 November: on MDV 373 of 373 were for messages over 6 hours old, on SOU 684 of 813.
 ##
 ## The rule held here: A POST THAT WAS NEVER LOOKED AT STARTS AT THE RUN'S OWN BEGINNING, never at its own ts. That is
 ## the same floor a spawn's thread source already takes (AgentsTools.MemberWaitSources.include: the launch marker's

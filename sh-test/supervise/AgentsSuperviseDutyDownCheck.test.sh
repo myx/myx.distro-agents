@@ -76,8 +76,8 @@ rigScan "$( rigRow $(( rigNow - 60 )) sess-kept magic-coordinator spawn-started 
 rigAssert "an open grooming run does not hide a down duty" "$rigOut" "duty-down ws magic-coordinator newest=spawn-failed age=100m"
 
 echo "-- 7. a member that holds no duty is never named, with a kept session and a long-failed duty --"
-rigKeep partner-ndm-infra sess-partner
-rigScan "$( rigRow $(( rigNow - 90000 )) sess-partner partner-ndm-infra spawn-failed "$rigDuty" )"
+rigKeep partner-nrt-infra sess-partner
+rigScan "$( rigRow $(( rigNow - 90000 )) sess-partner partner-nrt-infra spawn-failed "$rigDuty" )"
 rigAssert "a partner member is not a duty that is down" "$rigOut" ""
 
 if [ "$rigFail" -ne 0 ] ; then

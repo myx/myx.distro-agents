@@ -1392,7 +1392,7 @@ case "$1" in
 				## the same read-only guard around it. One name, SCALEWAY_API_KEY: a key
 				## is scoped by Project and policy, never by model, so the model a run
 				## uses is the preset's PRESET_MODEL_OR_MACRO and never a credential's
-				## name. A preset called mel-scaleway-deepseek is only a name.
+				## name. A preset called lab-scaleway-deepseek is only a name.
 				local setupCredValue=""
 				if AgentsSettingsScopeHas "$setupHere" "preset-scaleway" ; then
 					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"

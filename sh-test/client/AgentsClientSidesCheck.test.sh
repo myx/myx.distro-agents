@@ -72,8 +72,8 @@ rigAssert(){ ## what is asserted, got, want
 
 ## ---- the fixture machine ----
 ## Tokens say whose they are: rig-bot-token-HERE is our team's bot, rig-user-token-COORD the coordinator's own account
-## in our Slack, rig-user-token-ACME what client-acme holds for the other organisation, rig-bot-token-MELOWN the bot
-## client-mel holds for its own. Everything ending THERE is the other workspace's, and must never be seen in a call.
+## in our Slack, rig-user-token-ACME what client-acme holds for the other organisation, rig-bot-token-SOUOWN the bot
+## client-sou holds for its own. Everything ending THERE is the other workspace's, and must never be seen in a call.
 rigMemberFiles(){ ## directory, member, where -- a member directory with the files a help, a send or a spawn reads
 	mkdir -p "$1"
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$1/$2.basic.md"
@@ -111,7 +111,7 @@ rigWorld(){ ## -- a fresh machine
 	mkdir -p "${rigIndexFile%/*}" ; : > "$rigIndexFile"
 	local wsName memberName
 	for wsName in ws-here ws-there ; do mkdir -p "$rigWork/$wsName/.local/.agents" "$rigWork/$wsName/.local/agents/members" ; done
-	for memberName in magic-team human-owner magic-coordinator keeper-here client-mel ; do rigMemberAt ws-here "$memberName" ; done
+	for memberName in magic-team human-owner magic-coordinator keeper-here client-sou ; do rigMemberAt ws-here "$memberName" ; done
 	for memberName in magic-team client-acme ; do rigMemberAt ws-there "$memberName" ; done
 	printf '%s\n' "$rigWork/ws-here" "$rigWork/ws-there" > "$rigListFile"
 	## our own team, in the workspace everything is run from
@@ -120,17 +120,17 @@ rigWorld(){ ## -- a fresh machine
 	rigScopeOf ws-here keeper-here 'SLACK_USER_TOKEN=rig-user-token-KHERE'
 	## what each client holds for its other organisation, configured in the workspace everything is run from
 	rigScopeOf ws-here client-acme 'WHERE=ws-here' 'CLIENT_SLACK_USER_TOKEN=rig-user-token-ACME' 'CLIENT_SLACK_WORKSPACE_DOMAIN=acme.slack.invalid' 'SLACK_CONVERSATIONS=CACME00001' 'CLIENT_JIRA_SITE=jira-acme.invalid' 'CLIENT_JIRA_USER=us@acme.invalid' 'CLIENT_JIRA_API_TOKEN=rig-jira-token-ACME'
-	rigScopeOf ws-here client-mel 'CLIENT_SLACK_BOT_TOKEN=rig-bot-token-MELOWN'
+	rigScopeOf ws-here client-sou 'CLIENT_SLACK_BOT_TOKEN=rig-bot-token-SOUOWN'
 	## the other workspace's own team and its own settings for the client: never read from here
 	rigScopeOf ws-there magic-team 'SLACK_CHANNEL_MAGIC_TEAM=CTHERE0001' 'SLACK_CHANNEL_HUMAN_OWNER=UTHEREOWNER' 'SLACK_BOT_TOKEN=rig-bot-token-THERE' 'SLACK_WORKSPACE_DOMAIN=there.slack.invalid'
 	rigScopeOf ws-there client-acme 'WHERE=ws-there' 'CLIENT_SLACK_USER_TOKEN=rig-user-token-ACMETHERE' 'CLIENT_JIRA_SITE=jira-there.invalid' 'CLIENT_JIRA_USER=us@there.invalid' 'CLIENT_JIRA_API_TOKEN=rig-jira-token-THERE'
 	## this workspace's names registry holds its own members only: the persona member, the client set up here, the keeper.
 	## The invited client has no row in it.
-	printf '%s\n' 'magic-coordinator 🐭 Magic Vane dispatchr' 'client-mel 🐭 Magic Vane dispatchr' 'keeper-here 🔧 Hera Keeper herakeep' > "$rigWork/ws-here/.local/agents/team-members-names.registry"
+	printf '%s\n' 'magic-coordinator 🐭 Magic Vane dispatchr' 'client-sou 🐭 Magic Vane dispatchr' 'keeper-here 🔧 Hera Keeper herakeep' > "$rigWork/ws-here/.local/agents/team-members-names.registry"
 	## each client's own contacts: a send into the other organisation passes the outbound contact gate
 	## (AgentsToolsContactAssertKnown) only for a recipient that is a coordinate of a contact it holds
 	. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
-	for memberName in client-acme client-mel ; do
+	for memberName in client-acme client-sou ; do
 		rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" "$memberName" rig-acme-team CACME00001 -
 		rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" "$memberName" rig-acme-person UACMEPERSON -
 		rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" "$memberName" rig-acme-person-dm DACMEPERSON -
@@ -190,7 +190,7 @@ rigOurs(){ ## -- how many calls used a token of our own team: its bot, or the co
 	LC_ALL=C grep -c -E ' rig-(bot-token-HERE|user-token-COORD|user-token-KHERE)$' "$rigTmp/calls" || :
 }
 rigTheirs(){ ## -- how many calls used a token a client holds for its other organisation
-	LC_ALL=C grep -c -E ' rig-(user-token-ACME|bot-token-MELOWN)$' "$rigTmp/calls" || :
+	LC_ALL=C grep -c -E ' rig-(user-token-ACME|bot-token-SOUOWN)$' "$rigTmp/calls" || :
 }
 rigElsewhere(){ ## -- how many calls used anything of the other workspace
 	LC_ALL=C grep -c 'THERE' "$rigTmp/calls" "$rigTmp/bodies" | LC_ALL=C awk -F: '{ n += $2 ; } END { print n + 0 ; }'
@@ -240,8 +240,8 @@ rigAssert "no call used the token it holds for the other organisation, and none 
 rigAssert "what the send reports as its conversation carries no client: marker" "$( rigSent CHANNEL )" "CHERE0001"
 rigRun --slack-send-message --team-member client-acme magic-team --identity-bot RIG-BODY
 rigAssert "the same with --identity-bot: our team's bot" "$rigRc $( rigTokens chat.postMessage )" "0 rig-bot-token-HERE "
-rigRun --slack-send-message --team-member client-mel magic-team RIG-BODY
-rigAssert "a client set up here, that holds a bot token of its own: still our team's bot, its own never used, with the mark of its row and its member name as its alias, never the alias of its persona" "$rigRc $( rigTokens chat.postMessage )$( rigTheirs ) $( rigText )" '0 rig-bot-token-HERE 0 🐭 *_client-mel_* (console) → this conversation.\nRIG-BODY'
+rigRun --slack-send-message --team-member client-sou magic-team RIG-BODY
+rigAssert "a client set up here, that holds a bot token of its own: still our team's bot, its own never used, with the mark of its row and its member name as its alias, never the alias of its persona" "$rigRc $( rigTokens chat.postMessage )$( rigTheirs ) $( rigText )" '0 rig-bot-token-HERE 0 🐭 *_client-sou_* (console) → this conversation.\nRIG-BODY'
 rigRun --slack-read --team-member client-acme magic-team --oldest 1
 rigAssert "its read of magic-team is our team's bot reading our team's conversation" "$rigRc $( rigTokens conversations.history )$( rigTheirs )" "0 rig-bot-token-HERE 0"
 rigRun --slack-react --team-member client-acme CHERE0001:1700000001.000101 eyes
@@ -271,8 +271,8 @@ rigAssert "it ran in the workspace it was called from" "$( LC_ALL=C awk '$1 == "
 rigAssert "what the send reports as its conversation carries the client: marker, so what is given it next reaches the same side" "$( rigSent CHANNEL ) $( rigSent TS )" "client:CACME00001 1700000001.000101"
 rigRun --client-comms-slack-send-message --team-member client-acme UACMEPERSON RIG-BODY
 rigAssert "to a person of the other organisation, by id: the same token, and the person addressed" "$rigRc $( rigTokens chat.postMessage )$( rigText )" '0 rig-user-token-ACME 🐭 *_Magic Vane_* @dispatchr → <@UACMEPERSON>.\nRIG-BODY'
-rigRun --client-comms-slack-send-message --team-member client-mel CACME00001 --identity-bot RIG-BODY
-rigAssert "a client that holds a bot token of its own posts under that one, never our team's bot" "$rigRc $( rigTokens chat.postMessage )$( rigOurs )" "0 rig-bot-token-MELOWN 0"
+rigRun --client-comms-slack-send-message --team-member client-sou CACME00001 --identity-bot RIG-BODY
+rigAssert "a client that holds a bot token of its own posts under that one, never our team's bot" "$rigRc $( rigTokens chat.postMessage )$( rigOurs )" "0 rig-bot-token-SOUOWN 0"
 rigRun --client-comms-slack-send-message --team-member client-acme CACME00001 --identity-bot RIG-BODY
 rigAssert "a client that holds no bot token of its own is refused the bot identity there: our team's bot does not stand in, and nothing is posted" "$rigRc $( rigLines "$rigTmp/bodies" ) $( rigOurs ) $( rigN "$rigTmp/err" 'this call is on the side of the other organisation, where only the settings client-acme itself holds are read, never the team'"'"'s' | LC_ALL=C awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' )" "1 0 0 said"
 rigRun --client-comms-slack-send-message --team-member client-acme CNOTLISTD RIG-BODY

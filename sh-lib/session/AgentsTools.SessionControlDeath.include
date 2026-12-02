@@ -259,6 +259,10 @@ AgentsToolsSessionControlDeathQuestion(){ ## session id
 ## line. Its options and its context are those of the first question.
 AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is asked (a thread `<channel>:<ts>`, or magic-team), whom it is asked, the item of the run (may be empty); then, for a question asked again: its number, the answer that was not carried out, why, how many times in a row where that is three or more (else empty), the item that was put back in review (may be empty)
 	local askSession="$1" askRecord="$2" askWhere="$3" askWhom="$4" askItem="${5:-}" askTry="${6:-1}" askFailed="${7:-}" askWhy="${8:-}" askRepeat="${9:-}" askBack="${10:-}" askKey
+	## A DEATH QUESTION IS THE TOOLING'S OWN: it goes to the session's event-track thread, else the event-track channel, never a thread people talk in.
+	type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
+	AgentsToolsEventTrackThreadOfInto askWhere "$askSession"
+	[ -n "$askWhere" ] || askWhere="event-track"
 	local askRun askMember askRole askName askShort="" askQuestion askOptions askContext askBody askOut askChannel askTs askThread askAddressees askAsking askId askSent askFound
 	type AgentsToolsAskKindRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	askRun="${askRecord##*/}" ; askRun="${askRun%.spawn.md}"

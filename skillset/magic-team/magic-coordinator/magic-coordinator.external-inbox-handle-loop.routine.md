@@ -51,7 +51,7 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **assess-each-item**: Take each item in the due-items section of the duty's input scan when run inline, else the items the dispatch names. Read each as it stands now: its body, its `## Decisions`, the item it gates and the state it asks about. Then settle it without its owner where that reading allows, steps:
+1. **assess-each-item**: Take each item in the due-items section of the duty's input scan when run inline, else the items the dispatch names. Read each as it stands now: its body, the item it gates and the state it asks about. Then settle it without its owner where that reading allows, steps:
    - the records already answer it: close it on that record, and name the record in its resolution.
    - the work it serves is done, replaced or gone: close it as void, with the reason in its resolution.
    - a member or a measurement can answer it: get that answer, or route it to the member that owns it (`post-inquiry`).
@@ -116,7 +116,7 @@ Used to check this file's own definitions against its own goals when it is updat
 ## Verbatim-tests (benchmarks)
 
 - An external-contact item that gets no response within a reasonable time escalates to a direct DM to the human-owner, never resolved by skipping that channel.
-- A due item asks the human-owner for a choice its own `## Decisions` already record. It is closed on that record, and no ask goes out.
+- A due item asks the human-owner for a choice its own text already settles. It is closed on that record, and no ask goes out.
 - A due item serves a board item that is no longer on the board. It is closed as void, and no ask goes out.
 
 ## Librarian Comments

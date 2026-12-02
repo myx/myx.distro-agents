@@ -36,7 +36,7 @@ rigTmp="$( rigTempDir AgentsCallerCheckSharedCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/ws/.local/.agents" "$rigTmp/home" "$rigTmp/data"
-for rigName in magic-coordinator keeper-myx client-ndm ; do
+for rigName in magic-coordinator keeper-myx client-nrt ; do
 	mkdir -p "$rigTmp/skills/$rigName"
 	printf 'rig\n' > "$rigTmp/skills/$rigName/$rigName.basic.md"
 	printf 'rig\n' > "$rigTmp/skills/$rigName/$rigName.armed.md"
@@ -116,9 +116,9 @@ rigAs m3 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsMagicCallerCheck advan
 rigAssert "the console and the coordinator pass, another member is refused" "$( rigRc m1 ):$( rigRc m2 ):$( [ "$( rigRc m3 )" -ne 0 ] && printf refused || printf passed )" "0:0:refused"
 
 echo "-- 3. --client-* --"
-rigAs c1 console "$rigTmp/RigStandIn.fn.sh" AgentsToolsClientCallerCheck client-ndm client-comms-slack-read
-rigAs c2 client-ndm "$rigTmp/RigStandIn.fn.sh" AgentsToolsClientCallerCheck client-ndm client-comms-slack-read
-rigAs c3 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsClientCallerCheck client-ndm client-comms-slack-read
+rigAs c1 console "$rigTmp/RigStandIn.fn.sh" AgentsToolsClientCallerCheck client-nrt client-comms-slack-read
+rigAs c2 client-nrt "$rigTmp/RigStandIn.fn.sh" AgentsToolsClientCallerCheck client-nrt client-comms-slack-read
+rigAs c3 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsClientCallerCheck client-nrt client-comms-slack-read
 rigAssert "the console and the client's own session pass, another member is refused" "$( rigRc c1 ):$( rigRc c2 ):$( [ "$( rigRc c3 )" -ne 0 ] && printf refused || printf passed )" "0:0:refused"
 
 echo "-- 4. --manager-* --"
@@ -160,7 +160,7 @@ rigAssert "control: the whole line with a well-formed REFUSAL-ID does pass for i
 
 echo "-- 5. each refusal is the dispatcher's own, word for word --"
 rigAs dm keeper-myx "$rigFn" --advance-to-running --team-member magic-coordinator
-rigAs dc keeper-myx "$rigFn" --client-comms-slack-read client-ndm
+rigAs dc keeper-myx "$rigFn" --client-comms-slack-read client-nrt
 rigAs dg keeper-myx "$rigFn" --manager-session-list
 rigAssert "control: the dispatcher refuses the three, each with a refusal" "$( [ "$( rigRc dm )" -ne 0 ] && [ "$( rigRc dc )" -ne 0 ] && [ "$( rigRc dg )" -ne 0 ] && printf refused || printf passed ):$( [ "$( rigRefusalOf dm )" != none ] && [ "$( rigRefusalOf dc )" != none ] && [ "$( rigRefusalOf dg )" != none ] && printf said || printf unsaid )" refused:said
 rigAssert "the coordinator's own operations: the same refusal, but for the name of the tool file that says it" "$( rigIdMasked "$( rigRefusalOf m3 )" )" "$( rigIdMasked "$( rigRefusalOf dm | LC_ALL=C sed 's/^DistroAgentsItems:/DistroAgentsTools:/' )" )"

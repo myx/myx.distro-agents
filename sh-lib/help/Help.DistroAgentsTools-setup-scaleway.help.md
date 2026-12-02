@@ -57,7 +57,7 @@
 			writes.
 
 			The model is the preset's PRESET_MODEL_OR_MACRO, so a preset
-			named for one model -- mel-scaleway-deepseek, say -- is just a
+			named for one model -- lab-scaleway-deepseek, say -- is just a
 			name, and the same key serves every one of them.
 
 ##  Sub-operations:

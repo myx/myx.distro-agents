@@ -78,9 +78,9 @@ rigS4=44444444-0000-4000-8000-000000000004 ; rigS5=55555555-0000-4000-8000-00000
 	rigRow session "$rigS3" - finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 1 finished=1 - - - '' - - - closed
 	rigRow run "$rigS3" "$rigS3" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0300 2026-10-11_14:51_+0300 rig-host ws-rig -
 	rigRow session "$rigS4" far_away unknown-foreign 2026-10-10_08:00_+0300 - 1 unknown-foreign=1 - - - '' - - - closed
-	rigRow run "$rigS4" d1d1d1d1-0000-4000-8000-0000000000d1 keeper-mel spawn-started unknown-foreign unknown-foreign 2026-10-10_08:00_+0300 - other-host ws-rig -
+	rigRow run "$rigS4" d1d1d1d1-0000-4000-8000-0000000000d1 keeper-sou spawn-started unknown-foreign unknown-foreign 2026-10-10_08:00_+0300 - other-host ws-rig -
 	rigRow session "$rigS5" - unclosed 2026-09-30_10:34_+0300 - 1 unclosed=1 - - - '' - - - active
-	rigRow run "$rigS5" e1e1e1e1-0000-4000-8000-0000000000e1 keeper-ae3 spawn-started no-process unclosed 2026-09-30_10:34_+0300 - rig-host ws-rig -
+	rigRow run "$rigS5" e1e1e1e1-0000-4000-8000-0000000000e1 keeper-app spawn-started no-process unclosed 2026-09-30_10:34_+0300 - rig-host ws-rig -
 	rigRow counters 1 0 1 1 3 0.42
 } > "$rigTmp/five.rows"
 ## What --active gives of them: the one that runs, and the same row of counters.
@@ -159,7 +159,7 @@ rigAssert "Active Sessions holds the sessions that are not closed, the row that 
 rigAssert "a session with a name shows its name, with its spaces, and its state" "[$( rigVal row2 )]" "[ daily of Monday         running ►]"
 rigAssert "one without a name shows the id of its session"           "[$( rigVal row3 )]" "[ 22222222-0000-4000-800… waiting ►]"
 rigAssert "a session of another host carries its own state"          "[$( rigVal row4 )]" "[ far away        unknown-foreign ►]"
-rigAssert "one lone run with no name shows plainer: the member that ran and the head of its id, and one whose record is still open has its state" "[$( rigVal row5 )][$( rigVal row6 )]" "[ keeper-ae3 55555555    unclosed ►][]"
+rigAssert "one lone run with no name shows plainer: the member that ran and the head of its id, and one whose record is still open has its state" "[$( rigVal row5 )][$( rigVal row6 )]" "[ keeper-app 55555555    unclosed ►][]"
 rigAssert "a running session stands out, a lone run is dimmed, the others are plain" \
 	"$( rigLooks k 4 86 86 )$( rigLooks k 5 86 86 )$( rigLooks k 6 86 86 )$( rigLooks k 7 86 86 )" "B..D"
 rigAssert "the title is the name of the folder: no filter is declared for it, a list of the sessions that are not closed being the filter" "[$( rigVal title )] [$( rigVal closedTitle )]" "[Active Sessions] [Closed Sessions]"

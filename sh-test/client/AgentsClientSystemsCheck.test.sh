@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on which organisation an operation of a client-* member reaches in the systems other than Slack
 ## -- mail, Trello, Google, Jira and Confluence -- run rather than read, against a fixture machine built here in the
-## form of AgentsClientSidesCheck: one HOME, ws-here where everything is run from, ws-there where client-ndm is set
+## form of AgentsClientSidesCheck: one HOME, ws-here where everything is run from, ws-there where client-nrt is set
 ## up. The rule held is that check's, for every system: THE PREFIX CHOOSES THE ORGANISATION, NEVER A CREDENTIAL. A
 ## --member-* operation of a client-* member, and an operation with no marker, are our own organisation's side. What
 ## such a member holds for a system is the other organisation's, so on our side it holds none: the operation says so
@@ -59,7 +59,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 ## ---- the fixture machine ----
-## Every setting says whose it is. NDM is what client-ndm holds for the other organisation, in the workspace
+## Every setting says whose it is. NRT is what client-nrt holds for the other organisation, in the workspace
 ## everything is run from. KHERE is a member of our own team, TEAM our team's shared scope: a client's operation must
 ## never fall back to either. Everything ending THERE is the other workspace's, and must never be seen in a call.
 rigMemberFiles(){ ## directory, member, where -- a member directory with the files a help or an operation reads
@@ -107,21 +107,21 @@ rigWorld(){ ## -- a fresh machine
 	mkdir -p "${rigIndexFile%/*}" ; : > "$rigIndexFile"
 	local wsName memberName
 	for wsName in ws-here ws-there ; do mkdir -p "$rigWork/$wsName/.local/.agents" "$rigWork/$wsName/.local/agents/members" "$rigWork/$wsName/.local/temp" ; done
-	for memberName in magic-team human-owner magic-coordinator keeper-here keeper-none client-mel ; do rigMemberAt ws-here "$memberName" ; done
-	for memberName in magic-team client-ndm ; do rigMemberAt ws-there "$memberName" ; done
+	for memberName in magic-team human-owner magic-coordinator keeper-here keeper-none client-sou ; do rigMemberAt ws-here "$memberName" ; done
+	for memberName in magic-team client-nrt ; do rigMemberAt ws-there "$memberName" ; done
 	printf '%s\n' "$rigWork/ws-here" "$rigWork/ws-there" > "$rigListFile"
 	rigSystems TEAM team.here.invalid | rigScopeOf ws-here magic-team
 	rigSystems KHERE keeper.here.invalid | rigScopeOf ws-here keeper-here
-	rigSystemsClient NDM ndm.invalid | rigScopeOf ws-here client-ndm
-	## client-mel and keeper-none hold nothing of their own for any of the five systems
-	: | rigScopeOf ws-here client-mel
+	rigSystemsClient NRT nrt.invalid | rigScopeOf ws-here client-nrt
+	## client-sou and keeper-none hold nothing of their own for any of the five systems
+	: | rigScopeOf ws-here client-sou
 	: | rigScopeOf ws-here keeper-none
 	rigSystems TEAMTHERE team.THERE.invalid | rigScopeOf ws-there magic-team
-	rigSystemsClient NDMTHERE ndm.THERE.invalid | rigScopeOf ws-there client-ndm
+	rigSystemsClient NRTTHERE nrt.THERE.invalid | rigScopeOf ws-there client-nrt
 	## the client's own contacts: a mail into the other organisation passes the outbound contact gate
 	## (AgentsToolsContactAssertKnown) only for a recipient that is a coordinate of a contact it holds
 	. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
-	rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" client-ndm rig-ndm-person UNDMPERSON person@ndm.invalid
+	rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" client-nrt rig-nrt-person UNRTPERSON person@nrt.invalid
 	rigClean
 }
 rigClean(){ ## -- the logs of the calls made so far, emptied
@@ -154,9 +154,9 @@ rigElsewhere(){ ## -- how many calls of the last run carried anything of the oth
 	LC_ALL=C grep -c 'THERE' "$rigTmp/calls" || :
 }
 rigSideLine(){ ## the --member-* operation that was run, the system in a word -- how many lines of the last run are the one plain line: no settings on our side, and the --client-* operation of the same name
-	rigN "$rigTmp/err" "$1: client-ndm has no $2 settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --client-comms-${1#--}."
+	rigN "$rigTmp/err" "$1: client-nrt has no $2 settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --client-comms-${1#--}."
 }
-rigOwnSide(){ ## the system in a word, the status wanted, a --member-* operation of client-ndm and its arguments... -- that operation is our own side: the one line, and no call
+rigOwnSide(){ ## the system in a word, the status wanted, a --member-* operation of client-nrt and its arguments... -- that operation is our own side: the one line, and no call
 	local sideWord="$1" sideRc="$2" ; shift 2
 	rigRun "$@"
 	rigAssert "$1 of a client says in one line that it holds no $sideWord settings on our side, names --client-comms-${1#--}, and makes no call" "$rigRc $( rigSideLine "$1" "$sideWord" ) $( rigLines "$rigTmp/calls" )" "$sideRc 1 0"
@@ -170,67 +170,67 @@ rigRun --agents-config-option keeper-here --select TRELLO_KEY
 [ "$rigRc" = 0 ] && [ "$( cat "$rigTmp/out" )" = "rig-trello-key-KHERE" ] || rigRefuse "the baseline config select did not answer from the workspace everything is run from, so no row below would be measured: rc=$rigRc $( LC_ALL=C grep -m1 -E 'ERROR|WARNING' "$rigTmp/err" )"
 rigRun --trello-whoami --team-member keeper-here
 [ "$rigRc" = 0 ] && [ "$( rigCalls )" = "trello members/me rig-trello-key-KHERE" ] || rigRefuse "the baseline Trello lookup of a member set up here reached no call under its own key, so no row below would be measured: rc=$rigRc $( rigCalls ) $( LC_ALL=C grep -m1 ERROR "$rigTmp/err" )"
-[ -d "$( rigView ws-there )/client-ndm" ] && [ ! -e "$( rigView ws-here )/client-ndm" ] || rigRefuse "the fixture does not hold client-ndm in the other workspace's view only, so no row below would show an invited client"
+[ -d "$( rigView ws-there )/client-nrt" ] && [ ! -e "$( rigView ws-here )/client-nrt" ] || rigRefuse "the fixture does not hold client-nrt in the other workspace's view only, so no row below would show an invited client"
 
 echo "-- 1. a --member-* operation of a client is our own organisation's side, where it holds no settings: one plain line, no call --"
-rigOwnSide mail 1 --email-check --team-member client-ndm
-rigOwnSide mail 1 --email-read --team-member client-ndm 41
-rigOwnSide mail 1 --email-mark-seen --team-member client-ndm 41
-rigOwnSide mail 1 --email-send --team-member client-ndm person@ndm.invalid -- 'Rig subject' -- 'Rig body.'
-rigOwnSide Trello 1 --trello-check --team-member client-ndm
-rigOwnSide Trello 1 --trello-read --team-member client-ndm 5f0000000000000000000a01
-rigOwnSide Trello 1 --trello-whoami --team-member client-ndm
-rigOwnSide Google 1 --google-whoami --team-member client-ndm
-rigOwnSide Google 1 --google-doc-read --team-member client-ndm RIGDOC0001
-rigOwnSide Google 1 --google-sheet-read --team-member client-ndm RIGSHEET01 A1:B2
-rigOwnSide Jira 6 --jira-board-list --team-member client-ndm
+rigOwnSide mail 1 --email-check --team-member client-nrt
+rigOwnSide mail 1 --email-read --team-member client-nrt 41
+rigOwnSide mail 1 --email-mark-seen --team-member client-nrt 41
+rigOwnSide mail 1 --email-send --team-member client-nrt person@nrt.invalid -- 'Rig subject' -- 'Rig body.'
+rigOwnSide Trello 1 --trello-check --team-member client-nrt
+rigOwnSide Trello 1 --trello-read --team-member client-nrt 5f0000000000000000000a01
+rigOwnSide Trello 1 --trello-whoami --team-member client-nrt
+rigOwnSide Google 1 --google-whoami --team-member client-nrt
+rigOwnSide Google 1 --google-doc-read --team-member client-nrt RIGDOC0001
+rigOwnSide Google 1 --google-sheet-read --team-member client-nrt RIGSHEET01 A1:B2
+rigOwnSide Jira 6 --jira-board-list --team-member client-nrt
 rigAssert "in Jira and Confluence it is the designed refusal of a member with no settings: the warning mark and its own status" "$( rigN "$rigTmp/err" '🙋 WARNING' ) $( rigN "$rigTmp/err" '⛔ ERROR' )" "1 0"
-rigOwnSide Jira 6 --jira-issue-read --team-member client-ndm RIG-1
-rigOwnSide Confluence 6 --confluence-space-list --team-member client-ndm
-rigOwnSide Confluence 6 --confluence-page-read --team-member client-ndm 12345
+rigOwnSide Jira 6 --jira-issue-read --team-member client-nrt RIG-1
+rigOwnSide Confluence 6 --confluence-space-list --team-member client-nrt
+rigOwnSide Confluence 6 --confluence-page-read --team-member client-nrt 12345
 rigPre=( MDAT_COMMS_SIDE=client 'MDAT_COMMS_OP=--client-comms-email-check' )
-rigOwnSide mail 1 --email-check --team-member client-ndm
-rigOwnSide Jira 6 --jira-board-list --team-member client-ndm
+rigOwnSide mail 1 --email-check --team-member client-nrt
+rigOwnSide Jira 6 --jira-board-list --team-member client-nrt
 rigPre=()
-rigRun --intern-op-comms-email-check client-ndm
+rigRun --intern-op-comms-email-check client-nrt
 rigAssert "an operation with no marker is our own side too: the same line, and no call" "$rigRc $( rigSideLine --email-check mail ) $( rigLines "$rigTmp/calls" )" "1 1 0"
 
 echo "-- 2. the --client-* operation of the same name reaches the other organisation, with what the client itself holds --"
-rigRun --client-comms-email-check --team-member client-ndm
-rigAssert "its mailbox check is the mailbox the client holds, in the workspace it was called from" "$rigRc $( rigCalls ) $( LC_ALL=C awk '{ print $2 ; exit ; }' "$rigTmp/envs" )" "0 imap imap-ndm.invalid us@ndm.invalid STATUS INBOX (UNSEEN); imap imap-ndm.invalid us@ndm.invalid UID SEARCH UNSEEN MMDAPP=$rigWork/ws-here"
+rigRun --client-comms-email-check --team-member client-nrt
+rigAssert "its mailbox check is the mailbox the client holds, in the workspace it was called from" "$rigRc $( rigCalls ) $( LC_ALL=C awk '{ print $2 ; exit ; }' "$rigTmp/envs" )" "0 imap imap-nrt.invalid us@nrt.invalid STATUS INBOX (UNSEEN); imap imap-nrt.invalid us@nrt.invalid UID SEARCH UNSEEN MMDAPP=$rigWork/ws-here"
 rigAssert "no call carried a setting of our own team, and none anything of the other workspace" "$( rigOurs ) $( rigElsewhere )" "0 0"
-rigRun --client-comms-email-read --team-member client-ndm 41
-rigAssert "its read of one message is of that mailbox" "$rigRc $( rigCalls ) $( rigN "$rigTmp/out" 'RIG MESSAGE' )" "0 imap-read imap-ndm.invalid us@ndm.invalid 41 1"
-rigRun --client-comms-email-mark-seen --team-member client-ndm 41
-rigAssert "its mark of one message is in that mailbox" "$rigRc $( LC_ALL=C awk '{ print $1, $2, $3, $4, $5 ; }' "$rigTmp/calls" )" "0 imap imap-ndm.invalid us@ndm.invalid UID STORE"
-rigRun --client-comms-email-send --team-member client-ndm person@ndm.invalid -- 'Rig subject' -- 'Rig body.'
-rigAssert "its mail to a listed contact of its own is sent from that mailbox" "$rigRc $( rigCalls )" "0 smtp smtp-ndm.invalid us@ndm.invalid person@ndm.invalid"
-rigRun --client-comms-email-send --team-member client-ndm stranger@ndm.invalid -- 'Rig subject' -- 'Rig body.'
+rigRun --client-comms-email-read --team-member client-nrt 41
+rigAssert "its read of one message is of that mailbox" "$rigRc $( rigCalls ) $( rigN "$rigTmp/out" 'RIG MESSAGE' )" "0 imap-read imap-nrt.invalid us@nrt.invalid 41 1"
+rigRun --client-comms-email-mark-seen --team-member client-nrt 41
+rigAssert "its mark of one message is in that mailbox" "$rigRc $( LC_ALL=C awk '{ print $1, $2, $3, $4, $5 ; }' "$rigTmp/calls" )" "0 imap imap-nrt.invalid us@nrt.invalid UID STORE"
+rigRun --client-comms-email-send --team-member client-nrt person@nrt.invalid -- 'Rig subject' -- 'Rig body.'
+rigAssert "its mail to a listed contact of its own is sent from that mailbox" "$rigRc $( rigCalls )" "0 smtp smtp-nrt.invalid us@nrt.invalid person@nrt.invalid"
+rigRun --client-comms-email-send --team-member client-nrt stranger@nrt.invalid -- 'Rig subject' -- 'Rig body.'
 rigAssert "control: the gates of a mail hold on this side as on ours -- a recipient the client has not listed is refused, and nothing is sent" "$( [ "$rigRc" != 0 ] && printf refused || printf sent ) $( rigLines "$rigTmp/calls" )" "refused 0"
-rigRun --client-comms-trello-check --team-member client-ndm
-rigAssert "its Trello check is the account the client holds" "$rigRc $( rigCalls )" "0 trello members/me/notifications rig-trello-key-NDM"
-rigRun --client-comms-trello-whoami --team-member client-ndm
-rigAssert "its Trello lookup answers as that account" "$rigRc $( rigCalls ) $( rigN "$rigTmp/out" 'TRELLO_USERNAME=rig-NDM' )" "0 trello members/me rig-trello-key-NDM 1"
-rigRun --client-comms-trello-read --team-member client-ndm 5f0000000000000000000a01
-rigAssert "its read of one notification is under that account" "$rigRc $( rigCalls )" "0 trello notifications/5f0000000000000000000a01 rig-trello-key-NDM"
-rigRun --client-comms-google-whoami --team-member client-ndm
-rigAssert "its Google lookup is the account the client holds" "$rigRc $( rigCalls )" "0 google whoami rig-google-client-NDM"
-rigRun --client-comms-google-doc-read --team-member client-ndm RIGDOC0001
-rigAssert "its read of a document is under that account" "$rigRc $( rigCalls )" "0 google doc-read rig-google-client-NDM"
-rigRun --client-comms-jira-board-list --team-member client-ndm
-rigAssert "the Jira stub stays: the site and the user the client holds" "$rigRc $( rigCalls )" "0 http jira-ndm.invalid us@ndm.invalid"
-rigRun --client-comms-confluence-space-list --team-member client-ndm
-rigAssert "the Confluence stub stays: the site and the user the client holds" "$rigRc $( rigCalls )" "0 http confluence-ndm.invalid us@ndm.invalid"
+rigRun --client-comms-trello-check --team-member client-nrt
+rigAssert "its Trello check is the account the client holds" "$rigRc $( rigCalls )" "0 trello members/me/notifications rig-trello-key-NRT"
+rigRun --client-comms-trello-whoami --team-member client-nrt
+rigAssert "its Trello lookup answers as that account" "$rigRc $( rigCalls ) $( rigN "$rigTmp/out" 'TRELLO_USERNAME=rig-NRT' )" "0 trello members/me rig-trello-key-NRT 1"
+rigRun --client-comms-trello-read --team-member client-nrt 5f0000000000000000000a01
+rigAssert "its read of one notification is under that account" "$rigRc $( rigCalls )" "0 trello notifications/5f0000000000000000000a01 rig-trello-key-NRT"
+rigRun --client-comms-google-whoami --team-member client-nrt
+rigAssert "its Google lookup is the account the client holds" "$rigRc $( rigCalls )" "0 google whoami rig-google-client-NRT"
+rigRun --client-comms-google-doc-read --team-member client-nrt RIGDOC0001
+rigAssert "its read of a document is under that account" "$rigRc $( rigCalls )" "0 google doc-read rig-google-client-NRT"
+rigRun --client-comms-jira-board-list --team-member client-nrt
+rigAssert "the Jira stub stays: the site and the user the client holds" "$rigRc $( rigCalls )" "0 http jira-nrt.invalid us@nrt.invalid"
+rigRun --client-comms-confluence-space-list --team-member client-nrt
+rigAssert "the Confluence stub stays: the site and the user the client holds" "$rigRc $( rigCalls )" "0 http confluence-nrt.invalid us@nrt.invalid"
 rigAssert "across this whole section no call carried a setting of our own team or of the other workspace" "$( rigOurs ) $( rigElsewhere )" "0 0"
 
 echo "-- 3. no fallback: a client that holds nothing for a system is told so by name, and no call is made --"
-rigRun --client-comms-email-check --team-member client-mel
-rigAssert "mail: the client's own scope is named as not set, and neither the team's mailbox nor another member's is read" "$rigRc $( rigN "$rigTmp/err" "EMAIL_IMAP_HOST/EMAIL_USER/EMAIL_APP_PASSWORD not fully set in client-mel's own scope" ) $( rigLines "$rigTmp/calls" )" "1 1 0"
-rigRun --client-comms-trello-whoami --team-member client-mel
-rigAssert "Trello: the same" "$rigRc $( rigN "$rigTmp/err" "TRELLO_KEY/TRELLO_TOKEN not fully set in client-mel's own scope" ) $( rigLines "$rigTmp/calls" )" "1 1 0"
-rigRun --client-comms-google-whoami --team-member client-mel
-rigAssert "Google: the same" "$rigRc $( rigN "$rigTmp/err" "GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET/GOOGLE_REFRESH_TOKEN not fully set in client-mel's own scope" ) $( rigLines "$rigTmp/calls" )" "1 1 0"
-rigRun --client-comms-jira-board-list --team-member client-mel
+rigRun --client-comms-email-check --team-member client-sou
+rigAssert "mail: the client's own scope is named as not set, and neither the team's mailbox nor another member's is read" "$rigRc $( rigN "$rigTmp/err" "EMAIL_IMAP_HOST/EMAIL_USER/EMAIL_APP_PASSWORD not fully set in client-sou's own scope" ) $( rigLines "$rigTmp/calls" )" "1 1 0"
+rigRun --client-comms-trello-whoami --team-member client-sou
+rigAssert "Trello: the same" "$rigRc $( rigN "$rigTmp/err" "TRELLO_KEY/TRELLO_TOKEN not fully set in client-sou's own scope" ) $( rigLines "$rigTmp/calls" )" "1 1 0"
+rigRun --client-comms-google-whoami --team-member client-sou
+rigAssert "Google: the same" "$rigRc $( rigN "$rigTmp/err" "GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET/GOOGLE_REFRESH_TOKEN not fully set in client-sou's own scope" ) $( rigLines "$rigTmp/calls" )" "1 1 0"
+rigRun --client-comms-jira-board-list --team-member client-sou
 rigAssert "Jira: the same, as its designed refusal" "$rigRc $( rigN "$rigTmp/err" 'JIRA_SITE' ) $( rigLines "$rigTmp/calls" )" "6 1 0"
 
 echo "-- 4. who a --client-* operation of these systems is for --"
@@ -238,10 +238,10 @@ for rigOp in --client-comms-email-check --client-comms-trello-whoami --client-co
 	rigRun "$rigOp" --team-member keeper-here
 	rigAssert "$rigOp runs only as a client-* member: a member of our own team is refused, and its own settings are not used" "$rigRc $( rigN "$rigTmp/err" "$rigOp: runs only as a client-* member, and keeper-here is not one" ) $( rigLines "$rigTmp/calls" )" "1 1 0"
 done
-rigPre=( MDAT_SPAWN_AGENT=client-mel MDAT_SPAWN_SESSION_ID=rig-session-client )
+rigPre=( MDAT_SPAWN_AGENT=client-sou MDAT_SPAWN_SESSION_ID=rig-session-client )
 for rigOp in --client-comms-email-check --client-comms-trello-whoami --client-comms-google-whoami ; do
-	rigRun "$rigOp" --team-member client-ndm
-	rigAssert "$rigOp from a session of another client is refused: a --client-* operation is the named client's own session's alone" "$rigRc $( rigN "$rigTmp/err" "this session acts as client-mel, and a --client-* operation in the name of client-ndm is for client-ndm's own session only -- nothing was done: ask the session's magic-coordinator, which can run it as client-ndm" ) $( rigLines "$rigTmp/calls" )" "1 1 0"
+	rigRun "$rigOp" --team-member client-nrt
+	rigAssert "$rigOp from a session of another client is refused: a --client-* operation is the named client's own session's alone" "$rigRc $( rigN "$rigTmp/err" "this session acts as client-sou, and a --client-* operation in the name of client-nrt is for client-nrt's own session only -- nothing was done: ask the session's magic-coordinator, which can run it as client-nrt" ) $( rigLines "$rigTmp/calls" )" "1 1 0"
 done
 rigPre=()
 for rigOp in --client-comms-email-bogus --client-comms-trello-bogus --client-comms-google-bogus ; do
@@ -264,32 +264,32 @@ rigRun --jira-board-list --team-member keeper-none
 rigAssert "and in Jira a member of ours holding none of its own reaches this workspace's magic-team set" "$rigRc $( rigCalls ) $( rigN "$rigTmp/err" 'on our own organisation' )" "0 http jira-team.here.invalid us@team.here.invalid 0"
 
 echo "-- 6. magic-coordinator reaches the client side through --client-operation-run; a --magic-comms-* operation given a client is our own side --"
-rigRun --client-operation-run magic-coordinator --client-comms-email-mark-seen client-ndm 41
-rigAssert "its mark of a message as client-ndm, through its own operation, is in the mailbox the client holds" "$rigRc $( LC_ALL=C awk '{ print $1, $2, $3, $4, $5 ; }' "$rigTmp/calls" )" "0 imap imap-ndm.invalid us@ndm.invalid UID STORE"
-rigRun --email-mark-seen --team-member client-ndm 41
-rigAssert "the mark of a message given a client is our own side, where a client holds no mail settings: the one line, naming --client-comms-email-mark-seen, and no call" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" "⛔ ERROR: DistroAgentsTools --email-mark-seen: client-ndm has no mail settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --client-comms-email-mark-seen." )" "1 0 1"
+rigRun --client-operation-run magic-coordinator --client-comms-email-mark-seen client-nrt 41
+rigAssert "its mark of a message as client-nrt, through its own operation, is in the mailbox the client holds" "$rigRc $( LC_ALL=C awk '{ print $1, $2, $3, $4, $5 ; }' "$rigTmp/calls" )" "0 imap imap-nrt.invalid us@nrt.invalid UID STORE"
+rigRun --email-mark-seen --team-member client-nrt 41
+rigAssert "the mark of a message given a client is our own side, where a client holds no mail settings: the one line, naming --client-comms-email-mark-seen, and no call" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" "⛔ ERROR: DistroAgentsTools --email-mark-seen: client-nrt has no mail settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --client-comms-email-mark-seen." )" "1 0 1"
 rigRun --email-mark-seen --team-member keeper-here 41
 rigAssert "control: as a member of our own team it is that member's mailbox" "$rigRc $( LC_ALL=C awk '{ print $1, $2, $3 ; }' "$rigTmp/calls" )" "0 imap imap-keeper.here.invalid us@keeper.here.invalid"
-rigRun --client-operation-run magic-coordinator --client-comms-trello-post-comment client-ndm 5f0000000000000000000c01 'Rig comment.'
-rigAssert "its Trello comment as client-ndm, through its own operation, is under the account the client holds" "$rigRc $( rigCalls )" "0 trello cards/5f0000000000000000000c01/actions/comments rig-trello-key-NDM"
-rigRun --trello-post-comment --team-member client-ndm 5f0000000000000000000c01 'Rig comment.'
-rigAssert "the coordinator's comment given a client is our own side, where a client holds no Trello settings: the one line, naming --client-operation-run, and no call" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" "⛔ ERROR: DistroAgentsTools --trello-post-comment: client-ndm has no Trello settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --client-operation-run magic-coordinator --client-comms-trello-post-comment client-ndm." )" "1 0 1"
+rigRun --client-operation-run magic-coordinator --client-comms-trello-post-comment client-nrt 5f0000000000000000000c01 'Rig comment.'
+rigAssert "its Trello comment as client-nrt, through its own operation, is under the account the client holds" "$rigRc $( rigCalls )" "0 trello cards/5f0000000000000000000c01/actions/comments rig-trello-key-NRT"
+rigRun --trello-post-comment --team-member client-nrt 5f0000000000000000000c01 'Rig comment.'
+rigAssert "the coordinator's comment given a client is our own side, where a client holds no Trello settings: the one line, naming --client-operation-run, and no call" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" "⛔ ERROR: DistroAgentsTools --trello-post-comment: client-nrt has no Trello settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --client-operation-run magic-coordinator --client-comms-trello-post-comment client-nrt." )" "1 0 1"
 rigRun --trello-post-comment --team-member keeper-here 5f0000000000000000000c01 'Rig comment.'
 rigAssert "control: as a member of our own team it is posted under that member's own account, as before" "$rigRc $( rigCalls )" "0 trello cards/5f0000000000000000000c01/actions/comments rig-trello-key-KHERE"
 
 echo "-- 7. a client's own sweep reads what the client holds, and a scan with no marker reads none of it --"
-rigRun --intern-op-client-sweep-input-scan client-ndm
-rigAssert "the client's own sweep reads the mailbox and the Trello account the client holds" "$( rigCalls )" "imap-sweep imap-ndm.invalid us@ndm.invalid; trello members/me rig-trello-key-NDM; trello members/me/notifications rig-trello-key-NDM"
+rigRun --intern-op-client-sweep-input-scan client-nrt
+rigAssert "the client's own sweep reads the mailbox and the Trello account the client holds" "$( rigCalls )" "imap-sweep imap-nrt.invalid us@nrt.invalid; trello members/me rig-trello-key-NRT; trello members/me/notifications rig-trello-key-NRT"
 rigAssert "and nothing of our own team or of the other workspace" "$( rigOurs ) $( rigElsewhere )" "0 0"
-rigRun --intern-op-session-context-scan client-ndm --all-types --do-email --do-trello
-rigAssert "a scan of a client with no marker is our own side: no call, and each of the two sources says in the one line that the client holds none here, and names its own sweep" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/out" "no scan was made -- client-ndm has no mail settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --intern-op-client-sweep-input-scan." ) $( rigN "$rigTmp/out" "no scan was made -- client-ndm has no Trello settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --intern-op-client-sweep-input-scan." )" "0 0 1 1"
+rigRun --intern-op-session-context-scan client-nrt --all-types --do-email --do-trello
+rigAssert "a scan of a client with no marker is our own side: no call, and each of the two sources says in the one line that the client holds none here, and names its own sweep" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/out" "no scan was made -- client-nrt has no mail settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --intern-op-client-sweep-input-scan." ) $( rigN "$rigTmp/out" "no scan was made -- client-nrt has no Trello settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --intern-op-client-sweep-input-scan." )" "0 0 1 1"
 rigRun --intern-op-session-context-scan keeper-here --all-types --do-email --do-trello
 rigAssert "control: the same scan of a member of our own team reads that member's own" "$( rigCalls )" "imap-sweep imap-keeper.here.invalid us@keeper.here.invalid; trello members/me rig-trello-key-KHERE; trello members/me/notifications rig-trello-key-KHERE"
 rigRun --intern-op-session-context-scan keeper-none --all-types --do-email --do-trello
 rigAssert "control: and of a member of ours that holds none says its own scope is not set, as before" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/out" "EMAIL_IMAP_HOST/EMAIL_USER/EMAIL_APP_PASSWORD are not all set in this member's own scope" ) $( rigN "$rigTmp/out" "TRELLO_KEY/TRELLO_TOKEN are not both set in this member's own scope" )" "0 0 1 1"
 
 echo "-- 8. help --"
-rigRun --member-help --team-member client-ndm
+rigRun --member-help --team-member client-nrt
 rigAssert "a client is offered the client operations of mail, Trello and Google, and the presence and socket ones of Slack" "$rigRc $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-email-' ) $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-trello-' ) $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-google-' ) $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-slack-presence-' ) $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-slack-socket-' )" "0 4 4 10 3 3"
 rigRun --member-help --team-member keeper-here
 rigAssert "control: a member that is no client is offered none of them" "$rigRc $( rigN "$rigTmp/out" 'DistroAgentsTools.fn.sh --client-comms-' )" "0 0"
