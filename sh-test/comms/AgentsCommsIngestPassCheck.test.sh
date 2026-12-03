@@ -15,6 +15,8 @@
 ##   6. a channel folder whose state names no recipe is skipped
 ##   7. a sweep whose ingest is a stand-in client printing its per-call protocol lines and one WARNING line on stderr: the reader's
 ##      log (the sweep's stderr) holds the WARNING line and none of the protocol lines. Red where the ingest's stderr is passed whole.
+##   8. the kept list survives a pass whose store moved nothing, and is rebuilt when the store's shape moved: red where its own
+##      freshness test answers about a file written inside the store it reads.
 ## Offline: a Slack-shaped fake curl first on PATH, which records every API method it answers.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -37,6 +39,7 @@ printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigWs/.local/.agents/keeper-r
 
 ## THE SUBJECT HAS TO BE THERE. A check whose include is absent would report rows about nothing: an empty store, a pointer never written
 ## and a pass that never ran all look alike from here.
+type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$rigOrigin/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngestPass.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the ingest pass is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 
@@ -98,6 +101,8 @@ rigPointer(){ LC_ALL=C cat "$rigStore/$1/.ingest.txt" 2> /dev/null ; }
 rigList(){ LC_ALL=C cat "$rigState/sources.txt" 2> /dev/null ; }
 ## A SOURCE PULLED SINCE ITS INGEST: its state file newer than its pointer, and its pointer long past its own TTL.
 rigPulled(){ touch -t 202601010000 "$rigStore/$1/.ingest.txt" ; sleep 1 ; touch "$rigStore/$1/.state.txt" ; }
+## THE MOMENT THE LIST WAS WRITTEN, in whole seconds: a rebuild moves it, and a pass that keeps the list leaves it alone.
+rigListAge(){ local rigAgeValue="" ; AgentsToolsFileMtimeInto rigAgeValue "$rigState/sources.txt" || : ; printf '%s' "$rigAgeValue" ; }
 
 ## ONE PASS of the ingest, through the include it lives in, in a subshell of this shell so nothing of it outlives the rig.
 rigIngestPass(){ ## the budget
@@ -186,6 +191,18 @@ rigPulled slack-CRIGONE001
 		AgentsCommsSweepPass 1' _ "$rigInclude" ) > "$rigScn/sweep.out" 2> "$rigScn/sweep.log"
 rigAssert "the log holds the client's WARNING line" "$( LC_ALL=C awk '$0 == "WARNING: a rig line of the client" { warningCount++ ; } END { print warningCount + 0 ; }' "$rigScn/sweep.log" )" 1
 rigAssert "and none of its protocol lines" "$( LC_ALL=C awk '/^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=|RESPONSE_BODY=)/ { protocolCount++ ; } END { print protocolCount + 0 ; }' "$rigScn/sweep.log" )" 0
+
+echo "-- 8. the kept list is rebuilt when the store's shape moved, and not on a pass that changed nothing --"
+rigIngestPass 0
+rigAssert "the pass ran" "$?" 0
+rigAgeOne="$( rigListAge )"
+sleep 1
+rigIngestPass 0
+rigAssert "a pass over a store nothing moved wrote no list" "$( [ -n "$rigAgeOne" ] && [ "$( rigListAge )" = "$rigAgeOne" ] && printf kept || printf rewritten )" kept
+rigSource slack-CRIGFOUR01 CRIGFOUR01 false
+sleep 1
+rigIngestPass 0
+rigAssert "a source added since is in the list, so it was rebuilt" "$( rigList | LC_ALL=C awk -F'\t' '$2 == "CRIGFOUR01" { n++ ; } END { print n + 0 ; }' )" 1
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

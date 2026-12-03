@@ -423,7 +423,8 @@ rigDecWaited(){ ## reply text, output name, op, arguments...
 ## A decision made with the human-owner, a party that decides every item, lands at once: he and the time are its provenance.
 rigLanded="task-20261008T1650Z-rig-decision-landed"
 printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig decision landed\n' > "$rigBoard/running/$rigLanded.md"
-rigDecOp dland1 --record-decision --team-member "$rigMember" "$rigLanded" --kind resolved --text "The rig lands this at once." --with human-owner
+rigDecOp dland1 --record-decision --team-member "$rigMember" "$rigLanded" --kind resolved --text "The rig lands this at once." --with human-owner \
+	--rewrite-from "# Rig decision landed" --rewrite-to "# Rig decision landed at once"
 rigAssert "with the human-owner: it lands at once, naming him and the time, and nothing is asked" "$rigRc:$( head -1 "$rigTmp/dland1" | cut -d' ' -f1 ):$( rigAskedId dland1 ):$( rigSection "$rigBoard/running/$rigLanded.md" | LC_ALL=C grep -c -F 'resolved: The rig lands this at once. (with human-owner at ' )" "0:DECISION-RECORDED::1"
 ## The readback path, which an ask the tooling sends again takes (MDAT_DECISIONS_ASK_FIRST), as a party that may not decide does.
 export MDAT_DECISIONS_ASK_FIRST=1
@@ -510,14 +511,16 @@ rigMemberParty="task-20261008T2100Z-rig-member-party"
 printf -- '---\ntype: task\nowner: magic-tester\nreview-by: magic-coordinator\n---\n\n# Rig member party\n' > "$rigBoard/running/$rigMemberParty.md"
 rigAnswerAccount="UCOORD0001"
 ## A party of the item decides it: the line lands at once, that party and the time its provenance, and nothing is asked.
-rigDecOp mparty1 --record-decision --team-member "$rigMember" "$rigMemberParty" --kind resolved --text "The rig member party decides this." --with magic-coordinator
+rigDecOp mparty1 --record-decision --team-member "$rigMember" "$rigMemberParty" --kind resolved --text "The rig member party decides this." --with magic-coordinator \
+	--rewrite-from "# Rig member party" --rewrite-to "# Rig member party decided"
 rigAssert "a member party of the item: exactly one line lands at once, and nothing is asked" "$rigRc:$( rigAskedId mparty1 ):$( rigPartyLines "$rigMemberParty" )" "0::1"
 rigAssert "that line names the member and the time it was made with" "$( rigSection "$rigBoard/running/$rigMemberParty.md" | LC_ALL=C grep -c -F '(with magic-coordinator at ' )" 1
 rigContactDecided="task-20261008T2200Z-rig-contact-decided"
 printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig contact decided\n' > "$rigBoard/running/$rigContactDecided.md"
 ## A contact asked here is never posted to, so its row waits seconds rather than minutes for the ask that never comes.
 rigAnswerAccount="URIGADMIN1" ; rigAnswerWait=8
-rigDecOp cparty1 --record-decision --team-member "$rigMember" "$rigContactDecided" --kind clarification --text "The rig contact decides this." --with contact:rig-admin
+rigDecOp cparty1 --record-decision --team-member "$rigMember" "$rigContactDecided" --kind clarification --text "The rig contact decides this." --with contact:rig-admin \
+	--rewrite-from "# Rig contact decided" --rewrite-to "# Rig contact decided this"
 rigAssert "a contact whose tier decides the item: exactly one line lands at once, and nothing is asked" "$rigRc:$( rigAskedId cparty1 ):$( rigPartyLines "$rigContactDecided" )" "0::1"
 rigAssert "that line names the contact and the time it was made with" "$( rigSection "$rigBoard/running/$rigContactDecided.md" | LC_ALL=C grep -c -F '(with contact:rig-admin at ' )" 1
 rigContactScope="task-20261008T2201Z-rig-contact-scope"
@@ -525,7 +528,8 @@ printf -- '---\ntype: task\nowner: magic-tester\nprojects: rig-other, rig-proj\n
 rigContactElsewhere="task-20261008T2202Z-rig-contact-elsewhere"
 printf -- '---\ntype: task\nowner: magic-tester\nprojects: rig-other\n---\n\n# Rig contact elsewhere\n' > "$rigBoard/running/$rigContactElsewhere.md"
 rigAnswerAccount="URIGPROJA"
-rigDecOp cscope1 --record-decision --team-member "$rigMember" "$rigContactScope" --kind resolved --text "The rig project admin decides this." --with contact:rig-projadmin
+rigDecOp cscope1 --record-decision --team-member "$rigMember" "$rigContactScope" --kind resolved --text "The rig project admin decides this." --with contact:rig-projadmin \
+	--rewrite-from "# Rig contact scope" --rewrite-to "# Rig contact scope decided"
 rigAssert "a contact holding the item's project decides it there at once, with nothing asked or going up" "$rigRc:$( rigAskedId cscope1 ):$( rigSection "$rigBoard/running/$rigContactScope.md" | LC_ALL=C grep -c -F '(with contact:rig-projadmin at ' )" "0::1"
 ## Asked on the client's side, whose thread the rig serves only once it is answered: the contact answers, and another member's read takes it.
 rigDecOp celsewhere1 --record-decision --team-member "$rigMember" "$rigContactElsewhere" --kind resolved --text "The rig project admin decides this too." --with contact:rig-projadmin

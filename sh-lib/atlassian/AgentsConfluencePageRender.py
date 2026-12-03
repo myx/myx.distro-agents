@@ -238,11 +238,15 @@ def reportHandEdit(renderText, liveText):
     the count of blocks that differ either way: a write loses the first and adds the second."""
     renderForm = html.unescape(emptyParagraphShape.sub("<p></p>", addedAtSave.sub("", renderText))).rstrip()
     liveForm = html.unescape(emptyParagraphShape.sub("<p></p>", addedAtSave.sub("", liveText))).rstrip()
-    ## The line R5 reads, parsed as R5 parses it: the last block of the body as it stands, its markup
-    ## taken off and its fields split on commas, which is the write path's own composed line when that
-    ## line is there.
+    ## The line R5 reads, parsed as R5 parses it: the last item of the change log as it stands, its
+    ## markup taken off and its fields split on commas, which is the write path's own composed line
+    ## when that line is there. A page that carries the composed `<p>v<n></p>` is read from it. One
+    ## that carries the list instead is read from its last `<li>`: the list is one block, and its
+    ## first item is not its last line.
     liveBlocks = blockForms(liveForm)
-    lastLine = " ".join(html.unescape(re.sub(r"<[^>]+>", "", liveBlocks[-1] if liveBlocks else "")).split())
+    lastBlock = liveBlocks[-1] if liveBlocks else ""
+    lastItem = re.findall(r"<li>(.*?)</li>", lastBlock, re.S)
+    lastLine = " ".join(html.unescape(re.sub(r"<[^>]+>", "", lastItem[-1] if lastItem else lastBlock)).split())
     logVersions = [one.strip().lstrip("v") for one in lastLine.split(",")
                    if re.match(r"^v?\d+(\.\d+)*$", one.strip())]
     namedVersion = liveVersion if liveVersion in logVersions else (logVersions[0] if logVersions else "")

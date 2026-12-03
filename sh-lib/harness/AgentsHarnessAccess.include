@@ -401,6 +401,25 @@ AgentsHarnessReadGate(){ ## tool, path
 		0) return 0 ;;
 		1) return 1 ;;
 	esac
+	## A RUN READS THE OUTPUT OF A RUN ITS OWN MEMBER STARTED, so a review checks the handback against the work itself: read only, the output folder only.
+	if [ -n "${MDAT_SPAWN_AGENT:-}" ] && [ -n "${MMDAPP:-}" ] ; then
+		local readGateRun="${harnessResolvedPath:-$2}" readGateRecord="" readGateStore=""
+		type AgentsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
+		AgentsSpawnedStoreDirInto readGateStore "$MMDAPP" || readGateStore=""
+		case "$readGateRun" in
+			"${readGateStore:-/nonexistent}/"*)
+				readGateRun="${readGateRun#"$readGateStore/"}"
+				case "${readGateRun#*/}" in
+					output|output/*)
+						type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+						type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+						AgentsSessionRunRecordInto readGateRecord "${readGateRun%%/*}" \
+							&& [ "$( AgentsToolsFrontmatterKey "$readGateRecord" parent-member )" = "$MDAT_SPAWN_AGENT" ] && return 0
+					;;
+				esac
+			;;
+		esac
+	fi
 	## The roots beside the path, as the cwd refusal lists them (AgentsHarnessRootsNear), so the refusal says what works.
 	readGateRoots="$harnessRoots" ; [ -z "$harnessGateIndexed" ] || readGateRoots="$harnessRuntimeRoots"
 	readGateRoots="$( AgentsHarnessRootsNear "$readGateRoots" "$2" )"

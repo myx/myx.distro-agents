@@ -386,6 +386,19 @@ rigCaller=( CLAUDE_CODE_SESSION_ID="$rigRootHarnessSession" )
 rigOut="$( rigSpawn keeper-myx --session-name-or-comment "a root harness start" )"
 rigAssert "a start the root harness made names it from its own record, never from a CheckList file name" \
 	"$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' ):$( rigStarter )" "1:magic-coordinator, root-harness"
+## S6.20: the person the root harness serves, at the console it was started from. Its record keeps it, the
+## start line says it, and the run it makes carries it on so its own posts say it too.
+rigAssert "the root harness's record names the person it serves" \
+	"$( LC_ALL=C sed -n 's/^for-member: user-//p' "$rigWs/.local/agents/spawned/$rigRootHarnessSession/$rigRootHarnessSession.spawn.md" )" "$( id -un )"
+rigAssert "and the start it makes says who it acted for, after its own routine" \
+	"$( rigStarter )" "magic-coordinator, root-harness, user-$( id -un )"
+rigAssert "and the run it made carries that person on, so a post of its own says it too" \
+	"$( rigNewest for-member )" "user-$( id -un )"
+## The control: a start whose record names no person makes none up, and its run carries none.
+rigCaller=( MDAT_SPAWN_AGENT=magic-coordinator )
+rigOut="$( rigSpawn keeper-myx )"
+rigAssert "the control: a start that serves nobody records no person, and says none" \
+	"$( rigNewest for-member ):$( rigStarter )" ":"
 rigCaller=()
 
 echo "-- a helper a native session brings in with the Agent tool hands back to the member that call was made as --"

@@ -73,6 +73,14 @@ rigAssert "a start that failed leaves a hold for its key" "$( [ -e "$rigWs/.loca
 : > "$rigTmp/calls"
 rigStart hold-key --routine magic-team.work-duty.routine.md hold-member
 rigAssert "and a pass minutes later starts that key no more" "$( rigCalls 'hold-member' )" "0"
+## A SWEEP THAT REMOVED THE HOLD LEFT THE COUNT, so the key's next start meets a count and no hold (AgentsToolsScheduleStaleHoldsSweep).
+rm -f "$rigWs/.local/agents/schedule/starting/"*
+printf '2\n' > "$rigWs/.local/agents/schedule/starting/swept-key.fails"
+: > "$rigTmp/calls"
+printf '%s\n' 'SESSION_ID=swept-one' > "$rigTmp/answer" ; printf '0\n' > "$rigTmp/rc"
+rigStart swept-key --routine magic-team.work-duty.routine.md swept-member
+rigAssert "a start that succeeded is made, and clears the count its sweep left behind" \
+	"$( rigCalls 'swept-member' ):$( [ -e "$rigWs/.local/agents/schedule/starting/swept-key.fails" ] && printf kept || printf gone ):$( AgentsToolsScheduleStartHeld swept-key && printf held || printf free )" "1:gone:free"
 
 echo "-- 2. a refused join starts a fresh session, in the same attempt --"
 : > "$rigTmp/calls"

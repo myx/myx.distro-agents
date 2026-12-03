@@ -32,7 +32,7 @@ AgentsCommsIngestPassDir(){
 AgentsCommsIngestPassSources(){ ## the list path, the store folder
 	local srcPath="$1" srcStore="$2" srcState srcLine srcTarget srcMember srcBot srcRows="" srcTemp
 	if [ -f "$srcPath" ] && [ ! "$srcStore" -nt "$srcPath" ] ; then
-		[ -n "$( find "$srcPath" -mmin -60 2> /dev/null )" ] || return 0
+		[ -z "$( find "$srcPath" -mmin -60 2> /dev/null )" ] || return 0
 	fi
 	for srcState in "$srcStore"/*/.state.txt ; do
 		[ -f "$srcState" ] || continue

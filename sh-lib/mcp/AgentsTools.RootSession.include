@@ -99,7 +99,7 @@ AgentsToolsRootSessionFacts(){ ## id, token (empty: omit it)
 ## client's own, carried by this server, so the record names the server as its process: alive while the server lives. Written at a
 ## mint and at an adopt, one rename. Quiet, and never a reason for the call to fail.
 AgentsToolsRootSessionRecord(){ ## id, server pid, member
-	local recordStart recordMember="${3:-magic-coordinator}" recordStore=""
+	local recordStart recordMember="${3:-magic-coordinator}" recordStore="" recordFor=""
 	## THE SESSION'S OWN SANDBOX, as a spawn has one (AgentsTools.InternOpAgentSpawnProxy.include): input/ and output/ in the session's
 	## folder of the spawned store, beside this record. A request serving the session names it its sandbox (AgentsTools.InternMcpRequest.include).
 	type AgentsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 0
@@ -109,10 +109,17 @@ AgentsToolsRootSessionRecord(){ ## id, server pid, member
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 	recordStart="$( AgentsToolsRunProcessStart "$2" )" || recordStart=""
 	[ -n "$recordStart" ] || return 0
+	## THE PERSON THIS SESSION SERVES (S6.20): the one at the console it was started from, so every post of its chain
+	## says who it acted for. Written only where the account resolves: a name is never made up.
+	type AgentsToolsConsoleAccount > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+	recordFor="$( AgentsToolsConsoleAccount )" || recordFor=""
+	[ -z "$recordFor" ] || recordFor="user-$recordFor"
 	{
 		printf -- '---\nsession-id: %s\nspawn-id: %s\nstart-context: root-harness\ntracking-name: %s\n' "$1" "$1" "$1"
 		printf 'host: %s\nworkspace: %s\nowner: %s\nstatus: spawn-started\n' "$( hostname -s 2> /dev/null || printf unknown )" "${MMDAPP##*/}" "$recordMember"
-		printf 'started-at: %s\ndescription: Root harness session\nrun-process: %s %s\n---\n' "$( date '+%Y-%m-%d %H:%M %z' )" "$2" "$recordStart"
+		printf 'started-at: %s\ndescription: Root harness session\nrun-process: %s %s\n' "$( date '+%Y-%m-%d %H:%M %z' )" "$2" "$recordStart"
+		[ -z "$recordFor" ] || printf 'for-member: %s\n' "$recordFor"
+		printf -- '---\n'
 	} | AgentsSpawnRecordWrite "$1" || :
 	return 0
 }

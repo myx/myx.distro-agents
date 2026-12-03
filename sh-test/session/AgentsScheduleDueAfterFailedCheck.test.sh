@@ -12,9 +12,10 @@
 ##   5. AND A RUN STILL OPEN IS NO COMPLETION either: it counts as having started, and its successor still waits.
 ## The run history is the real reader over spawn records this rig writes; the routine's own frontmatter, the clock and the day name are
 ## stand-ins, so a stated day and hour decide the round instead of today's date.
-## RED RECIPE, measured on a copy under this check's own scratch on 2026-11-06. The copy keeps the layout `<copy>/myx/myx.distro-agents`,
-## because the include loads its readers through `MDLT_ORIGIN`, and it is named with RIG_PACKAGE:
-##   the `started` branch's guard at :62 deleted, so a failed start counts as a run — row 1 fails, and only row 1.
+## RED RECIPE, measured on copies under this check's own scratch: a copy keeps the layout `<copy>/myx/myx.distro-agents`, because the
+## include loads its readers through `MDLT_ORIGIN`, and it is named with RIG_PACKAGE:
+##   the `started` branch's guard at :68, deleted, so a failed start counts as a run — row 1 fails, and only row 1: 1 of 7, 2026-12-03.
+##   the control, the `completed` branch's guard at :62, deleted: no row fails, 7 of 7 pass, 2026-12-03, so :62 is no recipe for these rows.
 ## Offline: the include this check loads, a rig of its own, and no spawner, git or network.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"

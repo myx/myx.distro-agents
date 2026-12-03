@@ -157,6 +157,21 @@ rigAssert "arm 3: a page differing only by local-id and a save pin is clean" "$r
 rigAssert "arm 3: the clean direction reports no hand edit" \
 	"$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'HAND EDIT' || : )" "0"
 
+## 3b. THE CHANGE LOG'S LAST LINE IS ITS LAST ITEM, NOT THE LIST'S FIRST. A page whose log is one
+## `<ul>` is one block, and reading that block alone names the first item's version. Both shapes are
+## put through, because the composed line and the list are both bodies a live page holds.
+echo "-- the change log's last line --"
+rigLogCase(){ ## label, body, version the last line names
+	rigLive="$2"
+	rigRenderRun --source "$rigSource#The section that is rendered" --page-id 5000000001
+	rigAssert "$1" \
+		"$( printf '%s\n' "$rigErr" | LC_ALL=C sed -n 's/.*change log: last line names v\([0-9][0-9.]*\),.*/\1/p' )" "$3"
+}
+rigLogCase "arm 3b: a list log names its last item's version" \
+	"<p>Intro</p><ul><li>v36, a change</li><li>v30, an older change</li><li>v22, the oldest change</li></ul><p>v22</p>" "22"
+rigLogCase "arm 3b: a list log with no composed line names its last item too" \
+	"<p>Intro</p><ul><li>v36, a change</li><li>v22, the oldest change</li></ul>" "22"
+
 
 ## 4. A SUBJECT IT CANNOT REACH FAILS LOUDLY AND PRINTS NO BODY.
 rigRenderRun --source "$rigSource#A heading the source does not hold"

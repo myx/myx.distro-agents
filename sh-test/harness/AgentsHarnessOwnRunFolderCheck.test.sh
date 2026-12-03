@@ -135,6 +135,20 @@ rigAssert "the refusal id and the ask that widens the roots are kept"       "$( 
 rigAssert "Grep and Glob outside the roots say it too"                      "$( rigGrep "$rigWs" "$rigWs/OUT" ):$( rigHas "$rigTmp/out" 'The folders this run holds as roots: ' ):$( rigGlob "$rigWs" "$rigWs/OUT" ):$( rigHas "$rigTmp/out" 'The folders this run holds as roots: ' )" refused:yes:refused:yes
 rigAssert "the whole spawned store is not a root"                           "$( rigGlob "$rigWs" "$rigWs/.local/agents/spawned" )" refused
 
+echo "-- a run reads the output of a run its own member started, and nothing else of it --"
+. "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigStarted="cccccccc-1111-4222-8333-dddddddddddd"
+rigForeign="eeeeeeee-1111-4222-8333-ffffffffffff"
+mkdir -p "$rigWs/.local/agents/spawned/$rigStarted/output/magic-devops" "$rigWs/.local/agents/spawned/$rigForeign/output/magic-devops"
+printf -- '---\nspawn-id: %s\nsession-id: %s\nparent-member: magic-tester\n---\n' "$rigStarted" "$rigStarted" | rigOwnerWs="$rigWs" rigOwnerSpawnPut "$rigStarted" || rigRefuse "the record of the started run could not be written"
+printf -- '---\nspawn-id: %s\nsession-id: %s\nparent-member: magic-architect\n---\n' "$rigForeign" "$rigForeign" | rigOwnerWs="$rigWs" rigOwnerSpawnPut "$rigForeign" || rigRefuse "the record of the foreign run could not be written"
+printf 'rig-seed reported\n' > "$rigWs/.local/agents/spawned/$rigStarted/output/magic-devops/CHECK.md"
+printf 'rig-seed foreign\n' > "$rigWs/.local/agents/spawned/$rigForeign/output/magic-devops/CHECK.md"
+rigAssert "Read, Glob and Grep of the started run's output pass"            "$( rigRead "$rigWs" "$rigWs/.local/agents/spawned/$rigStarted/output/magic-devops/CHECK.md" ):$( rigGlob "$rigWs" "$rigWs/.local/agents/spawned/$rigStarted/output" ):$( rigGrep "$rigWs" "$rigWs/.local/agents/spawned/$rigStarted/output" )" passed:passed:passed
+rigAssert "its record, outside its output, is refused"                      "$( rigRead "$rigWs" "$rigWs/.local/agents/spawned/$rigStarted/$rigStarted.spawn.md" )" refused
+rigAssert "the output of a run another member started is refused"           "$( rigRead "$rigWs" "$rigWs/.local/agents/spawned/$rigForeign/output/magic-devops/CHECK.md" )" refused
+rigAssert "the started run's output is not writable"                        "$( rigWrite "$rigWs" "$rigWs/.local/agents/spawned/$rigStarted/output/magic-devops/new.txt" ):$( [ -e "$rigWs/.local/agents/spawned/$rigStarted/output/magic-devops/new.txt" ] && printf yes || printf no )" refused:no
+
 echo "-- the write gate is the one it was --"
 rigAssert "a Write outside the write roots is refused"                      "$( rigWrite "$rigWs" "$rigWs/OUT/new.txt" )" refused
 rigAssert "it names the write-root set and writes nothing"                  "$( rigHas "$rigTmp/out" 'ERROR: path not in the allowed write-root set' ):$( [ -e "$rigWs/OUT/new.txt" ] && printf yes || printf no )" yes:no

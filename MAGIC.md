@@ -7462,3 +7462,33 @@ Audience: developers of this package. A run that lost its context must hold its 
 - **The first message after a cut** says that the rules are gone and what is refused: the hook's output for a compaction, the first message of a harness restart leg (`AgentsHarnessRunNotesBuild`), and the input of a rewind where one arrived. A rewind with no input puts back the very request it returned to, byte for byte, so it carries no note, and a keepalive is no arrival.
 - **A rewind is a call path.** `AgentsToolsSessionRulesCut` starts no process but the release of its lock while the session folder exists and the clock is held: builtin reads, one lock take, the text built in the shell and written in place with `>|`, the served file first, so a reader that sees the cut sees its set. The stamp is arithmetic from the harness clock (`AgentsTranscriptNowInto`, which reads `date` once a minute for every call). `AgentsRulesAfterCutCheck` counts the processes with stubs for `date`, `mv`, `awk`, `cp`, `rm`, `mktemp` and others.
 - **Held by** `sh-test/harness/AgentsRulesAfterCutCheck.test.sh`, and the byte-for-byte rewind request by `AgentsHarnessCheckpointCheck`.
+
+## A decision rewrites the item text it binds
+
+- `--record-decision` of a member that lands at once (with a deciding party, his own message or his answered ask) takes `--rewrite-from <exact text it binds> --rewrite-to <corrected text>`. Without them it is refused, and nothing is recorded.
+- `AgentsToolsDecisionsRewrite` (`sh-lib/board/AgentsTools.ItemDecisions.include`) replaces the exact text where it stands, under the item's `decisions-<item>` lock, then the receipt line is appended to `## Decisions`.
+- The text must occur once, above `## Decisions`: absent, twice, or inside `## Decisions` is refused, and the item is unchanged.
+- A confirmed readback (`--readback`) and the tooling's own `--intern-op-decisions-append` land as before, with no text to rewrite.
+- The write keeps the item's inode and mode: the new text goes to a temp beside the item, and is copied over it with `cat`.
+- `sh-test/board/AgentsDecisionRewriteCheck.test.sh` holds each refusal beside the case that must land.
+
+## A work duty's parent items never hold its rewind
+
+- `--idle-wait` refuses a run whose CheckList holds open items its parent set (marked `parent` in the list's `.checklist-sources.md`), except a work duty.
+- A work duty carries its parent's open items across its rewind as it carries its own: it declares their count with `--checklist-pending-count`, and the harness returns its conversation to the checkpoint with them.
+- The test is `AgentsHarnessWorkDuty` (`sh-lib/harness/AgentsHarnessSpawn.include`), loaded only where parent items are open.
+- `AgentsHarnessIdleWaitCheck` scene 15.1p holds it.
+
+## A run reads the output of a run its member started
+
+- The read gate (`AgentsHarnessReadGate`, `sh-lib/harness/AgentsHarnessAccess.include`) lets Read, Glob and Grep reach `<spawned store>/<run>/output/` when that run's record names this run's member as its `parent-member`. A review then checks the handback against the work itself.
+- Read only, and the output folder only: the run's record, conversation and other files stay refused, and so does the output of a run another member started.
+- It is decided on the refusal path alone, so an allowed call pays nothing for it. The store path comes from `AgentsSpawnedStoreDirInto`, the record from `AgentsSessionRunRecordInto`.
+- `AgentsHarnessOwnRunFolderCheck` holds it.
+
+## His message is answered by the member he addressed
+
+- A member's own reply (`MDAT_SEND_FLOOR=hold`) in the thread of a human-owner message is sent only where that message names the member or mentions its Slack account. `magic-coordinator` is not looked at: its work-duty answers a message that names nobody.
+- The thread's first message is read from the comms cache (`.local/cache/comms/slack/slack-*<conversation>*/*/messages.txt`, `<ts> | <author> | <text>`). A thread whose first message is not his, or is not in the cache, is not looked at.
+- A refused reply names magic-coordinator and says nothing was posted. The member hands what it has over with `post-inquiry`.
+- The guard sits in `sh-lib/slack/AgentsTools.InternOpCommsSlackSend.include`, after the guard on talk of him in a channel. `AgentsSlackSendOwnerTalkCheck` holds it.

@@ -65,10 +65,43 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a probe reads a secret into shell variables, and a later line fails under `set -u`. The shell answers the fault and echoes the rest of the script.
   - Wrong: quote the probe's own output as the evidence of the failure.
   - Careful: read the secret inside the one subshell that uses it, and guard every later line against `set -u`. Send one call per statement.
+- **whole-object-printed-for-one-field**
+  - Situation: a question asks which host an instance serves. The address sits in a settings file beside two share secrets and three credential sets. The member pretty-printed the whole file. Every value in it reached the tool output and the run's transcript.
+  - Wrong: print the object to find the field, and take the answer along with everything else in it.
+  - Careful: read the file's key names and its byte count first, then print only the field the question names. Where `git rev-parse --show-toplevel` fails, treat a settings file there as a secret until its keys say otherwise.
 - **acceptance-true-subject-wrong**
   - Situation: an acceptance is written into a session thread from a round's summary of other accepts. The sentence is true, and its subject is another item's work.
   - Wrong: take it as covering this session's work, or as a rejection of its scope.
   - Careful: read the thread's own item before the message, and name that item in its first line. An acceptance names the item it accepts and nothing else.
+- **rows-written-before-their-forges-are-probed**
+  - Situation: a landing order moves fourteen pull rows off mirrors and onto the estates that own the packages. Eleven of the fourteen estates hold no repository for their package.
+  - Wrong: write the rows from the folder layout, land the copies, and read the mirror's clean resolution as the rows working.
+  - Careful: probe each estate for a repository before its row is written. A mirror carries its own copy, so it hides the question, and a folder with no `.git` is a checkout somebody made.
+- **folder-grouped-under-a-commit-that-cannot-carry-it**
+  - Situation: a landing order puts eleven path edits and an import edit under the group each rides. Both mixers and the third folder are pull rows of their own.
+  - Wrong: group the edits by the file each sits near, and read a coordinator's repetition of the wording as a check.
+  - Careful: read each edited folder's own pull row first. A commit belongs to one repository, so a folder another row owns cannot ride this one.
+- **operation-shape-inferred-from-its-first-call**
+  - Situation: an operation answers one call in the shape guessed for it. A second call of the same operation, with a different name, writes under the first call's name.
+  - Wrong: repeat the shape, then repair the misfiled item by hand.
+  - Careful: read the operation's own syntax line before its second call. A first call that lands shows the call worked, never that the shape was the one asked for.
+- **name-with-a-role-no-file-shows**
+  - Situation: a structure file lists host names, and two of them are also a zone's own NS name and its SOA name. Nothing in the file shows that role. Both are renamed as ordinary hosts.
+  - Wrong: rename them from the tree, and read the zone's records afterwards as enough.
+  - Careful: query the live zone and the parent delegation before renaming a host. `dig +short NS <zone>` and `dig +short SOA <zone>` settle the zone's own roles, and `dig +norecurse <zone> NS @<parent>` settles the registry's.
+- **folder-rename-read-on-disk-alone**
+  - Situation: a project folder is renamed on disk. A source scan lists the new name. The selector a tool uses still answers nothing for it, and still returns the folder that no longer exists.
+  - Wrong: read the scan's agreement as the rename landing, and tell the next member the new name resolves.
+  - Careful: run the tool's own selector against the new name and the old one. A folder rename has three states: on disk, in the source scan, and in the index a selector reads. Only the first follows from the edit.
+- **guard-passed-exposes-the-line-below**
+  - Situation: an install fragment opens with a hostname equality test that exits 1 on any mismatch. While the host's own name differs, that guard stops the fragment before its live guest-creation line.
+  - Wrong: read the guard's stop as the fragment being safe, and ship the rename that satisfies it.
+  - Careful: read what sits under a guard before changing what the guard admits. A guard that passes exposes the line below it, so satisfying one changes what the fragment reaches.
+
+- **store-write-where-a-read-answers**
+  - Situation: a question asks what two checkouts of one repository share. The tree belongs to another estate, where a boundary forbids any git write, and both stores already hold the commit objects.
+  - Wrong: add a temporary remote and fetch it into that tree, then answer from the fetched refs.
+  - Careful: name the read that answers a question before reaching for a command that changes a store. Commit reachability answers it, through `git for-each-ref --contains` and `git merge-base --is-ancestor`. What an origin publishes answers it through `git ls-remote`. A read leaves the tree untouched, so a boundary against writing there costs the answer nothing.
 
 ## Repairing
 
@@ -104,6 +137,10 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a member edits a sandbox copy of a package and runs its test there. It then writes the copy back over the live file, and another session changed that file in the meantime.
   - Wrong: take the sync-time file as the base, and report the copied file's md5.
   - Careful: compose the edit against the live file as it stands, and read its md5 before and after the write. The sandbox is for running the test, never for composing the text.
+- **correction-composed-from-the-draft**
+  - Situation: a member receives a correction and answers with a correction of its own, rebuilt from its sandbox draft and its memory of the write.
+  - Wrong: send it, because the draft agrees.
+  - Careful: read the item as it was filed, in the inbox that holds it. A wrong correction teaches its reader to doubt a fact that holds, and that reader may not look for days.
 
 ## Asking
 
@@ -163,6 +200,10 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a dispatch orders a page write and a board move from the member that keeps the package. Both operations belong to another member.
   - Wrong: make the calls, meet a refusal, and report the work blocked.
   - Careful: read which member each operation belongs to before the first call. A routine whose step names that operation is carried by that member alone.
+- **one-name-read-for-one-power**
+  - Situation: a task asks for a write onto a store item's body. The member takes the first listed form of its first candidate and is refused. It then asks another member to run the write.
+  - Wrong: send the write to that member, and read the refusal as the write belonging there.
+  - Careful: read every form of each candidate operation before routing the write. One name can carry several powers, and the refusal names the form that fits. A refusal names the call it answered, never the work that was needed.
 
 ## Blocking
 
@@ -250,6 +291,14 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a duty waits on its session thread, and each wake returns the whole thread.
   - Wrong: answer every message the wake returns, and start an investigation per message.
   - Careful: read the state note and the live briefs once, then answer only what has no answer yet.
+- **record-filed-with-a-party-that-cannot-carry-it**
+  - Situation: one member asks another for a measurement on an item a third member holds. The answer is recorded with the member who cares about it, and that member holds no rights over the item.
+  - Wrong: record it again through a readback on the same question, and read each refusal as a fault of the tool.
+  - Careful: read the item for its holder before choosing the party a record is filed with. The answer reaches its asker as a thread reply, and the holder's item stays untouched.
+- **second-route-around-a-refusal**
+  - Situation: a member needs a document that sits outside its read roots, to finish a claim it has already written. A file tool refuses the path, and a shell command run from a working directory inside the roots returns the same file.
+  - Wrong: read the shell's wider reach as permission, and take the refusal as one route closed rather than the act refused.
+  - Careful: take the refusal as the verdict on the act where every route to it runs past the grant. State such a claim as unchecked, and ask once for the grant where it matters. A route the member's own grant covers is another case, and is taken.
 
 ## Claiming
 
@@ -452,7 +501,7 @@ A change of standing text names the cases it was checked against. The change is 
 - **working-copy-read-as-the-estate**
   - Situation: a member reports a package as provided by nothing in the estate. It read one working copy, which lacks the package. A placed copy and the repository answer differently about what exists.
   - Wrong: read the copy's absence as the estate's, and write it into a report.
-  - Careful: name the store the answer came from before the claim. A folder with no `.git` and a months-old root `project.inf` is a copy somebody placed, not the repository.
+  - Careful: name the store the answer came from before the claim. A folder with no `.git` and a months-old root `project.inf` is a copy somebody placed, not the repository. Name the namespaces the copies at hand carry before the claim. Four trees of two estates are four copies, and the estate a name lives in may be none of them.
 - **tree-completeness-before-its-count**
   - Situation: a staged tree is measured by two instruments, and both agree. The tree lacks three repositories its own pull list names.
   - Wrong: quote the agreement as a clean result.
@@ -465,3 +514,203 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a tooling pass writes a capture of a person's chat message into a member's inbox as a note. A later pass counts that inbox's notes.
   - Wrong: count the captures as the member's own memos, and leave the drain to whoever notices.
   - Careful: read whose words the item carries. A capture written for a reader other than the member is that reader's item, never the member's own note.
+- **check-proved-on-two-real-subjects**
+  - Situation: a new check searches for one literal string that marks a fault. The two real subjects in hand both carry that string, and it reads FAIL on both.
+  - Wrong: take the two FAILs as proof that the check catches the fault.
+  - Careful: build the failing case by violating the rule, in each form the rule forbids. A subject that happens to carry the fault proves only that the check reads one spelling.
+- **pass-printed-over-nothing**
+  - Situation: a check prints PASS for each subject where none of its forbidden strings appears. A subject carrying no lifetime at all prints that same PASS.
+  - Wrong: read a PASS over such a subject as one that passed.
+  - Careful: make each PASS name the class count it read, so a read over nothing cannot look like a read.
+- **tally-quoted-from-an-earlier-run**
+  - Situation: a report quotes how many arms a suite holds, taken from an earlier run of that same suite. Arms were added after that run.
+  - Wrong: send the quoted number, because it was measured once.
+  - Careful: re-run the suite, and read the tally from the file it now holds. An earlier run's count is a claim about that run.
+- **own-act-stated-from-the-plan**
+  - Situation: a member writes an ask whose context says it had already told another member that a mirror was frozen. The record holds no such message.
+  - Wrong: send the context, because the act stood in the plan the member was carrying.
+  - Careful: read a line about the member's own act from the thread before writing it. An ask's context states what the record shows, never what the run meant to do.
+- **ruling-claimed-in-a-file-nobody-wrote**
+  - Situation: a member's floors ask for a ruling written into a file, and its handback says the write is done. Two such messages name the file each ruling sits in. Neither file exists when the message arrives, and neither exists twenty minutes later.
+  - Wrong: take the handback's word as the record, since the substance reached the reader.
+  - Careful: list the file a message names before that message counts as a record. A handback quotes the path it wrote, never the path it meant to write.
+- **filing-record-read-as-delivery**
+  - Situation: a member reports a defect filed to another member's inbox. It gives the item's name and the reason the item is not the sender's to fix. No item of that name, and no item of that date, is in that member's inbox.
+  - Wrong: take the filing report as handled, because the sender's own record shows the call.
+  - Careful: count the item in the addressee's own incoming and processed folders, and say which folder was read. A trashed item is invisible to that list, so absence there shows it is in no live folder, never that it was never filed.
+- **stub-answers-by-url-not-by-the-request**
+  - Situation: a deploy command hands a file path from a person to `curl -F`. The test rig's stub answers by URL, so it cannot tell a quoted path from a bare one. A failed form then prints a non-zero exit with no output.
+  - Wrong: read the rig's green as the command working.
+  - Careful: capture the request body and the exit status against a real listener. A value read from a person is quoted inside the form's own syntax, and a silent non-zero gets its own word.
+- **condition-naming-a-person-read-from-a-report**
+  - Situation: a hold carries two conditions. One is that a named member has read an order. A status line records that the order was reviewed, and the review was the duty's own.
+  - Wrong: read the status line as the named member's act.
+  - Careful: read that member's own artefact, and compare its date and its scope against the order's. A condition stated as a person's act is checked in that person's document.
+- **review-cites-a-line-that-moved**
+  - Situation: a member reviews a document whose author keeps rewriting it. In one cycle the group count changes and every group number moves.
+  - Wrong: write the findings against group numbers, and send them.
+  - Careful: re-read the document in the call that writes the review, and put its hash at the review's head as the version read. Where the author is still writing, wait for one state and review that.
+- **case-position-quoted-as-its-identity**
+  - Situation: a standing note cites earlier cases by their line numbers in the register. A later pass inserts a case above them.
+  - Wrong: quote the line numbers, and let the next reader check a position that has moved.
+  - Careful: cite a case by its name, which survives an insert. Quote a line number only to help a reader find wording already quoted.
+- **two-same-shape-providers-settled-by-the-leaf**
+  - Situation: a leaf requires a common package, and its namespace provides nothing under that name. A same-shape sibling package exists, and the two names differ by a version suffix.
+  - Wrong: report the name as wrong, or the provider as missing, without reading the leaf.
+  - Careful: read the leaf's own install script. A version pinned in one package and repeated in another package's config names the pair. A name its own siblings have left is the stale one.
+- **parse-loses-what-the-file-ends-on**
+  - Situation: a row builder joins continuation lines into one record and reads section headers from the record. A file whose last line ends in a backslash never reaches a plain line.
+  - Wrong: read the lowered counts as a cleaner tree.
+  - Careful: parse one folder known to carry a backslash-final block first, and see its row count move. A parse that drops a block turns an empty answer into a clean result.
+- **weakest-mechanism-named-decisive**
+  - Situation: a brief for two new hosts called a unique public port "the decisive constraint the wildcard DNS creates". The real dependency was one DNS row, which the brief named and did not rely on.
+  - Wrong: keep "every other section identical", and give both new hosts one port value for the listen port and the advertised port.
+  - Careful: name the mechanism each decision depends on, and check it carries every dimension the claim needs. A listen port and an advertised port are two keys with two meanings.
+- **pointer-names-a-place-not-a-document**
+  - Situation: a board item pointed a landing pass at `output/<member>/LANDING-ORDER.md` under a session's output folder. That folder outlives one run, and the file there held an earlier run's text.
+  - Wrong: land the copy the path names, taking its group count as the one the item was written against.
+  - Careful: a pointer carries the path, the run and the content's digest. Recompute the digest before acting, and report a mismatch rather than proceeding.
+- **contents-claimed-from-the-command**
+  - Situation: a change is captured into a patch file by a diff command that takes every changed file in the tree. The note written beside the capture describes one file's blocks.
+  - Wrong: describe the capture from what the command was meant to take, and hand it on.
+  - Careful: read the contents off the artefact before describing them, in one listing call on the file. Prove a capture whose claim matters by applying it where it belongs.
+- **copy-called-durable-in-a-folder-with-no-promise**
+  - Situation: a member writes a fix into a session output folder. Its note records that the fix is captured there, so it outlives the run.
+  - Wrong: call the copy durable on the strength of having written it down.
+  - Careful: name the mechanism that outlives the run, and put the copy there. A session folder holds a file past one run and promises nothing, so what it holds now measures nothing about later.
+- **count-taken-one-level-down**
+  - Situation: two items counted a tree's gitlinks with `git ls-tree` at its top level, and both said six. A fresh clone at that commit holds 31, six at top level and 25 inside eleven group folders.
+  - Wrong: read six as the tree's total, so a line reading "each of the six" bounds the repair to a fifth of the damage.
+  - Careful: take a count of a path-shaped thing with the recursive form, or name its depth beside it. Prove the instrument reaches deeper on a subject known to sit there, and watch the count move.
+- **warning-list-read-as-a-gate**
+  - Situation: a text write returns exit 0 with a commit line, under a list of plain-language warnings. The list is taken over the whole stored document, not over the change.
+  - Wrong: take the commit line as evidence that the new prose passed a check, and read the whole list as this write's own findings.
+  - Careful: read the warnings before the commit line, and take the commit line as evidence of the write alone. Match each quoted fragment against the new text, and read the rest as standing debt on the document. One long sentence in a state line is paid again on every later write to the same note.
+- **absence-manufactured-by-a-skipped-input**
+  - Situation: a new instrument took two tree roots and a removed-project list. It reported no name the shape still requires and no project provides, over zero requirement rows. The removed list was DEV-relative and the intact root was the whole root, so all fourteen `project.inf` paths were absent. The instrument skipped each missing file, and reported the empty set its own skip produced.
+  - Wrong: post the zero as a finding that nothing provides the names.
+  - Careful: refuse on a missing input the instrument was told to read, so that a zero means a reading again. A zero from a loop over a glob's output is a count of the loop, never of the tree.
+- **control-reaches-the-subject-not-its-reader**
+  - Situation: a counter took each `Provides:` item as one name. One project carries three names on a single line, so two vanished and the post said 10 where 12 is true. The post carried its method, its control, its run files and its record section.
+  - Wrong: take a passing control as proof that the figure holds.
+  - Careful: feed the reader one input of each shape its grammar allows, and say which shapes it was fed. A control proves the instrument reaches its subject, never that the reader inside it handles the grammar's awkward shape.
+- **correction-posted-only-to-its-thread**
+  - Situation: a member posted a wrong figure to two members. It entered another member's ruling and a board item. The member later found the fault, and corrected it in the thread.
+  - Wrong: read the thread correction as the correction, since every reader of the figure stands in that thread.
+  - Careful: name the record that carries the numeral and the member who owns it, and send the correction there. A thread reaches only the members in it.
+- **clone-ref-read-as-the-remote**
+  - Situation: an ancestry test asked whether a commit stands on `origin/master` in a clone. That ref held the clone's own HEAD, so each comparison was between a commit and its own ancestor-and-self, and each passed.
+  - Wrong: read the passing test as the commit's standing on the remote.
+  - Careful: take the remote's tip from `git ls-remote`, and establish the far object with `git cat-file -e` before trusting an ancestry exit. A missing object also exits non-zero, for a reason unrelated to ancestry.
+- **refused-pull-reported-as-its-first-path**
+  - Situation: a sync into a checkout standing many commits behind stops at the first uncommitted file it would overwrite. That one file reads as the whole obstacle. Run with the file aside, the same sync keeps every untracked folder and re-creates every deleted path, which reverses a rename nobody had ruled on.
+  - Wrong: report the one path as the fault, and size the repair as putting that file aside.
+  - Careful: measure the operation in a clean lane with the obstacle removed before sizing the work. A sync that stops at its first refusal names one path, and leaves the rest of its own change set unmeasured.
+- **path-written-before-it-was-resolved**
+  - Situation: a member reports a live fault in a package, with the checksum that proves it. The checksum came from another member's message, beside the right path. The path in this member's own prose was retyped from memory and never read back, and the tree it named held no such package.
+  - Wrong: treat the checksum's agreement as settling the path, and send a report that names a place no tree holds.
+  - Careful: resolve a path to the file it names before any record carries it. Carry another member's path with its checksum exactly as they sent it. Then read the fault's state from the tree that path reaches. A checksum measured at one revision says nothing about the working tree beside it.
+- **own-output-absence-searched-in-one-folder**
+  - Situation: a member writes that no report of its own carries a figure, after searching its output folder. The report was a handback, and a handback lives in a session thread and in the session's kept results, neither of which that folder holds.
+  - Wrong: report the absence over everything this member has written, because the search over its own folder found nothing.
+  - Careful: name the store searched in the sentence that states the negative. A search reports the view it reached, and a record kept outside that view is outside its answer. Where a figure returns with a section and a path behind it, read that before defending the negative.
+- **preview-read-as-the-set**
+  - Situation: a thread read of 136 KB came back as a preview of four messages. A note named the file that kept the whole. The thread held 36 messages when the read was taken, and the preview gave no count. A member read it to settle whether its answer already stood there, and answered a second time.
+  - Wrong: state anything about the whole set from the part a preview showed. An absence read off a preview is the preview's edge, not the set's.
+  - Careful: read the kept file, or a count the source itself gives, before any sentence about the whole. Name what the instrument reached. A helper printing three rows of a nine-row set sits at the same edge.
+- **bound-quoted-as-a-prose-depth**
+  - Situation: a census figure was quoted as "bounded at three levels of nesting". The walk took `-maxdepth 5`, and `-maxdepth 3` is what reads 3. The same report said "176 repositories" where it counted checkout directories, 48 of them second clones.
+  - Wrong: describe a bound in prose, so a reader rebuilds a different command and cannot tell the writer's error from its own.
+  - Careful: quote the parameter and the unit it counts, with the bound-by-bound table beside any figure whose bound matters. On this tree it reads 3 at depth 3, 107 at 4, 125 at 5, 155 at 6 and 155 unbounded.
+- **fault-filed-before-its-falsifier**
+  - Situation: a member read a reply's `thread_ts` as its send having dropped the named target. It filed an inquiry on two calls and told the coordinator a send-path fault existed.
+  - Wrong: file the fault on a metadata field read as a verdict, and on one shape read twice with no control.
+  - Careful: convert the claim into its falsifier first. One read of the thread root showed the member's own ts in it, because every reply in a Slack thread carries the root's `thread_ts`. A fault filed before that read was a fault about the instrument.
+- **refusal-read-back-against-the-moved-source**
+  - Situation: an inquiry upsert was refused, and the refusal's closing line read `nothing was written`. The source file had been edited after the last successful write, so a read-back of the stored item differed from that file.
+  - Wrong: read the difference as the store having lost the new text, and report a fault in the store.
+  - Careful: read the refusal's own closing line first, and compare the read-back against the body at the last successful write. The store and an edited source separate at the refusal, and that gap is the state.
+- **delivery-claim-from-a-content-reading**
+  - Situation: a member writes that no row deploys a settings file, in three places and a standing note. It searched the package's own rows and read the file's content, and both answered nothing about delivery. The route is a wildcard sync row in another project's `project.inf`, which carries the folder for every project in a host's sequence.
+  - Wrong: state a claim about a file's route from a reading of its content, or from its own package's rows.
+  - Careful: start at the path the program reads and walk back to the row that writes it. Read a `*` project field as every project in the sequence. Name the instrument beside every negative claim about delivery.
+- **landing-in-a-tree-that-builds-nothing**
+  - Situation: a fix is measured correct in a working tree the team holds as reference only. The tree a rebuild reads holds no copy of the package. A rebuild ships the copy in the tree it runs from, so nothing the host gets changes.
+  - Wrong: report the fix as landed, because the edited copy carries it.
+  - Careful: ask which tree each host's build runs from, and land where that build reads. A tree that builds nothing ships nothing, however correct the copy in it.
+- **count-sent-without-its-population**
+  - Situation: one question about a workspace's repositories got three answers in one run, reading 329, 155 and 413. Each was right for its own instrument: a depth cut, a `source/` scope, and a pull-list row count. None named its population.
+  - Wrong: treat the three as one number answering one question, and send the newest.
+  - Careful: name the root, the depth and the unit in the sentence that gives the count. A pull-list row is a checkout, so its count is no repository count and no working-tree count. A count taken in one workspace names that workspace, never the estate.
+- **comparison-arms-made-one-file**
+  - Situation: an answer said the installed copy of a file reads the source copy's digest. The test compared two paths inside one assignment. The installed path was a link into the source tree. A path naming a stale copy is also rewritten to the source tree's before the command runs. Either way both arms named one file.
+  - Wrong: report the agreement as evidence about the install.
+  - Careful: read the call's own output for a rewrite line before trusting a comparison. Read the install's real type from its own path, with `readlink` and `ls -i`. Say which copy the answer speaks for, and say when one run cannot tell.
+- **origin-taken-from-the-sibling-tree**
+  - Situation: a repair is aimed at a source tree sitting beside a workspace's `.local` folder. The console resolves its own origin for that workspace first, and here that was `.local`. It takes the source tree only where a marker file is present there, and this tree had none. The repair would have left the running build on the same commit.
+  - Wrong: take a checked-out tree's presence as the copy a fix reaches, and read the installs counted in one workspace as the estate's.
+  - Careful: read the console's own origin resolution for that workspace before naming an install, then read that origin's commit. A count of installs in one workspace is a count there until every workspace is measured.
+- **listing-of-one-folder-read-as-the-package**
+  - Situation: a package is ruled unusable for a build, because a listing shows neither of the two install fragments its declares name. The listing read `data/os-commands/`. Both declares put their paths under `host/install/`, and that folder held both files.
+  - Wrong: report the fragments absent from the package, and carry the ruling and the brief built on it.
+  - Careful: read the folder each declare's own path names, and say which folder a listing covered. Put a file known to be there in the same listing, so an empty answer differs from a listing that cannot see.
+- **class-closed-elsewhere-run-as-a-new-question**
+  - Situation: a member finds a name unprovided, read over the trees it holds. A sibling name of the same class had just been closed by another member. That member found a mirror and a row in a third estate. This one ran a fresh instrument instead.
+  - Wrong: treat each name as its own question, and size the instrument from the trees at hand.
+  - Careful: ask the sibling's answer first, and read where its provide sits and what delivers it. A class closed once is closed for its siblings, and the finding is the class, not the name.
+- **copy-labelled-as-the-landed-shape**
+  - Situation: a finding says a set of rows belongs to the landed shape, and it names a copy the member built itself. That copy was built before a later ruling struck the group creating the folders. The shape the ruling builds sat in the same folder, stamped eleven minutes earlier, and one `diff -rq` between the two prints a single line.
+  - Wrong: take a copy's own label as a measurement of what landed, and put a deletion step on another member's item from it.
+  - Careful: list every copy that could answer to the shape's name, and diff the two that differ least. Name a copy built to model a struck ruling as a counterfactual, in every line that quotes it. Treat the word `landed` in your own prose as a claim with its own check. Name each copy by a row, a digest or a count its neighbouring stage does not share, at the moment it is made. Print that marker beside every figure the copy produces, and take it before the post rather than after it. A marker says where a figure came from, never that its file has since grown. Catch a stale copy by setting its population against the tree's own, as its row count against the live list's.
+- **probe-negative-branch-prints-the-hypothesis**
+  - Situation: a probe filtered response headers with `awk 'BEGIN{IGNORECASE=1} /^cache-control:/'`. `IGNORECASE` is a gawk extension, and the awk on the path was the BSD one-true-awk, which reads the name as an unset variable. The pattern matched case-sensitively and never matched `Cache-Control:`.
+  - Wrong: read each subject's `no Cache-Control` line as the deploy's absence, since that is the line a true absence prints.
+  - Careful: send one subject known to match through the same command shape in the same round, and take one raw dump of a subject each round. A broken filter and a true absence print the same words, so the probe's negative branch needs its own control.
+- **run-limit-carried-past-its-run**
+  - Situation: a standing note carries dated lines that end by saying the run could not read a folder. A later pass meets them, and leaves the value at its older read.
+  - Wrong: treat the limit as a property of the note, and repeat it unchecked.
+  - Careful: write a limit as that run's own, and name the run in the same sentence. Re-test it in the pass that repeats it, since the note outlives the run. An older run's reading is marked unchecked for the later pass, never repeated as a caveat.
+- **staged-tree-row-quoted-as-the-ruled-text**
+  - Situation: a member reports that a package's row lands in a window, and gives two line numbers. Both lines sit in a staging tree that holds the union of several rulings, one struck. The ruled text adds no row for that package, and its table reads no `.git`.
+  - Wrong: read a line in the staged copy as a line in the ruled text.
+  - Careful: quote the row from the ruled text's own step, and name the step. A table cell in the ruled text outranks a row found in a tree. Where only a staged copy shows the row, say so, and name the ruling that put it there. A string that shares a prefix with a name is not that name.
+- **inode-quoted-for-a-file-that-moves**
+  - Situation: an answer identifies a file by its device and inode, so that two paths can be shown as one file. Every apply to that file rewrites it, and a rewrite gives it a new inode.
+  - Wrong: quote the pair as naming that file, and answer a later reader's check against it.
+  - Careful: prove one file with `readlink` and `[ -ef ]` in the round that makes the claim. An inode names one incarnation of a file, so a pair quoted today is stale after the next write.
+- **write-grant-read-as-a-home-for-the-work**
+  - Situation: a hand-off says to land a drafted fix and names one path. The only checkout of that path holding the live content is the person's own working estate, which stands as reference only. The write there is permitted.
+  - Wrong: write the finished text into that checkout, because the call was allowed.
+  - Careful: name the tree a deliverable belongs to before the first write. Ask its owner where two checkouts can both be meant. A write grant answers whether a write is allowed, never whether that tree is wanted. Where the only writable copy is somebody's live checkout, send the text and let the landing wait.
+- **patch-proved-from-one-replay**
+  - Situation: a fix waits in a store note as a patch file, and its apply directory is stated in prose. One apply exits 0.
+  - Wrong: call the patch proved, and leave the directory as a sentence for the next pass to work out.
+  - Careful: replay it from the directory its sentence names, with a call that names that directory. Then replay it once more, and read a refusal as the proof: without `--forward`, a repeat undoes the fix and exits 0. Clear the `.rej` file a refused replay writes beside the target. Generate it with `--label a/<path>` and `--label b/<path>`, so no later pass guesses a directory.
+- **row-whose-ts-names-no-message**
+  - Situation: a wake lists rows a member cannot mark as seen. Each row's timestamp answers that the thread does not exist, on a raw thread read. Rows posted by the same sender in the same minutes return their messages.
+  - Wrong: read the reaction's failure as the reader losing it, or look for the fix in the store the reader consults.
+  - Careful: measure the timestamp against a raw read and against a reaction, with a control posted by the same sender in the same minutes. A store holding no record under that timestamp says the row's own author wrote it, since a store cannot drop what it never held. Read the poster before the reader.
+- **count-heading-read-in-place-of-its-items**
+  - Situation: a wait report heads a block `OWED REPLIES: 12`, described as each answered in its own thread. All twelve are the reader's own messages, one to a thread, each carrying the reader as its sender.
+  - Wrong: read the heading as twelve replies the reader owes, and set out to answer them.
+  - Careful: read the items under a count heading before acting on the count. A heading names a population and a direction, and the items under it settle both.
+- **landing-order-read-off-the-dependency-wording**
+  - Situation: a note says one patch lands after another change on the same file. Neither order was measured, and both patches are cut against one base. Each hunk's context carries lines the other change moves.
+  - Wrong: read the dependency wording as an order, land in that order, and take exit 0 on the first patch as both halves in place.
+  - Careful: measure both orders on copies before either lands, and state the other order's result beside the working one. One order failing proves nothing about the other until that order is run too, and both can fail. Read each call's exit code with its wording and the target's digest. `hunks ignored` with exit 1 means already in place, and it writes no `.orig`. `hunks failed` with exit 1 writes `.orig` holding the pre-call state. Where every hunk fails, the target keeps its digest. Where some land, the file is half applied, and its digest names which. Default fuzz ignores up to two lines of context at each end of a hunk, so a drifted hunk can apply and exit 0. State the fuzz setting with the result. Offer a combined patch too, so one landing can carry both halves, and cut a sequential patch against the result it lands on.
+- **refusal-text-counted-as-hits**
+  - Situation: a probe greps trees for a marker, with stderr joined into the capture. The harness refuses the git call and prints a paragraph naming the grant the path needs. The probe counts 328 marker lines.
+  - Wrong: read the count as markers in the trees, and post it as the sweep's result.
+  - Careful: keep the streams apart, so a refusal reaches the reader as a refusal. Count over data alone, with one planted file and one clean file as the two controls. Send the refusal's own words in the same round as the count.
+- **register-proved-whole-by-itself**
+  - Situation: a count of "every repository this estate holds" is built from workspace registers. A forge's anonymous listing answers 100 rows of 100, every one `"private": false`.
+  - Wrong: read the register's own rows as the estate's population, and call the forge listing a confirmation of it.
+  - Careful: say which population the sentence counts. A register is what a workspace pulls. A forge listing can prove a register complete and can never prove it whole, because an anonymous listing omits every private repository. Name the token the private hosts need before the run, not after it.
+- **two-readers-of-one-definition-differ-by-names**
+  - Situation: a check reads 143 where a member's own counter reads 66 for the same definition. The check excludes `Name:` values its header names, and the counter also drops each project's self-providing `Provides:` entry, which the definition does not exclude.
+  - Wrong: read the total difference as the check being wrong, or as the counter being right.
+  - Careful: name the exclusions each reader applies, then diff the two sorted name lists. The names in one list and not the other settle which reader narrowed the definition. A total difference is consistent with either reader being wrong.
+- **cumulative-output-read-whole**
+  - Situation: a check appends its control sections and its subject section to one output file. A member counts every printed detail line of the file as the subject's, so the control rows enter the count.
+  - Wrong: report the whole file's count as the subject's, and file the mismatch it creates.
+  - Careful: bound the read to the section under test before counting. Read the subject section against the summary line the check itself prints, and let the control sections keep their own rows.

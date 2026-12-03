@@ -930,13 +930,14 @@ case "$1" in
 		type AgentsToolsTeamMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
 		spawnerMember="$( AgentsToolsTeamMember 2> /dev/null )" || spawnerMember=""
 		## Who started it, as the posts say: a starter that is no member names itself, read once and dropped so the agent's spawns never inherit it.
-		local spawnStartedBy="${MDAT_SPAWN_STARTED_BY:-}" startedRecord="" startedRoutine=""
+		local spawnStartedBy="${MDAT_SPAWN_STARTED_BY:-}" startedRecord="" startedRoutine="" spawnForMember=""
 		## Else the calling session names itself, off its own record where it keeps one: a spawned run by its member
 		## and routine, the root harness by the record its mint wrote.
 		if [ -z "$spawnStartedBy" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
 			! AgentsSessionRunRecordInto startedRecord "$MDAT_SPAWN_SESSION_ID" "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" \
 				|| startedRoutine="$( LC_ALL=C sed -n 's/^routine: //p' "$startedRecord" 2> /dev/null | head -1 )" || startedRoutine=""
+			spawnForMember="$( LC_ALL=C sed -n 's/^for-member: //p' "$startedRecord" 2> /dev/null | head -1 )" || spawnForMember=""
 			[ -z "$spawnerMember" ] || [ -z "$startedRoutine" ] || spawnStartedBy="$spawnerMember, ${startedRoutine%.routine.md}"
 		elif [ -z "$spawnStartedBy" ] && [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] ; then
 			## The root harness keeps a record of its own (AgentsTools.RootSession.include): its member is that
@@ -948,6 +949,7 @@ case "$1" in
 			if AgentsSessionRunRecordInto startedRecord "$CLAUDE_CODE_SESSION_ID" "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" ; then
 				type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include" || return 1
 				startedByMember="$( AgentsToolsFrontmatterKey "$startedRecord" owner )" || startedByMember=""
+				spawnForMember="$( AgentsToolsFrontmatterKey "$startedRecord" for-member )" || spawnForMember=""
 				AgentsToolsRootHarnessRoutineInto startedByRoutine "$CLAUDE_CODE_SESSION_ID" "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" || startedByRoutine=""
 				startedByRoutine="${startedByRoutine%.routine.md}" ; startedByRoutine="${startedByRoutine#*.}"
 			else
@@ -961,6 +963,7 @@ case "$1" in
 			[ -z "$startedByMember" ] || spawnStartedBy="$startedByMember, ${startedByRoutine:-root harness}"
 		fi
 		[ -n "$spawnStartedBy" ] || spawnStartedBy="$spawnerMember"
+		[ -z "$spawnForMember" ] || spawnStartedBy="$spawnStartedBy, $spawnForMember"
 		unset MDAT_SPAWN_STARTED_BY MDAT_SPAWN_START_ITEM
 		## The member that makes this spawn call: the calling session's own, else the one its
 		## caller said the call is made as (--calling-member). Kept on the spawn's record
@@ -1237,7 +1240,7 @@ case "$1" in
 		[ -n "$payingWorkspaceName" ] || payingWorkspaceName="unknown"
 		[ -n "$memberWorkspaceName" ] || memberWorkspaceName="unknown"
 
-		local dispatchItemName="" dispatchBriefBody=""
+		local dispatchItemName="" dispatchBriefBody="" dispatchMark="" dispatchTrackedFile="" dispatchLine="" dispatchFence=0
 		if [ "$dispatchDocMode" = "create" ] ; then
 			local spawnProxyDispatchCreateEnded=""
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.include"
@@ -1535,6 +1538,7 @@ case "$1" in
 			## session is for when it names nobody (AgentsToolsSessionParentMember). The calling
 			## session may have no record of its own to read it from.
 			[ -z "$spawnCallMember" ] || printf 'parent-member: %s\n' "$spawnCallMember"
+			[ -z "$spawnForMember" ] || printf 'for-member: %s\n' "$spawnForMember"
 			## The run this one restarts, where it is a restart: whose seat it takes over (F6.9).
 			[ -z "$restartedFromSaid" ] || printf 'restarted-from: %s\n' "$restartedFromSaid"
 			[ -z "$parentThread" ] || printf 'parent-thread: %s\n' "$parentThread"

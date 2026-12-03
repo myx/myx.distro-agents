@@ -129,8 +129,10 @@ rigRows(){ ## row kind -- the rows of that kind in the last stdout, one a line
 	LC_ALL=C awk -F'\t' -v want="$1" '$1 == want' "$rigTmp/out" 2> /dev/null
 }
 rigState(){ ## session id, further words of the list -- the state its session row reads, `not-listed` where it has none
+	## READ AT A CLOCK LONG PAST: a session that has just ended stands in the active list inside its minute (S7.29), and every
+	## row below asks what the store says of a session now over, so the clock never decides one.
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
-		MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" bash "$rigTool" --manager-session-list ${2:-} ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
+		MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_MANAGER_NOW_MINUTES=99999999999 bash "$rigTool" --manager-session-list ${2:-} ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 	LC_ALL=C awk -F'\t' -v wantId="$1" '$1 == "session" && $2 == wantId { print $4 ; found = 1 ; } END { if ( ! found ) print "not-listed" ; }' "$rigTmp/out"
 }
 
@@ -169,7 +171,7 @@ rigAssert "the review prompt about the run is still open, with the same asking i
 	"$( rigAsked "$rigReview" status ):$( rigAsked "$rigReview" kind ):$( rigAsked "$rigReview" session-id )" "reply-pending:review:$rigRunId"
 
 echo "-- 3. the state follows the store: an open ask waits, and nothing is hidden --"
-rigAssert "the session reads finished once its only run has ended, and the open ask is counted where nothing is hidden (S21.4: an open question does not hold a session whose runs have all ended)" \
+rigAssert "the session reads finished once its only run has ended, and the open ask is counted where nothing is hidden (S21.4, read with S7.29: an open question does not hold a session whose runs have all ended)" \
 	"$( rigState "$rigRunId" ) $( rigState "$rigRunId" --active ) $( rigHeader "$rigRecord" status )" "finished not-listed spawn-succeeded"
 rigAssert "and the counters count that one open ask, from the store" "$( rigRows counters | LC_ALL=C awk '{ print $6 ; }' ) $( LC_ALL=C grep -l -x -F 'status: reply-pending' "$rigPend"/*.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "1 1"
 ( rigRun --settle-pending-reply --team-member rig-member "$rigReview" --reason "the review prompt no longer needs an answer in this check" --withdraw ) > /dev/null || \

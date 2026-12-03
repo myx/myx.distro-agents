@@ -19,11 +19,27 @@
 			## reviewed by whoever its run reports to (AgentsToolsItemReviewer), and by nobody
 			## where that is `none`.
 			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			## THE TIER FLOWS DOWN, NEVER UP (S16 stage 4 item 2): work done for a tiered item is tiered with it, so a run's dispatch
+			## item takes the `mark:` of the item it tracks and carries none where that item carries none. Read by the shell, as the request
+			## address below reads the same file, so a create still forks nothing for it.
+			dispatchMark="" dispatchFence=0
+			if [ -n "$trackedItemName" ] ; then
+				type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+				if AgentsToolsBoardItemInto dispatchTrackedFile "$trackedItemName" ; then
+					while IFS= read -r dispatchLine ; do
+						if [ "$dispatchFence" = 0 ] ; then [ "$dispatchLine" = "---" ] || break ; dispatchFence=1 ; continue ; fi
+						[ "$dispatchLine" != "---" ] || break
+						case "$dispatchLine" in mark:\ *) [ -n "$dispatchMark" ] || dispatchMark="${dispatchLine#mark: }" ;; esac
+					done < "$dispatchTrackedFile"
+				fi
+			fi
+			case "$dispatchMark" in important|urgent|emergency) ;; *) dispatchMark="" ;; esac
 			printf '%s\n' "$dispatchBriefBody" | DistroAgentsTools --intern-op-board-upsert-move-edit running "$dispatchItemName" \
 				--create \
 				--acting-member:"$callerName" \
 				--context "$opContext" \
 				--upsert-from-stdin \
+				${dispatchMark:+--header:upsert:mark:"$dispatchMark"} \
 				--header:upsert:owner:"$callerName" \
 				--header:upsert:status:dispatch-started \
 				--header:upsert:session-id:"$sessionId" \

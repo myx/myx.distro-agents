@@ -19,11 +19,11 @@ case "$1" in
 		shift
 		MDSC_CMD="$MDSC_CMD $decOp"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-		local decWho="${1:-}" decItem="${2:-}" decKind="" decText="" decSource="" decClear="" decMentions="" decReadback="" decStrike="" decReason="" decWith="" decWait=false decReview=
+		local decWho="${1:-}" decItem="${2:-}" decKind="" decText="" decSource="" decClear="" decMentions="" decReadback="" decStrike="" decReason="" decWith="" decRewriteFrom="" decRewriteTo="" decRewrite="" decWait=false decReview=
 		shift 2 2>/dev/null || shift $#
 		while [ $# -gt 0 ] ; do
 			case "$1" in
-				--kind|--text|--source|--clear-if-mentions|--context|--readback|--strike|--reason|--with)
+				--kind|--text|--source|--clear-if-mentions|--context|--readback|--strike|--reason|--with|--rewrite-from|--rewrite-to)
 					[ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1 requires a value" >&2 ; set +e ; return 1 ; }
 					case "$1" in
 						--kind) decKind="$2" ;;
@@ -31,6 +31,8 @@ case "$1" in
 						--source) decSource="$2" ;;
 						--readback) decReadback="$2" ;;
 						--with) decWith="$2" ;;
+						--rewrite-from) decRewriteFrom="$2" ; decRewrite="${decRewrite}f" ;;
+						--rewrite-to) decRewriteTo="$2" ; decRewrite="${decRewrite}t" ;;
 						--strike) decStrike="$2" ;;
 						--reason) decReason="$2" ;;
 						--clear-if-mentions) decMentions="$decMentions $2" ;;
@@ -47,7 +49,7 @@ case "$1" in
 			esac
 		done
 		if [ -z "$decWho" ] || [ -z "$decItem" ] || { [ -z "$decStrike" ] && [ -z "$decReview" ] && { [ -z "$decKind" ] || [ -z "$decText" ] ; } ; } ; then
-			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> <item-filename> --kind <kind> --text <one line> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker], or --strike <exact line> --reason <text>, or --review --with <party> [--wait]" >&2
+			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> <item-filename> --kind <kind> --text <one line> --rewrite-from <exact text it binds> --rewrite-to <corrected text> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker], or --strike <exact line> --reason <text>, or --review --with <party> [--wait]" >&2
 			set +e ; return 1
 		fi
 		AgentsToolsAssertBareName "${decItem##*/}" "<item-filename>" decisions || { set +e ; return 1 ; }
@@ -62,6 +64,11 @@ case "$1" in
 				;;
 			esac
 			[ -n "$decMentions" ] && { echo "$MDSC_CMD: ⛔ ERROR: invalid option: --clear-if-mentions" >&2 ; set +e ; return 1 ; }
+			## A DECISION REWRITES THE ITEM'S TEXT: a member's decision that lands now carries the text it binds and its correction; a confirmed readback lands as asked.
+			case "$decRewrite" in
+				''|ft|tf) ;;
+				*) echo "$MDSC_CMD: ⛔ ERROR: --rewrite-from and --rewrite-to go together, once each: the exact text the decision binds, and its corrected text. Nothing was recorded." >&2 ; set +e ; return 1 ;;
+			esac
 			## Who records, with or without --clears-blocker: the item's own parties only; magic-coordinator also strikes and reviews.
 			type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 			AgentsToolsActingMemberCheck "$decWho" record-decision || { set +e ; return 1 ; }
@@ -150,12 +157,14 @@ case "$1" in
 				type AgentsToolsDecisionSourceOwnerMessage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 				local decOwnMessage="" decOwnVerdict=""
 				if decOwnMessage="$( AgentsToolsDecisionSourceOwnerMessage "$decSource" )" ; then
+					AgentsToolsDecisionsRewrite "$decItem" "$decRewrite" "$decRewriteFrom" "$decRewriteTo" || { set +e ; return 1 ; }
 					AgentsToolsDecisionsAppendTracked "$decWho" "$decItem" "$decKind" "$decText" "$decOwnMessage" "$decClear" "$decMentions" || { set +e ; return 1 ; }
 					return 0
 				fi
 				## THE ASK'S VERDICT NAMED IN --source IS HIS DECISION: it lands from that answer, and nothing is read back to him
 				## (the loop he named as a bug, task 2026-11-25T2218Z).
 				if decOwnVerdict="$( AgentsToolsDecisionSourceOwnerVerdict "$decSource" )" ; then
+					AgentsToolsDecisionsRewrite "$decItem" "$decRewrite" "$decRewriteFrom" "$decRewriteTo" || { set +e ; return 1 ; }
 					AgentsToolsDecisionsAppendTracked "$decWho" "$decItem" "$decKind" "$decText" "$decOwnVerdict" "$decClear" "$decMentions" || { set +e ; return 1 ; }
 					return 0
 				fi
@@ -280,6 +289,9 @@ case "$1" in
 			return 0
 		fi
 		## A dispatch item's line goes on the task it `tracks:` too, one level only.
+		if [ -n "$decRewrite" ] || { [ "$decOp" = "--record-decision" ] && [ -z "$decReadback" ] ; } ; then
+			AgentsToolsDecisionsRewrite "$decItem" "$decRewrite" "$decRewriteFrom" "$decRewriteTo" || { set +e ; return 1 ; }
+		fi
 		AgentsToolsDecisionsAppendTracked "$decWho" "$decItem" "$decKind" "$decText" "$decSource" "$decClear" "$decMentions" || { set +e ; return 1 ; }
 		return 0
 	;;

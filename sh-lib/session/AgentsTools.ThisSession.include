@@ -531,10 +531,14 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	if [ -n "$idleGateList" ] && [ -f "$idleGateList" ] ; then
 		type AgentsToolsCheckListSourcesOpenParents > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
 		idleParents="$( AgentsToolsCheckListSourcesOpenParents "$idleGateList" )"
+		## A work duty carries its parent's open items across its rewind as it carries its own (below), so they never hold its cycle.
 		if [ -n "$idleParents" ] ; then
-			printf 'REFUSED: --idle-wait: this run'"'"'s CheckList holds %s mandatory item(s) its parent set, and they are still open.\nNothing was waited on, and no wait was requested.\nClose each with CheckList, writing the same text with status completed:\n%s\n' \
-				"$( LC_ALL=C awk 'END { print NR ; }' <<< "$idleParents" )" "$idleParents"
-			return 0
+			type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
+			AgentsHarnessWorkDuty || {
+				printf 'REFUSED: --idle-wait: this run'"'"'s CheckList holds %s mandatory item(s) its parent set, and they are still open.\nNothing was waited on, and no wait was requested.\nClose each with CheckList, writing the same text with status completed:\n%s\n' \
+					"$( LC_ALL=C awk 'END { print NR ; }' <<< "$idleParents" )" "$idleParents"
+				return 0
+			}
 		fi
 	fi
 	AgentsSessionChecklistOpenInto idleBusy "$MDAT_SPAWN_SESSION_ID" "$MDAT_SPAWN_AGENT"

@@ -5,7 +5,7 @@
 ##   2. THE THIRD FAILURE escalates once, with the key, the count and the last failure's words, and the key is held.
 ##   3. A FOURTH FAILURE escalates no second time.
 ##   4. A START THE ROUTINE'S OWN LOCK REFUSED is a wait, not a failure: it counts for nothing.
-##   5. A SUCCESS clears the count and the hold, as the start's own success path does.
+##   5. THE START'S OWN SUCCESS PATH, which clears the count and the hold, is held by AgentsScheduleStartHoldCheck, over a real start.
 ##   6. A HOLD PAST ITS MINUTES is lifted, with the count, so the next start is a fresh streak.
 ##   7. THE HOLD IS AGED ON THE PASS CLOCK, as the ten-minute hold of a start is: dated at a pass instant, it holds for its minutes of pass time.
 ##   8. A FILING THE TOOLING REFUSED MAKES NO HOLD, AND THE NEXT FAILURE FILES IT AGAIN: a key never reads as held while the
@@ -101,13 +101,6 @@ rigReleaseRc=0
 AgentsToolsScheduleStartFailed "$rigKey" "$rigLocked"
 rigAssert "a holder with no record: the hold is lifted, so the next pass starts it" "$( [ -e "$rigStore/$rigKey.hold" ] && printf held || printf free )" "free"
 rigAssert "and the count is still none" "$( rigCount )" "none"
-
-echo "-- 5. a success clears the count and the hold --"
-AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure"
-rigAssert "held before the success" "$( rigHeld )" "held"
-rm -f "$rigStore/$rigKey.hold" "$rigStore/$rigKey.fails" "$rigStore/$rigKey.escalated" 2> /dev/null || :
-rigAssert "free after it" "$( rigHeld )" "free"
-rigAssert "and the count is gone" "$( rigCount )" "none"
 
 echo "-- 6. a hold past its minutes is lifted with the count --"
 AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure"

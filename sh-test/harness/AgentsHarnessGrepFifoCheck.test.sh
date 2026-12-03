@@ -10,11 +10,14 @@
 ##   5. A SHELL `grep -r` THROUGH THE GUARD GREP RETURNS TOO (`AgentsToolsGrepGuardMake`, AgentsTools.SandboxLinks.include, the
 ##      `grep` the served Bash tool puts first on PATH): it finds the file beside the fifo, never names the fifo, and a grep of
 ##      stdin through it reads stdin as before.
+##   6. THE GUARD ADDS `-D skip` TO A RECURSIVE GREP ONLY: a process substitution reads its payload through it, and the guard
+##      that added `-D skip` to every grep, which shipped nothing from a deploy, answers that same call empty.
 ## Every call is bounded here, so a fault reports as a call that stood still rather than standing still with it.
 ## The access gate is a stand-in that allows everything: whether a path may be read is AgentsHarnessAccessRootsCheck's question, and the
 ## fifo is this one. The pattern reader, and the tool's own scratch, are the package's real ones.
 ## RED RECIPE, measured on a copy under this check's own scratch on 2026-11-06: delete `-D skip` from the three mode lines at :592-594
-## and rows 1 to 3 fail with a call that stood still.
+## and rows 1 to 3 fail with a call that stood still. For row 6, make the guard put `-D skip` before every call rather than a
+## recursive one, and its process substitution reads empty.
 ## Offline: the include this check loads, a rig of its own, and no git or network.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -132,6 +135,15 @@ fi
 rigAssert "a shell grep -r over the folder returns rather than blocking on the fifo" "$( rigVerdict )" returned
 rigAssert "and finds the match in the file beside the fifo, never naming the fifo" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'note.txt:' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'request.fifo' )" "1:0"
 rigAssert "a grep of stdin through the guard reads stdin as before" "$( printf 'rig-alpha\n' | PATH="$rigGuardBin:$PATH" grep -c 'rig-alpha' )" 1
+echo "-- 6. the guard adds -D skip to a recursive grep only --"
+rigOldBin="$rigTmp/ws-old/.local/agents/guard-bin"
+mkdir -p "$rigOldBin" || rigRefuse "the rig workspace could not be made for the older guard"
+## A guard that puts `-D skip` before every call: a process substitution is a fifo, so it reads empty, and a deploy's sync
+## then ships nothing while reporting success.
+printf '%s\n' '#!/bin/sh' 'set -- -D skip "$@"' 'IFS=:' 'for guardDir in $PATH ; do' '  case "$guardDir" in */.local/agents/guard-bin) continue ;; esac' '  [ -x "$guardDir/grep" ] || continue' '  exec "$guardDir/grep" "$@"' 'done' 'exec /usr/bin/grep "$@"' > "$rigOldBin/grep" || rigRefuse "the older guard could not be written"
+chmod +x "$rigOldBin/grep" || rigRefuse "the older guard could not be made executable"
+rigAssert "a process substitution reads its payload through the guard" "$( bash -c 'PATH="$1:$PATH" grep rig-alpha <( printf "rig-alpha\n" )' rig-guard "$rigGuardBin" )" 'rig-alpha'
+rigAssert "and the guard that skipped every fifo reads that same call empty, so the row measures the guard" "[$( bash -c 'PATH="$1:$PATH" grep rig-alpha <( printf "rig-alpha\n" )' rig-guard "$rigOldBin" )]" '[]'
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS GREP FIFO CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

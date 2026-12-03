@@ -54,6 +54,8 @@ rigEnded(){ ## session id, the minute it closed, counted from the rig's base
 rigStamp(){ printf '2026-11-06 %02d:%02d +0000' "$(( 10 + $1 / 60 ))" "$(( $1 % 60 ))" ; }
 ## The reader, in an environment of the rig's own, with the clock the check stands at: 2026-11-06 11:00 UTC, minutes since the epoch.
 ## Its second word is what narrows the list, and any non-empty word narrows it: the full list passes none.
+## EVERY CALL ASKS FOR A FRESH DERIVATION: the list keeps a rendered copy for thirty seconds, and a copy made at the first clock would
+## answer the second with a row that clock had already aged out, so the row would measure the copy and not the window.
 ## The rows function loads its awk readers through MDLT_ORIGIN, so the origin here is the package under test's own: a mutated copy
 ## checked against the live tree would read green whatever it held.
 case "$rigPackage" in
@@ -66,7 +68,7 @@ rigBaseMinutes="$(( $( date -u -j -f '%Y-%m-%d %H:%M' '2026-11-06 11:00' '+%s' 2
 rigRows(){ ## the clock in minutes, then `active` or nothing
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
-		MDAT_SPAWN_AGENT=magic-coordinator MDSC_CMD=DistroAgentsTools MDAT_MANAGER_NOW_MINUTES="$1" \
+		MDAT_SPAWN_AGENT=magic-coordinator MDSC_CMD=DistroAgentsTools MDAT_MANAGER_NOW_MINUTES="$1" MDAT_ROWS_REBUILD=1 \
 		bash -c '. "$1" ; shift ; AgentsToolsManagerSessionRows --manager-session-list "$@"' rig "$rigInclude" "${2:-}" 2>&1
 }
 ## Whether one session's row stands in a list, by its id.

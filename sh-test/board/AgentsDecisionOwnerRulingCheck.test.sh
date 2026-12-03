@@ -83,7 +83,8 @@ rigVerdict(){ ## pending id, item, question, who answered, the verdict
 echo "-- the ask's verdict he answered lands the line, and asks him nothing --"
 rigVerdict q-his-verdict "$rigTask" "Is the rig clause kept?" URIGOWNER yes
 rigPendingBefore="$( ls "$rigTmp/ws/.local/questions" | wc -l | tr -d ' ' )"
-rigOp r5 --record-decision --team-member magic-developer "$rigTask" --kind resolved --text "The rig clause is kept, as he answered." --source q-his-verdict
+rigOp r5 --record-decision --team-member magic-developer "$rigTask" --kind resolved --text "The rig clause is kept, as he answered." --source q-his-verdict \
+	--rewrite-from "rig item for the ruling guard" --rewrite-to "rig item for the ruling guard, its rig clause kept"
 rigAssert "the line lands from his verdict"           "$( [ "$rigRc" -eq 0 ] && echo landed || echo refused )" landed
 rigAssert "with his verdict in its source"            "$( rigSection "$rigData/board/running/$rigTask.md" | LC_ALL=C grep -c 'his verdict q-his-verdict' )" 1
 rigAssert "and nothing new was posted at him"         "$( ls "$rigTmp/ws/.local/questions" | wc -l | tr -d ' ' )" "$rigPendingBefore"

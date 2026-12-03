@@ -283,7 +283,7 @@ Word choice and terms: "The register". Openers and closers: "Filler, and what it
 - `react-at-each-stage`: the tooling puts seen on a message when a member is given it. Every other reaction is the member's own: started, done, noted. A reaction never replaces an owed reply.
 - Reactions on your own messages are signals. A recurring issue becomes a `reflection-*`.
 - A `> ` quote of this conversation scopes the rest of the message to that point only. Other quotes are references.
-- `readback-closes-human-owner-message`: the last action on any message from him is a threaded reply that reads back what was received. For email, reply with `--in-reply-to` the parent message id.
+- `readback-closes-human-owner-message`: the last action on a message from him is one threaded reply that reads back what was received, by the member he addressed, or by the `magic-coordinator` work-duty where he addressed nobody. A member he did not address never replies to him, and hands what it has to its coordinator. For email, reply with `--in-reply-to` the parent message id.
 - `wtf-reaction-creates-reflection` and `quality-marker-creates-reflection`: a strong confusion or frustration signal, or a `GOOD`/`BAD CONVERSATION`, `INTERVIEW` or `COMMUNICATION` marker, is recorded with `--upsert-inbox-reflection`.
 - `detour-offtopic-marker`: `DETOUR:` and `OFFTOPIC:` content stays out of the active routine's record and transcript.
 - `foreign-language-handling`: where the reader's language is not English, reply in the participant's language. Keep book-keeping and reasoning in English. A transcript holds the original wording plus an English translation.

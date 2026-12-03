@@ -1304,3 +1304,36 @@ AgentsToolsDecisionsAppendTracked(){ ## who, item, kind, text, source, clear (al
 		|| echo "⚠️ WARNING: $MDSC_CMD: the decision is on $atName, but not on the item it tracks, ${atTracked##*/}" >&2
 	return 0
 }
+
+## A DECISION REWRITES THE TEXT IT BINDS: the exact text, found once in the item above its `## Decisions`, is replaced where it stands.
+AgentsToolsDecisionsRewrite(){ ## item, options given (empty when none), exact text it binds, corrected text
+	local rewPath rewName rewTemp rewLock="" rewRc=0
+	[ -n "$2" ] || { echo "$MDSC_CMD: ⛔ ERROR: a decision rewrites the item's text where it stands, never a line appended at its end: pass --rewrite-from <the exact text it binds, as the item holds it> --rewrite-to <the corrected text>. Nothing was recorded." >&2 ; return 1 ; }
+	[ -n "$3" ] || { echo "$MDSC_CMD: ⛔ ERROR: --rewrite-from is empty, so there is no text to rewrite; nothing was recorded" >&2 ; return 1 ; }
+	rewPath="$( AgentsToolsDecisionsItemPath "$1" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item $1 in any board state, so nothing was rewritten or recorded" >&2 ; return 1 ; }
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	rewName="${rewPath##*/}"
+	AgentsToolsLocalLockTake "decisions-${rewName%.md}" 30 "the text of ${rewPath##*/}" && rewLock="$agentsLocalLockPath" \
+		|| { echo "$MDSC_CMD: ⛔ ERROR: the lock on ${rewPath##*/} could not be taken, so nothing was rewritten or recorded" >&2 ; return 1 ; }
+	rewTemp="$( mktemp "$rewPath.XXXXXX" )" || { AgentsToolsLocalLockGive "$rewLock" ; return 1 ; }
+	REW_OLD="$3" REW_NEW="$4" LC_ALL=C awk '
+		{ doc = doc $0 "\n" ; }
+		END {
+			oldText = ENVIRON["REW_OLD"] ; newText = ENVIRON["REW_NEW"] ;
+			oldAt = index(doc, oldText) ;
+			if ( oldAt == 0 ) { exit 3 ; }
+			if ( index(substr(doc, oldAt + length(oldText)), oldText) > 0 ) { exit 4 ; }
+			decisionsAt = index(doc, "\n## Decisions\n") ;
+			if ( decisionsAt > 0 && oldAt > decisionsAt ) { exit 5 ; }
+			printf "%s%s%s", substr(doc, 1, oldAt - 1), newText, substr(doc, oldAt + length(oldText)) ;
+		}' "$rewPath" > "$rewTemp" || rewRc=$?
+	case "$rewRc" in
+		0) cat -- "$rewTemp" > "$rewPath" || rewRc=1 ;;
+		3) echo "$MDSC_CMD: ⛔ ERROR: the text given in --rewrite-from is not in ${rewPath##*/}: copy it exactly as the item holds it. Nothing was rewritten or recorded." >&2 ;;
+		4) echo "$MDSC_CMD: ⛔ ERROR: the text given in --rewrite-from occurs more than once in ${rewPath##*/}: give enough of it to name one place. Nothing was rewritten or recorded." >&2 ;;
+		5) echo "$MDSC_CMD: ⛔ ERROR: the text given in --rewrite-from lies in the item's ## Decisions, which the tooling keeps: rewrite the item's own text above it. Nothing was rewritten or recorded." >&2 ;;
+	esac
+	rm -f -- "$rewTemp"
+	AgentsToolsLocalLockGive "$rewLock"
+	[ "$rewRc" = 0 ]
+}

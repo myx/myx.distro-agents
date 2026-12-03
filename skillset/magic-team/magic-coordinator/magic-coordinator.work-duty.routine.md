@@ -264,7 +264,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--answer-escalation <request-id> <verdict> [text]` (`DistroAgentsQuestions`)
 - `--request-permission-set <item> (--entry <tool[,tool...]:target>... [--purpose <text>])... [--scope task|session] [--session-id <id>] [--participant <member>]...` (`AgentDispatcherTools`)
 - `--forward-escalation <request-id>` (`DistroAgentsQuestions`)
-- `--record-decision [--team-member <team-member>] <item-filename> --kind <clarification|resolved|dismissed> --text <one line> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker]` (`DistroAgentsQuestions`)
+- `--record-decision [--team-member <team-member>] <item-filename> --kind <clarification|resolved|dismissed> --text <one line> --rewrite-from <exact text it binds> --rewrite-to <corrected text> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker]` (`DistroAgentsQuestions`)
 - `--dismiss-owed-reply [--team-member <team-member>] <reply-address> --reason <text>` (`DistroAgentsSession`, at the shell)
 - `--magic-section-upsert <MAGIC.md path> --section <heading> (--text <text>|--from-stdin)` (`DistroAgentsKnowledge`)
 - `--accept-review <item-filename> --claim-checked <text> [--claim-checked <text>]... [--summary <text>]` (`DistroAgentsItems`)

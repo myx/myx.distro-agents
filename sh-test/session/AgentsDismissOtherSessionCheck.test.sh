@@ -27,6 +27,7 @@ rigRefuse(){
 }
 [ -f "$rigHarness" ] || rigRefuse "the harness is not at the origin this workspace resolves: $rigHarness"
 [ -f "$rigHere/session/AgentsTools.SessionChat.include" ] || rigRefuse "the chat include is not at the origin this workspace resolves"
+. "$rigHere/session/AgentsTools.SessionChat.include" || rigRefuse "the chat include at the origin this workspace resolves does not load"
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsDismissOtherSessionCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -59,10 +60,12 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigNow="$( date +%s )"
-## A session of a workspace: its folder and its thread.
+## A session of a workspace: its folder and its thread. Its spawned-sessions registry row goes with them, because that row is where a send
+## looks for the session keeping a thread (AgentsToolsSessionChatThreadSessions): a session with no row is one no copy reaches.
 rigSession(){ ## workspace, session, thread ts
 	mkdir -p "$1/.local/agents/sessions/$2"
 	printf '%s:%s\n' "$rigChannel" "$3" > "$1/.local/agents/sessions/$2/session.thread"
+	printf '%s %s - rip-rig %s spawn-started 0 %s - %s:%s rip-rig\n' "$2" "$2" "$rigHelper" "$2" "$rigChannel" "$3" >> "$1/.local/agents/spawned-sessions.registry"
 }
 ## A run of a member that has been reading its session: its pointer at the start of the file.
 rigReading(){ ## workspace, session, member
@@ -90,9 +93,10 @@ rigBlocks(){ ## chat file, from, to, body
 		head && $0 == body { count++ ; } { head = 0 ; }
 		END { print count + 0 ; }' "$1" 2> /dev/null || printf 0
 }
-## The index line of a chat file's block <n>: ts, conversation, origin.
+## The index line of a chat file's block <n>: ts, conversation, origin -- as a reader of that file sees it, with the stamps laid over
+## the index (AgentsToolsSessionChatResolve). The ts of a copy is a stamp, so the index alone still says `-` there.
 rigIndex(){ ## index file, block number
-	LC_ALL=C awk -F'\t' -v want="$2" '$1 == want { print $2 " " $3 " " $4 ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -F'\t' -v want="$2" '$1 == want { print $2 " " $3 " " $4 ; exit ; }' <<< "$( AgentsToolsSessionChatResolve "$1" "${1%.index}.stamps" )" 2> /dev/null
 }
 rigPosts(){
 	cat "$rigScn/posts" 2> /dev/null || printf 0

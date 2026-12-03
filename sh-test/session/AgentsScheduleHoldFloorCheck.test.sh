@@ -3,9 +3,10 @@
 ## never the review of handbacks, the release of finished sessions or the close of a dead run, and the coordinator's duty runs its board
 ## group under a hold. `AgentsToolsScheduleLoop` and `AgentsToolsScheduleWorkDuty`, in AgentsTools.DispatcherSchedule.include, run
 ## for three passes over a rig, each row against its control with no hold:
-##   1. UNDER A HOLD NO NEW WORK STARTS: no autorun, no pending item, no supervision, no retest drain, and the duty
-##      of no member but the coordinator. The emergency step still runs, because only an emergency passes holding
-##      (magic-team/reference/board-model.md) and that step reads every item's tier against the hold itself.
+##   1. UNDER A HOLD ONLY THE TIME-BOUND TIERS START: no autorun, no supervision and no retest drain, and the duty
+##      of no member but the coordinator. The pending start runs, and starts the items whose tier is `urgent` or
+##      `emergency` alone, an `important` or untiered item waiting. The emergency step still runs, and it acts on
+##      those same two tiers.
 ##   2. UNDER A HOLD THE REVIEW GOES ON: the coordinator's duty is started while the board has news, and is not while it has none.
 ##   3. UNDER A HOLD A DEAD DUTY RECORD IS CLOSED, the finished runs are released, and a live duty's lifetime rule runs.
 ##   4. THE CONTROLS: the same rig with no hold starts the whole roster, runs every step, closes, releases and runs the lifetime.
@@ -167,14 +168,14 @@ rigCalls(){ ## a line of the call log, whole -- how many times it stands there
 rigReview(){ printf -- '---\ntype: task\nowner: magic-coordinator\n---\n\n# rig\n' | rigOwnerBoardPut review task-20261120T000000Z-rig-review.md || rigRefuse "the review item could not be written" ; }
 rigNoReview(){ rm -f "$rigData/board/review"/*.md ; }
 
-echo "-- 1. under a hold no new work starts, and the review goes on --"
+echo "-- 1. under a hold only the time-bound tiers start, and the review goes on --"
 rigHold on
 rigAssert "the rig is holding: the flags line says so" "$( rigRun 'AgentsToolsScheduleCurrentFlags --current-flags' ; LC_ALL=C grep -c -x 'holding: yes' "$rigTmp/out" || : )" 1
 rigReview
 rigPasses
 rigAssert "the board has a review item: only the coordinator's duty is started" "$( rigStarts )" "magic-coordinator "
 rigAssert "no autorun routine is started" "$( rigCalls autorun )" 0
-rigAssert "no pending board item is started" "$( rigCalls start-pending )" 0
+rigAssert "the pending start runs under the hold, its own tier filter the guard" "$( rigCalls start-pending )" 3
 rigAssert "no supervision is started" "$( rigCalls supervision )" 0
 rigAssert "the emergency step still runs under the hold, its own tier filter the guard" "$( rigCalls emergency )" 3
 rigAssert "no retest drain is started" "$( rigCalls retest )" 0

@@ -100,7 +100,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 
 - `--slack-send-message <target> [text...]` (`DistroAgentsSlack`)
 - `--get-board-item <item-filename>` (`DistroAgentsItems`)
-- `--record-decision [--team-member <team-member>] <item-filename> --kind <clarification|resolved|dismissed> --text <one line> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker]` (`DistroAgentsQuestions`)
+- `--record-decision [--team-member <team-member>] <item-filename> --kind <clarification|resolved|dismissed> --text <one line> --rewrite-from <exact text it binds> --rewrite-to <corrected text> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker]` (`DistroAgentsQuestions`)
 - `--move-to-processed <item-filename> --from-state:<state> [--header:...]...` (`DistroAgentsItems`)
 - `--upsert-inbox-inquiry <target-member> <item-filename>` (`DistroAgentsItems`)
 

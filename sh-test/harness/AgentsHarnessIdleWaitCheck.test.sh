@@ -585,6 +585,21 @@ rigAssert "15.1 the work after the checkpoint is not in front of the model, and 
 rigAssert "15.1 no wait was made: no Wait result beyond the tools' own text in the request, no keepalive round" "$(( $( rigCount "$rigDir/req.2" 'WAIT-RESULT' ) - $( rigCount "$rigDir/req.1" 'WAIT-RESULT' ) )):$( rigCount "$rigDir/err" 'waking the model with a keepalive' )" 0:0
 rigAssert "15.1 the one return path was taken, once, to the snapshot the run holds, and the new cycle starts with no state mark" "$( rigCount "$rigDir/err" 'to snapshot armed' ):$( rigHeld ):$( [ -e "$rigStore/routine-state.written" ] && printf kept || printf cleared )" 1:armed:cleared
 
+echo "-- 15.1p an item its parent set is carried across the rewind like its own, and never refuses the duty's idle wait --"
+rigScene list-parent work-duty
+rigLockRecords
+rigDutyScripts
+rigStateScript
+rigListSet '- [ ] RIG-PARENT-ONE'
+printf 'parent\tRIG-PARENT-ONE\n' > "$rigWs/.local/agents/spawned/rig/rig-a.checklist-sources.md"
+rigToolStream "$rigDir/res.1" Bash "$( rigListJson state-written.sh )" Bash "$( rigOp --idle-wait --checklist-pending-count 1 )"
+rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson dismiss.sh )"
+rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
+rigDiag
+rigAssert "15.1p no refusal over the parent's item"                                                       "$( rigCount "$rigDir/req.2" 'mandatory item(s) its parent set' )" 0
+rigAssert "15.1p the cycle ends: the conversation is returned once, carrying the parent's item"           "$( rigCount "$rigDir/err" 'to snapshot armed' ):$( rigCount "$rigDir/req.2" "$rigOpenIntro" ):$( rigCount "$rigDir/req.2" '- [ ] RIG-PARENT-ONE' )" 1:1:1
+rm -f "$rigWs/.local/agents/spawned/rig/rig-a.checklist-sources.md"
+
 echo "-- 15.2 the same list, unchanged, at the next idle wait: no second rewind, the items are returned --"
 rigScene list-same work-duty
 rigDutyScripts

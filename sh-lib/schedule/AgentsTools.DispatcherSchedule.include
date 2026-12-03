@@ -2143,13 +2143,13 @@ AgentsToolsScheduleWorkDuty(){
 ## emergency item is confirmed with the owner and sets the emergency flag. In worktime the work-duty step already starts the coordinator on its
 ## inbox work; out of it the advance routine, the one-shot handling block, is started instead. Never fatal; one line for each thing done.
 AgentsToolsScheduleImportantEmergency(){
-	local markFlags markWork=no markHold=no markFile markMark markImportant="" markEmergency="" markEmergencyItem=""
+	local markFlags markWork=no markHold="" markFile markMark markImportant="" markEmergency="" markEmergencyItem=""
 	local markEmergencyItems=()
 	AgentsToolsScheduleStartsAllowed || return 0
 	AgentsToolsSchedulePassFlagsInto markFlags
 	case "$markFlags" in *"worktime: yes"*) markWork=yes ;; esac
-	## A HOLD LETS AN EMERGENCY THROUGH AND NOTHING ELSE (board-model.md:92): under a hold an emergency is still confirmed and its
-	## advance still started. An important or urgent item waits, so every tier is read against the hold here.
+	## A HOLD LETS THE TIME-BOUND TIERS THROUGH (epic S12.15 lines 71 and 72): urgent and emergency are needed now, so both are confirmed and
+	## the advance is started for them. An important item waits, so every tier is read against the hold here.
 	case "$markFlags" in *"holding: yes"*) markHold=yes ;; esac
 	type AgentsToolsInboxFilesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	local markFiles=()
@@ -2159,7 +2159,8 @@ AgentsToolsScheduleImportantEmergency(){
 		[ -n "$markFile" ] || continue
 		case "${markFile##*/}" in note-*-state-and-lock.md) continue ;; esac
 		case "$markMark" in
-			important|urgent) [ -z "$markHold" ] || continue ; markImportant="yes" ;;
+			important) [ -z "$markHold" ] || continue ; markImportant="yes" ;;
+			urgent) markImportant="yes" ;;
 			emergency) markEmergency="yes" ; markEmergencyItems+=( "${markFile##*/}" ) ;;
 		esac
 	done <<< "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxMarkScan.awk" ${markFiles[@]+"${markFiles[@]}"} 2> /dev/null )"
@@ -2450,7 +2451,7 @@ AgentsToolsScheduleSkipSay(){ ## item file name, reason, the line, epoch now
 ## first, then its `restart-session` group, else its `owner`, is spawned on that routine. A move refused starts nothing, and says why.
 ## SMALL WORK IS NO SESSION: an item on `magic-team.inline.routine.md` is moved to running, receipted `duty:<owner>:<utc>` and its owner's live duty is woken, with the spawn limit and the session throttle not holding it; without a live duty it waits in pending for the duty start.
 AgentsToolsScheduleStartPending(){
-	local pendFile pendName pendNow pendRecheck pendEpoch pendRoutine pendRc pendMembers pendOut pendMark pendOne pendFast="" pendFlags pendOpen=no pendHeld="" pendGo="" pendLimit
+	local pendFile pendName pendNow pendRecheck pendEpoch pendRoutine pendRc pendMembers pendOut pendMark pendOne pendFast="" pendFlags pendOpen=no pendHold="" pendHeld="" pendGo="" pendLimit
 	local pendLine pendFence pendSeen pendRestart pendOwner pendCondition pendAddress pendSlack pendRequest pendInline
 	AgentsToolsScheduleStartsAllowed || return 0
 	type AgentsToolsRecheckConditionUnmet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
@@ -2470,6 +2471,9 @@ AgentsToolsScheduleStartPending(){
 	## or for the coordinator's own dispatch.
 	AgentsToolsSchedulePassFlagsInto pendFlags
 	case "$pendFlags" in *"worktime: yes"*|*"overtime: yes"*|*"emergency: yes"*) pendOpen=yes ;; esac
+	## THE HOLD IS READ HERE TOO, per item at its mark: the loop reaches this start under a hold so a time-bound item still goes, and
+	## everything else waits (S16 stage 4 item 2). It comes from the pass's own flags reading, so it costs no process.
+	case "$pendFlags" in *"holding: yes"*) pendHold=yes ;; esac
 	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" ; local pendFileItems ; AgentsToolsBoardItemsInto pendFileItems "" "pending"
 	## THE QUEUE'S ORDER: emergency items first, then urgent ones, then the rest, each tier oldest first by the stamp in the item's name (AgentsSchedulePendingOrder.awk).
 	if [ ${#pendFileItems[@]} -gt 1 ] ; then
@@ -2562,6 +2566,8 @@ AgentsToolsScheduleStartPending(){
 		## (the order below). Only an emergency item starts whatever the pace.
 		[ -z "$pendHeld" ] || case "$pendMark" in emergency) ;; *) pendHeld=said ; continue ;; esac
 		[ "$pendOpen" = yes ] || case "$pendMark" in urgent|emergency) ;; *) continue ;; esac
+		## A HOLD LETS THE TIME-BOUND TIERS THROUGH: urgent and emergency are needed now, so both start, and an important or untiered item waits.
+		[ -z "$pendHold" ] || case "$pendMark" in urgent|emergency) ;; *) continue ;; esac
 		## A pass whose one start was a duty still starts an urgent or emergency item: the queue outranks the routine restart.
 		AgentsToolsSchedulePassTakenSkips "$pendMark" "$pendPassTaken" && continue
 		case "$pendMark" in
@@ -2691,13 +2697,16 @@ AgentsToolsScheduleLoop(){
 	local loopAt loopHold=""
 	agentsSchedulePassTimes=""
 	loopAt="$SECONDS" ; AgentsToolsScheduleSpawnReport ; agentsSchedulePassTimes="spawn-report $(( SECONDS - loopAt ))s"
-	## A HOLD STARTS NO NEW WORK: no routine, supervision, pending item or other member's duty. The dead are still closed, the finished released and the coordinator's duty kept for the board's review.
-	[ -z "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLDING "$agentsSchedulePassNow" )" ] || { loopHold=yes ; printf 'holding: no new work is started while holding is set, and the dead and finished runs are still ended and the coordinator duty kept\n' ; }
+	## A HOLD STARTS NOTHING BUT THE TIME-BOUND TIERS: no routine, no supervision and no other member's duty. A pending item still reaches its
+	## start, which reads the hold itself and starts the urgent and emergency tiers alone. The dead are still closed, the finished released and the
+	## coordinator's duty kept for the board's review.
+	[ -z "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLDING "$agentsSchedulePassNow" )" ] || { loopHold=yes ; printf 'holding: no new work is started while holding is set, except the urgent and emergency tiers, and the dead and finished runs are still ended and the coordinator duty kept\n' ; }
 	## A THREAD TOLD TO END RUNS NO STEP THAT PREPARES A START (S12.15): the steps below drop a member's kept duty session, close a stale duty,
 	## carry its tags and move a pending item to running before they reach a start, and that is work the next thread has to undo.
 	AgentsToolsScheduleStartingAllowed || { printf 'schedule: the pass starts nothing: the thread was told to end, or its end could not be read\n' ; AgentsToolsScheduleLearningStep ; return 0 ; }
 	if [ -n "$loopHold" ] ; then
 		loopAt="$SECONDS" ; AgentsToolsScheduleWorkDuty ; agentsSchedulePassTimes="$agentsSchedulePassTimes, work-duty $(( SECONDS - loopAt ))s${agentsScheduleDutyTimes:+ [$agentsScheduleDutyTimes]}"
+		loopAt="$SECONDS" ; AgentsToolsScheduleStartPending ; agentsSchedulePassTimes="$agentsSchedulePassTimes, start-pending $(( SECONDS - loopAt ))s"
 		loopAt="$SECONDS" ; AgentsToolsScheduleIdleRunsEnd ; agentsSchedulePassTimes="$agentsSchedulePassTimes, idle-runs $(( SECONDS - loopAt ))s"
 		## AN EMERGENCY PASSES A HOLD (board-model.md:92). The step reads the hold itself and acts on the emergency items alone.
 		loopAt="$SECONDS" ; AgentsToolsScheduleImportantEmergency ; agentsSchedulePassTimes="$agentsSchedulePassTimes, important-emergency $(( SECONDS - loopAt ))s"

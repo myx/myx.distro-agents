@@ -17,7 +17,7 @@
 ## `run` where each live run stands, `<ws> <id> <member> <active|waiting|stuck|dismissed-silent> tool=<name> age=<n>m paused=<yes|no> asks=<n> msg <who>: <text> plan: <text>`;
 ## `frame` where each live run's routine stack stands, `<ws> <id> <member> <routine> age=<n>m open=<n> repeat=<n>`: its frame in force,
 ## how long it has held, the frames still open below it, and how often it has been pushed or rewound (S6.27 stage 6);
-## `frame-stall` a live run whose frame in force has not moved inside the stall bound, `<ws> <id> <member> <routine> stalled=<n>m open=<n>`;
+## `frame-stall` a live run whose frame in force has not moved inside the frame bound of 3600 s, `<ws> <id> <member> <routine> stalled=<n>m open=<n>`;
 ## `frame-repeat` a live run whose frame in force was pushed or rewound more than once, `<ws> <id> <member> <routine> repeat=<n>`;
 ## `idle-done` a live run that handed back and has nothing pending; `no-plan` a live run older than ten minutes with no CheckList of its own;
 ## `stale-plan` a run active in the last ten minutes whose CheckList is unchanged for an hour; `owner-owed` a message of the
@@ -79,7 +79,9 @@ type AgentsTranscriptLastTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro
 ##           frame, with no live frame below it (`open=0`), is never `frame-stall`: nothing can move it while its session lives.
 ##   `frame-repeat` a live run whose frame in force has been pushed or rewound more than once: `<ws> <id> <member> <routine>
 ##           repeat=<n>`. A loop is a real path, and this is what keeps it visible.
-## The bound is MDAT_SUPERVISE_STALL_SECONDS (600 where unset, and the same one the `stuck` verdict reads).
+## The bound of a run's own readings is MDAT_SUPERVISE_STALL_SECONDS (600 where unset, the same one the `stuck` verdict reads).
+## A frame's bound is the constant 3600 s, written at its one site.
+## A frame's age and a run's silence are two measures, and one threshold cannot serve both.
 ## `dismissed-silent` is a run told DISMISSED after its last round, with no round for MDAT_SUPERVISE_DISMISSED_SILENT_SECONDS (600) since.
 ## Every reading of the session store is its owner's (sh-lib/session/): the record rows, the marks, the logs, the chats, the feeds,
 ## the CheckLists and the control threads come back as data, and nothing here names a file of that store.
@@ -417,7 +419,7 @@ AgentsToolsSuperviseScan(){
 			## `stale-plan`. `frame` is where every live run with a stack stands: its routine on top, how long that frame has held,
 			## how many frames stay open below it, and how often it has been pushed or rewound. `frame-repeat` marks a frame pushed
 			## or rewound more than once, since a loop is allowed and must be visible. `frame-stall` marks a frame that has not moved
-			## inside the bound: the remedy is to replace or skip the frame, where a stalled plan asks the chair to close a step. A
+			## inside the frame bound: the remedy is to replace or skip the frame, where a stalled plan asks the chair to close a step. A
 			## frame held on an unmet contribution is held and never stalled, so a run whose own list holds an `awaited:` item is left
 			## alone, and a paused run is left alone as it is everywhere. A record with no frame prints none of the three.
 			## A base frame (`open=0`) is never `frame-stall`: no move advances it while its session lives, and `stall` covers a stuck run.
@@ -439,7 +441,7 @@ AgentsToolsSuperviseScan(){
 				case "$scanFrameAt" in
 					''|-) ;;
 					*)
-						if [ $(( scanNow - scanFrameAt )) -ge "$scanStallSec" ] && [ "$scanPaused" = no ] && [ "${scanFrameOpen:-0}" -gt 0 ] 2> /dev/null \
+						if [ $(( scanNow - scanFrameAt )) -ge 3600 ] && [ "$scanPaused" = no ] && [ "${scanFrameOpen:-0}" -gt 0 ] 2> /dev/null \
 							&& ! MMDAPP="$scanWs" AgentsSessionSandboxChecklistLines "$scanSandbox" "$scanMember" 2> /dev/null | LC_ALL=C grep -q -F -- '- [ ] awaited: ' ; then
 							printf 'frame-stall %s %s %s %s stalled=%s open=%s\n' "${scanWs##*/}" "${scanSpid:0:8}" "$scanMember" "$scanFrameName" "$scanFrameAge" "$scanFrameOpen"
 						fi

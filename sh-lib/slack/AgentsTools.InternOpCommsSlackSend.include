@@ -289,7 +289,7 @@ case "$1" in
 		local replyBroadcast="false" updateTs=""
 		local sendTracking=""
 		[ "${MDAT_SEND_FLOOR:-}" = "hold" ] || sendTracking=",\"tracking\":\"tooling\""
-		local sendOrigin="" sendOriginRecord="" sendOriginLine="" sendOriginN=0 sendStackFrame=""
+		local sendOrigin="" sendOriginRecord="" sendOriginLine="" sendOriginN=0 sendStackFrame="" sendForMember=""
 		if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 			## Its own sandbox record: a spawned run keeps one there. A session minted by a root harness keeps none, so its routine is
 			## the one its mint wrote in the session's own folder. Both are one file at a known path: a send is a call path, and it
@@ -304,6 +304,7 @@ case "$1" in
 				case "$sendOriginLine" in
 					'routine: '*) [ -n "$sendOrigin" ] || sendOrigin="${sendOriginLine#routine: }" ;;
 					'routine-stack: '*':current'*) sendStackFrame="${sendOriginLine#routine-stack: }" ; sendStackFrame="${sendStackFrame%:current}" ; break ;;
+					'for-member: '*) sendForMember="${sendOriginLine#for-member: }" ;;
 				esac
 			done < "$sendOriginRecord"
 			if [ -z "$sendOrigin" ] ; then
@@ -313,6 +314,9 @@ case "$1" in
 			[ -z "$sendStackFrame" ] || sendOrigin="$sendStackFrame"
 			sendOrigin="${sendOrigin%.routine.md}" ; sendOrigin="${sendOrigin#*.}"
 			case "$sendOrigin" in *[!A-Za-z0-9._-]*) sendOrigin="" ;; esac
+			sendForMember="${sendForMember#user-}"
+			case "$sendForMember" in ''|*[!A-Za-z0-9._-]*) sendForMember="" ;; esac
+			[ -z "$sendForMember" ] || sendForMember="user-$sendForMember"
 		else
 			sendOrigin="console"
 		fi
@@ -603,12 +607,19 @@ blocks|verbatim|caller|stdin file"
 		## Its alias stands beside its name only where it is another word (AgentsToolsCommsSlackAliasShown).
 		local fromShown
 		fromShown="$( AgentsToolsCommsSlackAliasShown "$fromName" "$fromAlias" )"
-		## The origin routine follows the alias in parentheses, outside the poster's own session thread and inside the team only
-		## (sendOrigin above): `@dispatchr (supervision-session)`, the form the owner named. The header parsers accept the
-		## parenthesised tail after an alias and after a bare name (AgentsDismissalMatch.awk, AgentsEscalationVerdict.awk).
-		if [ -n "${sendOrigin:-}" ] && [ "$target" != "session-current" ] && [ "$presentExternal" != "true" ] ; then
-			fromShown="${fromShown:+$fromShown }($sendOrigin)"
+		## WHAT THE POST SAYS OF WHO ACTED AND FOR WHOM, outside the poster's own session thread and inside the team only
+		## (sendOrigin above): `@dispatchr (supervision-session, for user-myx, by magic-coordinator)`. The routine first,
+		## the person a root-harness start serves next, the member that posted where it is not the one the line names last.
+		## One parenthesised tail, since both header parsers accept one only (AgentsDismissalMatch.awk, AgentsEscalationVerdict.awk).
+		local fromTail="" fromPoster=""
+		if [ "$target" != "session-current" ] && [ "$presentExternal" != "true" ] ; then
+			fromTail="${sendOrigin:-}"
+			[ -z "${sendForMember:-}" ] || fromTail="${fromTail:+$fromTail, }for $sendForMember"
+			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+			fromPoster="$( AgentsToolsActingMember )" || fromPoster=""
+			[ -z "$fromPoster" ] || [ "$fromPoster" = "$memberName" ] || fromTail="${fromTail:+$fromTail, }by $fromPoster"
 		fi
+		[ -z "$fromTail" ] || fromShown="${fromShown:+$fromShown }($fromTail)"
 		local fromText="${fromMark:+$fromMark }*_${fromName}_* ${fromShown:+$fromShown }"
 		case "$fromMark" in
 			"")	;;
@@ -681,6 +692,11 @@ blocks|verbatim|caller|stdin file"
 				type AgentsToolsContactAssertKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.include"
 				AgentsToolsContactAssertKnown "$memberName" --tool slack-send-message --target "$replyAuthor" || { set +e ; return 1 ; }
 			fi
+		fi
+		## A SESSION ADDRESS NAMES ITS MEMBER (S12.15): the copy into that session's chat file is a block from the sender to that member,
+		## or the run there reads it as a block addressed to nobody and never its dismissal. A caller's own --address-to still wins.
+		if [ -n "$addressSessionId" ] && [ -z "${addressToList// /}" ] ; then
+			addressToList=" ${target#*:}" ; addressToList="${addressToList%%:*}"
 		fi
 		## A STATUS POST NAMES NOBODY (2026-11-10: duty status notices in the human-owner's conversation carried his mention): a send to
 		## session-current or session-parent is the run's own record, read by whoever reads the session, so no other party is inferred
@@ -1073,6 +1089,28 @@ blocks|verbatim|caller|stdin file"
 					fi
 				;;
 			esac
+		fi
+		## HIS MESSAGE IS ANSWERED BY THE MEMBER HE ADDRESSED: a member's own reply in the thread of his message goes out where that message names
+		## the member or mentions its account; magic-coordinator, whose duty answers a message that names nobody, is not looked at.
+		if [ "${MDAT_SEND_FLOOR:-}" = "hold" ] && [ -n "$threadTs" ] && [ -n "${outsideOwner:-}" ] && [ "$memberName" != magic-coordinator ] ; then
+			local hisRootLine="" hisRootDir hisRootUser="" hisMemberId=""
+			for hisRootDir in "${MMDAPP:-}"/.local/cache/comms/slack/slack-*"$channel"* ; do
+				[ -d "$hisRootDir" ] || continue
+				hisRootLine="$( LC_ALL=C awk -v ts="$threadTs" 'index( $0, ts " | " ) == 1 { print ; exit ; }' "$hisRootDir"/*/messages.txt 2> /dev/null )"
+				[ -z "$hisRootLine" ] || break
+			done
+			hisRootUser="${hisRootLine#"$threadTs | "}" ; hisRootUser="${hisRootUser%% |*}"
+			if [ -n "$hisRootLine" ] && [ "$hisRootUser" = "$outsideOwner" ] ; then
+				hisMemberId="$( AgentsSlackIdentityId "$memberName" 2> /dev/null )" || hisMemberId=""
+				case "$hisMemberId" in ''|-) hisMemberId="$memberName" ;; esac
+				case "$hisRootLine" in
+					*"$memberName"*|*"$hisMemberId"*) ;;
+					*)
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: $channel:$threadTs is the human-owner's message, and it does not address $memberName. Hand what you have to magic-coordinator with post-inquiry; its duty answers him. Nothing was posted." >&2
+						set +e ; return 1
+					;;
+				esac
+			fi
 		fi
 		## A member's own post to its session thread never tags the human-owner: the tag subscribes him to every later post there. An ask and a readback go their own way.
 		## The session thread is the one the post resolved to: a raw <conversation>:<ts> of that thread is the same post as session-current.
