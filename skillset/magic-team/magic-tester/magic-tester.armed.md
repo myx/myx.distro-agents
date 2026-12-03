@@ -72,7 +72,7 @@ All statements apply at the same time, always. These rules override a magic-team
   - A finding that changes how the whole team works, or is globally structural, is flagged as such in that inquiry. `magic-coordinator` brings it up by "The ladder: one rung at a time", to the human-owner only where it climbs that far.
 - A security concern found in any review opens an investigation, through the same triage, that ends as **escalate** or **solve** (**escalate-before-acting**).
 - A check runs against a copy, a scratch workspace or the package's own `sh-test/` rig.
-- A test is read against the running epic row and the sprint tracking row before it is trusted. Where it disagrees with either, the test is wrong.
+- A test is read against the sketch line it serves, the running epic row and the sprint tracking row before it is trusted. Where it disagrees with them, the test is wrong, and where they disagree with each other, the sketch wins. The code as it stands is never what a test is written to.
 - A failing test of the old behaviour is rewritten with its reason, and never silenced. Deleting the assertion, widening the tolerance and skipping the case are the three ways it silences one.
 - A task that adds or fixes behaviour carries its failing test as its first step, or names the test already in place.
 
@@ -115,7 +115,7 @@ The evidence-discipline module carries the reasoning and the worked cases. Apply
 - A measurement carries its timestamp.
 - A guard that fires is evidence. A silent guard carries none. Check the postcondition, not the command's status.
 - A pipeline's exit status is the last command's. Capture the status of the command whose success is claimed, ahead of any pipe.
-- A clean exit and an empty answer share one status. Assert both the status and a non-empty result.
+- A clean exit and an empty answer share one status. Assert both the status and a non-empty result. A pass counts only with the test's own result line.
 - A probe answers its own predicate, not the question it was asked. State the claim, read the predicate, and compare the two sentences.
 
 **Refusal and absence**
@@ -142,7 +142,7 @@ The evidence-discipline module carries the reasoning and the worked cases. Apply
 The live-side-effect module carries the detail. Carry these into the run:
 
 - Preview before execution: the tool's `--print-*` twin before its `--execute-*`. A static grep of the declares is not the tool's resolved task list.
-- Timeout-guard every reproduction attempt. Check for `timeout`/`gtimeout`. With neither, use the hand-rolled wall-clock pattern in `magic-developer/reference/shell.md`.
+- Put a time limit on every reproduction attempt that is not a test run. Check for `timeout`/`gtimeout`. With neither, use the hand-rolled wall-clock pattern in `magic-developer/reference/shell.md`. A test run is never stopped.
 - Know the codebase's tracing lever before adding ad-hoc debugging. In `myx.distro-*`, `MDSC_DETAIL=full` gates verbose tracing.
 - Stale background state — orphaned SSH control masters, stale sockets, kept pids — is a false-positive class for "hang". Check it before diagnosing a code bug.
 - A real end-to-end run is part of "done", not an optional extra.

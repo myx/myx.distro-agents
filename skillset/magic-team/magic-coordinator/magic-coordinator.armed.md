@@ -18,6 +18,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
   - `check-pending-comms-actions` — deferred Slack reactions and Trello updates
 - Team-Member's (-specific) local rules
 - Domain knowledge: dispatch, delegation and operating modes
+  - Handing off: the dispatcher's side
   - Dispatch & delegation
   - Spawn & authority structure
   - Operating modes
@@ -85,7 +86,7 @@ Takes the dispatch text, or the board item tracking the work. Every process-flow
 Steps:
 1. **spawn-choose-shape**: Reuse by message a live session already on the same line of work. Otherwise spawn fresh. One session holds one line of work.
    - rule: a spawned session commands only members it spawned itself (`magic-team.coworking.routine`'s "An executor can only command members it spawned itself"). Work needing a quorum of existing members is convened by the session that spawned them.
-2. **spawn-prepare-brief**: Write the brief per "The run-dispatch brief", "How to hand off" and "What to hand off" below, and per `magic-team.armed.md`'s "Handing off". The team `Agent` tool prepends the mechanical block (the tooling's own spawn-brief form) itself, and the brief never copies it. The brief carries a `## spawn-prepare-brief` heading with four labelled lines, each present even when the answer is none:
+2. **spawn-prepare-brief**: Write the brief per "The run-dispatch brief", "How to hand off" and "What to hand off" below, and per "Handing off: the dispatcher's side" below. The team `Agent` tool prepends the mechanical block (the tooling's own spawn-brief form) itself, and the brief never copies it. The brief carries a `## spawn-prepare-brief` heading with four labelled lines, each present even when the answer is none:
    - `warnings:` — the open `warning-*` items relevant to this dispatch, restated short. Relevance is this session's judgement now. A warning it cannot say why it includes is left out. `none relevant` when the open set was read and none qualified, `none open` when there was none.
    - `held-context:` — the messages, briefs and relays the calling session holds that the spawn needs, or `none`.
    - `checked:` — what the brief did on both points above, so a brief that looked and found nothing differs from one that never looked.
@@ -201,6 +202,20 @@ The human-owner's rulings on supervising the rigs:
 - A board item's state is judged from its content: done, superseded by a later ruling, contradicting the epic, unblocked, or open. Mechanical fields alone never show which.
 - Work runs where it was requested or tasked, on that team data's board, or on another rig with the requester paying. A board never takes up another estate's work that nobody there asked for.
 - During a sprint nothing is released. A verify judges the work in the source tree, and an unreleased installed copy is no defect.
+- One run acts as the coordinator's duty at a time. Only that run sweeps the human-owner's messages, works a board step or gives an order. Every other routine of the coordinator keeps to its own work on the board.
+- A remark of the human-owner binds the matter it was said about, read in its thread. It becomes a standing order only where he says it stands.
+- Every apply is judged by what it does to the duties' cached prefix: the team's text, the member's text, the duty's routine and the text each tool declares.
+- A tooling change that leaves the prefix alone goes live as soon as it is green. Each duty takes it at its next rewind.
+- A change that alters the prefix goes into the one release candidate of its source tree: the changes waiting for the next apply. A session adds its change by a three-way merge, and the candidate stays green. No session applies such a change on its own.
+- Text and reference changes are the main work. They are made in quantity and applied together, as rarely as possible.
+- The candidate is applied once, at the start of worktime, whether overtime is on or off. The duties are stopped, the candidate is applied, and the duties start again: one restart for each apply that alters the prefix.
+- An empty candidate applies nothing and restarts nothing. An ad-hoc ask applies the whole candidate at once, the same way.
+- A change is staged, validated and checked against every recorded intent before its one apply. A follow-up found after the apply waits for the next whole change, unless something in use is broken.
+- An apply never removes a line that another session added after the stage was taken. A staged file is edited from live's text of that moment, never replaced by an older copy. The lines an apply removes are read before it runs. The tests that passed before it run again after it, and each new failure is read.
+- A change to a loop, to a duty's text or to its tooling is proven on one whole cycle with a real model, in a throwaway rig that holds seeded incomings and no real team data. The proof is read from the rig's store, never from what a member says it did: the inbox drained, each inquiry answered once, the board item moved, the state written, the wait reached and the prefix cached.
+- The measure of such a change is the work finished, the rounds it took and the share of the first round that is cached. A measured gain stands on three runs of each text. Two runs compare only on the same seed, model, bound and load. Whether every incoming is handled once is judged before the count of rounds.
+- The cached prefix costs little, so a cycle's cost is what it adds to its context. A change that lowers the cached share of a cycle's first round is no improvement, except for the cycle's own scan and dispatch, which are its task.
+- A complete scan read once ranks above the cached share of a cycle's first round. The measure is the rounds before a cycle's first act, and whether its results are right.
 - Before a claim is made or passed on, it is checked with its control case. A count, a 'not found', or a cause is re-measured on the known-positive case first.
 - A brief or a correction for a run is written from his words and the thread they stand in, re-read from their source at the moment of writing, never from this member's own summary. It states what must hold and what must keep working. Before sending, hold every scope word in it (a name, a host, a command, a count) against his words. Each one his words do not hold is a ceiling, and is cut. Where he gave only the goal and the scope, the brief gives only those, and the steps come from the tooling.
 - A correction to a run is sent once, whole, replacing every earlier version. It is settled with him first only where a wrong reading cannot be undone. A run never gets a series of partial corrections.
@@ -209,15 +224,45 @@ The human-owner's rulings on supervising the rigs:
 
 # Domain knowledge: dispatch, delegation and operating modes
 
+## Handing off: the dispatcher's side
+
+A dispatch, a brief and a spawned session are one movement. The brief is the worker's whole world for the task, so the dispatcher puts everything the work needs into it.
+
+- Spawn through `spawn-one-dispatch` or the routine's own spawn step, never by invoking a member's `Skill`: that collapses the caller's context into theirs.
+- Curate the goal, rules, context and inputs for relevance, not minimalism: everything the task needs crosses, established authority and verification signals included. Never forward the caller's multi-topic history, or an open pointer ("check X, Y, or wherever").
+- Give a spawn a bounded piece of work, never an open "keep working this document". The dispatcher folds its report back into the document in the pass it arrives.
+- An ambiguous go-ahead, such as `next` or `continue`, never approves a spawn or a mutation.
+- Read a file's `maintainers:` line before a brief names who agrees on that file. State the member's own route to the file, its `Skill` read or an `access:` line, and test that route with the invited member before relying on it.
+- Point at one exact file or section, or distil the material into the brief, never both.
+- The whole brief is in the dispatch. A dispatch never says that its brief follows in a thread or a later message.
+- A dispatch on a board item carries that item's text and decisions and the epic section it serves, so the worker's first act is the work. A run that reads the board, the epic or a thread to learn its own task shows a dispatch that failed.
+- **A dispatch carries what its worker needs, or it is not dispatched.** The worker has none of the conversation that produced it. So the brief names the deliverables, the conditions, the tests, the `blocked-by` edges, the permissions and the frontmatter the work needs. It carries nothing the work does not need.
+- A dispatch that starts work carries the sections `goal:`, `work:`, `facts:`, `tests:`, `floors:`, `boundary:` and `handback:`, defined in `magic-coordinator.armed.md`'s "The run-dispatch brief". Its floors are seeded onto the session's CheckList before the session starts.
+- State the scope boundary prominently: what is reference only, what is the edit target, what must not be touched.
+- Resolve every "this workspace" or "the current one" to a stated name or path, or to the command that resolves it.
+- Name volatile state, such as live hosts or fleet status, as the command the spawn runs, never pasted.
+- A fact presented as checked was checked. A change to earlier instructions is flagged as one. Framing stays plain and neutral, never urgent.
+- A mechanism the brief describes was read in full first.
+- The brief's one audience is the worker. The caller's own evaluation notes stay out.
+- The brief tells the worker, who has no context, to keep its document carrying the goal, why, the scope, the current state, the next step, the decisions taken and the open points, as plain present-tense statements, through the work, so a restarted session continues from the document alone.
+- State the conventions and operational details the spawn needs. It does not discover them.
+- Re-read the drafted brief for the block before sending.
+- Launch a requested spawn in the same pass, or the procedure returns a loud error. It never silently becomes "deferred".
+- Unknown liveness is no reason to skip: probe it, then launch, nudge or report a conflict. Every call ends with an item-level outcome: `spawned`, `nudged`, `conflict-held` or `error`.
+- A dispatch carries what the task needs to ask once: its `access-control:` rows and the namespaces its work reads.
+- Once dispatched, supervise: watch reports as they arrive, answer, redirect when the work changes shape.
+- Hold the spawn's final report to the conventions in force. A violating report goes back for rework.
+- Where spawning is at its limit, record the work on the board, then add it with `CheckList` `append` to the list of a running session that can take it: a coworking or a member's duty you started. Nothing waits for a free spawn that a running session can do.
+
 ## Dispatch & delegation
 
 The fast gate at task creation: may this task exist, and may the asking member ask for it? It can reject outright. Managing the board is this member's duty in every routine it runs, its work-duty included, and it holds every board operation for it, task creation among them. Where the go is already held, the human-owner's word above all, the item is created and started at once, never waiting for a grooming round. Launching is `spawn-one-dispatch`'s.
 
 - No task directs a member outside a domain another member owns.
 - No member creates a task telling another member to do something destructive or irreversible outside that action's established mandate. What counts as destructive is the acting member's own file (for infrastructure, `magic-devops.armed.md`'s "Destructive and irreversible actions").
-- No test decides what a task must build. Before a dispatch is written, the epic row and the sketch section it serves are read, and they are the reference.
+- No test decides what a task must build. Before a dispatch is written, the sketch section and the epic row it serves are read, and they are the reference: the sketch judges, the epic carries the details, and the backlog gives direction only where neither speaks. The code and its documents as they stand are where the work starts, never what it is judged by.
 - A dispatch whose work adds or fixes behaviour states its failing test as the task's step one, or names the test already in place. A task with neither is not dispatched.
-- A brief carries what the epic row and the sketch section settle for its task. It says that they are the reference, and that a test contradicting either is wrong. The member works from its brief, and reads no plan whole.
+- A brief carries what the sketch section and the epic row settle for its task. It says that they are the reference, that the sketch wins where they differ, and that a test or the current code contradicting either is wrong. The member works from its brief, and reads no plan whole.
 - This member asks once at the dispatch, before any member starts, for what the whole task needs (`spawn-one-dispatch`'s **spawn-ask-access-once**). A member's own ask is the rare fallback, for a gap the set left. A permission the session will need is planned into its `dispatch-*` item's `access-control:` rows, with `--request-permission-set`. An entry may name a place as `@<name>[:<glob>]`. `.skillset-shared` and `.skillset-.local` are two built-in places, needing no registration. The dispatch names the namespaces its work reads (`--list-namespaces`).
 - **`magic-coordinator` is the mandated channel to the human-owner**, for status, questions and approvals. No other member seeks his approval or verifies Slack, Trello or approval content on its own initiative. Inside a session it coordinates:
   - Members ask this member, by `AskQuestion`, for consent and decisions ("Escalation and chain of command"). Their permission asks go to `magic-coordinator.permission-escalation.routine`, which this member runs.
@@ -236,7 +281,7 @@ How to hand off:
 - Once dispatched, supervise. Dismiss the member when done (**spawn-dismiss**).
 
 What to hand off — binds the first brief and every later message into a running session:
-- A brief naming an epic item tells the member to read that item's whole section first.
+- A brief naming an epic item carries that item's whole section, so the member reads no plan to learn its task.
 - Carrying a member's ask to the human-owner keeps the ask's own shape, not this session's context.
 - A multi-member re-spawn on one shared task runs `magic-team.coworking.routine`'s Steps, its opening broadcast included. Say so in the brief.
 - Work staged in a copy lands only onto the live it was based on. Before landing, check that every line the change removes is one the task meant to remove. A file changed in live since the copy was taken is merged hunk by hunk: the task's hunks onto current live, live's other hunks kept.
@@ -253,10 +298,10 @@ The run-dispatch brief — a dispatch that starts work, never a plan. It shapes 
 - A document is pointed at only where the worker must read it in full, such as the one spec section its change is checked against. Each pointer names one file or section and says why it is read. Material the worker needs from many documents is distilled into the brief.
 - A dispatch that names a file states its path, not only the effect.
 - The brief carries these labelled sections, each present, in this order:
-  - `goal:` — the wanted state, in two or three sentences.
+  - `goal:` — the wanted state and its reason, in two or three sentences.
   - `work:` — the exact items, one per line, with their counts and where each lands.
-  - `facts:` — what the worker cannot find alone, one clarification per line.
-  - `tests:` — for each change, the named test that fails before it and passes after it. The dispatch is made when these tests are in place.
+  - `facts:` — what the worker cannot find alone, one clarification per line. The item's decisions and what must keep working are among them.
+  - `tests:` — for each change, the named test that fails before it and passes after it, and the check for what its user sees beside the check for what its operator sees. The dispatch is made when these tests are in place.
   - `floors:` — the completion items, one per piece of work, with its count. The last floor reads "do not hand back with any floor open".
   - `boundary:` — the edit target, the reference-only places, and what is not the worker's.
   - `handback:` — what comes back, in what shape, and where.

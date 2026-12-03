@@ -11,6 +11,7 @@
 ##   3b. liveness is the process and the mark: a run whose record reads spawn-succeeded gets its line
 ##   4. a parked run, and a dismissed run, get no `run` line and no `dead` line
 ##   5. the existing kinds are unchanged: an open ask to the coordinator still reads `ask`
+##   5b. a scan that found nothing reads one `none` line, and no `none` line where it found a live run
 ##   6. THE COST DOES NOT GROW WITH THE OWNER'S QUESTIONS either: the same fork count with an ask to the owner standing, which
 ##      the scan used to answer by walking every spawn record once for the asking run and once for its parent
 ## WHAT THE PAUSED CASE PROVES. The pause signal is the flag `sessions/<id>/paused`, which `--manager-session-pause` writes
@@ -124,6 +125,11 @@ rigWord(){ ## run id, field number -- that word of its `run` line
 rigKind(){ ## kind -- how many lines of that kind
 	printf '%s\n' "$rigOut" | LC_ALL=C awk -v want="$1" '$1 == want' | wc -l | tr -d ' '
 }
+echo "-- 0. a scan that found nothing says so, and a scan that found a run says that instead --"
+rigOut="$( rigScan )"
+rigAssert "an empty rig reads one none line, and no run line beside it" "$( rigKind none ) $( rigKind run )" "1 0"
+rigAssert "and the none line names no workspace and no id, so it reads as the pass and not as a finding" "$( printf '%s\n' "$rigOut" | LC_ALL=C awk '$1 == "none" { print $2 "|" $3 ; }' )" '-|-'
+
 ## The paused run: a pause holds its work, and an old tool call is no verdict of stuck on it.
 rigRun rigpaus magic-developer
 : > "$rigAgents/sessions/rigpaus/paused"
@@ -187,6 +193,7 @@ sleep 2
 echo "-- 1. one run line per live run, and the verdict each one carries --"
 rigOut="$( rigScan )"
 rigAssert "a live run gets a run line" "$( rigKind run )" "9"
+rigAssert "and a rig holding live runs reads no none line: the same instrument, the other answer" "$( rigKind none )" "0"
 rigAssert "a paused run waits, and is not stuck" "$( rigWord rigpaus 5 )" "waiting"
 rigAssert "a run in Wait waits" "$( rigWord rigwait 5 )" "waiting"
 rigAssert "a working run is active" "$( rigWord rigwork 5 )" "active"

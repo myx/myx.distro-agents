@@ -47,6 +47,7 @@ An epic blueprint: the tracking document of the epic-* routines, kept as a stand
 | `confluence-synced-at` | optional | member | `date-time` | When that page last matched. |
 | `approved-by` | optional | member | `approval-ref` | Who gave the go, with the session and the time. Written with `approved-at`. |
 | `approved-at` | optional | member | `date-time` | When the go was given. Written with `approved-by`. |
+| `status` | optional | member | `enum preparing, running, done, closed` | Where the epic's work stands; `done` is finished and not yet closed. The routine that works the epic writes it at each change of stage. The console's `Planning` root lists `preparing`, `running` and `done`; its Archive lists `closed`. |
 
 ## Value forms
 

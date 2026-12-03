@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.KnowledgeStore.include -- the librarian's spread and retire of the knowledge store (F8.3), built on
-## `--install-knowledge-store`. Sourced by the dispatcher, which hands over the operation word and its arguments.
+## `--install-knowledge-store`. Functions only: the tool's arm calls each operation's function, and any caller loads it for its functions.
 ##
 ##   --knowledge-store-spread <path> [--keep <glob>]...
 ##       The buffer rule: the sections of the MAGIC.md whose caption matches a `--keep` glob stay in the file (what is
@@ -185,31 +185,3 @@ AgentsToolsKnowledgeIndexBuild(){ ## the arguments after the operation word: non
 	printf '%s\n' "$buildListSum" > "$buildStamp" 2> /dev/null || :
 	return 0
 }
-
-case "$1" in
-	--knowledge-index-build)
-		shift
-		knowledgeStoreRc=0
-		( set +e ; AgentsToolsKnowledgeIndexBuild "$@" ) || knowledgeStoreRc=$?
-		[ "$knowledgeStoreRc" = 0 ] || { set +e ; return "$knowledgeStoreRc" ; }
-		return 0
-	;;
-	--knowledge-store-spread)
-		shift
-		knowledgeStoreRc=0
-		( set +e ; AgentsToolsKnowledgeStoreSpread "$@" ) || knowledgeStoreRc=$?
-		[ "$knowledgeStoreRc" = 0 ] || { set +e ; return "$knowledgeStoreRc" ; }
-		return 0
-	;;
-	--knowledge-store-retire)
-		shift
-		knowledgeStoreRc=0
-		( set +e ; AgentsToolsKnowledgeStoreRetire "$@" ) || knowledgeStoreRc=$?
-		[ "$knowledgeStoreRc" = 0 ] || { set +e ; return "$knowledgeStoreRc" ; }
-		return 0
-	;;
-	*)
-		## sourced for its helpers alone: nothing to run for a name that is not its own
-		:
-	;;
-esac

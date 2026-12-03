@@ -156,11 +156,13 @@ Run per item during **triage-per-item**. Steps:
    - otherwise: `--grooming-to-pending`. `magic-coordinator.work-duty.routine`'s **start-pending** starts it, and `magic-team.advance.routine` runs its interview rounds.
 2. Any other item already carrying `approved-by`/`approved-at` (created approved by another routine) → `--grooming-to-pending`.
 3. Any other item, by the group's consensus this pass:
+   - its owner is a member disabled here (its vacation flag) → it stays in `board-backlog`, and is never moved to pending or blocked: nothing is queued for a disabled member, and no task blocks on one. Work this workspace needs now goes to a member who can do it here, as its new owner.
+   - a current sketch contradicts it → it is reshaped to the sketch, or closed naming that sketch. A backlog idea is never promoted against a sketch.
    - dependencies clear and priority confirmed, nobody dissents → `--grooming-to-pending` with `approved-by`/`approved-at`.
    - a dependency still open → `--grooming-to-blocked`, with a note. No `approval-*`: not a human decision.
    - real doubt about priority or a dependency → an `approval-*` in `board-running` (`--grooming-create-running`), and the item to `board-blocked`, linked by `blocks`/`blocked-by`.
    - not yet assessed → stays in `board-backlog`.
-4. An item approved before whose record has not changed since is not approved again: close it, block it on its one condition, or record what changed.
+4. An item approved before whose record has not changed since is not approved again: close it, block it on its one condition, or record what changed. A true repeat is approved with its reason, written on the item.
 
 ## `check-reassess` — whether an active item returns to `board-backlog`
 
@@ -168,7 +170,8 @@ Decided jointly by `magic-coordinator`, `magic-librarian` and `magic-architect`.
 1. The item's scope or assumptions shifted so its state no longer reflects reality:
    - all three agree → `--grooming-to-backlog` with a note on the trigger.
    - they disagree → resolve it in discussion; escalate when still unresolved. Never a silent default.
-2. Framing still holds → no move; update only what narrower changed (owner, `recheck-date` beside an `unmet` condition only, a note).
+2. Its owner is a member disabled here → `--grooming-to-backlog` with a note naming that, or a new owner who can do it here. A blocked item of a disabled member is no exception.
+3. Framing still holds → no move; update only what narrower changed (owner, `recheck-date` beside an `unmet` condition only, a note).
 
 # Routine's local rules
 
@@ -177,7 +180,7 @@ All statements apply at the same time, always. These rules override a participan
 - `magic-coordinator` is permitted and obliged to execute every step exactly as written, in order.
 - Participants obey this routine's own rules over their normal `.armed.md` rules while participating.
 - **Grooming is where a plan becomes tasks.** It reads the plan at its macro level: the features, their order and what each delivers. It reads a detail section only for the task it is writing.
-- **A grooming round's output is tasks a cold reader can build from.** Each task names its deliverable, its condition, its test and what must land first, and carries every detail of the plan that it needs.
+- **A grooming round's output is tasks a cold reader can build from.** Each task names its deliverable, its condition, its test and what must land first, and carries every detail of the plan that it needs and nothing unrelated. Its `blocked-on`, required permissions and other metadata stand in its frontmatter, and its deliverables, conditions, tests and comments each in their own section.
 - A task too big for one builder becomes sub-task dispatches, each whole in the same way, to run as a session or as a plain agent.
 - No run reads a plan document whole: a plan's detail is local to its tasks.
 - `magic-coordinator`, `magic-librarian` and `magic-architect` make every judgement call jointly; `magic-coordinator` alone executes the steps and writes the board. Another member may request a pass, never run one.

@@ -1,5 +1,9 @@
 ---
 type: routine
+handback-recheck: yes
+references: magic-tester/reference/code-review.md
+references: magic-developer/reference/code-craft.md
+references: magic-developer/reference/shell.md
 executors: magic-team
 maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 requires-session-kind: standalone
@@ -63,28 +67,27 @@ The Opening steps of the routine it inherits from run first (its session kind's,
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **process-own-inbox**: run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), collecting notes on the same work.
-2. **state-the-claim**: state what is claimed done, before any check, steps:
-   - the item, its done criteria from the plan or the task, and the ask it came from.
+1. **state-the-claim**: state what is claimed done, before any check, steps:
+   - the item, its done criteria from the plan or the task, the sketch line it serves, and the ask it came from. Where the criteria and the sketch differ, the sketch judges.
    - what the work changed, read from the work itself, never from the claim.
    - the scope of the round: what it checks, and what it leaves out.
-3. **design-the-checks**: give each done criterion a check that is independent of the work's own report, steps:
+2. **design-the-checks**: give each done criterion a check that is independent of the work's own report, steps:
    - recompute, reconcile, inspect or run, by the kind of work. Examples: a total recomputed from its source records, a document read against its requirements, a model measured, a program tested.
    - the cases the work is silent about: empty, one element, absent, extreme.
    - a criterion with no possible check is reported as unverifiable, never as passed.
    - for software, run **software-checks** as well.
    - Where a criterion names the instrument, the check runs on that instrument. A rig that cannot carry it is no reason to measure a different one. Reach a host that carries it, else request a decision.
-4. **show-each-check-can-fail**: run each check against a case it must fail on, before trusting it. A check never seen failing carries no verdict.
-5. **run-the-checks**: run every check, steps:
+3. **show-each-check-can-fail**: run each check against a case it must fail on, before trusting it. A check never seen failing carries no verdict.
+4. **run-the-checks**: run every check, steps:
    - a check with real consequences is previewed first, and runs only with the confirmation it needs.
    - read back what was stored, through a separate path, never the write's own success.
    - record each check: what ran, where, the expected result and the actual one.
-6. **check-against-the-ask**: compare the result with the ask the work came from, not only its criteria. Work that meets its criteria and misses the ask is a concern.
-7. **give-the-verdict**: give one verdict, with its evidence, steps:
+5. **check-against-the-ask**: compare the result with the ask the work came from, not only its criteria. Work that meets its criteria and misses the ask is a concern.
+6. **give-the-verdict**: give one verdict, with its evidence, steps:
    - **clean**: every criterion checked and passed, the ask met.
    - **concern**: a check failed, or the ask is missed.
    - **not verified**: a criterion could not be checked. Say which, and what the check needs.
-8. **report-and-route**: post the report into the session thread with `ReportFindings`, then name the next flow step, steps:
+7. **report-and-route**: post the report into the session thread with `ReportFindings`, then name the next flow step, steps:
    - the verdict first, in one sentence.
    - each criterion with its check and its result, expected against actual.
    - what stays open.

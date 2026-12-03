@@ -59,7 +59,6 @@ deliverables: each permanent member with work today, except partner-* members, s
   - Re-triage the backlog where investigation or design is needed. That is grooming's.
 - Open, pending:
   - Open: a BPMN diagram sync step. It is a cheap mtime check of the team's Camunda diagrams against the team definition files, handing a redeploy to the owning `partner-*`'s diagram-sync routine. Waits for that routine to exist.
-  - Held: idle-task assignment at **update-todos**, until the human-owner lifts the hold.
 
 # Opening steps
 
@@ -75,7 +74,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
 4. **sweep-comms-read**: Run `magic-coordinator.communication-sweep.routine`'s **check** step inline (`ThisSession`, operation `routine-run-inline`, with `routine`). Fold what is relevant into the roll call. Acting on it is the closure's advance pass, not this step.
 5. **roll-call**: For each permanent member except `magic-coordinator`, in a random order, read its board items. They are in the board sections of the `work-duty` scan in `input/input-scan.md`. Narrate what happened since last time, what is planned next and what blocks it. Every invitee gets a turn; `partner-*` members usually report nothing. Anything needing real discussion goes to **questions-then-conclude** or the backlog, never resolved here. The roll call must change the plan, not only record it.
 6. **run-check-process-board**: Run `check-process-board` against the board sections of this run's `work-duty` scan (`input/input-scan.md`), read by line range, for the dependency order the assignment follows. This read does no housekeeping: that runs only when the advance routine takes its lock.
-7. **update-todos**: Record the day's working list (`CheckList`) for the members getting a work session, in dependency order. The improvement the last retro filed for this daily (a `note-*` in `magic-coordinator`'s inbox) goes on it. Idle-task assignment is held until the human-owner lifts the hold: no idle task is assigned here meanwhile. Once lifted, a member with no assigned work gets one idle-run routine named explicitly, per "Duties".
+7. **update-todos**: Record the day's working list (`CheckList`) for the members getting a work session, in dependency order. The improvement the last retro filed for this daily (a `note-*` in `magic-coordinator`'s inbox) goes on it. Idle-task assignment follows the schedule's `idle-tasks` flag (`DistroAgentsDispatcher.fn.sh --current-flags`). While it reads `no`, no idle task is assigned. While it reads `yes`, a member with no active, unblocked work gets one idle-run routine, named explicitly. Choose it from that member's `## Idle-Tasks`, weighted, honouring `min-interval` and `scope`, or the universal research-own-duties activity.
 8. **questions-then-conclude**: Let the human-owner, or a member, ask anything before the standup closes. Running unattended, post the open questions to `magic-team` and continue. A question that must persist becomes an `inquiry-*` (`post-inquiry`) for the next daily. Nobody is present to work it out together — the "no parent present" branch of "The ladder: one rung at a time" applies.
 9. **fan-out-work-sessions**: Spawn each permanent member with work today, except `partner-*` members, into this session as a participant (`spawn-one-dispatch`, joining this session's id). Each works its assigned items for about 20-30 minutes and reports into the session thread.
     - Name the item and, for an idle-run routine, the exact routine file in each brief. Ask each participant to compact its own `reflection-*` items before it closes.
@@ -117,7 +116,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 
 ## Harness tools
 
-- `CheckList` — your work queue. Pass the whole list every call, each item with `content`, `status` and `activeForm`, and one item `in_progress`. A call with no `todos` reads the list. `append` with `member` adds pending items to the list of a member in a session you started.
+- `CheckList` — your work queue. Change one item with `item` and `status`, keeping one item `in_progress`; write the whole list (`todos`, each item with `content`, `status` and `activeForm`) only to start it. A call with no `todos` reads the list. `append` with `member` adds pending items to the list of a member in a session you started.
 - `SendMessage` — posts one message. Pass `message`, `to` and `address_to`. A sentence over 25 words or a semicolon returns a CORRECTION: shorten it and send again. The result gives the ts to `Wait` on.
 - `Agent` — the team tool that spawns a member. A member spawns through its routine's own spawn step, and `magic-coordinator` through its `spawn-one-dispatch` procedure. Never use a client's in-process subagent.
 - `Wait` — waits on the session thread, and on any `sources` you add. `RECEIVED` brings the new content. `TIMEOUT` is a normal result: call `Wait` with `mode=continue`. `DISMISSED` ends the run.

@@ -374,14 +374,15 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 ## and for a whole session one `finish` row last, which sums it: how many runs were ended,
 ## how many questions dismissed, how many records closed, and the state the session reads
 ## now. A second kill of the same session finds nothing left, and its `finish` row says so.
-AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "run" where the id is a run's own alone (may be empty), "plan" where nothing is to be done (may be empty), how many runs the kill ended
+AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "run" where the id is a run's own alone (may be empty), "plan" where nothing is to be done (may be empty), how many runs the kill ended, the runs this call ended (a space each side each)
 	type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
 	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	type AgentsToolsRegistryHeader > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
-	local finishOp="$1" finishId="$2" finishOwn="${3:-}" finishPlan="${4:-}" finishEnded="${5:-0}" finishTab=$'\t' finishNl=$'\n'
-	local finishWho finishStamp finishWhole="" finishIds=" " finishReason finishKind finishSession finishSpawn finishMember finishStatus finishLive finishRest
+	local finishOp="$1" finishId="$2" finishOwn="${3:-}" finishPlan="${4:-}" finishEnded="${5:-0}" killSeenEnded=" ${6:-} " finishTab=$'\t' finishNl=$'\n'
+	local finishWho finishStamp finishWhole="" finishIds=" " finishReason finishKind finishSession finishSpawn finishMember finishStatus finishLive="" finishRest
 	local finishKey finishSource finishAsker finishOwner finishAskStatus finishAsk finishRc finishRecord finishShell finishItem finishFound
 	local finishDismissed=0 finishClosed=0 finishState="-" finishWait=0 finishAt finishMarked finishUnclosed=0 finishOpen=0
+	## The runs this call ended, a space each side each: the kill's own rows of them, which the operation passes in.
 	local finishSpawns=() finishMembers=() finishRecords=() finishWaits=()
 	local scopeSession="" scopeRun="" scopeMeasured="" scopeListed="" scopeControl=""
 	type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
@@ -408,6 +409,9 @@ AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "r
 		[ -n "$finishWhole" ] || [ "$finishSpawn" = "$scopeRun" ] || continue
 		finishRecord="" ; finishFound=""
 		case "$finishSpawn" in ''|-) ;; *) finishRecord="$( AgentsToolsSpawnRecord "$finishSpawn" < /dev/null )" ;; esac
+		## THE WORD THIS CALL'S OWN ENDING GIVES: a run whose processes this call signalled has ended by that act, so what the list measured before
+		## the signal is not read again. Its questions are the questions of an ended run, and the record it leaves open is this call's to close.
+		case "$killSeenEnded" in *" $finishSpawn "*) finishLive="gone" ;; esac
 		## A run with no spawn-id is the run of its own record, found by its session, closed as any other: it lives only if something runs as it.
 		if [ "$finishSpawn" = "-" ] && [ "$finishLive" = "unknown" ] && [ "$finishStatus" = "spawn-started" ] ; then
 			finishRecord="$( AgentsToolsRunOwnRecord "$finishSession" )"
@@ -436,7 +440,19 @@ AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "r
 		esac
 		case "$finishSpawn" in ''|-) continue ;; esac
 		case "$finishIds" in *" $finishSpawn "*) ;; *) finishIds="$finishIds$finishSpawn " ;; esac
-		[ -n "$finishWhole" ] && [ "$finishStatus" = "spawn-started" ] && [ -n "$finishRecord" ] || continue
+		[ -n "$finishWhole" ] || continue
+		## A RECORD THIS CALL'S OWN SIGNAL ENDED IS THIS CALL'S TO CLOSE, whatever status the list measured before it: the record still reads
+		## `spawn-started` there, and its supervising shell may be gone with what was signalled. THE PLAN COUNTS EVERY RUN IT WOULD END, whose
+		## record a plan has no need to read, so it is held by its run alone there.
+		if [ -n "$finishPlan" ] ; then
+			[ -n "$finishRecord" ] || [ -n "$finishFound" ] || continue
+		else
+			[ -n "$finishRecord" ] || continue
+			case "$killSeenEnded" in
+				*" $finishSpawn "*) ;;
+				*) [ "$finishStatus" = "spawn-started" ] || continue ;;
+			esac
+		fi
 		finishSpawns[${#finishSpawns[@]}]="$finishSpawn" ; finishMembers[${#finishMembers[@]}]="$finishMember" ; finishRecords[${#finishRecords[@]}]="$finishRecord"
 	done <<< "$scopeListed"
 	[ -n "$finishPlan" ] || finishEnded="${5:-0}"

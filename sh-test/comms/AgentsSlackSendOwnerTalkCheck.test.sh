@@ -104,6 +104,13 @@ rigTarget=DRIGOWNER01:1700000400.000100 ; rigPostsBefore="$( rigPosts )"
 rigSend "$rigTmp/h-addressed" rig-sess "Read back: the page is served as XML."
 [ "$( rigRc "$rigTmp/h-addressed" )" = 0 ] || LC_ALL=C grep -E 'ERROR|CORRECTION' "$rigTmp/h-addressed" | head -n 2 | sed 's/^/        out: /'
 rigAssert "his message names the member: the reply is sent" "$( rigRc "$rigTmp/h-addressed" ) $(( $( rigPosts ) - rigPostsBefore ))" "0 1"
+mkdir -p "$rigWs/.local/cache/comms/slack/slack-rig-CRIG00001/202612"
+printf '%s\n' '1700000600.000100 | URIGOWNER01 | List the conflicts here please.' > "$rigWs/.local/cache/comms/slack/slack-rig-CRIG00001/202612/messages.txt"
+printf '%s\n' 'IDENTITY|identity=bot|auth=URIGBOT01|handle=rig|status=ok|conversations=1' 'CONV|identity=bot|auth=URIGBOT01|id=CRIG00001|kind=public_channel|counterparty=-|handle=-|counterparty-deleted=-|latest=-' > "$rigWs/.local/agents/sessions/rig-sess/channels-roster.magic-team"
+rigTarget=CRIG00001:1700000600.000100 ; rigPostsBefore="$( rigPosts )"
+rigSend "$rigTmp/h-team" rig-sess "The conflicts are listed below, re-measured."
+[ "$( rigRc "$rigTmp/h-team" )" = 0 ] || LC_ALL=C grep -E 'ERROR|CORRECTION' "$rigTmp/h-team" | head -n 2 | sed 's/^/        out: /'
+rigAssert "a thread under his message in a team channel is the work's own: the member's reply is sent" "$( rigRc "$rigTmp/h-team" ) $(( $( rigPosts ) - rigPostsBefore ))" "0 1"
 rigTarget=DRIGOWNER01:1700000500.000100 ; rigPostsBefore="$( rigPosts )"
 rigSend "$rigTmp/h-other" rig-sess "The page is served as XML."
 rigAssert "a thread under another person's message is not looked at: sent" "$( rigRc "$rigTmp/h-other" ) $(( $( rigPosts ) - rigPostsBefore ))" "0 1"

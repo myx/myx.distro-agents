@@ -496,7 +496,7 @@ case "$1" in
 		handlerNew="$( printf '%s\n' "$body" | LC_ALL=C awk 'NR == 1 { if ($0 != "---") exit ; next ; } $0 == "---" { exit ; } index($0, "handler-routine: ") == 1 { print substr($0, 18) ; exit ; }' )"
 		if [ "$isCreate" != "true" ] ; then handlerOld="$( AgentsToolsBoardItemKey "$sourcePath" handler-routine )" ; fi
 		if [ "$handlerNew" != "$handlerOld" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+			type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 			if AgentsToolsLocalLockTake "handler-${itemName%.md}" 30 "the handler-routine of $itemName" ; then handlerLock="$agentsLocalLockPath" ; fi
 			if [ "$isCreate" != "true" ] ; then handlerOld="$( AgentsToolsBoardItemKey "$sourcePath" handler-routine )" ; fi
 			if [ "$handlerNew" != "$handlerOld" ] ; then

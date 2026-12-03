@@ -137,7 +137,7 @@ AgentsHarnessMcpServersPrimary(){
 	AgentsHarnessMcpSpecReset
 	local mcpCommonServer="" mcpGuardFolder="${MMDAPP%/}/.local/agents/guard-bin" mcpPathValue=""
 	[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include" ] || {
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include"
+		type AgentsToolsGitGuardMake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include"
 		AgentsToolsGitGuardMake "$mcpGuardFolder"
 	}
 	[ -z "$mcpGuardFolder" ] || mcpPathValue="$mcpGuardFolder:$PATH"

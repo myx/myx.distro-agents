@@ -9,6 +9,7 @@
 ##      suffix-less entry is no row (the listing reads `*.md`, and a name that is no item is no row)
 ##   3. the control that the arm separates two answers on one inbox: an item taken out gives one row fewer, and back in
 ##      gives it again, the call's own status 0 in both directions
+##   4. a listing names its type: one with no --type is refused, rc 1, and --type inquiry lists the inquiries alone
 ## Red: with the `|| :` taken off the per-folder awk call, section 1 reads no row at all.
 ## Offline: one mktemp tree, every call through one `env -i` whose child refuses to run outside it; no remote.
 set -u
@@ -59,10 +60,10 @@ rigItem(){ ## folder, item filename
 
 echo "-- 1. an inbox with no .md in incoming/ still lists its processed items --"
 for rigN in one two three ; do rigItem processed "note-20261101T0900Z-$rigN.md" ; done
-rigList "$rigTmp/l1" --list-inbox-items --of rig-member
+rigList "$rigTmp/l1" --list-inbox-items --of rig-member --type note
 rigAssert "the plain listing succeeds"                          "$( cat "$rigTmp/l1.rc" )" 0
 rigAssert "and holds no row, the option not being given"         "$( rigRows "$rigTmp/l1" | LC_ALL=C grep -c . || : )" 0
-rigList "$rigTmp/l2" --list-inbox-items --of rig-member --include-processed
+rigList "$rigTmp/l2" --list-inbox-items --of rig-member --type note --include-processed
 rigAssert "with --include-processed it succeeds"                 "$( cat "$rigTmp/l2.rc" )" 0
 rigAssert "and holds one row per processed item, three"          "$( rigRowCount "$rigTmp/l2" processed )" 3
 rigAssert "each row naming its own item"                         "$( rigRows "$rigTmp/l2" | LC_ALL=C awk -F'\t' '{ print $2 ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "note-20261101T0900Z-one.md note-20261101T0900Z-three.md note-20261101T0900Z-two.md "
@@ -70,18 +71,27 @@ rigAssert "each row naming its own item"                         "$( rigRows "$r
 echo "-- 2. a suffix-less entry beside a real one: the real one is still a row --"
 printf 'a name that is no item\n' > "$rigInbox/incoming/reflection-20261030T0000Z-suffixless"
 rigItem incoming note-20261101T0904Z-in.md
-rigList "$rigTmp/l3" --list-inbox-items --of rig-member
+rigList "$rigTmp/l3" --list-inbox-items --of rig-member --type note
 rigAssert "the plain listing succeeds"                           "$( cat "$rigTmp/l3.rc" )" 0
 rigAssert "and names the item of incoming/"                      "$( rigRowCount "$rigTmp/l3" incoming )" 1
 rigAssert "the suffix-less name is no row, the listing reading *.md" "$( rigRows "$rigTmp/l3" | LC_ALL=C grep -c 'suffixless' || : )" 0
 
 echo "-- 3. the control: one item fewer is one row fewer, and back --"
 mv "$rigInbox/processed/note-20261101T0900Z-two.md" "$rigTmp/two.parked"
-rigList "$rigTmp/l4" --list-inbox-items --of rig-member --include-processed
+rigList "$rigTmp/l4" --list-inbox-items --of rig-member --type note --include-processed
 rigAssert "one row fewer with the item out"                      "$( cat "$rigTmp/l4.rc" ) $( rigRowCount "$rigTmp/l4" processed )" "0 2"
 mv "$rigTmp/two.parked" "$rigInbox/processed/note-20261101T0900Z-two.md"
-rigList "$rigTmp/l5" --list-inbox-items --of rig-member --include-processed
+rigList "$rigTmp/l5" --list-inbox-items --of rig-member --type note --include-processed
 rigAssert "and its row back with the item in place"              "$( cat "$rigTmp/l5.rc" ) $( rigRowCount "$rigTmp/l5" processed )" "0 3"
+
+echo "-- 4. a listing names its type --"
+printf -- '---\ntype: inquiry\n---\n\n# Rig inquiry\n' > "$rigInbox/incoming/inquiry-20261101T0910Z-ask.md"
+rigList "$rigTmp/l6" --list-inbox-items --of rig-member
+rigAssert "a listing with no --type is refused"                  "$( cat "$rigTmp/l6.rc" ) $( rigRows "$rigTmp/l6" | LC_ALL=C grep -c . || : )" "1 0"
+rigList "$rigTmp/l7" --list-inbox-items --of rig-member --type inquiry
+rigAssert "--type inquiry lists the inquiry alone"              "$( cat "$rigTmp/l7.rc" ) $( rigRows "$rigTmp/l7" | LC_ALL=C awk -F'\t' '{ print $2 ; }' | LC_ALL=C tr '\n' ' ' )" "0 inquiry-20261101T0910Z-ask.md "
+rigList "$rigTmp/l8" --list-inbox-items --of rig-member --type note
+rigAssert "and --type note leaves the inquiry out"              "$( rigRows "$rigTmp/l8" | LC_ALL=C grep -c inquiry || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INBOX LIST ROWS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.PlainAgentAnswer.include -- one answer of a model to one plain dispatch, for --spawn-plain-agent (AgentsTools.OpSpawnPlainAgent.include).
+## Sourced, never run. Functions only.
+##
+
+## One answer of the model for one dispatch, into the variable, by the console started bare: its thinking cut, rc 1 where none came.
+## EVERY RUN HAS ITS OWN RECORD in spawned/, under the calling session, so the console app lists it, live while it runs and closed
+## once it ends; its progress lines go to that run's session.log.
+AgentsToolsPlainAgentAnswerInto(){ ## variable, the dispatch, preset, effort, tools-off, calling session, its security tier
+	local answerOut answerRc=0 answerText="" answerRun answerLog answerFields answerPid answerBegan answerTask
+	answerRun="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
+	[ -n "$answerRun" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: uuidgen produced no run id, so the run could not be recorded. Nothing was started." >&2 ; return 1 ; }
+	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include" || return 1
+	answerLog="$MMDAPP/.local/agents/sessions/$answerRun/session.log"
+	mkdir -p "${answerLog%/*}" || return 1
+	answerTask="${2%%$'\n'*}" ; answerTask="${answerTask//[$'\t\r']/ }"
+	printf -v answerFields 'session-id: %s\nspawn-id: %s\nparent-spawn-id: %s\nstart-context: plain-agent\nparent-session-id: %s\nparent-member: %s\ntracking-name: %s\nsecurity-tier: %s\nworkspace: %s\npaying-workspace: %s\npreset: %s\nowner: plain-agent\nstarted-at: %s\noutput-file: %s\ndescription: %s\n' \
+		"$answerRun" "$answerRun" "${6:-none}" "${6:-none}" "${MDAT_SPAWN_AGENT:-magic-coordinator}" "$answerRun" "${7:-system}" "${MMDAPP##*/}" \
+		"${MDAT_SPAWN_SETTINGS_WORKSPACE##*/}" "$3" "$( date +'%Y-%m-%d %H:%M %z' )" "$answerLog" "${answerTask:0:160}"
+	printf '%s%s' "---"$'\n' "${answerFields}status: spawn-started"$'\n'"---"$'\n' | AgentsSpawnRecordWrite "$answerRun" || return 1
+	answerOut="$( mktemp "$MMDAPP/.local/temp/plain-agent.XXXXXX" 2> /dev/null )" || return 1
+	printf '%s\n' "$2" | (
+		AgentsToolsSpawnConsoleLaunch -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SPAWN_SANDBOX_ROOT -u MDAT_SESSION_THREAD -u MDAT_SPAWN_RESUME -u MDAT_SPAWN_RESUME_FROM \
+			-u MDAT_CONVERSATION_THREADS -u MDAT_SKILLSET_ROOT -u MDAT_SPAWN_LAUNCH_MARKER -u MDAT_SPAWN_RESUME_EVENT_MARKER -u MDAT_HARNESS_RESUME_CONTEXT -u MDAT_HARNESS_RESUME_MARKER \
+			${MDAT_SPAWN_SETTINGS_WORKSPACE:+"MDAT_SPAWN_SETTINGS_WORKSPACE=$MDAT_SPAWN_SETTINGS_WORKSPACE"} \
+			MDAT_SPAWN_BARE=true MDAT_SPAWN_AGENT= MDAT_SPAWN_PRESET="$3" MDAT_SPAWN_EFFORT="$4" MDAT_HARNESS_TOOLS_OFF="$5" -- --cli-configured
+	) > "$answerOut" 2> "$answerLog" &
+	answerPid=$!
+	answerBegan="$( ps -o lstart= -p "$answerPid" 2> /dev/null | LC_ALL=C tr -s ' ' '_' | LC_ALL=C sed 's/^_//;s/_$//' )"
+	printf '%s%s' "---"$'\n' "${answerFields}status: spawn-started"$'\n'"run-process: $answerPid ${answerBegan:--}"$'\n'"---"$'\n' | AgentsSpawnRecordWrite "$answerRun" || :
+	wait "$answerPid" || answerRc=$?
+	printf '%s%s' "---"$'\n' "${answerFields}status: $( [ "$answerRc" = 0 ] && printf spawn-succeeded || printf spawn-failed )"$'\n'"run-process: $answerPid ${answerBegan:--}"$'\n'"exit-code: $answerRc"$'\n'"resolved-at: $( date +'%Y-%m-%d %H:%M %z' )"$'\n'"---"$'\n' | AgentsSpawnRecordWrite "$answerRun" || :
+	IFS= read -r -d '' answerText < "$answerOut" || :
+	rm -f "$answerOut"
+	## A START THAT DIED IS AN END TOO (task-20261129T1753Z): every item that named this run stops waiting on it
+	## in this same pass, whether its console succeeded or failed, since the record above already reads its end.
+	local answerRecord=""
+	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+	AgentsSessionRunRecordInto answerRecord "$answerRun" || answerRecord=""
+	if [ -n "$answerRecord" ] ; then
+		type AgentsToolsSpawnProxyBoardNameClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
+		AgentsToolsSpawnProxyBoardNameClear "$answerRecord" || :
+	fi
+	## Whatever a model put before its closing </think> line is its thinking, never its answer.
+	case "$answerText" in *'</think>'*) answerText="${answerText##*</think>}" ;; esac
+	while [ "${answerText#[[:space:]]}" != "$answerText" ] ; do answerText="${answerText#[[:space:]]}" ; done
+	while [ "${answerText%[[:space:]]}" != "$answerText" ] ; do answerText="${answerText%[[:space:]]}" ; done
+	printf -v "$1" '%s' "${answerText:- }"
+	[ "$answerRc" = 0 ] && [ -n "$answerText" ]
+}

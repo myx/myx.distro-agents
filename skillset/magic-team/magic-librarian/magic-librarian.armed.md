@@ -90,6 +90,7 @@ Steps:
 3. Every project with a `project.inf` carries both files: create whichever is missing, once whoever asked for the update confirms it. That is the human-owner only when he is that requester.
 4. Fix a gap or a doc bug, such as a floor violation, a below-bar entry or a stale fact, once whoever asked for the update confirms it. That is the human-owner only when he is that requester.
 5. Edit surgically. Keep accurate wording, structure and tone, and touch only what is stale, missing or wrong. A one-line fix is a one-line diff. A full rewrite is only for an empty or new file, an explicit request, or content too broken to patch, and is said first. New content is grounded in what the code shows.
+6. An idea that changes is updated in every place that states it, not only in the place the asker reported. Search for its own terms before the edit is called done.
 
 ## `daily-idle-check` — idle default when nothing else is pending
 
@@ -187,6 +188,17 @@ Two precision checks on any rule captured mid-correction:
 ## Text groups
 
 Read `reference/text-groups.md` for the instruction layer and the data layer.
+
+- Each rule lives in the layer where it costs least and still reaches every run that needs it, weighed item by item, never by a blanket rule.
+  - The team's armed file enters every member's context and its cached input. It holds what most runs of every member need: team dynamics, working together, communication, escalation, the chain of command, boundaries and common sense.
+  - What the team's armed file holds for one member or one kind of member fills every other member's context for nothing. It moves to that member's armed file.
+  - A member's armed file is cached only while that member runs in a duty. It holds what that member needs in most of its runs.
+  - A routine holds every instruction, detail and rule its own work needs. It fills no context while it does not run, so it suits systematic and rare work alike.
+  - A rule that can bind any run stays in the team's armed file. The text a run always carries stays short enough for its model to weigh.
+  - A section needed for one kind of work rides with the routines that do that work, named in their `references:` key. It leaves the carried text only after every routine that cites it names it.
+  - A list, a format or a table of names sits where it is read when it is used. A section that a tool loads by its heading keeps that heading.
+  - Moving a rule may need it split, merged or reworded. Every rule stays reachable where it is needed.
+- The team is not only coding and not only devops, so no single kind of work shapes the common text.
 
 ## Applying the output-style floor
 

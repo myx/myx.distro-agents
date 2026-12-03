@@ -295,7 +295,8 @@ AgentsToolsLivenessOf(){ ## spawn id, its record file (may be empty)
 ## THE PROCESSES OF ONE RUN on this host, for a caller that ends the run: ONE WALK, for the
 ## manager's kill and for a stop alike (AgentsTools.ManagerSession.include,
 ## AgentsHarnessSessionPids of AgentsUniversalHarness.sh). First the run's own processes, by
-## the one reading above and no other: those that run as the spawn by their own word; where
+## the one reading above and no other: those whose own word is the `cli-session-id:` the run's record states, where a
+## record is given and states one, else the id given; where
 ## none does, the process its record names as the one its launch started, while that is still
 ## the same process. Then every process those started, to any depth, as the process list
 ## stands at this moment: what a run started ends with it, its helper servers, a tool command
@@ -320,10 +321,20 @@ AgentsToolsLivenessOf(){ ## spawn id, its record file (may be empty)
 ## One pid a line, the run's own first; nothing when the run has no process here.
 AgentsToolsRunProcesses(){ ## spawn id, its record file (found by the id where not given), the asking process (this one where not given; `-` for none)
 	type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
-	local procList procOwn procRecord="${2:-}" procAsking="${3:-$$}" procOthers="" procId
+	local procList procOwn procRecord="${2:-}" procAsking="${3:-$$}" procOthers="" procId procWord="${1:-}" procLine procFence=""
 	[ -n "${1:-}" ] || return 0
+	## THE WORD ON A RUN'S LINE IS THE ONE ITS RECORD STATES, `cli-session-id:`: for a joined leg it is its session's id, not its own.
+	## A record that states none, written before the header, is read by the id given.
+	if [ -n "$procRecord" ] ; then
+		while IFS= read -r procLine ; do
+			case "$procLine" in
+				---) [ -z "$procFence" ] || break ; procFence=yes ;;
+				'cli-session-id: '?*) procWord="${procLine#cli-session-id: }" ; break ;;
+			esac
+		done < "$procRecord" 2> /dev/null
+	fi
 	procList="$( ps -A -ww -o pid=,args= 2>/dev/null )" || procList=""
-	procOwn="$( printf '%s\n' "$procList" | AgentsToolsRunPids "$1" )" || procOwn=""
+	procOwn="$( printf '%s\n' "$procList" | AgentsToolsRunPids "$procWord" )" || procOwn=""
 	if [ -z "$procOwn" ] ; then
 		[ -n "$procRecord" ] || procRecord="$( AgentsToolsSpawnRecord "$1" )"
 		[ -n "$procRecord" ] && [ -f "$procRecord" ] || return 0
@@ -331,7 +342,7 @@ AgentsToolsRunProcesses(){ ## spawn id, its record file (found by the id where n
 	fi
 	## The runs of other spawns among the processes of this host, by the same reading.
 	while IFS= read -r procId ; do
-		[ -n "$procId" ] && [ "$procId" != "$1" ] || continue
+		[ -n "$procId" ] && [ "$procId" != "$1" ] && [ "$procId" != "$procWord" ] || continue
 		procOthers="$procOthers $( printf '%s\n' "$procList" | AgentsToolsRunPids "$procId" | LC_ALL=C tr '\n' ' ' )"
 	done <<< "$( printf '%s\n' "$procList" | AgentsToolsRunWords | LC_ALL=C sort -u )"
 	[ "$procAsking" != "-" ] || procAsking=""
@@ -381,9 +392,11 @@ AgentsToolsRunProcessesBegan(){ ## -- stdin: process ids, a line each
 		case "$beganPid" in ''|*[!0123456789]*) ;; *) beganPids="${beganPids:+$beganPids,}$beganPid" ;; esac
 	done
 	[ -n "$beganPids" ] || return 0
-	LC_ALL=C ps -o pid=,stat=,lstart= -p "$beganPids" 2>/dev/null | LC_ALL=C awk '
-		NF > 2 && $2 !~ /^Z/ { beganPid = $1 ; $1 = "" ; $2 = "" ; sub( /^ +/, "" ) ; gsub( / +/, "_" ) ; print beganPid, $0 ; }
-	' || :
+	## Read by the shell: under LC_ALL=C `lstart` is five words, joined by `_` into the one reading.
+	LC_ALL=C ps -o pid=,stat=,lstart= -p "$beganPids" 2>/dev/null | while read -r beganPid beganStat beganDay beganMonth beganDate beganTime beganYear ; do
+		case "$beganStat:$beganDay" in Z*|*:) continue ;; esac
+		printf '%s %s_%s_%s_%s_%s\n' "$beganPid" "$beganDay" "$beganMonth" "$beganDate" "$beganTime" "${beganYear// /_}"
+	done
 	return 0
 }
 

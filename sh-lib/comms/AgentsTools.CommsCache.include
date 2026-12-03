@@ -244,7 +244,8 @@ AgentsToolsCommsCacheSlackThread(){ ## member, <channel>:<thread ts>, the render
 		## nothing. The request's TTL is what makes a read wait: a reader that asks for the last minute waits for a pull younger than that.
 		if AgentsToolsCommsCacheState "$tcDir" && [ $(( tcNow - agentsCommsCacheAt )) -lt "$tcTtl" ] && AgentsToolsCommsCacheServe "$tcDir" 0 nohead > "$3" ; then return 0 ; fi
 		AgentsToolsCommsCacheWanted "$tcDir" "slack-thread $2 $1 ${4:-false}"
-		AgentsToolsCommsCacheWaitReady "$tcDir" "${MDAT_COMMS_CACHE_WAIT_SECONDS:-0}" || :
+		## A reader that takes what is ready (MDAT_COMMS_CACHE_STALE_OK) waits only where the cache holds nothing yet.
+		{ [ "${MDAT_COMMS_CACHE_STALE_OK:-}" = "true" ] && AgentsToolsCommsCacheState "$tcDir" ; } || AgentsToolsCommsCacheWaitReady "$tcDir" "${MDAT_COMMS_CACHE_WAIT_SECONDS:-0}" || :
 		if AgentsToolsCommsCacheState "$tcDir" && AgentsToolsCommsCacheServe "$tcDir" 0 nohead > "$3" ; then return 0 ; fi
 		## A THREAD WHOSE PULL FAILED is said as a failed read (rc 2), not as unread: the thread tries it again only after its hour (`.pull.failed`).
 		[ ! -f "$tcDir/.pull.failed" ] || { printf '%s\n' "the comms thread could not pull $2; it tries again within the hour" > "$3.err" 2> /dev/null ; return 2 ; }

@@ -36,11 +36,10 @@ rigOrigin="$rigTmp/origin"
 mkdir -p "$rigOrigin/myx/myx.distro-agents/sh-scripts"
 rigCopyTree "$rigRealOrigin/myx/myx.distro-.local" "$rigOrigin/myx/myx.distro-.local" || rigRefuse "the origin's local package is not there"
 rigCopyTree "$rigRealOrigin/myx/myx.distro-agents/sh-lib" "$rigOrigin/myx/myx.distro-agents/sh-lib" || rigRefuse "the origin's sh-lib is not there"
-cat > "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" <<'RIGITEMS'
-#!/usr/bin/env bash
+cat > "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.include" <<'RIGITEMS'
 printf '%s\n' "$*" >> "${RIG_ITEMS_LOG:?}"
-[ -z "${RIG_ITEMS_FAIL:-}" ] || { echo "⛔ ERROR: the move was refused" >&2 ; exit 1 ; }
-exit 0
+[ -z "${RIG_ITEMS_FAIL:-}" ] || { echo "⛔ ERROR: the move was refused" >&2 ; return 1 ; }
+return 0
 RIGITEMS
 export RIG_ITEMS_LOG="$rigItemsLog"
 export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=check

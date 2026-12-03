@@ -280,30 +280,34 @@ AgentsToolsGitGuardPath(){ ## [<workspace>]
 
 ## The BASH_ENV file of the guard folder: a non-interactive bash reads it before its first command, whatever that bash does
 ## to PATH afterwards, so the git it runs is found in the guard folder first. A BASH_ENV already set is chained, never
-## replaced, since another tool may keep its own startup there. Written once per folder, and kept while it is there.
+## replaced, since another tool may keep its own startup there. Kept while its text is the same, written again where it differs,
+## and named in the environment by every process that calls this, a kept file or a new one.
 AgentsToolsGitGuardEnvFile(){ ## folder
-	local envFolder="$1" envTemp
-	[ -s "$envFolder/bash-env.sh" ] && [ -x "$envFolder/git" ] && return 0
-	{ [ -d "$envFolder" ] || mkdir "$envFolder" ; } || return 1
-	envTemp="$( mktemp "$envFolder/bash-env.XXXXXX" 2> /dev/null )" || return 1
-	cat > "$envTemp" <<'GITGUARDENV'
+	local envFolder="$1" envTemp envText envHad="" envChain="${MDAT_GIT_GUARD_CHAIN:-}"
+	IFS= read -r -d '' envText <<'GITGUARDENV' || :
 ## The git guard of a run (AgentsTools.GitWrite.include, AgentsToolsGitGuardEnvFile). A non-interactive bash reads this
-## before its first command, so a git write over a source tree is refused whatever that shell does to PATH afterwards.
-if [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include" ] ; then
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include"
-fi
-if [ -n "${MDAT_GIT_GUARD_CHAIN:-}" ] && [ "$MDAT_GIT_GUARD_CHAIN" != "$BASH_ENV" ] && [ -f "$MDAT_GIT_GUARD_CHAIN" ] ; then
+## before its first command, so the git it runs is the guard's whatever that shell does to PATH afterwards.
+## The chain is loaded once a shell: a chain that names a guard file of its own would load this file again without end.
+if [ -z "${MDAT_GIT_GUARD_CHAINED:-}" ] && [ -n "${MDAT_GIT_GUARD_CHAIN:-}" ] && [ "$MDAT_GIT_GUARD_CHAIN" != "$BASH_ENV" ] && [ -f "$MDAT_GIT_GUARD_CHAIN" ] ; then
+	MDAT_GIT_GUARD_CHAINED=1
 	. "$MDAT_GIT_GUARD_CHAIN"
+	unset MDAT_GIT_GUARD_CHAINED
 fi
 case ":$PATH:" in
 	*":$MDAT_GIT_GUARD_FOLDER:"*) ;;
 	*) PATH="$MDAT_GIT_GUARD_FOLDER:$PATH" ; export PATH ;;
 esac
 GITGUARDENV
-	[ -s "$envTemp" ] || { rm -f "$envTemp" ; return 1 ; }
-	mv -f "$envTemp" "$envFolder/bash-env.sh" || { rm -f "$envTemp" ; return 1 ; }
-	: > "$envFolder/.gitwrite-env"
-	MDAT_GIT_GUARD_FOLDER="$envFolder" MDAT_GIT_GUARD_CHAIN="${MDAT_GIT_GUARD_CHAIN:-${BASH_ENV:-}}" BASH_ENV="$envFolder/bash-env.sh"
+	{ IFS= read -r -d '' envHad < "$envFolder/bash-env.sh" ; } 2> /dev/null || :
+	if [ "$envHad" != "$envText" ] ; then
+		{ [ -d "$envFolder" ] || mkdir "$envFolder" ; } || return 1
+		envTemp="$( mktemp "$envFolder/bash-env.XXXXXX" 2> /dev/null )" || return 1
+		printf '%s' "$envText" > "$envTemp" && [ -s "$envTemp" ] && mv -f "$envTemp" "$envFolder/bash-env.sh" || { rm -f "$envTemp" ; return 1 ; }
+		: > "$envFolder/.gitwrite-env"
+	fi
+	## A BASH_ENV that is a guard's own file is never chained: that file would load this one's chain again.
+	case "${BASH_ENV:-}" in ''|"${MDAT_GIT_GUARD_FOLDER:-/nonexistent}/bash-env.sh"|"$envFolder/bash-env.sh") ;; *) [ -n "$envChain" ] || envChain="$BASH_ENV" ;; esac
+	MDAT_GIT_GUARD_FOLDER="$envFolder" MDAT_GIT_GUARD_CHAIN="$envChain" BASH_ENV="$envFolder/bash-env.sh"
 	export MDAT_GIT_GUARD_FOLDER MDAT_GIT_GUARD_CHAIN BASH_ENV
 	return 0
 }

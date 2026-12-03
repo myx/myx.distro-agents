@@ -2544,7 +2544,7 @@ listing of a directory and costs nothing to read every second, a Slack conversat
 about fifty a minute for the whole app, so it cannot be. The wait therefore runs a ONE-SECOND TICK over the kinds it
 reads out of files ($agentsWaitKindLocal: file, inbox, board, process, the session chat file, the replies, and the
 own wake marker) and reads the costly kinds (slack, tagged, ask) on THE SLOW GAP instead -- the interval this
-operation used to poll at, which still grows with the idle time of the sources (AgentsWaitBackoffNap), so no Slack
+operation used to poll at, which still grows with the idle time of the sources (AgentsWaitBackoffNapInto), so no Slack
 request is made more often than before. A scan keeps its own TTL of the table, and a wake marker brings its next
 run forward (THE WAKE MARKER, and THE SCAN IS WOKEN AND NOT ON ITS TTL, below).
 
@@ -2607,7 +2607,7 @@ state, the session chat file, the own wake marker -- and that is what makes it w
 arrival in one of them. A source that costs a request must not be read that often (about fifty a minute for
 the app, shared by every host and session of it), so the kinds watched over the network are read on the slow
 gap instead: the gap this operation used to poll at, five seconds growing by one for every twenty idle up to
-five minutes, counted from the newest activity on the watched sources (AgentsWaitBackoffNap). A wait whose
+five minutes, counted from the newest activity on the watched sources (AgentsWaitBackoffNapInto). A wait whose
 caller names an interval (--wait-poll-interval, else MDAT_WAIT_POLL_SECONDS) keeps that one interval for
 every source, as it always did: that is how a check drives it.
 ~~~
@@ -2990,6 +2990,13 @@ The probe function of each source, resolved once: it cannot change while this wa
 runs, and reading it per tick cost a subshell and three processes a source.
 ~~~
 
+- Above `local waitRoundFn=() waitRoundTtl=() waitRoundIndex=0 waitRoundSource`
+
+~~~text
+The probe function of each source is resolved once, because it cannot change while this wait runs.
+The TTL of a source cannot change while this wait runs: it is asked of the table the first time a round needs it, never again.
+~~~
+
 - Above `local waitCacheTtl=1`
 
 ~~~text
@@ -3171,6 +3178,20 @@ A Slack source that renders empty has nothing to return either: its floor moved 
 The run's own posts arrive on a rendered message or a reaction, never on the heading alone.
 ~~~
 
+- Above `if ! AgentsWaitSameFile "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" \`
+
+~~~text
+Every source is scanned and every changed one is returned. An empty rendering of an arrivals-only, Slack or process source is no
+arrival: a process renders empty only once its end was delivered (AgentsWaitProbeProcess).
+~~~
+
+- Above `local waitNow waitRemaining waitNap`
+
+~~~text
+THE ROUND'S END READS THE CLOCK AS IT STANDS: roundNow is the round's start, which its probes share, and a round that ran
+past the bound would read as inside it, nap the bound it no longer has and open another round. No process: SECONDS.
+~~~
+
 - Above `[ -n "$waitDeadline" ] || [ -n "$waitReadSources" ] || break`
 
 ~~~text
@@ -3216,6 +3237,13 @@ returns 1 when it waited out its time, as `sleep` returns 0: the guard `|| :` ca
 
 ends the wait at its first quiet second. A read of 300 seconds is woken by TERM as promptly as a sleep
 is (measured on bash 3.2.57), so a wait is still ended the way it was.
+~~~
+
+- Above `if [ -n "$waitDeadline" ] ; then`
+
+~~~text
+THE LAST ROUND IS READ INSIDE THE BOUND: a round that starts at the deadline reads no source (no probe starts past the
+bound), so a nap the deadline cuts short ends a second before it, and one more round reads every source in time.
 ~~~
 
 #### `AgentsTools.MemberWaitSources.include`
@@ -3356,7 +3384,7 @@ SLOW LOOK (see agentsWaitKindLocal above): a source read out of a file is read e
 item arriving in an inbox, a board state, the session chat file or the own wake marker wakes the
 caller within about a second, and a source read over the network is read on the slow gap -- five
 seconds growing by one for every twenty idle, capped at five minutes, counted from the newest
-activity on the watched sources (AgentsWaitNewestActivity) rather than from the call start alone.
+activity on the watched sources (AgentsWaitNewestActivityInto) rather than from the call start alone.
 A given interval (--wait-poll-interval, else MDAT_WAIT_POLL_SECONDS) stays fixed for every source,
 as it always did.
 ~~~
@@ -4217,8 +4245,8 @@ op's own option arm.
   borrowed key never outranks a team key and a client-side call takes no team rung. Separate sets let
   one be rotated alone.
 - **Exit codes** (Atlassian transport only). Faults ⛔: 1 contract error before any call; 3 no usable
-  answer (transport, unreadable body, 3xx, 5xx); 4 credential rejected (401). Designed refusals 🙋: 5 conflict (409), 6 not configured, 7 forbidden (403, not
-  yet seen live). Then 8 not found or invisible (404), and 9 any other 4xx
+  answer (transport, unreadable body, 3xx, 5xx); 4 credential rejected (401). Designed refusals 🙋: 5 conflict (409), 6 not configured, 7 forbidden (403).
+  Then 8 not found or invisible (404), and 9 any other 4xx
   (400, 410, 422, 429). One branch sets mark and code together. `page-update` compares rc
   to `5`; rc 5 elsewhere in the package means "no CLI selected", which is why "not configured" is 6.
   `AgentsAtlassianJsonObjectMerge.py` exit 3 means a forbidden key, a different producer.
@@ -4831,7 +4859,7 @@ Each instrument states what it proves and its red recipe in its own header. What
   `MDAT_TOOL_PACE_CACHE_SECONDS` (300 s), or over fewer calls keeps the ceiling. A count set by hand in
   `suite-lanes/count` wins, up to that ceiling. Load average is never the measure, and no probe of this shell's own
   speed is read. A test whose
-  header carries `## lane: alone` measures its own timing, so its run takes every lane (`AgentsRunAloneWanted`).
+  header carries `## lane: alone` measures its own timing, so its run takes every lane while its alone tests run, and keeps one for the rest (`AgentsRunAloneWanted`).
   A run has one worker unless `-w` is given. The line is said once per wait, naming who it waits behind. The hand
   rule this replaces is `mkdir $MMDAPP/.local/temp/suite-run.lock` around a run, and it is kept on both sides: a lock
   taken by hand shuts every lane, and so does the lock of a runner from before the lanes, which writes no
@@ -7205,7 +7233,7 @@ invited here, as it was for a name given first -- its skillset is read from ther
 holds none of. Resolved here because this is where every member-first call takes its member, --team-member and the
 implied one alike; the front door's own block only ever saw a name standing first.
 
-# The ladder, and what a call path may read
+## The ladder, and what a call path may read
 
 A call path takes a kept measure or an index, never a walk of a store. The ladder, from the cheapest rung:
 
@@ -7214,9 +7242,9 @@ A call path takes a kept measure or an index, never a walk of a store. The ladde
 2. **The session's own prepared files**, `.local/agents/sessions/<id>/control/`: `state`, `pid`, `lock`, and `live.rows` -- the session's
    rows as the registry renders them, written where its state is written.
 3. **The registry**, `.local/agents/spawned-sessions.registry`: the stable, conservative rows -- tracking name, session, parent, host,
-   owner, status, exit, spawn, agent-log, session-thread, workspace. Built by a walk once, then kept current by its writers: a record
-   written puts that run's rows in by a read and a rename (`AgentsTools.RegistrySpawnedSessions.Refresh.include`, called from
-   `AgentsSpawnRecordWrite`). No reader walks for what a file already says.
+   owner, status, exit, spawn, agent-log, session-thread, workspace. Built by a walk once. A record written does not rewrite it:
+   it rewrites that run's own block, `.local/agents/spawned-rows/<tracking name>.rows`, in the registry's seventeen columns
+   (`AgentsToolsSpawnRowsBlockWrite` in `AgentsTools.SessionStores.include`, called from `AgentsSpawnRecordWrite`). No reader walks for what a file already says.
 4. **Unprepared session data**, read only where the rungs above do not answer.
 
 Presentation data -- a title, a chapter, a comment, a tally -- is not a registry column: a tool call never reads it, and the readers that
@@ -7442,11 +7470,12 @@ The human-owner's ruling of 2026-11-26: running git over the source is intention
 
 Audience: developers of this package. A run that lost its context must hold its rules again before it writes, reviews or applies. The tooling records the cut and the files served since, and refuses the acts below until every rule file was served after the last cut. Nothing in text reminds the run.
 
-- **The record** is owned by `sh-lib/session/AgentsTools.SessionRules.include`, two files in the session's folder.
+- **The record** is owned by `sh-lib/session/AgentsTools.SessionRules.include`, three files in the session's folder.
   - `rules.cut` is one line, `<n> <UTC> <reason>`. `n` counts the cuts, the reason is `compact`, `restart` or `rewind`. A session with no `rules.cut` has no record and is never gated.
   - `rules.served` has one line a rule file, `<n> <file> <reach> <total>`: the cut it was served after, the last line served in one run from line 1, and the file's line count. A line of another `n` is stale, so a new cut re-arms every file with no write to this one. A changed total starts the reach again.
   - `rules.served-at-<checkpoint>` is the served set kept when a harness checkpoint is taken (`AgentsHarnessSnapshotTake`). It goes with its checkpoint (`AgentsToolsSessionRulesKeepOnly`, at a rewind and at `exit`).
-- **The rule files** are the member's own armed file, `magic-team.armed.md`, `magic-developer/reference/code-craft.md`, `magic-developer/reference/shell.md` and `magic-tester/reference/code-review.md` (`agentsRulesKeys`, and the member's own name). A whole read of a skill bundle (`skill=<member>`) serves the team's armed file, and the member's own where the reader is that member.
+  - `rules.wanted` has one `<skill>/<file>` a line: the run's set of rule files besides its own armed file, written at the cut (`AgentsToolsSessionRulesCut`). A rewind keeps it.
+- **The rule files** are the member's own armed file and the run's set in `rules.wanted`: `magic-team.armed.md` and every `references:` line of the routine its spawn record names. Where `rules.wanted` is absent (no routine known, an old record) the set is the fixed list `agentsRulesKeys`: `magic-team.armed.md`, `magic-developer/reference/code-craft.md`, `magic-developer/reference/shell.md` and `magic-tester/reference/code-review.md`. A whole read of a skill bundle (`skill=<member>`) serves the team's armed file, and the member's own where the reader is that member.
 - **The session** of a record is `harnessSessionId`, else `MDAT_CLIENT_SESSION_ID`, else `MDAT_SPAWN_SESSION_ID`, else `CLAUDE_CODE_SESSION_ID` (`AgentsToolsSessionRulesKeyInto`). The MCP request exports `MDAT_CLIENT_SESSION_ID` from the client's handshake id and blanks it where the client named none, so a child never reads its parent's record. The hook payload's `session_id` is the same id.
 - **Who records a cut.**
   - The native client's compaction: `client-hooks/floor-after-compact.sh` (`serve` for Claude Code, `mark` for Grok Build and Copilot CLI). It works for any session, spawned or not. A session with no member is told as `magic-coordinator`, the identity a served call resolves.
@@ -7459,7 +7488,7 @@ Audience: developers of this package. A run that lost its context must hold its 
   - `DistroAgentsTesting.fn.sh --apply-tool apply`. `mark`, `level` and `plan` stay free.
   - The accept verb of a review (`AgentsTools.InternOpReview.include`).
   - A dispatch that names a code file: the prompt of `AgentDispatcherTools --spawn-run`, and the goal and act-on of `DistroAgentsDispatcher --send-duty-dispatch`.
-- **The first message after a cut** says that the rules are gone and what is refused: the hook's output for a compaction, the first message of a harness restart leg (`AgentsHarnessRunNotesBuild`), and the input of a rewind where one arrived. A rewind with no input puts back the very request it returned to, byte for byte, so it carries no note, and a keepalive is no arrival.
+- **The first message after a cut** says that the rules are gone and what is refused, names the plans to read whole (the sketch, the sprint or epic and the board item the open work serves), and with open CheckList items says to continue the list, with their count and the item in progress: the hook's output for a compaction, the first message of a harness restart leg (`AgentsHarnessRunNotesBuild`), and the input of a rewind where one arrived. A rewind with no input puts back the very request it returned to, byte for byte, so it carries no note, and a keepalive is no arrival.
 - **A rewind is a call path.** `AgentsToolsSessionRulesCut` starts no process but the release of its lock while the session folder exists and the clock is held: builtin reads, one lock take, the text built in the shell and written in place with `>|`, the served file first, so a reader that sees the cut sees its set. The stamp is arithmetic from the harness clock (`AgentsTranscriptNowInto`, which reads `date` once a minute for every call). `AgentsRulesAfterCutCheck` counts the processes with stubs for `date`, `mv`, `awk`, `cp`, `rm`, `mktemp` and others.
 - **Held by** `sh-test/harness/AgentsRulesAfterCutCheck.test.sh`, and the byte-for-byte rewind request by `AgentsHarnessCheckpointCheck`.
 
@@ -7488,7 +7517,140 @@ Audience: developers of this package. A run that lost its context must hold its 
 
 ## His message is answered by the member he addressed
 
-- A member's own reply (`MDAT_SEND_FLOOR=hold`) in the thread of a human-owner message is sent only where that message names the member or mentions its Slack account. `magic-coordinator` is not looked at: its work-duty answers a message that names nobody.
+- In the human-owner's direct conversation (a `D…` id), a member's own reply (`MDAT_SEND_FLOOR=hold`) in the thread of his message is sent only where that message names the member or mentions its Slack account. `magic-coordinator` is not looked at: its work-duty answers a message that names nobody.
+- A thread under his message in a team channel is the work's own: the member doing that work reports there, and the guard does not look at it.
 - The thread's first message is read from the comms cache (`.local/cache/comms/slack/slack-*<conversation>*/*/messages.txt`, `<ts> | <author> | <text>`). A thread whose first message is not his, or is not in the cache, is not looked at.
 - A refused reply names magic-coordinator and says nothing was posted. The member hands what it has over with `post-inquiry`.
 - The guard sits in `sh-lib/slack/AgentsTools.InternOpCommsSlackSend.include`, after the guard on talk of him in a channel. `AgentsSlackSendOwnerTalkCheck` holds it.
+
+## S16 stage 4 item 2: the urgent tier in the scheduler
+
+S16 stage 4 item 2 landed on live 2026-12-03 07:30 +0200, in `ws-myx-devops:source/myx/myx.distro-agents` at HEAD 06362850 plus this change. Uncommitted.
+
+What the scheduler now does, and where:
+- The queue's tier rank is `emergency` 0, `urgent` 1, `important` 2, untiered 3, in `sh-lib/schedule/AgentsSchedulePendingOrder.awk:7` and `:16`. It matches `sh-lib/board/AgentsTools.OpBoardQueue.include`.
+- A hold lets `urgent` and `emergency` through the pending start, and nothing else, at `sh-lib/schedule/AgentsTools.DispatcherSchedule.include:2570`. The loop reaches the pending start inside its hold branch at `:2709`.
+- The important-and-emergency step reads the hold for the important tier alone, and `urgent` passes it, at `:2163`.
+- `markHold` was declared `no` and then tested with `[ -z ]`, so no important or urgent item ever started the advance, with or without a hold. It is now `""` at `:2146`.
+- A created dispatch item takes the `mark:` of the board item the spawn `tracks:`, read by the shell at `sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.include:22` to `:41`. Its names are the proxy's locals at `sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include:1243`.
+
+Open, and not part of that change:
+- `magic-team/reference/board-model.md:92` and the task contract's `mark` row still say only `emergency` passes `holding`. The epic S12.15 says `urgent` does too. The correction needs the skillset change round, and its draft is `inquiry-20261203T0345Z-holding-tier-rule-draft.md`.
+- The computed priority function's own parameters are unbuilt, because the epic names none.
+- A subtask created by grooming does not yet inherit its parent's tier, because no board write belongs to the builder.
+- `AgentsImportantEmergencyCheck` is red on a clean tree for its own harness: its rig's work-duty count, its emergency flag clearing, and its hold route. Filed as `inquiry-20261203T0527Z-important-emergency-check-red-on-clean-tree.md` to magic-tester.
+
+## A refused Confluence page delete names the right it lacks
+
+Confluence answers `DELETE /wiki/api/v2/pages/<id>` with `404 NOT_FOUND` whether the page is absent
+or the identity may not delete it. Nothing in that answer separates the two, so the delete path reads
+the page back before it reports.
+
+- `GET /wiki/rest/api/content/<id>?status=any&expand=space` is the read that separates them. `200` is
+  a page that reads, so the right it lacks is `delete` and the space key is in `space.key`. `403` with
+  `confluence.content.restricted.inherited` is a page behind a restriction, so the right it lacks is
+  `view`, and that body names no space. `404` is a page that really does not read back.
+- `status=current`, the v1 default and what a v2 page read uses, hides a restricted page as `404`.
+  `status=any` is what makes its `403` visible.
+- v2 names the space as `spaceId`, which a person cannot use. The space key comes only from the v1
+  read.
+- The v1 delete route, `DELETE /wiki/rest/api/content/<id>`, answers `404` for a restricted page as
+  well, so changing route is no substitute for the read-back.
+
+Measured live 2026-12-03 08:10 +0200 on `ndm.atlassian.net`, page 4930174978, through the client-side
+identity: v2 delete `404 NOT_FOUND`, v1 `status=any` `403` "Parent page view is restricted", and a
+page id nothing holds `404` on both.
+
+## `runs-at:` is optional, and the scan's `none` line belongs to the tool
+
+- **A routine without `runs-at:` runs on demand only.** The due check answers `1` and `NOT-DUE: <routine file>: it declares no autorun (no runs-at: it runs on demand)`. The autorun's scan skips the routine, so it starts nothing. Only a `runs-at:` of the wrong form answers `3`, and that is the file's fault.
+- **An absent `runs-at:` is not an invalid file.** `--skillset-validate-routine` reports no `runs-at` row for it, where the same file with `runs-at: nonsense` gets one. The contract's mandatory list names no autorun key.
+- **The scan's `none` line is the tool's, not the scan function's.** `--supervise-scan` in `AgentDispatcherTools.fn.sh` prints it when the scan function returned no line and no failure, so `AgentsToolsSuperviseScan` itself prints nothing on an empty rig. A caller that reads the function rather than the operation gets the blank it prints.
+- **A failed start leaves the routine due.** The history's `started` mode skips a `spawn-failed` row, and a second failure inside the hour holds it, so a failing start is retried rather than counted as the day's run.
+- **Held by** `sh-test/session/AgentsRoutineDueCheck.test.sh`, and the two `none` rows of `sh-test/session/AgentsSuperviseScanCheck.test.sh`.
+
+## A dismissal and a handback are two marks, and either order ends the run
+
+
+- **The dismissal's record is two files in the session store, and the pair is what ends a run.** `dismissed` holds who dismissed the run. `dismissed.handback` beside it says the run has handed back. `AgentsHarnessDismissedAfter` reads the pair, so a run with both marks ends after its call finishes.
+- **Either order writes the pair, so no reader may key on which came first.** A handback delivered after the dismissal writes `dismissed.handback` itself (`AgentsHarnessReports.include:385` and `:393`). A dismissal that arrives after the handback writes it in `AgentsHarnessDismissedKeep`, by testing the checklist folder's `handback.given` (`sh-lib/harness/AgentsHarnessWait.include:26` and `:28`). The two marks live in different folders: `handback.given` is in the checklist's own folder, `dismissed.handback` in the session store.
+- **The Wait's own last line comes from `AgentsHarnessDismissedNext`, never from a literal.** It is the one place that answers whether the handback is already given (`:130-138`), and the Wait's dismissal branch now calls it (`:739`), where a literal stood before. A printed literal there reads the same as the correct answer and tells a run that already handed back to hand back again.
+- **A dismissal addressed to another member ends nothing and marks nothing.** The pair is written from the `WAIT-DISMISSED-BY` the wait resolved for this member, so a message for someone else never reaches these two writers.
+- **Held by** `sh-test/session/AgentsDismissedEndsRunCheck.test.sh`, whose three cases are a handback first, a dismissal first, and a dismissal for another member.
+
+## A session address names its member, and the rig that proves a delivery
+
+- **A target of `<session>:<member>` fills the addressee with that member**, so the copy written into that session's chat index is a block from the sender to them. Before the fill the copy read `-> all`, and the run there never read its own dismissal. The site is the branch that fills `addressToList` after the target resolves in `sh-lib/slack/AgentsTools.InternOpCommsSlackSend.include`. A caller's own `--address-to` still wins.
+- **A rig that builds a session writes a `spawned-sessions.registry` row beside it.** `AgentsToolsSessionChatThreadSessions` finds a session that keeps a thread through that row and nothing else, so a rig without one fails every delivery assertion for want of the session rather than for the fault under test.
+- **A delivered copy's `ts` is a stamp, not a position.** Read a chat index through `AgentsToolsSessionChatResolve`, never as the raw file, or the row reads as a ts that no block carries.
+- **Held by** `sh-test/comms/AgentsSessionAddressByIdCheck.test.sh`: the address resolves by its session id, a session the store does not hold is refused, the copy names the member, that session's run reads the dismissal, and the bare thread still dismisses nobody.
+
+## The supervisor scan's frame stall
+
+- **`--supervise-scan` prints three frame kinds, and only one of them is a stall.** `frame` gives where each live run's routine stack stands. `frame-repeat` marks a frame pushed or rewound more than once, so a loop stays visible. `frame-stall` marks a frame in force that has not moved.
+- **A frame's bound is the constant 3600 s, written at its one site.** `sh-lib/supervise/AgentsTools.SuperviseScan.include:444` tests a frame's age against `3600`.
+- **`MDAT_SUPERVISE_STALL_SECONDS` is the run-silence bound, and never a frame's age.** It is read at `:127`, and used at `:392` and `:456` for a run's own readings. A frame's age and a run's silence are two measures, and one threshold cannot serve both.
+- **A base frame is never `frame-stall`.** The `open` count is the number of frames left below it, and the test at `:444` passes only above zero. No move advances a base frame while its session lives, so a stuck duty is left to the run's own `stall` line.
+- **A paused run, and one holding an `awaited:` item, print no stall** (`:444` to `:445`).
+- **The help does not name these kinds yet.** `sh-lib/help/Help.AgentDispatcherTools.help.md` lists the scan's kinds at `:175` to `:185` and carries none of `frame`, `frame-repeat` or `frame-stall`, so a reader of the help learns of them only here.
+- **Held by** `sh-test/supervise/AgentsSuperviseFrameStallCheck.test.sh`: the base-frame row reds with the `open` test removed, and its two 900 s rows red with the bound borrowed from the run-silence setting.
+
+## The comms ingest's kept list
+
+- **The kept list is `$MMDAPP/.local/cache/comms/.ingest-pass/sources.txt`, one TAB row a channel source:** `<member>`, `<target>`, `<folder>`, `<as bot>`.
+- **A pass rebuilds it in three cases only:** no list yet, the store folder `$MMDAPP/.local/cache/comms/slack` newer than the list, or the list itself over an hour old. Every other pass keeps it, at `sh-lib/comms/AgentsTools.CommsIngestPass.include:34` to `:36`.
+- **The freshness test must ask whether the list is OLD, not fresh.** `find "$srcPath" -mmin -60` reads the list's own mtime, at `:35`, and that mtime moves on every rewrite. The form `[ -z "$( find … )" ] || return 0` keeps a fresh list. The inverted `[ -n … ] || return 0` keeps a stale one and rewrites a fresh one on every pass.
+- **Rewriting a fresh list cost about twice the read.** Measured 2026-12-02 on this estate's builder, `AgentsCommsIngestPassSources` over 20 calls on a store of 20 sources: 236 to 300 ms a call while every call rewrote the list, and 103 to 184 ms a call once it stopped.
+- **Held by** `sh-test/comms/AgentsCommsIngestPassCheck.test.sh` section 8: a pass over a store nothing moved keeps the list, and a source added since is in the rebuilt list.
+
+## The send's author line and the person a run serves
+
+- **A post outside its own session thread carries one parenthesised tail after the sender's alias.** The routine comes first, then the person a root-harness start serves, then the member that posted where it is not the member the line names. The builder is `sh-lib/slack/AgentsTools.InternOpCommsSlackSend.include:610` to `:622`.
+- **One tail only, never two clauses.** Both header readers accept a single parenthesised tail: `memberSendHeaderLength` in `sh-lib/questions/AgentsDismissalMatch.awk:29`, and `sendHeaderLength` in `AgentsEscalationVerdict.awk`, kept there because that reader runs with no library loaded. A second clause outside the bracket makes both readers refuse the line, and a reply then reaches no run.
+- **The person lives on the run's record as `for-member: user-<account>`, beside `parent-member:` and `reports-to:`.** No environment word carries it. A root-harness record writes the key from `AgentsToolsConsoleAccount`, at `sh-lib/member/AgentsTools.ActingMember.include:97`.
+- **A spawn reads the key off the calling record and writes it on the record of the run it makes,** at `sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include:940`, `:952` and `:1541`. A chain of starts therefore keeps one person.
+- **The send reads the key from the run's own record,** one head read it already made for the routine (`AgentsTools.InternOpCommsSlackSend.include:307`).
+- **Held by** `sh-test/comms/AgentsSlackSendOriginCheck.test.sh`, which holds the person's row and its control, the header reader's two rows, and the sender row with its control, and by `sh-test/session/AgentsSpawnSessionThreadCheck.test.sh`, which holds the root-harness record's own key, the start sentence that names it, the carry to the run it makes, and a control for a start that serves nobody.
+- **The start sentence cannot pass on live until the starter read passes.** Ten rows of `AgentsSpawnSessionThreadCheck` fail on live for that separate fault, and the start sentence is one more of its family.
+
+## Two checks hold one start's failure and its success
+
+- **A start's two behaviours sit on two code paths, so two checks hold them.**
+- **The failure path is `AgentsToolsScheduleStartFailed` at `sh-lib/schedule/AgentsTools.DispatcherSchedule.include:661`,** with `AgentsToolsScheduleStartHeld` at `:706`. `sh-test/session/AgentsScheduleStartFailsCheck.test.sh` holds it: two failures hold nothing, the third escalates once and holds the key, and a fourth escalates no second time.
+- **The success path clears the count and the hold at `:866`,** and no check of the failure function can reach it, because that function is not on the success path. `sh-test/session/AgentsScheduleStartHoldCheck.test.sh` holds it over a real start: `:69` a start that succeeded leaves no hold, and `:82` it clears the count a sweep left behind.
+- **A red recipe names the branch it deletes.** `sh-test/session/AgentsScheduleDueAfterFailedCheck.test.sh:17` names `AgentsDispatcherCompleted.awk:68`, the started branch's guard, and deleting it reds one row of seven. The completed branch's guard at `:62` is a control: deleting it reds no row.
+
+## A session that ended in the last minute stays in the active list
+
+- **`recentlyEnded` keeps a session of any ended state in the active list for one minute.** `sh-lib/manager/AgentsManagerSessionRows.awk:65` to `:68` answers for `finished` or `failed` whose last run closed with a difference of 1 or less. Its row is marked ended with its age, and the counters leave it out.
+- **A check that ends a session and then reads the list pins `MDAT_MANAGER_NOW_MINUTES`.** Inside that minute the session stands there, so an unpinned clock answers whatever time of day the check ran. With the variable unset, the awk takes a stand-in from `srand()`, at `:66`.
+- **A check that reads the list at two clocks sets `MDAT_ROWS_REBUILD=1`.** The list keeps its rendered answer for thirty seconds (`sh-lib/manager/AgentsTools.ManagerSessionRows.include:114` to `:122`), so the second clock would otherwise be served the first clock's rows.
+- **The window is one minute, and a comment that says ten is stale.** `sh-test/manager/AgentsManagerSessionKillCheck.test.sh:845` still calls it a ten-minute grace, where the awk's own difference is 1.
+- **`AgentsHarnessGrepFifoCheck` holds the guard's own rule,** at `sh-test/harness/`: `-D skip` goes on a recursive grep only, and a process substitution reads its payload through the guard.
+
+## The console kill, and what a session's close reads
+
+- **A kill records the run's own ending before it signals, so the finish reads that ending rather than the process list.** `AgentsToolsManagerKillMark` writes `killed-by` and `killed-at` at `sh-lib/run/AgentsTools.ManagerSessionKill.include:35`, called at `:196`, `:273` and `:279`.
+- **A run this call signalled therefore reads as ended to the finish,** whatever the process list measured before the signal. Its questions are the questions of an ended run, and the record it leaves open is this call's to close.
+- **A plan counts every run it would end and reads no record to do it.** `--plan` sets `killPlan` at `sh-lib/manager/AgentsTools.OpManagerSessionKill.include:26` and ends nothing, so its own reading of the run family is the whole answer.
+- **A question waiting on the human-owner outlives every end of the run that asked it.** `AgentsToolsPendingReplyOutlivesRun` answers from the record's own frontmatter, at `sh-lib/questions/AgentsTools.PendingReplyRecords.include:115` to `:129`: a `blocked-on: reply from human-owner` line carries it, and a `kind: permission-set` with an `item:` naming a board item carries that case.
+- **One traversal decides both, and the fields may stand in any order.** The reader tracks its own fence count and takes each key where it finds it, so no fixed field order is owed.
+- **A run's close never withdraws it, and the next coordinator run reads the answer.** `sh-lib/spawn/AgentsTools.SpawnProxyClose.include:416` and `:467` ask the same function before a withdrawal, and `sh-lib/board/AgentsTools.BoardHousekeeping.include:70` asks it before the housekeeping leaves a permission set alone.
+- **Three rows of `sh-test/manager/AgentsManagerSessionKillCheck.test.sh` carry their own reasons.**
+- **The listing row at `:627` to `:629`** asks for a process LISTING of the run family, and never for any `ps` in it. The caller's own ancestry read is a `ps -o ppid=` on one pid, and it lists nothing of a run.
+- **The rebuild row at `:814` to `:823`** asks a rebuild only where the store gained a record. A leftover registry row beside an unchanged store is no repair owed, since the session reads finished from its two records whatever that row says.
+- **The not-listed row at `:845` to `:848`** reads a failed session as absent from the active list, which is the same rule `sh-test/manager/AgentsManagerSessionListCheck.test.sh:615` holds on the real clock. Its own comment calls the window a ten-minute grace, where `AgentsManagerSessionRows.awk:67` measures one minute.
+
+## A run is recognised by the CLI session id its record states
+
+- **A run's spawn record states the word on its CLI's command line, `cli-session-id:`.** The spawn proxy writes it beside `cli:` and `cli-setting:`, from `MDAT_SPAWN_SESSION_ID`, the value the launcher passes as `--session-id` (`sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include`, `sh-lib/manager/AgentsConsoleShellScript.template.sh`).
+- **For a joined leg that word is its session's id, not its own run id.** A joined leg keeps its session's record file and writes its own run id as `spawn-id:`.
+- **`AgentsToolsRunProcesses` reads the word from the record it is given**, and the id given where a record states none (`sh-lib/run/AgentsTools.RunProcesses.include`). It never derives the word from the record's file name.
+- **The store's reader takes a record whose `session-id:` is the id asked** as well as one whose `spawn-id:` is (`AgentsSessionRunRecordInto`, `sh-lib/session/AgentsTools.SessionStore.include`), so a joined session's record is found by its session id.
+- **The check is `sh-test/session/AgentsRunJoinedLegCheck.test.sh`**: a joined leg's record and process, a fresh run, another session's process, and a record kept under another name.
+
+## Under a hold no duty is kept
+
+- **Under `holding: yes` the schedule tells every live duty to go, the coordinator's included** (`AgentsToolsScheduleWorkDuty`, `sh-lib/schedule/AgentsTools.DispatcherSchedule.include`). `AgentsToolsScheduleDismiss` acts only on a run that waits idle, so the dismissal reaches it at its idle-wait floor and never interrupts a loop.
+- **Under a hold no team tag is read and no duty starts, except the coordinator's on a direct message to it.** The pass prints the rule on its `holding:` line.
+- **The check is `sh-test/session/AgentsScheduleHoldFloorCheck.test.sh`.**

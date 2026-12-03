@@ -70,10 +70,6 @@ Post the session type and the goal, if framed, into the session thread, addresse
 
 `magic-librarian`, when this session is its own, runs `magic-team.process-reflections.routine` inline (`ThisSession`, operation `routine-run-inline`, with `routine`) for this session's project or workspace. Any other member passes its own recent lessons to `magic-librarian` with `post-inquiry`, and may file a new `reflection-*`.
 
-### collect-reflections-output
-
-The member runs `magic-team.process-inbox.routine` inline for itself (`ThisSession`, operation `routine-run-inline`, with `routine`), picking up what **fold-in-learned-lessons** filed.
-
 ## opening-checkpoint
 
 The last Opening step, only where this routine's `access-control:` carries `executors:allow-tool:--executor-checkpoint-push` (a single-participant routine): run `DistroAgentsSession.fn.sh --executor-checkpoint-push opening`. A routine that does not name it does not run this step, and that is no skipped step.
@@ -103,7 +99,6 @@ The member checks its own part of the session, steps:
 - write anything important that lives only in this session into its own inbox: a `note-*` or a `reflection-*`. A proposed skillset change goes to `magic-coordinator` as an `inquiry-*`, its text labelled `(draft)`.
 - write a ruling on the work into that work's own document, per **decision-lands-in-the-document-it-binds**.
 - reflect on this session's real incidents, if any: corrections, conflicts with the human-owner's words, gaps found live. Frame a broken assumption as "the model was wrong".
-- run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), covering what was just filed and any item this session touched.
 
 ### compact-session-context
 

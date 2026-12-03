@@ -259,6 +259,8 @@ rows(){
 					reasonedSite[reasonedWord[1]] = 1
 				}
 			}
+			## A code folder of the package (sh-lib/<concern>/) shares the name of a store and is no store: it is dropped before the store test.
+			{ storeLine = $0 ; gsub( /\/sh-lib\/[A-Za-z0-9_-]+\//, "/", storeLine ) ; if ( storeLine !~ /(system-index|\/board\/|\/inboxes\/|\/vault\/|distro-declares|distro-projects)/ ) next ; }
 			!(( $1 ":" $2 ) in reasonedSite) { printf "fabricated\t%s:%s\twrites a store the code reads\n", $1, $2 ; }'
 }
 prioritise(){

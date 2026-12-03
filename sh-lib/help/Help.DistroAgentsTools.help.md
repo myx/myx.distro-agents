@@ -7576,8 +7576,9 @@
 			not completed today` when the predecessor it follows has not completed
 			(spawn-succeeded) today: where a predecessor is named it is the trigger, and the
 			chain needs no waiting state. rc 3, nothing on stdout, for a call that cannot be
-			understood, and for a routine whose `runs-at:` is absent or not of its form: the
-			key is mandatory, since a routine that never auto-runs says `runs-at: none`. A chain that stopped is never silent: when the last day the routine
+			understood, and for a routine whose `runs-at:` is not of its form. A routine
+			without `runs-at:` runs on demand only, so it answers NOT-DUE as `none` does. A 
+			chain that stopped is never silent: when the last day the routine
 			was to run has passed with the predecessor not completed on it and the routine
 			not run on it, the answer opens with `ESCALATE: <routine file>: <predecessor
 			file> did not run on <date>, so the chain is broken`, and one line goes to the

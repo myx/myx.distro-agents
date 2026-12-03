@@ -251,7 +251,8 @@ case "$1" in
 						AgentsToolsCommsCacheWanted "$convFile" "slack-conversation $channel $memberName $identityAsBot $readOldest"
 						## WAIT OR UNREAD, by the request: with a budget (MDAT_COMMS_CACHE_WAIT_SECONDS) the read waits on the thread's pull by
 						## the folder's fifo, then serves what came; with none it is unread at once.
-						if AgentsToolsCommsCacheWaitReady "$convFile" "${MDAT_COMMS_CACHE_WAIT_SECONDS:-0}" && AgentsToolsCommsCacheState "$convFile" ; then
+						## A reader that takes what is ready (MDAT_COMMS_CACHE_STALE_OK) waits only where the cache holds nothing yet.
+						if { [ "${MDAT_COMMS_CACHE_STALE_OK:-}" != "true" ] || [ -z "$convAt" ] ; } && AgentsToolsCommsCacheWaitReady "$convFile" "${MDAT_COMMS_CACHE_WAIT_SECONDS:-0}" && AgentsToolsCommsCacheState "$convFile" ; then
 							convAt="$agentsCommsCacheAt" convFrom="$agentsCommsCacheFrom" convNewest="$agentsCommsCacheNewest"
 							if [ -n "$convAt" ] && [ "${convFrom%%.*}" -le "$convFloorNum" ] && AgentsToolsCommsCacheServe "$convFile" "$readOldest" head ; then
 								echo "# $MDSC_CMD --slack-read: conversation $channel served from the cache after the comms thread pulled it" >&2

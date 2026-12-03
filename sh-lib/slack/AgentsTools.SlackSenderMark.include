@@ -51,7 +51,7 @@ AgentsToolsMemberSlackSenderMark(){
 		printf '%s\n' "$markKnown" | LC_ALL=C grep -q "^$markId"$'\t' && continue
 		type AgentsToolsContactsNotAddedGet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.include"
 		AgentsToolsContactsNotAddedGet "$markId" > /dev/null 2>&1 && continue
-		"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh" --contacted-by "$markId" > /dev/null 2>&1 < /dev/null && markNew="$markNew $markId"
+		( AgentsToolsContactsContactedBy --contacted-by "$markId" ) > /dev/null 2>&1 < /dev/null && markNew="$markNew $markId"
 	done
 	[ -z "$markNew" ] || markKnown="$( markLoad )"
 	for markId in $( printf '%s\n' "$markIn" | { LC_ALL=C grep -o -E '^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|' | LC_ALL=C awk '{ print $3 ; }' ; printf '%s\n' "$markIn" | LC_ALL=C grep -o -E '"user":"U[A-Z0-9]+"' | LC_ALL=C sed 's/^"user":"//; s/"$//' ; } | LC_ALL=C sort -u ) ; do

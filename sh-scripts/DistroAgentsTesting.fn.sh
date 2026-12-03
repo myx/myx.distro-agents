@@ -212,6 +212,19 @@ DistroAgentsTestingApply(){
 			## An apply waits for the rules of a run whose context was cut (AgentsTools.SessionRules.include); mark, level and plan stay free.
 			type AgentsToolsSessionRulesSayInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
 			if AgentsToolsSessionRulesSayInto applyRules "an apply" ; then printf '%s\n' "$applyRules" >&2 ; return 1 ; fi
+			## THE FLOOR every package meets before anything is put in place: each staged shell file parses under bash, and a staged awk file
+			## adds no line where a statement meets its } with no ; between (a parse error on the servers' awk), strings and comments left out.
+			local applyFloorFile applyFloorBroken="" applyFloorAwk
+			while IFS= read -r applyFloorFile || [ -n "$applyFloorFile" ] ; do
+				case "$applyFloorFile" in *.sh|*.bash|*.include|*.awk) ;; *) continue ;; esac
+				[ -f "$applyScratch/source/$applyFloorFile" ] || continue
+				case "$applyFloorFile" in *.sh|*.bash|*.include) bash -n "$applyScratch/source/$applyFloorFile" 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n' ;; esac
+				case "$applyFloorFile" in *.awk)
+					applyFloorAwk="$( LC_ALL=C awk 'FNR == 1 { fileAt++ ; } { lineText = $0 ; gsub( /"([^"\\]|\\.)*"/, "", lineText ) ; sub( /#.*/, "", lineText ) ; if ( lineText ~ /[^;{}[:space:]][[:space:]]*}/ ) hitCount[fileAt]++ ; } END { print hitCount[1] + 0, hitCount[2] + 0 ; }' "$applyScratch/source/$applyFloorFile" "$( [ -f "$applyScratch/base/$applyFloorFile" ] && printf '%s' "$applyScratch/base/$applyFloorFile" || printf /dev/null )" )"
+					[ "${applyFloorAwk% *}" -le "${applyFloorAwk#* }" ] 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n'
+				;; esac
+			done < "$applyScratch/changed-files.txt"
+			if [ -n "$applyFloorBroken" ] ; then printf '⛔ APPLY REFUSED: a staged shell file does not parse under bash, or a staged awk file adds a statement before a } with no ;, so nothing was put in place. Fix each in the scratch, then apply again:\n%s' "$applyFloorBroken" >&2 ; return 4 ; fi
 			DistroAgentsTestingApplyDo "$applyRepo" "$applyScratch" ; return $?
 		;;
 		*) echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool: syntax is <mark|level|plan|apply> ..., got: $applyVerb" >&2 ; return 1 ;;

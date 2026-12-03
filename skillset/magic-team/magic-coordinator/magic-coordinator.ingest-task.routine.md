@@ -4,7 +4,7 @@ executors: magic-coordinator
 maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 requires-session-kind: standalone
 start-context: any
-input-scan-def: none
+input-scan-def: member-work-session --inbox-kinds inquiry
 review-by: inherit
 deliverables: the filed task its requester agreed, or the hand-over to magic-team.epic-intake.routine above the epic threshold
 runs-at: none
@@ -51,7 +51,7 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **process-own-inbox**: Run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), so asks already queued are settled with this one rather than duplicated.
+1. **weigh-queued-asks**: your scan carries the inquiries already queued in your inbox; settle this ask together with any of them it repeats, rather than duplicate it.
 2. **gather-and-agree**: Read the epic, the board and the inbox for the idea first. Then ask the requester one question at a time on what they leave open. Once a point is clear and agreed, move on.
 3. **epic-threshold-hand-over**: When the open and queued items reach the threshold where the change needs waves and lanes, hand over to `magic-team.epic-intake.routine` instead of filing. Waves and lanes are the ordering and grouping of many tasks across several subsystems. The hand-over reads the same inputs that routine reads, a dispatch naming a sketch or an epic draft, and is described in it. End the run with a handback naming the sketch or epic draft, and that `epic-intake` runs next. Below the threshold, file as **output**.
 4. **output**: Once settled, route it, steps:

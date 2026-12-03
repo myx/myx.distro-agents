@@ -163,12 +163,13 @@ echo "-- 1. the floor is in --"
 rigScene floor
 rigSeed
 rigPlain floor-in 2 --wait-source "file:$rigDir/none"
-rigAssert "a session that has a folder: no replies source; the sources as read, shortest TTL first: the file named, the wake marker, the chat file, the DMs, the mentions" "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" )" "file:$rigDir/none wake:$rigMember chat:$rigSession dms:$rigMember mentions:$rigMember"
+## The session runs no routine that declares the member's DMs, mentions or wake marker, so none of them is a source here.
+rigAssert "a session that has a folder: no replies source; the sources as read, shortest TTL first: the file named, the chat file" "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" )" "file:$rigDir/none chat:$rigSession"
 rigAssert "no TTL is said in the return: an agent never needs them"  "$( LC_ALL=C grep -c '^# ttl:' "$rigOut" )" 0
 rigKey="rig-sess-nofolder"
 rigWait floor-none --wait-default --wait-session-id "rig-sess-nofolder" --wait-timeout 2 --wait-source "file:$rigDir/none"
 rigKey=""
-rigAssert "a session with no folder: no chat source (the replies alone, as ever), in the same read order" "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" )" "file:$rigDir/none replies:rig-sess-nofolder wake:$rigMember dms:$rigMember mentions:$rigMember"
+rigAssert "a session with no folder: no chat source (the replies alone, as ever), in the same read order" "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" )" "file:$rigDir/none replies:rig-sess-nofolder"
 
 echo "-- 2. the file is brought up to date by the wait --"
 rigScene topup

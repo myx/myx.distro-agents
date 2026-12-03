@@ -4,7 +4,7 @@ executors: magic-team
 maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 access-control: participants:allow-tool:WebSearch, participants:allow-tool:WebFetch
 requires-session-kind: coworking
-input-scan-def: none
+input-scan-def: member-work-session --inbox-kinds note
 review-by: inherit
 deliverables: the answer, each fact with its source, kept apart from the session's judgement
 deliverables: how firm the answer is, and why
@@ -61,7 +61,7 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **process-own-inbox**: run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), collecting material parked there earlier.
+1. **weigh-own-notes**: your scan carries your own notes; weigh those that bear on this work before you start, and leave the rest.
 2. **frame-the-question**: state the question before any search, steps:
    - name the decision or work the answer feeds, and what the answer must settle for it.
    - set the scope boundary: the versions, dates, places and kinds of source in scope, and those out of it.

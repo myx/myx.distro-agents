@@ -6,8 +6,10 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 Read this when reviewing code, whoever wrote it. Each section is one rule of
 `magic-developer/reference/code-craft.md` or `shell.md` turned into what the
 reviewer looks for and what counts as a finding. The reasoning and the worked
-cases stay in those two files. This one is the checklist a reviewer runs against
-every changed line. Companion to `evidence-discipline.md`, which covers what
+cases stay in those two files. This one is the checklist a reviewer reads
+every changed line against. The reviewer runs nothing: the tests, the scans and
+the call-path checks are the builder's, run before the handback and carried in
+its gate, and the reviewer reads their results. Companion to `evidence-discipline.md`, which covers what
 makes a check able to fail, and to `live-side-effect-verification.md`, which
 covers a run with real consequences.
 
@@ -31,7 +33,7 @@ works is not rewritten".
 - A check run outside the test runner
 - A check that names its subject by its folder
 - A check that writes a store file by hand
-- An analytical SOLID scan left unrun
+- A SOLID scan the gate does not carry
 - A guarded load whose name or file is wrong
 - A refactor review that skips the breach scan counts
 - A stage landed by copying whole files
@@ -261,13 +263,13 @@ A finding is a fixture built anywhere but through the store owner's writer,
 own guess at the format, not the format the owner writes. The finding names the
 owner's writer for that store.
 
-## An analytical SOLID scan left unrun
+## A SOLID scan the gate does not carry
 
-Rule: the SOLID scan of the change's tree. Run
+Rule: the SOLID scan of the change's tree. The builder runs
 `sh-test/solid/AgentsSolidBreachScan.sh` (`--summary` for counts) on the tree
-the change touched.
+the change touched, and its gate carries the rows beside live's.
 
-A finding is a new row the scan prints, P0 first. Its P0 classes come from
+A finding is a gate that carries no scan, or a new row the scan printed, P0 first. Its P0 classes come from
 `sh-test/solid/AgentsSolidContracts.py`: `unreached`, `silent-load`,
 `optional-call`, `dual-use`, `undefined-call`; `P6` is dead.
 
@@ -291,11 +293,11 @@ plain `. file`.
 
 ## A refactor review that skips the breach scan counts
 
-Rule: the SOLID scan's class counts. Run
-`sh-test/solid/AgentsSolidBreachScan.sh` with its root given, and quote the
-class counts on the result.
+Rule: the SOLID scan's class counts. The builder runs
+`sh-test/solid/AgentsSolidBreachScan.sh` with its root given, and its gate
+quotes the class counts.
 
-A finding is a review of a refactor that quotes no class counts from a scan run
+A finding is a refactor whose gate quotes no class counts from a scan run
 with its root given. A default run reads live, not the copy.
 
 ## A stage landed by copying whole files
@@ -333,5 +335,6 @@ Rule: `code-craft.md`, "What already works is not rewritten", and a diff is
 what it removes as much as what it adds.
 
 A finding is a removed line that is not this change's own kind: a revert of
-another's work. Before trusting a green check, show it was able to fail: run a
-constructed known-positive case first.
+another's work. Before trusting a green check, read that it was shown able to
+fail: the builder's red run on a constructed known-positive case, which its
+gate carries.

@@ -91,7 +91,7 @@ A review states the current state, the target state and the gap before it propos
 **Read the subject before judging it**
 
 - Read the whole mechanism before describing it: files, contracts, data flow, deployment path.
-- Read the board item's `## Decisions` and the tracking document first. A review does not reopen a settled question.
+- Read the sketch the work serves, the board item's `## Decisions` and the tracking document first. A review does not reopen a settled question. The target state is the sketch's, then the epic's; the current state is only where the gap is measured from.
 - A stated design is evidence of intent, not of behaviour. Where the question is what happens, read the code and the running system.
 - Say what you did not read and did not verify.
 

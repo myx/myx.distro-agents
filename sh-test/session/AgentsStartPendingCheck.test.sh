@@ -41,11 +41,10 @@ rigOrigin="$rigTmp/origin"
 mkdir -p "$rigOrigin/myx/myx.distro-agents/sh-scripts"
 rigCopyTree "$rigRealOrigin/myx/myx.distro-.local" "$rigOrigin/myx/myx.distro-.local" || rigRefuse "the origin's local package is not there"
 rigCopyTree "$rigRealOrigin/myx/myx.distro-agents/sh-lib" "$rigOrigin/myx/myx.distro-agents/sh-lib" || rigRefuse "the origin's sh-lib is not there"
-cat > "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" <<'RIGITEMS'
-#!/usr/bin/env bash
+cat > "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.include" <<'RIGITEMS'
 printf '%s\n' "$*" >> "${RIG_ITEMS_LOG:?}"
-[ -z "${RIG_ITEMS_FAIL:-}" ] || { echo "⛔ ERROR: the move was refused" >&2 ; exit 1 ; }
-exit 0
+[ -z "${RIG_ITEMS_FAIL:-}" ] || { echo "⛔ ERROR: the move was refused" >&2 ; return 1 ; }
+return 0
 RIGITEMS
 export RIG_ITEMS_LOG="$rigItemsLog"
 
@@ -102,7 +101,7 @@ rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer'
 rigRunPass
 rigAssert "a fast machine starts an approved item, once, with its routine and its member" "$( rigSpawned ):$( awk '{ print $1, $2, $3, $4 ; }' "$rigSpawnLog" )" "1:pending.task-a --routine magic-team.verify.routine.md --description"
 rigAssert "the spawn names the member as its last word" "$( awk '{ print $NF ; }' "$rigSpawnLog" )" "magic-developer"
-rigAssert "the item was moved to running first (the first call), by the items tool, from pending" "$( head -1 "$rigItemsLog" | cut -c1-100 )" "--advance-to-running --team-member magic-coordinator task-a.md --from-state:pending"
+rigAssert "the item was moved to running first (the first call), by the items tool, from pending" "$( head -1 "$rigItemsLog" | cut -c1-100 )" "--advance-to-running magic-coordinator task-a.md --from-state:pending"
 
 rigReset
 rigItem task-a.md 'owner: magic-developer'
@@ -119,7 +118,7 @@ rigReset
 rigEpic epic-blueprint-20261102T0000Z-rig.md 'approved-by: human-owner (rig-session, 2026-11-02T09:00:00Z)' 'approved-at: 2026-11-02 11:00 +0200'
 rigItem task-a.md 'epic: epic-blueprint-20261102T0000Z-rig' 'owner: magic-developer'
 rigRunPass
-rigAssert "an item whose epic carries a go is started, and moved to running first" "$( rigSpawned ):$( awk '{ print $NF ; }' "$rigSpawnLog" ):$( [ -f "$rigItemsLog" ] && LC_ALL=C awk 'NR == 1 { print $1, $2, $3 ; }' "$rigItemsLog" || echo untouched )" "1:magic-developer:--advance-to-running --team-member magic-coordinator"
+rigAssert "an item whose epic carries a go is started, and moved to running first" "$( rigSpawned ):$( awk '{ print $NF ; }' "$rigSpawnLog" ):$( [ -f "$rigItemsLog" ] && LC_ALL=C awk 'NR == 1 { print $1, $2, $3 ; }' "$rigItemsLog" || echo untouched )" "1:magic-developer:--advance-to-running magic-coordinator task-a.md"
 rigReset
 rigEpic epic-blueprint-20261102T0000Z-rig.md ''
 rigItem task-a.md 'epic: epic-blueprint-20261102T0000Z-rig' 'owner: magic-developer'
@@ -267,7 +266,7 @@ rigReset
 rigDutyMembers="magic-developer"
 rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' "$rigInline"
 rigRunPass
-rigAssert "INLINE, the owner's duty live: no session is spawned, and the item is moved to running first, from pending" "$( rigSpawned ):$( head -1 "$rigItemsLog" 2> /dev/null | cut -c1-100 )" "0:--advance-to-running --team-member magic-coordinator task-a.md --from-state:pending"
+rigAssert "INLINE, the owner's duty live: no session is spawned, and the item is moved to running first, from pending" "$( rigSpawned ):$( head -1 "$rigItemsLog" 2> /dev/null | cut -c1-100 )" "0:--advance-to-running magic-coordinator task-a.md --from-state:pending"
 rigAssert "its receipt says it went to the owner's duty, and no spawn receipt is written" "$( grep -c -F -- '--from-state:running --header:upsert:execution-receipt:duty:magic-developer:' "$rigItemsLog" ):$( grep -c -F 'execution-receipt:spawn:' "$rigItemsLog" )" "1:0"
 rigAssert "the owner's duty is woken: its wake marker holds the first arrival, written by the start" "$( LC_ALL=C awk '{ print $2 " " $3 ; }' "$rigWs/.local/agents/wake/magic-developer" 2> /dev/null )" "1 start-pending"
 rigAssert "and no other member is woken" "$( ls "$rigWs/.local/agents/wake" 2> /dev/null )" "magic-developer"
@@ -283,7 +282,7 @@ rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' 'handler-r
 rigRunPass
 rigAssert "ANOTHER HANDLER is spawned exactly as before: its routine and its owner, moved to running first, nobody woken" \
 	"$( rigSpawned ):$( LC_ALL=C awk '{ print $1, $2, $3, $NF ; }' "$rigSpawnLog" ):$( head -1 "$rigItemsLog" | cut -c1-100 ):$( rigWoken magic-developer )" \
-	"1:pending.task-a --routine magic-team.epic-build.routine.md magic-developer:--advance-to-running --team-member magic-coordinator task-a.md --from-state:pending:quiet"
+	"1:pending.task-a --routine magic-team.epic-build.routine.md magic-developer:--advance-to-running magic-coordinator task-a.md --from-state:pending:quiet"
 rigReset
 rigDutyMembers="magic-developer"
 rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' 'handler-routine: magic-team.epic-build.routine.md'

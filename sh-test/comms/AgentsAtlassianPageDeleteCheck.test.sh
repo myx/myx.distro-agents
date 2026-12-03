@@ -84,7 +84,7 @@ rigErrPageThere=""
 rigRun --intern-op-atlassian-confluence-page-delete --member routine-delete --page-id "$rigPage"
 rigErrPageThere="$rigErr"
 rigAssert "a refused delete is still the missing class, rc 8" "$rigRc" "8"
-rigAssert "and the page is read back before the answer is given" "$( LC_ALL=C sed -n 2p "$rigCalls" )" "GET /wiki/api/v2/pages/$rigPage?body-format=storage none"
+rigAssert "and the page is read back before the answer is given" "$( LC_ALL=C sed -n 2p "$rigCalls" )" "GET /wiki/rest/api/content/$rigPage?status=any&expand=space none"
 case "$rigErrPageThere" in
 	*may\ not\ delete*) rigAssert "the answer names the identity's own refusal" yes yes ;;
 	*) rigAssert "the answer names the identity's own refusal" "$rigErrPageThere" "a line saying this identity may not delete the page" ;;
@@ -105,8 +105,9 @@ case "$rigErrPageGone" in
 	*) rigAssert "and the absence reading is not the refusal sentence" absence absence ;;
 esac
 
-## A read-back that fails for another reason decides nothing, and the answer says so.
-rigAnswer GET 403 '{"message":"forbidden"}'
+## A read-back that fails for another reason decides nothing, and the answer says so. A 403 is not
+## that case: on this route it is the site saying the page exists behind a restriction.
+rigAnswer GET 500 '{"message":"throttled"}'
 rigRun --intern-op-atlassian-confluence-page-delete --member routine-delete --page-id "$rigPage"
 rigAssert "a read-back refused is still rc 8" "$rigRc" "8"
 case "$rigErr" in

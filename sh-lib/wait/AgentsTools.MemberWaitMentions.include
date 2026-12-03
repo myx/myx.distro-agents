@@ -176,7 +176,7 @@ AgentsWaitProbeMentions(){
 		## budget; a stale folder nothing refreshed in time is read as it stands, an absent one is never read.
 		if ! { AgentsToolsCommsCacheState "$probeDir" && [ $(( probeNow - agentsCommsCacheAt )) -lt "$probeTtl" ] && [ -s "$probeDir/found.json" ] ; } ; then
 			AgentsToolsCommsCacheWanted "$probeDir" "slack-mentions $probeMember"
-			AgentsToolsCommsCacheWaitReady "$probeDir" "${MDAT_COMMS_CACHE_WAIT_SECONDS:-0}" || :
+			{ [ "${MDAT_COMMS_CACHE_STALE_OK:-}" = "true" ] && [ -s "$probeDir/found.json" ] ; } || AgentsToolsCommsCacheWaitReady "$probeDir" "${MDAT_COMMS_CACHE_WAIT_SECONDS:-0}" || :
 			## Unserved: no check was made, so the check stamp written above is taken back, and the next round asks again instead of
 			## reading nothing inside the TTL and calling that a read.
 			if [ ! -s "$probeDir/found.json" ] ; then

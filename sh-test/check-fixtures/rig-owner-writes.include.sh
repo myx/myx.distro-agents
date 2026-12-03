@@ -210,6 +210,18 @@ rigOwnerSessionThreadSet(){ ## session, channel:ts
 	rigOwnerStore AgentsSessionThreadSet "$1" "$2"
 }
 
+## A member's pending CheckList items, by the list's own writer (AgentsHarnessCheckListAppendLines), in the folder the session
+## owner's locator names (AgentsSessionChecklistFileInto).
+rigOwnerCheckListAppend(){ ## session, member -- the item texts on stdin, a line each
+	local ownerList ownerOrigin
+	rigOwnerStoreFns || return 1
+	ownerOrigin="$( rigOwnerOf rigOwnerOrigin rigOrigin "${MDLT_ORIGIN:-}" )"
+	type AgentsSessionChecklistFileInto > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include" || return 1
+	type AgentsHarnessCheckListAppendLines > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" || return 1
+	AgentsSessionChecklistFileInto ownerList "$1" "$2" || return 1
+	AgentsHarnessCheckListAppendLines "${ownerList%/*}" "$2" > /dev/null
+}
+
 rigOwnerSessionActivity(){ ## run, line
 	rigOwnerStore AgentsSessionActivityWrite "$1" "$2"
 }

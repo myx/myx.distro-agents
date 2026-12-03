@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.MemberWaitRun.include -- the wait itself: its directory, its floors, the rounds of probes, dot-sourced inside the --wait-for-input arm. Its longer notes are in MAGIC.md, "The Wait includes".
+## AgentsTools.MemberWaitRun.include -- the wait itself: its directory, its floors, the rounds of probes, dot-sourced inside the --wait-for-input arm. A comment here is one line, since every Wait lexes them: its longer text goes whole to MAGIC.md, "The Wait includes", under the code line it stands above.
 
 		## default does not remove the stored state: its floors are kept (see the floor loop below).
 
@@ -63,7 +63,7 @@
 		## Sources are read shortest check interval first (S5.7), sorted once: no interval changes while one wait runs. The sort comes before
 		local roundPlanSource roundPlanTtl roundPlanTtls=() roundPlanNames=() roundPlanCount=0 roundPlanAt roundPlanGap
 		for roundPlanSource in $waitSources ; do
-			## The TTL the caller gave the source when it added it (AgentsWaitTtlOwn), else the kind's own.
+			## The TTL the caller gave the source when it added it, else the kind's own.
 			roundPlanTtl=""
 			case "$waitTtls" in *" $roundPlanSource="*) roundPlanTtl="${waitTtls#* $roundPlanSource=}" ; roundPlanTtl="${roundPlanTtl%% *}" ;; esac
 			[ -n "$roundPlanTtl" ] || roundPlanTtl="$( AgentsWaitTtlOf "$roundPlanSource" )"
@@ -256,12 +256,11 @@
 		fi
 		## What the other sources of this wait read, for the floor to leave to them (AgentsWaitCoveredSet).
 		agentsWaitCovered="?" ; agentsWaitCoverSources="$waitSources"
-		## The probe function of each source is resolved once, because it cannot change while this wait runs.
-		## The TTL of a source cannot change while this wait runs: it is asked of the table the first time a round needs it, never again.
+		## The probe function and the TTL of a source cannot change while this wait runs, so each is resolved once.
 		local waitRoundFn=() waitRoundTtl=() waitRoundIndex=0 waitRoundSource
 		for waitRoundSource in $waitSources ; do
 			waitRoundIndex=$(( waitRoundIndex + 1 ))
-			waitRoundFn[$waitRoundIndex]="$( AgentsWaitProbeFunctionName "${waitRoundSource%%:*}" )"
+			waitRoundFn[$waitRoundIndex]="${agentsWaitProbeOf#* ${waitRoundSource%%:*}:}" ; waitRoundFn[$waitRoundIndex]="${waitRoundFn[$waitRoundIndex]%% *}"
 		done
 		## A Slack look is served from the comms cache at the age waitCacheTtl, so a Wait never re-reads a long thread whole.
 		local waitCacheTtl=1
@@ -282,7 +281,7 @@
 			esac
 			## A wait whose directory was taken from under it reads nothing any more: it ends here (AgentsWaitLost).
 			if AgentsWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
-			local roundSource roundKind roundTarget roundFn roundQuietFrom roundQuiet roundStaleOk roundIndex=0 roundRc roundEvery roundNow sourceNow roundTtl roundSlowGap="" roundProbeTimeout="" roundReadBound="" roundSecondsLeft=""
+			local roundSource roundKind roundTarget roundFn roundQuietFrom roundQuiet roundStaleOk roundIndex=0 roundRc roundEvery roundNow sourceNow roundTtl roundSlowGap="" roundProbeTimeout="" roundReadBound="" roundSecondsLeft="" roundCacheWait roundCacheUntil
 			roundNow=$(( waitStart + SECONDS - waitSecs0 ))
 			## ONE CLOCK A ROUND (call-path audit rows 15 and 18): the probes read agentsWaitRoundNow where it is set, and fork a date
 			agentsWaitRoundNow="$roundNow"
@@ -305,7 +304,7 @@
 						roundTtl="${waitRoundTtl[$roundIndex]}"
 						## A duty's DMs, mentions and tags are due at the poll, never at their own TTL.
 						[ -z "${waitDutyRun:-}" ] || ! AgentsWaitImmediateKind "$roundKind" || roundTtl="$agentsWaitImmediateGap"
-						## The TTL the caller gave the source when it added it, where it gave one (AgentsWaitTtlOwn).
+						## The TTL the caller gave the source when it added it, where it gave one.
 						case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
 						if [ "$roundTtl" != "0" ] && [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundTtl" ] ; then
 							case "$waitReadSources" in *"[$roundSource]"*) ;; *) waitReadSources="$waitReadSources[$roundSource] " ;; esac
@@ -322,7 +321,7 @@
 							if [ "$roundKind" = "slack" ] ; then
 								[ -n "${waitRoundTtl[$roundIndex]:-}" ] || waitRoundTtl[$roundIndex]="$( AgentsWaitTtlOf "$roundSource" )"
 								roundTtl="${waitRoundTtl[$roundIndex]}"
-								## The TTL the caller gave the source when it added it, where it gave one (AgentsWaitTtlOwn).
+								## The TTL the caller gave the source when it added it, where it gave one.
 								case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
 								## The source backs off while it brings nothing, from its TTL to twenty times it -- quiet from its floor, or from this wait's start where the floor is older (S27.9).
 								roundQuietFrom="${waitFloorOf[$roundIndex]%%.*}"
@@ -336,7 +335,7 @@
 									continue
 								fi
 							fi
-							[ -n "$roundSlowGap" ] || { waitActivity="$( AgentsWaitNewestActivity "$waitStart" "$waitSessionId" "$waitSources" "$waitFloorsUsed" )" ; roundSlowGap="$( AgentsWaitBackoffNap "$roundNow" "${waitActivity%%$'\t'*}" )" ; }
+							[ -n "$roundSlowGap" ] || { AgentsWaitNewestActivityInto waitActivity "$waitStart" "$waitSessionId" "$waitSources" "$waitFloorsUsed" ; AgentsWaitBackoffNapInto roundSlowGap "$roundNow" "${waitActivity%%$'\t'*}" ; }
 							## A source skipped here was read within its own slow gap, so it is not one never read. A duty's immediate source is never left to it.
 							if [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundSlowGap" ] \
 								&& { [ -z "${waitDutyRun:-}" ] || ! AgentsWaitImmediateKind "$roundKind" ; } ; then
@@ -366,8 +365,11 @@
 				## A source takes the cache's look, and one with under two seconds left is served what the cache holds, the comms thread filling it. Its clock is its own start, never the round's.
 				sourceNow=$(( waitStart + SECONDS - waitSecs0 ))
 				roundStaleOk=""
-				## The first round is never served stale: it is the one read a short call makes, and a stale read returns nothing that arrived since.
-				case "$roundKind" in slack|ask|replies|dms) [ "$waitRound" = "1" ] || [ -z "$waitDeadline" ] || [ $(( waitDeadline - sourceNow )) -ge 2 ] || roundStaleOk="true" ;; esac
+				## A call that waits no longer than the source's TTL takes what is ready, and so does a later round near its bound.
+				case "$roundKind" in slack|ask|replies|dms)
+					case "${waitTimeout:-}" in ''|*[!0123456789]*) ;; *) [ "$waitTimeout" -gt "${waitRoundTtl[$roundIndex]:-0}" ] || roundStaleOk="true" ;; esac
+					[ "$waitRound" = "1" ] || [ -z "$waitDeadline" ] || [ $(( waitDeadline - sourceNow )) -ge 2 ] || roundStaleOk="true"
+				;; esac
 				## A probe past the bound is never cut short, but it no longer holds the call: a costly probe is handed to the task wrapper.
 				roundProbeTimeout=""
 				## THE SOURCE'S OWN BOUND (S12.27): a source not yet read in this call gets its whole read bound; one read already gets what is
@@ -416,8 +418,16 @@
 					fi
 					[ "$agentsTaskRc" = 0 ] || roundRc="$agentsTaskRc"
 				else
+					roundCacheWait=0 roundCacheUntil=""
+					if [ -n "$waitDeadline" ] && [ "${waitTimeout:-0}" != "0" ] ; then
+						[ $(( waitDeadline - sourceNow )) -le 0 ] || roundCacheWait=$(( waitDeadline - sourceNow < 30 ? waitDeadline - sourceNow : 30 ))
+					else
+						## With no running bound a source not yet read in this call still gets its read bound for its one read.
+						case "$waitReadSources" in *"[$roundSource]"*) ;; *) roundCacheWait=$(( roundReadBound < 30 ? roundReadBound : 30 )) ;; esac
+					fi
+					[ "$roundCacheWait" = 0 ] || roundCacheUntil=$(( sourceNow + roundCacheWait ))
 					## THE BUDGET IS ONE MOMENT FOR THE WHOLE PROBE (MDAT_COMMS_CACHE_WAIT_UNTIL): a probe over several folders shares it, so a round never
-					MDAT_SLACK_READ_BOUND_SECONDS="$roundReadBound" MDAT_COMMS_CACHE_ONLY="$waitCacheOnly" MDAT_COMMS_CACHE_WAIT_SECONDS="$( [ -n "$waitDeadline" ] && [ "${waitTimeout:-0}" != "0" ] && [ $(( waitDeadline - sourceNow )) -gt 0 ] && printf '%s' $(( waitDeadline - sourceNow < 30 ? waitDeadline - sourceNow : 30 )) || printf 0 )" MDAT_COMMS_CACHE_WAIT_UNTIL="$( [ -n "$waitDeadline" ] && [ "${waitTimeout:-0}" != "0" ] && [ $(( waitDeadline - sourceNow )) -gt 0 ] && printf '%s' $(( waitDeadline - sourceNow < 30 ? waitDeadline : sourceNow + 30 )) || printf '' )" MDAT_COMMS_CACHE_STALE_OK="$roundStaleOk" MDAT_SLACK_THREAD_CACHE_SECONDS="$waitCacheTtl" "$roundFn" "$memberName" "$roundTarget" "${waitFloorOf[$roundIndex]}" "$waitDir/now.$roundIndex" "${waitAddressee% }" "$waitIncludeOwn" "$waitDir/base.$roundIndex" || roundRc=$?
+					MDAT_SLACK_READ_BOUND_SECONDS="$roundReadBound" MDAT_COMMS_CACHE_ONLY="$waitCacheOnly" MDAT_COMMS_CACHE_WAIT_SECONDS="$roundCacheWait" MDAT_COMMS_CACHE_WAIT_UNTIL="$roundCacheUntil" MDAT_COMMS_CACHE_STALE_OK="$roundStaleOk" MDAT_SLACK_THREAD_CACHE_SECONDS="$waitCacheTtl" "$roundFn" "$memberName" "$roundTarget" "${waitFloorOf[$roundIndex]}" "$waitDir/now.$roundIndex" "${waitAddressee% }" "$waitIncludeOwn" "$waitDir/base.$roundIndex" || roundRc=$?
 				fi
 				## A source denied by a permission is an error of its own, said in the header, and is not a source never read.
 				if [ "$roundRc" = "4" ] ; then
@@ -451,6 +461,7 @@
 
 				## A rendering that is not there differs from every baseline, and is no arrival.
 				AgentsWaitOwnFile "$waitDir/now.$roundIndex" || { waitOutcome="LOST" ; break ; }
+				AgentsWaitSeenDrop "$roundKind" "$waitDir/now.$roundIndex"
 				## What a look at the posts found nothing to return is stored at once, and what it found once it is said.
 				if [ "$roundKind" = "replies" ] && [ ! -s "$waitDir/now.$roundIndex" ] ; then
 					type AgentsOwnPostsReplace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
@@ -481,8 +492,7 @@
 					continue
 				fi
 
-				## Every source is scanned and every changed one is returned. An empty rendering of an arrivals-only, Slack or process source is no
-				## arrival: a process renders empty only once its end was delivered (AgentsWaitProbeProcess).
+				## Every source is scanned and every changed one is returned.
 				if ! AgentsWaitSameFile "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" \
 					&& { LC_ALL=C grep -q '[^[:space:]]' "$waitDir/now.$roundIndex" 2> /dev/null || case " $agentsWaitKindEmptyBaseline slack process " in *" $roundKind "*) false ;; *) true ;; esac ; } \
 					&& case " $agentsWaitKindArrivalsOnly " in
@@ -502,8 +512,7 @@
 			done
 			[ "$waitOutcome" != "LOST" ] || break
 			[ "$waitOutcome" != "RECEIVED" ] || break
-			## THE ROUND'S END READS THE CLOCK AS IT STANDS: roundNow is the round's start, which its probes share, and a round that ran
-			## past the bound would read as inside it, nap the bound it no longer has and open another round. No process: SECONDS.
+			## THE ROUND'S END READS THE CLOCK AS IT STANDS, never roundNow.
 			local waitNow waitRemaining waitNap
 			waitNow=$(( waitStart + SECONDS - waitSecs0 ))
 			## A wait whose bound is spent returns now, its detached probe named in the header. The next call reads on.
@@ -547,8 +556,7 @@
 				[ "$napGap" -gt 0 ] || napGap=1
 				[ "$waitNap" -le "$napGap" ] || waitNap="$napGap"
 			done
-			## THE LAST ROUND IS READ INSIDE THE BOUND: a round that starts at the deadline reads no source (no probe starts past the
-			## bound), so a nap the deadline cuts short ends a second before it, and one more round reads every source in time.
+			## THE LAST ROUND IS READ INSIDE THE BOUND.
 			if [ -n "$waitDeadline" ] ; then
 				waitRemaining=$(( waitDeadline - waitNow ))
 				if [ "$waitNap" -ge "$waitRemaining" ] ; then

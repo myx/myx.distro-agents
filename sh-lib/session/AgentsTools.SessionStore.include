@@ -147,7 +147,7 @@ AgentsSessionKnown(){ ## session
 }
 
 AgentsSessionRunRecordInto(){ ## variable, run id, workspace (default MMDAPP)
-	local recordOne="" recordWs="${3:-${MMDAPP:-/nonexistent}}" recordLine recordSaid recordPass
+	local recordOne="" recordWs="${3:-${MMDAPP:-/nonexistent}}" recordLine recordSaid recordSession recordPass
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	## The run's own folder first, the whole store only where that holds no record: two passes, since a `for` list is expanded whole before its first turn.
@@ -159,11 +159,18 @@ AgentsSessionRunRecordInto(){ ## variable, run id, workspace (default MMDAPP)
 		fi
 		for recordOne in "${@:3}" ; do
 			[ -f "$recordOne" ] || continue
-			recordSaid=""
+			recordSaid="" recordSession=""
 			while IFS= read -r recordLine ; do
-				case "$recordLine" in 'spawn-id: '*) recordSaid="${recordLine#spawn-id: }" ; break ;; '# '*) break ;; esac
+				case "$recordLine" in
+					'session-id: '*) recordSession="${recordLine#session-id: }" ;;
+					'spawn-id: '*) recordSaid="${recordLine#spawn-id: }" ; break ;;
+					'# '*) break ;;
+				esac
 			done < "$recordOne"
 			case "$recordSaid" in ''|"$2") printf -v "$1" '%s' "$recordOne" ; return 0 ;; esac
+			## A joined leg writes its own run id into the record of the session it joins (spawnRunId, AgentsTools.InternOpAgentSpawnProxy.include),
+			## and its `session-id:`, written before it, still names that session: the file is the session's record.
+			[ "$recordSession" != "$2" ] || { printf -v "$1" '%s' "$recordOne" ; return 0 ; }
 		done
 	done
 	return 1

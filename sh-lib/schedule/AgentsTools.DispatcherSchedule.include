@@ -14,11 +14,11 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 ## for that thread rather than running the steps, and runs them itself only where MDAT_SCHEDULE_THREAD is `off`, as every check has it. The flags are derived, never stored: worktime falls out of the timezone, the hours, the days and the clock;
 ## weekend out of the timezone, its days and the clock. What persists is settings, in the magic-team scope: MDAT_SCHEDULE_COUNTRY,
 ## _TIMEZONE, _WORKTIME (`<start> <until> <days>`) and _WEEKEND (`<days>`), and the overrides, MDAT_SCHEDULE_EMERGENCY, _OVERTIME and
-## _HOLIDAYS (`until <epoch>`, or `on` for one with no end), MDAT_SCHEDULE_LEARNING (`on`) and MDAT_SCHEDULE_SUPERVISED (`on`, S13.1).
+## _HOLIDAYS (`until <epoch>`, or `on` for one with no end), MDAT_SCHEDULE_LEARNING (`on`), MDAT_SCHEDULE_SUPERVISED (`on`, S13.1) and MDAT_SCHEDULE_IDLE_TASKS (`on`: the daily may assign idle tasks).
 ## `supervised` is a flag of the run rather than of the hours: while it holds, the loop keeps one supervision run of this rig alive
 ## (AgentsToolsScheduleSupervision), and the flag going off is what ends it. `holidays` is an override set by hand, as emergency
 ## and overtime are (`--override-flag holidays [<ttl>]`): while it holds, worktime reads `no (holiday)` whatever the hours say; it overrides
-## worktime and nothing else -- emergency and overtime stand. `holding` (MDAT_SCHEDULE_HOLDING), set the same way, makes the loop start no new work (the dead are closed, the finished released, the coordinator's duty kept for the board's review). The days are F5.4's: workdays,
+## worktime and nothing else -- emergency and overtime stand. `holding` (MDAT_SCHEDULE_HOLDING), set the same way, makes the loop start no new work and run no duty (the dead are closed, the finished released; only the human-owner's direct message wakes the coordinator's duty). The days are F5.4's: workdays,
 ## weekend, daily or a list such as mon,thu; workdays and weekend are read against the weekend setting, which is itself a list.
 ## The zone's offset is that of now, used for the days around now. Every instant here is an epoch (date +%s) and the arithmetic is
 ## integer arithmetic, never date(1) arithmetic (MAGIC.md).
@@ -175,8 +175,8 @@ AgentsToolsScheduleFlagLine(){ ## flag, weekday name, seconds into the day, epoc
 				*) printf '%s: yes (%s seconds left)\n' "$1" "$lineLeft" ;;
 			esac
 		;;
-		learning|supervised)
-			[ -n "$( AgentsToolsScheduleOverrideLeft "MDAT_SCHEDULE_$( printf '%s' "$1" | LC_ALL=C tr 'a-z' 'A-Z' )" "$4" )" ] && printf '%s: yes\n' "$1" || printf '%s: no\n' "$1"
+		learning|supervised|idle-tasks)
+			[ -n "$( AgentsToolsScheduleOverrideLeft "MDAT_SCHEDULE_$( printf '%s' "$1" | LC_ALL=C tr 'a-z-' 'A-Z_' )" "$4" )" ] && printf '%s: yes\n' "$1" || printf '%s: no\n' "$1"
 		;;
 	esac
 }
@@ -197,7 +197,7 @@ AgentsToolsSchedulePassFlagsInto(){ ## variable name
 	return 0
 }
 
-## --current-flags: worktime, weekend, holidays, holding, emergency, overtime, learning and supervised, a line each, `<flag>: yes|no`. Read-only.
+## --current-flags: worktime, weekend, holidays, holding, emergency, overtime, learning, supervised and idle-tasks, a line each, `<flag>: yes|no`. Read-only.
 AgentsToolsScheduleCurrentFlags(){ ## the operation as it was called, its arguments...
 	local flagsOp="$1" flagsEpoch flagsOffset flagsDay flagsSeconds flagsFlag flagsAt flagsMedian flagsHeld flagsRequests
 
@@ -207,7 +207,7 @@ AgentsToolsScheduleCurrentFlags(){ ## the operation as it was called, its argume
 	fi
 	AgentsToolsScheduleTools || return 1
 	read -r flagsEpoch flagsOffset flagsDay flagsSeconds <<< "$( AgentsToolsScheduleClock )"
-	for flagsFlag in worktime weekend holidays holding emergency overtime learning supervised ; do
+	for flagsFlag in worktime weekend holidays holding emergency overtime learning supervised idle-tasks ; do
 		AgentsToolsScheduleFlagLine "$flagsFlag" "$( AgentsToolsScheduleDayName "$flagsDay" )" "$flagsSeconds" "$flagsEpoch"
 	done
 	## The pace a start is gated on, and the members' own flags: one picture, whichever door reads it (--current-flags here, --flags at
@@ -328,13 +328,13 @@ AgentsToolsScheduleSet(){ ## the operation as it was called, its arguments...
 	printf '%s: %s\n' "$setKey" "$setValue"
 }
 
-## --override-flag [--no] <flag> [<ttl>] [--days <n>]: holidays, holding, emergency, overtime, learning, supervised and planned-maintenance are
+## --override-flag [--no] <flag> [<ttl>] [--days <n>]: holidays, holding, emergency, overtime, learning, supervised, idle-tasks and planned-maintenance are
 ## overridable, as settings;
 ## worktime and weekend are derived.
 ## emergency is set with a TTL in whole seconds, and a second call prolongs it (its end is the TTL from then); overtime is for outside
 ## worktime and ends at its TTL or, if that is later or there is none, when normal worktime starts, and `--days <n>`, overtime's alone, ends it
 ## n worktime starts ahead instead, the earlier end winning; holidays is set with a TTL or, with none, until
-## it is cleared, at any hour, and makes worktime read `no (holiday)` while it holds; learning and supervised are on or off and take no
+## it is cleared, at any hour, and makes worktime read `no (holiday)` while it holds; learning, supervised and idle-tasks are on or off and take no
 ## TTL. --no clears the override. Prints the flag's line as --current-flags would.
 AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments...
 	local overOp="$1" overNo="" overFlag="" overTtl="" overDays="" overCount overEpoch overOffset overDay overSeconds overName overNext overEnd overKey overMember="" overLeft
@@ -365,15 +365,15 @@ AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments.
 		esac
 	done
 	if [ -z "$overFlag" ] || [ $# -gt 0 ] ; then
-		echo "⛔ ERROR: $MDSC_CMD $overOp: syntax is [--no] <flag> [<ttl>] [--days <n>], the flag holidays, holding, emergency, overtime, learning, supervised or planned-maintenance, or vacation or overtime with --member <member>" >&2 ; return 1
+		echo "⛔ ERROR: $MDSC_CMD $overOp: syntax is [--no] <flag> [<ttl>] [--days <n>], the flag holidays, holding, emergency, overtime, learning, supervised, idle-tasks or planned-maintenance, or vacation or overtime with --member <member>" >&2 ; return 1
 	fi
 	case "$overFlag" in
-		emergency|overtime|holidays|holding|vacation|learning|supervised|planned-maintenance) ;;
+		emergency|overtime|holidays|holding|vacation|learning|supervised|idle-tasks|planned-maintenance) ;;
 		worktime|weekend)
 			echo "⛔ ERROR: $MDSC_CMD $overOp: $overFlag is derived from the settings and the clock and has no override -- set it with --set-$overFlag" >&2 ; return 1
 		;;
 		*)
-			echo "⛔ ERROR: $MDSC_CMD $overOp: no flag $overFlag -- the flags are worktime, weekend, holidays, holding, emergency, overtime, learning, supervised and planned-maintenance, and all but worktime and weekend are overridable" >&2 ; return 1
+			echo "⛔ ERROR: $MDSC_CMD $overOp: no flag $overFlag -- the flags are worktime, weekend, holidays, holding, emergency, overtime, learning, supervised, idle-tasks and planned-maintenance, and all but worktime and weekend are overridable" >&2 ; return 1
 		;;
 	esac
 	case "$overFlag:$overMember" in
@@ -424,7 +424,7 @@ AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments.
 				[ -n "$overTtl" ] || { echo "⛔ ERROR: $MDSC_CMD $overOp: planned-maintenance is set with a TTL in seconds -- syntax is planned-maintenance <ttl>" >&2 ; return 1 ; }
 				overEnd="until $(( overEpoch + overTtl ))"
 			;;
-			learning|supervised)
+			learning|supervised|idle-tasks)
 				[ -z "$overTtl" ] || { echo "⛔ ERROR: $MDSC_CMD $overOp: $overFlag is on or off and takes no TTL" >&2 ; return 1 ; }
 				overEnd="on"
 			;;
@@ -866,7 +866,7 @@ AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
 			rm -f "$spawnStore/$spawnKey.hold" "$spawnStore/$spawnKey.fails" "$spawnStore/$spawnKey.escalated" 2> /dev/null || :
 			## THE RECEIPT IS THE TOOLING'S: the member the start goes to cannot write it (the advance operations are the coordinator's), so the schedule
 			## records the start it made on the item it moved to running, as `execution-receipt: spawn:<session>:<utc>`, once the spawner has said the session.
-			case "$spawnKey" in pending.?*) "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" --advance-to-running --team-member magic-coordinator "${spawnKey#pending.}.md" --from-state:running --header:upsert:execution-receipt:"spawn:${agentsScheduleSpawnSession:-unknown}:$( date -u +%Y-%m-%dT%H:%M:%SZ )" > /dev/null 2>&1 < /dev/null || : ;; esac
+			case "$spawnKey" in pending.?*) ( set -- --advance-to-running magic-coordinator "${spawnKey#pending.}.md" --from-state:running --header:upsert:execution-receipt:"spawn:${agentsScheduleSpawnSession:-unknown}:$( date -u +%Y-%m-%dT%H:%M:%SZ )" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.include" ) > /dev/null < /dev/null || echo "start-pending: ${spawnKey#pending.}.md is running, and its spawn receipt could not be written" >&2 ;; esac
 		fi
 		printf '%s\n' "$spawnOut" > "$spawnStore/$spawnKey.out"
 		printf '%s\n' "$spawnRc" > "$spawnStore/$spawnKey.rc"
@@ -949,7 +949,7 @@ AgentsToolsScheduleIdleRunsEnd(){
 ## spawner, `--spawn-session --routine <file>`, which takes the routine's lock as it declares (F6.2) and starts its own executors. A
 ## routine whose executors are any member is not started here: the spawner starts it only with members named. A chain that stopped says
 ## ESCALATE; a predecessor that names no routine says so; a chain that merely waits for its predecessor is quiet. A routine with no
-## runs-at is reported as an error and started nothing: an absent key is invalid, never a quiet skip.
+## runs-at runs on demand only, so the scan above leaves it out and the autorun starts nothing for it.
 AgentsToolsScheduleAutorun(){
 	local autoMember autoDir autoFile autoName autoRunsAt autoOut autoRc autoExecutors autoLine
 	AgentsToolsScheduleStartsAllowed || return 0
@@ -1941,8 +1941,8 @@ AgentsToolsScheduleWorkDuty(){
 	done <<< "$( AgentsToolsScheduleStartedDutyRecords )"
 	dutyTimes="$dutyTimes, stale $(( SECONDS - dutyAt ))s" ; dutyAt="$SECONDS"
 	AgentsToolsSchedulePassFlagsInto dutyFlags
-	## A HOLD STOPS THE START OF NEW WORK AND NOTHING ELSE: a dead duty is still closed and a live one still has its lifetime. Only the coordinator's duty
-	## starts, on the board's news, so a handback is reviewed under a hold. No other member's duty starts and no tag is read for one.
+	## HOLDING IS HOLDING (the human-owner's rule): no duty runs while it holds. A dead duty is still closed, a member's live one is told to go, and only a
+	## message from the human-owner in his direct conversation (the coordinator's DM look) starts the coordinator's duty. No team tag is read.
 	case "$dutyFlags" in *"holding: yes"*) dutyHold=yes ;; esac
 	## Team overtime is a duty out of hours for the magic members alone; emergency is the coordinator, and a member only for its own urgent-tier pending task.
 	case "$dutyFlags" in *"worktime: yes"*) dutyWork=yes ; dutyCoordinator=yes ;; esac
@@ -1973,7 +1973,7 @@ AgentsToolsScheduleWorkDuty(){
 		[ "$dutyAllowed" = yes ] || [ -z "$( AgentsToolsScheduleMemberFlag overtime "$dutyMember" "$dutyNow" )" ] || dutyAllowed=yes
 		## A member on vacation is looked at for nothing: no tag, no mention, no duty.
 		[ -z "$( AgentsToolsScheduleMemberFlag vacation "$dutyMember" "$dutyNow" )" ] || continue
-		[ -z "$dutyHold" ] || continue
+		[ -z "$dutyHold" ] || [ "$dutyMember" = magic-coordinator ] || continue
 		if [ "$dutyAllowed" = yes ] ; then
 			! AgentsToolsScheduleWorkDutyRecord "$dutyMember" > /dev/null || continue
 			dutyLook="$dutyLook $dutyMember"
@@ -1982,7 +1982,7 @@ AgentsToolsScheduleWorkDuty(){
 		fi
 	done <<< "$( AgentsToolsTeamMemberDirectoryText )"
 	dutyTimes="$dutyTimes, members $(( SECONDS - dutyAt ))s" ; dutyAt="$SECONDS"
-	AgentsToolsScheduleTeamTags "${dutyLook# } ${dutyLookOut# }"
+	[ -n "$dutyHold" ] || AgentsToolsScheduleTeamTags "${dutyLook# } ${dutyLookOut# }"
 	dutyTimes="$dutyTimes, team-tags $(( SECONDS - dutyAt ))s" ; dutyAt="$SECONDS"
 	AgentsToolsScheduleDmTags "${dutyLook# }" "${dutyLookOut# }"
 	dutyTimes="$dutyTimes, dms $(( SECONDS - dutyAt ))s" ; dutyAt="$SECONDS"
@@ -2001,6 +2001,10 @@ AgentsToolsScheduleWorkDuty(){
 		[ -z "$( AgentsToolsScheduleMemberFlag vacation "$dutyMember" "$dutyNow" )" ] || { dutyAllowed=no ; dutyVacation=yes ; }
 		dutyRecord="$( AgentsToolsScheduleWorkDutyRecord "$dutyMember" )" || dutyRecord=""
 		if [ -n "$dutyRecord" ] ; then
+			if [ -n "$dutyHold" ] ; then
+				AgentsToolsScheduleDismiss "$dutyRecord" "the schedule holds, and no duty is kept while it holds"
+				continue
+			fi
 			AgentsToolsScheduleDutyLifetime "$dutyRecord" "$dutyMember" "$dutyAllowed" "${dutyVacation:-no}"
 			continue
 		fi
@@ -2023,8 +2027,8 @@ AgentsToolsScheduleWorkDuty(){
 			## A DUTY THAT ENDED IS STARTED AGAIN, on the one rule AgentsToolsScheduleDutyRestartDue states, and
 			## the dismissal marker is what keeps it down. Demand is still the ordinary start.
 			if [ -n "$dutyHold" ] ; then
-				AgentsToolsScheduleBoardDemand || continue
-				dutyWhy=" (held: the board has news to review)"
+				AgentsToolsScheduleTagNews magic-coordinator || continue
+				dutyWhy=" (held: a message from the human-owner in his direct conversation)"
 			elif AgentsToolsScheduleDutyRestartDue "$dutyMember" > /dev/null ; then
 				dutyWhy=" (restarted after its last run ended)"
 			else
@@ -2603,14 +2607,14 @@ AgentsToolsScheduleStartPending(){
 			continue
 		fi
 		## A MOVE THE BOARD REFUSES STARTS THAT ITEM'S SESSION ALONE: the queue goes on with the next item.
-		pendOut="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" --advance-to-running --team-member magic-coordinator "$pendName" --from-state:pending 2>&1 < /dev/null )" || {
+		pendOut="$( set -- --advance-to-running magic-coordinator "$pendName" --from-state:pending ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.include" 2>&1 < /dev/null )" || {
 			printf 'start-pending: %s not moved to running, nothing started: %s\n' "$pendName" "$( printf '%s\n' "$pendOut" | LC_ALL=C grep -m 1 -E 'ERROR|REFUS' | LC_ALL=C cut -c1-300 )"
 			continue
 		}
 		## SMALL WORK: the receipt says it went to the duty, and the duty is woken to read it in its scan, with no session spawned.
 		if [ -n "$pendInline" ] ; then
 			type AgentsToolsWakeTouch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.include" || return 1
-			"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" --advance-to-running --team-member magic-coordinator "$pendName" --from-state:running --header:upsert:execution-receipt:"duty:$pendOwner:$( date -u +%Y-%m-%dT%H:%M:%SZ )" > /dev/null 2>&1 < /dev/null \
+			( set -- --advance-to-running magic-coordinator "$pendName" --from-state:running --header:upsert:execution-receipt:"duty:$pendOwner:$( date -u +%Y-%m-%dT%H:%M:%SZ )" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.include" ) > /dev/null < /dev/null \
 				|| printf 'start-pending: %s is running, and its receipt could not be written\n' "$pendName"
 			AgentsToolsWakeTouch "$pendOwner" start-pending
 			printf 'start-pending: %s goes to the duty of %s, which is woken, and no session is started\n' "$pendName" "$pendOwner"
@@ -2698,9 +2702,9 @@ AgentsToolsScheduleLoop(){
 	agentsSchedulePassTimes=""
 	loopAt="$SECONDS" ; AgentsToolsScheduleSpawnReport ; agentsSchedulePassTimes="spawn-report $(( SECONDS - loopAt ))s"
 	## A HOLD STARTS NOTHING BUT THE TIME-BOUND TIERS: no routine, no supervision and no other member's duty. A pending item still reaches its
-	## start, which reads the hold itself and starts the urgent and emergency tiers alone. The dead are still closed, the finished released and the
-	## coordinator's duty kept for the board's review.
-	[ -z "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLDING "$agentsSchedulePassNow" )" ] || { loopHold=yes ; printf 'holding: no new work is started while holding is set, except the urgent and emergency tiers, and the dead and finished runs are still ended and the coordinator duty kept\n' ; }
+	## start, which reads the hold itself and starts the urgent and emergency tiers alone. The dead are still closed and the finished released.
+	## No duty runs: only a message from the human-owner in his direct conversation starts the coordinator's duty (AgentsToolsScheduleWorkDuty).
+	[ -z "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLDING "$agentsSchedulePassNow" )" ] || { loopHold=yes ; printf 'holding: no new work is started while holding is set, except the urgent and emergency tiers; no duty runs, and only the human-owner'"'"'s direct message starts the coordinator duty; the dead and finished runs are still ended\n' ; }
 	## A THREAD TOLD TO END RUNS NO STEP THAT PREPARES A START (S12.15): the steps below drop a member's kept duty session, close a stale duty,
 	## carry its tags and move a pending item to running before they reach a start, and that is work the next thread has to undo.
 	AgentsToolsScheduleStartingAllowed || { printf 'schedule: the pass starts nothing: the thread was told to end, or its end could not be read\n' ; AgentsToolsScheduleLearningStep ; return 0 ; }

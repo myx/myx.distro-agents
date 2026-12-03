@@ -34,20 +34,28 @@
 		AgentsToolsAtlassianAssertNumber "$confPDPageId" "<page-id>" "$confPDContext" || { set +e ; return 1 ; }
 		local confPDRc=0
 		AgentsToolsAtlassianCall "$confPDMember" confluence DELETE "/wiki/api/v2/pages/$( AgentsToolsAtlassianUrlEncode "$confPDPageId" )" "$confPDContext" "" || confPDRc=$?
-		if [ "$confPDRc" -eq 8 ] ; then
-			## A 404 covers a page that is not there AND one this identity may not delete. The page's
-			## own answer separates them, so it is read back once and its status alone is read.
-			type AgentsToolsAtlassianConfluencePageRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.ConfluenceReads.include"
-			local confPDReadRc=0
-			AgentsToolsAtlassianConfluencePageRead --member "$confPDMember" --page-id "$confPDPageId" --context "$confPDContext" > /dev/null 2>&1 || confPDReadRc=$?
+		if [ "$confPDRc" -eq 7 ] || [ "$confPDRc" -eq 8 ] ; then
+			## A refused delete and an absent page are one class until the page is read. v2 answers 404
+			## for both, and only v1 with status=any answers 403 for a page this identity may not view.
+			## That read also carries the space key, so a refusal can name the space it is in.
+			local confPDReadBody confPDReadRc=0
+			confPDReadBody="$( AgentsToolsAtlassianCall "$confPDMember" confluence GET "/wiki/rest/api/content/$( AgentsToolsAtlassianUrlEncode "$confPDPageId" )?status=any&expand=space" "$confPDContext" "" 2> /dev/null )" || confPDReadRc=$?
 			case "$confPDReadRc" in
-				0) printf '%s\n' "🙋 WARNING: $MDSC_CMD --$confPDContext: page $confPDPageId reads back, so this identity may not delete it -- the delete was refused and the page exists" >&2 ;;
-				8) printf '%s\n' "🙋 WARNING: $MDSC_CMD --$confPDContext: page $confPDPageId does not read back either, so it is gone or invisible to this identity -- whether another identity still holds it is UNKNOWN" >&2 ;;
-				*) printf '%s\n' "🙋 WARNING: $MDSC_CMD --$confPDContext: the delete answered 404 and the read-back failed with $confPDReadRc, so whether page $confPDPageId exists is UNKNOWN" >&2 ;;
+				0)
+					local confPDSpaceKey="$( printf '%s\n' "$confPDReadBody" | LC_ALL=C awk -v path=space.key -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )"
+					printf '%s\n' "🙋 WARNING: $MDSC_CMD --$confPDContext: REFUSED, not missing: page $confPDPageId in space ${confPDSpaceKey:-UNKNOWN} reads back, and this identity may not delete it. The right it lacks is the delete right on that page" >&2
+				;;
+				7)
+					printf '%s\n' "🙋 WARNING: $MDSC_CMD --$confPDContext: REFUSED, not missing: page $confPDPageId exists behind a restriction this identity may not pass. The right it lacks is the view right, and no read here names the space that holds it" >&2
+				;;
+				8)
+					printf '%s\n' "🙋 WARNING: $MDSC_CMD --$confPDContext: page $confPDPageId does not read back either, so it is gone or invisible to this identity -- whether another identity still holds it is UNKNOWN" >&2
+				;;
+				*)
+					printf '%s\n' "🙋 WARNING: $MDSC_CMD --$confPDContext: the delete failed with $confPDRc and the read-back with $confPDReadRc, so whether page $confPDPageId exists is UNKNOWN" >&2
+				;;
 			esac
 			set +e ; return "$confPDRc"
 		fi
-		if [ "$confPDRc" -ne 0 ] ; then
-			set +e ; return "$confPDRc"
-		fi
-		return 0
+		set +e
+		return "$confPDRc"

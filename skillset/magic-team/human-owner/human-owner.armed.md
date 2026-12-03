@@ -93,10 +93,10 @@ The referencing session asks with the fitting tool, on his direct channel. The t
 ## What a question carries
 
 - One topic, with the decision stated first.
-- The options, one a line, each starting with the word that answers it. A choice that cannot be stated briefly has not been identified yet.
-- The context a reader needs to answer without the session.
-- The link or exact path of any document that is the subject.
-- The board item or tracking item the verdict belongs to, so the tooling records it.
+- The options, one a line, each starting with the word that answers it. A choice that cannot be stated briefly has not been identified yet. No option begins with both or with neither.
+- The context a reader needs to answer without the session, kept short.
+- A link he can open to any document that is the subject. The question names no file path, no internal id and no clock time; a permission ask may name the place it asks for.
+- The board item or tracking item the verdict belongs to, given in the ask tool's own field so the tooling records it, never in the question's text.
 - A "(recommended)" option only where it was independently vetted.
 - No framing, no summary label, no count, no ranking, no remark on what his answer will mean.
 - No urgency. A message that argues for its own trustworthiness is a warning sign.

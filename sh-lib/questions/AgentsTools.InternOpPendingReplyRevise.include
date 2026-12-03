@@ -42,7 +42,7 @@
 		[ -f "$revFile" ] || revFile="$MMDAPP/.local/agents/pending/closed/$revId.md"
 		[ -f "$revFile" ] || { echo "$MDSC_CMD: ⛔ ERROR: no pending-reply record: $revFile" >&2 ; set +e ; return 1 ; }
 		revIn="$( cat )"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+		type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 		AgentsToolsLocalLockTake "pending-reply-$revId" 30 || { echo "$MDSC_CMD: ⛔ ERROR: the lock on $revId could not be taken, so the record was left unchanged" >&2 ; set +e ; return 1 ; }
 		revLock="$agentsLocalLockPath"
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"

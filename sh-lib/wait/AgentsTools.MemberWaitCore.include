@@ -172,3 +172,43 @@ AgentsWaitOwnFile(){ ## a file a step of this wait wrote -- rc 0 while it is the
 	return 1
 }
 
+## A rendering without the person's messages this member was already handed (its seen claim, schedule/seen/<member>/<ts>): a source left with none renders empty and is no arrival.
+## Only a wait that keeps state drops: an asking call and a collect keep to their own records. A section line waits for a message kept under it. Run in the wait's own scope.
+AgentsWaitSeenDrop(){ ## the source's kind, its rendering file
+	case "$1" in slack|replies|mentions|tagged|dms) ;; *) return 0 ;; esac
+	[ -n "$waitMode" ] && [ -z "$waitCollect" ] && [ -z "${MDAT_WAIT_SEEN_OWN:-}" ] && [ -s "$2" ] || return 0
+	local dropLine dropTs dropUser dropHead dropText="" dropPending="" dropSections="yes" dropSkip="" dropKept=0 dropGone=0
+	while IFS= read -r dropLine || [ -n "$dropLine" ] ; do
+		dropHead=""
+		case "$dropLine" in [0-9]*' | '*)
+			dropTs="${dropLine%% *}"
+			case "$dropTs" in *[!0123456789.]*|.*|*.|*.*.*) ;; *.*) dropHead="yes" ;; esac
+		;; esac
+		if [ -n "$dropHead" ] ; then
+			dropUser=${dropLine#*' | '} ; dropUser=${dropUser%%' | '*}
+			case "$dropUser" in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*|'') dropUser="" ;; U*|W*) ;; *) dropUser="" ;; esac
+			if [ -n "$dropUser" ] && [ -e "$MMDAPP/.local/agents/schedule/seen/$memberName/$dropTs" ] ; then
+				dropSkip="yes" ; dropGone=$(( dropGone + 1 ))
+				continue
+			fi
+			dropKept=$(( dropKept + 1 ))
+		fi
+		case "$dropLine" in
+			'# in '*|'# replies to your post '*)
+				if [ -z "$dropPending" ] || [ -n "$dropSections" ] ; then dropPending="$dropLine"$'\n' ; dropSections="yes" ; else dropPending="$dropPending$dropLine"$'\n' ; fi
+				dropSkip=""
+			;;
+			'# '*) dropPending="$dropPending$dropLine"$'\n' ; dropSections="" ; dropSkip="" ;;
+			*)
+				case "$dropLine" in 'reactions on your post '*) dropKept=$(( dropKept + 1 )) ; dropSkip="" ;; esac
+				if [ -n "$dropHead" ] ; then dropSkip="" ; fi
+				[ -z "$dropSkip" ] || continue
+				dropText="$dropText$dropPending$dropLine"$'\n' ; dropPending="" ; dropSections="yes"
+			;;
+		esac
+	done < "$2"
+	[ "$dropGone" -gt 0 ] || return 0
+	if [ "$dropKept" -gt 0 ] ; then printf '%s' "$dropText" > "$2" || : ; else : > "$2" || : ; fi
+	return 0
+}
+

@@ -1022,7 +1022,7 @@ case "$1" in
 		## session finds its own id there and goes on.
 		if [ -n "$dutyKeptFile" ] ; then
 			local dutyLockHeld="" dutyRecordedId="" dutyKeptTemp=""
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+			type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 			! AgentsToolsLocalLockTake "work-duty-session-$callerName" 60 || dutyLockHeld="$agentsLocalLockPath"
 			[ -n "$dutyLockHeld" ] || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the lock on the work-duty session of $callerName could not be taken, so two starts at once may each open a session" >&2
 			[ ! -s "$dutyKeptFile" ] || IFS= read -r dutyRecordedId < "$dutyKeptFile" || dutyRecordedId=""
@@ -1311,7 +1311,7 @@ case "$1" in
 		[ -z "$sessionThread" ] || ! AgentsToolsEventTrackThreadIs "$sessionThread" "$sessionTrackChannel" || sessionThread=""
 		[ -z "$sessionTrack" ] || sessionThread=""
 		if [ -z "$sessionThread" ] && [ -z "$sessionPrintback" ] && [ -z "$sessionTrack" ] && [ -n "$sessionJoined" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+			type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 			! AgentsToolsLocalLockTake "session-thread-$sessionId" 60 || sessionThreadLock="$agentsLocalLockPath"
 			[ -n "$sessionThreadLock" ] || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the lock on the session thread of $sessionId could not be taken, so two members brought in at once may each open a thread" >&2
 			[ ! -s "$sessionThreadRecord" ] || IFS= read -r sessionThread < "$sessionThreadRecord" || sessionThread=""
@@ -1553,6 +1553,8 @@ case "$1" in
 			printf 'member-workspace: %s\n' "$memberWorkspaceName"
 			printf 'cli: %s\n' "$spawnCliResolved"
 			printf 'cli-setting: %s\n' "$spawnCliSetting"
+			## The id the launcher gives the CLI on its command line, the word a run is recognised by (AgentsToolsRunProcesses).
+			printf 'cli-session-id: %s\n' "$MDAT_SPAWN_SESSION_ID"
 			## THE CACHE IT RUNS ON (S18.4): the wait round of its CLI service, the seconds that cache lives and the wakes of that
 			## round which repay writing it again, kept here because the schedule does not read the spawn concern's own files.
 			## A service with no prices read leaves all three empty, and an idle duty on it never keeps.

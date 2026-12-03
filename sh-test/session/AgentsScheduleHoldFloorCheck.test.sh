@@ -3,12 +3,12 @@
 ## never the review of handbacks, the release of finished sessions or the close of a dead run, and the coordinator's duty runs its board
 ## group under a hold. `AgentsToolsScheduleLoop` and `AgentsToolsScheduleWorkDuty`, in AgentsTools.DispatcherSchedule.include, run
 ## for three passes over a rig, each row against its control with no hold:
-##   1. UNDER A HOLD ONLY THE TIME-BOUND TIERS START: no autorun, no supervision and no retest drain, and the duty
-##      of no member but the coordinator. The pending start runs, and starts the items whose tier is `urgent` or
-##      `emergency` alone, an `important` or untiered item waiting. The emergency step still runs, and it acts on
-##      those same two tiers.
-##   2. UNDER A HOLD THE REVIEW GOES ON: the coordinator's duty is started while the board has news, and is not while it has none.
-##   3. UNDER A HOLD A DEAD DUTY RECORD IS CLOSED, the finished runs are released, and a live duty's lifetime rule runs.
+##   1. HOLDING IS HOLDING (the human-owner's rule): no autorun, no supervision, no retest drain and no duty. The pending start
+##      runs, and starts the items whose tier is `urgent` or `emergency` alone. The emergency step still runs on those two tiers.
+##   2. UNDER A HOLD ONLY HIS DIRECT MESSAGE WAKES THE COORDINATOR'S DUTY: the board's news starts nothing, and a message from
+##      the human-owner in his direct conversation starts the coordinator's duty alone.
+##   3. UNDER A HOLD A DEAD DUTY RECORD IS CLOSED, the finished runs are released, and every live duty is told to go,
+##      the coordinator's included: the dismissal takes it once it waits idle, and no lifetime rule keeps it.
 ##   4. THE CONTROLS: the same rig with no hold starts the whole roster, runs every step, closes, releases and runs the lifetime.
 ## The steps below the pass are stand-ins that count their calls, and the spawner is a counter. The board and the inboxes are written by
 ## their owners. Offline: no session is made and no setting of any workspace is read or written.
@@ -114,7 +114,8 @@ AgentsToolsSchedulePaceText(){ printf 'pace: 1 of 9 calls in 5 minutes -- under 
 AgentsToolsSchedulePaceAllows(){ return 0 ; }
 AgentsToolsScheduleTeamTags(){ return 0 ; }
 AgentsToolsScheduleDmTags(){ return 0 ; }
-AgentsToolsScheduleTagNews(){ return 1 ; }
+AgentsToolsScheduleTagNews(){ [ "${RIG_DM_NEWS:-}" = "$1" ] ; }
+AgentsToolsScheduleDismiss(){ printf 'dismiss\t%s\n' "${RIG_DISMISSING:-member}" >> "$RIG_CALLS" ; return 0 ; }
 AgentsToolsScheduleTagCarry(){ return 0 ; }
 AgentsToolsScheduleTagGive(){ return 0 ; }
 AgentsToolsScheduleDutyRestartDue(){ return 1 ; }
@@ -136,7 +137,7 @@ rigRun(){ ## the shell words to run after the prelude
 	: > "$rigTmp/calls"
 	env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" HOME="$rigHome" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=check \
 		RIG_SETTINGS="$rigTmp/settings" RIG_CALLS="$rigTmp/calls" RIG_INCLUDE="$rigInclude" RIG_WS="$rigWs" RIG_DATA="$rigData" \
-		RIG_MEMBERS="$rigMembers" RIG_DUTY="$rigTmp/duty" RIG_STALE="${rigStale:-}" \
+		RIG_MEMBERS="$rigMembers" RIG_DUTY="$rigTmp/duty" RIG_STALE="${rigStale:-}" RIG_DM_NEWS="${rigDmNews:-}" \
 		bash -c '. "$1" ; shift ; eval "$*"' rig-run "$rigTmp/prelude.sh" "$@" > "$rigTmp/out" 2>&1 &
 	rigRunPid="$!"
 	rigProcNote "$rigRunPid"
@@ -168,12 +169,16 @@ rigCalls(){ ## a line of the call log, whole -- how many times it stands there
 rigReview(){ printf -- '---\ntype: task\nowner: magic-coordinator\n---\n\n# rig\n' | rigOwnerBoardPut review task-20261120T000000Z-rig-review.md || rigRefuse "the review item could not be written" ; }
 rigNoReview(){ rm -f "$rigData/board/review"/*.md ; }
 
-echo "-- 1. under a hold only the time-bound tiers start, and the review goes on --"
+echo "-- 1. holding is holding: no duty starts, and only his direct message wakes the coordinator --"
 rigHold on
 rigAssert "the rig is holding: the flags line says so" "$( rigRun 'AgentsToolsScheduleCurrentFlags --current-flags' ; LC_ALL=C grep -c -x 'holding: yes' "$rigTmp/out" || : )" 1
 rigReview
 rigPasses
-rigAssert "the board has a review item: only the coordinator's duty is started" "$( rigStarts )" "magic-coordinator "
+rigAssert "the board has a review item: no duty is started, the board's news wakes nothing under a hold" "$( rigStarts )" ""
+rigDmNews=magic-coordinator
+rigPasses
+rigAssert "a message from the human-owner in his direct conversation starts the coordinator's duty alone" "$( rigStarts )" "magic-coordinator "
+rigDmNews=""
 rigAssert "no autorun routine is started" "$( rigCalls autorun )" 0
 rigAssert "the pending start runs under the hold, its own tier filter the guard" "$( rigCalls start-pending )" 3
 rigAssert "no supervision is started" "$( rigCalls supervision )" 0
@@ -185,7 +190,7 @@ rigNoReview
 rigPasses
 rigAssert "the board has no news: no duty is started, whatever the inboxes hold" "$( rigStarts )" ""
 
-echo "-- 2. under a hold a dead duty record is closed and a live duty's lifetime runs --"
+echo "-- 2. under a hold a dead duty record is closed, a member's live duty is told to go --"
 rigStale="$rigTmp/dead.spawn.md"
 rigPasses
 rigAssert "a dead duty record is closed in each pass" "$( rigCalls "$( printf 'close\t%s' "$rigStale" )" )" 3
@@ -193,7 +198,7 @@ rigStale=""
 ## The coordinator holds a live duty too, so no start in the pass ends the walk before the keeper's duty is reached.
 printf 'keeper-rig-one\nmagic-coordinator\n' > "$rigTmp/duty"
 rigPasses
-rigAssert "the lifetime rule of a member's live duty runs in each pass" "$( rigCalls "$( printf 'lifetime\tkeeper-rig-one' )" )" 3
+rigAssert "every live duty is told to go in each pass, the coordinator's included, and no lifetime rule keeps one" "$( rigCalls "$( printf 'dismiss\tmember' )" ):$( rigCalls "$( printf 'lifetime\tkeeper-rig-one' )" ):$( rigCalls "$( printf 'lifetime\tmagic-coordinator' )" )" "6:0:0"
 : > "$rigTmp/duty"
 
 echo "-- 3. the controls: the same rig with no hold --"
@@ -204,18 +209,18 @@ rigPasses
 rigAssert "with a review item the whole roster is started, the coordinator first" "$( rigStarts )" "magic-coordinator keeper-rig-one keeper-rig-two "
 rigAssert "the autorun, the pending start, the supervision, the emergency and the retest steps all run" \
 	"$( rigCalls autorun ):$( rigCalls start-pending ):$( rigCalls supervision ):$( rigCalls emergency ):$( rigCalls retest )" "3:3:3:3:3"
-rigAssert "the finished runs are released as under the hold" "$( rigCalls idle-runs )" 3
+rigAssert "the finished runs are released, with no hold too" "$( rigCalls idle-runs )" 3
 rigNoReview
 rigPasses
 rigAssert "with no board news the roster is still started, on its inbox work" "$( rigStarts )" "magic-coordinator keeper-rig-one keeper-rig-two "
 rigStale="$rigTmp/dead.spawn.md"
 rigPasses
-rigAssert "a dead duty record is closed in each pass, as under the hold" "$( rigCalls "$( printf 'close\t%s' "$rigStale" )" )" 3
+rigAssert "a dead duty record is closed in each pass, with no hold too" "$( rigCalls "$( printf 'close\t%s' "$rigStale" )" )" 3
 rigStale=""
 ## The coordinator holds a live duty too, so no start in the pass ends the walk before the keeper's duty is reached.
 printf 'keeper-rig-one\nmagic-coordinator\n' > "$rigTmp/duty"
 rigPasses
-rigAssert "the lifetime rule of a live duty runs in each pass, as under the hold" "$( rigCalls "$( printf 'lifetime\tkeeper-rig-one' )" )" 3
+rigAssert "with no hold the lifetime rule of a member's live duty runs in each pass, and it is not told to go" "$( rigCalls "$( printf 'lifetime\tkeeper-rig-one' )" ):$( rigCalls "$( printf 'dismiss\tmember' )" )" "3:0"
 : > "$rigTmp/duty"
 
 echo "-- 4. cleared again, a hold that was set and lifted leaves nothing behind --"

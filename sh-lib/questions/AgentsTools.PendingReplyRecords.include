@@ -108,13 +108,23 @@ AgentsToolsPendingReplyFieldInto(){ ## variable, record file, field name
 	return 0
 }
 
-## Whether an ask outlives the run that asked it, rc 0 it does. A permission set that names a board item is the item's: it is
-## answered for whichever run of the item works it next, so the end of its run does not withdraw it.
+## Whether an ask outlives the run that asked it, rc 0 it does. A question waiting on the human-owner is the coordinator's to read his answer
+## for, so no end of the run that asked it withdraws it. A permission set that names a board item is the item's, answered for whichever run
+## of the item works it next, so the end of its run does not withdraw it. One traversal of the frontmatter decides both, and the record's
+## fields may stand in any order: one traversal is cheaper than the two field reads it replaces, measured 2026-12-03 on a question to a member.
 AgentsToolsPendingReplyOutlivesRun(){ ## record file
-	local outlivesKind outlivesItem
-	AgentsToolsPendingReplyFieldInto outlivesKind "$1" kind
-	[ "$outlivesKind" = "permission-set" ] || return 1
-	AgentsToolsPendingReplyFieldInto outlivesItem "$1" item
+	local outlivesLine outlivesFence=0 outlivesSet="" outlivesOwner="" outlivesItem=""
+	[ -f "${1:-}" ] || return 1
+	while IFS= read -r outlivesLine ; do
+		case "$outlivesLine" in
+			---) outlivesFence=$(( outlivesFence + 1 )) ; [ "$outlivesFence" -lt 2 ] || break ;;
+			"blocked-on: reply from human-owner") [ "$outlivesFence" -lt 1 ] || outlivesOwner="yes" ;;
+			"kind: permission-set") [ "$outlivesFence" -lt 1 ] || outlivesSet="yes" ;;
+			"item: "*) [ "$outlivesFence" -lt 1 ] || outlivesItem="${outlivesLine#item: }" ;;
+		esac
+	done 2> /dev/null < "$1"
+	[ -z "$outlivesOwner" ] || return 0
+	[ -n "$outlivesSet" ] || return 1
 	case "$outlivesItem" in ''|-) return 1 ;; esac
 	return 0
 }

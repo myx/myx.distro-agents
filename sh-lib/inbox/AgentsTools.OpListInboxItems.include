@@ -3,12 +3,12 @@
 
 ## AgentsTools.OpListInboxItems.include -- the operation `--list-inbox-items`, sourced by AgentsTools.Member.include with the operation's arguments.
 ## THE ITEMS OF AN INBOX, ONE ROW EACH, in one call: what a run otherwise found by cd, ls and cat over the inbox folders. A row is
-## `<state> <item> <type> <from> <date> <title>`, newest first; --of <member> lists another member's inbox, --include-processed its
+## `<state> <item> <type> <from> <date> <title>`, newest first, of the one kind --type names and no other; --of <member> lists another member's inbox, --include-processed its
 ## processed items too, --grep <text> keeps the items whose title or name holds the text. Read only. An item is read whole with
 ## --get-inbox-item, several at once in one BatchTools call.
 		type AgentsToolsTeamMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
 		shift
-		local listMember="" listOf="" listProcessed="no" listGrep="" listFolder listState
+		local listMember="" listOf="" listProcessed="no" listGrep="" listType="" listFolder listState
 		case "${1:-}" in ''|-*) ;; *) listMember="$1" ; shift ;; esac
 		[ -n "$listMember" ] || listMember="$( AgentsToolsTeamMember 2> /dev/null )" || listMember=""
 		while [ $# -gt 0 ] ; do
@@ -16,9 +16,15 @@
 				--of) listOf="${2:-}" ; shift 2 ;;
 				--include-processed) listProcessed="yes" ; shift ;;
 				--grep) listGrep="${2:-}" ; shift 2 ;;
-				*) echo "⛔ ERROR: $MDSC_CMD --list-inbox-items: syntax is [--team-member <member>] [--of <member>] [--include-processed] [--grep <text>], got: $1" >&2 ; set +e ; return 1 ;;
+				--type) listType="${2:-}" ; shift 2 ;;
+				*) echo "⛔ ERROR: $MDSC_CMD --list-inbox-items: syntax is [--team-member <member>] [--of <member>] --type <note|inquiry|reflection> [--include-processed] [--grep <text>], got: $1" >&2 ; set +e ; return 1 ;;
 			esac
 		done
+		## AN INBOX IS LISTED BY KIND, never every kind at once: the duty works the inquiries, a routine reads its notes, a reflection routine the reflections.
+		case "$listType" in
+			note|inquiry|reflection) ;;
+			*) echo "⛔ ERROR: $MDSC_CMD --list-inbox-items: an inbox is listed by kind, and --type ${listType:-is missing}; give --type note, --type inquiry or --type reflection, as: --list-inbox-items --type note" >&2 ; set +e ; return 1 ;;
+		esac
 		listMember="${listOf:-$listMember}"
 		[ -n "$listMember" ] || { echo "⛔ ERROR: $MDSC_CMD --list-inbox-items: whose inbox is not known: give --team-member or --of" >&2 ; set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$listMember" "<member>" list-inbox-items || { set +e ; return 1 ; }
@@ -36,6 +42,6 @@
 				hdr == 1 && /^from: / { from = substr( $0, 7 ) ; }
 				hdr == 1 && /^date: / { date = substr( $0, 7, 16 ) ; }
 				hdr >= 2 && title == "" && /^# / { title = substr( $0, 3 ) ; }
-				END { emit() ; }' "$listFolder"/*.md 2> /dev/null || :
+				END { emit() ; }' "$listFolder"/"$listType"-*.md 2> /dev/null || :
 		done < <( AgentsToolsInboxFolders "$listMember" "$listProcessed" ) | LC_ALL=C sort -t "$( printf '\t' )" -k5,5r
 		return 0

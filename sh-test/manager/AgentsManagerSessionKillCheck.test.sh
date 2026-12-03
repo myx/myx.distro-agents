@@ -624,8 +624,10 @@ echo "-- 16. how it is built --"
 rigCode(){ ## file -- its lines that are no comment
 	LC_ALL=C grep -v '^[[:space:]]*#' "$1"
 }
+## A LISTING of the host's processes, which `ps -` alone no longer names: the ancestry read of the caller is a `ps -o ppid=` on one pid,
+## and it lists nothing of a run. This row asks for a second lister of runs, never for any `ps` in the family.
 rigAssert "the processes of a run are asked of the one place a run is recognised, when it is signalled and when what is left of it is read, and the family lists no process a second way: the plan of a kill reads a run by the same walk" \
-	"$( rigCode "$rigHere/run/AgentsTools.ManagerSessionKill.include" | LC_ALL=C grep -c -e 'AgentsToolsRunProcesses "' -e 'AgentsToolsRunLeft "' || : ) $( cat "$rigHere"/*/AgentsTools.Manager*.include | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -e 'ps -' -e 'RunWords' -e 'pgrep' -e 'pkill' || : ) $( rigCode "$rigHere/run/AgentsTools.RunProcesses.include" | LC_ALL=C grep -c -E '^AgentsToolsRunProcesses\(\)\{' || : )" "5 0 1"
+	"$( rigCode "$rigHere/run/AgentsTools.ManagerSessionKill.include" | LC_ALL=C grep -c -e 'AgentsToolsRunProcesses "' -e 'AgentsToolsRunLeft "' || : ) $( cat "$rigHere"/*/AgentsTools.Manager*.include | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -e 'ps -A' -e 'ps -ww' -e 'ps -ax' -e 'RunWords' -e 'pgrep' -e 'pkill' || : ) $( rigCode "$rigHere/run/AgentsTools.RunProcesses.include" | LC_ALL=C grep -c -E '^AgentsToolsRunProcesses\(\)\{' || : )" "5 0 1"
 rigAssert "no process group is signalled, anywhere in the family" "$( cat "$rigHere"/*/AgentsTools.Manager*.include | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -E 'kill +(-[A-Za-z0-9]+ +)?(-- +)?"?-[$"]' || : )" "0"
 rigAssert "the polite time is set in one place, two seconds" "$( rigCode "$rigHere/run/AgentsTools.ManagerSessionKill.include" | LC_ALL=C grep -c -x -e 'agentsManagerKillPoliteSeconds=2' || : )" "1"
 rigAssert "the handback retry reads the mark of a kill on the record of its run" "$( cat "$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include" "$rigHere/spawn/AgentsTools.SpawnProxyHandbackMissing.include" | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -F -e 'AgentsToolsFrontmatterKey "$1" killed-at' || : )" "1"
@@ -809,15 +811,16 @@ rigRun "$rigOp" --session-id note-ns
 rigAssert "the kill of it ends well: status 0 and nothing else said, nothing closed, the session finished" \
 	"$rigRc $( rigTroubles ) | $( rigRowsOf close ) | $( rigRowsOf finish )" "0 0 |  | finish note-ns 0 0 0 finished"
 ## THE STORED REGISTRY OF AN EARLIER BUILD: it holds the checklist as a row of its own, as the code that took every .md wrote it (all
-## columns `-`, the session's tracking name first). The registry is rebuilt at the next call, for the folder now has fewer records than the
-## registry has rows of it, and the session reads finished: no repair of the stored data is needed.
+## columns `-`, the session's tracking name first). A REBUILD LEAVES BESIDE A STORE THAT DID NOT CHANGE it alone. It runs on the store's
+## clock or on a count differing from the count kept beside it, and this rig's store gains no record, so neither moves. The session reads
+## finished from its two records, whatever the leftover row says, so no repair of the stored data is owed.
 rigRec old-ns old-ns old-ns "$rigHost" magic-coordinator spawn-succeeded 23 "resolved-at: 2026-10-13 09:43 +0300"
 rigRec old-ns old-b old-ns "$rigHost" magic-devops spawn-succeeded 24 "resolved-at: 2026-10-13 09:44 +0300"
 printf -- '- [x] an item done\n' > "$rigSp/old-ns/magic-coordinator.checklist.md"
 rigStateOf old-ns > /dev/null
 printf 'old-ns - - - - - - - - - - - - - - -\n' >> "$rigAgents/spawned-sessions.registry"
 rigAssert "control: the registry holds the old row of the checklist, a run with no session-id" "$( LC_ALL=C awk '$1 == "old-ns" && $2 == "-" { rows++ ; } END { print rows + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "1"
-rigAssert "the session reads finished at once, and the old row is gone from the registry" "$( rigStateOf old-ns ) $( LC_ALL=C awk '$1 == "old-ns" && $2 == "-" { rows++ ; } END { print rows + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "finished 0"
+rigAssert "the session reads finished at once, and the rebuilt registry is that of a store that gained a record" "$( rigStateOf old-ns ) $( mkdir -p "$rigSp/old-nc" && printf -- '---\nsession-id: old-nc\nspawn-id: old-nc\ntracking-name: old-nc\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nstatus: spawn-succeeded\nstarted-at: 2026-10-13 09:25 +0300\nreports-to: %s\n---\n\n# Spawn session: old-nc\n' "$rigHost" "$rigConsoleUser" > "$rigSp/old-nc/old-nc.spawn.md" ; rigStateOf old-ns > /dev/null ; LC_ALL=C awk '$1 == "old-ns" && $2 == "-" { rows++ ; } END { print rows + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "finished 0"
 printf 'old-ns - - - - - - - - - - - - - - -\n' >> "$rigAgents/spawned-sessions.registry"
 rigRun "$rigOp" --session-id old-ns
 rigAssert "its kill, on the registry as the earlier build left it: status 0 and nothing else said, the sum of zeros, finished" \
@@ -839,7 +842,10 @@ echo "-- 20. a failed run with no process left is closed by the kill, and reads 
 rigRec fail-ns fail-ns fail-ns "$rigHost" magic-coordinator spawn-failed 48 "resolved-at: 2026-10-13 09:48 +0300"
 mkdir -p "$rigStores/fail-ns/control"
 printf 'fail-ns member=magic-coordinator role=executor found=2026-10-13T06:48:00Z how=told\n' > "$rigStores/fail-ns/control/dead"
-rigAssert "control: the session reads failed, and is among the active ones" "$( rigStateOf fail-ns ) $( rigStateOf fail-ns --active )" "failed failed"
+## A FAILED SESSION IS ENDED, NOT ACTIVE (S7.29, AgentsManagerSessionRows.awk: a failed session stays in the active list only inside its ten-minute grace).
+## This rig reads the list with a now far past that grace, so `--active` keeps it out, as `AgentsManagerSessionListCheck:615` asserts on the
+## same rule with the real clock. The earlier row wanted it listed, which the rule forbids.
+rigAssert "control: the session reads failed, and the ten-minute grace gone, is not among the active ones" "$( rigStateOf fail-ns ) $( rigStateOf fail-ns --active )" "failed not-listed"
 rigRun "$rigOp" --session-id fail-ns
 rigAssert "its kill closes the run: status 0, nothing else said, its row closed, and the sum finished" \
 	"$rigRc $( rigTroubles ) $( rigRowsOf kill ) | $( rigRowsOf finish )" "0 0 kill fail-ns fail-ns magic-coordinator closed spawn-failed - - | finish fail-ns 0 0 0 finished"

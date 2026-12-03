@@ -4,15 +4,15 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
 type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 
-## AgentsTools.MemberWaitSources.include -- the sources of a wait: what it can wait on, the stored wait, the defaults, the checks and the no-wait modes. Its longer notes are in MAGIC.md, "The Wait includes".
+## AgentsTools.MemberWaitSources.include -- the sources of a wait: what it can wait on, the stored wait, the defaults, the checks and the no-wait modes. A comment here is one line, since every Wait lexes them: its longer text goes whole to MAGIC.md, "The Wait includes", under the code line it stands above.
 
 		## Asked what it can wait on, it answers and waits on nothing, so a caller has no second list to keep in step.
 		if [ "$waitListOnly" = "true" ] ; then
 			echo "WAIT-RESULT: RECEIVED"
 			echo "# input source kinds this build carries:"
-			local listKind
+			local listKind listFn
 			for listKind in $agentsWaitSourceKinds ; do
-				printf '%s\t%s\n' "$listKind" "$( AgentsWaitProbeFunctionName "$listKind" )"
+				listFn="${agentsWaitProbeOf#* $listKind:}" ; printf '%s\t%s\n' "$listKind" "${listFn%% *}"
 			done
 			return 0
 		fi
@@ -250,8 +250,6 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				type AgentsToolsSpawnRoutineKindPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || return 1
 				AgentsToolsSpawnRoutineKindPathInto floorFile "$floorRoutine"
 			done
-			waitSources="$( printf '%s' "$waitSources" | LC_ALL=C tr -s ' ' )"
-			waitSources="${waitSources% } "
 		fi
 		## The scans are read last, because a scan takes minutes and a source after it would wait for it.
 		if [ -n "$waitSessionId" ] && { [ "$waitMode" = "default" ] || [ "$waitMode" = "continue" ] ; } ; then
@@ -334,7 +332,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' is not <kind>:<target>. Nothing was waited on. Kinds this build carries: $agentsWaitSourceKinds" >&2
 				set +e ; return 1
 			fi
-			checkFn="$( AgentsWaitProbeFunctionName "$checkKind" )"
+			checkFn="${agentsWaitProbeOf#* $checkKind:}" ; checkFn="${checkFn%% *}"
 			## The include of a probe is read only for a source of its kind, once, before the wait starts.
 			type "$checkFn" > /dev/null 2>&1 || case "$checkKind" in
 				slack) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include" ;;
@@ -464,7 +462,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 
 		## --wait-add and --wait-drop change the stored source list and wait on nothing, and an added source starts with no base.
 		if [ "$waitMode" = "add" ] || [ "$waitMode" = "drop" ] ; then
-			local editLine editOld="" editNew="" editAddressee="" editIncludeOwn="false" editFloors="" editModes="" editIndex=0 editKept=0 editTmp
+			local editLine editOld="" editNew="" editAddressee="" editIncludeOwn="false" editFloors="" editModes="" editIndex=0 editKept=0 editTmp editRest
 			if [ -f "$waitStateDir/state" ] ; then
 				while IFS= read -r editLine ; do
 					case "$editLine" in
@@ -502,8 +500,8 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 					case "$waitModes$waitTtls" in *" $editSource="*) ;; *) continue ;; esac
 					editModes="$( printf '%s' "$editModes" | LC_ALL=C awk -v gone="$editSource" '( $1 == "mode" || $1 == "ttl" ) && $2 == gone { next ; } { print ; }' )"
 					[ -z "$editModes" ] || editModes="$editModes"$'\n'
-					[ -z "$( AgentsWaitModeOf "$editSource" )" ] || editModes="${editModes}mode $editSource $( AgentsWaitModeOf "$editSource" )"$'\n'
-					[ -z "$( AgentsWaitTtlOwn "$editSource" )" ] || editModes="${editModes}ttl $editSource $( AgentsWaitTtlOwn "$editSource" )"$'\n'
+					case "$waitModes" in *" $editSource="*) editRest="${waitModes#* $editSource=}" ; editModes="${editModes}mode $editSource ${editRest%% *}"$'\n' ;; esac
+					case "$waitTtls" in *" $editSource="*) editRest="${waitTtls#* $editSource=}" ; editModes="${editModes}ttl $editSource ${editRest%% *}"$'\n' ;; esac
 				done
 			fi
 			if [ -z "$editNew" ] ; then

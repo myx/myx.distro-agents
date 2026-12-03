@@ -85,6 +85,10 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: an operation answers one call in the shape guessed for it. A second call of the same operation, with a different name, writes under the first call's name.
   - Wrong: repeat the shape, then repair the misfiled item by hand.
   - Careful: read the operation's own syntax line before its second call. A first call that lands shows the call worked, never that the shape was the one asked for.
+- **call-form-stated-without-what-it-takes**
+  - Situation: a member's own armed text names an option and calls it "a shell call with the patch in a quoted heredoc". A rule there exempts an operation whose call form that text states from a help read first. The value is a JSON array of `{"old": ..., "new": ...}` objects, and a unified diff in the heredoc is refused three times.
+  - Wrong: read the sentence's option name and transport as the call form the exemption means, and write the obvious shape.
+  - Careful: read what "call form" has to state for an exemption to cover it. An option's name and its transport are not the value it takes. Where the value's shape is unstated, the exemption does not reach the call, and the help's manual states it.
 - **name-with-a-role-no-file-shows**
   - Situation: a structure file lists host names, and two of them are also a zone's own NS name and its SOA name. Nothing in the file shows that role. Both are renamed as ordinary hosts.
   - Wrong: rename them from the tree, and read the zone's records afterwards as enough.
@@ -374,6 +378,10 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: an index carries a summary field for each item, and each item's own record carries its standing.
   - Wrong: sort and report from the index field.
   - Careful: read each item at its own record, and use the index only to find it. A row's date is when the file was written, never when the thing it is about happened.
+- **derived-table-written-as-the-items-own-header**
+  - Situation: a grooming pass blocked eleven backlog items from a table it had derived itself. The table's owner column stamped `keeper-ndm` onto `task-20261203T0916Z`, whose own `owner:` header names another member. That member reads no vacation, so the stamped item left the set the pass was for. The pass caught it and repaired it in the same round.
+  - Wrong: write an item's state from a table you derived, and read your own column as the item's header.
+  - Careful: read the item's own `owner:` header before any write that depends on it. A table derived in the pass is a finding about the pass's reading, never the record it was derived from. Where a derived row and the item disagree, the item is what the write follows.
 - **rows-of-rules-read-as-one-defect**
   - Situation: a mechanical check prints one row per rule, and an item written before the rule set fails many rows at once.
   - Wrong: size the repair from the row count, and treat each row as a defect of its own.
@@ -532,8 +540,10 @@ A change of standing text names the cases it was checked against. The change is 
   - Careful: read a line about the member's own act from the thread before writing it. An ask's context states what the record shows, never what the run meant to do.
 - **ruling-claimed-in-a-file-nobody-wrote**
   - Situation: a member's floors ask for a ruling written into a file, and its handback says the write is done. Two such messages name the file each ruling sits in. Neither file exists when the message arrives, and neither exists twenty minutes later.
+In the same week a task's `## Decisions` carried a line claiming items were created for twelve findings. The board held none of them, and the searches that returned one carrier returned the item's own Work list alone.
   - Wrong: take the handback's word as the record, since the substance reached the reader.
   - Careful: list the file a message names before that message counts as a record. A handback quotes the path it wrote, never the path it meant to write.
+A line claiming items were created is read from the store's own rows, never from the line. Search the store for a name the line gives, and count what the store answers.
 - **filing-record-read-as-delivery**
   - Situation: a member reports a defect filed to another member's inbox. It gives the item's name and the reason the item is not the sender's to fix. No item of that name, and no item of that date, is in that member's inbox.
   - Wrong: take the filing report as handled, because the sender's own record shows the call.
@@ -687,13 +697,14 @@ A change of standing text names the cases it was checked against. The change is 
   - Wrong: call the patch proved, and leave the directory as a sentence for the next pass to work out.
   - Careful: replay it from the directory its sentence names, with a call that names that directory. Then replay it once more, and read a refusal as the proof: without `--forward`, a repeat undoes the fix and exits 0. Clear the `.rej` file a refused replay writes beside the target. Generate it with `--label a/<path>` and `--label b/<path>`, so no later pass guesses a directory.
 - **row-whose-ts-names-no-message**
-  - Situation: a wake lists rows a member cannot mark as seen. Each row's timestamp answers that the thread does not exist, on a raw thread read. Rows posted by the same sender in the same minutes return their messages.
+  - Situation: a wake lists rows a member cannot mark as seen. Each row's timestamp answers that the thread does not exist, on a raw thread read. Rows posted by the same sender in the same minutes return their messages. The printed value was a whole second with a zero fraction, and the message stood at a real value carrying its fraction, one of them 11.976s later.
   - Wrong: read the reaction's failure as the reader losing it, or look for the fix in the store the reader consults.
-  - Careful: measure the timestamp against a raw read and against a reaction, with a control posted by the same sender in the same minutes. A store holding no record under that timestamp says the row's own author wrote it, since a store cannot drop what it never held. Read the poster before the reader.
+  - Careful: measure the printed timestamp against a raw read and against a reaction, with a control posted by the same sender in the same minutes. A failed read of a printed value names that value, never the message. Here the store held both messages, under timestamps carrying their fractions, and a later read of the same channel printed one of them correctly. Read the printed value again through the same instrument before concluding the store never held it.
 - **count-heading-read-in-place-of-its-items**
   - Situation: a wait report heads a block `OWED REPLIES: 12`, described as each answered in its own thread. All twelve are the reader's own messages, one to a thread, each carrying the reader as its sender.
+  A duty's wait named 16 owed replies while the store behind it held 18 rows. Every row's address is the ts of the message itself, never the thread root, so a reply to a row answers the member's own post.
   - Wrong: read the heading as twelve replies the reader owes, and set out to answer them.
-  - Careful: read the items under a count heading before acting on the count. A heading names a population and a direction, and the items under it settle both.
+  - Careful: read the items under a count heading before acting on the count. A heading names a population and a direction, and the items under it settle both. Read the store's own rows rather than the wait's count, and dismiss a row that owes nothing with `--dismiss-owed-reply <address> --reason <text>`, which closes it without a send. One call a row, once, costs less than every later cycle reading it again.
 - **landing-order-read-off-the-dependency-wording**
   - Situation: a note says one patch lands after another change on the same file. Neither order was measured, and both patches are cut against one base. Each hunk's context carries lines the other change moves.
   - Wrong: read the dependency wording as an order, land in that order, and take exit 0 on the first patch as both halves in place.
@@ -714,3 +725,39 @@ A change of standing text names the cases it was checked against. The change is 
   - Situation: a check appends its control sections and its subject section to one output file. A member counts every printed detail line of the file as the subject's, so the control rows enter the count.
   - Wrong: report the whole file's count as the subject's, and file the mismatch it creates.
   - Careful: bound the read to the section under test before counting. Read the subject section against the summary line the check itself prints, and let the control sections keep their own rows.
+- **chosen-set-answers-about-itself**
+  - Situation: a member reported a landing at one digest. A second member read six trees it chose by hand, and both prepared bundles, and found a different digest everywhere. It first wrote that no copy carries the reported one. One workspace outside that list held a checkout of the same repository.
+  - Wrong: read the negative over the chosen six as a negative over the machine, and post it as the answer about the reported artefact.
+  - Careful: name the trees the read reached in the sentence that carries the negative. Treat a hand-chosen list as a sample, never a population. Widen it by a rule, such as one glob over every workspace folder. Run one copy known to be present through the same read, so an empty answer differs from a read that cannot see. Measured on one such path: a six chosen by hand answered none, and a glob over every workspace answered two.
+- **fix-in-a-bundle-read-as-the-bundle-being-fit**
+  - Situation: a prepared host bundle carries the change it was built for, and stands proposed for the owner's deploy word. Every page in it names one template folder for its stylesheet, script and icon. Some of those declarations sit inside a `devel="devel"` comment, where no browser reads one, and those pages resolve their assets from the share itself. The live declarations on one host name a folder that publishes only its successor. The pages served now resolve their assets from another folder.
+  - Wrong: take the bundle as fit to deploy because the change it was built for is in it.
+  - Careful: read what else the bundle replaces on the host before anyone is told it is ready. Fetch one asset of each kind through the base its page declares, with a known-positive on the same host in the same round. A deploy replaces every file it ships, so a fix proven in it proves nothing about the rest.
+- **zero-over-a-class-names-its-dimensions**
+  - Situation: a member published that two package names carry no demand. The walk took one namespace's tree, so no file of the other namespace entered its population. It tested each name's bare spelling alone, so the prefixed spelling of the same name read zero. Every real requirer sat in the unvisited namespace, under that prefix.
+  - Wrong: post the zero as a finding about the demand.
+  - Careful: name the dimensions the instrument fixes, here the namespace and the spelling, in the sentence that carries the zero. Then put one subject known to be present through the identical instrument, and one known to be absent through it in the same call. `os-myx.common` read 57 rows over its two spellings, against 0 for a planted name on the same walk. A zero is a reading of the instrument until a known positive comes back. A search that returns a known positive and a known negative in one call has shown it can tell the two apart.
+- **count-wider-than-the-population-it-names**
+  - Situation: a member reported 984 requirement entries over 231 names on a tree of 365 `project.inf` files. The parser split every line of each `Requires:` block into tokens. Twenty-six comment lines inside those blocks became requirement names, the `#` that opens one included. Dropped whole, the same tree reads 734 entries over 154 names. In the same day's other reading, one list of 65 rows was joined to folders. Read bare, the list gave 16 rows holding a top `project.inf` against the DEV root and 3 against the admin root. One row separates the two: `myx/myx.distro-source` is absent from the DEV tree, and holds a top `project.inf` in the admin tree. A report of that reading said 62 rows pointed at nothing, and named a prefixed join as the cause. The figure is real and the cause is not. Counted on the admin root it is 65 less 3, the rows holding no top `project.inf`. A prefixed join reads all 65 as no folder on either root, so it cannot produce 62.
+  - Wrong: read 984 as the tree's requirement entries, and read the join's 3 rows as the list's own answer.
+  - Careful: take the unit from the code that produced it, and state the population in the sentence that gives the number. A token split is no claim about the grammar of the file it reads. The same 65 rows read 16, 4, 44 and 1 against the DEV root, and 3, 2, 44 and 16 against the admin root. State the tree each path was resolved against beside its count, since one list gives a different answer against each tree. A figure read against the wrong tree reports that tree's own count, so name the cause with the instrument that produced the number. Put one member of the population through the same instrument first. One row certain to hold a `project.inf` shows a wrong base in a single line.
+- **declaration-counted-without-its-reader**
+  - Situation: every page in a prepared bundle carried an asset base, and many of them sat inside a `devel="devel"` HTML comment. No browser reads a value from a comment, so those pages resolved the assets from the share itself, and each one answered 200. A reading counted every declaration as in force and reported every page as broken.
+  - Wrong: count a declaration as a value in force, and report every page it stands in as broken.
+  - Careful: name the code that reads a declared value before counting it. A comment hides a declaration, and it carries none. A manifest field and an env entry declare a value that nothing applies until a reader takes it at the point of use. Read the pages served, and read one asset through the base each live page declares.
+- **rebuild-carrying-a-working-trees-figure**
+  - Situation: an item was rebuilt three times on numbers a single checkout's working tree produced. Read at the commit, two of its counts moved: 155 rows became 93, and 75 became 92.
+  - Wrong: take the third rebuild as a re-measurement, because it was built afresh from the tree.
+  - Careful: take a count at the revision the work will land on, and write that revision beside the figure. One working tree moved two counts in opposite directions, so no value tells a stale reading from a current one.
+- **control-counted-as-a-subject**
+  - Situation: a check counts its subjects out of a file that also holds its own control line. The counter matched the second field alone, so the control entered the population it existed to guard, and the count came out one higher than the check measured. In the same round, two counts of one population differing by one bucket boundary read as two readings of two populations: 44 against 46 was the reader's split, not the other party's figure.
+  - Wrong: read the larger number as the population's size, and read a neighbouring count as a disagreement about the subjects.
+  - Careful: match the subject's whole shape in the counter, so the control cannot be counted. Read the other party's predicate off their own sentence before splitting a population to check their figure. A count that differs by one is a boundary question first.
+- **choice-named-where-no-ask-exists**
+  - Situation: a member writes that a repair waits on a choice among three options. No ask was posted, so no question stood and no option was on record. A reader of that message would look for a queue that holds nothing.
+  - Wrong: let a message be the only place a wait on a person exists.
+  - Careful: name the ask by its pending id and the options it carries. Where no ask exists yet, say plainly that nothing waits on him. A wait that only a message describes is a wait nobody can end.
+- **probe-population-narrower-than-the-question**
+  - Situation: a person reported that both workspaces cannot sync. The reply was a zero over unmerged merge paths, one instrument over one population. That population cannot hold a fault in a sync, so the zero said nothing about his report. He asked a second time.
+  - Wrong: send a clean probe as the answer to a question its population never covered.
+  - Careful: read the population the person's own words name before choosing an instrument. Where only a narrower one is available, give its reading and say which population it reached. A clean answer over the wrong population costs the asker a second round.

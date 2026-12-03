@@ -18,7 +18,7 @@
 		for slotsSide in executors participants ; do
 			slotsLine="$slotsExec" ; [ "$slotsSide" = executors ] || slotsLine="$slotsInv"
 			case "$slotsLine" in ''|none) continue ;; esac
-			type AgentsToolsRoutineExecutorsEntries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
+			type AgentsToolsRoutineExecutorsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include" || return 1
 			while IFS=$'\t' read -r slotsEntry slotsParams ; do
 				[ -n "$slotsEntry" ] || continue
 				case "$slotsEntry" in
@@ -32,6 +32,6 @@
 				else
 					printf 'slot\t%s\t%s\t%s\t%s\n' "$slotsSide" "$slotsEntry" "$slotsKind" "$( printf '%s\n' "$slotsOut" | LC_ALL=C awk 'NF { printf "%s%s", ( n++ ? "\t" : "" ), $0 ; } END { printf "\n" ; }' )"
 				fi
-			done
+			done <<< "$( AgentsToolsRoutineExecutorsParse entries "$slotsLine" )"
 		done
 		return 0

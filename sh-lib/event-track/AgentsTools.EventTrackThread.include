@@ -134,7 +134,7 @@ if ! type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 ; then
 		[ -n "$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_EVENT_TRACK 2> /dev/null < /dev/null )" ] || return 2
 		AgentsToolsEventTrackThreadHolderInto postHolder "$postId" "$postWs"
 		[ -n "$postHolder" ] || return 1
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+		type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 		if AgentsToolsLocalLockTake "event-track-${postHolder##*/}" 30 "the event-track thread of ${postHolder##*/}" ; then
 			postLock="$agentsLocalLockPath"
 		else

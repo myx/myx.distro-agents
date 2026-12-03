@@ -99,7 +99,7 @@ AgentsToolsPendingReplyRemindQuestion(){ ## record file
 AgentsToolsPendingReplyRemindStamp(){ ## pending id, record file, stages (comma list), reminder number, stamp time, today, held|failed (empty: the reminder was sent)
 	type AgentsToolsPendingReplyCollectFieldOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
 	local stampLock stampOps stampBody stampStage
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 	AgentsToolsLocalLockTake "pending-reply-$1" 30 || return 1
 	stampLock="$agentsLocalLockPath"
 	if [ "$( AgentsToolsPendingReplyCollectFieldOf "$2" status )" = "reply-pending" ] ; then
@@ -204,7 +204,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 		return 1
 	fi
 	mkdir -p "$MMDAPP/.local/temp" || return 1
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 	## One run at a time, so two runs never both find a stage due and both send it.
 	if ! AgentsToolsLocalLockTake "pending-reply-remind" "$remindTries" ; then
 		echo "$MDSC_CMD: another reminder run holds the lock; nothing sent this time" >&2

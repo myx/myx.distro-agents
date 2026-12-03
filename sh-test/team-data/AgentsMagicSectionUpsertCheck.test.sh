@@ -56,6 +56,15 @@ rigAssert "a heading the file holds as its level-1 title is refused, never added
 rigAssert "and the file is as it was"            "$( [ "$( cat "$rigMagic" )" = "$rigBefore" ] && printf same || printf changed )" same
 rigAssert "no temp is left beside it"            "$( ls "$rigTmp/proj" | LC_ALL=C tr '\n' ' ' )" "MAGIC.md "
 
+echo "-- 3b. a level-1 heading below the title is a stray, and is written as the section it should be --"
+rigStray="$rigTmp/stray/MAGIC.md"
+mkdir -p "$rigTmp/stray"
+printf '# rig project\n\n## First\n\nfirst body\n\n# Stray part\n\nold stray body\n\n## Last\n\nlast body\n' > "$rigStray"
+rigAssert "the repair is said"                   "$( rigOp --magic-section-upsert "$rigStray" --section 'Stray part' --text 'new stray body' )" "MAGIC-SECTION: updated Stray part in $rigStray (its level-1 heading is now a section)"
+rigAssert "the stray is a section with the new body, and every other line stands" "$( LC_ALL=C tr '\n' '|' < "$rigStray" )" "# rig project||## First||first body||## Stray part||new stray body||## Last||last body|"
+rigOp --magic-section-upsert "$rigStray" --section 'rig project' --text x > /dev/null
+rigAssert "control: the title itself is still refused" "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'level-1 heading' "$rigTmp/rig.err" )" "1:1"
+
 echo "-- 4. in a git checkout, a file behind its upstream is not edited (S12.28) --"
 ## An upstream with one more commit on MAGIC.md than the clone has fetched... the clone fetches it, so HEAD is behind @{u}.
 rigUp="$rigTmp/upstream" ; rigClone="$rigTmp/clone"

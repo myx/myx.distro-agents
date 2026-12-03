@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 ## Behavioural check that a run whose context was cut cannot write, apply, accept or dispatch code until it holds its rules again. A cut is recorded by
 ## the tooling (the compaction hook of a native client; a restart or a rewind of a harness run), the Skill reader records which rule files
-## were served since, and the acts below are refused until every one was: the member's armed file, the team's, code-craft.md, shell.md and code-review.md.
+## were served since, and the acts below are refused until every one was: the member's armed file, the team's, and the rule files of the run's own set (the references of its routine, else code-craft.md, shell.md and code-review.md).
 ## Held: 1. a fresh session is not gated, and after a compaction its Edit of code is refused, naming the files and the one call; 2. after the files are served it passes; 3. a markdown edit
 ## and a read are not refused; 4. a part of a file serves nothing, the rest from its offset does; 5. a whole skill read serves both armed files; 6. an apply,
 ## an accept of a review and a duty dispatch that names code are refused, and pass once served; 7. a second cut re-arms the gate; 8. the first message after a
-## cut (the hook's stdout) says the rules are gone and what is refused; 9. a session with no record is not gated, by an act that records none; 10. a rewind to a checkpoint puts back the served set kept with it, and a rewind is a cut that carries reason rewind and a higher count.
+## cut (the hook's stdout) says the rules are gone and what is refused; 9. a session with no record is not gated, by an act that records none; 10. a rewind to a checkpoint puts back the served set kept with it, and a rewind is a cut that carries reason rewind and a higher count; 11. a run's own set is the team's armed file, its own and the `references:` of its routine, recorded at the cut in rules.wanted: a refusal names those and no fixed-list file the routine does not name, serving them lifts it, a rewind keeps the set, and a record with no rules.wanted asks for the fixed list.
 ## Offline: MMDAPP, HOME and the skillset are this rig's own, and no call reaches an endpoint.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -68,9 +68,9 @@ rigCmd(){
 		MDAT_SPAWN_AGENT=rig-member MDAT_CLIENT_SESSION_ID="$1" bash "${@:2}" 2>&1
 }
 ## The compaction hook as a client runs it, a payload naming the session on its stdin; stdout only.
-rigCompact(){ ## session
+rigCompact(){ ## session, the spawn run it belongs to (optional)
 	printf '{"session_id":"%s","hook_event_name":"SessionStart"}' "$1" | env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		MDAT_SPAWN_AGENT=rig-member bash "$rigHook" serve 2> /dev/null
+		MDAT_SPAWN_AGENT=rig-member ${2:+MDAT_SPAWN_SESSION_ID="$2"} ${2:+MDAT_SKILLSET_ROOT="$rigSkills"} bash "$rigHook" serve 2> /dev/null
 }
 rigEdit(){ ## session, file name
 	rigServed "$1" Edit "{\"file_path\":\"$rigWs/.local/temp/team/$2\",\"old_string\":\"$3\",\"new_string\":\"$4\"}"
@@ -191,6 +191,40 @@ rigRw 'AgentsToolsSessionRulesKeepOnly "$RIG_STACK"'
 rigAssert "a kept set stays with its checkpoint on the stack" "$( [ -f "$rigRwFolder/rules.served-at-checkpoint1" ] && printf kept || printf gone )" "kept"
 rigRw 'AgentsToolsSessionRulesKeepOnly ""'
 rigAssert "and goes with it when the stack is dropped" "$( [ -f "$rigRwFolder/rules.served-at-checkpoint1" ] && printf kept || printf gone )" "gone"
+
+echo "-- 9. a run's own set: the team's armed file, its own and the references of its routine, kept at the cut --"
+rigWantedOf(){ ## session -- the lines of its rules.wanted on one line
+	tr '\n' ' ' 2> /dev/null < "$rigWs/.local/agents/sessions/$1/rules.wanted"
+}
+printf -- '---\ntype: routine\nexecutors: rig-member\nreferences: magic-tester/reference/rig-plan.md\nreferences: magic-developer/reference/shell.md\n---\n\n# rig refs\n' > "$rigOwners/rig-member/rig-member.refs.routine.md"
+printf 'plan 1\nplan 2\n' > "$rigOwners/magic-tester/reference/rig-plan.md"
+for rigName in code4 code5 ; do printf 'x=1\n' > "$rigWs/.local/temp/team/$rigName.sh" ; done
+printf -- '---\nspawn-id: rig-refs-run\nsession-id: rig-refs-run\nowner: rig-member\nroutine: rig-member.refs.routine.md\nstatus: spawn-started\n---\n' | rigOwnerSpawnPut rig-refs-run || rigRefuse "the spawn record of rig-refs-run could not be written"
+rigOwnerSessionFolder rig-refs-1 || rigRefuse "the session folder could not be made by the store's owner"
+rigCompact rig-refs-1 rig-refs-run > /dev/null
+rigOut="$( rigEdit rig-refs-1 code4.sh 'x=1' 'x=2' )"
+rigAssert "a run whose routine names two references: the Edit of code is refused, naming them and its armed files, and no fixed-list file the routine does not name" \
+	"$( rigRefused "$rigOut" ):$( rigHas "$rigOut" magic-tester/reference/rig-plan.md )$( rigHas "$rigOut" magic-developer/reference/shell.md )$( rigHas "$rigOut" rig-member/rig-member.armed.md )$( rigHas "$rigOut" magic-team/magic-team.armed.md )$( rigHas "$rigOut" code-craft.md )$( rigHas "$rigOut" code-review.md )" "refused:yyyynn"
+rigAssert "the cut recorded the set: the team's armed file, then the references in the routine's order" "$( rigWantedOf rig-refs-1 )" "magic-team/magic-team.armed.md magic-tester/reference/rig-plan.md magic-developer/reference/shell.md "
+rigServe rig-refs-1 magic-developer reference/code-craft.md ; rigServe rig-refs-1 magic-tester reference/code-review.md
+rigOut="$( rigEdit rig-refs-1 code4.sh 'x=1' 'x=2' )"
+rigAssert "serving two fixed-list files the routine does not name lifts nothing" "$( rigRefused "$rigOut" )" "refused"
+rigServe rig-refs-1 magic-tester reference/rig-plan.md ; rigServe rig-refs-1 magic-developer reference/shell.md ; rigServe rig-refs-1 rig-member rig-member.armed.md ; rigServe rig-refs-1 magic-team magic-team.armed.md
+rigOut="$( rigEdit rig-refs-1 code4.sh 'x=1' 'x=2' )"
+rigAssert "serving the two references and the armed files lifts the refusal" "$( rigRefused "$rigOut" ):$( cat "$rigWs/.local/temp/team/code4.sh" )" "passed:x=2"
+env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_CLIENT_SESSION_ID="rig-refs-1" MDAT_SPAWN_SESSION_ID="rig-refs-run" MDAT_SKILLSET_ROOT="$rigSkills" harnessAgent=rig-member \
+	bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include" && AgentsToolsSessionRulesCut rewind rig-member "" never-kept' > /dev/null 2>&1
+rigAssert "a rewind cut keeps the set it has" "$( rigWantedOf rig-refs-1 )" "magic-team/magic-team.armed.md magic-tester/reference/rig-plan.md magic-developer/reference/shell.md "
+rigOwnerSessionFolder rig-refs-2 || rigRefuse "the session folder could not be made by the store's owner"
+rigCompact rig-refs-2 > /dev/null
+rigAssert "a run with no routine known: the set is the fixed list" "$( rigWantedOf rig-refs-2 )" "magic-team/magic-team.armed.md magic-developer/reference/code-craft.md magic-developer/reference/shell.md magic-tester/reference/code-review.md "
+rm -f "$rigWs/.local/agents/sessions/rig-refs-2/rules.wanted"
+rigOut="$( rigEdit rig-refs-2 code5.sh 'x=1' 'x=2' )"
+rigAssert "a record with no rules.wanted asks for the fixed list and the armed files" \
+	"$( rigRefused "$rigOut" ):$( rigHas "$rigOut" rig-member/rig-member.armed.md )$( rigHas "$rigOut" magic-team/magic-team.armed.md )$( rigHas "$rigOut" code-craft.md )$( rigHas "$rigOut" shell.md )$( rigHas "$rigOut" code-review.md )$( rigHas "$rigOut" rig-plan.md )" "refused:yyyyyn"
+rigServe rig-refs-2 rig-member rig-member.armed.md ; rigServe rig-refs-2 magic-team magic-team.armed.md ; rigServe rig-refs-2 magic-developer reference/code-craft.md ; rigServe rig-refs-2 magic-developer reference/shell.md ; rigServe rig-refs-2 magic-tester reference/code-review.md
+rigOut="$( rigEdit rig-refs-2 code5.sh 'x=1' 'x=2' )"
+rigAssert "a record with no rules.wanted: the fixed list served lifts the refusal" "$( rigRefused "$rigOut" ):$( cat "$rigWs/.local/temp/team/code5.sh" )" "passed:x=2"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ RULES AFTER CUT CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

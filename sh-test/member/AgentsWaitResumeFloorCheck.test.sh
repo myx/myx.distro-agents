@@ -89,6 +89,10 @@ rigThreadRef="CRIGTHRD01:$rigThreadTs"
 printf '{"ok":true,"messages":[],"has_more":false}\n' > "$rigScenario/history.CRIGTHRD01.json"
 ## THE RUN IS A WORK DUTY (the floor that carries tagged: and dms:). The record is read at its exact path.
 printf -- '---\nrun-process: 1 x\nroutine: %s.work-duty.routine.md\n---\n' "$rigMember" > "$rigWs/.local/agents/spawned/rig/$rigSession.spawn.md"
+## Its floor is what its routine declares in `wait-sources:` alone, so the member holds a duty routine with the real one's line.
+rigFloorLine="$( LC_ALL=C sed -n '/^wait-sources: /{p;q;}' "$rigOrigin/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.work-duty.routine.md" )"
+case "$rigFloorLine" in *"dms:{{team-member}}"*"wake:{{team-member}}"*) ;; *) rigRefuse "the work-duty routine declares no DMs and wake marker, so this check has no subject" ;; esac
+printf -- '---\ntype: routine\n%s\n---\n# rig duty routine\n' "$rigFloorLine" > "$rigTmp/skills/$rigMember/$rigMember.work-duty.routine.md"
 
 rigPassCount=0
 rigFailCount=0

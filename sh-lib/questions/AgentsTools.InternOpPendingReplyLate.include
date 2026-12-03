@@ -28,7 +28,7 @@
 		local lateStore="$MMDAPP/.local/agents/pending-late" lateNow lateRow lateId lateClosed lateReadAt lateFloor lateAge lateGap lateDue="" lateLock
 		local lateReadCount=0 lateDelivered=0 lateUnreadable=0 lateDropped=0
 		if [ -d "$lateStore" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+			type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 			AgentsToolsLocalLockTake "pending-late" 1 || { echo "$MDSC_CMD: ⚠️ WARNING: another late-reply pass holds the lock, so this one read nothing" >&2 ; printf 'LATE: read=0 delivered=0 unreadable=0 dropped=0\n' ; return 0 ; }
 			lateLock="$agentsLocalLockPath"
 			lateNow="$( date +%s )"

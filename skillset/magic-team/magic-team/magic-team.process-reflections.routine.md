@@ -4,7 +4,7 @@ executors: magic-librarian
 maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 requires-session-kind: standalone
 start-context: any
-input-scan-def: none
+input-scan-def: member-work-session --inbox-kinds reflection,inquiry
 review-by: inherit
 deliverables: each reflection turned into a case, filed as an open question, or retired as covered
 runs-at: none
@@ -56,7 +56,7 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **process-own-inbox**: run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), collecting the `reflection-*` items and the lessons other members passed as `inquiry-*`.
+1. **weigh-reflections-and-lessons**: your scan carries your `reflection-*` items and the lessons other members passed you as `inquiry-*`; work those, and leave every other item of your inbox.
 2. **assess-each-lesson**: per lesson, check the current source files, never the reflection's own claim about them, steps:
    - already captured in a skillset file or standing rule: a retirement candidate.
    - not yet a case, and clear: write the case in the form of `reference/cases.md`, labelled `(draft)`, as a `note-*` in own inbox.

@@ -1067,11 +1067,12 @@ printf -- '---\nstatus: reply-pending\nchannel: CRIG00001\nquestion-ts: %s.00010
 ## The include sourced with no operation defines its functions, then refuses the empty one.
 rigActNap(){ ## sources, floors -- prints "<what> <nap>"
 	( set +u ; MMDAPP="$rigNewDir/ws" ; . "$rigInclude" --rig-functions-only > /dev/null 2>&1
-	  rigActLine="$( AgentsWaitNewestActivity "$rigActStart" rig-act "$1" "$2" )"
-	  printf '%s %s\n' "${rigActLine#*$'\t'}" "$( AgentsWaitBackoffNap "$rigActNow" "${rigActLine%%$'\t'*}" )" )
+	  AgentsWaitNewestActivityInto rigActLine "$rigActStart" rig-act "$1" "$2"
+	  AgentsWaitBackoffNapInto rigActNapSeconds "$rigActNow" "${rigActLine%%$'\t'*}"
+	  printf '%s %s\n' "${rigActLine#*$'\t'}" "$rigActNapSeconds" )
 }
 rigActBare(){ ## seconds since the activity -- prints the nap
-	( set +u ; MMDAPP="$rigNewDir/ws" ; . "$rigInclude" --rig-functions-only > /dev/null 2>&1 ; AgentsWaitBackoffNap "$rigActNow" "$(( rigActNow - $1 ))" )
+	( set +u ; MMDAPP="$rigNewDir/ws" ; . "$rigInclude" --rig-functions-only > /dev/null 2>&1 ; AgentsWaitBackoffNapInto rigActNapSeconds "$rigActNow" "$(( rigActNow - $1 ))" ; printf '%s\n' "$rigActNapSeconds" )
 }
 rigAssert "an hour into a quiet call: 5 + 3600/20"              "$( rigActNap "slack:human-owner" "slack:human-owner=$rigActStart" )" "start 185"
 rigAssert "the 300s cap is unchanged"                           "$( rigActBare 7200 )" 300

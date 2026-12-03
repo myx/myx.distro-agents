@@ -59,10 +59,9 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **process-own-inbox**: run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`).
-2. **put-the-proposal**: call `ProposeApprove` with `question` per the root clause, and `proposal` per the in-thread-proposal clause. Pass the proposal document's link as `document`, and `task_ref` naming the tracking item, if any. It posts the root once, the proposal as its reply, and waits for the verdict.
-3. **work-out-across-his-comments**: a `VERDICT: RETURNED` result is his comment, kept as a clarification. Work the proposal out against it, then call `ProposeApprove` again with `pending_id` and `revise: true`, per the revision clause. Repeat until a verdict lands.
-4. **close-on-root-reaction**: `VERDICT: approved` or `VERDICT: rejected` on that call is the terminal verdict, per the root-reaction clause, already recorded on the tracking item's Decisions by the tool.
+1. **put-the-proposal**: call `ProposeApprove` with `question` per the root clause, and `proposal` per the in-thread-proposal clause. Pass the proposal document's link as `document`, and `task_ref` naming the tracking item, if any. It posts the root once, the proposal as its reply, and waits for the verdict.
+2. **work-out-across-his-comments**: a `VERDICT: RETURNED` result is his comment, kept as a clarification. Work the proposal out against it, then call `ProposeApprove` again with `pending_id` and `revise: true`, per the revision clause. Repeat until a verdict lands.
+3. **close-on-root-reaction**: `VERDICT: approved` or `VERDICT: rejected` on that call is the terminal verdict, per the root-reaction clause, already recorded on the tracking item's Decisions by the tool.
 
 # Closure steps
 

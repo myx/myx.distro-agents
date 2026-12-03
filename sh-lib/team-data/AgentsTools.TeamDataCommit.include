@@ -682,7 +682,7 @@ AgentsToolsTeamDataEnsureClone(){ ## where
 	[ -n "$cloneRemote" ] || return 0
 	export MDAT_TEAM_DATA_CLONE_TRIED=1
 	## Two first writers never both clone: the loser, once it holds the lock, finds the clone done.
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 	if ! AgentsToolsLocalLockTake "team-data-clone" 30 "the team-data clone" ; then
 		echo "⚠️ WARNING: $MDSC_CMD: $1: another writer holds the team-data clone lock, so this one did not clone" >&2
 		return 0

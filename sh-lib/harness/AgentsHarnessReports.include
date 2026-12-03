@@ -252,13 +252,13 @@ AgentsHarnessReportsNone(){
 ## description says so, because a model reading otherwise stops working mid-task.
 ## A HANDBACK HAS NO ADDRESSEE OF THE RUN'S, BY DESIGN: where it goes and who it is for are the tooling's alone
 ## (AgentsHarnessReportRoute), so the tool takes neither.
-AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, as_bot, checklist_pending_count
+AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, as_bot, checklist_pending_count, recheck_confirmed
 	type AgentsHarnessCallerMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	type AgentsHarnessCheckListOpenItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 	type AgentsHarnessSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
 	type AgentsHarnessDismissedKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 	type AgentsToolsSessionDismissHold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
-	local toolTo="$harnessParentName" toolTask="$1" toolOutcome="$2" toolFindings="$3" toolUnfinished="$4" toolAsBot="$5" toolAddressTo="" toolPendingCount="${6:-0}" toolBody
+	local toolTo="$harnessParentName" toolTask="$1" toolOutcome="$2" toolFindings="$3" toolUnfinished="$4" toolAsBot="$5" toolAddressTo="" toolPendingCount="${6:-0}" toolRecheck="${7:-}" toolBody
 	local toolDeliverables=""
 	local toolOpen="" toolOpenRc=0 toolOther="" toolLine="" toolBare="" toolOthers=0 toolParents=""
 	if [ -z "$toolOutcome" ] ; then
@@ -323,6 +323,34 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	if [ "$toolApplyRc" != 0 ] ; then
 		printf 'REFUSED: this handback says a file was applied, and it does not give that file its place path and its read-back. Nothing was sent. A line names the file as <place>:<path>, a registered place name, a colon and a path relative to that place, and a read-back (cmp against the staged file, or its hash). What is missing:\n%s\n' "$toolApplyFaults"
 		return 0
+	fi
+	## A ROUTINE WHOSE FRONTMATTER SAYS `handback-recheck: yes` TURNS THE HANDBACK BACK until recheck_confirmed carries the sentinel its rejection named:
+	## the rejection repeats the task and demands the check against the task and the rules, and the sentinel is known from the rejection alone.
+	local toolRecheckFile="" toolRecheckRoutine="" toolRecheckLine="" toolRecheckFence=0 toolRecheckWant="" toolRecheckSentinel=""
+	if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && AgentsSessionMarkerFileInto toolRecheckFile "$MDAT_SPAWN_SESSION_ID" handback.recheck ; then
+		type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
+		if AgentsToolsSessionRoutineFileInto toolRecheckRoutine "$MDAT_SPAWN_SESSION_ID" ; then
+			while IFS= read -r toolRecheckLine ; do
+				case "$toolRecheckLine" in
+					---) toolRecheckFence=$(( toolRecheckFence + 1 )) ; [ "$toolRecheckFence" -lt 2 ] || break ;;
+					'handback-recheck: yes') toolRecheckWant=yes ; break ;;
+				esac
+			done < "$toolRecheckRoutine"
+		fi
+	fi
+	if [ -n "$toolRecheckWant" ] ; then
+		[ ! -f "$toolRecheckFile" ] || IFS= read -r toolRecheckSentinel < "$toolRecheckFile" || :
+		if [ -z "$toolRecheckSentinel" ] || [ "$toolRecheck" != "$toolRecheckSentinel" ] ; then
+			if [ -z "$toolRecheckSentinel" ] ; then
+				toolRecheckSentinel="checked-$RANDOM$RANDOM$RANDOM"
+				mkdir -p "${toolRecheckFile%/*}" 2> /dev/null || :
+				printf '%s\n' "$toolRecheckSentinel" > "$toolRecheckFile" || :
+			fi
+			printf 'RECHECK: Nothing was sent. Your routine asks you to check your work before it is handed back.\n- Read your task again, below.\n- Check every part of your work against the task and against your rules: magic-developer/reference/code-craft.md and shell.md for code you wrote, magic-tester/reference/code-review.md for code you reviewed.\n- Fix what does not meet them.\nThen call SubagentHandback again with recheck_confirmed set to %s, which confirms that you did all of it.\n\nYour task:\n%s\n' \
+				"$toolRecheckSentinel" "${harnessCheckpointTask:-${harnessPrompt:-${toolTask:-(the task this run was started with)}}}"
+			return 0
+		fi
+		rm -f "$toolRecheckFile" 2> /dev/null || :
 	fi
 	## A handback goes where this run reports to (AgentsHarnessReportRoute), addressed as that route says. A session with no
 	## spawn record of its own has no route, and session-parent stays as the one address resolver says it.

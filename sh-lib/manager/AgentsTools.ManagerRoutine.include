@@ -34,20 +34,19 @@ type AgentsToolsRoutineRequirement > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.d
 ## for a routine with an autorun, the Dispatcher's own answer to --routine-due --read-only, asked as a console that only looks.
 ## RESOLVED IN THIS SESSION (GS/GR): the list prints what the FRONTMATTER gives, in one pass, and
 ## the heavy facts -- valid and would -- are asked for the row an operator selects, not for all 55
-## on every load. `--facts-only` is that list: no contract check, no validator, no roster, no due
-## answer. It still says `start`, `reason` and `needs` from the executors alone, so a console can
-## offer a routine that needs members named without the full list. The full list stays available
-## for the callers that need the contract, the resolver, the validator and the due answer.
+## on every load. The list is that list, `--facts-only` or not: no contract check, no validator, no roster,
+## no due answer. It still says `start`, `reason` and `needs` from the executors alone, so a console can
+## offer a routine that needs members named. One routine's verdicts come from `--manager-routine-verdict`.
 ## What the Dispatcher says of the runs of every routine: its own rows (`--routine-stats`, the one reader
-## of its store), and nothing of them held here. Both lists take the state and the last run of a routine
+## of its store), and nothing of them held here. The list takes the state and the last run of a routine
 ## from this one read, so the operation knows no row of a run itself.
 AgentsToolsManagerRoutineStats(){
 	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --routine-stats 2> /dev/null < /dev/null || :
 }
 
-## A row of either list as its reader takes it: the Dispatcher's own state and last run put in their
+## A row of the list as its reader takes it: the Dispatcher's own state and last run put in their
 ## places, and every field in the one form a row is read in -- its own whitespace as `_`, an absent
-## value as `-` -- so the fast list and the full list print the same seventeen fields, in the same
+## value as `-` -- so every row prints the same seventeen fields, in the same
 ## places, and a reader keeps its positions. stdin: the fifteen fields a row the list makes; `$1`: the
 ## rows of the runs the Dispatcher printed (--routine-stats, the one reader of its store).
 AgentsToolsManagerRoutineRowPrint(){ ## the Dispatcher's rows of the runs; stdin: the list's fifteen fields a row
@@ -70,93 +69,6 @@ AgentsToolsManagerRoutineRowPrint(){ ## the Dispatcher's rows of the runs; stdin
 			}
 			print $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, state, when, $11, $12, $13, $14, $15 ;
 		}'
-}
-
-## THE FAST LIST (R2, settled): what the FRONTMATTER gives, read once for every routine file, with
-## none of the heavy facts. The verdicts -- valid, would -- are asked for the ROW AN OPERATOR
-## SELECTS, by the full operation, and those columns are not in the tables. `start`, `reason` and
-## `needs` come from the executors alone, which is what a console needs to offer a routine that asks
-## for members; a file whose contract is broken reads startable here and is refused at the start,
-## with the spawner's own reason. Prints the same seventeen fields, in the same places, as the full
-## list -- the kind of its session, its state and when it last ran among them -- so every reader
-## keeps its positions.
-AgentsToolsManagerRoutineFactsOnly(){ ## the operation as it was called
-	local factsOp="${1:-}" factsMember factsDir factsFile factsList factsRows factsStats
-	local factsFactsDir="$MMDAPP/.local/agents/stats"
-	mkdir -p "$factsFactsDir" 2> /dev/null
-	factsList="$factsFactsDir/routine-files.fast"
-	{
-		while IFS=$'\t' read -r factsMember factsDir ; do
-			[ -n "$factsDir" ] || continue
-			for factsFile in "$factsDir"/*.routine.md ; do
-				[ -f "$factsFile" ] || continue
-				printf '%s\t%s\n' "$factsMember" "$factsFile"
-			done
-		done <<< "$( AgentsToolsTeamMemberDirectoryText )"
-	} > "$factsList"
-	factsRows="$( LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsRoutineExecutorsParse.awk" '
-		function head( file, key,   line, held, inHead ) {
-			held = "" ; inHead = 0
-			while ( ( getline line < file ) > 0 ) {
-				if ( inHead == 0 ) { if ( line == "---" ) { inHead = 1 ; } ; continue ; }
-				if ( line == "---" ) { break ; }
-				if ( index( line, key ": " ) == 1 ) { held = substr( line, length( key ) + 3 ) ; break ; }
-			}
-			close( file )
-			return held
-		}
-		function titleOf( file,   line, inFront ) {
-			inFront = 0
-			while ( ( getline line < file ) > 0 ) {
-				if ( inFront == 0 ) {
-					if ( line == "---" ) { inFront = 1 ; continue ; }
-					if ( index( line, "# " ) == 1 ) { close( file ) ; return line == "# Summary" ? "" : substr( line, 3 ) ; }
-					continue
-				}
-				if ( line == "---" ) { inFront = 2 ; continue ; }
-				if ( inFront == 2 && index( line, "# " ) == 1 ) { close( file ) ; return line == "# Summary" ? "" : substr( line, 3 ) ; }
-			}
-			close( file )
-			return ""
-		}
-		{
-			name = $2 ; sub( /^.*\//, "", name )
-			execs = head( $2, "executors" ) ; gsub( /^[ \t]+|[ \t]+$/, "", execs )
-			kind = head( $2, "requires-session-kind" ) ; gsub( /^[ \t]+|[ \t]+$/, "", kind )
-			if ( kind == "coworking" ) { session = "coworking" ; } else { session = "" ; }
-			auto = head( $2, "runs-at" )
-			after = head( $2, "runs-after" )
-			if ( auto == "" || auto == "none" ) { autoField = "no" ; } else { autoField = "yes" ; }
-			## The start and what it needs, from the executors alone: the session spawner remains the
-			## decider at the start itself, so a file whose contract is broken reads startable here
-			## and is refused there with its own reason. The full list, which asks the contract, the
-			## resolver and the roster, is what a row an operator selects can ask for.
-			start = "startable" ; reason = "" ; needs = "-"
-			entryCount = routineExecutorsEntries( execs, entry )
-			entryList = routineExecutorsMemberList( execs )
-			if ( execs == "" ) {
-				start = "broken" ; reason = "its executors is not in a frontmatter block"
-			} else if ( entryList == "magic-team" || entryList == "*" || entryList == "all-present-members" ) {
-				start = "not-startable" ; needs = "members"
-				reason = "its executors, " entryList ", is any member: the session spawner starts it only with members named"
-			} else {
-				## A <type>-? entry asks which member; so does a list that holds one. A <type>-* is startable: the spawner partitions it.
-				for ( entryAt = 1 ; entryAt <= entryCount ; entryAt++ ) {
-					split( entry[entryAt], entryParts, "\034" )
-					if ( entryParts[1] ~ /^[A-Za-z0-9_.-]+-[?]$/ ) {
-						start = "not-startable" ; needs = "members"
-						reason = "its executors asks which member: the session spawner starts it only with that member named"
-						break
-					}
-				}
-			}
-			printf "routine\t%s\t%s\t%s\t%s\t%s\t\t%s\t%s\t%s\t%s\t%s\t%s\t-\t-\n", name, $1, start, execs, session, titleOf( $2 ), reason, needs, autoField, auto, after
-		}' "$factsList" )"
-	## The state and the last run are the Dispatcher's own rows of the runs, joined to the routine by its
-	## file name as the full list joins them: one read of its store, and nothing computed here.
-	factsStats="$( AgentsToolsManagerRoutineStats )"
-	printf '%s' "$factsRows" | AgentsToolsManagerRoutineRowPrint "$factsStats"
-	return 0
 }
 
 ## The line that stands between a routine's own text and the verdicts that follow it, so the
@@ -225,8 +137,8 @@ AgentsToolsManagerRoutineRows(){ ## the operation as it was called
 				rowsExecutors="${rowsContract%%$'\n'*}"
 				rowsExecutors="${rowsExecutors#executors: }"
 				! AgentsToolsSpawnRoutineIsCoworking "$rowsFile" || rowsSession="coworking"
-				type AgentsToolsRoutineExecutorsMemberList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
-				rowsExecutorSet="$( AgentsToolsRoutineExecutorsMemberList "$rowsExecutors" )"
+				type AgentsToolsRoutineExecutorsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
+				rowsExecutorSet="$( AgentsToolsRoutineExecutorsParse member-list "$rowsExecutors" )"
 				## Selected by its own file name and no member, as a console start does: the spawner's
 				## own resolver decides, so a file whose name is part of another routine file's name
 				## reads not-startable with the spawner's refusal, and the longer name reads startable.
@@ -336,9 +248,10 @@ case "$1" in
 	;;
 
 	--manager-routine-list)
-		local listOp="$1" listFast=""
+		local listOp="$1"
 		shift
-		if [ $# -gt 0 ] && [ "$1" = "--facts-only" ] ; then listFast="yes" ; shift ; fi
+		## `--facts-only` names what the list is, so it is taken and changes nothing.
+		[ "${1:-}" != "--facts-only" ] || shift
 		if [ $# -gt 0 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $listOp: syntax is no argument, got: $1" >&2
 			set +e ; return 1
@@ -346,7 +259,7 @@ case "$1" in
 		## THE LIST IS AN INDEX, NOT A SCAN: one builder reads every routine file once and writes the rows beside the workspace, and the list reads
 		## that file alone. A routine file changed since the index rebuilds it - a find over the members' own dirs costs milliseconds, where reading
 		## the frontmatter of every routine costs half a minute on this estate. The index is written aside and put in place by a rename.
-		local indexDir="$MMDAPP/.local/agents/stats" indexFile indexStale indexMember indexMemberDir
+		local indexDir="$MMDAPP/.local/agents/stats" indexFile indexStale indexMember indexMemberDir indexTemp
 		indexFile="$indexDir/routines.definitions"
 		mkdir -p "$indexDir" 2> /dev/null
 		indexStale=""
@@ -359,13 +272,15 @@ case "$1" in
 			fi
 		fi
 		if [ -n "$indexStale" ] ; then
-			if AgentsToolsManagerRoutineRows "$listOp" > "$indexFile.part.$$" 2> /dev/null ; then
-				mv -f "$indexFile.part.$$" "$indexFile"
+			## The builder's own notes reach the caller: an empty index is the answer that no member's folder holds a routine.
+			indexTemp="$( mktemp "$indexFile.XXXXXX" )" || { set +e ; return 1 ; }
+			if AgentsToolsManagerRoutineRows "$listOp" > "$indexTemp" ; then
+				mv -f "$indexTemp" "$indexFile"
 			else
-				rm -f "$indexFile.part.$$"
+				rm -f "$indexTemp"
+				[ -f "$indexFile" ] || { set +e ; return 1 ; }
 			fi
 		fi
-		[ -s "$indexFile" ] || { set +e ; return 1 ; }
 		cat "$indexFile"
 		return 0
 	;;

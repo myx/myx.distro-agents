@@ -12,6 +12,9 @@
 ##  3. Control: a lock whose holder process is gone is given back, as it is today, whatever its run folder holds.
 ##  4. The same two directions on numbered lanes: lane 2, whose live holder's work is finished, is given back and taken,
 ##     while lane 3, whose live holder is one receipt short, keeps its lane, and lane 1 stays the unfinished holder's.
+##  5. A run whose list is one `## lane: alone` check then one plain check holds every lane while the alone check runs and
+##     exactly one while the plain check runs, and a second run queued behind it runs on a freed lane before the first ends.
+##  6. Control: a run of a plain check alone holds one lane of the three, never more.
 ## THE FIXTURE'S HOLDER. A lane is judged alive by its holder's process, as AgentsRunRunnerAlive reads it: a process whose
 ## command line names AgentsRunTests.sh. A holder here is a bash process running a file of that name which sleeps, which is
 ## the shape the live fault had: an idle runner, its only check long ended, still holding the lane. A dead holder is a pid
@@ -97,8 +100,28 @@ printf 'LANE %s lock-pid=%s lock-session=%s lane2-pid=%s lane2-session=%s lane3-
 printf 'END %s\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
 echo "RIG_TINY: OK"
 RIGTINY
+	## The two checks of section 5 and 6: each says in the shared log when it begins, how many lanes the machine holds then, and
+	## ends once its let file is there. Named apart from RigTiny, so the selector of the other sections never reaches them.
+	cat > "$packageTests/RigLaneAlone.test.sh" <<'RIGALONE'
+#!/usr/bin/env bash
+## lane: alone
+printf 'BEGIN %s.alone\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
+printf 'LANES %s.alone %s\n' "$RIG_SUITE" "$(( $( LC_ALL=C grep -c '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null || : ) + $( ls "$HOME/.agents/magic-team/suite-lanes" 2> /dev/null | LC_ALL=C grep -c '^lane\.' || : ) ))" >> "$RIG_SHARED/log"
+while [ ! -e "$RIG_SHARED/let.$RIG_SUITE.alone" ] ; do sleep 0.2 ; done
+printf 'END %s.alone\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
+echo "RIG_ALONE: OK"
+RIGALONE
+	cat > "$packageTests/RigLanePlain.test.sh" <<'RIGPLAIN'
+#!/usr/bin/env bash
+printf 'BEGIN %s.plain\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
+printf 'LANES %s.plain %s\n' "$RIG_SUITE" "$(( $( LC_ALL=C grep -c '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null || : ) + $( ls "$HOME/.agents/magic-team/suite-lanes" 2> /dev/null | LC_ALL=C grep -c '^lane\.' || : ) ))" >> "$RIG_SHARED/log"
+while [ ! -e "$RIG_SHARED/let.$RIG_SUITE.plain" ] ; do sleep 0.2 ; done
+printf 'END %s.plain\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
+echo "RIG_PLAIN: OK"
+RIGPLAIN
 }
 rigPackage a
+rigPackage b
 
 rigRun(){ ## session, runner args... -- that session's runner, started in the background from its own copy with --wait, so
 ## a run never given its lane is refused at its own bound; its output in <session>.out
@@ -182,7 +205,7 @@ rigField(){ ## word prefix, that line -- the value of the space separated word t
 	printf '%s\n' "$2" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sed -n "s/^$1//p" | LC_ALL=C sed -n 1p
 }
 rigPassesOf(){ ## session -- how many checks of its run passed, by its own output
-	LC_ALL=C grep -c '^PASS  RigTiny' "$rigTmp/$1.out" 2> /dev/null || :
+	LC_ALL=C grep -c '^PASS  Rig' "$rigTmp/$1.out" 2> /dev/null || :
 }
 rigBegins(){ ## -- how many of its checks have begun in all, by the shared log
 	LC_ALL=C grep -c -x 'BEGIN a' "$rigTmp/log" 2> /dev/null || :
@@ -201,6 +224,17 @@ rigLaneField(){ ## lane number, word prefix -- that numbered lane's record's val
 }
 rigFolderShape(){ ## folder -- how many lines its tests.list has, then how many receipts it holds
 	printf '%s %s\n' "$( LC_ALL=C grep -c . "$1/tests.list" 2> /dev/null || : )" "$( ls "$1" 2> /dev/null | LC_ALL=C grep -c '\.receipt$' || : )"
+}
+rigUntil(){ ## line -- rc 0 once the shared log holds that whole line, 1 after a bound of five minutes
+	local untilLeft=1500
+	while [ "$untilLeft" -gt 0 ] ; do
+		! LC_ALL=C grep -q -x -F -- "$1" "$rigTmp/log" 2> /dev/null || return 0
+		sleep 0.2 ; untilLeft=$(( untilLeft - 1 ))
+	done
+	return 1
+}
+rigLogged(){ ## line -- how many lines of the shared log are that whole line
+	LC_ALL=C grep -c -x -F -- "$1" "$rigTmp/log" 2> /dev/null || :
 }
 
 echo "-- 1. lane 1, its holder alive and its work finished: the lane comes back, and the holder is named --"
@@ -249,6 +283,28 @@ rigAssert "while its check ran, lane 2 was the run's own: another runner than th
 rigAssert "lane 3's holder, one receipt short, kept its lane" "$( rigLaneField 3 'session=' ) $( rigLaneField 3 'pid=' )" "rig-unfinished-3 $rigHolderLane3"
 rigAssert "and lane 1's, also one short, kept its own" "$( rigLockSession ) $( rigLockHolder )" "rig-unfinished-1 $rigHolderLane1"
 rigAssert "it names the holder it freed, in one line" "$( rigFreed rig-finished-2 "$rigHolderLane2" )" 1
+
+echo "-- 5. an alone check then a plain one: every lane while the alone check runs, one while the plain one runs --"
+rigFresh 3
+rigRun a --wait -w 1 -t 60 RigLaneAlone RigLanePlain ; rigPidA=$rigLast
+rigUntil 'BEGIN a.alone' || rigRefuse "the alone check of the run never began, so its lanes below would be nobody's"
+rigUntil 'LANES a.alone 3' || rigRefuse "the alone check did not find all three lanes held for it"
+rigAssert "while the alone check runs, the run holds every lane of the machine" "$( rigLogged 'LANES a.alone 3' )" 1
+: > "$rigTmp/let.a.alone"
+rigUntil 'BEGIN a.plain' || rigRefuse "the plain check never began once the alone check had ended"
+rigAssert "while the plain check runs, the run holds exactly one lane" "$( rigLogged 'LANES a.plain 1' )" 1
+rigAssert "and that one lane is lane 1, the run's own, with no numbered lane left" "$( rigLockHolder ) $( ls "$rigLanes" 2> /dev/null | LC_ALL=C grep -c '^lane\.' || : )" "$rigPidA 0"
+rigRun b --wait -w 1 -t 60 RigTiny ; rigPidB=$rigLast ; rigEnd "$rigPidB" ; rigRcB=$rigRc
+rigAssert "a second run queued behind it ran on a freed lane, its check passed, while the first run's plain check was still running" "$rigRcB $( rigPassesOf b ) $( rigLogged 'END a.plain' )" "0 1 0"
+: > "$rigTmp/let.a.plain"
+rigEnd "$rigPidA"
+rigAssert "the first run passed both its checks, and every lane is given back" "$rigRc $( rigPassesOf a ) $( ls "$rigLanes" 2> /dev/null | LC_ALL=C grep -c '^lane\.' || : ) $( [ -d "$rigLock" ] && printf held || printf free )" "0 2 0 free"
+
+echo "-- 6. control: a run of a plain check alone holds one lane of three, never more --"
+rigFresh 3
+: > "$rigTmp/let.a.plain"
+rigRun a --wait -w 1 -t 60 RigLanePlain ; rigEnd "$rigLast"
+rigAssert "a plain run holds one lane while its check runs, and passes" "$rigRc $( rigPassesOf a ) $( rigLogged 'LANES a.plain 1' )" "0 1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ RUN TESTS LANE RELEASE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

@@ -16,29 +16,8 @@
 ##
 
 ## The rule's own file: the answer to one question about one value.
+## Modes: `entries` one `<member><TAB><parameters>` a line, both trimmed; `member-list` the entries' members on one line;
+## `members` every name outside a parenthetical on one line; `params` what the entry for the member carries, as written.
 AgentsToolsRoutineExecutorsParse(){ ## the mode (entries|member-list|members|params), the value, the member
 	EXECUTORS_VALUE="$2" EXECUTORS_MEMBER="${3:-}" LC_ALL=C awk -v mode="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsRoutineExecutorsParse.awk" < /dev/null
-}
-
-## The entries of one executors value, one a line as `<member><TAB><parameters>`, both trimmed, an entry
-## naming neither left out: the form a reader takes that judges each entry on its own.
-AgentsToolsRoutineExecutorsEntries(){ ## executors value
-	AgentsToolsRoutineExecutorsParse entries "${1:-}"
-}
-
-## The members one executors value names, its parameters stripped, on one line space-separated, one an entry: the
-## form a reader that tests one entry against the set takes.
-AgentsToolsRoutineExecutorsMemberList(){ ## executors value
-	AgentsToolsRoutineExecutorsParse member-list "${1:-}"
-}
-
-## The names one executors value names, its parameters stripped, on one line space-separated, one a name wherever
-## a comma or a whitespace run stands outside a parenthetical: the form a reader that tests one name takes.
-AgentsToolsRoutineExecutorsMembers(){ ## executors value
-	AgentsToolsRoutineExecutorsParse members "${1:-}"
-}
-
-## The parameters the entry for a member carries, as written, and nothing where the entry carries none.
-AgentsToolsRoutineExecutorsParams(){ ## executors value, member
-	AgentsToolsRoutineExecutorsParse params "${1:-}" "${2:-}"
 }

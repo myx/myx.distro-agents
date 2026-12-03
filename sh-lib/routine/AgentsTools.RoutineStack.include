@@ -167,7 +167,7 @@ AgentsToolsRoutineStackFrameClosed(){ ## session id, the item whose accept close
 	' )" || return 1
 	closedLive="$( printf '%s\n' "$closedNew" | LC_ALL=C awk '/:(current|open)$/ { n++ ; } END { print n + 0 ; }' )"
 	if [ "$closedLive" != 0 ] ; then
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+		type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 		AgentsToolsLocalLockTake "routine-stack-$closedSession" 30 "the routine stack of $closedSession" || return 1
 		closedLock="$agentsLocalLockPath"
 		type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
@@ -345,7 +345,7 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 	}
 	moveTopName="${moveNew##*$'\n'}" ; moveTopName="${moveTopName%:*}"
 	moveLine="routine-stack-${moveVerb%%-to}: $moveTopName at: $( date '+%Y-%m-%d %H:%M %z' ) by: $moveBy reason: ${moveReason:--}"
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 	AgentsToolsLocalLockTake "routine-stack-$moveSession" 30 "the routine stack of $moveSession" || {
 		echo "$MDSC_CMD: ⛔ ERROR: --routine-stack $moveVerb: another move of session $moveSession holds its stack. Nothing was done." >&2
 		return 1

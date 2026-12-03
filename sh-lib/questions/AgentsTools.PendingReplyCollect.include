@@ -20,7 +20,7 @@ AgentsToolsPendingReplyCollectFields(){ ## record file
 ## the record's own lock, like every close.
 AgentsToolsPendingReplyMarkEnded(){ ## pending id, record file
 	local markLock markOps markBody
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 	AgentsToolsLocalLockTake "pending-reply-$1" 30 || return 1
 	markLock="$agentsLocalLockPath"
 	## Its own file, by mktemp: $$ is one for every subshell of one shell, and $RANDOM beside it is no promise.

@@ -30,6 +30,13 @@ A `CONVENTION`/`INTENT`/`TASK` body states the rule or task, timelessly. Facts, 
 
 A rule takes the most general form that still covers its intent. A test or instruction takes the most exact form that still allows the intended flexibility. A cap, limit or closed list enters only when he asked for it.
 
+A rule is a default that serves a goal, and its purpose wins over its wording.
+
+- A rule states what it is for, so its reader can tell when its wording stops serving it.
+- A rule that forbids weighing, interpreting or deciding is rewritten as a default with its purpose. A `never`, an `owner-guaranteed` rule, a permission and a consent rule stay absolute.
+- A sentence that tells a member to stop also says what the member does with the rest of its work.
+- A sentence that tells a member to ask also says when asking is wrong.
+
 ## A rule that was violated is a proven gap
 
-A broken rule is insufficient as written. Find the sentence that made the wrong move compliant: what it does not say, where it sits, which rule it loses to. Reshape or cut that sentence, or fix what makes it hold. Add a rule only where no sentence can be reshaped.
+A broken rule is insufficient as written. Find the sentence that made the wrong move compliant: what it does not say, where it sits, which rule it loses to. Reshape or cut that sentence, or fix what makes it hold. Add a rule only where no sentence can be reshaped. A member that follows every rule and still blocks, asks an empty question or does harm shows the same gap.

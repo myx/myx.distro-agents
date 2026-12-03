@@ -3,7 +3,7 @@ type: routine
 executors: magic-team
 maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 requires-session-kind: coworking
-input-scan-def: none
+input-scan-def: member-work-session --inbox-kinds note
 review-by: inherit
 deliverables: the findings shown by evidence, kept apart from what is inferred or assumed
 deliverables: a decision someone can act on, and the next step it leads to
@@ -63,7 +63,7 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **process-own-inbox**: run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), collecting earlier notes on the same question.
+1. **weigh-own-notes**: your scan carries your own notes; weigh those that bear on this work before you start, and leave the rest.
 2. **state-the-question**: state what is to be found out, before looking. Write it in the investigation's own document, its `investigation-*` item (`board-item.investigation`). Its sections are Question, Goal, Current, Next, Settled, Open and Log. Steps:
    - the question, the thing it is about, and what the answer is for.
    - the scope: what the investigation may touch, and what it must not touch.

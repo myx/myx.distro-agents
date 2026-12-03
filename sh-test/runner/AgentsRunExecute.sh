@@ -485,16 +485,16 @@ AgentsRunLaneTake(){ ## lane number -- takes that lane whole or not at all; rc 1
 	runLaneMine="$runLaneMine $1"
 	return 0
 }
-## A test that measures its own timing says `## lane: alone` in its header: it takes every lane, so nothing of any
-## other run is busy beside it. Read from the header alone, never from the body.
-AgentsRunAloneWanted(){ ## test name... -- rc 0 where one of them asks for the machine to itself
+## A test that measures its own timing says `## lane: alone` in its header: its run takes every lane while it runs, so nothing of any
+## other run is busy beside it, and keeps one lane once the alone tests have ended. Read from the header alone, never from the body.
+AgentsRunAloneWanted(){ ## test name... -- the tests asking for the machine to itself, each after a space; nothing where none does
 	local aloneTest alonePath
 	for aloneTest in "$@" ; do
 		alonePath="$( AgentsRunTestPath "$aloneTest" )"
 		[ -f "$alonePath" ] || continue
-		LC_ALL=C sed -n '1,40s/^## lane: alone[[:space:]]*$/alone/p' "$alonePath" 2>/dev/null | LC_ALL=C grep -q alone && return 0
+		! LC_ALL=C sed -n '1,40s/^## lane: alone[[:space:]]*$/alone/p' "$alonePath" 2>/dev/null | LC_ALL=C grep -q alone || printf ' %s' "$aloneTest"
 	done
-	return 1
+	return 0
 }
 ## A LANE IS ITS RUN'S OWN: runs of one session are several runs, so a run ticket holds a lane only by its own pid. A check's ticket, whose
 ## run holds the lane, and a ticket that names no process, as a runner copy from before the lanes writes it, go by their session.
@@ -620,8 +620,7 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 			echo "⛔ ERROR: AgentsRunTests.sh: cannot stand in the machine's line of test runs: $runQueueDir" >&2 ; exit 1
 		}
 	fi
-	runLaneAlone=""
-	AgentsRunAloneWanted "$@" && runLaneAlone=1
+	runLaneAlone="$( AgentsRunAloneWanted "$@" )"
 	read -r runLaneCountNow runLaneWhy <<< "$( AgentsRunLaneCount )"
 	while : ; do
 		turnWhom="" ; turnAhead=0 ; turnHeldWhom=""
@@ -1071,6 +1070,8 @@ AgentsRunWorker(){ ## worker number -- one task line of the driver: the tests of
 	local workerName workerTimeout workerRan="" workerNarrow
 	while read -r workerName workerTimeout ; do
 		[ -n "$workerName" ] || continue
+		## while the run holds every lane for its alone checks, only those are handed out: the driver clears runLaneAlone before the rest
+		[ -z "$runLaneAlone" ] || case "$runLaneAlone " in *" $workerName "*) ;; *) continue ;; esac
 		## before a check is handed out: a worker that has run one since its last stop may give the run's lanes up, and every worker stops while one does
 		if [ -n "$workerRan" ] || [ -f "$runQueueDir/$runTicket.yield" ] ; then
 			! AgentsRunYieldPoint || workerRan=""
@@ -1189,7 +1190,22 @@ case "$runTimeout" in ''|*[!0123456789]*) ;; *) [ "$(( 10#$runTimeout ))" = 0 ] 
 ## THE STATE THE RUN STARTS ON, walked once for the whole run (the pass record, above). A walk a test would pay the whole
 ## store on every test, and the suite is 935 tests on one machine.
 AgentsRunPassKey $( cut -d' ' -f1 "$runList" ) > "$runDir/pass-keys.start" 2> /dev/null || :
-Parallel --workers "$runWorkerCount" AgentsRunWorker <<< "$runWorkerList" | tee "$runDir/progress.txt" &
+## THE ALONE CHECKS RUN FIRST, ON EVERY LANE, AND THE REST ON ONE: the driver keeps its first lane and gives the others back before the second round forks its workers.
+{
+	if [ -n "$runLaneAlone" ] ; then
+		( Parallel --workers "$runWorkerCount" AgentsRunWorker <<< "$runWorkerList" )
+		runLaneMine=""
+		for runLane in 1 "$runLaneDir"/lane.* ; do
+			runLane="${runLane##*/lane.}"
+			case "$runLane" in ''|*[!0123456789]*) continue ;; esac
+			[ "$( AgentsRunLaneHolder "$runLane" )" = "$$" ] || continue
+			if [ -z "$runLaneMine" ] ; then runLaneMine=" $runLane" ; else AgentsRunLaneGive "$runLane" ; fi
+		done
+		runLaneAlone=""
+		echo "# AgentsRunTests.sh: its alone check(s) ended, so it gave every other lane back and runs its other checks on the lane it holds:${runLaneMine:- none}" >&2
+	fi
+	Parallel --workers "$runWorkerCount" AgentsRunWorker <<< "$runWorkerList"
+} | tee "$runDir/progress.txt" &
 runDriverPid=$!
 ## NOTHING WATCHES THE WATCH: a watch that is gone leaves nothing to end a run that goes on. So this shell ends the run
 ## the moment its watch is no longer one of its jobs, and the note names that ending. Judged here, never from a subshell:

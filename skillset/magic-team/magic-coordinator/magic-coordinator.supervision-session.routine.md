@@ -1,5 +1,6 @@
 ---
 type: routine
+security-tier: system
 executors: magic-coordinator
 maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 invitees: human-owner
@@ -284,7 +285,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 
 ## Harness tools
 
-- `CheckList` — your work queue. Pass the whole list every call, each item with `content`, `status` and `activeForm`, and one item `in_progress`. An open item may carry `due`. A call with no `todos` reads the list. `append` with `member` adds pending items to the list of a member in a session you started.
+- `CheckList` — your work queue. Change one item with `item` and `status`, keeping one item `in_progress`; write the whole list (`todos`, each item with `content`, `status` and `activeForm`) only to start it. An open item may carry `due`. A call with no `todos` reads the list. `append` with `member` adds pending items to the list of a member in a session you started.
 - `Wait` — waits on the session thread, and on any `sources` you add. `RECEIVED` brings the new content. `TIMEOUT` is a normal result: call `Wait` with `mode=continue`. `DISMISSED` ends the run.
 - `SendMessage` — posts one message. Pass `message`, `to` and `address_to`. A sentence over 25 words or a semicolon returns a CORRECTION: shorten it and send again. The result gives the ts to `Wait` on. A change line goes to `human-owner`.
 

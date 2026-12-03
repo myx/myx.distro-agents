@@ -47,15 +47,13 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 		[ ! -f "$owedIdFile" ] || { read -r owedIdAt owedId < "$owedIdFile" ; } 2> /dev/null || owedId=""
 		case "$owedId" in U[A-Z0-9]*) owedSkip="$owedSkip $owedId" ;; esac
 	done
-	type AgentsSlackIdentityRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" 2> /dev/null || :
-	if type AgentsSlackIdentityRows > /dev/null 2>&1 ; then
-		while IFS='=' read -r owedRowMember owedRowId owedRowRest ; do
-			case "$owedRowMember" in
-				human-owner) owedOwner="$owedRowId" ;;
-				"$1") case "$owedRowId" in U[A-Z0-9]*) owedSkip="$owedSkip $owedRowId" ;; esac ;;
-			esac
-		done < <( AgentsSlackIdentityRows 2> /dev/null )
-	fi
+	type AgentsSlackIdentityRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || { cat > /dev/null ; return 1 ; }
+	while IFS='=' read -r owedRowMember owedRowId owedRowRest ; do
+		case "$owedRowMember" in
+			human-owner) owedOwner="$owedRowId" ;;
+			"$1") case "$owedRowId" in U[A-Z0-9]*) owedSkip="$owedSkip $owedRowId" ;; esac ;;
+		esac
+	done < <( AgentsSlackIdentityRows 2> /dev/null )
 	## The awk exits 3 when it dropped a stored row: its output is then the whole store, kept rows first, and the store is rewritten.
 	owedNew="$( LC_ALL=C awk -v now="$owedNow" -v known="$owedFile" -v skip="$owedSkip" -v owner="$owedOwner" -v member="$1" '
 		function stamp( key,   at ) { at = key ; sub( /.*:/, "", at ) ; return at ; }
@@ -113,12 +111,10 @@ AgentsToolsOwedRepliesPrint(){ ## member, now (epoch), conversations
 	case "$owedNow" in ''|*[!0123456789]*) owedNow="$( date +%s )" ;; esac
 	case "$owedAfter" in ''|*[!0123456789]*) owedAfter=1800 ;; esac
 	case "$owedMax" in ''|*[!0123456789]*) owedMax=12 ;; *[!0]*) ;; *) owedMax=12 ;; esac
-	type AgentsSlackIdentityRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" 2> /dev/null || :
-	if type AgentsSlackIdentityRows > /dev/null 2>&1 ; then
-		while IFS='=' read -r owedRowMember owedRowId owedRowRest ; do
-			[ "$owedRowMember" != human-owner ] || owedOwner="$owedRowId"
-		done < <( AgentsSlackIdentityRows 2> /dev/null )
-	fi
+	type AgentsSlackIdentityRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || return 1
+	while IFS='=' read -r owedRowMember owedRowId owedRowRest ; do
+		[ "$owedRowMember" != human-owner ] || owedOwner="$owedRowId"
+	done < <( AgentsSlackIdentityRows 2> /dev/null )
 	[ -n "${3:-}" ] || { echo "⛔ ERROR: AgentsToolsOwedRepliesPrint: no conversation named, so no owed block is printed: name the conversations the caller reads, or * for any" >&2 ; return 1 ; }
 	LC_ALL=C awk -F'\t' -v now="$owedNow" -v after="$owedAfter" -v maxRows="$owedMax" -v owner="$owedOwner" -v convs=" ${3} " '
 		function readHere( address,   conv ) {

@@ -229,12 +229,15 @@ rigWrites(){
 rigKilled=""
 rigCall(){ ## guard seconds, tool, argument object, optional settle
 	local callPid callLeft callStartLeft=120 callReads callWrites callNow
+	## A native root session (rigNative) carries no spawn identity: its session is the client's CLAUDE_CODE_SESSION_ID, and its member is served only while rigNativeMember names one.
+	local callIdentity=( MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SPAWN_AGENT="$rigMember" )
+	[ -z "${rigNative:-}" ] || callIdentity=( CLAUDE_CODE_SESSION_ID="$rigSession" ${rigNativeMember:+MDAT_TEAM_MEMBER="$rigNativeMember"} )
 	rigKilled="no"
 	callReads="$( rigCalls conversations.replies )"
 	callWrites="$( rigWrites )"
 	set -m
-	( cd "$rigWs" && printf '%s' "$3" | env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SESSION_THREAD \
-		MDAT_DATA_ROOT="$rigScenarioDir/data" MDAT_SPAWN_SESSION_ID="$rigSession" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigWs" MDAT_SPAWN_AGENT="$rigMember" MDAT_HARNESS_WAIT_TIMEOUT=1 MDAT_WAIT_REMIND=off \
+	( cd "$rigWs" && printf '%s' "$3" | env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID -u MDAT_TEAM_MEMBER \
+		MDAT_DATA_ROOT="$rigScenarioDir/data" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigWs" "${callIdentity[@]}" MDAT_HARNESS_WAIT_TIMEOUT=1 MDAT_WAIT_REMIND=off \
 		bash "$rigHarness" --intern-tool "$2" --access-read-root "$rigWs" --access-write-root "$rigWs/IN" ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" &
 	callPid=$!
 	set +m
@@ -625,6 +628,19 @@ rigAssert "the declaration takes entries, a list, and holds no apostrophe" \
 
 rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
+
+echo "-- a native root session asks for its set as the member its own CheckList names --"
+## No spawn identity: the harness and every check it calls must name the session by the one rule, the sole member whose CheckList its store keeps.
+rigStart native-set
+rigNative=yes rigNativeMember="$rigMember"
+rigCall 60 CheckList '{"todos":[{"content":"rig native work","status":"in_progress","activeForm":"rig native working"}]}'
+rigNativeMember=""
+rigNativeFirst="$( rigRefused "$rigOut/reports/native.txt" )"
+[ -n "$rigNativeFirst" ] || rigRefuse "the native session produced no refusal to ask permission for; the Write returned: $( head -c 600 "$rigScenarioDir/refused.out" ) $( head -c 600 "$rigScenarioDir/err" )"
+rigAskSet "$rigNativeFirst" '["Read,Write:@rig-out:reports/**"]' 20
+rigAssert "control: the native session holds one CheckList, the member's" "$( ls "$rigWs/.local/agents/sessions/$rigSession/" 2> /dev/null | LC_ALL=C grep -c '\.checklist\.md$' )" "1"
+rigAssert "the set is asked as that member, and not refused for the identity of the session" "$( rigLines "$rigScenarioDir/out" "this session acts as" ):$( rigLines "$rigScenarioDir/out" "is recorded for session" ):$( rigRecordField owner )" "0:0:$rigMember"
+rigNative=""
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION SET ASK CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

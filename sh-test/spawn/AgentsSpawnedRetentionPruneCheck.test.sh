@@ -84,6 +84,12 @@ rigPrune(){ ## days, rows
 rigHere2(){ ## folder
 	[ -e "$rigStore/.local/agents/spawned/$1" ] && printf here || printf gone
 }
+## What a folder's marker reads: `absent`, `held` or `missing`, from the reader the prune itself calls.
+rigHoldWord(){ ## folder
+	( cd "$rigTmp" && MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" \
+		bash -c '. "$1" ; AgentsToolsUndoHoldState "$2/undo.hold"' rig \
+			"$rigHere/undo/AgentsTools.UndoHold.include" "$rigStore/.local/agents/spawned/$1" 2> /dev/null )
+}
 
 ## The store: seven folders, each a record of its own.
 rigRecord settled-old spawn-succeeded ; rigAged settled-old 202001010000
@@ -93,14 +99,34 @@ rigRecord mixed-rows spawn-succeeded ; rigAged mixed-rows 202001010000
 rigRecord unnamed-old spawn-succeeded ; rigAged unnamed-old 202001010000
 rigRecord written-inside spawn-succeeded ; rigAged written-inside 202001010000
 rigRecord undo-held spawn-succeeded ; rigAged undo-held 202001010000
+rigRecord undo-settled spawn-succeeded ; rigAged undo-settled 202001010000
 rigRecord open-item spawn-succeeded ; rigAged open-item 202001010000
 rigRecord closed-item spawn-succeeded ; rigAged closed-item 202001010000
 ## The last write of one is now, though everything in it says 2020.
 printf 'work still being written\n' > "$rigStore/.local/agents/spawned/written-inside/output/late.txt"
-## A promise of undo holds one, naming a record whose state is open.
-mkdir -p "$rigStore/.local/agents/sessions/undo-session/undo/undo-record"
-printf -- '---\nstate: open\n---\n' > "$rigStore/.local/agents/sessions/undo-session/undo/undo-record/record"
+## A record is written as AgentsTools.OpUndoRecord.include writes it: `<key>: <value>` lines and no fence.
+## The reader stops at the first line equal to `---`, so a fenced record reads as no state at all.
+rigUndoRecord(){ ## record id, state
+	mkdir -p "$rigStore/.local/agents/sessions/undo-session/undo/$1" || rigRefuse "a record of the probe store could not be made"
+	{
+		printf 'record-id: %s\n' "$1"
+		printf 'session-id: undo-session\n'
+		printf 'actor: none\n'
+		printf 'kind: prune\n'
+		printf 'state: %s\n' "$2"
+		printf 'at: 2026-11-27T04:00:00Z\n'
+		printf 'target: a run folder\n'
+	} > "$rigStore/.local/agents/sessions/undo-session/undo/$1/record"
+}
+## A promise of undo holds one, naming a record whose state is open, and names none where its record settled.
+rigUndoRecord undo-record open
 printf 'undo-session/undo-record\n' > "$rigStore/.local/agents/spawned/undo-held/undo.hold"
+rigUndoRecord settled-record settled
+printf 'undo-session/settled-record\n' > "$rigStore/.local/agents/spawned/undo-settled/undo.hold"
+## Written to hold their markers after they were aged, so they are aged once more: a marker written now makes
+## any folder fresh, and a folder kept for being fresh says nothing about the record its marker names.
+rigAged undo-held 202001010000
+rigAged undo-settled 202001010000
 ## Two runs name a board item: one that stands open, and one that closed.
 rigRecord open-item spawn-succeeded "task-20260101T0000Z-open.md"
 rigItem running task-20260101T0000Z-open.md
@@ -138,6 +164,8 @@ echo "-- 4. the last write is the newest one at or beneath the folder --"
 rigAssert "a folder written inside, its own time set back, stays" "$( rigHere2 written-inside )" "here"
 
 echo "-- 5. a promise of undo, and an open item the run names, keep the folder --"
+rigAssert "the marker of an open record reads held" "$( rigHoldWord undo-held )" "held"
+rigAssert "the marker of a settled record reads missing" "$( rigHoldWord undo-settled )" "missing"
 rigAssert "the folder an undo hold protects stays" "$( rigHere2 undo-held )" "here"
 rigAssert "the folder of a run naming an open board item stays" "$( rigHere2 open-item )" "here"
 rigAssert "the folder of a run naming a closed board item goes" "$( rigHere2 closed-item )" "gone"

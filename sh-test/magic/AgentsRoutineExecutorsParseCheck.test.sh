@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on the ONE parse of a routine's `executors:` value (P1 of the routine-override pieces): the
 ## parenthetical is taken whole before any split, so a comma or a space inside it never reaches a member test.
-## Read over the four mechanisms that read that line: the parse (AgentsToolsRoutineExecutorsEntries,
-## AgentsToolsRoutineExecutorsMemberList, AgentsToolsRoutineExecutorsParams), the routine validator, the executors
+## Read over the four mechanisms that read that line: the parse (AgentsToolsRoutineExecutorsParse, by its
+## modes entries, member-list and params), the routine validator, the executors
 ## roster a start resolves by, and the partition reader of --spawn-session. Held:
 ##   1. the parse answers one member and the whole parenthetical, for a four-parameter parenthetical
 ##   2. the validator accepts that declaration, and no row names a fragment of it
@@ -50,12 +50,12 @@ rigShell(){ ## script, its arguments...
 ## The parse's entries, one `<member>|<parameters>` a segment.
 rigEntries(){ ## executors value
 	rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
-		AgentsToolsRoutineExecutorsEntries "$1" | LC_ALL=C tr "\t" "|" | LC_ALL=C tr "\n" "/"' "$1"
+		AgentsToolsRoutineExecutorsParse entries "$1" | LC_ALL=C tr "\t" "|" | LC_ALL=C tr "\n" "/"' "$1"
 }
 ## The parse's members, one a name, sorted.
 rigParseSet(){ ## executors value
 	rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
-		AgentsToolsRoutineExecutorsMembers "$1" | LC_ALL=C tr " " "\n" | LC_ALL=C sort' "$1"
+		AgentsToolsRoutineExecutorsParse members "$1" | LC_ALL=C tr " " "\n" | LC_ALL=C sort' "$1"
 }
 ## The two readings the tree made before the parse, for the regression table.
 rigOldValidatorSet(){ ## executors value
@@ -87,7 +87,7 @@ rigFunctionProbe(){ ## file, function name, the split's own text
 		index( $0, fn "(){" ) == 1 { inBody = 1 ; next ; }
 		inBody && $0 == "}" { inBody = 0 ; next ; }
 		!inBody { next ; }
-		{ if ( index( $0, splitText ) > 0 ) splits++ ; if ( index( $0, "AgentsToolsRoutineExecutorsParse " ) > 0 || index( $0, "AgentsToolsRoutineExecutorsEntries \"" ) > 0 || index( $0, "AgentsToolsRoutineExecutorsMemberList \"" ) > 0 ) calls++ ; }
+		{ if ( index( $0, splitText ) > 0 ) splits++ ; if ( index( $0, "AgentsToolsRoutineExecutorsParse " ) > 0 && index( $0, "type AgentsToolsRoutineExecutorsParse " ) == 0 ) calls++ ; }
 		END { printf "%d:%d", splits, calls }
 	' "$1"
 }
@@ -108,7 +108,7 @@ echo "-- 1. the parse takes the parenthetical whole --"
 rigAssert "one member, and the whole parenthetical after it"   "$( rigEntries "$rigFour" )" "magic-tester|preset:gemini, effort:high, model:opus, high/"
 rigAssert "the member list is that one member"                  "$( rigParseSet "$rigFour" )" "magic-tester"
 rigAssert "a declaration with no parenthetical is one member"   "$( rigEntries 'magic-tester' )" "magic-tester|/"
-rigAssert "that declaration's parameters are empty"             "$( rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include" ; AgentsToolsRoutineExecutorsParams "magic-tester" magic-tester' )" ""
+rigAssert "that declaration's parameters are empty"             "$( rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include" ; AgentsToolsRoutineExecutorsParse params "magic-tester" magic-tester' )" ""
 rigAssert "a two-parameter parenthetical is still one member"   "$( rigEntries 'magic-tester (preset:gemini,effort:high)' )" "magic-tester|preset:gemini,effort:high/"
 
 echo "-- 2. the validator accepts it, and names no fragment --"
@@ -121,7 +121,7 @@ rigAssert "one member, rc 0"                                    "$( rigRoster "$
 echo "-- 4. the partition reader takes its members from the parse --"
 rigAssert "the member list carries a wildcard whole"            "$( rigParseSet 'magic-* (effort:high)' )" "magic-*"
 rigAssert "--spawn-session takes its partition members from the parse" \
-	"$( LC_ALL=C grep -c 'AgentsToolsRoutineExecutorsMemberList "$routineExecutorsLine"' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSession.include" || : )" "1"
+	"$( LC_ALL=C grep -c 'AgentsToolsRoutineExecutorsParse member-list "$routineExecutorsLine"' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSession.include" || : )" "1"
 rigAssert "--spawn-session holds no split of that line of its own" \
 	"$( LC_ALL=C grep -c 'routineExecutorsLine//,/ }' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSession.include" || : )" "0"
 rigAssert "the executors roster splits nothing itself, and calls the parse" \
@@ -132,7 +132,7 @@ rigAssert "the validator's executors loop splits nothing itself, and calls the p
 		inLoop { print }
 		inLoop && $0 == "\tdone" { inLoop = 0 }
 	' "$rigPackage/sh-lib/team-data/AgentsTools.DocValidateRuleSets.include" | LC_ALL=C awk '
-		{ if ( index( $0, "routineLine//,/ }" ) > 0 ) splits++ ; if ( index( $0, "AgentsToolsRoutineExecutorsMembers " ) > 0 ) calls++ ; }
+		{ if ( index( $0, "routineLine//,/ }" ) > 0 ) splits++ ; if ( index( $0, "AgentsToolsRoutineExecutorsParse members " ) > 0 ) calls++ ; }
 		END { printf "%d:%d", splits, calls }
 	' )" "0:1"
 

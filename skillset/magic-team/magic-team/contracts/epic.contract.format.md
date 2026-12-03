@@ -24,6 +24,7 @@ An epic is the tracking document of the epic-* routines. It holds the work that 
 - The body carries no key. The frontmatter is the vault item's, and the tooling finds the epic by that item's bare name.
 - The epic-* routines hold it as their tracking document, as they hold any other. They declare `tracking-item: required`, which makes the spawner attach a board item to each run. The epic is not that item.
 - The epic owns scope, order, settled lines and status. The `project-*` item owns run state and names the epic in its body.
+- An epic is the current prepared or running effort, kept updated, with every detail and investigation in it. It implements zero to many of the owner's sketches, and each sketch it implements judges it: where the epic and a sketch differ, the sketch wins. A backlog item gives the epic direction only where no sketch says otherwise. The code and its documents as they stand are where the epic starts, never what it is judged by.
 - The dispatch input names the epic item and the feature id.
 - A key the Sections and Feature tables do not name is not part of this contract.
 - The validator reads the Sections table, the Feature table and the unmarked Rules. A rule marked `[store]` needs more than the file to check. A rule marked `[judged]` is for a reader to judge.

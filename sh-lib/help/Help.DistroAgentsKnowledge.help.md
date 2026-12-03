@@ -66,8 +66,10 @@
 			becomes the text given, or the section is added at the end where the
 			file has none. The path names a MAGIC.md that stands and is no link.
 			The body carries no `# ` or `## ` line: one section is written at a
-			time, never the file. Prints `MAGIC-SECTION: updated|added <heading>
-			in <path>`. A refusal says why and writes nothing.
+			time, never the file. The file's first `# ` line is its title, never a
+			section. A later `# <heading>` named here is a stray, written as the
+			`## ` section it should be. Prints `MAGIC-SECTION: updated|added
+			<heading> in <path>`. A refusal says why and writes nothing.
 
 		--get-roster [--team-member <team-member>]
 			The team's roster, a row each, as the tooling holds it.

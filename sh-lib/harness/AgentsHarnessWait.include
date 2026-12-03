@@ -14,13 +14,18 @@ AgentsHarnessDismissedFile(){
 	printf '%s' "$dismissedMarkerFile"
 }
 
-## Keeps the dismissal, once: who dismissed this session, as its Wait said it.
+## Keeps the dismissal, once: who dismissed this session, as its Wait said it. A handback given BEFORE
+## the dismissal is marked beside it as `dismissed.handback`, the same mark a handback given after it
+## writes, which is what AgentsHarnessDismissedAfter reads to end the run: the order decides nothing.
 AgentsHarnessDismissedKeep(){ ## who dismissed it (the WAIT-DISMISSED-BY value)
-	local keepFile keepTemp
+	local keepFile keepTemp keepList=""
 	keepFile="$( AgentsHarnessDismissedFile )" || return 0
 	[ ! -f "$keepFile" ] || return 0
 	keepTemp="$( mkdir -p "${keepFile%/*}" && mktemp "$keepFile.tmp.XXXXXX" )" || return 0
 	{ printf '%s\n' "${1:-unknown}" > "$keepTemp" && chmod 644 "$keepTemp" && mv -f "$keepTemp" "$keepFile" ; } 2> /dev/null || rm -f -- "$keepTemp"
+	type AgentsSessionChecklistFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include" || return 1
+	AgentsSessionChecklistFileInto keepList "${MDAT_SPAWN_SESSION_ID:-}" "$harnessAgent" || keepList=""
+	[ -z "$keepList" ] || [ ! -f "${keepList%/*}/handback.given" ] || : > "$keepFile.handback" 2> /dev/null || :
 	return 0
 }
 
@@ -119,10 +124,13 @@ AgentsHarnessRestartKeep(){ ## restart number, the threshold it restarted at
 	return 0
 }
 
-## The last line of a result for a dismissed session: what is left for it to do.
+## The last line of a result for a dismissed session: what is left for it to do. The mark
+## `dismissed.handback` is written by whichever of the two came first, the dismissal or the handback.
+## The store's own path is asked into a variable, so a wait pays no process for its line.
 AgentsHarnessDismissedNext(){
-	local nextFile
-	if nextFile="$( AgentsHarnessDismissedFile )" && [ -f "$nextFile.handback" ] ; then
+	local nextMark=""
+	AgentsSessionMarkerFileInto nextMark "${MDAT_SPAWN_SESSION_ID:-}" dismissed || nextMark=""
+	if [ -n "$nextMark" ] && [ -f "$nextMark.handback" ] ; then
 		printf 'NEXT: you are dismissed and your handback is given -- end your run now, and call nothing more\n'
 	else
 		printf 'NEXT: you are dismissed -- give your handback if you have not, then end your run\n'
@@ -728,7 +736,7 @@ AgentsHarnessToolWait(){
 			printf 'WAIT-RESULT: DISMISSED\nWAIT-DISMISSED-BY: %s\n' "$waitDismissedBy"
 			tail -n +2 "$harnessScratch/wait.out"
 			AgentsHarnessDismissedKeep "$waitDismissedBy"
-			[ "$waitTool" != "true" ] || printf 'NEXT: you are dismissed -- give your handback if you have not, then end your run\n'
+			[ "$waitTool" != "true" ] || AgentsHarnessDismissedNext
 			return 0
 		fi
 	fi

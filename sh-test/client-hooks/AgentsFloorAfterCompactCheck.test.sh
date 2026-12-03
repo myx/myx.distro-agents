@@ -4,6 +4,7 @@
 ##   1. Claude Code: the hook `serve` prints the note on stdout, naming the team's armed file and the member's own, and the client tool policy
 ##      states it as a native SessionStart hook with the matcher `compact`; the harness has no counterpart for it
 ##   2. a session the tooling did not spawn is told as magic-coordinator, a name that is no bare name gets no note, and the exit is always 0
+##   2b. the note names the plans the open work serves, and with open CheckList items says to continue the list, with their count
 ##   3. Grok Build: PostCompact has no output, so `mark` keeps a marker; the next PreToolUse (`grok`) answers once with `additionalContext` as the
 ##      hook JSON says it, and the marker goes; without a mark it answers nothing
 ##   4. Copilot CLI: the same through preCompact (`mark`) and postToolUse (`copilot`), whose JSON is `additionalContext`
@@ -56,6 +57,16 @@ rigRun serve -- MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "no member: the note names the armed file of magic-coordinator, exit 0" "$( LC_ALL=C grep -c -F 'magic-coordinator.armed.md' "$rigTmp/hook.out" ):$rigRc" "1:0"
 rigRun serve -- MDAT_SPAWN_AGENT='../evil;x' MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "a name that is no bare name: nothing on stdout, exit 0" "$( wc -c < "$rigTmp/hook.out" | tr -d ' ' ):$rigRc" "0:0"
+
+echo "-- 2b. the note names the plans, and the CheckList left open --"
+rigRun serve -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
+rigAssert "with no list: the note names the plans to read again, and says nothing of a CheckList" \
+	"$( LC_ALL=C grep -c -F 'the sketch, the sprint or epic and the board item your open work serves' "$rigTmp/hook.out" ):$( LC_ALL=C grep -c -F 'continue your CheckList' "$rigTmp/hook.out" )" "1:0"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the owner-writes fixture would not load"
+printf 'the first item\nthe second item\n' | rigOwnerCheckListAppend "$rigId" rig-member || rigRefuse "the list's own writer could not add the items"
+rigRun serve -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
+rigAssert "with two open items: the note says to continue the CheckList, with their count, and still exit 0" \
+	"$( LC_ALL=C grep -c -F 'Then continue your CheckList: 2 open.' "$rigTmp/hook.out" ):$rigRc" "1:0"
 
 echo "-- 3. Grok Build: PostCompact marks, the next PreToolUse answers once --"
 ## A workspace the tooling installed into holds the session concern's parts file, which is where a launch that sets no folder value

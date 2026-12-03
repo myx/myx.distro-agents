@@ -174,6 +174,26 @@ rigAssert "the new file stands on live"          "$( [ -f "$rigLiveD/new.sh" ] &
 rigAssert "reported as new"                       "$( LC_ALL=C grep -c 'put in place (new): myx/p/d/new.sh' "$rigTmp/new.out" )" 1
 rigAssert "the apply ends well"                   "$( cat "$rigTmp/new.out.rc" )" 0
 
+echo "-- the floor: a staged shell file that does not parse is refused, and nothing is put in place --"
+rigFresh ; printf 'if then\n' > "$rigMineD/a.sh"
+rigOp "$rigTmp/parse.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "refused as not done, naming the file on a line of its own, and neither file put in place" \
+	"$( cat "$rigTmp/parse.out.rc" ):$( LC_ALL=C grep -c -x -F 'myx/p/d/a.sh' "$rigTmp/parse.out" ):$( LC_ALL=C grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:0"
+rigAssert "control: the same work with a file that parses lands" \
+	"$( rigFresh ; rigOp "$rigTmp/parse-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/parse-ok.out.rc" )" "0"
+echo "-- the awk floor: a staged .awk whose line holds a statement before its } without a ; is refused --"
+rigFresh ; printf '{ print $1 }\n' > "$rigMineD/a.awk"
+printf 'myx/p/d/a.awk\nmyx/p/d/a.sh\nmyx/p/d/b.txt\n' > "$rigScratch/changed-files.txt"
+cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt"
+rigOp "$rigTmp/awk.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "refused as not done, naming the file on a line of its own, and no file put in place" \
+	"$( cat "$rigTmp/awk.out.rc" ):$( LC_ALL=C grep -c -x -F 'myx/p/d/a.awk' "$rigTmp/awk.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" ):$( LC_ALL=C grep -c MINE "$rigLiveD/b.txt" )" "4:1:0:0"
+rigAssert "control: the same work with an awk line that holds the ; lands" \
+	"$( rigFresh ; printf '{ print $1; }\n' > "$rigMineD/a.awk" ; printf 'myx/p/d/a.awk\nmyx/p/d/a.sh\nmyx/p/d/b.txt\n' > "$rigScratch/changed-files.txt" ; cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt" ; rigOp "$rigTmp/awk-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/awk-ok.out.rc" )$( LC_ALL=C grep -c -e 'put in place (new): myx/p/d/a.awk' "$rigTmp/awk-ok.out" )" "01"
+rigAssert "and the clean awk file stands on live" "$( [ -f "$rigLiveD/a.awk" ] && printf kept || printf gone )" kept
+rigAssert "control: an awk file adding no such line lands, though live already holds one, and a } in a string or a comment is no such line" \
+	"$( rigFresh ; printf '{ print $1 }\n' > "$rigLiveD/c.awk" ; cp -p "$rigLiveD/c.awk" "$rigBaseD/c.awk" ; printf '{ print $1 }\n{ x = \"}\" ; }\n# a } here\n' > "$rigMineD/c.awk" ; printf 'myx/p/d/c.awk\nmyx/p/d/a.sh\nmyx/p/d/b.txt\n' > "$rigScratch/changed-files.txt" ; cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt" ; rigOp "$rigTmp/awk-old.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/awk-old.out.rc" )" "0"
+
 echo "-- plan: the dry run, read-only, with the removed and added lines --"
 rigFresh ; rigOp "$rigTmp/plan.out" plan --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "names each at its base with what this work removes and adds" "$( LC_ALL=C grep -c 'at base:' "$rigTmp/plan.out" ):$( LC_ALL=C grep -c '1 removed, 1 added' "$rigTmp/plan.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 2:2:0

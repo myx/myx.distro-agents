@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check of the guard makers on every harness process (AgentsToolsGitGuardMake, AgentsToolsLnGuardMake,
 ## AgentsToolsGrepGuardMake): a guard whose text is the same is kept as it stands and read with no process started, and a guard whose
-## text differs is written again. Offline: a temp workspace of this check alone.
+## text differs is written again. The git guard's BASH_ENV file is named by every process that makes the folder, a kept one too, and
+## loads no include of the tooling. Offline: a temp workspace of this check alone.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -51,6 +52,30 @@ echo "-- control: a guard whose text differs is written again --"
 printf '# changed\n' >> "$rigGuards/ln" || rigRefuse "the ln guard could not be changed"
 rigMake
 rigAssert "the changed guard holds no change any more" "$( LC_ALL=C awk '$0 == "# changed" { seen++ ; } END { print seen + 0 ; }' "$rigGuards/ln" )" 0
+
+echo "-- a process that finds the folder made still names its BASH_ENV file, and that file loads no include --"
+rigEnvNamed="$( ( MMDAPP="$rigTmp/ws" env -u BASH_ENV -u MDAT_GIT_GUARD_FOLDER -u MDAT_GIT_GUARD_CHAIN bash -c '
+	. "$1" || exit 9
+	AgentsToolsGitGuardMake "$2" > /dev/null 2>&1
+	printf "%s" "${BASH_ENV:-none}"' rig "$rigGitLib" "$rigGuards" ) 2> /dev/null )"
+rigAssert "the BASH_ENV of a process that kept the folder names its file" "$rigEnvNamed" "$rigGuards/bash-env.sh"
+rigAssert "and the file loads no include of the tooling" "$( LC_ALL=C grep -c 'sh-lib/' "$rigGuards/bash-env.sh" )" 0
+
+echo "-- a guard folder made inside a process that already runs under another guard: a child bash still runs --"
+mkdir -p "$rigTmp/guard-a" "$rigTmp/guard-b" || exit 1
+rigNested="$( ( env -u BASH_ENV -u MDAT_GIT_GUARD_FOLDER -u MDAT_GIT_GUARD_CHAIN bash -c '
+	. "$1" || exit 1
+	AgentsToolsGitGuardEnvFile "$2" || exit 1
+	AgentsToolsGitGuardEnvFile "$3" || exit 1
+	bash -c "printf child-ran" ; printf ":%s" "$?"' rig "$rigGitLib" "$rigTmp/guard-a" "$rigTmp/guard-b" ) 2> /dev/null )"
+rigAssert "the child of a process under two guards runs and ends 0" "$rigNested" "child-ran:0"
+rigLooped="$( ( env -u BASH_ENV -u MDAT_GIT_GUARD_FOLDER -u MDAT_GIT_GUARD_CHAIN bash -c '
+	. "$1" || exit 1
+	AgentsToolsGitGuardEnvFile "$2" || exit 1
+	MDAT_GIT_GUARD_CHAIN="$2/bash-env.sh" ; export MDAT_GIT_GUARD_CHAIN
+	AgentsToolsGitGuardEnvFile "$3" || exit 1
+	MDAT_GIT_GUARD_CHAIN="$2/bash-env.sh" BASH_ENV="$3/bash-env.sh" bash -c "printf child-ran" ; printf ":%s" "$?"' rig "$rigGitLib" "$rigTmp/guard-a" "$rigTmp/guard-b" ) 2> /dev/null )"
+rigAssert "a chain that names another guard file, inherited from an older process, loads it at most once" "$rigLooped" "child-ran:0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ GUARD KEPT NO FORK CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

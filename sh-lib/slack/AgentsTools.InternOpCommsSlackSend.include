@@ -972,9 +972,10 @@ blocks|verbatim|caller|stdin file"
 		if LC_ALL=C grep -q -E '(^|[^@<A-Z0-9])[UW][A-Z0-9]{8,}([^A-Z0-9>]|$)' <<< "$rawText" ; then
 			local bareId bareSaid bareRow bareIds
 			bareIds="$( printf '%s\n' "$rawText" | LC_ALL=C grep -o -E '(^|[^@<A-Z0-9])[UW][A-Z0-9]{8,}([^A-Z0-9>]|$)' | LC_ALL=C grep -o -E '[UW][A-Z0-9]{8,}' | sort -u )"
+			type AgentsToolsContactsFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || return 1
 			for bareId in $bareIds ; do
 				bareSaid=""
-				bareRow="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh" --find-contact "$bareId" 2> /dev/null | LC_ALL=C awk -F '\t' '$1 == "contact" { print ; exit ; }' )" || bareRow=""
+				bareRow="$( AgentsToolsContactsFind --find-contact "$bareId" 2> /dev/null | LC_ALL=C awk -F '\t' '$1 == "contact" { print ; exit ; }' )" || bareRow=""
 				if [ -n "$bareRow" ] ; then
 					bareSaid="$( printf '%s\n' "$bareRow" | LC_ALL=C awk -F '\t' '{ printf "%s%s", $3, ( $4 != "" && $4 != "-" ? ", " $4 : "" ) ; }' )"
 				fi
@@ -1090,9 +1091,9 @@ blocks|verbatim|caller|stdin file"
 				;;
 			esac
 		fi
-		## HIS MESSAGE IS ANSWERED BY THE MEMBER HE ADDRESSED: a member's own reply in the thread of his message goes out where that message names
-		## the member or mentions its account; magic-coordinator, whose duty answers a message that names nobody, is not looked at.
-		if [ "${MDAT_SEND_FLOOR:-}" = "hold" ] && [ -n "$threadTs" ] && [ -n "${outsideOwner:-}" ] && [ "$memberName" != magic-coordinator ] ; then
+		## HIS DIRECT CONVERSATION IS ANSWERED BY THE MEMBER HE ADDRESSED: a member's own reply in the thread of his message there goes out where that
+		## message names the member or mentions its account; magic-coordinator is not looked at, and a thread in a team channel is the work's own.
+		if [ "${MDAT_SEND_FLOOR:-}" = "hold" ] && [ -n "$threadTs" ] && [ -n "${outsideOwner:-}" ] && [ "$memberName" != magic-coordinator ] && [ "${channel#D}" != "$channel" ] ; then
 			local hisRootLine="" hisRootDir hisRootUser="" hisMemberId=""
 			for hisRootDir in "${MMDAPP:-}"/.local/cache/comms/slack/slack-*"$channel"* ; do
 				[ -d "$hisRootDir" ] || continue

@@ -3,13 +3,14 @@
 ## routine declares its own autorun, `runs-at: <days> <HH:MM>` and `runs-after: <routine>`, and Dispatcher decides from the settings, the
 ## clock and the run history, which it owns. The time is the earliest start; where a predecessor is named it is the trigger, and the
 ## chain needs no waiting state (epic 1740-1752). rc 0 due; rc 1 not due, and why; rc 2 refused, naming the predecessor that did not run;
-## rc 3 a call that could not be understood, or a routine whose `runs-at:` is absent, since the key is mandatory.
+## rc 3 a call that could not be understood, or a routine whose `runs-at:` is not of its form.
 ## Held, run and not read, with a clock and a Slack of the rig's own:
-##   1. A routine with `runs-at: none` is not due, whatever else it says. A routine with no `runs-at:` at all is an invalid file: rc 3,
-##      nothing on stdout, and an error line naming the mandatory key.
+##   1. A routine with `runs-at: none` is not due, whatever else it says. A routine with no `runs-at:` at all runs on demand only,
+##      so it is not due either, and says which of the two it is.
 ##   2. runs-at: due from its time on a day of its days, in the team's zone; not before that time; not on another day; once a day:
-##      a run of it that started that day, whatever became of it, makes it not due again until the next such day. A run of another day,
-##      and one of another routine, do not. `workdays` and `weekend` read the weekend setting, or sat,sun where none is set ().
+##      a run of it that started that day, other than one whose start failed, makes it not due again until the next such day. A start
+##      that failed never ran, so it leaves the routine due. A run of another day, and one of another routine, do not. `workdays` and
+##      `weekend` read the weekend setting, or sat,sun where none is set ().
 
 ##   3. runs-after is the trigger: the routine is due when its time has come and the predecessor completed (spawn-succeeded) that
 ##      day; refused, naming the predecessor, while it has not (a run that failed, one that is still open and one of another day are
@@ -124,9 +125,9 @@ echo "-- 1. no autorun --"
 rigRun "$rigDispatcher" --set-timezone Etc/GMT-3 ; rigRun "$rigDispatcher" --set-weekend sat,sun
 rigAssert "runs-at: none is not due, and says why" "$( rigDue none-key )" "1|NOT-DUE: rig-member.none-key.routine.md: it declares no autorun (runs-at: none)|"
 rigRun "$rigDispatcher" --routine-due rig-member.no-key.routine.md
-rigAssert "no runs-at is an invalid file, not a plain not-due: rc 3, nothing on stdout, and an error line naming the key" "$( printf '%s|%s|%s' "$rigRc" "$( printf '%s' "$rigOut" | wc -c | tr -d ' ' )" "$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'runs-at: is mandatory' )" )" "3|0|1"
+rigAssert "no runs-at is not-due on demand, not an invalid file: rc 1, the line names the absent key, and no error calls it mandatory" "$( printf '%s|%s|%s' "$rigRc" "$( printf '%s\n' "$rigOut" | tr '\n' '|' )" "$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'runs-at: is mandatory' || : )" )" "1|NOT-DUE: rig-member.no-key.routine.md: it declares no autorun (no runs-at: it runs on demand)||0"
 rigRun "$rigDispatcher" --routine-due rig-member.only-after.routine.md
-rigAssert "runs-after alone is no autorun either, and is refused the same way" "$( printf '%s|%s|%s' "$rigRc" "$( printf '%s' "$rigOut" | wc -c | tr -d ' ' )" "$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'runs-at: is mandatory' )" )" "3|0|1"
+rigAssert "runs-after alone is no autorun either, and is not-due the same way" "$( printf '%s|%s|%s' "$rigRc" "$( printf '%s\n' "$rigOut" | tr '\n' '|' )" "$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'runs-at: is mandatory' || : )" )" "1|NOT-DUE: rig-member.only-after.routine.md: it declares no autorun (no runs-at: it runs on demand)||0"
 
 echo "-- 2. runs-at --"
 rigAssert "Monday 13:00, workdays 09:00, no run: due" "$( rigDue r )" "0|DUE: rig-member.r.routine.md|"
@@ -141,7 +142,7 @@ rigRecord r spawn-succeeded '2026-10-19 09:30 +0300' '2026-10-19 09:50 +0300'
 rigAssert "a run that started today, ended well: not due again today" "$( rigDue r )" "1|NOT-DUE: rig-member.r.routine.md: it ran today (rig-run-1)|"
 rigClearRecords
 rigRecord r spawn-failed '2026-10-19 09:30 +0300' '2026-10-19 09:31 +0300'
-rigAssert "a run that failed counts as a run: it is not started again and again" "$( rigDue r )" "1|NOT-DUE: rig-member.r.routine.md: it ran today (rig-run-1)|"
+rigAssert "a run that failed never ran, so it does not count: due again, and still due on a second pass" "$( rigDue r ) $( rigDue r )" "0|DUE: rig-member.r.routine.md| 0|DUE: rig-member.r.routine.md|"
 rigClearRecords
 rigRecord r spawn-started '2026-10-19 09:30 +0300' ''
 rigAssert "a run still open counts as well" "$( rigDue r )" "1|NOT-DUE: rig-member.r.routine.md: it ran today (rig-run-1)|"
@@ -230,7 +231,7 @@ rigAssert "a routine with an autorun that is due now: it runs by itself, at its 
 rigAssert "one that follows a routine that has not completed today: its autorun is not due, and says why, so a start now would not be accepted, though the file is valid" "$( rigListRow g )" "yes|workdays_09:00|rig-member.r|yes|no:rig-member.r.routine.md_has_not_completed_today"
 rigAssert "daily is due on a Monday as well" "$( rigListRow d )" "yes|daily_09:00|-|yes|yes"
 rigAssert "a routine outside its window is valid and would not start: weekend on a Monday" "$( rigListRow w )" "yes|weekend_10:00|-|yes|no:today_is_not_one_of_its_days_(weekend)"
-rigAssert "runs-at: none declares no autorun; no runs-at, and runs-after alone, are refused by the validator as a missing mandatory key" "$( rigListRow none-key ) / $( rigListRow no-key ) / $( rigListRow only-after )" "no|none|-|yes|yes / no|-|-|no:runs-at:_is_mandatory_--_write_runs-at:_none,_or_runs-at:_<days>_<HH:MM>|yes / no|-|rig-member.r|no:runs-at:_is_mandatory_--_write_runs-at:_none,_or_runs-at:_<days>_<HH:MM>|yes"
+rigAssert "runs-at: none declares no autorun; no runs-at, and runs-after alone, are valid routines that declare none" "$( rigListRow none-key ) / $( rigListRow no-key ) / $( rigListRow only-after )" "no|none|-|yes|yes / no|-|-|yes|yes / no|-|rig-member.r|yes|yes"
 rigAssert "a runs-at that is none of <days> <HH:MM> is declared, the validator refuses it with the rule and the words, and the Dispatcher cannot decide it" "$( rigListRow bad | LC_ALL=C cut -d'|' -f1-3 )|$( rigListRow bad | LC_ALL=C cut -d'|' -f4 | LC_ALL=C cut -c1-46 )|$( rigListRow bad | LC_ALL=C cut -d'|' -f5 )" "yes|soon|-|no:runs-at:_soon_is_not_none_or_<days>_<HH:MM>|no:its_autorun_could_not_be_decided"
 rm -rf "$rigWs/.local/agents/schedule" ; printf "0" > "$rigScn/posts"
 rigRun "$rigTool" --manager-routine-list

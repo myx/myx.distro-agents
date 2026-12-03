@@ -2,13 +2,15 @@
 # ^^^ for syntax checking in the editor only
 type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
 
-## AgentsTools.MemberWait.include -- --wait-for-input: one bounded poll over input sources, returning when any changes. Its contract and the source adapters are in MAGIC.md, "The Wait includes".
+## AgentsTools.MemberWait.include -- --wait-for-input: one bounded poll over input sources, returning when any changes. Its contract and the source adapters are in MAGIC.md, "The Wait includes". A comment here is one line, since every Wait lexes them: its longer text goes whole there, under the code line it stands above.
 
 type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 
 ## The kinds this build carries, one word per adapter, in the order they are offered to a caller.
 agentsWaitSourceKinds="slack file inbox inquiries board ask replies chat checklist scan tagged dms mentions process wake"
 agentsWaitKindEvery="slack:1 file:1 inbox:1 inquiries:1 board:1 ask:1 replies:1 chat:1 checklist:1 scan:1 tagged:1 dms:1 mentions:1 process:1 wake:1"
+## The probe function of each kind, read by two expansions where it is used: `x="${agentsWaitProbeOf#* <kind>:}" ; x="${x%% *}"`.
+agentsWaitProbeOf=" slack:AgentsWaitProbeSlack file:AgentsWaitProbeFile inbox:AgentsWaitProbeInbox inquiries:AgentsWaitProbeInquiries board:AgentsWaitProbeBoard ask:AgentsWaitProbeAsk replies:AgentsWaitProbeReplies chat:AgentsWaitProbeChat checklist:AgentsWaitProbeChecklist scan:AgentsWaitProbeScan tagged:AgentsWaitProbeTagged dms:AgentsWaitProbeDms mentions:AgentsWaitProbeMentions process:AgentsWaitProbeProcess wake:AgentsWaitProbeWake "
 ## The tick and the slow look: local sources are read every second, and sources that cost a request are read on the slow gap.
 agentsWaitKindLocal="file inbox inquiries board process chat replies checklist wake"
 ## The local kinds minus chat and replies, which still make a real Slack call and need the bound wrapper.
@@ -79,7 +81,7 @@ AgentsWaitStateStore(){
 			return 1
 		}
 			## What is stored is what is still open: a closed ask leaves the stored wait, and a kept source keeps its base and floor files.
-			local waitKeepList waitKeepAt waitKeepCount=0 storeIndex=0 storeAsk="" storeSource
+			local waitKeepList waitKeepAt waitKeepCount=0 storeIndex=0 storeAsk="" storeSource storeRest
 			for storeSource in $waitSources ; do
 				storeIndex=$(( storeIndex + 1 ))
 				case "$storeSource" in
@@ -111,8 +113,8 @@ AgentsWaitStateStore(){
 				while [ "$storeIndex" -lt "$waitKeepCount" ] ; do
 					storeIndex=$(( storeIndex + 1 ))
 					storeSource="${waitKeepList[$storeIndex]}"
-					[ -z "$( AgentsWaitModeOf "$storeSource" )" ] || echo "mode $storeSource $( AgentsWaitModeOf "$storeSource" )"
-					[ -z "$( AgentsWaitTtlOwn "$storeSource" )" ] || echo "ttl $storeSource $( AgentsWaitTtlOwn "$storeSource" )"
+					case "$waitModes" in *" $storeSource="*) storeRest="${waitModes#* $storeSource=}" ; echo "mode $storeSource ${storeRest%% *}" ;; esac
+					case "$waitTtls" in *" $storeSource="*) storeRest="${waitTtls#* $storeSource=}" ; echo "ttl $storeSource ${storeRest%% *}" ;; esac
 				done
 				storeIndex=0
 				while [ "$storeIndex" -lt "$waitKeepCount" ] ; do
@@ -145,15 +147,16 @@ AgentsWaitStateStore(){
 }
 
 ## The conversation a message's reply address is built in, for a source whose own name is not one. Empty where the source names none.
-AgentsWaitAddressConv(){ ## member, source
-	local addrTarget="${2#slack:}"
-	case "$2" in slack:*) ;; *) return 0 ;; esac
+AgentsWaitAddressConvInto(){ ## variable, member, source -- the conversation of a source, into the variable; empty for none
+	local addrTarget="${3#slack:}"
+	printf -v "$1" '%s' ""
+	case "$3" in slack:*) ;; *) return 0 ;; esac
 	case "$addrTarget" in
-		[CDG][A-Z0-9]*:*|[CDG][A-Z0-9]*) printf '%s' "${addrTarget%%:*}" ; return 0 ;;
+		[CDG][A-Z0-9]*:*|[CDG][A-Z0-9]*) printf -v "$1" '%s' "${addrTarget%%:*}" ; return 0 ;;
 		client:*) return 0 ;;
 	esac
 	type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-	DistroAgentsToolsResolveTarget "$addrTarget" "$1" 2> /dev/null | LC_ALL=C sed -n 's/^CHANNEL=//p' | head -1
+	printf -v "$1" '%s' "$( DistroAgentsToolsResolveTarget "$addrTarget" "$2" 2> /dev/null | LC_ALL=C sed -n 's/^CHANNEL=//p' | head -1 )"
 }
 
 ## The ids of the messages a person wrote in one source's rendering that a wait returned. The member's own and non-user ids are left out.
@@ -182,21 +185,6 @@ AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Sla
 		/^[0-9]+\.[0-9]+ \| / { split( $0, f, " \\| " ) ; if ( channel != "" && f[2] ~ /^[UW][A-Z0-9]+$/ && f[2] != own ) { print channel ":" $1 ; } ; }' "$3"
 }
 
-## The TTL a caller gave a source, nothing for none: the table's TTL then holds.
-AgentsWaitTtlOwn(){ ## source
-	local ttlRest
-	case "$waitTtls" in *" $1="*) ;; *) return 0 ;; esac
-	ttlRest="${waitTtls#* $1=}"
-	printf '%s' "${ttlRest%% *}"
-}
-
-AgentsWaitModeOf(){ ## source
-	local modeRest
-	case "$waitModes" in *" $1="*) ;; *) return 0 ;; esac
-	modeRest="${waitModes#* $1=}"
-	printf '%s' "${modeRest%% *}"
-}
-
 ## The rendering <in> of a source in its form, into <out>. rc 1, <out> not made, where the source is to be served as it is.
 AgentsWaitSourceModeApply(){ ## member, source, form, in, out
 	local applyTarget="${2#slack:}" applyRef applySlug applyKey applyDir="" applyIndex="" applySession=""
@@ -221,30 +209,6 @@ AgentsWaitSourceModeApply(){ ## member, source, form, in, out
 	[ -f "$5" ]
 }
 
-## The probe function of a source kind, by a case, because the cut and tr it replaces cost three processes a call.
-AgentsWaitProbeFunctionName(){
-	local nameKind="$1" nameHead nameTail
-	case "$nameKind" in
-		slack) printf 'AgentsWaitProbeSlack' ; return 0 ;;
-		file) printf 'AgentsWaitProbeFile' ; return 0 ;;
-		inbox) printf 'AgentsWaitProbeInbox' ; return 0 ;;
-		inquiries) printf 'AgentsWaitProbeInquiries' ; return 0 ;;
-		board) printf 'AgentsWaitProbeBoard' ; return 0 ;;
-		ask) printf 'AgentsWaitProbeAsk' ; return 0 ;;
-		replies) printf 'AgentsWaitProbeReplies' ; return 0 ;;
-		chat) printf 'AgentsWaitProbeChat' ; return 0 ;;
-		scan) printf 'AgentsWaitProbeScan' ; return 0 ;;
-		tagged) printf 'AgentsWaitProbeTagged' ; return 0 ;;
-		dms) printf 'AgentsWaitProbeDms' ; return 0 ;;
-		mentions) printf 'AgentsWaitProbeMentions' ; return 0 ;;
-		process) printf 'AgentsWaitProbeProcess' ; return 0 ;;
-		wake) printf 'AgentsWaitProbeWake' ; return 0 ;;
-	esac
-	nameHead="$( printf '%s' "$nameKind" | cut -c1 | tr '[:lower:]' '[:upper:]' )"
-	nameTail="$( printf '%s' "$nameKind" | cut -c2- )"
-	printf 'AgentsWaitProbe%s%s' "$nameHead" "$nameTail"
-}
-
 ## Two renderings hold the same bytes, rc 0 when they do, read by builtin in place of a cmp process a tick.
 AgentsWaitSameFile(){ ## a, b
 	local sameA="" sameB=""
@@ -260,7 +224,9 @@ AgentsWaitCopy(){ ## from, to
 }
 
 ## The backoff is measured from the newest activity on what a wait watches, never from the call start alone.
-AgentsWaitNewestActivity(){ ## call start (epoch), session id, sources, floors used ("<source>=<ts> ...")
+AgentsWaitNewestActivityInto(){ ## variable, call start (epoch), session id, sources, floors used ("<source>=<ts> ...") -- "<epoch><tab><what>"
+	local actVar="$1"
+	shift
 	local actBest="$1" actWhat="start" actOne actSource actLine actOwn="" actOwnWhere="" actOwnTs="" actOwnSeen=""
 	local actChannel actThread actQts actFollow actRecord
 	for actOne in $4 ; do
@@ -307,15 +273,15 @@ AgentsWaitNewestActivity(){ ## call start (epoch), session id, sources, floors u
 	if [ -n "$actOwnSeen" ] && [ -n "$actOwnTs" ] && [ "$actOwnTs" -gt "$actBest" ] ; then
 		actBest="$actOwnTs" ; actWhat="own-post"
 	fi
-	printf '%s\t%s\n' "$actBest" "$actWhat"
+	printf -v "$actVar" '%s\t%s' "$actBest" "$actWhat"
 }
 
 ## One nap of the default backoff: 5 seconds, plus 1 for every 20 since the newest activity, capped at 300.
-AgentsWaitBackoffNap(){ ## now (epoch), newest activity (epoch)
+AgentsWaitBackoffNapInto(){ ## variable, now (epoch), newest activity (epoch)
 	local napSeconds=5
-	[ "$1" -le "$2" ] || napSeconds=$(( 5 + ( $1 - $2 ) / 20 ))
+	[ "$2" -le "$3" ] || napSeconds=$(( 5 + ( $2 - $3 ) / 20 ))
 	[ "$napSeconds" -le 300 ] || napSeconds=300
-	printf '%s\n' "$napSeconds"
+	printf -v "$1" '%s' "$napSeconds"
 }
 
 ## The reminders of a wait: an ask still waiting on a person is reminded on its schedule by the wait that stands for it.

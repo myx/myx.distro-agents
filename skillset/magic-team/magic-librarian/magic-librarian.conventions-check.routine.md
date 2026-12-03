@@ -60,7 +60,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
 2. **compare-against-analog**: Compare the proposal with the analog: naming, error-message shape, placement, shape and verbosity. Compare it also against style rules stated in the analog itself, including "Two writing modes".
    - rule: shape and verbosity means how much the analog carries — lead-in length, prose around the substance, element count. A proposal several times more elaborate than its analog fails here alone.
    - rule: a `MAGIC.md` or `README.md` change is measured not only against a sibling file. It is also measured against the `MAGIC.md` bar ("Content philosophy") and the no-narration floor ("Rule/instruction/definition/description conventions").
-   - rule: a coding proposal is also compared against "A call path takes a kept measure or an index, never a walk of a store" (`magic-team.armed.md`, Engineering & operating discipline). A new walk of a store on a call path, not on the list of `AgentsHotPathWalksCheck`, is a genuine finding.
+   - rule: a coding proposal is also compared against "A call path takes a kept measure or an index, never a walk of a store" (`magic-developer/reference/code-craft.md`, "Each call runs only its own path"). A new walk of a store on a call path, not on the list of `AgentsHotPathWalksCheck`, is a genuine finding.
    - rule: emitted text is compared against "The output-style floor", as "Applying the output-style floor" applies it. Carried spans are not measured.
    - rule: a word count over a bullet is `wc -w` on its own text, with the `- ` marker, a leading bold term and a trailing `;` left in.
 3. **structure-the-output**: Structure every output in labelled sections, with before and after where relevant.

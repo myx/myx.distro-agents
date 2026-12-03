@@ -22,7 +22,7 @@
 ## call run here, in a subshell of this process and with a scratch folder of its own, so it runs as it would
 ## alone -- the hooks, the arm gate and the reply layer -- and pays no startup of its own.
 AgentsHarnessToolBatchTools(){ ## raw arguments
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.BatchTools.include" || { printf 'ERROR: BatchTools: its engine is missing from this package -- nothing was run.\n' ; return 0 ; }
+	type AgentsToolsBatchRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.BatchTools.include" || { printf 'ERROR: BatchTools: its engine is missing from this package -- nothing was run.\n' ; return 0 ; }
 	AgentsToolsBatchRun AgentsHarnessBatchCall AgentsHarnessBatchServes "$1" AgentsHarnessBatchServedNames
 }
 

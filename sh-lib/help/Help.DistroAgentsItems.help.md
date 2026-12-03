@@ -23,7 +23,7 @@
 📘 syntax: DistroAgentsItems.fn.sh --commit-pending [--team-member <team-member>] [--commit-message <message>] [--no-push]
 📘 syntax: DistroAgentsItems.fn.sh --repair-team-data-checkout [--team-member <team-member>] [--keep-merged|--take-remote]
 📘 syntax: DistroAgentsItems.fn.sh --get-inbox-item [--team-member <member>] <item-filename> [--include-processed] [--start-line <N> --end-line <N>]
-📘 syntax: DistroAgentsItems.fn.sh --list-inbox-items [--team-member <member>] [--of <member>] [--include-processed] [--grep <text>]
+📘 syntax: DistroAgentsItems.fn.sh --list-inbox-items [--team-member <member>] [--of <member>] --type <note|inquiry|reflection> [--include-processed] [--grep <text>]
 📘 syntax: DistroAgentsItems.fn.sh --trash-inbox-item [--team-member <member>] <item-filename> [--exclude-incoming]
 📘 syntax: DistroAgentsItems.fn.sh --trash-board-item [--team-member <member>] <item-filename> --from-state:<state>
 📘 syntax: DistroAgentsItems.fn.sh --mark-inbox-processed [--team-member <team-member>] <item-filename> [--include-processed] [--reason <text>] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]
@@ -203,8 +203,9 @@
 			closed with it, naming the member and the new item. Otherwise nothing is moved. An inquiry with no work
 			in it is trashed with `--trash-inbox-item`. A note and a reflection are marked as they always were.
 
-		--list-inbox-items [--of <member>] [--include-processed] [--grep <text>]
-			The items of an inbox, one row each, newest first: <state> <item> <type> <from> <date> <title>. Your own, or
+		--list-inbox-items [--of <member>] --type <note|inquiry|reflection> [--include-processed] [--grep <text>]
+			The items of one kind of an inbox, one row each, newest first: <state> <item> <type> <from> <date> <title>.
+			An inbox is listed by kind and never every kind at once: a call with no --type is refused. Your own, or
 			another member's with --of; processed items too with --include-processed; --grep keeps the items whose name or
 			title holds the text. Read several items whole in one BatchTools call of --get-inbox-item entries.
 

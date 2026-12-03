@@ -153,7 +153,7 @@ A checker reports green on its own counterexample as readily as on a clean subje
 
 ## Comments: quantity and content are two separate checks
 
-- The limits are the team's existing ones, not a second set: "A comment is short, or it is not a comment". An internal comment is one line, and a header comment a few at most. Anything longer is documentation belonging in the package's own `MAGIC.md`. Where a package carries a `MAGIC.md`, it states the same limits for its own code.
+- A comment is short, or it is not a comment. An internal comment is one line, and a header comment a few at most. Anything longer is documentation belonging in the package's own `MAGIC.md`. Where a package carries a `MAGIC.md`, it states the same limits for its own code.
 - **Quantity is checkable, and it is the half that gets failed.** The reviewer's question is asked of one comment at a time, against the limits above. A comment past its own limit is over it, whatever those lines say.
 - **Content is the other check**, per "Rule/instruction/definition/description conventions": state a durable fact, never narrate a past action. A comment holds a durable fact or convention, never a narration of a past action or an explanation of what changed. The two checks are independent: a comment can be entirely factual and still be forty lines that belong in `MAGIC.md`.
 - **A rule's own line never cites the ruling behind it.** The author, the date and the words of the decision stay out of the comment: they are not the rule, and they date the tree. A measurement keeps its date, because that date is the reading's own evidence. `AgentsCommentAttributionCheck` is red on the shape.
@@ -217,9 +217,12 @@ A checker reports green on its own counterexample as readily as on a clean subje
 - A genuinely reused block stays a function, and so does one whose name carries real meaning its body does not. The test is reuse or comprehension, never tidiness.
 - Inlining is not a licence to repeat a large algorithm. A large repeat goes to an include, per "Each call runs only its own path". The ban is on names that carry nothing, not on abstraction that earns its place.
 - A convention the sibling packages of the family already follow outranks both. Where they source a dedicated include, that is the structure the code genuinely has.
+- A new call form or convention is checked against the family first. An objection to the family's form is filed as a `reflection-*`, never acted on as an edit.
+- A tool-specific fix is checked against the general case before it moves into shared code.
 
 ## What already works is not rewritten
 
+- A long-proven legacy file is never edited for a new or unverified feature. The feature waits, and is escalated.
 - Working code is never rewritten for consistency alone. A difference in style, ordering, or phrasing between two correct pieces of code is not a defect, and is not fixed.
 - Only a behaviour-changing defect, or something the human-owner has explicitly asked for, justifies touching code that already works. Reading differently from its neighbours is neither.
 - The cost of a consistency rewrite is paid in full whether or not it was needed, against no behavioural gain at all. It is review effort spent, regressions introduced into code that was working, and real fixes drowned in the diff.

@@ -33,12 +33,12 @@ references: magic-team/reference/rounds-and-conversations.md
 
 # Summary
 
-`magic-team.epic-intake.routine` turns a dispatch naming a sketch or an epic draft into a complete epic the team can run, then hands it over to `magic-team.epic-wave.routine`.
+`magic-team.epic-intake.routine` turns a dispatch naming a sketch or an epic draft into a complete epic the team can run, then hands it over to `magic-team.epic-wave.routine`. The sketch is the owner's current short checklist and stays the epic's judge. The epic is the effort that implements it, with every detail and investigation in it.
 
 ## Goals
 
 - Read the input whole, once, and keep its facts in the run's state document, so nothing the owner already wrote is re-asked.
-- Draft or complete the epic: stages, features stated as open work with an owner each, the order of work, the ground rules and the settled lines.
+- Draft or complete the epic: stages, features stated as open work with an owner each, the order of work, the ground rules and the settled lines. Every feature serves a sketch line, and none contradicts one. A backlog idea enters only where no sketch says otherwise.
 - Interview the owner only on what the input does not settle. Each answer rewrites the statement it changes, where it stands.
 
 ## Scope
@@ -54,8 +54,8 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **read-input-whole**: Read the dispatch-named sketch or epic draft whole, once. Keep its facts — who owns it, what is settled, what is open — in the run's state document, through the tooling.
-2. **draft-or-complete-epic**: Draft or complete the epic file: the stages, the features stated as open work with an owner each, the order of work, the ground rules and the settled lines, and an empty `## Done` section last. Write it through the tooling; never edit the epic by hand. It stands alone for a reader with no context: the top of the file states its audience, its goal and its next step, and every feature keeps its own state.
+1. **read-input-whole**: Read the dispatch-named sketch or epic draft whole, once, and the sketch an epic draft implements. Keep its facts — who owns it, what is settled, what is open — in the run's state document, through the tooling.
+2. **draft-or-complete-epic**: Draft or complete the epic file: the stages, the features stated as open work with an owner each, the order of work, the ground rules and the settled lines, and an empty `## Done` section last. Its `Source:` line names the sketches it implements. Write it through the tooling; never edit the epic by hand. It stands alone for a reader with no context: the top of the file states its audience, its goal and its next step, and every feature keeps its own state.
 3. **interview-owner**: Interview the owner through the tooling, one round at a
 time, at most ten questions a round. Each question is a pick, never one the
 input already settles. Ask only what the input leaves for him. Before the first
@@ -82,6 +82,8 @@ All statements apply at the same time, always. These rules override a participan
 - This routine's own executor is permitted and obliged to execute every step exactly as written.
 - Participants obey this routine's own rules over their normal `.armed.md` rules while participating.
 - Read the input whole once, and never ask the owner what it settles. A question the input answers is a fault, not a question.
+- The sketch judges the epic. Where the investigation finds a sketch silent or wrong, that is an interview question, and the owner updates his sketch. The intake never changes a sketch, and never settles past it.
+- The code and its documents as they stand are where the epic starts, never what it is judged by. A difference between them and the sketch is work for the epic.
 - At most ten questions a round, each with the coordinator's own pick. Decide yourself what is yours to decide.
 - An answer rewrites the statement it changes at once, where it stands, as a present-tense rule.
 - Never edit the epic by hand: open items and rules go through `--epic-update`, and the epic's own words through the tooling.

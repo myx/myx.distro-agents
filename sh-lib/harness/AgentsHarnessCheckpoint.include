@@ -381,6 +381,7 @@ AgentsHarnessIdleSeen(){ ## the Wait result, the count of such returns in a row 
 	done
 	[ -z "$seenAll" ] || seenCount="$( printf '%s\n' "$seenAll" | LC_ALL=C awk 'END { print NR ; }' )"
 	## A long report is kept whole in the session's results/, and the model is told where.
+	type AgentsHarnessReply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include" || return 1
 	AgentsHarnessReply Wait "$( AgentsHarnessIdleDropNext "$seenOut" )"
 	seenKept="$( printf '%s\n' "$harnessReply" | LC_ALL=C sed -n 's/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p' | head -n 1 )"
 	if [ "$seenCount" -gt 0 ] ; then

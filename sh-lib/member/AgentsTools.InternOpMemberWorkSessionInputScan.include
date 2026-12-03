@@ -10,10 +10,22 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-member-work-session-input-scan: syntax is <member>" >&2
 			set +e ; return 1
 		fi
+		## THE INBOX KINDS THE ROUTINE'S LINE NAMES (`input-scan-def: member-work-session --inbox-kinds note`): those kinds alone reach the dispatch; all four where none is named.
+		local scanKinds="note,inquiry,reflection,other" scanKind scanInbox=()
+		if [ "${1:-}" = "--inbox-kinds" ] ; then scanKinds="${2:-}" ; shift 2 || shift $# ; fi
+		for scanKind in ${scanKinds//,/ } ; do
+			case "$scanKind" in
+				note) scanInbox+=( --do-inbox-notes --inbox-notes-lines ) ;;
+				inquiry) scanInbox+=( --do-inbox-inquiry-active ) ;;
+				reflection) scanInbox+=( --do-inbox-reflections ) ;;
+				other) scanInbox+=( --do-inbox-other ) ;;
+				*) echo "⛔ ERROR: $MDSC_CMD --intern-op-member-work-session-input-scan: --inbox-kinds takes note, inquiry, reflection and other, comma-separated, got: $scanKind" >&2 ; set +e ; return 1 ;;
+			esac
+		done
 		if [ $# -gt 0 ] ; then
 			case "$1" in
 				--*)
-					echo "⛔ ERROR: $MDSC_CMD --intern-op-member-work-session-input-scan: invalid option: $1 -- syntax is <team-member>, no other arguments -- an input-scan reads all baseline-relevant items itself. SEE Skill magic-team/magic-team.armed.md" >&2
+					echo "⛔ ERROR: $MDSC_CMD --intern-op-member-work-session-input-scan: invalid option: $1 -- syntax is <team-member> [--inbox-kinds <note,inquiry,reflection,other>] -- an input-scan reads all baseline-relevant items itself. SEE Skill magic-team/magic-team.armed.md" >&2
 					set +e ; return 1
 				;;
 				*)
@@ -32,10 +44,7 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 		DistroAgentsTools --intern-op-session-context-scan "$memberName" \
 			--state ${agentsBoardOpenStates// / --state } \
 			--all-types --filter-owner "$memberName" \
-			--do-inbox-reflections \
-			--do-inbox-notes --inbox-notes-lines \
-			--do-inbox-inquiry-active \
-			--do-inbox-other \
+			"${scanInbox[@]}" \
 			--no-slack --no-email --no-trello \
 			--no-board-related --board-count-line \
 			--context --intern-op-member-work-session-input-scan

@@ -72,7 +72,7 @@ if ! type AgentsToolsEventTrackSendDir > /dev/null 2>&1 ; then
 
 	AgentsToolsEventTrackSendLockLib(){
 		type AgentsToolsLocalLockTake > /dev/null 2>&1 && return 0
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include" || return 1
+		type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include" || return 1
 	}
 
 	## The append lock, held for as long as it takes to number one record and write it.

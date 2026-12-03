@@ -3,7 +3,7 @@ type: routine
 executors: magic-team
 maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 requires-session-kind: coworking
-input-scan-def: none
+input-scan-def: member-work-session --inbox-kinds note
 review-by: inherit
 deliverables: the plan's pieces, each with an owner and a proof
 deliverables: the pieces' order, needs and checks
@@ -59,14 +59,14 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **process-own-inbox**: run `magic-team.process-inbox.routine` inline for yourself (`ThisSession`, operation `routine-run-inline`, with `routine`), collecting notes on the same task.
+1. **weigh-own-notes**: your scan carries your own notes; weigh those that bear on this work before you start, and leave the rest.
 2. **state-the-outcome**: state what the task delivers, before any breakdown, steps:
    - the outcome, as a result someone can see, never as a list of actions.
    - the done criteria: each one a check that can pass or fail.
    - the scope boundary: what is in, what is out, and what must not be touched.
    - the constraints: deadlines, approvals, places, budgets.
    - read the statement back to whoever asked, per **rephrase-and-confirm-before-acting**.
-3. **read-the-record-first**: read the task's item and the epic section it serves, the `MAGIC.md` of each tree it touches, and the help of each tool it uses. Find the sibling the work should match, per the family's existing form.
+3. **read-the-record-first**: read the sketch line and the epic section the task serves, and the task's item: they are the reference, the sketch first. Then read the `MAGIC.md` of each tree it touches and the help of each tool it uses: they state where the work starts, never what it must reach. Find the sibling the work should match, per the family's existing form.
 4. **break-down-by-outcome**: split the outcome into pieces, steps:
    - name each piece by what it delivers, not by the actions inside it.
    - the pieces together cover the whole scope, and nothing outside it.

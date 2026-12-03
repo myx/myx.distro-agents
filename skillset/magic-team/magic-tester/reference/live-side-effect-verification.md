@@ -38,8 +38,8 @@ radius matters, ask the tool (preview mode), don't trust a grep-based estimate.
 
 When a user reports "it hangs," the reflex to just re-run it is a trap. An
 unguarded re-run of something that might genuinely hang blocks the debugging
-session with zero diagnostic output. Wrap every reproduction attempt in a hard wall-clock limit before doing
-anything else. A real hang then fails loud and fast instead of stalling the
+session with zero diagnostic output. Wrap every reproduction attempt that is not a test run in a hard wall-clock limit before doing
+anything else. A test run is never stopped: its runner bounds each check itself. A real hang then fails loud and fast instead of stalling the
 session.
 
 **Gotcha: a dev box may carry no `timeout`/`gtimeout` binary at all.** Check

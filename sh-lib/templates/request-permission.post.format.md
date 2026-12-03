@@ -270,13 +270,13 @@ The words of a request for the authority over a session or a run (F6.10): the po
 ## unclear
 
 ```
-Your reply names none of the answers, so nothing is granted and this request stays open. Reply in this thread with `allow-once`, `allow-session` or `deny`, or click one of the emoji under the request.
+Your reply names none of the answers this ask offers, so it stays open and nothing acts on it. Reply in this thread with one of its answers, or click one of the emoji under it.
 ```
 
 ## unthreaded
 
 ```
-A message you wrote in this conversation outside this thread answers nothing: an answer is read in the thread of the request. Reply to the request in its thread with `allow-once`, `allow-session` or `deny`, or click one of the emoji under it.
+A message you wrote in this conversation outside this thread answers nothing: an answer is read in the thread of the ask. Reply to the ask in its thread with one of its answers, or click one of the emoji under it.
 ```
 
 # Marks

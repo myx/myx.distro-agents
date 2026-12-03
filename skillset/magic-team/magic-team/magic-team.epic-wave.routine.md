@@ -1,5 +1,9 @@
 ---
 type: routine
+handback-recheck: yes
+references: magic-tester/reference/code-review.md
+references: magic-developer/reference/code-craft.md
+references: magic-developer/reference/shell.md
 executors: magic-coordinator
 maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 requires-session-kind: standalone
@@ -43,7 +47,7 @@ keeps the epic and the state document current until the epic is done.
 
 - Move the epic forward by waves. Choose by the order of work, dispatch at most
   as many builders as economy allows, and check every gate before any apply.
-- Rule each gap by the spec, or ask the owner only when only he can decide.
+- Rule each gap by the plans, or ask the owner only when only he can decide. The plans are the sketch the epic implements, which judges, and the epic, which carries the details.
 - Move each closed item to the epic's `## Done` section through the tooling, and keep the run's state document current.
 
 ## Scope
@@ -77,8 +81,12 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - move a feature that must wait for others to `blocked` (`--grooming-to-blocked`), with `blocked-by` naming their tasks. The features of one wave stay pending together, so they run in parallel.
    - carry the intake's whole access need into the first task's body, so it is asked once for the whole epic.
    - leave the start to the tooling: the owner's duty takes a pending task. Never spawn a builder by hand.
-3. **check-gates**: Check each builder's gate, every line against the spec and its Settled lines, and answer yes, yes-with-changes, or no. Most yeses come with one change; name it.
-4. **rule-gaps**: Rule each gap the builder sends by the spec, or ask the owner when only he can decide; send the ruling back at once.
+3. **check-gates**: Check each builder's gate before any yes, and answer yes, yes-with-changes, or no. Most yeses come with one change; name it. Steps:
+   - check every line of the gate against the sketch line the feature serves and the epic's Settled lines. Where they differ, the sketch wins. The code as it stood before is no reference.
+   - read every changed line of the diff yourself against `magic-tester/reference/code-review.md`, its checks run one finding each. Its rules are `magic-developer/reference/code-craft.md` and, for shell and awk, `magic-developer/reference/shell.md`. The builder's own account of its code is no review of it.
+   - read the gate's call-path and breach-scan numbers against live's: a number worse than live's is a finding.
+   - rule: a finding of the code review, or a number worse than live's, is a no. The yes is what lets the builder apply, so code lands only reviewed.
+4. **rule-gaps**: Rule each gap the builder sends by the sketch, then the epic, or ask the owner when only he can decide; send the ruling back at once. A gap where the sketch is silent or wrong goes to the owner, who updates his sketch.
 5. **inject-mid-run**: On a mid-run request from the owner, inject it into a
 feature in work when it is small and near. Otherwise add it to the next epic's
 input.
@@ -104,9 +112,10 @@ All statements apply at the same time, always. These rules override a participan
 - This routine's own executor is permitted and obliged to execute every step exactly as written.
 - Participants obey this routine's own rules over their normal `.armed.md` rules while participating.
 - The coordinator asks one Permission set for the whole epic, at the first dispatch. A builder asks for itself only what that set missed.
-- Every gate is checked line by line before any yes. A yes that was not checked is a fault.
-- A gap is ruled by the spec alone where the spec decides it. Only a decision
+- Every gate is checked line by line, and its diff read against the code rules, before any yes. A yes that was not checked is a fault.
+- A gap is ruled by the sketch and the epic alone where they decide it, the sketch first. Only a decision
   the owner alone can make reaches him, and it becomes a Settled line at once.
+- A difference between a feature's result and the code as it stood is the feature's work. It is never a finding against the feature.
 - Never edit the epic by hand: open items and rules go through `--epic-update`.
 - The tail is postponed, never dropped: what does not finish goes to the next epic's input.
 - Keep `event-track` current as the routine runs.

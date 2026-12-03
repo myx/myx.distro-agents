@@ -160,8 +160,7 @@ AgentsToolsScheduleThreadControlKeep(){
 	local keepLines="" keepSession keepWord keepPid keepWhy
 	keepLines="$(
 		set +e
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include" || exit 1
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" || exit 1
+		type AgentsToolsSessionControlCheckWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" || exit 1
 		AgentsToolsSessionControlCheckWorkspace 2> /dev/null
 	)" || return 0
 	while read -r keepSession keepWord keepPid keepWhy ; do
@@ -235,9 +234,8 @@ AgentsToolsScheduleThreadKnowledgeKeep(){
 	mkdir "$keepGuard" 2> /dev/null || return 0
 	## The build owns every refusal it makes, and each one leaves `built` as it was: a rig with no store says so and the next pass asks again.
 	## Its include is sourced for its function, never its command script re-entered: this is a step of a pass, not an external call.
-	( set -- --sourced-for-its-functions ; set +e
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeStore.include"
-		AgentsToolsKnowledgeIndexBuild
+	( set +e
+		type AgentsToolsKnowledgeIndexBuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeStore.include" && AgentsToolsKnowledgeIndexBuild
 		rm -rf "$keepGuard" ) > /dev/null 2>&1 < /dev/null &
 	printf '%s\n' "$!" > "$keepGuard/pid" 2> /dev/null
 	return 0

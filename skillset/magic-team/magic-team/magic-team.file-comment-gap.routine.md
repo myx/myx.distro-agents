@@ -1,5 +1,6 @@
 ---
 type: routine
+handback-recheck: yes
 executors: keeper-?
 maintainers: magic-coordinator, magic-librarian, magic-architect
 invitees: none

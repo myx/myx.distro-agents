@@ -41,6 +41,7 @@ Planning is one kind with modes: a mode deserving its own name and prefix extend
 | `type` | required | either | `literal planning` | The filename's type word, never a genre. The writer fills it where missing. |
 | `from` | required | either | `member` | The author. The writer fills it when it creates the item. |
 | `date` | required | either | `date-time` | When the planning document was written as an item. Never the cycle's start date, which stands in the filename. The writer fills it when it creates the item. |
+| `status` | optional | member | `status` | Where the document's work stands. The routine that works the document writes it at each change of stage. The console's `Planning` root lists `preparing`, `running` and `done`; its Archive lists `closed`. |
 
 ## Value forms
 
@@ -49,6 +50,7 @@ Planning is one kind with modes: a mode deserving its own name and prefix extend
 - `Q<n>` — a question's number, one decimal number, such as `Q4`.
 - `item-id` — the id an item carries where its epic or plan names it, such as `S12.30`.
 - `path` — a file path in backticks, relative to its tree or written as `<place>:<path>`.
+- `status` — one of `preparing`, `running`, `done` (finished, not yet closed) and `closed`.
 
 ## Body
 

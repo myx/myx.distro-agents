@@ -165,7 +165,7 @@ Team text carries three kinds of sentence. Keep them apart, and let the reader s
 - An error's advice belongs to the layer that printed it. Read the caller's own syntax line before acting on advice from below it.
 - A failure on a path the skillset does not prescribe is not a measurement of the tool. Take the prescribed path first, so a failure is the tool's.
 - A declared name is read by the position its reader gives it, never by the word it matches. Establish the reader before calling a reference broken.
-- A clean diff and a static audit are necessary, not sufficient. Only a real run proves runtime behaviour did not break. For a live run likewise: preview before the real one, put a wall-clock limit on every reproduction, and test a known positive before trusting a negative streak.
+- A clean diff and a static audit are necessary, not sufficient. Only a real run proves runtime behaviour did not break. For a live run likewise: preview before the real one, put a wall-clock limit on every reproduction that is not a test run, never stop a test run, and test a known positive before trusting a negative streak.
 - "Finished" means a user-visible effect, verified by real output. The report says what ran and where.
 - The whole original scope is re-checked before anything is called done.
 - The outcome is the whole measure. A step's own report is never the evidence that its effect happened.
@@ -283,7 +283,7 @@ Word choice and terms: "The register". Openers and closers: "Filler, and what it
 - `react-at-each-stage`: the tooling puts seen on a message when a member is given it. Every other reaction is the member's own: started, done, noted. A reaction never replaces an owed reply.
 - Reactions on your own messages are signals. A recurring issue becomes a `reflection-*`.
 - A `> ` quote of this conversation scopes the rest of the message to that point only. Other quotes are references.
-- `readback-closes-human-owner-message`: the last action on a message from him is one threaded reply that reads back what was received, by the member he addressed, or by the `magic-coordinator` work-duty where he addressed nobody. A member he did not address never replies to him, and hands what it has to its coordinator. For email, reply with `--in-reply-to` the parent message id.
+- `readback-closes-human-owner-message`: the last action on a message from him is one threaded reply that reads back what was received, by the member he addressed, or by the `magic-coordinator` work-duty where he addressed nobody. In his direct conversation, a member he did not address never replies to him, and hands what it has to its coordinator. A thread under his message in a team channel is the work's own, and the member doing that work reports there. For email, reply with `--in-reply-to` the parent message id.
 - `wtf-reaction-creates-reflection` and `quality-marker-creates-reflection`: a strong confusion or frustration signal, or a `GOOD`/`BAD CONVERSATION`, `INTERVIEW` or `COMMUNICATION` marker, is recorded with `--upsert-inbox-reflection`.
 - `detour-offtopic-marker`: `DETOUR:` and `OFFTOPIC:` content stays out of the active routine's record and transcript.
 - `foreign-language-handling`: where the reader's language is not English, reply in the participant's language. Keep book-keeping and reasoning in English. A transcript holds the original wording plus an English translation.

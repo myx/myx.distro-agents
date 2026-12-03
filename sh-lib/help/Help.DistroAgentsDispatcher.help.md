@@ -128,8 +128,8 @@
 
 		--current-flags
 			The flags of the schedule now, derived from the settings and the clock:
-			worktime, weekend, holidays, holding, emergency, overtime, learning and
-			supervised, a line each, `<flag>: yes|no`. Where the optional setting
+			worktime, weekend, holidays, holding, emergency, overtime, learning,
+			supervised and idle-tasks, a line each, `<flag>: yes|no`. Where the optional setting
 			`MDAT_TOOLING_REQUESTS_EMAIL` is set, a last line says how a request to improve
 			the tooling, or a hint of a problem in it, leaves the workspace:
 			`tooling requests: send by email to <address> (DistroAgentsMail --email-send), once, with the evidence`.
@@ -138,10 +138,13 @@
 		--override-flag [--no] <flag> [<ttl>] [--days <n>] [--member <member>]
 			An override of a flag: emergency, with a TTL; overtime; holidays, with a
 			TTL or until cleared; holding, with a TTL or until cleared, under which
-			the schedule starts no new work (no routine, supervision, pending item or other member's duty),
-			and still closes dead runs, ends finished ones and keeps magic-coordinator's duty for the board's
-			review; or learning; or supervised, which while it is on
-			keeps one supervision session of this rig running; or planned-maintenance,
+			the schedule starts no new work and runs no duty (no routine, supervision, pending item or
+			duty; a running member's duty is told to go), and still closes dead runs and ends finished
+			ones; only a message from the human-owner in his direct conversation starts
+			magic-coordinator's duty; or learning; or supervised, which while it is on
+			keeps one supervision session of this rig running; or idle-tasks, which
+			while it is on lets the daily routine assign one idle task to a member with
+			no work, and while it is off bans that; or planned-maintenance,
 			with a TTL, under which the monitoring prints its alarms as muted. `--no` clears the
 			override. `--days <n>` belongs to overtime alone and ends it n worktime
 			starts ahead, the earlier end winning against a TTL.
@@ -189,8 +192,8 @@
 		--routine-due [--read-only] <routine>
 			Whether a routine is due to start now by its own autorun declaration.
 			Ends 0 due, 1 not due, 2 refused naming the predecessor that has not
-			completed, 3 a call that could not be understood, or a routine that
-			declares no runs-at, which is an invalid file.
+			completed, 3 a call that could not be understood, or a routine whose
+			`runs-at:` is not of its form.
 
 		--rebuild-stats
 		--stats-check

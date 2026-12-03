@@ -1,5 +1,6 @@
 ---
 type: routine
+security-tier: system
 executors: magic-coordinator
 maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 requires-session-kind: standalone

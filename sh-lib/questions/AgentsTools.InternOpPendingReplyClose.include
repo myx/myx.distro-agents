@@ -129,7 +129,7 @@
 		## Every close holds the record's own lock across its read and its write, so two
 		## closers never interleave on one record.
 		local pendingLock="" pendingNow=""
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+		type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 		if ! AgentsToolsLocalLockTake "pending-reply-$pendingId" 30 ; then
 			echo "$MDSC_CMD: ⛔ ERROR: the lock on $pendingId could not be taken, so the record was left unchanged" >&2
 			set +e ; return 1

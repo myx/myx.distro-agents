@@ -142,25 +142,23 @@ rigValidate="$( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp
 rigAssert "the inline routine passes the routine validator"      "$( printf '%s\n' "$rigValidate" | LC_ALL=C grep -c '^rc=0$' ):$( printf '%s\n' "$rigValidate" | LC_ALL=C grep -c '^[^ ]*:[0-9]*: ' || : )" "1:0"
 rigAssert "it is never started as a session, has no Opening step and no post of its own" "$( LC_ALL=C grep -c -x 'start-context: inline' "$rigInline" ):$( LC_ALL=C grep -c -E 'declare-inline-run|slack-send-message' "$rigInline" || : )" "1:0"
 rigSkillset="$rigPackage/skillset/magic-team"
-rigMissing=""
-rigCallerOf(){ ## caller file (short), callee routine (full name) -- rc 0 where the caller names `--routine-run-inline <callee>` and lists the operation
-	local callerFile
-	callerFile="$( find "$rigSkillset" -name "$1" -type f | head -1 )"
-	[ -n "$callerFile" ] || return 1
-	LC_ALL=C grep -q -F -- "--routine-run-inline $2" "$callerFile" && LC_ALL=C grep -q -E -- '^- `--routine-run-inline <routine>`( \(`[A-Za-z]+`\))?$' "$callerFile"
+## The callers are read from the routines as they stand, never from a kept list: a routine that names `--routine-run-inline <routine>`
+## in its steps lists the operation in its tooling too. One awk pass over every routine; the controls are two rig routines.
+rigInlineMissing(){ ## routine files... -- the callers that name a callee and do not list the operation, each followed by a space
+	LC_ALL=C awk '
+		FNR == 1 { if ( named && ! listed ) printf "%s ", short ; named = 0 ; listed = 0 ; short = FILENAME ; sub( /.*\//, "", short ) ; }
+		/--routine-run-inline [a-z]/ { named = 1 ; }
+		/^- `--routine-run-inline <routine>`( \(`[A-Za-z]+`\))?$/ { listed = 1 ; }
+		END { if ( named && ! listed ) printf "%s ", short ; }' "$@"
 }
-for rigPair in \
-	magic-coordinator.advance.routine.md:magic-team.process-inbox.routine magic-coordinator.advance.routine.md:magic-team.handback-review.routine magic-coordinator.advance.routine.md:magic-coordinator.communication-sweep.routine \
-	magic-coordinator.daily.routine.md:magic-coordinator.communication-sweep.routine magic-coordinator.daily.routine.md:magic-coordinator.advance.routine \
-	magic-coordinator.ingest-task.routine.md:magic-team.process-inbox.routine magic-coordinator.communication-sweep.routine.md:magic-team.process-inbox.routine \
-	magic-team.brainstorm.routine.md:magic-team.process-inbox.routine magic-team.discuss.routine.md:magic-team.process-inbox.routine magic-team.proposal.routine.md:magic-team.process-inbox.routine \
-	magic-team.interview.routine.md:magic-team.process-inbox.routine magic-team.grooming.routine.md:magic-team.process-inbox.routine magic-team.grooming.routine.md:magic-team.handback-review.routine \
-	magic-team.process-reflections.routine.md:magic-team.process-inbox.routine magic-team.process-reflections.routine.md:magic-librarian.conventions-check.routine \
-	magic-team.coworking.routine.md:magic-team.process-reflections.routine magic-team.coworking.routine.md:magic-team.process-inbox.routine \
-	magic-team.standalone.routine.md:magic-team.process-reflections.routine magic-team.standalone.routine.md:magic-team.process-inbox.routine ; do
-	rigCallerOf "${rigPair%%:*}" "${rigPair#*:}" || rigMissing="$rigMissing ${rigPair%%:*}>${rigPair#*:}"
-done
-rigAssert "every inline caller names the operation with its callee, and lists it" "[${rigMissing# }]" "[]"
+mkdir -p "$rigTmp/inline-controls" || rigRefuse "could not make the inline controls"
+printf '%s\n' '1. **step**: run `--routine-run-inline magic-team.rig.routine`.' > "$rigTmp/inline-controls/rig-bad.routine.md"
+printf '%s\n' '1. **step**: run `--routine-run-inline magic-team.rig.routine`.' '- `--routine-run-inline <routine>`' > "$rigTmp/inline-controls/rig-good.routine.md"
+rigAssert "control: a caller that does not list the operation is found, and one that does is not" "[$( rigInlineMissing "$rigTmp/inline-controls/rig-bad.routine.md" "$rigTmp/inline-controls/rig-good.routine.md" )]" "[rig-bad.routine.md ]"
+rigFiles=()
+while IFS= read -r rigFile ; do rigFiles+=( "$rigFile" ) ; done < <( find "$rigSkillset" -name '*.routine.md' -type f )
+[ "${#rigFiles[@]}" -gt 0 ] || rigRefuse "no routine of the package was found under $rigSkillset, so nothing would be measured"
+rigAssert "every inline caller names the operation with its callee, and lists it" "[$( rigInlineMissing "${rigFiles[@]}" )]" "[]"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE RUN INLINE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

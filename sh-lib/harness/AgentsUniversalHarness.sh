@@ -417,7 +417,13 @@ fi
 if [ -n "$harnessToolOnly" ] && [ -z "$harnessAgent" ] ; then
 	## A root session (no MDAT_SPAWN_AGENT) resolves its own served member first, falling to
 	## magic-coordinator only where neither is set (S21.21): TaskStop reads this same value.
-	harnessAgent="${MDAT_SPAWN_AGENT:-${MDAT_TEAM_MEMBER:-magic-coordinator}}"
+	harnessAgent="${MDAT_SPAWN_AGENT:-${MDAT_TEAM_MEMBER:-}}"
+	## A native root session is named by the rule every check reads (AgentsToolsActingMember), so a refusal logged here is its own.
+	if [ -z "$harnessAgent" ] ; then
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include" || exit 1
+		harnessAgent="$( AgentsToolsActingMember )"
+	fi
+	[ -n "$harnessAgent" ] || harnessAgent=magic-coordinator
 	## The same bare-name gate --agent applies, by explicit enumeration: a bracket range
 	## is collation-dependent.
 	case "$harnessAgent" in

@@ -111,7 +111,8 @@ AgentsToolsCliServiceOfSession(){ ## session id
 ## whole number of one second or more, else the service's, else the safe one.
 AgentsToolsCliServiceWaitRound(){ ## cli service (empty: not known)
 	local roundSet="" roundOne
-	roundSet="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select WAIT_ROUND_SECONDS 2> /dev/null )" || roundSet=""
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
+	roundSet="$( AgentsToolsConfigOption magic-team --select WAIT_ROUND_SECONDS 2> /dev/null )" || roundSet=""
 	case "$roundSet" in
 		''|0|*[!0123456789]*) ;;
 		*) printf '%s' "$roundSet" ; return 0 ;;

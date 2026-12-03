@@ -106,8 +106,8 @@ rigStore(){ ## -- the settings file of the rig, as its sum
 echo "-- 1. --current-flags, nothing set --"
 rigRun "$rigDispatcher" --current-flags
 ## The eight flags, then the one picture's two more lines: the pace, which this workspace has none of, since it runs no team and names no rig, and the members' own flags (none here).
-rigAssert "eight lines in the order of the epic, worktime and weekend by their defaults on Monday 13:00, the others no, then the pace and the member flags" "$rigRc:$( printf '%s' "$rigOut" | tr '\n' '|' )" \
-	"0:worktime: yes (default)|weekend: no (default)|holidays: no|holding: no|emergency: no|overtime: no|learning: no|supervised: no|pace: this workspace runs no team and names no rig, so no pace is read here -- a duty start is not run here|member flags: none"
+rigAssert "nine lines in the order of the epic, worktime and weekend by their defaults on Monday 13:00, the others no, then the pace and the member flags" "$rigRc:$( printf '%s' "$rigOut" | tr '\n' '|' )" \
+	"0:worktime: yes (default)|weekend: no (default)|holidays: no|holding: no|emergency: no|overtime: no|learning: no|supervised: no|idle-tasks: no|pace: this workspace runs no team and names no rig, so no pace is read here -- a duty start is not run here|member flags: none"
 rigBefore="$( rigStore )" ; rigRun "$rigDispatcher" --current-flags
 rigAssert "it writes nothing" "$( rigStore )" "$rigBefore"
 rigRun "$rigDispatcher" --current-flags --everything
@@ -224,6 +224,13 @@ rigRun "$rigDispatcher" --override-flag learning 60
 rigAssert "learning is on or off and takes no TTL" "$rigRc:$( rigFlag learning )" "1:learning: yes"
 rigRun "$rigDispatcher" --override-flag --no learning
 rigAssert "--no learning: off" "$rigRc:$( rigFlag learning ):$( rigSetting MDAT_SCHEDULE_LEARNING )" "0:learning: no:-"
+rigAssert "idle-tasks reads no until it is set: the daily assigns no idle task" "$( rigFlag idle-tasks )" "idle-tasks: no"
+rigRun "$rigDispatcher" --override-flag idle-tasks
+rigAssert "idle-tasks is on: yes, kept as a setting" "$rigRc:$( rigFlag idle-tasks ):$( rigSetting MDAT_SCHEDULE_IDLE_TASKS )" "0:idle-tasks: yes:on"
+rigRun "$rigDispatcher" --override-flag idle-tasks 60
+rigAssert "idle-tasks is on or off and takes no TTL" "$rigRc:$( rigFlag idle-tasks )" "1:idle-tasks: yes"
+rigRun "$rigDispatcher" --override-flag --no idle-tasks
+rigAssert "--no idle-tasks: off" "$rigRc:$( rigFlag idle-tasks ):$( rigSetting MDAT_SCHEDULE_IDLE_TASKS )" "0:idle-tasks: no:-"
 rigAt "$rigMon13"
 rigRun "$rigDispatcher" --override-flag overtime
 rigAssert "overtime during worktime is refused: it is for outside worktime" "$rigRc:$( rigFlag overtime )" "1:overtime: no"
@@ -310,16 +317,16 @@ rigRun "$rigDispatcher" --override-flag planned-maintenance 3600
 rigAssert "planned-maintenance <ttl>: its flag line with the seconds left, the end kept as a setting" "$rigRc:$rigOut:$( rigSetting MDAT_SCHEDULE_PLANNED_MAINTENANCE )" \
 	"0:planned-maintenance: yes (3600 seconds left):until $(( rigMon13 + 3600 ))"
 rigRun "$rigDispatcher" --current-flags
-rigAssert "--current-flags still prints its eight flags in order, holding among them" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n '1,8s/: .*//p' | tr '\n' '|' ):$( rigFlag holding )" \
-	"worktime|weekend|holidays|holding|emergency|overtime|learning|supervised|:holding: yes (3600 seconds left)"
+rigAssert "--current-flags still prints its nine flags in order, holding among them" \
+	"$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n '1,9s/: .*//p' | tr '\n' '|' ):$( rigFlag holding )" \
+	"worktime|weekend|holidays|holding|emergency|overtime|learning|supervised|idle-tasks|:holding: yes (3600 seconds left)"
 rigRun "$rigDispatcher" --override-flag --no planned-maintenance
 rigAssert "--no: its flag line says no, and the setting is gone" "$rigRc:$rigOut:$( rigSetting MDAT_SCHEDULE_PLANNED_MAINTENANCE )" "0:planned-maintenance: no:-"
 rigRun "$rigDispatcher" --override-flag --no holding
 rigRun "$rigDispatcher" --override-flag bogus
-rigAssert "an unknown flag is refused, rc 1, and the message names all nine flags" \
+rigAssert "an unknown flag is refused, rc 1, and the message names all ten flags" \
 	"$rigRc:$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/.*no flag bogus -- the flags are \(.*\), and all but.*/\1/p' | LC_ALL=C tr ', ' '\n\n' \
-		| LC_ALL=C grep -c -x -e worktime -e weekend -e holidays -e holding -e emergency -e overtime -e learning -e supervised -e planned-maintenance )" "1:9"
+		| LC_ALL=C grep -c -x -e worktime -e weekend -e holidays -e holding -e emergency -e overtime -e learning -e supervised -e idle-tasks -e planned-maintenance )" "1:10"
 ## THE SYNTAX MESSAGE IS THE OTHER HALF OF THE SAME PAIR (task 20261113T0155Z, fix 4): a call with no flag is told the overridable flags
 ## in the syntax line (AgentsTools.DispatcherSchedule.include, the `syntax is [--no] <flag>` echo), and it must name the same seven the
 ## override takes. Red on the tree of 2026-11-15 12:56: that line names six and omits planned-maintenance.

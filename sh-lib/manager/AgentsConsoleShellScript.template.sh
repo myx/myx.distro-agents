@@ -708,9 +708,10 @@ else
 	## its own credential names in the branch above.
 	DAGC_CLI_CREDENTIALS=""
 fi
+type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || exit 1
 for DAGC_CREDENTIAL_NAME in $DAGC_CLI_CREDENTIALS ; do
 	## Tested, not bare: set -e would kill the console on an unreadable scope.
-	DAGC_CREDENTIAL_VALUE="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select "$DAGC_CREDENTIAL_NAME" 2>/dev/null )" || DAGC_CREDENTIAL_VALUE=""
+	DAGC_CREDENTIAL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_CREDENTIAL_NAME" 2>/dev/null )" || DAGC_CREDENTIAL_VALUE=""
 	[ -n "$DAGC_CREDENTIAL_VALUE" ] || continue
 	export "$DAGC_CREDENTIAL_NAME=$DAGC_CREDENTIAL_VALUE"
 done
@@ -721,10 +722,11 @@ done
 ## from the preset where tier settings are configured (AgentsToolsPresetOverlay), and nothing where the preset names no model,
 ## which leaves the leg its own. A vendor CLI is passed no model.
 DagcHarnessModelExport(){
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 	local DAGC_MODEL_NAME DAGC_MODEL_VALUE
 	for DAGC_MODEL_NAME in HARNESS_MODEL_LIGHT HARNESS_MODEL_MAIN ; do
 		unset "$DAGC_MODEL_NAME"
-		DAGC_MODEL_VALUE="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select "$DAGC_MODEL_NAME" 2>/dev/null )" || DAGC_MODEL_VALUE=""
+		DAGC_MODEL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_MODEL_NAME" 2>/dev/null )" || DAGC_MODEL_VALUE=""
 		[ -z "$DAGC_MODEL_VALUE" ] || export "$DAGC_MODEL_NAME=$DAGC_MODEL_VALUE"
 	done
 	return 0
@@ -733,11 +735,12 @@ DagcHarnessModelExport(){
 ## PRESET_INPUT_CACHE_TIME, 5m or 1h: read as the models are, answered from the preset (AgentsToolsPresetOverlay) and exported for the leg, a parent's
 ## dropped. Nothing exported is the provider's own lifetime, 5m, and the markers say nothing of it.
 DagcHarnessCacheTimeExport(){
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 	local DAGC_CACHE_TIME DAGC_IMAGES
 	unset HARNESS_INPUT_CACHE_TIME HARNESS_MODEL_TAKES_IMAGES
-	DAGC_CACHE_TIME="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select HARNESS_INPUT_CACHE_TIME 2>/dev/null )" || DAGC_CACHE_TIME=""
+	DAGC_CACHE_TIME="$( AgentsToolsConfigOption magic-team --select HARNESS_INPUT_CACHE_TIME 2>/dev/null )" || DAGC_CACHE_TIME=""
 	[ -z "$DAGC_CACHE_TIME" ] || export "HARNESS_INPUT_CACHE_TIME=$DAGC_CACHE_TIME"
-	DAGC_IMAGES="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select HARNESS_MODEL_TAKES_IMAGES 2>/dev/null )" || DAGC_IMAGES=""
+	DAGC_IMAGES="$( AgentsToolsConfigOption magic-team --select HARNESS_MODEL_TAKES_IMAGES 2>/dev/null )" || DAGC_IMAGES=""
 	[ -z "$DAGC_IMAGES" ] || export "HARNESS_MODEL_TAKES_IMAGES=$DAGC_IMAGES"
 	return 0
 }
@@ -747,9 +750,10 @@ DagcHarnessCacheTimeExport(){
 ## dropped; nothing exported leaves the core to budget from the service's own window less its output
 ## maximum, and the core warns at start when a preset's number is far below that window.
 DagcHarnessContextExport(){
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 	local DAGC_CONTEXT_SIZE
 	unset PRESET_CONTEXT_MAX_SIZE
-	DAGC_CONTEXT_SIZE="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select PRESET_CONTEXT_MAX_SIZE 2>/dev/null )" || DAGC_CONTEXT_SIZE=""
+	DAGC_CONTEXT_SIZE="$( AgentsToolsConfigOption magic-team --select PRESET_CONTEXT_MAX_SIZE 2>/dev/null )" || DAGC_CONTEXT_SIZE=""
 	[ -z "$DAGC_CONTEXT_SIZE" ] || export "PRESET_CONTEXT_MAX_SIZE=$DAGC_CONTEXT_SIZE"
 	return 0
 }
@@ -757,11 +761,12 @@ DagcHarnessContextExport(){
 ## models are, answered from the preset (AgentsToolsPresetOverlay) and exported for the leg as HARNESS_EFFORT, a parent's dropped;
 ## nothing exported is unset, no effort sent.
 DagcHarnessEffortExport(){
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 	local DAGC_EFFORT
 	unset HARNESS_EFFORT
 	## The effort the board item of this spawn names (MDAT_SPAWN_EFFORT) wins over the preset's.
 	[ -z "${MDAT_SPAWN_EFFORT:-}" ] || { export "HARNESS_EFFORT=$MDAT_SPAWN_EFFORT" ; return 0 ; }
-	DAGC_EFFORT="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select HARNESS_EFFORT 2>/dev/null )" || DAGC_EFFORT=""
+	DAGC_EFFORT="$( AgentsToolsConfigOption magic-team --select HARNESS_EFFORT 2>/dev/null )" || DAGC_EFFORT=""
 	[ -z "$DAGC_EFFORT" ] || export "HARNESS_EFFORT=$DAGC_EFFORT"
 	return 0
 }
@@ -769,9 +774,10 @@ DagcHarnessEffortExport(){
 ## exported for the leg, a parent's dropped: a leg that states its own is moved off it by an inherited URL. Nothing exported
 ## leaves the endpoint the leg itself states.
 DagcHarnessEndpointExport(){
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 	local DAGC_ENDPOINT_URL
 	unset HARNESS_ENDPOINT_URL
-	DAGC_ENDPOINT_URL="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select HARNESS_ENDPOINT_URL 2>/dev/null )" || DAGC_ENDPOINT_URL=""
+	DAGC_ENDPOINT_URL="$( AgentsToolsConfigOption magic-team --select HARNESS_ENDPOINT_URL 2>/dev/null )" || DAGC_ENDPOINT_URL=""
 	[ -z "$DAGC_ENDPOINT_URL" ] || export "HARNESS_ENDPOINT_URL=$DAGC_ENDPOINT_URL"
 	return 0
 }
@@ -795,8 +801,9 @@ DagcClaudeAuthProbe(){
 }
 if [ "$DAGC_CLI" = "claude-native" ] && [ "$( DagcClaudeAuthProbe )" = "out" ] ; then
 	if [ "$1" == "--non-interactive" ] ; then
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || exit 1
 		for DAGC_CREDENTIAL_NAME in ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN ; do
-			DAGC_CREDENTIAL_VALUE="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select "$DAGC_CREDENTIAL_NAME" 2>/dev/null )" || DAGC_CREDENTIAL_VALUE=""
+			DAGC_CREDENTIAL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_CREDENTIAL_NAME" 2>/dev/null )" || DAGC_CREDENTIAL_VALUE=""
 			[ -n "$DAGC_CREDENTIAL_VALUE" ] || continue
 			export "$DAGC_CREDENTIAL_NAME=$DAGC_CREDENTIAL_VALUE"
 			echo "# DistroAgentsConsole: claude reports itself not signed in, so the configured $DAGC_CREDENTIAL_NAME is used for this spawn" >&2
@@ -994,6 +1001,7 @@ DagcResumeEventTee(){
 	cat
 }
 DagcRunClaudeStreaming(){
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 	local claudePrompt="$1" progressAwkPath streamAwkPath claudePid awkPid claudeStatus
 	## Order is load-bearing: the formatter calls progressLineSafe() and does not
 	## define it, and an undefined awk function is a fatal exit 2 at call time.
@@ -1024,7 +1032,7 @@ DagcRunClaudeStreaming(){
 	## "command not found".
 	## The model the preset of this spawn names for its main tier goes to the vendor CLI as --model; none named leaves the CLI its own.
 	local DAGC_VENDOR_MODEL="" DAGC_VENDOR_MODEL_ARGS=()
-	DAGC_VENDOR_MODEL="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select HARNESS_MODEL_MAIN 2>/dev/null )" || DAGC_VENDOR_MODEL=""
+	DAGC_VENDOR_MODEL="$( AgentsToolsConfigOption magic-team --select HARNESS_MODEL_MAIN 2>/dev/null )" || DAGC_VENDOR_MODEL=""
 	[ -z "$DAGC_VENDOR_MODEL" ] || DAGC_VENDOR_MODEL_ARGS=( --model "$DAGC_VENDOR_MODEL" )
 	"$DAGC_CLI_EXEC" --verbose --output-format stream-json ${DAGC_VENDOR_MODEL_ARGS[@]+"${DAGC_VENDOR_MODEL_ARGS[@]}"} ${DAGC_ACCESS_ARGS[@]+"${DAGC_ACCESS_ARGS[@]}"} ${DAGC_SESSION_ID_ARGS[@]+"${DAGC_SESSION_ID_ARGS[@]}"} ${DAGC_AGENT_ARGS[@]+"${DAGC_AGENT_ARGS[@]}"} ${DAGC_PROMPT_ARGS[@]+"${DAGC_PROMPT_ARGS[@]}"} "$claudePrompt" >&3 &
 	claudePid=$!
@@ -1076,9 +1084,10 @@ if [ "$1" == "--non-interactive" ] ; then
 	## `*) break` arm unconsumed and be read back as literal prompt text.
 	if DagcCliIsLeg "$DAGC_CLI" ; then
 		DAGC_NONINTERACTIVE_PERM_FLAGS="" ; DAGC_PROMPT_ARGS=()
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || exit 1
 		## The tier this workspace asks of every harness leg. Unset passes nothing and
 		## the harness keeps its own default; a value it does not know it refuses itself.
-		DAGC_HARNESS_TIER="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select SPAWN_HARNESS_TIER 2>/dev/null )" || DAGC_HARNESS_TIER=""
+		DAGC_HARNESS_TIER="$( AgentsToolsConfigOption magic-team --select SPAWN_HARNESS_TIER 2>/dev/null )" || DAGC_HARNESS_TIER=""
 		[ -z "$DAGC_HARNESS_TIER" ] || DAGC_PROMPT_ARGS=( --tier "$DAGC_HARNESS_TIER" )
 	else
 		case "$DAGC_CLI" in

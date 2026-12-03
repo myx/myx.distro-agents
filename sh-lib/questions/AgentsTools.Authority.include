@@ -221,7 +221,8 @@ AgentsToolsAuthorityHolds(){ ## holder, session of the run acted on, the run's r
 ## magic-team): printed, rc 0; rc 1 where the console is mapped to no owner. THE ONE READ of it.
 AgentsToolsAuthorityOwnerAccount(){
 	local ownerAccount=""
-	ownerAccount="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select HUMAN_OWNER_CONSOLE_ACCOUNT 2> /dev/null )" || ownerAccount=""
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
+	ownerAccount="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_CONSOLE_ACCOUNT 2> /dev/null )" || ownerAccount=""
 	[ -n "$ownerAccount" ] || return 1
 	printf '%s\n' "$ownerAccount"
 }
@@ -247,7 +248,8 @@ AgentsToolsAuthorityOwnerMapped(){
 ## (SLACK_CHANNEL_HUMAN_OWNER) is added by the caller beside them, never in place of them.
 AgentsToolsAuthorityOwnerMembers(){
 	local membersList="" membersLine
-	membersList="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select HUMAN_OWNER_MEMBERS 2> /dev/null )" || membersList=""
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
+	membersList="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_MEMBERS 2> /dev/null )" || membersList=""
 	while IFS= read -r membersLine ; do
 		[ -n "$membersLine" ] || continue
 		case "$membersLine" in user-*) continue ;; esac
@@ -262,7 +264,8 @@ AgentsToolsAuthorityOwnerMembers(){
 ## confirmation, never membership.
 AgentsToolsOwnerRoleMembers(){
 	local roleSetting="" roleMember roleList=""
-	roleSetting="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select HUMAN_OWNER_MEMBERS 2> /dev/null )" || roleSetting=""
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
+	roleSetting="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_MEMBERS 2> /dev/null )" || roleSetting=""
 	roleSetting="$( printf '%s' "$roleSetting" | LC_ALL=C tr -s ' \t\r\n' ' ' )"
 	for roleMember in $roleSetting ; do
 		case "$roleMember" in ''|user-*) continue ;; esac
@@ -272,7 +275,8 @@ AgentsToolsOwnerRoleMembers(){
 		printf '%s\n' "$roleList"
 		return 0
 	fi
-	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
+	( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )
 }
 
 ## The quorum rule of one kind of decision the owners role answers, from HUMAN_OWNER_QUORUM
@@ -282,7 +286,8 @@ AgentsToolsOwnerRoleMembers(){
 ## never carried, and is never passed over as though the kind were unset.
 AgentsToolsOwnerQuorumRule(){ ## kind
 	local quorumSetting="" quorumPair quorumKind quorumRule
-	quorumSetting="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select HUMAN_OWNER_QUORUM 2> /dev/null )" || quorumSetting=""
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
+	quorumSetting="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_QUORUM 2> /dev/null )" || quorumSetting=""
 	for quorumPair in $quorumSetting ; do
 		quorumKind="${quorumPair%%=*}" ; quorumRule="${quorumPair#*=}"
 		[ "$quorumKind" = "$1" ] || continue
@@ -1070,6 +1075,9 @@ AgentsToolsAuthorityRequestTell(){ ## request record, kind, stamp (the ts it is 
 	tellText="$( ASKP_BLOCK="Authority/$2" AgentsToolsAskPostFill block request-permission.post.format.md "" 2> /dev/null )" || tellText=""
 	[ -n "$tellText" ] || return 0
 	tellId="$( basename "$tellFile" .md )" ; tellTo="$( AgentsToolsAuthorityField "$tellFile" address-to )"
+	## AN ASK OF THE HUMAN-OWNER IS ANSWERED IN HIS DIRECT CONVERSATION, named by its D id or by his own U or W id: a tell for one that stands in any other
+	## conversation, a client's included, is not posted there.
+	case "${tellTo##*:}:$( AgentsToolsAuthorityField "$tellFile" channel )" in human-owner:D*|human-owner:U*|human-owner:W*) ;; human-owner:*) return 0 ;; esac
 	AgentsToolsAuthorityFieldSet "$tellFile" "told-$2" "$3" || :
 	printf '%s\n' "$tellText" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-comms-slack-send-message "$( AgentsToolsAuthorityField "$tellFile" owner )" \
 		"$( AgentsToolsAuthorityField "$tellFile" channel ):$( AgentsToolsAuthorityField "$tellFile" thread-ts )" --from-stdin --identity-bot ${tellTo:+--address-to "$tellTo"} > /dev/null 2>&1 || :

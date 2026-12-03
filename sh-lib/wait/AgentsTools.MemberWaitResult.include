@@ -54,6 +54,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 					continue
 				fi
 				AgentsWaitOwnFile "$waitDir/settle.$settleIndex" || { waitOutcome="LOST" ; break ; }
+				AgentsWaitSeenDrop slack "$waitDir/settle.$settleIndex"
 				case " $settleRead " in *" $settleIndex "*) ;; *) settleRead="$settleRead $settleIndex" ;; esac
 				if [ -f "$waitDir/now.$settleIndex" ] && cmp -s "$waitDir/now.$settleIndex" "$waitDir/settle.$settleIndex" ; then
 					continue
@@ -100,7 +101,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 		fi
 
 		local waitEnd waitElapsed
-		waitEnd="$( date +%s )"
+		waitEnd=$(( waitStart + SECONDS - waitSecs0 ))
 		waitElapsed=$(( waitEnd - waitStart ))
 
 		local waitNeverRead="" waitOneSource
@@ -204,7 +205,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 		if [ "$waitBackoff" = "true" ] ; then
 			## Honest about both cadences: the tick, and the slow gap of the costly sources with the newest activity it
 			## counted from and how long before the end -- the same activity, and so the same gap, as the old poll.
-			waitActivity="$( AgentsWaitNewestActivity "$waitStart" "$waitSessionId" "$waitSources" "$waitFloorsUsed" )"
+			AgentsWaitNewestActivityInto waitActivity "$waitStart" "$waitSessionId" "$waitSources" "$waitFloorsUsed"
 			waitPollText="${waitPoll}s tick for local sources, costly ones by backoff from 5s, cap 300s, since the newest activity (${waitActivity#*$'\t'}) $(( waitEnd - ${waitActivity%%$'\t'*} ))s before the end"
 		fi
 		echo "# waited: ${waitElapsed}s of ${waitBoundText}, ${waitRound} poll round(s) at $waitPollText, baseline: $waitBaselineMode"
@@ -220,7 +221,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 
 		case "$waitOutcome" in
 			RECEIVED)
-				local waitHit waitHitIndex waitLastTs waitLastLines="" waitHitKind waitHitFile waitHitLine
+				local waitHit waitHitIndex waitLastTs waitLastLines="" waitHitKind waitHitFile waitHitLine waitHitMode waitHitConv
 				## EVERY MESSAGE CARRIES ITS REPLY ADDRESS (AgentsWaitReplyAddress.awk). One pass over the hits, before either printing
 				## path, writes the rendering this return prints: a channel, a direct conversation and a thread are served the same way,
 				## and a message shown without an address is the one answered at the top of a conversation, never in its thread.
@@ -228,7 +229,8 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 				for waitHit in $waitHits ; do
 					waitHitIndex="${waitHit%%=*}"
 					waitHitKind="${waitHit#*=}" ; waitHitKind="${waitHitKind%%:*}"
-					LC_ALL=C awk -v source="${waitHit#*=}" -v kind="$waitHitKind" -v conv="$( AgentsWaitAddressConv "$memberName" "${waitHit#*=}" )" -f "$waitAddrInvocation" < "$waitDir/now.$waitHitIndex" > "$waitDir/addr.$waitHitIndex" 2> /dev/null || cp "$waitDir/now.$waitHitIndex" "$waitDir/addr.$waitHitIndex" 2> /dev/null || :
+					AgentsWaitAddressConvInto waitHitConv "$memberName" "${waitHit#*=}"
+					LC_ALL=C awk -v source="${waitHit#*=}" -v kind="$waitHitKind" -v conv="$waitHitConv" -f "$waitAddrInvocation" < "$waitDir/now.$waitHitIndex" > "$waitDir/addr.$waitHitIndex" 2> /dev/null || cp "$waitDir/now.$waitHitIndex" "$waitDir/addr.$waitHitIndex" 2> /dev/null || :
 					[ -f "$waitDir/addr.$waitHitIndex" ] || cp "$waitDir/now.$waitHitIndex" "$waitDir/addr.$waitHitIndex"
 				done
 				## THE OWED REPLIES ARE NOTED HERE, once for the wait, before the sender mark hides a person's message from the noting.
@@ -309,6 +311,8 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 					waitSenderOwner="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || waitSenderOwner=""
 					case "$waitSenderOwner" in [UW][A-Z0-9]*) ;; *) waitSenderOwner="$( AgentsSlackIdentityId human-owner )" ;; esac
 					: > "$waitSenderMap"
+					type AgentsToolsContactsFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || return 1
+					type AgentsToolsContactsContactedBy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.include" || return 1
 					for waitHit in $waitHits ; do
 						waitHitIndex="${waitHit%%=*}"
 						waitHitKind="${waitHit#*=}" ; waitHitKind="${waitHitKind%%:*}"
@@ -316,11 +320,14 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 						for waitSenderId in $( LC_ALL=C grep -o -E '^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|' "$waitDir/addr.$waitHitIndex" 2> /dev/null | LC_ALL=C awk '{ print $3 ; }' | LC_ALL=C sort -u | head -8 ) ; do
 							[ "$waitSenderId" != "$waitSenderOwner" ] || continue
 							! LC_ALL=C grep -q "^$waitSenderId$waitSenderTab" "$waitSenderMap" || continue
-							waitSenderRow="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh" --find-contact "$waitSenderId" 2> /dev/null | head -1 )" || waitSenderRow=""
+							waitSenderRow="$( AgentsToolsContactsFind --find-contact "$waitSenderId" 2> /dev/null )" || waitSenderRow=""
+							waitSenderRow="${waitSenderRow%%$'\n'*}"
 							## A person with no record is recorded on contact, from the Slack profile (--contacted-by), and read again.
 							case "$waitSenderRow" in contact"$waitSenderTab"*) ;; *)
-								if "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh" --contacted-by "$waitSenderId" > /dev/null 2>&1 < /dev/null ; then
-									waitSenderRow="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh" --find-contact "$waitSenderId" 2> /dev/null | head -1 )" || waitSenderRow=""
+								## In a subshell: the recorder keeps the contact store's state in globals, which stay out of the wait.
+								if ( AgentsToolsContactsContactedBy --contacted-by "$waitSenderId" ) > /dev/null 2>&1 < /dev/null ; then
+									waitSenderRow="$( AgentsToolsContactsFind --find-contact "$waitSenderId" 2> /dev/null )" || waitSenderRow=""
+									waitSenderRow="${waitSenderRow%%$'\n'*}"
 									case "$waitSenderRow" in contact"$waitSenderTab"*) waitSenderRow="$waitSenderRow"$'\t'"recorded-now" ;; esac
 								fi
 							;; esac
@@ -346,7 +353,8 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 						waitHitKind="${waitHit#*=}" ; waitHitKind="${waitHitKind%%:*}"
 						case "$waitHitKind" in
 							slack|channel|thread)
-								LC_ALL=C awk -v given="$waitChatGiven" -v conv="$( AgentsWaitAddressConv "$memberName" "${waitHit#*=}" )" '
+								AgentsWaitAddressConvInto waitHitConv "$memberName" "${waitHit#*=}"
+								LC_ALL=C awk -v given="$waitChatGiven" -v conv="$waitHitConv" '
 									BEGIN { while ( ( getline line < given ) > 0 ) { seen[line] = 1 ; } ; }
 									function convOf( word ) { sub(/:.*$/, "", word) ; return ( word ~ /^[CDG][A-Z0-9]+$/ ) ? word : conv ; }
 									/^# in / || /^# via slack:/ { conv = convOf( $3 ) ; drop = 0 ; print ; next ; }
@@ -401,9 +409,12 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 						*)
 							## A source added in its short or its full form is served as that (AgentsWaitSourceModeApply).
 							waitHitFile="$waitDir/now.$waitHitIndex"
-							if [ -n "$( AgentsWaitModeOf "${waitHit#*=}" )" ] && AgentsWaitSourceModeApply "$memberName" "${waitHit#*=}" "$( AgentsWaitModeOf "${waitHit#*=}" )" "$waitHitFile" "$waitDir/mode.$waitHitIndex" ; then
+							waitHitMode=""
+							case "$waitModes" in *" ${waitHit#*=}="*) waitHitMode="${waitModes#* ${waitHit#*=}=}" ; waitHitMode="${waitHitMode%% *}" ;; esac
+							if [ -n "$waitHitMode" ] && AgentsWaitSourceModeApply "$memberName" "${waitHit#*=}" "$waitHitMode" "$waitHitFile" "$waitDir/mode.$waitHitIndex" ; then
 								waitHitFile="$waitDir/mode.$waitHitIndex"
-								LC_ALL=C awk -v source="${waitHit#*=}" -v kind="$waitHitKind" -v conv="$( AgentsWaitAddressConv "$memberName" "${waitHit#*=}" )" -f "$waitAddrInvocation" < "$waitHitFile" > "$waitDir/addr.$waitHitIndex" 2> /dev/null || :
+								AgentsWaitAddressConvInto waitHitConv "$memberName" "${waitHit#*=}"
+								LC_ALL=C awk -v source="${waitHit#*=}" -v kind="$waitHitKind" -v conv="$waitHitConv" -f "$waitAddrInvocation" < "$waitHitFile" > "$waitDir/addr.$waitHitIndex" 2> /dev/null || :
 							fi
 							printf '%s\t%s\t%s\n' "$waitHitIndex" "${waitHit#*=}" "$waitDir/addr.$waitHitIndex" >> "$waitDir/rest.manifest"
 						;;

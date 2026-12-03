@@ -33,7 +33,7 @@ runs-at: none
 
 `magic-team.inline.routine` is what a routine run inline inherits, in place of its session kind's routine. That is the Closure steps and the rules of a call inside the caller's own session.
 
-An item whose `handler-routine` names this routine is small work, marked so by grooming or the coordinator after judging its task: its owner's duty works it in a cycle, and no session starts for it.
+An item whose `handler-routine` names this routine is small work, marked so by grooming or the coordinator after judging its task. Small is measured by the task, never by the routine that could run it. Its owner's duty works it in a cycle, and no session starts for it.
 
 Handles: task
 

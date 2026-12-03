@@ -10,8 +10,8 @@
 ##   DistroAgentsKnowledge.fn.sh --magic-section-upsert <MAGIC.md path> --section <heading> (--from-stdin|--text <text>)
 ##
 ## The path names a MAGIC.md (its last segment), a regular file that stands and is no link. The heading is
-## the text after `## `, matched whole, case and spaces as given; a level-1 heading (the title) is never a
-## section here. The body is the text given, with no `## ` line inside it: a body that opens sections of its
+## the text after `## `, matched whole, case and spaces as given; the first level-1 heading (the title) is never a
+## section here, and a later one named is a stray, written as the `## ` section it should be. The body is the text given, with no `## ` line inside it: a body that opens sections of its
 ## own would be a rewrite of the file, and is refused. The file is written whole into a temp beside it and
 ## renamed into place, its mode kept. Prints one line: `MAGIC-SECTION: updated <heading> in <path>` or
 ## `MAGIC-SECTION: added <heading> in <path>`. Every refusal says why and writes nothing.
@@ -68,17 +68,20 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 	## by the text given, with one blank line before the next heading and none after the body where the section ends the file; a file with no such section gets it at its end. The
 	## word printed at the end says which.
 	upsertWord="$( MDAT_MAGIC_HEADING="$upsertHeading" MDAT_MAGIC_BODY="$upsertBody" LC_ALL=C awk '
-		BEGIN { heading = "## " ENVIRON["MDAT_MAGIC_HEADING"] ; titleLine = "# " ENVIRON["MDAT_MAGIC_HEADING"] ; body = ENVIRON["MDAT_MAGIC_BODY"] ; sub( /[ \t\n]+$/, "", body ) ; inSection = 0 ; found = 0 ; titleSeen = 0 ; }
+		BEGIN { heading = "## " ENVIRON["MDAT_MAGIC_HEADING"] ; titleLine = "# " ENVIRON["MDAT_MAGIC_HEADING"] ; body = ENVIRON["MDAT_MAGIC_BODY"] ; sub( /[ \t\n]+$/, "", body ) ; inSection = 0 ; found = 0 ; titleSeen = 0 ; levelOneCount = 0 ; repaired = 0 ; }
 		function emitBody() { print "" ; print body ; }
 		{
 			if ( inSection ) {
 				if ( $0 ~ /^## / || $0 ~ /^# / ) { inSection = 0 ; print "" ; print ; }
 				next ;
 			}
+			## A level-1 heading below the first is a stray: the one named is written as the section it should be.
+			if ( $0 == titleLine && levelOneCount > 0 ) { print heading ; found = 1 ; repaired = 1 ; inSection = 1 ; emitBody() ; next ; }
 			print ;
 			lastBlank = ( $0 == "" ) ? 1 : 0 ;
 			if ( $0 == heading ) { found = 1 ; inSection = 1 ; emitBody() ; }
 			if ( $0 == titleLine ) { titleSeen = 1 ; }
+			if ( $0 ~ /^# / ) { levelOneCount++ ; }
 		}
 		END {
 			if ( ! found && titleSeen ) {
@@ -89,14 +92,14 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 				print heading ; print "" ; print body ;
 				print "ADDED" > "/dev/stderr" ;
 			} else {
-				print "UPDATED" > "/dev/stderr" ;
+				print ( repaired ? "REPAIRED" : "UPDATED" ) > "/dev/stderr" ;
 			}
 		}
 	' "$upsertPath" 2>&1 > "$upsertTemp" )" || { rm -f "$upsertTemp" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the file could not be read whole: $upsertPath -- nothing was written" >&2 ; return 1 ; }
-	## A heading the file holds as a level-1 line is no section here: adding it as one would copy that part of the file.
+	## The title is no section here: adding it as one would copy that part of the file.
 	case "$upsertWord" in *TITLE-HEADING*)
 		rm -f "$upsertTemp"
-		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: $upsertHeading is a level-1 heading of $upsertPath, never a section here: name a '## ' section under it -- nothing was written" >&2
+		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: $upsertHeading is the level-1 heading that titles $upsertPath, never a section here: name a '## ' section under it -- nothing was written" >&2
 		return 1
 	;; esac
 	## A trailing blank the awk may leave twice at the end is cut to one.
@@ -105,6 +108,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 	mv -f "$upsertTemp" "$upsertPath" || { rm -f "$upsertTemp" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: $upsertPath could not be replaced -- nothing was written" >&2 ; return 1 ; }
 	case "$upsertWord" in
 		*ADDED*) printf 'MAGIC-SECTION: added %s in %s\n' "$upsertHeading" "$upsertPath" ;;
+		*REPAIRED*) printf 'MAGIC-SECTION: updated %s in %s (its level-1 heading is now a section)\n' "$upsertHeading" "$upsertPath" ;;
 		*) printf 'MAGIC-SECTION: updated %s in %s\n' "$upsertHeading" "$upsertPath" ;;
 	esac
 	return 0

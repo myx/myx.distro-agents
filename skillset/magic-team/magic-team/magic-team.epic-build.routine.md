@@ -1,5 +1,9 @@
 ---
 type: routine
+handback-recheck: yes
+references: magic-developer/reference/code-craft.md
+references: magic-developer/reference/shell.md
+references: magic-tester/reference/code-review.md
 executors: magic-team
 maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 requires-session-kind: standalone
@@ -64,22 +68,24 @@ The Opening steps of the routine it inherits from run first (its session kind's,
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
 
-1. **readback-and-gaps**: Read the feature, its Settled lines and the ground rules that name it. Where the epic is silent, send each gap with its proposed reading, before
+1. **readback-and-gaps**: Read the sketch line the feature serves, the feature, its Settled lines and the ground rules that name it. Where the sketch and the epic are silent, send each gap with its proposed reading, before
 building that part. Build only the parts the gap does not touch until it is
 answered.
    - rule: the readback is taken from the item, never from source. A fact the build needs that the feature row does not state is a gap, sent with its proposed reading.
    - rule: source is where the part is built, never where the item's state is settled. A reading taken from source is named as a gap, and never presented as settled.
-2. **sandbox**: Build and test in your own scratch, in the session sandbox. Write a test for each statement of the spec, red against live first for the stated reason, then green. `magic-tester` prepares each of these tests.
-3. **gate**: Send the coordinator the conformance gate, as one compact message that
+2. **sandbox**: Build and test in your own scratch, in the session sandbox. Write a test for each statement of the feature's sketch line and epic row, red against live first for the stated reason, then green. `magic-tester` prepares each of these tests. Where the change touches code, run on the changed copy `AgentsCallPathIsolationCheck`, `AgentsHotPathWalksCheck`, `AgentsWaitCommentsCheck`, `AgentsCommentAttributionCheck` and the breach scan (`AgentsSolidBreachScan.sh --summary <copy root>`), and on live the same. Read your own diff against `magic-tester/reference/code-review.md`, every changed line, and fix each finding before the gate.
+3. **self-assess**: After implementing, answer one question honestly: did you use and obey the task, the rules and the references, `code-craft.md` and `shell.md` among them? Read the task again and your work against it. Name what you read. An answer short of yes names what is left: fix it, or carry it into the gate as open. The work is not finished before this answer.
+4. **gate**: Send the coordinator the conformance gate, as one compact message that
 you write yourself. No tool fills it and no template is read for it: its parts are
 the ones this step names. The gate carries the diff path, and each
 statement mapped to `file:line`. It carries the tests, red on live then green.
+It carries the call-path checks and the breach scan, each number on the copy beside live's, your code-review findings and their fixes, and your **self-assess** answer.
 It carries anything the coordinator must rule, and the economy and
 script-writes cases left undone. Nothing else.
-4. **apply**: On a yes, apply through `DistroAgentsTesting`, operation `--apply-tool`. Then smoke, the named
+5. **apply**: On a yes, apply through `DistroAgentsTesting`, operation `--apply-tool`. Then smoke, the named
 tests on live, a queued retest, and the knowledge lines for the librarian
 (`AgentLibrarianTools.fn.sh --request-update --kind knowledge ...`, a shell call).
-5. **apply-report**: End the run with the apply report, which you write yourself.
+6. **apply-report**: End the run with the apply report, which you write yourself.
 No tool fills it and no template is read for it. It carries what was applied, the smoke, the named
 tests on live, the queued retest, the knowledge lines, and the time.
 
@@ -99,15 +105,16 @@ All statements apply at the same time, always. These rules override a participan
 
 - This routine's own executor is permitted and obliged to execute every step exactly as written.
 - Participants obey this routine's own rules over their normal `.armed.md` rules while participating.
-- The epic is the full spec: no gap is invented, and a gap is sent at once, one line, with the proposed reading.
+- The sketch line the feature serves and its epic row are the full spec, and the sketch wins where they differ: no gap is invented, and a gap is sent at once, one line, with the proposed reading.
 - Scratch lives in the session sandbox, inside the workspace; never `/tmp`, `TMPDIR`, `.local/temp`, or a template-less `mktemp`.
 - No git outside a throwaway rig, no production host, no secret printed, no `CLAUDE.md` edited, no post as the human-owner.
 - After sending the gate, end the turn; never idle in a long `Wait` for the coordinator.
 - A mechanical step is one plain run of the tooling; a tool unsafe to use is fixed itself, never wrapped.
 - Keep `event-track` current as the routine runs.
 - A red test comes before any implementation, and `magic-tester` prepares it. A test written after the change tests the change, not the fault.
-- The change answers the epic row it serves. A change that meets its tests but not its epic row is returned.
+- The change answers the sketch line and the epic row it serves. A change that meets its tests but not its sketch line or epic row is returned.
 - A build states its failing test as its first step, or names the test already in place.
+- The reads and writes a build needs come from the epic's one Permission set, asked at its first dispatch, and that answer serves every build of the epic. A build asks for itself only what that set missed, once, sized to the build's whole work.
 
 # Routine-specific tooling
 

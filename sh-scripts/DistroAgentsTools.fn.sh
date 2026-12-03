@@ -384,8 +384,13 @@ DistroAgentsTools(){
 
 		## The librarian's spread and retire of the knowledge store (F8.3), beside the installer, and the build of its index.
 		--knowledge-store-spread|--knowledge-store-retire|--knowledge-index-build)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeStore.include"
-			return $?
+			type AgentsToolsKnowledgeIndexBuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeStore.include" || return 1
+			local knowledgeStoreFn knowledgeStoreRc=0
+			case "$1" in --knowledge-store-spread) knowledgeStoreFn=AgentsToolsKnowledgeStoreSpread ;; --knowledge-store-retire) knowledgeStoreFn=AgentsToolsKnowledgeStoreRetire ;; *) knowledgeStoreFn=AgentsToolsKnowledgeIndexBuild ;; esac
+			shift
+			( set +e ; "$knowledgeStoreFn" "$@" ) || knowledgeStoreRc=$?
+			[ "$knowledgeStoreRc" = 0 ] || { set +e ; return "$knowledgeStoreRc" ; }
+			return 0
 		;;
 
 		--install-*)

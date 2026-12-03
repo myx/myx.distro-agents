@@ -12,7 +12,7 @@
 SCHEDULE_DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 ## The flags a person sets by hand: the six that take an override, holding among them, and the two that are derived from a setting of their own.
 ## A row `vacation:<member>` or `overtime:<member>` is one member's own flag (its member after the colon): the base word before it is what the operation is given, the member after `--member`.
-SCHEDULE_OVERRIDABLE = ("holding", "emergency", "overtime", "holidays", "learning", "supervised", "vacation")
+SCHEDULE_OVERRIDABLE = ("holding", "emergency", "overtime", "holidays", "learning", "supervised", "idle-tasks", "vacation")
 SCHEDULE_WRITE_SAYS = {
     "override": "Set stores the override, and Clear takes it out: the read gives its line afterwards.",
     "worktime": "The start and the until are HH:MM, the start first, and the days are workdays, weekend, daily, or a list such as mon,thu.",
