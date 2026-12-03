@@ -15,7 +15,8 @@
 ## at another time: it is none of them, and is never signalled for the first. One place, for
 ## the manager's kill and for a stop alike. One pid a line.
 AgentsToolsRunLeft(){ ## spawn id, the processes signalled as `<pid> <start>` lines (may be empty), the asking process (as AgentsToolsRunProcesses takes it)
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" || return 1
 	{
 		[ -z "${2:-}" ] || { printf '%s\n' "$2" | AgentsToolsRunProcessesBegan ; printf '=\n%s\n' "$2" ; } \
 			| LC_ALL=C awk '$0 == "=" { leftKept = 1 ; next ; } ! leftKept { leftNow[$0] = 1 ; next ; } ( $0 in leftNow ) { print $1 ; }'
@@ -44,7 +45,7 @@ AgentsToolsRunLeftFile(){ ## spawn id -- prints the path; rc 1 for an id that na
 ## The entries kept for a run that are still the processes they were, `<pid> <start>` a line.
 ## A file that holds none any more is removed.
 AgentsToolsRunLeftKept(){ ## spawn id
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local keptFile keptLines keptStill
 	keptFile="$( AgentsToolsRunLeftFile "${1:-}" )" || return 0
 	[ -f "$keptFile" ] || return 0
@@ -64,7 +65,7 @@ AgentsToolsRunLeftKept(){ ## spawn id
 ## with when it began; with none given, or none of them a process any more, the file is
 ## removed. Written aside and put in place by one rename. Never fails its caller.
 AgentsToolsRunLeftKeep(){ ## spawn id, the process ids still there (a space or a line between them; may be empty)
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local keepFile keepLines
 	keepFile="$( AgentsToolsRunLeftFile "${1:-}" )" || return 0
 	keepLines=""

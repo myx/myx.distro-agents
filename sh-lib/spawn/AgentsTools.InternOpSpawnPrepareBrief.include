@@ -150,7 +150,7 @@ case "$1" in
 		## states, never processed/archived/retained). The agent filters these
 		## for relevance itself -- this emits the raw open set to filter from.
 		local warnFile warnLines="" warnFiles=() warnState
-		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		AgentsToolsBoardItemsInto warnFiles warning- $agentsBoardOpenStates
 		for warnFile in ${warnFiles[@]+"${warnFiles[@]}"} ; do
 			warnState="${warnFile%/*}" ; warnState="${warnState##*/}"

@@ -7654,3 +7654,7 @@ page id nothing holds `404` on both.
 - **Under `holding: yes` the schedule tells every live duty to go, the coordinator's included** (`AgentsToolsScheduleWorkDuty`, `sh-lib/schedule/AgentsTools.DispatcherSchedule.include`). `AgentsToolsScheduleDismiss` acts only on a run that waits idle, so the dismissal reaches it at its idle-wait floor and never interrupts a loop.
 - **Under a hold no team tag is read and no duty starts, except the coordinator's on a direct message to it.** The pass prints the rule on its `holding:` line.
 - **The check is `sh-test/session/AgentsScheduleHoldFloorCheck.test.sh`.**
+
+## Apply gate
+
+- `bash {root}/sh-test/solid/AgentsSolidBreachScan.sh {root}`

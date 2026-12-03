@@ -395,7 +395,7 @@ AgentsToolsGrantsRunSeats(){ ## workspace, session id
 	local seatsWs="${1%/}" seatsSession="$2" seatsRecord seatsFront seatsLine seatsOwn="" seatsRefs=""
 	local seatsReviewId seatsPath seatsSeen=$'\n' seatsRef seatsFolder seatsState
 	case "$seatsSession" in ''|*/*|.|..) return 1 ;; esac
-	type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	[ -n "$seatsWs" ] || return 1
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto seatsRecord "$seatsSession" "$seatsWs" || :
@@ -531,7 +531,7 @@ AgentsToolsGrantsItemRuns(){ ## workspace, session id, member
 AgentsToolsGrantsItemRunsLive(){ ## item, coworking session store (may be empty)
 	[ -n "$1" ] && [ -n "${MDAT_DATA_ROOT:-}" ] || return 1
 	[ -z "$2" ] || ! AgentsToolsGrantsStoreEnded "$2" || return 1
-	type AgentsToolsBoardItemInStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardItemInStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemInStates "$1" $agentsBoardOpenStates
 }
 
@@ -647,7 +647,7 @@ AgentsToolsGrantsSessionCheckRows(){ ## tool, resolved path, own session store
 			task)
 				AgentsToolsGrantsToolCovers "$checkA" "$1" && [[ $2 == $checkB ]] || continue
 				[ -n "${MDAT_DATA_ROOT:-}" ] || continue
-				type AgentsToolsBoardItemInStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+				type AgentsToolsBoardItemInStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 				! AgentsToolsBoardItemInStates "$checkC" $agentsBoardOpenStates || { agentsGrantsCheckLayer="task $checkC" ; return 0 ; }
 			;;
 			once)

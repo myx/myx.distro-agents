@@ -144,7 +144,8 @@ AgentsWaitProbeMentions(){
 	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionKnown "$probeKey" || probeKey=""
 	probeNow="${agentsWaitRoundNow:-$( date +%s )}"
-	probeTtl="$( AgentsWaitTtlOf "mentions:$probeMember" )"
+	type AgentsToolsSourceTtlInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.include"
+	AgentsToolsSourceTtlInto probeTtl "mentions:$probeMember"
 	## The TTL across calls: a check inside it is no check now.
 	if [ -n "$probeKey" ] ; then
 		probeChecked="$( AgentsToolsSessionChatPointer "$probeKey" "mentions-checked:$probeMember" 2> /dev/null )" || probeChecked=""

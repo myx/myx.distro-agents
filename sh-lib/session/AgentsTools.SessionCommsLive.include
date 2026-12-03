@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.SessionCommsLive.include -- whether the communications reader of this workspace lives: the lock it holds, and the process the lock names.
+## Sourced, never run. Functions only. Apart from AgentsTools.SessionComms.include, so that a call path that asks only this does not parse that file.
+##
+
+## Whether the process a lock names, `<pid> <start>`, is still that process. rc 0 it is. rc 1 it is not: no process has the number,
+## or the one that has it began at another time, or it has ended and is only not collected yet. rc 2 it cannot be told: such a lock
+## is left alone.
+AgentsToolsSessionCommsHolderLives(){ ## `<pid> <start>`
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
+	local holderPid="${1%% *}" holderStart="${1#* }" holderNow
+	case "$holderPid" in ''|*[!0123456789]*) return 1 ;; esac
+	[ "$holderStart" != "$1" ] && [ -n "$holderStart" ] || return 1
+	holderNow="$( printf '%s\n' "$holderPid" | AgentsToolsRunProcessesBegan )" || holderNow=""
+	[ "$holderNow" != "$1" ] || return 0
+	[ -z "$holderNow" ] || return 1
+	kill -0 "$holderPid" 2> /dev/null || return 1
+	case "$( LC_ALL=C ps -o stat= -p "$holderPid" 2> /dev/null )" in *Z*) return 1 ;; esac
+	return 2
+}
+
+## The pid of the reader of this workspace on this host, while one holds the lock; rc 1, nothing printed, for none.
+AgentsToolsSessionCommsLive(){
+	local liveDir liveLine="" liveRc
+	[ -n "${MMDAPP:-}" ] || return 1 ; liveDir="$MMDAPP/.local/agents/comms"
+	[ -e "$liveDir/lock" ] || [ -L "$liveDir/lock" ] || return 1
+	liveLine="$( AgentsToolsSessionCommsLockHolder "$liveDir/lock" )" || return 1
+	AgentsToolsSessionCommsHolderLives "$liveLine" ; liveRc=$?
+	[ "$liveRc" != 1 ] || return 1
+	printf '%s\n' "${liveLine%% *}"
+}
+
+## The holder a comms lock names: the lock file's own text, or the target of the link an
+## older release made. Empty where it names nobody.
+AgentsToolsSessionCommsLockHolder(){ ## lock path
+	if [ -L "$1" ] ; then readlink "$1" 2> /dev/null ; else cat "$1" 2> /dev/null ; fi
+}

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RunProcessesBegan.include -- which of the processes given are processes of this host now, and when each began.
+## Sourced, never run. Functions only. Apart from AgentsTools.RunProcesses.include, so that a call path that needs only this does not parse that file.
+##
+
+## Which of the processes given are processes of this host now, and when each began:
+## `<pid> <start>` a line, the start as one word, as AgentsToolsRunProcessStart gives it.
+## One that has ended and is not yet collected by the process that started it is no process
+## any more. For a caller that signalled processes and must know which are still there: the
+## same pid begun at another time is another process, and is never signalled for the first.
+AgentsToolsRunProcessesBegan(){ ## -- stdin: process ids, a line each
+	local beganPids="" beganPid
+	## Joined by the shell itself, with no process: every session control thread calls this at every tick.
+	while read -r beganPid _ || [ -n "$beganPid" ] ; do
+		case "$beganPid" in ''|*[!0123456789]*) ;; *) beganPids="${beganPids:+$beganPids,}$beganPid" ;; esac
+	done
+	[ -n "$beganPids" ] || return 0
+	## Read by the shell: under LC_ALL=C `lstart` is five words, joined by `_` into the one reading.
+	LC_ALL=C ps -o pid=,stat=,lstart= -p "$beganPids" 2>/dev/null | while read -r beganPid beganStat beganDay beganMonth beganDate beganTime beganYear ; do
+		case "$beganStat:$beganDay" in Z*|*:) continue ;; esac
+		printf '%s %s_%s_%s_%s_%s\n' "$beganPid" "$beganDay" "$beganMonth" "$beganDate" "$beganTime" "${beganYear// /_}"
+	done
+	return 0
+}

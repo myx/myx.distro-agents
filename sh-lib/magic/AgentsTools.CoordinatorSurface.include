@@ -167,7 +167,7 @@ AgentsToolsSurfaceStanding(){ ## the operation, its arguments...
 	[ $# -eq 0 ] || { echo "$MDSC_CMD: ⛔ ERROR: $standingOp: syntax is [--all] -- got: $1" >&2 ; return 1 ; }
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $standingOp: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
 	local standingItems=()
-	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	for standingState in $agentsBoardOpenStates ; do
 		AgentsToolsBoardItemsInto standingItems warning- "$standingState"
 		for standingFile in ${standingItems[@]+"${standingItems[@]}"} ; do

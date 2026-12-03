@@ -88,7 +88,7 @@ rigProcNote "$rigPidA" ; rigStarted="$rigStarted $rigPidA" ; disown "$rigPidA" 2
 sleep 600 > /dev/null 2>&1 < /dev/null & rigPidB=$!
 rigProcNote "$rigPidB" ; rigStarted="$rigStarted $rigPidB" ; disown "$rigPidB" 2> /dev/null || :
 rigBegan(){ ## pid
-	MMDAPP="$rigDir" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere/team-data/AgentsTools.Registries.include' ; . '$rigHere/run/AgentsTools.RunProcesses.include' ; . '$rigHere/run/AgentsTools.RunState.include' ; . '$rigHere/run/AgentsTools.RunLeft.include' ; . '$rigHere/run/AgentsTools.RunRecords.include' ; printf '%s\n' '$1' | AgentsToolsRunProcessesBegan"
+	MMDAPP="$rigDir" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere/team-data/AgentsTools.Registries.include' ; . '$rigHere/run/AgentsTools.RunProcesses.include' ; . '$rigHere/run/AgentsTools.RunProcessesBegan.include' ; . '$rigHere/run/AgentsTools.RunState.include' ; . '$rigHere/run/AgentsTools.RunLeft.include' ; . '$rigHere/run/AgentsTools.RunRecords.include' ; printf '%s\n' '$1' | AgentsToolsRunProcessesBegan"
 }
 rigBeganA="$( rigBegan "$rigPidA" )"
 rigBeganB="$( rigBegan "$rigPidB" )"

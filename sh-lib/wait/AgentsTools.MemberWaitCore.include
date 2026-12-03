@@ -87,8 +87,6 @@ AgentsWaitTsNewer(){ ## candidate, floor
 ## The inbox, the board, a file and an ask are read at every pass, and so is a Slack source a caller names, at the divider of its
 ## kind (agentsWaitKindEvery, 1): the caller chose where to look. Email has no source of its own in Wait; its TTL, and Trello's, are in the table all the same,
 ## for the collection of the sources a scan reads (F4.2).
-## Prints the seconds a source of the loop waits between its checks; 0 is every pass. Nothing of it is said in a return: an agent never needs the TTLs.
-## The table itself is AgentsTools.SourceTtl.include's, the one the collection of the sources a scan reads (F4.2) reads too.
 ## The order of the round plan (S5.7, call-path audit row 58): rc 0 where the kept source stands after the new one, its interval
 ## longer, or the same and its name later in byte order, which is where `sort -n` over `<interval> <source>` lines placed them.
 AgentsWaitPlanAfter(){ ## kept interval, kept source, new interval, new source
@@ -96,11 +94,6 @@ AgentsWaitPlanAfter(){ ## kept interval, kept source, new interval, new source
 	[ "$1" -gt "$3" ] 2> /dev/null && return 0
 	[ "$1" -eq "$3" ] 2> /dev/null && [ "$2" \> "$4" ] && return 0
 	return 1
-}
-
-AgentsWaitTtlOf(){ ## source
-	type AgentsToolsSourceTtlOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.include"
-	AgentsToolsSourceTtlOf "$1"
 }
 
 ## THE IMMEDIATE SOURCES OF A WORK-DUTY (S27.9): its DMs, mentions and tags are read at the DM poll, never on the mentions' own 60 s TTL

@@ -44,7 +44,7 @@ AgentsToolsThisSessionNeedMember(){ ## operation
 
 ## The session the call belongs to (AgentsToolsSessionChatKey), and its folder. rc 1, with a plain line, for a call of no session.
 AgentsToolsThisSessionNeedSession(){ ## operation
-	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	thisSessionKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	[ -z "$thisSessionKey" ] || AgentsToolsSessionChatDir "$thisSessionKey" > /dev/null 2>&1 || thisSessionKey=""
 	[ -z "$thisSessionKey" ] || return 0
@@ -158,7 +158,8 @@ AgentsToolsThisSessionThread(){ ## the operation's arguments
 	[ "$threadOwn" != "yes" ] || AgentsToolsThisSessionNeedMember --get-session-thread --own || return 1
 	AgentsToolsThisSessionNeedSession --get-session-thread || return 1
 	AgentsToolsThisSessionNeedThread --get-session-thread || return 1
-	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+	type AgentsToolsSessionChatReadPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	threadFile="$( AgentsToolsSessionChatDir "$thisSessionKey" )"
 	[ -s "$threadFile/$agentsSessionChatName.index" ] && [ -f "$threadFile/$agentsSessionChatName" ] || return 0
 	[ "$threadOwn" != "yes" ] || threadMemberId="$( AgentsSlackIdentityId "$thisSessionMember" )"
@@ -408,7 +409,8 @@ AgentsToolsThisSessionFloorRemove(){ ## the operation's arguments
 	AgentsToolsThisSessionNeedMember --session-floor-remove || return 1
 	AgentsToolsThisSessionNeedSession --session-floor-remove || return 1
 	floorMember="$thisSessionMember"
-	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+	[ -n "${agentsSessionChatName:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 1
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	floorDir="$( AgentsToolsSessionChatDir "$thisSessionKey" )" || floorDir=""
 	if [ -z "$floorDir" ] || [ ! -d "$floorDir" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --session-floor-remove: the session has no chat directory to hold a floor -- nothing was done" >&2

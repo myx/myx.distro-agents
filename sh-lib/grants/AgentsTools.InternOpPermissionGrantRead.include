@@ -152,11 +152,11 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			readNamed="${readNamed%%,*}" ; readNamed="${readNamed%% *}" ; readNamed="${readNamed%.md}"
 			case "$readNamed" in dispatch-*) ;; *) continue ;; esac
 			case "$readNamed" in */*|.|..) continue ;; esac
-			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 			! AgentsToolsBoardItemInto readItem "$readNamed" || readCandidates+=( "$readItem" )
 		done
 		if [ "${#readCandidates[@]}" -eq 0 ] ; then
-			type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 			AgentsToolsBoardItemsInto readCandidates dispatch-
 		fi
 		for readItem in ${readCandidates[@]+"${readCandidates[@]}"} ; do
@@ -186,7 +186,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		## A task row is the item's, for the members it takes part in: the item's own `owner:` and
 		## `participants:` lines, and nothing else. Naming an item never widens a run's access.
 		if [ -n "$readTracks" ] && AgentsToolsAssertBareName "$readTracks" "tracks" permission-grant-read 2>/dev/null ; then
-			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 			AgentsToolsBoardItemInto readTracksItem "$readTracks" || :
 			for readItem in ${readTracksItem:+"$readTracksItem"} ; do
 				local readTracksTakes=" $( AgentsToolsPermissionField "$readItem" owner ) $( AgentsToolsPermissionField "$readItem" participants | LC_ALL=C tr ',' ' ' ) "

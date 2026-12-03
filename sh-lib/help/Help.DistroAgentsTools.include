@@ -403,7 +403,7 @@ echo "📘 syntax: DistroAgentsDispatcher.fn.sh --shutdown-runs [--team-member <
 echo "📘 syntax: DistroAgentsTesting.fn.sh --retest-queue [--by <who>] [--about <scratch-folder>] --why <text> [--project <p>] [--file <changed-file>]... [--wait|--no-wait] [<test>...]" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh --retest-drain [--rest [--about <scratch-folder>]]" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh --retest-result <request-id>..." >&2
-echo "📘 syntax: DistroAgentsTesting.fn.sh --apply-tool <mark|level|plan|apply> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <package>/<relative-path>...]" >&2
+echo "📘 syntax: DistroAgentsTesting.fn.sh --apply-tool <mark|level|plan|apply|release-now> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <package>/<relative-path>...]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --members --backend <member-name> <operation>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --owner-cleanup-purge" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --owner-clear-just-agents [--check|--apply]" >&2
@@ -421,6 +421,7 @@ echo "📘 syntax: DistroAgentsTools.fn.sh --undo-rework <record-id> [--session-
 echo "📘 syntax: DistroAgentsTools.fn.sh --undo-settle <record-id> [--part <n>[,<n>]] [--by <member>] [--text <words>] [--session-id <id>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --intern-context-show [--team-member <team-member>] [--session-id <session-id>] [--spawn-id <spawn-id>] [--select-workspace <place-name|absolute-path>] [--tooling-origin <spec|absolute-path>]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --intern-cleanup-sweep [--preview|--apply]" >&2
+echo "📘 syntax: DistroAgentsTools.fn.sh --intern-release-candidate-apply" >&2
 ## The six tool files whose own three help forms read this one table through AgentsToolsFrontSyntax
 ## (Help.DistroAgentsSession.include and its siblings): every operation each of them dispatches, a line each.
 echo "📘 syntax: DistroAgentsSession.fn.sh --get-routine-text [--team-member <team-member>] <routine-selector>" >&2

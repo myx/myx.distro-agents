@@ -31,7 +31,7 @@
 ##
 
 type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
-type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+type AgentsToolsSessionChatThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 
 case "$1" in
 
@@ -134,6 +134,7 @@ case "$1" in
 		}
 		messageAll="${messageTo:-all}"
 		messageThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$scopeSession" )" || messageThread=""
+		type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 		messageDir="$( AgentsToolsSessionChatDir "$scopeSession" )" || messageDir=""
 		if [ -n "$messageThread" ] && [ -d "$messageDir" ] ; then
 			## Left for the writer, which sends it into the thread as the account, through the one send operation.

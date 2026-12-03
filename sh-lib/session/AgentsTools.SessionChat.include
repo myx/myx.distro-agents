@@ -65,15 +65,6 @@ agentsSessionChatName="session.chat"
 ## How long a post that is not yet holds the floor of a reader back, in seconds.
 agentsSessionChatPendingSeconds=300
 
-## The folder of a session's files. rc 1, nothing printed, for a name that is no session or no workspace.
-AgentsToolsSessionChatDir(){ ## session
-	case "$1" in
-		''|.|..|*/*|*[[:space:]]*) return 1 ;;
-	esac
-	[ -n "${MMDAPP:-}" ] || return 1
-	printf '%s' "$MMDAPP/.local/agents/sessions/$1"
-}
-
 ## The newest message of one thread of a session's chat, its time in whole epoch seconds, into the named variable: 0 where the
 ## thread has none. One awk over the chat's index.
 AgentsToolsSessionChatNewestInto(){ ## variable, session, conversation:thread
@@ -123,6 +114,7 @@ AgentsToolsSessionChatMessagesToSince(){ ## member, since epoch, since ISO stamp
 ## The latest message of a session's chat, `<speaker>: <text>`, read from its tail; nothing where it has none.
 AgentsToolsSessionChatLastMessage(){ ## session
 	local lastChat
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	lastChat="$( AgentsToolsSessionChatDir "${1:-}" )" || return 0
 	[ -f "$lastChat/$agentsSessionChatName" ] || return 0
 	tail -n 40 "$lastChat/$agentsSessionChatName" 2> /dev/null | LC_ALL=C awk '
@@ -157,6 +149,7 @@ AgentsToolsSessionChatDismissedAtInto(){ ## variable, session, member
 ## The last messages of one thread of a session's chat, `<speaker><TAB><text>` a message, by the one reader of the chat; nothing for none.
 AgentsToolsSessionChatThreadMessages(){ ## session, conversation:thread, member, member's Slack id (may be empty), messages
 	local threadChat
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	threadChat="$( AgentsToolsSessionChatDir "${1:-}" )" || return 0
 	[ -n "${2:-}" ] && [ -s "$threadChat/$agentsSessionChatName.index" ] && [ -f "$threadChat/$agentsSessionChatName" ] || return 0
 	AgentsToolsSessionChatReadPath "$1" || return 0
@@ -246,6 +239,7 @@ AgentsToolsSessionChatAppend(){ ## session, from, to, ts, where, origin, time (o
 ## The locked append itself: one block, its number printed. The thread's own hand, and the fallback of every writer.
 AgentsToolsSessionChatAppendDirect(){ ## session, from, to, ts, where, origin, time (optional), seen (optional) -- the body on stdin
 	local appendDir appendFile appendBody appendNo appendLine appendTime="${7:-}" appendFrom appendTo chatLock=""
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	appendDir="$( AgentsToolsSessionChatDir "$1" )" || return 1
 	mkdir -p "$appendDir" 2>/dev/null || return 1
 	[ -n "$appendTime" ] || appendTime="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
@@ -290,6 +284,7 @@ AgentsToolsSessionChatViaWriter(){ ## kind, the arguments of the direct write
 ## lays it over the index for whoever reads. A ts of `-` is a block that is not posted yet, as the index says it.
 AgentsToolsSessionChatStamp(){ ## session, block number, ts, conversation:thread
 	local stampDir stampFile chatLock=""
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	stampDir="$( AgentsToolsSessionChatDir "$1" )" || return 1
 	stampFile="$stampDir/$agentsSessionChatName.index"
 	[ -f "$stampFile" ] || return 1
@@ -345,6 +340,7 @@ AgentsToolsSessionChatResolve(){ ## the index file, the stamps file
 AgentsToolsSessionChatReadPath(){ ## session
 	local readPathDir
 	agentsSessionChatReadPath=""
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	readPathDir="$( AgentsToolsSessionChatDir "$1" )" || return 1
 	[ -f "$readPathDir/$agentsSessionChatName.index" ] || return 1
 	if [ ! -s "$readPathDir/$agentsSessionChatName.stamps" ] ; then
@@ -372,6 +368,7 @@ AgentsToolsSessionChatReadPathDone(){
 ## else one made now. Prints the effective index and leaves nothing behind.
 AgentsToolsSessionChatResolvedStream(){ ## session
 	local streamDir
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	streamDir="$( AgentsToolsSessionChatDir "$1" )" || return 1
 	[ -f "$streamDir/$agentsSessionChatName.index" ] || return 1
 	AgentsToolsSessionChatReadPath "$1" || return 1
@@ -468,6 +465,7 @@ AgentsToolsSessionChatPointerSet(){ ## session, reader, value, max (optional)
 		case "$3" in ''|*[!0123456789.]*|*.*.*) ;; *) set -- "$1" "$2" "$3" max ;; esac
 		AgentsToolsSessionChatLockTake "member.$pointerMember"
 	else
+		type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 		pointerDir="$( AgentsToolsSessionChatDir "$1" )" || return 1
 		mkdir -p "$pointerDir" 2> /dev/null || return 1
 		pointerFile="$pointerDir/$agentsSessionChatName.pointers"
@@ -488,6 +486,7 @@ AgentsToolsSessionChatPointerSet(){ ## session, reader, value, max (optional)
 ## Removes a reader's pointer line, where one is kept. Quiet, and no error where there is none.
 AgentsToolsSessionChatPointerUnset(){ ## session, reader -- direct, as the pointer set above
 	local unsetDir unsetFile unsetTmp chatLock=""
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	unsetDir="$( AgentsToolsSessionChatDir "$1" )" || return 1
 	unsetFile="$unsetDir/$agentsSessionChatName.pointers"
 	[ -f "$unsetFile" ] || return 0
@@ -651,6 +650,7 @@ AgentsToolsSessionChatDelivered(){ ## session, member
 ## block's own ts and conversation as the index holds them, so the resolver needs nothing else. A number that is no block is let be.
 AgentsToolsSessionChatSeen(){ ## session, member, block number...
 	local seenSession="$1" seenDir seenFile seenMember="$2" seenNumbers seenRows chatLock=""
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	seenDir="$( AgentsToolsSessionChatDir "$seenSession" )" || return 1
 	seenFile="$seenDir/$agentsSessionChatName.index"
 	[ -f "$seenFile" ] || return 1
@@ -683,6 +683,7 @@ AgentsToolsSessionChatImport(){ ## session, conversation:thread, rendering file,
 }
 AgentsToolsSessionChatImportDirect(){ ## session, conversation:thread, rendering file, origin, seen (optional), launch marker (optional: the caller's, given by the thread's request; the environment's otherwise)
 	local importDir importWork importHistory=0 importStamp importMarker importMap chatLock="" importLine importNo
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	importDir="$( AgentsToolsSessionChatDir "$1" )" || return 0
 	[ -f "$3" ] || return 0
 	mkdir -p "$importDir" 2> /dev/null || return 0

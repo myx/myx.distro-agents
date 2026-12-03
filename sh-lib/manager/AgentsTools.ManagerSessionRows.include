@@ -32,7 +32,7 @@ type AgentsToolsRegistryMeasureRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 ## the process list in ONE read (AgentsToolsRunProcessesBegan), never one a session; a
 ## link is read only where a session has one. With an id, that one session alone is looked at.
 AgentsToolsManagerSessionControls(){ ## session id (every session of the workspace where not given)
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local controlsRoot="" controlsFile controlsId controlsLine controlsNamed="" controlsFound="" controlsTab=$'\t' controlsNl=$'\n'
 	AgentsSessionStoreDirInto controlsRoot "${MMDAPP:-}" || return 0
 	case "${1:-}" in

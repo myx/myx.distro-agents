@@ -333,7 +333,7 @@ AgentsToolsPermissionStandingDenied(){ ## member, tool, natural target
 
 ## True while an item is on the board in an open state, asked of the board's own reader.
 AgentsToolsPermissionItemOpen(){ ## item name
-	type AgentsToolsBoardItemInStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardItemInStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemInStates "${1:-}" $agentsBoardOpenStates
 }
 
@@ -493,7 +493,7 @@ AgentsToolsPermissionRunItem(){ ## run id
 	case "$runNamed" in ''|.|..|*/*) return 0 ;; esac
 	case "$runNamed" in
 		dispatch-*)
-			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 			AgentsToolsBoardItemInto runRecord "$runNamed" || runRecord=""
 			[ -z "$runRecord" ] || runTracked="$( AgentsToolsPermissionField "$runRecord" tracks )"
 			runTracked="${runTracked%%,*}" ; runTracked="${runTracked%% *}" ; runTracked="${runTracked%.md}"
@@ -530,7 +530,7 @@ AgentsToolsPermissionItemRunsScan(){ ## member, tool, natural target, session id
 			return 0
 		done <<< "$agentsGrantsItemRunsStores"
 	fi
-	type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	runsItemRef="$( AgentsToolsPermissionRunItem "$4" )"
 	[ -n "$runsItemRef" ] || return 1
 	AgentsToolsBoardItemInto runsItemPath "$runsItemRef" || return 1
@@ -1141,7 +1141,7 @@ AgentsToolsPermissionParticipants(){ ## session id (may be empty), task item (ma
 		fi
 		if [ -n "$partTask" ] && [ -n "${MDAT_DATA_ROOT:-}" ] ; then
 			partItem="${partTask##*/}" ; partItem="${partItem%.md}"
-			type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 			AgentsToolsBoardItemHeadersInto "$partItem" partState partOwner=owner partParticipants=participants || partOwner=""
 			if [ -n "$partOwner" ] ; then
 				printf '%s\n' "$partOwner"
@@ -1149,6 +1149,7 @@ AgentsToolsPermissionParticipants(){ ## session id (may be empty), task item (ma
 			fi
 			## The owners of the dispatch items tracking this item, by the board's own reader: a board holds
 			## hundreds of them, and this runs on each ask, so never a process per item.
+			type AgentsToolsDecisionsTrackingOwners > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			AgentsToolsDecisionsTrackingOwners "$partItem"
 		fi
 	} | LC_ALL=C awk 'NF && !seenMember[$1]++ { print $1 ; }'

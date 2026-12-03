@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpInternReleaseCandidateApply.include -- the operation `--intern-release-candidate-apply`, sourced with the operation's arguments.
+## One release of the candidate (AgentsToolsReleaseCandidateRun), started by the schedule's pass and detached from it. It runs inside the intern
+## operations' own dispatcher, so its `local` and its `return` are the caller's. The pass's run lock is given back whatever the run answered.
+	shift
+	if [ $# -gt 0 ] ; then
+		echo "⛔ ERROR: $MDSC_CMD --intern-release-candidate-apply: takes no argument, got: $1" >&2
+		set +e ; return 1
+	fi
+	local releaseRc=0
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ReleaseCandidate.include"
+	AgentsToolsReleaseCandidateRun || releaseRc=$?
+	rm -rf -- "$MMDAPP/.local/agents/release-candidate/release-run.lock"
+	set +e ; return "$releaseRc"

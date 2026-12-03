@@ -68,7 +68,7 @@ AgentsToolsSessionControlRelease(){
 			releaseStem="$( AgentsToolsFrontmatterKey "$releaseRecord" "$releaseField" )"
 			[ -n "$releaseStem" ] || continue
 			releaseItem="${releaseStem%.md}.md"
-			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 			AgentsToolsBoardItemInto releaseBoard "$releaseItem" || :
 			[ -n "$releaseBoard" ] || continue
 			## An item that names a newer spawn belongs to that one, not to this run.

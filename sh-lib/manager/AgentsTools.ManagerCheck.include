@@ -123,6 +123,7 @@ case "$1" in
 			case " $runWanted " in *" $runName "*) ;; *) continue ;; esac
 			if [ -n "$runLocal" ] ; then case " $agentsManagerCheckReaching " in *" $runName "*) continue ;; esac ; fi
 			"$BASH" "$runTool" "--owner-setup-$runName" --check > "$runFolder/$runName.out" 2> /dev/null < /dev/null &
+			type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
 			runKept="$( printf '%s\n' "$!" | AgentsToolsRunProcessesBegan 2> /dev/null )" || runKept=""
 			[ -z "$runKept" ] || runPids="$runPids $runName|${runKept%% *}|${runKept#* }"
 		done
@@ -144,6 +145,7 @@ case "$1" in
 					[ -n "${endFound// /}" ] || continue
 					## Each with when it began, under the pid of its check, so that what is still there
 					## later is known to be that process.
+					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
 					endKept="$endKept$( printf '%s\n' $endFound | AgentsToolsRunProcessesBegan 2> /dev/null | LC_ALL=C awk -v endPid="$endPid" '{ print endPid, $0 ; }' )"$'\n'
 					kill -TERM $endFound 2> /dev/null
 				done

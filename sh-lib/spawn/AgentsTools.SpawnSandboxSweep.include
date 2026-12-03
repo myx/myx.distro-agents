@@ -119,12 +119,12 @@ AgentsToolsSpawnSandboxFolderState(){ ## folder name, item stem going away
 			for linkStem in ${linkText//,/ } ; do
 				linkStem="${linkStem%.md}"
 				[ "$linkStem" != "$skipStem" ] || continue
-				type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+				type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 				AgentsToolsBoardItemInto boardPath "$linkStem" && { echo shared ; return 0 ; }
 			done
 		done
 	done
-	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemsInto boardFiles
 	[ ${#boardFiles[@]} -gt 0 ] || { echo removable ; return 0 ; }
 	if LC_ALL=C awk -v wantIds="$spawnIds" -v skipStem="$skipStem" '
@@ -191,7 +191,7 @@ AgentsToolsSpawnSandboxWorkActive(){ ## sandbox folder
 	for workStem in ${workLinks//,/ } ; do
 		workStem="${workStem%.md}"
 		case "$workStem" in ''|-*) continue ;; esac
-		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		AgentsToolsBoardItemInto workItem "$workStem" || continue
 		workState="${workItem%/*}"
 		workState="${workState##*/}"

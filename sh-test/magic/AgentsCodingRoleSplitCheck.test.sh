@@ -53,7 +53,7 @@ rigFoundIn(){ ## file
 
 echo "-- 1. control: the armed file is read, and the consult rule it holds today is found --"
 rigAssert "the armed file carries the consult rule"                    "$( rigCount "$rigArmed" 'invokes `magic-developer` first' )" 1
-rigAssert "so a read of it finds a line that is known to be there"     "$( rigCount "$rigArmed" 'A reviewer of changed code reads' )" 1
+rigAssert "so a read of it finds a line that is known to be there"     "$( rigCount "$rigArmed" 'A text file ends with a newline' )" 1
 
 echo "-- 2. each of the five statements of the split stands in that file --"
 while IFS= read -r rigOne ; do

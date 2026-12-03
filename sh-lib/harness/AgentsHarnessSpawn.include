@@ -27,7 +27,7 @@ AgentsHarnessDispatchItemPath(){ ## handle, optional `every`
 	case "$handleText" in
 		''|*/*|*..*) return 0 ;;
 	esac
-	type AgentsToolsBoardStatePathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardStatePathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	for dispatchState in $agentsBoardStates ; do
 		AgentsToolsBoardStatePathInto dispatchPath "$dispatchState" "$handleText" || continue
 		[ -f "$dispatchPath" ] || continue
@@ -205,7 +205,7 @@ AgentsHarnessSessionPids(){ ## session id, optional `own-word` (as above)
 ## stop reads what is left (AgentsToolsRunProcessesBegan). Loaded here, where it runs: the
 ## lookups of a stop run inside command substitutions, so what they load is gone with them.
 AgentsHarnessStopKept(){ ## -- stdin: process ids, a line each
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	AgentsToolsRunProcessesBegan
 }
 

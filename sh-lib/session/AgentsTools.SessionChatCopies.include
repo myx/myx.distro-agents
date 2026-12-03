@@ -150,6 +150,7 @@ AgentsToolsSessionChatDeliverStamp(){ ## the copies' rows, ts
 ## posted the message and sets the ts on (AgentsToolsSessionChatDeliverStamp). Quiet, rc 1 where it could not be kept.
 AgentsToolsSessionChatCopiesKeep(){ ## session, block number, the copies' rows
 	local keepDir
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	keepDir="$( AgentsToolsSessionChatDir "$1" )/chat.copies" || return 1
 	case "$2" in ''|*[!0123456789]*) return 1 ;; esac
 	mkdir -p "$keepDir" 2> /dev/null || return 1

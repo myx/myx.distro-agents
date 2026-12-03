@@ -16,7 +16,7 @@
 		if [ -n "${waitStateDir:-}" ] && [ -d "${waitStateDir%/wait}" ] ; then
 			waitDirKept="$waitStateDir/work.$memberName"
 			if [ -f "$waitDirKept/.held" ] ; then
-				type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+				type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 				local heldBy=""
 				heldBy="$( LC_ALL=C awk 'index( $0, "process: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$waitDirKept/.held" 2> /dev/null )" || heldBy=""
 				case "$heldBy" in
@@ -61,12 +61,13 @@
 		local waitReadFloor="${waitSince:-$waitStart}"
 
 		## Sources are read shortest check interval first (S5.7), sorted once: no interval changes while one wait runs. The sort comes before
-		local roundPlanSource roundPlanTtl roundPlanTtls=() roundPlanNames=() roundPlanCount=0 roundPlanAt roundPlanGap
+		local roundPlanSource roundPlanTtl roundPlanTtls=() roundPlanNames=() roundPlanCount=0 roundPlanAt roundPlanGap roundTtlNow
+		type AgentsToolsSourceTtlInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.include"
 		for roundPlanSource in $waitSources ; do
 			## The TTL the caller gave the source when it added it, else the kind's own.
 			roundPlanTtl=""
 			case "$waitTtls" in *" $roundPlanSource="*) roundPlanTtl="${waitTtls#* $roundPlanSource=}" ; roundPlanTtl="${roundPlanTtl%% *}" ;; esac
-			[ -n "$roundPlanTtl" ] || roundPlanTtl="$( AgentsWaitTtlOf "$roundPlanSource" )"
+			[ -n "$roundPlanTtl" ] || AgentsToolsSourceTtlInto roundPlanTtl "$roundPlanSource"
 			case "$roundPlanTtl" in ''|*[!0123456789]*) roundPlanTtl=0 ;; esac
 			roundPlanAt="$roundPlanCount"
 			while [ "$roundPlanAt" -gt 0 ] && AgentsWaitPlanAfter "${roundPlanTtls[$(( roundPlanAt - 1 ))]}" "${roundPlanNames[$(( roundPlanAt - 1 ))]}" "$roundPlanTtl" "$roundPlanSource" ; do
@@ -300,7 +301,7 @@
 				## While the previous check of a source is inside its TTL the source is skipped, and a source skipped so is not one never read.
 				case "$roundKind" in
 					tagged|scan|mentions|dms)
-						[ -n "${waitRoundTtl[$roundIndex]:-}" ] || waitRoundTtl[$roundIndex]="$( AgentsWaitTtlOf "$roundSource" )"
+						[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { AgentsToolsSourceTtlInto roundTtlNow "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtlNow" ; }
 						roundTtl="${waitRoundTtl[$roundIndex]}"
 						## A duty's DMs, mentions and tags are due at the poll, never at their own TTL.
 						[ -z "${waitDutyRun:-}" ] || ! AgentsWaitImmediateKind "$roundKind" || roundTtl="$agentsWaitImmediateGap"
@@ -319,7 +320,7 @@
 						*)
 							## A named Slack source has its own TTL floor too, kept inside this backoff-only branch, so a named poll interval still reads every round.
 							if [ "$roundKind" = "slack" ] ; then
-								[ -n "${waitRoundTtl[$roundIndex]:-}" ] || waitRoundTtl[$roundIndex]="$( AgentsWaitTtlOf "$roundSource" )"
+								[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { AgentsToolsSourceTtlInto roundTtlNow "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtlNow" ; }
 								roundTtl="${waitRoundTtl[$roundIndex]}"
 								## The TTL the caller gave the source when it added it, where it gave one.
 								case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
@@ -398,7 +399,7 @@
 				if [ -z "${waitCacheOnly:-}" ] ; then
 					waitCacheOnly="${MDAT_WAIT_CACHE_ONLY:-}"
 					if [ -z "$waitCacheOnly" ] ; then
-						type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
+						type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.include"
 						if AgentsToolsSessionCommsLive > /dev/null 2>&1 ; then waitCacheOnly=true ; else waitCacheOnly=false ; fi
 					fi
 				fi
@@ -549,7 +550,7 @@
 			local napIndex=0 napNext="" napGap
 			for roundPlanSource in $waitSources ; do
 				napIndex=$(( napIndex + 1 ))
-				[ -n "${waitRoundTtl[$napIndex]:-}" ] || waitRoundTtl[$napIndex]="$( AgentsWaitTtlOf "$roundPlanSource" )"
+				[ -n "${waitRoundTtl[$napIndex]:-}" ] || { AgentsToolsSourceTtlInto roundTtlNow "$roundPlanSource" ; waitRoundTtl[$napIndex]="$roundTtlNow" ; }
 				napNext="${waitRoundTtl[$napIndex]}"
 				case "$napNext" in ''|*[!0123456789]*|0) continue ;; esac
 				napGap=$(( ${waitProbedAt[$napIndex]:-0} + napNext - waitNow ))

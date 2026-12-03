@@ -38,14 +38,14 @@ AgentsToolsSpawnProxyHeld(){ ## signal name
 ## process that began then. One that has ended by itself, and one whose start could not be
 ## read, is never signalled; and a helper that was not signalled is not waited for.
 AgentsToolsSpawnProxyHelperBegan(){ ## pid -- prints `<pid> <start>`, or nothing where it is no process now
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	printf '%s\n' "${1:-}" | AgentsToolsRunProcessesBegan 2> /dev/null
 	return 0
 }
 
 AgentsToolsSpawnProxyHelperEnd(){ ## what AgentsToolsSpawnProxyHelperBegan printed for it (may be empty), signal name (default TERM) -- rc 0 signalled
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	case "${1:-}" in *' '*) ;; *) return 1 ;; esac
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	[ "$( printf '%s\n' "${1%% *}" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$1" ] && kill "-${2:-TERM}" "${1%% *}" 2>/dev/null
 }

@@ -2,7 +2,7 @@
 📘 syntax: DistroAgentsTesting.fn.sh --retest-queue [--by <who>] [--about <scratch-folder>] --why <text> [--project <p>] [--file <changed-file>]... [--wait|--no-wait] [<test>...]
 📘 syntax: DistroAgentsTesting.fn.sh --retest-drain [--rest [--about <scratch-folder>]]
 📘 syntax: DistroAgentsTesting.fn.sh --retest-result <request-id>...
-📘 syntax: DistroAgentsTesting.fn.sh --apply-tool <mark|level|plan|apply> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <namespace>/<package>/<relative-path>...]
+📘 syntax: DistroAgentsTesting.fn.sh --apply-tool <mark|level|plan|apply|release-now> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <namespace>/<package>/<relative-path>...]
 📘 syntax: DistroAgentsTesting.fn.sh --test-register [--team-member <team-member>] <test-id> --project <p> --script <path> [--functionality <f>] [--keyword <k>]... [--rig <path>] [--document <path>]... [--resource <path>]... [--nightly yes|no]
 📘 syntax: DistroAgentsTesting.fn.sh --test-register [--team-member <team-member>] --from-folder <dir> --project <p> [--functionality <f>] [--keyword <k>]... [--rig <path>] [--document <path>]... [--resource <path>]... [--nightly yes|no]
 📘 syntax: DistroAgentsTesting.fn.sh --test-update [--team-member <team-member>] <test-id> [--project <p>] [--script <path>] [--functionality <f>] [--keyword <k>]... [--rig <path>] [--document <path>]... [--resource <path>]... [--nightly yes|no]
@@ -77,7 +77,7 @@
 			routine whose executors is any of those, so the pair would start
 			nothing.
 
-		--apply-tool <mark|level|plan|apply> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <namespace>/<package>/<relative-path>...]
+		--apply-tool <mark|level|plan|apply|release-now> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <namespace>/<package>/<relative-path>...]
 			The four beats of applying a lane's work to a repository, all of it under
 			`.local/temp/live-apply.lock`: mark records a file's base, level brings
 			the scratch packages level with live, plan is the dry run, and apply
@@ -109,6 +109,11 @@
 			4 refused, nothing done; 5 stopped part way; 6 a removed file is still
 			on live; 7 a shell file put in place does not parse on live; 129, 130
 			or 143 ended by a hangup, an interrupt or TERM.
+			release-now asks for the release candidate, `.local/agents/release-candidate/`,
+			to be applied at the schedule's next pass instead of at the next worktime
+			start. It only writes the request, `release-request.stamp`, and refuses
+			where the candidate lists no change; it takes no other word. The pass
+			applies the candidate and reports the result to the event-track.
 
 ##  Examples:
 

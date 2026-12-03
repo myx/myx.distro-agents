@@ -168,7 +168,7 @@ type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/m
 		closeStem="$( AgentsToolsFrontmatterKey "$closeRecord" "$closeField" )"
 		[ -n "$closeStem" ] || continue
 		closeItem="${closeStem%.md}.md"
-		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		AgentsToolsBoardItemInto closePath "$closeItem" || continue
 		closeState="${closePath%/*}" ; closeState="${closeState##*/}"
 		## A closed dispatch carries the moment it closed, so the field is the open test (S16 stage 2 item 6).
@@ -363,7 +363,7 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 ## once the line of the death holds the answer, it is carried out
 ## (AgentsToolsSessionControlDeathAct).
 AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result goes to
-	type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
 	type AgentsToolsSpawnRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	type AgentsToolsSpawnConversationThreadValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.include"
@@ -584,7 +584,7 @@ AgentsToolsSessionControlDeathSay(){ ## thread, member, whom it is told, line, r
 ## next question does. The result says `back: <item>`, and the note and the next question
 ## name it.
 AgentsToolsSessionControlDeathAct(){ ## session id, record file, the line of the death, the file its result goes to
-	type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	type AgentsToolsSpawnRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	type AgentsToolsSpawnConversationThreadValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.include"
 	local actSession="$1" actRecord="$2" actLine="$3" actResult="$4"
@@ -606,7 +606,7 @@ AgentsToolsSessionControlDeathAct(){ ## session id, record file, the line of the
 	done
 	case "$actAnswer" in
 		resume|fresh)
-			actNow="" ; [ -z "$actItem" ] || { type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" ; AgentsToolsBoardItemInto actPath "$actItem" && actNow="$( AgentsToolsFrontmatterKey "$actPath" spawn-id )" ; } || :
+			actNow="" ; [ -z "$actItem" ] || { type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; AgentsToolsBoardItemInto actPath "$actItem" && actNow="$( AgentsToolsFrontmatterKey "$actPath" spawn-id )" ; } || :
 			if AgentsToolsSpawnRuns "$actRun" "$actRecord" || [ -n "$( AgentsToolsRunProcesses "$actRun" "$actRecord" - 2> /dev/null )" ] ; then
 				actWhy="a process still runs as the run it would replace, so nothing was started"
 			elif [ -z "$actItem" ] ; then

@@ -158,7 +158,7 @@ AgentsToolsFinalGcReadArchiveFlag(){
 AgentsToolsFinalGcDivertBoardItem(){
 	local itemName="$1" toState="$2"
 	type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
-	type AgentsToolsBoardStatePathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardStatePathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	if ! AgentsToolsBoardReady ; then
 		AgentsToolsBoardStatePathInto gcScanFailedPath processed "$itemName" || gcScanFailedPath=""
 		gcScanFailedWhat="create the board state directories the diversion needs, to divert"
@@ -567,7 +567,7 @@ case "$1" in
 		## Board source: the processed population is the board's own answer, and the folder its git clock reads is the
 		## board's too. An empty population is no fault: a board with nothing processed has nothing to collect.
 		local boardItems=() boardFolders=()
-		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		AgentsToolsBoardItemsInto boardItems "" processed
 		if [ "${#boardItems[@]}" -gt 0 ] ; then
 			AgentsToolsBoardStateFoldersInto boardFolders processed

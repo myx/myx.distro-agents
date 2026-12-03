@@ -249,7 +249,7 @@ case "$1" in
 			## hands an unlistable state folder back as an empty one, so each folder that exists is tested here; the scan then
 			## exits non-zero, and the spawner writes that failure into input/input-scan.md in place of a digest. A folder the
 			## board does not have is no failure: a fresh board holds only the states it uses.
-			type AgentsToolsBoardStateUnreadable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsBoardStateUnreadable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 			{
 				if workState="$( AgentsToolsBoardStateUnreadable $agentsBoardActiveStates )" ; then
 					printf '\n(the board could not be read: board/%s is not a readable folder)\n' "$workState" >&2

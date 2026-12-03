@@ -297,6 +297,7 @@ AgentsMcpJobPid(){ ## job directory
 AgentsMcpCallWatch(){ ## seconds, pid of the call (the leader of its process group), kill file
 	local watchBegan watchMembers watchLeft
 	type AgentsToolsRunGroupLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
 	watchBegan="$( printf '%s\n' "$2" | AgentsToolsRunProcessesBegan 2> /dev/null )"
 	## Each sleep is a child of this watch: the TERM that ends the watch once the call returned must end the
 	## sleep too, else one `sleep <seconds>` outlives every call under launchd. A TERM ends the watch at once.
@@ -398,7 +399,7 @@ case "$1" in
 		## The member the session runs as, read from its own folder: the environment answers only when it recorded none.
 		mcpRootSessionMember=''
 		if [ -n "$mcpRootSessionId" ] ; then
-			type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+			type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 			mcpRootSessionDir="$( AgentsToolsSessionChatDir "$mcpRootSessionId" 2> /dev/null )" || mcpRootSessionDir=''
 			if [ -n "$mcpRootSessionDir" ] && [ -s "$mcpRootSessionDir/root-session.member" ] ; then
 				IFS= read -r mcpRootSessionMember < "$mcpRootSessionDir/root-session.member" || :

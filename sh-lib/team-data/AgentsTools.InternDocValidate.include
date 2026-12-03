@@ -28,7 +28,7 @@ type AgentsToolsDocValidateKinds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 ## A BOARD THE RUN DOES NOT HAVE IS NO ANSWER, never an empty one: a missing store says the same words as an absent item,
 ## and a citation reported "not there" over a board nobody read is a fact the run did not establish.
 AgentsToolsDocValidateBoardAnswer(){ ## item name, without .md
-	type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	local answerItem=""
 	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -d "${MDAT_DATA_ROOT%/}/board" ] || return 2
 	AgentsToolsBoardItemInto answerItem "$1" || return 1

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 ## Behavioural check on the handback's recheck: a run whose routine says `handback-recheck: yes` has its handback turned
-## back with its task, the demand to check its work against the task and its rules, and the value recheck_confirmed must
+## back with its task, the references its routine names, the maker's and the reviewer's question, and the value recheck_confirmed must
 ## carry. Only that value lets the handback through, so the value can be known only from the refusal. Through the real
 ## SubagentHandback tool and a Slack-shaped fake curl that opens no socket. Held:
-##   1. a first handback is turned back: RECHECK, the demand, a value, and nothing posted
+##   1. a first handback is turned back: RECHECK, the routine's references, both questions, a value, and nothing posted
 ##   2. a value the refusal did not give is turned back again, naming the same value, and nothing is posted
 ##   3. the value the refusal gave lets the same handback through, and it is posted
 ##   4. control: a routine with no `handback-recheck: yes` is not turned back
@@ -35,7 +35,8 @@ mkdir -p "$rigSkills/$rigMember" "$rigSkills/magic-coordinator" "$rigWs/.local/.
 printf '%s\n' "$rigMember" > "$rigSkills/$rigMember/$rigMember.basic.md"
 printf 'magic-coordinator\n' > "$rigSkills/magic-coordinator/magic-coordinator.basic.md"
 ## Two routines of the rig member: one asks for the recheck, one does not.
-printf -- '---\ntype: routine\nhandback-recheck: yes\n---\n# rig recheck routine\n' > "$rigSkills/$rigMember/$rigMember.recheck.routine.md"
+printf -- '---\ntype: routine\nhandback-recheck: yes\nreferences: %s/reference/rig-rules.md\n---\n# rig recheck routine\n' "$rigMember" > "$rigSkills/$rigMember/$rigMember.recheck.routine.md"
+mkdir -p "$rigSkills/$rigMember/reference" && printf '# rig rules\n' > "$rigSkills/$rigMember/reference/rig-rules.md" || exit 1
 printf -- '---\ntype: routine\n---\n# rig plain routine\n' > "$rigSkills/$rigMember/$rigMember.plain.routine.md"
 ## The members registry the routine lookup reads (AgentsToolsTeamMemberDirectoryText): the rig member's folder.
 printf '%s\t%s\n' "$rigMember" "$rigSkills/$rigMember" "magic-coordinator" "$rigSkills/magic-coordinator" > "$rigTmp/home/.agents/magic-team/members.registry"
@@ -82,7 +83,9 @@ echo "-- 1. a first handback of a routine that asks for the recheck is turned ba
 rigRoutine "$rigMember.recheck.routine.md"
 rigCall ''
 rigAssert "the handback is turned back"                    "$( rigTurnedBack )" "1"
-rigAssert "it demands the check against the task and the rules" "$( LC_ALL=C grep -c -E 'task.*rules|rules.*task' "$rigScen/tool.out" )" "1"
+rigAssert "it names the references its routine declares" "$( LC_ALL=C grep -c -F "$rigMember/reference/rig-rules.md" "$rigScen/tool.out" )" "1"
+rigAssert "it asks the maker's question and the reviewer's question" \
+	"$( LC_ALL=C grep -c -F 'honestly use and obey the task, the rules and these references' "$rigScen/tool.out" ):$( LC_ALL=C grep -c -F 'honestly a high-quality implementation of the task and its goal' "$rigScen/tool.out" )" "1:1"
 rigFirst="$( rigValue )"
 rigAssert "it names the value recheck_confirmed must carry" "$( [ -n "$rigFirst" ] && printf yes || printf no )" "yes"
 rigAssert "and nothing was posted"                         "$( rigPosts )" "0"

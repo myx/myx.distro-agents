@@ -42,7 +42,7 @@
 ## made at once: it is one start for one act.
 ##
 
-type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 
 ## For how long the check now leaves a session alone after the last line of the log of its
 ## thread, in seconds; and for how long the console asks whether a thread it started took
@@ -59,7 +59,7 @@ agentsSessionControlHoldSeconds=10
 ## AgentsTools.ManagerSession.include), so what the list calls alive is left alone here. The
 ## files are read by the shell, and the process list is asked once for all of them.
 AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local liveSession liveLine livePid liveFrom liveSeen livePairs="" liveNow="" liveNl=$'\n'
 	while IFS= read -r liveSession ; do
 		case "$liveSession" in ''|-|.|..|*/*|*[[:space:]]*) continue ;; esac
@@ -213,7 +213,7 @@ AgentsToolsSessionControlWritten(){ ## file
 ## none gets one only where a record carries the id as its session-id, as the thread itself
 ## asks: a folder made for an id that names nothing would be taken for a session.
 AgentsToolsSessionControlStart(){ ## session id
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local startSession="${1:-}" startStore startDir startLive startTool startMonitor startPid="" startBegan startDrop
 	case "$startSession" in
 		''|-|.|..|*/*|*[[:space:]]*)
@@ -291,7 +291,7 @@ AgentsToolsSessionControlStart(){ ## session id
 ## process that is still there after that time is no start in flight, and the next start is
 ## made. Prints its pid; nothing where there is none. rc 0 always.
 AgentsToolsSessionControlStarting(){ ## session id
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local flightLog flightLine="" flightAt="" flightPid="" flightBegan="" flightSince=""
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	flightLog="$MMDAPP/.local/agents/sessions/$1/control/log"
@@ -320,7 +320,7 @@ AgentsToolsSessionControlStarting(){ ## session id
 ##                        start.
 ## rc 0 for the first two, rc 1 for the third. It signals nothing and ends nothing.
 AgentsToolsSessionControlStartOutcome(){ ## session id, pid of the process that was started, seconds to wait at most
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local outcomeSession="$1" outcomePid="$2" outcomeLeft=$(( ${3:-0} * 5 )) outcomeLive outcomeLog outcomeSince outcomeWhy
 	while : ; do
 		outcomeLive="$( printf '%s\n' "$outcomeSession" | AgentsToolsSessionControlLive )" || outcomeLive=""

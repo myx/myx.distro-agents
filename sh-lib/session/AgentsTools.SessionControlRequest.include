@@ -70,7 +70,7 @@
 ## work at SESSION_CONTROL_KILL_SECONDS (default 30). The thread itself sends no signal.
 ##
 
-type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 
 ## How many outcomes the outcome file keeps, the newest last.
 agentsSessionControlOutcomesKept=4
@@ -155,7 +155,7 @@ AgentsToolsSessionControlRequestTakes(){ ## the control folder, the kind
 ## the thread of that session, and it says that it takes the kind. rc 1 where there is none
 ## such, and requestThreadWhy says in a few words what stands in its place.
 AgentsToolsSessionControlRequestThread(){ ## session id, the kind
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local threadDir="$MMDAPP/.local/agents/sessions/$1/control" threadLine="" threadPid threadArgs
 	requestThread="" ; requestThreadWhy="session $1 has no control thread alive"
 	{ IFS= read -r threadLine < "$threadDir/pid" ; } 2> /dev/null || threadLine=""
@@ -180,7 +180,7 @@ AgentsToolsSessionControlRequestThread(){ ## session id, the kind
 ## itself, only while its pid is still the process that began when its pid file says. rc 1
 ## where nothing was sent: the request is then read at the next tick of the thread.
 AgentsToolsSessionControlRequestWake(){ ## the control folder, the kind, the thread as its pid file names it
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local wakeLine="$3" wakePid="${3%% *}"
 	AgentsToolsSessionControlRequestTakes "$1" "$2" || return 1
 	[ "$( printf '%s\n' "$wakePid" | AgentsToolsRunProcessesBegan )" = "$wakeLine" ] && kill -USR1 "$wakePid" 2> /dev/null
@@ -448,7 +448,7 @@ AgentsToolsSessionControlRequestCarry(){ ## session id, the bound of a kill in s
 ## `<pid> <start>`: while that is still that process no second call is started. Called by
 ## the thread alone: it reads and sets the thread's own variables.
 AgentsToolsSessionControlRequestStart(){
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local startPid="" startBegan=""
 	type AgentsToolsSessionControlSeconds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionControl.include"
 	[ -n "$controlRequestBound" ] || controlRequestBound="$( AgentsToolsSessionControlSeconds SESSION_CONTROL_KILL_SECONDS 30 )"

@@ -265,7 +265,7 @@ AgentsToolsInputScanReportSum(){ ## report file, the waiting session (optional)
 AgentsToolsInputScanViewFile(){ ## session, scan, team member
 	local viewDir
 	case "$2:$3" in *[!A-Za-z0-9:._-]*|:*|*:) return 1 ;; esac
-	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	viewDir="$( AgentsToolsSessionChatDir "$1" )" || return 1
 	printf '%s/scan-view.%s.%s\n' "$viewDir" "$2" "$3"
 }

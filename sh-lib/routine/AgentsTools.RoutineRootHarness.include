@@ -40,7 +40,7 @@ AgentsToolsRootHarnessRoutineInto(){ ## variable, session, workspace (default MM
 ## The routine recorded for one session, a routine file's name; rc 1, nothing printed, where there is none. Never a path.
 AgentsToolsRootHarnessRoutineRead(){ ## session
 	local routineDir="" routineLine=""
-	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 1
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	routineDir="$( AgentsToolsSessionChatDir "${1:-}" 2> /dev/null )" || return 1
 	[ -n "$routineDir" ] && [ -f "$routineDir/$agentsRootHarnessRoutineName" ] || return 1
 	IFS= read -r routineLine < "$routineDir/$agentsRootHarnessRoutineName" || :

@@ -271,7 +271,7 @@ AgentsSpawnedRetentionPrune(){ ## days, at most -- stdin: the rows of the spawne
 			for pruneField in spawns spawned-by ; do
 				pruneItem="$( AgentsToolsFrontmatterKey "$pruneRecord" "$pruneField" )" || pruneItem=""
 				[ -n "$pruneItem" ] || continue
-				type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+				type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 				pruneResolved="-"
 				AgentsToolsBoardItemHeadersInto "${pruneItem%.md}.md" pruneState pruneResolved=resolved-at || continue
 				[ -n "$pruneResolved" ] || { pruneOpen=1 ; break ; }

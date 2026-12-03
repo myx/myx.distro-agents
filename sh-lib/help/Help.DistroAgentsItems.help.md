@@ -225,7 +225,7 @@
 		--accept-review <item-filename> --claim-checked <text> [--claim-checked <text>]... [--summary <text>]
 			Accepts the handback as work that is done: the work is taken and the item closes, with
 			the summary kept where one is given. Each claim of the handback is one `--claim-checked`
-			line, saying what the reviewer read or ran itself for that claim. A call with no
+			line, saying what the reviewer read itself for that claim. A call with no
 			`--claim-checked` line, or only blank ones, is refused and nothing moves. Each line is kept
 			on the item as its own `review: claim-checked: <text>` Decisions line, cut at 300 bytes.
 			A claim the reviewer could not check itself is returned with --return-review or sent to a

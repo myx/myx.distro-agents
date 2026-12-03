@@ -237,7 +237,7 @@ AgentsHarnessProcessTaskPublish(){ ## session, run folder, pid
 	## The ceiling's marker goes on the handle too (S6.47): a task it ended keeps its status 137 for ever, and 137 alone does not tell a reader
 	## that a limit ended it, nor which limit. The file is written after this point, so the link stands to a name that appears later.
 	ln -sf "$publishRun/ceiling" "$publishDir/$publishHandle.ceiling"
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	publishBegan="$( printf '%s\n' "$3" | AgentsToolsRunProcessesBegan 2> /dev/null )" || publishBegan=""
 	[ -z "$publishBegan" ] || printf '%s\n' "$publishBegan" > "$publishDir/$publishHandle.began"
 	printf '%s\n' "$3" > "$publishDir/$publishHandle.pid"
@@ -249,7 +249,7 @@ AgentsHarnessProcessTaskPublish(){ ## session, run folder, pid
 ## system has since given to another is left alone. Nothing where the session has no processes folder.
 AgentsHarnessProcessLeftoversEnd(){ ## session
 	local leftoverDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/processes" leftoverFile leftoverHandle leftoverPid leftoverBegan leftoverTurns leftoverOut leftoverErr
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	[ -d "$leftoverDir" ] || return 0
 	for leftoverFile in "$leftoverDir"/*.pid ; do
 		[ -f "$leftoverFile" ] || continue
@@ -530,7 +530,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 			processPid="" ; processBegan="" ; processMine=""
 			read -r processPid < "$processDir/$toolHandle.pid" 2>/dev/null || processPid=""
 			read -r processBegan < "$processDir/$toolHandle.began" 2>/dev/null || processBegan=""
-			type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+			type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 			## Signalled only while the pid is still the process that began when the handle was started, read by the one reading a process is kept by: a process that
 			## ended, and a number the system has since given to another, are not signalled, and the handle is closed all the same.
 			## The whole GROUP is signalled, not the one pid: the command is the leader of a
@@ -770,7 +770,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		set +m
 		disown "$processPid" 2> /dev/null || :
 		## When the process began is kept beside its pid, written first, so a stop signals the pid only while it is still the process that began then.
-		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 		printf '%s\n' "$processPid" | AgentsToolsRunProcessesBegan 2> /dev/null > "$processDir/$toolHandle.began" || :
 		printf '%s\n' "$processPid" > "$processDir/$toolHandle.pid"
 		## The reporter posts this process's progress and end into the session thread (S3.1), or says now that it cannot.
@@ -841,7 +841,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 			## one reading a process is kept by, loaded in the watchdog's own shell). Where no
 			## start can be read, nothing is signalled by the number alone.
 			(
-				type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+				type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 				harnessRunBegan="$( printf '%s\n' "$harnessRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
 				## The sleep is a child of this watchdog: the TERM that ends the watchdog once the call
 				## returned must end the sleep too, else one `sleep <timeout>` outlives every call under launchd.
@@ -971,7 +971,7 @@ AgentsHarnessToolWorkspaceContextExecuteRun(){ ## command, workspace, timeout
 			## The watchdog ends the group the call leads, as the MCP execute ends its own: the
 			## script runs in a subshell of the tooling process, so a bare pid leaves it running.
 			(
-				type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+				type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 				harnessRunBegan="$( printf '%s\n' "$harnessRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
 				## The sleep is a child of this watchdog: the TERM that ends the watchdog once the call
 				## returned must end the sleep too, else one `sleep <timeout>` outlives every call under launchd.

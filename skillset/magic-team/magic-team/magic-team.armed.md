@@ -396,6 +396,7 @@ Cross-cutting rules for any implementation, investigation or dispatch work.
 
 Writing:
 - **A member about to write or edit code invokes `magic-developer` first** — every language, every size. A landed change names its session and that consult. The code rules are `magic-developer/reference/code-craft.md` and `shell.md`, and the review checks `magic-tester/reference/code-review.md`; the routines that build and review name them in `references:`. A builder obeys the code rules as written, and only a review enforces them.
+- **The coding roles are split.** A keeper or any other member describes the code and the change it wants. `magic-developer` makes that change and turns its test green, then reviews the change with the member that asked. It also takes `magic-architect` and `magic-librarian` where the change is theirs to judge: a design, a convention or a document. It hands back the patch to apply.
 - A text file ends with a newline. Check the last byte after a whole-file write.
 - Make one logical change to a file in one `Edit` call, with `edits` for several places.
 - Compose content passed through a shell in single quotes or a quoted heredoc.

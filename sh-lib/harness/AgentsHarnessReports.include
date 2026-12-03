@@ -207,7 +207,7 @@ AgentsHarnessRequestThreadTakes(){ ## the request address, <channel>:<ts>
 	type AgentsToolsCommsCacheSlackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" || echo "⛔ ERROR: AgentsTools.CommsCache.include did not load, so the request thread is not read" >&2
 	takesRead="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-request-thread.XXXXXX" )" || takesRead=""
 	## Cache-only where a comms thread is live, as the Wait reads: the thread fetches, and this reader waits a little on its fill, never fetching (epic S1, item 14).
-	type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
+	type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.include"
 	! AgentsToolsSessionCommsLive > /dev/null 2>&1 || takesCacheOnly=true
 	## The author of the thread's first message, the user identity first, then the bot. A TTL of a day: an author never changes.
 	for takesAsBot in false true ; do
@@ -325,8 +325,8 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 		return 0
 	fi
 	## A ROUTINE WHOSE FRONTMATTER SAYS `handback-recheck: yes` TURNS THE HANDBACK BACK until recheck_confirmed carries the sentinel its rejection named:
-	## the rejection repeats the task and demands the check against the task and the rules, and the sentinel is known from the rejection alone.
-	local toolRecheckFile="" toolRecheckRoutine="" toolRecheckLine="" toolRecheckFence=0 toolRecheckWant="" toolRecheckSentinel=""
+	## the rejection repeats the task, names the routine's own references, and asks the maker's and the reviewer's question; the sentinel is known from the rejection alone.
+	local toolRecheckFile="" toolRecheckRoutine="" toolRecheckLine="" toolRecheckFence=0 toolRecheckWant="" toolRecheckSentinel="" toolRecheckRefs="" toolRecheckRef
 	if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && AgentsSessionMarkerFileInto toolRecheckFile "$MDAT_SPAWN_SESSION_ID" handback.recheck ; then
 		type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 		if AgentsToolsSessionRoutineFileInto toolRecheckRoutine "$MDAT_SPAWN_SESSION_ID" ; then
@@ -346,8 +346,12 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 				mkdir -p "${toolRecheckFile%/*}" 2> /dev/null || :
 				printf '%s\n' "$toolRecheckSentinel" > "$toolRecheckFile" || :
 			fi
-			printf 'RECHECK: Nothing was sent. Your routine asks you to check your work before it is handed back.\n- Read your task again, below.\n- Check every part of your work against the task and against your rules: magic-developer/reference/code-craft.md and shell.md for code you wrote, magic-tester/reference/code-review.md for code you reviewed.\n- Fix what does not meet them.\nThen call SubagentHandback again with recheck_confirmed set to %s, which confirms that you did all of it.\n\nYour task:\n%s\n' \
-				"$toolRecheckSentinel" "${harnessCheckpointTask:-${harnessPrompt:-${toolTask:-(the task this run was started with)}}}"
+			type AgentsToolsRoutineKeyLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
+			while IFS= read -r toolRecheckRef ; do
+				[ -z "$toolRecheckRef" ] || toolRecheckRefs="$toolRecheckRefs${toolRecheckRefs:+, }$toolRecheckRef"
+			done <<< "$( AgentsToolsRoutineKeyLines "$toolRecheckRoutine" references )"
+			printf 'RECHECK: Nothing was sent. Your routine asks you to check your work before it is handed back.\n- Read your task again, below.\n- Read whole the references your routine names: %s.\n- If you made the work, answer: did you honestly use and obey the task, the rules and these references?\n- If you reviewed the work, answer: is it honestly a high-quality implementation of the task and its goal?\n- Fix what falls short, or name in your handback what is left.\nThen call SubagentHandback again with recheck_confirmed set to %s, and put your answer in the handback.\n\nYour task:\n%s\n' \
+				"${toolRecheckRefs:-none, so your own armed rules}" "$toolRecheckSentinel" "${harnessCheckpointTask:-${harnessPrompt:-${toolTask:-(the task this run was started with)}}}"
 			return 0
 		fi
 		rm -f "$toolRecheckFile" 2> /dev/null || :

@@ -165,7 +165,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 			linkStem="$( AgentsToolsFrontmatterKey "$recordPath" "$linkField" )"
 			[ -n "$linkStem" ] || continue
 			itemName="${linkStem%.md}.md"
-			type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 			AgentsToolsBoardItemHeadersInto "$itemName" itemState || :
 			[ -n "$itemState" ] || continue
 			itemPath="$MDAT_DATA_ROOT/board/$itemState/$itemName"

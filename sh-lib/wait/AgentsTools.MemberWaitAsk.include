@@ -144,6 +144,11 @@ AgentsWaitProbeAsk(){
 			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "$probeTs" "$probeOut.root" "$probeAddressees" "false" "$probeAsking" "" "$( [ "$probeIdentity" = "bot" ] && printf 'true' || printf 'false' )" || probeUnread=$?
 			[ -n "$probeUnread" ] || LC_ALL=C awk -v sinceTs="$probeRevision" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswersSince.awk" \
 				< "$probeOut.root" > "$probeOut" 2>/dev/null || probeUnread=1
+		elif [ -n "$probeFollow" ] ; then
+			## An answered ask is read from its question, whose poster never answers it, and only what came after its follow floor is kept: the floor is no question.
+			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "$probeTs" "$probeOut.root" "$probeAddressees" "false" "$probeAsking" "$probeAlso" "$( [ "$probeIdentity" = "bot" ] && printf 'true' || printf 'false' )" || probeUnread=$?
+			[ -n "$probeUnread" ] || LC_ALL=C awk -v sinceTs="$probeFollow" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswersSince.awk" \
+				< "$probeOut.root" > "$probeOut" 2>/dev/null || probeUnread=1
 		else
 			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "${probeFollow:-${probeRevision:-$probeTs}}" "$probeOut" "$probeAddressees" "false" "$probeAsking" "$probeAlso" "$( [ "$probeIdentity" = "bot" ] && printf 'true' || printf 'false' )" || probeUnread=$?
 		fi

@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ReleaseCandidate.include -- applying the release candidate, $MMDAPP/.local/agents/release-candidate/: an apply lane (base/, source/,
+## changed-files.txt) that collects the skillset changes, so the duties' cached prompt prefix breaks once, at a time that can be predicted.
+## The schedule's pass starts a run detached (AgentsToolsScheduleThreadReleaseKeep); its operation is `--intern-release-candidate-apply`.
+## Sourced, never run. Its stamps, in the candidate folder: release-last.stamp (the epoch of the last run, given back when the candidate is applied, so the
+## next one waits for a worktime start of its own), release-request.stamp (written by `--apply-tool release-now`), release-run.lock (the run's pid).
+##
+
+## The apply tool as a command, a function so that the check stubs it and never reaches the real tool.
+AgentsToolsReleaseApplyTool(){ ## the apply tool's own words
+	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh" --apply-tool "$@"
+}
+
+## One line into the event-track, queued and never waited for, as the schedule's own post is (AgentsToolsScheduleOverride).
+AgentsToolsReleaseReport(){ ## the line
+	MDAT_EVENT_TRACK_POST_NOWAIT=1 DistroAgentsTools --intern-op-event-track-post magic-devops event-track --kind activity --field what="$1" < /dev/null > /dev/null 2>&1 \
+		|| printf '%s\n' "release candidate: the event-track post failed: $1" >&2
+}
+
+## The reason a refused stage gives: its first line that names a refusal, else its last line.
+AgentsToolsReleaseWhyInto(){ ## variable name, stage, the tool's output
+	local whyLine whyPick=""
+	while IFS= read -r whyLine ; do
+		case "$whyLine" in
+			*CONFLICT*|*EDITED*|*WARNING*|*ERROR*|*REFUSED*|*ABORT*|*STOPPED*|*SYNTAX*|*MOVED*|*GONE*|*EXISTS*|*"NOT "*) whyPick="$whyLine" ; break ;;
+		esac
+		[ -z "$whyLine" ] || whyPick="$whyLine"
+	done <<< "$3"
+	printf -v "$1" '%s' "$2: $whyPick"
+}
+
+## Tells every running work-duty to go, by the schedule's own dismissal (AgentsToolsScheduleDismiss, the one that ends a duty without killing its
+## work, and that kills one still there after fifteen minutes), until none lives or MDAT_RELEASE_STOP_SECONDS (1500) pass. Sets the variable named
+## to the spawn ids it told to go, a line each; rc 1 where a duty still lives at the bound.
+AgentsToolsReleaseDutiesStopInto(){ ## variable name
+	local stopRecord stopSpawn stopList="" stopLeft stopWaited=0 stopBound="${MDAT_RELEASE_STOP_SECONDS:-1500}"
+	case "$stopBound" in ''|*[!0123456789]*) stopBound=1500 ;; esac
+	type AgentsToolsScheduleDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+	type AgentsToolsLivenessOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	while : ; do
+		stopLeft=""
+		while IFS= read -r stopRecord ; do
+			[ -n "$stopRecord" ] || continue
+			[ "$( AgentsToolsFrontmatterKey "$stopRecord" status )" = spawn-started ] || continue
+			stopSpawn="${stopRecord##*/}" ; stopSpawn="${stopSpawn%.spawn.md}"
+			[ "$( AgentsToolsLivenessOf "$stopSpawn" "$stopRecord" )" = alive ] || continue
+			stopLeft=yes
+			AgentsToolsScheduleDismiss "$stopRecord" "a release candidate is applied" now
+			case $'\n'"$stopList" in *$'\n'"$stopSpawn"$'\n'*) ;; *) stopList="$stopList$stopSpawn"$'\n' ;; esac
+		done <<< "$( AgentsToolsScheduleStartedDutyRecords )"
+		[ -n "$stopLeft" ] || break
+		if [ "$stopWaited" -ge "$stopBound" ] ; then printf -v "$1" '%s' "$stopList" ; return 1 ; fi
+		sleep 20 ; stopWaited=$(( stopWaited + 20 ))
+	done
+	printf -v "$1" '%s' "$stopList"
+}
+
+## Starts the duties again by the schedule's own rule: a duty that ended with no dismissal marker is restarted by the pass
+## (AgentsToolsScheduleDutyRestartDue), so the markers the stop wrote are taken away. The pass starts them one at a time, by its flags and its pace.
+AgentsToolsReleaseDutiesStart(){ ## the spawn ids the stop told to go, a line each
+	local startSpawn
+	while IFS= read -r startSpawn ; do
+		[ -z "$startSpawn" ] || rm -f -- "$MMDAPP/.local/agents/schedule/dismissed/$startSpawn"
+	done <<< "$1"
+	return 0
+}
+
+## One release: level the candidate onto live, plan, stop the duties, apply, start the duties, empty the candidate. A conflict or a failure applies
+## nothing more, keeps the candidate and says why. An empty candidate applies nothing and restarts nothing. One report a run, but for an empty one.
+AgentsToolsReleaseCandidateRun(){
+	local runDir="$MMDAPP/.local/agents/release-candidate" runLine runKey runPkgs="" runFiles="" runStage runOut runRc runWhy="" runStopped=""
+	rm -f -- "$runDir/release-request.stamp"
+	[ -s "$runDir/changed-files.txt" ] || return 0
+	date +%s > "$runDir/release-last.stamp"
+	## packages.txt and apply-order.txt are derived from the list, as the apply tool reads them.
+	while IFS= read -r runLine || [ -n "$runLine" ] ; do
+		[ -n "$runLine" ] || continue
+		runKey="${runLine#*/}" ; runKey="${runLine%%/*}/${runKey%%/*}"
+		case $'\n'"$runPkgs" in *$'\n'"$runKey"$'\n'*) ;; *) runPkgs="$runPkgs$runKey"$'\n' ;; esac
+		runFiles="${runFiles:+$runFiles, }${runLine#*/}"
+	done < "$runDir/changed-files.txt"
+	printf '%s' "$runPkgs" > "$runDir/packages.txt"
+	cp -p "$runDir/changed-files.txt" "$runDir/apply-order.txt"
+	for runStage in level plan ; do
+		runRc=0
+		runOut="$( AgentsToolsReleaseApplyTool "$runStage" --scratch "$runDir" 2>&1 )" || runRc=$?
+		[ "$runRc" = 0 ] || { printf '%s\n' "$runOut" ; AgentsToolsReleaseWhyInto runWhy "$runStage" "$runOut" ; break ; }
+	done
+	if [ -z "$runWhy" ] ; then
+		AgentsToolsReleaseDutiesStopInto runStopped || runWhy="the running duties did not stop in time"
+		if [ -z "$runWhy" ] ; then
+			runRc=0
+			runOut="$( AgentsToolsReleaseApplyTool apply --scratch "$runDir" 2>&1 )" || runRc=$?
+			printf '%s\n' "$runOut"
+			[ "$runRc" = 0 ] || AgentsToolsReleaseWhyInto runWhy "apply (rc $runRc)" "$runOut"
+		fi
+		AgentsToolsReleaseDutiesStart "$runStopped"
+	fi
+	if [ -n "$runWhy" ] ; then
+		AgentsToolsReleaseReport "release candidate not applied, kept: $runWhy"
+		return 1
+	fi
+	: > "$runDir/changed-files.txt"
+	rm -rf -- "$runDir/base" "$runDir/source"
+	mkdir "$runDir/base" "$runDir/source"
+	rm -f -- "$runDir/packages.txt" "$runDir/apply-order.txt" "$runDir/levelled.sums" "$runDir/applied-steps.txt" "$runDir/applied-at.txt" "$runDir/release-last.stamp"
+	AgentsToolsReleaseReport "release candidate applied: $runFiles"
+	return 0
+}

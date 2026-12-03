@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.SourceTtl.include -- THE ONE TABLE of the TTLs of the sources (F3.3, F4.2, T2). The timing of a source is a TTL and no
-## interval: a source whose previous check is still inside its own TTL is skipped. Wait reads the table through AgentsWaitTtlOf, the
+## interval: a source whose previous check is still inside its own TTL is skipped. Wait reads the table through AgentsToolsSourceTtlInto, the
 ## collection of the sources a scan reads (AgentsTools.Collect.include) through the same function. The TTLs are hardcoded, in
 ## seconds, and no setting names them: an agent never needs them.
 ## Sourced, never run. Functions only.

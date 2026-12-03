@@ -47,7 +47,7 @@ DistroAgentsToolsResolveWorkspace(){
 ## start could be read, holds the pid alone.
 DistroAgentsToolsChannelPidKeep(){ ## pid file, pid
 	local keepLine keepAside
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	keepLine="$( printf '%s\n' "$2" | AgentsToolsRunProcessesBegan 2> /dev/null )"
 	keepAside="$( mktemp "$1.XXXXXX" )" || return 1
 	printf '%s\n' "${keepLine:-$2}" > "$keepAside" && mv -f "$keepAside" "$1"
@@ -74,7 +74,7 @@ DistroAgentsToolsChannelSignal(){ ## signal, pid file
 		kill -0 "$signalPid" 2>/dev/null || return 1
 		return 2
 	fi
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	[ "$( printf '%s\n' "$signalPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$signalLine" ] && kill "-$1" "$signalPid" 2>/dev/null || return 1
 	return 0
 }

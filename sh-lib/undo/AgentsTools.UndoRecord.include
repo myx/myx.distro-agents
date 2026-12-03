@@ -173,7 +173,7 @@ if ! type AgentsToolsUndoKinds >/dev/null 2>&1 ; then
 	## The board state folder holding an item, or empty where none does.
 	AgentsToolsUndoItemState(){ ## item filename
 		local undoItemPath
-		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		AgentsToolsBoardItemInto undoItemPath "$1" || return 0
 		undoItemPath="${undoItemPath%/*}"
 		printf '%s' "${undoItemPath##*/}"

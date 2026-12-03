@@ -567,7 +567,7 @@ AgentsRunQueueNap(){ ## seconds -- one pass's wait, woken by the line, with the 
 }
 AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn, and returns; says whom it waits behind, each time that changes
 	local turnStamp turnFile turnSession turnState turnWhom="" turnWho="" turnHeldWhom="" turnAhead=0 turnSaid="" turnBegan turnWaited runQueueClock="" turnSleep
-	local turnHolders turnLane turnRound=0 turnRecount=0 turnChild turnTries turnAdopted="$runTicket" turnKey turnValue turnPid turnKind
+	local turnHolders turnLane turnRound=0 turnRecount=0 turnChild turnTries turnAdopted="$runTicket" turnKey turnValue turnPid turnKind turnRunDir
 	## A RUN NEVER STANDS IN THE LINE PAST ITS BOUND. A run that has waited MDAT_SUITE_QUEUE_LIMIT seconds -- 900 unless
 	## the machine sets it, and 3600 for a run left detached, since nobody waits on it -- says in one line whom it waits behind and refuses: it runs nothing outside its turn, and its
 	## ticket goes, so the runs behind it are not held by it. Two runs waited half an hour on 2026-11-03 before a person
@@ -638,12 +638,13 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 			[ "${turnFile##*/}" != "$runTicket" ] || break
 			[ "${turnFile##*/}" \< "$runTicket" ] || continue
 			## Read in the shell: every waiter reads every ticket ahead of it at every pass, so a process here is paid waiters times tickets.
-			turnSession="" turnPid="" turnKind=""
+			turnSession="" turnPid="" turnKind="" turnRunDir=""
 			while IFS='=' read -r turnKey turnValue ; do
 				case "$turnKey" in
 					session) [ -n "$turnSession" ] || turnSession="$turnValue" ;;
 					pid) [ -n "$turnPid" ] || turnPid="$turnValue" ;;
 					kind) [ -n "$turnKind" ] || turnKind="$turnValue" ;;
+					rundir) [ -n "$turnRunDir" ] || turnRunDir="$turnValue" ;;
 				esac
 			done 2> /dev/null < "$turnFile"
 			[ "$turnKind" != check ] || turnPid=""
@@ -667,6 +668,9 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 				[ -n "$turnHeldWhom" ] || turnHeldWhom="$( AgentsRunDescribeTicket "$turnFile" )"
 				continue
 			fi
+			## A run whose folder holds tests.list is at work, for that file is made only once its turn came: one that went on with no lane
+			## when its yield bound ran out (AgentsRunYieldGive) is no head of the line, and this run takes a free lane beside it.
+			[ -z "$turnRunDir" ] || [ ! -f "$turnRunDir/tests.list" ] || continue
 			turnAhead=$(( turnAhead + 1 ))
 			[ -n "$turnWhom" ] || turnWhom="$( AgentsRunDescribeTicket "$turnFile" )"
 		done

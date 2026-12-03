@@ -119,6 +119,7 @@ AgentsToolsRunRecordedSupervisor(){ ## spawn record file
 	supervisorPid="${supervisorNamed%% *}" ; supervisorStart="${supervisorNamed#* }"
 	case "$supervisorPid" in ''|*[!0123456789]*) printf 'unknown\n' ; return 0 ;; esac
 	case "$supervisorStart" in ''|"$supervisorNamed"|*' '*) printf 'unknown\n' ; return 0 ;; esac
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
 	if [ "$( printf '%s\n' "$supervisorPid" | AgentsToolsRunProcessesBegan )" = "$supervisorNamed" ] ; then
 		printf 'alive\n'
 	else
@@ -380,26 +381,6 @@ AgentsToolsRunProcesses(){ ## spawn id, its record file (found by the id where n
 	return 0
 }
 
-## Which of the processes given are processes of this host now, and when each began:
-## `<pid> <start>` a line, the start as one word, as AgentsToolsRunProcessStart gives it.
-## One that has ended and is not yet collected by the process that started it is no process
-## any more. For a caller that signalled processes and must know which are still there: the
-## same pid begun at another time is another process, and is never signalled for the first.
-AgentsToolsRunProcessesBegan(){ ## -- stdin: process ids, a line each
-	local beganPids="" beganPid
-	## Joined by the shell itself, with no process: every session control thread calls this at every tick.
-	while read -r beganPid _ || [ -n "$beganPid" ] ; do
-		case "$beganPid" in ''|*[!0123456789]*) ;; *) beganPids="${beganPids:+$beganPids,}$beganPid" ;; esac
-	done
-	[ -n "$beganPids" ] || return 0
-	## Read by the shell: under LC_ALL=C `lstart` is five words, joined by `_` into the one reading.
-	LC_ALL=C ps -o pid=,stat=,lstart= -p "$beganPids" 2>/dev/null | while read -r beganPid beganStat beganDay beganMonth beganDate beganTime beganYear ; do
-		case "$beganStat:$beganDay" in Z*|*:) continue ;; esac
-		printf '%s %s_%s_%s_%s_%s\n' "$beganPid" "$beganDay" "$beganMonth" "$beganDate" "$beganTime" "${beganYear// /_}"
-	done
-	return 0
-}
-
 ## THE PROCESS LIST WITH ARGUMENTS, shared: `ps -A -ww` reads the arguments of every process, the costliest read of the host, and
 ## every control thread, list of sessions and ask asks it. One read serves them all for 10 s, kept in .local/temp/ps-args.txt
 ## (its first line the epoch of the read). Into agentsProcessArgs. Only for telling what runs: a caller that signals reads ps itself.
@@ -442,6 +423,7 @@ AgentsToolsRunGroupBegan(){ ## the leader as it was kept, `<pid> <start>`
 	groupPid="${groupLeader%% *}" ; groupStart="${groupLeader#* }"
 	case "$groupPid" in ''|*[!0123456789]*) return 1 ;; esac
 	case "$groupStart" in ''|"$groupLeader"|*' '*) return 1 ;; esac
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
 	groupMembers="$( ps -A -o pid=,pgid= 2>/dev/null | LC_ALL=C awk -v groupId="$groupPid" '$2 == groupId { print $1 ; }' | AgentsToolsRunProcessesBegan )" || groupMembers=""
 	case $'\n'"$groupMembers"$'\n' in
 		*$'\n'"$groupLeader"$'\n'*) printf '%s\n' "$groupMembers" ; return 0 ;;
@@ -460,6 +442,7 @@ AgentsToolsRunGroupBegan(){ ## the leader as it was kept, `<pid> <start>`
 AgentsToolsRunGroupLeft(){ ## the group id, the members kept as `<pid> <start>` lines
 	local leftStill
 	[ -n "${1:-}" ] && [ -n "${2:-}" ] || return 0
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
 	leftStill="$( { printf '%s\n' "$2" | AgentsToolsRunProcessesBegan ; printf '=\n%s\n' "$2" ; } \
 		| LC_ALL=C awk '$0 == "=" { leftKept = 1 ; next ; } ! leftKept { leftNow[$0] = 1 ; next ; } ( $0 in leftNow ) && ! leftSaid[$0]++ { print $1 ; }' )" || leftStill=""
 	[ -n "$leftStill" ] || return 0

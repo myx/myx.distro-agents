@@ -238,12 +238,9 @@
 			type AgentsToolsDecisionsFromPending > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			AgentsToolsDecisionsFromPending "$pendingId" "$pendingFile" "$pendingStatus" "$pendingAmend" "$pendingAnswerTs" || :
 		fi
-		## A QUESTION CLOSED WITH NO VERDICT LEAVES THE ASK'S WAIT SOURCE (S21.6, ): a withdrawn one, or one settled elsewhere,
-
-		## can never answer the wait that watches it. An answered one is carried by the one call that shows its closed note and is stored no
-		## more (, AgentsWaitStateStore in AgentsTools.MemberWait.include): a later message in its thread reaches the
-
-		## asker as the session floor's, never as a CLARIFIED of this question.
+		## A QUESTION CLOSED WITH NO VERDICT LEAVES THE ASK'S WAIT SOURCE: a withdrawn one, or one settled elsewhere, can never answer the wait that watches it.
+		## An answered one stays in the stored wait while its thread is watched from its follow floor (AgentsWaitStateStore, AgentsTools.MemberWait.include):
+		## a later message there arrives as a CLARIFIED of this question.
 		if [ -z "$pendingVerdict" ] ; then
 			local dropOwner="" dropSession=""
 			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"

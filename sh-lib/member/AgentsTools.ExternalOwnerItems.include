@@ -27,7 +27,7 @@ AgentsToolsExternalOwnerRows(){ ## due|all
 	AgentsToolsInboxFilesInto extInbox magic-coordinator no
 	for extOne in ${extInbox[@]+"${extInbox[@]}"} ; do extFiles+=( "$extOne" ) ; done
 	for extState in $agentsBoardOpenStates ; do
-		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" ; local extFileItems ; AgentsToolsBoardItemsInto extFileItems "" "$extState"
+		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; local extFileItems ; AgentsToolsBoardItemsInto extFileItems "" "$extState"
 		for extFile in ${extFileItems[@]+"${extFileItems[@]}"} ; do [ -f "$extFile" ] && extFiles+=( "$extFile" ) ; done
 	done
 	[ "${#extFiles[@]}" -gt 0 ] || return 0

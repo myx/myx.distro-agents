@@ -200,6 +200,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 			killAt="${#killSpawns[@]}"
 			killSessions[killAt]="$killOwnSession" ; killSpawns[killAt]="$killOwnSpawn" ; killMembers[killAt]="$killOwnMember" ; killStatuses[killAt]="$killOwnStatus"
 			killOutcomes[killAt]="signalled" ; killPids[killAt]="$killFound" ; killItems[killAt]="$( AgentsToolsManagerKillRecord "$killOwnSpawn" "$killUser" < /dev/null )"
+			type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
 			killBegan[killAt]="$( printf '%s\n' $killFound | AgentsToolsRunProcessesBegan )"
 			killSeen=" $killOwnSpawn "
 			killAny="$killAny $killFound"
@@ -280,6 +281,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 			|| echo "⚠️ WARNING: $MDSC_CMD $killOp: the record of run $killSpawn could not be marked as killed, so its handback retry may start it once more" >&2
 		killItems[killAt]="$( AgentsToolsManagerKillRecord "$killSpawn" "$killUser" < /dev/null )"
 		## Each with when it began, so that what is still there later is known to be that process.
+		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
 		killBegan[killAt]="$( printf '%s\n' $killFound | AgentsToolsRunProcessesBegan )"
 		for killPid in $killFound ; do
 			AgentsToolsManagerKillOwnChain "$killPid" && continue

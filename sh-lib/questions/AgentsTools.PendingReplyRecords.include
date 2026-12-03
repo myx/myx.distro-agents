@@ -28,7 +28,7 @@ AgentsToolsPendingReplyPollOwn(){ ## <team-member>
 	[ $# -gt 0 ] || return 0
 	## The reads a live Wait makes (AgentsTools.MemberWaitRun.include): of the comms cache alone while a comms thread is live, so that
 	## one thread pulls each ask's thread and no probe calls Slack itself; with none, each probe reads as it can.
-	type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
+	type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.include"
 	! AgentsToolsSessionCommsLive > /dev/null 2>&1 || pollCacheOnly=true
 	## The member's open asks, chosen in one pass over the open records: the first status and owner lines above the record's first heading,
 	## and an id that is a bare name.

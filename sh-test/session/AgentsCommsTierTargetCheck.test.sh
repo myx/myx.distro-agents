@@ -84,7 +84,7 @@ rigSession rig-ctl full 'CRIG00001:1700000000.000007' -
 rigTrackThread rig-ctl 'CRIGTRACK:1700000000.000008'
 rigAssert "the session store resolves the rig's session folder" \
 	"$( env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c \
-		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" ; AgentsToolsSessionChatDir rig-ctl' 2> /dev/null )" \
+		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" ; AgentsToolsSessionChatDir rig-ctl' 2> /dev/null )" \
 	"$rigSessions/rig-ctl"
 rigAssert "the kind record reads back as the kind it was written with" \
 	"$( env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c \

@@ -106,7 +106,7 @@ AgentsWaitProbeBoard(){
 	local probeSignature="" probeFolders=()
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 2
 	case "$2" in ''|.|..|*/*|*[[:space:]]*) return 2 ;; esac
-	type AgentsToolsBoardStateFoldersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardStateFoldersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	case " $agentsBoardStates " in
 		*" $2 "*)
 			AgentsToolsBoardStateFoldersInto probeFolders "$2"

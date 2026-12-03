@@ -122,7 +122,7 @@ AgentsToolsInquiryNamesIn(){ ## file
 ## One search of the files for the name finds the candidates, and only they are read by key.
 AgentsToolsInquiryOnBoard(){ ## inquiry name without .md
 	local boardPaths=() boardHit
-	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemsInto boardPaths "" || return 1
 	[ ${#boardPaths[@]} -gt 0 ] || return 1
 	while IFS= read -r boardHit ; do

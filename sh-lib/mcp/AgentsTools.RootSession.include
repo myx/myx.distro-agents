@@ -16,7 +16,7 @@
 ## second mint the same session (F1.1 S3).
 ##
 ## A minted session is REGISTERED in the session store every session of this workspace keeps
-## (AgentsToolsSessionChatDir, the folder conventions of AgentsTools.SessionChat.include): its own
+## (AgentsToolsSessionChatDir, the folder conventions of AgentsTools.SessionStore.Paths.include): its own
 ## folder, and the token mint printed, kept there so a later process adopts the id it is given
 ## with that token (F1.3). A minted id is a bare lowercased UUID, the spawner's own form
 ## (AgentsTools.InternOpAgentSpawnProxy); the token is a second UUID and is written mode 600.
@@ -139,7 +139,7 @@ AgentsToolsRootSessionServe(){ ## scratch root, server pid, operation, id given,
 	}
 	## The one folder convention of a session, and the gate every id is held to.
 	type AgentsSessionDiscard > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
-	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	if ! type AgentsToolsSessionChatDir > /dev/null 2>&1 ; then
 		AgentsToolsRootSessionLockGive "$rootLock"
 		printf 'ERROR: RootSession: the session store of this package is missing, so no session can be resolved.\n'

@@ -87,9 +87,10 @@ AgentsWaitStateStore(){
 				case "$storeSource" in
 					ask:*)
 						AgentsWaitAskRecordInto storeAsk "${storeSource#ask:}"
-						storeAsk="$( LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } index($0, "status: ") == 1 { print substr($0, 9) ; exit ; }' \
+						## An answered ask whose thread is still watched from its follow floor stays in the wait, as an open one does.
+						storeAsk="$( LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } index($0, "status: ") == 1 { askStatus = substr($0, 9) ; } index($0, "follow-floor: ") == 1 && length($0) > 14 { askFollow = "+follow" ; } END { print askStatus askFollow ; }' \
 							"$storeAsk" 2> /dev/null )" || storeAsk=""
-						if [ "$storeAsk" != "reply-pending" ] ; then
+						if [ "$storeAsk" != "reply-pending" ] && [ "$storeAsk" != "reply-received+follow" ] ; then
 							## A closed ask the caller named is stored with its own base, so a later call naming it again stays quiet.
 							case " $waitNamedSources " in *" $storeSource "*) ;; *) continue ;; esac
 						fi
@@ -194,7 +195,7 @@ AgentsWaitSourceModeApply(){ ## member, source, form, in, out
 		*:[0-9]*.*) applyRef="${applyTarget%%:*}" ;;
 	esac
 	applySlug="$( printf '%s' "$2" | LC_ALL=C tr -c 'A-Za-z0-9_.-' '_' )"
-	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 1
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	applyKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	if [ -n "$applyKey" ] && applySession="$( AgentsToolsSessionChatDir "$applyKey" )" && mkdir -p "$applySession/sources" 2> /dev/null ; then
 		applyIndex="$applySession/sources/$applySlug.md"
@@ -315,7 +316,7 @@ AgentsWaitRemind(){ ## session id (may be empty), sources, the wait's working di
 AgentsWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <start>` for the record (agentsWaitFolderShell)
 	local sweepDir sweepOwner sweepHere="" sweepSelf="" sweepBegan sweepNow="" sweepAged sweepList="" sweepPids sweepLine
 	agentsWaitFolderShell=""
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	## This shell's own process: `$$` at the top of the process, else the parent of a child, as `$$` names no subshell.
 	if [ "${BASH_SUBSHELL:-1}" = 0 ] ; then sweepSelf="$$" ; else sweepSelf="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || sweepSelf="" ; fi
 	case "$sweepSelf" in ''|*[!0123456789]*) return 0 ;; esac

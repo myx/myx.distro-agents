@@ -1141,10 +1141,10 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 			return 0
 		;;
 		accept|close)
-			## An accept states what the reviewer read or ran itself for each claim, and a close states why the record ends: with neither, nothing moves.
+			## An accept states what the reviewer read itself for each claim, and a close states why the record ends: with neither, nothing moves.
 			if [ "$opVerb" = accept ] ; then
 				[ -n "${opChecked//[[:space:]]/}" ] || {
-					echo "$MDSC_CMD: ⛔ ERROR: ${opItem%.md} was not accepted: the call has no --claim-checked line, and an accept states for each claim of the handback what the reviewer read or ran itself, so nothing was moved. The call that works: DistroAgentsItems.fn.sh --accept-review --team-member $opWho ${opItem%.md} --claim-checked \"<what you read or ran yourself for one claim>\", once for each claim. A claim you could not check yourself is returned with --return-review, or sent to a verify (magic-team.verify.routine), and is never accepted." >&2
+					echo "$MDSC_CMD: ⛔ ERROR: ${opItem%.md} was not accepted: the call has no --claim-checked line, and an accept states for each claim of the handback what the reviewer read itself, so nothing was moved. The call that works: DistroAgentsItems.fn.sh --accept-review --team-member $opWho ${opItem%.md} --claim-checked \"<what you read yourself for one claim>\", once for each claim. A claim you could not check yourself is returned with --return-review, or sent to a verify (magic-team.verify.routine), and is never accepted." >&2
 					return 1
 				}
 			else

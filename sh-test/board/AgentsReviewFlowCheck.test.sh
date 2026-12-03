@@ -1237,6 +1237,8 @@ rigAssert "an accept with no --claim-checked is refused, the item stays in revie
 	"$( cat "$rigTmp/ck1.rc" ):$( rigLoc dispatch-20261008T1800Z-ck1 ):$( rigDecisions "$rigData/board/review/dispatch-20261008T1800Z-ck1.md" 'verdict: accepted' )" 1:review:0
 rigAssert "the refusal says what was wrong, then the working call, then where an unchecked claim goes, in that order" \
 	"$( LC_ALL=C awk 'BEGIN { wrong = 0 ; call = 0 ; back = 0 ; } { if ( ! wrong ) wrong = index( $0, "has no --claim-checked line" ) ; if ( ! call ) call = index( $0, "--accept-review --team-member magic-coordinator dispatch-20261008T1800Z-ck1 --claim-checked" ) ; if ( ! back ) back = index( $0, "returned with --return-review" ) ; } END { print ( wrong > 0 && call > wrong && back > call ) ; }' "$rigTmp/ck1" )" 1
+rigAssert "the refusal asks for what the reviewer read itself for each claim, since a review runs nothing" \
+	"$( LC_ALL=C grep -c -F 'what you read yourself for one claim' "$rigTmp/ck1" ):$( LC_ALL=C grep -c -F 'read or ran' "$rigTmp/ck1" )" 1:0
 rigOp "$rigTmp/ck2" --accept-review --team-member magic-coordinator dispatch-20261008T1800Z-ck1 --claim-checked "   " --summary "a blank claim line"
 rigAssert "a blank --claim-checked is no claim line: refused, the item stays in review" "$( cat "$rigTmp/ck2.rc" ):$( rigLoc dispatch-20261008T1800Z-ck1 )" 1:review
 rigOp "$rigTmp/ck3" --return-review --team-member magic-coordinator dispatch-20261008T1800Z-ck1 --claim-checked "read the file" --message "redo it"

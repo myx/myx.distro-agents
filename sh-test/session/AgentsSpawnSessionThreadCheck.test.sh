@@ -121,7 +121,7 @@ rigStarter(){
 ## drives that owner, so a change to the record's contract reddens it.
 rigRootHarnessRecord(){ ## session id
 	( export MMDAPP="$rigWs" ; recordDir=""
-		. "$rigHere/session/AgentsTools.SessionChat.include" || exit 1
+		. "$rigHere/session/AgentsTools.SessionStore.Paths.include" || exit 1
 		. "$rigHere/mcp/AgentsTools.RootSession.include" || exit 1
 		. "$rigHere/chat/AgentsTools.RootHarnessKind.include" || exit 1
 		. "$rigHere/routine/AgentsTools.RoutineRootHarness.include" || exit 1

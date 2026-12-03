@@ -34,7 +34,7 @@ AgentsToolsSpawnProxyCloseDispatch(){
 	## place, any other is left as it is (AgentsTools.ReviewFlow.include).
 	## The state is read, never assumed to be running: a reused tracking document belongs to a caller and may sit
 	## in any state, and moving it would move that caller's own work item as a side effect of spawning.
-	type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemHeadersInto "$itemName" actualState || :
 	if [ "$actualState" != "$itemState" ] ; then
 		if [ "$actualState" != review ] ; then
@@ -47,7 +47,7 @@ AgentsToolsSpawnProxyCloseDispatch(){
 	## reports to) does not enter review: it closes straight to processed, and says so in its Decisions.
 	local reviewNone="" reviewItemFile=""
 	type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.include"
-	type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemInto reviewItemFile "$itemName" || :
 	if [ "$itemState" = running ] && [ "$itemTargetState" = review ] && [ -n "$reviewItemFile" ] && [ "$( AgentsToolsItemReviewer "$reviewItemFile" )" = none ] ; then
 		reviewNone="$( date +"%Y-%m-%d %H:%M %z" )" ; itemTargetState="processed"
@@ -588,8 +588,7 @@ AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
 		ncRuns="$ncRuns $ncValue"
 	done
 	[ -n "$ncRuns" ] || return 0
-	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-	type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemsInto ncItems "" backlog $agentsBoardActiveStates || return 0
 	[ "${#ncItems[@]}" -gt 0 ] || return 0
 	## The items that name the run, and the sentence about the run inside each field they name it in.

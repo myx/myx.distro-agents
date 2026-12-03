@@ -25,7 +25,7 @@ AgentsToolsBoardCounts(){
 	local countState countFile countN
 	for countState in $agentsBoardStates ; do
 		countN=0
-		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" ; local countFileItems ; AgentsToolsBoardItemsInto countFileItems "" "$countState"
+		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; local countFileItems ; AgentsToolsBoardItemsInto countFileItems "" "$countState"
 		for countFile in ${countFileItems[@]+"${countFileItems[@]}"} ; do
 			[ -f "$countFile" ] && countN=$(( countN + 1 ))
 		done
@@ -43,7 +43,7 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 	## The items by `<state>/<name>`, as the roll-up keys them, from the board's one walk, in state order. Only the
 	## items shown get their token text: the rest are counted.
 	local activeItems activeKeys=() activeOne activeKey
-	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemsInto activeItems "" $agentsBoardUnderwayStates
 	for activeOne in ${activeItems[@]+"${activeItems[@]}"} ; do activeKey="${activeOne%/*}" ; activeKeys+=( "${activeKey##*/}/${activeOne##*/}" ) ; done
 	activeRows="$( AgentsSessionTokensRollupRows ${activeKeys[@]+"${activeKeys[@]}"} 2>/dev/null )"

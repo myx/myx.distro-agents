@@ -25,6 +25,15 @@ AgentsSessionMarkerFile(){ ## run or session id, marker
 	printf '%s\n' "$markerPath"
 }
 
+## The folder of a session's files. rc 1, nothing printed, for a name that is no session or no workspace.
+AgentsToolsSessionChatDir(){ ## session
+	case "$1" in
+		''|.|..|*/*|*[[:space:]]*) return 1 ;;
+	esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	printf '%s' "$MMDAPP/.local/agents/sessions/$1"
+}
+
 ## THE SPAWNED STORE'S OWN PATHS, built here and nowhere else: a spawn record is `spawned/<run>/<run>.spawn.md`, and its folder holds
 ## the context the run keeps beside it. Any concern that needs one asks these and never spells the store itself.
 ## The store's folder, kept a function so that another concern asks the owner rather than spelling the store itself.

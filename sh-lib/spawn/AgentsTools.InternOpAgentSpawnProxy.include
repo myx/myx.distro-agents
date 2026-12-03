@@ -504,7 +504,7 @@ case "$1" in
 		local -x MDAT_SPAWN_EFFORT=""
 		if [ "$sourceMode" = "board" ] ; then
 			AgentsToolsAssertBareName "$fromBoardName" "<board-item-name>" agent-spawn-proxy || { set +e ; return 1 ; }
-			type AgentsToolsBoardStateFoldersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" || { set +e ; return 1 ; }
+			type AgentsToolsBoardStateFoldersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || { set +e ; return 1 ; }
 			local readArgs=( "$fromBoardName" --context "$opContext" ) boardFolder boardFolders=()
 			AgentsToolsBoardStateFoldersInto boardFolders ${boardStates[@]+"${boardStates[@]}"}
 			for boardFolder in ${boardFolders[@]+"${boardFolders[@]}"} ; do
@@ -672,7 +672,7 @@ case "$1" in
 		if [ -n "$trackedItemSaid" ] ; then
 			local trackedItemPath=""
 			trackedItemName="$trackedItemSaid"
-			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 			AgentsToolsBoardItemInto trackedItemPath "${trackedItemName%.md}" || {
 				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $agentsSpawnTrackedItemOption $trackedItemSaid names no board item in any state -- nothing was started" >&2
 				set +e ; return 1
@@ -687,7 +687,7 @@ case "$1" in
 		## hand back and Wait until dismissed.") lists the team's open warnings, which no spawner named.
 		if [ -z "$trackedItemName" ] ; then
 			local untrackedName="" untrackedPath=""
-			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 			while IFS= read -r untrackedName ; do
 				[ -n "$untrackedName" ] || continue
 				AgentsToolsBoardItemInto untrackedPath "${untrackedName%.md}" || continue
@@ -773,7 +773,7 @@ case "$1" in
 		## THE REQUEST ADDRESS RIDES ON THE TRACKED ITEM where nothing else names it: its `communication-channel-id` (or `request-thread` on a dispatch item), read by the shell.
 		if [ -z "$requestWords" ] && [ -n "$trackedItemName" ] ; then
 			local itemAddrFile="" itemAddrLine="" itemAddrId="" itemAddrReq="" itemAddrFence=0 itemAddrSlack=""
-			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: AgentsTools.ItemDecisions.include did not load, so the request thread of $trackedItemName is not read" >&2
+			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the board readers did not load, so the request thread of $trackedItemName is not read" >&2
 			if AgentsToolsBoardItemInto itemAddrFile "${trackedItemName%.md}" ; then
 				while IFS= read -r itemAddrLine ; do
 					if [ "$itemAddrFence" = 0 ] ; then [ "$itemAddrLine" = "---" ] || break ; itemAddrFence=1 ; continue ; fi
@@ -1444,7 +1444,7 @@ case "$1" in
 		## one was given, and the task as the records say it, whether or not one was: the item this
 		## spawn's dispatch tracks, else its dispatch's own brief (AgentsTools.TaskText.include).
 		local eventTrackTaskFile="" eventTrackTask=""
-		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		if [ -n "$dispatchItemName" ] ; then
 			AgentsToolsBoardItemInto eventTrackTaskFile "$dispatchItemName" || :
 		elif [ -n "$trackedItemName" ] && [ -n "$trackedItemState" ] ; then
@@ -1682,7 +1682,7 @@ case "$1" in
 			"$contactsLine" )"
 		## input/ gets what the task reads: the brief as given, its board item, MAGIC.md copies, pointers.
 		local sandboxItem=""
-		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		if [ -n "$dispatchItemName" ] ; then
 			AgentsToolsBoardItemInto sandboxItem "$dispatchItemName" || :
 		elif [ -n "$trackedItemName" ] && [ -n "$trackedItemState" ] ; then
@@ -1794,6 +1794,7 @@ case "$1" in
 		if [ -n "$resumeFrom" ] || [ -n "$resumeContextFile" ] ; then
 			resumeContext="$( printf 'Your item %s is open again. It was RETURNED for corrections. Continue the same task, then hand back again.\n\n%s\n' "${trackedItemName%.md}" "$resumeText" )"
 			decisionsBlock=""
+			type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			decisionsPath="$( AgentsToolsDecisionsItemPath "$trackedItemName" )" && decisionsBlock="$( AgentsToolsDecisionsBlock "$decisionsPath" 10 )" || decisionsBlock=""
 			[ -z "$decisionsBlock" ] || resumeContext="$( printf '%s\n\n%s\n' "$resumeContext" "$decisionsBlock" )"
 		fi

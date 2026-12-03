@@ -43,7 +43,7 @@ AgentsMcpExecuteRun(){
 									## has that number, nothing shows whose it is: nothing is signalled by the
 									## number alone, and the caller is told so.
 									mcpIsError='false'
-									type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+									type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 									if [ -n "$mcpJobPid" ] && [ "$( printf '%s\n' "$mcpJobPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$mcpJobKept" ] && kill -TERM -- "-$mcpJobPid" 2>/dev/null ; then
 										mcpOutput="[job $mcpJob: TERM sent to process group $mcpJobPid]"
 									elif [ -n "$mcpJobPid" ] && [ "$mcpJobPid" = "$mcpJobKept" ] && kill -0 "$mcpJobPid" 2>/dev/null ; then
@@ -157,7 +157,7 @@ AgentsMcpExecuteRun(){
 					## Kept with when it began, read here as the job starts, and put in place with the
 					## pid by one rename (the directory is this request's alone): the kill action signals
 					## the group of that number only while its leader is still that process.
-					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 					mcpJobKept="$( printf '%s\n' "$mcpJobPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
 					printf '%s\n' "${mcpJobKept:-$mcpJobPid}" > "$mcpJobsDir/$mcpJobId/pid.aside" && mv -f "$mcpJobsDir/$mcpJobId/pid.aside" "$mcpJobsDir/$mcpJobId/pid"
 

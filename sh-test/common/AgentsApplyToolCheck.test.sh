@@ -194,6 +194,42 @@ rigAssert "and the clean awk file stands on live" "$( [ -f "$rigLiveD/a.awk" ] &
 rigAssert "control: an awk file adding no such line lands, though live already holds one, and a } in a string or a comment is no such line" \
 	"$( rigFresh ; printf '{ print $1 }\n' > "$rigLiveD/c.awk" ; cp -p "$rigLiveD/c.awk" "$rigBaseD/c.awk" ; printf '{ print $1 }\n{ x = \"}\" ; }\n# a } here\n' > "$rigMineD/c.awk" ; printf 'myx/p/d/c.awk\nmyx/p/d/a.sh\nmyx/p/d/b.txt\n' > "$rigScratch/changed-files.txt" ; cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt" ; rigOp "$rigTmp/awk-old.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/awk-old.out.rc" )" "0"
 
+echo "-- the shell floor: a staged shell file that adds a path written by hand under the system temp folder is refused --"
+rigFresh ; printf 'cp x /%s/y\n' tmp >> "$rigMineD/a.sh"
+rigOp "$rigTmp/tmppath.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "refused as not done, naming the file on a line of its own, and neither file put in place" \
+	"$( cat "$rigTmp/tmppath.out.rc" ):$( LC_ALL=C grep -c -x -F 'myx/p/d/a.sh' "$rigTmp/tmppath.out" ):$( LC_ALL=C grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:0"
+rigAssert "control: a comment holding that path, and a path live already holds, land" \
+	"$( rigFresh ; printf 'cp x /%s/y\n' tmp >> "$rigLiveD/a.sh" ; cp -p "$rigLiveD/a.sh" "$rigBaseD/a.sh" ; LC_ALL=C sed 's/^two$/two MINE/' "$rigLiveD/a.sh" > "$rigMineD/a.sh" ; printf '## see /%s/z\n' tmp >> "$rigMineD/a.sh" ; rigOp "$rigTmp/tmppath-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/tmppath-ok.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+
+echo "-- the shell floor: a staged shell file that adds an in-place sed with no backup suffix is refused --"
+rigFresh ; printf '%s -i s/a/b/ f\n' sed >> "$rigMineD/a.sh"
+rigOp "$rigTmp/sedi.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "refused as not done, naming the file on a line of its own, and neither file put in place" \
+	"$( cat "$rigTmp/sedi.out.rc" ):$( LC_ALL=C grep -c -x -F 'myx/p/d/a.sh' "$rigTmp/sedi.out" ):$( LC_ALL=C grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:0"
+rigAssert "control: a suffixed one, and a bare one live already holds, land" \
+	"$( rigFresh ; printf '%s -i s/a/b/ f\n' sed >> "$rigLiveD/a.sh" ; cp -p "$rigLiveD/a.sh" "$rigBaseD/a.sh" ; LC_ALL=C sed 's/^two$/two MINE/' "$rigLiveD/a.sh" > "$rigMineD/a.sh" ; printf '%s -i.bak s/a/b/ f\n' sed >> "$rigMineD/a.sh" ; rigOp "$rigTmp/sedi-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/sedi-ok.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+
+## A rig package whose live MAGIC.md names the command; the Other section and a bullet of more than one backticked command print the root, so each would refuse if run.
+rigGate(){ ## the rows live's gate.txt holds, the rows the copy's holds
+	rigFresh
+	printf '# p\n\n## Apply gate\n\n- `cat {root}/d/gate.txt`\n- `echo {root}` and more\n\n## Other\n\n- `echo {root}`\n' > "$rigRepo/source/myx/p/MAGIC.md"
+	printf '%s\n' "$1" > "$rigLiveD/gate.txt" ; printf '%s\n' "$2" > "$rigMineD/gate.txt"
+}
+echo "-- the extras: a command of the package's Apply gate that prints a row on the copy that live's does not is refused --"
+rigGate 'row one' $'row one\nrow two'
+rigOp "$rigTmp/gate.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "refused as not done, the command and the added row listed, not the row live holds, and neither file put in place" \
+	"$( cat "$rigTmp/gate.out.rc" ):$( LC_ALL=C grep -c -x -F 'cat {root}/d/gate.txt' "$rigTmp/gate.out" ):$( LC_ALL=C grep -c -x "$( printf '\trow two' )" "$rigTmp/gate.out" ):$( LC_ALL=C grep -c 'row one' "$rigTmp/gate.out" ):$( LC_ALL=C grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:1:0:0"
+rigAssert "control: the same rows on both lands" \
+	"$( rigGate 'row one' 'row one' ; rigOp "$rigTmp/gate-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/gate-ok.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+rigAssert "control: a row whose finding only moved to another line lands" \
+	"$( rigGate 'trivial d/x.sh:12 F' 'trivial d/x.sh:19 F' ; rigOp "$rigTmp/gate-moved.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/gate-moved.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+rigAssert "control: a row only live holds lands" \
+	"$( rigGate $'row one\nrow two' 'row one' ; rigOp "$rigTmp/gate-less.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/gate-less.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+rigAssert "control: a package whose MAGIC.md has no Apply gate section lands, though the copy differs" \
+	"$( rigGate 'row one' $'row one\nrow two' ; printf '# p\n\n## Other\n\n- `cat {root}/d/gate.txt`\n' > "$rigRepo/source/myx/p/MAGIC.md" ; rigOp "$rigTmp/gate-none.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/gate-none.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+
 echo "-- plan: the dry run, read-only, with the removed and added lines --"
 rigFresh ; rigOp "$rigTmp/plan.out" plan --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "names each at its base with what this work removes and adds" "$( LC_ALL=C grep -c 'at base:' "$rigTmp/plan.out" ):$( LC_ALL=C grep -c '1 removed, 1 added' "$rigTmp/plan.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 2:2:0

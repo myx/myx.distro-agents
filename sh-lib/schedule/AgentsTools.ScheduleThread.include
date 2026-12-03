@@ -126,6 +126,7 @@ AgentsToolsScheduleThreadPass(){
 		passAt="$SECONDS" ; AgentsToolsScheduleThreadChildrenKeep ; passTimes="$passTimes, children $(( SECONDS - passAt ))s"
 		passAt="$SECONDS" ; AgentsToolsScheduleThreadKnowledgeKeep ; passTimes="$passTimes, knowledge $(( SECONDS - passAt ))s"
 		passAt="$SECONDS" ; AgentsToolsScheduleThreadControlKeep ; passTimes="$passTimes, controls $(( SECONDS - passAt ))s"
+		passAt="$SECONDS" ; AgentsToolsScheduleThreadReleaseKeep ; passTimes="$passTimes, release $(( SECONDS - passAt ))s"
 		## THE CLEANUP SWEEP is started from here, once an hour by its own stamp and detached, so no call path of a member pays for it.
 		type AgentsToolsCleanupSweepDetached > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CleanupSweep.include"
 		AgentsToolsCleanupSweepDetached
@@ -238,6 +239,60 @@ AgentsToolsScheduleThreadKnowledgeKeep(){
 		type AgentsToolsKnowledgeIndexBuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeStore.include" && AgentsToolsKnowledgeIndexBuild
 		rm -rf "$keepGuard" ) > /dev/null 2>&1 < /dev/null &
 	printf '%s\n' "$!" > "$keepGuard/pid" 2> /dev/null
+	return 0
+}
+
+## THE RELEASE CANDIDATE (AgentsTools.ReleaseCandidate.include) is started from here, detached, once it is due: it lists a change, and a request stands
+## (`--apply-tool release-now`) or a worktime start has passed since its last stamp. Nothing listed is one test and no process. The next worktime start after a
+## stamp is worked out once for each stamp and kept in this process; a candidate with no stamp takes this moment as its last run, so it waits for the next start.
+agentsScheduleReleaseDueFor=""
+agentsScheduleReleaseDueAt=""
+AgentsToolsScheduleThreadReleaseKeep(){
+	local keepDir="$MMDAPP/.local/agents/release-candidate" keepNow="${agentsSchedulePassNow:-}" keepBase="" keepHolder="" keepOffset
+	[ -s "$keepDir/changed-files.txt" ] || return 0
+	if [ -d "$keepDir/release-run.lock" ] ; then
+		{ IFS= read -r keepHolder < "$keepDir/release-run.lock/pid" ; } 2> /dev/null || keepHolder=""
+		case "$keepHolder" in ''|*[!0123456789]*) ;; *) ! kill -0 "$keepHolder" 2> /dev/null || return 0 ;; esac
+		rm -rf -- "$keepDir/release-run.lock" 2> /dev/null || return 0
+	fi
+	if [ ! -e "$keepDir/release-request.stamp" ] ; then
+		case "$keepNow" in ''|*[!0123456789]*) keepNow="$( date +%s )" ;; esac
+		{ IFS= read -r keepBase < "$keepDir/release-last.stamp" ; } 2> /dev/null || keepBase=""
+		case "$keepBase" in ''|*[!0123456789]*) printf '%s\n' "$keepNow" > "$keepDir/release-last.stamp" 2> /dev/null ; return 0 ;; esac
+		if [ "$agentsScheduleReleaseDueFor" != "$keepBase" ] ; then
+			type AgentsToolsScheduleNextWorkStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+			keepOffset="$( AgentsToolsScheduleClock )" ; keepOffset="${keepOffset#* }" ; keepOffset="${keepOffset%% *}"
+			case "$keepOffset" in ''|*[!0123456789-]*) return 0 ;; esac
+			agentsScheduleReleaseDueAt="$( AgentsToolsScheduleNextWorkStart "$keepBase" "$keepOffset" 2> /dev/null )"
+			agentsScheduleReleaseDueFor="$keepBase"
+		fi
+		[ -n "$agentsScheduleReleaseDueAt" ] && [ "$keepNow" -ge "$agentsScheduleReleaseDueAt" ] || return 0
+	fi
+	AgentsToolsScheduleThreadReleaseSpawn
+	return 0
+}
+
+## The release run, detached as the cleanup sweep is (AgentsToolsCleanupSweepDetached): its own process group and output file, none of the spawn's variables.
+## The lock folder holds the run's pid, and the run gives it back at its end (AgentsTools.OpInternReleaseCandidateApply.include).
+AgentsToolsScheduleThreadReleaseSpawn(){
+	local spawnDir="$MMDAPP/.local/agents/release-candidate" spawnMonitor spawnDrop
+	mkdir "$spawnDir/release-run.lock" 2> /dev/null || return 0
+	spawnMonitor="$BASH_SUBSHELL:$-"
+	set -m
+	(
+		trap '' HUP
+		set +e
+		for spawnDrop in ${!MDAT_SPAWN_@} MDAT_SESSION_ID MDAT_SESSION_THREAD MDAT_CONVERSATION_THREADS harnessSessionId harnessAgent CLAUDE_CODE_SESSION_ID ; do
+			unset "$spawnDrop"
+		done
+		for (( spawnDrop = 3 ; spawnDrop < 64 ; spawnDrop++ )) ; do
+			eval "exec $spawnDrop>&-"
+		done
+		exec "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-release-candidate-apply
+	) < /dev/null > "$spawnDir/release-run.log" 2>&1 &
+	printf '%s\n' "$!" > "$spawnDir/release-run.lock/pid" 2> /dev/null
+	disown "$!" 2> /dev/null || :
+	case "$spawnMonitor" in 0:*m*) ;; *) set +m ;; esac
 	return 0
 }
 

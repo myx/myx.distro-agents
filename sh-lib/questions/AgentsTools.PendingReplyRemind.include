@@ -273,7 +273,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 		## A QUESTION WHOSE WORK IS GONE IS MOOT, AND IS CLOSED BEFORE ANY REMINDER (the human-owner's rule): where the board item it gates
 		## lies in processed, archived or retained, or on the board no more, nobody needs its answer. It is withdrawn with the reason, the
 		## withdraw posts its one-line note in the question's own thread, and no reminder goes.
-		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		if [ -n "$fItem" ] && [ -d "${MDAT_DATA_ROOT:-/nonexistent}/board" ] ; then
 			AgentsToolsBoardItemInto mootState "$fItem" ; mootState="${mootState%/*}" ; mootState="${mootState##*/}"
 			case "$mootState" in

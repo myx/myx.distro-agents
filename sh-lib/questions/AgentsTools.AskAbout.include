@@ -39,7 +39,7 @@ if ! type AgentsToolsAskAboutLine > /dev/null 2>&1 ; then
 		fi
 		[ -n "$aboutItem" ] || aboutItem="${aboutSpawned:-$aboutDispatch}"
 		if [ -n "$aboutItem" ] ; then
-			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 			if AgentsToolsBoardItemInto aboutFile "$aboutItem" 2> /dev/null ; then
 				aboutLines="$( AgentsToolsTaskText "$aboutFile" )"
 				## A dispatch that tracks no task has only its own heading, which names the spawn

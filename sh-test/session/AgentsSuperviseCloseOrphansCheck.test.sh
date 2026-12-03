@@ -66,7 +66,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 	return 0
 }
-. "$rigPackage/sh-lib/team-data/AgentsTools.Registries.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunProcesses.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunState.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunLeft.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunRecords.include" ; . "$rigPackage/sh-lib/session/AgentsTools.SessionStore.include" ; . "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.include" > /dev/null 2>&1 || rigRefuse "the registries' functions could not be sourced"
+. "$rigPackage/sh-lib/team-data/AgentsTools.Registries.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunProcesses.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunProcessesBegan.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunState.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunLeft.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunRecords.include" ; . "$rigPackage/sh-lib/session/AgentsTools.SessionStore.include" ; . "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.include" > /dev/null 2>&1 || rigRefuse "the registries' functions could not be sourced"
 type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || rigRefuse "AgentsToolsRunProcessesBegan is not defined"
 type AgentsSessionRigTermNoteInto > /dev/null 2>&1 || rigRefuse "AgentsSessionRigTermNoteInto is not defined"
 ## ONE SLEEPER and its pid file: `<pid> <began>` as the tooling writes it, or the rest the caller gives.

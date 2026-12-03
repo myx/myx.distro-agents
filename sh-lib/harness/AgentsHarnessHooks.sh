@@ -242,7 +242,7 @@ AgentsHarnessHooksRefusal(){
 				printf '%s' "$hookPayload" | CLAUDE_PROJECT_DIR="$MMDAPP" "$BASH" -c "$hookCommand" > "$harnessScratch/hook.out" 2>"$harnessScratch/hook.err" &
 				hookRunPid=$!
 				(
-					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 					hookRunBegan="$( printf '%s\n' "$hookRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
 					## The sleep is a child of this watchdog: the TERM that ends the watchdog once the hook returned must end the
 					## sleep too, else one `sleep 60` outlives every hook under launchd.

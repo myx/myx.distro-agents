@@ -14,6 +14,10 @@
 ##     and the check it would have handed out next never begins.
 ##  6. A run whose every check holds its receipt, whose one worker stands waiting for a lane that never comes, and whose run
 ##     folder has no stall watch to end it, ends itself at its bound instead of standing for the lane's whole life.
+##  7. A run that went on holding no lane when its retake bound ran out is at work, not the head of the line: a run queued
+##     behind it takes the lane that stands free and begins its check while the run ahead is still at work.
+##  8. Control for 7: a yield whose lane comes back within the bound hands the lane over, takes it back, and says nothing of
+##     waiting out its bound.
 ## Red before the change: the retake loop waits for ever, so the run never hands out its next check and never ends, a
 ## touch of tests.list or runner.log alone moves the keeper's line, and a window of the timeout plus the margin covers
 ## only part of a yield. The run's own bound is 120 s, so the red run of this check waits out that bound; the rig's own
@@ -276,6 +280,49 @@ rigEnd "$rigJobH6" h6 200
 rigAssert "the run then ended itself at its own bound, rather than standing as long as the lane stayed away" "$( [ "$rigRc" = never-ended ] && printf 'standing' || printf 'ended' )" ended
 rigLet g6.1 ; rigEnd "$rigJobG6" g6 200
 rigLet g6.1 ; rigEnd "$rigJobG6" g6 200
+
+echo "-- 7. a run at work with no lane is not the head of the line --"
+## a7 gives its one lane up to b7 and its retake never comes, so it goes on holding none (section 1). c7 joins behind both. Once
+## b7 ends the lane stands free, and c7 takes it: a run ahead that holds no lane but is at work is no place to wait for.
+rigPackage a7 2 ; rigPackage b7 1 ; rigPackage c7 1
+rigRun a7 -w 1 --wait -t 300 RigTiny ; rigJobA7=$rigLast
+rigUntilIn 1 'BEGIN a7.1' "$rigTmp/log" 120 a7 || rigRefuse "the first check of the run ahead never began, so nothing below would be measured"
+rigRun b7 -w 1 --wait -t 900 RigTiny ; rigJobB7=$rigLast
+rigLineLeft=600
+while [ "$( rigTickets )" -lt 2 ] && [ "$rigLineLeft" -gt 0 ] && [ ! -s "$rigTmp/a7.rc" ] && [ ! -s "$rigTmp/b7.rc" ] ; do sleep 0.2 ; rigLineLeft=$(( rigLineLeft - 1 )) ; done
+[ "$( rigTickets )" -ge 2 ] || rigRefuse "the run behind never joined the machine's line, so nothing below would be measured"
+rigLet a7.1
+rigUntilIn 1 'BEGIN a7.2' "$rigTmp/log" 200 a7 || rigRefuse "the run ahead never went on past its yield, so nothing below would be measured"
+rigAssert "the run ahead went on at work holding no lane: the only lane is the run behind's" "$( LC_ALL=C sed -n 's/^session=//p' "$rigWs/.local/temp/suite-run.lock/holder.txt" 2> /dev/null | LC_ALL=C sed -n 1p )" rig-session-b7
+rigRun c7 -w 1 --wait -t 900 RigTiny ; rigJobC7=$rigLast
+rigLineLeft=600
+while [ "$( rigTickets )" -lt 3 ] && [ "$rigLineLeft" -gt 0 ] && [ ! -s "$rigTmp/a7.rc" ] && [ ! -s "$rigTmp/c7.rc" ] ; do sleep 0.2 ; rigLineLeft=$(( rigLineLeft - 1 )) ; done
+[ "$( rigTickets )" -ge 3 ] || rigRefuse "the third run never joined the machine's line, so nothing below would be measured"
+rigLet b7.1
+rigUntilIn 1 'BEGIN c7.1' "$rigTmp/log" 60 c7 || :
+rigAssert "the lane came free, and the run queued behind the run at work with no lane took it and began its check" "$( LC_ALL=C grep -c -x 'BEGIN c7\.1' "$rigTmp/log" || : )" 1
+rigLet a7.2 ; rigLet c7.1
+rigEnd "$rigJobA7" a7 120 ; rigEnd "$rigJobB7" b7 120 ; rigEnd "$rigJobC7" c7 120
+
+echo "-- 8. control: a yield whose lane comes back within its bound hands it over and takes it back --"
+rigPackage a8 2 ; rigPackage b8 1
+rigRun a8 -w 1 --wait -t 300 RigTiny ; rigJobA8=$rigLast
+rigUntilIn 1 'BEGIN a8.1' "$rigTmp/log" 120 a8 || rigRefuse "the first check of the run ahead never began, so nothing below would be measured"
+rigRun b8 -w 1 --wait -t 900 RigTiny ; rigJobB8=$rigLast
+rigLineLeft=600
+while [ "$( rigTickets )" -lt 2 ] && [ "$rigLineLeft" -gt 0 ] && [ ! -s "$rigTmp/a8.rc" ] && [ ! -s "$rigTmp/b8.rc" ] ; do sleep 0.2 ; rigLineLeft=$(( rigLineLeft - 1 )) ; done
+[ "$( rigTickets )" -ge 2 ] || rigRefuse "the run behind never joined the machine's line, so nothing below would be measured"
+rigLet a8.1
+rigUntilIn 1 'BEGIN b8.1' "$rigTmp/log" 120 a8 || :
+rigAssert "the run ahead handed its lane over between two checks: the run behind began its check, and its own second has not begun" "$( LC_ALL=C grep -c -x 'BEGIN b8\.1' "$rigTmp/log" || : ) $( LC_ALL=C grep -c -x 'BEGIN a8\.2' "$rigTmp/log" || : )" "1 0"
+rigLet b8.1
+rigUntilIn 1 'BEGIN a8.2' "$rigTmp/log" 60 a8 || :
+rigAssert "the run behind ended, and the run ahead took its lane back and began its second check" "$( LC_ALL=C grep -c -x 'BEGIN a8\.2' "$rigTmp/log" || : )" 1
+rigAssert "the lane it took back is its own, and it said so without waiting out its bound" "$( LC_ALL=C sed -n 's/^session=//p' "$rigWs/.local/temp/suite-run.lock/holder.txt" 2> /dev/null | LC_ALL=C sed -n 1p ) $( rigSaid a8 'took its lane(s) 1 again and goes on with its checks' ) $( rigSaid a8 'waited 120s' )" "rig-session-a8 1 0"
+rigLet a8.2
+rigEnd "$rigJobA8" a8 120
+rigAssert "and it ended by itself: rc 0" "$rigRc" 0
+rigEnd "$rigJobB8" b8 120
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ RUN TESTS YIELD BOUND CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

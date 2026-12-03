@@ -84,6 +84,8 @@ rigPathCall(){ ## tool script, store name, budget, arguments...
 	local callTool="$rigPackage/sh-scripts/$1" callStore="$rigTmp/store.$2" callBudget="$3"
 	shift 3
 	mkdir -p "$callStore/.local/agents" "$callStore/home" || return 1
+	## A working workspace already keeps the common-options index, so it is built here, untraced, and the traced call measures the warm path.
+	( cd "$callStore" && env -i HOME="$callStore/home" PATH="$PATH" MMDAPP="$callStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.include" && AgentsCommonSyntaxOf DistroAgentsTools.fn.sh --help' ) > /dev/null 2>&1 || :
 	( cd "$callStore" && env -i HOME="$callStore/home" PATH="$PATH" MMDAPP="$callStore" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="${MDLT_OPTION:-}" MYXROOT="${MYXROOT:-}" bash -x "$callTool" "$@" ) > /dev/null 2> "$callStore/trace" || :
 	rigClassify "$callStore/trace" "$callBudget" "$rigFileCap" "" ""
@@ -94,6 +96,22 @@ rigSaidPermission="$( rigPathCall DistroAgentsTools.fn.sh permission "$rigPermis
 rigSaidAsk="$( rigPathCall DistroAgentsTools.fn.sh ask "$rigAskBudget" --intern-op-pending-reply-collect )" ; echo "  -- ask: $rigSaidAsk forks=$( rigForksOf "ask" )"
 rigSaidWait="$( rigPathCall DistroAgentsSession.fn.sh wait "$rigWaitBudget" --wait-for-input )" ; echo "  -- Wait round: $rigSaidWait forks=$( rigForksOf "wait" )"
 rigSaidSchedule="$( rigPathCall DistroAgentsDispatcher.fn.sh schedule "$rigScheduleBudget" --spawn-prompt )" ; echo "  -- schedule operation: $rigSaidSchedule forks=$( rigForksOf "schedule" )"
+## A WORK-DUTY ROUND, with the sources its routine declares (magic-coordinator.work-duty.routine.md, wait-sources), one round at timeout 0.
+rigDutyArgs=()
+for rigDutySource in inquiries:magic-coordinator tagged:magic-coordinator mentions:magic-coordinator dms:magic-coordinator wake:magic-coordinator board:backlog board:pending board:running board:review board:blocked board:parked ; do rigDutyArgs+=( --wait-source "$rigDutySource" ) ; done
+rigSaidDuty="$( rigPathCall DistroAgentsSession.fn.sh duty 99999999 --wait-for-input --team-member magic-coordinator "${rigDutyArgs[@]}" --wait-timeout 0 )" ; echo "  -- work-duty round: $rigSaidDuty forks=$( rigForksOf "duty" )"
+rigLoadsOf(){ ## store name, include file name -- how many times the traced call sourced that file
+	LC_ALL=C grep -cE "^[+]+ (\.|source) [^ ]*/$2\$" "$rigTmp/store.$1/trace"
+}
+## THE WORK-DUTY WAIT ROUND: a default wait of a member in a session, the call a member's duty makes constantly. It reads the thread's
+## liveness and the session folder, and parses neither the comms reader (SessionComms) nor the chat file's readers and writers (SessionChat).
+rigWorkTrace="$rigTmp/store.workwait/trace"
+rigSaidWork="$( rigPathCall DistroAgentsSession.fn.sh workwait "$rigWaitBudget" --wait-for-input --team-member magic-developer --wait-default --wait-session-id rig-session --wait-timeout 0 )" ; echo "  -- work-duty Wait round: $rigSaidWork forks=$( rigForksOf "workwait" )"
+rigWorkComms="$( rigClassify "$rigWorkTrace" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionComms.include" "AgentsTools.MemberWaitRun.include" )" || rigWorkComms="the classifier did not run"
+rigWorkChat="$( rigClassify "$rigWorkTrace" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionChat.include" "AgentsTools.MemberWaitRun.include" )" || rigWorkChat="the classifier did not run"
+printf '++ . %s\n++ . %s\n' "$rigPackage/sh-lib/session/AgentsTools.SessionComms.include" "$rigPackage/sh-lib/session/AgentsTools.SessionChat.include" > "$rigTmp/trace.heavy"
+rigHeavyComms="$( rigClassify "$rigTmp/trace.heavy" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionComms.include" "" )" || rigHeavyComms="the classifier did not run"
+rigHeavyChat="$( rigClassify "$rigTmp/trace.heavy" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionChat.include" "" )" || rigHeavyChat="the classifier did not run"
 
 rigPasses=0 rigFails=0
 rigAssert(){ ## what, got, want
@@ -116,8 +134,15 @@ rigAssert "no error-only call starts a process of its own" "$( LC_ALL=C grep -cE
 rigAssert "the permission gate and the ask start no process" "$( rigForksOf permission )$( rigForksOf ask )" "00"
 rigAssert "the start/spawn path starts at most the one date it stamps with" "$( rigForksOf spawn )" "1"
 rigAssert "the schedule operation sources no more than ${rigScheduleBudget} bytes in a rig (160,162 measured)" "$( rigField "$rigSaidSchedule" budget )" "kept"
-rigAssert "the Wait round and the schedule operation start at most their two" "$( rigForksOf wait )$( rigForksOf schedule )" "22"
+rigAssert "the Wait round and the schedule operation start at most two processes each" "$( [ "$( rigForksOf wait )" -le 2 ] && [ "$( rigForksOf schedule )" -le 2 ] && printf 'yes' || printf 'wait %s schedule %s' "$( rigForksOf wait )" "$( rigForksOf schedule )" )" "yes"
+rigAssert "a work-duty round loads the TTL table once, whatever its number of sources" "$( rigLoadsOf duty AgentsTools.SourceTtl.include )" "1"
+rigAssert "control: the same round loads the Wait's core once" "$( rigLoadsOf duty AgentsTools.MemberWaitCore.include )" "1"
+rigAssert "a work-duty round loads no decision-record code: its board folders come from the board's states" "$( rigLoadsOf duty AgentsTools.ItemDecisions.include )" "0"
 rigAssert "control: a trace within the cap reads as clean" "$( rigField "$rigSaidClean" over-cap )/$( rigField "$rigSaidClean" budget )" "0/kept"
+rigAssert "the work-duty Wait round reached the Wait's run file, so the rows below measure a round and not a refusal" "$( rigField "$rigWorkComms" parsed-what-it-must )" "1"
+rigAssert "the work-duty Wait round does not parse AgentsTools.SessionComms.include" "$( rigField "$rigWorkComms" parsed-what-it-should-not )" "0"
+rigAssert "the work-duty Wait round does not parse AgentsTools.SessionChat.include" "$( rigField "$rigWorkChat" parsed-what-it-should-not )" "0"
+rigAssert "control: a trace naming AgentsTools.SessionComms.include and AgentsTools.SessionChat.include reads each as parsed" "$( rigField "$rigHeavyComms" parsed-what-it-should-not )$( rigField "$rigHeavyChat" parsed-what-it-should-not )" "11"
 
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ CALL-PATH ISOLATION CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi
 echo "CALL_PATH_ISOLATION: OK ($rigPasses assertions, offline, one traced call)"

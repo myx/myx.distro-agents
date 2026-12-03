@@ -18,11 +18,11 @@
 ## writes it, and the began moment of the live process must be the same, or the number names a stranger. The note is read the same
 ## way: a note naming another pid or another began is a rig gone by, it is removed, and nothing is signalled on it.
 ## A workspace with nothing to close says so: `none - - no rig-orphan`. The rigs' control threads are the spawn sandbox's rows (S10.37 names the walk).
-type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 type AgentsSessionRigTermNoteInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 
 AgentsToolsSuperviseCloseOrphans(){ ## [--execute] [--workspace <path>]...
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local closeWorkspaces=() closeWs closeAgents closeExecute="" closeRow closePid closeRest closePath closeNow closeNote closeSpid closeStatus closeVerdict closeFound=0 closeWait closeCtlRows closeCtlLive closeLivePid closeSid closeAt closeAll closeDone closeRecord closeTab=$'\t'
 	while [ $# -gt 0 ] ; do
 		case "$1" in

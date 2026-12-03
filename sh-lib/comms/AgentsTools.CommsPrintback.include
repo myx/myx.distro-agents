@@ -58,7 +58,7 @@
 ## The channel-id of a session's printback channel: `printback:<session>`. rc 1, nothing printed, for a name
 ## the session store chooses no folder by, so a channel-id always names one session.
 AgentsToolsCommsPrintbackChannelId(){ ## session
-	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 1
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	AgentsToolsSessionChatDir "$1" > /dev/null 2>&1 || return 1
 	printf 'printback:%s' "$1"
 }
@@ -84,7 +84,7 @@ AgentsToolsCommsPrintbackSession(){ ## channel-id
 ## channel.
 AgentsToolsCommsPrintbackSessionInUse(){ ## session
 	local inUseDir="" inUseKind=""
-	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 1
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	inUseDir="$( AgentsToolsSessionChatDir "$1" )" || return 1
 	[ -d "$inUseDir" ] || return 1
 	type AgentsToolsRootHarnessKindRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.include"
@@ -108,7 +108,7 @@ AgentsToolsCommsPrintbackTrackThread(){ ## session
 	local trackName="${1:-}" trackThread=""
 	type AgentsToolsRootHarnessKindRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.include" || return 1
 	[ "$( AgentsToolsRootHarnessKindRead "$trackName" 2> /dev/null )" = "track" ] || return 1
-	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 1
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	AgentsToolsSessionChatDir "$trackName" > /dev/null 2>&1 || return 1
 	type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include" || return 1
 	AgentsToolsEventTrackThreadOfInto trackThread "$trackName" 2> /dev/null || trackThread=""
@@ -136,7 +136,7 @@ AgentsToolsCommsPrintbackSessionOwnTarget(){ ## session (optional: this call's o
 		ownSession="$( AgentsToolsSessionCurrentId 2> /dev/null )" || ownSession=""
 	fi
 	[ -n "$ownSession" ] || return 1
-	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 1
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	AgentsToolsSessionChatDir "$ownSession" > /dev/null 2>&1 || return 1
 	## THE TIER FIRST: a session that recorded one has said where its messages go, and the kind is the fall-through
 	## for every session that recorded none.
@@ -186,6 +186,7 @@ AgentsToolsCommsPrintbackSend(){ ## channel-id, from, addressee... -- the body o
 		return 1
 	}
 	type AgentsToolsSessionChatTo > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 1
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	printbackDir="$( AgentsToolsSessionChatDir "$printbackSession" )" || printbackDir=""
 	[ -n "$printbackDir" ] && [ -d "$printbackDir" ] || {
 		echo "⛔ ERROR: $printbackCmd: session $printbackSession has no chat file to keep a message in -- the printback channel writes into a session that exists, and a message makes none. Nothing was sent." >&2
@@ -315,8 +316,9 @@ AgentsToolsCommsPrintbackNoticeRecord(){ ## channel-id, from, whom it is told (m
 AgentsToolsCommsPrintbackNoticeDigest(){ ## session, member
 	local digestSession="${1:-}" digestMember="${2:-}" digestDir="" digestIndex="" digestChat="" digestNew="" digestText="" digestRc=0 chatLock="" digestMarks=""
 	[ -n "$digestSession" ] && [ -n "$digestMember" ] || return 0
-	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+	type AgentsToolsSessionChatLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	AgentsToolsCommsPrintbackSessionInUse "$digestSession" || return 0
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	digestDir="$( AgentsToolsSessionChatDir "$digestSession" )" || return 0
 	digestIndex="$digestDir/$agentsSessionChatName.index"
 	digestChat="$digestDir/$agentsSessionChatName"
