@@ -83,7 +83,7 @@ AgentsToolsSuperviseCloseOrphans(){ ## [--execute] [--workspace <path>]...
 					closeVerdict="still-alive" ; MMDAPP="$closeWs" AgentsSessionRigTermNoteSet "$closeSpid" "$closePath" "$closePid" "$closeNow" || :
 				fi
 			fi
-			printf 'rig-orphan %s %s pid=%s %s %s\n' "${closeWs##*/}" "$( printf '%s' "$closeSpid" | cut -c1-8 )" "$closePid" "$closePath" "$closeVerdict"
+			printf 'rig-orphan %s %s pid=%s %s %s\n' "${closeWs##*/}" "${closeSpid:0:8}" "$closePid" "$closePath" "$closeVerdict"
 		## A SESSION'S CONTROL THREAD THAT OUTLIVED ITS SESSION, TERM only: alive as the list of sessions reads it (pid and start), its log quiet
 		## past SESSION_CONTROL_NO_RUN_END_SECONDS and five minutes, at least one record of its session and every one closed by the writer's
 		## word, and not the supervising session's own. One that outlives TERM reads still-alive on every pass; no KILL is sent to it.
@@ -119,7 +119,7 @@ AgentsToolsSuperviseCloseOrphans(){ ## [--execute] [--workspace <path>]...
 					*) closeVerdict="closed" ;;
 				esac
 			fi
-			printf 'control-stuck %s %s pid=%s %s\n' "${closeWs##*/}" "$( printf '%s' "$closeSid" | cut -c1-8 )" "$closePid" "$closeVerdict"
+			printf 'control-stuck %s %s pid=%s %s\n' "${closeWs##*/}" "${closeSid:0:8}" "$closePid" "$closeVerdict"
 		done <<< "$closeCtlRows"
 		done <<< "$( MMDAPP="$closeWs" AgentsSessionRigControlRows )"
 	done

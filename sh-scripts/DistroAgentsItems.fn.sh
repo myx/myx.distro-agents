@@ -12,7 +12,7 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd ${$0%/*}/../../../.. ; pwd )"
+	export MMDAPP="$( cd ${0%/*}/../../../.. ; pwd )"
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
@@ -53,7 +53,7 @@ DistroAgentsItems(){
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
-		--accept-review|--close-review|--follow-up-review|--reject-review|--request-review|--return-review)
+		--accept-review|--close-review|--follow-up-review|--record-review-read|--reject-review|--request-review|--return-review)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include"
 			return $?
 		;;
@@ -110,7 +110,7 @@ DistroAgentsItems(){
 selfPath="$0"
 case "$0" in
 	*/myx/myx.distro-agents/sh-scripts/*.fn.sh) ;;
-	*) [ "${BASH_SOURCE[0]:-}" != "$0" ] || selfPath="$( cd "${$0%/*}" 2> /dev/null && pwd -P )/${0##*/}" ;;
+	*) [ "${BASH_SOURCE[0]:-}" != "$0" ] || selfPath="$( cd "${0%/*}" 2> /dev/null && pwd -P )/${0##*/}" ;;
 esac
 case "$selfPath" in
 	*/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh)

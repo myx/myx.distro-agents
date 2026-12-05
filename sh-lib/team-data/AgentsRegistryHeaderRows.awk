@@ -63,7 +63,7 @@ function registryFrontmatterRead(filePath,    readLine, readRc, fmDepth) {
 }
 
 ## Each key's value once, from fmLine[1..fmCount], into fmValue: the first line of the key whose value is not empty, trimmed and
-## its inner spaces written `_`. A row asks five headers of one record, and each used to walk and trim every line again.
+## its inner spaces written `_`.
 function registryIndex(    lineIdx, lineText, colonPos, lineKey, lineValue) {
 	split("", fmValue) ;
 	for (lineIdx = 1 ; lineIdx <= fmCount ; lineIdx++) {

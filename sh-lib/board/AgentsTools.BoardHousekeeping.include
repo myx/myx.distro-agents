@@ -37,7 +37,7 @@ AgentsToolsReviewUnseenEscalate(){ ## the member the scan acts as
 		[ ! -f "$unMark" ] || continue
 		mkdir -p "${unMark%/*}" 2> /dev/null && : > "$unMark" 2> /dev/null || continue
 		## The mark is a write into the store like any other, and it outlives the pass that made it: it leaves an entry, and
-		## the one thread commits it. Without one it sat untracked, beside 132 others, until a person's --commit-pending.
+		## the one thread commits it. Without a committed entry it sat untracked until a person's --commit-pending.
 		type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 		type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || continue
 		AgentsToolsTeamDataCommitPaths "review-unseen mark, ${unItem%.md}" "$unMark" > /dev/null 2>&1 || :

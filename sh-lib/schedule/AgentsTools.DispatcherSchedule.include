@@ -1251,7 +1251,7 @@ AgentsToolsScheduleDutyStaleClose(){ ## work-duty or spawn record
 	return 0
 }
 
-## A DUTY BLOCKED INSIDE A SESSION DETACHES (S15, Rules line 6 and Open 3). The measured case, 2026-11-17 09:41 +0200: a
+## A DUTY BLOCKED INSIDE A SESSION DETACHES (S15, Rules line 6 and Open 3): a
 ## member's duty joined a session (`session-id` other than its own `spawn-id`) and stayed there, its lock refused every new
 ## start of that duty, and the member had no floor. A run inside a session works that session's rounds, so it is past
 ## MDAT_DUTY_BLOCKED_SECONDS (900) `blocked`, whatever its Wait does. The floor must answer while another instance works a

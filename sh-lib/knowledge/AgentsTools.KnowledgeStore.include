@@ -49,7 +49,7 @@ AgentsToolsKnowledgeStoreAssertReady(){ ## -- the store's Python standing; rc 1 
 ## The MAGIC.md named, resolved absolute, its store beside it and its reference below the workspace, as three lines.
 AgentsToolsKnowledgeStorePathOf(){ ## path -- <path>\n<store-dir>\n<ref>; rc 1 with why otherwise
 	local storePath="${1:-}"
-	case "$storePath" in /*) ;; *) storePath="$( cd "${$storePath%/*}" && pwd -P )/${$storePath##*/}" ;; esac
+	case "$storePath" in /*) ;; *) storePath="$( cd "${storePath%/*}" && pwd -P )/${storePath##*/}" ;; esac
 	[ -f "$storePath" ] || { AgentsToolsKnowledgeStoreRefuse "not a file: ${1:-<none>}" ; return 1 ; }
 	case "$storePath" in */MAGIC.md) ;; *) AgentsToolsKnowledgeStoreRefuse "not a MAGIC.md: $1" ; return 1 ;; esac
 	printf '%s\n%s\n%s\n' "$storePath" "${storePath%.md}.LanceDB" "${storePath#"${MMDAPP%/}/"}"
@@ -165,10 +165,9 @@ AgentsToolsKnowledgeIndexBuild(){ ## the arguments after the operation word: non
 		AgentsToolsKnowledgeFiles --add-source-docs --add-board-items --add-vault-items --
 		[ ! -d "$buildData/inboxes" ] || find "$buildData/inboxes" -type f -name '*.md' 2> /dev/null | LC_ALL=C sort
 	} | LC_ALL=C awk '!seen[$0]++' )"
-	## NOTHING CHANGED, NOTHING IS BUILT (): files change about one a minute, yet every build re-split every file and
-
-	## rewrote the whole table. The stamp's first line is the digest of the sorted file list, so a move or a removal changes it, since a
-	## move keeps its mtime. With the same list and no file newer than the stamp, the stamp is renewed and nothing is read or written.
+	## NOTHING CHANGED, NOTHING IS BUILT: the stamp's first line is the digest of the sorted file list, so a move or a
+	## removal changes it, since a move keeps its mtime. With the same list and no file newer than the stamp, the stamp is
+	## renewed and nothing is read or written.
 	buildListSum="$( printf '%s\n' "$buildFiles" | LC_ALL=C sort | shasum 2> /dev/null | cut -c1-40 )"
 	if [ -f "$buildStamp" ] && [ -n "$buildListSum" ] && [ "$( sed -n 1p "$buildStamp" 2> /dev/null )" = "$buildListSum" ] \
 		&& [ -z "$( printf '%s\0' $buildFiles | xargs -0 -n 200 sh -c 'find "$@" -prune -newer "$0" -print' "$buildStamp" 2> /dev/null | head -1 )" ] ; then

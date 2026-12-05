@@ -68,6 +68,7 @@ DistroAgentsItems	--move-to-blocked	coordinator
 DistroAgentsItems	--move-to-parked	coordinator
 DistroAgentsItems	--move-to-pending	coordinator
 DistroAgentsItems	--move-to-processed	coordinator
+DistroAgentsItems	--record-review-read	member
 DistroAgentsItems	--reject-review	member
 DistroAgentsItems	--repair-team-data-checkout	coordinator
 DistroAgentsItems	--request-review	member

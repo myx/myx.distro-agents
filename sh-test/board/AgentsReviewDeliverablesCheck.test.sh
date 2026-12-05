@@ -123,6 +123,9 @@ rigOp "$rigTmp/r1" --intern-op-review-return magic-coordinator dispatch-rig-dlv.
 rigAssert "the return moves the item back to running" "$( cat "$rigTmp/r1.rc" ):$( [ -f "$rigData/board/running/dispatch-rig-dlv.md" ] && echo running )" "0:running"
 rigAssert "after the return the frame in force is still current" "$( rigFramesOf "$rigDlv" )" "keeper-myx.rig-deliver.routine.md:current -> keeper-myx.rig-base.routine.md:open"
 rigOp "$rigTmp/h2" --intern-op-review-handback keeper-myx --session-id "$rigDlv" --summary "the document is written"
+## An accept needs the item's two reads on record, dated inside the cycle the handback opened.
+rigOp "$rigTmp/rd1" --intern-op-review-record-read magic-coordinator dispatch-rig-dlv.md --read conventions
+rigOp "$rigTmp/rd2" --intern-op-review-record-read magic-coordinator dispatch-rig-dlv.md --read code
 rigOp "$rigTmp/a1" --intern-op-review-accept magic-coordinator dispatch-rig-dlv.md --claim-checked "rig: the item was read"
 rigAssert "the accept moves the item to processed" "$( cat "$rigTmp/h2.rc" ):$( cat "$rigTmp/a1.rc" ):$( [ -f "$rigData/board/processed/dispatch-rig-dlv.md" ] && echo processed )" "0:0:processed"
 rigAssert "after the accept the frame is done, and the frame below stays open" "$( rigFramesOf "$rigDlv" )" "keeper-myx.rig-deliver.routine.md:done -> keeper-myx.rig-base.routine.md:open"

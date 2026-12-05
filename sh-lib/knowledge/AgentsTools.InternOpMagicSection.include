@@ -3,9 +3,8 @@
 
 ##
 ## AgentsTools.InternOpMagicSection.include -- --magic-section-upsert: the one write a member makes to a
-## MAGIC.md, by section (epic S10.23). A plain Edit or Write of a MAGIC.md replaced a whole file once; this
-## operation replaces the body of one `## <heading>` section, or appends the section where the file has none,
-## and never more. Sourced by DistroAgentsKnowledge.fn.sh for the arm below.
+## MAGIC.md, by section (epic S10.23). This operation replaces the body of one `## <heading>` section, or appends the
+## section where the file has none, and never more. Sourced by DistroAgentsKnowledge.fn.sh for the arm below.
 ##
 ##   DistroAgentsKnowledge.fn.sh --magic-section-upsert <MAGIC.md path> --section <heading> (--from-stdin|--text <text>)
 ##

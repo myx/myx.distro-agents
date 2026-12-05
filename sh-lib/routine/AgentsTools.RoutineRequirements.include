@@ -221,7 +221,7 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 						## session's coordinator can be asked for it.
 						case " $reqFact " in
 							*" context=joined "*|*" context=inline "*)
-								printf 'help\t%s\n' "tracking-item: required, and this start inside a running session attaches none: the session's coordinator is asked to create the item for ${$reqFile##*/}"
+								printf 'help\t%s\n' "tracking-item: required, and this start inside a running session attaches none: the session's coordinator is asked to create the item for ${reqFile##*/}"
 								return 0
 							;;
 						esac

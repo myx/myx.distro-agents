@@ -64,7 +64,7 @@
 		local rulesFiles="magic-team/magic-team.basic.md"
 		local rulesNames="" rulesNamesInit
 		for rulesNamesInit in $rulesFiles ; do
-			rulesNames="${rulesNames}${$rulesNamesInit##*/} "
+			rulesNames="${rulesNames}${rulesNamesInit##*/} "
 		done
 
 		local targetRoot
@@ -215,7 +215,7 @@
 		done <<< "$memberNames"
 
 		local workspaceName registryFile compositeRoot originRoot
-		workspaceName="${$workspace##*/}"
+		workspaceName="${workspace##*/}"
 		## The member registry is our own data, never a file inside a vendor link folder
 		## (AgentsTools.TeamRegistry.include): the user-home scope writes the machine-wide
 		## directory every workspace reads, the workspace scope this workspace's own.
@@ -224,7 +224,7 @@
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 		case "$scope" in
 			user-home) registryFile="${HOME:-}/.agents/magic-team/members.registry" ;;
-			*) registryFile="$( AgentsToolsTeamLocalFile "$workspace" members.registry )" ;;
+			*) registryFile="${workspace%/}/.local/agents/members.registry" ;;
 		esac
 		mkdir -p "${registryFile%/*}" || {
 			echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: cannot create the registry directory: ${registryFile%/*}" >&2
@@ -389,7 +389,7 @@
 			local rfEntry rfName rfBundled rfTarget rfActual
 			for rfEntry in $rulesFiles ; do
 				[ -n "$rfEntry" ] || continue
-				rfName="${$rfEntry##*/}"
+				rfName="${rfEntry##*/}"
 				rfBundled="$bundleRoot/$rfEntry"
 				rfTarget="$rulesDir/$rfName"
 

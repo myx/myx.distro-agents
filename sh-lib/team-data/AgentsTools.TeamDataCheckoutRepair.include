@@ -116,8 +116,7 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 		originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )"
 		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )"
 		## THE ROOT MUST BE A TEAM-DATA STORE: `--take-remote` resets whatever repository it is given, and a data root inherited from
-		## another checkout, or set to a source tree, hands it a repository that is not the store. On 2026-11-26 at 11:08 the tooling's
-		## own source checkout was reset to a commit and every uncommitted change in it was lost. A store holds board/ and inboxes/.
+		## another checkout, or set to a source tree, hands it a repository that is not the store. A store holds board/ and inboxes/.
 		if [ -n "$repoRoot" ] && ! AgentsToolsTeamDataStoreShapeOk "$repoRoot" ; then
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: $repoRoot is no team-data store -- it holds no board/ and inboxes/, so nothing was repaired and nothing was reset" >&2
 			set +e ; return 1

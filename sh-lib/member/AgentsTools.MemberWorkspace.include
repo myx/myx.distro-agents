@@ -105,7 +105,7 @@ AgentsToolsMemberWorkspaceResolve(){ ## member, operation
 	' "$resolveIndex" )"
 	[ "${resolveRows%%$'\n'*}" = "switch" ] || return 0
 	resolveRows="${resolveRows#*$'\n'}"
-	type LocalToolsPlacesWorkspaceRoots > /dev/null 2>&1 || . "${MDLT_ORIGIN:-${$BASH_SOURCE%/*}/../../../..}/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+	type LocalToolsPlacesWorkspaceRoots > /dev/null 2>&1 || . "${MDLT_ORIGIN:-${BASH_SOURCE%/*}/../../../..}/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
 	resolveTracked="$( LocalToolsPlacesWorkspaceRoots )"
 	## A workspace this machine knows by the tooling's own record is tracked too: the places API lists what a person registered, and a
 	## workspace an invited member came from is often known only there.
@@ -145,7 +145,7 @@ AgentsToolsWorkspaceByName(){ ## name
 	if [ "${byHere##*/}" = "$byName" ] ; then
 		printf '%s\n' "$byHere" ; return 0
 	fi
-	type LocalToolsPlacesWorkspaceRoots > /dev/null 2>&1 || . "${MDLT_ORIGIN:-${$BASH_SOURCE%/*}/../../../..}/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+	type LocalToolsPlacesWorkspaceRoots > /dev/null 2>&1 || . "${MDLT_ORIGIN:-${BASH_SOURCE%/*}/../../../..}/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
 	## ONE PATH COUNTED ONCE: a workspace this machine knows is named by the places list AND by the known-workspaces
 	## registry, so the same path arrives twice and two rows of one path are no ambiguity -- the spellings are
 	## collapsed before they are counted (W2: --spawn-settings-workspace was refused for every workspace that is in

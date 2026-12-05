@@ -824,7 +824,6 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		case "$applyVerdict" in
 			allow-set|deny)
 				type AgentsToolsPermissionSetTold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetPost.include"
-				type AgentsToolsPermissionSetTold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetPost.include"
 				AgentsToolsPermissionSetTold "$applyId" "$( [ "$applyVerdict" = "deny" ] && printf 'denied' || printf 'allowed' )" "$applyBy" || :
 			;;
 		esac

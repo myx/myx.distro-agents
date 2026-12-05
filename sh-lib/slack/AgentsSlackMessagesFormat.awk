@@ -141,8 +141,7 @@ function jfNodeHook(path, nodeType, nodeValue, fromPos, toPos,   idx, rest, afte
 	}
 	## A message's attachments (Slack's attachments[]): a shared or quoted message arrives as one, its text here and the message it
 	## shares in from_url. Each is said on the head line as `[quoted: slack:<channel>:<ts>] <text>`, so a reader sees the question a
-	## "do we have an answer yet?" is about, and the thread it lives in. Measured: a person's 13:24 question reached three runs only as
-	## this attachment and was answered nowhere, because the line showed the quoting post alone.
+	## "do we have an answer yet?" is about, and the thread it lives in.
 	if (index(afterIdx, "attachments.") == 1) {
 		afterReactions = substr(afterIdx, length("attachments.") + 1)
 		j = afterReactions

@@ -57,7 +57,7 @@ AgentsHarnessRootsWithout(){ ## roots text (one root a line), paths to leave out
 ## One cleanup, in one place, and deliberately no INT/TERM handler beside it. Bash runs
 ## neither a trap nor an untrapped signal's own termination until the foreground command
 ## it was waiting on has been reaped, so the stream pipeline is already gone by the time
-## this runs -- measured: a handler that removes this directory and then holds the run
+## this runs: a handler that removes this directory and then holds the run
 ## open two seconds longer draws not one write out of the consumer, where removing it
 ## from under a live consumer draws a page of them. A `wait` here would have nothing to
 ## return on, a pipeline being no asynchronous job, so it narrows no window; and an
@@ -66,7 +66,7 @@ AgentsHarnessRootsWithout(){ ## roots text (one root a line), paths to leave out
 ## removal, and SIG_IGN survives the fork into `rm`, so a second Ctrl+C landing
 ## mid-removal cannot leave this directory half-gone.
 ## Bash hands an asynchronous child SIG_IGN for INT, so a terminal Ctrl+C never reaches
-## anything started with `&` here and it outlives the run -- measured: a `sleep 30`
+## anything started with `&` here and it outlives the run: a `sleep 30`
 ## still running after the harness had exited 130. Nothing a signal handler can reach,
 ## because by then this shell is gone and those processes are not its children any
 ## more. So each one records its pid as it starts and is signalled from the one
@@ -444,7 +444,7 @@ AgentsHarnessReadGate(){ ## tool, path
 ## The refusal names Bash, the tool the member is refused.
 AgentsHarnessCwdAllowed(){ ## cwd
 	local cwdGateRc=0 cwdPath cwdRoots
-	## A RELATIVE cwd IS THE RUN'S OWN FOLDER (129 refused calls on 2026-11-10 named `.`): `.`, an empty cwd and a relative path mean where this run works,
+	## A RELATIVE cwd IS THE RUN'S OWN FOLDER: `.`, an empty cwd and a relative path mean where this run works,
 	## so they are made absolute against it before the gate decides, as the gate decides every other folder. Every cwd check comes here.
 	case "$1" in
 		''|.|./) set -- "$( pwd -P )" ;;

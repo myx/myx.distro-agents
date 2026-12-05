@@ -62,7 +62,7 @@ rigSpawn="rig-acc-run-$$"
 mkdir -p "$rigSpawned/$rigSpawn"
 printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\ntracking-name: %s\nhost: %s\nowner: keeper-myx\nstatus: spawn-started\nsession-thread: CACC00001:1700000000.000300\nspawns: dispatch-20261101T2300Z-acc\n---\n' \
 	"$rigSpawn" "$rigSpawn" "$rigSpawn" "$rigHost" > "$rigSpawned/$rigSpawn/$rigSpawn.spawn.md"
-printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\nspawn-id: %s\nreview-by: magic-coordinator\nreview-reason: handback\nreview-since-epoch: %s\n---\n\n# rig dispatch\n\n## Decisions\n\n' \
+printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\nspawn-id: %s\nreview-by: magic-coordinator\nreview-reason: handback\nreview-since-epoch: %s\n---\n\n# rig dispatch\n\n## Decisions\n<!-- decisions-of: dispatch-20261101T2300Z-acc -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' \
 	"$rigSpawn" "$( date +%s )" | rigStoreItem "$rigData" board review dispatch-20261101T2300Z-acc.md
 mkdir -p "$rigWs/.local/agents/sessions/$rigSpawn"
 : > "$rigTmp/tr-$rigSpawn.log"
@@ -83,7 +83,7 @@ rigSpawn2="rig-acc-done-$$"
 mkdir -p "$rigSpawned/$rigSpawn2"
 printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\ntracking-name: %s\nhost: %s\nowner: keeper-myx\nstatus: spawn-succeeded\nexit-code: 0\nsession-thread: CACC00002:1700000000.000400\nspawns: dispatch-20261101T2301Z-acc\n---\n' \
 	"$rigSpawn2" "$rigSpawn2" "$rigSpawn2" "$rigHost" > "$rigSpawned/$rigSpawn2/$rigSpawn2.spawn.md"
-printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\nspawn-id: %s\nreview-by: magic-coordinator\n---\n\n# rig dispatch\n\n## Decisions\n\n' \
+printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\nspawn-id: %s\nreview-by: magic-coordinator\n---\n\n# rig dispatch\n\n## Decisions\n<!-- decisions-of: dispatch-20261101T2301Z-acc -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' \
 	"$rigSpawn2" | rigStoreItem "$rigData" board review dispatch-20261101T2301Z-acc.md
 rigRun "$rigTmp/acc2" bash "$rigFn" --accept-review --team-member magic-coordinator dispatch-20261101T2301Z-acc --summary "also good" --claim-checked "rig: the item was read"
 rigAssert "the accept of an ended run's item succeeds" "$( cat "$rigTmp/acc2.rc" )" 0

@@ -1103,10 +1103,10 @@ AgentsReviewReworkHandlerOps(){ ## item path, item name
 }
 
 ## The one entry of the review ops (AgentsTools.InternOpReview.include), by verb.
-AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismiss (yes|no), claim lines (an accept's, one a line)
+AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismiss (yes|no), claim lines (an accept's, one a line), read word (a recorded read's)
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-	local opVerb="$1" opWho="$2" opItem="${3%.md}" opNew="${4%.md}" opText="$5" opReason="$6" opSession="$7" opDismiss="${8:-yes}" opChecked="${9:-}"
-	local opPath opState opRecord opWhy opOut opLine opWord opHandler="" opHandlerOps=()
+	local opVerb="$1" opWho="$2" opItem="${3%.md}" opNew="${4%.md}" opText="$5" opReason="$6" opSession="$7" opDismiss="${8:-yes}" opChecked="${9:-}" opRead="${10:-}"
+	local opPath opState opRecord opWhy opOut opLine opWord opReads opSince opSinceKey opHandler="" opHandlerOps=()
 	[ -z "$opItem" ] || opItem="$opItem.md"
 	case "$opVerb" in
 		handback)
@@ -1139,6 +1139,21 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 			AgentsReviewToReview "$opWho" "$opItem" review review-requested "" "by $opWho: $opReason" || return 1
 			return 0
 		;;
+		record-review-read)
+			## ONE READ OF A HANDBACK, RECORDED: the review line a later accept reads. The item stands in
+			## review, so the read belongs to the cycle that accept then reads.
+			case "$opRead" in
+				conventions|code) ;;
+				*)
+					echo "$MDSC_CMD: ⛔ ERROR: ${opItem%.md} records no read: --read names the read made, conventions or code, and it was given '${opRead:-<none>}'" >&2
+					return 1
+				;;
+			esac
+			AgentsReviewVerdictPath "$opItem" "review" > /dev/null || return 1
+			AgentsToolsDecisionsAppend "$opWho" "$opItem" review "$opRead: $opWho:${MDAT_SPAWN_SESSION_ID:-no-session}" "" "" "" || return 1
+			printf 'REVIEW-READ: %s %s read by %s\n' "${opItem%.md}" "$opRead" "$opWho"
+			return 0
+		;;
 		accept|close)
 			## An accept states what the reviewer read or ran itself for each claim, and a close states why the record ends: with neither, nothing moves.
 			if [ "$opVerb" = accept ] ; then
@@ -1154,6 +1169,56 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 			fi
 			opPath="$( AgentsReviewVerdictPath "$opItem" "review running" )" || return 1
 			opState="$( statePath="${opPath%/*}" ; printf '%s' "${statePath##*/}" )"
+			## AN ACCEPT NEEDS BOTH OF THE ITEM'S READS ON RECORD: one `review:` Decisions line each.
+			## The floor is the cycle's start, or a later return. The human-owner's accept asks for none.
+			## The accept is a verdict a reviewer gives by hand, so this reads the one item's Decisions
+			## once: it is no pass, round or start, and no walk of a board state.
+			if [ "$opVerb" = accept ] ; then
+				type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
+				if ! AgentsToolsPermissionIsHumanOwner "$opWho" ; then
+					opPath="$( AgentsToolsDecisionsItemPath "$opItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${opItem%.md} in any board state" >&2 ; return 1 ; }
+					opSince="$( AgentsToolsDecisionsField "$opPath" review-since-epoch )"
+					case "$opSince" in
+						''|*[!0123456789]*) opSinceKey="" ;;
+						*) opSinceKey="$( LC_ALL=C date -u -r "$opSince" +%Y%m%d%H%M 2> /dev/null || LC_ALL=C date -u -d "@$opSince" +%Y%m%d%H%M 2> /dev/null )" ;;
+					esac
+					opReads="$( LC_ALL=C MDAT_READ_SINCE="$opSinceKey" MDAT_READ_MARKER="<!-- decisions-of: ${opItem%.md} -->" awk "$agentsDecisionsOwnAwk"'
+						## The records own UTC stamp as one sortable number, the minute being its finest part.
+						function stampKey( decisionLine,    stamp ) {
+							stamp = decisionLine ; sub( /^- /, "", stamp ) ; sub( / .*/, "", stamp ) ;
+							if ( stamp !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]Z$/ ) { return 0 ; }
+							return ( substr( stamp, 1, 4 ) substr( stamp, 6, 2 ) substr( stamp, 9, 2 ) substr( stamp, 12, 2 ) substr( stamp, 15, 2 ) ) + 0 ;
+						}
+						{ line[NR] = $0 ; }
+						END {
+							sinceKey = ENVIRON["MDAT_READ_SINCE"] + 0 ;
+							sectionAt = decisionsOwn( NR, ENVIRON["MDAT_READ_MARKER"] ) ;
+							if ( ! sectionAt ) { print "the conventions read and the code read" ; exit ; }
+							sectionEnd = decisionsEnd( NR, sectionAt ) ;
+							## The floor: the cycle start, or a later return, because reads from before
+							## a return say nothing about the work that came back.
+							for ( scanAt = sectionAt + 1 ; scanAt <= sectionEnd ; scanAt++ ) {
+								if ( line[scanAt] !~ /^- [^ ]+ [^ ]+ verdict: returned: / ) { continue ; }
+								returnKey = stampKey( line[scanAt] ) ;
+								if ( returnKey > sinceKey ) { sinceKey = returnKey ; }
+							}
+							for ( scanAt = sectionAt + 1 ; scanAt <= sectionEnd ; scanAt++ ) {
+								if ( line[scanAt] !~ /^- [^ ]+ [^ ]+ review: (conventions|code): / ) { continue ; }
+								if ( sinceKey > 0 && stampKey( line[scanAt] ) < sinceKey ) { continue ; }
+								readName = line[scanAt] ; sub( /^- [^ ]+ [^ ]+ review: /, "", readName ) ; sub( /:.*/, "", readName ) ;
+								given[readName] = 1 ;
+							}
+							owedText = ( given["conventions"] ? "" : "the conventions read" ) ;
+							if ( ! given["code"] ) { owedText = owedText ( owedText == "" ? "" : " and " ) "the code read" ; }
+							if ( owedText != "" ) { print owedText ; }
+						}
+					' "$opPath" )"
+					[ -z "$opReads" ] || {
+						echo "$MDSC_CMD: ⛔ ERROR: ${opItem%.md} was not accepted: it is still owed $opReads. An accept needs both reads on the item, each its own review line naming the member and its session, given since its review began. Record one with DistroAgentsItems.fn.sh --record-review-read --team-member <team-member> ${opItem%.md} --read conventions|code. Nothing was moved." >&2
+						return 1
+					}
+				fi
+			fi
 			## In this context, never the reviewer's workspace: the item is on the spawner's board.
 			type AgentsToolsBoardToProcessed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardMoves.include"
 			## The move tells the askers of the inquiries the item names, as every end of an item does. The accept holds that back

@@ -656,7 +656,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 	## THE STALE TREE IS NEVER READ OR WRITTEN (AgentsHarnessStaleTree, AgentsHarnessAccess.include), where the workspace does not run
 	## from `.local`. An ABSOLUTE path of this workspace's `.local/myx/` is run on the tree the workspace does run from,
 	## `$MDLT_ORIGIN/myx/`, the same path below it, and a line says so: the member learnt it from a link of the stale copy, so the
-	## tooling sends it where it meant to go rather than refusing it (31 refused calls on 2026-11-10). A path is a path, so the rewrite
+	## tooling sends it where it meant to go rather than refusing it. A path is a path, so the rewrite
 	## is the absolute form alone: every text holding `.local/myx/` also holds another workspace's path, a comment, or a spelling that
 	## only looks relative, and rewriting those invents paths that exist nowhere. A RELATIVE `.local/myx/` is refused where the call runs
 	## from the workspace root, the one folder where it resolves into the stale copy, and is left alone from any other folder, where it

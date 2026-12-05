@@ -20,7 +20,7 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd ${$0%/*}/../../../.. ; pwd )"
+	export MMDAPP="$( cd ${0%/*}/../../../.. ; pwd )"
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
@@ -291,7 +291,7 @@ DistroAgentsTestingApplyMark(){ ## repository, scratch, package/relative...
 				continue
 			fi
 			if [ ! -f "$markScratch/base/$markPkg/$markRel" ] ; then
-				mkdir -p "$markScratch/base/$markPkg/${$markRel%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not record the base of $markFile" >&2 ; return 1 ; }
+				mkdir -p "$markScratch/base/$markPkg/${markRel%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not record the base of $markFile" >&2 ; return 1 ; }
 				cp -p "$markRepo/source/$markPkg/$markRel" "$markScratch/base/$markPkg/$markRel" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not record the base of $markFile" >&2 ; return 1 ; }
 			fi
 		fi
@@ -364,7 +364,7 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 					echo "🙋 WARNING: EDITED UNMARKED: $levelPkg/$levelF -- not overwritten from live" ; levelConflict=1 ; continue
 				fi
 			fi
-			mkdir -p "$levelP/${$levelF%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not make the scratch folder of $levelPkg/$levelF" >&2 ; return 1 ; }
+			mkdir -p "$levelP/${levelF%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not make the scratch folder of $levelPkg/$levelF" >&2 ; return 1 ; }
 			cp -p "$levelL/$levelF" "$levelP/$levelF" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not copy $levelPkg/$levelF" >&2 ; return 1 ; }
 			levelSum="$( LC_ALL=C cksum < "$levelP/$levelF" 2> /dev/null | LC_ALL=C awk '{ print $1 "-" $2 ; }' )"
 			{ LC_ALL=C awk -v key="$levelPkg/$levelF" '$1 != key' "$levelScratch/levelled.sums" ; printf '%s %s\n' "$levelPkg/$levelF" "$levelSum" ; } > "$levelScratch/levelled.sums.new" 2> /dev/null && mv -f "$levelScratch/levelled.sums.new" "$levelScratch/levelled.sums" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not keep the checksum of $levelPkg/$levelF" >&2 ; return 1 ; }
@@ -566,7 +566,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 	local applyRun
 	applyRun="$( cat "$applyOrder" "${applyLists[@]:1}" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 "-" $2 ; }' )"
 	if DistroAgentsTestingApplyListsRefused "$applyScratch" "${applyLists[@]:1}" ; then echo "ABORT: nothing put in place" ; return 4 ; fi
-	mkdir -p "${$applyLock%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool apply: could not make the lock folder" >&2 ; return 1 ; }
+	mkdir -p "${applyLock%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool apply: could not make the lock folder" >&2 ; return 1 ; }
 	(
 	until mkdir "$applyLock" 2> /dev/null ; do
 		applyTries=$(( applyTries + 1 )) ; [ "$applyTries" -le 120 ] || { echo "⛔ ERROR: the lock stays taken: $applyLock" >&2 ; exit 3 ; }
@@ -607,7 +607,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 		fi
 		[ -f "$applyMine" ] || { echo "NOT IN THE SCRATCH: $applyF" ; applyBad=1 ; break 2 ; }
 		[ ! -f "$applyBase" ] || [ -e "$applyLive" ] || { echo "GONE on live: $applyF" ; applyBad=1 ; break 2 ; }
-		mkdir -p "${$applyLive%/*}" 2> /dev/null || { echo "CANNOT STAGE beside $applyF" ; applyBad=1 ; break 2 ; }
+		mkdir -p "${applyLive%/*}" 2> /dev/null || { echo "CANNOT STAGE beside $applyF" ; applyBad=1 ; break 2 ; }
 		applyCand="$( mktemp "$applyLive.XXXXXX" 2> /dev/null )" || applyCand=""
 		if [ -z "$applyCand" ] ; then echo "CANNOT STAGE beside $applyF" ; applyBad=1 ; break 2 ; fi
 		printf '%s\n' "$applyCand" > "$applyStageDir/cand.$applyN"
@@ -705,7 +705,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 selfPath="$0"
 case "$0" in
 	*/myx/myx.distro-agents/sh-scripts/*.fn.sh) ;;
-	*) [ "${BASH_SOURCE[0]:-}" != "$0" ] || selfPath="$( cd "${$0%/*}" 2> /dev/null && pwd -P )/${0##*/}" ;;
+	*) [ "${BASH_SOURCE[0]:-}" != "$0" ] || selfPath="$( cd "${0%/*}" 2> /dev/null && pwd -P )/${0##*/}" ;;
 esac
 case "$selfPath" in
 	*/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh)

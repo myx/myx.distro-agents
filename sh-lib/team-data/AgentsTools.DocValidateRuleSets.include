@@ -417,11 +417,11 @@ AgentsToolsDocValidateResolveFile(){ ## token, the document's path (empty where 
 		/*) [ -e "$resolveToken" ] || return 1 ; printf '%s\n' "$resolveToken" ; return 0 ;;
 	esac
 	if [ -n "$resolveDoc" ] ; then
-		resolveDir="$( cd "${$resolveDoc%/*}" 2> /dev/null && pwd -P )" || resolveDir=""
+		resolveDir="$( cd "${resolveDoc%/*}" 2> /dev/null && pwd -P )" || resolveDir=""
 		while [ -n "$resolveDir" ] ; do
 			[ ! -e "$resolveDir/$resolveToken" ] || { printf '%s\n' "$resolveDir/$resolveToken" ; return 0 ; }
 			[ "$resolveDir" != "/" ] || break
-			resolveDir="${$resolveDir%/*}"
+			resolveDir="${resolveDir%/*}"
 		done
 	fi
 	for resolveBase in "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team" "${MDAT_SKILLSET_ROOT:-}" "$MDLT_ORIGIN/myx/myx.distro-agents" "$MDLT_ORIGIN/myx" "$MDLT_ORIGIN" "${MMDAPP:-}" ; do
@@ -505,7 +505,7 @@ AgentsToolsDocValidateSelfCheck(){ ## file, file as shown, the document's path (
 AgentsToolsDocValidateEpic(){ ## file, file as shown, the document's path (empty for stdin)
 	local epicOut epicKind epicLine epicRule epicText epicFile epicDir=""
 	epicOut="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsEpicCheck.awk" "$1" )" || return 1
-	[ -z "${3:-}" ] || epicDir="${$3%/*}"
+	[ -z "${3:-}" ] || epicDir="${3%/*}"
 	{
 		while IFS=$'\t' read -r epicKind epicLine epicRule epicText ; do
 			case "$epicKind" in

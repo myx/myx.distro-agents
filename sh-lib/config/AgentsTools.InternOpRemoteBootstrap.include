@@ -163,7 +163,7 @@ case "$1" in
 			'bootstrapCleanupDone=""' \
 			'' \
 			'BootstrapCleanup(){' \
-			'	## Once-guard: measured on this family'"'"'s own platforms, a shell that' \
+			'	## Once-guard: a shell that' \
 			'	## traps EXIT and TERM together runs the handler twice on a TERM.' \
 			'	[ -z "$bootstrapCleanupDone" ] || return 0' \
 			'	bootstrapCleanupDone="done"' \

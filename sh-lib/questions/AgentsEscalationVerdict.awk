@@ -84,8 +84,6 @@
 # A CLICK IS READ ONLY WHERE THE RENDERING PUTS IT: ahead of the first reply. A line under a
 # reply's head is that reply's text whatever it starts with, a line that reads as a reaction
 # line too -- a reply's text never stands for a click, of its writer or of anyone it names.
-# Such a line used to be taken out of the reply and counted with the clicks; it gave no
-# verdict only because the clicks were already judged at the reply's head.
 #
 # ENVIRON["MDAT_VERDICT_KIND"]    question | readback | decision | permission | permission-set | review
 #                                 | proposal | change | undo

@@ -495,7 +495,7 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 	AgentsToolsRegistryPendingRepliesCurrent || :
 	thisHost="$( hostname -s 2>/dev/null )" || thisHost=""
 	[ -n "$thisHost" ] || thisHost="unknown"
-	thisWorkspace="${$MMDAPP##*/}" || thisWorkspace=""
+	thisWorkspace="${MMDAPP##*/}" || thisWorkspace=""
 	[ -n "$thisWorkspace" ] || thisWorkspace="unknown"
 	printf 'registry: %s -- rebuilt by this scan\n' "$registryFile"
 	printf 'this-host: %s\n' "$thisHost"

@@ -78,7 +78,7 @@ fi
 ## The payload's `session_id` and `cwd` are the same for every call of a run, and the
 ## refusal runs in a command substitution, where nothing it caches survives the call.
 ## So they are escaped once here, with the raw text beside them; a call whose raw
-## text has since changed escapes its own, exactly as every call used to.
+## text has since changed escapes its own.
 harnessHooksSessionRaw=""
 harnessHooksSessionEsc=""
 harnessHooksCwdRaw=""
@@ -269,8 +269,7 @@ AgentsHarnessHooksRefusal(){
 		## Silence with a clean exit is the allow every hook in this estate uses.
 		[ -s "$harnessScratch/hook.out" ] || continue
 
-		## Both fields in one read: the decision's own rc, then the decision and the reason,
-		## each exactly what its own `$( AgentsHarnessJsonField.awk ... )` used to hold.
+		## Both fields in one read: the decision's own rc, then the decision and the reason.
 		hookRc=0
 		hookRead="$( LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessJsonField.awk" -f "$harnessHere/harness/AgentsHarnessHookDecision.awk" < "$harnessScratch/hook.out" 2>/dev/null )" || hookRc=$?
 		## Output that is not the decision document is unread input, and unread input is

@@ -153,8 +153,8 @@ AgentsToolsHousekeepingReport(){ ## member, lines
 }
 
 ## THE CONTROL THREADS OF TEST RIGS LEFT INSIDE SPAWN SANDBOXES, `<sandbox><TAB><pid><TAB><began><TAB><its pid file inside the sandbox>` a line,
-## from every `output/**/control/pid` there whose first word is a number. The walk of the spawn store to depth 14 ran minutes under load, so
-## its list is kept in schedule/supervise.rig-pids and reread within MDAT_SUPERVISE_RIG_WALK_SECONDS (900, 0 for a walk in every call). A list past
+## from every `output/**/control/pid` there whose first word is a number. The walk of the spawn store to that depth is too slow for a call
+## path, so its list is kept in schedule/supervise.rig-pids and reread within MDAT_SUPERVISE_RIG_WALK_SECONDS (900, 0 for a walk in every call). A list past
 ## that bound is renewed by one walk in the background while the call answers from the list it has; its caller still tests the pid and the record.
 AgentsSessionRigControlRows(){
 	local rigKept="${MMDAPP:-/nonexistent}/.local/agents/schedule/supervise.rig-pids" rigStore=""
@@ -171,8 +171,8 @@ AgentsSessionRigControlRows(){
 	if [ "$rigTtl" -eq 0 ] || [ $(( $( date +%s ) - rigAt )) -ge "$rigTtl" ] ; then
 		mkdir -p "${rigKept%/*}" 2> /dev/null
 		## The kept list is replaced after every walk, whatever find's status: in a store that changes while it is walked, find
-		## nearly always meets a file that went away and exits 1, and a list kept only on success was never renewed (SOU's was a day
-		## old, so every scan walked for minutes). A list short of a vanished path is safe: the caller tests each pid and record.
+		## nearly always meets a file that went away and exits 1, and a list kept only on success was never renewed. A list short of
+		## a vanished path is safe: the caller tests each pid and record.
 		## ONE WALK, two ways to run it: with a TTL it runs in the background, one at a time (rig-pids.walk holds the walker's pid, and a
 		## lock whose walker is gone is taken over); with TTL 0 it runs at once, with no lock, and this call waits for it.
 		if [ "$rigTtl" -gt 0 ] ; then

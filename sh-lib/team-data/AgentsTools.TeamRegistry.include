@@ -46,12 +46,6 @@
 ## Dot-sourced; functions only.
 ##
 
-## The file of that name under that workspace's agents store. A caller outside this concern must ask it, never build
-## the store's path itself.
-AgentsToolsTeamLocalFile(){ ## workspace, name
-	printf '%s\n' "${1%/}/.local/agents/$2"
-}
-
 ## The default icon of a member's prefix group: what a member with no mark of its own is
 ## shown with, in the member table of the installer (AgentsToolsInstallReportIcon) and in the
 ## author line of a message (AgentsToolsCommsSlackMemberTeamPresentation) alike. A member's

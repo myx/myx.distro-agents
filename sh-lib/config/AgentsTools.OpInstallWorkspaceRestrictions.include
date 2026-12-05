@@ -31,7 +31,7 @@
 		if [ ! -d "$workspace/.local" ] ; then
 			local wsRootWalk="$workspace" wsRootFound=""
 			while [ "$wsRootWalk" != "/" ] ; do
-				wsRootWalk="${$wsRootWalk%/*}"
+				wsRootWalk="${wsRootWalk%/*}"
 				if [ -d "$wsRootWalk/.local" ] ; then
 					wsRootFound="$wsRootWalk"
 					break

@@ -103,9 +103,11 @@ rigAcceptHelper(){ ## result file, item filename, from state, member
 		' rig > "$1" 2>&1
 	printf '%s' "$?" > "$1.rc"
 }
+## Every accept needs its item's two reads on record, so every item here carries its own
+## Decisions section and both reads, one a review line of the cycle it stands in.
 rigItem(){ ## state, item filename, spawn-id or empty
-	printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-succeeded\n%s---\n\n# rig dispatch\n' "${3:+spawn-id: $3
-}" | rigOwnerBoardPut "$1" "$2"
+	printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-succeeded\n%s---\n\n# rig dispatch\n\n## Decisions\n<!-- decisions-of: %s -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' "${3:+spawn-id: $3
+}" "${2%.md}" | rigOwnerBoardPut "$1" "$2"
 }
 rigRecord(){ ## spawn-id, status, host, session-thread or empty
 	mkdir -p "$rigSpawned/$1" "$rigWs/.local/agents/sessions/$1"

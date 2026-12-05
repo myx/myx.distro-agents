@@ -71,7 +71,7 @@
 				partHome="$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue home )" || partHome="$MMDAPP"
 				## the space is that of the nearest folder that exists, for the home of a feature that is not installed is not there yet
 				partEach="${partHome:-$MMDAPP}"
-				while [ ! -d "$partEach" ] && [ "$partEach" != "/" ] && [ "$partEach" != "." ] ; do partEach="${$partEach%/*}" ; done
+				while [ ! -d "$partEach" ] && [ "$partEach" != "/" ] && [ "$partEach" != "." ] ; do partEach="${partEach%/*}" ; done
 				partFree="$( df -Pk "$partEach" 2> /dev/null | LC_ALL=C awk 'NR == 2 { print $4 * 1024 ; }' )" || partFree="-"
 				case "$partAction" in
 					uninstall)

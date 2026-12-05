@@ -464,11 +464,13 @@ case "$1" in
 						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $1: value required (message ids, space-separated)" >&2
 						set +e ; return 1
 					fi
-					if ! LC_ALL=C awk -v ids="$2" 'BEGIN { exit ( ids ~ /[^0-9A-Za-z._: -]/ ) ; }' ; then
-						echo "WAIT-RESULT: ERROR"
-						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $1: a message id holds only letters, digits, '.', ':', '-' and '_'. Nothing was reacted to or waited on." >&2
-						set +e ; return 1
-					fi
+					case "$2" in
+						*[!0-9A-Za-z._:\ -]*)
+							echo "WAIT-RESULT: ERROR"
+							echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $1: a message id holds only letters, digits, '.', ':', '-' and '_'. Nothing was reacted to or waited on." >&2
+							set +e ; return 1
+						;;
+					esac
 					for reactWord in $2 ; do
 						waitReactions="$waitReactions${1#--wait-react-}=$reactWord "
 					done

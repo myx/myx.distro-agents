@@ -105,9 +105,8 @@ case "$1" in
 
 		--intern-op-comms-jira-sprint-issue-search)
 			shift
-			## ONE GUARD AN ARGUMENT (S6.23): `shift` answers only whether a word remains, never whether that word is empty, so a
-			## `shift || { ... missing }` beside the `[ -n ... ]` test carried one message twice. The shifts stay bare, and the
-			## `-n` tests are the ones naming a missing argument.
+			## ONE GUARD AN ARGUMENT (S6.23): `shift` answers only whether a word remains, never whether that word is empty. The
+			## shifts stay bare, and the `-n` tests are the ones naming a missing argument.
 			local actingMember="${1:-}" sprintId="${2:-}"
 			shift || :
 			[ -n "$actingMember" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --jira-sprint-issue-search: <team-member> missing" >&2 ; set +e ; return 1 ; }
@@ -144,9 +143,8 @@ case "$1" in
 
 		--intern-op-comms-jira-issue-link-list)
 			shift
-			## ONE GUARD AN ARGUMENT: `shift` answers only whether a word remains, never whether that word is empty, so a
-			## `shift || { ... missing }` beside the `[ -n ... ]` test carried one message twice and a copy of it could never
-			## reach its own case (S6.23). The shifts stay bare, and the `-n` tests are the ones naming a missing argument.
+			## ONE GUARD AN ARGUMENT: `shift` answers only whether a word remains, never whether that word is empty (S6.23). The
+			## shifts stay bare, and the `-n` tests are the ones naming a missing argument.
 			local actingMember="${1:-}" linkKey="${2:-}"
 			shift || :
 			[ -n "$actingMember" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --jira-issue-link-list: <team-member> missing" >&2 ; set +e ; return 1 ; }

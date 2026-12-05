@@ -125,8 +125,9 @@ rigItem(){ ## state, item stem, spawn-id or empty, extra frontmatter lines (may 
 	local itemReviewer="review-by: magic-coordinator
 "
 	case "${4:-}" in *review-by:*) itemReviewer="" ;; esac
-	printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\n%s%s%s---\n\n# rig dispatch\n' "${3:+spawn-id: $3
-}" "$itemReviewer" "${4:-}" | rigOwnerBoardPut "$1" "$2.md"
+	## An accept needs the item's two reads on record, so every item here carries both.
+	printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\n%s%s%s---\n\n# rig dispatch\n\n## Decisions\n<!-- decisions-of: %s -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' "${3:+spawn-id: $3
+}" "$itemReviewer" "${4:-}" "${2%.md}" | rigOwnerBoardPut "$1" "$2.md"
 }
 rigRecord(){ ## spawn-id, status, session-thread or empty, item stem or empty, folder (default: spawn-id), extra lines
 	local recFolder="${5:-$1}"

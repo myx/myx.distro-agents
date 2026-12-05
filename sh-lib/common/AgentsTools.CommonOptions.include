@@ -137,7 +137,7 @@ AgentsToolsCommonRun(){ ## main function, tool script, operation, arguments...
 			echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: $runName takes a value -- nothing was done" >&2 ; return 1
 		fi
 		case "$runName" in
-			## A value given twice the same way is one value (36 refused calls on 2026-11-10 named --team-member twice, the same member both times); two different values are refused.
+			## A value given twice the same way is one value (the same member both times); two different values are refused.
 			--team-member) [ -z "$runGivenMember" ] || [ "$runGivenMember" = "$2" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --team-member is given twice -- nothing was done" >&2 ; return 1 ; } ; runGivenMember="$2" ;;
 			--session-id) [ -z "$runGivenSession" ] || [ "$runGivenSession" = "$2" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --session-id is given twice -- nothing was done" >&2 ; return 1 ; } ; runGivenSession="$2" ;;
 			--spawn-id) [ -z "$runGivenSpawn" ] || [ "$runGivenSpawn" = "$2" ] || { echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: --spawn-id is given twice -- nothing was done" >&2 ; return 1 ; } ; runGivenSpawn="$2" ;;

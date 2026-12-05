@@ -14,11 +14,12 @@
 
 case "$1" in
 
-	--intern-op-review-handback|--intern-op-review-request|--intern-op-review-accept|--intern-op-review-close|--intern-op-review-return|--intern-op-review-reject|--intern-op-review-follow-up|--intern-op-review-end|--intern-op-review-shutdown|--intern-op-review-next|\
-	--request-review|--accept-review|--close-review|--return-review|--reject-review|--follow-up-review|--shutdown-runs)
+	--intern-op-review-handback|--intern-op-review-request|--intern-op-review-accept|--intern-op-review-close|--intern-op-review-return|--intern-op-review-reject|--intern-op-review-follow-up|--intern-op-review-end|--intern-op-review-shutdown|--intern-op-review-next|--intern-op-review-record-read|\
+	--request-review|--accept-review|--close-review|--return-review|--reject-review|--follow-up-review|--record-review-read|--shutdown-runs)
 		local reviewOp="$1" reviewVerb
 		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 		case "$reviewOp" in
+			--intern-op-review-record-read) reviewVerb=record-review-read ;;
 			--intern-op-review-*) reviewVerb="${reviewOp#--intern-op-review-}" ;;
 			--shutdown-runs) reviewVerb=shutdown ;;
 			*) reviewVerb="${reviewOp#--}" ; reviewVerb="${reviewVerb%-review}" ;;
@@ -26,7 +27,7 @@ case "$1" in
 		shift
 		MDSC_CMD="$MDSC_CMD $reviewOp"
 		agentsReviewExecute=""
-		local reviewWho="${1:-}" reviewItem="" reviewNew="" reviewText="" reviewReason="" reviewSession="" reviewDismiss=yes reviewStdin="" reviewRung="" reviewChecked="" reviewRules
+		local reviewWho="${1:-}" reviewItem="" reviewNew="" reviewText="" reviewReason="" reviewSession="" reviewDismiss=yes reviewStdin="" reviewRung="" reviewChecked="" reviewRead="" reviewRules
 		[ $# -eq 0 ] || shift
 		case "$reviewVerb" in
 			handback|shutdown|next) ;;
@@ -35,12 +36,16 @@ case "$1" in
 		esac
 		while [ $# -gt 0 ] ; do
 			case "$1" in
-				--summary|--message|--reason|--session-id|--context|--claim-checked)
+				--summary|--message|--reason|--session-id|--context|--claim-checked|--read)
 					[ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1 requires a value" >&2 ; set +e ; return 1 ; }
 					case "$1" in
 						--claim-checked)
 							[ "$reviewVerb" = accept ] || { echo "$MDSC_CMD: ⛔ ERROR: --claim-checked belongs to --accept-review alone" >&2 ; set +e ; return 1 ; }
 							reviewChecked="$reviewChecked$2"$'\n'
+						;;
+						--read)
+							[ "$reviewVerb" = record-review-read ] || { echo "$MDSC_CMD: ⛔ ERROR: --read belongs to --record-review-read alone" >&2 ; set +e ; return 1 ; }
+							reviewRead="$2"
 						;;
 						--summary|--message) reviewText="$2" ;;
 						--reason) reviewReason="$2" ;;
@@ -112,6 +117,13 @@ case "$1" in
 					fi
 				fi
 			;;
+			--record-review-read)
+				## A read is given by the item's reviewer, or by a member party to the item.
+				if reviewPath="$( AgentsToolsDecisionsItemPath "$reviewItem" )" && ! AgentsToolsItemIsReviewer "$reviewPath" "$reviewWho" && ! AgentsToolsItemIsParty "$reviewPath" "$reviewWho" ; then
+					echo "$MDSC_CMD: ⛔ ERROR: $reviewWho is neither the reviewer of ${reviewItem%.md} nor a party to it, so it records no read on it" >&2
+					set +e ; return 1
+				fi
+			;;
 		esac
 		## An accept waits for the rules of a run whose context was cut (AgentsTools.SessionRules.include); the other verdicts stay free.
 		if [ "$reviewVerb" = accept ] ; then
@@ -119,7 +131,7 @@ case "$1" in
 			if AgentsToolsSessionRulesSayInto reviewRules "an accept of a review" ; then printf '%s\n' "$reviewRules" >&2 ; set +e ; return 1 ; fi
 		fi
 		[ -z "$reviewStdin" ] || reviewText="$( cat )"
-		AgentsReviewOp "$reviewVerb" "$reviewWho" "$reviewItem" "$reviewNew" "$reviewText" "$reviewReason" "$reviewSession" "$reviewDismiss" "$reviewChecked" || { set +e ; return 1 ; }
+		AgentsReviewOp "$reviewVerb" "$reviewWho" "$reviewItem" "$reviewNew" "$reviewText" "$reviewReason" "$reviewSession" "$reviewDismiss" "$reviewChecked" "$reviewRead" || { set +e ; return 1 ; }
 		return 0
 	;;
 

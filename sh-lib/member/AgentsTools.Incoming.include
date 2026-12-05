@@ -111,10 +111,9 @@ AgentsToolsIncomingSync(){ ## member, [scope: all|start]
 }
 
 ## THE SYNC OF A START IS BOUNDED (S5.5): a member's mailbox is read on a network, and a start that waited on it
-## waited on a mail server. Measured over 342 spawns on one workspace: 0s for 80, 1-3s for 24, and one at 96s. So the
-## read is given SPAWN_INCOMING_SYNC_SECONDS (20) and the start goes on without it once that has passed: the notes it
-## brings are read at the member's own next scan, so nothing is lost, only deferred. A zero leaves it unbounded, for a
-## rig that must see the whole read.
+## waited on a mail server. The read is given SPAWN_INCOMING_SYNC_SECONDS (20) and the start goes on without it once
+## that has passed: the notes it brings are read at the member's own next scan, so nothing is lost, only deferred. A
+## zero leaves it unbounded, for a rig that must see the whole read.
 AgentsToolsIncomingSyncBounded(){ ## member, [scope]
 	local syncMember="${1:-}" syncScope="${2:-all}" syncBound syncPid syncTurns=0 syncRc=0 syncMonitor
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"

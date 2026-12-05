@@ -65,8 +65,7 @@ AgentsHarnessAskQuestionBare(){ ## -- rewrites the caller's toolQuestion
 	return 0
 }
 
-## OPTIONS ARE ONE PER LINE, AND A CALLER THAT SENT A JSON LIST OF STRINGS ON ONE LINE MEANT THAT (2026-11-10 11:13: a question to
-## the human-owner showed one option holding the whole list, and one click answered nothing): a single line shaped ["a", "b"] is
+## OPTIONS ARE ONE PER LINE, AND A CALLER THAT SENT A JSON LIST OF STRINGS ON ONE LINE MEANT THAT: a single line shaped ["a", "b"] is
 ## split into its strings, one per line, their escapes read. Any other shape stays as given. Rewrites the caller's toolOptions.
 AgentsHarnessAskOptionsSplit(){ ## -- rewrites the caller's toolOptions
 	case "$toolOptions" in

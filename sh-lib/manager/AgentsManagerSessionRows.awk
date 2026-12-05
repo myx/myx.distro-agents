@@ -75,8 +75,8 @@ function activeState(stateWord) {
 ## the close keeps there when the provider refused the run because its API usage limit was reached --
 ## that it stopped on the provider usage limit, and the date the provider said it reopens
 ## (AgentsTools.UsageLimit.include). Empty where the run has none. THE ACCEPT'S OWN WORDS ARE
-## NO REFUSAL (S6.14): a record the accept of a review settled used to have the accept written here
-## from its end-reason, and that line is a leftover of that writer, so it is not a flag.
+## NO REFUSAL (S6.14): a record the accept of a review settled carries the accept written here
+## from its end-reason, a leftover of that writer, so it is not a flag.
 function usageLimitOfRun(spawnId,    limitText) {
 	limitText = storeFact(spawnId, "usage-limit") ;
 	if (substr( limitText, 1, 45 ) == "stopped by a provider refusal: the accept of ") limitText = "" ;

@@ -112,8 +112,7 @@ librarianWhy="" librarianCopy="" librarianFile=""
 AgentsToolsLibrarianSourceCopy(){ ## member
 	local copyFile copyRows="" copyKinds="" copyKind copyDir copyReal copyDirs="" copyCount copyMissing="" copyShown=""
 	librarianWhy="" librarianCopy=""
-	type AgentsToolsTeamLocalFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-	for copyFile in "$( AgentsToolsTeamLocalFile "$MMDAPP" members.registry )" "${HOME:-}/.agents/magic-team/members.registry" ; do
+	for copyFile in "${MMDAPP%/}/.local/agents/members.registry" "${HOME:-}/.agents/magic-team/members.registry" ; do
 		[ -f "$copyFile" ] || continue
 		copyRows="$copyRows$( LC_ALL=C awk -F'\t' -v who="$1" 'NF >= 5 && $1 == who { print $3 "\t" $5 ; }' "$copyFile" )"$'\n'
 	done

@@ -626,9 +626,10 @@ blocks|verbatim|caller|stdin file"
 		local replyAuthor="" rpChannel="$channel"
 		## A REPLY TO A PERSON BY ACCOUNT ID is checked in that DM's own conversation, which the session's kept roster names for the sending identity.
 		case "$channel" in U*)
-			local rpRoster="" rpKey="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+			local rpRoster="" rpRosterFile="" rpKey="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 			rpChannel=""
-			[ -z "$rpKey" ] || { IFS= read -r -d '' rpRoster < "$MMDAPP/.local/agents/sessions/$rpKey/dms-roster.$memberName" ; } 2> /dev/null || :
+			type AgentsToolsMemberWaitDmsRosterInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.include"
+			[ -z "$rpKey" ] || { AgentsToolsMemberWaitDmsRosterInto rpRosterFile "$rpKey" "$memberName" && IFS= read -r -d '' rpRoster < "$rpRosterFile" ; } 2> /dev/null || :
 			[ -z "$rpRoster" ] || rpChannel="$( LC_ALL=C awk -F '|' -v who="identity=$sendIdentity" -v other="counterparty=$channel" '
 				$1 == "CONV" && $2 == who { rowId = "" ; rowHit = 0 ; for ( at = 3 ; at <= NF ; at++ ) { if ( $at == other ) { rowHit = 1 ; } ; if ( $at ~ /^id=/ ) { rowId = substr( $at, 4 ) ; } ; } ; if ( rowHit && rowId != "" ) { print rowId ; exit ; } ; }' <<< "$rpRoster" )"
 		;; esac
@@ -1314,8 +1315,7 @@ blocks|verbatim|caller|stdin file"
 					type AgentsToolsWakeTouch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.include"
 					[ -z "$wakeMember" ] || AgentsToolsWakeTouch "$wakeMember" "$memberName" || :
 					## A post into a thread, addressed to a member there, wakes it within a tick, the same as its own DM
-					## does (load incident: a coordinator post addressed to magic-tester in its thread never woke a
-					## 90-minute Wait).
+					## does.
 					for wakeAddressed in $addressedMembers ; do [ "$wakeAddressed" = "$wakeMember" ] || AgentsToolsWakeTouch "$wakeAddressed" "$memberName" || : ; done
 				fi
 				## EVERY RUN THAT TOOK A COPY IS WOKEN (S27.9): a post into a session's own thread is that run's mail, whether

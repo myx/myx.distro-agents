@@ -488,8 +488,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 		##
 		## THE MAP TRAVELS IN THE ENVIRONMENT, NOT IN `-v`. one-true-awk rejects
 		## a newline inside a `-v` assigned value outright -- `awk: newline in
-		## string ... at source line 1`, measured here against this very map --
-		## so a multi-line value cannot be passed that way at all. `ENVIRON` has
+		## string ... at source line 1` -- so a multi-line value cannot be passed that way at all. `ENVIRON` has
 		## no such restriction, and separately does not backslash-decode what it
 		## carries, which a handle containing one would otherwise lose.
 		local rosterEmitted=""

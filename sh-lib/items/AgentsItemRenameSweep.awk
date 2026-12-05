@@ -7,20 +7,13 @@
 ##
 ## Rewrites EVERY occurrence of an item's old name so it reads as the new
 ## name. Two forms, in this order: the full filename
-## (`<stem>.<ext>` -> `<stem>.<ext>`) and then the bare stem. Measured on the
-## live tree before this was written: of 115 board reference-field lines, 110
-## carried the BARE stem and only 5 carried the full filename -- a
-## filename-only rule rewrites 5 and silently leaves 110 pointing at a name
+## (`<stem>.<ext>` -> `<stem>.<ext>`) and then the bare stem, so a
+## filename-only rule never leaves a bare-stem mention pointing at a name
 ## that no longer exists.
 ##
-## SCOPE IS EVERY OCCURRENCE, INCLUDING PROSE. An earlier draft of this file
-## restricted rewriting to pointer fields (supersedes:/references:/blocks:
-## and their list items) and left narrative alone, on the reasoning that
-## rewriting a status: line describing a past event edits history rather than
-## a pointer. That was overruled: a name is a name, and if the file is called
-## something else then every mention of it says so. The field whitelist and
-## its two modes are gone -- do not reintroduce them as a "safety"
-## improvement.
+## SCOPE IS EVERY OCCURRENCE, INCLUDING PROSE: a name is a name, and if the
+## file is called something else then every mention of it says so. Do not
+## reintroduce a pointer-field whitelist as a "safety" improvement.
 ##
 ## NOTHING HERE REACHES A REGEX ENGINE. The names are literal data and arrive
 ## via ENVIRON[] rather than -v, because -v performs its own escape
@@ -29,14 +22,11 @@
 ## There is no match(), no gsub(), no pattern of any kind: only index(),
 ## substr() and character walks.
 ##
-## THE BOUNDARY TEST IS THE RUN-TIME COLLISION ASSERTION. A survey found zero
-## cases where one item name is a strict prefix of another, but that is a
-## fact about today's data, not a property of the design -- and with prose now
-## in scope the sweep touches far more text than the survey covered. So every
-## candidate match is checked in place: the character before it and the
-## character after it must both be outside the name-character set, or the
-## occurrence is left alone. A longer name that merely starts with this one
-## can therefore never be corrupted, whether or not the survey saw it.
+## THE BOUNDARY TEST IS THE RUN-TIME COLLISION ASSERTION: every candidate
+## match is checked in place, the character before it and the character after
+## it both outside the name-character set, or the occurrence is left alone. A
+## longer name that merely starts with this one can therefore never be
+## corrupted.
 ##
 ## Inputs (all four required):
 ##   ENVIRON["MDAT_RENAME_OLD"]       old full filename, with extension
@@ -81,32 +71,21 @@ function replaceWhole(line, from, to,   out, rest, base, p, absP, fromLen, prevO
 				## A '.' blocks only as an EXTENSION SEPARATOR -- another name
 				## character must follow it to count as one. A '.' at end of
 				## line, or before a space or other punctuation, is sentence
-				## punctuation and must not block the rewrite.
+				## punctuation and must not block the rewrite, or every name
+				## ending a sentence is silently skipped.
 				##
-				## Treating '.' as a boundary character unconditionally silently
-				## skipped every name ending a sentence. Measured against the
-				## real corpus: 14 live `<name>.md.` occurrences were being
-				## missed -- the sweep reported success, counted the file as
-				## touched, and left those mentions pointing at the old name.
-				## Prose is explicitly in scope, and `<name>.md.` is one of the
-				## commonest shapes prose takes here. That is the exact silent
-				## class this boundary assertion exists to prevent, arriving
-				## through the assertion itself.
-				##
-				## KNOWN RESIDUAL, measured and deliberately left: a name
-				## followed by TWO OR MORE dots is still skipped. `.` is itself
-				## a name character, so in `<name>..` the second dot satisfies
-				## "a name character follows" and blocks the rewrite. Measured
-				## against the real corpus: 3 occurrences, against 14 for the
-				## single-dot case this branch fixes. Ellipsis-after-a-name is
-				## the realistic shape.
+				## KNOWN RESIDUAL, deliberately left: a name followed by TWO OR
+				## MORE dots is still skipped. `.` is itself a name character, so
+				## in `<name>..` the second dot satisfies "a name character
+				## follows" and blocks the rewrite. Ellipsis-after-a-name is the
+				## realistic shape.
 				##
 				## NOT fixed here because the obvious fix -- skip the run of
 				## dots, then test the character after it -- carries its own
 				## edge that nobody has ruled on: `<name>...text` would then
-				## still block, and whether that is right depends on whether
-				## the dots are an ellipsis or a path. Narrowed from 14 to 3,
-				## NOT eliminated. Do not read this branch as closing the class.
+				## still block, and whether that is right depends on whether the
+				## dots are an ellipsis or a path. Do not read this branch as
+				## closing the class.
 				nextOK = ( length(after) < 2 || ! isNameChar(substr(after, 2, 1)) )
 			} else {
 				nextOK = 0
@@ -138,16 +117,12 @@ BEGIN {
 	## where the extension boundary falls, and a caller that forgot to pass
 	## them would get a silently different answer instead of an error.
 	##
-	## Validating only the two full names produced exactly one silent
-	## half-sweep already. Two instances measured this file and disagreed about
-	## whether the bare-stem pass fired; the difference was entirely the
-	## invocation. With the stems unset, replaceWhole()'s own length-0 guard
-	## returns the line untouched, so the full-name pass rewrote `<name>.md`,
-	## the stem pass did nothing at all, and the script still exited 0 and
-	## reported success. Prose cites bare stems -- 110 of 115 measured board
-	## reference lines carry the stem and not the filename -- so that failure
-	## mode quietly leaves the majority of references stale while looking
-	## clean. Loud, always, over half a sweep reported as a whole one.
+	## With the stems unset, replaceWhole()'s own length-0 guard returns the
+	## line untouched, so the full-name pass rewrites `<name>.md`, the stem
+	## pass does nothing at all, and the script still exits 0 and reports
+	## success -- prose cites bare stems, so that failure mode quietly leaves
+	## the majority of references stale while looking clean. Loud, always,
+	## over half a sweep reported as a whole one.
 	if ( length(oldFull) == 0 || length(newFull) == 0 || length(oldStem) == 0 || length(newStem) == 0 ) {
 		print "AgentsItemRenameSweep.awk: all four of MDAT_RENAME_OLD, MDAT_RENAME_NEW, MDAT_RENAME_OLD_STEM, MDAT_RENAME_NEW_STEM must be set (stems are never derived here -- see this file's own BEGIN note)" > "/dev/stderr"
 		exit 1
@@ -156,12 +131,9 @@ BEGIN {
 
 {
 	## Full filename first, then the bare stem -- for readability, NOT for
-	## correctness. An earlier version of this comment claimed the order was
-	## load-bearing ("after the first pass no `<stem>.<ext>` occurrence
-	## survives"); it is not, and the claim was checked rather than assumed.
-	## replaceWhole()'s boundary test already blocks a stem followed by an
-	## extension separator, so a stem-first run leaves `<stem>.<ext>` untouched
-	## and both orders produce identical output.
+	## correctness. replaceWhole()'s boundary test already blocks a stem
+	## followed by an extension separator, so a stem-first run leaves
+	## `<stem>.<ext>` untouched and both orders produce identical output.
 	##
 	## Stated because a false guarantee is worse than none: someone would
 	## later either reorder these "safely" on the strength of a dependency the

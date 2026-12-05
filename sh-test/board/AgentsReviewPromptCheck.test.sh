@@ -18,6 +18,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+rigItems="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh"
 rigLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigHarness="$rigLib/harness/AgentsUniversalHarness.sh"
 ## The name of the address field, read where it is held, so a rename is one line there.
@@ -397,6 +398,9 @@ echo "-- 9. a review settled another way: the prompt is closed, marked, and take
 rigStart settled
 rigWork human-owner
 rigHandback "rig work done"
+## An accept needs the item's two reads on record; the handback above put it in review.
+rigOp "$rigDir/read-conventions" bash "$rigItems" --record-review-read --team-member magic-coordinator "$rigItem.md" --read conventions
+rigOp "$rigDir/read-code" bash "$rigItems" --record-review-read --team-member magic-coordinator "$rigItem.md" --read code
 rigOp "$rigDir/typed" --accept-review --team-member magic-coordinator "$rigItem" --summary "last resort" --claim-checked "rig: the item was read"
 rigAssert "the coordinator's typed verdict is applied"     "$( cat "$rigDir/typed.rc" ):$( rigLoc )" "0:processed"
 rigAssert "the prompt's record is withdrawn, by whom and why" "$( rigField status ):$( rigField withdrawn-by ):$( rigField withdraw-reason )" "withdrawn:magic-coordinator:$rigItem was accepted by magic-coordinator"

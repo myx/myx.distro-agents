@@ -13,7 +13,7 @@ type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 ## the spawn record whose owner is that member and whose run is alive, by the one rule a run is
 ## alive by (AgentsToolsRegistryMeasureRows). Prints "<channel>:<ts> its live session", the shape
 ## AgentsHarnessSessionThread's own callers split on the first space; nothing where none runs, or
-## its record names no session-thread (load incident 2026-10-29: a member with no Slack DM of its
+## its record names no session-thread (a member with no Slack DM of its
 ## own, in a workspace whose inbox fallback is refused too, could not be reached at all, though a
 ## live session of its own was open and waiting).
 AgentsHarnessMessageLiveSessionThread(){ ## team member
@@ -156,7 +156,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		*)
 			## A plain team-member name is a Slack DM by default. One with a live session of this
 			## workspace is reached there instead, never by DM or inbox: only a member with no live
-			## session falls back to its DM, then its inbox (load incident 2026-10-29).
+			## session falls back to its DM, then its inbox.
 			toolSession="$( AgentsHarnessMessageLiveSessionThread "$toolTarget" 2> /dev/null )" || toolSession=""
 			if [ -n "$toolSession" ] ; then
 				toolShown="$toolTarget (${toolSession#* })"

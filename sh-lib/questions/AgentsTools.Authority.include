@@ -689,7 +689,6 @@ AgentsToolsAuthorityRequestSettle(){ ## request record, verdict, answered by
 	## without this an answer given and applied reached nobody and the asker went on as if he had not answered.
 	if [ "$settleActRc" = 0 ] ; then
 		type AgentsToolsEscalationConfirm > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-		type AgentsToolsEscalationConfirm > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		AgentsToolsEscalationConfirm "$settleFile" "$( basename "$settleFile" .md )" taken "${settleChosen:-$settleVerdict}" "$settleBy" "" "" || :
 	fi
 	AgentsToolsAuthorityRequesterTell "$settleFile" "${settleChosen:-$settleVerdict}" "$settleBy" "$settleActRc"
@@ -801,10 +800,10 @@ AgentsToolsAuthorityRequestDiscardPost(){ ## request record
 }
 
 AgentsToolsAuthorityRequestWaitLoop(){ ## request id, bound in seconds (empty: none)
-	local waitFile waitBegan waitReadAt=0 waitNow waitChecks=0 waitErrors=0 waitProgressAt waitProgressEvery="${MDAT_AUTHORITY_WAIT_PROGRESS_SECONDS:-300}"
+	local waitFile waitBegan waitSecs waitReadAt=0 waitNow waitChecks=0 waitErrors=0 waitProgressAt waitProgressEvery="${MDAT_AUTHORITY_WAIT_PROGRESS_SECONDS:-300}"
 	case "$waitProgressEvery" in ''|*[!0123456789]*) waitProgressEvery=300 ;; esac
 	waitFile="${MMDAPP:-/nonexistent}/.local/questions/$1.md"
-	waitBegan="$( date +%s )" ; waitProgressAt="$waitBegan"
+	waitBegan="$( date +%s )" ; waitSecs=$SECONDS ; waitProgressAt="$waitSecs"
 	while : ; do
 		case "$( AgentsToolsAuthorityField "$waitFile" status )" in
 			reply-received)
@@ -824,14 +823,14 @@ AgentsToolsAuthorityRequestWaitLoop(){ ## request id, bound in seconds (empty: n
 				return 125
 			;;
 		esac
-		if [ -n "$2" ] && [ $(( $( date +%s ) - waitBegan )) -ge "$2" ] ; then
+		if [ -n "$2" ] && [ $(( SECONDS - waitSecs )) -ge "$2" ] ; then
 			AgentsToolsAuthorityFieldSet "$waitFile" status withdrawn withdrawn-by "tooling (no answer within ${2}s)" withdrawn-at "$( date +"%Y-%m-%d %H:%M %z" )" || :
 			return 124
 		fi
 		## THE WAITER READS ITS OWN REQUEST, as a member's Wait reads its ask, and at Wait's pace (its TTL for a post: AgentsToolsAuthorityWaitTtl): the reply or the click of
 		## whoever may answer is looked for in the request's thread with the sweep's own reader and settle (AgentsToolsAuthorityRequestRead), so a request is answered with
 		## no main loop or daemon running.
-		waitNow="$( date +%s )"
+		waitNow=$SECONDS
 		if [ $(( waitNow - waitReadAt )) -ge "$( AgentsToolsAuthorityWaitTtl "$waitFile" "$waitBegan" )" ] ; then
 			waitReadAt="$waitNow"
 			agentsAuthorityReadOutcome=""
@@ -843,7 +842,7 @@ AgentsToolsAuthorityRequestWaitLoop(){ ## request id, bound in seconds (empty: n
 		## It says now and then that it is alive: how long it has waited, and how many looks it has made, how many of them failed.
 		if [ "$waitProgressEvery" -gt 0 ] && [ $(( waitNow - waitProgressAt )) -ge "$waitProgressEvery" ] ; then
 			waitProgressAt="$waitNow"
-			printf 'waiting %s, %d checks, %d errors (request %s)\n' "$( AgentsToolsAuthoritySpan $(( waitNow - waitBegan )) )" "$waitChecks" "$waitErrors" "$1" >&2
+			printf 'waiting %s, %d checks, %d errors (request %s)\n' "$( AgentsToolsAuthoritySpan $(( waitNow - waitSecs )) )" "$waitChecks" "$waitErrors" "$1" >&2
 		fi
 		sleep 1
 	done

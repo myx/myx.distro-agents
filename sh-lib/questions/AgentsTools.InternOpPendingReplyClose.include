@@ -326,7 +326,7 @@
 				## until the escalation apply has finished, and moves after that (AgentsToolsEscalationApplyFinish).
 				[ -e "$pendingMove" ] || continue
 				case "$pendingMove" in *.answered) continue ;; esac
-				mv -f "$pendingMove" "$MMDAPP/.local/agents/pending/closed/${$pendingMove##*/}" 2>/dev/null || :
+				mv -f "$pendingMove" "$MMDAPP/.local/agents/pending/closed/${pendingMove##*/}" 2>/dev/null || :
 			done
 		fi
 		## The pending-replies registry is rebuilt whole now, so its readers no longer list the closed ask as open (the open rebuilds it too).

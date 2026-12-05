@@ -748,8 +748,7 @@ case "$1" in
 					## failed and is reported by name. Both halves are needed on
 					## bash 3.2: this outer subshell is tested by the caller, which
 					## suspends set -e inside it, and a step that aborts on its own
-					## -- --make-console-command's redirection is measured doing
-					## exactly that -- would otherwise take this subshell down with
+					## -- --make-console-command's redirection would otherwise take this subshell down with
 					## it and skip the handler naming the step.
 
 					## The workspace integrations -- the generated console, the

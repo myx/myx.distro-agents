@@ -100,6 +100,7 @@ rigSpawnLeftEnd(){
 	[ -z "$rigLeftPids" ] || rigProcSignalWithChildren KILL $rigLeftPids
 	return 0
 }
+## A second trap here, because a spawn's own processes exist only after this line: the first covers the exits before it.
 trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigSpawnLeftEnd ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 
 echo "-- 1. the item's blocker stands in board-running: the start refuses --"

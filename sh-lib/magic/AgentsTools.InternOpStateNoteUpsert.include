@@ -35,7 +35,7 @@
 			set +e ; return 1
 		}
 		## Same document --state-note-lock-acquire writes, not a separate
-		## file -- state and lock used to be two documents, and the state one never carried a session-id, so
+		## file: the state one alone never carried a session-id, so
 		## nothing here could ever detect a stolen/expired lock. Merged
 		## 2026-09-09; see MAGIC.md.
 		if [ ! -f "$target" ] ; then
@@ -173,8 +173,7 @@
 		## documented as this op's own normal write-back shape) carries that
 		## record's OWN already-separated body, whose leading blank line(s)
 		## then stack with the template's, growing by one blank line every
-		## round-trip (measured live: 2 blank lines after one such cycle,
-		## 3 after two). Normalizing to zero leading blanks here, then always
+		## round-trip. Normalizing to zero leading blanks here, then always
 		## adding exactly one, makes the separator idempotent regardless of
 		## how many blank lines the input happened to carry.
 		callerBody="$( printf '%s\n' "$callerBody" | LC_ALL=C awk '

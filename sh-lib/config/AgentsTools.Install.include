@@ -93,7 +93,7 @@ AgentsToolsInstallScanMembers(){
 			## A RIG HAS NO DISTRO PROJECTS TO SELECT, AND THAT IS NOT A DEFECT TO REPORT. A deployed
 			## workspace carries its tooling in .local and its members in the BUNDLED skillset beside
 
-			## it: `source` holds no project.inf at all (measured on both rigs), so the selection is
+			## it: `source` holds no project.inf at all, so the selection is
 			## empty by construction, not by failure. Warning here made every install print the same
 			## pair of warnings in four directories -- a warning on a successful install is an error,
 			## and it trains the reader to ignore the line that matters. The bundled skillset IS the
@@ -118,7 +118,7 @@ AgentsToolsInstallScanMembers(){
 				dRest="${dLine#* }"
 				dHostGlob="${dRest##*:}"
 				dSkillsetPath="${dRest%:*}"
-				dMember="${$dSkillsetPath##*/}"
+				dMember="${dSkillsetPath##*/}"
 				if [ -z "$dHostGlob" ] || [ "$dSkillsetPath" = "$dRest" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: malformed team-member declare in $dProject: magic-team:team-member:$dRest (expected skillset/<name>:<host-glob>)" >&2
 					scanDiscoveryError="true"

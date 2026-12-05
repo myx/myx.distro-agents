@@ -210,7 +210,7 @@ AgentsToolsRetestFinish(){ ## batch folder, request file, batch id, and the id a
 	finishId="$( LC_ALL=C sed -n "s/^id: //p" "$finishRequest" 2> /dev/null | LC_ALL=C sed -n 1p )"
 	finishCopy="$( LC_ALL=C grep -n -x -F -- "$( LC_ALL=C sed -n "s/^origin: //p" "$finishRequest" 2> /dev/null | LC_ALL=C sed -n 1p )" "$finishWork/copies" | LC_ALL=C sed -n '1s/:.*//p' )"
 	## what it asked for: its tests by name, which a changed file brings as the tests that name it; a file no test names
-	## is the request's own file, said as that below, and never the copy's whole suite (W2: 911 tests for a file-only ask)
+	## is the request's own file, said as that below, and never the copy's whole suite (W2).
 	finishAll="$( LC_ALL=C sed -n "s/^test: //p" "$finishRequest" 2> /dev/null )"
 	{
 		cat "$finishRequest"
@@ -460,8 +460,7 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 				## the tests this request still needs: those it names, or for one that names none, every test not passed on this state
 				: > "$drainWork/$drainNo.want"
 				if [ "$drainAsks" = 999999 ] ; then
-					## A FILE NO TEST NAMES IS NO REQUEST FOR EVERY TEST OF THE COPY (W2: one ask for three .env and registry
-					## files put 911 tests in the machine's line for five hours). The request runs nothing, and its result
+					## A FILE NO TEST NAMES IS NO REQUEST FOR EVERY TEST OF THE COPY (W2). The request runs nothing, and its result
 					## names the file that gave it no test.
 					: > "$drainWork/$drainNo.want"
 					else

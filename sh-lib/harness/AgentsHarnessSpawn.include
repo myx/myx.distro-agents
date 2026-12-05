@@ -702,10 +702,10 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 	survivors="$( AgentsHarnessStopLeft "$sessionId" "$stopKept" )"
 	AgentsHarnessStopKeep "$sessionId" "$survivors"
 	if [ -z "$survivors" ] ; then
-		printf 'STOP-RESULT: STOPPED\n%s.\nTERM was sent to pid(s) %s and %s.\n%s\n' "$stopOf" "$( printf '%s' "$stopPids" | tr '\n' ' ' )" "$stopGone" "$stopCloses" ; return 0
+		printf 'STOP-RESULT: STOPPED\n%s.\nTERM was sent to pid(s) %s and %s.\n%s\n' "$stopOf" "${stopPids//$'\n'/ }" "$stopGone" "$stopCloses" ; return 0
 	fi
 	if [ "$forceWanted" != "yes" ] ; then
-		printf 'STOP-RESULT: STILL-RUNNING\n%s.\nTERM was sent to pid(s) %s and pid(s) %s are still running two seconds later. Nothing further was sent: KILL happens only when force is asked for. Call again with force set true to send it.\n' "$stopOf" "$( printf '%s' "$stopPids" | tr '\n' ' ' )" "$( printf '%s' "$survivors" | tr '\n' ' ' )" ; return 0
+		printf 'STOP-RESULT: STILL-RUNNING\n%s.\nTERM was sent to pid(s) %s and pid(s) %s are still running two seconds later. Nothing further was sent: KILL happens only when force is asked for. Call again with force set true to send it.\n' "$stopOf" "${stopPids//$'\n'/ }" "$( printf '%s' "$survivors" | tr '\n' ' ' )" ; return 0
 	fi
 	for stopPid in $survivors ; do
 		kill -KILL "$stopPid" 2>/dev/null || :

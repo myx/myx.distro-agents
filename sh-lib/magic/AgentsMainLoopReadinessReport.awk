@@ -4,11 +4,9 @@
 # compact, plain-language main-loop readiness report. Run under LC_ALL=C for
 # byte safety.
 #
-# WHY THIS FILE EXISTS. Main-loop gates loop entry on a small readiness FLOOR
-# and used to dump raw per-key verdicts plus fix-hint and `⛔ ERROR:` lines
-# straight at the operator -- a wall to read at exactly the moment something is
-# wrong. This renders the floor as one aligned, scannable list with a single
-# verdict line, glossing each config key into plain words and hiding the noise.
+# WHY THIS FILE EXISTS. Main-loop gates loop entry on a small readiness FLOOR.
+# This renders the floor as one aligned, scannable list with a single verdict
+# line, glossing each config key into plain words and hiding the noise.
 #
 # THE FLOOR IS GENERIC, NOT SLACK-SPECIFIC. The required items gate the loop: a
 # team data directory, BASIC COMMS -- the loop's own ability to reach the

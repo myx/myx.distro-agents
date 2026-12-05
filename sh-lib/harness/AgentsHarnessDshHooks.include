@@ -106,7 +106,7 @@ AgentsHarnessDshHooksInstall(){ ## workspace
 	fi
 	if cmp -s "$dshPatch.tmp" "$dshPatch" 2>/dev/null ; then
 		rm -f "$dshPatch.tmp"
-		echo "# the DeepSeek Harness hook seam is already current: ${$dshPatch##*/}" >&2
+		echo "# the DeepSeek Harness hook seam is already current: ${dshPatch##*/}" >&2
 	else
 		if ! mv -f "$dshPatch.tmp" "$dshPatch" ; then
 			echo "⛔ ERROR: the DeepSeek Harness home patch could not be installed -- its hook seam is unchanged" >&2

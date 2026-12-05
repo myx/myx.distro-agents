@@ -50,11 +50,11 @@ AgentsToolsTestbedOptions(){ ## the operation, its arguments after the test id..
 		[ -n "${2:-}" ] || { echo "⛔ ERROR: $MDSC_CMD $optOp: $1 takes a value" >&2 ; return 1 ; }
 		optValue="$2"
 		case "$1" in
-			--project) printf '%s\n' "$optValue" | LC_ALL=C grep -q -E '^[A-Za-z0-9][A-Za-z0-9._/-]*$' || { echo "⛔ ERROR: $MDSC_CMD $optOp: not a project of the source (such as myx/myx.distro-agents): $optValue" >&2 ; return 1 ; } ; testbedValues="${testbedValues}project	$optValue"$'\n' ;;
+			--project) case "$optValue" in ''|*[!A-Za-z0-9._/-]*|[!A-Za-z0-9]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a project of the source (such as myx/myx.distro-agents): $optValue" >&2 ; return 1 ;; esac ; testbedValues="${testbedValues}project	$optValue"$'\n' ;;
 			--script) case "$optValue" in ''|*,*|*[[:cntrl:]]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a path (no comma, no control character) for script: $optValue" >&2 ; return 1 ;; esac ; testbedValues="${testbedValues}script	$optValue"$'\n' ;;
-			--functionality) printf '%s\n' "$optValue" | LC_ALL=C grep -q -E '^[A-Za-z0-9][A-Za-z0-9._-]*$' || { echo "⛔ ERROR: $MDSC_CMD $optOp: not a single word of letters, digits, dot, dash and underscore for functionality: $optValue" >&2 ; return 1 ; } ; testbedValues="${testbedValues}functionality	$optValue"$'\n' ;;
+			--functionality) case "$optValue" in ''|*[!A-Za-z0-9._-]*|[!A-Za-z0-9]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a single word of letters, digits, dot, dash and underscore for functionality: $optValue" >&2 ; return 1 ;; esac ; testbedValues="${testbedValues}functionality	$optValue"$'\n' ;;
 			--rig) case "$optValue" in ''|*,*|*[[:cntrl:]]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a path (no comma, no control character) for rig: $optValue" >&2 ; return 1 ;; esac ; testbedValues="${testbedValues}rig	$optValue"$'\n' ;;
-			--keyword) printf '%s\n' "$optValue" | LC_ALL=C grep -q -E '^[A-Za-z0-9][A-Za-z0-9._-]*$' || { echo "⛔ ERROR: $MDSC_CMD $optOp: not a single word of letters, digits, dot, dash and underscore for keyword: $optValue" >&2 ; return 1 ; } ; optKeywords="$optKeywords${optKeywords:+,}$optValue" ;;
+			--keyword) case "$optValue" in ''|*[!A-Za-z0-9._-]*|[!A-Za-z0-9]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a single word of letters, digits, dot, dash and underscore for keyword: $optValue" >&2 ; return 1 ;; esac ; optKeywords="$optKeywords${optKeywords:+,}$optValue" ;;
 			--document) case "$optValue" in ''|*,*|*[[:cntrl:]]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a path (no comma, no control character) for document: $optValue" >&2 ; return 1 ;; esac ; optDocuments="$optDocuments${optDocuments:+,}$optValue" ;;
 			--resource) case "$optValue" in ''|*,*|*[[:cntrl:]]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a path (no comma, no control character) for resource: $optValue" >&2 ; return 1 ;; esac ; optResources="$optResources${optResources:+,}$optValue" ;;
 			--nightly)
@@ -131,7 +131,7 @@ AgentsToolsTestbedRegister(){ ## the operation, its arguments...
 		for regFile in "$regFrom"/*.test.sh "$regFrom"/*/*.test.sh ; do
 			[ -f "$regFile" ] || continue
 			regName="${regFile##*/}" ; regName="${regName%.test.sh}"
-			printf '%s\n' "$regName" | LC_ALL=C grep -q -E '^[A-Za-z0-9][A-Za-z0-9._-]*$' || continue
+			case "$regName" in ''|*[!A-Za-z0-9._-]*|[!A-Za-z0-9]*) continue ;; esac
 			if [ -f "$MMDAPP/.local/agents/testing/tests/$regName.md" ] ; then regSkipped=$(( regSkipped + 1 )) ; echo "skipped: $regName is registered already" ; continue ; fi
 			AgentsToolsTestbedPut "$regName" "$regProject" "${regFile#"${MMDAPP%/}"/}" "$regNow" || return 1
 			regCount=$(( regCount + 1 )) ; regIds="$regIds $regName"
@@ -141,7 +141,7 @@ AgentsToolsTestbedRegister(){ ## the operation, its arguments...
 		return 0
 	fi
 	[ -n "$regId" ] && [ -n "$regScript" ] || { echo "⛔ ERROR: $MDSC_CMD $regOp: syntax is <test-id> --project <p> --script <path> [options], or --from-folder <dir> --project <p> -- ${regId:+the --script is needed}${regId:-the test id and the --script are needed}" >&2 ; return 1 ; }
-	printf '%s\n' "$regId" | LC_ALL=C grep -q -E '^[A-Za-z0-9][A-Za-z0-9._-]*$' || { echo "⛔ ERROR: $MDSC_CMD $regOp: not the id of a test (letters, digits, dot, dash, underscore): $regId" >&2 ; return 1 ; }
+	case "$regId" in ''|*[!A-Za-z0-9._-]*|[!A-Za-z0-9]*) echo "⛔ ERROR: $MDSC_CMD $regOp: not the id of a test (letters, digits, dot, dash, underscore): $regId" >&2 ; return 1 ;; esac
 	[ ! -f "$MMDAPP/.local/agents/testing/tests/$regId.md" ] || { echo "⛔ ERROR: $MDSC_CMD $regOp: $regId is registered already -- change it with --test-update" >&2 ; return 1 ; }
 	AgentsToolsTestbedScriptFile "$regProject" "$regScript" > /dev/null || { echo "⛔ ERROR: $MDSC_CMD $regOp: no such script: $regScript (as given, below the source of $regProject, or below the workspace)" >&2 ; return 1 ; }
 	AgentsToolsTestbedPut "$regId" "$regProject" "$regScript" "$regNow" || return 1
@@ -206,7 +206,7 @@ AgentsToolsTestbedUnregister(){ ## the operation, test id
 	## A member the common options placed (agentsCommonPlaced) stands before the operation's own words: that word alone is shifted.
 	[ "${agentsCommonPlaced:-}" != yes ] || shift
 	[ $# -eq 1 ] && [ -n "$1" ] || { echo "⛔ ERROR: $MDSC_CMD $unrOp: syntax is <test-id>" >&2 ; return 1 ; }
-	printf '%s\n' "$1" | LC_ALL=C grep -q -E '^[A-Za-z0-9][A-Za-z0-9._-]*$' || { echo "⛔ ERROR: $MDSC_CMD $unrOp: not the id of a test (letters, digits, dot, dash, underscore): $1" >&2 ; return 1 ; }
+	case "$1" in ''|*[!A-Za-z0-9._-]*|[!A-Za-z0-9]*) echo "⛔ ERROR: $MDSC_CMD $unrOp: not the id of a test (letters, digits, dot, dash, underscore): $1" >&2 ; return 1 ;; esac
 	[ -f "$MMDAPP/.local/agents/testing/tests/$1.md" ] || { echo "⛔ ERROR: $MDSC_CMD $unrOp: $1 is not registered" >&2 ; return 1 ; }
 	rm -f "$MMDAPP/.local/agents/testing/tests/$1.md" || return 1
 	echo "unregistered: $1"
@@ -222,7 +222,7 @@ AgentsToolsTestbedInvalidate(){ ## the operation, test id
 	invId="${1:-}"
 	[ $# -eq 1 ] && [ -n "$invId" ] || { echo "⛔ ERROR: $invOp: syntax is <test-id>" >&2 ; return 1 ; }
 	[ -f "$MMDAPP/.local/agents/testing/tests/$invId.md" ] || { echo "⛔ ERROR: $MDSC_CMD $invOp: $invId is not registered" >&2 ; return 1 ; }
-	printf '%s\n' "$invId" | LC_ALL=C grep -q -E '^[A-Za-z0-9][A-Za-z0-9._-]*$' || return 1
+	case "$invId" in ''|*[!A-Za-z0-9._-]*|[!A-Za-z0-9]*) return 1 ;; esac
 	rm -rf "${HOME:-/nonexistent}/.agents/magic-team/suite-results/$invId" 2> /dev/null
 	for invKey in project script functionality keywords rig documents resources nightly registered-at updated-at ; do invPairs+=( "$invKey" "$( AgentsToolsTestbedGet "$invId" "$invKey" )" ) ; done
 	AgentsToolsTestbedWrite "$invId" ${invPairs[@]+"${invPairs[@]}"} invalidated-at "$( date +"%Y-%m-%d %H:%M %z" )" || return 1
@@ -265,7 +265,7 @@ AgentsToolsTestbedPassed(){ ## test id...
 	local passedRunner="${MDLT_ORIGIN:-}/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
 	[ $# -gt 0 ] || return 0
 	if [ -f "$passedRunner" ] ; then
-		( cd "${$passedRunner%/*}/.." && "$BASH" "$passedRunner" --passed "$@" 2> /dev/null ) | LC_ALL=C awk -v ids=" $* " 'index( ids, " " $1 " " ) > 0'
+		( cd "${passedRunner%/*}/.." && "$BASH" "$passedRunner" --passed "$@" 2> /dev/null ) | LC_ALL=C awk -v ids=" $* " 'index( ids, " " $1 " " ) > 0'
 	else
 		printf '%s -\n' "$@"
 	fi

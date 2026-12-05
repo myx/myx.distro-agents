@@ -95,7 +95,7 @@ AgentsToolsSuperviseScan(){
 	local scanList scanListKept scanListAt scanListAny scanLogAt scanClar scanCtlRows scanCtlLive
 	local scanStallSec scanPending scanAskParent scanAskFound scanAskParentMember scanRecordName scanRecordPath scanFrame scanFrameName scanFrameAt scanFrameOpen scanFrameRepeat
 	local scanRigRoot scanRigOwner scanDismissSec scanDismissAt scanDismissEpoch
-	local scanAskFiles scanNoiseThreads scanThreadTs scanOwnerAge scanReminders scanOrphanRc
+	local scanAskFiles scanNoiseThreads scanThreadTs scanOwnerAge scanReminders scanOrphanRc scanId
 	local scanRevItems scanRevItem scanRevName scanRevSince scanRevRung scanRevSpawn scanRevLeft scanRevLimit
 	local scanGroupPs scanGroupPids scanGroupIds scanParentSid scanQueueState scanBoardRoot scanMsgTail
 	while [ $# -gt 0 ] ; do
@@ -174,11 +174,12 @@ AgentsToolsSuperviseScan(){
 		type AgentsToolsOrphanAskTest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OrphanAsks.include"
 		for scanFile in ${scanAskFiles[@]+"${scanAskFiles[@]}"} ; do
 			[ -f "$scanFile" ] || continue
+			scanId="${scanFile##*/}" ; scanId="${scanId%.md}" ; scanId="${scanId:0:8}"
 			LC_ALL=C grep -q -x 'status: reply-pending' "$scanFile" || continue
 			scanTo="$( LC_ALL=C sed -n 's/^address-to: //p' "$scanFile" | head -1 )"
 			scanTs="$( LC_ALL=C sed -n 's/^question-ts: //p' "$scanFile" | head -1 )"
 			if [ -z "$scanTs" ] ; then
-				printf 'unposted %s %s %s by %s to %s\n' "${scanWs##*/}" "$( basename "$scanFile" .md | cut -c1-8 )" \
+				printf 'unposted %s %s %s by %s to %s\n' "${scanWs##*/}" "$scanId" \
 					"$( LC_ALL=C sed -n 's/^kind: //p' "$scanFile" | head -1 )" "$( LC_ALL=C sed -n 's/^owner: //p' "$scanFile" | head -1 )" "$scanTo"
 				continue
 			fi
@@ -187,10 +188,10 @@ AgentsToolsSuperviseScan(){
 			scanOrphanRc=0
 			AgentsToolsOrphanAskTest "$scanTo" "$scanTs" "$scanPs" || scanOrphanRc=$?
 			case "$scanOrphanRc" in
-				0) printf 'orphan-ask %s %s to %s by %s\n' "${scanWs##*/}" "$( basename "$scanFile" .md | cut -c1-8 )" "$scanTo" "$( LC_ALL=C sed -n 's/^owner: //p' "$scanFile" | head -1 )" ; continue ;;
+				0) printf 'orphan-ask %s %s to %s by %s\n' "${scanWs##*/}" "$scanId" "$scanTo" "$( LC_ALL=C sed -n 's/^owner: //p' "$scanFile" | head -1 )" ; continue ;;
 				1) continue ;;
 			esac
-			printf 'ask %s %s %s by %s at %s\n' "${scanWs##*/}" "$( basename "$scanFile" .md | cut -c1-8 )" \
+			printf 'ask %s %s %s by %s at %s\n' "${scanWs##*/}" "$scanId" \
 				"$( LC_ALL=C sed -n 's/^kind: //p' "$scanFile" | head -1 )" "$( LC_ALL=C sed -n 's/^owner: //p' "$scanFile" | head -1 )" \
 				"$( LC_ALL=C sed -n 's/^asked-at: //p' "$scanFile" | head -1 )"
 			## THE THREAD HOLDS ANOTHER QUESTION, so a reply in it can answer the wrong one.
@@ -198,14 +199,14 @@ AgentsToolsSuperviseScan(){
 			case "$scanThreadTs" in
 				'') ;;
 				*) case $'\n'"$scanNoiseThreads"$'\n' in
-					*$'\n'"$scanThreadTs"$'\n'*) printf 'ask-thread-noise %s %s thread %s\n' "${scanWs##*/}" "$( basename "$scanFile" .md | cut -c1-8 )" "$scanThreadTs" ;;
+					*$'\n'"$scanThreadTs"$'\n'*) printf 'ask-thread-noise %s %s thread %s\n' "${scanWs##*/}" "$scanId" "$scanThreadTs" ;;
 				esac ;;
 			esac
 			## AN OPEN ASK SOMEONE HAS ALREADY ANSWERED IN WORDS: a reply that does not start with an option is kept as a clarification
 			## and the ask stays open, so the answer waits unread. Its line carries the newest of them, for the coordinator to close the
 			## ask with those words where they settle it.
 			scanClar="$( LC_ALL=C awk '/^## Clarifications/ { on = 1 ; next ; } /^## / { on = 0 ; } on && /^- / { last = $0 ; } END { print last ; }' "$scanFile" )"
-			[ -z "$scanClar" ] || printf 'ask-clarified %s %s %s\n' "${scanWs##*/}" "$( basename "$scanFile" .md | cut -c1-8 )" "$( printf '%s' "${scanClar#- }" | cut -c1-160 )"
+			[ -z "$scanClar" ] || printf 'ask-clarified %s %s %s\n' "${scanWs##*/}" "$scanId" "$( printf '%s' "${scanClar#- }" | cut -c1-160 )"
 			## AN ASK TO THE OWNER THAT ITS OWN PARENT CAN SETTLE (S13.2). The asking run's record names the session that
 			## started it; where that parent is a live magic-coordinator's, the question never needed the owner. Every other
 			## ask keeps its one line. Liveness is the tooling's one reading of it, so an unknown parent is never a live one.
@@ -220,7 +221,7 @@ AgentsToolsSuperviseScan(){
 			case "$scanEpoch" in ''|*[!0123456789]*) ;; *) scanOwnerAge="$(( ( scanNow - scanEpoch ) / 60 ))m" ;; esac
 			AgentsToolsPendingReplyFieldInto scanReminders "$scanFile" reminders
 			case "$scanReminders" in ''|*[!0123456789]*) scanReminders=0 ;; esac
-			printf 'owner-ask %s %s age=%s reminders=%s\n' "${scanWs##*/}" "$( basename "$scanFile" .md | cut -c1-8 )" "$scanOwnerAge" "$scanReminders"
+			printf 'owner-ask %s %s age=%s reminders=%s\n' "${scanWs##*/}" "$scanId" "$scanOwnerAge" "$scanReminders"
 			## BOTH ANSWERS COME FROM THE RECORD TABLE READ ONCE ABOVE (S13.18): the asking run's parent and that parent's member, in
 			## one lookup. A scan's cost is then the records' own, however many questions the owner holds.
 			scanAskSid="$( LC_ALL=C sed -n 's/^session-id: //p' "$scanFile" | head -1 )"
@@ -236,8 +237,8 @@ AgentsToolsSuperviseScan(){
 			case "$scanAskParent" in ''|-|*/*|.|..) continue ;; esac
 			[ "$scanAskParentMember" = magic-coordinator ] || continue
 			[ "$( MMDAPP="$scanWs" AgentsToolsLivenessOf "$scanAskParent" "" 2> /dev/null )" = alive ] || continue
-			printf 'parent-ask %s %s %s by %s parent %s %s\n' "${scanWs##*/}" "$( basename "$scanFile" .md | cut -c1-8 )" "$scanTo" \
-				"$( LC_ALL=C sed -n 's/^owner: //p' "$scanFile" | head -1 )" "$( printf '%s' "$scanAskParent" | cut -c1-8 )" "$scanAskParentMember"
+			printf 'parent-ask %s %s %s by %s parent %s %s\n' "${scanWs##*/}" "$scanId" "$scanTo" \
+				"$( LC_ALL=C sed -n 's/^owner: //p' "$scanFile" | head -1 )" "${scanAskParent:0:8}" "$scanAskParentMember"
 		done
 		if [ -n "$scanSince" ] ; then
 			## The since moment is rendered once per scan, the session names by parameter expansion: no date, basename, dirname or cut
@@ -482,11 +483,11 @@ AgentsToolsSuperviseScan(){
 			[ $(( scanNow - scanCtlAt )) -gt "${SESSION_CONTROL_CLOSING_SECONDS:-300}" ] || continue
 			case "$scanCtlOpen" in *$'\n'"$scanCtlSid"$'\n'*) continue ;; esac
 			if [ $(( scanNow - scanCtlAt )) -le $(( scanNoRunMin * 60 )) ] ; then
-				printf 'ended-open %s %s control=%s\n' "${scanWs##*/}" "$( printf '%s' "$scanCtlSid" | cut -c1-8 )" "$scanCtlPid"
+				printf 'ended-open %s %s control=%s\n' "${scanWs##*/}" "${scanCtlSid:0:8}" "$scanCtlPid"
 				continue
 			fi
 			printf 'control-stuck %s %s %s pid=%s quiet-over=%sm no-record-open\n' "${scanWs##*/}" \
-				"$( printf '%s' "$scanCtlSid" | cut -c1-8 )" "$scanCtlSid" "$scanCtlPid" "$scanNoRunMin"
+				"${scanCtlSid:0:8}" "$scanCtlSid" "$scanCtlPid" "$scanNoRunMin"
 		done <<< "$scanCtlRows"
 		## A TEST RIG LEFT RUNNING (S5.2): a control thread started inside a run's own output folder, alive after that run's record closed.
 		while IFS= read -r scanCtlRow ; do

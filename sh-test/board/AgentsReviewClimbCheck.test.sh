@@ -126,10 +126,11 @@ rigChildRunIn(){ ## spawn id, parent session id, parent member
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\nhost: %s\nowner: keeper-rig\nstatus: spawn-started\nparent-session-id: %s\nparent-member: %s\n---\n\n# rig dispatch\n' \
 		"$1" "$1" "$rigHost" "$2" "$3" > "$rigSpawned/$1/$1.spawn.md"
 }
-## A review item: its name, its own run's spawn id, and its own header lines.
+## A review item: its name, its own run's spawn id, and its own header lines. Every accept needs the
+## item's two reads on record, so each item enters review with its cycle's start and both reads given.
 rigReview(){ ## item stem, its run's spawn id, extra header lines
-	printf -- '---\ntype: dispatch\nowner: keeper-rig\nstatus: dispatch-started\nspawn-id: %s\n%s---\n\n# rig review item\n' \
-		"$2" "${3:-}" | rigOwnerBoardPut review "$1.md"
+	printf -- '---\ntype: dispatch\nowner: keeper-rig\nstatus: dispatch-started\nspawn-id: %s\nreview-since-epoch: 1700000000\n%s---\n\n# rig review item\n\n## Decisions\n<!-- decisions-of: %s -->\n\n- 2026-12-05T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-12-05T00:00Z magic-coordinator review: code: magic-architect:rig-code\n' \
+		"$2" "${3:-}" "$1" | rigOwnerBoardPut review "$1.md"
 }
 ## One verdict call of the tooling, from a run of the member given. Extra environment as NAME=value words in rigEnv.
 rigEnv=()

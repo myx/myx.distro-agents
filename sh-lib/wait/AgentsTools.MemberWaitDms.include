@@ -16,6 +16,16 @@ type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 ## conversations its own scope names on the other organisation's side. Each part stands behind a `# in <conversation>` line.
 agentsWaitDmsRosterSeconds=300
 
+## The roster file of a session's DM conversations for one member, into the named variable: the one path every
+## reader of the roster takes, so a slack send that resolves a reply by account id reads the same store the wait's
+## own probe wrote. rc 1 for a key or a member that is none.
+AgentsToolsMemberWaitDmsRosterInto(){ ## variable, session key, member
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	printf -v "$1" '%s/.local/agents/sessions/%s/dms-roster.%s' "${MMDAPP%/}" "$2" "$3"
+}
+
 AgentsWaitProbeDms(){
 	local probeMember="$1" probeTarget="$2" probeFloor="$3" probeOut="$4" probeKey="" probePointer="" probeRoster="" probeRosterFile="" probeLine probeConv probeKind probeIdentity probeParty probeIdentArg
 	local probeAsBot="" probeBotFlag="" probeParts=0 probeFailed=0 probeSeenConvs="" probeNow probeClientConvs="" probeClientConv probeRosterRc=0 probeText="" probeLatest="" probeRosterAt=0

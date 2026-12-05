@@ -186,7 +186,7 @@ case "$1" in
 		## Built beside the target and renamed over it, never written in place. A direct
 		## redirect truncates on open, so a generation that dies partway leaves a
 		## truncated but still-executable console -- and AgentsTools.Owner.include:599
-		## records this redirection measured doing exactly that. The gate in
+		## records this redirection. The gate in
 		## AgentsTools.Owner.include deliberately does NOT guard against that stub: a
 		## reader cannot make a non-atomic writer safe, and a size or tail-token check
 		## only moves the race. It is fixed here, at the writer, or not at all.

@@ -50,8 +50,7 @@
 # body as a chunk table and copies whole runs, so one body costs one pass. What
 # this file must never do again is walk one whole-body string by index: on BWK
 # awk every substr() costs the whole string's length, so that shape is
-# quadratic -- measured 0.39 s on a 100 kB thread and 140 s on 2 MB, which is
-# the shape that burned a core for half an hour on a live read.
+# quadratic.
 #
 # LC_ALL=C IS REQUIRED, as for the engine: every offset here is a byte offset.
 

@@ -48,6 +48,7 @@
 📘 syntax: DistroAgentsItems.fn.sh --return-review [--team-member <team-member>] <item-filename> (--message <text>|--from-stdin)
 📘 syntax: DistroAgentsItems.fn.sh --reject-review [--team-member <team-member>] <item-filename> (--message <text>|--from-stdin)
 📘 syntax: DistroAgentsItems.fn.sh --follow-up-review [--team-member <team-member>] <item-filename> <new-item-name> (--message <text>|--from-stdin)
+📘 syntax: DistroAgentsItems.fn.sh --record-review-read [--team-member <team-member>] <item-filename> --read <conventions|code>
 
 ##  Summary:
 
@@ -230,6 +231,13 @@
 			on the item as its own `review: claim-checked: <text>` Decisions line, cut at 300 bytes.
 			A claim the reviewer could not check itself is returned with --return-review or sent to a
 			verify, and is never accepted. `--claim-checked` belongs to this operation alone.
+			AN ACCEPT ALSO NEEDS BOTH OF THE ITEM'S READS ON RECORD: the conventions read and
+			the code read, each one `review:` Decisions line. A call missing either is refused,
+			and the refusal names the read still owed. A read given before the item's review
+			began settles nothing: where the item carries a review cycle, the
+			`review-since-epoch` stamp it entered review with, the read must be dated at or
+			after it, and after any later return. The human-owner's own accept is exempt: his
+			verdict stands above the record.
 			Each inquiry the item names, in `references`, `follows-up`,
 			`groomed-from`, `from` or its body, is answered to its asker once, with the item's name,
 			the state it ended in and its resolution. An inquiry already answered gets no second
@@ -255,6 +263,14 @@
 		--follow-up-review <item-filename> <new-item-name> (--message <text>|--from-stdin)
 			Accepts the work and files a follow-up item under that name, its text from the
 			message given, or from stdin.
+
+		--record-review-read <item-filename> --read <conventions|code>
+			Records one read of a handback, as one `review:` Decisions line reading
+			`<read>: <member>:<session-id>` with its UTC stamp. The item stands in review, so
+			the read belongs to the cycle the accept then reads. `conventions` is the writing
+			conventions read, owned by magic-librarian, and `code` is the change read against
+			magic-tester/reference/code-review.md. The reading member is the item's reviewer or
+			a party to it.
 
 ##  Notes:
 
