@@ -226,9 +226,8 @@ AgentsToolsSlackTsNewerThan(){
 ##         result. The error file is the caller's to remove.
 ## THE ERROR FILE IS A FILE OF ITS OWN, and the read's stderr goes into it, never into this
 ## shell's. A caller whose own stderr is that same file would otherwise have the file copied
-## onto itself, which grows without end: measured once at about 0.7 GB a minute, from five
-## probes, and it filled 73 GB. So the caller makes both files with mktemp and this function
-## only ever writes to them.
+## onto itself, which grows without end. So the caller makes both files with mktemp and this
+## function only ever writes to them.
 AgentsToolsSlackReadBounded(){ ## output file, error file, then the command and its arguments
 	local boundOut="$1" boundErr="$2" boundPid boundWatch boundCaller boundRc=0
 	shift 2

@@ -86,8 +86,8 @@ blkAssert "an entry that is a parent reference is no bare item name: a malformed
 
 blkHold task-holder-7 'task-alpha.md'
 blkAnswer task-holder-7
-blkAssert "an entry carrying .md is no malformed entry: it answers blocker, and 0" \
-	"$( printf '%s\n' "$blkOut" | LC_ALL=C cut -f1 ):$blkRc" "blocker:0"
+blkAssert "an entry carrying .md is no malformed entry: it answers blocker, in the row's own name, and 0" \
+	"$blkOut:$blkRc" "blocker"$'\t'"task-alpha.md:0"
 
 if [ "$blkFails" -ne 0 ] ; then
 	echo "⛔ BOARD DISPATCH BLOCKED-BY CHECK FAILED: $blkFails of $(( blkPasses + blkFails )) assertion(s)" >&2 ; exit 1

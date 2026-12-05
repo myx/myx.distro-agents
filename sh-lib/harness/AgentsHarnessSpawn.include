@@ -683,7 +683,7 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 	## transcript (AgentsTools.ReviewFlow.include); the stop itself stays this tool's. With no
 	## item there is nowhere to record it, which the result says.
 	[ -z "$itemPath" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include" --intern-op-review-end "${harnessAgent:-unknown}" "$itemName" \
-		--reason taskstop --no-dismiss > /dev/null 2>&1 || :
+		--reason taskstop --no-dismiss > /dev/null 
 	## THE KILL IS MARKED ON THE RUN'S RECORD BEFORE THE SIGNAL, as the console kill marks it: `killed-by` and
 	## `killed-at` are what keeps the schedule from restarting a duty its owner stopped (AgentsToolsScheduleDutyRestartDue).
 	## A served call with no MDAT_SPAWN_AGENT is the human-owner's own session, which is who stopped it; any other is the tool.

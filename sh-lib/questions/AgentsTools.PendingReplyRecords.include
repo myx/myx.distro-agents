@@ -41,7 +41,7 @@ AgentsToolsPendingReplyPollOwn(){ ## <team-member>
 			## A reply whose ts the record keeps already, as a clarification, is taken: only a newer one, or a click, is collected.
 			pollTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { ts = $1 ; } END { print ts ; }' "$pollOut" 2> /dev/null )" || pollTs=""
 			if [ -z "$pollTs" ] || ! LC_ALL=C grep -q -F -- "- $pollTs " "$pollFile" 2> /dev/null ; then
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-collect --id "$pollId" > /dev/null 2>&1 || :
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-collect --id "$pollId" > /dev/null
 			fi
 		fi
 		rm -f "$pollOut" "$pollOut".* 2> /dev/null

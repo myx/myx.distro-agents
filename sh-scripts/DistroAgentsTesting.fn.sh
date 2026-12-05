@@ -20,7 +20,7 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd $(dirname "$0")/../../../.. ; pwd )"
+	export MMDAPP="$( cd ${$0%/*}/../../../.. ; pwd )"
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
@@ -191,6 +191,47 @@ DistroAgentsTesting(){
 ## whose change equals this work's), compares live with its snapshot again right before each rename, puts the work in place, and gives the lock
 ## back leaving no temp behind. A repository outside the workspace applies the same, one repository per call. The self-test
 ## sh-test/common/AgentsApplyToolCheck.test.sh is its test; MDAT_APPLY_BEFORE_PUT and MDAT_APPLY_BEFORE_CHECK are that test's alone.
+DistroAgentsTestingApplyFloor(){ ## repository, scratch, the refusal's own next step after "Nothing was put in place."
+	local floorRepo="$1" floorScratch="$2" floorMsg="${3:-}"
+			## The floor: each staged shell file parses under its own shell, and a staged awk file adds no statement meeting its } with no ; (strings and comments left out).
+			local applyFloorFile applyFloorBroken="" applyFloorAwk applyFloorBase applyFloorHead applyFloorShell
+			while IFS= read -r applyFloorFile || [ -n "$applyFloorFile" ] ; do
+				case "$applyFloorFile" in *.sh|*.bash|*.include|*.awk) ;; *) continue ;; esac
+				[ -f "$floorScratch/source/$applyFloorFile" ] || continue
+				applyFloorBase=/dev/null
+				if [ -f "$floorScratch/base/$applyFloorFile" ] ; then applyFloorBase="$floorScratch/base/$applyFloorFile" ; fi
+				case "$applyFloorFile" in *.sh|*.bash|*.include)
+					IFS= read -r applyFloorHead < "$floorScratch/source/$applyFloorFile" || :
+					applyFloorShell=bash
+					case "$applyFloorHead" in '#!/bin/sh'*|'#!/usr/bin/env sh'*) applyFloorShell=sh ; if type dash > /dev/null 2>&1 ; then applyFloorShell=dash ; fi ;; esac
+					"$applyFloorShell" -n "$floorScratch/source/$applyFloorFile" 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n'
+				;; esac
+				## A staged shell file adds no path written by hand under the system temp folder and no in-place sed with no backup suffix, comments left out.
+				case "$applyFloorFile" in *.sh|*.bash|*.include) [ -z "$( LC_ALL=C awk '{ fileAt = ( FILENAME == ARGV[1] ) ? 1 : 2 ; lineText = $0 ; sub( /(^|[[:space:]])#.*/, "", lineText ) ; if ( lineText ~ /\/tm[p]\// ) tmpCount[fileAt]++ ; if ( lineText ~ /sed[[:space:]]+(-[^[:space:]]+[[:space:]]+)*-i([[:space:]]|$)/ ) sedCount[fileAt]++ ; } END { if ( tmpCount[1] > tmpCount[2] || sedCount[1] > sedCount[2] ) print "added" ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )" ] || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n' ;; esac
+				case "$applyFloorFile" in *.awk)
+					applyFloorAwk="$( LC_ALL=C awk 'FNR == 1 { fileAt++ ; } { lineText = $0 ; gsub( /"([^"\\]|\\.)*"/, "", lineText ) ; sub( /#.*/, "", lineText ) ; if ( lineText ~ /[^;{}[:space:]][[:space:]]*}/ ) hitCount[fileAt]++ ; } END { print hitCount[1] + 0, hitCount[2] + 0 ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )"
+					[ "${applyFloorAwk% *}" -le "${applyFloorAwk#* }" ] 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n'
+				;; esac
+			done < "$floorScratch/changed-files.txt"
+			## The extras of each package with a changed file: the backticked bullets of the Apply gate section of its live MAGIC.md, run on live and on the copy, a row only the copy prints refuses.
+			local applyGatePkg applyGateCmd applyGateRows applyGateCopy applyGateLive applyGateNew applyGateNorm='s/:[0-9]+([:[:space:]]|$)/\1/g'
+			[ ! -f "$floorScratch/packages.txt" ] || while IFS= read -r applyGatePkg || [ -n "$applyGatePkg" ] ; do
+				[ -d "$floorScratch/source/$applyGatePkg" ] && LC_ALL=C awk -v pkgPrefix="$applyGatePkg/" 'index( $0, pkgPrefix ) == 1 { found = 1 ; exit ; } END { exit ! found ; }' "$floorScratch/changed-files.txt" || continue
+				## The copy is the live package with the staged files laid over it, so a scan sees the whole package whatever the scratch holds.
+				applyGateCopy="$( mktemp -d "$MMDAPP/.local/temp/apply-gate.XXXXXX" )" || { applyFloorBroken="$applyFloorBroken$applyGatePkg: no copy could be made for its Apply gate"$'\n' ; continue ; }
+				rsync -rtLO --exclude=.git "$floorRepo/source/$applyGatePkg/" "$applyGateCopy/" && rsync -rtLO "$floorScratch/source/$applyGatePkg/" "$applyGateCopy/" || applyFloorBroken="$applyFloorBroken$applyGatePkg: its Apply gate copy could not be filled"$'\n'
+				while IFS= read -r applyGateCmd ; do
+					## A row is compared with its line numbers left out, so a finding that only moved down the file is the live one.
+					applyGateLive="$( "$BASH" -c "${applyGateCmd//\{root\}/$floorRepo/source/$applyGatePkg}" 2>&1 < /dev/null )" || applyFloorBroken="$applyFloorBroken$applyGateCmd: it failed on live with status $?"$'\n'
+					applyGateNew="$( "$BASH" -c "${applyGateCmd//\{root\}/$applyGateCopy}" 2>&1 < /dev/null )" || applyFloorBroken="$applyFloorBroken$applyGateCmd: it failed on the copy with status $?"$'\n'
+					applyGateRows="$( LC_ALL=C grep -vxF -f <( LC_ALL=C sed -E "$applyGateNorm" <<< "$applyGateLive" ) <( LC_ALL=C sed -E "$applyGateNorm" <<< "$applyGateNew" ) )" || [ "$?" -le 1 ] || applyFloorBroken="$applyFloorBroken$applyGateCmd: its rows could not be compared"$'\n'
+					[ -z "$applyGateRows" ] || applyFloorBroken="$applyFloorBroken$applyGateCmd"$'\n\t'"${applyGateRows//$'\n'/$'\n\t'}"$'\n'
+				done < <( LC_ALL=C awk '$0 == "## Apply gate" { inGate = 1 ; next ; } /^## / { inGate = 0 ; } inGate && /^- `[^`]*`$/ { print substr( $0, 4, length( $0 ) - 4 ) ; }' "$floorRepo/source/$applyGatePkg/MAGIC.md" 2> /dev/null )
+				rm -rf -- "$applyGateCopy"
+			done < "$floorScratch/packages.txt"
+			if [ -n "$applyFloorBroken" ] ; then printf '⛔ APPLY REFUSED: a staged shell file does not parse under bash, adds a path written by hand under the system temp folder, or adds an in-place sed with no backup suffix; a staged awk file adds a statement before a } with no ;, or an Apply gate command of a package prints a row on the copy that it does not print on live, the rows listed under it. Nothing was put in place. %s:\n%s' "$floorMsg" "$applyFloorBroken" >&2 ; return 4 ; fi
+	return 0
+}
 DistroAgentsTestingApply(){
 	local applyVerb="${1:-}" applyRepo="$MMDAPP" applyScratch="$MMDAPP/.local/temp/agents-scratch" applyRules
 	shift
@@ -215,43 +256,7 @@ DistroAgentsTestingApply(){
 			if AgentsToolsSessionRulesSayInto applyRules "an apply" ; then printf '%s\n' "$applyRules" >&2 ; return 1 ; fi
 			## A lane lands only after its diff was read and passed; the release candidate is exempt, each lane in it passed this gate when it was added.
 			[ "$applyScratch" -ef "$MMDAPP/.local/agents/release-candidate" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyReadGate.include" || return $?
-			## The floor: each staged shell file parses under its own shell, and a staged awk file adds no statement meeting its } with no ; (strings and comments left out).
-			local applyFloorFile applyFloorBroken="" applyFloorAwk applyFloorBase applyFloorHead applyFloorShell
-			while IFS= read -r applyFloorFile || [ -n "$applyFloorFile" ] ; do
-				case "$applyFloorFile" in *.sh|*.bash|*.include|*.awk) ;; *) continue ;; esac
-				[ -f "$applyScratch/source/$applyFloorFile" ] || continue
-				applyFloorBase=/dev/null
-				if [ -f "$applyScratch/base/$applyFloorFile" ] ; then applyFloorBase="$applyScratch/base/$applyFloorFile" ; fi
-				case "$applyFloorFile" in *.sh|*.bash|*.include)
-					IFS= read -r applyFloorHead < "$applyScratch/source/$applyFloorFile" || :
-					applyFloorShell=bash
-					case "$applyFloorHead" in '#!/bin/sh'*|'#!/usr/bin/env sh'*) applyFloorShell=sh ; if type dash > /dev/null 2>&1 ; then applyFloorShell=dash ; fi ;; esac
-					"$applyFloorShell" -n "$applyScratch/source/$applyFloorFile" 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n'
-				;; esac
-				## A staged shell file adds no path written by hand under the system temp folder and no in-place sed with no backup suffix, comments left out.
-				case "$applyFloorFile" in *.sh|*.bash|*.include) [ -z "$( LC_ALL=C awk '{ fileAt = ( FILENAME == ARGV[1] ) ? 1 : 2 ; lineText = $0 ; sub( /(^|[[:space:]])#.*/, "", lineText ) ; if ( lineText ~ /\/tm[p]\// ) tmpCount[fileAt]++ ; if ( lineText ~ /sed[[:space:]]+(-[^[:space:]]+[[:space:]]+)*-i([[:space:]]|$)/ ) sedCount[fileAt]++ ; } END { if ( tmpCount[1] > tmpCount[2] || sedCount[1] > sedCount[2] ) print "added" ; }' "$applyScratch/source/$applyFloorFile" "$applyFloorBase" )" ] || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n' ;; esac
-				case "$applyFloorFile" in *.awk)
-					applyFloorAwk="$( LC_ALL=C awk 'FNR == 1 { fileAt++ ; } { lineText = $0 ; gsub( /"([^"\\]|\\.)*"/, "", lineText ) ; sub( /#.*/, "", lineText ) ; if ( lineText ~ /[^;{}[:space:]][[:space:]]*}/ ) hitCount[fileAt]++ ; } END { print hitCount[1] + 0, hitCount[2] + 0 ; }' "$applyScratch/source/$applyFloorFile" "$applyFloorBase" )"
-					[ "${applyFloorAwk% *}" -le "${applyFloorAwk#* }" ] 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n'
-				;; esac
-			done < "$applyScratch/changed-files.txt"
-			## The extras of each package with a changed file: the backticked bullets of the Apply gate section of its live MAGIC.md, run on live and on the copy, a row only the copy prints refuses.
-			local applyGatePkg applyGateCmd applyGateRows applyGateCopy applyGateLive applyGateNew applyGateNorm='s/:[0-9]+([:[:space:]]|$)/\1/g'
-			[ ! -f "$applyScratch/packages.txt" ] || while IFS= read -r applyGatePkg || [ -n "$applyGatePkg" ] ; do
-				[ -d "$applyScratch/source/$applyGatePkg" ] && LC_ALL=C awk -v pkgPrefix="$applyGatePkg/" 'index( $0, pkgPrefix ) == 1 { found = 1 ; exit ; } END { exit ! found ; }' "$applyScratch/changed-files.txt" || continue
-				## The copy is the live package with the staged files laid over it, so a scan sees the whole package whatever the scratch holds.
-				applyGateCopy="$( mktemp -d "$MMDAPP/.local/temp/apply-gate.XXXXXX" )" || { applyFloorBroken="$applyFloorBroken$applyGatePkg: no copy could be made for its Apply gate"$'\n' ; continue ; }
-				rsync -rtLO --exclude=.git "$applyRepo/source/$applyGatePkg/" "$applyGateCopy/" && rsync -rtLO "$applyScratch/source/$applyGatePkg/" "$applyGateCopy/" || applyFloorBroken="$applyFloorBroken$applyGatePkg: its Apply gate copy could not be filled"$'\n'
-				while IFS= read -r applyGateCmd ; do
-					## A row is compared with its line numbers left out, so a finding that only moved down the file is the live one.
-					applyGateLive="$( "$BASH" -c "${applyGateCmd//\{root\}/$applyRepo/source/$applyGatePkg}" 2>&1 < /dev/null )" || applyFloorBroken="$applyFloorBroken$applyGateCmd: it failed on live with status $?"$'\n'
-					applyGateNew="$( "$BASH" -c "${applyGateCmd//\{root\}/$applyGateCopy}" 2>&1 < /dev/null )" || applyFloorBroken="$applyFloorBroken$applyGateCmd: it failed on the copy with status $?"$'\n'
-					applyGateRows="$( LC_ALL=C grep -vxF -f <( LC_ALL=C sed -E "$applyGateNorm" <<< "$applyGateLive" ) <( LC_ALL=C sed -E "$applyGateNorm" <<< "$applyGateNew" ) )" || [ "$?" -le 1 ] || applyFloorBroken="$applyFloorBroken$applyGateCmd: its rows could not be compared"$'\n'
-					[ -z "$applyGateRows" ] || applyFloorBroken="$applyFloorBroken$applyGateCmd"$'\n\t'"${applyGateRows//$'\n'/$'\n\t'}"$'\n'
-				done < <( LC_ALL=C awk '$0 == "## Apply gate" { inGate = 1 ; next ; } /^## / { inGate = 0 ; } inGate && /^- `[^`]*`$/ { print substr( $0, 4, length( $0 ) - 4 ) ; }' "$applyRepo/source/$applyGatePkg/MAGIC.md" 2> /dev/null )
-				rm -rf -- "$applyGateCopy"
-			done < "$applyScratch/packages.txt"
-			if [ -n "$applyFloorBroken" ] ; then printf '⛔ APPLY REFUSED: a staged shell file does not parse under bash, adds a path written by hand under the system temp folder, or adds an in-place sed with no backup suffix; a staged awk file adds a statement before a } with no ;, or an Apply gate command of a package prints a row on the copy that it does not print on live, the rows listed under it. Nothing was put in place. Fix each in the scratch, then apply again:\n%s' "$applyFloorBroken" >&2 ; return 4 ; fi
+DistroAgentsTestingApplyFloor "$applyRepo" "$applyScratch" "Fix each in the scratch, then apply again" || return $?
 			DistroAgentsTestingApplyDo "$applyRepo" "$applyScratch" ; return $?
 		;;
 		release-now)
@@ -286,7 +291,7 @@ DistroAgentsTestingApplyMark(){ ## repository, scratch, package/relative...
 				continue
 			fi
 			if [ ! -f "$markScratch/base/$markPkg/$markRel" ] ; then
-				mkdir -p "$markScratch/base/$markPkg/$( dirname "$markRel" )" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not record the base of $markFile" >&2 ; return 1 ; }
+				mkdir -p "$markScratch/base/$markPkg/${$markRel%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not record the base of $markFile" >&2 ; return 1 ; }
 				cp -p "$markRepo/source/$markPkg/$markRel" "$markScratch/base/$markPkg/$markRel" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not record the base of $markFile" >&2 ; return 1 ; }
 			fi
 		fi
@@ -359,7 +364,7 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 					echo "🙋 WARNING: EDITED UNMARKED: $levelPkg/$levelF -- not overwritten from live" ; levelConflict=1 ; continue
 				fi
 			fi
-			mkdir -p "$levelP/$( dirname "$levelF" )" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not make the scratch folder of $levelPkg/$levelF" >&2 ; return 1 ; }
+			mkdir -p "$levelP/${$levelF%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not make the scratch folder of $levelPkg/$levelF" >&2 ; return 1 ; }
 			cp -p "$levelL/$levelF" "$levelP/$levelF" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not copy $levelPkg/$levelF" >&2 ; return 1 ; }
 			levelSum="$( LC_ALL=C cksum < "$levelP/$levelF" 2> /dev/null | LC_ALL=C awk '{ print $1 "-" $2 ; }' )"
 			{ LC_ALL=C awk -v key="$levelPkg/$levelF" '$1 != key' "$levelScratch/levelled.sums" ; printf '%s %s\n' "$levelPkg/$levelF" "$levelSum" ; } > "$levelScratch/levelled.sums.new" 2> /dev/null && mv -f "$levelScratch/levelled.sums.new" "$levelScratch/levelled.sums" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not keep the checksum of $levelPkg/$levelF" >&2 ; return 1 ; }
@@ -561,7 +566,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 	local applyRun
 	applyRun="$( cat "$applyOrder" "${applyLists[@]:1}" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 "-" $2 ; }' )"
 	if DistroAgentsTestingApplyListsRefused "$applyScratch" "${applyLists[@]:1}" ; then echo "ABORT: nothing put in place" ; return 4 ; fi
-	mkdir -p "$( dirname "$applyLock" )" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool apply: could not make the lock folder" >&2 ; return 1 ; }
+	mkdir -p "${$applyLock%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool apply: could not make the lock folder" >&2 ; return 1 ; }
 	(
 	until mkdir "$applyLock" 2> /dev/null ; do
 		applyTries=$(( applyTries + 1 )) ; [ "$applyTries" -le 120 ] || { echo "⛔ ERROR: the lock stays taken: $applyLock" >&2 ; exit 3 ; }
@@ -602,7 +607,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 		fi
 		[ -f "$applyMine" ] || { echo "NOT IN THE SCRATCH: $applyF" ; applyBad=1 ; break 2 ; }
 		[ ! -f "$applyBase" ] || [ -e "$applyLive" ] || { echo "GONE on live: $applyF" ; applyBad=1 ; break 2 ; }
-		mkdir -p "$( dirname "$applyLive" )" 2> /dev/null || { echo "CANNOT STAGE beside $applyF" ; applyBad=1 ; break 2 ; }
+		mkdir -p "${$applyLive%/*}" 2> /dev/null || { echo "CANNOT STAGE beside $applyF" ; applyBad=1 ; break 2 ; }
 		applyCand="$( mktemp "$applyLive.XXXXXX" 2> /dev/null )" || applyCand=""
 		if [ -z "$applyCand" ] ; then echo "CANNOT STAGE beside $applyF" ; applyBad=1 ; break 2 ; fi
 		printf '%s\n' "$applyCand" > "$applyStageDir/cand.$applyN"
@@ -700,7 +705,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 selfPath="$0"
 case "$0" in
 	*/myx/myx.distro-agents/sh-scripts/*.fn.sh) ;;
-	*) [ "${BASH_SOURCE[0]:-}" != "$0" ] || selfPath="$( cd "$( dirname "$0" )" 2> /dev/null && pwd -P )/${0##*/}" ;;
+	*) [ "${BASH_SOURCE[0]:-}" != "$0" ] || selfPath="$( cd "${$0%/*}" 2> /dev/null && pwd -P )/${0##*/}" ;;
 esac
 case "$selfPath" in
 	*/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh)

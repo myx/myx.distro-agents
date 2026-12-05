@@ -300,11 +300,20 @@ AgentsToolsSpawnProxyRecordOwn(){ ## tracking file
 ## rc 0 closed; rc 1 where this try could not close it, the record as it was.
 AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, end reason (optional)
 	local sandboxFile="$1" sandboxOutcome="$2" sandboxExit="$3" sandboxEndReason="${4:-}" sandboxOps sandboxBody sandboxReason="" sandboxRestarts="" sandboxRefused="" sandboxClosed=""
+	local sandboxSignal=""
 	[ -f "$sandboxFile" ] || return 1
 	## A RECORD THAT HAS SETTLED IS LEFT AS IT IS (S6.26): a close ends a run that still runs. The accept of a
 	## review settles its run, and that run's own supervising shell closes it again a moment later, with the
 	## exit code of the kill that ended it; overwriting the settlement made an accepted run read as failed.
 	AgentsToolsSpawnProxyCloseSettled "$sandboxFile" && return 0
+	## A signalled end names its signal in end-reason, never in killed-by, which AgentsToolsRunKilled reads as a kill.
+	case "${sandboxExit:-}" in ''|*[!0123456789]*) ;; *)
+		if [ "$sandboxExit" -gt 128 ] && [ "$sandboxExit" -le 192 ] ; then
+			sandboxSignal="$( kill -l "$(( sandboxExit - 128 ))" 2> /dev/null )"
+		fi
+		;;
+	esac
+	case "$sandboxSignal" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+\-]*) sandboxSignal="" ;; esac
 	mkdir -p "$MMDAPP/.local/temp" || return 1
 	## A temp file of this close's own, by mktemp and never by $$: the members one call
 	## started (--spawn-session) close in subshells of that one shell, which have its
@@ -344,6 +353,11 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 		if [ -s "${sandboxFile%.spawn.md}.refused" ] && [ "$sandboxOutcome" = failed ] ; then
 			sandboxReason="$( head -1 "${sandboxFile%.spawn.md}.refused" | LC_ALL=C tr '\t' ' ' )"
 			printf 'upsert\tend-reason\t%s\n' "$sandboxReason"
+		elif [ -n "$sandboxSignal" ] ; then
+			## The signal first, then why: the bound or the kill the caller wrote, else that nothing here sent it.
+			sandboxReason="${sandboxEndReason//$'\t'/ }"
+			case "$sandboxReason" in ''|*'spawn bound'*|session-control|myx) sandboxReason="${sandboxReason:-no kill and no bound recorded}" ;; *) sandboxReason="$sandboxReason, no kill and no bound recorded" ;; esac
+			printf 'upsert\tend-reason\tSIG%s (%s), %s\n' "$sandboxSignal" "$sandboxExit" "$sandboxReason"
 		elif [ -n "$sandboxEndReason" ] ; then
 			## A caller that saw why the run ended states it, where the run itself left no refusal
 			## to say it: the record is what a later reader opens, so the reason goes here.
@@ -635,10 +649,10 @@ AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
 		[ -n "$ncState" ] && [ -n "$ncName" ] && [ -n "$ncField" ] || continue
 		if [ -n "$ncValue" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$ncState" "$ncName" --from-state:"$ncState" \
-				--header:upsert:"$ncField":"$ncValue" --context "${MDSC_CMD:-spawn-close}" --log-verb:updated > /dev/null 2>&1 < /dev/null || :
+				--header:upsert:"$ncField":"$ncValue" --context "${MDSC_CMD:-spawn-close}" --log-verb:updated > /dev/null < /dev/null 
 		else
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$ncState" "$ncName" --from-state:"$ncState" \
-				--header:remove:"$ncField" --context "${MDSC_CMD:-spawn-close}" --log-verb:updated > /dev/null 2>&1 < /dev/null || :
+				--header:remove:"$ncField" --context "${MDSC_CMD:-spawn-close}" --log-verb:updated > /dev/null < /dev/null 
 		fi
 	done <<< "$ncKept"
 	return 0

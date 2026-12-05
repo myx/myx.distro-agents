@@ -87,7 +87,7 @@
 				lateReadCount=$(( lateReadCount + 1 ))
 				lateOut="$( MDAT_WAIT_READ_AS_BOT="$( [ "$lateIdentity" = "bot" ] && printf 'true' || printf 'false' )" \
 					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$lateOwner" --wait-source "slack:$lateChannel:$lateThread" \
-						--wait-timeout 0 --wait-since-utime "${lateRevision:-$lateQuestionTs}" --wait-addressee "$lateAddressees" 2> /dev/null )" || lateOut=""
+						--wait-timeout 0 --wait-since-utime "${lateRevision:-$lateQuestionTs}" --wait-addressee "$lateAddressees" )" || lateOut=""
 				case "$lateOut" in
 					*'WAIT-NEVER-READ: '*) lateOut="" ;;
 					*'WAIT-RESULT: RECEIVED'*|*'WAIT-RESULT: TIMEOUT'*) ;;
@@ -112,7 +112,7 @@
 				## What the record kept already (by the asker's own Wait) is no news.
 				lateNew="$( printf '%s\n' "$lateSaid" | LC_ALL=C awk -F'\t' 'NR == FNR { if ( substr( $0, 1, 2 ) == "- " ) { lateSeen = substr( $0, 3 ) ; sub( / .*/, "", lateSeen ) ; keptTs[lateSeen] = 1 ; } next ; } ! ( $1 in keptTs )' "$lateFile" - )" || lateNew=""
 				if [ -n "$lateNew" ] ; then
-					lateKept="$( printf '%s\n' "$lateNew" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-clarify "$lateId" --from-stdin --context "$MDSC_CMD" 2> /dev/null )" || lateKept=""
+					lateKept="$( printf '%s\n' "$lateNew" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-clarify "$lateId" --from-stdin --context "$MDSC_CMD" )" || lateKept=""
 					case "$lateKept" in
 						"CLARIFIED $lateId "*) ;;
 						*)
@@ -137,7 +137,7 @@
 						done <<< "$lateNew"
 						printf '\nIt is kept on the record of the question%s. Work it into every document it concerns, and read a significant change back to the person first.\n' "${lateItem:+ and on the Decisions of its item}"
 					} | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%M%SZ )-late-${lateId%%-*}-${lateTop%%.*}.md" \
-						--context "$MDSC_CMD" > /dev/null 2>&1 \
+						--context "$MDSC_CMD" > /dev/null \
 						|| { echo "$MDSC_CMD: ⚠️ WARNING: $lateId has a late reply, kept on its record, but the inquiry to magic-coordinator was not written" >&2 ; continue ; }
 					lateDelivered=$(( lateDelivered + 1 ))
 				fi

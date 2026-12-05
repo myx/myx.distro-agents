@@ -86,8 +86,8 @@ case "$1" in
 				;;
 			esac
 			local fetchDestDir="" fetchDestBase="" fetchDestDirAbs=""
-			fetchDestDir="$( dirname "$fetchDest" )"
-			fetchDestBase="$( basename "$fetchDest" )"
+			fetchDestDir="${$fetchDest%/*}"
+			fetchDestBase="${$fetchDest##*/}"
 			fetchDestDirAbs="$( cd "$fetchDestDir" 2>/dev/null && pwd -P )" || fetchDestDirAbs=""
 			if [ -z "$fetchDestDirAbs" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-file-fetch: the destination directory '$fetchDestDir' does not exist or cannot be entered. Nothing was called. This op writes a file; it does not create the directory tree above it." >&2

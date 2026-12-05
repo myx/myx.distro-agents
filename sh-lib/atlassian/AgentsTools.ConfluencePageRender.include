@@ -92,8 +92,8 @@ AgentsToolsAtlassianConfluencePageRender(){ ## --member <team-member> --source <
 			case " $agentsBoardStates " in
 				*" $rendState "*) rendStateFound="$rendState" ;;
 			esac
-			if [ -n "$rendItem" ] && [ -n "$rendStateFound" ] && [ -n "${MDAT_DATA_ROOT:-}" ] ; then
-				rendSourceFile="$MDAT_DATA_ROOT/board/$rendStateFound/$rendItem"
+			if [ -n "$rendItem" ] && [ -n "$rendStateFound" ] ; then
+				AgentsToolsBoardStatePathInto rendSourceFile "$rendStateFound" "$rendItem" || rendSourceFile=""
 			fi
 		;;
 		/*) rendSourceFile="$rendPath" ;;

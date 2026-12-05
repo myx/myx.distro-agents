@@ -175,9 +175,9 @@ AgentsToolsPendingReplyRemindAnswered(){ ## acting member, pending id, the place
 	readOut="$( mktemp "$MMDAPP/.local/temp/mdat-pending-remind-read.XXXXXX" )" || return 1
 	if [ "$4" != "-" ] ; then
 		MDAT_WAIT_READ_AS_BOT=true MDAT_WAIT_SETTLE_SECONDS=0 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$1" --wait-source "slack:$3" \
-			--wait-timeout 0 --wait-since-utime "${3##*:}" --wait-addressee "$4" > "$readOut" 2> /dev/null || readRc=$?
+			--wait-timeout 0 --wait-since-utime "${3##*:}" --wait-addressee "$4" > "$readOut" || readRc=$?
 	else
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$1" --wait-source "ask:$2" --wait-timeout 0 > "$readOut" 2> /dev/null || readRc=$?
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$1" --wait-source "ask:$2" --wait-timeout 0 > "$readOut" || readRc=$?
 	fi
 	[ "$readRc" != "0" ] || IFS= read -r readSaid < "$readOut" || :
 	rm -f "$readOut"

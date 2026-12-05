@@ -599,7 +599,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 						revText="${revLine#- * * * }" ; revText="${revText%% (*}"
 						env -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID="$( AgentsToolsDecisionsField "$decFile" session-id )" MDAT_SPAWN_AGENT="$revOwner" MDAT_DECISIONS_ASK_FIRST=1 \
 							. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --record-decision "$revOwner" "$decItem" --kind "$revKind" --text "$revText" \
-							--with "${decTo:-human-owner}" --source "asked again from review readback $decId" > /dev/null 2>&1 < /dev/null \
+							--with "${decTo:-human-owner}" --source "asked again from review readback $decId" > /dev/null < /dev/null \
 							|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId: line $revNumber of $decItem is struck, but its text was not asked again" >&2
 					;;
 				esac
@@ -655,7 +655,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 	[ -z "$decItem" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --intern-op-decisions-append "$decWho" "$decItem" --kind "$decLineKind" --text "$decText" \
 		--source "$decId${decAnswerTs:+, ${decChannel:+$decChannel:}$decAnswerTs}" \
 		$( for decKey in $decMentions ; do printf -- '--clear-if-mentions %s ' "$decKey" ; done ) \
-		--context "${MDSC_CMD:-pending-reply-close}" > /dev/null 2>&1 \
+		--context "${MDSC_CMD:-pending-reply-close}" > /dev/null \
 		|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: $decId is closed, but its outcome was not recorded on item $decItem's Decisions" >&2
 	## Every other open item that waits on the ask by name gets the same line, its source naming the item the ask was filed
 	## on, and its blocker naming the ask cleared where the ask was answered: an item learns an answer whatever item it was
@@ -666,7 +666,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --intern-op-decisions-append "$decWho" "$decWaiter" --kind "$decLineKind" --text "$decText" \
 			--source "$decId${decItem:+, asked on $decItem}" \
 			$( for decKey in $decMentions ; do printf -- '--clear-if-mentions %s ' "$decKey" ; done ) \
-			--context "${MDSC_CMD:-pending-reply-close}" > /dev/null 2>&1 \
+			--context "${MDSC_CMD:-pending-reply-close}" > /dev/null \
 			|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: $decId is closed, but its outcome was not recorded on item $decWaiter, which waits on it" >&2
 	done
 	return 0
@@ -894,7 +894,7 @@ AgentsToolsDecisionsStatusAppend(){ ## item path, the line, pending id, dry (1 o
 	case " backlog $agentsBoardActiveStates " in *" $statState "*) ;; *) [ -z "$statLock" ] || AgentsToolsLocalLockGive "$statLock" ; return 0 ;; esac
 	case "$statOld" in *"$2"*) [ -z "$statLock" ] || AgentsToolsLocalLockGive "$statLock" ; return 0 ;; esac
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$statState" "$statName" --from-state:"$statState" \
-		--header:upsert:status:"${statOld:+$statOld | }$2" --context "${MDSC_CMD:-status-append}" --log-verb:updated > /dev/null 2>&1 < /dev/null || statRc=$?
+		--header:upsert:status:"${statOld:+$statOld | }$2" --context "${MDSC_CMD:-status-append}" --log-verb:updated > /dev/null < /dev/null || statRc=$?
 	[ -z "$statLock" ] || AgentsToolsLocalLockGive "$statLock"
 	if [ "$statRc" != 0 ] ; then
 		echo "${MDSC_CMD:-status-append}: ⛔ ERROR: the board edit of $statName failed, so its status still lacks: $2" >&2
@@ -937,7 +937,7 @@ AgentsToolsDecisionsClarification(){ ## pending id, record file, author, text, m
 	clChannel="$( AgentsToolsDecisionsField "$2" channel )"
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --intern-op-decisions-append "${3:-unknown}" "$clItem" --kind clarification \
 		--text "on $1${clTag:+ ($clTag)}: $4" --source "${5:+${clChannel:+$clChannel:}$5}" \
-		--context "${MDSC_CMD:-pending-reply-clarify}" > /dev/null 2>&1 \
+		--context "${MDSC_CMD:-pending-reply-clarify}" > /dev/null \
 		|| echo "${MDSC_CMD:-pending-reply-clarify}: ⚠️ WARNING: a clarification on $1 was kept on its record, but not on item $clItem's Decisions" >&2
 	return 0
 }

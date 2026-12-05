@@ -75,7 +75,7 @@
 				if [ "$dispatchDocMode" = "create" ] && [ -n "$dispatchItemName" ] && [ "$requestThread" != "$openRequest" ] ; then
 					openHeaderOp="--header:remove:request-thread"
 					[ -z "$requestThread" ] || openHeaderOp="--header:upsert:request-thread:slack:$requestThread"
-										. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit running "$dispatchItemName" --from-state:running --context "$opContext" "$openHeaderOp" --log-verb:updated > /dev/null 2>&1 \
+										. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit running "$dispatchItemName" --from-state:running --context "$opContext" "$openHeaderOp" --log-verb:updated > /dev/null \
 						|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the dispatch item $dispatchItemName still names the request thread $openRequest" >&2
 				fi
 			fi

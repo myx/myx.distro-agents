@@ -84,7 +84,7 @@ AgentsToolsManagerPendingOutcome(){ ## record file, standing member, answer word
 	while IFS= read -r outcomeAsked ; do
 		[ -n "$outcomeAsked" ] || continue
 				case "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-holds "$outcomeHolder" "${outcomeAsked%%$'\t'*}" "${outcomeAsked#*$'\t'}" \
-			${outcomeSession:+--session-id "$outcomeSession"} 2> /dev/null | head -1 )" in
+			${outcomeSession:+--session-id "$outcomeSession"} | head -1 )" in
 			'HOLDS '*) ;;
 			*) printf 'up-the-chain\n' ; return 0 ;;
 		esac

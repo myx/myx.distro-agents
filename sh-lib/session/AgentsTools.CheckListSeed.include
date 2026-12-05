@@ -188,7 +188,7 @@ AgentsSessionChecklistLineNamesWait(){ ## one line of a list
 ## that session's store. The item that means the idle wait itself is no open work, and it is known by its text alone. Four
 ## forms are in use: the duty's own item, `wait for more: run --idle-wait`; a seeded routine step, kept as the bare
 ## `wait-for-more`; the operation in a run's own words, with a capital and no dashes ("Wait for more: idle-wait"); and
-## "Wait for the next arrival", measured on two live duties. Taken for open work, that item turned every idle wait back, so
+## "Wait for the next arrival". Taken for open work, that item turned every idle wait back, so
 ## the run never returned to its checkpoint. The list is found by AgentsSessionChecklistFileInto. No process: a Wait round asks it.
 ## AN ITEM A PARENT SET IS NO EXEMPTION'S: the forms above match on text, and a mandatory item whose words happen to name the
 ## wait is still that parent's item, so only an item marked otherwise is skipped here.

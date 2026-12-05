@@ -853,7 +853,7 @@ case "$1" in
 								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.include" --intern-op-check-configs magic-team \
 					--optional "SLACK_BOT_TOKEN:<token>" \
 					--expect-secret SLACK_BOT_TOKEN \
-					--context "--owner-setup-slack:$setupCtxTag" || true
+					--context "--owner-setup-slack:$setupCtxTag" 
 			;;
 			storage)
 				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
@@ -869,7 +869,7 @@ case "$1" in
 				fi
 								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.include" --intern-op-check-configs magic-team \
 					--optional "TEAM_DATA_GIT_REMOTE:<git-remote-url>" \
-					--context "--owner-setup-storage:$setupCtxTag" || true
+					--context "--owner-setup-storage:$setupCtxTag" 
 				## A repository store needs an author for the commits the tooling makes.
 				if [ -n "${MDAT_DATA_ROOT:-}" ] && [ -e "$MDAT_DATA_ROOT/.git" ] ; then
 					if [ -z "$( git -C "$MDAT_DATA_ROOT" config user.name 2>/dev/null )" ] || [ -z "$( git -C "$MDAT_DATA_ROOT" config user.email 2>/dev/null )" ] ; then
@@ -971,7 +971,7 @@ case "$1" in
 				if AgentsSettingsScopeHas "$setupHere" "$setupLegScope" ; then
 										. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.include" --intern-op-check-configs "$setupLegScope" \
 						--optional "$setupLegCred:<key>" --expect-secret "$setupLegCred" \
-						--context "--owner-setup-$setupDomain:$setupCtxTag" || true
+						--context "--owner-setup-$setupDomain:$setupCtxTag" 
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 					setupCredValue="$( AgentsToolsConfigOption "$setupLegScope" --select "$setupLegCred" 2>/dev/null )"
 				fi
@@ -1428,7 +1428,7 @@ case "$1" in
 				if AgentsSettingsScopeHas "$setupHere" "preset-scaleway" ; then
 										. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.include" --intern-op-check-configs preset-scaleway \
 						--optional "SCALEWAY_API_KEY:<key>" --expect-secret SCALEWAY_API_KEY \
-						--context "--owner-setup-scaleway:$setupCtxTag" || true
+						--context "--owner-setup-scaleway:$setupCtxTag" 
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 					setupCredValue="$( AgentsToolsConfigOption preset-scaleway --select SCALEWAY_API_KEY 2>/dev/null )"
 				fi

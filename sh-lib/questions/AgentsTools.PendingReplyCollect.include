@@ -75,7 +75,7 @@ AgentsToolsPendingReplyAnsweredNote(){ ## the member whose inbox it goes to, the
 		printf 'Pending reply `%s` is answered, and its record is closed. What the tooling collected:\n\n' "$notedId"
 		printf -- '- %s\n' "${notedLine#ANSWERED }"
 	} | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert "$notedTo" "note-$( date -u +%Y%m%dT%H%M%SZ )-answer-${notedId%%-*}.md" \
-		--context "${MDSC_CMD:-DistroAgentsTools}" > /dev/null 2>&1 \
+		--context "${MDSC_CMD:-DistroAgentsTools}" > /dev/null \
 		|| echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: $notedId is answered and closed, but the note to $notedTo's inbox was not written" >&2
 	return 0
 }
@@ -124,7 +124,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 			[ -n "$oneOwner" ] || { collectOutcome="SKIPPED" ; return 0 ; }
 			local oneRead oneVerdict
 			## Its output is kept where the read failed too: an unreadable thread says why there.
-						oneRead="$( MDAT_PENDING_CLOSE_QUIET="${collectQuiet:-}" . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$oneOwner" "$oneId" 2>/dev/null )" || :
+						oneRead="$( MDAT_PENDING_CLOSE_QUIET="${collectQuiet:-}" . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$oneOwner" "$oneId" )"
 			oneVerdict="$( printf '%s\n' "$oneRead" | LC_ALL=C sed -n 's/^VERDICT: //p' | head -1 )"
 			case "$oneRead" in
 				*"ESCALATION: $oneId answered"*)
@@ -159,7 +159,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 		collectAnswer="${oneDecision##* -> }" ; collectAnswer="${collectAnswer% (*} (from the Decisions of ${oneDecision%% | *})"
 		oneRc=0
 				oneClose="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-close "$oneId" --if-open --status reply-received --no-decision ${collectQuiet:+--quiet} \
-			--verdict "$collectAnswer" --answered-by decisions --context collect 2>/dev/null )" || oneRc=$?
+			--verdict "$collectAnswer" --answered-by decisions --context collect )" || oneRc=$?
 		case "$oneRc" in
 			0) collectOutcome="ANSWERED" ; printf 'ANSWERED %s %s | %s | %s\n' "$oneId" "${oneTag:--}" "$oneFirst" "$collectAnswer" ; return 0 ;;
 			3) collectOutcome="ALREADY-CLOSED" ; printf '%s\n' "$oneClose" ; return 0 ;;
@@ -226,7 +226,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 	esac
 	oneRc=0
 		oneClose="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-close "$oneId" --if-open --status reply-received ${collectQuiet:+--quiet} \
-		--verdict "$collectAnswer" --answered-by "$oneBy" ${oneAnswerTs:+--answer-ts "$oneAnswerTs"} --context collect 2>/dev/null )" || oneRc=$?
+		--verdict "$collectAnswer" --answered-by "$oneBy" ${oneAnswerTs:+--answer-ts "$oneAnswerTs"} --context collect )" || oneRc=$?
 	case "$oneRc" in
 		0)
 			collectOutcome="ANSWERED"
@@ -240,7 +240,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 			## And they come with the answer, under its line, worded as the record keeps them.
 			printf '%s\n' "$oneClarify" | LC_ALL=C awk -F'\t' 'NF >= 3 { saidText = $0 ; sub( /^[^\t]*\t[^\t]*\t/, "", saidText ) ; printf "  CLARIFICATION: %s %s: %s\n", $1, $2, saidText ; }'
 			oneFloor="$( printf '%s\n' "$oneBody" | LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { ts = $1 ; } END { print ts ; }' )"
-						printf '%s\n' "$oneClarify" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-clarify "$oneId" --from-stdin --follow-floor "${oneFloor:-$oneQts}" --context collect > /dev/null 2>&1 \
+						printf '%s\n' "$oneClarify" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-clarify "$oneId" --from-stdin --follow-floor "${oneFloor:-$oneQts}" --context collect > /dev/null \
 				|| echo "$MDSC_CMD: ⚠️ WARNING: $oneId is closed, but its clarifications were not kept" >&2
 		;;
 		3)

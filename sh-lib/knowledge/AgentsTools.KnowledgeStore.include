@@ -49,7 +49,7 @@ AgentsToolsKnowledgeStoreAssertReady(){ ## -- the store's Python standing; rc 1 
 ## The MAGIC.md named, resolved absolute, its store beside it and its reference below the workspace, as three lines.
 AgentsToolsKnowledgeStorePathOf(){ ## path -- <path>\n<store-dir>\n<ref>; rc 1 with why otherwise
 	local storePath="${1:-}"
-	case "$storePath" in /*) ;; *) storePath="$( cd "$( dirname "$storePath" )" && pwd -P )/$( basename "$storePath" )" ;; esac
+	case "$storePath" in /*) ;; *) storePath="$( cd "${$storePath%/*}" && pwd -P )/${$storePath##*/}" ;; esac
 	[ -f "$storePath" ] || { AgentsToolsKnowledgeStoreRefuse "not a file: ${1:-<none>}" ; return 1 ; }
 	case "$storePath" in */MAGIC.md) ;; *) AgentsToolsKnowledgeStoreRefuse "not a MAGIC.md: $1" ; return 1 ;; esac
 	printf '%s\n%s\n%s\n' "$storePath" "${storePath%.md}.LanceDB" "${storePath#"${MMDAPP%/}/"}"

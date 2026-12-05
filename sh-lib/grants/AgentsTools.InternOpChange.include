@@ -161,7 +161,7 @@ if ! type AgentsChangeFill > /dev/null 2>&1 ; then
 		local dropFile="$1" dropId="$2" dropWho="$3" dropWhy="$4" dropOwner dropChannel dropThread dropNote dropTo dropArgs
 		type AgentsToolsAskPostField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-close "$dropId" --if-open --status withdrawn --withdrawn-by "$dropWho" --withdraw-reason "$dropWhy" \
-			--no-decision --context "${MDSC_CMD:-change}" > /dev/null 2>&1 || return 0
+			--no-decision --context "${MDSC_CMD:-change}" > /dev/null 
 		## The close moved the now-withdrawn record to closed/ (retention, T9): its post fields, and
 		## the prompt closed below, are read from there, or a drop would never tell its thread.
 		[ -f "$dropFile" ] || dropFile="$MMDAPP/.local/agents/pending/closed/$dropId.md"
@@ -423,7 +423,7 @@ case "$1" in
 			holdPending="$( printf '%s\n\n%s\n' "$holdBody" "$holdDetail" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open "$holdMember" --to "$holdChannel" --session-id "$holdSession" \
 				--kind change --address-to human-owner --blocked-on "reply from human-owner" --channel "$holdChannel" --question-ts "$holdTs" --thread-ts "${holdAskThread:-$holdTs}" \
 				--addressees "$holdAddressees" ${holdAsking:+--asking-accounts " $holdAsking"} ${holdItem:+--item "$holdItem"} --ask-identity bot \
-				--fields "$holdFields" --context "$MDSC_CMD" 2> /dev/null )" || holdPending=""
+				--fields "$holdFields" --context "$MDSC_CMD" )" || holdPending=""
 		fi
 		[ -z "$holdPending" ] || printf 'owner: %s\nsession-id: %s\ntool: %s\nfile: %s\nmatched: %s\nask: %s\nheld-at: %s\n' "$holdMember" "$holdSession" "$holdTool" "$holdFile" \
 			"$holdMatched" "$holdPending" "$( date +"%Y-%m-%d %H:%M %z" )" > "$holdDir/change" || holdPending=""

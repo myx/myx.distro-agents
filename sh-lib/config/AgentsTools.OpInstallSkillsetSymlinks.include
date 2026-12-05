@@ -64,7 +64,7 @@
 		local rulesFiles="magic-team/magic-team.basic.md"
 		local rulesNames="" rulesNamesInit
 		for rulesNamesInit in $rulesFiles ; do
-			rulesNames="${rulesNames}$( basename "$rulesNamesInit" ) "
+			rulesNames="${rulesNames}${$rulesNamesInit##*/} "
 		done
 
 		local targetRoot
@@ -215,7 +215,7 @@
 		done <<< "$memberNames"
 
 		local workspaceName registryFile compositeRoot originRoot
-		workspaceName="$( basename "$workspace" )"
+		workspaceName="${$workspace##*/}"
 		## The member registry is our own data, never a file inside a vendor link folder
 		## (AgentsTools.TeamRegistry.include): the user-home scope writes the machine-wide
 		## directory every workspace reads, the workspace scope this workspace's own.
@@ -370,7 +370,7 @@
 			local unclaimedDir unclaimedName
 			for unclaimedDir in "$bundleRoot"/*/ ; do
 				[ -d "${unclaimedDir%/}" ] || continue
-				unclaimedName="$( basename "${unclaimedDir%/}" )"
+				unclaimedName="${${unclaimedDir%/}##*/}"
 				[ "$unclaimedName" != "trash" ] || continue
 				case " $ownedNames " in
 					*" $unclaimedName "*) ;;
@@ -389,7 +389,7 @@
 			local rfEntry rfName rfBundled rfTarget rfActual
 			for rfEntry in $rulesFiles ; do
 				[ -n "$rfEntry" ] || continue
-				rfName="$( basename "$rfEntry" )"
+				rfName="${$rfEntry##*/}"
 				rfBundled="$bundleRoot/$rfEntry"
 				rfTarget="$rulesDir/$rfName"
 

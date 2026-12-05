@@ -265,7 +265,7 @@ AgentsToolsTestbedPassed(){ ## test id...
 	local passedRunner="${MDLT_ORIGIN:-}/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
 	[ $# -gt 0 ] || return 0
 	if [ -f "$passedRunner" ] ; then
-		( cd "$( dirname "$passedRunner" )/.." && "$BASH" "$passedRunner" --passed "$@" 2> /dev/null ) | LC_ALL=C awk -v ids=" $* " 'index( ids, " " $1 " " ) > 0'
+		( cd "${$passedRunner%/*}/.." && "$BASH" "$passedRunner" --passed "$@" 2> /dev/null ) | LC_ALL=C awk -v ids=" $* " 'index( ids, " " $1 " " ) > 0'
 	else
 		printf '%s -\n' "$@"
 	fi

@@ -247,7 +247,7 @@ AgentsToolsLibrarianSkillsetCore(){ ## op, team-member, pathname, producer, prod
 	upRows=""
 	case "$upPath" in
 		*.routine.md)
-			upRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.include" --intern-doc-validate routine --from-stdin --as "$upTarget" < "$upText" 2> /dev/null )" || upRc=1
+			upRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.include" --intern-doc-validate routine --from-stdin --as "$upTarget" < "$upText" )" || upRc=1
 		;;
 	esac
 	if [ "$upRc" != 0 ] ; then
@@ -256,7 +256,7 @@ AgentsToolsLibrarianSkillsetCore(){ ## op, team-member, pathname, producer, prod
 		rm -f "$upText"
 		return 1
 	fi
-	upRows="$upRows$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.include" --intern-doc-validate document --from-stdin --as "$upTarget" < "$upText" 2> /dev/null )" || :
+	upRows="$upRows$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.include" --intern-doc-validate document --from-stdin --as "$upTarget" < "$upText" )"
 	[ -z "$upRows" ] || printf '%s\n' "$upRows" | LC_ALL=C grep -v '^$'
 	AgentsToolsLibrarianSave "$upTarget" "$upText" || upRc=$?
 	rm -f "$upText"
@@ -893,7 +893,7 @@ AgentsToolsLibrarianQueueAsk(){ ## the operation, name
 	askHolder="human-owner"
 	askOptions="$( printf '%s\n%s\n' "allow: apply the edit to $askTarget" "deny: refuse it" )"
 	askText="$( printf '%s\n' "A concrete edit of $askTarget was asked by ${askFrom:-a member}. Apply it (allow) or refuse it (deny)." )"
-	askId="$( printf '%s\n' "$askText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open magic-librarian --store questions --to "$askHolder" --kind decision --address-to "$askHolder" --options "$askOptions" --request-of "$askName" --requester "$askRequester" --requester-run "$askRequesterRun" --request-what "$askTarget" --request-mode enqueue 2> /dev/null )" || askId=""
+	askId="$( printf '%s\n' "$askText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open magic-librarian --store questions --to "$askHolder" --kind decision --address-to "$askHolder" --options "$askOptions" --request-of "$askName" --requester "$askRequester" --requester-run "$askRequesterRun" --request-what "$askTarget" --request-mode enqueue )" || askId=""
 	if [ -z "$askId" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the pending question could not be opened -- nothing was done" >&2
 		return 1

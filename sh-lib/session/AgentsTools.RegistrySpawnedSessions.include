@@ -58,7 +58,7 @@ AgentsToolsRegistryHousekeepingDue(){
 		collectTmp="$( mktemp "$MMDAPP/.local/agents/pending-collect.last.XXXXXX" 2> /dev/null )" || return 0
 		MDAT_PENDING_COLLECT_STALE_MINUTES="${MDAT_PENDING_COLLECT_STALE_MINUTES:-10}" \
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-collect --ended --context registry-housekeeping \
-				> "$collectTmp" 2> /dev/null \
+				> "$collectTmp" \
 			&& mv -f "$collectTmp" "$MMDAPP/.local/agents/pending-collect.last" \
 			|| rm -f "$collectTmp"
 	) < /dev/null > /dev/null 2>&1 &
@@ -495,7 +495,7 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 	AgentsToolsRegistryPendingRepliesCurrent || :
 	thisHost="$( hostname -s 2>/dev/null )" || thisHost=""
 	[ -n "$thisHost" ] || thisHost="unknown"
-	thisWorkspace="$( basename "$MMDAPP" 2>/dev/null )" || thisWorkspace=""
+	thisWorkspace="${$MMDAPP##*/}" || thisWorkspace=""
 	[ -n "$thisWorkspace" ] || thisWorkspace="unknown"
 	printf 'registry: %s -- rebuilt by this scan\n' "$registryFile"
 	printf 'this-host: %s\n' "$thisHost"

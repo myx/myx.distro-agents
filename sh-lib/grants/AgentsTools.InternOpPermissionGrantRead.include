@@ -36,7 +36,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 				|| outerAsks="$( AgentsToolsPermissionOpenAsks "$outerMember" "$outerSession" "$outerTool" "$outerTarget" "$( AgentsToolsPermissionRunItem "$outerSession" 2> /dev/null )" 2> /dev/null )" || outerAsks=""
 			if [ -n "$outerAsks" ] ; then
 				while IFS= read -r outerAsk ; do
-					[ -z "$outerAsk" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$outerMember" "$outerAsk" > /dev/null 2>&1 || :
+					[ -z "$outerAsk" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$outerMember" "$outerAsk" > /dev/null
 				done <<< "$outerAsks"
 				outerRc=0
 				outerOut="$( export MDAT_GRANT_READ_INNER=1 ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" "$@" )" || outerRc=$?

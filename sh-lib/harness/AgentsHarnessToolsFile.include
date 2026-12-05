@@ -295,7 +295,7 @@ AgentsHarnessToolWriteRun(){
 		AgentsHarnessChangeHold Write "$toolPath" "$( [ ! -e "$toolPath" ] || printf '%s' "$harnessScratch/change.base" )" "$harnessScratch/change.result" "$4" ""
 		return 0
 	fi
-	mkdir -p "$( dirname -- "$toolPath" )" 2>/dev/null || {
+	mkdir -p "${toolPath%/*}" 2>/dev/null || {
 		printf 'ERROR: could not create the parent directory of: %s\n' "$toolPath" ; return 0
 	}
 	if ! AgentsHarnessLockTake "$toolPath" ; then
@@ -310,7 +310,7 @@ AgentsHarnessToolWriteRun(){
 	fi
 	## Replaced by rename, never rewritten in place, so a reader sees the old file or the
 	## new one and never half of it. `cp -p` first gives the temp the target's own mode.
-	toolTemp="$( dirname -- "$toolPath" )/.$( basename -- "$toolPath" ).mdat-write.$$"
+	toolTemp="${toolPath%/*}/.${toolPath##*/}.mdat-write.$$"
 	if [ -e "$toolPath" ] && ! cp -p "$toolPath" "$toolTemp" 2>/dev/null ; then
 		type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 		rm -f "$toolTemp" ; AgentsToolsLocalLockGive "$toolLock"
@@ -510,7 +510,7 @@ AgentsHarnessToolEditRun(){
 		return 0
 	fi
 	## Replaced by rename, as Write does, so no reader ever sees a half-written file.
-	toolTemp="$( dirname -- "$toolPath" )/.$( basename -- "$toolPath" ).mdat-edit.$$"
+	toolTemp="${toolPath%/*}/.${toolPath##*/}.mdat-edit.$$"
 	if ! cp -p "$toolPath" "$toolTemp" 2>/dev/null || ! cat "$editsSource" > "$toolTemp" || ! mv -f "$toolTemp" "$toolPath" ; then
 		type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 		rm -f "$toolTemp" ; AgentsToolsLocalLockGive "$toolLock"

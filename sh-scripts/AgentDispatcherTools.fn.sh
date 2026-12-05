@@ -16,7 +16,7 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd $(dirname "$0")/../../../.. ; pwd )"
+	export MMDAPP="$( cd ${$0%/*}/../../../.. ; pwd )"
 	## Derived from the place of this file, not given: --spawn-run then needs a workspace by --select-workspace (AgentsTools.CoordinatorSpawn.include).
 	export MDAT_MMDAPP_IMPLIED=1
 	echo "$0: Working in: $MMDAPP" >&2
@@ -332,7 +332,7 @@ AgentDispatcherTools(){
 selfPath="$0"
 case "$0" in
 	*/myx/myx.distro-agents/sh-scripts/*.fn.sh) ;;
-	*) [ "${BASH_SOURCE[0]:-}" != "$0" ] || selfPath="$( cd "$( dirname "$0" )" 2> /dev/null && pwd -P )/${0##*/}" ;;
+	*) [ "${BASH_SOURCE[0]:-}" != "$0" ] || selfPath="$( cd "${$0%/*}" 2> /dev/null && pwd -P )/${0##*/}" ;;
 esac
 case "$selfPath" in
 	*/myx/myx.distro-agents/sh-scripts/AgentDispatcherTools.fn.sh)

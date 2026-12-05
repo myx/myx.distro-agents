@@ -31,7 +31,7 @@
 		if [ ! -d "$workspace/.local" ] ; then
 			local wsRootWalk="$workspace" wsRootFound=""
 			while [ "$wsRootWalk" != "/" ] ; do
-				wsRootWalk="$( dirname "$wsRootWalk" )"
+				wsRootWalk="${$wsRootWalk%/*}"
 				if [ -d "$wsRootWalk/.local" ] ; then
 					wsRootFound="$wsRootWalk"
 					break
@@ -179,7 +179,7 @@
 			## outlives it unless it goes here. Only this op's own clone is removed.
 			for nsDir in "$workspace"/source/*/ ; do
 				[ -d "${nsDir%/}" ] || continue
-				nsRoot="$( basename "${nsDir%/}" )"
+				nsRoot="${${nsDir%/}##*/}"
 				case " $nsListed " in *" $nsRoot "*) continue ;; esac
 				nsLink="${nsDir}.claude"
 				[ -L "$nsLink" ] || continue

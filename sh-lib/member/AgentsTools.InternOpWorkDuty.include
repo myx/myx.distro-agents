@@ -215,7 +215,7 @@ case "$1" in
 					workTrace external-owner-items
 					printf '\n'
 				fi
-								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-escalation-input-scan "$workMember" 2> /dev/null || printf '## permission asks addressed to permission-escalation.routine\n\n(the permission asks could not be read)\n'
+								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-escalation-input-scan "$workMember" || printf '## permission asks addressed to permission-escalation.routine\n\n(the permission asks could not be read)\n'
 				workTrace permission-asks
 				## The open asks addressed to magic-coordinator, of any kind and any owner: the rows of the kept pending-replies registry that are open
 				## (reply-pending) and blocked on its reply. Read from the registry, never by a walk of the store. An ask's open and its close rebuild
@@ -306,7 +306,7 @@ case "$1" in
 				: > "$workWork/collect.out" ; : > "$workWork/collect.err"
 			else
 								## Bounded by the window: a quiet Slack returns when the window ends, never at the Wait's own long bound.
-				( [ -z "$workSession" ] || export MDAT_SESSION_ID="$workSession" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$workMember" --wait-collect "$workWindow" --wait-source "tagged:$workMember" --wait-source "mentions:$workMember" --wait-source slack:magic-team ) > "$workWork/collect.out" 2> "$workWork/collect.err" || :
+				( [ -z "$workSession" ] || export MDAT_SESSION_ID="$workSession" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$workMember" --wait-collect "$workWindow" --wait-source "tagged:$workMember" --wait-source "mentions:$workMember" --wait-source slack:magic-team ) > "$workWork/collect.out" 2> "$workWork/collect.err"
 			fi
 			if LC_ALL=C grep -q '^# arrived on: ' "$workWork/collect.out" ; then
 				## A message of the team channel that names someone (`<@id>`) and not this member is kept, for the member to know of it, and labelled by the

@@ -341,7 +341,7 @@ rigEnd "$rigPidA" ; rigRcA=$rigRc ; rigEnd "$rigPidB"
 rigAssert "accepted sibling: with that lock removed, the two that waited run in the order they arrived" "$rigRcA $rigRc $( rigOrder )" "0 0 BEGIN a END a BEGIN b END b"
 
 echo "-- 5a. a run never waits past its bound: it says whom it waits behind, refuses, and holds nobody --"
-## Two runs waited half an hour on 2026-11-03 before a person ended them. A ticket is honoured only while its holder is a
+## A ticket is honoured only while its holder is a
 ## live run, so the one this section waits behind is a real run, held until the rig lets it go. A run that waits
 ## MDAT_SUITE_QUEUE_LIMIT seconds refuses, names the run in front of it, and gives its own ticket back, so nothing behind
 ## it waits on a run that will never start. The control is the same wait with a bound longer than it.
@@ -366,8 +366,7 @@ rigAssert "control: the same wait with a bound longer than it lets a run through
 rigHold="" ; rigQueueLimit=""
 
 echo "-- 5b. a place held past the stated limit is given up, and a waiting run is told who holds it and for how long --"
-## S10.29. A full suite left by an ended run held the machine's head for almost 27 hours on 2026-11-05, and every later
-## check waited behind it. A ticket whose run's records say it ended gives up its place (section 4). A ticket still held
+## S10.29. A ticket whose run's records say it ended gives up its place (section 4). A ticket still held
 ## past MDAT_SUITE_QUEUE_HOLD_SECONDS gives it up too, however alive its run looks, and the run waiting behind it says who
 ## holds the line and for how long before it is released. The control is the same place read with a bound longer than its
 ## age: it is kept then, and the run behind it is refused at its own bound.

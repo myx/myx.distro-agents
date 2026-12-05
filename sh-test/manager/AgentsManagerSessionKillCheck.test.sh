@@ -27,6 +27,8 @@
 ## socket. Offline; only the rig's own tree is read or written.
 ## Reconciled for the run with no spawn-id (section 18): the finish of a session reads a run by the same walk in one more place, so the places that ask for it are four.
 ## A run with no process left is closed (section 20): named once in control/closed of its session, its row `closed`, and it reads finished.
+## A start that died before its record is closed by its session's id (section 21), and never on another host: the same record is closed
+## on this host and kept on one whose record names another.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -855,6 +857,23 @@ rigAssert "the session reads finished, and has left the active ones" "$( rigStat
 rigRun "$rigOp" --session-id fail-ns
 rigAssert "a second kill names it no second time and marks it no second time" \
 	"$rigRc $( rigRowsOf kill ) | $( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigStores/fail-ns/control/closed" ) $( LC_ALL=C grep -c '^killed-by: ' "$rigSp/fail-ns/fail-ns.spawn.md" ) $( rigStateOf fail-ns )" "0 kill fail-ns fail-ns magic-coordinator closed spawn-failed - - | 1 1 finished"
+
+echo "-- 21. a start that died before its record is closed by its session's id on this host, and kept on another --"
+## Two sessions of one record-less run each: a record written with no spawn-id, saying spawn-failed, so the run of it has no id but
+## its session's. The only difference between them is the record's host, and the engine's rule is that a run this host cannot
+## measure is not touched (AgentsTools.ManagerSessionKill.include, the records of a whole session).
+## MEASURED 2026-12-05 on this work: the record of this host is closed by its session's id and named in control/closed, with no close
+## row printed; the same record naming another host is kept, named nowhere and left failed. Neither case prints a row of the kill.
+rigRecBare home-ns home-ns home-ns magic-coordinator "2026-10-13 09:46"
+rigRecBare far-ns far-ns far-ns magic-coordinator "2026-10-13 09:47"
+LC_ALL=C sed -i.bak 's/^status: spawn-started$/status: spawn-failed/' "$rigSp/home-ns/home-ns.spawn.md" "$rigSp/far-ns/far-ns.spawn.md" && rm -f "$rigSp/home-ns/home-ns.spawn.md.bak" "$rigSp/far-ns/far-ns.spawn.md.bak"
+LC_ALL=C sed -i.bak 's/^host: .*/host: anotherhost/' "$rigSp/far-ns/far-ns.spawn.md" && rm -f "$rigSp/far-ns/far-ns.spawn.md.bak"
+rigRun "$rigOp" --session-id home-ns
+rigAssert "a record-less spawn-failed run of this host is closed by its session's id: no row, and named in control/closed of its session" \
+	"$rigRc $( rigTroubles ) $( rigRowsOf kill | wc -l | LC_ALL=C tr -d ' ' ) $( rigRowsOf close | wc -l | LC_ALL=C tr -d ' ' ) $( [ -s "$rigStores/home-ns/control/closed" ] && echo named || echo unnamed )" "0 0 0 0 named"
+rigRun "$rigOp" --session-id far-ns
+rigAssert "the same record on another host is kept: no row, named nowhere, and its record still failed" \
+	"$rigRc $( rigRowsOf kill | wc -l | LC_ALL=C tr -d ' ' ) $( rigRowsOf close | wc -l | LC_ALL=C tr -d ' ' ) $( [ -s "$rigStores/far-ns/control/closed" ] && echo named || echo unnamed ) $( rigHeader "$rigSp/far-ns/far-ns.spawn.md" status )" "0 0 0 unnamed spawn-failed"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION KILL CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

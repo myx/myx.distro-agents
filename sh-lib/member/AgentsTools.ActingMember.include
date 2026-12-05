@@ -113,7 +113,7 @@ if ! type AgentsToolsCallerRefusalId >/dev/null 2>&1 ; then
 		local refusalId="" refusalSession=""
 		refusalSession="$( AgentsToolsActingSession )"
 				refusalId="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$1" --session-id "${refusalSession:-no-session-$$}" --tool "$2" --target "$2" --reason "$3" \
-			2> /dev/null | LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' | head -1 )" || refusalId=""
+			| LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' | head -1 )" || refusalId=""
 		printf ' REFUSAL-ID: %s' "${refusalId:-none}"
 	}
 fi

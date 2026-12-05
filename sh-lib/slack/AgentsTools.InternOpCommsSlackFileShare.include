@@ -186,7 +186,7 @@ case "$1" in
 			local shareFilename="$shareTitle"
 			if [ -z "$shareFilename" ] ; then
 				if [ -n "$shareFromFile" ] ; then
-					shareFilename="$( basename "$shareFromFile" )"
+					shareFilename="${$shareFromFile##*/}"
 				else
 					shareFilename="shared-content"
 				fi

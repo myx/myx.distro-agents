@@ -61,6 +61,6 @@
 			## Where a permission overrode a refusal, the item says so on its own Decisions (F6.1).
 			if [ -n "$routineOverrides" ] ; then
 				while IFS= read -r requirementHeld ; do
-										[ -z "$requirementHeld" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --intern-op-decisions-append "$callerName" "$dispatchItemName" --kind resolved --text "override: $requirementHeld" > /dev/null 2>&1 || :
+										[ -z "$requirementHeld" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --intern-op-decisions-append "$callerName" "$dispatchItemName" --kind resolved --text "override: $requirementHeld" > /dev/null
 				done <<< "$routineOverrides"
 			fi

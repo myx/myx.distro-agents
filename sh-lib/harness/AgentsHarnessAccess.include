@@ -268,7 +268,7 @@ AgentsHarnessRefusal(){ ## tool, target, error line
 	( export MDAT_EVENT_TRACK_POST_NOWAIT=1 MDSC_CMD="${MDSC_CMD:-DistroAgentsTools}"
 	  type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	  . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$harnessAgent" \
-		--session-id "$refusalSession" --tool "$1" --target "$2" --reason "$3" ) > "$harnessScratch/refusal.out" 2> "$harnessScratch/refusal.err" || :
+		--session-id "$refusalSession" --tool "$1" --target "$2" --reason "$3" ) > "$harnessScratch/refusal.out" 2> "$harnessScratch/refusal.err" 
 	refusalId="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$harnessScratch/refusal.out" | head -1 )"
 	if [ -z "$refusalId" ] ; then
 		printf 'REFUSAL-ID: none -- recording the refusal failed, so it cannot be escalated by id. What the operation reported follows:\n'

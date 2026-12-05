@@ -573,7 +573,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			while IFS= read -r applyAsked ; do
 				[ -n "$applyAsked" ] || continue
 				case "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-holds "$applyHolder" "${applyAsked%%$'\t'*}" "${applyAsked#*$'\t'}" \
-					${applySession:+--session-id "$applySession"} 2>/dev/null | head -1 )" in
+					${applySession:+--session-id "$applySession"} | head -1 )" in
 					'HOLDS '*) continue ;;
 				esac
 				AgentsToolsEscalationReroute "$applyFile" "$applyId" "$applyHolder" "$applyAsked" "$applyVerdict" "$applyFromForward" || return 1
@@ -635,7 +635,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			[ -z "$applyStamp" ] || applyGrant="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-grant-open "$applyBy" --session-id "$applySession" \
 				--refusal-id "$applyRefusal" --kind "${applyVerdict#allow-}" --asked "$( AgentsToolsEscalationField "$applyFile" address-to )" --stamp "$applyStamp" \
 				$( [ -z "${agentsEscalationCapacity:-}" ] || printf -- '--holds-as %s' "$agentsEscalationCapacity" ) \
-				$( [ "$applyVerdict" != "allow-task" ] || printf -- '--task %s' "$( AgentsToolsEscalationField "$applyFile" item )" ) 2>&1 )" || :
+				$( [ "$applyVerdict" != "allow-task" ] || printf -- '--task %s' "$( AgentsToolsEscalationField "$applyFile" item )" ) 2>&1 )" 
 			applyWhy="$applyGrant"
 			applyGrant="$( printf '%s\n' "$applyGrant" | LC_ALL=C sed -n 's/^\(GRANT: .*\)$/\1/p' | head -1 )"
 		;;
@@ -746,7 +746,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 	## lands on the message the person sent rather than on the question, which only takes the mark of
 	## the answer. A forward's own answer names no message of this channel's thread, so it passes none.
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-close "$applyId" --status reply-received --verdict "$applyVerdict" --answered-by "$applyBy" \
-		${applyAnswerTs:+--answer-ts "$applyAnswerTs"} --no-decision --context escalation > /dev/null 2>&1 || {
+		${applyAnswerTs:+--answer-ts "$applyAnswerTs"} --no-decision --context escalation > /dev/null || {
 		## The claim goes with the failed close, so the next answer is not kept out. With a
 		## grant written the note stays, so what that answer completes is this verdict.
 		[ -n "$applyGrant" ] || rm -f "$applyNote" 2>/dev/null
@@ -1055,7 +1055,7 @@ AgentsToolsEscalationClarify(){ ## request id, thread verdict output, optional f
 	local clarifyLines
 	clarifyLines="$( printf '%s\n' "$2" | LC_ALL=C awk 'index( $0, "CLARIFY\t" ) == 1 { print substr( $0, 9 ) ; }' )"
 	[ -n "$clarifyLines" ] || [ -n "${3:-}" ] || return 0
-	printf '%s\n' "$clarifyLines" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-clarify "$1" --from-stdin ${3:+--follow-floor "$3"} --context "$MDSC_CMD" 2>/dev/null \
+	printf '%s\n' "$clarifyLines" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-clarify "$1" --from-stdin ${3:+--follow-floor "$3"} --context "$MDSC_CMD" \
 		| LC_ALL=C grep '^CLARIFIED ' || echo "⚠️ WARNING: $MDSC_CMD: the clarifications on $1 were not kept" >&2
 	return 0
 }

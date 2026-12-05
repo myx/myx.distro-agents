@@ -49,7 +49,7 @@ AgentsToolsSpawnSessionParentClose(){ ## parent record
 	[ -n "$closeThread" ] || return 0
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include" --intern-op-event-track-post "$( AgentsToolsFrontmatterKey "$closeRecord" owner )" "$closeThread" --kind handback \
 		--session-id "$( AgentsToolsFrontmatterKey "$closeRecord" session-id )" \
-		--field handback="agent-less parent: all spawned sessions are done ($closeOutcome): $closeList" < /dev/null 2>&1 > /dev/null || :
+		--field handback="agent-less parent: all spawned sessions are done ($closeOutcome): $closeList" < /dev/null 2>&1 > /dev/null 
 	return 0
 }
 

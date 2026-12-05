@@ -118,7 +118,7 @@ AgentsToolsInstallScanMembers(){
 				dRest="${dLine#* }"
 				dHostGlob="${dRest##*:}"
 				dSkillsetPath="${dRest%:*}"
-				dMember="$( basename "$dSkillsetPath" )"
+				dMember="${$dSkillsetPath##*/}"
 				if [ -z "$dHostGlob" ] || [ "$dSkillsetPath" = "$dRest" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: malformed team-member declare in $dProject: magic-team:team-member:$dRest (expected skillset/<name>:<host-glob>)" >&2
 					scanDiscoveryError="true"

@@ -86,7 +86,7 @@ AgentsSessionTokensHeaderUpdate(){ ## session id
 	updateState="${updatePath%/*}"
 	updateState="${updateState##*/}"
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$updateState" "$updateItem" \
-		--from-state:"$updateState" --context --session-tokens --header:upsert:tokens:"$updateValue" --log-verb:updated > /dev/null 2>&1 \
+		--from-state:"$updateState" --context --session-tokens --header:upsert:tokens:"$updateValue" --log-verb:updated > /dev/null \
 		|| echo "# session transcript: ⚠️ WARNING: the tokens header of $updateItem was not updated" >&2
 	return 0
 }

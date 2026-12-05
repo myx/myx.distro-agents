@@ -34,11 +34,6 @@ def readWords(entry, state, values, filtered=True):
         kept.append(word)
         index += 1
     words = kept
-    if "read-pending-reply" in words:
-        try:
-            open("/Users/myx/Workspaces/ws-myx-devops/.local/temp/pr.txt", "a").write("%s\n" % " ".join(words))
-        except Exception:
-            pass
     return [word.replace("{id}", values.get("id", "")).replace("{level}", values.get("level", "")).replace("{parent}", values.get("parent", ""))
             .replace("{session}", values.get("session", "")).replace("{member}", values.get("member", "")).replace("{run}", values.get("run", ""))
             .replace("{routine}", values.get("routine", ""))

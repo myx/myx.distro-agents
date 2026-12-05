@@ -41,7 +41,7 @@ if [ -n "$startItemEpic" ] ; then
 	startItemBlock="$(
 		printf '%s\n\n## Decisions of the epic the item names\n' "$startItemBlock"
 		AgentsToolsEpicDecisionsOne "$startItemEpic"
-		[ -z "$startItemFeature" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-vault-item-read "$startItemEpic" 2> /dev/null < /dev/null \
+		[ -z "$startItemFeature" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-vault-item-read "$startItemEpic" < /dev/null \
 			| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsEpicCheck.awk" \
 			| LC_ALL=C awk -F '\t' -v featureId="$startItemFeature" '
 				$1 == "STEP" && $3 == featureId {

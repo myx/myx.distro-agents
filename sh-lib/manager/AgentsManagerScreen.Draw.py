@@ -156,8 +156,7 @@ def listTitle(state):
 @onShownLevel
 ## The title of the left window as it stands: the one its pane was made with, so a pane held while the selection moves keeps its title with it.
 def viewTitle(state):
-    ## THE TITLE IS THE ROW'S, TAKEN AS IT IS DRAWN: a held one described the row the cursor was on when it was written, and the frame after a key
-    ## then carried the title of the row left behind.
+    ## THE TITLE IS THE ROW'S, TAKEN AS IT IS DRAWN.
     return rowTitle(state, selectedRow(state))
 
 
@@ -1081,8 +1080,7 @@ def screenTurn(surface, state, reader, now, key, idle=False):
     followSelection(state, idle)
     ## THE FRAME IS DRAWN WHEN SOMETHING OF IT CHANGED, and an idle screen draws nothing: a key,
     ## a read that ended, an operation that ran, another second on the clock, another size or
-    ## style, or a frame that was never drawn. The screen turned five times a second and drew
-    ## every one of them while nothing moved, which is most of the console's own cost.
+    ## style, or a frame that was never drawn.
     ## `idle` is the running screen's own ask for that (runScreen): a caller that drives turns
     ## itself, as the checks do, gets every frame drawn, so what it reads back is what it made.
     columns, lines = surface.size()

@@ -88,7 +88,7 @@ type AgentsTranscriptLastTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro
 
 AgentsToolsSuperviseScan(){
 	local scanWorkspaces=() scanWs scanAgents scanFile scanSpid scanSid scanMember scanPs scanSince="" scanTo scanTs
-	local scanCtlRow scanCtlPid scanCtlSid scanCtlAt scanCtlPath scanNoRunMin scanOpen scanCtlOpen scanSinceIso
+	local scanCtlRow scanCtlPid scanCtlSid scanCtlAt scanCtlBeganAt scanCtlPath scanNoRunMin scanOpen scanCtlOpen scanSinceIso
 	local scanNow scanStoreId scanMarkName scanMarked scanMarkEpoch scanMarkWord scanAgeSec scanAgeText scanTool scanStamp scanName scanEpoch
 	local scanLine scanRuns scanAsk scanAskSid scanAsks scanMsg scanPlan scanWord scanVerdict scanPaused scanSetAside
 	local scanRow scanTable scanStatus scanRunNamed scanBegan scanLive scanAskSet scanTab scanSandbox scanRecordAt scanRecordAge scanAgentLess
@@ -470,7 +470,8 @@ AgentsToolsSuperviseScan(){
 		scanCtlRows="$( MMDAPP="$scanWs" AgentsSessionControlPidRows )"
 		scanCtlLive=$'\n'"$( printf '%s\n' "$scanCtlRows" | LC_ALL=C cut -f1 | MMDAPP="$scanWs" AgentsToolsSessionControlLive 2> /dev/null | LC_ALL=C awk '{ print $1 ; }' )"$'\n'
 		## The sessions that own a record still open, from the table read once above, never a read of each session's records.
-		scanCtlOpen=$'\n'"$( printf '%s\n' "$scanTable" | LC_ALL=C awk -F'\t' '$7 == "spawn-started" && $5 != "" { print $5 ; }' )"$'\n'
+		## A record is open until the writer names it closed: a record with no status, or a word the writer gives no closed run, is kept.
+		scanCtlOpen=$'\n'"$( printf '%s\n' "$scanTable" | LC_ALL=C awk -F'\t' '$5 != "" && $7 != "spawn-succeeded" && $7 != "spawn-failed" && $7 != "spawn-ended-without-close" { print $5 ; }' )"$'\n'
 		while IFS="$scanTab" read -r scanCtlSid scanCtlPid ; do
 			[ -n "$scanCtlSid" ] || continue
 			case "$scanCtlLive" in *$'\n'"$scanCtlSid"$'\n'*) ;; *) continue ;; esac
@@ -492,8 +493,13 @@ AgentsToolsSuperviseScan(){
 			[ -n "$scanCtlRow" ] || continue
 			scanSpid="${scanCtlRow%%"$scanTab"*}" ; scanCtlRow="${scanCtlRow#*"$scanTab"}"
 			scanCtlPid="${scanCtlRow%%"$scanTab"*}" ; scanCtlRow="${scanCtlRow#*"$scanTab"}"
-			scanCtlPath="${scanCtlRow#*"$scanTab"}"
+			scanCtlBeganAt="${scanCtlRow%%"$scanTab"*}" ; scanCtlPath="${scanCtlRow#*"$scanTab"}"
 			kill -0 "$scanCtlPid" 2> /dev/null || continue
+			## A file that names a began moment names a thread only while its pid is still the process that began then, as the close reads it:
+			## the same list of every process and its start, read once above for every record.
+			if [ -n "$scanCtlBeganAt" ] ; then
+				case $'\n'"$scanBegan"$'\n' in *$'\n'"$scanCtlPid $scanCtlBeganAt"$'\n'*) ;; *) continue ;; esac
+			fi
 			MMDAPP="$scanWs" AgentsSessionRunHeadersInto "$scanSpid" scanStatus=status || scanStatus=""
 			## An orphan only under a status the record writer names closed; a missing record or status, or another word, is none.
 			case "$scanStatus" in spawn-succeeded|spawn-failed|spawn-ended-without-close) ;; *) continue ;; esac

@@ -24,7 +24,7 @@ while [ $# -gt 0 ] ; do
 		*) makeRoot="$1" ; shift ;;
 	esac
 done
-makeRoot="${makeRoot:-$( cd "$( dirname "$0" )/.." && pwd -P )}" || exit 1
+makeRoot="${makeRoot:-$( cd "${$0%/*}/.." && pwd -P )}" || exit 1
 makeStore="$makeRoot/sh-lib/session/AgentsTools.SessionStore.include"
 makeParts="$makeRoot/sh-lib/session/AgentsSessionParts.include"
 [ -f "$makeStore" ] || { echo "⛔ ERROR: AgentsSessionPartsMake: no store include at $makeStore" >&2 ; exit 1; }

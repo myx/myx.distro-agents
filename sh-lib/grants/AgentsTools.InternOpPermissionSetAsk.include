@@ -127,7 +127,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			## ask the answer closed is no longer open, and its grant or its deny is what the rest of this finds.
 			setOpenAsk="$( AgentsToolsPermissionOpenAsks "$setBy" "$setSession" "$setRefusedTool" "$setRefusedTarget" "$setItem" )" ; setOpenAsk="${setOpenAsk%%$'\n'*}"
 			if [ -n "$setOpenAsk" ] ; then
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$setBy" "$setOpenAsk" > /dev/null 2>&1 || :
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$setBy" "$setOpenAsk" > /dev/null
 				setOpenAsk="$( AgentsToolsPermissionOpenAsks "$setBy" "$setSession" "$setRefusedTool" "$setRefusedTarget" "$setItem" )" ; setOpenAsk="${setOpenAsk%%$'\n'*}"
 				[ -z "$setOpenAsk" ] || { printf 'THERE: %s\n' "$setOpenAsk" ; return 0 ; }
 			fi
@@ -317,7 +317,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		## Only a deny stands: an allow is held as a grant, and an edit asks for another set.
 		local setDenied=""
 		if [ -n "$setItem" ] ; then
-			setDenied="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-earlier "$setBy" --kind permission-set --item "$setItem" --set-entries "$setExtra" < /dev/null 2> /dev/null | LC_ALL=C sed -n 's/^EARLIER-RECORD //p' | head -1 )" || setDenied=""
+			setDenied="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-earlier "$setBy" --kind permission-set --item "$setItem" --set-entries "$setExtra" < /dev/null | LC_ALL=C sed -n 's/^EARLIER-RECORD //p' | head -1 )" || setDenied=""
 			if [ -n "$setDenied" ] ; then
 				printf 'PERMISSION-SET: denied %s\n' "$setDenied"
 				return 0
@@ -352,7 +352,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		setId="$( printf '%s\n' "$setBody" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open "$setBy" --to "$setChannel" \
 			${setSession:+--session-id "$setSession"} --kind permission-set --address-to human-owner --channel "$setChannel" \
 			--question-ts "$setTs" --thread-ts "${setThread:-$setTs}" --addressees "$setAddressees" ${setAsking:+--asking-accounts " $setAsking"} \
-			--item "$setItem" ${setTaskRef:+--task-ref "$setTaskRef"} --ask-identity bot --context "$MDSC_CMD" 2>/dev/null )" || setId=""
+			--item "$setItem" ${setTaskRef:+--task-ref "$setTaskRef"} --ask-identity bot --context "$MDSC_CMD" )" || setId=""
 		if [ -z "$setId" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask was posted at $setChannel:$setTs but not recorded, so its answer cannot be applied" >&2
 			set +e ; return 1

@@ -10,11 +10,18 @@
 ##   5. IT IS QUIET for a pid file whose number a later process reused: alive is the pid begun when the file says
 ##      (AgentsToolsSessionControlLive), as a session's control pid file is written, `<pid> <start>`.
 ##   6. IT IS QUIET under a record the writer does not name closed: a record with no status line, and a sandbox with no record.
+##   7. `rig-orphan` IS QUIET for a pid file whose number a later process reused, as `control-stuck` already is: with the began word
+##      replaced by another moment, the same live process names no thread, so the scan reads no row and the close sends no signal.
+##      Its control, in the same scan: the rig whose began word is its own process's is reported.
+##   8. `control-stuck` IS QUIET under a record with no status line, so the scan and the close agree that a record the writer does not
+##      name closed is kept. Its control, in the same scan: a session whose only record reads `spawn-succeeded` is reported.
 ## The real scan runs over a rig of this check's own. The control threads are sleepers, noted before their pid files are written, and
 ## ended through the shared helper.
 ## RED RECIPE, measured on a copy under this check's own scratch on 2026-11-06: read the pid file as a whole line instead of its first
 ## word (both `<pid> <rest>` reads, at :319 and :339) and rows 1 and 3 fail, while 2 and 4 stay quiet.
 ## Red before the closed-status rule: 6 reports both of its rigs as rig orphans.
+## Red before the began rule (row 7) and before the kept-record rule (row 8), run 2026-12-05 on live: 7 reports `rig-tmis` as a rig
+## orphan for a pid whose began is not its own, and 8 reports the statusless record of `rig-session-x` as `control-stuck`.
 ## Offline: the scan and a rig of its own.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -44,12 +51,17 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 	return 0
 }
-## ONE SLEEPER, and the pid file the tooling writes for it: the number first, then whatever the writer left on the line.
-rigControlThread(){ ## the pid-file path, the rest of the line
+## ONE SLEEPER, and the pid file the tooling writes for it: `<pid> <began>`, as AgentsToolsRunProcessesBegan reads a start, or the
+## rest the caller gives where the row is about a file of another shape.
+rigControlThread(){ ## the pid-file path, `began` for the real moment, or the rest of the line
+	local rigRest="$2"
 	python3 -I -B -c 'import time; time.sleep(300)' > /dev/null 2>&1 &
 	rigLastPid="$!" ; rigProcNote "$rigLastPid"
+	sleep 0.2
+	## `rigProcBegan` gives the whole `<pid> <began>` note; the file holds the began word alone, and a caller's own word has no pid to strip.
+	[ "$rigRest" != began ] || rigRest="$( rigProcBegan "$rigLastPid" )"
 	mkdir -p "${1%/*}" || exit 1
-	printf '%s %s\n' "$rigLastPid" "$2" > "$1"
+	printf '%s %s\n' "$rigLastPid" "${rigRest#"$rigLastPid" }" > "$1"
 }
 ## THE SCAN, over this rig's workspace, with the real tool from the package under test.
 rigScan(){ ## the workspace
@@ -68,7 +80,7 @@ echo "-- the rig: a closed run with a control thread in its output folder, and o
 mkdir -p "$rigAgents/spawned/rig-closed/sessions/run-a/output/control" "$rigAgents/spawned/rig-open/output/control" || exit 1
 printf -- '---\nsession-id: rig-closed\nspawn-id: rig-closed\nowner: rig-keeper\nstatus: spawn-succeeded\nstarted-at: 2026-11-06 10:00 +0000\nresolved-at: 2026-11-06 10:30 +0000\n---\n' > "$rigAgents/spawned/rig-closed/rig-closed.spawn.md"
 printf -- '---\nsession-id: rig-open\nspawn-id: rig-open\nowner: rig-keeper\nstatus: spawn-started\nstarted-at: 2026-11-06 11:00 +0000\n---\n' > "$rigAgents/spawned/rig-open/rig-open.spawn.md"
-rigControlThread "$rigAgents/spawned/rig-closed/sessions/run-a/output/control/pid" 'rig-control rig-closed'
+rigControlThread "$rigAgents/spawned/rig-closed/sessions/run-a/output/control/pid" began
 rigCtlPidA="$rigLastPid"
 
 echo "-- 1. rig-orphan names a control thread alive after its run closed --"
@@ -85,7 +97,7 @@ rigAssert "no rig orphan is reported once its process is gone" "$( rigScan "$rig
 
 echo "-- 3. control-stuck names a session's thread alive with nothing to watch --"
 mkdir -p "$rigAgents/sessions/rig-session-x/control" || exit 1
-rigControlThread "$rigAgents/sessions/rig-session-x/control/pid" 'rig-control rig-session-x'
+rigControlThread "$rigAgents/sessions/rig-session-x/control/pid" began
 rigCtlPidB="$rigLastPid"
 ## A session's control pid file as the thread writes it: the pid and the moment its process began.
 rigProcBegan "$rigCtlPidB" > "$rigAgents/sessions/rig-session-x/control/pid"
@@ -116,12 +128,36 @@ mkdir -p "$rigAgents/spawned/rig-clo2/sessions/run-a/output/control" "$rigAgents
 printf -- '---\nsession-id: rig-clo2\nspawn-id: rig-clo2\nowner: rig-keeper\nstatus: spawn-failed\nstarted-at: 2026-11-06 10:00 +0000\n---\n' > "$rigAgents/spawned/rig-clo2/rig-clo2.spawn.md"
 printf -- '---\nsession-id: rig-nost\nspawn-id: rig-nost\nowner: rig-keeper\nstarted-at: 2026-11-06 10:00 +0000\n---\n' > "$rigAgents/spawned/rig-nost/rig-nost.spawn.md"
 for rigSpid in rig-clo2 rig-nost rig-none ; do
-	rigControlThread "$rigAgents/spawned/$rigSpid/sessions/run-a/output/control/pid" "rig-control $rigSpid" ; rigPidsK="$rigPidsK $rigLastPid"
+	rigControlThread "$rigAgents/spawned/$rigSpid/sessions/run-a/output/control/pid" began ; rigPidsK="$rigPidsK $rigLastPid"
 done
 rigOut="$( rigScan "$rigWs" )"
 rigAssert "the control: a closed run's live thread is a rig orphan in the same scan" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c "^rig-orphan ${rigWs##*/} rig-clo2 " )" 1
 rigAssert "a rig whose record has no status is no rig orphan" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c "^rig-orphan ${rigWs##*/} rig-nost " )" 0
 rigAssert "a rig with no record is no rig orphan" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c "^rig-orphan ${rigWs##*/} rig-none " )" 0
+
+echo "-- 7. rig-orphan is quiet for a pid a later process reused, as control-stuck is --"
+mkdir -p "$rigAgents/spawned/rig-amis/sessions/run-a/output/control" "$rigAgents/spawned/rig-tmis/sessions/run-a/output/control" || exit 1
+for rigSpid in rig-amis rig-tmis ; do
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-keeper\nstatus: spawn-succeeded\nstarted-at: 2026-11-06 10:00 +0000\nresolved-at: 2026-11-06 10:30 +0000\n---\n' "$rigSpid" "$rigSpid" > "$rigAgents/spawned/$rigSpid/$rigSpid.spawn.md"
+	rigControlThread "$rigAgents/spawned/$rigSpid/sessions/run-a/output/control/pid" began ; rigPidsK="$rigPidsK $rigLastPid"
+	[ "$rigSpid" != rig-amis ] || rigPidAmis="$rigLastPid"
+	[ "$rigSpid" != rig-tmis ] || rigPidTmis="$rigLastPid"
+done
+## The began word of one rig's pid file names another moment, so the number names a stranger and the file names no thread.
+printf '%s Mon_Jan__1_00:00:00_2001\n' "$rigPidTmis" > "$rigAgents/spawned/rig-tmis/sessions/run-a/output/control/pid"
+rigOut="$( rigScan "$rigWs" )"
+rigAssert "the control: the rig whose began word is its own process's is a rig orphan" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c "^rig-orphan ${rigWs##*/} rig-amis pid=$rigPidAmis " )" 1
+rigAssert "a rig whose began word is not its process's reads no rig orphan" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c "^rig-orphan ${rigWs##*/} rig-tmis " )" 0
+rigAssert "and that process is left alive" "$( kill -0 "$rigPidTmis" 2> /dev/null && echo alive || echo gone )" "alive"
+
+echo "-- 8. control-stuck is quiet under a record with no status line --"
+## The session of row 3, whose thread the scan reports while its record reads spawn-started: only its record's status line moves.
+printf -- '---\nsession-id: rig-session-x\nspawn-id: rig-session-x-run\nowner: rig-keeper\nstarted-at: 2026-11-06 11:00 +0000\n---\n' > "$rigAgents/spawned/rig-session-x-run/rig-session-x-run.spawn.md"
+rigAssert "a session whose only record carries no status line reads no stuck thread" \
+	"$( rigScan "$rigWs" | LC_ALL=C grep -c '^control-stuck .* rig-session-x ' )" 0
+printf -- '---\nsession-id: rig-session-x\nspawn-id: rig-session-x-run\nowner: rig-keeper\nstatus: spawn-succeeded\nstarted-at: 2026-11-06 11:00 +0000\nresolved-at: 2026-11-06 11:30 +0000\n---\n' > "$rigAgents/spawned/rig-session-x-run/rig-session-x-run.spawn.md"
+rigAssert "the control: the same session under a record named closed is reported as stuck" \
+	"$( rigScan "$rigWs" | LC_ALL=C grep -c '^control-stuck .* rig-session-x ' )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SUPERVISE PID FILE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

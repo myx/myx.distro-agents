@@ -140,7 +140,7 @@ AgentsToolsManagerKillWait(){ ## pids, space-separated
 ## (AgentsTools.SessionControlRequest.include).
 ## THIS PROCESS'S OWN CHAIN IS NEVER SIGNALLED: a pid that is this process or one it descends from is the console
 ## that asked. A recognition list can carry one -- the tool call's own command line names the session id it is
-## killing -- and a TERM there ends the caller instead of the run (measured twice on 2026-11-25). Read at the
+## killing -- and a TERM there ends the caller instead of the run. Read at the
 ## signal, so no list can leak one through.
 AgentsToolsManagerKillOwnChain(){ ## pid -- rc 0 where it is this process or an ancestor of it
 	local chainOwn="${1:-}" chainWalk="$$" chainSteps=0
@@ -162,7 +162,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 	type AgentsToolsRunRecorded > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	type AgentsToolsManagerConsoleUser > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.include"
 	local killOp="$1" killId="$2" killOwn="${3:-}" killTab=$'\t' killFile killUser killStamp killAt killPid killSeen=" "
-	local killKind killSession killSpawn killMember killStatus killLive killRest killRecord killFound killLeft killClosed
+	local killKind killSession killSpawn killMember killStatus killLive killRest killRecord killFound killLeft killClosed killHost killHostRecord
 	local killAny="" killHard="" killStuck=0 scopeFailed=""
 	local killSessions=() killSpawns=() killMembers=() killStatuses=() killOutcomes=() killPids=() killItems=() killBegan=()
 	local scopeSession="" scopeRun="" scopeMeasured="" scopeListed="" scopeControl=""
@@ -227,6 +227,9 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 	killStamp="$( date +"%Y-%m-%d %H:%M %z" )"
 	type AgentsToolsRunLeftKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunLeft.include"
 	type AgentsReviewEndChild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
+	## This host, read once a call as the sibling readers read it: a run whose record names another host is never touched.
+	killHost="$( hostname -s 2> /dev/null )" || killHost=""
+	[ -n "$killHost" ] || killHost="unknown"
 	## The `run` rows of the session, as the list prints them: the one run chosen, or each.
 	if [ -z "$scopeFailed" ] ; then
 	while IFS="$killTab" read -r killKind killSession killSpawn killMember killStatus killLive killRest ; do
@@ -243,8 +246,14 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 		## it signalled and left, kept in its store (AgentsToolsRunLeftKept): a process
 		## the run had started, which no walk from the run finds any more.
 		## A start that died before it wrote its record has no process and no id but its session's: it is closed by that id. An open one is not.
+		## Never of another host, and never of a record that cannot be found: its host is read from the record, and a run this host
+		## cannot measure is kept, as the records of a whole session are.
 		if [ "$killSpawn" = "-" ] && [ "$killLive" != "running" ] && [ "$killStatus" = "spawn-failed" ] ; then
 			case "$killSession" in ''|-|*/*|.|..) continue ;; esac
+			killHostRecord="$( AgentsToolsRunOwnRecord "$killSession" < /dev/null )" || killHostRecord=""
+			[ -n "$killHostRecord" ] || killHostRecord="$( AgentsToolsSpawnRecord "$killSession" < /dev/null )" || killHostRecord=""
+			[ -n "$killHostRecord" ] || continue
+			[ "$( AgentsToolsRegistryHeader "$( AgentsToolsRegistryFrontmatter "$killHostRecord" )" host )" = "${killHost:-unknown}" ] || continue
 			killClosed="$( AgentsSessionMarkerFile "$killSession" control/closed )"
 			AgentsSessionCloseRun "$killSession" - "$killUser" "$killStamp" \
 				|| { echo "⚠️ WARNING: $MDSC_CMD $killOp: session $killSession could not be named in $killClosed, so its run is not closed" >&2 ; continue ; }

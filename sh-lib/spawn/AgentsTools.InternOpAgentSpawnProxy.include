@@ -633,8 +633,7 @@ case "$1" in
 				trackedItemName="$fromBoardName"
 				## The item's text was read ahead of the preset, with its run fields (A BOARD ITEM SAYS HOW IT RUNS).
 				## A DISPATCH DOES NOT START ON AN ITEM ITS BLOCKER HOLDS (the owner's ruling): a `blocked-by:` naming an item that stands in
-				## board-blocked refuses the start, with the blocker named. Measured at 13:32: a dispatch started and read dispatch-succeeded
-				## while the task its blocked-by named stood in blocked with an unmet condition.
+				## board-blocked refuses the start, with the blocker named.
 				type AgentsToolsBoardBlockedByBlocker > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.include"
 				spawnBlocker="$( AgentsToolsBoardBlockedByBlocker "$spawnContext" 2> /dev/null )" || spawnBlocker=""
 				[ -z "$spawnBlocker" ] || {
@@ -1334,7 +1333,7 @@ case "$1" in
 			echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: request thread $requestThread is not used: this start keeps ${sessionThread:-no session thread}" >&2
 			## The dispatch item no longer names a thread the session is not in.
 			if [ "$dispatchDocMode" = "create" ] && [ -n "$dispatchItemName" ] ; then
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit running "$dispatchItemName" --from-state:running --context "$opContext" --header:remove:request-thread --log-verb:updated > /dev/null 2>&1 \
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit running "$dispatchItemName" --from-state:running --context "$opContext" --header:remove:request-thread --log-verb:updated > /dev/null \
 					|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the dispatch item $dispatchItemName still names the request thread $requestThread" >&2
 			fi
 			requestThread=""
@@ -1915,7 +1914,7 @@ case "$1" in
 			AgentsToolsSpawnProxyEventTrackClose "$eventTrackThread" "$callerName" "$bgOutcome" "$bgExitCode" "$MDAT_SPAWN_LAUNCH_MARKER" "$outputFile" 0 0 "$eventTrackStart" || :
 			local spawnCollected=""
 			spawnCollected="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-collect --session-id "$MDAT_SPAWN_SESSION_ID" --mark-ended \
-				--context --intern-op-agent-spawn-proxy 2>/dev/null )" || spawnCollected=""
+				--context --intern-op-agent-spawn-proxy )" || spawnCollected=""
 			AgentsToolsSpawnProxyOpenQuestionWarn "${sessionThread:-$sessionPrintback}" "$callerName" "$spawnCollected" "$eventTrackThread" "$spawnerMember" || :
 			## Its close is done: the hold is taken off. What is left has no bound of its own.
 			trap - TERM INT QUIT

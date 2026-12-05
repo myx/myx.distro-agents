@@ -148,7 +148,7 @@ AgentsToolsHousekeepingReport(){ ## member, lines
 	AgentsToolsEventTrackThreadOfInto reportThread "${MDAT_SPAWN_SESSION_ID:-}"
 	[ -n "$reportThread" ] || return 0
 		printf '%s\n' "$2" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include" --intern-op-event-track-post "$1" "$reportThread" --kind activity --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
-		--field what="board housekeeping" --from-stdin > /dev/null 2>&1 || :
+		--field what="board housekeeping" --from-stdin > /dev/null 
 	return 0
 }
 

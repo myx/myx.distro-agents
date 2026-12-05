@@ -52,7 +52,7 @@
 			--optional "TEAM_DATA_GIT_REMOTE:<git-remote-url>" \
 			--expect-secret SLACK_BOT_TOKEN \
 			--resolve-slack-workspace-into SLACK_WORKSPACE_DOMAIN \
-			--context --config-check || true
+			--context --config-check 
 		## The reflection setting, and the halves it names: one WARN naming the keys a chosen
 		## half lacks, and silence where the model is none or every chosen half is whole.
 		## A token with no half stays silent by design, and a WARN never gates this call.

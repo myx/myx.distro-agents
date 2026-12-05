@@ -29,7 +29,7 @@
 			set +e ; return 1
 		fi
 		workspace="$( cd "$workspace" && pwd )"
-		local workspaceName="$( basename "$workspace" )"
+		local workspaceName="${$workspace##*/}"
 
 		local settingsFile="$HOME/.claude/settings.json"
 		if [ ! -f "$settingsFile" ] ; then

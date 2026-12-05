@@ -1456,7 +1456,7 @@ def activityTree():
         ## the live sessions read the live blocks alone. `Top Tokens` reads the live figure, as its own row says.
         if name in ("closed-sessions",):
             ## THE CLOSED LISTS READ THE CLOSED WINDOW ITSELF: its key under the level's own name, so the read is wanted and started where the
-            ## level is shown - the tree's own alias named a key the registry never held, and the window was never asked.
+            ## level is shown.
             tree["reads"]["list:" + level] = {"operation": ["--manager-session-closed-list"], "rows": "closed-sessions", "kind": "closed-sessions"}
         else:
             tree["reads"]["list:" + level] = {"from": "list:activity"}
@@ -1484,12 +1484,6 @@ def activityTree():
 ACTIVITY_STATE_OF = "activity:state"
 
 
-## What `Activity` holds, for the left pane while the root is selected: the table of its six subsections, which is the page the other roots draw, and
-## then what the team's sessions are at this moment. The numbers come from the rows already in hand -- the prepared list the screen keeps -- and this
-## page reads no store of its own.
-## What `Activity` holds, for the left pane while the root is selected: the table of its six subsections, which is the page the other roots draw, and then
-## what the team's sessions are at this moment. Those numbers are the whole of what the root reads -- one line, prepared beside the list -- so this page
-## shows exactly what it reads and nothing more.
 ## What `Activity` holds, for the left pane while the root is selected: the table of its six subsections, which is the page the other roots draw, and then
 ## what is alive in the team at this moment -- the sessions open, the agents running and waiting, and the newest of them. Dead history is storage, not a number
 ## of this page: the rows the retention keeps say nothing about the team now.

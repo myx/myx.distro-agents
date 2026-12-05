@@ -116,7 +116,7 @@ tier-owner: the highest. Asked last, only when every lower step cannot settle it
 		--session-id "${askRun:-none}" --kind decision --address-to human-owner --channel "$askChannel" --question-ts "$askTs" --thread-ts "${askThread:-$askTs}" \
 		--addressees "${askAddressees:-human-owner}" ${askAsking:+--asking-accounts " $askAsking"} --ask-identity bot --select one --options "$askOptions" \
 		--request-of "$askId" --requester "$askBy" --requester-run "$askRun" --request-mode enqueue --request-what "$askWhat" \
-		--fields "$askFields" --context "$askOp" 2> /dev/null )" || askPending=""
+		--fields "$askFields" --context "$askOp" )" || askPending=""
 	if [ -z "$askPending" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the ask about the tier of $askId was posted but not recorded, so his answer would set nothing" >&2
 		return 1

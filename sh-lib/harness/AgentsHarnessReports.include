@@ -385,7 +385,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	toolCollectSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	if [ -n "$toolCollectSession" ] ; then
 		toolCollected="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-collect \
-			--session-id "$toolCollectSession" --context SubagentHandback 2>/dev/null | LC_ALL=C grep -v '^COLLECT: ' )" || toolCollected=""
+			--session-id "$toolCollectSession" --context SubagentHandback | LC_ALL=C grep -v '^COLLECT: ' )" || toolCollected=""
 	fi
 	toolDeliverables="$( AgentsHarnessReportDeliverables )"
 	toolBody="$( ASKP_F_task="$( AgentsHarnessReportTask "$toolTask" )" ASKP_F_outcome="$toolOutcome" ASKP_F_deliverables="$toolDeliverables" ASKP_F_findings="$toolFindings" ASKP_F_unfinished="$toolUnfinished" ASKP_F_collected="$toolCollected" ASKP_F_address_to="$toolAddressTo" \
@@ -432,7 +432,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	[ -n "$toolCollectSession" ] && [ -f "$harnessScratch/send.delivered" ] || return 0
 	rm -f "$harnessScratch/send.delivered"
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include" --intern-op-review-handback "$harnessAgent" --session-id "$toolCollectSession" \
-		--message "$( printf '%s' "$toolOutcome" | LC_ALL=C tr '\n' ' ' | cut -c1-200 )" > /dev/null 2>&1 || :
+		--message "$( printf '%s' "$toolOutcome" | LC_ALL=C tr '\n' ' ' | cut -c1-200 )" > /dev/null 
 	## After the review: where the routine of this run hands over, the next one starts (AgentsHarnessHandbackNext). It never changes the handback.
 	AgentsHarnessHandbackNext "$toolOutcome"
 }
@@ -448,7 +448,7 @@ AgentsHarnessToolSubagentHandback(){
 ## Run after the review of the handback, and silent: it never changes the handback and never fails the call.
 AgentsHarnessHandbackNext(){ ## the outcome field
 	[ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || printf '%s\n' "$1" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include" --intern-op-review-next "$harnessAgent" \
-		--session-id "$MDAT_SPAWN_SESSION_ID" --from-stdin > /dev/null 2>&1 || :
+		--session-id "$MDAT_SPAWN_SESSION_ID" --from-stdin > /dev/null 
 	return 0
 }
 

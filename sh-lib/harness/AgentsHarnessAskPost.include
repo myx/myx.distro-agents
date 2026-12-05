@@ -179,7 +179,7 @@ AgentsHarnessAskCheck(){ ## -- reads the caller's tool* fields
 			## A person is shown the target by its location root, `<place>:<relative path>`, where
 			## it lies in a registered place, and then never its absolute path beside it; as given
 			## where it lies in none. The record keeps the exact target, which the grant is written from.
-			[ -z "$askRefusedTarget" ] || askRefusedTarget="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-place "$harnessAgent" "$askRefusedTarget" 2>/dev/null \
+			[ -z "$askRefusedTarget" ] || askRefusedTarget="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-place "$harnessAgent" "$askRefusedTarget" \
 				|| printf '%s\n' "$askRefusedTarget" )"
 			## The folder of the refused file, which a request for one call offers as one more
 			## answer: as the post shows it, and nothing where it cannot be right
@@ -188,7 +188,7 @@ AgentsHarnessAskCheck(){ ## -- reads the caller's tool* fields
 			## operation names one: a project of a source tree that is wider than the folder.
 			askRefusedFolder="" ; askRefusedProject="" ; askRefusedContact=""
 			[ -n "${toolEntries:-}" ] || askRefusedFolder="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-folder "$harnessAgent" \
-				--session-id "$askSession" --refusal-id "$toolRefusalId" 2> /dev/null )" || askRefusedFolder=""
+				--session-id "$askSession" --refusal-id "$toolRefusalId" )" || askRefusedFolder=""
 			askRefusedProject="$( LC_ALL=C sed -n 's/^PROJECT-SHOWN: //p' <<< "$askRefusedFolder" | head -1 )"
 			askRefusedFolder="$( LC_ALL=C sed -n 's/^SHOWN: //p' <<< "$askRefusedFolder" | head -1 )"
 			## A call refused for a contact (`contact:<id>`, the contacts subsystem, F7.10) is answered by the contact's own answers: the session

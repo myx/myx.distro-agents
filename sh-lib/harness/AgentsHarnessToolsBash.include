@@ -11,9 +11,7 @@ type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 type AgentsToolsGitWriteStop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include"
 
 ## A detached process's handle must be unique for the whole SESSION, not for one harness
-## process: the counter this used to be kept in a shell variable reset in every served call, so
-## two detaches in one session both came back as process-1 and the second one's files overwrote
-## the first one's -- its output was gone, silently. The handle is claimed by an exclusive
+## process. The handle is claimed by an exclusive
 ## create in the session's own processes folder, which no later start can take whatever process
 ## it runs in, and a handle once claimed is never reused: a Wait on an old handle still reads the
 ## process it named. Readable in a transcript, and not a pid the system may hand to something else.

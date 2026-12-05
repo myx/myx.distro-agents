@@ -74,7 +74,7 @@ AgentsToolsEpicDecisionsOne(){ ## epic name
 	## The program below is agentsDecisionsOwnAwk, a variable of the Decisions include: the load is guarded on that variable, the one thing this body takes from it.
 	[ -n "${agentsDecisionsOwnAwk:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" || return 1
 		## The vault reader's text, then the section the Decisions reader finds (agentsDecisionsOwnAwk), down to the next heading or rule.
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-vault-item-read "$epicName" 2> /dev/null < /dev/null | LC_ALL=C awk -v epicName="$epicName" -v capBytes="$epicCap" \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-vault-item-read "$epicName" < /dev/null | LC_ALL=C awk -v epicName="$epicName" -v capBytes="$epicCap" \
 			-v ownMarker="<!-- decisions-of: $epicName -->" "$agentsDecisionsOwnAwk"'
 			function entryNewer( leftIdx, rightIdx ) {
 				return ( entryStamp[leftIdx] > entryStamp[rightIdx] ) || ( entryStamp[leftIdx] == entryStamp[rightIdx] && leftIdx > rightIdx ) ;
@@ -140,7 +140,7 @@ AgentsToolsEpicStepsSection(){ ## member
 	[ -n "$stepNames" ] || return 0
 	printf '\n## Open steps of the active epics\n'
 		while IFS= read -r stepName ; do
-		stepText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-vault-item-read "$stepName" 2> /dev/null < /dev/null )" || stepText=""
+		stepText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-vault-item-read "$stepName" < /dev/null )" || stepText=""
 		if [ -z "$stepText" ] ; then
 			printf '\n### %s\n\n(the vault holds no epic of this name that could be read)\n' "$stepName"
 			continue

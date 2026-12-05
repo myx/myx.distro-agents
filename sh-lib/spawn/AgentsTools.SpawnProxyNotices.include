@@ -79,7 +79,7 @@ AgentsToolsSpawnProxySessionNotice(){ ## thread or conversation, the member it i
 		## a member's own send to it is (AgentsHarnessToolSendMessage).
 		noticeInbox="inquiry-$( date -u +%Y%m%dT%H%MZ )-note-$( printf '%s' "$noticeText" | cksum | LC_ALL=C cut -d' ' -f1 ).md"
 		if { printf -- '---\ntype: inquiry\nfrom: %s\ndate: %s\nowner: %s\n---\n\n%s\n' "$noticeMember" "$( date +'%Y-%m-%d %H:%M %z' )" "$noticeThread" "$noticeText" ; } \
-			| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert "$noticeThread" "$noticeInbox" --context --intern-op-agent-spawn-proxy > /dev/null 2>&1 ; then
+			| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert "$noticeThread" "$noticeInbox" --context --intern-op-agent-spawn-proxy > /dev/null ; then
 			agentsSpawnProxyNoticePosted="yes"
 		else
 			echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: the $noticeName line was not left in the inbox of $noticeThread, which has no Slack DM, so it was not told that the run ${noticeRun:0:8} of $noticeMember ended" >&2

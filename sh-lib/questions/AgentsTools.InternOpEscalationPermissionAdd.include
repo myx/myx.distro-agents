@@ -157,7 +157,7 @@
 			return 0
 		fi
 		## Read first: an answer that stands there already is applied to the prompt as it was asked.
-		case "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$addMember" "$addId" 2> /dev/null )" in
+		case "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$addMember" "$addId" )" in
 			"ESCALATION: $addId open"$'\n'"WAITING-ON: "*) ;;
 			*)
 				AgentsToolsLocalLockGive "$addGate"
@@ -208,7 +208,7 @@
 			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 			printf '%s\n' "$addWas" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${addEditArgs[@]+"${addEditArgs[@]}"} > /dev/null 2>&1 \
 				|| echo "⚠️ WARNING: $MDSC_CMD: the post of $addId could not be put back as it was asked, so it shows a call its record does not hold: $addEntry" >&2
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$addMember" "$addId" > /dev/null 2>&1 || :
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$addMember" "$addId" > /dev/null
 			AgentsToolsLocalLockGive "$addGate"
 			printf 'NOT-ADDED: the open prompt %s takes no further call: %s\n' "$addId" "$addWhy"
 			return 0

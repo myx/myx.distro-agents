@@ -41,7 +41,7 @@
 				--question-key "$( AgentsToolsEscalationField "$forwardFile" question-key )" \
 				--address-to "$( AgentsToolsEscalationField "$forwardFile" address-to )" \
 				--refusal-id "$( AgentsToolsEscalationField "$forwardFile" refusal-id )" \
-				--item "$( AgentsToolsEscalationField "$forwardFile" item )" 2>/dev/null \
+				--item "$( AgentsToolsEscalationField "$forwardFile" item )" \
 			| LC_ALL=C grep -m1 -E '^EARLIER-(RECORD|DECISION) ' )" || forwardEarlier=""
 		if [ -n "$forwardEarlier" ] ; then
 			printf 'ESCALATION: %s answered-earlier\n' "$forwardId"
