@@ -63,7 +63,7 @@ type AgentsToolsPermissionResolvePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/my
 		hookGrant="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-grant-read "$hookMember" --session-id "$hookSession" --tool "$hookTool" --target "$hookTarget" )"
 		hookOpen="$( printf '%s\n' "$hookGrant" | LC_ALL=C awk '$1 == "OPEN-ASK:" { printf "%s%s (a %s, waiting on %s)", sep, $2, $3, $4 ; sep = ", " ; }' )"
 		[ -z "$hookOpen" ] || hookOpen=" An ask that would allow this call is already open: $hookOpen. Do not ask again: wait for its answer with Wait sources=ask:<its id>, then retry the call."
-		hookGrant="$( printf '%s\n' "$hookGrant" | LC_ALL=C sed -n 's/^GRANT: //p' | head -1 )"
+		hookGrant="$( printf '%s\n' "$hookGrant" | LC_ALL=C sed -n '/^GRANT: /{ s/^GRANT: //p; q; }'  )"
 		case "$hookGrant" in
 			'session '*|'task '*|'planned '*|'standing '*)
 				AgentsToolsPermissionHookDecision allow
@@ -78,10 +78,10 @@ type AgentsToolsPermissionResolvePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/my
 		esac
 		hookId="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$hookMember" --session-id "$hookSession" --tool "$hookTool" \
 			--target "$hookTarget" --reason "a native $hookTool call this unattended session holds no grant for" \
-			| LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' | head -1 )"
+			| LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/{ s/^\(refusal-[0-9a-f-]*\)$/\1/p; q; }'  )"
 		if [ -z "$hookId" ] ; then
 			AgentsToolsPermissionHookDecision deny "Refused. REFUSAL-ID: none -- recording the refusal failed, so it cannot be escalated by id."
 			return 0
 		fi
-		AgentsToolsPermissionHookDecision deny "Refused. REFUSAL-ID: $hookId.$hookOpen $( AgentsToolsPermissionRefusalHint "$hookId" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )"
+		AgentsToolsPermissionHookDecision deny "Refused. REFUSAL-ID: $hookId.$hookOpen $( AgentsToolsPermissionRefusalHint "$hookId" | LC_ALL=C awk 'NF { if (n++) printf " " ; printf "%s", $0 }' )"
 		return 0

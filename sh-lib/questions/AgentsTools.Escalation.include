@@ -172,7 +172,7 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 	type AgentsToolsPermissionPartyName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 	case "$cfKind" in
 		permission)
-			cfAsked="$( AgentsToolsEscalationAsked "$cfFile" | head -1 )"
+			cfAsked="$( AgentsToolsEscalationAsked "$cfFile" | sed -n '1p' )"
 			cfTool="${cfAsked%%$'\t'*}" ; cfTarget="${cfAsked#*$'\t'}"
 			## A call refused for a contact (F7.10) is granted to the contact, not to the member that asked.
 			type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -182,7 +182,7 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 				## The folder answer, and the project answer: what was granted is the folder, or the
 				## project, its set keeps, for the session.
 				allow-folder|allow-project)
-					cfTarget="$( LC_ALL=C sed -n 's/^entry: [^:]*://p' "${cfFile%.md}.set" 2> /dev/null | head -1 )"
+					cfTarget="$( LC_ALL=C sed -n '/^entry: [^:]*:/{ s/^entry: [^:]*://p; q; }' "${cfFile%.md}.set" 2> /dev/null  )"
 					cfScope="session"
 				;;
 				allow-*) cfScope="${cfVerdict#allow-}" ;;
@@ -248,9 +248,9 @@ AgentsToolsEscalationForwardPost(){ ## record file, request id, forwarded by, wh
 		echo "$MDSC_CMD: ⛔ ERROR: the forward could not be posted, so $fpId is still answered only where it was asked: $( LC_ALL=C grep -m1 '⛔' <<< "$fpOut" )" >&2
 		return 1
 	}
-	fpChannel="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' <<< "$fpOut" | head -1 )"
-	fpTs="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' <<< "$fpOut" | head -1 )"
-	fpAddressees="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_ADDRESSEES=//p' <<< "$fpOut" | head -1 )"
+	fpChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$fpOut"  )"
+	fpTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$fpOut"  )"
+	fpAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$fpOut"  )"
 	if [ -z "$fpChannel" ] || [ -z "$fpTs" ] || [ -z "$fpAddressees" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: the forward was posted but its thread or addressee could not be named, so its answer could not be recognised" >&2
 		return 1
@@ -573,7 +573,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			while IFS= read -r applyAsked ; do
 				[ -n "$applyAsked" ] || continue
 				case "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-holds "$applyHolder" "${applyAsked%%$'\t'*}" "${applyAsked#*$'\t'}" \
-					${applySession:+--session-id "$applySession"} | head -1 )" in
+					${applySession:+--session-id "$applySession"} | sed -n '1p' )" in
 					'HOLDS '*) continue ;;
 				esac
 				AgentsToolsEscalationReroute "$applyFile" "$applyId" "$applyHolder" "$applyAsked" "$applyVerdict" "$applyFromForward" || return 1
@@ -637,7 +637,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 				$( [ -z "${agentsEscalationCapacity:-}" ] || printf -- '--holds-as %s' "$agentsEscalationCapacity" ) \
 				$( [ "$applyVerdict" != "allow-task" ] || printf -- '--task %s' "$( AgentsToolsEscalationField "$applyFile" item )" ) 2>&1 )" 
 			applyWhy="$applyGrant"
-			applyGrant="$( printf '%s\n' "$applyGrant" | LC_ALL=C sed -n 's/^\(GRANT: .*\)$/\1/p' | head -1 )"
+			applyGrant="$( printf '%s\n' "$applyGrant" | LC_ALL=C sed -n '/^\(GRANT: .*\)$/{ s/^\(GRANT: .*\)$/\1/p; q; }'  )"
 		;;
 		## The folder answer: a Permission set of one entry, of the session, for the member whose
 		## call was refused, kept beside the record and applied by the code that applies every
@@ -659,14 +659,14 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			fi
 			[ ! -f "${applyFile%.md}.set" ] || applyGrant="$( AgentsToolsPermissionSetApply "$applyId" "$applyBy" 2>&1 )" || :
 			applyWhy="$applyGrant"
-			applyGrant="$( printf '%s\n' "$applyGrant" | LC_ALL=C sed -n 's/^\(GRANT: .*\)$/\1/p' | head -1 )"
+			applyGrant="$( printf '%s\n' "$applyGrant" | LC_ALL=C sed -n '/^\(GRANT: .*\)$/{ s/^\(GRANT: .*\)$/\1/p; q; }'  )"
 		;;
 		## An approved permission set becomes the participants' grants and the item's record.
 		permission-set:allow-set)
 			type AgentsToolsPermissionSetApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetApply.include"
 			applyGrant="$( AgentsToolsPermissionSetApply "$applyId" "$applyBy" 2>&1 )" || :
 			applyWhy="$applyGrant"
-			applyGrant="$( printf '%s\n' "$applyGrant" | LC_ALL=C sed -n 's/^\(GRANT: .*\)$/\1/p' | head -1 )"
+			applyGrant="$( printf '%s\n' "$applyGrant" | LC_ALL=C sed -n '/^\(GRANT: .*\)$/{ s/^\(GRANT: .*\)$/\1/p; q; }'  )"
 		;;
 	esac
 	case "$applyKind:$applyVerdict" in
@@ -793,7 +793,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			deny)
 				local applyDenied=""
 				applySession="$( AgentsToolsEscalationField "$applyFile" session-id )"
-				applyDenied="$( AgentsToolsEscalationAsked "$applyFile" | head -1 )"
+				applyDenied="$( AgentsToolsEscalationAsked "$applyFile" | sed -n '1p' )"
 				type AgentsToolsPermissionAnswerPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 				type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 				applyDir=""
@@ -915,7 +915,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	threadWork="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$threadMember" "$threadChannel:$threadRoot" --thread ${threadAsBot:+--identity-bot} 2> "${threadErrFile:-/dev/null}" )" || threadRc=$?
 	if [ "$threadRc" != "0" ] ; then
 		## Slack's own error where the call names one, else the read's first error line as it stands.
-		[ -z "$threadErrFile" ] || threadErr="$( LC_ALL=C sed -n 's/^.*"error":"\([^"]*\)".*$/\1/p' "$threadErrFile" 2> /dev/null | head -1 )"
+		[ -z "$threadErrFile" ] || threadErr="$( LC_ALL=C sed -n '/^.*"error":"\([^"]*\)".*$/{ s/^.*"error":"\([^"]*\)".*$/\1/p; q; }' "$threadErrFile" 2> /dev/null  )"
 		[ -n "$threadErr" ] || [ -z "$threadErrFile" ] || threadErr="$( LC_ALL=C grep -m1 -F '⛔' "$threadErrFile" 2> /dev/null | LC_ALL=C sed 's/^.*⛔ ERROR: //' )"
 		[ -z "$threadErrFile" ] || rm -f "$threadErrFile"
 		printf 'UNREADABLE\t\tthe thread %s could not be read as %s: %s\n' "$threadChannel:$threadRoot" "$threadAs" "${threadErr:-the read failed and named no error}"

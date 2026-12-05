@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 
 ##
 ## AgentsTools.ManagerFeature.include -- the --manager-feature-* operations: the optional features of mdci-packages-myx

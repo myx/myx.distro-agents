@@ -27,12 +27,6 @@
 ## Sourced, never run: functions only. Which events a reader is handed is AgentsCommsTransferEvents.awk's.
 ##
 
-## Where the kept list and every reader's pointer live. rc 1 for no workspace.
-AgentsCommsTransferDir(){
-	[ -n "${MMDAPP:-}" ] || return 1
-	printf '%s\n' "$MMDAPP/.local/cache/comms/.transfer"
-}
-
 ## THE KEPT LIST, REBUILT ONLY WHEN THE STORE'S SHAPE MAY HAVE MOVED: no list at all, the store folder newer than it, or the list
 ## over an hour old. A rebuild reads every source's `.state.txt` in the shell, with no process a source.
 AgentsCommsTransferSources(){ ## the list path, the store folder
@@ -110,7 +104,7 @@ AgentsCommsTransferSlack(){ ## member
 	case "$passMember" in ''|-*|*[!A-Za-z0-9._-]*) echo "⛔ ERROR: the transfer takes one member name, got: $passMember" >&2 ; set +e ; return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: the transfer needs a workspace" >&2 ; set +e ; return 1 ; }
 	passStore="$MMDAPP/.local/cache/comms/slack"
-	passDir="$( AgentsCommsTransferDir )" || { set +e ; return 1 ; }
+	passDir="$MMDAPP/.local/cache/comms/.transfer"
 	mkdir -p "$passDir" 2> /dev/null || { set +e ; return 1 ; }
 	passList="$passDir/sources.txt"
 	AgentsCommsTransferSources "$passList" "$passStore" || { echo "⛔ ERROR: the transfer could not keep the list of sources in $passDir" >&2 ; set +e ; return 1 ; }

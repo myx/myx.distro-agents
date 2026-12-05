@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 
 ##
 ## AgentsTools.ContactsCollect.include -- a person or an organisation collected: created, or merged into its record.

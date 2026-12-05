@@ -3,9 +3,8 @@
 
 ## AgentsTools.InternOpMemberWorkSessionInputScan.include -- the operation `--intern-op-member-work-session-input-scan`, sourced by AgentsTools.Member.include with the operation's arguments.
 type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
-		shift
-		local memberName="$1"
-		shift || true
+		local memberName="$2"
+		shift 2 || :
 		if [ -z "$memberName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-member-work-session-input-scan: syntax is <member>" >&2
 			set +e ; return 1

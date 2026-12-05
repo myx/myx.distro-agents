@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 
 ##
 ## AgentsTools.SuperviseRead.include -- the supervisor reads one run by its id (epic S13.4): its log tail, its transcript, its
@@ -21,10 +20,10 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 ##
 
 ## --supervise-read <run-id> [--tail <lines>] [--thread-lines <lines>] [--no-thread] [--no-checklist] [--log]
-type AgentsToolsSuperviseInWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseWorkspace.include"
 AgentsToolsSuperviseRead(){ ## <run-id> [--tail <n>] [--thread-lines <n>] [--no-thread] [--no-checklist] [--log] [--workspace <path>]
 	type AgentsToolsSpawnRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	## `--workspace <path>`: the run is of that workspace, and this runs again there without it (AgentsTools.SuperviseWorkspace.include).
+	type AgentsToolsSuperviseInWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseWorkspace.include"
 	! AgentsToolsSuperviseWorkspaceGiven "$@" || { AgentsToolsSuperviseInWorkspace AgentsToolsSuperviseRead "$@" ; return $? ; }
 	local readRun="" readTail=40 readThreadLines=30 readThread=yes readChecklist=yes readLog=no
 	local readTab=$'\t' readRecord readMember readSession readStatus readSandbox readLine readAny readThreadValue readMemberId
@@ -74,10 +73,12 @@ AgentsToolsSuperviseRead(){ ## <run-id> [--tail <n>] [--thread-lines <n>] [--no-
 	## The thread: the session's own, read from the chat file by the one reader of it, and cut to its last messages.
 	if [ "$readThread" = yes ] ; then
 		readThreadValue="$( AgentsToolsFrontmatterKey "$readRecord" session-thread )"
+		type AgentsSpawnedThreadOfRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		case "$readThreadValue" in ''|-) readThreadValue="$( AgentsSpawnedThreadOfRecord "$readRecord" )" ;; esac
 		printf 'thread\t%s\n' "${readThreadValue:--}"
 		if [ -n "$readThreadValue" ] ; then
 			type AgentsToolsSessionChatThreadMessages > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+			type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 			readMemberId="$( AgentsSlackIdentityId "${readMember:--}" 2> /dev/null )" || readMemberId=""
 			AgentsToolsSessionChatThreadMessages "${readSession:-$readRun}" "$readThreadValue" "${readMember:--}" "$readMemberId" "$readThreadLines" \
 				| while IFS= read -r readLine ; do printf 'message\t%s\n' "$readLine" ; done

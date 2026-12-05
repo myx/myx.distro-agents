@@ -87,7 +87,7 @@ AgentsHarnessPrefetchStamp(){ ## files... -- one line a file: its checksum, size
 AgentsHarnessPrefetchLoad(){ ## entry file, stamp text, body file -- rc 0, the text in the body file, where the entry carries this stamp
 	local loadCount
 	[ -f "$1" ] || return 1
-	loadCount="$( printf '%s\n' "$2" | wc -l | tr -d ' ' )"
+	loadCount="$( printf '%s\n' "$2" | LC_ALL=C awk 'END { print NR ; }' )"
 	[ "$( head -n "$(( loadCount + 2 ))" "$1" 2> /dev/null )" = "stamp $loadCount"$'\n'"$2"$'\n'"--" ] || return 1
 	tail -n "+$(( loadCount + 3 ))" "$1" > "$3" 2> /dev/null
 }
@@ -96,7 +96,7 @@ AgentsHarnessPrefetchStore(){ ## entry file, stamp text, body file -- written be
 	local storeTemp storeCount
 	mkdir -p "${1%/*}" 2> /dev/null || return 0
 	storeTemp="$( mktemp "$1.XXXXXX" 2> /dev/null )" || return 0
-	storeCount="$( printf '%s\n' "$2" | wc -l | tr -d ' ' )"
+	storeCount="$( printf '%s\n' "$2" | LC_ALL=C awk 'END { print NR ; }' )"
 	{ printf 'stamp %s\n%s\n--\n' "$storeCount" "$2" ; cat "$3" ; } > "$storeTemp" 2> /dev/null && mv -f "$storeTemp" "$1" 2> /dev/null || rm -f "$storeTemp"
 	return 0
 }
@@ -426,7 +426,7 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 		## on without it; why is kept in the scratch, skill.index.err.
 		local skillReader="${harnessAgent:-${MDAT_SPAWN_AGENT:-}}" skillIndex=""
 		if [ -n "$skillReader" ] && [ "$skillReader" = "$skillMember" ] && [ -f "$skillDir/$skillMember.basic.md" ] ; then
-			skillIndex="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpToolIndex.include" --intern-op-tool-index --ensure 2> "$harnessScratch/skill.index.err" | head -1 )" || skillIndex=""
+			skillIndex="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpToolIndex.include" --intern-op-tool-index --ensure 2> "$harnessScratch/skill.index.err" | sed -n '1p' )" || skillIndex=""
 			if [ -n "$skillIndex" ] && LC_ALL=C grep -q -x -F -- "# $skillMember" "$skillIndex" 2> /dev/null ; then
 				type AgentsToolsMergeMdFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternMergeMdFiles.include"
 				printf '\n' >> "$harnessScratch/skill.out"

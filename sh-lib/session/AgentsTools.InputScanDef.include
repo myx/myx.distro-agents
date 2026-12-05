@@ -32,7 +32,7 @@ AgentsToolsInputScanDefWords(){ ## definition line, team member, session id, spa
 	read -r -a defWords <<< "$1"
 	defScan="${defWords[0]:-}"
 	if [ -z "$defScan" ] || ! AgentsToolsInputScanNames | LC_ALL=C grep -q -x -- "$defScan" ; then
-		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: input-scan-def: '$1' does not start with a scan of the tooling ($( AgentsToolsInputScanNames | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )) -- the form is <scan> [--option value ...], or none alone" >&2
+		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: input-scan-def: '$1' does not start with a scan of the tooling ($( AgentsToolsInputScanNames | LC_ALL=C awk 'NF { if (n++) printf " " ; printf "%s", $0 }' )) -- the form is <scan> [--option value ...], or none alone" >&2
 		return 1
 	fi
 	printf '%s\n' "--intern-op-$defScan-input-scan" "$2"
@@ -310,7 +310,7 @@ AgentsToolsInputScanDefSeed(){ ## definition line, scan, team member, session id
 		rm -f "$seedFile.err"
 	fi
 	## A scan called in a team session prints the reference to its kept report, and the report is that file (AgentsWaitProbeScan reads it so).
-	seedKept="$( LC_ALL=C sed -n 's/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p' "$seedFile" | head -1 )"
+	seedKept="$( LC_ALL=C sed -n '/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/{ s/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p; q; }' "$seedFile"  )"
 	[ -z "$seedKept" ] || [ ! -f "$seedKept" ] || seedFile="$seedKept"
 	## The same sum a wait keeps of a report (AgentsToolsInputScanReportSum), so the first --idle-wait compares content.
 	seedSum="$( AgentsToolsInputScanReportSum "$seedFile" "${MDAT_SPAWN_SESSION_ID:-$4}" )"

@@ -42,8 +42,6 @@
 ## made at once: it is one start for one act.
 ##
 
-type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-
 ## For how long the check now leaves a session alone after the last line of the log of its
 ## thread, in seconds; and for how long the console asks whether a thread it started took
 ## the lock of its session.

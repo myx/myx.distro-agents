@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
-type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
-type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 
 ##
 ## AgentsTools.MemberWaitReplies.include -- the probe of the replies to the run's own posts.
 ## Sourced by --wait-for-input for a source of its kind, and by a caller that needs one probe of it.
 ## Its helpers shared with the other probes are in AgentsTools.MemberWaitCore.include.
 ##
-type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
+type AgentsWaitClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 
 ## THE REPLIES TO THE RUN'S OWN POSTS: the floor of a plain Wait, `replies:<session id>`. A run that
@@ -133,6 +131,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		;;
 	esac
 	## A question the ask tools opened, and its thread, are answered through its pending record (an ask: source), read from the kept keys of the open records.
+	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 	AgentsToolsPendingKeys has "question-ts: $lookTs" "thread-ts: $lookThread" && return 1
 	case " $agentsWaitCovered " in *" $lookChannel "*) lookChannelCovered=1 ;; esac
 	lookNewThreadFloor="$lookThreadFloor" ; lookNewChanFloor="$lookChanFloor" ; lookNewSibs="$lookSibs" ; lookNewReact="$lookReact"
@@ -263,6 +262,7 @@ AgentsWaitProbeReplies(){
 	local probeLines=()
 	AgentsWaitClear "$probeOut" || return 2
 	AgentsWaitClear "$probeOut.advance" || return 2
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$probeSession" "<session-id>" replies > /dev/null 2>&1 || return 2
 	AgentsOwnPostsHas "$probeSession" || return 0
 	## The round's own moment where there is one: no date process per tick.

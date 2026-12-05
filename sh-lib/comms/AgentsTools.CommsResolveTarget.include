@@ -15,7 +15,6 @@
 ##
 
 type AgentsToolsCommsChannelSlackKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
-type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 ## The one Slack-layer call the two functions make: the refusal line for an address on the side it
 ## does not work on (AgentsToolsSlackOneWayLine, in the Slack concern). This is comms calling slack
 ## (layer 4 to layer 3), the one such call in this file.
@@ -106,6 +105,7 @@ DistroAgentsToolsResolveTarget(){ ## address, acting member (optional)
 	AgentsToolsCommsSessionAddress "$1" && { DistroAgentsToolsResolveTargetFresh "$@" ; return $? ; }
 	## A kept answer is our own side's: the team's own names resolve there and name nothing on the other, so a
 	## --client- call reads no kept answer and keeps none (AgentsToolsSlackOneWayLine, below: the refusal is this side's).
+	type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 	AgentsToolsCommsClientSide "${2:-}" && { DistroAgentsToolsResolveTargetFresh "$@" ; return $? ; }
 	[ -n "${MMDAPP:-}" ] || { DistroAgentsToolsResolveTargetFresh "$@" ; return $? ; }
 	rvFile="$MMDAPP/.local/cache/comms/slack/.resolve-${2:-none}.txt"
@@ -175,6 +175,7 @@ DistroAgentsToolsResolveTargetFresh(){ ## address, acting member (optional)
 			*) AgentsToolsSlackOneWayLine "$1" "$2" ; return 3 ;;
 		esac
 	fi
+	type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 	if [ -n "$clientMark" ] || AgentsToolsCommsClientSide "${2:-}" ; then
 		case "${target%%:*}" in
 			event-track|event-alert|magic-team|human-owner|session-current|session-parent) AgentsToolsSlackOneWayLine "$1" "${2:-}" ; return 3 ;;

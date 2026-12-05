@@ -116,7 +116,7 @@ AgentsSessionWaitSourcesLineInto(){ ## variable, session
 	local waitLine=""
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	waitLine="$( LC_ALL=C sed -n 's/^sources: //p' "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$2/wait/state" 2> /dev/null | head -1 )" || waitLine=""
+	waitLine="$( LC_ALL=C sed -n '/^sources: /{ s/^sources: //p; q; }' "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$2/wait/state" 2> /dev/null  )" || waitLine=""
 	printf -v "$1" '%s' "$waitLine"
 }
 

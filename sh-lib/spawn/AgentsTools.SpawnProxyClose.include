@@ -5,7 +5,6 @@
 ## AgentsTools.SpawnProxyClose.include -- closing a run: its dispatch, its sandbox, its asks, its park, its children, its dismissal. Split out of AgentsTools.SpawnSandbox.include by concern, its functions unchanged. Sourced, never
 ## run; it relies on what AgentsTools.SpawnSandbox.include sources for it.
 ##
-type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 
 AgentsToolsSpawnProxyCloseDispatch(){
 	local itemName="$1" briefBody="$2" childExit="$3" childOutputFile="$4" outcome="$5"
@@ -124,6 +123,7 @@ AgentsToolsRunDismiss(){ ## spawn id, who dismissed it
 	if [ ! -f "$disFile" ] ; then
 		mkdir -p "${disFile%/*}" 2> /dev/null || return 1
 		disTemp="$( mktemp "$disFile.tmp.XXXXXX" 2> /dev/null )" || return 1
+		type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 		AgentsToolsTempClaim "$disTemp"
 		{ printf '%s\n' "$disBy" > "$disTemp" 2> /dev/null && chmod 644 "$disTemp" && mv -f "$disTemp" "$disFile" ; } 2> /dev/null \
 			|| { rm -f "$disTemp" ; return 1 ; }
@@ -198,7 +198,7 @@ AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
 	if childOthers="$( AgentsToolsSessionDismissHeld "$recordPath" )" ; then
 		AgentsToolsSessionDismissHold "$itemSpawn" "$sendBy (the accept of ${itemPath##*/})"
 		printf 'ACCEPT-DISMISS: held: runs that need spawn %s still run (%s): its DISMISSED is given at its first Wait once they have ended\n' \
-			"$itemSpawn" "$( printf '%s' "$childOthers" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )"
+			"$itemSpawn" "${childOthers//$'\n'/ }"
 		return 0
 	fi
 	if sendOut="$( AgentsToolsRunDismiss "$itemSpawn" "$sendBy (the accept of ${itemPath##*/})" )" ; then
@@ -319,6 +319,7 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 	## started (--spawn-session) close in subshells of that one shell, which have its
 	## $$, so two closing at once met on one name, and one read no changes and stayed started.
 	sandboxOps="$( mktemp "$MMDAPP/.local/temp/mdat-session-header-ops.XXXXXX" )" || return 1
+	type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 	AgentsToolsTempClaim "$sandboxOps"
 	{
 		## `status` carries the outcome, and `outcome` itself is deliberately absent:

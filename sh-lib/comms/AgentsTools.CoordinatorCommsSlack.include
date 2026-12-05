@@ -17,7 +17,6 @@
 ## The dispatcher that once shared this file lives in
 ## AgentsTools.CoordinatorComms.include, whose two Slack arms load this library.
 ##
-type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 ## Pages a Slack LIST endpoint to exhaustion under ONE identity, printing each
 ## page body on its own line -- the multi-page input shape
 ## `AgentsHarnessJsonField.awk -v mode=records -v dialect=slack` reads. Called for conversations.list and for
@@ -534,7 +533,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 		local rosterCount=""
 		rosterCount="$( printf '%s\n' "$rosterEmitted" | LC_ALL=C sed -n 's/^COUNT=//p' )"
 		echo "IDENTITY|identity=$rosterIdentity|auth=$rosterAuthId|handle=$rosterAuthName|status=ok|conversations=${rosterCount:-0}"
-		printf '%s\n' "$rosterEmitted" | LC_ALL=C grep -E '^(CONV|USER)\|' || true
+		printf '%s\n' "$rosterEmitted" | LC_ALL=C grep -E '^(CONV|USER)\|' || :
 		rosterOkCount=$(( rosterOkCount + 1 ))
 	done
 

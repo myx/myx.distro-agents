@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
-type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 
 ##
 ## AgentsTools.ThisSession.include -- ThisSession's session-channel operations (F7.2 of the refactorings epic): what a running
@@ -162,6 +160,7 @@ AgentsToolsThisSessionThread(){ ## the operation's arguments
 	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	threadFile="$( AgentsToolsSessionChatDir "$thisSessionKey" )"
 	[ -s "$threadFile/$agentsSessionChatName.index" ] && [ -f "$threadFile/$agentsSessionChatName" ] || return 0
+	type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 	[ "$threadOwn" != "yes" ] || threadMemberId="$( AgentsSlackIdentityId "$thisSessionMember" )"
 	AgentsToolsSessionChatReadPath "$thisSessionKey" || return 0
 	LC_ALL=C awk -v thread="$thisSessionThread" -v own="$threadOwn" -v member="$thisSessionMember" -v memberId="$threadMemberId" \
@@ -359,7 +358,7 @@ AgentsToolsThisSessionCheckpoint(){ ## push|rewind|exit, then the operation's ar
 	checkpointStore="$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID"
 	mkdir -p "$checkpointStore" 2> /dev/null || { echo "$MDSC_CMD: ⛔ ERROR: $checkpointWord: $checkpointStore could not be made. Nothing was done." >&2 ; return 1 ; }
 	if [ "$checkpointOp" = rewind ] ; then
-		checkpointHeld="$( LC_ALL=C awk -F '\t' 'NF { print $1 ; }' "$checkpointStore/snapshots" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
+		checkpointHeld="$( LC_ALL=C awk -F '\t' 'NF { printf "%s ", $1 ; }' "$checkpointStore/snapshots" 2> /dev/null )"
 		if [ -z "$checkpointHeld" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: $checkpointWord: this run holds no snapshot to return to. Nothing was done." >&2
 			return 1
@@ -477,8 +476,8 @@ AgentsToolsThisSessionSingleParticipant(){ ## routine file path
 	[ "$( AgentsToolsSpawnRoutineKindOwn "$1" )" = "standalone" ] || return 1
 	AgentsToolsSpawnRoutineKindPathInto singleKindPath "$1"
 	singleFm="$( AgentsToolsSpawnRoutineFrontmatter "$1" "$singleKindPath" )"
-	singleExecutors="$( printf '%s\n' "$singleFm" | LC_ALL=C sed -n 's/^executors: //p' | head -1 )"
-	singleInvitees="$( printf '%s\n' "$singleFm" | LC_ALL=C sed -n 's/^invitees: //p' | head -1 )"
+	singleExecutors="$( printf '%s\n' "$singleFm" | LC_ALL=C sed -n '/^executors: /{ s/^executors: //p; q; }'  )"
+	singleInvitees="$( printf '%s\n' "$singleFm" | LC_ALL=C sed -n '/^invitees: /{ s/^invitees: //p; q; }'  )"
 	case "$singleExecutors" in
 		''|*[[:space:],*]*) return 1 ;;
 	esac
@@ -551,7 +550,7 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	if [ -n "$idleBusy" ] ; then
 		idleBusyCount="$( LC_ALL=C awk 'END { print NR ; }' <<< "$idleBusy" )"
 		## The idle wait can return this run to a checkpoint with its open items (AgentsHarnessIdleOpenRewind) where it is a work duty holding `opening` or `armed` among its snapshots, on a single-participant routine.
-		[ -z "${MMDAPP:-}" ] || idleSnaps=" $( LC_ALL=C awk -F '\t' 'NF { print $1 ; }' "$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID/snapshots" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
+		[ -z "${MMDAPP:-}" ] || idleSnaps=" $( LC_ALL=C awk -F '\t' 'NF { printf "%s ", $1 ; }' "$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID/snapshots" 2> /dev/null )"
 		case "$idleSnaps" in
 			*" opening "*|*" armed "*)
 				type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
@@ -612,7 +611,7 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	fi
 	## The checkpoint it returns to, where it returns at all: `opening` where the run holds it, else `armed`.
 	if [ -z "$idleSignal" ] ; then
-		idleHeld=" $( LC_ALL=C awk -F '\t' 'NF { print $1 ; }' "$idleStore/snapshots" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
+		idleHeld=" $( LC_ALL=C awk -F '\t' 'NF { printf "%s ", $1 ; }' "$idleStore/snapshots" 2> /dev/null )"
 		case "$idleHeld" in
 			*" opening "*) idleTarget=opening ;;
 			*" armed "*) idleTarget=armed ;;

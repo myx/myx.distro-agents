@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-
 ## AgentsHarnessReports.include: handbacks, findings, notifications and artifacts. Sourced by AgentsUniversalHarness.sh, definitions only.
 
-type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 
 ## The body of one report tool: the block of its own name in the report template
 ## (sh-lib/templates/report.post.format.md), filled by the filler the ask posts use. The
@@ -103,6 +100,7 @@ AgentsHarnessFormalSend(){ ## tool name, target, as_bot, body text, optional nex
 ## Nothing, rc 1, for a session with no spawn record of its own.
 AgentsHarnessReportsTo(){
 	local reportsRecord=""
+	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto reportsRecord "${MDAT_SPAWN_SESSION_ID:-}" || return 1
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include" || return 1
 	AgentsToolsRunRoute "$reportsRecord" 2> /dev/null
@@ -152,6 +150,7 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 	## them. The coordinator's own run, the top of that ladder, still reports in its own thread.
 	if [ "$routeKind" = none ] && [ "${harnessAgent:-}" != magic-coordinator ] ; then
 		local routeLadderRecord="" routeLadder=""
+		type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		AgentsSessionRunRecordInto routeLadderRecord "${MDAT_SPAWN_SESSION_ID:-}" || :
 		[ -z "$routeLadderRecord" ] || routeLadder="$( AgentsToolsRunRoute "$routeLadderRecord" default 2> /dev/null )" || routeLadder=""
 		if [ -n "$routeLadder" ] && [ "$routeLadder" != none ] ; then
@@ -175,6 +174,7 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 				## Into the coordinator's duty-session thread, where it reads its runs' reports, never a direct conversation of the human-owner's.
 				local routeDuty="" routeThread=""
 				IFS= read -r routeDuty < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null || :
+				type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 				case "$routeDuty" in ''|*/*|.|..) ;; *) routeThread="$( AgentsSessionThread "$routeDuty" )" || routeThread="" ;; esac
 				case "$routeThread" in [CG][A-Z0-9]*:[0-9]*.[0-9]*) routeTo="$routeThread" ;; *) routeTo="magic-coordinator" ;; esac
 				## A duty thread in a direct conversation is his: the run's own channel thread takes the report, addressed to the coordinator.
@@ -243,6 +243,7 @@ AgentsHarnessRequestThreadTakes(){ ## the request address, <channel>:<ts>
 ## there): rc 0 it does. Asks the record alone, no reading of who is alive, so it is cheap to ask.
 AgentsHarnessReportsNone(){
 	local noneRecord=""
+	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto noneRecord "${MDAT_SPAWN_SESSION_ID:-}" || return 1
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include" || return 1
 	[ "$( AgentsToolsFrontmatterKey "$noneRecord" "$agentsRunRouteField" )" = none ]
@@ -327,6 +328,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	## A ROUTINE WHOSE FRONTMATTER SAYS `handback-recheck: yes` TURNS THE HANDBACK BACK until recheck_confirmed carries the sentinel its rejection named:
 	## the rejection repeats the task, names the routine's own references, and asks the maker's and the reviewer's question; the sentinel is known from the rejection alone.
 	local toolRecheckFile="" toolRecheckRoutine="" toolRecheckLine="" toolRecheckFence=0 toolRecheckWant="" toolRecheckSentinel="" toolRecheckRefs="" toolRecheckRef
+	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && AgentsSessionMarkerFileInto toolRecheckFile "$MDAT_SPAWN_SESSION_ID" handback.recheck ; then
 		type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 		if AgentsToolsSessionRoutineFileInto toolRecheckRoutine "$MDAT_SPAWN_SESSION_ID" ; then
@@ -440,6 +442,7 @@ AgentsHarnessToolSubagentHandback(){
 	## S19.2: a handback is held at its EXIT, so it reached its reader and the result waits for the pause to end.
 	local pauseRc=0
 	AgentsHarnessToolSubagentHandbackRun "$@" || pauseRc=$?
+	type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 	AgentsToolsSessionPauseWait
 	return "$pauseRc"
 }
@@ -607,14 +610,14 @@ AgentsHarnessArtifactPublish(){
 	[ -z "$pubSession" ] || pubArgs+=( --session-id "$pubSession" )
 	"$BASH" "$pubTools" --intern-artifact-publish "$harnessAgent" --title "$toolTitle" ${pubArgs[@]+"${pubArgs[@]}"} \
 		> "$harnessScratch/artifact.out" 2> "$harnessScratch/artifact.err" < /dev/null || pubRc=$?
-	toolUrl="$( LC_ALL=C sed -n 's/^ARTIFACT_URL=//p' "$harnessScratch/artifact.out" | head -1 )"
+	toolUrl="$( LC_ALL=C sed -n '/^ARTIFACT_URL=/{ s/^ARTIFACT_URL=//p; q; }' "$harnessScratch/artifact.out"  )"
 	if [ "$pubRc" != 0 ] ; then
 		printf 'ERROR: Artifact: the publish did not complete (rc=%s), so nothing was posted.%s What the tooling said:\n' "$pubRc" "${toolUrl:+ The document exists at $toolUrl: once it is complete, announce it with url, never publish it again.}"
 		LC_ALL=C grep -v '^# ' "$harnessScratch/artifact.err" 2>/dev/null | head -20
 		return 1
 	fi
-	toolTitle="$( LC_ALL=C sed -n 's/^ARTIFACT_TITLE=//p' "$harnessScratch/artifact.out" | head -1 )"
-	toolKind="$( LC_ALL=C sed -n 's/^ARTIFACT_KIND=//p' "$harnessScratch/artifact.out" | head -1 )"
+	toolTitle="$( LC_ALL=C sed -n '/^ARTIFACT_TITLE=/{ s/^ARTIFACT_TITLE=//p; q; }' "$harnessScratch/artifact.out"  )"
+	toolKind="$( LC_ALL=C sed -n '/^ARTIFACT_KIND=/{ s/^ARTIFACT_KIND=//p; q; }' "$harnessScratch/artifact.out"  )"
 	printf 'PUBLISHED: %s at %s -- if the post below failed, announce it with url, never publish it again.\n' "$toolTitle" "$toolUrl"
 	return 0
 }

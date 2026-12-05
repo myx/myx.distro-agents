@@ -89,6 +89,7 @@ case "$1" in
 		local schMe="" schSaid="" schTook=0
 		type AgentsToolsThreadLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include" || { set +e ; return 1 ; }
 		schMe="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || schMe=""
+		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 		schMe="$( printf '%s\n' "$schMe" | AgentsToolsRunProcessesBegan )" || schMe=""
 		[ -n "$schMe" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-schedule: this process cannot read when it began, so it cannot claim the schedule of ${MMDAPP%/} -- nothing was started" >&2 ; set +e ; return 1 ; }
 		schSaid="$( AgentsToolsThreadLockTake "$schDir/thread.lock" "$schMe" )" ; schTook=$?
@@ -109,6 +110,7 @@ case "$1" in
 		agentsOnDemandCodeFiles="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/*.awk $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/*.py $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/*.sh $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/*.sh ${MDAT_SCHEDULE_CODE_EXTRA:-}"
 		local schServeRc=0
 		agentsOnDemandLeft=""
+		type AgentsToolsOnDemandThreadServe > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.include"
 		AgentsToolsOnDemandThreadServe "$schDir" "$schIdle" AgentsToolsScheduleThreadPass AgentsToolsScheduleThreadPass no || schServeRc=$?
 		## A THREAD THAT ENDED BECAUSE ITS OWN CODE CHANGED RUNS AGAIN ON THE CURRENT CODE IN ITS OWN PROCESS: it takes its lock back and re-execs
 		## itself with the same arguments, so the lock and the process stay the one thread's. Where a start claimed the lock first, that start's

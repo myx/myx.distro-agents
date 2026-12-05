@@ -172,9 +172,8 @@ case "$1" in
 
 	## What an external member must hold for its own sweep to mean anything.
 	--client-sweep-config-check)
-		shift
-		local checkMember="$1"
-		shift || true
+		local checkMember="$2"
+		shift 2 || :
 		if [ -z "$checkMember" ] || [ $# -gt 0 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --client-sweep-config-check: syntax is <team-member>" >&2
 			set +e ; return 1

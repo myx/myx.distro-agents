@@ -6,7 +6,7 @@
 ## Sourced by --wait-for-input for a source of its kind, and by a caller that needs one probe of it.
 ## Its helpers shared with the other probes are in AgentsTools.MemberWaitCore.include.
 ##
-type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
+type AgentsWaitOwnFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 type AgentsWaitProbeSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 
 ## A question asked with AskQuestion, named by its pending reply id: the wait item the ask

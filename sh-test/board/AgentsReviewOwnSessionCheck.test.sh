@@ -105,10 +105,11 @@ rigChildRun(){ ## spawn id, reports-to value
 reports-to: $2
 "
 }
-## A review item: its name, its own run's spawn id, its own header lines, and the two reads
-## an accept needs on record.
+## A review item: its name, its run's spawn id, its own header lines, and the two reads an
+## accept needs. Their stamps are the afternoon of its cycle's start, so a case whose item is put
+## into review again by its own return is not refused for a read older than that new cycle.
 rigReview(){ ## item stem, its run's spawn id, extra header lines
-	printf -- '---\ntype: dispatch\nowner: keeper-rig\nstatus: dispatch-started\nspawn-id: %s\n%s---\n\n# rig review item\n\n## Decisions\n<!-- decisions-of: %s -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' \
+	printf -- '---\ntype: dispatch\nowner: keeper-rig\nstatus: dispatch-started\nspawn-id: %s\n%s---\n\n# rig review item\n\n## Decisions\n<!-- decisions-of: %s -->\n\n- 2026-01-01T13:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T13:00Z magic-coordinator review: code: magic-tester:rig-code\n' \
 		"$2" "${3:-}" "$1" | rigOwnerBoardPut review "$1.md"
 }
 ## One verdict call of the tooling, from a run of the member given. Extra environment as NAME=value words in rigEnv.

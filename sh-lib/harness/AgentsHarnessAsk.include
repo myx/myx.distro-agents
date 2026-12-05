@@ -3,7 +3,6 @@
 
 ## AgentsHarnessAsk.include: the ask tools, pending replies and escalations. Sourced by AgentsUniversalHarness.sh, definitions only.
 
-type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
 
 ## The parts of the ask tools, one file per concern (AgentsHarnessAsk*.include). Loaded unconditionally: the
 ## harness stubs some of their functions to load this file, so a type test would find the stub and load nothing.
@@ -100,6 +99,7 @@ AgentsHarnessAsk(){
 		## A closed record is retained, not deleted: it moves into pending/closed/
 		## (AgentsTools.InternOpPendingReply.include). Both are resolved here, so a closed one is
 		## told as closed rather than as a record this workspace never had -- and is not waited on.
+		type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 		## The questions store, where an authority ask (a contact's tier) is kept, is resolved too (AgentsToolsPendingRecordPathInto).
 		if AgentsHarnessBareName "$toolPendingId" ; then
 			AgentsToolsPendingRecordPathInto rewaitRecord "$toolPendingId" || :
@@ -372,9 +372,9 @@ AgentsHarnessAsk(){
 	if [ "$toolKind" = "permission" ] && [ -z "$toolEntries" ] && [ -n "$toolRefusalId" ] && [ -z "$askRoutine" ] && [ -n "$harnessAgent" ] && AgentsHarnessAskParty "$toolAddressTo" ; then
 		askRouteOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-route "$harnessAgent" \
 			--session-id "$askSession" --refusal-id "$toolRefusalId" --address-to "$toolAddressTo" )" || askRouteOut=""
-		askRoute="$( printf '%s\n' "$askRouteOut" | LC_ALL=C sed -n 's/^ROUTE: //p' | head -1 )"
+		askRoute="$( printf '%s\n' "$askRouteOut" | LC_ALL=C sed -n '/^ROUTE: /{ s/^ROUTE: //p; q; }'  )"
 		if [ -n "$askRoute" ] && [ "$askRoute" != "$toolAddressTo" ] && AgentsHarnessAskParty "$askRoute" ; then
-			askRouteNote="NOTE: addressed to $askRoute, not $toolAddressTo: $( printf '%s\n' "$askRouteOut" | LC_ALL=C sed -n 's/^ROUTE-REASON: //p' | head -1 )"
+			askRouteNote="NOTE: addressed to $askRoute, not $toolAddressTo: $( printf '%s\n' "$askRouteOut" | LC_ALL=C sed -n '/^ROUTE-REASON: /{ s/^ROUTE-REASON: //p; q; }'  )"
 			case "$askRoute" in
 				## The human-owner is asked by the team bot, in the bot's conversation with the owner (below).
 				human-owner) toolTo="human-owner" ;;
@@ -546,7 +546,7 @@ AgentsHarnessAsk(){
 			'ADDED: '*)
 				askJoined="${askJoinedOut%%$'\n'*}" ; askJoined="${askJoined#ADDED: }"
 				askWhere=""
-				askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: no new prompt was posted. This call is added to the open permission prompt of this session to the human-owner, pending reply $askJoined, which now asks for $( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n 's/^ENTRIES: //p' | head -1 ) calls in one post. One answer covers them all: allow-set grants every call of it for this session, deny grants none."
+				askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: no new prompt was posted. This call is added to the open permission prompt of this session to the human-owner, pending reply $askJoined, which now asks for $( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n '/^ENTRIES: /{ s/^ENTRIES: //p; q; }'  ) calls in one post. One answer covers them all: allow-set grants every call of it for this session, deny grants none."
 			;;
 			'THERE: '*)
 				askJoinedOut="${askJoinedOut%%$'\n'*}"
@@ -583,18 +583,18 @@ AgentsHarnessAsk(){
 				askWhere="DUPLICATE"$'\t'"${askJoinedOut#THERE: }"$'\t'"$harnessAgent"$'\t'"$askSession"
 			;;
 			0:*'PERMISSION-SET: asked '*)
-				askJoined="$( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n 's/^PERMISSION-SET: asked //p' | head -1 )"
-				askSetSaid="$( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n 's/^SCOPE: //p' | head -1 )"
+				askJoined="$( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n '/^PERMISSION-SET: asked /{ s/^PERMISSION-SET: asked //p; q; }'  )"
+				askSetSaid="$( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n '/^SCOPE: /{ s/^SCOPE: //p; q; }'  )"
 				case "$askSetSaid" in
 					'task '?*) askSetSaid="for the task ${askSetSaid#task }" ;;
 					*) askSetSaid="for this session" ;;
 				esac
-				askRouteNote="${askSetNote:+$askSetNote$'\n'}NOTE: asked as one Permission set, pending reply $askJoined: $( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n 's/^ENTRIES: //p' | head -1 ) entries for $harnessAgent, $askSetSaid. One answer of the human-owner covers them all: allow-set grants every entry, deny grants none, and edit returns the set to you with the change to make."
+				askRouteNote="${askSetNote:+$askSetNote$'\n'}NOTE: asked as one Permission set, pending reply $askJoined: $( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n '/^ENTRIES: /{ s/^ENTRIES: //p; q; }'  ) entries for $harnessAgent, $askSetSaid. One answer of the human-owner covers them all: allow-set grants every entry, deny grants none, and edit returns the set to you with the change to make."
 			;;
 			## The same set for the same item was denied: that verdict is given back, and nothing is asked again.
 			0:*'PERMISSION-SET: denied '*)
 				[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
-				askSetSaid="$( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n 's/^PERMISSION-SET: denied //p' | head -1 )"
+				askSetSaid="$( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n '/^PERMISSION-SET: denied /{ s/^PERMISSION-SET: denied //p; q; }'  )"
 				printf 'ASK-RESULT: RECEIVED\n'
 				AgentsHarnessEscalationRead "${askSetSaid%% | *}" | LC_ALL=C grep -E '^(VERDICT|VERDICT-TEXT|ANSWERED-BY): ' || :
 				printf 'NOT ASKED AGAIN: this set was asked for this task before and is answered, so nothing was posted. The earlier answer, as `<id> | <answer> | <answered-by> | <answered-at>`:\n%s\n' "$askSetSaid"
@@ -773,17 +773,17 @@ AgentsHarnessAsk(){
 	## two never reading alike. The record is what lets a reply resume the work, or an
 	## unanswered question be re-asked, after this session is gone -- so it is written
 	## whether or not anybody waits here.
-	askChannel="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' | head -1 )"
-	askTs="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' | head -1 )"
-	askThreadTs="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' | head -1 )"
-	askAddressees="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n 's/^SENT_MESSAGE_ADDRESSEES=//p' | head -1 )"
+	askChannel="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' )"
+	askTs="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' )"
+	askThreadTs="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' )"
+	askAddressees="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' )"
 	## THE IDENTITY THAT REALLY POSTED IT is the record's, its emoji's and every later read's: a send swaps from the bot to the member's own account where the bot cannot reach the conversation, and then the post is not the bot's. A send that reports none leaves the identity as asked.
 	case $'\n'"$askSent"$'\n' in *$'\n'SENT_MESSAGE_IDENTITY=bot$'\n'*) toolAsBot="true" ;; *$'\n'SENT_MESSAGE_IDENTITY=user$'\n'*) toolAsBot="false" ;; esac
 	local askAccountIds="$askAddressees" askClickers="" askClickId=""
 	## A member with no account of its own is asked by its name and answers under the team's
 	## account: its name stands among the accounts that answer, and every reader of the answer
 	## tells its reply by the sender the tooling recorded on it (AgentsSlackThreadAnswers.awk).
-	askAddressees="$askAddressees $( printf '%s\n' "$askSent" | LC_ALL=C sed -n 's/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p' | head -1 )"
+	askAddressees="$askAddressees $( printf '%s\n' "$askSent" | LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }' )"
 	askAddressees="${askAddressees# }" ; askAddressees="${askAddressees% }"
 	## The account this question was posted under never answers it, whatever address_to said.
 	askSelfIds=" $( printf '%s\n' "$askSent" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )"

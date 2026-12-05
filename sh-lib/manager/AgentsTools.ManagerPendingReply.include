@@ -16,10 +16,9 @@
 ## the one place that says it); and the rows each operation prints.
 ##
 
-type AgentsToolsEscalationTypedVerdict > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
+type AgentsToolsEscalationReroute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 ## The one place that says who the human-owner is: by his name, his Slack account, or the account
 ## at the console mapped to him. The verdicts that are his own are read against it here.
-type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 
 ## WHOSE WORD an answer given at the console is: the member it stands as. The one place that
 ## says it. The person at the console, `user-<account>` (F6.10, Settled: "a console answers as
@@ -30,7 +29,7 @@ type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/m
 ## (AgentsToolsAuthorityGate, asked of every such answer below); the name is not what decides it.
 ## The verdicts that are the human-owner's own -- a review, a held change, a proposal -- are his
 ## word, given at the console where the person there is the account mapped to him, and refused
-## from every other standing (AgentsToolsManagerPendingOwnVerdict). Where the system gives no
+## from every other standing. Where the system gives no
 ## account the console is nobody: nothing is printed and the rc is 1, since an answer is never
 ## recorded under a made-up name (AgentsToolsManagerPendingNobody says so).
 AgentsToolsManagerPendingStanding(){ ## record file
@@ -67,6 +66,7 @@ AgentsToolsManagerPendingOutcome(){ ## record file, standing member, answer word
 		## mapped to him), so it is taken; any other standing is refused it, and it stays open for
 		## him. One test, the one that says who the owner is, as the apply reads it too.
 		review:*|change:*|proposal:*)
+			type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 			AgentsToolsPermissionIsHumanOwner "$2" && printf 'settles\n' || printf 'not-taken\n'
 			return 0
 		;;
@@ -81,7 +81,7 @@ AgentsToolsManagerPendingOutcome(){ ## record file, standing member, answer word
 	while IFS= read -r outcomeAsked ; do
 		[ -n "$outcomeAsked" ] || continue
 				case "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-holds "$outcomeHolder" "${outcomeAsked%%$'\t'*}" "${outcomeAsked#*$'\t'}" \
-			${outcomeSession:+--session-id "$outcomeSession"} | head -1 )" in
+			${outcomeSession:+--session-id "$outcomeSession"} | sed -n '1p' )" in
 			'HOLDS '*) ;;
 			*) printf 'up-the-chain\n' ; return 0 ;;
 		esac
@@ -105,16 +105,6 @@ AgentsToolsManagerPendingPlain(){ ## record file
 	case "$( AgentsToolsEscalationField "$1" kind )" in ''|question) ;; *) return 1 ;; esac
 	type AgentsToolsPendingReplyAnswerForm > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyOptionAsk.include"
 	[ -z "$( AgentsToolsPendingReplyAnswerForm "$1" )" ]
-}
-
-## Whether an answer with that standing is the human-owner's own verdict: a review, a held change
-## or a proposal, given where the person at the console is the account mapped to him. It is his
-## word alone -- nobody else may give it (AgentsToolsManagerPendingOutcome refuses every other
-## standing) -- so it needs no authority over the run that asked, and is applied as his answer in
-## the thread is. A question of any other kind is gated as it always was.
-AgentsToolsManagerPendingOwnVerdict(){ ## record file, standing member
-	case "$( AgentsToolsEscalationField "$1" kind )" in review|change|proposal) ;; *) return 1 ;; esac
-	AgentsToolsPermissionIsHumanOwner "$2"
 }
 
 ## The answers one question takes, a row each: `answer`, the number of an option or `-`,

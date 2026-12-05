@@ -135,7 +135,7 @@ AgentsToolsBatchCancel(){ ## folder, call number
 ## mode, and the result as text or, with format json, as one JSON object. The calls are read as AgentsToolsBatchCalls reads them.
 AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that lists the served tools one a line (optional)
 	type AgentsHarnessBashReadOnly > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include"
-	type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
+	type AgentsHarnessContextToolMeta > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
 	local batchRunner="$1" batchServes="$2" batchArgs="$3" batchLister="${4:-}" batchMode batchWorkers batchFormat batchCount batchAt batchTool batchGot
 	local batchDir batchRunning batchStarted batchNext batchStatus batchOk=0 batchFound="" batchLine batchPid="" batchRunAt batchKeys
 	batchMode="$( AgentsToolsBatchArg "$batchArgs" mode )"

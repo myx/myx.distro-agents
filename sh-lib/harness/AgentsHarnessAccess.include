@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
 
 ## AgentsHarnessAccess.include: roots, children, path gates, grants and the refusal. Sourced by AgentsUniversalHarness.sh, definitions only.
 
@@ -209,9 +208,9 @@ AgentsHarnessOwnPostRecord(){ ## send output file
 	local ownSession ownChannel ownTs ownThread ownAddressees ownIdentity
 	ownSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	[ -n "$ownSession" ] && [ -n "${MMDAPP:-}" ] && AgentsHarnessBareName "$ownSession" || return 0
-	ownChannel="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' "$1" | head -1 )"
-	ownTs="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' "$1" | head -1 )"
-	ownThread="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' "$1" | head -1 )"
+	ownChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' "$1"  )"
+	ownTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' "$1"  )"
+	ownThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' "$1"  )"
 	## A post on the client side is reported under its client: address, and kept so: its replies are read there.
 	AgentsHarnessBareName "${ownChannel#client:}" && AgentsHarnessBareName "$ownTs" || return 0
 	[ -z "$ownThread" ] || AgentsHarnessBareName "$ownThread" || return 0
@@ -221,6 +220,7 @@ AgentsHarnessOwnPostRecord(){ ## send output file
 	ownIdentity="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$1" )"
 	case "${ownIdentity%%$'\n'*}" in bot) ownIdentity="bot" ;; user) ownIdentity="user" ;; *) ownIdentity="" ;; esac
 	## The wait that looks at these posts rewrites their words: the record takes its one lock for both.
+	type AgentsOwnPostsAdd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
 	AgentsOwnPostsAdd "$ownSession" "$( printf '%s:%s %s %s - - 0 - 0%s' "$ownChannel" "${ownThread:-$ownTs}" "$ownTs" "$ownAddressees" "${ownIdentity:+ $ownIdentity}" )"
 	return 0
 }
@@ -236,7 +236,7 @@ AgentsHarnessGranted(){ ## tool, resolved target
 		[ -z "$harnessGrantOpen" ] || harnessGrantOpenFor="$1"$'\t'"$2"
 		return 1
 	fi
-	grantLine="$( LC_ALL=C sed -n 's/^GRANT: //p' "$harnessScratch/grant.out" | head -1 )"
+	grantLine="$( LC_ALL=C sed -n '/^GRANT: /{ s/^GRANT: //p; q; }' "$harnessScratch/grant.out"  )"
 	harnessGrantLayer="$grantLine"
 	case "$grantLine" in
 		'session '*|'task '*|'planned '*|'standing '*) return 0 ;;
@@ -269,7 +269,7 @@ AgentsHarnessRefusal(){ ## tool, target, error line
 	  type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	  . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$harnessAgent" \
 		--session-id "$refusalSession" --tool "$1" --target "$2" --reason "$3" ) > "$harnessScratch/refusal.out" 2> "$harnessScratch/refusal.err" 
-	refusalId="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$harnessScratch/refusal.out" | head -1 )"
+	refusalId="$( LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/{ s/^\(refusal-[0-9a-f-]*\)$/\1/p; q; }' "$harnessScratch/refusal.out"  )"
 	if [ -z "$refusalId" ] ; then
 		printf 'REFUSAL-ID: none -- recording the refusal failed, so it cannot be escalated by id. What the operation reported follows:\n'
 		cat "$harnessScratch/refusal.err" 2>/dev/null

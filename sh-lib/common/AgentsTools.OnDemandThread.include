@@ -43,6 +43,7 @@ AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
 	if [ "$startTold" = 1 ] ; then
 		{ mkdir -p "$startFolder" && printf '' >> "$startLog" ; } 2> /dev/null || { printf 'failed - %s\n' "$startLog could not be written" ; return 1 ; }
 		## THE CLAIM: the starter's own `<pid> <start>`, read the way a thread reads its own, and the take only one caller can make.
+		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 		startMe="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || startMe=""
 		startMe="$( printf '%s\n' "$startMe" | AgentsToolsRunProcessesBegan )" || startMe=""
 		[ -n "$startMe" ] || { printf 'failed - %s\n' "the start could not read when its own process began, so its claim would name nobody" ; return 1 ; }
@@ -125,6 +126,7 @@ AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
 	disown "$startPid" 2> /dev/null || :
 	## THE CLAIM PASSES TO THE THREAD'S PROCESS: its `<pid> <start>` is written over the starter's. A process that cannot be named gets
 	## the claim given back instead, and its operation takes the lock itself, or ends at once where another took it first.
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	startChild="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || startChild=""
 	startHolder=""
 	{ IFS= read -r startHolder < "$startFolder/thread.lock" || [ -n "$startHolder" ] ; } 2> /dev/null || startHolder=""

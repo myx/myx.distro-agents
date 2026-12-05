@@ -72,8 +72,8 @@ rm -f "$dutyBodyFile"
 type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 dutySendErr="$( printf 'Duty dispatch from %s, inbox item %s:\n%s' "$dutyCaller" "$dutyName" "$dutyText" \
 	| AgentsToolsMemberCommsSlackRun --slack-send-message "$dutyCaller" "$dutyWhere" --address-to "$dutyMember" --from-stdin 2>&1 > /dev/null )" || dutyRc=$?
-dutyChannel="$( printf '%s\n' "$dutySendErr" | LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' | head -1 )"
-dutyThread="$( printf '%s\n' "$dutySendErr" | LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' | head -1 )"
+dutyChannel="$( printf '%s\n' "$dutySendErr" | LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }'  )"
+dutyThread="$( printf '%s\n' "$dutySendErr" | LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }'  )"
 if [ "$dutyRc" != 0 ] || [ -z "$dutyChannel" ] || [ -z "$dutyThread" ] ; then
 	printf '%s\n' "$dutySendErr" | LC_ALL=C grep -v -e '^SENT_MESSAGE_' >&2
 	echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the message to $dutyMember was not confirmed in a thread, so the dispatch is not recorded. The inquiry $dutyName stands in its inbox." >&2

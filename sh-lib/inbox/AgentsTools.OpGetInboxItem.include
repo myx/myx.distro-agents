@@ -2,9 +2,8 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpGetInboxItem.include -- the operation `--get-inbox-item`, sourced by AgentsTools.Member.include with the operation's arguments.
-		shift
-		local memberName="$1"
-		shift || true
+		local memberName="$2"
+		shift 2 || :
 		local itemName="$1"
 		shift || true
 		if [ -z "$memberName" ] || [ -z "$itemName" ] ; then

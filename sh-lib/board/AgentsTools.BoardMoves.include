@@ -117,9 +117,8 @@ esac
 case "$1" in
 
 	--move-to-pending)
-		shift
-		local callingMember="$1"
-		shift || true
+		local callingMember="$2"
+		shift 2 || :
 		local itemName="$1"
 		shift || true
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
@@ -159,9 +158,8 @@ case "$1" in
 	## Same shape as the -to-<state> siblings, target fixed to blocked -- one of
 	## the two arms that stamp, defaulting execution-receipt to blocked:<timestamp>.
 	--move-to-blocked)
-		shift
-		local callingMember="$1"
-		shift || true
+		local callingMember="$2"
+		shift 2 || :
 		local itemName="$1"
 		shift || true
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
@@ -211,9 +209,8 @@ case "$1" in
 	;;
 
 	--move-to-backlog)
-		shift
-		local callingMember="$1"
-		shift || true
+		local callingMember="$2"
+		shift 2 || :
 		local itemName="$1"
 		shift || true
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
@@ -253,9 +250,8 @@ case "$1" in
 	## One of three deliberate per-routine --*-to-parked stubs (advance, grooming,
 	## board) -- each keeps its own validation; not to be merged into one.
 	--move-to-parked)
-		shift
-		local callingMember="$1"
-		shift || true
+		local callingMember="$2"
+		shift 2 || :
 		local itemName="$1"
 		shift || true
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
@@ -300,9 +296,8 @@ case "$1" in
 	;;
 
 	--create-running)
-		shift
-		local callingMember="$1"
-		shift || true
+		local callingMember="$2"
+		shift 2 || :
 		local itemName="$1"
 		shift || true
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then

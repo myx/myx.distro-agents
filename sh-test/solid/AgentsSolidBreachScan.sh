@@ -52,8 +52,8 @@ spawned/ session
 /board/ board items
 /inboxes/ inbox items
 /vault/ vault items
-system-index -
-project\.inf -'
+/system-index -
+/project\.inf -'
 ## The parts of .local/agents/sessions/<id>/ another concern owns, one a line: `<name pattern> <owner> <label>`, where the
 ## pattern is matched whole against the path segment after the session id. A segment no line matches is the session's own.
 ## <refusal> is one variable or printf %s before a single .md or .task, so `%s.checklist.md` stays the session's.

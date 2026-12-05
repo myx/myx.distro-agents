@@ -400,10 +400,10 @@ case "$1" in
 			echo "$MDSC_CMD: ⛔ ERROR: the change to $holdFile could not be shown to the human-owner, so it is not held: $( printf '%s\n' "$holdOut" | LC_ALL=C grep -m1 'ERROR' )" >&2
 			set +e ; return 1
 		}
-		holdChannel="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' | head -1 )"
-		holdTs="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' | head -1 )"
-		holdAskThread="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' | head -1 )"
-		holdAddressees="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_ADDRESSEES=//p' | head -1 )"
+		holdChannel="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }'  )"
+		holdTs="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
+		holdAskThread="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }'  )"
+		holdAddressees="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }'  )"
 		holdAsking="$( printf '%s\n' "$holdOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || holdAsking=""
 		holdPending=""
 		if [ -n "$holdChannel" ] && [ -n "$holdTs" ] && [ -n "$holdAddressees" ] ; then
@@ -412,7 +412,7 @@ case "$1" in
 			## never read as an answer. Not posted, the prompt shows no change, so it takes none.
 			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 			holdDetailOut="$( printf '%s\n' "$holdDetail" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$holdMember" "$holdChannel:$holdTs" --identity-bot --address-to human-owner --from-stdin 2>&1 )" \
-				&& holdDetailTs="$( printf '%s\n' "$holdDetailOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' | head -1 )" || holdDetailTs=""
+				&& holdDetailTs="$( printf '%s\n' "$holdDetailOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )" || holdDetailTs=""
 		fi
 		if [ -n "$holdDetailTs" ] ; then
 			## What the first post was filled with is kept beside its record, so it is filled again

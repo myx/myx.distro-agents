@@ -175,7 +175,7 @@ DistroAgentsDispatcher(){
 			local flagsOp="$1"
 			shift
 			type AgentsToolsDispatcherSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
-			type AgentsToolsScheduleCurrentFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+			type AgentsToolsScheduleCurrentFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
 			AgentsToolsScheduleCurrentFlags "$flagsOp" "$@"
 			return $?
 		;;
@@ -185,7 +185,7 @@ DistroAgentsDispatcher(){
 			local overrideOp="$1"
 			shift
 			type AgentsToolsDispatcherSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
-			type AgentsToolsScheduleOverride > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+			type AgentsToolsScheduleOverride > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleOverride.include"
 			AgentsToolsScheduleOverride "$overrideOp" "$@" || return $?
 			## A flag set by hand asks the schedule thread once, so a flag that keeps duties starts them with no session live to ask.
 			type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include"
@@ -209,7 +209,7 @@ DistroAgentsDispatcher(){
 				return 1
 			fi
 			type AgentsToolsDispatcherSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
-			type AgentsToolsScheduleCurrentFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+			type AgentsToolsScheduleCurrentFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
 			case "$( AgentsToolsScheduleCurrentFlags --current-flags )" in
 				*"holding: yes"*) ;;
 				*) echo "⛔ ERROR: $MDSC_CMD $stopOp: holding is not set -- set it first with --override-flag holding, so the schedule starts nothing again" >&2 ; return 1 ;;
@@ -310,7 +310,7 @@ DistroAgentsDispatcher(){
 			local setOp="$1"
 			shift
 			type AgentsToolsDispatcherSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
-			type AgentsToolsScheduleSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+			type AgentsToolsScheduleSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleSet.include"
 			AgentsToolsScheduleSet "$setOp" "$@"
 			return $?
 		;;
@@ -321,7 +321,7 @@ DistroAgentsDispatcher(){
 			local dueOp="$1"
 			shift
 			type AgentsToolsDispatcherSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
-			type AgentsToolsScheduleDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+			type AgentsToolsScheduleDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleDue.include"
 			AgentsToolsScheduleDue "$dueOp" "$@"
 			return $?
 		;;

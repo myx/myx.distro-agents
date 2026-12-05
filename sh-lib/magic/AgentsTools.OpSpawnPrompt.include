@@ -2,9 +2,8 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpSpawnPrompt.include -- the operation `--spawn-prompt`, sourced by AgentsTools.MagicCoordinatorState.include with the operation's arguments.
-		shift
-		local callingMember="$1"
-		shift || true
+		local callingMember="$2"
+		shift 2 || :
 		if [ -z "$callingMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --spawn-prompt: syntax is <team-member> [--from-board <board-item-name> [--board-state <state>]...] [--from-vault <audit-item-name>] [--from-audit <vault-item-name>] [--session-thread:event-track|magic-team] [--description <text>] [--wait]" >&2
 			set +e ; return 1

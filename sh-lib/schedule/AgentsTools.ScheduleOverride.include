@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.ScheduleOverride.include -- --override-flag. Sourced by the dispatcher.
+
+type AgentsToolsScheduleClock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
+
+
+## --override-flag [--no] <flag> [<ttl>] [--days <n>]: holidays, holding, emergency, overtime, learning, supervised, idle-tasks and planned-maintenance are
+## overridable, as settings;
+## worktime and weekend are derived.
+## emergency is set with a TTL in whole seconds, and a second call prolongs it (its end is the TTL from then); overtime is for outside
+## worktime and ends at its TTL or, if that is later or there is none, when normal worktime starts, and `--days <n>`, overtime's alone, ends it
+## n worktime starts ahead instead, the earlier end winning; holidays is set with a TTL or, with none, until
+## it is cleared, at any hour, and makes worktime read `no (holiday)` while it holds; learning, supervised and idle-tasks are on or off and take no
+## TTL. --no clears the override. Prints the flag's line as --current-flags would.
+AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments...
+	local overOp="$1" overNo="" overFlag="" overTtl="" overDays="" overCount overEpoch overOffset overDay overSeconds overName overNext overEnd overKey overMember="" overLeft
+	shift
+	[ "${1:-}" != "--no" ] || { overNo="no" ; shift ; }
+	overFlag="${1:-}"
+	[ $# -eq 0 ] || shift
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--member)
+				overMember="${2:-}"
+				if [ -z "$overMember" ] ; then
+					echo "⛔ ERROR: $MDSC_CMD $overOp: --member is a member name, got: nothing" >&2 ; return 1
+				fi
+				shift 2
+			;;
+			--days)
+				overDays="${2:-}"
+				if [ -z "$overDays" ] ; then
+					echo "⛔ ERROR: $MDSC_CMD $overOp: --days is a whole number of days, 1 or more, got: nothing" >&2 ; return 1
+				fi
+				shift 2
+			;;
+			*)
+				[ -z "$overTtl" ] || break
+				overTtl="$1" ; shift
+			;;
+		esac
+	done
+	if [ -z "$overFlag" ] || [ $# -gt 0 ] ; then
+		echo "⛔ ERROR: $MDSC_CMD $overOp: syntax is [--no] <flag> [<ttl>] [--days <n>], the flag holidays, holding, emergency, overtime, learning, supervised, idle-tasks or planned-maintenance, or vacation or overtime with --member <member>" >&2 ; return 1
+	fi
+	case "$overFlag" in
+		emergency|overtime|holidays|holding|vacation|learning|supervised|idle-tasks|planned-maintenance) ;;
+		worktime|weekend)
+			echo "⛔ ERROR: $MDSC_CMD $overOp: $overFlag is derived from the settings and the clock and has no override -- set it with --set-$overFlag" >&2 ; return 1
+		;;
+		*)
+			echo "⛔ ERROR: $MDSC_CMD $overOp: no flag $overFlag -- the flags are worktime, weekend, holidays, holding, emergency, overtime, learning, supervised, idle-tasks and planned-maintenance, and all but worktime and weekend are overridable" >&2 ; return 1
+		;;
+	esac
+	case "$overFlag:$overMember" in
+		vacation:) echo "⛔ ERROR: $MDSC_CMD $overOp: vacation is the flag of one member -- syntax is vacation --member <member> [<ttl>]" >&2 ; return 1 ;;
+		?*:?*)
+			case "$overFlag" in
+				vacation|overtime) [ -z "$overDays" ] || { echo "⛔ ERROR: $MDSC_CMD $overOp: --days belongs to the team overtime, and a member's flag takes none" >&2 ; return 1 ; } ;;
+				*) echo "⛔ ERROR: $MDSC_CMD $overOp: --member belongs to vacation and overtime alone, and $overFlag is a team flag" >&2 ; return 1 ;;
+			esac
+		;;
+	esac
+	if [ -n "$overDays" ] && [ "$overFlag" != overtime ] ; then
+		echo "⛔ ERROR: $MDSC_CMD $overOp: --days belongs to overtime alone, and $overFlag takes none -- overtime ends at the worktime that many starts ahead" >&2 ; return 1
+	fi
+	if [ -n "$overTtl" ] && ! printf '%s\n' "$overTtl" | LC_ALL=C grep -q -E '^[1-9][0-9]*$' ; then
+		echo "⛔ ERROR: $MDSC_CMD $overOp: a TTL is whole seconds, 1 or more, got: $overTtl" >&2 ; return 1
+	fi
+	if [ -n "$overDays" ] && ! printf '%s\n' "$overDays" | LC_ALL=C grep -q -E '^[1-9][0-9]*$' ; then
+		echo "⛔ ERROR: $MDSC_CMD $overOp: --days is a whole number of days, 1 or more, got: $overDays" >&2 ; return 1
+	fi
+	if [ -n "$overNo" ] && [ -n "$overTtl$overDays" ] ; then
+		echo "⛔ ERROR: $MDSC_CMD $overOp: --no clears the override and takes no TTL and no --days" >&2 ; return 1
+	fi
+	## A flag written with a hyphen (planned-maintenance) keeps a setting key of letters and underscores.
+	overKey="MDAT_SCHEDULE_$( printf '%s' "$overFlag" | LC_ALL=C tr 'a-z-' 'A-Z_' )"
+	[ -z "$overMember" ] || AgentsToolsScheduleMemberKeyInto overKey "$overFlag" "$overMember"
+	AgentsToolsScheduleTools || return 1
+	read -r overEpoch overOffset overDay overSeconds <<< "$( AgentsToolsScheduleClock )"
+	overName="$( AgentsToolsScheduleDayName "$overDay" )"
+	if [ -n "$overNo" ] ; then
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+		AgentsToolsConfigOption magic-team --delete "$overKey" > /dev/null 2>&1 || :
+	else
+		case "${overMember:+member-}$overFlag" in
+			member-vacation|member-overtime)
+				if [ -n "$overTtl" ] ; then overEnd="until $(( overEpoch + overTtl ))" ; else overEnd="on" ; fi
+			;;
+			emergency)
+				[ -n "$overTtl" ] || { echo "⛔ ERROR: $MDSC_CMD $overOp: emergency is set with a TTL in seconds -- syntax is emergency <ttl>" >&2 ; return 1 ; }
+				overEnd="until $(( overEpoch + overTtl ))"
+			;;
+			holidays|holding)
+				if [ -n "$overTtl" ] ; then overEnd="until $(( overEpoch + overTtl ))" ; else overEnd="on" ; fi
+			;;
+			planned-maintenance)
+				## PLANNED MAINTENANCE (epic S14): magic-devops does planned work without an alarm spawning anyone, for a TTL; setting it is never
+				## silent. The monitoring reads it (AgentsTools.Monitoring.include) and prints its alarms as muted while it holds.
+				[ -n "$overTtl" ] || { echo "⛔ ERROR: $MDSC_CMD $overOp: planned-maintenance is set with a TTL in seconds -- syntax is planned-maintenance <ttl>" >&2 ; return 1 ; }
+				overEnd="until $(( overEpoch + overTtl ))"
+			;;
+			learning|supervised|idle-tasks)
+				[ -z "$overTtl" ] || { echo "⛔ ERROR: $MDSC_CMD $overOp: $overFlag is on or off and takes no TTL" >&2 ; return 1 ; }
+				overEnd="on"
+			;;
+			overtime)
+				## OVERTIME MAY BE SET DURING WORKTIME (the owner's ruling): it is the same commitment to keep working, and
+				## refusing it on the clock only stopped him using the flag when he wanted it.
+				overNext="$( AgentsToolsScheduleNextWorkStart "$overEpoch" "$overOffset" )"
+				if [ -n "$overDays" ] ; then
+					overCount=1
+					while [ -n "$overNext" ] && [ "$overCount" -lt "$overDays" ] ; do
+						overNext="$( AgentsToolsScheduleNextWorkStart "$overNext" "$overOffset" )"
+						overCount=$(( overCount + 1 ))
+					done
+					[ -n "$overNext" ] || { echo "⛔ ERROR: $MDSC_CMD $overOp: --days $overDays names a worktime start that far ahead, and the worktime setting gives none that far" >&2 ; return 1 ; }
+				fi
+				if [ -n "$overTtl" ] ; then
+					overEnd=$(( overEpoch + overTtl ))
+					[ -z "$overNext" ] || [ "$overEnd" -le "$overNext" ] || overEnd="$overNext"
+					overEnd="until $overEnd"
+				elif [ -n "$overNext" ] ; then
+					overEnd="until $overNext"
+				else
+					overEnd="on"
+				fi
+			;;
+		esac
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+		AgentsToolsConfigOption magic-team --upsert "$overKey" "$overEnd" > /dev/null || {
+			echo "⛔ ERROR: $MDSC_CMD $overOp: $overKey could not be stored" >&2 ; return 1
+		}
+	fi
+	## PLANNED MAINTENANCE IS NEVER SILENT (epic S14): its setting and its clearing go to event-track, as a note of magic-devops, queued
+	## and never waited for. A post that cannot be made changes nothing of the flag.
+	if [ "$overFlag" = planned-maintenance ] && type DistroAgentsTools > /dev/null 2>&1 ; then
+		if [ -n "$overNo" ] ; then
+			printf 'planned-maintenance cleared by %s\n' "${MDAT_SPAWN_AGENT:-${USER:-the console}}"
+		else
+			printf 'planned-maintenance set %s by %s: alarms of the monitoring print as muted until then\n' "$overEnd" "${MDAT_SPAWN_AGENT:-${USER:-the console}}"
+		fi | MDAT_EVENT_TRACK_POST_NOWAIT=1 DistroAgentsTools --intern-op-event-track-post magic-devops event-track --kind maintenance --from-stdin > /dev/null 2>&1 || :
+	fi
+	if [ -n "$overMember" ] ; then
+		overLeft="$( AgentsToolsScheduleMemberFlag "$overFlag" "$overMember" "$overEpoch" )"
+		case "$overLeft" in
+			'') printf '%s %s: no\n' "$overFlag" "$overMember" ;;
+			on) printf '%s %s: yes\n' "$overFlag" "$overMember" ;;
+			*) printf '%s %s: yes (%s seconds left)\n' "$overFlag" "$overMember" "$overLeft" ;;
+		esac
+		return 0
+	fi
+	AgentsToolsScheduleFlagLine "$overFlag" "$overName" "$overSeconds" "$overEpoch"
+}

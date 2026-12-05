@@ -6,8 +6,6 @@
 ## run; it relies on what AgentsTools.SpawnSandbox.include sources for it.
 ##
 
-type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-
 ## The seat's file, printed. rc 1 for a session or member that is no bare name.
 ## Sets the variable named and prints nothing: the form a seat take or release takes on a call path (call-path audit row 50).
 AgentsToolsSessionSeatFileInto(){ ## variable name, session, member
@@ -36,6 +34,7 @@ AgentsToolsSessionSeatHolder(){ ## session, member
 	AgentsToolsSessionSeatFileInto holderFile "$1" "$2" || return 1
 	[ -f "$holderFile" ] || return 1
 	IFS= read -r holderId < "$holderFile" || :
+	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto holderRecord "$holderId" || return 1
 	AgentsToolsSessionRecordLive "$holderRecord" || return 1
 	printf '%s\n' "$holderId"
@@ -119,6 +118,7 @@ AgentsToolsSessionSeatTake(){ ## session, member, the run's spawn record
 	takeRun="${3##*/}" ; takeRun="${takeRun%.spawn.md}"
 	AgentsToolsSessionSeatLock "$takeFile" || return 2
 	[ ! -f "$takeFile" ] || IFS= read -r takeHolder < "$takeFile" || :
+	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	if [ -n "$takeHolder" ] && [ "$takeHolder" != "$takeRun" ] && AgentsSessionRunRecordInto takeHolderRecord "$takeHolder" \
 		&& AgentsToolsSessionRecordLive "$takeHolderRecord" ; then
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"

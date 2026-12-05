@@ -225,7 +225,7 @@ AgentsHarnessDismissWaits(){
 	AgentsSessionRunRecordInto waitsRecord "${MDAT_SPAWN_SESSION_ID:-}" || return 1
 	type AgentsToolsSessionDismissHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include" || return 1
 	waitsOthers="$( AgentsToolsSessionDismissHeld "$waitsRecord" )" || return 1
-	printf '%s' "$waitsOthers" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	printf '%s' "${waitsOthers//$'\n'/ }"
 }
 
 ## A dismissal held while others of this run's session ran (AgentsToolsSessionDismissHold), given
@@ -609,7 +609,7 @@ AgentsHarnessToolWait(){
 				else
 					waitDismissedEarlier="$( AgentsReviewWaitExpire "${harnessAgent:-unknown}" "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" 2> /dev/null )" || :
 					[ -z "$waitDismissedEarlier" ] || printf '%s\n' "$waitDismissedEarlier"
-					waitDismissedEarlier="$( printf '%s\n' "$waitDismissedEarlier" | LC_ALL=C sed -n 's/^WAIT-DISMISSED-BY: //p' | head -1 )"
+					waitDismissedEarlier="$( printf '%s\n' "$waitDismissedEarlier" | LC_ALL=C sed -n 's/^WAIT-DISMISSED-BY: //p' | sed -n '1p' )"
 					[ -z "$waitDismissedEarlier" ] || AgentsHarnessDismissedKeep "$waitDismissedEarlier"
 					printf 'NEXT: you are dismissed -- end your run\n'
 					return 0
@@ -748,7 +748,7 @@ AgentsHarnessToolWait(){
 	## the CheckList's own line follows, which is what the member's list costs a quiet round.
 	## THE SECONDS WAITED ARE NOT MACHINERY TIME (the owner's pace ruling): the call's record keeps what the tooling spent around the
 	## wait (mach_ms), from the wait's own `# waited: <n>s` line, which both a TIMEOUT and a RECEIVED carry.
-	waitWaitedSec="$( LC_ALL=C sed -n 's/^# waited: \([0-9]*\)s of .*/\1/p' "$harnessScratch/wait.out" 2> /dev/null | head -1 )"
+	waitWaitedSec="$( LC_ALL=C sed -n 's/^# waited: \([0-9]*\)s of .*/\1/p' "$harnessScratch/wait.out" 2> /dev/null | sed -n '1p' )"
 	## Kept where the record reads it (AgentsHarnessToolRunMsKeep, where the kept context is loaded), else in the variable alone.
 	type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
 	case "$waitWaitedSec" in ''|*[!0123456789]*) ;; *) AgentsHarnessToolRunMsKeep "$(( waitWaitedSec * 1000 ))" ;; esac
@@ -758,9 +758,9 @@ AgentsHarnessToolWait(){
 		[ -z "$waitCounts" ] || read -r waitAll waitOpen waitActive <<< "$waitCounts"
 		case "${waitOpen:-0}${waitActive:-0}" in 00) waitBusy="" ;; *) waitBusy=yes ;; esac
 		if [ -n "$waitBusy" ] ; then
-			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: finish your CheckList, then run --idle-wait, if you are waiting for new work or a dismissal\n' "$( LC_ALL=C sed -n 's/^# waited: \([0-9]*\)s of .*/\1/p' "$harnessScratch/wait.out" | head -1 )"
+			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: finish your CheckList, then run --idle-wait, if you are waiting for new work or a dismissal\n' "$( LC_ALL=C sed -n 's/^# waited: \([0-9]*\)s of .*/\1/p' "$harnessScratch/wait.out" | sed -n '1p' )"
 		else
-			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: run --idle-wait, if you are waiting for new work or a dismissal\n' "$( LC_ALL=C sed -n 's/^# waited: \([0-9]*\)s of .*/\1/p' "$harnessScratch/wait.out" | head -1 )"
+			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: run --idle-wait, if you are waiting for new work or a dismissal\n' "$( LC_ALL=C sed -n 's/^# waited: \([0-9]*\)s of .*/\1/p' "$harnessScratch/wait.out" | sed -n '1p' )"
 		fi
 		LC_ALL=C grep '^WAIT-NEVER-READ: ' "$harnessScratch/wait.out" || :
 		## A SOURCE DENIED, AND ONE WHOSE PROBE COULD NOT RUN, ARE CARRIED THROUGH TOO (S6.47): neither is counted as

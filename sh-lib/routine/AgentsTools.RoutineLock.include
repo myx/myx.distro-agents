@@ -584,7 +584,7 @@ AgentsToolsRoutineStateWrite(){ ## the inbox member, the note, the operation (fo
 		return 1
 	fi
 	## A state write while the routine runs refreshes the lock, as the spawner's own take set it.
-	writeWord="$( printf '%s\n' "$lockFields" | LC_ALL=C sed -n 's/^state: \(.*\)-running$/\1/p' | head -n 1 )"
+	writeWord="$( printf '%s\n' "$lockFields" | LC_ALL=C sed -n '/^state: \(.*\)-running$/{ s/^state: \(.*\)-running$/\1/p; q; }'  )"
 	if [ -n "$writeWord" ] ; then
 		local refreshDate
 		refreshDate="$( AgentsToolsRecheckDate "$( ( printf '%s\n' 120 ) )" )"

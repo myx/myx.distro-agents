@@ -31,8 +31,8 @@ AgentsToolsUsageLimitText(){ ## the reason, one line
 	[ -n "$limitReason" ] || return 1
 	## The provider writes `<date> at <time> <zone>` after `regain access on`. A zone is
 	## kept where it is given, since the date is the provider's own and is never re-read.
-	limitDate="$( printf '%s' "$limitReason" | LC_ALL=C sed -n 's/.*regain access on \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\) at \([0-9][0-9]:[0-9][0-9]\)[ ]*\([A-Za-z][A-Za-z0-9+:-]*\).*/\1 \2 \3/p' | head -n 1 )" || limitDate=""
-	[ -n "$limitDate" ] || limitDate="$( printf '%s' "$limitReason" | LC_ALL=C sed -n 's/.*regain access on \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\) at \([0-9][0-9]:[0-9][0-9]\).*/\1 \2/p' | head -n 1 )" || limitDate=""
+	limitDate="$( printf '%s' "$limitReason" | LC_ALL=C sed -n '/.*regain access on \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\) at \([0-9][0-9]:[0-9][0-9]\)[ ]*\([A-Za-z][A-Za-z0-9+:-]*\).*/{ s/.*regain access on \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\) at \([0-9][0-9]:[0-9][0-9]\)[ ]*\([A-Za-z][A-Za-z0-9+:-]*\).*/\1 \2 \3/p; q; }'  )" || limitDate=""
+	[ -n "$limitDate" ] || limitDate="$( printf '%s' "$limitReason" | LC_ALL=C sed -n '/.*regain access on \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\) at \([0-9][0-9]:[0-9][0-9]\).*/{ s/.*regain access on \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\) at \([0-9][0-9]:[0-9][0-9]\).*/\1 \2/p; q; }'  )" || limitDate=""
 	case "$limitReason" in
 		*"reached your specified API usage limits"*)
 			if [ -n "$limitDate" ] ; then

@@ -940,8 +940,8 @@ case "$1" in
 		if [ -z "$spawnStartedBy" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
 			! AgentsSessionRunRecordInto startedRecord "$MDAT_SPAWN_SESSION_ID" "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" \
-				|| startedRoutine="$( LC_ALL=C sed -n 's/^routine: //p' "$startedRecord" 2> /dev/null | head -1 )" || startedRoutine=""
-			spawnForMember="$( LC_ALL=C sed -n 's/^for-member: //p' "$startedRecord" 2> /dev/null | head -1 )" || spawnForMember=""
+				|| startedRoutine="$( LC_ALL=C sed -n '/^routine: /{ s/^routine: //p; q; }' "$startedRecord" 2> /dev/null  )" || startedRoutine=""
+			spawnForMember="$( LC_ALL=C sed -n '/^for-member: /{ s/^for-member: //p; q; }' "$startedRecord" 2> /dev/null  )" || spawnForMember=""
 			[ -z "$spawnerMember" ] || [ -z "$startedRoutine" ] || spawnStartedBy="$spawnerMember, ${startedRoutine%.routine.md}"
 		elif [ -z "$spawnStartedBy" ] && [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] ; then
 			## The root harness keeps a record of its own (AgentsTools.RootSession.include): its member is that
@@ -1971,7 +1971,7 @@ case "$1" in
 		## Who the session's record still names as a participant with no run, for the executor's next invitation.
 		local uninvitedNow=""
 		if uninvitedNow="$( AgentsToolsSessionParticipantsUninvited "$sessionId" 2> /dev/null )" ; then
-			echo "PARTICIPANTS_UNINVITED=$( printf '%s' "$uninvitedNow" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )"
+			echo "PARTICIPANTS_UNINVITED=${uninvitedNow//$'\n'/ }"
 		fi
 		return 0
 	;;

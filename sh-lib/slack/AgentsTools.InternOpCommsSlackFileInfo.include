@@ -7,7 +7,6 @@
 ## Functions only: nothing runs when it is sourced.
 ##
 
-type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 
 AgentsToolsCommsSlackFileInfoEmitField(){
 	local emitKey="$1" emitPath="$2" emitPayload="$3"
@@ -61,6 +60,7 @@ AgentsToolsCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-bot] | -
 			## Same routine-* carve-out as the sibling arms.
 		;;
 		*)
+			type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 			AgentsToolsSlackMemberPresent "$memberName" --slack-file-info || { set +e ; return 1 ; }
 		;;
 	esac
@@ -104,6 +104,7 @@ AgentsToolsCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-bot] | -
 	chmod 600 "$diagFile"
 	echo "# $MDSC_CMD --slack-file-info: GET files.info file=$fileId (metadata only -- no file content is retrieved by this op, acting member $memberName)" >&2
 	local response callRc=0
+	type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 	response="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${opArgs[@]+"${opArgs[@]}"} 2>"$diagFile" )" || callRc=$?
 	local diag
 	## Tested, so nothing between the file's creation and its removal can
@@ -113,7 +114,7 @@ AgentsToolsCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-bot] | -
 	[ -z "$diag" ] || printf '%s\n' "$diag" >&2
 	if [ "$callRc" != "0" ] ; then
 		local actingIdentity=""
-		actingIdentity="$( printf '%s\n' "$diag" | LC_ALL=C sed -n 's/^ACTING_IDENTITY=//p' | head -1 )"
+		actingIdentity="$( printf '%s\n' "$diag" | LC_ALL=C sed -n '/^ACTING_IDENTITY=/{ s/^ACTING_IDENTITY=//p; q; }'  )"
 		local actingIdentityText="the identity this call ran under (named in the op's own diagnostic above)"
 		case "$actingIdentity" in
 			bot|user)
@@ -124,9 +125,9 @@ AgentsToolsCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-bot] | -
 			;;
 		esac
 		local rawResponseState="" failBody="" failError="" failErrorRc=0
-		rawResponseState="$( printf '%s\n' "$diag" | LC_ALL=C sed -n 's/^RESPONSE_BODY_STATE=//p' | head -1 )"
+		rawResponseState="$( printf '%s\n' "$diag" | LC_ALL=C sed -n '/^RESPONSE_BODY_STATE=/{ s/^RESPONSE_BODY_STATE=//p; q; }'  )"
 		if [ "$rawResponseState" = "in-diagnostic" ] ; then
-			failBody="$( printf '%s\n' "$diag" | LC_ALL=C sed -n 's/^RESPONSE_BODY=//p' | head -1 )"
+			failBody="$( printf '%s\n' "$diag" | LC_ALL=C sed -n '/^RESPONSE_BODY=/{ s/^RESPONSE_BODY=//p; q; }'  )"
 			failError="$( printf '%s\n' "$failBody" | LC_ALL=C awk -v path=error -v optional=1 \
 				-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || failErrorRc=$?
 		fi

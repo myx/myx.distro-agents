@@ -120,7 +120,7 @@ case "$1" in
 			fi
 			if [ "$callRc" != "0" ] ; then
 				local actingIdentity=""
-				actingIdentity="$( printf '%s\n' "$diag" | LC_ALL=C sed -n 's/^ACTING_IDENTITY=//p' | head -1 )"
+				actingIdentity="$( printf '%s\n' "$diag" | LC_ALL=C sed -n '/^ACTING_IDENTITY=/{ s/^ACTING_IDENTITY=//p; q; }'  )"
 				local actingIdentityText="the identity this call ran under (named in the op's own diagnostic above)"
 				case "$actingIdentity" in
 					bot|user)
@@ -137,9 +137,9 @@ case "$1" in
 					;;
 					*already_reacted*)
 						local rawResponseState="" rawResponse=""
-						rawResponseState="$( printf '%s\n' "$diag" | LC_ALL=C sed -n 's/^RESPONSE_BODY_STATE=//p' | head -1 )"
+						rawResponseState="$( printf '%s\n' "$diag" | LC_ALL=C sed -n '/^RESPONSE_BODY_STATE=/{ s/^RESPONSE_BODY_STATE=//p; q; }'  )"
 						if [ "$rawResponseState" = "in-diagnostic" ] ; then
-							rawResponse="$( printf '%s\n' "$diag" | LC_ALL=C sed -n 's/^RESPONSE_BODY=//p' | head -1 )"
+							rawResponse="$( printf '%s\n' "$diag" | LC_ALL=C sed -n '/^RESPONSE_BODY=/{ s/^RESPONSE_BODY=//p; q; }'  )"
 							printf '%s\n' "$rawResponse"
 						fi
 						echo "# $MDSC_CMD --slack-react: ALREADY PRESENT on $channel:$threadTs -- $actingIdentityText had already added :$emoji: to this message, so the end state asked for HOLDS and nothing was posted by this call. This is a success, not a failure and not a fresh reaction, and it is deliberately reported apart from one. Reactions are per identity: this says nothing about whether any OTHER identity has reacted, and the same call under another identity adding the reaction again is correct behaviour, not a duplicate." >&2

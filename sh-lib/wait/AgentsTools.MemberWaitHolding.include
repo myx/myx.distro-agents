@@ -4,8 +4,6 @@
 ##
 ## AgentsTools.MemberWaitHolding.include -- the probe of the held source `slack:holding-calls`, reached by the Slack probe. One line comments, since every Wait lexes them.
 ##
-type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
-type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 
 ## While the schedule holds, what may call a duty: the messages that name the member in the team channel, and every direct conversation of the member, written by the human-owner or a contact of tier-admin or above.
 AgentsWaitProbeHoldingCalls(){ ## member, since, the probe's out file
@@ -19,6 +17,7 @@ AgentsWaitProbeHoldingCalls(){ ## member, since, the probe's out file
 	if [ -z "${agentsWaitHoldingIds:-}" ] || [ $(( probeNow - ${agentsWaitHoldingIdsAt:-0} )) -ge 60 ] ; then
 		type AgentsToolsContactsAdminIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || return 2
 		probeAdmins="$( AgentsToolsContactsAdminIds )" || return 2
+		type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 		agentsWaitHoldingIds=" $( AgentsSlackIdentityId human-owner ) ${probeAdmins//$'\n'/ } " agentsWaitHoldingIdsAt="$probeNow"
 	fi
 	probeMemberId="$( AgentsSlackIdentityId "$probeMember" )"
@@ -29,6 +28,7 @@ AgentsWaitProbeHoldingCalls(){ ## member, since, the probe's out file
 		probeTeamChannel="$( DistroAgentsToolsResolveTarget magic-team "$probeMember" 2> /dev/null | LC_ALL=C sed -n 's/^CHANNEL=//p' )" || probeTeamChannel=""
 		agentsWaitTeamChannel="$probeTeamChannel" agentsWaitTeamChannelFor="$probeMember"
 	fi
+	type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 	if AgentsWaitReadRendered "$probeMember" magic-team conversation "$probeFloor" "$probeOut.team" ; then
 		probeKept="$( LC_ALL=C awk -v convId="$probeTeamChannel" -v idList="$agentsWaitHoldingIds" -v floorTs="$probeFloor" -v teamOnly=1 -v memberId="$probeMemberId" -v memberName="$probeMember" -v seenDir="$probeSeenDir" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitHoldingKeep.awk" < "$probeOut.team" )"
 		[ -z "$probeKept" ] || probeText="$probeText$probeKept"$'\n'
@@ -76,6 +76,7 @@ AgentsWaitProbeHoldingCalls(){ ## member, since, the probe's out file
 			probeFailed=$(( probeFailed + 1 ))
 		fi
 	done <<< "$probeRoster"
+	type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 	AgentsWaitPut "$probeOut" "$probeText" || return 2
 	AgentsWaitOwnFile "$probeOut" || return 2
 	[ "$probeFailed" -lt "$probeParts" ] || return 2

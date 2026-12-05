@@ -1,0 +1,222 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.ScheduleFlags.include -- --current-flags, the members' own flag lines, and the pace text the flags and the
+## duty start both read. Sourced by DispatcherSchedule and by the dispatcher for --current-flags.
+
+type AgentsToolsScheduleClock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
+
+## The same printed, for a one-off reader.
+AgentsToolsScheduleMemberKey(){ ## flag, member
+	local memberKey
+	AgentsToolsScheduleMemberKeyInto memberKey "$1" "$2"
+	printf '%s\n' "$memberKey"
+}
+
+## THE FLAGS ONCE A PASS: --current-flags reads the pace and every member's own flags, seconds of work, and each step of a pass asks for them. Inside a
+## pass they are read once, at its clock, and every step takes that reading; a step called alone reads them itself.
+AgentsToolsSchedulePassFlagsInto(){ ## variable name
+	if [ -n "${agentsSchedulePassNow:-}" ] && [ "${agentsSchedulePassFlagsAt:-}" = "$agentsSchedulePassNow" ] ; then printf -v "$1" '%s' "$agentsSchedulePassFlags" ; return 0 ; fi
+	printf -v "$1" '%s' "$( AgentsToolsScheduleCurrentFlags --current-flags 2> /dev/null )"
+	[ -z "${agentsSchedulePassNow:-}" ] || { agentsSchedulePassFlags="${!1}" ; agentsSchedulePassFlagsAt="$agentsSchedulePassNow" ; }
+	return 0
+}
+
+## --current-flags: worktime, weekend, holidays, holding, emergency, overtime, learning, supervised and idle-tasks, a line each, `<flag>: yes|no`. Read-only.
+AgentsToolsScheduleCurrentFlags(){ ## the operation as it was called, its arguments...
+	local flagsOp="$1" flagsEpoch flagsOffset flagsDay flagsSeconds flagsFlag flagsAt flagsMedian flagsHeld flagsRequests
+
+	if [ $# -gt 1 ] ; then
+		echo "⛔ ERROR: $MDSC_CMD $flagsOp: takes no argument, got: $2" >&2
+		return 1
+	fi
+	AgentsToolsScheduleTools || return 1
+	read -r flagsEpoch flagsOffset flagsDay flagsSeconds <<< "$( AgentsToolsScheduleClock )"
+	for flagsFlag in worktime weekend holidays holding emergency overtime learning supervised idle-tasks ; do
+		AgentsToolsScheduleFlagLine "$flagsFlag" "$( AgentsToolsScheduleDayName "$flagsDay" )" "$flagsSeconds" "$flagsEpoch"
+	done
+	## The pace a start is gated on, and the members' own flags: one picture, whichever door reads it (--current-flags here, --flags at
+	## the coordinator's surface, which relays this output and keeps no loop of its own).
+	## The pace is a rig's: a workspace running no team prints each rig's, from the measure each rig keeps, so the reading costs a file and
+	## never a measure of another workspace's whole store -- one run here, the pass's own, measures that.
+	type AgentsToolsSuperviseRigIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseRigs.include"
+	if AgentsToolsSuperviseRigIs "$MMDAPP" ; then
+		AgentsToolsSchedulePaceText 2> /dev/null || :
+	else
+		local flagsRig flagsOwner flagsPace flagsRigs=""
+		while IFS=$'\t' read -r flagsRig flagsOwner ; do
+			[ -n "$flagsRig" ] || continue
+			flagsRigs="$flagsRigs $flagsRig"
+			## ANOTHER WORKSPACE'S PACE IS READ FROM ITS OWN KEPT MEASURE, never measured here: its store is thousands of records and the
+			## measure of it took half a minute of every flags reading, the pass's own included, for a line nobody acts on.
+			flagsPace="" flagsAt=""
+			{ read -r flagsAt flagsPace flagsMedian flagsHeld < "$flagsRig/.local/agents/schedule/pace.measure" ; } 2> /dev/null || flagsAt=""
+			case "$flagsAt" in ''|*[!0123456789]*) flagsAt="" ;; esac
+			case "$flagsMedian" in ''|*[!0123456789]*) flagsMedian="" ;; esac
+			if [ -z "$flagsAt" ] ; then
+				printf 'pace of %s: not measured yet -- its own pass measures it\n' "${flagsRig##*/}"
+			elif [ -z "$flagsMedian" ] ; then
+				printf 'pace of %s: no call in its window, measured %ss ago\n' "${flagsRig##*/}" "$(( ${agentsSchedulePassNow:-$( date +%s )} - flagsAt ))"
+			else
+				printf 'pace of %s: %s ms median, measured %ss ago\n' "${flagsRig##*/}" "$flagsMedian" "$(( ${agentsSchedulePassNow:-$( date +%s )} - flagsAt ))"
+			fi
+		done <<< "$( AgentsToolsSuperviseRigs "$MMDAPP" 2> /dev/null )"
+		[ -n "$flagsRigs" ] || printf 'pace: this workspace runs no team and names no rig, so no pace is read here -- a duty start is not run here\n'
+	fi
+	AgentsToolsScheduleMemberFlagLines "$flagsEpoch"
+	flagsRequests="$( AgentsToolsScheduleToolingRequests )"
+	[ -z "$flagsRequests" ] || printf 'tooling requests: %s\n' "$flagsRequests"
+	return 0
+}
+
+## The members' own flags that hold now, a line each as `<flag>: <member> (<seconds left>)`, or `member flags: none` where there is none.
+AgentsToolsScheduleMemberFlagLines(){ ## epoch
+	local memberName memberDir memberFlag memberKey memberLeft memberShown="" memberSettings
+	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+	type AgentsSettingsScopeValues > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+	## THE SCOPE'S FLAGS ARE READ ONCE, as one `KEY=value` set, and each member's two keys are matched in memory.
+	memberSettings="$( AgentsSettingsScopeValues "$MMDAPP" magic-team MDAT_SCHEDULE_ 2> /dev/null )"
+	[ -z "$memberSettings" ] || memberSettings=$'\n'"$memberSettings"$'\n'
+	while IFS=$'\t' read -r memberName memberDir ; do
+		[ -n "$memberDir" ] || continue
+		case "$memberName" in human-owner|magic-team) continue ;; esac
+		for memberFlag in vacation overtime ; do
+			AgentsToolsScheduleMemberKeyInto memberKey "$memberFlag" "$memberName"
+			case "$memberSettings" in
+				*$'\n'"$memberKey=on"$'\n'*) printf '%s: %s\n' "$memberFlag" "$memberName" ; memberShown=yes ; continue ;;
+			esac
+			case "$memberSettings" in *$'\n'"$memberKey=until "*) ;; *) continue ;; esac
+			memberLeft="${memberSettings#*$'\n'"$memberKey=until "}"
+			memberLeft="${memberLeft%%$'\n'*}"
+			case "$memberLeft" in ''|*[!0123456789]*) continue ;; esac
+			[ "$memberLeft" -gt "$1" ] || continue
+			printf '%s: %s (%s seconds left)\n' "$memberFlag" "$memberName" "$(( memberLeft - $1 ))"
+			memberShown=yes
+		done
+	done <<< "$( AgentsToolsTeamMemberDirectoryText 2> /dev/null )"
+	[ -n "$memberShown" ] || printf 'member flags: none\n'
+	return 0
+}
+
+## THE PACE OF A TOOL CALL ON THIS RIG (S12.13, the owner's ruling of 9 November): the median MACHINERY time of the calls the LIVE runs
+## wrote into their `context.jsonl` in the last MDAT_TOOL_PACE_WINDOW_SECONDS (300): `mach_ms`, what the tooling spent around a call and
+## not what the call itself ran (a Bash child, a Wait's waiting), by the record's own clock. A duty start waits while that median is 4 s
+## (MDAT_TOOL_PACE_MS, 4000) or more, because a start on a machine this slow is what the owner's throttle forbids. A rig with no live run
+## says so and allows one start a pass (AgentsToolsScheduleWorkDuty): no measure is never a fast pace. Machinery time gates a start, never load.
+## THE ONE WRITER IS THE SCHEDULE PASS (agentsSchedulePassNow set), at most once in MDAT_TOOL_PACE_CACHE_SECONDS: it reads the run registry's
+## `spawn-started` rows, never a walk of `spawned/`, and keeps `.local/agents/schedule/pace.measure` as `<epoch> <window> <median> <count>`.
+## Every other caller reads that file whatever its age and never measures; the verdict is worked out on each call, so a caller's own
+## MDAT_TOOL_PACE_MS still applies. A TTL of 0 measures on every call, as the checks do.
+AgentsToolsSchedulePaceText(){ ## -- one line: what was read, and what it decides
+	local paceRate=0 paceLimit="${MDAT_TOOL_PACE_MS:-4000}" paceWindow="${MDAT_TOOL_PACE_WINDOW_SECONDS:-300}" paceTtl="${MDAT_TOOL_PACE_CACHE_SECONDS:-300}" paceFile paceCount paceMedian paceRecord paceRegistry paceRun
+	local paceCache="$MMDAPP/.local/agents/schedule/pace.measure" paceNow="" paceAt="" paceWin="" paceHeld="" paceTemp
+	case "$paceLimit" in ''|*[!0123456789]*|0) paceLimit=4000 ;; esac
+	case "$paceWindow" in ''|*[!0123456789]*|0) paceWindow=300 ;; esac
+	case "$paceTtl" in ''|*[!0123456789]*) paceTtl=300 ;; esac
+	paceMedian=""
+	if [ "$paceTtl" -gt 0 ] ; then
+		{ read -r paceAt paceWin paceMedian paceHeld < "$paceCache" ; } 2> /dev/null || paceAt=""
+		paceNow="${agentsSchedulePassNow:-$( date +%s )}" || paceNow=""
+		case "$paceAt$paceNow" in ''|*[!0123456789]*) paceMedian="" ;; *)
+			if [ "$paceWin" = "$paceWindow" ] && [ "$(( paceNow - paceAt ))" -ge 0 ] && { [ -z "${agentsSchedulePassNow:-}" ] || [ "$(( paceNow - paceAt ))" -lt "$paceTtl" ] ; } && [ -n "$paceMedian" ] && [ -n "$paceHeld" ] ; then
+				paceMedian="$paceMedian $paceHeld"
+			else
+				paceMedian=""
+			fi
+		;; esac
+	fi
+	if [ -z "$paceMedian" ] && { [ -n "${agentsSchedulePassNow:-}" ] || [ "$paceTtl" -eq 0 ] ; } ; then
+	case "$paceNow" in ''|*[!0123456789]*) paceNow="$( date +%s )" ;; esac
+	## THE MEASURE (the owner's ruling): the MACHINERY time of each call, mach_ms, what the tooling spent around the call and not what the
+	## call itself ran (a Bash child's run, a Wait's waiting); dur_ms only where a record predates it. Of the LIVE runs alone, those whose
+	## spawn record says spawn-started: a stopped rig reads "no live run", never a fast pace. Within the window by the record's own
+	## clock (ms), so no call older than the window counts. One awk a file, no grep and no sed.
+	## THE LIVE RUNS COME FROM THE REGISTRY, NEVER FROM A WALK OF THE STORE: `spawned-sessions.registry` lists every run's record
+	## with its status, and its `spawn-started` rows are the population this measure wants. A walk of 1,150 sandboxes was most of
+	## this pass's cost.
+	type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || return 1
+	AgentsToolsSpawnedRegistryFileInto paceRegistry "$MMDAPP" 2> /dev/null
+	paceMedian="$( { [ ! -f "$paceRegistry" ] || LC_ALL=C awk '$6 == "spawn-started" { print $2 ; }' "$paceRegistry" 2> /dev/null ; } \
+		| while IFS= read -r paceRun ; do
+			## A LIVE RUN'S CONTEXT IS ITS SANDBOX'S BY CONVENTION: no record names it, and every live run read carries
+			## `context.jsonl` there. A sandbox with none contributes nothing, which is what the walk missed too.
+			type AgentsSpawnedRunDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
+			paceFile="$( AgentsSpawnedRunDir "$paceRun" )/context.jsonl"
+			[ -f "$paceFile" ] || continue
+			LC_ALL=C awk -v floor="$(( ( paceNow - paceWindow ) * 1000 ))" '
+				{
+					if ( ! match( $0, /"ms":[0-9]+/ ) ) { next ; } ; ms = substr( $0, RSTART + 5, RLENGTH - 5 ) + 0 ; if ( ms < floor ) { next ; }
+					## A WAIT WAITS BY DESIGN: its minutes are the pause it was asked for, not the machinery around a call (MDV read 907 s a call on one
+					## Wait of 15 minutes). Its record is left out of the pace, as execute is.
+					if ( index( $0, "\"tool\":\"Wait\"" ) ) { next ; }
+					## A BATCH IS ITS CALLS: each counted once at its own tooling time, and the batch itself counting nothing.
+					if ( match( $0, /"calls_mach_ms":\[[0-9,]*\]/ ) ) {
+						split( substr( $0, RSTART + 17, RLENGTH - 18 ), callMach, "," )
+						for ( callAt = 1 ; callAt in callMach ; callAt++ ) if ( callMach[callAt] != "" ) print callMach[callAt]
+						next
+					}
+					## A batch record of the older shape carries its whole span as one call, which is what the ruling forbids: it is no call.
+					if ( index( $0, "\"tool\":\"BatchTools\"" ) ) { next ; }
+					if ( match( $0, /"mach_ms":[0-9]+/ ) ) { print substr( $0, RSTART + 10, RLENGTH - 10 ) ; next ; }
+					if ( match( $0, /"dur_ms":[0-9]+/ ) ) { print substr( $0, RSTART + 9, RLENGTH - 9 ) ; }
+				}' "$paceFile" 2> /dev/null
+		done | { cat ; [ ! -f "$MMDAPP/.local/agents/schedule/pace.mcp" ] || LC_ALL=C awk -v floor="$(( paceNow - paceWindow ))" '$1 >= floor && $3 != "Wait" { print $2 ; }' "$MMDAPP/.local/agents/schedule/pace.mcp" 2> /dev/null ; } | LC_ALL=C sort -n | LC_ALL=C awk '{ call[NR] = $1 ; } END { if ( NR == 0 ) { printf "- 0\n" ; exit ; } ; printf "%s %s\n", call[int( (NR + 1) / 2 )], NR ; }' )"
+	## Kept for the next callers: written beside, then moved in, so a reader never sees half of it.
+	case "$paceMedian" in
+		''|*[!0123456789\ -]*) ;;
+		*)
+			if [ "$paceTtl" -gt 0 ] && mkdir -p "${paceCache%/*}" 2> /dev/null && paceTemp="$( mktemp "$paceCache.XXXXXX" 2> /dev/null )" ; then
+				printf '%s %s %s\n' "${paceNow:-$( date +%s )}" "$paceWindow" "$paceMedian" > "$paceTemp" 2> /dev/null && mv -f "$paceTemp" "$paceCache" 2> /dev/null || rm -f "$paceTemp" 2> /dev/null
+			fi
+		;;
+	esac
+	fi
+	## THE PROVIDER'S REFUSAL FOR MONEY HOLDS EVERY START (the harness leaves the mark, AgentsHarnessRefusalKeep): while the mark
+	## is younger than MDAT_SCHEDULE_PROVIDER_HOLD_MINUTES (30), no duty is started, and the line says why, so --flags and the
+	## thread's log carry the reason the owner must act on. A run that reaches a round clears the mark.
+	local paceRefused="$MMDAPP/.local/agents/schedule/provider-refused" paceRefusedHold="${MDAT_SCHEDULE_PROVIDER_HOLD_MINUTES:-30}" paceRefusedWhy=""
+	case "$paceRefusedHold" in ''|*[!0123456789]*|0) paceRefusedHold=30 ;; esac
+	if [ -f "$paceRefused" ] && [ -z "$( find "$paceRefused" -mmin +"$paceRefusedHold" 2> /dev/null )" ] ; then
+		{ IFS= read -r paceRefusedWhy < "$paceRefused" ; } 2> /dev/null || paceRefusedWhy=""
+		printf 'pace: the provider refused for balance -- %s -- a duty start is held for %s minutes from the refusal\n' "${paceRefusedWhy:-no reason kept}" "$paceRefusedHold"
+		return 0
+	fi
+	case "$paceMedian" in
+		''|*[!0123456789\ -]*) printf 'pace: not read -- a duty start is allowed\n' ; return 0 ;;
+	esac
+	paceMedian="${paceMedian#- }"
+	paceCount="${paceMedian#* }"
+	paceMedian="${paceMedian%% *}"
+	## Said in seconds, one decimal, as the owner reads it; the limit in whole seconds.
+	if [ "$paceCount" = 0 ] ; then
+		printf 'pace: no live run made a call in %s minutes -- a duty start is allowed, one a pass\n' "$(( paceWindow / 60 ))"
+		return 0
+	fi
+	if [ "$paceCount" -lt 3 ] ; then
+		printf 'pace: %s.%ss machinery a call, %s calls in %s minutes -- too few to judge, a duty start is allowed\n' "$(( paceMedian / 1000 ))" "$(( paceMedian % 1000 / 100 ))" "$paceCount" "$(( paceWindow / 60 ))"
+		return 0
+	fi
+	case "$( AgentsToolsSchedulePaceVerdict "$paceMedian" "$paceCount" "$paceWindow" "$paceLimit" )" in
+		light)
+			## A LIGHT LOAD IS NOT A BLOCKER: a slow call on a machine making few calls a minute is a slow machine, not contention,
+			## so the rate decides before the timing does (the owner's rule).
+			printf 'pace: %s.%ss machinery a call, %s calls in %s minutes (%s a minute) -- a light load, a duty start is allowed\n' "$(( paceMedian / 1000 ))" "$(( paceMedian % 1000 / 100 ))" "$paceCount" "$(( paceWindow / 60 ))" "$(( paceCount * 60 / paceWindow ))"
+		;;
+		under) printf 'pace: %s.%ss machinery a call, %s calls in %s minutes -- under %ss, a duty start is allowed\n' "$(( paceMedian / 1000 ))" "$(( paceMedian % 1000 / 100 ))" "$paceCount" "$(( paceWindow / 60 ))" "$(( paceLimit / 1000 ))" ;;
+		*) printf 'pace: %s.%ss machinery a call, %s calls in %s minutes -- over %ss, a duty start is held\n' "$(( paceMedian / 1000 ))" "$(( paceMedian % 1000 / 100 ))" "$paceCount" "$(( paceWindow / 60 ))" "$(( paceLimit / 1000 ))" ;;
+	esac
+	return 0
+}
+
+
+## The verdict on the machine's pace, one word: `light` where the calls a minute are few -- a slow machine, not contention --
+## `under` where the machinery time is under the limit, else `over`. The text above and its check read this same one.
+AgentsToolsSchedulePaceVerdict(){ ## median ms, calls, window seconds, limit ms
+	[ "$(( $2 * 60 / $3 ))" -ge "${MDAT_TOOL_PACE_RATE_PER_MINUTE:-60}" ] || { printf 'light\n' ; return 0 ; }
+	[ "$1" -ge "$4" ] || { printf 'under\n' ; return 0 ; }
+	printf 'over\n'
+}
+## Whether the pace allows a duty start now. rc 0 it does, and rc 1 it does not: the one line AgentsToolsSchedulePaceText gives ends with the word.
+AgentsToolsSchedulePaceAllows(){
+	AgentsToolsSchedulePaceText | LC_ALL=C grep -q -e 'a duty start is allowed' -e 'a duty start is allowed$'
+}

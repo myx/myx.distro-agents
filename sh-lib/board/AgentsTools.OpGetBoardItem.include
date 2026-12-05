@@ -5,9 +5,8 @@
 ## Read one board item by filename and optional state restrictions, with
 ## optional line range. Path lookup remains inside AgentsToolsDataRead.
 type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
-		shift
-		local memberName="$1"
-		shift || true
+		local memberName="$2"
+		shift 2 || :
 		local itemName="$1"
 		shift || true
 		if [ -z "$memberName" ] || [ -z "$itemName" ] ; then

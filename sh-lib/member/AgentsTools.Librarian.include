@@ -114,9 +114,8 @@ case "$1" in
 
 
 		--librarian-inbox-item-trash)
-			shift
-			local callingMember="$1"
-			shift || true
+			local callingMember="$2"
+			shift 2 || :
 			local itemName="$1"
 			shift || true
 			if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
@@ -153,9 +152,8 @@ case "$1" in
 		;;
 
 		--librarian-inbox-to-processed)
-			shift
-			local callingMember="$1"
-			shift || true
+			local callingMember="$2"
+			shift 2 || :
 			local itemName="$1"
 			shift || true
 			if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then

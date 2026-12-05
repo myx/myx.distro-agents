@@ -13,9 +13,8 @@ type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro
 case "$1" in
 
 		--intern-op-comms-slack-read)
-			shift
-			local memberName="$1"
-			shift || true
+			local memberName="$2"
+			shift 2 || :
 			if [ -z "$memberName" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-read: <team-member> missing" >&2
 				set +e ; return 1

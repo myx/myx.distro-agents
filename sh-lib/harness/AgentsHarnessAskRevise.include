@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
 
 ## AgentsHarnessAskRevise.include: a question already asked: acted on by its asker, revised, and a proposal's verdict and reply.
 ## Sourced by AgentsHarnessAsk.include, definitions only.
@@ -19,6 +18,7 @@ AgentsHarnessAskAct(){ ## pending id, readback option, withdraw reason, understo
 	if [ -n "$actReadback" ] && [ -n "$actWithdraw" ] ; then
 		printf 'ERROR: %s: readback and withdraw are two different acts, and both were given. Nothing was done to pending reply %s.\n' "$harnessAskName" "$actId" ; return 0
 	fi
+	type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 	if ! AgentsHarnessBareName "$actId" || ! AgentsToolsPendingRecordPathInto actOut "$actId" ; then
 		printf 'ERROR: %s: pending_id %s names no pending reply in this workspace. Nothing was done.\n' "$harnessAskName" "$actId" ; return 0
 	fi
@@ -26,7 +26,7 @@ AgentsHarnessAskAct(){ ## pending id, readback option, withdraw reason, understo
 		actOut="$( "$BASH" "$actTools" --settle-pending-reply --team-member "$harnessAgent" "$actId" --reason "$actWithdraw" --withdraw 2>&1 )" || actRc=$?
 		if [ "$actRc" = "0" ] && printf '%s\n' "$actOut" | LC_ALL=C grep -q -x -F "WITHDRAWN $actId" ; then
 			AgentsHarnessAskWaitItem drop "$actId" || :
-			printf 'ASK-RESULT: WITHDRAWN\nPending reply %s is withdrawn: closed with your reason and no verdict, so it answers, grants and decides nothing, and it is reminded no more. %sIt has left your Wait set.\n' "$actId" "$( printf '%s\n' "$actOut" | LC_ALL=C sed -n 's/^POST-STATE: \(.*\)$/\1 /p' | head -1 )"
+			printf 'ASK-RESULT: WITHDRAWN\nPending reply %s is withdrawn: closed with your reason and no verdict, so it answers, grants and decides nothing, and it is reminded no more. %sIt has left your Wait set.\n' "$actId" "$( printf '%s\n' "$actOut" | LC_ALL=C sed -n '/^POST-STATE: \(.*\)$/{ s/^POST-STATE: \(.*\)$/\1 /p; q; }'  )"
 			## What could not be done to its post (its mark, its answer emoji, the edit) fails no
 			## withdraw, and is logged as every warning of this tool is, never dropped.
 			printf '%s\n' "$actOut" | LC_ALL=C grep -F -- '⚠️ WARNING: ' >&2 || :
@@ -128,7 +128,7 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 		case "$revOut" in *'"ok":true'*) revTs="$revLive" ;; *) revTs="" ;; esac
 	else
 		revOut="$( harnessSendProse="$( AgentsHarnessAskProse )" AgentsHarnessToolSendMessage "$askChannel:$askThreadTs" "$askBody" "$revAsBot" "$toolAddressTo" "" true )"
-		revTs="$( printf '%s\n' "$revOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' | head -1 )"
+		revTs="$( printf '%s\n' "$revOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
 	fi
 	case "$revOut" in ERROR:*) revTs="" ;; esac
 	## Over the plain-language floor: a correction to make, passed on as it is. The question
@@ -201,7 +201,7 @@ AgentsHarnessAskProposalReply(){ ## -- reads the caller's ask* and tool* fields
 	case "$toolAsBot" in true|1|yes) replyBot="--identity-bot" ;; esac
 	if [ -n "$askChannel" ] && [ -n "$askTs" ] ; then
 		replyOut="$( harnessSendProse="$( AgentsHarnessAskProse )" AgentsHarnessToolSendMessage "$askChannel:$askTs" "$askBody" "$toolAsBot" "$toolAddressTo" "" true )"
-		askLiveTs="$( printf '%s\n' "$replyOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' | head -1 )"
+		askLiveTs="$( printf '%s\n' "$replyOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
 		case "$replyOut" in ERROR:*|CORRECTION:*) askLiveTs="" ;; esac
 		if [ -n "$askLiveTs" ] ; then
 			askSent="$askSent"$'\n'"$replyOut"

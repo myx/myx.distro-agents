@@ -3,9 +3,9 @@
 
 ## AgentsTools.OpOwnerWorkspaceForget.include -- --owner-workspace-forget, sourced by AgentsTools.Owner.include with the operation's arguments.
 
-shift
-local wsName="$1"
-shift || true
+local wsName="$2"
+
+shift 2 || :
 if [ -z "$wsName" ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --owner-workspace-forget: <name> required" >&2
 	set +e ; return 1

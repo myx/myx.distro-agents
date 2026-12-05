@@ -115,7 +115,7 @@
 			rbSent="$( printf '%s\n' "$rbNote" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$rbMember" "$rbChannel:$rbThread" \
 				--address-to "$( AgentsToolsEscalationField "$rbFile" address-to )" --from-stdin 2>&1 )" || rbSent=""
 		fi
-		rbTs="$( printf '%s\n' "$rbSent" | LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' | head -1 )"
+		rbTs="$( printf '%s\n' "$rbSent" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
 		if [ -z "$rbTs" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: the readback could not be posted in the thread of $rbId, so it stays open" >&2
 			set +e ; return 1

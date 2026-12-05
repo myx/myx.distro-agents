@@ -233,7 +233,7 @@ AgentsCommsIngestAppend(){ ## the cache folder, the rows
 			seen[key] = 1 ; print
 		}' "$appendRows" 2> /dev/null )" || return 1
 	[ -n "$appendDistinct" ] || return 0
-	appendCount="$( printf '%s\n' "$appendDistinct" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+	appendCount="$( printf '%s\n' "$appendDistinct" | LC_ALL=C awk 'END { print NR ; }' )"
 	## ONE BATCH OF IDS FROM THE THREAD, AND NO FALLBACK: a process minting its own ids restarts the sequence at nought every
 	## pass, so two passes in one second would sort as one. A pass the thread cannot answer writes nothing at all.
 	appendMinted="$( AgentsCommsEventIdNext "$appendCount" )" || { echo "⛔ ERROR: the id thread answered nothing, so no event was written and the pointer is where it was" >&2 ; return 1 ; }

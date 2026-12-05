@@ -6,6 +6,7 @@
 ## mailbox, its Trello notifications, the tagged team channel, its DMs and its live session thread -- so that a member's own
 ## scan reads all of what came for it in one place. Sourced, never run. Functions only.
 ##
+type AgentsToolsCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
 ## A SOURCE IS READ THROUGH THE TOOLING THAT OWNS IT, never by this file: mail and trello through AgentsToolsCollectOne
 ## (AgentsTools.Collect.include), the tagged channel and the DMs through AgentsToolsScheduleTeamTags and
 ## AgentsToolsScheduleDmTags (AgentsTools.DispatcherSchedule.include), and the live session thread through
@@ -18,7 +19,6 @@
 ##
 
 type AgentsToolsScheduleDmTags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
-type AgentsToolsCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
 
 
 ## The DMs of a member, read by force (however soon the last look was): AgentsToolsScheduleDmTags <member> "" yes. What the
@@ -59,6 +59,7 @@ AgentsToolsIncomingOne(){ ## kind, member, [force: yes|no, no by default]
 	local incomingKind="$1" incomingMember="$2" incomingForce="${3:-no}" incomingRc=0
 	case "$incomingKind" in
 		mail|trello)
+			type AgentsToolsCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
 			AgentsToolsCollectOne "$incomingKind" "$incomingMember" "$incomingForce" || incomingRc=$?
 			printf '%s\n' "$agentsCollectLine"
 			return "$incomingRc"

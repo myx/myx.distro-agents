@@ -2,9 +2,8 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpSweepStateUpsert.include -- the operation `--sweep-state-upsert`, sourced by AgentsTools.MagicSweep.include with the operation's arguments.
-		shift
-		local callingMember="$1"
-		shift || true
+		local callingMember="$2"
+		shift 2 || :
 		if [ -z "$callingMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --sweep-state-upsert: syntax is <team-member> -- content via stdin, --from-file <path>, or --edit-patch-from-stdin" >&2
 			set +e ; return 1

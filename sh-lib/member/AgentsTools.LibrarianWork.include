@@ -129,7 +129,7 @@ AgentsToolsLibrarianSourceCopy(){ ## member
 		return 0
 	fi
 	if [ "$copyCount" -gt 1 ] ; then
-		librarianWhy="$1 has more than one source copy ($( printf '%s' "$copyDirs" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )), and the member registry must name one"
+		librarianWhy="$1 has more than one source copy (${copyDirs//$'\n'/ }), and the member registry must name one"
 	elif [ -n "$copyMissing" ] ; then
 		librarianWhy="the source copy of $1 is registered at $copyMissing, which is not on this machine"
 	elif [ -z "$copyKinds" ] ; then

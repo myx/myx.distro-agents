@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 
 ## AgentsHarnessAskPending.include: a question's pending reply: opened and closed, the answer it already has, and the answers a wait returned on it, read.
 ## Sourced by AgentsHarnessAsk.include, definitions only.
@@ -163,7 +162,7 @@ AgentsHarnessAskKeepClarifications(){ ## pending id, clarification lines, newest
 	keepOut="$( printf '%s\n' "$2" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-clarify "$1" --from-stdin \
 		${keepFloor:+--follow-floor "$keepFloor"} 2>/dev/null )" \
 		|| printf 'WARNING: %s: the clarifications on pending reply %s were not kept on its record.\n' "$harnessAskName" "$1" >&2
-	keepOut="$( printf '%s\n' "$keepOut" | LC_ALL=C sed -n 's/^CLARIFIED [^ ]* \([0-9][0-9]*\)$/\1/p' | head -1 )"
+	keepOut="$( printf '%s\n' "$keepOut" | LC_ALL=C sed -n '/^CLARIFIED [^ ]* \([0-9][0-9]*\)$/{ s/^CLARIFIED [^ ]* \([0-9][0-9]*\)$/\1/p; q; }'  )"
 	printf '%s\n' "${keepOut:-0}"
 	return 0
 }

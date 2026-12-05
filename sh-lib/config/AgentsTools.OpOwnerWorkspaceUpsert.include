@@ -4,9 +4,8 @@
 ## AgentsTools.OpOwnerWorkspaceUpsert.include -- the operation `--owner-workspace-upsert`, sourced by AgentsTools.Owner.include with the operation's arguments.
 ## A place no project declares, as an owner row of this workspace's own registry
 ## (LocalTools.Places.include): a workspace by default, always read-write.
-		shift
-		local wsPath="$1" wsName="" wsKind="workspace" wsCeiling="read-write"
-		shift || true
+		local wsPath="$2" wsName="" wsKind="workspace" wsCeiling="read-write"
+		shift 2 || :
 		if [ -z "$wsPath" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --owner-workspace-upsert: <path> required" >&2
 			set +e ; return 1

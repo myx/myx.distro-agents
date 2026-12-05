@@ -66,7 +66,7 @@ AgentsHarnessContextFileOf(){ ## sandbox folder, spawn id
 	local ofRoot="${1%/}" ofSession=""
 	[ ! -f "$ofRoot/context.$2.jsonl" ] || { printf '%s/context.%s.jsonl' "$ofRoot" "$2" ; return 0 ; }
 	if [ -s "$ofRoot/context.jsonl" ] ; then
-		ofSession="$( head -1 "$ofRoot/context.jsonl" 2> /dev/null | LC_ALL=C sed -n 's/.*"session":"\([^"]*\)".*/\1/p' )"
+		ofSession="$( LC_ALL=C sed -n '1{ s/.*"session":"\([^"]*\)".*/\1/p; q; }' "$ofRoot/context.jsonl" 2> /dev/null )"
 		[ -z "$ofSession" ] || [ "$ofSession" = "$2" ] || { printf '%s/context.%s.jsonl' "$ofRoot" "$2" ; return 0 ; }
 	fi
 	printf '%s/context.jsonl' "$ofRoot"

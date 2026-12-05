@@ -7,7 +7,6 @@
 ## Its helpers shared with the other probes are in AgentsTools.MemberWaitCore.include.
 ##
 type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
-type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 
 ## Slack. Through the team's own sanctioned read operation and no other path:
 ## the credential stays inside that operation and never reaches argv here.
@@ -54,7 +53,7 @@ AgentsWaitProbeSlackPerson(){ ## member, target, since, the probe's out file
 	case "$personId" in U*|W*) ;; *) personId="" ;; esac
 	if [ -z "$personId" ] ; then
 		type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
-		personId="$( DistroAgentsToolsResolveTarget "$personTarget" "$personMember" 2> /dev/null | LC_ALL=C sed -n 's/^CHANNEL=//p' | head -1 )" || personId=""
+		personId="$( DistroAgentsToolsResolveTarget "$personTarget" "$personMember" 2> /dev/null | LC_ALL=C sed -n '/^CHANNEL=/{ s/^CHANNEL=//p; q; }'  )" || personId=""
 		case "$personId" in U*|W*) ;; *) return 1 ;; esac
 		{ mkdir -p "${personDmFile%/*}" && personTmp="$( mktemp "$personDmFile.XXXXXX" )" && { [ ! -f "$personDmFile" ] || LC_ALL=C awk -v t="$personTarget" '!( $1 == "target" && $2 == t )' "$personDmFile" ; printf '%s %s %s %s\n' target "$personTarget" "$personId" "$personNow" ; } > "$personTmp" && mv -f "$personTmp" "$personDmFile" ; } 2> /dev/null || rm -f "${personTmp:-}" 2> /dev/null
 	fi
@@ -479,6 +478,7 @@ AgentsWaitReadRendered(){ ## member, read target, thread|conversation, oldest (a
 ## stands before the part. That mark is what a reader of the rows (AgentsToolsInputScanReportEmpty) tells a message of no work by.
 AgentsWaitTaggedPart(){ ## member, where, what, floor, the rendering, the tags rendering, [shown elsewhere], [the FYI note]
 	local partOut="$6.part" partText=""
+	type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 	partText="$( LC_ALL=C awk -v mode=channel -v postTs=0 -v floorTs="${4:-0}" -v callerName="$1" -v callerId="$( AgentsSlackIdentityId "$1" )" -v addressees="$( case "$3" in (mentions|dm-mentions) ;; (*) printf '%s' "$3" ;; esac )" \
 		-v siblings=0 -v siblingsMax=1000000 -v mentionsOnly="$( case "$3" in (mentions|dm-mentions) printf 1 ;; (*) printf 0 ;; esac )" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitOwnPostReplies.awk" \

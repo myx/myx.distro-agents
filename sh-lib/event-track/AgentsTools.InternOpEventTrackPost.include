@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 
 ##
 ## AgentsTools.InternOpEventTrackPost.include -- --intern-op-event-track-post, the one path of
@@ -72,6 +71,7 @@ AgentsEventTrackPostRender(){ ## kind, member, session id, out dir, lines file, 
 	## the member root and the home it was read from, and read again where any of them is another.
 	if [ "${agentsEventTrackPostRenderMemo:-}" != "${MMDAPP:-}|${MDAT_SKILLSET_ROOT:-}|${HOME:-}" ] || [ $(( SECONDS - agentsEventTrackPostSeconds0 )) -ge 300 ] ; then
 		agentsEventTrackPostUsers=""
+		type AgentsSlackIdentityPairs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 		agentsEventTrackPostUsers="$( AgentsSlackIdentityPairs | LC_ALL=C awk '{ printf " %s", $0 ; }' )"
 		agentsEventTrackPostMembers=" $( [ -z "${MDAT_SKILLSET_ROOT:-}" ] || AgentsToolsTeamMemberDirectoryText 2>/dev/null | LC_ALL=C cut -f1 | tr '\n' ' ' )"
 		agentsEventTrackPostEpoch0="$( date +%s )" ; agentsEventTrackPostSeconds0="$SECONDS"
@@ -107,7 +107,7 @@ AgentsEventTrackPostOriginInto(){ ## variable, run id
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
-	! AgentsSessionRunRecordInto originRecord "$2" || originRoutine="$( LC_ALL=C sed -n 's/^routine: //p' "$originRecord" 2> /dev/null | head -1 )"
+	! AgentsSessionRunRecordInto originRecord "$2" || originRoutine="$( LC_ALL=C sed -n '/^routine: /{ s/^routine: //p; q; }' "$originRecord" 2> /dev/null  )"
 	if [ -z "$originRoutine" ] ; then
 		type AgentsToolsRootHarnessRoutineInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.include" || return 1
 		AgentsToolsRootHarnessRoutineInto originRoutine "$2" || originRoutine=""
@@ -345,7 +345,7 @@ AgentsEventTrackPostSend(){ ## record dir
 			done
 			if [ "$postCallRc" != "0" ] ; then
 				postError="$( LC_ALL=C grep -m1 'ERROR' "$postDir/call.err" 2>/dev/null )" || postError=""
-				postErrorName="$( printf '%s' "$postError" | LC_ALL=C sed -n 's/.*"error":"\([a-z_]*\)".*/\1/p' | head -n 1 )"
+				postErrorName="$( printf '%s' "$postError" | LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }'  )"
 				## Slack refused the blocks: its error names them, or points into them.
 				postBlocksRefused=""
 				case "$postErrorName" in *block*) postBlocksRefused="yes" ;; esac

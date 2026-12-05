@@ -5,9 +5,8 @@
 ## The board items assigned to a member and active (pending and running): the collection the work-duty input scan reads for the member
 ## (`--do-board-related-startable` of the session-context scan), so a member asks at any point of its work what the duty's scan
 ## would list, and the two never disagree. Read only. Blocked and review items are not in it (the scan has no such collection).
-		shift
-		local memberName="$1"
-		shift || true
+		local memberName="$2"
+		shift 2 || :
 		if [ -z "$memberName" ] || [ $# -gt 0 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --get-my-board-items: syntax is <team-member>" >&2
 			set +e ; return 1

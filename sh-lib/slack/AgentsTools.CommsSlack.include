@@ -326,12 +326,12 @@ AgentsToolsSlackFormatPagedConversation(){ ## member, the pages read, in arrival
 ## reads it (AgentsTools.CommsSide.include): ours, unless the call is a --client-* operation,
 ## or has a client: address, of a client-* member. The two questions below are that include's
 ## own, under the names the Slack code asks them by.
-type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
+type AgentsToolsCommsClientKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 ## The communication-channel-id abstraction (epic T7): the drivers (slack, email, telegram) in
 ## preference order, and the Slack driver's own name-to-setting map, single-sourced in
 ## AgentsToolsCommsChannelSlackKey below. Slack is this driver; email and telegram are
 ## AgentsTools.CommsEmail.include and AgentsTools.CommsTelegram.include.
-type AgentsToolsCommsChannelServices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
+type AgentsToolsCommsChannelSlackKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
 ## For an error about a Slack setting that is not there: what the side of the call has to do
 ## with it, for a client-* member. Prints nothing for any other member. Where the operation
 ## run is the coordinator's own (its audience in the table of the tool files, MDAT_COMMS_OP, or magic-coordinator's own session), the coordinator's way to a
@@ -521,7 +521,7 @@ AgentsToolsEmitRequestDetailHeader(){
 ## a read, since a post or an edit may have landed. Three attempts in all, counted in slackTransportTries of the caller's call.
 AgentsToolsSlackTransportRetry(){ ## the curl output, the api method
 	local retryCode=""
-	retryCode="$( printf '%s' "$1" | LC_ALL=C sed -n 's/.*curl: (\([0-9]*\)).*/\1/p' | head -1 )"
+	retryCode="$( printf '%s' "$1" | LC_ALL=C sed -n '/.*curl: (\([0-9]*\)).*/{ s/.*curl: (\([0-9]*\)).*/\1/p; q; }'  )"
 	case "$retryCode" in
 		6|7) ;;
 		28|35|52|56) case "$2" in conversations.*|users.*|auth.test|search.*|team.*|bots.*|reactions.get|files.info|emoji.list) ;; *) return 1 ;; esac ;;

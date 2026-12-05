@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 
 ##
 ## AgentsTools.MemberWaitMentions.include -- the probes of the mentions and of the tags.
@@ -97,6 +96,7 @@ AgentsWaitMentionsPull(){ ## member, cache folder, now
 	AgentsToolsAssertBareName "${pullSearcher:-magic-coordinator}" WAIT_MENTIONS_SEARCHER mentions > /dev/null 2>&1 || pullSearcher=""
 	pullSearcher="${pullSearcher:-magic-coordinator}"
 	type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+	type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 	pullId="$( AgentsSlackIdentityId "$pullMember" 2> /dev/null )" || pullId=""
 	if [ -n "$pullId" ] ; then pullQuery="<@$pullId>" ; else pullQuery="\"@$pullMember\"" ; fi
 	pullAfter="$( printf '%s\n' "$(( pullNow - 86400 ))" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" 2> /dev/null )" || pullAfter=""
@@ -196,6 +196,7 @@ AgentsWaitProbeMentions(){
 	probeSearcher="$( AgentsToolsConfigOption magic-team --select WAIT_MENTIONS_SEARCHER 2> /dev/null )" || probeSearcher=""
 	AgentsToolsAssertBareName "${probeSearcher:-magic-coordinator}" WAIT_MENTIONS_SEARCHER mentions > /dev/null 2>&1 || probeSearcher=""
 	probeSearcher="${probeSearcher:-magic-coordinator}"
+	type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 	probeId="$( AgentsSlackIdentityId "$probeMember" 2> /dev/null )" || probeId=""
 	if [ -n "$probeId" ] ; then probeQuery="<@$probeId>" ; else probeQuery="\"@$probeMember\"" ; fi
 	probeAfter="$( printf '%s\n' "$(( ${probePointer%%.*} - 86400 ))" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" 2> /dev/null )" || probeAfter=""

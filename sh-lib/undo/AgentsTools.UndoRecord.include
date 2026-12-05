@@ -33,7 +33,7 @@
 
 if ! type AgentsToolsUndoKinds >/dev/null 2>&1 ; then
 
-	type AgentsToolsUndoHoldState > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.include"
+	type AgentsToolsUndoHoldDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.include"
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 
 	## Every kind of act this lane answers for: `<kind>` TAB `<runnable|refused>` TAB `<why>`.
@@ -425,10 +425,10 @@ if ! type AgentsToolsUndoKinds >/dev/null 2>&1 ; then
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		undoAskOut="$( printf '%s\n' "$undoAskBody" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$undoAskBy" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
 			printf 'the prompt could not be posted, so nothing is promised: %s\n' "$( printf '%s\n' "$undoAskOut" | LC_ALL=C grep -m1 'ERROR' )" >&2 ; return 1 ; }
-		undoAskChannel="$( printf '%s\n' "$undoAskOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' | head -1 )"
-		undoAskTs="$( printf '%s\n' "$undoAskOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' | head -1 )"
-		undoAskThread="$( printf '%s\n' "$undoAskOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' | head -1 )"
-		undoAskAddressees="$( printf '%s\n' "$undoAskOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_ADDRESSEES=//p' | head -1 )"
+		undoAskChannel="$( printf '%s\n' "$undoAskOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }'  )"
+		undoAskTs="$( printf '%s\n' "$undoAskOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
+		undoAskThread="$( printf '%s\n' "$undoAskOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }'  )"
+		undoAskAddressees="$( printf '%s\n' "$undoAskOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }'  )"
 		undoAskAsking="$( printf '%s\n' "$undoAskOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || undoAskAsking=""
 		[ -n "$undoAskChannel" ] && [ -n "$undoAskTs" ] && [ -n "$undoAskAddressees" ] || {
 			printf 'the prompt was posted but its thread could not be named, so its answer could not be read\n' >&2 ; return 1 ; }
@@ -461,7 +461,7 @@ if ! type AgentsToolsUndoKinds >/dev/null 2>&1 ; then
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		undoRevOut="$( printf '%s\n' "$undoRevBody" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$undoRevBy" "$undoRevChannel:$undoRevThread" --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
 			printf 'the changed prompt could not be posted: %s\n' "$( printf '%s\n' "$undoRevOut" | LC_ALL=C grep -m1 'ERROR' )" >&2 ; return 1 ; }
-		undoRevTs="$( printf '%s\n' "$undoRevOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' | head -1 )"
+		undoRevTs="$( printf '%s\n' "$undoRevOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
 		[ -n "$undoRevTs" ] || { printf 'the changed prompt was posted but its message could not be named\n' >&2 ; return 1 ; }
 		undoRevFields="$( AgentsToolsAskPostFieldsPack member "$undoRevBy" act "$undoRevBody" )"
 		printf '%s\n' "$undoRevBody" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-revise "$undoRevAsk" --revision-ts "$undoRevTs" --fields "$undoRevFields" --revised-by "$undoRevBy" --context undo-record > /dev/null

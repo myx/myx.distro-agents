@@ -163,7 +163,7 @@ case "$1" in
 			[ -z "$diag" ] || printf '%s\n' "$diag" >&2
 			if [ "$callRc" != "0" ] ; then
 				local actingIdentity=""
-				actingIdentity="$( printf '%s\n' "$diag" | LC_ALL=C sed -n 's/^ACTING_IDENTITY=//p' | head -1 )"
+				actingIdentity="$( printf '%s\n' "$diag" | LC_ALL=C sed -n '/^ACTING_IDENTITY=/{ s/^ACTING_IDENTITY=//p; q; }'  )"
 				local actingIdentityText="the identity this call ran under (named in the op's own diagnostic above)"
 				case "$actingIdentity" in
 					bot|user)

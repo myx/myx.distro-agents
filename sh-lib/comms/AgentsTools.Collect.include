@@ -25,7 +25,6 @@
 
 type AgentsToolsSourceTtlOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.include"
 type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 
 ## What the last call of AgentsToolsCollectOne and of the two collectors left: the line it prints, how many notes it made, and why
 ## it failed.
@@ -95,6 +94,7 @@ AgentsToolsCollectScanMembers(){
 ## here (a client-* member's are the other organisation's, read on the client side).
 AgentsToolsCollectConfigured(){ ## kind, member
 	local confKind="$1" confMember="$2" confA confB confC
+	type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 	AgentsToolsCommsOwnSettingsApply "$confMember" || return 5
 	case "$confKind" in
 		mail)
@@ -308,7 +308,7 @@ AgentsToolsCollectTrello(){ ## member
 		while IFS= read -r trId ; do
 			[ -n "$trId" ] || continue
 			case " $trKnown " in *" $trId "*) continue ;; esac
-			trDate="$( LC_ALL=C sed -n 's/^date: \([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\)T\([0-9]\{2\}\):\([0-9]\{2\}\).*$/\1\2\3T\4\5Z/p' "$trWork/$trId.block" | head -n 1 )"
+			trDate="$( LC_ALL=C sed -n '/^date: \([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\)T\([0-9]\{2\}\):\([0-9]\{2\}\).*$/{ s/^date: \([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\)T\([0-9]\{2\}\):\([0-9]\{2\}\).*$/\1\2\3T\4\5Z/p; q; }' "$trWork/$trId.block"  )"
 			case "$trDate" in ????????T????Z) ;; *) trDate="$( date -u +%Y%m%dT%H%MZ )" ;; esac
 			trName="note-$trDate-trello-$trId.md"
 			trItemRc=0

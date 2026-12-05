@@ -175,7 +175,7 @@ ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal
 		[ -n "${6// /}" ] || { printf 'UNREAD\n' ; return 0 ; }
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		AgentsToolsMemberCommsSlackRun --slack-read "$1" "$2:$3" --thread $( [ "$5" != "bot" ] || printf -- '--identity-bot' ) 2> /dev/null \
-			| LC_ALL=C grep '^{' | head -1 \
+			| LC_ALL=C grep '^{' | sed -n '1p' \
 			| LC_ALL=C awk -v fromTs="$4" -v asked=" $6 " -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAskPostUntouched.awk"
 	}
 

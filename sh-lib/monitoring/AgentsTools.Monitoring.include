@@ -124,7 +124,7 @@ AgentsToolsMonitoringHealth(){ ## workspace (default MMDAPP)
 	type AgentsToolsSpawnedStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.include"
 		while IFS= read -r healthLine ; do [ -z "$healthLine" ] || healthCount=$(( healthCount + 1 )) ; done <<< "$( MMDAPP="$healthWs" AgentsToolsSpawnedStartedRecords 2> /dev/null )"
 	AgentsToolsMonitoringLine health "$healthName" runs-started "$healthCount" "records with status spawn-started"
-	type AgentsToolsSchedulePaceText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+	type AgentsToolsSchedulePaceText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
 		healthPace="$( MMDAPP="$healthWs" AgentsToolsSchedulePaceText 2> /dev/null )" || healthPace=""
 	AgentsToolsMonitoringLine health "$healthName" tool-pace "${healthPace:-unknown}" ""
 

@@ -4,7 +4,7 @@ type AgentsToolsPermissionRecordToGrantField > /dev/null 2>&1 || . "$MDLT_ORIGIN
 type AgentsToolsPermissionAnswerPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 type AgentsToolsPermissionCeilingRefuse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 type AgentsToolsPermissionItemOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
-type AgentsToolsGrantsStoreTouch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
+type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 
 ## AgentsTools.InternOpPermissionGrantOpen.include -- the operation `--intern-op-permission-grant-open`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
 		shift

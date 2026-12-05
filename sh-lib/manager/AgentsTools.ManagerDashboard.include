@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSessionDeathSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 
 ##
 ## AgentsTools.ManagerDashboard.include -- the panels the agents register in the Dashboard: the most
@@ -36,10 +35,6 @@ type AgentsSessionDeathSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 ## by its name, and only that it is set is kept (AgentsToolsManagerDashboardCliSet); no path of a
 ## secret is a figure.
 ##
-
-type AgentsToolsRegistryMeasureRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
-type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-type AgentsToolsWorkspaceMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
 
 ## What the readers of the sessions keep of one call, which the operation starts as one process: the counts of the rows
 ## of the sessions (AgentsToolsManagerDashboardSessionCounts), read once, and the rows themselves for the sessions that rank.
@@ -463,6 +458,7 @@ AgentsToolsManagerDashboardTeamData(){
 	[ -n "$dataRoot" ] || return 0
 	dataRoot="${dataRoot%/}"
 	LocalToolsManagerDashboardFigure team-data root "Team Data Root" "$dataRoot" - - ""
+	type AgentsToolsWorkspaceMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
 	read -r dataMode dataModeSource <<< "$( AgentsToolsWorkspaceMode )" || :
 	LocalToolsManagerDashboardFigure team-data mode "Workspace Mode" "${dataMode:-just-agents}" - - ""
 	if [ ! -d "$dataRoot" ] ; then

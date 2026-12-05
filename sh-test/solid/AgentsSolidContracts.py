@@ -356,13 +356,17 @@ for r in code:
         fn, target = m.group(1), m.group(2)
         if fn not in fileDefs[target]:
             row('guard-target', r, i + 1, f'{fn} is not defined in {target}') ; continue
-        j, body = i + 1, []
-        ## the guarded code: to the end of its function, or of its case arm (`;;`), whichever comes first
-        while j < len(lines) and not lines[j].startswith('}') and not anyDef.match(lines[j]):
-            if not lines[j].lstrip().startswith('#'): body.append(lines[j])
-            if lines[j].rstrip().endswith(';;'): break
-            j += 1
-        guarded = line[m.end():] + '\n' + ('' if line.rstrip().endswith(';;') else '\n'.join(body))
+        if lineFn[r].get(i + 1) is None:
+            ## a top-level load guards the whole file's own calls, not one function's
+            guarded = line[m.end():] + '\n' + '\n'.join(lines[i + 1:])
+        else:
+            j, body = i + 1, []
+            ## the guarded code: to the end of its function, or of its case arm (`;;`), whichever comes first
+            while j < len(lines) and not lines[j].startswith('}') and not anyDef.match(lines[j]):
+                if not lines[j].lstrip().startswith('#'): body.append(lines[j])
+                if lines[j].rstrip().endswith(';;'): break
+                j += 1
+            guarded = line[m.end():] + '\n' + ('' if line.rstrip().endswith(';;') else '\n'.join(body))
         calls = {k for k in fileDefs[target] if re.search(r'(?<![A-Za-z0-9_])' + re.escape(k) + r'(?![A-Za-z0-9_])', guarded)}
         if calls and fn not in calls and not re.search(r'(?<![A-Za-z0-9_])' + re.escape(fn) + r'(?![A-Za-z0-9_])', guarded):
             row('guard-name', r, i + 1, f'{fn} guards a load whose code calls {sorted(calls)[0]} of {target}')

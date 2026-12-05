@@ -172,7 +172,7 @@ AgentsToolsContextScanComms(){
 					type AgentsToolsCommsSlackResolveIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include"
 					ownResolveOutput="$( AgentsToolsCommsSlackResolveIds "$actingMember" )" || true
 				fi
-				ownSlackId="$( printf '%s\n' "$ownResolveOutput" | LC_ALL=C sed -n 's/^AUTH_USER_ID=//p' | head -1 )" || ownSlackId=""
+				ownSlackId="$( printf '%s\n' "$ownResolveOutput" | LC_ALL=C sed -n '/^AUTH_USER_ID=/{ s/^AUTH_USER_ID=//p; q; }'  )" || ownSlackId=""
 				if [ -z "$ownSlackId" ] && [ "$slackOwnCredentials" = "true" ] ; then
 					imPartial="$imPartial**NOTE:** partial -- identity-widening skipped, own Slack user id could not be resolved; watched-channel and open-thread reads unaffected"$'\n'
 				fi
@@ -1153,8 +1153,8 @@ AgentsToolsContextScanComms(){
 				if [ "$trelloNotConfigured" = "false" ] ; then
 					type AgentsToolsCommsTrelloWhoami > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.include"
 					trelloWhoami="$( AgentsToolsCommsTrelloWhoami "$actingMember" )" || trelloWhoami=""
-					trelloUser="$( printf '%s\n' "$trelloWhoami" | LC_ALL=C sed -n 's/^TRELLO_USERNAME=//p' | head -1 )" || trelloUser=""
-					trelloId="$( printf '%s\n' "$trelloWhoami" | LC_ALL=C sed -n 's/^TRELLO_USER_ID=//p' | head -1 )" || trelloId=""
+					trelloUser="$( printf '%s\n' "$trelloWhoami" | LC_ALL=C sed -n '/^TRELLO_USERNAME=/{ s/^TRELLO_USERNAME=//p; q; }'  )" || trelloUser=""
+					trelloId="$( printf '%s\n' "$trelloWhoami" | LC_ALL=C sed -n '/^TRELLO_USER_ID=/{ s/^TRELLO_USER_ID=//p; q; }'  )" || trelloId=""
 				fi
 				if [ -n "$trelloUser" ] && [ -n "$trelloId" ] ; then
 					trelloIdentity="@$trelloUser / $trelloId"

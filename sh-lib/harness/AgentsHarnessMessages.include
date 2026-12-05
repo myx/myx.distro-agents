@@ -3,7 +3,6 @@
 
 ## AgentsHarnessMessages.include: session messages, the agent list, the transcript and ThisSession. Sourced by AgentsUniversalHarness.sh, definitions only.
 
-type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 
 ## The thread a session address names, asked of the one address resolver: prints "<thread> <what it is>", or an
 ## ERROR line saying why it names nowhere and what to pass instead, and returns 1.
@@ -296,9 +295,9 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 	## A plain Wait holds the replies to the run's own posts (AgentsHarnessOwnPostRecord, the floor of
 	## AgentsTools.MemberWait.include): the caller names no channel, thread or addressee to get one.
 	local nextChannel nextTs nextThread
-	nextChannel="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' "$harnessScratch/send.out" | head -1 )"
-	nextTs="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' "$harnessScratch/send.out" | head -1 )"
-	nextThread="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' "$harnessScratch/send.out" | head -1 )"
+	nextChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' "$harnessScratch/send.out" )"
+	nextTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' "$harnessScratch/send.out" )"
+	nextThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' "$harnessScratch/send.out" )"
 	[ -n "$nextChannel" ] && [ -n "$nextTs" ] && [ -n "$nextThread" ] || return 0
 	printf 'NEXT: call Wait\n'
 }
@@ -311,6 +310,7 @@ AgentsHarnessFloorCorrection(){
 }
 
 AgentsHarnessToolSendMessage(){ ## target, message, as bot, address to, broadcast (true: a thread reply also shown in the conversation), no inbox (true: a team member with no Slack DM is refused, since an inbox cannot be waited on), next (reply|handback: a NEXT: line naming the Wait that follows a sent message)
+	type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 	type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 	## S19.2: a send is held at its EXIT, so the message went and the call's result waits for the pause to end.
 	local pauseRc=0
@@ -539,9 +539,9 @@ AgentsHarnessToolThisSession(){ ## operation, message, who the post is for, rout
 	## A post either LANDS, and the send's own report names its thread and its message, or it FAILS.
 	## A post whose place is not known is a failure: the one thing a post here may not do is leave the
 	## thread, and a claim it landed would hide exactly that.
-	toolChannel="$( printf '%s\n' "$toolOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' | head -1 )"
-	toolThread="$( printf '%s\n' "$toolOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' | head -1 )"
-	toolTs="$( printf '%s\n' "$toolOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' | head -1 )"
+	toolChannel="$( printf '%s\n' "$toolOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' )"
+	toolThread="$( printf '%s\n' "$toolOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' )"
+	toolTs="$( printf '%s\n' "$toolOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' )"
 	if [ -n "$toolChannel" ] && [ -n "$toolTs" ] ; then
 		printf 'POSTED to your own session thread %s:%s at %s:%s as %s, and recorded in the session chat file first, then posted.\n' \
 			"$toolChannel" "${toolThread:-$toolTs}" "$toolChannel" "$toolTs" "$harnessAgent"

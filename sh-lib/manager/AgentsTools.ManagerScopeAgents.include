@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+type AgentsSettingsScopeCreate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 
 ##
 ## AgentsTools.ManagerScopeAgents.include -- what the agents register for `Scope Settings` (F11.7), the console view of `.local` (sh-lib/config/scope-settings.list).
@@ -8,10 +8,7 @@ type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 ## It is for viewing and for the writes of the setting reader: nothing else is written here.
 ##
 
-type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 type AgentsToolsPresetCredentialKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
-type AgentsToolsCredentialShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.include"
-type AgentsToolsManagerConfigKeySecret > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.include"
 type LocalToolsManagerScopeNameOk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerScope.include" --definitions-only > /dev/null 2>&1 || :
 
 ## The scopes of the agents, one a line as `.local` lists them: the id, `Agents`, the name, the file, and that it may be deleted.
@@ -53,6 +50,7 @@ AgentsToolsManagerScopeAgentsCall(){ ## `read` or `write`, then the reader's arg
 ## A member of the team that holds no file of settings yet is a scope all the same, for its tiers (F10.2): it is not listed, and the first key written makes its file.
 AgentsToolsManagerScopeAgentsUnlisted(){ ## id
 	local unlistedName="${1#agents:}"
+	type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 	if [ "$unlistedName" != "magic-team" ] && LocalToolsManagerScopeNameOk "$unlistedName" && AgentsToolsTeamMemberDirectory "$unlistedName" > /dev/null 2>&1 ; then
 		printf '%s\tAgents\t%s\t%s\tno\n' "$1" "$unlistedName" "$( AgentsSettingsScopeFile "${MMDAPP%/}" "$unlistedName" )"
 	fi
@@ -147,6 +145,7 @@ AgentsToolsManagerScopeAgentsKnown(){ ## the name of the scope of the agents
 		;;
 		*)
 			## the tiers: of the team, and optionally of a member; the scope of anything else holds none
+			type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 			case "$knownName" in magic-team) ;; *) AgentsToolsTeamMemberDirectory "$knownName" > /dev/null 2>&1 || return 0 ;; esac
 			for knownPreset in $( AgentsSettingsScopes "${MMDAPP%/}" preset- ) ; do
 				knownPreset="${knownPreset#preset-}"

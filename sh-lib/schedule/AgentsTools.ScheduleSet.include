@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.ScheduleSet.include -- the setters --set-country, --set-timezone, --set-worktime and --set-weekend, each
+## one setting of the magic-team scope. Sourced by the dispatcher for those operations.
+
+type AgentsToolsScheduleTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
+
+## The setters: --set-country, --set-timezone, --set-worktime and --set-weekend, each one setting of the magic-team scope, printed back
+## as `<setting>: <value>`. A value of another form is refused, rc 1, and nothing is stored.
+AgentsToolsScheduleSet(){ ## the operation as it was called, its arguments...
+	local setOp="$1" setKey setValue setStart setUntil setDays
+	shift
+	case "$setOp" in
+		--set-country)
+			setKey="MDAT_SCHEDULE_COUNTRY"
+			if [ $# -ne 1 ] || ! printf '%s\n' "${1:-}" | LC_ALL=C grep -q -E '^[A-Za-z]{2,3}$' ; then
+				echo "⛔ ERROR: $MDSC_CMD $setOp: syntax is <iso-code-2-or-3-letters>, got: ${*:-nothing}" >&2 ; return 1
+			fi
+			setValue="$( printf '%s' "$1" | LC_ALL=C tr 'a-z' 'A-Z' )"
+		;;
+		--set-timezone)
+			setKey="MDAT_SCHEDULE_TIMEZONE"
+			if [ $# -ne 1 ] || ! printf '%s\n' "${1:-}" | LC_ALL=C grep -q -E '^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$' || [ ! -f "/usr/share/zoneinfo/$1" ] ; then
+				echo "⛔ ERROR: $MDSC_CMD $setOp: syntax is <tz-spec>, a zone name of this system such as Pacific/Auckland, got: ${*:-nothing}" >&2 ; return 1
+			fi
+			setValue="$1"
+		;;
+		--set-worktime)
+			setKey="MDAT_SCHEDULE_WORKTIME"
+			setStart="${1:-}" setUntil="${2:-}" setDays="${3:-}"
+			if [ $# -ne 3 ] ; then
+				echo "⛔ ERROR: $MDSC_CMD $setOp: syntax is <start HH:MM> <until HH:MM> <days-of-week>, got: ${*:-nothing}" >&2 ; return 1
+			fi
+			AgentsToolsScheduleTimeSeconds "$setStart" > /dev/null && AgentsToolsScheduleTimeSeconds "$setUntil" > /dev/null \
+				&& [ "$( AgentsToolsScheduleTimeSeconds "$setStart" )" -lt "$( AgentsToolsScheduleTimeSeconds "$setUntil" )" ] || {
+				echo "⛔ ERROR: $MDSC_CMD $setOp: the times are HH:MM, the start before the until, got: $setStart $setUntil" >&2 ; return 1
+			}
+			case "$setDays" in
+				daily|workdays|weekend) ;;
+				*) printf '%s\n' "$setDays" | LC_ALL=C grep -q -E "^$agentsScheduleDayList\$" || {
+					echo "⛔ ERROR: $MDSC_CMD $setOp: the days are workdays, weekend, daily or a list such as mon,thu, got: $setDays" >&2 ; return 1
+				} ;;
+			esac
+			setValue="$setStart $setUntil $setDays"
+		;;
+		--set-weekend)
+			setKey="MDAT_SCHEDULE_WEEKEND"
+			if [ $# -ne 1 ] || ! printf '%s\n' "${1:-}" | LC_ALL=C grep -q -E "^$agentsScheduleDayList\$" ; then
+				echo "⛔ ERROR: $MDSC_CMD $setOp: the weekend is a list of days such as sat,sun, got: ${*:-nothing}" >&2 ; return 1
+			fi
+			setValue="$1"
+		;;
+	esac
+	AgentsToolsScheduleTools || return 1
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+	AgentsToolsConfigOption magic-team --upsert "$setKey" "$setValue" > /dev/null || {
+		echo "⛔ ERROR: $MDSC_CMD $setOp: $setKey could not be stored" >&2 ; return 1
+	}
+	printf '%s: %s\n' "$setKey" "$setValue"
+}

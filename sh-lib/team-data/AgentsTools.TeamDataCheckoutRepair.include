@@ -70,9 +70,8 @@ AgentsToolsTeamDataStoreShapeOk(){ ## repository root
 }
 
 AgentsToolsTeamDataCheckoutRepairRun(){
-		shift
-		local callingMember="$1"
-		shift || true
+		local callingMember="$2"
+		shift 2 || :
 		if [ -z "$callingMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: syntax is <team-member> [--keep-merged|--take-remote]" >&2
 			set +e ; return 1

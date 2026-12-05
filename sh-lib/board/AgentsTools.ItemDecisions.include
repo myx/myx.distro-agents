@@ -575,7 +575,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --record-decision "$revOwner" "$decItem" --review --with human-owner \
 					--source "confirmed by ${decBy:-unknown} in readback $decId" 2>&1 < /dev/null )" \
 					|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId was answered by ${decBy:-nobody}, who holds no rights over $decItem, and it did not go up: $( printf '%s\n' "$decOut" | LC_ALL=C grep -m1 -E 'ERROR' )" >&2
-				revSent="$( printf '%s\n' "$decOut" | LC_ALL=C sed -n 's/^DECISION-ASKED \([^ ]*\) .*/\1/p' | head -1 )"
+				revSent="$( printf '%s\n' "$decOut" | LC_ALL=C sed -n '/^DECISION-ASKED \([^ ]*\) .*/{ s/^DECISION-ASKED \([^ ]*\) .*/\1/p; q; }'  )"
 				[ -z "$revSent" ] || printf 'escalated\t%s\n' "$revSent" >> "${decFile%.md}.fields" || :
 				return 0
 			fi
@@ -619,7 +619,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --record-decision "$decOwner" "$decItem" "${decAsk[@]}" 2>&1 < /dev/null )" \
 			|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: readback $decId is closed with $decVerdict, but it did not land on $decItem: $( printf '%s\n' "$decOut" | LC_ALL=C grep -m1 -E 'ERROR|CORRECTION' )" >&2
 		## A decision sent up keeps the readback it went up as, so it goes up once.
-		decSentUp="$( printf '%s\n' "$decOut" | LC_ALL=C sed -n 's/^DECISION-ASKED \([^ ]*\) .*/\1/p' | head -1 )"
+		decSentUp="$( printf '%s\n' "$decOut" | LC_ALL=C sed -n '/^DECISION-ASKED \([^ ]*\) .*/{ s/^DECISION-ASKED \([^ ]*\) .*/\1/p; q; }'  )"
 		[ -z "$decUp" ] || [ -z "$decSentUp" ] || printf 'escalated\t%s\n' "$decSentUp" >> "${decFile%.md}.fields" || :
 		return 0
 	fi
@@ -787,7 +787,7 @@ AgentsToolsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be e
 		"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --intern-tool ConfirmReadback )"
 	printf '%s\n' "$roOut"
 	## Asked means recorded: with no record, nothing was asked, and the harness said why above.
-	roId="$( printf '%s\n' "$roOut" | LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1 )"
+	roId="$( printf '%s\n' "$roOut" | LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | sed -n '1p' )"
 	type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
 	if [ -z "$roId" ] || ! AgentsToolsPendingRecordPathInto roFile "$roId" ; then
 		printf 'DECISION-NOT-ASKED %s: no readback was recorded, so nothing was asked or recorded; what the ask said is above\n' "$roItem"

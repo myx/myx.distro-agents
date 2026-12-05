@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 # ^^^ for syntax checking in the editor only
 type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 
@@ -384,7 +383,7 @@ AgentsToolsAuthorityQuorumRead(){ ## request record
 		qOut="$( AgentsToolsEscalationThreadVerdict "$( AgentsToolsAuthorityField "$qFile" owner )" "$qFile" "$( basename "$qFile" .md )" \
 			"$( AgentsToolsAuthorityField "$qFile" channel )" "$( AgentsToolsAuthorityField "$qFile" question-ts )" "$( AgentsToolsAuthorityField "$qFile" thread-ts )" \
 			"$qMember" true 2> /dev/null )" || qOut=""
-		qVerdict="$( printf '%s\n' "$qOut" | head -1 )"
+		qVerdict="${qOut%%$'\n'*}"
 		case "${qVerdict%%$'\t'*}" in ''|OPEN|RETURNED|UNREADABLE) continue ;; esac
 		qVerdict="${qVerdict%%$'\t'*}"
 		case $'\n'"$qVotes"$'\n' in *$'\n'"$qMember="*) continue ;; esac
@@ -501,7 +500,7 @@ AgentsToolsAuthorityRefuse(){ ## what is asked (words), holder, session of the r
 	local refuseOut="" refuseId=""
 	refuseOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$agentsAuthorityCallerId" \
 		--session-id "${3:-none}" --tool authority --target "$2" --reason "$1" )" || refuseOut=""
-	refuseId="$( printf '%s\n' "$refuseOut" | LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' | head -1 )"
+	refuseId="$( printf '%s\n' "$refuseOut" | LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' | sed -n '1p' )"
 	{
 		printf '🙋 WARNING: %s: %s needs the authority of %s, which %s does not hold, so nothing was done.\n' "${MDSC_CMD:-DistroAgentsTools}" "$1" "$2" "$agentsAuthorityCallerId"
 		if [ "${4:-console}" = tool ] ; then
@@ -579,7 +578,7 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	type AgentsToolsAskAboutLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
 	openRefusal="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$agentsAuthorityCallerId" \
-		--session-id "${openSession:-none}" --tool authority --target "$openTo" --reason "$openWhat" | LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' | head -1 )"
+		--session-id "${openSession:-none}" --tool authority --target "$openTo" --reason "$openWhat" | LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' | sed -n '1p' )"
 	if [ -z "$openRefusal" ] ; then
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the request could not be posted: its refusal could not be logged, so nothing was asked" >&2
 		return 1
@@ -605,15 +604,15 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the request to $openTo could not be posted, so nothing was asked: $( printf '%s\n' "$openOut" | LC_ALL=C grep -m1 'ERROR' )" >&2
 		return 1
 	}
-	openChannel="$( printf '%s\n' "$openOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' | head -1 )"
-	openTs="$( printf '%s\n' "$openOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' | head -1 )"
-	openThreadTs="$( printf '%s\n' "$openOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' | head -1 )"
-	openAddressees="$( printf '%s\n' "$openOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_ADDRESSEES=//p' | head -1 ) $( printf '%s\n' "$openOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p' | head -1 )"
+	openChannel="$( printf '%s\n' "$openOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }'  )"
+	openTs="$( printf '%s\n' "$openOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
+	openThreadTs="$( printf '%s\n' "$openOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }'  )"
+	openAddressees="$( printf '%s\n' "$openOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }'  ) $( printf '%s\n' "$openOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }'  )"
 	## The owners role tops every chain: its members' accounts answer any request (epic T8). Where
 	## the role is the one SLACK_CHANNEL_HUMAN_OWNER account, this is that account alone, as before.
 	openAddressees="$openAddressees $( AgentsToolsOwnerRoleMembers 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 	openAddressees="$( printf '%s' "$openAddressees" | LC_ALL=C tr -s ' ' ' ' | LC_ALL=C sed -e 's/^ //' -e 's/ $//' )"
-	openAsking="$( printf '%s\n' "$openOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | head -1 )"
+	openAsking="$( printf '%s\n' "$openOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | sed -n '1p' )"
 	[ -n "$openAsking" ] || openAsking="the-team-bot"
 	openId="$( printf '%s\n' "$openText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open "$openSender" --store questions --to "$openChannel" \
 		--session-id "$openSession" --kind "$openKind" --address-to "$openTo" --channel "$openChannel" --question-ts "$openTs" --thread-ts "${openThreadTs:-$openTs}" \
@@ -1011,7 +1010,7 @@ AgentsToolsAuthorityRequestRead(){ ## request record
 	readOut="$( AgentsToolsEscalationThreadVerdict "$( AgentsToolsAuthorityField "$readFile" owner )" "$readFile" "$( basename "$readFile" .md )" \
 		"$( AgentsToolsAuthorityField "$readFile" channel )" "$( AgentsToolsAuthorityField "$readFile" question-ts )" "$( AgentsToolsAuthorityField "$readFile" thread-ts )" \
 		"$( AgentsToolsAuthorityField "$readFile" addressees )" true 2> /dev/null )" || readOut=""
-	readVerdict="$( printf '%s\n' "$readOut" | head -1 )"
+	readVerdict="${readOut%%$'\n'*}"
 	agentsAuthorityReadOutcome="read" ; case "${readVerdict%%$'\t'*}" in ''|UNREADABLE) agentsAuthorityReadOutcome="unreadable" ;; esac
 	if [ "${readVerdict%%$'\t'*}" = RETURNED ] && [ "$( AgentsToolsAuthorityField "$readFile" kind )" = question ] ; then
 		readText="$( printf '%s\n' "$readOut" | LC_ALL=C awk -F'\t' '$1 == "CLARIFY" && $4 != "" { text = $0 ; sub( /^[^\t]*\t[^\t]*\t[^\t]*\t/, "", text ) ; print text "\t" $3 ; exit ; }' )"
@@ -1084,7 +1083,7 @@ AgentsToolsAuthorityRequestTell(){ ## request record, kind, stamp (the ts it is 
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	printf '%s\n' "$tellText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$( AgentsToolsAuthorityField "$tellFile" owner )" \
 		"$( AgentsToolsAuthorityField "$tellFile" channel ):$( AgentsToolsAuthorityField "$tellFile" thread-ts )" --from-stdin --identity-bot ${tellTo:+--address-to "$tellTo"} > /dev/null 2>&1 || :
-	printf 'TOLD %s: %s -- %s\n' "$tellId" "$2" "$( printf '%s' "$tellText" | head -1 )"
+	printf 'TOLD %s: %s -- %s\n' "$tellId" "$2" "${tellText%%$'\n'*}"
 }
 
 ## The sweep of the questions store: every open request whose answer stands in its thread is

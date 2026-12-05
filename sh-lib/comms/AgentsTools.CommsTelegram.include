@@ -11,12 +11,11 @@
 ## send is one call of the Telegram Bot API `sendMessage` method through curl.
 ##
 
-type AgentsToolsCommsChannelParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
-type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 
 ## The chat id a `telegram:` channel-id names: its <address>, or nothing (rc 1) for a channel-id of another service.
 AgentsToolsCommsTelegramChatId(){ ## channel-id
 	local telegramParts telegramService telegramChatId
+	type AgentsToolsCommsChannelParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
 	telegramParts="$( AgentsToolsCommsChannelParse "$1" )" || return 1
 	telegramService="$( printf '%s\n' "$telegramParts" | LC_ALL=C sed -n 's/^SERVICE=//p' )" ; telegramChatId="$( printf '%s\n' "$telegramParts" | LC_ALL=C sed -n 's/^ADDRESS=//p' )"
 	[ "$telegramService" = telegram ] || return 1
@@ -33,6 +32,7 @@ AgentsToolsResolveTelegramBotToken(){ ## member
 		printf 'environment-bot-token %s\n' "$TELEGRAM_BOT_TOKEN"
 		return 0
 	fi
+	type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 	if [ -n "$memberName" ] && [ "$memberName" != "magic-team" ] && AgentsToolsCommsOwnSettingsApply "$memberName" ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 		resolvedToken="$( AgentsToolsConfigOption "$memberName" --select TELEGRAM_BOT_TOKEN 2> /dev/null )" || resolvedToken=""
@@ -66,6 +66,7 @@ AgentsToolsCommsTelegramResolveAddress(){ ## channel-id, bare chat id or declare
 		printf '%s\n' "$resolveValue"
 		return 0
 	fi
+	type AgentsToolsCommsChannelResolveDeclared > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
 	resolveId="$( AgentsToolsCommsChannelResolveDeclared "$resolveValue" | LC_ALL=C awk 'index( $0, "telegram:" ) == 1 { print substr( $0, 10 ) ; exit ; }' )"
 	[ -n "$resolveId" ] || return 1
 	printf '%s\n' "$resolveId"

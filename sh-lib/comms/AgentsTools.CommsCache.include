@@ -57,7 +57,7 @@ AgentsToolsCommsCacheSlackAccount(){ ## member, as bot (true|false)
 		U[A-Z0-9]*) ;;
 		*)
 			type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
-			accountId="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$1" --api auth.test --context "--comms-cache" 2> /dev/null | LC_ALL=C sed -n 's/.*"user_id":"\(U[A-Z0-9]*\)".*/\1/p' | head -1 )"
+			accountId="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$1" --api auth.test --context "--comms-cache" 2> /dev/null | LC_ALL=C sed -n '/.*"user_id":"\(U[A-Z0-9]*\)".*/{ s/.*"user_id":"\(U[A-Z0-9]*\)".*/\1/p; q; }'  )"
 			case "$accountId" in U[A-Z0-9]*) ;; *) return 1 ;; esac
 			accountNow="$( date +%s )"
 			{ mkdir -p "${accountFile%/*}" && accountTmp="$( mktemp "$accountFile.XXXXXX" )" && printf '%s %s\n' "$accountNow" "$accountId" > "$accountTmp" && mv -f "$accountTmp" "$accountFile" ; } 2> /dev/null || :

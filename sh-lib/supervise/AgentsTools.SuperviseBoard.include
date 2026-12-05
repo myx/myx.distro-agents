@@ -65,9 +65,9 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 			boardName="${boardEpic##*/}" ; boardName="${boardName%.md}"
 			AgentsToolsFileMtimeInto boardAt "$boardEpic" || continue
 			boardAge=$(( ( boardNow - boardAt ) / 60 ))
-			boardEpics=0 ; [ -z "$boardMoved" ] || boardEpics="$( printf '%s\n' "$boardMoved" | LC_ALL=C xargs grep -l -F -- "$boardName" 2> /dev/null | LC_ALL=C wc -l | tr -d ' ' )"
+			boardEpics=0 ; [ -z "$boardMoved" ] || boardEpics="$( printf '%s\n' "$boardMoved" | LC_ALL=C xargs grep -l -F -- "$boardName" 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )"
 			AgentsToolsBoardItemsInto boardItems "" running
-			boardRun=0 ; [ ${#boardItems[@]} -eq 0 ] || boardRun="$( LC_ALL=C grep -l -F -- "$boardName" "${boardItems[@]}" 2> /dev/null | LC_ALL=C wc -l | tr -d ' ' )"
+			boardRun=0 ; [ ${#boardItems[@]} -eq 0 ] || boardRun="$( LC_ALL=C grep -l -F -- "$boardName" "${boardItems[@]}" 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )"
 			boardEnd=""
 			case "$boardClosed" in
 				done) boardEnd=" done" ;;

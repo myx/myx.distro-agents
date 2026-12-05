@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.ScheduleDue.include -- --routine-due and the chain check that precedes it. Sourced by the dispatcher.
+
+type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
+type AgentsToolsDispatcherHistory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
+type AgentsToolsScheduleClock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
+
+## The line of a chain that stopped, posted once: the last day the routine was to run has passed, the predecessor did not complete on it
+## and the routine did not run on it. Posted to the event-alert channel from the tooling-note template (Schedule/chain-broken), recorded
+## in $MMDAPP/.local/agents/schedule/escalated/<routine>.<day> so it is posted once. A day that ended before the evaluator first looked
+## at the routine (schedule/seen/<routine>, the instant, kept by the first call) is not escalated: a chain just declared did not break.
+## Prints the ESCALATE line, and only for the call that posts.
+AgentsToolsScheduleChainCheck(){ ## routine name, predecessor selector, days value, epoch now, offset seconds
+	local chainName="$1" chainDays="$3" chainEpoch="$4" chainOffset="$5" chainPredFile chainPredName chainStore chainSeen chainDayNo chainBack=1 chainFound="" chainIn chainStart chainEnd chainDate chainMark chainText
+	chainPredFile="$( AgentsToolsSpawnRoutineResolve "$2" 2> /dev/null )" || return 0
+	chainPredName="${chainPredFile##*/}"
+	chainStore="$MMDAPP/.local/agents/schedule"
+	mkdir -p "$chainStore/seen" "$chainStore/escalated" 2> /dev/null || return 0
+	( set -C ; printf '%s\n' "$chainEpoch" > "$chainStore/seen/$chainName" ) 2> /dev/null || :
+	chainSeen="" ; { IFS= read -r chainSeen < "$chainStore/seen/$chainName" ; } 2> /dev/null || :
+	case "$chainSeen" in ''|*[!0123456789]*) return 0 ;; esac
+	while [ "$chainBack" -le 7 ] ; do
+		chainDayNo=$(( ( chainEpoch + chainOffset ) / 86400 - chainBack ))
+		chainIn=0
+		AgentsToolsScheduleDayIn "$chainDays" "$( AgentsToolsScheduleDayName "$(( ( chainDayNo + 4 ) % 7 ))" )" || chainIn=$?
+		[ "$chainIn" != 2 ] || return 0
+		if [ "$chainIn" = 0 ] ; then chainFound="$chainDayNo" ; break ; fi
+		chainBack=$(( chainBack + 1 ))
+	done
+	[ -n "$chainFound" ] || return 0
+	chainStart=$(( chainFound * 86400 - chainOffset )) ; chainEnd=$(( chainStart + 86400 ))
+	[ "$chainEnd" -gt "$chainSeen" ] || return 0
+	chainDate="$( printf '%s\n' "$(( chainFound * 86400 ))" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" )"
+	chainMark="$chainStore/escalated/$chainName.$chainDate"
+	[ ! -e "$chainMark" ] || return 0
+	DISPATCH_MODE=started DISPATCH_ROUTINE="$chainName" DISPATCH_SINCE_MINUTES="$(( chainStart / 60 ))" DISPATCH_UNTIL_MINUTES="$(( chainEnd / 60 ))" AgentsToolsDispatcherHistory > /dev/null && return 0
+	DISPATCH_ROUTINE="$chainPredName" DISPATCH_SINCE_MINUTES="$(( chainStart / 60 ))" DISPATCH_UNTIL_MINUTES="$(( chainEnd / 60 ))" AgentsToolsDispatcherHistory > /dev/null && return 0
+	( set -C ; : > "$chainMark" ) 2> /dev/null || return 0
+	type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
+	chainText="$( ASKP_F_routine="$chainName" ASKP_F_predecessor="$chainPredName" ASKP_F_day="$chainDate" AgentsToolsEscalationNote "Schedule/chain-broken" )" || chainText=""
+	if [ -z "$chainText" ] ; then
+		echo "⚠️ WARNING: $MDSC_CMD: the broken chain of $chainName could not be posted: its line could not be filled from its template (tooling-note.post.format.md, Schedule/chain-broken)" >&2
+		rm -f "$chainMark"
+	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	elif ! printf '%s\n' "$chainText" | DistroAgentsTools --intern-op-comms-slack-send-message magic-coordinator event-alert --identity-bot --from-stdin > /dev/null 2>&1 ; then
+		echo "⚠️ WARNING: $MDSC_CMD: the broken chain of $chainName could not be posted to the event-alert channel, and is tried again at the next call" >&2
+		rm -f "$chainMark"
+	fi
+	printf 'ESCALATE: %s: %s did not run on %s, so the chain is broken\n' "$chainName" "$chainPredName" "$chainDate"
+	return 0
+}
+
+## --routine-due [--read-only] <routine>: whether the routine is due to start now by its own autorun declaration. rc 0, `DUE: <routine file>` (and,
+## after a predecessor, `AFTER: <predecessor file> <spawn id of its run>`); rc 1, `NOT-DUE: <routine file>: <why>`; rc 2, `REFUSED:
+## <routine file>: <the predecessor that has not completed today>`; rc 3, a call that could not be understood, or a routine whose `runs-at:` is
+## malformed. A routine with no `runs-at:` runs on demand, and is not due. A chain that stopped adds an
+## ESCALATE line (AgentsToolsScheduleChainCheck), ahead of the answer. With --read-only the question is asked and answered and nothing else is done: no chain check, so no
+## post, no mark and no ESCALATE line. It is what a console that only looks asks with (the routines it lists, F11.11).
+AgentsToolsScheduleDue(){ ## the operation as it was called, its arguments...
+	local dueOp="$1" dueFile dueName dueRunsAt dueRunsAfter dueDays dueAt dueAtSec dueEpoch dueOffset dueDay dueSeconds dueDayName dueDayStart dueIn dueRow duePredFile duePredName dueReadOnly=""
+	shift
+	if [ "${1:-}" = "--read-only" ] ; then dueReadOnly="yes" ; shift ; fi
+	if [ $# -ne 1 ] || [ -z "$1" ] ; then
+		echo "⛔ ERROR: $MDSC_CMD $dueOp: syntax is [--read-only] <routine>, a routine file name or part of one, exactly one file" >&2
+		return 3
+	fi
+	AgentsToolsScheduleTools || return 3
+	dueFile="$( AgentsToolsSpawnRoutineResolve "$1" )" || return 3
+	dueName="${dueFile##*/}"
+	type AgentsToolsRoutineKeyOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
+	dueRunsAt="$( AgentsToolsRoutineKeyOwn "$dueFile" runs-at )"
+	dueRunsAfter="$( AgentsToolsRoutineKeyOwn "$dueFile" runs-after )"
+	case "$dueRunsAt" in
+		'') printf 'NOT-DUE: %s: it declares no autorun (no runs-at: it runs on demand)\n' "$dueName" ; return 1 ;;
+		none) printf 'NOT-DUE: %s: it declares no autorun (runs-at: none)\n' "$dueName" ; return 1 ;;
+	esac
+	dueDays="${dueRunsAt%% *}" ; dueAt="${dueRunsAt#* }"
+	AgentsToolsScheduleTimeSecondsInto dueAtSec "$dueAt" || {
+		echo "⛔ ERROR: $MDSC_CMD $dueOp: $dueName: runs-at: $dueRunsAt is not <days> <HH:MM>" >&2
+		return 3
+	}
+	read -r dueEpoch dueOffset dueDay dueSeconds <<< "$( AgentsToolsScheduleClock )"
+	dueDayName="$( AgentsToolsScheduleDayName "$dueDay" )"
+	dueDayStart=$(( dueEpoch - dueSeconds ))
+	[ -z "$dueRunsAfter" ] || [ -n "$dueReadOnly" ] || AgentsToolsScheduleChainCheck "$dueName" "$dueRunsAfter" "$dueDays" "$dueEpoch" "$dueOffset"
+	dueIn=0
+	AgentsToolsScheduleDayIn "$dueDays" "$dueDayName" || dueIn=$?
+	case "$dueIn" in
+		2) printf 'NOT-DUE: %s: the weekend is not set, and %s needs it\n' "$dueName" "$dueDays" ; return 1 ;;
+		1) printf 'NOT-DUE: %s: today is not one of its days (%s)\n' "$dueName" "$dueDays" ; return 1 ;;
+	esac
+	if [ "$dueSeconds" -lt "$dueAtSec" ] ; then
+		printf 'NOT-DUE: %s: before its earliest start, %s\n' "$dueName" "$dueAt"
+		return 1
+	fi
+	if dueRow="$( DISPATCH_MODE=started DISPATCH_ROUTINE="$dueName" DISPATCH_SINCE_MINUTES="$(( dueDayStart / 60 ))" AgentsToolsDispatcherHistory )" ; then
+		printf 'NOT-DUE: %s: it ran today (%s)\n' "$dueName" "$( printf '%s\n' "$dueRow" | LC_ALL=C cut -f3 )"
+		return 1
+	fi
+	## ONE FAILED START LEAVES THE ROUTINE DUE, as it never ran; A SECOND WITHIN THE HOUR HOLDS IT until the older is an hour old. A cause
+	## that outlives a pass, such as a provider's refusal, otherwise started it again on every pass, all day: a retry with no bound.
+	if dueRow="$( DISPATCH_MODE=failed-again DISPATCH_ROUTINE="$dueName" DISPATCH_SINCE_MINUTES="$(( ( dueEpoch - 3600 ) / 60 ))" AgentsToolsDispatcherHistory )" ; then
+		printf 'NOT-DUE: %s: its start failed twice within the hour, the last at %s\n' "$dueName" "$( printf '%s\n' "$dueRow" | LC_ALL=C cut -f6 )"
+		return 1
+	fi
+	if [ -n "$dueRunsAfter" ] ; then
+		if ! duePredFile="$( AgentsToolsSpawnRoutineResolve "$dueRunsAfter" 2> /dev/null )" ; then
+			printf 'REFUSED: %s: runs-after %s names no routine\n' "$dueName" "$dueRunsAfter"
+			return 2
+		fi
+		duePredName="${duePredFile##*/}"
+		if ! dueRow="$( DISPATCH_ROUTINE="$duePredName" DISPATCH_SINCE_MINUTES="$(( dueDayStart / 60 ))" AgentsToolsDispatcherHistory )" ; then
+			printf 'REFUSED: %s: %s has not completed today\n' "$dueName" "$duePredName"
+			return 2
+		fi
+		printf 'DUE: %s\nAFTER: %s %s\n' "$dueName" "$duePredName" "$( printf '%s\n' "$dueRow" | LC_ALL=C cut -f3 )"
+		return 0
+	fi
+	printf 'DUE: %s\n' "$dueName"
+	return 0
+}

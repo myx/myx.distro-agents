@@ -155,7 +155,7 @@ AgentsSessionTokensLine(){ ## item name, or empty; session id
 		IFS= read -r lineItem < "$lineDir/dispatch-item" || :
 	fi
 	if [ -n "$lineItem" ] ; then
-		lineRow="$( AgentsSessionTokensRollupRows "$lineItem" | head -1 )"
+		lineRow="$( AgentsSessionTokensRollupRows "$lineItem" | sed -n '1p' )"
 		[ -z "$lineRow" ] || { AgentsSessionTokensRollupText "$lineRow" ; return 0 ; }
 	fi
 	[ -n "${2:-}" ] || return 0

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 
 ##
 ## AgentsTools.ContactsContactedBy.include -- being contacted by someone not yet a contact: the note kept of them, and the contact made from it.
@@ -85,6 +84,7 @@ AgentsToolsContactsContactedBy(){ ## the operation, its arguments...
 				## Slackbot, an app's account and a deactivated account are never recorded either; the team's own accounts (the mention cache) are no contacts of the team.
 				case "$byValue" in USLACKBOT) byProfileBot="true" ;; esac
 				! printf '%s' "$byProfileResp" | LC_ALL=C grep -q -E '"is_app_user":true|"deleted":true' || byProfileBot="true"
+				type AgentsSlackIdentityKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 				! AgentsSlackIdentityKnown "$byValue" || byProfileBot="true"
 				## AN ORGANISATION CONTACT IS RECORDED ON CONTACT, by ANY of: the profile's e-mail domain is the `domain:` of an organisation
 				## record (recorded), or the person is a full member of the workspace (implied, below). Anyone else is left unrecorded, and the
@@ -128,7 +128,7 @@ AgentsToolsContactsContactedBy(){ ## the operation, its arguments...
 					## that holds no Slack account yet (one recorded by hand). Only a record of the same name holding another account is another
 					## person, and the new one takes an id of its own.
 					local byMailRecord=""
-					[ -z "$byProfileMail" ] || byMailRecord="$( LC_ALL=C grep -l -i -E "^email:.*(^|[ ,:])$( printf '%s' "$byProfileMail" | LC_ALL=C sed 's/[.[\*^$]/\\&/g' )(,|\$| )" "$contactsPersons"/*.md 2> /dev/null | head -1 )" || byMailRecord=""
+					[ -z "$byProfileMail" ] || byMailRecord="$( LC_ALL=C grep -l -i -E "^email:.*(^|[ ,:])$( printf '%s' "$byProfileMail" | LC_ALL=C sed 's/[.[\*^$]/\\&/g' )(,|\$| )" "$contactsPersons"/*.md 2> /dev/null | sed -n '1p' )" || byMailRecord=""
 					## Two records may turn out to be one person (two addresses, met apart). Where the e-mail names one record and the name
 					## another, the person is recorded on the e-mail's, and the other is named as a likely same person, for a merge.
 					local byMaybeSame=""

@@ -125,7 +125,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 			local oneRead oneVerdict
 			## Its output is kept where the read failed too: an unreadable thread says why there.
 						oneRead="$( MDAT_PENDING_CLOSE_QUIET="${collectQuiet:-}" . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$oneOwner" "$oneId" )"
-			oneVerdict="$( printf '%s\n' "$oneRead" | LC_ALL=C sed -n 's/^VERDICT: //p' | head -1 )"
+			oneVerdict="$( printf '%s\n' "$oneRead" | LC_ALL=C sed -n '/^VERDICT: /{ s/^VERDICT: //p; q; }'  )"
 			case "$oneRead" in
 				*"ESCALATION: $oneId answered"*)
 					collectOutcome="ANSWERED" ; collectAnswer="$oneVerdict"
@@ -140,7 +140,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 				;;
 				*)
 					collectOutcome="UNREADABLE"
-					oneVerdict="$( printf '%s\n' "$oneRead" | LC_ALL=C sed -n 's/^UNREADABLE-REASON: //p' | head -1 )"
+					oneVerdict="$( printf '%s\n' "$oneRead" | LC_ALL=C sed -n '/^UNREADABLE-REASON: /{ s/^UNREADABLE-REASON: //p; q; }'  )"
 					printf 'UNREADABLE %s %s | %s\n' "$oneId" "${oneTag:--}" "${oneVerdict:-the escalation read gave no verdict and no open state}"
 				;;
 			esac
@@ -180,7 +180,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 		collectOutcome="UNREADABLE"
 		## Named: the conversation, the identity it was read with, and Slack's own error where the read gave one.
 		local oneWhy=""
-		oneWhy="$( LC_ALL=C sed -n 's/^.*"error":"\([^"]*\)".*$/\1/p' "$oneWork.err" "$oneWork" 2> /dev/null | head -1 )"
+		oneWhy="$( LC_ALL=C sed -n '/^.*"error":"\([^"]*\)".*$/{ s/^.*"error":"\([^"]*\)".*$/\1/p; q; }' "$oneWork.err" "$oneWork" 2> /dev/null  )"
 		printf 'UNREADABLE %s %s | the thread %s could not be read as %s%s, so nothing is known about it\n' "$oneId" "${oneTag:--}" "$oneChannel:$oneTts" \
 			"$( [ "$oneIdentity" = "bot" ] && printf 'the team bot' || printf 'member %s' "$oneOwner" )" "${oneWhy:+: $oneWhy}"
 		rm -f "$oneWork" "$oneWork.err"

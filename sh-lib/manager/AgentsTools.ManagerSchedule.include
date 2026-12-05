@@ -6,12 +6,12 @@
 ## scheduler's flags, and the console's own way to set them. Sourced from the `--manager-schedule-*)` arm of AgentsTools.Manager.include; who may call
 ## was asked where the family is dispatched.
 ##
-## The flags are derived, never stored (AgentsTools.DispatcherSchedule.include); the read below takes them from that file's own functions and computes
+## The flags are derived, never stored (AgentsTools.ScheduleCommon.include); the read below takes them from that file's own functions and computes
 ## no flag a second way. The write arms hold no rule of their own either: each hands its words to the dispatcher's own function, so a value that
 ## function refuses is refused here, and nothing is stored.
 ##
 
-type AgentsToolsScheduleTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+type AgentsToolsScheduleFlagLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 
 case "$1" in
 
@@ -97,6 +97,7 @@ case "$1" in
 		local scheduleOverrideOp="$1"
 		shift
 		AgentsToolsScheduleTools || { set +e ; return 1 ; }
+		type AgentsToolsScheduleOverride > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleOverride.include" || { set +e ; return 1 ; }
 		AgentsToolsScheduleOverride "$scheduleOverrideOp" "$@"
 		return $?
 	;;
@@ -104,6 +105,7 @@ case "$1" in
 	--manager-schedule-set-worktime)
 		shift
 		AgentsToolsScheduleTools || { set +e ; return 1 ; }
+		type AgentsToolsScheduleSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleSet.include" || { set +e ; return 1 ; }
 		AgentsToolsScheduleSet --set-worktime "$@"
 		return $?
 	;;
@@ -111,6 +113,7 @@ case "$1" in
 	--manager-schedule-set-weekend)
 		shift
 		AgentsToolsScheduleTools || { set +e ; return 1 ; }
+		type AgentsToolsScheduleSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleSet.include" || { set +e ; return 1 ; }
 		AgentsToolsScheduleSet --set-weekend "$@"
 		return $?
 	;;

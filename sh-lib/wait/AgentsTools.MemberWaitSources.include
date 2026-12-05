@@ -380,7 +380,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 					type AgentsToolsInputScanNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
 					if ! AgentsToolsInputScanNames | LC_ALL=C grep -q -x -- "$checkTarget" ; then
 						echo "WAIT-RESULT: ERROR"
-						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names no scan of the tooling: scan:<scan> takes one of $( AgentsToolsInputScanNames | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' ). Nothing was waited on." >&2
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names no scan of the tooling: scan:<scan> takes one of $( AgentsToolsInputScanNames | LC_ALL=C awk 'NF { if (n++) printf " " ; printf "%s", $0 }' ). Nothing was waited on." >&2
 						set +e ; return 1
 					fi
 				;;
@@ -438,7 +438,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 					if [ -n "$checkAskSession" ] && [ -n "$waitSessionId" ] && [ "$checkAskSession" != "$waitSessionId" ] \
 						&& [ -f "${checkAskRecord%.md}.set" ] \
 						&& LC_ALL=C grep -q -x -F -- 'kind: permission-set' "$checkAskRecord" \
-						&& case " $( LC_ALL=C sed -n 's/^participants: //p' "${checkAskRecord%.md}.set" | head -1 ) " in *" $memberName "*) true ;; *) false ;; esac ; then
+						&& case " $( LC_ALL=C sed -n '/^participants: /{ s/^participants: //p; q; }' "${checkAskRecord%.md}.set"  ) " in *" $memberName "*) true ;; *) false ;; esac ; then
 						checkAskSession=""
 					fi
 					local checkAskOwn=""

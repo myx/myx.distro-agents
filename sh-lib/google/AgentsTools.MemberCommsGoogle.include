@@ -138,9 +138,8 @@ case "$1" in
 		;;
 
 		--intern-op-comms-google-whoami)
-			shift
-			local memberName="$1"
-			shift || true
+			local memberName="$2"
+			shift 2 || :
 			if [ -z "$memberName" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --google-whoami: <team-member> missing" >&2
 				set +e ; return 1
@@ -161,9 +160,8 @@ case "$1" in
 		;;
 
 		--intern-op-comms-google-file-find)
-			shift
-			local memberName="$1"
-			shift || true
+			local memberName="$2"
+			shift 2 || :
 			if [ -z "$memberName" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --google-file-find: <team-member> missing" >&2
 				set +e ; return 1
@@ -224,9 +222,8 @@ case "$1" in
 		;;
 
 		--intern-op-comms-google-sheet-read)
-			shift
-			local memberName="$1"
-			shift || true
+			local memberName="$2"
+			shift 2 || :
 			if [ -z "$memberName" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --google-sheet-read: <team-member> missing" >&2
 				set +e ; return 1
@@ -263,9 +260,8 @@ case "$1" in
 		;;
 
 		--intern-op-comms-google-sheet-info)
-			shift
-			local memberName="$1"
-			shift || true
+			local memberName="$2"
+			shift 2 || :
 			if [ -z "$memberName" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --google-sheet-info: <team-member> missing" >&2
 				set +e ; return 1
@@ -292,9 +288,8 @@ case "$1" in
 		;;
 
 		--intern-op-comms-google-sheet-write)
-			shift
-			local memberName="$1"
-			shift || true
+			local memberName="$2"
+			shift 2 || :
 			local googleSheetId="$1"
 			shift || true
 			local googleRange="$1"
@@ -353,9 +348,8 @@ case "$1" in
 		;;
 
 		--intern-op-comms-google-sheet-clear)
-			shift
-			local memberName="$1"
-			shift || true
+			local memberName="$2"
+			shift 2 || :
 			local googleSheetId="$1"
 			shift || true
 			local googleRange="$1"
@@ -380,9 +374,8 @@ case "$1" in
 		;;
 
 		--intern-op-comms-google-doc-read)
-			shift
-			local memberName="$1"
-			shift || true
+			local memberName="$2"
+			shift 2 || :
 			local googleDocId="$1"
 			shift || true
 			if [ -z "$memberName" ] || [ -z "$googleDocId" ] ; then
@@ -405,9 +398,8 @@ case "$1" in
 		;;
 
 		--intern-op-comms-google-doc-write)
-			shift
-			local memberName="$1"
-			shift || true
+			local memberName="$2"
+			shift 2 || :
 			local googleDocId="$1"
 			shift || true
 			if [ -z "$memberName" ] || [ -z "$googleDocId" ] ; then
@@ -455,9 +447,8 @@ case "$1" in
 		;;
 
 		--intern-op-comms-google-doc-replace)
-			shift
-			local memberName="$1"
-			shift || true
+			local memberName="$2"
+			shift 2 || :
 			local googleDocId="$1"
 			shift || true
 			if [ -z "$memberName" ] || [ -z "$googleDocId" ] ; then
@@ -499,9 +490,8 @@ case "$1" in
 		;;
 
 		--intern-op-comms-google-comment-read)
-			shift
-			local memberName="$1"
-			shift || true
+			local memberName="$2"
+			shift 2 || :
 			local googleFileId="$1"
 			shift || true
 			if [ -z "$memberName" ] || [ -z "$googleFileId" ] ; then
@@ -524,9 +514,8 @@ case "$1" in
 		;;
 
 		--intern-op-comms-google-comment-post)
-			shift
-			local memberName="$1"
-			shift || true
+			local memberName="$2"
+			shift 2 || :
 			local googleFileId="$1"
 			shift || true
 			if [ -z "$memberName" ] || [ -z "$googleFileId" ] ; then

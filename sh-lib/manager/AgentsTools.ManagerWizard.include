@@ -14,11 +14,11 @@
 ## The wizards: `cli-service` (a preset and the team's three tiers) and `git-settings`. The server keys' wizards are the operations
 ## of AgentsTools.ManagerKeys.include, which a form that has asked for the typed word calls.
 ##
+type AgentsToolsCredentialShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.include"
 ## A VALUE IS PRINTED HERE only as a credential's one form (AgentsToolsCredentialShown, F11.8), and a refusal repeats nothing of what
 ## was given: a field may hold a secret pasted by mistake.
 ##
 
-type AgentsToolsCredentialShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.include"
 type AgentsToolsPresetCredentialKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
 type AgentsToolsManagerKeysDeclared > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.include"
 
@@ -59,6 +59,7 @@ AgentsToolsManagerWizardRow(){ ## row name, scope, key, secret (yes or empty)
 	if [ -z "$rowValue" ] ; then
 		printf '%s\t%s\tmissing\t-\n' "$1" "$3"
 	elif [ -n "${4:-}" ] ; then
+		type AgentsToolsCredentialShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.include"
 		printf '%s\t%s\tsecret-set\t%s\n' "$1" "$3" "$( AgentsToolsManagerWizardField "$( AgentsToolsCredentialShown "$rowValue" )" )"
 	else
 		printf '%s\t%s\tset\t%s\n' "$1" "$3" "$( AgentsToolsManagerWizardField "$rowValue" )"

@@ -28,6 +28,7 @@
 ## its name, and a file with neither is given the day of this sweep and kept; a warning for each, never again for the file.
 ## THE STAMP IS THE SAME ALL DAY (`<YYYY-MM-DD> 00:00 +0000`, UTC), the processed-at of a sweep and the date of a healed file alike, so two rigs
 ## that share one team-data store and both run the main loop write the same bytes for the same file and their commits do not conflict.
+type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 ## The moves are committed once, by the team-data commit step (AgentsToolsTeamDataCommitPaths).
 ##
 ## Prints, for each inbox that held a reflection past the name filter, `reflection-sweep: <member>: swept N, kept M`, and a last line
@@ -35,7 +36,6 @@
 ##
 
 ## YYYYMMDD of the day <days> days ago, in UTC. BSD date takes -v, GNU date -d; the probe is the call that works.
-type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 
 AgentsToolsReflectionSweepCutoff(){ ## days
 	date -u -v-"$1"d +%Y%m%d 2> /dev/null || date -u -d "$1 days ago" +%Y%m%d
@@ -180,6 +180,7 @@ case "$1" in
 			if [ "${#sweepTargets[@]}" -gt 0 ] || [ "$sweepHealed" -gt 0 ] ; then
 				local sweepCommitText="reflection-sweep: $sweepSwept discarded after $sweepDays days"
 				[ "$sweepHealed" -eq 0 ] || sweepCommitText="$sweepCommitText, $sweepHealed date(s) written"
+				type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 				AgentsToolsTeamDataCommitPaths "$sweepCommitText" \
 					${sweepTargets[@]+"${sweepTargets[@]}"} ${sweepSources[@]+"${sweepSources[@]}"} ${sweepHealedPaths[@]+"${sweepHealedPaths[@]}"}
 			fi

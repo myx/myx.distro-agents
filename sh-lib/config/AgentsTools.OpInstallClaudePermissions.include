@@ -96,7 +96,7 @@
 				LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsClaudeSettingsPermissionsUpsert.awk" \
 				"$settingsFile" > "$settingsTmp" || exit 1
 			## Zero members is a legitimate empty result -- grep -c '' prints 0 and exits 1.
-			grep -c '' "$memberPathsFile" || true
+			grep -c '' "$memberPathsFile" || :
 		)" || {
 			echo "⛔ ERROR: $MDSC_CMD --install-claude-permissions: permissions merge failed, $settingsFile left untouched" >&2
 			rm -f "$settingsTmp" "$grantsFile" "$grantsFile.prev"

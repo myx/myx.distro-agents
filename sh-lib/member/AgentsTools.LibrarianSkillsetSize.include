@@ -5,6 +5,7 @@
 ## AgentsTools.LibrarianSkillsetSize.include -- the librarian's instrument for the size of the skillset (S7.2):
 ## `AgentLibrarianTools.fn.sh --skillset-size [<team-member>...]`. Sourced from that tool file's arm; functions only.
 ##
+type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 ## It reads the skill folders of the registered members (AgentsToolsTeamMemberDirectoryText: this workspace's members, then those of
 ## the other workspaces of this machine) and prints, on stdout, rows of TAB-separated fields, `<kind> <member> <file> <lines> <bytes>`:
 ##   file     one for each file below a member's folder, <file> its path below that folder; <lines> `-` for a file that holds a NUL
@@ -15,16 +16,16 @@
 ## member refuses the whole call, rc 1, nothing printed. Writes nothing.
 ##
 
-type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 
 AgentsToolsLibrarianSkillsetSize(){ ## the operation as it was called, then the members wanted (none: every registered one)
 	local sizeOp="$1" sizeDirectory sizeWanted="" sizeName sizeMember sizeDir sizeFile sizeBytes sizeLines sizeNul sizeMemberLines sizeMemberBytes sizeTotalLines=0 sizeTotalBytes=0 sizeOut
 	shift
 	for sizeName in "$@" ; do
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$sizeName" "<team-member>" skillset-size || return 1
 		sizeWanted="$sizeWanted $sizeName"
 	done
+	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 	sizeDirectory="$( AgentsToolsTeamMemberDirectoryText | LC_ALL=C sort )"
 	for sizeName in $sizeWanted ; do
 		printf '%s\n' "$sizeDirectory" | LC_ALL=C awk -F'\t' -v want="$sizeName" '$1 == want { found = 1 ; } END { exit ( found ? 0 : 1 ) ; }' || {

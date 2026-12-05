@@ -256,7 +256,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			echo "CORRECTION: $MDSC_CMD: nothing was asked. The set would be for nobody: no member was named, and the records of $setItem and of the session name none. Name each member the set is for with --participant <member>, and run the request again." >&2
 			set +e ; return 6
 		fi
-		printf 'PARTICIPANTS: %s\n' "$( printf '%s\n' "$setParticipants" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ *$//' )"
+		printf 'PARTICIPANTS: %s\n' "${setParticipants//$'\n'/ }"
 		## A SET NEVER ASKS WHAT ITS PARTICIPANTS HOLD: an entry every participant holds already (its standing rows, a keeper's own
 		## domain among them, or a live grant) is left out, as a member's own set leaves out its own (above); with none left, nothing is asked.
 		if [ -z "$setOwn" ] ; then
@@ -317,7 +317,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		## Only a deny stands: an allow is held as a grant, and an edit asks for another set.
 		local setDenied=""
 		if [ -n "$setItem" ] ; then
-			setDenied="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-earlier "$setBy" --kind permission-set --item "$setItem" --set-entries "$setExtra" < /dev/null | LC_ALL=C sed -n 's/^EARLIER-RECORD //p' | head -1 )" || setDenied=""
+			setDenied="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-earlier "$setBy" --kind permission-set --item "$setItem" --set-entries "$setExtra" < /dev/null | LC_ALL=C sed -n '/^EARLIER-RECORD /{ s/^EARLIER-RECORD //p; q; }'  )" || setDenied=""
 			if [ -n "$setDenied" ] ; then
 				printf 'PERMISSION-SET: denied %s\n' "$setDenied"
 				return 0
@@ -338,12 +338,12 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask could not be posted, so nothing was asked or recorded: $( LC_ALL=C grep -m1 '⛔' <<< "$setOut" )" >&2
 			set +e ; return 1
 		}
-		setChannel="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' <<< "$setOut" | head -1 )"
-		setTs="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' <<< "$setOut" | head -1 )"
-		setThread="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' <<< "$setOut" | head -1 )"
-		setAddressees="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_ADDRESSEES=//p' <<< "$setOut" | head -1 )"
+		setChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$setOut"  )"
+		setTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$setOut"  )"
+		setThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$setOut"  )"
+		setAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$setOut"  )"
 		## An addressee with no Slack account of its own stands among the addressees by its member name (S21.20).
-		[ -n "$setAddressees" ] || setAddressees="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p' <<< "$setOut" | head -1 )"
+		[ -n "$setAddressees" ] || setAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }' <<< "$setOut"  )"
 		setAsking="$( printf '%s\n' "$setOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || setAsking=""
 		if [ -z "$setChannel" ] || [ -z "$setTs" ] || [ -z "$setAddressees" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask was posted but its thread or addressee could not be named, so its answer could not be recognised" >&2
@@ -362,7 +362,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			printf 'scope: %s\n' "$setScope"
 			printf 'item: %s\n' "$setItem"
 			printf 'session-id: %s\n' "$setSession"
-			printf 'participants: %s\n' "$( printf '%s\n' "$setParticipants" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ *$//' )"
+			printf 'participants: %s\n' "${setParticipants//$'\n'/ }"
 			printf '%s' "$setExtra" | LC_ALL=C awk 'NF { print "entry: " $0 ; }'
 			printf '%s' "$setPlaces" | LC_ALL=C awk 'NF { print "place: " $0 ; }'
 			## What the asker said each place's access is for: its exact target, a TAB, the text.

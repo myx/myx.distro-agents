@@ -21,12 +21,6 @@
 ## Sourced, never run: functions only.
 ##
 
-## Where the kept list and the turn live, beside the store they serve. rc 1 for no workspace.
-AgentsCommsIngestPassDir(){
-	[ -n "${MMDAPP:-}" ] || return 1
-	printf '%s\n' "$MMDAPP/.local/cache/comms/.ingest-pass"
-}
-
 ## THE KEPT LIST, REBUILT ONLY WHEN THE STORE'S SHAPE MAY HAVE MOVED: no list at all, the store folder newer than it, or the list over an
 ## hour old. A folder whose recipe names no member is left out, and one read as the bot carries that flag in its own column.
 AgentsCommsIngestPassSources(){ ## the list path, the store folder
@@ -70,7 +64,7 @@ AgentsCommsIngestPass(){ ## most (0 for no bound), the caller's epoch (optional)
 	local passLine passMember passTarget passPath passBot passIngest passIngestAt passTtl passRows=() passTab passErr passErrLines passRc
 	case "$passMost" in ''|*[!0123456789]*) passMost=0 ;; esac
 	[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: the comms ingest pass needs a workspace" >&2 ; set +e ; return 1 ; }
-	passDir="$( AgentsCommsIngestPassDir )" || { set +e ; return 1 ; }
+	passDir="$MMDAPP/.local/cache/comms/.ingest-pass"
 	passList="$passDir/sources.txt"
 	AgentsCommsIngestPassSources "$passList" "$MMDAPP/.local/cache/comms/slack" || { echo "⛔ ERROR: the ingest pass could not keep its list in $passDir" >&2 ; set +e ; return 1 ; }
 	passTab=$'\t'

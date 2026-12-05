@@ -400,8 +400,8 @@ done
 ## tools that send refuse, and every other tool is still served.
 ## The served member set root, resolved once here for the whole run by the one resolver: this
 ## workspace's member index view, or a root set here that names another folder.
-type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 harnessServedSkillset="${MDAT_SKILLSET_ROOT:-}"
+type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 [ -z "${MMDAPP:-}" ] || AgentsToolsSkillsetRootInto harnessServedSkillset "$MMDAPP"
 ## AN INVITED MEMBER'S OWN FOLDER, resolved per call (S12 row 16): no launch hands a member set root on, so a member set up
 ## only in another workspace on this machine is looked up in the machine's members index here, as the spawn proxy looked

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
 
 ## AgentsTools.MemberWait.include -- --wait-for-input: one bounded poll over input sources, returning when any changes. Its contract and the source adapters are in MAGIC.md, "The Wait includes". A comment here is one line, since every Wait lexes them: its longer text goes whole there, under the code line it stands above.
 
@@ -154,7 +153,7 @@ AgentsWaitAddressConvInto(){ ## variable, member, source -- the conversation of 
 		client:*) return 0 ;;
 	esac
 	type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-	printf -v "$1" '%s' "$( DistroAgentsToolsResolveTarget "$addrTarget" "$2" 2> /dev/null | LC_ALL=C sed -n 's/^CHANNEL=//p' | head -1 )"
+	printf -v "$1" '%s' "$( DistroAgentsToolsResolveTarget "$addrTarget" "$2" 2> /dev/null | LC_ALL=C sed -n '/^CHANNEL=/{ s/^CHANNEL=//p; q; }'  )"
 }
 
 ## The ids of the messages a person wrote in one source's rendering that a wait returned. The member's own and non-user ids are left out.
@@ -166,7 +165,7 @@ AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Sla
 	case "${2/#slack:client:/slack:}" in
 		slack:[CDG][A-Z0-9]*) seenChannel="${2#slack:}" ; seenChannel="${seenChannel%%:*}" ;;
 		slack:*) type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-			seenChannel="$( DistroAgentsToolsResolveTarget "${2#slack:}" "$1" 2> /dev/null | LC_ALL=C sed -n 's/^CHANNEL=//p' | head -1 )" ;;
+			seenChannel="$( DistroAgentsToolsResolveTarget "${2#slack:}" "$1" 2> /dev/null | LC_ALL=C sed -n '/^CHANNEL=/{ s/^CHANNEL=//p; q; }'  )" ;;
 		ask:*)
 			local seenRecord
 			AgentsWaitAskRecordInto seenRecord "${2#ask:}"
@@ -234,6 +233,7 @@ AgentsWaitNewestActivityInto(){ ## variable, call start (epoch), session id, sou
 		case "$actOne" in ''|*[!0123456789]*) continue ;; esac
 		[ "$actOne" -le "$actBest" ] || { actBest="$actOne" ; actWhat="floor" ; }
 	done
+	type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
 	if [ -n "$2" ] && AgentsOwnPostsHas "$2" ; then
 		actOwn="$( AgentsOwnPostsLast "$2" )"
 		## The record's first line is its latest post, and its first two words are the thread and the ts.

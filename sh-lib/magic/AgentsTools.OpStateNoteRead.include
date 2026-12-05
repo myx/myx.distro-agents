@@ -4,9 +4,8 @@
 ## AgentsTools.OpStateNoteRead.include -- the operation `--state-note-read`, sourced by AgentsTools.MagicCoordinatorState.include with the operation's arguments.
 ## Read-only. Prints the record on stdout, or NO_STATE when nothing is
 ## stored yet.
-		shift
-		local callingMember="$1"
-		shift || true
+		local callingMember="$2"
+		shift 2 || :
 		if [ -z "$callingMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --state-note-read: <team-member> required" >&2
 			set +e ; return 1

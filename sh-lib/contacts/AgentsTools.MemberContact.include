@@ -12,9 +12,8 @@ case "$1" in
 	## another one, the member whose correspondence produced the digest, before the verdict word. Open to any member, and
 	## sent under the sender's own credentials: a spawned session names only itself.
 	--send-contact-digest)
-		shift
-		local digestMember="$1"
-		shift || true
+		local digestMember="$2"
+		shift 2 || :
 		local digestOrigin="$digestMember"
 		if [ -z "$digestMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --send-contact-digest: syntax is <team-member> [<origin team-member>] (--resolved|--needs-ruling) <text...>" >&2

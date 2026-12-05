@@ -133,10 +133,11 @@ rigAssert "$rigRouterName: the send arm loads its include on every call" \
 echo "-- report: other operation-body arms of this router that a guard can skip --"
 for rigOtherArm in $( LC_ALL=C sed -n 's/^[[:space:]]*\(--[A-Za-z0-9*-]*\)).*/\1/p' "$rigRouter" | LC_ALL=C sort -u ) ; do
 	[ "$rigOtherArm" != "$rigSendArm" ] || continue
-	[ -n "$( rigArmInclude "$rigRouter" "$rigOtherArm" )" ] || continue
+	rigOtherInclude="$( rigArmInclude "$rigRouter" "$rigOtherArm" )"
+	[ -n "$rigOtherInclude" ] || continue
 	[ "$( rigArmGuarded "$rigRouter" "$rigOtherArm" )" = guarded ] || continue
 	printf '  noted  %s: loads %s behind a type test, so a second call of the same process skips the include\n' \
-		"$rigOtherArm" "${$( rigArmInclude "$rigRouter" "$rigOtherArm" )##*/}"
+		"$rigOtherArm" "${rigOtherInclude##*/}"
 done
 
 if [ "$rigFailCount" -ne 0 ] ; then

@@ -21,9 +21,8 @@ type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 case "$1" in
 
 	--intern-op-owner-setup)
-		shift
-		local setupDomain="$1"
-		shift || true
+		local setupDomain="$2"
+		shift 2 || :
 		if [ -z "$setupDomain" ] ; then
 			echo "$MDSC_CMD: owner-setup: ⛔ ERROR: syntax is <domain> (--render-full|--render-missing|--apply) --workspace <path> [--require <KEY>]... [--allow <KEY>]... [--allow-shared <KEY>]... [--value <KEY>=<value>]... [--values-from-stdin] [--service-key <KEY> --service-value <value>] [--set-as-default]" >&2
 			set +e ; return 1

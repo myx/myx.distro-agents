@@ -5,9 +5,8 @@
 ## The coordinator removes a board item that must not stand: one written under a name that is no item's (an extensionless one), or a stray
 ## of an older kind. Through the board's own trash (--intern-op-board-trash), so a git store commits the deletion through the team-data
 ## thread and keeps the item in its history, and any other store keeps it in trash/. The coordinator alone writes the board.
-		shift
-		local memberName="$1"
-		shift || true
+		local memberName="$2"
+		shift 2 || :
 		local itemName="$1"
 		shift || true
 		local trashFromState=""

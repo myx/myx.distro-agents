@@ -7,7 +7,6 @@
 ## dot-sourced for $1/$@/$MDSC_CMD. Rationale and mechanism: myx.distro-agents/MAGIC.md.
 ##
 
-type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 
 ## The answer one search prints, as one string: the arm above prints it, and its own cache files it.
 AgentsToolsCommsSlackSearchAnswer(){
@@ -21,6 +20,7 @@ AgentsToolsCommsSlackSearchAnswer(){
 					--form count=100 --form "page=$pageNum"
 					--context "--slack-search-messages" )
 				local response callRc=0
+				type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 				response="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${opArgs[@]+"${opArgs[@]}"} )" || callRc=$?
 				if [ "$callRc" != "0" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --slack-search-messages: COULD NOT SEARCH $channel -- search.messages failed on page $pageNum (see the op's own diagnostic above). This is NOT an empty result: nothing is known from this call about whether that conversation holds matching messages. A not_allowed_token_type error here means the acting identity has no user token, which this operation requires and cannot work around." >&2
@@ -120,6 +120,7 @@ case "$1" in
 				routine-*)
 				;;
 				*)
+					type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 					AgentsToolsSlackMemberPresent "$memberName" --slack-search-messages || { set +e ; return 1 ; }
 				;;
 			esac

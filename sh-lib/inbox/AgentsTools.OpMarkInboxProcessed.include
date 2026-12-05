@@ -7,9 +7,8 @@
 ## primitive --librarian-inbox-to-processed uses.
 ## Own inbox only -- <team-member> is both the actor and the inbox, and a spawned
 ## session naming another member than itself is refused.
-		shift
-		local memberName="$1"
-		shift || true
+		local memberName="$2"
+		shift 2 || :
 		local itemName="$1"
 		shift || true
 		## A ROUTINE'S LOCK NOTE IS THE TOOLING'S (AgentsToolsInboxIsLockNote, the index of the routines' own declarations): its folder is

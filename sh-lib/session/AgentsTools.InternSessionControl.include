@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
 
 ##
 ## AgentsTools.InternSessionControl.include -- the control thread of one coworking session: a shell
@@ -11,9 +10,7 @@ type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 ## (`--intern-session-control`). Sourced from DistroAgentsTools.fn.sh's `--intern-session-control` arm;
 ## needs $1/$@/$MDSC_CMD from dot-sourcing.
 ##
-type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
 ## A PAUSED RUN IS JUDGED BY NOTHING (S19.3): the death reader of this thread asks the one pause flag reader.
-type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 
 AgentsToolsSessionControlAgain(){
 	[ -n "${agentsSessionControlStay:-}" ] || return 0
@@ -568,6 +565,7 @@ AgentsToolsSessionControlDeathStep(){
 				## A question is due: the reviewer is asked again, by the call that is started below.
 				:
 			elif [ "$( AgentsToolsSessionControlDeathCount "$deathsLine" answer )" -le "$stepTries" ] ; then
+				type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 				AgentsToolsPendingRecordPathInto stepAskRecord "$stepAsked" || stepAskRecord="$MMDAPP/.local/agents/pending/$stepAsked.md"
 				stepStatus="$( AgentsToolsFrontmatterKey "$stepAskRecord" status )"
 				case "$stepStatus" in
@@ -629,6 +627,7 @@ AgentsToolsSessionControlDeathStep(){
 ## (AgentsToolsSessionControlDeathStep). controlDeadOpen: how many are not settled.
 AgentsToolsSessionControlDeaths(){
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 	type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 	type AgentsToolsRunWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	type AgentsToolsSessionControlDeathClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.include"
@@ -1125,6 +1124,7 @@ case "$1" in
 			return 1
 		fi
 		if [ -z "$controlRows" ] ; then
+			type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
 			controlOwn="$( AgentsToolsSpawnRecord "$controlSession" )" || controlOwn=""
 			type AgentsToolsRegistryFrontmatter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 			[ -z "$controlOwn" ] || controlOwn="$( AgentsToolsRegistryHeader "$( AgentsToolsRegistryFrontmatter "$controlOwn" )" session-id )"

@@ -13,7 +13,6 @@
 ## A RUN A PAUSE HOLDS IS ENDED BY NOTHING (S19.3): a paused run's handback and its item wait as they are, and no closing time runs.
 ##
 type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
-type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 
 AgentsToolsSessionControlRelease(){
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
@@ -50,6 +49,7 @@ AgentsToolsSessionControlRelease(){
 		fi
 		## A RUN A PAUSE HOLDS IS ENDED BY NOTHING (S19.3): its handback waits, its item waits, and this step leaves it
 		## alone until the pause ends. Its own release mark is dropped, so the closing time is counted again from the resume.
+		type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 		if AgentsToolsSessionPauseHeld "$releaseSpawn" "$releaseSession" ; then
 			rm -f "$controlDir/release.$releaseSpawn" 2> /dev/null
 			continue

@@ -12,10 +12,7 @@
 ##
 
 type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
-type AgentsToolsRoutineKeyLinesOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 type AgentsToolsInputScanDefRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
-type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-
 ## The text of a routine run inline: its steps with the Opening and Closure steps, the rules and the tooling of
 ## `magic-team.inline.routine` mixed in, the routine's frontmatter and its Maintainer Notes left out.
 AgentsToolsRoutineInlineText(){ ## routine file path
@@ -41,6 +38,7 @@ AgentsToolsRoutineRunInline(){ ## routine selector
 			inlineStackOut="$( AgentsToolsRoutineStackMove push "$inlineName" "run inline" tool 2>&1 )" || inlineStackOut=""
 			[ -z "$inlineStackOut" ] || printf 'STACK: %s\n' "$( printf '%s\n' "$inlineStackOut" | LC_ALL=C sed -n 's/^  moved: //p' )" >&2
 	fi
+	type AgentsToolsRoutineKeyLinesOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 	inlineScans="$( AgentsToolsRoutineKeyLinesOwn "$inlineFile" input-scan-def | LC_ALL=C grep -v -x 'none' || : )"
 	if [ -n "$inlineScans" ] ; then
 		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"

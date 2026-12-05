@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 
 ## AgentsHarnessAskPost.include: the post of a question: its tool's row, its party, its answer form and checks, its body, its fields and its emoji.
 ## Sourced by AgentsHarnessAsk.include, definitions only.
@@ -188,8 +187,8 @@ AgentsHarnessAskCheck(){ ## -- reads the caller's tool* fields
 			askRefusedFolder="" ; askRefusedProject="" ; askRefusedContact=""
 			[ -n "${toolEntries:-}" ] || askRefusedFolder="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-folder "$harnessAgent" \
 				--session-id "$askSession" --refusal-id "$toolRefusalId" )" || askRefusedFolder=""
-			askRefusedProject="$( LC_ALL=C sed -n 's/^PROJECT-SHOWN: //p' <<< "$askRefusedFolder" | head -1 )"
-			askRefusedFolder="$( LC_ALL=C sed -n 's/^SHOWN: //p' <<< "$askRefusedFolder" | head -1 )"
+			askRefusedProject="$( LC_ALL=C sed -n '/^PROJECT-SHOWN: /{ s/^PROJECT-SHOWN: //p; q; }' <<< "$askRefusedFolder"  )"
+			askRefusedFolder="$( LC_ALL=C sed -n '/^SHOWN: /{ s/^SHOWN: //p; q; }' <<< "$askRefusedFolder"  )"
 			## A call refused for a contact (`contact:<id>`, the contacts subsystem, F7.10) is answered by the contact's own answers: the session
 			## and the contact, never the folder or the project of a file.
 			case "$askRefusedOwner" in contact:?*) askRefusedContact="${askRefusedOwner#contact:}" ; askRefusedFolder="" ; askRefusedProject="" ;; esac

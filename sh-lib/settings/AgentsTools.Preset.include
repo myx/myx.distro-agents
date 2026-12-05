@@ -45,7 +45,6 @@ type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 ## NO VALUE IS PRINTED here, a refusal included: what was given may be a secret pasted by mistake.
 ##
 
-type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 
 ## The keys of a preset's block that are not credentials, in the order they are listed.
 agentsPresetKeys="PRESET_EXTEND PRESET_CLI_SERVICE PRESET_ENDPOINT_URL PRESET_MODEL_OR_MACRO PRESET_EFFORT PRESET_INPUT_CACHE_TIME PRESET_MODEL_TAKES_IMAGES PRESET_CONTEXT_MAX_SIZE PRESET_EXTRA_SPAWN_LINE PRESET_MODEL_TIER PRESET_ROUTES PRESET_ORDER"
@@ -103,6 +102,7 @@ AgentsToolsPresetUsers(){ ## the name of the preset, without `preset-`
 
 ## Whether a name is a preset's: a bare name with no upper-case letter in it, rc 0 when it is.
 AgentsToolsPresetNameCheck(){ ## name
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$1" "a preset name" preset 2> /dev/null || return 1
 	case "$1" in *[ABCDEFGHIJKLMNOPQRSTUVWXYZ]*) return 1 ;; esac
 	return 0
@@ -489,6 +489,7 @@ AgentsToolsPresetChosenLine(){ ## member (may be empty), tier asked (may be empt
 				if [ "$1" = "magic-team" ] ; then
 					chosenValue="$( AgentsToolsPresetRead "$chosenRoot" magic-team "SPAWN_TIER_${chosenOne#*:}" )"
 				else
+					type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 					AgentsToolsAssertBareName "$1" "the member" preset 2> /dev/null || continue
 					chosenValue="$( AgentsToolsPresetRead "${MMDAPP%/}" "$1" "SPAWN_TIER_${chosenOne#*:}" )"
 				fi

@@ -370,7 +370,7 @@
 			local unclaimedDir unclaimedName
 			for unclaimedDir in "$bundleRoot"/*/ ; do
 				[ -d "${unclaimedDir%/}" ] || continue
-				unclaimedName="${${unclaimedDir%/}##*/}"
+				unclaimedName="${unclaimedDir%/}" ; unclaimedName="${unclaimedName##*/}"
 				[ "$unclaimedName" != "trash" ] || continue
 				case " $ownedNames " in
 					*" $unclaimedName "*) ;;

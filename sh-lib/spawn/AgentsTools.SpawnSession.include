@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSessionThreadSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
-
 ##
 ## AgentsTools.SpawnSession.include -- --spawn-session. Starts a coworking
 ## session and spawns its initial members in one call, each one carrying the resolved
@@ -243,7 +241,7 @@ case "$1" in
 		## per spawn could otherwise split one session across two routine files.
 		type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || { echo "$MDSC_CMD: spawn-session: ⛔ ERROR: AgentsTools.SpawnRoutine.include did not load, so nothing was started" >&2 ; set +e ; return 1 ; }
 		## A member of any workspace is spawnable from here: the member directory, not this workspace's own index alone.
-		type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || { echo "$MDSC_CMD: spawn-session: ⛔ ERROR: AgentsTools.TeamRegistry.include did not load, so nothing was started" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || { echo "$MDSC_CMD: spawn-session: ⛔ ERROR: AgentsTools.TeamRegistry.include did not load, so nothing was started" >&2 ; set +e ; return 1 ; }
 		if [ "$routineDefault" = "true" ] ; then
 			routineSelector="$( AgentsToolsSpawnRoutineDefaultName )" || { set +e ; return 1 ; }
 		fi

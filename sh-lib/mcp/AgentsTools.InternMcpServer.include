@@ -118,7 +118,7 @@ case "$1" in
 			## them writing it would race the request that follows.
 			case "$mcpLine" in
 				*'"method":"initialize"'*'"sessionId":"'*)
-					mcpNamedSession="$( printf '%s\n' "$mcpLine" | LC_ALL=C sed -n 's/.*"sessionId":"\([A-Za-z0-9._-]*\)".*/\1/p' | head -1 )"
+					mcpNamedSession="$( printf '%s\n' "$mcpLine" | LC_ALL=C sed -n '/.*"sessionId":"\([A-Za-z0-9._-]*\)".*/{ s/.*"sessionId":"\([A-Za-z0-9._-]*\)".*/\1/p; q; }'  )"
 					case "$mcpNamedSession" in
 						''|.|..) ;;
 						*) printf '%s\n' "$mcpNamedSession" > "$mcpScratchRoot/client-session" 2>/dev/null || : ;;

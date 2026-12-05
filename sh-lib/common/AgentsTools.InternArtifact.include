@@ -316,8 +316,8 @@ AgentsToolsArtifactGoogleFolders(){ ## name, parent id (empty: anywhere visible)
 AgentsToolsArtifactGoogleUpload(){ ## path, name, folder id
 	googleUploadPath="$1" googleName="$2" googleParentId="$3"
 	AgentsToolsArtifactGoogle "$artWork/uploaded.out" file-upload || return $?
-	artUploadedUrl="$( LC_ALL=C sed -n 's/^FILE_URL=//p' "$artWork/uploaded.out" | head -1 )"
-	artUploadedId="$( LC_ALL=C sed -n 's/^FILE_ID=//p' "$artWork/uploaded.out" | head -1 )"
+	artUploadedUrl="$( LC_ALL=C sed -n '/^FILE_URL=/{ s/^FILE_URL=//p; q; }' "$artWork/uploaded.out"  )"
+	artUploadedId="$( LC_ALL=C sed -n '/^FILE_ID=/{ s/^FILE_ID=//p; q; }' "$artWork/uploaded.out"  )"
 }
 
 ## Readable by everyone in the caller own organisation, never by anyone with the link: each
@@ -344,7 +344,7 @@ AgentsToolsArtifactGooglePublish(){
 	if [ -z "$folderId" ] ; then
 		googleName="$artPlace" googleParentId="$artGoogleRoot" googleUploadPath=""
 		AgentsToolsArtifactGoogle "$artWork/folder.out" folder-create || return $?
-		folderId="$( LC_ALL=C sed -n 's/^FILE_ID=//p' "$artWork/folder.out" | head -1 )"
+		folderId="$( LC_ALL=C sed -n '/^FILE_ID=/{ s/^FILE_ID=//p; q; }' "$artWork/folder.out"  )"
 		echo "# $artCmd: created the folder $artPlace in $agentsArtifactGoogleRoot" >&2
 		AgentsToolsArtifactGoogleShare "$folderId" "the folder $artPlace" \
 			|| echo "🙋 WARNING: $artCmd: the folder $artPlace was made, but not shared with the organisation; each document in it is shared on its own" >&2
@@ -363,8 +363,8 @@ AgentsToolsArtifactGooglePublish(){
 		googleName="$artFullTitle" googleParentId="$folderId" googleUploadPath=""
 		type AgentsToolsGoogleCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.include"
 		AgentsToolsGoogleCall doc-import < "$artWork/document.google.html" > "$artWork/document.out" || return $?
-		artUrl="$( LC_ALL=C sed -n 's/^FILE_URL=//p' "$artWork/document.out" | head -1 )"
-		artDocId="$( LC_ALL=C sed -n 's/^FILE_ID=//p' "$artWork/document.out" | head -1 )"
+		artUrl="$( LC_ALL=C sed -n '/^FILE_URL=/{ s/^FILE_URL=//p; q; }' "$artWork/document.out"  )"
+		artDocId="$( LC_ALL=C sed -n '/^FILE_ID=/{ s/^FILE_ID=//p; q; }' "$artWork/document.out"  )"
 	else
 		AgentsToolsArtifactGoogleUpload "$artDocument" "$artFullTitle${artExtension:+.$artExtension}" "$folderId" || return $?
 		artUrl="$artUploadedUrl"

@@ -354,7 +354,7 @@ AgentsHarnessIdleSeen(){ ## the Wait result, the count of such returns in a row 
 	harnessSeenText=""
 	[ "${2:-0}" -lt 2 ] || return 1
 	[ -n "${harnessScratch:-}" ] && [ -d "$harnessScratch" ] || return 1
-	seenRound="$( printf '%s\n' "$seenOut" | LC_ALL=C sed -n 's/^# waited: .*, \([0-9][0-9]*\) poll round(s) at .*$/\1/p' | head -n 1 )"
+	seenRound="$( printf '%s\n' "$seenOut" | LC_ALL=C sed -n '/^# waited: .*, \([0-9][0-9]*\) poll round(s) at .*$/{ s/^# waited: .*, \([0-9][0-9]*\) poll round(s) at .*$/\1/p; q; }' )"
 	[ "$seenRound" = 1 ] || return 1
 	seenArrived="$( printf '%s\n' "$seenOut" | LC_ALL=C sed -n 's/^# arrived on: //p' | LC_ALL=C tr ',' ' ' )"
 	[ -n "${seenArrived// /}" ] || return 1
@@ -383,7 +383,7 @@ AgentsHarnessIdleSeen(){ ## the Wait result, the count of such returns in a row 
 	## A long report is kept whole in the session's results/, and the model is told where.
 	type AgentsHarnessReply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include" || return 1
 	AgentsHarnessReply Wait "$( AgentsHarnessIdleDropNext "$seenOut" )"
-	seenKept="$( printf '%s\n' "$harnessReply" | LC_ALL=C sed -n 's/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p' | head -n 1 )"
+	seenKept="$( printf '%s\n' "$harnessReply" | LC_ALL=C sed -n '/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/{ s/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p; q; }' )"
 	if [ "$seenCount" -gt 0 ] ; then
 		harnessSeenText="Your idle wait has not started. The scan differs from the one you were given. These lines are new. Each is your own work of this cycle, or input you have not seen. Act on any that is not your own work. Then call your idle wait again."$'\n\n'"$( printf '%s\n' "$seenAll" | head -n 40 )"
 		[ "$seenCount" -le 40 ] || harnessSeenText="$harnessSeenText"$'\n\n'"More new lines: $(( seenCount - 40 ))."
@@ -468,7 +468,7 @@ AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading 
 		## The wait is the idle wait's own: it decides its return below, so the Wait tool's floor rewind (AgentsHarnessWaitFloorRewind) is not asked for it, which
 		## would leave a rewind request for the round after this one. The variable is set for this one call and read at that one place (AgentsHarnessToolWait).
 		idleOut="$( harnessIdleOwnWait=1 AgentsHarnessToolWait "$idleWaitSources" "$idleTimeout" "" "" "" "" "default" )"
-		idleHead="$( printf '%s\n' "$idleOut" | head -1 )"
+		idleHead="${idleOut%%$'\n'*}"
 		case "$idleHead" in
 			"WAIT-RESULT: TIMEOUT"*)
 				## A run that only signals is not woken to refresh a cache it never returns to: it waits on, spending nothing.

@@ -14,6 +14,7 @@
 ## --manager-config-digest prints of its scope. A member set up only in another
 ## workspace on this machine is a member here too: the machine's own directory of members
 ## names it (AgentsToolsTeamMemberDirectoryText), and where it is set up is the answer every
+type AgentsToolsMemberInvitedWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 ## reader of an invited member's own facts is given (AgentsToolsMemberInvitedWorkspace). The
 ## dispatcher brings no member for an operation of this family, and nothing here is run as
 ## one: a member's facts are read, where it is set up. A member's own files are read only
@@ -28,15 +29,13 @@
 ## workspace's scope is printed by its name alone.
 ##
 
-type AgentsToolsRegistryTeamMembersRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistryTeamMembers.include"
-type AgentsSettingsKeyNamesJoined > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
-type AgentsToolsMemberInvitedWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 type AgentsToolsTeamMemberIsTeam > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 
 ## The rows of this workspace's team-members registry, rebuilt now, in ownRows of the caller,
 ## as the file holds them: `member workspace link-kind skillset-path`. rc 1, with one line,
 ## where the registry cannot be rebuilt: a stale file is never read as though it were fresh.
 AgentsToolsManagerTeamMemberOwn(){ ## the operation as it was called
+	type AgentsToolsRegistryTeamMembersRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistryTeamMembers.include"
 	type AgentsToolsRegistryTeamMembersRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistryTeamMembers.include"
 	local ownFile
 	ownRows=""
@@ -85,6 +84,7 @@ AgentsToolsManagerTeamMemberPlace(){ ## member, the members of this workspace's 
 	placeText="${placeText#*$'\n'"$1"$'\t'}"
 	placedFolder="${placeText%%$'\n'*}"
 	placedSetUp="not-present"
+	type AgentsToolsMemberInvitedWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 	if placeWorkspace="$( AgentsToolsMemberInvitedWorkspace "$1" )" ; then
 		placedRoot="${placeWorkspace%/}/.local/agents/members"
 		if [ -d "$placedRoot/$1" ] ; then
@@ -241,6 +241,7 @@ AgentsToolsManagerTeamMemberSettingRows(){ ## member, set-up
 		settingsThere="$agentsConfigOptionElsewhere"
 		[ -n "$settingsThere" ] || continue
 		settingsName="${settingsThere%/}" ; settingsName="${settingsName##*/}" ; settingsName="${settingsName//[[:space:]]/_}"
+		type AgentsSettingsKeyNamesJoined > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 		settingsKeys="$( AgentsSettingsKeyNamesJoined "$settingsThere" "$settingsMember" "${settingsSystem}_" "" )" || settingsKeys=""
 		while [ -n "$settingsKeys" ] ; do
 			settingsKey="${settingsKeys%%, *}"

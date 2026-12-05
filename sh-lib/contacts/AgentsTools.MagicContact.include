@@ -14,9 +14,8 @@ case "$1" in
 	## The wider form: the caller reports about some other identity's
 	## correspondence, so the origin member is taken explicitly.
 	--magic-contact-digest-send)
-		shift
-		local digestMember="$1"
-		shift || true
+		local digestMember="$2"
+		shift 2 || :
 		local commsClient="$1"
 		shift || true
 		if [ -z "$digestMember" ] || [ -z "$commsClient" ] ; then

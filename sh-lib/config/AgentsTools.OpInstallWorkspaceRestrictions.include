@@ -179,7 +179,7 @@
 			## outlives it unless it goes here. Only this op's own clone is removed.
 			for nsDir in "$workspace"/source/*/ ; do
 				[ -d "${nsDir%/}" ] || continue
-				nsRoot="${${nsDir%/}##*/}"
+				nsRoot="${nsDir%/}" ; nsRoot="${nsRoot##*/}"
 				case " $nsListed " in *" $nsRoot "*) continue ;; esac
 				nsLink="${nsDir}.claude"
 				[ -L "$nsLink" ] || continue

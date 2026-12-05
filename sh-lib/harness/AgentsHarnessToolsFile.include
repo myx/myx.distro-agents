@@ -6,7 +6,6 @@
 type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 
 ## The document-contract guard's one decision function, shared by the Write and Edit doors here and by the native hook.
-type AgentsToolsDocGuardDecide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocGuard.include"
 
 ## A line range is the only way past the byte cap, so it states what it showed (a Read's max_bytes sets a smaller block). Read and
 ## Skill both take one; Read passes numbered, for cat -n lines, and Skill does not.
@@ -230,13 +229,13 @@ AgentsHarnessChangeHold(){ ## tool, resolved target, the file as it stands (empt
 		printf 'OK: nothing is held or written: this call leaves %s exactly as it is\n' "$2"
 		return 0
 	fi
-	holdId="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n 's/^HELD \([0-9a-f-]*\)$/\1/p' | head -1 )"
+	holdId="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n '/^HELD \([0-9a-f-]*\)$/{ s/^HELD \([0-9a-f-]*\)$/\1/p; q; }'  )"
 	if [ "$holdRc" != "0" ] || [ -z "$holdId" ] ; then
 		printf 'ERROR: %s: a change to %s needs the approval of the human-owner, and it could not be shown to him, so it is NOT held and nothing was written. Make the call again once what stopped it is cleared. What the operation reported follows:\n' "$1" "$2"
 		cat "$harnessScratch/change.err" 2>/dev/null
 		return 0
 	fi
-	holdShown="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n 's/^SHOWN \([0-9]* [0-9]*\)$/\1/p' | head -1 )"
+	holdShown="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n '/^SHOWN \([0-9]* [0-9]*\)$/{ s/^SHOWN \([0-9]* [0-9]*\)$/\1/p; q; }'  )"
 	[ -z "$holdShown" ] || [ "${holdShown%% *}" = "${holdShown##* }" ] || holdCut=", the first ${holdShown%% *} of its ${holdShown##* } lines"
 	printf 'HELD: this change to %s is held for the approval of the human-owner, and nothing is written yet. It is shown to him as a diff%s, and is applied exactly as shown when he approves.\n' "$2" "$holdCut"
 	printf 'The file stays as it is until then: a Read of it shows the file as it is now, without this change.\n'
@@ -284,6 +283,7 @@ AgentsHarnessToolWriteRun(){
 			;; esac
 		;;
 	esac
+	type AgentsToolsDocGuardDecide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocGuard.include"
 	if ! AgentsToolsDocGuardDecide "$toolPath" "$( [ ! -e "$toolPath" ] || cat -- "$toolPath" 2>/dev/null )" "$toolContent" harness ; then
 		printf 'ERROR: the document-contract guard refused the write of %s -- nothing was written\n' "$toolPath" ; return 0
 	fi
@@ -493,6 +493,7 @@ AgentsHarnessToolEditRun(){
 			;; esac
 		;;
 	esac
+	type AgentsToolsDocGuardDecide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocGuard.include"
 	if ! AgentsToolsDocGuardDecide "$toolPath" "$( cat -- "$toolPath" 2>/dev/null )" "$( cat "$editsSource" )" harness ; then
 		printf 'ERROR: the document-contract guard refused the edit of %s -- nothing was written\n' "$toolPath" ; return 0
 	fi

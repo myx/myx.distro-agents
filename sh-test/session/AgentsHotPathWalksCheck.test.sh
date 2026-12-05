@@ -91,7 +91,8 @@ rigList(){
 		'sh-lib/questions/AgentsTools.PendingReplyRecords.include|AgentsToolsPendingReplyAnswersSeed|1|@one-off' \
 		'sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.include|AgentsToolsRegistryPendingRepliesRows|1|@kept' \
 		'sh-lib/schedule/AgentsTools.DispatcherSchedule.include|AgentsToolsScheduleLearning|1|@one-off' \
-		'sh-lib/undo/AgentsTools.UndoRecord.include||1|@one-off'
+		'sh-lib/undo/AgentsTools.UndoRecord.include||1|@one-off' \
+		'sh-lib/vault/AgentsTools.InternOpVaultAudit.include|AgentsToolsVaultAuditRange|1|@one-off'
 }
 
 ## THE READER: a store walk however its path is written, each under the function it stands in.

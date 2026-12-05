@@ -492,7 +492,7 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 	## RETURN line below already prints, written in the state the item stands in.
 	rsSessionNew="$( printf '%s\n' "$rsOut" | LC_ALL=C sed -n 's/^SESSION_ID=//p' | LC_ALL=C head -1 )"
 	[ -z "$rsSessionNew" ] || AgentsToolsBoardExecutionReceiptWrite "$rsItem" "$rsSessionNew" || :
-	printf 'RETURN: restarted %s on %s, session %s, sandbox %s, %s\n' "$rsMember" "${rsItem%.md}" "$( printf '%s\n' "$rsOut" | LC_ALL=C sed -n 's/^SESSION_ID=//p' | head -1 )" "${rsTracking:-new}" \
+	printf 'RETURN: restarted %s on %s, session %s, sandbox %s, %s\n' "$rsMember" "${rsItem%.md}" "$( printf '%s\n' "$rsOut" | LC_ALL=C sed -n '/^SESSION_ID=/{ s/^SESSION_ID=//p; q; }'  )" "${rsTracking:-new}" \
 		"$( if [ -n "$rsFrom" ] ; then printf 'resuming %s' "$rsFrom" ; elif [ -n "$rsContext" ] ; then printf 'resuming its kept context %s' "$rsContext" ; else printf 'new process (%s)' "$rsWhy" ; fi )"
 	return 0
 }
@@ -858,10 +858,10 @@ AgentsReviewPromptPost(){ ## who handed back, item file name, its spawn id, outc
 		printf 'REVIEW-PROMPT: not asked: the prompt for %s could not be posted: %s\n' "$rpItem" "$( printf '%s\n' "$rpOut" | LC_ALL=C grep -m1 'ERROR' )"
 		return 0
 	}
-	rpChannel="$( printf '%s\n' "$rpOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' | head -1 )"
-	rpTs="$( printf '%s\n' "$rpOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' | head -1 )"
-	rpThread="$( printf '%s\n' "$rpOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' | head -1 )"
-	rpAddressees="$( printf '%s\n' "$rpOut" | LC_ALL=C sed -n 's/^SENT_MESSAGE_ADDRESSEES=//p' | head -1 )"
+	rpChannel="$( printf '%s\n' "$rpOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }'  )"
+	rpTs="$( printf '%s\n' "$rpOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
+	rpThread="$( printf '%s\n' "$rpOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }'  )"
+	rpAddressees="$( printf '%s\n' "$rpOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }'  )"
 	rpAsking="$( printf '%s\n' "$rpOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$agentsReviewLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || rpAsking=""
 	if [ -z "$rpChannel" ] || [ -z "$rpTs" ] || [ -z "$rpAddressees" ] ; then
 		printf 'REVIEW-PROMPT: posted for %s, but its thread or addressee could not be named, so its answer cannot be read\n' "$rpItem"
@@ -1230,7 +1230,7 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 				return 1
 			}
 			printf '%s\n' "$opOut" | LC_ALL=C grep -v '^# ' || :
-			opWhy="$( printf '%s\n' "$opOut" | LC_ALL=C sed -n 's/^ACCEPT-DISMISS: //p' | head -1 )"
+			opWhy="$( printf '%s\n' "$opOut" | LC_ALL=C sed -n '/^ACCEPT-DISMISS: /{ s/^ACCEPT-DISMISS: //p; q; }'  )"
 			case "$opVerb" in
 				accept) opWord="accepted${opText:+: $opText}" ;;
 				*) opWord="closed: $opReason" ;;

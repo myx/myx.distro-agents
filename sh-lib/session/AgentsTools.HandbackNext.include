@@ -14,7 +14,6 @@
 ## Sourced for the functions only.
 ##
 
-type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 
 ## One frontmatter value of a file, trimmed, empty where absent.
 AgentsToolsHandbackNextKey(){ ## file, key
@@ -73,6 +72,7 @@ AgentsToolsHandbackNextRefuse(){ ## why, manual start command (may be empty)
 AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handback
 	local nextMember="$1" nextSession="$2" nextOutcome="$3" nextRecord nextRoutine nextRoutineFile nextWant nextExecutors nextOwner nextLines nextLineCount nextLine nextNamed nextInput="" nextReal="" nextVaultName="" nextDir nextTop
 	local nextMarker nextName nextTask nextManual nextWhy="" nextExecutorOk="no" nextAllowed nextEntry nextArgs=() nextGateRows nextGateRc=0
+	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto nextRecord "$nextSession" || :
 	[ -n "$nextRecord" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"

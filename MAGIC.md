@@ -292,6 +292,17 @@ that the code and docs do not readily tell you.
   early when a trapped signal arrives; re-wait with `while kill -0 "$pid"; do wait; done`. Under
   `set -e`, an `EXIT` trap sees `$?=0` after a syntax error. A failed redirection on a special builtin
   ends a POSIX shell (FreeBSD `sh`).
+- **A `${` followed by `$` is no shell, and `bash -n` reports the file clean.** It fails at run
+  time with `bad substitution`, and no parse gate reaches it. Measured 2026-12-05 16:15 +0200 in
+  bash 3.2.57: `bash -c 'x=abc; echo "${$x%/*}"'` exits 1. `bash -n` on a file holding that same
+  line exits 0. At a script's top level the command alone fails and the script runs on with rc 0.
+  Under `set -e`, or as the script's last command, the script ends there at rc 1. So a write after
+  it never runs in either case. `${${x##*/}}`, a two-step basename folded into one expansion, is
+  the same shape. `sh-test/text/AgentsExpansionShapeCheck.test.sh` holds both spellings out of
+  `*.sh` and `*.include`.
+- **The neighbouring forms are not this shape.** A `${` followed by `#`, `%` or another name is
+  ordinary and runs. A `\$` before the `$` is text, and
+  `sh-test/config/AgentsTempNamesCheck.test.sh:459` builds such a line on purpose.
 - **After `curl … | while read`, test `${PIPESTATUS[0]}`**, captured on the next line, not `$?`.
 - **`mkdir` is the lock primitive.** `flock` is not on bare FreeBSD or Darwin.
 - **A spin loop whose counter resets after each sleep is not bounded.**
@@ -7367,7 +7378,8 @@ way: its token roll-up walks every board item and every run record, and on MDV a
 - **A comms sweep source takes its floor from the cache folder when that folder has never completed a read.** The ingest reads `.ingest.txt` for its pointer (`sh-lib/comms/AgentsTools.CommsIngest.include:143` to `:145`). With no pointer it takes the newest message the folder holds, from `.state.txt` (`:149` to `:152`).
 - **Without that fallback the two states feed each other.** The pointer is written only after a read succeeds. So no pointer means a whole-history read, which dies on the page cap, which leaves no pointer again (`:146` to `:148`).
 - **The `.state.txt` value is used only when it reads as a Slack timestamp.** Anything not made of digits and dots is dropped at `:151`, and the pointer takes over from the first read that completes.
-- **The check is `sh-test/comms/AgentsCommsIngestCutoffCheck.test.sh`.**
+- **The cut-off check holds the floor the read asks for**, in `sh-test/comms/AgentsCommsIngestCutoffCheck.test.sh`. It covers the state's timestamp where no pointer stands, the pointer outranking it, and no floor on a folder holding neither.
+- **The past-cap check holds a read that outruns the page cap**, in `sh-test/comms/AgentsCommsIngestPastCapCheck.test.sh`. A folder with a state and no pointer reads in one history call, and the message after its floor is stored. Its control walks the same fake into the cap and requires the pass to fail.
 
 ## Session delivery: where to start
 

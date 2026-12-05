@@ -5,13 +5,13 @@
 ## AgentsTools.SessionTranscriptRead.include -- the readers of a session transcript for a supervisor and a console: the last tool line of a session, and the tail of a run. Sourced, never run; functions only.
 ## Its functions read and write through the transcript's own (AgentsTools.SessionTranscript.include), which every one of them calls.
 ##
-type AgentsTranscriptSessionDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 
 ## The last tool line of a session's transcript over all its parts, `<stamp> <tool name>`; nothing where it has none.
 AgentsTranscriptLastTool(){ ## session id
 	local lastParts=() lastPart lastFound="" lastIndex=0
 	while IFS= read -r lastPart ; do
 		[ -z "$lastPart" ] || lastParts+=( "$lastPart" )
+	type AgentsTranscriptParts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	done <<< "$( AgentsTranscriptParts "$1" )"
 	[ ${#lastParts[@]} -gt 0 ] || return 0
 	## THE NEWEST PART ANSWERS FOR MOST RUNS, and the walk reaches an earlier part only when it holds no tool line:

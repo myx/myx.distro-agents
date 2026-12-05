@@ -57,12 +57,9 @@
 ## read for a name alone between tools, since a long call leaves no line there until it returns, and every part of it is read.
 ## Liveness is the process and the record's own `run-process`, never the status word, which answers one question only: whether the
 ## record is open. A record closed while its run lives still gets its line, and a closed record with no process gets none.
-type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 type AgentsSessionSandboxChecklist > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 type AgentsSessionControlPidRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include"
-type AgentsToolsSpawnedRecordRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 type AgentsToolsSessionChatMessagesToSince > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-type AgentsTranscriptLastTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptRead.include"
 ##
 ## STALLS (S13.2), the readings a waiting run never answers by itself, since `stuck` leaves every run in a Wait alone:
 ##   `stall` a live run silent past the stall bound, still counting as not working, with items pending on its own CheckList:
@@ -148,6 +145,7 @@ AgentsToolsSuperviseScan(){
 		[ -n "$scanPs" ] || printf 'ps-refused %s\n' "${scanWs##*/}"
 		## EVERY RECORD'S FIELDS IN ONE READ OF THEM ALL, before any question is read, since the asks below answer from it:
 		## `<sandbox> <name> <written> <spawn-id> <session-id> <owner> <status> <run-process> <parent-session-id> <agent-less>`, TAB-separated.
+		type AgentsToolsSpawnedRecordRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 		scanTable="$( MDAT_RECORD_ROWS_MAX_AGE_SECONDS="${MDAT_SCAN_RECORD_MAX_AGE_SECONDS:-172800}" AgentsToolsSpawnedRecordRows "$scanWs" spawn-id session-id owner status run-process parent-session-id agent-less routine 2> /dev/null )" || scanTable=""
 		## A SESSION WHOSE STARTS KEEP FAILING, from the same table: it reads as starting while every start fails.
 		type AgentsToolsSuperviseStartFailing > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseStartFailing.include"
@@ -176,11 +174,11 @@ AgentsToolsSuperviseScan(){
 			[ -f "$scanFile" ] || continue
 			scanId="${scanFile##*/}" ; scanId="${scanId%.md}" ; scanId="${scanId:0:8}"
 			LC_ALL=C grep -q -x 'status: reply-pending' "$scanFile" || continue
-			scanTo="$( LC_ALL=C sed -n 's/^address-to: //p' "$scanFile" | head -1 )"
-			scanTs="$( LC_ALL=C sed -n 's/^question-ts: //p' "$scanFile" | head -1 )"
+			scanTo="$( LC_ALL=C sed -n '/^address-to: /{ s/^address-to: //p; q; }' "$scanFile"  )"
+			scanTs="$( LC_ALL=C sed -n '/^question-ts: /{ s/^question-ts: //p; q; }' "$scanFile"  )"
 			if [ -z "$scanTs" ] ; then
 				printf 'unposted %s %s %s by %s to %s\n' "${scanWs##*/}" "$scanId" \
-					"$( LC_ALL=C sed -n 's/^kind: //p' "$scanFile" | head -1 )" "$( LC_ALL=C sed -n 's/^owner: //p' "$scanFile" | head -1 )" "$scanTo"
+					"$( LC_ALL=C sed -n '/^kind: /{ s/^kind: //p; q; }' "$scanFile"  )" "$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile"  )" "$scanTo"
 				continue
 			fi
 			## THE ORPHAN ASK, by the one test the coordinator duty section shares (AgentsToolsOrphanAskTest): rc 0 an orphan, rc 1 an ask
@@ -188,14 +186,14 @@ AgentsToolsSuperviseScan(){
 			scanOrphanRc=0
 			AgentsToolsOrphanAskTest "$scanTo" "$scanTs" "$scanPs" || scanOrphanRc=$?
 			case "$scanOrphanRc" in
-				0) printf 'orphan-ask %s %s to %s by %s\n' "${scanWs##*/}" "$scanId" "$scanTo" "$( LC_ALL=C sed -n 's/^owner: //p' "$scanFile" | head -1 )" ; continue ;;
+				0) printf 'orphan-ask %s %s to %s by %s\n' "${scanWs##*/}" "$scanId" "$scanTo" "$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile"  )" ; continue ;;
 				1) continue ;;
 			esac
 			printf 'ask %s %s %s by %s at %s\n' "${scanWs##*/}" "$scanId" \
-				"$( LC_ALL=C sed -n 's/^kind: //p' "$scanFile" | head -1 )" "$( LC_ALL=C sed -n 's/^owner: //p' "$scanFile" | head -1 )" \
-				"$( LC_ALL=C sed -n 's/^asked-at: //p' "$scanFile" | head -1 )"
+				"$( LC_ALL=C sed -n '/^kind: /{ s/^kind: //p; q; }' "$scanFile"  )" "$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile"  )" \
+				"$( LC_ALL=C sed -n '/^asked-at: /{ s/^asked-at: //p; q; }' "$scanFile"  )"
 			## THE THREAD HOLDS ANOTHER QUESTION, so a reply in it can answer the wrong one.
-			scanThreadTs="$( LC_ALL=C sed -n 's/^thread-ts: //p' "$scanFile" | head -1 )"
+			scanThreadTs="$( LC_ALL=C sed -n '/^thread-ts: /{ s/^thread-ts: //p; q; }' "$scanFile"  )"
 			case "$scanThreadTs" in
 				'') ;;
 				*) case $'\n'"$scanNoiseThreads"$'\n' in
@@ -216,7 +214,7 @@ AgentsToolsSuperviseScan(){
 			esac
 			## WHAT THE OWNER STILL HOLDS: how long it has stood, and how often it was reminded, from its own record.
 			scanOwnerAge="-"
-			scanEpoch="$( LC_ALL=C sed -n 's/^asked-at: //p' "$scanFile" | head -1 \
+			scanEpoch="$( LC_ALL=C sed -n '/^asked-at: /{ s/^asked-at: //p; q; }' "$scanFile"  \
 				| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || scanEpoch=""
 			case "$scanEpoch" in ''|*[!0123456789]*) ;; *) scanOwnerAge="$(( ( scanNow - scanEpoch ) / 60 ))m" ;; esac
 			AgentsToolsPendingReplyFieldInto scanReminders "$scanFile" reminders
@@ -224,7 +222,7 @@ AgentsToolsSuperviseScan(){
 			printf 'owner-ask %s %s age=%s reminders=%s\n' "${scanWs##*/}" "$scanId" "$scanOwnerAge" "$scanReminders"
 			## BOTH ANSWERS COME FROM THE RECORD TABLE READ ONCE ABOVE (S13.18): the asking run's parent and that parent's member, in
 			## one lookup. A scan's cost is then the records' own, however many questions the owner holds.
-			scanAskSid="$( LC_ALL=C sed -n 's/^session-id: //p' "$scanFile" | head -1 )"
+			scanAskSid="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$scanFile"  )"
 			scanAskFound="$( printf '%s\n' "$scanTable" | LC_ALL=C awk -F'\t' -v one="$scanAskSid" '
 				$4 != "" { parentOf[ $4 ] = $9 ; ownerOf[ $4 ] = $6 ; }
 				END {
@@ -238,7 +236,7 @@ AgentsToolsSuperviseScan(){
 			[ "$scanAskParentMember" = magic-coordinator ] || continue
 			[ "$( MMDAPP="$scanWs" AgentsToolsLivenessOf "$scanAskParent" "" 2> /dev/null )" = alive ] || continue
 			printf 'parent-ask %s %s %s by %s parent %s %s\n' "${scanWs##*/}" "$scanId" "$scanTo" \
-				"$( LC_ALL=C sed -n 's/^owner: //p' "$scanFile" | head -1 )" "${scanAskParent:0:8}" "$scanAskParentMember"
+				"$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile"  )" "${scanAskParent:0:8}" "$scanAskParentMember"
 		done
 		if [ -n "$scanSince" ] ; then
 			## The since moment is rendered once per scan, the session names by parameter expansion: no date, basename, dirname or cut
@@ -267,7 +265,7 @@ AgentsToolsSuperviseScan(){
 		for scanAsk in ${scanAskFiles[@]+"${scanAskFiles[@]}"} ; do
 			[ -f "$scanAsk" ] || continue
 			LC_ALL=C grep -q -x 'status: reply-pending' "$scanAsk" || continue
-			scanAskSid="$( LC_ALL=C sed -n 's/^session-id: //p' "$scanAsk" | head -1 )"
+			scanAskSid="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$scanAsk"  )"
 			[ -n "$scanAskSid" ] || continue
 			scanAskSet="$scanAskSet$scanAskSid"$'\n'
 		done
@@ -321,6 +319,7 @@ AgentsToolsSuperviseScan(){
 			scanPaused=no
 			## What a run held on a pause obeys: the flag the pause operation writes (AgentsTools.SessionPause.include), under the
 			## run's own id or under its session's, the same two the park mark is looked for at.
+			type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 			AgentsToolsSessionPauseHeld "$scanSpid" "${scanSid:-$scanSpid}" && scanPaused=yes
 			## The run's own mark: `<round> <epoch> <word>`, written by the run as it works, never a file's date.
 			scanMarked=no
@@ -339,6 +338,7 @@ AgentsToolsSuperviseScan(){
 			## and its stamp is the age for a run that left no mark at all: a native client writes none.
 			if [ -z "$scanTool" ] || [ -z "$scanAgeSec" ] ; then
 				## A transcript rolls at its size into `-part2`, `-part3` and on, and its owner reads every part in order.
+				type AgentsTranscriptLastTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptRead.include"
 				scanLine="$( MMDAPP="$scanWs" AgentsTranscriptLastTool "$scanStoreId" )" || scanLine=""
 				scanStamp="${scanLine%% *}" ; scanName="${scanLine#* }"
 				[ -n "$scanTool" ] || scanTool="$scanName"

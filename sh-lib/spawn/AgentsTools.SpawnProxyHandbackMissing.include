@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 
 ##
 ## AgentsTools.SpawnProxyHandbackMissing.include -- a run that ends with no handback: retried once on its own session unless closed, a work-duty resumed, its open questions and the missing handback said.

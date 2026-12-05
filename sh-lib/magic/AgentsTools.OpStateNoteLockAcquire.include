@@ -5,9 +5,8 @@
 	type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 	type AgentsToolsItemRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 
-		shift
-		local callingMember="$1" ; shift || true
-		local ownerLabel="$1" ; shift || true
+		local callingMember="$2" ownerLabel="$3"
+		shift 3 || :
 		if [ -z "$callingMember" ] || [ -z "$ownerLabel" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --state-note-lock-acquire: <team-member> <owner-label> required" >&2
 			set +e ; return 1

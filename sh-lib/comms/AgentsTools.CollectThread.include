@@ -23,7 +23,6 @@
 ## again. Never where MDAT_COLLECT_THREAD is `off` (the runner of the checks sets it).
 ##
 
-type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 type AgentsToolsCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
 
 ## One line of the log, with its moment. A call of `--one` says it to its caller too, on standard error.

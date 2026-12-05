@@ -5,10 +5,8 @@
 ## A call's two streams are joined as they are written unless the caller asks for `output_mode=prefixed`; then stdout and stderr are kept apart and each
 ## line is marked `>` for stdout and `!` for stderr, the rendering a detached read already gives (sketch 3.3).
 
-type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 ## The git-write guard of a served call and of the shell it starts (AgentsTools.GitWrite.include): a git write over a source
 ## tree is refused, whatever wrapper reaches it.
-type AgentsToolsGitWriteStop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include"
 
 ## A detached process's handle must be unique for the whole SESSION, not for one harness
 ## process. The handle is claimed by an exclusive
@@ -640,6 +638,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 	## reaches it -- a shell function, an alias, a script that calls git, or `git -C <path>`. Read-only git runs, and so does a
 	## write outside a source tree. The guard and its rule are in AgentsTools.GitWrite.include. An index is brought current by
 	## the ingest task. A Bash grant on the folder opens an index or cache folder, for a task that fixes the tools.
+	type AgentsToolsGitWriteStop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include"
 	if AgentsToolsGitWriteStop "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "${harnessAgent:-this run}" "$toolCommand" "$toolCwd" ; then
 		return 0
 	fi
@@ -929,6 +928,7 @@ AgentsHarnessToolBash(){ ## cwd, command, timeout, detach, handle, stop, offset,
 	## S19.2: a command is held at its EXIT, so it ran and its result waits for the pause to end.
 	local pauseRc=0
 	AgentsHarnessToolBashRun "$@" || pauseRc=$?
+	type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 	AgentsToolsSessionPauseWait
 	return "$pauseRc"
 }
@@ -1004,6 +1004,7 @@ AgentsHarnessToolWorkspaceContextExecute(){ ## command, workspace, timeout
 	## refuses instead is `execute`'s own, in the tooling (--intern-mcp-execute), and not this tool's.
 	local pauseRc=0
 	AgentsHarnessToolWorkspaceContextExecuteRun "$@" || pauseRc=$?
+	type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 	AgentsToolsSessionPauseWait
 	return "$pauseRc"
 }

@@ -162,9 +162,8 @@ case "$1" in
 		;;
 
 		--intern-op-comms-trello-read)
-			shift
-			local memberName="$1"
-			shift || true
+			local memberName="$2"
+			shift 2 || :
 			if [ -z "$memberName" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --trello-read: <team-member> missing" >&2
 				set +e ; return 1

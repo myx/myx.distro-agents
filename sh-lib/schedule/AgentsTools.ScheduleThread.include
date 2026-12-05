@@ -18,7 +18,6 @@
 ## checks of the package run with it off, as they do for the communications reader, the source collector and the team-data thread.
 ##
 
-type AgentsToolsOnDemandThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.include"
 type AgentsToolsThreadLockHolderLives > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include"
 
 ## The seconds between two passes: minutes, so a pass's work is nowhere near the cadence of a wait. A pass runs in this one process, so the includes
@@ -49,11 +48,12 @@ agentsScheduleThreadKeep=no
 AgentsToolsScheduleThreadWantedInto(){
 	local wantedFlags wantedMember wantedDir wantedEpoch wantedOffset wantedDay wantedSecs wantedNext
 	agentsScheduleThreadKeep=no
-	type AgentsToolsSchedulePassFlagsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+	type AgentsToolsSchedulePassFlagsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
 	AgentsToolsSchedulePassFlagsInto wantedFlags
 	case "$wantedFlags" in
 		*"worktime: yes"*|*"overtime: yes"*|*"emergency: yes"*) agentsScheduleThreadKeep=yes ; return 0 ;;
 	esac
+	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 	while IFS=$'\t' read -r wantedMember wantedDir ; do
 		[ -n "$wantedMember" ] || continue
 		[ -z "$( AgentsToolsScheduleMemberFlag overtime "$wantedMember" "${agentsSchedulePassNow:-$( date +%s )}" 2> /dev/null )" ] || { agentsScheduleThreadKeep=yes ; return 0 ; }
@@ -135,7 +135,7 @@ AgentsToolsScheduleThreadPass(){
 		type AgentsToolsSpawnedRetentionRunDetached > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 		AgentsToolsSpawnedRetentionRunDetached
 		## THE PROCESSED STORES' OWN DAY (the sketch: "move, then delete the unreferenced"): once an hour, detached as the sweep is.
-		type AgentsToolsProcessedRetentionRunDetached > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ProcessedRetention.include"
+		type AgentsToolsProcessedRetentionRunDetached > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ProcessedRetention.include"
 		AgentsToolsProcessedRetentionRunDetached
 		## THE HANDED-BACK MARK ON ITS OWN ITEM (the sketch: a handback is the completion claimed): once an hour, detached as the sweeps are.
 		type AgentsToolsHandbackStampRunDetached > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.HandbackStamp.include"
@@ -261,7 +261,7 @@ AgentsToolsScheduleThreadReleaseKeep(){
 		{ IFS= read -r keepBase < "$keepDir/release-last.stamp" ; } 2> /dev/null || keepBase=""
 		case "$keepBase" in ''|*[!0123456789]*) printf '%s\n' "$keepNow" > "$keepDir/release-last.stamp" 2> /dev/null ; return 0 ;; esac
 		if [ "$agentsScheduleReleaseDueFor" != "$keepBase" ] ; then
-			type AgentsToolsScheduleNextWorkStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+			type AgentsToolsScheduleNextWorkStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 			keepOffset="$( AgentsToolsScheduleClock )" ; keepOffset="${keepOffset#* }" ; keepOffset="${keepOffset%% *}"
 			case "$keepOffset" in ''|*[!0123456789-]*) return 0 ;; esac
 			agentsScheduleReleaseDueAt="$( AgentsToolsScheduleNextWorkStart "$keepBase" "$keepOffset" 2> /dev/null )"
@@ -330,6 +330,7 @@ AgentsToolsScheduleThreadAsk(){
 	fi
 	mkdir -p "$askDir" 2> /dev/null || { printf 'failed - %s\n' "the folder of the thread could not be made: $askDir" ; return 1 ; }
 	{ printf '%s\n' "$askNow" > "$askDir/thread.asked" ; printf '%s\n' "$askNow" > "$askDir/thread.wanted" ; } 2> /dev/null || :
+	type AgentsToolsOnDemandThreadStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.include"
 	askSaid="$( AgentsToolsOnDemandThreadStart "$askDir" --intern-schedule --run )" || { printf '%s\n' "$askSaid" ; return 1 ; }
 	printf '%s\n' "$askSaid"
 	return 0

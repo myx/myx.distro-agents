@@ -33,9 +33,8 @@ case "$1" in
 
 		if [ "${1#--from-inbox:}" != "$1" ] ; then
 			local inboxMember="${1#--from-inbox:}"
-			shift
-			local inboxItemName="$1"
-			shift || true
+			local inboxItemName="$2"
+			shift 2 || :
 			if [ -z "$inboxMember" ] || [ -z "$inboxItemName" ] ; then
 				echo "$MDSC_CMD: board-trash: ⛔ ERROR: syntax is <team-member> --from-inbox:<member> <item-name> [--exclude-incoming] [--context <caller-op>]" >&2
 				set +e ; return 1

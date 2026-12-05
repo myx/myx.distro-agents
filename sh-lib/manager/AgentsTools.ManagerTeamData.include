@@ -20,7 +20,6 @@
 
 type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
-type AgentsToolsInboxFolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 
 ## The stores that are browsed, in their order: each a folder of the team data root.
 agentsManagerTeamDataStores="board audit vault inboxes"
@@ -32,6 +31,7 @@ AgentsToolsManagerTeamDataInbox(){ ## member, include processed (yes|no)
 	while IFS= read -r inboxFolder ; do
 		AgentsToolsManagerTeamDataItems inboxes "$1" "$inboxFolder"
 		inboxRows="$inboxRows${inboxRows:+${itemRows:+$'\n'}}$itemRows"
+	type AgentsToolsInboxFolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	done < <( AgentsToolsInboxFolders "$1" "$2" )
 	itemRows="$inboxRows"
 	return 0
@@ -127,6 +127,7 @@ case "$1" in
 				local readLookup=() readFrom
 				while IFS= read -r readFrom ; do
 					readLookup+=( --lookup-folder "$readFrom" )
+				type AgentsToolsInboxFolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 				done < <( AgentsToolsInboxFolders "$readFolder" "$readProcessed" )
 				AgentsToolsDataRead "$readItem" --context "$readOp" ${readLookup[@]+"${readLookup[@]}"} || { set +e ; return 1 ; }
 				return 0
@@ -213,7 +214,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD $1: no contact or organisation $contactsWant in this team data" >&2
 			set +e ; return 1
 		fi
-		printf 'store\tcontacts\tpresent\t%s\t%s\n' "$( ls "$contactsRoot/organisations/"*.md 2> /dev/null | wc -l | tr -d ' ' )" "$( ls "$contactsRoot/persons/"*.md 2> /dev/null | wc -l | tr -d ' ' )"
+		printf 'store\tcontacts\tpresent\t%s\t%s\n' "$( ls "$contactsRoot/organisations/"*.md 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )" "$( ls "$contactsRoot/persons/"*.md 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )"
 		LC_ALL=C awk -v orgDir="$contactsRoot/organisations/" 'function emit() { if ( !n ) return
 				if ( kind == "organisation" ) printf "organisation\t%s\t%s\t%s\n", id, nm, dom
 				else printf "contact\t%s\t%s\t%s\t%s\t%s\t%s\n", id, ( nm != "" ? nm : id ), ( org != "" ? org : "-" ), ( mail != "" ? mail : "-" ), ( owner == "yes" ? "human-owner" : ( tier != "" ? tier : ( org != "" && org != "none" ? "tier-contact" : "-" ) ) ), ( scopes != "" ? scopes : "-" ) ; }

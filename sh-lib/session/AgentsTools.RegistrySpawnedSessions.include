@@ -92,7 +92,7 @@ AgentsToolsRegistrySpawnedSessionsRebuild(){
 	## tracking name, for one), so comparing the store's count with the registry's rows rebuilt the whole registry on every call --
 	## `--spawns --active` measured 25.5 s at 08:20. The count is written beside the registry by the rebuild that saw it, so equal
 	## counts mean one registry for one store, and one added record means exactly one rebuild.
-	rebuildRecords="$( find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+	rebuildRecords="$( find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )"
 	rebuildRows="$( LC_ALL=C sed -n 1p "$MMDAPP/.local/agents/spawned-sessions.records.stamp" 2> /dev/null )" || rebuildRows=""
 	if [ -n "$rebuildStamp" ] && [ "$rebuildOwn" = "$rebuildStamp" ] && [ -n "$rebuildRows" ] && [ "${rebuildRecords:-x}" = "$rebuildRows" ] ; then
 		AgentsToolsLocalLockGive "$rebuildLock"

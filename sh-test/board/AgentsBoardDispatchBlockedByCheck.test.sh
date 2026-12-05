@@ -56,8 +56,8 @@ blkAssert "an item with no blocked-by prints nothing, and answers 1" \
 
 blkHold task-holder-4 'task-beta, task-alpha'
 blkAnswer task-holder-4
-blkAssert "of two names, the holding one and the absent one each keep their own kind" \
-	"$( printf '%s\n' "$blkOut" | LC_ALL=C sort ):$blkRc" "$( printf '%s\n' "blocker"$'\t'"task-alpha" "missing"$'\t'"task-beta" | LC_ALL=C sort ):0"
+blkAssert "of two names, the absent one and the holding one each keep their own kind, in the list's own order" \
+	"$blkOut:$blkRc" "$( printf '%s\n' "missing"$'\t'"task-beta" "blocker"$'\t'"task-alpha" ):0"
 
 for blkState in backlog pending running review blocked parked ; do
 	blkPut "$blkState" "task-state-$blkState"

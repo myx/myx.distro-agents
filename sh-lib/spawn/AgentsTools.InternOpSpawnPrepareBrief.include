@@ -19,9 +19,8 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 case "$1" in
 
 	--intern-op-spawn-prepare-brief)
-		shift
-		local targetMember="$1"
-		shift || true
+		local targetMember="$2"
+		shift 2 || :
 		if [ -z "$targetMember" ] ; then
 			echo "$MDSC_CMD: spawn-prepare-brief: ⛔ ERROR: syntax is <target-member> (--routine <selector>|--routine-default) [--context <ctx>]" >&2
 			set +e ; return 1

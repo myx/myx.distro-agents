@@ -30,6 +30,7 @@ case "$1" in
 					## Same routine-* carve-out as the sibling arms.
 				;;
 				*)
+					type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 					AgentsToolsSlackMemberPresent "$memberName" --slack-file-fetch || { set +e ; return 1 ; }
 				;;
 			esac
@@ -134,14 +135,14 @@ case "$1" in
 			esac
 			local infoSizeState="" infoSize="" infoName="" infoMimetype=""
 			local infoUrlDownloadState="" infoUrlDownload="" infoUrlPrivateState="" infoUrlPrivate=""
-			infoSizeState="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n 's/^SIZE_STATE=//p' | head -1 )"
-			infoSize="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n 's/^SIZE=//p' | head -1 )"
-			infoName="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n 's/^NAME=//p' | head -1 )"
-			infoMimetype="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n 's/^MIMETYPE=//p' | head -1 )"
-			infoUrlDownloadState="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n 's/^URL_PRIVATE_DOWNLOAD_STATE=//p' | head -1 )"
-			infoUrlDownload="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n 's/^URL_PRIVATE_DOWNLOAD=//p' | head -1 )"
-			infoUrlPrivateState="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n 's/^URL_PRIVATE_STATE=//p' | head -1 )"
-			infoUrlPrivate="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n 's/^URL_PRIVATE=//p' | head -1 )"
+			infoSizeState="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n '/^SIZE_STATE=/{ s/^SIZE_STATE=//p; q; }'  )"
+			infoSize="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n '/^SIZE=/{ s/^SIZE=//p; q; }'  )"
+			infoName="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n '/^NAME=/{ s/^NAME=//p; q; }'  )"
+			infoMimetype="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n '/^MIMETYPE=/{ s/^MIMETYPE=//p; q; }'  )"
+			infoUrlDownloadState="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n '/^URL_PRIVATE_DOWNLOAD_STATE=/{ s/^URL_PRIVATE_DOWNLOAD_STATE=//p; q; }'  )"
+			infoUrlDownload="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n '/^URL_PRIVATE_DOWNLOAD=/{ s/^URL_PRIVATE_DOWNLOAD=//p; q; }'  )"
+			infoUrlPrivateState="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n '/^URL_PRIVATE_STATE=/{ s/^URL_PRIVATE_STATE=//p; q; }'  )"
+			infoUrlPrivate="$( printf '%s\n' "$infoOut" | LC_ALL=C sed -n '/^URL_PRIVATE=/{ s/^URL_PRIVATE=//p; q; }'  )"
 			## THROUGH THE COMMS CACHE, when the caller names the message this file came with: fetched
 			## once there (AgentsToolsCommsCacheSlackFile), and every later ask for the same file is a
 			## copy, not a fresh GET. Falls through to the direct fetch below on any cache miss.
@@ -205,13 +206,14 @@ case "$1" in
 				## read below for the content type the server actually sent.
 				## Cleared here: a claiming op inside $( ) chains this trap and re-runs it early.
 				fetchDiag="" ; fetchCallRc=0
+				type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 				fetchDiag="$( trap - EXIT ; AgentsToolsCommsSlackRun --intern-op-slack-call ${fetchOpArgs[@]+"${fetchOpArgs[@]}"} 2>&1 )" || fetchCallRc=$?
 				[ -z "$fetchDiag" ] || printf '%s\n' "$fetchDiag" >&2
 				if [ "$fetchCallRc" != "0" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --slack-file-fetch: NOT FETCHED -- the authenticated GET for $fetchFileId did not complete (see the op's own diagnostic above, which carries the HTTP status it saw). Whatever arrived was discarded with the temporary file, and '$fetchDestAbs' was not created or modified." >&2
 					exit 1
 				fi
-				fetchContentType="$( printf '%s\n' "$fetchDiag" | LC_ALL=C sed -n 's/^FETCH_CONTENT_TYPE=//p' | head -1 )"
+				fetchContentType="$( printf '%s\n' "$fetchDiag" | LC_ALL=C sed -n '/^FETCH_CONTENT_TYPE=/{ s/^FETCH_CONTENT_TYPE=//p; q; }'  )"
 				case "$fetchContentType" in
 					text/html*)
 						echo "⛔ ERROR: $MDSC_CMD --slack-file-fetch: NOT THE FILE -- the fetch of $fetchFileId returned HTTP 200 but the server sent Content-Type '$fetchContentType', which is a WEB PAGE and not $fetchFileId's content (files.info reports it as '${infoMimetype:-<no mimetype>}'). This is Slack's sign-in page: the request reached Slack but was not accepted as authenticated for this file, which answers 200 with a login form rather than an error. A 200 is NOT evidence the bytes are the file. Nothing was written to '$fetchDestAbs'." >&2

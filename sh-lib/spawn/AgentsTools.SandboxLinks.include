@@ -30,7 +30,6 @@
 
 ## The store owner's answer to what lies in a sessions or a spawn store, loaded once here: the tree test below asks it and never
 ## builds a store path itself. AgentsTools.SessionStore.include is definitions only, so nothing runs at its load.
-type AgentsSessionStoreTreeIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 
 AgentsToolsSandboxTree(){ ## path
 	local treeDir="$1"
@@ -42,6 +41,7 @@ AgentsToolsSandboxTree(){ ## path
 		*/.local/temp/rebuild-actions-*) return 1 ;;
 		*/.local/agents/scratch/*|*/.local/temp/*) return 0 ;;
 	esac
+	type AgentsSessionStoreTreeIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionStoreTreeIs "$treeDir/"
 }
 

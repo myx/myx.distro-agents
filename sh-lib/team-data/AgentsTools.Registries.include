@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSessionRunDead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 
 ## Four registries, one pattern: a columnar cache rebuilt from a store, never
 ## maintained beside it, built like the distro's own indices -- whitespace columns,
@@ -15,8 +14,6 @@ type AgentsSessionRunDead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-age
 ##   pending-replies     <- the questions AskQuestion posted, and the board items
 ##                          that some of them became
 
-type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 
 ## Rewrites one registry whole, from a function that prints its rows. Never edited in
 ## place: a rebuild that merged would keep a row nobody can delete alive forever.

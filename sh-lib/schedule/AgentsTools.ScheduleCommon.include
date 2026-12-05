@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.ScheduleCommon.include -- the shared schedule helpers: the clock, the days, the worktime and the
+## settings, sourced by DispatcherSchedule and by each per-operation schedule file. Functions and the day constants only.
+
+agentsScheduleWeekdays="sun mon tue wed thu fri sat"
+agentsScheduleDayList='(mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun))*'
+type AgentsToolsScheduleSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
+
+AgentsToolsScheduleTools(){
+	type DistroAgentsTools > /dev/null 2>&1 && return 0
+	type DistroAgentsSessionTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh"
+	DistroAgentsSessionTools
+}
+
+## THE DEFAULTS (): the computer knows its time, so an unset setting stops nothing. The timezone is the host's (the clock
+
+## reads date(1) with no TZ), the weekend sat,sun, the worktime 09:00 18:00 mon-fri. A setting only overrides its default.
+agentsScheduleDefaultWeekend="sat,sun"
+agentsScheduleDefaultWorktime="09:00 18:00 mon,tue,wed,thu,fri"
+## A setting of the magic-team scope, or its default where none is stored: rc 0 for a stored one, rc 1 where the default stands.
+AgentsToolsScheduleValue(){ ## key
+	local valueStored
+	valueStored="$( AgentsToolsScheduleSetting "$1" )"
+	[ -z "$valueStored" ] || { printf '%s\n' "$valueStored" ; return 0 ; }
+	case "$1" in
+		MDAT_SCHEDULE_WEEKEND) printf '%s\n' "$agentsScheduleDefaultWeekend" ;;
+		MDAT_SCHEDULE_WORKTIME) printf '%s\n' "$agentsScheduleDefaultWorktime" ;;
+	esac
+	return 1
+}
+
+## The instant and the zone, as "<epoch> <offset seconds> <weekday 0-6, sunday first> <seconds into the local day>".
+AgentsToolsScheduleClock(){
+	local clockZone clockEpoch clockOffset clockSeconds clockLocal
+	clockZone="$( AgentsToolsScheduleSetting MDAT_SCHEDULE_TIMEZONE )"
+	clockEpoch="${agentsSchedulePassNow:-$( date +%s )}"
+	if [ -n "$clockZone" ] ; then clockOffset="$( TZ="$clockZone" date +%z )" ; else clockOffset="$( date +%z )" ; fi
+	case "$clockOffset" in
+		[+-][0-9][0-9][0-9][0-9]) clockSeconds=$(( 10#${clockOffset:1:2} * 3600 + 10#${clockOffset:3:2} * 60 )) ; [ "${clockOffset:0:1}" = "+" ] || clockSeconds=$(( 0 - clockSeconds )) ;;
+		*) clockSeconds=0 ;;
+	esac
+	clockLocal=$(( clockEpoch + clockSeconds ))
+	printf '%s %s %s %s\n' "$clockEpoch" "$clockSeconds" "$(( ( clockLocal / 86400 + 4 ) % 7 ))" "$(( clockLocal % 86400 ))"
+}
+
+## The name of a weekday number, 0 (sunday) to 6.
+AgentsToolsScheduleDayName(){ ## number
+	local dayNumber="$1"
+	set -- $agentsScheduleWeekdays
+	shift "$dayNumber"
+	printf '%s\n' "$1"
+}
+
+## Whether a weekday (sun..sat) is one of a days value: rc 0 where it is, 1 where it is not, 2 where it cannot be decided (workdays
+## or weekend, with no weekend set).
+AgentsToolsScheduleDayIn(){ ## days value, weekday name
+	local inDays="$1" inDay="$2" inWeekend
+	case "$inDays" in
+		daily) return 0 ;;
+		workdays|weekend)
+			inWeekend="$( AgentsToolsScheduleValue MDAT_SCHEDULE_WEEKEND )"
+			[ -n "$inWeekend" ] || return 2
+			case ",$inWeekend," in *",$inDay,"*) [ "$inDays" = weekend ] ; return $? ;; esac
+			[ "$inDays" = workdays ] ; return $?
+		;;
+		*) case ",$inDays," in *",$inDay,"*) return 0 ;; esac ; return 1 ;;
+	esac
+}
+
+## Seconds into the day of a time HH:MM; rc 1, nothing printed, for any other form.
+## Sets the variable named to the seconds of a HH:MM time and prints nothing, no process: the form a pass takes (call-path audit row 50). rc 1 for a time that is not HH:MM.
+AgentsToolsScheduleTimeSecondsInto(){ ## variable name, time
+	case "$2" in [01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) ;; *) return 1 ;; esac
+	printf -v "$1" '%s' "$(( 10#${2:0:2} * 3600 + 10#${2:3:2} * 60 ))"
+}
+## The same printed, for a one-off reader.
+AgentsToolsScheduleTimeSeconds(){ ## time
+	local timeSec
+	AgentsToolsScheduleTimeSecondsInto timeSec "$1" || return 1
+	printf '%s\n' "$timeSec"
+}
+
+## Worktime now: the words "yes" or "no" and, in brackets, why not where it cannot be told. Needs the clock's words. Given the epoch too, a
+## holidays override that holds (MDAT_SCHEDULE_HOLIDAYS) makes it `no (holiday)` whatever the hours say.
+AgentsToolsScheduleWorktime(){ ## weekday name, seconds into the day, epoch now (may be empty)
+	local workValue workStart workUntil workDays workStartSec workUntilSec workIn
+	if [ -n "${3:-}" ] && [ -n "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLIDAYS "$3" )" ] ; then
+		printf 'no (holiday)\n' ; return 0
+	fi
+	workValue="$( AgentsToolsScheduleValue MDAT_SCHEDULE_WORKTIME )"
+	[ -n "$workValue" ] || { printf 'no (not set)\n' ; return 0 ; }
+	read -r workStart workUntil workDays <<< "$workValue"
+	AgentsToolsScheduleTimeSecondsInto workStartSec "$workStart" || { printf 'no (not set)\n' ; return 0 ; }
+	AgentsToolsScheduleTimeSecondsInto workUntilSec "$workUntil" || { printf 'no (not set)\n' ; return 0 ; }
+	workIn=0
+	AgentsToolsScheduleDayIn "$workDays" "$1" || workIn=$?
+	case "$workIn" in
+		2) printf 'no (weekend not set)\n' ;;
+		0) if [ "$2" -ge "$workStartSec" ] && [ "$2" -lt "$workUntilSec" ] ; then printf 'yes\n' ; else printf 'no\n' ; fi ;;
+		*) printf 'no\n' ;;
+	esac
+}
+
+## Worktime now as one word: yes, or no with the reason in brackets. The collection reads this for the mail TTL stretch T2 asks
+## (AgentsTools.Collect.include, AgentsToolsSourceTtlOf), without the whole flags table.
+AgentsToolsScheduleWorktimeNow(){
+	local nowEpoch nowOffset nowDay nowSeconds
+	read -r nowEpoch nowOffset nowDay nowSeconds <<< "$( AgentsToolsScheduleClock )"
+	AgentsToolsScheduleWorktime "$( AgentsToolsScheduleDayName "$nowDay" )" "$nowSeconds" "$nowEpoch"
+}
+
+## The next start of worktime after an instant, as an epoch; nothing where worktime is not set or cannot be decided.
+AgentsToolsScheduleNextWorkStart(){ ## epoch, offset seconds
+	local nextValue nextStart nextUntil nextDays nextStartSec nextDay nextCount=0 nextName nextAt
+	nextValue="$( AgentsToolsScheduleValue MDAT_SCHEDULE_WORKTIME )"
+	[ -n "$nextValue" ] || return 0
+	read -r nextStart nextUntil nextDays <<< "$nextValue"
+	AgentsToolsScheduleTimeSecondsInto nextStartSec "$nextStart" || return 0
+	nextDay=$(( ( $1 + $2 ) / 86400 ))
+	while [ "$nextCount" -le 8 ] ; do
+		nextName="$( AgentsToolsScheduleDayName "$(( ( nextDay + nextCount + 4 ) % 7 ))" )"
+		AgentsToolsScheduleDayIn "$nextDays" "$nextName"
+		case $? in 2) return 0 ;; 0)
+			nextAt=$(( ( nextDay + nextCount ) * 86400 + nextStartSec - $2 ))
+			[ "$nextAt" -le "$1" ] || { printf '%s\n' "$nextAt" ; return 0 ; }
+		;; esac
+		nextCount=$(( nextCount + 1 ))
+	done
+}
+
+## The flags, a line each, in the order of the epic.
+AgentsToolsScheduleFlagLine(){ ## flag, weekday name, seconds into the day, epoch now
+	local lineLeft lineValue lineTag lineKey
+	case "$1" in
+		worktime)
+			lineTag= ; [ -n "$( AgentsToolsScheduleSetting MDAT_SCHEDULE_WORKTIME )" ] || lineTag=" (default)"
+			printf 'worktime: %s%s\n' "$( AgentsToolsScheduleWorktime "$2" "$3" "$4" )" "$lineTag"
+		;;
+		weekend)
+			lineTag= ; lineValue="$( AgentsToolsScheduleValue MDAT_SCHEDULE_WEEKEND )" || lineTag=" (default)"
+			case ",$lineValue," in *",$2,"*) printf 'weekend: yes%s\n' "$lineTag" ;; *) printf 'weekend: no%s\n' "$lineTag" ;; esac
+		;;
+		emergency|overtime|holidays|holding|planned-maintenance)
+			AgentsToolsScheduleUpperInto lineKey "$1" underscore
+			lineLeft="$( AgentsToolsScheduleOverrideLeft "MDAT_SCHEDULE_$lineKey" "$4" )"
+			case "$lineLeft" in
+				'') printf '%s: no\n' "$1" ;;
+				on) printf '%s: yes\n' "$1" ;;
+				*) printf '%s: yes (%s seconds left)\n' "$1" "$lineLeft" ;;
+			esac
+		;;
+		learning|supervised|idle-tasks)
+			AgentsToolsScheduleUpperInto lineKey "$1" underscore
+			[ -n "$( AgentsToolsScheduleOverrideLeft "MDAT_SCHEDULE_$lineKey" "$4" )" ] && printf '%s: yes\n' "$1" || printf '%s: no\n' "$1"
+		;;
+	esac
+}
