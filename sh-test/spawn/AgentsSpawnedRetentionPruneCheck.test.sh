@@ -20,13 +20,15 @@ rigRefuse(){
 }
 [ -d "$rigHere/session" ] || rigRefuse "the session includes are not at the origin this workspace resolves: $rigHere"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSpawnedRetentionPruneCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigStore="$rigTmp/ws"
 rigBoard="$rigTmp/data"
-mkdir -p "$rigStore/.local/agents/spawned" "$rigStore/.local/agents/sessions" "$rigBoard/board/running" "$rigBoard/board/processed" \
+mkdir -p "$rigStore/.local/agents/spawned" "$rigStore/.local/agents/sessions" \
 	|| rigRefuse "the probe store could not be made"
+rigBoardStates "$rigBoard" running processed
 
 rigPass=0 rigFail=0
 rigAssert(){ ## what is asserted, got, want
@@ -56,7 +58,7 @@ rigRecord(){ ## folder, status, item (empty for none)
 }
 ## A board item of the given state, resolved or not.
 rigItem(){ ## state, name, resolved (yes for a closed one)
-	mkdir -p "$rigBoard/board/$1" || rigRefuse "a board state of the probe store could not be made"
+	rigBoardStates "$rigBoard" "$1" || rigRefuse "a board state of the probe store could not be made"
 	{
 		printf -- '---\n'
 		printf 'type: task\n'
@@ -65,7 +67,7 @@ rigItem(){ ## state, name, resolved (yes for a closed one)
 		printf 'status: %s\n' "$1"
 		[ "${3:-}" = yes ] && printf 'resolved-at: 2026-11-20 10:00 +0200\n'
 		printf -- '---\n\n# a task of the check\n'
-	} > "$rigBoard/board/$1/$2"
+	} | rigOwnerBoardPut "$1" "$2"
 }
 ## A folder old by its own time and by everything in it, its spawn record included: the last write is the newest one beneath it, so a
 ## record written now makes any folder fresh. The walk is deepest first, so setting a child does not move its folder's own time after it.

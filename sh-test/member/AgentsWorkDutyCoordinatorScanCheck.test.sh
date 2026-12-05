@@ -83,7 +83,7 @@ rigLong inboxes/keeper-rig/incoming inquiry-20261019T0111Z-rig-keeper-long.md ma
 rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills" rigOwnerOrigin="$rigOrigin"
 rigEpicName=epic-blueprint-20261118T0000Z-rig-scan
 printf -- '---\ndocument-contract: vault-item.epic-blueprint\ntype: epic-blueprint\nfrom: magic-coordinator\ndate: 2026-11-18 00:00 +0200\n---\n# The rig scan epic\n\nSource: `rig.sketch.md`.\n\nBuilders: magic-developer.\n\n## Decisions\n\n- One rule holds.\n\n---\n\n## S1 - The rig feature\n\nOwner: magic-developer. State: open.\n\n1. One outcome. Owner: magic-developer.\n\n## Done\n\n' | rigOwnerVaultPut "$rigEpicName.md" || rigRefuse "the vault epic could not be written"
-printf -- '---\ntype: task\nowner: magic-coordinator\nreferences: %s\n---\n\n# rig\n' "$rigEpicName" > "$rigData/board/pending/task-20261019T0120Z-rig-epic.md"
+printf -- '---\ntype: task\nowner: magic-coordinator\nreferences: %s\n---\n\n# rig\n' "$rigEpicName" | rigOwnerBoardPut pending task-20261019T0120Z-rig-epic.md
 : > "$rigWs/.local/agents/schedule/duty/magic-coordinator"
 touch -t 202610150000 "$rigWs/.local/agents/schedule/duty/magic-coordinator"
 touch -t 202610010000 "$rigData/board/backlog/task-20261019T0102Z-rig-ext-old.md" "$rigData/board/backlog/task-20261019T0103Z-rig-ext-recheck.md" "$rigData/board/blocked/approval-20261019T0104Z-rig-ext-future.md"

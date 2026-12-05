@@ -57,7 +57,7 @@
 		done
 
 		## With no --transcript-name: the calling session's own transcript, never another
-		## session's (AgentsTranscriptSessionKey). --create starts it when the session has
+		## session's. --create starts it when the session has
 		## none yet. Refused where no session resolves.
 		local sessionMode="false"
 		if [ -n "$namedSessionId" ] && [ -n "$transcriptName" ] ; then
@@ -103,7 +103,7 @@
 			fi
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 			local sessionOut="" sessionRc=0 targetSessionId=""
-			targetSessionId="${namedSessionId:-$( AgentsTranscriptSessionKey )}"
+			targetSessionId="${namedSessionId:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 			if [ "$allowCreate" = "true" ] && [ -n "$targetSessionId" ] && ! AgentsTranscriptBase "$targetSessionId" > /dev/null 2>&1 ; then
 				type AgentsTranscriptStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLife.include"
 				AgentsTranscriptStart "$targetSessionId" "${MDAT_DATA_ROOT:-}" "$( AgentsTranscriptNewRel "$memberName" "$targetSessionId" )" "$memberName"

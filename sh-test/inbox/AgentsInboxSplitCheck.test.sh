@@ -151,7 +151,7 @@ echo "-- 7b. the GC over a folder whose file list is longer than one command lin
 ## Sized from this host's own limit, so the list outgrows it on every platform: the stamped half is read by the stamp,
 ## the unstamped half by its file time, and the young item is the control that the GC still keeps what is due later.
 rigMany="$rigData/inboxes/rig-many/processed"
-mkdir -p "$rigMany" "$rigData/inboxes/rig-many/incoming"
+rigInboxReady "$rigData" rig-many
 rigLongName="note-20260918T0000Z-$( printf '%0200d' 0 | tr 0 x )"
 rigManyCount=$(( $( getconf ARG_MAX ) / ( ${#rigMany} + ${#rigLongName} + 12 ) + 100 ))
 LC_ALL=C awk -v dir="$rigMany" -v stem="$rigLongName" -v count="$rigManyCount" -v stamp="$( rigDaysAgo 30 )" 'BEGIN {

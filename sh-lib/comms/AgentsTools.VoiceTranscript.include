@@ -21,10 +21,9 @@ AgentsToolsVoiceWords(){ ## member, file id -- the annotation standing in the fi
 	voiceStore="${MMDAPP:-/nonexistent}/.local/agents/schedule/voice/$voiceMember"
 	voiceStored="$voiceStore/$voiceId"
 	if [ -f "$voiceStored" ] ; then
-		voiceFirst=""
-		IFS= read -r voiceFirst < "$voiceStored" || :
+		voiceFirst="" ; voiceText=""
+		{ IFS= read -r voiceFirst ; IFS= read -r voiceText ; } < "$voiceStored" || :
 		if [ "$voiceFirst" = "transcript" ] ; then
-			voiceText="$( LC_ALL=C sed -n '2p' "$voiceStored" )" || voiceText=""
 			printf '[voice transcript: %s]' "$voiceText"
 			return 0
 		fi

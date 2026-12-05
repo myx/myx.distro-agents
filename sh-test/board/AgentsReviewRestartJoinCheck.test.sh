@@ -13,6 +13,7 @@ rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
 rigInclude="$rigPackage/sh-lib/board/AgentsTools.ReviewFlow.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: no $rigInclude" >&2 ; exit 1 ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsReviewRestartJoinCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+wX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
@@ -23,7 +24,7 @@ mkdir -p "$rigWs/.local/agents/spawned/$rigSid" "$rigWs/.local/agents/sessions/$
 	"$rigData/board/running" "$rigData/vault" "$rigData/inboxes/rig-member/incoming" || exit 1
 printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: rig-member\nstatus: spawn-failed\n---\n' "$rigSid" "$rigSid" \
 	> "$rigWs/.local/agents/spawned/$rigSid/$rigSid.spawn.md" || exit 1
-printf -- '---\ntype: task\nowner: rig-member\n---\n\n# rig task\n' > "$rigData/board/running/task-rig-restart.md" || exit 1
+printf -- '---\ntype: task\nowner: rig-member\n---\n\n# rig task\n' | rigOwnerBoardPut running task-rig-restart.md || exit 1
 rigPassCount=0
 rigFailCount=0
 rigAssert(){ ## what is asserted, got, want

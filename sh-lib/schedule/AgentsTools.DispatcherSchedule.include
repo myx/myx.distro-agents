@@ -60,7 +60,7 @@ AgentsToolsScheduleValue(){ ## key
 AgentsToolsScheduleClock(){
 	local clockZone clockEpoch clockOffset clockSeconds clockLocal
 	clockZone="$( AgentsToolsScheduleSetting MDAT_SCHEDULE_TIMEZONE )"
-	clockEpoch="$( date +%s )"
+	clockEpoch="${agentsSchedulePassNow:-$( date +%s )}"
 	if [ -n "$clockZone" ] ; then clockOffset="$( TZ="$clockZone" date +%z )" ; else clockOffset="$( date +%z )" ; fi
 	case "$clockOffset" in
 		[+-][0-9][0-9][0-9][0-9]) clockSeconds=$(( 10#${clockOffset:1:2} * 3600 + 10#${clockOffset:3:2} * 60 )) ; [ "${clockOffset:0:1}" = "+" ] || clockSeconds=$(( 0 - clockSeconds )) ;;
@@ -157,7 +157,7 @@ AgentsToolsScheduleNextWorkStart(){ ## epoch, offset seconds
 
 ## The flags, a line each, in the order of the epic.
 AgentsToolsScheduleFlagLine(){ ## flag, weekday name, seconds into the day, epoch now
-	local lineLeft lineValue lineTag
+	local lineLeft lineValue lineTag lineKey
 	case "$1" in
 		worktime)
 			lineTag= ; [ -n "$( AgentsToolsScheduleSetting MDAT_SCHEDULE_WORKTIME )" ] || lineTag=" (default)"
@@ -168,7 +168,8 @@ AgentsToolsScheduleFlagLine(){ ## flag, weekday name, seconds into the day, epoc
 			case ",$lineValue," in *",$2,"*) printf 'weekend: yes%s\n' "$lineTag" ;; *) printf 'weekend: no%s\n' "$lineTag" ;; esac
 		;;
 		emergency|overtime|holidays|holding|planned-maintenance)
-			lineLeft="$( AgentsToolsScheduleOverrideLeft "MDAT_SCHEDULE_$( printf '%s' "$1" | LC_ALL=C tr 'a-z-' 'A-Z_' )" "$4" )"
+			AgentsToolsScheduleUpperInto lineKey "$1" underscore
+			lineLeft="$( AgentsToolsScheduleOverrideLeft "MDAT_SCHEDULE_$lineKey" "$4" )"
 			case "$lineLeft" in
 				'') printf '%s: no\n' "$1" ;;
 				on) printf '%s: yes\n' "$1" ;;
@@ -176,7 +177,8 @@ AgentsToolsScheduleFlagLine(){ ## flag, weekday name, seconds into the day, epoc
 			esac
 		;;
 		learning|supervised|idle-tasks)
-			[ -n "$( AgentsToolsScheduleOverrideLeft "MDAT_SCHEDULE_$( printf '%s' "$1" | LC_ALL=C tr 'a-z-' 'A-Z_' )" "$4" )" ] && printf '%s: yes\n' "$1" || printf '%s: no\n' "$1"
+			AgentsToolsScheduleUpperInto lineKey "$1" underscore
+			[ -n "$( AgentsToolsScheduleOverrideLeft "MDAT_SCHEDULE_$lineKey" "$4" )" ] && printf '%s: yes\n' "$1" || printf '%s: no\n' "$1"
 		;;
 	esac
 }
@@ -757,7 +759,7 @@ AgentsToolsScheduleStartBlocked(){ ## key
 	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	for blockedFile in "$blockedStore/$1" "$blockedStore/$1.hold" ; do
 		[ -e "$blockedFile" ] || continue
-		[ -n "$blockedNow" ] || blockedNow="$( date +%s )"
+		[ -n "$blockedNow" ] || blockedNow="${agentsSchedulePassNow:-$( date +%s )}"
 		AgentsToolsFileMtimeInto blockedAt "$blockedFile" || blockedAt=0
 		case "$blockedAt" in ''|*[!0123456789]*) blockedAt=0 ;; esac
 		[ $(( blockedNow - blockedAt )) -ge 600 ] || return 0
@@ -2089,7 +2091,7 @@ AgentsToolsScheduleWorkDuty(){
 				case "$dutyItemId" in slack:*) ;; *) continue ;; esac
 				dutyItemTs="${dutyItem##*-slack-}" ; dutyItemEpoch="${dutyItemTs%%.*}"
 				case "$dutyItemEpoch" in ''|*[!0123456789]*) dutyItemEpoch=0 ;; esac
-				dutyPointer="$( AgentsToolsScheduleTagPointer "$dutyMember" )" ; dutyNow="$( date +%s )" ; dutyBound="${MDAT_OWED_REPLY_SECONDS:-1800}"
+				dutyPointer="$( AgentsToolsScheduleTagPointer "$dutyMember" )" ; dutyNow="${agentsSchedulePassNow:-$( date +%s )}" ; dutyBound="${MDAT_OWED_REPLY_SECONDS:-1800}"
 				case "$dutyBound" in ''|*[!0123456789]*) dutyBound=1800 ;; esac
 				dutyBound=$(( dutyBound * 3 ))
 				if [ "$dutyItemEpoch" -le "${dutyPointer:-0}" ] || [ "$dutyItemEpoch" -lt $(( dutyNow - dutyBound )) ] ; then

@@ -13,6 +13,7 @@
 			set +e ; return 1
 		fi
 		textSelector="$1"
+		type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || { set +e ; return 1 ; }
 		textFile="$( AgentsToolsSpawnRoutineResolve "$textSelector" )" || { set +e ; return 1 ; }
 		cat "$textFile"
 		## R15: the verdicts come WITH the routine the operator selected, in one read, after a

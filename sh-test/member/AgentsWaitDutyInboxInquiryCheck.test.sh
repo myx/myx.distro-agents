@@ -22,6 +22,7 @@ rigRefuse(){
 ## A wait may start the control thread of a session of its rig that is not finished: the rig ends it.
 . "$rigTest/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitDutyInboxInquiryCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; chmod -R u+rwx -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
@@ -47,7 +48,7 @@ rigCopyTree "${rigHere%/myx/myx.distro-agents/sh-lib}" "$rigW/source" || rigRefu
 printf '# magic-coordinator\n' > "$rigW/.local/agents/members/magic-coordinator/SKILL.md"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\n' > "$rigW/.local/.agents/magic-team.agent.env"
 rigIn="$rigD/inboxes/magic-coordinator/incoming"
-mkdir -p "$rigIn" "$rigD/inboxes/magic-coordinator/processed"
+rigInboxReady "$rigD" magic-coordinator
 rigDoc(){ ## file name, type -- one document in the coordinator's incoming/
 	printf -- '---\ntype: %s\nfrom: magic-librarian\ndate: 2026-10-18 09:00 +0000\n---\n\n# Rig document %s\n' "$2" "$1" > "$rigIn/$1"
 }

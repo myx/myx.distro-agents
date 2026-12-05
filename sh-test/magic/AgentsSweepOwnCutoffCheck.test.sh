@@ -124,7 +124,7 @@ rigAssert "and no session is refused on the way" "$( rigHas "$( cat "$rigTmp/ses
 
 echo "-- a client record that cannot be read is not a fallback --"
 ## A record that cannot be read is one no writer makes (the item writer gives every note its frontmatter), so it is put as it is.
-mkdir -p "$rigDir/data/inboxes/client-fix2/incoming" && printf 'no frontmatter here\n' > "$rigDir/data/inboxes/client-fix2/incoming/$rigNote" \
+rigInboxReady "$rigDir/data" client-fix2 && printf 'no frontmatter here\n' > "$rigDir/data/inboxes/client-fix2/incoming/$rigNote" \
 	|| rigRefuse "the rig could not put the unreadable record"
 rigRun broken --intern-op-client-sweep-input-scan client-fix2
 rigAssert "the scan refuses"                                "$( cat "$rigTmp/broken.rc" )" 1

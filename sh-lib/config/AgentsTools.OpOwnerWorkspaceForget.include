@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpOwnerWorkspaceForget.include -- --owner-workspace-forget, sourced by AgentsTools.Owner.include with the operation's arguments.
+
+shift
+local wsName="$1"
+shift || true
+if [ -z "$wsName" ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --owner-workspace-forget: <name> required" >&2
+	set +e ; return 1
+fi
+if [ $# -gt 0 ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --owner-workspace-forget: takes exactly one <name>, and more followed it: $*" >&2
+	set +e ; return 1
+fi
+type LocalToolsPlacesOwnerForget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+LocalToolsPlacesOwnerForget "${MMDAPP%/}" "$wsName" || { set +e ; return 1 ; }
+return 0

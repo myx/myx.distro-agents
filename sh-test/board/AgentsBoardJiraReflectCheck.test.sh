@@ -27,6 +27,7 @@ rigRefuse(){
 [ -f "$rigReflectInc" ] || rigRefuse "the mirror step is not there, so this check would measure nothing: $rigReflectInc"
 
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsBoardJiraReflectCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
@@ -172,8 +173,8 @@ rigDrain(){ ## result file; stdin is the caller's
 	printf '%s' "$?" > "$rigResult.rc"
 }
 rigSeed(){ ## state -- one item already on the board, in that state
-	mkdir -p "$rigStore/board/$1"
-	printf -- '---\ntype: task\n---\nrig body\n' > "$rigStore/board/$1/$rigItem"
+	rigBoardStates "$rigStore" "$1"
+	printf -- '---\ntype: task\n---\nrig body\n' | rigOwnerBoardPut "$1" "$rigItem"
 }
 rigItem="task-20261014T0201Z-Rig-Mirror.md"
 

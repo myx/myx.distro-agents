@@ -57,12 +57,6 @@ AgentsToolsDecisionsOneLine(){ ## text, max
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsOneLine.awk"
 }
 
-## The first line of a question, as both sides of a re-ask compare it: the first line that
-## is neither blank nor a heading, one line, cut at 160 characters.
-AgentsToolsDecisionsQuestionFirst(){ ## question text
-	AgentsToolsDecisionsOneLine "$( printf '%s\n' "$1" | LC_ALL=C awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" 160
-}
-
 ## Text compared loosely: lower case, every run of other than letters and digits one space.
 AgentsToolsDecisionsNorm(){ ## text
 	printf '%s\n' "$1" | LC_ALL=C awk '{ normLine = tolower( $0 ) ; gsub( /[^a-z0-9]+/, " ", normLine ) ; sub( /^ /, "", normLine ) ; sub( / $/, "", normLine ) ; printf "%s", normLine ; }'
@@ -284,7 +278,7 @@ AgentsToolsDecisionsRelatedPaths(){ ## board item path (may be empty), sandbox r
 ## line under 12 characters is never matched, since it would match too much.
 AgentsToolsDecisionsEarlier(){ ## item path, question text
 	local earlyQuestion earlyLine earlyBody
-	earlyQuestion="$( AgentsToolsDecisionsNorm "$( AgentsToolsDecisionsQuestionFirst "$2" )" )"
+	earlyQuestion="$( AgentsToolsDecisionsNorm "$( AgentsToolsDecisionsOneLine "$( printf '%s\n' "$2" | LC_ALL=C awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" 160 )" )"
 	[ "${#earlyQuestion}" -ge 12 ] || return 1
 	while IFS= read -r earlyLine ; do
 		case "$earlyLine" in

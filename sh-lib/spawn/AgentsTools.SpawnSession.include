@@ -405,10 +405,9 @@ case "$1" in
 		## coworking session of all of them, as it always was.
 		local partitionRoster="$callerWild" execEntry
 		if [ "$rosterExpanded" = "true" ] ; then
-			type AgentsToolsRoutineExecutorsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
 			while IFS= read -r execEntry ; do
 				case "$execEntry" in *-'*') partitionRoster="true" ;; esac
-			done <<< "$( AgentsToolsRoutineExecutorsParse member-list "$routineExecutorsLine" | LC_ALL=C tr ' ' '\n' )"
+			done <<< "$( EXECUTORS_VALUE="$routineExecutorsLine" EXECUTORS_MEMBER="" LC_ALL=C awk -v mode=member-list -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsRoutineExecutorsParse.awk" < /dev/null | LC_ALL=C tr ' ' '\n' )"
 		elif [ ${#spawnMembers[@]} -ge 2 ] && [ "$participantsGiven" != "true" ] ; then
 			## Two or more members with no --participants partition the run, one session each. WITH --participants THE CALL IS ONE
 			## COWORKING SESSION: the first member starts it and every further one joins it, as the comment below the limit says and

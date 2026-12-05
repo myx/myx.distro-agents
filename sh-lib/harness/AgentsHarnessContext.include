@@ -36,9 +36,6 @@ harnessContextResumed=0
 harnessContextAwk=( -f "$harnessHere/harness/AgentsHarnessJsonField.awk" -f "$harnessHere/transcript/AgentsSessionTranscriptFormat.awk" -f "$harnessHere/harness/AgentsHarnessContextTranscript.awk" )
 
 type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
-AgentsHarnessContextEscape(){ ## raw text -- a JSON string body
-	local intoEscaped ; AgentsHarnessContextEscapeInto intoEscaped "${1:-}" ; printf '%s' "$intoEscaped"
-}
 
 ## The tools array exactly as AgentsWireRequestBody places it.
 AgentsHarnessContextToolsJson(){
@@ -51,9 +48,10 @@ AgentsHarnessContextToolsJson(){
 ## The system text as sent: the Anthropic wire's own rendering, else the escaped text
 ## its first message carries.
 AgentsHarnessContextSystemJson(){
+	local intoEscaped
 	case "$harnessWire" in
 		AnthropicMessages) printf '%s' "${agentsWireSystemJson:-}" ;;
-		*) AgentsHarnessContextEscape "$harnessSystemText" ;;
+		*) AgentsHarnessContextEscapeInto intoEscaped "$harnessSystemText" ; printf '%s' "$intoEscaped" ;;
 	esac
 }
 
@@ -83,7 +81,7 @@ AgentsHarnessContextInit(){
 	[ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -d "$MDAT_SPAWN_SANDBOX_ROOT" ] || return 0
 	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] || return 0
 	[ "${MDAT_SPAWN_CALLER_WAITS:-}" != "true" ] || return 0
-	AgentsTranscriptSessionKeyInto initKey 2> /dev/null || initKey=""
+	printf -v initKey '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" 2> /dev/null || initKey=""
 	[ "$initKey" = "$MDAT_SPAWN_SESSION_ID" ] || return 0
 	## ONE FILE A RUN: the sandbox folder is the session's, shared by every run that joined it, so a run keeps context.jsonl only in a folder
 	## named for it (the session's own executor) and context.<spawn id>.jsonl in one it joined. One name for all of them had a joined run
@@ -195,7 +193,7 @@ AgentsHarnessContextSync(){ ## kind (user|assistant|tool), meta fragment
 	## tool ran, so a milestone taken at the tool's end committed before them and carried nothing new (the ask's ASK and ANSWER lines landed
 	## in a later commit). AgentsTranscriptToolDone leaves the milestone here (agentsTranscriptMilestoneAfterFeed) and this is where it commits.
 	if [ -n "${agentsTranscriptMilestoneAfterFeed:-}" ] ; then
-		local syncKey="" ; AgentsTranscriptSessionKeyInto syncKey
+		local syncKey="" ; printf -v syncKey '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 		AgentsTranscriptMilestone "$syncKey" "$agentsTranscriptMilestoneAfterFeed" || :
 		agentsTranscriptMilestoneAfterFeed=""
 	fi

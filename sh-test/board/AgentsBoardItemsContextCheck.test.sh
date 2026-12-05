@@ -12,13 +12,14 @@ rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
 rigInclude="$rigPackage/sh-lib/board/AgentsTools.ItemDecisions.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: no $rigInclude" >&2 ; exit 1 ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsBoardItemsContextCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+wX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 rigStore="$rigWs/.local/agents/team-data-root"
-mkdir -p "$rigStore/board/backlog" || exit 1
-printf -- '---\ntype: task\nfrom: magic-coordinator\n---\n' > "$rigStore/board/backlog/task-rig-item.md" || exit 1
+rigBoardStates "$rigStore" backlog || exit 1
+printf -- '---\ntype: task\nfrom: magic-coordinator\n---\n' | rigOwnerBoardPut backlog task-rig-item.md || exit 1
 rigPassCount=0
 rigFailCount=0
 rigAssert(){ ## what is asserted, got, want

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 
 ## AgentsHarnessWait.include: dismissal records, seats, the Wait tool and the CheckList it names on every return. Sourced by AgentsUniversalHarness.sh, definitions only.
 
@@ -10,6 +9,7 @@ AgentsHarnessDismissedFile(){
 	type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MMDAPP:-}" ] && AgentsHarnessBareName "$MDAT_SPAWN_SESSION_ID" || return 1
 	case "$MDAT_SPAWN_SESSION_ID" in .|..) return 1 ;; esac
+	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	AgentsSessionMarkerFileInto dismissedMarkerFile "$MDAT_SPAWN_SESSION_ID" dismissed || return 1
 	printf '%s' "$dismissedMarkerFile"
 }
@@ -37,6 +37,7 @@ AgentsHarnessParkedFile(){
 	type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MMDAPP:-}" ] && AgentsHarnessBareName "$MDAT_SPAWN_SESSION_ID" || return 1
 	case "$MDAT_SPAWN_SESSION_ID" in .|..) return 1 ;; esac
+	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	AgentsSessionMarkerFileInto parkedMarkerFile "$MDAT_SPAWN_SESSION_ID" parked || return 1
 	printf '%s' "$parkedMarkerFile"
 }
@@ -129,6 +130,7 @@ AgentsHarnessRestartKeep(){ ## restart number, the threshold it restarted at
 ## The store's own path is asked into a variable, so a wait pays no process for its line.
 AgentsHarnessDismissedNext(){
 	local nextMark=""
+	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	AgentsSessionMarkerFileInto nextMark "${MDAT_SPAWN_SESSION_ID:-}" dismissed || nextMark=""
 	if [ -n "$nextMark" ] && [ -f "$nextMark.handback" ] ; then
 		printf 'NEXT: you are dismissed and your handback is given -- end your run now, and call nothing more\n'

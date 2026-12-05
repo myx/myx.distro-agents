@@ -1952,7 +1952,7 @@ AgentsHarnessWithholdResults(){ ## the first recorded result to withhold
 ## than Wait since, is given one plain message as its next chat message, at most once per 30 minutes. A list write resets both the count and the
 ## clock, because the list's own modification time is the clock. Nothing is written but the time of the last nudge, beside the list.
 AgentsHarnessCheckListNudgeWanted(){
-	local nudgeFolder nudgeAge nudgeMark nudgeStamp
+	local nudgeFolder nudgeAge nudgeMark nudgeStamp nudgeNow
 	AgentsHarnessCheckListPlace || return 1
 	[ -f "$checkListFolder/$checkListMember.checklist.md" ] || return 1
 	nudgeFolder="$checkListFolder"
@@ -1963,12 +1963,13 @@ AgentsHarnessCheckListNudgeWanted(){
 		harnessNudgeCalls=0
 	fi
 	[ "$harnessNudgeCalls" -ge 15 ] || return 1
-	[ $(( $( date +%s ) - nudgeAge )) -ge 1800 ] || return 1
+	nudgeNow="$( date +%s )"
+	[ $(( nudgeNow - nudgeAge )) -ge 1800 ] || return 1
 	nudgeStamp=0
 	nudgeMark="$nudgeFolder/checklist.nudge"
 	[ ! -f "$nudgeMark" ] || IFS= read -r nudgeStamp < "$nudgeMark" || :
 	case "$nudgeStamp" in ''|*[!0123456789]*) nudgeStamp=0 ;; esac
-	[ $(( $( date +%s ) - nudgeStamp )) -ge 1800 ] || return 1
+	[ $(( nudgeNow - nudgeStamp )) -ge 1800 ] || return 1
 	return 0
 }
 

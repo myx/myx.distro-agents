@@ -21,9 +21,6 @@ type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 ## below read it in the shell, so a kind costs no process.
 agentsSpawnRoutineKindRows='coworking	magic-team.coworking.routine.md
 standalone	magic-team.standalone.routine.md'
-AgentsToolsSpawnRoutineKinds(){
-	printf '%s\n' "$agentsSpawnRoutineKindRows"
-}
 
 ## The file of a kind's bundled routine. rc 1, and nothing printed, for a word that is no kind.
 AgentsToolsSpawnRoutineKindRoutine(){ ## kind
@@ -459,13 +456,12 @@ AgentsToolsSpawnRoutineNearestMember(){ ## word
 ## what a routine starts by itself: --spawn-session starts by it, and --manager-routine-list prints it.
 AgentsToolsSpawnRoutineExecutorsRoster(){ ## executors value
 	local rosterValue rosterEntries rosterName rosterParams rosterNames="" rosterEntry rosterOut=""
-	type AgentsToolsRoutineExecutorsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
 	rosterValue="$1"
 	rosterValue="${rosterValue#"${rosterValue%%[![:space:]]*}"}" ; rosterValue="${rosterValue%"${rosterValue##*[![:space:]]}"}"
 	case "$rosterValue" in ''|'*'|'magic-team') printf 'any-member\n' ; return 1 ;; esac
 	## The entries come from the one parse, so an entry's parenthetical is never read as part of its name. A lone
 	## `*` or `magic-team` is the any-member shorthand whatever parenthetical it carries, as the bare word is.
-	rosterEntries="$( AgentsToolsRoutineExecutorsParse entries "$rosterValue" )"
+	rosterEntries="$( EXECUTORS_VALUE="$rosterValue" EXECUTORS_MEMBER="" LC_ALL=C awk -v mode=entries -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsRoutineExecutorsParse.awk" < /dev/null )"
 	if [ "$( printf '%s\n' "$rosterEntries" | LC_ALL=C grep -c . || : )" = 1 ] ; then
 		case "${rosterEntries%%$'\t'*}" in '*'|'magic-team') printf 'any-member\n' ; return 1 ;; esac
 	fi

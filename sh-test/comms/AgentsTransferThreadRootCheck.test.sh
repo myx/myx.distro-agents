@@ -18,12 +18,14 @@ for rigDrop in ${!MDAT_SPAWN_@} MDAT_SESSION_ID MDAT_SESSION_THREAD MDAT_CONVERS
 done
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsTransferThreadRootCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX "$rigTmp" 2> /dev/null || : ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigScn="$rigTmp/scn" rigStore="$rigTmp/ws/.local/cache/comms/slack"
 rigData="$rigScn/data" rigPointerDir="$rigWs/.local/cache/comms/.transfer"
-mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/skills/keeper-rig" "$rigScn" "$rigStore" "$rigData/inboxes/keeper-rig/incoming"
+mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/skills/keeper-rig" "$rigScn" "$rigStore"
+rigInboxReady "$rigData" keeper-rig
 printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 rigReader="keeper-rig" rigReaderId="URIGME01" rigOtherId="URIGOTHER1"
 rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTransfer.include"

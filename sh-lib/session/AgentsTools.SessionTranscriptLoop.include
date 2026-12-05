@@ -10,7 +10,7 @@ type AgentsTranscriptSessionDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 ## The harness model loop's own events, read from its globals and scratch files.
 AgentsTranscriptHarnessStart(){
 	local hsSession hsDir
-	AgentsTranscriptSessionKeyInto hsSession
+	printf -v hsSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	AgentsTranscriptSessionDirInto hsDir "$hsSession" || return 0
 	## Only the spawn proxy opens a transcript: a run it did not start writes none, so a
 	## harness run by hand, or by a check, never reaches the team data.
@@ -40,7 +40,7 @@ AgentsTranscriptHarnessStart(){
 ## After a round's stream: its tokens and the model's visible text, about 1 KB.
 AgentsTranscriptHarnessRound(){ ## round number, scratch dir
 	local roundSession roundIn=0 roundCr=0 roundCw=0 roundOut=0 roundText=""
-	AgentsTranscriptSessionKeyInto roundSession
+	printf -v roundSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	[ ! -s "$2/stream.usage.detail" ] || read -r roundIn roundCr roundCw roundOut < "$2/stream.usage.detail" || :
 	[ ! -s "$2/stream.content" ] || roundText="$( cat "$2/stream.content" 2>/dev/null )"
 	agentsTranscriptRoundText="$( printf '%s' "$roundText" | tr '\n\t\r' '   ' )"
@@ -55,7 +55,7 @@ AgentsTranscriptHarnessRound(){ ## round number, scratch dir
 
 AgentsTranscriptHarnessRestart(){ ## restart number, summary bytes
 	local restartSession
-	AgentsTranscriptSessionKeyInto restartSession
+	printf -v restartSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	AgentsTranscriptEvent "$restartSession" RESTART "" 0 n "$1" summary "${2}B"
 	AgentsTranscriptMilestone "$restartSession" "restart $1"
 	return 0
@@ -64,7 +64,7 @@ AgentsTranscriptHarnessRestart(){ ## restart number, summary bytes
 ## A rewind of the model path (F10.5): the conversation put back to a snapshot, so the rounds after it are no more in the run's array.
 AgentsTranscriptHarnessRewind(){ ## snapshot name, messages dropped, kind
 	local rewindSession
-	AgentsTranscriptSessionKeyInto rewindSession
+	printf -v rewindSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	AgentsTranscriptEvent "$rewindSession" REWIND "" 0 to "$1" dropped "$2" kind "$3"
 	AgentsTranscriptMilestone "$rewindSession" "rewind $1"
 	return 0
@@ -72,7 +72,7 @@ AgentsTranscriptHarnessRewind(){ ## snapshot name, messages dropped, kind
 
 AgentsTranscriptHarnessFinal(){ ## answer text
 	local finalSession
-	AgentsTranscriptSessionKeyInto finalSession
+	printf -v finalSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	AgentsTranscriptEvent "$finalSession" FINAL "$1" 4096
 	AgentsTranscriptMilestone "$finalSession" "final answer"
 	return 0

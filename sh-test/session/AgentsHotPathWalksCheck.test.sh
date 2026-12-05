@@ -90,6 +90,7 @@ rigList(){
 		'sh-lib/questions/AgentsTools.OpReadPendingReply.include||1|@one-off' \
 		'sh-lib/questions/AgentsTools.PendingReplyRecords.include|AgentsToolsPendingReplyAnswersSeed|1|@one-off' \
 		'sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.include|AgentsToolsRegistryPendingRepliesRows|1|@kept' \
+		'sh-lib/schedule/AgentsTools.DispatcherSchedule.include|AgentsToolsScheduleLearning|1|@one-off' \
 		'sh-lib/undo/AgentsTools.UndoRecord.include||1|@one-off'
 }
 
@@ -140,7 +141,7 @@ rigWalks(){ ## file (relative to the package)
 	if ( n ~ /sessions"?\/\*\/[a-z.]*\/?"?\$/ ) { next ; }
 	if ( n ~ /inboxes"?\/\*\/([a-z.]+\/)?"\$\{?[A-Za-z_][A-Za-z0-9_]*\}?(\.[a-z]+)?"([^\/*]|$)/ ) { next ; }
 	if ( n ~ /inboxes"?\/\*\/[^ ]*\)|inboxes"?\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)?"?\/\*[^ ]*\)/ ) { next ; }
-	if ( n ~ /agents\/sessions"?\/\*\/|inboxes"?\/\*\/|inboxes"?\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)?"?\/\*|find "?\$\{?MMDAPP[^ ]*\/(sessions|inboxes)|find "?\$\{?MDAT_DATA_ROOT[^ ]*inboxes/ ) { print file "|" fn ; next ; }
+	if ( n ~ /agents\/sessions"?\/\*\/|inboxes"?\/\*\/|inboxes"?\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)?"?\/\*|find "?\$\{?MMDAPP[^ ]*\/(sessions|inboxes)|find "?\$\{?MDAT_DATA_ROOT[^ ]*inboxes\/|grep -[A-Za-z]*r[A-Za-z]* [^|;]*inboxes/ ) { print file "|" fn ; next ; }
 	## registry rebuilds over the spawned store, read whole by design.
 	if ( n ~ /AgentsToolsRegistrySpawnedSessionsRebuild|AgentsToolsRegistrySpawnedSessionsRows([^A-Za-z]|$)|AgentsToolsRegistryRenderSpawnedSessions([^A-Za-z]|$)/ ) { print file "|" fn ; }
 }

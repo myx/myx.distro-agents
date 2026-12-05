@@ -116,6 +116,9 @@ sh-test/grants/AgentsGrantsIndexCheck.test.sh:421|the index folder of an install
 sh-test/grants/AgentsGrantsIndexCheck.test.sh:422|that index rows, which the ingest builds from the installed project.inf
 sh-test/grants/AgentsGrantsIndexCheck.test.sh:423|one row only the index holds, the case a stale project.inf must not win
 sh-test/session/AgentsScheduleLoopCheck.test.sh:199|the clock of the review folder moved as a team-data sync moves it, no item written: a sync has no owner function a rig can drive
+sh-test/session/AgentsScheduleLoopEndCheck.test.sh:202|the clock of the review folder touched as a team-data sync touches it, no item written: a sync has no owner function a rig can drive
+sh-test/session/AgentsTokensRollupIndexCheck.test.sh:50|the rollup index stamp, written by the code under test; the fixture ages it so the index reads as newer, no item writer makes it
+sh-test/magic/AgentsSweepOwnCutoffCheck.test.sh:127|a record no writer makes, its frontmatter absent: the scan must refuse it, so no owner writes it
 sh-test/check-fixtures/rig-owner-writes.include.sh:117|a pending item as old data left it, a recheck-date beside no unmet condition: every writer into board-pending drops that date, so no owner writes it'
 rows(){
 	## foreign-package

@@ -423,7 +423,7 @@ AgentsToolsThisSessionFloorRemove(){ ## the operation's arguments
 		LC_ALL=C awk -F'\t' -v member="$floorMember" '$1 != "read:" member { print ; }' "$floorPointers" > "$floorTemp" 2>/dev/null && chmod 644 "$floorTemp" && mv -f "$floorTemp" "$floorPointers"
 		[ -z "$floorTemp" ] || rm -f -- "$floorTemp"
 	fi
-	AgentsOwnPostsClear "${thisSessionKey}"
+	rm -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/${thisSessionKey}/last-own-post" 2> /dev/null || :
 	printf 'OK: --session-floor-remove: the delivery floor is removed.\n'
 }
 

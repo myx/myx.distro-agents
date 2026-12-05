@@ -28,7 +28,8 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
 rigWs="$rigTmp/ws" rigData="$rigTmp/data" rigHome="$rigTmp/home" rigSkills="$rigTmp/skills"
-mkdir -p "$rigWs/.local/agents/spawned" "$rigData/board/pending" "$rigHome" "$rigTmp/bin" "$rigWs/.local/.agents" || exit 1
+mkdir -p "$rigWs/.local/agents/spawned" "$rigHome" "$rigTmp/bin" "$rigWs/.local/.agents" || exit 1
+rigBoardStates "$rigData" pending || exit 1
 for rigMember in rig-member magic-coordinator ; do
 	mkdir -p "$rigSkills/$rigMember" || exit 1
 	printf 'rig\n' > "$rigSkills/$rigMember/$rigMember.basic.md"

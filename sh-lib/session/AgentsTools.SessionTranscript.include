@@ -65,14 +65,6 @@ AgentsTranscriptUtcInto(){ ## variable, epoch seconds, compact (optional)
 ## through $( ) was a subshell each, eight a call. The printing forms stand for the callers outside the call path, and print what the
 ## `...Into` form sets. A variable given is never one of the form's own locals, which all begin with `into`.
 
-## The session a call belongs to, by the same rule as AgentsHarnessSessionKey.
-AgentsTranscriptSessionKeyInto(){ ## variable
-	printf -v "$1" '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
-}
-AgentsTranscriptSessionKey(){
-	local intoKey ; AgentsTranscriptSessionKeyInto intoKey ; printf '%s' "$intoKey"
-}
-
 AgentsTranscriptSessionDirInto(){ ## variable, session id
 	case "${2:-}" in
 		''|*/*|.|..|*' '*) return 1 ;;
@@ -298,7 +290,7 @@ AgentsTranscriptToolStart(){ ## tool name
 	local startBase startKey
 	## Milliseconds since the epoch, whole seconds: bash 3.2 has no EPOCHREALTIME, so the '000' is a literal.
 	AgentsTranscriptNowInto agentsTranscriptT0 ; agentsTranscriptT0="${agentsTranscriptT0}000"
-	AgentsTranscriptBaseToolInto startBase "$1" ; AgentsTranscriptSessionKeyInto startKey
+	AgentsTranscriptBaseToolInto startBase "$1" ; printf -v startKey '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	case "$startBase" in
 		Wait) AgentsTranscriptMilestone "$startKey" "wait going idle" ;;
 		AskUserQuestion|AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove) AgentsTranscriptMilestone "$startKey" "ask going idle" ;;
@@ -315,7 +307,7 @@ AgentsTranscriptToolDone(){ ## tool name, arguments JSON, result, source, outcom
 	local LC_ALL=C
 	local doneTool="$1" doneArgs="${2:-}" doneResult="$3" doneSource="${4:-loop}" doneOutcome="${5:-}" doneComment="${6:-}"
 	local doneSession doneDur="" doneFirst doneLine doneBlock donePath doneBase doneDir doneCap=0 doneBody doneNow doneStamp
-	AgentsTranscriptSessionKeyInto doneSession
+	printf -v doneSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	AgentsTranscriptNowInto doneNow
 	[ -z "$agentsTranscriptT0" ] || doneDur=$(( doneNow * 1000 - agentsTranscriptT0 ))
 	agentsTranscriptT0=""
@@ -482,7 +474,7 @@ agentsReplyClosing='^NEXT: |^[A-Za-z_]+ pending_id=[^ ]+$|^BATCH-RESULT: '
 AgentsTranscriptReplyLong(){ ## tool name, result text, the file a Read read (optional)
 	local LC_ALL=C longDir longTool longFile="" longStamp longKey
 	[ "${#2}" -gt "$agentsReplyLongBytes" ] || { printf '%s\n' "$2" ; return 0 ; }
-	AgentsTranscriptSessionKeyInto longKey
+	printf -v longKey '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	if ! AgentsTranscriptSessionDirInto longDir "$longKey" || ! mkdir -p "$longDir/results" 2>/dev/null ; then
 		## A run with no session still has somewhere to put a long result: its own
 		## sandbox, which its tools may already read. Without one, the result stays inline.

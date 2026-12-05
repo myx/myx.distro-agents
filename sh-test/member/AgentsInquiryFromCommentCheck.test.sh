@@ -21,13 +21,14 @@ for rigNeed in "$rigOp" "$rigPlace" ; do
 	[ -f "$rigNeed" ] || { echo "⛔ ERROR: no $rigNeed" >&2 ; exit 1 ; }
 done
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsInquiryFromCommentCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 MDSC_CMD='DistroAgentsTools'
 MDAT_DATA_ROOT="$rigTmp/data"
 MDAT_SPAWN_AGENT=rig-member
-mkdir -p "$MDAT_DATA_ROOT/inboxes/rig-member/incoming" "$MDAT_DATA_ROOT/inboxes/magic-coordinator/incoming"
+rigInboxReady "$MDAT_DATA_ROOT" rig-member magic-coordinator
 
 rigNote=note-20261008T000000Z-doc-comments-state-and-lock.md
 rigFiled="$rigTmp/filed.log"

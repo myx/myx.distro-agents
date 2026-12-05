@@ -66,11 +66,6 @@ AgentsCommsTransferSources(){ ## the list path, the store folder
 	return 0
 }
 
-## THE READERS the kept list names, one a line, sorted and made distinct: what the thread's own pass walks.
-AgentsCommsTransferMembers(){ ## the list path
-	LC_ALL=C awk -F'\t' 'NF { if (!( $1 in seen )) { seen[$1] = 1 ; print $1 ; } ; }' "$1" 2> /dev/null
-}
-
 ## THE POINTER FILE, WRITTEN WHOLE through a temp beside it, as the ingest writes its own. Its body is the caller's, and its first
 ## line must be the reader's own mark: a file whose mark cannot be read is no pointer, and it is not written.
 AgentsCommsTransferPointerWrite(){ ## the pointer path, the whole body

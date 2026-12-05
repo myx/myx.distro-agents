@@ -49,14 +49,14 @@ agentsScheduleThreadKeep=no
 AgentsToolsScheduleThreadWantedInto(){
 	local wantedFlags wantedMember wantedDir wantedEpoch wantedOffset wantedDay wantedSecs wantedNext
 	agentsScheduleThreadKeep=no
-	type AgentsToolsScheduleCurrentFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
-	wantedFlags="$( AgentsToolsScheduleCurrentFlags --current-flags 2> /dev/null )"
+	type AgentsToolsSchedulePassFlagsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+	AgentsToolsSchedulePassFlagsInto wantedFlags
 	case "$wantedFlags" in
 		*"worktime: yes"*|*"overtime: yes"*|*"emergency: yes"*) agentsScheduleThreadKeep=yes ; return 0 ;;
 	esac
 	while IFS=$'\t' read -r wantedMember wantedDir ; do
 		[ -n "$wantedMember" ] || continue
-		[ -z "$( AgentsToolsScheduleMemberFlag overtime "$wantedMember" "$( date +%s )" 2> /dev/null )" ] || { agentsScheduleThreadKeep=yes ; return 0 ; }
+		[ -z "$( AgentsToolsScheduleMemberFlag overtime "$wantedMember" "${agentsSchedulePassNow:-$( date +%s )}" 2> /dev/null )" ] || { agentsScheduleThreadKeep=yes ; return 0 ; }
 	done <<< "$( AgentsToolsTeamMemberDirectoryText 2> /dev/null )"
 	read -r wantedEpoch wantedOffset wantedDay wantedSecs <<< "$( AgentsToolsScheduleClock 2> /dev/null )"
 	case "$wantedEpoch$wantedOffset" in ''|*[!0123456789-]*) return 0 ;; esac
@@ -186,7 +186,7 @@ AgentsToolsScheduleThreadChildrenKeep(){
 	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	AgentsToolsFileMtimeInto keepAt "$keepMark" || keepAt=""
 	case "$keepAt" in ''|*[!0123456789]*) keepAt=0 ;; esac
-	keepNow="$( date +%s )" || return 0
+	keepNow="${agentsSchedulePassNow:-$( date +%s )}" || return 0
 	[ $(( keepNow - keepAt )) -ge "$keepEvery" ] || return 0
 	type AgentsToolsChildrenIndexRepair > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ChildrenIndex.include"
 	AgentsToolsChildrenIndexRepair "$MMDAPP" > /dev/null 2>&1 || :

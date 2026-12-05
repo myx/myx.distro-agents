@@ -27,13 +27,14 @@ rigRefuse(){
 [ -f "$rigSession" ] || rigRefuse "the session operations are not at the origin this workspace resolves: $rigSession"
 [ -f "$rigInclude" ] || rigRefuse "the guard's own include is not at the origin this workspace resolves: $rigInclude"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsActingMemberGuardAnswerCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 rigMember="rig-member"
 mkdir -p "$rigWs/.local/.agents" "$rigTmp/home" "$rigTmp/data/board" "$rigTmp/bin" "$rigTmp/skills/$rigMember" "$rigTmp/data/questions"
-for rigState in backlog pending running review blocked parked processed archived retained ; do mkdir -p "$rigTmp/data/board/$rigState" ; done
+rigBoardStates "$rigTmp/data"
 printf 'rig\n' > "$rigTmp/skills/$rigMember/$rigMember.basic.md"
 printf 'rig\n' > "$rigTmp/skills/$rigMember/$rigMember.armed.md"
 printf 'TRELLO_KEY=rig-trello-key\nTRELLO_TOKEN=rig-trello-token\n' > "$rigWs/.local/.agents/$rigMember.agent.env"

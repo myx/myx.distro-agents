@@ -16,8 +16,6 @@ type AgentsToolsRoutineRequirement > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.d
 type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 ## The row every rule set prints, from the functions every kind shares.
 type AgentsToolsDocValidateRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.include"
-## The one parse of a routine's `executors:` value, so an entry is read here as a start reads it.
-type AgentsToolsRoutineExecutorsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
 
 ## The line of a frontmatter key in a file; 1 where the key is not there.
 AgentsToolsDocValidateKeyLine(){ ## file, key
@@ -221,7 +219,7 @@ AgentsToolsDocValidateRoutine(){ ## file, file as shown
 					AgentsToolsDocValidateRow "$routineShown" "$routineKeyLine" "$routineKeyName" "$routineKeyName: $routineEntry names no member of the type $routineEntryType on any workspace of this machine (fail on NONE) -- name the members instead, or write a <type>-* whose type has members"
 				;;
 			esac
-		done <<< "$( AgentsToolsRoutineExecutorsParse members "$routineLine" | LC_ALL=C tr ' ' '\n' )"
+		done <<< "$( EXECUTORS_VALUE="$routineLine" EXECUTORS_MEMBER="" LC_ALL=C awk -v mode=members -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsRoutineExecutorsParse.awk" < /dev/null | LC_ALL=C tr ' ' '\n' )"
 	done
 	## The requirements, asked of the one evaluator at this site, its key already read above.
 	for routineKeyName in requires-session-kind tracking-item start-context review-by deliverables ; do

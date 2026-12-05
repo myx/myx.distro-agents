@@ -147,7 +147,7 @@ AgentsCommsSweepPass(){ ## most (0 for no bound), the caller's epoch (optional)
 		while IFS= read -r sweepMember ; do
 			[ -n "$sweepMember" ] || continue
 			AgentsCommsTransferSlack "$sweepMember" || :
-		done < <( AgentsCommsTransferMembers "$sweepList" )
+		done < <( LC_ALL=C awk -F'\t' 'NF { if (!( $1 in seen )) { seen[$1] = 1 ; print $1 ; } ; }' "$sweepList" 2> /dev/null )
 	fi
 	type AgentsToolsCollectCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
 	AgentsToolsCollectCommit "comms sweep" yes

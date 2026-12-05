@@ -126,7 +126,7 @@ rigInquirySection(){ ## result name -- the lines of the report's `Inquiries stan
 	LC_ALL=C awk '/^## Inquiries standing in the inbox/ { on = 1 ; next ; } on && /^## / { exit ; } on { print ; }' "$rigTmp/$1.out"
 }
 rigIncoming="$rigD/inboxes/magic-coordinator/incoming"
-mkdir -p "$rigIncoming" "$rigD/inboxes/magic-coordinator/processed"
+rigInboxReady "$rigD" magic-coordinator
 rigDoc(){ ## file name, type -- one document in the coordinator's incoming/
 	printf -- '---\ntype: %s\nfrom: keeper-rig\ndate: 2026-10-18 09:00 +0000\n---\n\n# Rig document %s\n' "$2" "$1" > "$rigIncoming/$1"
 }

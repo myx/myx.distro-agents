@@ -11,6 +11,7 @@
 			set +e ; return 1
 		fi
 		fmSelector="${1#*/}"
+		type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || { set +e ; return 1 ; }
 		fmFile="$( AgentsToolsSpawnRoutineResolve "$fmSelector" 2> /dev/null )" || {
 			echo "⛔ ERROR: $MDSC_CMD $fmOp: no such routine: $fmSelector" >&2
 			set +e ; return 1

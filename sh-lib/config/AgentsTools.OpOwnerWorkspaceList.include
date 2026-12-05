@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpOwnerWorkspaceList.include -- --owner-workspace-list, sourced by AgentsTools.Owner.include with the operation's arguments.
+
+shift
+if [ $# -gt 0 ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --owner-workspace-list: takes no arguments" >&2
+	set +e ; return 1
+fi
+type LocalToolsPlacesListText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+LocalToolsPlacesListText "${MMDAPP%/}"
+return 0

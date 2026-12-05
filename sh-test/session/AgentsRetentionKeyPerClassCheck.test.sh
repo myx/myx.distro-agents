@@ -22,13 +22,15 @@ rigRefuse(){
 }
 [ -d "$rigHere/session" ] || rigRefuse "the session includes are not at the origin this workspace resolves: $rigHere"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRetentionKeyPerClassCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigStore="$rigTmp/ws"
 rigBoard="$rigTmp/data"
-mkdir -p "$rigStore/.local/agents/spawned" "$rigStore/.local/agents/sessions" "$rigBoard/board/running" \
+mkdir -p "$rigStore/.local/agents/spawned" "$rigStore/.local/agents/sessions" \
 	|| rigRefuse "the probe store could not be made"
+rigBoardStates "$rigBoard" running
 
 rigPass=0 rigFail=0
 rigAssert(){ ## what is asserted, got, want

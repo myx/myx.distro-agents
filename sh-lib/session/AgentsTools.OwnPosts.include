@@ -57,6 +57,3 @@ AgentsOwnPostsReplace(){ ## session, a file of lines
 	[ -z "$agentsOwnPostsLock" ] || AgentsToolsLocalLockGive "$agentsOwnPostsLock"
 	return 0
 }
-AgentsOwnPostsClear(){ ## session
-	rm -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post" 2> /dev/null || :
-}

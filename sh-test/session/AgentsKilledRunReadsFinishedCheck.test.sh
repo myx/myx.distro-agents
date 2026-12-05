@@ -35,7 +35,7 @@ rigData="$rigTmp/data"
 rigAgents="$rigWs/.local/agents"
 rigSpawned="$rigAgents/spawned"
 rigStores="$rigAgents/sessions"
-mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigSpawned" "$rigStores" "$rigAgents/pending" "$rigData/board/running" "$rigHome"
+mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigSpawned" "$rigStores" "$rigAgents/pending" "$rigHome"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 : > "$rigAgents/pending-replies.registry"
 

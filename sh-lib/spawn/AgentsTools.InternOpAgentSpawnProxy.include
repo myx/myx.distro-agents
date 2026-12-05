@@ -59,7 +59,6 @@ case "$1" in
 		## member's own root, set just above, is that member's and stays: its session reads its own skillset there.
 		type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 		local spawnSkillsetRoot=""
-		type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 		AgentsToolsSkillsetRootInto spawnSkillsetRoot "$MMDAPP"
 		local contextFromFile="false" waitMode="false" spawnContext="" spawnBlockerKind="" spawnBlockerName="" spawnBlockerHeld=""
 		## Which agent CLI this one spawn runs on. Empty means the workspace setting

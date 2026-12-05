@@ -52,9 +52,6 @@ AgentsToolsManagerPendingNobody(){ ## operation
 ## what is the human-owner's own stays the human-owner's. The grant is no wider for the person
 ## who answers than for the coordinator, and no narrower: only the name it is recorded under
 ## is the person's.
-AgentsToolsManagerPendingHolder(){ ## record file
-	printf 'magic-coordinator\n'
-}
 
 ## What becomes of one answer given with that standing: `settles`, the question closes with
 ## it; `up-the-chain`, an allow of what that member does not hold, which is not applied, the
@@ -63,7 +60,7 @@ AgentsToolsManagerPendingHolder(){ ## record file
 ## is refused here and stays open for him. The holding is asked as the apply asks it.
 AgentsToolsManagerPendingOutcome(){ ## record file, standing member, answer word
 	local outcomeAsked outcomeSession outcomeWide="" outcomeHolder
-	outcomeHolder="$( AgentsToolsManagerPendingHolder "$1" )"
+	outcomeHolder="magic-coordinator"
 	[ "$2" != "human-owner" ] || { printf 'settles\n' ; return 0 ; }
 	case "$( AgentsToolsEscalationField "$1" kind ):$3" in
 		## The human-owner's own verdict: his where the person at the console IS him (the account

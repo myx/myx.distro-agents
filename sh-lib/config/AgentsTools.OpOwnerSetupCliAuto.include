@@ -35,6 +35,7 @@
 		## Read only where the scope file already exists: a --select creates the file it reads, and a check writes nothing.
 		## What a spawn resolves is `now` (the reader every spawn uses: the CLI service of the preset its tier names, and none where no tier is set).
 		autoNow=""
+		type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include" || { set +e ; return 1 ; }
 		if AgentsSettingsScopeHas "${MMDAPP%/}" "magic-team" ; then
 			autoNow="$( AgentsToolsOwnerSpawnCli "${MMDAPP%/}" )" || autoNow=""
 		fi
