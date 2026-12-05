@@ -10,7 +10,7 @@
 		set +e ; return 1
 	fi
 	local releaseRc=0
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ReleaseCandidate.include"
+	type AgentsToolsReleaseCandidateRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ReleaseCandidate.include"
 	AgentsToolsReleaseCandidateRun || releaseRc=$?
 	rm -rf -- "$MMDAPP/.local/agents/release-candidate/release-run.lock"
 	set +e ; return "$releaseRc"

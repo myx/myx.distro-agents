@@ -9,7 +9,7 @@
 
 ## Where an inbox item lives (F4.3).
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
+type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 
 type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 
@@ -17,7 +17,7 @@ case "$1" in
 
 	--daily-lock-refresh)
 		shift
-		local callingMember="$1" ; shift || true
+		local callingMember="$1" ; shift || :
 		if [ -z "$callingMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --daily-lock-refresh: <team-member> required" >&2
 			set +e ; return 1

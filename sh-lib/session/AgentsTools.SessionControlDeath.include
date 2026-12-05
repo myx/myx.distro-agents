@@ -307,7 +307,7 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 	[ -n "$askBody" ] || { printf 'failed %s\n' "the question could not be filled from its templates" ; return 1 ; }
 	if [ -s "$askSent" ] ; then
 		## It was posted by an earlier try, which did not come to record it: what the send answered then.
-		askOut="$( cat "$askSent" 2> /dev/null )" || askOut=""
+		askOut="$( < "$askSent" 2> /dev/null )" || askOut=""
 	else
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		askOut="$( printf '%s\n' "$askBody" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$askMember" "$askWhere" --identity-bot --address-to "$askWhom" --from-stdin 2>&1 )" || {
@@ -317,13 +317,13 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 		## Kept at once, before anything else is done with it.
 		{ printf '%s\n' "$askOut" > "$askSent" ; } 2> /dev/null || :
 	fi
-	askChannel="$( printf '%s\n' "$askOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }'  )"
-	askTs="$( printf '%s\n' "$askOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
-	askThread="$( printf '%s\n' "$askOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }'  )"
+	askChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$askOut" )"
+	askTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$askOut" )"
+	askThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$askOut" )"
 	[ -n "$askThread" ] || askThread="$askTs"
 	## A member with no account of its own answers under the team's account: its name stands
 	## among the accounts that answer, as the tools that ask keep it (AgentsHarnessAsk).
-	askAddressees="$( printf '%s\n' "$askOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }'  ) $( printf '%s\n' "$askOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }'  )"
+	askAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$askOut" ) $( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }' <<< "$askOut" )"
 	askAddressees="${askAddressees# }" ; askAddressees="${askAddressees% }"
 	askAsking="$( printf '%s\n' "$askOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || askAsking=""
 	if [ -z "$askChannel" ] || [ -z "$askTs" ] || [ -z "$askAddressees" ] ; then
@@ -474,7 +474,7 @@ AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result
 			printf 'asked: failed\nerror: %s\n' "${workOut#failed }" >> "$workResult"
 			return 0
 		}
-		workAsked="$( printf '%s\n' "$workOut" | LC_ALL=C sed -n 's/^asked //p' | tail -1 )"
+		workAsked="$( LC_ALL=C sed -n 's/^asked //p' <<< "$workOut" | tail -1 )"
 		[ -n "$workAsked" ] || { printf 'asked: failed\nerror: %s\n' "the question left no id" >> "$workResult" ; return 0 ; }
 		AgentsToolsSessionControlDeathRecordMark "$workRecord" death-asked "$workAsked" || :
 		if [ -z "$workTold" ] ; then
@@ -518,7 +518,7 @@ AgentsToolsSessionControlDeathAgain(){ ## session id, record file, the line of t
 		printf 'asked: failed\nerror: %s\n' "${againOut#failed }" >> "$againResult"
 		return 0
 	}
-	againId="$( printf '%s\n' "$againOut" | LC_ALL=C sed -n 's/^asked //p' | tail -1 )"
+	againId="$( LC_ALL=C sed -n 's/^asked //p' <<< "$againOut" | tail -1 )"
 	[ -n "$againId" ] || { printf 'asked: failed\nerror: %s\n' "the question left no id" >> "$againResult" ; return 0 ; }
 	AgentsToolsSessionControlDeathRecordMark "$againRecord" death-asked "$againId" || :
 	printf 'asked: %s\n' "$againId" >> "$againResult"

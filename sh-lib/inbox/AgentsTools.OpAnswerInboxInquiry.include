@@ -9,9 +9,9 @@
 ## The one-subject rule of --upsert-inbox-inquiry is not asked: the answer is written by the inbox writer itself, under its own name.
 		shift
 		local memberName="${1:-}"
-		shift || true
+		shift || :
 		local itemName="${1:-}"
-		shift || true
+		shift || :
 		local answerText="" answerFile="" answerTextGiven="" answerFileGiven=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in
@@ -69,7 +69,7 @@
 				echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: --from-file: file not found: $answerFile -- nothing was written" >&2
 				set +e ; return 1
 			fi
-			answerText="$( cat "$answerFile" )"
+			answerText="$( < "$answerFile" )"
 		fi
 		if [ -z "${answerText//[[:space:]]/}" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: the answer is empty -- nothing was written" >&2

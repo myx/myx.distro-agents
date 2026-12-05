@@ -196,12 +196,12 @@ case "$1" in
 
 			nohup sh -c "exec 9>\"$fifo\"; sleep \"$ttl\"" >/dev/null 2>&1 &
 			local holderPid=$!
-			disown 2>/dev/null || true
+			disown 2>/dev/null || :
 			DistroAgentsToolsChannelPidKeep "$channelDir/holder.pid" "$holderPid"
 
 			nohup env -u MDAT_SKILLSET_ROOT MMDAPP="$workspace" "$BASH" "$workspace/$consoleName" --non-interactive < "$fifo" >> "$log" 2>&1 &
 			local consolePid=$!
-			disown 2>/dev/null || true
+			disown 2>/dev/null || :
 			DistroAgentsToolsChannelPidKeep "$channelDir/console.pid" "$consolePid"
 
 			{
@@ -245,9 +245,9 @@ case "$1" in
 					set +e ; return 1
 				fi
 				local MDAT_WORKSPACE MDAT_CONSOLE MDAT_TTL
-				MDAT_WORKSPACE="$( sed -n '/^MDAT_WORKSPACE=/{ s/^MDAT_WORKSPACE=//p; q; }' "$channelDir/meta.env"  )"
-				MDAT_CONSOLE="$( sed -n '/^MDAT_CONSOLE=/{ s/^MDAT_CONSOLE=//p; q; }' "$channelDir/meta.env"  )"
-				MDAT_TTL="$( sed -n '/^MDAT_TTL=/{ s/^MDAT_TTL=//p; q; }' "$channelDir/meta.env"  )"
+				MDAT_WORKSPACE="$( sed -n '/^MDAT_WORKSPACE=/{ s/^MDAT_WORKSPACE=//p; q; }' "$channelDir/meta.env" )"
+				MDAT_CONSOLE="$( sed -n '/^MDAT_CONSOLE=/{ s/^MDAT_CONSOLE=//p; q; }' "$channelDir/meta.env" )"
+				MDAT_TTL="$( sed -n '/^MDAT_TTL=/{ s/^MDAT_TTL=//p; q; }' "$channelDir/meta.env" )"
 				[ -n "$MDAT_WORKSPACE" ] || { echo "⛔ ERROR: $MDSC_CMD --console-send: missing MDAT_WORKSPACE in meta.env: $channelDir" >&2 ; set +e ; return 1 ; }
 				case "$MDAT_CONSOLE" in DistroSourceConsole.sh|DistroDeployConsole.sh) ;; *) echo "⛔ ERROR: $MDSC_CMD --console-send: invalid MDAT_CONSOLE in meta.env: $channelDir" >&2 ; set +e ; return 1 ;; esac
 				case "$MDAT_TTL" in ''|*[!0123456789]*) echo "⛔ ERROR: $MDSC_CMD --console-send: invalid MDAT_TTL in meta.env: $channelDir" >&2 ; set +e ; return 1 ;; esac
@@ -288,7 +288,7 @@ case "$1" in
 
 			local fifo="$channelDir/fifo"
 			if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && [ -p "$fifo" ] ; then
-				printf 'exit\n' > "$fifo" 2>/dev/null || true
+				printf 'exit\n' > "$fifo" 2>/dev/null || :
 				sleep 1
 			fi
 
@@ -299,7 +299,7 @@ case "$1" in
 				stopRc=0
 				DistroAgentsToolsChannelSignal TERM "$channelDir/$stopName.pid" || stopRc=$?
 				case "$stopRc" in
-					0) sleep 1 ; DistroAgentsToolsChannelSignal KILL "$channelDir/$stopName.pid" || true ;;
+					0) sleep 1 ; DistroAgentsToolsChannelSignal KILL "$channelDir/$stopName.pid" || : ;;
 					2) DistroAgentsToolsChannelNotShown --console-stop "$stopName" "$channelDir/$stopName.pid" ;;
 				esac
 			done

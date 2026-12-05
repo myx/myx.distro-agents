@@ -65,6 +65,26 @@ AgentsToolsRegistryHousekeepingDue(){
 	return 0
 }
 
+## THE LIVE RUNS OF THIS HOST, counted from the registry alone, its rows whose session state reads running and whose host is
+## this one. The store's own concern answers, so a reader on a call path asks here rather than reading the registry's
+## columns itself. The process table is never touched: AgentsToolsRegistryMeasureRows is the measure that needs it, and
+## its ps read costs a start. The registry is brought to the store's stamp first, so a count is never an older list's.
+AgentsToolsRegistryRunningRows(){ ## workspace (default MMDAPP)
+	local countWs="${1:-${MMDAPP:-}}" countRegistry countHost countRows=""
+	type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || return 1
+	countWs="${countWs%/}"
+	[ -n "$countWs" ] || { printf '0\n' ; return 0 ; }
+	AgentsToolsSpawnedRegistryFileInto countRegistry "$countWs" 2> /dev/null
+	[ -n "$countRegistry" ] || { printf '0\n' ; return 0 ; }
+	countHost="$( hostname -s 2> /dev/null )" || countHost=""
+	[ -n "$countHost" ] || { printf '0\n' ; return 0 ; }
+	## Only a row of the registry's 17 columns is counted: a wider row carries a value holding a space, its columns past
+	## that point are its own, and reading $15 there would name another column. A row this does not read counts nothing.
+	countRows="$( LC_ALL=C awk -v thisHost="$countHost" 'NF == 17 && $4 == thisHost && $15 == "running" { rows++ ; } END { printf "%d\n", rows + 0 ; }' "$countRegistry" 2> /dev/null )" || countRows=""
+	case "$countRows" in ''|*[!0123456789]*) printf '0\n' ;; *) printf '%s\n' "$countRows" ;; esac
+	return 0
+}
+
 ## THE REGISTRY IS DATED WITH THE STORE'S STAMP IT WAS BUILT AGAINST, read before the walk (AgentsSpawnedStoreStampInto): its mtime is that
 ## stamp, so a reader rebuilds it where the two differ (AgentsToolsSpawnedRegistryFileInto). A stamp of the current second is not kept: the
 ## registry is dated a second before it, which no later stamp is. Set in UTC, so no daylight-saving hour reads two ways.

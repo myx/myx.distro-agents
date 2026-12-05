@@ -65,7 +65,7 @@
 		## An answer form takes what its own reader takes (AgentsEscalationVerdict.awk), written as a reply would be.
 		if [ -n "$rbSelect" ] ; then
 			rbOptionLine="$( printf '1.000001 | readback | %s\n' "$rbOption" | MDAT_VERDICT_KIND=question MDAT_VERDICT_SELECT="$rbSelect" MDAT_VERDICT_AUTHORS=readback \
-				MDAT_VERDICT_OPTIONS="$( cat "${rbFile%.md}.options" 2>/dev/null )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || rbOptionLine=""
+				MDAT_VERDICT_OPTIONS="$( < "${rbFile%.md}.options" 2>/dev/null )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || rbOptionLine=""
 			rbOptionLine="${rbOptionLine%%$'\t'*}"
 			case "$rbOptionLine" in ''|RETURNED) ;; *) rbOption="$rbOptionLine" ; rbFound=1 ;; esac
 		fi
@@ -115,7 +115,7 @@
 			rbSent="$( printf '%s\n' "$rbNote" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$rbMember" "$rbChannel:$rbThread" \
 				--address-to "$( AgentsToolsEscalationField "$rbFile" address-to )" --from-stdin 2>&1 )" || rbSent=""
 		fi
-		rbTs="$( printf '%s\n' "$rbSent" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
+		rbTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$rbSent" )"
 		if [ -z "$rbTs" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: the readback could not be posted in the thread of $rbId, so it stays open" >&2
 			set +e ; return 1

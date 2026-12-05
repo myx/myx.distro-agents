@@ -29,7 +29,7 @@ case "$1" in
 				;;
 			esac
 			local target="$1"
-			shift || true
+			shift || :
 			if [ -z "$target" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-read: target required -- <channel>:<ts> for one message, or a bare <channel>/<conversation-id>/magic-team/human-owner/event-track/event-alert for that conversation's own messages." >&2
 				set +e ; return 1
@@ -137,7 +137,6 @@ case "$1" in
 				if [ "$target" = "human-owner" ] && [ -n "$hoParty" ] ; then
 					local hoProvenance="" hoFailReport="" hoMerged="" hoSorted="" hoOkCount=0 hoLegIndex=0 hoLegArgs=() tabChar=$'\t'
 					local hoLegIdentity hoLegDm hoLegInfo hoLegOut hoLegTagged hoLegReason hoLegRc hoLegDmRc
-					type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 					type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 					for hoLegIdentity in user bot ; do
 						hoLegIndex=$(( hoLegIndex + 1 ))

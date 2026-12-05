@@ -69,7 +69,7 @@ AgentsToolsSessionCurrentId(){
 ## that decides what follows its work. Its field name and the meaning of the value are held
 ## by AgentsTools.RunRoute.include, sourced here for every reader of this file: a name this
 ## file, and the readers that reach it, would otherwise read unset.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
+type AgentsToolsRunRouteValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 
 ## The thread of the session this run reports to (AgentsToolsRunRoute), from this run's own
 ## spawn record, the one MDAT_SPAWN_SESSION_ID names: prints "<channel>:<ts> <session>" and

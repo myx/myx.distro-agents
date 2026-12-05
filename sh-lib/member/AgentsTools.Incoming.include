@@ -6,7 +6,6 @@
 ## mailbox, its Trello notifications, the tagged team channel, its DMs and its live session thread -- so that a member's own
 ## scan reads all of what came for it in one place. Sourced, never run. Functions only.
 ##
-type AgentsToolsCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
 ## A SOURCE IS READ THROUGH THE TOOLING THAT OWNS IT, never by this file: mail and trello through AgentsToolsCollectOne
 ## (AgentsTools.Collect.include), the tagged channel and the DMs through AgentsToolsScheduleTeamTags and
 ## AgentsToolsScheduleDmTags (AgentsTools.DispatcherSchedule.include), and the live session thread through
@@ -18,7 +17,6 @@ type AgentsToolsCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 ## AgentsToolsIncomingOne, by kind.
 ##
 
-type AgentsToolsScheduleDmTags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 
 
 ## The DMs of a member, read by force (however soon the last look was): AgentsToolsScheduleDmTags <member> "" yes. What the
@@ -26,6 +24,7 @@ type AgentsToolsScheduleDmTags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 ## `collect: dm:<member>: N new`, N being how many new DM messages the look found.
 AgentsToolsIncomingDms(){ ## member
 	agentsScheduleDmNewest="" agentsScheduleDmNew=0
+	type AgentsToolsScheduleDmTags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 	AgentsToolsScheduleDmTags "$1" "" yes
 	printf 'collect: dm:%s: %s new\n' "$1" "${agentsScheduleDmNew:-0}"
 }
@@ -38,6 +37,7 @@ AgentsToolsIncomingChat(){ ## member
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	local incomingChatRecord="" incomingChatSession="" incomingChatThread="" incomingChatAdded=0
 	type AgentsToolsSessionCommsRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
+	type AgentsToolsScheduleWorkDutyRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 	if incomingChatRecord="$( AgentsToolsScheduleWorkDutyRecord "$1" 2> /dev/null )" ; then
 		incomingChatSession="$( AgentsToolsFrontmatterKey "$incomingChatRecord" session-id 2> /dev/null )"
 		incomingChatThread="$( AgentsToolsFrontmatterKey "$incomingChatRecord" session-thread 2> /dev/null )"
@@ -65,9 +65,11 @@ AgentsToolsIncomingOne(){ ## kind, member, [force: yes|no, no by default]
 			return "$incomingRc"
 		;;
 		tagged)
+			type AgentsToolsScheduleTeamTags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 			AgentsToolsScheduleTeamTags "$incomingMember" > /dev/null 2>&1 || :
 			## The tagged source is news exactly where the newest tag stands past the member's pointer
 			## (AgentsToolsScheduleTagNews): a mention is one call by name, as a DM is.
+			type AgentsToolsScheduleTagNews > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 			if AgentsToolsScheduleTagNews "$incomingMember" ; then
 				printf 'collect: tagged:%s: 1 new\n' "$incomingMember"
 			else

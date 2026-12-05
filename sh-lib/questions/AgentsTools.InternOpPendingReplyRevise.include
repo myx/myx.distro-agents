@@ -14,7 +14,7 @@
 		MDSC_CMD="$MDSC_CMD --intern-op-pending-reply-revise"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 		local revId="${1:-}" revFile revTs="" revSelect="" revSelectSet="" revOptions="" revOptionsSet="" revFields="" revBy="" revSuperseded="" revIn revLock="" revNow revCount revOps revBody
-		shift || true
+		shift || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-stdin) shift ;;
@@ -94,7 +94,7 @@
 		fi
 		[ -z "$revFields" ] || printf '%s\n' "$revFields" > "${revFile%.md}.fields" || :
 		AgentsToolsLocalLockGive "$revLock"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		type AgentsToolsDecisionsClarification > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 		AgentsToolsDecisionsClarification "$revId" "$revFile" "${revBy:-unknown}" \
 			"asked again, changed (revision $revCount): $( printf '%s\n' "$revIn" | LC_ALL=C awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" "$revTs"
 		printf 'REVISED %s %s\n' "$revId" "$revCount"

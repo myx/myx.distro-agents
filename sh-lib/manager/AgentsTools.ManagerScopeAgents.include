@@ -124,7 +124,7 @@ AgentsToolsManagerScopeAgentsKnown(){ ## the name of the scope of the agents
 			else
 				printf 'PRESET_ENDPOINT_URL\ttext\t-\tThe_endpoint_this_service_is_reached_at:_https,_or_http_for_a_loopback_host._Unset_leaves_it_to_the_service.\n'
 			fi
-			printf 'PRESET_MODEL_OR_MACRO\ttext\t-\tThe_model,_or_a_macro:_%s.\n' "$( printf '%s' "$agentsPresetMacros" | LC_ALL=C tr ' ' ',' )"
+			printf 'PRESET_MODEL_OR_MACRO\ttext\t-\tThe_model,_or_a_macro:_%s.\n' "${agentsPresetMacros// /,}"
 			## The effort a person is offered is the one list agentsPresetEfforts, in its order: unset is the service's
 			## own default. A value already held is shown as it is, an older name (default, hard) among them.
 			knownList=""

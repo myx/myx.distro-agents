@@ -438,7 +438,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 					if [ -n "$checkAskSession" ] && [ -n "$waitSessionId" ] && [ "$checkAskSession" != "$waitSessionId" ] \
 						&& [ -f "${checkAskRecord%.md}.set" ] \
 						&& LC_ALL=C grep -q -x -F -- 'kind: permission-set' "$checkAskRecord" \
-						&& case " $( LC_ALL=C sed -n '/^participants: /{ s/^participants: //p; q; }' "${checkAskRecord%.md}.set"  ) " in *" $memberName "*) true ;; *) false ;; esac ; then
+						&& case " $( LC_ALL=C sed -n '/^participants: /{ s/^participants: //p; q; }' "${checkAskRecord%.md}.set" ) " in *" $memberName "*) true ;; *) false ;; esac ; then
 						checkAskSession=""
 					fi
 					local checkAskOwn=""
@@ -505,7 +505,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				done
 			fi
 			if [ -z "$editNew" ] ; then
-				rm -rf "$waitStateDir" 2>/dev/null || true
+				rm -rf "$waitStateDir" 2>/dev/null || :
 			else
 				mkdir -p "$waitStateDir" && editTmp="$( mktemp "$waitStateDir/state.XXXXXX" )" || {
 					echo "WAIT-RESULT: ERROR"
@@ -629,7 +629,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 		reactSummary="${reactSummary% }"
 
 		if [ "$waitMode" = "close" ] ; then
-			rm -rf "$waitStateDir" 2>/dev/null || true
+			rm -rf "$waitStateDir" 2>/dev/null || :
 			echo "WAIT-RESULT: CLOSED"
 			echo "WAIT-MODE: close"
 			echo "# reactions: $reactSummary"

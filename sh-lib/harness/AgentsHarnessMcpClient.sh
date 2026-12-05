@@ -538,7 +538,7 @@ AgentsHarnessMcpEnumerate(){
 				harnessMcpDeclared="mcp__${harnessMcpName//./_}__${harnessMcpTool//./_}"
 				## A SERVER'S TOOL IS DECLARED AS THE SERVER SENT IT (AgentsHarnessMcpCheck): no description property is added to it. The harness
 				## still accepts and strips a description on every secondary call; what the model is told it may pass is the server's own schema.
-				harnessMcpDeclaration="$( AgentsWireToolDeclaration "$harnessMcpDeclared" "$harnessMcpDesc" "$( cat "$harnessMcpSchemaFile" )" )" || {
+				harnessMcpDeclaration="$( AgentsWireToolDeclaration "$harnessMcpDeclared" "$harnessMcpDesc" "$( < "$harnessMcpSchemaFile" )" )" || {
 					printf '%s\n' "${harnessWarn}🔌 mcp${harnessOff} ${harnessDim}$harnessMcpName: dropped the tool ${harnessOff}${harnessValue}$harnessMcpTool${harnessOff}${harnessDim} -- its declaration could not be rendered${harnessOff}" >&2
 					continue
 				}

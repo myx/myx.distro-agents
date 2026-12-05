@@ -95,7 +95,7 @@ case "$1" in
 	;;
 
 	--member-help)
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberHelp.include"
+		type ExtractOpNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberHelp.include"
 		return $?
 	;;
 

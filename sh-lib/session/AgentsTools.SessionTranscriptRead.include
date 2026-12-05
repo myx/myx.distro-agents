@@ -9,9 +9,9 @@
 ## The last tool line of a session's transcript over all its parts, `<stamp> <tool name>`; nothing where it has none.
 AgentsTranscriptLastTool(){ ## session id
 	local lastParts=() lastPart lastFound="" lastIndex=0
+	type AgentsTranscriptParts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	while IFS= read -r lastPart ; do
 		[ -z "$lastPart" ] || lastParts+=( "$lastPart" )
-	type AgentsTranscriptParts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	done <<< "$( AgentsTranscriptParts "$1" )"
 	[ ${#lastParts[@]} -gt 0 ] || return 0
 	## THE NEWEST PART ANSWERS FOR MOST RUNS, and the walk reaches an earlier part only when it holds no tool line:

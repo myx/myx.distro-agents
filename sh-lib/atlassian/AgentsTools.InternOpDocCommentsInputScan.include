@@ -22,7 +22,7 @@
 	shift
 	local docBy="${1:-}" docPageIds="" docScope="" docPage docCap="" docNotes="" docRows="" docRead="" docReadRc=0
 	local docPages=0 docReadPages=0 docRc=0
-	shift || true
+	shift || :
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--page-id)

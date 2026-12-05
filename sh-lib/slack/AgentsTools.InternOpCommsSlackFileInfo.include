@@ -48,7 +48,7 @@ AgentsToolsCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-bot] | -
 		return 0
 	fi
 	local memberName="$1"
-	shift || true
+	shift || :
 	if [ -z "$memberName" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-file-info: <team-member> missing" >&2
 		set +e ; return 1
@@ -65,7 +65,7 @@ AgentsToolsCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-bot] | -
 		;;
 	esac
 	local fileId="$1"
-	shift || true
+	shift || :
 	if [ -z "$fileId" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-file-info: <file-id> missing" >&2
 		set +e ; return 1
@@ -109,12 +109,12 @@ AgentsToolsCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-bot] | -
 	local diag
 	## Tested, so nothing between the file's creation and its removal can
 	## abort under `set -e` and leave it behind.
-	diag="$( cat "$diagFile" )" || diag=""
+	diag="$( < "$diagFile" )" || diag=""
 	rm -f "$diagFile"
 	[ -z "$diag" ] || printf '%s\n' "$diag" >&2
 	if [ "$callRc" != "0" ] ; then
 		local actingIdentity=""
-		actingIdentity="$( printf '%s\n' "$diag" | LC_ALL=C sed -n '/^ACTING_IDENTITY=/{ s/^ACTING_IDENTITY=//p; q; }'  )"
+		actingIdentity="$( LC_ALL=C sed -n '/^ACTING_IDENTITY=/{ s/^ACTING_IDENTITY=//p; q; }' <<< "$diag" )"
 		local actingIdentityText="the identity this call ran under (named in the op's own diagnostic above)"
 		case "$actingIdentity" in
 			bot|user)
@@ -125,9 +125,9 @@ AgentsToolsCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-bot] | -
 			;;
 		esac
 		local rawResponseState="" failBody="" failError="" failErrorRc=0
-		rawResponseState="$( printf '%s\n' "$diag" | LC_ALL=C sed -n '/^RESPONSE_BODY_STATE=/{ s/^RESPONSE_BODY_STATE=//p; q; }'  )"
+		rawResponseState="$( LC_ALL=C sed -n '/^RESPONSE_BODY_STATE=/{ s/^RESPONSE_BODY_STATE=//p; q; }' <<< "$diag" )"
 		if [ "$rawResponseState" = "in-diagnostic" ] ; then
-			failBody="$( printf '%s\n' "$diag" | LC_ALL=C sed -n '/^RESPONSE_BODY=/{ s/^RESPONSE_BODY=//p; q; }'  )"
+			failBody="$( LC_ALL=C sed -n '/^RESPONSE_BODY=/{ s/^RESPONSE_BODY=//p; q; }' <<< "$diag" )"
 			failError="$( printf '%s\n' "$failBody" | LC_ALL=C awk -v path=error -v optional=1 \
 				-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || failErrorRc=$?
 		fi

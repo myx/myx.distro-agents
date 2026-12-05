@@ -15,6 +15,8 @@ local plainPreset="" plainThinking="" plainTools="none" plainSource="" plainFile
 local plainBatchFrom="" plainBatchTo="" plainForm="" plainWorkers=1 plainSettings=""
 local plainSyntax="[--cli-preset <name>] [--settings-workspace <path>] [--thinking on|off] [--tools none|workspace] (--from-stdin|--from-file <path>) [--batch-from <file> --batch-to <file> [--answer-form <regex>] [--workers <n>]]"
 while [ $# -gt 0 ] ; do
+type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.include" || { set +e ; return 1 ; }
+
 	case "$1:${2:-}" in
 		--cli-preset:?*) plainPreset="$2" ; shift 2 ;;
 		--settings-workspace:/?*) [ -d "$2/.local" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: --settings-workspace: no workspace at $2" >&2 ; set +e ; return 1 ; } ; plainSettings="${2%/}" ; shift 2 ;;
@@ -52,7 +54,6 @@ case "$plainLimit" in
 	''|*[!0123456789]*) ;;
 	*) [ "$plainSize" -le "$plainLimit" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: the dispatch takes about $plainSize tokens, and $plainPreset holds $plainLimit, its window less its output. Nothing was started." >&2 ; set +e ; return 1 ; } ;;
 esac
-type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.include" || { set +e ; return 1 ; }
 [ -x "$MMDAPP/DistroAgentsConsole.sh" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: $MMDAPP/DistroAgentsConsole.sh is not executable, so no model can be started. Nothing was started." >&2 ; set +e ; return 1 ; }
 local plainEffort="" plainToolsOff="yes" plainAnswer=""
 case "$plainThinking" in

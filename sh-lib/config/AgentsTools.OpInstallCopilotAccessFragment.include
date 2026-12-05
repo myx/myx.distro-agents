@@ -39,7 +39,7 @@
 			set +e ; return 1
 		fi
 
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
+		type AgentsToolsClientAccessRootsMembers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
 
 		## Single source of the root set; this op only formats what it yields.
 		local rootsList

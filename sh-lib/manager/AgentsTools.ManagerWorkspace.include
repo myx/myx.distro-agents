@@ -7,14 +7,11 @@
 ## `.local` calls the reader of each. The readers write with LocalToolsManagerWorkspaceFact and LocalToolsManagerWorkspaceItem, and read nothing that is not already read elsewhere:
 ##   agents  the mode of the workspace as the gate's one reader says it (AgentsToolsWorkspaceMode, AgentsTools.TeamDataGate.include), and whether it keeps team data (AgentsToolsTeamDataGateOpen); as items that lead
 ##           on: the mode (to the settings of the team, where it is changed), the team data, and the sessions of this workspace (to Activity)
-type AgentsToolsManagerPlaceMembers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPlaceMembers.include"
 ##   team    the members that belong to this workspace, by the one function that reads them (AgentsToolsManagerPlaceMembers, as the read of a place does); each leads to its folder in Team Members
 ## FOR VIEWING. Nothing here writes, and nothing reaches another host.
 ##
 
 type AgentsToolsWorkspaceMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
-type AgentsToolsConsoleAccount > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-
 ## The agents' mode of this workspace and whether it keeps team data: `team-rig`, `just-agents` or `rig-client`, and `yes` for a team rig, else `no`.
 ## And the person who entered this console, the one place that says it (AgentsToolsConsoleAccount): SUDO_USER where the launcher
 ## re-entered as the owner, else the account itself, so `Workspace (System)` shows both who it runs as and who entered it.
@@ -36,10 +33,10 @@ AgentsToolsManagerWorkspaceAgents(){
 ## The members that belong to this workspace, an item each: the name, its kind, how it is set up there, and its folder.
 AgentsToolsManagerWorkspaceTeam(){
 	local teamRow teamName teamKind teamHome teamSetup teamFolder
+	type AgentsToolsManagerPlaceMembers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPlaceMembers.include"
 	while IFS=$'\t' read -r teamRow teamName teamKind teamHome teamSetup teamFolder ; do
 		[ "$teamRow" = "member" ] || continue
 		LocalToolsManagerWorkspaceItem "$teamName" "$teamKind" "$teamSetup" "$teamFolder" "@team/$teamName"
-	type AgentsToolsManagerPlaceMembers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPlaceMembers.include"
 	done <<< "$( AgentsToolsManagerPlaceMembers "${MMDAPP%/}" "$( [ -d "${MMDAPP%/}" ] && echo present || echo absent )" )"
 	return 0
 }

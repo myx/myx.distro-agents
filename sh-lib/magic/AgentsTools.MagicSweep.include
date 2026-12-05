@@ -50,7 +50,7 @@ AgentsMagicSweepStateTsNotOlder(){
 case "$1" in
 
 	--intern-op-sweep-input-scan)
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpSweepInputScan.include"
+		type AgentsToolsMagicSweepAccountOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpSweepInputScan.include"
 	;;
 
 

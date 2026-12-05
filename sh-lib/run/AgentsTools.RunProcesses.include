@@ -396,7 +396,7 @@ AgentsToolsRunProcessArgs(){
 		case "$argsAt" in
 			''|*[!0123456789]*) ;;
 			*) if [ $(( argsNow - argsAt )) -ge 0 ] && [ $(( argsNow - argsAt )) -lt 10 ] ; then
-				agentsProcessArgs="$( cat "$argsFile" 2> /dev/null )" || agentsProcessArgs=""
+				agentsProcessArgs="$( < "$argsFile" 2> /dev/null )" || agentsProcessArgs=""
 				agentsProcessArgs="${agentsProcessArgs#*$'\n'}"
 				[ -n "$agentsProcessArgs" ] && return 0
 			fi ;;

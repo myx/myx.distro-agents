@@ -19,9 +19,9 @@ type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 		shift
 		MDSC_CMD="$MDSC_CMD --intern-op-permission-single-asks"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		type AgentsToolsDecisionsItemFromRef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 		local singleMember="${1:-}" singleSession="" singleTaskRef=""
-		shift || true
+		shift || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--session-id) singleSession="${2:-}" ; shift 2 ;;
@@ -68,7 +68,7 @@ type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 		## until it is closed, and the one after it is posted as if it were the first.
 		done <<< "$( AgentsToolsPendingStoreKeyFiles "session-id: $singleSession" )"
 		singleFound="$( printf '%s' "$singleFound" | LC_ALL=C sort | LC_ALL=C cut -f2- )"
-		singleHas="$( printf '%s\n' "$singleFound" | LC_ALL=C grep -c . || : )"
+		singleHas="$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$singleFound" || : )"
 		printf 'SINGLE-ASKS: %s %s %s\n' "$( [ "$singleHas" -ge "$agentsPermissionSingleAsks" ] && printf 'stop' || printf 'go' )" "$singleHas" "$agentsPermissionSingleAsks"
 		[ -z "$singleFound" ] || printf '%s\n' "$singleFound" | LC_ALL=C awk 'NF { print "ANSWERED: " $0 ; }'
 		return 0

@@ -43,5 +43,5 @@
 				hdr == 1 && /^date: / { date = substr( $0, 7, 16 ) ; }
 				hdr >= 2 && title == "" && /^# / { title = substr( $0, 3 ) ; }
 				END { emit() ; }' "$listFolder"/"$listType"-*.md 2> /dev/null || :
-		done < <( AgentsToolsInboxFolders "$listMember" "$listProcessed" ) | LC_ALL=C sort -t "$( printf '\t' )" -k5,5r
+		done < <( AgentsToolsInboxFolders "$listMember" "$listProcessed" ) | LC_ALL=C sort -t $'\t' -k5,5r
 		return 0

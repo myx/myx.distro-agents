@@ -10,10 +10,12 @@
 ## The record of an item on stdin, as one word: the checksum and size of its `condition:` header and of everything after its front matter.
 ## Every other header is a stamp of the board, so an approval and a start leave the word as it was.
 AgentsToolsApprovalRecordMeasure(){
-	LC_ALL=C awk '
+	local measure=""
+	measure="$( LC_ALL=C awk '
 		NR == 1 && $0 == "---" { inFront = 1 ; next ; }
 		inFront && $0 == "---" { inFront = 0 ; next ; }
 		inFront { if ( index( $0, "condition: " ) == 1 ) print ; next ; }
 		{ print ; }
-	' | LC_ALL=C cksum | LC_ALL=C tr ' ' '-'
+	' | LC_ALL=C cksum )"
+	printf '%s' "${measure// /-}"
 }

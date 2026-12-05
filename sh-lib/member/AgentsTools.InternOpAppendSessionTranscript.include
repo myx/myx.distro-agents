@@ -6,7 +6,7 @@
 		local memberName="$2"
 		shift 2 || :
 		local namedSessionId="${1:-}"
-		shift || true
+		shift || :
 		[ "$namedSessionId" != "-" ] || namedSessionId=""
 		[ -z "$namedSessionId" ] || AgentsToolsAssertBareName "$namedSessionId" "<session-id>" intern-op-append-session-transcript || { set +e ; return 1 ; }
 		if [ -z "$memberName" ] ; then
@@ -93,14 +93,14 @@
 				echo "⛔ ERROR: $MDSC_CMD --append-transcript: message file not found: $messageFile" >&2
 				set +e ; return 1
 			fi
-			messageText="$(cat -- "$messageFile")"
+			messageText="$(< "$messageFile")"
 		fi
 		if [ "$sessionMode" = "true" ] ; then
 			if ! printf '%s' "$timestampUtc" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z$' ; then
 				echo "⛔ ERROR: $MDSC_CMD --append-transcript: --timestamp must be ISO UTC date-time (suffix Z): $timestampUtc" >&2
 				set +e ; return 1
 			fi
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
+			type AgentsTranscriptBase > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 			local sessionOut="" sessionRc=0 targetSessionId=""
 			targetSessionId="${namedSessionId:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 			if [ "$allowCreate" = "true" ] && [ -n "$targetSessionId" ] && ! AgentsTranscriptBase "$targetSessionId" > /dev/null 2>&1 ; then
@@ -169,15 +169,15 @@
 		entryText="$( printf '%s (%s):\n\n' "$speakerName" "$timestampUtc" ; printf '%s' "$messageText" | LC_ALL=C awk '{ print "> " $0 ; } END { if (NR == 0) print "> " ; }' )"
 
 		local addedBytes addedLines
-		addedBytes="$( printf '%s\n\n' "$entryText" | wc -c | tr -d '[:space:]' )"
-		addedLines="$( printf '%s\n\n' "$entryText" | wc -l | tr -d '[:space:]' )"
+		addedBytes=$(( $( printf '%s\n\n' "$entryText" | wc -c ) ))
+		addedLines="$( printf '%s\n\n' "$entryText" | awk 'END { print NR + 0 }' )"
 		printf '%s\n\n' "$entryText" >> "$target" || {
 			echo "⛔ ERROR: $MDSC_CMD --append-transcript: failed to append to transcript: $target" >&2
 			set +e ; return 1
 		}
 
 		echo "# $MDSC_CMD --append-transcript: appended ${target#"$MDAT_DATA_ROOT/audit"/} (+${addedLines} lines, +${addedBytes} bytes)" >&2
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+		type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 		AgentsToolsTeamDataCommitPaths "append-transcript, $transcriptName" "$target"
 		echo "$target"
 		return 0

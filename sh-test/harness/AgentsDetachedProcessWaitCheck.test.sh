@@ -274,7 +274,10 @@ rigChild8=""
 read -r rigChild8 < "$rigTmp/work/RIG-CHILD-PID" 2> /dev/null || rigChild8=""
 rigCall Bash "{\"handle\":\"$rigHandle8\",\"stop\":true}" "$rigSession8" stop8
 rigAlive8="gone"
-sleep 1
+rigGoneAt=0
+while [ "$rigGoneAt" -lt 20 ] && [ -n "$rigChild8" ] && kill -0 "$rigChild8" 2> /dev/null ; do
+	rigGoneAt=$(( rigGoneAt + 1 )) ; sleep 1
+done
 [ -z "$rigChild8" ] || ! kill -0 "$rigChild8" 2> /dev/null || rigAlive8="still running"
 rigAssert "the stop ends the command's own children with it, not the wrapper shell alone: the child that ignored TERM is gone" \
 	"$( rigSaid 'PROCESS-RESULT: CLOSED' stop8 ):$( printf '%s' "$rigChild8" | LC_ALL=C grep -c -E '^[0-9]+$' ):$rigAlive8" "1:1:gone"
@@ -303,7 +306,7 @@ rigAssert "nor does a wait on it: the closed source returns nothing more, on the
 rigAssert "the command itself wrote nothing after the stop, even to its own file: nothing was left running to write it" \
 	"$( LC_ALL=C grep -c -F -- 'RIG-AFTER-CLOSE' "$rigProcessDir8/$rigHandle8.out" 2> /dev/null || : )" "0"
 ## The rows above have read the stop path: a child the stop missed is ended here, so it outlives no run.
-kill -9 "$rigChild8" 2> /dev/null || :
+[ "$rigAlive8" = "still running" ] && kill -9 "$rigChild8" 2> /dev/null || :
 
 ## ---- 8. a stop signals the pid only while it is still the process that began under the handle ----
 echo "-- 8. a pid that is no longer the process of its handle is not signalled --"
@@ -324,14 +327,20 @@ rigStart "$rigSession9" 'sleep 600' start9b
 rigHandle9b="$( rigHandle start9b )"
 rigWrapper9b="$( cat "$rigProcessDir9/$rigHandle9b.pid" 2> /dev/null )"
 rigCall Bash "{\"handle\":\"$rigHandle9b\",\"stop\":true}" "$rigSession9" stop9b
-sleep 1
+rigGoneAt=0
+while [ "$rigGoneAt" -lt 20 ] && kill -0 "$rigWrapper9b" 2> /dev/null ; do
+	rigGoneAt=$(( rigGoneAt + 1 )) ; sleep 1
+done
 rigAssert "a pid that is still the process of its handle is signalled: the stop ends it, and says nothing of not signalling" \
 	"$( kill -0 "$rigWrapper9b" 2> /dev/null && printf running || printf gone ):$( rigSaidRe '^Nothing was signalled' stop9b )" "gone:0"
 ## The first process is ended through its handle, with the start put back, so none is left behind.
 cp "$rigTmp/began.9" "$rigProcessDir9/$rigHandle9.began"
 rm -f "$rigProcessDir9/$rigHandle9.closed"
 rigCall Bash "{\"handle\":\"$rigHandle9\",\"stop\":true}" "$rigSession9" stop9c
-sleep 1
+rigGoneAt=0
+while [ "$rigGoneAt" -lt 20 ] && kill -0 "$rigWrapper9" 2> /dev/null ; do
+	rigGoneAt=$(( rigGoneAt + 1 )) ; sleep 1
+done
 rigAssert "put back, the same stop ends it" "$( kill -0 "$rigWrapper9" 2> /dev/null && printf running || printf gone )" "gone"
 
 ## ---- 9. the call returns while the process it started still runs ----

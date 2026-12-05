@@ -27,9 +27,9 @@ AgentsToolsKnowledgeIndexModel(){ ## -- <model-dir>\n<model-stamp>; rc 1 when th
 	local indexHome="${LANCEDB_HOME:-$MMDAPP/.local/lancedb}" indexEnv indexName indexRevision indexDim
 	indexEnv="$indexHome/lancedb.env"
 	[ -f "$indexEnv" ] || return 1
-	indexName="$( LC_ALL=C sed -n 's/^LANCEDB_MODEL_NAME=//p' "$indexEnv" | LC_ALL=C head -1 )"
-	indexRevision="$( LC_ALL=C sed -n 's/^LANCEDB_MODEL_REVISION=//p' "$indexEnv" | LC_ALL=C head -1 )"
-	indexDim="$( LC_ALL=C sed -n 's/^LANCEDB_MODEL_DIM=//p' "$indexEnv" | LC_ALL=C head -1 )"
+	indexName="$( LC_ALL=C sed -n '/^LANCEDB_MODEL_NAME=/{ s/^LANCEDB_MODEL_NAME=//p; q; }' "$indexEnv" )"
+	indexRevision="$( LC_ALL=C sed -n '/^LANCEDB_MODEL_REVISION=/{ s/^LANCEDB_MODEL_REVISION=//p; q; }' "$indexEnv" )"
+	indexDim="$( LC_ALL=C sed -n '/^LANCEDB_MODEL_DIM=/{ s/^LANCEDB_MODEL_DIM=//p; q; }' "$indexEnv" )"
 	[ -n "$indexName" ] && [ -n "$indexRevision" ] && [ -n "$indexDim" ] || return 1
 	[ -d "$indexHome/model/$indexName" ] || return 1
 	printf '%s\n%s\n' "$indexHome/model/$indexName" "$indexName@$indexRevision@$indexDim"
@@ -102,7 +102,7 @@ AgentsToolsKnowledgeStoreSpread(){ ## the arguments after the operation word
 			exit 1
 		fi
 		rm -f "$spreadBackup"
-		echo "$MDSC_CMD: --knowledge-store-spread: moved $( LC_ALL=C wc -l < "$spreadManifest" | LC_ALL=C tr -d ' ' ) section(s) of $spreadRef to $spreadStore" >&2
+		echo "$MDSC_CMD: --knowledge-store-spread: moved $( LC_ALL=C awk 'END { print NR + 0 }' "$spreadManifest" ) section(s) of $spreadRef to $spreadStore" >&2
 		printf '%s\n' "$spreadRef"
 	)
 	return $?

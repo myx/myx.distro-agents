@@ -26,7 +26,7 @@
 						printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confPCContext: --body-storage-from-file: file not found: ${1:-}" >&2
 						set +e ; return 1
 					fi
-					confPCBodyStorage="$( cat "$1" )" ; confPCBodyGiven="true" ; shift
+					confPCBodyStorage="$( < "$1" )" ; confPCBodyGiven="true" ; shift
 				;;
 				--context) shift ; [ -n "${1:-}" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confPCContext: --context value missing" >&2 ; set +e ; return 1 ; } ; confPCContext="$1" ; shift ;;
 				*)

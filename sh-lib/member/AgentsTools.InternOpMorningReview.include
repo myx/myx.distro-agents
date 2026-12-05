@@ -57,7 +57,7 @@ case "$1" in
 	--intern-op-morning-review-input-scan)
 		shift
 		local mrMember="${1:-}" mrContext="--intern-op-morning-review-input-scan"
-		shift || true
+		shift || :
 		if [ "${1:-}" = "--context" ] && [ -n "${2:-}" ] ; then mrContext="$2" ; shift 2 ; fi
 		if [ -z "$mrMember" ] || [ $# -gt 0 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $mrContext: syntax is <team-member>, no other arguments -- an input-scan reads all baseline-relevant items itself. SEE Skill magic-librarian/magic-librarian.morning-review.routine.md" >&2
@@ -100,7 +100,7 @@ case "$1" in
 		local mrState mrFile mrN mrCounts="" mrShapeFiles=()
 		for mrState in $agentsBoardStates ; do
 			mrN=0
-			type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; local mrFileItems ; AgentsToolsBoardItemsInto mrFileItems "" "$mrState"
+			local mrFileItems ; AgentsToolsBoardItemsInto mrFileItems "" "$mrState"
 			for mrFile in ${mrFileItems[@]+"${mrFileItems[@]}"} ; do
 				[ -f "$mrFile" ] || continue
 				mrN=$(( mrN + 1 ))
@@ -112,7 +112,7 @@ case "$1" in
 		## Sessions the spawned-sessions registry knows and holds none live (as advance reads them).
 		local mrEndedFile="" mrRegistryText=""
 		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mrEndedFile="$( mktemp "$MMDAPP/.local/temp/mdat-morning-review-ended.XXXXXX" )" || mrEndedFile=""
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
+		type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 		if [ -n "$mrEndedFile" ] ; then
 			type AgentsToolsRegistryRenderSpawnedSessionsKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 			mrRegistryText="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2>/dev/null )" || mrRegistryText=""

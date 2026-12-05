@@ -4,8 +4,6 @@
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
 
-
-
 case "$1" in
 	--run-from-.local)
 		export MDLT_ORIGIN="$MMDAPP/.local"

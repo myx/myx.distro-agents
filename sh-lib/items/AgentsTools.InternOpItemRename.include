@@ -21,9 +21,9 @@ case "$1" in
 			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 		done
 		local sourceArg="$1"
-		shift || true
+		shift || :
 		local newName="$1"
-		shift || true
+		shift || :
 		if [ -z "$sourceArg" ] || [ -z "$newName" ] ; then
 			echo "$MDSC_CMD: item-rename: ⛔ ERROR: syntax is <absolute-source-path> <new-bare-name> [--context <caller-op>]" >&2
 			set +e ; return 1

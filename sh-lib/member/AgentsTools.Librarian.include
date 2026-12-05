@@ -117,7 +117,7 @@ case "$1" in
 			local callingMember="$2"
 			shift 2 || :
 			local itemName="$1"
-			shift || true
+			shift || :
 			if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --librarian-inbox-item-trash: syntax is <team-member> <item-filename> --from-inbox:<member> [--exclude-incoming]" >&2
 				set +e ; return 1
@@ -155,7 +155,7 @@ case "$1" in
 			local callingMember="$2"
 			shift 2 || :
 			local itemName="$1"
-			shift || true
+			shift || :
 			if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --librarian-inbox-to-processed: syntax is <team-member> <item-filename> [--include-processed] [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 				set +e ; return 1

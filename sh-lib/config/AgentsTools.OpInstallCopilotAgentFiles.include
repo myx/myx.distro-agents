@@ -19,7 +19,7 @@
 			esac
 		done
 
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
+		type AgentsToolsClientAccessRootsMembers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
 
 		local agentsDir="$HOME/.copilot/agents"
 		mkdir -p "$agentsDir" || {

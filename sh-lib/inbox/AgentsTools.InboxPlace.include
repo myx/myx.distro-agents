@@ -20,8 +20,6 @@
 ##
 
 
-
-
 ## The folders a read of that inbox looks in, one a line, in their order: incoming/, and
 ## processed/ after it where `yes` includes the processed.
 AgentsToolsInboxFolders(){ ## member, include processed (yes|no)

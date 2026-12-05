@@ -96,7 +96,7 @@
 		## No allow grant is added any more -- the PreToolUse hooks decide every call --
 		## so this merge only drops the Read entries earlier runs added, each on an exact
 		## match (AgentsToolsClientToolPolicyRetiredAllowEntries).
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
+		type AgentsToolsClientToolPolicyRetiredAllowEntries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
 		local allowRetiredEntries
 		allowRetiredEntries="$( AgentsToolsClientToolPolicyRetiredAllowEntries "$workspace" )" || {
 			echo "⛔ ERROR: $MDSC_CMD --install-workspace-integrations: the allow entries earlier installs wrote could not be named, so $settingsFile is left untouched" >&2

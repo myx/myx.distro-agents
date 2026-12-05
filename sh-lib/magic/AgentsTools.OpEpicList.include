@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpEpicList.include -- the operation `--epic-list`, sourced by AgentsTools.MagicEpic.include with the operation's arguments.
+		shift
+		local listDir="${1:-}" listFile listCount listFound=no
+		AgentsToolsMagicEpicCaller "--epic-list" read || { set +e ; return 1 ; }
+		## No folder: the epics are the vault's own items.
+		if [ $# -eq 0 ] ; then
+			[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --epic-list: MDAT_DATA_ROOT is not set" >&2 ; set +e ; return 1 ; }
+			type AgentsToolsVaultFilesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include"
+			local listFiles=()
+			AgentsToolsVaultFilesInto listFiles epic-blueprint-
+			for listFile in ${listFiles[@]+"${listFiles[@]}"} ; do
+				## An epic is read by its bare name from the vault folder, so an item in a folder of it is no epic to list.
+				[ "${listFile%/*}" = "$MDAT_DATA_ROOT/vault" ] || continue
+				case "${listFile##*/}" in epic-blueprint-*.md) ;; *) continue ;; esac
+				listFound=yes
+				## An item under an invalid name is listed as refused, never as an epic to use.
+				if ! AgentsToolsMagicEpicVaultPath "${listFile##*/}" > /dev/null 2>&1 ; then
+					printf '%s REFUSED: no valid epic-blueprint name, so no read and no write reaches it\n' "${listFile##*/}"
+					continue
+				fi
+				listCount="$( LC_ALL=C awk 'index( $0, "## " ) == 1 { n++ ; } END { print n + 0 ; }' "$listFile" )"
+				printf '%s %s sections\n' "${listFile##*/}" "$listCount"
+			done
+			[ "$listFound" = yes ] || printf 'EPIC-LIST: no epic item in %s/vault\n' "$MDAT_DATA_ROOT"
+			return 0
+		fi
+		if [ $# -ne 1 ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --epic-list: syntax is [<folder>]" >&2
+			set +e ; return 1
+		fi
+		AgentsToolsMagicEpicReadPlace "--epic-list" "$listDir" || { set +e ; return 1 ; }
+		if [ ! -d "$listDir" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --epic-list: no such folder: $listDir" >&2
+			set +e ; return 1
+		fi
+		for listFile in "$listDir"/*.epic.md ; do
+			[ -f "$listFile" ] || continue
+			listFound=yes
+			listCount="$( LC_ALL=C awk 'index( $0, "## " ) == 1 { n++ ; } END { print n + 0 ; }' "$listFile" )"
+			printf '%s %s sections\n' "${listFile##*/}" "$listCount"
+		done
+		[ "$listFound" = yes ] || printf 'EPIC-LIST: no epic file in %s\n' "$listDir"

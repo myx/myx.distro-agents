@@ -104,7 +104,7 @@ AgentsToolsCommsSlackMentionRowBackfill(){ ## member, user id
 	local backfillRow
 	backfillRow="$1=$2=$( AgentsToolsCommsSlackMentionAccountColumns "$1" "$2" "$( [ "$1" != "human-owner" ] || printf magic-coordinator )" )"
 	LC_ALL=C awk -F= -v who="$1" -v row="$backfillRow" '$1 == who { print row ; next ; } { print ; }' "$backfillFile" > "$backfillFile.new" 2>/dev/null \
-		&& chmod 600 "$backfillFile.new" 2>/dev/null && mv -f "$backfillFile.new" "$backfillFile" 2>/dev/null || rm -f "$backfillFile.new" 2>/dev/null || true
+		&& chmod 600 "$backfillFile.new" 2>/dev/null && mv -f "$backfillFile.new" "$backfillFile" 2>/dev/null || rm -f "$backfillFile.new" 2>/dev/null || :
 }
 ## One member's Slack user id, for a real mention element; nothing at all when
 ## that member has no Slack account of its own, which is the caller's cue to
@@ -124,9 +124,9 @@ AgentsToolsCommsSlackMentionUserId(){
 	lockHeartbeatNote="$( AgentsToolsInboxNotePath magic-coordinator note-20260809T155000Z-heartbeat-state-and-lock.md )"
 	lockGen="$( LC_ALL=C cat "$lockAdvanceNote" "$lockHeartbeatNote" 2>/dev/null | cksum )"
 	if [ "$lockGen" != "$( head -n 1 "$cacheFile" 2>/dev/null )" ] ; then
-		printf '%s\n' "$lockGen" > "$cacheFile" 2>/dev/null || true
+		printf '%s\n' "$lockGen" > "$cacheFile" 2>/dev/null || :
 		## A cache, not a config scope, so it does not take the scope mode; a plain redirect would leave it at the umask.
-		chmod 600 "$cacheFile" 2>/dev/null || true
+		chmod 600 "$cacheFile" 2>/dev/null || :
 	fi
 	local cachedId
 	cachedId="$( LC_ALL=C awk -F= -v who="$1" '$1 == who { cachedId = $2 ; } END { print cachedId ; }' "$cacheFile" 2>/dev/null )" || cachedId=""
@@ -156,9 +156,9 @@ AgentsToolsCommsSlackMentionUserId(){
 		esac
 	fi
 	if [ -n "$memberId" ] ; then
-		printf '%s=%s=%s\n' "$1" "$memberId" "$( AgentsToolsCommsSlackMentionAccountColumns "$1" "$memberId" "$( [ "$1" != "human-owner" ] || printf magic-coordinator )" )" >> "$cacheFile" 2>/dev/null || true
+		printf '%s=%s=%s\n' "$1" "$memberId" "$( AgentsToolsCommsSlackMentionAccountColumns "$1" "$memberId" "$( [ "$1" != "human-owner" ] || printf magic-coordinator )" )" >> "$cacheFile" 2>/dev/null || :
 	else
-		printf '%s=-\n' "$1" >> "$cacheFile" 2>/dev/null || true
+		printf '%s=-\n' "$1" >> "$cacheFile" 2>/dev/null || :
 	fi
 	echo "# $MDSC_CMD: Slack mention id for '$1': ${memberId:-<none -- renders as plain text>} (resolved and cached for lock generation $lockGen)" >&2
 	[ -z "$memberId" ] || printf '%s\n' "$memberId"

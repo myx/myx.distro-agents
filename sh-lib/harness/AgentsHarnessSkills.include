@@ -231,9 +231,9 @@ AgentsHarnessPrefetchBuild(){
 		}
 		case "$pfHow" in cache) pfHits=$(( pfHits + 1 )) ;; *) pfBuilt=$(( pfBuilt + 1 )) ;; esac
 		pfCount=$(( pfCount + 1 ))
-		[ "$pfCount" -gt 1 ] || pfArmed="$( cat "$pfBody" )"
+		[ "$pfCount" -gt 1 ] || pfArmed="$( < "$pfBody" )"
 		pfReads="$pfReads$( LC_ALL=C cksum < "$pfPath" )"$'\t'"$pfName"$'\t'"$pfFile"$'\t'"$pfSections"$'\n'
-		printf -v pfRead '{name: %s, file: %s%s}, read for you before your task:\n\n%s' "$pfName" "$pfFile" "${pfSections:+, section: $pfSections}" "$( cat "$pfBody" )"
+		printf -v pfRead '{name: %s, file: %s%s}, read for you before your task:\n\n%s' "$pfName" "$pfFile" "${pfSections:+, section: $pfSections}" "$( < "$pfBody" )"
 		## The member layer is the armed file, and it comes first; what the task names is the session layer, and it comes after the
 		## routine's text below. The provider caches only the exact prefix, so the two must not be interleaved (F10.7).
 		if [ "$pfCount" -eq 1 ] ; then
@@ -274,7 +274,7 @@ AgentsHarnessPrefetchBuild(){
 				## The routine is the session layer's first item for every policy that carries it: the owner's order puts it
 				## there, before this run's dispatch and task. Two sessions of one member that run the same routine still share
 				## it, because both put it in the same place before their dispatch.
-				printf -v pfRoutineText '%s\n\n%s\n\n%s' "## This session -- the routine" "DistroAgentsSession.fn.sh --get-routine-text $pfRoutine, read for you before your task:" "$( cat "$pfRoutineBody" )"
+				printf -v pfRoutineText '%s\n\n%s\n\n%s' "## This session -- the routine" "DistroAgentsSession.fn.sh --get-routine-text $pfRoutine, read for you before your task:" "$( < "$pfRoutineBody" )"
 				pfWhat="$pfWhat, the text of your routine mixed with the routine of its kind"
 				## What a read of the routine is compared with: the checksum of the mixed text as read, and of the two files it is mixed of.
 				harnessPrefetchRoutineSum="$( LC_ALL=C cksum < "$pfRoutineBody" )" || harnessPrefetchRoutineSum=""

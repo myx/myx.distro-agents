@@ -584,7 +584,7 @@ AgentsToolsRoutineStateWrite(){ ## the inbox member, the note, the operation (fo
 		return 1
 	fi
 	## A state write while the routine runs refreshes the lock, as the spawner's own take set it.
-	writeWord="$( printf '%s\n' "$lockFields" | LC_ALL=C sed -n '/^state: \(.*\)-running$/{ s/^state: \(.*\)-running$/\1/p; q; }'  )"
+	writeWord="$( LC_ALL=C sed -n '/^state: \(.*\)-running$/{ s/^state: \(.*\)-running$/\1/p; q; }' <<< "$lockFields" )"
 	if [ -n "$writeWord" ] ; then
 		local refreshDate
 		refreshDate="$( AgentsToolsRecheckDate "$( ( printf '%s\n' 120 ) )" )"
@@ -747,11 +747,11 @@ AgentsToolsRoutineSessionStateUpdate(){ ## the operation's arguments
 			END { if ( bad ) { exit 1 ; } ; }
 		' "$updPath" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} $updOp: $updNote has no frontmatter block to edit" >&2 ; return 1 ; }
 	elif [ "$updMode" = "patch" ] ; then
-		updContent="$( printf '%s%s' "$( cat )" "$( cat "$updPath" )" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" "$updOp" )" || return 1
+		updContent="$( printf '%s%s' "$( cat )" "$( < "$updPath" )" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" "$updOp" )" || return 1
 	elif [ "$updMode" = "file" ] ; then
-		updContent="$( cat "$updFile" )"
+		updContent="$( < "$updFile" )"
 	elif [ "$updMode" = "append" ] ; then
-		updContent="$( printf '%s\n%s\n' "$( cat "$updPath" )" "$updAppend" )"
+		updContent="$( printf '%s\n%s\n' "$( < "$updPath" )" "$updAppend" )"
 	else
 		updContent="$( cat )"
 	fi

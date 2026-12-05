@@ -469,7 +469,7 @@ if [ -n "$harnessAgent" ] ; then
 		exit 1
 	fi
 	## A served tool call ends before the model text is put together, so it reads none of it, as the team text below is read.
-	[ -n "$harnessToolOnly" ] || harnessAgentBasicText="$( cat "$harnessAgentBasicFile" )"
+	[ -n "$harnessToolOnly" ] || harnessAgentBasicText="$( < "$harnessAgentBasicFile" )"
 	## Resolved so the sentence handed to the model names the real file.
 	harnessAgentRealDir="$( cd "$harnessAgentDir" 2>/dev/null && pwd -P )" || harnessAgentRealDir="$harnessAgentDir"
 fi
@@ -481,7 +481,7 @@ fi
 ## Not read for magic-team itself, nor for a run that names no agent.
 harnessSystemShared=""
 if [ -z "$harnessToolOnly" ] && [ -n "$harnessAgent" ] && [ "$harnessAgent" != "magic-team" ] && [ -r "$harnessServedSkillset/magic-team/magic-team.basic.md" ] ; then
-	harnessSystemShared="$( cat "$harnessServedSkillset/magic-team/magic-team.basic.md" )"
+	harnessSystemShared="$( < "$harnessServedSkillset/magic-team/magic-team.basic.md" )"
 fi
 
 ## Remaining argv joined into one prompt; stdin when no argv prompt was given.
@@ -499,7 +499,7 @@ if [ -z "$harnessToolOnly" ] ; then
 	fi
 	## A start in place on new code (AgentsHarnessCodeRestart) names the file that holds the arrival that caused it: the arrival is the input of this first cycle and no part of the start task.
 	if [ -n "${MDAT_HARNESS_RESTART_ARRIVAL_FILE:-}" ] ; then
-		[ ! -f "$MDAT_HARNESS_RESTART_ARRIVAL_FILE" ] || { harnessRestartArrival="$( cat "$MDAT_HARNESS_RESTART_ARRIVAL_FILE" )" ; rm -f "$MDAT_HARNESS_RESTART_ARRIVAL_FILE" ; }
+		[ ! -f "$MDAT_HARNESS_RESTART_ARRIVAL_FILE" ] || { harnessRestartArrival="$( < "$MDAT_HARNESS_RESTART_ARRIVAL_FILE" )" ; rm -f "$MDAT_HARNESS_RESTART_ARRIVAL_FILE" ; }
 		unset MDAT_HARNESS_RESTART_ARRIVAL_FILE
 	fi
 	[ -z "$harnessRestartArrival" ] || printf -v harnessPrompt '%s\n\n%s' "$harnessPrompt" "$harnessRestartArrival"
@@ -1721,7 +1721,7 @@ if [ -n "$harnessAgent" ] ; then
 	## basic and before the tools. It is the team's own text, never a member's, so it does not end the shared prefix; and
 	## because it is here, a work-duty's dispatch carries no second copy of it.
 	if [ -r "$harnessServedSkillset/magic-team/magic-team.armed.md" ] ; then
-		printf -v harnessSystemTeamFirst '%s\n\n%s' "$harnessSystemTeamFirst" "$( cat "$harnessServedSkillset/magic-team/magic-team.armed.md" )"
+		printf -v harnessSystemTeamFirst '%s\n\n%s' "$harnessSystemTeamFirst" "$( < "$harnessServedSkillset/magic-team/magic-team.armed.md" )"
 	fi
 	harnessSystemTeamRest="$harnessSystemCommon"
 	harnessSystemTeam="$harnessSystemTeamFirst"$'\n\n'"$harnessSystemTeamRest"
@@ -1740,7 +1740,7 @@ if [ -n "$harnessAgent" ] ; then
 	## stays shared by every session.
 	if [ -r "$harnessServedSkillset/magic-team/magic-team.armed-extended.md" ] && AgentsHarnessWorkDuty ; then
 		printf -v harnessMemberText '%s\n\n%s\n\n%s' "## Team+ -- more of the team's own text, the same for every work-duty session of this team" \
-			"$( cat "$harnessServedSkillset/magic-team/magic-team.armed-extended.md" )" "$harnessMemberText"
+			"$( < "$harnessServedSkillset/magic-team/magic-team.armed-extended.md" )" "$harnessMemberText"
 	fi
 else
 	harnessSystemText="You are an autonomous coding agent running through a bespoke $harnessProviderName harness$harnessSystemTail"
@@ -2166,13 +2166,13 @@ while : ; do
 			esac
 			## A status of its own settles it: only a refusal with no status is read by its words (S6.18).
 			if [ "$harnessRetryable" = 0 ] && [ -z "$harnessStatus" ] ; then
-				case "$( cat "$harnessScratch/stream.rawother" )" in
+				case "$( < "$harnessScratch/stream.rawother" )" in
 					*rate_limit*|*overloaded*|*server_error*|*api_error*|*timeout*|*unavailable*) harnessRetryable=1 ;;
 				esac
 			fi
 			harnessAuthRefusal=0
 			if [ -n "$harnessTokenExchange" ] ; then
-				case "$( cat "$harnessScratch/stream.rawother" )" in
+				case "$( < "$harnessScratch/stream.rawother" )" in
 					*401*|*nauthorized*|*nvalid_token*|*xpired*) harnessAuthRefusal=1 ;;
 				esac
 			fi
@@ -2216,7 +2216,7 @@ while : ; do
 				harnessStreamAttempt=$(( harnessStreamAttempt - 1 ))
 				continue
 			fi
-			echo "${harnessWarn}🔁 RETRY:${harnessOff} stream attempt $harnessStreamAttempt/$harnessStreamMaxAttempts disconnected mid-stream (curl rc=$harnessCurlRc$( [ ! -s "$harnessScratch/stream.curlerr" ] || printf ': %s' "$( cat "$harnessScratch/stream.curlerr" )" )) -- discarding partial output and retrying the whole round" >&2
+			echo "${harnessWarn}🔁 RETRY:${harnessOff} stream attempt $harnessStreamAttempt/$harnessStreamMaxAttempts disconnected mid-stream (curl rc=$harnessCurlRc$( [ ! -s "$harnessScratch/stream.curlerr" ] || printf ': %s' "$( < "$harnessScratch/stream.curlerr" )" )) -- discarding partial output and retrying the whole round" >&2
 		fi
 		## Backoff before the next attempt: the base, doubled each time, capped at 30 seconds.
 		if [ "$harnessRetryDelay" -gt 0 ] ; then
@@ -2280,7 +2280,7 @@ while : ; do
 
 	harnessResponseSynthesized=0
 	if [ -s "$harnessScratch/stream.rawother" ] ; then
-		harnessResponse="$( cat "$harnessScratch/stream.rawother" )"
+		harnessResponse="$( < "$harnessScratch/stream.rawother" )"
 	else
 		## The adapter synthesizes the exact document shape the downstream code expects.
 		AgentsWireSynthesizeResponse

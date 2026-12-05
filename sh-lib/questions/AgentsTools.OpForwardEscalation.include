@@ -17,7 +17,7 @@
 		forwardTo="$( AgentsToolsEscalationField "$forwardFile" address-to )"
 		case "$forwardTo" in
 			*.routine)
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+				type AgentsToolsRoutineIsExecutor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 				! AgentsToolsRoutineIsExecutor "$forwardTo" "$forwardBy" || forwardTo="$forwardBy"
 			;;
 		esac

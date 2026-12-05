@@ -17,7 +17,7 @@
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 		type AgentsToolsPendingReplyFieldInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include" || { set +e ; return 1 ; }
 		local readMember="${1:-}" readId="" readAll="" readAnyOwner="" readCount="" readFile readRegistry readAskers=""
-		shift || true
+		shift || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--all) readAll=1 ; shift ;;

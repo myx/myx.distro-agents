@@ -5,7 +5,7 @@
 		local memberName="$2"
 		shift 2 || :
 		local itemName="$1"
-		shift || true
+		shift || :
 		if [ -z "$memberName" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --get-inbox-item: syntax is [--team-member <member>] <item-filename> [--include-processed] [--start-line <N> --end-line <N>]" >&2
 			set +e ; return 1

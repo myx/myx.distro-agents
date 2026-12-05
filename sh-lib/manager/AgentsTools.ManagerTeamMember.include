@@ -14,7 +14,6 @@
 ## --manager-config-digest prints of its scope. A member set up only in another
 ## workspace on this machine is a member here too: the machine's own directory of members
 ## names it (AgentsToolsTeamMemberDirectoryText), and where it is set up is the answer every
-type AgentsToolsMemberInvitedWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 ## reader of an invited member's own facts is given (AgentsToolsMemberInvitedWorkspace). The
 ## dispatcher brings no member for an operation of this family, and nothing here is run as
 ## one: a member's facts are read, where it is set up. A member's own files are read only
@@ -29,13 +28,10 @@ type AgentsToolsMemberInvitedWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/m
 ## workspace's scope is printed by its name alone.
 ##
 
-type AgentsToolsTeamMemberIsTeam > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-
 ## The rows of this workspace's team-members registry, rebuilt now, in ownRows of the caller,
 ## as the file holds them: `member workspace link-kind skillset-path`. rc 1, with one line,
 ## where the registry cannot be rebuilt: a stale file is never read as though it were fresh.
 AgentsToolsManagerTeamMemberOwn(){ ## the operation as it was called
-	type AgentsToolsRegistryTeamMembersRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistryTeamMembers.include"
 	type AgentsToolsRegistryTeamMembersRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistryTeamMembers.include"
 	local ownFile
 	ownRows=""
@@ -44,7 +40,7 @@ AgentsToolsManagerTeamMemberOwn(){ ## the operation as it was called
 		echo "⛔ ERROR: $MDSC_CMD $1: the registry team-members could not be rebuilt in ${ownFile%/*} -- nothing is shown" >&2
 		return 1
 	fi
-	ownRows="$( cat "$ownFile" 2> /dev/null )" || ownRows=""
+	ownRows="$( < "$ownFile" 2> /dev/null )" || ownRows=""
 	return 0
 }
 
@@ -287,7 +283,7 @@ AgentsToolsManagerTeamMemberReadRows(){ ## the operation as it was called, membe
 	## Its row of the team-members registry of the workspace it is set up in: this one's,
 	## rebuilt now, or that one's as it lies.
 	readText="$ownRows"
-	[ "$placedSetUp" = "here" ] || readText="$( cat "$placedWorkspace/.local/agents/team-members.registry" 2> /dev/null )" || readText=""
+	[ "$placedSetUp" = "here" ] || readText="$( < "$placedWorkspace/.local/agents/team-members.registry" 2> /dev/null )" || readText=""
 	while read -r readName readWorkspace readKind readPath readRest ; do
 		[ "$readName" = "$readMember" ] || continue
 		readLinkKind="${readKind:--}" ; readLinkPath="${readPath:--}"
@@ -426,8 +422,8 @@ AgentsToolsManagerTeamMemberFiles(){ ## the operation as it was called, member -
 				return 1
 			;;
 		esac
-		filesBytes="$( wc -c < "$filesDir/$filesWant" | tr -d '[:space:]' )"
-		filesPlain="$( LC_ALL=C tr -d '\000' < "$filesDir/$filesWant" | wc -c | tr -d '[:space:]' )"
+		filesBytes=$(( $( wc -c < "$filesDir/$filesWant" ) ))
+		filesPlain=$(( $( LC_ALL=C tr -d '\000' < "$filesDir/$filesWant" | wc -c ) ))
 		if [ "$filesBytes" != "$filesPlain" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $filesOp: '$filesWant' of $filesMember is no text: it is not shown" >&2
 			return 1
@@ -437,8 +433,8 @@ AgentsToolsManagerTeamMemberFiles(){ ## the operation as it was called, member -
 	fi
 	while IFS= read -r filesPath ; do
 		[ -n "$filesPath" ] || continue
-		filesBytes="$( wc -c < "$filesDir/$filesPath" | tr -d '[:space:]' )"
-		filesPlain="$( LC_ALL=C tr -d '\000' < "$filesDir/$filesPath" | wc -c | tr -d '[:space:]' )"
+		filesBytes=$(( $( wc -c < "$filesDir/$filesPath" ) ))
+		filesPlain=$(( $( LC_ALL=C tr -d '\000' < "$filesDir/$filesPath" | wc -c ) ))
 		printf 'file\t%s\t%s\t%s\n' "${filesPath//[[:space:]]/_}" "${filesBytes:--}" "$( [ "$filesBytes" = "$filesPlain" ] && echo yes || echo no )"
 	done <<< "$filesList"
 	return 0

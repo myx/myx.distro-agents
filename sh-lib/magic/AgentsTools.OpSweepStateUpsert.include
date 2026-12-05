@@ -26,7 +26,7 @@
 			echo "⛔ ERROR: $MDSC_CMD --sweep-state-upsert: can't create inbox directory: $stateDir" >&2
 			set +e ; return 1
 		}
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweepState.include"
+		type AgentsToolsMagicSweepStatePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweepState.include"
 		local target="" ; target="$( AgentsToolsMagicSweepStatePath "$callingMember" )"
 		local content contentFromFile="false" bodyMode="" bodyModeCount=0
 		while [ $# -gt 0 ] ; do
@@ -36,7 +36,7 @@
 						echo "⛔ ERROR: $MDSC_CMD --sweep-state-upsert: --from-file: file not found: $2" >&2
 						set +e ; return 1
 					fi
-					content="$( cat "$2" )"
+					content="$( < "$2" )"
 					contentFromFile="true"
 					bodyMode="file"
 					bodyModeCount=$(( bodyModeCount + 1 ))
@@ -60,13 +60,13 @@
 		if [ "$bodyMode" = "patch" ] ; then
 			local patchJson existingContent
 			patchJson="$( cat )"
-			if [ -f "$target" ] ; then existingContent="$( cat "$target" )" ; else existingContent="" ; fi
+			if [ -f "$target" ] ; then existingContent="$( < "$target" )" ; else existingContent="" ; fi
 			content="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )" || { set +e ; return 1 ; }
 		else
 			[ "$contentFromFile" = "true" ] || content="$( cat )"
 			## Reported, never refused, and this one is not a tier choice: a
 			## refusal here would stop the sweep that would carry the fix.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
+			type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
 			printf '%s' "$content" | AgentsToolsOutputStyleRefusal "$callingMember" "" "sweep state" "" none || :
 		fi
 		if [ -z "$content" ] ; then
@@ -108,7 +108,7 @@
 		fi
 
 		printf '%s\n' "$content" > "$target"
-		echo "# $MDSC_CMD --sweep-state-upsert: wrote ${target#"$stateDir"/} ($( printf '%s\n' "$content" | wc -l | tr -d '[:space:]' ) lines)" >&2
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+		echo "# $MDSC_CMD --sweep-state-upsert: wrote ${target#"$stateDir"/} ($( printf '%s\n' "$content" | awk 'END { print NR + 0 }' ) lines)" >&2
+		type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 		AgentsToolsTeamDataCommitPaths "sweep-state-upsert, $callingMember" "$target"
 		return 0

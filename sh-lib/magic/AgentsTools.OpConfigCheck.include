@@ -108,7 +108,7 @@
 		else
 			identResp="$( curl -sS --connect-timeout 10 --max-time 30 https://slack.com/api/auth.test -H @- <<< "Authorization: Bearer $identToken" 2>/dev/null )" || identResp=""
 			identUserId="$( printf '%s\n' "$identResp" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || identUserId=""
-			if [ -n "$identUserId" ] && printf '%s' "$identResp" | grep -q '"ok":true' ; then
+			if [ -n "$identUserId" ] && [[ "$identResp" == *'"ok":true'* ]] ; then
 				echo "SLACK_AUTH_IDENTITY: OK"
 				echo "  user_id: $identUserId -- the account her user-token sends are confirmed against"
 			else
@@ -124,6 +124,5 @@
 			--scope-source --slack-read \
 			--scope-source --slack-react \
 			--scope-source --slack-resolve-ids \
-			--context --config-check || true
+			--context --config-check || :
 		return "$configRc"
-		return $?

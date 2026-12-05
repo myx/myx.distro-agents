@@ -170,7 +170,7 @@ AgentsWaitProbeScan(){
 	## MDAT_SCAN_TRACE=1 on the wait: the seconds each section of the scan took, which the scan wrote to its stderr, are said on this one.
 	[ -z "${MDAT_SCAN_TRACE:-}" ] || LC_ALL=C grep '^scan-trace: ' "$probeOut.err" >&2 || :
 	## A report kept for the session is named by the reply (AgentsTranscriptReplyRef); the report is what that file holds.
-	probeKept="$( LC_ALL=C sed -n '/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/{ s/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p; q; }' "$probeOut.reply"  )"
+	probeKept="$( LC_ALL=C sed -n '/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/{ s/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p; q; }' "$probeOut.reply" )"
 	if [ -n "$probeKept" ] && [ -f "$probeKept" ] ; then
 		cat "$probeKept" > "$probeOut.report" 2> /dev/null || return 2
 	else

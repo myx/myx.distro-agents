@@ -180,7 +180,7 @@ AgentsWaitProbeAsk(){
 		## (AgentsEscalationVerdict.awk, the one reader), a number clicked is no arrival yet.
 		if [ "$probeSelect" = "many" ] && [ "$probeStatus" = "reply-pending" ] && LC_ALL=C grep -q '^reaction on the question: ' "$probeOut" 2>/dev/null ; then
 			case "$( LC_ALL=C grep '^reaction on the question: ' "$probeOut" | MDAT_VERDICT_KIND="${probeKind:-question}" MDAT_VERDICT_SELECT="$probeSelect" \
-				MDAT_VERDICT_OPTIONS="$( cat "${probeRecord%.md}.options" 2>/dev/null )" MDAT_VERDICT_AUTHORS="$probeAddressees" MDAT_VERDICT_ASKING="$probeAsking" \
+				MDAT_VERDICT_OPTIONS="$( < "${probeRecord%.md}.options" 2>/dev/null )" MDAT_VERDICT_AUTHORS="$probeAddressees" MDAT_VERDICT_ASKING="$probeAsking" \
 				LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" in
 				RETURNED*|'')
 					LC_ALL=C grep -v '^reaction on the question: ' "$probeOut" > "$probeOut.kept" 2>/dev/null || :

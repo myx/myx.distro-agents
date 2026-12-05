@@ -29,9 +29,6 @@ type AgentsToolsScheduleClock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro
 type AgentsToolsSchedulePassFlagsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
 
 
-
-
-
 ## THE AUTORUN. A routine declares `runs-at: <days> <HH:MM>` (or `none`) and, apart from it, `runs-after: <routine>`. The day is the
 ## period, in the team's zone: it runs once on each of its days, from its time on. The time is the earliest start. Where a predecessor
 ## is named it is the trigger, and the routine is due when the predecessor completed (spawn-succeeded) that day, so the chain needs no
@@ -331,7 +328,7 @@ AgentsToolsScheduleSpawnReport(){
 	for reportHeld in "$reportStore"/*.escalated ; do
 		[ -f "$reportHeld" ] || continue
 		reportKey="${reportHeld##*/}" ; reportKey="${reportKey%.escalated}"
-		! AgentsToolsScheduleStartHeld "$reportKey" || printf 'schedule: the start of %s is held after %s failures in a row; magic-coordinator has the inquiry\n' "$reportKey" "$( cat "$reportStore/$reportKey.fails" 2> /dev/null || printf '?' )"
+		! AgentsToolsScheduleStartHeld "$reportKey" || printf 'schedule: the start of %s is held after %s failures in a row; magic-coordinator has the inquiry\n' "$reportKey" "$( < "$reportStore/$reportKey.fails" 2> /dev/null || printf '?' )"
 	done
 	for reportFile in "$reportStore"/*.rc ; do
 		[ -f "$reportFile" ] || continue
@@ -410,7 +407,7 @@ AgentsToolsScheduleAutorun(){
 			done <<< "$autoOut"
 			[ "$autoRc" = 0 ] || continue
 			AgentsToolsSpawnRoutineKindPathInto autoExecutors "$autoFile"
-			autoExecutors="$( AgentsToolsSpawnRoutineFrontmatter "$autoFile" "$autoExecutors" | LC_ALL=C sed -n '/^executors: /{ s/^executors: //p; q; }'  )"
+			autoExecutors="$( AgentsToolsSpawnRoutineFrontmatter "$autoFile" "$autoExecutors" | LC_ALL=C sed -n '/^executors: /{ s/^executors: //p; q; }' )"
 			case "$autoExecutors" in ''|"magic-team"|"*") continue ;; esac
 			if AgentsToolsScheduleSpawn "$autoName" --routine "$autoName" ; then
 				printf 'autorun: started %s\n' "$autoName"
@@ -689,7 +686,7 @@ AgentsToolsScheduleBoardDemand(){
 		AgentsToolsFileMtimeInto boardBase "$boardNote" || boardBase=0
 	fi
 	for boardState in $agentsBoardActiveStates ; do
-		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; local boardFileItems ; AgentsToolsBoardItemsInto boardFileItems "" "$boardState"
+		local boardFileItems ; AgentsToolsBoardItemsInto boardFileItems "" "$boardState"
 		for boardFile in ${boardFileItems[@]+"${boardFileItems[@]}"} ; do
 			[ -f "$boardFile" ] || continue
 			case "${boardFile##*/}" in dispatch-*) continue ;; esac
@@ -1266,7 +1263,7 @@ AgentsToolsScheduleWorkDuty(){
 	case "$dutyFlags" in *"overtime: yes"*) dutyMagic=yes ; dutyCoordinator=yes ;; esac
 	case "$dutyFlags" in *"emergency: yes"*) dutyCoordinator=yes ; [ "$dutyWork" = yes ] || dutyUrgent=yes ;; esac
 	## The owners of the pending board items, dispatch-* aside, read once a pass; in emergency out of hours, of the urgent tier alone.
-	dutyOwners=$'\n'"$( type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; local dutyPending ; AgentsToolsBoardItemsInto dutyPending "" pending ; set -- ${dutyPending[@]+"${dutyPending[@]}"} ; [ -f "${1:-}" ] || exit 0 ; LC_ALL=C awk -v marks=" ${dutyUrgent:+emergency urgent} " '
+	dutyOwners=$'\n'"$( local dutyPending ; AgentsToolsBoardItemsInto dutyPending "" pending ; set -- ${dutyPending[@]+"${dutyPending[@]}"} ; [ -f "${1:-}" ] || exit 0 ; LC_ALL=C awk -v marks=" ${dutyUrgent:+emergency urgent} " '
 		FNR == 1 { owner = "" ; mark = "" ; if ( $0 != "---" || FILENAME ~ /\/dispatch-[^\/]*$/ ) nextfile ; next ; }
 		$0 == "---" { if ( owner != "" && ( marks == "  " || index( marks, " " mark " " ) ) ) print owner ; nextfile ; }
 		index( $0, "owner: " ) == 1 { owner = substr( $0, 8 ) ; }
@@ -1792,7 +1789,7 @@ AgentsToolsScheduleStartPending(){
 	## THE HOLD IS READ HERE TOO, per item at its mark: the loop reaches this start under a hold so a time-bound item still goes, and
 	## everything else waits (S16 stage 4 item 2). It comes from the pass's own flags reading, so it costs no process.
 	case "$pendFlags" in *"holding: yes"*) pendHold=yes ;; esac
-	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; local pendFileItems ; AgentsToolsBoardItemsInto pendFileItems "" "pending"
+	local pendFileItems ; AgentsToolsBoardItemsInto pendFileItems "" "pending"
 	## THE QUEUE'S ORDER: emergency items first, then urgent ones, then the rest, each tier oldest first by the stamp in the item's name (AgentsSchedulePendingOrder.awk).
 	if [ ${#pendFileItems[@]} -gt 1 ] ; then
 		local pendOrdered=() pendRow
@@ -1924,7 +1921,8 @@ AgentsToolsScheduleStartPending(){
 		fi
 		## THE SPAWN LIMIT HOLDS THE START, as it holds a dispatch of the coordinator: the item stays in pending, which is the queue, and no inquiry is filed for it.
 		type AgentsToolsSpawnLimitReached > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.include" || return 1
-		if [ -z "$pendInline" ] && pendLimit="$( AgentsToolsSpawnLimitReached )" ; then
+		## The item is given with the call, so a start on an item marked emergency is never held (AgentsToolsSpawnLimitReached).
+		if [ -z "$pendInline" ] && pendLimit="$( AgentsToolsSpawnLimitReached "$pendName" )" ; then
 			printf 'start-pending: held by the spawn limit, %s runs of %s allowed, nothing started\n' "${pendLimit%% *}" "${pendLimit#* }"
 			return 0
 		fi

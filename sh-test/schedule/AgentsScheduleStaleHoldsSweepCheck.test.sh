@@ -23,7 +23,7 @@ sweepAssert(){ ## what, got, want
 sweepAssert "the two-day-old hold is gone" "$( [ -e "$sweepStore/advance.magic-coordinator.hold" ] && echo present || echo gone )" "gone"
 sweepAssert "the fresh hold is kept" "$( [ -e "$sweepStore/fresh.key.hold" ] && echo present || echo gone )" "present"
 sweepAssert "the sweep says what it cleared" "$( printf '%s\n' "$sweepOut" | LC_ALL=C grep -c 'cleared a start hold past its ten minutes: advance.magic-coordinator.hold' )" "1"
-sweepAssert "the fresh hold is not named in the line" "$( printf '%s\n' "$sweepOut" | LC_ALL=C grep -c 'fresh.key.hold' || true )" "0"
+sweepAssert "the fresh hold is not named in the line" "$( printf '%s\n' "$sweepOut" | LC_ALL=C grep -c 'fresh.key.hold' || : )" "0"
 if [ "$sweepFails" -ne 0 ] ; then
 	echo "⛔ STALE HOLDS SWEEP CHECK FAILED: $sweepFails of $(( sweepPasses + sweepFails )) assertion(s)" >&2 ; exit 1
 fi

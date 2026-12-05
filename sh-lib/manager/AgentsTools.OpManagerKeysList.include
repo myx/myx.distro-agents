@@ -18,18 +18,18 @@
 			[ -n "$listKey" ] || continue
 			listShown="$( AgentsToolsManagerKeysListed "$listGroup" )"
 			if [ "$listShown" != "$listNow" ] ; then
-				[ -z "$listNow" ] || { printf 'group\t%s\t%s\t%s\t%s\n' "$listNow" "$( printf '%s\n' "$listRows" | LC_ALL=C grep -c . )" "$( AgentsToolsManagerKeysField "$( AgentsToolsManagerKeysGroupLabel "$listNow" )" )" "$( AgentsToolsManagerKeysField "$listNote" )" ; printf '%s\n' "$listRows" ; }
+				[ -z "$listNow" ] || { printf 'group\t%s\t%s\t%s\t%s\n' "$listNow" "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$listRows" )" "$( AgentsToolsManagerKeysField "$( AgentsToolsManagerKeysGroupLabel "$listNow" )" )" "$( AgentsToolsManagerKeysField "$listNote" )" ; printf '%s\n' "$listRows" ; }
 				listNow="$listShown" ; listRows="" ; listNote=""
 			fi
 			## why a key of the group cannot be read, each once, in the order the keys stand
 			if ! AgentsToolsManagerKeysPublic "$listFile" ; then listNote="$listNote${listNote:+; }${listWhy:-no public key can be read at $listFile}" ; fi
 			listRows="$listRows${listRows:+$'\n'}$( AgentsToolsManagerKeysRow "$listKey" "$listLabel" "$listGroup" "$listFor" "$listFile" )"
 		done <<< "$listAll"
-		[ -z "$listNow" ] || { printf 'group\t%s\t%s\t%s\t%s\n' "$listNow" "$( printf '%s\n' "$listRows" | LC_ALL=C grep -c . )" "$( AgentsToolsManagerKeysField "$( AgentsToolsManagerKeysGroupLabel "$listNow" )" )" "$( AgentsToolsManagerKeysField "$listNote" )" ; printf '%s\n' "$listRows" ; }
+		[ -z "$listNow" ] || { printf 'group\t%s\t%s\t%s\t%s\n' "$listNow" "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$listRows" )" "$( AgentsToolsManagerKeysField "$( AgentsToolsManagerKeysGroupLabel "$listNow" )" )" "$( AgentsToolsManagerKeysField "$listNote" )" ; printf '%s\n' "$listRows" ; }
 		## The keys this account trusts, read-only: the lines of its authorized keys that hold a public key.
 		listFileOf="${HOME%/}/.ssh/authorized_keys"
 		if listTrusted="$( AgentsToolsManagerKeysTrusted )" && [ -n "$listTrusted" ] ; then
-			printf 'group\ttrusted\t%s\t%s\t-\n' "$( printf '%s\n' "$listTrusted" | LC_ALL=C grep -c . )" "$( AgentsToolsManagerKeysField "$( AgentsToolsManagerKeysGroupLabel trusted )" )"
+			printf 'group\ttrusted\t%s\t%s\t-\n' "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$listTrusted" )" "$( AgentsToolsManagerKeysField "$( AgentsToolsManagerKeysGroupLabel trusted )" )"
 			while IFS='|' read -r listN listType listText listComment ; do
 				AgentsToolsManagerKeysTrustedRow "$listN" "$listType" "$listText" "$listComment"
 			done <<< "$listTrusted"

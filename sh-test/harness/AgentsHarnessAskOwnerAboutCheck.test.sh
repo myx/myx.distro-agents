@@ -191,7 +191,7 @@ rigDecisionOptions='"options":"alpha -- the unit checks\nbeta -- the lint"'
 
 ## The plain-words renderer of the tree under test, where it has one: on a tree without it the act
 ## is passed as it stands, which is what the authority scenario's assertions then measure.
-. "$rigHere/questions/AgentsTools.AskAbout.include" || true
+. "$rigHere/questions/AgentsTools.AskAbout.include" || :
 rigPlainWords(){ ## value
 	if type AgentsToolsAskWordsPlain > /dev/null 2>&1 ; then AgentsToolsAskWordsPlain "$1" ; else printf '%s' "$1" ; fi
 }

@@ -12,6 +12,7 @@
 ## AgentsTools.ManagerSettings.include, loaded here before the arm runs.
 ##
 
+
 type AgentsToolsManagerConfigKeySecret > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.include"
 
 case "$1" in

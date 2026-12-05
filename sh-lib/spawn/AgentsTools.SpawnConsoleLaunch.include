@@ -20,6 +20,6 @@ AgentsToolsSpawnConsoleLaunch(){
 		launchEnv+=( "$1" )
 		shift
 	done
-	shift || true
+	shift || :
 	exec env ${launchEnv[@]+"${launchEnv[@]}"} MMDAPP="$MMDAPP" "$BASH" "$MMDAPP/DistroAgentsConsole.sh" "$@" --non-interactive
 }

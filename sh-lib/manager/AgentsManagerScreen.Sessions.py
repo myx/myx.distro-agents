@@ -197,7 +197,87 @@ def controlText(session, info=None):
     return thread + "; " + stored
 
 
-## The selected session for the left pane, from its row and the rows of its runs: its
+## A moment as a store keeps it, in seconds: the epoch its marks carry, or an ISO stamp. None where neither.
+def shortEpoch(epochValue):
+    if epochValue.isdigit():
+        return float(epochValue)
+    return isoEpoch(epochValue)
+
+
+## What a run does now, as its activity mark says it: the word, the round that wrote it and how long ago. Empty
+## where the run kept no mark, since a word a dead process left is no answer.
+def activityText(store):
+    markWord = (store or {}).get("activity", "-")
+    if markWord in ("", "-", None):
+        return ""
+    ageWord = ageText(shortEpoch(store.get("activityAt", "-")), nowEpoch())
+    return unspaced(markWord) + (", round " + store["round"] if store.get("round", "-") not in ("", "-") else "") + (", %s ago" % ageWord if ageWord else "")
+
+
+## How long ago a run last called a tool, from the last line of its feed that was one. Empty where its feed holds none.
+def toolAgeText(run):
+    feedLine = (run.get("tool") or "").split(" ", 1)[0]
+    ageWord = ageText(isoEpoch(feedLine), nowEpoch())
+    return "%s ago" % ageWord if ageWord else ""
+
+
+## What a run waits on and, while it sits in a Wait, for how long: the sources its stored wait names, counted from the
+## second that wait last changed, or from its last milestone where the read does not date it. Empty where it waits on nothing.
+def waitingText(run, store):
+    store = store or {}
+    sources = store.get("waits", "") if run["live"] == "running" else ""
+    if not sources:
+        return ""
+    if run.get("activity") != "waiting":
+        return sources
+    ageWord = ageText(shortEpoch(store.get("waitAt", "-")), nowEpoch()) or ageText(isoEpoch(store.get("milestoneAt", "")), nowEpoch())
+    return sources + (" for " + ageWord if ageWord else "")
+
+
+## A session's provider-refusal flag while it still holds: the wording its row keeps, with the time it was written. A run
+## that has gone on since its own flag was set is dropped, and the flag is dropped with it: a pane that keeps it reads a
+## live session as a hang. Empty where the session keeps no wording, or where every run that kept one went on.
+def refusalText(runs, wording):
+    if wording in ("", "-"):
+        return ""
+    latestFlag = None
+    anyDated = False
+    for run in runs:
+        store = run.get("store") or {}
+        flagAt = store.get("limitAt", "-")
+        if not flagAt.isdigit():
+            continue
+        anyDated = True
+        runWentAt = shortEpoch(store.get("activityAt", "-"))
+        if runWentAt is not None and float(flagAt) <= runWentAt:
+            continue
+        latestFlag = float(flagAt) if latestFlag is None else max(latestFlag, float(flagAt))
+    ## A run of the session dates its flag and none of those still holds: the wording is dropped with the last of them.
+    ## Where no run dates one, the wording stands as the row keeps it.
+    if latestFlag is None:
+        return "" if anyDated else wording
+    return wording + ", set " + registryDate(time.strftime("%Y-%m-%d_%H:%M_%z", time.localtime(latestFlag)))
+
+
+## The last five events of one live run, under its summary: each its time of day, what it said and how long ago, oldest
+## first. A live run that kept none says so, since silence there reads as a hang; a run that has ended says nothing.
+def eventLines(run, info, width):
+    if not info:
+        return []
+    events = (info.get("events") or {}).get(run["spawn"]) or []
+    lines = []
+    for event in events[-5:]:
+        moment = isoEpoch(event.split(" ", 1)[0])
+        ageWord = ageText(moment, nowEpoch())
+        saidTime = time.strftime("%H:%M:%S", time.localtime(moment)) if moment is not None else ""
+        eventText = event.split(" ", 1)[1] if " " in event else event
+        lines.extend(wrapToCells(" " + saidTime + " " + eventText + (", %s ago" % ageWord if ageWord else ""), max(10, width - 1)))
+    if not events and run["live"] == "running":
+        lines.extend(wrapToCells(" %s kept no events." % unspaced(run["member"]), max(10, width - 1)))
+    return lines
+
+
+## What the selected session for the left pane, from its row and the rows of its runs: its
 ## name, or that it is one lone run with no name, then its facts, its state and that of its
 ## control thread in their colours, when it started and ended; its agents as a table, each
 ## with its state and since when it runs, or until when it ran. Once the read of that one
@@ -214,10 +294,12 @@ def sessionLines(session, width, info=None, limit=0, wrap=True):
         ("ended", registryDate(session["stateAt"])),
         ("tokens", tokensText(info["tokens"]) if info and info.get("tokens") else ""),
     ]
-    ## A RUN STOPPED ON THE PROVIDER'S USAGE LIMIT: the one wording its row keeps, with the date
-    ## it reopens, under the facts of its session. A session without one has no such line.
-    if session.get("usageLimit", "-") != "-":
-        pairs.append(("flag", session["usageLimit"], stateLook("waiting")))
+    ## A RUN STOPPED ON THE PROVIDER'S USAGE LIMIT: the one wording its row keeps, with the time it was set, under the facts
+    ## of its session. A flag its run has gone on past is dropped with it, and a session without one has no such line.
+    refusal = refusalText(info["runs"], session.get("usageLimit", "-")) if info and info.get("runs") else \
+        ("" if session.get("usageLimit", "-") == "-" else session["usageLimit"])
+    if refusal:
+        pairs.append(("flag", refusal, stateLook("waiting")))
     dispatch = info["dispatch"] if info else None
     if dispatch:
         if dispatch["founder"] == "no-record":
@@ -232,13 +314,32 @@ def sessionLines(session, width, info=None, limit=0, wrap=True):
     if runs:
         lines.extend(headingLines("Agents") + agentsTable(runs, width, wrap))
     lines.extend(dispatchLines(dispatch, width))
-    ## The checklist of each member, as it keeps it (): what is done, being done and still to do, at a glance.
-
+    ## THE CHECKLIST OF EACH MEMBER THAT KEPT ONE: what is done, being done and still to do, at a glance.
     for member, items in sorted(((info or {}).get("checklists") or {}).items()):
         lines.extend(headingLines("CheckList of " + member))
         for item in items:
             lines.extend(wrapToCells(item, max(10, width - 1)))
     lines.extend([""] + factLines([("session", session["id"])], width))
+    ## THEN WHAT EACH MEMBER KEPT NOTHING OF, and what each run does now: a section left out reads as an unread page, and
+    ## `no data` reads as a missing one, so a session with nothing to show is indistinguishable from one that hangs.
+    ## These stand after the id, so every line above them keeps the place it had.
+    for member in (sorted(set(unspaced(run["member"]) for run in runs)) if info is not None else ()):
+        if ((info.get("checklists") or {}).get(member)):
+            continue
+        lines.extend(headingLines("CheckList of " + member))
+        lines.extend(wrapToCells(CHECKLIST_NONE % member, max(10, width - 1)))
+    for run in runs:
+        store = (info["bySpawn"].get(run["spawn"]) or {}).get("store") if info else None
+        told = activityText(store)
+        if told:
+            lines.extend(factLines([("work", unspaced(run["member"]) + " " + told)], width))
+        toolAge = toolAgeText(run) if info else ""
+        if toolAge:
+            lines.extend(factLines([("last tool", unspaced(run["member"]) + " called %s" % toolAge)], width))
+        waiting = waitingText(run, store or {})
+        if waiting:
+            lines.extend(factLines([("waits on", unspaced(run["member"]) + " " + waiting)], width))
+        lines.extend(eventLines(run, info, width))
     return lines
 
 
@@ -293,12 +394,11 @@ def dispatchLines(dispatch, width):
 
 ## The selected agent of a session for the left pane, from its row, as facts, its state
 ## and its process in their colours; once the read of that one run has come (info), also
-## what it waits on while it is alive, and while it sits in a Wait for how long, its open
-## asks, its model and its token counts, its last milestone and its marks. A run in a Wait
-## (its activity `waiting`) has that Wait's start as its last milestone, `wait going idle`,
-## which every Wait stores as it starts: its wait is counted from there, in the form of an
-## age. Its session is the folder it stands in, and not said again. Within a limit of lines
-## the last ones go.
+## what it does now, how long since its last tool call, what it waits on while it is alive
+## and for how long, its open asks, its model and its token counts, its last milestone, its
+## marks and its last events. A run in a Wait (its activity `waiting`) counts that wait from
+## the second the stored wait was last written. Its session is the folder it stands in, and
+## not said again. Within a limit of lines the last ones go.
 def runLines(run, width, info=None, limit=0):
     told = info["bySpawn"].get(run["spawn"]) if info else None
     store = told["store"] if told and told["store"] else {}
@@ -306,9 +406,10 @@ def runLines(run, width, info=None, limit=0):
     run = told or run
     asks = [one for one in store.get("asks", "-").split(",") if one and one != "-"]
     milestoneAge = ageText(isoEpoch(store.get("milestoneAt", "")), nowEpoch())
-    waits = store.get("waits", "") if run["live"] == "running" else ""
-    if waits and run.get("activity") == "waiting" and milestoneAge:
-        waits += " for " + milestoneAge
+    ## WHAT IT DOES NOW, and what it waits on while it waits: the mark's word and round, how long since its last tool
+    ## call, and the sources of its stored wait with the age that wait has run.
+    waits = waitingText(run, store)
+    toolAge = toolAgeText(run)
     lines = factLines([
         ("state", runStateText(run), stateLook(runStateText(run))),
         ("death", run.get("reason", "")),
@@ -327,6 +428,8 @@ def runLines(run, width, info=None, limit=0):
         ("host", unspaced(run["host"])),
         ("workspace", unspaced(run["workspace"])),
         ("run", unspaced(run["spawn"])),
+        ("work", activityText(store)),
+        ("last tool", ("called %s" % toolAge) if toolAge else ""),
     ], width)
     lines.extend(dispatchLines(info.get("dispatch") if info else None, width))
     ## THE PARTICIPANT'S OWN CHECKLIST (, sketch 14.5): the list its CheckList item holds, at the
@@ -339,7 +442,8 @@ def runLines(run, width, info=None, limit=0):
             lines.extend(wrapToCells(item, max(10, width - 1)))
     elif info is not None:
         ## ONE THAT KEPT NONE SAYS SO, in the participant's own name: silence there reads as an unread page, and `no data` reads as a missing one.
-        lines.extend(wrapToCells("%s has no checklist in this session." % unspaced(run["member"]), max(10, width - 1)))
+        lines.extend(wrapToCells(CHECKLIST_NONE % unspaced(run["member"]), max(10, width - 1)))
+    lines.extend(eventLines(run, info, width))
     return lines[:limit] if limit else lines
 
 

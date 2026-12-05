@@ -635,8 +635,8 @@ AgentsToolsSessionControlDeaths(){
 	local rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowThread rowWorkspace rowLive rowState rowRest
 	controlDeadOpen=0
 	[ -d "$controlDir" ] || return 0
-	{ deathsWas="$( cat "$controlDir/dead" )" ; } 2> /dev/null || deathsWas=""
-	{ deathsGoneWas="$( cat "$controlDir/gone" )" ; } 2> /dev/null || deathsGoneWas=""
+	{ deathsWas="$( < "$controlDir/dead" )" ; } 2> /dev/null || deathsWas=""
+	{ deathsGoneWas="$( < "$controlDir/gone" )" ; } 2> /dev/null || deathsGoneWas=""
 	deathsNow="$deathsWas"
 	deathsAt="$( date +%s 2> /dev/null )" || deathsAt=""
 	case "$deathsAt" in ''|*[!0123456789]*) deathsAt="" ;; esac

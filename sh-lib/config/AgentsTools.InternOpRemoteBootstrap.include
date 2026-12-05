@@ -134,7 +134,7 @@ case "$1" in
 			taskFromStdinBody="$( cat )"
 			## Measured, never refused. This op is not told who called it, so the
 			## acting member is left empty rather than guessed.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
+			type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
 			printf '%s' "$taskFromStdinBody" | AgentsToolsOutputStyleRefusal "" "" "remote task via $opContext" "" none || :
 			if [ -z "$taskFromStdinBody" ] ; then
 				echo "$MDSC_CMD: remote-bootstrap-emit: ⛔ ERROR: --task-from-stdin: empty task ($opContext)" >&2
@@ -211,7 +211,7 @@ case "$1" in
 		while [ "$emitIndex" -lt "$emitCount" ] ; do
 			emitRelativeName="${payloadNames[$emitIndex]}"
 			emitBodyFile="${payloadPaths[$emitIndex]}"
-			emitBlockTag="BLK_$( cksum < "$emitBodyFile" | LC_ALL=C cut -d' ' -f1,2 | tr ' ' '_' )"
+			emitBlockTag="BLK_$( cksum < "$emitBodyFile" | LC_ALL=C awk '{ print $1 "_" $2 }' )"
 			if grep -q -x -F -- "$emitBlockTag" "$emitBodyFile" ; then
 				echo "$MDSC_CMD: remote-bootstrap-emit: ⛔ ERROR: payload file contains its own block delimiter, refusing to emit: $emitBodyFile" >&2
 				set +e ; return 1
@@ -232,7 +232,7 @@ case "$1" in
 		done
 
 		if [ "$taskFromStdin" = "true" ] ; then
-			emitBlockTag="BLK_$( printf '%s\n' "$taskFromStdinBody" | cksum | LC_ALL=C cut -d' ' -f1,2 | tr ' ' '_' )"
+			emitBlockTag="BLK_$( printf '%s\n' "$taskFromStdinBody" | cksum | LC_ALL=C awk '{ print $1 "_" $2 }' )"
 			if printf '%s\n' "$taskFromStdinBody" | grep -q -x -F -- "$emitBlockTag" ; then
 				echo "$MDSC_CMD: remote-bootstrap-emit: ⛔ ERROR: task body contains its own block delimiter, refusing to emit ($opContext)" >&2
 				set +e ; return 1
@@ -241,7 +241,7 @@ case "$1" in
 			printf '%s\n' "$taskFromStdinBody"
 			printf '%s\n\n' "$emitBlockTag"
 		else
-			emitBlockTag="BLK_$( cksum < "$taskLocalPath" | LC_ALL=C cut -d' ' -f1,2 | tr ' ' '_' )"
+			emitBlockTag="BLK_$( cksum < "$taskLocalPath" | LC_ALL=C awk '{ print $1 "_" $2 }' )"
 			if grep -q -x -F -- "$emitBlockTag" "$taskLocalPath" ; then
 				echo "$MDSC_CMD: remote-bootstrap-emit: ⛔ ERROR: task file contains its own block delimiter, refusing to emit: $taskLocalPath" >&2
 				set +e ; return 1

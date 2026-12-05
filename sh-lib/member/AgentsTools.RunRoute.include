@@ -122,7 +122,6 @@ AgentsToolsRunRouteAvailable(){ ## session, member, the asking run's spawn recor
 ## human-owner asks this first, so he is reached only when the coordinator rung is exhausted.
 AgentsToolsRunRouteDuty(){ ## the spawn record the route is read for
 	local dutyId=""
-	dutyId=""
 	IFS= read -r dutyId < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null || :
 	case "$dutyId" in ''|*/*|.|..) return 1 ;; esac
 	AgentsToolsRunRouteAvailable "$dutyId" magic-coordinator "${1:-}" 2> /dev/null || return 1

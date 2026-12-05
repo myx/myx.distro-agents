@@ -85,19 +85,30 @@ AgentsToolsSpawnSessionNoteSession(){ ## session id, the lines (`<header><TAB><v
 	return 0
 }
 
-## THE SPAWN LIMIT AND THE QUEUE (S23.1). With SPAWN_LIMIT of the team scope set above 0 (MDAT_SPAWN_LIMIT overrides it), a spawn that finds that many runs of this host
-## alive is not made: it is recorded as an inquiry in magic-coordinator's inbox and added as an item to the CheckList of the coordinator's running work-duty, so the CheckList is
-## the queue the duty works from. Unset or 0 is no limit, which is how it stands until it is set. A start of a work-duty and a start that joins a session are never queued.
-## AgentsToolsSpawnLimitReached prints `<running> <limit>` and returns 0 where the limit is reached; 1 where there is none or it is not.
-AgentsToolsSpawnLimitReached(){
-	local limitValue="${MDAT_SPAWN_LIMIT:-}" limitRunning
+## THE SPAWN LIMIT AND THE QUEUE (S23.1). The cap is the live runs of this host, counted from the spawned-sessions registry's rows
+## whose session state reads running: the registry the spawn proxy keeps, and never the process table, which cost 983 to 1867 ms on
+## every start. The cap is SPAWN_LIMIT of the team scope (MDAT_SPAWN_LIMIT overrides it), and agentsSpawnLimitDefault where neither is
+## set. A spawn that finds the cap reached is not made: it is recorded as an inquiry in magic-coordinator's inbox and added as an item
+## to the CheckList of the coordinator's running work-duty, so the CheckList is the queue the duty works from. A start of a work-duty, a
+## start that joins a session, and a start whose own board item is marked emergency are never queued.
+## AgentsToolsSpawnLimitReached prints `<running> <limit>` and returns 0 where the cap is reached; 1 where there is none or it is not.
+AgentsToolsSpawnLimitReached(){ ## the board item the start is on (optional: an item marked emergency is never held)
+	local limitValue="${MDAT_SPAWN_LIMIT:-}" limitRunning="" limitMark="" limitItem=""
+	if [ -n "${1:-}" ] ; then
+		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || return 1
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include" || return 1
+		AgentsToolsBoardItemInto limitItem "${1##*/}" || limitItem=""
+		[ -z "$limitItem" ] || limitMark="$( AgentsToolsFrontmatterKey "$limitItem" mark )"
+		[ "$limitMark" != "emergency" ] || return 1
+	fi
 	if [ -z "$limitValue" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 		limitValue="$( AgentsToolsConfigOption magic-team --select SPAWN_LIMIT 2> /dev/null )" || limitValue=""
 	fi
-	case "$limitValue" in ''|0|*[!0123456789]*) return 1 ;; esac
-	type AgentsToolsRunWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" || return 1
-	limitRunning="$( ps -A -ww -o pid=,args= 2> /dev/null | AgentsToolsRunWords | LC_ALL=C sort -u | LC_ALL=C grep -c . || : )"
+	case "$limitValue" in '') limitValue="$agentsSpawnLimitDefault" ;; 0|*[!0123456789]*) return 1 ;; esac
+	type AgentsToolsRegistryRunningRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" || return 1
+	limitRunning="$( AgentsToolsRegistryRunningRows )"
+	case "$limitRunning" in ''|*[!0123456789]*) return 1 ;; esac
 	[ "$limitRunning" -ge "$limitValue" ] || return 1
 	printf '%s %s\n' "$limitRunning" "$limitValue"
 }
@@ -154,6 +165,8 @@ AgentsToolsSpawnQueue(){ ## the limit line, the routine, the members, the descri
 ## children and launches the watcher; from then the watcher alone writes it. The files beside the record keep what each start is
 ## given: partition.args (the spawn proxy's arguments, NUL-separated), partition.task (its stdin), partition.notes (record lines).
 agentsSpawnSessionParentWorkers=4
+## The cap on live runs per host where SPAWN_LIMIT and MDAT_SPAWN_LIMIT both name none (AgentsToolsSpawnLimitReached).
+agentsSpawnLimitDefault=12
 
 ## One start of the queue: the member spawned as a child of the parent; an entry `<member>@<n>` is of the n-th line of
 ## partition.scopes (--partition-scope), named first in its brief and as `scope:` on its record. Prints the child's
@@ -200,7 +213,7 @@ AgentsToolsSpawnSessionParentStart(){ ## parent session id, queue entry
 				|| echo "$MDSC_CMD: spawn-session: ⚠️ WARNING: the child $startChild of $1 started, and its magic-coordinator could not be seated in it" >&2
 		fi
 	fi
-	[ ! -s "$startNotesFile" ] || startNotes="$( cat "$startNotesFile" )"$'\n'
+	[ ! -s "$startNotesFile" ] || startNotes="$( < "$startNotesFile" )"$'\n'
 	[ -z "$startScope" ] || startNotes="${startNotes}scope"$'\t'"$startScope"$'\n'
 	[ -z "$startNotes" ] || AgentsToolsSpawnSessionNoteSession "$startChild" "$startNotes"
 	printf '%s\n' "$startChild"

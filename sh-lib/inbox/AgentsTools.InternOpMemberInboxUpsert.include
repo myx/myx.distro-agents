@@ -30,9 +30,9 @@ case "$1" in
 			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 		done
 		local memberName="$1"
-		shift || true
+		shift || :
 		local itemName="$1"
-		shift || true
+		shift || :
 		if [ -z "$memberName" ] || [ -z "$itemName" ] ; then
 			echo "$MDSC_CMD: member-inbox-upsert: ⛔ ERROR: syntax is <member> <item-filename> [--from-member <member>] [--include-processed] [--standing yes|no] [--no-commit] -- content via stdin, --from-file <path>, --upsert-from-slots, or --edit-patch-from-stdin" >&2
 			set +e ; return 1
@@ -90,7 +90,7 @@ case "$1" in
 						echo "$MDSC_CMD: member-inbox-upsert: ⛔ ERROR: --from-file: file not found: $2" >&2
 						set +e ; return 1
 					fi
-					content="$( cat "$2" )"
+					content="$( < "$2" )"
 					contentFromFile="true"
 					bodyMode="file"
 					bodyModeCount=$(( bodyModeCount + 1 ))
@@ -186,7 +186,7 @@ case "$1" in
 		if [ "$bodyMode" = "patch" ] ; then
 			local patchJson existingContent
 			patchJson="$( cat )"
-			if [ -f "$target" ] ; then existingContent="$( cat "$target" )" ; else existingContent="" ; fi
+			if [ -f "$target" ] ; then existingContent="$( < "$target" )" ; else existingContent="" ; fi
 			content="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" "$opContext" )" || { set +e ; return 1 ; }
 		elif [ "$bodyMode" = "slots" ] ; then
 			## --upsert-from-slots: the member gives only the slot values; the writer renders the document's
@@ -332,7 +332,7 @@ case "$1" in
 		## The waits of the member are poked, so one that naps long still reads the new item at once (AgentsToolsWakePoke).
 		type AgentsHookFire > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.include"
 		AgentsHookFire store-changed wake "$memberName"
-		echo "# $MDSC_CMD: member-inbox-upsert: wrote $itemName ($( printf '%s\n' "$content" | wc -l | tr -d '[:space:]' ) lines)" >&2
+		echo "# $MDSC_CMD: member-inbox-upsert: wrote $itemName ($( printf '%s\n' "$content" | awk 'END { print NR + 0 }' ) lines)" >&2
 
 		## The commit and the push are the team-data thread's (AgentsToolsTeamDataCommitPaths): this op writes files.
 		if [ "$noCommit" = "no" ] ; then

@@ -31,7 +31,7 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 
 	## Splits a relation value (`a, b, c`) into one trimmed entry per line.
 	AgentsToolsApprovalCascadeSplit(){ ## <value>
-		printf '%s\n' "$1" | tr ',' '\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed '/^$/d'
+		LC_ALL=C awk 'NF { sub(/^[[:space:]]*/, "") ; sub(/[[:space:]]*$/, "") ; print }' <<< "${1//,/$'\n'}"
 	}
 
 	## Runs the cascade for one approval already written at <approval-path> (its
@@ -93,7 +93,7 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 				echo "$logPrefix: approval cascade: ⚠️ $targetState/$target.md could not be stamped, skipped" >&2
 				continue
 			fi
-			if [ "$newBody" != "$( cat "$targetPath" )" ] ; then
+			if [ "$newBody" != "$( < "$targetPath" )" ] ; then
 				## Beside the item and moved into place, as the board move primitive writes it.
 				local stampBeside=""
 				stampBeside="$( mktemp "$targetPath.XXXXXX" )" || stampBeside=""

@@ -61,7 +61,6 @@ AgentsToolsContactsCollectOrganisation(){ ## the operation, its arguments...
 AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	type AgentsToolsContactsOneLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.include"
 	type AgentsToolsContactsTierName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.include"
-	type AgentsToolsContactsOneLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.include"
 	type AgentsToolsContactsCoordinateCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCoordinates.include"
 	local colOp="$1" colId="" colName="" colOrg="" colRole="" colRel="" colHow="" colLanguage="" colOwner="" colTier="" colNote="" colCorrect="" colMember="" colSlack="" colHandle="" colConv="" colMail="" colDrop=""
 	local colBy colFile colNew=no colStamp colNow colItem colKeptLine colSyntax colTierBy colTierAnswered colScopeTier=""
@@ -215,7 +214,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 			colScopeNew="$( printf '%s' "$crScopeTiers" | LC_ALL=C tr ',' '\n' | LC_ALL=C awk -F= -v s="${colScopeEntry%%=*}" 'NF && $1 != s' | LC_ALL=C tr '\n' ',' )"
 			crScopeTiers="$colScopeNew$colScopeEntry"
 			collectChanged="${collectChanged:+$collectChanged, }scope-tier ${colScopeEntry%%=*}$( [ -z "$colScopeOld" ] || printf ' (was: %s)' "$colScopeOld" )"
-		done <<< "$( printf '%s' "$colScopeTier" | LC_ALL=C tr ',' '\n' )"
+		done <<< "${colScopeTier//,/$'\n'}"
 	fi
 	## EVERY MEMBER OF A CONTACT'S ORGANISATION HOLDS tier-contact WITHOUT AN ASK: a record with an organisation and no tier is given it.
 	if [ -z "$crTier" ] && [ -n "$crOrg" ] ; then

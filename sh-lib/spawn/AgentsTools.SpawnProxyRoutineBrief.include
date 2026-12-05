@@ -15,7 +15,7 @@
 			## The routine file the brief resolved, by name, for the session record: its
 			## `allows:` hold for this session (AgentsTools.PermissionHolds.include).
 			routineRecorded="$(
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
+				type AgentsToolsSpawnRoutineDefaultName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 				routineRecordSelector="$routineSelector"
 				[ "$routineDefault" != "true" ] || routineRecordSelector="$( AgentsToolsSpawnRoutineDefaultName )" || exit 1
 				AgentsToolsSpawnRoutineResolve "$routineRecordSelector"

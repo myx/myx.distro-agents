@@ -196,20 +196,20 @@ rigFounderRows="$( {
 	printf 'header\tsess-a\tagent-log-thread\tCTRACK:1.000100\nheader\tsess-a\tsession-thread\tCSESS:2.000200\n'
 	printf 'header\tsess-a\tdescription\tRun the daily\\tof Monday, and keep C:\\\\notes.\n'
 	printf 'header\tsess-a\tsession-comment\tdaily of Monday\nheader\tsess-a\tspawns\tdispatch-20261013T060000Z-spawn-proxy-1\n'
-	printf 'store\tsess-a\tstore\tclaude-sonnet-5\t608\t87390597\t685590\t0\task-1\t-\t2026-10-13T07:15:19Z\twait going idle\tslack:CSESS:2.000200:conversation inbox:magic-coordinator\t-\t%s\t%s\n' "$rigStores/sess-a/session.log" "$rigData/audit/session-a.log"
+	printf 'store\tsess-a\tstore\tclaude-sonnet-5\t608\t87390597\t685590\t0\task-1\t-\t2026-10-13T07:15:19Z\twait going idle\tslack:CSESS:2.000200:conversation inbox:magic-coordinator\t-\t%s\t%s\ttool_Wait\t1\t1792000000\t1791875718\t-\n' "$rigStores/sess-a/session.log" "$rigData/audit/session-a.log"
 } )"
 rigMemberRows="$( {
 	printf 'run\tsess-a\trun-b\tkeeper-rig\tspawn-started\trunning\tthinking\t2026-10-13_09:05_+0300\t-\t%s\trigws\tworking\n' "$rigHost"
 	printf 'header\trun-b\tsession-id\tsess-a\nheader\trun-b\tspawn-id\trun-b\nheader\trun-b\tparent-spawn-id\tsess-a\nheader\trun-b\tparent-member\tmagic-coordinator\nheader\trun-b\thost\t%s\nheader\trun-b\tworkspace\trigws\nheader\trun-b\tcli\tgrok-harness\nheader\trun-b\towner\tkeeper-rig\n' "$rigHost"
 	printf 'header\trun-b\tstatus\tspawn-started\nheader\trun-b\tstarted-at\t2026-10-13 09:05 +0300\nheader\trun-b\tagent-log-thread\tCTRACK:1.000100\nheader\trun-b\tsession-thread\tCSESS:2.000200\n'
 	printf 'header\trun-b\tdescription\tAnswer the daily.\nheader\trun-b\tspawns\tdispatch-20261013T060500Z-spawn-proxy-2\n'
-	printf 'store\trun-b\tstore\tgrok-4\t-\t-\t-\t-\task-2,ask-3\t-\t2026-10-13T07:20:00Z\tmessage out\t-\t-\t%s\t-\n' "$rigStores/run-b/session.log"
+	printf 'store\trun-b\tstore\tgrok-4\t-\t-\t-\t-\task-2,ask-3\t-\t2026-10-13T07:20:00Z\tmessage out\t-\t-\t%s\t-\t-\t-\t-\t-\t-\n' "$rigStores/run-b/session.log"
 } )"
 rigClosedRows="$( {
 	printf 'run\tsess-a\trun-c\tmagic-tester\tspawn-succeeded\tgone\tfinished\t2026-10-13_09:10_+0300\t2026-10-13_09:40_+0300\t%s\trigws\t-\n' "$rigHost"
 	printf 'header\trun-c\tsession-id\tsess-a\nheader\trun-c\tspawn-id\trun-c\nheader\trun-c\tparent-spawn-id\tsess-a\nheader\trun-c\thost\t%s\nheader\trun-c\tworkspace\trigws\nheader\trun-c\tcli\tclaude-native\nheader\trun-c\towner\tmagic-tester\n' "$rigHost"
 	printf 'header\trun-c\tstatus\tspawn-succeeded\nheader\trun-c\texit-code\t0\nheader\trun-c\tstarted-at\t2026-10-13 09:10 +0300\nheader\trun-c\tresolved-at\t2026-10-13 09:40 +0300\n'
-	printf 'store\trun-c\tstore\t-\t-\t-\t-\t-\t-\tdismissed,dismissed.handback,ended\t2026-10-13T06:39:58Z\tend\t-\tmagic-coordinator (the daily is over)\t-\t-\n'
+	printf 'store\trun-c\tstore\t-\t-\t-\t-\t-\t-\tdismissed,dismissed.handback,ended\t2026-10-13T06:39:58Z\tend\t-\tmagic-coordinator (the daily is over)\t-\t-\t-\t-\t-\t-\t-\n'
 } )"
 
 echo "-- 1. the id of a session: the session, what it was started for, and each participant in full --"
@@ -231,7 +231,7 @@ rigAssert "each participant has its CLI, its model and its tokens: the CLI a hea
 rigAssert "what the session was started for is its founder's: the routine, the dispatch item, the session thread, the tracking thread, and the description, exact" \
 	"$( LC_ALL=C awk -F'\t' '$1 == "dispatch" { print $3 "|" $4 "|" $5 "|" $6 "|" $7 "|" $8 "|" $9 ; }' "$rigTmp/out" )" 'record|magic-coordinator|magic-team.daily.routine|dispatch-20261013T060000Z-spawn-proxy-1|CSESS:2.000200|CTRACK:1.000100|Run the daily\tof Monday, and keep C:\\notes.'
 rigAssert "a free text is one field: the TAB of the description is written \\t and its backslash \\\\, so every row has the fields of its kind and no line is of another kind" \
-	"$( LC_ALL=C awk -F'\t' '{ want = ( $1 == "session" ) ? 15 : ( $1 == "dispatch" ) ? 9 : ( $1 == "control" ) ? 6 : ( $1 == "tokens" ) ? 10 : ( $1 == "run" ) ? 12 : ( $1 == "header" ) ? 4 : ( $1 == "store" ) ? 16 : -1 ; if ( NF != want ) bad++ ; } END { print NR ":" bad + 0 ; }' "$rigTmp/out" )" "50:0"
+	"$( LC_ALL=C awk -F'\t' '{ want = ( $1 == "session" ) ? 15 : ( $1 == "dispatch" ) ? 9 : ( $1 == "control" ) ? 6 : ( $1 == "tokens" ) ? 10 : ( $1 == "run" ) ? 12 : ( $1 == "header" ) ? 4 : ( $1 == "store" ) ? 21 : -1 ; if ( NF != want ) bad++ ; } END { print NR ":" bad + 0 ; }' "$rigTmp/out" )" "50:0"
 rigAssert "a dismissed run shows its mark, and who dismissed it" "$( LC_ALL=C awk -F'\t' '$1 == "store" && $2 == "run-c" { print $10 " | " $14 ; }' "$rigTmp/out" )" "dismissed,dismissed.handback,ended | magic-coordinator (the daily is over)"
 rigAssert "a run shows its last milestone with its time, what its stored wait waits on, and the ids of its open asks; a closed ask is none" \
 	"$( LC_ALL=C awk -F'\t' '$1 == "store" { printf "%s[%s|%s|%s|%s] ", $2, $11, $12, $13, $9 ; }' "$rigTmp/out" )" "sess-a[2026-10-13T07:15:19Z|wait going idle|slack:CSESS:2.000200:conversation inbox:magic-coordinator|ask-1] run-b[2026-10-13T07:20:00Z|message out|-|ask-2,ask-3] run-c[2026-10-13T06:39:58Z|end|-|-] "
@@ -269,7 +269,7 @@ echo "-- 4. a run with no store --"
 rigRun "$rigOp" --session-id sess-n
 rigAssert "control: the record has no folder under sessions/" "$( [ -e "$rigStores/sess-n" ] && echo store || echo no-store )" "no-store"
 rigAssert "the fields of the record are printed, each header as it stands" "$rigRc $( rigRows header | LC_ALL=C awk '{ printf "%s=%s ", $3, $4 ; }' )" "0 session-id=sess-n spawn-id=sess-n host=$rigHost workspace=rigws owner=magic-librarian status=spawn-failed exit-code=3 started-at=2026-10-12 resolved-at=2026-10-12 "
-rigAssert "and - for the milestone, the sources of the wait and the marks, as for everything a store holds" "$( rigRows store )" "store sess-n no-store - - - - - - - - - - - - -"
+rigAssert "and - for the milestone, the sources of the wait and the marks, as for everything a store holds" "$( rigRows store )" "store sess-n no-store - - - - - - - - - - - - - - - - - -"
 rigAssert "its session is itself, failed with the date it closed, and it has no founder but itself" "$( rigRows session ) / $( rigRows dispatch )" "session sess-n - failed 2026-10-12_08:00_+0300 2026-10-12_08:30_+0300 1 failed=1 - - none - - - - / dispatch sess-n record magic-librarian - - - - -"
 
 echo "-- 4b. the reason a run failed: the words its session's control/dead keeps beside its id --"
@@ -396,7 +396,7 @@ rigForm(){ ## row kind -- the form line of that row in the entry, its back quote
 	rigEntry | LC_ALL=C sed -n -e 's/^[[:space:]]*`\('"$1"' <.*>\)`$/\1/p'
 }
 rigAssert "its entry gives the form of each of the seven rows" "$( rigForm tokens ) | $( rigForm session ) | $( rigForm dispatch ) | $( rigForm control ) | $( rigForm run ) | $( rigForm header ) | $( rigForm store )" \
-	"tokens <session-id> <tokens-in> <tokens-cache-read> <tokens-cache-write> <tokens-out> <runs-summed> <runs-running> <total> <runs-unknown> | session <session-id> <name> <state> <started-at> <state-at> <run-count> <state-tally> <session-state> <session-state-at> <control-thread> <tokens> <usage-limit> <refused> <chapter> | dispatch <session-id> <founder> <member> <routine> <dispatch-item> <session-thread> <tracking-thread> <description> | control <session-id> <session-state> <session-state-at> <control-thread> <control-pid> | run <session-id> <spawn-id> <member> <status> <live> <state> <started-at> <resolved-at> <host> <workspace> <activity> | header <spawn-id> <name> <value> | store <spawn-id> <store> <model> <tokens-in> <tokens-cache-read> <tokens-cache-write> <tokens-out> <open-asks> <marks> <milestone-at> <milestone> <wait-sources> <dismissed-by> <session-log> <transcript>"
+	"tokens <session-id> <tokens-in> <tokens-cache-read> <tokens-cache-write> <tokens-out> <runs-summed> <runs-running> <total> <runs-unknown> | session <session-id> <name> <state> <started-at> <state-at> <run-count> <state-tally> <session-state> <session-state-at> <control-thread> <tokens> <usage-limit> <refused> <chapter> | dispatch <session-id> <founder> <member> <routine> <dispatch-item> <session-thread> <tracking-thread> <description> | control <session-id> <session-state> <session-state-at> <control-thread> <control-pid> | run <session-id> <spawn-id> <member> <status> <live> <state> <started-at> <resolved-at> <host> <workspace> <activity> | header <spawn-id> <name> <value> | store <spawn-id> <store> <model> <tokens-in> <tokens-cache-read> <tokens-cache-write> <tokens-out> <open-asks> <marks> <milestone-at> <milestone> <wait-sources> <dismissed-by> <session-log> <transcript> <activity> <round> <activity-at> <wait-state-at> <usage-limit-at>"
 rigRun "$rigOp" --session-id sess-a
 rigAssert "and every row printed has exactly the fields its form names" "$( for rigKind in session dispatch control tokens run header store ; do LC_ALL=C awk -F'\t' -v wantKind="$rigKind" -v wantFields="$( rigForm "$rigKind" | LC_ALL=C awk '{ print NF ; }' )" '$1 == wantKind { rows++ ; if ( NF != wantFields ) bad++ ; } END { printf "%s:%s ", ( rows > 0 ? "rows" : "none" ), bad + 0 ; }' "$rigTmp/out" ; done )" "rows:0 rows:0 rows:0 rows:0 rows:0 rows:0 rows:0 "
 rigAssert "the session and run rows have the forms the entry of the list gives them, word for word" "$( rigForm session ) | $( rigForm run )" "$( LC_ALL=C sed -n -e 's/^[[:space:]]*`\(session <.*>\)`$/\1/p' -e 's/^[[:space:]]*`\(run <.*>\)`$/\1/p' "$rigHelpMd" | LC_ALL=C awk 'NR == 1 { first = $0 ; } NR == 2 { print first " | " $0 ; }' )"

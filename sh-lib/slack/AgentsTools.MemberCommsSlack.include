@@ -83,12 +83,12 @@ case "$1" in
 		;;
 		## Own file for size only; the service keeps one dispatcher arm.
 		--intern-op-comms-slack-profile-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlackProfile.include"
+			type AgentsToolsCommsSlackProfileEmitField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlackProfile.include"
 			return $?
 		;;
 		## Own file for size only; the service keeps one dispatcher arm.
 		--intern-op-comms-slack-socket-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlackSocket.include"
+			type AgentsToolsSlackSocketLog > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlackSocket.include"
 			return $?
 		;;
 		## Every Wait loads this file with the scopes request of this operation: answered here, without the include of the operation.
@@ -101,7 +101,7 @@ case "$1" in
 			return $?
 		;;
 		--intern-op-comms-slack-search-messages)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.InternOpCommsSlackSearch.include"
+			type AgentsToolsCommsSlackSearchAnswer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.InternOpCommsSlackSearch.include"
 			return $?
 		;;
 		--intern-op-comms-slack-react)
@@ -125,7 +125,7 @@ case "$1" in
 			return $?
 		;;
 		--intern-op-comms-slack-send-message)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.InternOpCommsSlackSend.include"
+			type AgentsToolsCommsSlackAliasShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.InternOpCommsSlackSend.include"
 			return $?
 		;;
 		*)

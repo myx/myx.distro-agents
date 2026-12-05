@@ -31,7 +31,7 @@
 						printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confPUContext: --body-storage-from-file: file not found: ${1:-}" >&2
 						set +e ; return 1
 					fi
-					confPUBodyStorage="$( cat "$1" )" ; confPUBodyGiven="true" ; shift
+					confPUBodyStorage="$( < "$1" )" ; confPUBodyGiven="true" ; shift
 				;;
 				--context) shift ; [ -n "${1:-}" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confPUContext: --context value missing" >&2 ; set +e ; return 1 ; } ; confPUContext="$1" ; shift ;;
 				*)
@@ -58,7 +58,7 @@
 			type AgentsToolsAtlassianConfluencePageRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.ConfluenceReads.include"
 			local confPULiveHeader="" confPULiveVersion=""
 			confPULiveHeader="$( AgentsToolsAtlassianConfluencePageRead --member "$confPUMember" --page-id "$confPUPageId" --context "$confPUContext" --format storage 2>&1 > /dev/null )" || { set +e ; return 1 ; }
-			confPULiveVersion="$( printf '%s\n' "$confPULiveHeader" | LC_ALL=C sed -n 's/.* version=\([0123456789][0123456789]*\) .*/\1/p' )"
+			confPULiveVersion="$( LC_ALL=C sed -n 's/.* version=\([0123456789][0123456789]*\) .*/\1/p' <<< "$confPULiveHeader" )"
 			if [ -z "$confPULiveVersion" ] ; then
 				printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confPUContext: the page answered a read with no version, so whether it moved is UNKNOWN: $confPULiveHeader" >&2
 				set +e ; return 3

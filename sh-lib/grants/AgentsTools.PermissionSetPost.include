@@ -188,8 +188,8 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 			ASKP_F_description="$( AgentsToolsTaskTextLine "$( AgentsToolsPermissionSetSpawnHeader "$postCow" "$postLine" description )" )" AgentsToolsPermissionSetFill block "Lines/participant" )"$'\n'
 	done <<< "$postParts"
 	postWhere="$( AgentsToolsPermissionRefusalWhere )"
-	postByText="$( ASKP_F_member="$postBy" ASKP_F_host="$( printf '%s\n' "$postWhere" | LC_ALL=C sed -n 's/^host: //p' )" \
-		ASKP_F_workspace="$( printf '%s\n' "$postWhere" | LC_ALL=C sed -n 's/^workspace: //p' )" AgentsToolsPermissionSetFill block "Lines/asked-by" )"
+	postByText="$( ASKP_F_member="$postBy" ASKP_F_host="$( LC_ALL=C sed -n 's/^host: //p' <<< "$postWhere" )" \
+		ASKP_F_workspace="$( LC_ALL=C sed -n 's/^workspace: //p' <<< "$postWhere" )" AgentsToolsPermissionSetFill block "Lines/asked-by" )"
 	type AgentsToolsAskAboutLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
 	ASKP_F_about="$( AgentsToolsAskAboutLine "$postSession" "$postItem" )" \
 		ASKP_F_scope_words="$( AgentsToolsPermissionSetFill block "Scope words/$postScope" )" ASKP_F_asked="${postAsked%$'\n'}" ASKP_F_held="${postHeldText%$'\n'}" \
@@ -230,7 +230,7 @@ AgentsToolsPermissionSetRecordFill(){ ## want (post|closed|reactions|block), pen
 	[ -n "$fillEntries" ] && [ -n "$fillScope" ] || return 3
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	AgentsToolsPermissionSetPost "$( AgentsToolsPermissionField "$2" owner )" "$fillItem" "$fillScope" "$fillSession" "$fillEntries" "$fillHeld" \
-		"$( printf '%s' "$fillParts" | LC_ALL=C tr ' ' '\n' )" "$fillPurposes" "$1" "$fillPlaces" "$fillReason"
+		"${fillParts// /$'\n'}" "$fillPurposes" "$1" "$fillPlaces" "$fillReason"
 }
 
 ## A set answered, said to its participants: ONE tooling line in the session's thread, for all

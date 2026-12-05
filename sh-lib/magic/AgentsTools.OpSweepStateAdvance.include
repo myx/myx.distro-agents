@@ -67,7 +67,7 @@
 			echo "⛔ ERROR: $MDSC_CMD --sweep-state-advance: $callingMember: refusing a pointer in the future ($advanceTs, now $advanceNow) -- it would hide every message until then" >&2
 			set +e ; return 1
 		fi
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweepState.include"
+		type AgentsToolsMagicSweepStatePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweepState.include"
 		local stateDir="" target=""
 		type AgentsToolsInboxFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 		AgentsToolsInboxFolderInto stateDir "$callingMember" incoming || stateDir=""
@@ -118,6 +118,6 @@
 		fi
 		printf '%s\n' "$newContent" > "$target"
 		echo "# $MDSC_CMD --sweep-state-advance: $callingMember: $existingLabel ${existingTs:-<none>} -> $advanceTs" >&2
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+		type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 		AgentsToolsTeamDataCommitPaths "sweep-state-advance, $callingMember" "$target"
 		return 0

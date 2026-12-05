@@ -23,9 +23,9 @@ AgentsToolsVaultTypedUpsert(){ ## the operation as it was called, its arguments.
 		fi
 		shift
 		local vaultMember="${1:-}"
-		shift || true
+		shift || :
 		local vaultItem="${1:-}"
-		shift || true
+		shift || :
 		if [ -z "$vaultMember" ] || [ -z "$vaultItem" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --$vaultOp: syntax is <team-member> <item-name> $( [ "$vaultOp" = "upsert-vault-item" ] && printf '%s' '[--header:<upsert|append|remove>:name[:value]]... ' )[--from-file <path>|--upsert-from-stdin|--edit-patch-from-stdin]" >&2
 			set +e ; return 1

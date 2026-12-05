@@ -163,7 +163,7 @@
 			## edited away. The post is the root of a question with its own thread, else the
 			## live version of one asked inside another thread. Best effort, each step.
 			if [ -n "$settleChannel" ] && [ -n "$settleQts" ] ; then
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
+				type AgentsToolsAskPostClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 				AgentsToolsPendingReplyFieldInto settleKind "$settleFile" kind
 				if [ "$settleThread" != "$settleQts" ] ; then
 					AgentsToolsAskPostClose "$settleFile" "${settleLive:-$settleQts}" cancelled edit

@@ -115,7 +115,7 @@ AgentsEventTrackFeedPost(){ ## member, thread, lines, session id, all, workspace
 AgentsEventTrackFeedDrop(){ ## taken feed, bytes read from it
 	local dropSize
 	[ -f "$1" ] || return 1
-	dropSize="$( wc -c < "$1" | tr -d ' ' )"
+	dropSize="$(( $( wc -c < "$1" ) ))"
 	[ "${dropSize:-0}" -le "${2:-0}" ] || return 1
 	rm -f "$1"
 }

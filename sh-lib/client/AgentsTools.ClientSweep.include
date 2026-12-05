@@ -18,7 +18,7 @@ case "$1" in
 		local -x MDAT_COMMS_SIDE=client MDAT_COMMS_OP="--intern-op-client-sweep-input-scan"
 		AgentsToolsClientCallerCheck "${1:-}" "intern-op-client-sweep-input-scan" || { set +e ; return 1 ; }
 		local clientMember="$1"
-		shift || true
+		shift || :
 		if [ -z "$clientMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-client-sweep-input-scan: syntax is <team-member> [--comms-since-date-time <value>|--comms-since-utime <value>]" >&2
 			set +e ; return 1
@@ -100,7 +100,7 @@ case "$1" in
 		## here; this member resolves its own.
 		local clientCutoffOrigin="stated on the command line"
 		if [ ${#commsCutoffArgs[@]} -eq 0 ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweepState.include"
+			type AgentsToolsMagicSweepStoredPosition > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweepState.include"
 			local clientStoredTs="" clientStoredRc=0
 			clientStoredTs="$( AgentsToolsMagicSweepStoredPosition "$clientMember" client-sweep-input-scan )" || clientStoredRc=$?
 			case "$clientStoredRc" in
@@ -146,7 +146,7 @@ case "$1" in
 			printf 'resumed-from: %s (%s)\n\n' "${commsCutoffArgs[1]:-none}" "$clientCutoffOrigin"
 
 			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			DistroAgentsTools --client-sweep-config-check --team-member "$clientMember" || true
+			DistroAgentsTools --client-sweep-config-check --team-member "$clientMember" || :
 			printf '\n'
 
 			## --do-board-related-active supplies the state set; a --state list here would

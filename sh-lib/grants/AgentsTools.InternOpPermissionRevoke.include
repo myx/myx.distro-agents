@@ -14,7 +14,7 @@ type AgentsToolsGrantsItemRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 		MDSC_CMD="$MDSC_CMD $revokeOp"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 		local revokeRef="${1:-}" revokeSession="" revokeStore="" revokeOne revokeLine revokeFound="" revokeBy
-		shift || true
+		shift || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--session-id) revokeSession="${2:-}" ; shift 2 ;;
@@ -74,7 +74,7 @@ type AgentsToolsGrantsItemRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 			esac
 		done < "$revokeStore/grants"
 		if [ -n "$revokeEntries" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			revokeTask="$( AgentsToolsPermissionField "$revokeStore/$revokeRef.md" task )"
 			[ -n "$revokeTask" ] || [ ! -f "$revokeStore/$revokeRef.task" ] || IFS= read -r revokeTask < "$revokeStore/$revokeRef.task" || :
 			revokeTask="${revokeTask##*/}" ; revokeTask="${revokeTask%.md}"

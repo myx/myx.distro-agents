@@ -540,7 +540,7 @@ DistroAgentsTestingApplyPlan(){ ## repository, scratch
 		case "$planF" in *.sh|*.include) "$BASH" -n "$planMine" 2> /dev/null ;; *) : ;; esac || { echo "SYNTAX: $planF" ; planBad=1 ; }
 	done < "$planOrder"
 	if [ "$planBad" != 0 ] ; then echo "plan: not ready" ; return 4 ; fi
-	printf 'plan ok: %s files\n' "$( LC_ALL=C wc -l < "$planOrder" | LC_ALL=C tr -d ' ' )"
+	printf 'plan ok: %s files\n' "$( LC_ALL=C awk 'END { print NR + 0 }' "$planOrder" )"
 	return 0
 }
 
@@ -642,7 +642,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 		applyPkg="$( DistroAgentsTestingApplyKey "$applyF" )" || applyPkg="" ; applyRel="${applyF#"$applyPkg"/}"
 		applyLive="$applyRepo/source/$applyPkg/$applyRel"
 		applyAbs="$applyRoot/source/$applyPkg/$applyRel"
-		applyCand="$( cat "$applyStageDir/cand.$applyN" )" ; applyKind="$( cat "$applyStageDir/kind.$applyN" )"
+		applyCand="$( < "$applyStageDir/cand.$applyN" )" ; applyKind="$( < "$applyStageDir/kind.$applyN" )"
 		[ "$applyKind" != done ] || continue
 		if [ -z "$applyStopped" ] ; then
 			if DistroAgentsTestingApplyPathRefused "$applyRepo" "$applyScratch" "$applyF" ; then
@@ -686,7 +686,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 		applyLive="$applyRepo/source/$applyPkg/$applyRel"
 		applyMine="$applyScratch/source/$applyPkg/$applyRel"
 		applyAbs="$applyRoot/source/$applyPkg/$applyRel"
-		case "$( cat "$applyStageDir/kind.$applyN" )" in
+		case "$( < "$applyStageDir/kind.$applyN" )" in
 			remove) if [ -e "$applyLive" ] ; then echo "STILL ON LIVE: $applyF" ; applyStill=1 ; else echo "read-back: $applyAbs, gone from live" ; fi ; continue ;;
 			done) [ -e "$applyMine" ] || continue ;;
 		esac

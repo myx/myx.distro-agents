@@ -8,7 +8,7 @@
 			return 0
 		fi
 		local profileMember="$1"
-		shift || true
+		shift || :
 		if [ -z "$profileMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --slack-profile-get: <team-member> missing" >&2
 			set +e ; return 1

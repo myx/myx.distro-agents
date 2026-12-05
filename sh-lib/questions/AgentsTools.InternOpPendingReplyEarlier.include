@@ -18,9 +18,9 @@
 		shift
 		MDSC_CMD="$MDSC_CMD --intern-op-pending-reply-earlier"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 		local earlyMember="${1:-}" earlySession="" earlyKey="" earlyKind="question" earlyRefusal="" earlyAddress="" earlyTaskRef="" earlyItem="" earlyQuestion earlyKeyOnly="" earlySetEntries="" earlySetWant=""
-		shift || true
+		shift || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--key-only) earlyKeyOnly=1 ; shift ;;

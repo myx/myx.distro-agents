@@ -42,7 +42,7 @@ AgentsToolsCommsContactAddress(){ ## contact id
 	case "$caCount" in
 		0) printf "'contact:%s' names nowhere: its record holds no Slack coordinate. Record one with DistroAgentsContacts.fn.sh --collect-contact --id %s --slack <team>:<id>.\n" "$1" "$1" ; return 3 ;;
 		1) printf 'client:%s\n' "$caValues" ; return 0 ;;
-		*) printf "'contact:%s' names no one address: its record holds %s Slack coordinates, and the person is never guessed between them.\n" "$1" "$( printf '%s' "$caValues" | LC_ALL=C tr '\n' ' ' )" ; return 3 ;;
+		*) printf "'contact:%s' names no one address: its record holds %s Slack coordinates, and the person is never guessed between them.\n" "$1" "${caValues//$'\n'/ }" ; return 3 ;;
 	esac
 }
 

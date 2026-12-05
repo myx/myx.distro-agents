@@ -47,7 +47,7 @@
 
 agentsEventTrackPostLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include"
+type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include"
 
 ## Renders the posts into a directory, each as its files (000001.blocks, its boxes;
 ## 000001.text, its short text; 000001.plain.001, ..., the same post as plain text); rc 3 for
@@ -107,7 +107,7 @@ AgentsEventTrackPostOriginInto(){ ## variable, run id
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
-	! AgentsSessionRunRecordInto originRecord "$2" || originRoutine="$( LC_ALL=C sed -n '/^routine: /{ s/^routine: //p; q; }' "$originRecord" 2> /dev/null  )"
+	! AgentsSessionRunRecordInto originRecord "$2" || originRoutine="$( LC_ALL=C sed -n '/^routine: /{ s/^routine: //p; q; }' "$originRecord" 2> /dev/null )"
 	if [ -z "$originRoutine" ] ; then
 		type AgentsToolsRootHarnessRoutineInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.include" || return 1
 		AgentsToolsRootHarnessRoutineInto originRoutine "$2" || originRoutine=""
@@ -150,10 +150,10 @@ AgentsEventTrackPostPack(){ ## out dir, .blocks files...
 		packBlocks="" ; packText="" ; packWeight=0 ; packPlain=()
 	}
 	for packPart in "$@" ; do
-		packBody="$( cat "$packPart" )"
+		packBody="$( < "$packPart" )"
 		packBody="${packBody#[}" ; packBody="${packBody%]}"
 		packWeightOne="$( LC_ALL=C awk '{ n += gsub( /\{"type":"(container|section|context|divider|header|actions|image|rich_text)"/, "&" ) ; } END { print n + 0 ; }' "$packPart" )"
-		packTextOne="$( cat "${packPart%.blocks}.text" 2> /dev/null )"
+		packTextOne="$( < "${packPart%.blocks}.text" 2> /dev/null )"
 		if [ -n "$packBlocks" ] && [ $(( packWeight + packWeightOne )) -gt 50 ] ; then AgentsEventTrackPostPackFlush ; fi
 		packBlocks="$packBlocks${packBlocks:+,}$packBody"
 		packWeight=$(( packWeight + packWeightOne ))
@@ -184,7 +184,7 @@ AgentsEventTrackPostQueueLines(){ ## member, session id, channel, thread, lines 
 	for queueFile in "$queueDir/posts"/*.blocks ; do
 		[ -f "$queueFile" ] || continue
 		queueText="$( LC_ALL=C awk -f "$agentsEventTrackPostLib/mcp/AgentsMcpJsonEscape.awk" < "${queueFile%.blocks}.text" )"
-		queuePayload="{\"channel\":\"$queueChannel\",\"text\":\"$queueText\",\"blocks\":$( cat "$queueFile" ),\"thread_ts\":\"$queueThread\",\"metadata\":$queueMeta}"
+		queuePayload="{\"channel\":\"$queueChannel\",\"text\":\"$queueText\",\"blocks\":$( < "$queueFile" ),\"thread_ts\":\"$queueThread\",\"metadata\":$queueMeta}"
 		AgentsToolsCommsCacheOutboxAppend "$agentsCommsCacheDir" "${queueSession:-event-track}" "$queueNo$queueCount" "$queueMember" bot chat.postMessage "$queuePayload" "queued for the comms reader" || { rm -rf "$queueDir" ; return 1 ; }
 		queueCount=$(( queueCount + 1 ))
 	done
@@ -290,7 +290,7 @@ AgentsEventTrackPostSend(){ ## record dir
 		local postQueueNo="$( date +%s )$$" postQueued=0
 		for postFile in ${postPosts[@]+"${postPosts[@]}"} ; do
 			postText="$( LC_ALL=C awk -f "$agentsEventTrackPostLib/mcp/AgentsMcpJsonEscape.awk" < "${postFile%.blocks}.text" )"
-			postPayload="{\"channel\":\"$postChannel\",\"text\":\"$postText\",\"blocks\":$( cat "$postFile" ),\"thread_ts\":\"$postThread\",\"metadata\":$postMetadata}"
+			postPayload="{\"channel\":\"$postChannel\",\"text\":\"$postText\",\"blocks\":$( < "$postFile" ),\"thread_ts\":\"$postThread\",\"metadata\":$postMetadata}"
 			AgentsToolsCommsCacheOutboxAppend "$agentsCommsCacheDir" "${postMetaSession:-event-track}" "$postQueueNo$postQueued" "$postMember" bot chat.postMessage "$postPayload" "queued for the comms reader" || {
 				rm -rf "$postDir"
 				echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: the $postKind post could not be appended to the outbox in $agentsCommsCacheDir" >&2
@@ -313,7 +313,7 @@ AgentsEventTrackPostSend(){ ## record dir
 			case "$postSendFile" in
 				*.blocks)
 					postText="$( LC_ALL=C awk -f "$agentsEventTrackPostLib/mcp/AgentsMcpJsonEscape.awk" < "${postSendFile%.blocks}.text" )"
-					postPayload="{\"channel\":\"$postChannel\",\"text\":\"$postText\",\"blocks\":$( cat "$postSendFile" )${postThread:+,\"thread_ts\":\"$postThread\"},\"metadata\":$postMetadata}"
+					postPayload="{\"channel\":\"$postChannel\",\"text\":\"$postText\",\"blocks\":$( < "$postSendFile" )${postThread:+,\"thread_ts\":\"$postThread\"},\"metadata\":$postMetadata}"
 				;;
 				*)
 					postText="$( LC_ALL=C awk -f "$agentsEventTrackPostLib/mcp/AgentsMcpJsonEscape.awk" < "$postSendFile" )"
@@ -345,7 +345,7 @@ AgentsEventTrackPostSend(){ ## record dir
 			done
 			if [ "$postCallRc" != "0" ] ; then
 				postError="$( LC_ALL=C grep -m1 'ERROR' "$postDir/call.err" 2>/dev/null )" || postError=""
-				postErrorName="$( printf '%s' "$postError" | LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }'  )"
+				postErrorName="$( printf '%s' "$postError" | LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }' )"
 				## Slack refused the blocks: its error names them, or points into them.
 				postBlocksRefused=""
 				case "$postErrorName" in *block*) postBlocksRefused="yes" ;; esac
@@ -431,7 +431,7 @@ case "$1" in
 			;;
 		esac
 
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+		type AgentsToolsSlackReadPagedConversation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 		local etpResolved="" etpResolveRc=0 etpChannel="" etpThread=""
 		type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
 		etpResolved="$( DistroAgentsToolsResolveTarget "$etpTarget" )" || etpResolveRc=$?
@@ -492,7 +492,7 @@ case "$1" in
 		if [ -s "$etpQueue/done/$etpSeq/rc" ] ; then
 			cat "$etpQueue/done/$etpSeq/out" 2>/dev/null || :
 			cat "$etpQueue/done/$etpSeq/err" >&2 2>/dev/null || :
-			etpPostRc="$( cat "$etpQueue/done/$etpSeq/rc" 2>/dev/null )" || etpPostRc=1
+			etpPostRc="$( < "$etpQueue/done/$etpSeq/rc" 2>/dev/null )" || etpPostRc=1
 			case "$etpPostRc" in ''|*[!0123456789]*) etpPostRc=1 ;; esac
 			rm -rf "$etpQueue/done/$etpSeq" 2>/dev/null || :
 		else

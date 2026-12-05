@@ -404,7 +404,7 @@ AgentsHarnessContextResume(){
 	AgentsWireSystemReplay "$resumeSystem" "$( AgentsHarnessContextHeader "$resumeFile" system_shared )"
 	harnessMessages=()
 	while [ "$resumeIndex" -le "$resumeCount" ] ; do
-		harnessMessages+=( "$( cat "$resumeDir/rec.$resumeIndex" ; printf X )" )
+		harnessMessages+=( "$( < "$resumeDir/rec.$resumeIndex" ; printf X )" )
 		harnessMessages[$(( resumeIndex - 1 ))]="${harnessMessages[$(( resumeIndex - 1 ))]%X}"
 		resumeIndex=$(( resumeIndex + 1 ))
 	done

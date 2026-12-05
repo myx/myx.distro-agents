@@ -59,7 +59,7 @@ case "$1" in
 	--intern-op-vault-item-read)
 		shift
 		local itemName="${1:-}" rangeArgs=()
-		shift || true
+		shift || :
 		if [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-read: syntax is <item-name> [--start-line <N> --end-line <N>]" >&2
 			set +e ; return 1
@@ -83,8 +83,8 @@ case "$1" in
 	--intern-op-vault-item-write)
 		shift
 		local writeMember="${1:-}" writeItem="${2:-}" writeTyped="" writeWord="" writeKind=""
-		shift || true
-		shift || true
+		shift || :
+		shift || :
 		if [ -z "$writeMember" ] || [ -z "$writeItem" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-write: syntax is <team-member> <item-name> [--typed <kind>] [--header:<upsert|append|remove>:name[:value]]... [--from-file <path>|--upsert-from-stdin|--edit-patch-from-stdin]" >&2
 			set +e ; return 1
@@ -121,7 +121,7 @@ case "$1" in
 			--upsert-from-stdin) typedBody="$( cat )" ; shift ;;
 			--from-file)
 				[ -f "${2:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --upsert-vault-${writeTyped#vault-item.}: --from-file: file not found: ${2:-} -- nothing was written" >&2 ; set +e ; return 1 ; }
-				typedBody="$( cat "$2" )" ; shift 2
+				typedBody="$( < "$2" )" ; shift 2
 			;;
 			--edit-patch-from-stdin)
 				typedBody="$( printf '%s%s' "$( cat )" "$( [ ! -f "$typedPath" ] || cat "$typedPath" )" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )" || { set +e ; return 1 ; }
@@ -157,7 +157,7 @@ case "$1" in
 	--intern-op-audit-item-read)
 		shift
 		local documentName="${1:-}" rangeArgs=() readArgs folder
-		shift || true
+		shift || :
 		if [ -z "$documentName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-audit-item-read: syntax is <document-name> [--start-line <N> --end-line <N>]" >&2
 			set +e ; return 1

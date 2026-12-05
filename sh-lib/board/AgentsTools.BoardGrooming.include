@@ -10,7 +10,7 @@
 ## Where an inbox item lives (F4.3).
 
 type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
+type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 
 type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 
@@ -19,10 +19,11 @@ type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 case "$1" in
 	--grooming-to-*|--grooming-create-*)
 		type AgentsToolsTeamMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
-		case "$( AgentsToolsTeamMember 2> /dev/null )" in
+		local groomingActingMember ; groomingActingMember="$( AgentsToolsTeamMember 2> /dev/null )"
+		case "$groomingActingMember" in
 			''|magic-coordinator|user-*) ;;
 			*)
-				echo "$MDSC_CMD: $1: ⛔ ERROR: magic-coordinator is the board's only writer, and this call is made as $( AgentsToolsTeamMember 2> /dev/null ). Ask magic-coordinator for the change, with post-inquiry." >&2
+				echo "$MDSC_CMD: $1: ⛔ ERROR: magic-coordinator is the board's only writer, and this call is made as $groomingActingMember. Ask magic-coordinator for the change, with post-inquiry." >&2
 				set +e ; return 1
 			;;
 		esac
@@ -40,8 +41,8 @@ case "$1" in
 		local familyPassthrough=() familyItemArgs=() familyScanArgs=()
 		shift
 		## <team-member> captured for future logging/validation, unused today
-		familyMember="$1" ; shift || true
-		familyItemName="$1" ; shift || true
+		familyMember="$1" ; shift || :
+		familyItemName="$1" ; shift || :
 		if [ -z "$familyMember" ] || [ -z "$familyItemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --grooming-to-$familyState: syntax is <team-member> <item-filename> --from-state:<state> --owner-header-value <value> [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 			set +e ; return 1
@@ -57,7 +58,7 @@ case "$1" in
 					fi
 					familyOwner="$2" ; shift 2
 				;;
-				--recheck-in) familyPassthrough+=( "$1" "${2:-}" ) ; shift ; shift || true ;;
+				--recheck-in) familyPassthrough+=( "$1" "${2:-}" ) ; shift ; shift || : ;;
 				## The reason an approval that repeats the last one is given (AgentsTools.ApprovalRecord.include).
 				--reason)
 					if [ "$familyState" != pending ] ; then
@@ -144,7 +145,7 @@ case "$1" in
 				## An archive ends the item's child, ordered and recorded (AgentsTools.ReviewFlow.include):
 				## only on a real move into archived, and never failing the move.
 				if [ "$familyFromVal" != archived ] && [ -f "$MDAT_DATA_ROOT/board/archived/$familyItemName" ] ; then
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
+					type AgentsReviewEndChild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 					AgentsReviewEndChild "$familyMember" "$MDAT_DATA_ROOT/board/archived/$familyItemName" archived || :
 				fi
 				return 0
@@ -165,8 +166,8 @@ case "$1" in
 		local familyPassthrough=() familyItemArgs=()
 		shift
 		## <team-member> captured for future logging/validation, unused today
-		familyMember="$1" ; shift || true
-		familyItemName="$1" ; shift || true
+		familyMember="$1" ; shift || :
+		familyItemName="$1" ; shift || :
 		if [ -z "$familyMember" ] || [ -z "$familyItemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --grooming-create-$familyState: syntax is <team-member> <item-filename> --owner-header-value <value> (--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin) [--header:<upsert|append|remove>:name[:value]]..." >&2
 			set +e ; return 1
@@ -189,7 +190,7 @@ case "$1" in
 					familyBodyMode="$1"
 					familyPassthrough+=( "$1" ) ; shift
 				;;
-				--recheck-in) familyPassthrough+=( "$1" "${2:-}" ) ; shift ; shift || true ;;
+				--recheck-in) familyPassthrough+=( "$1" "${2:-}" ) ; shift ; shift || : ;;
 				--header:*) familyPassthrough+=( "$1" ) ; shift ;;
 				*)
 					echo "⛔ ERROR: $MDSC_CMD --grooming-create-$familyState: invalid option: $1" >&2
@@ -227,7 +228,7 @@ case "$1" in
 		shift
 		## <team-member> captured for future logging/validation, unused today
 		local callingMember="$1"
-		shift || true
+		shift || :
 		if [ -z "$callingMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-grooming-input-scan: syntax is <team-member>" >&2
 			set +e ; return 1
@@ -293,7 +294,7 @@ case "$1" in
 			--context --intern-op-grooming-input-scan
 		local groomingScanRc=$?
 		## The review items this routine reviews on this run (AgentsTools.ReviewFlow.include).
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
+		type AgentsReviewItemsForRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 		printf '\n%s\n\n' "## review items addressed to grooming.routine"
 		AgentsReviewItemsForRoutine grooming
 		return $groomingScanRc
@@ -302,7 +303,7 @@ case "$1" in
 
 	--grooming-lock-refresh)
 		shift
-		local callingMember="$1" ; shift || true
+		local callingMember="$1" ; shift || :
 		if [ -z "$callingMember" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --grooming-lock-refresh: <team-member> required" >&2
 			set +e ; return 1

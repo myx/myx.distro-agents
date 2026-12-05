@@ -39,7 +39,6 @@ AgentsToolsReviewUnseenEscalate(){ ## the member the scan acts as
 		## The mark is a write into the store like any other, and it outlives the pass that made it: it leaves an entry, and
 		## the one thread commits it. Without a committed entry it sat untracked until a person's --commit-pending.
 		type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
-		type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || continue
 		AgentsToolsTeamDataCommitPaths "review-unseen mark, ${unItem%.md}" "$unMark" > /dev/null 2>&1 || :
 		AgentsToolsSpawnProxyStaleHandbackTell "$unBy" "$unTold" "$unItem" "$unSeen" || :
 		printf 'REVIEW-UNSEEN: %s waited %ss for a verdict, told to %s\n' "$unItem" "$unSeen" "$unTold"
@@ -56,7 +55,7 @@ AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
 	askThisHost="$( hostname -s 2> /dev/null )"
 	for askFile in "$askRoot"/*.md ; do
 		[ -f "$askFile" ] && LC_ALL=C grep -q -x 'status: reply-pending' "$askFile" || continue
-		askSession="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$askFile"  )"
+		askSession="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$askFile" )"
 		[ -z "$askSession" ] || [ "$askSession" = "-" ] || askIds="${askIds}${askSession}"$'\n'
 	done
 	## The records library is definitions-only: it runs nothing at load, only the asker measure is wanted.
@@ -65,10 +64,10 @@ AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
 	askLive="$( printf '%s' "$askIds" | LC_ALL=C sort -u | AgentsToolsPendingReplyAskers )"
 	for askFile in "$askRoot"/*.md ; do
 		[ -f "$askFile" ] && LC_ALL=C grep -q -x 'status: reply-pending' "$askFile" || continue
-		askHost="$( LC_ALL=C sed -n '/^host: /{ s/^host: //p; q; }' "$askFile"  )"
+		askHost="$( LC_ALL=C sed -n '/^host: /{ s/^host: //p; q; }' "$askFile" )"
 		[ -z "$askHost" ] || [ "$askHost" = "$askThisHost" ] || continue
 		! AgentsToolsPendingReplyOutlivesRun "$askFile" || continue
-		askSession="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$askFile"  )"
+		askSession="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$askFile" )"
 		case "$askSession" in
 			''|-) askQuiet=$(( askHours * 60 )) ;;
 			*)
@@ -82,7 +81,7 @@ AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
 		[ -z "$( find "$askFile" -mmin -"$askQuiet" 2> /dev/null )" ] || continue
 		askId="${askFile##*/}" ; askId="${askId%.md}"
 		## The asker withdraws its own: the tooling acts for the ended run, as it closes that run's record.
-		askBy="$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$askFile"  )"
+		askBy="$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$askFile" )"
 		[ -n "$askBy" ] || continue
 		"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh" --settle-pending-reply --team-member "$askBy" "$askId" \
 			--reason "the run that asked it has ended, so nobody is there to take the answer" --withdraw > /dev/null 2>&1 || :

@@ -310,7 +310,7 @@ AgentsToolsInputScanDefSeed(){ ## definition line, scan, team member, session id
 		rm -f "$seedFile.err"
 	fi
 	## A scan called in a team session prints the reference to its kept report, and the report is that file (AgentsWaitProbeScan reads it so).
-	seedKept="$( LC_ALL=C sed -n '/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/{ s/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p; q; }' "$seedFile"  )"
+	seedKept="$( LC_ALL=C sed -n '/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/{ s/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p; q; }' "$seedFile" )"
 	[ -z "$seedKept" ] || [ ! -f "$seedKept" ] || seedFile="$seedKept"
 	## The same sum a wait keeps of a report (AgentsToolsInputScanReportSum), so the first --idle-wait compares content.
 	seedSum="$( AgentsToolsInputScanReportSum "$seedFile" "${MDAT_SPAWN_SESSION_ID:-$4}" )"

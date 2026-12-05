@@ -24,7 +24,7 @@ case "$1" in
 		## THE OWNER RE-ENTRY: where the caller is someone else, this start runs again as the account that owns the
 		## workspace, entered as by sudo, so the screen and every operation it runs execute as the owner, while SUDO_USER
 		## keeps the person who entered known (AgentsToolsConsoleAccount reads it).
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ConsoleOwner.include"
+		type AgentsToolsConsoleOwnerReentry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ConsoleOwner.include"
 		AgentsToolsConsoleOwnerReentry "$0" --manager "$@"
 
 		## Its one option: the interface style of this start alone, handed on as it is given.

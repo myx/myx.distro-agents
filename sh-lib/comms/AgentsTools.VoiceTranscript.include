@@ -45,7 +45,7 @@ AgentsToolsVoiceWords(){ ## member, file id -- the annotation standing in the fi
 		voiceFetchRc=0
 		voiceFetchSay="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-file-fetch "$voiceMember" "$voiceId" "$voiceClip" --overwrite 2>&1 > /dev/null )" || voiceFetchRc=$?
 		if [ "$voiceFetchRc" != "0" ] ; then
-			voiceWhy="$( printf '%s\n' "$voiceFetchSay" | LC_ALL=C sed -n '$p' )"
+			voiceWhy="$( LC_ALL=C sed -n '$p' <<< "$voiceFetchSay" )"
 			[ -n "$voiceWhy" ] || voiceWhy="the clip could not be fetched from Slack"
 		fi
 		if [ ! -s "$voiceClip" ] && [ -z "$voiceWhy" ] ; then voiceWhy="the clip came back empty" ; fi

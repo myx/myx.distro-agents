@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 
 ##
 ## The `myx.distro` MCP stdio server. Sourced from DistroAgentsTools.fn.sh's
@@ -98,7 +97,7 @@ case "$1" in
 		trap 'exit 143' TERM
 
 		## The tool list of this run, rendered once, now: every request reads this copy (AgentsTools.McpToolList.include), so it is the same for the whole run.
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.McpToolList.include"
+		type AgentsToolsMcpToolListRender > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.McpToolList.include"
 		AgentsToolsMcpToolListRender "$mcpScratchRoot/tools.d" || printf '%s\n' "$MDSC_CMD: mcp-server: ⛔ ERROR: the tool list of this run could not be rendered; each request will say so" >&2
 
 		## Check-init witness; stderr only.
@@ -118,7 +117,7 @@ case "$1" in
 			## them writing it would race the request that follows.
 			case "$mcpLine" in
 				*'"method":"initialize"'*'"sessionId":"'*)
-					mcpNamedSession="$( printf '%s\n' "$mcpLine" | LC_ALL=C sed -n '/.*"sessionId":"\([A-Za-z0-9._-]*\)".*/{ s/.*"sessionId":"\([A-Za-z0-9._-]*\)".*/\1/p; q; }'  )"
+					mcpNamedSession="$( LC_ALL=C sed -n '/.*"sessionId":"\([A-Za-z0-9._-]*\)".*/{ s/.*"sessionId":"\([A-Za-z0-9._-]*\)".*/\1/p; q; }' <<< "$mcpLine" )"
 					case "$mcpNamedSession" in
 						''|.|..) ;;
 						*) printf '%s\n' "$mcpNamedSession" > "$mcpScratchRoot/client-session" 2>/dev/null || : ;;

@@ -15,7 +15,7 @@ type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 		MDSC_CMD="$MDSC_CMD --intern-op-permission-route"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 		local routeAsker="${1:-}" routeSession="" routeRefusal="" routeTo="" routeRecord routeTool="" routeTarget="" routeRunning routeOne routeWhy=""
-		shift || true
+		shift || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--session-id) routeSession="${2:-}" ; shift 2 ;;

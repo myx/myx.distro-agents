@@ -65,7 +65,7 @@
 		## below take their decision and their redirect text from it, and the
 		## verification at the end of this op takes the hook keys from it, so
 		## no value it holds is written down a second time in this file.
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
+		type AgentsToolsClientToolPolicyClaudeSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
 
 		## Each hook is ONE REAL SCRIPT in sh-lib/client-hooks/, INSTALLED BY COPYING.
 		## Nothing is generated, substituted or templated: what the hook refuses and
@@ -95,7 +95,7 @@
 			set +e ; return 1
 		}
 		echo "🪝 harness hooks index written: .local/agents/harness.hooks.index" >&2
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.include"
+		type AgentsHarnessHooksRecordSplit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.include"
 		while IFS= read -r hookRecord ; do
 			AgentsHarnessHooksRecordSplit "$hookRecord" || continue
 			case $'\n'"$hookInstallNames" in *$'\n'"$agentsHookScript"$'\n'*) continue ;; esac
@@ -203,7 +203,7 @@
 
 		local settingsTmp="$settingsFile.tmp.$$"
 
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
+		type AgentsToolsClientAccessRootsMembers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
 
 		## No file grant is written: the PreToolUse hooks decide every call. The Read and
 		## Edit entries earlier installs wrote are dropped, each on an exact match.

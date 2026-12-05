@@ -6,7 +6,7 @@
 		MDSC_CMD="$MDSC_CMD --intern-op-pending-reply-open"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 		local pendingOwner="$1"
-		shift || true
+		shift || :
 		local pendingTo="" pendingSession="" pendingBlockedOn=""
 		local pendingStore="" pendingRequestOf="" pendingRequester="" pendingRequesterRun="" pendingRequestMode="" pendingRequestWhat=""
 		local pendingKind="" pendingAddressTo="" pendingChannel="" pendingQuestionTs="" pendingThreadTs="" pendingAddressees="" pendingAsking="" pendingRefusal="" pendingOptions="" pendingTag="" pendingKey="" pendingIdentity="" pendingItem="" pendingTaskRef="" pendingReason="" pendingSelect="" pendingFields="" pendingRevisionTs="" pendingLevel=""
@@ -102,7 +102,7 @@
 		[ -n "$pendingBlockedOn" ] || pendingBlockedOn="reply from $pendingTo"
 		## The item its answer is recorded on: --item, else the first item task_ref names, else
 		## the session's own `spawns:` dispatch item, else none. Only an item on the board counts.
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 		if [ -n "$pendingItem" ] && AgentsToolsDecisionsItemPath "$pendingItem" > /dev/null ; then
 			pendingItem="${pendingItem##*/}" ; pendingItem="${pendingItem%.md}"
 		else

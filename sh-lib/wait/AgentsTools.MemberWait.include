@@ -25,7 +25,7 @@ agentsWaitKindArrivalsOnly="inbox inquiries"
 ## How far a floor may lead this host's clock, in seconds. A floor further ahead is refused before anything is waited on.
 agentsWaitFloorAhead=300
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
+type AgentsWaitAskRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 
 ## Writes the check times of the wait's costly sources to the session's probed file, one line a source, where any changed. Run in the wait's own scope.
 AgentsWaitProbedFlush(){
@@ -153,7 +153,7 @@ AgentsWaitAddressConvInto(){ ## variable, member, source -- the conversation of 
 		client:*) return 0 ;;
 	esac
 	type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-	printf -v "$1" '%s' "$( DistroAgentsToolsResolveTarget "$addrTarget" "$2" 2> /dev/null | LC_ALL=C sed -n '/^CHANNEL=/{ s/^CHANNEL=//p; q; }'  )"
+	printf -v "$1" '%s' "$( DistroAgentsToolsResolveTarget "$addrTarget" "$2" 2> /dev/null | LC_ALL=C sed -n '/^CHANNEL=/{ s/^CHANNEL=//p; q; }' )"
 }
 
 ## The ids of the messages a person wrote in one source's rendering that a wait returned. The member's own and non-user ids are left out.
@@ -165,7 +165,7 @@ AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Sla
 	case "${2/#slack:client:/slack:}" in
 		slack:[CDG][A-Z0-9]*) seenChannel="${2#slack:}" ; seenChannel="${seenChannel%%:*}" ;;
 		slack:*) type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-			seenChannel="$( DistroAgentsToolsResolveTarget "${2#slack:}" "$1" 2> /dev/null | LC_ALL=C sed -n '/^CHANNEL=/{ s/^CHANNEL=//p; q; }'  )" ;;
+			seenChannel="$( DistroAgentsToolsResolveTarget "${2#slack:}" "$1" 2> /dev/null | LC_ALL=C sed -n '/^CHANNEL=/{ s/^CHANNEL=//p; q; }' )" ;;
 		ask:*)
 			local seenRecord
 			AgentsWaitAskRecordInto seenRecord "${2#ask:}"
@@ -391,7 +391,7 @@ case "$1" in
 		type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 		AgentsToolsSessionPauseWait
 		local memberName="$1"
-		shift || true
+		shift || :
 		if [ -z "$memberName" ] ; then
 			echo "WAIT-RESULT: ERROR"
 			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: <team-member> missing" >&2

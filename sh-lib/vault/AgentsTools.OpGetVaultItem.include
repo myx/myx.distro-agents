@@ -6,13 +6,13 @@
 ## The vault is the team's, so a read of it needs no member: a caller with none, as the console's own user is, reads it as a member does.
 		shift
 		local memberName="${1:-}"
-		shift || true
+		shift || :
 		local itemName="${1:-}"
-		shift || true
+		shift || :
 		if [ -z "$memberName" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --get-vault-item: syntax is <team-member> <item-name> [--start-line <N> --end-line <N>]" >&2
 			set +e ; return 1
 		fi
 		AgentsToolsAssertBareName "$memberName" "<team-member>" get-vault-item || { set +e ; return 1 ; }
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-vault-item-read "$itemName" "$@"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-vault-item-read "$itemName" "$@"
 		return $?

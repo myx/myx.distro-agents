@@ -35,5 +35,5 @@ printf '%s\n' "$queueDue" | LC_ALL=C awk -v boardRoot="$MDAT_DATA_ROOT/board/" '
 			printf "%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", tierRank, itemAge, itemName, itemState, tierWord, ( filePath in dueAnswer ) ? dueAnswer[filePath] : "-", ( filePath in dueWhy && dueWhy[filePath] != "" ) ? dueWhy[filePath] : "-", ( filePath in itemSession ) ? itemSession[filePath] : "-"
 		}
 	}
-' - ${queueFiles[@]+"${queueFiles[@]}"} | LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k2,2 | LC_ALL=C cut -f3-
+' - ${queueFiles[@]+"${queueFiles[@]}"} | LC_ALL=C sort -t $'\t' -k1,1n -k2,2 | LC_ALL=C cut -f3-
 set +e ; return 0

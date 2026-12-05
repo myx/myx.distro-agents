@@ -103,7 +103,7 @@ rigOwnerBoardPut(){ ## state, item -- the item's content on stdin
 rigOwnerBoardWrite(){ ## state, item, format, arguments...
 	local ownerState="$1" ownerItem="$2" ownerFormat="$3"
 	shift 3
-	[ "$ownerFormat" != "--" ] || { ownerFormat="${1:-}" ; shift || true ; }
+	[ "$ownerFormat" != "--" ] || { ownerFormat="${1:-}" ; shift || : ; }
 	printf -- "$ownerFormat" "$@" | rigOwnerBoardPut "$ownerState" "$ownerItem"
 }
 
@@ -139,7 +139,7 @@ rigOwnerInboxPut(){ ## member, item -- the item's content on stdin
 rigOwnerInboxWrite(){ ## member, item, format, arguments...
 	local ownerMember="$1" ownerItem="$2" ownerFormat="$3"
 	shift 3
-	[ "$ownerFormat" != "--" ] || { ownerFormat="${1:-}" ; shift || true ; }
+	[ "$ownerFormat" != "--" ] || { ownerFormat="${1:-}" ; shift || : ; }
 	printf -- "$ownerFormat" "$@" | rigOwnerInboxPut "$ownerMember" "$ownerItem"
 }
 
@@ -163,7 +163,7 @@ rigOwnerVaultPut(){ ## item -- the item's content on stdin
 rigOwnerVaultWrite(){ ## item, format, arguments...
 	local ownerItem="$1" ownerFormat="$2"
 	shift 2
-	[ "$ownerFormat" != "--" ] || { ownerFormat="${1:-}" ; shift || true ; }
+	[ "$ownerFormat" != "--" ] || { ownerFormat="${1:-}" ; shift || : ; }
 	printf -- "$ownerFormat" "$@" | rigOwnerVaultPut "$ownerItem"
 }
 

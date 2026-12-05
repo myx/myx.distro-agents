@@ -11,7 +11,7 @@ type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 		MDSC_CMD="$MDSC_CMD --intern-op-permission-grant-open"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 		local grantBy="$1"
-		shift || true
+		shift || :
 		local grantSession="" grantRefusal="" grantKind="" grantTask="" grantAsked="" grantStamp="" grantHoldsAs=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in

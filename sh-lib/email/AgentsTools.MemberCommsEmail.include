@@ -16,7 +16,7 @@ type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.di
 AgentsToolsCommsEmailMarkSeen(){ ## <team-member> <uid>
 	local MDSC_CMD='DistroAgentsTools'
 	local memberName="$1"
-	shift || true
+	shift || :
 	if [ -z "$memberName" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --email-mark-seen: <team-member> missing" >&2
 		set +e ; return 1
@@ -32,7 +32,7 @@ AgentsToolsCommsEmailMarkSeen(){ ## <team-member> <uid>
 	esac
 	AgentsToolsCommsOwnSideCheck "$memberName" mail email-mark-seen || { set +e ; return 1 ; }
 	local uid="$1"
-	shift || true
+	shift || :
 	if [ -z "$uid" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --email-mark-seen: <uid> missing" >&2
 		set +e ; return 1
@@ -169,7 +169,7 @@ case "$1" in
 			esac
 			AgentsToolsCommsOwnSideCheck "$memberName" mail email-read || { set +e ; return 1 ; }
 			local uid="$1"
-			shift || true
+			shift || :
 			if [ -z "$uid" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-read: <uid> missing" >&2
 				set +e ; return 1
@@ -216,8 +216,8 @@ case "$1" in
 			if [ "$readRc" -ne 0 ] ; then rm -f "$readWork" ; fi
 			[ "$readRc" -ne 0 ] || cat "$readWork"
 			if [ "$readRc" -eq 0 ] && [ -n "${agentsCommsCacheDir:-}" ] ; then
-				readFrom="$( LC_ALL=C sed -n 's/^From: //p' "$readWork" 2> /dev/null | LC_ALL=C head -1 )"
-				readSubject="$( LC_ALL=C sed -n 's/^Subject: //p' "$readWork" 2> /dev/null | LC_ALL=C head -1 )"
+				readFrom="$( LC_ALL=C sed -n '/^From: /{ s/^From: //p; q; }' "$readWork" 2> /dev/null )"
+				readSubject="$( LC_ALL=C sed -n '/^Subject: /{ s/^Subject: //p; q; }' "$readWork" 2> /dev/null )"
 				readDate="$( python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsCollectMailDate.py" < "$readWork" 2> /dev/null )" || readDate=""
 				case "$readDate" in ????????T????Z) readMonth="${readDate:0:6}" ;; *) readMonth="$( date -u +%Y%m )" ;; esac
 				AgentsToolsCommsEmailCacheFile "$agentsCommsCacheDir" "$uid" "$readMonth" "${readFrom:-unknown}" "${readSubject:-no subject}" "$readWork" || \
@@ -348,7 +348,7 @@ case "$1" in
 								echo "⛔ ERROR: $MDSC_CMD --email-send: --from-file: file not found: $2" >&2
 								set +e ; return 1
 							fi
-							bodyLines="$( cat "$2" )"
+							bodyLines="$( < "$2" )"
 							bodyFromFile="true"
 							shift 2
 						else
@@ -518,8 +518,8 @@ case "$1" in
 				mimeBoundary="mdat-comms-email-boundary-$$-$RANDOM"
 				{
 					printf 'From: %s\n' "$emailUser"
-					printf 'To: %s\n' "$( printf '%s' "$recipients" | tr ' ' ',' )"
-					[ -z "$ccRecipients" ] || printf 'Cc: %s\n' "$( printf '%s' "$ccRecipients" | tr ' ' ',' )"
+					printf 'To: %s\n' "${recipients// /,}"
+					[ -z "$ccRecipients" ] || printf 'Cc: %s\n' "${ccRecipients// /,}"
 					printf 'Subject: %s\n' "$subject"
 					if [ -n "$inReplyTo" ] ; then
 						printf 'In-Reply-To: %s\n' "$inReplyTo"

@@ -23,7 +23,7 @@ AgentsToolsSessionSeatFile(){ ## session, member
 ## Whether the run of a spawn record still runs, by the one rule a run is alive by
 ## (AgentsReviewChildLive, AgentsTools.ReviewFlow.include): rc 0 it does.
 AgentsToolsSessionRecordLive(){ ## spawn record
-	type AgentsReviewChildLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"|| return 1
+	type AgentsReviewChildLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include" || return 1
 	AgentsReviewChildLive "$1" > /dev/null 2>&1
 }
 
@@ -84,7 +84,7 @@ AgentsToolsSpawnProxyFollow(){ ## file
 	followSelf="$( exec sh -c 'echo "$PPID"' )"
 	followStarter="$( ps -o ppid= -p "$followSelf" 2> /dev/null | tr -d ' ' )"
 	while [ "${followStarter:-1}" != 1 ] && [ "$( ps -o ppid= -p "$followSelf" 2> /dev/null | tr -d ' ' )" = "$followStarter" ] ; do
-		followSize="$( wc -c < "$1" 2> /dev/null | tr -d ' ' )"
+		followSize="$(( $( wc -c < "$1" 2> /dev/null ) ))"
 		if [ "${followSize:-0}" -gt "$followAt" ] ; then
 			tail -c +"$(( followAt + 1 ))" "$1" | head -c "$(( followSize - followAt ))"
 			followAt="$followSize"

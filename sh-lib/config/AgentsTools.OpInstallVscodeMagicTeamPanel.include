@@ -32,7 +32,7 @@
 			echo "⛔ ERROR: $MDSC_CMD --install-vscode-magic-team-panel: could not sum the panel payload" >&2
 			set +e ; return 1
 		}
-		if [ "$( cat "$panelHome/.payload-sum" 2>/dev/null )" = "$panelSum" ] ; then
+		if [ "$( < "$panelHome/.payload-sum" 2>/dev/null )" = "$panelSum" ] ; then
 			echo "# $MDSC_CMD --install-vscode-magic-team-panel: panel unchanged: ${panelHome#"$panelWorkspace"/}" >&2
 		else
 			## Assembled beside the copy and swapped in by two renames, the old copy restored if

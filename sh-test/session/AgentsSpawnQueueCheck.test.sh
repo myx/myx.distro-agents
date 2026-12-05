@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on S23.1: the CheckList is also the queue. A spawn that finds the limit of runs reached is not made: it is filed as an inquiry for the coordinator and added as an
 ## item to the CheckList of the coordinator's running work-duty (AgentsToolsSpawnLimitReached, AgentsToolsSpawnQueue, AgentsTools.SpawnSandbox.include). Held:
-##   1. THE LIMIT: unset, 0 or no number is no limit; below it is not reached; at it, reached, and prints `<running> <limit>`. A run counts once however many of its processes show,
-##      and a process of the tooling itself is no run. The process list is this rig's own.
+##   1. THE CAP: unset, 0 or no number is 12, the cap where no setting names one; below it is not reached; at it, reached, and prints `<running> <limit>`. The population is the
+##      spawned-sessions registry's rows of this host reading running, and the process table is never read.
 ##   2. THE QUEUE, a duty running: the request is filed as an inquiry (its routine, members, description and task in the text) and the duty's list holds one pending item naming it.
 ##   3. THE QUEUE, no duty running: the inquiry is filed, and the answer says there is no list (none).
 ##   4. A REFUSED FILING SAYS WHY: a writer that refuses leaves its reason on the caller's stderr, never swallowed.
@@ -66,21 +66,37 @@ rigFn(){ ## the function and its arguments... -- run in the include: `<rc>:<what
 }
 rigLimit=""
 rigWriterRefuse=""
+. "$rigPackage/sh-test/check-fixtures/spawn-limit.rig.include.sh" || rigRefuse "the rig's spawn-limit fixture is missing from the package"
+## The rig's own process list, which the control thread reads as the machine's: every session marked running carries
+## this rig's one stand-in process on it.
+rigSpawnLimitPsRig "$rigTmp/bin" || rigRefuse "the rig's own process list could not be made"
+sleep 900 > /dev/null 2>&1 < /dev/null &
+rigSpawnLimitStandIn=$!
+rigPids="$rigPids $rigSpawnLimitStandIn"
 
-echo "-- 1. the limit --"
-printf '1001 claude --session-id rig-run-one\n' > "$rigTmp/ps.list"
+echo "-- 1. the cap: 12 where no setting names one, and this host's rows reading running --"
+## The store the cap counts, each run written and its state word taken by the shared rig fixture: a session reads
+## running through the control thread's own read, never a state file written here by hand.
+rigRun(){ rigSpawnLimitRecord "$@" || rigRefuse "the record of $1 could not be written" ; }
+rigRegistry(){ rigSpawnLimitRegistry || rigRefuse "the registry could not be rebuilt from the rig's records" ; }
 rigLimit=""
-rigAssert "no limit set: not reached" "$( rigFn AgentsToolsSpawnLimitReached )" "1:"
+rigRun run-one "$rigHost" spawn-started running
+rigRegistry
+rigAssert "no limit set is the cap of 12, not reached by one run" "$( rigFn AgentsToolsSpawnLimitReached )" "1:"
 rigLimit="0"
 rigAssert "a limit of 0 is none" "$( rigFn AgentsToolsSpawnLimitReached )" "1:"
 rigLimit="many"
 rigAssert "a limit that is no number is none" "$( rigFn AgentsToolsSpawnLimitReached )" "1:"
-rigLimit="2"
-rigAssert "one run of two: not reached" "$( rigFn AgentsToolsSpawnLimitReached )" "1:"
-printf '1001 claude --session-id rig-run-one\n1002 claude --session-id rig-run-two\n' > "$rigTmp/ps.list"
-rigAssert "two runs of two: reached, and says so" "$( rigFn AgentsToolsSpawnLimitReached )" "0:2 2"
-printf '1001 claude --session-id rig-run-one\n1002 claude --session-id rig-run-one --other\n1003 bash /x/DistroAgentsTools.fn.sh --session-id rig-tool-call\n' > "$rigTmp/ps.list"
-rigAssert "a run counts once however many processes show, and the tooling's own is none" "$( rigFn AgentsToolsSpawnLimitReached )" "1:"
+rigLimit="3"
+rigRun run-elsewhere rig-other-host spawn-started running
+rigRun run-done "$rigHost" spawn-succeeded finished
+rigRegistry
+rigAssert "another host's running row and this host's finished row count nothing: one run of three" "$( rigFn AgentsToolsSpawnLimitReached )" "1:"
+rigRun run-two "$rigHost" spawn-started running
+rigRun run-three "$rigHost" spawn-started running
+rigRegistry
+rigAssert "three runs of three: reached, and says so" "$( rigFn AgentsToolsSpawnLimitReached )" "0:3 3"
+rigLimit=""
 
 echo "-- 2. the queue, a duty running --"
 rigDutyPid="$( sleep 600 > /dev/null 2>&1 < /dev/null & printf '%s' "$!" )"

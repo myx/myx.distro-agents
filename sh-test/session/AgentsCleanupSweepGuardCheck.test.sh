@@ -75,7 +75,7 @@ rigSandbox(){ ## run, its linked board item `dispatch-<run>` (`-` for none), its
 	## The output tree is aged with the folder: the sweep reads the newest entry inside it, so a file written now
 	## keeps the sandbox whatever the folder's own time says.
 	touch -t 202611200000 "$rigSp/$1/$1.spawn.md" "$rigSp/$1" "$rigSp/$1/output" "$rigSp/$1/output/rig-member" "$rigSp/$1/output/rig-member/note.md" || return 1
-	[ "$3" = yes ] || true
+	[ "$3" = yes ] || :
 }
 rigSandbox rigcl-running - no || rigRefuse "the running sandbox was not made"
 rigSandbox rigcl-undo - yes || rigRefuse "the undo-held sandbox was not made"

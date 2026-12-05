@@ -48,7 +48,7 @@
 		local answerAddressee="$answerTo"
 		case "$answerTo" in
 			*.routine)
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+				type AgentsToolsRoutineIsExecutor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 				! AgentsToolsRoutineIsExecutor "$answerTo" "$answerMember" || answerAddressee="$answerMember"
 			;;
 		esac

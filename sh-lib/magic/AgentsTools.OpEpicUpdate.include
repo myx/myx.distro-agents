@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpEpicUpdate.include -- the operation `--epic-update`, sourced by AgentsTools.MagicEpic.include with the operation's arguments.
+		shift
+		## The member comes first, placed by the common layer from --team-member or the environment (S21.3): the syntax index declares it,
+		## and a body that did not take it read the member's name as the epic file.
+		local epicMember="${1:-}"
+		shift || :
+		local epicFile="${1:-}" epicMode="${2:-}"
+		shift 2 || :
+		if [ -z "$epicFile" ] || [ -z "$epicMode" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --epic-update: syntax is <epic-file> (--set-status <feature-id> <status>|<feature-id>.<n> done <text...>|--add-settled <feature-id> <text...>)" >&2
+			set +e ; return 1
+		fi
+		AgentsToolsMagicEpicCaller "--epic-update" || { set +e ; return 1 ; }
+		## A vault epic item is the source, and its own name is what the edit reports.
+		local epicVaultName="" epicShown="$epicFile"
+		if AgentsToolsMagicEpicVaultPath "$epicFile" > /dev/null ; then
+			epicVaultName="$epicFile" ; epicShown="$epicVaultName"
+			epicFile="$( AgentsToolsMagicEpicVaultPath "$epicVaultName" )"
+			[ -f "$epicFile" ] || { echo "⛔ ERROR: $MDSC_CMD --epic-update: no such vault epic item: $epicVaultName" >&2 ; set +e ; return 1 ; }
+		elif [ ! -f "$epicFile" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --epic-update: no such epic file: $epicFile" >&2
+			set +e ; return 1
+		fi
+		case "$epicMode" in
+
+			--set-status)
+				local statusItemId="${1:-}" featureId="${1:-}" featureStatus="${2:-}" statusTemp statusDoneText statusDoneLine statusKind statusPlace statusSpan statusItemCount
+				shift 2 || :
+				if [ -z "$statusItemId" ] || [ -z "$featureStatus" ] ; then
+					echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: syntax is <feature-id> <status>, or <feature-id>.<n> done <text...>" >&2
+					set +e ; return 1
+				fi
+				case "${featureId##*.}" in
+					*[!0123456789]*)
+						[ "$featureId" = "${featureId%.*}" ] || { echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: $statusItemId is no item id -- the form is <feature-id>.<n>" >&2 ; set +e ; return 1 ; }
+						## An id with no item number is a feature's, and its status is one word: no text rides on it.
+						[ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: invalid option: $1 -- the status is one line, passed as one argument" >&2 ; set +e ; return 1 ; }
+					;;
+				esac
+				## What the id names settles the branch: the heading that bears it, else the one item of its feature.
+				## A dotted id is no item on its own say, since a `### S18.4` heading carries a dotted id of its own.
+				statusPlace="$( AgentsToolsMagicEpicPlace "$epicFile" "$statusItemId" "--epic-update --set-status" )" || { set +e ; return 1 ; }
+				statusKind="${statusPlace%% *}" ; statusSpan="${statusPlace#* }"
+				## An item closes on its own id, with the caller's text: it and its nested lines leave, and `## Done` gets one line.
+				if [ "$statusKind" = item ] ; then
+					[ "$featureStatus" = done ] || { echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: only done closes an item: <feature-id>.<n> done <text...>" >&2 ; set +e ; return 1 ; }
+					[ $# -gt 0 ] || { echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: the closed item's text is needed" >&2 ; set +e ; return 1 ; }
+					statusDoneText="$( printf '%s ' "$@" | LC_ALL=C sed 's/ $//' )"
+					statusDoneLine="- $statusItemId: $statusDoneText"
+					statusTemp="$( AgentsToolsMagicEpicTemp )" || { set +e ; return 1 ; }
+					## The line goes through the environment, never -v, which decodes a backslash in it (MAGIC.md section 3).
+					EPIC_LINE="$statusDoneLine" LC_ALL=C awk -v spanFirst="${statusSpan%% *}" -v spanLast="${statusSpan##* }" '
+						function emit(lineIn) { print lineIn ; lastBlank = ( lineIn ~ /^[ \t]*$/ ) ; }
+						BEGIN { line = ENVIRON["EPIC_LINE"] ; seenDone = 0 ; lastBlank = 0 ; heldBlank = 0 ; }
+						{
+							if ( $0 == "## Done" ) { seenDone = 1 ; }
+							if ( NR >= spanFirst && NR <= spanLast ) { next ; }
+							## The blank line the closed item leaves behind goes only where one does not already stand.
+							if ( NR == spanLast + 1 && $0 ~ /^[ \t]*$/ ) { heldBlank = 1 ; next ; }
+							if ( heldBlank && ! lastBlank ) { emit( "" ) ; }
+							heldBlank = 0
+							emit( $0 )
+						}
+						END { if ( ! seenDone ) { emit( "" ) ; emit( "## Done" ) ; } ; emit( line ) ; }
+					' "$epicFile" > "$statusTemp" || { rm -f -- "$statusTemp" ; set +e ; return 1 ; }
+					LC_ALL=C grep -q -F -x -- "$statusDoneLine" "$statusTemp" || { rm -f -- "$statusTemp" ; echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: the line is not in $epicShown after the write -- nothing was closed" >&2 ; set +e ; return 1 ; }
+					AgentsToolsMagicEpicPut "$statusTemp" "$epicFile" "$epicVaultName" || { set +e ; return 1 ; }
+					printf 'EPIC: %s: %s closed: %s\n' "${epicShown##*/}" "$statusItemId" "$statusDoneText"
+					set +e ; return 0
+				fi
+				[ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: invalid option: $1 -- the status is one line, passed as one argument" >&2 ; set +e ; return 1 ; }
+				## A feature closes only once it holds no item, and becomes one line of `## Done`. The section stands
+				## last, so a file without one gets it at its own end.
+				if [ "$featureStatus" = done ] ; then
+					statusItemCount="$( LC_ALL=C awk -v spanFirst="${statusSpan%% *}" -v spanLast="${statusSpan##* }" '
+						NR > spanFirst && NR <= spanLast && $0 ~ /^[0-9]+\. / { count++ ; }
+						END { print count + 0 ; }
+					' "$epicFile" )"
+					[ "$statusItemCount" -eq 0 ] || {
+						echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: feature $featureId holds $statusItemCount open item(s) -- close each by its own id first: <feature-id>.<n> done <text...>" >&2
+						set +e ; return 1
+					}
+					statusDoneText="$( AgentsToolsMagicEpicDoneText "$epicFile" "${statusSpan%% *}" "${statusSpan##* }" "$featureId" )"
+					statusDoneLine="- $featureId: $statusDoneText"
+					statusTemp="$( AgentsToolsMagicEpicTemp )" || { set +e ; return 1 ; }
+					EPIC_LINE="$statusDoneLine" LC_ALL=C awk -v spanFirst="${statusSpan%% *}" -v spanLast="${statusSpan##* }" '
+						BEGIN { line = ENVIRON["EPIC_LINE"] ; seenDone = 0 ; }
+						{
+							if ( $0 == "## Done" ) { seenDone = 1 ; }
+							if ( NR >= spanFirst && NR <= spanLast ) { next ; }
+							print
+						}
+						END { if ( ! seenDone ) { print "" ; print "## Done" ; } ; print line ; }
+					' "$epicFile" > "$statusTemp" || { rm -f -- "$statusTemp" ; set +e ; return 1 ; }
+					LC_ALL=C grep -q -F -x -- "$statusDoneLine" "$statusTemp" || { rm -f -- "$statusTemp" ; echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: the line is not in $epicShown after the write -- nothing was closed" >&2 ; set +e ; return 1 ; }
+					AgentsToolsMagicEpicPut "$statusTemp" "$epicFile" "$epicVaultName" || { set +e ; return 1 ; }
+					printf 'EPIC: %s: %s closed: %s\n' "${epicShown##*/}" "$featureId" "$statusDoneText"
+					set +e ; return 0
+				fi
+				statusTemp="$( AgentsToolsMagicEpicTemp )" || { set +e ; return 1 ; }
+				EPIC_LINE="Status: $featureStatus" LC_ALL=C awk -v spanFirst="${statusSpan%% *}" -v spanLast="${statusSpan##* }" '
+					BEGIN { new = ENVIRON["EPIC_LINE"] ; placed = 0 ; }
+					{
+						## A feature with no Status: line gets it at the end of its span, and one that has it keeps its place.
+						if ( NR > spanFirst && NR <= spanLast && $0 ~ /^Status: / ) { print new ; placed = 1 ; next ; }
+						print
+						if ( NR == spanLast && ! placed ) { print new ; print "" ; placed = 1 ; }
+					}
+				' "$epicFile" > "$statusTemp" || { rm -f -- "$statusTemp" ; set +e ; return 1 ; }
+					AgentsToolsMagicEpicPut "$statusTemp" "$epicFile" "$epicVaultName" || { set +e ; return 1 ; }
+					printf 'EPIC: %s: %s status set to %s\n' "${epicShown##*/}" "$featureId" "$featureStatus"
+			;;
+
+			--add-settled)
+				local featureId="${1:-}" settledTemp settledWord
+				shift || :
+				if [ -z "$featureId" ] ; then
+					echo "⛔ ERROR: $MDSC_CMD --epic-update --add-settled: syntax is <feature-id> <text...>" >&2
+					set +e ; return 1
+				fi
+				## The rule stands as itself: no date, no owner, wherever the word of either stands among the text.
+				for settledWord in "$@" ; do
+					case "$settledWord" in
+						--date|--owner) echo "⛔ ERROR: $MDSC_CMD --epic-update --add-settled: $settledWord is gone -- the rule is written plain, with no date and no owner" >&2 ; set +e ; return 1 ;;
+					esac
+				done
+				local settledText settledLine settledSpan
+				settledText="$( printf '%s ' "$@" | LC_ALL=C sed 's/ $//' )"
+				[ -n "$settledText" ] || { echo "⛔ ERROR: $MDSC_CMD --epic-update --add-settled: the settled text is needed" >&2 ; set +e ; return 1 ; }
+				settledSpan="$( AgentsToolsMagicEpicPlace "$epicFile" "$featureId" "--epic-update --add-settled" )" || { set +e ; return 1 ; }
+				settledSpan="${settledSpan#* }"
+				settledLine="$settledText"
+				settledTemp="$( AgentsToolsMagicEpicTemp )" || { set +e ; return 1 ; }
+				EPIC_LINE="$settledLine" LC_ALL=C awk -v spanFirst="${settledSpan%% *}" -v spanLast="${settledSpan##* }" '
+					BEGIN { line = ENVIRON["EPIC_LINE"] ; placed = 0 ; }
+					{
+						## A feature with no Status: line gets the settlement before the span ends, not only at the end of the file.
+						if ( NR > spanFirst && NR <= spanLast && $0 ~ /^Status: / ) { print $0 ; print "" ; print line ; placed = 1 ; next ; }
+						if ( NR == spanLast && ! placed ) { print "" ; print line ; placed = 1 ; }
+						print
+					}
+				' "$epicFile" > "$settledTemp" || { rm -f -- "$settledTemp" ; set +e ; return 1 ; }
+				LC_ALL=C grep -q -F -x -- "$settledLine" "$settledTemp" || { rm -f -- "$settledTemp" ; echo "⛔ ERROR: $MDSC_CMD --epic-update --add-settled: the line is not in $epicShown after the write -- nothing was settled" >&2 ; set +e ; return 1 ; }
+				AgentsToolsMagicEpicPut "$settledTemp" "$epicFile" "$epicVaultName" || { set +e ; return 1 ; }
+				printf 'EPIC: %s: %s settled: %s\n' "${epicShown##*/}" "$featureId" "$settledText"
+			;;
+
+			*)
+				echo "⛔ ERROR: $MDSC_CMD --epic-update: $epicMode is not --set-status or --add-settled" >&2
+				set +e ; return 1
+			;;
+		esac

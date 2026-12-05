@@ -53,7 +53,7 @@ AgentsWaitProbeSlackPerson(){ ## member, target, since, the probe's out file
 	case "$personId" in U*|W*) ;; *) personId="" ;; esac
 	if [ -z "$personId" ] ; then
 		type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
-		personId="$( DistroAgentsToolsResolveTarget "$personTarget" "$personMember" 2> /dev/null | LC_ALL=C sed -n '/^CHANNEL=/{ s/^CHANNEL=//p; q; }'  )" || personId=""
+		personId="$( DistroAgentsToolsResolveTarget "$personTarget" "$personMember" 2> /dev/null | LC_ALL=C sed -n '/^CHANNEL=/{ s/^CHANNEL=//p; q; }' )" || personId=""
 		case "$personId" in U*|W*) ;; *) return 1 ;; esac
 		{ mkdir -p "${personDmFile%/*}" && personTmp="$( mktemp "$personDmFile.XXXXXX" )" && { [ ! -f "$personDmFile" ] || LC_ALL=C awk -v t="$personTarget" '!( $1 == "target" && $2 == t )' "$personDmFile" ; printf '%s %s %s %s\n' target "$personTarget" "$personId" "$personNow" ; } > "$personTmp" && mv -f "$personTmp" "$personDmFile" ; } 2> /dev/null || rm -f "${personTmp:-}" 2> /dev/null
 	fi
@@ -262,7 +262,7 @@ AgentsWaitProbeSlack(){
 	if [ "$probeThread" = "true" ] ; then
 		## The one rendering (epic S11): the function the read operation and the comms cache render through.
 		type AgentsToolsSlackFormatPagedConversation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
-		AgentsToolsSlackFormatPagedConversation "$probeMember" "$( cat "$probeOut.read" )" > "$probeOut.rendered" 2>> "$probeOut.err" || probeRc=$?
+		AgentsToolsSlackFormatPagedConversation "$probeMember" "$( < "$probeOut.read" )" > "$probeOut.rendered" 2>> "$probeOut.err" || probeRc=$?
 	else
 		LC_ALL=C awk 'NR == 1 && /^## target=/ { next ; } { print ; }' \
 			< "$probeOut.read" > "$probeOut.rendered" 2>> "$probeOut.err" || probeRc=$?
@@ -450,7 +450,7 @@ AgentsWaitReadRendered(){ ## member, read target, thread|conversation, oldest (a
 	if [ "$readKind" = "thread" ] ; then
 		## The one rendering (epic S11): the function the read operation and the comms cache render through.
 		type AgentsToolsSlackFormatPagedConversation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
-		AgentsToolsSlackFormatPagedConversation "$readMember" "$( cat "$readOut.read" )" > "$readOut" 2>> "$readOut.err" || readRc=$?
+		AgentsToolsSlackFormatPagedConversation "$readMember" "$( < "$readOut.read" )" > "$readOut" 2>> "$readOut.err" || readRc=$?
 	else
 		## A conversation is read formatted already (AgentsToolsSlackCheck), its lines the rendering, less the
 		## `## target=` mark: the JSON formatter would print nothing of them.

@@ -36,7 +36,7 @@ AgentsToolsRoutineRunInline(){ ## routine selector
 	if [ -n "$inlineStackSession" ] ; then
 		type AgentsToolsRoutineStackMove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
 			inlineStackOut="$( AgentsToolsRoutineStackMove push "$inlineName" "run inline" tool 2>&1 )" || inlineStackOut=""
-			[ -z "$inlineStackOut" ] || printf 'STACK: %s\n' "$( printf '%s\n' "$inlineStackOut" | LC_ALL=C sed -n 's/^  moved: //p' )" >&2
+			[ -z "$inlineStackOut" ] || printf 'STACK: %s\n' "$( LC_ALL=C sed -n 's/^  moved: //p' <<< "$inlineStackOut" )" >&2
 	fi
 	type AgentsToolsRoutineKeyLinesOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 	inlineScans="$( AgentsToolsRoutineKeyLinesOwn "$inlineFile" input-scan-def | LC_ALL=C grep -v -x 'none' || : )"

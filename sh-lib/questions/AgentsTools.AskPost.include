@@ -139,7 +139,7 @@ ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal
 				[ "$fillSlot" != "asked-as" ] || ASKP_SKELETON="$( AgentsToolsAskPostSkeleton "$fillValue" )"
 				export "ASKP_F_${fillSlot//-/_}=$fillValue"
 			done < "$fillBase.fields"
-			ASKP_OPTIONS="" ; [ ! -f "$fillBase.options" ] || ASKP_OPTIONS="$( cat "$fillBase.options" )"
+			ASKP_OPTIONS="" ; [ ! -f "$fillBase.options" ] || ASKP_OPTIONS="$( < "$fillBase.options" )"
 			ASKP_BLOCK="${3:-}" ASKP_REVISED="${4:-}"
 			[ -n "$ASKP_REVISED" ] || [ -z "$( AgentsToolsAskPostField "$2" revision-ts )" ] || ASKP_REVISED=1
 			export ASKP_OPTIONS ASKP_BLOCK ASKP_REVISED ASKP_SKELETON
@@ -196,7 +196,7 @@ ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal
 		closeEmoji="$( AgentsToolsAskPostRecordFill reactions "$closeFile" 2>/dev/null )" || closeEmoji=""
 		## The chosen option's emoji, by the verdict reader's own click table, one run for the whole close: they stay.
 		[ -z "${5:-}" ] || [ -z "$closeEmoji" ] || closeKeep=" $( MDAT_VERDICT_CHOSEN="$5" MDAT_VERDICT_KIND="$( AgentsToolsAskPostField "$closeFile" kind )" \
-			MDAT_VERDICT_SELECT="$( AgentsToolsAskPostField "$closeFile" select )" MDAT_VERDICT_OPTIONS="$( cat "${closeFile%.md}.options" 2> /dev/null )" \
+			MDAT_VERDICT_SELECT="$( AgentsToolsAskPostField "$closeFile" select )" MDAT_VERDICT_OPTIONS="$( < "${closeFile%.md}.options" 2> /dev/null )" \
 			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" < /dev/null 2> /dev/null | LC_ALL=C tr '\n' ' ' ) "
 		for closeName in $closeEmoji ; do case "$closeKeep" in *" $closeName "*) ;; *) closeOff="$closeOff $closeName" ;; esac ; done
 		[ -z "$closeOff" ] || AgentsToolsAskPostReact "$closeOwner" "$closeChannel:$closeTs" "$closeAs" remove $closeOff

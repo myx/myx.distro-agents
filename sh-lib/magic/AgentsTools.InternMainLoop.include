@@ -50,7 +50,7 @@ case "$1" in
 
 		## Every catalogue option this operation reads takes its scope from the catalogue,
 		## never restated here, so a key the catalogue moves to another scope is followed.
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
+		type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
 		local mainLoopOptionSpec
 
 		## Short readiness check, run from here and shown as a compact,
@@ -105,7 +105,7 @@ case "$1" in
 			## provider too, so those working setups are not misread as signed out.
 			local mainLoopCli=""
 			mainLoopCli="$(
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
+				type AgentsReviewCliResolved > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 				AgentsReviewCliResolved ""
 			)"
 			case "$mainLoopCli" in
@@ -220,7 +220,7 @@ case "$1" in
 			## A store that is a repository with no origin, or another one, is given the remote
 			## first: clonePull's own `remote set-url` fails on a repository with none, before it
 			## reaches the remote (AgentsToolsTeamDataRemoteAlign).
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+			type AgentsToolsTeamDataPushIfAhead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 			[ ! -e "$MDAT_DATA_ROOT/.git" ] || AgentsToolsTeamDataRemoteAlign "main-loop iteration" "$mainLoopDataRemote" || :
 			## The store holds content: read by a glob, never by an `ls` process at every loop (call-path audit row 44).
 			mainLoopStoreHeld=""
@@ -242,7 +242,7 @@ case "$1" in
 				[ "$syncCommand" != "cloneSync" ] || echo "# $MDSC_CMD --intern-main-loop: $MDAT_DATA_ROOT holds local content and is not a clone: it is adopted only into an empty remote, so merge it with $mainLoopDataRemote by hand" >&2
 			fi
 			## After the pull: commits still local from earlier closes go out here.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+			type AgentsToolsTeamDataPushIfAhead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 			AgentsToolsTeamDataPushIfAhead "main-loop iteration"
 			return 0
 		}
@@ -280,7 +280,7 @@ case "$1" in
 			local mainLoopConfigOk=""
 			if AgentsToolsMainLoopConfigCheck ; then mainLoopConfigOk="yes" ; else mainLoopRc=1 ; fi
 			AgentsToolsMainLoopSyncTeamData
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+			type AgentsSessionRunSandboxInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 			AgentsToolsSpawnSandboxSweep "--intern-main-loop"
 			## Each parent session's list of its children, rebuilt from the spawn records in
 			## one pass, before anything is spawned. Logged, never fatal: lists that could not
@@ -296,9 +296,9 @@ case "$1" in
 			local mainLoopHouse="" mainLoopHouseLine
 			mainLoopHouse="$(
 				set +e
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"|| exit 1
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardHousekeeping.include"|| exit 1
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.include"|| exit 1
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include" || exit 1
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardHousekeeping.include" || exit 1
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.include" || exit 1
 				AgentsToolsAdvanceSpawnHousekeeping 24 magic-coordinator no-threads 2>&1 > /dev/null
 				AgentsToolsBoardDependencies 2> /dev/null
 			)" || mainLoopHouse="housekeeping: the board's housekeeping could not run"
@@ -308,7 +308,7 @@ case "$1" in
 
 			## The cleanup sweep: aged scratch in the temp folder, and the source-tree copies a settled sandbox
 			## left in its output/. One pass an iteration; a failure is not the loop's.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CleanupSweep.include"
+			type AgentsToolsCleanupSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CleanupSweep.include"
 			AgentsToolsCleanupSweep apply || :
 			## Answers to questions whose session has ended, collected by the tooling before
 			## anything is spawned, each going to its asker's inbox. The result is kept as a
@@ -325,8 +325,8 @@ case "$1" in
 			## failure is logged and the iteration goes on. It never closes an ask.
 			mkdir -p "$MMDAPP/.local/agents" \
 				&& (
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemind.include"
+					type AgentsToolsPendingReplyCollectFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
+					type AgentsToolsPendingReplyRemindRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemind.include"
 					AgentsToolsPendingReplyRemindRun
 				) > "$MMDAPP/.local/agents/pending-remind.last.$$" 2>/dev/null \
 				&& mv -f "$MMDAPP/.local/agents/pending-remind.last.$$" "$MMDAPP/.local/agents/pending-remind.last" \
@@ -435,7 +435,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --intern-main-loop: a loop of this workspace is running already, pid $mainLoopOtherPid -- one loop a workspace; nothing was started" >&2
 			return 1
 		fi
-		trap 'case "$( cat "$MMDAPP/.local/agents/main-loop.pid" 2> /dev/null )" in "$$ "*) rm -f "$MMDAPP/.local/agents/main-loop.pid" ;; esac' EXIT
+		trap 'case "$( < "$MMDAPP/.local/agents/main-loop.pid" 2> /dev/null )" in "$$ "*) rm -f "$MMDAPP/.local/agents/main-loop.pid" ;; esac' EXIT
 		## The pass's reading is warmed beside the loop; nothing waits for it.
 		( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" ; AgentsToolsRegistryRenderSpawnedSessionsKept agents > /dev/null 2>&1 ) < /dev/null > /dev/null 2>&1 &
 

@@ -17,14 +17,7 @@
 
 ## The resync, the conflict check and the head check the lock paths run, shared by every routine lock
 ## (AgentsTools.RoutineLock.include): the advance lock's own protocol, made general (F6.2).
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardHousekeeping.include"
-
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardRoundScan.include"
-
-type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 
 case "$1" in
 
@@ -32,7 +25,7 @@ case "$1" in
 		local callingMember="$2"
 		shift 2 || :
 		local itemName="$1"
-		shift || true
+		shift || :
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --advance-to-running: syntax is <team-member> <item-filename> --from-state:<state> [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 			set +e ; return 1
@@ -42,7 +35,7 @@ case "$1" in
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-state:*) fromStateArg="$1" ; shift ;;
-				--recheck-in) passthrough+=( "$1" "${2:-}" ) ; shift ; shift || true ;;
+				--recheck-in) passthrough+=( "$1" "${2:-}" ) ; shift ; shift || : ;;
 				--header:*|--upsert-from-stdin|--upsert-body:*|--edit-script-from-stdin:*|--edit-patch-from-stdin)
 					passthrough+=( "$1" ) ; shift
 				;;
@@ -77,9 +70,9 @@ case "$1" in
 		shift
 		## <team-member> captured for future logging/validation, unused today
 		local callingMember="$1"
-		shift || true
+		shift || :
 		local itemName="$1"
-		shift || true
+		shift || :
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --advance-to-parked: syntax is <team-member> <item-filename> --from-state:<state> [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 			set +e ; return 1
@@ -89,7 +82,7 @@ case "$1" in
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-state:*) fromStateArg="$1" ; shift ;;
-				--recheck-in) passthrough+=( "$1" "${2:-}" ) ; shift ; shift || true ;;
+				--recheck-in) passthrough+=( "$1" "${2:-}" ) ; shift ; shift || : ;;
 				--header:*|--upsert-from-stdin|--upsert-body:*|--edit-script-from-stdin:*|--edit-patch-from-stdin)
 					passthrough+=( "$1" ) ; shift
 				;;

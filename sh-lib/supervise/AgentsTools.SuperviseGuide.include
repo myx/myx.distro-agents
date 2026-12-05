@@ -36,7 +36,7 @@ AgentsToolsSuperviseGuide(){ ## <run-id> [--text <text>|--from-file <path>] [--w
 	case "$guideRun" in ''|*/*|.|..) echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: syntax is <run-id> [--text <text>|--from-file <path>]" >&2 ; return 1 ;; esac
 	if [ -n "$guideFrom" ] ; then
 		[ -f "$guideFrom" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: no such file: $guideFrom" >&2 ; return 1 ; }
-		guideBody="$( cat "$guideFrom" )" || guideBody=""
+		guideBody="$( < "$guideFrom" )" || guideBody=""
 	elif [ -n "$guideText" ] ; then
 		guideBody="$guideText"
 	else

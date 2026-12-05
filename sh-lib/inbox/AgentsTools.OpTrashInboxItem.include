@@ -47,9 +47,9 @@
 			esac
 		done
 		local memberName="$1"
-		shift || true
+		shift || :
 		local itemName="$1"
-		shift || true
+		shift || :
 		if [ -z "$memberName" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --trash-inbox-item: syntax is [--team-member <member>] <item-filename> [--exclude-incoming]" >&2
 			set +e ; return 1

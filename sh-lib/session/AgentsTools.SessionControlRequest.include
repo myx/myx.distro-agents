@@ -70,8 +70,6 @@
 ## work at SESSION_CONTROL_KILL_SECONDS (default 30). The thread itself sends no signal.
 ##
 
-type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-
 ## How many outcomes the outcome file keeps, the newest last.
 agentsSessionControlOutcomesKept=4
 

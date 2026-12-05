@@ -80,13 +80,19 @@ def isoEpoch(value):
 ## `control` is the control thread of the session: the state it stored and when, whether it
 ## lives, and its pid. A read of before prints no such row, and leaves it None. `tokens` is
 ## the total of the session: the four figures over its runs, how many runs are summed and
-## how many of them run, `final` or `so-far`, and how many runs are left out of it.
+## how many of them run, `final` or `so-far`, and how many runs are left out of it. `event` is
+## one line of a run's feed, oldest first, as many as the read was asked for, and they are held
+## per run, in `events`.
 STORE_NAMES = ("store", "model", "in", "cacheRead", "cacheWrite", "out", "asks", "marks",
                "milestoneAt", "milestone", "waits", "dismissedBy", "log", "transcript")
+## What a run does now, after the sixteen fields above: the word of its activity mark, the round
+## that wrote it, the second it was written, and the seconds its stored wait and its
+## provider-refusal flag last changed. A read of before prints sixteen and leaves these `-`.
+STORE_NOW = ("activity", "round", "activityAt", "waitAt", "limitAt")
 
 
 def parseSessionRead(text):
-    info = {"dispatch": None, "control": None, "tokens": None, "runs": [], "bySpawn": {}}
+    info = {"dispatch": None, "control": None, "tokens": None, "runs": [], "bySpawn": {}, "events": {}}
     for line in text.split("\n"):
         fields = line.split("\t")
         if fields[0] == "dispatch" and len(fields) >= 9:
@@ -112,9 +118,14 @@ def parseSessionRead(text):
             info["bySpawn"][fields[1]]["headers"][fields[2]] = unescaped(fields[3])
         elif fields[0] == "store" and len(fields) >= 16 and fields[1] in info["bySpawn"]:
             store = dict(zip(STORE_NAMES, fields[2:16]))
+            store.update(zip(STORE_NOW, (fields[16:21] + ["-"] * len(STORE_NOW))[:len(STORE_NOW)]))
             for name in ("milestone", "waits", "dismissedBy", "log", "transcript"):
                 store[name] = unescaped(store[name])
             info["bySpawn"][fields[1]]["store"] = store
+        elif fields[0] == "event" and len(fields) >= 3 and fields[1] in info["bySpawn"]:
+            info["events"].setdefault(fields[1], []).append(unescaped(fields[2]))
+        elif fields[0] == "tool" and len(fields) >= 3 and fields[1] in info["bySpawn"]:
+            info["bySpawn"][fields[1]]["tool"] = unescaped(fields[2])
     return info
 
 

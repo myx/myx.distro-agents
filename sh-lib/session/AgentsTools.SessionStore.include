@@ -116,7 +116,7 @@ AgentsSessionWaitSourcesLineInto(){ ## variable, session
 	local waitLine=""
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	waitLine="$( LC_ALL=C sed -n '/^sources: /{ s/^sources: //p; q; }' "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$2/wait/state" 2> /dev/null  )" || waitLine=""
+	waitLine="$( LC_ALL=C sed -n '/^sources: /{ s/^sources: //p; q; }' "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$2/wait/state" 2> /dev/null )" || waitLine=""
 	printf -v "$1" '%s' "$waitLine"
 }
 
@@ -506,8 +506,56 @@ AgentsSessionStorePartsInto(){ ## workspace variable, session variable, store di
 	printf -v "$1" '%s' "${partsDir%"/$agentsSessionStoreLeaf/"*}"
 }
 
+## One fact of a run's store per row, `<id> TAB <fact> TAB <value>`, for the facts named. A file's first line is read by one awk.
+## The second a file last changed, and the last lines of a run's feed, only the shell can ask: it pays for them only on a call
+## that names them, and a store file named here is never read elsewhere. The feed is read by one awk of its own, which keeps the
+## last five lines and the last tool line, so a run costs one process and never a second for a line count.
 AgentsSessionRunFacts(){ ## fact... -- stdin: run or session ids
-	MDAT_SESSION_FACTS_STORE="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf" LC_ALL=C awk -v factsWanted="$*" '
+	local factsWanted="$*" factsIds="" factsSeen=" " factsId factsDir factsAt factsNewer
+	case " $factsWanted " in *"-at "*) type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include" ;; esac
+	while IFS= read -r factsId ; do
+		case "$factsSeen" in *" $factsId "*) continue ;; esac
+		case "$factsId" in ''|-|.|..|*/*|*[[:space:]]*) continue ;; esac
+		factsSeen="$factsSeen$factsId " ; factsIds="$factsIds$factsId"$'\n'
+		factsDir="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$factsId"
+		[ -d "$factsDir" ] || continue
+		case " $factsWanted " in
+			*" wait-state-at "*)
+				AgentsToolsFileMtimeInto factsAt "$factsDir/wait/state" && printf '%s\t%s\t%s\n' "$factsId" wait-state-at "$factsAt"
+			;;
+		esac
+		case " $factsWanted " in
+			*" usage-limit-at "*)
+				AgentsToolsFileMtimeInto factsAt "$factsDir/usage-limit" && printf '%s\t%s\t%s\n' "$factsId" usage-limit-at "$factsAt"
+			;;
+		esac
+		## A RUN'S EVENTS: the lines its feed keeps, which a poster moves to feed.posting while it holds them. Its end holds
+		## the newest lines, so one read of it answers both what the run last did and when it last called a tool.
+		case " $factsWanted " in
+			*"event "*|*"tool "*)
+				for factsNewer in "$factsDir/feed" "$factsDir/feed.posting" ; do
+					[ -s "$factsNewer" ] || continue
+					MDAT_FEED_FILE="$factsNewer" MDAT_FEED_ID="$factsId" MDAT_FEED_WANT="$factsWanted" LC_ALL=C awk '
+						BEGIN {
+							feedPath = ENVIRON["MDAT_FEED_FILE"] ;
+							while ( ( getline lineText < feedPath ) > 0 ) {
+								if (lineText ~ /^[ \t\r]*$/) continue ;
+								heldLines[( heldTotal % 5 ) + 1] = lineText ; heldTotal++ ;
+								if (lineText ~ / TOOL /) toolLine = lineText ;
+							}
+							close(feedPath) ;
+						}
+						END {
+							firstHeld = ( heldTotal > 5 ? heldTotal - 4 : 1 ) ;
+							if (ENVIRON["MDAT_FEED_WANT"] ~ /(^| )event( |$)/) for (heldAt = firstHeld ; heldAt <= heldTotal ; heldAt++) printf "%s\tevent\t%s\n", ENVIRON["MDAT_FEED_ID"], heldLines[(( heldAt - 1 ) % 5 ) + 1] ;
+							if (toolLine != "" && ENVIRON["MDAT_FEED_WANT"] ~ /(^| )tool( |$)/) printf "%s\ttool\t%s\n", ENVIRON["MDAT_FEED_ID"], toolLine ;
+						}'
+					break
+				done
+			;;
+		esac
+	done
+	printf '%s' "$factsIds" | MDAT_SESSION_FACTS_STORE="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf" LC_ALL=C awk -v factsWanted="$factsWanted" '
 		function firstOf(filePath,    lineText, readRc) {
 			lineText = "" ; readRc = ( getline lineText < filePath ) ; close(filePath) ; factSeen = ( readRc >= 0 ) ;
 			return ( readRc > 0 ? lineText : "" ) ;
@@ -516,7 +564,7 @@ AgentsSessionRunFacts(){ ## fact... -- stdin: run or session ids
 			OFS = "\t" ; storeRoot = ENVIRON["MDAT_SESSION_FACTS_STORE"] ;
 			wantTotal = split(factsWanted, wantNames, " ") ;
 			for (wantAt = 1 ; wantAt <= wantTotal ; wantAt++) wanted[wantNames[wantAt]] = 1 ;
-			lineTotal = split("tokens usage-limit chapter model", lineNames, " ") ;
+			lineTotal = split("tokens usage-limit chapter model activity", lineNames, " ") ;
 			markTotal = split("dismissed dismissed.handback ended review-expired", markNames, " ") ;
 		}
 		$1 == "" || $1 == "-" || $1 == "." || $1 == ".." || index($1, "/") > 0 || ( $1 in factIdSeen ) { next ; }

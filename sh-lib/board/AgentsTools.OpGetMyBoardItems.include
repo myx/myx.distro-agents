@@ -14,7 +14,7 @@
 		AgentsToolsAssertBareName "$memberName" "<team-member>" get-my-board-items || { set +e ; return 1 ; }
 		type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 		AgentsToolsSlackMemberPresent "$memberName" --get-my-board-items || { set +e ; return 1 ; }
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$memberName" --all-types \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$memberName" --all-types \
 			--no-inbox-inquiry --no-inbox-reflections --no-inbox-notes --no-inbox-other \
 			--no-slack --no-email --no-trello --do-board-related-startable \
 			--context --get-my-board-items

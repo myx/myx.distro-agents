@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 			local requirementVerdict requirementItem="attached"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
+			type AgentsToolsRoutineKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 			[ "$dispatchDocMode" != "none" ] || requirementItem="none"
 			requirementVerdict="$( AgentsToolsRoutineRequirement tracking-item spawn "$routineFilePath" "item=$requirementItem context=$startContext" )" || {
 				if requirementHeld="$( AgentsToolsRoutineOverride "$spawnCallMember" "$parentSessionId" tracking-item "$routineRecorded" )" ; then

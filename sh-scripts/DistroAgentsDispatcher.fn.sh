@@ -273,7 +273,7 @@ DistroAgentsDispatcher(){
 				done
 			done
 			type AgentsToolsScheduleThreadDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include"
-			stopHolder="$( cat "$( AgentsToolsScheduleThreadDir )/thread.lock" 2> /dev/null )" || stopHolder=""
+			stopHolder="$( < "$( AgentsToolsScheduleThreadDir )/thread.lock" 2> /dev/null )" || stopHolder=""
 			if [ -n "$stopHolder" ] && AgentsToolsThreadLockHolderLives "$stopHolder" 2> /dev/null ; then
 				kill -TERM "${stopHolder%% *}" 2> /dev/null && printf 'thread\t%s\tended\n' "${stopHolder%% *}"
 			fi

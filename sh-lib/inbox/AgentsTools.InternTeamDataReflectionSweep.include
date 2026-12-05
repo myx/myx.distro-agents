@@ -28,7 +28,6 @@
 ## its name, and a file with neither is given the day of this sweep and kept; a warning for each, never again for the file.
 ## THE STAMP IS THE SAME ALL DAY (`<YYYY-MM-DD> 00:00 +0000`, UTC), the processed-at of a sweep and the date of a healed file alike, so two rigs
 ## that share one team-data store and both run the main loop write the same bytes for the same file and their commits do not conflict.
-type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 ## The moves are committed once, by the team-data commit step (AgentsToolsTeamDataCommitPaths).
 ##
 ## Prints, for each inbox that held a reflection past the name filter, `reflection-sweep: <member>: swept N, kept M`, and a last line
@@ -53,7 +52,7 @@ case "$1" in
 		done
 
 		local callingMember="$1"
-		shift || true
+		shift || :
 		if [ -z "$callingMember" ] ; then
 			echo "$MDSC_CMD: team-data-reflection-sweep: ⛔ ERROR: syntax is <team-member> [--days <N>] [--context <caller-op>]" >&2
 			set +e ; return 1

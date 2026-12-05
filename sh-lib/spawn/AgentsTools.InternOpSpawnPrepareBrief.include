@@ -105,7 +105,7 @@ case "$1" in
 		fi
 
 		## The brief's text is the tooling's own template (AgentsToolsToolingTemplate); this op only fills its slots.
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include"
+		type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include"
 		local briefTemplate
 		briefTemplate="$( AgentsToolsToolingTemplate spawn-brief.document.format.md )"
 		if [ ! -f "$briefTemplate" ] ; then
@@ -116,7 +116,7 @@ case "$1" in
 		## Resolve the routine, by selector or by the standing default, then run its
 		## contract check -- a routine file that fails either is refused rather than
 		## printing a brief with unfilled or untrustworthy routine slots.
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
+		type AgentsToolsSpawnRoutineKindRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 		if [ "$routineDefault" = "true" ] ; then
 			routineSelector="$( AgentsToolsSpawnRoutineDefaultName )" || { set +e ; return 1 ; }
 		fi
@@ -149,7 +149,6 @@ case "$1" in
 		## states, never processed/archived/retained). The agent filters these
 		## for relevance itself -- this emits the raw open set to filter from.
 		local warnFile warnLines="" warnFiles=() warnState
-		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		AgentsToolsBoardItemsInto warnFiles warning- $agentsBoardOpenStates
 		for warnFile in ${warnFiles[@]+"${warnFiles[@]}"} ; do
 			warnState="${warnFile%/*}" ; warnState="${warnState##*/}"

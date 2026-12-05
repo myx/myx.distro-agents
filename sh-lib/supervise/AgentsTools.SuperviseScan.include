@@ -137,6 +137,7 @@ AgentsToolsSuperviseScan(){
 	## THE PROCESS LIST IS ANSWERED FOR EVERY RECORD AT ONCE, never once a record: `scanLive` the ids a process answers for, and
 	## `scanBegan` every process with the moment it began, the form a record's `run-process:` is kept in.
 	scanLive="$( printf '%s\n' "$scanPs" | AgentsToolsRunWords )" || scanLive=""
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	scanBegan="$( printf '%s\n' "$scanPs" | LC_ALL=C awk 'NF { print $1 ; }' | AgentsToolsRunProcessesBegan )" || scanBegan=""
 	for scanWs in ${scanWorkspaces[@]+"${scanWorkspaces[@]}"} ; do
 		scanRigOwner="$( AgentsToolsSuperviseRigOwner "$scanWs" )" || scanRigOwner=""
@@ -174,11 +175,11 @@ AgentsToolsSuperviseScan(){
 			[ -f "$scanFile" ] || continue
 			scanId="${scanFile##*/}" ; scanId="${scanId%.md}" ; scanId="${scanId:0:8}"
 			LC_ALL=C grep -q -x 'status: reply-pending' "$scanFile" || continue
-			scanTo="$( LC_ALL=C sed -n '/^address-to: /{ s/^address-to: //p; q; }' "$scanFile"  )"
-			scanTs="$( LC_ALL=C sed -n '/^question-ts: /{ s/^question-ts: //p; q; }' "$scanFile"  )"
+			scanTo="$( LC_ALL=C sed -n '/^address-to: /{ s/^address-to: //p; q; }' "$scanFile" )"
+			scanTs="$( LC_ALL=C sed -n '/^question-ts: /{ s/^question-ts: //p; q; }' "$scanFile" )"
 			if [ -z "$scanTs" ] ; then
 				printf 'unposted %s %s %s by %s to %s\n' "${scanWs##*/}" "$scanId" \
-					"$( LC_ALL=C sed -n '/^kind: /{ s/^kind: //p; q; }' "$scanFile"  )" "$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile"  )" "$scanTo"
+					"$( LC_ALL=C sed -n '/^kind: /{ s/^kind: //p; q; }' "$scanFile" )" "$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile" )" "$scanTo"
 				continue
 			fi
 			## THE ORPHAN ASK, by the one test the coordinator duty section shares (AgentsToolsOrphanAskTest): rc 0 an orphan, rc 1 an ask
@@ -186,14 +187,14 @@ AgentsToolsSuperviseScan(){
 			scanOrphanRc=0
 			AgentsToolsOrphanAskTest "$scanTo" "$scanTs" "$scanPs" || scanOrphanRc=$?
 			case "$scanOrphanRc" in
-				0) printf 'orphan-ask %s %s to %s by %s\n' "${scanWs##*/}" "$scanId" "$scanTo" "$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile"  )" ; continue ;;
+				0) printf 'orphan-ask %s %s to %s by %s\n' "${scanWs##*/}" "$scanId" "$scanTo" "$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile" )" ; continue ;;
 				1) continue ;;
 			esac
 			printf 'ask %s %s %s by %s at %s\n' "${scanWs##*/}" "$scanId" \
-				"$( LC_ALL=C sed -n '/^kind: /{ s/^kind: //p; q; }' "$scanFile"  )" "$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile"  )" \
-				"$( LC_ALL=C sed -n '/^asked-at: /{ s/^asked-at: //p; q; }' "$scanFile"  )"
+				"$( LC_ALL=C sed -n '/^kind: /{ s/^kind: //p; q; }' "$scanFile" )" "$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile" )" \
+				"$( LC_ALL=C sed -n '/^asked-at: /{ s/^asked-at: //p; q; }' "$scanFile" )"
 			## THE THREAD HOLDS ANOTHER QUESTION, so a reply in it can answer the wrong one.
-			scanThreadTs="$( LC_ALL=C sed -n '/^thread-ts: /{ s/^thread-ts: //p; q; }' "$scanFile"  )"
+			scanThreadTs="$( LC_ALL=C sed -n '/^thread-ts: /{ s/^thread-ts: //p; q; }' "$scanFile" )"
 			case "$scanThreadTs" in
 				'') ;;
 				*) case $'\n'"$scanNoiseThreads"$'\n' in
@@ -222,7 +223,7 @@ AgentsToolsSuperviseScan(){
 			printf 'owner-ask %s %s age=%s reminders=%s\n' "${scanWs##*/}" "$scanId" "$scanOwnerAge" "$scanReminders"
 			## BOTH ANSWERS COME FROM THE RECORD TABLE READ ONCE ABOVE (S13.18): the asking run's parent and that parent's member, in
 			## one lookup. A scan's cost is then the records' own, however many questions the owner holds.
-			scanAskSid="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$scanFile"  )"
+			scanAskSid="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$scanFile" )"
 			scanAskFound="$( printf '%s\n' "$scanTable" | LC_ALL=C awk -F'\t' -v one="$scanAskSid" '
 				$4 != "" { parentOf[ $4 ] = $9 ; ownerOf[ $4 ] = $6 ; }
 				END {
@@ -236,7 +237,7 @@ AgentsToolsSuperviseScan(){
 			[ "$scanAskParentMember" = magic-coordinator ] || continue
 			[ "$( MMDAPP="$scanWs" AgentsToolsLivenessOf "$scanAskParent" "" 2> /dev/null )" = alive ] || continue
 			printf 'parent-ask %s %s %s by %s parent %s %s\n' "${scanWs##*/}" "$scanId" "$scanTo" \
-				"$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile"  )" "${scanAskParent:0:8}" "$scanAskParentMember"
+				"$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile" )" "${scanAskParent:0:8}" "$scanAskParentMember"
 		done
 		if [ -n "$scanSince" ] ; then
 			## The since moment is rendered once per scan, the session names by parameter expansion: no date, basename, dirname or cut
@@ -265,7 +266,7 @@ AgentsToolsSuperviseScan(){
 		for scanAsk in ${scanAskFiles[@]+"${scanAskFiles[@]}"} ; do
 			[ -f "$scanAsk" ] || continue
 			LC_ALL=C grep -q -x 'status: reply-pending' "$scanAsk" || continue
-			scanAskSid="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$scanAsk"  )"
+			scanAskSid="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$scanAsk" )"
 			[ -n "$scanAskSid" ] || continue
 			scanAskSet="$scanAskSet$scanAskSid"$'\n'
 		done

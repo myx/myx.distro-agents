@@ -15,7 +15,6 @@
 ## that has it began at another time, or it has ended and is only not collected yet. rc 2 it cannot be told: such a lock is left alone.
 AgentsToolsThreadLockHolderLives(){ ## `<pid> <start>`
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local holderPid="${1%% *}" holderStart="${1#* }" holderNow
 	case "$holderPid" in ''|*[!0123456789]*) return 1 ;; esac
 	[ "$holderStart" != "$1" ] && [ -n "$holderStart" ] || return 1
@@ -36,14 +35,14 @@ AgentsToolsThreadLockTake(){ ## lock path, `<pid> <start>` of this process
 		if ( set -C ; printf '%s' "$2" > "$1" ) 2> /dev/null ; then
 			return 0
 		fi
-		takeHolder="$( cat "$1" 2> /dev/null )" || takeHolder=""
+		takeHolder="$( < "$1" 2> /dev/null )" || takeHolder=""
 		[ -n "$takeHolder" ] || continue
 		[ "$takeHolder" != "$2" ] || return 0
 		AgentsToolsThreadLockHolderLives "$takeHolder" ; takeTold=$?
 		[ "$takeTold" = 1 ] || { printf '%s' "$takeHolder" ; return 1 ; }
 		takeStale="$( mktemp "$1.stale.XXXXXX" 2> /dev/null )" || continue
 		if mv -f "$1" "$takeStale" 2> /dev/null ; then
-			takeMoved="$( cat "$takeStale" 2> /dev/null )" || takeMoved=""
+			takeMoved="$( < "$takeStale" 2> /dev/null )" || takeMoved=""
 			rm -f "$takeStale"
 			[ "$takeMoved" != "$takeHolder" ] || continue
 			[ -z "$takeMoved" ] || ( set -C ; printf '%s' "$takeMoved" > "$1" ) 2> /dev/null || :

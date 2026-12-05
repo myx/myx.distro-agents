@@ -63,7 +63,7 @@ case "$1" in
 		[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: $MDSC_CMD $historyOp: MMDAPP is not set" >&2 ; set +e ; return 1 ; }
 
 		## The readable roots: the workspace and the reference read roots, each resolved once, so a containment check compares real paths.
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
+		type AgentsToolsClientAccessReferenceRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
 		local historyRoots="" historyRoot historyRead
 		historyRead="$( AgentsToolsClientAccessReferenceRoots read "$MMDAPP" )" || { set +e ; return 1 ; }
 		while IFS= read -r historyRoot ; do

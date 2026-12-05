@@ -79,15 +79,15 @@ AgentsToolsStatsDerive(){ ## folder, full|refresh
 	fi
 	{
 		printf '%s runs 1\n' "$agentsStatsFormat"
-		LC_ALL=C sort -t "$( printf '\t' )" -k6,6 -k1,1 "$deriveRows"
+		LC_ALL=C sort -t $'\t' -k6,6 -k1,1 "$deriveRows"
 	} > "$deriveDir/runs.index.new" || { rm -f "$deriveRef" "$deriveList" "$deriveRows" "$deriveTokens" ; return 1 ; }
 	{
 		printf '%s routines 1\n' "$agentsStatsFormat"
-		tail -n +2 "$deriveDir/runs.index.new" | LC_ALL=C awk -v want=routines -f "$agentsStatsHere/AgentsDispatcherStatsRoll.awk" | LC_ALL=C sort -t "$( printf '\t' )" -k1,1
+		tail -n +2 "$deriveDir/runs.index.new" | LC_ALL=C awk -v want=routines -f "$agentsStatsHere/AgentsDispatcherStatsRoll.awk" | LC_ALL=C sort -t $'\t' -k1,1
 	} > "$deriveDir/routines.index.new"
 	{
 		printf '%s tokens 1\n' "$agentsStatsFormat"
-		tail -n +2 "$deriveDir/runs.index.new" | LC_ALL=C awk -v want=tokens -f "$agentsStatsHere/AgentsDispatcherStatsRoll.awk" | LC_ALL=C sort -t "$( printf '\t' )" -k1,5
+		tail -n +2 "$deriveDir/runs.index.new" | LC_ALL=C awk -v want=tokens -f "$agentsStatsHere/AgentsDispatcherStatsRoll.awk" | LC_ALL=C sort -t $'\t' -k1,5
 	} > "$deriveDir/tokens.index.new"
 	## the index carries the moment the derivation began, so a record changed during it is read again next time
 	touch -r "$deriveRef" "$deriveDir/runs.index.new" 2> /dev/null || :
@@ -104,7 +104,7 @@ AgentsToolsStatsEnsure(){
 	## would stay short for good, and a reader would take a lost row for no run. Fewer rows than run records means rows were lost.
 	local ensureRows ensureRecords
 	ensureRows="$(( $( wc -l < "$MMDAPP/.local/agents/stats/runs.index" 2> /dev/null || echo 1 ) - 1 ))"
-	ensureRecords="$( AgentsToolsStatsRecords | wc -l | tr -d '[:space:]' )"
+	ensureRecords="$( AgentsToolsStatsRecords | awk 'END { print NR + 0 }' )"
 	if [ "$ensureRows" -lt "$ensureRecords" ] ; then
 		echo "# $MDSC_CMD: the stats index held $ensureRows run(s) of $ensureRecords run record(s), so it is derived whole" >&2
 		AgentsToolsStatsDerive "$MMDAPP/.local/agents/stats" full || { echo "$MDSC_CMD: ⛔ ERROR: the stats store could not be derived whole" >&2 ; return 1 ; }
@@ -175,7 +175,7 @@ AgentsToolsStatsHistory(){ ## the operation, its arguments...
 	AgentsToolsStatsDatesCheck "$historyOp" "$historySince" || return 1
 	case "$historyLimit" in ''|*[!0123456789]*|0) [ -z "$historyLimit" ] || { echo "$MDSC_CMD: ⛔ ERROR: $historyOp: --limit is a whole number above 0: $historyLimit" >&2 ; return 1 ; } ;; esac
 	AgentsToolsStatsEnsure || return 1
-	tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C sort -t "$( printf '\t' )" -k6,6r -k1,1r | LC_ALL=C awk -F'\t' -v member="$historyMember" -v routine="$historyRoutine" -v since="$historySince" -v limit="$historyLimit" '
+	tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C sort -t $'\t' -k6,6r -k1,1r | LC_ALL=C awk -F'\t' -v member="$historyMember" -v routine="$historyRoutine" -v since="$historySince" -v limit="$historyLimit" '
 		( member == "" || $3 == member ) && ( routine == "" || $4 == routine ) && ( since == "" || $8 >= since ) { if ( limit != "" && ++taken > limit ) { exit ; } print "run\t" $0 ; }'
 }
 
@@ -296,7 +296,7 @@ AgentsToolsStatsTokensRows(){ ## the operation, its arguments...
 				} else {
 					for ( bin = 0 ; bin <= 23 ; bin++ ) { key = sprintf( "%02d", bin ) ; printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", key, runs[key], tin[key], tcr[key], tcw[key], tout[key] ; }
 				}
-			}' | { if [ "$tokensWeekday" = session ] ; then LC_ALL=C sort -t "$( printf '\t' )" -k2,2 ; else cat ; fi }
+			}' | { if [ "$tokensWeekday" = session ] ; then LC_ALL=C sort -t $'\t' -k2,2 ; else cat ; fi }
 		return 0
 	fi
 	tail -n +2 "$MMDAPP/.local/agents/stats/tokens.index" | LC_ALL=C awk -F'\t' -v col="$tokensColumn" -v weekday="$tokensWeekday" -v since="$tokensSince" -v until="$tokensUntil" -v member="$tokensMember" -v routine="$tokensRoutine" -v preset="$tokensPreset" -v credential="$tokensCredential" '
@@ -323,5 +323,5 @@ AgentsToolsStatsTokensRows(){ ## the operation, its arguments...
 			} else {
 				for ( key in runs ) { printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", key, runs[key], tin[key], tcr[key], tcw[key], tout[key] ; }
 			}
-		}' | { if [ -n "$tokensWeekday" ] ; then cat ; else LC_ALL=C sort -t "$( printf '\t' )" -k2,2 ; fi }
+		}' | { if [ -n "$tokensWeekday" ] ; then cat ; else LC_ALL=C sort -t $'\t' -k2,2 ; fi }
 }

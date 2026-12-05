@@ -132,10 +132,12 @@ case "$rigLiveShapePace" in *'0 calls'*|*'no live run made a call'*) rigLiveShap
 rigAssert "a batch record carrying only its whole span counts no call, so it cannot inflate the pace: $rigLiveShapePace" "$rigLiveShape" inert
 
 echo "-- 4. the MCP path: a batch of two calls leaves one row a call, and no row for the batch --"
-mkdir -p "$rigWs/home" "$rigWs/fix"
-printf 'RIG-A\n' > "$rigWs/fix/a.txt"
-printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"BatchTools","arguments":{"mode":"sequence-all-through","calls":[{"tool":"Read","arguments":{"file_path":"%s"}},{"tool":"Read","arguments":{"file_path":"%s"}}]}}}\n' "$rigWs/fix/a.txt" "$rigWs/fix/a.txt" \
-	| ( cd "$rigWs/fix" && env -u CLAUDE_CODE_SESSION_ID MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" HOME="$rigWs/home" CLAUDE_CODE_SESSION_ID=rig-batch-pace \
+## THE FIXTURE SITS UNDER THE RIG'S OWN `source/`, which the harness read gate grants a rig: a path in the rig's
+## home or its fix/ folder is refused, and a refused call leaves a row for a Read that never read.
+mkdir -p "$rigWs/home" "$rigWs/source"
+printf 'RIG-A\n' > "$rigWs/source/a.txt"
+printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"BatchTools","arguments":{"mode":"sequence-all-through","calls":[{"tool":"Read","arguments":{"file_path":"%s"}},{"tool":"Read","arguments":{"file_path":"%s"}}]}}}\n' "$rigWs/source/a.txt" "$rigWs/source/a.txt" \
+	| ( cd "$rigWs/source" && env -u CLAUDE_CODE_SESSION_ID MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" HOME="$rigWs/home" CLAUDE_CODE_SESSION_ID=rig-batch-pace \
 	bash "$rigPkg/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-server --run ) > "$rigWs/mcp.wire" 2> /dev/null
 rigAssert "the served batch ran both of its calls" "$( LC_ALL=C grep -o -F 'BATCH-ENTRY: ' "$rigWs/mcp.wire" | LC_ALL=C grep -c . )" 2
 rigAssert "the store holds a row for each call, and none for the batch" \

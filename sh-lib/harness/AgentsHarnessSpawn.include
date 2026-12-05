@@ -350,7 +350,7 @@ AgentsHarnessToolAgent(){ ## agent name, prompt, cli service, session name or co
 ## not restate it.
 AgentsHarnessWindowedRead(){ ## path, byte offset, byte limit
 	local readPath="$1" readOffset="$2" readLimit="$3" readTotal readStart readEnd
-	readTotal="$( wc -c < "$readPath" | tr -d ' ' )"
+	readTotal="$( wc -c < "$readPath" )" ; readTotal="${readTotal// /}"
 	[ -n "$readLimit" ] || readLimit=100000
 	if [ -z "$readOffset" ] ; then
 		## No offset means the end of the log, which is what following a live child wants.
@@ -432,7 +432,7 @@ AgentsHarnessRegistryRunLog(){ ## handle
 		'') return 0 ;;
 		error*) printf '%s\n' "$registryRun" ; return 0 ;;
 	esac
-	registrySpawn="$( printf '%s\n' "$registryRun" | LC_ALL=C sed -n 's/^run //p' )"
+	registrySpawn="$( LC_ALL=C sed -n 's/^run //p' <<< "$registryRun" )"
 	local logRecord="" ; AgentsSessionRunRecordInto logRecord "$registrySpawn" || : ; logPath="$( AgentsHarnessDispatchField "$logRecord" output-file )"
 	if [ ! -f "$logPath" ] ; then
 		AgentsSessionLogInto logPath "$registrySpawn" || logPath=""
@@ -490,16 +490,16 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 				printf 'ERROR: no dispatch item matches handle %s in any board state under %s, and MMDAPP is not set here, so the spawned-sessions registry that reaches a run cannot be found. Nothing was read, and no output is implied to be absent.\n' "$toolHandle" "$MDAT_DATA_ROOT" ; return 0
 			fi
 			registryRun="$( AgentsHarnessRegistryRunLog "$toolHandle" )"
-			logPath="$( printf '%s\n' "$registryRun" | LC_ALL=C sed -n 's/^log //p' )"
-			registryState="$( printf '%s\n' "$registryRun" | LC_ALL=C sed -n 's/^state //p' )"
+			logPath="$( LC_ALL=C sed -n 's/^log //p' <<< "$registryRun" )"
+			registryState="$( LC_ALL=C sed -n 's/^state //p' <<< "$registryRun" )"
 			if [ -z "$logPath" ] ; then
 				case "$registryRun" in
-					error*) printf 'ERROR: %s\n' "$( printf '%s\n' "$registryRun" | LC_ALL=C sed -n 's/^error //p' )" ; return 0 ;;
+					error*) printf 'ERROR: %s\n' "$( LC_ALL=C sed -n 's/^error //p' <<< "$registryRun" )" ; return 0 ;;
 					'') printf 'ERROR: no dispatch item matches handle %s in any board state under %s, and no spawn record under %s/.local/agents/spawned names it as its own run or as the session it joined, so it is neither a run this workspace lists nor a log. Nothing was read, and no output is implied to be absent.\n' "$toolHandle" "$MDAT_DATA_ROOT" "$MMDAPP" ; return 0 ;;
-					*) printf 'ERROR: no dispatch item matches handle %s in any board state under %s, so it was looked for in %s, and that run names no log that exists: the log is absent rather than unread.\n' "$toolHandle" "$MDAT_DATA_ROOT" "$( printf '%s\n' "$registryRun" | LC_ALL=C sed -n 's/^how //p' )" ; return 0 ;;
+					*) printf 'ERROR: no dispatch item matches handle %s in any board state under %s, so it was looked for in %s, and that run names no log that exists: the log is absent rather than unread.\n' "$toolHandle" "$MDAT_DATA_ROOT" "$( LC_ALL=C sed -n 's/^how //p' <<< "$registryRun" )" ; return 0 ;;
 				esac
 			fi
-			logHow="$( printf '%s\n' "$registryRun" | LC_ALL=C sed -n 's/^how //p' )"
+			logHow="$( LC_ALL=C sed -n 's/^how //p' <<< "$registryRun" )"
 			case "$registryState" in
 				running|starting) liveNow=yes ;;
 				finished|waiting|unclosed) liveNow=no ;;
@@ -548,7 +548,7 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 	if [ ! -r "$logPath" ] ; then
 		printf 'ERROR: the output log named for this session is not readable: %s\n' "$logPath" ; return 0
 	fi
-	logTotal="$( wc -c < "$logPath" | tr -d ' ' )"
+	logTotal="$( wc -c < "$logPath" )" ; logTotal="${logTotal// /}"
 	## The outcome first, on its own line, before anything that could be mistaken for it.
 	if [ "$liveNow" = "yes" ] && [ "$logTotal" -eq 0 ] ; then
 		printf 'OUTPUT-RESULT: EMPTY\n'
@@ -624,15 +624,15 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 		true|1|yes) forceWanted=yes ;;
 	esac
 	stopItems="$( AgentsHarnessDispatchItemPath "$toolHandle" every )"
-	itemPath="$( printf '%s\n' "$stopItems" | LC_ALL=C sed -n 's/^file //p' )"
+	itemPath="$( LC_ALL=C sed -n 's/^file //p' <<< "$stopItems" )"
 	if [ -z "$itemPath" ] ; then
 		## The item of the run that has this id as its own, never the first that holds it.
-		stopNamed="$( printf '%s\n' "$stopItems" | LC_ALL=C sed -n 's/^own //p' )"
-		[ -n "$stopNamed" ] || stopNamed="$( printf '%s\n' "$stopItems" | LC_ALL=C sed -n 's/^sole //p' )"
+		stopNamed="$( LC_ALL=C sed -n 's/^own //p' <<< "$stopItems" )"
+		[ -n "$stopNamed" ] || stopNamed="$( LC_ALL=C sed -n 's/^sole //p' <<< "$stopItems" )"
 		case "$stopNamed" in
 			*'
 '*)
-				printf 'ERROR: %s dispatch item(s) name %s as their own run: %s. Pass the filename of the one to stop as task_id. Nothing was signalled.\n' "$( printf '%s\n' "$stopNamed" | LC_ALL=C grep -c . )" "$toolHandle" "$( printf '%s\n' "$stopNamed" | AgentsHarnessDispatchItemsSaid )" ; return 0
+				printf 'ERROR: %s dispatch item(s) name %s as their own run: %s. Pass the filename of the one to stop as task_id. Nothing was signalled.\n' "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$stopNamed" )" "$toolHandle" "$( printf '%s\n' "$stopNamed" | AgentsHarnessDispatchItemsSaid )" ; return 0
 			;;
 		esac
 		itemPath="$stopNamed"
@@ -643,9 +643,9 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 		AgentsSessionRunRecordInto stopRecord "$toolHandle" || :
 		if [ -z "$stopRecord" ] ; then
 			## Items that name it only as the session they joined: no run of its own.
-			stopNamed="$( printf '%s\n' "$stopItems" | LC_ALL=C sed -n 's/^shared //p' )"
+			stopNamed="$( LC_ALL=C sed -n 's/^shared //p' <<< "$stopItems" )"
 			if [ -n "$stopNamed" ] ; then
-				printf 'ERROR: %s is the session id of %s dispatch item(s), and no item and no spawn record has it as its own run: %s. Pass the filename of the one to stop, or its spawn-id, as task_id. Nothing was signalled.\n' "$toolHandle" "$( printf '%s\n' "$stopNamed" | LC_ALL=C grep -c . )" "$( printf '%s\n' "$stopNamed" | AgentsHarnessDispatchItemsSaid )" ; return 0
+				printf 'ERROR: %s is the session id of %s dispatch item(s), and no item and no spawn record has it as its own run: %s. Pass the filename of the one to stop, or its spawn-id, as task_id. Nothing was signalled.\n' "$toolHandle" "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$stopNamed" )" "$( printf '%s\n' "$stopNamed" | AgentsHarnessDispatchItemsSaid )" ; return 0
 			fi
 			printf 'ERROR: no dispatch item matches handle %s in any board state under %s, and no spawn record under %s names it as its spawn-id. A run is reached by its dispatch item, or by the spawn-id ListAgents prints for it, and this handle is neither, so nothing was signalled.\n' "$toolHandle" "$MDAT_DATA_ROOT" "${MMDAPP:-<no MMDAPP>}/.local/agents/spawned" ; return 0
 		fi
@@ -705,7 +705,7 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 		printf 'STOP-RESULT: STOPPED\n%s.\nTERM was sent to pid(s) %s and %s.\n%s\n' "$stopOf" "${stopPids//$'\n'/ }" "$stopGone" "$stopCloses" ; return 0
 	fi
 	if [ "$forceWanted" != "yes" ] ; then
-		printf 'STOP-RESULT: STILL-RUNNING\n%s.\nTERM was sent to pid(s) %s and pid(s) %s are still running two seconds later. Nothing further was sent: KILL happens only when force is asked for. Call again with force set true to send it.\n' "$stopOf" "${stopPids//$'\n'/ }" "$( printf '%s' "$survivors" | tr '\n' ' ' )" ; return 0
+		printf 'STOP-RESULT: STILL-RUNNING\n%s.\nTERM was sent to pid(s) %s and pid(s) %s are still running two seconds later. Nothing further was sent: KILL happens only when force is asked for. Call again with force set true to send it.\n' "$stopOf" "${stopPids//$'\n'/ }" "${survivors//$'\n'/ }" ; return 0
 	fi
 	for stopPid in $survivors ; do
 		kill -KILL "$stopPid" 2>/dev/null || :
@@ -716,7 +716,7 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 	if [ -z "$survivors" ] ; then
 		printf 'STOP-RESULT: KILLED\n%s.\nTERM did not end it, KILL was sent because force was asked for, and %s.\nA KILLed CLI reaps none of its own children, so anything it had started may still be running.\n' "$stopOf" "$stopGone" ; return 0
 	fi
-	printf 'STOP-RESULT: NOT-STOPPED\n%s.\nTERM and then KILL were both sent, and pid(s) %s are STILL present. This session was NOT stopped -- report it rather than working around it.\n' "$stopOf" "$( printf '%s' "$survivors" | tr '\n' ' ' )"
+	printf 'STOP-RESULT: NOT-STOPPED\n%s.\nTERM and then KILL were both sent, and pid(s) %s are STILL present. This session was NOT stopped -- report it rather than working around it.\n' "$stopOf" "${survivors//$'\n'/ }"
 }
 
 ## Whether this run is a duty, as its own spawn record names its routine (AgentsToolsDutyRoutineIs: `<member>.work-duty.routine.md`
@@ -746,7 +746,7 @@ AgentsHarnessOthersRunning(){
 		case "$( AgentsToolsFrontmatterKey "$othersRecord" start-context )" in spawned|joined) ;; *) return 1 ;; esac
 		othersSession="$( AgentsToolsFrontmatterKey "$othersRecord" session-id )"
 		[ -n "$othersSession" ] || return 1
-		type AgentsReviewChildLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"|| return 1
+		type AgentsReviewChildLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include" || return 1
 		## The session's records from the kept per-session list (AgentsTools.StartedRecords.include), never a grep of every record on a harness call.
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || return 1
 		othersRecords="$( AgentsToolsSpawnedSessionRecords "$othersSession" own 2> /dev/null )" || return 1

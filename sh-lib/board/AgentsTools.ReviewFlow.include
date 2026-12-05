@@ -490,9 +490,9 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 	[ -n "$rsFrom" ] || [ -n "$rsContext" ] || AgentsReviewRecord "$rsWho" "$rsItem" review "restart: new-process ($rsWhy)" RESTART ""
 	## AND THE ITEM CARRIES THE SESSION THE RESTART MADE, so its run can be found from the item and a handback attributed: the value the
 	## RETURN line below already prints, written in the state the item stands in.
-	rsSessionNew="$( printf '%s\n' "$rsOut" | LC_ALL=C sed -n 's/^SESSION_ID=//p' | LC_ALL=C head -1 )"
+	rsSessionNew="$( LC_ALL=C sed -n '/^SESSION_ID=/{ s/^SESSION_ID=//p; q; }' <<< "$rsOut" )"
 	[ -z "$rsSessionNew" ] || AgentsToolsBoardExecutionReceiptWrite "$rsItem" "$rsSessionNew" || :
-	printf 'RETURN: restarted %s on %s, session %s, sandbox %s, %s\n' "$rsMember" "${rsItem%.md}" "$( printf '%s\n' "$rsOut" | LC_ALL=C sed -n '/^SESSION_ID=/{ s/^SESSION_ID=//p; q; }'  )" "${rsTracking:-new}" \
+	printf 'RETURN: restarted %s on %s, session %s, sandbox %s, %s\n' "$rsMember" "${rsItem%.md}" "$( LC_ALL=C sed -n '/^SESSION_ID=/{ s/^SESSION_ID=//p; q; }' <<< "$rsOut" )" "${rsTracking:-new}" \
 		"$( if [ -n "$rsFrom" ] ; then printf 'resuming %s' "$rsFrom" ; elif [ -n "$rsContext" ] ; then printf 'resuming its kept context %s' "$rsContext" ; else printf 'new process (%s)' "$rsWhy" ; fi )"
 	return 0
 }
@@ -614,7 +614,7 @@ AgentsPendingAsksForRoutine(){ ## routine short name, e.g. permission-escalation
 	LC_ALL=C paste <( printf '%s' "$paRows" | LC_ALL=C awk -F'\t' '
 		$4 ~ /^[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9] [0-2][0-9]:[0-5][0-9] [-+][0-9][0-9][0-9][0-9]$/ { print substr( $4, 1, 10 ) "T" substr( $4, 12, 5 ) ":00" substr( $4, 18 ) ; next ; }
 		{ print "1970-01-01T00:00:00Z" ; }
-	' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" ) <( printf '%s' "$paRows" ) | LC_ALL=C sort -t "$( printf '\t' )" -k1,1n -k2,2
+	' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" ) <( printf '%s' "$paRows" ) | LC_ALL=C sort -t $'\t' -k1,1n -k2,2
 }
 
 ## Where a spawn's handback goes when it names session-parent: the parent session's own
@@ -858,10 +858,10 @@ AgentsReviewPromptPost(){ ## who handed back, item file name, its spawn id, outc
 		printf 'REVIEW-PROMPT: not asked: the prompt for %s could not be posted: %s\n' "$rpItem" "$( printf '%s\n' "$rpOut" | LC_ALL=C grep -m1 'ERROR' )"
 		return 0
 	}
-	rpChannel="$( printf '%s\n' "$rpOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }'  )"
-	rpTs="$( printf '%s\n' "$rpOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
-	rpThread="$( printf '%s\n' "$rpOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }'  )"
-	rpAddressees="$( printf '%s\n' "$rpOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }'  )"
+	rpChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$rpOut" )"
+	rpTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$rpOut" )"
+	rpThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$rpOut" )"
+	rpAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$rpOut" )"
 	rpAsking="$( printf '%s\n' "$rpOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$agentsReviewLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || rpAsking=""
 	if [ -z "$rpChannel" ] || [ -z "$rpTs" ] || [ -z "$rpAddressees" ] ; then
 		printf 'REVIEW-PROMPT: posted for %s, but its thread or addressee could not be named, so its answer cannot be read\n' "$rpItem"
@@ -1230,7 +1230,7 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 				return 1
 			}
 			printf '%s\n' "$opOut" | LC_ALL=C grep -v '^# ' || :
-			opWhy="$( printf '%s\n' "$opOut" | LC_ALL=C sed -n '/^ACCEPT-DISMISS: /{ s/^ACCEPT-DISMISS: //p; q; }'  )"
+			opWhy="$( LC_ALL=C sed -n '/^ACCEPT-DISMISS: /{ s/^ACCEPT-DISMISS: //p; q; }' <<< "$opOut" )"
 			case "$opVerb" in
 				accept) opWord="accepted${opText:+: $opText}" ;;
 				*) opWord="closed: $opReason" ;;

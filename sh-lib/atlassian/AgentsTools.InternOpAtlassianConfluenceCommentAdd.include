@@ -22,7 +22,7 @@
 						printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: --body-storage-from-file: file not found: ${1:-}" >&2
 						set +e ; return 1
 					fi
-					confCABodyStorage="$( cat "$1" )" ; confCABodyGiven="true" ; shift
+					confCABodyStorage="$( < "$1" )" ; confCABodyGiven="true" ; shift
 				;;
 				--parent-comment-id) shift ; [ -n "${1:-}" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: --parent-comment-id value missing" >&2 ; set +e ; return 1 ; } ; confCAParentCommentId="$1" ; shift ;;
 				--context) shift ; [ -n "${1:-}" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: --context value missing" >&2 ; set +e ; return 1 ; } ; confCAContext="$1" ; shift ;;

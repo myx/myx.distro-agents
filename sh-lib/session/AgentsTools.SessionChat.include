@@ -612,13 +612,13 @@ AgentsToolsSessionChatFloor(){ ## session, member, covered (optional), `deliver`
 		-v covered="${3:-}" -v replySource="replies:$1" -v side="$floorSide" -v filter="${agentsSessionChatFilter:-}" -v pendingBefore="$( date -u -v-"$agentsSessionChatPendingSeconds"S +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || date -u -d "$agentsSessionChatPendingSeconds seconds ago" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || printf '' )" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionChatRead.awk" "$agentsSessionChatReadPath" "$floorDir/$agentsSessionChatName" 2> /dev/null || :
 	AgentsToolsSessionChatReadPathDone
-	agentsSessionChatNewest="$( LC_ALL=C sed -n '/^newest /{ s/^newest //p; q; }' "$floorSide" 2> /dev/null  )"
+	agentsSessionChatNewest="$( LC_ALL=C sed -n '/^newest /{ s/^newest //p; q; }' "$floorSide" 2> /dev/null )"
 	agentsSessionChatSeen="$( LC_ALL=C sed -n 's/^seen //p' "$floorSide" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 	## The blocks this read delivered, in order: a wait keys an eyes reaction on a block number (S6.48).
 	agentsSessionChatBlocks="$( LC_ALL=C sed -n 's/^block //p' "$floorSide" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 	## The message each of those blocks carried, as `<conversation>:<ts>`, where it was sent by a person (S6.48).
 	agentsSessionChatEyes="$( LC_ALL=C sed -n 's/^eye //p' "$floorSide" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
-	floorThreadTs="$( LC_ALL=C sed -n '/^threadts /{ s/^threadts //p; q; }' "$floorSide" 2> /dev/null  )"
+	floorThreadTs="$( LC_ALL=C sed -n '/^threadts /{ s/^threadts //p; q; }' "$floorSide" 2> /dev/null )"
 	rm -f "$floorSide"
 	[ "${4:-}" != "deliver" ] || AgentsToolsSessionChatDelivered "$1" "$2"
 	## A LIVE WAIT KEEPS A FLOOR OF ITS OWN FOR THE SAME THREAD (F3.3/F9.2, wait/state's `floor slack:<channel>:<ts>:conversation

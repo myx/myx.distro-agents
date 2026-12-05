@@ -10,7 +10,7 @@
 ## dispatcher's `--intern-op-review-*` arm; relies on being dot-sourced for $1/$@/$MDSC_CMD.
 ##
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
+type AgentsReviewOp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 
 case "$1" in
 

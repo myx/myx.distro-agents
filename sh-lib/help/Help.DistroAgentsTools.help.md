@@ -4892,7 +4892,9 @@
 			`run <session-id> <spawn-id> <member> <status> <live> <state> <started-at> <resolved-at> <host> <workspace> <activity>`
 			`header <spawn-id> <name> <value>`
 			`checklist <session-id> <member> <line>`
-			`store <spawn-id> <store> <model> <tokens-in> <tokens-cache-read> <tokens-cache-write> <tokens-out> <open-asks> <marks> <milestone-at> <milestone> <wait-sources> <dismissed-by> <session-log> <transcript>`
+			`store <spawn-id> <store> <model> <tokens-in> <tokens-cache-read> <tokens-cache-write> <tokens-out> <open-asks> <marks> <milestone-at> <milestone> <wait-sources> <dismissed-by> <session-log> <transcript> <activity> <round> <activity-at> <wait-state-at> <usage-limit-at>`
+			`event <spawn-id> <line>`
+			`tool <spawn-id> <line>`
 			The `session` row comes first, then `dispatch`, then
 			`control`, then `tokens`, then each
 			run: its `run` row, a `header` row for each header of its
@@ -4929,7 +4931,19 @@
 			dismissed it. <milestone-at> and <milestone> are its last
 			milestone, <wait-sources> what its stored wait waits on, and
 			<session-log> and <transcript> the paths of those files
-			where they are there. A run with no spawn id has its `run`
+			where they are there. The five fields after them say what
+			the run does now, and each is `-` where its store keeps
+			nothing: <activity> is the word the run last wrote of what
+			it is doing, `tool_Read` or `idle`, with <round> the round
+			that wrote it and <activity-at> the second it was written;
+			<wait-state-at> is the second its stored wait last changed,
+			and <usage-limit-at> the second its provider-refusal flag
+			was written, where it has one. A second is a whole number
+			of seconds since 1970, never a date. An `event` row is one of
+			the last five lines of the run's own feed, oldest first, and a
+			`tool` row is the last of them that called a tool: each as the
+			feed wrote it, its moment first. A run that keeps no feed line
+			has neither row. A run with no spawn id has its `run`
 			row alone. <description>, <value>, <milestone>,
 			<wait-sources>, <dismissed-by> and the two paths are free
 			text, written exact, with their spaces: a TAB reads `\t`, a

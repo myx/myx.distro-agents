@@ -23,7 +23,7 @@
 						printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraCAContext: --body-adf-from-file: file not found: ${1:-}" >&2
 						set +e ; return 1
 					fi
-					jiraCABodyAdf="$( cat "$1" )" ; jiraCABodyGiven="true" ; shift
+					jiraCABodyAdf="$( < "$1" )" ; jiraCABodyGiven="true" ; shift
 				;;
 				--context) shift ; [ -n "${1:-}" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraCAContext: --context value missing" >&2 ; set +e ; return 1 ; } ; jiraCAContext="$1" ; shift ;;
 				*)

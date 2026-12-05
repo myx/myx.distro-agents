@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## Every link this file makes goes through AgentsToolsLinkMake: it refuses a link from a sandbox into source (epic S23.11).
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include"
+type AgentsToolsLinkMake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include"
 
 ## Root-independent member enumeration for --install-skillset-symlinks: the
 ## bundled member names plus the workspace-declared team-member sources. Both
@@ -739,7 +739,7 @@ case "$1" in
 	;;
 
 	--install-vscode-integrations)
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpInstallVscodeIntegrations.include"
+		type AgentsToolsInstallMcpEntryFromIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpInstallVscodeIntegrations.include"
 	;;
 	*)
 		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2

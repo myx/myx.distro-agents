@@ -49,7 +49,7 @@ AgentsToolsDataRead(){ ## <document-name> --lookup-folder <absolute-folder>... [
 		if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 	done
 	local documentName="${1:-}"
-	shift || true
+	shift || :
 	if [ -z "$documentName" ] ; then
 		echo "$MDSC_CMD: data-read: ⛔ ERROR: syntax is <document-name> --lookup-folder <absolute-folder> [--lookup-folder <absolute-folder>]... [--start-line <N> --end-line <N>]" >&2
 		set +e ; return 1

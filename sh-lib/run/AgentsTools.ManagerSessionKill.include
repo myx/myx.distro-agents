@@ -147,7 +147,7 @@ AgentsToolsManagerKillOwnChain(){ ## pid -- rc 0 where it is this process or an 
 	case "$chainOwn" in ''|*[!0123456789]*) return 1 ;; esac
 	while [ -n "$chainWalk" ] && [ "$chainWalk" -gt 1 ] && [ "$chainSteps" -lt 64 ] ; do
 		[ "$chainWalk" != "$chainOwn" ] || return 0
-		chainWalk="$( ps -o ppid= -p "$chainWalk" 2> /dev/null | LC_ALL=C tr -d ' ' )" || chainWalk=""
+		chainWalk="$( ps -o ppid= -p "$chainWalk" 2> /dev/null )" ; chainWalk="${chainWalk// /}" || chainWalk=""
 		chainSteps=$(( chainSteps + 1 ))
 	done
 	return 1
@@ -343,7 +343,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 		fi
 		killFound="${killPids[killAt]}"
 		printf 'kill\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${killSessions[killAt]}" "${killSpawns[killAt]}" "${killMembers[killAt]}" "${killOutcomes[killAt]}" "${killStatuses[killAt]}" \
-			"$( [ -n "$killFound" ] && printf '%s' "$killFound" | LC_ALL=C tr ' ' ',' || printf '%s' "-" )" "${killItems[killAt]}"
+			"$( [ -n "$killFound" ] && printf '%s' "${killFound// /,}" || printf '%s' "-" )" "${killItems[killAt]}"
 		killAt=$(( killAt + 1 ))
 	done
 	if [ -z "$killAny" ] ; then
@@ -439,7 +439,7 @@ AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "r
 			[ "$finishLive" != "running" ] || finishFound="$( AgentsToolsRunProcesses "$finishSpawn" "$finishRecord" < /dev/null | AgentsToolsManagerKillPids )"
 			if [ -n "$finishFound" ] ; then
 				finishEnded=$(( finishEnded + 1 ))
-				printf 'kill\t%s\t%s\t%s\twould-end\t%s\t%s\t-\n' "$finishSession" "$finishSpawn" "$finishMember" "$finishStatus" "$( printf '%s' "$finishFound" | LC_ALL=C tr ' ' ',' )"
+				printf 'kill\t%s\t%s\t%s\twould-end\t%s\t%s\t-\n' "$finishSession" "$finishSpawn" "$finishMember" "$finishStatus" "${finishFound// /,}"
 			else
 				printf 'kill\t%s\t%s\t%s\t%s\t%s\t-\t-\n' "$finishSession" "$finishSpawn" "$finishMember" "$( AgentsToolsManagerKillOutcome "$finishLive" "$finishSpawn" )" "$finishStatus"
 			fi

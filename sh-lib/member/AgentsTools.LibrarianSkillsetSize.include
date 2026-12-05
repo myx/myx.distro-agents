@@ -5,7 +5,6 @@
 ## AgentsTools.LibrarianSkillsetSize.include -- the librarian's instrument for the size of the skillset (S7.2):
 ## `AgentLibrarianTools.fn.sh --skillset-size [<team-member>...]`. Sourced from that tool file's arm; functions only.
 ##
-type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 ## It reads the skill folders of the registered members (AgentsToolsTeamMemberDirectoryText: this workspace's members, then those of
 ## the other workspaces of this machine) and prints, on stdout, rows of TAB-separated fields, `<kind> <member> <file> <lines> <bytes>`:
 ##   file     one for each file below a member's folder, <file> its path below that folder; <lines> `-` for a file that holds a NUL
@@ -40,8 +39,8 @@ AgentsToolsLibrarianSkillsetSize(){ ## the operation as it was called, then the 
 		sizeMemberLines=0 sizeMemberBytes=0
 		while IFS= read -r sizeFile ; do
 			[ -n "$sizeFile" ] || continue
-			sizeBytes="$( LC_ALL=C wc -c < "$sizeDir/$sizeFile" | LC_ALL=C tr -d ' ' )"
-			sizeNul="$( LC_ALL=C tr -d '\000' < "$sizeDir/$sizeFile" | LC_ALL=C wc -c | LC_ALL=C tr -d ' ' )"
+			sizeBytes="$( LC_ALL=C wc -c < "$sizeDir/$sizeFile" )" ; sizeBytes="${sizeBytes// /}"
+			sizeNul="$( LC_ALL=C tr -d '\000' < "$sizeDir/$sizeFile" | LC_ALL=C wc -c )" ; sizeNul="${sizeNul// /}"
 			if [ "$sizeNul" = "$sizeBytes" ] ; then
 				sizeLines="$( LC_ALL=C awk 'END { print NR + 0 ; }' "$sizeDir/$sizeFile" )"
 				sizeMemberLines=$(( sizeMemberLines + sizeLines ))

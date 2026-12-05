@@ -20,7 +20,7 @@
 		## Same path as every other writer and reader of this record
 		## (AgentsToolsMagicSweepStatePath) -- a member reading another member's
 		## position would resume from a place its own sources were never swept to.
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweepState.include"
+		type AgentsToolsMagicSweepStatePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweepState.include"
 		local target="" ; target="$( AgentsToolsMagicSweepStatePath "$callingMember" )"
 		if [ -f "$target" ] ; then
 			cat "$target"

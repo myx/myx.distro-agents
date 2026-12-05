@@ -17,7 +17,7 @@ case "$1" in
 		local digestMember="$2"
 		shift 2 || :
 		local commsClient="$1"
-		shift || true
+		shift || :
 		if [ -z "$digestMember" ] || [ -z "$commsClient" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --magic-contact-digest-send: syntax is <team-member> <origin team-member> (--resolved|--needs-ruling) <text...>" >&2
 			set +e ; return 1

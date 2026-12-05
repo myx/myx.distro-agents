@@ -92,7 +92,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 		if [ "$waitOutcome" = "LOST" ] ; then
 			echo "WAIT-RESULT: ERROR"
 			if [ -d "$waitDir" ] ; then
-				printf 'missed: %s\nat: %s\n' "$agentsWaitLost" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$waitDir/kept" 2>/dev/null || true
+				printf 'missed: %s\nat: %s\n' "$agentsWaitLost" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$waitDir/kept" 2>/dev/null || :
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $agentsWaitLost, which a step of this wait wrote, is not there to be read. The wait ended at once, and its working directory is kept as it stands for whoever looks into it: $waitDir. Nothing that arrived is taken as read: wait again." >&2
 			else
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: the working directory of this wait, $waitDir, is gone: something other than this wait removed it. The wait ended at once. Nothing that arrived is taken as read: wait again." >&2
@@ -432,7 +432,6 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 				## The human-owner's messages are put first (AgentsWaitArrivalsOrder.awk): his account is read once for the return.
 				local waitOwnerId=""
 				if [ -s "$waitDir/rest.manifest" ] ; then
-					type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 					waitOwnerId="$( AgentsSlackIdentityId human-owner 2> /dev/null )" || waitOwnerId=""
 				fi
 				[ ! -s "$waitDir/rest.manifest" ] || INBOX_LINE="${waitInboxLine:-}" LC_ALL=C awk -v manifest="$waitDir/rest.manifest" -v owner="$waitOwnerId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitArrivalsOrder.awk" < /dev/null

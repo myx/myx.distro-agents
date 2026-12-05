@@ -80,7 +80,6 @@ AgentsToolsAtlassianConfluencePageCheck(){ ## --member <team-member> [--context 
 
 	mkdir -p "$MMDAPP/.local/temp" || return 3
 	local checkWork=""
-	local checkWork=""
 	checkWork="$( mktemp -d "$MMDAPP/.local/temp/agents-confluence-page-check.XXXXXX" )" || return 3
 	## The path is baked in at trap-set time: a subshell's trap drops the function's locals on an early exit.
 	trap "rm -rf -- $( printf '%q' "$checkWork" )" EXIT

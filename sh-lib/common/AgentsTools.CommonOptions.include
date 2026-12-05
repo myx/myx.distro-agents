@@ -63,7 +63,6 @@ AgentsToolsCommonOwns(){ ## operation, option
 }
 
 
-
 ## An absolute path of a directory, as given (no symlink is resolved): nothing, rc 1, where it is none.
 AgentsToolsCommonAbsolute(){ ## path
 	case "$1" in /*) ;; *) return 1 ;; esac

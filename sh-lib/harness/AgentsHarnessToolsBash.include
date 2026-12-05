@@ -141,7 +141,7 @@ AgentsHarnessProcessReporter(){ ## session, handle, wrapper pid, thread, address
 		## a stop made during the sleep ends the reporter before it posts
 		[ ! -f "$repDir/$repHandle.closed" ] || { exec 3>&- ; return 0 ; }
 		repNow="$( date +%s )"
-		repBytes="$( cat "$repDir/$repHandle.out" "$repDir/$repHandle.err" 2> /dev/null | wc -c | tr -d ' ' )"
+		repBytes="$( cat "$repDir/$repHandle.out" "$repDir/$repHandle.err" 2> /dev/null | wc -c )" ; repBytes="${repBytes// /}"
 		if [ "$repBytes" != "$repSize" ] ; then repSize="$repBytes" ; repGrew="$repNow" ; repAsked="" ; fi
 		if [ "$repIdle" -gt 0 ] && [ "$repBytes" -gt 0 ] && [ "$repAsked" != "$repBytes" ] && [ $(( repNow - repGrew )) -ge "$repIdle" ] ; then
 			repPrompt=""
@@ -197,7 +197,7 @@ AgentsHarnessProcessProbeInto(){ ## variable, session, handle
 			## A STATUS OF 128 OR MORE IS A SIGNAL DEATH (S6.47). No apostrophe in a comment here: bash 3.2 ends a command substitution at one.
 			if [ "$probeStatus" -ge 128 ] 2>/dev/null ; then
 				printf 'End: ENDED BY A SIGNAL (exit status %s), so its output stops where that signal caught it and may be incomplete.\n' "$probeStatus"
-				[ ! -s "$probeDir/$3.ceiling" ] || printf 'End: %s.\n' "$( cat "$probeDir/$3.ceiling" 2>/dev/null )"
+				[ ! -s "$probeDir/$3.ceiling" ] || printf 'End: %s.\n' "$( < "$probeDir/$3.ceiling" 2>/dev/null )"
 			fi
 		else
 			read -r probePid < "$probeDir/$3.pid" 2>/dev/null || probePid=""
@@ -261,8 +261,8 @@ AgentsHarnessProcessLeftoversEnd(){ ## session
 			## THE PROCESS IS GONE, so the record is history and is marked closed here: left open it was read again at every pass, 2,308 process
 			## lookups to a schedule pass, and the store never shrank.
 			leftoverOut=0 ; leftoverErr=0
-			[ ! -f "$leftoverDir/$leftoverHandle.out" ] || leftoverOut="$( wc -c < "$leftoverDir/$leftoverHandle.out" 2> /dev/null | LC_ALL=C tr -d ' ' )"
-			[ ! -f "$leftoverDir/$leftoverHandle.err" ] || leftoverErr="$( wc -c < "$leftoverDir/$leftoverHandle.err" 2> /dev/null | LC_ALL=C tr -d ' ' )"
+			[ ! -f "$leftoverDir/$leftoverHandle.out" ] || leftoverOut="$( wc -c < "$leftoverDir/$leftoverHandle.out" 2> /dev/null )" ; leftoverOut="${leftoverOut// /}"
+			[ ! -f "$leftoverDir/$leftoverHandle.err" ] || leftoverErr="$( wc -c < "$leftoverDir/$leftoverHandle.err" 2> /dev/null )" ; leftoverErr="${leftoverErr// /}"
 			{ printf 'out %s\nerr %s\n' "${leftoverOut:-0}" "${leftoverErr:-0}" > "$leftoverDir/$leftoverHandle.closed" ; } 2> /dev/null || :
 			continue
 		fi
@@ -278,8 +278,8 @@ AgentsHarnessProcessLeftoversEnd(){ ## session
 			kill -0 "$leftoverPid" 2> /dev/null && kill -KILL "$leftoverPid" 2> /dev/null || :
 		fi
 		leftoverOut=0 ; leftoverErr=0
-		[ ! -f "$leftoverDir/$leftoverHandle.out" ] || leftoverOut="$( wc -c < "$leftoverDir/$leftoverHandle.out" 2> /dev/null | LC_ALL=C tr -d ' ' )"
-		[ ! -f "$leftoverDir/$leftoverHandle.err" ] || leftoverErr="$( wc -c < "$leftoverDir/$leftoverHandle.err" 2> /dev/null | LC_ALL=C tr -d ' ' )"
+		[ ! -f "$leftoverDir/$leftoverHandle.out" ] || leftoverOut="$( wc -c < "$leftoverDir/$leftoverHandle.out" 2> /dev/null )" ; leftoverOut="${leftoverOut// /}"
+		[ ! -f "$leftoverDir/$leftoverHandle.err" ] || leftoverErr="$( wc -c < "$leftoverDir/$leftoverHandle.err" 2> /dev/null )" ; leftoverErr="${leftoverErr// /}"
 		{ printf 'out %s\nerr %s\n' "${leftoverOut:-0}" "${leftoverErr:-0}" > "$leftoverDir/$leftoverHandle.closed" ; } 2> /dev/null || :
 		printf 'leftover: %s %s pid %s\n' "$1" "$leftoverHandle" "$leftoverPid"
 	done
@@ -558,8 +558,8 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 			## leaves the marker of the first alone: a close is taken once, where it stood.
 			if [ ! -f "$processDir/$toolHandle.closed" ] ; then
 				processOutBytes=0 ; processErrBytes=0
-				[ ! -f "$processDir/$toolHandle.out" ] || processOutBytes="$( wc -c < "$processDir/$toolHandle.out" | tr -d ' ' )"
-				[ ! -f "$processDir/$toolHandle.err" ] || processErrBytes="$( wc -c < "$processDir/$toolHandle.err" | tr -d ' ' )"
+				[ ! -f "$processDir/$toolHandle.out" ] || processOutBytes=$(( $( wc -c < "$processDir/$toolHandle.out" ) ))
+				[ ! -f "$processDir/$toolHandle.err" ] || processErrBytes=$(( $( wc -c < "$processDir/$toolHandle.err" ) ))
 				processCloseTmp="$( mktemp "$processDir/$toolHandle.closed.XXXXXX" 2> /dev/null )" || processCloseTmp=""
 				if [ -n "$processCloseTmp" ] && printf 'out %s\nerr %s\n' "$processOutBytes" "$processErrBytes" > "$processCloseTmp" ; then
 					mv -f "$processCloseTmp" "$processDir/$toolHandle.closed" || rm -f "$processCloseTmp"
@@ -569,7 +569,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 				fi
 			fi
 			printf 'PROCESS-RESULT: CLOSED\nProcess handle: %s\nCommand: %s\nYou stopped it, so its output is closed where it stands: %s and %s\n' \
-				"$toolHandle" "$( cat "$processDir/$toolHandle.cmd" 2>/dev/null )" "${processDir#"$MMDAPP"/}/$toolHandle.out" "${processDir#"$MMDAPP"/}/$toolHandle.err"
+				"$toolHandle" "$( < "$processDir/$toolHandle.cmd" 2>/dev/null )" "${processDir#"$MMDAPP"/}/$toolHandle.out" "${processDir#"$MMDAPP"/}/$toolHandle.err"
 			[ -n "$processMine" ] || printf 'Nothing was signalled: its pid is no longer the process that was started under this handle, or no start was kept for it.\n'
 			return 0
 		fi
@@ -584,7 +584,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		else
 			printf 'PROCESS-RESULT: UNKNOWN\n'
 		fi
-		printf 'Process handle: %s\nCommand: %s\n' "$toolHandle" "$( cat "$processDir/$toolHandle.cmd" 2>/dev/null )"
+		printf 'Process handle: %s\nCommand: %s\n' "$toolHandle" "$( < "$processDir/$toolHandle.cmd" 2>/dev/null )"
 		if [ -f "$processDir/$toolHandle.closed" ] ; then
 			printf 'This process was stopped by you, so its output is closed where it stands.\n'
 		elif [ -f "$processDir/$toolHandle.status" ] ; then
@@ -594,7 +594,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 			## by a signal, and never as complete, with the reason the handle carries said beside it.
 			if [ "$processStatus" -ge 128 ] 2>/dev/null ; then
 				printf 'This process was ENDED BY A SIGNAL (exit status %s), so its output stops where that signal caught it and may be incomplete.\n' "$processStatus"
-				[ ! -s "$processDir/$toolHandle.ceiling" ] || printf 'The reason its handle carries: %s.\n' "$( cat "$processDir/$toolHandle.ceiling" 2>/dev/null )"
+				[ ! -s "$processDir/$toolHandle.ceiling" ] || printf 'The reason its handle carries: %s.\n' "$( < "$processDir/$toolHandle.ceiling" 2>/dev/null )"
 			else
 				printf 'This process ENDED with exit status %s, so its output is complete.\n' "$processStatus"
 			fi
@@ -605,7 +605,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		fi
 		processCaps="$( AgentsHarnessProcessClosedAt "$processSession" "$toolHandle" )"
 		AgentsHarnessProcessRender "$processSession" "$toolHandle" "${processCaps%% *}" "${processCaps##* }" > "$harnessScratch/process.read" 2>/dev/null
-		processTotal="$( wc -c < "$harnessScratch/process.read" | tr -d ' ' )"
+		processTotal=$(( $( wc -c < "$harnessScratch/process.read" ) ))
 		if [ "$processTotal" -eq 0 ] ; then
 			printf 'The output is zero bytes: this process has written NOTHING YET.\n'
 			return 0

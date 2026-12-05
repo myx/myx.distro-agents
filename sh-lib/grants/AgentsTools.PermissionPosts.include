@@ -54,8 +54,8 @@ AgentsToolsPermissionRefusalPost(){ ## owner, session id, refusal id, refusing s
 	postWhere="$( AgentsToolsPermissionRefusalWhere )"
 	postWorkspace="$( AgentsToolsPermissionMemberWorkspace "${1:-}" )" || postWorkspace=""
 	AgentsToolsPermissionEventTrack "$( AgentsToolsPermissionPoster "$1" )" "$2" --kind refusal --session-id "$4" --field what="Permission refused" --field refusal-id="$3" \
-		--field host="$( printf '%s\n' "$postWhere" | LC_ALL=C sed -n 's/^host: //p' )" \
-		--field workspace="$( printf '%s\n' "$postWhere" | LC_ALL=C sed -n 's/^workspace: //p' )" \
+		--field host="$( LC_ALL=C sed -n 's/^host: //p' <<< "$postWhere" )" \
+		--field workspace="$( LC_ALL=C sed -n 's/^workspace: //p' <<< "$postWhere" )" \
 		--field tool="$5" --field target="$( AgentsToolsPermissionShownTarget "$6" "$postWorkspace" )" --field reason="${7:-none}" --field caller="$1"
 }
 
@@ -96,8 +96,8 @@ AgentsToolsPermissionAnswerPost(){ ## kind (grant|denial), member whose call it 
 	[ "$answerAskedName" != "$answerByName" ] || answerAskedName=""
 	answerWhere="$( AgentsToolsPermissionRefusalWhere )"
 	agentsPermissionTrackWhat="$1" AgentsToolsPermissionEventTrack "$( AgentsToolsPermissionPoster "$2" )" "$4" --kind "$1" --session-id "$4" --field refusal-id="${5:--}" \
-		--field host="$( printf '%s\n' "$answerWhere" | LC_ALL=C sed -n 's/^host: //p' )" \
-		--field workspace="$( printf '%s\n' "$answerWhere" | LC_ALL=C sed -n 's/^workspace: //p' )" \
+		--field host="$( LC_ALL=C sed -n 's/^host: //p' <<< "$answerWhere" )" \
+		--field workspace="$( LC_ALL=C sed -n 's/^workspace: //p' <<< "$answerWhere" )" \
 		--field tool="${6:--}" --field target="$( [ -z "${7:-}" ] && printf '%s' - || AgentsToolsPermissionShownTarget "$7" )" --field caller="${2:--}" --field by="${answerByName:--}" \
 		--field asked="${answerAskedName:--}" --field scope="${9:--}" --field what="${11:--}" > /dev/null || :
 	return 0

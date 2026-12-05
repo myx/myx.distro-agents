@@ -28,10 +28,10 @@ agentsManagerTeamDataStores="board audit vault inboxes"
 ## processed, and the processed too where `yes` asks for them: its incoming/ and its processed/.
 AgentsToolsManagerTeamDataInbox(){ ## member, include processed (yes|no)
 	local inboxRows="" inboxFolder
+	type AgentsToolsInboxFolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	while IFS= read -r inboxFolder ; do
 		AgentsToolsManagerTeamDataItems inboxes "$1" "$inboxFolder"
 		inboxRows="$inboxRows${inboxRows:+${itemRows:+$'\n'}}$itemRows"
-	type AgentsToolsInboxFolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	done < <( AgentsToolsInboxFolders "$1" "$2" )
 	itemRows="$inboxRows"
 	return 0
@@ -73,7 +73,7 @@ AgentsToolsManagerTeamDataItems(){ ## store, folder (`-`: the store itself), the
 		}
 		{ bytes = $1 ; name = $0 ; sub( /^[ \t]*[0-9]+[ \t]/, "", name ) ; if ( index( name, at ) != 1 ) next ; front( name ) ; name = substr( name, length( at ) + 1 )
 		  gsub( /[ \t]/, "_", name ) ; stamp = "-" ; if ( match( name, /[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9]/ ) ) stamp = substr( name, RSTART, RLENGTH )
-		  print stamp, "item", store, folder, name, bytes, stamp, field( fronts[ "type" ] ), field( fronts[ "status" ] ), field( fronts[ "owner" ] ), field( fronts[ "date" ] ) ; }' | LC_ALL=C sort -t "$( printf '\t' )" -k1,1r -k5,5 | LC_ALL=C awk -F'\t' '
+		  print stamp, "item", store, folder, name, bytes, stamp, field( fronts[ "type" ] ), field( fronts[ "status" ] ), field( fronts[ "owner" ] ), field( fronts[ "date" ] ) ; }' | LC_ALL=C sort -t $'\t' -k1,1r -k5,5 | LC_ALL=C awk -F'\t' '
 		$1 == "-" { rest = rest substr( $0, 3 ) "\n" ; next ; } { print substr( $0, index( $0, "\t" ) + 1 ) ; } END { printf "%s", rest ; }' )"
 	return 0
 }
@@ -125,9 +125,9 @@ case "$1" in
 			fi
 			if [ -n "$readItem" ] ; then
 				local readLookup=() readFrom
+				type AgentsToolsInboxFolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 				while IFS= read -r readFrom ; do
 					readLookup+=( --lookup-folder "$readFrom" )
-				type AgentsToolsInboxFolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 				done < <( AgentsToolsInboxFolders "$readFolder" "$readProcessed" )
 				AgentsToolsDataRead "$readItem" --context "$readOp" ${readLookup[@]+"${readLookup[@]}"} || { set +e ; return 1 ; }
 				return 0
@@ -179,13 +179,13 @@ case "$1" in
 			readFolders="$( printf '%s' "$readFolders" | LC_ALL=C sort )"
 		fi
 		AgentsToolsManagerTeamDataItems "$readStore" - "$readPath"
-		printf 'store\t%s\tpresent\t%s\t%s\n' "$readStore" "$( printf '%s' "$readFolders" | LC_ALL=C grep -c . || : )" "$( printf '%s' "$itemRows" | LC_ALL=C grep -c . || : )"
+		printf 'store\t%s\tpresent\t%s\t%s\n' "$readStore" "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$readFolders" || : )" "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$itemRows" || : )"
 		while IFS= read -r readName ; do
 			[ -n "$readName" ] || continue
 			readCount=0
 			if [ "$readStore" = "inboxes" ] ; then
 				## an inbox counts the items its list shows; in a subshell, which keeps the rows of the store's own
-				readCount="$( AgentsToolsManagerTeamDataInbox "$readName" "$readProcessed" ; printf '%s' "$itemRows" | LC_ALL=C grep -c . || : )"
+				readCount="$( AgentsToolsManagerTeamDataInbox "$readName" "$readProcessed" ; awk '$0 != "" { n++ } END { print n + 0 }' <<< "$itemRows" || : )"
 			else
 				for readDir in "$readPath/$readName"/* ; do
 					[ -f "$readDir" ] && readCount=$(( readCount + 1 ))

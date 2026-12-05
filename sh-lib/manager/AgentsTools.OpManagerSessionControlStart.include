@@ -48,6 +48,7 @@ type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 			## of the runs is rebuilt first, always, so that a run that joined the session a
 			## moment ago is among its rows. A start by name is made at once: the pause of the
 			## check is not asked.
+			type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 			if [ -d "$MMDAPP/.local/agents/spawned" ] && ! AgentsToolsRegistrySpawnedSessionsRebuild ; then
 				echo "⛔ ERROR: $MDSC_CMD $controlOp: the sessions registry could not be rebuilt in $MMDAPP/.local/agents -- nothing was started" >&2
 				set +e ; return 1

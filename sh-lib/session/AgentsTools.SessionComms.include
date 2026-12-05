@@ -827,13 +827,13 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 		AgentsToolsSessionCommsSay "session $postSession: the post of block $postNo is unknown: curl exited $postRc after the request may have reached Slack; it is not posted again"
 		return 2
 	fi
-	if [ "$postStatus" = "429" ] || printf '%s' "$postResponse" | LC_ALL=C grep -q -e '"error":"ratelimited"' -e '"error":"rate_limited"' ; then
+	if [ "$postStatus" = "429" ] || [[ "$postResponse" == *'"error":"ratelimited"'* || "$postResponse" == *'"error":"rate_limited"'* ]] ; then
 		case "$postWait" in ''|*[!0123456789]*) postWait=30 ;; esac
 		AgentsToolsSessionCommsPauseSet "$(( postNow + postWait ))"
 		AgentsToolsSessionCommsSay "Slack asked for ${postWait}s before the next post (Retry-After): the posts that wait are held until then"
 		return 1
 	fi
-	if printf '%s' "$postResponse" | LC_ALL=C grep -q '"ok":true' ; then
+	if [[ "$postResponse" == *'"ok":true'* ]] ; then
 		postChannel="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=channel -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || postChannel=""
 		postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || postTs=""
 		postThread="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.thread_ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || postThread=""
@@ -853,7 +853,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 			postCopies="$( AgentsToolsSessionChatDir "$postSession" 2> /dev/null )/chat.copies/$postNo"
 			if [ -f "$postCopies" ] ; then
 				type AgentsToolsSessionChatDeliverStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.include"
-				AgentsToolsSessionChatDeliverStamp "$( cat "$postCopies" 2> /dev/null )" "$postTs" 2> /dev/null || :
+				AgentsToolsSessionChatDeliverStamp "$( < "$postCopies" 2> /dev/null )" "$postTs" 2> /dev/null || :
 				rm -f "$postCopies" 2> /dev/null || :
 			fi
 			case "$postWhy" in
@@ -876,8 +876,8 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 		fi
 		return 0
 	fi
-	if printf '%s' "$postResponse" | LC_ALL=C grep -q '"ok":false' ; then
-		postError="$( printf '%s' "$postResponse" | LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }'  )"
+	if [[ "$postResponse" == *'"ok":false'* ]] ; then
+		postError="$( printf '%s' "$postResponse" | LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }' )"
 		AgentsToolsSessionCommsOutboxMark "$postSession" "$postFile" refused "Slack answered and refused it (${postError:-no error code})"
 		AgentsToolsSessionCommsSay "session $postSession: the post of block $postNo is refused by Slack (${postError:-no error code}); it is not posted again"
 		return 2

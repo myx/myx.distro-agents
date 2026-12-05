@@ -29,8 +29,8 @@ hsAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; hsFails=$(( hsFails + 1 )) ; fi
 }
 hsAssert "the handed-back item is marked" "$( grep -c '^handback-given: ' "$hsData/board/running/task-20261127T0200Z-handed-back.md" )" "1"
-hsAssert "the still-running item is not marked" "$( grep -c '^handback-given: ' "$hsData/board/running/task-20261127T0200Z-still-running.md" || true )" "0"
-hsAssert "the item with no receipt is not marked" "$( grep -c '^handback-given: ' "$hsData/board/running/task-20261127T0201Z-no-receipt.md" || true )" "0"
+hsAssert "the still-running item is not marked" "$( grep -c '^handback-given: ' "$hsData/board/running/task-20261127T0200Z-still-running.md" || : )" "0"
+hsAssert "the item with no receipt is not marked" "$( grep -c '^handback-given: ' "$hsData/board/running/task-20261127T0201Z-no-receipt.md" || : )" "0"
 hsAssert "one line says one marked" "$( printf '%s\n' "$hsOut" | LC_ALL=C grep -c '1 item(s) marked handed back, 0 refused' )" "1"
 hsAssert "the item stays running" "$( [ -f "$hsData/board/running/task-20261127T0200Z-handed-back.md" ] && echo running || echo moved )" "running"
 if [ "$hsFails" -ne 0 ] ; then

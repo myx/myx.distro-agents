@@ -17,7 +17,7 @@ AgentsToolsCommsTelegramChatId(){ ## channel-id
 	local telegramParts telegramService telegramChatId
 	type AgentsToolsCommsChannelParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
 	telegramParts="$( AgentsToolsCommsChannelParse "$1" )" || return 1
-	telegramService="$( printf '%s\n' "$telegramParts" | LC_ALL=C sed -n 's/^SERVICE=//p' )" ; telegramChatId="$( printf '%s\n' "$telegramParts" | LC_ALL=C sed -n 's/^ADDRESS=//p' )"
+	telegramService="$( LC_ALL=C sed -n 's/^SERVICE=//p' <<< "$telegramParts" )" ; telegramChatId="$( LC_ALL=C sed -n 's/^ADDRESS=//p' <<< "$telegramParts" )"
 	[ "$telegramService" = telegram ] || return 1
 	[ -n "$telegramChatId" ] || return 1
 	printf '%s\n' "$telegramChatId"

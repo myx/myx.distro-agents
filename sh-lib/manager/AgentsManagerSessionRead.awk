@@ -3,7 +3,8 @@
 ## AgentsManagerSessionRead.awk -- the rows of --manager-session-read: one coworking session,
 ## or one run of it, in full. Called by AgentsTools.ManagerSession.include with four inputs, in
 ## this order: the store's facts of the runs and the session given (AgentsSessionRunFacts tokens model milestone
-## wait mark log transcript), the record headers of the runs given (AgentsSessionRunHeaderRows),
+## wait mark log transcript activity event tool wait-state-at usage-limit-at), the record headers of the runs given
+## (AgentsSessionRunHeaderRows),
 ## the pending-replies registry file, then the rows the list prints for that one
 ## session (its `session` row and its `run` rows, TAB between the fields, as
 ## AgentsManagerSessionRows.awk makes them). In the environment:
@@ -18,7 +19,7 @@
 ##
 ## What a registry holds is taken from the rows given: nothing here measures, and no record is
 ## read for a column. The store's owner hands what no registry holds of the runs given, the model,
-## the tokens, the last milestone, the stored wait, the marks, and where the session log and the
+## the tokens, the last milestone, the stored wait, the marks, the activity mark and its round, and where the session log and the
 ## transcript lie, and its records give their headers, each as it stands. No file of a store and
 ## no record is opened here, and nothing of a session but the one given.
 ##
@@ -72,10 +73,13 @@ function recordHeader(runId, wantName,    headerAt) {
 	return "" ;
 }
 
-## The `store` row of one run, from the store's facts.
-function storeRow(spawnId,    tokenWords, milestoneText, milestoneAt, waitText, markText, markAt, byText) {
+## The `store` row of one run, from the store's facts. Its last five fields say what the run does now and when each thing
+## last moved: the word its activity mark carries with the round that wrote it and the second it was written, then the
+## second its stored wait last changed and the second its provider-refusal flag was written. Each is `-` where the store
+## keeps nothing, and a second is a number, never a date the reader has to parse.
+function storeRow(spawnId,    tokenWords, milestoneText, milestoneAt, waitText, markText, markAt, byText, wordText, activityTotal, activityAt, roundAt, writtenAt, activityParts) {
 	if (!( spawnId in storeSeen )) {
-		return "store" OFS spawnId OFS "no-store" OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS ( spawnId in asksOf ? asksOf[spawnId] : "-" ) OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" ;
+		return "store" OFS spawnId OFS "no-store" OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS ( spawnId in asksOf ? asksOf[spawnId] : "-" ) OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" ;
 	}
 	tokensOfRun(spawnId, tokenWords) ;
 	## The last milestone, `<ISO UTC> <what>`, as the transcript writes one at each.
@@ -91,9 +95,22 @@ function storeRow(spawnId,    tokenWords, milestoneText, milestoneAt, waitText, 
 		markText = markText ( markText == "" ? "" : "," ) markNames[markAt] ;
 		if (markNames[markAt] == "dismissed") { byText = storeFact(spawnId, "mark:dismissed") ; if (byText == "") byText = "unknown" ; }
 	}
+	## The activity mark, `<round> <second> <word>`, as the run's own writer keeps it. Its word is the rest of the line,
+	## since it can be two of them (`tool Read`).
+	roundAt = "-" ; writtenAt = "-" ; wordText = "-" ; activityTotal = split(storeFact(spawnId, "activity"), activityParts, " ") ;
+	if (activityTotal >= 3) {
+		roundAt = ( activityParts[1] ~ /^[0-9]+$/ ? activityParts[1] : "-" ) ;
+		writtenAt = ( activityParts[2] ~ /^[0-9]+$/ ? activityParts[2] : "-" ) ;
+		wordText = activityParts[3] ;
+		for (activityAt = 4 ; activityAt <= activityTotal ; activityAt++) wordText = wordText " " activityParts[activityAt] ;
+		wordText = columnText(wordText) ;
+	}
 	return "store" OFS spawnId OFS "store" OFS columnText(storeFact(spawnId, "model")) OFS tokenWords[1] OFS tokenWords[2] OFS tokenWords[3] OFS tokenWords[4] \
 		OFS ( spawnId in asksOf ? asksOf[spawnId] : "-" ) OFS ( markText == "" ? "-" : markText ) OFS milestoneAt OFS exactText(milestoneText) OFS exactText(waitText) \
-		OFS exactText(byText) OFS exactText(storeFact(spawnId, "log")) OFS exactText(storeFact(spawnId, "transcript")) ;
+		OFS exactText(byText) OFS exactText(storeFact(spawnId, "log")) OFS exactText(storeFact(spawnId, "transcript")) \
+		OFS wordText OFS roundAt OFS writtenAt \
+		OFS ( storeFact(spawnId, "wait-state-at") ~ /^[0-9]+$/ ? storeFact(spawnId, "wait-state-at") : "-" ) \
+		OFS ( storeFact(spawnId, "usage-limit-at") ~ /^[0-9]+$/ ? storeFact(spawnId, "usage-limit-at") : "-" ) ;
 }
 
 BEGIN {
@@ -207,5 +224,9 @@ END {
 		if (!plainName(runSpawn[runAt])) continue ;
 		for (headerAt = 1 ; headerAt <= headerTotal[runSpawn[runAt]] ; headerAt++) print "header", runSpawn[runAt], columnText(headerName[runSpawn[runAt], headerAt]), exactText(headerValue[runSpawn[runAt], headerAt]) ;
 		print storeRow(runSpawn[runAt]) ;
+		## THE LAST LINES OF ITS FEED, oldest first, one row each: what the run did, as its own feed wrote it. The last
+		## line it called a tool on is a row of its own, so the pane can say how long ago that was.
+		for (eventAt = 1 ; eventAt <= storeFactCount[runSpawn[runAt], "event"] ; eventAt++) print "event", runSpawn[runAt], exactText(storeFactValue[runSpawn[runAt], "event", eventAt]) ;
+		if (storeFactSeen(runSpawn[runAt], "tool")) print "tool", runSpawn[runAt], exactText(storeFact(runSpawn[runAt], "tool")) ;
 	}
 }

@@ -27,7 +27,7 @@ case "$1" in
 			;;
 			*)
 				digestOrigin="$1"
-				shift || true
+				shift || :
 			;;
 		esac
 		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"

@@ -212,7 +212,7 @@
 			## The session log stays in the session's state, never committed: the transcript,
 			## committed at its END above, is the record in the team data. Every way this
 			## spawn ends -- success, failure, timeout, interrupt -- reaches this line.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+			type AgentsToolsTeamDataDirtyWarning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 			AgentsToolsSpawnSandboxCleanInput "$sandboxInput"
 			AgentsToolsTeamDataPushIfAhead "agent-spawn-proxy close"
 			AgentsToolsTeamDataDirtyWarning "agent-spawn-proxy close"

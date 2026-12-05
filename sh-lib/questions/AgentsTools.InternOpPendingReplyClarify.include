@@ -16,7 +16,7 @@
 		MDSC_CMD="$MDSC_CMD --intern-op-pending-reply-clarify"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 		local clarId="${1:-}" clarFile clarIn clarTs clarBy clarText clarNew="" clarCount=0 clarLock="" clarFloor="" clarFloorNow clarBody
-		shift || true
+		shift || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-stdin) shift ;;
@@ -71,7 +71,7 @@
 		fi
 		AgentsToolsLocalLockGive "$clarLock"
 		if [ -n "$clarNew" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsDecisionsClarification > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			while IFS= read -r clarText ; do
 				[ -n "$clarText" ] || continue
 				clarText="${clarText#- }" ; clarTs="${clarText%% *}" ; clarText="${clarText#* }" ; clarBy="${clarText%%: *}" ; clarText="${clarText#*: }"

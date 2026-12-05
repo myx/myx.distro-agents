@@ -162,7 +162,7 @@ AgentsHarnessAskKeepClarifications(){ ## pending id, clarification lines, newest
 	keepOut="$( printf '%s\n' "$2" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-clarify "$1" --from-stdin \
 		${keepFloor:+--follow-floor "$keepFloor"} 2>/dev/null )" \
 		|| printf 'WARNING: %s: the clarifications on pending reply %s were not kept on its record.\n' "$harnessAskName" "$1" >&2
-	keepOut="$( printf '%s\n' "$keepOut" | LC_ALL=C sed -n '/^CLARIFIED [^ ]* \([0-9][0-9]*\)$/{ s/^CLARIFIED [^ ]* \([0-9][0-9]*\)$/\1/p; q; }'  )"
+	keepOut="$( LC_ALL=C sed -n '/^CLARIFIED [^ ]* \([0-9][0-9]*\)$/{ s/^CLARIFIED [^ ]* \([0-9][0-9]*\)$/\1/p; q; }' <<< "$keepOut" )"
 	printf '%s\n' "${keepOut:-0}"
 	return 0
 }

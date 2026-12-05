@@ -1066,7 +1066,7 @@ rigSetAskSets="$( ls "$rigWs/.local/agents/pending"/*.set 2> /dev/null | LC_ALL=
 rigOpRc=0
 rigOp --intern-op-permission-set-ask magic-tester --session-id rig-tester --refusal-id "$rigIdOwn" --task-ref "the rig" --reason "rig" --entry "Write:$rigWs/OWN/a.txt" || rigOpRc=$?
 rigAssert "an entry the asker holds already: held, rc 0, nothing posted, no record, no grant written" \
-	"$rigOpRc:$( LC_ALL=C grep -c '^PERMISSION-SET: held' "$rigTmp/op.out" ):$(( $( rigCalls chat.postMessage ) - rigSetAskPosts )):$(( $( ls "$rigWs/.local/agents/pending"/*.set 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' ) - rigSetAskSets )):$( LC_ALL=C grep -c -F -- "$rigIdOwn" "$rigWs/.local/agents/sessions/rig-tester/grants" 2> /dev/null || true )" "0:1:0:0:0"
+	"$rigOpRc:$( LC_ALL=C grep -c '^PERMISSION-SET: held' "$rigTmp/op.out" ):$(( $( rigCalls chat.postMessage ) - rigSetAskPosts )):$(( $( ls "$rigWs/.local/agents/pending"/*.set 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' ) - rigSetAskSets )):$( LC_ALL=C grep -c -F -- "$rigIdOwn" "$rigWs/.local/agents/sessions/rig-tester/grants" 2> /dev/null || : )" "0:1:0:0:0"
 ## One entry the asker's standing row covers and one nobody holds: the first is said held and left out of
 ## the ask, and is never shown in the post as an access a holder passes on.
 rigLive rig-tester

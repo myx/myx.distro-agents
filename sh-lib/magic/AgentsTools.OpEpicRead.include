@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpEpicRead.include -- the operation `--epic-read`, sourced by AgentsTools.MagicEpic.include with the operation's arguments.
+		shift
+		local readFile="${1:-}" readFeature=""
+		if [ -z "$readFile" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --epic-read: syntax is <epic-file> [--feature <feature-id>]" >&2
+			set +e ; return 1
+		fi
+		shift
+		case "${1:-}" in
+			'') ;;
+			--feature)
+				readFeature="${2:-}"
+				if [ -z "$readFeature" ] || [ $# -ne 2 ] ; then
+					echo "⛔ ERROR: $MDSC_CMD --epic-read: syntax is <epic-file> [--feature <feature-id>]" >&2
+					set +e ; return 1
+				fi
+			;;
+			*) echo "⛔ ERROR: $MDSC_CMD --epic-read: invalid option: $1" >&2 ; set +e ; return 1 ;;
+		esac
+		AgentsToolsMagicEpicCaller "--epic-read" read || { set +e ; return 1 ; }
+		local readVaultPath=""
+		if readVaultPath="$( AgentsToolsMagicEpicVaultPath "$readFile" )" ; then
+			[ -f "$readVaultPath" ] || { echo "⛔ ERROR: $MDSC_CMD --epic-read: no such vault epic item: $readFile" >&2 ; set +e ; return 1 ; }
+			readFile="$readVaultPath"
+		else
+			AgentsToolsMagicEpicReadPlace "--epic-read" "$readFile" || { set +e ; return 1 ; }
+			if [ ! -f "$readFile" ] ; then
+				echo "⛔ ERROR: $MDSC_CMD --epic-read: no such epic file: $readFile" >&2
+				set +e ; return 1
+			fi
+		fi
+		if [ -z "$readFeature" ] ; then
+			cat -- "$readFile" || { set +e ; return 1 ; }
+		else
+			## One id prints the lines it owns: a feature's whole section, down to the next heading, or one item and its nested lines.
+			local readSpan=""
+			readSpan="$( AgentsToolsMagicEpicPlace "$readFile" "$readFeature" "--epic-read --feature" )" || { set +e ; return 1 ; }
+			readSpan="${readSpan#* }"
+			LC_ALL=C awk -v spanFirst="${readSpan%% *}" -v spanLast="${readSpan##* }" 'NR >= spanFirst && NR <= spanLast' "$readFile" || { set +e ; return 1 ; }
+		fi

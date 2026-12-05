@@ -12,7 +12,7 @@ type AgentsToolsGrantsMemberList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		MDSC_CMD="$MDSC_CMD $listOp"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 		listActing="${1:-}"
-		shift || true
+		shift || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--member)

@@ -312,9 +312,9 @@ AgentsToolsGrantsRegistryWrite(){ ## workspace, op name for messages
 	fi
 	regFile="$regWs/.local/agents/permissions.registry"
 	regTagsFile="$regWs/.local/agents/permissions-tags.registry"
-	[ ! -f "$regFile" ] || regOld="$( cat "$regFile" )"
-	regRows="$( printf '%s\n' "$regText" | LC_ALL=C sed -n 's/^row	//p' )"
-	regTags="$( printf '%s\n' "$regText" | LC_ALL=C sed -n 's/^tag	//p' )"
+	[ ! -f "$regFile" ] || regOld="$( < "$regFile" )"
+	regRows="$( LC_ALL=C sed -n 's/^row	//p' <<< "$regText" )"
+	regTags="$( LC_ALL=C sed -n 's/^tag	//p' <<< "$regText" )"
 	## Acting members only: nobody is granted write on the identity record.
 	AgentsToolsSkillsetRootInto regSkillsetRoot "$regWs"
 	while IFS= read -r regRoot ; do

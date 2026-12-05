@@ -56,13 +56,13 @@ DistroAgentsContext(){
 				--init-variables|--run-from-detect)
 					if [ -z "$MDLT_ORIGIN" ] || [ -z "$MDLT_OPTION" ] ; then
 						[ -z "$MDSC_DETAIL" ] || echo "DistroAgentsContext: input spec: $1" >&2
-						. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.SetInputSpec.include"
+						type ReadConfig > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.SetInputSpec.include"
 					fi
 				;;
 				*)
 					DistroAgentsContext --is-spec-option "$1" || return 0
 					[ -z "$MDSC_DETAIL" ] || echo "DistroAgentsContext: input spec: $1" >&2
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.SetInputSpec.include"
+					type ReadConfig > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.SetInputSpec.include"
 				;;
 			esac
 			return 0
@@ -98,7 +98,7 @@ while true ; do
 		--distro-*|--run-from-*|--init-*)
 			if DistroAgentsContext --is-spec-option "$1" ; then
 				[ -n "$MDSC_DETAIL" ] && echo "DistroAgentsContext: input spec: $1" >&2
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.SetInputSpec.include"
+				type ReadConfig > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.SetInputSpec.include"
 				shift
 				continue
 			fi

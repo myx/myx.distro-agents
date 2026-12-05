@@ -14,7 +14,6 @@
 ## The wizards: `cli-service` (a preset and the team's three tiers) and `git-settings`. The server keys' wizards are the operations
 ## of AgentsTools.ManagerKeys.include, which a form that has asked for the typed word calls.
 ##
-type AgentsToolsCredentialShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.include"
 ## A VALUE IS PRINTED HERE only as a credential's one form (AgentsToolsCredentialShown, F11.8), and a refusal repeats nothing of what
 ## was given: a field may hold a secret pasted by mistake.
 ##
@@ -130,7 +129,7 @@ AgentsToolsManagerWizardWrite(){ ## scope, key, value
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	writeErr="$( printf '%s\n' "$3" | AgentsToolsConfigOption "$1" --upsert-from-stdin "$2" 2>&1 > /dev/null )" || writeRc=$?
 	if [ "$writeRc" != 0 ] ; then
-		printf '%s\n' "$writeErr" | LC_ALL=C grep -F -- 'ERROR' | LC_ALL=C head -1 >&2
+		LC_ALL=C sed -n '/ERROR/{ p; q; }' <<< "$writeErr" >&2
 		echo "$MDSC_CMD: ⛔ ERROR: $2 was not written to $1 -- the rows above were applied, this and the rest were not" >&2
 		return 1
 	fi
@@ -261,7 +260,7 @@ case "$1" in
 					AgentsToolsManagerWizardKey "$applyField"
 					if [ "$wizardScope" = "preset" ] ; then applyScope="preset-$applyPreset" ; else applyScope="magic-team" ; fi
 					AgentsToolsManagerWizardWrite "$applyScope" "$applyField" "$applyValue" || { applyRc=1 ; break ; }
-				done <<< "$( printf '%s' "$applyList" | LC_ALL=C sort -n -s -t "$( printf '\t' )" -k1,1 )"
+				done <<< "$( printf '%s' "$applyList" | LC_ALL=C sort -n -s -t $'\t' -k1,1 )"
 				[ "$applyRc" = 0 ] || { set +e ; return 1 ; }
 				return 0
 			;;

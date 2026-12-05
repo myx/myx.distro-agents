@@ -124,7 +124,6 @@ AgentsToolsSpawnSandboxFolderState(){ ## folder name, item stem going away
 			done
 		done
 	done
-	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemsInto boardFiles
 	[ ${#boardFiles[@]} -gt 0 ] || { echo removable ; return 0 ; }
 	if LC_ALL=C awk -v wantIds="$spawnIds" -v skipStem="$skipStem" '

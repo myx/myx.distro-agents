@@ -10,7 +10,6 @@
 
 type AgentsToolsWorkspaceByName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 
-
 AgentsToolsSpawnSettingKey(){ ## key
 	case "$1" in
 		SPAWN_CLI_SERVICE|SPAWN_HARNESS_TIER|HARNESS_MODEL_LIGHT|HARNESS_MODEL_MAIN|HARNESS_EFFORT|HARNESS_ENDPOINT_URL|HARNESS_INPUT_CACHE_TIME|HARNESS_MODEL_TAKES_IMAGES|PRESET_CONTEXT_MAX_SIZE) return 0 ;;
@@ -35,7 +34,6 @@ AgentsToolsSpawnSettingsWorkspace(){
 	payName="$( AgentsSettingsRead "${MMDAPP%/}" magic-team --select SPAWN_SETTINGS_WORKSPACE 2> /dev/null )" || payName=""
 	[ -n "$payName" ] || return 0
 	## The name is resolved by the member-workspace reader, which lives in the file that had this one split out of it.
-	type AgentsToolsWorkspaceByName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 	payPath="$( AgentsToolsWorkspaceByName "$payName" )" || {
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: '$payName' is named to pay for every spawn of ${MMDAPP%/} (SPAWN_SETTINGS_WORKSPACE in its magic-team scope), and this machine could not resolve it to a workspace -- no spawn setting was read. Name a workspace this machine knows, or remove the setting so this workspace pays for itself." >&2
 		return 1

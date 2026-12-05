@@ -22,9 +22,9 @@ case "$1" in
 			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 		done
 		local oldName="$1"
-		shift || true
+		shift || :
 		local newName="$1"
-		shift || true
+		shift || :
 		if [ -z "$oldName" ] || [ -z "$newName" ] ; then
 			echo "$MDSC_CMD: board-rename: ⛔ ERROR: syntax is <old-name> <new-name> [--do-not-track] [--processed-at:<date-time>]" >&2
 			set +e ; return 1
@@ -129,7 +129,7 @@ case "$1" in
 					set +e ; return 1
 				fi
 				if [ "$oldTracked" = "true" ] ; then
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+					type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 					AgentsToolsTeamDataCommitPaths "renamed: $oldName -> $newName, removal of the old name" "$oldFile"
 				fi
 				renamed="true"

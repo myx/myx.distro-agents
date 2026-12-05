@@ -13,7 +13,7 @@
 			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 		done
 		local callerMember="$1"
-		shift || true
+		shift || :
 		if [ -z "$callerMember" ] ; then
 			echo "$MDSC_CMD: slack-call: ⛔ ERROR: syntax is <team-member> --api <method> [--identity bot|user] [--form <name>=<value>]... [--json-body <json>] [--upload-file <name>=<path>] [--resolve-dm <user-id>]" >&2
 			AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
@@ -199,7 +199,7 @@
 				AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
 				set +e ; return 1
 			fi
-			if ! printf '%s\n' "$fetchUrl" | LC_ALL=C grep -qE '^https://([a-z0-9-]+\.)*slack\.com/' ; then
+			if ! [[ "$fetchUrl" =~ ^https://([a-z0-9-]+\.)*slack\.com/ ]] ; then
 				echo "$MDSC_CMD: slack-call: ⛔ ERROR: --fetch-url refused: '$fetchUrl' is not an https URL on a slack.com host. Nothing was called and NO CREDENTIAL WAS SENT ANYWHERE. This op attaches the acting identity's Slack token to the request, so it will only ever address a host it has positively confirmed is Slack's; the URL to pass is the one --slack-file-info reports as URL_PRIVATE_DOWNLOAD or URL_PRIVATE." >&2
 				AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
 				set +e ; return 1
@@ -393,7 +393,7 @@
 					failMsg="conversations.open transport failure for user $resolveDmUser under $sendIdentity identity: $openResp"
 					break
 				}
-				if ! printf '%s' "$openResp" | grep -q '"ok":true' ; then
+				if ! [[ "$openResp" == *'"ok":true'* ]] ; then
 					failMsg="conversations.open refused for user $resolveDmUser under $sendIdentity identity -- this identity cannot open that DM: $openResp"
 					break
 				fi
@@ -413,7 +413,7 @@
 					failMsg="counterparty control: conversations.info transport failure for conversation $resolveTarget under $sendIdentity identity: $infoResp"
 					break
 				}
-				if ! printf '%s' "$infoResp" | grep -q '"ok":true' ; then
+				if ! [[ "$infoResp" == *'"ok":true'* ]] ; then
 					failMsg="counterparty control: conversations.info could not inspect conversation $resolveTarget under $sendIdentity identity -- the control reached no verdict, which is not a pass: $infoResp"
 					break
 				fi
@@ -539,9 +539,9 @@
 			esac
 			## Slack answers HTTP 200 with ok:false for most real failures, so the
 			## body decides the outcome, not curl's exit status.
-			if ! printf '%s' "$response" | grep -q '"ok":true' ; then
+			if ! [[ "$response" == *'"ok":true'* ]] ; then
 				if [ "$sendIdentity" = "bot" ] && [ "$joinAttempted" = "false" ] && [ -z "$resolveDmUser" ] \
-					&& printf '%s' "$response" | grep -q '"error":"not_in_channel"' ; then
+					&& [[ "$response" == *'"error":"not_in_channel"'* ]] ; then
 					joinAttempted="true"
 					local joinChannel="" joinPair joinResp=""
 					for joinPair in ${formArgs[@]+"${formArgs[@]}"} ; do
@@ -555,7 +555,7 @@
 							-H "Content-type: application/x-www-form-urlencoded" \
 							--data-urlencode "channel=$joinChannel" <<< "$authHeader" 2>&1 )" || joinResp=""
 						echo "$MDSC_CMD: slack-call: auto-join under bot identity on channel=$joinChannel -- $joinResp" >&2
-						if printf '%s' "$joinResp" | grep -q '"ok":true' ; then
+						if [[ "$joinResp" == *'"ok":true'* ]] ; then
 							continue
 						fi
 					fi

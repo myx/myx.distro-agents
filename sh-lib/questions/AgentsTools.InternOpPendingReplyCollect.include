@@ -9,7 +9,7 @@
 		shift
 		MDSC_CMD="$MDSC_CMD --intern-op-pending-reply-collect"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
+		type AgentsToolsPendingReplyAnsweredNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
 		local collectSession="" collectEnded="" collectId="" collectMark="" collectTyped=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in

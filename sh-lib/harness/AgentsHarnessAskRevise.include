@@ -26,7 +26,7 @@ AgentsHarnessAskAct(){ ## pending id, readback option, withdraw reason, understo
 		actOut="$( "$BASH" "$actTools" --settle-pending-reply --team-member "$harnessAgent" "$actId" --reason "$actWithdraw" --withdraw 2>&1 )" || actRc=$?
 		if [ "$actRc" = "0" ] && printf '%s\n' "$actOut" | LC_ALL=C grep -q -x -F "WITHDRAWN $actId" ; then
 			AgentsHarnessAskWaitItem drop "$actId" || :
-			printf 'ASK-RESULT: WITHDRAWN\nPending reply %s is withdrawn: closed with your reason and no verdict, so it answers, grants and decides nothing, and it is reminded no more. %sIt has left your Wait set.\n' "$actId" "$( printf '%s\n' "$actOut" | LC_ALL=C sed -n '/^POST-STATE: \(.*\)$/{ s/^POST-STATE: \(.*\)$/\1 /p; q; }'  )"
+			printf 'ASK-RESULT: WITHDRAWN\nPending reply %s is withdrawn: closed with your reason and no verdict, so it answers, grants and decides nothing, and it is reminded no more. %sIt has left your Wait set.\n' "$actId" "$( LC_ALL=C sed -n '/^POST-STATE: \(.*\)$/{ s/^POST-STATE: \(.*\)$/\1 /p; q; }' <<< "$actOut" )"
 			## What could not be done to its post (its mark, its answer emoji, the edit) fails no
 			## withdraw, and is logged as every warning of this tool is, never dropped.
 			printf '%s\n' "$actOut" | LC_ALL=C grep -F -- '⚠️ WARNING: ' >&2 || :
@@ -113,7 +113,7 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 	[ "$( AgentsHarnessAskRecordField "$toolPendingId" ask-identity )" != "bot" ] || revAsBot="true"
 	askBody="$( AgentsHarnessAskBody 1 )" || askBody=""
 	if [ -z "$askBody" ] ; then
-		printf 'ERROR: %s: the changed post could not be filled from its template, so nothing was posted and pending reply %s stands as it was. What the fill reported follows:\n%s\n' "$harnessAskName" "$toolPendingId" "$( cat "$harnessScratch/ask-post.err" 2>/dev/null )" ; return 1
+		printf 'ERROR: %s: the changed post could not be filled from its template, so nothing was posted and pending reply %s stands as it was. What the fill reported follows:\n%s\n' "$harnessAskName" "$toolPendingId" "$( < "$harnessScratch/ask-post.err" 2>/dev/null )" ; return 1
 	fi
 	## A post nobody but its asking accounts replied to or reacted on is edited in place, where it stands, and nothing new is posted. It is the root of a
 	## question with its own thread, the proposal reply of a proposal, else the live version of a question asked inside another thread.
@@ -128,7 +128,7 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 		case "$revOut" in *'"ok":true'*) revTs="$revLive" ;; *) revTs="" ;; esac
 	else
 		revOut="$( harnessSendProse="$( AgentsHarnessAskProse )" AgentsHarnessToolSendMessage "$askChannel:$askThreadTs" "$askBody" "$revAsBot" "$toolAddressTo" "" true )"
-		revTs="$( printf '%s\n' "$revOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
+		revTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$revOut" )"
 	fi
 	case "$revOut" in ERROR:*) revTs="" ;; esac
 	## Over the plain-language floor: a correction to make, passed on as it is. The question
@@ -201,7 +201,7 @@ AgentsHarnessAskProposalReply(){ ## -- reads the caller's ask* and tool* fields
 	case "$toolAsBot" in true|1|yes) replyBot="--identity-bot" ;; esac
 	if [ -n "$askChannel" ] && [ -n "$askTs" ] ; then
 		replyOut="$( harnessSendProse="$( AgentsHarnessAskProse )" AgentsHarnessToolSendMessage "$askChannel:$askTs" "$askBody" "$toolAsBot" "$toolAddressTo" "" true )"
-		askLiveTs="$( printf '%s\n' "$replyOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
+		askLiveTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$replyOut" )"
 		case "$replyOut" in ERROR:*|CORRECTION:*) askLiveTs="" ;; esac
 		if [ -n "$askLiveTs" ] ; then
 			askSent="$askSent"$'\n'"$replyOut"

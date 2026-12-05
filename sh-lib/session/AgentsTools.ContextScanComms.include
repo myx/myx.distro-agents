@@ -170,9 +170,9 @@ AgentsToolsContextScanComms(){
 				local ownSlackId="" ownResolveOutput=""
 				if [ "$slackOwnCredentials" = "true" ] ; then
 					type AgentsToolsCommsSlackResolveIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include"
-					ownResolveOutput="$( AgentsToolsCommsSlackResolveIds "$actingMember" )" || true
+					ownResolveOutput="$( AgentsToolsCommsSlackResolveIds "$actingMember" )" || :
 				fi
-				ownSlackId="$( printf '%s\n' "$ownResolveOutput" | LC_ALL=C sed -n '/^AUTH_USER_ID=/{ s/^AUTH_USER_ID=//p; q; }'  )" || ownSlackId=""
+				ownSlackId="$( LC_ALL=C sed -n '/^AUTH_USER_ID=/{ s/^AUTH_USER_ID=//p; q; }' <<< "$ownResolveOutput" )" || ownSlackId=""
 				if [ -z "$ownSlackId" ] && [ "$slackOwnCredentials" = "true" ] ; then
 					imPartial="$imPartial**NOTE:** partial -- identity-widening skipped, own Slack user id could not be resolved; watched-channel and open-thread reads unaffected"$'\n'
 				fi
@@ -566,7 +566,7 @@ AgentsToolsContextScanComms(){
 					fi
 					if [ "$fetchRc" = "0" ] || [ "$fetchRc" = "3" ] ; then
 						local parseRaw="" parseJson="" parseRows="" parseBlocks="" parseFound="" parseFail="" parseKept=-1 parseAll=-1
-						parseRaw="$( cat "$sourcePrefetchDir/raw.$1" 2>/dev/null )" || parseRaw=""
+						parseRaw="$( < "$sourcePrefetchDir/raw.$1" 2>/dev/null )" || parseRaw=""
 						parseJson="$( printf '%s\n' "$parseRaw" | sed '1d' )"
 						parseRaw=""
 						parseRows="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextDmIdentityMap.awk" | sort -u )"
@@ -698,7 +698,7 @@ AgentsToolsContextScanComms(){
 						imPartial="$imPartial**NOTE:** partial -- $slackName partially scanned, one of the human-owner's two DMs could not be read (AgentsToolsSlackCheck rc=3); the other DM's content below is real, not the missing half"$'\n'
 						imAnySourceFailed="true"
 					fi
-					[ ! -s "$sourcePrefetchDir/idmap.$sourceIndex" ] || dmIdentityMap="$dmIdentityMap$( cat "$sourcePrefetchDir/idmap.$sourceIndex" )"$'\n'
+					[ ! -s "$sourcePrefetchDir/idmap.$sourceIndex" ] || dmIdentityMap="$dmIdentityMap$( < "$sourcePrefetchDir/idmap.$sourceIndex" )"$'\n'
 					sourceFail=""
 					[ ! -f "$sourcePrefetchDir/fail.$sourceIndex" ] || read -r sourceFail < "$sourcePrefetchDir/fail.$sourceIndex" || sourceFail=""
 					case "$sourceFail" in
@@ -715,7 +715,7 @@ AgentsToolsContextScanComms(){
 					esac
 					imSourcesScanned=$(( imSourcesScanned + 1 ))
 					slackBlocks=""
-					[ ! -f "$sourcePrefetchDir/blocks.$sourceIndex" ] || slackBlocks="$( cat "$sourcePrefetchDir/blocks.$sourceIndex" )"
+					[ ! -f "$sourcePrefetchDir/blocks.$sourceIndex" ] || slackBlocks="$( < "$sourcePrefetchDir/blocks.$sourceIndex" )"
 					if [ -n "$slackBlocks" ] ; then
 						imBlocks="$imBlocks$slackBlocks"$'\n\n'
 						sourceBlockCount=$(( sourceBlockCount + 1 ))
@@ -1014,7 +1014,7 @@ AgentsToolsContextScanComms(){
 							threadAbove="$( AgentsSessionContextImGroupsAbove "$threadEst" )" || threadAbove=0
 						fi
 						## Reads still in flight could tip it: wait for them, only then.
-						threadInFlight="$( jobs -pr | wc -l | tr -d '[:space:]' )"
+						threadInFlight="$( jobs -pr | awk 'END { print NR + 0 }' )"
 						if [ "${threadAbove:-0}" -lt "$sessionContextCapIm" ] && [ "${threadInFlight:-0}" -gt 0 ] \
 							&& [ $(( ${threadAbove:-0} + threadInFlight )) -ge "$sessionContextCapIm" ] ; then
 							wait
@@ -1028,7 +1028,7 @@ AgentsToolsContextScanComms(){
 							continue
 						fi
 					fi
-					while [ "$( jobs -pr | wc -l | tr -d '[:space:]' )" -ge "$threadFetchWorkers" ] ; do
+					while [ "$( jobs -pr | awk 'END { print NR + 0 }' )" -ge "$threadFetchWorkers" ] ; do
 						sleep 0.2
 					done
 					AgentsSessionContextThreadFetchOne "$actingMember" "$dt" "$dtFloor" "$sessionContextThreadContextBefore" "$commsItemsAwk" "$threadTrimAwkFile" "$threadFetchWorkDir" "$commsMemberScopeOnly" "$dmIdentityMap" "$dtIndex" &
@@ -1047,11 +1047,11 @@ AgentsToolsContextScanComms(){
 					local statusLine blocksFile statusFile
 					blocksFile="$threadFetchWorkDir/blocks.$dtIndex"
 					statusFile="$threadFetchWorkDir/status.$dtIndex"
-					if [ -f "$statusFile" ] ; then statusLine="$( cat "$statusFile" )" ; else statusLine="FAIL:no status file -- job never ran or was lost" ; fi
+					if [ -f "$statusFile" ] ; then statusLine="$( < "$statusFile" )" ; else statusLine="FAIL:no status file -- job never ran or was lost" ; fi
 					case "$statusLine" in
 						OK)
 							imSourcesScanned=$(( imSourcesScanned + 1 ))
-							[ -f "$blocksFile" ] && imBlocks="$imBlocks$( cat "$blocksFile" )"$'\n\n'
+							[ -f "$blocksFile" ] && imBlocks="$imBlocks$( < "$blocksFile" )"$'\n\n'
 						;;
 						*)
 							imPartial="$imPartial**NOTE:** partial -- thread $dt not scanned, ${statusLine#FAIL:}"$'\n'
@@ -1153,8 +1153,8 @@ AgentsToolsContextScanComms(){
 				if [ "$trelloNotConfigured" = "false" ] ; then
 					type AgentsToolsCommsTrelloWhoami > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.include"
 					trelloWhoami="$( AgentsToolsCommsTrelloWhoami "$actingMember" )" || trelloWhoami=""
-					trelloUser="$( printf '%s\n' "$trelloWhoami" | LC_ALL=C sed -n '/^TRELLO_USERNAME=/{ s/^TRELLO_USERNAME=//p; q; }'  )" || trelloUser=""
-					trelloId="$( printf '%s\n' "$trelloWhoami" | LC_ALL=C sed -n '/^TRELLO_USER_ID=/{ s/^TRELLO_USER_ID=//p; q; }'  )" || trelloId=""
+					trelloUser="$( LC_ALL=C sed -n '/^TRELLO_USERNAME=/{ s/^TRELLO_USERNAME=//p; q; }' <<< "$trelloWhoami" )" || trelloUser=""
+					trelloId="$( LC_ALL=C sed -n '/^TRELLO_USER_ID=/{ s/^TRELLO_USER_ID=//p; q; }' <<< "$trelloWhoami" )" || trelloId=""
 				fi
 				if [ -n "$trelloUser" ] && [ -n "$trelloId" ] ; then
 					trelloIdentity="@$trelloUser / $trelloId"

@@ -58,7 +58,7 @@ case "$1" in
 			done
 
 		local callingMember="$1"
-		shift || true
+		shift || :
 		if [ -z "$callingMember" ] ; then
 			echo "$MDSC_CMD: check-configs: ⛔ ERROR: syntax is <team-member> [--required <KEY>:<hint>]... [--optional <KEY>:<hint>]..." >&2
 			set +e ; return 1
@@ -246,7 +246,7 @@ case "$1" in
 			## Sourced HERE, not at file top: a check that resolves no workspace never
 			## pulls Slack credential resolvers into its shell. Sourcing dispatches
 			## nothing for a name that file does not own -- see its DUAL USE header.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+			type AgentsToolsSlackResolveWorkspaceForScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 
 			## Scope-pinned: the value is about to be persisted INTO this scope, so the
 			## resolver never falls back to magic-team's token.

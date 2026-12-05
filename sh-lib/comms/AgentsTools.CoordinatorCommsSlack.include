@@ -84,7 +84,7 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 		return 0
 	fi
 	local memberName="$1"
-	shift || true
+	shift || :
 	if [ -z "$memberName" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-resolve-ids: syntax is <team-member> [--user-name <name>]... [--channel-name <name>]... [--raw]" >&2
 		set +e ; return 1
@@ -130,12 +130,14 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 
 	local token="" tokenSource
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+	type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 	! AgentsToolsCommsOwnSettingsApply "$memberName" || token="$( AgentsToolsConfigOption "$memberName" --select SLACK_USER_TOKEN )"
 	if [ -n "$token" ] ; then
 		tokenSource="member-user-token"
 	else
 		## Names its own source, so `token_source=` below stays truthful.
 		local botTokenLine=""
+		type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 		botTokenLine="$( AgentsToolsResolveSlackBotToken "$memberName" )" || botTokenLine=""
 		read -r tokenSource token <<< "$botTokenLine"
 	fi
@@ -145,6 +147,7 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 	fi
 
 	echo "## op=slack-resolve-ids member=$memberName token_source=$tokenSource"
+	type AgentsToolsEmitRequestDetailHeader > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 	AgentsToolsEmitRequestDetailHeader "$memberName" "<none>"
 
 	## Token on curl's stdin, never argv -- keeps it out of ps.
@@ -153,7 +156,7 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 	local authResp
 	authResp="$( curl -sS --connect-timeout 10 --max-time 120 https://slack.com/api/auth.test -H @- <<< "$authHeader" )"
 	printf 'AUTH_JSON=%s\n' "$authResp"
-	if ! printf '%s' "$authResp" | grep -q '"ok":true' ; then
+	if ! [[ "$authResp" == *'"ok":true'* ]] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-resolve-ids: auth.test failed" >&2
 		set +e ; return 1
 	fi
@@ -353,7 +356,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 		return 0
 	fi
 	local memberName="$1"
-	shift || true
+	shift || :
 	if [ -z "$memberName" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-conversations-roster: syntax is <team-member> [--identity user|bot|both] [--types <csv>]" >&2
 		set +e ; return 1
@@ -398,6 +401,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 	## configuration fact, reported as `no-token`, and it is NOT a failure.
 	local memberUserToken=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+	type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 	memberUserToken="$( AgentsToolsCommsOwnSettingsApply "$memberName" && AgentsToolsConfigOption "$memberName" --select SLACK_USER_TOKEN )" || memberUserToken=""
 	local memberHasUserToken="false"
 	[ -z "$memberUserToken" ] || memberHasUserToken="true"
@@ -531,7 +535,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 			continue
 		fi
 		local rosterCount=""
-		rosterCount="$( printf '%s\n' "$rosterEmitted" | LC_ALL=C sed -n 's/^COUNT=//p' )"
+		rosterCount="$( LC_ALL=C sed -n 's/^COUNT=//p' <<< "$rosterEmitted" )"
 		echo "IDENTITY|identity=$rosterIdentity|auth=$rosterAuthId|handle=$rosterAuthName|status=ok|conversations=${rosterCount:-0}"
 		printf '%s\n' "$rosterEmitted" | LC_ALL=C grep -E '^(CONV|USER)\|' || :
 		rosterOkCount=$(( rosterOkCount + 1 ))

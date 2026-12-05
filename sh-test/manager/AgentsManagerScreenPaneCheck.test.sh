@@ -9,7 +9,8 @@
 ## kept for the run; a selected session is read by its id, its facts and, in a mode that shows a log, its lines,
 ## each as a call of its own, and only while it is selected; its summary, which scrolls, shows its state, the total
 ## of its tokens (so far, or the total of a finished one), its dispatch (by whom, the routine and the item), its
-## threads, its agents as a table, and what it was started for; its log shows, under one line that says where the
+## threads, its agents as a table, what it was started for, the CheckLists its members kept, its id, and then what
+## each run does now; its log shows, under one line that says where the
 ## lines come from, the feed of all its members, the newest at the bottom and in view, each entry a head line with its time and
 ## its member and under it its body, the text with its emoji, set in, a long one broken under itself, the session log of a run with no transcript
 ## under a line that names that run, and the last head line says where the lines come from; a selected agent is
@@ -197,7 +198,7 @@ rigAssert "the tokens the session has eaten so far, summed by its read, and how 
 	"[  tokens   in 2K, cache read 56.2M, cache write 853K, out 127K, so far, 1 run not][           counted]"
 rigAssert "its dispatch: by whom, the routine and the item" "[$( rigPane s 9 )][$( rigPane s 10 )]" \
 	"[  founded  by magic-coordinator, routine magic-coordinator.daily.routine.md, item][           dispatch-20261012T165700Z-daily-1]"
-rigAssert "its id last, and no thread of Slack: they tell nobody anything here" "[$( rigPane s 25 )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^s|' | LC_ALL=C grep -c -e 'C0TRK' -e 'C0RIG:1791000000.000100,' )" "[  session  $rigS1] 0"
+rigAssert "its id is in the pane, and no thread of Slack: they tell nobody anything here" "$( rigPaneHolds s "$rigS1" ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^s|' | LC_ALL=C grep -c -e 'C0TRK' -e 'C0RIG:1791000000.000100,' )" "1 0"
 rigAssert "its agents as a table under a heading: one row for each participant, with its state, since when or until when, the tokens of its store, its CLI and its model" "[$( rigPane s 12 )][$( rigPane s 13 | LC_ALL=C tr -s ' ' )][$( rigPane s 14 | LC_ALL=C tr -s ' ' )][$( rigPane s 15 | LC_ALL=C tr -s ' ' )][$( rigPane s 16 | LC_ALL=C tr -s ' ' )][$( rigPane s 18 | LC_ALL=C tr -s ' ' )]" \
 	"[ Agents][ MEMBER STATE SINCE TOKENS CLI MODEL][ magic-coordinator waiting 2026-10-12 16:57 +0000 4.6M claude claude-opus-5][ magic-tester tool 2026-10-12 17:05 +0000 43.1M claude claude-sonnet-5][ keeper-myx finished until 2026-10-12 18:00 9.5M copilot gpt-rig][ magic-developer finished until 2026-10-12 17:11 - - -]"
 rigAssert "under them what it was started for, its dispatch, whole, under a heading" "[$( rigPane s 21 )][$( rigPane s 22 )][$( rigPane s 23 )]" "[ Dispatch][ The daily of Monday:][ what moved, what is stuck.]"

@@ -270,7 +270,7 @@ AgentsWireStreamConsume(){
 	: > "$harnessScratch/stream.content"
 	## The count the block step starts from, as it read it: absent is 0.
 	if [ -e "$harnessScratch/stream.block.count" ] ; then
-		blockSeen="$( cat "$harnessScratch/stream.block.count" 2>/dev/null )" || blockSeen=0
+		blockSeen="$( < "$harnessScratch/stream.block.count" 2>/dev/null )" || blockSeen=0
 	fi
 	while IFS= read -r streamTag ; do
 		case "$streamTag" in
@@ -341,27 +341,27 @@ AgentsWireStreamConsume(){
 AgentsWireSynthesizeResponse(){
 	local synthCount synthIdx=0 synthType synthBlocks="" synthCalls="" synthText="" synthBlock
 	local synthThinking synthSignature synthPart synthInput synthId synthName synthStop synthRaw
-	synthCount="$( cat "$harnessScratch/stream.block.count" 2>/dev/null )" || synthCount=0
+	synthCount="$( < "$harnessScratch/stream.block.count" 2>/dev/null )" || synthCount=0
 	while [ "$synthIdx" -lt "${synthCount:-0}" ] 2>/dev/null ; do
 		IFS= read -r synthType < "$harnessScratch/stream.block.$synthIdx.type" 2>/dev/null || :
 		synthBlock=""
 		case "$synthType" in
 			thinking)
-				synthThinking="$( cat "$harnessScratch/stream.block.$synthIdx.thinking" 2>/dev/null ; printf X )"
-				synthSignature="$( cat "$harnessScratch/stream.block.$synthIdx.signature" 2>/dev/null ; printf X )"
+				synthThinking="$( < "$harnessScratch/stream.block.$synthIdx.thinking" 2>/dev/null ; printf X )"
+				synthSignature="$( < "$harnessScratch/stream.block.$synthIdx.signature" 2>/dev/null ; printf X )"
 				synthBlock='{"type":"thinking","thinking":"'"$( AgentsWireJsonEscape "${synthThinking%X}" )"'","signature":"'"$( AgentsWireJsonEscape "${synthSignature%X}" )"'"}'
 			;;
 			text)
 				## An empty text block is refused on replay, so it is not carried.
-				synthPart="$( cat "$harnessScratch/stream.block.$synthIdx.text" 2>/dev/null ; printf X )"
+				synthPart="$( < "$harnessScratch/stream.block.$synthIdx.text" 2>/dev/null ; printf X )"
 				synthPart="${synthPart%X}"
 				synthText="$synthText$synthPart"
 				[ -z "$synthPart" ] || synthBlock='{"type":"text","text":"'"$( AgentsWireJsonEscape "$synthPart" )"'"}'
 			;;
 			tool_use)
-				synthInput="$( cat "$harnessScratch/stream.block.$synthIdx.json" 2>/dev/null )" || synthInput=""
+				synthInput="$( < "$harnessScratch/stream.block.$synthIdx.json" 2>/dev/null )" || synthInput=""
 				[ -n "$synthInput" ] || synthInput='{}'
-				synthRaw="$( cat "$harnessScratch/stream.block.$synthIdx.raw" 2>/dev/null )"
+				synthRaw="$( < "$harnessScratch/stream.block.$synthIdx.raw" 2>/dev/null )"
 				synthId="$( AgentsWireEventField "$synthRaw" id )"
 				synthName="$( AgentsWireEventField "$synthRaw" name )"
 				synthBlock="$( AgentsWireToolCallEntry "$synthId" "$synthName" "$synthInput" )"
@@ -369,13 +369,13 @@ AgentsWireSynthesizeResponse(){
 			;;
 			*)
 				## redacted_thinking and anything newer arrive whole in their start event.
-				synthBlock="$( cat "$harnessScratch/stream.block.$synthIdx.raw" 2>/dev/null )"
+				synthBlock="$( < "$harnessScratch/stream.block.$synthIdx.raw" 2>/dev/null )"
 			;;
 		esac
 		[ -z "$synthBlock" ] || synthBlocks="${synthBlocks}${synthBlocks:+,}$synthBlock"
 		synthIdx=$(( synthIdx + 1 ))
 	done
-	synthStop="$( cat "$harnessScratch/stream.finish_reason" 2>/dev/null )" || synthStop=""
+	synthStop="$( < "$harnessScratch/stream.finish_reason" 2>/dev/null )" || synthStop=""
 	harnessResponse='{"content":['"$synthBlocks"'],"stop_reason":"'"$synthStop"'","text":"'"$( AgentsWireJsonEscape "$synthText" )"'","tool_calls":['"$synthCalls"']}'
 }
 

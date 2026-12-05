@@ -14,8 +14,6 @@ type AgentsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 ## measures which runs are alive by the one rule the render uses
 ## (AgentsToolsRegistryMeasureRows, AgentsTools.Registries.include).
 
-type AgentsToolsRegistryMeasureRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
-
 
 ## THE CONTROL THREAD OF A SESSION, WHETHER IT LIVES: measured now, at every call, and never
 ## stored. A thread keeps two things in the session's own folder, sessions/<session id>/control/,
@@ -457,7 +455,7 @@ AgentsToolsManagerSessionReadRows(){ ## the operation as it was called, the id, 
 	printf '%s\n' "$scopeListed" \
 		| MDAT_MANAGER_ROWS="$scopeMeasured" MDAT_MANAGER_STORES="$readStores" MDAT_MANAGER_RUN="$scopeRun" MDAT_MANAGER_CONTROL="$scopeControl" MDAT_MANAGER_DEATHS="$( AgentsSessionDeathLines "$scopeSession" )" \
 			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRead.awk" \
-			<( { printf '%s' "$readSpawns" ; printf '%s\n' "$scopeSession" ; } | AgentsSessionRunFacts tokens model milestone wait mark log transcript ) \
+			<( { printf '%s' "$readSpawns" ; printf '%s\n' "$scopeSession" ; } | AgentsSessionRunFacts tokens model milestone wait mark log transcript activity event tool wait-state-at usage-limit-at ) \
 			<( { printf '%s\n' "$scopeSession" ; if [ -n "$scopeRun" ] ; then printf '%s\n' "$scopeRun" ; else printf '%s' "$readSpawns" ; fi ; } | AgentsSessionRunHeaderRows ) \
 			"$MMDAPP/.local/agents/pending-replies.registry" -
 	return 0
@@ -480,13 +478,13 @@ AgentsToolsManagerTranscriptTail(){ ## spawn id, lines
 		tailFrom="${#tailParts[@]}" ; tailTotal=0
 		while [ "$tailFrom" -gt 0 ] && [ "$tailTotal" -lt "$tailTake" ] ; do
 			tailFrom=$(( tailFrom - 1 ))
-			tailCount="$( wc -l < "${tailParts[$tailFrom]}" 2>/dev/null | tr -d ' ' )"
+			tailCount="$( awk 'END { print NR + 0 }' "${tailParts[$tailFrom]}" 2>/dev/null )"
 			case "$tailCount" in ''|*[!0123456789]*) tailCount=0 ;; esac
 			tailTotal=$(( tailTotal + tailCount ))
 		done
 		tailBefore=0
 		[ "$tailFrom" -eq 0 ] && [ "$tailTotal" -le "$tailTake" ] || tailBefore=1
-		tailText="$( cat "${tailParts[@]:$tailFrom}" 2>/dev/null | tail -n "$tailTake" )"
+		tailText="$( < "${tailParts[@]:$tailFrom}" 2>/dev/null | tail -n "$tailTake" )"
 		case "$tailBefore:$tailText" in
 			'1:>'*) tailTake=$(( tailTake * 4 )) ; continue ;;
 		esac

@@ -9,7 +9,7 @@
 ## dot-sourced for $1/$@/$MDSC_CMD.
 ##
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 
 case "$1" in
 
@@ -239,7 +239,7 @@ case "$1" in
 				## A strike is confirmed by the line's own confirmer, the human-owner, or a contact at tier-admin or tier-owner.
 				if [ -n "$decStrike" ] ; then
 					local strBy=""
-					strBy="$( printf '%s\n' "$decStrike" | LC_ALL=C sed -n '/.*(readback [^,]*, confirmed by \([^ ,)]*\) at .*/{ s/.*(readback [^,]*, confirmed by \([^ ,)]*\) at .*/\1/p; q; }'  )"
+					strBy="$( LC_ALL=C sed -n '/.*(readback [^,]*, confirmed by \([^ ,)]*\) at .*/{ s/.*(readback [^,]*, confirmed by \([^ ,)]*\) at .*/\1/p; q; }' <<< "$decStrike" )"
 					type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 					if { [ -z "$strBy" ] || [ "${decRbBy:-}" != "$strBy" ] ; } && ! AgentsToolsPermissionIsHumanOwner "${decRbBy:-}" && ! AgentsToolsDecisionAccountDecides "${decRbBy:-}" "${strPath:-}" ; then
 						echo "$MDSC_CMD: ⛔ ERROR: readback $decReadback was answered by ${decRbBy:-nobody}, who did not confirm that line${strBy:+ ($strBy did)}, is not the human-owner, and holds no tier-admin or tier-owner, so nothing was struck: put the strike to ${strBy:+$strBy, }the human-owner or a contact with those rights" >&2

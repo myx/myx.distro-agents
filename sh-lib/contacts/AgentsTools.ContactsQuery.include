@@ -27,7 +27,7 @@ AgentsToolsContactsAll(){ ## the operation, its arguments...
 		echo "# $allOp: no contact is recorded${allOrg:+ for the organisation $allOrg}${allMember:+ that $allMember holds}${allScope:+ with the scope tier $allScope}" >&2
 		return 0
 	fi
-	printf '%s\n' "$allOut" | LC_ALL=C sort -t "$(printf '\t')" -k2,2
+	printf '%s\n' "$allOut" | LC_ALL=C sort -t $'\t' -k2,2
 }
 
 ## The index rows: mode, wanted text, Slack team, member, organisation. The person files of the store, in the order of their names.
@@ -91,7 +91,7 @@ AgentsToolsContactsAllOrganisations(){ ## the operation
 		AgentsToolsContactsOrgRead "$orgFile"
 		orgCountN="$( AgentsToolsContactsIndex all "" "" "" "$orgIdName" | LC_ALL=C grep -c . )" || orgCountN=0
 		printf 'organisation\t%s\t%s\t%s\t%s\n' "$orgIdName" "$orgName" "$orgDomain" "$orgCountN"
-	done | LC_ALL=C sort -t "$(printf '\t')" -k2,2
+	done | LC_ALL=C sort -t $'\t' -k2,2
 }
 
 ## --contact-record <id>: the record, whole.
@@ -131,7 +131,7 @@ AgentsToolsContactsFind(){ ## the operation, its arguments...
 	[ -n "$findValue" ] || { echo "$MDSC_CMD: ⛔ ERROR: $findOp: syntax is <value> [--team <scope>] [--reached-by <member>] [--scope <scope>[=<tier>]]" >&2 ; return 1 ; }
 	type AgentsToolsContactsStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.include"
 	AgentsToolsContactsStore "$findOp" || return 1
-	contactsFound="$( AgentsToolsContactsIndex find "$findValue" "$findTeam" "$findMember" "" "$findScope" | LC_ALL=C sort -t "$(printf '\t')" -k2,2 )"
+	contactsFound="$( AgentsToolsContactsIndex find "$findValue" "$findTeam" "$findMember" "" "$findScope" | LC_ALL=C sort -t $'\t' -k2,2 )"
 	if [ -z "$contactsFound" ] ; then
 		findCount="$( ls "$contactsPersons" 2> /dev/null | LC_ALL=C grep -c '\.md$' )" || findCount=0
 		echo "$MDSC_CMD: $findOp: no contact matches \"$findValue\"${findTeam:+ in the Slack team $findTeam}${findMember:+ among those $findMember holds} (searched the ids, names, Slack ids, conversations and handles, and e-mails of $findCount contact(s))" >&2

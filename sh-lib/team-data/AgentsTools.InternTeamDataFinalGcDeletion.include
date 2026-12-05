@@ -471,7 +471,7 @@ case "$1" in
 		done
 
 		local callingMember="$1"
-		shift || true
+		shift || :
 		if [ -z "$callingMember" ] ; then
 			echo "$MDSC_CMD: team-data-final-gc-deletion: ⛔ ERROR: syntax is <team-member> [--context <caller-op>]" >&2
 			set +e ; return 1
@@ -506,7 +506,7 @@ case "$1" in
 		local gcIndexNames="$LF" gcHeadNames="$LF" gcItemArchived="false"
 		local gcArchivedCount=0 gcRetainedCount=0 gcSandboxCount=0 gcSandboxLog=""
 		local gcSeenCount=0 trashSeenCount=0
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+		type AgentsToolsHousekeepingReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 		local gcDependedNames="$LF$LF"
 		local inboxDeletedCount=0 boardDeletedCount=0 trashDeletedCount=0
 

@@ -144,7 +144,7 @@ AgentsToolsSuperviseCopy(){ ## <from-run> <source> <to-run> <destination>
 	fi
 	## A read-only way down keeps its rule: the file is put there with no write bit of its own.
 	[ "$copyReadOnly" = no ] || chmod a-w "$copyTmp" 2> /dev/null || :
-	copyBytes="$( LC_ALL=C wc -c < "$copyTmp" 2> /dev/null | LC_ALL=C tr -d ' ' )" || copyBytes=""
+	copyBytes="$( LC_ALL=C wc -c < "$copyTmp" 2> /dev/null )" ; copyBytes="${copyBytes// /}" || copyBytes=""
 	mv -f "$copyTmp" "$copyDst" 2> /dev/null || {
 		rm -f -- "$copyTmp" 2> /dev/null || :
 		AgentsToolsSuperviseCopyClose drop

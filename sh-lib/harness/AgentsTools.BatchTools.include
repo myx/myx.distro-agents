@@ -235,7 +235,7 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that 
 			batchAt=1
 			while [ "$batchAt" -le "$batchCount" ] ; do
 				AgentsToolsBatchStart "$batchRunner" "$batchDir" "$batchAt"
-				wait "$( cat "$batchDir/$batchAt.pid" )" 2> /dev/null
+				wait "$( < "$batchDir/$batchAt.pid" )" 2> /dev/null
 				AgentsToolsBatchWhole "$batchDir" "$batchAt"
 				[ "$batchMode" = sequence-all-through ] || [ "$( AgentsToolsBatchStatus "$batchDir" "$batchAt" )" = ok ] || break
 				batchAt=$(( batchAt + 1 ))
@@ -308,12 +308,12 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that 
 		if [ "$batchFormat" = json ] ; then
 			[ "$batchAt" -eq 1 ] || printf ','
 			batchLine=""
-			[ "$batchStatus" != ok ] && [ "$batchStatus" != error ] || batchLine="$( cat "$batchDir/$batchAt.out" )"
+			[ "$batchStatus" != ok ] && [ "$batchStatus" != error ] || batchLine="$( < "$batchDir/$batchAt.out" )"
 			printf '{"tool":"%s","status":"%s","result":"%s"}' "$( printf '%s' "$batchTool" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" "$batchStatus" \
 				"$( printf '%s' "$batchLine" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 		else
 			printf 'BATCH-ENTRY: %s %s %s\n' "$batchAt" "$batchTool" "$batchStatus"
-			case "$batchStatus" in ok|error) batchLine="$( cat "$batchDir/$batchAt.out" )" ; [ -z "$batchLine" ] || printf '%s\n' "$batchLine" ;; esac
+			case "$batchStatus" in ok|error) batchLine="$( < "$batchDir/$batchAt.out" )" ; [ -z "$batchLine" ] || printf '%s\n' "$batchLine" ;; esac
 		fi
 		batchAt=$(( batchAt + 1 ))
 	done

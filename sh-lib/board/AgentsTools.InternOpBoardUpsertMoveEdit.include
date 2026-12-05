@@ -10,8 +10,8 @@
 ## $1/$@/$MDSC_CMD.
 ##
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
+type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
+type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 
 case "$1" in
 
@@ -26,9 +26,9 @@ case "$1" in
 			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 		done
 		local toState="$1"
-		shift || true
+		shift || :
 		local itemName="$1"
-		shift || true
+		shift || :
 		if [ -z "$toState" ] || [ -z "$itemName" ] ; then
 			echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: syntax is <to-state> <item-filename> (--from-state:<state>|--create [--acting-member:<member>]) [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-from-slots|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]" >&2
 			set +e ; return 1
@@ -255,7 +255,7 @@ case "$1" in
 			## read from stdin never becomes a file.
 			local scriptContent existingContent
 			scriptContent="$( cat )"
-			if [ "$isCreate" = "true" ] ; then existingContent="" ; else existingContent="$( cat "$sourcePath" )" ; fi
+			if [ "$isCreate" = "true" ] ; then existingContent="" ; else existingContent="$( < "$sourcePath" )" ; fi
 			case "$scriptLang" in
 				py)  body="$( printf '%s\n' "$existingContent" | python3 -c "$scriptContent" )" ;;
 				awk) body="$( printf '%s\n' "$existingContent" | LC_ALL=C awk "$scriptContent" )" ;;
@@ -279,7 +279,7 @@ case "$1" in
 			[ -n "$slotsType" ] || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: the item name names no type: $itemName" >&2 ; set +e ; return 1 ; }
 			[ -f "$( AgentsToolsToolingTemplate "board-item.$slotsType.document.format.md" )" ] || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: no document template for the board type $slotsType (board-item.$slotsType.document.format.md)" >&2 ; set +e ; return 1 ; }
 			## A member-supplied front-matter key, `blocks` (an approval), is a header op, never a body slot.
-			blocksSlot="$( printf '%s\n' "$slotsBlock" | LC_ALL=C sed -n 's/^blocks:[[:space:]]*\(..*\)$/\1/p' | LC_ALL=C sed -n 1p )"
+			blocksSlot="$( LC_ALL=C sed -n '/^blocks:[[:space:]]*\(..*\)$/{ s/^blocks:[[:space:]]*\(..*\)$/\1/p; q; }' <<< "$slotsBlock" )"
 			[ -z "$blocksSlot" ] || headerOps="${headerOps}upsert"$'\t'"blocks"$'\t'"$blocksSlot"$'\n'
 			mkdir -p "$MMDAPP/.local/temp" || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: the temp folder could not be made" >&2 ; set +e ; return 1 ; }
 			slotsFile="$( mktemp "$MMDAPP/.local/temp/mdat-intern-op-board-slots.XXXXXX" )" || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: a slots temp file could not be made" >&2 ; set +e ; return 1 ; }
@@ -296,13 +296,13 @@ case "$1" in
 		elif [ "$bodyMode" = "patch" ] ; then
 			local patchJson existingContent
 			patchJson="$( cat )"
-			if [ "$isCreate" = "true" ] ; then existingContent="" ; else existingContent="$( cat "$sourcePath" )" ; fi
+			if [ "$isCreate" = "true" ] ; then existingContent="" ; else existingContent="$( < "$sourcePath" )" ; fi
 			body="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )"
 		else
 			if [ "$isCreate" = "true" ] ; then
 				body="---"$'\n'"---"
 			else
-				body="$( cat "$sourcePath" )"
+				body="$( < "$sourcePath" )"
 			fi
 		fi
 
@@ -567,7 +567,7 @@ case "$1" in
 		case "$itemName:$toState:$fromState" in
 			approval-*:processed:processed) ;;
 			approval-*:processed:*)
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ApprovalCascade.include"
+				type AgentsToolsApprovalCascade > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ApprovalCascade.include"
 				AgentsToolsApprovalCascade "$boardRoot" "$targetPath" "$MDSC_CMD: board-upsert-move-edit" \
 					|| echo "$MDSC_CMD: board-upsert-move-edit: approval cascade: ⚠️ did not complete; the approval move stands" >&2
 			;;

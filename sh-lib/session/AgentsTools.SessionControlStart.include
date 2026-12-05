@@ -68,7 +68,7 @@ AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
 			elif [ -L "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" ] ; then
 				liveLine="$( readlink "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" 2> /dev/null )" || liveLine=""
 			elif [ -e "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" ] ; then
-				liveLine="$( cat "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" 2> /dev/null )" || liveLine=""
+				liveLine="$( < "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" 2> /dev/null )" || liveLine=""
 			fi
 			livePid="${liveLine%% *}"
 			case "$livePid" in ''|*[!0123456789]*) continue ;; esac
@@ -350,7 +350,7 @@ AgentsToolsSessionControlStartOutcome(){ ## session id, pid of the process that 
 			return 0
 		;;
 	esac
-	outcomeWhy="$( printf '%s\n' "$outcomeSince" | LC_ALL=C sed -n 's/^.*ERROR: //p' | LC_ALL=C tail -n 1 )" || outcomeWhy=""
+	outcomeWhy="$( LC_ALL=C sed -n 's/^.*ERROR: //p' <<< "$outcomeSince" | LC_ALL=C tail -n 1 )" || outcomeWhy=""
 	[ -n "$outcomeWhy" ] || outcomeWhy="the process that was started, pid $outcomePid, ended before it held the lock of the session, and left no word why in $outcomeLog"
 	printf 'failed - %s\n' "$outcomeWhy"
 	return 1

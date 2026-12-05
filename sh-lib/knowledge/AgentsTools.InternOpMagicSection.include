@@ -35,7 +35,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 		'#'*) echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the heading is given without its '## ': $upsertHeading -- nothing was written" >&2 ; return 1 ;;
 		*$'\n'*) echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the heading is one line -- nothing was written" >&2 ; return 1 ;;
 	esac
-	if [ -z "$( printf '%s' "$upsertBody" | LC_ALL=C tr -d '[:space:]' )" ] ; then
+	if [ -z "${upsertBody//[[:space:]]/}" ] ; then
 		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the body is empty: a section is written with its text, and removed by no operation here -- nothing was written" >&2
 		return 1
 	fi

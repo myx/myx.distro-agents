@@ -18,7 +18,6 @@
 ##
 ## The one alias -> channel-setting map (F7.1): every channel alias below resolves through it, so no
 ## channel-setting literal stands in this file.
-type AgentsToolsCommsChannelSlackKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
 ## ===========================================================================
 ## SHARED HELPERS -- definitions only. Nothing below this line until `case`
 ## dispatches on anything, tests $1, or runs an operation.
@@ -233,7 +232,7 @@ AgentsToolsSlackReadBounded(){ ## output file, error file, then the command and 
 	shift 2
 	## $PPID is this shell's parent as bash recorded it at start, and a subshell inherits
 	## it, so the read would never see it change. ps reads the real parent now.
-	boundCaller="$( ps -o ppid= -p $$ 2> /dev/null | LC_ALL=C tr -d ' ' )"
+	boundCaller="$( ps -o ppid= -p $$ 2> /dev/null )" ; boundCaller="${boundCaller// /}"
 	## THE DETACHED COMMUNICATIONS READER IS ITS OWN ASKER (--intern-session-comms --run, AgentsTools.InternSessionComms.include):
 	## it is started disowned, so its parent is 1 by design once the shell that started it has gone, and no run waits on its
 	## answer but itself. For it the parent tests stand down, and the wall-clock bound below still applies. Any other shell
@@ -494,7 +493,6 @@ AgentsToolsResolveSlackWorkspaceDomain(){
 AgentsToolsSlackWhere(){ ## acting member
 	## The invited member's own settings are read below; the include that answers where they are is taken here, not hoped for.
 	type AgentsToolsConfigOptionElsewhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.include"
-	type AgentsToolsConfigOptionElsewhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.include"
 	local whereDomain="" whereOwn=""
 	whereDomain="$( AgentsToolsResolveSlackWorkspaceDomain "${1:-}" 2> /dev/null )" || whereDomain=""
 	## An invited member's own Slack settings, where this workspace holds none for it, are those of the workspace it is set up in (AgentsToolsConfigOptionElsewhere): said where the call reads its own at all.
@@ -521,7 +519,7 @@ AgentsToolsEmitRequestDetailHeader(){
 ## a read, since a post or an edit may have landed. Three attempts in all, counted in slackTransportTries of the caller's call.
 AgentsToolsSlackTransportRetry(){ ## the curl output, the api method
 	local retryCode=""
-	retryCode="$( printf '%s' "$1" | LC_ALL=C sed -n '/.*curl: (\([0-9]*\)).*/{ s/.*curl: (\([0-9]*\)).*/\1/p; q; }'  )"
+	retryCode="$( printf '%s' "$1" | LC_ALL=C sed -n '/.*curl: (\([0-9]*\)).*/{ s/.*curl: (\([0-9]*\)).*/\1/p; q; }' )"
 	case "$retryCode" in
 		6|7) ;;
 		28|35|52|56) case "$2" in conversations.*|users.*|auth.test|search.*|team.*|bots.*|reactions.get|files.info|emoji.list) ;; *) return 1 ;; esac ;;
@@ -629,7 +627,7 @@ AgentsToolsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-track|ev
 		return 0
 	fi
 	local memberName="$1"
-	shift || true
+	shift || :
 	if [ -z "$memberName" ] ; then
 		echo "$MDSC_CMD: slack-check: ⛔ ERROR: syntax is <team-member> <magic-team|human-owner|event-track|event-alert|<conversation-id>|<channel>:<ts>> [--oldest <ts>] [--identity-bot] [--raw] -- the acting member is required, since a direct conversation belongs to one identity and the member decides which conversation is read" >&2
 		set +e ; return 1
@@ -645,7 +643,7 @@ AgentsToolsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-track|ev
 		;;
 	esac
 	local target="$1"
-	shift || true
+	shift || :
 	if [ -z "$target" ] ; then
 		echo "$MDSC_CMD: slack-check: ⛔ ERROR: target required (magic-team|human-owner|event-track|event-alert|<conversation-id>|<channel>:<ts>)" >&2
 		set +e ; return 1

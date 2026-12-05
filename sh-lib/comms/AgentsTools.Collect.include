@@ -308,7 +308,7 @@ AgentsToolsCollectTrello(){ ## member
 		while IFS= read -r trId ; do
 			[ -n "$trId" ] || continue
 			case " $trKnown " in *" $trId "*) continue ;; esac
-			trDate="$( LC_ALL=C sed -n '/^date: \([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\)T\([0-9]\{2\}\):\([0-9]\{2\}\).*$/{ s/^date: \([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\)T\([0-9]\{2\}\):\([0-9]\{2\}\).*$/\1\2\3T\4\5Z/p; q; }' "$trWork/$trId.block"  )"
+			trDate="$( LC_ALL=C sed -n '/^date: \([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\)T\([0-9]\{2\}\):\([0-9]\{2\}\).*$/{ s/^date: \([0-9]\{4\}\)-\([0-9]\{2\}\)-\([0-9]\{2\}\)T\([0-9]\{2\}\):\([0-9]\{2\}\).*$/\1\2\3T\4\5Z/p; q; }' "$trWork/$trId.block" )"
 			case "$trDate" in ????????T????Z) ;; *) trDate="$( date -u +%Y%m%dT%H%MZ )" ;; esac
 			trName="note-$trDate-trello-$trId.md"
 			trItemRc=0

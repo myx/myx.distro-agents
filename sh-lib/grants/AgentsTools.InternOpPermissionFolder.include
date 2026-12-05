@@ -15,7 +15,7 @@ type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 		MDSC_CMD="$MDSC_CMD --intern-op-permission-folder"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 		local folderMember="${1:-}" folderSession="" folderRefusal="" folderRecord folderEntry folderProject
-		shift || true
+		shift || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--session-id) folderSession="${2:-}" ; shift 2 ;;

@@ -28,7 +28,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		MDSC_CMD="$MDSC_CMD $1"
 		shift
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		type AgentsToolsDecisionsItemFromRef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 		local setBy="${1:-}" setItem="${2:-}" setScope="task" setSession="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" setEntries="" setExtra="" setHeld="" setNamed=""
 		## --purpose <text> says what the access will be used for: it follows the entries of the
 		## place it is for, and is the purpose of every entry since the --purpose before it.
@@ -317,7 +317,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		## Only a deny stands: an allow is held as a grant, and an edit asks for another set.
 		local setDenied=""
 		if [ -n "$setItem" ] ; then
-			setDenied="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-earlier "$setBy" --kind permission-set --item "$setItem" --set-entries "$setExtra" < /dev/null | LC_ALL=C sed -n '/^EARLIER-RECORD /{ s/^EARLIER-RECORD //p; q; }'  )" || setDenied=""
+			setDenied="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-earlier "$setBy" --kind permission-set --item "$setItem" --set-entries "$setExtra" < /dev/null | LC_ALL=C sed -n '/^EARLIER-RECORD /{ s/^EARLIER-RECORD //p; q; }' )" || setDenied=""
 			if [ -n "$setDenied" ] ; then
 				printf 'PERMISSION-SET: denied %s\n' "$setDenied"
 				return 0
@@ -338,12 +338,12 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask could not be posted, so nothing was asked or recorded: $( LC_ALL=C grep -m1 '⛔' <<< "$setOut" )" >&2
 			set +e ; return 1
 		}
-		setChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$setOut"  )"
-		setTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$setOut"  )"
-		setThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$setOut"  )"
-		setAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$setOut"  )"
+		setChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$setOut" )"
+		setTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$setOut" )"
+		setThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$setOut" )"
+		setAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$setOut" )"
 		## An addressee with no Slack account of its own stands among the addressees by its member name (S21.20).
-		[ -n "$setAddressees" ] || setAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }' <<< "$setOut"  )"
+		[ -n "$setAddressees" ] || setAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }' <<< "$setOut" )"
 		setAsking="$( printf '%s\n' "$setOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || setAsking=""
 		if [ -z "$setChannel" ] || [ -z "$setTs" ] || [ -z "$setAddressees" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask was posted but its thread or addressee could not be named, so its answer could not be recognised" >&2
@@ -387,7 +387,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		## far an allow reaches, how many entries are asked, and where the post stands.
 		if [ -n "$setOwn" ] ; then
 			printf 'SCOPE: %s%s\n' "$setScope" "${setItem:+ $setItem}"
-			printf 'ENTRIES: %s\n' "$( printf '%s' "$setExtra" | LC_ALL=C grep -c . )"
+			printf 'ENTRIES: %s\n' "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$setExtra" )"
 			printf 'SENT_MESSAGE_CHANNEL=%s\nSENT_MESSAGE_TS=%s\nSENT_MESSAGE_THREAD_TS=%s\nSENT_MESSAGE_ADDRESSEES=%s\n' "$setChannel" "$setTs" "${setThread:-$setTs}" "$setAddressees"
 		fi
 		return 0

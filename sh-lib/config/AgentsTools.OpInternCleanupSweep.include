@@ -16,6 +16,6 @@
 			set +e ; return 1
 		;;
 	esac
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CleanupSweep.include"
+	type AgentsToolsCleanupSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CleanupSweep.include"
 	AgentsToolsCleanupSweep "$cleanupSweepMode"
 	return $?

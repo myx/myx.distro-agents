@@ -138,14 +138,14 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag, wait output,
 		case "$askReadLines" in
 			*"ESCALATION: $askPendingId unreadable"*)
 				printf 'ERROR: %s: something arrived on pending reply %s, and then its thread could not be read for the verdict, so NOTHING is known about how it was answered, and its record is left as it was, open. %s\n' \
-					"${harnessAskName:-Wait}" "$askPendingId" "$( printf '%s\n' "$askReadLines" | LC_ALL=C sed -n '/^UNREADABLE-REASON: /{ s/^UNREADABLE-REASON: //p; q; }'  )"
+					"${harnessAskName:-Wait}" "$askPendingId" "$( LC_ALL=C sed -n '/^UNREADABLE-REASON: /{ s/^UNREADABLE-REASON: //p; q; }' <<< "$askReadLines" )"
 				[ -z "$askShown" ] || printf '%s\n' "$askShown"
 				AgentsHarnessAskWaitNext "$askPendingId"
 				return 0
 			;;
 		esac
-		askVerdict="$( printf '%s\n' "$askReadLines" | LC_ALL=C sed -n '/^VERDICT: /{ s/^VERDICT: //p; q; }'  )"
-		askReason="$( printf '%s\n' "$askReadLines" | LC_ALL=C sed -n '/^VERDICT-REASON: /{ s/^VERDICT-REASON: //p; q; }'  )"
+		askVerdict="$( LC_ALL=C sed -n '/^VERDICT: /{ s/^VERDICT: //p; q; }' <<< "$askReadLines" )"
+		askReason="$( LC_ALL=C sed -n '/^VERDICT-REASON: /{ s/^VERDICT-REASON: //p; q; }' <<< "$askReadLines" )"
 		## RETURNED: the reply names none of the answers, so the question comes back to its asker.
 		## A read that still says UNCLASSIFIED, the word before it, means the same.
 		[ -n "$askVerdict" ] && [ "$askVerdict" != "UNCLASSIFIED" ] || askVerdict="RETURNED"
@@ -167,7 +167,7 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag, wait output,
 			## THE REPLY THE ANSWER WAS READ FROM, never the first one the list holds: the reader
 			## that classified it names that reply (ANSWER-TS), and the thread may hold replies
 			## ahead of it. A click, or a read that named no reply, falls back to the first reply.
-			askAnswerTs="$( printf '%s\n' "$askReadLines" | LC_ALL=C sed -n '/^ANSWER-TS: /{ s/^ANSWER-TS: //p; q; }'  )"
+			askAnswerTs="$( LC_ALL=C sed -n '/^ANSWER-TS: /{ s/^ANSWER-TS: //p; q; }' <<< "$askReadLines" )"
 			askAnswerRest="$( printf '%s\n' "$askAnswerBody" | LC_ALL=C awk -v want="$askAnswerTs" '
 				want != "" && ! started && index( $0, want " | " ) == 1 { started = 1 ; }
 				started { print ; }' )"

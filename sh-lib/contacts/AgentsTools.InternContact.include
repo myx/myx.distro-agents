@@ -31,7 +31,7 @@
 AgentsToolsContactAssertKnown(){ ## <team-member> --tool <bare-op-name, no leading --> --target <recipient> [--team <slack-team>] [--named-member <team-member>] [--message <text>]
 	local MDSC_CMD='DistroAgentsTools'
 	local assertMember="$1"
-	shift || true
+	shift || :
 	local assertTool="" assertTarget="" assertNamed="" assertMessage="" assertTeam=""
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -132,7 +132,7 @@ AgentsToolsContactAssertKnown(){ ## <team-member> --tool <bare-op-name, no leadi
 		--session-id "${assertSession:-no-session-$$}" \
 		--tool "$assertTool" --target "$assertBoundTarget" \
 		--reason "outbound --$assertTool to '$assertTarget' refused: $assertChecks" \
-		| LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/{ s/^\(refusal-[0-9a-f-]*\)$/\1/p; q; }'  )" || assertRefusalId=""
+		| LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/{ s/^\(refusal-[0-9a-f-]*\)$/\1/p; q; }' )" || assertRefusalId=""
 	## The next step first: a Slack account is looked up and, where it is an organisation contact, recorded by --contacted-by, after which
 	## the same send goes through; only a person still unknown after that is escalated.
 	local assertNext=""
@@ -161,9 +161,9 @@ case "$1" in
 			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 		done
 		local digestMember="$1"
-		shift || true
+		shift || :
 		local digestOrigin="$1"
-		shift || true
+		shift || :
 		if [ -z "$digestMember" ] || [ -z "$digestOrigin" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $opContext: syntax is <team-member> <origin team-member> (--resolved|--needs-ruling) <text...>" >&2
 			set +e ; return 1

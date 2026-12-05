@@ -30,7 +30,7 @@
 						printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraICContext: --description-adf-from-file: file not found: ${1:-}" >&2
 						set +e ; return 1
 					fi
-					jiraICDescriptionAdf="$( cat "$1" )" ; jiraICDescriptionGiven="true" ; shift
+					jiraICDescriptionAdf="$( < "$1" )" ; jiraICDescriptionGiven="true" ; shift
 				;;
 				--fields-json) shift ; [ -n "${1:-}" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraICContext: --fields-json value missing" >&2 ; set +e ; return 1 ; } ; jiraICFieldsJson="$1" ; shift ;;
 				--assignee)    shift ; [ -n "${1:-}" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraICContext: --assignee value missing" >&2 ; set +e ; return 1 ; } ; jiraICAgnee="$1" ; shift ;;

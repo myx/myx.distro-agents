@@ -182,7 +182,7 @@ AgentsHarnessDismissalChatRecord(){
 			[ "$( AgentsToolsFrontmatterKey "$chatRecord" owner )" = "$chatName" ] || continue
 			[ "$( AgentsToolsFrontmatterKey "$chatRecord" status )" = spawn-started ] || continue
 			chatTheirs="${chatRecord##*/}" ; chatTheirs="${chatTheirs%.spawn.md}"
-			done
+		done
 		type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 		## Recorded as a message delivered into the session (AgentsToolsSessionChatDeliverCopy's form): its conversation the session thread,
 		## else the session's printback channel, and origin `delivered`. The floor hands such a block to the member it names, and the

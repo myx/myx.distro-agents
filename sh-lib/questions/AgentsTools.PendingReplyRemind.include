@@ -217,7 +217,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	remindStamp="$( date +"%Y-%m-%d %H:%M %z" )"
 	## The daily window opens once a day, at the first run after 09:00 local. A run for named
 	## asks has none: after 09:00 each ask's own stamps say whether it was reminded that day.
-	if [ "$(( 10#$remindHhmm ))" -ge 900 ] && { [ -n "$remindOnly" ] || [ "$( cat "$remindDaily" 2>/dev/null )" != "$remindToday" ] ; } ; then
+	if [ "$(( 10#$remindHhmm ))" -ge 900 ] && { [ -n "$remindOnly" ] || [ "$( < "$remindDaily" 2>/dev/null )" != "$remindToday" ] ; } ; then
 		remindDailyOpen=1
 	fi
 
@@ -326,7 +326,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	done < "$remindWork/records"
 
 	## Grouped by person, oldest ask first.
-	LC_ALL=C sort -t "$( printf '\t' )" -k1,1 -k2,2n "$remindWork/due" > "$remindWork/due.sorted"
+	LC_ALL=C sort -t $'\t' -k1,1 -k2,2n "$remindWork/due" > "$remindWork/due.sorted"
 	local remindPerson remindText remindQuote remindAsked remindWhy
 	local rPerson rEpoch rId rFile rStages rN rOwner rIdentity rChannel rQts rTts rAskedAt rForward
 	## When an ask was asked is said as a Slack date token, so each reader sees it in their own

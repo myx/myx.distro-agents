@@ -9,7 +9,6 @@
 export PYTHONDONTWRITEBYTECODE=1
 
 ## The bare-name gate, in an include of its own that has no other effect.
-type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 
 ## The caller-check layer is read by the arms that ask it, and by the two operations that ask it themselves
 ## (--client-*, --manager-*): a call that asks no caller check does not parse it.
@@ -34,7 +33,7 @@ if [ "$1" != "--agents-config-option" ] ; then
 	agentsContextRootOwn=""
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
 		## ONE IMPLEMENTATION of the rule, shared with the supervisor's reads of another rig (AgentsTools.TeamDataRoot.include, S13.12).
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include"
+		type AgentsToolsTeamDataRootOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include"
 		MDAT_DATA_ROOT="$( AgentsToolsTeamDataRootOf "${MMDAPP%/}" )" || MDAT_DATA_ROOT=""
 		[ -n "$MDAT_DATA_ROOT" ] || MDAT_DATA_ROOT="${MMDAPP%/}/.local/agents/team-data-root"
 		MDAT_DATA_ROOT_OF="${MMDAPP%/}"
@@ -48,6 +47,8 @@ if [ "$1" != "--agents-config-option" ] ; then
 	## Where it has none, the given root is kept: a workspace with no team data of its own refuses team-data writes by its mode, a
 	## supervisor's read of another rig is made under that rig's root, and a check's rig names its store this way. The resolution is two
 	## settings files read, no walk.
+type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
+
 	case "${MDAT_DATA_ROOT:-}" in
 		*/.local/agents/team-data-root)
 			## A root resolved for this workspace -- by this call above, or by its parent and marked so -- is kept on the same compare as
@@ -102,7 +103,7 @@ if [ "$1" != "--agents-config-option" ] ; then
 		unset agentsContextStoreEntry
 	fi
 	if [ ! -e "$MDAT_DATA_ROOT/.git" ] && [ "$1" != "--owner-clear-just-agents" ] && [ -z "$agentsContextStoreHeld" ] ; then
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+		type AgentsToolsTeamDataEnsureClone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 		AgentsToolsTeamDataEnsureClone "${1:-DistroAgentsTools}"
 	fi
 fi

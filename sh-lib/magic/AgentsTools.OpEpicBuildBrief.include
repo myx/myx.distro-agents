@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpEpicBuildBrief.include -- the operation `--epic-build-brief`, sourced by AgentsTools.MagicEpic.include with the operation's arguments.
+		shift
+		local briefFile="${1:-}" briefPath="" briefSpan=""
+		if [ -z "$briefFile" ] || [ "${2:-}" != --feature ] || [ -z "${3:-}" ] || [ $# -ne 3 ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --epic-build-brief: syntax is <epic-file|epic-item> --feature <feature-id>" >&2
+			set +e ; return 1
+		fi
+		AgentsToolsMagicEpicCaller "--epic-build-brief" read || { set +e ; return 1 ; }
+		## The epic is found as --epic-read finds it: a vault item by its name, else a plain file under a todo-sketchpad folder.
+		if briefPath="$( AgentsToolsMagicEpicVaultPath "$briefFile" )" ; then
+			[ -f "$briefPath" ] || { echo "⛔ ERROR: $MDSC_CMD --epic-build-brief: no such vault epic item: $briefFile" >&2 ; set +e ; return 1 ; }
+		else
+			briefPath="$briefFile"
+			AgentsToolsMagicEpicReadPlace "--epic-build-brief" "$briefFile" || { set +e ; return 1 ; }
+			[ -f "$briefPath" ] || { echo "⛔ ERROR: $MDSC_CMD --epic-build-brief: no such epic file: $briefFile" >&2 ; set +e ; return 1 ; }
+		fi
+		briefSpan="$( AgentsToolsMagicEpicPlace "$briefPath" "$3" "--epic-build-brief --feature" )" || { set +e ; return 1 ; }
+		briefSpan="${briefSpan#* }"
+		## THE TEMPLATE'S SKELETON, its fenced block under `# Skeleton`, with its slots filled by a literal replace: the values go in through
+		## ENVIRON, which -v would backslash-decode, and no character of a feature's text is read as a pattern.
+		BRIEF_EPIC="$briefFile" BRIEF_FEATURE="$3" LC_ALL=C awk -v spanFirst="${briefSpan%% *}" -v spanLast="${briefSpan##* }" '
+			function slotFill(lineText, slotName, slotValue,   slotAt, filledText) {
+				filledText = ""
+				while ( ( slotAt = index( lineText, slotName ) ) > 0 ) {
+					filledText = filledText substr( lineText, 1, slotAt - 1 ) slotValue
+					lineText = substr( lineText, slotAt + length( slotName ) )
+				}
+				return filledText lineText
+			}
+			FNR == NR { if ( FNR >= spanFirst && FNR <= spanLast ) featureText = featureText ( featureText == "" ? "" : "\n" ) $0 ; next ; }
+			$0 == "# Skeleton" { inSkeleton = 1 ; next ; }
+			inSkeleton && $0 == "```" { if ( fenced ) { closed = 1 ; exit ; } fenced = 1 ; next ; }
+			fenced {
+				lineText = slotFill( $0, "{{epic-file}}", ENVIRON["BRIEF_EPIC"] )
+				lineText = slotFill( lineText, "{{feature-id}}", ENVIRON["BRIEF_FEATURE"] )
+				print slotFill( lineText, "{{feature-text}}", featureText )
+			}
+			END { if ( ! closed ) { print "⛔ ERROR: the build brief template holds no closed skeleton block" > "/dev/stderr" ; exit 1 ; } }
+		' "$briefPath" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/templates/epic-build-brief.document.format.md" || { set +e ; return 1 ; }

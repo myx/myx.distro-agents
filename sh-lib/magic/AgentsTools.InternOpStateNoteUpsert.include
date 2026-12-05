@@ -50,7 +50,7 @@
 						echo "⛔ ERROR: $MDSC_CMD --intern-op-state-note-upsert: --from-file: file not found: $2" >&2
 						set +e ; return 1
 					fi
-					content="$( cat "$2" )"
+					content="$( < "$2" )"
 					contentFromFile="true"
 					bodyMode="file"
 					bodyModeCount=$(( bodyModeCount + 1 ))
@@ -74,14 +74,14 @@
 		if [ "$bodyMode" = "patch" ] ; then
 			local patchJson existingContent
 			patchJson="$( cat )"
-			if [ -f "$target" ] ; then existingContent="$( cat "$target" )" ; else existingContent="" ; fi
+			if [ -f "$target" ] ; then existingContent="$( < "$target" )" ; else existingContent="" ; fi
 			content="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )" || { set +e ; return 1 ; }
 		else
 			[ "$contentFromFile" = "true" ] || content="$( cat )"
 			## Reported, never refused, and this one is not a tier choice. This
 			## note's own active-project field runs well past the word cap, and it
 			## is rewritten at every state write, so no count of it stays true.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
+			type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
 			printf '%s' "$content" | AgentsToolsOutputStyleRefusal "$callingMember" "" "state note" "" none || :
 		fi
 		## An empty write erases the stored state, directives and all.

@@ -36,7 +36,7 @@ AgentsToolsSuperviseFault(){ ## <run-id> --owner <member> --title <text> [--from
 	case "$faultOwner" in ''|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) echo "$MDSC_CMD: ⛔ ERROR: --supervise-fault: --owner names a member by its name, got: $faultOwner" >&2 ; return 1 ;; esac
 	if [ -n "$faultFrom" ] ; then
 		[ -f "$faultFrom" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-fault: no such file: $faultFrom" >&2 ; return 1 ; }
-		faultBody="$( cat "$faultFrom" )" || faultBody=""
+		faultBody="$( < "$faultFrom" )" || faultBody=""
 	else
 		faultBody="$( cat )" || faultBody=""
 	fi

@@ -71,7 +71,7 @@ AgentsToolsRetestProcess(){ ## pid -- when that process was started, as the syst
 ## cannot signal a group by that number. The group's own id is what the end path signals, with when its leader began.
 AgentsToolsRetestRunRecord(){ ## pid of any member of the run's pipeline -- the two lines the drain's lock keeps for its run
 	local recordGroup=""
-	recordGroup="$( ps -o pgid= -p "$1" 2> /dev/null | LC_ALL=C tr -d ' ' )"
+	recordGroup="$( ps -o pgid= -p "$1" 2> /dev/null )" ; recordGroup="${recordGroup// /}"
 	[ -n "$recordGroup" ] || recordGroup="$1"
 	printf 'pid: %s\nstarted: %s\n' "$recordGroup" "$( AgentsToolsRetestProcess "$recordGroup" )"
 }
@@ -207,17 +207,17 @@ AgentsToolsRetestQueue(){ ## operation, its arguments... -- one request into the
 AgentsToolsRetestFinish(){ ## batch folder, request file, batch id, and the id a wider request yielded its remainder to or nothing -- that request's result into `done`, from what the batch found for its copy; then out of `running`, and its line on stdout
 	local finishWork="$1" finishRequest="$2" finishBatch="$3" finishYield="${4:-}" finishId finishCopy finishTest finishHow finishFile finishAll="" finishLine
 	local finishPassed=0 finishBefore=0 finishFailed="" finishNot="" finishVerdict=PASS
-	finishId="$( LC_ALL=C sed -n "s/^id: //p" "$finishRequest" 2> /dev/null | LC_ALL=C sed -n 1p )"
-	finishCopy="$( LC_ALL=C grep -n -x -F -- "$( LC_ALL=C sed -n "s/^origin: //p" "$finishRequest" 2> /dev/null | LC_ALL=C sed -n 1p )" "$finishWork/copies" | LC_ALL=C sed -n '1s/:.*//p' )"
+	finishId="$( LC_ALL=C sed -n "/^id: /{ s/^id: //p; q; }"$finishRequest" 2> /dev/null " )"
+	finishCopy="$( LC_ALL=C grep -n -x -F -- "$( LC_ALL=C sed -n "/^origin: /{ s/^origin: //p; q; }"$finishRequest" 2> /dev/null " )" "$finishWork/copies" | LC_ALL=C sed -n '1s/:.*//p' )"
 	## what it asked for: its tests by name, which a changed file brings as the tests that name it; a file no test names
 	## is the request's own file, said as that below, and never the copy's whole suite (W2).
 	finishAll="$( LC_ALL=C sed -n "s/^test: //p" "$finishRequest" 2> /dev/null )"
 	{
 		cat "$finishRequest"
-		printf 'batch: %s\nfinished: %s\nrun: %s\n' "$finishBatch" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$( cat "$finishWork/$finishCopy.folder" 2> /dev/null )"
+		printf 'batch: %s\nfinished: %s\nrun: %s\n' "$finishBatch" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$( < "$finishWork/$finishCopy.folder" 2> /dev/null )"
 		while IFS= read -r finishTest ; do
 			[ -n "$finishTest" ] || continue
-			finishHow="$( LC_ALL=C sed -n "s/^$finishTest //p" "$finishWork/$finishCopy.outcome" 2> /dev/null | LC_ALL=C sed -n 1p )"
+			finishHow="$( LC_ALL=C sed -n "/^$finishTest /{ s/^$finishTest //p; q; }"$finishWork/$finishCopy.outcome" 2> /dev/null " )"
 			case "$finishHow" in
 				passed) finishPassed=$(( finishPassed + 1 )) ; printf 'passed: %s\n' "$finishTest" ;;
 				before\ *) finishBefore=$(( finishBefore + 1 )) ; printf 'before: %s %s\n' "$finishTest" "${finishHow#before }" ;;
@@ -237,12 +237,12 @@ AgentsToolsRetestFinish(){ ## batch folder, request file, batch id, and the id a
 		fi
 		[ -z "$finishFailed$finishNot" ] || finishVerdict=FAIL
 		[ -z "$finishYield" ] || finishVerdict=YIELDED
-		finishLine="RETEST $finishId $finishVerdict -- asked by $( LC_ALL=C sed -n "s/^by: //p" "$finishRequest" 2> /dev/null | LC_ALL=C sed -n 1p ) about $( LC_ALL=C sed -n "s/^about: //p" "$finishRequest" 2> /dev/null | LC_ALL=C sed -n 1p ): $finishPassed passed"
+		finishLine="RETEST $finishId $finishVerdict -- asked by $( LC_ALL=C sed -n "/^by: /{ s/^by: //p; q; }"$finishRequest" 2> /dev/null " ) about $( LC_ALL=C sed -n "/^about: /{ s/^about: //p; q; }"$finishRequest" 2> /dev/null " ): $finishPassed passed"
 		[ "$finishBefore" = 0 ] || finishLine="$finishLine, $finishBefore passed on this very state before and not run again"
 		[ -z "$finishFailed" ] || finishLine="$finishLine, FAILED:$finishFailed"
 		[ -z "$finishNot" ] || finishLine="$finishLine, NOT RUN:$finishNot"
 		[ -z "$finishYield" ] || finishLine="$finishLine, its unrun tests returned to $finishYield"
-		printf 'verdict: %s\nline: %s\n' "$finishVerdict" "$finishLine -- $( LC_ALL=C sed -n "s/^why: //p" "$finishRequest" 2> /dev/null | LC_ALL=C sed -n 1p )"
+		printf 'verdict: %s\nline: %s\n' "$finishVerdict" "$finishLine -- $( LC_ALL=C sed -n "/^why: /{ s/^why: //p; q; }"$finishRequest" 2> /dev/null " )"
 		[ -z "$finishYield" ] || printf 'yielded-to: %s\n' "$finishYield"
 	} > "$retestStore/done/.$finishId.result" 2> /dev/null && mv -f "$retestStore/done/.$finishId.result" "$retestStore/done/$finishId.result" 2> /dev/null || {
 		rm -f "$retestStore/done/.$finishId.result" 2> /dev/null
@@ -282,7 +282,7 @@ AgentsToolsRetestRunTests(){ ## batch folder, number of the copy, its source roo
 	if [ "$runCount" = "$runEvery" ] ; then
 		AgentsToolsRetestRunner "$runRoot" 2>&1 | tee -a "$runWork/$runNo.out" >&2 &
 	else
-		AgentsToolsRetestRunner "$runRoot" $( cat "$runFile" ) 2>&1 | tee -a "$runWork/$runNo.out" >&2 &
+		AgentsToolsRetestRunner "$runRoot" $( < "$runFile" ) 2>&1 | tee -a "$runWork/$runNo.out" >&2 &
 	fi
 	runGroup=$!
 	set +m
@@ -299,7 +299,7 @@ AgentsToolsRetestRunTests(){ ## batch folder, number of the copy, its source roo
 	[ -z "$runStopped" ] || echo "# retest: about $( AgentsToolsRetestCopyName "$runRoot" ): the runner stopped at a check boundary, for a narrower request that waits, and what it did not reach goes back to the queue" >&2
 	while IFS= read -r runTest ; do
 		[ -n "$runTest" ] || continue
-		runRc="$( LC_ALL=C sed -n 's/^rc=//p' "$runFolder/$runTest.receipt" 2> /dev/null | LC_ALL=C sed -n 1p )"
+		runRc="$( LC_ALL=C sed -n '/^rc=/{ s/^rc=//p; q; }"$runFolder/$runTest.receipt" 2> /dev/null ' )"
 		## A test with no receipt after a stop was never handed out: it goes back to the queue, not to a failure.
 		if [ -n "$runStopped" ] && [ -z "$runRc" ] ; then printf '%s\n' "$runTest" >> "$runWork/$runNo.stopped" ; continue ; fi
 		case "${runFolder:+$runRc}" in
@@ -345,8 +345,8 @@ AgentsToolsRetestCopy(){ ## batch folder, number of the copy, its source root, 1
 AgentsToolsRetestDrainEnd(){ ## -- the runner tree this lock's drain started, ended; the record and the lock given back
 	local endRunPid="" endRunThen=""
 	if [ -f "$retestStore/drain.lock/run" ] ; then
-		endRunPid="$( LC_ALL=C sed -n "s/^pid: //p" "$retestStore/drain.lock/run" 2> /dev/null | LC_ALL=C sed -n 1p )"
-		endRunThen="$( LC_ALL=C sed -n "s/^started: //p" "$retestStore/drain.lock/run" 2> /dev/null | LC_ALL=C sed -n 1p )"
+		endRunPid="$( LC_ALL=C sed -n "/^pid: /{ s/^pid: //p; q; }"$retestStore/drain.lock/run" 2> /dev/null " )"
+		endRunThen="$( LC_ALL=C sed -n "/^started: /{ s/^started: //p; q; }"$retestStore/drain.lock/run" 2> /dev/null " )"
 	fi
 	if [ -n "$endRunPid" ] && [ "$( AgentsToolsRetestProcess "$endRunPid" )" = "$endRunThen" ] ; then
 		kill -TERM -- "-$endRunPid" 2> /dev/null || kill -TERM "$endRunPid" 2> /dev/null || :
@@ -380,12 +380,12 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 	## One drain at a time on the machine. The lock is this very process, by its pid and when it was started: one left by a drain that no longer exists is taken over.
 	drainPid="$( exec sh -c 'echo "$PPID"' )"
 	while ! mkdir "$drainLock" 2> /dev/null ; do
-		drainHolder="$( LC_ALL=C sed -n "s/^pid: //p" "$drainLock/holder" 2> /dev/null | LC_ALL=C sed -n 1p )"
-		drainHolderThen="$( LC_ALL=C sed -n "s/^started: //p" "$drainLock/holder" 2> /dev/null | LC_ALL=C sed -n 1p )"
+		drainHolder="$( LC_ALL=C sed -n "/^pid: /{ s/^pid: //p; q; }"$drainLock/holder" 2> /dev/null " )"
+		drainHolderThen="$( LC_ALL=C sed -n "/^started: /{ s/^started: //p; q; }"$drainLock/holder" 2> /dev/null " )"
 		drainHolderNow="$( [ -z "$drainHolder" ] || AgentsToolsRetestProcess "$drainHolder" )"
 		## held: its process is there, and is the one that took it (a holder that has not yet written when it started is taking it this very moment)
 		if [ -n "$drainHolderNow" ] && { [ -z "$drainHolderThen" ] || [ "$drainHolderThen" = "$drainHolderNow" ] ; } ; then
-			echo "⛔ ERROR: $MDSC_CMD $drainOp: a batch is being run already, by pid $drainHolder since $( LC_ALL=C sed -n "s/^since: //p" "$drainLock/holder" 2> /dev/null | LC_ALL=C sed -n 1p ) -- nothing was taken: what waits now is in the next batch, so drain again once that one has ended" >&2 ; return 1
+			echo "⛔ ERROR: $MDSC_CMD $drainOp: a batch is being run already, by pid $drainHolder since $( LC_ALL=C sed -n "/^since: /{ s/^since: //p; q; }"$drainLock/holder" 2> /dev/null " ) -- nothing was taken: what waits now is in the next batch, so drain again once that one has ended" >&2 ; return 1
 		fi
 		## a holder not written yet is a drain that is taking the lock this very moment
 		drainTries=$(( drainTries + 1 ))
@@ -411,17 +411,17 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 	local drainPriority=""
 	for drainRequest in "$retestStore/waiting"/*.request ; do
 		[ -f "$drainRequest" ] || continue
-		[ "$( LC_ALL=C sed -n "s/^priority: //p" "$drainRequest" 2> /dev/null | LC_ALL=C sed -n 1p )" != wait ] || { drainPriority=wait ; break ; }
+		[ "$( LC_ALL=C sed -n "/^priority: /{ s/^priority: //p; q; }"$drainRequest" 2> /dev/null " )" != wait ] || { drainPriority=wait ; break ; }
 	done
 	for drainRequest in "$retestStore/waiting"/*.request ; do
 		[ -f "$drainRequest" ] || continue
-		[ -z "$drainPriority" ] || [ "$( LC_ALL=C sed -n "s/^priority: //p" "$drainRequest" 2> /dev/null | LC_ALL=C sed -n 1p )" = wait ] || continue
+		[ -z "$drainPriority" ] || [ "$( LC_ALL=C sed -n "/^priority: /{ s/^priority: //p; q; }"$drainRequest" 2> /dev/null " )" = wait ] || continue
 		mv -f "$drainRequest" "$retestStore/running/" 2> /dev/null
 	done
 	for drainRequest in "$retestStore/running"/*.request ; do
 		[ -f "$drainRequest" ] || continue
 		drainCount=$(( drainCount + 1 ))
-		drainRoot="$( LC_ALL=C sed -n "s/^origin: //p" "$drainRequest" 2> /dev/null | LC_ALL=C sed -n 1p )"
+		drainRoot="$( LC_ALL=C sed -n "/^origin: /{ s/^origin: //p; q; }"$drainRequest" 2> /dev/null " )"
 		LC_ALL=C grep -q -x -F -- "$drainRoot" "$drainWork/copies" || printf '%s\n' "$drainRoot" >> "$drainWork/copies"
 	done
 	if [ "$drainCount" = 0 ] ; then
@@ -440,7 +440,7 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 			## THE SHORTEST REQUEST FIRST, so a gate proof never waits on a long request beside it; one that names no test is the widest, and last
 			for drainRequest in "$retestStore/running"/*.request ; do
 				[ -f "$drainRequest" ] || continue
-				[ "$( LC_ALL=C sed -n "s/^origin: //p" "$drainRequest" 2> /dev/null | LC_ALL=C sed -n 1p )" = "$drainRoot" ] || continue
+				[ "$( LC_ALL=C sed -n "/^origin: /{ s/^origin: //p; q; }"$drainRequest" 2> /dev/null " )" = "$drainRoot" ] || continue
 				drainAsks="$( LC_ALL=C sed -n "s/^test: //p" "$drainRequest" 2> /dev/null | LC_ALL=C grep -c . )"
 				[ -n "$( LC_ALL=C sed -n "s/^test: //p" "$drainRequest" 2> /dev/null )" ] || [ -z "$( LC_ALL=C sed -n "s/^file: //p" "$drainRequest" 2> /dev/null )" ] || drainAsks=999999
 				printf '%s %s\n' "$drainAsks" "${drainRequest##*/}" >> "$drainWork/$drainNo.order"
@@ -497,8 +497,8 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 				if [ "$drainRound" -lt 10 ] ; then
 					for drainWait in "$retestStore/waiting"/*.request ; do
 						[ -f "$drainWait" ] || continue
-						[ -z "$( LC_ALL=C sed -n 's/^returned-from: //p' "$drainWait" 2> /dev/null | LC_ALL=C sed -n 1p )" ] || continue
-						[ "$( LC_ALL=C sed -n 's/^origin: //p' "$drainWait" 2> /dev/null | LC_ALL=C sed -n 1p )" = "$drainRoot" ] || continue
+						[ -z "$( LC_ALL=C sed -n '/^returned-from: /{ s/^returned-from: //p; q; }"$drainWait" 2> /dev/null ' )" ] || continue
+						[ "$( LC_ALL=C sed -n '/^origin: /{ s/^origin: //p; q; }"$drainWait" 2> /dev/null ' )" = "$drainRoot" ] || continue
 						mv -f "$drainWait" "$retestStore/running/" 2> /dev/null || :
 						drainStopped=1
 					done
@@ -561,11 +561,11 @@ AgentsToolsRetestResult(){ ## operation, request id... -- where each request sta
 			LC_ALL=C sed -n -e 's/^\(passed\): /  \1 /p' -e 's/^\(failed\): /  \1 /p' -e 's/^\(not-run\): /  \1 /p' -e 's/^before: \([^ ]*\) \(.*\)$/  passed-before \1 at \2/p' -e 's/^\(file\): /  \1 /p' -e 's/^run: \(..*\)$/  run-folder \1/p' -e 's/^\(finished\): /  \1 /p' "$resultFile"
 		elif [ -f "$retestStore/running/$resultId.request" ] ; then
 			resultFile="$retestStore/running/$resultId.request"
-			printf 'RETEST %s RUNNING -- asked by %s about %s: it is in the batch being run -- %s\n' "$resultId" "$( LC_ALL=C sed -n "s/^by: //p" "$resultFile" 2> /dev/null | LC_ALL=C sed -n 1p )" "$( LC_ALL=C sed -n "s/^about: //p" "$resultFile" 2> /dev/null | LC_ALL=C sed -n 1p )" "$( LC_ALL=C sed -n "s/^why: //p" "$resultFile" 2> /dev/null | LC_ALL=C sed -n 1p )"
+			printf 'RETEST %s RUNNING -- asked by %s about %s: it is in the batch being run -- %s\n' "$resultId" "$( LC_ALL=C sed -n "/^by: /{ s/^by: //p; q; }"$resultFile" 2> /dev/null " )" "$( LC_ALL=C sed -n "/^about: /{ s/^about: //p; q; }"$resultFile" 2> /dev/null " )" "$( LC_ALL=C sed -n "/^why: /{ s/^why: //p; q; }"$resultFile" 2> /dev/null " )"
 		elif [ -f "$retestStore/waiting/$resultId.request" ] ; then
 			resultFile="$retestStore/waiting/$resultId.request"
 			resultAhead="$( ls "$retestStore/waiting" 2> /dev/null | LC_ALL=C grep '\.request$' | LC_ALL=C awk -v own="$resultId.request" '$0 < own { n++ ; } END { print n + 0 ; }' )"
-			printf 'RETEST %s WAITING -- asked by %s about %s: the next batch takes it, with %s request(s) that came before it -- %s\n' "$resultId" "$( LC_ALL=C sed -n "s/^by: //p" "$resultFile" 2> /dev/null | LC_ALL=C sed -n 1p )" "$( LC_ALL=C sed -n "s/^about: //p" "$resultFile" 2> /dev/null | LC_ALL=C sed -n 1p )" "$resultAhead" "$( LC_ALL=C sed -n "s/^why: //p" "$resultFile" 2> /dev/null | LC_ALL=C sed -n 1p )"
+			printf 'RETEST %s WAITING -- asked by %s about %s: the next batch takes it, with %s request(s) that came before it -- %s\n' "$resultId" "$( LC_ALL=C sed -n "/^by: /{ s/^by: //p; q; }"$resultFile" 2> /dev/null " )" "$( LC_ALL=C sed -n "/^about: /{ s/^about: //p; q; }"$resultFile" 2> /dev/null " )" "$resultAhead" "$( LC_ALL=C sed -n "/^why: /{ s/^why: //p; q; }"$resultFile" 2> /dev/null " )"
 		else
 			printf 'RETEST %s UNKNOWN -- no request of that id is in the queue of this machine (%s); a finished one is kept seven days\n' "$resultId" "$retestStore"
 			resultRc=1
@@ -584,7 +584,7 @@ AgentsToolsRetestQueueState(){
 	for stateFile in "$retestStore"/waiting/*.request ; do
 		[ -f "$stateFile" ] || continue
 		stateCount=$(( stateCount + 1 ))
-		[ -n "$stateAsked" ] || stateAsked="$( LC_ALL=C sed -n 's/^asked: //p' "$stateFile" 2> /dev/null | LC_ALL=C sed -n 1p )"
+		[ -n "$stateAsked" ] || stateAsked="$( LC_ALL=C sed -n '/^asked: /{ s/^asked: //p; q; }"$stateFile" 2> /dev/null ' )"
 	done
 	if [ -n "$stateAsked" ] ; then
 		stateNow="$( date +%s )"
@@ -593,7 +593,7 @@ AgentsToolsRetestQueueState(){
 	fi
 	if [ -d "$retestStore/drain.lock" ] ; then
 		stateHolder=stale
-		statePid="$( LC_ALL=C sed -n 's/^pid: //p' "$retestStore/drain.lock/holder" 2> /dev/null | LC_ALL=C sed -n 1p )"
+		statePid="$( LC_ALL=C sed -n '/^pid: /{ s/^pid: //p; q; }"$retestStore/drain.lock/holder" 2> /dev/null ' )"
 		if [ -n "$statePid" ] ; then
 			## ps answers 1 for a pid that is not there, and above 1 where it could not look: a probe that never looked is no proof the drain ended.
 			stateProbe="$( LC_ALL=C ps -o lstart= -p "$statePid" 2> /dev/null )" ; stateProbeRc=$?
@@ -611,7 +611,7 @@ AgentsToolsRetestQueueState(){
 	## plainly that no batch is in flight.
 	stateDone=" done=none" stateFolder=""
 	if [ "$stateHolder" = alive ] && [ -f "$retestStore/drain.lock/run" ] ; then
-		stateFolder="$( LC_ALL=C sed -n 1p "$retestStore/drain.lock/folder" 2> /dev/null )"
+		{ IFS= read -r stateFolder < "$retestStore/drain.lock/folder" ; } 2> /dev/null
 	fi
 	if [ -n "$stateFolder" ] && [ -f "$stateFolder/tests.list" ] ; then
 		stateTotal="$( LC_ALL=C grep -c . "$stateFolder/tests.list" 2> /dev/null )" ; stateTotal="${stateTotal:-0}"

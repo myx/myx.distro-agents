@@ -93,7 +93,7 @@
 				failed=1
 			fi
 
-			mkdir -p "$workspace/.local/agents" 2>/dev/null || true
+			mkdir -p "$workspace/.local/agents" 2>/dev/null || :
 			## PRIMARY -> INDEX -> OUTPUTS. Our own harness's index of the servers this
 			## workspace registers is written FIRST, from the one composition of them
 			## (AgentsHarnessMcpServersPrimary), and every JSON below is generated from

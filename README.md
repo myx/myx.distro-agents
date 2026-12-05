@@ -45,6 +45,9 @@ extra step. See [Installation](docs/installation.md#getting-started).
 - [Troubleshooting](docs/troubleshooting.md) — symptoms, causes and actions.
 - [Skillset text](docs/skillset-text.md) — what the team's standing text must achieve, and what a change of it must show.
 - [Skillset quality](docs/skillset-quality.md) — how the skillset is tested and scored, comparably across models and versions of the text.
+- [Skillset quality situations](docs/skillset-quality-situations.md) — the situations a change of the team's standing text is tested against.
+- [Session delivery](docs/session-delivery.md) — how a message, a wake and a tool call reach a session, and where each is recorded.
+- [Session delivery vocabulary](docs/session-delivery-vocabulary.md) — the words this tooling uses about sessions, runs and delivery, one sentence each.
 - [Duty cycle](docs/duty-cycle.md) — what one cycle of a work duty is, how a whole cycle is checked on a real model, and what the checks found.
 
 Maintainers: see [MAGIC.md](MAGIC.md) for the decisions, conventions and gotchas behind the code.

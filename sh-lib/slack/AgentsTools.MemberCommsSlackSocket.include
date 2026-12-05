@@ -22,7 +22,7 @@ case "$1" in
 		fi
 
 		local memberName="$1"
-		shift || true
+		shift || :
 		if [ -z "$memberName" ] ; then
 			echo "$MDSC_CMD: socket-$socketOp: ⛔ ERROR: syntax is <team-member>" >&2
 			set +e ; return 1
@@ -88,7 +88,7 @@ case "$1" in
 					echo "socket[$memberName] app=$socketScope receiver=none, nothing to stop"
 					return 0
 				fi
-				pkill -TERM -f "$socketMatch" 2>/dev/null || true
+				pkill -TERM -f "$socketMatch" 2>/dev/null || :
 				echo "socket[$memberName] app=$socketScope stopped pids=${socketPids% }"
 				return 0
 			;;
@@ -107,21 +107,21 @@ case "$1" in
 		## names any local user knows, so a pre-planted lock there would hold this
 		## guard shut for ever while reporting it as held elsewhere.
 		local socketLockDir="$MMDAPP/.local/temp/myx-slack-socket.$socketScope.lock"
-		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || true
+		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || :
 		if ! mkdir "$socketLockDir" 2>/dev/null ; then
 			echo "socket[$memberName] app=$socketScope start already in progress elsewhere"
 			return 0
 		fi
 
-		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || true
+		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || :
 		SOCKET_MODE_APP_TOKEN="$socketToken" \
 			SOCKET_MODE_TOOL_PATH="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" \
 			SOCKET_MODE_LOG_DIR="$MMDAPP/.local/agents" \
 			nohup python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackSocketMode.py" "$socketScope" \
 			> /dev/null 2>&1 &
-		disown 2>/dev/null || true
+		disown 2>/dev/null || :
 		sleep 2
-		rmdir "$socketLockDir" 2>/dev/null || true
+		rmdir "$socketLockDir" 2>/dev/null || :
 
 		socketPids="$( pgrep -f "$socketMatch" 2>/dev/null | tr '\n' ' ' )"
 		if [ -z "$socketPids" ] ; then

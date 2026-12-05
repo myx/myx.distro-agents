@@ -6,9 +6,9 @@
 ## --intern-op-audit-item-read resolves and reads (AgentsTools.InternOpVaultAudit.include).
 		shift
 		local memberName="${1:-}"
-		shift || true
+		shift || :
 		local documentName="${1:-}"
-		shift || true
+		shift || :
 		if [ -z "$memberName" ] || [ -z "$documentName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --get-audit-item: syntax is <team-member> <document-name> [--start-line <N> --end-line <N>]" >&2
 			set +e ; return 1
@@ -16,5 +16,5 @@
 		AgentsToolsAssertBareName "$memberName" "<team-member>" get-audit-item || { set +e ; return 1 ; }
 		type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 		AgentsToolsSlackMemberPresent "$memberName" --get-audit-item || { set +e ; return 1 ; }
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-audit-item-read "$documentName" "$@"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-audit-item-read "$documentName" "$@"
 		return $?

@@ -9,7 +9,7 @@ case "$1" in
 	--make-agents-indices|--make-harness-indices)
 		local makeOp="$1"
 		shift
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
+		type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 		## What it builds, by name, in the order it is built: the registries by their own one
 		## list (AgentsToolsRegistryList), then the rest, each name the stem of the file it
 		## writes. With no name everything; with names only those, in this order whatever the
@@ -41,7 +41,7 @@ case "$1" in
 		## The member index, from this workspace's own member registry: its own members
 		## only (AgentsTools.TeamRegistry.include).
 		case "$makeWanted" in *" members "*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+			type AgentsToolsTeamMemberIndexWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 			AgentsToolsTeamMemberIndexWrite "$MMDAPP" || {
 				echo "$MDSC_CMD: ⛔ ERROR: $makeOp: could not write the member index in $MMDAPP/.local/agents" >&2
 				set +e ; return 1
@@ -52,7 +52,7 @@ case "$1" in
 		## projects declare, then the grants index unrolled from every workspace's registry.
 		## In a subshell, so the source input spec the declares are read under stays there.
 		case "$makeWanted" in *" permissions "*|*" grants "*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
+			type AgentsToolsGrantsIndexWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 		;; esac
 		case "$makeWanted" in *" permissions "*)
 			type AgentsToolsGrantsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
@@ -69,7 +69,7 @@ case "$1" in
 		## The tool index, after the grants it reads who holds a tool from
 		## (AgentsTools.InternOpToolIndex.include, the same writer --intern-op-tool-index runs).
 		case "$makeWanted" in *" tool-index "*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpToolIndex.include"
+			type AgentsToolsToolIndexWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpToolIndex.include"
 			AgentsToolsToolIndexWrite "$MMDAPP" || { set +e ; return 1 ; }
 			echo "# $MDSC_CMD $makeOp: wrote $MMDAPP/.local/agents/tool-index.md" >&2
 		;; esac

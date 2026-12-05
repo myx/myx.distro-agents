@@ -144,7 +144,7 @@ AgentsToolsItemUnlockKeep(){ ## restore|as-is, what failed
 AgentsToolsItemRead(){ ## <team-member> [<selector>|<item-filename>] [--acquire-lock <owner-label> [--commit-message <text>] [--header:...]...] --context <caller-op>
 	local MDSC_CMD='DistroAgentsTools'
 	local opContext ; AgentsToolsItemContextScan "$@"
-	local callingMember="$1" ; shift || true
+	local callingMember="$1" ; shift || :
 	if [ -z "$callingMember" ] ; then
 		echo "$MDSC_CMD: item-read: ⛔ ERROR: syntax is <team-member> [--from-board <state> <item-filename>|--from-vault <item-filename>|--from-audit <item-filename>|--from-inbox <team-member> <item-filename>|<item-filename>] [--acquire-lock <owner-label> [--commit-message <text>] [--header:...]...] --context <caller-op>" >&2
 		set +e ; return 1
@@ -315,7 +315,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	local MDSC_CMD='DistroAgentsTools'
 	local opContext ; AgentsToolsItemContextScan "$@"
 	local callingMember="$1"
-	shift || true
+	shift || :
 	if [ -z "$callingMember" ] ; then
 		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: syntax is <team-member> [--from-board <state> <item-filename>|--from-vault <item-filename>|--from-audit <item-filename>|--from-inbox <team-member> <item-filename>|<item-filename>] [--header:<upsert|append|remove>:name[:value]]... [--from-file <path>|--upsert-from-stdin|--edit-patch-from-stdin] [--update-lock|--unlock-lock] [--commit-message <text>] [--no-push]" >&2
 		set +e ; return 1
@@ -422,7 +422,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 					echo "$MDSC_CMD: item-upsert: ⛔ ERROR: --from-file: file not found: ${2:-}" >&2
 					set +e ; return 1
 				fi
-				content="$( cat "$2" )"
+				content="$( < "$2" )"
 				contentFromFile="true"
 				bodyMode="file"
 				bodyModeCount=$(( bodyModeCount + 1 ))
@@ -504,7 +504,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	if [ "$bodyMode" = "patch" ] ; then
 		local patchJson existingContent
 		patchJson="$( cat )"
-		if [ -f "$target" ] ; then existingContent="$( cat "$target" )" ; else existingContent="" ; fi
+		if [ -f "$target" ] ; then existingContent="$( < "$target" )" ; else existingContent="" ; fi
 		content="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )" || { set +e ; return 1 ; }
 	elif [ "$bodyMode" = "stdin" ] ; then
 		content="$( cat )"
@@ -515,7 +515,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	elif [ "$contentFromFile" = "true" ] ; then
 		:
 	elif [ -f "$target" ] ; then
-		content="$( cat "$target" )"
+		content="$( < "$target" )"
 	else
 		content="$( printf '%s\n' \
 			'---' \
@@ -583,7 +583,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	local priorExisted="false" priorContent="" unlockCommitted="false"
 	if [ "$unlockLock" = "true" ] && [ -f "$target" ] ; then
 		priorExisted="true"
-		priorContent="$( cat "$target" ; printf x )" ; priorContent="${priorContent%x}"
+		priorContent="$( < "$target" ; printf x )" ; priorContent="${priorContent%x}"
 	fi
 
 	## THE WRITE GATE OF AN INBOX ITEM (AgentsToolsDocValidateGate): a refusing fault this write introduces refuses it, such as a block

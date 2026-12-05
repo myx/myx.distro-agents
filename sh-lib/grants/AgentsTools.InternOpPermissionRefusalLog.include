@@ -8,9 +8,9 @@ type AgentsToolsPermissionGranteeAssert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 		shift
 		MDSC_CMD="$MDSC_CMD --intern-op-permission-refusal-log"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+		type AgentsToolsSlackReadPagedConversation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 		local refusalOwner="$1"
-		shift || true
+		shift || :
 		local refusalSession="" refusalTool="" refusalTarget="" refusalReason="" refusalLimitOwner=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in

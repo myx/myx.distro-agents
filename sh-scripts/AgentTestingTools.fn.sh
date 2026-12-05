@@ -101,7 +101,7 @@ AgentTestingTools(){
 			requestPid=$!
 			requestLeft=300
 			while [ "$requestLeft" -gt 0 ] ; do
-				requestId="$( LC_ALL=C sed -n 's/^\(retest-[0-9A-Za-z-]*\)$/\1/p' "$requestOut" | LC_ALL=C sed -n 1p )"
+				requestId="$( LC_ALL=C sed -n '/^\(retest-[0-9A-Za-z-]*\)$/{ s/^\(retest-[0-9A-Za-z-]*\)$/\1/p; q; }"$requestOut" ' )"
 				[ -z "$requestId" ] || break
 				kill -0 "$requestPid" 2> /dev/null || break
 				sleep 0.2 ; requestLeft=$(( requestLeft - 1 ))

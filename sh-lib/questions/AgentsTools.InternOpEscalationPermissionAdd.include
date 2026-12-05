@@ -31,7 +31,7 @@
 		MDSC_CMD="$MDSC_CMD --intern-op-escalation-permission-add"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 		local addMember="${1:-}" addSession="" addRefusal="" addReason=""
-		shift || true
+		shift || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--session-id) addSession="${2:-}" ; shift 2 ;;
@@ -151,7 +151,7 @@
 				esac
 			done < "${addOpen%.md}.set"
 		fi
-		if printf '%s' "$addHave" | LC_ALL=C grep -q -x -F -- "$addEntry" ; then
+		if [[ "$addHave" == "$addEntry" ]] ; then
 			AgentsToolsLocalLockGive "$addGate"
 			printf 'THERE: %s\n' "$addId"
 			return 0
@@ -279,6 +279,6 @@
 		fi
 		AgentsToolsLocalLockGive "$addGate"
 		printf 'ADDED: %s\n' "$addId"
-		printf 'ENTRIES: %s\n' "$( printf '%s' "$addNewHave" | LC_ALL=C grep -c . )"
+		printf 'ENTRIES: %s\n' "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$addNewHave" )"
 		printf 'SENT_MESSAGE_CHANNEL=%s\nSENT_MESSAGE_TS=%s\nSENT_MESSAGE_THREAD_TS=%s\nSENT_MESSAGE_ADDRESSEES=%s\n' "$addChannel" "$addOpenTs" "${addOpenThread:-$addOpenTs}" "$addAddressees"
 		return 0

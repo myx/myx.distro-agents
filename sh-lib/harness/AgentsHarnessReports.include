@@ -46,13 +46,13 @@ AgentsHarnessReportTask(){ ## the task as the call gave it (may be empty)
 	if [ -n "$reportSession" ] && [ -n "${MDAT_DATA_ROOT:-}" ] ; then
 		type AgentsToolsDecisionsItemFromRef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 		type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
-			reportItem="$( AgentsToolsDecisionsItemFromRef "" "$reportSession" 2> /dev/null )" || reportItem=""
-			[ -z "$reportItem" ] || reportPath="$( AgentsToolsDecisionsItemPath "$reportItem" 2> /dev/null )" || reportPath=""
-			[ -z "$reportPath" ] || reportTask="$( AgentsToolsTaskText "$reportPath" )"
-			reportTitle="$( AgentsToolsTaskTextValue "$reportTask" title )"
-			for reportName in "$( AgentsToolsTaskTextValue "$reportTask" item )" "$( AgentsToolsTaskTextValue "$reportTask" dispatch )" ; do
-				[ -z "$reportName" ] || reportNames="$reportNames${reportNames:+ · }\`$reportName\`"
-			done
+		reportItem="$( AgentsToolsDecisionsItemFromRef "" "$reportSession" 2> /dev/null )" || reportItem=""
+		[ -z "$reportItem" ] || reportPath="$( AgentsToolsDecisionsItemPath "$reportItem" 2> /dev/null )" || reportPath=""
+		[ -z "$reportPath" ] || reportTask="$( AgentsToolsTaskText "$reportPath" )"
+		reportTitle="$( AgentsToolsTaskTextValue "$reportTask" title )"
+		for reportName in "$( AgentsToolsTaskTextValue "$reportTask" item )" "$( AgentsToolsTaskTextValue "$reportTask" dispatch )" ; do
+			[ -z "$reportName" ] || reportNames="$reportNames${reportNames:+ · }\`$reportName\`"
+		done
 	fi
 	if [ -n "$reportTitle" ] ; then
 		ASKP_F_task_title="$reportTitle" ASKP_F_task_names="$reportNames" ASKP_F_task_given="${1:-}" AgentsHarnessFormalBody "Lines/task" && return 0
@@ -391,7 +391,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	fi
 	toolDeliverables="$( AgentsHarnessReportDeliverables )"
 	toolBody="$( ASKP_F_task="$( AgentsHarnessReportTask "$toolTask" )" ASKP_F_outcome="$toolOutcome" ASKP_F_deliverables="$toolDeliverables" ASKP_F_findings="$toolFindings" ASKP_F_unfinished="$toolUnfinished" ASKP_F_collected="$toolCollected" ASKP_F_address_to="$toolAddressTo" \
-		AgentsHarnessFormalBody "Skeleton/SubagentHandback" )" || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' SubagentHandback "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
+		AgentsHarnessFormalBody "Skeleton/SubagentHandback" )" || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' SubagentHandback "$( < "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
 	rm -f "$harnessScratch/send.out" "$harnessScratch/send.delivered"
 	## Its own words are the outcome, the findings and what is unfinished: the task as given is
 	## carried, and the answers collected are the tooling's.
@@ -433,8 +433,9 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	## (AgentsTools.ReviewFlow.include). A failed one moves nothing. Silent, and never fails the call.
 	[ -n "$toolCollectSession" ] && [ -f "$harnessScratch/send.delivered" ] || return 0
 	rm -f "$harnessScratch/send.delivered"
+	local handbackMsg="${toolOutcome//$'\n'/ }" ; handbackMsg="${handbackMsg:0:200}"
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include" --intern-op-review-handback "$harnessAgent" --session-id "$toolCollectSession" \
-		--message "$( printf '%s' "$toolOutcome" | LC_ALL=C tr '\n' ' ' | cut -c1-200 )" > /dev/null 
+		--message "$handbackMsg" > /dev/null
 	## After the review: where the routine of this run hands over, the next one starts (AgentsHarnessHandbackNext). It never changes the handback.
 	AgentsHarnessHandbackNext "$toolOutcome"
 }
@@ -479,7 +480,7 @@ AgentsHarnessParkItemOfRun(){
 	parkRun="${MDAT_SPAWN_SESSION_ID:-}"
 	case "$parkRun" in ''|-|.|..|*/*) return 1 ;; esac
 	type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.include" || return 1
-	type AgentsReviewItemOfSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"|| return 1
+	type AgentsReviewItemOfSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include" || return 1
 	parkLink="$( AgentsReviewItemOfSession "$parkRun" 2> /dev/null )" || return 1
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	AgentsToolsDecisionsItemPath "${parkLink%.md}" 2> /dev/null
@@ -519,7 +520,7 @@ AgentsHarnessToolReportFindings(){
 		case "$toolTo" in "$harnessParentName"|"$harnessCurrentName") toolAddressTo="$( AgentsHarnessCallerMember )" ;; esac
 	fi
 	toolBody="$( ASKP_F_task="$( AgentsHarnessReportTask )" ASKP_F_subject="$toolSubject" ASKP_F_findings="$toolFindings" ASKP_F_evidence="$toolEvidence" ASKP_F_confidence="$toolConfidence" ASKP_F_address_to="$toolAddressTo" \
-		AgentsHarnessFormalBody "Skeleton/ReportFindings" )" || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' ReportFindings "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
+		AgentsHarnessFormalBody "Skeleton/ReportFindings" )" || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' ReportFindings "$( < "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
 	harnessSendProse="$( AgentsHarnessSendProse "$toolSubject" "$toolFindings" "$toolEvidence" "$toolConfidence" )" \
 	AgentsHarnessFormalSend ReportFindings "$toolTo" "$toolAsBot" "$toolBody" "" "$toolAddressTo"
 }
@@ -542,7 +543,7 @@ AgentsHarnessToolPushNotification(){
 	toolMark="$( AgentsHarnessFormalBody "Severity/$toolSeverity" )" || toolMark=""
 	toolBody="$( ASKP_F_task="$( AgentsHarnessReportTask )" ASKP_F_severity="$toolMark" ASKP_F_headline="$toolHeadline" ASKP_F_detail="$toolDetail" ASKP_F_action_required="$toolAction" ASKP_F_address_to="$toolAddressTo" \
 		AgentsHarnessFormalBody "Skeleton/PushNotification" )" || toolBody=""
-	[ -n "$toolMark" ] && [ -n "$toolBody" ] || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' PushNotification "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
+	[ -n "$toolMark" ] && [ -n "$toolBody" ] || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' PushNotification "$( < "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
 	harnessSendProse="$( AgentsHarnessSendProse "$toolHeadline" "$toolDetail" "$toolAction" )" \
 	AgentsHarnessFormalSend PushNotification "$toolTo" "$toolAsBot" "$toolBody" "" "$toolAddressTo"
 }
@@ -565,7 +566,7 @@ AgentsHarnessToolArtifact(){
 	[ -n "$toolTitle" ] || toolTitle="$( AgentsHarnessFormalBody "Words/untitled" )" || toolTitle=""
 	toolBody="$( ASKP_F_task="$( AgentsHarnessReportTask )" ASKP_F_title="$toolTitle" ASKP_F_kind="$toolKind" ASKP_F_url="$toolUrl" ASKP_F_summary="$toolSummary" ASKP_F_address_to="$toolAddressTo" \
 		AgentsHarnessFormalBody "Skeleton/Artifact" )" || toolBody=""
-	[ -n "$toolTitle" ] && [ -n "$toolBody" ] || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' Artifact "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
+	[ -n "$toolTitle" ] && [ -n "$toolBody" ] || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' Artifact "$( < "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
 	AgentsHarnessFormalSend Artifact "$toolTo" "$toolAsBot" "$toolBody" "" "$toolAddressTo"
 }
 
@@ -610,14 +611,14 @@ AgentsHarnessArtifactPublish(){
 	[ -z "$pubSession" ] || pubArgs+=( --session-id "$pubSession" )
 	"$BASH" "$pubTools" --intern-artifact-publish "$harnessAgent" --title "$toolTitle" ${pubArgs[@]+"${pubArgs[@]}"} \
 		> "$harnessScratch/artifact.out" 2> "$harnessScratch/artifact.err" < /dev/null || pubRc=$?
-	toolUrl="$( LC_ALL=C sed -n '/^ARTIFACT_URL=/{ s/^ARTIFACT_URL=//p; q; }' "$harnessScratch/artifact.out"  )"
+	toolUrl="$( LC_ALL=C sed -n '/^ARTIFACT_URL=/{ s/^ARTIFACT_URL=//p; q; }' "$harnessScratch/artifact.out" )"
 	if [ "$pubRc" != 0 ] ; then
 		printf 'ERROR: Artifact: the publish did not complete (rc=%s), so nothing was posted.%s What the tooling said:\n' "$pubRc" "${toolUrl:+ The document exists at $toolUrl: once it is complete, announce it with url, never publish it again.}"
 		LC_ALL=C grep -v '^# ' "$harnessScratch/artifact.err" 2>/dev/null | head -20
 		return 1
 	fi
-	toolTitle="$( LC_ALL=C sed -n '/^ARTIFACT_TITLE=/{ s/^ARTIFACT_TITLE=//p; q; }' "$harnessScratch/artifact.out"  )"
-	toolKind="$( LC_ALL=C sed -n '/^ARTIFACT_KIND=/{ s/^ARTIFACT_KIND=//p; q; }' "$harnessScratch/artifact.out"  )"
+	toolTitle="$( LC_ALL=C sed -n '/^ARTIFACT_TITLE=/{ s/^ARTIFACT_TITLE=//p; q; }' "$harnessScratch/artifact.out" )"
+	toolKind="$( LC_ALL=C sed -n '/^ARTIFACT_KIND=/{ s/^ARTIFACT_KIND=//p; q; }' "$harnessScratch/artifact.out" )"
 	printf 'PUBLISHED: %s at %s -- if the post below failed, announce it with url, never publish it again.\n' "$toolTitle" "$toolUrl"
 	return 0
 }

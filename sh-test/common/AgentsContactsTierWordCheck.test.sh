@@ -197,7 +197,7 @@ rigAssert "--all-contacts: carol-one's row ends in her scope tiers, erin-one's i
 rigRun "$rigTmp/c9" "$rigTool" --all-contacts --scope nrtp
 rigAssert "--all-contacts --scope nrtp keeps the contacts holding that scope, and only them" "$( LC_ALL=C cut -f2 "$rigTmp/c9.out" | LC_ALL=C tr '\n' ' ' )" "carol-one "
 rigRun "$rigTmp/c10" "$rigTool" --all-contacts --scope rmm2=tier-client
-rigAssert "--scope rmm2=tier-client keeps nobody, as her rmm2 tier is tier-admin" "$( LC_ALL=C grep -c '^contact' "$rigTmp/c10.out" || true )" 0
+rigAssert "--scope rmm2=tier-client keeps nobody, as her rmm2 tier is tier-admin" "$( LC_ALL=C grep -c '^contact' "$rigTmp/c10.out" || : )" 0
 rigRun "$rigTmp/c11" "$rigTool" --find-contact carol-one --scope rmm2=tier-admin
 rigAssert "--find-contact with --scope rmm2=tier-admin finds her, matched on id, scope tiers last" "$( LC_ALL=C awk -F'\t' '{ print $2 " " $6 " " $7 ; }' "$rigTmp/c11.out" )" "carol-one id nrtp=tier-admin,rmm2=tier-admin"
 

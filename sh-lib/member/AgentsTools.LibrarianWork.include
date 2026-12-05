@@ -123,7 +123,7 @@ AgentsToolsLibrarianSourceCopy(){ ## member
 		copyReal="$( cd -P "$copyDir" 2> /dev/null && pwd -P )" || { copyMissing="$copyDir" ; continue ; }
 		case $'\n'"$copyDirs" in *$'\n'"$copyReal"$'\n'*) ;; *) copyDirs="$copyDirs$copyReal"$'\n' ;; esac
 	done <<< "$copyRows"
-	copyCount="$( printf '%s' "$copyDirs" | LC_ALL=C grep -c . )" || copyCount=0
+	copyCount="$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$copyDirs" )" || copyCount=0
 	if [ "$copyCount" = 1 ] ; then
 		librarianCopy="${copyDirs%$'\n'}"
 		return 0
@@ -512,7 +512,7 @@ AgentsToolsLibrarianQueueTake(){ ## the operation
 	local takeFile takeCount takeNo=0 takeList
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
 	takeList="$( AgentsToolsLibrarianWaiting )"
-	takeCount="$( printf '%s' "$takeList" | LC_ALL=C grep -c . )" || takeCount=0
+	takeCount="$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$takeList" )" || takeCount=0
 	printf 'UPDATE-BATCH: %s request(s) waiting\n' "$takeCount"
 	while IFS= read -r takeFile ; do
 		[ -n "$takeFile" ] || continue
@@ -545,7 +545,7 @@ AgentsToolsLibrarianProduceText(){ ## target file, op, request file
 AgentsToolsLibrarianProduceEdit(){ ## target file, op, request file
 	local editOld editNew editOut editCount
 	[ -f "$1" ] || { echo "$MDSC_CMD: ⛔ ERROR: $2: the file to edit is not there: $1 -- nothing was saved" >&2 ; return 1 ; }
-	if LC_ALL=C grep -q "$( printf '\001' )" "$1" ; then echo "$MDSC_CMD: ⛔ ERROR: $2: the file holds a control character the edit cannot work around -- nothing was saved" >&2 ; return 1 ; fi
+	if LC_ALL=C grep -q $'\001' "$1" ; then echo "$MDSC_CMD: ⛔ ERROR: $2: the file holds a control character the edit cannot work around -- nothing was saved" >&2 ; return 1 ; fi
 	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
 	editOld="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" && editNew="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" && editOut="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" || return 1
 	if ! AgentsToolsLibrarianBlock "$3" old > "$editOld" || ! AgentsToolsLibrarianBlock "$3" new > "$editNew" ; then
@@ -553,7 +553,7 @@ AgentsToolsLibrarianProduceEdit(){ ## target file, op, request file
 		echo "$MDSC_CMD: ⛔ ERROR: $2: the request holds no old and new string -- nothing was saved" >&2
 		return 1
 	fi
-	editCount="$( AGENTS_LIB_OLD="$( cat "$editOld" ; printf x )" LC_ALL=C awk 'BEGIN { RS = "\001" ; old = ENVIRON["AGENTS_LIB_OLD"] ; old = substr( old, 1, length( old ) - 1 ) ; } { rest = $0 ; while ( ( at = index( rest, old ) ) > 0 ) { n++ ; rest = substr( rest, at + length( old ) ) ; } ; } END { print n + 0 ; }' "$1" )"
+	editCount="$( AGENTS_LIB_OLD="$( < "$editOld" ; printf x )" LC_ALL=C awk 'BEGIN { RS = "\001" ; old = ENVIRON["AGENTS_LIB_OLD"] ; old = substr( old, 1, length( old ) - 1 ) ; } { rest = $0 ; while ( ( at = index( rest, old ) ) > 0 ) { n++ ; rest = substr( rest, at + length( old ) ) ; } ; } END { print n + 0 ; }' "$1" )"
 	if [ "$editCount" != 1 ] ; then
 		rm -f "$editOld" "$editNew" "$editOut"
 		if [ "$editCount" = 0 ] ; then echo "$MDSC_CMD: ⛔ ERROR: $2: the old string is not in the file as it is now -- nothing was saved" >&2
@@ -561,7 +561,7 @@ AgentsToolsLibrarianProduceEdit(){ ## target file, op, request file
 		fi
 		return 1
 	fi
-	AGENTS_LIB_OLD="$( cat "$editOld" ; printf x )" AGENTS_LIB_NEW="$( cat "$editNew" ; printf x )" LC_ALL=C awk '
+	AGENTS_LIB_OLD="$( < "$editOld" ; printf x )" AGENTS_LIB_NEW="$( < "$editNew" ; printf x )" LC_ALL=C awk '
 		BEGIN { RS = "\001" ; old = ENVIRON["AGENTS_LIB_OLD"] ; old = substr( old, 1, length( old ) - 1 ) ; new = ENVIRON["AGENTS_LIB_NEW"] ; new = substr( new, 1, length( new ) - 1 ) ; }
 		{ at = index( $0, old ) ; printf "%s%s%s", substr( $0, 1, at - 1 ), new, substr( $0, at + length( old ) ) ; }
 	' "$1" > "$editOut"
@@ -676,7 +676,7 @@ AgentsToolsLibrarianQueueDone(){ ## the operation, its arguments...
 				return 1
 			fi
 			[ -z "$doneOut" ] || printf '%s\n' "$doneOut"
-			doneSaid="$( printf '%s\n' "$doneOut" | LC_ALL=C sed -n 's/^OK: wrote //p' | LC_ALL=C sed -n 1p )"
+			doneSaid="$( LC_ALL=C sed -n '/^OK: wrote /{ s/^OK: wrote //p; q; }' <<< "$doneOut" )"
 			AgentsToolsLibrarianClose "$doneOp" "$doneName" applied "wrote ${doneSaid:-the file}"
 		;;
 	esac

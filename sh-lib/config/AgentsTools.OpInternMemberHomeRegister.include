@@ -9,8 +9,8 @@
 			echo "⛔ ERROR: $MDSC_CMD --intern-member-home-register: takes no arguments" >&2
 			set +e ; return 1
 		fi
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberHomes.include"
+		type AgentsToolsTeamMemberKindIcon > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+		type AgentsToolsMemberHomesWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberHomes.include"
 		## AN INSTALL IS OF ITS OWN WORKSPACE ALONE (the human-owner): no other workspace is walked, read or written here.
 		local homesStatus=0
 		AgentsToolsMemberHomesWrite || homesStatus=1

@@ -157,7 +157,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 			[ "$applySetWrote" -gt 0 ] || continue
 			AgentsToolsPermissionAnswerPost grant "$applySetPart" "$applySetDir" "$applySetSession" "$applySetRef" "" "" "$applySetBy" \
 				"set, $applySetScope$( [ "$applySetScope" != "task" ] || printf ' %s' "$applySetItem" )" "" \
-				"permission set $applySetId, $( printf '%s\n' "$applySetEntries" | LC_ALL=C grep -c . ) permission(s)"
+				"permission set $applySetId, $( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$applySetEntries" ) permission(s)"
 		done
 	fi
 	## The entries, as the item's planned allows (a task set) and on its Decisions.
@@ -176,7 +176,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 			[ -n "$applySetOne" ] || continue
 			case ",$applySetOld," in *",${applySetOne%:*}:"*) continue ;; esac
 			applySetAdd="${applySetAdd:+$applySetAdd,}$applySetOne"
-		done < <( printf '%s\n' "$applySetAllows" | LC_ALL=C tr ',' '\n' )
+		done < <( printf '%s\n' "${applySetAllows//,/$'\n'}" )
 				[ -z "$applySetAdd" ] || printf '{ print ; }\n' | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$applySetState" "${applySetPath##*/}" --from-state:"$applySetState" \
 			--edit-script-from-stdin:awk "--header:upsert:access-control:$( printf '%s' "${applySetOld:+$applySetOld,}$applySetAdd" | LC_ALL=C sed 's/,/, /g' )" \
 			--context "$MDSC_CMD" --log-verb:updated > /dev/null \

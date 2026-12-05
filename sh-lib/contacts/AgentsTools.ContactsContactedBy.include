@@ -57,7 +57,7 @@ AgentsToolsContactsContactedBy(){ ## the operation, its arguments...
 	[ -n "$byValue" ] || { echo "$MDSC_CMD: ⛔ ERROR: $byOp: syntax is <value> [--team <scope>] [--slack-team <team>]" >&2 ; return 1 ; }
 	AgentsToolsContactsStore "$byOp" || return 1
 	type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-	byRows="$( AgentsToolsContactsIndex find "$byValue" "$bySlackTeam" "" "" | LC_ALL=C sort -t "$(printf '\t')" -k2,2 )"
+	byRows="$( AgentsToolsContactsIndex find "$byValue" "$bySlackTeam" "" "" | LC_ALL=C sort -t $'\t' -k2,2 )"
 	if [ -z "$byRows" ] ; then
 		## A SLACK ACCOUNT NO RECORD HOLDS is read on its Slack profile, so the one who answers has the name and the handle to hand and guesses none.
 		local byProfile="" byProfileMember byProfileResp byProfileName byProfileHandle byHeld=""
@@ -83,7 +83,7 @@ AgentsToolsContactsContactedBy(){ ## the operation, its arguments...
 				byProfileBot="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v path=user.is_bot -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || byProfileBot=""
 				## Slackbot, an app's account and a deactivated account are never recorded either; the team's own accounts (the mention cache) are no contacts of the team.
 				case "$byValue" in USLACKBOT) byProfileBot="true" ;; esac
-				! printf '%s' "$byProfileResp" | LC_ALL=C grep -q -E '"is_app_user":true|"deleted":true' || byProfileBot="true"
+				! [[ "$byProfileResp" == *'"is_app_user":true'* || "$byProfileResp" == *'"deleted":true'* ]] || byProfileBot="true"
 				type AgentsSlackIdentityKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 				! AgentsSlackIdentityKnown "$byValue" || byProfileBot="true"
 				## AN ORGANISATION CONTACT IS RECORDED ON CONTACT, by ANY of: the profile's e-mail domain is the `domain:` of an organisation
@@ -156,7 +156,7 @@ AgentsToolsContactsContactedBy(){ ## the operation, its arguments...
 		ASKP_F_value="$byValue" ASKP_F_profile="$byProfile" AgentsToolsEscalationNote "Contacts/contacted-unknown"
 		return 1
 	fi
-	byCount="$( printf '%s\n' "$byRows" | LC_ALL=C grep -c . )"
+	byCount="$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$byRows" )"
 	if [ "$byCount" -gt 1 ] ; then
 		printf '%s\n' "$byRows"
 		echo "$MDSC_CMD: $byOp: \"$byValue\" names $byCount contacts: say which, by its id (--contact-record <id>), or narrow it with --slack-team" >&2
@@ -167,7 +167,7 @@ AgentsToolsContactsContactedBy(){ ## the operation, its arguments...
 	printf '\n'
 	## The tier's own rules, whole: the record's `tier:`, and every tier below it. No tier, or a value that is none, reads as `none`.
 	AgentsToolsContactsPersonRead "$contactsPersons/$byId.md" || :
-	byTier="$( AgentsToolsContactsTierName "$( AgentsToolsContactsTierFor "$byScope" )" || true )"
+	byTier="$( AgentsToolsContactsTierName "$( AgentsToolsContactsTierFor "$byScope" )" || : )"
 	contactsEffectiveTier="$byTier"
 	[ -n "$( AgentsToolsContactsTierName "$byTier" )" ] || byTier=tier-none
 	ASKP_F_id="$byId" ASKP_F_access="$( AgentsToolsContactsAccessText "$byId" )" ASKP_F_tiers="$( AgentsToolsEscalationNote "Contacts/$byTier" )" AgentsToolsEscalationNote "Contacts/contacted-known"

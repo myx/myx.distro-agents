@@ -20,7 +20,6 @@
 agentsTestbedKeys="project script functionality keywords rig documents resources nightly"
 
 
-
 ## One key of a registered test; nothing for a key it lacks.
 AgentsToolsTestbedGet(){ ## test id, key
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
@@ -308,7 +307,7 @@ AgentsToolsTestbedList(){ ## the operation, its arguments...
 		shift 2
 	done
 	listRows="$( AgentsToolsTestbedSelect "$listProject" "$listNamespace" "$listKeyword" | LC_ALL=C sort )"
-	listIds="$( printf '%s\n' "$listRows" | LC_ALL=C cut -f1 | LC_ALL=C grep . | tr '\n' ' ' )"
+	listIds="$( printf '%s\n' "$listRows" | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (n++ ? " " : ""), $1 }' )"
 	if [ -n "$listIds" ] ; then
 		listPassed="$( AgentsToolsTestbedPassed $listIds )"
 		listRuns="$( AgentsToolsTestbedRuns 40 )"
@@ -371,7 +370,7 @@ AgentsToolsTestbedRun(){ ## the operation, its arguments...
 	fi
 	case "$runOp" in
 		--run-oldest-untested)
-			runIds="$( printf '%s\n' "$runRows" | LC_ALL=C cut -f1 | tr '\n' ' ' )"
+			runIds="$( printf '%s\n' "$runRows" | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (n++ ? " " : ""), $1 }' )"
 			runPassed="$( AgentsToolsTestbedPassed $runIds )"
 			runPick="$( printf '%s\n' "$runRows" | AGENTS_TESTBED_PASSED="$runPassed" LC_ALL=C awk -F'\t' '
 				BEGIN { n = split( ENVIRON["AGENTS_TESTBED_PASSED"], passedLines, "\n" ) ; for ( i = 1; i <= n; i++ ) { split( passedLines[i], word, " " ) ; if ( word[1] != "" && word[2] != "" && word[2] != "-" ) passedOn[word[1]] = 1 ; } ; }

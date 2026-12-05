@@ -7,7 +7,7 @@
 
 		## The directory comes from mktemp and never from $$, because every call in one long-lived process shares one PID.
 		local waitDir waitDirWhy="" agentsWaitLost=""
-		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || true
+		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || :
 		## A unique name per call leaves stale directories, so the wait sweeps them on the way in, only where their wait is proven gone.
 		AgentsWaitFolderSweep "$memberName"
 		## One working folder per member is kept in its session across Waits and held by one Wait at a time. Otherwise the wait makes its own under .local/temp.
@@ -211,7 +211,7 @@
 			esac
 		done
 		## The stored baselines are taken over above; what is stored again is this wait's own.
-		[ "$waitMode" != "default" ] || rm -f "$waitStateDir"/base.* 2>/dev/null || true
+		[ "$waitMode" != "default" ] || rm -f "$waitStateDir"/base.* 2>/dev/null || :
 
 		## THE NAP STARTS NO PROCESS (S12.7): a `sleep` a tick is a fork a tick, and an idle run waits a tick a second for
 		local waitNapFifo="" waitNapLine="" waitNapPointer=""

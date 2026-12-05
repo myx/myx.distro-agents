@@ -44,9 +44,9 @@
 		## registries is kept beside them, and every entry it names is dropped, nothing else:
 		## nothing is identified by shape. With no such record, the entries the registries
 		## claim now are taken as what an earlier run wrote. The record is then left empty.
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+		type AgentsToolsClientAccessRootsMembers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
+		type AgentsToolsClientToolPolicyClaudeAllowJson > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
+		type AgentsToolsTeamGrantRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 		local grantsFile="$MMDAPP/.local/temp/mdat-claude-permissions-grants.$$"
 		local projectedFile="$workspace/.local/agents/claude-permissions.projected"
 		mkdir -p "$MMDAPP/.local/temp" || {

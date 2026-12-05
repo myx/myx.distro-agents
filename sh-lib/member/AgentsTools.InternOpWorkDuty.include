@@ -74,7 +74,7 @@ case "$1" in
 		## A START (MDAT_SCAN_AT_START, set by the spawner for the scan it runs for a start) reads Slack once and waits no window: the duty is not running while its start waits for a minute of news, and the pointers this one second sets are the floors its own Wait resumes from.
 		[ -z "${MDAT_SCAN_AT_START:-}" ] || workWindow=1
 
-		mkdir -p "$MMDAPP/.local/agents/scratch" 2> /dev/null || true
+		mkdir -p "$MMDAPP/.local/agents/scratch" 2> /dev/null || :
 		workWork="$( mktemp -d "$MMDAPP/.local/agents/scratch/work-duty-scan.XXXXXXXX" 2> /dev/null )" || {
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-work-duty-input-scan: no working folder could be made under $MMDAPP/.local/agents/scratch, so nothing was collected" >&2
 			set +e ; return 1
@@ -240,9 +240,9 @@ case "$1" in
 			## The board, for the rules of magic-team.advance.routine, which this duty takes (F7.12): the items of the active states, the review items,
 			## the registries of sessions, the items whose recheck-date has arrived and the dependencies as the tooling last computed them. All pure reads: what a
 			## dead spawn left open and the edges of the dependencies are done by the main loop before.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardRoundScan.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.include"
+			type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
+			type AgentsToolsBoardRoundSections > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardRoundScan.include"
+			type AgentsToolsBoardDependenciesSection > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.include"
 			## A board read that fails is an error in this scan's result, never a board with nothing due. The digest below
 			## hands an unlistable state folder back as an empty one, so each folder that exists is tested here; the scan then
 			## exits non-zero, and the spawner writes that failure into input/input-scan.md in place of a digest. A folder the

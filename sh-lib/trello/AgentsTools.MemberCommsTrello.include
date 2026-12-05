@@ -16,7 +16,7 @@ type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.di
 AgentsToolsCommsTrelloCheck(){ ## <team-member>
 	local MDSC_CMD='DistroAgentsTools'
 	local memberName="$1"
-	shift || true
+	shift || :
 	if [ -z "$memberName" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --trello-check: <team-member> missing" >&2
 		set +e ; return 1
@@ -68,7 +68,7 @@ AgentsToolsCommsTrelloCheck(){ ## <team-member>
 AgentsToolsCommsTrelloWhoami(){ ## <team-member>
 	local MDSC_CMD='DistroAgentsTools'
 	local memberName="$1"
-	shift || true
+	shift || :
 	if [ -z "$memberName" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --trello-whoami: <team-member> missing" >&2
 		set +e ; return 1
@@ -179,7 +179,7 @@ case "$1" in
 			esac
 			AgentsToolsCommsOwnSideCheck "$memberName" Trello trello-read || { set +e ; return 1 ; }
 			local notificationId="$1"
-			shift || true
+			shift || :
 			if [ -z "$notificationId" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --trello-read: <notification-id> missing" >&2
 				set +e ; return 1
@@ -239,9 +239,9 @@ case "$1" in
 				*) postOp="--intern-op-comms-trello-post-comment" ;;
 			esac
 			local callingMember="$1"
-			shift || true
+			shift || :
 			local cardId="$1"
-			shift || true
+			shift || :
 
 			if [ -z "$callingMember" ] || [ -z "$cardId" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD $postOp: syntax is <team-member> <card-id> [text...]|--from-stdin|--from-file <path>" >&2
@@ -293,7 +293,7 @@ case "$1" in
 				--from-file)
 					bodyMode="file"
 					fromFilePath="$2"
-					shift 2 || true
+					shift 2 || :
 					if [ -z "$fromFilePath" ] || [ ! -f "$fromFilePath" ] ; then
 						echo "⛔ ERROR: $MDSC_CMD $postOp: --from-file requires an existing file" >&2
 						set +e ; return 1
@@ -309,11 +309,11 @@ case "$1" in
 				stdin)
 					bodyText="$( cat )"
 					## Measured, never refused: this posts to a counterparty's board.
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
+					type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
 					printf '%s' "$bodyText" | AgentsToolsOutputStyleRefusal "$callingMember" "" "trello comment" "" none || :
 				;;
 				file)
-					bodyText="$( cat "$fromFilePath" )"
+					bodyText="$( < "$fromFilePath" )"
 				;;
 				args)
 					bodyText="$*"

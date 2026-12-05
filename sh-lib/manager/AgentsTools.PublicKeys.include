@@ -63,7 +63,7 @@ AgentsToolsManagerKeysDeploy(){
 	local deployHome deployCommand deployNamed
 	deployHome="$( AgentsToolsManagerKeysHome )"
 	deployCommand="$( git config --global --get core.sshCommand 2> /dev/null )" || deployCommand=""
-	deployNamed="$( printf '%s\n' "$deployCommand" | LC_ALL=C sed -n 's/.* -i \([^ ]*\).*/\1/p' )"
+	deployNamed="$( LC_ALL=C sed -n 's/.* -i \([^ ]*\).*/\1/p' <<< "$deployCommand" )"
 	if [ -n "$deployNamed" ] ; then
 		printf '%s\n' "$deployNamed"
 	elif [ -f "$deployHome/deploy-keys/$( AgentsToolsManagerKeysAccount )" ] ; then

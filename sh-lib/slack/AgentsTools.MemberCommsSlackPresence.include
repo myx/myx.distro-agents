@@ -21,7 +21,7 @@ case "$1" in
 		fi
 
 		local memberName="$1"
-		shift || true
+		shift || :
 		if [ -z "$memberName" ] ; then
 			echo "$MDSC_CMD: presence-$presenceOp: ⛔ ERROR: syntax is <team-member> [--ttl <seconds>]" >&2
 			set +e ; return 1
@@ -88,7 +88,7 @@ if d.get("ok"): print("%s:%s" % (d.get("team_id",""), d.get("user_id","")))' )"
 					echo "presence[$memberName] key=$presenceKey holder=none, nothing to stop"
 					return 0
 				fi
-				pkill -TERM -f "$presenceMatch" 2>/dev/null || true
+				pkill -TERM -f "$presenceMatch" 2>/dev/null || :
 				echo "presence[$memberName] key=$presenceKey stopped pids=${presencePids% }"
 				return 0
 			;;
@@ -97,7 +97,7 @@ if d.get("ok"): print("%s:%s" % (d.get("team_id",""), d.get("user_id","")))' )"
 		## Already held: extend in place. SIGUSR1 and not SIGHUP -- nohup sets
 		## SIGHUP to SIG_IGN in the child.
 		if [ -n "$presencePids" ] ; then
-			pkill -USR1 -f "$presenceMatch" 2>/dev/null || true
+			pkill -USR1 -f "$presenceMatch" 2>/dev/null || :
 			echo "presence[$memberName] key=$presenceKey extended ttl=${presenceTtl}s pids=${presencePids% }"
 			return 0
 		fi
@@ -108,7 +108,7 @@ if d.get("ok"): print("%s:%s" % (d.get("team_id",""), d.get("user_id","")))' )"
 		## any local user knows, so a pre-planted lock there would hold this guard
 		## shut for ever while reporting it as held elsewhere.
 		local presenceLockDir="$MMDAPP/.local/temp/myx-slack-presence.$presenceKey.lock"
-		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || true
+		mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || :
 		if ! mkdir "$presenceLockDir" 2>/dev/null ; then
 			echo "presence[$memberName] key=$presenceKey start already in progress, held elsewhere"
 			return 0
@@ -122,7 +122,7 @@ except Exception: raise SystemExit(0)
 if d.get("ok"): print(d.get("url",""))' )"
 
 		if [ -z "$presenceUrl" ] ; then
-			rmdir "$presenceLockDir" 2>/dev/null || true
+			rmdir "$presenceLockDir" 2>/dev/null || :
 			echo "$MDSC_CMD: presence-$presenceOp: ⛔ ERROR: rtm.connect gave no socket url for $memberName -- Slack answered: $( printf '%s' "$presenceRtm" | head -c 300 )" >&2
 			set +e ; return 4
 		fi
@@ -130,9 +130,9 @@ if d.get("ok"): print(d.get("url",""))' )"
 		PRESENCE_TTL="$presenceTtl" PRESENCE_WSS_URL="$presenceUrl" \
 			nohup python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackWebsocketPresence.py" "$presenceKey" \
 			>/dev/null 2>&1 &
-		disown 2>/dev/null || true
+		disown 2>/dev/null || :
 		sleep 1
-		rmdir "$presenceLockDir" 2>/dev/null || true
+		rmdir "$presenceLockDir" 2>/dev/null || :
 
 		presencePids="$( pgrep -f "$presenceMatch" 2>/dev/null | tr '\n' ' ' )"
 		if [ -z "$presencePids" ] ; then

@@ -783,7 +783,7 @@ AgentsToolsTeamDataDirtyWarning(){ ## where
 	local dirtyList="" dirtyCount=0 dirtyBranch="" aheadCount=""
 	dirtyList="$( git -C "$MDAT_DATA_ROOT" status --porcelain --untracked-files=all -- . 2>/dev/null )" || dirtyList=""
 	if [ -n "$dirtyList" ] ; then
-		dirtyCount="$( printf '%s\n' "$dirtyList" | wc -l | tr -d '[:space:]' )"
+		dirtyCount="$( printf '%s\n' "$dirtyList" | awk 'END { print NR + 0 }' )"
 		echo "⚠️ WARNING: $MDSC_CMD: $1: the team-data store $MDAT_DATA_ROOT holds $dirtyCount uncommitted path(s) after the team's own ops -- a tooling writer did not commit. First ones:" >&2
 		printf '%s\n' "$dirtyList" | head -10 >&2
 	fi

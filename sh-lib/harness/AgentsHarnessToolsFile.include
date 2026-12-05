@@ -229,13 +229,13 @@ AgentsHarnessChangeHold(){ ## tool, resolved target, the file as it stands (empt
 		printf 'OK: nothing is held or written: this call leaves %s exactly as it is\n' "$2"
 		return 0
 	fi
-	holdId="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n '/^HELD \([0-9a-f-]*\)$/{ s/^HELD \([0-9a-f-]*\)$/\1/p; q; }'  )"
+	holdId="$( LC_ALL=C sed -n '/^HELD \([0-9a-f-]*\)$/{ s/^HELD \([0-9a-f-]*\)$/\1/p; q; }' <<< "$holdOut" )"
 	if [ "$holdRc" != "0" ] || [ -z "$holdId" ] ; then
 		printf 'ERROR: %s: a change to %s needs the approval of the human-owner, and it could not be shown to him, so it is NOT held and nothing was written. Make the call again once what stopped it is cleared. What the operation reported follows:\n' "$1" "$2"
 		cat "$harnessScratch/change.err" 2>/dev/null
 		return 0
 	fi
-	holdShown="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n '/^SHOWN \([0-9]* [0-9]*\)$/{ s/^SHOWN \([0-9]* [0-9]*\)$/\1/p; q; }'  )"
+	holdShown="$( LC_ALL=C sed -n '/^SHOWN \([0-9]* [0-9]*\)$/{ s/^SHOWN \([0-9]* [0-9]*\)$/\1/p; q; }' <<< "$holdOut" )"
 	[ -z "$holdShown" ] || [ "${holdShown%% *}" = "${holdShown##* }" ] || holdCut=", the first ${holdShown%% *} of its ${holdShown##* } lines"
 	printf 'HELD: this change to %s is held for the approval of the human-owner, and nothing is written yet. It is shown to him as a diff%s, and is applied exactly as shown when he approves.\n' "$2" "$holdCut"
 	printf 'The file stays as it is until then: a Read of it shows the file as it is now, without this change.\n'
@@ -494,7 +494,7 @@ AgentsHarnessToolEditRun(){
 		;;
 	esac
 	type AgentsToolsDocGuardDecide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocGuard.include"
-	if ! AgentsToolsDocGuardDecide "$toolPath" "$( cat -- "$toolPath" 2>/dev/null )" "$( cat "$editsSource" )" harness ; then
+	if ! AgentsToolsDocGuardDecide "$toolPath" "$( < "$toolPath" 2>/dev/null )" "$( < "$editsSource" )" harness ; then
 		printf 'ERROR: the document-contract guard refused the edit of %s -- nothing was written\n' "$toolPath" ; return 0
 	fi
 	## Held for approval: nothing reaches the file. The change is kept and shown instead, with

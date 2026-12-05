@@ -6,10 +6,10 @@
 
 ## The parts of the ask tools, one file per concern (AgentsHarnessAsk*.include). Loaded unconditionally: the
 ## harness stubs some of their functions to load this file, so a type test would find the stub and load nothing.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.include"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.include"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskRevise.include"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include"
+type AgentsHarnessPendingReplyOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.include"
+type AgentsHarnessAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.include"
+type AgentsHarnessAskAct > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskRevise.include"
+type AgentsHarnessAskSessionArrivals > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include"
 
 ## One call of a tool that asks. The name it was called by picks its row
 ## (AgentsTools.AskPost.include), which presets the kind, and the one ask function below
@@ -152,7 +152,7 @@ AgentsHarnessAsk(){
 		if [ "$rewaitStatus" != "reply-pending" ] ; then
 			printf 'ERROR: %s: pending reply %s is closed (status %s), so there is nothing to wait on. Nothing was posted.\n' "$harnessAskName" "$toolPendingId" "${rewaitStatus:-none}" ; return 0
 		fi
-		[ ! -f "${rewaitRecord%.md}.options" ] || toolOptions="$( cat "${rewaitRecord%.md}.options" )"
+		[ ! -f "${rewaitRecord%.md}.options" ] || toolOptions="$( < "${rewaitRecord%.md}.options" )"
 		askPendingId="$toolPendingId"
 		toolWait="true"
 		askSent="(re-wait on pending reply $toolPendingId: nothing was posted)"
@@ -372,9 +372,9 @@ AgentsHarnessAsk(){
 	if [ "$toolKind" = "permission" ] && [ -z "$toolEntries" ] && [ -n "$toolRefusalId" ] && [ -z "$askRoutine" ] && [ -n "$harnessAgent" ] && AgentsHarnessAskParty "$toolAddressTo" ; then
 		askRouteOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-route "$harnessAgent" \
 			--session-id "$askSession" --refusal-id "$toolRefusalId" --address-to "$toolAddressTo" )" || askRouteOut=""
-		askRoute="$( printf '%s\n' "$askRouteOut" | LC_ALL=C sed -n '/^ROUTE: /{ s/^ROUTE: //p; q; }'  )"
+		askRoute="$( LC_ALL=C sed -n '/^ROUTE: /{ s/^ROUTE: //p; q; }' <<< "$askRouteOut" )"
 		if [ -n "$askRoute" ] && [ "$askRoute" != "$toolAddressTo" ] && AgentsHarnessAskParty "$askRoute" ; then
-			askRouteNote="NOTE: addressed to $askRoute, not $toolAddressTo: $( printf '%s\n' "$askRouteOut" | LC_ALL=C sed -n '/^ROUTE-REASON: /{ s/^ROUTE-REASON: //p; q; }'  )"
+			askRouteNote="NOTE: addressed to $askRoute, not $toolAddressTo: $( LC_ALL=C sed -n '/^ROUTE-REASON: /{ s/^ROUTE-REASON: //p; q; }' <<< "$askRouteOut" )"
 			case "$askRoute" in
 				## The human-owner is asked by the team bot, in the bot's conversation with the owner (below).
 				human-owner) toolTo="human-owner" ;;
@@ -469,13 +469,13 @@ AgentsHarnessAsk(){
 				local askHeldRun="" askHeldOne=""
 				type AgentsToolsPermissionSessionRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.include"
 				askHeldRun="$( AgentsToolsPermissionSessionRunning "$askSession" 2> /dev/null )"
+				type AgentsToolsPermissionHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 				while IFS= read -r askHeldOne ; do
 					askHeldOne="${askHeldOne%% *}"
 					[ -n "$askHeldOne" ] || continue
 					printf '%s\n' "$askHeldRun" | LC_ALL=C grep -q -x -F -- "$askHeldOne" || continue
 					askHolder="$askHeldOne"
 					break
-				type AgentsToolsPermissionHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 				done <<< "$( AgentsToolsPermissionHolders "$askHeldTool" "$askHeldTarget" "$askSession" "" "$harnessAgent" 2> /dev/null )"
 				if [ -n "$askHolder" ] ; then
 					printf 'CORRECTION: %s: nothing was asked. A participant who is running in this session already holds what you ask for: %s on %s, held by %s. Ask that participant to do it for you, or to pass the permission on. If you need it for yourself, call RequestPermission again with escalate true and it is asked as it stands.\n' "$harnessAskName" "$askHeldTool" "$( AgentsToolsPermissionShownTarget "$askHeldTarget" 2> /dev/null )" "$askHolder"
@@ -546,7 +546,7 @@ AgentsHarnessAsk(){
 			'ADDED: '*)
 				askJoined="${askJoinedOut%%$'\n'*}" ; askJoined="${askJoined#ADDED: }"
 				askWhere=""
-				askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: no new prompt was posted. This call is added to the open permission prompt of this session to the human-owner, pending reply $askJoined, which now asks for $( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n '/^ENTRIES: /{ s/^ENTRIES: //p; q; }'  ) calls in one post. One answer covers them all: allow-set grants every call of it for this session, deny grants none."
+				askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: no new prompt was posted. This call is added to the open permission prompt of this session to the human-owner, pending reply $askJoined, which now asks for $( LC_ALL=C sed -n '/^ENTRIES: /{ s/^ENTRIES: //p; q; }' <<< "$askJoinedOut" ) calls in one post. One answer covers them all: allow-set grants every call of it for this session, deny grants none."
 			;;
 			'THERE: '*)
 				askJoinedOut="${askJoinedOut%%$'\n'*}"
@@ -583,18 +583,18 @@ AgentsHarnessAsk(){
 				askWhere="DUPLICATE"$'\t'"${askJoinedOut#THERE: }"$'\t'"$harnessAgent"$'\t'"$askSession"
 			;;
 			0:*'PERMISSION-SET: asked '*)
-				askJoined="$( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n '/^PERMISSION-SET: asked /{ s/^PERMISSION-SET: asked //p; q; }'  )"
-				askSetSaid="$( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n '/^SCOPE: /{ s/^SCOPE: //p; q; }'  )"
+				askJoined="$( LC_ALL=C sed -n '/^PERMISSION-SET: asked /{ s/^PERMISSION-SET: asked //p; q; }' <<< "$askJoinedOut" )"
+				askSetSaid="$( LC_ALL=C sed -n '/^SCOPE: /{ s/^SCOPE: //p; q; }' <<< "$askJoinedOut" )"
 				case "$askSetSaid" in
 					'task '?*) askSetSaid="for the task ${askSetSaid#task }" ;;
 					*) askSetSaid="for this session" ;;
 				esac
-				askRouteNote="${askSetNote:+$askSetNote$'\n'}NOTE: asked as one Permission set, pending reply $askJoined: $( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n '/^ENTRIES: /{ s/^ENTRIES: //p; q; }'  ) entries for $harnessAgent, $askSetSaid. One answer of the human-owner covers them all: allow-set grants every entry, deny grants none, and edit returns the set to you with the change to make."
+				askRouteNote="${askSetNote:+$askSetNote$'\n'}NOTE: asked as one Permission set, pending reply $askJoined: $( LC_ALL=C sed -n '/^ENTRIES: /{ s/^ENTRIES: //p; q; }' <<< "$askJoinedOut" ) entries for $harnessAgent, $askSetSaid. One answer of the human-owner covers them all: allow-set grants every entry, deny grants none, and edit returns the set to you with the change to make."
 			;;
 			## The same set for the same item was denied: that verdict is given back, and nothing is asked again.
 			0:*'PERMISSION-SET: denied '*)
 				[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
-				askSetSaid="$( printf '%s\n' "$askJoinedOut" | LC_ALL=C sed -n '/^PERMISSION-SET: denied /{ s/^PERMISSION-SET: denied //p; q; }'  )"
+				askSetSaid="$( LC_ALL=C sed -n '/^PERMISSION-SET: denied /{ s/^PERMISSION-SET: denied //p; q; }' <<< "$askJoinedOut" )"
 				printf 'ASK-RESULT: RECEIVED\n'
 				AgentsHarnessEscalationRead "${askSetSaid%% | *}" | LC_ALL=C grep -E '^(VERDICT|VERDICT-TEXT|ANSWERED-BY): ' || :
 				printf 'NOT ASKED AGAIN: this set was asked for this task before and is answered, so nothing was posted. The earlier answer, as `<id> | <answer> | <answered-by> | <answered-at>`:\n%s\n' "$askSetSaid"
@@ -613,7 +613,7 @@ AgentsHarnessAsk(){
 				case "$askSetRc:$askJoinedOut" in
 					6:*) printf 'CORRECTION: %s: %s\n' "$harnessAskName" "${askSetSaid:-nothing was asked.}" ;;
 					## Before its participants are said nothing is posted: an entry stopped it.
-					*'PARTICIPANTS: '*) printf 'ERROR: %s: the Permission set could not be asked, so no answer is pending. What the request reported follows:\n%s\n' "$harnessAskName" "${askSetSaid:-$( cat "$harnessScratch/set-ask.err" 2> /dev/null )}" ;;
+					*'PARTICIPANTS: '*) printf 'ERROR: %s: the Permission set could not be asked, so no answer is pending. What the request reported follows:\n%s\n' "$harnessAskName" "${askSetSaid:-$( < "$harnessScratch/set-ask.err" 2> /dev/null )}" ;;
 					*) printf 'CORRECTION: %s: nothing was asked: %s. Correct the entries and ask again.\n' "$harnessAskName" "${askSetSaid:-the request was refused before anything was posted}" ;;
 				esac
 				return 0
@@ -642,7 +642,7 @@ AgentsHarnessAsk(){
 				askSingles="${askSingles#SINGLE-ASKS: stop }"
 				printf 'CORRECTION: %s: nothing was posted. A session asks the human-owner for one call alone at most %s time(s) for a task, and he has already answered that many of this session for this task: pending reply %s. Ask once for what the rest of the task needs: call %s again with this refusal_id and entries, one entry for each place, written Tool,Tool:<folder>/**, with every tool you will use there, in every workspace the task touches, and say what the access is for. The entries must cover the refused call.\n' \
 					"$harnessAskName" "$( printf '%s\n' "${askSingles%%$'\n'*}" | LC_ALL=C awk '{ print $2 ; }' )" \
-					"$( printf '%s\n' "$askSingles" | LC_ALL=C sed -n 's/^ANSWERED: //p' | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e 's/ $//' -e 's/ /, /g' )" "$harnessAskName"
+					"$( LC_ALL=C sed -n 's/^ANSWERED: //p' <<< "$askSingles" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e 's/ $//' -e 's/ /, /g' )" "$harnessAskName"
 				return 0
 			;;
 		esac
@@ -711,7 +711,7 @@ AgentsHarnessAsk(){
 	askBody="$( AgentsHarnessAskBody )" || askBody=""
 	if [ -z "$askBody" ] ; then
 		[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
-		printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' "$harnessAskName" "$( cat "$harnessScratch/ask-post.err" 2>/dev/null )"
+		printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' "$harnessAskName" "$( < "$harnessScratch/ask-post.err" 2>/dev/null )"
 		return 0
 	fi
 	## A proposal opens its thread with its root, the question alone, and is itself the reply
@@ -721,7 +721,7 @@ AgentsHarnessAsk(){
 		askRootBody="$( AgentsHarnessAskRootBody )" || askRootBody=""
 		if [ -z "$askRootBody" ] ; then
 			[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
-			printf 'ERROR: %s: the root of the proposal could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' "$harnessAskName" "$( cat "$harnessScratch/ask-post.err" 2>/dev/null )"
+			printf 'ERROR: %s: the root of the proposal could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' "$harnessAskName" "$( < "$harnessScratch/ask-post.err" 2>/dev/null )"
 			return 0
 		fi
 	fi
@@ -773,17 +773,17 @@ AgentsHarnessAsk(){
 	## two never reading alike. The record is what lets a reply resume the work, or an
 	## unanswered question be re-asked, after this session is gone -- so it is written
 	## whether or not anybody waits here.
-	askChannel="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' )"
-	askTs="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' )"
-	askThreadTs="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' )"
-	askAddressees="$( printf '%s\n' "$askSent" | LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' )"
+	askChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$askSent" )"
+	askTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$askSent" )"
+	askThreadTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$askSent" )"
+	askAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$askSent" )"
 	## THE IDENTITY THAT REALLY POSTED IT is the record's, its emoji's and every later read's: a send swaps from the bot to the member's own account where the bot cannot reach the conversation, and then the post is not the bot's. A send that reports none leaves the identity as asked.
 	case $'\n'"$askSent"$'\n' in *$'\n'SENT_MESSAGE_IDENTITY=bot$'\n'*) toolAsBot="true" ;; *$'\n'SENT_MESSAGE_IDENTITY=user$'\n'*) toolAsBot="false" ;; esac
 	local askAccountIds="$askAddressees" askClickers="" askClickId=""
 	## A member with no account of its own is asked by its name and answers under the team's
 	## account: its name stands among the accounts that answer, and every reader of the answer
 	## tells its reply by the sender the tooling recorded on it (AgentsSlackThreadAnswers.awk).
-	askAddressees="$askAddressees $( printf '%s\n' "$askSent" | LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }' )"
+	askAddressees="$askAddressees $( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }' <<< "$askSent" )"
 	askAddressees="${askAddressees# }" ; askAddressees="${askAddressees% }"
 	## The account this question was posted under never answers it, whatever address_to said.
 	askSelfIds=" $( printf '%s\n' "$askSent" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )"
@@ -909,7 +909,7 @@ AgentsHarnessAsk(){
 			case "$askWaitOut" in
 				ERROR:*)
 					askSessionWait=""
-					askWaitNote="${askWaitNote:+$askWaitNote$'\n'}NOTE: the stored wait of this session could not be run, so this call waited for its own answer alone and for nothing else the session waits on. What the wait reported: $( printf '%s\n' "$askWaitOut" | LC_ALL=C sed -n '2p' )"
+					askWaitNote="${askWaitNote:+$askWaitNote$'\n'}NOTE: the stored wait of this session could not be run, so this call waited for its own answer alone and for nothing else the session waits on. What the wait reported: $( LC_ALL=C sed -n '2p' <<< "$askWaitOut" )"
 				;;
 			esac
 		fi
@@ -997,7 +997,7 @@ AgentsHarnessAsk(){
 					printf '%s pending_id=%s\n' "$harnessAskName" "$askPendingId"
 					return 0
 				fi
-				[ -z "$askOthers" ] || askWaitOut="$( cat "$harnessScratch/ask-own.out" )"
+				[ -z "$askOthers" ] || askWaitOut="$( < "$harnessScratch/ask-own.out" )"
 			;;
 		esac
 	fi

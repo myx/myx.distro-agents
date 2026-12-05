@@ -18,7 +18,7 @@ case "$1" in
 				return 0
 			fi
 			local memberName="$1"
-			shift || true
+			shift || :
 			if [ -z "$memberName" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-file-share: <team-member> missing" >&2
 				set +e ; return 1
@@ -34,7 +34,7 @@ case "$1" in
 				;;
 			esac
 			local shareTarget="$1"
-			shift || true
+			shift || :
 			if [ -z "$shareTarget" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-file-share: <target> missing" >&2
 				set +e ; return 1

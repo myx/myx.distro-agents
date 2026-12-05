@@ -23,7 +23,7 @@ case "$1" in
 
 	--intern-op-agent-spawn-proxy)
 		shift
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+		type AgentsSessionRunSandboxInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 		AgentsToolsStartStepBegin
 		local opContext="<no --context given>"
 		local ctxWanted="" ctxArg
@@ -34,7 +34,7 @@ case "$1" in
 			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 		done
 		local callerName="$1"
-		shift || true
+		shift || :
 		type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 		case "$callerName" in
 			'') ;;
@@ -597,7 +597,7 @@ case "$1" in
 		local joinSessionThread=""
 		if [ -n "$joinSessionId" ] ; then
 			joinSessionThread="$(
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
+				type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 				type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 				AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 1
 				LC_ALL=C awk -v want="$joinSessionId" '
@@ -614,11 +614,11 @@ case "$1" in
 		type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
 		case "$sourceMode" in
 			file)
-				spawnContext="$( cat "$fromFilePath" )"
+				spawnContext="$( < "$fromFilePath" )"
 			;;
 			stdin)
 				spawnContext="$( cat )"
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
+				type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
 				printf '%s' "$spawnContext" | LC_ALL=C awk '
 					! inBlock && index( $0, "SPAWN-PREPARE-BRIEF: " ) == 1 { inBlock = 1 ; held = "" ; }
 					inBlock { held = held $0 "\n" ; if ( $0 == "When done, hand back and Wait until dismissed." ) { inBlock = 0 ; held = "" ; } next ; }
@@ -742,7 +742,7 @@ case "$1" in
 		local prefixRoutineRecorded="" prefixCachePrefix=""
 		if [ -n "$prefixRoutineSelector" ] ; then
 			prefixRoutineRecorded="$(
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
+				type AgentsToolsSpawnRoutineMixText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 				AgentsToolsSpawnRoutineResolve "$prefixRoutineSelector"
 			)" 2>/dev/null || prefixRoutineRecorded=""
 			if [ ! -f "$prefixRoutineRecorded" ] ; then
@@ -756,7 +756,7 @@ case "$1" in
 		fi
 		## A board-tracked spawn reads its item's Decisions before anything else: they bind it.
 		if [ "$sourceMode" = "board" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+			type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			local decisionsPath="" decisionsBlock=""
 			decisionsPath="$( AgentsToolsDecisionsItemPath "$fromBoardName" )" && decisionsBlock="$( AgentsToolsDecisionsBlock "$decisionsPath" 30 )" || decisionsBlock=""
 			[ -z "$decisionsBlock" ] || spawnContext="$( printf '%s\n\n%s\n' "$decisionsBlock" "$spawnContext" )"
@@ -832,7 +832,7 @@ case "$1" in
 		if [ -z "$joinSessionId" ] && [ -n "$conversationThreads" ] && [ "$sessionThreadMode" != "event-track" ] ; then
 			local conversationJoin=""
 			conversationJoin="$(
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
+				type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 				type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 				AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 0
 				LC_ALL=C awk -v want=" $conversationThreads " '
@@ -940,8 +940,8 @@ case "$1" in
 		if [ -z "$spawnStartedBy" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
 			! AgentsSessionRunRecordInto startedRecord "$MDAT_SPAWN_SESSION_ID" "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" \
-				|| startedRoutine="$( LC_ALL=C sed -n '/^routine: /{ s/^routine: //p; q; }' "$startedRecord" 2> /dev/null  )" || startedRoutine=""
-			spawnForMember="$( LC_ALL=C sed -n '/^for-member: /{ s/^for-member: //p; q; }' "$startedRecord" 2> /dev/null  )" || spawnForMember=""
+				|| startedRoutine="$( LC_ALL=C sed -n '/^routine: /{ s/^routine: //p; q; }' "$startedRecord" 2> /dev/null )" || startedRoutine=""
+			spawnForMember="$( LC_ALL=C sed -n '/^for-member: /{ s/^for-member: //p; q; }' "$startedRecord" 2> /dev/null )" || spawnForMember=""
 			[ -z "$spawnerMember" ] || [ -z "$startedRoutine" ] || spawnStartedBy="$spawnerMember, ${startedRoutine%.routine.md}"
 		elif [ -z "$spawnStartedBy" ] && [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] ; then
 			## The root harness keeps a record of its own (AgentsTools.RootSession.include): its member is that
@@ -1220,7 +1220,7 @@ case "$1" in
 		if [ -z "$sessionCommentKept" ] && [ "$sessionId" = "$MDAT_SPAWN_SESSION_ID" ] ; then
 			sessionTitleItem=""
 			if [ -n "$trackedItemName" ] ; then
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+				type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 				sessionTitleItem="$( AgentsToolsDecisionsItemPath "$trackedItemName" )" || sessionTitleItem=""
 				[ -z "$sessionTitleItem" ] || sessionCommentKept="$( AgentsToolsTaskTextValue "$( AgentsToolsTaskText "$sessionTitleItem" )" title )"
 			fi
@@ -1320,7 +1320,7 @@ case "$1" in
 			[ ! -s "$sessionThreadRecord" ] || IFS= read -r sessionThread < "$sessionThreadRecord" || sessionThread=""
 			[ -z "$sessionThread" ] || ! AgentsToolsEventTrackThreadIs "$sessionThread" "$sessionTrackChannel" || sessionThread=""
 			[ -n "$sessionThread" ] || sessionThread="$(
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
+				type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 				type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 				AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 1
 				LC_ALL=C awk -v want="$sessionId" -v track="$sessionTrackChannel" '
@@ -1934,7 +1934,7 @@ case "$1" in
 			## Last, and silent. This subshell's own output IS the session log, which stays in
 			## the session's state and is never committed: the transcript, committed at its END
 			## above, is the record in the team data.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+			type AgentsToolsTeamDataPushIfAhead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 			AgentsToolsTeamDataPushIfAhead "agent-spawn-proxy close" > /dev/null 2>&1
 			if [ -z "$bgLaunched" ] ; then exit 1 ; fi
 		) >> "$outputFile" 2>&1 4>&- &

@@ -108,7 +108,7 @@ AgentsMcpExecuteRun(){
 				## A session to own it: the call is a task underneath. It returns its own result when it ends in time, and early with TASK-ID=process-N when background
 				## is asked, the default time passes, its timeout passes (timeout_action return, the default, or kill) or a message for the member arrives.
 				elif AgentsMcpTaskUsable ; then
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include"
+					type AgentsToolsTaskCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include"
 					AgentsToolsTaskCall "$mcpToolName" "$mcpBackground" "$mcpTimeout" "$mcpTimeoutAction" AgentsMcpExecuteRun
 					mcpOutput="$agentsTaskOut"
 					mcpIsError='false'

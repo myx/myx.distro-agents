@@ -42,7 +42,7 @@ AgentsTranscriptHarnessRound(){ ## round number, scratch dir
 	local roundSession roundIn=0 roundCr=0 roundCw=0 roundOut=0 roundText=""
 	printf -v roundSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	[ ! -s "$2/stream.usage.detail" ] || read -r roundIn roundCr roundCw roundOut < "$2/stream.usage.detail" || :
-	[ ! -s "$2/stream.content" ] || roundText="$( cat "$2/stream.content" 2>/dev/null )"
+	[ ! -s "$2/stream.content" ] || roundText="$( < "$2/stream.content" 2>/dev/null )"
 	agentsTranscriptRoundText="$( printf '%s' "$roundText" | tr '\n\t\r' '   ' )"
 	agentsTranscriptRoundText="${agentsTranscriptRoundText:0:400}"
 	type AgentsSessionTokensAdd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"

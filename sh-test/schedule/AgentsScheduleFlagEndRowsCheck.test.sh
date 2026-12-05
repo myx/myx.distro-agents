@@ -16,7 +16,7 @@ feNow="$( date +%s )"
 	printf 'MDAT_SCHEDULE_EMERGENCY=until %s\n' "$(( feNow + 90 ))"
 	printf 'MDAT_SCHEDULE_OVERTIME=until %s\n' "$(( feNow + 3600 ))"
 } > "$feTmp/.local/.agents/magic-team.agent.env"
-MMDAPP="$feTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$feTool" --manager-schedule-read > "$feTmp/rows" 2> /dev/null || true
+MMDAPP="$feTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$feTool" --manager-schedule-read > "$feTmp/rows" 2> /dev/null || :
 fePasses=0 feFails=0
 feAssert(){ ## what, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; fePasses=$(( fePasses + 1 ))

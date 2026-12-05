@@ -69,7 +69,7 @@ AgentsHarnessAskQuestionBare(){ ## -- rewrites the caller's toolQuestion
 AgentsHarnessAskOptionsSplit(){ ## -- rewrites the caller's toolOptions
 	case "$toolOptions" in
 		"["*"]")
-			if [ "$( printf '%s\n' "$toolOptions" | LC_ALL=C grep -c . )" = "1" ] ; then
+			if [ "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$toolOptions" )" = "1" ] ; then
 				toolOptions="$( printf '%s' "$toolOptions" | LC_ALL=C awk '
 					{
 						s = $0 ; sub( /^[[:space:]]*\[[[:space:]]*/, "", s ) ; sub( /[[:space:]]*\][[:space:]]*$/, "", s )
@@ -187,8 +187,8 @@ AgentsHarnessAskCheck(){ ## -- reads the caller's tool* fields
 			askRefusedFolder="" ; askRefusedProject="" ; askRefusedContact=""
 			[ -n "${toolEntries:-}" ] || askRefusedFolder="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-folder "$harnessAgent" \
 				--session-id "$askSession" --refusal-id "$toolRefusalId" )" || askRefusedFolder=""
-			askRefusedProject="$( LC_ALL=C sed -n '/^PROJECT-SHOWN: /{ s/^PROJECT-SHOWN: //p; q; }' <<< "$askRefusedFolder"  )"
-			askRefusedFolder="$( LC_ALL=C sed -n '/^SHOWN: /{ s/^SHOWN: //p; q; }' <<< "$askRefusedFolder"  )"
+			askRefusedProject="$( LC_ALL=C sed -n '/^PROJECT-SHOWN: /{ s/^PROJECT-SHOWN: //p; q; }' <<< "$askRefusedFolder" )"
+			askRefusedFolder="$( LC_ALL=C sed -n '/^SHOWN: /{ s/^SHOWN: //p; q; }' <<< "$askRefusedFolder" )"
 			## A call refused for a contact (`contact:<id>`, the contacts subsystem, F7.10) is answered by the contact's own answers: the session
 			## and the contact, never the folder or the project of a file.
 			case "$askRefusedOwner" in contact:?*) askRefusedContact="${askRefusedOwner#contact:}" ; askRefusedFolder="" ; askRefusedProject="" ;; esac

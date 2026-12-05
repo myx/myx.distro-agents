@@ -384,7 +384,7 @@ AgentsToolsManagerDashboardTopSessions(){
 			figure = $12 ; if (sub(/[+]$/, "", figure)) label = label "+" ;
 			printf "%s\t%s\n", figure, label ;
 		}
-	' | LC_ALL=C sort -t "$(printf '\t')" -k1,1nr -s | LC_ALL=C head -n "$agentsManagerDashboardTopSessions" )"
+	' | LC_ALL=C sort -t $'\t' -k1,1nr -s | LC_ALL=C head -n "$agentsManagerDashboardTopSessions" )"
 	return 0
 }
 

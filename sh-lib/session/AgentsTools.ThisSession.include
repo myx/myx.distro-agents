@@ -476,8 +476,8 @@ AgentsToolsThisSessionSingleParticipant(){ ## routine file path
 	[ "$( AgentsToolsSpawnRoutineKindOwn "$1" )" = "standalone" ] || return 1
 	AgentsToolsSpawnRoutineKindPathInto singleKindPath "$1"
 	singleFm="$( AgentsToolsSpawnRoutineFrontmatter "$1" "$singleKindPath" )"
-	singleExecutors="$( printf '%s\n' "$singleFm" | LC_ALL=C sed -n '/^executors: /{ s/^executors: //p; q; }'  )"
-	singleInvitees="$( printf '%s\n' "$singleFm" | LC_ALL=C sed -n '/^invitees: /{ s/^invitees: //p; q; }'  )"
+	singleExecutors="$( LC_ALL=C sed -n '/^executors: /{ s/^executors: //p; q; }' <<< "$singleFm" )"
+	singleInvitees="$( LC_ALL=C sed -n '/^invitees: /{ s/^invitees: //p; q; }' <<< "$singleFm" )"
 	case "$singleExecutors" in
 		''|*[[:space:],*]*) return 1 ;;
 	esac

@@ -262,7 +262,7 @@ case "$1" in
 		MDSC_CMD="$MDSC_CMD --intern-op-change-hold"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 		local holdMember="${1:-}" holdSession="" holdTool="" holdFile="" holdBase="" holdResult="" holdCall="" holdMatched=""
-		shift || true
+		shift || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--session-id) holdSession="${2:-}" ; shift 2 ;;
@@ -325,7 +325,7 @@ case "$1" in
 			END { print lineTotal + 0, shownLines + 0 ; }
 		' "$holdDir/change.diff" 2> /dev/null )" || holdCounts=""
 		holdTotal="${holdCounts%% *}" ; holdShown="${holdCounts##* }"
-		[ ! -f "$holdDir/shown.$$" ] || { holdDiff="$( cat "$holdDir/shown.$$" )" ; rm -f "$holdDir/shown.$$" ; }
+		[ ! -f "$holdDir/shown.$$" ] || { holdDiff="$( < "$holdDir/shown.$$" )" ; rm -f "$holdDir/shown.$$" ; }
 		if [ -z "$holdDiff" ] || [ "${holdTotal:-0}" = "0" ] ; then
 			rm -rf "$holdDir"
 			echo "$MDSC_CMD: ⛔ ERROR: the change to $holdFile could not be put as a diff a person can read, so it is not held" >&2
@@ -379,8 +379,8 @@ case "$1" in
 		fi
 		type AgentsToolsPermissionRefusalWhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 		holdWhere="$( AgentsToolsPermissionRefusalWhere )"
-		holdByText="$( ASKP_F_member="$holdMember" ASKP_F_host="$( printf '%s\n' "$holdWhere" | LC_ALL=C sed -n 's/^host: //p' )" \
-			ASKP_F_workspace="$( printf '%s\n' "$holdWhere" | LC_ALL=C sed -n 's/^workspace: //p' )" AgentsChangeFill block "Lines/asked-by" 2> /dev/null )" || holdByText=""
+		holdByText="$( ASKP_F_member="$holdMember" ASKP_F_host="$( LC_ALL=C sed -n 's/^host: //p' <<< "$holdWhere" )" \
+			ASKP_F_workspace="$( LC_ALL=C sed -n 's/^workspace: //p' <<< "$holdWhere" )" AgentsChangeFill block "Lines/asked-by" 2> /dev/null )" || holdByText=""
 		holdAct="$( AgentsChangeFill block "Acts/$holdAct" 2> /dev/null )" || holdAct=""
 		## The two posts of the prompt, both filled before either is sent: the message that opens
 		## the thread, a few lines, and the change itself, the first reply there (`## detail`).
@@ -400,10 +400,10 @@ case "$1" in
 			echo "$MDSC_CMD: ⛔ ERROR: the change to $holdFile could not be shown to the human-owner, so it is not held: $( printf '%s\n' "$holdOut" | LC_ALL=C grep -m1 'ERROR' )" >&2
 			set +e ; return 1
 		}
-		holdChannel="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }'  )"
-		holdTs="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )"
-		holdAskThread="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }'  )"
-		holdAddressees="$( printf '%s\n' "$holdOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }'  )"
+		holdChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$holdOut" )"
+		holdTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$holdOut" )"
+		holdAskThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$holdOut" )"
+		holdAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$holdOut" )"
 		holdAsking="$( printf '%s\n' "$holdOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || holdAsking=""
 		holdPending=""
 		if [ -n "$holdChannel" ] && [ -n "$holdTs" ] && [ -n "$holdAddressees" ] ; then
@@ -412,7 +412,7 @@ case "$1" in
 			## never read as an answer. Not posted, the prompt shows no change, so it takes none.
 			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 			holdDetailOut="$( printf '%s\n' "$holdDetail" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$holdMember" "$holdChannel:$holdTs" --identity-bot --address-to human-owner --from-stdin 2>&1 )" \
-				&& holdDetailTs="$( printf '%s\n' "$holdDetailOut" | LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }'  )" || holdDetailTs=""
+				&& holdDetailTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$holdDetailOut" )" || holdDetailTs=""
 		fi
 		if [ -n "$holdDetailTs" ] ; then
 			## What the first post was filled with is kept beside its record, so it is filled again

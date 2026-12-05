@@ -67,7 +67,7 @@ AgentsToolsMemberSlackSenderMark(){
 		fi
 		printf '%s\t%s\n' "$markId" "$markRow" >> "$markMap"
 	done
-	if printf '%s' "$markIn" | LC_ALL=C grep -q '"user":"U' ; then
+	if [[ "$markIn" == *'"user":"U'* ]] ; then
 		## A raw JSON read: the record goes beside the account, as a JSON string the reader cannot miss.
 		printf '%s\n' "$markIn" | LC_ALL=C awk -v map="$markMap" 'BEGIN { FS = "\t" ; while ( ( getline line < map ) > 0 ) { split( line, f, "\t" ) ; gsub( /["\\]/, "", f[2] ) ; rec[f[1]] = f[2] ; } ; FS = " " ; }
 			{ out = "" ; s = $0

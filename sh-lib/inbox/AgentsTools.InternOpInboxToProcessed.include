@@ -57,9 +57,9 @@ case "$1" in
 		done
 
 		local inboxMember="$1"
-		shift || true
+		shift || :
 		local itemName="$1"
-		shift || true
+		shift || :
 		if [ -z "$inboxMember" ] || [ -z "$itemName" ] ; then
 			echo "$MDSC_CMD: inbox-to-processed: ⛔ ERROR: syntax is <member> <item-filename> [--include-processed] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--edit-script-from-stdin:<py|awk>]" >&2
 			set +e ; return 1
@@ -246,7 +246,7 @@ case "$1" in
 			## read from stdin never becomes a file.
 			local scriptContent existingContent
 			scriptContent="$( cat )"
-			existingContent="$( cat "$sourcePath" )"
+			existingContent="$( < "$sourcePath" )"
 			case "$scriptLang" in
 				py)  body="$( printf '%s\n' "$existingContent" | python3 -c "$scriptContent" )" ;;
 				awk) body="$( printf '%s\n' "$existingContent" | LC_ALL=C awk "$scriptContent" )" ;;
@@ -261,10 +261,10 @@ case "$1" in
 		elif [ "$bodyMode" = "patch" ] ; then
 			local patchJson existingContent
 			patchJson="$( cat )"
-			existingContent="$( cat "$sourcePath" )"
+			existingContent="$( < "$sourcePath" )"
 			body="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )"
 		else
-			body="$( cat "$sourcePath" )"
+			body="$( < "$sourcePath" )"
 		fi
 
 		## A body write keeps what another run recorded: a whole body puts the stored section back, and a
@@ -316,7 +316,7 @@ case "$1" in
 
 		## An edit of an already-marked item can leave the bytes as they were.
 		local bytesSame="false"
-		[ "$sourcePath" != "$targetPath" ] || [ "$( cat "$sourcePath" )" != "$body" ] || bytesSame="true"
+		[ "$sourcePath" != "$targetPath" ] || [ "$( < "$sourcePath" )" != "$body" ] || bytesSame="true"
 
 		## Through a temp file beside the target and a rename, so a failed write
 		## never leaves a half-written item. The temp name is a dotfile not ending

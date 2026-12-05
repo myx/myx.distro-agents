@@ -21,7 +21,6 @@ agentsEpicStepsCapBytes=4096
 ## reading both sections of this file take. An empty member reads as magic-coordinator. rc 1 where the board's active items could not be listed.
 AgentsToolsEpicActiveInto(){ ## variable to fill, member
 	local epicMember="${2:-magic-coordinator}" epicItems=() epicActive=""
-	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemsInto epicItems "" $agentsBoardUnderwayStates || return 1
 	[ ${#epicItems[@]} -gt 0 ] || { printf -v "$1" '%s' "" ; return 0 ; }
 	## One pass over the frontmatter of every active item: the epic names of the items the member may read.

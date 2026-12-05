@@ -12,7 +12,7 @@
 			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 		done
 		local callingMember="$1"
-		shift || true
+		shift || :
 		if [ -z "$callingMember" ] ; then
 			echo "$MDSC_CMD: slack-check-scopes: ⛔ ERROR: syntax is <team-member> [--scope-source <op-name>]..." >&2
 			set +e ; return 1

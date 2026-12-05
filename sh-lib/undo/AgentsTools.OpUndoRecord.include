@@ -34,12 +34,12 @@
 		done
 		if [ -z "$undoRecKind" ] || [ -z "$undoRecTarget" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --undo-record: syntax is <kind> <target> [--from-state <state>] [--to-state <state>] [--entity <id>] [--base <file>] [--result <file>]" >&2
-			echo "  kinds: $( AgentsToolsUndoKinds | LC_ALL=C cut -f1 | LC_ALL=C tr '\n' ' ' )" >&2
+			echo "  kinds: $( AgentsToolsUndoKinds | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (n++ ? " " : ""), $1 }' )" >&2
 			set +e ; return 1
 		fi
 		undoRecRow="$( AgentsToolsUndoKindRow "$undoRecKind" )" || undoRecRow=""
 		if [ -z "$undoRecRow" ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --undo-record: $undoRecKind is no inverse of this lane, so no promise of undo is made for it. The kinds are: $( AgentsToolsUndoKinds | LC_ALL=C cut -f1 | LC_ALL=C tr '\n' ' ' )" >&2
+			echo "⛔ ERROR: $MDSC_CMD --undo-record: $undoRecKind is no inverse of this lane, so no promise of undo is made for it. The kinds are: $( AgentsToolsUndoKinds | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (n++ ? " " : ""), $1 }' )" >&2
 			set +e ; return 1
 		fi
 		AgentsToolsAssertBareName "$undoRecSession" "--session-id" undo-record || { set +e ; return 1 ; }

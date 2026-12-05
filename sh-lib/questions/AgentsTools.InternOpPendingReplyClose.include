@@ -6,7 +6,7 @@
 		MDSC_CMD="$MDSC_CMD --intern-op-pending-reply-close"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 		local pendingId="$1"
-		shift || true
+		shift || :
 		local pendingStatus="" pendingVerdict="" pendingAnsweredBy="" pendingIfOpen="" pendingAnswerTs="" pendingMark=""
 		local pendingAmend="" pendingAmendedBy="" pendingAmendReason="" pendingNoDecision="" pendingWithdrawnBy="" pendingWithdrawReason=""
 		## Closed with no reaction: the main loop's pass closing an ask whose session still runs

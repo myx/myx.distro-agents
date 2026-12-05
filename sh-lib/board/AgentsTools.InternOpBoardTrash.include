@@ -24,7 +24,7 @@ case "$1" in
 		done
 
 		local callingMember="$1"
-		shift || true
+		shift || :
 		if [ -z "$callingMember" ] ; then
 			echo "$MDSC_CMD: board-trash: ⛔ ERROR: syntax is <team-member> <board-state> <item-name> [--context <caller-op>], or <team-member> --from-inbox:<member> <item-name> [--exclude-incoming] [--context <caller-op>]" >&2
 			set +e ; return 1
@@ -147,7 +147,7 @@ case "$1" in
 			## An item git never knew is committed first, so the deletion below is recorded
 			## over it and history keeps it like any tracked item.
 			if [ -n "$repoRoot" ] && [ -z "$( git -C "$repoRoot" ls-files -- "$inboxSourcePath" 2>/dev/null )" ] ; then
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+				type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 				MDAT_TEAM_DATA_COMMIT_WAIT=yes AgentsToolsTeamDataCommitPaths "board-trash: keep ${inboxSourcePath#"$MDAT_DATA_ROOT"/} in history before deleting it" "$inboxSourcePath"
 				## HEAD, not the index: staged-but-uncommitted is not in history.
 				if [ -z "$( git -C "$repoRoot" ls-tree --name-only HEAD -- "$inboxSourcePath" 2>/dev/null )" ] ; then
@@ -179,9 +179,9 @@ case "$1" in
 		fi
 
 		local boardState="$1"
-		shift || true
+		shift || :
 		local itemName="$1"
-		shift || true
+		shift || :
 		if [ -z "$boardState" ] || [ -z "$itemName" ] ; then
 			echo "$MDSC_CMD: board-trash: ⛔ ERROR: syntax is <team-member> <board-state> <item-name>" >&2
 			set +e ; return 1
@@ -260,7 +260,7 @@ case "$1" in
 		## transcript only: a Decisions line would be a commit of its own, before the
 		## keep/delete commits, and must not cost the item when it fails. A store
 		## without git keeps the trashed copy, so it gets the full record.
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
+		type AgentsReviewEndChild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 		if [ -n "$repoRoot" ] ; then
 			type AgentsToolsDecisionsField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			type AgentsTranscriptEventAfterEnd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLife.include"
@@ -279,7 +279,7 @@ case "$1" in
 		fi
 		## Same never-committed case as the inbox arm above: committed first, then deleted.
 		if [ -n "$repoRoot" ] && [ -z "$( git -C "$repoRoot" ls-files -- "$sourcePath" 2>/dev/null )" ] ; then
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+			type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 			MDAT_TEAM_DATA_COMMIT_WAIT=yes AgentsToolsTeamDataCommitPaths "board-trash: keep ${sourcePath#"$MDAT_DATA_ROOT"/} in history before deleting it" "$sourcePath"
 			## HEAD, not the index: staged-but-uncommitted is not in history.
 			if [ -z "$( git -C "$repoRoot" ls-tree --name-only HEAD -- "$sourcePath" 2>/dev/null )" ] ; then

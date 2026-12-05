@@ -40,7 +40,7 @@ AgentsMcpMemberOptionSet(){
 						AgentsMcpSendError "$mcpId" -32602 "$mcpToolName: not an operation of that tool file, or not one: $mcpSecondaryOp"
 					elif AgentsMcpTaskUsable ; then
 						## A task underneath, as execute is (AgentsTools.ToolTask.include).
-						. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include"
+						type AgentsToolsTaskCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include"
 							AgentsToolsTaskCall "$mcpToolName" "$mcpBackground" "$mcpTimeout" "$mcpTimeoutAction" AgentsMcpSecondaryRun
 						mcpOutput="$agentsTaskOut"
 						mcpIsError='false'

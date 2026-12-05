@@ -187,7 +187,7 @@ AgentsToolsBoardDependencies(){
 	depStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
 	{
 		printf '## board dependencies (recomputed %s)\n\n' "$depStamp"
-		printf 'cycles: %s\n' "$( printf '%s\n' "$depFindings" | LC_ALL=C sed -n 's/^CYCLE\t//p' | LC_ALL=C awk 'NF { printf "%s%s", sep, $0 ; sep = "; " ; } END { if ( sep == "" ) printf "none" ; }' )"
+		printf 'cycles: %s\n' "$( LC_ALL=C sed -n 's/^CYCLE\t//p' <<< "$depFindings" | LC_ALL=C awk 'NF { printf "%s%s", sep, $0 ; sep = "; " ; } END { if ( sep == "" ) printf "none" ; }' )"
 		printf 'must happen first: %s\n' "$( printf '%s\n' "$depFindings" | LC_ALL=C awk -F '\t' '$1 == "FIRST" { if (n++) printf " " ; printf "%s", $2 ; } END { print ( n ? "" : "none" ) ; }' )"
 		printf 'waiting (item <- blockers still on the board):\n'
 		printf '%s\n' "$depFindings" | LC_ALL=C awk -F'\t' '$1 == "WAITING" { printf "- %s <- %s\n", $2, $3 ; n++ ; } END { if ( n == 0 ) printf "- none\n" ; }'

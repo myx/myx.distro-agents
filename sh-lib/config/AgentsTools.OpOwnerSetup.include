@@ -1561,7 +1561,7 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 				## fragment is only the fallback the console uses when those cannot be read.
 				AgentsToolsOwnerCliFragmentRow "claude" "$setupHere" "$setupToolPath" ""
 
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
+				type AgentsToolsClientToolPolicyFormatVersion > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
 				AgentsToolsOwnerSetupMcpRegistrationRow "$setupHere" "$setupToolPath"
 				AgentsToolsOwnerSetupClaudePermissionsRow "$setupHere" "$setupToolPath"
 				AgentsToolsOwnerSetupHookScriptsRow "$setupHere" "$setupToolPath"
@@ -2291,7 +2291,7 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 						fi
 					fi
 
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
+					type AgentsToolsClientToolPolicyFormatVersion > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
 					AgentsToolsOwnerSetupMcpRegistrationRow "$setupRoot" "$setupToolPath"
 					AgentsToolsOwnerSetupClaudePermissionsRow "$setupRoot" "$setupToolPath"
 					AgentsToolsOwnerSetupHookScriptsRow "$setupRoot" "$setupToolPath"
