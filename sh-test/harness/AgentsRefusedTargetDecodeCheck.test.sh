@@ -147,13 +147,13 @@ rigFn(){ ## args for the tooling entry point, run in the scenario workspace
 	( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT MMDAPP="$rigScenarioDir/ws" \
 		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ) 2>> "$rigScenarioDir/fn.err"
 }
-rigStoredId="$( rigFn --intern-op-permission-refusal-log "$rigMember" --session-id rig-session-4 --tool WebFetch --target "$rigNaturalTarget" | head -1 )"
+rigStoredId="$( rigFn --intern-op-permission-refusal-log "$rigMember" --session-id rig-session-4 --tool WebFetch --target "$rigNaturalTarget" | sed -n 1p )"
 rigStoredFile="$rigScenarioDir/ws/.local/agents/sessions/rig-session-4/$rigStoredId.md"
 rigAssert "a refusal id was issued"                      "$( [ "${rigStoredId#refusal-}" != "$rigStoredId" ] && printf yes || printf no )" yes
 rigAssert "the record holds the readable target"         "$( rigHolds "$rigStoredFile" "target: $rigNaturalTarget" )" yes
 rigAssert "the record holds no escaped colon"            "$( rigHolds "$rigStoredFile" "%3A" )" no
 rigFn --intern-op-permission-grant-open rig-granter --session-id rig-session-4 --refusal-id "$rigStoredId" --kind session > /dev/null
-rigAssert "the grants file keeps its colon-delimited shape" "$( awk -F: '{ print NF ; }' "$rigScenarioDir/ws/.local/agents/sessions/rig-session-4/grants" | head -1 )" 6
+rigAssert "the grants file keeps its colon-delimited shape" "$( awk -F: '{ print NF ; }' "$rigScenarioDir/ws/.local/agents/sessions/rig-session-4/grants" | sed -n 1p )" 6
 rigAssert "a grant matches the natural target" \
 	"$( rigFn --intern-op-permission-grant-read "$rigMember" --session-id rig-session-4 --tool WebFetch --target "$rigNaturalTarget" | cut -c1-14 )" "GRANT: session"
 
@@ -161,10 +161,10 @@ rigAssert "a grant matches the natural target" \
 ## and an escaped-looking natural target must not match the target it merely looks like.
 rigStart nasty-target
 rigNastyTarget='a:b,c%3Ad e|f'
-rigNastyId="$( rigFn --intern-op-permission-refusal-log "$rigMember" --session-id rig-session-5 --tool Bash --target "$rigNastyTarget" | head -1 )"
+rigNastyId="$( rigFn --intern-op-permission-refusal-log "$rigMember" --session-id rig-session-5 --tool Bash --target "$rigNastyTarget" | sed -n 1p )"
 rigFn --intern-op-permission-grant-open rig-granter --session-id rig-session-5 --refusal-id "$rigNastyId" --kind session > /dev/null
 rigAssert "a nasty target keeps the grants line at six fields" \
-	"$( awk -F: '{ print NF ; }' "$rigScenarioDir/ws/.local/agents/sessions/rig-session-5/grants" | head -1 )" 6
+	"$( awk -F: '{ print NF ; }' "$rigScenarioDir/ws/.local/agents/sessions/rig-session-5/grants" | sed -n 1p )" 6
 rigAssert "a grant matches the nasty natural target" \
 	"$( rigFn --intern-op-permission-grant-read "$rigMember" --session-id rig-session-5 --tool Bash --target "$rigNastyTarget" | cut -c1-14 )" "GRANT: session"
 rigAssert "it does not match the target its escaped text looks like" \

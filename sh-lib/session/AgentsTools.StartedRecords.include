@@ -189,7 +189,7 @@ AgentsToolsSpawnedRecordRows(){ ## workspace (empty: MMDAPP), key...
 	case "$rowsBound" in ''|*[!0123456789]*) rowsBound="" ;; esac
 	[ -z "$rowsBound" ] || rowsNow="$( date +%s )"
 	[ -z "$rowsBound" ] || rowsStarted="$( AgentsSpawnedStartedRecords "$rowsWs" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
-	{ case "$OSTYPE" in linux*) LC_ALL=C stat -c '%Y %n' "${rowsRecords[@]}" 2> /dev/null ;; *) LC_ALL=C stat -f '%m %N' "${rowsRecords[@]}" 2> /dev/null ;; esac ; printf '=\n' ; } | LC_ALL=C awk -v keys="$*" \
+	{ for rowsRecord in "${rowsRecords[@]}" ; do printf '%s %s\n' "$( date -r "$rowsRecord" +%s 2> /dev/null )" "$rowsRecord" ; done ; printf '=\n' ; } | LC_ALL=C awk -v keys="$*" \
 		-v bound="$rowsBound" -v now="${rowsNow:-0}" -v startedList="$rowsStarted" '
 		function flush( ) {
 			if ( record == "" ) return

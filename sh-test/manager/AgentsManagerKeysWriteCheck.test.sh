@@ -75,7 +75,7 @@ rigRun --manager-keys-list
 rigAssert "the list now reads it present, and the key the tools connect out with, which is the same file by default, too" "$( LC_ALL=C awk -F'\t' '$1 == "key" && ( $2 == "deploy" || $2 == "outgoing" ) { printf "%s:%s ", $2, $10 ; }' "$rigTmp/out" )" "deploy:present outgoing:present "
 rigSumBefore="$( cksum "$rigPrivate" "$rigPrivate.pub" )"
 rigRun --manager-keys-generate deploy
-rigAssert "where a file of it is there already it refuses, says how to replace it, and changes nothing" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- '--manager-keys-regenerate' "$rigTmp/err" ) $( [ "$( cksum "$rigPrivate" "$rigPrivate.pub" )" = "$rigSumBefore" ] && echo same )" "1 0 1 same"
+rigAssert "where a file of it is there already it refuses, says how to replace it, and changes nothing" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- '--manager-keys-regenerate' "$rigTmp/err" ) $( [ "$( cksum "$rigPrivate" "$rigPrivate.pub" )" = "$rigSumBefore" ] && echo same )" "1 0 1 same"
 
 echo "-- 2. the key git is told to use is the one --"
 printf -v rigNamed '%s' "$rigTmp/named/key-for-git"
@@ -95,7 +95,7 @@ rigRun --manager-keys-regenerate deploy
 rigAssert "a key with no private file of its own is not regenerated: refused, nothing made, and it points at generate" "$rigRc $( [ -e "$rigNamed" ] && echo made || echo none ) $( LC_ALL=C grep -c -F -- '--manager-keys-generate' "$rigTmp/err" )" "1 none 1"
 ln -s "$rigPrivate" "$rigNamed"
 rigRun --manager-keys-regenerate deploy
-rigAssert "nor is a link in the place of the private file: refused, the link and what it points at stay" "$rigRc $( [ -L "$rigNamed" ] && echo link ) $( rigPrint "$rigPrivate.pub" | wc -l | LC_ALL=C tr -d ' ' )" "1 link 1"
+rigAssert "nor is a link in the place of the private file: refused, the link and what it points at stay" "$rigRc $( [ -L "$rigNamed" ] && echo link ) $( rigPrint "$rigPrivate.pub" | awk 'END { print NR ; }' )" "1 link 1"
 rm -f "$rigNamed"
 
 echo "-- 4. delete: the pair removed --"
@@ -103,13 +103,13 @@ rigRun --manager-keys-generate deploy
 rigRun --manager-keys-delete deploy
 rigAssert "both files of the key are removed: one row, deleted, the key and its private file, nothing else of the other key" "$rigRc $( rigFlat "$rigTmp/out" | cut -d ' ' -f 1-3 ) $( [ -e "$rigNamed" ] || [ -e "$rigNamed.pub" ] && echo left || echo gone ) $( [ -f "$rigPrivate" ] && echo other-stays )" "0 deleted deploy $rigNamed gone other-stays"
 rigRun --manager-keys-delete deploy
-rigAssert "where there is no file of it, it refuses" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 0"
+rigAssert "where there is no file of it, it refuses" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 
 echo "-- 5. the host keys are none of these, and what is no key --"
 rigBad=""
 for rigOp in generate regenerate delete ; do
 	rigRun --manager-keys-$rigOp host-ed25519
-	[ "$rigRc" = 1 ] && [ "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" = 0 ] && [ "$( cksum "$rigHost"/* | LC_ALL=C sort )" = "$rigHostSum" ] || rigBad="$rigBad [$rigOp]"
+	[ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] && [ "$( cksum "$rigHost"/* | LC_ALL=C sort )" = "$rigHostSum" ] || rigBad="$rigBad [$rigOp]"
 done
 rigAssert "a host key of the server is refused by each, its files as they were" "${rigBad:- all refused}" " all refused"
 rigRun --manager-keys-generate no-such-key
@@ -126,7 +126,7 @@ rigPre=(MDAT_SPAWN_AGENT=magic-coordinator)
 rigBad=""
 for rigOp in generate regenerate delete ; do
 	rigRun --manager-keys-$rigOp deploy
-	[ "$rigRc" = 1 ] && [ "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" = 0 ] || rigBad="$rigBad [$rigOp]"
+	[ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [$rigOp]"
 done
 rigAssert "a member's session is refused each, magic-coordinator's too" "${rigBad:- all refused}" " all refused"
 rigPre=()

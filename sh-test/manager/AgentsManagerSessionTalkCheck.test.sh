@@ -169,7 +169,7 @@ rigInbox(){ ## session -- the messages left in its inbox, how many
 }
 rigInboxFile(){ ## session -- the first message left in its inbox
 	local inboxName
-	inboxName="$( ls "$rigAgents/sessions/$1/chat.inbox" 2> /dev/null | LC_ALL=C grep '\.msg$' | LC_ALL=C sort | head -1 )"
+	inboxName="$( ls "$rigAgents/sessions/$1/chat.inbox" 2> /dev/null | LC_ALL=C grep '\.msg$' | LC_ALL=C sort | sed -n 1p )"
 	[ -z "$inboxName" ] || printf '%s' "$rigAgents/sessions/$1/chat.inbox/$inboxName"
 }
 rigMade(){ ## -- what the starts so far have made: run records, consoles started
@@ -196,12 +196,12 @@ rigAssert "nothing is posted by the operation itself: the writer does it, and no
 
 echo "-- 2. to the participants --"
 rigRun "$rigTmp/message.one" "$rigMessageOp" --session-id s-thread --to keeper-rig
-rigAssert "one participant: the row and the header name it" "$rigRc $( LC_ALL=C awk -F'\t' '{ print $4 ; }' "$rigTmp/out" ) $( ls -t "$rigAgents/sessions/s-thread/chat.inbox"/*.msg | head -1 | { read -r inboxLast ; head -1 "$inboxLast" ; } )" "0 keeper-rig $rigAcct -> keeper-rig:"
+rigAssert "one participant: the row and the header name it" "$rigRc $( LC_ALL=C awk -F'\t' '{ print $4 ; }' "$rigTmp/out" ) $( ls -t "$rigAgents/sessions/s-thread/chat.inbox"/*.msg | sed -n 1p | { read -r inboxLast ; head -1 "$inboxLast" ; } )" "0 keeper-rig $rigAcct -> keeper-rig:"
 rigRun "$rigTmp/message.one" "$rigMessageOp" --session-id s-thread --to keeper-rig --to keeper-two --to keeper-rig
 rigAssert "two, each once, joined by a comma, in the order given" "$rigRc $( LC_ALL=C awk -F'\t' '{ print $4 ; }' "$rigTmp/out" )" "0 keeper-rig,keeper-two"
 rigBefore="$( rigInbox s-thread )"
 rigRun "$rigTmp/message.one" "$rigMessageOp" --session-id s-thread --to keeper-nobody
-rigAssert "a name that is no participant of the session is refused in one line that lists them, with nothing left" "$rigRc $( rigErrors ) $( LC_ALL=C grep -c -e 'keeper-nobody is no participant of session s-thread (its participants: ' -e 'keeper-rig' -e 'keeper-two' -e 'magic-coordinator) -- nothing was left' "$rigTmp/err" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? 1 : 0 ; }' ) $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigInbox s-thread ):$rigBefore" "1 1 1 0 $rigBefore:$rigBefore"
+rigAssert "a name that is no participant of the session is refused in one line that lists them, with nothing left" "$rigRc $( rigErrors ) $( LC_ALL=C grep -c -e 'keeper-nobody is no participant of session s-thread (its participants: ' -e 'keeper-rig' -e 'keeper-two' -e 'magic-coordinator) -- nothing was left' "$rigTmp/err" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? 1 : 0 ; }' ) $(( $( wc -c < "$rigTmp/out" ) )) $( rigInbox s-thread ):$rigBefore" "1 1 1 0 $rigBefore:$rigBefore"
 
 echo "-- 3. a session with a folder and no thread: the chat file alone --"
 rigRun "$rigTmp/message.odd" "$rigMessageOp" --session-id s-local
@@ -246,7 +246,7 @@ chmod +x "$rigTmp/noid/id"
 rigPre=( PATH="$rigTmp/noid:$PATH" )
 rigRun "$rigTmp/message.one" "$rigMessageOp" --session-id s-thread
 rigPre=()
-rigAssert "the system giving no account is refused plainly, with nothing on stdout" "$rigRc $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigMessageOp: the system gives no account for the person at the console, and a message is not sent under a made-up name -- nothing was left" ) $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 1 0"
+rigAssert "the system giving no account is refused plainly, with nothing on stdout" "$rigRc $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigMessageOp: the system gives no account for the person at the console, and a message is not sent under a made-up name -- nothing was left" ) $(( $( wc -c < "$rigTmp/out" ) ))" "1 1 0"
 rigAssert "nothing was made by any of them: no record, no console, no folder, no message" "$rigBefore" "$( rigMade ) $( ls "$rigAgents/sessions" | LC_ALL=C grep -c . ) $( rigInbox s-thread )"
 rigAssert "and no message names user-unknown" "$( LC_ALL=C grep -r -l -F -e 'user-unknown' "$rigAgents/sessions" 2> /dev/null | LC_ALL=C grep -c . || : )" "0"
 
@@ -258,8 +258,8 @@ rigAssert "a finished session with a thread: ends 0 with no error and one join r
 rigWaitFor 30 test "$( ls "$rigSc" | LC_ALL=C grep -c '^done\.' )" -ge 1
 rigAssert "a session that has the thread needs no note: the joining is announced in it, and nothing is said of a place instead" \
 	"$( LC_ALL=C grep -c -e '# DistroAgentsTools --manager-session-join' -e 'WARNING: no session thread' "$rigTmp/err" )" "0"
-rigNewRec="$( LC_ALL=C grep -l -x 'start-context: joined' "$rigAgents"/spawned/*/*.spawn.md 2> /dev/null | head -1 )"
-rigBrief="$( ls "$rigSc"/brief.* 2> /dev/null | head -1 )"
+rigNewRec="$( LC_ALL=C grep -l -x 'start-context: joined' "$rigAgents"/spawned/*/*.spawn.md 2> /dev/null | sed -n 1p )"
+rigBrief="$( ls "$rigSc"/brief.* 2> /dev/null | sed -n 1p )"
 rigAssert "one console was started more, as magic-coordinator, in the session it was joined into: it joined, and did not start a session of its own" "$( rigMade ) / $( LC_ALL=C awk '{ print $1, $2 ; }' "${rigBrief/brief./who.}" 2> /dev/null )" "${rigMadeBefore% *} 1 / magic-coordinator s-thread"
 rigAssert "the new record names the session as its own and says that it joined" "$( LC_ALL=C grep -c -x -e 'session-id: s-thread' -e 'start-context: joined' -e 'owner: magic-coordinator' "$rigNewRec" 2> /dev/null || : )" "3"
 rigAssert "the task it starts on is the template's block, filled: the account at the console, the session, and the words of the finished state" \
@@ -324,7 +324,7 @@ rigAssert "no --session-id is refused with the syntax" "$rigRc $( rigWhole "$rig
 echo "-- 7. the caller rule, the place and the help pair --"
 rigPre=( MDAT_SPAWN_AGENT=keeper-rig MDAT_SPAWN_SESSION_ID=rig-own-run )
 rigRun "$rigTmp/message.one" "$rigMessageOp" --session-id s-thread
-rigAssert "a call from inside a member's session is refused as every operation of the family is, and leaves nothing" "$rigRc $( rigErrors ) $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 1 0"
+rigAssert "a call from inside a member's session is refused as every operation of the family is, and leaves nothing" "$rigRc $( rigErrors ) $(( $( wc -c < "$rigTmp/out" ) ))" "1 1 0"
 rigPre=()
 rigAssert "the operations are one arm of the family's dispatch, ahead of its own arm for sessions, and one include" \
 	"$( LC_ALL=C grep -c -F -e '--manager-session-message|--manager-session-join)' "$rigHere/manager/AgentsTools.Manager.include" ) $( LC_ALL=C awk '/--manager-session-message\|--manager-session-join\)/ { a = NR ; } /^\t--manager-session-\*\)/ { b = NR ; } END { print ( a && b && a < b ) ? "ahead" : "wrong" ; }' "$rigHere/manager/AgentsTools.Manager.include" ) $( [ -f "$rigHere/manager/AgentsTools.ManagerSessionTalk.include" ] && echo include )" "1 ahead include"

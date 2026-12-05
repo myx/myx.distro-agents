@@ -51,7 +51,7 @@ rigRegRows(){ LC_ALL=C awk -F'\t' '{ printf "%s=%s ", $1, $2 ; }' "$rigReg" ; }
 
 echo "-- 1. state of an empty registry --"
 rigRun "" --manager-keys-state
-rigAssert "with nothing added, the state lists nothing, rc 0, and no registry file is made by the read" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( [ -e "$rigReg" ] && echo made || echo none )" "0 0 none"
+rigAssert "with nothing added, the state lists nothing, rc 0, and no registry file is made by the read" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( [ -e "$rigReg" ] && echo made || echo none )" "0 0 none"
 
 echo "-- 2. add, then the lifecycle approve, revoke, remove --"
 rigRun $'rig-material-one' --manager-keys-add one
@@ -71,7 +71,7 @@ rigAssert "remove takes a pending key out entirely, one row, and the revoked key
 
 echo "-- 3. what it refuses --"
 rigRun $'again' --manager-keys-add one
-rigAssert "a key of that name already standing is refused" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 0"
+rigAssert "a key of that name already standing is refused" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 rigRun $'x' --manager-keys-add 'bad;name'
 rigAssert "a name that is no name of a key is refused and not repeated" "$rigRc $( LC_ALL=C grep -c -F -- 'bad;name' "$rigTmp/err" || : )" "1 0"
 rigRun "" --manager-keys-approve one
@@ -97,7 +97,7 @@ rigPre=( "MDAT_SPAWN_AGENT=magic-coordinator" )
 rigBad=""
 for rigOp in state add approve revoke remove ; do
 	rigRun "" "--manager-keys-$rigOp" one
-	[ "$rigRc" = 1 ] && [ "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" = 0 ] || rigBad="$rigBad [$rigOp]"
+	[ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [$rigOp]"
 done
 rigPre=()
 rigAssert "a member's session is refused each, magic-coordinator's too" "${rigBad:- all refused}" " all refused"

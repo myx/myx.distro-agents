@@ -76,7 +76,7 @@ rigMcp(){ ## name, tool, arguments JSON -- one tools/call of the MCP server; its
 		bash "$rigTool" --intern-mcp-server --run ) 2> "$rigTmp/$1.err" | LC_ALL=C grep '^{"jsonrpc":"2.0","id":2,' > "$rigTmp/$1.out"
 }
 rigBytes(){ ## name -- the size of its reply
-	LC_ALL=C wc -c < "$rigTmp/$1.out" | LC_ALL=C tr -d ' '
+	$(( $( LC_ALL=C wc -c < "$rigTmp/$1.out" ) ))
 }
 rigShort(){ ## name -- whether its reply is short: under 8 KB
 	[ "$( rigBytes "$1" )" -lt 4096 ] && printf short || printf "long:$( rigBytes "$1" )"
@@ -99,7 +99,7 @@ rigAssert "the reply is short"                                "$( rigShort long 
 rigAssert "and holds none of the lines past the first screen" "$( rigHasBody long 'rig line 0399 of the long result' )" 0
 rigLongFile="$( rigNamed long 'rig line 0399 of the long result' )"
 rigAssert "it names a file holding the result"                "$( [ -n "$rigLongFile" ] && printf named || printf none )" named
-rigAssert "it gives the file's size, in bytes and in lines"   "$( [ -n "$rigLongFile" ] && LC_ALL=C grep -q -w -- "$( LC_ALL=C wc -c < "$rigLongFile" | LC_ALL=C tr -d ' ' )" "$rigTmp/long.out" && LC_ALL=C grep -q -w -- "$( LC_ALL=C wc -l < "$rigLongFile" | LC_ALL=C tr -d ' ' )" "$rigTmp/long.out" && printf sized || printf not-sized )" sized
+rigAssert "it gives the file's size, in bytes and in lines"   "$( [ -n "$rigLongFile" ] && LC_ALL=C grep -q -w -- "$(( $( LC_ALL=C wc -c < "$rigLongFile" ) ))" "$rigTmp/long.out" && LC_ALL=C grep -q -w -- "$(( $( LC_ALL=C wc -l < "$rigLongFile" ) ))" "$rigTmp/long.out" && printf sized || printf not-sized )" sized
 ## The preview: the whole lines of the result that fit in 1 KB, or its first 10 lines, whichever is more, never over 3.5 KB (halved 2026-11-10).
 rigPreviewLines(){ ## file -- how many lines the preview of that result holds
 	LC_ALL=C awk '{ total += length( $0 ) + 1 ; if ( total <= 1024 ) fit = NR ; } END { print ( fit > 10 ) ? fit : 10 ; }' "$1"
@@ -217,7 +217,7 @@ rigCeiling=$rigCap
 rigMcp mb2048 Read "{\"file_path\":\"$rigFix/long.txt\",\"offset\":1,\"limit\":400,\"max_bytes\":2048}"
 ## The first line is 33 bytes and each other line 50, numbered and ended 8 more: 42 + 34 * 59 is 2048, so 35 lines fit and the 36th is the next.
 rigAssert "a ranged Read with max_bytes 2048: whole lines within 2048 bytes (34 of the lines after the first), and the offset to continue from" \
-	"$( LC_ALL=C grep -o 'rig line [0-9]* of the long result' "$rigTmp/mb2048.out" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ) $( rigHasBody mb2048 'rig line 0035 of the long result' ) $( rigHasBody mb2048 'rig line 0036 of the long result' ) $( rigHasBody mb2048 'continue with offset 36' )" "34 1 0 1"
+	"$( LC_ALL=C grep -o 'rig line [0-9]* of the long result' "$rigTmp/mb2048.out" | LC_ALL=C awk 'END { print NR + 0 ; }' ) $( rigHasBody mb2048 'rig line 0035 of the long result' ) $( rigHasBody mb2048 'rig line 0036 of the long result' ) $( rigHasBody mb2048 'continue with offset 36' )" "34 1 0 1"
 rigMcp mbigmax Read "{\"file_path\":\"$rigFix/big.txt\",\"limit\":2000,\"max_bytes\":$(( rigCap + 40000 ))}"
 rigAssert "a bound above the default cap is refused, with the cap named as the ceiling, and nothing read" \
 	"$( rigHasBody mbigmax "from 1024 up to $rigCeiling, got: $(( rigCap + 40000 ))." ) $( rigHasBody mbigmax 'rig line 0001 of the big result' )" "1 0"

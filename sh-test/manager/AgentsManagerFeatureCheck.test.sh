@@ -153,7 +153,7 @@ printf 'lancedb: not supported here\nplatform: FreeBSD amd64: no wheel\n' > "$ri
 rigRun "" --manager-feature-list
 rigAssert "a feature that does not cover the machine is unsupported, with no command; a check that prints nothing is a broken feature that says so" "$( rigRow feature "$rigDb_" 4-10 | LC_ALL=C cut -d' ' -f1 ) | $( rigRow feature "$rigDb_" 8-10 ) | $( rigRow feature "$rigAi_" 4 ) $( rigRow feature "$rigAi_" 11 ) $( LC_ALL=C grep -c '^part' "$rigTmp/out" || : )" "unsupported | - - - | broken the_check_printed_nothing 0"
 rigRun "" --manager-feature-list extra
-rigAssert "an argument is refused in one line" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigErr 'syntax is --manager-feature-list, got 1 argument(s)' )" "1 0 1"
+rigAssert "an argument is refused in one line" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigErr 'syntax is --manager-feature-list, got 1 argument(s)' )" "1 0 1"
 
 echo "-- 2. the plan first --"
 rigReset
@@ -244,7 +244,7 @@ rigRun "   " --manager-feature-ask chat-a
 rigAssert "an empty prompt" "$rigRc $( rigErr 'the prompt is empty -- nothing was done' )" "1 1"
 : > "$rigState/ask.fail"
 rigRun "x" --manager-feature-ask chat-a
-rigAssert "a model that does not answer is said, with nothing on stdout" "$rigRc $( rigErr 'the model did not answer' ) $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 1 0"
+rigAssert "a model that does not answer is said, with nothing on stdout" "$rigRc $( rigErr 'the model did not answer' ) $(( $( wc -c < "$rigTmp/out" ) ))" "1 1 0"
 rm -f "$rigState/ask.fail"
 rigRun "" --manager-feature-stt-test
 rigAssert "the speech test: the text the server gives, the command asked with no file (it makes the silence itself)" "$rigRc $( LC_ALL=C tr '\n' '|' < "$rigTmp/out" ) $( LC_ALL=C grep -c -x 'TOOL transcribe' "$rigState/calls" || : )" "0  hello world| 1"
@@ -292,7 +292,7 @@ rigReset
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
 for rigOp in --manager-feature-list "--manager-feature-part install $rigAi_ stt-a --yes" ; do
 	rigRun "" $rigOp
-	rigAssert "from inside a member's session it is refused in the one line of the family, and nothing is called: ${rigOp%% *}" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigErr "this session acts as keeper-rig, and a --manager-* operation is the console's own, never run from inside a member's session" ) [$( rigCalls )]" "1 0 1 []"
+	rigAssert "from inside a member's session it is refused in the one line of the family, and nothing is called: ${rigOp%% *}" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigErr "this session acts as keeper-rig, and a --manager-* operation is the console's own, never run from inside a member's session" ) [$( rigCalls )]" "1 0 1 []"
 done
 rigPre=()
 rigRun "" --manager-feature-nothing

@@ -130,7 +130,7 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
@@ -479,7 +479,7 @@ wait plan 30
 turn
 get failed
 RIGSCRIPT
-rigAssert "under each key the folder says that its line could not be read, and no box opens of itself" "[$( rigVal in.dialog )] $( rigColumnJoined u 'PUBLIC LINE' | LC_ALL=C grep -o -F 'Itspubliclinecouldnotberead:rig-tools:⛔ERROR:therigsaid' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "[] 2"
+rigAssert "under each key the folder says that its line could not be read, and no box opens of itself" "[$( rigVal in.dialog )] $( rigColumnJoined u 'PUBLIC LINE' | LC_ALL=C grep -o -F 'Itspubliclinecouldnotberead:rig-tools:⛔ERROR:therigsaid' | LC_ALL=C awk 'END { print NR ; }' )" "[] 2"
 rigAssert "its own box says that it could not be read, and no other box opens" "[$( rigVal failed.dialog )] [$( rigVal failed.dialogHolds )] $( rigVal failed.waiting )" "[keyline:ok|] [Its public line could not be read: / rig-tools: ⛔ ERROR: the rig said fail] 0"
 
 echo "-- inside a subject the lines stand group by group, where its groups hold lines of one name --"

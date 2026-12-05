@@ -274,7 +274,7 @@ for rigEqPath in "$rigScenarioDir/ws/OUT/plain.txt" "$rigScenarioDir/ws/LINKED/v
 	( cd "$rigScenarioDir/ws" && printf '{"session_id":"x","tool_name":"Write","tool_input":{"file_path":"%s","content":"x"}}' "$rigEqPath" | env -u MDAT_DATA_ROOT -u MDAT_SESSION_UNATTENDED -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		MDAT_SESSION_UNATTENDED=true MDAT_SPAWN_SESSION_ID=rig-session MDAT_SPAWN_AGENT="$rigMember" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		bash "$rigHook" ) > "$rigScenarioDir/hook.out" 2> "$rigScenarioDir/hook.err"
-	rigEqHook="$( rigRecordField "$( LC_ALL=C sed -n 's/.*REFUSAL-ID: \(refusal-[0-9a-f-]*\)\..*/\1/p' "$rigScenarioDir/hook.out" | head -1 )" target )"
+	rigEqHook="$( rigRecordField "$( LC_ALL=C sed -n 's/.*REFUSAL-ID: \(refusal-[0-9a-f-]*\)\..*/\1/p' "$rigScenarioDir/hook.out" | sed -n 1p )" target )"
 	rigAssert "harness and hook agree on ${rigEqPath##*/}"   "$rigEqHook" "$rigEqHarness"
 	[ "${rigEqPath##*/}" != "via-link.txt" ] || rigEqLinked="$rigEqHarness"
 done
@@ -309,7 +309,7 @@ rigAssert "in another case too"                            "$( rigGateCall 'owne
 rigAssert "a member's own address passes"                  "$( rigGateCall 'Keeper@Rig.Example' )" 0
 rigAssert "none of them is recorded as a refusal"          "$( rigRecordCount )" 0
 rigAssert "an unknown address is refused"                  "$( rigGateCall 'stranger@rig.example' )" 1
-rigIdG="$( LC_ALL=C sed -n 's/.*REFUSAL-ID: \(refusal-[0-9a-f-]*\)\..*/\1/p' "$rigScenarioDir/op.err" | head -1 )"
+rigIdG="$( LC_ALL=C sed -n 's/.*REFUSAL-ID: \(refusal-[0-9a-f-]*\)\..*/\1/p' "$rigScenarioDir/op.err" | sed -n 1p )"
 rigAssert "the ERROR names the own-address check"          "$( rigHolds "$rigScenarioDir/op.err" "not one of the team's own configured addresses (human-owner or member)" )" yes
 rigAssert "with a refusal id"                              "$( [ -n "$rigIdG" ] && printf yes || printf no )" yes
 rigAssert "the record names the reason the same way"       "$( rigHolds "$rigScenarioDir/ws/.local/agents/sessions/rig-session/$rigIdG.md" "not one of the team's own configured addresses (human-owner or member)" )" yes

@@ -58,10 +58,10 @@ rigIn(){ ## text, needle -- yes where the text holds the needle
 }
 rigCount(){ ## file, text -- how many times the file holds the text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C grep -o -F -- "$2" "$1" | wc -l | tr -d ' '
+	LC_ALL=C grep -o -F -- "$2" "$1" | awk 'END { print NR + 0 ; }'
 }
 rigOffset(){ ## file, literal text -- the byte offset of its first occurrence, 0-based; empty where it is absent
-	LC_ALL=C grep -b -o -F -- "$2" "$1" 2>/dev/null | head -1 | LC_ALL=C cut -d: -f1
+	LC_ALL=C grep -b -o -F -- "$2" "$1" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1
 }
 rigLastOffset(){ ## file, literal text -- the byte offset of its last occurrence, 0-based; empty where it is absent
 	LC_ALL=C grep -b -o -F -- "$2" "$1" 2>/dev/null | tail -1 | LC_ALL=C cut -d: -f1
@@ -181,10 +181,10 @@ rigSystemBytes(){ ## request file -- everything before the first message: model,
 	head -c "$( rigSystemEnd "$1" )" "$1"
 }
 rigDiffAt(){ ## request file, request file -- the 0-based byte of their first difference
-	cmp -l "$1" "$2" 2>/dev/null | head -1 | LC_ALL=C awk '{ print $1 - 1 ; }'
+	cmp -l "$1" "$2" 2>/dev/null | sed -n 1p | LC_ALL=C awk '{ print $1 - 1 ; }'
 }
 rigTeamEnd(){ ## request file -- the first byte of the member label, where the team layer ends
-	LC_ALL=C grep -b -o -F -- '## Your role -- the same for every session of ' "$1" 2>/dev/null | head -1 | LC_ALL=C cut -d: -f1
+	LC_ALL=C grep -b -o -F -- '## Your role -- the same for every session of ' "$1" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1
 }
 rigSessionAt(){ ## request file -- the first byte of the session layer: the work-duty dispatch, the routine, the task's reads, the run notes
 	local at
@@ -382,8 +382,8 @@ rigAssert "the gate run still ends normally"                                    
 
 echo "-- 8. the console's leg branch: it hands the harness no per-run root --"
 rigConsoleTemplate="$rigHere/manager/AgentsConsoleShellScript.template.sh"
-rigLegStart="$( LC_ALL=C grep -n -F 'if [ -n "$DAGC_ACCESS_WRITE_FLAG" ] ; then' "$rigConsoleTemplate" 2>/dev/null | head -1 | LC_ALL=C cut -d: -f1 )"
-rigLegEnd="$( LC_ALL=C grep -n -F 'elif [ -n "$DAGC_ACCESS_FLAG" ] ; then' "$rigConsoleTemplate" 2>/dev/null | head -1 | LC_ALL=C cut -d: -f1 )"
+rigLegStart="$( LC_ALL=C grep -n -F 'if [ -n "$DAGC_ACCESS_WRITE_FLAG" ] ; then' "$rigConsoleTemplate" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1 )"
+rigLegEnd="$( LC_ALL=C grep -n -F 'elif [ -n "$DAGC_ACCESS_FLAG" ] ; then' "$rigConsoleTemplate" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1 )"
 rigLegBranch="$( [ -n "$rigLegStart" ] && [ -n "$rigLegEnd" ] && [ "$rigLegEnd" -gt "$rigLegStart" ] && sed -n "${rigLegStart},$(( rigLegEnd - 1 ))p" "$rigConsoleTemplate" )"
 rigAssert "the leg branch of the console names no sandbox path on the access flags"  "$( printf '%s' "$rigLegBranch" | LC_ALL=C grep -c 'MDAT_SPAWN_SANDBOX_ROOT' )" 0
 rigAssert "the console still names it for a non-leg client CLI, which has no harness of ours"  "$( LC_ALL=C grep -c 'DagcAccessAppend .*MDAT_SPAWN_SANDBOX_ROOT/' "$rigConsoleTemplate" )" 2

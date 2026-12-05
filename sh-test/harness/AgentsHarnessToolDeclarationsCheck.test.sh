@@ -46,7 +46,7 @@ except Exception:
 
 echo "-- 1. sourced, as the harness takes it --"
 rigSourced "$rigWire" sourced
-rigAssert "the declarations source with nothing on stderr" "$( wc -c < "$rigTmp/sourced.err" | tr -d ' ' )" "0"
+rigAssert "the declarations source with nothing on stderr" "$(( $( wc -c < "$rigTmp/sourced.err" ) ))" "0"
 rigNames "$rigTmp/sourced.json" > "$rigTmp/sourced.names"
 rigAssert "they parse as a JSON list of tools" "$( LC_ALL=C grep -c -x -F broken "$rigTmp/sourced.names" || : ):$( [ "$( wc -l < "$rigTmp/sourced.names" )" -gt 0 ] && printf some || printf none )" "0:some"
 

@@ -80,7 +80,7 @@ rigAssert "the tiers listed: the team first with its three, then each member to 
 rigAssert "each tier row carries what the shell's AgentsToolsPresetChosenLine answered, so the console computes no fallback" "$( LC_ALL=C awk -F'\t' '$1 == "tier" && $2 == "agents:magic-team" { printf "%s %s %s %s %s %s", $11, $12, $13, $14, $15, $16 ; }' "$rigTmp/out" )" "rig-ext set rig-ext set rig-ext uses_the_normal_tier,_used_for_all_tiers"
 printf '# a note, no variable\n' > "$rigAgents/keeper-myx.agent.env"
 rigRun --manager-preset-tiers
-rigAssert "a member whose file holds no variable has the count 0 on one line, one row each, and no complaint on the error stream" "$( LC_ALL=C awk -F'\t' '$2 == "agents:keeper-myx" { printf "%s/%s/%s", NF, $4, $5 ; }' "$rigTmp/out" ) $( wc -l < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F 'integer expression' "$rigTmp/err" || : )" "16/0/no 3 0"
+rigAssert "a member whose file holds no variable has the count 0 on one line, one row each, and no complaint on the error stream" "$( LC_ALL=C awk -F'\t' '$2 == "agents:keeper-myx" { printf "%s/%s/%s", NF, $4, $5 ; }' "$rigTmp/out" ) $(( $( wc -l < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F 'integer expression' "$rigTmp/err" || : )" "16/0/no 3 0"
 rm -f "$rigAgents/keeper-myx.agent.env"
 
 echo "-- 4. the writes go through the setting reader --"

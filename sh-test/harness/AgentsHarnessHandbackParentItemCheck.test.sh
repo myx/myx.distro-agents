@@ -92,7 +92,7 @@ rigOut(){ cat "$rigScen/tool.out" 2>/dev/null ; }
 rigRefused(){ LC_ALL=C grep -c '^REFUSED: ' "$rigScen/tool.out" 2>/dev/null ; }
 ## What the refusal says, from its first line on: the refusal names the items it refuses over.
 rigRefusal(){ LC_ALL=C sed -n '/^REFUSED: /,$p' "$rigScen/tool.out" 2>/dev/null ; }
-rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2>/dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
+rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
 rigItem(){ ## a text -- the list's line for it, or nothing
 	[ -f "$rigList" ] || { printf 'no-list' ; return 0 ; }
 	LC_ALL=C awk -v want="$1" 'index( $0, want ) { print ; exit ; }' "$rigList"

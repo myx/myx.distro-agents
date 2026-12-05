@@ -123,10 +123,10 @@ echo "-- 3. the caller rule, and the place in the family --"
 rigPre=( "MDAT_SPAWN_AGENT=magic-coordinator" )
 rigRun "$rigOp"
 rigPre=()
-rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 0"
+rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 rigRun "$rigOp" --all
 rigAssert "an argument is refused, rc 1, nothing on stdout, in one line with its syntax: the list takes none" \
-	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is no argument, got: --all" )" "1 0 1"
+	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is no argument, got: --all" )" "1 0 1"
 rigAssert "the family has one arm for the commands, which sources their include" \
 	"$( LC_ALL=C grep -c -x -e '	--manager-command-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCommand.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
 rigAssert "the include gathers by the completion's two readers, resolves on a PATH by the shell's own lookup, the index's folders by its one reader, and scans nothing of its own" \

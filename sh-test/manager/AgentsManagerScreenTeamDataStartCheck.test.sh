@@ -59,7 +59,7 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\nwall 2026-10-13 02:30 +0000\nsize 120 36\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigReads(){ ## -- how many times the block of the team data was read, as the stand-in noted it in its file `here`
 	LC_ALL=C grep -c -x -F -- '--manager-dashboard-read team-data' "$MANAGER_SCREEN_RIG/here" || :

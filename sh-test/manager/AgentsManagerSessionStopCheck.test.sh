@@ -81,7 +81,7 @@ echo "-- 4. an id nobody has, and one that is no name --"
 rigRun --manager-session-stop --session-id sess-none
 rigAssert "one none row, rc 0" "$rigRc [$( rigRows none | LC_ALL=C cut -d' ' -f1,2 )]" "0 [none sess-none]"
 rigRun --manager-session-stop --session-id '../x'
-rigAssert "a name with a slash is refused: rc 1, a word on stderr, no row" "$rigRc $( [ -s "$rigTmp/err" ] && printf said || printf silent ) $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 said 0"
+rigAssert "a name with a slash is refused: rc 1, a word on stderr, no row" "$rigRc $( [ -s "$rigTmp/err" ] && printf said || printf silent ) $(( $( wc -c < "$rigTmp/out" ) ))" "1 said 0"
 
 echo "-- 5. the syntax --"
 rigRun --manager-session-stop

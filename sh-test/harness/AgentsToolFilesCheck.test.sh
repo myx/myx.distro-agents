@@ -83,7 +83,7 @@ rigHelpWrong=""
 for rigKey in $( LC_ALL=C cut -f1 "$rigTmp/table" | LC_ALL=C sort -u ) ; do
 	case "$rigKey" in AgentDispatcherTools|DistroAgentsSession|DistroAgentsKnowledge|DistroAgentsDispatcher|DistroAgentsTesting|DistroAgentsContacts|DistroAgentsAtlassian|DistroAgentsGoogle|DistroAgentsGrants|DistroAgentsItems|DistroAgentsMail|DistroAgentsQuestions|DistroAgentsSlack|DistroAgentsTrello) continue ;; esac
 	rigCall "$rigKey" --help
-	[ "$( LC_ALL=C grep -c -E '^  --' "$rigTmp/call.out" )" = "$( LC_ALL=C awk -F'\t' -v k="$rigKey" '$1 == k' "$rigTmp/table" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" ] || rigHelpWrong="$rigHelpWrong $rigKey"
+	[ "$( LC_ALL=C grep -c -E '^  --' "$rigTmp/call.out" )" = "$( LC_ALL=C awk -F'\t' -v k="$rigKey" '$1 == k { n++ } END { print n + 0 }' "$rigTmp/table" )" ] || rigHelpWrong="$rigHelpWrong $rigKey"
 done
 rigAssert "each new tool file lists all its names for --help" "[${rigHelpWrong# }]" "[]"
 

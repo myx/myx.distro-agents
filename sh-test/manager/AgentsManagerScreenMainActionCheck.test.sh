@@ -46,7 +46,7 @@ print("handled by its own Enter", mainOf([command("edit", "edit")], enterHandled
 print("enter is open itself", mainOf([command("delete", "delete")], enterHandled={"name": "open", "does": ("open",)}))
 RIGPY
 )"
-rigGot(){ printf '%s\n' "$rigResult" | LC_ALL=C sed -n "s/^$1 //p" | head -1 ; }
+rigGot(){ printf '%s\n' "$rigResult" | LC_ALL=C sed -n "s/^$1 //p" | sed -n 1p ; }
 rigAssert "an item with only d: Enter opens its delete (its confirmation, as d does)" "$( rigGot 'only d' )" "delete"
 rigAssert "a configure before a delete, whatever the order they stand in" "$( rigGot 'delete then configure' )" "configure"
 rigAssert "no edit, configure, change or open: any other action first (Full), the destructive ones after it, in their order" "$( rigGot 'regenerate, full, delete' )" "full"

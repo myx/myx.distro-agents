@@ -183,11 +183,10 @@ AgentsToolsSessionControlWaited(){ ## session id
 }
 
 ## When a file was last written, as seconds since 1970; nothing where that cannot be read.
-## stat(1) differs by platform: each form is tried, and only a number is an answer.
+## date -r FILE reads the mtime on all three platforms, and only a number is an answer.
 AgentsToolsSessionControlWritten(){ ## file
 	local writtenAt
-	writtenAt="$( stat -f '%m' "$1" 2> /dev/null )" || writtenAt=""
-	case "$writtenAt" in ''|*[!0123456789]*) writtenAt="$( stat -c '%Y' "$1" 2> /dev/null )" || writtenAt="" ;; esac
+	writtenAt="$( date -r "$1" +%s 2> /dev/null )" || writtenAt=""
 	case "$writtenAt" in ''|*[!0123456789]*) return 0 ;; esac
 	printf '%s\n' "$writtenAt"
 }

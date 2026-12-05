@@ -454,7 +454,7 @@ rigTextStream "$rigScenarioDir/res.2" RIG-FINAL-MARKER 20
 rigRun --access-write-root "$rigScenarioDir"
 rigAssert "the oversized round reached curl"           "$( rigHolds "$rigScenarioDir/err" 'Argument list too long' )" no
 rigAssert "two rounds were requested"                  "$rigRoundCount" 2
-rigAssert "round 2 carried the whole 3 MB body"        "$( rigAtLeast "$( wc -c < "$rigScenarioDir/req.2" | tr -d ' ' )" 3200000 )" at-least-3200000
+rigAssert "round 2 carried the whole 3 MB body"        "$( rigAtLeast "$(( $( wc -c < "$rigScenarioDir/req.2" ) ))" 3200000 )" at-least-3200000
 rigAssert "the leg completed"                          "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigAssert "the run ends normally"                      "$rigRunStatus" 0
 rigVerdict "a request body past the OS argument limit is sent, not refused at exec"

@@ -495,12 +495,11 @@ AgentsToolsScheduleOtherDutyLive(){
 ## restarted on that one rule, so a killed process, a provider refusal and a context-limit end all come back.
 ## rc 0 when a restart is due, and the ended record printed.
 AgentsToolsScheduleDutyRestartDue(){ ## member
-	local dueRecord dueSpawn dueMtime dueNow dueWait dueStat dueBest dueBestAt
+	local dueRecord dueSpawn dueMtime dueNow dueWait dueBest dueBestAt
 	dueWait="${DUTY_RESTART_SECONDS:-300}"
 	case "$dueWait" in ''|*[!0123456789]*) dueWait=300 ;; esac
 	dueNow="${agentsSchedulePassNow:-$( date +%s 2> /dev/null )}" || dueNow=0
 	[ "$dueNow" -gt 0 ] || return 1
-	if stat -f '%m' / > /dev/null 2>&1 ; then dueStat="bsd" ; else dueStat="gnu" ; fi
 	## The newest closed duty of the member, by the record's own mtime: the close writes it, so its mtime
 	## is when the run ended. The first closed record that is dismissed is the member's last word on the
 	## matter, and no older one is looked at.
@@ -519,10 +518,7 @@ AgentsToolsScheduleDutyRestartDue(){ ## member
 	' 2> /dev/null )" || dueRows=""
 	dueMine="$( printf '%s\n' "$dueRows" | LC_ALL=C awk -F'\t' -v member="$1" '$2 == member && $3 != "" && $3 != "spawn-started" { print $1 ; }' )"
 	if [ -n "$dueMine" ] ; then
-		case "$dueStat" in
-			bsd) dueLine="$( printf '%s\n' "$dueMine" | LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 stat -f '%m %N' 2> /dev/null | LC_ALL=C sort -rn | LC_ALL=C sed -n '1p' )" ;;
-			*) dueLine="$( printf '%s\n' "$dueMine" | LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 stat -c '%Y %n' 2> /dev/null | LC_ALL=C sort -rn | LC_ALL=C sed -n '1p' )" ;;
-		esac
+		dueLine="$( printf '%s\n' "$dueMine" | while IFS= read -r duePath ; do [ -n "$duePath" ] || continue ; printf '%s %s\n' "$( date -r "$duePath" +%s 2> /dev/null )" "$duePath" ; done | LC_ALL=C sort -rn | LC_ALL=C sed -n '1p' )"
 		dueMtime="${dueLine%% *}"
 		case "$dueMtime" in ''|*[!0123456789]*) ;; *) dueBest="${dueLine#* }" ; dueBestAt="$dueMtime" ;; esac
 	fi
@@ -993,7 +989,7 @@ AgentsToolsScheduleDemand(){ ## member
 ## the manager's soft stop): at its idle point only (the run sits in a Wait, AgentsToolsManagerRunActivity), never while it works, never twice, and not
 ## while runs that need it still run. The sender is a member other than the one dismissed, whose own Wait ignores a DISMISSED it authored.
 AgentsToolsScheduleDismiss(){ ## spawn record, why (a clause of the line printed), [now: given to a run that works too]
-	local dismissRecord="$1" dismissWhy="${2:-it has no more duty}" dismissSpawn dismissMember dismissBy dismissStore="$MMDAPP/.local/agents/schedule/dismissed" dismissStat=""
+	local dismissRecord="$1" dismissWhy="${2:-it has no more duty}" dismissSpawn dismissMember dismissBy dismissStore="$MMDAPP/.local/agents/schedule/dismissed"
 	dismissSpawn="${dismissRecord##*/}" ; dismissSpawn="${dismissSpawn%.spawn.md}"
 	## A DUTY TOLD TO GO THAT IS STILL THERE IS KILLED: a duty's Wait does not read the dismissal, so waiting longer ends nothing.
 	if [ -e "$dismissStore/$dismissSpawn" ] ; then
@@ -1004,10 +1000,9 @@ AgentsToolsScheduleDismiss(){ ## spawn record, why (a clause of the line printed
 		return 0
 	fi
 	type AgentsToolsManagerRunActivity > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRunActivity.include"
-	if stat -f '%m' / > /dev/null 2>&1 ; then dismissStat="bsd" ; elif stat -c '%Y' / > /dev/null 2>&1 ; then dismissStat="gnu" ; fi
 	## AT ITS IDLE POINT ONLY, unless the caller says now: the night and vacation rules tell a run that never goes idle, because it feeds itself work,
 	## and the post waits in its thread until its next Wait, so it finishes the item it works on and then ends.
-	[ "${3:-}" = now ] || [ "$( AgentsToolsManagerRunActivity "$dismissSpawn" "$dismissStat" )" = "waiting" ] || return 0
+	[ "${3:-}" = now ] || [ "$( AgentsToolsManagerRunActivity "$dismissSpawn" )" = "waiting" ] || return 0
 	AgentsToolsSessionDismissHeld "$dismissRecord" > /dev/null && return 0
 	dismissMember="$( AgentsToolsFrontmatterKey "$dismissRecord" owner )"
 	## A RECORD WITH NO SESSION HAS NOTHING TO DISMISS: the mark and the block both land in one.
@@ -1105,7 +1100,7 @@ AgentsToolsScheduleInSession(){ ## the duty's spawn record, member
 ## its idle time, since keeping is the cheaper course it just measured. A record carrying no numbers leaves the limits above to decide, as before.
 ## Idle: since the first `wait going idle` line of the stretch that ends its milestones.
 AgentsToolsScheduleDutyLifetime(){ ## the duty's spawn record, member, whether the flags allow (yes|no), whether the member is on vacation (yes|no)
-	local lifeRecord="$1" lifeMember="$2" lifeAllowed="$3" lifeVacation="${4:-no}" lifeSpawn lifeStat="" lifeSince lifeIdle lifeLimit="" lifeWhy
+	local lifeRecord="$1" lifeMember="$2" lifeAllowed="$3" lifeVacation="${4:-no}" lifeSpawn lifeSince lifeIdle lifeLimit="" lifeWhy
 	## AN OFF-DUTY RUN ENDS ONCE THE FLAGS ALLOW A WORK-DUTY: it exists out of the hours only ().
 
 	AgentsToolsScheduleOffDutyEnd "$lifeRecord" "$lifeAllowed" && return 0
@@ -1126,8 +1121,7 @@ AgentsToolsScheduleDutyLifetime(){ ## the duty's spawn record, member, whether t
 		return 0
 	fi
 	type AgentsToolsManagerRunIdleSince > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRunActivity.include"
-	if stat -f '%m' / > /dev/null 2>&1 ; then lifeStat="bsd" ; elif stat -c '%Y' / > /dev/null 2>&1 ; then lifeStat="gnu" ; fi
-	lifeSince="$( AgentsToolsManagerRunIdleSince "$lifeSpawn" "$lifeStat" )" || return 0
+	lifeSince="$( AgentsToolsManagerRunIdleSince "$lifeSpawn" )" || return 0
 	lifeIdle=$(( ${agentsSchedulePassNow:-$( date +%s )} - lifeSince ))
 	if [ "$( AgentsToolsScheduleDutyCache "$lifeRecord" )" = nothing ] ; then
 		lifeLimit=1200 ; lifeWhy="its last wake read nothing from the cache, and it was idle $(( lifeIdle / 60 )) minutes"
@@ -1641,7 +1635,7 @@ AgentsToolsScheduleLearning(){
 	learnStarted="$learnStarted"$'\n'"$( LC_ALL=C awk '$2 == "ask" && $5 == "reply-pending" { print $1 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null | LC_ALL=C sort )"
 	AgentsToolsBoardStateFoldersInto learnReview review || learnReview=()
 	for learnClock in ${learnReview[@]+"${learnReview[@]}"} ; do
-		learnStarted="$learnStarted"$'\n'"$( case "$OSTYPE" in (linux*) LC_ALL=C stat -c '%Y %n' "$learnClock"/*.md 2> /dev/null ;; (*) LC_ALL=C stat -f '%m %N' "$learnClock"/*.md 2> /dev/null ;; esac )"
+		learnStarted="$learnStarted"$'\n'"$( for learnMd in "$learnClock"/*.md ; do [ -f "$learnMd" ] || continue ; printf '%s %s\n' "$( date -r "$learnMd" +%s 2> /dev/null )" "$learnMd" ; done )"
 	done
 	learnStarted="$learnStarted"$'\n'"$( AgentsToolsSpawnedStartedRecords )"
 	learnSeen="" ; [ -n "$learnFirst" ] || { IFS= read -r -d '' learnSeen < "$learnStore/.started" ; } 2> /dev/null || :

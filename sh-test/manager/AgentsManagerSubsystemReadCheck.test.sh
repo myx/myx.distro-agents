@@ -52,7 +52,7 @@ rigRun(){ ## tool arguments... -- one dispatcher call from the rig workspace; rc
 	cat "$rigTmp/out" "$rigTmp/err" >> "$rigTmp/all"
 }
 rigRefused(){ ## -- rc, what stdout held in bytes, and whether stderr names an error
-	printf '%s %s %s' "$rigRc" "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "$( LC_ALL=C grep -c -F -- '⛔ ERROR: DistroAgentsTools --manager-subsystem-read:' "$rigTmp/err" || : )"
+	printf '%s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( LC_ALL=C grep -c -F -- '⛔ ERROR: DistroAgentsTools --manager-subsystem-read:' "$rigTmp/err" || : )"
 }
 rigTree(){ ## -- every file of the rig, each with the sum of its bytes, as one sum
 	( cd "$rigTmp" && find ws home skills -type f 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ) | cksum
@@ -92,7 +92,7 @@ echo "-- 5. from inside a member's session, and the help pair --"
 rigPre=( "MDAT_SPAWN_AGENT=magic-coordinator" )
 rigRun "$rigOp" deploy
 rigPre=()
-rigAssert "a member's session is refused, magic-coordinator's too, rc 1, nothing printed" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 0"
+rigAssert "a member's session is refused, magic-coordinator's too, rc 1, nothing printed" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 rigAssert "the operation has its syntax echo, its syntax line and its entry, once each" "$( LC_ALL=C grep -c -x -F -- "echo \"📘 syntax: DistroAgentsTools.fn.sh $rigOp <subsystem>\" >&2" "$rigHere/help/Help.DistroAgentsTools.include" || : ) $( LC_ALL=C grep -c -x -F -- "📘 syntax: DistroAgentsTools.fn.sh $rigOp <subsystem>" "$rigHere/help/Help.DistroAgentsTools.help.md" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s <subsystem>' "$rigOp" )" "$rigHere/help/Help.DistroAgentsTools.help.md" || : )" "1 1 1"
 
 if [ "$rigFails" -ne 0 ] ; then

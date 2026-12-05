@@ -114,7 +114,7 @@ rigOp(){
 ## The person at the console holds the authority over the runs of rig-cow by a grant of the owners
 ## role, a recorded permission (F6.10, AgentsTools.Authority.include): a refusal of it, granted.
 rigOp --intern-op-permission-refusal-log "user-$rigAcct" --session-id rig-cow --tool authority --target magic-coordinator --reason "rig: the console answers the questions of rig-cow"
-rigGrantRefusal="$( LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' "$rigTmp/op.out" | head -1 )"
+rigGrantRefusal="$( LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' "$rigTmp/op.out" | sed -n 1p )"
 rigOp --intern-op-permission-grant-open human-owner --session-id rig-cow --refusal-id "${rigGrantRefusal:-none}" --kind session
 LC_ALL=C grep -q '^GRANT: session ' "$rigTmp/op.out" || rigRefuse "the grant of the authority over rig-cow to the console was not written: $( head -2 "$rigTmp/op.err" | LC_ALL=C tr '\n' ' ' )"
 ## A record closed here lives in pending/closed/ (retention, T9): the field reader resolves either store.
@@ -239,7 +239,7 @@ rigAssert "its line says rejected from the console" "$( rigNew "Rejected from th
 
 echo "-- a permission: an allow the coordinator does not hold goes up the chain, a deny settles --"
 rigOp --intern-op-permission-refusal-log magic-tester --session-id rig-tester --tool Write --target "$rigWs/ELSE/a.txt" --reason rig
-rigRefusalId="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | head -1 )"
+rigRefusalId="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | sed -n 1p )"
 [ -n "$rigRefusalId" ] || rigRefuse "no refusal could be recorded"
 rigAsk magic-tester rig-tester permission human-owner --refusal-id "$rigRefusalId"
 rigOp --manager-pending-reply-read --id "$rigPend"
@@ -253,10 +253,10 @@ rigAssert "and it stands as the person at the console, never as the coordinator:
 
 echo "-- a permission the coordinator holds: applied, and recorded as the person at the console --"
 rigOp --intern-op-permission-refusal-log magic-coordinator --session-id rig-tester --tool Write --target "$rigWs/HELD/a.txt" --reason rig
-rigHeldRefusal="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | head -1 )"
+rigHeldRefusal="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | sed -n 1p )"
 rigOp --intern-op-permission-grant-open human-owner --session-id rig-tester --refusal-id "${rigHeldRefusal:-none}" --kind session
 rigOp --intern-op-permission-refusal-log magic-tester --session-id rig-tester --tool Write --target "$rigWs/HELD/a.txt" --reason rig
-rigRefusalId="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | head -1 )"
+rigRefusalId="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | sed -n 1p )"
 [ -n "$rigRefusalId" ] || rigRefuse "no refusal could be recorded"
 rigAsk magic-tester rig-tester permission human-owner --refusal-id "$rigRefusalId"
 rigOp --manager-pending-reply-read --id "$rigPend"
@@ -304,7 +304,7 @@ rigSpawnRecord rig-far-run magic-tester "" rig-far
 mkdir -p "$rigWs/.local/agents/sessions/rig-far"
 printf 'CRIG00001:1700000000.000901\n' > "$rigWs/.local/agents/sessions/rig-far/session.thread"
 rigOp --intern-op-permission-refusal-log magic-tester --session-id rig-far-run --tool Write --target "$rigWs/ELSE/far.txt" --reason rig
-rigRefusalId="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | head -1 )"
+rigRefusalId="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | sed -n 1p )"
 [ -n "$rigRefusalId" ] || rigRefuse "no refusal could be recorded"
 rigAsk magic-tester rig-far-run permission human-owner --refusal-id "$rigRefusalId"
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer allow-once
@@ -313,7 +313,7 @@ rigMark
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer deny
 rigAssert "a deny of a permission asked of the human-owner is taken, as the person at the console" "$rigOpRc:$( rigRow answered | cut -d'|' -f1,3,4,5 ):$( rigField "$rigFile" status ):$( rigField "$rigFile" verdict ):$( rigField "$rigFile" answered-by )" "0:answered|deny|$rigMember|console:$rigAcct:reply-received:deny:$rigMember"
 rigOp --intern-op-permission-refusal-log magic-tester --session-id rig-far-run --tool Write --target "$rigWs/ELSE/far2.txt" --reason rig
-rigRefusalId="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | head -1 )"
+rigRefusalId="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | sed -n 1p )"
 rigAsk magic-tester rig-far-run permission human-owner --refusal-id "$rigRefusalId"
 rigOp --manager-pending-reply-answer --id "$rigPend" --reject
 rigAssert "so is its reject, which is its deny" "$rigOpRc:$( rigRow rejected | cut -d'|' -f1,3,4 ):$( rigField "$rigFile" status ):$( rigField "$rigFile" answered-by )" "0:rejected|deny|$rigMember:reply-received:$rigMember"
@@ -385,7 +385,7 @@ rigToolCall(){ ## guard seconds, tool, argument object -- one served tool call o
 }
 rigToolAsk(){ ## the question -> rigPend, rigFile
 	rigToolCall 40 AskQuestion "{\"to\":\"magic-team\",\"address_to\":\"URIGOWNER\",\"question\":\"$1\",\"wait\":false}"
-	rigPend="$( LC_ALL=C sed -n 's/^WAIT-ID: ask://p' "$rigTmp/tool.out" | head -1 )"
+	rigPend="$( LC_ALL=C sed -n 's/^WAIT-ID: ask://p' "$rigTmp/tool.out" | sed -n 1p )"
 	[ -n "$rigPend" ] || rigRefuse "the asking session's question was not asked: $( head -3 "$rigTmp/tool.out" "$rigTmp/tool.err" 2>/dev/null | tr '\n' ' ' )"
 	rigFile="$rigWs/.local/agents/pending/$rigPend.md"
 	## Its thread, as Slack would give it: the question's own message, and no reply.

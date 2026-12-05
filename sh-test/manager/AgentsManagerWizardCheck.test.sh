@@ -151,7 +151,7 @@ ln -s "$rigKey" "$rigHome/.ssh/linked"
 rigBad=""
 for rigOne in "user.email"$'\t'"not-an-address" "user.email"$'\t'"a@b@c" "ssh-key"$'\t'".ssh/id_ed25519" "ssh-key"$'\t'"$rigHome/.ssh/none" "ssh-key"$'\t'"$rigHome/.ssh/linked" "ssh-key"$'\t'"$rigHome/.ssh/id;ed25519" "ssh-key"$'\t'"$rigHome/.ssh/a b" "user.name"$'\t'"two"$'\r'"lines" "core.editor"$'\t'"evil" ; do
 	rigRunIn "$rigOne"$'\n' --manager-wizard-apply git-settings
-	[ "$rigRc" = 1 ] && [ "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" = 0 ] && [ "$( cksum < "$rigHome/.gitconfig" )" = "$rigGitBefore" ] || rigBad="$rigBad [$( printf '%s' "$rigOne" | LC_ALL=C tr '\t\r' '  ' )]"
+	[ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] && [ "$( cksum < "$rigHome/.gitconfig" )" = "$rigGitBefore" ] || rigBad="$rigBad [$( printf '%s' "$rigOne" | LC_ALL=C tr '\t\r' '  ' )]"
 done
 rigRunIn "user.name"$'\t'"a"$'\n'"user.name"$'\t'"b"$'\n' --manager-wizard-apply git-settings
 [ "$rigRc" = 1 ] && [ "$( cksum < "$rigHome/.gitconfig" )" = "$rigGitBefore" ] || rigBad="$rigBad [a field twice]"
@@ -164,7 +164,7 @@ rigRunIn "" --manager-wizard-apply no-such-wizard
 rigAssert "and for the apply" "$rigRc $( rigNone "$rigTmp/err" no-such-wizard )" "1 0"
 rigPre=(MDAT_SPAWN_AGENT=magic-coordinator)
 rigBad=""
-rigRun --manager-wizard-read cli-service ; [ "$rigRc" = 1 ] && [ "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" = 0 ] || rigBad="$rigBad [read]"
+rigRun --manager-wizard-read cli-service ; [ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [read]"
 rigRunIn "PRESET_EFFORT"$'\t'"low" --manager-wizard-apply cli-service --preset fresh ; [ "$rigRc" = 1 ] || rigBad="$rigBad [apply]"
 rigAssert "a member's session is refused both, magic-coordinator's too" "${rigBad:- all refused}" " all refused"
 rigPre=()

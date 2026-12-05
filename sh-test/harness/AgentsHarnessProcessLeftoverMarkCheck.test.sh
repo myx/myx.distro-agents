@@ -44,7 +44,7 @@ rigEndLeftovers(){ ## -- one call of the ender against the rig
 	' rig-leftovers "$rigInclude" 2> /dev/null
 }
 echo "-- 1. a dead pid's record is marked closed --"
-rigAssert "the ender answers no line for a process that is gone" "$( rigEndLeftovers | wc -l | tr -d ' ' )" "0"
+rigAssert "the ender answers no line for a process that is gone" "$( rigEndLeftovers | awk 'END { print NR + 0 ; }' )" "0"
 rigAssert "and the record carries its closed mark" "$( [ -f "$rigDir/left-dead.closed" ] && printf closed || printf open )" "closed"
 rigAssert "the mark carries the sizes the record already had" "$( LC_ALL=C tr '\n' ' ' < "$rigDir/left-dead.closed" 2> /dev/null )" "out 4 err 4 "
 
@@ -52,7 +52,7 @@ echo "-- 2. a second look does nothing --"
 type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 AgentsToolsFileMtimeInto rigMarkAt "$rigDir/left-dead.closed" || { echo "⛔ ERROR: the time of $rigDir/left-dead.closed could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 sleep 1
-rigAssert "the second look answers no line either" "$( rigEndLeftovers | wc -l | tr -d ' ' )" "0"
+rigAssert "the second look answers no line either" "$( rigEndLeftovers | awk 'END { print NR + 0 ; }' )" "0"
 AgentsToolsFileMtimeInto rigMarkNow "$rigDir/left-dead.closed" || { echo "⛔ ERROR: the time of $rigDir/left-dead.closed could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "and does not rewrite the mark" "$rigMarkNow" "$rigMarkAt"
 

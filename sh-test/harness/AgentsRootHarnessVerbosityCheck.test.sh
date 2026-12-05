@@ -164,7 +164,7 @@ rigIsError(){ ## answer line file -- yes when the call was refused
 	esac
 }
 rigFieldOf(){ ## text, key -- the value of the `<key>: ` line, first one
-	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | head -n 1
+	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | sed -n 1p
 }
 rigFirstLine(){ ## text -- its first line
 	printf '%s\n' "$1" | LC_ALL=C sed -n '1p'
@@ -309,7 +309,7 @@ rigPostField(){ ## scenario, fixed text, json key -- the first value of that key
 	local rigPostFile=""
 	rigPostFile="$( rigPostBody "$1" "$2" )"
 	[ -n "$rigPostFile" ] || { printf 'no-post' ; return 0 ; }
-	LC_ALL=C sed -n 's/.*"'"$3"'":"\([^"]*\)".*/\1/p' "$rigPostFile" | head -1
+	LC_ALL=C sed -n 's/.*"'"$3"'":"\([^"]*\)".*/\1/p' "$rigPostFile" | sed -n 1p
 }
 
 ## ---- 1. S1: the setting, declared and shown by the digest, set per workspace ----
@@ -396,12 +396,12 @@ rigSpawnHelper(){ ## value, session -- spawns the helper into that session; keep
 	rigSpawnRc=$?
 	[ -f "$rigValueScn/dispatch" ] || rigRefuse "the fake console never received a dispatch in the $rigSpawnValue workspace, so nothing below would be measured: $( LC_ALL=C grep 'ERROR' "$rigSpawnOut" "$rigSpawnOut.err" | head -2 | LC_ALL=C tr '\n' ' ' )"
 	rigDispatch="$( cat "$rigValueScn/dispatch" )"
-	rigSpawnSessionOut="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigSpawnOut" | head -1 )"
+	rigSpawnSessionOut="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigSpawnOut" | sed -n 1p )"
 	rigSpawnId=""
 	for rigSpawnRecord in "$rigValueWs"/.local/agents/spawned/*/*.spawn.md ; do
 		[ -f "$rigSpawnRecord" ] || continue
 		LC_ALL=C grep -qx -F "session-id: $rigSpawnSession" "$rigSpawnRecord" || continue
-		rigSpawnId="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigSpawnRecord" | head -1 )"
+		rigSpawnId="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigSpawnRecord" | sed -n 1p )"
 		break
 	done
 	[ -n "$rigSpawnId" ] || rigRefuse "the spawn made no record in the $rigSpawnValue session, so the helper could not be served: $( head -3 "$rigSpawnOut.err" | LC_ALL=C tr '\n' ' ' )"
@@ -553,7 +553,7 @@ rigAssert "no session thread was opened by the handback either" "$( rigThreadOf 
 ## THE TRACK CHANNEL IS READ BACK (the coordinator's ruling): its record is the one chat file, and a bare Wait
 ## of the root reads it there -- the tooling thread received the copy, the chat file is the floor.
 rigRootWait "$rigValueWs" "$rigValueScn" "$rigTrackSession" "$rigTrackToken" 20 track-report
-rigTrackFilters="$( printf '%s\n' "$rigWaitText" | LC_ALL=C sed -n 's/^# filters: //p' | head -1 )"
+rigTrackFilters="$( printf '%s\n' "$rigWaitText" | LC_ALL=C sed -n 's/^# filters: //p' | sed -n 1p )"
 rigAssert "the root's bare Wait reads the helper's report back from the session's one chat file" \
 	"$( rigFirstLine "$rigWaitText" ):$( rigTextCount "$rigWaitText" -F -- 'RIG-REPORT-track' ):$( rigTextCount "$rigWaitText" -F -- "# arrived on: slack:$rigTrackThread" )" \
 	"WAIT-RESULT: RECEIVED:1:1"
@@ -620,7 +620,7 @@ for rigOne in none track ; do
 	rigAssert "the $rigOne workspace holds exactly one session chat file: the session's own" \
 		"$( rigChats "$rigOneWs" | LC_ALL=C tr '\n' ' ' )" "$rigOneExpected "
 	rigAssert "the $rigOne session left no outbox and no inbox" \
-		"$( rigExists "$( find "$rigOneChat" -name 'chat.outbox' -type f 2> /dev/null | head -1 )" ):$( rigExists "$( find "$rigOneChat" -name 'chat.inbox' -type f 2> /dev/null | head -1 )" )" "no:no"
+		"$( rigExists "$( find "$rigOneChat" -name 'chat.outbox' -type f 2> /dev/null | sed -n 1p )" ):$( rigExists "$( find "$rigOneChat" -name 'chat.inbox' -type f 2> /dev/null | sed -n 1p )" )" "no:no"
 done
 ## `full` is today's path: the tooling's joined line is a send of the spawn's own process, and it records
 ## under the run's id as it always has (a chat file of the run's folder, beside the one of the session).

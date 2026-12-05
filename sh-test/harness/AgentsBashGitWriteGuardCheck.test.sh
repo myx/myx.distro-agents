@@ -159,7 +159,8 @@ if [ -n "$rigMyxCommon" ] ; then
 			"$rigMyxCommon" lib/execShStdin ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" || :
 		printf '%s:%s' "$( LC_ALL=C grep -c "$2" "$rigTmp/$1.out" 2>/dev/null || : )" "$( [ -f "$rigTmp/ws/mark.$1" ] && printf ran || printf none )"
 	}
-	rigAssert "lib_execShStdin: with no guard on its PATH the write runs" "$( rigStdinChannel s0b 'git write (reset)' "git -C $rigSource reset --hard HEAD" )" "0:ran"	rigAssert "lib_execShStdin: with the server's guard in PATH, reset --hard is refused" "$( rigStdinGuarded s1 'git write (reset)' "git -C $rigSource reset --hard HEAD" )" "1:none"
+	rigAssert "lib_execShStdin: with no guard on its PATH the write runs" "$( rigStdinChannel s0b 'git write (reset)' "git -C $rigSource reset --hard HEAD" )" "0:ran"
+	rigAssert "lib_execShStdin: with the server's guard in PATH, reset --hard is refused" "$( rigStdinGuarded s1 'git write (reset)' "git -C $rigSource reset --hard HEAD" )" "1:none"
 	rigAssert "lib_execShStdin: with the same guard, git log still runs" "$( rigStdinGuarded s2 'git write (' "git -C $rigSource log --oneline -1" )" "0:ran"
 else
 	printf '  SKIP  the lib_execShStdin rows: myx.common is not installed here, so that channel cannot be judged\n'

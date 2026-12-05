@@ -363,9 +363,9 @@ rigCallerBad=""
 for rigCaller in "MDAT_SPAWN_AGENT=keeper-rig keeper-rig" "MDAT_SPAWN_AGENT=magic-coordinator magic-coordinator" "harnessAgent=magic-tester magic-tester" "MDAT_SPAWN_SESSION_ID=run-c magic-developer" ; do
 	rigPre=( "${rigCaller% *}" )
 	rigRun "$rigOp"
-	[ "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigRefusedHead "${rigCaller#* }" ) $( rigTroubles )" = "1 0 1 1" ] || rigCallerBad="$rigCallerBad [$rigCaller: rc $rigRc, $( LC_ALL=C grep -e 'ERROR' -e 'WARNING' "$rigTmp/err" | LC_ALL=C grep -v -F -- 'SystemContext.SetInputSpec' | head -2 )]"
+	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigRefusedHead "${rigCaller#* }" ) $( rigTroubles )" = "1 0 1 1" ] || rigCallerBad="$rigCallerBad [$rigCaller: rc $rigRc, $( LC_ALL=C grep -e 'ERROR' -e 'WARNING' "$rigTmp/err" | LC_ALL=C grep -v -F -- 'SystemContext.SetInputSpec' | head -2 )]"
 	rigRun "$rigOp" --active
-	[ "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigRefusedHead "${rigCaller#* }" )" = "1 0 1" ] || rigCallerBad="$rigCallerBad [$rigCaller --active: rc $rigRc]"
+	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigRefusedHead "${rigCaller#* }" )" = "1 0 1" ] || rigCallerBad="$rigCallerBad [$rigCaller --active: rc $rigRc]"
 done
 rigPre=()
 rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in one plain line that says it is the console's own: a member's by its spawn, magic-coordinator's, a harness's, and one known by its spawn record alone" "${rigCallerBad:-each refused}" "each refused"
@@ -383,7 +383,7 @@ rigAssert "an operation the family does not have is refused by name, rc 1" "$rig
 rigRun --manager-session-no-such
 rigAssert "and so is one its subject does not have" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-session-no-such" )" "1 1"
 rigRun "$rigOp" --all
-rigAssert "an argument the list does not take is refused, rc 1, nothing on stdout, in one line with its syntax" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is [--active], got: --all" )" "1 0 1"
+rigAssert "an argument the list does not take is refused, rc 1, nothing on stdout, in one line with its syntax" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is [--active], got: --all" )" "1 0 1"
 ## The second word of a --manager-* operation is never a member to bring: one the machine's members index knows as
 ## a member of another workspace is this operation's own argument, refused by the operation itself.
 mkdir -p "$rigHome/.agents/magic-team"
@@ -615,7 +615,7 @@ rigRun "$rigOp" --active
 rigAssert "--active keeps it, as it keeps a finished session: a failed one can be joined" "$( LC_ALL=C awk -F'\t' '$1 == "session" && $2 == "sess-broke" { print $4 ; }' "$rigTmp/out" ) $( LC_ALL=C awk -F'\t' '$1 == "session" && $2 == "sess-half" { n++ ; } END { print n + 0 ; }' "$rigTmp/out" )" "failed 0"
 
 echo "-- 13. nothing was posted --"
-rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && wc -l < "$rigTmp/curl.calls" | LC_ALL=C tr -d ' ' || echo 0 )" "0"
+rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && $(( $( wc -l < "$rigTmp/curl.calls" ) )) || echo 0 )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION LIST CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

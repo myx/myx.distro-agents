@@ -139,7 +139,7 @@ rigErrors(){ ## -- how many lines of the last stderr are an error, but for the o
 	LC_ALL=C grep -e 'ERROR' -e 'ASSERT' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || :
 }
 rigFirstError(){ ## file -- its first error line, but for that one
-	LC_ALL=C grep -e 'ERROR' -e 'ASSERT' "$1" 2> /dev/null | LC_ALL=C grep -v -F -- 'SystemContext.SetInputSpec' | head -1
+	LC_ALL=C grep -e 'ERROR' -e 'ASSERT' "$1" 2> /dev/null | LC_ALL=C grep -v -F -- 'SystemContext.SetInputSpec' | sed -n 1p
 }
 rigWhole(){ ## file, text -- how many lines of the file are that text, whole
 	LC_ALL=C grep -c -x -F -- "$2" "$1" 2> /dev/null || :
@@ -210,7 +210,7 @@ rigAssert "the id printed is the run's own id and its session's: the session is 
 rigAssert "its record names the member as its owner and the routine its session runs, and no session it was started from" \
 	"$( rigHeader "$rigFirst" owner ) $( rigHeader "$rigFirst" routine ) $( rigHeader "$rigFirst" parent-spawn-id )" "keeper-myx magic-team.coworking.routine.md none"
 rigItem="$( LC_ALL=C awk -F'\t' '{ print $5 ; }' "$rigTmp/out" )"
-rigItemPath="$( find "$rigData/board" -type f -name "$rigItem" 2> /dev/null | head -1 )"
+rigItemPath="$( find "$rigData/board" -type f -name "$rigItem" 2> /dev/null | sed -n 1p )"
 rigAssert "it made a dispatch item, the one the row names, whose brief holds the prompt" \
 	"$( rigItemNamed "$rigItem" ) $( [ -n "$rigItemPath" ] && LC_ALL=C grep -c -x -F -e 'first line of the prompt' -e 'second line of it' "$rigItemPath" )" "named 2"
 rigAssert "with no name given the row's name is the member and its routine with the session's short id, and the record keeps that same title" "$( LC_ALL=C awk -F'\t' '{ print $4 ; }' "$rigTmp/out" ) [$( rigHeader "$rigFirst" session-comment )]" "keeper-myx,_coworking_($( printf '%s' "$rigFirst" | cut -c1-8 )) [keeper-myx, coworking ($( printf '%s' "$rigFirst" | cut -c1-8 ))]"
@@ -250,12 +250,12 @@ rigAssert "and from a file, with standard input empty: the same bytes" "$rigRc $
 rigMadeBefore="$( rigMadeSettled )"
 rigRun "$rigTmp/prompt.two" "$rigOp" keeper-myx the prompt as words
 rigAssert "a prompt is never an argument: words after the member are refused in one line with the syntax, and nothing is started" \
-	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is $rigSyntaxWords, got: the" ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
+	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is $rigSyntaxWords, got: the" ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
 
 echo "-- 4. an empty prompt starts nothing --"
 rigRun "$rigTmp/prompt.empty" "$rigOp" keeper-myx
 rigAssert "standard input empty: rc 1, nothing on stdout, one error line, and no sandbox, no record, no item and no console" \
-	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: the prompt is empty -- nothing was started" ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
+	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: the prompt is empty -- nothing was started" ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
 rigRun "$rigTmp/prompt.blank" "$rigOp" keeper-myx --session-name-or-comment "a name is no prompt"
 rigAssert "a prompt of blank lines alone is empty too, whatever else was given" "$rigRc $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: the prompt is empty -- nothing was started" ) [$( rigMade )]" "1 1 [$rigMadeBefore]"
 rigRun "$rigTmp/prompt.two" "$rigOp" keeper-myx --from-file "$rigTmp/prompt.empty"
@@ -267,7 +267,7 @@ rigRefusedLine(){ ## member -- how many lines of the last stderr are the plain l
 }
 rigRun "$rigTmp/prompt.two" "$rigOp" human-owner
 rigAssert "human-owner, whose SKILL.md says status: reference-only: rc 1, nothing on stdout, one error line with the reason, and nothing started" \
-	"$( LC_ALL=C grep -c -x 'status: reference-only' "$rigSkills/human-owner/SKILL.md" ) $rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigRefusedLine human-owner ) $( rigErrors ) [$( rigMade )]" "1 1 0 1 1 [$rigMadeBefore]"
+	"$( LC_ALL=C grep -c -x 'status: reference-only' "$rigSkills/human-owner/SKILL.md" ) $rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigRefusedLine human-owner ) $( rigErrors ) [$( rigMade )]" "1 1 0 1 1 [$rigMadeBefore]"
 rigRun "$rigTmp/prompt.two" "$rigOp" keeper-ref
 rigAssert "any member whose SKILL.md says so is refused the same, by that line and not by its name" "$rigRc $( rigRefusedLine keeper-ref ) [$( rigMade )]" "1 1 [$rigMadeBefore]"
 rigAssert "the refusal is the one check every start makes, asked here once: the operation reads no SKILL.md itself and writes no line of its own for it (AgentsSpawnReferenceOnlyCheck holds the check)" \
@@ -284,9 +284,9 @@ echo "-- 6. a name that is no member is refused --"
 rigMadeBefore="$( rigMadeSettled )"
 rigRun "$rigTmp/prompt.two" "$rigOp" keeper-nowhere
 rigAssert "a name no workspace of the machine holds: rc 1, nothing on stdout, one error line, nothing started" \
-	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: no such team member: keeper-nowhere -- nothing was started" ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
+	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: no such team member: keeper-nowhere -- nothing was started" ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
 rigRun "$rigTmp/prompt.two" "$rigOp" ../keeper-myx
-rigAssert "a name that is no bare name never reaches a path: refused in one line" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "DistroAgentsTools: ${rigOp#--}: ❗ ASSERT: <target-member> must be a bare name" "$rigTmp/err" || : ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
+rigAssert "a name that is no bare name never reaches a path: refused in one line" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "DistroAgentsTools: ${rigOp#--}: ❗ ASSERT: <target-member> must be a bare name" "$rigTmp/err" || : ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
 rigRun "$rigTmp/prompt.two" "$rigOp"
 rigAssert "no member at all: one line with the syntax" "$rigRc $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is $rigSyntaxWords, got: no member" ) $( rigErrors ) [$( rigMade )]" "1 1 1 [$rigMadeBefore]"
 
@@ -298,14 +298,14 @@ rigWaitFor 30 test -s "$rigSc/done.$rigInvited" || rigRefuse "the stand-in conso
 rigAssert "by the console of the workspace it was asked from, as that member, on the member set of the workspace it is set up in" \
 	"$( cat "$rigSc/where.$rigInvited" ) $( LC_ALL=C awk '{ print $1, $3 ; }' "$rigSc/who.$rigInvited" )" "$rigWs keeper-there $rigThereSkills"
 rigAssert "its record is in the workspace it was asked from, and names the member's own" "$( [ -f "$( rigRecord "$rigInvited" )" ] && echo here ) $( ls "$rigThere/.local/agents" | LC_ALL=C grep -c -x spawned || : ) $( rigHeader "$rigInvited" member-workspace )" "here 0 ws-there"
-rigAssert "it received the prompt, behind a brief block that names it" "$( head -1 "$rigSc/brief.$rigInvited" ) | $( rigPromptOf "$rigSc/brief.$rigInvited" | head -1 )" "SPAWN-PREPARE-BRIEF: keeper-there | first line of the prompt"
+rigAssert "it received the prompt, behind a brief block that names it" "$( head -1 "$rigSc/brief.$rigInvited" ) | $( rigPromptOf "$rigSc/brief.$rigInvited" | sed -n 1p )" "SPAWN-PREPARE-BRIEF: keeper-there | first line of the prompt"
 rigMadeBefore="$( rigMadeSettled )"
 rigRun "$rigTmp/prompt.two" "$rigOp" keeper-thereref
 rigAssert "a reference-only member of that workspace is refused by its SKILL.md, read where it is set up, and nothing is started" \
 	"$( [ -e "$rigSkills/keeper-thereref" ] && echo here || echo not-here ) $rigRc $( rigRefusedLine keeper-thereref ) $( rigErrors ) [$( rigMade )]" "not-here 1 1 1 [$rigMadeBefore]"
 rigRun "$rigTmp/prompt.two" "$rigOp" keeper-lost
 rigAssert "a member the machine's index knows in no workspace the machine knows is refused by the spawn proxy, in the words of the one resolution, and nothing is started" \
-	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "⛔ ERROR: DistroAgentsTools --intern-op-agent-spawn-proxy: member 'keeper-lost' is in the team members index but is present in no tracked workspace -- nothing was done." "$rigTmp/err" || : ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
+	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "⛔ ERROR: DistroAgentsTools --intern-op-agent-spawn-proxy: member 'keeper-lost' is in the team members index but is present in no tracked workspace -- nothing was done." "$rigTmp/err" || : ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
 rigAssert "the operation brings no member itself, a rule AgentsMemberWorkspaceCheck holds for the whole package: the bring is not named in its include at all, and it resolves no workspace" \
 	"$( LC_ALL=C grep -c -e 'AgentsToolsMemberSkillsetBring "' "$rigHere/manager/AgentsTools.ManagerSpawn.include" 2> /dev/null || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawn.include" 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsMemberSkillsetBring' -e 'AgentsToolsMemberWorkspaceResolve' -e 'AgentsToolsMemberInvited' -e 'members\.registry' || : )" "0 0"
 rigAssert "it finds a member read only, by the two functions of the machine's directory of members, once each: the folder of one, and whether a name is in it" \
@@ -316,7 +316,7 @@ chmod -x "$rigWs/DistroAgentsConsole.sh"
 rigRun "$rigTmp/prompt.two" "$rigOp" keeper-myx
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 rigAssert "the console of the workspace cannot be run: rc 1, nothing on stdout, the one error line of the start, and nothing left behind" \
-	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "⛔ ERROR: DistroAgentsConsole.sh is not executable at $rigWs" "$rigTmp/err" || : ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
+	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "⛔ ERROR: DistroAgentsConsole.sh is not executable at $rigWs" "$rigTmp/err" || : ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
 
 echo "-- 9. the options --"
 rigRun "$rigTmp/prompt.two" "$rigOp" keeper-myx --wait
@@ -380,7 +380,7 @@ rigAssert "work-duty: rc 0 with standard input empty and no goal, one row, the d
 rigWaitFor 30 test -s "$rigSc/who.$rigDuty" || rigRefuse "the stand-in console never ran for the work-duty: $( rigFirstError "$rigTmp/err" )"
 rigMadeBefore="$( rigMade )"
 rigRun /dev/null "$rigOp" keeper-myx --kind work-duty
-rigAssert "the duty of the member runs: a second one is refused, in one line that says whose, with nothing started" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "⛔ ERROR: DistroAgentsTools $rigOp: the work-duty of keeper-myx runs already (" "$rigTmp/err" || : ) [$( rigMade )]" "1 0 1 [$rigMadeBefore]"
+rigAssert "the duty of the member runs: a second one is refused, in one line that says whose, with nothing started" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "⛔ ERROR: DistroAgentsTools $rigOp: the work-duty of keeper-myx runs already (" "$rigTmp/err" || : ) [$( rigMade )]" "1 0 1 [$rigMadeBefore]"
 rigRun /dev/null "$rigOp" keeper-myx --kind work-duty --also magic-coordinator
 rigAssert "a work-duty is one member's: --also is refused" "$rigRc $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: --also joins more members to a coworking session, and a work-duty start has one member -- nothing was started" )" "1 1"
 : > "$rigSc/release"
@@ -402,7 +402,7 @@ rigPre=( "MDAT_SPAWN_AGENT=magic-developer" "MDAT_SPAWN_SESSION_ID=$rigDuty" )
 rigRun "$rigTmp/prompt.two" "$rigOp" keeper-myx
 rigPre=()
 rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family's rule, and nothing is started" \
-	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" ) [$( rigMade )]" "1 0 1 [$rigMadeBefore]"
+	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" ) [$( rigMade )]" "1 0 1 [$rigMadeBefore]"
 rigRun /dev/null --manager-spawn-no-such
 rigAssert "an operation its subject does not have is refused by name, rc 1" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-spawn-no-such" )" "1 1"
 rigAssert "the family has one arm for the starts, which sources their include, and that include asks nobody who calls" \

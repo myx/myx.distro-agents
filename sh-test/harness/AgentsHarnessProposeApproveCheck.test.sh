@@ -114,11 +114,11 @@ rigReacted(){ ## reactions|reactions.removed, ts suffix
 }
 ## The thread a post was sent into, empty for a message of its own.
 rigThreadOf(){ ## body file
-	LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$1" 2>/dev/null | head -1
+	LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$1" 2>/dev/null | sed -n 1p
 }
 ## The channel a post was sent to.
 rigChannelOf(){ ## body file
-	LC_ALL=C sed -n 's/.*"channel":"\([^"]*\)".*/\1/p' "$1" 2>/dev/null | head -1
+	LC_ALL=C sed -n 's/.*"channel":"\([^"]*\)".*/\1/p' "$1" 2>/dev/null | sed -n 1p
 }
 ## Whether an edit is a whole message as the send builds one: it names the post it edits,
 ## has blocks, and holds no How to answer anywhere -- "<names it>:<blocks>:<How to answer>".

@@ -89,7 +89,7 @@ rigNow(){ ## name -- whether the MCP reply's field holds the host's time at the 
 	if [ -n "$nowValue" ] && { [ "$nowValue" = "$( cat "$rigTmp/$1.before" )" ] || [ "$nowValue" = "$( cat "$rigTmp/$1.after" )" ] ; } ; then printf now ; else printf '%s' "${nowValue:-none}" ; fi
 }
 rigOffset(){ ## name -- the offset the MCP reply's field carries
-	rigItem "$1" date text | LC_ALL=C grep -o -E "$rigForm" | head -1 | LC_ALL=C awk '{ print $NF ; }'
+	rigItem "$1" date text | LC_ALL=C grep -o -E "$rigForm" | sed -n 1p | LC_ALL=C awk '{ print $NF ; }'
 }
 
 rigServe glob UTC Glob "{\"pattern\":\"*.txt\",\"path\":\"$rigFix\"}"
@@ -147,7 +147,7 @@ env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigLoopDir/bin:/u
 	bash -c 'cd "$MMDAPP" && exec bash "$0" --access-read-root "$MMDAPP" --access-read-root "$MDAT_SKILLSET_ROOT" --access-write-root "$MMDAPP/OUT" --agent magic-tester RIG-TASK' "$rigHarness" \
 	> "$rigLoopDir/out" 2> "$rigLoopDir/err" < /dev/null || :
 [ -s "$rigLoopDir/req.2" ] || rigRefuse "the loop never gave the model the tool's result, so nothing below would be measured: $( tail -3 "$rigLoopDir/err" | LC_ALL=C tr '\n' ' ' )"
-rigToolMsg="$( LC_ALL=C grep -o -E '\{"role":"tool","tool_call_id":"rig-call-1","content":\[[^]]*\]\}' "$rigLoopDir/req.2" | head -1 )"
+rigToolMsg="$( LC_ALL=C grep -o -E '\{"role":"tool","tool_call_id":"rig-call-1","content":\[[^]]*\]\}' "$rigLoopDir/req.2" | sed -n 1p )"
 rigAssert "control: the model is given the Glob's result"     "$( printf '%s' "$rigToolMsg" | LC_ALL=C grep -c -F "$rigFix/a.txt" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "given" : "not-given" ; }' )" given
 rigAssert "as the first text part of the tool message, the field as the second and last" \
 	"$( printf '%s' "$rigToolMsg" | LC_ALL=C grep -c -E "^\{\"role\":\"tool\",\"tool_call_id\":\"rig-call-1\",\"content\":\[\{\"type\":\"text\",\"text\":\"[^\"]*a\.txt\"\},\{\"type\":\"text\",\"text\":\"$rigForm\"\}\]\}\$" )" 1

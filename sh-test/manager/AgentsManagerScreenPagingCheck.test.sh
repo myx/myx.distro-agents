@@ -103,7 +103,7 @@ say("mouse.leave", mouse(None, False))
 RIGPROBE
 rigProbe="$( cd "$rigTmp" && "$rigPython" -I -B "$rigTmp/probe.py" "$rigScreen" 2>&1 )" || rigProbe="$rigProbe"$'\n'"PROBE-FAILED rc=$?"
 rigGot(){ ## name -- the value of the first `<name>=` line of the probe
-	printf '%s\n' "$rigProbe" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigProbe" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 [ -n "$( rigGot own.space )" ] || [ -n "$( rigGot own.pgdn )" ] || rigRefuse "the probe of the screen gave nothing: $( printf '%s\n' "$rigProbe" | LC_ALL=C grep -m3 -e PROBE-FAILED -e Traceback -e Error )"
 
@@ -151,7 +151,7 @@ rigScript(){ ## size -- the commands of the driver on standard input, after the 
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\ntable view:magic-team/activity/active-sessions:record none\nwall 2026-10-13 02:30 +0000\nsize %s\n' "$rigTools" "$1" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 
 echo "-- 2. the left window: a long Markdown text --"

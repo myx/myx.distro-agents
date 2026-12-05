@@ -261,19 +261,19 @@ rigAssert "--log on a session gives the raw log of each run that has one, run by
 
 echo "-- 5. an id that names nothing, and what the operation takes --"
 rigRun "$rigOp" --session-id no-such-id
-rigAssert "the read of a transcript refuses an id that names nothing: one error line, status 1, nothing on stdout" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: no record of this workspace carries 'no-such-id' as the id of a session or the own id of a run -- nothing is shown" ) $( rigTroubles )" "1 0 1 1"
+rigAssert "the read of a transcript refuses an id that names nothing: one error line, status 1, nothing on stdout" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: no record of this workspace carries 'no-such-id' as the id of a session or the own id of a run -- nothing is shown" ) $( rigTroubles )" "1 0 1 1"
 rigRun "$rigOp"
-rigAssert "with no --session-id it is refused in one line with its syntax" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is $rigSyntaxTail, got no --session-id" )" "1 0 1"
+rigAssert "with no --session-id it is refused in one line with its syntax" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is $rigSyntaxTail, got no --session-id" )" "1 0 1"
 rigTailBad=""
 for rigTail in 0 x 3x -1 ; do
 	rigRun "$rigOp" --session-id run-a --tail "$rigTail"
-	[ "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: --tail needs a count of lines, 1 or more, got: $rigTail -- syntax is $rigSyntaxTail" )" = "1 0 1" ] || rigTailBad="$rigTailBad [$rigTail: rc $rigRc]"
+	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: --tail needs a count of lines, 1 or more, got: $rigTail -- syntax is $rigSyntaxTail" )" = "1 0 1" ] || rigTailBad="$rigTailBad [$rigTail: rc $rigRc]"
 done
 rigRun "$rigOp" --session-id run-a --tail
 [ "$rigRc $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: --tail needs a count of lines, 1 or more, got: nothing -- syntax is $rigSyntaxTail" )" = "1 1" ] || rigTailBad="$rigTailBad [no count: rc $rigRc]"
 rigAssert "a --tail that is no count of one line or more is refused, rc 1, nothing on stdout, in one line with the syntax" "${rigTailBad:-each refused}" "each refused"
 rigRun "$rigOp" --session-id run-a --raw
-rigAssert "and so is an argument it does not take" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is $rigSyntaxTail, got: --raw" )" "1 0 1"
+rigAssert "and so is an argument it does not take" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is $rigSyntaxTail, got: --raw" )" "1 0 1"
 
 echo "-- 6. it only reads --"
 rigAssert "nothing of the workspace or of the team data was written by any call so far but the two registries, and no scratch file is left but the tooling's 10 s kept process list" "$( rigOthers ) $( find "$rigWs/.local/temp" -type f ! -name ps-args.txt 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "$rigOthersBefore 0"
@@ -283,7 +283,7 @@ rigAssert "a call that finds the registries fresh rewrites neither" "$rigRc $( r
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
 rigRun "$rigOp" --session-id sess-t
 rigPre=()
-rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
+rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
 rigAssert "the operation is one arm of the include of the sessions; a line of the feed is made by the tracking post's own renderer and its template, and the feed file its poster empties is never read" \
 	"$( LC_ALL=C grep -c -x -e "	$rigOp)" "$rigHere/manager/AgentsTools.ManagerSession.include" || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.OpManagerSessionTranscriptRead.include" | LC_ALL=C grep -c -e 'AgentsEventTrackPostRender feed ' || : ) $( cat "$rigHere"/*/AgentsTools.Manager*.include "$rigHere/manager/AgentsManagerSessionTranscript.awk" "$rigHere/manager/AgentsManagerSessionRead.awk" | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -e '/feed' -e 'feed\.posting' || : )" "1 1 0"
 
@@ -333,7 +333,7 @@ rigRun --help-syntax
 rigAssert "--help-syntax prints its line, once" "$rigRc $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigTmp/err" || : )" "0 1"
 
 echo "-- 8. nothing was posted --"
-rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && wc -l < "$rigTmp/curl.calls" | LC_ALL=C tr -d ' ' || echo 0 )" "0"
+rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && $(( $( wc -l < "$rigTmp/curl.calls" ) )) || echo 0 )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION TRANSCRIPT READ CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

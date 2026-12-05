@@ -50,7 +50,7 @@ rigIn(){ ## text, needle
 }
 rigCount(){ ## file, text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C grep -o -F -- "$2" "$1" | wc -l | tr -d ' '
+	LC_ALL=C grep -o -F -- "$2" "$1" | awk 'END { print NR + 0 ; }'
 }
 
 ## A routine file of the rig: its name, and the frontmatter lines after requires-session-kind. A quoted heredoc, so nothing of

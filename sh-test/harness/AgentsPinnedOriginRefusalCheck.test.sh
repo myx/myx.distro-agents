@@ -67,7 +67,7 @@ rigAssert "the refusal names the pin"                       "$( rigLines "$rigTm
 rigAssert "the refusal names the option's own value"        "$( rigLines "$rigTmp/pinned-bare.err" "option: --run-from-path $rigTmp/bare" )" 1
 rigAssert "the refusal names both ways out"                 "$( rigLines "$rigTmp/pinned-bare.err" 'Unset MDLT_OPTION and MDLT_ORIGIN to let this workspace resolve its own origin, or point MDLT_ORIGIN at a tree carrying the tooling.' )" 1
 rigAssert "nothing reads as a bare file-not-found"          "$( rigLines "$rigTmp/pinned-bare.err" 'No such file or directory' )" 0
-rigAssert "nothing reaches the protocol wire"               "$( wc -c < "$rigTmp/pinned-bare.out" | LC_ALL=C tr -d ' ' )" 0
+rigAssert "nothing reaches the protocol wire"               "$(( $( wc -c < "$rigTmp/pinned-bare.out" ) ))" 0
 
 echo "-- 2. the control: the same launch against a pin that carries the tooling serves --"
 rigLaunch "$rigOrigin" pinned-tooled
@@ -86,7 +86,7 @@ for rigHalf in AgentsContext.include AgentsContext.FrontTable.include ; do
 	rigAssert "$rigHalf alone: one line names MDLT_OPTION"       "$( rigLines "$rigTmp/pinned-$rigHalf.err" 'MDLT_OPTION is set, so no origin resolution runs' )" 1
 	rigAssert "$rigHalf alone: the refusal names the pin"        "$( rigLines "$rigTmp/pinned-$rigHalf.err" "origin: $rigTmp/$rigHalf" )" 1
 	rigAssert "$rigHalf alone: the refusal names both ways out"  "$( rigLines "$rigTmp/pinned-$rigHalf.err" 'Unset MDLT_OPTION and MDLT_ORIGIN to let this workspace resolve its own origin' )" 1
-	rigAssert "$rigHalf alone: nothing reaches the protocol wire" "$( wc -c < "$rigTmp/pinned-$rigHalf.out" | LC_ALL=C tr -d ' ' )" 0
+	rigAssert "$rigHalf alone: nothing reaches the protocol wire" "$(( $( wc -c < "$rigTmp/pinned-$rigHalf.out" ) ))" 0
 done
 
 if [ "$rigFailCount" -ne 0 ] ; then

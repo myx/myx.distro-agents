@@ -8,11 +8,8 @@
 
 AgentsToolsFileMtimeInto(){ ## variable, path: empty and 1 where the path is absent or the value is no number
 	local mtimeIntoRead=""
-	## GNU stat takes -f as file-system mode and still prints, so a `-f || -c` retry captures junk: the form follows $OSTYPE.
-	case "$OSTYPE" in
-		linux*) mtimeIntoRead="$( stat -c %Y "$2" 2> /dev/null )" || mtimeIntoRead="" ;;
-		*) mtimeIntoRead="$( stat -f %m "$2" 2> /dev/null )" || mtimeIntoRead="" ;;
-	esac
+	## date -r FILE reads the file's mtime on Darwin, FreeBSD and Linux alike (BSD -r filename, GNU -r FILE = --reference), so no stat -c/-f $OSTYPE split.
+	mtimeIntoRead="$( date -r "$2" +%s 2> /dev/null )" || mtimeIntoRead=""
 	case "$mtimeIntoRead" in ''|*[!0123456789]*) printf -v "$1" '%s' "" ; return 1 ;; esac
 	printf -v "$1" '%s' "$mtimeIntoRead"
 }

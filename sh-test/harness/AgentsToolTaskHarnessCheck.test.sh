@@ -116,7 +116,7 @@ rigExtraEnv=""
 rigAssert "Wait is not wrapped: it returns its own result, never a task" "$( rigSaidRe '^TASK-ID=' wait2 )" "0"
 
 echo "-- 9. the output so far, and the tail after it --"
-rigTailAt="$( printf 'started\n' | LC_ALL=C wc -c | tr -d ' ' )"
+rigTailAt="$(( $( printf 'started\n' | LC_ALL=C wc -c ) ))"
 rigExtraEnv="MDAT_TOOL_TASK_SECONDS=1"
 rigCall Bash "{\"cwd\":\"$rigTmp/work\",\"command\":\"echo started; sleep 6; echo late\"}" early1
 rigExtraEnv=""

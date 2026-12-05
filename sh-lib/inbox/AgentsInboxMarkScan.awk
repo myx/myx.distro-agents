@@ -4,6 +4,6 @@
 ## `mark: ` line, in one pass over all of them. The schedule's important-and-emergency step reads the coordinator's whole incoming
 ## each pass.
 ##
-FNR == 1 { inFrontmatter = ( $0 == "---" ) ? 1 : 0 ; next }
-$0 == "---" { if ( inFrontmatter == 1 ) { inFrontmatter = 2 ; nextfile } ; next }
+FNR == 1 { inFrontmatter = ( $0 == "---" ) ? 1 : 0 ; next ; }
+$0 == "---" { if ( inFrontmatter == 1 ) { inFrontmatter = 2 ; nextfile ; } ; next ; }
 inFrontmatter == 1 && /^mark: / { print FILENAME "\t" substr( $0, 7 ) }

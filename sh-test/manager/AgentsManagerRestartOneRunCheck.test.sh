@@ -43,10 +43,10 @@ rigRecord "$rigSid" "$rigSid" spawn-failed ""
 sleep 60 & rigPeer=$!
 rigRecord "rg-peer" "$rigSid" spawn-started "$rigPeer"
 echo "-- 1. a live peer refuses the restart --"
-rigBefore="$( ls "$rigSpawn/$rigSid" 2> /dev/null | wc -l | tr -d ' ' )"
+rigBefore="$( ls "$rigSpawn/$rigSid" 2> /dev/null | awk 'END { print NR ; }' )"
 rigOut="$( rigRestart )"
 rigAssert "the row says live and names the peer" "$( printf '%s\n' "$rigOut" | LC_ALL=C awk -F'\t' '$1 == "restart" && $5 == "live" && index( $6, "rg-peer" ) > 0 { n++ } END { print n + 0 }' )" "1"
-rigAssert "and no new record is written" "$( ls "$rigSpawn/$rigSid" 2> /dev/null | wc -l | tr -d ' ' )" "$rigBefore"
+rigAssert "and no new record is written" "$( ls "$rigSpawn/$rigSid" 2> /dev/null | awk 'END { print NR ; }' )" "$rigBefore"
 kill -TERM "$rigPeer" 2> /dev/null || :
 wait "$rigPeer" 2> /dev/null || :
 echo "-- 3. the control: peer gone, the guard passes --"

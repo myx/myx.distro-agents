@@ -95,7 +95,7 @@ AgentsToolsSessionChatMessagesToSince(){ ## member, since epoch, since ISO stamp
 	while IFS= read -r toStat ; do
 		case "${toStat%% *}" in ''|*[!0123456789]*) continue ;; esac
 		[ "${toStat%% *}" -lt "$2" ] || toChats+=( "${toStat#* }" )
-	done <<< "$( case "$OSTYPE" in (linux*) stat -c '%Y %n' "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/session.chat 2> /dev/null ;; (*) stat -f '%m %N' "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/session.chat 2> /dev/null ;; esac )"
+	done <<< "$( for toPath in "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/session.chat ; do [ -f "$toPath" ] || continue ; printf '%s %s\n' "$( date -r "$toPath" +%s 2> /dev/null )" "$toPath" ; done )"
 	[ ${#toChats[@]} -gt 0 ] || return 0
 	LC_ALL=C awk -v since="$3" -v member="$1" '
 		FNR == 1 { chatSession = FILENAME ; sub( /\/[^\/]*$/, "", chatSession ) ; sub( /.*\//, "", chatSession ) ; }

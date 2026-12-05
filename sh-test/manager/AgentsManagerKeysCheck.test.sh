@@ -123,7 +123,7 @@ mv "$rigMdci/deploy-keys/$rigAccount.pub" "$rigTmp/deploy.pub.kept"
 rigRun "$rigList"
 rigAssert "where the public file of the deploy key is gone, the case in which mdci-public-keys derives it from the private key, the row reads absent, with no type, no fingerprint and no key" "$rigRc $( rigRow deploy )" "0 key|deploy|Deploy_Key_To_Add_To_Git|ours|$rigDeployFor|-|-|-|$rigMdci/deploy-keys/$rigAccount.pub|absent|-"
 rigRun "$rigRead" deploy
-rigAssert "and its read prints its row alone: nothing to paste" "$rigRc $( wc -l < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "0 1"
+rigAssert "and its read prints its row alone: nothing to paste" "$rigRc $(( $( wc -l < "$rigTmp/out" ) ))" "0 1"
 mv "$rigTmp/deploy.pub.kept" "$rigMdci/deploy-keys/$rigAccount.pub"
 printf '[core]\n\tsshCommand = ssh -i %s -o IdentitiesOnly=yes\n' "$rigTmp/named-key" > "$rigHome/.gitconfig"
 rigRun "$rigList"
@@ -142,15 +142,15 @@ rigAssert "a host with no identity of the tools says so: one absent row, and the
 rigRun "$rigRead" outgoing
 rigAssert "its read gives the line to paste into an authorized keys file, blanks kept, as the public file has it" "$rigRc $( LC_ALL=C sed -n '2,$p' "$rigTmp/out" | LC_ALL=C tr '\t' '|' )" "0 paste|$( cat "$rigHome/.ssh/id_ecdsa.pub" )"
 rigAssert "in every call so far ssh-keygen was given a public file and no other, the private files among them never" "$( LC_ALL=C awk '{ calls++ ; if ( $0 !~ /^-l -f .*\.pub$/ ) bad++ ; } END { print ( calls > 8 ? "calls" : "few" ) ":" bad + 0 ; }' "$rigTmp/keygen.calls" )" "calls:0"
-rigAssert "no mark of a private file stands anywhere in what any call printed, each private file is as it was written, and nothing was asked of another host" "$( LC_ALL=C grep -c -F -e 'RIGPRIVATE' "$rigTmp/all" || : ) $( LC_ALL=C grep -l -F -e 'NEVER-TO-BE-READ' "$rigMdci/deploy-keys/$rigAccount" "$rigMdci/.ssh/id_ed25519" "$rigTmp/named-key" "$rigHost/ssh_host_ed25519_key" "$rigHost/ssh_host_ecdsa_key" "$rigHome/.ssh/id_ed25519" "$rigHome/.ssh/id_ecdsa" | wc -l | LC_ALL=C tr -d ' ' ) $( [ -e "$rigTmp/remote.calls" ] && echo asked || echo not-asked )" "0 7 not-asked"
+rigAssert "no mark of a private file stands anywhere in what any call printed, each private file is as it was written, and nothing was asked of another host" "$( LC_ALL=C grep -c -F -e 'RIGPRIVATE' "$rigTmp/all" || : ) $( LC_ALL=C grep -l -F -e 'NEVER-TO-BE-READ' "$rigMdci/deploy-keys/$rigAccount" "$rigMdci/.ssh/id_ed25519" "$rigTmp/named-key" "$rigHost/ssh_host_ed25519_key" "$rigHost/ssh_host_ecdsa_key" "$rigHome/.ssh/id_ed25519" "$rigHome/.ssh/id_ecdsa" | awk 'END { print NR ; }' ) $( [ -e "$rigTmp/remote.calls" ] && echo asked || echo not-asked )" "0 7 not-asked"
 rigInclude="$rigHere/manager/AgentsTools.PublicKeys.include"
 rigAssert "the library opens a file in two places alone, a public key by the one reader that refuses a name that is no .pub, and the rig's list of repositories; and it never asks ssh-keygen to derive a key" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | LC_ALL=C grep -c -E -e '[^<]< ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | LC_ALL=C grep -c -F -e 'case "$1" in *.pub) ;; *) return 1 ;; esac' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | LC_ALL=C grep -c -e 'ssh-keygen -y' -e 'cat ' || : )" "3 1 0"
 
 echo "-- 4. what is refused, and the help pair --"
 rigRun "$rigRead" nonesuch
-rigAssert "a name that is no key is refused, rc 1, nothing printed" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: no key is named 'nonesuch' -- nothing is shown. The keys are those $rigList prints" )" "1 0 1"
+rigAssert "a name that is no key is refused, rc 1, nothing printed" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: no key is named 'nonesuch' -- nothing is shown. The keys are those $rigList prints" )" "1 0 1"
 rigRun "$rigRead" "../deploy-keys/$rigAccount"
-rigAssert "and a word that is no name of a key, a path among them, without being repeated" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: syntax is $rigRead <key>, and the word given is no name of a key -- nothing is shown" )" "1 0 1"
+rigAssert "and a word that is no name of a key, a path among them, without being repeated" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: syntax is $rigRead <key>, and the word given is no name of a key -- nothing is shown" )" "1 0 1"
 rigCallerBad=""
 for rigOne in "$rigList" "$rigRead deploy" ; do
 	rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )

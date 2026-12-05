@@ -62,7 +62,7 @@ rigStale(){ ## how old the pull moment is, in seconds
 	printf '%s | RIG-STALE\n' "1793000000.000100" > "$rigCache/$rigMonth/messages.txt"
 	: > "$rigPulls"
 }
-rigPullsNow(){ LC_ALL=C wc -l < "$rigPulls" 2> /dev/null | LC_ALL=C tr -d ' ' ; }
+rigPullsNow(){ printf '%d\n' "$(( $( wc -l < "$rigPulls" 2> /dev/null ) ))" ; }
 
 echo "-- 1. a stale folder is served as it stands by a short-timeout call, at once and with no pull paid at all --"
 rigStale 600

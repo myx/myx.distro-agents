@@ -116,14 +116,14 @@ rigVerdictLine(){
 	LC_ALL=C awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRefusal(){ ## output file -> the refusal id it printed
-	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$1" | head -1
+	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$1" | sed -n 1p
 }
 ## The pending-reply records of the scenario, oldest first by the post they stand at.
 rigRecordFiles(){
 	local recordFile
 	for recordFile in "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md ; do
 		[ -f "$recordFile" ] || continue
-		printf '%s\t%s\n' "$( LC_ALL=C sed -n 's/^question-ts: //p' "$recordFile" | head -1 )" "$recordFile"
+		printf '%s\t%s\n' "$( LC_ALL=C sed -n 's/^question-ts: //p' "$recordFile" | sed -n 1p )" "$recordFile"
 	done | LC_ALL=C sort | cut -f2-
 }
 rigRecordCount(){
@@ -248,7 +248,7 @@ rigAsk(){ ## refusal id, the question, optional quiet seconds
 ## Whether the session holds a grant for one write: the first word after GRANT:, or none.
 rigGranted(){ ## path
 	rigOp --intern-op-permission-grant-read "$rigMember" --session-id "$rigSession" --tool Write --target "$1"
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | head -1 | LC_ALL=C awk '{ print ; found = 1 ; } END { if ( ! found ) { print "none" ; } ; }'
+	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | LC_ALL=C awk '{ print ; found = 1 ; } END { if ( ! found ) { print "none" ; } ; }'
 }
 ## The emoji of the tooling's own on the first post: "<placed, in order>|<taken off, in order>".
 rigEmoji(){
@@ -394,7 +394,7 @@ rigStart pattern-target
 rigFirst="$( rigRefused "$rigOne" )"
 rigAsk "$rigFirst" "May the rig write the first file?" 8
 rigOp --intern-op-permission-refusal-log "$rigMember" --session-id "$rigSession" --tool Read --target '/dev/null/rig-join/**' --reason 'a read the rig made up'
-rigSecond="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/op.out" | head -1 )"
+rigSecond="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p )"
 rigAsk "$rigSecond" "May the rig read everything there?" 8
 rigAssert "a call whose target a set would read as a pattern is never added: a set grants by pattern, and this call was one target" \
 	"$( rigCalls chat.postMessage ):$( rigRecordCount ):$( rigRecordField kind ):$( rigRecordField kind 2 ):$( rigEdits )" "2:2:permission:permission:0"

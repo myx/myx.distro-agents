@@ -78,9 +78,9 @@ rigAssert "another member's list in that session is that member's own" "$rigRc $
 rigRun "$rigOp" --session-id sess-d magic-tester
 rigAssert "a session no record names has its lists in the folder sessions/<id>" "$rigRc $( cat "$rigTmp/out" )" "0 - [x] a list kept in the session folder"
 rigRun "$rigOp" --session-id sess-d keeper-rig
-rigAssert "a member that kept none gives nothing, and status 0" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -E 'ERROR|WARNING' "$rigTmp/err" | LC_ALL=C grep -c -v -F -e SystemContext.SetInputSpec | LC_ALL=C tr -d ' ' )" "0 0 0"
+rigAssert "a member that kept none gives nothing, and status 0" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -E 'ERROR|WARNING' "$rigTmp/err" | LC_ALL=C grep -c -v -F -e SystemContext.SetInputSpec )" "0 0 0"
 rigRun "$rigOp" --session-id no-such-session keeper-rig
-rigAssert "so does a session nothing has run in" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "0 0"
+rigAssert "so does a session nothing has run in" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "0 0"
 rigRun "$rigOp" --session-id sess-m keeper-rig
 rigAssert "guard: a sandbox folder the id does not name is found by its record, as the hand-rolled glob found it too" "$rigRc $( cat "$rigTmp/out" )" "0 - [ ] the list of a sandbox folder not named by its id"
 rigRun "$rigOp" --session-id sess-e keeper-rig
@@ -88,25 +88,25 @@ rigAssert "a record whose own spawn-id names another run is no record of this se
 
 echo "-- the refusals --"
 rigRun "$rigOp" keeper-rig
-rigAssert "with no --session-id it is refused in one line with its syntax" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -e "$rigOp: syntax is $rigSyntax, got no --session-id" "$rigTmp/err" | LC_ALL=C tr -d ' ' )" "1 0 1"
+rigAssert "with no --session-id it is refused in one line with its syntax" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -e "$rigOp: syntax is $rigSyntax, got no --session-id" "$rigTmp/err" )" "1 0 1"
 rigRun "$rigOp" --session-id sess-c
-rigAssert "with no member, the same" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -e "$rigOp: syntax is $rigSyntax, got no member" "$rigTmp/err" | LC_ALL=C tr -d ' ' )" "1 0 1"
+rigAssert "with no member, the same" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -e "$rigOp: syntax is $rigSyntax, got no member" "$rigTmp/err" )" "1 0 1"
 rigRun "$rigOp" --session-id sess-c keeper-rig magic-tester
-rigAssert "a second member, the same" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -e "got a second member: magic-tester" "$rigTmp/err" | LC_ALL=C tr -d ' ' )" "1 0 1"
+rigAssert "a second member, the same" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -e "got a second member: magic-tester" "$rigTmp/err" )" "1 0 1"
 rigRun "$rigOp" --session-id sess-c --all keeper-rig
-rigAssert "an option it does not take, the same" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -e "got: --all" "$rigTmp/err" | LC_ALL=C tr -d ' ' )" "1 0 1"
+rigAssert "an option it does not take, the same" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -e "got: --all" "$rigTmp/err" )" "1 0 1"
 rigBad=""
 for rigName in '../keeper-rig' 'a/b' '.' 'two words' ; do
 	rigRun "$rigOp" --session-id sess-c "$rigName"
-	rigBad="$rigBad[$rigRc/$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )]"
+	rigBad="$rigBad[$rigRc/$(( $( wc -c < "$rigTmp/out" ) ))]"
 	rigRun "$rigOp" --session-id "$rigName" keeper-rig
-	rigBad="$rigBad[$rigRc/$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )]"
+	rigBad="$rigBad[$rigRc/$(( $( wc -c < "$rigTmp/out" ) ))]"
 done
 rigAssert "a name that is no bare name, as the member or as the session, is refused, and nothing is read from beyond the folder" "$rigBad" "[1/0][1/0][1/0][1/0][1/0][1/0][1/0][1/0]"
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
 rigRun "$rigOp" --session-id sess-c keeper-rig
 rigPre=()
-rigAssert "from inside a member's session it is refused, in the one line of the family" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
+rigAssert "from inside a member's session it is refused, in the one line of the family" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
 
 echo "-- it writes nothing --"
 rigAssert "no file of the rig workspace was changed, made or left behind by any call" "$( rigTree )" "$rigBefore"

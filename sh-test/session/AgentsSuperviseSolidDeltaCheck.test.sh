@@ -28,7 +28,8 @@ rigMarker="$rigWs/.local/agents/solid-gate.last"
 rigOut="$( rigScan )"
 rigAssert "the control: a gate that kept no reading reads no solid-delta line" "$( rigKindHas solid-delta 'total=' )" "0"
 
-## A reading the gate kept: its total, and the instant it read 0, which is a ten-minute-old moment of this rig's own.mkdir -p "${rigMarker%/*}" || rigRefuse "the marker folder could not be made"
+## A reading the gate kept: its total, and the instant it read 0, which is a ten-minute-old moment of this rig's own.
+mkdir -p "${rigMarker%/*}" || rigRefuse "the marker folder could not be made"
 printf 'total 3\nat %s\nzero-at %s\npackage %s\n' "$( rigIsoOf "$rigNow" )" "$( rigIsoOf $(( rigNow - 600 )) )" "$rigPkgTree" > "$rigMarker" \
 	|| rigRefuse "the marker could not be made"
 rigOut="$( rigScan )"

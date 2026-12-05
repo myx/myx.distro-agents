@@ -78,7 +78,7 @@ rigRun --manager-subsystem-list
 rigAssert "a subsystem whose copy is not there reads missing, and system has no command whether it is there or not" "$( LC_ALL=C awk -F'\t' '$2 == "system" { print $3, $5, $6 ; }' "$rigTmp/out" )" "missing no no"
 mkdir -p "$rigWs/.local/myx/myx.distro-system/sh-scripts"
 rigRun --manager-subsystem-list extra
-rigAssert "a word after it is refused" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 0"
+rigAssert "a word after it is refused" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 
 echo "-- 2. a run --"
 : > "$rigTmp/local.calls"
@@ -102,7 +102,7 @@ rigAssert "update all is Update Local Tools: --upgrade-installed-tools, and noth
 rigBad=""
 for rigOne in "install deploy" "update source" "update .local" "update system" "update no-such-thing" "update" "update deploy extra" "install all" "uninstall all" "uninstall source" "uninstall agents" "install agents" "install .local" "uninstall .local" "install system" "uninstall system" "install no-such-thing" "remove deploy" "install" "install source extra" ; do
 	rigRun --manager-subsystem-run $rigOne
-	[ "$rigRc" = 1 ] && [ "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" = 0 ] || rigBad="$rigBad [$rigOne]"
+	[ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [$rigOne]"
 done
 rigAssert "install of an installed toolset, update of a missing one, uninstall of a missing one, the console's own uninstalled, .local and system either way, a name and a command that are none and a wrong count of words are each refused, with nothing on stdout" "${rigBad:- all refused}" " all refused"
 rigAssert "and nothing of them was run" "$( rigCalls )" ""
@@ -126,7 +126,7 @@ rigAssert "an option that is none is named in the one line of its refusal, as ev
 echo "-- 4. from a member's session, and the help pair --"
 rigPre=(MDAT_SPAWN_AGENT=magic-coordinator)
 rigBad=""
-rigRun --manager-subsystem-list ; [ "$rigRc" = 1 ] && [ "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" = 0 ] || rigBad="$rigBad [list]"
+rigRun --manager-subsystem-list ; [ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [list]"
 rigRun --manager-subsystem-run install source ; [ "$rigRc" = 1 ] && [ ! -s "$rigTmp/local.calls" ] || rigBad="$rigBad [run]"
 rigPre=()
 rigAssert "a member's session is refused both, magic-coordinator's too" "${rigBad:- all refused}" " all refused"

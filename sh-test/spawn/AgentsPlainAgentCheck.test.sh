@@ -51,10 +51,10 @@ rigSet(){ ## preset, key, value
 	rigEnv bash "$rigTool" --agents-config-option "preset-$1" --upsert "$2" "$3" > /dev/null 2>&1 < /dev/null || rigRefuse "the preset $1 did not take $2=$3"
 }
 rigStarts(){
-	LC_ALL=C awk 'END { print NR + 0 }' "$rigTmp/console.starts" 2> /dev/null || printf 0
+	LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/console.starts" 2> /dev/null || printf 0
 }
 rigRecords(){
-	LC_ALL=C awk 'END { print NR + 0 }' "$rigWs/.local/agents/plain-agent.log" 2> /dev/null || printf 0
+	LC_ALL=C awk 'END { print NR + 0 ; }' "$rigWs/.local/agents/plain-agent.log" 2> /dev/null || printf 0
 }
 rigSet rig-plain PRESET_CLI_SERVICE standard-v1
 rigSet rig-plain PRESET_ENDPOINT_URL https://rig-plain.invalid/v1

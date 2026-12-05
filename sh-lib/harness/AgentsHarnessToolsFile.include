@@ -548,19 +548,12 @@ AgentsHarnessToolGlob(){
 	## `find`, not a shell glob: a glob cannot recurse and an unmatched one expands to itself.
 	## -L because a skillset member entry is a symlinked directory, and without it the walk
 	## lists such an entry without ever entering it, reporting a clean empty result.
-	## Oldest first by modification time, the package's own `ls -tr` order; stat(1) speaks BSD or GNU.
-	if stat -f '%m' / >/dev/null 2>&1 ; then
-		globStat=( -L -f $'%m\t%N' )
-	elif stat -c '%Y' / >/dev/null 2>&1 ; then
-		globStat=( -L -c $'%Y\t%n' )
-	else
-		printf 'ERROR: stat(1) understands neither the BSD nor the GNU format flag, so matches cannot be ordered by modification time\n' ; return 0
-	fi
+	## Oldest first by modification time, the package's own `ls -tr` order; date -r FILE reads each mtime the same way on all three platforms.
 	## A pattern holding a slash is matched against the root-relative path as an anchored ERE, built here; ENVIRON, never -v.
 	case "$toolPattern" in
-		'')  find -L "$toolPath/" -maxdepth 1 -exec stat ${globStat[@]+"${globStat[@]}"} {} + || : ;;
-		*/*) find -L "$toolPath/" -type f | GLOB_ROOT="$toolPath/" GLOB_PATTERN="$toolPattern" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessGlobFilterInline.awk" | LC_ALL=C tr '\n' '\000' | xargs -0 -r stat ${globStat[@]+"${globStat[@]}"} ;;
-		*)   find -L "$toolPath/" -type f -name "$toolPattern" -exec stat ${globStat[@]+"${globStat[@]}"} {} + || : ;;
+		'')  find -L "$toolPath/" -maxdepth 1 2> /dev/null | while IFS= read -r globPath ; do printf '%s\t%s\n' "$( date -r "$globPath" +%s 2> /dev/null )" "$globPath" ; done || : ;;
+		*/*) find -L "$toolPath/" -type f | GLOB_ROOT="$toolPath/" GLOB_PATTERN="$toolPattern" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessGlobFilterInline.awk" | while IFS= read -r globPath ; do printf '%s\t%s\n' "$( date -r "$globPath" +%s 2> /dev/null )" "$globPath" ; done ;;
+		*)   find -L "$toolPath/" -type f -name "$toolPattern" 2> /dev/null | while IFS= read -r globPath ; do printf '%s\t%s\n' "$( date -r "$globPath" +%s 2> /dev/null )" "$globPath" ; done || : ;;
 	esac 2> "$harnessScratch/glob.err" | LC_ALL=C sort -n | LC_ALL=C awk '{ sub(/^[0-9]+\t/, "") ; print ; }' > "$harnessScratch/glob.out"
 	## find -ls over the sorted paths, in slices well under any argv limit; every path is absolute, so none reads as an expression.
 	if [ -n "$toolLong" ] ; then

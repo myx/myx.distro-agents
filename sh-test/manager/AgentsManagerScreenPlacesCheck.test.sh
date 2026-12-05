@@ -113,7 +113,7 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\ntable list:settings none\ntable list:consoles none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot dashboard\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
@@ -223,7 +223,7 @@ show c
 get c
 EOF
 rigAssert "at 120 columns: the key and the kind, and the mark" "[$( rigListLine n 'PLACE' )] [$( rigListLine n '•  ws-one ' )] $( rigVal n.spills )" "[ PLACE KIND] [ • ws-one workspace ►] 0"
-rigAssert "the other styles draw it, nothing past a line, the mark of the location the console runs in on one line of the list and of the table of the left pane" "$( rigVal b.spills ) $( rigVal c.spills ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^c|' | LC_ALL=C grep -o -F -e ' • ws-one ' -e ' •  ws-one ' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0 0 2"
+rigAssert "the other styles draw it, nothing past a line, the mark of the location the console runs in on one line of the list and of the table of the left pane" "$( rigVal b.spills ) $( rigVal c.spills ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^c|' | LC_ALL=C grep -o -F -e ' • ws-one ' -e ' •  ws-one ' | LC_ALL=C awk 'END { print NR ; }' )" "0 0 2"
 
 echo "-- the rule: a path inside a location is drawn by the name of that location"
 rigCase rule

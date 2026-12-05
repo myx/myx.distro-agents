@@ -55,12 +55,12 @@ rigWrite(){ ## path
 	LC_ALL=C awk 'NR == 1 { print ; }' "$rigTmp/out"
 }
 rigRefusalId(){
-	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/out" | head -1
+	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/out" | sed -n 1p
 }
 rigGrant(){ ## refusal id, kind
 	( cd "$rigWs" && env -u MDAT_DATA_ROOT MMDAPP="$rigWs" \
 		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-grant-open magic-coordinator \
-		--session-id rig-session --refusal-id "$1" --kind "$2" ) 2>/dev/null | LC_ALL=C sed -n 's/^\(GRANT: [a-z]*\) .*$/\1/p' | head -1
+		--session-id rig-session --refusal-id "$1" --kind "$2" ) 2>/dev/null | LC_ALL=C sed -n 's/^\(GRANT: [a-z]*\) .*$/\1/p' | sed -n 1p
 }
 
 echo "-- an Allow once is used up by the gate, even when the admitted call then fails --"

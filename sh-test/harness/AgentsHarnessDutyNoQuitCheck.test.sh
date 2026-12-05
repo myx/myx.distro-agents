@@ -45,14 +45,14 @@ rigIn(){ ## text, needle -- yes where the text holds the needle
 }
 rigCount(){ ## file, text -- how many times the file holds the text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C grep -o -F -- "$2" "$1" | wc -l | tr -d ' '
+	LC_ALL=C grep -o -F -- "$2" "$1" | awk 'END { print NR + 0 ; }'
 }
 rigSame(){ ## two files -- same or differs
 	cmp -s "$1" "$2" 2> /dev/null && printf same || printf differs
 }
 rigUpTo(){ ## file, text -- the checksum of the file's bytes before the first place that holds the text
 	local upToAt
-	upToAt="$( LC_ALL=C grep -b -o -F -- "$2" "$1" 2> /dev/null | head -1 | cut -d : -f 1 )"
+	upToAt="$( LC_ALL=C grep -b -o -F -- "$2" "$1" 2> /dev/null | sed -n 1p | cut -d : -f 1 )"
 	[ -n "$upToAt" ] || { printf 'no-such-place' ; return 0 ; }
 	head -c "$upToAt" "$1" | cksum | cut -d ' ' -f 1
 }

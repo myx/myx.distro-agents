@@ -85,14 +85,14 @@ rigIn(){ ## text, needle -- yes where the text holds the needle
 }
 rigCount(){ ## file, text -- how many times the file holds the text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C grep -o -F -- "$2" "$1" | wc -l | tr -d ' '
+	LC_ALL=C grep -o -F -- "$2" "$1" | awk 'END { print NR + 0 ; }'
 }
 rigSame(){ ## two files -- same or differs
 	cmp -s "$1" "$2" 2> /dev/null && printf same || printf differs
 }
 rigUpTo(){ ## file, text -- the checksum of the file's bytes before the first place that holds the text
 	local upToAt
-	upToAt="$( LC_ALL=C grep -b -o -F -- "$2" "$1" 2> /dev/null | head -1 | cut -d : -f 1 )"
+	upToAt="$( LC_ALL=C grep -b -o -F -- "$2" "$1" 2> /dev/null | sed -n 1p | cut -d : -f 1 )"
 	[ -n "$upToAt" ] || { printf 'no-such-place' ; return 0 ; }
 	head -c "$upToAt" "$1" | cksum | cut -d ' ' -f 1
 }
@@ -183,7 +183,7 @@ rigHeld(){ ## the names of the snapshots the run's store holds, in order, space-
 	LC_ALL=C awk -F '\t' 'NF { printf "%s%s", sep, $1 ; sep = " " ; }' "$rigStore/snapshots" 2> /dev/null
 }
 rigOther(){ ## how many calls to anything but the model the rig refused
-	[ -f "$rigDir/curl.other.log" ] && wc -l < "$rigDir/curl.other.log" | tr -d ' ' || printf 0
+	[ -f "$rigDir/curl.other.log" ] && LC_ALL=C awk 'END { print NR + 0 ; }' "$rigDir/curl.other.log" || printf 0
 }
 rigArrival='state-and-lock (routine-grooming)'
 
@@ -805,8 +805,8 @@ rigAssert "the harness says the scan was taken for the return, and nothing but t
 rigAssert "the input of the return ends with the scan's heading and its first lines, once"                 "$( rigCount "$rigDir/req.2" '## Your scan file' ):$( rigCount "$rigDir/req.2" "$rigArrival" )" 1:1
 ## The first round after the return, as the request holds it: what is before the arrival is the cached prefix, byte for byte the first request's, and what is after it is new.
 rigTotal="$( wc -c < "$rigDir/req.2" | tr -d ' ' )"
-rigPrefix="$( LC_ALL=C grep -b -o -F -- 'Your --idle-wait returned' "$rigDir/req.2" | head -1 | cut -d : -f 1 )"
-rigScanAt="$( LC_ALL=C grep -b -o -F -- '## Your scan file' "$rigDir/req.2" | head -1 | cut -d : -f 1 )"
+rigPrefix="$( LC_ALL=C grep -b -o -F -- 'Your --idle-wait returned' "$rigDir/req.2" | sed -n 1p | cut -d : -f 1 )"
+rigScanAt="$( LC_ALL=C grep -b -o -F -- '## Your scan file' "$rigDir/req.2" | sed -n 1p | cut -d : -f 1 )"
 printf '  measured: the request after the return is %s bytes. Cached prefix %s bytes (about %s tokens), new input %s bytes, of which the scan block is %s bytes (about %s tokens)\n' "$rigTotal" "$rigPrefix" "$(( rigPrefix / 4 ))" "$(( rigTotal - rigPrefix ))" "$(( rigTotal - rigScanAt ))" "$(( ( rigTotal - rigScanAt ) / 4 ))"
 printf '  measured: prefix share of the request: %s%% with the scan block, %s%% without it (the request as it was before this change)\n' "$(( rigPrefix * 100 / rigTotal ))" "$(( rigPrefix * 100 / rigScanAt ))"
 chmod -R u+rwx "$rigSandbox" 2> /dev/null

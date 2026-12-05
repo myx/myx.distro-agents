@@ -113,14 +113,14 @@ rigVerdictLine(){
 	LC_ALL=C awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRefusal(){ ## output file -> the refusal id it printed
-	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$1" | head -1
+	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$1" | sed -n 1p
 }
 ## The pending-reply records of the scenario, oldest first by the post they stand at.
 rigRecordFiles(){
 	local recordFile
 	for recordFile in "$rigWs/.local/agents/pending"/*.md "$rigWs/.local/agents/pending/closed"/*.md ; do
 		[ -f "$recordFile" ] || continue
-		printf '%s\t%s\n' "$( LC_ALL=C sed -n 's/^question-ts: //p' "$recordFile" | head -1 )" "$recordFile"
+		printf '%s\t%s\n' "$( LC_ALL=C sed -n 's/^question-ts: //p' "$recordFile" | sed -n 1p )" "$recordFile"
 	done | LC_ALL=C sort | cut -f2-
 }
 rigRecordCount(){
@@ -303,7 +303,7 @@ rigAskOne(){ ## refusal id, optional quiet seconds
 ## Whether the session holds a grant for one call: the first word after GRANT:, or none.
 rigGranted(){ ## tool, path
 	rigOp --intern-op-permission-grant-read "$rigMember" --session-id "$rigSession" --tool "$1" --target "$2"
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | head -1 | LC_ALL=C awk '{ print ; found = 1 ; } END { if ( ! found ) { print "none" ; } ; }'
+	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | LC_ALL=C awk '{ print ; found = 1 ; } END { if ( ! found ) { print "none" ; } ; }'
 }
 ## The emoji of the tooling's own on one post: "<placed, in order>|<taken off, in order>".
 rigEmoji(){ ## which post
@@ -624,7 +624,7 @@ rigAssert "the refusal record's own operation gives the hint, so a native client
 	"$( rigStarts "$rigScenarioDir/op.out" 'refusal-' ):$( rigStarts "$rigScenarioDir/op.out" 'HINT: This is a refusal, not a verdict.' ):$( rigStarts "$rigScenarioDir/op.out" 'HINT: (1) ' )" "1:1:1"
 rigDeclared="$( LC_ALL=C grep -F '"name":"RequestPermission"' "$rigHere/harness/AgentsOpenAiChatWire.sh" )"
 rigAssert "the declaration takes entries, a list, and holds no apostrophe" \
-	"$( rigSaid "$rigDeclared" '"entries":{"type":"array","items":{"type":"string"}' ):$( printf '%s' "$rigDeclared" | LC_ALL=C tr -c -d "'" | LC_ALL=C wc -c | LC_ALL=C tr -d ' ' )" "y:0"
+	"$( rigSaid "$rigDeclared" '"entries":{"type":"array","items":{"type":"string"}' ):$(( $( printf '%s' "$rigDeclared" | LC_ALL=C tr -c -d "'" | LC_ALL=C wc -c ) ))" "y:0"
 
 rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0

@@ -59,7 +59,7 @@ rigRun(){ ## the commands of the driver on standard input, after the ones every 
 	rigOut="$( { printf 'size 120 40\nsessions s1=one s2=two\nrows magic-team/team m1=member-one\nroot active-sessions\nkeys ENTER\n' ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigHas(){ ## tag, text -- how many lines of that drawing hold the text
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
@@ -429,7 +429,7 @@ show md
 box mgd
 box mgr roles
 RIGSCRIPT
-rigAssert "B/W: the same dialog, with no shadow, in reverse with the control that has the keys in bold" "$( rigRole bw 2 59 62 | LC_ALL=C tr -d w | LC_ALL=C cut -c1-2 ) $( rigRole bw 31 3 62 | LC_ALL=C tr -d w | LC_ALL=C wc -c | LC_ALL=C tr -d ' ' ) $( rigRole bwk 7 1 6 ) $( rigRole bwk 10 1 6 )" "gG 61 HRRRBB HRRR.."
+rigAssert "B/W: the same dialog, with no shadow, in reverse with the control that has the keys in bold" "$( rigRole bw 2 59 62 | LC_ALL=C tr -d w | LC_ALL=C cut -c1-2 ) $(( $( rigRole bw 31 3 62 | LC_ALL=C tr -d w | LC_ALL=C wc -c ) )) $( rigRole bwk 7 1 6 ) $( rigRole bwk 10 1 6 )" "gG 61 HRRRBB HRRR.."
 rigAssert "Magic: the same dialog in its own colour, a thin line on the bottom edge of the line over it, its title a tab on it, and of its last line, nothing on the top of a cell, its shadow, its buttons bars, one line more for their shadow" "$( rigHas mgd '▁▁' ) $( rigHas mgd '▁ A dialog of the rig ▁' ) $( rigHas mgd '▔' ) $( rigHas mgd '▀' ) $( rigHas mgd '    OK        Cancel   ' ) $( rigVal mg.dialogBox )" "2 1 0 0 1 30,4,60,32"
 rigAssert "its status line names the keys of the dialog, in its own names"  "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^md|//p' | LC_ALL=C sed -n '40p' | LC_ALL=C sed -e 's/|$//' -e 's/  *$//' )" " ⏎ OK  ⇥ Next  ⎋ Cancel"
 
@@ -538,7 +538,7 @@ line, tab = colours(sys.argv[3]), colours(sys.argv[4])
 print("same" if line[0] == tab[1] and line[2] == tab[3] else "%s/%s %s/%s on %s/%s %s/%s" % (line + tab))
 RIGPY
 }
-rigDown="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^nbd|//p' | LC_ALL=C grep -n '↓' | head -1 | LC_ALL=C cut -d: -f1 )"
+rigDown="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^nbd|//p' | LC_ALL=C grep -n '↓' | sed -n 1p | LC_ALL=C cut -d: -f1 )"
 rigAssert "every style: under the top of a dialog its empty lines, as under its buttons, its text on the line after them (F11.0: two lines under its top, one more under its buttons)" "$( for rigOne in tv bw nb ; do printf '[%s %s %s]' "$( rigVal "$rigOne.dialogBox" )" "$( rigVal "${rigOne}Under" )" "$( rigVal "${rigOne}Text" )" ; done )" "[30,4,60,32   What the rig asks.][30,4,60,32   What the rig asks.][30,4,60,32   What the rig asks.]"
 rigAssert "Basic B/W, whose buttons cast no shadow: an empty line under its buttons too" "[$( rigVal bwButtons | LC_ALL=C sed -e 's/^ *//' )] [$( rigVal bwFoot )]" "[[»OK«]  [ Cancel ]] []"
 rigAssert "Magic: the line over a dialog and the line at its foot in the colour of the ground of its title tab, in each of its colours; the marks of a scroll in the look they had" "$( for rigOne in nb:nu-blue ng:nu-gray ns:nu-system ; do rigTag="${rigOne%%:*}r" ; printf '[%s %s]' "$( rigLineOnTab "${rigOne#*:}" "$( rigRole "$rigTag" 1 2 2 )" T )" "$( rigLineOnTab "${rigOne#*:}" "$( rigRole "$rigTag" 32 2 2 )" T )" ; done ) $( rigRole nbs "${rigDown:-1}" 59 59 ) $( rigGround nu-blue G )" "[same same][same same][same same] G black/cyan 16/87 dialog cyan 87"

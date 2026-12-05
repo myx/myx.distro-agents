@@ -112,7 +112,7 @@ rigHolds(){ ## file, text
 ## The statement's own line, so what is asserted is the sentence the run printed rather than a
 ## figure read out of whatever else it said beside it.
 rigSpendLine(){ ## stderr file
-	LC_ALL=C sed -n 's/^.*SPEND:[^A-Za-z0-9]*\(rounds .*\)$/\1/p' "$1" 2> /dev/null | head -1
+	LC_ALL=C sed -n 's/^.*SPEND:[^A-Za-z0-9]*\(rounds .*\)$/\1/p' "$1" 2> /dev/null | sed -n 1p
 }
 
 rigVerdict(){ ## scenario title

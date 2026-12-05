@@ -72,7 +72,7 @@ rigCase(){ ## name
 	: > "$MANAGER_SCREEN_RIG/calls" ; : > "$MANAGER_SCREEN_RIG/words" ; echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
 rigScript(){ rigOut="$( { printf 'tools bash %s\nwall 2026-10-21 09:30 +0000\nsize 150 40\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" ; }
-rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1 ; }
+rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p ; }
 rigHolds(){ printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || : ; }
 rigCalled(){ LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || : ; }
 rigWords(){ LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/words" || : ; }

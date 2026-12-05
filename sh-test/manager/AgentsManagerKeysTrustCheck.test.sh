@@ -116,7 +116,7 @@ rigPre=(MDAT_SPAWN_AGENT=magic-coordinator)
 rigBad=""
 for rigOp in --manager-keys-trust-add --manager-keys-trust-delete ; do
 	if [ "$rigOp" = --manager-keys-trust-add ] ; then rigRunIn "$rigOne"$'\n' "$rigOp" ; else rigRun "$rigOp" trusted-1 ; fi
-	[ "$rigRc" = 1 ] && [ "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" = 0 ] || rigBad="$rigBad [$rigOp]"
+	[ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [$rigOp]"
 done
 rigAssert "a member's session is refused each, magic-coordinator's too" "${rigBad:- all refused}" " all refused"
 rigPre=()

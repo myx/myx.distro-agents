@@ -64,7 +64,7 @@ rigAssert "the line is capped and names its body" "$( LC_ALL=C grep -o '\[body: 
 rigAssert "and is no longer than the cap allows" "$( LC_ALL=C awk '/^204 \| / { print ( length($0) <= 2100 ? "short" : "long" ) ; }' "$rigMailbox/202611/messages.txt" )" short
 
 echo "-- the whole body is kept, byte for byte --"
-rigAssert "the body file is the mail's own text" "$( LC_ALL=C wc -c < "$rigMailbox/202611/204.body.txt" | LC_ALL=C tr -d ' ' )" "$( LC_ALL=C wc -c < "$rigTmp/big.eml" | LC_ALL=C tr -d ' ' )"
+rigAssert "the body file is the mail's own text" "$(( $( wc -c < "$rigMailbox/202611/204.body.txt" ) ))" "$(( $( wc -c < "$rigTmp/big.eml" ) ))"
 rigAssert "and its last line is the mail's last line" "$( LC_ALL=C tail -1 "$rigMailbox/202611/204.body.txt" )" "line 3999 of a long mail"
 
 echo "-- the pointers move --"

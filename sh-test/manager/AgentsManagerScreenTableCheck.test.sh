@@ -429,7 +429,7 @@ say("rulePlain", "%s:%s" % (any("─" in line for line in plainTable), any(lined
 RIGPROBE
 rigProbe="$( cd "$rigTmp" && "$rigPython" -I -B "$rigTmp/probe.py" "$rigScreen" 2>&1 )" || rigProbe="$rigProbe"$'\n'"PROBE-FAILED rc=$?"
 rigGot(){ ## name -- the value of the first `<name>=` line of the probe
-	printf '%s\n' "$rigProbe" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigProbe" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 [ -n "$( rigGot gap2.11 )" ] || rigRefuse "the probe of the renderer gave nothing: $( printf '%s\n' "$rigProbe" | LC_ALL=C grep -m3 -e PROBE-FAILED -e Traceback -e Error )"
 

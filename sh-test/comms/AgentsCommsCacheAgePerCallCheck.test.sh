@@ -40,7 +40,7 @@ printf '%s URIGSELF1\n' "$( date +%s )" > "$rigWs/.local/cache/comms/slack/.user
 ## A Slack-shaped fake curl of this check's own: three messages, and every call counted in $rigScn/calls.
 cat > "$rigTmp/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
-rigAuth="$( LC_ALL=C sed -n 's/^Authorization: Bearer //p' | head -1 )"
+rigAuth="$( LC_ALL=C sed -n 's/^Authorization: Bearer //p' | sed -n 1p )"
 rigMethod="" rigChannel=""
 for rigArg in "$@" ; do
 	case "$rigArg" in
@@ -72,7 +72,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## How many conversation reads the fake curl has answered: the fetch a served read spares. Calls of other methods are not
 ## counted -- a lookup of a sender's name is the tooling's own and moves with the messages, not with the cache.
-rigCalls(){ LC_ALL=C grep -c '^conversations.history ' "$rigScn/calls" 2> /dev/null | LC_ALL=C tr -d ' ' ; }
+rigCalls(){ LC_ALL=C grep -c '^conversations.history ' "$rigScn/calls" 2> /dev/null ; }
 ## One --slack-read against the fake curl. Its rc is the read's own and is asserted, never fatal: a row that fails must not hide
 ## the rows after it.
 rigReadRc=0

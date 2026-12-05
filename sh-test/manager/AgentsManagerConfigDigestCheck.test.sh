@@ -336,7 +336,7 @@ rigRun "$rigOp" workspace
 rigAssert "a team rig whose team data has a git remote is a full team rig" "$( rigLine workspace mode full-team-rig )" "set yes"
 printf '%s\n' "$rigModeFile" | LC_ALL=C sed -e 's/^MDAT_WORKSPACE_MODE=team-rig$/MDAT_WORKSPACE_MODE=rig-client/' > "$rigScopes/magic-team.agent.env"
 rigRun "$rigOp" loop
-rigAssert "a remote rig client acts as just agents for now: nothing of the main loop, not even its subject" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "0 0"
+rigAssert "a remote rig client acts as just agents for now: nothing of the main loop, not even its subject" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "0 0"
 printf '%s\n' "$rigModeFile" | LC_ALL=C sed -e 's/^MDAT_WORKSPACE_MODE=team-rig$/MDAT_WORKSPACE_MODE=nonesuch/' > "$rigScopes/magic-team.agent.env"
 rigRun "$rigOp" workspace
 rigAssert "a mode that is none of the three is no mode: the workspace is just agents, by default" "$( LC_ALL=C awk -F'\t' '$1 == "line" && $3 == "mode" && $4 == "MDAT_WORKSPACE_MODE" { print $5, $6 ; }' "$rigTmp/out" )" "set just-agents"
@@ -356,9 +356,9 @@ rigAssert "several names print those subjects, in the one order whatever the ord
 rigRun "$rigOp" workspace cli systems loop scopes interface console control knowledge
 rigAssert "all nine names print the whole digest" "$( cat "$rigTmp/out" )" "$( cat "$rigTmp/whole" )"
 rigRun "$rigOp" nonesuch
-rigAssert "a name that is none of the subjects refuses the call, rc 1, nothing on stdout, in one line that lists them" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: 'nonesuch' is none of its subjects -- nothing was printed. Its subjects: workspace, cli, systems, loop, scopes, interface, console, control, knowledge" )" "1 0 1"
+rigAssert "a name that is none of the subjects refuses the call, rc 1, nothing on stdout, in one line that lists them" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: 'nonesuch' is none of its subjects -- nothing was printed. Its subjects: workspace, cli, systems, loop, scopes, interface, console, control, knowledge" )" "1 0 1"
 rigRun "$rigOp" scopes --all
-rigAssert "and so does an option it does not take, after a name it has: before anything is printed" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: '--all' is none of its subjects -- nothing was printed. Its subjects: workspace, cli, systems, loop, scopes, interface, console, control, knowledge" )" "1 0 1"
+rigAssert "and so does an option it does not take, after a name it has: before anything is printed" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: '--all' is none of its subjects -- nothing was printed. Its subjects: workspace, cli, systems, loop, scopes, interface, console, control, knowledge" )" "1 0 1"
 
 echo "-- 9. it only reads --"
 rigRunIn "$rigTmp/ws-bare" "$rigOp"
@@ -371,7 +371,7 @@ echo "-- 10. the place of the operation in its family --"
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
 rigRun "$rigOp"
 rigPre=()
-rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, by the one rule of the family" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
+rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, by the one rule of the family" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
 rigRun --manager-config-no-such
 rigAssert "an operation its subject does not have is refused by name, rc 1" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-config-no-such" )" "1 1"
 rigAssert "the family's include has one arm for the settings, which sources their include" "$( LC_ALL=C grep -c -x -e '	--manager-config-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConfig.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
@@ -486,7 +486,7 @@ rigAssert "the entry of the help gives the form of a group's row" "$( rigEntry |
 rigRun "$rigOp" --full scopes
 rigAssert "in full one subject is printed by its name as without" "$rigRc $( cksum < "$rigTmp/out" )" "0 $( LC_ALL=C awk -F'\t' '$2 == "scopes"' "$rigTmp/full" | cksum )"
 rigRun "$rigOp" scopes --full
-rigAssert "--full stands first: after a name it is taken for a subject, and refused" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: '--full' is none of its subjects -- nothing was printed. Its subjects: workspace, cli, systems, loop, scopes, interface, console, control, knowledge" )" "1 0 1"
+rigAssert "--full stands first: after a name it is taken for a subject, and refused" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: '--full' is none of its subjects -- nothing was printed. Its subjects: workspace, cli, systems, loop, scopes, interface, console, control, knowledge" )" "1 0 1"
 rigAssert "the entry of the help gives the eight fields a line has more in full, and names the option" "$( rigEntry | LC_ALL=C sed -n -e 's/^[[:space:]]*`\(<description> <.*>\)`$/\1/p' ) $( rigEntry | LC_ALL=C grep -c -F -e '`--full`' | LC_ALL=C awk '{ print ( $1 > 0 ) ? "named" : "not-named" ; }' )" "<description> <change> <kind> <scope> <source> <values> <where> <belongs> named"
 
 echo "-- 14. no credential of the rig stands whole, or by its head or tail, in what was printed --"
@@ -494,7 +494,7 @@ rigAssert "control: each of the nine fake credentials stands in a scope file of 
 rigAssert "control: what every call printed, on both streams, was kept, and a plain value of the rig stands in it" "$( LC_ALL=C grep -c -F -e 'coordinator@rig.example' "$rigTmp/all" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "kept" : "lost" ; }' ) $( LC_ALL=C grep -c -e '^subject' "$rigTmp/all" | LC_ALL=C awk '{ print ( $1 > 20 ) ? "many" : "few" ; }' )" "kept many"
 rigAssert "the mark of the fake secrets stands nowhere in it" "$( LC_ALL=C grep -c -F -e 'RIGSECRET' "$rigTmp/all" || : )" "0"
 rigAssert "no six-letter head and no tail of a credential stands in it either: the form shows five letters of a value of 23, and the rest is masked" "$( while IFS= read -r rigOne ; do printf '%s\n%s\n' "$( printf '%s' "$rigOne" | LC_ALL=C cut -c1-6 )" "$( printf '%s' "$rigOne" | LC_ALL=C cut -c18-23 )" ; done < "$rigTmp/credentials" > "$rigTmp/fragments" ; LC_ALL=C awk 'length( $0 ) == 6 { n++ ; } END { print n + 0 ; }' "$rigTmp/fragments" ) $( LC_ALL=C grep -c -F -f "$rigTmp/fragments" "$rigTmp/all" || : )" "18 0"
-rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && wc -l < "$rigTmp/curl.calls" | LC_ALL=C tr -d ' ' || echo 0 )" "0"
+rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && $(( $( wc -l < "$rigTmp/curl.calls" ) )) || echo 0 )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER CONFIG DIGEST CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

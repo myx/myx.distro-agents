@@ -76,7 +76,7 @@ rigErrors(){ ## -- how many lines of the last stderr say ERROR or ASSERT, but fo
 	LC_ALL=C grep -E 'ERROR|ASSERT' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || :
 }
 rigRefused(){ ## -- the status, the bytes on stdout and the count of error lines of the last call
-	printf '%s %s %s' "$rigRc" "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "$( rigErrors )"
+	printf '%s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( rigErrors )"
 }
 rigSums(){ ## -- every file of the team data, of the member's folder and beside it, with the sum of its bytes, as one sum: the registries a call of the family rebuilds aside
 	( cd "$rigTmp" && find ws/.local/agents/team-data-root skills outside -type f -exec cksum {} + | LC_ALL=C sort | cksum )

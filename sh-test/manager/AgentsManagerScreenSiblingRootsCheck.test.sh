@@ -50,7 +50,7 @@ rigScript(){ ## the app, then the commands of the driver on standard input; what
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 40\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script --app "$app" 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigIds(){ ## name, the ids to look for -- those of the named rowids that are among the ids given, in the order they stand
 	rigVal "$1" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -x -F -f <( printf '%s\n' "${@:2}" ) | LC_ALL=C tr '\n' ' '

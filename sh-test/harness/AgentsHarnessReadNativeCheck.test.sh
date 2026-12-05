@@ -35,7 +35,7 @@ rigCap="${MDAT_READ_CAP_BYTES:-$agentsReadCapMcp}"
 LC_ALL=C awk -v cap="$rigCap" 'BEGIN { width = int( cap / 1500 ) - 6 ; for ( lineNo = 1 ; lineNo <= 1500 ; lineNo++ ) printf "%s\n", substr( sprintf( "%*s", width, "" ), 1, width ) ; }' | LC_ALL=C tr ' ' 'a' > "$rigTmp/source/fix/numbered-over.txt"
 ## Over the cap raw, numbered or not: a line of cap/1500 + 10 bytes.
 LC_ALL=C awk -v cap="$rigCap" 'BEGIN { width = int( cap / 1500 ) + 10 ; for ( lineNo = 1 ; lineNo <= 1500 ; lineNo++ ) printf "%s\n", substr( sprintf( "%*s", width, "" ), 1, width ) ; }' | LC_ALL=C tr ' ' 'a' > "$rigTmp/source/fix/raw-over.txt"
-[ "$( wc -c < "$rigTmp/source/fix/numbered-over.txt" | tr -d ' ' )" -lt "$rigCap" ] && [ "$(( $( wc -c < "$rigTmp/source/fix/numbered-over.txt" | tr -d ' ' ) + 7 * 1500 ))" -gt "$rigCap" ] && [ "$( wc -c < "$rigTmp/source/fix/raw-over.txt" | tr -d ' ' )" -gt "$rigCap" ] || rigRefuse "the fixtures are not sized around the cap $rigCap"
+[ "$(( $( wc -c < "$rigTmp/source/fix/numbered-over.txt" ) ))" -lt "$rigCap" ] && [ "$(( $( wc -c < "$rigTmp/source/fix/numbered-over.txt" ) + 7 * 1500 ))" -gt "$rigCap" ] && [ "$(( $( wc -c < "$rigTmp/source/fix/raw-over.txt" ) ))" -gt "$rigCap" ] || rigRefuse "the fixtures are not sized around the cap $rigCap"
 ## Over the 2000-line default and far under the byte cap.
 LC_ALL=C awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 3000 ; lineNo++ ) print "x" ; }' > "$rigTmp/source/fix/lines-over.txt"
 : > "$rigTmp/source/fix/empty.txt"

@@ -57,7 +57,7 @@ rigRun(){ ## the preamble, then the commands on standard input; what the driver 
 }
 rigPre="$( printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 40\n' "$rigTools" )"$'\n'
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigCellsCmds(){ ## -- the cells of the right pane, lines 3 to 14
 	local cellsLine

@@ -91,7 +91,7 @@ rigLines=$(( (rigCap + 10000) / 90 + 2 ))
 LC_ALL=C awk -v lineCount="$rigLines" 'BEGIN { for ( lineIndex = 1 ; lineIndex <= lineCount ; lineIndex++ ) printf "%089d\n", lineIndex ; }' > "$rigTmp/owners/rig-keeper/rig-keeper.big.md"
 rigBigOut="$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.big.md"}' )"
 rigAssert "it returns at most $rigCap bytes" \
-	"$( [ "$( printf '%s' "$rigBigOut" | wc -c | tr -d ' ' )" -le $(( rigCap + 200 )) ] && printf under || printf over )" under
+	"$( [ "$(( $( printf '%s' "$rigBigOut" | wc -c ) ))" -le $(( rigCap + 200 )) ] && printf under || printf over )" under
 rigOff="$( printf '%s\n' "$rigBigOut" | LC_ALL=C sed -n 's/.*; continue with offset \([0123456789]*\) \.\.\./\1/p' )"
 rigAssert "it names the offset to continue from" "$( [ -n "$rigOff" ] && [ "$rigOff" -gt 1 ] && printf yes || printf no )" yes
 rigAssert "that offset reads on from the next line" \

@@ -61,7 +61,7 @@ rigSame(){ ## two files -- same or differs
 }
 rigCount(){ ## file, text -- how many times the file holds the text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C grep -o -F -- "$2" "$1" | wc -l | tr -d ' '
+	LC_ALL=C grep -o -F -- "$2" "$1" | LC_ALL=C awk 'END { print NR + 0 ; }'
 }
 
 ## The skillset of the rig: the team's files with the standalone kind routine, a member, and two routines of one participant -- one that

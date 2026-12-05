@@ -34,7 +34,7 @@ rigScript(){ ## the commands of the driver on standard input; what it printed is
 	rigOut="$( "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigScreenText(){ ## tag -- the screen of that tag, without the tag
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p"
@@ -69,10 +69,10 @@ rigSpins="$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^spin=' | LC_ALL=C tr '\n'
 rigAssert "the next frame writes, the same frame writes nothing, the next frame writes again, and a wait that ended writes nothing" "$rigSpins" "spin=yes spin=no spin=yes spin=no "
 rigBefore="$( rigScreenText before )"
 rigAfter="$( rigScreenText after )"
-rigAssert "the screen differs in one cell after the spinner's turn" "$( cmp -l <( printf '%s\n' "$rigBefore" ) <( printf '%s\n' "$rigAfter" ) 2> /dev/null | wc -l | tr -d ' ' )" "1"
-rigPutsBefore="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^beforeget\.puts=//p' | head -1 )"
-rigPutsAfter="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^afterget\.puts=//p' | head -1 )"
-rigAssert "one put for the turn of the spinner, and no frame drawn whole" "$(( rigPutsAfter - rigPutsBefore )) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^afterget\.repaints=//p' | head -1 ):$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^beforeget\.repaints=//p' | head -1 )" "1 0:0"
+rigAssert "the screen differs in one cell after the spinner's turn" "$( cmp -l <( printf '%s\n' "$rigBefore" ) <( printf '%s\n' "$rigAfter" ) 2> /dev/null | awk 'END { print NR ; }' )" "1"
+rigPutsBefore="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^beforeget\.puts=//p' | sed -n 1p )"
+rigPutsAfter="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^afterget\.puts=//p' | sed -n 1p )"
+rigAssert "one put for the turn of the spinner, and no frame drawn whole" "$(( rigPutsAfter - rigPutsBefore )) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^afterget\.repaints=//p' | sed -n 1p ):$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^beforeget\.repaints=//p' | sed -n 1p )" "1 0:0"
 
 printf '%s: %s passed, %s failed\n' "${0##*/}" "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ]

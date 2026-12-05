@@ -268,7 +268,7 @@ echo "-- 2. the names --"
 rigRun "$rigRead" disk sessions machine
 rigAssert "named blocks alone are printed, in the declared order whatever the order given, each as the whole read has it" "$rigRc $( rigBlocks ) $( [ "$( rigBlock sessions )$( rigBlock machine )$( rigBlock disk )" = "$( rigBlock sessions "$rigTmp/whole" )$( rigBlock machine "$rigTmp/whole" )$( rigBlock disk "$rigTmp/whole" )" ] && echo same )" "0 sessions machine disk same"
 rigRun "$rigRead" disk no-such-block
-rigAssert "a word that is no block refuses the call, rc 1, nothing on stdout, in one line that lists the blocks and does not repeat the word" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: a word given is none of its blocks -- nothing was printed. Its blocks: sessions, pending, tokens, team, team-data, team-data-git, loop, machine, disk, testing" ) $( rigTroubles ) $( LC_ALL=C grep -c -F -e 'no-such-block' "$rigTmp/err" || : )" "1 0 1 1 0"
+rigAssert "a word that is no block refuses the call, rc 1, nothing on stdout, in one line that lists the blocks and does not repeat the word" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: a word given is none of its blocks -- nothing was printed. Its blocks: sessions, pending, tokens, team, team-data, team-data-git, loop, machine, disk, testing" ) $( rigTroubles ) $( LC_ALL=C grep -c -F -e 'no-such-block' "$rigTmp/err" || : )" "1 0 1 1 0"
 
 echo "-- 2b. a refusal that is no usage limit is flagged too, with its reason (sketch 3.6) --"
 ( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.UsageLimit.include" ; AgentsToolsUsageLimitMark sp-today 'openai refused the request -- invalid_request_error: your account is suspended' ) \
@@ -287,7 +287,7 @@ rigAssert "the three folders on one volume: that volume once, under the workspac
 	"block disk Disk_Space 3/figure disk workspace-size Workspace_Volume_Size 1024000 bytes - -/figure disk workspace-used Workspace_Volume_Used 512000 bytes ok 50/figure disk workspace-free Workspace_Volume_Free 512000 bytes - -/"
 rm -f "$rigTmp"/sysctl.* "$rigTmp"/sys.vm_stat ; printf 'Plan9\n' > "$rigTmp/sys.uname" ; printf '12:00 up 1 day\n' > "$rigTmp/sys.uptime"
 rigRun "$rigRead" machine
-rigAssert "a system that gives no answer has no block of the machine: nothing is guessed" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigTroubles )" "0 0 0"
+rigAssert "a system that gives no answer has no block of the machine: nothing is guessed" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigTroubles )" "0 0 0"
 rigSystem darwin ; printf 'three\n' > "$rigTmp/df.mode"
 
 echo "-- 4. a host with no team data root, no registry of sessions and no queue --"
@@ -299,14 +299,14 @@ rigAssert "the members with no figure of who runs, since no session was read; an
 rigRunWs="$rigWs" ; rigRunHome="$rigHome"
 
 echo "-- 5. what is kept, by the rig's clock --"
-rigAssert "the whole read walked the team data once" "$( wc -l < "$rigTmp/du.calls" | LC_ALL=C tr -d ' ' )" "1"
+rigAssert "the whole read walked the team data once" "$(( $( wc -l < "$rigTmp/du.calls" ) ))" "1"
 mkdir -p "$rigSkills/keeper-new" && printf -- '---\nname: keeper-new\nstatus: active\n---\n' > "$rigSkills/keeper-new/SKILL.md"
 printf '%s\n' "$(( rigNow + 599 ))" > "$rigTmp/now"
 rigRun "$rigRead" team team-data
-rigAssert "within ten minutes the size and the counts of the members are read from what was kept: no walk, and a member set up since is not counted yet" "$rigRc $( wc -l < "$rigTmp/du.calls" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C awk -F'\t' '$3 == "size" || $3 == "members" { printf "%s=%s ", $3, $5 ; }' "$rigTmp/out" )" "0 1 members=3 size=125952 "
+rigAssert "within ten minutes the size and the counts of the members are read from what was kept: no walk, and a member set up since is not counted yet" "$rigRc $(( $( wc -l < "$rigTmp/du.calls" ) )) $( LC_ALL=C awk -F'\t' '$3 == "size" || $3 == "members" { printf "%s=%s ", $3, $5 ; }' "$rigTmp/out" )" "0 1 members=3 size=125952 "
 printf '%s\n' "$(( rigNow + 600 ))" > "$rigTmp/now"
 rigRun "$rigRead" team team-data
-rigAssert "after ten minutes both are read again: one more walk, and the new member is counted" "$rigRc $( wc -l < "$rigTmp/du.calls" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C awk -F'\t' '$3 == "size" || $3 == "members" || $3 == "startable" { printf "%s=%s ", $3, $5 ; }' "$rigTmp/out" )" "0 2 members=4 startable=3 size=125952 "
+rigAssert "after ten minutes both are read again: one more walk, and the new member is counted" "$rigRc $(( $( wc -l < "$rigTmp/du.calls" ) )) $( LC_ALL=C awk -F'\t' '$3 == "size" || $3 == "members" || $3 == "startable" { printf "%s=%s ", $3, $5 ; }' "$rigTmp/out" )" "0 2 members=4 startable=3 size=125952 "
 rm -rf "$rigSkills/keeper-new"
 printf '%s\n' "$rigNow" > "$rigTmp/now"
 ## THE FAMILY'S OWN LIST OF PROCESSES LIES BESIDE THEM: `ps -A -ww` is the costliest read of the host, so the
@@ -347,11 +347,11 @@ rigAssert "the group prints its own two panels: the longer Session Tokens, and t
 rigRun "$rigRead" --group tokens top-sessions
 rigAssert "named in the group, a panel alone" "$rigRc $( rigBlocks )" "0 top-sessions"
 rigRun "$rigRead" --group tokens sessions
-rigAssert "a panel of the Dashboard is no panel of the group: refused, rc 1, nothing on stdout, the line lists the panels of the group" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: a word given is none of its blocks -- nothing was printed. Its blocks: tokens, top-sessions" )" "1 0 1"
+rigAssert "a panel of the Dashboard is no panel of the group: refused, rc 1, nothing on stdout, the line lists the panels of the group" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: a word given is none of its blocks -- nothing was printed. Its blocks: tokens, top-sessions" )" "1 0 1"
 rigRun "$rigRead" --group no-such-group
-rigAssert "a group the list does not declare is refused, rc 1, nothing on stdout, in one line that lists the groups" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: the group given is none of its groups -- nothing was printed. Its groups: root, tokens" )" "1 0 1"
+rigAssert "a group the list does not declare is refused, rc 1, nothing on stdout, in one line that lists the groups" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: the group given is none of its groups -- nothing was printed. Its groups: root, tokens" )" "1 0 1"
 rigRun "$rigRead" --group
-rigAssert "--group with no group is refused" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: --group needs a group -- nothing was printed" )" "1 0 1"
+rigAssert "--group with no group is refused" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: --group needs a group -- nothing was printed" )" "1 0 1"
 ## NO AI CLI SERVICE SET UP for use in this workspace on this machine: no tokens anywhere, and no submenu of them. A CLI is named by the workspace's service
 ## setting or by the preset a tier setting chooses; and a CLI that is named is set up where the digest of the settings reads it usable on this host.
 rigSetupFile="$( cat "$rigWs/.local/.agents/magic-team.agent.env" )"
@@ -360,7 +360,7 @@ rigNoCli(){ ## what -- the Dashboard and the submenu, read afresh (nothing kept)
 	rigRun "$rigRead"
 	rigNoCliDash="$rigRc $( rigTroubles ) $( rigBlocks ) $( LC_ALL=C grep -c '^group' "$rigTmp/out" || : )"
 	rigRun "$rigRead" --group tokens
-	rigNoCliGroup="$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigTroubles )"
+	rigNoCliGroup="$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigTroubles )"
 }
 rigWithoutTokens="0 0 sessions pending team team-data loop machine disk testing 0"
 printf '%s\n' "$rigSetupFile" | LC_ALL=C grep -v -e '^SPAWN_TIER_NORMAL=' > "$rigWs/.local/.agents/magic-team.agent.env"
@@ -392,12 +392,12 @@ echo "-- 7. the caller rule of the family, and its place in it --"
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
 rigRun "$rigRead"
 rigPre=()
-rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
+rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
 rigAssert "the family's include has one arm for the dashboard, which names the list of panels of the console and sources the include of the local tools" "$( LC_ALL=C grep -c -x -e '	--manager-dashboard-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e 'managerConsoleDashboardList="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/dashboard-panels.list"' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDashboard.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1 1"
 rigRun --manager-dashboard-no-such
 rigAssert "an operation its subject does not have is refused by name, rc 1" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-dashboard-no-such" )" "1 1"
 rigList="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/dashboard-panels.list"
-rigAssert "the panels have one declaration, the list of the console: each reader it names is a function of the include it names, the local tools' where it names none; each submenu's condition is one too" "$( LC_ALL=C awk -F'\t' '$1 == "panel"' "$rigList" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ) $( LC_ALL=C awk -F'\t' '$1 == "panel" { print $5 "\t" $6 ; }' "$rigList" | while IFS=$'\t' read -r rigReader rigInclude ; do rigFile="$MDLT_ORIGIN/myx/$rigInclude" ; [ "$rigInclude" != "-" ] || rigFile="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDashboard.include" ; LC_ALL=C grep -c -e "^$rigReader(){" "$rigFile" || : ; done | LC_ALL=C tr -d '\n' ) $( LC_ALL=C awk -F'\t' '$1 == "group" { print $4 "\t" $5 ; }' "$rigList" | while IFS=$'\t' read -r rigReader rigInclude ; do LC_ALL=C grep -c -e "^$rigReader(){" "$MDLT_ORIGIN/myx/$rigInclude" || : ; done | LC_ALL=C tr -d '\n' )" "12 111111111111 1"
+rigAssert "the panels have one declaration, the list of the console: each reader it names is a function of the include it names, the local tools' where it names none; each submenu's condition is one too" "$( LC_ALL=C awk -F'\t' '$1 == "panel"' "$rigList" | LC_ALL=C awk 'END { print NR ; }' ) $( LC_ALL=C awk -F'\t' '$1 == "panel" { print $5 "\t" $6 ; }' "$rigList" | while IFS=$'\t' read -r rigReader rigInclude ; do rigFile="$MDLT_ORIGIN/myx/$rigInclude" ; [ "$rigInclude" != "-" ] || rigFile="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDashboard.include" ; LC_ALL=C grep -c -e "^$rigReader(){" "$rigFile" || : ; done | LC_ALL=C tr -d '\n' ) $( LC_ALL=C awk -F'\t' '$1 == "group" { print $4 "\t" $5 ; }' "$rigList" | while IFS=$'\t' read -r rigReader rigInclude ; do LC_ALL=C grep -c -e "^$rigReader(){" "$MDLT_ORIGIN/myx/$rigInclude" || : ; done | LC_ALL=C tr -d '\n' )" "12 111111111111 1"
 
 echo "-- 8. the help pair --"
 rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"

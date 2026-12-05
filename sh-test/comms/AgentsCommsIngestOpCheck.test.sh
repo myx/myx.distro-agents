@@ -110,7 +110,7 @@ rigIngest(){ ## the words after the tool -- its rc, its output in the rig's file
 		bash "$rigTools" "$@" ) > "$rigScn/call.out" 2> "$rigScn/call.err"
 }
 rigEvents(){ LC_ALL=C cat "$rigCacheDir"/[0-9][0-9][0-9][0-9][0-9][0-9]/events.txt 2> /dev/null ; }
-rigEventCount(){ rigEvents | LC_ALL=C awk 'NF' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
+rigEventCount(){ rigEvents | LC_ALL=C awk 'NF' | LC_ALL=C awk 'END { print NR ; }' ; }
 rigPointer(){ LC_ALL=C cat "$rigCacheDir/.ingest.txt" 2> /dev/null ; }
 rigLastId(){ rigEvents | LC_ALL=C cut -f1 | LC_ALL=C sort | LC_ALL=C tail -1 ; }
 
@@ -133,9 +133,9 @@ rigAssert "the pointer names the file's last id" "$( rigPointer )" "$( rigLastId
 rigAssert "and the pointer is the EventIdentifier form" "$( rigPointer | LC_ALL=C awk '$0 ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { n++ ; } END { print n + 0 ; }' )" 1
 
 echo "-- 3. the ids come from the event-id thread, which ran for the pass --"
-rigThreadStarts(){ LC_ALL=C grep -c -F -e "the thread runs as pid" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null | LC_ALL=C tr -d ' ' ; }
+rigThreadStarts(){ LC_ALL=C grep -c -F -e "the thread runs as pid" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null ; }
 rigAssert "the rig's id thread started, the control's or the pass's own" "$( [ "$( rigThreadStarts )" -ge 1 ] && printf yes || printf no )" yes
-rigAssert "and reports no error of its own" "$( LC_ALL=C grep -c -F -e "command not found" -e "⛔ ERROR" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null | LC_ALL=C tr -d ' ' )" 0
+rigAssert "and reports no error of its own" "$( LC_ALL=C grep -c -F -e "command not found" -e "⛔ ERROR" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null )" 0
 
 echo "-- 4. a channel naming no valid id is refused, and nothing moves --"
 rigCountBefore="$( rigEventCount )"

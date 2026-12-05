@@ -105,7 +105,7 @@ rigAnswer PUT 404 '{"message":"no such page"}'
 rigAnswer GET 200 "$rigMovedPage"
 rigRun --intern-op-atlassian-confluence-page-move --member routine-move --page-id "$rigPage" --parent-id "$rigParent"
 rigAssert "a 404 is the missing class, rc 8" "$rigRc" "8"
-rigAssert "and nothing is read back" "$( LC_ALL=C wc -l < "$rigCalls" | LC_ALL=C tr -d ' ' )" "1"
+rigAssert "and nothing is read back" "$(( $( wc -l < "$rigCalls" ) ))" "1"
 
 ## Refused before anything is sent: the instrument's own control that a refusal leaves no call.
 rigRun --intern-op-atlassian-confluence-page-move --member routine-move --page-id "$rigPage"

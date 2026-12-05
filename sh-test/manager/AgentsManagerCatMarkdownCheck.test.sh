@@ -90,7 +90,7 @@ rigAssert "with the codes of a terminal forced" "$( rigCatMd --force-tty | rigSu
 rigAssert "for a program, wrapped or not, and in ASCII" "$( rigCatMd --spans | rigSum ) $( rigCatMd --spans --no-wrap | rigSum ) $( rigCatMd --spans --ascii | rigSum )" "1077984325:1686 1077984325:1686 2481102321:1287"
 rigAssert "--height alone, and --no-wrap alone, change nothing" "$( rigCatMd --height 20 | rigSum ) $( rigCatMd --no-wrap | rigSum )" "158522737:1435 158522737:1435"
 rigAssert "the sed renderer, which no width reaches, is as it was" "$( rigCatMd --basic-sed | rigSum ) $( rigCatMd --basic-sed --width 40 | rigSum )" "911591636:729 911591636:729"
-rigAssert "an option that needs a number says so, and nothing is rendered" "$( sh "$rigCat" --height x < "$rigTmp/doc.md" 2>&1 | head -1 ) $( sh "$rigCat" --width < "$rigTmp/doc.md" 2>&1 | head -1 | cut -c1-60 )" "⛔ ERROR: CatMarkdown: --height needs a number of rows ⛔ ERROR: CatMarkdown: --width needs a number of cells"
+rigAssert "an option that needs a number says so, and nothing is rendered" "$( sh "$rigCat" --height x < "$rigTmp/doc.md" 2>&1 | sed -n 1p ) $( sh "$rigCat" --width < "$rigTmp/doc.md" 2>&1 | sed -n 1p | cut -c1-60 )" "⛔ ERROR: CatMarkdown: --height needs a number of rows ⛔ ERROR: CatMarkdown: --width needs a number of cells"
 
 echo "-- 2. with a width, the text form --"
 rigTable(){ ## the options... -- the lines of the table in the output, from its header to the line before its fence

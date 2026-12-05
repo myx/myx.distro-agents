@@ -248,7 +248,7 @@ if [ ! -s "$indexFile" ] ; then
 	indexStale="missing"
 else
 	## the routines live under the skillset root, one folder a member: one find over it answers whether any is newer than the index
-	if [ -n "$( find "${MDAT_SKILLSET_ROOT:-$MMDAPP/.local/agents/members}" -name '*.routine.md' -newer "$indexFile" 2> /dev/null | head -1 )" ] ; then
+	if [ -n "$( find "${MDAT_SKILLSET_ROOT:-$MMDAPP/.local/agents/members}" -name '*.routine.md' -newer "$indexFile" 2> /dev/null | sed -n 1p )" ] ; then
 		indexStale="changed"
 	fi
 fi

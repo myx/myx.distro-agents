@@ -96,10 +96,10 @@ rigAssert "unset settings read as their defaults, and the flags say so" \
 
 rigRead bare extra-word
 rigAssert "an argument is refused, rc 1, with the error on stderr and nothing on stdout" \
-	"$rigRc:$( LC_ALL=C wc -c < "$rigTmp/bare.out" | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c 'takes no argument' "$rigTmp/bare.err" )" "1:0:1"
+	"$rigRc:$(( $( wc -c < "$rigTmp/bare.out" ) )):$( LC_ALL=C grep -c 'takes no argument' "$rigTmp/bare.err" )" "1:0:1"
 rigRc=0
 ( cd "$rigTmp/bare" && env -u CLAUDE_CODE_SESSION_ID MDAT_SPAWN_SESSION_ID=rig-session MDAT_SPAWN_AGENT=keeper-myx MMDAPP="$rigTmp/bare" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigTool" --manager-schedule-read ) > "$rigTmp/member.out" 2> "$rigTmp/member.err" || rigRc=$?
-rigAssert "a call from inside a member's session is refused like the rest of the family, nothing printed" "$( [ "$rigRc" != 0 ] && printf refused || printf allowed ):$( LC_ALL=C wc -c < "$rigTmp/member.out" | LC_ALL=C tr -d ' ' )" "refused:0"
+rigAssert "a call from inside a member's session is refused like the rest of the family, nothing printed" "$( [ "$rigRc" != 0 ] && printf refused || printf allowed ):$(( $( wc -c < "$rigTmp/member.out" ) ))" "refused:0"
 
 if [ "$rigFails" -gt 0 ] ; then
 	echo "⛔ MANAGER SCHEDULE READ CHECK FAILED: $rigFails of $(( rigFails + rigPasses )) assertion(s)" >&2

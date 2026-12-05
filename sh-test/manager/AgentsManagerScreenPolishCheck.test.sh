@@ -90,7 +90,7 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\ntable view:magic-team/activity/active-sessions:record none\ntable view:magic-team/activity/active-sessions/*:record none\ntable view:magic-team/activity/active-sessions/*/*:transcript none\ntable feed:magic-team/activity/active-sessions/*/*:transcript none\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot active-sessions\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigScreenHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
@@ -263,7 +263,7 @@ rigCase summary
 } > "$MANAGER_SCREEN_RIG/rows.--manager-session-read --session-id $rigS1"
 cp "$MANAGER_SCREEN_RIG/rows.--manager-session-read --session-id $rigS1" "$MANAGER_SCREEN_RIG/rows.--manager-session-read --session-id $rigS1 --run"
 rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot active-sessions\n' "$rigTools" ; printf 'keys ENTER\nwait sessions 30\nkeys DOWN\nkeys ENTER\nwait list 30\nkeys DOWN DOWN DOWN DOWN DOWN\nwait view 30\nturn\nget sumview\nshow sum\n' ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
-rigWaitsLine="$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^sum|' | LC_ALL=C grep -F 'waits on' | head -1 | LC_ALL=C sed -e 's/^sum|//' -e 's/  */ /g' )"
+rigWaitsLine="$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^sum|' | LC_ALL=C grep -F 'waits on' | sed -n 1p | LC_ALL=C sed -e 's/^sum|//' -e 's/  */ /g' )"
 rigAssert "control: the left window is in summary mode, b"   "$( rigVal sumview.viewMode )" summary
 rigAssert "control: its waits on line says what it waits on"  "$( printf '%s' "$rigWaitsLine" | LC_ALL=C grep -c -F 'waits on ask:Q12' )" 1
 rigAssert "and for how long"                                   "$( printf '%s' "$rigWaitsLine" | LC_ALL=C grep -c -F 'waits on ask:Q12 for 12m' )" 1
@@ -280,7 +280,7 @@ cp "$rigTmp/summary/rows.--manager-session-read --session-id $rigS1"* "$MANAGER_
 } > "$MANAGER_SCREEN_RIG/rows.--manager-session-transcript-read --session-id $rigS1 --run --log"
 rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot active-sessions\n' "$rigTools" ; printf 'keys ENTER\nwait sessions 30\nkeys DOWN\nkeys ENTER\nwait list 30\nkeys DOWN DOWN DOWN DOWN DOWN\nkeys ENTER\nwait list 30\nkeys DOWN DOWN\nwait view 30\nkeys g\nwait feed 30\nturn\nget raw\nshow rawShown\n' ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 rigRawLine(){ ## fixed text -- the line of the raw log as g shows it that holds the text, its blanks squeezed
-	printf '%s\n' "$rigOut" | LC_ALL=C grep '^rawShown|' | LC_ALL=C grep -F -- "$1" | head -1 | LC_ALL=C sed -e 's/^rawShown|//' -e 's/  */ /g'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep '^rawShown|' | LC_ALL=C grep -F -- "$1" | sed -n 1p | LC_ALL=C sed -e 's/^rawShown|//' -e 's/  */ /g'
 }
 rigAssert "control: g shows the raw log, its lines there"     "$( rigVal raw.rawLog ):$( [ -n "$( rigRawLine 'TOOL Wait' )" ] && [ -n "$( rigRawLine 'TOOL SendMessage' )" ] && printf shown || printf missing )" "yes:shown"
 rigAssert "g shows the time of each line, by the line"       "$( rigRawLine 'TOOL Wait' | LC_ALL=C grep -c '17:05:00' ):$( rigRawLine 'TOOL SendMessage' | LC_ALL=C grep -c '17:09:30' )" "1:1"

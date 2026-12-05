@@ -102,11 +102,7 @@ AgentsToolsFinalGcMtimes(){
 	local scanDir="$1"
 	local statOut=""
 	gcMtimes="$LF"
-	## find batches the operands itself: a folder's names as stat's own operands outgrow the system's argument limit.
-	case "$gcStatMode" in
-		bsd) statOut="$( find "$scanDir" -maxdepth 1 -type f -name '*.md' -exec stat -f '%m %N' {} + 2>/dev/null )" || statOut="" ;;
-		gnu) statOut="$( find "$scanDir" -maxdepth 1 -type f -name '*.md' -exec stat -c '%Y %n' {} + 2>/dev/null )" || statOut="" ;;
-	esac
+	statOut="$( find "$scanDir" -maxdepth 1 -type f -name '*.md' 2>/dev/null | while IFS= read -r scanPath ; do printf '%s %s\n' "$( date -r "$scanPath" +%s 2> /dev/null )" "$scanPath" ; done )"
 	[ -n "$statOut" ] || return 0
 	gcMtimes="$LF$( printf '%s\n' "$statOut" | LC_ALL=C awk -v tab="$TAB" '
 		NF >= 2 {
@@ -509,17 +505,6 @@ case "$1" in
 		type AgentsToolsHousekeepingReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 		local gcDependedNames="$LF$LF"
 		local inboxDeletedCount=0 boardDeletedCount=0 trashDeletedCount=0
-
-		## Probed against `/` rather than the data root, so a root that does not
-		## exist reports as an empty scan and not as a broken stat(1).
-		local gcStatMode=""
-		if stat -f '%m' / >/dev/null 2>&1 ; then
-			gcStatMode="bsd"
-		elif stat -c '%Y' / >/dev/null 2>&1 ; then
-			gcStatMode="gnu"
-		else
-			echo "$MDSC_CMD: team-data-final-gc-deletion: ⚠️ WARNING: stat(1) understands neither the BSD nor the GNU format flag -- an item git has no commit for cannot be dated and is kept" >&2
-		fi
 
 		local gcRepoRoot=""
 		gcRepoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || gcRepoRoot=""

@@ -81,7 +81,7 @@ AgentsToolsCommsCachePush "$rigCache" 2000
 rigAssert "the first record is tried, and the one after it never posted" "$rigPosts" 1
 rigAssert "the refused record did not move the sent pointer" "$( cut -d' ' -f1 "$rigCache/.push.txt" )" 0
 rigAssert "the refusal set retry-at ahead of the clock" "$( [ "$( cut -d' ' -f2 "$rigCache/.push.txt" )" -gt 2000 ] && echo ahead || echo behind )" ahead
-rigAssert "and the queue is still there, whole" "$( LC_ALL=C wc -l < "$rigCache/outbox.pushing.txt" | LC_ALL=C tr -d ' ' )" 2
+rigAssert "and the queue is still there, whole" "$(( $( wc -l < "$rigCache/outbox.pushing.txt" ) ))" 2
 
 echo "-- the next pass at that moment posts the rest, in order, and no record twice --"
 rigPostRc=0

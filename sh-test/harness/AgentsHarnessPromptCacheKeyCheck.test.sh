@@ -92,13 +92,13 @@ rigRun(){ ## leaf name, then the leaf arguments this scenario adds
 ## The key a request body carries, or `absent`.
 rigBodyKey(){ ## request file
 	[ -f "$1" ] || { printf 'no-such-request' ; return 0 ; }
-	LC_ALL=C sed -n 's/.*"prompt_cache_key":"\([^"]*\)".*/\1/p' "$1" | head -1 | grep . || printf 'absent'
+	LC_ALL=C sed -n 's/.*"prompt_cache_key":"\([^"]*\)".*/\1/p' "$1" | sed -n 1p | grep . || printf 'absent'
 }
 
 ## The x-grok-conv-id header value a round sent on stdin, or `absent`.
 rigHeaderKey(){ ## stdin file
 	[ -f "$1" ] || { printf 'no-such-request' ; return 0 ; }
-	LC_ALL=C sed -n 's/^x-grok-conv-id: //p' "$1" | head -1 | grep . || printf 'absent'
+	LC_ALL=C sed -n 's/^x-grok-conv-id: //p' "$1" | sed -n 1p | grep . || printf 'absent'
 }
 
 rigPassCount=0

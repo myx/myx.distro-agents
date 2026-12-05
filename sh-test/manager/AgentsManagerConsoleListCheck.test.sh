@@ -177,7 +177,7 @@ rigStart(){ ## key, the text to wait for, the keys -- starts that row of the kep
 		env -i HOME="$rigHome" PATH="$rigPathAll" TERM=xterm "${rigFields[@]:6}" 2>&1 )"
 }
 rigPtyVal(){ ## name
-	printf '%s\n' "$rigPty" | LC_ALL=C sed -n "s/^pty\.$1=//p" | head -1
+	printf '%s\n' "$rigPty" | LC_ALL=C sed -n "s/^pty\.$1=//p" | sed -n 1p
 }
 : > "$rigTmp/started.log" ; : > "$rigTmp/cli.log"
 rigStart source - -
@@ -209,10 +209,10 @@ rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
 rigRun "$rigOp"
 rigPre=()
 rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family's rule" \
-	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
+	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
 rigRun "$rigOp" --all
 rigAssert "an argument is refused, rc 1, nothing on stdout, in one line with its syntax: the list takes none" \
-	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is no argument, got: --all" )" "1 0 1"
+	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is no argument, got: --all" )" "1 0 1"
 rigRun --manager-console-no-such
 rigAssert "an operation its subject does not have is refused by name, rc 1" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-console-no-such" )" "1 1"
 rigAssert "the family has one arm for the consoles, which sources their include, and that include asks nobody who calls" \

@@ -81,7 +81,7 @@ rigAssert "and the file was written"                   "$( cat "$rigTmp/ws/IN/t"
 echo "-- a harness cut short before its tool dispatch --"
 ## The cut is where a call reading a half-rewritten harness runs out: every function is
 ## defined and nothing is dispatched. A cut the marker no longer locates is a rig fault.
-rigCut="$( LC_ALL=C grep -n '^## --intern-tool ends here' "$rigTmp/harness.intact" | head -1 | cut -d: -f1 )"
+rigCut="$( LC_ALL=C grep -n '^## --intern-tool ends here' "$rigTmp/harness.intact" | sed -n 1p | cut -d: -f1 )"
 [ -n "$rigCut" ] || rigRefuse "the --intern-tool dispatch marker is not in the harness, so no truncation point can be chosen"
 head -n $(( rigCut - 1 )) "$rigTmp/harness.intact" > "$rigHarness"
 printf 'rig-orig\n' > "$rigTmp/ws/IN/t"
@@ -144,7 +144,7 @@ for rigRound in $( seq 1 "$rigRounds" ) ; do
 	rigOks="$( cat "$rigTmp"/r.w.? | LC_ALL=C grep -c '^OK: wrote' )"
 	if [ "$rigWhole" = none ] || [ "$rigOks" != 4 ] ; then
 		rigBadRounds=$(( rigBadRounds + 1 ))
-		rigBadDetail="$rigBadDetail round $rigRound: whole=$rigWhole bytes=$( wc -c < "$rigTmp/ws/IN/w" | tr -d ' ' ) ok=$rigOks;"
+		rigBadDetail="$rigBadDetail round $rigRound: whole=$rigWhole bytes=$(( $( wc -c < "$rigTmp/ws/IN/w" ) )) ok=$rigOks;"
 	fi
 done
 rigAssert "every round ends with exactly one writer's whole content, each call reported OK" "$rigBadRounds bad of $rigRounds${rigBadDetail:+ --$rigBadDetail}" "0 bad of $rigRounds"

@@ -76,7 +76,7 @@ rigAnswer GET 200 "$rigPageBody"
 rigRun --intern-op-atlassian-confluence-page-delete --member routine-delete --page-id "$rigPage"
 rigAssert "the arm runs at all" "$rigRc" "0"
 rigAssert "the delete is the v2 page route, carrying no body" "$( cat "$rigCalls" )" "DELETE /wiki/api/v2/pages/$rigPage none"
-rigAssert "and a delete that lands makes no read-back" "$( LC_ALL=C wc -l < "$rigCalls" | LC_ALL=C tr -d ' ' )" "1"
+rigAssert "and a delete that lands makes no read-back" "$(( $( wc -l < "$rigCalls" ) ))" "1"
 
 ## A 404 on a page that still reads back is a refusal, not an absence.
 rigAnswer DELETE 404 '{"message":"no such page"}'

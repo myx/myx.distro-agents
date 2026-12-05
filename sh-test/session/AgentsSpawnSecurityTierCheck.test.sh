@@ -90,7 +90,8 @@ rigAssert(){ ## what is asserted, got, want
 
 ## One spawn, its whole output kept, with the caller a bare command line that owns no session unless a
 ## case gives it one. A spawn joins a session through the caller's own `MDAT_SESSION_ID`, which is how a
-## running member joins the session it works in; the proxy has no join flag of its own.rigSpawnOut="" ; rigSpawnRc=0 ; rigCallerSession=""
+## running member joins the session it works in; the proxy has no join flag of its own.
+rigSpawnOut="" ; rigSpawnRc=0 ; rigCallerSession=""
 rigSpawn(){ ## the proxy's own arguments...
 	: > "$rigScenario/brief"
 	rigSpawnOut="$( ( cd "$rigWs" && bash -c '. "$1" ; rigProcNoteFile "$2" $$ ; shift 2 ; exec "$@"' rig-proxy "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" "$rigTmp/pids" env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" \

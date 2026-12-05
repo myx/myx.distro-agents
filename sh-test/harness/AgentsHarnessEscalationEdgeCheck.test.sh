@@ -73,7 +73,7 @@ rigTool(){ ## session id, tool, argument object, output file
 		> "$4" 2> "$4.err"
 }
 rigRefusalId(){ ## output file
-	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$1" | head -1
+	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$1" | sed -n 1p
 }
 ## THE TWO WAYS A TRACKING POST LEAVES (AgentsTools.InternOpEventTrackPost.include): a root post, whose ts opens the session's thread, is
 ## sent to Slack and waited for; a post into a thread is queued in that thread's comms-cache outbox, one line a post, for the comms loop

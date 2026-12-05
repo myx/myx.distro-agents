@@ -503,7 +503,7 @@ rigAssert "control: a member that is no client has no such line" "$rigRc $( rigR
 
 echo "-- 7. what the read refuses --"
 rigRefused(){ ## -- the status, the bytes on stdout and the count of error lines of the last call
-	printf '%s %s %s' "$rigRc" "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "$( LC_ALL=C grep -c -e 'ERROR' -e 'ASSERT' "$rigTmp/err" || : )"
+	printf '%s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( LC_ALL=C grep -c -e 'ERROR' -e 'ASSERT' "$rigTmp/err" || : )"
 }
 rigRun "$rigReadOp" keeper-none
 rigAssert "the read refuses a name that is no member: one error line, status 1, nothing on stdout" "$( rigRefused ) $( LC_ALL=C grep -c -F -- "⛔ ERROR: DistroAgentsTools $rigReadOp: no team member is named 'keeper-none'" "$rigTmp/err" || : )" "1 0 1 1"
@@ -548,9 +548,9 @@ rigCallerBad=""
 for rigCaller in "MDAT_SPAWN_AGENT=keeper-rig keeper-rig" "MDAT_SPAWN_SESSION_ID=run-k1 keeper-rig" ; do
 	rigPre=( "${rigCaller% *}" )
 	rigRun "$rigListOp"
-	[ "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" = "1 0 1" ] || rigCallerBad="$rigCallerBad [$rigCaller list: rc $rigRc]"
+	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" = "1 0 1" ] || rigCallerBad="$rigCallerBad [$rigCaller list: rc $rigRc]"
 	rigRun "$rigReadOp" keeper-rig
-	[ "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" = "1 0 1" ] || rigCallerBad="$rigCallerBad [$rigCaller read: rc $rigRc]"
+	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" = "1 0 1" ] || rigCallerBad="$rigCallerBad [$rigCaller read: rc $rigRc]"
 done
 rigPre=()
 rigAssert "from inside a member's session both are refused, rc 1, nothing on stdout, in the one line of the family: a member's by its spawn, and one known by its spawn record alone" "${rigCallerBad:-each refused}" "each refused"
@@ -560,7 +560,7 @@ rigAssert "and a refused call rebuilt nothing: the registries are the files they
 rigPre=( "MDAT_SPAWN_AGENT=magic-coordinator" )
 rigRun "$rigListOp"
 rigPre=()
-rigAssert "the acting magic-coordinator is refused too, rc 1, nothing on stdout, in the one line of the family: it is admitted to the operations that manage its runs alone" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" || : )" "1 0 1"
+rigAssert "the acting magic-coordinator is refused too, rc 1, nothing on stdout, in the one line of the family: it is admitted to the operations that manage its runs alone" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" || : )" "1 0 1"
 
 echo "-- 9. the place of the two operations --"
 rigInclude="$rigHere/manager/AgentsTools.ManagerTeamMember.include"
@@ -609,7 +609,7 @@ for rigSecret in $rigSecrets ; do
 done
 rigAssert "control: every secret of the rig stands in a scope file of a workspace a call here read the settings of" "$( for rigSecret in $rigSecrets ; do cat "$rigWs/.local/.agents"/*.agent.env "$rigFar/.local/.agents"/*.agent.env | LC_ALL=C grep -c -F -e "$rigSecret" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "yyyyyyy"
 rigAssert "no secret of the rig stands whole anywhere in what the calls of this check printed, on either stream" "$rigLeaks of $( LC_ALL=C awk 'END { print ( NR > 100 ) ? "many-lines" : "too-few-lines" ; }' "$rigTmp/all.printed" )" "0 of many-lines"
-rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && wc -l < "$rigTmp/curl.calls" | LC_ALL=C tr -d ' ' || echo 0 )" "0"
+rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && $(( $( wc -l < "$rigTmp/curl.calls" ) )) || echo 0 )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER TEAM MEMBER CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

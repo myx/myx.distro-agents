@@ -40,7 +40,7 @@ rigPty(){ ## seconds to the timeout, then the command -- what the driver says of
 	rigPtyOut="$( "$rigPython" -I -B "$rigDriver" "$rigScreen" pty 100 30 "Magic-Team (Agents)" - "$ptySeconds" -- "$@" 2>&1 )"
 }
 rigPtyVal(){ ## name
-	printf '%s\n' "$rigPtyOut" | LC_ALL=C sed -n "s/^pty\.$1=//p" | head -1
+	printf '%s\n' "$rigPtyOut" | LC_ALL=C sed -n "s/^pty\.$1=//p" | sed -n 1p
 }
 rigRealScreen=( env -i HOME="$rigTmp" PATH=/usr/bin:/bin TERM=xterm MANAGER_SCREEN_RIG="$rigTmp/rig" "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" )
 

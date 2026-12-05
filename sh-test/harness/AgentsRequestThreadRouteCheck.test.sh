@@ -134,7 +134,7 @@ rigRoute(){ ## session, request threads
 	: > "$rigScenario/calls"
 	rigRouteLine="$( rigEnv "$1" "$2" "$rigTmp/drive-route.sh" )"
 }
-rigTo(){ printf '%s\n' "$rigRouteLine" | LC_ALL=C sed -n 's/^rc=[0-9]* to=\[\([^]]*\)\] address=\[\([^]]*\)\]$/\1|\2/p' | head -1 ; }
+rigTo(){ printf '%s\n' "$rigRouteLine" | LC_ALL=C sed -n 's/^rc=[0-9]* to=\[\([^]]*\)\] address=\[\([^]]*\)\]$/\1|\2/p' | sed -n 1p ; }
 rigSentLines(){ LC_ALL=C grep -c . "$rigScenario/sends" 2> /dev/null || : ; }
 rigSentFirst(){ head -1 "$rigScenario/sends" 2> /dev/null || : ; }
 rigGateReads(){ LC_ALL=C grep -c '^conversations.replies$' "$rigScenario/calls" 2> /dev/null || : ; }
@@ -234,7 +234,7 @@ rigSend(){ ## request threads (may be empty)
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigTmp/send" MDLT_ORIGIN="$rigTmp/origin" RIG_CALLS="$rigCalls" RIG_SRC="$rigPackage/sh-lib/harness/AgentsHarnessMessages.include" RIG_SCRATCH="$rigTmp/scratch" ${1:+"MDAT_CONVERSATION_THREADS=$1" "MDAT_SESSION_THREAD=$1"} \
 		bash "$rigTmp/drive-send.sh" > "$rigTmp/send.out" 2>&1
 }
-rigSendTarget(){ LC_ALL=C sed -n 's/.*--slack-send-message --team-member keeper-rig \([^ ]*\).*/\1/p' "$rigCalls" | head -1 ; }
+rigSendTarget(){ LC_ALL=C sed -n 's/.*--slack-send-message --team-member keeper-rig \([^ ]*\).*/\1/p' "$rigCalls" | sed -n 1p ; }
 rigSendCount(){ LC_ALL=C grep -c -- '--slack-send-message' "$rigCalls" 2> /dev/null || : ; }
 rm -f "$rigOwedFile"
 rigSend CRIGREQ01:1700000000.000100

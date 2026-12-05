@@ -50,20 +50,17 @@ if ! type AgentsToolsVaultItemPath > /dev/null 2>&1 ; then
 	## is not there.
 	AgentsToolsVaultFilesInto(){ ## array variable, name prefix, newest variable (empty for none)
 		local filesVar="$1" filesPrefix="${2:-}" filesNewestVar="${3:-}"
-		local filesFolder="" filesOne filesStat="" filesStamp filesNewest="-"
+		local filesFolder="" filesOne filesStamp filesNewest="-"
 		case "$filesVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
 		eval "$filesVar=()"
 		[ -z "$filesNewestVar" ] || printf -v "$filesNewestVar" '%s' ""
 		AgentsToolsVaultFolderInto filesFolder || return 0
 		[ -d "$filesFolder" ] || return 0
-		if [ -n "$filesNewestVar" ] ; then
-			if stat -f '%m' / > /dev/null 2>&1 ; then filesStat="-f %m" ; elif stat -c '%Y' / > /dev/null 2>&1 ; then filesStat="-c %Y" ; fi
-		fi
 		for filesOne in "$filesFolder"/"$filesPrefix"* "$filesFolder"/*/"$filesPrefix"* ; do
 			[ -f "$filesOne" ] || continue
 			eval "$filesVar+=( \"\$filesOne\" )"
-			[ -n "$filesStat" ] || continue
-			filesStamp="$( stat $filesStat "$filesOne" 2> /dev/null )" || continue
+			[ -n "$filesNewestVar" ] || continue
+			filesStamp="$( date -r "$filesOne" +%s 2> /dev/null )" || continue
 			case "$filesStamp" in ''|*[!0123456789]*) continue ;; esac
 			[ "$filesNewest" != "-" ] && [ "$filesNewest" -ge "$filesStamp" ] || filesNewest="$filesStamp"
 		done

@@ -57,7 +57,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigVt(){ ## the emulation, narrow or wide, the steps, then settings of the environment -- what the terminal says of the run is kept in rigOut
 	local vtEmulation="$1" ; shift

@@ -37,9 +37,9 @@ AgentsConsoleHelpShow(){ ## <command> [<option-prefix>]
 		&& command -v tput >/dev/null 2>&1 \
 		&& tput smcup >/dev/null 2>&1 && tput rmcup >/dev/null 2>&1 ; then
 		if [ -n "$helpPrefix" ] ; then
-			printf '%s\n' "$helpText" | "$helpPython" "$helpViewer" --find "$helpPrefix"
+			printf '%s\n' "$helpText" | "$helpPython" -B "$helpViewer" --find "$helpPrefix"
 		else
-			printf '%s\n' "$helpText" | "$helpPython" "$helpViewer"
+			printf '%s\n' "$helpText" | "$helpPython" -B "$helpViewer"
 		fi
 		return 0
 	fi

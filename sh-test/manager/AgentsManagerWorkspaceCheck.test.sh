@@ -104,11 +104,11 @@ rigAssert "a workspace no member belongs to prints no team block; the agents blo
 
 echo "-- 5. it refuses, and has its help --"
 rigRun --manager-workspace-read extra
-rigAssert "a word after it is refused with one error line and nothing printed" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- 'syntax is --manager-workspace-read, got 1 argument(s)' "$rigTmp/err" || : )" "1 0 1"
+rigAssert "a word after it is refused with one error line and nothing printed" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- 'syntax is --manager-workspace-read, got 1 argument(s)' "$rigTmp/err" || : )" "1 0 1"
 rigPre=(MDAT_SPAWN_AGENT=magic-coordinator)
 rigRun --manager-workspace-read
 rigPre=()
-rigAssert "a member's session is refused, magic-coordinator's too, with nothing printed" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 0"
+rigAssert "a member's session is refused, magic-coordinator's too, with nothing printed" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 rigBad=""
 LC_ALL=C grep -q -F -- "DistroAgentsTools.fn.sh --manager-workspace-read" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" || rigBad="$rigBad [include]"
 LC_ALL=C grep -q -x -F -- "		--manager-workspace-read" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" || rigBad="$rigBad [help.md]"

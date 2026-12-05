@@ -133,11 +133,11 @@ rigAssert "no syntax line and no option of the manual among the chapters" "$( ca
 
 echo "-- 4. what it refuses, the caller rule of the family, and its help pair --"
 rigRun "$rigRead" extra
-rigAssert "an argument that names no tooling command: rc 1, nothing on stdout, one error line" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigErrors )" "1 0 1"
+rigAssert "an argument that names no tooling command: rc 1, nothing on stdout, one error line" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigErrors )" "1 0 1"
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
 rigRun "$rigRead"
 rigPre=()
-rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
+rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
 rigLine="📘 syntax: DistroAgentsTools.fn.sh $rigRead"
 rigAssert "it has its syntax echo, its syntax line and its entry, once each" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigLine\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigLine" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s' "$rigRead" )" "$rigHelpMd" || : )" "1 1 1"
 rigAssert "and so has its form with a command: its syntax echo, its syntax line, and the line that heads the same entry" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigLine <Name>.fn.sh\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigLine <Name>.fn.sh" "$rigHelpMd" || : ) $( LC_ALL=C grep -A1 -x -F -- "$( printf '\t\t%s' "$rigRead" )" "$rigHelpMd" | LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s <Name>.fn.sh' "$rigRead" )" || : )" "1 1 1"
@@ -161,13 +161,13 @@ rigRun "$rigRead" RigHelp.fn.sh
 rigAssert "rc 0, no error: first the syntax lines its help include echoes that its help file does not hold, once each, then its help file as it is written" "$rigRc $( rigErrors ) $( cmp -s "$rigTmp/want.help" "$rigTmp/out" && echo same || echo differs )" "0 0 same"
 rigAssert "the command itself is not run" "$( ls "$rigTmp" | LC_ALL=C grep -c '^ran\.' || : )" "0"
 rigRun "$rigRead" RigBare.fn.sh
-rigAssert "a command with no help file beside it: rc 0, nothing printed, and it is not run either" "$rigRc $( rigErrors ) $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( ls "$rigTmp" | LC_ALL=C grep -c '^ran\.' || : )" "0 0 0 0"
+rigAssert "a command with no help file beside it: rc 0, nothing printed, and it is not run either" "$rigRc $( rigErrors ) $(( $( wc -c < "$rigTmp/out" ) )) $( ls "$rigTmp" | LC_ALL=C grep -c '^ran\.' || : )" "0 0 0 0"
 rigRun "$rigRead" DistroAgentsTools.fn.sh
 rigAssert "a command of the family: its own help file, from the package its file lies in, as it is written, last" "$rigRc $( rigErrors ) $( tail -n "$( LC_ALL=C grep -c '' "$rigHelpMd" )" "$rigTmp/out" | cmp -s - "$rigHelpMd" && echo same || echo differs )" "0 0 same"
 rigRun "$rigRead" NoSuchRig.fn.sh
-rigAssert "a name the list of the tooling commands does not hold: rc 1, nothing on stdout, one error line" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigErrors )" "1 0 1"
+rigAssert "a name the list of the tooling commands does not hold: rc 1, nothing on stdout, one error line" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigErrors )" "1 0 1"
 rigRun "$rigRead" RigHelp.fn.sh extra
-rigAssert "a second argument: rc 1, nothing on stdout, one error line, and nothing run" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigErrors ) $( ls "$rigTmp" | LC_ALL=C grep -c '^ran\.' || : )" "1 0 1 0"
+rigAssert "a second argument: rc 1, nothing on stdout, one error line, and nothing run" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigErrors ) $( ls "$rigTmp" | LC_ALL=C grep -c '^ran\.' || : )" "1 0 1 0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER HELP READ CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

@@ -130,7 +130,7 @@ rigFirstLine(){
 	LC_ALL=C awk 'NR == 1 { print ; }' "$rigTmp/out"
 }
 rigRefusalId(){
-	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/out" | head -1
+	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/out" | sed -n 1p
 }
 rigRecordField(){ ## session, refusal id, field
 	local recordFile="$rigWs/.local/agents/sessions/$1/$2.md"
@@ -151,7 +151,7 @@ rigOp(){
 }
 rigGrant(){ ## approver, session, refusal id, kind, [task] -- the granted kind, or nothing
 	rigOp --intern-op-permission-grant-open "$1" --session-id "$2" --refusal-id "$3" --kind "$4" ${5:+--task "$5"}
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigTmp/op.out" | head -1
+	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigTmp/op.out" | sed -n 1p
 }
 rigHolds(){ ## member, tool, target
 	rigOp --intern-op-permission-holds "$1" "$2" "$3"

@@ -118,7 +118,7 @@ rigWhole(){ ## file, text -- how many lines of the file are that text, whole
 	LC_ALL=C grep -c -x -F -- "$2" "$1" 2> /dev/null || :
 }
 rigRefused(){ ## the one line of the refusal -- the last call: its rc, the bytes of its stdout, how many lines of its stderr are that line, and how many are an error at all
-	printf '%s %s %s %s' "$rigRc" "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "$( rigWhole "$rigTmp/err" "$1" )" "$( rigTroubles )"
+	printf '%s %s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( rigWhole "$rigTmp/err" "$1" )" "$( rigTroubles )"
 }
 rigTree(){ ## -- every file of the rig's workspaces and home, each with the sum of its bytes, and every folder, as one sum
 	( cd "$rigTmp" && { find ws-here ws-far home skills docs far-docs "my notes" -type f 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ; find ws-here ws-far home skills -type d 2> /dev/null | LC_ALL=C sort ; ls -d ws-lost gone 2>&1 ; } ) | cksum
@@ -208,7 +208,7 @@ rigAssert "the list takes no word" "$( rigRefused "⛔ ERROR: DistroAgentsTools 
 
 echo "-- 4. both only read, and reach no other host --"
 rigAssert "no call so far wrote, made or removed a file or a folder of the rig: its workspaces, their registries, the registry of sessions, the home" "$( rigTree )" "$rigTreeBefore"
-rigAssert "no call started anything that reaches another host" "$( [ -e "$rigTmp/remote.calls" ] && wc -l < "$rigTmp/remote.calls" | LC_ALL=C tr -d ' ' || echo 0 )" "0"
+rigAssert "no call started anything that reaches another host" "$( [ -e "$rigTmp/remote.calls" ] && $(( $( wc -l < "$rigTmp/remote.calls" ) )) || echo 0 )" "0"
 rigInclude="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerPlace.include"
 rigAssert "the places are read by their own reader, the merged list, and the include opens no registry of places itself and names no writer of one" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | LC_ALL=C grep -c -e 'LocalToolsPlacesMergedText "' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | LC_ALL=C grep -c -e 'directories\.registry' -e 'LocalToolsPlacesLocalUpdate' -e 'LocalToolsPlacesSharedUpdate' -e 'LocalToolsPlacesOwner' || : )" "1 0"
 

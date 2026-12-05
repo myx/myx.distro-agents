@@ -122,9 +122,9 @@ rigAssert "a remote profile: its keys with their values, a value of two words as
 rigRun --manager-scope-read "common:user-$rigUser"
 rigAssert "the user's own settings are the running user's, read from the user's own file" "$rigRc $( rigFlat "$rigTmp/out" )" "0 scope common:user-$rigUser Common:_user-$rigUser 1 yes no $rigOwn/key MDLT_CONSOLE_HISTORY set workspace-separate setting - - -/"
 rigRun --manager-scope-read common:user-rig-other-user
-rigAssert "the settings of another user are none of the scopes: refused, nothing on stdout, the id not repeated" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- 'rig-other-user' "$rigTmp/err" || : )" "1 0 0"
+rigAssert "the settings of another user are none of the scopes: refused, nothing on stdout, the id not repeated" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- 'rig-other-user' "$rigTmp/err" || : )" "1 0 0"
 rigRun --manager-scope-read agents:no-such-scope
-rigAssert "an id that names no scope is refused, nothing on stdout" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- 'no-such-scope' "$rigTmp/err" || : )" "1 0 0"
+rigAssert "an id that names no scope is refused, nothing on stdout" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- 'no-such-scope' "$rigTmp/err" || : )" "1 0 0"
 rigRun --manager-scope-read
 rigAssert "a read with no id is refused with its syntax" "$rigRc $( LC_ALL=C grep -c -F -- '--manager-scope-read <scope-id>' "$rigTmp/err" || : )" "1 1"
 
@@ -136,11 +136,11 @@ rigAssert "the file holds the one new value; every other line, the comment and t
 rigRunIn "$rigSecret-2" --manager-scope-set agents:magic-team SLACK_BOT_TOKEN
 rigAssert "a credential saved shows in its one form, the new value never whole" "$rigRc $( rigFlat "$rigTmp/out" ) $( LC_ALL=C grep -c -F -- "$rigSecret" "$rigTmp/out" "$rigTmp/err" | LC_ALL=C awk -F: '{ n += $NF ; } END { print n + 0 ; }' )" "0 saved agents:magic-team SLACK_BOT_TOKEN $rigShownTwo/ 0"
 rigRunIn "" --manager-scope-set agents:magic-team WAIT_ROUND_SECONDS
-rigAssert "an empty value is refused, and says a key is taken out with --manager-scope-unset" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- '--manager-scope-unset' "$rigTmp/err" || : ) $( LC_ALL=C grep -c -x -F -- 'WAIT_ROUND_SECONDS=codex' "$rigTeam" )" "1 0 1 1"
+rigAssert "an empty value is refused, and says a key is taken out with --manager-scope-unset" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- '--manager-scope-unset' "$rigTmp/err" || : ) $( LC_ALL=C grep -c -x -F -- 'WAIT_ROUND_SECONDS=codex' "$rigTeam" )" "1 0 1 1"
 rigRunIn $'one\ntwo' --manager-scope-set agents:magic-team WAIT_ROUND_SECONDS
 rigAssert "a value of more than one line is refused and the file stays" "$rigRc $( LC_ALL=C grep -c -x -F -- 'WAIT_ROUND_SECONDS=codex' "$rigTeam" )" "1 1"
 rigRunIn "x" --manager-scope-set agents:magic-team 'BAD KEY'
-rigAssert "a name that is no setting's is refused" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 0"
+rigAssert "a name that is no setting's is refused" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 rigRun --manager-scope-set agents:magic-team WAIT_ROUND_SECONDS claude
 rigAssert "a value given as an argument is refused: a value never travels in argv" "$rigRc $( LC_ALL=C grep -c -x -F -- 'WAIT_ROUND_SECONDS=codex' "$rigTeam" )" "1 1"
 rigRunIn "sideways" --manager-scope-set agents:preset-rig PRESET_EFFORT
@@ -160,7 +160,7 @@ echo "-- 4. a key taken out, a scope cleared, a scope deleted --"
 rigRun --manager-scope-unset agents:magic-team WAIT_ROUND_SECONDS
 rigAssert "a key is taken out: one row, and the file no longer holds it, the others stand" "$rigRc $( rigFlat "$rigTmp/out" ) $( LC_ALL=C grep -c -F -- 'WAIT_ROUND_SECONDS' "$rigTeam" || : ) $( LC_ALL=C grep -c -F -- 'SLACK_BOT_TOKEN=' "$rigTeam" )" "0 removed agents:magic-team WAIT_ROUND_SECONDS/ 0 1"
 rigRun --manager-scope-unset agents:magic-team WAIT_ROUND_SECONDS
-rigAssert "a key the scope does not hold is refused" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 0"
+rigAssert "a key the scope does not hold is refused" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 rigRun --manager-scope-clear agents:magic-team
 rigAssert "a scope is cleared of every key: one row with their count, the file and its comment stay, the other scopes stay" "$rigRc $( rigFlat "$rigTmp/out" ) $( [ -f "$rigTeam" ] && echo file ) $( LC_ALL=C grep -c -x -F -- '# a note of the owner' "$rigTeam" ) $( LC_ALL=C grep -c -F -- 'SLACK_BOT_TOKEN' "$rigTeam" || : ) $( LC_ALL=C grep -c -x -F -- 'PRESET_EFFORT=low' "$rigPreset" )" "0 cleared agents:magic-team 3/ file 1 0 1"
 rigRun --manager-scope-clear common:workspace
@@ -181,14 +181,14 @@ printf 'SLACK_BOT_TOKEN=%s\n' "$rigSecret" > "$rigTeam"
 rigRun --manager-scope-reveal agents:magic-team SLACK_BOT_TOKEN
 rigAssert "the one operation that prints a value whole prints it, alone" "$rigRc [$( cat "$rigTmp/out" )]" "0 [$rigSecret]"
 rigRun --manager-scope-reveal agents:no-such-scope SLACK_BOT_TOKEN
-rigAssert "a scope that is none prints nothing" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 0"
+rigAssert "a scope that is none prints nothing" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 
 echo "-- 6. from a member's session, and the help pair --"
 rigPre=(MDAT_SPAWN_AGENT=magic-coordinator)
 rigBad=""
 for rigOne in "--manager-scope-list" "--manager-scope-read agents:magic-team" "--manager-scope-clear agents:keeper-rig" ; do
 	rigRun $rigOne
-	[ "$rigRc" = 1 ] && [ "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" = 0 ] || rigBad="$rigBad [$rigOne]"
+	[ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [$rigOne]"
 done
 rigAssert "a member's session is refused each operation of the family, magic-coordinator's too" "${rigBad:- all refused}" " all refused"
 rigPre=()

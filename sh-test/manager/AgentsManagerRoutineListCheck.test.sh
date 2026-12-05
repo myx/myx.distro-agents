@@ -218,12 +218,12 @@ echo "-- 2. it only reads --"
 rigRun "$rigOp"
 rigAssert "a second call prints the same rows" "$( cmp -s "$rigTmp/out" "$rigTmp/list.kept" && echo same || echo other )" "same"
 rigAssert "no file of the machine changed, and none was made: the workspace, the other workspace, the home and the team data" "$( rigMachine )" "$rigMachineBefore"
-rigAssert "and no request was issued" "$( [ -e "$rigTmp/calls" ] && wc -l < "$rigTmp/calls" | LC_ALL=C tr -d ' ' || echo 0 )" "0"
+rigAssert "and no request was issued" "$( [ -e "$rigTmp/calls" ] && $(( $( wc -l < "$rigTmp/calls" ) )) || echo 0 )" "0"
 rigBare="$rigTmp/ws-bare" ; mkdir -p "$rigBare/.local/.agents" "$rigTmp/home-bare"
 rigRc=0
 ( cd "$rigBare" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home-bare" PATH="$PATH" MMDAPP="$rigBare" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" bash "$rigTool" "$rigOp" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 rigAssert "a workspace with no member's folder prints no row, ends 0 and says so in one note, with no error and no warning" \
-	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "# DistroAgentsTools $rigOp: no member's folder holds a routine file" ) $( rigTroubles )" "0 0 1 0"
+	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "# DistroAgentsTools $rigOp: no member's folder holds a routine file" ) $( rigTroubles )" "0 0 1 0"
 
 echo "-- 3. the rule it prints is the session spawner's: each row asked of --spawn-session itself --"
 rigParityBad="" ; rigStartedRows=0 ; rigRefusedRows=0
@@ -271,10 +271,10 @@ rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
 rigRun "$rigOp"
 rigPre=()
 rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family's rule" \
-	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
+	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
 rigRun "$rigOp" --startable
 rigAssert "an argument is refused, rc 1, nothing on stdout, in one line with its syntax: the list takes none" \
-	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is no argument, got: --startable" )" "1 0 1"
+	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is no argument, got: --startable" )" "1 0 1"
 rigRun --manager-routine-no-such
 rigAssert "an operation its subject does not have is refused by name, rc 1" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-routine-no-such" )" "1 1"
 rigAssert "the family has one arm for the routines, which sources their include, and that include asks nobody who calls" \

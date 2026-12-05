@@ -157,7 +157,7 @@ rigAssert "the answer is the result"                                  "$( cat "$
 rigAssert "the request that was answered empty held the tool result"  "$( rigHolds "$rigDir/req.2" 'RIG-TOOLRESULT-MARKER' )" yes
 rigAssert "its first retry is that request"                           "$( rigSame "$rigDir/req.2" "$rigDir/req.3" )" same
 rigAssert "its second retry is that request"                          "$( rigSame "$rigDir/req.2" "$rigDir/req.4" )" same
-rigAssert "the call is held once in what was sent"                    "$( LC_ALL=C grep -o -F '"tool_call_id"' "$rigDir/req.4" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 1
+rigAssert "the call is held once in what was sent"                    "$( LC_ALL=C grep -o -F '"tool_call_id"' "$rigDir/req.4" | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
 
 echo "-- 3. a refusal with a status of its own ends the run --"
 for rigStatus in 400 401 402 ; do

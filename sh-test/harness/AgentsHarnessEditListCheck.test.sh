@@ -122,7 +122,7 @@ rigResult(){ ## request id
 	partIndex="$( rigPart "$1" content.__count )"
 	partIndex=$(( ${partIndex:-0} - 2 ))
 	while [ "$partIndex" -ge 0 ] ; do
-		[ "$( rigPart "$1" "content.$partIndex.type" )" != text ] || { rigPart "$1" "content.$partIndex.text" | head -n 1 ; return 0 ; }
+		[ "$( rigPart "$1" "content.$partIndex.type" )" != text ] || { rigPart "$1" "content.$partIndex.text" | sed -n 1p ; return 0 ; }
 		partIndex=$(( partIndex - 1 ))
 	done
 }

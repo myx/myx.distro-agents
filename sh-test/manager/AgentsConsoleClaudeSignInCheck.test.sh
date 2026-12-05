@@ -63,7 +63,7 @@ rigConsole(){ ## console args...
 	printf '%s' "$?" > "$rigDir/rc"
 }
 rigStarted(){ LC_ALL=C grep -c '^started ' "$rigDir/claude.log" || : ; }
-rigKey(){ LC_ALL=C sed -n 's/^started key=\[\(.*\)\]$/\1/p' "$rigDir/claude.log" | head -1 ; }
+rigKey(){ LC_ALL=C sed -n 's/^started key=\[\(.*\)\]$/\1/p' "$rigDir/claude.log" | sed -n 1p ; }
 rigHolds(){ ## file, text
 	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
 }

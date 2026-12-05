@@ -66,7 +66,7 @@ rigHeld(){ ## root -- records still queued, from the outbox's own record count l
 	local hdDir="$1/.local/cache/comms/slack/slack-CRIG" hdSent=0 hdTotal=0 hdSkip
 	[ ! -f "$hdDir/.push.txt" ] || { read -r hdSent hdSkip hdSkip < "$hdDir/.push.txt" ; } 2> /dev/null || :
 	case "$hdSent" in ''|*[!0-9]*) hdSent=0 ;; esac
-	[ ! -f "$hdDir/outbox.pushing.txt" ] || hdTotal="$( LC_ALL=C awk 'END { print NR }' "$hdDir/outbox.pushing.txt" )"
+	[ ! -f "$hdDir/outbox.pushing.txt" ] || hdTotal="$( LC_ALL=C awk 'END { print NR ; }' "$hdDir/outbox.pushing.txt" )"
 	printf '%s' "$(( hdTotal - hdSent ))"
 }
 
@@ -89,7 +89,7 @@ rigFeedHeld(){ ## root -- the backlog folder's own unsent records
 	local fdDir="$1/.local/cache/comms/slack/slack-C000FEED" fdSent=0 fdTotal=0 fdSkip
 	[ ! -f "$fdDir/.push.txt" ] || { read -r fdSent fdSkip fdSkip < "$fdDir/.push.txt" ; } 2> /dev/null || :
 	case "$fdSent" in ''|*[!0-9]*) fdSent=0 ;; esac
-	[ ! -f "$fdDir/outbox.pushing.txt" ] || fdTotal="$( LC_ALL=C awk 'END { print NR }' "$fdDir/outbox.pushing.txt" )"
+	[ ! -f "$fdDir/outbox.pushing.txt" ] || fdTotal="$( LC_ALL=C awk 'END { print NR ; }' "$fdDir/outbox.pushing.txt" )"
 	printf '%s' "$(( fdTotal - fdSent ))"
 }
 rigMany="$rigTmp/many"

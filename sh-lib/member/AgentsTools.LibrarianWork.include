@@ -96,8 +96,7 @@ AgentsToolsLibrarianFileDate(){ ## file
 ## The change time of a file in epoch seconds, portably. rc 1 where it has none.
 AgentsToolsLibrarianEpoch(){ ## file
 	local epochEpoch=""
-	epochEpoch="$( stat -f '%m' "$1" 2> /dev/null )" || epochEpoch=""
-	case "$epochEpoch" in ''|*[!0123456789]*) epochEpoch="$( stat -c '%Y' "$1" 2> /dev/null )" || epochEpoch="" ;; esac
+	epochEpoch="$( date -r "$1" +%s 2> /dev/null )" || epochEpoch=""
 	case "$epochEpoch" in ''|*[!0123456789]*) return 1 ;; esac
 	printf '%s' "$epochEpoch"
 }

@@ -24,8 +24,7 @@ AgentsToolsSuperviseStaleRules(){ ## workspace, now, table, skillset dir
 		[ -z "$staleFile" ] || staleFiles+=( "$staleFile" )
 	done <<< "$( LC_ALL=C find "$staleDir" -type f -name '*.md' -mmin "-$(( ( staleNow - staleOldest ) / 60 + 1 ))" 2> /dev/null )"
 	[ "${#staleFiles[@]}" -gt 0 ] || return 0
-	## stat by the platform: GNU's `-c` on Linux, BSD's `-f` everywhere else.
-	staleNewest="$( { case "$OSTYPE" in (linux*) stat -c '%Y' "${staleFiles[@]}" 2> /dev/null ;; (*) stat -f '%m' "${staleFiles[@]}" 2> /dev/null ;; esac ; } | LC_ALL=C sort -n | LC_ALL=C tail -1 )"
+	staleNewest="$( for staleFile in "${staleFiles[@]}" ; do date -r "$staleFile" +%s 2> /dev/null ; done | LC_ALL=C sort -n | LC_ALL=C tail -1 )"
 	case "$staleNewest" in ''|*[!0123456789]*) return 0 ;; esac
 	printf '%s\n' "$staleOpen" | LC_ALL=C awk -v ws="${staleWs##*/}" -v now="$staleNow" -v newest="$staleNewest" '
 		$1 < newest && !seen[$2]++ { printf "stale-rules %s %s %s started=%dh changed=%dm\n", ws, substr( $2, 1, 8 ), $3, int( ( now - $1 ) / 3600 ), int( ( now - newest ) / 60 ) ; }'

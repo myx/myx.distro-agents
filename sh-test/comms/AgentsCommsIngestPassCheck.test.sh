@@ -96,7 +96,7 @@ rigFileIn(){ ## file, needle -- yes where the file holds the needle
 	case "$( LC_ALL=C cat "$1" 2> /dev/null )" in *"$2"*) printf 'yes' ;; *) printf 'no' ;; esac
 }
 rigEvents(){ LC_ALL=C cat "$rigStore/$1"/[0-9][0-9][0-9][0-9][0-9][0-9]/events.txt 2> /dev/null ; }
-rigEventCount(){ rigEvents "$1" | LC_ALL=C awk 'NF' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
+rigEventCount(){ rigEvents "$1" | LC_ALL=C awk 'NF' | LC_ALL=C awk 'END { print NR ; }' ; }
 rigPointer(){ LC_ALL=C cat "$rigStore/$1/.ingest.txt" 2> /dev/null ; }
 rigList(){ LC_ALL=C cat "$rigState/sources.txt" 2> /dev/null ; }
 ## A SOURCE PULLED SINCE ITS INGEST: its state file newer than its pointer, and its pointer long past its own TTL.
@@ -120,7 +120,7 @@ rigAssert "and not one channel was read yet" "$( rigReads )" 0
 echo "-- 1. a due channel source is ingested, and its pointer is the last id it wrote --"
 rigIngestPass 1
 rigAssert "the pass ran" "$?" 0
-rigAssert "the list holds the three sources" "$( rigList | LC_ALL=C awk 'NF' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 3
+rigAssert "the list holds the three sources" "$( rigList | LC_ALL=C awk 'NF' | LC_ALL=C awk 'END { print NR ; }' )" 3
 rigAssert "it read one channel" "$( rigReads )" 1
 rigAssert "the first source of the list holds its message" "$( rigEventCount slack-CRIGONE001 )" 1
 rigAssert "its pointer is that event's own id" "$( rigPointer slack-CRIGONE001 )" "$( rigEvents slack-CRIGONE001 | LC_ALL=C cut -f1 | LC_ALL=C sed -n '1p' )"

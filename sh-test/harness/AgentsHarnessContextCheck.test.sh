@@ -151,7 +151,7 @@ rigAssert "the header names session, model, service, API host and wire" \
 rigWriterPid="$( head -1 "$rigCtx" | LC_ALL=C sed -n 's/.*"writer_pid":\([0-9][0-9]*\),.*/\1/p' )"
 rigAssert "the header names its writer, the run's process with its start, which has ended with the run" \
 	"$( [ -n "$rigWriterPid" ] && echo pid ):$( head -1 "$rigCtx" | LC_ALL=C grep -c -E '"writer_start":"[^"]+"' ):$( [ -n "$rigWriterPid" ] && ! kill -0 "$rigWriterPid" 2>/dev/null && echo ended )" "pid:1:ended"
-rigCtxBytes="$( wc -c < "$rigCtx" | tr -d ' ' )"
+rigCtxBytes="$(( $( wc -c < "$rigCtx" ) ))"
 printf '  (context.jsonl: %s bytes for 4 messages)\n' "$rigCtxBytes"
 rigAssert "nothing is kept with MDAT_HARNESS_CONTEXT=off" "$( rm -f "$rigCtx.off" ; mkdir -p "$rigTmp/s0" ; cp "$rigS1"/res.* "$rigTmp/s0/" ; rigSandboxWas="$rigSandbox" ; rigSandbox="$rigTmp/sb0" ; mkdir -p "$rigSandbox" ; rigRun "$rigTmp/s0" "eeee5555-0000-4000-8000-000000000000" MDAT_HARNESS_CONTEXT=off -- RIG-TASK-MARKER ; ls "$rigSandbox" | LC_ALL=C grep -c context ; rigSandbox="$rigSandboxWas" )" 0
 rigAssert "nor for a --wait spawn (MDAT_SPAWN_CALLER_WAITS=true)" "$( mkdir -p "$rigTmp/sw" ; cp "$rigS1"/res.* "$rigTmp/sw/" ; rigSandbox="$rigTmp/sbw" ; mkdir -p "$rigSandbox" ; rigRun "$rigTmp/sw" "eeee5555-0000-4000-8000-00000000000a" MDAT_SPAWN_CALLER_WAITS=true -- RIG-TASK-MARKER ; ls "$rigSandbox" | LC_ALL=C grep -c context )" 0
@@ -196,7 +196,7 @@ rigAssert "it marks the resume for the proxy" "$( [ -e "$rigTmp/resume.mark" ] &
 rigNewRoot="$rigWs/.local/agents/sessions/$rigSid2/results"
 rigWant="${rigReq2%]\}},$( cat "$rigTmp/x1/rec.4" ),{\"role\":\"user\",\"content\":\"Beside the access roots in your system instructions, these are yours for this run alone:\\n$rigNewRoot\\n$rigWs/.local/agents/spawned/rig-child/output\\nWrite and Edit may only write under these of them:\\n$rigWs/.local/agents/spawned/rig-child/input\\nYou may read, list, search and run commands in the others, but not write to them. Do not try to work around that -- report it instead.\\n\\nRIG-CORRECTIONS\"}]}"
 rigAssert "the request is the old one, its answer, then the corrections as a new user turn, headed by the roots this session has that the old one does not name" "$( [ "$( cat "$rigS2/req.1" )" = "$rigWant" ] && echo exact || echo differ )" exact
-rigAssert "those roots are in the request once each, and a root the old request named (the sandbox's input/) is not told again: once, where it was"  "$( LC_ALL=C grep -o -F "$rigNewRoot" "$rigS2/req.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F '/spawned/rig-child/output' "$rigS2/req.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F "$rigSandbox/input" "$rigS2/req.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F 'these are yours for this run alone' "$rigS2/req.1" | wc -l | tr -d ' ' )" 1:1:1:2
+rigAssert "those roots are in the request once each, and a root the old request named (the sandbox's input/) is not told again: once, where it was"  "$( LC_ALL=C grep -o -F "$rigNewRoot" "$rigS2/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F '/spawned/rig-child/output' "$rigS2/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F "$rigSandbox/input" "$rigS2/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F 'these are yours for this run alone' "$rigS2/req.1" | awk 'END { print NR + 0 ; }' )" 1:1:1:2
 rigPrefix="${rigReq2%]\}}"
 rigNewReq="$( cat "$rigS2/req.1" )"
 rigAssert "so the old request is its prefix, byte for byte" "$( [ "${rigNewReq:0:${#rigPrefix}}" = "$rigPrefix" ] && echo prefix || echo no )" prefix
@@ -236,7 +236,7 @@ rigToolsOf(){ ## request file -- the tools field as sent
 	LC_ALL=C sed -e 's/.*,"tools"://' -e 's/,"tool_choice":.*//' "$1"
 }
 rigAssert "and its tools, which the API caches ahead of the system, are the original's byte for byte"  "$( [ "$( rigToolsOf "$rigS4/req.1" )" = "$( rigToolsOf "$rigS5/req.1" )" ] && echo same || echo differ )" same
-rigAssert "and has the same markers: the moving one, the end of the floor, the end of the member block"  "$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigS4/req.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigS5/req.1" | wc -l | tr -d ' ' )" 3:3
+rigAssert "and has the same markers: the moving one, the end of the floor, the end of the member block"  "$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigS4/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigS5/req.1" | awk 'END { print NR + 0 ; }' )" 3:3
 rigAssert "the context keeps no split system: system_shared is 0"  "$( head -1 "$rigSandbox/context.jsonl" | LC_ALL=C awk -v path=system_shared -f "$rigHere/harness/AgentsHarnessJsonField.awk" )" 0
 ## The same with the hour asked of the cache (F10.7): the resumed system carries the same markers, each with its ttl.
 rigSandbox="$rigTmp/sb5" ; mkdir -p "$rigSandbox"
@@ -244,7 +244,7 @@ rigS6="$rigTmp/s5a" ; rigS7="$rigTmp/s5b" ; mkdir -p "$rigS6" "$rigS7"
 rigTextStream "$rigS6/res.1" RIG-ANSWER-ONE ; rigTextStream "$rigS7/res.1" RIG-ANSWER-TWO
 rigRun "$rigS6" "dddd4444-0000-4000-8000-0000000000b1" MDAT_SKILLSET_ROOT="$rigSk" HARNESS_INPUT_CACHE_TIME=1h -- --agent rig-a RIG-TASK-MARKER
 rigRun "$rigS7" "dddd4444-0000-4000-8000-0000000000b2" MDAT_SKILLSET_ROOT="$rigSk" HARNESS_INPUT_CACHE_TIME=1h MDAT_HARNESS_RESUME_CONTEXT="$rigSandbox/context.jsonl" MDAT_HARNESS_RESUME_MARKER="$rigTmp/resume5.mark" -- --agent rig-a RIG-CORRECTIONS
-rigAssert "the same lifetime asked, the original and the resumed request each carry the floor's two hourly markers and one plain"  "$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral","ttl":"1h"}' "$rigS6/req.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral","ttl":"1h"}' "$rigS7/req.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"}' "$rigS6/req.1" "$rigS7/req.1" | wc -l | tr -d ' ' )" 3:3:0
+rigAssert "the same lifetime asked, the original and the resumed request each carry the floor's two hourly markers and one plain"  "$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral","ttl":"1h"}' "$rigS6/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral","ttl":"1h"}' "$rigS7/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"}' "$rigS6/req.1" "$rigS7/req.1" | awk 'END { print NR + 0 ; }' )" 3:3:0
 rigAssert "and the resumed system field is the original's, byte for byte"                    "$( [ "$( rigSysOf "$rigS6/req.1" )" = "$( rigSysOf "$rigS7/req.1" )" ] && echo same || echo differ )" same
 rigSandbox="$rigSandboxWas"
 
@@ -288,8 +288,8 @@ rigSandbox="$rigTmp/sb9" ; mkdir -p "$rigSandbox"
 rigRun "$rigS9" "dddd4444-0000-4000-8000-0000000000c2" MDAT_HARNESS_RESUME_CONTEXT="$rigTmp/s8.kept" -- RIG-CORRECTIONS
 rigAssert "the resumed run ends normally, in one request" "$rigRunStatus:$rigRounds" 0:1
 rigAssert "each call the dead run never answered gets its own result" \
-	"$( LC_ALL=C grep -o -F '"tool_use_id":"toolu_RIG_' "$rigS9/req.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F '"tool_use_id":"toolu_RIG_A"' "$rigS9/req.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F '"tool_use_id":"toolu_RIG_B"' "$rigS9/req.1" | wc -l | tr -d ' ' )" "2:1:1"
-rigAssert "and each says the call did not complete" "$( LC_ALL=C grep -o -F 'the run ended before this call gave a result' "$rigS9/req.1" | LC_ALL=C wc -l | tr -d ' ' )" 2
+	"$( LC_ALL=C grep -o -F '"tool_use_id":"toolu_RIG_' "$rigS9/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F '"tool_use_id":"toolu_RIG_A"' "$rigS9/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F '"tool_use_id":"toolu_RIG_B"' "$rigS9/req.1" | awk 'END { print NR + 0 ; }' )" "2:1:1"
+rigAssert "and each says the call did not complete" "$( LC_ALL=C grep -o -F 'the run ended before this call gave a result' "$rigS9/req.1" | LC_ALL=C awk 'END { print NR + 0 ; }' )" 2
 rigAssert "the calls go back as they were kept, never rewritten" "$( LC_ALL=C grep -c -F '"type":"tool_use","id":"toolu_RIG_A","name":"Glob"' "$rigS9/req.1" )" 1
 rigAssert "the corrections are the last message, after the results" "$( LC_ALL=C tail -c 300 "$rigS9/req.1" | LC_ALL=C grep -c -F 'RIG-CORRECTIONS' )" 1
 
@@ -307,7 +307,7 @@ rigSandbox="$rigTmp/sb10" ; mkdir -p "$rigSandbox"
 rigRun "$rigS10" "dddd4444-0000-4000-8000-0000000000c3" MDAT_HARNESS_RESUME_CONTEXT="$rigTmp/s8a.kept" -- RIG-CORRECTIONS
 rigAssert "a death after the first result: the resumed run ends normally, in one request" "$rigRunStatus:$rigRounds" 0:1
 rigAssert "the call the dead run never answered gets its result, and the one it did is not answered twice" \
-	"$( LC_ALL=C grep -o -F '"tool_use_id":"toolu_RIG_A"' "$rigS10/req.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F '"tool_use_id":"toolu_RIG_B"' "$rigS10/req.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F 'the run ended before this call gave a result' "$rigS10/req.1" | wc -l | tr -d ' ' )" "1:1:1"
+	"$( LC_ALL=C grep -o -F '"tool_use_id":"toolu_RIG_A"' "$rigS10/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F '"tool_use_id":"toolu_RIG_B"' "$rigS10/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F 'the run ended before this call gave a result' "$rigS10/req.1" | awk 'END { print NR + 0 ; }' )" "1:1:1"
 rigSandbox="$rigSandboxWas"
 
 echo "-- 3d. the same death on the chat wire: its kept call gets a result too --"
@@ -348,7 +348,7 @@ rigSandbox="$rigTmp/sb12" ; mkdir -p "$rigSandbox"
 rigRun "$rigS12" "dddd4444-0000-4000-8000-0000000000d2" MDAT_HARNESS_RESUME_CONTEXT="$rigTmp/s11.kept" -- RIG-CORRECTIONS
 rigAssert "the resumed chat-wire run ends normally, in one request" "$rigRunStatus:$rigRounds" 0:1
 rigAssert "the call the dead chat-wire run never answered gets its result, and says the call did not complete" \
-	"$( LC_ALL=C grep -o -F '"tool_call_id":"rig-chat-call"' "$rigS12/req.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F 'the run ended before this call gave a result' "$rigS12/req.1" | wc -l | tr -d ' ' )" "1:1"
+	"$( LC_ALL=C grep -o -F '"tool_call_id":"rig-chat-call"' "$rigS12/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F 'the run ended before this call gave a result' "$rigS12/req.1" | awk 'END { print NR + 0 ; }' )" "1:1"
 rigSandbox="$rigSandboxWas"
 export HARNESS_WIRE="$rigWireWas" HARNESS_ENDPOINT="$rigEndpointWas" HARNESS_EXTRA_HEADERS="$rigHeaderWas"
 export HARNESS_OUTPUT_TOKENS_LIGHT="$rigOutLightWas" HARNESS_OUTPUT_TOKENS_MAIN="$rigOutMainWas"

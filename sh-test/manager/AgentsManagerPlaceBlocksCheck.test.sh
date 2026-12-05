@@ -40,7 +40,7 @@ done
 rigAssert "the three place files of .local name no AgentsTools function, no variable of the places by the agents' prefix, and define no Agents* function" "${rigBad:- clean}" " clean"
 
 ## one field formatter for every console: .local's (LocalTools.ManagerField.include); the agents' readers call it and define none
-rigAssert "the field of a row is written once: LocalToolsManagerField is defined by one file of .local, and no file of the agents' manager folder or of .local's defines or calls another (ManagerPlaceField, ManagerWorkspaceField)" "$( LC_ALL=C grep -l -e '^LocalToolsManagerField(){' "$rigLocal"/manager/*.include "$rigHere"/manager/*.include | LC_ALL=C sed 's#.*/##' | LC_ALL=C tr '\n' ' ')$( LC_ALL=C grep -l -e 'ManagerPlaceField' -e 'ManagerWorkspaceField' "$rigLocal"/manager/*.include "$rigHere"/manager/*.include | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "LocalTools.ManagerField.include 0"
+rigAssert "the field of a row is written once: LocalToolsManagerField is defined by one file of .local, and no file of the agents' manager folder or of .local's defines or calls another (ManagerPlaceField, ManagerWorkspaceField)" "$( LC_ALL=C grep -l -e '^LocalToolsManagerField(){' "$rigLocal"/manager/*.include "$rigHere"/manager/*.include | LC_ALL=C sed 's#.*/##' | LC_ALL=C tr '\n' ' ')$( LC_ALL=C grep -l -e 'ManagerPlaceField' -e 'ManagerWorkspaceField' "$rigLocal"/manager/*.include "$rigHere"/manager/*.include | LC_ALL=C awk 'END { print NR ; }' )" "LocalTools.ManagerField.include 0"
 
 echo "-- 2. the list and the arm --"
 rigList="$rigHere/config/place-blocks.list"

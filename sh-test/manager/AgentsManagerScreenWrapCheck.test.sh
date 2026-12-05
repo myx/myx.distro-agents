@@ -67,7 +67,7 @@ printf '📘 syntax: DistroAgentsKnowledge.fn.sh --member-help <team-member> [--
 echo rows > "$MANAGER_SCREEN_RIG/mode"
 
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size; what it printed is kept in rigOut
 	rigOut="$( { printf 'tools bash %s\nwall 2026-10-13 02:30 +0000\nsize 64 36\nroot dashboard\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
@@ -79,7 +79,7 @@ rigTitle(){ ## tag -- the top border of the left pane
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n '2p' | LC_ALL=C sed -E -e 's/(┐|╗).*$//'
 }
 rigView(){ ## tag, the word at the end of its longest line -- [wrap]/[cut] of the title, how many lines of the pane end in the mark of a cut text, whether the word is in view
-	printf '%s %s %s' "$( rigTitle "$1" | LC_ALL=C grep -o -e '\[wrap\]' -e '\[cut\]' | head -1 )" "$( rigPane "$1" | LC_ALL=C sed 's/  *$//' | LC_ALL=C grep -c '…$' || : )" "$( rigPane "$1" | LC_ALL=C grep -c -F -- "$2" | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' )"
+	printf '%s %s %s' "$( rigTitle "$1" | LC_ALL=C grep -o -e '\[wrap\]' -e '\[cut\]' | sed -n 1p )" "$( rigPane "$1" | LC_ALL=C sed 's/  *$//' | LC_ALL=C grep -c '…$' || : )" "$( rigPane "$1" | LC_ALL=C grep -c -F -- "$2" | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' )"
 }
 ## each view: wrapped, then cut (w, the left window's own, with the keys there), then scrolled sideways, then wrapped again
 rigToggle(){ ## tag
@@ -157,7 +157,7 @@ get side
 show side
 RIGSCRIPT
 rigFirst(){ ## tag -- the first line of the body of the left pane, without the spaces at its end
-	rigPane "$1" | head -1 | LC_ALL=C sed 's/  *$//'
+	rigPane "$1" | sed -n 1p | LC_ALL=C sed 's/  *$//'
 }
 rigAt(){ ## tag, line of the body counted from 1, text -- the cell the text starts at on that line, or none
 	rigPane "$1" | LC_ALL=C sed -n "${2}p" | "$rigPython" -I -B -c 'import sys; line = sys.stdin.read(); print(line.find(sys.argv[1]))' "$3"

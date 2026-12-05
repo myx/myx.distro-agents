@@ -47,11 +47,11 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigCount(){ ## file, text -- how many times the file holds the text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C grep -o -F -- "$2" "$1" | wc -l | tr -d ' '
+	LC_ALL=C grep -o -F -- "$2" "$1" | awk 'END { print NR + 0 ; }'
 }
 rigCountI(){ ## file, extended pattern -- how many times the file holds it, whatever the case
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C grep -o -i -E -- "$2" "$1" | wc -l | tr -d ' '
+	LC_ALL=C grep -o -i -E -- "$2" "$1" | awk 'END { print NR + 0 ; }'
 }
 rigPresent(){ ## file -- there or gone
 	[ -e "$1" ] && printf there || printf gone
@@ -176,7 +176,7 @@ rigSpawn="rig-spawn-first"
 rigScene first ""
 rigToolStream "$rigDir/res.1" Write "$( rigWriteJson one.txt )"
 rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
-rigFirstDir="$rigDir" rigEntry="$( ls "$rigWsShared"/.local/agents/prefetch/read.rig-a.rig-a.armed.md.* 2> /dev/null | head -1 )"
+rigFirstDir="$rigDir" rigEntry="$( ls "$rigWsShared"/.local/agents/prefetch/read.rig-a.rig-a.armed.md.* 2> /dev/null | sed -n 1p )"
 rigFirstTime="$( rigMtime "$rigEntry" )"
 rigAssert "control: the first spawn built the entry, from nothing, and acted in its first round"  "$( LC_ALL=C grep -c '0 from the cache, 1 built' "$rigDir/err" ):$( cat "$rigDir/one.txt" 2> /dev/null ):$( cat "$rigDir/round" )" 1:RIG-ACTED:2
 sleep 2
@@ -189,7 +189,7 @@ rigAssert "and the entry is untouched by it: not rewritten"                     
 rigAssert "it is armed at the start: it acts in its first round with no read round (two requests, no Skill call)"  "$( cat "$rigDir/round" ):$( cat "$rigDir/two.txt" 2> /dev/null ):$( rigCount "$rigDir/req.2" '"name":"Skill","input"' ):$( rigCount "$rigDir/req.2" '"name":"Write","input"' )" 2:RIG-ACTED:0:1
 rigAssert "its first message already holds the armed file, once, and says it is read for it"  "$( rigCount "$rigDir/req.1" 'RIG-A-ARMED-BODY' ):$( rigCount "$rigDir/req.1" 'read for you before your task' )" 1:1
 rigAssert "nothing it is told mentions a reset, a parked or warm agent, a cache of its own start, or a snapshot"  "$( rigCountI "$rigDir/req.1" 'agent reset|reset the agent|reset to (its )?(armed|initial)|parked agent|warm agent|freshly loaded|snapshot|rewound' )" 0
-rigAssert "nor does any instruction of the skillset"                                         "$( LC_ALL=C grep -r -l -i -E 'agent reset|reset the agent|parked agent|warm agent|freshly loaded' "$rigPackage/skillset" 2> /dev/null | wc -l | tr -d ' ' )" 0
+rigAssert "nor does any instruction of the skillset"                                         "$( LC_ALL=C grep -r -l -i -E 'agent reset|reset the agent|parked agent|warm agent|freshly loaded' "$rigPackage/skillset" 2> /dev/null | awk 'END { print NR + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS RESET CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

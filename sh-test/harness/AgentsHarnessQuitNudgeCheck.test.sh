@@ -90,7 +90,7 @@ rigRequests(){ ## the canned requests this run made, by round number, in order
 	LC_ALL=C ls "$rigDir"/req.* 2> /dev/null | LC_ALL=C sort -t. -k2 -n
 }
 rigInstructions(){ ## how many requests carry the quit instruction
-	LC_ALL=C grep -l -F "This session's CheckList still holds" "$rigDir"/req.* 2> /dev/null | wc -l | tr -d ' '
+	LC_ALL=C grep -l -F "This session's CheckList still holds" "$rigDir"/req.* 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }'
 }
 rigAttempts(){ ## the attempt numbers of the instruction, in round order, one a line
 	local reqFile

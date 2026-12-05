@@ -64,7 +64,7 @@ rigCall(){ ## the call's other JSON fields, each leading with its own comma
 		MDAT_SESSION_THREAD="$rigCurrent" MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
 		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
 }
-rigPosts(){ ls "$rigScenarioDir"/post.* 2>/dev/null | wc -l | tr -d ' ' ; }
+rigPosts(){ ls "$rigScenarioDir"/post.* 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
 rigPostText(){ ## post number
 	[ -f "$rigScenarioDir/post.${1:-1}" ] || return 0
 	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2>/dev/null

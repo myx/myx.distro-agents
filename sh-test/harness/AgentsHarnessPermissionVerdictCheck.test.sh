@@ -90,7 +90,7 @@ rigAskPermission rig-session "$rigIdS" "allow-session"
 rigAssert "the tooling wrote a session grant"              "$( rigLineOf 'GRANT: ' )" "GRANT: session $rigIdS"
 rigAssert "the first retry is admitted"                    "$( rigWriteCall rig-session "$rigTarget" )" "$( rigOkLine "$rigTarget" )"
 rigAssert "the second retry is admitted"                   "$( rigWriteCall rig-session "$rigTarget" )" "$( rigOkLine "$rigTarget" )"
-rigAssert "another member in the same session is not"      "$( ( cd "$rigScenarioDir/ws" && printf '{"path":"%s","content":"x"}' "$rigTarget" | env -u MDAT_DATA_ROOT -u MDAT_SESSION_UNATTENDED -u CLAUDE_CODE_SESSION_ID MDAT_SPAWN_SESSION_ID=rig-session RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT=magic-developer bash "$rigHarness" --intern-tool Write --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws/IN" 2>/dev/null | head -1 ) )" "ERROR: path not in the allowed write-root set -- it may still be readable: $rigTarget"
+rigAssert "another member in the same session is not"      "$( ( cd "$rigScenarioDir/ws" && printf '{"path":"%s","content":"x"}' "$rigTarget" | env -u MDAT_DATA_ROOT -u MDAT_SESSION_UNATTENDED -u CLAUDE_CODE_SESSION_ID MDAT_SPAWN_SESSION_ID=rig-session RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT=magic-developer bash "$rigHarness" --intern-tool Write --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws/IN" 2>/dev/null | sed -n 1p ) )" "ERROR: path not in the allowed write-root set -- it may still be readable: $rigTarget"
 rigVerdict "permission allow-session -- the session's member only, every exact retry"
 
 ## ---------------------------------------------------------------------------
@@ -170,13 +170,13 @@ printf '%s rig-run --session-id rig-dev\n' 900111 >> "$rigTmp/ps.list"
 ( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT MMDAPP="$rigScenarioDir/ws" \
 	bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-refusal-log magic-developer \
 	--session-id rig-cow --tool Write --target "$rigHeldTarget" --reason rig ) > "$rigScenarioDir/op.out" 2> "$rigScenarioDir/op.err"
-rigHeldRefusal="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/op.out" | head -1 )"
+rigHeldRefusal="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p )"
 rigAssert "control: the colleague's refusal is recorded in the session they share" "$( [ -n "$rigHeldRefusal" ] && printf yes || printf no )" yes
 ( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT MMDAPP="$rigScenarioDir/ws" \
 	bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-grant-open human-owner \
 	--session-id rig-cow --refusal-id "$rigHeldRefusal" --kind session ) > "$rigScenarioDir/grant.out" 2> "$rigScenarioDir/grant.err"
 rigAssert "control: the human-owner opens the colleague's session grant on that call" \
-	"$( LC_ALL=C sed -n 's/^\(GRANT: .*\)$/\1/p' "$rigScenarioDir/grant.out" | head -1 )" "GRANT: session $rigHeldRefusal"
+	"$( LC_ALL=C sed -n 's/^\(GRANT: .*\)$/\1/p' "$rigScenarioDir/grant.out" | sed -n 1p )" "GRANT: session $rigHeldRefusal"
 ## The asker's own refusal of the very same call, then the ask for one call alone.
 rigTool rig-session Write "{\"path\":\"$rigHeldTarget\",\"content\":\"x\"}"
 rigAskId="$( rigRefusalId )"

@@ -74,7 +74,7 @@ cells row6 3 85 119
 cells row7 4 85 119
 RIGSCRIPT
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigListRow(){ ## what a row shows as, its tail -- that row of the list as it is drawn in its 34 cells, the token column and the mark of a folder at its
 	## right edge, not selected: the widths the table fits to those 34 cells, frozen from a run of this screen

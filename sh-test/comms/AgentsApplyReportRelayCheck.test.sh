@@ -59,7 +59,7 @@ rigSend(){ ## result file, group (empty: none), body
 		' > "$1" 2>&1
 	printf '%s' "$?" > "$1.rc"
 }
-rigPosts(){ ls "$rigScenario"/post.* 2>/dev/null | wc -l | tr -d ' ' ; }
+rigPosts(){ ls "$rigScenario"/post.* 2>/dev/null | LC_ALL=C awk 'END { print NR ; }' ; }
 
 echo "-- 1. control: an ordinary send reaches the fake curl --"
 rigSend "$rigTmp/a" "" "The call-path sweep is done and the checks pass."

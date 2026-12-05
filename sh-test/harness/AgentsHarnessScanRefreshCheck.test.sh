@@ -82,7 +82,7 @@ rigWait(){ ## result name, the mode words (optional) -- one read of the scan as 
 }
 rigResult(){ ## result name -- the outcome word of its WAIT-RESULT line, or none
 	local resultWord
-	resultWord="$( LC_ALL=C sed -n 's/^WAIT-RESULT: \([A-Z]*\).*/\1/p' "$rigTmp/$1.out" | head -1 )"
+	resultWord="$( LC_ALL=C sed -n 's/^WAIT-RESULT: \([A-Z]*\).*/\1/p' "$rigTmp/$1.out" | sed -n 1p )"
 	printf '%s' "${resultWord:-none}"
 }
 ## What the return runs: the checkpoint include with the harness's own words stubbed, over this rig's store and scratch folder. Its calls come in RIG_CALLS.
@@ -181,10 +181,10 @@ rigTail(){ ## result name -- the scan block the text ends with, after its headin
 	rigText "$1" | LC_ALL=C awk '/^## Your scan file/ { found = 1 ; getline ; next ; } found { print ; }'
 }
 rigAssert "the text ends with one heading that gives the time of the scan, and no heading stands before it"                  "$( rigText floor | LC_ALL=C grep -c '^## Your scan file, taken [0-9-]* [0-9:]* [+-][0-9]*$' || : ):$( rigText floor | LC_ALL=C awk '/^## Your scan file/ { exit ; } /^## / { before++ ; } END { print before + 0 ; }' )" "1:0"
-rigAssert "under it is the file, whole, and the line that says all of it is shown"              "$( rigTail floor | head -n "$( wc -l < "$rigFile" | tr -d ' ' )" | cksum ):$( rigTail floor | LC_ALL=C grep -c -F -- 'is in '"$rigFile"' -- all of it is shown above ...' || : )" "$( cksum < "$rigFile" ):1"
+rigAssert "under it is the file, whole, and the line that says all of it is shown"              "$( rigTail floor | head -n "$(( $( wc -l < "$rigFile" ) ))" | cksum ):$( rigTail floor | LC_ALL=C grep -c -F -- 'is in '"$rigFile"' -- all of it is shown above ...' || : )" "$( cksum < "$rigFile" ):1"
 rigAssert "the board's line is in the lines given"                                          "$( rigTail floor | LC_ALL=C grep -c 'Rig running item RIGNEWONE' || : )" 1
-printf '  measured: the report is %s bytes in %s lines, and the input of this return is %s bytes\n' "$( wc -c < "$rigFile" | tr -d ' ' )" "$( wc -l < "$rigFile" | tr -d ' ' )" "$( rigText floor | wc -c | tr -d ' ' )"
-printf '  measured: the scan of the return took %ss\n' "$( LC_ALL=C sed -n 's/.*scan work-duty taken for this return in \([0-9]*\) s.*/\1/p' "$rigTmp/floor.err" | head -1 )"
+printf '  measured: the report is %s bytes in %s lines, and the input of this return is %s bytes\n' "$(( $( wc -c < "$rigFile" ) ))" "$(( $( wc -l < "$rigFile" ) ))" "$(( $( rigText floor | wc -c ) ))"
+printf '  measured: the scan of the return took %ss\n' "$( LC_ALL=C sed -n 's/.*scan work-duty taken for this return in \([0-9]*\) s.*/\1/p' "$rigTmp/floor.err" | sed -n 1p )"
 echo "-- 2. the pointer and the kept view are the fresh report's --"
 rigAssert "the pointer of the scan is the sum of the report the file holds"                 "$( [ -n "$( rigPointer )" ] && [ "$( rigPointer )" = "$( rigSumOf "$rigFile" )" ] && printf same || printf differs )" same
 rigAssert "the kept view is the view of the report the file holds"                          "$( rigKeptIs "$rigFile" )" same
@@ -241,10 +241,10 @@ while [ "$rigBulk" -le 100 ] ; do
 	rigBulk=$(( rigBulk + 1 ))
 done
 rigReturn bulk "WAIT-RESULT: RECEIVED|# arrived on: chat:$rigRun|RIG-FLOOR-BULK a bulk message|NEXT: go on" "- scan:work-duty"
-rigBulkLines="$( wc -l < "$rigFile" | tr -d ' ' )"
-rigAssert "the file holds more than 200 lines, and more bytes than the reply layer's cut"       "$( [ "$rigBulkLines" -gt 200 ] && [ "$( wc -c < "$rigFile" | tr -d ' ' )" -gt 4096 ] && printf yes || printf "no:$rigBulkLines" )" yes
-rigAssert "the input carries all of it, whole, and says so"                                      "$( rigTail bulk | head -n "$rigBulkLines" | cksum ):$( rigTail bulk | LC_ALL=C grep -c -x -F -- '... KEPT: the whole scan, '"$( wc -c < "$rigFile" | tr -d ' ' )"' bytes in '"$rigBulkLines"' lines, is in '"$rigFile"' -- all of it is shown above ...' || : )" "$( cksum < "$rigFile" ):1"
-printf '  measured: the report is %s bytes in %s lines, the input of the return is %s bytes, about %s tokens at four bytes to a token\n' "$( wc -c < "$rigFile" | tr -d ' ' )" "$rigBulkLines" "$( rigText bulk | wc -c | tr -d ' ' )" "$(( $( rigText bulk | wc -c | tr -d ' ' ) / 4 ))"
+rigBulkLines="$(( $( wc -l < "$rigFile" ) ))"
+rigAssert "the file holds more than 200 lines, and more bytes than the reply layer's cut"       "$( [ "$rigBulkLines" -gt 200 ] && [ "$(( $( wc -c < "$rigFile" ) ))" -gt 4096 ] && printf yes || printf "no:$rigBulkLines" )" yes
+rigAssert "the input carries all of it, whole, and says so"                                      "$( rigTail bulk | head -n "$rigBulkLines" | cksum ):$( rigTail bulk | LC_ALL=C grep -c -x -F -- '... KEPT: the whole scan, '"$(( $( wc -c < "$rigFile" ) ))"' bytes in '"$rigBulkLines"' lines, is in '"$rigFile"' -- all of it is shown above ...' || : )" "$( cksum < "$rigFile" ):1"
+printf '  measured: the report is %s bytes in %s lines, the input of the return is %s bytes, about %s tokens at four bytes to a token\n' "$(( $( wc -c < "$rigFile" ) ))" "$rigBulkLines" "$(( $( rigText bulk | wc -c ) ))" "$(( $(( $( rigText bulk | wc -c ) )) / 4 ))"
 rm -f "$rigD"/board/running/task-rig-bulk-*.md
 
 if [ "$rigFailCount" -ne 0 ] ; then

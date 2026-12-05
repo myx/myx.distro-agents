@@ -148,16 +148,16 @@ rigAgentsPty(){ ## Agents arguments...
 	rigRc="$( rigPtyVal rc )"
 }
 rigPtyVal(){ ## name
-	printf '%s\n' "$rigPty" | LC_ALL=C sed -n "s/^pty\.$1=//p" | head -1
+	printf '%s\n' "$rigPty" | LC_ALL=C sed -n "s/^pty\.$1=//p" | sed -n 1p
 }
 rigManager(){ ## how many times the entry of the manager screen was called, and with what the first time
-	printf '%s [%s]' "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : )" "$( LC_ALL=C sed -n 's/^called //p' "$rigDir/manager.log" | head -1 )"
+	printf '%s [%s]' "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : )" "$( LC_ALL=C sed -n 's/^called //p' "$rigDir/manager.log" | sed -n 1p )"
 }
 rigVendor(){ ## how many times the vendor claude was started
 	LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || :
 }
 rigVendorTty(){ ## whether it had a terminal on its input and its output, the one time it was started
-	LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | head -1
+	LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | sed -n 1p
 }
 rigVendorHas(){ ## fixed text -- whether the words it was started with hold it
 	LC_ALL=C grep '^started claude ' "$rigDir/cli.log" | LC_ALL=C grep -q -F -- "$1" && printf yes || printf no

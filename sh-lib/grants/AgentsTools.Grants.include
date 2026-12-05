@@ -30,17 +30,17 @@ AgentsToolsGrantsIndexHeader(){ ## workspace -- sets agentsGrantsHeader
 }
 
 AgentsToolsGrantsIndexFresh(){ ## workspace, index file
-	local freshWs="${1%/}" freshFile="$2" freshHead="" freshShared="${HOME:-}/.agents/magic-team" freshSrc freshRoot freshName
+	local freshWs="${1%/}" freshFile="$2" freshHead="" freshShared="${HOME:-}/.agents/magic-team" freshSrc freshRoot freshName freshHomeSkills=""
 	[ -f "$freshFile" ] || return 1
 	IFS= read -r freshHead < "$freshFile" || return 1
 	AgentsToolsGrantsIndexHeader "$freshWs"
 	[ "$freshHead" = "$agentsGrantsHeader" ] || return 1
 	type LocalToolsPlacesHomeSkills > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" || return 1
-	LocalToolsPlacesHomeSkills || :
+	LocalToolsPlacesHomeSkills freshHomeSkills || :
 	for freshSrc in \
 		"$freshWs/.local/agents/permissions.registry" "$freshWs/.local/agents/directories.registry" "$freshWs/.local/agents/members.index" \
 		"$freshShared/permissions.registry" "$freshShared/directories.registry" "$freshShared/members.registry" "$freshShared/member-homes.registry" \
-		"$freshShared/known-workspaces.registry" "$freshShared/known-workspaces.registry.imported" "$agentsGrantsSkillsetRoot" "$localPlacesHomeSkills" \
+		"$freshShared/known-workspaces.registry" "$freshShared/known-workspaces.registry.imported" "$agentsGrantsSkillsetRoot" "$freshHomeSkills" \
 		"$agentsGrantsHere/grants/AgentsTools.Grants.include" "$agentsGrantsHere/grants/AgentsGrantsPattern.awk" "$agentsGrantsHere/grants/AgentsGrantsIndexBuild.awk" \
 		"$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" \
 	; do
@@ -64,12 +64,12 @@ AgentsToolsGrantsIndexFresh(){ ## workspace, index file
 }
 
 AgentsToolsGrantsMemberSkills(){ ## workspace
-	local skillsSource skillsEntry skillsName skillsReal skillsSeen=$'\n'
+	local skillsSource skillsEntry skillsName skillsReal skillsSeen=$'\n' skillsHome=""
 	type LocalToolsPlacesHomeSkills > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" || return 0
-	LocalToolsPlacesHomeSkills || return 0
+	LocalToolsPlacesHomeSkills skillsHome || return 0
 	type AgentsToolsTeamMemberReferenceOnly > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || return 1
 	skillsSource="$( cd "${1%/}/source" 2> /dev/null && pwd -P )" || skillsSource=""
-	for skillsEntry in "$localPlacesHomeSkills"/*/ ; do
+	for skillsEntry in "$skillsHome"/*/ ; do
 		skillsEntry="${skillsEntry%/}"
 		[ -d "$skillsEntry" ] || continue
 		skillsName="${skillsEntry##*/}"

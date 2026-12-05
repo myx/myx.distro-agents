@@ -81,7 +81,7 @@ rigBare(){ ## the commands of the driver on standard input, with no dispatcher: 
 	rigOut="$( { printf 'workspace /somewhere/ws-rig\nwall 2026-10-13 02:30 +0000\nsize %s\n' "${rigSize:-100 30}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigWide(){ ## tag -- the three widths of the layout of that state and its ratio: the left window to its border, where the list stands, how wide it is
 	printf '%s %s %s [%s]' "$( rigVal "$1.viewWidth" )" "$( rigVal "$1.listLeft" )" "$( rigVal "$1.listWidth" )" "$( rigVal "$1.split" )"

@@ -100,7 +100,7 @@ rigTree(){ ## -- every file of the rig's workspace, home and skills but the sett
 	( cd "$rigTmp" && find ws home skills -type f ! -path "ws/.local/home/$rigUser/*" 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ) | cksum
 }
 rigRefused(){ ## the one line of the refusal -- the last call: its rc, the bytes of its stdout, how many lines of its stderr are that line, and how many are an error at all
-	printf '%s %s %s %s' "$rigRc" "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "$( rigWhole "$rigTmp/err" "$1" )" "$( rigTroubles )"
+	printf '%s %s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( rigWhole "$rigTmp/err" "$1" )" "$( rigTroubles )"
 }
 rigRealBefore="$( rigSum "$rigReal" )"
 rigTreeBefore="$( rigTree )"
@@ -185,7 +185,7 @@ for rigOne in MDSC_DETAIL SLACK_BOT_TOKEN style mdat_manager_style "$rigKey=bw" 
 done
 rigAssert "each is refused, rc 1, nothing on stdout, in one line that lists the keys, and the user's file is as it was: a setting of the console, the key of a secret, the short name, small letters, a key with its value, a pattern, an empty one" "${rigBad:- each refused}" " each refused"
 rigRun "$rigWrite" SLACK_BOT_TOKEN "$rigSecret"
-rigAssert "the key of a secret with a value is refused like any other, and nothing of it is saved in the user's file or anywhere in the rig" "$( rigRefused "$rigNoKey" ) $( LC_ALL=C grep -r -l -F -e 'RIGSECRET' "$rigWs" "$rigHome" 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "1 0 1 1 0"
+rigAssert "the key of a secret with a value is refused like any other, and nothing of it is saved in the user's file or anywhere in the rig" "$( rigRefused "$rigNoKey" ) $( LC_ALL=C grep -r -l -F -e 'RIGSECRET' "$rigWs" "$rigHome" 2> /dev/null | awk 'END { print NR ; }' )" "1 0 1 1 0"
 rigBad=""
 rigRun "$rigWrite"
 [ "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigWrite: syntax is $rigWrite <key> <value>, got 0 argument(s) -- nothing was saved" )" = "1 0 1 1" ] || rigBad="$rigBad none"
@@ -209,7 +209,7 @@ rigOwnBefore="$( rigSum "$rigOwn" )"
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
 rigRun "$rigWrite" "$rigKey" tv
 rigPre=()
-rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, by the one rule of the family, and nothing is saved" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" ) $( rigSum "$rigOwn" )" "1 0 1 $rigOwnBefore"
+rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, by the one rule of the family, and nothing is saved" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" ) $( rigSum "$rigOwn" )" "1 0 1 $rigOwnBefore"
 rigAssert "the include of the settings names the writer of the scope of the current user once, among the six forms of the reader that save or remove a declared setting" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSettings.include" | LC_ALL=C grep -c -e '--upsert' -e '--delete' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSettings.include" | LC_ALL=C grep -c -F -e '--custom-config-option --upsert "$1" "$2"' || : )" "6 1"
 rigAssert "and the writer makes no temp file of its own: the include names no \$\$ and no mktemp" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSettings.include" | LC_ALL=C grep -c -e '\$\$' -e 'mktemp' || : )" "0"
 
@@ -247,7 +247,7 @@ rigAssert "--help-syntax prints the writer's line, once" "$rigRc $( LC_ALL=C gre
 
 echo "-- 11. the real workspace and the network were never reached --"
 rigAssert "what the user who runs this check saved in the real workspace is as it was" "$( rigSum "$rigReal" )" "$rigRealBefore"
-rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && wc -l < "$rigTmp/curl.calls" | LC_ALL=C tr -d ' ' || echo 0 )" "0"
+rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && $(( $( wc -l < "$rigTmp/curl.calls" ) )) || echo 0 )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER CONFIG INTERFACE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

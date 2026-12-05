@@ -95,7 +95,7 @@ echo "-- 1. a Trello operation answers, instead of failing before its body --"
 rigAs trello "$rigTrello" --trello-whoami "$rigMember"
 rigAssert "it does not fail as command not found"               "$( rigSaid trello 'command not found' )" no
 rigAssert "it answers, rc 0"                                    "$( rigRc trello )" 0
-rigAssert "with the acting member's own Trello identity"        "$( LC_ALL=C sed -n 's/^TRELLO_USER_ID=//p' "$rigTmp/trello.out" | head -1 )" "rig-id-1"
+rigAssert "with the acting member's own Trello identity"        "$( LC_ALL=C sed -n 's/^TRELLO_USER_ID=//p' "$rigTmp/trello.out" | sed -n 1p )" "rig-id-1"
 ## The control for the row above: the operation reached its own Trello call. Without this, a call that
 ## failed earlier for another reason would pass every row here by saying nothing.
 rigAssert "and its own body ran: the Trello endpoint was called" "$( LC_ALL=C grep -c 'members/me' "$rigTmp/curl.log" )" 1

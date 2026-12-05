@@ -49,7 +49,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigNewest(){ ## the moment of the reader last row, 0 before its first
-	LC_ALL=C awk 'END { print ( NR ? $1 : 0 ) }' "$rigPasses" 2> /dev/null || echo 0
+	LC_ALL=C awk 'END { print ( NR ? $1 : 0 ) ; }' "$rigPasses" 2> /dev/null || echo 0
 }
 
 ( cd "$rigWs" && exec env -u MDAT_DATA_ROOT -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_CONVERSATION_THREADS \

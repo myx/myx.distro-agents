@@ -62,10 +62,10 @@ rigIn(){ ## text, needle -- yes where the text holds the needle
 }
 rigCount(){ ## file, text -- how many times the file holds the text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C grep -o -F -- "$2" "$1" | wc -l | tr -d ' '
+	LC_ALL=C grep -o -F -- "$2" "$1" | awk 'END { print NR + 0 ; }'
 }
 rigOffset(){ ## file, literal text -- the byte offset of its first occurrence, 0-based; empty where it is absent
-	LC_ALL=C grep -b -o -F -- "$2" "$1" 2>/dev/null | head -1 | LC_ALL=C cut -d: -f1
+	LC_ALL=C grep -b -o -F -- "$2" "$1" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1
 }
 rigBefore(){ ## file, first text, second text -- before where both are in the file and the first stands ahead of the second
 	local beforeFirst beforeSecond
@@ -260,11 +260,11 @@ rigRunRoutine with-key "$rigRefZuluLine"$'\n'"$rigRefAlphaLine"
 rigWithReq="$rigTmp/with.req.1" ; cp "$rigDir/req.1" "$rigWithReq"
 rigNoneEnd="$( rigPfEnd "$rigNoneReq" )" ; rigWithEnd="$( rigPfEnd "$rigWithReq" )"
 rigAssert "control: the reads block of the request with the key is longer by at least the two texts"  "$( [ "$(( rigWithEnd - rigNoneEnd ))" -ge "$(( ${#rigRefAlpha} + ${#rigRefZulu} ))" ] && printf grew || printf not-grew )" grew
-rigAssert "the system text, the tools and the settings of the request are byte for byte the same"  "$( [ "$( rigBeforeMessages "$rigNoneReq" | LC_ALL=C cksum )" = "$( rigBeforeMessages "$rigWithReq" | LC_ALL=C cksum )" ] && [ "$( rigBeforeMessages "$rigWithReq" | wc -c | tr -d ' ' )" -gt 1000 ] && printf same || printf differ )" same
+rigAssert "the system text, the tools and the settings of the request are byte for byte the same"  "$( [ "$( rigBeforeMessages "$rigNoneReq" | LC_ALL=C cksum )" = "$( rigBeforeMessages "$rigWithReq" | LC_ALL=C cksum )" ] && [ "$(( $( rigBeforeMessages "$rigWithReq" | wc -c ) ))" -gt 1000 ] && printf same || printf differ )" same
 rigAssert "none of the reference text is in them"                                          "$( rigBeforeMessages "$rigWithReq" | LC_ALL=C grep -c -F -e 'RIG-REF-' || : )" 0
 rigAssert "the member layer is the same"                                                   "$( [ -n "$( rigMemberLayer "$rigNoneReq" )" ] && [ "$( rigMemberLayer "$rigNoneReq" )" = "$( rigMemberLayer "$rigWithReq" )" ] && printf same || printf differ )" same
 rigAssert "the task block, from the marker that ends the reads, is the same bytes, each scene's own folder neutralised"  "$( [ "$( tail -c +"$(( rigNoneEnd + 1 ))" "$rigNoneReq" | LC_ALL=C sed -e "s#$rigTmp/none#<scene>#g" | LC_ALL=C cksum )" = "$( tail -c +"$(( rigWithEnd + 1 ))" "$rigWithReq" | LC_ALL=C sed -e "s#$rigTmp/with-key#<scene>#g" | LC_ALL=C cksum )" ] && printf same || printf differ )" same
-rigAssert "the extra bytes are ahead of that marker: the reads block differs, the marker's count is the same"  "$( [ "$rigWithEnd" -gt "$rigNoneEnd" ] && printf grew || printf not-grew ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigNoneReq" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigWithReq" | wc -l | tr -d ' ' )" grew:3:3
+rigAssert "the extra bytes are ahead of that marker: the reads block differs, the marker's count is the same"  "$( [ "$rigWithEnd" -gt "$rigNoneEnd" ] && printf grew || printf not-grew ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigNoneReq" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigWithReq" | awk 'END { print NR + 0 ; }' )" grew:3:3
 
 echo "-- 6. the kinds of run that load the key --"
 ## A work-duty: the routine of the team's own file, its policy `extended`, its routine carried by the dispatch. The key is put into the rig's copy

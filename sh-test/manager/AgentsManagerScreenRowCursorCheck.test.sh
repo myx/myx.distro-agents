@@ -73,7 +73,7 @@ rigScript(){ ## size -- the commands of the driver on standard input, after the 
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\ntable view:magic-team/activity/active-sessions:record none\nwall 2026-10-13 02:30 +0000\nsize %s\n' "$rigTools" "$1" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 ## the left window of a screen, as text: each line of the screen cut to the cells of the left window (the first cell is its border), with its
 ## roles; the lines drawn as the selection is (reverse, role R) over most of their width are the marked ones

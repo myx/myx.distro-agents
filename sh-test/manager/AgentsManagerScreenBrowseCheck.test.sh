@@ -87,7 +87,7 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\nwall 2026-10-13 02:30 +0000\nsize 120 36\nroot dashboard\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigFolderHolds(){ ## tag, text -- how many lines of that whole screen hold the text and, on the same line, the mark of a folder: a row that is one
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -F -- "$2" | LC_ALL=C grep -c -F '►' || :
@@ -109,7 +109,7 @@ rigBoardLine(){ ## the same of a folder of the Board, which has no TYPE and no S
 	printf ' %-24s  %-16s  %-10s  %s' "$@"
 }
 rigFirst(){ ## tag -- the first line of the left pane of that screen under its title, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep -E "^$1\|(│|║)" | head -1 | LC_ALL=C sed -E -e "s/^$1\|(│|║)//" -e 's/(│|║|▲|▼|▒|■).*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep -E "^$1\|(│|║)" | sed -n 1p | LC_ALL=C sed -E -e "s/^$1\|(│|║)//" -e 's/(│|║|▲|▼|▒|■).*$//' -e 's/  *$//'
 }
 rigGrantLine(){ ## the cells of its first column, then the words of a row of the table of grants, all four or the first two -- that row as the table draws it, two spaces between the columns
 	local coversCells="$1" ; shift
@@ -381,7 +381,7 @@ get wide
 show wide
 roles lw
 RIGSCRIPT
-rigWideLine="$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^wide|' | LC_ALL=C grep -n -F ' ws:source/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py ' | LC_ALL=C sed 's/:.*$//' | head -1 )"
+rigWideLine="$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^wide|' | LC_ALL=C grep -n -F ' ws:source/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py ' | LC_ALL=C sed 's/:.*$//' | sed -n 1p )"
 rigAssert "the path it covers stands whole on the first line of its row; where it comes from and when it ends wrap in their columns, every word of them there; nothing is cut" \
 	"$( rigVal wide.columns ) $( rigHolds wide ' ws:source/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py read' ) $( rigHolds wide 'set-3ef0ea61-' ) $( rigHolds wide 'U75H0DK43' ) $( rigHolds wide '5680fa0b-' ) $( rigHolds wide '…' )" \
 	"201 1 1 1 1 0"

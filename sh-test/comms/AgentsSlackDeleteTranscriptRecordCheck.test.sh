@@ -100,7 +100,7 @@ rigRecordResolve(){
 }
 rigLines(){ ## -- the lines the transcript log holds now
 	[ -f "$rigLogPath" ] || { printf '0' ; return 0 ; }
-	LC_ALL=C awk 'END { print NR + 0 }' "$rigLogPath"
+	LC_ALL=C awk 'END { print NR + 0 ; }' "$rigLogPath"
 }
 rigHas(){ ## fixed text -- yes or no, over the whole transcript log
 	[ -f "$rigLogPath" ] || { printf 'no' ; return 0 ; }

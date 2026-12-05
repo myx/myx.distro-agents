@@ -225,8 +225,8 @@ if [ -z "$checkSourcedBytes" ] ; then
 fi
 ## BOTH ARE COUNTED AS BYTES: `${#var}` counts characters, so an em dash in a description reads as
 ## one against wc's three and the two readings part over prose that is not a defect.
-checkSourcedBytes="$( printf '%s' "$checkSourcedBytes" | wc -c | tr -d ' ' )"
-checkTextBytes="$( printf '%s' "$checkToolsJson" | wc -c | tr -d ' ' )"
+checkSourcedBytes="$(( $( printf '%s' "$checkSourcedBytes" | wc -c ) ))"
+checkTextBytes="$(( $( printf '%s' "$checkToolsJson" | wc -c ) ))"
 if [ "$checkSourcedBytes" != "$checkTextBytes" ] ; then
 	echo "HARNESS_TOOLS_JSON: FAIL"
 	echo "  warn: the shell builds $checkSourcedBytes bytes of literal, but the file's own text is"

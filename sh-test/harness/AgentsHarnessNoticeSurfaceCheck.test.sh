@@ -308,8 +308,8 @@ rigMint(){ ## workspace, scenario -- mints one session; keeps rigSession, rigTok
 	} | rigServer "$rigServerWire" "$1" "$2"
 	rigStarted "$rigServerWire" "the mint server of ${1##*/}"
 	rigMintText="$( rigText "$( rigReply "$rigServerWire" 2 )" )"
-	rigSession="$( printf '%s\n' "$rigMintText" | LC_ALL=C sed -n 's/^SESSION: //p' | head -n 1 )"
-	rigToken="$( printf '%s\n' "$rigMintText" | LC_ALL=C sed -n 's/^TOKEN: //p' | head -n 1 )"
+	rigSession="$( printf '%s\n' "$rigMintText" | LC_ALL=C sed -n 's/^SESSION: //p' | sed -n 1p )"
+	rigToken="$( printf '%s\n' "$rigMintText" | LC_ALL=C sed -n 's/^TOKEN: //p' | sed -n 1p )"
 	[ -n "$rigSession" ] && [ -n "$rigToken" ] || rigRefuse "the RootSession mint printed no session id and token: $rigMintText"
 	rigChat="$( rigChatFile "$1" "$rigSession" )"
 }
@@ -330,7 +330,7 @@ rigSpawn(){ ## workspace, scenario, session, `wait` or `detach` -- a real spawn 
 		rigSpawnAt=$(( rigSpawnAt + 1 ))
 	done
 	[ -f "$rigSpawnScn/dispatch" ] || rigRefuse "the fake console never received a dispatch in ${rigSpawnWs##*/}, so the spawn was not exercised: $( LC_ALL=C grep 'ERROR' "$rigSpawnOut" "$rigSpawnOut.err" 2> /dev/null | head -2 | LC_ALL=C tr '\n' ' ' )"
-	rigSpawnSessionOut="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigSpawnOut" | head -1 )"
+	rigSpawnSessionOut="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigSpawnOut" | sed -n 1p )"
 }
 rigServed(){ ## workspace, scenario, session, token, label, then the calls as id:marker pairs -- one server, in order
 	local rigServedWs="$1" rigServedScn="$2" rigServedSession="$3" rigServedToken="$4" rigServedLabel="$5"

@@ -73,10 +73,10 @@ rigHolds(){ ## file, text
 }
 rigCount(){ ## file, text -- how many times the file holds the text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C grep -o -F -- "$2" "$1" | wc -l | tr -d ' '
+	LC_ALL=C grep -o -F -- "$2" "$1" | awk 'END { print NR + 0 ; }'
 }
 rigOffset(){ ## file, literal text -- the byte offset of its first occurrence, 0-based; empty where it is absent
-	LC_ALL=C grep -b -o -F -- "$2" "$1" 2>/dev/null | head -1 | LC_ALL=C cut -d: -f1
+	LC_ALL=C grep -b -o -F -- "$2" "$1" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1
 }
 rigEndsWith(){ ## text, tail -- yes where the text ends with the tail
 	case "$1" in
@@ -105,7 +105,7 @@ rigMemberLayer(){ ## request file -- the member layer at the start of the first 
 	rigFirstUserBlock "$1" | LC_ALL=C awk '{ at = index( $0, "\\n\\n## Your role" ) ; if ( at > 0 ) $0 = substr( $0, 1, at - 1 ) ; print ; }' | LC_ALL=C sed -e "s#$rigTmp#<rig>#g"
 }
 rigMarkers(){ ## file -- how many cache markers the request carries, plain and hourly alike
-	LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$1" | wc -l | tr -d ' '
+	LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$1" | awk 'END { print NR + 0 ; }'
 }
 rigHourlyTool(){ ## file -- the tool whose marker asks the hour, in the tools array alone
 	LC_ALL=C awk '
@@ -455,9 +455,9 @@ rigServedOut="$( printf '%s' '{"skill":"rig-a"}' | ( cd "$rigWs" && env -i HOME=
 	MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_SESSION_ID="$rigSpawn" MDAT_SPAWN_SANDBOX_ROOT="$rigSandbox" MDAT_SPAWN_AGENT=rig-a bash "$rigHarness" --intern-tool Skill ) 2> /dev/null )"
 rigAssert "a served call, a native client's, is the bundle with the team's basic file, as it was"  "$( rigIn "$rigServedOut" 'RIG-A-ARMED-BODY' ):$( rigIn "$rigServedOut" 'RIG-TEAM-COMMON-LINE' ):$( rigIn "$rigServedOut" "$rigOneLine" )" yes:yes:no
 rigServedHad="$( rigCount "$rigServedDir/req.1" 'RIG-A-ARMED-BODY' )"
-rigAssert "nothing of the prefetch is in the sandbox's input/, where the run did prefetch"  "$rigServedHad:$( LC_ALL=C grep -r -l 'RIG-A-ARMED-BODY' "$rigServedDir/sandbox/input" 2> /dev/null | wc -l | tr -d ' ' )" 1:0
+rigAssert "nothing of the prefetch is in the sandbox's input/, where the run did prefetch"  "$rigServedHad:$( LC_ALL=C grep -r -l 'RIG-A-ARMED-BODY' "$rigServedDir/sandbox/input" 2> /dev/null | awk 'END { print NR + 0 ; }' )" 1:0
 rigAssert "nor in the spawn record, which is as the spawner wrote it"                       "$rigServedHad:$( rigIn "$( cat "$rigServedDir/sandbox/$rigSpawn.spawn.md" )" 'RIG-A-' )" 1:no
-rigAssert "nor in the output folder"                                                       "$rigServedHad:$( LC_ALL=C grep -r -l 'RIG-A-ARMED-BODY' "$rigServedDir/sandbox/output" 2> /dev/null | wc -l | tr -d ' ' )" 1:0
+rigAssert "nor in the output folder"                                                       "$rigServedHad:$( LC_ALL=C grep -r -l 'RIG-A-ARMED-BODY' "$rigServedDir/sandbox/output" 2> /dev/null | awk 'END { print NR + 0 ; }' )" 1:0
 
 echo "-- 7. the chat-completions wire: the same text as one string --"
 rigWire="OpenAiChat"
@@ -485,17 +485,17 @@ rigSpawn="rig-spawn-one" rigSession="" rigTz="" rigRoot="" ; rigTask="RIG-TASK-M
 rigPfEndOne="$( rigPfEnd "$rigTwinOne/req.1" )" ; rigPfEndTwo="$( rigPfEnd "$rigTwinTwo/req.1" )"
 head -c "$rigPfEndOne" "$rigTwinOne/req.1" > "$rigTmp/twin.head.1" ; head -c "$rigPfEndTwo" "$rigTwinTwo/req.1" > "$rigTmp/twin.head.2"
 tail -c +"$(( rigPfEndOne + 1 ))" "$rigTwinOne/req.1" > "$rigTmp/twin.task.1" ; tail -c +"$(( rigPfEndTwo + 1 ))" "$rigTwinTwo/req.1" > "$rigTmp/twin.task.2"
-rigDiffAt="$( cmp -l "$rigTwinOne/req.1" "$rigTwinTwo/req.1" 2> /dev/null | head -1 | LC_ALL=C awk '{ print $1 ; }' )"
+rigDiffAt="$( cmp -l "$rigTwinOne/req.1" "$rigTwinTwo/req.1" 2> /dev/null | sed -n 1p | LC_ALL=C awk '{ print $1 ; }' )"
 rigAssert "both runs end normally, and each is a spawned session of its own: not the same session, sandbox or zone"  "$rigRunStatus:$rigTwoStatus:$( [ "$rigTwinOne/sandbox" != "$rigTwinTwo/sandbox" ] && printf apart )" 0:0:apart
 rigAssert "the first message is two blocks with three markers, the same in both"                  "$( rigMarkers "$rigTwinOne/req.1" ):$( rigMarkers "$rigTwinTwo/req.1" ):$( [ "$rigPfEndOne" = "$rigPfEndTwo" ] && printf same )" 3:3:same
 rigAssert "the two requests are the same bytes through the marker that ends the prefetch block"  "$( cmp -s "$rigTmp/twin.head.1" "$rigTmp/twin.head.2" && printf same || printf differ )" same
-rigAssert "what is the same is the tools, the common block, the member's own text and the reads: it holds the armed file, once"  "$( LC_ALL=C grep -o -F 'RIG-TEAM-COMMON-LINE' "$rigTmp/twin.head.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F 'RIG-A-BASIC own words' "$rigTmp/twin.head.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F 'RIG-A-ARMED-BODY' "$rigTmp/twin.head.1" | wc -l | tr -d ' ' )" 1:1:1
+rigAssert "what is the same is the tools, the common block, the member's own text and the reads: it holds the armed file, once"  "$( LC_ALL=C grep -o -F 'RIG-TEAM-COMMON-LINE' "$rigTmp/twin.head.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F 'RIG-A-BASIC own words' "$rigTmp/twin.head.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F 'RIG-A-ARMED-BODY' "$rigTmp/twin.head.1" | awk 'END { print NR + 0 ; }' )" 1:1:1
 rigAssert "the first byte that differs is in the task block, after the marker"                  "$( [ -n "$rigDiffAt" ] && [ "$rigDiffAt" -gt "$rigPfEndOne" ] && printf after )" after
 rigAssert "and the task blocks differ"                                                              "$( cmp -s "$rigTmp/twin.task.1" "$rigTmp/twin.task.2" && printf same || printf differ )" differ
 rigAssert "the spawn id, the sandbox and the session are nowhere in what is the same"            "$( LC_ALL=C grep -c -E 'rig-spawn-(two|three)|/sandbox|rig-session' "$rigTmp/twin.head.1" ):$( LC_ALL=C grep -c -E 'rig-spawn-(two|three)|/sandbox|rig-session' "$rigTmp/twin.head.2" )" 0:0
-rigAssert "they are in the task block: the sandbox's input/ and output/ and the results folder, each run's own"  "$( LC_ALL=C grep -o -F "/sandbox/input" "$rigTmp/twin.task.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F "/sandbox/output" "$rigTmp/twin.task.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F 'sessions/rig-spawn-two/results' "$rigTmp/twin.task.1" | wc -l | tr -d ' ' ):$( LC_ALL=C grep -o -F 'sessions/rig-spawn-three/results' "$rigTmp/twin.task.2" | wc -l | tr -d ' ' )" 1:2:1:1
-rigAssert "the sentence of a spawned session, that it never ends on its own, is in the task block and not in the system text"  "$( LC_ALL=C grep -c -F 'you never end on your own' "$rigTmp/twin.head.1" ):$( LC_ALL=C grep -o -F 'you never end on your own' "$rigTmp/twin.task.1" | wc -l | tr -d ' ' )" 0:1
-rigAssert "the root all the runs of the workspace share stays in the system text: among the access roots, and the write roots"  "$( LC_ALL=C grep -o -F "$rigWs" "$rigTmp/twin.head.1" | wc -l | tr -d ' ' )" 2
+rigAssert "they are in the task block: the sandbox's input/ and output/ and the results folder, each run's own"  "$( LC_ALL=C grep -o -F "/sandbox/input" "$rigTmp/twin.task.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F "/sandbox/output" "$rigTmp/twin.task.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F 'sessions/rig-spawn-two/results' "$rigTmp/twin.task.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F 'sessions/rig-spawn-three/results' "$rigTmp/twin.task.2" | awk 'END { print NR + 0 ; }' )" 1:2:1:1
+rigAssert "the sentence of a spawned session, that it never ends on its own, is in the task block and not in the system text"  "$( LC_ALL=C grep -c -F 'you never end on your own' "$rigTmp/twin.head.1" ):$( LC_ALL=C grep -o -F 'you never end on your own' "$rigTmp/twin.task.1" | awk 'END { print NR + 0 ; }' )" 0:1
+rigAssert "the root all the runs of the workspace share stays in the system text: among the access roots, and the write roots"  "$( LC_ALL=C grep -o -F "$rigWs" "$rigTmp/twin.head.1" | awk 'END { print NR + 0 ; }' )" 2
 rigAssert "the task is the task block's last words, after the run's own roots"                    "$( rigIn "$( cat "$rigTmp/twin.task.1" )" 'RIG-TASK-ONE"}]' ):$( rigIn "$( cat "$rigTmp/twin.task.2" )" 'RIG-TASK-TWO is another task, and a longer one"}]' )" yes:yes
 
 echo "-- 9. the lifetime the cache markers ask for (F10.7) --"

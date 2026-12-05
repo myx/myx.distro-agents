@@ -117,7 +117,7 @@ rigStarted(){ ## name
 	LC_ALL=C grep -c "^started $1 " "$rigDir/cli.log" || :
 }
 rigKey(){ ## name
-	LC_ALL=C sed -n "s/^started $1 key=\[\(.*\)\]\$/\1/p" "$rigDir/cli.log" | head -1
+	LC_ALL=C sed -n "s/^started $1 key=\[\(.*\)\]\$/\1/p" "$rigDir/cli.log" | sed -n 1p
 }
 rigHolds(){ ## file, text
 	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
@@ -129,7 +129,7 @@ rigRootCalls(){ ## how many times the root harness was called
 	LC_ALL=C grep -c '^called ' "$rigDir/root.log" || :
 }
 rigRootCall(){ ## the one call's arguments, exactly
-	LC_ALL=C sed -n 's/^called //p' "$rigDir/root.log" | head -1
+	LC_ALL=C sed -n 's/^called //p' "$rigDir/root.log" | sed -n 1p
 }
 rigNative(){ ## how many lines of what the console printed say claude-native or copilot-native
 	LC_ALL=C cat "$rigDir/out" "$rigDir/err" | LC_ALL=C grep -c -e 'claude-native' -e 'copilot-native' || :
@@ -138,7 +138,7 @@ rigManagerCalls(){ ## how many times the entry of the manager screen was called
 	LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || :
 }
 rigManagerCall(){ ## the one call's arguments, exactly
-	LC_ALL=C sed -n 's/^called //p' "$rigDir/manager.log" | head -1
+	LC_ALL=C sed -n 's/^called //p' "$rigDir/manager.log" | sed -n 1p
 }
 rigErrors(){ ## how many lines the console wrote to its error output, and how many of them hold the text
 	printf '%s %s' "$( LC_ALL=C grep -c '' "$rigDir/err" || : )" "$( LC_ALL=C grep -c -F -- "$1" "$rigDir/err" || : )"
@@ -159,7 +159,7 @@ rigEntryPty(){ ## the text to wait for, the keys, console args...
 		' rig "$@" 2>&1 )"
 }
 rigPtyVal(){ ## name
-	printf '%s\n' "$rigPty" | LC_ALL=C sed -n "s/^pty\.$1=//p" | head -1
+	printf '%s\n' "$rigPty" | LC_ALL=C sed -n "s/^pty\.$1=//p" | sed -n 1p
 }
 
 echo "-- the editor task entry, claude (our harness leg) configured, the command claude in PATH, a key stored --"

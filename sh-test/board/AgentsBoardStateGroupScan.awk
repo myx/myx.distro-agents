@@ -9,7 +9,7 @@
 ## A comment line is skipped, and so is the states include itself (skipPath).
 BEGIN {
 	scanCount = split( states, scanState, " " )
-	for ( scanAt = 1 ; scanAt <= scanCount ; scanAt++ ) { scanIs[scanState[scanAt]] = 1 }
+	for ( scanAt = 1 ; scanAt <= scanCount ; scanAt++ ) { scanIs[scanState[scanAt]] = 1 ; }
 }
 {
 	if ( FILENAME == skipPath ) next

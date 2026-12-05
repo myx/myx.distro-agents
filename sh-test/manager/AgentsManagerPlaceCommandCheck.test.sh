@@ -160,7 +160,7 @@ RIGEOF
 for rigPair in source:SourceTools deploy:DeployTools remote:RemoteTools agents:AgentsTools ; do
 	rigTasks "$MDLT_ORIGIN" "${rigPair%%:*}" "${rigPair#*:}" > "$rigTmp/tasks.${rigPair%%:*}" 2> "$rigTmp/tasks.err"
 	rigAssert "the tasks of myx.distro-${rigPair%%:*} are those of before, byte for byte, but for the blanks that ended lines, and nothing is said on stderr" \
-		"$( cmp -s "$rigTmp/golden.${rigPair%%:*}" "$rigTmp/tasks.${rigPair%%:*}" && echo same || echo differs ) $( wc -c < "$rigTmp/tasks.err" | LC_ALL=C tr -d ' ' )" "same 0"
+		"$( cmp -s "$rigTmp/golden.${rigPair%%:*}" "$rigTmp/tasks.${rigPair%%:*}" && echo same || echo differs ) $(( $( wc -c < "$rigTmp/tasks.err" ) ))" "same 0"
 done
 rigAssert "each package declares its commands once, in its own list: how many, and those that run with the whole terminal, the consoles" \
 	"$( for rigPkg in source deploy remote agents ; do LC_ALL=C awk -F'\t' -v pkg="$rigPkg" '/^#/ || !NF { next ; } { all++ ; if ( NF != 3 || ( $2 != "output" && $2 != "terminal" ) ) bad++ ; if ( $2 == "terminal" ) term = term "," $1 ; } END { printf "%s=%d/%d%s ", pkg, all, bad + 0, term ; }' "$( rigListPath "$rigPkg" "$MDLT_ORIGIN" )" 2> /dev/null || printf '%s=none ' "$rigPkg" ; done )" \
@@ -244,11 +244,11 @@ rigRun "$rigListOp" ws-far
 rigAssert "a workspace other than the one the call runs in says so" "$( LC_ALL=C awk -F'\t' '$1 == "here" { printf "%s=%s ", $1, $2 ; }' "$rigTmp/out" )" "here=no "
 rigAssert "a workspace with no console at its root has the commands of myx.distro-source alone" "$rigRc $( LC_ALL=C grep '^command' "$rigTmp/out" | LC_ALL=C cut -f2 | LC_ALL=C tr '\n' ' ' )" "0 🧪_Rig_Output 🧪_Rig_\"Quoted\"_\\_Back "
 rigRun "$rigListOp" docs
-rigAssert "a directory has none, and that is no error" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigSaid )" "0 0 0"
+rigAssert "a directory has none, and that is no error" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigSaid )" "0 0 0"
 rigRun "$rigListOp" ws-gone
-rigAssert "nor has a workspace that is not there" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "0 0"
+rigAssert "nor has a workspace that is not there" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "0 0"
 rigRun "$rigListOp" no-such
-rigAssert "a name that is no place is refused in one line, nothing printed" "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigSaid ) $( LC_ALL=C grep -c -F -e "⛔ ERROR: DistroAgentsTools $rigListOp: no place is named 'no-such'" "$rigTmp/err" || : )" "1 0 1 1"
+rigAssert "a name that is no place is refused in one line, nothing printed" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigSaid ) $( LC_ALL=C grep -c -F -e "⛔ ERROR: DistroAgentsTools $rigListOp: no place is named 'no-such'" "$rigTmp/err" || : )" "1 0 1 1"
 rigRun "$rigListOp"
 rigAssert "and so is a call with no place" "$rigRc $( LC_ALL=C grep -c -F -e "syntax is $rigListOp <place>" "$rigTmp/err" || : )" "1 1"
 

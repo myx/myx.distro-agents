@@ -45,7 +45,7 @@ rigRun(){ ## words... -- the call from the rig workspace; rc in rigRc, stdout in
 	rigDistroRun "$rigWs" "$rigHome" "$@" > "$rigTmp/out" 2> "$rigTmp/err" || rigRc=$?
 }
 rigRefused(){ ## -- rc, what stdout held in bytes, and whether stderr names an error
-	printf '%s %s %s' "$rigRc" "$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "$( LC_ALL=C grep -c -F -- '⛔ ERROR: DistroAgentsTools --manager-manual-read:' "$rigTmp/err" || : )"
+	printf '%s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( LC_ALL=C grep -c -F -- '⛔ ERROR: DistroAgentsTools --manager-manual-read:' "$rigTmp/err" || : )"
 }
 rigTree(){ ## -- every file of the rig, each with the sum of its bytes, as one sum
 	( cd "$rigTmp" && find ws home -type f ! -path 'ws/.local/system-index/*' 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ) | cksum

@@ -68,12 +68,12 @@ rigAssert "the run's own control pid, outside an output folder, is never listed"
 touch -t 202001010000 "$rigAgents/schedule/supervise.rig-pids"
 mkdir -p "$rigAgents/schedule/supervise.rig-pids.walk" && printf '%s\n' "$$" > "$rigAgents/schedule/supervise.rig-pids.walk/pid"
 rigWalk 900 > /dev/null ; sleep 2
-rigAssert "a list past its TTL starts no walk while a live walker holds the lock" "$( case "$OSTYPE" in (linux*) date -r "$rigAgents/schedule/supervise.rig-pids" +%Y ;; (*) stat -f %Sm -t %Y "$rigAgents/schedule/supervise.rig-pids" 2> /dev/null ;; esac )" "2020"
+rigAssert "a list past its TTL starts no walk while a live walker holds the lock" "$( date -r "$rigAgents/schedule/supervise.rig-pids" +%Y )" "2020"
 ( exit 0 ) & rigGone=$! ; wait "$rigGone"
 printf '%s\n' "$rigGone" > "$rigAgents/schedule/supervise.rig-pids.walk/pid"
 rigWalk 900 > /dev/null
 rigLeft=10 ; while [ -d "$rigAgents/schedule/supervise.rig-pids.walk" ] && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
-rigAssert "a lock whose walker is gone is taken over: the list is walked again" "$( case "$OSTYPE" in (linux*) date -r "$rigAgents/schedule/supervise.rig-pids" +%Y ;; (*) stat -f %Sm -t %Y "$rigAgents/schedule/supervise.rig-pids" 2> /dev/null ;; esac )" "$( date +%Y )"
+rigAssert "a lock whose walker is gone is taken over: the list is walked again" "$( date -r "$rigAgents/schedule/supervise.rig-pids" +%Y )" "$( date +%Y )"
 ## A FINISHED SANDBOX IS NOT WALKED AGAIN, in a workspace of its own. Its runs' records: a started run, a finished run written long before the last
 ## walk, a finished one written since, and a finished one the kept list names; a sandbox with no record. Each holds a rig made after the last walk.
 rigWs="$rigTmp/ws-ended" ; rigAgents="$rigWs/.local/agents"

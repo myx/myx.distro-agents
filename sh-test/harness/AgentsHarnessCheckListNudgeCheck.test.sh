@@ -93,13 +93,13 @@ rigLoop(){ ## -- the model loop of the spawned session, guarded
 	[ "$( cat "$rigDir/round" )" != 0 ] || rigRefuse "the harness made no model request: $( tail -3 "$rigDir/err" | LC_ALL=C tr '\n' ' ' )"
 }
 rigNudgeAt(){ ## the round number of the first request that carries the nudge, empty where none does
-	LC_ALL=C grep -l -F "has not changed for 30 minutes" "$rigDir"/req.* 2> /dev/null | LC_ALL=C sed 's|.*/req\.||' | LC_ALL=C sort -n | head -1
+	LC_ALL=C grep -l -F "has not changed for 30 minutes" "$rigDir"/req.* 2> /dev/null | LC_ALL=C sed 's|.*/req\.||' | LC_ALL=C sort -n | sed -n 1p
 }
 rigNudgeMost(){ ## the most times one request carries the nudge: 1 where it was added once and kept in the history
 	local mostCount=0 reqFile reqCount
 	for reqFile in "$rigDir"/req.* ; do
 		[ -f "$reqFile" ] || continue
-		reqCount="$( LC_ALL=C grep -o -F "has not changed for 30 minutes" "$reqFile" 2> /dev/null | wc -l | tr -d ' ' )"
+		reqCount="$( LC_ALL=C grep -o -F "has not changed for 30 minutes" "$reqFile" 2> /dev/null | awk 'END { print NR + 0 ; }' )"
 		[ "$reqCount" -le "$mostCount" ] || mostCount="$reqCount"
 	done
 	printf '%s' "$mostCount"

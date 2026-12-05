@@ -52,7 +52,7 @@ rigRun(){ ## tool arguments... -- one dispatcher call from the rig workspace; rc
 }
 rigWaitFor(){ local waitLeft="$1" ; shift ; while ! "$@" && [ "$waitLeft" -gt 0 ] ; do sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done ; "$@" ; }
 rigNoted(){ [ -s "$rigNote" ] && LC_ALL=C grep -q '^stdin=' "$rigNote" ; }
-rigField(){ LC_ALL=C sed -n "s/^$1=//p" "$rigNote" | head -1 ; }
+rigField(){ LC_ALL=C sed -n "s/^$1=//p" "$rigNote" | sed -n 1p ; }
 rigTroubles(){ LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || : ; }
 rigMade(){ ls "$rigWs/.local/agents" | LC_ALL=C tr '\n' ' ' ; }
 
@@ -84,9 +84,9 @@ rigWaitFor 20 rigNoted
 rigAssert "a file is the prompt too" "[$( rigField stdin )]" "[from a file]"
 
 echo "-- 3. what is refused, each in one line, with nothing started --"
-sleep 1 ; rm -f "$rigNote" ; rigBefore="$( LC_ALL=C wc -l < "$rigLog" | LC_ALL=C tr -d ' ' )"
+sleep 1 ; rm -f "$rigNote" ; rigBefore="$(( $( wc -l < "$rigLog" ) ))"
 rigRun "$rigOp"
-rigAssert "an empty prompt" "$rigRc $( LC_ALL=C grep -c 'the prompt is empty -- nothing was started' "$rigTmp/err" ) $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1 1 0"
+rigAssert "an empty prompt" "$rigRc $( LC_ALL=C grep -c 'the prompt is empty -- nothing was started' "$rigTmp/err" ) $(( $( wc -c < "$rigTmp/out" ) ))" "1 1 0"
 rigRun "$rigOp" --nonsense
 rigAssert "an option it does not know" "$rigRc $( LC_ALL=C grep -c 'syntax is' "$rigTmp/err" )" "1 1"
 rigRun "$rigOp" --cli-service 'Bad Name' --goal x
@@ -97,7 +97,7 @@ chmod -x "$rigWs/DistroAgentsConsole.sh"
 rigRun "$rigOp" --goal x
 rigAssert "a console that is not executable" "$rigRc $( LC_ALL=C grep -c 'is not executable' "$rigTmp/err" )" "1 1"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
-rigAssert "none of the refusals started a console or wrote the log" "$( [ -e "$rigNote" ] && echo ran || echo none ) $( LC_ALL=C wc -l < "$rigLog" | LC_ALL=C tr -d ' ' )" "none $rigBefore"
+rigAssert "none of the refusals started a console or wrote the log" "$( [ -e "$rigNote" ] && echo ran || echo none ) $(( $( wc -l < "$rigLog" ) ))" "none $rigBefore"
 
 echo "-- 4. the template of the console holds the guard of a bare start, and the help pair gives the form --"
 rigTemplate="${rigHere}/manager/AgentsConsoleShellScript.template.sh"

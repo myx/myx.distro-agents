@@ -187,7 +187,7 @@ rigCall Write "{\"path\":\"$rigTmp/truncated/ws/OUT/t.txt\",\"content\":\"rig\"}
 rigEnd
 rigLoop rig-session-truncated
 cp "$rigTmp/armed.small" "$rigBig"
-rigAssert "the full read was cut, at the offset this rig expects" "$( LC_ALL=C grep -o -E 'TRUNCATED[^.]*continue with offset [0-9]+' "$rigDir/req.2" | head -1 | LC_ALL=C sed 's/.*offset /offset /' )" "offset 3922"
+rigAssert "the full read was cut, at the offset this rig expects" "$( LC_ALL=C grep -o -E 'TRUNCATED[^.]*continue with offset [0-9]+' "$rigDir/req.2" | sed -n 1p | LC_ALL=C sed 's/.*offset /offset /' )" "offset 3922"
 rigAssert "a cut read does not arm"                    "$( rigRedirected 2 )" yes
 rigAssert "a continuation that skips lines does not arm" "$( rigRedirected 4 )" yes
 rigAssert "filling the skipped lines arms"             "$( cat "$rigDir/ws/OUT/t.txt" 2>/dev/null )" rig

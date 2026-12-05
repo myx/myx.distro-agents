@@ -129,13 +129,13 @@ rigLists(){ ## the checklist files the spawn made, the member of each, space-joi
 }
 rigList(){ ## the executor's list as written
 	local rigFile
-	rigFile="$( find "$rigWs/.local/agents" -name 'keeper-myx.checklist.md' 2> /dev/null | head -1 )"
+	rigFile="$( find "$rigWs/.local/agents" -name 'keeper-myx.checklist.md' 2> /dev/null | sed -n 1p )"
 	[ -f "$rigFile" ] && cat "$rigFile" || printf 'no-list'
 }
 
 echo "-- 1. the steps of the Formal task section, in order, under the executor's name --"
 rigOut="$( rigSpawn $'RIG-TASK-TEXT\n\n## Formal task\n\n- RIG-STEP-ONE\n- RIG-STEP-TWO\n- RIG-STEP-THREE\n' )"
-grep -q 'RIG-TASK-TEXT' "$rigTmp/brief" || rigRefuse "the fake console never received the context: $( printf '%s\n' "$rigOut" | grep ERROR | head -1 )"
+grep -q 'RIG-TASK-TEXT' "$rigTmp/brief" || rigRefuse "the fake console never received the context: $( printf '%s\n' "$rigOut" | grep ERROR | sed -n 1p )"
 rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
 rigAssert "three pending items, in order, nothing else"            "$( rigList )" $'- [ ] RIG-STEP-ONE\n- [ ] RIG-STEP-TWO\n- [ ] RIG-STEP-THREE'
 rigAssert "the brief itself is as it was: the section stays in it" "$( LC_ALL=C grep -c -x -F -- '- RIG-STEP-TWO' "$rigTmp/brief" )" 1
@@ -175,7 +175,7 @@ rigAdded="$( rigSeed $'RIG-DONE-ITEM\nRIG-OPEN-ITEM\nRIG-PENDING-ITEM\nRIG-NEW-I
 rigAssert "it adds the one new item, once"                              "$rigAdded" 1
 rigAssert "the lines it holds stay as they were, a closed one closed, and a list with no last newline gets one before the new line" "$( cat "$rigFolder/rig-member.checklist.md" )" $'- [x] RIG-DONE-ITEM\n- [ ] RIG-OPEN-ITEM (in progress: Doing the open item)\n- [ ] RIG-PENDING-ITEM\n- [ ] RIG-NEW-ITEM'
 rigAdded="$( rigSeed $'RIG-DONE-ITEM\nRIG-NEW-ITEM' )"
-rigAssert "the same items again add nothing"                            "$rigAdded:$( wc -l < "$rigFolder/rig-member.checklist.md" | tr -d ' ' )" 0:4
+rigAssert "the same items again add nothing"                            "$rigAdded:$(( $( wc -l < "$rigFolder/rig-member.checklist.md" ) ))" 0:4
 rigAssert "and leave no temporary file beside the list"                 "$( ls "$rigFolder" | LC_ALL=C grep -c 'checklist.md\.' )" 0
 
 echo "-- 7. a routine's duties, then the arguments' items --"

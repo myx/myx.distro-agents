@@ -137,7 +137,7 @@ rigScriptWhole(){ ## the same with the read of one ask as the screen has it
 	rigOut="$( { printf 'tools bash %s\ntable list:magic-team/activity none\ntable acts:pending:record none\nwall 2026-10-13 02:30 +0300\nroot active-sessions\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigReading(){ ## tag -- the reads under way in that state of the screen, the count of the asks, which the root reads whatever is shown, left out
 	rigVal "$1.reading" | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -v -x -F 'count:asks' | LC_ALL=C paste -s -d, - || :

@@ -200,9 +200,9 @@ rigFolderOfNew(){ ## the directories that stood before, a line each
 	done
 	return 1
 }
-## The modification time of a path, in epoch seconds, whichever stat this host has.
+## The modification time of a path, in epoch seconds.
 rigModified(){ ## path
-	stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || printf '0'
+	date -r "$1" +%s 2>/dev/null || printf '0'
 }
 rigIsDir(){ ## path
 	[ -d "$1" ] && printf 'stands' || printf 'gone'

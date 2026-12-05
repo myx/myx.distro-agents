@@ -282,9 +282,11 @@ that the code and docs do not readily tell you.
   one-true-awk). A stream whose first records do not reach the call runs fine, then dies.
 - **`mv -n` returns 0 when it refuses to overwrite** (Darwin). Test `[ -e ]` before the move.
 - **`mv` keeps mtime.** A file moved somewhere that starts a clock needs `touch`.
-- **`stat(1)` differs by platform.** Decide the flavour once, by `$OSTYPE` (no process, as
-  `AgentsToolsFileMtimeInto` does) or by one probe against `/`, never by a `bsd || gnu` retry, which
-  concatenates partial output. For ordering, `ls -tr` avoids `stat` entirely.
+- **`stat(1)` differs by platform** (`-c` GNU, `-f` BSD). A file's mtime is read with `date -r FILE`,
+  the same on all three platforms (BSD `-r filename`, GNU `-r FILE` = `--reference`), so it needs no
+  `$OSTYPE` split and no probe. What `date` cannot read — a file's mode or owner — still goes through
+  `stat`, its flavour decided by `$OSTYPE` or one probe against `/`, never by a `bsd || gnu` retry,
+  which concatenates partial output. For ordering, `ls -tr` avoids `stat` entirely.
 - **`date(1)` arithmetic is not portable** (`-v+30M` vs `-d '+30 min'`). Use `date +%s` and shell
   arithmetic.
 - **`uuidgen` prints upper case**; a `--session-id` must be lowercased.

@@ -309,7 +309,7 @@ rigAssert "the input scan lists it"                        "$( rigHolds "$rigSce
 rigAssert "with the asking member, the tool and the target" "$( rigScanAsk "$rigPendingE" )" "member: $rigMember|tool: Write|target: $rigTargetE|"
 rigAssert "with its reason and its task"                   "$( rigHolds "$rigScenarioDir/op.out" 'reason: the task report goes there' ):$( rigHolds "$rigScenarioDir/op.out" 'task-ref: dispatch-rig' )" "yes:yes"
 rigAssert "with who holds it: the holder of the standing row and the human-owner, never the coordinator" \
-	"$( LC_ALL=C sed -n 's/^holders: //p' "$rigScenarioDir/op.out" | head -1 | LC_ALL=C awk -v holder="$rigGranter" '( " " $0 " " ) ~ ( " " holder " " ) && / human-owner human-owner$/ && ! /magic-coordinator/ { print "holder-listed" ; next ; } { print ; }' )" holder-listed
+	"$( LC_ALL=C sed -n 's/^holders: //p' "$rigScenarioDir/op.out" | sed -n 1p | LC_ALL=C awk -v holder="$rigGranter" '( " " $0 " " ) ~ ( " " holder " " ) && / human-owner human-owner$/ && ! /magic-coordinator/ { print "holder-listed" ; next ; } { print ; }' )" holder-listed
 RIG_OP_AGENT=magic-developer ; RIG_OP_SESSION=rig-developer-session
 rigOp --answer-escalation --team-member magic-developer "$rigPendingE" deny
 rigAssert "a non-executor cannot answer it"                "$( rigHolds "$rigScenarioDir/op.err" 'cannot answer it' ):$( LC_ALL=C awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$rigRecordE" )" "yes:reply-pending"
@@ -421,10 +421,10 @@ rigHookCall(){ ## unattended (true|empty), session id, hook input JSON
 		bash "$rigHook" ) > "$rigScenarioDir/hook.out" 2> "$rigScenarioDir/hook.err"
 }
 rigHookBehavior(){
-	LC_ALL=C sed -n 's/.*"behavior":"\([a-z]*\)".*/\1/p' "$rigScenarioDir/hook.out" | head -1
+	LC_ALL=C sed -n 's/.*"behavior":"\([a-z]*\)".*/\1/p' "$rigScenarioDir/hook.out" | sed -n 1p
 }
 rigHookId(){
-	LC_ALL=C sed -n 's/.*REFUSAL-ID: \(refusal-[0-9a-f-]*\)\..*/\1/p' "$rigScenarioDir/hook.out" | head -1
+	LC_ALL=C sed -n 's/.*REFUSAL-ID: \(refusal-[0-9a-f-]*\)\..*/\1/p' "$rigScenarioDir/hook.out" | sed -n 1p
 }
 rigStart hook no
 ## The holder holds Bash in the rig workspace by a standing row too, so it grants a refused command.

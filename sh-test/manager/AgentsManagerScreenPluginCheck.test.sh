@@ -391,13 +391,13 @@ RIGPROBE
 rigOut="$( "$rigPython" -I -B "$rigTmp/probe.py" "$rigScreen" "$rigDriver" "$rigPackage" 2>&1 )"
 rigVal(){ ## name -- the value of the first `<name>=` line, or `-` where there is none
 	local rigLine
-	rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | head -1 )"
-	[ -n "$rigLine" ] || rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1\.error=/error: /p" | head -1 )"
+	rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p )"
+	[ -n "$rigLine" ] || rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1\.error=/error: /p" | sed -n 1p )"
 	printf '%s\n' "${rigLine:--}"
 }
 rigErr(){ ## probe name -- the error a probe step ended with, or `none`
 	local rigLine
-	rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1\.error=//p" | head -1 )"
+	rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1\.error=//p" | sed -n 1p )"
 	printf '%s\n' "${rigLine:-none}"
 }
 

@@ -169,7 +169,7 @@ rigRun "$rigMember" MDAT_SPAWN_SANDBOX_ROOT="$rigDir/sandbox"
 rigAssert "the run ends normally"                                       "$rigRunStatus" 0
 rigAssert "three requests: a tool round, the cut, the answer"           "$rigRoundCount" 3
 rigAssert "the printed result is the answer"                            "$( cat "$rigDir/out" )" RIG-FINAL-MARKER
-rigAssert "nothing empty is printed in its place"                       "$( LC_ALL=C wc -l < "$rigDir/out" | LC_ALL=C tr -d ' ' )" 1
+rigAssert "nothing empty is printed in its place"                       "$(( $( LC_ALL=C wc -l < "$rigDir/out" ) ))" 1
 rigAssert "the log says the answer was cut at the output limit"         "$( rigCutSaid "$rigDir/err" )" yes
 rigAssert "it says so once for the round"                             "$( rigCount "$rigDir/err" 'CUT:' )" 1
 rigAssert "and the cut line names the reason the provider gave"        "$( rigCutNames "$rigDir/err" 'length' )" yes
