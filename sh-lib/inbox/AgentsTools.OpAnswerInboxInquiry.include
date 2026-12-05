@@ -104,7 +104,6 @@
 		## The answer's name: the original's own date stays, `answer-` goes in front of its matter, so the same original always gives the same name.
 		answerName="$( AgentsToolsInquiryAnswerName "$itemName" )"
 		answerStem="${answerName%.md}"
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		## The answer is written first, by the one writer of answers. The original is marked only after it is stored, so a failed write leaves the original open.
 		if ! AgentsToolsInquiryAnswerWrite "$memberName" "$itemName" "$answerTo" "$answerTitle" "$answerText" ; then
 			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: the answer $answerName could not be written into $answerTo's inbox -- $itemName is not marked, nothing was done" >&2
@@ -114,7 +113,7 @@
 		## The original keeps the items it already cites, and gains the answer. Where it asked for a reply, the answer is that reply.
 		answerRefs="$( AgentsToolsInquiryRefsWith "$answerOriginal" "$answerStem" )"
 		answerRc=0
-		answerOut="$( DistroAgentsTools --intern-op-inbox-to-processed "$memberName" "$itemName" --context --answer-inbox-inquiry "--header:upsert:references:$answerRefs" --no-reply-note 2>&1 )" || answerRc=$?
+		answerOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpInboxToProcessed.include" --intern-op-inbox-to-processed "$memberName" "$itemName" --context --answer-inbox-inquiry "--header:upsert:references:$answerRefs" --no-reply-note 2>&1 )" || answerRc=$?
 		if [ "$answerRc" != 0 ] ; then
 			printf '%s\n' "$answerOut" >&2
 			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: the answer $answerName is written, but $itemName could not be marked processed -- call this again, which rewrites the answer, or mark it with --mark-inbox-processed" >&2

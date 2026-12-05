@@ -302,7 +302,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 		1) toolUnfinished="${toolUnfinished:+$toolUnfinished$'\n'}No CheckList was kept in this session." ;;
 	esac
 	if [ -n "$toolParents" ] ; then
-		printf 'REFUSED: this run'"'"'s CheckList holds %s mandatory item(s) its parent set, and they are still open.\nA handback is not given while one of them is open, and checklist_pending_count does not release them.\nClose each with CheckList, writing the same text with status completed:\n%s\n' \
+		printf 'REFUSED: this run’s CheckList holds %s mandatory item(s) its parent set, and they are still open.\nA handback is not given while one of them is open, and checklist_pending_count does not release them.\nClose each with CheckList, writing the same text with status completed:\n%s\n' \
 			"$( LC_ALL=C awk 'END { print NR ; }' <<< "$toolParents" )" "$toolParents"
 		return 0
 	fi
@@ -384,7 +384,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	local toolCollected="" toolCollectSession
 	toolCollectSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	if [ -n "$toolCollectSession" ] ; then
-		toolCollected="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-collect \
+		toolCollected="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-collect \
 			--session-id "$toolCollectSession" --context SubagentHandback 2>/dev/null | LC_ALL=C grep -v '^COLLECT: ' )" || toolCollected=""
 	fi
 	toolDeliverables="$( AgentsHarnessReportDeliverables )"
@@ -431,7 +431,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	## (AgentsTools.ReviewFlow.include). A failed one moves nothing. Silent, and never fails the call.
 	[ -n "$toolCollectSession" ] && [ -f "$harnessScratch/send.delivered" ] || return 0
 	rm -f "$harnessScratch/send.delivered"
-	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-review-handback "$harnessAgent" --session-id "$toolCollectSession" \
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include" --intern-op-review-handback "$harnessAgent" --session-id "$toolCollectSession" \
 		--message "$( printf '%s' "$toolOutcome" | LC_ALL=C tr '\n' ' ' | cut -c1-200 )" > /dev/null 2>&1 || :
 	## After the review: where the routine of this run hands over, the next one starts (AgentsHarnessHandbackNext). It never changes the handback.
 	AgentsHarnessHandbackNext "$toolOutcome"
@@ -447,7 +447,7 @@ AgentsHarnessToolSubagentHandback(){
 ## S24 item 4: where the routine of this run hands over, the `next-routine:` line of the outcome starts the next one (AgentsTools.HandbackNext.include).
 ## Run after the review of the handback, and silent: it never changes the handback and never fails the call.
 AgentsHarnessHandbackNext(){ ## the outcome field
-	[ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || printf '%s\n' "$1" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-review-next "$harnessAgent" \
+	[ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || printf '%s\n' "$1" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include" --intern-op-review-next "$harnessAgent" \
 		--session-id "$MDAT_SPAWN_SESSION_ID" --from-stdin > /dev/null 2>&1 || :
 	return 0
 }

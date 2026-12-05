@@ -97,15 +97,6 @@ AgentsToolsDispatcherSubSessions(){ ## session id
 	' ${subFiles[@]+"${subFiles[@]}"}
 }
 
-## A file's change time in whole seconds since the epoch, portable; nothing and rc 1 where it cannot be read.
-AgentsToolsDispatcherMtime(){ ## file
-	local mtimeEpoch
-	mtimeEpoch="$( stat -f '%m' "$1" 2> /dev/null )" || mtimeEpoch=""
-	case "$mtimeEpoch" in ''|*[!0123456789]*) mtimeEpoch="$( stat -c '%Y' "$1" 2> /dev/null )" || mtimeEpoch="" ;; esac
-	case "$mtimeEpoch" in ''|*[!0123456789]*) return 1 ;; esac
-	printf '%s' "$mtimeEpoch"
-}
-
 ## --camunda-diagram-sync-stale <definitions-dir> <diagrams-dir>: the BPMN/DMN diagrams older than the newest definition file.
 ## The newest mtime of every file under the definitions directory (recursively) is the bar, and each diagram file under the
 ## diagrams directory (a .bpmn or a .dmn) older than it is printed, one path a line, rc 0 with none. Read-only, nothing changed.
@@ -115,16 +106,17 @@ AgentsToolsCamundaDiagramSyncStale(){ ## the operation, its arguments...
 	[ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD $camOp: syntax is $camOp <definitions-dir> <diagrams-dir>, got a stray argument: $1" >&2 ; return 1 ; }
 	[ -d "$camDefs" ] || { echo "⛔ ERROR: $MDSC_CMD $camOp: no such definitions directory: ${camDefs:-<nothing>}" >&2 ; return 1 ; }
 	[ -d "$camDiags" ] || { echo "⛔ ERROR: $MDSC_CMD $camOp: no such diagrams directory: ${camDiags:-<nothing>}" >&2 ; return 1 ; }
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	while IFS= read -r camFile ; do
 		[ -n "$camFile" ] || continue
-		camM="$( AgentsToolsDispatcherMtime "$camFile" )" || continue
+		AgentsToolsFileMtimeInto camM "$camFile" || continue
 		[ -n "$camDefNew" ] && [ "$camDefNew" -ge "$camM" ] || camDefNew="$camM"
 	done <<< "$( find -L "$camDefs" -type f 2>/dev/null | LC_ALL=C sort )"
 	[ -n "$camDefNew" ] || { echo "⛔ ERROR: $MDSC_CMD $camOp: $camDefs holds no file to take a definition mtime from -- nothing is printed" >&2 ; return 1 ; }
 	while IFS= read -r camFile ; do
 		[ -n "$camFile" ] || continue
 		case "$camFile" in *.bpmn|*.dmn) ;; *) continue ;; esac
-		camM="$( AgentsToolsDispatcherMtime "$camFile" )" || continue
+		AgentsToolsFileMtimeInto camM "$camFile" || continue
 		[ "$camM" -lt "$camDefNew" ] && printf '%s\n' "$camFile"
 	done <<< "$( find -L "$camDiags" -type f 2>/dev/null | LC_ALL=C sort )"
 	return 0
@@ -297,8 +289,7 @@ AgentsToolsDispatcherRecord(){ ## the operation as it was called, its arguments.
 AgentsToolsDispatcherHistory(){
 	local historyRecords historyLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 	## THE RECORDS COME FROM A GLOB, NEVER FROM A WALK: one level of sandboxes is the shell's own listing, so no `find` process
-	## reads the store. Measured 2026-11-20 over three alternating rounds at load 123: the glob 1012, 634 and 576 ms, the walk
-	## 4203, 1657 and 1270 ms for the same records, and the two lists are identical.
+	## reads the store.
 	type AgentsSpawnedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	historyRecords="$( AgentsSpawnedRecords )"
 	[ -n "$historyRecords" ] || return 1

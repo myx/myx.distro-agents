@@ -83,7 +83,7 @@ All statements apply at the same time, always. These rules override a participan
 
 - This routine's own executor is permitted and obliged to execute every step exactly as written.
 - Nothing is spawned here, and no member is woken out of hours. A member stays technically available, and this duty never calls on it.
-- The run takes the cheapest service preset its rig offers. This duty carries no work whose quality depends on a larger one.
+- The run takes the low model tier: the cheapest service preset its rig offers. This duty carries no work whose quality depends on a larger one.
 - Nothing substantive is done here. A person's word that it is work time is a request to switch to the work-duty. The records answer his question meanwhile.
 - Only a decided thing is applied. A judgement is left as a note for the work-duty, and the asker is told when it is read.
 - The five handlers of **handle-inline** are closed. A sixth is a change to this file's design, never a live decision.

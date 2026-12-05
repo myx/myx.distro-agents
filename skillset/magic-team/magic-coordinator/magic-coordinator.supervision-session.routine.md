@@ -114,6 +114,9 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - a run waiting for a continue.
    - a run that handed back has ended: its next step reaches it by `--return-review` with the step as the message, which restarts it in its own conversation. A message sent to it instead is stored and read by nobody, whatever the send reports.
 
+   - a start that did not move: within one schedule pass of planned work starting, read the board with `--tasks`. A start that does not move from pending to running is a blocker found now, and is unblocked or escalated at once.
+   - a rig to stop or resume, on the human-owner's word, in order. Stop: set `holding`, then end its sessions, then end its schedule thread. Resume: restart its schedule thread so it loads the current code, then clear `holding`.
+
    Answer an ask that has waited past one tick by `magic-coordinator.work-duty.routine`'s **answer-run-asks**.
 
    Resume a run that ended with no handback with `--supervise-resume`. It waits the fixed sleep, and leaves alone a run its owner dismissed.
@@ -127,11 +130,12 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - a duplicate control thread.
    - a `leftover` of `--supervise-scan`: a run still open a day after its start.
 
-   A dismissal recorded on a run's item closes the item and does not end the run. A run is ended by `TaskStop` in its own workspace, by that rig's coordinator, then read back as ended by its record and its processes. Never end one of the critical session's own.
+   A dismissal recorded on a run's item closes the item and does not end the run. A run is ended in one way, `end-and-resume`'s `--manager-session-kill`, in its own workspace by that rig's coordinator, then read back as ended by its record and its processes. Never end one of the critical session's own.
 5. **watch-the-epics**: Run `--supervise-scan` with one `--workspace` for each rig supervised, and read every `epic` line of every rig: no line is filtered out, and a `still` one is read first. Read the movement of every epic in play this tick: its last edit, the named items moved in the hour, and the runs on it. Act on the board lines of the same scan this tick: a `pending-skipped` item gets its `condition` rewritten as `met: …` or `none: …` where its wait is over, never its date removed, or its build routine set as `handler-routine:`, so a verify never runs on a task nothing has built; an `accepted-unlanded` dispatch is landed by **land-a-diff**, or recorded superseded on its item, since an accept is a review verdict and only a landing reaches live. The client's epics come first. An epic with nothing moved in an hour has its next step read and its blocker acted on this tick. A client's blocker that needs the human-owner goes to him before any internal ask. Before relaying, reading back, asking, filing or approving anything about a piece of work, read the epic that governs it. A reading the epic already settles is never put to him.
 6. **sample-the-rest**: Sample the sessions that are not stuck, at random, or all of them as load allows. Read what each filed in `event-track` and the content it produced. Check its decisions and quality against the brief, the epic and the rules in force. Read the planning documents against the rulings too, and correct any line a later ruling has overtaken.
 7. **assess-the-system**: Assess how the whole system works: tooling, setup, processes, people and teams. Look for gaps, inefficiency and what to tune.
-8. **handle-a-problem**: Assess each problem the steps above found, before any action. Then fix it, file it, or send a request to magic.vane@meloscope.com (`--email-send`). Choose by the start mode, the install, the situation and the kind of problem.
+8. **handle-a-problem**: Assess each problem the steps above found, before any action. Then fix it, file it, or send a request by email (`--email-send`) to the tooling's owner, at the address the workspace's settings name. Where the tooling's source is present, fix a bug at once and put an improvement through propose-and-approve. Where the source is not present, file an external request, sent after approval. Choose by the start mode, the install, the situation and the kind of problem.
+   - a fault that is plain and needs no change to tooling or skillset is resolved at once: a configuration fix, an update, an illegal old value, a git conflict.
    - balance what is fixed now against what is filed, by each item's priority and urgency.
    - an urgent or critical item gets its MVP fixed forward this tick, and only its rework is filed. Above all when the member it would be filed to is blocked or stuck: a critical item filed whole to a stuck member does not move.
    - detect problems and areas to improve actively, by reading the code and the running system, not only what a run reports.
@@ -206,8 +210,8 @@ Steps:
 5. Apply it to the source, by `--apply-tool`, or by a direct edit where that is broken. Check every changed file with `bash -n` or its own check.
 6. Verify the effect in the running system, by what changed, never by the call's own success. Then remove the sandbox.
 7. File the rework as an urgent-class board task: one for each member the change concerns, or one coworking task for `magic-coordinator`. It carries:
-   - the goal: the behaviour the spec requires, with the spec's file and line.
-   - what was measured: the fault, its evidence, and its cause by file and line.
+   - the goal: the behaviour the spec requires, with the spec's file and the quoted sentence.
+   - what was measured: the fault, its evidence, and its cause by file and the quoted code.
    - the MVP as applied: each change, why it was made, and how it was checked.
    - the supervisor's view of the proper fix: what the MVP leaves out, and how it should be reworked.
    - what is still missing: the tests, the cases, and the member each concerns.
@@ -292,6 +296,9 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 ## Tooling operations
 
 - `--current-flags` (`DistroAgentsDispatcher`)
+- `--flags` (`AgentDispatcherTools`)
+- `--tasks` (`AgentDispatcherTools`)
+- `--supervise-read <run-id> [--tail <lines>] [--thread-lines <lines>] [--no-thread] [--no-checklist] [--log] [--workspace <path>]` (`AgentDispatcherTools`)
 - `--manager-session-list [--active]` (`DistroAgentsTools`, run at the shell: `DistroAgentsTools.fn.sh --manager-session-list`; no MCP tool carries the `--manager-*` operations, and `DistroAgentsDispatcher` refuses them as an invalid option)
 - `--manager-session-transcript-read --session-id <id> [--run] [--tail <lines>] [--log]` (`DistroAgentsTools`, at the shell)
 - `--manager-session-checklist-read --session-id <id> <member>` (`DistroAgentsTools`, at the shell)
@@ -315,6 +322,8 @@ A GAP is a planned tool the implementation lacks.
 
 - **GAP** one view of the runs (epic S13.1), with state, liveness, last activity, title, pending CheckList count and open asks. The `run` line of `--supervise-scan` carries each live run's state, last activity, paused state and open asks. `--manager-session-list` carries the title and liveness. Neither carries a pending CheckList count for every run.
 - **GAP** automatic resume of a session's executor when an item is added to its CheckList (epic S4.1, investigation first).
+- **GAP** the state read behind the start check. `--tasks` prints the board's counts with the active items, and is not verified to state one item's state. So the check reads a count that changes, never the move itself.
+- **GAP** the operations behind a rig's stop and resume: setting and clearing `holding`, ending a rig's sessions, and ending or restarting its schedule thread. No permitted route to each is verified.
 
 # Maintainer Notes
 
@@ -322,14 +331,14 @@ Used to check this file's own definitions against its own goals when it is updat
 
 ## Verbatim-goals (intents)
 
-- "YOU PERSONALLY TALK TO ME IN SLACK DM / DO ORCHESTRATE UNATTENDED / WHEN THEY FINISH - CHECK ALL / UNPAUSE SOME OF EPIC WORK - MOST IMPORTANT FIRST AND ALWAYS CHECK TOOL CALL TIMES / WHILE IT IS ACCEPTABLE - BRING MORE / INSTRUCT ALL TO CODE PROPERLY - ACTIVELY INSTRUCT ALL"
-- "YOU NEED TO GIVE THEM EXACT STEPS TO DO NON STOP AND FUCKING FINISH IT"
-- "It is not a ceiling - I am trying to show direction"
-- "Look the GOAL is only a stop condition - otherwise the goals and methods are in routine itself..."
-- "YOU WATCH FOR HOURS AND NOT ONLY DON'T NOTICE WHAT YOU DIRECTLY TASKED TO MONITOR AND RESOLVE BUT LITERALLY FORWARD THE INVALID QUESTION TO ME - NOONE STEERS THEM!"
-- "4 times YOU SPEND TOKENS ON DAMAGE NEVER ASKING... THEN YOU ALWAYS STOP ALREADY PLANNED WORK ON ALREADY RESOLVED NON-QUESTIONS. YOU ARE INVERTED."
-- "yes - you stop JUDGING without even looking - it literally is a SIN"
-- "unless you do 25 changes to supervisor tooling and supervisor routine - you are just a damage"
+- The supervisor talks to the human-owner itself, in his direct conversation, and orchestrates unattended. When runs finish, it checks all of them. It unpauses epic work, the most important first, and always checks tool call times. While the pace allows, it brings in more work. It actively instructs every run to code properly.
+- The supervisor gives each run its exact next steps, so the run works without stopping until it finishes.
+- A goal in this file shows a direction and is never a ceiling.
+- A goal given at a start is only a stop condition. The goals and methods stay in this routine.
+- The supervisor notices what it is tasked to monitor and resolve. It never forwards an invalid question to him, and it steers every run.
+- The supervisor asks before an act that would do damage, and never stops planned work over a question that is already resolved.
+- The supervisor never judges without looking at the thing itself.
+- The supervisor improves its own tooling and routine through changes made as faults show. Supervising without improving them is damage.
 - Supervision takes on what is stuck and samples the rest. It never does a stuck session's work for it, and it never coordinates the work: the coordinator's duty does.
 - A problem is assessed before anything is done about it.
 

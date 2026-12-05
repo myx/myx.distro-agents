@@ -68,10 +68,25 @@ AgentsWaitTrackingDropFile(){ ## member, a rendering file
 ## Whether Slack ts (or epoch seconds) $1 is strictly newer than $2. Seconds as a number,
 ## microseconds as a fixed-width string, never a float -- the AgentsSlackThreadAnswers.awk rule.
 AgentsWaitTsNewer(){ ## candidate, floor
-	LC_ALL=C awk -v a="$1" -v b="$2" '
-		function secOf(v) { sub(/\..*$/, "", v) ; return ( v == "" ? 0 : v + 0 ) ; }
-		function fracOf(v) { if ( v !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", v) ; return substr(v "000000", 1, 6) ; }
-		BEGIN { exit !( secOf(a) > secOf(b) || ( secOf(a) == secOf(b) && fracOf(a) > fracOf(b) ) ) ; }'
+	local tsNewerSec="${1%%.*}" tsFloorSec="${2%%.*}" tsNewerFrac="" tsFloorFrac=""
+	case "$1" in *.*) tsNewerFrac="${1#*.}" ;; esac
+	case "$2" in *.*) tsFloorFrac="${2#*.}" ;; esac
+	tsNewerFrac="${tsNewerFrac}000000" tsFloorFrac="${tsFloorFrac}000000"
+	tsNewerFrac="${tsNewerFrac:0:6}" tsFloorFrac="${tsFloorFrac:0:6}"
+	case "$tsNewerSec" in ''|*[!0123456789]*) tsNewerSec=0 ;; esac
+	case "$tsFloorSec" in ''|*[!0123456789]*) tsFloorSec=0 ;; esac
+	case "$tsNewerFrac" in *[!0123456789]*) tsNewerFrac=000000 ;; esac
+	case "$tsFloorFrac" in *[!0123456789]*) tsFloorFrac=000000 ;; esac
+	[ $(( 10#$tsNewerSec * 1000000 + 10#$tsNewerFrac )) -gt $(( 10#$tsFloorSec * 1000000 + 10#$tsFloorFrac )) ]
+}
+
+## Whether a row of the conversations roster, as the DM and mentions probes read it, lists conversation $2 under the user identity.
+AgentsWaitRosterListsUser(){ ## roster, conversation
+	local listsLine
+	while IFS= read -r listsLine ; do
+		case "$listsLine" in "CONV|identity=user|"*"|id=$2|"*) return 0 ;; esac
+	done <<< "$1"
+	return 1
 }
 
 ## THE TTL OF A SOURCE (F3.3). The timing of a source is a TTL and no interval: Wait loops, and a source whose previous check is
@@ -100,10 +115,7 @@ AgentsWaitPlanAfter(){ ## kept interval, kept source, new interval, new source
 ## nor on the slow gap, which grows to 300 s. The poll is 15 s by standing ruling, and that is the longest a message for the member can wait.
 ## A plain session keeps every source's own TTL: its own thread and its open asks are its immediate sources, and both are read every round.
 agentsWaitImmediateGap=15
-AgentsWaitImmediateKind(){ ## kind -- rc 0 when a work-duty reads a source of this kind at the poll tick
-	case "$1" in dms|mentions|tagged) return 0 ;; esac
-	return 1
-}
+agentsWaitImmediateKinds="dms mentions tagged"
 
 ## Advances a STORED wait's own floor for one slack:<channel>:<ts>:conversation source, to the ts the session's own
 ## floor (AgentsToolsSessionChatFloor, a tool return) just delivered on that same thread -- never backward

@@ -169,9 +169,9 @@ All statements apply at the same time, always. These rules override a participan
 - Each such fix, and its rework task, follows `magic-coordinator.supervision-session.routine`'s **inline-mvp-and-rework**.
 - The verbatim goal that source is outside every mode's reach bounds what this root executes. A session that is not a spawned coworking session changes source only where its own routine names the step.
 - The root has no shell: it reads and acts on a rig through `AgentDispatcherTools` alone, with `--supervise-scan --workspace <path>`, `--spawns`, `--flags`, `--tasks` and `--spawn-run --select-workspace <place>`. It reaches this workspace and its board through that same file.
-- A rig is stopped in order: set `holding`, then end its sessions, then end its schedule thread. It is resumed in order too: restart its schedule thread so it loads the current code, then clear `holding`. The operations behind that order sit on tools the row denies this root, so the order is run for it (Gaps).
-- After starting planned work, the root checks within one schedule pass that the board moves, from pending to running, by reading the board with `--tasks`. A start that does not move is a blocker found now, and is unblocked or escalated at once.
-- Each round, the root reads the waiting sessions with `--spawns --waiting`. One that has waited past a day is read with `--supervise-read`. Where its work is done, its handback is reviewed and the session closed, so finished work never sits waiting for days. That review and close sit on tools the row denies this root, so they are run for it (Gaps).
+- A rig is stopped and resumed by `magic-coordinator.supervision-session.routine`, never by the root.
+- The check that started work moved is `magic-coordinator.supervision-session.routine`'s.
+- Each round, the root reads the waiting sessions with `--spawns --waiting`. One that has waited past a day is read with `--supervise-read`. A finished run is reviewed and closed by the coordinator's work-duty, so finished work never sits waiting for days.
 
 # Routine-specific tooling
 
@@ -197,9 +197,6 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 A GAP is a planned tool the implementation lacks.
 
 - **GAP** the `supervised` flag (epic S13). **select-operating-mode** cannot detect it yet: no permitted read is verified to list it.
-- **GAP** the operations behind a rig's stop and resume: setting and clearing `holding`, ending a rig's sessions, and ending or restarting its schedule thread sit on tools the row denies this root. Until a permitted route exists they are run for it.
-- **GAP** the operations behind a handback review and a session close: the review verdicts and the dismissal sit on tools the row denies this root. Until a permitted route exists a finished run stays waiting.
-- **GAP** the state read behind the board-moves check. `--tasks` prints the board's counts with the active items, and is not verified to state one item's state. So the check reads a count that changes, never the move itself.
 
 # Maintainer Notes
 
@@ -226,10 +223,10 @@ Used to check this file's own definitions against its own goals when it is updat
   caption only: the recipient knows the context better.
 - The root's own work — planning with him, supervising goals, briefing a session — is a direct message. Its text
   states requirements, and forwarding his words there leaves the work undone.
-- "Update root-harness routine to: distinct steps by interactive/non-interactive."
-- "Rule to add to supervisor: make it more straight forward - you fix-test-apply, or fix-apply (if no test) and leave urgent/emergency class tasks (to board) for relavant (tester, developer, librarian, ...) to review-rework to best standards or complete - so they can fill the gaps and make it proper after you unblock/improve. Even if you fix/patch inline in source (if --apply-tool is broken or any other reason)"
-- "For multiple maybe - like I don't know is there more proper ways - but you can task coordinator to start coworking with these members and complete/rework/finishe/check that fix.... But important - that you add these instructions for supervisor in it's routine - as a way to work"
-- "I said I don't know is there a betteer way - this way works, as normal task, yes. Maybe best for reflection, better than do an Jira Invisible dispatch"
+- This routine has distinct steps for the interactive and the non-interactive start.
+- The supervisor works in a straight line: it fixes, tests and applies, or fixes and applies where no test exists. Then it leaves an urgent or emergency board task for each concerned member (tester, developer, librarian) to review, rework to the team's standards and complete. This holds where it patches source inline, because `--apply-tool` is broken or for another reason.
+- Where a fix concerns several members, the supervisor tasks the coordinator to start a coworking session with those members. That session completes, reworks, finishes and checks the fix. The supervisor's routine carries these instructions as its way to work.
+- A normal board task is the better way for that coworking task, since it shows on the board and reflects to Jira, where a dispatch does not.
 
 ## Verbatim-tests (benchmarks)
 
@@ -256,7 +253,7 @@ Used to check this file's own definitions against its own goals when it is updat
 - The root plans an epic with him and briefs a session on it. The brief states its requirements in the
   root's own words. A brief that quotes him and adds no requirement of its own fails, however faithful the
   quotation.
-- "make root-harness not loop but exit after first loop in non-interactive" — a non-interactive
+- A non-interactive
   `--intern-root-harness` spawn runs Step 16 once and exits; it never re-enters Step 15's loop.
 
 ## Librarian Comments

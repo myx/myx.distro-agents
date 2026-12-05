@@ -40,9 +40,13 @@ BEGIN {
 	stjCliError = ""
 }
 
-function stjShellQuote(textValue) {
-	gsub(/'/, "'\\''", textValue)
-	return "'" textValue "'"
+## One shell-quoted word from the text: split on the apostrophe and join with the four characters, by plain
+## concatenation. A gsub replacement would depend on how each awk treats a backslash before a non-special character.
+function stjShellQuote(textValue,   quoteCount, quoteParts, quoteAt, quoteOut) {
+	quoteCount = split( textValue, quoteParts, "'" )
+	quoteOut = quoteParts[1]
+	for ( quoteAt = 2 ; quoteAt <= quoteCount ; quoteAt++ ) { quoteOut = quoteOut "'\\''" quoteParts[quoteAt] ; }
+	return "'" quoteOut "'"
 }
 
 # The session folder the transcript and its side files live in, and the part to append to, by the shell's own

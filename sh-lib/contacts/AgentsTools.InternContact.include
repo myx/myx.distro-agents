@@ -128,8 +128,7 @@ AgentsToolsContactAssertKnown(){ ## <team-member> --tool <bare-op-name, no leadi
 	## The session the permission ask reads the refusal from, by the one resolver.
 	type AgentsToolsActingSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	local assertSession="$( AgentsToolsActingSession )"
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	assertRefusalId="$( DistroAgentsTools --intern-op-permission-refusal-log "$assertMember" \
+	assertRefusalId="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$assertMember" \
 		--session-id "${assertSession:-no-session-$$}" \
 		--tool "$assertTool" --target "$assertBoundTarget" \
 		--reason "outbound --$assertTool to '$assertTarget' refused: $assertChecks" \
@@ -209,8 +208,8 @@ case "$1" in
 			## His own Slack DM, because that is where he replies: the send
 			## path's own human-owner target, under the member's own account
 			## where it has one, else as the team bot.
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			DistroAgentsTools --intern-op-comms-slack-send-message "$digestMember" human-owner \
+			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+			AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$digestMember" human-owner \
 				--address-to "$digestOrigin" "${digestText# }"
 			return $?
 		fi
@@ -226,8 +225,8 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD $opContext: --resolved: no SLACK_CHANNEL_HUMAN_OWNER configured -- the bot's own conversation with him cannot be addressed without his account id" >&2
 			set +e ; return 1
 		fi
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-comms-slack-send-message "$digestMember" "$ownerUserId" --identity-bot \
+		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+		AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$digestMember" "$ownerUserId" --identity-bot \
 			--address-to "$digestOrigin" "${digestText# }"
 		return $?
 	;;

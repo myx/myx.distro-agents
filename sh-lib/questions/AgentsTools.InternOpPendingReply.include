@@ -61,15 +61,15 @@ AgentsToolsPendingReplyFloorNotice(){ ## record file, pending id, verdict (may b
 ## `already_reacted` is a success of the react op. A failure is logged and changes nothing.
 AgentsToolsPendingReplyReact(){ ## member, <channel>:<ts>, emoji, pending id, the record's ask-identity (bot|member; empty: member)
 	if [ "${5:-}" = "bot" ] ; then
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-comms-slack-react "$1" "$2" "$3" --identity-bot > /dev/null 2>&1 \
-			|| DistroAgentsTools --intern-op-comms-slack-react "$1" "$2" "$3" > /dev/null 2>&1 \
+		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+		AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-react "$1" "$2" "$3" --identity-bot > /dev/null 2>&1 \
+			|| AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-react "$1" "$2" "$3" > /dev/null 2>&1 \
 			|| echo "$MDSC_CMD: ⚠️ WARNING: $4 is closed, but :$3: was not added on $2" >&2
 		return 0
 	fi
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	DistroAgentsTools --intern-op-comms-slack-react "$1" "$2" "$3" > /dev/null 2>&1 \
-		|| DistroAgentsTools --intern-op-comms-slack-react "$1" "$2" "$3" --identity-bot > /dev/null 2>&1 \
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+	AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-react "$1" "$2" "$3" > /dev/null 2>&1 \
+		|| AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-react "$1" "$2" "$3" --identity-bot > /dev/null 2>&1 \
 		|| echo "$MDSC_CMD: ⚠️ WARNING: $4 is closed, but :$3: was not added on $2" >&2
 	return 0
 }

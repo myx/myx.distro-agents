@@ -58,7 +58,7 @@ function dateFallbacks(textValue,   outText, tokenText, barAt) {
 ## answer of a member with no account of its own by `[sender: X]` -- so that place holds
 ## the formatter's word only, never what somebody typed.
 function ownStart(textValue) {
-	return (textValue ~ /^\[(sender|tracking|session|reactions|thread|file|voice): /) ? " " textValue : textValue
+	return (textValue ~ /^\[(sender|tracking|session|subtype|reactions|thread|file|voice): /) ? " " textValue : textValue
 }
 
 function ownLines(textValue,   outText) {
@@ -94,6 +94,7 @@ function jfNodeHook(path, nodeType, nodeValue, fromPos, toPos,   idx, rest, afte
 	if (index(rest, idx ".") != 1) return
 	afterIdx = substr(rest, length(idx) + 2)
 
+	if (afterIdx == "subtype") { subtypeOf[idx] = nodeValue; return; }
 	if (afterIdx == "reply_count") { replyCountOf[idx] = nodeValue; return; }
 	if (afterIdx == "latest_reply") { latestReplyOf[idx] = nodeValue; return; }
 	## `chat.postMessage`'s own `metadata.event_payload.sender` field, present
@@ -215,6 +216,7 @@ END {
 		if (i in senderOf) annotations = annotations sprintf(" [sender: %s]", senderOf[i])
 		if (i in trackingOf) annotations = annotations sprintf(" [tracking: %s]", trackingOf[i])
 		if (i in sessionOf) annotations = annotations sprintf(" [session: %s]", sessionOf[i])
+		if (i in subtypeOf) annotations = annotations sprintf(" [subtype: %s]", subtypeOf[i])
 
 		if (i in reactionCountPerMsg) {
 			for (j = 0; j < reactionCountPerMsg[i]; j++) {

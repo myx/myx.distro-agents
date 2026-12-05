@@ -289,6 +289,78 @@ AgentsToolsOwnerSetupBlock1Verdict(){
 	fi
 }
 
+## The CLIENT_ACCESS_ROOTS row, for every domain whose console gives its CLI the member roots:
+## the fallback fragment against the set this workspace resolves, root for root. `$4` is a
+## domain's own extra explanation, printed after the root lists where it has one. Writes
+## setupNeedsApply, setupBlockers and setupRc into the caller's scope, as the rows above do.
+AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the extra `why:` lines (may be empty)
+	local fragCli="$1" fragHere="$2" fragToolPath="$3" fragWhy="$4"
+	local fragFile="$fragHere/.claude/copilot-add-dir.fragment"
+	local fragRoots fragCurrent fragLine fragStale="" fragMissing=""
+	if [ ! -s "$fragFile" ] && AgentsToolsOwnerGrantsIndexUsable "$fragHere" ; then
+		[ "$setupOperation" != "--check" ] || {
+			echo "CLIENT_ACCESS_ROOTS: WARN"
+			echo "  warn: no access fragment: $fragCli gets the spawned member roots off"
+			echo "        grants.index, with no fallback when those cannot be read"
+			echo "  path: $fragFile"
+			echo "  fix:  $fragToolPath --make-workspace-integrations"
+		}
+		AgentsToolsOwnerSetupRow "Skill access roots" "grants.index, no fallback"
+	elif [ ! -s "$fragFile" ] ; then
+		[ "$setupOperation" != "--check" ] || {
+			echo "CLIENT_ACCESS_ROOTS: FAIL"
+			echo "  warn: neither grants.index nor an access fragment gives the roots, so"
+			echo "        $fragCli starts with no --add-dir root at all"
+			echo "  path: $fragFile"
+			echo "  fix:  $fragToolPath --make-workspace-integrations"
+		}
+		AgentsToolsOwnerSetupRow "Skill access roots" "NO GRANTS"
+		setupNeedsApply="yes"
+		setupBlockers="$setupBlockers CLIENT_ACCESS_ROOTS"
+		setupRc=1
+	else
+		fragRoots="$( LC_ALL=C awk -F'\t' '{ r = ( NF >= 2 ? $2 : $0 ) ; if ( r ~ /^\// ) { print r ; } ; }' "$fragFile" )"
+		fragCurrent="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" ; AgentsToolsClientAccessRoots "$fragHere" )"
+		while IFS= read -r fragLine ; do
+			[ -n "$fragLine" ] || continue
+			case "$fragCurrent" in
+				"$fragLine"|"$fragLine"$'\n'*|*$'\n'"$fragLine"|*$'\n'"$fragLine"$'\n'*) ;;
+				*) fragStale="${fragStale}$fragLine"$'\n' ;;
+			esac
+		done <<< "$fragRoots"
+		while IFS= read -r fragLine ; do
+			[ -n "$fragLine" ] || continue
+			case "$fragRoots" in
+				"$fragLine"|"$fragLine"$'\n'*|*$'\n'"$fragLine"|*$'\n'"$fragLine"$'\n'*) ;;
+				*) fragMissing="${fragMissing}$fragLine"$'\n' ;;
+			esac
+		done <<< "$fragCurrent"
+		if [ -z "$fragStale" ] && [ -z "$fragMissing" ] ; then
+			[ "$setupOperation" != "--check" ] || echo "CLIENT_ACCESS_ROOTS: OK"
+			AgentsToolsOwnerSetupRow "Skill access roots" "current"
+		else
+			[ "$setupOperation" != "--check" ] || {
+				echo "CLIENT_ACCESS_ROOTS: WARN"
+				echo "  warn: the fallback fragment no longer matches the access-root set it was"
+				echo "        built from, so where the console falls back to it, $fragCli is launched"
+				echo "        against the directories below and not the ones this workspace resolves:"
+				while IFS= read -r fragLine ; do
+					[ -n "$fragLine" ] || continue
+					echo "        granted, no longer in the set: $fragLine"
+				done <<< "$fragStale"
+				while IFS= read -r fragLine ; do
+					[ -n "$fragLine" ] || continue
+					echo "        in the set, not granted:       $fragLine"
+				done <<< "$fragMissing"
+				[ -z "$fragWhy" ] || printf '%s\n' "$fragWhy"
+				echo "  path: $fragFile"
+				echo "  fix:  $fragToolPath --make-workspace-integrations"
+			}
+			AgentsToolsOwnerSetupRow "Skill access roots" "fallback stale"
+		fi
+	fi
+}
+
 case "$1" in
 
 	--owner-workspace-upsert)
@@ -307,7 +379,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --owner-workspace-forget: takes exactly one <name>, and more followed it: $*" >&2
 			set +e ; return 1
 		fi
-		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+		type LocalToolsPlacesOwnerForget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
 		LocalToolsPlacesOwnerForget "${MMDAPP%/}" "$wsName" || { set +e ; return 1 ; }
 		return 0
 	;;
@@ -318,7 +390,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --owner-workspace-list: takes no arguments" >&2
 			set +e ; return 1
 		fi
-		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+		type LocalToolsPlacesListText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
 		LocalToolsPlacesListText "${MMDAPP%/}"
 		return 0
 	;;
@@ -408,7 +480,7 @@ case "$1" in
 						echo "⛔ ERROR: $MDSC_CMD --owner-setup-$setupDomain: $1: a value is required -- options first, then one of --check, --apply, --print-apply-command or --wizard last" >&2
 						set +e ; return 1
 					fi
-					setupOptionArgs+=( --value "$( printf '%s' "${1#--}" | tr 'a-z-' 'A-Z_' )=$2" )
+					setupOptionArgs+=( --value "$( LC_ALL=C tr 'a-z-' 'A-Z_' <<< "${1#--}" )=$2" )
 					shift 2
 				;;
 				*)
@@ -445,7 +517,7 @@ case "$1" in
 		## The flag as it was given, read back out of the key it was folded into,
 		## so a name the domain does not take shows itself here rather than later.
 		if [ ${#setupOptionArgs[@]} -ne 0 ] && [ "$setupOperation" != "--apply" ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --owner-setup-$setupDomain: --$( printf '%s' "${setupOptionArgs[1]%%=*}" | tr 'A-Z_' 'a-z-' ) supplies a value to store and so takes effect only with --apply" >&2
+			echo "⛔ ERROR: $MDSC_CMD --owner-setup-$setupDomain: --$( LC_ALL=C tr 'A-Z_' 'a-z-' <<< "${setupOptionArgs[1]%%=*}" ) supplies a value to store and so takes effect only with --apply" >&2
 			set +e ; return 1
 		fi
 		if [ -n "$setupAllWorkspaces" ] && [ "$setupOperation" = "--print-apply-command" ] ; then
@@ -492,7 +564,7 @@ case "$1" in
 			while IFS= read -r setupMissingLine ; do
 				[ -n "$setupMissingLine" ] || continue
 				setupMissingAny="yes"
-				for setupMissingKey in $( printf '%s' "${setupMissingLine#* }" ) ; do
+				for setupMissingKey in ${setupMissingLine#* } ; do
 					printf 'MISSING: %s %s\n' "${setupMissingLine%% *}" "$setupMissingKey"
 				done
 			done <<< "$( AgentsToolsReflectHalfLacks "${setupMissingModel:-none}" )"
@@ -532,8 +604,8 @@ case "$1" in
 				## whether the release reached this workspace at all, not which shipped
 				## harness variant a given console run selects.
 				local setupLegHead setupLegFile
-				setupLegHead="$( printf '%s' "$setupDomain" | cut -c1 | LC_ALL=C tr 'abcdefghijklmnopqrstuvwxyz' 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' )"
-				setupLegFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$setupLegHead$( printf '%s' "$setupDomain" | cut -c2- )Harness.sh"
+				setupLegHead="$( LC_ALL=C tr 'abcdefghijklmnopqrstuvwxyz' 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' <<< "${setupDomain:0:1}" )"
+				setupLegFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$setupLegHead${setupDomain:1}Harness.sh"
 				[ ! -f "$setupLegFile" ] || setupDeclareArgs+=( --install-probe "test -f $setupLegFile" )
 				## The vendor CLIs. A -native domain's subject is the binary, which is
 				## spelled without the suffix, so both name it rather than the domain --
@@ -625,8 +697,7 @@ case "$1" in
 				## declaring it. --print-apply-command changes nothing and so is out.
 				## claude-native is the same binary and discards the same permissions.allow while untrusted.
 				if { [ "$setupDomain" = "claude" ] || [ "$setupDomain" = "claude-native" ] ; } && [ "$setupOperation" = "--apply" ] ; then
-					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-					DistroAgentsTools --install-claude-workspace-trust --workspace "${setupWorkspaceRoot:-${MMDAPP%/}}" || { set +e ; return 1 ; }
+					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-claude-workspace-trust --workspace "${setupWorkspaceRoot:-${MMDAPP%/}}" || { set +e ; return 1 ; }
 				fi
 
 				## The reflecting domain's step 5 is its own, and comes last: REFLECT_MODELS is held
@@ -648,8 +719,7 @@ case "$1" in
 					setupOptionArgs=( ${setupKeptArgs[@]+"${setupKeptArgs[@]}"} )
 				fi
 				local setupApplyRc=0
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				DistroAgentsTools --intern-op-owner-setup "$setupDomain" "$setupEngineMode" \
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpOwnerSetup.include" --intern-op-owner-setup "$setupDomain" "$setupEngineMode" \
 					--workspace "${setupWorkspaceRoot:-${MMDAPP%/}}" \
 					${setupDeclareArgs[@]+"${setupDeclareArgs[@]}"} \
 					${setupOptionArgs[@]+"${setupOptionArgs[@]}"} \
@@ -702,8 +772,7 @@ case "$1" in
 								|| ! grep -q 'cli-configured' "$MMDAPP/DistroAgentsConsole.sh" 2>/dev/null \
 								|| ! grep -q 'MDAT_SPAWN_LAUNCH_MARKER' "$MMDAPP/DistroAgentsConsole.sh" 2>/dev/null \
 								|| ! ( DistroAgentsTools "--owner-setup-$setupDomain" ) >/dev/null 2>&1 ; then
-								type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-								( DistroAgentsTools --make-workspace-integrations --quiet ) || {
+																( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Make.include" --make-workspace-integrations --quiet ) || {
 									echo "⛔ ERROR: $MDSC_CMD --owner-setup-$setupDomain --apply: stopped at the workspace integrations step -- the settings above are stored, the console and the access grants are not" >&2
 									exit 1
 								}
@@ -716,12 +785,12 @@ case "$1" in
 					## the tokens each half's own mechanism holds where it holds them.
 					if [ "$setupDomain" = "reflection" ] && [ -n "$setupReflectValue" ] ; then
 						type AgentsToolsReflectHalvesProve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerReflectProve.include"
-						type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+						type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 						AgentsToolsReflectHalvesProve "$setupReflectValue" || {
 							echo "⛔ ERROR: $MDSC_CMD --owner-setup-reflection --apply: stopped at the live proof step -- the settings above are stored and REFLECT_MODELS is not written" >&2
 							exit 1
 						}
-						printf '%s' "$setupReflectValue" | ( MMDAPP="$MMDAPP" ; DistroAgentsTools --agents-config-option magic-team --upsert-from-stdin REFLECT_MODELS ) || {
+						printf '%s' "$setupReflectValue" | ( MMDAPP="$MMDAPP" ; AgentsToolsConfigOption magic-team --upsert-from-stdin REFLECT_MODELS ) || {
 							echo "⛔ ERROR: $MDSC_CMD --owner-setup-reflection --apply: stopped at the model step -- both halves are proved, and REFLECT_MODELS could not be written" >&2
 							exit 1
 						}
@@ -771,8 +840,7 @@ case "$1" in
 				## Activity-log and alert channels never gate: with neither set the
 				## traffic they carry falls back to the team channel, so an absent
 				## one costs routing, not a working installation.
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				DistroAgentsTools --intern-op-check-configs magic-team \
+								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.include" --intern-op-check-configs magic-team \
 					--optional "SLACK_CHANNEL_EVENT_TRACK:<channel-id>" \
 					--optional "SLACK_CHANNEL_EVENT_ALERT:<channel-id>" \
 					--required "SLACK_CHANNEL_MAGIC_TEAM:<channel-id>" \
@@ -782,8 +850,7 @@ case "$1" in
 					--expect-id-kind SLACK_CHANNEL_MAGIC_TEAM:channel \
 					--expect-id-kind SLACK_CHANNEL_HUMAN_OWNER:user \
 					--context "--owner-setup-slack:$setupCtxTag" || setupRc=$?
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				DistroAgentsTools --intern-op-check-configs magic-team \
+								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.include" --intern-op-check-configs magic-team \
 					--optional "SLACK_BOT_TOKEN:<token>" \
 					--expect-secret SLACK_BOT_TOKEN \
 					--context "--owner-setup-slack:$setupCtxTag" || true
@@ -791,8 +858,7 @@ case "$1" in
 			storage)
 				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 				if [ -n "$( AgentsToolsConfigOption magic-coordinator --select TEAM_DATA_DIRECTORY 2>/dev/null )" ] ; then
-					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-					DistroAgentsTools --intern-op-check-configs magic-coordinator \
+										. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.include" --intern-op-check-configs magic-coordinator \
 						--optional "TEAM_DATA_DIRECTORY:<path>" \
 						--expect-path-exists "TEAM_DATA_DIRECTORY:${MDAT_DATA_ROOT:-}" \
 						--context "--owner-setup-storage:$setupCtxTag" || setupRc=$?
@@ -801,8 +867,7 @@ case "$1" in
 					echo "  note: not set, so the team data is this workspace's own store"
 					echo "  path: $MDAT_DATA_ROOT"
 				fi
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				DistroAgentsTools --intern-op-check-configs magic-team \
+								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.include" --intern-op-check-configs magic-team \
 					--optional "TEAM_DATA_GIT_REMOTE:<git-remote-url>" \
 					--context "--owner-setup-storage:$setupCtxTag" || true
 				## A repository store needs an author for the commits the tooling makes.
@@ -856,11 +921,11 @@ case "$1" in
 							[ "$setupOperation" != "--check" ] || printf '  lacks: %s\n' "$setupReflectKey"
 						done
 						if [ -z "$setupReflectShort" ] ; then
-							[ "$setupOperation" != "--check" ] || printf 'REFLECT_%s: OK\n' "$( printf '%s' "$setupReflectHalf" | LC_ALL=C tr 'a-z-' 'A-Z_' )"
+							[ "$setupOperation" != "--check" ] || printf 'REFLECT_%s: OK\n' "$( LC_ALL=C tr 'a-z-' 'A-Z_' <<< "$setupReflectHalf" )"
 							AgentsToolsOwnerSetupRow "Reflection $setupReflectHalf half" "complete"
 						else
 							[ "$setupOperation" != "--check" ] || {
-								printf 'REFLECT_%s: FAIL\n' "$( printf '%s' "$setupReflectHalf" | LC_ALL=C tr 'a-z-' 'A-Z_' )"
+								printf 'REFLECT_%s: FAIL\n' "$( LC_ALL=C tr 'a-z-' 'A-Z_' <<< "$setupReflectHalf" )"
 								echo "  fail: the half is selected and this workspace lacks: $setupReflectShort"
 								echo "  fix:  place them where that mechanism's own scope holds them, then run this domain again"
 							}
@@ -872,89 +937,55 @@ case "$1" in
 			;;
 			## The scaleway arm's presence and credential halves. The harness check
 			## pass stays in that arm alone, which already runs this leg's own check.
-			grok)
+			grok|deepseek)
+				## THE TWO NATIVE-LEGGED SERVICES OF THIS SHAPE, one arm: the leg file this release
+				## ships, and the credential in that service's own preset scope. A new leg of this
+				## shape is a word here, never a copy of the forty lines.
 				local setupHere="${setupWorkspaceRoot:-${MMDAPP%/}}"
 				local setupToolPath="DistroAgentsTools.fn.sh"
-				if [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsGrokHarness.sh" ] ; then
-					[ "$setupOperation" != "--check" ] || echo "GROK_HARNESS_INSTALLED: OK"
-					AgentsToolsOwnerSetupRow "Grok harness" "installed"
+				local setupLegWord setupLegLabel setupLegUpper setupLegCred setupLegScope
+				case "$setupDomain" in
+					grok) setupLegWord="Grok" ; setupLegLabel="Grok" ; setupLegUpper="GROK" ; setupLegCred="XAI_API_KEY" ;;
+					*) setupLegWord="Deepseek" ; setupLegLabel="DeepSeek" ; setupLegUpper="DEEPSEEK" ; setupLegCred="DEEPSEEK_API_KEY" ;;
+				esac
+				setupLegScope="preset-$setupDomain"
+				if [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents${setupLegWord}Harness.sh" ] ; then
+					[ "$setupOperation" != "--check" ] || echo "${setupLegUpper}_HARNESS_INSTALLED: OK"
+					AgentsToolsOwnerSetupRow "$setupLegLabel harness" "installed"
 				else
 					[ "$setupOperation" != "--check" ] || {
-						echo "GROK_HARNESS_INSTALLED: FAIL"
-						echo "  warn: sh-lib/harness/AgentsGrokHarness.sh is missing -- this release has not"
+						echo "${setupLegUpper}_HARNESS_INSTALLED: FAIL"
+						echo "  warn: sh-lib/harness/Agents${setupLegWord}Harness.sh is missing -- this release has not"
 						echo "        reached this workspace yet"
 						echo "  fix:  re-run this workspace's own myx.distro release/deploy step"
 					}
-					AgentsToolsOwnerSetupRow "Grok harness" "NOT INSTALLED"
+					AgentsToolsOwnerSetupRow "$setupLegLabel harness" "NOT INSTALLED"
 					setupRc=1
 				fi
-				## The credential stands in preset-grok, the preset of this CLI
-				## service, and in no other scope: that is where the spawn's preset
-				## chain reads it (AgentsToolsPresetOverlay), so a key left in the
-				## team scope is one no spawn is ever given. A --select through
-				## --agents-config-option makes the file it reads, so this scope is
-				## read only where the preset already exists: a --check writes nothing.
+				## The credential stands in the preset of this CLI service, and in no other scope:
+				## that is where the spawn's preset chain reads it (AgentsToolsPresetOverlay), so a
+				## key left in the team scope is one no spawn is ever given. A --select through
+				## --agents-config-option makes the file it reads, so the scope is read only where
+				## the preset already exists: a --check writes nothing.
 				local setupCredValue=""
-				if AgentsSettingsScopeHas "$setupHere" "preset-grok" ; then
-					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-					DistroAgentsTools --intern-op-check-configs preset-grok \
-						--optional "XAI_API_KEY:<key>" --expect-secret XAI_API_KEY \
-						--context "--owner-setup-grok:$setupCtxTag" || true
+				if AgentsSettingsScopeHas "$setupHere" "$setupLegScope" ; then
+										. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.include" --intern-op-check-configs "$setupLegScope" \
+						--optional "$setupLegCred:<key>" --expect-secret "$setupLegCred" \
+						--context "--owner-setup-$setupDomain:$setupCtxTag" || true
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-					setupCredValue="$( AgentsToolsConfigOption preset-grok --select XAI_API_KEY 2>/dev/null )"
+					setupCredValue="$( AgentsToolsConfigOption "$setupLegScope" --select "$setupLegCred" 2>/dev/null )"
 				fi
 				if [ -z "$setupCredValue" ] ; then
 					[ "$setupOperation" != "--check" ] || {
-						echo "GROK_CREDENTIAL: FAIL"
-						echo "  warn: XAI_API_KEY is not set, and it is required"
-						echo "  fix:  $setupToolPath --owner-setup-grok --apply"
+						echo "${setupLegUpper}_CREDENTIAL: FAIL"
+						echo "  warn: $setupLegCred is not set, and it is required"
+						echo "  fix:  $setupToolPath --owner-setup-$setupDomain --apply"
 					}
-					AgentsToolsOwnerSetupRow "Grok credential" "NOT CONFIGURED"
+					AgentsToolsOwnerSetupRow "$setupLegLabel credential" "NOT CONFIGURED"
 					setupRc=1
 				else
-					[ "$setupOperation" != "--check" ] || echo "GROK_CREDENTIAL: OK"
-					AgentsToolsOwnerSetupRow "Grok credential" "configured"
-				fi
-			;;
-			deepseek)
-				local setupHere="${setupWorkspaceRoot:-${MMDAPP%/}}"
-				local setupToolPath="DistroAgentsTools.fn.sh"
-				if [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsDeepseekHarness.sh" ] ; then
-					[ "$setupOperation" != "--check" ] || echo "DEEPSEEK_HARNESS_INSTALLED: OK"
-					AgentsToolsOwnerSetupRow "DeepSeek harness" "installed"
-				else
-					[ "$setupOperation" != "--check" ] || {
-						echo "DEEPSEEK_HARNESS_INSTALLED: FAIL"
-						echo "  warn: sh-lib/harness/AgentsDeepseekHarness.sh is missing -- this release has not"
-						echo "        reached this workspace yet"
-						echo "  fix:  re-run this workspace's own myx.distro release/deploy step"
-					}
-					AgentsToolsOwnerSetupRow "DeepSeek harness" "NOT INSTALLED"
-					setupRc=1
-				fi
-				## The credential stands in preset-deepseek, the preset of this CLI
-				## service, and in no other scope -- the same rule as grok's above,
-				## and the same read-only guard around it.
-				local setupCredValue=""
-				if AgentsSettingsScopeHas "$setupHere" "preset-deepseek" ; then
-					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-					DistroAgentsTools --intern-op-check-configs preset-deepseek \
-						--optional "DEEPSEEK_API_KEY:<key>" --expect-secret DEEPSEEK_API_KEY \
-						--context "--owner-setup-deepseek:$setupCtxTag" || true
-					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-					setupCredValue="$( AgentsToolsConfigOption preset-deepseek --select DEEPSEEK_API_KEY 2>/dev/null )"
-				fi
-				if [ -z "$setupCredValue" ] ; then
-					[ "$setupOperation" != "--check" ] || {
-						echo "DEEPSEEK_CREDENTIAL: FAIL"
-						echo "  warn: DEEPSEEK_API_KEY is not set, and it is required"
-						echo "  fix:  $setupToolPath --owner-setup-deepseek --apply"
-					}
-					AgentsToolsOwnerSetupRow "DeepSeek credential" "NOT CONFIGURED"
-					setupRc=1
-				else
-					[ "$setupOperation" != "--check" ] || echo "DEEPSEEK_CREDENTIAL: OK"
-					AgentsToolsOwnerSetupRow "DeepSeek credential" "configured"
+					[ "$setupOperation" != "--check" ] || echo "${setupLegUpper}_CREDENTIAL: OK"
+					AgentsToolsOwnerSetupRow "$setupLegLabel credential" "configured"
 				fi
 			;;
 			scaleway)
@@ -1145,7 +1176,7 @@ case "$1" in
 						echo "  warn: a statement shares a line with its closing brace and carries no"
 						echo "        ';' before it -- accepted here, a hard parse error on the awks"
 						echo "        this runs on elsewhere:"
-						printf '%s\n' "$setupAxiomOut" | sed 's/^/        /'
+						sed 's/^/        /' <<< "$setupAxiomOut"
 						echo "  fix:  put ';' before the closing brace on each line above"
 						setupRc=1
 					fi
@@ -1395,8 +1426,7 @@ case "$1" in
 				## name. A preset called lab-scaleway-deepseek is only a name.
 				local setupCredValue=""
 				if AgentsSettingsScopeHas "$setupHere" "preset-scaleway" ; then
-					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-					DistroAgentsTools --intern-op-check-configs preset-scaleway \
+										. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.include" --intern-op-check-configs preset-scaleway \
 						--optional "SCALEWAY_API_KEY:<key>" --expect-secret SCALEWAY_API_KEY \
 						--context "--owner-setup-scaleway:$setupCtxTag" || true
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
@@ -1590,69 +1620,7 @@ case "$1" in
 
 				## claude-native gets the spawned member's roots off grants.index as --add-dir; this
 				## fragment is only the fallback the console uses when those cannot be read.
-				setupFragment="$setupHere/.claude/copilot-add-dir.fragment"
-				if [ ! -s "$setupFragment" ] && AgentsToolsOwnerGrantsIndexUsable "$setupHere" ; then
-					[ "$setupOperation" != "--check" ] || {
-						echo "CLIENT_ACCESS_ROOTS: WARN"
-						echo "  warn: no access fragment: claude gets the spawned member roots off"
-						echo "        grants.index, with no fallback when those cannot be read"
-						echo "  path: $setupFragment"
-						echo "  fix:  $setupToolPath --make-workspace-integrations"
-					}
-					AgentsToolsOwnerSetupRow "Skill access roots" "grants.index, no fallback"
-				elif [ ! -s "$setupFragment" ] ; then
-					[ "$setupOperation" != "--check" ] || {
-						echo "CLIENT_ACCESS_ROOTS: FAIL"
-						echo "  warn: neither grants.index nor an access fragment gives the roots, so"
-						echo "        claude starts with no --add-dir root at all"
-						echo "  path: $setupFragment"
-						echo "  fix:  $setupToolPath --make-workspace-integrations"
-					}
-					AgentsToolsOwnerSetupRow "Skill access roots" "NO GRANTS"
-					setupNeedsApply="yes"
-					setupBlockers="$setupBlockers CLIENT_ACCESS_ROOTS"
-					setupRc=1
-				else
-					setupFragmentRoots="$( LC_ALL=C awk -F'\t' '{ print ( NF >= 2 ? $2 : $0 ) ; }' "$setupFragment" | grep '^/' || : )"
-					setupCurrentRoots="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" ; AgentsToolsClientAccessRoots "$setupHere" )"
-					while IFS= read -r setupRootLine ; do
-						[ -n "$setupRootLine" ] || continue
-						case "$setupCurrentRoots" in
-							"$setupRootLine"|"$setupRootLine"$'\n'*|*$'\n'"$setupRootLine"|*$'\n'"$setupRootLine"$'\n'*) ;;
-							*) setupStaleRoots="${setupStaleRoots}$setupRootLine"$'\n' ;;
-						esac
-					done <<< "$setupFragmentRoots"
-					while IFS= read -r setupRootLine ; do
-						[ -n "$setupRootLine" ] || continue
-						case "$setupFragmentRoots" in
-							"$setupRootLine"|"$setupRootLine"$'\n'*|*$'\n'"$setupRootLine"|*$'\n'"$setupRootLine"$'\n'*) ;;
-							*) setupMissingRoots="${setupMissingRoots}$setupRootLine"$'\n' ;;
-						esac
-					done <<< "$setupCurrentRoots"
-					if [ -z "$setupStaleRoots" ] && [ -z "$setupMissingRoots" ] ; then
-						[ "$setupOperation" != "--check" ] || echo "CLIENT_ACCESS_ROOTS: OK"
-						AgentsToolsOwnerSetupRow "Skill access roots" "current"
-					else
-						## A stale fragment still gives roots: a warning, whatever grants.index says.
-						[ "$setupOperation" != "--check" ] || {
-							echo "CLIENT_ACCESS_ROOTS: WARN"
-							echo "  warn: the fallback fragment no longer matches the access-root set it was"
-							echo "        built from, so where the console falls back to it, claude is launched"
-							echo "        against the directories below and not the ones this workspace resolves:"
-							while IFS= read -r setupRootLine ; do
-								[ -n "$setupRootLine" ] || continue
-								echo "        granted, no longer in the set: $setupRootLine"
-							done <<< "$setupStaleRoots"
-							while IFS= read -r setupRootLine ; do
-								[ -n "$setupRootLine" ] || continue
-								echo "        in the set, not granted:       $setupRootLine"
-							done <<< "$setupMissingRoots"
-							echo "  path: $setupFragment"
-							echo "  fix:  $setupToolPath --make-workspace-integrations"
-						}
-						AgentsToolsOwnerSetupRow "Skill access roots" "fallback stale"
-					fi
-				fi
+				AgentsToolsOwnerCliFragmentRow "claude" "$setupHere" "$setupToolPath" ""
 
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
 				AgentsToolsOwnerSetupMcpRegistrationRow "$setupHere" "$setupToolPath"
@@ -1721,7 +1689,11 @@ case "$1" in
 				setupCredential=""
 				if AgentsSettingsScopeHas "$setupHere" "preset-copilot" ; then
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-					setupCredential="$( MMDAPP="$setupHere" ; DistroAgentsTools --agents-config-option preset-copilot --select COPILOT_GITHUB_TOKEN || : )"
+					## The dispatcher is loaded before it is called: without the guard a missing
+					## function would be swallowed by the call's own `|| :` and read as "not
+					## configured" -- a wrong WARN, never a failure.
+					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+					setupCredential="$( MMDAPP="$setupHere" ; AgentsToolsConfigOption preset-copilot --select COPILOT_GITHUB_TOKEN || : )"
 				fi
 				if [ -n "$setupCredential" ] ; then
 					[ "$setupOperation" != "--check" ] || {
@@ -1845,79 +1817,9 @@ case "$1" in
 				## the access set after the last install leaves the fallback granting the wrong
 				## directories with nothing else saying so. Current means: what the installer
 				## would write from here right now, root for root.
-				setupFragment="$setupHere/.claude/copilot-add-dir.fragment"
-				if [ ! -s "$setupFragment" ] && AgentsToolsOwnerGrantsIndexUsable "$setupHere" ; then
-					[ "$setupOperation" != "--check" ] || {
-						echo "CLIENT_ACCESS_ROOTS: WARN"
-						echo "  warn: no access fragment: copilot gets the spawned member roots off"
-						echo "        grants.index, with no fallback when those cannot be read"
-						echo "  path: $setupFragment"
-						echo "  fix:  $setupToolPath --make-workspace-integrations"
-					}
-					AgentsToolsOwnerSetupRow "Skill access roots" "grants.index, no fallback"
-				elif [ ! -s "$setupFragment" ] ; then
-					[ "$setupOperation" != "--check" ] || {
-						echo "CLIENT_ACCESS_ROOTS: FAIL"
-						echo "  warn: neither grants.index nor an access fragment gives the roots, so"
-						echo "        copilot starts with no --add-dir root at all"
-						echo "  path: $setupFragment"
-						echo "  fix:  $setupToolPath --make-workspace-integrations"
-					}
-					AgentsToolsOwnerSetupRow "Skill access roots" "NO GRANTS"
-					setupNeedsApply="yes"
-					setupBlockers="$setupBlockers CLIENT_ACCESS_ROOTS"
-					setupRc=1
-				else
-					## Fragment lines are `<tag>\t<path>` (own/explicit/wildcard) -- the
-					## path alone is what's compared against the live-computed set;
-					## which tag a root carries is not this check's concern. A stray
-					## pre-tag legacy line (`--add-dir` or a bare `/path`, from before
-					## this format) still starts with `/` after the cut and is kept,
-					## so an un-regenerated old fragment reads as fully stale rather
-					## than as spuriously empty.
-					setupFragmentRoots="$( LC_ALL=C awk -F'\t' '{ print ( NF >= 2 ? $2 : $0 ) ; }' "$setupFragment" | grep '^/' || : )"
-					setupCurrentRoots="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" ; AgentsToolsClientAccessRoots "$setupHere" )"
-					while IFS= read -r setupRootLine ; do
-						[ -n "$setupRootLine" ] || continue
-						case "$setupCurrentRoots" in
-							"$setupRootLine"|"$setupRootLine"$'\n'*|*$'\n'"$setupRootLine"|*$'\n'"$setupRootLine"$'\n'*) ;;
-							*) setupStaleRoots="${setupStaleRoots}$setupRootLine"$'\n' ;;
-						esac
-					done <<< "$setupFragmentRoots"
-					while IFS= read -r setupRootLine ; do
-						[ -n "$setupRootLine" ] || continue
-						case "$setupFragmentRoots" in
-							"$setupRootLine"|"$setupRootLine"$'\n'*|*$'\n'"$setupRootLine"|*$'\n'"$setupRootLine"$'\n'*) ;;
-							*) setupMissingRoots="${setupMissingRoots}$setupRootLine"$'\n' ;;
-						esac
-					done <<< "$setupCurrentRoots"
-					if [ -z "$setupStaleRoots" ] && [ -z "$setupMissingRoots" ] ; then
-						[ "$setupOperation" != "--check" ] || echo "CLIENT_ACCESS_ROOTS: OK"
-						AgentsToolsOwnerSetupRow "Skill access roots" "current"
-					else
-						## A stale fragment still gives roots: a warning, whatever grants.index says.
-						[ "$setupOperation" != "--check" ] || {
-							echo "CLIENT_ACCESS_ROOTS: WARN"
-							echo "  warn: the fallback fragment no longer matches the access-root set it was"
-							echo "        built from, so where the console falls back to it, copilot is launched"
-							echo "        against the directories below and not the ones this workspace resolves:"
-							while IFS= read -r setupRootLine ; do
-								[ -n "$setupRootLine" ] || continue
-								echo "        granted, no longer in the set: $setupRootLine"
-							done <<< "$setupStaleRoots"
-							while IFS= read -r setupRootLine ; do
-								[ -n "$setupRootLine" ] || continue
-								echo "        in the set, not granted:       $setupRootLine"
-							done <<< "$setupMissingRoots"
-							echo "  why:  the fragment is written once, when the workspace integrations are"
-							echo "        installed; changing a declared grant, or adding or retiring"
-							echo "        a member, moves the set underneath it and rewrites nothing"
-							echo "  path: $setupFragment"
-							echo "  fix:  $setupToolPath --make-workspace-integrations"
-						}
-						AgentsToolsOwnerSetupRow "Skill access roots" "fallback stale"
-					fi
-				fi
+				AgentsToolsOwnerCliFragmentRow "copilot" "$setupHere" "$setupToolPath" "  why:  the fragment is written once, when the workspace integrations are
+        installed; changing a declared grant, or adding or retiring
+        a member, moves the set underneath it and rewrites nothing"
 
 				AgentsToolsOwnerSetupHookScriptsRow "$setupHere" "$setupToolPath"
 
@@ -1957,8 +1859,8 @@ case "$1" in
 						copilot-native) command -v copilot >/dev/null 2>&1 ; return $? ;;
 						grok-native) command -v grok >/dev/null 2>&1 ; return $? ;;
 					esac
-					presentHead="$( printf '%s' "$1" | cut -c1 | LC_ALL=C tr 'abcdefghijklmnopqrstuvwxyz' 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' )"
-					presentFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$presentHead$( printf '%s' "$1" | cut -c2- )Harness.sh"
+					presentHead="$( LC_ALL=C tr 'abcdefghijklmnopqrstuvwxyz' 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' <<< "${1:0:1}" )"
+					presentFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$presentHead${1:1}Harness.sh"
 					if [ -f "$presentFile" ] ; then
 						return 0
 					fi
@@ -2026,11 +1928,11 @@ case "$1" in
 				local setupLabel setupRoot setupToolPath setupDiagnosed=0
 				local setupTrustLine setupCliValue setupConsole setupFragment setupAuthLine
 				local setupMemberSlot setupMemberReal setupGrant setupGrantReal
-				local setupCovered setupUncovered setupMemberCount
+				local setupCovered setupUncovered setupMemberCount setupGrants
 				## setupSetupSteps carries only what --apply cannot do; a finding
 				## --apply closes sets setupNeedsApply instead, and one that also has
 				## to repoint an existing selection sets setupApplyDefault with it.
-				local setupWillRun setupBlockers setupVerdict="" setupSetupSteps
+				local setupWillRun setupBlockers setupVerdict="" setupSetupSteps setupVerdictLine
 				local setupNeedsApply setupApplyDefault
 
 				for setupLabel in $setupUnresolved ; do
@@ -2045,7 +1947,8 @@ case "$1" in
 					echo "  fix:  drop its lines from $setupRegistry if no such workspace exists any"
 					echo "        more; otherwise run --make-workspace-integrations from it, so that"
 					echo "        a member links into it again"
-					setupVerdict="${setupVerdict}$( printf '  %-28s not diagnosed -- workspace root unknown' "$setupLabel" )"$'\n'
+					printf -v setupVerdictLine '  %-28s not diagnosed -- workspace root unknown' "$setupLabel"
+					setupVerdict="$setupVerdict$setupVerdictLine"$'\n'
 					## A registered name reaching no workspace is a fault in the registry,
 					## so it fails the run rather than passing quietly.
 					setupRc=1
@@ -2071,7 +1974,8 @@ case "$1" in
 							echo "  fix:  mount it and re-run, or drop its lines from $setupRegistry"
 						}
 						AgentsToolsOwnerSetupRow "Workspace root" "NOT REACHABLE"
-						setupVerdict="${setupVerdict}$( printf '  %-28s not diagnosed -- %s is not reachable' "$setupLabel" "$setupRoot" )"$'\n'
+						printf -v setupVerdictLine '  %-28s not diagnosed -- %s is not reachable' "$setupLabel" "$setupRoot"
+						setupVerdict="$setupVerdict$setupVerdictLine"$'\n'
 						continue
 					fi
 					if [ ! -d "$setupRoot/.local" ] ; then
@@ -2083,7 +1987,8 @@ case "$1" in
 							echo "  fix:  drop its lines from $setupRegistry, or set a workspace up there"
 						}
 						AgentsToolsOwnerSetupRow "Workspace root" "NOT A WORKSPACE"
-						setupVerdict="${setupVerdict}$( printf '  %-28s not diagnosed -- %s is not a workspace' "$setupLabel" "$setupRoot" )"$'\n'
+						printf -v setupVerdictLine '  %-28s not diagnosed -- %s is not a workspace' "$setupLabel" "$setupRoot"
+						setupVerdict="$setupVerdict$setupVerdictLine"$'\n'
 						## A registered name resolving to something that is not a workspace
 						## is a fault; an unreachable volume above is not, and so leaves the
 						## status alone while still counting as nothing diagnosed.
@@ -2379,6 +2284,9 @@ case "$1" in
 						setupBlockers="$setupBlockers CLIENT_ACCESS_ROOTS"
 						setupRc=1
 					else
+						## The fragment is read ONCE for the whole member tree: read inside the loop it cost an
+						## awk per member slot, and the file does not change while this runs.
+						setupGrants="$( LC_ALL=C awk -F'\t' '{ print ( NF >= 2 ? $2 : $0 ) ; }' "$setupFragment" )"
 						for setupMemberSlot in "$setupRoot"/.agents/skills/* ; do
 							[ -L "$setupMemberSlot" ] || continue
 							## The grant builder skips a reference-only member, so no grant
@@ -2400,7 +2308,7 @@ case "$1" in
 								setupGrantReal="$( cd "$setupGrant" 2>/dev/null && pwd -P || : )"
 								[ -n "$setupGrantReal" ] || continue
 								case "$setupMemberReal/" in "$setupGrantReal"/*) setupCovered="yes" ;; esac
-							done < <( LC_ALL=C awk -F'\t' '{ print ( NF >= 2 ? $2 : $0 ) ; }' "$setupFragment" )
+							done <<< "$setupGrants"
 							[ -n "$setupCovered" ] || setupUncovered="${setupUncovered}$setupMemberSlot|$setupMemberReal "
 						done
 						if [ "$setupMemberCount" -eq 0 ] ; then
@@ -2450,9 +2358,11 @@ case "$1" in
 					AgentsToolsOwnerSetupHookScriptsRow "$setupRoot" "$setupToolPath"
 
 					if [ -n "$setupBlockers" ] ; then
-						setupVerdict="${setupVerdict}$( printf '  %-28s runs %-8s -- blocked by:%s' "$setupLabel" "$setupWillRun" "$setupBlockers" )"$'\n'
+						printf -v setupVerdictLine '  %-28s runs %-8s -- blocked by:%s' "$setupLabel" "$setupWillRun" "$setupBlockers"
+						setupVerdict="$setupVerdict$setupVerdictLine"$'\n'
 					else
-						setupVerdict="${setupVerdict}$( printf '  %-28s runs %-8s -- ready' "$setupLabel" "$setupWillRun" )"$'\n'
+						printf -v setupVerdictLine '  %-28s runs %-8s -- ready' "$setupLabel" "$setupWillRun"
+						setupVerdict="$setupVerdict$setupVerdictLine"$'\n'
 					fi
 
 					AgentsToolsOwnerSetupBlock1Verdict "$setupDomain"
@@ -2494,8 +2404,7 @@ case "$1" in
 		if [ -z "$setupOperation" ] && [ -z "$setupAllWorkspaces" ] && [ ${#setupDeclareArgs[@]} -ne 0 ] ; then
 			[ -n "$setupBlock1Printed" ] || { echo "" ; echo "Block 1:" ; }
 			local setupStillMissing="" setupRenderRc=0
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			setupStillMissing="$( DistroAgentsTools --intern-op-owner-setup "$setupDomain" --render-missing \
+						setupStillMissing="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpOwnerSetup.include" --intern-op-owner-setup "$setupDomain" --render-missing \
 				--workspace "${setupWorkspaceRoot:-${MMDAPP%/}}" ${setupDeclareArgs[@]+"${setupDeclareArgs[@]}"} )" || setupRenderRc=$?
 			if [ "$setupRenderRc" -ne 0 ] ; then
 				setupRc="$setupRenderRc"
@@ -2512,8 +2421,7 @@ case "$1" in
 			fi
 
 			local setupFullCommand="" setupFullRc=0
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			setupFullCommand="$( DistroAgentsTools --intern-op-owner-setup "$setupDomain" --render-full \
+						setupFullCommand="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpOwnerSetup.include" --intern-op-owner-setup "$setupDomain" --render-full \
 				--workspace "${setupWorkspaceRoot:-${MMDAPP%/}}" ${setupDeclareArgs[@]+"${setupDeclareArgs[@]}"} )" || setupFullRc=$?
 			echo ""
 			echo "Block 2:"

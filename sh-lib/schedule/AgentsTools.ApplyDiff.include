@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ApplyDiff.include -- DistroAgentsTestingApplyDiff <scratch>: the lane's change on stdout, base/ against source/ over changed-files.txt, a file after another, then renames.txt and removals.txt as they stand.
+## A file with no base or no source is diffed against /dev/null. The labels carry the path alone, so the text depends on the lane and on nothing else: review and the read gate both take its checksum.
+## A library: it defines the function and runs nothing.
+##
+DistroAgentsTestingApplyDiff(){ ## scratch
+	local diffScratch="$1" diffFile diffOld diffNew
+	while IFS= read -r diffFile || [ -n "$diffFile" ] ; do
+		[ -n "$diffFile" ] || continue
+		diffOld="$diffScratch/base/$diffFile" ; diffNew="$diffScratch/source/$diffFile"
+		[ -f "$diffOld" ] || diffOld=/dev/null
+		[ -f "$diffNew" ] || diffNew=/dev/null
+		LC_ALL=C diff -u -L "a/$diffFile" -L "b/$diffFile" "$diffOld" "$diffNew" || [ $? -eq 1 ] || return 1
+	done < "$diffScratch/changed-files.txt"
+	for diffFile in renames.txt removals.txt ; do
+		[ ! -f "$diffScratch/$diffFile" ] || { printf '# %s\n' "$diffFile" ; LC_ALL=C cat "$diffScratch/$diffFile" ; }
+	done
+}

@@ -284,9 +284,8 @@ AgentsToolsGitGuardPath(){ ## [<workspace>]
 ## and named in the environment by every process that calls this, a kept file or a new one.
 AgentsToolsGitGuardEnvFile(){ ## folder
 	local envFolder="$1" envTemp envText envHad="" envChain="${MDAT_GIT_GUARD_CHAIN:-}"
-	IFS= read -r -d '' envText <<'GITGUARDENV' || :
-## The git guard of a run (AgentsTools.GitWrite.include, AgentsToolsGitGuardEnvFile). A non-interactive bash reads this
-## before its first command, so the git it runs is the guard's whatever that shell does to PATH afterwards.
+	printf -v envText '%s' '## The git guard of a run (AgentsTools.GitWrite.include, AgentsToolsGitGuardEnvFile). A non-interactive bash reads this
+## before its first command, so the git it runs is the guard’s whatever that shell does to PATH afterwards.
 ## The chain is loaded once a shell: a chain that names a guard file of its own would load this file again without end.
 if [ -z "${MDAT_GIT_GUARD_CHAINED:-}" ] && [ -n "${MDAT_GIT_GUARD_CHAIN:-}" ] && [ "$MDAT_GIT_GUARD_CHAIN" != "$BASH_ENV" ] && [ -f "$MDAT_GIT_GUARD_CHAIN" ] ; then
 	MDAT_GIT_GUARD_CHAINED=1
@@ -297,7 +296,7 @@ case ":$PATH:" in
 	*":$MDAT_GIT_GUARD_FOLDER:"*) ;;
 	*) PATH="$MDAT_GIT_GUARD_FOLDER:$PATH" ; export PATH ;;
 esac
-GITGUARDENV
+'
 	{ IFS= read -r -d '' envHad < "$envFolder/bash-env.sh" ; } 2> /dev/null || :
 	if [ "$envHad" != "$envText" ] ; then
 		{ [ -d "$envFolder" ] || mkdir "$envFolder" ; } || return 1

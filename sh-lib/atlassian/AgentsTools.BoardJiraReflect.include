@@ -82,8 +82,7 @@ AgentsToolsBoardJiraReflect(){ ## <team-member> <item filename> <board state> [c
 		project) reflectType="Epic" ;;
 		warning) reflectType="Bug" ;;
 	esac
-	## Measured 2026-11-25 over board 1404's 121 keyed issues: running and review sit In Progress, and
-	## backlog, pending, blocked and parked sit Backlog.
+	## running and review sit In Progress, and backlog, pending, blocked and parked sit Backlog.
 	case " $agentsBoardWorkStates " in *" $reflectState "*) reflectStatus="In Progress" ;; esac
 	case " $agentsBoardConcludedStates " in *" $reflectState "*) reflectStatus="Done" ;; esac
 	## A KEY THIS INDEX HOLDS IS ASKED FOR DIRECTLY: the issue read happens either way, and the search

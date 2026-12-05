@@ -106,8 +106,8 @@ rigAssert "a first --intern-schedule --run takes the lock, and its own log says 
 		bash "$rigFn" --intern-schedule --run
 ) > "$rigTmp/sch2.log" 2> "$rigTmp/sch2.err"
 rigSch2Rc=$?
-rigAssert "a second --intern-schedule --run on that folder ends at once with 1, and the log names the holder" \
-	"$rigSch2Rc:$( LC_ALL=C grep -c -F 'a second one is not started' "$rigSch/thread.log" 2> /dev/null || : )" "1:1"
+rigAssert "a second --intern-schedule --run on that folder ends at once with 1, and its own stderr names the holder" \
+	"$rigSch2Rc:$( LC_ALL=C grep -c -F 'a second one is not started' "$rigTmp/sch2.err" 2> /dev/null || : )" "1:1"
 kill -TERM "$rigSchThread" 2> /dev/null || :
 rigLeft=200
 while [ "$rigLeft" -gt 0 ] && kill -0 "$rigSchThread" 2> /dev/null ; do sleep 0.1 ; rigLeft=$(( rigLeft - 1 )) ; done

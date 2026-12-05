@@ -36,7 +36,6 @@ AgentsToolsBoardCounts(){
 ## The active and blocked items, one `<state>/<item-filename>` line each, at
 ## most 40, then one `(+<n> more)` line for the rest; `(none)` when empty.
 AgentsToolsBoardActiveItems(){
-type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	local activeN=0 activeCap=40 activeRows="" activeTokens
 	## Token totals, summed now over what sits under each item (AgentsTools.SessionTokens.include).
 	type AgentsSessionTokensRollupRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
@@ -47,8 +46,7 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 	AgentsToolsBoardItemsInto activeItems "" $agentsBoardUnderwayStates
 	for activeOne in ${activeItems[@]+"${activeItems[@]}"} ; do activeKey="${activeOne%/*}" ; activeKeys+=( "${activeKey##*/}/${activeOne##*/}" ) ; done
 	activeRows="$( AgentsSessionTokensRollupRows ${activeKeys[@]+"${activeKeys[@]}"} 2>/dev/null )"
-	## ONE PASS FOR EVERY LINE (the call-path rule: no process a row). Each item's row was looked up and rendered by two
-	## processes over the same rows -- up to eighty small ones for one read (measured 2026-11-26 10:05). The wording stays
+	## ONE PASS FOR EVERY LINE (the call-path rule: no process a row). The wording stays
 	## `AgentsSessionTokensRollupText`'s own: `tokens: in=.. cache-read=.. cache-write=.. out=..`, and the sub-session count
 	## only where it is above zero.
 	printf '%s\n' "$activeRows" | LC_ALL=C awk -F'\t' -v keys="${activeKeys[*]}" -v cap="$activeCap" '

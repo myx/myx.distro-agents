@@ -174,8 +174,7 @@
 		if [ -n "$pendingSession" ] && [ -n "$pendingOwner" ] ; then
 			local pendingWaitErr
 			pendingWaitErr="$( mktemp "$pendingRoot/.$pendingId.wait-add.XXXXXX" 2> /dev/null )" || pendingWaitErr=/dev/null
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			DistroAgentsTools --intern-op-wait-for-input "$pendingOwner" --wait-add --wait-session-id "$pendingSession" --wait-source "ask:$pendingId" > /dev/null 2> "$pendingWaitErr" \
+						. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$pendingOwner" --wait-add --wait-session-id "$pendingSession" --wait-source "ask:$pendingId" > /dev/null 2> "$pendingWaitErr" \
 				|| { echo "$MDSC_CMD: ⛔ ERROR: $pendingId is asked, but it could not join the stored wait of session $pendingSession, so a cut-off call loses its answer until a Wait names it:" >&2 ; cat "$pendingWaitErr" >&2 ; }
 			[ "$pendingWaitErr" = /dev/null ] || rm -f "$pendingWaitErr"
 		fi

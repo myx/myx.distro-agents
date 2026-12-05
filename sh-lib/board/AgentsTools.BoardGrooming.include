@@ -125,10 +125,9 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --grooming-to-$familyState: can't create board state directory: $MDAT_DATA_ROOT/board/$familyState" >&2
 			set +e ; return 1
 		}
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		case "$familyState" in
 			backlog)
-				DistroAgentsTools --intern-op-board-upsert-move-edit backlog "$familyItemName" \
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit backlog "$familyItemName" \
 					"$familyFromArg" \
 					"${familyItemArgs[@]}" \
 					--context --grooming-to-backlog \
@@ -137,7 +136,7 @@ case "$1" in
 				return $?
 			;;
 			archived)
-				DistroAgentsTools --intern-op-board-upsert-move-edit archived "$familyItemName" \
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit archived "$familyItemName" \
 					"$familyFromArg" \
 					"${familyItemArgs[@]}" \
 					--context --grooming-to-archived \
@@ -151,7 +150,7 @@ case "$1" in
 				return 0
 			;;
 			*)
-				DistroAgentsTools --intern-op-board-upsert-move-edit "$familyState" "$familyItemName" \
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$familyState" "$familyItemName" \
 					"$familyFromArg" \
 					"${familyItemArgs[@]}" \
 					--context --grooming-to-"$familyState" \
@@ -216,8 +215,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --grooming-create-$familyState: can't create board state directory: $MDAT_DATA_ROOT/board/$familyState" >&2
 			set +e ; return 1
 		}
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-board-upsert-move-edit "$familyState" "$familyItemName" \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$familyState" "$familyItemName" \
 			--create \
 			--acting-member:"$familyMember" \
 			"${familyItemArgs[@]}" \
@@ -256,8 +254,9 @@ case "$1" in
 		lockNote="$( AgentsToolsInboxNotePath magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md )"
 		if [ -f "$lockNote" ] ; then cat "$lockNote" ; else echo "(no state-and-lock note recorded yet)" ; fi
 		printf '\n%s\n\n' "## team-roster (cache)"
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --get-roster --team-member "$callingMember"
+		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+		AgentsToolsActingMemberCheck "$callingMember" get-roster || return 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.TeamRoster.include" --get-roster "$callingMember"
 		## The board scope below is already all types / any owner, so an item a
 		## client-* member filed on the board has always been visible here. An
 		## INBOX item was not: the scan read inboxes/<calling member>/ alone, and an
@@ -283,8 +282,7 @@ case "$1" in
 			fi
 		done <<< "$( AgentsToolsTeamMemberDirectoryText )"
 		printf '\n%s\n\n' "## board digest"
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-session-context-scan "$callingMember" \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$callingMember" \
 			--state ${agentsBoardOpenStates// / --state } \
 			--all-types \
 			--do-inbox-inquiry-active --do-inbox-reflections \

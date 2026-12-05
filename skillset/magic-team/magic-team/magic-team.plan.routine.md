@@ -72,6 +72,9 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - the pieces together cover the whole scope, and nothing outside it.
    - no two pieces overlap. Each piece has one owner.
    - split a piece again only while it is too big for one work session.
+   - read which presets the rig holds before you split.
+   - split so that each piece fits the lowest model tier that can do it. How hard a piece is results from the planning, and is never a given.
+   - cut each piece into sub-steps by route, per `magic-team.armed.md`'s "Routes of a task". What a plain agent or a duty can do is cut out of a session piece and named in the plan.
 5. **order-the-pieces**: put the pieces in an order that keeps the work usable, steps:
    - what others build on comes first. In software, a definition comes before its callers.
    - after each piece, the work stays usable. A piece that breaks it until a later one lands is split or reordered.
@@ -84,6 +87,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - `magic-coordinator` asks for the pieces' access at the first dispatch, through its own procedure `spawn-one-dispatch`, **spawn-ask-access-once**.
    - the standards it is written to, named in the piece: `magic-developer/reference/code-craft.md`, and `shell.md` where the code is shell or awk. The reviewer's `magic-tester/reference/code-review.md` belongs to the piece's check, beside it.
    - nothing that moves: an open `warning-*` item and a standing note are read by the tooling at the start, never copied into the piece. A piece outlives them by weeks, and a copied warning is read as current when it is not.
+   - its route and its model tier, by "Routes of a task" in `magic-team.armed.md`. The size of the piece, the size of the knowledge it needs and its blast radius decide the route. A small change is duty or plain-agent work, even where it changes tooling. A review and a verification are duty work.
    - its verification: the check that proves it done, and the case it must fail on. Agree both with the member who will verify it (`magic-tester` for software).
    - a destructive or irreversible step inside it, marked for confirmation before it runs.
 7. **imagine-it-failed**: assume the plan was carried out and failed, steps:
@@ -95,7 +99,8 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - `magic-librarian` for the plan's text.
    - a disagreement becomes the no-quorum document, per "The ladder: one rung at a time".
 9. **propose-and-route**: write the plan into the task's tracking document, put it up for approval, and name the next flow step, steps:
-   - the outcome and done criteria, the pieces in order, each piece's needs and checks, and the accepted risks.
+   - the outcome and done criteria, the pieces in order, each piece's route, model tier, needs and checks, and the accepted risks.
+   - for each session piece, its plain-agent and duty sub-steps, or one line that says none fits. The plan carries the measure: the sub-steps cut out for each route, how many have run, and the share of pieces that have one.
    - each piece reaches the board with `handler-routine: magic-team.epic-build.routine` in its own headers. A piece that names no handler is skipped by the start pass for want of a builder, and nothing else adds it later.
    - the document stands alone: the goal, why, the scope, the current state, the next step, the decisions taken and the open points, each a plain present-tense statement. It is a produce under `magic-team.basic.md`'s "Relay, direct, produce", so a session restarted a month later continues from it alone.
    - a plan that binds the team, or needs the human-owner's go, goes through `magic-team.proposal.routine`.
@@ -128,6 +133,15 @@ All statements apply at the same time, always. These rules override a participan
 - **Every piece is checkable.** A piece with no check that can fail is not ready for the plan.
 - **The whole scope, and only it.** A piece outside the stated scope is filed as a proposal, never planned in.
 - **A gap is asked, not filled.** A fact the plan needs and nobody holds goes to `magic-team.investigate.routine`, `magic-team.research.routine` or the owner, never into a guess.
+- **Planning aims at tasks simple enough to need no session.** A task whose parts take different routes is split, and each part gets its own dispatch.
+- **One planning document kind serves a backlog, an epic, a sprint, a release and a plan, by its mode.** A mode that deserves a name and a prefix of its own extends planning. A topic word is never part of a type.
+- A mode sets the scale, the measure and the goal of the routine that works the document, never the goal of the product planned.
+- Every mode follows one round: close the gaps, identify the goals, agree the deliverables and expectations, set the constraints, decompose, structure the plan.
+- A plan has one of two shapes: ordered with dependencies, or waves capped by the number of runs that can work at once.
+- Planning becomes a plan on approval and is then dispatched. A plan is patched in place or returned to planning.
+- A dispatch made during planning hangs off a named gap.
+- The planning document keeps the next wave assembled: each task with its route, preset, effort and model tier.
+- A planning document holds its tasks itself. It refers to vault documents, never to a task of one moment.
 - Every exchange that decides something is kept as a `transcript-*` with `--append-transcript --transcript-name`. Waiting follows **wait-never-quit**.
 - Goal-directedness: plan the stated task. Other work found on the way is recorded quickly, not planned now.
 

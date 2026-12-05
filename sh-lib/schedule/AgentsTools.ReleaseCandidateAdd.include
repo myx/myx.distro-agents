@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ReleaseCandidateAdd.include -- the operation `--apply-tool release-add`, sourced inside DistroAgentsTestingApply with its applyRepo (live) and applyScratch (the lane),
+## so its `local` and its `return` are that function's. After the read gate it merges the lane into the release candidate three ways under its own lock, and writes the candidate only from the stage, after every merge and the floor passed.
+## Its rows, refusals and exit status are in Help.DistroAgentsTesting.help.md, `--apply-tool`.
+##
+	type DistroAgentsTestingApplyPathRefused > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh" || return 1
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyReadGate.include" || return $?
+	[ -s "$applyScratch/changed-files.txt" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: $applyScratch/changed-files.txt lists no file" >&2 ; return 1 ; }
+	[ -f "$applyScratch/packages.txt" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: $applyScratch/packages.txt is not there" >&2 ; return 1 ; }
+	local applyAddHolder applyAddStage applyAddBad="" applyAddFile applyAddRole applyAddLine applyAddList applyAddLive applyAddLaneBase applyAddLaneMine applyAddCandBase applyAddCandMine applyAddRebased applyAddTries=0 applyAddBound="${MDAT_RELEASE_ADD_LOCK_TRIES:-120}" applyAddLists=( "$applyScratch/changed-files.txt" )
+	case "$applyAddBound" in *[!0123456789]*) applyAddBound=120 ;; esac
+	[ ! -f "$applyScratch/renames.txt" ] || applyAddLists+=( "$applyScratch/renames.txt" )
+	[ ! -f "$applyScratch/removals.txt" ] || applyAddLists+=( "$applyScratch/removals.txt" )
+	mkdir -p "$MMDAPP/.local/agents/release-candidate/base" "$MMDAPP/.local/agents/release-candidate/source" "$MMDAPP/.local/temp" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not make the release candidate folder" >&2 ; return 1 ; }
+	(
+	until mkdir "$MMDAPP/.local/agents/release-candidate/release-add.lock" 2> /dev/null ; do
+		{ IFS= read -r applyAddHolder < "$MMDAPP/.local/agents/release-candidate/release-add.lock/pid" ; } 2> /dev/null || applyAddHolder=""
+		case "$applyAddHolder" in ''|*[!0123456789]*) [ "$applyAddTries" -lt "$applyAddBound" ] || { echo "release-add: reclaiming a lock whose holder never wrote its pid" >&2 ; rm -rf -- "$MMDAPP/.local/agents/release-candidate/release-add.lock" ; applyAddTries=0 ; continue ; } ;; *) kill -0 "$applyAddHolder" 2> /dev/null || { echo "release-add: reclaiming a lock whose holder $applyAddHolder is gone" >&2 ; rm -rf -- "$MMDAPP/.local/agents/release-candidate/release-add.lock" ; continue ; } ;; esac
+		applyAddTries=$(( applyAddTries + 1 )) ; [ "$applyAddTries" -le "$applyAddBound" ] || { echo "⛔ ERROR: the lock stays taken: $MMDAPP/.local/agents/release-candidate/release-add.lock" >&2 ; exit 3 ; }
+		sleep 5
+	done
+	printf '%s\n' "$$" > "$MMDAPP/.local/agents/release-candidate/release-add.lock/pid"
+	applyAddStage="$( mktemp -d "$MMDAPP/.local/temp/release-add.XXXXXX" )" || { rm -rf -- "$MMDAPP/.local/agents/release-candidate/release-add.lock" ; echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not make the stage folder" >&2 ; exit 1 ; }
+	trap "rm -rf -- $( printf '%q %q' "$applyAddStage" "$MMDAPP/.local/agents/release-candidate/release-add.lock" ) 2> /dev/null" EXIT
+	trap 'exit 129' HUP ; trap 'exit 130' INT ; trap 'exit 143' TERM
+	## The stage is the candidate as it stands with the lane's files merged in; the candidate itself is written only from it, at the end.
+	rsync -rtO "$MMDAPP/.local/agents/release-candidate/base/" "$applyAddStage/base/" && rsync -rtO "$MMDAPP/.local/agents/release-candidate/source/" "$applyAddStage/source/" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not stage the release candidate" >&2 ; exit 1 ; }
+	for applyAddList in changed-files.txt removals.txt renames.txt ; do
+		[ ! -f "$MMDAPP/.local/agents/release-candidate/$applyAddList" ] || cp -p "$MMDAPP/.local/agents/release-candidate/$applyAddList" "$applyAddStage/$applyAddList" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not read the release candidate's $applyAddList" >&2 ; exit 1 ; }
+		[ -f "$applyAddStage/$applyAddList" ] || : > "$applyAddStage/$applyAddList"
+	done
+	if DistroAgentsTestingApplyListsRefused "$applyScratch" "${applyAddLists[@]:1}" ; then applyAddBad=1 ; fi
+	while IFS= read -r applyAddFile || [ -n "$applyAddFile" ] ; do
+		[ -n "$applyAddFile" ] || continue
+		if DistroAgentsTestingApplyPathRefused "$applyRepo" "$applyScratch" "$applyAddFile" ; then applyAddBad=1 ; continue ; fi
+		applyAddRole="$( DistroAgentsTestingApplyRole "$applyAddFile" "${applyAddLists[@]:1}" )"
+		applyAddLive="$applyRepo/source/$applyAddFile"
+		applyAddLaneBase="$applyScratch/base/$applyAddFile" ; applyAddLaneMine="$applyScratch/source/$applyAddFile"
+		applyAddCandBase="$applyAddStage/base/$applyAddFile" ; applyAddCandMine="$applyAddStage/source/$applyAddFile"
+		case "$applyAddRole" in
+			remove|from*)
+				if [ ! -f "$applyAddLaneBase" ] || [ -e "$applyAddLaneMine" ] ; then echo "🙋 WARNING: NOT A SOURCE: $applyAddFile -- a removal or a rename source is marked with its base and gone from the scratch" ; applyAddBad=1
+				elif [ ! -e "$applyAddLive" ] ; then echo "🙋 WARNING: GONE on live: $applyAddFile" ; applyAddBad=1
+				elif ! cmp -s "$applyAddLive" "$applyAddLaneBase" ; then echo "🙋 WARNING: MOVED on live, and a removal or a rename source is never merged: $applyAddFile" ; applyAddBad=1
+				elif [ -f "$applyAddCandMine" ] ; then echo "🙋 WARNING: CONFLICT: the candidate changes a file this work removes or renames: $applyAddFile" ; applyAddBad=1
+				elif LC_ALL=C grep -Fxq -- "$applyAddFile" "$applyAddStage/changed-files.txt" ; then echo "already in the candidate or on live: $applyAddFile"
+				else
+					mkdir -p "$( dirname "$applyAddCandBase" )" && cp -p "$applyAddLive" "$applyAddCandBase" && printf '%s\n' "$applyAddFile" >> "$applyAddStage/changed-files.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not stage $applyAddFile" >&2 ; exit 1 ; }
+					echo "added: $applyAddFile (removed)"
+				fi
+				continue
+			;;
+		esac
+		[ -f "$applyAddLaneMine" ] || { echo "🙋 WARNING: NOT IN THE SCRATCH: $applyAddFile" ; applyAddBad=1 ; continue ; }
+		if LC_ALL=C grep -Fxq -- "$applyAddFile" "$applyAddStage/changed-files.txt" && [ ! -f "$applyAddCandMine" ] ; then echo "🙋 WARNING: the release candidate lists it and holds no text of it: $applyAddFile" ; applyAddBad=1 ; continue ; fi
+		if [ ! -f "$applyAddLaneBase" ] ; then
+			if [ -e "$applyAddLive" ] ; then echo "EXISTS on live, though new in this work: $applyAddFile" ; applyAddBad=1
+			elif [ ! -f "$applyAddCandMine" ] ; then
+				mkdir -p "$( dirname "$applyAddCandMine" )" && cp -p "$applyAddLaneMine" "$applyAddCandMine" && printf '%s\n' "$applyAddFile" >> "$applyAddStage/changed-files.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not stage $applyAddFile" >&2 ; exit 1 ; }
+				echo "added: $applyAddFile (new)"
+			elif cmp -s "$applyAddLaneMine" "$applyAddCandMine" ; then echo "already in the candidate or on live: $applyAddFile"
+			else echo "🙋 WARNING: CONFLICT: new in the candidate and in this work, with other text: $applyAddFile" ; applyAddBad=1
+			fi
+			continue
+		fi
+		[ -e "$applyAddLive" ] || { echo "🙋 WARNING: GONE on live: $applyAddFile" ; applyAddBad=1 ; continue ; }
+		applyAddRebased="$applyAddLive"
+		if [ -f "$applyAddCandMine" ] ; then
+			[ -f "$applyAddCandBase" ] || { echo "EXISTS on live, though new in the candidate: $applyAddFile" ; applyAddBad=1 ; continue ; }
+			applyAddRebased="$applyAddStage/rebased"
+			diff3 -m -E "$applyAddCandMine" "$applyAddCandBase" "$applyAddLive" > "$applyAddRebased" 2> /dev/null || { echo "🙋 WARNING: CONFLICT: live moved under the candidate's change: $applyAddFile" ; applyAddBad=1 ; continue ; }
+		fi
+		diff3 -m -E "$applyAddRebased" "$applyAddLaneBase" "$applyAddLaneMine" > "$applyAddStage/merged" 2> /dev/null || { echo "🙋 WARNING: CONFLICT: this work does not merge with the candidate and live: $applyAddFile" ; applyAddBad=1 ; continue ; }
+		if cmp -s "$applyAddStage/merged" "$applyAddRebased" ; then echo "already in the candidate or on live: $applyAddFile" ; continue ; fi
+		mkdir -p "$( dirname "$applyAddCandMine" )" "$( dirname "$applyAddCandBase" )" && cp -p "$applyAddLive" "$applyAddCandBase" && cp "$applyAddStage/merged" "$applyAddCandMine" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not stage $applyAddFile" >&2 ; exit 1 ; }
+		LC_ALL=C grep -Fxq -- "$applyAddFile" "$applyAddStage/changed-files.txt" || printf '%s\n' "$applyAddFile" >> "$applyAddStage/changed-files.txt"
+		echo "added: $applyAddFile"
+	done < "$applyScratch/changed-files.txt"
+	[ -z "$applyAddBad" ] || { echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ; }
+	for applyAddList in removals.txt renames.txt ; do
+		[ ! -f "$applyScratch/$applyAddList" ] || while IFS= read -r applyAddLine || [ -n "$applyAddLine" ] ; do
+			[ -z "$applyAddLine" ] || LC_ALL=C grep -Fxq -- "$applyAddLine" "$applyAddStage/$applyAddList" || printf '%s\n' "$applyAddLine" >> "$applyAddStage/$applyAddList"
+		done < "$applyScratch/$applyAddList"
+	done
+	if DistroAgentsTestingApplyListsRefused "$applyAddStage" "$applyAddStage/renames.txt" "$applyAddStage/removals.txt" ; then echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ; fi
+	LC_ALL=C awk -F/ '{ addKey = $1 "/" $2 ; if ( !( addKey in addSeen ) ) { addSeen[addKey] = 1 ; print addKey ; } }' "$applyAddStage/changed-files.txt" > "$applyAddStage/packages.txt"
+	DistroAgentsTestingApplyFloor "$applyRepo" "$applyAddStage" "Fix each in the scratch, or in the release candidate it is merged into, then release-add again" || { echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ; }
+	if [ -d "$MMDAPP/.local/agents/release-candidate/release-run.lock" ] ; then
+		{ IFS= read -r applyAddHolder < "$MMDAPP/.local/agents/release-candidate/release-run.lock/pid" ; } 2> /dev/null || applyAddHolder=""
+		case "$applyAddHolder" in
+			''|*[!0123456789]*) echo "REFUSED: a release is starting, add after it ends" ; echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ;;
+			*) ! kill -0 "$applyAddHolder" 2> /dev/null || { echo "REFUSED: a release is running (pid $applyAddHolder), add after it ends" ; echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ; } ;;
+		esac
+	fi
+	rsync -rtO "$applyAddStage/base/" "$MMDAPP/.local/agents/release-candidate/base/" && rsync -rtO "$applyAddStage/source/" "$MMDAPP/.local/agents/release-candidate/source/" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not write the release candidate" >&2 ; exit 1 ; }
+	for applyAddList in removals.txt renames.txt ; do
+		[ ! -s "$applyAddStage/$applyAddList" ] || cp -p "$applyAddStage/$applyAddList" "$MMDAPP/.local/agents/release-candidate/$applyAddList" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not write the release candidate" >&2 ; exit 1 ; }
+	done
+	cp -p "$applyAddStage/changed-files.txt" "$MMDAPP/.local/agents/release-candidate/changed-files.txt.new" && mv -f "$MMDAPP/.local/agents/release-candidate/changed-files.txt.new" "$MMDAPP/.local/agents/release-candidate/changed-files.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not write the release candidate" >&2 ; exit 1 ; }
+	echo "release-add: the lane is in the release candidate, applied at its release"
+	exit 0
+	)

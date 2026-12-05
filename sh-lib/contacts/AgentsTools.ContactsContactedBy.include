@@ -71,8 +71,8 @@ AgentsToolsContactsContactedBy(){ ## the operation, its arguments...
 			U[A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]*)
 				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 				byProfileMember="$( AgentsToolsActingMember 2> /dev/null )" ; [ -n "$byProfileMember" ] || byProfileMember=magic-coordinator
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				byProfileResp="$( DistroAgentsTools --intern-op-slack-call "$byProfileMember" --api users.info --identity bot --form "user=$byValue" --context "--contacted-by" 2> /dev/null )" || byProfileResp=""
+				type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+				byProfileResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$byProfileMember" --api users.info --identity bot --form "user=$byValue" --context "--contacted-by" 2> /dev/null )" || byProfileResp=""
 				byProfileName="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v path=user.real_name -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || byProfileName=""
 				byProfileHandle="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v path=user.name -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || byProfileHandle=""
 				[ -z "$byProfileName$byProfileHandle" ] || byProfile="${byProfileName:-?}${byProfileHandle:+ (@$byProfileHandle)}"
@@ -100,7 +100,7 @@ AgentsToolsContactsContactedBy(){ ## the operation, its arguments...
 				local byProfileMember1="" byProfileTeam="" byOwnTeam="" byWsDomain=""
 				byProfileTeam="$( printf '%s\n' "$byProfileResp" | LC_ALL=C awk -v path=user.team_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || byProfileTeam=""
 				if [ -n "$byProfileTeam" ] ; then
-					byOwnTeam="$( DistroAgentsTools --intern-op-slack-call "$byProfileMember" --api auth.test --identity bot --context "--contacted-by" 2> /dev/null | LC_ALL=C awk -v path=team_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || byOwnTeam=""
+					byOwnTeam="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$byProfileMember" --api auth.test --identity bot --context "--contacted-by" 2> /dev/null | LC_ALL=C awk -v path=team_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || byOwnTeam=""
 					if [ -n "$byOwnTeam" ] && [ "$byOwnTeam" = "$byProfileTeam" ] ; then
 						byProfileMember1="workspace"
 						if [ -z "$byProfileOrg" ] ; then

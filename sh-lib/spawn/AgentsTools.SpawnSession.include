@@ -19,7 +19,7 @@ case "$1" in
 	--spawn-session)
 		shift
 		local routineSelector="" routineDefault="false" sessionRoutineChain="" sessionNameOrComment="" sessionDescription=""
-		local sessionCliService="" sessionSettingsWorkspace="" sessionThreadMode="" sessionParentMember=""
+		local sessionCliService="" sessionSettingsWorkspace="" sessionThreadMode="" sessionParentMember="" sessionTrackedItem=""
 		local spawnMembers=() sessionJoinId="" sessionHandedOverBy=""
 		## THE PARTICIPANTS and what the work likely needs, as whoever prepares the dispatch guesses them: validated before
 		## anything starts and recorded on the spawn records, never started here -- the executor invites each participant.
@@ -241,9 +241,9 @@ case "$1" in
 		## Resolved once, so every member spawned from this one call carries the same
 		## routine file even if the tree changes mid-call -- a selector re-resolved
 		## per spawn could otherwise split one session across two routine files.
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
+		type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || { echo "$MDSC_CMD: spawn-session: ⛔ ERROR: AgentsTools.SpawnRoutine.include did not load, so nothing was started" >&2 ; set +e ; return 1 ; }
 		## A member of any workspace is spawnable from here: the member directory, not this workspace's own index alone.
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+		type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || { echo "$MDSC_CMD: spawn-session: ⛔ ERROR: AgentsTools.TeamRegistry.include did not load, so nothing was started" >&2 ; set +e ; return 1 ; }
 		if [ "$routineDefault" = "true" ] ; then
 			routineSelector="$( AgentsToolsSpawnRoutineDefaultName )" || { set +e ; return 1 ; }
 		fi
@@ -346,9 +346,11 @@ case "$1" in
 
 		## The participants given, resolved by the invitees roster (AgentsToolsSpawnRoutineInviteesRoster): members, <type>-*,
 		## all-present-members; a <type>-? is a choice the caller makes, refused with its candidates. Nothing given is nothing checked.
-		local participantsList="" participantsWhy="" participantOne
+		local participantsList="" participantsWhy="" participantOne participantTrim
 		if [ "$participantsGiven" = "true" ] ; then
-			case "$( printf '%s' "$participantsValue" | LC_ALL=C awk '{ gsub(/^[ \t]+|[ \t]+$/, "") ; print ; }' )" in
+			participantTrim="$participantsValue"
+			participantTrim="${participantTrim#"${participantTrim%%[![:space:]]*}"}" ; participantTrim="${participantTrim%"${participantTrim##*[![:space:]]}"}"
+			case "$participantTrim" in
 				'*'|magic-team)
 					echo "$MDSC_CMD: spawn-session: ⛔ ERROR: --participants '$participantsValue' names no members -- name them, a <type>-*, or all-present-members; nothing was started" >&2
 					set +e ; return 1 ;;
@@ -544,7 +546,6 @@ case "$1" in
 				printf 'started-at: %s\n' "$( date +"%Y-%m-%d %H:%M %z" )"
 				printf '%s\n' "---"
 				printf '\n# Agent-less parent session: %s\n' "$partitionParentId"
-			type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 			} | AgentsSpawnRecordWrite "$partitionRecord" || { echo "$MDSC_CMD: spawn-session: ⛔ ERROR: could not write the record of the agent-less parent $partitionParentId -- nothing was started" >&2 ; set +e ; return 1 ; }
 			## What every start of the queue is given, kept beside the record for its watcher (AgentsToolsSpawnSessionParentStart).
 			local partitionArgs=( --dispatch-doc:create )
@@ -585,8 +586,7 @@ case "$1" in
 			elif [ "$spawnFirst" = "true" ] ; then
 				## This operation starts a session, so its first spawn asks for one of its own:
 				## otherwise it would be brought into the calling session's.
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				spawnOut="$( printf '%s\n' "$spawnTaskText" | DistroAgentsTools --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --session-new --context --spawn-session )" || { set +e ; return 1 ; }
+								spawnOut="$( printf '%s\n' "$spawnTaskText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --session-new --context --spawn-session )" || { set +e ; return 1 ; }
 				spawnSessionId="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )"
 				if [ -z "$spawnSessionId" ] ; then
 					echo "$MDSC_CMD: spawn-session: ⛔ ERROR: the first spawn ($spawnMember) reported no SESSION_ID -- refusing to spawn the rest into no session" >&2
@@ -596,8 +596,7 @@ case "$1" in
 				[ -z "$recordNotes" ] || AgentsToolsSpawnSessionNoteSession "$spawnSessionId" "$recordNotes"
 			else
 				spawnArgs+=( --session-id "$spawnSessionId" )
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				printf '%s\n' "$spawnTaskText" | DistroAgentsTools --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --context --spawn-session > /dev/null || { set +e ; return 1 ; }
+								printf '%s\n' "$spawnTaskText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --context --spawn-session > /dev/null || { set +e ; return 1 ; }
 			fi
 		done
 		if [ "$partitionRoster" = "true" ] ; then

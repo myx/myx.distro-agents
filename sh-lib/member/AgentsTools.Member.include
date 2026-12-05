@@ -16,8 +16,7 @@ case "$1" in
 		shift
 		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 		[ -z "${1:-}" ] || AgentsToolsActingMemberCheck "$1" upsert-inbox-note || return 1
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-member-inbox-upsert "$@" --context --upsert-inbox-note || return 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert "$@" --context --upsert-inbox-note || return 1
 		return 0
 	;;
 
@@ -33,8 +32,7 @@ case "$1" in
 		shift
 		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 		[ -z "${1:-}" ] || AgentsToolsActingMemberCheck "$1" upsert-inbox-reflection || return 1
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-member-inbox-upsert "$@" --context --upsert-inbox-reflection || return 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert "$@" --context --upsert-inbox-reflection || return 1
 		return 0
 	;;
 
@@ -56,12 +54,8 @@ case "$1" in
 
 	## The vault write, the sibling of the read above. A stub: it checks the two names, and
 	## --intern-op-vault-item-write does the writing (AgentsTools.InternOpVaultAudit.include).
-	## The typed siblings, one for each vault contract, write only a name of that contract's type word, and check the item against it.
-	--upsert-vault-item|--upsert-vault-investigation-report|--upsert-vault-decision-record|--upsert-vault-verbatim-record|--upsert-vault-epic-blueprint|--upsert-vault-planning|--upsert-vault-tracking)
-		type AgentsToolsVaultTypedUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultTypedUpsert.include"
-		AgentsToolsVaultTypedUpsert "$@"
-		return $?
-	;;
+	## The typed siblings, one for each vault contract, write only a name of that contract's type word, and check the item against it:
+	## the wildcard is the arm, so a new typed name needs no line here.
 	--upsert-vault-*)
 		type AgentsToolsVaultTypedUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultTypedUpsert.include"
 		AgentsToolsVaultTypedUpsert "$@"

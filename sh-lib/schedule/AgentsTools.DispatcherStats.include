@@ -23,17 +23,14 @@ agentsStatsFormat="myx.distro stats"
 
 ## The runs of the workspace, as paths of run records, one a line; and the token file of a run when it has one.
 ## THE RECORDS COME FROM THE REGISTRY, NEVER FROM A WALK: `spawned-sessions.registry` lists every run with its status and its
-## sandbox, so a reader resolves a path a row, and no pass scans 1,150 folders. Measured 2026-11-20: the walk took 2,107 ms
-## against 85 ms for the same 1,728 rows read from the registry.
+## sandbox, so a reader resolves a path a row, and no pass scans 1,150 folders.
 AgentsToolsStatsRecords(){
 	AgentsToolsStatsRecordPaths
 }
 
 AgentsToolsStatsRecordPaths(){ ## every run record, one a path a line
 	## A GLOB IS THE CHEAP READ OF ONE LEVEL OF SANDBOXES, and the shell's own listing, so no `find` process walks the
-	## store. Measured 2026-11-20 over three alternating rounds on a rig at load 123: the glob took 1012, 634 and 576 ms,
-	## the walk 4203, 1657 and 1270 ms for the same 1,766 records, and the two lists are identical. A record a sandbox
-	## holds at another name is listed too, which is what the store needs.
+	## store. A record a sandbox holds at another name is listed too, which is what the store needs.
 	type AgentsSpawnedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSpawnedRecords
 }

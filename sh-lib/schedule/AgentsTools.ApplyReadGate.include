@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ApplyReadGate.include -- the read gate of a lane, sourced inside DistroAgentsTestingApply with its applyScratch, so its `local` and its `return` are that function's.
+## A lane lands only once review.txt (AgentsTools.ApplyReview.include) holds the checksum of its diff as it is now on its first line and VERDICT: PASS on its last. rc 4 refuses, rc 1 is a fault.
+## The apply sources it, and so does any other operation that takes a lane in: an edit after the review changes the diff, so it needs a new review.
+##
+local applyDiff applyReview
+type DistroAgentsTestingApplyDiff > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyDiff.include" || return 1
+applyDiff="$( DistroAgentsTestingApplyDiff "$applyScratch" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool: the diff of $applyScratch could not be made" >&2 ; return 1 ; }
+[ -f "$applyScratch/review.txt" ] || { echo "⛔ APPLY REFUSED: no review of this diff: run --apply-tool review --scratch $applyScratch first" >&2 ; return 4 ; }
+applyReview="$( < "$applyScratch/review.txt" )"
+[ "${applyReview%%$'\n'*}" = "$( LC_ALL=C cksum <<< "$applyDiff" )" ] || { echo "⛔ APPLY REFUSED: the diff changed after its review: run --apply-tool review --scratch $applyScratch again" >&2 ; return 4 ; }
+[ "${applyReview##*$'\n'}" = "VERDICT: PASS" ] || { echo "⛔ APPLY REFUSED: the review did not pass: ${applyReview##*$'\n'}" >&2 ; return 4 ; }

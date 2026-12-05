@@ -2,7 +2,7 @@
 📘 syntax: DistroAgentsTesting.fn.sh --retest-queue [--by <who>] [--about <scratch-folder>] --why <text> [--project <p>] [--file <changed-file>]... [--wait|--no-wait] [<test>...]
 📘 syntax: DistroAgentsTesting.fn.sh --retest-drain [--rest [--about <scratch-folder>]]
 📘 syntax: DistroAgentsTesting.fn.sh --retest-result <request-id>...
-📘 syntax: DistroAgentsTesting.fn.sh --apply-tool <mark|level|plan|apply|release-now> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <namespace>/<package>/<relative-path>...]
+📘 syntax: DistroAgentsTesting.fn.sh --apply-tool <mark|level|plan|review|apply|release-now> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <namespace>/<package>/<relative-path>...]
 📘 syntax: DistroAgentsTesting.fn.sh --test-register [--team-member <team-member>] <test-id> --project <p> --script <path> [--functionality <f>] [--keyword <k>]... [--rig <path>] [--document <path>]... [--resource <path>]... [--nightly yes|no]
 📘 syntax: DistroAgentsTesting.fn.sh --test-register [--team-member <team-member>] --from-folder <dir> --project <p> [--functionality <f>] [--keyword <k>]... [--rig <path>] [--document <path>]... [--resource <path>]... [--nightly yes|no]
 📘 syntax: DistroAgentsTesting.fn.sh --test-update [--team-member <team-member>] <test-id> [--project <p>] [--script <path>] [--functionality <f>] [--keyword <k>]... [--rig <path>] [--document <path>]... [--resource <path>]... [--nightly yes|no]
@@ -77,11 +77,24 @@
 			routine whose executors is any of those, so the pair would start
 			nothing.
 
-		--apply-tool <mark|level|plan|apply|release-now> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <namespace>/<package>/<relative-path>...]
-			The four beats of applying a lane's work to a repository, all of it under
+		--apply-tool <mark|level|plan|review|apply|release-now> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <namespace>/<package>/<relative-path>...]
+			The beats of applying a lane's work to a repository, all of it under
 			`.local/temp/live-apply.lock`: mark records a file's base, level brings
-			the scratch packages level with live, plan is the dry run, and apply
-			writes the work back.
+			the scratch packages level with live, plan is the dry run, review has
+			the diff read, and apply writes the work back.
+			Review writes the lane's diff, `base/` against `source/` over
+			`changed-files.txt`, as `review.diff`, and has a plain agent read it by
+			step review-code of the team's review routine. The agent is the preset
+			`APPLY_REVIEW_PRESET` of the workspace named by
+			`APPLY_REVIEW_SETTINGS_WORKSPACE`, both in the magic-team scope; with
+			either unset, review refuses and names them. Its reply is kept in
+			`review.txt` under the diff's checksum. Review ends 0 on `VERDICT: PASS`,
+			4 on any other verdict, `VERDICT: RETURN` included, and 1 where the
+			reader cannot be reached or the lane changes nothing. Apply refuses, with one
+			line and rc 4, unless `review.txt` ends `VERDICT: PASS` for the diff as
+			it is now, so an edit after the review needs a new review. The release
+			candidate, `.local/agents/release-candidate/`, is applied with no
+			review: each lane in it passed one when it was added.
 			Level never removes a file a builder made: an unmarked file live does not
 			hold is removed only where a level put it there and it is unchanged;
 			any other reads `new, unmarked` and is kept.

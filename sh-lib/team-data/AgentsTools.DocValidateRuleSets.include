@@ -13,6 +13,7 @@
 ## and a caller that needs a verdict calls the rule set here, never the operation.
 ##
 type AgentsToolsRoutineRequirement > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
+type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 ## The row every rule set prints, from the functions every kind shares.
 type AgentsToolsDocValidateRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.include"
 ## The one parse of a routine's `executors:` value, so an entry is read here as a start reads it.
@@ -470,7 +471,10 @@ AgentsToolsDocValidateSelfCheck(){ ## file, file as shown, the document's path (
 				PLACE)
 					if [ "$selfPlacesRead" = "no" ] ; then selfPlaces="$( AgentsToolsDocValidatePlaces )" ; selfPlacesRead="yes" ; fi
 					[ -n "$selfPlaces" ] || continue
-					printf '%s\n' "$selfPlaces" | LC_ALL=C grep -q -x -F -- "$selfName" || printf '%s\t%s\t%s\n' "$selfLine" report-citation "cites a workspace or a place that is not registered: $selfName"
+					case $'\n'"$selfPlaces"$'\n' in
+						*$'\n'"$selfName"$'\n'*) ;;
+						*) printf '%s\t%s\t%s\n' "$selfLine" report-citation "cites a workspace or a place that is not registered: $selfName" ;;
+					esac
 				;;
 				RULE)
 					if ! selfFound="$( AgentsToolsDocValidateResolveFile "$selfRest" "$selfDoc" )" ; then
@@ -480,9 +484,12 @@ AgentsToolsDocValidateSelfCheck(){ ## file, file as shown, the document's path (
 					fi
 					[ -f "$selfFound" ] || continue
 					## The name is read as words: marks of bold and code, and where the line breaks, are no part of it.
-					if [ "$selfFlatFile" != "$selfFound" ] ; then selfFlatText="$( LC_ALL=C tr -d '`*' < "$selfFound" | LC_ALL=C tr '\n\t' '  ' | LC_ALL=C tr -s ' ' )" ; selfFlatFile="$selfFound" ; fi
+					if [ "$selfFlatFile" != "$selfFound" ] ; then selfFlatText="$( LC_ALL=C awk '{ gsub(/[`*]/, "") ; flat = ( flat == "" ? $0 : flat " " $0 ) ; } END { gsub(/[ \t]+/, " ", flat) ; print flat " " ; }' "$selfFound" )" ; selfFlatFile="$selfFound" ; fi
 					selfFlatName="$( printf '%s' "$selfName" | LC_ALL=C tr -d '`*' | LC_ALL=C tr -s ' ' )"
-					printf '%s' "$selfFlatText" | LC_ALL=C grep -q -F -- "$selfFlatName" || printf '%s\t%s\t%s\n' "$selfLine" report-rule-name "the rule $selfName is not in $selfRest"
+					case "$selfFlatText" in
+						*"$selfFlatName"*) ;;
+						*) printf '%s\t%s\t%s\n' "$selfLine" report-rule-name "the rule $selfName is not in $selfRest" ;;
+					esac
 				;;
 			esac
 		done <<< "$selfOut"
@@ -526,5 +533,6 @@ AgentsToolsDocValidateEpic(){ ## file, file as shown, the document's path (empty
 ## The first refusing fault of a routine file, as its text alone (a row of a `report-` rule refuses nothing; the file, the line and
 ## the rule stand ahead of the text); nothing where the routine meets its contract. The one verdict the routine lists show.
 AgentsToolsDocValidateRoutineFault(){ ## file
-	AgentsToolsDocValidateRoutine "$1" "$1" | LC_ALL=C grep -v -e '^[^ ]*:[0-9]*: report-' | LC_ALL=C sed -n '1s/^[^ ]*:[0-9]*: [^ ]*: //p'
+	## One pass: the first refusing fault, its file, line and rule taken off. A `report-` row refuses nothing.
+	AgentsToolsDocValidateRoutine "$1" "$1" | LC_ALL=C awk '/^[^ ]*:[0-9]*: report-/ { next } { sub(/^[^ ]*:[0-9]*: [^ ]*: /, "") ; print ; exit }'
 }

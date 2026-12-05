@@ -263,7 +263,7 @@ AgentsHarnessProcessLeftoversEnd(){ ## session
 		[ -n "$leftoverBegan" ] || continue
 		if [ "$( printf '%s\n' "$leftoverPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" != "$leftoverBegan" ] ; then
 			## THE PROCESS IS GONE, so the record is history and is marked closed here: left open it was read again at every pass, 2,308 process
-			## lookups to a schedule pass (76 s of it, measured 2026-11-25), and the store never shrank.
+			## lookups to a schedule pass, and the store never shrank.
 			leftoverOut=0 ; leftoverErr=0
 			[ ! -f "$leftoverDir/$leftoverHandle.out" ] || leftoverOut="$( wc -c < "$leftoverDir/$leftoverHandle.out" 2> /dev/null | LC_ALL=C tr -d ' ' )"
 			[ ! -f "$leftoverDir/$leftoverHandle.err" ] || leftoverErr="$( wc -c < "$leftoverDir/$leftoverHandle.err" 2> /dev/null | LC_ALL=C tr -d ' ' )"

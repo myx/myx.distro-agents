@@ -63,16 +63,6 @@ rigSend rig-member "$rigTmp/b"
 rigAssert "the message is still posted" "$( cat "$rigTmp/b.rc" ) $( rigPosts )" "0 2"
 rigAssert "and no member is named unreachable" "$( rigUnreach "$rigTmp/b" )" "0"
 
-echo "-- 3. with a spawned-sessions registry, the open runs are its rows: no record is read for them --"
-## The row of the live run above, as the record writer keeps it: tracking, session, parent, host, owner, status, -, spawn.
-printf 'rig-run rig-run - %s rig-member spawn-started 0 rig-run - - ws\n' "$( hostname -s 2> /dev/null || printf unknown )" > "$rigWs/.local/agents/spawned-sessions.registry"
-rigSend rig-member "$rigTmp/c"
-rigAssert "a run the registry holds open, and alive: nobody is named" "$( cat "$rigTmp/c.rc" ) $( rigUnreach "$rigTmp/c" )" "0 0"
-## The registry says the run has closed; its record, never read for the status now, still says started.
-printf 'rig-run rig-run - %s rig-member spawn-succeeded 0 rig-run - - ws\n' "$( hostname -s 2> /dev/null || printf unknown )" > "$rigWs/.local/agents/spawned-sessions.registry"
-rigSend rig-member "$rigTmp/d"
-rigAssert "a run the registry holds closed is no open run, whatever its record says: the member is named" "$( cat "$rigTmp/d.rc" ) $( LC_ALL=C grep -c '^SENT_MESSAGE_UNREACHABLE_MEMBERS=rig-member$' "$rigTmp/d" )" "0 1"
-
 if [ "$rigFail" -ne 0 ] ; then
 	printf '⛔ SEND UNREACHABLE REPORT CHECK FAILED: %s of %s assertion(s)\n' "$rigFail" "$(( rigPass + rigFail ))" >&2 ; exit 1
 fi

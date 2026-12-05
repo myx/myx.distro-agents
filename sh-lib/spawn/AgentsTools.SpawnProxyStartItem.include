@@ -37,12 +37,11 @@ case "$startItemEpic" in
 esac
 if [ -n "$startItemEpic" ] ; then
 	type AgentsToolsEpicDecisionsOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.EpicDecisions.include" || return 1
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	startItemFeature="$( LC_ALL=C awk 'match( $0, /feature S[0-9]+/ ) { print substr( $0, RSTART + 8, RLENGTH - 8 ) ; exit ; }' "$startItemPath" )"
+		startItemFeature="$( LC_ALL=C awk 'match( $0, /feature S[0-9]+/ ) { print substr( $0, RSTART + 8, RLENGTH - 8 ) ; exit ; }' "$startItemPath" )"
 	startItemBlock="$(
 		printf '%s\n\n## Decisions of the epic the item names\n' "$startItemBlock"
 		AgentsToolsEpicDecisionsOne "$startItemEpic"
-		[ -z "$startItemFeature" ] || DistroAgentsTools --intern-op-vault-item-read "$startItemEpic" 2> /dev/null < /dev/null \
+		[ -z "$startItemFeature" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-vault-item-read "$startItemEpic" 2> /dev/null < /dev/null \
 			| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsEpicCheck.awk" \
 			| LC_ALL=C awk -F '\t' -v featureId="$startItemFeature" '
 				$1 == "STEP" && $3 == featureId {

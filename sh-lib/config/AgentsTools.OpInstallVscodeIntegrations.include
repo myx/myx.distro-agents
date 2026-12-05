@@ -310,8 +310,7 @@
 
 		## The Magic-Team panel, after the workspace file is regenerated, so its links follow
 		## the folders listed now.
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --install-vscode-magic-team-panel "$workspace" || failed=1
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-vscode-magic-team-panel "$workspace" || failed=1
 		## What VS Code reads per folder, authoritative at the workspace root, which is never a
 		## VS Code folder: linked into every listed folder by the one helper (MAGIC.md).
 		local vscodeRootItem

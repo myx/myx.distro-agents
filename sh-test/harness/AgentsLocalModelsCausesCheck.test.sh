@@ -1,10 +1,21 @@
 #!/usr/bin/env bash
-## Behavioural check on the LOCAL LEG's one tooling read, `--list-models`: it sends the credential its leg declares on
-## curl's stdin and never in argv, and every way the read can fail names its own cause instead of exiting 1 in silence.
-## Offline: curl is a stand-in first on PATH, which records the header lines and the argv it was handed. It replays real
-## curl 8.7.1 as measured here, its two load-bearing options included: -f suppresses a refused status's body, and -w
-## prints the status only where the caller's arguments ask for it. A refused status ends rc 22, a server that never
-## answers rc 28, an unreachable one rc 7, a closed answer rc 52, and a served answer rc 0.
+## Behavioural check on the LOCAL LEG's one tooling read, `--list-models`: it sends the credential its leg declares, and
+## every way the read can fail names its own cause instead of exiting 1 in silence. Held:
+##   1. the model rows list, so a cause line costs no model row
+##   2. the credential rides curl's stdin as an `Authorization: Bearer` line, and never enters argv
+##   3. a 401 or a 403 reads the line that names the credential, and its body reaches no model row
+##   4. any other refused status reads its own line, naming the status the server answered
+##   5. a server that accepts and never answers reads one line naming the wait
+##   6. a server that cannot be reached reads one line naming the connection
+##   7. a curl failure the four do not name reads a line of its own, carrying curl's rc
+##   8. an answer that names no model reads a line saying so, rather than nothing
+##   9. an answer carrying no status line still lists its models, so no row is lost to the status
+##  10. every cause line is one line, non-empty, and each differs from the others
+## Offline: curl is a stand-in first on PATH, which records the header lines handed to it, and the argv it was called with,
+## and answers as the endpoint name says. Nothing here reaches a network. The stand-in replays real curl 8.7.1 as measured
+## here: it honours `-f`, so a refused status prints no body, and it honours `-w`, so the status is printed only where the
+## arguments ask for it. A refused status ends rc 22, a server that never answers rc 28, an unreachable one rc 7, a closed
+## answer rc 52, and a served answer rc 0.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 leg="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsLocalHarness.sh"
@@ -33,23 +44,14 @@ for arg in "$@" ; do
 	prevArg="$arg"
 	case "$arg" in --*) ;; -*) case "${arg#-}" in *f*) withF=yes ;; esac ;; esac
 done
-answered(){ ## status, body, rc: real curl's own behaviour, its two load-bearing options included
-	## -f turns a refused HTTP status into rc 22 with no body, where the same answer without it prints its body and ends 0.
-	## A transport failure carries no HTTP status at all, so -f changes nothing there and the command's own rc stands.
-	case "$1" in
-		2[0-9][0-9])
-			printf '%s' "$2"
-			case "$codeFmt" in *'%{http_code}'*) printf "${codeFmt%%'%{http_code}'*}" ; printf '%s' "$1" ;; esac
-			exit 0
-		;;
-		[3-5][0-9][0-9])
-			case "$codeFmt" in *'%{http_code}'*) printf "${codeFmt%%'%{http_code}'*}" ; printf '%s' "$1" ;; esac
-			[ "$withF" = yes ] && exit 22
-			printf '%s' "$2"
-			exit 0
+answered(){ ## status, body, rc: the body where curl would print one, then the status where -w asked for it
+	[ -n "$2" ] && { [ "$withF" = no ] || [ "$3" = 0 ] ; } && printf '%s' "$2"
+	case "$codeFmt" in
+		*'%{http_code}'*)
+			printf "${codeFmt%%'%{http_code}'*}"
+			printf '%s' "$1"
 		;;
 	esac
-	case "$codeFmt" in *'%{http_code}'*) printf "${codeFmt%%'%{http_code}'*}" ; printf '%s' "$1" ;; esac
 	exit "$3"
 }
 case "$*" in
@@ -58,7 +60,7 @@ case "$*" in
 	*rig-404.invalid*) answered 404 '{"error":{"message":"no such path"}}' 22 ;;
 	*rig-500.invalid*) answered 500 '{"error":{"message":"boom"}}' 22 ;;
 	*rig-empty.invalid*) answered 200 '{"object":"list","data":[]}' 0 ;;
-	*rig-nostatus.invalid*) printf '{"object":"list","data":[{"id":"qwen3-4b","object":"model"},{"id":"qwen3:8b","object":"model"}]}' ; exit 0 ;;
+	*rig-nostatus.invalid*) printf '{"object":"list",\n"data":[{"id":"qwen3-4b","object":"model"},\n{"id":"qwen3:8b","object":"model"}]\n}' ; exit 0 ;;
 	*rig-slow.invalid*) answered 000 '' 28 ;;
 	*rig-down.invalid*) answered 000 '' 7 ;;
 	*rig-shut.invalid*) answered 000 '' 52 ;;

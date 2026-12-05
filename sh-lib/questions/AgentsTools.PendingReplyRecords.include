@@ -41,7 +41,7 @@ AgentsToolsPendingReplyPollOwn(){ ## <team-member>
 			## A reply whose ts the record keeps already, as a clarification, is taken: only a newer one, or a click, is collected.
 			pollTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { ts = $1 ; } END { print ts ; }' "$pollOut" 2> /dev/null )" || pollTs=""
 			if [ -z "$pollTs" ] || ! LC_ALL=C grep -q -F -- "- $pollTs " "$pollFile" 2> /dev/null ; then
-				"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-collect --id "$pollId" > /dev/null 2>&1 || :
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-collect --id "$pollId" > /dev/null 2>&1 || :
 			fi
 		fi
 		rm -f "$pollOut" "$pollOut".* 2> /dev/null
@@ -111,7 +111,7 @@ AgentsToolsPendingReplyFieldInto(){ ## variable, record file, field name
 ## Whether an ask outlives the run that asked it, rc 0 it does. A question waiting on the human-owner is the coordinator's to read his answer
 ## for, so no end of the run that asked it withdraws it. A permission set that names a board item is the item's, answered for whichever run
 ## of the item works it next, so the end of its run does not withdraw it. One traversal of the frontmatter decides both, and the record's
-## fields may stand in any order: one traversal is cheaper than the two field reads it replaces, measured 2026-12-03 on a question to a member.
+## fields may stand in any order: one traversal is cheaper than the two field reads it replaces.
 AgentsToolsPendingReplyOutlivesRun(){ ## record file
 	local outlivesLine outlivesFence=0 outlivesSet="" outlivesOwner="" outlivesItem=""
 	[ -f "${1:-}" ] || return 1

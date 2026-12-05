@@ -499,7 +499,7 @@ AgentsToolsAuthorityChosen(){
 ## can grant. rc 3.
 AgentsToolsAuthorityRefuse(){ ## what is asked (words), holder, session of the run acted on, how the options are named (console|tool)
 	local refuseOut="" refuseId=""
-	refuseOut="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-refusal-log "$agentsAuthorityCallerId" \
+	refuseOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$agentsAuthorityCallerId" \
 		--session-id "${3:-none}" --tool authority --target "$2" --reason "$1" 2> /dev/null )" || refuseOut=""
 	refuseId="$( printf '%s\n' "$refuseOut" | LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' | head -1 )"
 	{
@@ -578,7 +578,7 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 	## plainly, why it is asked, how to answer, and the refusal this request logs by its id, which an `allow-session` is granted from.
 	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	type AgentsToolsAskAboutLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
-	openRefusal="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-refusal-log "$agentsAuthorityCallerId" \
+	openRefusal="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$agentsAuthorityCallerId" \
 		--session-id "${openSession:-none}" --tool authority --target "$openTo" --reason "$openWhat" 2> /dev/null | LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' | head -1 )"
 	if [ -z "$openRefusal" ] ; then
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the request could not be posted: its refusal could not be logged, so nothing was asked" >&2
@@ -600,7 +600,8 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 	[ -z "$openOptions" ] || [ "$openKind" != decision ] || openText="$openText"$'\n'"$openOptions"
 	## The slots the post was filled with, kept beside a permission request's record: a later fill starts from them.
 	[ "$openKind" != permission ] || openFields="$( AgentsToolsAskPostFieldsPack asked-as RequestPermission refused-tool "$openWhat" refused-for "$agentsAuthorityCallerId" refusal-id "$openRefusal" reason "$openReason" task "$openTaskText" about "$( AgentsToolsAskAboutLine "$openSession" "" )" allowed-words "$( AgentsToolsAskWordsPlain "$openWhat" )" )"
-	openOut="$( printf '%s\n' "$openText" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-comms-slack-send-message "$openSender" "$openTarget" --identity-bot ${openAddress:+--address-to "$openAddress"} --from-stdin 2>&1 )" || {
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+	openOut="$( printf '%s\n' "$openText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$openSender" "$openTarget" --identity-bot ${openAddress:+--address-to "$openAddress"} --from-stdin 2>&1 )" || {
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the request to $openTo could not be posted, so nothing was asked: $( printf '%s\n' "$openOut" | LC_ALL=C grep -m1 'ERROR' )" >&2
 		return 1
 	}
@@ -614,7 +615,7 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 	openAddressees="$( printf '%s' "$openAddressees" | LC_ALL=C tr -s ' ' ' ' | LC_ALL=C sed -e 's/^ //' -e 's/ $//' )"
 	openAsking="$( printf '%s\n' "$openOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | head -1 )"
 	[ -n "$openAsking" ] || openAsking="the-team-bot"
-	openId="$( printf '%s\n' "$openText" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-open "$openSender" --store questions --to "$openChannel" \
+	openId="$( printf '%s\n' "$openText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open "$openSender" --store questions --to "$openChannel" \
 		--session-id "$openSession" --kind "$openKind" --address-to "$openTo" --channel "$openChannel" --question-ts "$openTs" --thread-ts "${openThreadTs:-$openTs}" \
 		--addressees "$openAddressees" --asking-accounts "$openAsking" --ask-identity bot ${openOptions:+--options "$openOptions"} \
 		--request-of "$openOriginal" --requester "$agentsAuthorityCallerId" --requester-run "$agentsAuthorityCallerRun" --request-mode "$openMode" --request-what "$openWhat" ${openFields:+--fields "$openFields"} 2> /dev/null )" || openId=""
@@ -731,7 +732,7 @@ AgentsToolsAuthorityGrantSession(){ ## request record, answered by
 	grantRefusal="$( AgentsToolsAuthorityField "$grantFile" refusal-id )"
 	[ -n "$grantSession" ] && [ "$grantSession" != none ] && [ -n "$grantRefusal" ] || { echo "# $( basename "$grantFile" .md ): no session grant was written: the request names no session or no refusal" >&2 ; return 1 ; }
 	case "$grantBy" in ''|*[!A-Za-z0-9_.-]*) echo "# $( basename "$grantFile" .md ): the answer names nobody to sign the grant" >&2 ; return 1 ;; esac
-	grantOut="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-grant-open "$grantBy" --session-id "$grantSession" --refusal-id "$grantRefusal" --kind session --holds-as human-owner 2>&1 )" || {
+	grantOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-grant-open "$grantBy" --session-id "$grantSession" --refusal-id "$grantRefusal" --kind session --holds-as human-owner 2>&1 )" || {
 		echo "# $( basename "$grantFile" .md ): no session grant was written: $( printf '%s\n' "$grantOut" | LC_ALL=C grep -m1 'ERROR' )" >&2
 		return 1
 	}
@@ -1043,7 +1044,8 @@ AgentsToolsAuthorityRequestUnthreaded(){ ## request record
 	unChannel="$( AgentsToolsAuthorityField "$unFile" channel )" ; unTs="$( AgentsToolsAuthorityField "$unFile" question-ts )"
 	case "$unChannel" in D*) ;; *) return 0 ;; esac
 	[ -n "$unTs" ] && [ -n "$( AgentsToolsAuthorityField "$unFile" addressees )" ] || return 0
-	unWork="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-comms-slack-read "$( AgentsToolsAuthorityField "$unFile" owner )" \
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+	unWork="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$( AgentsToolsAuthorityField "$unFile" owner )" \
 		"$unChannel" --oldest "$unTs" --identity-bot 2> /dev/null )" || return 0
 	printf '%s\n' "$unWork" \
 		| LC_ALL=C awk -v authors=" $( AgentsToolsAuthorityField "$unFile" addressees ) " -v after="$unTs" '
@@ -1059,8 +1061,9 @@ AgentsToolsAuthorityRequestWithdrawn(){ ## request record
 	wdChannel="$( AgentsToolsAuthorityField "$wdFile" channel )" ; wdTs="$( AgentsToolsAuthorityField "$wdFile" thread-ts )"
 	[ -n "$wdChannel" ] && [ -n "$wdTs" ] || return 0
 	wdTo="$( AgentsToolsAuthorityField "$wdFile" address-to )"
-	printf '🙋 this request was withdrawn before an answer: the asker'"'"'s wait ended (a signal, or its bound), and nothing acts on it.\n' \
-		| "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-comms-slack-send-message "$( AgentsToolsAuthorityField "$wdFile" owner )" \
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+	printf '🙋 this request was withdrawn before an answer: the asker’s wait ended (a signal, or its bound), and nothing acts on it.\n' \
+		| AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$( AgentsToolsAuthorityField "$wdFile" owner )" \
 		"$wdChannel:$wdTs" --from-stdin --identity-bot ${wdTo:+--address-to "$wdTo"} > /dev/null 2>&1 || :
 	printf 'WITHDREW %s\n' "$( basename "$wdFile" .md )"
 }
@@ -1079,7 +1082,8 @@ AgentsToolsAuthorityRequestTell(){ ## request record, kind, stamp (the ts it is 
 	## conversation, a client's included, is not posted there.
 	case "${tellTo##*:}:$( AgentsToolsAuthorityField "$tellFile" channel )" in human-owner:D*|human-owner:U*|human-owner:W*) ;; human-owner:*) return 0 ;; esac
 	AgentsToolsAuthorityFieldSet "$tellFile" "told-$2" "$3" || :
-	printf '%s\n' "$tellText" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-comms-slack-send-message "$( AgentsToolsAuthorityField "$tellFile" owner )" \
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+	printf '%s\n' "$tellText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$( AgentsToolsAuthorityField "$tellFile" owner )" \
 		"$( AgentsToolsAuthorityField "$tellFile" channel ):$( AgentsToolsAuthorityField "$tellFile" thread-ts )" --from-stdin --identity-bot ${tellTo:+--address-to "$tellTo"} > /dev/null 2>&1 || :
 	printf 'TOLD %s: %s -- %s\n' "$tellId" "$2" "$( printf '%s' "$tellText" | head -1 )"
 }

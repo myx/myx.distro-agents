@@ -69,7 +69,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
 
 # Closure steps
 
-1. **report-board-findings**: every board finding of this run goes to `magic-coordinator` as one inquiry, `--upsert-inbox-inquiry magic-coordinator`, a finding a line with its evidence, the file and line, and the move it proposes. `magic-coordinator`'s duty reads its inbox and makes the moves. With no finding, nothing is filed.
+1. **report-board-findings**: every board finding of this run goes to `magic-coordinator` as one inquiry, `--upsert-inbox-inquiry magic-coordinator`, a finding a line with its evidence, the file and the quoted sentence, and the move it proposes. `magic-coordinator`'s duty reads its inbox and makes the moves. With no finding, nothing is filed.
 2. **advance-cutoff**: `magic-librarian` stores the cut-off through `--update-routine-state --header:upsert:last_reviewed_ts:<epoch-seconds>`. The value is epoch seconds, the form the scan reads back. It is the scan's `next:` value only where every changed file was examined, else the moment of the last file examined.
 
 # Routine's local procedures
@@ -84,7 +84,7 @@ All statements apply at the same time, always. These rules override a participan
 
 - This routine's own executor is permitted and obliged to execute every step exactly as written.
 - Participants obey this routine's own rules over their normal `.armed.md` rules while participating.
-- Only `magic-coordinator` writes the board (`magic-team/reference/board-model.md`). This run reads it, and its findings reach the coordinator by **report-board-findings**.
+- This run writes no board item (`magic-team/reference/board-model.md`). It reads the board, and its findings reach the coordinator by **report-board-findings**.
 - The review covers the skillset files changed since the cut-off and the board's state model, and nothing wider.
 - A state-model drift outranks ordinary staleness: fix the model gap, not only the one instance, since one gap likely misfiled several items.
 - A cross-file inconsistency where it is unclear which file is right is surfaced and resolved explicitly, never by silently picking a winner. No quorum there is the no-quorum document, carried up by "The ladder: one rung at a time".

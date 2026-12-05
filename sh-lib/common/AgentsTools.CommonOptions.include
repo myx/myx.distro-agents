@@ -27,24 +27,41 @@ AgentsToolsTeamMember(){
 ## Whether an operation owns an option of the common set: its help syntax (the index, or the head of its entry) names it as its own parameter, such as
 ## --manager-session-read --session-id <id>, where the session is the one to read. "Where applicable": such an operation keeps its option. The placeholder
 ## `[--team-member <team-member>]` (or `<member>`) is the common option itself.
-AgentsToolsCommonOwns(){ ## operation, option
-	[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md" ] || return 1
-	LC_ALL=C awk -v op="$1" -v opt="$2" '
-		BEGIN { re = "(^|[^A-Za-z0-9-])" opt "([^A-Za-z0-9-]|$)" ; }
-		$1 == "📘" && $4 == op { line = $0 ; sub( /^[^ ]+ [^ ]+ [^ ]+ [^ ]+ ?/, "", line ) ; }
-		/^\t\t--[a-z]/ && $1 == op { line = $0 ; sub( /^[ \t]*[^ ]+ ?/, "", line ) ; }
-		line != "" {
+AgentsToolsCommonOwnsAll(){ ## operation -- one pass over the help file for all five
+	LC_ALL=C awk -v op="$1" -v opts="$agentsCommonOptions" '
+		BEGIN {
+			optCount = split( opts, optName, " " ) ;
+			for ( i = 1 ; i <= optCount ; i++ ) { optRe[optName[i]] = "(^|[^A-Za-z0-9-])" optName[i] "([^A-Za-z0-9-]|$)" ; }
+		}
+		$1 == "📘" && $4 == op { line = $0 ; sub( /^[^ ]+ [^ ]+ [^ ]+ [^ ]+ ?/, "", line ) ; got = 1 ; }
+		/^\t\t--[a-z]/ && $1 == op { line = $0 ; sub( /^[ \t]*[^ ]+ ?/, "", line ) ; got = 1 ; }
+		got && line != "" {
 			gsub( /\[?--team-member <(team-)?member>\]?/, "", line )
 			gsub( /\[?--session-id <session-id>\]?/, "", line )
 			gsub( /\[?--spawn-id <spawn-id>\]?/, "", line )
 			gsub( /\[?--select-workspace <place-name\|absolute-path>\]?/, "", line )
 			gsub( /\[?--tooling-origin <spec\|absolute-path>\]?/, "", line )
-			if ( line ~ re ) { found = 1 ; exit ; }
-			line = ""
+			for ( i = 1 ; i <= optCount ; i++ ) { o = optName[i] ; if ( !( o in found ) && line ~ optRe[o] ) { found[o] = 1 ; } }
+			line = "" ; got = 0
 		}
-		END { exit ( found ? 0 : 1 ) ; }
+		END { for ( i = 1 ; i <= optCount ; i++ ) { if ( optName[i] in found ) { printf " %s", optName[i] ; } } ; printf "\n" ; }
 	' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
 }
+
+## The option set is read ONCE an operation: the parser asks about each option it meets, and a
+## pass over the help file per option was five of them on a call that names all five.
+AgentsToolsCommonOwns(){ ## operation, option
+	[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md" ] || return 1
+	if [ "${agentsCommonOwnsOp:-}" != "$1" ] ; then
+		agentsCommonOwnsOp="$1"
+		agentsCommonOwnsList="$( AgentsToolsCommonOwnsAll "$1" )"
+	fi
+	case "$agentsCommonOwnsList " in
+		*" $2 "*) return 0 ;;
+	esac
+	return 1
+}
+
 
 
 ## An absolute path of a directory, as given (no symlink is resolved): nothing, rc 1, where it is none.

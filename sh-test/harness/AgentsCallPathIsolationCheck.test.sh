@@ -98,13 +98,16 @@ rigSaidWait="$( rigPathCall DistroAgentsSession.fn.sh wait "$rigWaitBudget" --wa
 rigSaidSchedule="$( rigPathCall DistroAgentsDispatcher.fn.sh schedule "$rigScheduleBudget" --spawn-prompt )" ; echo "  -- schedule operation: $rigSaidSchedule forks=$( rigForksOf "schedule" )"
 ## A WORK-DUTY ROUND, with the sources its routine declares (magic-coordinator.work-duty.routine.md, wait-sources), one round at timeout 0.
 rigDutyArgs=()
-for rigDutySource in inquiries:magic-coordinator tagged:magic-coordinator mentions:magic-coordinator dms:magic-coordinator wake:magic-coordinator board:backlog board:pending board:running board:review board:blocked board:parked ; do rigDutyArgs+=( --wait-source "$rigDutySource" ) ; done
+for rigDutySource in \
+	inquiries:magic-coordinator tagged:magic-coordinator mentions:magic-coordinator dms:magic-coordinator wake:magic-coordinator \
+	board:backlog board:pending board:running board:review board:blocked board:parked ; do
+	rigDutyArgs+=( --wait-source "$rigDutySource" )
+done
 rigSaidDuty="$( rigPathCall DistroAgentsSession.fn.sh duty 99999999 --wait-for-input --team-member magic-coordinator "${rigDutyArgs[@]}" --wait-timeout 0 )" ; echo "  -- work-duty round: $rigSaidDuty forks=$( rigForksOf "duty" )"
 rigLoadsOf(){ ## store name, include file name -- how many times the traced call sourced that file
-	LC_ALL=C grep -cE "^[+]+ (\.|source) [^ ]*/$2\$" "$rigTmp/store.$1/trace"
+	LC_ALL=C grep -cE "^[+]+ (\.|source) [^ ]*/${2//./[.]}\$" "$rigTmp/store.$1/trace"
 }
-## THE WORK-DUTY WAIT ROUND: a default wait of a member in a session, the call a member's duty makes constantly. It reads the thread's
-## liveness and the session folder, and parses neither the comms reader (SessionComms) nor the chat file's readers and writers (SessionChat).
+## The work-duty Wait round, a call a duty makes constantly, parses neither the comms reader (SessionComms) nor the chat readers and writers (SessionChat).
 rigWorkTrace="$rigTmp/store.workwait/trace"
 rigSaidWork="$( rigPathCall DistroAgentsSession.fn.sh workwait "$rigWaitBudget" --wait-for-input --team-member magic-developer --wait-default --wait-session-id rig-session --wait-timeout 0 )" ; echo "  -- work-duty Wait round: $rigSaidWork forks=$( rigForksOf "workwait" )"
 rigWorkComms="$( rigClassify "$rigWorkTrace" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionComms.include" "AgentsTools.MemberWaitRun.include" )" || rigWorkComms="the classifier did not run"

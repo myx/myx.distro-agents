@@ -20,7 +20,7 @@ The authoritative definition every file's pair is authored and checked against.
 
 - The pair is `## Verbatim-goals (intents)` and `## Verbatim-tests (benchmarks)` under the file's own `# Maintainer Notes`, opening with the one team-wide banner: "Used to check this file's own definitions against its own goals when it is updated, assessed, or tested — resolved against the whole skillset, not this file alone. **IMPORTANT**: not applied during normal work!"
 - Files that follow a member or routine contract carry it; other shared files carry none (`magic-team/magic-team.armed.md`).
-- **Verbatim-intent**: the file's own single core goal, taken from its stated purpose — not a restated operational rule, and not a mechanism another member owns.
+- **Verbatim-intent**: the file's own single core goal, taken from its stated purpose and written in the file's own words, never as a quotation — not a restated operational rule, and not a mechanism another member owns.
 - **Verbatim-benchmark**: a concrete edge case testing that goal — never a rephrased intent, domain trivia, or a test of a mechanism owned elsewhere.
 - A test is checked against the whole skillset, not its own file: the rule it tests may live in the baseline.
 - A test often quotes a rule word for word. Before changing a rule sentence, search the skillset for it and update every quote in the same pass.
@@ -31,7 +31,7 @@ The authoritative definition every file's pair is authored and checked against.
 - Content that does not match the implementation is never silently deleted or rewritten away — the discrepancy is surfaced to whoever asked for the check, who decides.
 - A one-line fix produces a one-line diff, never a rewritten file.
 - Every substantive rule, condition, carve-out, or fact that dated language was anchoring survives into the rewrite.
-- A conventions-check finding must cite an actual file/line it's checked against — never an invented convention.
+- A conventions-check finding must cite an actual file and quoted sentence it's checked against — never an invented convention.
 - A reviewed formulation fails review if a readback of it drops any intent, detail, or benchmark the original had.
 
 ## Verbatim-tests (benchmarks)

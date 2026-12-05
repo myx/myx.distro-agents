@@ -50,8 +50,7 @@
 				set +e ; return 1
 			;;
 		esac
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-pending-reply-close "$amendId" --amend --status reply-received \
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-close "$amendId" --amend --status reply-received \
 			--verdict "$amendVerdict" --amended-by "$amendMember" --amend-reason "$amendReason" --context "$MDSC_CMD" || amendRc=$?
 		case "$amendRc" in
 			0) printf 'AMENDED %s\n' "$amendId" ; return 0 ;;

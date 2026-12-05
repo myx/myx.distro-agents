@@ -236,8 +236,7 @@ AgentsToolsPermissionEntryPlace(){ ## entry, session id
 				'**'|'') ;;
 				*'*'*|*'?'*|*'['*) echo "$MDSC_CMD: ⛔ ERROR: an entry glob is a path, ** or <path>/** under its place, no other pattern: $1" >&2 ; return 1 ;;
 			esac
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			placePath="$( DistroAgentsTools --intern-directory-resolve "$placeName" )" || {
+						placePath="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternDirectory.include" --intern-directory-resolve "$placeName" )" || {
 				echo "$MDSC_CMD: ⛔ ERROR: the entry names no place this workspace can resolve, so nothing is asked: $1" >&2
 				return 1
 			}

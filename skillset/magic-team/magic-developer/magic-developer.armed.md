@@ -118,6 +118,7 @@ Read the ones the task needs:
 - A tool that prints a hard error and still exits 0 makes every caller's status check dead code. Whatever prints the error exits non-zero on that same path, and every layer passes the status on.
 - An axiom that keeps being violated is unenforced, not under-stated. Where the wording is sound, the fix is an executable check wired into a pass that already runs.
 - An internal comment is one line, a header comment a few at most. Anything longer belongs in the package's `MAGIC.md`.
+- A header is the leading comment run before the first executable line, never the comments above the first function: a dot-sourced body defines no functions, so that count runs over the whole file.
 - A comment states a durable fact or convention. It never narrates a past action or explains what changed.
 - Comment volume is a runtime cost too: a file the shell reads often is lexed in full on every pass, comments included.
 - A rename that makes a comment false, not merely stale, rewords it in the same change.

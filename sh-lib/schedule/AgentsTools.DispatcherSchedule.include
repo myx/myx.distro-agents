@@ -249,8 +249,7 @@ AgentsToolsScheduleMemberFlagLines(){ ## epoch
 	local memberName memberDir memberFlag memberKey memberLeft memberShown="" memberSettings
 	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 	type AgentsSettingsScopeValues > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
-	## THE SCOPE'S FLAGS ARE READ ONCE, as one `KEY=value` set, and each member's two keys are matched in memory: a read per member and
-	## flag was 38 reads of the same setting store, 7.3 s of a 7.4 s `--current-flags` on 2026-11-25.
+	## THE SCOPE'S FLAGS ARE READ ONCE, as one `KEY=value` set, and each member's two keys are matched in memory.
 	memberSettings="$( AgentsSettingsScopeValues "$MMDAPP" magic-team MDAT_SCHEDULE_ 2> /dev/null )"
 	[ -z "$memberSettings" ] || memberSettings=$'\n'"$memberSettings"$'\n'
 	while IFS=$'\t' read -r memberName memberDir ; do
@@ -494,7 +493,7 @@ AgentsToolsScheduleChainCheck(){ ## routine name, predecessor selector, days val
 	chainStore="$MMDAPP/.local/agents/schedule"
 	mkdir -p "$chainStore/seen" "$chainStore/escalated" 2> /dev/null || return 0
 	( set -C ; printf '%s\n' "$chainEpoch" > "$chainStore/seen/$chainName" ) 2> /dev/null || :
-	chainSeen="$( cat "$chainStore/seen/$chainName" 2> /dev/null )"
+	chainSeen="" ; { IFS= read -r chainSeen < "$chainStore/seen/$chainName" ; } 2> /dev/null || :
 	case "$chainSeen" in ''|*[!0123456789]*) return 0 ;; esac
 	while [ "$chainBack" -le 7 ] ; do
 		chainDayNo=$(( ( chainEpoch + chainOffset ) / 86400 - chainBack ))
@@ -644,9 +643,8 @@ AgentsToolsScheduleKeptDutySessionInto(){ ## variable, member, workspace
 ## apart, its result kept in schedule/starting/<key>.rc and .out and said by the next iteration (AgentsToolsScheduleSpawnReport) if it
 
 ## failed. A start made in the last ten minutes that has not ended is not made again (schedule/starting/<key>). rc 1 for a start not made.
-## A FAILED START IS HELD FOR THOSE SAME TEN MINUTES (schedule/starting/<key>.hold), so a start that cannot succeed is not tried at every pass: the
-## first live pass of 2026-11-04 made nine duty starts, every one failed at `refusing to join`, and the next pass made the same nine. A start that
-## succeeded leaves no hold, so a duty that ended is restarted on its own rule.
+## A FAILED START IS HELD FOR THOSE SAME TEN MINUTES (schedule/starting/<key>.hold), so a start that cannot succeed is not tried at every pass.
+## A start that succeeded leaves no hold, so a duty that ended is restarted on its own rule.
 ## A WORK-DUTY IS ONE SESSION WITH ONE THREAD. The start of a key `work-duty.<member>` brings the member into the session its previous
 ## start made (schedule/duty-session/<member>, the SESSION_ID that start printed), under --join-session, so the duty that starts
 ## again after a cache-keep, a demand or a tag posts into its thread and opens no new header in the team channel. The first start,
@@ -731,8 +729,7 @@ AgentsToolsScheduleStartingAllowed(){
 
 ## A START THAT DIED LEAVES ITS HOLD BEHIND, AND THE KEY IT HELD IS NEVER TRIED AGAIN WHILE IT STANDS: the sweep removes a hold past its ten
 ## minutes whether or not a start of that key is attempted, which is what bounds a hung advance (the sketch: "heartbeat waits for advance, and a
-## hung advance is bounded"). Measured 2026-11-26: schedule/starting/advance.magic-coordinator.hold, empty and dated 24 November 22:42, had
-## blocked every start of the advance routine since, because the only reader of that mark was a start attempt the blocked phase never reached.
+## hung advance is bounded").
 AgentsToolsScheduleStaleHoldsSweep(){
 	local sweepStore="$MMDAPP/.local/agents/schedule/starting" sweepFile sweepAt sweepNow sweepRemoved=""
 	sweepNow="${agentsSchedulePassNow:-$( date +%s )}"
@@ -1369,9 +1366,8 @@ AgentsToolsScheduleBoardDemand(){
 	boardNote="$( AgentsToolsInboxNotePath magic-coordinator note-20261020T000000Z-work-duty-state-and-lock.md )"
 	boardNow="${agentsSchedulePassNow:-$( date +%s )}"
 	if [ -f "$boardNote" ] ; then
-		boardBase="$( stat -f '%m' "$boardNote" 2> /dev/null )" || boardBase=""
-		case "$boardBase" in ''|*[!0123456789]*) boardBase="$( stat -c '%Y' "$boardNote" 2> /dev/null )" || boardBase="" ;; esac
-		case "$boardBase" in ''|*[!0123456789]*) boardBase=0 ;; esac
+		type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+		AgentsToolsFileMtimeInto boardBase "$boardNote" || boardBase=0
 	fi
 	for boardState in $agentsBoardActiveStates ; do
 		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; local boardFileItems ; AgentsToolsBoardItemsInto boardFileItems "" "$boardState"
@@ -1865,7 +1861,7 @@ AgentsToolsScheduleDutyLifetime(){ ## the duty's spawn record, member, whether t
 ## The day a duty's greeting is owed on, in the clock worktime reads (MDAT_SCHEDULE_TIMEZONE, host-local where none is set).
 ## `ask` prints `yes` where no duty start has opened that day yet and `no` where one has; `record` opens it.
 AgentsToolsScheduleDayFirst(){ ## ask|record
-	local dayVerb="$1" dayClock dayNow dayInto dayStart dayStore="$MMDAPP/.local/agents/schedule/day-first"
+	local dayVerb="$1" dayClock dayNow dayInto dayStart dayKept dayStore="$MMDAPP/.local/agents/schedule/day-first"
 	dayClock="$( AgentsToolsScheduleClock )"
 	dayNow="${dayClock%% *}" ; dayInto="${dayClock##* }"
 	case "$dayNow:$dayInto" in *[!0123456789:]*) return 0 ;; esac
@@ -1874,7 +1870,8 @@ AgentsToolsScheduleDayFirst(){ ## ask|record
 		mkdir -p "${dayStore%/*}" 2> /dev/null && printf '%s\n' "$dayStart" > "$dayStore" 2> /dev/null
 		return 0
 	fi
-	[ "$( cat "$dayStore" 2> /dev/null )" = "$dayStart" ] && printf 'no\n' || printf 'yes\n'
+	dayKept="" ; { IFS= read -r dayKept < "$dayStore" ; } 2> /dev/null || :
+	[ "$dayKept" = "$dayStart" ] && printf 'no\n' || printf 'yes\n'
 	return 0
 }
 
@@ -2212,7 +2209,7 @@ AgentsToolsScheduleEmergencyConfirm(){ ## the emergency item's file name
 ## One line for each thing done, never fatal.
 agentsScheduleSupervisionRoutine="magic-coordinator.supervision-session.routine.md"
 AgentsToolsScheduleSupervision(){ ## --
-	local supFlags supOn=no supLive supRecord supSpawn supKeptSession supNewest supNewestAt supStat="" supWait supNow supDismissed
+	local supFlags supOn=no supLive supRecord supSpawn supKeptSession supNewest supNewestAt supWait supNow supDismissed
 	AgentsToolsScheduleStartsAllowed || return 0
 	type AgentsToolsSpawnedRecordsOfRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.include"
 	AgentsToolsSchedulePassFlagsInto supFlags
@@ -2231,7 +2228,7 @@ AgentsToolsScheduleSupervision(){ ## --
 		if [ "$supOn" != yes ] ; then
 			supSpawn="${supLive##*/}" ; supSpawn="${supSpawn%.spawn.md}"
 			## ONLY THE FLAG'S OWN RUN IS TOLD TO GO: the session this flag started is kept in supervision-session/magic-coordinator, and a run started by hand ends on its stop condition or the owner's word.
-			supKeptSession="$( cat "$MMDAPP/.local/agents/schedule/supervision-session/magic-coordinator" 2> /dev/null )"
+			IFS= read -r supKeptSession < "$MMDAPP/.local/agents/schedule/supervision-session/magic-coordinator" 2> /dev/null || :
 			[ -n "$supKeptSession" ] && [ "$supKeptSession" = "$( AgentsToolsFrontmatterKey "$supLive" session-id )" ] || {
 				printf 'supervision: %s of magic-coordinator is left alone: this flag did not start it\n' "$supSpawn" ; return 0
 			}
@@ -2251,14 +2248,10 @@ AgentsToolsScheduleSupervision(){ ## --
 	## The newest record of the routine, by its own mtime: the close writes it. A dismissed one is the owner's
 	## word and is left where it lies; one that ended inside the sleep is not replaced yet.
 	supNewest="" supNewestAt=0
-	if stat -f '%m' / > /dev/null 2>&1 ; then supStat="bsd" ; elif stat -c '%Y' / > /dev/null 2>&1 ; then supStat="gnu" ; fi
+	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	while IFS= read -r supRecord ; do
 		[ -f "$supRecord" ] || continue
-		case "$supStat" in
-			bsd) supNow="$( stat -f '%m' "$supRecord" 2> /dev/null )" || supNow="" ;;
-			*) supNow="$( stat -c '%Y' "$supRecord" 2> /dev/null )" || supNow="" ;;
-		esac
-		case "$supNow" in ''|*[!0123456789]*) continue ;; esac
+		AgentsToolsFileMtimeInto supNow "$supRecord" || continue
 		[ "$supNow" -gt "$supNewestAt" ] || continue
 		supNewest="$supRecord" ; supNewestAt="$supNow"
 	done <<< "$( AgentsToolsSpawnedRecordsOfRoutine "$agentsScheduleSupervisionRoutine" supervision )"
@@ -2704,7 +2697,7 @@ AgentsToolsScheduleLoop(){
 	## A HOLD STARTS NOTHING BUT THE TIME-BOUND TIERS: no routine, no supervision and no other member's duty. A pending item still reaches its
 	## start, which reads the hold itself and starts the urgent and emergency tiers alone. The dead are still closed and the finished released.
 	## No duty runs: only a message from the human-owner in his direct conversation starts the coordinator's duty (AgentsToolsScheduleWorkDuty).
-	[ -z "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLDING "$agentsSchedulePassNow" )" ] || { loopHold=yes ; printf 'holding: no new work is started while holding is set, except the urgent and emergency tiers; no duty runs, and only the human-owner'"'"'s direct message starts the coordinator duty; the dead and finished runs are still ended\n' ; }
+	[ -z "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLDING "$agentsSchedulePassNow" )" ] || { loopHold=yes ; printf 'holding: no new work is started while holding is set, except the urgent and emergency tiers; no duty runs, and only the human-owner’s direct message starts the coordinator duty; the dead and finished runs are still ended\n' ; }
 	## A THREAD TOLD TO END RUNS NO STEP THAT PREPARES A START (S12.15): the steps below drop a member's kept duty session, close a stale duty,
 	## carry its tags and move a pending item to running before they reach a start, and that is work the next thread has to undo.
 	AgentsToolsScheduleStartingAllowed || { printf 'schedule: the pass starts nothing: the thread was told to end, or its end could not be read\n' ; AgentsToolsScheduleLearningStep ; return 0 ; }

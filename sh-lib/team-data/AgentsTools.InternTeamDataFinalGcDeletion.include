@@ -164,8 +164,7 @@ AgentsToolsFinalGcDivertBoardItem(){
 		gcScanFailedWhat="create the board state directories the diversion needs, to divert"
 		return 1
 	fi
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	if ! DistroAgentsTools --intern-op-board-upsert-move-edit "$toState" "$itemName" \
+		if ! . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$toState" "$itemName" \
 		--from-state:processed \
 		--context --intern-team-data-final-gc-deletion
 	then

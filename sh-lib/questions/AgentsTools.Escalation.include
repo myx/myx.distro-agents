@@ -221,8 +221,8 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 	## THE READ CONFIRMATION NAMES NOBODY: `Read: yes by human-owner. It is recorded` is the
 	## tooling closing the exchange, not a message for the person who just answered. Every other confirmation keeps its addressee.
 	[ "$cfBlock" = "taken" ] || [ -z "$cfTo" ] || cfArgs=( ${cfArgs[@]+"${cfArgs[@]}"} --address-to "$cfTo" )
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	printf '%s\n' "$cfText" | DistroAgentsTools --intern-op-comms-slack-send-message ${cfArgs[@]+"${cfArgs[@]}"} > /dev/null 2>&1 \
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+	printf '%s\n' "$cfText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${cfArgs[@]+"${cfArgs[@]}"} > /dev/null 2>&1 \
 		|| echo "⚠️ WARNING: $MDSC_CMD: the answer $cfVerdict for $cfId was read, but its confirmation was not posted in $cfChannel:$cfThread" >&2
 	return 0
 }
@@ -240,11 +240,11 @@ AgentsToolsEscalationForwardPost(){ ## record file, request id, forwarded by, wh
 		echo "$MDSC_CMD: ⛔ ERROR: the forward could not be posted, so $fpId is still answered only where it was asked: the line it opens with could not be filled from its template (tooling-note.post.format.md, Ask/forwarded)" >&2
 		return 1
 	fi
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	fpOut="$( {
 		printf '%s\n\n' "$fpLead"
 		LC_ALL=C awk 'seenBody { print ; next ; } /^# Question asked$/ { seenBody = 1 ; }' "$fpFile"
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	} | DistroAgentsTools --intern-op-comms-slack-send-message "$fpBy" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
+	} | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$fpBy" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
 		echo "$MDSC_CMD: ⛔ ERROR: the forward could not be posted, so $fpId is still answered only where it was asked: $( LC_ALL=C grep -m1 '⛔' <<< "$fpOut" )" >&2
 		return 1
 	}
@@ -282,7 +282,6 @@ AgentsToolsEscalationForwardPost(){ ## record file, request id, forwarded by, wh
 AgentsToolsEscalationReroute(){ ## record file, request id, approver, what is not held, the verdict that is not applied, read in the forward's thread (non-empty|empty)
 	type AgentsToolsPermissionPartyName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 	type AgentsToolsPermissionShownTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
-type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	local rrFile="$1" rrId="$2" rrBy="$3" rrWhat="$4" rrVerdict="${5:-}" rrFromForward="${6:-}" rrTool rrTarget rrHolder="" rrTo rrOut="" rrSession rrRunning rrOne rrThread="" rrWhy rrOwner rrSaid="" rrNote=""
 	rrTool="${rrWhat%%$'\t'*}" ; rrTarget="${rrWhat#*$'\t'}"
 	rrTo="$( AgentsToolsEscalationField "$rrFile" address-to )"
@@ -305,8 +304,9 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 	[ -n "$rrThread" ] || rrHolder=""
 	if [ -n "$rrHolder" ] ; then
 		rrNote="$( ASKP_F_member="$rrOwner" ASKP_F_address_to="$rrHolder" ASKP_F_reason="$rrSaid" ASKP_F_request_id="$rrId" AgentsToolsEscalationNote "Ask/now-yours" )" || rrNote=""
+		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		[ -n "$rrNote" ] && [ -n "$rrSaid" ] && printf '%s\n' "$rrNote" \
-			| DistroAgentsTools --intern-op-comms-slack-send-message "$rrOwner" "$rrThread" --identity-bot --address-to "$rrHolder" --from-stdin > /dev/null 2>&1 || {
+			| AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$rrOwner" "$rrThread" --identity-bot --address-to "$rrHolder" --from-stdin > /dev/null 2>&1 || {
 			echo "⚠️ WARNING: $MDSC_CMD: $rrHolder holds $rrTool ${rrTarget:-(any target)} and runs in this session, but could not be told of $rrId in the session thread $rrThread, so the request goes to the human-owner instead" >&2
 			rrHolder=""
 		}
@@ -572,8 +572,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			applySession="$( AgentsToolsEscalationField "$applyFile" session-id )"
 			while IFS= read -r applyAsked ; do
 				[ -n "$applyAsked" ] || continue
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				case "$( DistroAgentsTools --intern-op-permission-holds "$applyHolder" "${applyAsked%%$'\t'*}" "${applyAsked#*$'\t'}" \
+				case "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-holds "$applyHolder" "${applyAsked%%$'\t'*}" "${applyAsked#*$'\t'}" \
 					${applySession:+--session-id "$applySession"} 2>/dev/null | head -1 )" in
 					'HOLDS '*) continue ;;
 				esac
@@ -633,8 +632,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 				AgentsToolsEscalationNoteSet "$applyNote" grant-stamp "$applyStamp" || applyStamp=""
 			fi
 			## A task grant is for the ask's own item, and lives while it is open.
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			[ -z "$applyStamp" ] || applyGrant="$( DistroAgentsTools --intern-op-permission-grant-open "$applyBy" --session-id "$applySession" \
+			[ -z "$applyStamp" ] || applyGrant="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-grant-open "$applyBy" --session-id "$applySession" \
 				--refusal-id "$applyRefusal" --kind "${applyVerdict#allow-}" --asked "$( AgentsToolsEscalationField "$applyFile" address-to )" --stamp "$applyStamp" \
 				$( [ -z "${agentsEscalationCapacity:-}" ] || printf -- '--holds-as %s' "$agentsEscalationCapacity" ) \
 				$( [ "$applyVerdict" != "allow-task" ] || printf -- '--task %s' "$( AgentsToolsEscalationField "$applyFile" item )" ) 2>&1 )" || :
@@ -747,8 +745,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 	## message in the question's own thread goes with the close, so the :eyes: that acknowledges it
 	## lands on the message the person sent rather than on the question, which only takes the mark of
 	## the answer. A forward's own answer names no message of this channel's thread, so it passes none.
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	DistroAgentsTools --intern-op-pending-reply-close "$applyId" --status reply-received --verdict "$applyVerdict" --answered-by "$applyBy" \
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-close "$applyId" --status reply-received --verdict "$applyVerdict" --answered-by "$applyBy" \
 		${applyAnswerTs:+--answer-ts "$applyAnswerTs"} --no-decision --context escalation > /dev/null 2>&1 || {
 		## The claim goes with the failed close, so the next answer is not kept out. With a
 		## grant written the note stays, so what that answer completes is this verdict.
@@ -915,8 +912,8 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	[ -z "$threadAsBot" ] || threadAs="the team bot"
 	[ -n "$threadChannel" ] && [ -n "$threadQuestion" ] && [ -n "$threadRoot" ] && [ -n "$threadAuthors" ] || { printf 'OPEN\t\n' ; return 0 ; }
 	threadErrFile="$( mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mktemp "$MMDAPP/.local/temp/mdat-escalation-thread.XXXXXX" 2> /dev/null )" || threadErrFile=""
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	threadWork="$( DistroAgentsTools --intern-op-comms-slack-read "$threadMember" "$threadChannel:$threadRoot" --thread ${threadAsBot:+--identity-bot} 2> "${threadErrFile:-/dev/null}" )" || threadRc=$?
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+	threadWork="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$threadMember" "$threadChannel:$threadRoot" --thread ${threadAsBot:+--identity-bot} 2> "${threadErrFile:-/dev/null}" )" || threadRc=$?
 	if [ "$threadRc" != "0" ] ; then
 		## Slack's own error where the call names one, else the read's first error line as it stands.
 		[ -z "$threadErrFile" ] || threadErr="$( LC_ALL=C sed -n 's/^.*"error":"\([^"]*\)".*$/\1/p' "$threadErrFile" 2> /dev/null | head -1 )"
@@ -986,8 +983,8 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 		if ! printf '%s\n' "$threadAnswers" | LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' \
 			&& AgentsToolsEscalationAskDirect "$threadFile" "$threadChannel" ; then
 			local threadDirect="" threadDirectRc=0
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			threadDirect="$( DistroAgentsTools --intern-op-comms-slack-read "$threadMember" "$threadChannel" --oldest "$threadLive" \
+			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+			threadDirect="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$threadMember" "$threadChannel" --oldest "$threadLive" \
 				${threadAsBot:+--identity-bot} 2> /dev/null )" || threadDirectRc=$?
 			if [ "$threadDirectRc" = "0" ] ; then
 				threadAnswers="$( printf '%s\n' "$threadDirect" | LC_ALL=C awk 'NR == 1 && /^## target=/ { next ; } { print ; }' \
@@ -1058,8 +1055,7 @@ AgentsToolsEscalationClarify(){ ## request id, thread verdict output, optional f
 	local clarifyLines
 	clarifyLines="$( printf '%s\n' "$2" | LC_ALL=C awk 'index( $0, "CLARIFY\t" ) == 1 { print substr( $0, 9 ) ; }' )"
 	[ -n "$clarifyLines" ] || [ -n "${3:-}" ] || return 0
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	printf '%s\n' "$clarifyLines" | DistroAgentsTools --intern-op-pending-reply-clarify "$1" --from-stdin ${3:+--follow-floor "$3"} --context "$MDSC_CMD" 2>/dev/null \
+	printf '%s\n' "$clarifyLines" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-clarify "$1" --from-stdin ${3:+--follow-floor "$3"} --context "$MDSC_CMD" 2>/dev/null \
 		| LC_ALL=C grep '^CLARIFIED ' || echo "⚠️ WARNING: $MDSC_CMD: the clarifications on $1 were not kept" >&2
 	return 0
 }
@@ -1120,9 +1116,9 @@ AgentsToolsEscalationWhichAsk(){ ## record file, channel, thread root, "<reply t
 		[ -n "$whichTs" ] && [ -n "$whichWho" ] || continue
 		whichMark="$whichStore/which.$2.$whichTs"
 		( set -C ; : > "$whichMark" ) 2> /dev/null || continue
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		printf 'Which ask does this answer: %s? Reply naming one, or click on that ask'"'"'s own post.\n' "$whichTags" \
-			| DistroAgentsTools --intern-op-comms-slack-send-message "$( AgentsToolsEscalationField "$1" owner )" "$2:$3" --identity-bot --address-to "$whichWho" --from-stdin > /dev/null 2>&1 || rm -f "$whichMark"
+		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+		printf 'Which ask does this answer: %s? Reply naming one, or click on that ask’s own post.\n' "$whichTags" \
+			| AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$( AgentsToolsEscalationField "$1" owner )" "$2:$3" --identity-bot --address-to "$whichWho" --from-stdin > /dev/null 2>&1 || rm -f "$whichMark"
 	done <<< "$4"
 	return 0
 }
@@ -1138,8 +1134,8 @@ AgentsToolsEscalationAskDirect(){ ## record file, channel
 	[ -n "$directChannel" ] || return 1
 	[ "$( AgentsToolsEscalationField "$1" thread-ts )" = "$( AgentsToolsEscalationField "$1" question-ts )" ] || return 1
 	[ "$( AgentsToolsEscalationField "$1" ask-identity )" != "bot" ] || directIdentity="bot"
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	directInfo="$( DistroAgentsTools --intern-op-slack-call "$( AgentsToolsEscalationField "$1" owner )" --api conversations.info \
+	type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+	directInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$( AgentsToolsEscalationField "$1" owner )" --api conversations.info \
 		--resolve-target "$directChannel" ${directIdentity:+--identity "$directIdentity"} --context "--intern-op-escalation-read" 2> /dev/null )" || return 1
 	directIsIm="$( printf '%s\n' "$directInfo" | LC_ALL=C awk -v path=channel.is_im -v dialect=slack \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || return 1
@@ -1183,8 +1179,8 @@ AgentsToolsEscalationConsoleTrace(){ ## record file, request id, block (console-
 	traceArgs=( "$( AgentsToolsEscalationField "$1" owner )" "$traceChannel:$traceThread" --from-stdin --identity-bot )
 	traceTo="$( AgentsToolsEscalationField "$1" address-to )"
 	[ -z "$traceTo" ] || traceArgs=( ${traceArgs[@]+"${traceArgs[@]}"} --address-to "$traceTo" )
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	printf '%s\n' "$traceText" | DistroAgentsTools --intern-op-comms-slack-send-message ${traceArgs[@]+"${traceArgs[@]}"} > /dev/null 2>&1 \
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+	printf '%s\n' "$traceText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${traceArgs[@]+"${traceArgs[@]}"} > /dev/null 2>&1 \
 		|| echo "⚠️ WARNING: $MDSC_CMD: $2 is answered from the console, but the line that says so was not posted in $traceChannel:$traceThread" >&2
 	return 0
 }

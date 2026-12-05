@@ -11,8 +11,6 @@ Before typing an operation, take its syntax from its own help, never from memory
 <Tool>.fn.sh --help-syntax --<operation>
 ```
 
-Measured 2026-11-26 in the six `util.repository-*` workspaces and in ws-2017.
-
 ## Getting a console
 
 A workspace console sets `MMDAPP`, `MDLT_ORIGIN` and the tool paths. Feed it commands on stdin and tell it to exit:

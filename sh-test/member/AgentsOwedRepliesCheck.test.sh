@@ -43,7 +43,7 @@ export MMDAPP="$rigTmp"
 . "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" || exit 1
 rigFile="$rigTmp/.local/agents/schedule/owed/keeper-rig"
 rigArrivals='# in C0RIG0001
-1794216240.000100 | UPERSON1 | [reply-to: slack:C0RIG0001:1794216240.000100] Where does the variable go?
+1794216240.000100 | UPERSON1 | [reply-to: slack:C0RIG0001:1794216240.000100] @keeper-rig where does the variable go?
 1794216300.000100 | U0BOT0001 | [reply-to: slack:C0RIG0001:1794216300.000100] [tracking: start] Session started by the schedule
 1794216360.000100 | UPERSON2 | [reply-to: slack:D0RIG0002:1794216360.000100] [author-run: abc] a tooling post with an author run
 1794216420.000100 | UPERSON3 | [reply-to: slack:D0RIG0002:1794216420.000100] can you look at the deploy?
@@ -52,7 +52,7 @@ rigArrivals='# in C0RIG0001
 1794216495.000100 | UPERSON1 | [reply-to: slack:D0RIG0002:1794216495.000100] :dna: *_keeper-rig_* @lexr (epic-build) → :mouse: *_keeper-rig_* <@UPERSON1>. a direct-message member post in bold italic'
 printf '%s\n' "$rigArrivals" | AgentsToolsOwedRepliesNote keeper-rig 1794216500
 rigAssert "two persons' messages noted, the tooling's two lines and the members' two posts skipped" "$( wc -l < "$rigFile" | tr -d ' ' )" "2"
-rigAssert "the note carries the address, the user and the text" "$( LC_ALL=C grep -c $'^1794216500\tslack:C0RIG0001:1794216240.000100\tUPERSON1\tWhere does the variable go?$' "$rigFile" )" "1"
+rigAssert "the note carries the address, the user and the text" "$( LC_ALL=C grep -c $'^1794216500\tslack:C0RIG0001:1794216240.000100\tUPERSON1\t@keeper-rig where does the variable go?$' "$rigFile" )" "1"
 printf '%s\n' "$rigArrivals" | AgentsToolsOwedRepliesNote keeper-rig 1794216600
 rigAssert "the same arrivals noted again add nothing" "$( wc -l < "$rigFile" | tr -d ' ' )" "2"
 rigAssert "nothing is due 10 minutes on" "$( AgentsToolsOwedRepliesPrint keeper-rig 1794217100 "*" | wc -l | tr -d ' ' )" "0"
@@ -78,8 +78,8 @@ rigNeeds='1794217000.000100 | U0BOT0001 | [reply-to: slack:C0RIG0001:1794217000.
 1794217010.000100 | U0SELF001 | [reply-to: slack:C0RIG0001:1794217010.000100] a note the member wrote under its own account
 1794217020.000100 | UPERSON1 | [reply-to: slack:C0RIG0001:1794217020.000100] `COMMIT: abc1234 the wait floor follows the routine`
 1794217030.000100 | UPERSON1 | [reply-to: slack:C0RIG0001:1794217030.000100] Reject, the check does not fail first
-1794217040.000100 | UPERSON2 | [reply-to: slack:C0RIG0001:1794217040.000100] please check the floor of the wait
-1794217040.000100 | UPERSON2 | [reply-to: slack:C0RIG0009:1794217040.000100] please check the floor of the wait
+1794217040.000100 | UPERSON2 | [reply-to: slack:C0RIG0001:1794217040.000100] @keeper-two please check the floor of the wait
+1794217040.000100 | UPERSON2 | [reply-to: slack:C0RIG0009:1794217040.000100] @keeper-two please check the floor of the wait
 1794217050.000100 | UOWNER001 | [reply-to: slack:D0RIG0002:1794217050.000100] what does the coordinator owe me?'
 printf '%s\n' "$rigNeeds" | AgentsToolsOwedRepliesNote keeper-two 1794217100
 rigAssert "a post of the team bot's account is not noted"   "$( LC_ALL=C grep -c '1794217000' "$rigFileTwo" 2> /dev/null )" "0"

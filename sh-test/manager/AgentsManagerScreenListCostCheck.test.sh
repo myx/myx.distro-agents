@@ -45,9 +45,9 @@ rigRow(){ ## the fields of one row, joined by TAB
 	printf '%s\n' "$rowText"
 }
 
-## The stand-in, wrapped so each start and its end are stamped. A pass' span is its START line to
-## its END line, both on the one clock, so a question about overlap is answered by those stamps and
-## never by a count. The shared stand-in itself is used unchanged.
+## The stand-in, wrapped so each start and its end are stamped. A pass' span runs from its START to
+## its END, both on one clock, so a question about overlap is answered by those stamps and never by a
+## count. The shared stand-in itself is used unchanged.
 rigStamp="$rigTmp/stamp-tools.sh"
 cat > "$rigStamp" <<STAMP
 #!/usr/bin/env bash
@@ -76,7 +76,7 @@ rigCase(){ ## name
 	: > "$MANAGER_SCREEN_RIG/stamps"
 }
 ## The driver's commands on standard input, after the ones that name the stand-in and the time.
-rigScript(){ ## the body of the script, on standard input
+rigScript(){
 	{ printf 'tools bash %s\nworkspace %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 40\n' "$rigStamp" "$MMDAPP" ; cat ; } \
 		| "$rigPython" -I -B "$rigDriver" "$rigScreen" script > "$MANAGER_SCREEN_RIG/driver.out" 2>&1
 }
@@ -90,21 +90,22 @@ quietTurns(){
 		printf 'advance 10\nturn\nturn\nturn\n'
 	done
 }
-## The passes that overlapped another, as `START`/`END` stamps, or `none`. A pass opens on its START
-## and closes on its END; a START arriving while one is open is two passes at once, whoever started them.
+## The passes that overlapped another, as the two stamps, or `none`. A pass opens on its START and
+## closes on its END; a START arriving while one is still open is two passes at once, whoever
+## started them and whichever screen they belong to.
 rigOverlaps(){
 	LC_ALL=C awk '
 		$0 ~ /--manager-session-list$/ {
-			if ( $1 == "START" ) { if ( open ) { print "open since " openAt " ; another at " $2 ; bad = 1 ; } ; open = 1 ; openAt = $2 ; }
-			else if ( $1 == "END" ) { open = 0 ; }
+			if ( $1 == "START" ) { if ( open ) { print "open since " openAt " ; another at " $2 ; bad = 1 } ; open = 1 ; openAt = $2 }
+			else if ( $1 == "END" ) { open = 0 }
 		}
-		END { if ( !bad ) print "none" ; }
+		END { if ( !bad ) print "none" }
 	' "$MANAGER_SCREEN_RIG/stamps" | LC_ALL=C sed -n 1p
 }
 rigPassSpans(){ ## every pass' span, oldest first, as `<start>..<end>`, for the reader of a failure
 	LC_ALL=C awk '
-		$0 ~ /--manager-session-list$/ { if ( $1 == "START" ) { start = $2 ; } else { printf "%s..%s ", start, $2 ; } ; }
-		END { printf "\n" ; }
+		$0 ~ /--manager-session-list$/ { if ( $1 == "START" ) { start = $2 } else { printf "%s..%s ", start, $2 } }
+		END { printf "\n" }
 	' "$MANAGER_SCREEN_RIG/stamps"
 }
 
@@ -133,6 +134,7 @@ printf '        passes: %s\n' "$( rigPassSpans )"
 
 echo "-- 3. two screens left quiet for 60 s: no two of their passes overlap --"
 rigCase two
+rigWhich=""
 for rigWhich in a b ; do
 	{ printf 'tools bash %s\nworkspace %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 40\n' "$rigStamp" "$MMDAPP"
 	  printf 'at @activity\nturn\nwait sessions 5\n' ; quietTurns ; } > "$rigTmp/script.$rigWhich"

@@ -69,7 +69,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - read the framing back to whoever asked, and wait for confirmation, per **rephrase-and-confirm-before-acting**.
 3. **check-own-records-first**: read what the team already holds on the question, steps:
    - the `MAGIC.md` of the tree it touches, the help of a named tool, the item's `## Decisions`.
-   - a question these settle is answered from them, with their file and line. The web search is skipped.
+   - a question these settle is answered from them, with their file and the quoted sentence. The web search is skipped.
 4. **list-candidate-answers**: write down every plausible answer before searching, the unlikely ones included. The search then tests each one, rather than confirming a favourite.
 5. **split-and-assign**: split the question into parts that can be researched apart. Give each part to one participant, by domain, and post the split in the session thread.
 6. **search-and-read**: each participant researches its part, steps:
@@ -77,13 +77,15 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - trace each claim to its origin: the specification, the standard, the law, the code, the release note, the dataset, the person who observed it. A page that repeats a claim is not its source.
    - check the source from outside: who publishes it, why, and what other sources say about it. Its own description of itself is not that check.
    - prefer a primary source to an account of it. Use a secondary source to find the primary one, or where none can be reached, and say so.
-   - record each finding with its source: the URL or the file and line, and the date it was read. Add the version or the date it covers, and whether it is primary or secondary.
+   - record each finding with its source: the URL or the file and the quoted sentence, and the date it was read. Add the version or the date it covers, and whether it is primary or secondary.
    - post each finding into the session thread as it lands, one finding a post.
 7. **weigh-the-evidence**: weigh the findings against the candidate answers, steps:
    - test each piece of evidence against every candidate answer, not one answer against all the evidence. Evidence that fits every answer settles nothing.
    - look for evidence against each candidate answer. An answer is kept by surviving that search, not by gathering support.
    - count sources as independent only where neither copies the other. Two pages from one origin are one source.
    - a claim one source makes alone is labelled single-source.
+   - weigh each web source by its date, its method, the models it measured and the task it measured.
+   - each finding says what it still claims without its web source.
    - sources that disagree are reported with both readings and their sources, never settled by choice.
    - a part whose evidence stays weak gets one more search for better coverage, then is reported as weak.
 8. **state-the-uncertainty**: give each key judgement its confidence and its cause, steps:

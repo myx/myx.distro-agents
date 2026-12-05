@@ -478,8 +478,8 @@ rigCounted(){ ## body of shell code, run with the comms functions defined and th
 	local rigCountedSaid
 	: > "$rigTmp/forks"
 	rigCountedSaid="$( cd "$rigDir/ws" && env -i HOME="$rigTmp" PATH="$rigShims:/usr/bin:/bin" MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FORKS="$rigTmp/forks" bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include" > /dev/null 2>&1 || exit 9
-		type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" > /dev/null 2>&1 || exit 9
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include" || exit 9
+		type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || exit 9
 		agentsCommsBeat15="$MMDAPP/.local/agents/comms/beat/b15" ; agentsCommsBeat60="$MMDAPP/.local/agents/comms/beat/b60"
 		set -T ; trap "[ \"\$BASH_SUBSHELL\" = 0 ] || printf \"S\n\" >> \"\$RIG_FORKS\"" DEBUG
 		'"$1"'

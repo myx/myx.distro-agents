@@ -981,9 +981,8 @@ case "$1" in
 		fi
 
 		## THE RUN'S SESSION AND ITS OWN ID ARE TWO THINGS: a join or a restart keeps the session it names, and only a
-		## fresh start mints one. Milling a fresh id here made every restart a new session (measured 2026-11-25: session
-		## 8b066c82 where 00569208 was asked), and the run then held the old session's seat while its harness wrote to
-		## the new one, so nothing addressed to the session ever reached it.
+		## fresh start mints one. Milling a fresh id here made every restart a new session, and the run then held the old
+		## session's seat while its harness wrote to the new one, so nothing addressed to the session ever reached it.
 		local spawnRunId=""
 		if [ -n "${joinSessionId:-}" ] ; then
 			export MDAT_SPAWN_SESSION_ID="$joinSessionId"
@@ -1279,8 +1278,8 @@ case "$1" in
 		MDAT_SPAWN_SANDBOX_ROOT_REAL="$( cd "$sandboxRoot" 2>/dev/null && pwd -P )" || MDAT_SPAWN_SANDBOX_ROOT_REAL=""
 		export MDAT_SPAWN_SANDBOX_ROOT_REAL
 
-		local workspaceName
-		workspaceName="$( basename "$MMDAPP" 2>/dev/null )" || workspaceName=""
+		local workspaceName="${MMDAPP%/}"
+		workspaceName="${workspaceName##*/}"
 		[ -n "$workspaceName" ] || workspaceName="unknown"
 
 		AgentsToolsStartStepMark records
@@ -1335,8 +1334,7 @@ case "$1" in
 			echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: request thread $requestThread is not used: this start keeps ${sessionThread:-no session thread}" >&2
 			## The dispatch item no longer names a thread the session is not in.
 			if [ "$dispatchDocMode" = "create" ] && [ -n "$dispatchItemName" ] ; then
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				DistroAgentsTools --intern-op-board-upsert-move-edit running "$dispatchItemName" --from-state:running --context "$opContext" --header:remove:request-thread --log-verb:updated > /dev/null 2>&1 \
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit running "$dispatchItemName" --from-state:running --context "$opContext" --header:remove:request-thread --log-verb:updated > /dev/null 2>&1 \
 					|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the dispatch item $dispatchItemName still names the request thread $requestThread" >&2
 			fi
 			requestThread=""
@@ -1368,6 +1366,7 @@ case "$1" in
 			type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 			joinedLine="$( ASKP_BLOCK="Session/joined" ASKP_F_member="$callerName" ASKP_F_description="$spawnDescriptionKept" ASKP_F_address_to="$joinedTo" \
 				AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || joinedLine=""
+			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 			if [ -n "$sessionPrintback" ] ; then
 				## Recorded on the printback channel and never printed here: a notice is the next
 				## foreground call's to surface, one line (AgentsToolsCommsPrintbackNoticeDigest).
@@ -1377,7 +1376,7 @@ case "$1" in
 			elif [ -z "$sessionThread" ] ; then
 				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: no session thread to post the start line in" >&2
 			elif [ "$( printf '%s' "$joinedLine" \
-				| MDAT_SEND_FLOOR=hold DistroAgentsTools --intern-op-comms-slack-send-message ${joinedArgs[@]+"${joinedArgs[@]}"} --from-stdin 2>&1 > /dev/null \
+				| MDAT_SEND_FLOOR=hold AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${joinedArgs[@]+"${joinedArgs[@]}"} --from-stdin 2>&1 > /dev/null \
 				| LC_ALL=C awk -F= '$1 == "SENT_MESSAGE_TS" { tsSeen = 1 ; } END { print tsSeen + 0 ; }' )" != "1" ] ; then
 				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the start line was not posted in $sessionThread" >&2
 			fi
@@ -1915,8 +1914,7 @@ case "$1" in
 			AgentsToolsSpawnProxyEndNotice "$sandboxTracking" "$bgHandback" "" "" || :
 			AgentsToolsSpawnProxyEventTrackClose "$eventTrackThread" "$callerName" "$bgOutcome" "$bgExitCode" "$MDAT_SPAWN_LAUNCH_MARKER" "$outputFile" 0 0 "$eventTrackStart" || :
 			local spawnCollected=""
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			spawnCollected="$( DistroAgentsTools --intern-op-pending-reply-collect --session-id "$MDAT_SPAWN_SESSION_ID" --mark-ended \
+			spawnCollected="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-collect --session-id "$MDAT_SPAWN_SESSION_ID" --mark-ended \
 				--context --intern-op-agent-spawn-proxy 2>/dev/null )" || spawnCollected=""
 			AgentsToolsSpawnProxyOpenQuestionWarn "${sessionThread:-$sessionPrintback}" "$callerName" "$spawnCollected" "$eventTrackThread" "$spawnerMember" || :
 			## Its close is done: the hold is taken off. What is left has no bound of its own.

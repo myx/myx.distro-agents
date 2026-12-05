@@ -427,7 +427,7 @@ AgentsHarnessToolWebFetch(){ ## url, prompt
 		esac
 		fetchFromHost="${fetchUrl#*://}" ; fetchFromHost="${fetchFromHost%%[/?#]*}" ; fetchFromHost="${fetchFromHost##*@}" ; fetchFromHost="${fetchFromHost%:*}"
 		fetchToHost="${fetchTarget#*://}" ; fetchToHost="${fetchToHost%%[/?#]*}" ; fetchToHost="${fetchToHost##*@}" ; fetchToHost="${fetchToHost%:*}"
-		if [ "$( printf '%s' "${fetchFromHost%.}" | LC_ALL=C tr '[:upper:]' '[:lower:]' )" != "$( printf '%s' "${fetchToHost%.}" | LC_ALL=C tr '[:upper:]' '[:lower:]' )" ] ; then
+		if [ "$( printf '%s\t%s\n' "${fetchFromHost%.}" "${fetchToHost%.}" | LC_ALL=C awk -F'\t' '{ print ( tolower( $1 ) == tolower( $2 ) ) ? "same" : "other" ; }' )" = other ] ; then
 			printf 'ERROR: redirect not followed: HTTP %s from %s to a different host: %s\nFetch that URL with WebFetch to follow it.\n' "$fetchStatus" "$fetchUrl" "$fetchTarget" ; return 0
 		fi
 		fetchHops=$(( fetchHops + 1 ))
@@ -446,7 +446,7 @@ AgentsHarnessToolWebFetch(){ ## url, prompt
 		*)   printf 'ERROR: HTTP %s -- the raw body it returned follows\n' "$fetchStatus" ;;
 	esac
 	## Capped and said so: a cut page reads as a complete one.
-	toolBytes="$( wc -c < "$harnessScratch/fetch.body" | tr -d ' ' )"
+	toolBytes="$( wc -c < "$harnessScratch/fetch.body" 2> /dev/null )" ; toolBytes="${toolBytes// /}"
 	if [ "$toolBytes" -gt 100000 ] ; then
 		head -c 100000 "$harnessScratch/fetch.body"
 		printf '\n... TRUNCATED at 100000 of %s bytes ...\n' "$toolBytes"

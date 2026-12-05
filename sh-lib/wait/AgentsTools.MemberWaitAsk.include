@@ -31,17 +31,13 @@ type AgentsWaitProbeSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-age
 ## in the form of a thread's answers. The escalation reader does the same (AgentsToolsEscalationAskDirect): a reply typed in the conversation is no reply to the post, so no
 ## read of the thread carries it. Whether the conversation is a direct one is asked of Slack once and kept beside the record (`.direct`: `im`, or `other <epoch>`, asked again
 ## after five minutes); only a conversation id that begins with D is asked about at all. A read that fails leaves the thread's result as it was.
-AgentsWaitAskDirectLoad(){
-	type AgentsToolsEscalationAskDirect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-}
-
 AgentsWaitAskDirectRead(){ ## member, record file, channel, floor, addressees, asking accounts, ask identity, the ask's rendering file, the question's own ts (the conversation is read from it)
 	local directCache="${2%.md}.direct" directKind="" directNow directThen
 	case "$3" in D*) ;; *) return 1 ;; esac
 	## A record closed and moved to pending/closed/ takes its sidecars with it: a wait still on it writes no cache
 	## beside where it was, so no orphan .direct is left in the live store.
 	[ -f "$2" ] || return 1
-	[ ! -f "$directCache" ] || directKind="$( cat "$directCache" 2> /dev/null )"
+	[ ! -f "$directCache" ] || { IFS= read -r directKind < "$directCache" ; } 2> /dev/null || :
 	directNow="$( date +%s )"
 	case "$directKind" in
 		im) ;;
@@ -54,7 +50,6 @@ AgentsWaitAskDirectRead(){ ## member, record file, channel, floor, addressees, a
 		*) directKind="" ;;
 	esac
 	if [ -z "$directKind" ] ; then
-		type AgentsToolsEscalationAskDirect > /dev/null 2>&1 || AgentsWaitAskDirectLoad
 		type AgentsToolsEscalationAskDirect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		if AgentsToolsEscalationAskDirect "$2" "$3" ; then
 			printf 'im\n' > "$directCache" 2> /dev/null || :
@@ -104,16 +99,17 @@ AgentsWaitProbeAsk(){
 			'# '*) break ;;
 		esac
 	done < "$probeRecord"
+	## An ask that offers answers of its own is read by the form its options give it, which its
+	## `select` field alone does not say (AgentsTools.PendingReplyOptionAsk.include).
+	type AgentsToolsPendingReplyAnswerForm > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyOptionAsk.include"
+	[ -n "$probeSelect" ] || probeSelect="$( AgentsToolsPendingReplyAnswerForm "$probeRecord" )"
+
 	## The member that reached a contact is kept beside the post, among its fields, as its own record's slots are.
 	[ -n "$probeContactMember" ] || probeContactMember="$( LC_ALL=C awk -F'\t' '$1 == "contact-member" { print $2 ; exit ; }' "${probeRecord%.md}.fields" 2> /dev/null )" || probeContactMember=""
 	[ -n "$probeContactMember" ] || probeContactMember=""
 	## A CONTACT'S ASK IS READ AS THE CLIENT-* MEMBER THAT REACHED IT (Q970): that side's thread is nobody else's to read, and
 	## the send went out as that member. Every other ask is read as the asking member, as before.
 	probeReadMember="${probeContactMember:-$probeMember}"
-	## An ask that offers answers of its own is read by the form its options give it, which its
-	## `select` field alone does not say (AgentsTools.PendingReplyOptionAsk.include).
-	type AgentsToolsPendingReplyAnswerForm > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyOptionAsk.include"
-	[ -n "$probeSelect" ] || probeSelect="$( AgentsToolsPendingReplyAnswerForm "$probeRecord" )"
 
 	type AgentsToolsAskAnsweringAccountsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskThread.include"
 	[ -z "$probeAddressees" ] || AgentsToolsAskAnsweringAccountsInto probeAddressees "$probeAddressees"

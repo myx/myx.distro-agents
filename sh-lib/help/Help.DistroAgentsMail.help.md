@@ -16,8 +16,9 @@
 			Sends one mail from the member's own account to each address, the subject and
 			the body each behind its own `--`. `--cc` names one address that gets a copy, in the
 			message's own Cc field, and is given once for each such address. `--format` chooses markdown or plain text,
-			`--in-reply-to` answers a message, and `--text-group` says a report, a brief or
-			a relay.
+			`--in-reply-to` answers a message and takes that message's id, and `--text-group` says a report, a brief or
+			a relay. An answer addressed by a communication-channel-id, `<service>:<address>[:<ts>]`, carries the message
+			it answers as the value's last part, so the reply is threaded under that mail.
 
 		--email-check
 			Whether the member's own mailbox answers: counts that member's unread, from

@@ -1147,7 +1147,6 @@ harnessDismissedEnd=""
 
 
 
-[ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 
 
 ## Whether the harness knows the caller's checklist, and where: the member is the caller as the
@@ -1407,8 +1406,8 @@ if [ -n "$harnessToolOnly" ] ; then
 	AgentsHarnessToolSessionTranscriptAppend(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; AgentsHarnessToolSessionTranscriptAppend "$@" ; }
 	AgentsHarnessToolThisSession(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; AgentsHarnessToolThisSession "$@" ; }
 	AgentsHarnessToolWait(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessToolWait "$@" ; }
-	AgentsHarnessToolBatchTools(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" ; AgentsHarnessToolBatchTools "$@" ; }
-	AgentsHarnessToolCheckList(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" ; AgentsHarnessToolCheckList "$@" ; }
+	AgentsHarnessToolBatchTools(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatchTools.include" ; AgentsHarnessToolBatchTools "$@" ; }
+	AgentsHarnessToolCheckList(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckList.include" ; AgentsHarnessToolCheckList "$@" ; }
 	AgentsHarnessToolAgent(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessToolAgent "$@" ; }
 	AgentsHarnessToolTaskOutput(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessToolTaskOutput "$@" ; }
 	AgentsHarnessToolTaskStop(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessToolTaskStop "$@" ; }
@@ -2479,6 +2478,7 @@ while : ; do
 		## attempts instead. The counter sits beside the list as `<hash of the pending set> <left>`: a changed set writes a fresh hash and
 		## shows 1 of 5 without spending one, a matching set spends one before it shows, and at 0 the run ends as it always has.
 		quitOpenRc=0
+		type AgentsHarnessCheckListOpenItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 		quitPending="$( AgentsHarnessCheckListOpenItems )" || quitOpenRc=$?
 		## An item naming the handback is the send that closes it, so it is counted nowhere here: the instruction's number is the count a
 		## handback must declare, and a list whose only open item is that one is a member finishing, whose plain reply ends the run.
@@ -2578,7 +2578,7 @@ while : ; do
 		## after both layers, never in their place: an unarmed run's call is redirected as any
 		## other is, and a hook's refusal stands over the broken-name one (S6.16).
 		harnessResult="$( AgentsHarnessHooksRefusal "$harnessFuncName" "$harnessFuncArgsRaw" )"
-		[ -n "$harnessResult" ] || harnessResult="$( AgentsHarnessArmGate "$harnessFuncName" )"
+		[ -n "$harnessResult" ] || AgentsHarnessArmGate "$harnessFuncName" || :
 		if [ -z "$harnessResult" ] && [ -n "${harnessCallBad[$harnessIndex]}" ] ; then
 			harnessResult="ERROR: this tool call came back with a broken name from the provider, so it did not run. Make the call again."
 		fi

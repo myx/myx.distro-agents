@@ -177,8 +177,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 			case ",$applySetOld," in *",${applySetOne%:*}:"*) continue ;; esac
 			applySetAdd="${applySetAdd:+$applySetAdd,}$applySetOne"
 		done < <( printf '%s\n' "$applySetAllows" | LC_ALL=C tr ',' '\n' )
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		[ -z "$applySetAdd" ] || printf '{ print ; }\n' | DistroAgentsTools --intern-op-board-upsert-move-edit "$applySetState" "${applySetPath##*/}" --from-state:"$applySetState" \
+				[ -z "$applySetAdd" ] || printf '{ print ; }\n' | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$applySetState" "${applySetPath##*/}" --from-state:"$applySetState" \
 			--edit-script-from-stdin:awk "--header:upsert:access-control:$( printf '%s' "${applySetOld:+$applySetOld,}$applySetAdd" | LC_ALL=C sed 's/,/, /g' )" \
 			--context "$MDSC_CMD" --log-verb:updated > /dev/null 2>&1 \
 			|| echo "⚠️ WARNING: $MDSC_CMD: the set is granted, but not written as $applySetItem's access-control, so a later dispatch tracking it does not carry it" >&2
@@ -186,10 +185,9 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 	## On the item's Decisions once: the line of this request, there already, is not written again.
 	## A set that names no item -- a session's own calls, asked with no board item to record
 	## them on (--intern-op-escalation-permission-add) -- has no Decisions.
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	[ -z "$applySetItem" ] \
+		[ -z "$applySetItem" ] \
 	|| { applySetPath="$( AgentsToolsDecisionsItemPath "$applySetItem" 2>/dev/null )" && LC_ALL=C grep -F -- "permission set approved for the " "$applySetPath" 2>/dev/null | LC_ALL=C grep -q -F -- "($applySetId)" ; } \
-	|| DistroAgentsTools --intern-op-decisions-append "$applySetBy" "$applySetItem" --kind verdict \
+	|| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --intern-op-decisions-append "$applySetBy" "$applySetItem" --kind verdict \
 		--text "permission set approved for the $applySetScope ($applySetParts): $applySetText" --source "$applySetId" \
 		--context "$MDSC_CMD" > /dev/null 2>&1 \
 		|| echo "⚠️ WARNING: $MDSC_CMD: the set is granted, but not recorded on $applySetItem's Decisions" >&2

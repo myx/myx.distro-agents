@@ -286,7 +286,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 									esac
 									owedInboxLines="$owedInboxLines$owedInboxName"$'\n'
 									[ -z "$owedInboxAddr" ] || owedInboxLines="$owedInboxLines# reply-to: $owedInboxAddr"$'\n'
-									[ -z "$owedInboxAddr" ] || [ "$owedInboxMember" != "$memberName" ] || owedInboxNoted="$owedInboxNoted${owedInboxAddr##*:} | ${owedInboxUser:-inbox} | [reply-to: $owedInboxAddr] $owedInboxText"$'\n'
+									[ -z "$owedInboxAddr" ] || [ "$owedInboxMember" != "$memberName" ] || owedInboxNoted="$owedInboxNoted${owedInboxAddr##*:} | ${owedInboxUser:-inbox} | [reply-to: $owedInboxAddr] $owedInboxText [inbox: $owedInboxMember]"$'\n'
 								done < "$waitDir/now.$owedIndex"
 								printf '%s' "$owedInboxLines" > "$waitDir/addr.$owedIndex"
 							;;

@@ -66,8 +66,7 @@ case "$1" in
 		## started-at it has, as the help says.
 		local startedArgs=( --header:upsert:started-at:"$startedAt" )
 		[ "$fromStateArg" != "--from-state:running" ] || startedArgs=()
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-board-upsert-move-edit running "$itemName" \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit running "$itemName" \
 			"$fromStateArg" \
 			${startedArgs[@]+"${startedArgs[@]}"} \
 			--context --advance-to-running \
@@ -109,8 +108,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --advance-to-parked: can't create board state directory: $MDAT_DATA_ROOT/board/parked" >&2
 			set +e ; return 1
 		}
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-board-upsert-move-edit parked "$itemName" \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit parked "$itemName" \
 			"$fromStateArg" \
 			--context --advance-to-parked \
 			${passthrough[@]+"${passthrough[@]}"}
@@ -229,7 +227,6 @@ case "$1" in
 				failCount=$(( failCount + 1 ))
 				continue
 			fi
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			## `last-round-at` is stamped by a round and by nothing else, so `advanced` alone carries it.
 			## A `no-action` or a `parked-spawn-failed` records an administrative act on a document a
 			## sweep gave no round (S16 stage 2, the model's "Per state, a sweep gives"), and `nudged`,
@@ -237,7 +234,7 @@ case "$1" in
 			## rather than a round on it. Stamping those would cost the document a whole window.
 			roundStamp=()
 			[ "$outcome" != advanced ] || roundStamp=( --header:upsert:last-round-at:"$( date +"%Y-%m-%d %H:%M %z" )" )
-			if ! DistroAgentsTools --intern-op-board-upsert-move-edit "$itemState" "$itemName" \
+			if ! . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$itemState" "$itemName" \
 				--from-state:"$itemState" \
 				--header:upsert:outcome:"$outcome" \
 				--header:upsert:execution-receipt:"$receipt" \

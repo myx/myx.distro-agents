@@ -157,7 +157,7 @@ AgentsToolsCommsSlackUnreachableReport(){ ## the addressees, the sending member
 	done
 	[ -z "$reportOut" ] || printf 'SENT_MESSAGE_UNREACHABLE_MEMBERS=%s\n' "${reportOut% }"
 	## The same said plainly, for the agent that reads the send's answer: the key line is for the readers that pick it out by name.
-	[ -z "$reportOut" ] || printf 'NOTE: no live run of %s: the message was posted, and is read at that member'"'"'s next start\n' "$( printf '%s' "${reportOut% }" | LC_ALL=C sed 's/ /, /g' )"
+	[ -z "$reportOut" ] || printf 'NOTE: no live run of %s: the message was posted, and is read at that member’s next start\n' "$( printf '%s' "${reportOut% }" | LC_ALL=C sed 's/ /, /g' )"
 }
 
 ## between `*_` and `_*`, never by its alias.

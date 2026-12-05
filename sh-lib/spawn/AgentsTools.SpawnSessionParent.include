@@ -47,8 +47,7 @@ AgentsToolsSpawnSessionParentClose(){ ## parent record
 	## Its handback, in the caller's thread, where the parent has one. Best-effort, never the parent's outcome.
 	closeThread="$( AgentsToolsFrontmatterKey "$closeRecord" session-thread )"
 	[ -n "$closeThread" ] || return 0
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	DistroAgentsTools --intern-op-event-track-post "$( AgentsToolsFrontmatterKey "$closeRecord" owner )" "$closeThread" --kind handback \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include" --intern-op-event-track-post "$( AgentsToolsFrontmatterKey "$closeRecord" owner )" "$closeThread" --kind handback \
 		--session-id "$( AgentsToolsFrontmatterKey "$closeRecord" session-id )" \
 		--field handback="agent-less parent: all spawned sessions are done ($closeOutcome): $closeList" < /dev/null 2>&1 > /dev/null || :
 	return 0
@@ -134,8 +133,7 @@ AgentsToolsSpawnQueue(){ ## the limit line, the routine, the members, the descri
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	queueBy="$( AgentsToolsActingMember 2> /dev/null )" || queueBy=""
 	[ -n "$queueBy" ] || queueBy="magic-coordinator"
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	DistroAgentsTools --upsert-inbox-inquiry magic-coordinator "$queueName" --from-member "$queueBy" --from-file "$queueFile" > /dev/null || { rm -f "$queueFile" ; return 1 ; }
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include" --upsert-inbox-inquiry magic-coordinator "$queueName" --from-member "$queueBy" --from-file "$queueFile" > /dev/null || { rm -f "$queueFile" ; return 1 ; }
 	rm -f "$queueFile"
 	type AgentsToolsScheduleWorkDutyRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 	queueDuty="$( AgentsToolsScheduleWorkDutyRecord magic-coordinator 2> /dev/null )" || queueDuty=""
@@ -161,7 +159,6 @@ agentsSpawnSessionParentWorkers=4
 ## partition.scopes (--partition-scope), named first in its brief and as `scope:` on its record. Prints the child's
 ## session id; rc 1 where it failed.
 AgentsToolsSpawnSessionParentStart(){ ## parent session id, queue entry
-type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	local startArgs=() startArg startOut startChild startMember="${2%@*}" startScope="" startNotes="" startShort="${1:0:8}" startRoutine="" startIdentify="" startLabel="" startRoutineFile=""
 	local startArgsFile="" startTaskFile="" startIdentifyFile="" startNotesFile="" startScopesFile=""
 	type AgentsSpawnPartitionFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -173,7 +170,7 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 	while IFS= read -r -d '' startArg ; do startArgs+=( "$startArg" ) ; done < "$startArgsFile"
 	## The session's own short id and identifying part, as its parent's record keeps them: the member's row
 	## carries both, in the same order the parent row does, so the two read as one session.
-	[ ! -s "$startIdentifyFile" ] || startIdentify="$( cat "$startIdentifyFile" )"
+	[ ! -s "$startIdentifyFile" ] || { IFS= read -r startIdentify < "$startIdentifyFile" || [ -n "$startIdentify" ] ; } || :
 	if [ -n "$startIdentify" ] ; then
 		type AgentsToolsTaskTextKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
@@ -189,7 +186,7 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 		;;
 	esac
 	startOut="$( { [ -z "$startScope" ] || printf 'scope: %s\n' "$startScope" ; cat "$startTaskFile" ; } \
-		| DistroAgentsTools --intern-op-agent-spawn-proxy "$startMember" ${startArgs[@]+"${startArgs[@]}"} --reports-to "$1" --session-new --parent-session "$1" --context --spawn-session )" || return 1
+		| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" --intern-op-agent-spawn-proxy "$startMember" ${startArgs[@]+"${startArgs[@]}"} --reports-to "$1" --session-new --parent-session "$1" --context --spawn-session )" || return 1
 	startChild="$( printf '%s\n' "$startOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )"
 	[ -n "$startChild" ] || return 1
 	## A coworking child holds a magic-coordinator instance as its executor, as every coworking session does: seated once its member started it.
@@ -199,7 +196,7 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 		startRoutineFile="$( AgentsToolsSpawnRoutineResolve "$( AgentsToolsFrontmatterKey "${startArgsFile%/partition.args}/$1.spawn.md" routine )" 2> /dev/null )" || startRoutineFile=""
 		if [ -n "$startRoutineFile" ] && AgentsToolsSpawnRoutineIsCoworking "$startRoutineFile" ; then
 			{ [ -z "$startScope" ] || printf 'scope: %s\n' "$startScope" ; cat "$startTaskFile" ; } \
-				| DistroAgentsTools --intern-op-agent-spawn-proxy magic-coordinator ${startArgs[@]+"${startArgs[@]}"} --reports-to "$1" --session-id "$startChild" --context --spawn-session > /dev/null \
+				| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" --intern-op-agent-spawn-proxy magic-coordinator ${startArgs[@]+"${startArgs[@]}"} --reports-to "$1" --session-id "$startChild" --context --spawn-session > /dev/null \
 				|| echo "$MDSC_CMD: spawn-session: ⚠️ WARNING: the child $startChild of $1 started, and its magic-coordinator could not be seated in it" >&2
 		fi
 	fi

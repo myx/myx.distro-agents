@@ -9,7 +9,7 @@
 ## --run-oldest-untested and --run-all-nightly-regressions, which put tests into the retest queue.
 ## All testing machinery gathers here, the retest queue included, and there is no second queue: the
 ## queue is the one of the --retest-* operations (AgentsTools.MemberRetest.include). A member raises a testing need through AgentTestingTools.fn.sh.
-## The apply tool (W2) lives here too: --apply-tool mark|level|plan|apply, the one operation that applies a lane's work to a repository under
+## The apply tool (W2) lives here too: --apply-tool mark|level|plan|review|apply, the one operation that applies a lane's work to a repository under
 ## $MMDAPP/.local/temp/live-apply.lock.
 ##
 ## From DistroAgentsTools.fn.sh (F1.4): --retest-drain, --retest-queue, --retest-result, --send-report (sh-lib/harness/AgentsContext.FrontTable.include).
@@ -164,7 +164,7 @@ DistroAgentsTesting(){
 		;;
 
 		## The apply tool (W2): mark, level, plan and apply this work to a repository, all of it under
-		## $MMDAPP/.local/temp/live-apply.lock. <mark|level|plan|apply> [--repository <repository-path>]
+		## $MMDAPP/.local/temp/live-apply.lock. <mark|level|plan|review|apply> [--repository <repository-path>]
 		## [--scratch <scratch-path>] [mark: <package>/<relative-path>...]; release-now asks for the release candidate to be applied at the next pass.
 		--apply-tool)
 			shift
@@ -202,32 +202,41 @@ DistroAgentsTestingApply(){
 			*) break ;;
 		esac
 	done
-	[ -n "$applyVerb" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool: syntax is <mark|level|plan|apply|release-now> [--repository <path>] [--scratch <path>] [mark: <namespace>/<package>/<relative-path>...]" >&2 ; return 1 ; }
+	[ -n "$applyVerb" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool: syntax is <mark|level|plan|review|apply|release-now> [--repository <path>] [--scratch <path>] [mark: <namespace>/<package>/<relative-path>...]" >&2 ; return 1 ; }
 	testingApplyRefusalId=""
 	case "$applyVerb" in
 		mark) DistroAgentsTestingApplyMark "$applyRepo" "$applyScratch" "$@" ; return $? ;;
 		level) DistroAgentsTestingApplyLevel "$applyRepo" "$applyScratch" ; return $? ;;
 		plan) DistroAgentsTestingApplyPlan "$applyRepo" "$applyScratch" ; return $? ;;
+		review) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyReview.include" ; return $? ;;
 		apply)
 			## An apply waits for the rules of a run whose context was cut (AgentsTools.SessionRules.include); mark, level and plan stay free.
 			type AgentsToolsSessionRulesSayInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
 			if AgentsToolsSessionRulesSayInto applyRules "an apply" ; then printf '%s\n' "$applyRules" >&2 ; return 1 ; fi
-			## THE FLOOR every package meets before anything is put in place: each staged shell file parses under bash, and a staged awk file
-			## adds no line where a statement meets its } with no ; between (a parse error on the servers' awk), strings and comments left out.
-			local applyFloorFile applyFloorBroken="" applyFloorAwk
+			## A lane lands only after its diff was read and passed; the release candidate is exempt, each lane in it passed this gate when it was added.
+			[ "$applyScratch" -ef "$MMDAPP/.local/agents/release-candidate" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyReadGate.include" || return $?
+			## The floor: each staged shell file parses under its own shell, and a staged awk file adds no statement meeting its } with no ; (strings and comments left out).
+			local applyFloorFile applyFloorBroken="" applyFloorAwk applyFloorBase applyFloorHead applyFloorShell
 			while IFS= read -r applyFloorFile || [ -n "$applyFloorFile" ] ; do
 				case "$applyFloorFile" in *.sh|*.bash|*.include|*.awk) ;; *) continue ;; esac
 				[ -f "$applyScratch/source/$applyFloorFile" ] || continue
-				case "$applyFloorFile" in *.sh|*.bash|*.include) bash -n "$applyScratch/source/$applyFloorFile" 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n' ;; esac
+				applyFloorBase=/dev/null
+				if [ -f "$applyScratch/base/$applyFloorFile" ] ; then applyFloorBase="$applyScratch/base/$applyFloorFile" ; fi
+				case "$applyFloorFile" in *.sh|*.bash|*.include)
+					IFS= read -r applyFloorHead < "$applyScratch/source/$applyFloorFile" || :
+					applyFloorShell=bash
+					case "$applyFloorHead" in '#!/bin/sh'*|'#!/usr/bin/env sh'*) applyFloorShell=sh ; if type dash > /dev/null 2>&1 ; then applyFloorShell=dash ; fi ;; esac
+					"$applyFloorShell" -n "$applyScratch/source/$applyFloorFile" 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n'
+				;; esac
 				## A staged shell file adds no path written by hand under the system temp folder and no in-place sed with no backup suffix, comments left out.
-				case "$applyFloorFile" in *.sh|*.bash|*.include) [ -z "$( LC_ALL=C awk '{ fileAt = ( FILENAME == ARGV[1] ) ? 1 : 2 ; lineText = $0 ; sub( /(^|[[:space:]])#.*/, "", lineText ) ; if ( lineText ~ /\/tm[p]\// ) tmpCount[fileAt]++ ; if ( lineText ~ /sed[[:space:]]+(-[^[:space:]]+[[:space:]]+)*-i([[:space:]]|$)/ ) sedCount[fileAt]++ ; } END { if ( tmpCount[1] > tmpCount[2] || sedCount[1] > sedCount[2] ) print "added" ; }' "$applyScratch/source/$applyFloorFile" "$( [ -f "$applyScratch/base/$applyFloorFile" ] && printf '%s' "$applyScratch/base/$applyFloorFile" || printf /dev/null )" )" ] || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n' ;; esac
+				case "$applyFloorFile" in *.sh|*.bash|*.include) [ -z "$( LC_ALL=C awk '{ fileAt = ( FILENAME == ARGV[1] ) ? 1 : 2 ; lineText = $0 ; sub( /(^|[[:space:]])#.*/, "", lineText ) ; if ( lineText ~ /\/tm[p]\// ) tmpCount[fileAt]++ ; if ( lineText ~ /sed[[:space:]]+(-[^[:space:]]+[[:space:]]+)*-i([[:space:]]|$)/ ) sedCount[fileAt]++ ; } END { if ( tmpCount[1] > tmpCount[2] || sedCount[1] > sedCount[2] ) print "added" ; }' "$applyScratch/source/$applyFloorFile" "$applyFloorBase" )" ] || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n' ;; esac
 				case "$applyFloorFile" in *.awk)
-					applyFloorAwk="$( LC_ALL=C awk 'FNR == 1 { fileAt++ ; } { lineText = $0 ; gsub( /"([^"\\]|\\.)*"/, "", lineText ) ; sub( /#.*/, "", lineText ) ; if ( lineText ~ /[^;{}[:space:]][[:space:]]*}/ ) hitCount[fileAt]++ ; } END { print hitCount[1] + 0, hitCount[2] + 0 ; }' "$applyScratch/source/$applyFloorFile" "$( [ -f "$applyScratch/base/$applyFloorFile" ] && printf '%s' "$applyScratch/base/$applyFloorFile" || printf /dev/null )" )"
+					applyFloorAwk="$( LC_ALL=C awk 'FNR == 1 { fileAt++ ; } { lineText = $0 ; gsub( /"([^"\\]|\\.)*"/, "", lineText ) ; sub( /#.*/, "", lineText ) ; if ( lineText ~ /[^;{}[:space:]][[:space:]]*}/ ) hitCount[fileAt]++ ; } END { print hitCount[1] + 0, hitCount[2] + 0 ; }' "$applyScratch/source/$applyFloorFile" "$applyFloorBase" )"
 					[ "${applyFloorAwk% *}" -le "${applyFloorAwk#* }" ] 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n'
 				;; esac
 			done < "$applyScratch/changed-files.txt"
 			## The extras of each package with a changed file: the backticked bullets of the Apply gate section of its live MAGIC.md, run on live and on the copy, a row only the copy prints refuses.
-			local applyGatePkg applyGateCmd applyGateRows applyGateCopy
+			local applyGatePkg applyGateCmd applyGateRows applyGateCopy applyGateLive applyGateNew applyGateNorm='s/:[0-9]+([:[:space:]]|$)/\1/g'
 			[ ! -f "$applyScratch/packages.txt" ] || while IFS= read -r applyGatePkg || [ -n "$applyGatePkg" ] ; do
 				[ -d "$applyScratch/source/$applyGatePkg" ] && LC_ALL=C awk -v pkgPrefix="$applyGatePkg/" 'index( $0, pkgPrefix ) == 1 { found = 1 ; exit ; } END { exit ! found ; }' "$applyScratch/changed-files.txt" || continue
 				## The copy is the live package with the staged files laid over it, so a scan sees the whole package whatever the scratch holds.
@@ -235,7 +244,9 @@ DistroAgentsTestingApply(){
 				rsync -rtLO --exclude=.git "$applyRepo/source/$applyGatePkg/" "$applyGateCopy/" && rsync -rtLO "$applyScratch/source/$applyGatePkg/" "$applyGateCopy/" || applyFloorBroken="$applyFloorBroken$applyGatePkg: its Apply gate copy could not be filled"$'\n'
 				while IFS= read -r applyGateCmd ; do
 					## A row is compared with its line numbers left out, so a finding that only moved down the file is the live one.
-					applyGateRows="$( LC_ALL=C grep -vxF -f <( "$BASH" -c "${applyGateCmd//\{root\}/$applyRepo/source/$applyGatePkg}" 2>&1 < /dev/null | LC_ALL=C sed -E 's/:[0-9]+([:[:space:]]|$)/\1/g' ) <<< "$( "$BASH" -c "${applyGateCmd//\{root\}/$applyGateCopy}" 2>&1 < /dev/null | LC_ALL=C sed -E 's/:[0-9]+([:[:space:]]|$)/\1/g' )" )" || :
+					applyGateLive="$( "$BASH" -c "${applyGateCmd//\{root\}/$applyRepo/source/$applyGatePkg}" 2>&1 < /dev/null )" || applyFloorBroken="$applyFloorBroken$applyGateCmd: it failed on live with status $?"$'\n'
+					applyGateNew="$( "$BASH" -c "${applyGateCmd//\{root\}/$applyGateCopy}" 2>&1 < /dev/null )" || applyFloorBroken="$applyFloorBroken$applyGateCmd: it failed on the copy with status $?"$'\n'
+					applyGateRows="$( LC_ALL=C grep -vxF -f <( LC_ALL=C sed -E "$applyGateNorm" <<< "$applyGateLive" ) <( LC_ALL=C sed -E "$applyGateNorm" <<< "$applyGateNew" ) )" || [ "$?" -le 1 ] || applyFloorBroken="$applyFloorBroken$applyGateCmd: its rows could not be compared"$'\n'
 					[ -z "$applyGateRows" ] || applyFloorBroken="$applyFloorBroken$applyGateCmd"$'\n\t'"${applyGateRows//$'\n'/$'\n\t'}"$'\n'
 				done < <( LC_ALL=C awk '$0 == "## Apply gate" { inGate = 1 ; next ; } /^## / { inGate = 0 ; } inGate && /^- `[^`]*`$/ { print substr( $0, 4, length( $0 ) - 4 ) ; }' "$applyRepo/source/$applyGatePkg/MAGIC.md" 2> /dev/null )
 				rm -rf -- "$applyGateCopy"
@@ -251,7 +262,7 @@ DistroAgentsTestingApply(){
 			echo "release requested: the schedule's next pass applies the release candidate"
 			return 0
 		;;
-		*) echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool: syntax is <mark|level|plan|apply|release-now> ..., got: $applyVerb" >&2 ; return 1 ;;
+		*) echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool: syntax is <mark|level|plan|review|apply|release-now> ..., got: $applyVerb" >&2 ; return 1 ;;
 	esac
 }
 

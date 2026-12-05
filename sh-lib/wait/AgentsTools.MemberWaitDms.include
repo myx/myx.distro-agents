@@ -18,14 +18,14 @@ agentsWaitDmsRosterSeconds=300
 
 AgentsWaitProbeDms(){
 	local probeMember="$1" probeTarget="$2" probeFloor="$3" probeOut="$4" probeKey="" probePointer="" probeRoster="" probeRosterFile="" probeLine probeConv probeKind probeIdentity probeParty probeIdentArg
-	local probeParts=0 probeFailed=0 probeSeenConvs="" probeNow probeClientConvs="" probeClientConv probeRosterRc=0 probeText="" probeLatest="" probeRosterAt=0
+	local probeAsBot="" probeBotFlag="" probeParts=0 probeFailed=0 probeSeenConvs="" probeNow probeClientConvs="" probeClientConv probeRosterRc=0 probeText="" probeLatest="" probeRosterAt=0
 	[ "$probeTarget" = "$probeMember" ] || return 2
-	type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 2
+	type AgentsToolsSessionChatPointerInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 2
 	probeKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionKnown "$probeKey" || probeKey=""
 	if [ -n "$probeKey" ] ; then
-		probePointer="$( AgentsToolsSessionChatPointer "$probeKey" "dms:$probeMember" 2> /dev/null )" || probePointer=""
+		AgentsToolsSessionChatPointerInto probePointer "$probeKey" "dms:$probeMember" 2> /dev/null || probePointer=""
 		probeRosterFile="$MMDAPP/.local/agents/sessions/$probeKey/dms-roster.$probeMember"
 	else
 		{ IFS= read -r probePointer < "$probeOut.pointer" ; } 2> /dev/null || probePointer=""
@@ -48,6 +48,7 @@ AgentsWaitProbeDms(){
 			done
 		;;
 		*)
+			## The roster, kept for its time in the session: a list of conversations changes far more rarely than they are read.
 			## The roster, kept for its time in the session: a list of conversations changes far more rarely than they are read.
 			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 			if [ -n "$probeRosterFile" ] && [ -s "$probeRosterFile" ] && { AgentsToolsFileMtimeInto probeRosterAt "$probeRosterFile" || probeRosterAt=0 ; } && [ $(( probeNow - probeRosterAt )) -lt "$agentsWaitDmsRosterSeconds" ] ; then
@@ -87,7 +88,8 @@ AgentsWaitProbeDms(){
 					## A CONVERSATION THAT DID NOT MOVE HOLDS NOTHING NEW: its newest is at or before the pointer, S12.1.
 					[ "$probeLatest" = "-" ] || AgentsWaitTsNewer "$probeLatest" "$probePointer" || continue
 					type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
-					probeQuickOut="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$probeMember" "$probeConv" --oldest "$probePointer" $( [ "$probeIdentity" != "bot" ] || printf '%s' --identity-bot ) 2> /dev/null < /dev/null )" || probeQuickOut="#failed"
+					probeBotFlag="" ; [ "$probeIdentity" != "bot" ] || probeBotFlag=--identity-bot
+					probeQuickOut="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$probeMember" "$probeConv" --oldest "$probePointer" $probeBotFlag 2> /dev/null < /dev/null )" || probeQuickOut="#failed"
 					probeQuickOut="${#probeQuickOut}:${probeQuickOut: -120}"
 					probeQuickKey="$probeQuickKey/$probeConv=${probeQuickOut//[[:space:]]/_}"
 				done <<< "$probeRoster"
@@ -124,9 +126,10 @@ AgentsWaitProbeDms(){
 					## A conversation the member's own account lists is its own DM, whichever listing is read first.
 					local probeWhat="$probeParty"
 					if [ "$probeIdentity" = "bot" ] && [ "$probeMember" != magic-coordinator ] ; then
-						printf '%s\n' "$probeRoster" | LC_ALL=C grep -q -E "^CONV\|identity=user\|.*\|id=$probeConv\|" || probeWhat="dm-mentions"
+						AgentsWaitRosterListsUser "$probeRoster" "$probeConv" || probeWhat="dm-mentions"
 					fi
-					if MDAT_WAIT_READ_AS_BOT="$( [ "$probeIdentity" = "bot" ] && printf true )" AgentsWaitReadRendered "$probeMember" "$probeConv" conversation "$probePointer" "$probeOut.dm" ; then
+					probeAsBot="" ; [ "$probeIdentity" != "bot" ] || probeAsBot=true
+					if MDAT_WAIT_READ_AS_BOT="$probeAsBot" AgentsWaitReadRendered "$probeMember" "$probeConv" conversation "$probePointer" "$probeOut.dm" ; then
 						probeText="$probeText$( AgentsWaitTaggedPart "$probeMember" "$probeConv" "$probeWhat" "$probePointer" "$probeOut.dm" "$probeOut" )" || probeFailed=$(( probeFailed + 1 ))
 						AgentsWaitDmEnterChat "$probeMember" "$probeConv" "$probeOut.dm"
 					else

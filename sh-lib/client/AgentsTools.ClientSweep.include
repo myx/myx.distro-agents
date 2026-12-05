@@ -141,7 +141,7 @@ case "$1" in
 			printf '# Incoming Communications Sweep -- %s\n\n' "$clientMember"
 			printf 'member: %s\n' "$clientMember"
 			printf 'member-kind: %s\n' "$clientKind"
-			printf 'scope: this member'"'"'s own COMMS sources only -- its own credentials, its own configured sources; no team-scoped comms source and no team credential is read here. Board items and inbox items below are this member'"'"'s own, by owner and by inbox\n'
+			printf 'scope: this member’s own COMMS sources only -- its own credentials, its own configured sources; no team-scoped comms source and no team credential is read here. Board items and inbox items below are this member’s own, by owner and by inbox\n'
 			## Said in the document, not just in the code: a reader cannot tell a
 			## short sweep that resumed from a stored position from a short sweep
 			## that read everything and found little, unless the document says which.
@@ -153,9 +153,8 @@ case "$1" in
 
 			## --do-board-related-active supplies the state set; a --state list here would
 			## have to byte-match it.
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			## The compact row (S12.17): the keys the sweep acts on, never the whole frontmatter of each item, which flooded the document.
-			DistroAgentsTools --intern-op-session-context-scan "$clientMember" \
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$clientMember" \
 				--do-board-related-active \
 				--header type --header owner --header mark --header restart-session --header recheck-date \
 				--all-types --filter-owner "$clientMember" \
@@ -204,8 +203,7 @@ case "$1" in
 			;;
 		esac
 
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-check-configs "$checkMember" \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.include" --intern-op-check-configs "$checkMember" \
 			"$conversationsMode" "SLACK_CONVERSATIONS:<conversation-id>[,<conversation-id>]..." \
 			--optional "SLACK_USER_TOKEN:<token>" \
 			--optional "SLACK_BOT_TOKEN:<token>" \

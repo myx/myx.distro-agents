@@ -82,6 +82,28 @@ case "$1" in
 		case "$schIdle" in ''|*[!0123456789]*|0) schIdle=600 ;; esac
 		schDir="$( AgentsToolsScheduleThreadDir )" || { echo "⛔ ERROR: $MDSC_CMD --intern-schedule: no workspace is selected -- nothing was started" >&2 ; return 1 ; }
 		mkdir -p "$schDir" 2> /dev/null || { echo "⛔ ERROR: $MDSC_CMD --intern-schedule: $schDir could not be made -- nothing was started" >&2 ; return 1 ; }
+		## ONE WORKSPACE RUNS ONE SCHEDULE THREAD, and the claim is taken here, before the log is opened and before the
+		## serve. Until it was, a second `--run` read the sources and the store, opened its log, and only then found the
+		## serve's lock: five were alive at once on one rig. Taking it before the redirect is what puts the refusal on the
+		## caller's own stderr, where the start that is refused reads it. The claim is this process's own `<pid> <start>`,
+		## so a number another process has later is not this holder; the serve takes the same lock and gives it back.
+		local schMe="" schSaid="" schTook=0
+		type AgentsToolsThreadLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include" || { set +e ; return 1 ; }
+		schMe="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || schMe=""
+		schMe="$( printf '%s\n' "$schMe" | AgentsToolsRunProcessesBegan )" || schMe=""
+		[ -n "$schMe" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-schedule: this process cannot read when it began, so it cannot claim the schedule of ${MMDAPP%/} -- nothing was started" >&2 ; set +e ; return 1 ; }
+		schSaid="$( AgentsToolsThreadLockTake "$schDir/thread.lock" "$schMe" )" ; schTook=$?
+		case "$schTook" in
+			0) ;;
+			1)
+				echo "⛔ ERROR: $MDSC_CMD --intern-schedule: one schedule thread already runs for ${MMDAPP%/}, as pid ${schSaid%% *} -- a second one is not started" >&2
+				set +e ; return 1
+			;;
+			*)
+				echo "⛔ ERROR: $MDSC_CMD --intern-schedule: the schedule lock at $schDir/thread.lock could not be taken -- nothing was started" >&2
+				set +e ; return 1
+			;;
+		esac
 		exec < /dev/null >> "$schDir/thread.log" 2>&1
 		case "$MMDAPP:$MDLT_ORIGIN" in /*:/*) cd / 2> /dev/null ;; esac
 		## A change to any tooling file this thread sources ends it between two passes, to start on current code (AgentsToolsOnDemandThreadServe): the test walks every include, the list names the rest, its patterns expanded at each look.
@@ -94,11 +116,8 @@ case "$1" in
 		## thread is the one, and this process ends. Where the lock cannot be taken at all, the ask starts one.
 		case "${agentsOnDemandLeft:-}" in
 			"its code changed"*)
-				local schMe="" schTook=0
-				schMe="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || schMe=""
-				schMe="$( printf '%s\n' "$schMe" | AgentsToolsRunProcessesBegan )" || schMe=""
-				schTook=2
-				[ -z "$schMe" ] || { AgentsToolsThreadLockTake "$schDir/thread.lock" "$schMe" > /dev/null ; schTook=$? ; }
+				local schTook=0
+				AgentsToolsThreadLockTake "$schDir/thread.lock" "$schMe" > /dev/null ; schTook=$?
 				case "$schTook" in
 					0)
 						printf '%s the thread, pid %s, runs again on the current code\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "${schMe%% *}"

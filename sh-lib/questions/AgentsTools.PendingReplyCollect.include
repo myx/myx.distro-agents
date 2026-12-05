@@ -68,14 +68,13 @@ AgentsToolsPendingReplyCollectFieldOf(){ ## record file, field
 ## write is one warning, and never undoes the close the answer arrived with.
 AgentsToolsPendingReplyAnsweredNote(){ ## the member whose inbox it goes to, the pending id, the collected ANSWERED line
 	local notedTo="$1" notedId="$2" notedLine="${3:-}"
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	{
+		{
 		## The keys of the inbox-item.note contract the write gate holds it to: the owner, and a date-time; the gate fills the rest.
 		printf -- '---\nowner: %s\ndate: %s\n---\n\n' "$notedTo" "$( date +'%Y-%m-%d %H:%M %z' )"
 		printf '# Note: an answer arrived after your session ended\n\n'
 		printf 'Pending reply `%s` is answered, and its record is closed. What the tooling collected:\n\n' "$notedId"
 		printf -- '- %s\n' "${notedLine#ANSWERED }"
-	} | DistroAgentsTools --intern-op-member-inbox-upsert "$notedTo" "note-$( date -u +%Y%m%dT%H%M%SZ )-answer-${notedId%%-*}.md" \
+	} | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert "$notedTo" "note-$( date -u +%Y%m%dT%H%M%SZ )-answer-${notedId%%-*}.md" \
 		--context "${MDSC_CMD:-DistroAgentsTools}" > /dev/null 2>&1 \
 		|| echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: $notedId is answered and closed, but the note to $notedTo's inbox was not written" >&2
 	return 0
@@ -125,8 +124,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 			[ -n "$oneOwner" ] || { collectOutcome="SKIPPED" ; return 0 ; }
 			local oneRead oneVerdict
 			## Its output is kept where the read failed too: an unreadable thread says why there.
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			oneRead="$( MDAT_PENDING_CLOSE_QUIET="${collectQuiet:-}" DistroAgentsTools --intern-op-escalation-read "$oneOwner" "$oneId" 2>/dev/null )" || :
+						oneRead="$( MDAT_PENDING_CLOSE_QUIET="${collectQuiet:-}" . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$oneOwner" "$oneId" 2>/dev/null )" || :
 			oneVerdict="$( printf '%s\n' "$oneRead" | LC_ALL=C sed -n 's/^VERDICT: //p' | head -1 )"
 			case "$oneRead" in
 				*"ESCALATION: $oneId answered"*)
@@ -160,8 +158,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 	if [ -n "$oneDecision" ] ; then
 		collectAnswer="${oneDecision##* -> }" ; collectAnswer="${collectAnswer% (*} (from the Decisions of ${oneDecision%% | *})"
 		oneRc=0
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		oneClose="$( DistroAgentsTools --intern-op-pending-reply-close "$oneId" --if-open --status reply-received --no-decision ${collectQuiet:+--quiet} \
+				oneClose="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-close "$oneId" --if-open --status reply-received --no-decision ${collectQuiet:+--quiet} \
 			--verdict "$collectAnswer" --answered-by decisions --context collect 2>/dev/null )" || oneRc=$?
 		case "$oneRc" in
 			0) collectOutcome="ANSWERED" ; printf 'ANSWERED %s %s | %s | %s\n' "$oneId" "${oneTag:--}" "$oneFirst" "$collectAnswer" ; return 0 ;;
@@ -176,9 +173,8 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 	oneWork="$( mktemp "$MMDAPP/.local/temp/mdat-pending-collect.XXXXXX" )" || { collectOutcome="UNREADABLE" ; printf 'UNREADABLE %s %s | no work file\n' "$oneId" "${oneTag:--}" ; return 0 ; }
 	## Read with the identity the question was asked with: one the bot posted may stand where
 	## the member's own account is not (AgentsWaitProbeSlack, MDAT_WAIT_READ_AS_BOT).
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	MDAT_WAIT_READ_AS_BOT="$( [ "$oneIdentity" = "bot" ] && printf 'true' || printf 'false' )" \
-	DistroAgentsTools --intern-op-wait-for-input "$oneOwner" --wait-source "slack:$oneChannel:$oneTts" \
+		MDAT_WAIT_READ_AS_BOT="$( [ "$oneIdentity" = "bot" ] && printf 'true' || printf 'false' )" \
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$oneOwner" --wait-source "slack:$oneChannel:$oneTts" \
 		--wait-timeout 0 --wait-since-utime "$oneQts" --wait-addressee "$oneAddr" > "$oneWork" 2> "$oneWork.err" || oneRc=$?
 	if [ "$oneRc" != "0" ] || LC_ALL=C grep -q '^WAIT-NEVER-READ: ' "$oneWork" || ! LC_ALL=C grep -q -E '^WAIT-RESULT: (RECEIVED|TIMEOUT)$' "$oneWork" ; then
 		collectOutcome="UNREADABLE"
@@ -229,8 +225,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 		;;
 	esac
 	oneRc=0
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	oneClose="$( DistroAgentsTools --intern-op-pending-reply-close "$oneId" --if-open --status reply-received ${collectQuiet:+--quiet} \
+		oneClose="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-close "$oneId" --if-open --status reply-received ${collectQuiet:+--quiet} \
 		--verdict "$collectAnswer" --answered-by "$oneBy" ${oneAnswerTs:+--answer-ts "$oneAnswerTs"} --context collect 2>/dev/null )" || oneRc=$?
 	case "$oneRc" in
 		0)
@@ -245,8 +240,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 			## And they come with the answer, under its line, worded as the record keeps them.
 			printf '%s\n' "$oneClarify" | LC_ALL=C awk -F'\t' 'NF >= 3 { saidText = $0 ; sub( /^[^\t]*\t[^\t]*\t/, "", saidText ) ; printf "  CLARIFICATION: %s %s: %s\n", $1, $2, saidText ; }'
 			oneFloor="$( printf '%s\n' "$oneBody" | LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { ts = $1 ; } END { print ts ; }' )"
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			printf '%s\n' "$oneClarify" | DistroAgentsTools --intern-op-pending-reply-clarify "$oneId" --from-stdin --follow-floor "${oneFloor:-$oneQts}" --context collect > /dev/null 2>&1 \
+						printf '%s\n' "$oneClarify" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-clarify "$oneId" --from-stdin --follow-floor "${oneFloor:-$oneQts}" --context collect > /dev/null 2>&1 \
 				|| echo "$MDSC_CMD: ⚠️ WARNING: $oneId is closed, but its clarifications were not kept" >&2
 		;;
 		3)

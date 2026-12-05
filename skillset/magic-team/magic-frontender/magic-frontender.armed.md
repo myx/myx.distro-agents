@@ -113,7 +113,7 @@ Read this when a value is set in a manifest, markup, CSS or an environment file.
 
 `PWA-VISION.md` is the running record: one facet a pass, each dated. Read the facet the task needs. These are the rules it has settled.
 
-This distillation covers the record to 2026-07-20. Seven later sections settle rules it does not carry. Read the record before relying on anything here.
+This distillation does not carry every rule of the record. Read the record before relying on anything here.
 
 **Caching by resource class**
 

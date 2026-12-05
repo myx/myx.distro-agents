@@ -3,7 +3,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 ---
 # Board states and lifecycle
 
-Read this for board states, the item lifecycle, garbage collection and the board dynamics. The board's only writer and the item types are in "Board & Inbox board-items entity model".
+Read this for board states, the item lifecycle, garbage collection and the board dynamics. How a member writes the board and the item types are in "Board & Inbox board-items entity model".
 
 ## Contents
 
@@ -76,6 +76,7 @@ Every move into `board-blocked` carries an `execution-receipt`.
 - One-step finish only when no subtask and no hand-off is needed.
 - Denial can come at any stage: quickly, by an obvious rule, or after a full discussion.
 - New follow-on work is a new item linked by `spawned-by` or `blocked-by`. It never reopens a processed item. A processed item reopens only on an explicit new signal, back to `board-backlog`.
+- One document, its process state, a run's activity and the queue are four views of one object.
 
 ## GC (garbage collection)
 
@@ -89,5 +90,5 @@ The tooling removes processed board and inbox items after a retention period. `a
   of the dependencies, and deferred comms actions. It also promotes the children
   of an approved parent to `board-pending`. It runs at each wake of `magic-coordinator.work-duty.routine`, or on a manual start of `magic-coordinator.advance.routine`. It never makes a go decision.
 - `magic-team.advance.routine` picks each running document's next iteration: its gate row, else its `handler-routine:`, else its type's default.
-- `mark: <important|urgent|emergency>` — the item's tier, on every board type whose contract declares it. Grooming sets it, and a subtask inherits its parent's tier. It leads priority: the queue sorts by the tier before it applies the priority function. `urgent` and `emergency` are bound by time, not by importance: only `emergency` passes `holding`, and `urgent` still waits for the pace. A tier lasts while its item is open, and finishing the item ends it.
+- `mark: <important|urgent|emergency>` — the item's priority tier, on every board type whose contract declares it. Grooming sets it, and a subtask inherits its parent's tier. It leads priority: the queue sorts by the tier before it applies the priority function. `urgent` and `emergency` are bound by time, not by importance: only `emergency` passes `holding`, and `urgent` still waits for the pace. A tier lasts while its item is open, and finishing the item ends it.
 - `handler-routine: <routine>` — an optional item header naming the routine that runs the item's next iteration, over its type's default. It never overrides a gate row. Only grooming or `magic-coordinator` sets it, with its reason in the item's `## Decisions`. A value naming no routine that accepts the item's type is flagged, and nothing runs.

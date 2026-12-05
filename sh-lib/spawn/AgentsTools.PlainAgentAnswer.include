@@ -14,8 +14,8 @@ AgentsToolsPlainAgentAnswerInto(){ ## variable, the dispatch, preset, effort, to
 	answerRun="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
 	[ -n "$answerRun" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: uuidgen produced no run id, so the run could not be recorded. Nothing was started." >&2 ; return 1 ; }
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include" || return 1
-	answerLog="$MMDAPP/.local/agents/sessions/$answerRun/session.log"
-	mkdir -p "${answerLog%/*}" || return 1
+	type AgentsSessionLogMakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
+	AgentsSessionLogMakeInto answerLog "$answerRun" || return 1
 	answerTask="${2%%$'\n'*}" ; answerTask="${answerTask//[$'\t\r']/ }"
 	printf -v answerFields 'session-id: %s\nspawn-id: %s\nparent-spawn-id: %s\nstart-context: plain-agent\nparent-session-id: %s\nparent-member: %s\ntracking-name: %s\nsecurity-tier: %s\nworkspace: %s\npaying-workspace: %s\npreset: %s\nowner: plain-agent\nstarted-at: %s\noutput-file: %s\ndescription: %s\n' \
 		"$answerRun" "$answerRun" "${6:-none}" "${6:-none}" "${MDAT_SPAWN_AGENT:-magic-coordinator}" "$answerRun" "${7:-system}" "${MMDAPP##*/}" \

@@ -477,8 +477,7 @@ AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "r
 			continue
 		fi
 		finishRc=0
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		( DistroAgentsTools --manager-pending-reply-dismiss --id "$finishAsk" --reason "$finishReason" ) > /dev/null < /dev/null || finishRc=$?
+				( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.include" --manager-pending-reply-dismiss --id "$finishAsk" --reason "$finishReason" ) > /dev/null < /dev/null || finishRc=$?
 		if [ "$finishRc" = 0 ] ; then
 			printf 'dismiss\t%s\t%s\t%s\tdismissed\n' "$finishSession" "$finishAsk" "$finishAsker"
 			finishDismissed=$(( finishDismissed + 1 ))

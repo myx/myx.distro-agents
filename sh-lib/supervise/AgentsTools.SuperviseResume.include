@@ -49,8 +49,7 @@ AgentsToolsSuperviseResume(){ ## [--workspace <path>]...
 	type AgentsToolsSpawnedRecordRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	type AgentsSessionMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	type AgentsToolsSpawnRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	resumeWait="${SUPERVISE_RESUME_SECONDS:-${DUTY_RESTART_SECONDS:-300}}"
+		resumeWait="${SUPERVISE_RESUME_SECONDS:-${DUTY_RESTART_SECONDS:-300}}"
 	case "$resumeWait" in ''|*[!0123456789]*) resumeWait=300 ;; esac
 	resumeNow="$( date +%s )"
 	resumeWho="${MDAT_SPAWN_AGENT:-magic-coordinator}"
@@ -130,7 +129,7 @@ AgentsToolsSuperviseResume(){ ## [--workspace <path>]...
 			;; esac
 			## THE RETURN RUNS IN THE RIG ITSELF: its record, its sandbox and its board are what it reads and writes, so the
 			## call is made with that workspace's MMDAPP and the store this pass resolved for it.
-			resumeOut="$( ( MMDAPP="$resumeWs" MDAT_DATA_ROOT="$resumeRoot" ; export MMDAPP MDAT_DATA_ROOT ; DistroAgentsTools --intern-op-review-return "$resumeWho" "$resumeItem" --context agent-dispatcher-tools \
+			resumeOut="$( ( MMDAPP="$resumeWs" MDAT_DATA_ROOT="$resumeRoot" ; export MMDAPP MDAT_DATA_ROOT ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include" --intern-op-review-return "$resumeWho" "$resumeItem" --context agent-dispatcher-tools \
 				--message "The run ended with no handback, and the fixed sleep has passed: continue the same task, then hand back again." ) 2>&1 )" || resumeRc=$?
 			case "$resumeOut" in
 				'RETURN: restarted '*)

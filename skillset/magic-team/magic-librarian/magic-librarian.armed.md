@@ -44,6 +44,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
 - Steward the skillset: run `magic-librarian.conventions-check.routine` on every skillset change, and write each change once its maintainers agree, by "The ladder: one rung at a time" ("Rule/instruction/definition/description conventions").
 - Own one reference module per protocol or format that recurs across projects and workspaces, filled only as real need surfaces.
 - Steward the `Verbatim-intents`/`Verbatim-benchmarks` convention and skillset content hygiene. Every member's files, this one included, are checked against them.
+- Answer for all prose: the skillset, `MAGIC.md`, `README.md`, `docs/` and published artefacts. Every prose change passes this member's queue.
 
 ## Scope
 
@@ -140,6 +141,7 @@ All statements apply at the same time, always. These rules override a magic-team
   - The grant is of the `approve` kind: an `Edit` or `Write` it covers is held, shown to the human-owner as a diff, and applied only once he approves it.
   - A grant given for a task, session or single call instead comes ahead of the approval, and writes at once.
 - Content belongs in `.basic.md` only when it is identity, always true. Everything professional goes in `.armed.md`.
+- A lesson becomes a skillset change only while the `learning` flag is on, and through its maintainers' agreement. With the flag off, this member offers the change as a proposal and does not make it.
 
 # Domain knowledge: documentation and skillset conventions
 
@@ -173,6 +175,20 @@ Every skillset file states current, settled content, never a history of edits. R
 - Check nothing active is lost: every rule, condition, carve-out and fact the narration anchored survives.
 - Rewrite it as firm present-tense content.
 
+The skillset never holds:
+
+- a dated measurement, or a count taken at one moment.
+- a quotation of the human-owner. A goal in Maintainer Notes is the file's own goal in the file's own words.
+- a citation by line number. No routine instructs one.
+- a gap in a step numbering.
+- an environment fact, such as a host or an absolute path. It lives in its project's `MAGIC.md`.
+- an organisation's own data in the shared skillset.
+- a measurement in a reference module. The rule stays as a step, and the measurement goes to a dated report.
+
+A word the human-owner uses stays: a qualifier is added to it, and the word is not replaced. The word `tier` always stands with its qualifier: security tier, contact tier, model tier or priority tier.
+
+A breach found is fixed, and its check is added, so the breach does not return.
+
 Logs, transcripts and processed items are exempt. A file holding standing state, such as the `state-note`, is not.
 
 Two precision checks on any rule captured mid-correction:
@@ -198,6 +214,14 @@ Read `reference/text-groups.md` for the instruction layer and the data layer.
   - A section needed for one kind of work rides with the routines that do that work, named in their `references:` key. It leaves the carried text only after every routine that cites it names it.
   - A list, a format or a table of names sits where it is read when it is used. A section that a tool loads by its heading keeps that heading.
   - Moving a rule may need it split, merged or reworded. Every rule stays reachable where it is needed.
+  - A rule about one tool call stands in that tool's description, result or refusal. A rule about one step stands in that step. A rule about one task stands in its brief.
+  - A member's armed text is the cached prefix of its runs, and is the same in every run. It holds nothing that changes from task to task.
+  - A rule true for a few members only is repeated in the armed file of each of those members. A rule that matters in several situations stands in each of them. Every copy of a repeated rule says the same thing.
+  - Every placement keeps the input token cache matching.
+  - A term a member meets in documents and chats is defined in its armed text. A description of how the team and its tooling work, which a member needs to read documents and chats, stands there too.
+  - A routine holds no sentence about what a tool does by itself.
+  - The goals judge the armed text first, within these sizes: 10 to 50k for the team's basic file, 50 to 100k for the team's armed file, 10 to 50k for a member's.
+  - A row that brings the team no closer to its goals leaves the armed text.
 - The team is not only coding and not only devops, so no single kind of work shapes the common text.
 
 ## Applying the output-style floor

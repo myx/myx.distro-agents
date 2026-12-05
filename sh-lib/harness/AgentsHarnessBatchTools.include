@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsHarnessBatchTools.include: the BatchTools tool of the harness, definitions only. The engine is AgentsTools.BatchTools.include.
+
+AgentsHarnessToolBatchTools(){ ## raw arguments
+	type AgentsToolsBatchRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.BatchTools.include" || { printf 'ERROR: BatchTools: its engine is missing from this package -- nothing was run.\n' ; return 1 ; }
+	AgentsToolsBatchRun AgentsHarnessBatchCall AgentsHarnessBatchServes "$1" AgentsHarnessBatchServedNames
+}
+
+## A tool this harness serves: one its wire declares, or an MCP server's own. The wire text is read once a process.
+AgentsHarnessBatchServes(){ ## tool name
+	case "$1" in mcp__?*__?*) return 0 ;; esac
+	[ -n "${harnessWireText:-}" ] || IFS= read -r -d '' harnessWireText < "$harnessWireFile" || :
+	case "$harnessWireText" in *"{\"type\":\"function\",\"function\":{\"name\":\"$1\","*) return 0 ;; esac
+	return 1
+}
+
+## The tools this harness serves, one a line: the names its wire declares.
+AgentsHarnessBatchServedNames(){
+	local namesKey='"function":{"name":"' namesRest
+	[ -n "${harnessWireText:-}" ] || IFS= read -r -d '' harnessWireText < "$harnessWireFile" || :
+	namesRest="$harnessWireText"
+	while : ; do
+		case "$namesRest" in *"$namesKey"*) ;; *) break ;; esac
+		namesRest="${namesRest#*"$namesKey"}"
+		printf '%s\n' "${namesRest%%\"*}"
+	done
+}
+
+## One call of a batch, made as the call alone would be: the arm gate, the hooks, the tool and the reply, in this process with a scratch folder of its own.
+## A tool that ends its own shell with an exit ends this entry, never the batch.
+AgentsHarnessBatchCall(){ ## tool name, arguments file, call number
+	type AgentsHarnessArmGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include"
+	AgentsHarnessArmGate "$1" || { printf '%s\n' "$harnessResult" ; return 1 ; }
+	harnessScratch="$harnessScratch/$3"
+	mkdir -p "$harnessScratch" || return 1
+	harnessReadImageFile="$harnessScratch/read.image"
+	## A batch entry returns text only, with no head part of its own: the batch reply carries both.
+	harnessHeadFile=""
+	harnessImageFile=""
+	harnessToolOnly=1
+	harnessToolOnlyName="$1"
+	case "$1" in
+		ListMcpResourcesTool|ReadMcpResourceTool|ReadMcpResourceDirTool|ToolSearch|mcp__*)
+			type AgentsHarnessMcpCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh"
+		;;
+	esac
+	type AgentsTranscriptToolStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
+	type AgentsHarnessHooksRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooks.sh"
+	harnessToolOnlyArgs="" ; IFS= read -r -d '' harnessToolOnlyArgs < "$2" || :
+	while : ; do case "$harnessToolOnlyArgs" in *$'\n') harnessToolOnlyArgs="${harnessToolOnlyArgs%$'\n'}" ;; *) break ;; esac ; done
+	[ -n "$harnessToolOnlyArgs" ] || harnessToolOnlyArgs="{}"
+	AgentsTranscriptToolStart "$1" || :
+	AgentsHarnessAnnounceTool "$1" "$harnessToolOnlyArgs"
+	## Every hook gets its say, as in the loop: a surface that skips them is a way around them.
+	harnessResult="$( AgentsHarnessHooksRefusal "$1" "$harnessToolOnlyArgs" )"
+	harnessTranscriptOutcome="" ; [ -z "$harnessResult" ] || harnessTranscriptOutcome="refused"
+	[ -n "$harnessResult" ] || AgentsHarnessRunTool "$1" "$harnessToolOnlyArgs"
+	case "$harnessResult" in
+		NOT-HELD:*) ;;
+		*) AgentsTranscriptToolDone "$1" "$harnessToolOnlyArgs" "$harnessResult" mcp "$harnessTranscriptOutcome" || : ;;
+	esac
+	## The span the tool kept for the pace (AgentsHarnessToolRunMsKeep): the engine takes it from the call's whole time.
+	if [ -f "$harnessScratch/tool.run.ms" ] ; then
+		[ -n "${harnessToolRunMs:-}" ] || { IFS= read -r harnessToolRunMs < "$harnessScratch/tool.run.ms" ; } 2> /dev/null || :
+		: > "$harnessScratch/tool.run.ms"
+	fi
+	case "${harnessToolRunMs:-}" in ''|*[!0123456789]*) harnessToolRunMs=0 ;; esac
+	printf '%s\n' "$harnessToolRunMs" > "${2%.args}.ran" 2> /dev/null || :
+	harnessToolRunMs=""
+	AgentsHarnessReply "$1" "$harnessResult"
+	printf '%s\n' "$harnessReply"
+	case "$harnessResult" in ERROR:*) return 1 ;; esac
+	return 0
+}

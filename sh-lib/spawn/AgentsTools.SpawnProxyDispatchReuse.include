@@ -11,8 +11,7 @@
 						echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: --dispatch-doc:reuse: $trackedItemName is in no board state folder, so this spawn records nothing on it" >&2
 						echo "TRACKING_RECORD=absent"
 					else
-						type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-						DistroAgentsTools --intern-op-board-upsert-move-edit "$trackedItemState" "$trackedItemName" \
+												. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$trackedItemState" "$trackedItemName" \
 							--from-state:"$trackedItemState" \
 							--context "$opContext" \
 							--header:upsert:session-id:"$sessionId" \

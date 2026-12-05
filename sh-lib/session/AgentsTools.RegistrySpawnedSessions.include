@@ -57,7 +57,7 @@ AgentsToolsRegistryHousekeepingDue(){
 		## closes its record within minutes, whether or not its asker's Wait names it (InternMainLoop.include).
 		collectTmp="$( mktemp "$MMDAPP/.local/agents/pending-collect.last.XXXXXX" 2> /dev/null )" || return 0
 		MDAT_PENDING_COLLECT_STALE_MINUTES="${MDAT_PENDING_COLLECT_STALE_MINUTES:-10}" \
-			"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-collect --ended --context registry-housekeeping \
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-collect --ended --context registry-housekeeping \
 				> "$collectTmp" 2> /dev/null \
 			&& mv -f "$collectTmp" "$MMDAPP/.local/agents/pending-collect.last" \
 			|| rm -f "$collectTmp"
@@ -87,7 +87,7 @@ AgentsToolsRegistrySpawnedSessionsRebuild(){
 	AgentsToolsFileMtimeInto rebuildOwn "$MMDAPP/.local/agents/spawned-sessions.registry" || rebuildOwn=""
 	## THE STORE'S COUNT AS WELL AS ITS STAMP: a record added with an older date than the registry (a restored store, or a rig
 	## modelling a run that failed an hour ago) moves no stamp, so the stamp alone served a registry without it -- the ListAgents
-	## check read no row for a `spawn-failed` record its own store held (measured 2026-11-26 08:10). One find a rebuild test.
+	## check read no row for a `spawn-failed` record its own store held. One find a rebuild test.
 	## THE COUNT THE LAST REBUILD SAW, NOT THE REGISTRY'S ROWS: the rebuild leaves some records out of its rows (a record with no
 	## tracking name, for one), so comparing the store's count with the registry's rows rebuilt the whole registry on every call --
 	## `--spawns --active` measured 25.5 s at 08:20. The count is written beside the registry by the rebuild that saw it, so equal
@@ -412,15 +412,14 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 	local keptFile="$MMDAPP/.local/agents/spawned-sessions.render.${1:-agents}.$keptName" keptAt keptNow keptTtl keptTemp keptStale keptRefresh
 	local keptStamp="" keptStampFile=""
 	## THE STAMP IS THE COPY'S OWN: one shared stamp let a filtered view's rebuild vouch for another view's older copy, and the
-	## full view then served rows a failed run had already left (measured 2026-11-26 08:05).
+	## full view then served rows a failed run had already left.
 	keptStampFile="$keptFile.stamp"
 	keptTtl="${2:-600}"
 	case "$keptTtl" in ''|*[!0123456789]*) keptTtl=600 ;; esac
 	keptAt="$( LC_ALL=C date -r "$keptFile" +%s 2> /dev/null )" || keptAt=""
 	keptNow="$( date +%s )" || keptNow=""
 	## THE AGE AND THE REGISTRY'S OWN STAMP: a copy is served while it is younger than its TTL AND the registry it was made from
-	## still stands as it was. Age alone served a row set a failed or ended run had already left (measured 2026-11-26 07:55: the
-	## ListAgents check added a failed run and a finished process inside the 60 s TTL and read no row for either). The stamp is the
+	## still stands as it was. Age alone served a row set a failed or ended run had already left. The stamp is the
 	## registry's own bytes' checksum, one read of it and no walk.
 	## THE STAMP IS THE REGISTRY'S BYTES AND THE STORE'S OWN COUNT OF RECORDS: the checksum moves when a record is rewritten, and
 	## the count moves when one is added or removed even where the writer gave it an older date (a rig does exactly that to
@@ -436,8 +435,7 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 			## THE AGE AND THE STAMP: the copy is no copy at all once the registry it was made from moved, and a pass measures every
 			## run again only when that happened.
 			## A RECORD WRITTEN SINCE THE COPY IS THE STORE MOVING, and the registry cannot show it yet because the very scan
-			## that would rebuild the registry is the one this copy skips (measured 2026-11-26 07:55: the ListAgents check added a
-			## failed run inside the TTL and read no row for it). One find over the sandbox root, no process per record.
+			## that would rebuild the registry is the one this copy skips. One find over the sandbox root, no process per record.
 			if [ "$(( keptNow - keptAt ))" -lt "$keptTtl" ] && [ -n "$keptStamp" ] && [ -f "$keptStampFile" ] \
 				&& [ "$( LC_ALL=C sed -n 1p "$keptStampFile" 2> /dev/null )" = "$keptStamp" ] \
 				&& [ -z "$( find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -newer "$keptFile" 2> /dev/null | LC_ALL=C head -1 )" ] ; then
@@ -448,7 +446,7 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 	## A STALE COPY IS ANSWERED AT ONCE AND THE READING IS MADE BESIDE IT: a pass must never wait on the measure of every run the store ever
 	## had. The next pass takes the fresh copy; a pass whose copy is missing waits once, for there is nothing else to answer with.
 	keptStale=""
-	[ ! -f "$keptFile" ] || keptStale="$( cat "$keptFile" 2> /dev/null )" || keptStale=""
+	IFS= read -r keptStale < "$keptFile" 2> /dev/null || :
 	if [ -n "$keptStale" ] ; then
 		(
 			keptRefresh="$( mktemp "$MMDAPP/.local/agents/spawned-sessions.render.XXXXXX" 2> /dev/null )" || keptRefresh=""

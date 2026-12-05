@@ -247,8 +247,7 @@
 			dropOwner="$( AgentsToolsFrontmatterKey "$pendingFile" owner )" || dropOwner=""
 			dropSession="$( AgentsToolsFrontmatterKey "$pendingFile" session-id )" || dropSession=""
 			if [ -n "$dropOwner" ] && [ -n "$dropSession" ] ; then
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				DistroAgentsTools --intern-op-wait-for-input "$dropOwner" --wait-drop --wait-session-id "$dropSession" --wait-source "ask:$pendingId" > /dev/null 2>&1 || :
+								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$dropOwner" --wait-drop --wait-session-id "$dropSession" --wait-source "ask:$pendingId" > /dev/null 2>&1 || :
 			fi
 		fi
 		## The outcome goes to the ask's item, where a reopened or continued task reads it.

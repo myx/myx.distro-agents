@@ -60,12 +60,17 @@ AgentsToolsItemStaleCheck(){
 	local path="$1"
 	itemState="" itemRecheck="" itemSession="" itemHeld="false" itemRecheckEpoch=""
 	[ -f "$path" ] || return 0
-	itemState="$( LC_ALL=C awk '/^state: /{ print substr($0, 8) ; exit ; }' "$path" )"
+	## One pass for the three keys: three reads of the same note was three processes, and the
+	## first occurrence of a key still wins, empty or not, as `exit` on the first match did.
+	{ IFS=$'\t' read -r itemState itemRecheck itemSession < <( LC_ALL=C awk '
+		/^state: / && !seenState { itemState = substr($0, 8) ; seenState = 1 ; }
+		/^recheck-date: / && !seenRecheck { itemRecheck = substr($0, 15) ; seenRecheck = 1 ; }
+		/^session-id: / && !seenSession { itemSession = substr($0, 13) ; seenSession = 1 ; }
+		END { printf "%s\t%s\t%s\n", itemState, itemRecheck, itemSession ; }
+	' "$path" ) ; } 2> /dev/null || :
 	case "$itemState" in
 		*-finished|'') itemState="" ; return 0 ;;
 	esac
-	itemRecheck="$( LC_ALL=C awk '/^recheck-date: /{ print substr($0, 15) ; exit ; }' "$path" )"
-	itemSession="$( LC_ALL=C awk '/^session-id: /{ print substr($0, 13) ; exit ; }' "$path" )"
 	set +e
 	itemRecheckEpoch="$( printf '%s\n' "$itemRecheck" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2>/dev/null )"
 	set -e
@@ -115,9 +120,7 @@ AgentsToolsItemUnlockVerify(){ ## note path, header ops (op<TAB>name<TAB>value l
 ## THE COMMIT IT DROPS IS ITS OWN, NEVER WHATEVER HEAD HAPPENS TO BE (S12.10). `--soft HEAD~1` after this call's own
 ## commit drops this call's commit, and after any other commit HEAD moved on to it drops that one instead. So the
 ## subject of HEAD is read first, and the drop happens only where HEAD is the commit this call made: another
-## writer's commit, or nobody's, leaves the branch as it stands. Measured 2026-11-04 in the live store: the mark
-## `board/review/.unseen-dispatch-20261103T225226Z-spawn-proxy-68534-637d5076.md` was committed at 04:30:28 and
-## dropped by a reset one second later, and it reached no commit for the next 50 minutes.
+## writer's commit, or nobody's, leaves the branch as it stands.
 AgentsToolsItemUnlockKeep(){ ## restore|as-is, what failed
 	if [ "$1" = "restore" ] ; then
 		local relPath="${target#"$repoRoot"/}" keepSubject="" keepAside=""
@@ -508,7 +511,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		## Measured, never refused. Only this branch carries the caller's own
 		## new text: a patch merges into content somebody else wrote.
 		type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
-		printf '%s' "$content" | AgentsToolsOutputStyleRefusal "$callingMember" "" "${itemPath##*/}" "" none || :
+		printf '%s' "$content" | AgentsToolsOutputStyleRefusal "$callingMember" "" "${itemName##*/}" "" none || :
 	elif [ "$contentFromFile" = "true" ] ; then
 		:
 	elif [ -f "$target" ] ; then
@@ -640,7 +643,8 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	set -e
 	if [ -z "$repoRoot" ] ; then
 		## Team-data is not a repository: there is nothing to commit into.
-		echo "# $MDSC_CMD: item-upsert: wrote ${target#"$itemStoreRoot"/} ($( printf '%s\n' "$content" | wc -l | tr -d '[:space:]' ) lines)" >&2
+		local contentNewlines="${content//[!$'\n']/}"
+		echo "# $MDSC_CMD: item-upsert: wrote ${target#"$itemStoreRoot"/} ($(( ${#contentNewlines} + 1 )) lines)" >&2
 		if [ "$unlockLock" = "true" ] ; then echo "RELEASED" ; return 0 ; fi
 		if [ "$updateLock" = "true" ] ; then echo "REFRESHED" ; return 0 ; fi
 		return 0
@@ -807,7 +811,8 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	## Unlock: the close must be on the remote, not only in this checkout -- a
 	## rejected push whose sync then rebased this commit on top is pushed once
 	## more; still not pushed, the commit is dropped and the lock kept.
-	if [ "$unlockLock" = "true" ] && [ "$pushRc" -ne 0 ] ; then		set +e
+	if [ "$unlockLock" = "true" ] && [ "$pushRc" -ne 0 ] ; then
+		set +e
 		pushOut="$( git -C "$repoRoot" push origin HEAD 2>&1 )"
 		pushRc=$?
 		set -e

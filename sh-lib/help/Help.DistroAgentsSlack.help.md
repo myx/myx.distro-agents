@@ -35,6 +35,9 @@
 			Posts one message to that place, or to that member's direct message, as the
 			member, or as the team bot with `--identity-bot`. `--address-to` names who it is
 			for, and the header of the post says so.
+			The harness's own SendMessage answers where it was asked by the thread's
+			communication-channel-id, `<service>:<address>[:<ts>]`, and the service picks
+			the driver, so one call reaches Slack, email, Telegram or printback.
 			A top-level post to a conversation where a reply is owed goes into that
 			thread, and `--told` posts at the top instead. An owed line counts for three
 			times `MDAT_OWED_REPLY_SECONDS`. Else the thread the run was started for

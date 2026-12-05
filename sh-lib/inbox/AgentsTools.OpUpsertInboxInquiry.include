@@ -261,9 +261,8 @@
 				fi
 			;;
 		esac
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		## The merge notice is said only where the write is stored: a merge the gate refuses says the filing is not stored, never that it was appended.
-		DistroAgentsTools --intern-op-member-inbox-upsert "$@" --context --upsert-inbox-inquiry || {
+				## The merge notice is said only where the write is stored: a merge the gate refuses says the filing is not stored, never that it was appended.
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert "$@" --context --upsert-inbox-inquiry || {
 			[ -z "$inquiryMerged" ] || rm -f "$inquiryMerged"
 			[ -z "$inquiryCommentComposed" ] || rm -f "$inquiryCommentComposed"
 			[ -z "$inquiryCommentFile" ] || rm -f "$inquiryCommentFile"
@@ -310,8 +309,7 @@
 		[ -z "$inquiryCommentComposed" ] || rm -f "$inquiryCommentComposed"
 		[ -z "$inquiryCommentFile" ] || rm -f "$inquiryCommentFile"
 		if [ -n "$inquiryReflection" ] ; then
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			DistroAgentsTools --intern-op-inbox-to-processed "$inquiryFrom" "$inquiryReflection" \
+						. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpInboxToProcessed.include" --intern-op-inbox-to-processed "$inquiryFrom" "$inquiryReflection" \
 				--context --upsert-inbox-inquiry \
 				"--header:upsert:disposition:filed-as-inquiry" "--header:upsert:filed-as:${2:-}" || {
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: the inquiry ${2:-} is filed, but $inquiryReflection could not be marked processed -- mark it with --mark-inbox-processed" >&2

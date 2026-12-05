@@ -78,8 +78,7 @@
 				fi
 			;;
 		esac
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-inbox-to-processed "$memberName" "$itemName" \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpInboxToProcessed.include" --intern-op-inbox-to-processed "$memberName" "$itemName" \
 			--context --mark-inbox-processed \
 			${passthrough[@]+"${passthrough[@]}"}
 		return $?

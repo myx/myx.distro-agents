@@ -43,6 +43,38 @@ AgentsToolsContactsIndex(){ ## mode, want, team, member, organisation, [scope or
 	LC_ALL=C awk -v mode="$indexMode" -v want="$indexWant" -v team="$indexTeam" -v member="$indexMember" -v orgfilter="$indexOrg" -v scopefilter="$indexScope" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsIndex.awk" "$@"
 }
 
+## The Slack account ids of the contacts at tier-admin and above, one a line: the accounts whose own message may call a duty while the schedule holds. The id alone, without its team.
+AgentsToolsContactsAdminIds(){
+	type AgentsToolsContactsStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.include"
+	AgentsToolsContactsStore "${MDSC_CMD:-contacts}" || return 1
+	[ -d "$contactsPersons" ] || return 0
+	set -- "$contactsPersons"/*.md
+	[ -f "$1" ] || return 0
+	LC_ALL=C awk '
+		function flushRecord(   count, parts, at, entry, colon, value) {
+			if ( !( recordTier in keepTier ) ) { return ; }
+			count = split( recordSlack, parts, /, */ )
+			for ( at = 1 ; at <= count ; at++ ) {
+				entry = parts[at] ; colon = index( entry, ":" )
+				if ( colon == 0 ) { continue ; }
+				value = substr( entry, colon + 1 )
+				if ( value == "" || ( value in seenId ) ) { continue ; }
+				seenId[value] = 1 ; print value ;
+			}
+		}
+		BEGIN {
+			tierCount = split( "tier-admin tier-owner", tierList, " " )
+			for ( tierAt = 1 ; tierAt <= tierCount ; tierAt++ ) { keepTier[tierList[tierAt]] = 1 ; }
+		}
+		FNR == 1 { flushRecord() ; recordTier = "" ; recordSlack = "" ; inFront = 0 ; }
+		$0 == "---" { inFront = !inFront ; next }
+		!inFront { next }
+		index( $0, "tier: " ) == 1 { recordTier = substr( $0, 7 ) ; next }
+		index( $0, "slack-id: " ) == 1 { recordSlack = recordSlack ", " substr( $0, 11 ) ; next }
+		END { flushRecord() ; }
+	' "$@"
+}
+
 ## --all-organisations: a row an organisation, `organisation <id> <display-name> <domain> <how many contacts>`, by id.
 AgentsToolsContactsAllOrganisations(){ ## the operation
 	local orgFile orgIdName orgCountN

@@ -45,8 +45,8 @@ AgentsMagicCommsSlackListPaged(){
 		fi
 		listArgs+=( --context "$listContext (page $listIndex)" )
 		listRc=0
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		listBody="$( DistroAgentsTools --intern-op-slack-call ${listArgs[@]+"${listArgs[@]}"} )" || listRc=$?
+		type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+		listBody="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${listArgs[@]+"${listArgs[@]}"} )" || listRc=$?
 		if [ "$listRc" != "0" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD: $listApi under the $listIdentity identity failed on page $listIndex. Pages 1..$(( listIndex - 1 )) are DISCARDED rather than returned: an inventory missing its tail reads as a workspace with fewer conversations than it has." >&2
 			return 1
@@ -277,9 +277,6 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 		fi
 		type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
 		DistroAgentsToolsResolvedField aliasChannel "$aliasResolved" CHANNEL
-		## Unit-2 forward compatibility, INERT today -- "" until the Unit-3 flip.
-		local aliasUserId=""
-		DistroAgentsToolsResolvedField aliasUserId "$aliasResolved" USER_ID
 		case "$aliasChannel" in
 			U*|W*)
 				aliasInfo="$( curl -sS --connect-timeout 10 --max-time 120 -G https://slack.com/api/users.info -H @- --data-urlencode "user=$aliasChannel" <<< "$authHeader" )"
@@ -318,41 +315,11 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 	printf 'CHANNELS_LIST_OK=%s\n' "$channelsOk"
 }
 
-## WHICH CONVERSATIONS EXIST FOR THIS MEMBER RIGHT NOW -- the one question this
-## helper answers, per identity, from Slack, every time it is called.
-##
-## THERE IS DELIBERATELY NO CACHE AND NO DORMANCY SKIP-LIST. A stored inventory
-## is precisely what makes a correspondent who writes for the first time -- or
-## for the first time in a year -- invisible, which is the defect this op
-## exists to remove. A dormant DM costs one `conversations.history` with an
-## `oldest=` that returns nothing; the per-source watermark is the filter, not
-## a remembered guess about who is still talking.
-##
-## SEPARATE HELPER RATHER THAN AN INLINED CALL, for three reasons: two callers need
-## the inventory (the sweep, and anything auditing its coverage); it is exactly
-## the thing that must be re-fetched every pass; and a named helper makes "the
-## roster could not be fetched" a reportable partial instead of an empty source
-## list that reads as "this identity has no DMs".
-##
-## MEMBERSHIP ONLY. conversations.list answers with every channel the token
-## can SEE, and a user token sees every public channel in the workspace; a
-## channel (kind other) is kept only when Slack marks it is_member, so a
-## roster widened to channel types names the channels this identity is IN,
-## not the workspace directory. DMs and group DMs carry no is_member and are
-## kept as before: a conversation of that kind exists only with us in it.
-##
-## A HANDLE NEVER COSTS THE WHOLE DIRECTORY. The counterparty of each
-## conversation conversations.list already named is looked up by its own
-## users.info call, one per distinct id this scan actually saw -- never a
-## users.list fetch of the whole workspace to label a handful of rows.
-## THE PARTY OF A DIRECT CONVERSATION, as the session's kept roster names it (sessions/<session>/dms-roster.<member>, the DM probe's):
-## the identity in it into the first variable and its counterparty into the second, rc 1 and both empty where no roster names it.
-## A DM's parties never change, so a kept row of any age holds. A session with no kept roster lists it once and keeps it. So a send,
-## a read and a react take the identity that is in the conversation, never one that fails first.
-AgentsToolsCommsSlackConversationPartyInto(){ ## identity variable, counterparty variable, member, conversation
-	local partyKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}" partyFile="" partyRoster="" partyRow="" partyWho="" partyOther=""
+## The party of a direct conversation from the session's kept roster: its identity into the first variable, its counterparty into the second ("" wants none); rc 1 and both empty where no roster names it.
+AgentsToolsCommsSlackConversationPartyInto(){ ## identity variable, counterparty variable or empty, member, conversation
+	local partyKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}" partyFile="" partyRoster="" partyRow="" partyWho="" partyOther="" partyDir=""
 	local partyKind="" partyTypes=""
-	printf -v "$1" '%s' "" ; printf -v "$2" '%s' ""
+	printf -v "$1" '%s' "" ; [ -z "$2" ] || printf -v "$2" '%s' ""
 	## A channel is answered the same way, from its own kept roster: it lists a channel only under an identity that is a member of it.
 	case "$4" in
 		D[A-Z0-9]*) partyKind="dms-roster" partyTypes="im,mpim" ;;
@@ -361,7 +328,8 @@ AgentsToolsCommsSlackConversationPartyInto(){ ## identity variable, counterparty
 	esac
 	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
 	AgentsSessionKnown "$partyKey" || return 1
-	partyFile="$MMDAPP/.local/agents/sessions/$partyKey/$partyKind.$3"
+	AgentsSessionStoreDirInto partyDir "$MMDAPP" || return 1
+	partyFile="$partyDir/$partyKey/$partyKind.$3"
 	if [ -s "$partyFile" ] ; then
 		IFS= read -r -d '' partyRoster < "$partyFile" 2> /dev/null || :
 	else
@@ -374,10 +342,11 @@ AgentsToolsCommsSlackConversationPartyInto(){ ## identity variable, counterparty
 	partyWho="${partyRow#*|identity=}" ; partyWho="${partyWho%%|*}"
 	partyRow="${partyRoster#*"|id=$4|"}" ; partyRow="${partyRow%%$'\n'*}"
 	case "$partyRow" in *counterparty=*) partyOther="${partyRow#*counterparty=}" ; partyOther="${partyOther%%|*}" ;; esac
-	printf -v "$1" '%s' "$partyWho" ; printf -v "$2" '%s' "$partyOther"
+	printf -v "$1" '%s' "$partyWho" ; [ -z "$2" ] || printf -v "$2" '%s' "$partyOther"
 	return 0
 }
 
+## The conversations that exist for this member now, per identity, from Slack on every call: no cache, so a first-time correspondent is never invisible.
 AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print-required-scopes
 	local MDSC_CMD='DistroAgentsTools'
 	if [ "$1" = "--print-required-scopes" ] ; then
@@ -443,8 +412,8 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 		fi
 
 		local rosterAuthResp="" rosterAuthRc=0
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		rosterAuthResp="$( DistroAgentsTools --intern-op-slack-call "$memberName" --api auth.test \
+		type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+		rosterAuthResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api auth.test \
 			--identity "$rosterIdentity" \
 			--context "--slack-conversations-roster ($rosterIdentity identity)" )" || rosterAuthRc=$?
 		if [ "$rosterAuthRc" != "0" ] ; then
@@ -506,8 +475,8 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 						break
 					fi ;;
 			esac
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			rosterInfoResp="$( DistroAgentsTools --intern-op-slack-call "$memberName" --api users.info --identity "$rosterIdentity" \
+			type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+			rosterInfoResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api users.info --identity "$rosterIdentity" \
 				--form "user=$rosterInfoId" --context "--slack-conversations-roster ($rosterIdentity identity, one counterparty)" )" || continue
 			rosterInfoName="$( printf '%s\n' "$rosterInfoResp" | LC_ALL=C awk -v path=user.name -v optional=1 \
 				-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || continue

@@ -162,6 +162,7 @@ echo "📘 syntax: DistroAgentsAtlassian.fn.sh --confluence-comment-read [--team
 echo "📘 syntax: DistroAgentsAtlassian.fn.sh --confluence-page-create [--team-member <team-member>] (--space <key>|--space-id <numeric-id>) --title <text> (--body-storage <html>|--body-storage-from-stdin|--body-storage-from-file <path>) [--parent-id <id>]" >&2
 echo "📘 syntax: DistroAgentsAtlassian.fn.sh --confluence-page-delete [--team-member <team-member>] <page-id>" >&2
 echo "📘 syntax: DistroAgentsAtlassian.fn.sh --confluence-page-move [--team-member <team-member>] <page-id> --parent-id <parent-page-id>" >&2
+echo "📘 syntax: DistroAgentsAtlassian.fn.sh --confluence-page-move [--team-member <team-member>] <page-id> --parent-id <parent-page-id>" >&2
 echo "📘 syntax: DistroAgentsAtlassian.fn.sh --confluence-page-search [--team-member <team-member>] <cql> [--limit <n>]" >&2
 echo "📘 syntax: DistroAgentsAtlassian.fn.sh --confluence-page-update [--team-member <team-member>] <page-id> (--version <n>|--if-version <n>) --title <text> --status <value> (--body-storage <html>|--body-storage-from-stdin|--body-storage-from-file <path>) [--space-id <numeric-id>]" >&2
 echo "📘 syntax: DistroAgentsAtlassian.fn.sh --confluence-space-create [--team-member <team-member>] --key <space-key> --name <text> [--description <text>]" >&2
@@ -403,7 +404,7 @@ echo "📘 syntax: DistroAgentsDispatcher.fn.sh --shutdown-runs [--team-member <
 echo "📘 syntax: DistroAgentsTesting.fn.sh --retest-queue [--by <who>] [--about <scratch-folder>] --why <text> [--project <p>] [--file <changed-file>]... [--wait|--no-wait] [<test>...]" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh --retest-drain [--rest [--about <scratch-folder>]]" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh --retest-result <request-id>..." >&2
-echo "📘 syntax: DistroAgentsTesting.fn.sh --apply-tool <mark|level|plan|apply|release-now> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <package>/<relative-path>...]" >&2
+echo "📘 syntax: DistroAgentsTesting.fn.sh --apply-tool <mark|level|plan|review|apply|release-now> [--repository <repository-path>] [--scratch <scratch-path>] [mark: <package>/<relative-path>...]" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --members --backend <member-name> <operation>" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --owner-cleanup-purge" >&2
 echo "📘 syntax: DistroAgentsTools.fn.sh --owner-clear-just-agents [--check|--apply]" >&2

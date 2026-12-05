@@ -343,7 +343,7 @@ AgentsWireSynthesizeResponse(){
 	local synthThinking synthSignature synthPart synthInput synthId synthName synthStop synthRaw
 	synthCount="$( cat "$harnessScratch/stream.block.count" 2>/dev/null )" || synthCount=0
 	while [ "$synthIdx" -lt "${synthCount:-0}" ] 2>/dev/null ; do
-		synthType="$( cat "$harnessScratch/stream.block.$synthIdx.type" 2>/dev/null )" || synthType=""
+		IFS= read -r synthType < "$harnessScratch/stream.block.$synthIdx.type" 2>/dev/null || :
 		synthBlock=""
 		case "$synthType" in
 			thinking)

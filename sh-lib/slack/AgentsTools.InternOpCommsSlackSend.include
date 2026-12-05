@@ -253,15 +253,14 @@ case "$1" in
 		case "$channel" in D[A-Z0-9]*)
 			case "$memberName" in client-*) ;; *)
 				local outsideInfo="" outsideAuthor="" outsideRead=""
-				## THE PARTY OF A DIRECT CONVERSATION IS KNOWN BEFORE ANY CALL, from the session's kept roster (AgentsToolsCommsSlackConversationPartyInto).
+				## The party of a direct conversation is read from the session's kept roster before any call.
 				type AgentsToolsCommsSlackConversationPartyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include" || return 1
 				AgentsToolsCommsSlackConversationPartyInto outsideIdentityKnown outsideParty "$memberName" "$channel" || :
-				## A conversation no roster names is read under the identity that is in it, the member's own account first, and the identity
-				## that answers is the one the post takes.
+				## A conversation no roster names is read under the member's own account, then the bot; the one that answers is the post's identity.
 				local outsideIdentity
 				[ -n "$outsideParty" ] || for outsideIdentity in "" bot ; do
 					outsideInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api conversations.info --resolve-target "$channel" ${outsideIdentity:+--identity "$outsideIdentity"} --context "--slack-send-message" 2> /dev/null )" || outsideInfo=""
-					outsideParty="$( printf '%s\n' "$outsideInfo" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackConversationCounterparty.awk" 2> /dev/null )" || outsideParty=""
+					outsideParty="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackConversationCounterparty.awk" 2> /dev/null <<< "$outsideInfo" )" || outsideParty=""
 					[ -z "$outsideParty" ] || { outsideIdentityKnown="${outsideIdentity:-user}" ; break ; }
 				done
 				if [ -z "$outsideParty" ] ; then
@@ -278,14 +277,11 @@ case "$1" in
 		local format="markdown" fromStdin="false" identityAsBot="false" textGroup=""
 		local textArgs stdinContent
 		local bodySourceKind="argv"
-		## The text version of a caller-supplied blocks payload. Not a
-		## transcription of their blocks -- what the message SAYS, in text.
+		## The text version of a caller-supplied blocks payload: what the message says, not a transcription.
 		local messageText="" messageTextGiven="false"
-		## Addressees, repeatable. WHO THE MESSAGE IS FOR -- deliberately not
-		## the operation's own target, which is the conversation it goes TO.
+		## Addressees, repeatable: who the message is for, not the conversation it goes to.
 		local addressToList="" wakeAddressed=""
-		## A reply into a thread also shown in the conversation itself (Slack's
-		## reply_broadcast), so it is seen where it would otherwise sit buried.
+		## A thread reply also shown in the conversation (Slack reply_broadcast).
 		local replyBroadcast="false" updateTs=""
 		local sendTracking=""
 		[ "${MDAT_SEND_FLOOR:-}" = "hold" ] || sendTracking=",\"tracking\":\"tooling\""
@@ -341,8 +337,8 @@ case "$1" in
 						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --metadata value missing (a JSON object: {\"event_type\":...,\"event_payload\":{...}})" >&2
 						set +e ; return 1
 					fi
-					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-					if ! printf '%s' "$2" | DistroAgentsTools --intern-validate-json ; then
+										type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+										if ! printf '%s' "$2" | DistroAgentsTools --intern-validate-json ; then
 						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --metadata is not valid JSON" >&2
 						set +e ; return 1
 					fi
@@ -507,14 +503,12 @@ blocks|verbatim|caller|stdin file"
 		elif [ -n "$memberUserToken" ] ; then
 			sendIdentity="user"
 		fi
-		## A channel's member identity is known the same way (AgentsToolsCommsSlackConversationPartyInto), so a channel only the bot is in
-		## is posted under the bot at once.
+		## A channel only the bot is in is posted under the bot at once, by the party roster.
 		case "$channel:$memberName" in
 			[CG][A-Z0-9]*:client-*) ;;
 			[CG][A-Z0-9]*:*)
-				local outsideChannelOther=""
 				type AgentsToolsCommsSlackConversationPartyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include" || return 1
-				AgentsToolsCommsSlackConversationPartyInto outsideIdentityKnown outsideChannelOther "$memberName" "$channel" || :
+				AgentsToolsCommsSlackConversationPartyInto outsideIdentityKnown "" "$memberName" "$channel" || :
 			;;
 		esac
 		## A direct conversation whose party is the team bot is posted under the bot: the member's own account is no party there.
@@ -628,17 +622,15 @@ blocks|verbatim|caller|stdin file"
 		esac
 		fromElems="$fromElems{\"type\":\"text\",\"text\":\"$fromName\",\"style\":{\"bold\":true,\"italic\":true}},{\"type\":\"text\",\"text\":\" ${fromShown:+$fromShown }\"},"
 		local addressInferred=""
-		## A REPLY ANSWERS A PERSON, AND IS ADDRESSED TO THEM: in any conversation and any thread, the author of the message at the target ts, read from
-		## Slack, is the reply's addressee, whether the caller named anyone or not. Only a
-		## person counts: a bot's message, the team's own accounts (the mention cache) and the posting account leave the addressee to the caller.
+		## A reply is addressed to the person who wrote the message at the target ts; a bot, a team account or the posting account leaves it to the caller.
 		local replyAuthor="" rpChannel="$channel"
 		## A REPLY TO A PERSON BY ACCOUNT ID is checked in that DM's own conversation, which the session's kept roster names for the sending identity.
 		case "$channel" in U*)
 			local rpRoster="" rpKey="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 			rpChannel=""
 			[ -z "$rpKey" ] || { IFS= read -r -d '' rpRoster < "$MMDAPP/.local/agents/sessions/$rpKey/dms-roster.$memberName" ; } 2> /dev/null || :
-			[ -z "$rpRoster" ] || rpChannel="$( printf '%s\n' "$rpRoster" | LC_ALL=C awk -F '|' -v who="identity=$sendIdentity" -v other="counterparty=$channel" '
-				$1 == "CONV" && $2 == who { rowId = "" ; rowHit = 0 ; for ( at = 3 ; at <= NF ; at++ ) { if ( $at == other ) { rowHit = 1 ; } ; if ( $at ~ /^id=/ ) { rowId = substr( $at, 4 ) ; } ; } ; if ( rowHit && rowId != "" ) { print rowId ; exit ; } ; }' )"
+			[ -z "$rpRoster" ] || rpChannel="$( LC_ALL=C awk -F '|' -v who="identity=$sendIdentity" -v other="counterparty=$channel" '
+				$1 == "CONV" && $2 == who { rowId = "" ; rowHit = 0 ; for ( at = 3 ; at <= NF ; at++ ) { if ( $at == other ) { rowHit = 1 ; } ; if ( $at ~ /^id=/ ) { rowId = substr( $at, 4 ) ; } ; } ; if ( rowHit && rowId != "" ) { print rowId ; exit ; } ; }' <<< "$rpRoster" )"
 		;; esac
 		case "$rpChannel" in ''|U*) ;; *)
 			if [ -n "$threadTs" ] ; then
@@ -951,8 +943,8 @@ blocks|verbatim|caller|stdin file"
 			;;
 		esac
 		if [ -n "$blocksJson" ] ; then
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			if ! printf '%s' "$blocksJson" | DistroAgentsTools --intern-validate-json ; then
+						type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+						if ! printf '%s' "$blocksJson" | DistroAgentsTools --intern-validate-json ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --format $format content failed validate-json (see above)" >&2
 				set +e ; return 1
 			fi
@@ -1627,8 +1619,7 @@ blocks|verbatim|caller|stdin file"
 			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: no EMAIL_USER configured, cannot notify" >&2
 			set +e ; return 1
 		fi
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-comms-email-send magic-coordinator "$fallbackUser" -- \
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.MemberCommsEmail.include" --intern-op-comms-email-send magic-coordinator "$fallbackUser" -- \
 			"Slack comms stuck -- message queued for target $target" -- \
 			"Slack did not confirm this send after $maxAttempts retries -- comms to Slack appear stuck." "" \
 			"Nothing was rerouted to email -- this is a notification only. The" \

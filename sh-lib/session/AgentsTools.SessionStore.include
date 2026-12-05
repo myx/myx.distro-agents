@@ -382,11 +382,7 @@ AgentsSessionFeedLinesSince(){ ## since epoch, since ISO stamp
 
 AgentsSessionFolderStartedRecords(){ ## spawned folder name
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	LC_ALL=C awk '
-		FNR == 1 { fence = 0 ; }
-		$0 == "---" { if ( ++fence > 1 ) nextfile ; next ; }
-		fence == 1 && index( $0, "status: " ) == 1 { if ( substr( $0, 9 ) == "spawn-started" ) print FILENAME ; nextfile ; }
-	' "${MMDAPP:-/nonexistent}/$agentsSpawnedStoreLeaf/$1"/*.spawn.md 2> /dev/null || :
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedStartedRows.awk" "${MMDAPP:-/nonexistent}/$agentsSpawnedStoreLeaf/$1"/*.spawn.md 2> /dev/null || :
 	return 0
 }
 

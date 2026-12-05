@@ -234,6 +234,10 @@ wireFiles = {'sh-lib/harness/AgentsOpenAiChatWire.sh', 'sh-lib/harness/AgentsAnt
 ## on the same terms, so their calls into it are satisfied wherever the client is loaded.
 mcpClientFile = 'sh-lib/harness/AgentsHarnessMcpClient.sh'
 mcpClientReachedByCoreGated = {'sh-lib/harness/AgentsHarnessMcpResources.include', 'sh-lib/harness/AgentsHarnessRun.include'}
+## A function the package writes at run time is no source file's to define: the common-syntax index
+## (sh-lib/common/AgentsCommonSyntaxIndex.awk) prints `AgentsCommonSyntaxRow` into its cache, and
+## AgentsCommonSyntax.include sources or evals that cache before its first call.
+generatedCalls = {'AgentsCommonSyntaxRow'}
 for r in sorted(allf):
     if r.startswith('sh-lib/harness/AgentsUniversalHarness.sh'): continue
     def check(calls, extra):
@@ -330,7 +334,7 @@ for r in code:
             ## load, so it is no row here. The window is the 3 lines above, as `prevLoads` reads one.
             if typedAbove(r, n, c) or (n, c) in seenAt: continue
             seenAt.add((n, c))
-            if c not in known: row('undefined-call', r, n, f'{c} is defined nowhere') ; continue
+            if c not in known and c not in generatedCalls: row('undefined-call', r, n, f'{c} is defined nowhere') ; continue
             g = defFile.get(c)
             if not g or g == r or c == 'DistroAgentsContext' or pathLoaded(r, n) & {g}: continue
             if g in wireFiles or g in frontDoorGates or (g == mcpClientFile and r in mcpClientReachedByCoreGated): continue

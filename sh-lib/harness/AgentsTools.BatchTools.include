@@ -196,7 +196,7 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that 
 	batchKeys="$( printf '%s\n' "$batchArgs" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsBatchCallKeys.awk" 2> /dev/null )" || batchKeys=""
 	if [ -n "$batchKeys" ] ; then
 		batchKeys="${batchKeys%%$'\n'*}"
-		printf 'ERROR: BatchTools: call %s has the key %s. A call that has "arguments" takes no other key but "tool" and "description": the tool'"'"'s own arguments go inside "arguments" -- nothing was run.\n' "${batchKeys%%$'\t'*}" "${batchKeys#*$'\t'}" ; return 0
+		printf 'ERROR: BatchTools: call %s has the key %s. A call that has "arguments" takes no other key but "tool" and "description": the tool’s own arguments go inside "arguments" -- nothing was run.\n' "${batchKeys%%$'\t'*}" "${batchKeys#*$'\t'}" ; return 0
 	fi
 	if [ -z "$batchMode" ] ; then
 		local batchAllReads=yes batchCommand=""
@@ -227,7 +227,7 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that 
 	done
 	## THE CALLS ARE WHAT THE BATCH RAN (the owner's pace ruling): each call counts once, at its own tooling time, and the batch
 	## itself counts nothing. The engine times each call whole (AgentsToolsBatchStart, AgentsToolsBatchWhole) and the call keeps
-	## what it itself ran (<n>.ran, AgentsHarnessBatchCallBody), so the two are taken apart here, one reading a call. The list goes
+	## what it itself ran (<n>.ran, AgentsHarnessBatchCall), so the two are taken apart here, one reading a call. The list goes
 	## to the record (AgentsHarnessContextToolMeta) through the run's scratch, and a call that left no span leaves no value.
 	export MDAT_REPLY_IN_BATCH=1
 	case "$batchMode" in

@@ -2,26 +2,9 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.OwedReplies.include -- the replies a member owes: a person's message addressed to it that it has not answered in that
-## message's own thread. Sourced, never run; functions only.
+## AgentsTools.OwedReplies.include -- the replies a member owes: a person's message addressed to it, unanswered in that message's thread. Sourced, never run.
+## What is owed, what is dismissed, and why the store exists are in MAGIC.md, section "The owed replies a member keeps".
 ##
-## WHY: a person's question of 13:24 was read by three runs and answered nowhere, and his quote of it four hours later got two status
-## replies in his thread (task-20261109T1606Z). Nothing told the runs that a message to this member stood unanswered, where, and for how
-## long. So every Wait that hands a person's message over notes it here, keyed by the reply address the line carries; a send of the
-## member into that thread clears it; and every Wait result opens with the ones older than MDAT_OWED_REPLY_SECONDS (1800) until they
-## are answered where they were asked. The store is the member's, not the run's: another run of the member may answer.
-##
-## A line is a person's when it carries a reply address and none of the tooling's own marks (`[tracking:`, `[author-run:`,
-## `[addressee-run:`, `[sender:`), which every post of the tooling carries (AgentsSlackMessagesFormat.awk). The member's own posts
-## never reach a Wait with include-own=false, so they are not noted.
-##
-## ONLY A MESSAGE THAT NEEDS AN ANSWER IS OWED: a post of the team bot's account and one of the member's own account are not noted,
-## nor a commit notice (a text that opens with `COMMIT:` in a code mark), nor a review verdict (a text whose first word is accept,
-## return or reject), which is itself an answer. One message is noted once, by its time stamp as well as its reply address, whatever
-## conversation id it arrives under. The human-owner's account is never passed over, whatever a cache names it.
-## A noting pass also drops the stored rows whose user is an account it would skip, or the member's own name, and rewrites the store only then.
-##
-## The file: schedule/owed/<member>, one line an owed reply: `<epoch>\t<reply address>\t<user>\t<first 120 characters>`.
 
 ## The path of a member's owed store into the variable, with no folder made. rc 1 for no workspace or a bad name.
 AgentsToolsOwedRepliesPathInto(){ ## out variable, member
@@ -35,9 +18,39 @@ AgentsToolsOwedRepliesFile(){ ## member -- sets owedFile and makes the folder. r
 	mkdir -p "${owedFile%/*}" 2> /dev/null || return 1
 }
 
-## Notes every person's message in the text on stdin (a Wait's arrivals) that is not yet owed. Never fails.
+## rc 0 where a Slack read named a message carrying that exact ts. rc 1 where Slack answered, and no message carries it: that is what
+## leaves an ask row behind a revise, whose record keeps the ts of its first post, and a store line of our own post, whose ts is the
+## whole second it was stored at. rc 2 where the answer says nothing either way -- no identity, no access, a read that failed -- so the
+## row stays. A `thread_not_found` alone is no answer either way: it comes back for messages Slack holds too.
+AgentsToolsOwedRepliesMessageHere(){ ## member, reply address
+	local hereChannel hereTs hereBody hereRc=0
+	hereChannel="${2#slack:}" ; hereChannel="${hereChannel%%:*}"
+	hereTs="${2##*:}"
+	case "$hereChannel" in '') return 2 ;; esac
+	case "$hereTs" in ''|*[!0123456789.]*) return 2 ;; esac
+	type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include" || return 2
+	## THE CASE THAT COSTS NOTHING: a message of the conversation's own list answers the first read, and no second call is made.
+	hereBody="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$1" --api conversations.history --resolve-target "$hereChannel" \
+		--form "oldest=$hereTs" --form "latest=$hereTs" --form "inclusive=true" --form "limit=1" 2> /dev/null )" || hereRc=$?
+	[ "$hereRc" = 0 ] || return 2
+	case "$hereBody" in *'"ts":"'$hereTs'"'*) return 0 ;; esac
+	case "$hereBody" in *'"ok":true'*) ;; *) return 2 ;; esac
+	## A THREAD REPLY is no message of that list, so the read anchored at its own ts is the second half of the same test. Its failure
+	## names its reason on stderr, so both streams are read here.
+	hereRc=0
+	hereBody="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$1" --api conversations.replies --resolve-target "$hereChannel" \
+		--form "ts=$hereTs" --form "oldest=$hereTs" --form "inclusive=true" --form "limit=1" 2>&1 )" || hereRc=$?
+	case "$hereBody" in *'"ts":"'$hereTs'"'*) return 0 ;; esac
+	case "$hereRc:$hereBody" in
+		1:*'"error":"thread_not_found"'*|1:*'"error":"message_not_found"'*|0:*'"ok":true'*) return 1 ;;
+	esac
+	return 2
+}
+
+## Notes every message in the text on stdin (a Wait's arrivals) that is not yet owed. Never fails.
 AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
-	local owedFile owedNow="${2:-}" owedNew owedRc=0 owedSkip="" owedOwner="" owedIdFile owedIdAt owedId owedRowMember owedRowId owedRowRest
+	local owedFile owedNow="${2:-}" owedNew owedRc=0 owedSkip="" owedOwner="" owedIdFile owedIdAt owedId owedRowMember owedRowId owedRowRest owedDismissed=""
+	local owedKeep="" owedLineEpoch owedLineKey owedLineUser owedLineText owedLineRest owedProved owedMemberId="" owedProvedKeys=""
 	AgentsToolsOwedRepliesFile "$1" || { cat > /dev/null ; return 0 ; }
 	case "$owedNow" in ''|*[!0123456789]*) owedNow="$( date +%s )" ;; esac
 	## The accounts never owed: the team bot's and the member's own, as the tooling's caches give them (slack/.user-id-magic-team.txt,
@@ -51,35 +64,92 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 	while IFS='=' read -r owedRowMember owedRowId owedRowRest ; do
 		case "$owedRowMember" in
 			human-owner) owedOwner="$owedRowId" ;;
-			"$1") case "$owedRowId" in U[A-Z0-9]*) owedSkip="$owedSkip $owedRowId" ;; esac ;;
+			"$1") owedMemberId="$owedRowId" ; case "$owedRowId" in U[A-Z0-9]*) owedSkip="$owedSkip $owedRowId" ;; esac ;;
 		esac
 	done < <( AgentsSlackIdentityRows 2> /dev/null )
+	## The addresses the member dismissed, read before anything is noted: a dismissed one is never noted again.
+	[ ! -f "$owedFile.dismissed" ] || while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineRest ; do
+		[ -z "$owedLineKey" ] || owedDismissed="$owedDismissed $owedLineKey "
+	done < "$owedFile.dismissed"
+	## A STORED ROW OF A SHAPE WHOSE TS MAY NAME NO MESSAGE IS PROVED BEFORE IT REACHES THE MEMBER. A failed proof is recorded as dismissed,
+	## so the awk pass below drops that row from the store in this same pass. A row proved here is not asked about again when the merge
+	## below hands it back.
+	if [ -s "$owedFile" ] ; then
+		while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineUser owedLineText || [ -n "$owedLineKey" ] ; do
+			[ -n "$owedLineKey" ] || continue
+			case "$owedLineText:$owedLineKey" in '[ask: '*|*.000000) ;; *) continue ;; esac
+			case "$owedDismissed" in *" $owedLineKey "*) continue ;; esac
+			owedProved=0
+			AgentsToolsOwedRepliesMessageHere "$1" "$owedLineKey" || owedProved=$?
+			[ "$owedProved" != "1" ] || { owedDismissed="$owedDismissed $owedLineKey " ; printf '%s\t%s\t%s\n' "$owedNow" "$owedLineKey" "no message Slack holds carries that ts" >> "$owedFile.dismissed" 2> /dev/null || : ; continue ; }
+			owedProvedKeys="$owedProvedKeys$owedLineKey "
+		done < "$owedFile"
+	fi
 	## The awk exits 3 when it dropped a stored row: its output is then the whole store, kept rows first, and the store is rewritten.
-	owedNew="$( LC_ALL=C awk -v now="$owedNow" -v known="$owedFile" -v skip="$owedSkip" -v owner="$owedOwner" -v member="$1" '
+	owedNew="$( LC_ALL=C awk -v now="$owedNow" -v known="$owedFile" -v skip="$owedSkip" -v owner="$owedOwner" -v member="$1" -v memberId="$owedMemberId" -v dismissedKeys="$owedDismissed" '
 		function stamp( key,   at ) { at = key ; sub( /.*:/, "", at ) ; return at ; }
 		BEGIN {
 			skipCount = split( skip, skipList, " " ) ; for ( at = 1 ; at <= skipCount ; at++ ) { if ( skipList[at] != owner ) { notOwed[skipList[at]] = 1 ; } ; }
 			while ( ( getline line < known ) > 0 ) {
 				split( line, f, "\t" ) ; have[f[2]] = 1 ; haveAt[stamp( f[2] )] = 1 ;
-				if ( ( f[3] in notOwed ) || f[3] == member ) { dropCount++ ; } else { keptText = keptText line "\n" ; }
+				if ( ( f[3] in notOwed ) || f[3] == member || index( " " dismissedKeys " ", " " f[2] " " ) ) { dropCount++ ; } else { keptText = keptText line "\n" ; }
 			}
 			close( known )
 		}
+		/^# replies to your post / { inOwnThread = 1 ; next }
+		/^# in / { inOwnThread = 0 ; next }
 		/^[0-9]+\.[0-9]+ \| [^|]+ \| / {
 			if ( index( $0, "[tracking:" ) || index( $0, "[author-run:" ) || index( $0, "[addressee-run:" ) || index( $0, "[sender:" ) ) next
-			if ( $0 ~ /\| (\[[^]]*\] )*:[a-z0-9_+-]+: \*?_?[a-z][a-z0-9-]*_?\*? @[a-z0-9]+( \([^)]*\))? → / ) next
-			if ( $3 in notOwed ) next
+			if ( match( $0, /\[subtype: [^]]*\]/ ) && substr( $0, RSTART + 10, RLENGTH - 11 ) !~ /^(file_share|thread_broadcast|me_message)$/ ) next
+			if ( index( $0, "[local: " ) ) next
+			## A POST THIS MEMBER SENT IS ITS OWN, however it arrived: the header of the tooling names the sender before its arrow,
+			## and the shared account of the team hides that from the author field.
+			if ( index( $0, " → " ) > 0 ) {
+				senderPart = substr( $0, 1, index( $0, " → " ) )
+				if ( index( senderPart, "*_" member "_*" ) > 0 || index( senderPart, member " @" ) > 0 ) next
+				if ( memberId != "" && index( senderPart, "<@" memberId ">" ) > 0 ) next
+			}
+			if ( ( $3 in notOwed ) || $3 == member ) next
 			if ( !match( $0, /\[reply-to: [a-z]+:[^]]+\]/ ) ) next
+			## ASKED IN IT: the member answers a message its own conversation holds, an ask or an inbox item that names it, a reply
+			## under its own post, one the human-owner wrote, or one that tags it -- by account id or by name.
 			key = substr( $0, RSTART + 11, RLENGTH - 12 )
+			## The conversation the row belongs to is the one its own address names, never the marker above it: a message of a direct
+			## conversation may be rendered under the marker of a channel.
+			conv = key ; sub( /^[a-z]+:/, "", conv ) ; sub( /:[^:]*$/, "", conv )
+			if ( !inOwnThread && $3 != owner && substr( conv, 1, 1 ) != "D" && index( $0, "[ask: " ) == 0 && index( $0, "[inbox: " ) == 0 \
+				&& ( memberId == "" || index( $0, "<@" memberId ">" ) == 0 ) && index( $0, "@" member ) == 0 && index( $0, "*_" member "_*" ) == 0 ) next
 			if ( ( key in have ) || ( stamp( key ) in haveAt ) ) next
 			user = $3
 			text = $0 ; sub( /^[^|]*\| [^|]* \| /, "", text ) ; gsub( /\[[a-z-]+: [^]]*\] ?/, "", text ) ; gsub( /\t/, " ", text )
+			## The ask marker is kept ahead of the text: it is what proves the row names a message Slack holds.
+			if ( match( $0, /\[ask: [^]]*\]/ ) ) { text = substr( $0, RSTART, RLENGTH ) " " text ; }
 			if ( text ~ /^`+COMMIT:/ ) next
 			if ( tolower( text ) ~ /^(accept|return|reject)([^a-z]|$)/ ) next
 			have[key] = 1 ; haveAt[stamp( key )] = 1
 			newText = newText sprintf( "%s\t%s\t%s\t%s\n", now, key, user, substr( text, 1, 120 ) )
 		}
 		END { if ( dropCount ) { printf "%s%s", keptText, newText ; exit 3 ; } ; printf "%s", newText ; }' )" || owedRc=$?
+	## A ROW NO SLACK READ RETURNED IS PROVED BEFORE IT IS STORED: an ask row's address is its record's thread ts, and a revised
+	## readback keeps the ts of its first post, so the address may name a post Slack never made. Slack's own answer that it holds no
+	## message of that ts sends the row to <member>.dismissed, which the next pass reads and never adds. Any other answer keeps it.
+	if [ -n "$owedNew" ] ; then
+		owedKeep=""
+		while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineUser owedLineText ; do
+			[ -n "$owedLineKey" ] || continue
+			case "$owedProvedKeys" in *"$owedLineKey "*) ;; *)
+				case "$owedLineText:$owedLineKey" in '[ask: '*|*.000000)
+					owedProved=0
+					AgentsToolsOwedRepliesMessageHere "$1" "$owedLineKey" || owedProved=$?
+					[ "$owedProved" != "1" ] || { printf '%s\t%s\t%s\n' "$owedNow" "$owedLineKey" "no message Slack holds carries that ts" >> "$owedFile.dismissed" 2> /dev/null || : ; continue ; }
+				;;
+				esac
+			;;
+			esac
+			owedKeep="$owedKeep$owedLineEpoch"$'\t'"$owedLineKey"$'\t'"$owedLineUser"$'\t'"$owedLineText"$'\n'
+		done <<< "$owedNew"
+		owedNew="${owedKeep%$'\n'}"
+	fi
 	if [ "$owedRc" = 3 ] ; then
 		{ [ -z "$owedNew" ] || printf '%s\n' "$owedNew" ; } 2> /dev/null > "$owedFile.tmp" && mv -f "$owedFile.tmp" "$owedFile" 2> /dev/null || rm -f "$owedFile.tmp"
 	else

@@ -102,7 +102,7 @@ case "$1" in
 				fi
 				local revPlan="${MDAT_DECISIONS_REVIEW_PLAN:-}" revList
 				## An unconfirmed line: a member kind with no confirmed readback behind it, neither struck nor confirmed.
-				[ -n "$revPlan" ] || revPlan="$( MDAT_DECISIONS_MARKER="$( printf '<!-- decisions-of: %s -->' "${decItem%.md}" )" LC_ALL=C awk "$agentsDecisionsOwnAwk"'
+				[ -n "$revPlan" ] || revPlan="$( MDAT_DECISIONS_MARKER="<!-- decisions-of: ${decItem%.md} -->" LC_ALL=C awk "$agentsDecisionsOwnAwk"'
 					{ line[NR] = $0 ; }
 					END {
 						start = decisionsOwn( NR, ENVIRON["MDAT_DECISIONS_MARKER"] ) ;
@@ -145,7 +145,7 @@ case "$1" in
 			## The line holds 300 bytes. Over that it would be cut inside its own words, so it is refused before either path writes it.
 			local decCapName="--text" decCapText="$decText" decCapBytes
 			[ -z "$decStrike" ] || { decCapName="--reason" ; decCapText="$decReason" ; }
-			decCapBytes="$( AgentsToolsDecisionsOneLine "$decCapText" 1000000 | LC_ALL=C wc -c | LC_ALL=C tr -d ' ' )"
+			decCapBytes="$( AgentsToolsDecisionsOneLine "$decCapText" 1000000 | LC_ALL=C wc -c )" ; decCapBytes="${decCapBytes// /}"
 			if [ "${decCapBytes:-0}" -gt 301 ] ; then
 				echo "$MDSC_CMD: ⛔ ERROR: $decCapName holds $(( decCapBytes - 1 )) bytes and a decision line holds 300, so the line would be cut inside its words. Shorten it to one decision. Nothing was recorded." >&2
 				set +e ; return 1

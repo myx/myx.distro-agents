@@ -65,7 +65,7 @@ The Opening steps of its session kind run first. Then these two run once, at thi
    - **reconcile-finished-session**: a live session whose tracked work reports finished and which nothing else needs is dismissed (`spawn-one-dispatch`'s **spawn-dismiss**). This covers sessions an earlier round dispatched.
    - **reconcile-lost-reply**: a `board-blocked` item waiting on a reply the registry no longer holds open: read its `communication-channel-id` thread. The addressee's answer is there: apply it and continue the item. None: re-ask the same party in that thread (`AskQuestion`, `wait: false`) and keep the item blocked, outcome `nudged`. A missing record is never consent and never a deny. An open ask never expires by age: the human may be away for weeks. It is closed only when its question is no longer current, is a duplicate, was resolved another way, or its session is complete and closed.
 3. **review-items**: for each `board-review` item whose `review-by` is `magic-coordinator`, or is empty and its run reports to `magic-coordinator` (the scan's review-items section lists them), steps:
-   - rule: a queue longer than ten is the round's first work. It comes before **answer-run-asks** and before any escalation is answered: thirty-five runs make roughly ten handbacks in seven minutes, and one reviewer behind that queue settles nothing.
+   - rule: a queue longer than ten is the round's first work. It comes before **answer-run-asks** and before any escalation is answered: one reviewer behind a long queue settles nothing.
    - rule: a queue is cleared by reviews, never by accepts without a check. An item not checked this round stays in `board-review` for the next.
    - apply `magic-team.handback-review.routine` to it, inline (`ThisSession`, operation `routine-run-inline`, with `routine`). Every such item is reviewed here, whatever its size. A review is small work: it is done in this cycle, in about a minute.
    - a verdict this member cannot settle alone, such as one that binds the team, climbs by "The ladder: one rung at a time". The item stays in `board-review` meanwhile.
@@ -203,6 +203,8 @@ Steps:
 - **Working an item**: read the epic entry the item serves and take its planned step. Decide what the item's gap needs, then act this round. Nothing left to decide: do the one concrete action (send, spawn, check) through its operation, verify it happened, and record what was done. A real choice: list the options with their outcome and risk, pick one, record the reasoning on the item, then act. Missing information: get it if one call away; otherwise flag it once, naming the missing fact. An outcome is done only when real state backs it: a message sent, a session spawned, a round run.
 - Staleness threshold: 1 hour. At most two respawns per round, oldest `date`/`last-round-at` first. Work order: by real coverage of the item's goal, then by age; a sub-task count is never the measure.
 - Each item is a tracking document. Spawning work on it spawns the group its `participants` names, with the goal, the task, the document and its next iteration. No quorum among that group becomes the no-quorum document, carried the same way.
+- This duty defers its non-urgent tasks, groups them by type, and works each group in one batch.
+- This duty never waits on a running test. It records the test in its `CheckList` and goes on with its other work.
 - Every brief and nudge this duty sends is a direct message: it states its requirements in this member's own words, for the worker that has to act on them. `magic-team.basic.md`'s "Relay, direct, produce" tells it from a relay. It quotes the human-owner only for a name, path or flag whose exact form is load-bearing. The tracking document each item is, and the reports written on it, are produces.
 
 ## Per-round outcomes
@@ -312,10 +314,10 @@ Used to check this file's own definitions against its own goals when it is updat
 - A requirement of the human-owner reaches a worker as the cold-reader text of its item, never as his words out of their context. He sees that text, and confirms it first only where a wrong reading cannot be undone. His decision is recorded from his own message at once, and is never asked again.
 - A duty's cached prefix is the team's text, the member's text and the duty's routine. A reload mid-run breaks that cache, so skillset text changes are gathered and applied together, as rarely as possible, with one restart.
 - Held work is released at what the machine carries, most important first. A released session is told how to code and what to do without stopping.
-- "YOU PERSONALLY TALK TO ME IN SLACK DM / DO ORCHESTRATE UNATTENDED / WHEN THEY FINISH - CHECK ALL / UNPAUSE SOME OF EPIC WORK - MOST IMPORTANT FIRST AND ALWAYS CHECK TOOL CALL TIMES / WHILE IT IS ACCEPTABLE - BRING MORE / INSTRUCT ALL TO CODE PROPERLY - ACTIVELY INSTRUCT ALL"
-- "YOU NEED TO GIVE THEM EXACT STEPS TO DO NON STOP AND FUCKING FINISH IT"
-- "CODE REVIEW ALSO SHOULD SEE IT - THEY SUPPOSED TO LOOK AT CODE NOT AT GREEN TEST RESULT"
-- "DUTY DOES ALL CONVERSATION / IT FUCKING SHOULD NOT BE BLOCKED ON COORDINATOR DOING DAILY OR WAITING IN SOME COWORKING ON NON-DUTY-RELATED MATTERS" — with all, not only the human-owner.
+- The duty keeps released work moving. It checks every finished run, brings in more work while the pace allows, the most important first, and instructs every run to code properly.
+- The duty gives each run its exact next steps, so the run works without stopping until it finishes.
+- A code review reads the code, never only the green test result.
+- The duty does all conversation, with everyone and not only the human-owner. It is never blocked on the coordinator doing the daily routine, or waiting in a coworking session on matters that are not the duty's.
 
 ## Verbatim-tests (benchmarks)
 

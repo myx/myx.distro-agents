@@ -342,14 +342,14 @@ AgentsToolsSlackSideNote(){ ## acting member
 	case "$1" in
 		client-*)
 			if AgentsToolsCommsClientSide "$1" ; then
-				printf ' -- this call is on the side of the other organisation, where only the settings %s itself holds are read, never the team'"'"'s' "$1"
+				printf ' -- this call is on the side of the other organisation, where only the settings %s itself holds are read, never the team’s' "$1"
 			else
 				type AgentsToolsFrontAudience > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
 				[ -z "${MDAT_COMMS_OP:-}" ] || [ "$( AgentsToolsFrontAudience "$MDAT_COMMS_OP" )" != coordinator ] || noteRun=", which magic-coordinator runs with --client-operation-run,"
 				## A name the members and the coordinator share is the coordinator's own when its session runs it.
 				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 				[ "$( AgentsToolsActingMember )" = magic-coordinator ] && noteRun=", which magic-coordinator runs with --client-operation-run,"
-				printf ' -- this call is on our own organisation'"'"'s side, where %s has no Slack settings of its own: what it holds is the other organisation'"'"'s, read in a --client-* operation%s or for a client:<addressee> address' "$1" "$noteRun"
+				printf ' -- this call is on our own organisation’s side, where %s has no Slack settings of its own: what it holds is the other organisation’s, read in a --client-* operation%s or for a client:<addressee> address' "$1" "$noteRun"
 			fi
 		;;
 	esac
@@ -893,7 +893,7 @@ AgentsToolsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-track|ev
 		for pageBody in ${pagedPages[@]+"${pagedPages[@]}"} ; do
 			## No `identity=` on this marker, deliberately -- see
 			## AgentsToolsSlackReadPagedConversation's own note.
-			printf '## dm=%s (page %s of this conversation'"'"'s own raw read follows)\n' "$channel" "$pageIndex"
+			printf '## dm=%s (page %s of this conversation’s own raw read follows)\n' "$channel" "$pageIndex"
 			printf '%s\n' "$pageBody"
 			pageIndex=$(( pageIndex + 1 ))
 		done

@@ -365,8 +365,7 @@ case "$1" in
 	--repair-team-data-checkout)
 		local TeamDataCheckoutRepairRc=0 TeamDataRepairRoot=""
 		## THE ROOT IS TESTED BEFORE THE STORE LOCK, not only inside the operation: the lock waits up to 300 s for the live rig's
-		## writer, and a caller handed a root that is no store waited that out before being told nothing could be repaired
-		## (measured 2026-11-26: two calls of this operation with a non-store root were still waiting at 60 s and 120 s).
+		## writer, and a caller handed a root that is no store waited that out before being told nothing could be repaired.
 		if [ -n "${MDAT_DATA_ROOT:-}" ] && [ -d "${MDAT_DATA_ROOT:-}" ] ; then
 			TeamDataRepairRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || :
 			if [ -n "$TeamDataRepairRoot" ] && ! AgentsToolsTeamDataStoreShapeOk "$TeamDataRepairRoot" ; then

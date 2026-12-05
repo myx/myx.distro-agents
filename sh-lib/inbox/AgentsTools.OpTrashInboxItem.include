@@ -77,7 +77,6 @@
 		fi
 		[ "$repairedName" = "$itemName" ] || echo "# $MDSC_CMD: trash-inbox-item: $itemName was a stray, renamed to $repairedName" >&2
 		itemName="$repairedName"
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-board-trash "$memberName" "--from-inbox:$memberName" "$itemName" \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardTrash.include" --intern-op-board-trash "$memberName" "--from-inbox:$memberName" "$itemName" \
 			${trashOnly[@]+"${trashOnly[@]}"} --context --trash-inbox-item
 		return $?

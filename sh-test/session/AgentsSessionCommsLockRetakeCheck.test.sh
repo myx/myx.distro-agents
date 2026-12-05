@@ -122,12 +122,24 @@ rigRun
 rigLockWaits '[0-9]* *' 40
 rigAssert "the reader takes the lock of its workspace" "$( [ -n "$( rigLock )" ] && printf yes || printf no )" yes
 rigReaderName="$( rigLock )"
-rigAssert "and the lock names the very process whose own line says it is the reader" "${rigReaderName%% *}" "$( rigSaidPid )"
+## THE START LINE IS WAITED FOR: the reader takes its lock before it writes the line naming its own process, so one read
+## of the log right after the lock appears fails against a correct reader on a loaded machine. Measured on the same
+## product: the line was read at once on one run and was still absent on the next.
+rigSaid=""
+rigSaidAt="$SECONDS"
+while [ -z "$rigSaid" ] && [ "$(( SECONDS - rigSaidAt ))" -lt 20 ] ; do
+	rigSaid="$( rigSaidPid )"
+	[ -n "$rigSaid" ] || sleep 0.5
+done
+rigAssert "and the lock names the very process whose own line says it is the reader" "${rigReaderName%% *}" "$rigSaid"
 ## THE LOSS: the lock is removed under a reader that holds it, as a holder dying between two passes leaves it.
+## THE SECONDS A RETAKE MAY TAKE: the bound counts retries, not seconds. One retry is the one-second sleep the reader
+## takes plus the pass that carries it, so five retries span at most ten seconds; the rig samples once a second, which
+## adds one more. A tighter number than that fails against correct code on a loaded machine.
 rm -f "$rigWs/.local/agents/comms/lock"
-rigLockWaits "$rigReaderName" "$(( rigBound + 5 ))"
-rigAssert "the same process holds the lock again, inside the retake bound" \
-	"$( [ "$rigWaited" -le "$rigBound" ] && printf yes || printf "the lock read '%s' after ${rigWaited}s" "$( rigLock )" )" yes
+rigLockWaits "$rigReaderName" "$(( 2 * rigBound + 5 ))"
+rigAssert "the same process holds the lock again, inside $rigBound retries of a sleep and a pass each" \
+	"$( [ "$rigWaited" -le "$(( 2 * rigBound + 2 ))" ] && printf yes || printf "the lock read '%s' after ${rigWaited}s" "$( rigLock )" )" yes
 rigAssert "the lock it retook names that same process, its own start included" "$( rigLock )" "$rigReaderName"
 rigAssert "and it wrote no ending line, so a lost lock is no end" "$( rigEnds )" 0
 

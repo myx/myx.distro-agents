@@ -122,8 +122,7 @@ case "$1" in
 		## EACH SECTION IS WRITTEN TO A FILE OF THE WORKING FOLDER AND JOINED AT THE END (THE JOIN, below): the order of a scan is the join's, not the order the sections are read in.
 		{
 			printf '## Inbox: items not yet processed\n\n'
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			MDAT_SCAN_HEADER_CAP=300 DistroAgentsTools --intern-op-session-context-scan "$workMember" --all-types \
+						MDAT_SCAN_HEADER_CAP=300 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$workMember" --all-types \
 				"$workReflections" --do-inbox-notes --do-inbox-inquiry-active --do-inbox-other \
 				--no-slack --no-email --no-trello "$workBoardOwn" \
 				--header type --header owner --header mark --header restart-session --header status --header condition --header approved-by --header recheck-date --header references \
@@ -216,8 +215,7 @@ case "$1" in
 					workTrace external-owner-items
 					printf '\n'
 				fi
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				DistroAgentsTools --intern-op-permission-escalation-input-scan "$workMember" 2> /dev/null || printf '## permission asks addressed to permission-escalation.routine\n\n(the permission asks could not be read)\n'
+								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-escalation-input-scan "$workMember" 2> /dev/null || printf '## permission asks addressed to permission-escalation.routine\n\n(the permission asks could not be read)\n'
 				workTrace permission-asks
 				## The open asks addressed to magic-coordinator, of any kind and any owner: the rows of the kept pending-replies registry that are open
 				## (reply-pending) and blocked on its reply. Read from the registry, never by a walk of the store. An ask's open and its close rebuild
@@ -307,9 +305,8 @@ case "$1" in
 			if [ -n "${MDAT_SCAN_SEED_QUIET:-}" ] ; then
 				: > "$workWork/collect.out" ; : > "$workWork/collect.err"
 			else
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				## Bounded by the window: a quiet Slack returns when the window ends, never at the Wait's own long bound.
-				( [ -z "$workSession" ] || export MDAT_SESSION_ID="$workSession" ; DistroAgentsTools --intern-op-wait-for-input "$workMember" --wait-collect "$workWindow" --wait-source "tagged:$workMember" --wait-source "mentions:$workMember" --wait-source slack:magic-team ) > "$workWork/collect.out" 2> "$workWork/collect.err" || :
+								## Bounded by the window: a quiet Slack returns when the window ends, never at the Wait's own long bound.
+				( [ -z "$workSession" ] || export MDAT_SESSION_ID="$workSession" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$workMember" --wait-collect "$workWindow" --wait-source "tagged:$workMember" --wait-source "mentions:$workMember" --wait-source slack:magic-team ) > "$workWork/collect.out" 2> "$workWork/collect.err" || :
 			fi
 			if LC_ALL=C grep -q '^# arrived on: ' "$workWork/collect.out" ; then
 				## A message of the team channel that names someone (`<@id>`) and not this member is kept, for the member to know of it, and labelled by the

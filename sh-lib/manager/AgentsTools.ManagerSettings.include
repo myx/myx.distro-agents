@@ -27,8 +27,6 @@
 ## shows its value as it is.
 ##
 
-## Where an inbox item lives (F4.3).
-
 type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
 type AgentsToolsCredentialShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.include"
 type LocalToolsPlacesListText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
@@ -37,7 +35,7 @@ type AgentsSettingsKeyNamesJoined > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.di
 ## THE CONSOLE INTERFACE SETTINGS are .local's own: the style of the manager screen, its mouse and the spacers
 ## of its lists are declared in its LocalTools.ManagerInterface.include, and the `interface` subject below is
 ## built from that declaration, with no row of its own.
-. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerInterface.include"
+[ -n "${localManagerInterfaceLabels:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerInterface.include"
 
 ## The subjects of the digest, in the order a person looks for them, which is the order
 ## they are printed in whatever the order they are asked in.
@@ -331,7 +329,6 @@ AgentsToolsManagerConfigCli(){
 	type AgentsToolsSpawnSettingsWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.include"
 	local cliHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" cliKnown cliVendor cliLegs="" cliLeg cliName cliFile cliKey cliKeys cliValue cliPath cliUsable
 	type AgentsToolsCliServiceWaitRound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.include"
-	type AgentsToolsSpawnSettingsWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.include"
 	for cliKey in SPAWN_HARNESS_TIER WAIT_ROUND_SECONDS WAIT_COLLECT_SECONDS WAIT_MENTIONS_SEARCHER ; do
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 		cliValue="$( AgentsToolsConfigOption magic-team --select "$cliKey" 2> /dev/null )" || cliValue=""
@@ -341,7 +338,6 @@ AgentsToolsManagerConfigCli(){
 			AgentsToolsManagerConfigLine cli workspace "$cliKey" missing ""
 		fi
 	done
-	type AgentsToolsSpawnSettingsWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.include"
 	if cliPath="$( AgentsToolsSpawnSettingsWorkspace 2> /dev/null )" ; then
 		AgentsToolsManagerConfigLine cli workspace spawn-settings-workspace set "${cliPath:-${MMDAPP%/}}"
 	else

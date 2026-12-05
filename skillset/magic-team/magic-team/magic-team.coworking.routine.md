@@ -159,7 +159,7 @@ All statements apply at the same time, always. These rules override a participan
   - **Coworking-like**: a routine whose `requires-session-kind:` is `coworking`, or several members on one shared task.
   - **Ad-hoc / solo**: a single-member dispatch on its own item, an IDE chat, any other one-off activity.
   - Unsure: coworking-like. Ad-hoc is declared, never assumed.
-- Invoking a structured routine always starts a full session running these Opening steps, Steps and Closure steps. Utility routines keep their own lighter modes (`magic-team.process-inbox.routine`'s inline mode).
+- Invoking a structured routine as a session starts a full session running these Opening steps, Steps and Closure steps, unless the dispatch gives the short path ("The short path"). A routine run inline opens and closes nothing of its own. Utility routines keep their own lighter modes (`magic-team.process-inbox.routine`'s inline mode).
 - **Every step is the executor's**, per `reference/skill-folder-model.md`'s actor phrases. **fold-in-learned-lessons** and **secure-continuity** are commanded per participant.
 - **An executor can only command members it spawned itself.** A spawned `magic-coordinator` cannot reach members the harness root spawned. Plan so the executor spawns its own participants; where members already exist under the root, the root leads and a seated coordinator participates.
 - An executor that cannot spawn its members applies each participant's `Skill` itself, and says so in the session thread and the report.
@@ -175,7 +175,7 @@ All statements apply at the same time, always. These rules override a participan
   - team-facing text or prose: `magic-librarian`.
   - a workspace or namespace a `keeper-*`/`warden-*` owns: that member. A `partner-*`/`client-*` specialist stays `magic-coordinator`'s call.
 - **A real tool choice goes to `magic-devops`**, invited like any participant. The chair never picks the tool.
-- Solo dispatch is only for clear, checkable work one member fully owns. Independent pieces are fan-out; shared, interacting work is coworking.
+- Solo dispatch is for clear, checkable work one member fully owns, in a standalone session. Independent pieces are fan-out; shared, interacting work is coworking.
 - A decision outside the session's mandate goes up to the session's own parent, by "The ladder: one rung at a time". That is `magic-coordinator` where it is that parent, else whoever started the session.
 - Goal-directedness: work toward the session's goal. Off-goal items are recorded quickly, not acted on now.
 

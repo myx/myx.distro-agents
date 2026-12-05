@@ -40,8 +40,7 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 		## THE BYTE BOUND OF A PASS on the incoming messages of the team's section: the oldest that fit, whole; the rest wait for the next pass (AgentsSessionContextImRender.awk).
 		local sweepImBytes=200000
 		local phaseAOutput
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		phaseAOutput="$( DistroAgentsTools --intern-op-session-context-scan "$callingMember" \
+				phaseAOutput="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$callingMember" \
 			--state ${agentsBoardAwaitingStates// / --state } \
 			--header communication-channel-id \
 			--all-types \
@@ -72,14 +71,14 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 		## no cut-off is stated -- the default window only when none is stored. A
 		## stated cut-off wins and applies to the team part alone: it is never
 		## forwarded to a client, which resolves its own (below).
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweepState.include"
+		type AgentsToolsMagicSweepStoredPosition > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweepState.include"
 		## A SOURCE WHOSE STORED POSITION IS OLDER THAN THE PASS POSITION READS
 		## FROM ITS OWN. That is the whole point of the store: one source left
 		## behind by an earlier pass is caught up on its own floor, and the pass
 		## position is the fallback for a source with no position of its own. The
 		## floors are stated only when the caller stated no cut-off: an explicit
 		## --comms-since-* is a deliberate re-read and outranks every stored value.
-		local sourceFloorArgs=() teamFloorRows="" teamFloorRc=0
+		local sourceFloorArgs=() teamFloorRows="" teamFloorRc=0 teamFloorCount=0
 		if [ ${#commsCutoffArgs[@]} -eq 0 ] ; then
 			local teamStoredTs="" teamStoredRc=0
 			teamStoredTs="$( AgentsToolsMagicSweepStoredPosition "$callingMember" magic-sweep-input-scan )" || teamStoredRc=$?
@@ -104,8 +103,9 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 				while IFS=$'\t' read -r teamFloorKey teamFloorTs ; do
 					[ -n "$teamFloorKey" ] && [ -n "$teamFloorTs" ] || continue
 					sourceFloorArgs+=( --comms-source-floor "$teamFloorKey" "$teamFloorTs" )
+					teamFloorCount=$(( teamFloorCount + 1 ))
 				done <<< "$teamFloorRows"
-				echo "# $MDSC_CMD --intern-op-sweep-input-scan: $callingMember: $( printf '%s\n' "$teamFloorRows" | LC_ALL=C awk 'NF { n++ ; } END { print n + 0 ; }' ) source(s) resume from a position of their own" >&2
+				echo "# $MDSC_CMD --intern-op-sweep-input-scan: $callingMember: $teamFloorCount source(s) resume from a position of their own" >&2
 			fi
 		fi
 
@@ -152,8 +152,7 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 			AgentsToolsMagicSweepAccountOne(){ ## team | client <member>
 				local accountStatus=0
 				if [ "$1" = "team" ] ; then
-					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-					DistroAgentsTools --intern-op-session-context-scan "$callingMember" ${phaseBArgs[@]+"${phaseBArgs[@]}"} --all-types ${commsArgs[@]+"${commsArgs[@]}"} \
+										. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$callingMember" ${phaseBArgs[@]+"${phaseBArgs[@]}"} --all-types ${commsArgs[@]+"${commsArgs[@]}"} \
 						--im-byte-bound "$sweepImBytes" \
 						--do-inbox-inquiry-active --do-inbox-reflections \
 						--do-inbox-notes --do-inbox-other \
@@ -173,8 +172,7 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 				## sweep-state record, the default window only when it has none).
 				## SWEPT AS THAT CLIENT. The scan reads one client's own accounts, and this pass is the
 				## coordinator's: it runs the scan as the client named, for the one call.
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				( local -x MDAT_SPAWN_AGENT="$2" ; DistroAgentsTools --intern-op-client-sweep-input-scan "$2" ) \
+								( local -x MDAT_SPAWN_AGENT="$2" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientSweep.include" --intern-op-client-sweep-input-scan "$2" ) \
 					> "$clientSweepDir/$2.document" || accountStatus=$?
 				printf '%s\n' "$accountStatus" > "$clientSweepDir/$2.status"
 				return 0
@@ -201,7 +199,7 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 			if [ "$magicSweepStatus" != 0 ] ; then sweepComplete="false" ; fi
 			case "$magicSweepStatus" in 0|3) sweepScannedSomething="true" ;; esac
 			for clientMember in $clientMembers ; do
-				memberStatus="$( cat "$clientSweepDir/$clientMember.status" 2>/dev/null )" || memberStatus=""
+				IFS= read -r memberStatus < "$clientSweepDir/$clientMember.status" 2>/dev/null || :
 				case "$memberStatus" in
 					0|3|4)
 						## Tested: a document that cannot be read is no coverage, and

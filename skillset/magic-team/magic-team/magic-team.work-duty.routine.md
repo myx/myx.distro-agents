@@ -54,6 +54,8 @@ None.
 - Work the input before you wait; never wait with input unworked.
 - **A cycle drains its input and writes the team state, then rewinds.** Each inquiry leaves the inbox, each message is worked, and each item the cycle touched has its true state on the board.
 - A cycle never repeats work that the team state shows as finished.
+- A duty defers its non-urgent tasks, groups them by type, and works each group in one batch.
+- A duty never waits on a running test. It records the test in its `CheckList` and goes on with its other work.
 - A scan entry is enough to act on, or says in one line what to read and why. No cycle reads an item only to learn what its scan entry says.
 - A reasonable amount of work is the floor of a cycle, never its ceiling.
 - A cycle drains. It handles whole tasks: a hundred small related items in one cycle, or several different tasks, or one batch of similar ones. It never leaves a task part done to rewind.

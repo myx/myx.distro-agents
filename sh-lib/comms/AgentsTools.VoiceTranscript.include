@@ -42,9 +42,9 @@ AgentsToolsVoiceWords(){ ## member, file id -- the annotation standing in the fi
 		[ -n "$voiceClip" ] || voiceWhy="no temporary file could be made for the clip"
 	fi
 	if [ -z "$voiceWhy" ] ; then
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		voiceFetchRc=0
-		voiceFetchSay="$( DistroAgentsTools --intern-op-comms-slack-file-fetch "$voiceMember" "$voiceId" "$voiceClip" --overwrite 2>&1 > /dev/null )" || voiceFetchRc=$?
+		voiceFetchSay="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-file-fetch "$voiceMember" "$voiceId" "$voiceClip" --overwrite 2>&1 > /dev/null )" || voiceFetchRc=$?
 		if [ "$voiceFetchRc" != "0" ] ; then
 			voiceWhy="$( printf '%s\n' "$voiceFetchSay" | LC_ALL=C sed -n '$p' )"
 			[ -n "$voiceWhy" ] || voiceWhy="the clip could not be fetched from Slack"

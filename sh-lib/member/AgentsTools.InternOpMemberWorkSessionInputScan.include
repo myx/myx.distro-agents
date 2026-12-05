@@ -40,8 +40,7 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 
 		## The member's whole own inbox, its notes one line each (a note is read with --get-inbox-item), and the member's open board items as one count line with the call that lists
 		## them: no step of the routine reads the items of the board from this scan.
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-session-context-scan "$memberName" \
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$memberName" \
 			--state ${agentsBoardOpenStates// / --state } \
 			--all-types --filter-owner "$memberName" \
 			"${scanInbox[@]}" \

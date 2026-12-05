@@ -5253,7 +5253,7 @@ Standing decisions of the human-owner. Each holds until he changes it.
 
 ## The schedule as a service thread (S12.12)
 
-- **The schedule runs in a process of its own, on the shared on-demand thread.** `--intern-schedule --run` serves `AgentsToolsScheduleThreadPass` (`sh-lib/schedule/AgentsTools.ScheduleThread.include`), the schedule's steps (`AgentsToolsScheduleLoop`) and the board's dependencies (`AgentsToolsBoardDependencies`), on the one thread `AgentsTools.OnDemandThread.include` gives. `--one` makes one pass and ends, for a check by hand. Its files are in `.local/agents/schedule-thread/`: `request.fifo`, `thread.lock`, `thread.log`, `thread.wanted` and `thread.asked`.
+- **The schedule runs in a process of its own, on the shared on-demand thread.** `--intern-schedule --run` serves `AgentsToolsScheduleThreadPass` (`sh-lib/schedule/AgentsTools.ScheduleThread.include`), the schedule's steps (`AgentsToolsScheduleLoop`) and the board's dependencies (`AgentsToolsBoardDependencies`), on the one thread `AgentsTools.OnDemandThread.include` gives. `--one` makes one pass and ends, for a check by hand. Its files are in `.local/agents/schedule-thread/`: `request.fifo`, `thread.lock`, `thread.log`, `thread.wanted` and `thread.asked`. A `--run` claims `thread.lock` at its head, before it opens that log, so one workspace runs one schedule thread and a second start refuses on its own stderr with the holder's pid.
 - **The passes are minutes apart, and the includes are parsed once.** A pass runs when `MDAT_SCHEDULE_PASS_SECONDS` (180) have passed since the last one, so with a morning review at 09:00 and grooming at 09:00 a rig's schedule is checked within a few minutes of its time, and the cost of a rig that does nothing is one pass every three minutes. The includes a pass needs are read once, at the thread's first pass, and the variables survive between passes: that is the profit over the main loop's iteration, which parses them at each turn.
 - **One ask starts it, and the ask is throttled.** `AgentsToolsScheduleThreadAsk` is the only way it is started or put back. It reads `thread.lock`, answers `alive <pid>` where the process it names still lives, and otherwise starts the thread. It looks at the lock no more than once in `MDAT_SCHEDULE_ASK_SECONDS` (300), so a place that asks often spends one file test. It says one line: `off`, `waiting`, `alive <pid>`, `started <pid>` or `failed - <why>`.
 - **Three places ask, and none is a watcher of its own.** A session's control thread asks at its read in full, which comes once a minute at most. That is S12.12's "logically cheap place", as that same thread and the spawn path start the communications reader.
@@ -5585,12 +5585,12 @@ gives it up too, however alive its run looks, and so does one whose waiting hold
 HOW MANY RUNS STAND BESIDE EACH OTHER, AND WHAT DECIDES IT. The line became the team's throttle, and the pace line
 the schedule keeps is its only measure: the median machinery time of a tool call of the live runs over
 MDAT_TOOL_PACE_WINDOW_SECONDS (300 s), held against MDAT_TOOL_PACE_MS (4000 ms). Neither load average nor a probe of
-this shell's own speed is read. The runner never takes that measure, which walks the whole `spawned/` tree: it reads the
-file each rig keeps it in, `<rig>/.local/agents/schedule/pace.measure`, of the rigs AgentsToolsSuperviseRigs names, and the
-freshest one decides. Lanes are laneMax, the machine's own count (suite-lanes/max, else MDAT_SUITE_LANES, else 3), while
-that measure reads under the gate, rests on fewer than 3 calls, is older than MDAT_TOOL_PACE_CACHE_SECONDS (60 s) or is on
-no rig: a duty start is allowed on the same readings. Over the gate it is one lane. A count set by hand in suite-lanes/count
-wins, up to laneMax. The count is read when a run joins the line and again every 15 passes of its wait.
+this shell's own speed is read. The runner never takes that measure, which walks the whole `spawned/` tree: it reads this
+rig's own pace file, `$MMDAPP/.local/agents/schedule/pace.measure`, and no other rig's. Lanes are laneMax, the machine's
+own count (suite-lanes/max, else MDAT_SUITE_LANES, else 3), while that measure reads under the gate, rests on fewer than
+3 calls, is older than MDAT_TOOL_PACE_CACHE_SECONDS (300 s) or is missing: a duty start is allowed on the same readings.
+Over the gate it is one lane. A count set by hand in suite-lanes/count wins, up to laneMax. The count is read when a run
+joins the line and again every 15 passes of its wait.
 
 A LANE IS WHAT A RUN HOLDS, AND THE QUEUE IS STILL IN ARRIVAL ORDER. A run takes one lane at its turn
 and gives it back when it ends, so two runs stand beside each other exactly as many lanes allow. A
@@ -5685,8 +5685,6 @@ the key; a pass is believed for seven days, and every run removes the ones older
 that, of every test. A run reads none of it and runs what it is told: `--passed` is the
 one reader, for whoever decides what is left to run, as the retest queue does
 (sh-lib/member/AgentsTools.MemberRetest.include).
-
-
 
 ## sh-lib/team-data/AgentsTools.TeamDataGate.include
 
@@ -7391,6 +7389,8 @@ A question about how a message, a wake or a tool call reaches a session has one 
 
 This table is a pointer, never a copy. Where a mechanism needs its detail, the owning file is the authority, and the page links to it rather than restating it.
 
+The drift check `sh-test/magic/AgentsSessionDeliveryDocsCheck.test.sh` holds both pages: every cited path, line and function name, every bare `:NN` continuation, and every sentence's named function to that function's own body.
+
 ## The hold floor lets an emergency through and nothing else
 
 - **An emergency item is still confirmed and advanced under a hold. An important or urgent item starts nothing.** The schedule's important-and-emergency step reads the hold from the pass's own flags (`sh-lib/schedule/AgentsTools.DispatcherSchedule.include:2119`, `:2125` to `:2137`). The pass calls it at `:2631` and `:2641`.
@@ -7658,3 +7658,31 @@ page id nothing holds `404` on both.
 ## Apply gate
 
 - `bash {root}/sh-test/solid/AgentsSolidBreachScan.sh {root}`
+
+## The trivials scan cannot see a name held in a dispatch table
+
+`AgentsSolidTrivials.py` masks each mention line before it searches it, so a function named only inside a quoted dispatch table is invisible to `mentionsElsewhere`, and the `holds` kind never fires. The row then printed for such a function is a false positive: the name is reached through a variable, which `code-craft.md` names as an API form and keeps.
+
+`AgentsWaitProbeInquiries` is the instance: `agentsWaitProbeOf` holds `inquiries:AgentsWaitProbeInquiries`, and the call site slices the name out and runs it.
+
+A fix widens the mention scan only on a `name=` assignment, and only for a word that is one colon- or space-separated token of that value. Widening it to every masked string makes each comment and message naming a function count as an API, which hides real trivial functions instead of reporting them.
+
+## A shared include on the common prefix costs every caller
+
+A repeat moved into a file every caller already parses is a new load in front of every path, not a saving. The wait roster gave the case: three probes each read the DM roster, a merge put that read into `AgentsTools.MemberWaitCore.include`, and every wait probe sources that file, so code three paths needed became code every path lexed. The repair is not to forbid the include: the shape that serves three probes is a small file sourced at each of the three call sites, and nothing else parses it.
+
+The deciding question is what the running path gains, never how alike the text looks. Two copies on two paths are two paths paying for what each uses. One copy on the common prefix is every path paying for what it does not, and the fan-out multiplies that.
+
+So a step that looks repeated across probes stays where it is. The rule against duplication binds code that must change together, inside one path or one operation family, not similar steps on separate paths.
+
+## The owed replies a member keeps
+
+The store is the member's, not the run's: another run of the member may answer what one noted. A line is a person's when it carries a reply address and none of the tooling's own marks (`[tracking:`, `[author-run:`, `[addressee-run:`, `[sender:`), which every post of the tooling carries (`AgentsSlackMessagesFormat.awk`). A member's own posts never reach a Wait with `include-own=false`, so they are not noted.
+
+Only a message that needs an answer is owed, and the member is asked in it. A post of the team bot's account, one of the member's own account or name, a commit notice (a text that opens with `COMMIT:` in a code mark) and a review verdict (a text whose first word is accept, return or reject) are not owed: the verdict is itself an answer. A message Slack gives a kind of its own is a notice that asks nothing, so a join, a topic change and a bot's line are not owed either; the kinds that still carry a person's own post are `file_share`, `thread_broadcast` and `me_message` (`[subtype: <kind>]`). A store line of our own post, `[local: <id>]`, is no message anyone else sent.
+
+A row whose time stamp may name no message is proved against the message: an ask row, whose record keeps the ts of its first post through a revise, and a store line of our own post, whose ts is the whole second it was stored at. Slack is asked to read that exact message, once, as the row is noted. Only its own answer that no message carries that ts sends the row to `<member>.dismissed`; an answer that says nothing either way keeps it, and so does a message Slack does name. The addresses in `<member>.dismissed` are read at every noting pass: they are never noted, and their stored rows leave the store.
+
+One message is noted once, by its time stamp as well as its reply address, whatever conversation id it arrives under. The human-owner's account is never passed over, whatever a cache names it. A noting pass drops the stored rows whose user is an account it would skip, or the member's own name, or whose address is dismissed, and rewrites the store only then.
+
+The file is `schedule/owed/<member>`, one line an owed reply: `<epoch> TAB <reply address> TAB <user> TAB <first 120 characters>`. The store exists because of one incident: a person's question was read by three runs and answered nowhere, and his quote of it four hours later got two status replies in his thread (`task-20261109T1606Z`). So every Wait that hands a person's message over notes it here, a send of the member into that thread clears it, and every Wait result opens with the ones older than `MDAT_OWED_REPLY_SECONDS` (1800) until they are answered where they were asked.

@@ -93,7 +93,6 @@ rigList(){
 		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s INT $$|no file name: the shell re-raises on itself the signal it trapped, once its claimed temps are removed' \
 		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s HUP $$|no file name: the shell re-raises on itself the signal it trapped, once its claimed temps are removed' \
 		'sh-lib/session/AgentsTools.SessionTokens.include|3|$rollupCache.tmp.$$|the rollup cache of one session store, rebuilt by its one harness process in its main shell and renamed into place' \
-		'sh-lib/manager/AgentsTools.ManagerRoutine.include|3|$indexFile.part.$$|the routine index of one console, rebuilt by that console in its main shell and renamed into place; two consoles are two processes' \
 		'sh-lib/comms/AgentsTools.OpSendDutyDispatch.include|1|-duty-dispatch-$dutyCaller-$$.md|the name of one inquiry, written once by the one call of the operation, with the second and the caller beside the pid' \
 		'sh-lib/harness/AgentsHarnessContext.include|3|"$$"|no file name: the pid of the writer of a context file, kept with its start and compared on a resume' \
 		'sh-lib/mcp/AgentsTools.InternMcpRequest.include|1|"$$" > "$mcpScratchRoot/wire.holder"|no file name: the pid of the request that holds the wire, written into the holder file' \
@@ -127,6 +126,7 @@ rigList(){
 		'sh-lib/magic/AgentsTools.InternMainLoop.include|2|"$$"|no file name: the pid of the main loop that holds the workspace, in its guard and its pid file' \
 		'sh-lib/magic/AgentsTools.InternMainLoop.include|1|"$$ "|no file name: the pid of the main loop, read back from its pid file by the exit trap' \
 		'sh-lib/team-data/AgentsTools.TeamDataStoreLock.include|3|"$$"|no file name: the pid of the lock holder, written in the lock and compared with it' \
+		'sh-lib/schedule/AgentsTools.ReleaseCandidateAdd.include|1|"$$"|no file name: the pid of the lock holder, written into the lock it just made and probed by the next taker' \
 		'sh-lib/magic/AgentsTools.InternMainLoop.include|3|main-loop.config-check.last.$$|written by the main loop itself, a step after another in its own shell' \
 		'sh-lib/magic/AgentsTools.InternMainLoop.include|3|pending-collect.last.$$|written by the main loop itself, a step after another in its own shell' \
 		'sh-lib/magic/AgentsTools.InternMainLoop.include|3|pending-remind.last.$$|written by the main loop itself, a step after another in its own shell' \
@@ -138,18 +138,17 @@ rigList(){
 		'sh-lib/member/AgentsTools.ActingMember.include|1|no-session-$$|no file name: a session label for a refusal record' \
 		'sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include|2|$( date +%s )$$|no file name: a queue number' \
 		'sh-lib/session/AgentsTools.SessionTranscriptLoop.include|2|"$$"|no file name: the pid of the harness run' \
+		'sh-lib/session/AgentsTools.ToolTask.include|1|callSelf="$$"|no file name: the pid of the shell the call runs in, read at the top of its process; a call in a subshell reads its child’s parent instead' \
 		'sh-lib/mcp/AgentsTools.InternMcpServer.include|1|--intern-mcp-request "$$"|no file name: the server names itself to its request' \
 		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include|1|spawn-proxy-$timestamp-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a receipt id, made its own by the first eight of the spawn id' \
 		'sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.include|1|dispatch-$timestamp-spawn-proxy-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a dispatch item name, made its own by the first eight of the spawn id' \
 		'sh-lib/grants/AgentsTools.InternOpChange.include|4|$holdDir/shown.$$|inside the folder of one held change, named by an id made for it' \
-		'sh-lib/inbox/AgentsTools.InternOpInboxToProcessed.include|1|.inbox-to-processed.$$|beside the one inbox item it replaces: shared only by two marks of that one item at the same moment' \
+		'sh-lib/common/AgentsTools.LocalLock.include|2|selfPid="$$"|no file name: the pid of the shell that takes the lock, written into the lock so its next taker can tell whether the holder lives' \
 		'sh-lib/questions/AgentsTools.InternOpPendingReplyOpen.include|4|$pendingRoot/.$pendingId.md.$$|named by the id made for this one new record' \
 		'sh-lib/questions/AgentsTools.InternOpPendingReplyClose.include|3|$pendingFile.$$|under the lock of that one pending reply' \
 		'sh-lib/questions/AgentsTools.InternOpPendingReplyClarify.include|3|$clarFile.$$|under the lock of that one pending reply' \
 		'sh-lib/questions/AgentsTools.InternOpPendingReplyRevise.include|3|$revFile.$$|under the lock of that one pending reply' \
 		'sh-lib/grants/AgentsTools.InternOpPermissionHook.include|1|mdat-permission-hook-held.$$.$RANDOM|a client hook is a process of its own for each call, and the mark is one another process makes, so it cannot be made beforehand' \
-		'sh-lib/common/AgentsTools.LocalLock.include|1|printf '\''%s'\'' "$$" > "$agentsLocalLockPath"|no file name: the holder a lock names' \
-		'sh-lib/common/AgentsTools.LocalLock.include|1|!= "$$"|no file name: the holder a lock names' \
 		'sh-lib/email/AgentsTools.MemberCommsEmail.include|1|mdat-comms-email-boundary-$$-$RANDOM|no file name: the boundary inside one message' \
 		'sh-lib/questions/AgentsTools.Escalation.include|1|AgentsToolsEscalationClaimStart "$$"|no file name: a process asked about' \
 		'sh-lib/questions/AgentsTools.Escalation.include|3|$noteFile.$$.tmp|the note of one record, written by the holder of the claim on that record alone' \
@@ -168,6 +167,7 @@ rigList(){
 		'sh-lib/run/AgentsTools.RunLeft.include|3|$keepFile.$$.aside|the file of one run, named by its spawn id: a stop or a kill of one run is one call at a time' \
 		'sh-lib/session/AgentsTools.SessionTokens.include|2|$addDir/tokens.$$|inside the store of one session id, added to by its one harness process, a round after another' \
 		'sh-lib/spawn/AgentsTools.SpawnSandboxInput.include|1|.conversation.read.$$|inside the input folder of one sandbox, which one start fills: two fills of one sandbox share that whole folder, whatever this is named' \
+		'sh-lib/wait/AgentsTools.MemberWait.include|1|sweepSelf="$$"|no file name: the pid of the shell that sweeps the stale wait folders, read at the top of its process; a call in a subshell reads its child’s parent instead' \
 		'sh-lib/spawn/AgentsTools.SpawnProxyClose.include|1|mdat-session-run-ops.$$.$1|made its own by the process id of the console just started' \
 		'sh-lib/spawn/AgentsTools.SpawnSessionParent.include|1|queued-spawn-$$.md|no temp file: an inbox note name, unique by minute and pid' \
 		'sh-lib/harness/AgentsHarnessToolsFile.include|1|.mdat-write.$$|under the write lock of that one target' \

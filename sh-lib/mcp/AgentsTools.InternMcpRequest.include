@@ -147,15 +147,39 @@ AgentsMcpSendError(){
 	return 0
 }
 
+## The listed pieces of tools.d (served, unserved, secondary) as one text, trailing newlines dropped, into mcpToolsText.
+AgentsMcpToolsRead(){
+	local readFile readPiece
+	mcpToolsText=""
+	for readFile in served unserved secondary ; do
+		readPiece=""
+		{ IFS= read -r -d '' readPiece < "$mcpToolsDir/$readFile" ; } 2> /dev/null || :
+		mcpToolsText="$mcpToolsText$readPiece"
+	done
+	while : ; do case "$mcpToolsText" in *$'\n') mcpToolsText="${mcpToolsText%$'\n'}" ;; *) break ;; esac ; done
+}
 ## A tool this server lists, for BatchTools: rc 0 it serves it.
 AgentsMcpBatchServes(){ ## tool name
 	case "$1" in ''|*'"'*|*'\'*) return 1 ;; esac
 	case "$1" in execute) return 0 ;; RootSession) [ -z "${MDAT_MCP_SERVED_MARKER:-}" ] ; return ;; esac
-	[ -n "$mcpToolsDir" ] && LC_ALL=C grep -qF -- "{\"name\":\"$1\"," "$mcpToolsDir/served" "$mcpToolsDir/unserved" "$mcpToolsDir/secondary" 2> /dev/null
+	[ -n "$mcpToolsDir" ] || return 1
+	[ -n "${mcpToolsText:-}" ] || AgentsMcpToolsRead
+	case "$mcpToolsText" in *"{\"name\":\"$1\","*) return 0 ;; esac
+	return 1
 }
 ## The tools this server lists, one a line, for the refusal of a name BatchTools does not serve.
 AgentsMcpBatchServedNames(){
-	{ printf '%s\n' execute ; [ -z "$mcpToolsDir" ] || LC_ALL=C grep -h -o '{"name":"[^"]*"' "$mcpToolsDir/served" "$mcpToolsDir/unserved" "$mcpToolsDir/secondary" 2> /dev/null ; } | LC_ALL=C sed -e 's/^.*:"//' -e 's/"$//' | LC_ALL=C awk '!seen[$0]++ { print $0 ; }'
+	local namesKey='{"name":"' namesRest namesName namesSeen=$'\n'execute$'\n'
+	printf '%s\n' execute
+	[ -n "$mcpToolsDir" ] || return 0
+	[ -n "${mcpToolsText:-}" ] || AgentsMcpToolsRead
+	namesRest="$mcpToolsText"
+	while : ; do
+		case "$namesRest" in *"$namesKey"*) ;; *) break ;; esac
+		namesRest="${namesRest#*"$namesKey"}"
+		namesName="${namesRest%%\"*}"
+		case "$namesSeen" in *$'\n'"$namesName"$'\n'*) ;; *) namesSeen="$namesSeen$namesName"$'\n' ; printf '%s\n' "$namesName" ;; esac
+	done
 }
 ## One call of a batch: a request of its own, exactly as this server makes one, its sequence number its own
 ## (a million to each request, then the call), its reply's own result text on stdout, rc 1 where the reply
@@ -505,7 +529,7 @@ case "$1" in
 			;;
 			tools/list)
 				mcpToolsListPieces=""
-				[ -z "$mcpToolsDir" ] || mcpToolsListPieces="$( cat "$mcpToolsDir/served" "$mcpToolsDir/unserved" "$mcpToolsDir/secondary" 2> /dev/null )"
+				[ -z "$mcpToolsDir" ] || { [ -n "${mcpToolsText:-}" ] || AgentsMcpToolsRead ; mcpToolsListPieces="$mcpToolsText" ; }
 				## The server's own RootSession tool, beside execute: the one root-harness session this
 				## server instance carries (AgentsTools.RootSession.include). Like the secondary tools it
 				## is withheld through another server, so a nested enumeration still sees execute alone.
@@ -535,7 +559,8 @@ case "$1" in
 				case "$mcpToolName" in
 					''|*'"'*|*'\'*) ;;
 					*)
-						[ -z "$mcpToolsDir" ] || ! LC_ALL=C grep -qF -- "{\"name\":\"$mcpToolName\"," "$mcpToolsDir/served" || mcpIsHarnessTool=1
+						[ -z "$mcpToolsDir" ] || [ -n "${mcpToolsServed:-}" ] || { IFS= read -r -d '' mcpToolsServed < "$mcpToolsDir/served" ; } 2> /dev/null || :
+						[ -z "$mcpToolsDir" ] || case "${mcpToolsServed:-}" in *"{\"name\":\"$mcpToolName\","*) mcpIsHarnessTool=1 ;; esac
 					;;
 				esac
 				## A tool that asks is known by its table (AgentsTools.AskPost.include): each blocks

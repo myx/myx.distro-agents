@@ -53,7 +53,14 @@ function fromTarget(target,   rest, at) {
 BEGIN {
 	if (source != "") { fromTarget(source) ; }
 	while ( ( getline line ) > 0 ) {
-		if (line ~ /^# in /) { conv = substr(line, 6) ; thread = "" ; print line ; continue ; }
+		## A marker naming both, `# in <conversation>:<thread>`, is an ask addressed to the member: it answers in that thread, so
+		## the two parts are taken apart here. Read whole, the pair made an address of three parts, which names no message at all.
+		if (line ~ /^# in /) {
+			rest = substr(line, 6) ; at = index(rest, ":") ;
+			conv = (at > 0) ? substr(rest, 1, at - 1) : rest ;
+			thread = (at > 0 && kind == "slack") ? substr(rest, at + 1) : "" ;
+			print line ; continue ;
+		}
 		if (line ~ /^# replies to your post /) {
 			rest = substr(line, 24) ;
 			at = 0 ;

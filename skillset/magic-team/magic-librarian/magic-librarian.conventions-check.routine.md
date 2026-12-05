@@ -6,7 +6,7 @@ requires-session-kind: standalone
 start-context: any
 input-scan-def: none
 review-by: inherit
-deliverables: each finding with the file and line of the analog it is checked against
+deliverables: each finding with the file and the quoted sentence of the analog it is checked against
 deliverables: each finding classified as a violation, a judgement call or clean, and each wording finding with its best replacement
 runs-at: none
 ---
@@ -46,7 +46,7 @@ runs-at: none
 - Does:
   - Check naming, error-message shape, placement, shape and verbosity, style rules stated in the analog, substance, and formulation quality.
 - Doesn't:
-  - Invent a convention not demonstrated in real files: every finding cites the file and line it is checked against.
+  - Invent a convention not demonstrated in real files: every finding cites the file and the quoted sentence it is checked against.
 
 # Opening steps
 
@@ -65,7 +65,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - rule: a word count over a bullet is `wc -w` on its own text, with the `- ` marker, a leading bold term and a trailing `;` left in.
 3. **structure-the-output**: Structure every output in labelled sections, with before and after where relevant.
 4. **classify-each-finding**: Classify each finding: genuine violation, judgement call worth flagging, or clean. A formulation is a genuine finding when it is not easily understood, or when a better candidate exists. It is also one when a readback drops an intent, detail or benchmark the original had.
-5. **cite-real-evidence**: Cite the file and line each finding is checked against. An output-style finding cites the clause number and the measured value. A clause carrying no number is a judgement call.
+5. **cite-real-evidence**: Cite the file and the quoted sentence each finding is checked against. An output-style finding cites the clause number and the measured value. A clause carrying no number is a judgement call.
 6. **check-substance-not-wording**, steps:
    - check the content agrees with related rules elsewhere: no contradiction, no missing connection
    - check for behaviour with no rule behind it

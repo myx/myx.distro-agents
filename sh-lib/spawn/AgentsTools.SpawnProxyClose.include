@@ -85,8 +85,7 @@ AgentsToolsSpawnProxyCloseDispatch(){
 		echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: the board's state folders could not be made, so dispatch item $itemName was not closed" >&2
 		return 0
 	}
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	printf '%s\n' "$resultBody" | DistroAgentsTools --intern-op-board-upsert-move-edit "$itemTargetState" "$itemName" \
+	printf '%s\n' "$resultBody" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$itemTargetState" "$itemName" \
 		--from-state:"$itemState" \
 		--header:upsert:status:dispatch-"$outcome" \
 		--header:upsert:resolved-at:"$( date +"%Y-%m-%d %H:%M %z" )" \
@@ -493,7 +492,7 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 AgentsToolsSpawnProxyStaleHandbackTell(){ ## the member the scan acts as, the reviewer told, the item, how long it waited
 	local staleBy="$1" staleTo="$2" staleItem="$3" staleWaited="${4:-}" staleArgs staleText
 	[ -n "$staleBy" ] && [ -n "$staleTo" ] && [ -n "$staleItem" ] || return 0
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	## A post to the DM of magic-coordinator opens with its mention, which is the human-owner's own account: he got every notice as an alert, 289 in a day.
 	## The coordinator's notices go to the event-track thread, named by no one. Another member's notice is still a DM that names it.
 	if [ "$staleTo" = magic-coordinator ] ; then
@@ -502,7 +501,7 @@ AgentsToolsSpawnProxyStaleHandbackTell(){ ## the member the scan acts as, the re
 		staleArgs=( "$staleBy" "$staleTo" --identity-bot --address-to "$staleTo" --from-stdin )
 	fi
 	staleText="A handback nobody read: ${staleItem%.md} has waited ${staleWaited}s for a verdict. Its run ended and its record waits in review."
-	printf '%s\n' "$staleText" | DistroAgentsTools --intern-op-comms-slack-send-message ${staleArgs[@]+"${staleArgs[@]}"} > /dev/null 2>&1 || :
+	printf '%s\n' "$staleText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${staleArgs[@]+"${staleArgs[@]}"} > /dev/null 2>&1 || :
 	return 0
 }
 
@@ -632,14 +631,13 @@ AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
 		}
 	' "${ncItems[@]}" 2> /dev/null )"
 	[ -n "$ncKept" ] || return 0
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	while IFS=$'\t' read -r ncState ncName ncField ncValue ; do
 		[ -n "$ncState" ] && [ -n "$ncName" ] && [ -n "$ncField" ] || continue
 		if [ -n "$ncValue" ] ; then
-			DistroAgentsTools --intern-op-board-upsert-move-edit "$ncState" "$ncName" --from-state:"$ncState" \
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$ncState" "$ncName" --from-state:"$ncState" \
 				--header:upsert:"$ncField":"$ncValue" --context "${MDSC_CMD:-spawn-close}" --log-verb:updated > /dev/null 2>&1 < /dev/null || :
 		else
-			DistroAgentsTools --intern-op-board-upsert-move-edit "$ncState" "$ncName" --from-state:"$ncState" \
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$ncState" "$ncName" --from-state:"$ncState" \
 				--header:remove:"$ncField" --context "${MDSC_CMD:-spawn-close}" --log-verb:updated > /dev/null 2>&1 < /dev/null || :
 		fi
 	done <<< "$ncKept"

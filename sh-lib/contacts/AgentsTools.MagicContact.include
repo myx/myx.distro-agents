@@ -27,8 +27,7 @@ case "$1" in
 		## under the sender's own credentials: a spawned session names only itself.
 		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 		AgentsToolsActingMemberCheck "$digestMember" magic-contact-digest-send || { set +e ; return 1 ; }
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-contact-digest-send "$digestMember" "$commsClient" "$@" \
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.include" --intern-op-contact-digest-send "$digestMember" "$commsClient" "$@" \
 			--context --magic-contact-digest-send
 		return $?
 	;;

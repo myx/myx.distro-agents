@@ -43,6 +43,11 @@ rigActor="magic-developer"
 rigSession="rig-apply"
 rigOpSession=""
 rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+## The reader of the diff, stubbed: MDAT_APPLY_REVIEW_STUB names a script whose output is the reply. Its reply is the file beside it, and a missing file is a reader that cannot be reached.
+## Every apply here is read first by it and passed, unless a scenario sets rigAutoReview to no.
+rigStub="$rigTmp/reviewer.sh"
+printf 'cat "$0.reply" || exit 3\n' > "$rigStub" && printf 'VERDICT: PASS\n' > "$rigStub.reply" || exit 1
+rigAutoReview=yes
 
 ## One run of the operation, in its own bash, with the workspace and the repository it applies to. Output and rc captured.
 ## A plan or an apply runs under the rig session's grants, recorded first for every live path this work lists, as the refusal
@@ -60,8 +65,9 @@ rigOp(){ ## result file, the operation's verb and arguments...
 			fi
 		;;
 	esac
+	[ "$opVerb:$rigAutoReview" != apply:yes ] || rigOp "$res.review" review "$@"
 	env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID \
-		MMDAPP="$rigWs" MDAT_SPAWN_AGENT="$rigActor" MDAT_SESSION_ID="${rigOpSession:-$rigSession}" \
+		MMDAPP="$rigWs" MDAT_SPAWN_AGENT="$rigActor" MDAT_SESSION_ID="${rigOpSession:-$rigSession}" MDAT_APPLY_REVIEW_STUB="$rigStub" \
 		MDAT_APPLY_BEFORE_PUT="${MDAT_APPLY_BEFORE_PUT:-}" MDAT_APPLY_BEFORE_CHECK="${MDAT_APPLY_BEFORE_CHECK:-}" "$BASH" -c '
 		. "$1" ; shift
 		DistroAgentsTesting --apply-tool "$@"
@@ -188,27 +194,47 @@ cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt"
 rigOp "$rigTmp/awk.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "refused as not done, naming the file on a line of its own, and no file put in place" \
 	"$( cat "$rigTmp/awk.out.rc" ):$( LC_ALL=C grep -c -x -F 'myx/p/d/a.awk' "$rigTmp/awk.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" ):$( LC_ALL=C grep -c MINE "$rigLiveD/b.txt" )" "4:1:0:0"
+rigFresh ; printf '{ print $1; }\n' > "$rigMineD/a.awk"
+printf 'myx/p/d/a.awk\nmyx/p/d/a.sh\nmyx/p/d/b.txt\n' > "$rigScratch/changed-files.txt"
+cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt"
+rigOp "$rigTmp/awk-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "control: the same work with an awk line that holds the ; lands" \
-	"$( rigFresh ; printf '{ print $1; }\n' > "$rigMineD/a.awk" ; printf 'myx/p/d/a.awk\nmyx/p/d/a.sh\nmyx/p/d/b.txt\n' > "$rigScratch/changed-files.txt" ; cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt" ; rigOp "$rigTmp/awk-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/awk-ok.out.rc" )$( LC_ALL=C grep -c -e 'put in place (new): myx/p/d/a.awk' "$rigTmp/awk-ok.out" )" "01"
+	"$( cat "$rigTmp/awk-ok.out.rc" )$( LC_ALL=C grep -c -e 'put in place (new): myx/p/d/a.awk' "$rigTmp/awk-ok.out" )" "01"
 rigAssert "and the clean awk file stands on live" "$( [ -f "$rigLiveD/a.awk" ] && printf kept || printf gone )" kept
+rigFresh ; printf '{ print $1 }\n' > "$rigLiveD/c.awk"
+cp -p "$rigLiveD/c.awk" "$rigBaseD/c.awk"
+printf '{ print $1 }\n{ x = \"}\" ; }\n# a } here\n' > "$rigMineD/c.awk"
+printf 'myx/p/d/c.awk\nmyx/p/d/a.sh\nmyx/p/d/b.txt\n' > "$rigScratch/changed-files.txt"
+cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt"
+rigOp "$rigTmp/awk-old.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "control: an awk file adding no such line lands, though live already holds one, and a } in a string or a comment is no such line" \
-	"$( rigFresh ; printf '{ print $1 }\n' > "$rigLiveD/c.awk" ; cp -p "$rigLiveD/c.awk" "$rigBaseD/c.awk" ; printf '{ print $1 }\n{ x = \"}\" ; }\n# a } here\n' > "$rigMineD/c.awk" ; printf 'myx/p/d/c.awk\nmyx/p/d/a.sh\nmyx/p/d/b.txt\n' > "$rigScratch/changed-files.txt" ; cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt" ; rigOp "$rigTmp/awk-old.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/awk-old.out.rc" )" "0"
+	"$( cat "$rigTmp/awk-old.out.rc" )" "0"
 
 echo "-- the shell floor: a staged shell file that adds a path written by hand under the system temp folder is refused --"
 rigFresh ; printf 'cp x /%s/y\n' tmp >> "$rigMineD/a.sh"
 rigOp "$rigTmp/tmppath.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "refused as not done, naming the file on a line of its own, and neither file put in place" \
 	"$( cat "$rigTmp/tmppath.out.rc" ):$( LC_ALL=C grep -c -x -F 'myx/p/d/a.sh' "$rigTmp/tmppath.out" ):$( LC_ALL=C grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:0"
+rigFresh ; printf 'cp x /%s/y\n' tmp >> "$rigLiveD/a.sh"
+cp -p "$rigLiveD/a.sh" "$rigBaseD/a.sh"
+LC_ALL=C sed 's/^two$/two MINE/' "$rigLiveD/a.sh" > "$rigMineD/a.sh"
+printf '## see /%s/z\n' tmp >> "$rigMineD/a.sh"
+rigOp "$rigTmp/tmppath-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "control: a comment holding that path, and a path live already holds, land" \
-	"$( rigFresh ; printf 'cp x /%s/y\n' tmp >> "$rigLiveD/a.sh" ; cp -p "$rigLiveD/a.sh" "$rigBaseD/a.sh" ; LC_ALL=C sed 's/^two$/two MINE/' "$rigLiveD/a.sh" > "$rigMineD/a.sh" ; printf '## see /%s/z\n' tmp >> "$rigMineD/a.sh" ; rigOp "$rigTmp/tmppath-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/tmppath-ok.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+	"$( cat "$rigTmp/tmppath-ok.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
 
 echo "-- the shell floor: a staged shell file that adds an in-place sed with no backup suffix is refused --"
 rigFresh ; printf '%s -i s/a/b/ f\n' sed >> "$rigMineD/a.sh"
 rigOp "$rigTmp/sedi.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "refused as not done, naming the file on a line of its own, and neither file put in place" \
 	"$( cat "$rigTmp/sedi.out.rc" ):$( LC_ALL=C grep -c -x -F 'myx/p/d/a.sh' "$rigTmp/sedi.out" ):$( LC_ALL=C grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:0"
+rigFresh ; printf '%s -i s/a/b/ f\n' sed >> "$rigLiveD/a.sh"
+cp -p "$rigLiveD/a.sh" "$rigBaseD/a.sh"
+LC_ALL=C sed 's/^two$/two MINE/' "$rigLiveD/a.sh" > "$rigMineD/a.sh"
+printf '%s -i.bak s/a/b/ f\n' sed >> "$rigMineD/a.sh"
+rigOp "$rigTmp/sedi-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "control: a suffixed one, and a bare one live already holds, land" \
-	"$( rigFresh ; printf '%s -i s/a/b/ f\n' sed >> "$rigLiveD/a.sh" ; cp -p "$rigLiveD/a.sh" "$rigBaseD/a.sh" ; LC_ALL=C sed 's/^two$/two MINE/' "$rigLiveD/a.sh" > "$rigMineD/a.sh" ; printf '%s -i.bak s/a/b/ f\n' sed >> "$rigMineD/a.sh" ; rigOp "$rigTmp/sedi-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/sedi-ok.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+	"$( cat "$rigTmp/sedi-ok.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
 
 ## A rig package whose live MAGIC.md names the command; the Other section and a bullet of more than one backticked command print the root, so each would refuse if run.
 rigGate(){ ## the rows live's gate.txt holds, the rows the copy's holds
@@ -227,8 +253,63 @@ rigAssert "control: a row whose finding only moved to another line lands" \
 	"$( rigGate 'trivial d/x.sh:12 F' 'trivial d/x.sh:19 F' ; rigOp "$rigTmp/gate-moved.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/gate-moved.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
 rigAssert "control: a row only live holds lands" \
 	"$( rigGate $'row one\nrow two' 'row one' ; rigOp "$rigTmp/gate-less.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/gate-less.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+rigGate 'row one' $'row one\nrow two'
+printf '# p\n\n## Other\n\n- `cat {root}/d/gate.txt`\n' > "$rigRepo/source/myx/p/MAGIC.md"
+rigOp "$rigTmp/gate-none.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "control: a package whose MAGIC.md has no Apply gate section lands, though the copy differs" \
-	"$( rigGate 'row one' $'row one\nrow two' ; printf '# p\n\n## Other\n\n- `cat {root}/d/gate.txt`\n' > "$rigRepo/source/myx/p/MAGIC.md" ; rigOp "$rigTmp/gate-none.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/gate-none.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+	"$( cat "$rigTmp/gate-none.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+
+echo "-- the read gate: a lane lands only after a reader passed its diff --"
+rigAutoReview=no
+rigFresh ; rigOp "$rigTmp/noreview.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "no review: refused with one plain line, and nothing put in place" \
+	"$( cat "$rigTmp/noreview.out.rc" ):$( LC_ALL=C grep -c '^⛔ APPLY REFUSED: no review of this diff' "$rigTmp/noreview.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
+rigFresh ; rigOp "$rigTmp/pass.review" review --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a PASS review is kept: the diff's checksum on its first line, the verdict on its last" \
+	"$( cat "$rigTmp/pass.review.rc" ):$( [ "$( LC_ALL=C cksum < "$rigScratch/review.diff" )" = "$( LC_ALL=C sed -n 1p "$rigScratch/review.txt" )" ] && printf same || printf differ ):$( LC_ALL=C sed -n '$p' "$rigScratch/review.txt" )" "0:same:VERDICT: PASS"
+rigAssert "the reader is given the review routine, its three references and the diff, one a line, and told to use no git" \
+	"$( LC_ALL=C grep -c -x -F -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.handback-review.routine.md" -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-tester/reference/code-review.md" -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-developer/reference/code-craft.md" -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-developer/reference/shell.md" -e "$rigScratch/review.diff" "$rigScratch/review.dispatch.md" ):$( LC_ALL=C grep -c 'use no git' "$rigScratch/review.dispatch.md" )" 5:1
+rigOp "$rigTmp/pass.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "the control: the same lane, reviewed and unedited, applies" "$( cat "$rigTmp/pass.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" 0:1
+rigFresh ; rigOp "$rigTmp/stale.review" review --repository "$rigRepo" --scratch "$rigScratch" ; printf 'more\n' >> "$rigMineD/b.txt"
+rigOp "$rigTmp/stale.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "an edit after the review: refused with one plain line, and nothing put in place" \
+	"$( cat "$rigTmp/stale.out.rc" ):$( LC_ALL=C grep -c '^⛔ APPLY REFUSED: the diff changed after its review' "$rigTmp/stale.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
+rigFresh ; rigOp "$rigTmp/list.review" review --repository "$rigRepo" --scratch "$rigScratch" ; printf 'myx/p/d/b.txt\n' > "$rigScratch/removals.txt"
+rigOp "$rigTmp/list.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a removals.txt written after the review changes the diff: refused as stale, and nothing put in place" \
+	"$( cat "$rigTmp/list.out.rc" ):$( LC_ALL=C grep -c '^⛔ APPLY REFUSED: the diff changed after its review' "$rigTmp/list.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
+printf 'myx/p/d/a.sh:2: shell.md, a bare name: rename it\nFINDINGS: 1\nVERDICT: RETURN\n' > "$rigStub.reply"
+rigFresh ; rigOp "$rigTmp/fail.review" review --repository "$rigRepo" --scratch "$rigScratch" ; rigOp "$rigTmp/fail.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a RETURN review: the review ends 4, the apply is refused with one plain line, and nothing is put in place" \
+	"$( cat "$rigTmp/fail.review.rc" ):$( cat "$rigTmp/fail.out.rc" ):$( LC_ALL=C grep -c -x '⛔ APPLY REFUSED: the review did not pass: VERDICT: RETURN' "$rigTmp/fail.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:4:1:0"
+printf 'VERDICT: FAIL\n' > "$rigStub.reply"
+rigFresh ; rigOp "$rigTmp/failword.review" review --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a FAIL review ends 4 as well" "$( cat "$rigTmp/failword.review.rc" )" 4
+printf 'VERDICT: PASS\na note after it\n' > "$rigStub.reply"
+rigFresh ; rigOp "$rigTmp/late.review" review --repository "$rigRepo" --scratch "$rigScratch" ; rigOp "$rigTmp/late.out" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a PASS that is not the last line is no pass: refused, and nothing put in place" \
+	"$( cat "$rigTmp/late.out.rc" ):$( LC_ALL=C grep -c -x '⛔ APPLY REFUSED: the review did not pass: a note after it' "$rigTmp/late.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
+rm -f "$rigStub.reply"
+rigFresh ; rigOp "$rigTmp/gone.review" review --repository "$rigRepo" --scratch "$rigScratch" ; rigOp "$rigTmp/gone.apply" apply --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a reader that cannot be reached: the review ends 1, the apply is refused with the reason, and nothing is put in place" \
+	"$( cat "$rigTmp/gone.review.rc" ):$( cat "$rigTmp/gone.apply.rc" ):$( LC_ALL=C grep -c -x -e '⛔ APPLY REFUSED: the review did not pass: REVIEWER UNREACHABLE: its answer was empty or it failed' "$rigTmp/gone.apply" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "1:4:1:0"
+printf 'VERDICT: PASS\n' > "$rigStub.reply"
+rigFresh ; cp -p "$rigBaseD/a.sh" "$rigMineD/a.sh" ; cp -p "$rigBaseD/b.txt" "$rigMineD/b.txt" ; rigOp "$rigTmp/empty.review" review --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a lane that changes nothing has nothing to review: the review ends 1 and keeps no verdict" \
+	"$( cat "$rigTmp/empty.review.rc" ):$( LC_ALL=C grep -c 'nothing to review' "$rigTmp/empty.review" ):$( [ -e "$rigScratch/review.txt" ] && printf kept || printf none )" "1:1:none"
+rigStub="" ; rigFresh ; rigOp "$rigTmp/noset.review" review --repository "$rigRepo" --scratch "$rigScratch" ; rigStub="$rigTmp/reviewer.sh"
+rigAssert "no reviewer set in the settings: the review refuses naming both settings, ends 1 and keeps no verdict" \
+	"$( cat "$rigTmp/noset.review.rc" ):$( LC_ALL=C grep -c 'APPLY_REVIEW_PRESET.*APPLY_REVIEW_SETTINGS_WORKSPACE' "$rigTmp/noset.review" ):$( [ -e "$rigScratch/review.txt" ] && printf kept || printf none )" "1:1:none"
+rigRelDir="$rigWs/.local/agents/release-candidate"
+rigFresh ; rm -rf "$rigRelDir" ; mkdir -p "$rigRelDir" && rsync -a "$rigScratch/" "$rigRelDir/" || rigRefuse "the release candidate could not be laid"
+rigOp "$rigTmp/cand.out" apply --repository "$rigRepo" --scratch "$rigRelDir"
+rigAssert "the release candidate itself applies with no review: each lane in it passed one when it was added" "$( cat "$rigTmp/cand.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" 0:1
+rigFresh ; rm -rf "$rigRelDir" ; mkdir -p "$rigRelDir-copy" && rsync -a "$rigScratch/" "$rigRelDir-copy/" || rigRefuse "the copy could not be laid"
+rigOp "$rigTmp/copy.out" apply --repository "$rigRepo" --scratch "$rigRelDir-copy"
+rigAssert "control: a copy of it under another name is a lane, refused for want of a review" "$( cat "$rigTmp/copy.out.rc" ):$( LC_ALL=C grep -c '^⛔ APPLY REFUSED: no review of this diff' "$rigTmp/copy.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 4:1:0
+rm -rf "$rigRelDir-copy"
+rigAutoReview=yes
 
 echo "-- plan: the dry run, read-only, with the removed and added lines --"
 rigFresh ; rigOp "$rigTmp/plan.out" plan --repository "$rigRepo" --scratch "$rigScratch"

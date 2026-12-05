@@ -473,13 +473,14 @@ AgentsHarnessAnnounceTool(){
 	printf '   %s %s%-*s%s %s\n' "$announceIcon" "$harnessTool" "$harnessLabelWidth" "$harnessTruncated" "$harnessOff" "$announceDetail" >&2
 }
 
-AgentsHarnessArmGate(){ ## tool name -- prints the redirect when the call must wait for arming
+AgentsHarnessArmGate(){ ## tool name -- where the call must wait for arming: sets harnessResult to the redirect, rc 1
 	[ -z "$harnessToolOnly" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "$harnessAgent" ] && [ -z "$harnessArmedAt" ] || return 0
 	case "$1" in
 		Write|Edit|Bash|WorkspaceContextExecute|SendMessage|AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove|Agent|mcp__*__execute|mcp__*__Write|mcp__*__Edit|mcp__*__SendMessage|mcp__*__AskQuestion|mcp__*__ConfirmReadback|mcp__*__EscalateDecision|mcp__*__RequestPermission|mcp__*__ProposeApprove|mcp__*__Agent) ;;
 		*) return 0 ;;
 	esac
-	printf 'ERROR: read your duty file first: Skill name=%s file=%s.armed.md -- then retry this call. Nothing was done.\n' "$harnessAgent" "$harnessAgent"
+	printf -v harnessResult 'ERROR: read your duty file first: Skill name=%s file=%s.armed.md -- then retry this call. Nothing was done.' "$harnessAgent" "$harnessAgent"
+	return 1
 }
 
 ## The Skill calls of a batch, each with its entry as the batch returned it (text or json), to the arming note.
@@ -541,17 +542,6 @@ AgentsHarnessArmNote(){ ## tool name, arguments JSON, result -- records the armi
 }
 
 AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
-	type AgentsHarnessToolAskQuestion > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include"
-	type AgentsHarnessToolBash > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include"
-	type AgentsHarnessToolCheckList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
-	type AgentsHarnessToolListMcpResourcesTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include"
-	type AgentsHarnessToolSendMessage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
-	type AgentsHarnessToolSubagentHandback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include"
-	type AgentsHarnessToolWebSearch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearch.include"
-	type AgentsHarnessToolSkill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include"
-	type AgentsHarnessToolAgent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
-	type AgentsHarnessToolRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include"
-	type AgentsHarnessToolWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 	local harnessFuncName="$1" harnessFuncArgsRaw="$2"
 	## One parse per call -- a no-op when the announce already parsed this same string --
 	## and every arm below reads its fields from harnessArgV_*/harnessArgD_*.
@@ -562,54 +552,59 @@ AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 		Edit) AgentsHarnessArgExact "$harnessFuncArgsRaw" old_string old_text ; harnessArgOld="$harnessArgExact" ; AgentsHarnessArgExact "$harnessFuncArgsRaw" new_string new_text ;;
 	esac
 	case "$harnessFuncName" in
-		Read)      harnessResult="$( AgentsHarnessToolRead "${harnessArgV_path}" "${harnessArgV_offset}" "${harnessArgV_limit}" "${harnessArgV_pages}" "${harnessArgV_file_path}" "${harnessArgV_max_bytes:-}" )" ;;
-		Write)     harnessResult="$( AgentsHarnessToolWrite "${harnessArgV_path}" "$harnessArgExact" "${harnessArgV_file_path}" "$harnessFuncArgsRaw" )" ;;
-		Glob)      harnessResult="$( AgentsHarnessToolGlob "${harnessArgV_pattern}" "${harnessArgV_path}" "${harnessArgV_long}" )" ;;
-		Edit)      harnessResult="$( AgentsHarnessToolEdit "${harnessArgV_path}" "$harnessArgOld" "$harnessArgExact" "${harnessArgV_replace_all}" "${harnessArgV_file_path}" "$harnessFuncArgsRaw" )" ;;
-		Grep)      harnessResult="$( AgentsHarnessToolGrep "${harnessArgV_pattern}" "${harnessArgV_path}" "${harnessArgV_context}" "${harnessArgV_before}" "${harnessArgV_after}" "${harnessArgV_ignore_case}" "${harnessArgV_output_mode}" "${harnessArgV_glob}" "${harnessArgD_n}" "${harnessArgD_o}" "${harnessArgD_A}" "${harnessArgD_B}" "${harnessArgD_C}" "${harnessArgD_i}" "${harnessArgV_head_limit}" "${harnessArgV_offset}" "${harnessArgV_multiline}" "${harnessArgV_type}" )" ;;
-		Bash)      harnessResult="$( AgentsHarnessToolBash "${harnessArgV_cwd}" "${harnessArgV_command}" "${harnessArgV_timeout}" "${harnessArgV_detach}" "${harnessArgV_handle}" "${harnessArgV_stop}" "${harnessArgV_offset}" "${harnessArgV_limit}" "${harnessArgV_stdin}" "${harnessArgV_output_mode}" )" ;;
-		WorkspaceContextExecute) harnessResult="$( AgentsHarnessToolWorkspaceContextExecute "${harnessArgV_command}" "${harnessArgV_workspace}" "${harnessArgV_timeout}" )" ;;
-		WebSearch) harnessResult="$( AgentsHarnessToolWebSearch "${harnessArgV_query}" "$harnessFuncArgsRaw" )" ;;
-		WebFetch)  harnessResult="$( AgentsHarnessToolWebFetch "${harnessArgV_url}" "${harnessArgV_prompt}" )" ;;
+		Read) type AgentsHarnessToolRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; harnessResult="$( AgentsHarnessToolRead "${harnessArgV_path}" "${harnessArgV_offset}" "${harnessArgV_limit}" "${harnessArgV_pages}" "${harnessArgV_file_path}" "${harnessArgV_max_bytes:-}" )" ;;
+		Write) type AgentsHarnessToolWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; harnessResult="$( AgentsHarnessToolWrite "${harnessArgV_path}" "$harnessArgExact" "${harnessArgV_file_path}" "$harnessFuncArgsRaw" )" ;;
+		Glob) type AgentsHarnessToolGlob > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; harnessResult="$( AgentsHarnessToolGlob "${harnessArgV_pattern}" "${harnessArgV_path}" "${harnessArgV_long}" )" ;;
+		Edit) type AgentsHarnessToolEdit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; harnessResult="$( AgentsHarnessToolEdit "${harnessArgV_path}" "$harnessArgOld" "$harnessArgExact" "${harnessArgV_replace_all}" "${harnessArgV_file_path}" "$harnessFuncArgsRaw" )" ;;
+		Grep) type AgentsHarnessToolGrep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; harnessResult="$( AgentsHarnessToolGrep "${harnessArgV_pattern}" "${harnessArgV_path}" "${harnessArgV_context}" "${harnessArgV_before}" "${harnessArgV_after}" "${harnessArgV_ignore_case}" "${harnessArgV_output_mode}" "${harnessArgV_glob}" "${harnessArgD_n}" "${harnessArgD_o}" "${harnessArgD_A}" "${harnessArgD_B}" "${harnessArgD_C}" "${harnessArgD_i}" "${harnessArgV_head_limit}" "${harnessArgV_offset}" "${harnessArgV_multiline}" "${harnessArgV_type}" )" ;;
+		Bash) type AgentsHarnessToolBash > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include" ; harnessResult="$( AgentsHarnessToolBash "${harnessArgV_cwd}" "${harnessArgV_command}" "${harnessArgV_timeout}" "${harnessArgV_detach}" "${harnessArgV_handle}" "${harnessArgV_stop}" "${harnessArgV_offset}" "${harnessArgV_limit}" "${harnessArgV_stdin}" "${harnessArgV_output_mode}" )" ;;
+		WorkspaceContextExecute) type AgentsHarnessToolWorkspaceContextExecute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include" ; harnessResult="$( AgentsHarnessToolWorkspaceContextExecute "${harnessArgV_command}" "${harnessArgV_workspace}" "${harnessArgV_timeout}" )" ;;
+		WebSearch) type AgentsHarnessToolWebSearch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearch.include" ; harnessResult="$( AgentsHarnessToolWebSearch "${harnessArgV_query}" "$harnessFuncArgsRaw" )" ;;
+		WebFetch) type AgentsHarnessToolWebFetch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearch.include" ; harnessResult="$( AgentsHarnessToolWebFetch "${harnessArgV_url}" "${harnessArgV_prompt}" )" ;;
 		SendMessage)
-			## answers is a communication-channel-id, <service>:<address>[:<ts>] (AgentsTools.CommsChannel.include). SendMessage reaches the slack driver today.
+			type AgentsHarnessToolSendMessage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
+			## answers is a communication-channel-id, <service>:<address>[:<ts>] (AgentsTools.CommsChannel.include), and the service picks the driver.
 			harnessResult=""
 			case "${harnessArgV_answers:-}" in
 				'') ;;
 				slack:*) harnessArgV_to="${harnessArgV_answers#slack:}" ;;
-				*) harnessResult="ERROR: answers names the channel ${harnessArgV_answers%%:*}, and SendMessage has no driver for it yet, only slack. Nothing was sent. Answer it with the tool of that channel." ;;
+				printback:*) harnessArgV_to="$harnessArgV_answers" ;;
+				*)
+					type AgentsToolsCommsChannelAnswerSend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsAnswerSend.include"
+					harnessResult="$( printf '%s' "$harnessArgV_message" | AgentsToolsCommsChannelAnswerSend "$harnessArgV_answers" "$harnessAgent" 2>&1 )"
+				;;
 			esac
 			[ -n "$harnessResult" ] || harnessResult="$( AgentsHarnessToolSendMessage "${harnessArgV_to}" "${harnessArgV_message}" "${harnessArgV_as_bot}" "${harnessArgV_address_to}" "" "" reply "" "${harnessArgV_again}" )"
 		;;
-		ListAgents) harnessResult="$( AgentsHarnessToolListAgents "${harnessArgV_view}" "${harnessArgV_session_id}" "${harnessArgV_state}" )" ;;
-		Wait)      harnessResult="$( AgentsHarnessToolWait "${harnessArgV_sources}" "${harnessArgV_timeout}" "" "${harnessArgV_since_utime}" "${harnessArgV_addressee}" "${harnessArgV_include_own}" "${harnessArgV_mode}" "${harnessArgV_seen}" "${harnessArgV_note}" "${harnessArgV_done}" "${harnessArgV_wait}" "" "${harnessArgV_unwait}" )" ;;
-		SubagentHandback) harnessResult="$( AgentsHarnessToolSubagentHandback "${harnessArgV_task}" "${harnessArgV_outcome}" "${harnessArgV_findings}" "${harnessArgV_unfinished}" "${harnessArgV_as_bot}" "${harnessArgV_checklist_pending_count}" "${harnessArgV_recheck_confirmed:-}" )" ;;
-		ReportFindings) harnessResult="$( AgentsHarnessToolReportFindings "${harnessArgV_to}" "${harnessArgV_subject}" "${harnessArgV_findings}" "${harnessArgV_evidence}" "${harnessArgV_confidence}" "${harnessArgV_as_bot}" "${harnessArgV_address_to}" )" ;;
-		PushNotification) harnessResult="$( AgentsHarnessToolPushNotification "${harnessArgV_to}" "${harnessArgV_severity}" "${harnessArgV_headline}" "${harnessArgV_detail}" "${harnessArgV_action_required}" "${harnessArgV_as_bot}" "${harnessArgV_address_to}" )" ;;
-		Artifact)  harnessResult="$( AgentsHarnessToolArtifact "${harnessArgV_to}" "${harnessArgV_url}" "${harnessArgV_title}" "${harnessArgV_kind}" "${harnessArgV_summary}" "${harnessArgV_as_bot}" "${harnessArgV_file}" "$harnessFuncArgsRaw" "${harnessArgV_address_to}" )" ;;
-		AskQuestion) harnessResult="$( AgentsHarnessToolAskQuestion )" ;;
-		ConfirmReadback) harnessResult="$( AgentsHarnessToolConfirmReadback )" ;;
-		EscalateDecision) harnessResult="$( AgentsHarnessToolEscalateDecision )" ;;
-		RequestPermission) harnessResult="$( AgentsHarnessToolRequestPermission )" ;;
-		ProposeApprove) harnessResult="$( AgentsHarnessToolProposeApprove )" ;;
-		ListMcpResourcesTool) harnessResult="$( AgentsHarnessToolListMcpResourcesTool "${harnessArgV_server}" )" ;;
-		ReadMcpResourceTool) harnessResult="$( AgentsHarnessToolReadMcpResourceTool "${harnessArgV_server}" "${harnessArgV_uri}" )" ;;
-		ReadMcpResourceDirTool) harnessResult="$( AgentsHarnessToolReadMcpResourceDirTool "${harnessArgV_server}" "${harnessArgV_uri_prefix}" "${harnessArgV_limit}" )" ;;
-		Skill)     harnessResult="$( AgentsHarnessToolSkill "${harnessArgV_name}" "${harnessArgV_file}" "${harnessArgV_list}" "${harnessArgV_offset}" "${harnessArgV_limit}" "${harnessArgV_skill}" "${harnessArgV_args}" "${harnessArgV_section}" )" ;;
+		ListAgents) type AgentsHarnessToolListAgents > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; harnessResult="$( AgentsHarnessToolListAgents "${harnessArgV_view}" "${harnessArgV_session_id}" "${harnessArgV_state}" )" ;;
+		Wait) type AgentsHarnessToolWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; harnessResult="$( AgentsHarnessToolWait "${harnessArgV_sources}" "${harnessArgV_timeout}" "" "${harnessArgV_since_utime}" "${harnessArgV_addressee}" "${harnessArgV_include_own}" "${harnessArgV_mode}" "${harnessArgV_seen}" "${harnessArgV_note}" "${harnessArgV_done}" "${harnessArgV_wait}" "" "${harnessArgV_unwait}" )" ;;
+		SubagentHandback) type AgentsHarnessToolSubagentHandback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; harnessResult="$( AgentsHarnessToolSubagentHandback "${harnessArgV_task}" "${harnessArgV_outcome}" "${harnessArgV_findings}" "${harnessArgV_unfinished}" "${harnessArgV_as_bot}" "${harnessArgV_checklist_pending_count}" "${harnessArgV_recheck_confirmed:-}" )" ;;
+		ReportFindings) type AgentsHarnessToolReportFindings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; harnessResult="$( AgentsHarnessToolReportFindings "${harnessArgV_to}" "${harnessArgV_subject}" "${harnessArgV_findings}" "${harnessArgV_evidence}" "${harnessArgV_confidence}" "${harnessArgV_as_bot}" "${harnessArgV_address_to}" )" ;;
+		PushNotification) type AgentsHarnessToolPushNotification > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; harnessResult="$( AgentsHarnessToolPushNotification "${harnessArgV_to}" "${harnessArgV_severity}" "${harnessArgV_headline}" "${harnessArgV_detail}" "${harnessArgV_action_required}" "${harnessArgV_as_bot}" "${harnessArgV_address_to}" )" ;;
+		Artifact) type AgentsHarnessToolArtifact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; harnessResult="$( AgentsHarnessToolArtifact "${harnessArgV_to}" "${harnessArgV_url}" "${harnessArgV_title}" "${harnessArgV_kind}" "${harnessArgV_summary}" "${harnessArgV_as_bot}" "${harnessArgV_file}" "$harnessFuncArgsRaw" "${harnessArgV_address_to}" )" ;;
+		AskQuestion) type AgentsHarnessToolAskQuestion > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; harnessResult="$( AgentsHarnessToolAskQuestion )" ;;
+		ConfirmReadback) type AgentsHarnessToolConfirmReadback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; harnessResult="$( AgentsHarnessToolConfirmReadback )" ;;
+		EscalateDecision) type AgentsHarnessToolEscalateDecision > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; harnessResult="$( AgentsHarnessToolEscalateDecision )" ;;
+		RequestPermission) type AgentsHarnessToolRequestPermission > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; harnessResult="$( AgentsHarnessToolRequestPermission )" ;;
+		ProposeApprove) type AgentsHarnessToolProposeApprove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; harnessResult="$( AgentsHarnessToolProposeApprove )" ;;
+		ListMcpResourcesTool) type AgentsHarnessToolListMcpResourcesTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include" ; harnessResult="$( AgentsHarnessToolListMcpResourcesTool "${harnessArgV_server}" )" ;;
+		ReadMcpResourceTool) type AgentsHarnessToolReadMcpResourceTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include" ; harnessResult="$( AgentsHarnessToolReadMcpResourceTool "${harnessArgV_server}" "${harnessArgV_uri}" )" ;;
+		ReadMcpResourceDirTool) type AgentsHarnessToolReadMcpResourceDirTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include" ; harnessResult="$( AgentsHarnessToolReadMcpResourceDirTool "${harnessArgV_server}" "${harnessArgV_uri_prefix}" "${harnessArgV_limit}" )" ;;
+		Skill) type AgentsHarnessToolSkill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include" ; harnessResult="$( AgentsHarnessToolSkill "${harnessArgV_name}" "${harnessArgV_file}" "${harnessArgV_list}" "${harnessArgV_offset}" "${harnessArgV_limit}" "${harnessArgV_skill}" "${harnessArgV_args}" "${harnessArgV_section}" )" ;;
 		## Agent has moved to AgentDispatcherTools operation=--spawn-run; this tool is a stub that makes the same spawn and says where it went.
-		Agent)     harnessResult="$( AgentsHarnessToolAgent "${harnessArgV_agent}" "${harnessArgV_prompt}" "${harnessArgV_cli_service}" "${harnessArgV_session_name_or_comment}" "${harnessArgV_session_id}" "${harnessArgV_conversation}" "${harnessArgV_description}" "${harnessArgV_new_session:-}" "${harnessArgV_settings_workspace:-}" "${harnessArgV_tracked_item:-}" )"$'\n'"MOVED: Agent is replaced by AgentDispatcherTools operation=--spawn-run (a member name and the prompt on stdin, or --routine <selector>); this tool is kept as a stub until its callers move."
+		Agent) type AgentsHarnessToolAgent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; harnessResult="$( AgentsHarnessToolAgent "${harnessArgV_agent}" "${harnessArgV_prompt}" "${harnessArgV_cli_service}" "${harnessArgV_session_name_or_comment}" "${harnessArgV_session_id}" "${harnessArgV_conversation}" "${harnessArgV_description}" "${harnessArgV_new_session:-}" "${harnessArgV_settings_workspace:-}" "${harnessArgV_tracked_item:-}" )"$'\n'"MOVED: Agent is replaced by AgentDispatcherTools operation=--spawn-run (a member name and the prompt on stdin, or --routine <selector>); this tool is kept as a stub until its callers move."
 		;;
-		TaskStop)  harnessResult="$( AgentsHarnessToolTaskStop "${harnessArgV_handle}" "${harnessArgV_force}" "${harnessArgV_task_id}" "${harnessArgV_shell_id}" )" ;;
-		TaskOutput) harnessResult="$( AgentsHarnessToolTaskOutput "${harnessArgV_handle}" "${harnessArgV_offset}" "${harnessArgV_limit}" "${harnessArgV_output_file}" )" ;;
-		ToolSearch) harnessResult="$( AgentsHarnessToolToolSearch "${harnessArgV_query}" "${harnessArgV_max_results}" )" ;;
-		SessionTranscriptAppend) harnessResult="$( AgentsHarnessToolSessionTranscriptAppend "${harnessArgV_note}" )" ;;
-		ThisSession) harnessResult="$( AgentsHarnessToolThisSession "${harnessArgV_operation}" "${harnessArgV_message}" "${harnessArgV_address_to}" "${harnessArgV_routine}" "${harnessArgV_move}" "${harnessArgV_checklist_pending_count}" )" ;;
-		CheckList) harnessResult="$( AgentsHarnessToolCheckList "$harnessFuncArgsRaw" )" ;;
+		TaskStop) type AgentsHarnessToolTaskStop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; harnessResult="$( AgentsHarnessToolTaskStop "${harnessArgV_handle}" "${harnessArgV_force}" "${harnessArgV_task_id}" "${harnessArgV_shell_id}" )" ;;
+		TaskOutput) type AgentsHarnessToolTaskOutput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; harnessResult="$( AgentsHarnessToolTaskOutput "${harnessArgV_handle}" "${harnessArgV_offset}" "${harnessArgV_limit}" "${harnessArgV_output_file}" )" ;;
+		ToolSearch) type AgentsHarnessToolToolSearch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include" ; harnessResult="$( AgentsHarnessToolToolSearch "${harnessArgV_query}" "${harnessArgV_max_results}" )" ;;
+		SessionTranscriptAppend) type AgentsHarnessToolSessionTranscriptAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; harnessResult="$( AgentsHarnessToolSessionTranscriptAppend "${harnessArgV_note}" )" ;;
+		ThisSession) type AgentsHarnessToolThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; harnessResult="$( AgentsHarnessToolThisSession "${harnessArgV_operation}" "${harnessArgV_message}" "${harnessArgV_address_to}" "${harnessArgV_routine}" "${harnessArgV_move}" "${harnessArgV_checklist_pending_count}" )" ;;
+		CheckList) type AgentsHarnessToolCheckList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckList.include" ; harnessResult="$( AgentsHarnessToolCheckList "$harnessFuncArgsRaw" )" ;;
 		## The duty dispatch (team-design S207): one call sends it, and its result names the thread the reply comes in.
 		DutyDispatch) harnessResult="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --send-duty-dispatch ${harnessAgent:+--team-member "$harnessAgent"} "${harnessArgV_member:-}" ${harnessArgV_thread:+"$harnessArgV_thread"} --goal "${harnessArgV_goal:-}" --act-on "${harnessArgV_act_on:-}" --reply "${harnessArgV_reply:-}" 2>&1 )" ;;
 		## The plain agent (team-design item 14): the dispatch goes on stdin to the operation that starts it, and its answer is the result.
 		PlainAgent) harnessResult="$( printf '%s\n' "${harnessArgV_dispatch:-}" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --spawn-plain-agent --from-stdin ${harnessArgV_cli_preset:+--cli-preset "$harnessArgV_cli_preset"} ${harnessArgV_thinking:+--thinking "$harnessArgV_thinking"} ${harnessArgV_tools:+--tools "$harnessArgV_tools"} 2>&1 )" ;;
-		BatchTools) harnessResult="$( AgentsHarnessToolBatchTools "$harnessFuncArgsRaw" )" ;;
+		BatchTools) type AgentsHarnessToolBatchTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatchTools.include" ; harnessResult="$( AgentsHarnessToolBatchTools "$harnessFuncArgsRaw" )" ;;
 		## The secondary tools (agentsFrontSecondary): one arm a name, so the population is read here as it is
 		## on the wire, and one handler for all of them, because their difference is the tool file's own name.
 		DistroAgentsSlack) harnessResult="$( AgentsHarnessToolSecondary DistroAgentsSlack "$harnessFuncArgsRaw" )" ;;
@@ -628,7 +623,7 @@ AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 		mcp__*)    harnessResult="$( AgentsHarnessMcpCall "$harnessFuncName" "$harnessFuncArgsRaw" )" ;;
 		*)
 			type AgentsToolsFrontNoTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.include" || return 1
-			type AgentsHarnessBatchServedNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" || return 1
+			type AgentsHarnessBatchServedNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatchTools.include" || return 1
 			harnessResult="ERROR: unknown tool: $harnessFuncName. $( AgentsToolsFrontNoTool "$harnessFuncName" "$( AgentsHarnessBatchServedNames )" )"
 		;;
 	esac

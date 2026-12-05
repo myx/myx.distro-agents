@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ApplyReview.include -- the operation `--apply-tool review`, sourced inside DistroAgentsTestingApply with its applyScratch, so its `local` and its `return` are that function's.
+## It writes the lane's diff, has a plain agent read it by step review-code of the team's review routine, and keeps the reply in review.txt under the diff's checksum (AgentsTools.ApplyReadGate.include reads it back).
+## The agent is the preset APPLY_REVIEW_PRESET of the workspace APPLY_REVIEW_SETTINGS_WORKSPACE, both in the magic-team scope. MDAT_APPLY_REVIEW_STUB is the checks' alone: a script standing for the reader.
+##
+local reviewDiff reviewReply="" reviewPreset reviewWorkspace reviewRoot
+type DistroAgentsTestingApplyDiff > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyDiff.include" || return 1
+case "$applyScratch" in /?*) ;; *) echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: --scratch takes an absolute path, the reader opens the files by it" >&2 ; return 1 ;; esac
+reviewDiff="$( DistroAgentsTestingApplyDiff "$applyScratch" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: the diff of $applyScratch could not be made" >&2 ; return 1 ; }
+[ -n "$reviewDiff" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: nothing to review, the files of $applyScratch/changed-files.txt hold no change" >&2 ; return 1 ; }
+printf '%s\n' "$reviewDiff" > "$applyScratch/review.diff" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.diff" >&2 ; return 1 ; }
+printf '%s\n' \
+	"You review code by reading, as the team's review routine prescribes." \
+	"Read whole, in this order, and obey every line:" \
+	"$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.handback-review.routine.md" \
+	"That file's step 5, review-code, is your procedure. Its references, read whole too:" \
+	"$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-tester/reference/code-review.md" \
+	"$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-developer/reference/code-craft.md" \
+	"$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-developer/reference/shell.md" \
+	"The change under review is this diff, and it is the whole change: use no git and compare against nothing else. A line it adds starts with + (a +++ line names a file):" \
+	"$applyScratch/review.diff" \
+	"Run every check of code-review.md on it, one finding each. For each added line that fails a check, print one line: file:line, the check or rule it fails quoted short, and the fix. The line is the new file's, counted from its @@ header." \
+	"Change no file. Report only what you can point at on an added line." \
+	"End with two lines: FINDINGS: <count> and VERDICT: PASS or VERDICT: RETURN." \
+	> "$applyScratch/review.dispatch.md" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.dispatch.md" >&2 ; return 1 ; }
+## The reply goes to a file and the spawn's status is read: a capture would wait on every child the spawn leaves behind.
+if [ -n "${MDAT_APPLY_REVIEW_STUB:-}" ] ; then
+	"$BASH" "$MDAT_APPLY_REVIEW_STUB" "$applyScratch/review.dispatch.md" > "$applyScratch/review.reply" && reviewReply="$( < "$applyScratch/review.reply" )"
+else
+	type AgentsSettingsRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include" || return 1
+	type AgentsToolsWorkspaceByName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include" || return 1
+	reviewPreset="$( AgentsSettingsRead "${MMDAPP%/}" magic-team --select APPLY_REVIEW_PRESET 2> /dev/null )" || reviewPreset=""
+	reviewWorkspace="$( AgentsSettingsRead "${MMDAPP%/}" magic-team --select APPLY_REVIEW_SETTINGS_WORKSPACE 2> /dev/null )" || reviewWorkspace=""
+	[ -n "$reviewPreset" ] && [ -n "$reviewWorkspace" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: no reviewer is set: name its preset in APPLY_REVIEW_PRESET and the workspace holding it in APPLY_REVIEW_SETTINGS_WORKSPACE, both in the magic-team scope of ${MMDAPP%/}" >&2 ; return 1 ; }
+	reviewRoot="$( AgentsToolsWorkspaceByName "$reviewWorkspace" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: APPLY_REVIEW_SETTINGS_WORKSPACE names '$reviewWorkspace', and $reviewRoot" >&2 ; return 1 ; }
+	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --spawn-plain-agent --cli-preset "$reviewPreset" --settings-workspace "$reviewRoot" --tools workspace --from-file "$applyScratch/review.dispatch.md" > "$applyScratch/review.reply" && reviewReply="$( < "$applyScratch/review.reply" )"
+fi
+[ -n "$reviewReply" ] || reviewReply="REVIEWER UNREACHABLE: its answer was empty or it failed"
+printf '%s\n%s\n' "$( LC_ALL=C cksum <<< "$reviewDiff" )" "$reviewReply" > "$applyScratch/review.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.txt" >&2 ; return 1 ; }
+printf '%s\n' "$reviewReply"
+case "${reviewReply##*$'\n'}" in
+	"VERDICT: PASS") return 0 ;;
+	REVIEWER\ UNREACHABLE:*) return 1 ;;
+	*) return 4 ;;
+esac

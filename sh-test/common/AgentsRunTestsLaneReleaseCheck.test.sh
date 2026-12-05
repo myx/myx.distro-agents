@@ -100,8 +100,7 @@ printf 'LANE %s lock-pid=%s lock-session=%s lane2-pid=%s lane2-session=%s lane3-
 printf 'END %s\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
 echo "RIG_TINY: OK"
 RIGTINY
-	## The two checks of section 5 and 6: each says in the shared log when it begins, how many lanes the machine holds then, and
-	## ends once its let file is there. Named apart from RigTiny, so the selector of the other sections never reaches them.
+	## The checks of sections 5 and 6 log their begin, the lanes held then, and their end once their let file is there; named apart from RigTiny.
 	cat > "$packageTests/RigLaneAlone.test.sh" <<'RIGALONE'
 #!/usr/bin/env bash
 ## lane: alone
@@ -294,8 +293,8 @@ rigAssert "while the alone check runs, the run holds every lane of the machine" 
 rigUntil 'BEGIN a.plain' || rigRefuse "the plain check never began once the alone check had ended"
 rigAssert "while the plain check runs, the run holds exactly one lane" "$( rigLogged 'LANES a.plain 1' )" 1
 rigAssert "and that one lane is lane 1, the run's own, with no numbered lane left" "$( rigLockHolder ) $( ls "$rigLanes" 2> /dev/null | LC_ALL=C grep -c '^lane\.' || : )" "$rigPidA 0"
-rigRun b --wait -w 1 -t 60 RigTiny ; rigPidB=$rigLast ; rigEnd "$rigPidB" ; rigRcB=$rigRc
-rigAssert "a second run queued behind it ran on a freed lane, its check passed, while the first run's plain check was still running" "$rigRcB $( rigPassesOf b ) $( rigLogged 'END a.plain' )" "0 1 0"
+rigRun b --wait -w 1 -t 60 RigTiny ; rigEnd "$rigLast"
+rigAssert "a second run queued behind it ran on a freed lane, its check passed, while the first run's plain check was still running" "$rigRc $( rigPassesOf b ) $( rigLogged 'END a.plain' )" "0 1 0"
 : > "$rigTmp/let.a.plain"
 rigEnd "$rigPidA"
 rigAssert "the first run passed both its checks, and every lane is given back" "$rigRc $( rigPassesOf a ) $( ls "$rigLanes" 2> /dev/null | LC_ALL=C grep -c '^lane\.' || : ) $( [ -d "$rigLock" ] && printf held || printf free )" "0 2 0 free"

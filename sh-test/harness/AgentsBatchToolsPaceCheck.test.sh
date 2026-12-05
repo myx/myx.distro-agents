@@ -75,7 +75,7 @@ rigBatchCalls(){ ## how many calls, the calls list -- the record meta the batch 
 			sleepSeconds="${sleepName%keep-*}"
 			sleepKeep="${sleepName#*keep-}"
 			sleep "$sleepSeconds"
-			## What the call itself ran, kept exactly as the harness call body keeps it (AgentsHarnessBatchCallBody).
+			## What the call itself ran, kept exactly as the harness call body keeps it (AgentsHarnessBatchCall).
 			printf '%s\n' "$(( sleepKeep * 1000 ))" > "${2%.args}.ran" 2> /dev/null || :
 			printf 'rig call %s\n' "$3"
 		}
@@ -115,7 +115,7 @@ rigAssert "the call's tooling time is its 4 s span less the 3 s it ran, so under
 rigAssert "control: the same 4 s span with nothing kept reads its whole span or more: $( printf '%s' "$rigWholeValues" )" \
 	"$( printf '%s\n' "$rigWholeValues" | LC_ALL=C awk '{ print ( $1 >= 3000 ) ? "whole" : "off:" $1 ; }' )" whole
 rigAssert "the harness call body keeps what its call ran where the engine reads it" \
-	"$( LC_ALL=C grep -c -F '${2%.args}.ran' "$rigPkg/sh-lib/harness/AgentsHarnessBatch.include" 2> /dev/null || : )" 1
+	"$( LC_ALL=C grep -c -F '${2%.args}.ran' "$rigPkg/sh-lib/harness/AgentsHarnessBatchTools.include" 2> /dev/null || : )" 1
 
 echo "-- 2. the same three values, made as calls on their own, read exactly as the batch does --"
 : > "$rigWs/.local/agents/spawned/rig-run/context.jsonl"

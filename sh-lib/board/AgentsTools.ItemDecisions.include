@@ -652,8 +652,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 	fi
 	decText="${decTag:+$decTag }$( AgentsToolsDecisionsOneLine "$( printf '%s\n' "$decFirst" | LC_ALL=C awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" 160 ) -> ${decVerdict:-(answered; the answer text was not recorded)}"
 	[ "$decStatus" != "reply-received" ] || [ -n "$decAmend" ] || decMentions="$decId $decQts $decTts"
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	[ -z "$decItem" ] || DistroAgentsTools --intern-op-decisions-append "$decWho" "$decItem" --kind "$decLineKind" --text "$decText" \
+	[ -z "$decItem" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --intern-op-decisions-append "$decWho" "$decItem" --kind "$decLineKind" --text "$decText" \
 		--source "$decId${decAnswerTs:+, ${decChannel:+$decChannel:}$decAnswerTs}" \
 		$( for decKey in $decMentions ; do printf -- '--clear-if-mentions %s ' "$decKey" ; done ) \
 		--context "${MDSC_CMD:-pending-reply-close}" > /dev/null 2>&1 \
@@ -664,7 +663,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 	local decWaiter decTracked=""
 	[ -z "$decItem" ] || decTracked="$( AgentsToolsDecisionsTracked "$( AgentsToolsDecisionsItemPath "$decItem" )" )" || decTracked=""
 	for decWaiter in $( AgentsToolsDecisionsWaitersOf "$decId" "$decItem" "${decTracked##*/}" ) ; do
-		DistroAgentsTools --intern-op-decisions-append "$decWho" "$decWaiter" --kind "$decLineKind" --text "$decText" \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --intern-op-decisions-append "$decWho" "$decWaiter" --kind "$decLineKind" --text "$decText" \
 			--source "$decId${decItem:+, asked on $decItem}" \
 			$( for decKey in $decMentions ; do printf -- '--clear-if-mentions %s ' "$decKey" ; done ) \
 			--context "${MDSC_CMD:-pending-reply-close}" > /dev/null 2>&1 \
@@ -894,8 +893,7 @@ AgentsToolsDecisionsStatusAppend(){ ## item path, the line, pending id, dry (1 o
 	statOld="$( AgentsToolsDecisionsField "$statPath" status )"
 	case " backlog $agentsBoardActiveStates " in *" $statState "*) ;; *) [ -z "$statLock" ] || AgentsToolsLocalLockGive "$statLock" ; return 0 ;; esac
 	case "$statOld" in *"$2"*) [ -z "$statLock" ] || AgentsToolsLocalLockGive "$statLock" ; return 0 ;; esac
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	DistroAgentsTools --intern-op-board-upsert-move-edit "$statState" "$statName" --from-state:"$statState" \
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$statState" "$statName" --from-state:"$statState" \
 		--header:upsert:status:"${statOld:+$statOld | }$2" --context "${MDSC_CMD:-status-append}" --log-verb:updated > /dev/null 2>&1 < /dev/null || statRc=$?
 	[ -z "$statLock" ] || AgentsToolsLocalLockGive "$statLock"
 	if [ "$statRc" != 0 ] ; then
@@ -937,8 +935,7 @@ AgentsToolsDecisionsClarification(){ ## pending id, record file, author, text, m
 	case " $( AgentsToolsDecisionsField "$2" asking-accounts ) " in *" ${3:-unknown} "*) return 0 ;; esac
 	clTag="$( AgentsToolsDecisionsField "$2" question-tag )"
 	clChannel="$( AgentsToolsDecisionsField "$2" channel )"
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	DistroAgentsTools --intern-op-decisions-append "${3:-unknown}" "$clItem" --kind clarification \
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --intern-op-decisions-append "${3:-unknown}" "$clItem" --kind clarification \
 		--text "on $1${clTag:+ ($clTag)}: $4" --source "${5:+${clChannel:+$clChannel:}$5}" \
 		--context "${MDSC_CMD:-pending-reply-clarify}" > /dev/null 2>&1 \
 		|| echo "${MDSC_CMD:-pending-reply-clarify}: ⚠️ WARNING: a clarification on $1 was kept on its record, but not on item $clItem's Decisions" >&2
@@ -1003,8 +1000,7 @@ AgentsToolsDecisionsAppend(){ ## who, item, kind, text, source, clear (all|empty
 			esac
 		done
 	done
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	printf '%s' "$agentsDecisionsAppendAwk" | MDAT_DECISIONS_LINE="$appLine" MDAT_DECISIONS_MARKER="$( markerName="${appName##*/}" ; printf '<!-- decisions-of: %s -->\n' "${markerName%.md}" )" DistroAgentsTools --intern-op-board-upsert-move-edit "$appState" "$appName" \
+	printf '%s' "$agentsDecisionsAppendAwk" | MDAT_DECISIONS_LINE="$appLine" MDAT_DECISIONS_MARKER="$( markerName="${appName##*/}" ; printf '<!-- decisions-of: %s -->\n' "${markerName%.md}" )" . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$appState" "$appName" \
 		--from-state:"$appState" --edit-script-from-stdin:awk "${appHeaders[@]+"${appHeaders[@]}"}" \
 		--context "${MDSC_CMD:-decisions-append}" --log-verb:updated || appRc=$?
 	[ -z "$appLock" ] || AgentsToolsLocalLockGive "$appLock"
@@ -1061,10 +1057,9 @@ AgentsToolsDecisionsStrike(){ ## who, item, the exact line, the reason, source (
 		|| echo "⚠️ WARNING: $MDSC_CMD: the Decisions lock on $strikeName could not be taken; striking without it" >&2
 	strikePath="$( AgentsToolsDecisionsItemPath "$strikeItem" )" || { [ -z "$strikeLock" ] || AgentsToolsLocalLockGive "$strikeLock" ; return 1 ; }
 	strikeState="${strikePath%/*}" ; strikeState="${strikeState##*/}"
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	printf '%s' "$agentsDecisionsStrikeAwk" | MDAT_DECISIONS_BASE="$strikeLine" MDAT_DECISIONS_MARK="$strikeMark" MDAT_DECISIONS_CMD="$MDSC_CMD" \
 		MDAT_DECISIONS_MARKER="$( markerName="${strikeName##*/}" ; printf '<!-- decisions-of: %s -->\n' "${markerName%.md}" )" \
-		DistroAgentsTools --intern-op-board-upsert-move-edit "$strikeState" "$strikeName" \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$strikeState" "$strikeName" \
 		--from-state:"$strikeState" --edit-script-from-stdin:awk \
 		--context "${MDSC_CMD:-decisions-strike}" --log-verb:updated || strikeRc=$?
 	[ -z "$strikeLock" ] || AgentsToolsLocalLockGive "$strikeLock"

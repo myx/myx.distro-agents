@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.LocalLock.include -- the one local lock primitive: the harness's
-## per-target write lock and the board's routine locks (advance, daily).
+## per-target write lock, the board's Decisions, the duty dispatches and the service threads.
 ##
 ## A lock is a file in $MMDAPP/.local/agents/locks/<key> whose text is the holder's pid:
 ## `set -C` makes it, and never writes over one already there, so there is never a lock
@@ -13,12 +13,30 @@
 ## target is the pid, which the release before this one made. The lock is local to this host:
 ## nothing here coordinates two hosts.
 ##
+## THE HOLDER WRITTEN IS THE TAKING PROCESS, never this shell's `$$`. Every subshell of one bash shares
+## `$$` (measured, bash 3.2.57, where `BASHPID` is unset), so a take inside `( )` or `$( )` used to name
+## its parent. A taker that then ended left a lock naming a live parent, and that parent was usually the
+## process waiting for the taker, so the break rule below, which breaks only a dead holder's lock, could
+## never fire and every other caller waited its bound out and failed. At the shell's own level the two are
+## one value and no process is forked; a take one level deeper forks one `sh` for the true pid.
+##
 ## Sourced, never run. Functions only. Take returns the lock's path in
 ## `agentsLocalLockPath`; the caller keeps it and hands it to Give, so a lock taken
 ## while another is held never loses track of the first.
 ##
 
 agentsLocalLockPath=""
+
+## The pid a lock of this shell is written with, into the variable: this shell's own at its own level, where `$$`
+## is that process; one `sh` fork one level deeper, where every subshell of one bash shares `$$` and `$$` would
+## name the parent instead. Not kept in a variable: a variable set in a parent is inherited by its subshell,
+## and that is exactly the wrong answer here.
+AgentsToolsLocalLockSelfInto(){ ## variable
+	local selfPid=""
+	if [ "${BASH_SUBSHELL:-0}" = 0 ] ; then selfPid="$$" ; else selfPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || selfPid="" ; fi
+	[ -n "$selfPid" ] || selfPid="$$"
+	printf -v "$1" '%s' "$selfPid"
+}
 
 ## The pid the lock at <path> names, into the variable: its own text, read by the builtin, or the target
 ## of the link an older release made. Empty where it names nobody.
@@ -35,7 +53,7 @@ AgentsToolsLocalLockHolderInto(){ ## variable, lock path
 ## Takes the lock named <key>, polling up to <tries> times a second apart. rc 0 held,
 ## rc 1 not taken -- held by a live holder all along, or the lock area unusable.
 AgentsToolsLocalLockTake(){ ## key, tries (default 30), label for warnings
-	local lockKey="$1" lockTries="${2:-30}" lockLabel="${3:-$1}" lockTry=0 lockPid lockStale lockMoved lockClobber lockHolderNow
+	local lockKey="$1" lockTries="${2:-30}" lockLabel="${3:-$1}" lockTry=0 lockPid lockStale lockMoved lockClobber lockHolderNow lockSelf
 	agentsLocalLockPath=""
 	[ -n "${MMDAPP:-}" ] && [ -n "$lockKey" ] || return 1
 	case "$lockKey" in
@@ -43,6 +61,7 @@ AgentsToolsLocalLockTake(){ ## key, tries (default 30), label for warnings
 	esac
 	[ -d "$MMDAPP/.local/agents/locks" ] || mkdir -p "$MMDAPP/.local/agents/locks" 2>/dev/null || return 1
 	agentsLocalLockPath="$MMDAPP/.local/agents/locks/$lockKey"
+	AgentsToolsLocalLockSelfInto lockSelf
 	while [ "$lockTry" -lt "$lockTries" ] ; do
 		## Checked first: a lock of an older release is a directory, which `set -C` cannot make over.
 		if [ -d "$agentsLocalLockPath" ] && [ ! -L "$agentsLocalLockPath" ] ; then
@@ -52,7 +71,7 @@ AgentsToolsLocalLockTake(){ ## key, tries (default 30), label for warnings
 		fi
 		## `set -C` writes over nothing, in this shell with no subshell, and the caller's own -C is put back; a link is never written through.
 		lockClobber="" ; case "$-" in *C*) ;; *) lockClobber="yes" ; set -C ;; esac
-		if [ ! -L "$agentsLocalLockPath" ] && { printf '%s' "$$" > "$agentsLocalLockPath" ; } 2> /dev/null ; then
+		if [ ! -L "$agentsLocalLockPath" ] && { printf '%s' "$lockSelf" > "$agentsLocalLockPath" ; } 2> /dev/null ; then
 			[ -z "$lockClobber" ] || set +C
 			return 0
 		fi
@@ -97,9 +116,10 @@ AgentsToolsLocalLockTake(){ ## key, tries (default 30), label for warnings
 ## Gives back the lock at <path>, the one Take returned; one another process holds is
 ## left alone, and an empty path gives back nothing.
 AgentsToolsLocalLockGive(){ ## lock path
-	local giveHolder=""
+	local giveHolder="" giveSelf=""
 	## Read by the builtin: this shell never makes a link, so a link is another's and is left.
 	[ -n "$1" ] && [ ! -L "$1" ] || return 0
 	{ IFS= read -r giveHolder ; } 2> /dev/null < "$1" || :
-	[ "$giveHolder" != "$$" ] || rm -f "$1"
+	AgentsToolsLocalLockSelfInto giveSelf
+	[ "$giveHolder" != "$giveSelf" ] || rm -f "$1"
 }

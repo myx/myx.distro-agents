@@ -92,6 +92,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - switch from asking to proposing only once a piece is verified settled: a plain one-line restatement the party did not correct.
    - a piece not yet settled stays in full live context, never summarised.
 8. **dispatch-settled-points**: dispatch each piece the moment it settles and is approved, steps:
+   - formulate the piece as logic and prose for a cold reader, and read the formulation back to the party for confirmation. Write the brief from the confirmed formulation: every requirement of it stands in the brief, the brief adds no requirement it does not hold, and no raw quotation is passed on.
    - send it where it belongs. That is a board item in `board-backlog` with `--grooming-create-backlog`, carrying `approved-by`/`approved-at` and `spawned-by` the interview item. Or it is an `inquiry-*` to the member who owns it.
    - compact it into one present-tense block: the resulting rule, fact or decision, never the question-and-answer history. Keep every distinct settled point. The wording is simple and drops no intent, detail or benchmark.
    - give each settled design point two fields:

@@ -312,8 +312,8 @@ AgentsHarnessContextResumeRoots(){ ## the kept system text and first records, as
 ## Loads MDAT_HARNESS_RESUME_CONTEXT in place of AgentsWireInitMessages, then appends the
 ## corrections. rc 1, with the reason on stderr, when it is not this run's to continue:
 ## another model, service, API host, wire or machine, or a file that does not parse.
-## STRICT JSON AT THE DOOR (measured 2026-11-25): a tool record can pass this file's own validator and still be
-## rejected by the provider -- "messages[26]: expected value at line 47 column 246268", request 2ebc679f -- and a
+## STRICT JSON AT THE DOOR: a tool record can pass this file's own validator and still be
+## rejected by the provider, and a
 ## resumed session then dies in one second and can never come back. Every line is parsed strictly here, and a line that
 ## fails is replaced by a short note record, so the request body is always valid JSON and the resume goes on.
 AgentsHarnessContextRepair(){ ## file -- rc 0 always; a NOTE on stderr for each line it replaced

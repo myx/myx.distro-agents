@@ -13,7 +13,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 ## names the next step; one whose profile cannot be read reads `do not address by name, escalate`. The human-owner and
 ## the team's own accounts (the mention cache) are never marked. stdin to stdout.
 AgentsToolsMemberSlackSenderMark(){
-	local markAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSenderMark.awk" markIn markOwner="" markMap="" markId markRow markOwn=""
+	local markAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSenderMark.awk" markIn markOwner="" markMap="" markId markRow markOwn="" markIds=""
 	local MDAT_SENDER_MARKING=1 ; export MDAT_SENDER_MARKING
 	## The known-not-added list is the contacts machinery's (AgentsToolsContactsNotAddedGet): an account held there is not asked again.
 	type AgentsToolsContactsNotAddedGet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.include"
@@ -44,8 +44,10 @@ AgentsToolsMemberSlackSenderMark(){
 			END { if ( n ) emit() ; }' "$markStore"/*.md 2> /dev/null || :
 	}
 	markKnown="$( markLoad )"
+	## The accounts the read shows, taken once for the two passes below.
+	markIds="$( printf '%s\n' "$markIn" | { LC_ALL=C grep -o -E '^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|' | LC_ALL=C awk '{ print $3 ; }' ; printf '%s\n' "$markIn" | LC_ALL=C grep -o -E '"user":"U[A-Z0-9]+"' | LC_ALL=C sed 's/^"user":"//; s/"$//' ; } | LC_ALL=C sort -u )"
 	## A PERSON WITH NO RECORD IS RECORDED HERE, ON CONTACT, by --contacted-by (its Slack profile), once; the store is read again after.
-	for markId in $( printf '%s\n' "$markIn" | { LC_ALL=C grep -o -E '^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|' | LC_ALL=C awk '{ print $3 ; }' ; printf '%s\n' "$markIn" | LC_ALL=C grep -o -E '"user":"U[A-Z0-9]+"' | LC_ALL=C sed 's/^"user":"//; s/"$//' ; } | LC_ALL=C sort -u ) ; do
+	for markId in $markIds ; do
 		[ "$markId" != "$markOwner" ] || continue
 		case "$markOwn" in *" $markId "*) continue ;; esac
 		printf '%s\n' "$markKnown" | LC_ALL=C grep -q "^$markId"$'\t' && continue
@@ -54,7 +56,7 @@ AgentsToolsMemberSlackSenderMark(){
 		( AgentsToolsContactsContactedBy --contacted-by "$markId" ) > /dev/null 2>&1 < /dev/null && markNew="$markNew $markId"
 	done
 	[ -z "$markNew" ] || markKnown="$( markLoad )"
-	for markId in $( printf '%s\n' "$markIn" | { LC_ALL=C grep -o -E '^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|' | LC_ALL=C awk '{ print $3 ; }' ; printf '%s\n' "$markIn" | LC_ALL=C grep -o -E '"user":"U[A-Z0-9]+"' | LC_ALL=C sed 's/^"user":"//; s/"$//' ; } | LC_ALL=C sort -u ) ; do
+	for markId in $markIds ; do
 		[ "$markId" != "$markOwner" ] || continue
 		case "$markOwn" in *" $markId "*) continue ;; esac
 		markRow="$( printf '%s\n' "$markKnown" | LC_ALL=C awk -F'\t' -v id="$markId" '$1 == id { print $2 ; exit ; }' )"
@@ -140,7 +142,6 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 	sigOwn="$( AgentsSlackIdentityTeamIds | LC_ALL=C tr '
 ' ' ' )"
 	sigOwner="$( AgentsSlackIdentityId human-owner )"
-	type AgentsToolsScheduleCurrentFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 	type AgentsToolsScheduleCurrentFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 	[ "$( AgentsToolsScheduleCurrentFlags --current-flags 2> /dev/null | LC_ALL=C sed -n 's/^learning: //p' )" != yes ] || sigLearning=yes
 	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"

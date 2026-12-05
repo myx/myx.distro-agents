@@ -33,6 +33,10 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 	return 0
 }
+## The reader of the diff, stubbed as AgentsApplyToolCheck does: it passes the diff, so the apply reaches its own refusal.
+rigStub="$rigTmp/reviewer.sh"
+printf 'cat "$0.reply" || exit 3\n' > "$rigStub" && printf 'VERDICT: PASS\n' > "$rigStub.reply" || exit 1
+MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_APPLY_REVIEW_STUB="$rigStub" bash "$tool" --apply-tool review --repository "$rigRepo" --scratch "$rigScratch" > "$rigTmp/review.out" 2>&1 || { cat "$rigTmp/review.out" >&2 ; exit 1 ; }
 chmod 555 "$rigLive"
 MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$tool" --apply-tool apply --repository "$rigRepo" --scratch "$rigScratch" > "$rigTmp/out" 2>&1
 rigRc=$?

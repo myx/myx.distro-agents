@@ -16,6 +16,5 @@
 		AgentsToolsAssertBareName "$memberName" "<team-member>" get-audit-item || { set +e ; return 1 ; }
 		type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 		AgentsToolsSlackMemberPresent "$memberName" --get-audit-item || { set +e ; return 1 ; }
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --intern-op-audit-item-read "$documentName" "$@"
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-audit-item-read "$documentName" "$@"
 		return $?

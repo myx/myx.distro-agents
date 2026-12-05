@@ -4,9 +4,6 @@
 ## (20261102-refactorings, "board and inbox items that can go to processed -- move, then delete the unreferenced") asks for exactly this:
 ## the move is the member's, the deletion of what nobody names is the tooling's.
 ##
-## Measured 2026-11-27: board/processed 2,523 items of which 2,518 unreferenced (25.5 MB), the coordinator's inbox/processed 5,489 items
-## (24 MB), and nothing deleted either store.
-##
 ## A name is read from the live text, never guessed: one grep builds the set of item names the live states mention, and a processed file
 ## whose name is not in it and whose mtime is past the days is removed. A referenced item is never removed, however old.
 ##

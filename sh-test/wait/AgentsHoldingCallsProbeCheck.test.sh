@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+## Behavioural check on the held source `slack:holding-calls` (AgentsWaitProbeHoldingCalls, sh-lib/wait/AgentsTools.MemberWaitHolding.include, reached by the
+## Slack probe). While the schedule holds, the coordinator's duty may be woken by two writers alone: the human-owner and a contact of the tier-admin tier or above.
+## The source reads the team channel (the rows that name the member) and every direct conversation of the member, the owner's and the bot's, through the comms cache.
+## Held, one probe round over stand-in conversations, offline; the hold's marker and the seen claim are written by their owners:
+##   1. THE OWNER'S rows are handed over: his mention in the team channel, his message in his direct conversation, his message in the bot's.
+##   2. A TIER-ADMIN CONTACT'S mention in the team channel is handed over.
+##   3. REFUSING ROWS: a client's mention and a client's direct message, a member's mention, the bot's own post and the owner's team message that names nobody hand nothing over.
+##   4. A MESSAGE KEPT AS SEEN is handed over no more: its claim stands in the seen store, and the row is gone.
+##   5. WITH NO TIER-ADMIN CONTACT the admin's row is gone, so the contacts decide and no account is named in the code.
+##   6. THE OWN POINTER: the round moves no pointer or tag of the duty that runs when the schedule does not hold (handed, handed-from, tags, mentions, dms).
+## Red before the change: the probe does not exist, so every row of 1 to 5 is empty.
+set -u
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigPkg="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
+rigRefuse(){
+	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
+}
+[ -f "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitSlack.include" ] || rigRefuse "the slack probe is not at the origin"
+. "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsHoldingCallsProbeCheck )" || exit 1
+rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
+trap 'rm -rf -- "$rigTmp"' EXIT
+rigWs="$rigTmp/ws" rigData="$rigTmp/data" rigHome="$rigTmp/home"
+mkdir -p "$rigWs/.local/agents" "$rigHome" "$rigData" "$rigTmp/out" || exit 1
+rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigHome" rigOwnerOrigin="$MDLT_ORIGIN"
+## The hold, by the schedule's setter: its marker holds the moment the hold began, the floor of the held source. Every row below is after it.
+rigOwnerHoldSet on || rigRefuse "the hold could not be set by its owner"
+rigNow="$( date +%s )"
+## One message kept as seen already, by the seen reaction's own claim.
+rigOwnerSeenMark magic-coordinator "DRIGOWN01:$(( rigNow + 10 )).000100" || rigRefuse "the seen claim could not be taken by its owner"
+
+rigFails=0 rigPasses=0
+rigAssert(){ ## what is asserted, got, want
+	if [ "$2" = "$3" ] ; then
+		printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))
+	else
+		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 ))
+	fi
+}
+rigTree(){ ## the files under the rig workspace's .local, one a line, but the marker, the seen claims and the react log
+	( cd "$rigWs/.local" && find . -type f 2> /dev/null | LC_ALL=C sort | LC_ALL=C grep -v -e '/holding$' -e '/seen/' -e 'comms-slack-react' -e '/magic-team.agent.env$' )
+}
+
+## One round of the probe: the Slack probe with the target the alias names, over the stand-in conversations. The admin ids are the contacts' stand-in.
+rigRound(){ ## the admin ids the contacts hold, space separated
+	rm -f "$rigTmp/out"/*
+	env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_ADMINS="$1" RIG_OUT="$rigTmp/out" RIG_NOW="$rigNow" bash -c '
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include" || exit 3
+		AgentsSlackIdentityId(){ case "$1" in human-owner) printf "URIGOWNER\n" ;; magic-coordinator) printf "URIGCOORD\n" ;; esac ; }
+		AgentsToolsContactsAdminIds(){ local rigId ; for rigId in $RIG_ADMINS ; do printf "%s\n" "$rigId" ; done ; }
+		DistroAgentsToolsResolveTarget(){ printf "CHANNEL=CTEAMRIG\nTHREAD_TS=\n" ; }
+		AgentsToolsCommsSlackConversationsRoster(){
+			printf "CONV|identity=user|auth=URIGCOORD|id=DRIGOWN01|kind=im|counterparty=URIGOWNER|handle=o|counterparty-deleted=false|latest=-\n"
+			printf "CONV|identity=user|auth=URIGCOORD|id=DRIGCLI01|kind=im|counterparty=URIGCLIENT|handle=c|counterparty-deleted=false|latest=-\n"
+			printf "CONV|identity=bot|auth=UBOTRIG|id=DRIGBOT01|kind=im|counterparty=URIGOWNER|handle=o|counterparty-deleted=false|latest=-\n"
+		}
+		## The comms cache, as it stands: each conversation by its id.
+		AgentsWaitReadRendered(){
+			local rigT="$RIG_NOW"
+			case "$2" in
+				magic-team) printf "%s\n" "$(( rigT + 1 )).000100 | URIGOWNER | <@URIGCOORD> owner asks" "$(( rigT + 2 )).000100 | URIGADMIN | <@URIGCOORD> admin asks" "$(( rigT + 3 )).000100 | URIGCLIENT | <@URIGCOORD> client asks" "$(( rigT + 4 )).000100 | URIGMEMBER | <@URIGCOORD> member asks" "$(( rigT + 5 )).000100 | URIGOWNER | owner names nobody" > "$5" ;;
+				DRIGOWN01) printf "%s\n" "$(( rigT + 6 )).000100 | URIGOWNER | owner in his dm" "$(( rigT + 10 )).000100 | URIGOWNER | owner already seen" > "$5" ;;
+				DRIGCLI01) printf "%s\n" "$(( rigT + 7 )).000100 | URIGCLIENT | client in a dm" > "$5" ;;
+				DRIGBOT01) printf "%s\n" "$(( rigT + 8 )).000100 | URIGOWNER | owner in the bot dm" "$(( rigT + 9 )).000100 | UBOTRIG | bot own post" > "$5" ;;
+				*) : > "$5" ;;
+			esac
+			return 0
+		}
+		AgentsWaitProbeSlack magic-coordinator holding-calls "$RIG_NOW" "$RIG_OUT/now" "" "" 2> "$RIG_OUT/err" || printf "rc=%s\n" "$?" > "$RIG_OUT/rc"
+	' < /dev/null > /dev/null 2> "$rigTmp/round.err"
+}
+rigTs(){ ## the offsets from the round's start of the rows handed over, in order, space separated
+	[ -f "$rigTmp/out/now" ] || { printf 'no-output'; return 0; }
+	LC_ALL=C awk -v base="$rigNow" '/^[0-9]+\.[0-9]+ \| / { split( $1, t, "." ) ; printf "%s%d", ( n++ ? " " : "" ), t[1] - base ; }' "$rigTmp/out/now"
+}
+
+rigBefore="$( rigTree )"
+echo "-- 1, 2, 3, 4. the owner and the admin are handed over, the others and the seen are not --"
+rigRound "URIGADMIN"
+rigAssert "the rows handed over, in order: owner, admin, owner dm, owner in the bot dm" "$( rigTs )" "1 2 6 8"
+rigAssert "each conversation stands behind its own # in line" "$( LC_ALL=C grep -c '^# in ' "$rigTmp/out/now" 2> /dev/null || : )" "3"
+echo "-- 5. control: no tier-admin contact, no admin row --"
+rigRound ""
+rigAssert "the admin's row is gone" "$( rigTs )" "1 6 8"
+echo "-- 6. the own pointer: no file of the duty that runs when the schedule does not hold moved --"
+rigAssert "the schedule's and the cache's files are as they were" "$( rigTree )" "$rigBefore"
+
+if [ "$rigFails" -ne 0 ] ; then
+	printf 'HOLDING CALLS PROBE: FAILED, %d of %d assertions red\n' "$rigFails" "$(( rigPasses + rigFails ))" >&2
+	exit 1
+fi
+printf 'HOLDING CALLS PROBE: OK (%d assertions, offline)\n' "$rigPasses"

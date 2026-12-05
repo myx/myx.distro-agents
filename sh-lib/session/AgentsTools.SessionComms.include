@@ -190,14 +190,7 @@ AgentsToolsCommsActivityPass(){ ## now
 		case "$actLog" in "$MMDAPP/.local/agents/"*) ;; *) continue ;; esac
 		## The same tool lines the spawner's poller took. Every line break here falls right after a binary operator and right before a real token,
 		## as that poller's awk program does: One-true-awk 20200816 (this fleet's floor) hard-fails to parse the other shapes.
-		actRead="$( tail -n +"$(( actLines + 1 ))" "$actLog" 2> /dev/null | LC_ALL=C awk '
-			{ n++ ; }
-			index( $0, "  -> tool: " ) == 1 ||
-				index( $0, "  <- tool result" ) == 1 ||
-				( substr( $0, 1, 3 ) == "   " && substr( $0, 4, 1 ) != " " &&
-				  substr( $0, 4, 4 ) != "🧠" ) { print ; }
-			END { printf "\037%d\n", n + 0 ; }
-		' )"
+		actRead="$( tail -n +"$(( actLines + 1 ))" "$actLog" 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionToolRows.awk" )"
 		actCount="${actRead##*$'\037'}"
 		case "$actCount" in ''|*[!0123456789]*) continue ;; esac
 		actNew="${actRead%$'\037'*}"
@@ -254,16 +247,16 @@ AgentsToolsSessionCommsLockTake(){
 		if [ ! -L "$commsLock" ] && ( set -C ; printf '%s' "$commsMe" > "$commsLock" ) 2> /dev/null ; then
 			return 0
 		fi
-		type AgentsToolsSessionCommsLockHolder > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.include" || return 2
-		takeHolder="$( AgentsToolsSessionCommsLockHolder "$commsLock" )" || takeHolder=""
+		type AgentsToolsSessionCommsLockHolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.include" || return 2
+		AgentsToolsSessionCommsLockHolderInto takeHolder "$commsLock" || takeHolder=""
 		[ -n "$takeHolder" ] || continue
 		[ "$takeHolder" != "$commsMe" ] || return 0
-		AgentsToolsSessionCommsHolderLives "$takeHolder" ; takeTold=$?
+		takeTold=0 ; AgentsToolsSessionCommsHolderLives "$takeHolder" || takeTold=$?
 		[ "$takeTold" = 1 ] || { commsHolder="$takeHolder" ; return 1 ; }
 		## Claimed by rename, so of two breakers only one moves it; a fresh lock moved by mistake is put back for its holder.
 		takeStale="$( mktemp "$commsLock.stale.XXXXXX" 2> /dev/null )" || continue
 		if mv -f "$commsLock" "$takeStale" 2> /dev/null ; then
-			takeMoved="$( AgentsToolsSessionCommsLockHolder "$takeStale" )" || takeMoved=""
+			AgentsToolsSessionCommsLockHolderInto takeMoved "$takeStale" || takeMoved=""
 			rm -f "$takeStale"
 			if [ "$takeMoved" = "$takeHolder" ] ; then
 				commsTookOver="$takeHolder"
@@ -277,8 +270,10 @@ AgentsToolsSessionCommsLockTake(){
 	return 2
 }
 AgentsToolsSessionCommsLockGive(){
-	type AgentsToolsSessionCommsLockHolder > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.include" || return 1
-	[ "$( AgentsToolsSessionCommsLockHolder "$commsLock" )" != "$commsMe" ] || rm -f "$commsLock" 2> /dev/null
+	local giveHolder=""
+	type AgentsToolsSessionCommsLockHolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.include" || return 1
+	AgentsToolsSessionCommsLockHolderInto giveHolder "$commsLock" || :
+	[ "$giveHolder" != "$commsMe" ] || rm -f "$commsLock" 2> /dev/null
 	return 0
 }
 
@@ -723,8 +718,8 @@ AgentsToolsSessionCommsRead(){ ## session, conversation:thread, member
 	## The newest ts of the thread in the file, compared as text: Slack's are ten digits, a dot and six.
 	readOldest="$( AgentsToolsSessionChatResolvedStream "$readSession" 2> /dev/null | LC_ALL=C awk -F'\t' -v where="$readThread" '$3 == where && $2 ~ /^[0-9]+\.[0-9]+$/ && ( $2 "" ) > ( newest "" ) { newest = $2 ; } END { print newest ; }' )" || readOldest=""
 	AgentsToolsSessionCommsIndexCount "$readDir/$agentsSessionChatName.index" ; readBefore="$agentsCommsIndexCount"
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	DistroAgentsTools --intern-op-comms-slack-read "$readMember" "$readThread" --thread --identity-bot ${readOldest:+--oldest "$readOldest"} > "$readWork/read" 2> "$readWork/err" || readRc=$?
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+	AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$readMember" "$readThread" --thread --identity-bot ${readOldest:+--oldest "$readOldest"} > "$readWork/read" 2> "$readWork/err" || readRc=$?
 	if [ "$readRc" != 0 ] ; then
 		commsReadError="$( LC_ALL=C grep -m1 -e 'ERROR' "$readWork/err" 2> /dev/null | LC_ALL=C tr -s '\t\r ' ' ' | LC_ALL=C cut -c1-300 )"
 		rm -rf "$readWork"
@@ -914,8 +909,8 @@ AgentsToolsSessionCommsTake(){ ## session, the file left in chat.inbox
 	done
 	AgentsToolsSessionCommsIndexCount "$takeDir/$agentsSessionChatName.index" ; takeBefore="$agentsCommsIndexCount"
 	if [ -n "$takeThread" ] ; then
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		tail -n +2 "$takeFile.taken" | ( export MDAT_SESSION_ID="$takeSession" MDAT_SESSION_THREAD="$takeThread" MDAT_CHAT_ORIGIN=console ; DistroAgentsTools --intern-op-comms-slack-send-message "$takeFrom" "$takeThread" ${takeAddr[@]+"${takeAddr[@]}"} --metadata '{"event_type":"magic_sender","event_payload":{"sender":"'"$takeFrom"'"}}' --from-stdin ) > "$takeFile.out" 2>&1 || :
+		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+		tail -n +2 "$takeFile.taken" | ( export MDAT_SESSION_ID="$takeSession" MDAT_SESSION_THREAD="$takeThread" MDAT_CHAT_ORIGIN=console ; AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$takeFrom" "$takeThread" ${takeAddr[@]+"${takeAddr[@]}"} --metadata '{"event_type":"magic_sender","event_payload":{"sender":"'"$takeFrom"'"}}' --from-stdin ) > "$takeFile.out" 2>&1 || :
 	else
 		printf 'ERROR: the session has no thread to send into\n' > "$takeFile.out"
 	fi

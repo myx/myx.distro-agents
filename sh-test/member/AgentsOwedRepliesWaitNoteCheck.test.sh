@@ -69,8 +69,8 @@ rigScene(){ ## scenario name
 rigDutyRun(){ ## run id -- the run's spawn record, naming the rig's duty routine
 	printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: %s\nroutine: %s.work-duty.routine.md\nstatus: spawn-started\n---\n' "$1" "$1" "$rigMember" "$rigMember" | rigOwnerSpawnPut "$1" || rigRefuse "the spawn record of $1 could not be written"
 }
-rigHistory(){ ## the conversation: one person's message and one line of the tooling
-	printf '{"ok":true,"messages":[{"ts":"%s.000001","user":"URIGOTHER","text":"RIG-N-ONE where does the variable go?"},{"ts":"%s.000001","user":"URIGOTHER","text":"[tracking: start] RIG-N-TOOL a line of the tooling"}],"has_more":false}\n' \
+rigHistory(){ ## the conversation: one person's message naming the member, and one line of the tooling
+	printf '{"ok":true,"messages":[{"ts":"%s.000001","user":"URIGOTHER","text":"@rig-member RIG-N-ONE where does the variable go?"},{"ts":"%s.000001","user":"URIGOTHER","text":"[tracking: start] RIG-N-TOOL a line of the tooling"}],"has_more":false}\n' \
 		"$(( rigNow - 90 ))" "$(( rigNow - 80 ))" > "$rigDir/history.CRIGXXX01.json"
 }
 rigWait(){ ## output basename, then the operation's arguments after the member
@@ -115,7 +115,7 @@ rigWait slack-1 --wait-default --wait-session-id "$rigSession" --wait-source sla
 rigAssert "the wait returned the arrivals" "$( rigFirst )" "WAIT-RESULT: RECEIVED"
 rigAssert "the line carries the Wait's own epoch" "$( rigEpochOk )" "yes"
 rigAssert "the owed store holds the person's message once, by address, account and text" \
-	"$( LC_ALL=C grep -c -E "^[0-9]+$( printf '\t' )slack:CRIGXXX01:$(( rigNow - 90 )).000001$( printf '\t' )URIGOTHER$( printf '\t' )RIG-N-ONE where does the variable go\?$" "$( rigOwedFile )" 2> /dev/null || : )" 1
+	"$( LC_ALL=C grep -c -E "^[0-9]+$( printf '\t' )slack:CRIGXXX01:$(( rigNow - 90 )).000001$( printf '\t' )URIGOTHER$( printf '\t' )@rig-member RIG-N-ONE where does the variable go\?$" "$( rigOwedFile )" 2> /dev/null || : )" 1
 
 echo "-- 2. a line of the tooling is not noted, and a return to another run adds nothing --"
 rigAssert "the line of the tooling is not in the store" "$( rigOwedHas 'RIG-N-TOOL' )" 0

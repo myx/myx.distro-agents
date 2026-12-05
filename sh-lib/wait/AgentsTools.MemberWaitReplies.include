@@ -235,7 +235,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	fi
 	## A reaction to the post: returned when the post has a set it did not have when it was last returned.
 	if [ -n "$lookReactions" ] && [ "$lookReactions" != "-" ] ; then
-		lookSignature="$( printf '%s' "$lookReactions" | LC_ALL=C cksum | LC_ALL=C cut -d' ' -f1 )"
+		lookSignature="$( printf '%s' "$lookReactions" | LC_ALL=C cksum )" ; lookSignature="${lookSignature%% *}"
 		if [ "$lookSignature" != "$lookReact" ] ; then
 			lookNewReact="$lookSignature"
 			lookFound="reactions on your post $lookTs: $lookReactions"
@@ -259,7 +259,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 ## The replies source: every post of the record that is due, oldest first. An unreadable post is left
 ## as it was and is looked at again; the source is unreadable only where every look failed.
 AgentsWaitProbeReplies(){
-	local probeMember="$1" probeSession="$2" probeOut="$4" probeNow probeLine probeCount=0 probeIndex probeAttempted=0 probeFailed=0 probeRc
+	local probeMember="$1" probeSession="$2" probeOut="$4" probeNow probeLine probeCount=0 probeIndex probeAttempted=0 probeFailed=0 probeRc probeTake probeWatched
 	local probeLines=()
 	AgentsWaitClear "$probeOut" || return 2
 	AgentsWaitClear "$probeOut.advance" || return 2

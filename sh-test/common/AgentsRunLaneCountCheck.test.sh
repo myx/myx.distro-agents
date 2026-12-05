@@ -5,9 +5,9 @@
 ## The owner's finding (W2, item task-20261125T1848Z): the count was widest when the machine said nothing -- `laneMax` on no
 ## measure, on a stale one, and on one over too few calls -- and it read whichever rig was freshest, not the rig that wanted
 ## the lane. A file-only retest request then put 911 tests in the line for five hours. Held:
-##   1. no pace measure of the rig: one lane, and the reason says so
-##   2. a measure older than its TTL: one lane
-##   3. a fresh measure over too few calls to judge: one lane
+##   1. no pace measure of the rig: the machine's own max, and the reason says so
+##   2. a measure older than its TTL: the machine's own max
+##   3. a fresh measure over too few calls to judge: the machine's own max
 ##   4. control: a fresh measure under the gate over enough calls: the machine's own max
 ##   5. control: a fresh measure at or over the gate: one lane
 ## Offline: a rig workspace under this check's own temp tree, its own HOME, and one tiny test. No socket is opened.

@@ -52,13 +52,13 @@ AgentsToolsSeenReact(){ ## member, <conversation>:<ts> of the message
 	seenDir="${MMDAPP:-/nonexistent}/.local/agents/schedule/seen/$seenMember"
 	mkdir -p "$seenDir" 2> /dev/null || return 1
 	( set -C ; : > "$seenDir/$seenTs" ) 2> /dev/null || return 0
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	## The account the member's own reaction runs as, where this workspace already knows it: the cache the send and the
 	## wait both read. It names the account in the log, and makes no request of its own.
 	seenAccount="$( LC_ALL=C awk '$2 ~ /^U[A-Z0-9]+$/ { print $2 ; exit ; }' "$MMDAPP/.local/cache/comms/slack/.user-id-$seenMember.txt" 2> /dev/null )" || seenAccount=""
 	for seenIdentity in user bot ; do
 		seenRc=0
-		seenDiag="$( { DistroAgentsTools --intern-op-comms-slack-react "$seenMember" "$seenTarget" eyes \
+		seenDiag="$( { AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-react "$seenMember" "$seenTarget" eyes \
 			$( [ "$seenIdentity" = user ] || printf '%s' --identity-bot ) 2>&1 1>&3 3>&- ; } 3>&1 )" || seenRc=$?
 		seenActor="$( printf '%s\n' "$seenDiag" | LC_ALL=C sed -n 's/^ACTING_IDENTITY=//p' | head -1 )" || seenActor=""
 		case "$seenActor" in

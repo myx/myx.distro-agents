@@ -43,7 +43,7 @@ rigAssert(){ ## what is asserted, got, want
 ## THE READERS. The include an exact-shape arm loads, whether that load is guarded, and what an include answers.
 rigArmInclude(){ ## file, arm word -- the include that arm loads, or nothing where it is no operation body
 	LC_ALL=C awk -v word="$2" '
-		FNR == 1 { inArm = 0 ; }
+		FNR == 1 { inArm = 0 }
 		{
 			line = $0
 			if ( inArm == 0 && line ~ /^[[:space:]]*--[A-Za-z0-9*-]+\)[[:space:]]*$/ ) {
@@ -56,8 +56,8 @@ rigArmInclude(){ ## file, arm word -- the include that arm loads, or nothing whe
 					inArm = 0 ; next
 				}
 				if ( line ~ /^[[:space:]]*$/ ) next
-				if ( line ~ /^[[:space:]]*return \$\?[[:space:]]*$/ ) { rets++ ; next ; }
-				if ( match(line, /\$MDLT_ORIGIN[^"]*\.include/) ) { loads++ ; load = substr(line, RSTART, RLENGTH) ; next ; }
+				if ( line ~ /^[[:space:]]*return \$\?[[:space:]]*$/ ) { rets++ ; next }
+				if ( match(line, /\$MDLT_ORIGIN[^"]*\.include/) ) { loads++ ; load = substr(line, RSTART, RLENGTH) ; next }
 				others++ ; next
 			}
 		}
@@ -65,7 +65,7 @@ rigArmInclude(){ ## file, arm word -- the include that arm loads, or nothing whe
 }
 rigArmGuarded(){ ## file, arm word -- `guarded` where a load of that arm's include stands behind a type test
 	LC_ALL=C awk -v word="$2" '
-		FNR == 1 { inArm = 0 ; }
+		FNR == 1 { inArm = 0 }
 		{
 			line = $0
 			if ( inArm == 0 && line ~ /^[[:space:]]*--[A-Za-z0-9*-]+\)[[:space:]]*$/ ) {
@@ -85,17 +85,17 @@ rigArmGuarded(){ ## file, arm word -- `guarded` where a load of that arm's inclu
 }
 rigAnswers(){ ## include file, arm word -- `answers` where it holds a case arm beginning with that word
 	LC_ALL=C awk -v prefix="$2" '
-		/^[[:space:]]*#/ { next ; }
+		/^[[:space:]]*#/ { next }
 		/^[[:space:]]*--/ {
 			label = $0 ; sub(/^[[:space:]]*/, "", label) ; sub(/\).*$/, "", label)
 			labelCount = split(label, part, "|")
-			for ( partAt = 1 ; partAt <= labelCount ; partAt++ ) { if ( index(part[partAt], prefix) == 1 ) { found = 1 ; exit ; } ; }
+			for ( partAt = 1 ; partAt <= labelCount ; partAt++ ) { if ( index(part[partAt], prefix) == 1 ) { found = 1 ; exit } }
 		}
-		END { exit found ? 0 : 1 ; }
+		END { exit found ? 0 : 1 }
 	' "$1"
 }
 rigWrites(){ ## include file, a method -- `writes` where the include writes that method outside a comment
-	LC_ALL=C awk -v method="$2" '/^[[:space:]]*#/ { next ; } { if ( index($0, method) > 0 ) { found = 1 ; exit ; } ; } END { exit found ? 0 : 1 ; }' "$1"
+	LC_ALL=C awk -v method="$2" '/^[[:space:]]*#/ { next } { if ( index($0, method) > 0 ) { found = 1 ; exit } } END { exit found ? 0 : 1 }' "$1"
 }
 
 echo "-- 2. the instrument: the readers on subjects made by hand --"
@@ -129,6 +129,15 @@ rigAssert "${rigSendInclude##*/}: it writes $rigSendMethod, so the call posts" \
 	"$( rigWrites "$rigSendInclude" "$rigSendMethod" && printf writes || printf quiet )" writes
 rigAssert "$rigRouterName: the send arm loads its include on every call" \
 	"$( rigArmGuarded "$rigRouter" "$rigSendArm" )" unguarded
+
+echo "-- report: other operation-body arms of this router that a guard can skip --"
+for rigOtherArm in $( LC_ALL=C sed -n 's/^[[:space:]]*\(--[A-Za-z0-9*-]*\)).*/\1/p' "$rigRouter" | LC_ALL=C sort -u ) ; do
+	[ "$rigOtherArm" != "$rigSendArm" ] || continue
+	[ -n "$( rigArmInclude "$rigRouter" "$rigOtherArm" )" ] || continue
+	[ "$( rigArmGuarded "$rigRouter" "$rigOtherArm" )" = guarded ] || continue
+	printf '  noted  %s: loads %s behind a type test, so a second call of the same process skips the include\n' \
+		"$rigOtherArm" "${$( rigArmInclude "$rigRouter" "$rigOtherArm" )##*/}"
+done
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SLACK ARM INCLUDE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

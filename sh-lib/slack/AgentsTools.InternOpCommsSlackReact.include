@@ -71,9 +71,9 @@ case "$1" in
 					## A direct conversation whose party is the team bot is taken under the bot at once (AgentsToolsCommsSlackConversationPartyInto).
 					case "$memberName" in client-*) ;; *)
 						if [ "$identityAsBot" != "true" ] ; then
-							local reactPartyIdentity="" reactPartyOther=""
+							local reactPartyIdentity=""
 							type AgentsToolsCommsSlackConversationPartyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include" || return 1
-							! AgentsToolsCommsSlackConversationPartyInto reactPartyIdentity reactPartyOther "$memberName" "$channel" || [ "$reactPartyIdentity" != bot ] || identityAsBot="true"
+							! AgentsToolsCommsSlackConversationPartyInto reactPartyIdentity "" "$memberName" "$channel" || [ "$reactPartyIdentity" != bot ] || identityAsBot="true"
 						fi
 					;; esac
 				;;

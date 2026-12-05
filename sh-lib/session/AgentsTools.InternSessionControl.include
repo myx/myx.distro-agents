@@ -4,131 +4,13 @@ type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.di
 type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
 
 ##
-## AgentsTools.InternSessionControl.include -- the control thread of one coworking session: a
-## shell process of the tooling, a simple controller and monitor, and no agent. Sourced from
-## DistroAgentsTools.fn.sh's `--intern-session-control` arm; needs $1/$@/$MDSC_CMD from
-## dot-sourcing. A sibling of --intern-main-loop: a usage blurb on no mode, the same
-## set +e/set -e discipline, `--run` stays and `--one` makes one tick and ends.
+## AgentsTools.InternSessionControl.include -- the control thread of one coworking session: a shell
+## process of the tooling, a controller and monitor, no agent. The full contract -- the control/ layout
+## (lock, pid, state, log, dead, gone, post.<run id>, takes, request, outcome), the state words, the tick,
+## the end rules, and the death and request handling -- is in MAGIC.md section 12
+## (`--intern-session-control`). Sourced from DistroAgentsTools.fn.sh's `--intern-session-control` arm;
+## needs $1/$@/$MDSC_CMD from dot-sourcing.
 ##
-## A live session has one. What it keeps is in the session's own folder,
-## $MMDAPP/.local/agents/sessions/<session id>/control/:
-##   lock   a file whose text is `<pid> <start>`: the process that holds it and when
-##          that process began, as a spawn record names a process (run-process). `set -C`
-##          creates it and never writes over one already there, as the one local lock of
-##          the tooling does (AgentsTools.LocalLock.include). That lock is a critical section
-##          under .local/agents/locks, waited for and given back within one call, its holder
-##          told by the pid alone. This one is held for the whole life of the thread and is
-##          the guard against a second thread of the same session: nobody waits for it, a
-##          second start is refused at once, and its holder is told by the pid and the time
-##          that process began, since a thread lives for days and a pid comes round in a
-##          minute. A lock whose holder is gone, or whose number another process has, is
-##          taken over, by a rename only one breaker can make.
-##   pid    the same two words in a file, written once the lock is held and removed before
-##          it is given back: what a reader asks whether the thread lives.
-##   state  the state of the session, three `key: value` lines: `state`, the word;
-##          `state-at`, when it was set, as a record writes a date; `reason`, in a few
-##          words. Written aside and put in place by one rename, and ONLY WHEN THE WORD
-##          CHANGES: the advance pass takes any file changed in a session's folder within
-##          fifteen minutes for activity of the session (AgentsToolsAdvanceSpawnHousekeeping),
-##          so a file written on every tick would keep it from ever closing a dead run.
-##   log    what the thread did, a line an event, never a line a tick: its start and its
-##          end, a lock taken over, a state set, a tick that could conclude nothing (said
-##          once, not at every such tick). It is bounded: see AgentsToolsSessionControlLogBound.
-##   dead, gone, post.<run id>   what the thread keeps of the death of a run, and of what is
-##          posted about it: AgentsTools.SessionControlDeath.include says what each holds.
-##   takes, request, request.taken, outcome   how a control of the console reaches the
-##          thread, and what became of it: AgentsTools.SessionControlRequest.include says
-##          what each holds.
-## The words of the state: `running` while a run of the session is alive on this host,
-## `finished` once none is and every record of the session is closed, and `member-dead`
-## while a run of it has died and what is done about that is not settled, whatever its other
-## runs do. A session with no run alive and a record still open that is no death is none of
-## the three: nothing is written, and the state stays as it was. The words of a paused, a
-## sleeping and a stopped session come with their steps.
-##
-## A tick reads the records of the session, the process list of this host and the state
-## file, and nothing else: no network, no tool of an agent, no registry. Which run is alive
-## is asked of the one place that says so (AgentsToolsRegistryMeasureRows,
-## AgentsTools.Registries.include), by the one rule a run is recognised by. The thread is no
-## run by that rule: its command line is the tooling's own. It refuses to start as a process
-## whose command line would read as a run.
-## A TICK IS CHEAP WHILE NOTHING CHANGES. A read that finds the session running keeps the
-## processes that ran as its runs, each with when it began. The ticks after it ask one
-## thing: is one of those still that process, and does the state file still say `running`.
-## While both hold the session is running and nothing more is read. The records and the
-## whole process list are read again at once when neither holds, and at every twelfth tick
-## whatever holds. So the end of the last run is seen at the tick after it, and a session
-## that is not running is read in full at every tick.
-##
-## THE THREAD DOES NOT END BY ITSELF, but for one case: its session is finished, and it has
-## written that. Else it ends on TERM, sent to it on purpose, in order: the tick it is in is
-## finished, its pid file and its lock are given back. Nothing else ends it:
-## - a hangup, an interrupt or a quit from a terminal, a stop from one, an alarm: ignored,
-##   by it and by what it starts. A broken pipe, USR1 and USR2 are taken and end nothing:
-##   each makes the next tick come at once.
-## - its starter: once the lock is held, its input is /dev/null, its output and its errors
-##   are its own log, the descriptors 3 to 9 it was handed are closed, and its working
-##   folder is `/`. So no pipe of the process that started it, no terminal that is closed
-##   and no folder that is removed can reach it. It is started detached, and holds when it
-##   is not.
-## - a tick that fails: a record that vanished or is half written, a process list that
-##   could not be read, a state that could not be written. Such a tick concludes nothing,
-##   changes no state, says so once in the log, and the next tick goes on. `finished` is
-##   believed only when two reads, one after the other, find the same records and say so.
-## - its own files: a control folder, a lock or a pid file that is gone is made again at
-##   the next tick.
-## - the end of its own shell: a signal it cannot ignore and has no care for (a limit of
-##   processor time or of file size, a fault of the shell), an error that unwinds the shell
-##   (a process that could not be started, once the shell's own tries are spent), an exit
-##   switched on by a function it called. The shell's last act is then to put the thread
-##   back in place: the same process, by exec, with no new process and so no change of its
-##   pid, of when it began, of its lock or of its pid file (AgentsToolsSessionControlAgain).
-## One more end is the lock's own rule and no failure: a thread that finds another LIVE
-## thread holding the lock of its session ends, touching nothing of the other's, so that a
-## session never has two. What is left can only be done to it: KILL, a stop that cannot be
-## ignored (STOP: it lives and does not tick), the machine going down, a put-back that
-## cannot be made because the interpreter or the script is gone, and a shell that ends
-## five times in a row within seconds of its start, which is not put back a sixth time. A
-## later task starts a dead thread again.
-## And one end is the end of what it watches: where the folder of its session is gone from
-## the disk, alone or with the store above it, the thread ends at its next tick, makes
-## nothing again, and says so in one line on its standard error.
-##
-## A DEATH IS TOLD AND ASKED ABOUT APART FROM THE TICK, and so is its answer read from its
-## thread and carried out. Each is one bounded call of the tooling, a process of its own that
-## the thread starts and never waits for (`--death`, AgentsToolsSessionControlDeathStart): a
-## call to Slack that hangs holds no tick, and one that failed is tried again at a later tick
-## and said in the log. The tick itself reads the answer from the record of the question, a
-## file. Once no death is unsettled the state is what the runs say again.
-##
-## A RUN THAT NO ONE ENDS IS ENDED APART FROM THE TICK TOO: one whose dispatch item is accepted or closed, or whose handback
-## waited past the review limit, by a call of its own that the thread never waits for (`--release`,
-## AgentsTools.SessionControlRelease.include).
-##
-## A CONTROL OF THE CONSOLE REACHES IT BY A FILE AND A WAKE, and is carried out apart from
-## the tick. The console puts its request into control/request and sends USR1, which makes
-## the next tick come at once. A tick asks two names of its folder, the cheap tick too, and
-## reads nothing while neither stands. A request that stands is carried out by one bounded
-## call of the tooling, a process of its own that the thread starts and never waits for
-## (`--request`, AgentsToolsSessionControlRequestStart): it takes the request by one rename,
-## carries it out, and writes control/outcome, which the console reads. A kill is the one
-## kind taken now. The kill of its session does not end the thread, which is no run: it
-## lives on to see the runs end, and writes that the session is finished, killed and by
-## whom. What it takes it says in control/takes, once the trap of its wake is set.
-##
-## It runs as no member: whatever session it is started from, nothing of that session
-## reaches what it does or what it starts.
-##
-
-## THE THREAD IS PUT BACK WHERE ITS SHELL ENDS WITHOUT ITS DOING. The EXIT trap of a
-## thread: while agentsSessionControlStay names its session, the shell that is about to end
-## becomes the thread again, by exec: the same process, so its lock and its pid file, which
-## name the pid and when it began, are its own still, and no process has to be started,
-## which may be the very thing that failed. An ordered end, and a start that is refused,
-## empty that name first. Its three variables are the shell's own and no function's: when
-## the trap runs, the function that ran the thread is gone. A shell that ended within five
-## seconds of its start is counted, and the count travels to the next in the environment:
-## the fifth such end in a row is not answered, so a fault that comes back at once ends.
 type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
 ## A PAUSED RUN IS JUDGED BY NOTHING (S19.3): the death reader of this thread asks the one pause flag reader.
 type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"

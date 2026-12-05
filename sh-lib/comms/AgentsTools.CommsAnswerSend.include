@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.CommsAnswerSend.include -- one answer sent by the driver of the service its communication-channel-id names
+## (F7.1): the one call a SendMessage answer makes for a service the Slack send does not reach. The body is on stdin.
+## Functions only, sourced, never run.
+##
+
+## Send one answer to the channel its communication-channel-id names, as the member: email to the email driver, with the
+## thread's own address and message id, and the answer's first line as the subject; telegram to the Telegram driver, whose
+## own parse gives it the chat. Prints the driver's own output; rc 0 sent, rc 1 refused, a service this file has no driver
+## for, or an answer that is empty.
+AgentsToolsCommsChannelAnswerSend(){ ## channel-id, member -- the answer on stdin
+	local answerId="$1" answerMember="$2" answerText answerAddress="" answerReplyTo="" answerPart answerLine answerSubject=""
+	answerText="$( cat )"
+	[ -n "$answerText" ] || {
+		echo "⛔ ERROR: $MDSC_CMD: the answer for $answerId is empty. Nothing was sent." >&2
+		return 1
+	}
+	case "${answerId%%:*}" in
+		email)
+			type AgentsToolsCommsChannelParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
+			type AgentsToolsCommsEmailSend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.CommsEmail.include"
+			answerPart="$( AgentsToolsCommsChannelParse "$answerId" )" || answerPart=""
+			while IFS= read -r answerLine ; do
+				case "$answerLine" in
+					ADDRESS=*) answerAddress="${answerLine#ADDRESS=}" ;;
+					THREAD_TS=*) answerReplyTo="${answerLine#THREAD_TS=}" ;;
+				esac
+			done <<< "$answerPart"
+			## A mail carries a subject and an answer carries none of its own: the answer's first line is its subject.
+			read -r answerSubject <<< "$answerText"
+			printf '%s' "$answerText" | AgentsToolsCommsEmailSend "$answerMember" "$answerAddress" "$answerSubject" "$answerReplyTo"
+		;;
+		telegram)
+			type AgentsToolsCommsTelegramSend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTelegram.include"
+			printf '%s' "$answerText" | AgentsToolsCommsTelegramSend "$answerMember" "$answerId"
+		;;
+		*)
+			echo "⛔ ERROR: $MDSC_CMD: SendMessage has no driver for the channel ${answerId%%:*}, so nothing was sent. Answer it with the tool of that channel." >&2
+			return 1
+		;;
+	esac
+}

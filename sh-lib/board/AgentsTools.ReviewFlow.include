@@ -35,7 +35,7 @@ AgentsReviewTools(){
 
 ## THE RECEIPT THAT MAKES A RUN ATTRIBUTABLE TO ITS ITEM: a restart already knows the item and the session it started, and this writes
 ## `execution-receipt: spawn:<session>:<utc>` in the state the item stands in -- running, or still in review. Without it an item shows
-## `started-at` and no run, which is how a handback loses its item (28 task items measured 2026-11-27). rc 1 where the item is in no
+## `started-at` and no run, which is how a handback loses its item. rc 1 where the item is in no
 ## work state, rc 2 where either argument is missing; nothing is written in either case.
 AgentsToolsBoardExecutionReceiptWrite(){ ## item file name, session id, [utc stamp]
 	local receiptItem="${1:-}" receiptSession="${2:-}" receiptStamp="${3:-}" receiptState="" receiptFound=""
@@ -392,7 +392,7 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	local rsItem="${1%.md}.md" rsRecord="$2" rsText="${3:-}" rsWho="${4:-unknown}" rsMember="" rsTracking="" rsSession="" rsThread="" rsPath rsOut rsRc=0
+	local rsItem="${1%.md}.md" rsRecord="$2" rsText="${3:-}" rsWho="${4:-unknown}" rsMember="" rsTracking="" rsSession="" rsSessionNew="" rsThread="" rsPath rsOut rsRc=0
 	local rsFrom="" rsWhy="" rsPaying="" rsAsked="" rsParent="" rsStart="" rsReports="" rsInitiator="" rsReplaced=""
 	rsPath="$( AgentsToolsDecisionsItemPath "$rsItem" )" || return 1
 	## Taken here and taken out of the environment: the run that is started must not inherit it.
@@ -474,9 +474,8 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 		[ -z "$rsFrom" ] || { rsFrom="" ; rsWhy="the old session has no thread to join" ; }
 		[ -z "$rsContext" ] || { rsContext="" ; rsWhy="the old session has no thread to join" ; }
 		## A SESSION IS JOINED BY ITS ID, NOT BY ITS THREAD: a restart of a session whose founding record carries
-		## no thread forked a brand-new session instead (measured 2026-11-25: session 8b066c82 where 00569208 was
-		## asked), which then owned its own context and could never be resumed. The proxy refuses a join it cannot
-		## make; the name is offered here whatever the thread is.
+		## no thread forked a brand-new session instead, which then owned its own context and could never be resumed.
+		## The proxy refuses a join it cannot make; the name is offered here whatever the thread is.
 		if [ -n "$rsSession" ] ; then
 			rsOut="$( AgentsReviewTools "$@" --session-id "$rsSession" --context "${MDSC_CMD:-review}" 2>&1 )" || rsRc=$?
 		else
@@ -1072,8 +1071,8 @@ AgentsReviewChildrenDismiss(){ ## the closing run's record path, the member clos
 		chThread="$( AgentsSessionThread "$( AgentsToolsFrontmatterKey "$chRecord" session-id )" )"
 	fi
 	AgentsToolsSpawnConversationThreadValid "$chThread" || { printf 'CHILDREN-CLOSE: the session has no thread to say it in\n' ; return 0 ; }
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	if printf '%s\n' "$chText" | DistroAgentsTools --intern-op-comms-slack-send-message "$chBy" "$chThread" --identity-bot --from-stdin > /dev/null 2>&1 ; then
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+	if printf '%s\n' "$chText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$chBy" "$chThread" --identity-bot --from-stdin > /dev/null 2>&1 ; then
 		printf 'CHILDREN-CLOSE: the close of %s was said once in %s\n' "$chKept" "$chThread"
 	else
 		printf 'CHILDREN-CLOSE: the close was not posted in %s\n' "$chThread"
@@ -1141,10 +1140,10 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 			return 0
 		;;
 		accept|close)
-			## An accept states what the reviewer read itself for each claim, and a close states why the record ends: with neither, nothing moves.
+			## An accept states what the reviewer read or ran itself for each claim, and a close states why the record ends: with neither, nothing moves.
 			if [ "$opVerb" = accept ] ; then
 				[ -n "${opChecked//[[:space:]]/}" ] || {
-					echo "$MDSC_CMD: ⛔ ERROR: ${opItem%.md} was not accepted: the call has no --claim-checked line, and an accept states for each claim of the handback what the reviewer read itself, so nothing was moved. The call that works: DistroAgentsItems.fn.sh --accept-review --team-member $opWho ${opItem%.md} --claim-checked \"<what you read yourself for one claim>\", once for each claim. A claim you could not check yourself is returned with --return-review, or sent to a verify (magic-team.verify.routine), and is never accepted." >&2
+					echo "$MDSC_CMD: ⛔ ERROR: ${opItem%.md} was not accepted: the call has no --claim-checked line, and an accept states for each claim of the handback what the reviewer read or ran itself, so nothing was moved. The call that works: DistroAgentsItems.fn.sh --accept-review --team-member $opWho ${opItem%.md} --claim-checked \"<what you read or ran yourself for one claim>\", once for each claim. A claim you could not check yourself is returned with --return-review, or sent to a verify (magic-team.verify.routine), and is never accepted." >&2
 					return 1
 				}
 			else

@@ -19,5 +19,6 @@ Terms of "Terminology: Team terminology" that a member needs only on occasion.
 - `next-iteration` — one whole iteration of a long process, treated as one atomic step. The safe point to restart from.
 - `quorum-majority` — more than half agree. `quorum-no-disapproval` — nobody objects. Silence is "not yet spoken".
 - `security-context-tier` — what content a session may carry, and the channel it sends on: `private`, `system`, `shared` and `public`. "Security context tiers" states what each allows.
+- `tier` — the word always stands with its qualifier. A `security tier` is what content a session may carry. A `contact tier` is what a contact may ask of the team. A `model tier` is the capability class of the model a task needs. A `priority tier` is an item's `mark:`.
 - `vault-item` — a document under `vault/`: verbatim records and facts, `verbatim-record-*`.
 - `verbatim-intent` — a fixed statement of purpose a later edit is checked against. `verbatim-benchmark` — a fixed concrete case that tests an intent. Neither is paraphrased once written.

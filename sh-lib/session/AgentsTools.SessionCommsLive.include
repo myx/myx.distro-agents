@@ -14,7 +14,7 @@ AgentsToolsSessionCommsHolderLives(){ ## `<pid> <start>`
 	local holderPid="${1%% *}" holderStart="${1#* }" holderNow
 	case "$holderPid" in ''|*[!0123456789]*) return 1 ;; esac
 	[ "$holderStart" != "$1" ] && [ -n "$holderStart" ] || return 1
-	holderNow="$( printf '%s\n' "$holderPid" | AgentsToolsRunProcessesBegan )" || holderNow=""
+	holderNow="$( AgentsToolsRunProcessesBegan <<< "$holderPid" )" || holderNow=""
 	[ "$holderNow" != "$1" ] || return 0
 	[ -z "$holderNow" ] || return 1
 	kill -0 "$holderPid" 2> /dev/null || return 1
@@ -24,17 +24,18 @@ AgentsToolsSessionCommsHolderLives(){ ## `<pid> <start>`
 
 ## The pid of the reader of this workspace on this host, while one holds the lock; rc 1, nothing printed, for none.
 AgentsToolsSessionCommsLive(){
-	local liveDir liveLine="" liveRc
+	local liveDir liveLine="" liveRc=0
 	[ -n "${MMDAPP:-}" ] || return 1 ; liveDir="$MMDAPP/.local/agents/comms"
 	[ -e "$liveDir/lock" ] || [ -L "$liveDir/lock" ] || return 1
-	liveLine="$( AgentsToolsSessionCommsLockHolder "$liveDir/lock" )" || return 1
-	AgentsToolsSessionCommsHolderLives "$liveLine" ; liveRc=$?
+	AgentsToolsSessionCommsLockHolderInto liveLine "$liveDir/lock" || return 1
+	AgentsToolsSessionCommsHolderLives "$liveLine" || liveRc=$?
 	[ "$liveRc" != 1 ] || return 1
 	printf '%s\n' "${liveLine%% *}"
 }
 
-## The holder a comms lock names: the lock file's own text, or the target of the link an
-## older release made. Empty where it names nobody.
-AgentsToolsSessionCommsLockHolder(){ ## lock path
-	if [ -L "$1" ] ; then readlink "$1" 2> /dev/null ; else cat "$1" 2> /dev/null ; fi
+## The holder a comms lock names, into the variable: the lock file's own text, or the target of the link an older release made. Empty where it names nobody.
+AgentsToolsSessionCommsLockHolderInto(){ ## variable, lock path
+	printf -v "$1" '%s' ""
+	if [ -L "$2" ] ; then printf -v "$1" '%s' "$( readlink "$2" 2> /dev/null )" ; return 0 ; fi
+	{ IFS= read -r "$1" < "$2" || [ -n "${!1}" ] ; } 2> /dev/null
 }

@@ -20,7 +20,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigFn="$rigPackage/sh-scripts/DistroAgentsTesting.fn.sh"
+rigFn="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigTools="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 
 rigRefuse(){
@@ -133,7 +133,7 @@ rigAssert "nothing is put in place, and the apply ends not-ready" "$( LC_ALL=C g
 
 ## ---------------------------------------------------------------- 2. the item carries the set
 echo "-- 2. the same item carrying the set: the lone run's plan and apply are accepted --"
-rigItemWrite "access-control: $rigSetRow"$'\n'
+rigItem "access-control: $rigSetRow"$'\n'
 rigFresh ; rigOp "$rigTmp/plan.out" plan --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the plan names the file at its base, and refuses nothing" \
 	"$( LC_ALL=C grep -c 'at base: myx/p/d/a.sh' "$rigTmp/plan.out" ):$( LC_ALL=C grep -c 'GRANT REFUSED' "$rigTmp/plan.out" ):$( cat "$rigTmp/plan.out.rc" )" 1:0:0

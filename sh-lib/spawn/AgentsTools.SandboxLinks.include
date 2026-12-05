@@ -78,10 +78,13 @@ AgentsToolsLinkReaches(){ ## target, slot, symbolic|hard
 	esac
 	[ -d "${reachTarget%/*}" ] && reachTarget="$( cd -P "${reachTarget%/*}" && pwd -P )/${reachTarget##*/}"
 	reachEnd="$( AgentsToolsLinkEnd "$reachTarget" )"
+	## The roots are read once a process: a scan asks this per link, and every ask walked five
+	## candidates and a sort. They cannot move under one operation, which is one process.
+	[ -n "${agentsSandboxLinkRoots+set}" ] || agentsSandboxLinkRoots="$( AgentsToolsSourceRoots )"
 	while IFS= read -r reachRoot ; do
 		[ -n "$reachRoot" ] || continue
 		case "$reachEnd/" in "$reachRoot"/*) printf '%s\n' "$reachEnd" ; return 0 ;; esac
-	done <<< "$( AgentsToolsSourceRoots )"
+	done <<< "$agentsSandboxLinkRoots"
 	return 1
 }
 

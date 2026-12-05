@@ -41,6 +41,8 @@ The suite's tests run offline, through `sh-test/AgentsRunTests.sh`. The live cyc
 6. **The bound.** A wall clock bounds the run. At the bound the run is ended by the tooling's own dismissal.
 7. **The read.** The result is read from the rig's store, never from what the model says it did.
 
+`sh-test/live/AgentsDutyLiveCycle.sh` takes these seven steps and prints the read as one table for each run. It takes the preset (`--preset`) and the workspace that holds it (`--settings-workspace`), the text and the tooling under test (`--skillset`, `--origin`), the bound in seconds (`--bound`), a second inquiry once the first cycle waits (`--second-inquiry`) and the number of runs, taken one at a time (`--runs`). It removes its rig at the end, and keeps it with `--keep`. It is no check of the suite: `AgentsRunTests.sh` runs `*.test.sh` files only.
+
 ## What is read
 
 | Measure | Read from |
@@ -417,7 +419,6 @@ On `deepseek-flash`, one run at each effort, the three started together: low 15 
 
 ## Not built
 
-- The script that builds the rig, seeds it, bounds the run and prints the read is not part of this package.
 - A run on a machine with no other load, so that rounds before and after the change compare.
 - A second and a third duty cycle on `qwen3.8-27b-nvfp4`, and a run that shows whether its service caches the prefix.
 - A seed with an approved item, so that a cycle starts a worker and takes its handback.

@@ -125,8 +125,7 @@
 		## registration and the member links write theirs: that one index, by its name, and
 		## only for the workspace the tooling runs for, which is the one the index is of.
 		if [ "$createdCount" -gt 0 ] && [ "$workspace" = "$( cd "$MMDAPP" && pwd )" ] ; then
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			DistroAgentsTools --make-harness-indices harness.roots || { rm -f "$fragmentTmp" ; set +e ; return 1 ; }
+						. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Make.include" --make-harness-indices harness.roots || { rm -f "$fragmentTmp" ; set +e ; return 1 ; }
 		fi
 
 		local rootCount="$( printf '%s\n' "$rootsList" | grep -c '' )"

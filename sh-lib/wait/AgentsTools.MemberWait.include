@@ -4,8 +4,6 @@ type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 
 ## AgentsTools.MemberWait.include -- --wait-for-input: one bounded poll over input sources, returning when any changes. Its contract and the source adapters are in MAGIC.md, "The Wait includes". A comment here is one line, since every Wait lexes them: its longer text goes whole there, under the code line it stands above.
 
-type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
-
 ## The kinds this build carries, one word per adapter, in the order they are offered to a caller.
 agentsWaitSourceKinds="slack file inbox inquiries board ask replies chat checklist scan tagged dms mentions process wake"
 agentsWaitKindEvery="slack:1 file:1 inbox:1 inquiries:1 board:1 ask:1 replies:1 chat:1 checklist:1 scan:1 tagged:1 dms:1 mentions:1 process:1 wake:1"
@@ -50,7 +48,6 @@ AgentsWaitProbedFlush(){
 
 ## A wait on its floor alone is idle: the mark of its run is rewritten as idle in the round it holds.
 AgentsWaitActivityIdle(){ ## the sources of the wait, as they stand after the floor is added
-	type AgentsSessionActivityWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 	local idleRound="" idleEpoch="" idleWord="" idleDefaults idleOne idleBusy
 	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] || return 0
 	type AgentsSessionChecklistOpenInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
@@ -164,6 +161,7 @@ AgentsWaitAddressConvInto(){ ## variable, member, source -- the conversation of 
 AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Slack id
 	local seenChannel=""
 	## A source that keeps its own ids beside its rendering answers for itself, before any channel is worked out.
+	## THE SESSION CHAT keeps its own ids, the probe's block numbers (S6.48): it answers here, before any channel is worked out.
 	case "$2" in chat:*) LC_ALL=C sed -n 's/^eye //p' "$3.newest" 2> /dev/null ; return 0 ;; esac
 	case "${2/#slack:client:/slack:}" in
 		slack:[CDG][A-Z0-9]*) seenChannel="${2#slack:}" ; seenChannel="${seenChannel%%:*}" ;;
@@ -174,8 +172,6 @@ AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Sla
 			AgentsWaitAskRecordInto seenRecord "${2#ask:}"
 			seenChannel="$( LC_ALL=C awk '/^# / { exit ; } index( $0, "channel: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$seenRecord" 2> /dev/null )"
 		;;
-		## THE SESSION CHAT: the ids are the probe's own, from the block numbers it read (S6.48).
-		chat:*) LC_ALL=C sed -n 's/^eye //p' "$3.newest" 2> /dev/null ; return 0 ;;
 		esac
 	LC_ALL=C awk -v channel="$seenChannel" -v own="$4" '
 		function conv( word ) { return ( word ~ /^[CDG][A-Z0-9]+$/ ) ? word : "" ; }
@@ -188,13 +184,13 @@ AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Sla
 
 ## The rendering <in> of a source in its form, into <out>. rc 1, <out> not made, where the source is to be served as it is.
 AgentsWaitSourceModeApply(){ ## member, source, form, in, out
-	local applyTarget="${2#slack:}" applyRef applySlug applyKey applyDir="" applyIndex="" applySession=""
+	local applyTarget="${2#slack:}" applyRef applySlug applyKey applyDir="" applyIndex="" applySession="" applyKeepDir=""
 	applyRef="$applyTarget"
 	case "$applyTarget" in
-		client:*:*.*) applyRef="${applyTarget%%:*}:$( printf '%s' "${applyTarget#client:}" | LC_ALL=C cut -d: -f1 )" ;;
+		client:*:*.*) applyRef="${applyTarget#client:}" ; applyRef="client:${applyRef%%:*}" ;;
 		*:[0-9]*.*) applyRef="${applyTarget%%:*}" ;;
 	esac
-	applySlug="$( printf '%s' "$2" | LC_ALL=C tr -c 'A-Za-z0-9_.-' '_' )"
+	applySlug="${2//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-]/_}"
 	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	applyKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	if [ -n "$applyKey" ] && applySession="$( AgentsToolsSessionChatDir "$applyKey" )" && mkdir -p "$applySession/sources" 2> /dev/null ; then
@@ -205,7 +201,10 @@ AgentsWaitSourceModeApply(){ ## member, source, form, in, out
 		echo "# --wait-for-input: $2#full: this call has no session folder to keep the messages in, so each is returned whole" >&2
 		return 1
 	fi
-	LC_ALL=C awk -v mode="$3" -v ref="$applyRef" -v member="$1" -v cutFlag="$5.cut" -v longBytes="${agentsReplyLongBytes:-4096}" -v dir="$( [ "$3" = full ] && printf '%s' "$applyDir" )" -v indexFile="$applyIndex" \
+	## The kept-messages folder is passed as the empty string in every other mode: decided in the shell, never
+	## by a command substitution inside the awk's own arguments.
+	[ "$3" != "full" ] || applyKeepDir="$applyDir"
+	LC_ALL=C awk -v mode="$3" -v ref="$applyRef" -v member="$1" -v cutFlag="$5.cut" -v longBytes="${agentsReplyLongBytes:-4096}" -v dir="$applyKeepDir" -v indexFile="$applyIndex" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSourceMode.awk" < "$4" > "$5" 2> /dev/null || return 1
 	[ -f "$5" ]
 }
@@ -389,6 +388,7 @@ case "$1" in
 		fi
 		shift
 		## S19.2: a wait is held at its START, so a paused run reads nothing of its sources while it holds.
+		type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 		AgentsToolsSessionPauseWait
 		local memberName="$1"
 		shift || true
@@ -416,7 +416,6 @@ case "$1" in
 			[ -f "$waitLockRecord" ] || { type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" ; AgentsSessionRunRecordInto waitLockRecord "$MDAT_SPAWN_SESSION_ID" ; } || :
 		esac
 		if [ -n "$waitLockRecord" ] && LC_ALL=C grep -q -s '^routine-lock: ' "$waitLockRecord" 2> /dev/null ; then
-			type AgentsToolsRoutineLockRefreshOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
 			type AgentsToolsRoutineLockRefreshOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
 			AgentsToolsRoutineLockRefreshOwn "$MDAT_SPAWN_SESSION_ID" || :
 		fi

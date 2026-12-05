@@ -170,14 +170,19 @@ AgentsHarnessUnattended(){
 ## The team stores an unattended session never writes with Write or Edit, whatever its roots grant. The session's own output/ is its
 ## sandbox, where it writes its copies, and is the one place of the sessions store it writes: a real folder only, never a link.
 AgentsHarnessWriteExcluded(){ ## resolved path
-	local excludeRoot excludeReal excludeOwn
+	local excludeRoot excludeReal excludeOwn excludeBase
 	AgentsHarnessUnattended || return 1
 	excludeOwn="$( AgentsHarnessSessionKey )"
-	case "$excludeOwn" in ''|*/*|.|..) excludeOwn="" ;; *) excludeOwn="${MMDAPP:+$MMDAPP/.local/agents/sessions/$excludeOwn/output}" ;; esac
+	## The session store's folder comes from its owner (no fork), and only the output/ suffix is the sandbox this file names. A store
+	## folder that cannot be built leaves this gate closed, and says why: its 0 is the refusal.
+	if ! type AgentsSessionStoreDirInto > /dev/null 2>&1 ; then
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || { printf '⛔ ERROR: AgentsHarnessWriteExcluded: the session store paths are missing from this package, so the write is refused.\n' >&2 ; return 0 ; }
+	fi
+	case "$excludeOwn" in ''|*/*|.|..) excludeOwn="" ;; *) excludeBase="" ; AgentsSessionStoreDirInto excludeBase "$MMDAPP" && excludeOwn="$excludeBase/$excludeOwn/output" ;; esac
 	if [ -n "$excludeOwn" ] && [ -d "$excludeOwn" ] && [ ! -L "$excludeOwn" ] && excludeOwn="$( cd "$excludeOwn" && pwd -P )" ; then
 		case "$1" in "$excludeOwn"/*) return 1 ;; esac
 	fi
-	for excludeRoot in "${MDAT_DATA_ROOT:-}" "${MMDAPP:+$MMDAPP/.local/agents/sessions}" ; do
+	for excludeRoot in "${MDAT_DATA_ROOT:-}" "${MMDAPP:+$MMDAPP/$agentsSessionStoreLeaf}" ; do
 		[ -n "$excludeRoot" ] || continue
 		excludeReal="$( cd "$excludeRoot" 2>/dev/null && pwd -P )" || excludeReal="$excludeRoot"
 		case "$1" in

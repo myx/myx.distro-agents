@@ -17,14 +17,23 @@ type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 ## the list is closed to bundled routines. A routine names one entry of it in
 ## `requires-session-kind:`. `ad-hoc` is a start with a handback and no session documents, never
 ## a routine's kind.
+## Every row of the list, `<kind><TAB><the file of its bundled routine>`, as one value: the lookups
+## below read it in the shell, so a kind costs no process.
+agentsSpawnRoutineKindRows='coworking	magic-team.coworking.routine.md
+standalone	magic-team.standalone.routine.md'
 AgentsToolsSpawnRoutineKinds(){
-	printf 'coworking\tmagic-team.coworking.routine.md\n'
-	printf 'standalone\tmagic-team.standalone.routine.md\n'
+	printf '%s\n' "$agentsSpawnRoutineKindRows"
 }
 
 ## The file of a kind's bundled routine. rc 1, and nothing printed, for a word that is no kind.
 AgentsToolsSpawnRoutineKindRoutine(){ ## kind
-	AgentsToolsSpawnRoutineKinds | LC_ALL=C awk -F'\t' -v kind="$1" '$1 == kind { print $2 ; found = 1 ; exit ; } END { exit found ? 0 : 1 ; }'
+	local kindRow kindName kindFile
+	while IFS=$'\t' read -r kindName kindFile ; do
+		[ "$kindName" = "${1:-}" ] || continue
+		printf '%s\n' "$kindFile"
+		return 0
+	done <<< "$agentsSpawnRoutineKindRows"
+	return 1
 }
 
 ## --routine-default's own resolution: the routine of the coworking kind, by the list above. Prints
@@ -194,11 +203,13 @@ AgentsToolsSpawnRoutineSectionsOwn(){ ## routine file path
 ## routine is a section under its Opening steps or Closure steps, named as the step, so a step the routine skips is a `--section-exclude` of that name on
 ## the kind's mixin. The engine's form: each mixin is a section named for its section and file, and the front matter is not carried.
 AgentsToolsSpawnRoutineMixSections(){ ## kind routine file, routine file, skips-inherited value, notes|no-notes
-	local mixKind="$1" mixOwn="$2" mixSkipText="$3" mixNotes="$4" mixArgs=() mixSkipArgs=() mixSkip mixSection mixSlots=""
-	while IFS= read -r mixSkip ; do
+	local mixKind="$1" mixOwn="$2" mixSkipText="$3" mixNotes="$4" mixArgs=() mixSkipArgs=() mixSkip mixSection mixSlots="" mixSkipParts=()
+	## The skips are split by a builtin read into an array, one process fewer on every mix.
+	IFS=',' read -r -a mixSkipParts <<< "$mixSkipText"
+	for mixSkip in ${mixSkipParts[@]+"${mixSkipParts[@]}"} ; do
 		mixSkip="${mixSkip#"${mixSkip%%[![:space:]]*}"}" ; mixSkip="${mixSkip%"${mixSkip##*[![:space:]]}"}"
 		[ -z "$mixSkip" ] || mixSkipArgs+=( --section-exclude "$mixSkip" )
-	done <<< "$( printf '%s' "$mixSkipText" | LC_ALL=C tr ',' '\n' )"
+	done
 	while IFS= read -r mixSection ; do
 		case "$mixSection" in
 			Summary|Steps|"Opening steps"|"Closure steps"|"Routine's local procedures"|"Routine's local rules"|"Routine-specific tooling"|"Maintainer Notes") ;;
@@ -250,19 +261,38 @@ AgentsToolsSpawnRoutineMixSections(){ ## kind routine file, routine file, skips-
 ## in that fixed order; an absent or empty value reads as an empty string after the colon.
 ## With a kind routine's path (AgentsToolsSpawnRoutineKindPathInto) a key the file does not set
 ## takes the value that routine sets: its default settings are inherited.
+## The three keys of a routine file's own frontmatter, one `key: value` line each, in that order: one
+## reader for the routine and for its kind routine, so the three keys are named in one place.
+AgentsToolsSpawnRoutineKeys(){ ## routine file path
+	LC_ALL=C awk -v headers="executors"$'\034'"maintainers"$'\034'"invitees" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$1"
+}
+
 AgentsToolsSpawnRoutineFrontmatter(){ ## routine file path, [kind routine path]
 	local frontmatterOwn frontmatterKind=""
-	frontmatterOwn="$( LC_ALL=C awk -v headers="executors"$'\034'"maintainers"$'\034'"invitees" \
-		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$1" )"
-	[ -z "${2:-}" ] || frontmatterKind="$( LC_ALL=C awk -v headers="executors"$'\034'"maintainers"$'\034'"invitees" \
-		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$2" )"
+	frontmatterOwn="$( AgentsToolsSpawnRoutineKeys "$1" )"
+	[ -z "${2:-}" ] || frontmatterKind="$( AgentsToolsSpawnRoutineKeys "$2" )"
 	## The kind routine's lines travel through the environment, not -v, which would not take a newline.
+	## INHERITED BY KEY, never by line number: the reader leaves out a key the file lacks, so a line
+	## it did not print used to shift every later line and read one key's value as another's.
 	printf '%s\n' "$frontmatterOwn" | FRONTMATTER_KIND="$frontmatterKind" LC_ALL=C awk '
-		BEGIN { kindCount = split( ENVIRON["FRONTMATTER_KIND"], kindLines, "\n" ) ; }
+		BEGIN {
+			kindCount = split( ENVIRON["FRONTMATTER_KIND"], kindLines, "\n" ) ;
+			for ( i = 1 ; i <= kindCount ; i++ ) {
+				if ( kindLines[i] == "" ) { continue ; }
+				valueAt = index( kindLines[i], ": " ) ; if ( valueAt == 0 ) { continue ; }
+				kindKey = substr( kindLines[i], 1, valueAt - 1 )
+				kindVal[kindKey] = substr( kindLines[i], valueAt + 2 ) ; kindOrder[++kindOrderCount] = kindKey
+			}
+		}
 		{
 			valueAt = index( $0, ": " ) ; key = substr( $0, 1, valueAt - 1 ) ; value = substr( $0, valueAt + 2 ) ;
-			if ( value == "" && NR <= kindCount ) { value = substr( kindLines[NR], index( kindLines[NR], ": " ) + 2 ) ; }
+			seen[key] = 1
+			if ( value == "" && ( key in kindVal ) ) { value = kindVal[key] ; }
 			printf "%s: %s\n", key, value ;
+		}
+		END {
+			for ( i = 1 ; i <= kindOrderCount ; i++ ) { kindKey = kindOrder[i] ; if ( !( kindKey in seen ) ) { printf "%s: %s\n", kindKey, kindVal[kindKey] ; } ; }
 		}'
 }
 
@@ -285,17 +315,18 @@ AgentsToolsSpawnRoutineContractCheck(){ ## routine file path
 		echo "⛔ ERROR: $routineFile: requires-session-kind: ${routineKind:-<absent>} is not a session kind of the tooling (coworking or standalone); the key is mandatory and a routine is never started without it" >&2
 		return 1
 	fi
-	local routineFm routineExecutorsLine routineMaintainersLine routineInviteesLine routineKindPath
+	local routineKindPath routineExecutors="" routineMaintainers="" routineInvitees="" routineFm routineFmLine
 	AgentsToolsSpawnRoutineKindPathInto routineKindPath "$routineFile"
 	routineFm="$( AgentsToolsSpawnRoutineFrontmatter "$routineFile" "$routineKindPath" )"
-	{
-		IFS= read -r routineExecutorsLine
-		IFS= read -r routineMaintainersLine
-		IFS= read -r routineInviteesLine
-	} <<< "$routineFm"
-	local routineExecutors="${routineExecutorsLine#executors: }"
-	local routineMaintainers="${routineMaintainersLine#maintainers: }"
-	local routineInvitees="${routineInviteesLine#invitees: }"
+	## BY KEY, never by position: a routine that sets no `maintainers:` had its `invitees:` line read
+	## as maintainers -- and passed the check, with `invitees: none`.
+	while IFS= read -r routineFmLine ; do
+		case "$routineFmLine" in
+			executors:*) routineExecutors="${routineFmLine#executors: }" ;;
+			maintainers:*) routineMaintainers="${routineFmLine#maintainers: }" ;;
+			invitees:*) routineInvitees="${routineFmLine#invitees: }" ;;
+		esac
+	done <<< "$routineFm"
 	if [ -z "$routineExecutors" ] || [ -z "$routineMaintainers" ] ; then
 		echo "⛔ ERROR: $routineFile: executors and maintainers must both be non-empty" >&2
 		return 1
@@ -349,7 +380,7 @@ AgentsToolsTeamMemberPresent(){ ## member
 		presentValue="$( LC_ALL=C awk -v headers="attendance" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$presentDir/$1.basic.md" 2> /dev/null )"
 		presentValue="${presentValue#attendance: }"
-		presentValue="$( printf '%s' "$presentValue" | LC_ALL=C awk '{ gsub(/^[ \t]+|[ \t]+$/, "") ; print ; }' )"
+		presentValue="${presentValue#"${presentValue%%[![:space:]]*}"}" ; presentValue="${presentValue%"${presentValue##*[![:space:]]}"}"
 	fi
 	case "$presentValue" in present) return 0 ;; invited) return 1 ;; esac
 	case "$1" in magic-*) return 0 ;; *) return 1 ;; esac
@@ -429,7 +460,8 @@ AgentsToolsSpawnRoutineNearestMember(){ ## word
 AgentsToolsSpawnRoutineExecutorsRoster(){ ## executors value
 	local rosterValue rosterEntries rosterName rosterParams rosterNames="" rosterEntry rosterOut=""
 	type AgentsToolsRoutineExecutorsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.RoutineExecutors.include"
-	rosterValue="$( printf '%s' "$1" | LC_ALL=C awk '{ gsub(/^[ \t]+|[ \t]+$/, "") ; print ; }' )"
+	rosterValue="$1"
+	rosterValue="${rosterValue#"${rosterValue%%[![:space:]]*}"}" ; rosterValue="${rosterValue%"${rosterValue##*[![:space:]]}"}"
 	case "$rosterValue" in ''|'*'|'magic-team') printf 'any-member\n' ; return 1 ;; esac
 	## The entries come from the one parse, so an entry's parenthetical is never read as part of its name. A lone
 	## `*` or `magic-team` is the any-member shorthand whatever parenthetical it carries, as the bare word is.
@@ -462,7 +494,8 @@ AgentsToolsSpawnRoutineExecutorsRoster(){ ## executors value
 ## fault. Otherwise the reasons are the executors roster's own.
 AgentsToolsSpawnRoutineInviteesRoster(){ ## invitees value
 	local rosterValue rosterList rosterName rosterNames="" rosterEntry rosterOut=""
-	rosterValue="$( printf '%s' "$1" | LC_ALL=C awk '{ gsub(/^[ \t]+|[ \t]+$/, "") ; print ; }' )"
+	rosterValue="$1"
+	rosterValue="${rosterValue#"${rosterValue%%[![:space:]]*}"}" ; rosterValue="${rosterValue%"${rosterValue##*[![:space:]]}"}"
 	case "$rosterValue" in ''|none) return 0 ;; esac
 	case "$rosterValue" in '*'|'magic-team') printf 'any-member\n' ; return 1 ;; esac
 	IFS=',' read -r -a rosterList <<< "$rosterValue"

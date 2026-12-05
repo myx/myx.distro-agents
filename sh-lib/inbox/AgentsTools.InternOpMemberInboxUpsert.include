@@ -296,23 +296,10 @@ case "$1" in
 				printf '%s\n' "$content" | LC_ALL=C awk -v opsFile="$headerOpsFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk"
 			)" || { set +e ; return 1 ; }
 		fi
-		## --reply: the `reply-requested: yes` header set on the content, over a value it has; the rest as it is.
-		if [ -n "$replyValue" ] ; then
+		## --reply and --reply-requested set one header, identically: `reply-requested: yes`, over a value it has; the rest as it is.
+		if [ -n "$replyValue$replyRequested" ] ; then
 			if [ "$openFrontmatter" = "true" ] ; then
-				echo "$MDSC_CMD: member-inbox-upsert: ⛔ ERROR: --reply: the content opens a frontmatter block it never closes -- nothing was written" >&2
-				set +e ; return 1
-			fi
-			content="$(
-				mkdir -p "$MMDAPP/.local/temp" && headerOpsFile="$( mktemp "$MMDAPP/.local/temp/mdat-intern-op-inbox-reply.XXXXXX" )" || exit 1
-				trap 'rm -f "$headerOpsFile"' EXIT
-				printf 'upsert\treply-requested\tyes\n' > "$headerOpsFile" || exit 1
-				printf '%s\n' "$content" | LC_ALL=C awk -v opsFile="$headerOpsFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk"
-			)" || { set +e ; return 1 ; }
-		fi
-		## --reply-requested: the header `reply-requested: yes` on the content as it would be written, over a value it has; the rest as it is.
-		if [ -n "$replyRequested" ] ; then
-			if [ "$openFrontmatter" = "true" ] ; then
-				echo "$MDSC_CMD: member-inbox-upsert: ⛔ ERROR: --reply-requested: the content opens a frontmatter block it never closes -- nothing was written" >&2
+				echo "$MDSC_CMD: member-inbox-upsert: ⛔ ERROR: --reply or --reply-requested: the content opens a frontmatter block it never closes -- nothing was written" >&2
 				set +e ; return 1
 			fi
 			content="$(

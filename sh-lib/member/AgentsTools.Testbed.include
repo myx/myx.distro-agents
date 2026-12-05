@@ -72,9 +72,16 @@ AgentsToolsTestbedOptions(){ ## the operation, its arguments after the test id..
 	return 0
 }
 
-## One value of the parsed options: nothing for a key not given.
+## One value of the parsed options: nothing for a key not given. Read by expansion, since a
+## registration asks for every key and each ask was a process.
 AgentsToolsTestbedValue(){ ## key
-	printf '%s' "$testbedValues" | LC_ALL=C awk -F'\t' -v want="$1" '$1 == want { print $2 ; exit ; }'
+	local valAll=$'\n'"$testbedValues" valRest=""
+	case "$valAll" in
+		*$'\n'"$1"$'\t'*)
+			valRest="${valAll#*$'\n'"$1"$'\t'}"
+			printf '%s' "${valRest%%$'\n'*}"
+		;;
+	esac
 }
 
 ## The file of a script, as given: an absolute path, or one below the project's folder of the source, or below the workspace. Printed; rc 1 for none.
@@ -279,7 +286,7 @@ AgentsToolsTestbedRuns(){ ## the number of run folders to look at
 		{ file = $1 ; key = $2 ; sub( /^.*\//, "", file ) ; name = file ; sub( /\.receipt$/, "", name ) ; run = $1 ; sub( /\/[^\/]*$/, "", run ) ; sub( /^.*\//, "", run ) ; val = $0 ; sub( /^[^=]*=/, "", val ) ;
 		  if ( $2 ~ /^rc=/ ) rcOf[name SUBSEP run] = val ; else if ( $2 ~ /^seconds=/ ) secOf[name SUBSEP run] = val ;
 		  seen[name SUBSEP run] = 1 ; }
-		END { for ( k in seen ) { split( k, p, SUBSEP ) ; print p[1] "\t" p[2] "\t" ( k in rcOf ? rcOf[k] : "-" ) "\t" ( k in secOf ? secOf[k] : "-" ) ; } ; }' | LC_ALL=C sort -t "$(printf '\t')" -k1,1 -k2,2r
+		END { for ( k in seen ) { split( k, p, SUBSEP ) ; print p[1] "\t" p[2] "\t" ( k in rcOf ? rcOf[k] : "-" ) "\t" ( k in secOf ? secOf[k] : "-" ) ; } ; }' | LC_ALL=C sort -t $'\t' -k1,1 -k2,2r
 }
 
 ## --test-list [--project <p>] [--namespace <n>] [--keyword <k>]: the registered tests that answer, with their stats and a short run history, as rows:

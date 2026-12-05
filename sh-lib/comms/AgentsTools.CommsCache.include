@@ -56,8 +56,8 @@ AgentsToolsCommsCacheSlackAccount(){ ## member, as bot (true|false)
 	case "$accountId" in
 		U[A-Z0-9]*) ;;
 		*)
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			accountId="$( DistroAgentsTools --intern-op-slack-call "$1" --api auth.test --context "--comms-cache" 2> /dev/null | LC_ALL=C sed -n 's/.*"user_id":"\(U[A-Z0-9]*\)".*/\1/p' | head -1 )"
+			type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+			accountId="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$1" --api auth.test --context "--comms-cache" 2> /dev/null | LC_ALL=C sed -n 's/.*"user_id":"\(U[A-Z0-9]*\)".*/\1/p' | head -1 )"
 			case "$accountId" in U[A-Z0-9]*) ;; *) return 1 ;; esac
 			accountNow="$( date +%s )"
 			{ mkdir -p "${accountFile%/*}" && accountTmp="$( mktemp "$accountFile.XXXXXX" )" && printf '%s %s\n' "$accountNow" "$accountId" > "$accountTmp" && mv -f "$accountTmp" "$accountFile" ; } 2> /dev/null || :
@@ -111,7 +111,6 @@ AgentsToolsCommsCacheInterest(){ ## cache folder, now, the reader's TTL (optiona
 	fi
 	case "$agentsCommsRigMode" in
 		team-rig*)
-			type AgentsToolsSessionCommsStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
 			type AgentsToolsSessionCommsStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
 			AgentsToolsSessionCommsStart > /dev/null 2>&1 || :
 		;;
@@ -215,7 +214,6 @@ AgentsToolsCommsCacheWanted(){ ## cache folder, the recipe line
 	## rig, a check's included, waits on the thread and not on luck.
 	type AgentsToolsSessionCommsStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
 	local wantSaid="" wantPid=""
-	type AgentsToolsSessionCommsStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
 	wantSaid="$( AgentsToolsSessionCommsStart 2> /dev/null )" || wantSaid=""
 	## AND WAKES IT: the thread sleeps between passes and wakes on USR1 (its own trap), so the pull comes now and not at its next
 	## second. The pid is the one its lock proves live, pid and start together (AgentsToolsSessionCommsLive), read a moment ago.
@@ -271,8 +269,8 @@ AgentsToolsCommsCacheSlackThread(){ ## member, <channel>:<thread ts>, the render
 	tcArgs=( "$1" "$2" --thread )
 	[ -z "$tcFetch" ] || tcArgs=( ${tcArgs[@]+"${tcArgs[@]}"} --oldest "$tcFetch" )
 	[ "$4" != "true" ] || tcArgs=( ${tcArgs[@]+"${tcArgs[@]}"} --identity-bot )
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	if ! DistroAgentsTools --intern-op-comms-slack-read ${tcArgs[@]+"${tcArgs[@]}"} > "$3.read" 2> "$3.err" ; then
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+	if ! AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read ${tcArgs[@]+"${tcArgs[@]}"} > "$3.read" 2> "$3.err" ; then
 		AgentsToolsCommsCachePullGive "$tcDir" ; return 2
 	fi
 	## THE ONE RENDERING (epic S11): the read operation, this cache and the Wait render through AgentsToolsSlackFormatPagedConversation,
@@ -342,7 +340,6 @@ AgentsToolsCommsCachePostStore(){ ## cache folder, member, the text, the thread 
 AgentsToolsCommsCachePostAppend(){ ## cache folder, month, first field, member, local id, the text
 	local appendWhole="${6:-}" appendHead appendBodyName
 	mkdir -p "$1/$2" 2> /dev/null || return 1
-	appendWhole="$6"
 	appendHead="$( printf '%s' "$appendWhole" | LC_ALL=C tr '\r\n\t' '   ' )"
 	if [ "${#appendHead}" -gt "$agentsCommsCacheLineCap" ] ; then
 		appendBodyName="$3.body.txt"
@@ -519,8 +516,8 @@ AgentsToolsCommsCacheSlackFile(){ ## member, cache folder, message ts, file id, 
 	filePath="$2/$fileMonth/$4.$fileName"
 	if [ ! -s "$filePath" ] ; then
 		mkdir -p "$2/$fileMonth" 2> /dev/null || return 1
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --slack-file-fetch "$1" "$4" "$filePath" --overwrite $( [ "$6" != "true" ] || printf '%s' --identity-bot ) > /dev/null || { rm -f "$filePath" ; return 1 ; }
+		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+		AgentsToolsMemberCommsSlackRun --slack-file-fetch "$1" "$4" "$filePath" --overwrite $( [ "$6" != "true" ] || printf '%s' --identity-bot ) > /dev/null || { rm -f "$filePath" ; return 1 ; }
 	fi
 	printf '%s\n' "$filePath"
 }
@@ -530,7 +527,7 @@ AgentsToolsCommsCacheSlackFile(){ ## member, cache folder, message ts, file id, 
 ## past its TTL is pulled once, by the way its state names, so a member's read on the rig is served from the cache and never waits on
 ## the service. Once an hour it deletes the marks older than 36 hours, and the entry with them.
 AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one call may pull, none or 0 for no bound)
-	local watchMarks="$MMDAPP/.local/cache/comms/.interest" watchService watchEntry watchEntryMark watchMark watchName watchDir watchHow watchTarget watchMember watchBot watchFloor watchQuiet watchBase watchMarkAt watchMarkTtl watchTtl="${MDAT_SLACK_THREAD_CACHE_SECONDS:-15}"
+	local watchMarks="$MMDAPP/.local/cache/comms/.interest" watchCacheRoot watchServiceDir watchEntryDir watchService watchEntry watchEntryMark watchMark watchName watchDir watchHow watchTarget watchMember watchBot watchFloor watchQuiet watchBase watchMarkAt watchMarkTtl watchTtl="${MDAT_SLACK_THREAD_CACHE_SECONDS:-15}"
 	local watchMost="${2:-0}" watchDone=0 watchAll=() watchStart=0 watchStep=0 watchLast="" watchCursor="" watchFailed="" watchFailedAt=""
 	case "$watchMost" in ''|*[!0123456789]*) watchMost=0 ;; esac
 	case "$watchTtl" in ''|*[!0123456789]*) watchTtl=15 ;; esac
@@ -545,18 +542,23 @@ AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one cal
 		find "$watchMarks" -type f -mmin +2160 -delete 2> /dev/null || :
 		## An entry whose mark is gone or as old goes with it (): its folder, named from its fixed parts, and never one
 		## whose outbox still holds a post.
-		for watchService in $( ls -1 "$MMDAPP/.local/cache/comms" 2> /dev/null ) ; do
+		## THE SAME WALK BY THE SHELL'S OWN EXPANSION: no ls per service and none per entry, and a `*/`
+		## names the directories the delete could take, a plain file never among them.
+		watchCacheRoot="$MMDAPP/.local/cache/comms"
+		for watchServiceDir in "$watchCacheRoot"/*/ ; do
+			[ -d "$watchServiceDir" ] || continue
+			watchService="${watchServiceDir%/}" ; watchService="${watchService##*/}"
 			case "$watchService" in ''|.*) continue ;; esac
-			[ -d "$MMDAPP/.local/cache/comms/$watchService" ] || continue
-			for watchEntry in $( ls -1 "$MMDAPP/.local/cache/comms/$watchService" 2> /dev/null ) ; do
+			for watchEntryDir in "$watchServiceDir"*/ ; do
+				[ -d "$watchEntryDir" ] || continue
+				watchEntry="${watchEntryDir%/}" ; watchEntry="${watchEntry##*/}"
 				case "$watchEntry" in ''|.|..|*[!A-Za-z0-9._-]*) continue ;; esac
-				[ -d "$MMDAPP/.local/cache/comms/$watchService/$watchEntry" ] || continue
 				watchEntryMark="$watchMarks/$watchEntry"
 				[ ! -f "$watchEntryMark" ] || [ -n "$( find "$watchEntryMark" -mmin +2160 2> /dev/null )" ] || continue
-				[ ! -s "$MMDAPP/.local/cache/comms/$watchService/$watchEntry/outbox.messages.txt" ] || continue
-				[ ! -s "$MMDAPP/.local/cache/comms/$watchService/$watchEntry/outbox.pushing.txt" ] || continue
-				[ ! -s "$MMDAPP/.local/cache/comms/$watchService/$watchEntry/.fold.txt" ] || continue
-				rm -rf -- "$MMDAPP/.local/cache/comms/$watchService/$watchEntry" 2> /dev/null || :
+				[ ! -s "$watchEntryDir/outbox.messages.txt" ] || continue
+				[ ! -s "$watchEntryDir/outbox.pushing.txt" ] || continue
+				[ ! -s "$watchEntryDir/.fold.txt" ] || continue
+				rm -rf -- "$watchEntryDir" 2> /dev/null || :
 			done
 		done
 	fi
@@ -632,10 +634,10 @@ AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one cal
 			slack-conversation)
 				## From what the cache covers, so the read finds it stale and pulls only after its newest; a folder not in the cache yet
 				## is pulled from the floor its wanting reader named, never from the start (S12.22).
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+				type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 				[ -n "$watchFloor" ] || watchFloor="$agentsCommsCacheFrom"
 				[ -n "$watchFloor" ] || watchFloor="$( date +%s ).000000"
-				MDAT_COMMS_CACHE_ONLY="" MDAT_COMMS_CACHE_PULLER=true MDAT_SLACK_THREAD_CACHE_SECONDS="$watchBase" DistroAgentsTools --intern-op-comms-slack-read "$watchMember" "$watchTarget" --oldest "$watchFloor" \
+				MDAT_COMMS_CACHE_ONLY="" MDAT_COMMS_CACHE_PULLER=true MDAT_SLACK_THREAD_CACHE_SECONDS="$watchBase" AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$watchMember" "$watchTarget" --oldest "$watchFloor" \
 					$( [ "$watchBot" != "true" ] || printf '%s' --identity-bot ) > /dev/null 2>&1 < /dev/null || watchFailed=yes
 			;;
 		esac
@@ -727,8 +729,7 @@ AgentsToolsCommsCacheServe(){ ## cache folder, floor ts, head|nohead
 ## held is appended; a month an older or edited one falls in is merged whole. The pointers only widen. A read holding no message
 ## still moves `pulled at`.
 AgentsToolsCommsCacheMerge(){ ## cache folder, fresh read, covered from (ts), now, how it is pulled (optional: `<how> <target> <member> <as bot>`)
-	local mergeRecs mergeMonth mergeTmp mergeHead="" mergeNewest="" mergeFrom="$3" mergeAppended="" tab
-	tab="$( printf '\t' )"
+	local mergeRecs mergeMonth mergeTmp mergeHead="" mergeNewest="" mergeFrom="$3" mergeAppended="" tab=$'\t'
 	[ -f "$2" ] || return 1
 	mkdir -p "$1" 2> /dev/null || return 1
 	IFS= read -r mergeHead < "$2" 2> /dev/null || mergeHead=""
@@ -740,7 +741,8 @@ AgentsToolsCommsCacheMerge(){ ## cache folder, fresh read, covered from (ts), no
 		/^[0-9]+\.[0-9]+ \| / { if ( rec != "" ) { print rec ; } split($0, f, " ") ; rec = monthOf(f[1] + 0) "\t" f[1] "\t" $0 ; next ; }
 		rec != "" { rec = rec "\037" $0 ; }
 		END { if ( rec != "" ) { print rec ; } ; }' "$2" > "$mergeRecs" || { rm -f "$mergeRecs" ; return 1 ; }
-	for mergeMonth in $( LC_ALL=C cut -f1 "$mergeRecs" | LC_ALL=C sort -u ) ; do mkdir -p "$1/$mergeMonth" 2> /dev/null || { rm -f "$mergeRecs" ; return 1 ; } ; done
+	## The months of the fresh reads, one process: the month's folder is made before anything is written into it.
+	for mergeMonth in $( LC_ALL=C awk -F'\t' '!seen[$1]++ { print $1 ; }' "$mergeRecs" ) ; do mkdir -p "$1/$mergeMonth" 2> /dev/null || { rm -f "$mergeRecs" ; return 1 ; } ; done
 	## THE COMMON CASE APPENDS: where every fresh message is newer than the newest held, each is added to the end of its month's
 	## file and nothing is rewritten.
 	AgentsToolsCommsCacheState "$1" || :
@@ -759,7 +761,7 @@ AgentsToolsCommsCacheMerge(){ ## cache folder, fresh read, covered from (ts), no
 		}' ; then
 		mergeAppended="yes"
 	fi
-	for mergeMonth in $( [ -n "$mergeAppended" ] || LC_ALL=C cut -f1 "$mergeRecs" | LC_ALL=C sort -u ) ; do
+	for mergeMonth in $( [ -n "$mergeAppended" ] || LC_ALL=C awk -F'\t' '!seen[$1]++ { print $1 ; }' "$mergeRecs" ) ; do
 		mergeTmp="$( mktemp "$1/$mergeMonth/messages.txt.XXXXXX" 2> /dev/null )" || { rm -f "$mergeRecs" ; return 1 ; }
 		## The fresh ones first, so a stable sort keeps their copy of a message both hold.
 		{
@@ -788,7 +790,11 @@ AgentsToolsCommsCacheMerge(){ ## cache folder, fresh read, covered from (ts), no
 			}' > "$mergeTmp" \
 			&& mv -f "$mergeTmp" "$1/$mergeMonth/messages.txt" || { rm -f "$mergeTmp" "$mergeRecs" ; return 1 ; }
 	done
-	mergeNewest="$( LC_ALL=C sort -t "$tab" -k2,2n "$mergeRecs" | LC_ALL=C tail -1 | LC_ALL=C cut -f2 )"
+	mergeNewest="$( LC_ALL=C awk -F'\t' '
+		function secOf(v) { sub(/\..*$/, "", v) ; return ( v == "" ? 0 : v + 0 ) ; }
+		function fracOf(v) { if ( v !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", v) ; return substr(v "000000", 1, 6) ; }
+		{ if ( best == "" || secOf($2) > secOf(best) || ( secOf($2) == secOf(best) && fracOf($2) > fracOf(best) ) ) { best = $2 ; } ; }
+		END { print best ; }' "$mergeRecs" )"
 	rm -f "$mergeRecs"
 	AgentsToolsCommsCacheState "$1" || :
 	case "${agentsCommsCacheFrom%%.*}" in ''|*[!0123456789]*) ;; *) [ "${agentsCommsCacheFrom%%.*}" -ge "${mergeFrom%%.*}" ] || mergeFrom="$agentsCommsCacheFrom" ;; esac

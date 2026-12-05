@@ -2,11 +2,8 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.ReleaseCandidate.include -- applying the release candidate, $MMDAPP/.local/agents/release-candidate/: an apply lane (base/, source/,
-## changed-files.txt) that collects the skillset changes, so the duties' cached prompt prefix breaks once, at a time that can be predicted.
-## The schedule's pass starts a run detached (AgentsToolsScheduleThreadReleaseKeep); its operation is `--intern-release-candidate-apply`.
-## Sourced, never run. Its stamps, in the candidate folder: release-last.stamp (the epoch of the last run, given back when the candidate is applied, so the
-## next one waits for a worktime start of its own), release-request.stamp (written by `--apply-tool release-now`), release-run.lock (the run's pid).
+## AgentsTools.ReleaseCandidate.include -- applying the release candidate, $MMDAPP/.local/agents/release-candidate/ (base/, source/, changed-files.txt), so the duties' cached prefix breaks once, at a predictable time.
+## Run detached by AgentsToolsScheduleThreadReleaseKeep as `--intern-release-candidate-apply`. Stamps: release-last.stamp, release-request.stamp (`--apply-tool release-now`), release-run.lock.
 ##
 
 ## The apply tool as a command, a function so that the check stubs it and never reaches the real tool.
@@ -33,11 +30,11 @@ AgentsToolsReleaseWhyInto(){ ## variable name, stage, the tool's output
 }
 
 ## Tells every running work-duty to go, by the schedule's own dismissal (AgentsToolsScheduleDismiss, the one that ends a duty without killing its
-## work, and that kills one still there after fifteen minutes), until none lives or MDAT_RELEASE_STOP_SECONDS (1500) pass. Sets the variable named
+## work, and that kills one still there after fifteen minutes), until none lives or MDAT_RELEASE_STOP_SECONDS pass. Sets the variable named
 ## to the spawn ids it told to go, a line each; rc 1 where a duty still lives at the bound.
 AgentsToolsReleaseDutiesStopInto(){ ## variable name
-	local stopRecord stopSpawn stopList="" stopLeft stopWaited=0 stopBound="${MDAT_RELEASE_STOP_SECONDS:-1500}"
-	case "$stopBound" in ''|*[!0123456789]*) stopBound=1500 ;; esac
+	local stopRecord stopSpawn stopList="" stopLeft stopWaited=0 stopBound=1500
+	case "${MDAT_RELEASE_STOP_SECONDS:-}" in ''|*[!0123456789]*) ;; *) stopBound="$MDAT_RELEASE_STOP_SECONDS" ;; esac
 	type AgentsToolsScheduleDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 	type AgentsToolsLivenessOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"

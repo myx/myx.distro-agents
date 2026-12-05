@@ -47,8 +47,7 @@
 		## it is both, as it always was.
 		local integrationsPart="${makeInstallPart:-}"
 		if [ "$integrationsPart" != "after-indices" ] ; then
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			DistroAgentsTools --install-vscode-integrations --workspace "$workspace" || { set +e ; return 1 ; }
+						. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-vscode-integrations --workspace "$workspace" || { set +e ; return 1 ; }
 
 			local ownsReport="false"
 			if [ -z "$MDSC_SKILLSET_REPORT" ] ; then
@@ -67,19 +66,16 @@
 				export MDSC_SKILLSET_PRESCAN="1" ; ownsPrescan="true"
 			fi
 			if [ -n "$scope" ] ; then
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				DistroAgentsTools --install-skillset-symlinks --scope "$scope" --workspace "$workspace" || installStatus=1
+								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-symlinks --scope "$scope" --workspace "$workspace" || installStatus=1
 			else
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				DistroAgentsTools --install-skillset-symlinks --scope user-home --workspace "$workspace" || installStatus=1
-				DistroAgentsTools --install-skillset-symlinks --scope workspace --workspace "$workspace" || installStatus=1
+								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-symlinks --scope user-home --workspace "$workspace" || installStatus=1
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-symlinks --scope workspace --workspace "$workspace" || installStatus=1
 			fi
 			if [ "$ownsPrescan" = "true" ] ; then
 				unset MDSC_SKILLSET_PRESCAN MDSC_SKILLSET_MEMBERNAMES MDSC_SKILLSET_MEMBERSOURCES MDSC_SKILLSET_DISCOVERY_TRUSTED MDSC_SKILLSET_DISCOVERY_ERROR
 			fi
 			if [ "$ownsReport" = "true" ] ; then
-				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				DistroAgentsTools --install-skillset-report-render
+								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-report-render
 				rm -f "$MDSC_SKILLSET_REPORT" ; unset MDSC_SKILLSET_REPORT
 			fi
 			[ "$installStatus" = "0" ] || { set +e ; return 1 ; }
@@ -87,9 +83,8 @@
 		[ "$integrationsPart" != "before-indices" ] || return 0
 
 		## must follow --install-vscode-integrations, which creates $HOME/.claude.json when missing
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --install-claude-workspace-trust --workspace "$workspace" || { set +e ; return 1 ; }
-		DistroAgentsTools --install-claude-permissions --workspace "$workspace" || { set +e ; return 1 ; }
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-claude-workspace-trust --workspace "$workspace" || { set +e ; return 1 ; }
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-claude-permissions --workspace "$workspace" || { set +e ; return 1 ; }
 
 		local claudeDir="$workspace/.claude"
 		mkdir -p "$claudeDir" || { echo "⛔ ERROR: $MDSC_CMD --install-workspace-integrations: cannot create $claudeDir" >&2 ; set +e ; return 1 ; }
@@ -141,17 +136,15 @@
 		## and their settings entries come from the policy as it stands now. The hook index is the mark,
 		## written only by --install-workspace-restrictions.
 		if [ -f "$workspace/.local/agents/harness.hooks.index" ] ; then
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			DistroAgentsTools --install-workspace-restrictions --workspace "$workspace" || { set +e ; return 1 ; }
+						. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-workspace-restrictions --workspace "$workspace" || { set +e ; return 1 ; }
 		fi
 
 		## Prepare the copilot launch fragment from the same single access-root
 		## source, so a workspace set up here has copilot's --add-dir access
 		## ready for the generated console -- installer prepares it, launcher
 		## uses it. Copilot only; harmless where copilot is never run.
-		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-		DistroAgentsTools --install-copilot-access-fragment --workspace "$workspace" || { set +e ; return 1 ; }
-		DistroAgentsTools --install-copilot-agent-files || { set +e ; return 1 ; }
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-copilot-access-fragment --workspace "$workspace" || { set +e ; return 1 ; }
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-copilot-agent-files || { set +e ; return 1 ; }
 
 		echo "✅ workspace integrations installed" >&2
 		return 0

@@ -37,7 +37,7 @@ AgentsToolsSpawnSettingsWorkspace(){
 	## The name is resolved by the member-workspace reader, which lives in the file that had this one split out of it.
 	type AgentsToolsWorkspaceByName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 	payPath="$( AgentsToolsWorkspaceByName "$payName" )" || {
-		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: '$payName' is named to pay for every spawn of ${MMDAPP%/} (SPAWN_SETTINGS_WORKSPACE in its magic-team scope), and $payPath -- no spawn setting was read. Name a workspace this machine knows, or remove the setting so this workspace pays for itself." >&2
+		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: '$payName' is named to pay for every spawn of ${MMDAPP%/} (SPAWN_SETTINGS_WORKSPACE in its magic-team scope), and this machine could not resolve it to a workspace -- no spawn setting was read. Name a workspace this machine knows, or remove the setting so this workspace pays for itself." >&2
 		return 1
 	}
 	[ "$payPath" = "${MMDAPP%/}" ] || printf '%s\n' "$payPath"
@@ -75,7 +75,7 @@ AgentsToolsSpawnSettingsSettle(){ ## member, the workspace named for this one sp
 	fi
 	[ -n "$settleName" ] || return 0
 	settlePath="$( AgentsToolsWorkspaceByName "$settleName" )" || {
-		echo "$MDSC_CMD: $3: ⛔ ERROR: '$settleName' is named to pay for this spawn of $1 ($settleBy), and $settlePath -- nothing was started. Name a workspace this machine knows." >&2
+		echo "$MDSC_CMD: $3: ⛔ ERROR: '$settleName' is named to pay for this spawn of $1 ($settleBy), and this machine could not resolve it to a workspace -- nothing was started. Name a workspace this machine knows." >&2
 		return 1
 	}
 	printf '%s\n' "$settlePath"

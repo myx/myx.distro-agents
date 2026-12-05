@@ -2,31 +2,11 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.ManagerSpawn.include -- the --manager-spawn-* operations: what is started by
-## hand from the console. Sourced from the `--manager-spawn-*)` arm of
-## AgentsTools.Manager.include; who may call was asked where the family is dispatched.
+## AgentsTools.ManagerSpawn.include -- the --manager-spawn-* operations: what is started by hand from the
+## console. The contract (what is started, who runs as, members found in the registry, the --kind options and
+## --goal) is in MAGIC.md section 10 (`--manager-spawn-member`). Sourced from the `--manager-spawn-*)` arm of
+## AgentsTools.Manager.include.
 ##
-## A start is the spawn proxy's (--intern-op-agent-spawn-proxy), unchanged: an operation
-## here checks what it was given, hands the prompt over on standard input, never as an
-## argument, and prints what was started as one row. Who the started session runs as is the
-## member named, never the person at the console; on the side of the operating system it
-## runs as the user that runs the console. A routine is started by --spawn-session,
-## which is no operation of this family.
-##
-## The dispatcher brings no invited member for an operation of this family, and an
-## operation here brings none either: a member set up in another workspace is brought by
-## the dispatcher and by the spawn proxy alone, and the proxy does it for this start as for
-## every start. Here a member is only found, read only, in the machine's directory of
-## members (AgentsTools.TeamRegistry.include): a name it does not hold is refused, and
-## everything else about where a member is set up is the proxy's to settle and to say.
-##
-## The kinds of start the console's Launchpad offers are options of the one operation:
-## --kind coworking (the default; --also joins more members to the session), standalone
-## (one member, the standalone routine), work-duty (one member, its duty routine, refused
-## while that member's duty runs) and free (one member, a prompt and no routine: only the
-## basic floor of the member loads). --goal <text> is the prompt given as an option.
-##
-
 type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 type AgentsToolsTeamMemberStartCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 
@@ -196,8 +176,13 @@ case "$1" in
 			[ -z "$spawnDescription" ] || spawnArgs+=( --description "$spawnDescription" )
 			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			spawnOut="$( printf '%s\n' "$spawnPrompt" | DistroAgentsTools --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --context "$spawnOp" )" || { set +e ; return 1 ; }
-			[ -n "$spawnSession" ] || spawnSession="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )"
-			spawnItem="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "DISPATCH_ITEM" { print $2 ; exit ; }' )"
+			## ONE read of the start's own output: both values were parsed again per member, and the
+			## session-id substitution ran even when a session was already named.
+			if [ -n "$spawnSession" ] ; then
+				spawnItem="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "DISPATCH_ITEM" { print $2 ; exit ; }' )"
+			else
+				{ IFS=$'\t' read -r spawnSession spawnItem < <( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { s = $2 } $1 == "DISPATCH_ITEM" { i = $2 } END { printf "%s\t%s\n", s, i }' ) ; }
+			fi
 			if [ -z "$spawnSession" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD $spawnOp: the start of $spawnEach reported no SESSION_ID, so what was started cannot be named" >&2
 				set +e ; return 1

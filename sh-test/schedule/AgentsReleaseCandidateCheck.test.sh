@@ -133,10 +133,10 @@ rigAssert "an empty candidate is refused" "$rigRc" "1"
 rigHas "the refusal names the cause" "$rigGot" "lists no change"
 rigAssert "no request is written for it" "$( [ -e "$rigDir/release-request.stamp" ] && echo written || echo none )" "none"
 rigCandidate
-rigGot="$( rigRelease extra )" ; rigRc=$?
+rigRc=0 ; rigRelease extra > /dev/null || rigRc=$?
 rigAssert "a word it does not take is refused" "$rigRc" "1"
 rigAssert "and writes no request" "$( [ -e "$rigDir/release-request.stamp" ] && echo written || echo none )" "none"
-rigGot="$( rigRelease )" ; rigRc=$?
+rigRc=0 ; rigRelease > /dev/null || rigRc=$?
 rigAssert "a listed candidate is accepted" "$rigRc" "0"
 rigAssert "the request is a stamp of the epoch" "$( rigStamp "$rigDir/release-request.stamp" )" "epoch"
 printf '%s\n' "$rigNow" > "$rigDir/release-last.stamp"
@@ -216,7 +216,7 @@ AgentsToolsScheduleDismiss(){ printf 'dismiss %s %s\n' "${1##*/}" "$3" >> "$rigL
 sleep(){ printf 'sleep %s\n' "$1" >> "$rigLog" ; }
 EOF
 rigShell "$rigDutyStubs"'
-AgentsToolsReleaseDutiesStopInto rigTold ; rigStopped=$? ; printf "rc %s told %s\n" "$rigStopped" "$( printf "%s" "$rigTold" | LC_ALL=C tr "\n" "," )" >> "$rigLog"'
+AgentsToolsReleaseDutiesStopInto rigTold ; printf "rc %s told %s\n" "$?" "$( printf "%s" "$rigTold" | LC_ALL=C tr "\n" "," )" >> "$rigLog"'
 rigAssert "a live duty is told to go at once, its spawn id kept, and waited for" "$( rigEvents )" "dismiss dutyA.spawn.md now | sleep 20 | rc 0 told dutyA,"
 mkdir -p "$rigWs/.local/agents/schedule/dismissed" ; : > "$rigWs/.local/agents/schedule/dismissed/dutyA" ; : > "$rigWs/.local/agents/schedule/dismissed/dutyB"
 rigShell "$rigDutyStubs"'

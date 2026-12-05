@@ -76,9 +76,9 @@ AgentsToolsRoutineRunInline(){ ## routine selector
 		printf '%s\n' "RUN-INLINE: $inlineName runs its input scan ($inlineNames) for $inlineMember first; nothing more is printed until the scan ends." >&2
 		AgentsToolsInputScanDefRun "$inlineScans" "$inlineMember" "$inlineSession" "$inlineSpawn" "$inlineResult" || { [ -z "$inlineTemp" ] || rm -f "$inlineTemp" ; return 1 ; }
 		if [ -z "$inlineTemp" ] ; then
-			inlineLine="$( printf 'input-scan: input/%s of your sandbox holds the result of this routine'"'"'s input scan (%s), which this call ran for you now. In the steps below, "this run'"'"'s input scan result" means that file. Read it by line range; do not run the scan again.' "${inlineResult##*/}" "$inlineNames" )"
+			inlineLine="$( printf 'input-scan: input/%s of your sandbox holds the result of this routine’s input scan (%s), which this call ran for you now. In the steps below, "this run’s input scan result" means that file. Read it by line range; do not run the scan again.' "${inlineResult##*/}" "$inlineNames" )"
 		else
-			inlineLine="$( printf 'input-scan: the result of this routine'"'"'s input scan (%s), which this call ran for you now, follows the steps below under `## input scan result`; in them, "this run'"'"'s input scan result" means it.' "$inlineNames" )"
+			inlineLine="$( printf 'input-scan: the result of this routine’s input scan (%s), which this call ran for you now, follows the steps below under `## input scan result`; in them, "this run’s input scan result" means it.' "$inlineNames" )"
 			inlineIn="$inlineTemp"
 		fi
 	fi

@@ -17,6 +17,12 @@ A review reads the change, not the whole file. A shape that already stood before
 the change is not this review's finding, per `code-craft.md`'s "What already
 works is not rewritten".
 
+A review is reading. A scan may follow a pattern the reading found — to see how
+far it reaches — and the reading then goes on. A scan that came first, or that
+stood in place of reading a file, reports what its pattern can see and never
+what the file does: a finding from one is confirmed by reading the lines it
+names, and the file is still read.
+
 ## Contents
 
 - An unnecessary function
@@ -170,6 +176,12 @@ function loads what it calls right before it needs it: `type F || . file`, a
 builtin test with no fork. The finding names the load, the calls that pay for it
 and need none of it, and where the load belongs.
 
+The same finding stands inside one function: a load written above an early
+`return`, or in a branch that turns away before the use, is paid on the runs that
+never reach it. The opposite mistake is also a finding — deleting a repeated
+guarded load on another branch, where each sits at its own call. The question is
+which runs reach the use, never whether the line appears twice.
+
 ## A file outside its subsystem's folder
 
 Rule: `code-craft.md`, "Each call runs only its own path", the subsystem-folder
@@ -201,6 +213,14 @@ A finding is a copy-paste family where one branch with a pattern and a table of
 the differences would serve. The finding names the operations, the places they
 differ, and the table that replaces the copies. A family of two or three that
 share nothing but a name is three operations, not a finding.
+
+The rule binds dispatcher branches, and work inside one path. It never says that
+two similar steps on two separate paths are a defect. Before such a finding is
+written, answer what the running path gains: merging across paths puts the code
+on a file every caller parses, so each path pays for what it does not use, and
+the fan-out multiplies that. Duplication on separate paths is not this finding,
+and a change that merges it is a finding of its own — `code-craft.md` states the
+same test in the bullet itself.
 
 ## A write to the system temp folder
 

@@ -256,6 +256,7 @@ AgentsToolsScheduleThreadReleaseKeep(){
 		rm -rf -- "$keepDir/release-run.lock" 2> /dev/null || return 0
 	fi
 	if [ ! -e "$keepDir/release-request.stamp" ] ; then
+		## Bash 3.2 has no clock builtin: this date is the one fork the due test needs where the pass set no time.
 		case "$keepNow" in ''|*[!0123456789]*) keepNow="$( date +%s )" ;; esac
 		{ IFS= read -r keepBase < "$keepDir/release-last.stamp" ; } 2> /dev/null || keepBase=""
 		case "$keepBase" in ''|*[!0123456789]*) printf '%s\n' "$keepNow" > "$keepDir/release-last.stamp" 2> /dev/null ; return 0 ;; esac
@@ -300,19 +301,19 @@ AgentsToolsScheduleThreadReleaseSpawn(){
 ## spawn proxy, at a start. Prints one line: off, waiting (looked too recently), alive <pid>, started <pid>, or failed - <why>. One look at most in
 ## MDAT_SCHEDULE_ASK_SECONDS: the ask is not a thing to check on every call, so a caller that comes often costs a read of the lock, never a walk of the code.
 AgentsToolsScheduleThreadAsk(){
-	local askDir askNow askAsked askLock askHolder askTold askSaid askCode
+	local askDir askNow askAsked="" askLock askHolder="" askTold askSaid askCode
 	[ "${MDAT_SCHEDULE_THREAD:-}" != "off" ] || { printf 'off\n' ; return 0 ; }
 	[ -n "${MMDAPP:-}" ] || { printf 'failed - %s\n' "no workspace is selected" ; return 1 ; }
 	askDir="$MMDAPP/.local/agents/schedule-thread"
 	askNow="$( date +%s )" || askNow=0
-	askAsked="$( { cat "$askDir/thread.asked" ; } 2> /dev/null )" || askAsked=""
+	{ IFS= read -r askAsked < "$askDir/thread.asked" || [ -n "$askAsked" ] ; } 2> /dev/null || askAsked=""
 	case "$askAsked" in ''|*[!0123456789]*) askAsked=0 ;; esac
 	askLock="$askDir/thread.lock"
 	## THE GAP SPARES A LIVE THREAD THE LOOK, NEVER A DEAD ONE THE START: a thread that ended on its idle bound (MDV's, at 03:59, with
 	## thirteen duties live and no main loop on this host) stayed down for two hours while every ask inside the gap answered `waiting`.
 	## The lock is read first, by the shell; a live holder is `alive`, and anything else starts the thread, gap or no gap.
 	if [ -s "$askLock" ] ; then
-		askHolder="$( cat "$askLock" 2> /dev/null )" || askHolder=""
+		{ IFS= read -r askHolder < "$askLock" || [ -n "$askHolder" ] ; } 2> /dev/null || askHolder=""
 		AgentsToolsThreadLockHolderLives "$askHolder" 2> /dev/null ; askTold=$?
 		if [ "$askTold" = 0 ] ; then
 			if [ $(( askNow - askAsked )) -lt "$agentsScheduleAskGap" ] ; then printf 'waiting\n' ; return 0 ; fi
@@ -323,13 +324,13 @@ AgentsToolsScheduleThreadAsk(){
 				printf 'ending - its code changed: %s\n' "$askCode"
 				return 0
 			fi
-			{ printf '%s\n' "$askNow" > "$askDir/thread.asked" ; date +%s > "$askDir/thread.wanted" ; } 2> /dev/null || :
+			{ printf '%s\n' "$askNow" > "$askDir/thread.asked" ; printf '%s\n' "$askNow" > "$askDir/thread.wanted" ; } 2> /dev/null || :
 			printf 'alive %s\n' "${askHolder%% *}"
 			return 0
 		fi
 	fi
 	mkdir -p "$askDir" 2> /dev/null || { printf 'failed - %s\n' "the folder of the thread could not be made: $askDir" ; return 1 ; }
-	{ printf '%s\n' "$askNow" > "$askDir/thread.asked" ; date +%s > "$askDir/thread.wanted" ; } 2> /dev/null || :
+	{ printf '%s\n' "$askNow" > "$askDir/thread.asked" ; printf '%s\n' "$askNow" > "$askDir/thread.wanted" ; } 2> /dev/null || :
 	askSaid="$( AgentsToolsOnDemandThreadStart "$askDir" --intern-schedule --run )" || { printf '%s\n' "$askSaid" ; return 1 ; }
 	printf '%s\n' "$askSaid"
 	return 0

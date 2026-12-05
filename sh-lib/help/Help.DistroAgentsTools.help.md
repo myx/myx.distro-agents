@@ -6652,7 +6652,7 @@
 			and its session transcript. Prints
 			`VERDICT: <item> accepted -> processed`.
 			Each claim of the handback is one `--claim-checked` line,
-			saying what the reviewer read itself for it. Each is
+			saying what the reviewer read or ran itself for it. Each is
 			recorded as its own `review: claim-checked: <text>` line, cut
 			at 300 bytes. With no such line, or only blank ones, the call
 			is refused and nothing moves: a claim the reviewer could not

@@ -126,11 +126,10 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 			''|*[!0123456789]*) ;;
 			*)
 				## THE AGE AND THE STORES: a copy is served only while no spawn record, ask or session file is newer than it.
-				## Age alone served a counters row that counted an ask the store no longer held (measured 2026-11-26 09:50: the
-				## withdraw check read 1 open after its own withdraw, inside the 30 s). One find over the three stores.
+				## Age alone served a counters row that counted an ask the store no longer held. One find over the three stores.
 				## THE WAITING LIST KEEPS FIVE MINUTES AND READS THE ASKS ALONE: the state it prints is "waits on an answer", and the
 				## asks are what change it -- a session's control/state moves every few seconds whether it waits or not, so that leg
-				## rebuilt the whole list on every tick (measured 2026-11-26 10:55: 19 s for 3 rows). The pace gate's own five minutes
+				## rebuilt the whole list on every tick. The pace gate's own five minutes
 				## is the lag a status surface may carry, as `--tasks` states it.
 				## THE SESSIONS LEG IS control/state AND NOTHING ELSE: the store held 305,989 files on 2026-11-26, and `-type f`
 				## walked 42 s of them on every call, where the rows read 2,996 state files.
@@ -231,7 +230,6 @@ AgentsToolsManagerSessionLiveControl(){ ## the blocks' text
 ## block, both in the registry's seventeen columns, so no session store and no record is opened for the page.
 AgentsToolsManagerSessionClosedRows(){ ## the operation as it was called, page
 	local closedPage="${2:-0}" closedRows closedText=""
-	type AgentsToolsSessionClosedWindow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.include"
 	type AgentsToolsSessionClosedWindow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.include"
 	closedRows="$( AgentsToolsSessionClosedWindow "$closedPage" 40 )" || closedRows=""
 	[ -n "$closedRows" ] || return 0

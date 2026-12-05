@@ -54,6 +54,12 @@ echo "-- 4. with every test passed, nothing is enqueued --"
 rigTesting "$rigTmp/o3" --run-oldest-untested
 rigAssert "nothing is enqueued, and it says so" "$rigRc $( LC_ALL=C grep -c . "$rigTmp/o3.out" ) $( rigHolds waiting ) $( rigHas 'every registered test has passed' "$rigTmp/o3.err" )" "0 0 0 1"
 
+echo "-- 5. an invalidated test is the oldest untested again --"
+rigTesting "$rigTmp/i1" --test-invalidate RigOne
+rigTesting "$rigTmp/o4" --run-oldest-untested
+rigFile="$rigQueue/waiting/$( LC_ALL=C sed -n 1p "$rigTmp/o4.out" ).request"
+rigAssert "the invalidated test is enqueued again" "$rigRc $( rigField "$rigFile" test )" "0 RigOne"
+
 if [ "$rigFails" -ne 0 ] ; then
 	printf '⛔ RUN OLDEST UNTESTED CHECK FAILED: %s of %s assertion(s)\n' "$rigFails" "$(( rigPasses + rigFails ))" >&2 ; exit 1
 fi

@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsHarnessCheckList.include: the CheckList tool of the harness, definitions only. Its read and append operations are their own files, sourced on their branch.
+
+AgentsHarnessToolCheckList(){ ## raw arguments
+	type AgentsHarnessArgParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include"
+	type AgentsHarnessCheckListPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
+	if [ -n "$harnessPlaceOnly" ] ; then
+		## --intern-checklist-place: where the list would go, or why it has no place.
+		if AgentsHarnessCheckListPlace ; then
+			printf 'CHECKLIST-PLACE: %s\n' "$checkListFolder"
+		else
+			printf 'ERROR: %s\n' "$checkListWhy"
+		fi
+		return 0
+	fi
+	local todoCount todoIndex=0 todoField todoWhere todoPending=0 todoActive=0 todoDone=0 todoFile todoText="" todoLine todoContent todoPathNo=0 todoTmp="" todoAdded=0
+	local todoDue="" todoDueEpoch="" todoDueRead="" todoFresh="" todoKept="" todoState=0 todoCarried
+	AgentsHarnessArgParse "$1"
+	## No pre-requisites, no tool: a session whose member or place the harness does not know has none.
+	if ! AgentsHarnessCheckListPlace ; then
+		printf 'ERROR: %s Nothing was written.\n' "$checkListWhy" ; return 0
+	fi
+	if AgentsHarnessArgFind append.__count ; then
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckListAppend.include" || return 1
+		return 0
+	fi
+	if [ -n "${harnessArgV_item:-}" ] || AgentsHarnessArgFind item ; then
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckListItem.include" || return 1
+		return 0
+	fi
+	if ! AgentsHarnessArgFind todos.__count ; then
+		## A value that is there and is no list is told apart from no value at all, which reads.
+		while [ "$todoPathNo" -lt "${#harnessArgPaths[@]}" ] ; do
+			case "${harnessArgPaths[$todoPathNo]}" in
+				todos|todos.*) printf 'ERROR: todos must be an array of items, each an object with content, status and activeForm. Nothing was written.\n' ; return 0 ;;
+			esac
+			todoPathNo=$(( todoPathNo + 1 ))
+		done
+		## Arguments that parsed to nothing are a read only where they are an empty object.
+		if [ "${#harnessArgPaths[@]}" -eq 0 ] ; then
+			case "$1" in
+				*[!{}$' \t\r\n']*) printf 'ERROR: the arguments are no JSON object: give todos to write your own list, or no todos to read a list. Nothing was written.\n' ; return 0 ;;
+			esac
+		fi
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckListRead.include" || return 1
+		return 0
+	fi
+	if [ -n "${harnessArgV_member:-}" ] ; then
+		printf 'ERROR: member reads a list and takes no todos, and you write only your own list: give todos, or member, not both. Nothing was written.\n' ; return 0
+	fi
+	todoCount="$harnessArgFound"
+	case "$todoCount" in ''|*[!0123456789]*) printf 'ERROR: todos could not be read as a list. Nothing was written.\n' ; return 0 ;; esac
+	while [ "$todoIndex" -lt "$todoCount" ] ; do
+		todoWhere="todos item $(( todoIndex + 1 )) of $todoCount"
+		for todoField in content status activeForm ; do
+			if ! AgentsHarnessArgFind "todos.$todoIndex.$todoField" || [ -z "$harnessArgFound" ] ; then
+				printf 'ERROR: %s: %s is required and must not be empty -- each item is an object with content, status and activeForm. Nothing was written.\n' "$todoWhere" "$todoField" ; return 0
+			fi
+		done
+		AgentsHarnessArgFind "todos.$todoIndex.content" || :
+		## A content that echoes a read is the item it read: the read's ` [step]` or ` [parent]` suffix is never the item's text.
+		todoContent="${harnessArgFound% \[step\]}"
+		todoContent="${todoContent% \[parent\]}"
+		## One text a line for the keep below, which compares whole texts.
+		todoFresh="$todoFresh${todoContent//[$'\n\r\t']/ }"$'\n'
+		## A due time is optional, and one nothing can read is refused here, so a list never carries a due mark nothing can compare.
+		todoDue=""
+		todoDueRead=""
+		AgentsHarnessArgFind "todos.$todoIndex.due" || :
+		todoDueRead="$harnessArgFound"
+		if [ -n "$todoDueRead" ] ; then
+			todoDueEpoch="$( printf '%s\n' "$todoDueRead" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || todoDueEpoch=""
+			if [ -z "$todoDueEpoch" ] ; then
+				printf 'ERROR: %s: due must be a date-time this tooling can read, such as "2026-11-04 18:00 +0200", got: %s. Nothing was written.\n' "$todoWhere" "$( AgentsHarnessTruncateArg "$todoDueRead" )" ; return 0
+			fi
+			todoDue=" (due: $todoDueRead)"
+		fi
+		AgentsHarnessArgFind "todos.$todoIndex.status" || :
+		case "$harnessArgFound" in
+			pending) todoPending=$(( todoPending + 1 )) ; todoLine="- [ ] $todoContent$todoDue" ;;
+			in_progress)
+				todoActive=$(( todoActive + 1 ))
+				AgentsHarnessArgFind "todos.$todoIndex.activeForm" || :
+				todoLine="- [~] $todoContent$todoDue (in progress: $harnessArgFound)"
+			;;
+			completed) todoDone=$(( todoDone + 1 )) ; todoLine="- [x] $todoContent" ;;
+			*) printf 'ERROR: %s: status must be pending, in_progress or completed, got: %s. Nothing was written.\n' "$todoWhere" "$( AgentsHarnessTruncateArg "$harnessArgFound" )" ; return 0 ;;
+		esac
+		## One line an item: a line break or a tab inside a text is a space.
+		todoText="$todoText${todoLine//[$'\n\r\t']/ }"$'\n'
+		todoIndex=$(( todoIndex + 1 ))
+	done
+	todoFile="$checkListFolder/$checkListMember.checklist.md"
+	## A whole-list write keeps every open item a parent set, as the list held it, and drops the member's own items and the routine's steps.
+	mkdir -p "$checkListFolder" 2>/dev/null || :
+	AgentsHarnessCheckListLock "$todoFile" || { printf 'ERROR: the checklist of %s in session %s is being written by another call and could not be taken in five seconds. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0 ; }
+	## A list an older writer added items to keeps them: its `.added` lines become the marks that keep them, once.
+	if [ -s "$todoFile.added" ] && [ -f "$todoFile" ] ; then
+		type AgentsToolsCheckListSourcesMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
+		todoCarried=""
+		while IFS= read -r todoLine || [ -n "$todoLine" ] ; do
+			todoCarried="$todoCarried${todoLine#- \[ \] }"$'\n'
+		done < "$todoFile.added"
+		if AgentsToolsCheckListSourcesMark "$todoFile" "" "$todoCarried" 2> /dev/null ; then
+			rm -f "$todoFile.added" 2> /dev/null || :
+		fi
+	fi
+	## An item is known by its whole text, so a near-copy is a different item.
+	todoKept=""
+	if [ -s "$todoFile" ] ; then
+		type AgentsToolsCheckListSourcesList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
+		todoKept="$( CHECKLIST_MARKS="$( AgentsToolsCheckListSourcesList "$todoFile" )" CHECKLIST_NEW="$todoFresh" LC_ALL=C awk '
+			function itemText( line ) { sub( /^- \[[ x~]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }
+			BEGIN {
+				newCount = split( ENVIRON["CHECKLIST_NEW"], newLine, "\n" )
+				for ( at = 1 ; at <= newCount ; at++ ) { if ( newLine[at] != "" ) { held[itemText( "- [ ] " newLine[at] )] = 1 ; } ; }
+				markCount = split( ENVIRON["CHECKLIST_MARKS"], markLine, "\n" )
+			}
+			/^- \[[ x~]\] / {
+				itemNo++
+				text = itemText( $0 )
+				mark = ( itemNo <= markCount && markLine[itemNo] != "" ) ? markLine[itemNo] : "own"
+				if ( $0 !~ /^- \[[ ~]\] / || mark != "parent" ) { next ; }
+				if ( ! ( text in held ) ) { print $0 ; }
+			}
+		' "$todoFile" 2> /dev/null )" || {
+			AgentsHarnessCheckListUnlock "$todoFile"
+			printf 'ERROR: the checklist of %s in session %s could not be read for the items a parent set. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0
+		}
+	fi
+	if [ -n "$todoKept" ] ; then
+		todoText="$todoText$todoKept"$'\n'
+		while IFS= read -r todoLine ; do
+			todoState=0
+			AgentsHarnessCheckListLineState "$todoLine" || todoState=$?
+			case "$todoState" in
+				0) todoPending=$(( todoPending + 1 )) ;;
+				1) todoActive=$(( todoActive + 1 )) ;;
+			esac
+			todoCount=$(( todoCount + 1 ))
+			todoAdded=$(( todoAdded + 1 ))
+		done <<< "$todoKept"
+	fi
+	if ! { todoTmp="$( mktemp "$todoFile.XXXXXX" 2>/dev/null )" \
+		&& printf '%s' "$todoText" > "$todoTmp" 2>/dev/null && mv -f "$todoTmp" "$todoFile" 2>/dev/null ; } ; then
+		[ -z "$todoTmp" ] || rm -f "$todoTmp" 2>/dev/null || :
+		AgentsHarnessCheckListUnlock "$todoFile"
+		printf 'ERROR: the checklist of %s in session %s could not be written. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0
+	fi
+	## An item of the new list that no mark names is `own`.
+	type AgentsToolsCheckListSourcesMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
+	AgentsToolsCheckListSourcesMark "$todoFile" "" "" 2>/dev/null || :
+	AgentsHarnessCheckListUnlock "$todoFile"
+	## The result names the member and the session and gives no path: the checklist is the tool's, never edited by a member.
+	printf 'OK: the checklist of %s in session %s now holds %s item(s): %s pending, %s in progress, %s completed.%s\n' \
+		"$checkListMember" "$checkListSession" "$todoCount" "$todoPending" "$todoActive" "$todoDone" "$( [ "$todoAdded" -eq 0 ] || printf ' %s item(s) a parent had set were kept, as the list held them.' "$todoAdded" )"
+}

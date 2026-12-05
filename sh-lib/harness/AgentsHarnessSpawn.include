@@ -322,7 +322,7 @@ AgentsHarnessToolAgent(){ ## agent name, prompt, cli service, session name or co
 		"SPAWN-PREPARE-BRIEF: "*) ;;
 		*)
 			local toolBrief=""
-			if toolBrief="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-spawn-prepare-brief "$toolAgentName" --routine-default ${toolCliService:+--cli-service "$toolCliService"} ${toolSettingsWorkspace:+--settings-workspace "$toolSettingsWorkspace"} --context Agent 2>"$harnessScratch/spawn-brief.err" )" && [ -n "$toolBrief" ] ; then
+			if toolBrief="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpSpawnPrepareBrief.include" --intern-op-spawn-prepare-brief "$toolAgentName" --routine-default ${toolCliService:+--cli-service "$toolCliService"} ${toolSettingsWorkspace:+--settings-workspace "$toolSettingsWorkspace"} --context Agent 2>"$harnessScratch/spawn-brief.err" )" && [ -n "$toolBrief" ] ; then
 				toolPrompt="$toolBrief"$'\n\n'"$toolPrompt"
 			else
 				toolBriefNote="NOTE: the spawn brief block (tool-routing, read-and-obey) could not be built for $toolAgentName, so the prompt went in without it: $( head -1 "$harnessScratch/spawn-brief.err" 2>/dev/null )"
@@ -682,7 +682,7 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 	## The ordered ending recorded before the signal, in the item's Decisions and the session
 	## transcript (AgentsTools.ReviewFlow.include); the stop itself stays this tool's. With no
 	## item there is nowhere to record it, which the result says.
-	[ -z "$itemPath" ] || "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-review-end "${harnessAgent:-unknown}" "$itemName" \
+	[ -z "$itemPath" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include" --intern-op-review-end "${harnessAgent:-unknown}" "$itemName" \
 		--reason taskstop --no-dismiss > /dev/null 2>&1 || :
 	## THE KILL IS MARKED ON THE RUN'S RECORD BEFORE THE SIGNAL, as the console kill marks it: `killed-by` and
 	## `killed-at` are what keeps the schedule from restarting a duty its owner stopped (AgentsToolsScheduleDutyRestartDue).

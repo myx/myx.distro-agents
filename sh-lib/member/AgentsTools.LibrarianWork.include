@@ -219,7 +219,6 @@ AgentsToolsLibrarianProduceInput(){ ## target file (unused), op, mode, path
 ## THE CORE of the write, the same for a call and for the librarian's apply of a request: the checks in their order, the resulting text made by the
 ## producer function (called with the target file, then its own arguments; it prints the file with the text), validated, then saved.
 AgentsToolsLibrarianSkillsetCore(){ ## op, team-member, pathname, producer, producer arguments...
-type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	local upOp="$1" upMember="$2" upPath="$3" upProducer="$4" upTarget upText upRows upRc=0 upReason
 	shift 4
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
@@ -248,7 +247,7 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 	upRows=""
 	case "$upPath" in
 		*.routine.md)
-			upRows="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-doc-validate routine --from-stdin --as "$upTarget" < "$upText" 2> /dev/null )" || upRc=1
+			upRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.include" --intern-doc-validate routine --from-stdin --as "$upTarget" < "$upText" 2> /dev/null )" || upRc=1
 		;;
 	esac
 	if [ "$upRc" != 0 ] ; then
@@ -257,7 +256,7 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 		rm -f "$upText"
 		return 1
 	fi
-	upRows="$upRows$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-doc-validate document --from-stdin --as "$upTarget" < "$upText" 2> /dev/null )" || :
+	upRows="$upRows$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.include" --intern-doc-validate document --from-stdin --as "$upTarget" < "$upText" 2> /dev/null )" || :
 	[ -z "$upRows" ] || printf '%s\n' "$upRows" | LC_ALL=C grep -v '^$'
 	AgentsToolsLibrarianSave "$upTarget" "$upText" || upRc=$?
 	rm -f "$upText"
@@ -368,7 +367,6 @@ AgentsToolsLibrarianWaiting(){
 ## The tooling records the target file's date and checksum itself; they are never given. A request is a notice unless it asks for the outcome with --reply
 ## (`reply-requested: yes`): then --queue-done files one note with the outcome into the requester's inbox. Without --reply nothing is sent back.
 AgentsToolsLibrarianRequestUpdate(){ ## the operation, its arguments...
-type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	local reqOp="$1" reqKind="" reqTarget="" reqWhy="" reqMode="" reqFrom="" reqWhole="" reqReply="" reqOld="" reqOldSet="" reqOldFile="" reqNew="" reqNewSet="" reqNewFile=""
 	local reqMember reqForm reqFile reqDetail="" reqOldPath="" reqNewPath="" reqText reqName reqTail reqSent reqRc=0 reqDate="" reqSum="" reqLeft
 	shift
@@ -487,7 +485,7 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 			edit) AgentsToolsLibrarianBlockWrite old "$reqOldPath" ; AgentsToolsLibrarianBlockWrite new "$reqNewPath" ;;
 		esac
 	} > "$reqSent"
-	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --upsert-inbox-inquiry magic-librarian "$reqName" --from-member "$reqMember" --from-file "$reqSent" > /dev/null || reqRc=$?
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include" --upsert-inbox-inquiry magic-librarian "$reqName" --from-member "$reqMember" --from-file "$reqSent" > /dev/null || reqRc=$?
 	rm -f "$reqDetail" "$reqOldPath" "$reqNewPath" "$reqSent"
 	if [ "$reqRc" != 0 ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $reqOp: the request could not be filed into magic-librarian's inbox -- nothing was filed" >&2
@@ -575,7 +573,6 @@ AgentsToolsLibrarianProduceEdit(){ ## target file, op, request file
 ## The outcome of a request, told to the requester that asked for it (`reply-requested: yes`): one note into the requester's inbox, from the template
 ## block Librarian/update-reply, by the inbox operation that writes any member's inbox. Said on stderr when it could not be filed; the close stands.
 AgentsToolsLibrarianReply(){ ## op, request name, requester, kind, target, outcome, result
-type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	local replyText replyFile replyRc=0 replyName
 	type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 	replyText="$( ASKP_F_requester="$3" ASKP_F_request="$2" ASKP_F_kind="$4" ASKP_F_target="$5" ASKP_F_outcome="$6" ASKP_F_result="$7" AgentsToolsEscalationNote "Librarian/update-reply" )" || replyText=""
@@ -589,7 +586,7 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 		return 0
 	fi
 	printf '%s\n' "$replyText" > "$replyFile"
-	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-member-inbox-upsert "$3" "$replyName" --from-member magic-librarian --from-file "$replyFile" --context "$1" > /dev/null || replyRc=$?
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert "$3" "$replyName" --from-member magic-librarian --from-file "$replyFile" --context "$1" > /dev/null || replyRc=$?
 	rm -f "$replyFile"
 	[ "$replyRc" = 0 ] || echo "$MDSC_CMD: ⚠️ WARNING: $1: $2 is closed, but the note to $3 could not be filed" >&2
 	return 0
@@ -598,7 +595,6 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 ## One waiting update request closed into processed/ by the inbox operation, with its outcome and its result on one line each of its frontmatter; and,
 ## where the request asked for its outcome, the note that tells the requester.
 AgentsToolsLibrarianClose(){ ## op, name, outcome (applied|refused|closed), result
-type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	local closeFile closeFrom closeReply closeKind closeTarget closePending
 	closeFile=""
 	type AgentsToolsInboxItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
@@ -606,7 +602,7 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 	closeFrom="$( AgentsToolsFrontmatterKey "$closeFile" from )" ; closeReply="$( AgentsToolsFrontmatterKey "$closeFile" reply-requested )"
 	closeKind="$( AgentsToolsFrontmatterKey "$closeFile" update-kind )" ; closeTarget="$( AgentsToolsFrontmatterKey "$closeFile" update-target )"
 	closePending="$( AgentsToolsFrontmatterKey "$closeFile" pending-question )"
-	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --librarian-inbox-to-processed --team-member magic-librarian "$2" "--header:upsert:update-outcome:$3" "--header:upsert:update-result:$4" > /dev/null || {
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Librarian.include" --librarian-inbox-to-processed magic-librarian "$2" "--header:upsert:update-outcome:$3" "--header:upsert:update-result:$4" > /dev/null || {
 		echo "$MDSC_CMD: ⛔ ERROR: $1: $2 could not be closed -- it still waits" >&2
 		return 1
 	}
@@ -700,7 +696,7 @@ AgentsToolsLibrarianRequestResult(){ ## the operation, name
 	resultKind=""
 	[ -z "$resultFile" ] || resultKind="$( AgentsToolsFrontmatterKey "$resultFile" update-kind )"
 	if [ -z "$resultKind" ] ; then
-		printf 'UPDATE %s UNKNOWN -- no update request of that name is in magic-librarian'"'"'s inbox\n' "$2"
+		printf 'UPDATE %s UNKNOWN -- no update request of that name is in magic-librarian’s inbox\n' "$2"
 		return 1
 	fi
 	if AgentsToolsInboxItemProcessed magic-librarian "$2" ; then
@@ -740,7 +736,6 @@ AgentsToolsLibrarianDocDriftCodeNewest(){ ## package dir
 ## the doc's date and checksum recorded as --request-update records them. Prints the request's name; rc 1, said on stderr, where
 ## it could not be filed.
 AgentsToolsLibrarianDocDriftQueue(){ ## op, target (rel path), doc file
-type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	local queueOp="$1" queueFile="$3" queueText="" queueName queueSent queueRc=0 queueTail
 	local queueSum="" queueDate=""
 	if [ -f "$queueFile" ] ; then
@@ -761,7 +756,7 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 		printf '%s\n\n' "$queueText"
 		printf 'The code changed after this document; update it.\n'
 	} > "$queueSent"
-	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-member-inbox-upsert magic-librarian "$queueName" --from-member magic-librarian --from-file "$queueSent" --context "$queueOp" > /dev/null || queueRc=$?
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert magic-librarian "$queueName" --from-member magic-librarian --from-file "$queueSent" --context "$queueOp" > /dev/null || queueRc=$?
 	rm -f "$queueSent"
 	if [ "$queueRc" != 0 ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $queueOp: the request could not be filed into magic-librarian's inbox -- nothing was filed" >&2
@@ -870,7 +865,6 @@ AgentsToolsLibrarianPendingWithdraw(){ ## op, pending id
 ## The question's requester is the librarian, with its run, so its allow answer applies the edit as the librarian
 ## (AgentsToolsAuthorityRequestAct runs the action it keeps beside it, --queue-done --apply); its deny runs no action and leaves the request waiting.
 AgentsToolsLibrarianQueueAsk(){ ## the operation, name
-type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	local askOp="$1" askName="${2:-}" askFile askKind askForm askTarget askFrom askText askId askHolder askOptions askRequester askRequesterRun
 	[ -n "$askName" ] && [ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: syntax is <name>" >&2 ; return 1 ; }
 	type AgentsToolsActingSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
@@ -899,7 +893,7 @@ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 	askHolder="human-owner"
 	askOptions="$( printf '%s\n%s\n' "allow: apply the edit to $askTarget" "deny: refuse it" )"
 	askText="$( printf '%s\n' "A concrete edit of $askTarget was asked by ${askFrom:-a member}. Apply it (allow) or refuse it (deny)." )"
-	askId="$( printf '%s\n' "$askText" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-open magic-librarian --store questions --to "$askHolder" --kind decision --address-to "$askHolder" --options "$askOptions" --request-of "$askName" --requester "$askRequester" --requester-run "$askRequesterRun" --request-what "$askTarget" --request-mode enqueue 2> /dev/null )" || askId=""
+	askId="$( printf '%s\n' "$askText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open magic-librarian --store questions --to "$askHolder" --kind decision --address-to "$askHolder" --options "$askOptions" --request-of "$askName" --requester "$askRequester" --requester-run "$askRequesterRun" --request-what "$askTarget" --request-mode enqueue 2> /dev/null )" || askId=""
 	if [ -z "$askId" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the pending question could not be opened -- nothing was done" >&2
 		return 1

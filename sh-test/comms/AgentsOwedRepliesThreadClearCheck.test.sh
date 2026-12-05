@@ -9,6 +9,8 @@
 ##   2. THE CONTROL IN THE OTHER DIRECTION: a reply given a different message of the same thread leaves
 ##      the first one's line standing, so the first assertion cannot pass by clearing the whole thread.
 ##   3. A line for a message nobody answered stays.
+##   4. A post at the top of a conversation still removes its own line, where the address it is given
+##      is that message's own.
 ## Offline: a Slack-shaped fake curl first on PATH, and one whose answers carry the flattening.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -17,8 +19,7 @@ rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigTest="$rigPackage/sh-test"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-rigTmp="$( rigTempDir AgentsOwedRepliesThreadClearCheck )" || exit 1
+rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsOwedRepliesThreadClearCheck-XXXXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigScenario="$rigTmp/scenario"

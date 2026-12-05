@@ -88,8 +88,8 @@ AgentsToolsSurfaceTasks(){ ## the operation, its arguments...
 			*)
 				[ "$(( tasksNow - tasksAt ))" -ge 300 ] || { cat "$tasksKept" 2> /dev/null ; return 0 ; }
 				## A STALE COPY IS ANSWERED AT ONCE AND THE READING IS MADE BESIDE IT, the rule the session lists keep: the cold
-				## walk measured 27 s on 2026-11-26, and a tick that waits on it holds the supervisor. The copy stands one tick
-				## behind its store at worst, which the pace gate's own window already allows here.
+				## walk holds the supervisor. The copy stands one tick behind its store at worst, which the pace gate's own window
+				## already allows here.
 				## ONE REFRESH AT A TIME: its mark is taken with `set -C`, so two callers cannot both start the walk, and a mark
 				## left older than two minutes is a refresh that died and is taken over.
 				tasksMark="$tasksKept.refreshing" tasksMarkAt=""

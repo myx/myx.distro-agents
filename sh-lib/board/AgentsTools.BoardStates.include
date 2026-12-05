@@ -231,13 +231,11 @@ AgentsToolsBoardItemsInto(){ ## array variable, name prefix, state...
 	local itemsVar="$1" itemsPrefix="${2:-}" itemsOne itemsState
 	case "$itemsVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
 	eval "$itemsVar=()"
-	## AN UNRESOLVED DATA ROOT IS A CONTEXT NOT LOADED where this workspace keeps a store, and never a quiet empty board:
-	## the backfill script read zero items that way and reported success over nothing on 2026-11-25.
+	## An unresolved data root is a context not loaded where this workspace keeps a store, never a quiet empty board.
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
 		[ ! -d "${MMDAPP:-/nonexistent}/.local/agents/team-data-root/board" ] || printf '🙋 WARNING: board-items: no team data root is resolved in this call, so no board item was read: load the tooling context\n' >&2
 		return 0
 	fi
-	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	case "$itemsPrefix" in */*) return 1 ;; esac
 	shift 2 2> /dev/null || shift $#
 	if [ $# -eq 0 ] ; then
@@ -301,10 +299,9 @@ AgentsToolsBoardStateUnreadable(){ ## state...
 	return 1
 }
 
-## The board item of that name into the named variable, in whichever state holds it, as the item handle the board's own
-## readers take. The search order is derived from the board's own two lists, never named here: the five active states
-## first, then the rest of the one list, so a name a live state and the backlog both hold answers its live one. rc 1,
-## the variable empty, where no state holds it. No process: the form a control-thread tick and a Wait round take.
+## The board item of that name into the named variable, in whichever state holds it, as the item handle the board's own readers take.
+## The active states are searched first, then the rest of the board's one list, so a live state beats the backlog. rc 1, the variable empty,
+## where no state holds it. No process.
 AgentsToolsBoardItemInto(){ ## variable, item name (with or without .md)
 	local itemName="${2##*/}" itemState itemSeen=" "
 	printf -v "$1" '%s' ""

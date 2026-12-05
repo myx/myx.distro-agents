@@ -275,8 +275,8 @@ AgentsToolsPermissionSetTold(){ ## <pending-id> <allowed|denied> <answered by>
 		! AgentsToolsAssertBareName "$toldPart" "a participant" permission-set-told 2> /dev/null || ! AgentsToolsTeamMemberDirectory "$toldPart" > /dev/null 2>&1 \
 			|| toldArgs=( ${toldArgs[@]+"${toldArgs[@]}"} --address-to "$toldPart" )
 	done
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	printf '%s\n' "$toldText" | DistroAgentsTools --intern-op-comms-slack-send-message ${toldArgs[@]+"${toldArgs[@]}"} --from-stdin > /dev/null 2>&1 \
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+	printf '%s\n' "$toldText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${toldArgs[@]+"${toldArgs[@]}"} --from-stdin > /dev/null 2>&1 \
 		|| echo "⚠️ WARNING: $MDSC_CMD: the permission set $toldId is $toldWhat, but its participants were not told in the session thread $toldThread" >&2
 	return 0
 }

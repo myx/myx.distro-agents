@@ -25,20 +25,28 @@ AgentsSessionMarkerFile(){ ## run or session id, marker
 	printf '%s\n' "$markerPath"
 }
 
+## The session log of a run or session into the variable, its folder made; rc 1 for an id that is none or no workspace.
+AgentsSessionLogMakeInto(){ ## variable, run or session id
+	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	mkdir -p "$MMDAPP/$agentsSessionStoreLeaf/$2" || return 1
+	printf -v "$1" '%s/%s/%s/session.log' "$MMDAPP" "$agentsSessionStoreLeaf" "$2"
+}
+
 ## The folder of a session's files. rc 1, nothing printed, for a name that is no session or no workspace.
 AgentsToolsSessionChatDir(){ ## session
 	case "$1" in
 		''|.|..|*/*|*[[:space:]]*) return 1 ;;
 	esac
 	[ -n "${MMDAPP:-}" ] || return 1
-	printf '%s' "$MMDAPP/.local/agents/sessions/$1"
+	printf '%s' "$MMDAPP/$agentsSessionStoreLeaf/$1"
 }
 
 ## THE SPAWNED STORE'S OWN PATHS, built here and nowhere else: a spawn record is `spawned/<run>/<run>.spawn.md`, and its folder holds
 ## the context the run keeps beside it. Any concern that needs one asks these and never spells the store itself.
 ## The store's folder, kept a function so that another concern asks the owner rather than spelling the store itself.
 AgentsSpawnedRunDir(){ ## run or session id
-	printf '%s\n' "$MMDAPP/.local/agents/spawned/$1"
+	printf '%s\n' "$MMDAPP/$agentsSpawnedStoreLeaf/$1"
 }
 
 ## A run's record, built from the folder so that the store's shape is written once, here.
@@ -68,7 +76,7 @@ AgentsToolsSessionLiveIds(){
 	while IFS= read -r liveId ; do
 		case "$liveId" in ''|*/*|*[[:space:]]*) continue ;; esac
 		livePid="" liveStart=""
-		{ IFS=' ' read -r livePid liveStart < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$liveId/control/pid" ; } 2> /dev/null || :
+		{ IFS=' ' read -r livePid liveStart < "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$liveId/control/pid" ; } 2> /dev/null || :
 		case "$livePid" in ''|*[!0123456789]*) continue ;; esac
 		kill -0 "$livePid" 2> /dev/null || continue
 		printf '%s\n' "$liveId"

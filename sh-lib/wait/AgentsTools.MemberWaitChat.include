@@ -177,12 +177,12 @@ AgentsWaitProbeScan(){
 		cp "$probeOut.reply" "$probeOut.report" 2> /dev/null || return 2
 	fi
 	## The sum of the report less its token counters, by the scan's own rule (AgentsToolsInputScanReportSum); the report returned is whole.
-	type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+	type AgentsToolsSessionChatPointerInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	probeKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	## The waiting session is named to the sum, which leaves its own row of the spawned sessions out: by the spawn id, as the seed of its start names it.
 	probeSum="$( AgentsToolsInputScanReportSum "$probeOut.report" "${MDAT_SPAWN_SESSION_ID:-$probeKey}" )"
 	if [ -n "$probeKey" ] ; then
-		probeStored="$( AgentsToolsSessionChatPointer "$probeKey" "scan:$probeScan:$probeMember" 2> /dev/null )" || probeStored=""
+		AgentsToolsSessionChatPointerInto probeStored "$probeKey" "scan:$probeScan:$probeMember" 2> /dev/null || probeStored=""
 	elif [ -f "$probeOut.stored" ] ; then
 		IFS= read -r probeStored < "$probeOut.stored" || :
 	fi

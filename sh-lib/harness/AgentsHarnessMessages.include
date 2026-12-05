@@ -197,7 +197,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 	## the caller in harnessSendProse for this one send, else the whole message is theirs.
 	if [ "$toolInboxOnly" = "true" ] ; then
 		sendRc=1
-		printf 'ERROR: --slack-send-message: NO-SLACK-DM: a member reaches a member by its live session or its inbox, never by the DM, which is the human-owner'"'"'s own channel\n' > "$harnessScratch/send.out"
+		printf 'ERROR: --slack-send-message: NO-SLACK-DM: a member reaches a member by its live session or its inbox, never by the DM, which is the human-owner’s own channel\n' > "$harnessScratch/send.out"
 	elif [ "${harnessSendProse+set}" = "set" ] ; then
 		printf '%s' "$harnessSendProse" > "$harnessScratch/send.prose"
 		printf '%s' "$toolMessage" | MDAT_SEND_ASYNC="$toolAsync" MDAT_SEND_PROSE_FILE="$harnessScratch/send.prose" "$@" --from-stdin >"$harnessScratch/send.out" 2>&1 || sendRc=$?
@@ -215,7 +215,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		## The inbox owner is this op's own first positional; --team-member names the acting member (S21.3),
 		## and the sender is that member already.
 		if { printf -- '---\ntype: inquiry\nfrom: %s\ndate: %s\nowner: %s\n---\n\n%s\n' "$harnessAgent" "$( date +'%Y-%m-%d %H:%M %z' )" "$toolTarget" "$toolMessage" ; } \
-			| "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --upsert-inbox-inquiry "$toolTarget" "$toolInbox" > "$harnessScratch/inbox.out" 2>&1 ; then
+			| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include" --upsert-inbox-inquiry "$toolTarget" "$toolInbox" > "$harnessScratch/inbox.out" 2>&1 ; then
 			printf 'inbox %s %s\n' "$toolTarget" "$toolInbox" > "$harnessScratch/send.delivered"
 			printf 'Sent to the inbox of %s as %s, because that team member has no live session to reach and its DM is the own channel of the human-owner, which no member message uses. It is read only when that member next processes its inbox.\n' "$toolTarget" "$toolInbox"
 		else
@@ -511,7 +511,7 @@ AgentsHarnessToolThisSession(){ ## operation, message, who the post is for, rout
 			toolArgs=( --state-line "$toolMessage" )
 		;;
 		*)
-			printf 'ERROR: ThisSession: unknown operation: %s -- the operations are post, which posts to your own session thread, routine-run-inline, routine-stack, which makes one of the routine stack'"'"'s moves, get-uninvited-participants, which reads the participants with no run yet, set-session-topic and set-session-chapter, which set the session title and what it does now, idle-wait, which says this run is all done and waits for any message addressed to it, and state-line, which adds one dated line to the state note of your routine. Nothing was done.\n' "${toolOp:-<none>}" ; return 0
+			printf 'ERROR: ThisSession: unknown operation: %s -- the operations are post, which posts to your own session thread, routine-run-inline, routine-stack, which makes one of the routine stack’s moves, get-uninvited-participants, which reads the participants with no run yet, set-session-topic and set-session-chapter, which set the session title and what it does now, idle-wait, which says this run is all done and waits for any message addressed to it, and state-line, which adds one dated line to the state note of your routine. Nothing was done.\n' "${toolOp:-<none>}" ; return 0
 		;;
 	esac
 	## The member this call resolved is the member the operation acts as, and the session is the one

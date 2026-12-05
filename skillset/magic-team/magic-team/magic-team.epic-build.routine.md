@@ -78,7 +78,7 @@ answered.
 4. **gate**: Send the coordinator the conformance gate, as one compact message that
 you write yourself. No tool fills it and no template is read for it: its parts are
 the ones this step names. The gate carries the diff path, and each
-statement mapped to `file:line`. It carries the tests, red on live then green.
+statement mapped to its file and the quoted code that carries it. It carries the tests, red on live then green.
 It carries the call-path checks and the breach scan, each number on the copy beside live's, your code-review findings and their fixes, and your **self-assess** answer.
 It carries anything the coordinator must rule, and the economy and
 script-writes cases left undone. Nothing else.

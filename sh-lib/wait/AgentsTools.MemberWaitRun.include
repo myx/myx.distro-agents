@@ -61,7 +61,7 @@
 		local waitReadFloor="${waitSince:-$waitStart}"
 
 		## Sources are read shortest check interval first (S5.7), sorted once: no interval changes while one wait runs. The sort comes before
-		local roundPlanSource roundPlanTtl roundPlanTtls=() roundPlanNames=() roundPlanCount=0 roundPlanAt roundPlanGap roundTtlNow
+		local roundPlanSource roundPlanTtl roundPlanTtls=() roundPlanNames=() roundPlanCount=0 roundPlanAt
 		type AgentsToolsSourceTtlInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.include"
 		for roundPlanSource in $waitSources ; do
 			## The TTL the caller gave the source when it added it, else the kind's own.
@@ -88,12 +88,12 @@
 		## A collect resumes each Slack source and the tags from the pointer the session kept for it, and has no stored wait.
 		local collectKey="" collectStored
 		if [ -n "$waitCollect" ] ; then
-			type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+			type AgentsToolsSessionChatPointerInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 			collectKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 			if [ -n "$collectKey" ] ; then
 				for checkSource in $waitSources ; do
 					case "$checkSource" in slack:*|tagged:*) ;; *) continue ;; esac
-					collectStored="$( AgentsToolsSessionChatPointer "$collectKey" "collect:$memberName:$checkSource" 2> /dev/null )" || continue
+					AgentsToolsSessionChatPointerInto collectStored "$collectKey" "collect:$memberName:$checkSource" 2> /dev/null || continue
 					waitFloors="$waitFloors$checkSource=$collectStored "
 				done
 			fi
@@ -301,10 +301,10 @@
 				## While the previous check of a source is inside its TTL the source is skipped, and a source skipped so is not one never read.
 				case "$roundKind" in
 					tagged|scan|mentions|dms)
-						[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { AgentsToolsSourceTtlInto roundTtlNow "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtlNow" ; }
+						[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { AgentsToolsSourceTtlInto roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
 						roundTtl="${waitRoundTtl[$roundIndex]}"
 						## A duty's DMs, mentions and tags are due at the poll, never at their own TTL.
-						[ -z "${waitDutyRun:-}" ] || ! AgentsWaitImmediateKind "$roundKind" || roundTtl="$agentsWaitImmediateGap"
+						[ -z "${waitDutyRun:-}" ] || case " $agentsWaitImmediateKinds " in *" $roundKind "*) roundTtl="$agentsWaitImmediateGap" ;; esac
 						## The TTL the caller gave the source when it added it, where it gave one.
 						case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
 						if [ "$roundTtl" != "0" ] && [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundTtl" ] ; then
@@ -320,7 +320,7 @@
 						*)
 							## A named Slack source has its own TTL floor too, kept inside this backoff-only branch, so a named poll interval still reads every round.
 							if [ "$roundKind" = "slack" ] ; then
-								[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { AgentsToolsSourceTtlInto roundTtlNow "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtlNow" ; }
+								[ -n "${waitRoundTtl[$roundIndex]:-}" ] || { AgentsToolsSourceTtlInto roundTtl "$roundSource" ; waitRoundTtl[$roundIndex]="$roundTtl" ; }
 								roundTtl="${waitRoundTtl[$roundIndex]}"
 								## The TTL the caller gave the source when it added it, where it gave one.
 								case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
@@ -339,7 +339,7 @@
 							[ -n "$roundSlowGap" ] || { AgentsWaitNewestActivityInto waitActivity "$waitStart" "$waitSessionId" "$waitSources" "$waitFloorsUsed" ; AgentsWaitBackoffNapInto roundSlowGap "$roundNow" "${waitActivity%%$'\t'*}" ; }
 							## A source skipped here was read within its own slow gap, so it is not one never read. A duty's immediate source is never left to it.
 							if [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundSlowGap" ] \
-								&& { [ -z "${waitDutyRun:-}" ] || ! AgentsWaitImmediateKind "$roundKind" ; } ; then
+								&& { [ -z "${waitDutyRun:-}" ] || case " $agentsWaitImmediateKinds " in *" $roundKind "*) false ;; esac ; } ; then
 								case "$waitReadSources" in *"[$roundSource]"*) ;; *) waitReadSources="$waitReadSources[$roundSource] " ;; esac
 								continue
 							fi
@@ -550,7 +550,7 @@
 			local napIndex=0 napNext="" napGap
 			for roundPlanSource in $waitSources ; do
 				napIndex=$(( napIndex + 1 ))
-				[ -n "${waitRoundTtl[$napIndex]:-}" ] || { AgentsToolsSourceTtlInto roundTtlNow "$roundPlanSource" ; waitRoundTtl[$napIndex]="$roundTtlNow" ; }
+				[ -n "${waitRoundTtl[$napIndex]:-}" ] || { AgentsToolsSourceTtlInto napNext "$roundPlanSource" ; waitRoundTtl[$napIndex]="$napNext" ; }
 				napNext="${waitRoundTtl[$napIndex]}"
 				case "$napNext" in ''|*[!0123456789]*|0) continue ;; esac
 				napGap=$(( ${waitProbedAt[$napIndex]:-0} + napNext - waitNow ))

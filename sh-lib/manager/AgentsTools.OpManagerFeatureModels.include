@@ -68,8 +68,7 @@
 		while IFS=$'\t' read -r setFeature setPart setAction ; do
 			[ -n "$setPart" ] || continue
 			setRc=0
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			setOut="$( DistroAgentsTools --manager-feature-part "$setAction" "$setFeature" "$setPart" --yes 2>&1 < /dev/null )" || setRc=$?
+						setOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.include" --manager-feature-part "$setAction" "$setFeature" "$setPart" --yes 2>&1 < /dev/null )" || setRc=$?
 			printf '%s\n' "$setOut" >&2
 			if [ "$setRc" = 0 ] ; then
 				setInstalled=$(( setInstalled + 1 )) ; printf 'result\t%s\t%s\tinstalled\n' "$setFeature" "$setPart"

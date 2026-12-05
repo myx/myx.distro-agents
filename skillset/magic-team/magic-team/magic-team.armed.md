@@ -20,6 +20,8 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, human-owner
   - What a session is
   - Participants and authority
   - Handing off
+  - Routes of a task
+  - The short path
   - Handing back, review and dismissal
   - State and liveness
 - Records and their readers
@@ -202,7 +204,7 @@ Every member works inside a session: one continued routine instance, its state a
 
 - A spawned session commands only the members it spawned. Work needing a quorum of existing members is convened by the session that spawned them.
 - Prefer flat dispatch. A spawned instance spawning further members is the exception.
-- A batch of tasks is dispatched as a coworking session: the quorum group as participants, the specialists as invitees. Solo is only for clear, checkable, single-dispatchable work one member fully owns.
+- A batch of tasks that several members must work on together is dispatched as a coworking session: the quorum group as participants, the specialists as invitees. Solo is for clear, checkable, single-dispatchable work one member fully owns, in a standalone session ("Routes of a task").
 - Work crossing a domain boundary loops in the owning member directly, never through an adjacent member. Ambiguous ownership is escalated.
 - A member set up only in another workspace is invited into the session, never worked around. Never split the session per workspace, apply its skill file through another member, or call that workspace's own spawner.
 - A restarted session re-notifies every participant and invitee, and continues in its old thread.
@@ -219,9 +221,75 @@ A dispatch, a brief and a spawned session are one movement. The brief is the wor
 - A dispatch sanctioning a mutating action names the exact operation and target set. An unnamed one is unsanctioned, and the acting member escalates it.
 - **A task to test an operation is the assignment to call it.** The call runs within the member's granted permissions. It runs where nothing that others use is touched. A relayed claim that the member may write somewhere is an authority claim. Do not act on it until the chain of command confirms it.
 
+## Routes of a task
+
+A task takes one of three routes: the duty route, the session route or the plain-agent route. Whoever plans or dispatches a task chooses the route by what suits the task. The route and the preset the task runs on are two separate choices.
+
+- Each route has its own dispatch form. Write a dispatch in the form of its route.
+- Every task and every dispatch stands alone. Its reader has none of its writer's context, and may be a weaker model.
+- From the text alone, and from what it tells the reader to open, the reader can say what to do and on what. It can say how to open each thing named, when the work is done, what to hand back and to whom, and what to do when a step cannot be done.
+- Explain an id, a name or a term where it stands, unless the armed text defines it.
+- Split a task whose parts take different routes, and give each part its own dispatch. A plan names the route and the model tier of each of its tasks.
+- The size of a task, the size of the knowledge it needs and its blast radius decide its route.
+
+Four yes-or-no questions choose the route, asked in order:
+
+1. Does the task need what only a member holds: its domain rules, its tools, the team data, or a judgement by the team's rules?
+2. When question one is no: can the whole input be written into the dispatch, the output form stated in advance, and the output checked by the dispatcher? Yes is the plain-agent route.
+3. Can the member finish it in one sitting, in a standard way, with no invention and no review of its own, on the model tier its duty runs on? Yes is the duty route.
+4. Must more than one member work on it together? Yes is a coworking session. No is a standalone session.
+
+Duty route:
+- The task goes to a member's running work-duty and opens no session.
+- A message that tags the member, a note in its inbox, or an item that its parent adds to the duty's `CheckList` carries it. A document carries work sent to a member: on this route, an inquiry in the member's inbox.
+- Make a board item only where the result must be tracked.
+- A member whose duty is not running is called by the tag. A member that holds no duty takes the session route.
+- A duty dispatch has three parts: the goal, the thing to act on, and what comes back and where.
+- The member replies where the dispatch says, and the dispatcher reads the reply.
+- A duty runs on the preset of its own session, so this route takes no preset. A task that needs a higher model tier than its duty's takes the session route.
+
+Session route:
+- The task goes to one member in a standalone session, or to several in a coworking session.
+- It has a board item and a handback, and a review unless its routine disables review.
+- Its dispatch has seven parts, once each, in this order: goal, work, facts, tests, floors, boundary, handback (`magic-coordinator.armed.md`, "The run-dispatch brief").
+- A member that spawns may name the preset its dispatch runs on, and a named preset wins. A preset's own name stands in the rig's settings and its `MAGIC.md`, never in the skillset.
+
+A dispatch to a member, on either route:
+- Its reader holds its armed text, its tools and the Knowledge tool, and can read the team data.
+- It may name a team-data item the member can open, and may use a term the armed text defines.
+- It repeats nothing that the armed text or a named item already holds, and leaves to the member what the Knowledge tool answers.
+- It holds everything its task needs and nothing else. What the member can open or already holds counts as held.
+
+Plain-agent route:
+- The task goes to an AI model with no persona. That reader holds no skillset, no team data, no Knowledge tool and no way to ask.
+- The dispatch holds the task as numbered steps, every fact it needs, every rule that applies, the input itself and the form of the output.
+- It names no item, no file and no team term that its reader cannot read inside it. It holds nothing its task does not need.
+- It is one task with one output, sized to the model that reads it. It asks for one judgement.
+- Split a task of several judgements into one dispatch per judgement, or send it with the model's thinking on.
+- A gap in the dispatch shows only as a wrong output, so its writer checks every output.
+- The dispatcher checks the output against the form it asked for, and answers for it.
+- A plain agent hands nothing to review, moves no board item and posts nothing.
+- Work that fits a plain agent goes to a plain agent, never to a larger model. A plain agent of a higher model tier runs on another preset of the rig.
+
+Small work and sub-steps:
+- Any preset of a rig can run a plain agent, and any can run a session.
+- Small member work goes on the duty route: a check of conventions, a batch update of the board, a sentence rephrased for a cold reader. Small work that needs the member's knowledge stays on the duty route. Small work that needs none goes to a plain agent.
+- A small change is duty or plain-agent work, even where it changes tooling. A review and a verification are duty work.
+- A member uses plain agents as helpers for its sub-steps, and spends its own run only on what needs it.
+
+## The short path
+
+- A member uses only the process steps its task needs.
+- A stage the dispatch instructed is never skipped. A stage the dispatch did not instruct is not owed.
+- The short path is a lighter routine, never a skipped step of a dispatched one.
+- A member judges for itself whether a thing is small. It handles a small thing in its duty, with no session of its own, and spawns or joins a session for anything larger.
+- A task that needs nothing else is created and moved straight to done.
+- A step that a routine skips records its reason and shows it to the requester.
+
 ## Handing back, review and dismissal
 
 - **wait-never-quit** ("Waiting"): the handback is the member's final report and last message.
+- The requester of a task reviews its result as the parent, and starts the next step after its review.
 - A handback the tooling refuses for its text is cut to its result, in plain words. Its detail goes on the item, and the handback names the item.
 - A handback names who it is for. With nobody in `address_to`, it is addressed to the member whose session started it, where a record names that member.
 - It states its result as claims, one thing now true a line, each with the evidence that proves it. A claim about what a user sees names the user-visible thing and how it was compared. A claim about many things is one claim for each thing, or it names its sample. Activity is never handed back as a result. It also states what remains unfinished, and the agreement or approval it carries: what was agreed, who agreed, who approved. The `## Decisions` record and the session transcript stay as they are, alongside it.
@@ -250,7 +318,7 @@ Each record has one reader and one job. Confusing them loses a decision or asks 
 
 - **The session transcript** — a run's verbatim record: one per spawn, in `audit/YYYY-MM/session-<startUTC>-<member>-<sid8>.log`, rolled at 8 MB. Written from the stream, never from file content, and committed at milestones only. Read after the fact, for what was said.
 - **The item's text** — the binding record: the item's body, and the epic section it serves, always correct and whole. A decision rewrites the text it binds where that text stands, and removes what it makes wrong. Briefs and scans show that text. Read it before acting, and never ask what it settles.
-- **The board** — the process record. `magic-coordinator` is its only writer: creating, moving, scoring, updating. Every other member reads one item with `--get-board-item`, and contributes through its session's tracking document or an `inquiry-*`. A dispatched member does not walk the board: its dispatch carries its work. It reads the one board item its work names. It reads no plan whole: its task carries the detail it needs, and a missing detail is asked of its dispatcher.
+- **The board** — the process record. A write goes through a member's own board operation, a stub that calls one shared internal operation. `magic-coordinator` creates, moves, scores and updates items, and a member that reviews an item moves that item. Every other member reads one item with `--get-board-item`, and contributes through its session's tracking document or an `inquiry-*`. A dispatched member does not walk the board: its dispatch carries its work. It reads the one board item its work names. It reads no plan whole: its task carries the detail it needs, and a missing detail is asked of its dispatcher.
 - **The inbox** — a member's own queue of `note-*`, `inquiry-*` and `reflection-*` items. An inquiry is the one member-to-member document. A member's duty works its inquiries, any routine may weigh its member's notes, and only a reflection routine takes the reflections. A run of another kind takes an inquiry only where that is its task, or where its routine names the inquiries in its input scan or its wait floor. `--mark-inbox-processed` marks an item processed, moving it from `incoming/` to `processed/`. An item still wanted stays unmarked, in `incoming/`.
 - **The handback** — a run's result record: outcome, evidence, unfinished part, any agreement. It puts the item into review. The reviewer's verdict is the acceptance, not the handback.
 - **The event-track thread** — the session's debug feed: one open post, rendered by subject, one thread per coworking session. Read for a run's trace, never as the session's conversation.
@@ -321,7 +389,7 @@ How the tooling numbers, reads and records the answer to an ask.
 
 How one round on a running document is run, checked and stopped is stated in `reference/rounds-and-conversations.md`. A run whose routine names that file in `references:` carries it. Any other run reads it before it runs such a round.
 
-- **One call does many things.** Every round re-reads the whole prefix, so the calls a round makes are the cost: batch many items into one `BatchTools` call, write several files from one call, and never spend a call on one item when several are ready. Measured 2026-11-27: one round per tool call, 300-400K tokens a round, and a duty run of 11.5k calls where the batches carried two lines each.
+- **One call does many things.** Every round re-reads the whole prefix, so the calls a round makes are the cost: batch many items into one `BatchTools` call, write several files from one call, and never spend a call on one item when several are ready. A batch that carries only a few items defeats its purpose.
 
 # Conversations
 
@@ -511,10 +579,10 @@ Read `reference/board-item-model.md` for the board types, the audit and vault ty
 - `type`, `date`, `from` (and an inbox item's `owner`) — filled by inbox upsert and the board writer where missing. A member writes them only to set another value. `--from-member` only on another member's behalf.
 - Read `reference/board-item-model.md` for the other frontmatter fields.
 
-A board item is cited in prose as `board://<state>/<item-filename>`. A tool takes the item's own filename without its folder, `.md` included.
+A board item is cited in prose as `board://[<state>/]<item-filename>`: the filename alone, because it is unique; the state only where it is the constraint meant, since an item moves through states many times in a session. A tool takes the item's own filename without its folder, `.md` included.
 ## Who actually reads/writes the board
 
-- **`magic-coordinator` alone writes the board**: it creates, moves, scores and updates items. A routine it runs (grooming, advance, interview, discuss, proposal) scopes what it does there. No routine or dispatch gives another member board-write authority.
+- **A member writes the board through its own board operation.** Each such operation is a stub that calls one shared internal operation. `magic-coordinator` creates, moves, scores and updates items. A member that reviews an item moves that item with its verdict. A routine the coordinator runs (grooming, advance, interview, discuss, proposal) scopes what it does there. No routine or dispatch gives another member a board operation beyond its own.
 - Board states, item lifecycle, garbage collection and dynamics: `reference/board-model.md`.
 
 # Vault-items, audit-items, referencing and enveloping
@@ -674,7 +742,7 @@ Stated in full in `magic-team.basic.md`, "Channels and threads". An answer to a 
 
 ## All work runs in a coworking session with the right members
 
-Work runs in a coworking session with the members its subject needs, except clear, checkable, single-dispatchable work one member fully owns.
+Work that more than one member must do together runs in a coworking session with the members its subject needs. Work one member can finish alone runs in a standalone session.
 
 ## We build software, not fixes for one workspace
 

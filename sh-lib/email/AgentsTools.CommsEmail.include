@@ -39,10 +39,12 @@ AgentsToolsCommsEmailResolveAddress(){ ## channel-id, bare address or declared n
 }
 
 ## Send a text to an email channel, as the member: the team's own email send, to the address the value names (a channel-id,
-## an address or a declared name). The subject is the trailing argument, the body is on standard input.
+## an address or a declared name). The subject is the third argument, the reply target the fourth, and the body is on
+## standard input. A reply target is the mail this one answers: the thread's own message id, which the channel-id's parse
+## gives as its ts, so a reply is threaded under the message it answers rather than opening a new conversation.
 ## Prints the send's own output; rc 0 sent, rc 1 refused (nothing sent).
-AgentsToolsCommsEmailSend(){ ## member, channel-id or declared name, subject, then the body on stdin
-	local emailMember="$1" emailChannel="$2" emailSubject="${3:-}" emailAddress
+AgentsToolsCommsEmailSend(){ ## member, channel-id or declared name, subject, reply target (optional); the body on stdin
+	local emailMember="$1" emailChannel="$2" emailSubject="${3:-}" emailReplyTo="${4:-}" emailAddress
 	emailAddress="$( AgentsToolsCommsEmailResolveAddress "$emailChannel" )" || {
 		echo "⛔ ERROR: $MDSC_CMD: $emailChannel names no email address -- the email driver reaches email:<address>, an address or a name that declares an email channel. Nothing was sent." >&2
 		return 1
@@ -51,11 +53,15 @@ AgentsToolsCommsEmailSend(){ ## member, channel-id or declared name, subject, th
 		echo "⛔ ERROR: $MDSC_CMD: an email needs a subject. Nothing was sent." >&2
 		return 1
 	}
+	## A reply target that is no message id is no target to reply under: an id is a run of digits and dots.
+	case "$emailReplyTo" in *[!0123456789.]*) emailReplyTo="" ;; esac
 	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	DistroAgentsTools --intern-op-comms-email-send "$emailMember" "$emailAddress" -- "$emailSubject" -- --from-stdin
+	set -- --intern-op-comms-email-send "$emailMember" "$emailAddress" -- "$emailSubject" -- --from-stdin
+	[ -z "$emailReplyTo" ] || set -- "$@" --in-reply-to "$emailReplyTo"
+	DistroAgentsTools "$@"
 }
 
-## THE MESSAGE CACHE, the form every service keeps (epic S21.13, ): `<service>/<service>-<id>/YYYYMM/messages.txt`,
+## THE MESSAGE CACHE, the form every service keeps (epic S21.13): `<service>/<service>-<id>/YYYYMM/messages.txt`,
 
 ## one line a message, the whole body in `YYYYMM/<uid>.body.txt` where a line would pass the cap, and `.state.txt` for the
 ## pointers. Email keys on its account and mailbox, a message on its UID, and a message's month on its own date: a mailbox's
@@ -69,7 +75,7 @@ AgentsToolsCommsEmailCacheDir(){ ## account, mailbox
 ## holds is left as it is, so a second pass rewrites no body. Sets nothing. rc 1 where the folder cannot hold it.
 AgentsToolsCommsEmailCacheFile(){ ## cache folder, uid, month (YYYYMM), from, subject, the body file
 	local mailFolder="$1" mailUid="$2" mailMonth="$3" mailFrom="$4" mailSubject="$5" mailBody="$6"
-	local mailLine mailBodyName mailStateAt mailStateFrom mailStateNewest mailStateTmp mailCap="${agentsCommsCacheLineCap:-2000}"
+	local mailLine mailBodyName mailStateAt mailStateAtFile mailStateFrom mailStateNewest mailStateTmp mailCap="${agentsCommsCacheLineCap:-2000}"
 	case "$mailUid$mailMonth" in ''|*[!0123456789]*) return 1 ;; esac
 	mkdir -p "$mailFolder/$mailMonth" 2> /dev/null || return 1
 	mailLine="$mailUid | $mailFrom | $mailSubject"
@@ -82,9 +88,9 @@ AgentsToolsCommsEmailCacheFile(){ ## cache folder, uid, month (YYYYMM), from, su
 	LC_ALL=C grep -q "^$mailUid | " "$mailFolder/$mailMonth/messages.txt" 2> /dev/null || printf '%s\n' "$mailLine" >> "$mailFolder/$mailMonth/messages.txt" || return 1
 	mailStateAt="$( date +%s )"
 	mailStateFrom="" mailStateNewest=""
-	[ ! -f "$mailFolder/.state.txt" ] || { read -r mailStateAt mailStateFrom mailStateNewest < "$mailFolder/.state.txt" ; } 2> /dev/null || :
+	[ ! -f "$mailFolder/.state.txt" ] || { read -r mailStateAtFile mailStateFrom mailStateNewest < "$mailFolder/.state.txt" ; } 2> /dev/null || :
 	mailStateTmp="$( mktemp "$mailFolder/.state.txt.XXXXXX" 2> /dev/null )" || return 1
-	printf '%s %s %s\n' "$( date +%s )" "${mailStateFrom:-$mailUid}" "$mailUid" > "$mailStateTmp" && mv -f "$mailStateTmp" "$mailFolder/.state.txt" || return 1
+	printf '%s %s %s\n' "$mailStateAt" "${mailStateFrom:-$mailUid}" "$mailUid" > "$mailStateTmp" && mv -f "$mailStateTmp" "$mailFolder/.state.txt" || return 1
 }
 
 ## The mails of a folder strictly after a floor UID, as a read prints them: each line whole, a body the line names restored under

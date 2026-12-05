@@ -85,7 +85,7 @@ AgentsToolsCommsOwnSideLine(){ ## member, the system in a word, the operation as
 		yes:--client-*) sideTwin="--client-operation-run magic-coordinator $sideTwin $1" ;;
 		yes:*) sideTwin="--client-operation-run magic-coordinator with $sideTwin" ;;
 	esac
-	printf '%s has no %s settings on our own organisation'"'"'s side: what it holds is the other organisation'"'"'s. For the other organisation use %s.\n' "$1" "$2" "$sideTwin"
+	printf '%s has no %s settings on our own organisation’s side: what it holds is the other organisation’s. For the other organisation use %s.\n' "$1" "$2" "$sideTwin"
 }
 
 ## rc 0 when the named member's own settings for a system are the ones this call reads.

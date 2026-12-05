@@ -36,7 +36,7 @@ AgentsToolsOwnerSetupOptionSpec(){
 			printf '%s\n' 'magic-team|<on|off>|plain|whether a spawn tells its server that the server may take parallel tool calls, on the OpenAI chat wire. Unset asks for nothing, so a server that does not take the field is never asked it. Set it only where the service is known to accept it.'
 		;;
 		HUMAN_OWNER_CONSOLE_ACCOUNT)
-			printf '%s\n' 'magic-team|<account>|plain|the account at the console that is the human-owner: the name the console runs as, without the user- prefix. An action of that person -- a kill, an answer to an escalation -- is the owner'"'"'s own, confirmed with him in his own conversation instead of being asked of a session thread. Unset means the console is not mapped to any owner, and every owner action escalates.'
+			printf '%s\n' 'magic-team|<account>|plain|the account at the console that is the human-owner: the name the console runs as, without the user- prefix. An action of that person -- a kill, an answer to an escalation -- is the owner’s own, confirmed with him in his own conversation instead of being asked of a session thread. Unset means the console is not mapped to any owner, and every owner action escalates.'
 		;;
 		## The one override of the wait round every CLI service has a number of its own for
 		## (AgentsTools.CliService.include).
@@ -75,7 +75,7 @@ AgentsToolsOwnerSetupOptionSpec(){
 			printf '%s\n' '-|<on-or-off>|plain|whether the model of the preset takes image parts, on or off, optional: on lets a Read of an image send it to the model as an image part on both wires, and off, the default, keeps the text answer of the Read. Set on only where the service is known to accept image parts.'
 		;;
 		PRESET_CONTEXT_MAX_SIZE)
-			printf '%s\n' '-|<tokens>|plain|the context at which a harness run summarises its work and restarts, in whole tokens, optional: the largest context this service really gives, less the room the reply needs. A number far below the service account'"'"'s own window restarts the run early and pays its whole prompt again, and the harness says so at start. Left unset the service'"'"'s own window less its output maximum governs.'
+			printf '%s\n' '-|<tokens>|plain|the context at which a harness run summarises its work and restarts, in whole tokens, optional: the largest context this service really gives, less the room the reply needs. A number far below the service account’s own window restarts the run early and pays its whole prompt again, and the harness says so at start. Left unset the service’s own window less its output maximum governs.'
 		;;
 		PRESET_EXTRA_SPAWN_LINE)
 			printf '%s\n' '-|<one line>|plain|one instruction that corrects the dispatch for the model of the preset. The human-owner writes it here and nobody else does: the spawner puts it into the dispatch it crafts, and no member is told where it came from.'

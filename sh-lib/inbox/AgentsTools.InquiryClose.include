@@ -55,8 +55,7 @@ AgentsToolsInquiryAnswerWrite(){ ## answering member, inquiry item name, asker, 
 		echo "⛔ ERROR: the answer could not be composed" >&2
 		return 1
 	}
-	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	writeOut="$( DistroAgentsTools --intern-op-member-inbox-upsert "$3" "$writeName" --from-file "$writeFile" --context --answer-inbox-inquiry 2>&1 )" || writeRc=$?
+	writeOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert "$3" "$writeName" --from-file "$writeFile" --context --answer-inbox-inquiry 2>&1 )" || writeRc=$?
 	rm -f "$writeFile"
 	if [ "$writeRc" != 0 ] ; then
 		printf '%s\n' "$writeOut" >&2
@@ -202,8 +201,7 @@ AgentsToolsInquiryNotifyClose(){ ## board item name, with or without .md
 				continue
 			fi
 			closeRc=0
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-			closeOut="$( DistroAgentsTools --intern-op-inbox-to-processed "$closeInbox" "$closeName.md" --include-processed --context --answer-inbox-inquiry "--header:upsert:references:$( AgentsToolsInquiryRefsWith "$closeFile" "$closeStem" )" --no-reply-note 2>&1 )" || closeRc=$?
+			closeOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpInboxToProcessed.include" --intern-op-inbox-to-processed "$closeInbox" "$closeName.md" --include-processed --context --answer-inbox-inquiry "--header:upsert:references:$( AgentsToolsInquiryRefsWith "$closeFile" "$closeStem" )" --no-reply-note 2>&1 )" || closeRc=$?
 			if [ "$closeRc" != 0 ] ; then
 				printf '%s\n' "$closeOut" >&2
 				echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the answer $closeAnswer is written into $closeAsker's inbox, but $closeName.md could not record it -- the close goes on" >&2

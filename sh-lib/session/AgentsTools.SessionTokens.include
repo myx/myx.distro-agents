@@ -85,7 +85,7 @@ AgentsSessionTokensHeaderUpdate(){ ## session id
 	updateItem="${updatePath##*/}"
 	updateState="${updatePath%/*}"
 	updateState="${updateState##*/}"
-	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-board-upsert-move-edit "$updateState" "$updateItem" \
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$updateState" "$updateItem" \
 		--from-state:"$updateState" --context --session-tokens --header:upsert:tokens:"$updateValue" --log-verb:updated > /dev/null 2>&1 \
 		|| echo "# session transcript: ⚠️ WARNING: the tokens header of $updateItem was not updated" >&2
 	return 0
@@ -94,7 +94,7 @@ AgentsSessionTokensHeaderUpdate(){ ## session id
 ## Totals for items, summed when shown: one tab-separated row per item that has any
 ## (AgentsSessionTokensRollup.awk). Board items and spawn records are read once per store change, and answered from a kept
 ## index in between: the call-path rule is "a kept measure or an index, never a walk of a store", and the walk per read is
-## what made `--spawns` cost ten seconds on a quiet machine (measured 2026-11-26 07:15).
+## what made `--spawns` cost ten seconds on a quiet machine.
 AgentsSessionTokensRollupRows(){ ## item name...
 	[ $# -gt 0 ] && [ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	local rollupItems=() rollupRecords=() rollupCache rollupWant rollupRows=""

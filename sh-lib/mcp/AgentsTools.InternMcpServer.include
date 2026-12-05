@@ -135,6 +135,8 @@ case "$1" in
 			## The message goes in on stdin; the wire goes in as fd 3 and the
 			## request's own stdout is stderr, so nothing it or anything it runs
 			## prints can land on the wire.
+			## THE ONE INTENTIONAL whole-tool spawn: a fresh DistroAgentsTools.fn.sh process per request, so a code
+			## edit applies to the next request with no server restart. Do not convert this to a narrow include.
 			(
 				unset MDAT_DATA_ROOT MYXROOT MDSC_OPTION MDSC_INMODE MDSC_SOURCE MDSC_CACHED MDSC_OUTPUT MDSC_MEMORY
 				for mcpStaleIndex in ${!MDSC_ID*} ; do unset "$mcpStaleIndex" ; done

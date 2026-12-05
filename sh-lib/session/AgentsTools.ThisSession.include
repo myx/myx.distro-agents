@@ -349,7 +349,7 @@ AgentsToolsThisSessionCheckpoint(){ ## push|rewind|exit, then the operation's ar
 		return 1
 	fi
 	if [ ! -e "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.harness" ] ; then
-		printf 'NOTICE: %s: no checkpoint was made -- this run is a native client'"'"'s, whose conversation only the client keeps. The session goes on.\n' "$checkpointWord"
+		printf 'NOTICE: %s: no checkpoint was made -- this run is a native client’s, whose conversation only the client keeps. The session goes on.\n' "$checkpointWord"
 		return 0
 	fi
 	if ! AgentsToolsThisSessionRoutineAllows "$checkpointWord" ; then
@@ -537,7 +537,7 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 		if [ -n "$idleParents" ] ; then
 			type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 			AgentsHarnessWorkDuty || {
-				printf 'REFUSED: --idle-wait: this run'"'"'s CheckList holds %s mandatory item(s) its parent set, and they are still open.\nNothing was waited on, and no wait was requested.\nClose each with CheckList, writing the same text with status completed:\n%s\n' \
+				printf 'REFUSED: --idle-wait: this run’s CheckList holds %s mandatory item(s) its parent set, and they are still open.\nNothing was waited on, and no wait was requested.\nClose each with CheckList, writing the same text with status completed:\n%s\n' \
 					"$( LC_ALL=C awk 'END { print NR ; }' <<< "$idleParents" )" "$idleParents"
 				return 0
 			}

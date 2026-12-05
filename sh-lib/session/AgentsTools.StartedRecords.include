@@ -172,11 +172,7 @@ AgentsSpawnedStartedRecords(){ ## workspace (default MMDAPP) -- the paths of the
 		startedList="$( LC_ALL=C grep -l -x -F 'status: spawn-started' ${startedPaths[@]+"${startedPaths[@]}"} /dev/null 2> /dev/null )" || startedList=""
 		[ -z "$startedList" ] || printf '%s\n' "$startedList" > "$startedIndex" 2> /dev/null
 	fi
-	[ ! -s "$startedIndex" ] || LC_ALL=C awk '
-		FNR == 1 { fence = 0 ; }
-		$0 == "---" { if ( ++fence > 1 ) nextfile ; next ; }
-		fence == 1 && index( $0, "status: " ) == 1 { if ( substr( $0, 9 ) == "spawn-started" ) print FILENAME ; nextfile ; }
-	' $( cat "$startedIndex" ) 2> /dev/null || :
+	[ ! -s "$startedIndex" ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedStartedRows.awk" $( cat "$startedIndex" ) 2> /dev/null || :
 	return 0
 }
 

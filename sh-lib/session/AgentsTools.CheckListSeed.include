@@ -63,10 +63,10 @@ AgentsToolsCheckListEpicItems(){ ## the workspace the text may name the epic fil
 			}
 		}
 	' )"
-	if [ "$( printf '%s\n' "$epicIds" | LC_ALL=C awk 'NF { n++ ; } END { print n + 0 ; }' )" -ne 1 ] ; then
-		[ -z "$epicIds" ] || echo "agent-spawn-proxy: ⚠️ WARNING: this dispatch names more than one epic feature, so its open work seeds nothing" >&2
-		return 0
-	fi
+	## More than one feature id named: one id a line, so a newline means more than one, and the dispatch seeds nothing.
+	case "$epicIds" in
+		*$'\n'*) echo "agent-spawn-proxy: ⚠️ WARNING: this dispatch names more than one epic feature, so its open work seeds nothing" >&2 ; return 0 ;;
+	esac
 	[ "$( LC_ALL=C awk -v want="## $epicIds " 'index( $0, want ) == 1 { n++ ; } END { print n + 0 ; }' "$epicPath" )" -eq 1 ] || epicIds="${epicIds%.*}"
 	AgentsToolsCheckListEpicFeatureItems "$epicPath" "$epicIds"
 }
@@ -116,19 +116,25 @@ AgentsToolsCheckListRoutineSteps(){ ## session id, spawn id, the member names (a
 ## with it: `step` for an item named in the third argument, a step of the routine in force, and `parent` for every other, since whoever asked
 ## for the spawn named it. An item the list already holds keeps the source it has. Prints how many it added.
 AgentsToolsCheckListSeed(){ ## session id, member name, the routine's step names (a line each, may be empty)
-	local seedFolder seedTemp seedLine seedAdded=0 seedSteps="${3:-}" seedFile="" seedAddedText=""
+	local seedFolder seedTemp seedHeld="" seedLine seedAdded=0 seedSteps="${3:-}" seedFile="" seedAddedText=""
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto seedFolder "$1" || :
 	seedFolder="${seedFolder%/*}"
 	[ -n "$seedFolder" ] || seedFolder="$MMDAPP/.local/agents/sessions/$1"
 	seedFile="$seedFolder/$2.checklist.md"
 	mkdir -p "$seedFolder" && seedTemp="$( mktemp "$seedFolder/$2.checklist.md.XXXXXX" )" || return 1
-	[ ! -f "$seedFile" ] || cat "$seedFile" > "$seedTemp"
-	[ -z "$( tail -c 1 "$seedTemp" )" ] || printf '\n' >> "$seedTemp"
+	## The list is read ONCE and kept in the shell: the trailing-newline test and the "already holds it"
+	## test were a tail and a grep per item, and both are the same string read here.
+	if [ -f "$seedFile" ] ; then
+		seedHeld="$( cat "$seedFile" ; printf x )" ; seedHeld="${seedHeld%x}"
+		printf '%s' "$seedHeld" > "$seedTemp"
+	fi
+	case "$seedHeld" in ''|*$'\n') ;; *) printf '\n' >> "$seedTemp" ; seedHeld="$seedHeld"$'\n' ;; esac
 	while IFS= read -r seedLine || [ -n "$seedLine" ] ; do
 		[ -n "$seedLine" ] || continue
-		! LC_ALL=C grep -q -F -e "] $seedLine" "$seedTemp" || continue
+		case "$seedHeld" in *"] $seedLine"*) continue ;; esac
 		printf -- '- [ ] %s\n' "$seedLine" >> "$seedTemp"
+		seedHeld="$seedHeld- [ ] $seedLine"$'\n'
 		seedAddedText="$seedAddedText$seedLine"$'\n'
 		seedAdded=$(( seedAdded + 1 ))
 	done

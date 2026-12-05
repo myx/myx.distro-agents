@@ -72,7 +72,7 @@ Exact instructions. Execute in order, every step, literally as written — not l
    - read the statement back to whoever asked, per **rephrase-and-confirm-before-acting**.
 3. **read-the-record-first**: read what the team already holds on the thing, steps:
    - the `MAGIC.md` of its tree, the help of the tool involved, the item's `## Decisions`, open `warning-*` items, earlier reports on it.
-   - a question the record already answers is answered from it, with its file and line, and goes to **decide-the-outcome**.
+   - a question the record already answers is answered from it, with its file and the quoted sentence, and goes to **decide-the-outcome**.
 4. **look-into-the-thing**: find the thing and read its detail, steps:
    - find every part the question touches: the files, the records, the ledgers, the logs, the models, the people's own statements on record.
    - read the detail itself, never a summary of it. Note what each part says, with where it says it.

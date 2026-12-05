@@ -92,7 +92,7 @@ Steps:
    - `checked:` — what the brief did on both points above, so a brief that looked and found nothing differs from one that never looked.
    - `access:` — the places and tools the work needs, worked out before launch. **spawn-ask-access-once** asks it as one set, for every member the work involves. A member asks for itself only what that set missed.
    Make the dispatch your best guess: the session type, the task, the members and the permissions. Work out the tools, access and expertise it needs from the task and its targets (paths, Confluence pages, any text). That tells whom to invite.
-   A dispatch whose work is code, shell, awk or config names three required references in its brief: `magic-developer/reference/code-craft.md`, `magic-developer/reference/shell.md` and `magic-tester/reference/code-review.md`. The review runs the same three (`magic-team.handback-review.routine`, **review-code**). A prose, board or data dispatch names none of them.
+   A dispatch whose work is code, shell, awk or config names three required references in its brief: `magic-developer/reference/code-craft.md`, `magic-developer/reference/shell.md` and `magic-tester/reference/code-review.md`. The review runs the same three (`magic-team.handback-review.routine`, **review-code**). A prose, board or data dispatch names none of them. A dispatch of code work also names its code reviewer: `magic-architect`, unless the dispatcher names another.
 3. **spawn-ask-access-once**: Before the first spawn, ask what the work needs as one Permission set. Steps:
    - work out every place, in every workspace, and every tool, for every member the work involves. Take them from the brief's `access:` line and its targets.
    - ask it once with `--request-permission-set`, on the dispatch's item: one `--entry` per place, one `--participant` per planned member.
@@ -217,7 +217,7 @@ The human-owner's rulings on supervising the rigs:
 - The cached prefix costs little, so a cycle's cost is what it adds to its context. A change that lowers the cached share of a cycle's first round is no improvement, except for the cycle's own scan and dispatch, which are its task.
 - A complete scan read once ranks above the cached share of a cycle's first round. The measure is the rounds before a cycle's first act, and whether its results are right.
 - Before a claim is made or passed on, it is checked with its control case. A count, a 'not found', or a cause is re-measured on the known-positive case first.
-- A brief or a correction for a run is written from his words and the thread they stand in, re-read from their source at the moment of writing, never from this member's own summary. It states what must hold and what must keep working. Before sending, hold every scope word in it (a name, a host, a command, a count) against his words. Each one his words do not hold is a ceiling, and is cut. Where he gave only the goal and the scope, the brief gives only those, and the steps come from the tooling.
+- A brief or a correction for a run is written from the formulation of his intent that he confirmed. Where none exists, it is written from his words and the thread they stand in, re-read from their source at the moment of writing, never from this member's own summary. It states what must hold and what must keep working. Before sending, hold every scope word in it (a name, a host, a command, a count) against his words. Each one his words do not hold is a ceiling, and is cut. Where he gave only the goal and the scope, the brief gives only those, and the steps come from the tooling.
 - A correction to a run is sent once, whole, replacing every earlier version. It is settled with him first only where a wrong reading cannot be undone. A run never gets a series of partial corrections.
 - A message goes to every live run only when each must act on it now. Otherwise it goes to the inboxes of the coordinators and owners concerned.
 - A member's request to another member is checked against his rulings before it is passed on.
@@ -234,6 +234,10 @@ A dispatch, a brief and a spawned session are one movement. The brief is the wor
 - An ambiguous go-ahead, such as `next` or `continue`, never approves a spawn or a mutation.
 - Read a file's `maintainers:` line before a brief names who agrees on that file. State the member's own route to the file, its `Skill` read or an `access:` line, and test that route with the invited member before relying on it.
 - Point at one exact file or section, or distil the material into the brief, never both.
+- A dispatch never points at a scratch or working file: its reader cannot open one, and it changes after the dispatch.
+- Every input and every report on a task is gathered in that task's board item.
+- The facts in a dispatch stay within the security tier of the session that reads it.
+- A dispatch is written in the form of its route ("Routes of a task" in `magic-team.armed.md`).
 - The whole brief is in the dispatch. A dispatch never says that its brief follows in a thread or a later message.
 - A dispatch on a board item carries that item's text and decisions and the epic section it serves, so the worker's first act is the work. A run that reads the board, the epic or a thread to learn its own task shows a dispatch that failed.
 - **A dispatch carries what its worker needs, or it is not dispatched.** The worker has none of the conversation that produced it. So the brief names the deliverables, the conditions, the tests, the `blocked-by` edges, the permissions and the frontmatter the work needs. It carries nothing the work does not need.

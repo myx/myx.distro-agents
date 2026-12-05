@@ -67,18 +67,11 @@ and still answers "OK", the only detection is reading back what was stored.
 
 ## Measured behaviour (Slack, `chat.postMessage`)
 
-Controlled test, three lengths, each read back to establish what is actually stored:
-
-| Characters sent | Characters stored |
-|---|---|
-| 8000 | 4018 |
-| 16000 | 4019 |
-| 40000 | 4019 |
-
-Success returned every time. The practical limit sits at roughly four thousand characters.
+A send past the platform's limit returns success, and the stored text is cut. Read the post back to
+establish what is actually stored.
 
 **The most important part is the shape, not the number.** Past the limit, stored size stops tracking
-sent size entirely — 16000 and 40000 both land on 4019. A message ten times too long and one twice too
+sent size entirely. A message ten times too long and one twice too
 long are **indistinguishable in the response**. There is no gradient to notice and no partial-success
 signal to catch. That is precisely why reading back is the only detection. It is also why "keep
 messages reasonably short" is not a sufficient mitigation: no feedback channel tells you when you

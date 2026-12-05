@@ -257,6 +257,7 @@ rigDirectWrite --intern-op-atlassian-confluence-page-update --member magic-coord
 rigDirectWrite --intern-op-atlassian-confluence-comment-add --member magic-coordinator --page-id 1001 --body-storage '<p>x</p>'
 rigDirectWrite --intern-op-atlassian-confluence-page-delete --member magic-coordinator --page-id 1001
 rigDirectWrite --intern-op-atlassian-confluence-page-move --member magic-coordinator --page-id 1001 --parent-id 1002
+rigDirectWrite --intern-op-atlassian-confluence-page-move --member magic-coordinator --page-id 1001 --parent-id 1002
 rigDirectWrite --intern-op-atlassian-jira-issue-create --member magic-coordinator --project RIG --issuetype Task --summary 'direct'
 rigDirectWrite --intern-op-atlassian-jira-issue-update --member magic-coordinator --issue-key RIG-9 --fields-json '{"summary":"direct"}'
 rigDirectWrite --intern-op-atlassian-jira-issue-transition --member magic-coordinator --issue-key RIG-9 --to-status Done
