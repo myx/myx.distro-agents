@@ -158,6 +158,9 @@ AgentsToolsSessionControlDeathClose(){ ## record file
 	[ -f "$closeRecord" ] || return 1
 	closeRun="${closeRecord##*/}" ; closeRun="${closeRun%.spawn.md}"
 	[ "$( AgentsToolsFrontmatterKey "$closeRecord" status )" = "spawn-started" ] || return 1
+	## A record the kill marked and its live shell still owes is that shell's to close, with its own word.
+	type AgentsToolsRunRecordedSupervisor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+	[ -z "$( AgentsToolsFrontmatterKey "$closeRecord" killed-at )" ] || [ "$( AgentsToolsRunRecordedSupervisor "$closeRecord" )" != "alive" ] || return 1
 type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
 	AgentsToolsSpawnProxyCloseSandbox "$closeRecord" "$agentsSessionControlDeathOutcome" unknown
 	[ "$( AgentsToolsFrontmatterKey "$closeRecord" status )" = "spawn-$agentsSessionControlDeathOutcome" ] || return 1

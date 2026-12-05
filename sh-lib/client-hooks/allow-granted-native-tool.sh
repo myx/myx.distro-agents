@@ -188,7 +188,7 @@ case "$hookRc" in
 	0)
 		if [ -n "$agentsGrantsCheckOnce" ] ; then
 			[ -n "$hookSession" ] || exit 0
-			"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-grant-consume \
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-grant-consume \
 				--session-id "$hookSession" --refusal-id "$agentsGrantsCheckOnce" > /dev/null 2>&1 || exit 0
 		fi
 		hookAnswer allow "granted to $hookMember: $agentsGrantsCheckLayer"

@@ -3,58 +3,11 @@
 
 ##
 ## AgentsTools.CommsPrintback.include -- the root-native printback channel kind of the root-harness epic
-## (F2.2): the driver of the `printback` service of the communication-channel-id abstraction
-## (AgentsTools.CommsChannel.include). Sourced by the one send path every session's message takes, the
-## `printback:<session>` arm of --slack-send-message's operation, never run. Functions only.
+## (F2.2), the driver of the `printback` service of the channel-id abstraction. The full contract -- the
+## channel-id form, the kind decision (F3.1), the unaddressed-send target (F3.2), the background notices
+## (F3.3) -- is in MAGIC.md section 18 (`printback`). Sourced by the one send path every session's message
+## takes, never run; functions only.
 ##
-## A printback channel-id is `printback:<session>`, the session whose one chat file
-## (AgentsTools.SessionChat.include) is the channel's record. The kind is root-native, so its external side
-## is no network: the message is PRINTED to the caller's output -- that output is the copy -- and recorded
-## in that session's chat file, the channel-id as the block's conversation and `printback` as its origin.
-## Nothing is posted, no session thread is opened, no send log is written and no second record is made.
-##
-## THE BLOCK IS THE SESSION'S OWN (F2.2). The one chat reader (AgentsSessionChatRead.awk) reads a
-## `printback:<session>` block as a message of the session, in role and addressee as every block of the
-## session is: a Wait on `chat:<session>` delivers it, so it prints to that member's tool output too, and a
-## report or a DISMISSED addressed to a member arrives through it no differently from a Slack message of
-## the session thread. A session's printback channel is named by its channel-id, never by a path.
-##
-## REFUSALS NAME WHAT WAS WRONG, and write nothing: a value that is no `printback:<session>` channel-id, a
-## session with no folder to keep a chat file in (a message makes no session), an empty message, a body option
-## used twice or beside trailing text, and an operation argument the kind does not take.
-##
-## THE KIND A SESSION IS ON (F2.3, F3.1). A session's external side is on one channel kind: its Slack thread
-## where one is on record for it, else the kind its own record names, else -- for a root-harness session
-## minted before the kind was recorded -- the root-native printback channel of the session RootSession minted
-## (its folder holds the token mint kept, AgentsTools.RootSession.include, and no session thread is on
-## record). THE EXPLICIT KIND DECIDES OVER THE INFERENCE (F3.1): a session whose folder holds
-## `root-session.kind` (AgentsTools.RootHarnessKind.include) is on that kind, `none`, `track` or `full`,
-## whatever the token and the session thread say; the token-and-no-thread mark is read only where no kind was
-## ever recorded. Both session addresses resolve to the channel the session is on, so a report or a DISMISSED
-## reaches a session that has no thread exactly as one that has. A session on neither kind names nowhere, as
-## it always did.
-##
-## AN UNADDRESSED MESSAGE GOES ON THE SESSION'S OWN CHANNEL (F3.2): the channel the session's recorded kind
-## names -- its session thread (`full`), its tooling thread (`track`), or its root-native printback channel
-## (`none`, and the F2.3 inference where no kind was ever recorded). `AgentsToolsCommsPrintbackSessionOwnTarget`
-## is that one rule: the served send and the send operation's own default both read it where the call names
-## no target, so the message is recorded on the session's channel and never left to the model's context
-## alone. It is a DEFAULT, never a gate: a call that names an address goes there, whatever the kind
-## (DistroAgentsToolsResolveTarget, which the printback channel is an address of too).
-##
-## BACKGROUND NOTICES (F3.3). A notice the spawn proxy emits about a run -- a member joined, a run that
-## ended with no handback or with its questions still open, a run's end -- is not a message and has no
-## caller to print to. For a session on this channel it is RECORDED in the session's one chat file by
-## `AgentsToolsCommsPrintbackNoticeRecord`: origin `notice`, the printback channel as its conversation, no
-## ts, and nothing printed. The record is not the surfaced copy: the next foreground call of the session
-## carries the digest `AgentsToolsCommsPrintbackNoticeDigest`, ONE LINE PER NOTICE, as a content part
-## beside its result (the MCP server, AgentsTools.InternMcpRequest.include). A notice the digest printed is
-## marked in the chat index as delivered to the member, so it is never surfaced twice; a reader of the chat
-## file still sees the one recorded block. The chat reader never delivers a notice block itself
-## (AgentsSessionChatRead.awk), so only the digest surfaces it. `track` and `full` sessions are untouched:
-## a notice is recorded on this channel alone.
-##
-
 ## The channel-id of a session's printback channel: `printback:<session>`. rc 1, nothing printed, for a name
 ## the session store chooses no folder by, so a channel-id always names one session.
 AgentsToolsCommsPrintbackChannelId(){ ## session

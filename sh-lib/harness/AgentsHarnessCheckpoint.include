@@ -173,7 +173,7 @@ AgentsHarnessScanFill(){ ## the input a return carries, `quiet` where nothing ar
 					## whatever the pointer holds, so the wait keeps the run's file and moves the pointer and the kept view to it. MDAT_SCAN_SEED_QUIET runs no collect of Slack: the report says
 					## `Nothing new in Slack` under the heading the next look of the wait prints, so that look does not return on it, and a return waits no collect window.
 					## Both streams are read together, so the first line of a failed call is its own words.
-					fillOut="$( MDAT_SCAN_SEED_QUIET=1 MDAT_SCAN_FORCE=1 "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member "$harnessAgent" --wait-source "scan:$fillScan" --wait-timeout 0 2>&1 < /dev/null )"
+					fillOut="$( MDAT_SCAN_SEED_QUIET=1 MDAT_SCAN_FORCE=1 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --wait-for-input "$harnessAgent" --wait-source "scan:$fillScan" --wait-timeout 0 2>&1 < /dev/null )"
 					case $'\n'"$fillOut"$'\n' in
 						*$'\n'"WAIT-RESULT: RECEIVED"$'\n'*$'\n'"# arrived on: scan:$fillScan"$'\n'*)
 							type AgentsToolsWorkDutyScanBlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.include"

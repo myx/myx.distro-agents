@@ -367,7 +367,11 @@ rigLock="$rigTmp/lock" ; mkdir -p "$rigLock/ws/.local/agents/locks"
 	MMDAPP="$rigLock/ws" ; export MMDAPP
 	. "$rigLib/common/AgentsTools.LocalLock.include"
 	printf '%s' "$rigDeadPid" > "$MMDAPP/.local/agents/locks/rig-broken"
-	AgentsToolsLocalLockTake rig-broken 3 "the rig lock" 2> "$rigLock/broken.err" ; printf '%s %s\n' "$?" "$( [ "$( cat "$MMDAPP/.local/agents/locks/rig-broken" 2> /dev/null )" = "$$" ] && echo held-by-this-shell )" > "$rigLock/broken.result"
+	AgentsToolsLocalLockTake rig-broken 3 "the rig lock" 2> "$rigLock/broken.err" ; rigBrokenRc=$?
+	## THE TAKER'S OWN PID, read the one way a subshell can: one `sh` forked here has this subshell for a parent.
+	## `$$` is no use, because every subshell of one bash shares it.
+	sh -c 'echo $PPID' > "$rigLock/broken.self"
+	printf '%s %s\n' "$rigBrokenRc" "$( [ "$( cat "$MMDAPP/.local/agents/locks/rig-broken" 2> /dev/null )" = "$( cat "$rigLock/broken.self" 2> /dev/null )" ] && echo held-by-this-shell )" > "$rigLock/broken.result"
 	## the move lost to another breaker: nothing is moved, whatever the reason
 	printf '%s' "$rigDeadPid" > "$MMDAPP/.local/agents/locks/rig-lost"
 	mv(){ return 1 ; }

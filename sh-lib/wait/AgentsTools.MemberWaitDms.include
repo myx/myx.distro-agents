@@ -49,7 +49,6 @@ AgentsWaitProbeDms(){
 		;;
 		*)
 			## The roster, kept for its time in the session: a list of conversations changes far more rarely than they are read.
-			## The roster, kept for its time in the session: a list of conversations changes far more rarely than they are read.
 			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 			if [ -n "$probeRosterFile" ] && [ -s "$probeRosterFile" ] && { AgentsToolsFileMtimeInto probeRosterAt "$probeRosterFile" || probeRosterAt=0 ; } && [ $(( probeNow - probeRosterAt )) -lt "$agentsWaitDmsRosterSeconds" ] ; then
 				## The kept roster is read by the shell, no process (call-path audit row 15); the trailing newlines go as a command substitution took them.

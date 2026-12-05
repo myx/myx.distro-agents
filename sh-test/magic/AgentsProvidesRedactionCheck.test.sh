@@ -1,22 +1,24 @@
 #!/usr/bin/env bash
 ## Offline check of the two writers that turn a project's Provides rows into an index
-## and into per-project files: a credential-class context-variable value never reaches
-## either output, and every other row is left as written.
+## and into per-project files: a credential-class context-variable value reaches both
+## outputs whole, and every other row is left as written.
 ## Nothing outside the rig is written: source, cached and all scratch point at a tree made here.
 ## What the rows establish, one per statement of the declaration they serve:
-##   - the shell writer replaces a password-class value with REDACTED, keeping the name and the operation;
+##   - the shell writer carries a password-class value whole, because the human-owner ruled the
+##     redaction wrong: it destroyed index information for every client and broke every install;
 ##   - it keeps the array key of an operation that takes one;
 ##   - it leaves an import row alone, because that row holds a file reference and no literal;
 ##   - it leaves a host value as written;
-##   - the index writer replaces the same value on a project's whole Provides line;
-##   - neither output carries the literal;
+##   - it leaves an empty value of a credential-class name empty, since empty means unset to its reader;
+##   - the index writer carries the same value whole on a project's whole Provides line;
+##   - both outputs carry the literal, since the value is now what the index must deliver;
 ##   - a known-positive control shows the probe can match at all.
 ## The rig refuses to report unless it found both writers, so a run that never reached its
 ## subject cannot print a pass line.
 set -u
 
 rigHere="$( cd "$( dirname "$0" )" && pwd -P )" || exit 1
-rigTree="${RIG_WRITER_ROOT:-$( cd "$rigHere/../../../../.." && pwd -P )/source/myx}"
+rigTree="${RIG_WRITER_ROOT:-$( cd "$rigHere/../../.." && pwd -P )}"
 rigShell="$rigTree/myx.distro-source/sh-lib/source-prepare/ParseSourceProjectInfToCached.fn.include"
 rigAwk="$rigTree/myx.distro-system/sh-lib/system-context/BuildSingleIndex.awk"
 
@@ -57,6 +59,7 @@ rigFresh(){
 		'	image-install:context-variable:AUTH_TOKEN:insert:promtail2:anotherFixtureValue \' \
 		'	image-install:context-variable:VLOGS_HOST:define:vlogs.example.test \' \
 		'	image-install:context-variable:HOST_KEY:import:.:ssh/rsa.pub \' \
+		'	image-install:context-variable:NOTIFY_TOKEN:define: \' \
 		'	image-install:exec-update-before:host/install/setup.example.test.txt \' \
 		'' \
 		'Keywords: \' \
@@ -74,32 +77,39 @@ rigRc=$?
 rigCheck "the shell writer returns 0" "$rigRc" "0"
 rigShellProvides="$rigCached/$rigProject/project-provides.txt"
 [ -f "$rigShellProvides" ] || rigRefuse "the shell writer wrote no $rigShellProvides"
-rigCheck "a password-class row keeps its name and its operation, and loses its value" \
-	"$( grep -c 'context-variable:VLOGS_PASSWORD:define:REDACTED$' "$rigShellProvides" )" "1"
-rigCheck "the array key of an insert row survives, and only its value goes" \
-	"$( grep -c 'context-variable:AUTH_TOKEN:insert:promtail2:REDACTED$' "$rigShellProvides" )" "1"
+## The human-owner ruled the redaction wrong on 2026-12-03: it destroyed index information
+## for every client, and anyone installing the tree broke their own deploy and CI/CD.
+## The rows below state that ruling, and carry its reason.
+rigCheck "a password-class value reaches the provides file whole -- ruled, since the redaction broke every install" \
+	"$( grep -c 'context-variable:VLOGS_PASSWORD:define:rigFixturePassw0rdValue$' "$rigShellProvides" )" "1"
+rigCheck "an insert row keeps its array key beside its value whole -- same ruling, so the build substitutes the real value" \
+	"$( grep -c 'context-variable:AUTH_TOKEN:insert:promtail2:anotherFixtureValue$' "$rigShellProvides" )" "1"
 rigCheck "a host value is left as written" \
 	"$( grep -c 'context-variable:VLOGS_HOST:define:vlogs.example.test$' "$rigShellProvides" )" "1"
 rigCheck "an import row keeps its file reference" \
 	"$( grep -c 'context-variable:HOST_KEY:import:.:ssh/rsa.pub$' "$rigShellProvides" )" "1"
-rigCheck "no row of the provides file carries the literal" \
-	"$( grep -c -F -- "$rigFixtureSecret" "$rigShellProvides" )" "0"
+rigCheck "an empty value of a credential-class name stays empty" \
+	"$( grep -c 'context-variable:NOTIFY_TOKEN:define:$' "$rigShellProvides" ):$( grep -c 'NOTIFY_TOKEN:define:REDACTED' "$rigShellProvides" )" "1:0"
+rigCheck "the provides file carries the literal, since it is now the value the index must deliver -- ruled" \
+	"$( grep -c -F -- "$rigFixtureSecret" "$rigShellProvides" )" "1"
 
 printf '\n== the index writer ==\n'
 printf '%s\n' "$rigProject" \
 | LC_ALL=C awk -v source="$rigSrc" -f "$rigAwk" > "$rigWork/index.out" 2> "$rigWork/index.err"
 rigRc=$?
 rigCheck "the index writer returns 0" "$rigRc" "0"
-rigCheck "the provides row carries the redacted value" \
-	"$( grep -c 'VLOGS_PASSWORD\\:define\\:REDACTED' "$rigWork/index.out" )" "1"
+rigCheck "the provides row carries the value whole -- ruled, since the redaction broke every install and its CI/CD" \
+	"$( grep -c 'VLOGS_PASSWORD\\:define\\:rigFixturePassw0rdValue' "$rigWork/index.out" )" "1"
 rigCheck "the provides row keeps its declared project" \
 	"$( grep -c "^PRJ-PRV-$rigProject=" "$rigWork/index.out" )" "1"
-rigCheck "the index keeps the array key of an insert row" \
-	"$( grep -c 'AUTH_TOKEN\\:insert\\:promtail2\\:REDACTED' "$rigWork/index.out" )" "1"
+rigCheck "the index keeps an insert row's array key beside its value whole -- same ruling" \
+	"$( grep -c 'AUTH_TOKEN\\:insert\\:promtail2\\:anotherFixtureValue' "$rigWork/index.out" )" "1"
 rigCheck "the host value is left as written in the index" \
 	"$( grep -c 'VLOGS_HOST\\:define\\:vlogs.example.test' "$rigWork/index.out" )" "1"
-rigCheck "no index row carries the literal" \
-	"$( grep -c -F -- "$rigFixtureSecret" "$rigWork/index.out" )" "0"
+rigCheck "the index leaves that empty value empty" \
+	"$( grep -c 'NOTIFY_TOKEN\\:define\\:' "$rigWork/index.out" ):$( grep -c 'NOTIFY_TOKEN\\:define\\:REDACTED' "$rigWork/index.out" )" "1:0"
+rigCheck "the index row carries the literal, since the index must deliver the real value -- ruled" \
+	"$( grep -c -F -- "$rigFixtureSecret" "$rigWork/index.out" )" "1"
 
 printf '\n== a known-positive control ==\n'
 ## The same probe shape against a subject that must match, so a search that never looked

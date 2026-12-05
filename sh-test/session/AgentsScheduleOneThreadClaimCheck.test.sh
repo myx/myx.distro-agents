@@ -10,9 +10,10 @@
 ##   1. THE REFUSAL COMES FROM THE START, ON ITS OWN STDERR, AND NOT INTO THE SHARED LOG: while a thread serves, a
 ##      second `--run` says why on the stderr its caller reads, and adds no refusal line to the serving thread's log.
 ##   2. TWO STARTS AT ONCE FROM A CLEAN FOLDER LEAVE ONE SERVE, and the refused one says so on its own stderr.
-## RED RECIPE, measured 2026-12-04 by pointing the check at the tree before this one: row 1 fails, the second start's
-## stderr holding no reason and the shared log gaining the refusal instead; the run id of that red is in the handback.
+## RED RECIPE: run this check with RIG_PACKAGE pointing at the tree at HEAD, where its subject is absent. row 1 fails, the second start's
+## stderr holding no reason and the shared log gaining the refusal instead.
 ## Offline: a rig of this check's own, and the real operation over it. No spawner, git or network is reached.
+## Guards: sh-lib/schedule/AgentsTools.InternSchedule.include, the start's thread claim before its log.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
@@ -23,23 +24,14 @@ rigRefuse(){
 [ -x "$rigFn" ] || rigRefuse "the dispatcher is not at $rigFn"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends threads is missing"
 rigTmp="$( rigTempDir AgentsScheduleOneThreadClaimCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigWs="$rigTmp/ws"
 rigSch="$rigWs/.local/agents/schedule-thread"
-## EVERY THREAD THIS CHECK STARTS IS ENDED BY ITS LOCK, at the trap: a serve outliving its check is a process the
-## run reports as leaked, and the lock names the process that serves.
-rigEndThreads(){
-	local endLeft=100 endHolder=""
-	while [ "$endLeft" -gt 0 ] ; do
-		{ IFS= read -r endHolder < "$rigSch/thread.lock" || [ -n "$endHolder" ] ; } 2> /dev/null || endHolder=""
-		[ -n "$endHolder" ] || break
-		rigProcSignalWithChildren KILL "${endHolder%% *}" 2> /dev/null || :
-		rm -f "$rigSch/thread.lock" 2> /dev/null || :
-		sleep 0.1 ; endLeft=$(( endLeft - 1 ))
-	done
-}
-trap 'chmod -R u+wX -- "$rigTmp" 2> /dev/null ; rigEndThreads ; rm -rf -- "$rigTmp"' EXIT
+## EVERY THREAD THIS CHECK STARTS IS ENDED AT THE TRAP, through the package's own fixture, and so is the subshell
+## that waits for it: the fixture ends a serve by its lock, and the subshell goes once its own child has.
+trap 'chmod -R u+wX -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rigProcSignalWithChildren KILL ${rigFirstPid:-0} 2> /dev/null ; rigProcSignalWithChildren KILL ${rigRaceA:-0} 2> /dev/null ; rigProcSignalWithChildren KILL ${rigRaceB:-0} 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
 mkdir -p "$rigWs/.local/agents" "$rigTmp/store/board" "$rigWs/.local/temp" "$rigTmp/home" || exit 1
 rigPassCount=0
@@ -89,7 +81,7 @@ rigAssert "and the serving thread's log gained no refusal from it" "$( rigRefusa
 rigAssert "the serving thread still runs" "$( kill -0 "$rigServePid" 2> /dev/null && printf alive || printf gone )" alive
 
 echo "-- 2. two starts at once from a clean folder leave one serve --"
-rigEndThreads
+rigControlThreadsEnd "$rigTmp"
 rm -rf "$rigSch"
 rigRunSchedule "$rigTmp/race-a.log" &
 rigRaceA="$!" ; rigProcNote "$rigRaceA" || :

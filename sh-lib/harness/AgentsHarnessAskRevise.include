@@ -208,7 +208,8 @@ AgentsHarnessAskProposalReply(){ ## -- reads the caller's ask* and tool* fields
 			return 0
 		fi
 		## No root stands without its proposal.
-		if "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --slack-delete-message --team-member "$harnessAgent" "$askChannel:$askTs" $replyBot > /dev/null 2>&1 ; then
+		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+		if AgentsToolsMemberCommsSlackRun --slack-delete-message "$harnessAgent" "$askChannel:$askTs" $replyBot > /dev/null 2>&1 ; then
 			replyRoot="its root was removed"
 		else
 			replyRoot="its root $askChannel:$askTs could not be removed, and stands with no proposal under it"

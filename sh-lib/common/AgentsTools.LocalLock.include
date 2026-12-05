@@ -13,12 +13,8 @@
 ## target is the pid, which the release before this one made. The lock is local to this host:
 ## nothing here coordinates two hosts.
 ##
-## THE HOLDER WRITTEN IS THE TAKING PROCESS, never this shell's `$$`. Every subshell of one bash shares
-## `$$` (measured, bash 3.2.57, where `BASHPID` is unset), so a take inside `( )` or `$( )` used to name
-## its parent. A taker that then ended left a lock naming a live parent, and that parent was usually the
-## process waiting for the taker, so the break rule below, which breaks only a dead holder's lock, could
-## never fire and every other caller waited its bound out and failed. At the shell's own level the two are
-## one value and no process is forked; a take one level deeper forks one `sh` for the true pid.
+## THE HOLDER WRITTEN IS THE TAKING PROCESS. Every subshell of one bash shares `$$` (bash 3.2.57 has no
+## `BASHPID`), so the pid this shell's own level writes, and one a subshell writes, are not the same value.
 ##
 ## Sourced, never run. Functions only. Take returns the lock's path in
 ## `agentsLocalLockPath`; the caller keeps it and hands it to Give, so a lock taken
@@ -27,10 +23,8 @@
 
 agentsLocalLockPath=""
 
-## The pid a lock of this shell is written with, into the variable: this shell's own at its own level, where `$$`
-## is that process; one `sh` fork one level deeper, where every subshell of one bash shares `$$` and `$$` would
-## name the parent instead. Not kept in a variable: a variable set in a parent is inherited by its subshell,
-## and that is exactly the wrong answer here.
+## The pid this shell writes into a lock, into the variable: its own at its own level, one `sh` fork deeper otherwise.
+## It is not a kept variable: one set in a parent is inherited, and that is the wrong answer here.
 AgentsToolsLocalLockSelfInto(){ ## variable
 	local selfPid=""
 	if [ "${BASH_SUBSHELL:-0}" = 0 ] ; then selfPid="$$" ; else selfPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || selfPid="" ; fi

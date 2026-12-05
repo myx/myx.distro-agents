@@ -83,10 +83,9 @@ case "$1" in
 		schDir="$( AgentsToolsScheduleThreadDir )" || { echo "⛔ ERROR: $MDSC_CMD --intern-schedule: no workspace is selected -- nothing was started" >&2 ; return 1 ; }
 		mkdir -p "$schDir" 2> /dev/null || { echo "⛔ ERROR: $MDSC_CMD --intern-schedule: $schDir could not be made -- nothing was started" >&2 ; return 1 ; }
 		## ONE WORKSPACE RUNS ONE SCHEDULE THREAD, and the claim is taken here, before the log is opened and before the
-		## serve. Until it was, a second `--run` read the sources and the store, opened its log, and only then found the
-		## serve's lock: five were alive at once on one rig. Taking it before the redirect is what puts the refusal on the
-		## caller's own stderr, where the start that is refused reads it. The claim is this process's own `<pid> <start>`,
-		## so a number another process has later is not this holder; the serve takes the same lock and gives it back.
+		## serve. A second `--run` until then opened the shared log, and its refusal went there rather than onto its own
+		## stderr. The claim is this process's own `<pid> <start>`, so a number another process has later is not this
+		## holder; the serve takes the same lock and gives it back.
 		local schMe="" schSaid="" schTook=0
 		type AgentsToolsThreadLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include" || { set +e ; return 1 ; }
 		schMe="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || schMe=""
@@ -116,7 +115,6 @@ case "$1" in
 		## thread is the one, and this process ends. Where the lock cannot be taken at all, the ask starts one.
 		case "${agentsOnDemandLeft:-}" in
 			"its code changed"*)
-				local schTook=0
 				AgentsToolsThreadLockTake "$schDir/thread.lock" "$schMe" > /dev/null ; schTook=$?
 				case "$schTook" in
 					0)

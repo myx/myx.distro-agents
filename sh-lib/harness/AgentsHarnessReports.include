@@ -174,7 +174,7 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 			else
 				## Into the coordinator's duty-session thread, where it reads its runs' reports, never a direct conversation of the human-owner's.
 				local routeDuty="" routeThread=""
-				routeDuty="$( head -1 "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null )" || routeDuty=""
+				IFS= read -r routeDuty < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null || :
 				case "$routeDuty" in ''|*/*|.|..) ;; *) routeThread="$( AgentsSessionThread "$routeDuty" )" || routeThread="" ;; esac
 				case "$routeThread" in [CG][A-Z0-9]*:[0-9]*.[0-9]*) routeTo="$routeThread" ;; *) routeTo="magic-coordinator" ;; esac
 				## A duty thread in a direct conversation is his: the run's own channel thread takes the report, addressed to the coordinator.

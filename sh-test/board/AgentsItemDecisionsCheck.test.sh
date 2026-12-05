@@ -271,6 +271,8 @@ printf -- '---\ntype: task\nowner: magic-tester\nreview-by: keeper-rev\nspawn-id
 mkdir -p "$rigTmp/ws/.local/agents/spawned/rig-spawn-p" "$rigTmp/ws/.local/agents/spawned/rig-spawn-q"
 printf -- '---\nsession-id: rig-spawn-p\nowner: keeper-exec\nstatus: spawn-started\n---\n' > "$rigTmp/ws/.local/agents/spawned/rig-spawn-p/rig-spawn-p.spawn.md"
 printf -- '---\nsession-id: rig-spawn-q\nowner: keeper-link\nstatus: spawn-started\nspawned-by: %s\n---\n' "$rigParty" > "$rigTmp/ws/.local/agents/spawned/rig-spawn-q/rig-spawn-q.spawn.md"
+## These two records are the rig's own, so the index never saw them: drop it here and the store is read instead.
+rm -f "$rigTmp/ws/.local/agents/spawned-sessions.registry"
 rigPartyLines(){ rigSection "$rigBoard/running/$rigParty.md" | wc -l | tr -d ' ' ; }
 rigOp par1 --record-decision --team-member keeper-other "$rigParty" --kind clarification --text "not a party"
 rigAssert "a member that is no party is refused"   "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigPartyLines ):$( LC_ALL=C grep -c 'is not the owner, executor or reviewer' "$rigTmp/par1.err" )" refused:0:1

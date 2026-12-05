@@ -13,10 +13,11 @@
 ##      than waiting its bound out.
 ##   3. A LOCK TAKEN AT THE SHELL'S OWN LEVEL STILL NAMES THAT SHELL, and its give gives it back.
 ## `sh -c 'echo $PPID'` is the one way this check reads a pid: it forks a shell whose parent is the shell that ran
-## it, so it answers for the caller. `exec` in front of it would replace that caller, so it is never used.
-## RED RECIPE, measured 2026-12-04 by pointing RIG_PACKAGE at the tree before this one: rows 1 and 2 fail, the lock
-## naming the parent shell and the next taker refused; the run id of that red is in the handback.
+## it, so it answers for the caller. `exec` in front of it replaces that caller, which is why this check writes none.
+## RED RECIPE: run this check with RIG_PACKAGE pointing at the tree at HEAD, where its subject is absent. rows 1 and 2 fail, the lock
+## naming the parent shell and the next taker refused.
 ## Offline: the include this check loads, and a rig of its own; no spawner, git or network is reached.
+## Guards: sh-lib/common/AgentsTools.LocalLock.include, the pid a take writes and a give matches.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"

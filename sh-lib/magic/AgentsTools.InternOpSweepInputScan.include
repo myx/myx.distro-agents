@@ -183,7 +183,7 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 				|| echo "# $MDSC_CMD --intern-op-sweep-input-scan: the concurrent sweeps did not all report; each one missing is stated below" >&2
 
 			## The team's own document, and its verdict, exactly where they always were.
-			magicSweepStatus="$( cat "$clientSweepDir/team.status" 2>/dev/null )" || magicSweepStatus=""
+			IFS= read -r magicSweepStatus < "$clientSweepDir/team.status" 2>/dev/null || :
 			[ -n "$magicSweepStatus" ] || magicSweepStatus=1
 			cat "$clientSweepDir/team.document" 2>/dev/null
 			case "$magicSweepStatus" in

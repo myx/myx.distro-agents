@@ -171,7 +171,7 @@ AgentsHarnessProcessReporter(){ ## session, handle, wrapper pid, thread, address
 	## process wrote can close that fence early.
 	[ -z "$repLines" ] || repLines="Last lines of its output, > for stdout and ! for stderr:"$'\n'$'```'$'\n'"$repLines"$'\n'$'```'
 	if [ "$repEnd" = status ] ; then
-		repStatus="$( cat "$repDir/$repHandle.status" 2> /dev/null )"
+		IFS= read -r repStatus < "$repDir/$repHandle.status" 2> /dev/null || :
 		printf '%s\0\0%s\0%s\0' "$repCaller" "Process $repHandle ended with exit status $repStatus." "$repLines" >&3
 	else
 		printf '%s\0\0%s\0%s\0' "$repCaller" "Process $repHandle is gone and left no exit status." "$repLines" >&3
@@ -196,7 +196,7 @@ AgentsHarnessProcessProbeInto(){ ## variable, session, handle
 		## A finished process is read from its own status before its pid is asked: the number may since have been given to another
 		## process, and a handle that ended would then be reported RUNNING for as long as that one lived.
 		elif [ -f "$probeDir/$3.status" ] ; then
-			probeStatus="$( cat "$probeDir/$3.status" 2>/dev/null )"
+			IFS= read -r probeStatus < "$probeDir/$3.status" 2>/dev/null || :
 			printf 'State: FINISHED, exit status %s\n' "$probeStatus"
 			## A STATUS OF 128 OR MORE IS A SIGNAL DEATH (S6.47). No apostrophe in a comment here: bash 3.2 ends a command substitution at one.
 			if [ "$probeStatus" -ge 128 ] 2>/dev/null ; then

@@ -355,11 +355,8 @@ AgentsToolsRoutineLockAcquireOne(){ ## one routine-lock-document value, the sess
 AgentsToolsRoutineLockAcquire(){ ## the routine-lock-document value (a list), the session id, the routine's short name
 	local acqOne acqTaken=() acqRc=0
 	agentsRoutineLockTaken="no" ; agentsRoutineLockOutput=""
-	## NO GATE AROUND THIS ACQUIRE: it is held by the store's own lock instead, which every step below already shares.
-	## A workspace gate was held by a start whose parent waited on that very start, so the two waited on each other.
-	## THE STORE LOCK SPANS THE WHOLE START'S SEQUENCE, which the gate alone used to do: the read, the note's creation,
-	## the write and the publish. Each step below takes it again for free, and no holder of it reaches a spawn, so this
-	## cannot close the cycle the gate closed.
+	## NO GATE AROUND THIS ACQUIRE, and none is wanted: the git steps below are already serialised by the store's own
+	## lock, which this call holds from the take to the release, and each step inside takes it again for free.
 	type AgentsToolsTeamDataStoreLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
 	if ! AgentsToolsTeamDataStoreLockTake 300 "the routine-lock acquire" ; then
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the store lock stayed held, so no routine lock was taken -- nothing was started" >&2

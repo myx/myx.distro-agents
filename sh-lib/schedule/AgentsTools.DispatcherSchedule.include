@@ -2449,7 +2449,7 @@ AgentsToolsScheduleSkipSay(){ ## item file name, reason, the line, epoch now
 ## SMALL WORK IS NO SESSION: an item on `magic-team.inline.routine.md` is moved to running, receipted `duty:<owner>:<utc>` and its owner's live duty is woken, with the spawn limit and the session throttle not holding it; without a live duty it waits in pending for the duty start.
 AgentsToolsScheduleStartPending(){
 	local pendFile pendName pendNow pendRecheck pendEpoch pendRoutine pendRc pendMembers pendOut pendMark pendOne pendFast="" pendFlags pendOpen=no pendHold="" pendHeld="" pendGo="" pendLimit
-	local pendLine pendFence pendSeen pendRestart pendOwner pendCondition pendAddress pendSlack pendRequest pendInline
+	local pendLine pendFence pendSeen pendRestart pendOwner pendCondition pendAddress pendSlack pendRequest pendInline pendBuilders
 	AgentsToolsScheduleStartsAllowed || return 0
 	type AgentsToolsRecheckConditionUnmet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 	type AgentsToolsBoardTypeTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
@@ -2551,6 +2551,19 @@ AgentsToolsScheduleStartPending(){
 		[ -n "$pendMembers" ] || pendMembers="$pendOwner"
 		pendMembers="${pendMembers//,/ }"
 		[ -n "${pendMembers// /}" ] || continue
+		## NO BUILD AND NO INVESTIGATION ARE THE COORDINATOR'S: an item whose restart-session and owner name no other member waits.
+		case "$pendRoutine" in
+			magic-team.epic-build.routine.md|magic-team.investigate.routine.md)
+				pendBuilders=""
+				for pendOne in $pendMembers ; do
+					[ "$pendOne" = magic-coordinator ] || pendBuilders=yes
+				done
+				if [ -z "$pendBuilders" ] ; then
+					AgentsToolsScheduleSkipSay "$pendName" no-builder "start-pending: $pendName is not started: magic-coordinator builds nothing and investigates nothing, so its owner or restart-session needs the member that owns its domain" "$pendNow"
+					continue
+				fi
+			;;
+		esac
 		pendInline=""
 		if [ "$pendRoutine" = magic-team.inline.routine.md ] ; then
 			[ -n "$pendOwner" ] || continue

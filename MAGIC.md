@@ -7686,3 +7686,13 @@ A row whose time stamp may name no message is proved against the message: an ask
 One message is noted once, by its time stamp as well as its reply address, whatever conversation id it arrives under. The human-owner's account is never passed over, whatever a cache names it. A noting pass drops the stored rows whose user is an account it would skip, or the member's own name, or whose address is dismissed, and rewrites the store only then.
 
 The file is `schedule/owed/<member>`, one line an owed reply: `<epoch> TAB <reply address> TAB <user> TAB <first 120 characters>`. The store exists because of one incident: a person's question was read by three runs and answered nowhere, and his quote of it four hours later got two status replies in his thread (`task-20261109T1606Z`). So every Wait that hands a person's message over notes it here, a send of the member into that thread clears it, and every Wait result opens with the ones older than `MDAT_OWED_REPLY_SECONDS` (1800) until they are answered where they were asked.
+
+## sh-lib/schedule/AgentsTools.DispatcherSchedule.include: a build or an investigate never starts on the coordinator alone
+
+**A build or an investigate does not start on the coordinator alone. Every other routine still does.**
+An item's members are its `restart-session` group, else its `owner` (`sh-lib/schedule/AgentsTools.DispatcherSchedule.include:2550`, `:2551`). Where every one of them is `magic-coordinator`, and the resolved handler is `magic-team.epic-build.routine.md` or `magic-team.investigate.routine.md`, the start pass starts nothing (`:2554` to `:2562`).
+- **The refusal is `no-builder`, said through `AgentsToolsScheduleSkipSay`.** The item is not moved, so it stays in `board-pending` (`:2562`).
+- **The handler's spelling does not matter.** `AgentsToolsBoardItemHandler` resolves the name through `AgentsToolsRoutineFileOf`, which adds `.md` where it is missing (`sh-lib/board/AgentsTools.BoardItemHandler.include:38`). The pass compares the filename that resolution returns, so either spelling matches the same arm.
+- **The class is a `case` arm naming those two routine files** (`:2556`). A third routine that builds for a board item is added to that arm alone.
+- **The refusal cannot name a member, because nothing in the tooling maps a domain to one.** Its message says the item's `owner` or `restart-session` needs the member that owns its domain. The fix on a stuck item is one header naming that member.
+- **The check is `sh-test/session/AgentsStartPendingCheck.test.sh`**, which carries a control beside each refusal (`:382` to `:398`).

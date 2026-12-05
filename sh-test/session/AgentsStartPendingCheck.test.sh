@@ -373,5 +373,35 @@ rigRunPass
 rigAssert "a skipped item is no hold on the next: the approved one is started, and the unapproved one is named" "$( rigSpawned ):$( awk '{ print $NF ; }' "$rigSpawnLog" ):$( rigSaid 'task-a.md is not started: it carries no approval' )" "1:magic-tester:1"
 unset agentsSchedulePassNow
 
+## A BUILD OR AN INVESTIGATE IS NOT STARTED ON THE COORDINATOR: it writes no code and does no domain work, so an item whose headers
+## name no other member stays in pending and the pass says what it needs. Each block carries its control: the same item with a member
+## that builds is started, so a refusal that fired on every item would be caught here.
+rigReset
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-coordinator' 'handler-routine: magic-team.epic-build.routine.md'
+rigRunPass
+rigAssert "COORDINATOR BUILD: not started, not moved, and the pass says the headers name no member that builds it" "$( rigUntouched ):$( rigSaid 'task-a.md is not started: magic-coordinator builds nothing and investigates nothing' )" "untouched:1"
+rigReset
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-coordinator' 'restart-session: magic-developer' 'handler-routine: magic-team.epic-build.routine.md'
+rigRunPass
+rigAssert "CONTROL: the same item with restart-session naming a builder is started, and that member is spawned" "$( rigSpawned ):$( awk '{ print $NF ; }' "$rigSpawnLog" )" "1:magic-developer"
+rigReset
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-coordinator' 'restart-session: magic-coordinator' 'handler-routine: magic-team.epic-build.routine.md'
+rigRunPass
+rigAssert "a restart-session naming the coordinator alone is no member that builds, so the item is not started" "$( rigUntouched ):$( rigSaid 'task-a.md is not started: magic-coordinator builds nothing and investigates nothing' )" "untouched:1"
+rigReset
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-coordinator' 'handler-routine: magic-team.investigate.routine.md'
+rigRunPass
+rigAssert "COORDINATOR INVESTIGATE: not started, and the pass says so" "$( rigUntouched ):$( rigSaid 'task-a.md is not started: magic-coordinator builds nothing and investigates nothing' )" "untouched:1"
+rigReset
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-coordinator' 'handler-routine: magic-team.verify.routine.md'
+rigRunPass
+rigAssert "CONTROL: a routine that is neither a build nor an investigate still starts on the coordinator, as before" "$( rigSpawned ):$( awk '{ print $NF ; }' "$rigSpawnLog" )" "1:magic-coordinator"
+rigReset
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-coordinator' 'handler-routine: magic-team.epic-build.routine.md'
+rigItem task-b.md 'approved-by: human-owner' 'owner: magic-tester' 'handler-routine: magic-team.epic-build.routine.md'
+rigRunPass
+rigAssert "a refused item is no hold on the next: the build of another member behind it is started" "$( rigSpawned ):$( awk '{ print $NF ; }' "$rigSpawnLog" )" "1:magic-tester"
+rigReset
+
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ START PENDING CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi
 echo "START_PENDING: OK ($rigPasses assertions, offline)"

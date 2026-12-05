@@ -69,8 +69,9 @@ rm -f "$dutyBodyFile"
 [ "$dutyRc" = 0 ] || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the inquiry $dutyName of $dutyMember could not be written. Nothing was posted." >&2 ; set +e ; return 1 ; }
 
 ## THE POST: one message tagging the member, in the thread named. Its address comes from the send's own report.
+type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 dutySendErr="$( printf 'Duty dispatch from %s, inbox item %s:\n%s' "$dutyCaller" "$dutyName" "$dutyText" \
-	| "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --slack-send-message --team-member "$dutyCaller" "$dutyWhere" --address-to "$dutyMember" --from-stdin 2>&1 > /dev/null )" || dutyRc=$?
+	| AgentsToolsMemberCommsSlackRun --slack-send-message "$dutyCaller" "$dutyWhere" --address-to "$dutyMember" --from-stdin 2>&1 > /dev/null )" || dutyRc=$?
 dutyChannel="$( printf '%s\n' "$dutySendErr" | LC_ALL=C sed -n 's/^SENT_MESSAGE_CHANNEL=//p' | head -1 )"
 dutyThread="$( printf '%s\n' "$dutySendErr" | LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' | head -1 )"
 if [ "$dutyRc" != 0 ] || [ -z "$dutyChannel" ] || [ -z "$dutyThread" ] ; then

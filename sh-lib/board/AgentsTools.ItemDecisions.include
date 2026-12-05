@@ -578,7 +578,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 			if ! AgentsToolsPermissionIsHumanOwner "${decBy:-}" && ! AgentsToolsDecisionAccountDecides "${decBy:-}" "$decDocument" ; then
 				decOut="$( env -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID="$( AgentsToolsDecisionsField "$decFile" session-id )" MDAT_SPAWN_AGENT="$revOwner" \
 					MDAT_DECISIONS_REVIEW_PLAN="$revRows" \
-					"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --record-decision --team-member "$revOwner" "$decItem" --review --with human-owner \
+					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --record-decision "$revOwner" "$decItem" --review --with human-owner \
 					--source "confirmed by ${decBy:-unknown} in readback $decId" 2>&1 < /dev/null )" \
 					|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId was answered by ${decBy:-nobody}, who holds no rights over $decItem, and it did not go up: $( printf '%s\n' "$decOut" | LC_ALL=C grep -m1 -E 'ERROR' )" >&2
 				revSent="$( printf '%s\n' "$decOut" | LC_ALL=C sed -n 's/^DECISION-ASKED \([^ ]*\) .*/\1/p' | head -1 )"
@@ -598,7 +598,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 						revKind="$( printf '%s\n' "$revLine" | LC_ALL=C awk '{ sub( /:$/, "", $4 ) ; print $4 ; }' )"
 						revText="${revLine#- * * * }" ; revText="${revText%% (*}"
 						env -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID="$( AgentsToolsDecisionsField "$decFile" session-id )" MDAT_SPAWN_AGENT="$revOwner" MDAT_DECISIONS_ASK_FIRST=1 \
-							"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --record-decision --team-member "$revOwner" "$decItem" --kind "$revKind" --text "$revText" \
+							. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --record-decision "$revOwner" "$decItem" --kind "$revKind" --text "$revText" \
 							--with "${decTo:-human-owner}" --source "asked again from review readback $decId" > /dev/null 2>&1 < /dev/null \
 							|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId: line $revNumber of $decItem is struck, but its text was not asked again" >&2
 					;;
@@ -622,7 +622,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 		fi
 		## A decision sent up is read back to the party above, so nothing lands before that party answers.
 		decOut="$( env -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID="$( AgentsToolsDecisionsField "$decFile" session-id )" MDAT_SPAWN_AGENT="$decOwner" MDAT_DECISIONS_ASK_FIRST="$decUp" \
-			"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --record-decision --team-member "$decOwner" "$decItem" "${decAsk[@]}" 2>&1 < /dev/null )" \
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --record-decision "$decOwner" "$decItem" "${decAsk[@]}" 2>&1 < /dev/null )" \
 			|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: readback $decId is closed with $decVerdict, but it did not land on $decItem: $( printf '%s\n' "$decOut" | LC_ALL=C grep -m1 -E 'ERROR|CORRECTION' )" >&2
 		## A decision sent up keeps the readback it went up as, so it goes up once.
 		decSentUp="$( printf '%s\n' "$decOut" | LC_ALL=C sed -n 's/^DECISION-ASKED \([^ ]*\) .*/\1/p' | head -1 )"

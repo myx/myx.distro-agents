@@ -106,7 +106,8 @@
 					[ "$settleThread" = "$settleQts" ] || { AgentsToolsPendingReplyFieldInto settlePosts "$settleFile" superseded ; settlePosts="${settlePosts//,/ } $settleLive" ; }
 					for settlePost in $settlePosts $settleQts ; do
 						case "$settleGone" in *" $settlePost "*) continue ;; esac
-						if "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --slack-delete-message --team-member "$settleMember" "$settleChannel:$settlePost" $settleIdentity > /dev/null 2>&1 ; then
+						type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+					if AgentsToolsMemberCommsSlackRun --slack-delete-message "$settleMember" "$settleChannel:$settlePost" $settleIdentity > /dev/null 2>&1 ; then
 							settleGone="$settleGone$settlePost "
 						else
 							settleState="DELETE-FAILED" ; break

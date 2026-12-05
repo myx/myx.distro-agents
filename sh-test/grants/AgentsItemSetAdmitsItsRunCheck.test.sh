@@ -20,7 +20,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigFn="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
+rigFn="$rigPackage/sh-scripts/DistroAgentsTesting.fn.sh"
 rigTools="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 
 rigRefuse(){
@@ -33,6 +33,9 @@ rigTmp="$( rigTempDir AgentsItemSetAdmitsItsRunCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigHome="$rigTmp/home"
+## The reader of the diff, stubbed as AgentsApplyToolCheck does: it passes every diff, and each apply here is read by it first.
+rigStub="$rigTmp/reviewer.sh"
+printf 'cat "$0.reply" || exit 3\n' > "$rigStub" && printf 'VERDICT: PASS\n' > "$rigStub.reply" || exit 1
 rigWs="$rigTmp/ws"
 rigRepo="$rigTmp/repo"
 rigData="$rigTmp/data"
@@ -70,9 +73,10 @@ rigAssert(){ ## what is asserted, got, want
 ## caller's session variables kept out of it. Output and rc captured.
 rigOp(){ ## result file, the operation's verb and arguments...
 	local res="$1" ; shift
+	[ "$1" != apply ] || rigOp "$res.review" review "${@:2}"
 	env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID \
 		HOME="$rigHome" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		MDAT_SPAWN_AGENT="$rigActor" MDAT_SESSION_ID="$rigSession" \
+		MDAT_SPAWN_AGENT="$rigActor" MDAT_SESSION_ID="$rigSession" MDAT_APPLY_REVIEW_STUB="$rigStub" \
 		bash -c '. "$1" ; shift ; DistroAgentsTesting --apply-tool "$@"' _ "$rigFn" "$@" > "$res" 2>&1
 	printf '%s' "$?" > "$res.rc"
 }
@@ -133,7 +137,7 @@ rigAssert "nothing is put in place, and the apply ends not-ready" "$( LC_ALL=C g
 
 ## ---------------------------------------------------------------- 2. the item carries the set
 echo "-- 2. the same item carrying the set: the lone run's plan and apply are accepted --"
-rigItem "access-control: $rigSetRow"$'\n'
+rigItemWrite "access-control: $rigSetRow"$'\n'
 rigFresh ; rigOp "$rigTmp/plan.out" plan --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the plan names the file at its base, and refuses nothing" \
 	"$( LC_ALL=C grep -c 'at base: myx/p/d/a.sh' "$rigTmp/plan.out" ):$( LC_ALL=C grep -c 'GRANT REFUSED' "$rigTmp/plan.out" ):$( cat "$rigTmp/plan.out.rc" )" 1:0:0

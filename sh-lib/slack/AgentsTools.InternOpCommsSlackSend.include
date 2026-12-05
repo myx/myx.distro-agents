@@ -118,7 +118,7 @@ case "$1" in
 				## reroute below, so it still posts in its session's thread and never at the channel root.
 				## The coordinator's duty-session thread comes before the human-owner's conversation: that is where it reads its runs.
 				local runDuty="" runDutyThread=""
-				runDuty="$( head -1 "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null )" || runDuty=""
+				IFS= read -r runDuty < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null || :
 				case "$runDuty" in ''|*/*|.|..) ;; *) runDutyThread="$( AgentsSessionThread "$runDuty" )" || runDutyThread="" ;; esac
 				case "$runDutyThread" in [CDG][A-Z0-9]*:[0-9]*.[0-9]*) ;; *) runDutyThread="" ;; esac
 				local runWhere=""
@@ -141,7 +141,7 @@ case "$1" in
 		if { [ "$target" = "session-current" ] || [ "$target" = "session-parent" ] ; } && ! DistroAgentsToolsResolveTarget "$target" "$memberName" > /dev/null 2>&1 ; then
 			## The coordinator's duty-session thread comes before the human-owner's conversation: that is where it reads its runs.
 			local runDuty="" runDutyThread=""
-			runDuty="$( head -1 "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null )" || runDuty=""
+			IFS= read -r runDuty < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null || :
 			case "$runDuty" in ''|*/*|.|..) ;; *) runDutyThread="$( AgentsSessionThread "$runDuty" )" || runDutyThread="" ;; esac
 			case "$runDutyThread" in [CDG][A-Z0-9]*:[0-9]*.[0-9]*) ;; *) runDutyThread="" ;; esac
 			local runFallback=""
