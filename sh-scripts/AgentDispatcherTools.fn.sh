@@ -211,15 +211,8 @@ AgentDispatcherTools(){
 
 		## [--workspace <path>]...: the supervisor's scan, one line a finding: open asks to the coordinator or the owner, dead records, finished runs, runs with no plan.
 		--supervise-scan)
-			shift
-			AgentsToolsSurfaceCaller --supervise-scan read || return 1
-			type AgentsToolsSuperviseScan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseScan.include"
-			local scanFound scanRc=0
-			scanFound="$( AgentsToolsSuperviseScan "$@" )" || scanRc=$?
-			## AN EMPTY SCAN SAYS SO: no finding is a result, and a blank would read as a failure.
-			[ -n "$scanFound" ] || [ "$scanRc" != 0 ] || scanFound="none - - no finding: nothing needs a coordinator's hand"
-			[ -z "$scanFound" ] || printf '%s\n' "$scanFound"
-			return "$scanRc"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.OpSuperviseScan.include"
+			return $?
 		;;
 
 

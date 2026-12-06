@@ -190,8 +190,7 @@ AgentsToolsInboxReady(){ ## member
 ## incoming/, out of the scans and out of Wait (AgentsToolsInboxNoteProcessed says which).
 AgentsToolsInboxNotePath(){ ## member, note name
 	if AgentsToolsInboxNoteProcessed "$1" "$2" ; then
-		local notePlace
-		notePlace="$MDAT_DATA_ROOT/inboxes/$1/processed"
+		local notePlace="$MDAT_DATA_ROOT/inboxes/$1/processed"
 		## A note of this kind found in incoming/ alone is moved to its place on the first lookup, so every reader and
 		## writer meets it in one place, whichever older writer put it in incoming/.
 		if [ ! -f "$notePlace/$2" ] && [ -f "$MDAT_DATA_ROOT/inboxes/$1/incoming/$2" ] ; then

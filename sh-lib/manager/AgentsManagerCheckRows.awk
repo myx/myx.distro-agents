@@ -66,7 +66,7 @@ function flush() {
 have && /^[ \t]+[a-z][a-z-]*:( |$)/ {
 	text = $0 ; sub( /^[ \t]+/, "", text )
 	tag = text ; sub( /:.*$/, "", tag ) ; sub( /^[a-z-]+:[ ]*/, "", text )
-	if ( tag == "fix" ) { remedy = remedy ( remedy == "" ? "" : " " ) text ; last = "remedy" }
+	if ( tag == "fix" ) { remedy = remedy ( remedy == "" ? "" : " " ) text ; last = "remedy" ; }
 	else {
 		if ( tag != "warn" && tag != "fail" && tag != "note" ) text = tag ": " text
 		reason = reason ( reason == "" ? "" : " " ) text ; last = "reason"

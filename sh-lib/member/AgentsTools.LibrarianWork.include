@@ -889,8 +889,8 @@ AgentsToolsLibrarianQueueAsk(){ ## the operation, name
 	type AgentsToolsAuthorityFieldSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
 	askTarget="$( AgentsToolsFrontmatterKey "$askFile" update-target )" ; askFrom="$( AgentsToolsFrontmatterKey "$askFile" from )"
 	askHolder="human-owner"
-	askOptions="$( printf '%s\n%s\n' "allow: apply the edit to $askTarget" "deny: refuse it" )"
-	askText="$( printf '%s\n' "A concrete edit of $askTarget was asked by ${askFrom:-a member}. Apply it (allow) or refuse it (deny)." )"
+	printf -v askOptions '%s\n%s\n' "allow: apply the edit to $askTarget" "deny: refuse it"
+	printf -v askText '%s\n' "A concrete edit of $askTarget was asked by ${askFrom:-a member}. Apply it (allow) or refuse it (deny)."
 	askId="$( printf '%s\n' "$askText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open magic-librarian --store questions --to "$askHolder" --kind decision --address-to "$askHolder" --options "$askOptions" --request-of "$askName" --requester "$askRequester" --requester-run "$askRequesterRun" --request-what "$askTarget" --request-mode enqueue )" || askId=""
 	if [ -z "$askId" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the pending question could not be opened -- nothing was done" >&2

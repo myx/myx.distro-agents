@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpRoutineStack.include -- the --routine-stack operation. Its body, sourced from its own arm of DistroAgentsSession.fn.sh.
+##
+
+shift
+DistroAgentsSessionTools
+local stackVerb="" stackRoutine="" stackReason="" stackBy="chair"
+while [ $# -gt 0 ] ; do
+	case "$1" in
+		--push|--replace|--return-to)
+			[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: --routine-stack $1: it names a routine. Nothing was done." >&2 ; set +e ; return 1 ; }
+			stackVerb="${1#--}" ; stackRoutine="$2" ; shift 2
+		;;
+		--rewind|--return) stackVerb="${1#--}" ; shift ;;
+		--reason)
+			[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: --routine-stack: --reason takes a text. Nothing was done." >&2 ; set +e ; return 1 ; }
+			stackReason="$2" ; shift 2
+		;;
+		--by)
+			[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: --routine-stack: --by takes chair, routine or tool. Nothing was done." >&2 ; set +e ; return 1 ; }
+			stackBy="$2" ; shift 2
+		;;
+		*)
+			echo "$MDSC_CMD: ⛔ ERROR: --routine-stack: invalid option: $1 -- syntax is --routine-stack (--push <routine>|--replace <routine>|--rewind|--return|--return-to <frame>) [--reason <text>] [--by chair|routine|tool]" >&2
+			set +e ; return 1
+		;;
+	esac
+done
+[ -n "$stackVerb" ] || {
+	echo "$MDSC_CMD: ⛔ ERROR: --routine-stack: syntax is --routine-stack (--push <routine>|--replace <routine>|--rewind|--return|--return-to <frame>) [--reason <text>] [--by chair|routine|tool]. Nothing was done." >&2
+	set +e ; return 1
+}
+type AgentsToolsRoutineStackMove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
+AgentsToolsRoutineStackMove "$stackVerb" "$stackRoutine" "$stackReason" "$stackBy"
+return $?

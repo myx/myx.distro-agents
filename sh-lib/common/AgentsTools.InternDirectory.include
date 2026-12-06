@@ -13,40 +13,8 @@ case "$1" in
 	## This workspace's places, from its directives, its own row included, into its own
 	## registry and its pointers. Run on every update by --make-workspace-integrations.
 	--intern-directory-register)
-		shift
-		if [ $# -gt 0 ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --intern-directory-register: takes no arguments" >&2
-			set +e ; return 1
-		fi
-		local registerWs registerSelected="" registerDeclares="" registerStatus=0 registerTrusted="true" registerRows
-		registerWs="$( cd "${MMDAPP%/}" 2> /dev/null && pwd )" || {
-			echo "⛔ ERROR: $MDSC_CMD --intern-directory-register: workspace not found: $MMDAPP" >&2
-			set +e ; return 1
-		}
-		## Read off project.inf as it stands, as the member scan does: an empty or unread
-		## selection never drops a declared place, it keeps the rows as they stood.
-		if ! DistroAgentsContext --distro-from-source ; then
-			registerTrusted="false"
-		else
-			Require ListDistroProjects || :
-			Require ListDistroDeclares || :
-			registerSelected="$( Distro ListDistroProjects --select-all )" || registerStatus=$?
-			if [ "$registerStatus" != "0" ] || [ -z "$registerSelected" ] ; then
-				registerTrusted="false"
-			else
-				registerDeclares="$( MDSC_SELECT_PROJECTS="$registerSelected" Distro ListDistroDeclares --select-from-env --filter-and-cut 'magic-team' )" || registerTrusted="false"
-			fi
-		fi
-		LocalToolsPlacesLegacyImport "$registerWs" || { set +e ; return 1 ; }
-		if [ "$registerTrusted" = "true" ] ; then
-			registerRows="$( printf '%s\n' "$registerDeclares" | LocalToolsPlacesDirectiveRows "$registerWs" )"
-			printf '%s\n' "$registerRows" | LocalToolsPlacesLocalUpdate "$registerWs" directives || { set +e ; return 1 ; }
-		else
-			echo "🙋 WARNING: $MDSC_CMD --intern-directory-register: the place directives of $registerWs were not read this run, its declared places are kept as they stood" >&2
-			LocalToolsPlacesLocalUpdate "$registerWs" "owner:" < /dev/null || { set +e ; return 1 ; }
-		fi
-		echo "🧭 places registered: $( LC_ALL=C grep -c . "$( LocalToolsPlacesLocalFile "$registerWs" )" ) in .local/agents/directories.registry" >&2
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OpDirectoryRegister.include"
+		return $?
 	;;
 
 	## A place's path, by name or name@workspace.
@@ -73,90 +41,22 @@ case "$1" in
 
 	## The registered places, for any member: name, kind and ceiling, never a path.
 	--list-places)
-		shift
-		if [ $# -gt 0 ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --list-places: takes no arguments" >&2
-			set +e ; return 1
-		fi
-		## A workspace's own namespaces follow its ceiling as a fourth column, by the mdci convention: the namespaces whose
-		## util.repository-<namespace> project its source holds, else, marked ~, those of its util.workspace-* projects. A place that holds neither prints its three columns, as before.
-		local placeName placeKind placeCeil placeBase placeRepo placeOwn
-		while IFS=$'\t' read -r placeName placeKind placeCeil ; do
-			placeOwn=""
-			if [ "$placeKind" = workspace ] ; then
-				placeBase="$( LocalToolsPlacesResolve "${MMDAPP%/}" "$placeName" 2> /dev/null )" || placeBase=""
-				for placeRepo in "${placeBase%/}"/source/*/util.repository-* ; do
-					[ -n "$placeBase" ] && [ -d "$placeRepo" ] || continue
-					placeOwn="${placeOwn:+$placeOwn,}${placeRepo##*/util.repository-}"
-				done
-				## The second guess, where no util.repository-* stands: the namespace folder of each util.workspace-* project, marked ~.
-				if [ -z "$placeOwn" ] ; then
-					for placeRepo in "${placeBase%/}"/source/*/util.workspace-* ; do
-						[ -n "$placeBase" ] && [ -d "$placeRepo" ] || continue
-						placeRepo="${placeRepo%/util.workspace-*}" ; placeRepo="~${placeRepo##*/}"
-						case ",$placeOwn," in *",$placeRepo,"*) ;; *) placeOwn="${placeOwn:+$placeOwn,}$placeRepo" ;; esac
-					done
-				fi
-			fi
-			printf '%s\t%s\t%s%s\n' "$placeName" "$placeKind" "$placeCeil" "${placeOwn:+$'\t'$placeOwn}"
-		done < <( LocalToolsPlacesMergedText "${MMDAPP%/}" quiet | LC_ALL=C awk -F'\t' -v OFS='\t' 'NF >= 3 && $1 != "" { print $1, $2, $3 ; }' )
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OpListPlaces.include"
+		return $?
 	;;
 
 	## One place's path by its name, or a path under it: <name>/<relative>. A relative part
 	## with a .. segment, or an absolute one, is refused, and so is a name no place carries.
 	--get-place-path)
-		shift
-		if [ $# -ne 1 ] || [ -z "$1" ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --get-place-path: syntax is <name>[/<relative>]" >&2
-			set +e ; return 1
-		fi
-		local pathName="${1%%/*}" pathRel="" pathBase
-		case "$1" in */*) pathRel="${1#*/}" ;; esac
-		case "/$pathRel/" in
-			*/../*)
-				echo "⛔ ERROR: $MDSC_CMD --get-place-path: a .. segment is refused: $1" >&2
-				set +e ; return 1
-			;;
-		esac
-		case "$pathRel" in
-			/*)
-				echo "⛔ ERROR: $MDSC_CMD --get-place-path: the path under a place is relative to it: $1" >&2
-				set +e ; return 1
-			;;
-		esac
-		if ! LocalToolsPlacesNameValid "${pathName%%@*}" || { [ "$pathName" != "${pathName%%@*}" ] && ! LocalToolsPlacesNameValid "${pathName#*@}" ; } ; then
-			echo "⛔ ERROR: $MDSC_CMD --get-place-path: not a place name: $pathName" >&2
-			set +e ; return 1
-		fi
-		pathBase="$( LocalToolsPlacesResolve "${MMDAPP%/}" "$pathName" )" || { set +e ; return 1 ; }
-		while [ -n "$pathRel" ] && [ "${pathRel%/}" != "$pathRel" ] ; do pathRel="${pathRel%/}" ; done
-		printf '%s\n' "${pathBase%/}${pathRel:+/$pathRel}"
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OpGetPlacePath.include"
+		return $?
 	;;
 
 	## This workspace's distro projects by name, for any member: namespace and project, one
 	## TAB-separated row each, over ListDistroProjects; one namespace only when named.
 	--list-namespaces)
-		shift
-		if [ $# -gt 1 ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --list-namespaces: syntax is [<namespace>]" >&2
-			set +e ; return 1
-		fi
-		local nsWant="${1:-}" nsSelected="" nsStatus=0
-		[ -z "$nsWant" ] || AgentsToolsAssertBareName "$nsWant" "<namespace>" list-namespaces || { set +e ; return 1 ; }
-		if ! DistroAgentsContext --distro-from-source ; then
-			echo "⛔ ERROR: $MDSC_CMD --list-namespaces: cannot establish an input spec for workspace $MMDAPP" >&2
-			set +e ; return 1
-		fi
-		Require ListDistroProjects || :
-		nsSelected="$( Distro ListDistroProjects --select-all )" || nsStatus=$?
-		if [ "$nsStatus" != 0 ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --list-namespaces: ListDistroProjects --select-all exited $nsStatus" >&2
-			set +e ; return 1
-		fi
-		printf '%s\n' "$nsSelected" | LC_ALL=C awk -F/ -v OFS='\t' -v want="$nsWant" 'NF && $1 != "" && ( want == "" || $1 == want ) { print $1, $0 ; }'
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OpListNamespaces.include"
+		return $?
 	;;
 
 	*)

@@ -131,8 +131,10 @@ def tokensChart(state, tokens, label, view=None):
             glyphs = [" "] * height
             if total and top:
                 spans = [max(1, (amount * height + total // 2) // total) if amount else 0 for amount in amounts]
-                while sum(spans) > height:
+                excess = sum(spans) - height
+                while excess > 0:
                     spans[spans.index(max(spans))] -= 1
+                    excess -= 1
                 position = height - 1
                 for index, span in enumerate(spans):
                     for _ in range(span):

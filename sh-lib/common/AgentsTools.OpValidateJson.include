@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpValidateJson.include -- the --intern-validate-json operation. Its body, sourced from its own arm of DistroAgentsTools.fn.sh.
+##
+
+shift
+local jsonPath="$1"
+if [ -n "$jsonPath" ] ; then
+	if [ ! -f "$jsonPath" ] ; then
+		echo "$MDSC_CMD: validate-json: ⛔ ERROR: file not found: $jsonPath" >&2
+		set +e ; return 1
+	fi
+	if python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$jsonPath" >/dev/null 2>&1 ; then
+		echo "# $MDSC_CMD: validate-json: valid JSON: $jsonPath" >&2
+		return 0
+	else
+		echo "$MDSC_CMD: validate-json: ⛔ ERROR: invalid JSON: $jsonPath" >&2
+		set +e ; return 1
+	fi
+else
+	if python3 -c "import json,sys; json.load(sys.stdin)" >/dev/null 2>&1 ; then
+		echo "# $MDSC_CMD: validate-json: valid JSON (stdin)" >&2
+		return 0
+	else
+		echo "$MDSC_CMD: validate-json: ⛔ ERROR: invalid JSON (stdin)" >&2
+		set +e ; return 1
+	fi
+fi

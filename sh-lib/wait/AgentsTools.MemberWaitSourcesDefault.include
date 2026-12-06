@@ -17,7 +17,7 @@
 ## session on a recorded thread, one with no kind recorded -- reaches the Slack sources, exactly as it always
 ## did.
 AgentsToolsWaitDefaultSources(){
-	local defaultThread defaultList="" defaultSeen=" " defaultChat="" defaultKind=""
+	local defaultThread defaultList="" defaultChat="" defaultKind=""
 	type AgentsToolsCommsPrintbackSessionInUse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.include"
 	type AgentsToolsRootHarnessKindRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.include"
 	defaultChat="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
@@ -39,9 +39,7 @@ AgentsToolsWaitDefaultSources(){
 		fi
 	fi
 	type AgentsToolsConversationThreadsFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
-	for defaultThread in $( AgentsToolsSessionThreadFind 2>/dev/null ) $( AgentsToolsConversationThreadsFind 2>/dev/null ) $( AgentsToolsWaitChildThreadSources 2>/dev/null ) ; do
-		case "$defaultSeen" in *" $defaultThread "*) continue ;; esac
-		defaultSeen="$defaultSeen$defaultThread "
+	for defaultThread in $( { AgentsToolsSessionThreadFind ; AgentsToolsConversationThreadsFind ; AgentsToolsWaitChildThreadSources ; } 2>/dev/null | LC_ALL=C awk '!seen[$0]++' ) ; do
 		defaultList="$defaultList${defaultList:+ }slack:$defaultThread:conversation"
 	done
 	[ -n "$defaultList" ] || return 1

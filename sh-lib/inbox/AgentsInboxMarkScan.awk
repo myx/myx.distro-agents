@@ -6,4 +6,4 @@
 ##
 FNR == 1 { inFrontmatter = ( $0 == "---" ) ? 1 : 0 ; next ; }
 $0 == "---" { if ( inFrontmatter == 1 ) { inFrontmatter = 2 ; nextfile ; } ; next ; }
-inFrontmatter == 1 && /^mark: / { print FILENAME "\t" substr( $0, 7 ) }
+inFrontmatter == 1 && /^mark: / { print FILENAME "\t" substr( $0, 7 ) ; }

@@ -67,7 +67,7 @@
 				fi
 				if [ "$inquiryFrom" != "magic-coordinator" ] ; then
 					local inquiryRecent=""
-					[ -z "${MDAT_DATA_ROOT:-}" ] || [ -z "$inquiryFrom" ] || inquiryRecent="$( find "$MDAT_DATA_ROOT/inboxes/$inquiryFrom" -name '*.md' -mtime -1 -exec grep -l -x "from: $inquiryTarget" {} + 2> /dev/null | head -1 )" || inquiryRecent=""
+					[ -z "${MDAT_DATA_ROOT:-}" ] || [ -z "$inquiryFrom" ] || inquiryRecent="$( find "$MDAT_DATA_ROOT/inboxes/$inquiryFrom" -name '*.md' -mtime -1 -exec grep -l -x "from: $inquiryTarget" {} + 2> /dev/null | sed -n 1p )" || inquiryRecent=""
 					[ -n "$inquiryRecent" ] || inquiryRouted="magic-coordinator"
 				fi
 			;;

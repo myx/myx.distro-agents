@@ -525,9 +525,7 @@ case "$1" in
 		else
 			boardOwnerText="any owner"
 		fi
-		local boardTree=""
-		boardTree="$MDAT_DATA_ROOT/board"
-		boardScopeLine="board/<state>/*.md -- $boardStatesText, $boardTypeText, $boardOwnerText, tree: $boardTree"
+		boardScopeLine="board/<state>/*.md -- $boardStatesText, $boardTypeText, $boardOwnerText, tree: $MDAT_DATA_ROOT/board"
 
 		## A COUNT LINE IN PLACE OF THE ITEMS: the scan that is put before a member at the start of a run, which no step of its routine reads the items of.
 		if [ "$boardCountLine" = "true" ] ; then

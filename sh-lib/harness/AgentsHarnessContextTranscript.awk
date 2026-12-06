@@ -195,7 +195,7 @@ function ctxRenderTool(headText, tsText, recordText,   toolName, callId, durMs, 
 		## messages 1 to 26 and then 403 to 405 is a valid conversation. Disorder and a repeat are still refused.
 		if (jfLeaf["n"] + 0 <= ctxLastN) { ctxBad = "line " ctxLine " is message " jfLeaf["n"] ", after message " ctxLastN ; next ; }
 		ctxLastN = jfLeaf["n"] + 0
-		if (!(("record") in jfLeafSeen) && !(("record_text") in jfLeafSeen) && index($0, ",\"record\":") == 0) { ctxBad = "line " ctxLine " carries no record" ; next }
+		if (!(("record") in jfLeafSeen) && !(("record_text") in jfLeafSeen) && index($0, ",\"record\":") == 0) { ctxBad = "line " ctxLine " carries no record" ; next ; }
 		ctxMessages++
 		next
 	}

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpAdvanceSleepRun.include -- the --advance-sleep-run operation. Its body, sourced from its own arm of AgentsTools.BoardAdvance.include.
+##
+
+	shift
+	if [ $# -gt 0 ] ; then
+		echo "⛔ ERROR: $MDSC_CMD --advance-sleep-run: takes no arguments" >&2
+		set +e ; return 1
+	fi
+	## Five one-second loops, the owner's own specification.
+	local remaining=5
+	while [ "$remaining" -gt 0 ] ; do
+		echo "$remaining"
+		sleep 1
+		remaining=$(( remaining - 1 ))
+	done
+	printf 'All Done.\nPLEASE CONTINUE!\n'
+	return 0

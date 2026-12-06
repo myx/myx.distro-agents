@@ -26,9 +26,8 @@ case "$1" in
 			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 		done
 		local toState="$1"
-		shift || :
-		local itemName="$1"
-		shift || :
+		local itemName="$2"
+		shift 2 || :
 		if [ -z "$toState" ] || [ -z "$itemName" ] ; then
 			echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: syntax is <to-state> <item-filename> (--from-state:<state>|--create [--acting-member:<member>]) [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--upsert-from-slots|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>]" >&2
 			set +e ; return 1

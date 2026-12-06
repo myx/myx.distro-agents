@@ -133,20 +133,7 @@ DistroAgentsSession(){
 		## Closure steps in the order the kind sets. The selector is a routine's file name or part
 		## of one, exactly one file, as --routine takes it.
 		--get-routine-text)
-			if [ -z "${2:-}" ] || [ $# -gt 2 ] ; then
-				echo "$MDSC_CMD: ⛔ ERROR: --get-routine-text: syntax is <routine-selector>" >&2
-				set +e ; return 1
-			fi
-			type AgentsToolsSpawnRoutineMixText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
-			local routineTextFile
-			routineTextFile="$( AgentsToolsSpawnRoutineResolve "$2" )" || { set +e ; return 1 ; }
-			## A harness run that read this text into its first message (the prefetch, F10.8) is told so in one line while it is unchanged.
-			type AgentsToolsPrefetchRoutineSaid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.PrefetchRoutine.include"
-			! AgentsToolsPrefetchRoutineSaid "$routineTextFile" || return 0
-			AgentsToolsSpawnRoutineMixText "$routineTextFile" || return $?
-			## The files the routine names, as one block at the end of what is printed here: a run that reads its routine this way has no prefetch to carry them.
-			type AgentsToolsRoutineReferencesBlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineReferencesBlock.include" || { set +e ; return 1 ; }
-			AgentsToolsRoutineReferencesBlock "$routineTextFile"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.OpGetRoutineText.include"
 			return $?
 		;;
 
@@ -154,13 +141,7 @@ DistroAgentsSession(){
 		## Notes, the Opening and Closure steps of `magic-team.inline.routine` in place of its session kind's, and the result of the
 		## routine's own input scan, run now through the spawner's runner and presented as the spawner presents it.
 		--routine-run-inline)
-			if [ -z "${2:-}" ] || [ $# -gt 2 ] ; then
-				echo "$MDSC_CMD: ⛔ ERROR: --routine-run-inline: syntax is <routine-selector>" >&2
-				set +e ; return 1
-			fi
-			DistroAgentsSessionTools
-			type AgentsToolsRoutineRunInline > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRunInline.include"
-			AgentsToolsRoutineRunInline "$2"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.OpRoutineRunInline.include"
 			return $?
 		;;
 
@@ -223,36 +204,7 @@ DistroAgentsSession(){
 		## changes the frames of this session's record and appends one line of its own; its result
 		## names the frame's steps and the step the run starts at.
 		--routine-stack)
-			shift
-			DistroAgentsSessionTools
-			local stackVerb="" stackRoutine="" stackReason="" stackBy="chair"
-			while [ $# -gt 0 ] ; do
-				case "$1" in
-					--push|--replace|--return-to)
-						[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: --routine-stack $1: it names a routine. Nothing was done." >&2 ; set +e ; return 1 ; }
-						stackVerb="${1#--}" ; stackRoutine="$2" ; shift 2
-					;;
-					--rewind|--return) stackVerb="${1#--}" ; shift ;;
-					--reason)
-						[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: --routine-stack: --reason takes a text. Nothing was done." >&2 ; set +e ; return 1 ; }
-						stackReason="$2" ; shift 2
-					;;
-					--by)
-						[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: --routine-stack: --by takes chair, routine or tool. Nothing was done." >&2 ; set +e ; return 1 ; }
-						stackBy="$2" ; shift 2
-					;;
-					*)
-						echo "$MDSC_CMD: ⛔ ERROR: --routine-stack: invalid option: $1 -- syntax is --routine-stack (--push <routine>|--replace <routine>|--rewind|--return|--return-to <frame>) [--reason <text>] [--by chair|routine|tool]" >&2
-						set +e ; return 1
-					;;
-				esac
-			done
-			[ -n "$stackVerb" ] || {
-				echo "$MDSC_CMD: ⛔ ERROR: --routine-stack: syntax is --routine-stack (--push <routine>|--replace <routine>|--rewind|--return|--return-to <frame>) [--reason <text>] [--by chair|routine|tool]. Nothing was done." >&2
-				set +e ; return 1
-			}
-			type AgentsToolsRoutineStackMove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
-			AgentsToolsRoutineStackMove "$stackVerb" "$stackRoutine" "$stackReason" "$stackBy"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.OpRoutineStack.include"
 			return $?
 		;;
 

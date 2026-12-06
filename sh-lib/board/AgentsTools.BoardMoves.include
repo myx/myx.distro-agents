@@ -17,9 +17,8 @@
 AgentsToolsBoardToProcessed(){ ## <team-member> <item-filename> --from-state:<state> [--header:<upsert|append|remove>:name[:value]]... [--recheck-in <v>] [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<x>|--edit-patch-from-stdin]
 	local MDSC_CMD='DistroAgentsTools'
 	local callingMember="$1"
-	shift || :
-	local itemName="$1"
-	shift || :
+	local itemName="$2"
+	shift 2 || :
 	if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --move-to-processed: syntax is --team-member <team-member> <item-filename> --from-state:<state> [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 		set +e ; return 1
@@ -119,9 +118,8 @@ case "$1" in
 
 	--move-to-pending)
 		local callingMember="$2"
-		shift 2 || :
-		local itemName="$1"
-		shift || :
+		local itemName="$3"
+		shift 3 || :
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --move-to-pending: syntax is <team-member> <item-filename> --from-state:<state> [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 			set +e ; return 1
@@ -160,9 +158,8 @@ case "$1" in
 	## the two arms that stamp, defaulting execution-receipt to blocked:<timestamp>.
 	--move-to-blocked)
 		local callingMember="$2"
-		shift 2 || :
-		local itemName="$1"
-		shift || :
+		local itemName="$3"
+		shift 3 || :
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --move-to-blocked: syntax is <team-member> <item-filename> --from-state:<state> [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 			set +e ; return 1
@@ -211,9 +208,8 @@ case "$1" in
 
 	--move-to-backlog)
 		local callingMember="$2"
-		shift 2 || :
-		local itemName="$1"
-		shift || :
+		local itemName="$3"
+		shift 3 || :
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --move-to-backlog: syntax is <team-member> <item-filename> --from-state:<state> [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 			set +e ; return 1
@@ -252,9 +248,8 @@ case "$1" in
 	## board) -- each keeps its own validation; not to be merged into one.
 	--move-to-parked)
 		local callingMember="$2"
-		shift 2 || :
-		local itemName="$1"
-		shift || :
+		local itemName="$3"
+		shift 3 || :
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --move-to-parked: syntax is <team-member> <item-filename> --from-state:<state> [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
 			set +e ; return 1
@@ -298,9 +293,8 @@ case "$1" in
 
 	--create-running)
 		local callingMember="$2"
-		shift 2 || :
-		local itemName="$1"
-		shift || :
+		local itemName="$3"
+		shift 3 || :
 		if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --create-running: syntax is <team-member> <item-filename> (--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin) [--header:<upsert|append|remove>:name[:value]]..." >&2
 			set +e ; return 1

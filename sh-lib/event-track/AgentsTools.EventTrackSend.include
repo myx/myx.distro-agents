@@ -135,7 +135,7 @@ if ! type AgentsToolsEventTrackSendDir > /dev/null 2>&1 ; then
 			[ "$sendSeq" -lt 9999999 ] || { sendRc=1 ; break ; }
 			sendTry=$(( sendTry + 1 ))
 			sendSeq=$(( sendSeq + 1 ))
-			sendName="$( printf '%07d' "$sendSeq" )"
+			printf -v sendName '%07d' "$sendSeq"
 			mkdir "$sendOut/$sendName" 2>/dev/null && break
 			sendName=""
 		done

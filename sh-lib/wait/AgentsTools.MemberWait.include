@@ -159,8 +159,7 @@ AgentsWaitAddressConvInto(){ ## variable, member, source -- the conversation of 
 ## The ids of the messages a person wrote in one source's rendering that a wait returned. The member's own and non-user ids are left out.
 AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Slack id
 	local seenChannel=""
-	## A source that keeps its own ids beside its rendering answers for itself, before any channel is worked out.
-	## THE SESSION CHAT keeps its own ids, the probe's block numbers (S6.48): it answers here, before any channel is worked out.
+	## THE SESSION CHAT keeps its own ids beside its rendering, the probe's block numbers (S6.48), and answers before any channel is worked out.
 	case "$2" in chat:*) LC_ALL=C sed -n 's/^eye //p' "$3.newest" 2> /dev/null ; return 0 ;; esac
 	case "${2/#slack:client:/slack:}" in
 		slack:[CDG][A-Z0-9]*) seenChannel="${2#slack:}" ; seenChannel="${seenChannel%%:*}" ;;
@@ -200,8 +199,7 @@ AgentsWaitSourceModeApply(){ ## member, source, form, in, out
 		echo "# --wait-for-input: $2#full: this call has no session folder to keep the messages in, so each is returned whole" >&2
 		return 1
 	fi
-	## The kept-messages folder is passed as the empty string in every other mode: decided in the shell, never
-	## by a command substitution inside the awk's own arguments.
+	## The kept-messages folder is passed empty in every other mode: decided in the shell, never by a command substitution in the awk's arguments.
 	[ "$3" != "full" ] || applyKeepDir="$applyDir"
 	LC_ALL=C awk -v mode="$3" -v ref="$applyRef" -v member="$1" -v cutFlag="$5.cut" -v longBytes="${agentsReplyLongBytes:-4096}" -v dir="$applyKeepDir" -v indexFile="$applyIndex" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSourceMode.awk" < "$4" > "$5" 2> /dev/null || return 1

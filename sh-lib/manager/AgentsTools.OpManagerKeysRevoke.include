@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpManagerKeysRevoke.include -- the --manager-keys-revoke operation. Its body, sourced from its own arm of AgentsTools.ManagerKeysState.include.
+##
+
+shift
+[ $# -eq 1 ] || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-revoke: syntax is --manager-keys-revoke <key>, got $# argument(s) -- nothing was done" >&2 ; set +e ; return 1 ; }
+AgentsToolsManagerKeysStateName "$1" || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-revoke: syntax is --manager-keys-revoke <key>, and the word given is no name of a key -- nothing was done" >&2 ; set +e ; return 1 ; }
+AgentsToolsManagerKeysStateFind "$1" || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-revoke: no key of that name stands in the registry -- nothing was done. --manager-keys-state lists the keys there are" >&2 ; set +e ; return 1 ; }
+[ "$keysState" = "served" ] || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-revoke: the key is $keysState, not served, and only a served key is revoked -- nothing was done" >&2 ; set +e ; return 1 ; }
+AgentsToolsManagerKeysStateSet "$1" "revoked" || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-revoke: the registry cannot be written -- nothing was done" >&2 ; set +e ; return 1 ; }
+printf 'revoked\t%s\trevoked\n' "$1"
+return 0

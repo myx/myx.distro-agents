@@ -205,7 +205,7 @@
 			if [ -n "$callerFields" ] ; then callerFields="$callerFields"$'\n'"${stampLines%$'\n'}" ; else callerFields="${stampLines%$'\n'}" ; fi
 		fi
 		local mergedContent
-		mergedContent="$( printf -- '---\n%s\n%s\n---\n\n%s' "$lockFields" "$callerFields" "$callerBody" )"
+		printf -v mergedContent -- '---\n%s\n%s\n---\n\n%s' "$lockFields" "$callerFields" "$callerBody"
 		## Delegates to the same git-backed, session-id-checked primitive the
 		## lock note already uses -- the target now genuinely carries a
 		## session-id (it is the same document), so the stale/stolen-lock

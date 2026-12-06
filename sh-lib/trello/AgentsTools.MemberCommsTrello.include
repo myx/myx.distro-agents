@@ -239,9 +239,8 @@ case "$1" in
 				*) postOp="--intern-op-comms-trello-post-comment" ;;
 			esac
 			local callingMember="$1"
-			shift || :
-			local cardId="$1"
-			shift || :
+			local cardId="$2"
+			shift 2 || :
 
 			if [ -z "$callingMember" ] || [ -z "$cardId" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD $postOp: syntax is <team-member> <card-id> [text...]|--from-stdin|--from-file <path>" >&2

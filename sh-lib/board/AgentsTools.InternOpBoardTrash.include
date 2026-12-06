@@ -179,9 +179,8 @@ case "$1" in
 		fi
 
 		local boardState="$1"
-		shift || :
-		local itemName="$1"
-		shift || :
+		local itemName="$2"
+		shift 2 || :
 		if [ -z "$boardState" ] || [ -z "$itemName" ] ; then
 			echo "$MDSC_CMD: board-trash: ⛔ ERROR: syntax is <team-member> <board-state> <item-name>" >&2
 			set +e ; return 1

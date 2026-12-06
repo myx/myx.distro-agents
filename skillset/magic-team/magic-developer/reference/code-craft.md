@@ -203,6 +203,8 @@ A checker reports green on its own counterexample as readily as on a clean subje
 - A guard is one builtin; a load is a parse. No operation does parser or interpreter work it does not need: no load on a path that does not call into the file, no fork a builtin can do, no subshell per record where one awk pass reads them all.
 - A call path starts no subshell and no process per call. A Wait round, a tool call and a spawn start are call paths.
 - `printf -v` fills a named variable. An array grows by `+=( "$x" )` in a loop fed by a redirection, never by a command substitution.
+- A membership or containment test re-scanned as its collection grows is quadratic, not linear. Look for a contains / `in` / match test inside a loop that appends to the thing it scans — `case "$seen" in *" $item "*)`, `grep -F -- "$item" "$list"`, `[ "$x" = "$item" ]`, an awk `in` scan — whatever the collection is: a growing string, an array, a file, a command's output. Each turn reads the whole accumulated list, so n turns cost n². Code it with a kept index — an associative array, or a set read once — which answers membership in one step; do not re-scan the growing list.
+- A scan re-run over the whole collection per outer item is quadratic. Look for an inner `grep`/`awk`/`while` over a full list re-run inside a per-item outer loop — `for x in $all ; do grep -F -- "$x" "$big" ; done`, O(hosts×repos), O(export×scripts) — reading the whole list once per outer item. Code it as one pass over the collection — one awk over all the records, or a kept index — that serves every item; do not re-run the scan per item.
 - A review requires all of this. Code that breaks it is sent back, whatever else it fixes.
 
 ## The three costs of needless work

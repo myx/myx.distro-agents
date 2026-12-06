@@ -62,7 +62,7 @@ case "$1" in
 		fi
 
 		local allStates=( $agentsBoardStates )
-		local phaseAArgs=() s n
+		local phaseAArgs=() s nameOne
 
 		if [ "$scanHasDocument" = "true" ] ; then
 			phaseAArgs+=( --no-inbox-inquiry --no-inbox-reflections --no-inbox-notes --no-inbox-other )
@@ -71,11 +71,11 @@ case "$1" in
 		fi
 		for s in ${allStates[@]+"${allStates[@]}"} ; do phaseAArgs+=( --state "$s" ) ; done
 		if [ ${#names[@]} -gt 0 ] ; then
-			for n in ${names[@]+"${names[@]}"} ; do phaseAArgs+=( --item "$n" ) ; done
+			for nameOne in ${names[@]+"${names[@]}"} ; do phaseAArgs+=( --item "$nameOne" ) ; done
 		fi
 
 		local phaseAOutput
-		[ -z "$scanNote" ] || printf '%s\n' "$scanNote"
+		[ -z "$scanNote" ] || printf '%s\nameOne' "$scanNote"
 				phaseAOutput="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$callingMember" ${phaseAArgs[@]+"${phaseAArgs[@]}"} \
 			--header blocks --header blocked-by --all-types \
 			--no-slack --no-email --no-trello \
@@ -84,17 +84,17 @@ case "$1" in
 
 		local unionNames=()
 		if [ ${#names[@]} -gt 0 ] ; then
-			for n in ${names[@]+"${names[@]}"} ; do unionNames+=( "$n" ) ; done
+			for nameOne in ${names[@]+"${names[@]}"} ; do unionNames+=( "$nameOne" ) ; done
 		fi
 
 		## blocks:/blocked-by: carry bare names while --item compares against
 		## the filename -- without this every reached item is dropped.
-		while IFS= read -r n ; do
-			[ -z "$n" ] && continue
-			case "$n" in *.md) ;; *) n="$n.md" ;; esac
+		while IFS= read -r nameOne ; do
+			[ -z "$nameOne" ] && continue
+			case "$nameOne" in *.md) ;; *) nameOne="$nameOne.md" ;; esac
 			case " ${unionNames[*]} " in
-				*" $n "*) ;;
-				*) unionNames+=( "$n" ) ;;
+				*" $nameOne "*) ;;
+				*) unionNames+=( "$nameOne" ) ;;
 			esac
 		done < <( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineCoworkingReferenceNames.awk" <<< "$phaseAOutput" | sort -u )
 
@@ -106,7 +106,7 @@ case "$1" in
 		## moved to a terminal one.
 		local phaseBArgs=()
 		for s in ${allStates[@]+"${allStates[@]}"} ; do phaseBArgs+=( --state "$s" ) ; done
-		for n in ${unionNames[@]+"${unionNames[@]}"} ; do phaseBArgs+=( --item "$n" ) ; done
+		for nameOne in ${unionNames[@]+"${unionNames[@]}"} ; do phaseBArgs+=( --item "$nameOne" ) ; done
 
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$callingMember" ${phaseBArgs[@]+"${phaseBArgs[@]}"} \
 			--all-types --item-include-inbox \

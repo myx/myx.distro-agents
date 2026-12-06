@@ -30,9 +30,8 @@ case "$1" in
 			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 		done
 		local memberName="$1"
-		shift || :
-		local itemName="$1"
-		shift || :
+		local itemName="$2"
+		shift 2 || :
 		if [ -z "$memberName" ] || [ -z "$itemName" ] ; then
 			echo "$MDSC_CMD: member-inbox-upsert: ⛔ ERROR: syntax is <member> <item-filename> [--from-member <member>] [--include-processed] [--standing yes|no] [--no-commit] -- content via stdin, --from-file <path>, --upsert-from-slots, or --edit-patch-from-stdin" >&2
 			set +e ; return 1

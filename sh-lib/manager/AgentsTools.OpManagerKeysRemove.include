@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpManagerKeysRemove.include -- the --manager-keys-remove operation. Its body, sourced from its own arm of AgentsTools.ManagerKeysState.include.
+##
+
+shift
+[ $# -eq 1 ] || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-remove: syntax is --manager-keys-remove <key>, got $# argument(s) -- nothing was done" >&2 ; set +e ; return 1 ; }
+AgentsToolsManagerKeysStateName "$1" || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-remove: syntax is --manager-keys-remove <key>, and the word given is no name of a key -- nothing was done" >&2 ; set +e ; return 1 ; }
+AgentsToolsManagerKeysStateFind "$1" || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-remove: no key of that name stands in the registry -- nothing was removed. --manager-keys-state lists the keys there are" >&2 ; set +e ; return 1 ; }
+[ "$keysState" != "served" ] || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-remove: the key is served, live, and an active key is never removed -- revoke it first -- nothing was removed" >&2 ; set +e ; return 1 ; }
+AgentsToolsManagerKeysStateDrop "$1" || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-remove: the registry cannot be written -- nothing was removed" >&2 ; set +e ; return 1 ; }
+printf 'removed\t%s\n' "$1"
+return 0

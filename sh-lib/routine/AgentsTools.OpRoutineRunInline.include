@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpRoutineRunInline.include -- the --routine-run-inline operation. Its body, sourced from its own arm of DistroAgentsSession.fn.sh.
+##
+
+shift
+if [ -z "${1:-}" ] || [ $# -gt 1 ] ; then
+	echo "$MDSC_CMD: ⛔ ERROR: --routine-run-inline: syntax is <routine-selector>" >&2
+	set +e ; return 1
+fi
+DistroAgentsSessionTools
+type AgentsToolsRoutineRunInline > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRunInline.include"
+AgentsToolsRoutineRunInline "$1"
+return $?

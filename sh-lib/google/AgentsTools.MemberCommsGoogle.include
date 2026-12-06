@@ -229,9 +229,8 @@ case "$1" in
 				set +e ; return 1
 			fi
 			local googleSheetId="$1"
-			shift || :
-			local googleRange="$1"
-			shift || :
+			local googleRange="$2"
+			shift 2 || :
 			if [ -z "$googleSheetId" ] || [ -z "$googleRange" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --google-sheet-read: syntax is <team-member> <sheet-id> <a1-range> [--unformatted] -- both the spreadsheet id and an A1 range are required; a range is what fixes the column width the output is padded to" >&2
 				set +e ; return 1
@@ -289,11 +288,9 @@ case "$1" in
 
 		--intern-op-comms-google-sheet-write)
 			local memberName="$2"
-			shift 2 || :
-			local googleSheetId="$1"
-			shift || :
-			local googleRange="$1"
-			shift || :
+			local googleSheetId="$3"
+			local googleRange="$4"
+			shift 4 || :
 			if [ -z "$memberName" ] || [ -z "$googleSheetId" ] || [ -z "$googleRange" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --google-sheet-write: syntax is <team-member> <sheet-id> <a1-range> [--append] [--user-entered] (--from-stdin|--from-file <path>) -- the acting member, the spreadsheet and the range are all required" >&2
 				set +e ; return 1
@@ -349,11 +346,9 @@ case "$1" in
 
 		--intern-op-comms-google-sheet-clear)
 			local memberName="$2"
-			shift 2 || :
-			local googleSheetId="$1"
-			shift || :
-			local googleRange="$1"
-			shift || :
+			local googleSheetId="$3"
+			local googleRange="$4"
+			shift 4 || :
 			if [ -z "$memberName" ] || [ -z "$googleSheetId" ] || [ -z "$googleRange" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --google-sheet-clear: syntax is <team-member> <sheet-id> <a1-range> -- the acting member, the spreadsheet and the range are all required. The range is required and is never defaulted: there is no whole-sheet shorthand here, because a mistyped default would erase a spreadsheet" >&2
 				set +e ; return 1
@@ -375,9 +370,8 @@ case "$1" in
 
 		--intern-op-comms-google-doc-read)
 			local memberName="$2"
-			shift 2 || :
-			local googleDocId="$1"
-			shift || :
+			local googleDocId="$3"
+			shift 3 || :
 			if [ -z "$memberName" ] || [ -z "$googleDocId" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --google-doc-read: syntax is <team-member> <doc-id> -- the acting member is required, since a document is readable only by identities it is shared with" >&2
 				set +e ; return 1
@@ -399,9 +393,8 @@ case "$1" in
 
 		--intern-op-comms-google-doc-write)
 			local memberName="$2"
-			shift 2 || :
-			local googleDocId="$1"
-			shift || :
+			local googleDocId="$3"
+			shift 3 || :
 			if [ -z "$memberName" ] || [ -z "$googleDocId" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --google-doc-write: syntax is <team-member> <doc-id> (<text...>|--from-stdin|--from-file <path>) -- the acting member and the document are both required" >&2
 				set +e ; return 1
@@ -448,9 +441,8 @@ case "$1" in
 
 		--intern-op-comms-google-doc-replace)
 			local memberName="$2"
-			shift 2 || :
-			local googleDocId="$1"
-			shift || :
+			local googleDocId="$3"
+			shift 3 || :
 			if [ -z "$memberName" ] || [ -z "$googleDocId" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --google-doc-replace: syntax is <team-member> <doc-id> (--from-stdin|--from-file <path>) -- the acting member and the document are both required, and the body comes from a file or a pipe, never from words on a command line" >&2
 				set +e ; return 1
@@ -491,9 +483,8 @@ case "$1" in
 
 		--intern-op-comms-google-comment-read)
 			local memberName="$2"
-			shift 2 || :
-			local googleFileId="$1"
-			shift || :
+			local googleFileId="$3"
+			shift 3 || :
 			if [ -z "$memberName" ] || [ -z "$googleFileId" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --google-comment-read: syntax is <team-member> <file-id> -- the acting member is required, since comments are visible only to identities the file is shared with" >&2
 				set +e ; return 1
@@ -515,9 +506,8 @@ case "$1" in
 
 		--intern-op-comms-google-comment-post)
 			local memberName="$2"
-			shift 2 || :
-			local googleFileId="$1"
-			shift || :
+			local googleFileId="$3"
+			shift 3 || :
 			if [ -z "$memberName" ] || [ -z "$googleFileId" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --google-comment-post: syntax is <team-member> <file-id> (<text...>|--from-stdin|--from-file <path>) -- the acting member is required, since a comment is authored by one identity and that member decides which account signs it" >&2
 				set +e ; return 1

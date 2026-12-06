@@ -304,16 +304,20 @@ def submitRoutineSlots(state, dialog, button):
     if about["blocked"]:
         return "%s can be taken by no member: nothing can be started" % ", ".join(about["blocked"])
     members = []
+    membersSeen = set()
     chosenBy = {}
     for name, side in zip(about["chooses"], about["chooseSides"]):
         chosen = dialogValue(dialog, name)
         chosenBy[name] = chosen
-        if side == "executors" and chosen and chosen not in members:
+        if side == "executors" and chosen and chosen not in membersSeen:
+            membersSeen.add(chosen)
             members.append(chosen)
     participants = []
+    participantsSeen = set()
     for entry in about["participants"]:
         entry = chosenBy.get(entry, entry)
-        if entry and entry not in participants:
+        if entry and entry not in participantsSeen:
+            participantsSeen.add(entry)
             participants.append(entry)
     routine = about["routine"]
     name = dialogValue(dialog, "name").strip()

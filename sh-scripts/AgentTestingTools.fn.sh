@@ -56,76 +56,8 @@ AgentTestingTools(){
 		## With --wait the call stays until the batch has run them, and says how they came out. The outcome is read by the request's id, with
 		## `--retest-result`.
 		--request-tests)
-			local requestOp="$1" requestMember requestWhy="" requestProject="" requestAbout="" requestPriority="no-wait" requestTests="" requestFiles=""
-			local requestArgs=() requestWhat="" requestOut="" requestPid requestId="" requestText requestFile="" requestRc=0 requestLeft
-			shift
-			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-			requestMember="$( AgentsToolsActingMember )"
-			if [ -z "$requestMember" ] ; then
-				echo "$MDSC_CMD: ⛔ ERROR: $requestOp: a testing need is raised by a member, and this call comes from no member's session -- a console user queues tests with --retest-queue --by <who>" >&2
-				set +e ; return 1
-			fi
-			while [ $# -gt 0 ] ; do
-				case "$1" in
-					--why|--project|--file|--about)
-						[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $requestOp: $1 takes a value" >&2 ; set +e ; return 1 ; }
-						case "$1" in
-							--why) requestWhy="$2" ;;
-							--project) requestProject="$2" ;;
-							--about) requestAbout="$2" ;;
-							--file) requestFiles="$requestFiles${requestFiles:+, }$2" ;;
-						esac
-						requestArgs[${#requestArgs[@]}]="$1" ; requestArgs[${#requestArgs[@]}]="$2"
-						shift 2
-					;;
-					--wait|--no-wait) requestPriority="${1#--}" ; requestArgs[${#requestArgs[@]}]="$1" ; shift ;;
-					--by) echo "$MDSC_CMD: ⛔ ERROR: $requestOp: --by is not given: the request is the calling member's, $requestMember" >&2 ; set +e ; return 1 ;;
-					-*) echo "$MDSC_CMD: ⛔ ERROR: $requestOp: unknown option: $1" >&2 ; set +e ; return 1 ;;
-					*) requestTests="$requestTests${requestTests:+, }$1" ; requestArgs[${#requestArgs[@]}]="$1" ; shift ;;
-				esac
-			done
-			if [ -z "$requestWhy" ] ; then
-				echo "$MDSC_CMD: ⛔ ERROR: $requestOp: syntax is --why <text> [--project <p>] [--file <changed-file>]... [--about <scratch-folder>] [--wait|--no-wait] [<test>...]" >&2
-				set +e ; return 1
-			fi
-			[ -z "$requestProject" ] || requestWhat="the tests registered for the project $requestProject"
-			[ -z "$requestTests" ] || requestWhat="$requestWhat${requestWhat:+; }$requestTests"
-			[ -z "$requestFiles" ] || requestWhat="$requestWhat${requestWhat:+; }every test not yet passed, for the changed files $requestFiles"
-			[ -z "$requestAbout" ] || requestWhat="$requestWhat${requestWhat:+, }in the copy $requestAbout"
-			type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-			mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
-			requestOut="$( mktemp "$MMDAPP/.local/temp/agent-testing-tools.XXXXXX" )" || { set +e ; return 1 ; }
-			## The queue checks the request first, and a refused one asks nobody. With --wait it stays until its batch is run, so it runs apart,
-			## and the inquiry is filed as soon as it has said the request's id.
-			( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --retest-queue --by "$requestMember" ${requestArgs[@]+"${requestArgs[@]}"} > "$requestOut" 2> "$requestOut.err" < /dev/null ) &
-			requestPid=$!
-			requestLeft=300
-			while [ "$requestLeft" -gt 0 ] ; do
-				requestId="$( LC_ALL=C sed -n '/^\(retest-[0-9A-Za-z-]*\)$/{ s/^\(retest-[0-9A-Za-z-]*\)$/\1/p; q; }"$requestOut" ' )"
-				[ -z "$requestId" ] || break
-				kill -0 "$requestPid" 2> /dev/null || break
-				sleep 0.2 ; requestLeft=$(( requestLeft - 1 ))
-			done
-			if [ -n "$requestId" ] ; then
-				requestText="$( ASKP_F_member="$requestMember" ASKP_F_why="$requestWhy" ASKP_F_what="${requestWhat:-the tests of the request}" ASKP_F_request="$requestId" ASKP_F_priority="$requestPriority" AgentsToolsEscalationNote "Testing/tests-wanted" )" || requestText=""
-				if [ -n "$requestText" ] ; then
-					requestFile="$( mktemp "$MMDAPP/.local/temp/agent-testing-tools.XXXXXX" )" && printf '%s\n' "$requestText" > "$requestFile" || requestFile=""
-					if [ -z "$requestFile" ] || ! "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --upsert-inbox-inquiry magic-tester "inquiry-$( date -u +%Y%m%dT%H%MZ )-tests-wanted-${requestId##*-}.md" --from-member "$requestMember" --from-file "$requestFile" > /dev/null 2>&1 ; then
-						echo "$MDSC_CMD: ⚠️ WARNING: $requestOp: the request $requestId is queued, but the inquiry to magic-tester could not be filed" >&2
-					fi
-					[ -z "$requestFile" ] || rm -f "$requestFile"
-				else
-					echo "$MDSC_CMD: ⚠️ WARNING: $requestOp: the request $requestId is queued, but its inquiry to magic-tester could not be filled from its template (tooling-note.post.format.md, Testing/tests-wanted)" >&2
-				fi
-			fi
-			## The id is said as soon as the inquiry is filed, for a caller that stays; the rest once the queue has said all it does.
-			[ -z "$requestId" ] || printf '%s\n' "$requestId"
-			wait "$requestPid" ; requestRc=$?
-			cat "$requestOut.err" >&2
-			if [ -n "$requestId" ] ; then LC_ALL=C sed 1d "$requestOut" ; else cat "$requestOut" ; fi
-			rm -f "$requestOut" "$requestOut.err"
-			[ -n "$requestId" ] || [ "$requestRc" != 0 ] || requestRc=1
-			set +e ; return "$requestRc"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OpRequestTests.include"
+			return $?
 		;;
 
 		*)

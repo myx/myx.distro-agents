@@ -34,9 +34,8 @@ case "$1" in
 				;;
 			esac
 			local target="$1"
-			shift || :
-			local emoji="$1"
-			shift || :
+			local emoji="$2"
+			shift 2 || :
 			if [ -z "$target" ] || [ -z "$emoji" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-react: syntax is <team-member> <channel>:<ts> <emoji-name> [--identity-bot] [--remove]" >&2
 				set +e ; return 1

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpListNamespaces.include -- the --list-namespaces operation. Its body, sourced from its own arm of AgentsTools.InternDirectory.include.
+##
+
+type LocalToolsPlacesResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+shift
+if [ $# -gt 1 ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --list-namespaces: syntax is [<namespace>]" >&2
+	set +e ; return 1
+fi
+local nsWant="${1:-}" nsSelected="" nsStatus=0
+[ -z "$nsWant" ] || AgentsToolsAssertBareName "$nsWant" "<namespace>" list-namespaces || { set +e ; return 1 ; }
+if ! DistroAgentsContext --distro-from-source ; then
+	echo "⛔ ERROR: $MDSC_CMD --list-namespaces: cannot establish an input spec for workspace $MMDAPP" >&2
+	set +e ; return 1
+fi
+Require ListDistroProjects || :
+nsSelected="$( Distro ListDistroProjects --select-all )" || nsStatus=$?
+if [ "$nsStatus" != 0 ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --list-namespaces: ListDistroProjects --select-all exited $nsStatus" >&2
+	set +e ; return 1
+fi
+printf '%s\n' "$nsSelected" | LC_ALL=C awk -F/ -v OFS='\t' -v want="$nsWant" 'NF && $1 != "" && ( want == "" || $1 == want ) { print $1, $0 ; }'
+return 0

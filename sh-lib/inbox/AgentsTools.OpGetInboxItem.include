@@ -3,9 +3,8 @@
 
 ## AgentsTools.OpGetInboxItem.include -- the operation `--get-inbox-item`, sourced by AgentsTools.Member.include with the operation's arguments.
 		local memberName="$2"
-		shift 2 || :
-		local itemName="$1"
-		shift || :
+		local itemName="$3"
+		shift 3 || :
 		if [ -z "$memberName" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --get-inbox-item: syntax is [--team-member <member>] <item-filename> [--include-processed] [--start-line <N> --end-line <N>]" >&2
 			set +e ; return 1

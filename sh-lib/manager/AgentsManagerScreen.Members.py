@@ -63,8 +63,10 @@ def memberGrantRows(state, path):
 ## at TABLE_CAP).
 def grantRows(grants, coversCells=GRANT_COVERS_CELLS):
     kinds = []
+    seen = set()
     for grant in grants:
-        if grant["kind"] not in kinds:
+        if grant["kind"] not in seen:
+            seen.add(grant["kind"])
             kinds.append(grant["kind"])
     rows = []
     for index, grant in enumerate(grants):

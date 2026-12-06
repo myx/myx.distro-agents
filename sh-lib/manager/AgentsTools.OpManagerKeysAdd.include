@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpManagerKeysAdd.include -- the --manager-keys-add operation. Its body, sourced from its own arm of AgentsTools.ManagerKeysState.include.
+##
+
+shift
+local addFile addDir addName addMaterial
+[ $# -eq 1 ] || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-add: syntax is --manager-keys-add <key>, the material on the standard input, got $# argument(s) -- nothing was added" >&2 ; set +e ; return 1 ; }
+addName="$1"
+AgentsToolsManagerKeysStateName "$addName" || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-add: syntax is --manager-keys-add <key>, and the word given is no name of a key: lower-case letters, digits and - -- nothing was added" >&2 ; set +e ; return 1 ; }
+if AgentsToolsManagerKeysStateFind "$addName" ; then
+	echo "⛔ ERROR: $MDSC_CMD --manager-keys-add: a key of that name stands in the registry already, and a key is added once -- nothing was added" >&2
+	set +e ; return 1
+fi
+IFS= read -r addMaterial || addMaterial=""
+[ -n "$addMaterial" ] || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-add: the standard input holds no material for the key -- nothing was added" >&2 ; set +e ; return 1 ; }
+addFile="${MMDAPP%/}/.local/agents/keys.registry" ; addDir="${addFile%/*}"
+[ -d "$addDir" ] || { mkdir -p "$addDir" && chmod 700 "$addDir" ; } || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-add: the folder of the registry could not be made -- nothing was added" >&2 ; set +e ; return 1 ; }
+addMaterial="$( AgentsToolsManagerKeysStateField "$addMaterial" )"
+printf '%s\tpending\t%s\n' "$addName" "$addMaterial" >> "$addFile" || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-add: the registry cannot be written -- nothing was added" >&2 ; set +e ; return 1 ; }
+printf 'added\t%s\tpending\t%s\n' "$addName" "$addMaterial"
+return 0

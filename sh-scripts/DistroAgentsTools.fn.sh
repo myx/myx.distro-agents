@@ -52,6 +52,9 @@ DistroAgentsTools(){
 	## THE SERVICE THREADS START CHEAP: --intern-session-control and --intern-session-comms are started by the dozen and restarted
 	## lazily, each the shell process of one session, so a start sources its own include alone -- never the front table, the option
 	## parser or the context setup, which neither of them reads. A start cost 577,680 bytes before this.
+	## THE LIST READS START CHEAP TOO: --manager-session-list and its active and closed siblings are the screen's every-view reads,
+	## and none of the three takes a common option (--team-member, --session-id, ...), so each sources its own dispatcher alone,
+	## never the front table or the option parser, which it does not read. A read cost the front table and the option parser before this.
 	case "${1:-}" in
 		--intern-session-control)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionControl.include"
@@ -59,6 +62,10 @@ DistroAgentsTools(){
 		;;
 		--intern-session-comms)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionComms.include"
+			return $?
+		;;
+		--manager-session-list|--manager-session-active-list|--manager-session-closed-list)
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.include"
 			return $?
 		;;
 	esac
@@ -264,29 +271,8 @@ DistroAgentsTools(){
 		;;
 
 		--intern-validate-json)
-			shift
-			local jsonPath="$1"
-			if [ -n "$jsonPath" ] ; then
-				if [ ! -f "$jsonPath" ] ; then
-					echo "$MDSC_CMD: validate-json: ⛔ ERROR: file not found: $jsonPath" >&2
-					set +e ; return 1
-				fi
-				if python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$jsonPath" >/dev/null 2>&1 ; then
-					echo "# $MDSC_CMD: validate-json: valid JSON: $jsonPath" >&2
-					return 0
-				else
-					echo "$MDSC_CMD: validate-json: ⛔ ERROR: invalid JSON: $jsonPath" >&2
-					set +e ; return 1
-				fi
-			else
-				if python3 -c "import json,sys; json.load(sys.stdin)" >/dev/null 2>&1 ; then
-					echo "# $MDSC_CMD: validate-json: valid JSON (stdin)" >&2
-					return 0
-				else
-					echo "$MDSC_CMD: validate-json: ⛔ ERROR: invalid JSON (stdin)" >&2
-					set +e ; return 1
-				fi
-			fi
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OpValidateJson.include"
+			return $?
 		;;
 
 		## Sketch 10.6's tester family: `--tester-<operation>` is DistroAgentsTesting.fn.sh `--<operation>`, one thin stub an operation,

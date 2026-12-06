@@ -57,9 +57,8 @@ case "$1" in
 		done
 
 		local inboxMember="$1"
-		shift || :
-		local itemName="$1"
-		shift || :
+		local itemName="$2"
+		shift 2 || :
 		if [ -z "$inboxMember" ] || [ -z "$itemName" ] ; then
 			echo "$MDSC_CMD: inbox-to-processed: ⛔ ERROR: syntax is <member> <item-filename> [--include-processed] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--edit-script-from-stdin:<py|awk>]" >&2
 			set +e ; return 1

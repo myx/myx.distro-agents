@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpManagerPresetList.include -- the --manager-preset-list operation. Its body, sourced from its own arm of AgentsTools.ManagerPreset.include.
+##
+
+shift
+local listName listFile listKeys listExtends listService listModel listEffort listUsers
+[ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-list: syntax is --manager-preset-list, got $# argument(s) -- nothing is shown" >&2 ; set +e ; return 1 ; }
+while IFS= read -r listName ; do
+	[ -n "$listName" ] || continue
+	listFile="$( AgentsSettingsScopeFile "$MMDAPP" "preset-$listName" )"
+	listKeys="$( AgentsToolsManagerPresetKeys "$MMDAPP" "preset-$listName" )"
+	listExtends="$( AgentsToolsPresetRead "$MMDAPP" "preset-$listName" PRESET_EXTEND )"
+	listService="$( AgentsToolsPresetEffective "$MMDAPP" "$listName" PRESET_CLI_SERVICE 2> /dev/null )" || listService=""
+	listModel="$( AgentsToolsPresetEffective "$MMDAPP" "$listName" PRESET_MODEL_OR_MACRO 2> /dev/null )" || listModel=""
+	listEffort="$( AgentsToolsPresetEffective "$MMDAPP" "$listName" PRESET_EFFORT 2> /dev/null )" || listEffort=""
+	listUsers="$( AgentsToolsPresetUsers "$listName" )"
+	printf 'preset\tagents:preset-%s\t%s\t%s\t%s\tyes\t%s\t%s\t%s\t%s\t%s\t%s\n' "$listName" "$( AgentsToolsManagerPresetField "Agents: preset-$listName" )" "$listKeys" "$( [ "$listKeys" -gt 0 ] && echo yes || echo no )" \
+		"$( AgentsToolsManagerPresetField "$listFile" )" "$( AgentsToolsManagerPresetField "$listExtends" )" "$( AgentsToolsManagerPresetField "$listService" )" \
+		"$( AgentsToolsManagerPresetField "$listModel" )" "$( AgentsToolsManagerPresetField "$listEffort" )" "$( AgentsToolsManagerPresetField "$listUsers" )"
+done <<< "$( AgentsToolsManagerPresetNames )"
+return 0

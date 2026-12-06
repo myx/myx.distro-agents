@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpGetPlacePath.include -- the --get-place-path operation. Its body, sourced from its own arm of AgentsTools.InternDirectory.include.
+##
+
+type LocalToolsPlacesResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+shift
+if [ $# -ne 1 ] || [ -z "$1" ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --get-place-path: syntax is <name>[/<relative>]" >&2
+	set +e ; return 1
+fi
+local pathName="${1%%/*}" pathRel="" pathBase
+case "$1" in */*) pathRel="${1#*/}" ;; esac
+case "/$pathRel/" in
+	*/../*)
+		echo "⛔ ERROR: $MDSC_CMD --get-place-path: a .. segment is refused: $1" >&2
+		set +e ; return 1
+	;;
+esac
+case "$pathRel" in
+	/*)
+		echo "⛔ ERROR: $MDSC_CMD --get-place-path: the path under a place is relative to it: $1" >&2
+		set +e ; return 1
+	;;
+esac
+if ! LocalToolsPlacesNameValid "${pathName%%@*}" || { [ "$pathName" != "${pathName%%@*}" ] && ! LocalToolsPlacesNameValid "${pathName#*@}" ; } ; then
+	echo "⛔ ERROR: $MDSC_CMD --get-place-path: not a place name: $pathName" >&2
+	set +e ; return 1
+fi
+pathBase="$( LocalToolsPlacesResolve "${MMDAPP%/}" "$pathName" )" || { set +e ; return 1 ; }
+while [ -n "$pathRel" ] && [ "${pathRel%/}" != "$pathRel" ] ; do pathRel="${pathRel%/}" ; done
+printf '%s\n' "${pathBase%/}${pathRel:+/$pathRel}"
+return 0

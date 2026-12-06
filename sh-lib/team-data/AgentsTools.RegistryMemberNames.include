@@ -69,7 +69,7 @@ AgentsToolsRegistryMemberNameBullet(){ ## member
 		}
 	' "$bulletFile" )" || bulletName=""
 	[ -n "$bulletName" ] || return 1
-	bulletPlain="$( printf "^[A-Za-z0-9'\200-\377-]+( [A-Za-z0-9'\200-\377-]+)*\$" )"
+	printf -v bulletPlain "^[A-Za-z0-9'\200-\377-]+( [A-Za-z0-9'\200-\377-]+)*\$"
 	[[ "$bulletName" =~ $bulletPlain ]] || return 1
 	printf '%s\n' "$bulletName"
 }

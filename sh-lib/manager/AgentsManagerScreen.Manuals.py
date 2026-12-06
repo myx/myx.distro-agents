@@ -11,13 +11,15 @@
 def parseHelpRows(text):
     lines = [line.expandtabs(4) for line in text.splitlines()]
     named = []
+    namedSeen = set()
     entries = []
     heading = False
     for raw, line in zip(text.splitlines(), lines):
         if raw.startswith("📘 syntax:"):
             words = [word.strip("[]") for word in raw.split()]
             operation = next((word for word in words if word.startswith("--")), "")
-            if operation and operation not in named:
+            if operation and operation not in namedSeen:
+                namedSeen.add(operation)
                 named.append(operation)
         elif raw.startswith("\t\t--"):
             if not heading:

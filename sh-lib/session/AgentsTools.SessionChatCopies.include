@@ -111,7 +111,7 @@ AgentsToolsSessionChatDeliverCopy(){ ## sending session (may be empty), member, 
 	## A post into the sender's own session thread is that session's already: nothing is looked for.
 	[ -z "$1" ] || [ "$( AgentsToolsSessionChatThread "$1" 2> /dev/null )" != "$4" ] || return 0
 	if [ -n "${6:-}" ] ; then
-		copyRows="$( printf '%s\t%s\n' "${MMDAPP%/}" "$6" )"
+		printf -v copyRows '%s\t%s\n' "${MMDAPP%/}" "$6"
 	else
 		copyRows="$( AgentsToolsSessionChatThreadSessions "$4" "$1" )" || return 0
 	fi

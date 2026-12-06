@@ -146,7 +146,7 @@ AgentsToolsArtifactClaimLocked(){
 	AgentsToolsArtifactStore
 	while [ "$claimTry" -lt 5 ] ; do
 		claimTry=$(( claimTry + 1 ))
-		artNumber="$( printf '%s-%03d' "$artCode" $(( $( AgentsToolsArtifactLastNumber "$artCode" ) + 1 )) )"
+		printf -v artNumber '%s-%03d' "$artCode" $(( $( AgentsToolsArtifactLastNumber "$artCode" ) + 1 ))
 		artFullTitle="$artNumber: $artTitle"
 		artRecord="$MDAT_DATA_ROOT/audit/artifact-$( date -u +%Y%m%dT%H%MZ )-$( printf '%s' "$artNumber" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' ).md"
 		AgentsToolsArtifactRecordWrite reserved - || break

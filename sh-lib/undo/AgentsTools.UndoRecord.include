@@ -402,7 +402,7 @@ if ! type AgentsToolsUndoKinds >/dev/null 2>&1 ; then
 		while IFS=$'\t' read -r undoActPart undoActDir ; do
 			[ -n "$undoActPart" ] || continue
 			[ "$( AgentsToolsUndoPartVerdict "$undoActDir" )" != settled ] || continue
-			undoActShown="$( printf '`%s` on `%s`' "$( AgentsToolsUndoField "$undoActDir" kind )" "$( AgentsToolsUndoField "$undoActDir" target )" )"
+			printf -v undoActShown '`%s` on `%s`' "$( AgentsToolsUndoField "$undoActDir" kind )" "$( AgentsToolsUndoField "$undoActDir" target )"
 			break
 		done <<< "$( AgentsToolsUndoPartDirs "$1" )"
 		printf '%s' "$undoActShown"

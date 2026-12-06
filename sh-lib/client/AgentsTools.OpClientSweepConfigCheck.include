@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpClientSweepConfigCheck.include -- the --client-sweep-config-check operation. Its body, sourced from its own arm of AgentsTools.ClientSweep.include.
+##
+
+local checkMember="$2"
+shift 2 || :
+if [ -z "$checkMember" ] || [ $# -gt 0 ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --client-sweep-config-check: syntax is <team-member>" >&2
+	set +e ; return 1
+fi
+AgentsToolsAssertBareName "$checkMember" "<team-member>" client-sweep-config-check || { set +e ; return 1 ; }
+
+local conversationsMode="--required"
+case "$checkMember" in
+	client-*) ;;
+	*)
+		## Names what is actually wrong -- not a client -- rather than a category.
+		echo "⛔ ERROR: $MDSC_CMD --client-sweep-config-check: runs only as a client-* member: $checkMember" >&2
+		set +e ; return 1
+	;;
+esac
+## Before any config read: --agents-config-option creates a scope file the
+## moment it is reached, so an unchecked name leaves a phantom scope on disk.
+case "$checkMember" in
+	routine-*)
+	;;
+	*)
+		type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+		AgentsToolsSlackMemberPresent "$checkMember" --client-sweep-config-check || { set +e ; return 1 ; }
+	;;
+esac
+
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.include" --intern-op-check-configs "$checkMember" \
+	"$conversationsMode" "SLACK_CONVERSATIONS:<conversation-id>[,<conversation-id>]..." \
+	--optional "SLACK_USER_TOKEN:<token>" \
+	--optional "SLACK_BOT_TOKEN:<token>" \
+	--optional "EMAIL_IMAP_HOST:<host>" \
+	--optional "EMAIL_USER:<email-address>" \
+	--optional "EMAIL_APP_PASSWORD:<app-password>" \
+	--optional "TRELLO_KEY:<key>" \
+	--optional "TRELLO_TOKEN:<token>" \
+	--expect-secret SLACK_USER_TOKEN \
+	--expect-secret SLACK_BOT_TOKEN \
+	--expect-secret EMAIL_APP_PASSWORD \
+	--expect-secret TRELLO_KEY \
+	--expect-secret TRELLO_TOKEN \
+	--resolve-slack-workspace-into SLACK_WORKSPACE_DOMAIN \
+	--context --client-sweep-config-check
+return $?

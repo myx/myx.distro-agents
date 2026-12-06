@@ -53,8 +53,7 @@ AgentsToolsRegistryPendingSessionOpen(){ ## session-id
 ## whose own run asked, its spawn-id being the session-id of an open ask, gives its
 ## session too, as that function finds it: an ask carries the id of the run that asked.
 AgentsToolsRegistryPendingOpenSessions(){ ## spawned-sessions registry file
-	local openPending
-	openPending="$MMDAPP/.local/agents/pending-replies.registry"
+	local openPending="$MMDAPP/.local/agents/pending-replies.registry"
 	printf '\n'
 	[ -f "$openPending" ] && [ -f "$1" ] || return 0
 	LC_ALL=C awk '

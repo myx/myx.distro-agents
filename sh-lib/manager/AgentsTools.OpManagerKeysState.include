@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpManagerKeysState.include -- the --manager-keys-state operation. Its body, sourced from its own arm of AgentsTools.ManagerKeysState.include.
+##
+
+shift
+local stateFile stateName stateState stateMaterial
+[ $# -le 1 ] || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-state: syntax is --manager-keys-state [<key>], got $# argument(s) -- nothing is shown" >&2 ; set +e ; return 1 ; }
+stateFile="${MMDAPP%/}/.local/agents/keys.registry"
+if [ $# -eq 0 ] ; then
+	[ -f "$stateFile" ] || return 0
+	while IFS=$'\t' read -r stateName stateState stateMaterial ; do
+		[ -n "$stateName" ] || continue
+		printf 'key\t%s\t%s\t%s\n' "$stateName" "$stateState" "$stateMaterial"
+	done < "$stateFile"
+	return 0
+fi
+AgentsToolsManagerKeysStateName "$1" || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-state: syntax is --manager-keys-state [<key>], and the word given is no name of a key -- nothing is shown" >&2 ; set +e ; return 1 ; }
+AgentsToolsManagerKeysStateFind "$1" || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-state: no key of that name stands in the registry -- nothing is shown. --manager-keys-state with no key lists the keys there are" >&2 ; set +e ; return 1 ; }
+printf 'key\t%s\t%s\t%s\n' "$1" "$keysState" "$keysMaterial"
+return 0

@@ -111,9 +111,9 @@
 			fi
 		else
 			if [ "$advanceHasSource" = "true" ] ; then
-				newContent="$( printf -- '---\nsource-%s-last-swept-ts: %s\n---\n\n# sweep-state-note\n' "$advanceSource" "$advanceTs" )"
+				printf -v newContent -- '---\nsource-%s-last-swept-ts: %s\n---\n\n# sweep-state-note\n' "$advanceSource" "$advanceTs"
 			else
-				newContent="$( printf -- '---\nlast_swept_ts: %s\n---\n\n# sweep-state-note\n' "$advanceTs" )"
+				printf -v newContent -- '---\nlast_swept_ts: %s\n---\n\n# sweep-state-note\n' "$advanceTs"
 			fi
 		fi
 		printf '%s\n' "$newContent" > "$target"

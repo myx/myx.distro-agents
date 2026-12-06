@@ -35,9 +35,8 @@ case "$1" in
 				;;
 			esac
 			local fetchFileId="$1"
-			shift || :
-			local fetchDest="$1"
-			shift || :
+			local fetchDest="$2"
+			shift 2 || :
 			if [ -z "$fetchFileId" ] || [ -z "$fetchDest" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-file-fetch: syntax is <team-member> <file-id> <destination-path> [--identity-bot] [--overwrite] [--channel <id> --ts <ts>] -- the first three are required. The destination is always named by the caller: this op has no default location and will not invent one. To decide whether a file is worth fetching at all, ask --slack-file-info first." >&2
 				set +e ; return 1

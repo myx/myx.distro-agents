@@ -445,7 +445,8 @@ def tableOrder(table, heads, rows):
     for heading, members in groups:
         if sort is not None:
             found = [index for index in members if str(rows[index][sort]).strip() not in ("", "-")]
-            blank = [index for index in members if index not in found]
+            foundSet = set(found)
+            blank = [index for index in members if index not in foundSet]
             members = sorted(found, key=lambda index: sortKeyOf(rows[index][sort])) + blank
         if heading is not None and (members or not words):
             order.append(heading)

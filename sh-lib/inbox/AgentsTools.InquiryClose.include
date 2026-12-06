@@ -179,7 +179,7 @@ AgentsToolsInquiryNotifyClose(){ ## board item name, with or without .md
 		closeRefs="$( AgentsToolsFrontmatterKey "$closePath" execution-receipt )"
 		case "$closeRefs" in ''|processed:[0-9][0-9][0-9][0-9]-*) ;; *) closeResolution="$closeRefs" ;; esac
 	fi
-	closeText="$( printf 'Board item: %s\nState: %s\nResolution: %s' "$closeItem" "$closeState" "${closeResolution:-not recorded on the item}" )"
+	printf -v closeText 'Board item: %s\nState: %s\nResolution: %s' "$closeItem" "$closeState" "${closeResolution:-not recorded on the item}"
 	while IFS= read -r closeName ; do
 		[ -n "$closeName" ] || continue
 		for closeFile in "$MDAT_DATA_ROOT"/inboxes/*/processed/"$closeName.md" ; do

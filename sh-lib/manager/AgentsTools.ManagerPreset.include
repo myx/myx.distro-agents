@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+type AgentsSettingsScopes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 
 ##
 ## AgentsTools.ManagerPreset.include -- the --manager-preset-* operations (F10.1, F10.2, F11.7): the console's `Presets` and `Tiers`.
@@ -12,7 +12,6 @@ type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 ##
 
 type AgentsToolsPresetNameCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
-type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 
 ## One field: its whitespace reads `_`, and an empty one `-`, as in a registry.
 AgentsToolsManagerPresetField(){ ## text
@@ -40,99 +39,30 @@ case "$1" in
 	## The presets, one `preset` row each, by name: the scope row of its block (id, label, how many variables, whether it may be cleared, whether it may be deleted, its file),
 	## then what it extends, its CLI service, its model or macro and its effort as they come to with what it inherits, and by whom it is used.
 	--manager-preset-list)
-		local listOp="$1" listName listFile listKeys listExtends listService listModel listEffort listUsers
-		shift
-		[ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD $listOp: syntax is $listOp, got $# argument(s) -- nothing is shown" >&2 ; set +e ; return 1 ; }
-		while IFS= read -r listName ; do
-			[ -n "$listName" ] || continue
-			listFile="$( AgentsSettingsScopeFile "$MMDAPP" "preset-$listName" )"
-			listKeys="$( AgentsToolsManagerPresetKeys "$MMDAPP" "preset-$listName" )"
-			listExtends="$( AgentsToolsPresetRead "$MMDAPP" "preset-$listName" PRESET_EXTEND )"
-			listService="$( AgentsToolsPresetEffective "$MMDAPP" "$listName" PRESET_CLI_SERVICE 2> /dev/null )" || listService=""
-			listModel="$( AgentsToolsPresetEffective "$MMDAPP" "$listName" PRESET_MODEL_OR_MACRO 2> /dev/null )" || listModel=""
-			listEffort="$( AgentsToolsPresetEffective "$MMDAPP" "$listName" PRESET_EFFORT 2> /dev/null )" || listEffort=""
-			listUsers="$( AgentsToolsPresetUsers "$listName" )"
-			printf 'preset\tagents:preset-%s\t%s\t%s\t%s\tyes\t%s\t%s\t%s\t%s\t%s\t%s\n' "$listName" "$( AgentsToolsManagerPresetField "Agents: preset-$listName" )" "$listKeys" "$( [ "$listKeys" -gt 0 ] && echo yes || echo no )" \
-				"$( AgentsToolsManagerPresetField "$listFile" )" "$( AgentsToolsManagerPresetField "$listExtends" )" "$( AgentsToolsManagerPresetField "$listService" )" \
-				"$( AgentsToolsManagerPresetField "$listModel" )" "$( AgentsToolsManagerPresetField "$listEffort" )" "$( AgentsToolsManagerPresetField "$listUsers" )"
-		done <<< "$( AgentsToolsManagerPresetNames )"
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerPresetList.include"
+		return $?
 	;;
 
 	## A preset made: `<name> --extend <preset>` or `<name> --cli-service <service>`, its first variable written by the dispatcher's setting reader.
 	## Its write checks are asked: the name, the service, the parent being there, no loop. A name that is taken is refused; its row `created` names the scope.
 	--manager-preset-new)
-		local newOp="$1" newName newWhat newValue newKey newFile
-		shift
-		if [ $# -ne 3 ] || { [ "$2" != "--extend" ] && [ "$2" != "--cli-service" ] ; } ; then
-			echo "⛔ ERROR: $MDSC_CMD $newOp: syntax is $newOp <name> (--extend <preset>|--cli-service <service>), got $# argument(s) -- nothing was made" >&2
-			set +e ; return 1
-		fi
-		newName="$1" ; newWhat="$2" ; newValue="$3"
-		AgentsToolsPresetNameCheck "$newName" || { echo "⛔ ERROR: $MDSC_CMD $newOp: the name given is no preset's: a bare name with no upper-case letter -- nothing was made" >&2 ; set +e ; return 1 ; }
-		newFile="$( AgentsSettingsScopeFile "$MMDAPP" "preset-$newName" )"
-		! AgentsSettingsScopeHas "$MMDAPP" "preset-$newName" || { echo "⛔ ERROR: $MDSC_CMD $newOp: a preset of that name is there already -- nothing was made" >&2 ; set +e ; return 1 ; }
-		case "$newWhat" in
-			--extend) newKey="PRESET_EXTEND" ;;
-			*) newKey="PRESET_CLI_SERVICE" ;;
-		esac
-		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		printf '%s\n' "$newValue" | AgentsToolsConfigOption "preset-$newName" --upsert-from-stdin "$newKey" > /dev/null || {
-			echo "⛔ ERROR: $MDSC_CMD $newOp: the setting reader refused the first variable of the preset -- nothing was made" >&2
-			rm -f -- "$newFile"
-			set +e ; return 1
-		}
-		printf 'created\tagents:preset-%s\n' "$newName"
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerPresetNew.include"
+		return $?
 	;;
 
 	## A preset renamed: `<old> <new>`, its file moved to the new name and every scope that names it -- a preset that extends it, a tier of the team or of a
 	## member -- updated to the new name (AgentsToolsPresetRename). Its row `renamed` names the two scopes.
 	--manager-preset-rename)
-		local renameOp="$1" renameOld renameNew
-		shift
-		if [ $# -ne 2 ] ; then
-			echo "⛔ ERROR: $MDSC_CMD $renameOp: syntax is $renameOp <old> <new>, got $# argument(s) -- nothing was renamed" >&2
-			set +e ; return 1
-		fi
-		renameOld="$1" ; renameNew="$2"
-		AgentsToolsPresetRename "$renameOld" "$renameNew" || { set +e ; return 1 ; }
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerPresetRename.include"
+		return $?
 	;;
 
 	## A preset deleted: `<name>`, and, where a preset or a tier still names it, the preset to switch those users to, `--switch <preset>`, chosen from the other presets. Without
 	## the switch a preset still in use is refused, naming who uses it (the predecessor's delete): the tiers that name it and the presets that extend it. With it, every scope
 	## that names the preset is rewritten to the chosen one in one go (AgentsToolsPresetRepoint), then the block is deleted. Its row `deleted` names the scope.
 	--manager-preset-delete)
-		local deleteOp="$1" deleteName="" deleteSwitch="" deleteUsers deleteFile
-		shift
-		deleteName="${1:-}"
-		[ -n "$deleteName" ] || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: syntax is $deleteOp <name> [--switch <preset>], got no name -- nothing was deleted" >&2 ; set +e ; return 1 ; }
-		shift
-		if [ $# -gt 0 ] ; then
-			if [ $# -ne 2 ] || [ "$1" != "--switch" ] || [ -z "$2" ] ; then
-				echo "⛔ ERROR: $MDSC_CMD $deleteOp: syntax is $deleteOp <name> [--switch <preset>] -- nothing was deleted" >&2
-				set +e ; return 1
-			fi
-			deleteSwitch="$2"
-		fi
-		deleteFile="$( AgentsSettingsScopeFile "$MMDAPP" "preset-$deleteName" )"
-		AgentsSettingsScopeHas "$MMDAPP" "preset-$deleteName" || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: the preset to delete is not there, a block preset-$deleteName -- nothing was deleted" >&2 ; set +e ; return 1 ; }
-		deleteUsers="$( AgentsToolsPresetUsers "$deleteName" )"
-		if [ -n "$deleteUsers" ] && [ -z "$deleteSwitch" ] ; then
-			echo "⛔ ERROR: $MDSC_CMD $deleteOp: the preset is in use by ${deleteUsers} -- nothing was deleted. To switch its users, name the preset to switch them to with --switch" >&2
-			set +e ; return 1
-		fi
-		if [ -n "$deleteSwitch" ] ; then
-			AgentsToolsPresetNameCheck "$deleteSwitch" || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: the preset to switch to is no preset's: lower-case letters, digits, '.', '_' and '-' -- nothing was deleted" >&2 ; set +e ; return 1 ; }
-			[ "$deleteSwitch" != "$deleteName" ] || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: the preset to switch to is the one to delete -- nothing was deleted" >&2 ; set +e ; return 1 ; }
-			AgentsSettingsScopeHas "${MMDAPP%/}" "preset-$deleteSwitch" || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: the preset to switch to is not there -- nothing was deleted" >&2 ; set +e ; return 1 ; }
-			AgentsToolsPresetRepoint "$deleteName" "$deleteSwitch" || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: a scope that names the preset could not be updated -- nothing was deleted" >&2 ; set +e ; return 1 ; }
-		fi
-		rm -f -- "$deleteFile" || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: the file of the preset could not be removed -- nothing was deleted" >&2 ; set +e ; return 1 ; }
-		[ ! -e "$deleteFile" ] || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: the file of the preset is still there after the removal -- nothing was deleted" >&2 ; set +e ; return 1 ; }
-		printf 'deleted\tagents:preset-%s\n' "$deleteName"
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerPresetDelete.include"
+		return $?
 	;;
 
 	## The tiers, one `tier` row each, the team's first and then each member's: the id of the scope, its label, how many variables its file holds, whether it may be cleared,
@@ -140,36 +70,8 @@ case "$1" in
 	## then what each resolves to and how (AgentsToolsPresetChosenLine, the spawner's own choice), six fields. The team's own file is the
 	## paying workspace's where one pays, which is where its tiers are read and written (AgentsToolsPresetPayRoot).
 	--manager-preset-tiers)
-		local tiersOp="$1" tiersMember tiersDir tiersFile tiersScope tiersLabel tiersKeys tiersRoot
-		shift
-		[ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD $tiersOp: syntax is $tiersOp, got $# argument(s) -- nothing is shown" >&2 ; set +e ; return 1 ; }
-		tiersRow(){ ## scope name, label
-			local tiersLow tiersNormal tiersHigh
-			## The team's tiers are the paying workspace's, as a read and a write of one answer and land there: its own file is the row's, so SET HERE and the edit are that one value.
-			case "$1" in
-				magic-team) tiersRoot="$( AgentsToolsPresetPayRoot 2> /dev/null )" || tiersRoot="${MMDAPP%/}" ;;
-				*) tiersRoot="${MMDAPP%/}" ;;
-			esac
-			tiersFile="$( AgentsSettingsScopeFile "$tiersRoot" "$1" )"
-			tiersKeys="$( AgentsToolsManagerPresetKeys "$tiersRoot" "$1" )"
-			tiersLow="$( AgentsToolsPresetChosenLine "$1" light )" || tiersLow=$'\t'
-			tiersNormal="$( AgentsToolsPresetChosenLine "$1" normal )" || tiersNormal=$'\t'
-			tiersHigh="$( AgentsToolsPresetChosenLine "$1" heavy )" || tiersHigh=$'\t'
-			printf 'tier\tagents:%s\t%s\t%s\t%s\tno\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$( AgentsToolsManagerPresetField "$2" )" "$tiersKeys" "$( [ "$tiersKeys" -gt 0 ] && echo yes || echo no )" \
-				"$( AgentsToolsManagerPresetField "$tiersFile" )" "$( AgentsToolsManagerPresetField "$( AgentsToolsPresetRead "$tiersRoot" "$1" SPAWN_TIER_LOW )" )" \
-				"$( AgentsToolsManagerPresetField "$( AgentsToolsPresetRead "$tiersRoot" "$1" SPAWN_TIER_NORMAL )" )" "$( AgentsToolsManagerPresetField "$( AgentsToolsPresetRead "$tiersRoot" "$1" SPAWN_TIER_HIGH )" )" \
-				"$( AgentsToolsManagerPresetField "${tiersLow%%$'\t'*}" )" "$( AgentsToolsManagerPresetField "${tiersLow#*$'\t'}" )" \
-				"$( AgentsToolsManagerPresetField "${tiersNormal%%$'\t'*}" )" "$( AgentsToolsManagerPresetField "${tiersNormal#*$'\t'}" )" \
-				"$( AgentsToolsManagerPresetField "${tiersHigh%%$'\t'*}" )" "$( AgentsToolsManagerPresetField "${tiersHigh#*$'\t'}" )"
-		}
-		tiersRow magic-team "Team"
-		while IFS=$'\t' read -r tiersMember tiersDir ; do
-			[ -n "$tiersMember" ] && [ "$tiersMember" != "magic-team" ] || continue
-			AgentsToolsTeamMemberIsTeam "$tiersMember" && continue
-			AgentsToolsTeamMemberReferenceOnly "$tiersDir" && continue
-			tiersRow "$tiersMember" "$tiersMember"
-		done <<< "$( AgentsToolsTeamMemberDirectoryText )"
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerPresetTiers.include"
+		return $?
 	;;
 
 	*)

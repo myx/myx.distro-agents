@@ -217,10 +217,9 @@ case "$1" in
 		mv "$consoleTempFile" "$MMDAPP/DistroAgentsConsole.sh"
 
 		if [ "$1" != "--quiet" ] ; then
-			local consoles="$( ls $MMDAPP/Distro*Console.sh | sed 's|^|	|g' )"
 			printf \
 				"\nNote: DistroAgentsConsole.sh created, now you can run:\n%s\n\n" \
-				"$consoles" \
+				"$( ls $MMDAPP/Distro*Console.sh | sed 's|^|	|g' )" \
 			>&2
 		fi
 

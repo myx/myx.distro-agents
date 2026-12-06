@@ -20,7 +20,7 @@ BEGIN { FS = "\t" ; OFS = "\t" ; }
 	if ( status == "spawn-succeeded" ) { rOk[routine]++ ; } else if ( status == "spawn-failed" ) { rBad[routine]++ ; } else if ( status == "spawn-started" ) { rRun[routine]++ ; }
 	if ( started != "-" && stamp( started ) >= rLast[routine] ) { rLast[routine] = stamp( started ) ; rLastStatus[routine] = status ; }
 	if ( status == "spawn-succeeded" && started != "-" && stamp( started ) >= rLastOk[routine] ) { rLastOk[routine] = stamp( started ) ; }
-	if ( index( "," rMembers[routine] ",", "," member "," ) == 0 ) { rMembers[routine] = rMembers[routine] ( rMembers[routine] == "" ? "" : "," ) member }
+	if ( index( "," rMembers[routine] ",", "," member "," ) == 0 ) { rMembers[routine] = rMembers[routine] ( rMembers[routine] == "" ? "" : "," ) member ; }
 }
 END {
 	if ( want == "tokens" ) {

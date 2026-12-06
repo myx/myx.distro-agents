@@ -47,7 +47,7 @@ AgentsToolsCollectStateSet(){ ## kind, member, key, value, ...
 		setPairs="${setPairs}$1"$'\t'"$2"$'\n'
 		shift 2
 	done
-	setPath="$( printf '%s/%s.%s.state\n' "$MMDAPP/.local/agents/collect" "$setKind" "$setMember" )" ; setDir="${setPath%/*}"
+	printf -v setPath '%s/%s.%s.state\n' "$MMDAPP/.local/agents/collect" "$setKind" "$setMember" ; setDir="${setPath%/*}"
 	mkdir -p "$setDir" || return 1
 	setTmp="$( mktemp "$setDir/.state.XXXXXX" )" || return 1
 	{ [ ! -f "$setPath" ] || cat "$setPath" ; } | SET_PAIRS="$setPairs" LC_ALL=C awk '

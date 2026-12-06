@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpManagerPresetTiers.include -- the --manager-preset-tiers operation. Its body, sourced from its own arm of AgentsTools.ManagerPreset.include.
+##
+
+shift
+local tiersMember tiersDir tiersFile tiersScope tiersLabel tiersKeys tiersRoot
+[ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-tiers: syntax is --manager-preset-tiers, got $# argument(s) -- nothing is shown" >&2 ; set +e ; return 1 ; }
+tiersRow(){ ## scope name, label
+	local tiersLow tiersNormal tiersHigh
+	## The team's tiers are the paying workspace's, as a read and a write of one answer and land there: its own file is the row's, so SET HERE and the edit are that one value.
+	case "$1" in
+		magic-team) tiersRoot="$( AgentsToolsPresetPayRoot 2> /dev/null )" || tiersRoot="${MMDAPP%/}" ;;
+		*) tiersRoot="${MMDAPP%/}" ;;
+	esac
+	tiersFile="$( AgentsSettingsScopeFile "$tiersRoot" "$1" )"
+	tiersKeys="$( AgentsToolsManagerPresetKeys "$tiersRoot" "$1" )"
+	tiersLow="$( AgentsToolsPresetChosenLine "$1" light )" || tiersLow=$'\t'
+	tiersNormal="$( AgentsToolsPresetChosenLine "$1" normal )" || tiersNormal=$'\t'
+	tiersHigh="$( AgentsToolsPresetChosenLine "$1" heavy )" || tiersHigh=$'\t'
+	printf 'tier\tagents:%s\t%s\t%s\t%s\tno\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$( AgentsToolsManagerPresetField "$2" )" "$tiersKeys" "$( [ "$tiersKeys" -gt 0 ] && echo yes || echo no )" \
+		"$( AgentsToolsManagerPresetField "$tiersFile" )" "$( AgentsToolsManagerPresetField "$( AgentsToolsPresetRead "$tiersRoot" "$1" SPAWN_TIER_LOW )" )" \
+		"$( AgentsToolsManagerPresetField "$( AgentsToolsPresetRead "$tiersRoot" "$1" SPAWN_TIER_NORMAL )" )" "$( AgentsToolsManagerPresetField "$( AgentsToolsPresetRead "$tiersRoot" "$1" SPAWN_TIER_HIGH )" )" \
+		"$( AgentsToolsManagerPresetField "${tiersLow%%$'\t'*}" )" "$( AgentsToolsManagerPresetField "${tiersLow#*$'\t'}" )" \
+		"$( AgentsToolsManagerPresetField "${tiersNormal%%$'\t'*}" )" "$( AgentsToolsManagerPresetField "${tiersNormal#*$'\t'}" )" \
+		"$( AgentsToolsManagerPresetField "${tiersHigh%%$'\t'*}" )" "$( AgentsToolsManagerPresetField "${tiersHigh#*$'\t'}" )"
+}
+tiersRow magic-team "Team"
+type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+while IFS=$'\t' read -r tiersMember tiersDir ; do
+	[ -n "$tiersMember" ] && [ "$tiersMember" != "magic-team" ] || continue
+	AgentsToolsTeamMemberIsTeam "$tiersMember" && continue
+	AgentsToolsTeamMemberReferenceOnly "$tiersDir" && continue
+	tiersRow "$tiersMember" "$tiersMember"
+done <<< "$( AgentsToolsTeamMemberDirectoryText )"
+return 0

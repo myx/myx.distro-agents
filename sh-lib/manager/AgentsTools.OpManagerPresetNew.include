@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpManagerPresetNew.include -- the --manager-preset-new operation. Its body, sourced from its own arm of AgentsTools.ManagerPreset.include.
+##
+
+shift
+local newName newWhat newValue newKey newFile
+if [ $# -ne 3 ] || { [ "$2" != "--extend" ] && [ "$2" != "--cli-service" ] ; } ; then
+	echo "⛔ ERROR: $MDSC_CMD --manager-preset-new: syntax is --manager-preset-new <name> (--extend <preset>|--cli-service <service>), got $# argument(s) -- nothing was made" >&2
+	set +e ; return 1
+fi
+newName="$1" ; newWhat="$2" ; newValue="$3"
+AgentsToolsPresetNameCheck "$newName" || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-new: the name given is no preset's: a bare name with no upper-case letter -- nothing was made" >&2 ; set +e ; return 1 ; }
+newFile="$( AgentsSettingsScopeFile "$MMDAPP" "preset-$newName" )"
+! AgentsSettingsScopeHas "$MMDAPP" "preset-$newName" || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-new: a preset of that name is there already -- nothing was made" >&2 ; set +e ; return 1 ; }
+case "$newWhat" in
+	--extend) newKey="PRESET_EXTEND" ;;
+	*) newKey="PRESET_CLI_SERVICE" ;;
+esac
+type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+printf '%s\n' "$newValue" | AgentsToolsConfigOption "preset-$newName" --upsert-from-stdin "$newKey" > /dev/null || {
+	echo "⛔ ERROR: $MDSC_CMD --manager-preset-new: the setting reader refused the first variable of the preset -- nothing was made" >&2
+	rm -f -- "$newFile"
+	set +e ; return 1
+}
+printf 'created\tagents:preset-%s\n' "$newName"
+return 0

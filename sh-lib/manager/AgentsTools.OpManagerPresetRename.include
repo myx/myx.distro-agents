@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpManagerPresetRename.include -- the --manager-preset-rename operation. Its body, sourced from its own arm of AgentsTools.ManagerPreset.include.
+##
+
+shift
+local renameOld renameNew
+if [ $# -ne 2 ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --manager-preset-rename: syntax is --manager-preset-rename <old> <new>, got $# argument(s) -- nothing was renamed" >&2
+	set +e ; return 1
+fi
+renameOld="$1" ; renameNew="$2"
+AgentsToolsPresetRename "$renameOld" "$renameNew" || { set +e ; return 1 ; }
+return 0

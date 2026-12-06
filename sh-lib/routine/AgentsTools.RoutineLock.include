@@ -618,7 +618,7 @@ AgentsToolsRoutineStateWrite(){ ## the inbox member, the note, the operation (fo
 		return 1
 	fi
 	local mergedContent
-	mergedContent="$( printf -- '---\n%s\n%s\n---\n\n%s' "$lockFields" "$callerFields" "$callerBody" )"
+	printf -v mergedContent -- '---\n%s\n%s\n---\n\n%s' "$lockFields" "$callerFields" "$callerBody"
 	## A state write waits for a busy store lock this long, then fails naming the holder: a duty that stalls on it stalls every answer it owes.
 	printf '%s\n' "$mergedContent" | agentsItemUpsertLockTries="${MDAT_STATE_WRITE_LOCK_SECONDS:-30}" AgentsToolsItemUpsert "$writeMember" --from-inbox "$writeMember" "$writeNote" \
 		--upsert-from-stdin \

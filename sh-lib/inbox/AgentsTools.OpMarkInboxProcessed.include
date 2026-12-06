@@ -8,9 +8,8 @@
 ## Own inbox only -- <team-member> is both the actor and the inbox, and a spawned
 ## session naming another member than itself is refused.
 		local memberName="$2"
-		shift 2 || :
-		local itemName="$1"
-		shift || :
+		local itemName="$3"
+		shift 3 || :
 		## A ROUTINE'S LOCK NOTE IS THE TOOLING'S (AgentsToolsInboxIsLockNote, the index of the routines' own declarations): its folder is
 		## set by the routine lock, and a move by hand loses the lock, which then answers NO_LOCK_HELD.
 		type AgentsToolsInboxIsLockNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"

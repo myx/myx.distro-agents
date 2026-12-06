@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpManagerPresetDelete.include -- the --manager-preset-delete operation. Its body, sourced from its own arm of AgentsTools.ManagerPreset.include.
+##
+
+shift
+local deleteName="" deleteSwitch="" deleteUsers deleteFile
+deleteName="${1:-}"
+[ -n "$deleteName" ] || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: syntax is --manager-preset-delete <name> [--switch <preset>], got no name -- nothing was deleted" >&2 ; set +e ; return 1 ; }
+if [ $# -gt 0 ] ; then
+	if [ $# -ne 2 ] || [ "$1" != "--switch" ] || [ -z "$2" ] ; then
+		echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: syntax is --manager-preset-delete <name> [--switch <preset>] -- nothing was deleted" >&2
+		set +e ; return 1
+	fi
+	deleteSwitch="$2"
+fi
+deleteFile="$( AgentsSettingsScopeFile "$MMDAPP" "preset-$deleteName" )"
+AgentsSettingsScopeHas "$MMDAPP" "preset-$deleteName" || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: the preset to delete is not there, a block preset-$deleteName -- nothing was deleted" >&2 ; set +e ; return 1 ; }
+deleteUsers="$( AgentsToolsPresetUsers "$deleteName" )"
+if [ -n "$deleteUsers" ] && [ -z "$deleteSwitch" ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: the preset is in use by ${deleteUsers} -- nothing was deleted. To switch its users, name the preset to switch them to with --switch" >&2
+	set +e ; return 1
+fi
+if [ -n "$deleteSwitch" ] ; then
+	AgentsToolsPresetNameCheck "$deleteSwitch" || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: the preset to switch to is no preset's: lower-case letters, digits, '.', '_' and '-' -- nothing was deleted" >&2 ; set +e ; return 1 ; }
+	[ "$deleteSwitch" != "$deleteName" ] || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: the preset to switch to is the one to delete -- nothing was deleted" >&2 ; set +e ; return 1 ; }
+	AgentsSettingsScopeHas "${MMDAPP%/}" "preset-$deleteSwitch" || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: the preset to switch to is not there -- nothing was deleted" >&2 ; set +e ; return 1 ; }
+	AgentsToolsPresetRepoint "$deleteName" "$deleteSwitch" || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: a scope that names the preset could not be updated -- nothing was deleted" >&2 ; set +e ; return 1 ; }
+fi
+rm -f -- "$deleteFile" || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: the file of the preset could not be removed -- nothing was deleted" >&2 ; set +e ; return 1 ; }
+[ ! -e "$deleteFile" ] || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: the file of the preset is still there after the removal -- nothing was deleted" >&2 ; set +e ; return 1 ; }
+printf 'deleted\tagents:preset-%s\n' "$deleteName"
+return 0

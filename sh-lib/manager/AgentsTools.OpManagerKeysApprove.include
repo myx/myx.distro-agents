@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpManagerKeysApprove.include -- the --manager-keys-approve operation. Its body, sourced from its own arm of AgentsTools.ManagerKeysState.include.
+##
+
+shift
+[ $# -eq 1 ] || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-approve: syntax is --manager-keys-approve <key>, got $# argument(s) -- nothing was done" >&2 ; set +e ; return 1 ; }
+AgentsToolsManagerKeysStateName "$1" || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-approve: syntax is --manager-keys-approve <key>, and the word given is no name of a key -- nothing was done" >&2 ; set +e ; return 1 ; }
+AgentsToolsManagerKeysStateFind "$1" || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-approve: no key of that name stands in the registry -- nothing was done. --manager-keys-state lists the keys there are" >&2 ; set +e ; return 1 ; }
+[ "$keysState" = "pending" ] || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-approve: the key is $keysState, not pending, and only a pending key is approved -- nothing was done" >&2 ; set +e ; return 1 ; }
+AgentsToolsManagerKeysStateSet "$1" "served" || { echo "⛔ ERROR: $MDSC_CMD --manager-keys-approve: the registry cannot be written -- nothing was done" >&2 ; set +e ; return 1 ; }
+printf 'approved\t%s\tserved\n' "$1"
+return 0

@@ -182,15 +182,8 @@ DistroAgentsDispatcher(){
 
 		## An override of a flag: [--no] <flag> [<ttl>], the flag emergency (with a TTL), overtime, holidays (with a TTL, or until cleared) or learning.
 		--override-flag)
-			local overrideOp="$1"
-			shift
-			type AgentsToolsDispatcherSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
-			type AgentsToolsScheduleOverride > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleOverride.include"
-			AgentsToolsScheduleOverride "$overrideOp" "$@" || return $?
-			## A flag set by hand asks the schedule thread once, so a flag that keeps duties starts them with no session live to ask.
-			type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include"
-			AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || :
-			return 0
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.OpOverrideFlag.include"
+			return $?
 		;;
 
 		## The stop of a rig, in order (S12.15): it refuses unless `holding` holds, so nothing starts again; then every live session is dismissed and

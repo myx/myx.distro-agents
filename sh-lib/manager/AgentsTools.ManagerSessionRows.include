@@ -15,20 +15,8 @@ type AgentsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 ## (AgentsToolsRegistryMeasureRows, AgentsTools.Registries.include).
 
 
-## THE CONTROL THREAD OF A SESSION, WHETHER IT LIVES: measured now, at every call, and never
-## stored. A thread keeps two things in the session's own folder, sessions/<session id>/control/,
-## for as long as it lives: a pid file and a lock, which is a link. Each names it as
-## `<pid> <start>`, its process and when that process began (AgentsTools.InternSessionControl.include).
-## Prints one line for each session that has either, `<session id> <word> <pid>`:
-##   alive  the process one of the two names is still that process: that pid, begun then;
-##   gone   neither names such a process: no process has the pid, or another has taken it,
-##          begun at another time, or it has ended and is only not collected yet.
-## A session with neither has no line: it has no control thread. <pid> is the process the word
-## is said of: the live one, else the one the pid file names, else the lock's; `-` where what
-## stands there names none.
-## The folders are listed by the shell, once, and the processes all of them name are asked of
-## the process list in ONE read (AgentsToolsRunProcessesBegan), never one a session; a
-## link is read only where a session has one. With an id, that one session alone is looked at.
+## The control state of one session, or of every session whose thread left a pid file or a lock, one `<id> <alive|gone|none> <pid>`
+## a line, as it was measured for this call.
 AgentsToolsManagerSessionControls(){ ## session id (every session of the workspace where not given)
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local controlsRoot="" controlsFile controlsId controlsLine controlsNamed="" controlsFound="" controlsTab=$'\t' controlsNl=$'\n'
@@ -95,6 +83,7 @@ AgentsToolsManagerSessionControls(){ ## session id (every session of the workspa
 	return 0
 }
 
+
 ## The rows --manager-session-list prints: the sessions and their runs handed by the session store, then grouped, sorted and counted.
 ## THE BY-HAND FULL HISTORY, AND NO SCREEN'S READ: it walks the store, so it lists every session the workspace ever had with
 ## every run of each. The console's two lists read the live blocks and the closed index instead, each its own operation, and
@@ -159,9 +148,10 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 	AgentsToolsManagerSessionRowsRender "$measuredDated" "$rowsPending" "$rowsActive" "$rowsLearn" "$rowsKept" ""
 }
 
-## The list's own last steps, over the measured rows it is given: the store's facts of each run, the asks still open, then
-## grouped, ordered, counted and kept. THE ONE RENDER of every session list, so the reads that build their rows from the
-## live blocks and the closed index print exactly what the full read prints, and no second ordering is written here.
+
+## THE ONE RENDER of every session list, over the measured rows it is given: the store's facts of each run, the asks still open, then
+## grouped, ordered, counted and kept, so the reads that build their rows from the live blocks and the closed index print exactly what
+## the full read prints, and no second ordering is written here.
 AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry file, "active" or empty, 1 for learning or empty, kept copy or empty, control text or empty
 	local renderRows="$1" renderPending="$2" renderActive="${3:-}" renderLearn="${4:-}" renderKept="${5:-}" renderControl="${6:-}"
 	local renderTab=$'\t' renderKeep
@@ -177,6 +167,7 @@ AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry f
 		| LC_ALL=C cut -f6- \
 		| { if [ -n "$renderKept" ] && renderKeep="$( mktemp "$renderKept.XXXXXX" 2> /dev/null )" ; then tee "$renderKeep" 2> /dev/null ; if [ -s "$renderKeep" ] ; then mv -f "$renderKeep" "$renderKept" 2> /dev/null || rm -f "$renderKeep" 2> /dev/null ; else rm -f "$renderKeep" 2> /dev/null ; fi ; else cat ; fi ; }
 }
+
 
 ## The rows a list prints from the text it is handed: the stored rows of the three session stores, measured into live and
 ## state, then rendered as every session list renders. The text is written to this call's own scratch file, which is the
@@ -201,6 +192,7 @@ AgentsToolsManagerSessionStoreRows(){ ## stored rows text, the operation as it w
 	printf '%s\n' "$storeRows" > "$storeFile" 2> /dev/null || { rm -f "$storeFile" 2> /dev/null ; return 1 ; }
 	AgentsToolsRegistryMeasureRows "$storeFile" "" "" 17
 	rm -f "$storeFile" 2> /dev/null
+	type AgentsToolsManagerSessionRowsRender > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.Render.include"
 	AgentsToolsManagerSessionRowsRender "$measuredDated" "$storePending" "$storeActive" "" "$storeKept" "$storeControl"
 }
 
@@ -216,6 +208,7 @@ AgentsToolsManagerSessionActiveRows(){ ## the operation as it was called, "activ
 	AgentsToolsManagerSessionStoreRows "$activeRows" "$1" "" "" "$( AgentsToolsManagerSessionLiveControl "$activeRows" )"
 }
 
+## The ids the live blocks name whose thread is `alive`, `gone` or `none`, one `<id> <word> <pid>` a line: the control column
 ## The ids the live blocks name whose thread is `alive`, `gone` or `none`, one `<id> <word> <pid>` a line: the control column
 ## of a session list, from the blocks, so no session folder is probed for it.
 AgentsToolsManagerSessionLiveControl(){ ## the blocks' text

@@ -73,10 +73,11 @@ AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
 			livePid="${liveLine%% *}"
 			case "$livePid" in ''|*[!0123456789]*) continue ;; esac
 			case "$liveLine" in "$livePid "?*) ;; *) continue ;; esac
-			case "$livePairs" in *"$liveSession $liveLine$liveNl"*) continue ;; esac
 			livePairs="$livePairs$liveSession $liveLine$liveNl"
 		done
 	done
+	## one pass, not a re-scan a pair: the pairs are deduplicated by awk, not by a growing-string case
+	livePairs="$( printf '%s' "$livePairs" | LC_ALL=C awk '!seen[$0]++' )"
 	[ -n "$livePairs" ] || return 0
 	liveNow="$( printf '%s' "$livePairs" | LC_ALL=C awk '{ print $2 ; }' | AgentsToolsRunProcessesBegan )" || liveNow=""
 	## One number the system takes for no process id leaves that reading empty: then each by itself.
@@ -86,12 +87,10 @@ AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
 		esac
 	fi
 	[ -n "$liveNow" ] || return 0
-	liveSeen="$liveNl"
 	while read -r liveSession liveLine ; do
 		[ -n "$liveSession" ] || continue
-		case "$liveSeen" in *"$liveNl$liveSession$liveNl"*) continue ;; esac
-		case "$liveNl$liveNow$liveNl" in *"$liveNl$liveLine$liveNl"*) printf '%s %s\n' "$liveSession" "${liveLine%% *}" ; liveSeen="$liveSeen$liveSession$liveNl" ;; esac
-	done <<< "$livePairs"
+		case "$liveNl$liveNow$liveNl" in *"$liveNl$liveLine$liveNl"*) printf '%s %s\n' "$liveSession" "${liveLine%% *}" ;; esac
+	done <<< "$livePairs" | LC_ALL=C awk '!seen[$1]++'
 	return 0
 }
 

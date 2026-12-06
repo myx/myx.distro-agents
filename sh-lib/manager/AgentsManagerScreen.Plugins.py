@@ -368,9 +368,10 @@ def pluginsApplied(built):
     PLUGIN_BUILT = built
 
 
-## A plugin registered: put in the registries at once. A name registered twice is refused, and so is a plugin whose command clashes
-## with another's (keyClashes): the registries stay as they were. A plugin that declares no `apps` is refused too, and the
-## refusal names it.
+## A plugin registered: recorded. While the parts load it only records, and the registries are built once, when the parts are all
+## loaded (pluginsReady): one build, not one a registration. A plugin registered after that (a test, a runtime feature) is put in the
+## registries and checked at once, and a clash refuses it, the registries staying as they were. A name registered twice is refused,
+## and so is a plugin that declares no `apps`, and the refusal names it.
 def registerPlugin(plugin):
     if not plugin.get("name"):
         raise PluginError("a plugin has a name")
@@ -387,23 +388,23 @@ def registerPlugin(plugin):
     if any(record["name"] == plugin["name"] for record in PLUGIN_RECORDS):
         raise PluginError("plugin %s is registered already" % plugin["name"])
     PLUGIN_RECORDS.append(plugin)
-    try:
+    if PLUGINS_READY:
         before = PLUGIN_BUILT
         pluginsApplied(pluginsBuilt())
-        clashes = keyClashes() if PLUGINS_READY else []
+        clashes = keyClashes()
         if clashes:
             if before is not None:
                 pluginsApplied(before)
+            PLUGIN_RECORDS.remove(plugin)
             raise PluginError("plugin %s: %s" % (plugin["name"], "; ".join(clashes)))
-    except PluginError:
-        PLUGIN_RECORDS.remove(plugin)
-        raise
 
 
-## The parts are all loaded: from here a build asks for the clash of keys, and the first one does (LocalManagerScreen.py).
+## The parts are all loaded: the registries are built once, from every plugin registered, and the keys of the views are asked
+## not to clash (LocalManagerScreen.py).
 def pluginsReady():
     global PLUGINS_READY
     PLUGINS_READY = True
+    pluginsApplied(pluginsBuilt())
     clashes = keyClashes()
     if clashes:
         raise PluginError("; ".join(clashes))

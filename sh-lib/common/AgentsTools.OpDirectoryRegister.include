@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpDirectoryRegister.include -- the --intern-directory-register operation. Its body, sourced from its own arm of AgentsTools.InternDirectory.include.
+##
+
+type LocalToolsPlacesResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+shift
+if [ $# -gt 0 ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --intern-directory-register: takes no arguments" >&2
+	set +e ; return 1
+fi
+local registerWs registerSelected="" registerDeclares="" registerStatus=0 registerTrusted="true" registerRows
+registerWs="$( cd "${MMDAPP%/}" 2> /dev/null && pwd )" || {
+	echo "⛔ ERROR: $MDSC_CMD --intern-directory-register: workspace not found: $MMDAPP" >&2
+	set +e ; return 1
+}
+## Read off project.inf as it stands, as the member scan does: an empty or unread
+## selection never drops a declared place, it keeps the rows as they stood.
+if ! DistroAgentsContext --distro-from-source ; then
+	registerTrusted="false"
+else
+	Require ListDistroProjects || :
+	Require ListDistroDeclares || :
+	registerSelected="$( Distro ListDistroProjects --select-all )" || registerStatus=$?
+	if [ "$registerStatus" != "0" ] || [ -z "$registerSelected" ] ; then
+		registerTrusted="false"
+	else
+		registerDeclares="$( MDSC_SELECT_PROJECTS="$registerSelected" Distro ListDistroDeclares --select-from-env --filter-and-cut 'magic-team' )" || registerTrusted="false"
+	fi
+fi
+LocalToolsPlacesLegacyImport "$registerWs" || { set +e ; return 1 ; }
+if [ "$registerTrusted" = "true" ] ; then
+	registerRows="$( printf '%s\n' "$registerDeclares" | LocalToolsPlacesDirectiveRows "$registerWs" )"
+	printf '%s\n' "$registerRows" | LocalToolsPlacesLocalUpdate "$registerWs" directives || { set +e ; return 1 ; }
+else
+	echo "🙋 WARNING: $MDSC_CMD --intern-directory-register: the place directives of $registerWs were not read this run, its declared places are kept as they stood" >&2
+	LocalToolsPlacesLocalUpdate "$registerWs" "owner:" < /dev/null || { set +e ; return 1 ; }
+fi
+echo "🧭 places registered: $( LC_ALL=C grep -c . "$( LocalToolsPlacesLocalFile "$registerWs" )" ) in .local/agents/directories.registry" >&2
+return 0

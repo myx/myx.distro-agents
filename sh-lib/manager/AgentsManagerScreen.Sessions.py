@@ -450,9 +450,12 @@ def runLines(run, width, info=None, limit=0):
 ## The members that run in a session, each once, in the order of its runs.
 def membersText(session):
     names = []
+    seen = set()
     for run in session["runs"]:
-        if run["member"] not in names:
-            names.append(run["member"])
+        member = run["member"]
+        if member not in seen:
+            seen.add(member)
+            names.append(member)
     return ", ".join(names)
 
 
@@ -1366,7 +1369,8 @@ def topTokenRows(state, path):
     held = sessionRowsHeld(state)
     if held is None:
         return None
-    return [one for number, one in sorted(((tokensNumber(one), one) for one in held if tokensNumber(one) is not None), key=lambda pair: -pair[0])]
+    pairs = [(tokensNumber(one), one) for one in held]
+    return [one for number, one in sorted((pair for pair in pairs if pair[0] is not None), key=lambda pair: -pair[0])]
 
 
 ## The agents of every session that a test says to keep, in the order of the sessions, each by its member and the session it works

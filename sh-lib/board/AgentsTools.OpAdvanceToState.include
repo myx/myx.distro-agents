@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpAdvanceToState.include -- the --advance-to-running and --advance-to-parked operations, one body with
+## the state as its table (code-craft L195: a copy-paste family is one branch, never N copies). Sourced from their
+## shared arm of AgentsTools.BoardAdvance.include, with the operation word in $1.
+##
+
+local state="${1#--advance-to-}"
+## <team-member> captured for future logging/validation, unused today
+local callingMember="$2"
+local itemName="$3"
+shift 3 || :
+if [ -z "$callingMember" ] || [ -z "$itemName" ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --advance-to-$state: syntax is <team-member> <item-filename> --from-state:<state> [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
+	set +e ; return 1
+fi
+local fromStateArg=""
+local passthrough=()
+while [ $# -gt 0 ] ; do
+	case "$1" in
+		--from-state:*) fromStateArg="$1" ; shift ;;
+		--recheck-in) passthrough+=( "$1" "${2:-}" ) ; shift ; shift || : ;;
+		--header:*|--upsert-from-stdin|--upsert-body:*|--edit-script-from-stdin:*|--edit-patch-from-stdin)
+			passthrough+=( "$1" ) ; shift
+		;;
+		*)
+			echo "⛔ ERROR: $MDSC_CMD --advance-to-$state: invalid option: $1" >&2
+			set +e ; return 1
+		;;
+	esac
+done
+if [ -z "$fromStateArg" ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --advance-to-$state: --from-state:<state> is required" >&2
+	set +e ; return 1
+fi
+## The started-at stamp is running's alone: a same-state edit of an item already running keeps the started-at it has,
+## as the help says.
+local startedArgs=()
+if [ "$state" = running ] ; then
+	local startedAt ; startedAt="$( date +"%Y-%m-%d %H:%M %z" )"
+	startedArgs=( --header:upsert:started-at:"$startedAt" )
+	[ "$fromStateArg" != "--from-state:running" ] || startedArgs=()
+fi
+mkdir -p "$MDAT_DATA_ROOT/board/$state" || {
+	echo "⛔ ERROR: $MDSC_CMD --advance-to-$state: can't create board state directory: $MDAT_DATA_ROOT/board/$state" >&2
+	set +e ; return 1
+}
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$state" "$itemName" \
+	"$fromStateArg" \
+	${startedArgs[@]+"${startedArgs[@]}"} \
+	--context --advance-to-$state \
+	${passthrough[@]+"${passthrough[@]}"}
+return $?

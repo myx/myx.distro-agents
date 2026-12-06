@@ -67,87 +67,37 @@ case "$1" in
 	## named. It only reads: a registry that is not there is no state, and no file is made by the read. One row `key`: the
 	## key, its state and the material it serves.
 	--manager-keys-state)
-		local stateOp="$1" stateFile stateName stateState stateMaterial
-		shift
-		[ $# -le 1 ] || { echo "⛔ ERROR: $MDSC_CMD $stateOp: syntax is $stateOp [<key>], got $# argument(s) -- nothing is shown" >&2 ; set +e ; return 1 ; }
-		stateFile="${MMDAPP%/}/.local/agents/keys.registry"
-		if [ $# -eq 0 ] ; then
-			[ -f "$stateFile" ] || return 0
-			while IFS=$'\t' read -r stateName stateState stateMaterial ; do
-				[ -n "$stateName" ] || continue
-				printf 'key\t%s\t%s\t%s\n' "$stateName" "$stateState" "$stateMaterial"
-			done < "$stateFile"
-			return 0
-		fi
-		AgentsToolsManagerKeysStateName "$1" || { echo "⛔ ERROR: $MDSC_CMD $stateOp: syntax is $stateOp [<key>], and the word given is no name of a key -- nothing is shown" >&2 ; set +e ; return 1 ; }
-		AgentsToolsManagerKeysStateFind "$1" || { echo "⛔ ERROR: $MDSC_CMD $stateOp: no key of that name stands in the registry -- nothing is shown. --manager-keys-state with no key lists the keys there are" >&2 ; set +e ; return 1 ; }
-		printf 'key\t%s\t%s\t%s\n' "$1" "$keysState" "$keysMaterial"
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerKeysState.include"
+		return $?
 	;;
 
 	## A key added to the registry as `pending`, the material it serves read whole from the standard input, one line: it is
 	## never an argument and never printed back, but as the `added` row has it. A key of that name that stands already is
 	## refused -- a key is added once. One row `added`: the key, its state and its material.
 	--manager-keys-add)
-		local addOp="$1" addFile addDir addName addMaterial
-		shift
-		[ $# -eq 1 ] || { echo "⛔ ERROR: $MDSC_CMD $addOp: syntax is $addOp <key>, the material on the standard input, got $# argument(s) -- nothing was added" >&2 ; set +e ; return 1 ; }
-		addName="$1"
-		AgentsToolsManagerKeysStateName "$addName" || { echo "⛔ ERROR: $MDSC_CMD $addOp: syntax is $addOp <key>, and the word given is no name of a key: lower-case letters, digits and - -- nothing was added" >&2 ; set +e ; return 1 ; }
-		if AgentsToolsManagerKeysStateFind "$addName" ; then
-			echo "⛔ ERROR: $MDSC_CMD $addOp: a key of that name stands in the registry already, and a key is added once -- nothing was added" >&2
-			set +e ; return 1
-		fi
-		IFS= read -r addMaterial || addMaterial=""
-		[ -n "$addMaterial" ] || { echo "⛔ ERROR: $MDSC_CMD $addOp: the standard input holds no material for the key -- nothing was added" >&2 ; set +e ; return 1 ; }
-		addFile="${MMDAPP%/}/.local/agents/keys.registry" ; addDir="${addFile%/*}"
-		[ -d "$addDir" ] || { mkdir -p "$addDir" && chmod 700 "$addDir" ; } || { echo "⛔ ERROR: $MDSC_CMD $addOp: the folder of the registry could not be made -- nothing was added" >&2 ; set +e ; return 1 ; }
-		addMaterial="$( AgentsToolsManagerKeysStateField "$addMaterial" )"
-		printf '%s\tpending\t%s\n' "$addName" "$addMaterial" >> "$addFile" || { echo "⛔ ERROR: $MDSC_CMD $addOp: the registry cannot be written -- nothing was added" >&2 ; set +e ; return 1 ; }
-		printf 'added\t%s\tpending\t%s\n' "$addName" "$addMaterial"
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerKeysAdd.include"
+		return $?
 	;;
 
 	## A `pending` key approved: it is `served`, live at once. A key that is none, or that is not pending, is refused. One row
 	## `approved`: the key and the state it is in now.
 	--manager-keys-approve)
-		local approveOp="$1"
-		shift
-		[ $# -eq 1 ] || { echo "⛔ ERROR: $MDSC_CMD $approveOp: syntax is $approveOp <key>, got $# argument(s) -- nothing was done" >&2 ; set +e ; return 1 ; }
-		AgentsToolsManagerKeysStateName "$1" || { echo "⛔ ERROR: $MDSC_CMD $approveOp: syntax is $approveOp <key>, and the word given is no name of a key -- nothing was done" >&2 ; set +e ; return 1 ; }
-		AgentsToolsManagerKeysStateFind "$1" || { echo "⛔ ERROR: $MDSC_CMD $approveOp: no key of that name stands in the registry -- nothing was done. --manager-keys-state lists the keys there are" >&2 ; set +e ; return 1 ; }
-		[ "$keysState" = "pending" ] || { echo "⛔ ERROR: $MDSC_CMD $approveOp: the key is $keysState, not pending, and only a pending key is approved -- nothing was done" >&2 ; set +e ; return 1 ; }
-		AgentsToolsManagerKeysStateSet "$1" "served" || { echo "⛔ ERROR: $MDSC_CMD $approveOp: the registry cannot be written -- nothing was done" >&2 ; set +e ; return 1 ; }
-		printf 'approved\t%s\tserved\n' "$1"
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerKeysApprove.include"
+		return $?
 	;;
 
 	## A `served` key revoked: it is `revoked`, deactivated at once, and kept until it is removed. A key that is none, or that
 	## is not served, is refused. One row `revoked`: the key and the state it is in now.
 	--manager-keys-revoke)
-		local revokeOp="$1"
-		shift
-		[ $# -eq 1 ] || { echo "⛔ ERROR: $MDSC_CMD $revokeOp: syntax is $revokeOp <key>, got $# argument(s) -- nothing was done" >&2 ; set +e ; return 1 ; }
-		AgentsToolsManagerKeysStateName "$1" || { echo "⛔ ERROR: $MDSC_CMD $revokeOp: syntax is $revokeOp <key>, and the word given is no name of a key -- nothing was done" >&2 ; set +e ; return 1 ; }
-		AgentsToolsManagerKeysStateFind "$1" || { echo "⛔ ERROR: $MDSC_CMD $revokeOp: no key of that name stands in the registry -- nothing was done. --manager-keys-state lists the keys there are" >&2 ; set +e ; return 1 ; }
-		[ "$keysState" = "served" ] || { echo "⛔ ERROR: $MDSC_CMD $revokeOp: the key is $keysState, not served, and only a served key is revoked -- nothing was done" >&2 ; set +e ; return 1 ; }
-		AgentsToolsManagerKeysStateSet "$1" "revoked" || { echo "⛔ ERROR: $MDSC_CMD $revokeOp: the registry cannot be written -- nothing was done" >&2 ; set +e ; return 1 ; }
-		printf 'revoked\t%s\trevoked\n' "$1"
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerKeysRevoke.include"
+		return $?
 	;;
 
 	## A key taken out of the registry entirely -- a pending or a revoked one. A SERVED (active) key is refused, and says that
 	## it is revoked first: leave active keys. A key that is none is refused. One row `removed`: the key.
 	--manager-keys-remove)
-		local removeOp="$1"
-		shift
-		[ $# -eq 1 ] || { echo "⛔ ERROR: $MDSC_CMD $removeOp: syntax is $removeOp <key>, got $# argument(s) -- nothing was done" >&2 ; set +e ; return 1 ; }
-		AgentsToolsManagerKeysStateName "$1" || { echo "⛔ ERROR: $MDSC_CMD $removeOp: syntax is $removeOp <key>, and the word given is no name of a key -- nothing was done" >&2 ; set +e ; return 1 ; }
-		AgentsToolsManagerKeysStateFind "$1" || { echo "⛔ ERROR: $MDSC_CMD $removeOp: no key of that name stands in the registry -- nothing was removed. --manager-keys-state lists the keys there are" >&2 ; set +e ; return 1 ; }
-		[ "$keysState" != "served" ] || { echo "⛔ ERROR: $MDSC_CMD $removeOp: the key is served, live, and an active key is never removed -- revoke it first -- nothing was removed" >&2 ; set +e ; return 1 ; }
-		AgentsToolsManagerKeysStateDrop "$1" || { echo "⛔ ERROR: $MDSC_CMD $removeOp: the registry cannot be written -- nothing was removed" >&2 ; set +e ; return 1 ; }
-		printf 'removed\t%s\n' "$1"
-		return 0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerKeysRemove.include"
+		return $?
 	;;
 
 	*)

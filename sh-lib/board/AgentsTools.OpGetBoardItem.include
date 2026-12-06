@@ -6,9 +6,8 @@
 ## optional line range. Path lookup remains inside AgentsToolsDataRead.
 type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 		local memberName="$2"
-		shift 2 || :
-		local itemName="$1"
-		shift || :
+		local itemName="$3"
+		shift 3 || :
 		if [ -z "$memberName" ] || [ -z "$itemName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --get-board-item: syntax is <team-member> <item-name> [--board-state <state>]... [--start-line <N> --end-line <N>]" >&2
 			set +e ; return 1

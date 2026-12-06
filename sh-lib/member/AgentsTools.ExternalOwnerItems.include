@@ -34,7 +34,7 @@ AgentsToolsExternalOwnerRows(){ ## due|all
 	if [ -f "$extMarker" ] ; then
 		extChanged="$( find ${extFiles[@]+"${extFiles[@]}"} -newer "$extMarker" 2> /dev/null )"
 	else
-		extChanged="$( printf '%s\n' ${extFiles[@]+"${extFiles[@]}"} )"
+		printf -v extChanged '%s\n' ${extFiles[@]+"${extFiles[@]}"}
 	fi
 	extNow="$( date +%s )"
 	while IFS=$'\t' read -r extFile extOwner extRecheck ; do
