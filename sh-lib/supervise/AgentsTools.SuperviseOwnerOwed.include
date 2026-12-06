@@ -21,7 +21,7 @@ AgentsToolsSuperviseOwnerOwedIds(){ ## workspace, the rig's owner account
 	local idsOwner="${2:-}" idsTeam=""
 	[ -n "$idsOwner" ] || return 1
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	idsTeam="$( MMDAPP="${1%/}" AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_MAGIC_TEAM 2> /dev/null )" || idsTeam=""
+	idsTeam="$( MMDAPP="${1%/}" AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_MAGIC_TEAM 2> /dev/null )" || :
 	case "$idsTeam" in [CD][A-Z0-9]*) ;; *) return 1 ;; esac
 	agentsSuperviseOwedOwner="$idsOwner"
 	agentsSuperviseOwedTeam="$idsTeam"

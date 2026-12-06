@@ -128,10 +128,10 @@ rigAssert "an empty class word is refused" "$( rigDaysStatus '' )" "rc-1"
 echo "-- 4. a prune handed no days removes nothing --"
 rigRunFolder no-days-run 400
 rigSessionFolder no-days-session 400
-rigSaid="$( rigPrune run "" "$( rigRow no-days-run finished )" )" || rigSaid=""
+rigSaid="$( rigPrune run "" "$( rigRow no-days-run finished )" )" || :
 rigAssert "the run prune given no days removes nothing" "$( rigRunThere no-days-run )" "here"
 rigAssert "it prints nothing" "$rigSaid" ""
-rigSaid="$( rigPrune session "" "" )" || rigSaid=""
+rigSaid="$( rigPrune session "" "" )" || :
 rigAssert "the session prune given no days removes nothing" "$( rigSessionThere no-days-session )" "here"
 rigAssert "it prints nothing too" "$rigSaid" ""
 ## The fixtures leave here, so the next section counts only its own folders.
@@ -142,11 +142,11 @@ rigRunFolder old-run 40
 rigRunFolder young-run 2
 rigSessionFolder old-session 40
 rigSessionFolder young-session 2
-rigSaid="$( rigPrune run "$( rigDays run - - )" "$( printf '%s\n' "$( rigRow old-run finished )" "$( rigRow young-run finished )" )" )" || rigSaid=""
+rigSaid="$( rigPrune run "$( rigDays run - - )" "$( printf '%s\n' "$( rigRow old-run finished )" "$( rigRow young-run finished )" )" )" || :
 rigAssert "the run folder past the answer goes" "$( rigRunThere old-run )" "gone"
 rigAssert "the run folder inside the answer stays" "$( rigRunThere young-run )" "here"
 rigAssert "the run prune says how many it removed" "$rigSaid" "1"
-rigSaid="$( rigPrune session "$( rigDays session - - )" "" )" || rigSaid=""
+rigSaid="$( rigPrune session "$( rigDays session - - )" "" )" || :
 rigAssert "the session folder past the answer goes" "$( rigSessionThere old-session )" "gone"
 rigAssert "the session folder inside the answer stays" "$( rigSessionThere young-session )" "here"
 rigAssert "the session prune says how many it removed" "$rigSaid" "1"
@@ -165,7 +165,7 @@ rigAssert "the fallback 30 is written once in the file that carries it" "$( rigC
 
 echo "-- control: the same rig, the run prune handed a day count that admits nothing --"
 rigRunFolder kept-by-days 40
-rigSaid="$( rigPrune run 900 "$( rigRow kept-by-days finished )" )" || rigSaid=""
+rigSaid="$( rigPrune run 900 "$( rigRow kept-by-days finished )" )" || :
 rigAssert "a large cut-off the caller chose keeps the old folder" "$( rigRunThere kept-by-days )" "here"
 rigAssert "and it says nothing" "$rigSaid" ""
 

@@ -283,7 +283,7 @@ AgentsToolsClientAccessMemberRoots(){
 		memberRoots="$memberRoots$memberBase"$'\n'
 	done < <( if [ -n "$agentsGrantsIndexFile" ] ; then cat "$agentsGrantsIndexFile" ; else printf '%s\n' "$agentsGrantsIndexText" ; fi )
 	if [ "$memberPurpose" != write ] && [ -n "${MDLT_ORIGIN:-}" ] ; then
-		memberOrigin="$( cd "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" 2>/dev/null && pwd -P )" || memberOrigin=""
+		memberOrigin="$( cd "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" 2>/dev/null && pwd -P )" || :
 		[ -z "$memberOrigin" ] || memberRoots="$memberRoots$memberOrigin"$'\n'
 	fi
 	printf '%s' "$memberRoots" | LC_ALL=C sort -u | LC_ALL=C awk 'NF'

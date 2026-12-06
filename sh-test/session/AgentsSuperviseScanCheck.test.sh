@@ -75,7 +75,7 @@ rigRun(){ ## run id, member, status (spawn-started where not given) -- its recor
 ## The record's own run-process line, as the launcher writes it: the pid and the moment it began.
 rigLaunched(){ ## run id, pid
 	local begun
-	begun="$( LC_ALL=C ps -o lstart= -p "$2" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )" || begun=""
+	begun="$( LC_ALL=C ps -o lstart= -p "$2" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )" || :
 	[ -n "$begun" ] || rigRefuse "the stand-in process named no start: $2"
 	printf 'run-process: %s %s\n' "$2" "$begun" >> "$rigAgents/spawned/$1/$1.spawn.md"
 }

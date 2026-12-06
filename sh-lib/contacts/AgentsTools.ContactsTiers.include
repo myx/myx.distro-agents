@@ -96,7 +96,7 @@ tier-admin: adds what affects the board, dispatches jobs and asks for internal i
 tier-owner: the highest. Asked last, only when every lower step cannot settle it; the answer then overrides any other answer or quorum at once"
 	askOptions="$( printf '%s\n' "$askOptions" | LC_ALL=C awk -v want="$askTier" -F: '$1 == want { print $0 " (recommended)" ; next ; } { print ; }' )"
 	askQuestion="Set the tier of the contact $askId${askScope:+ for the scope $askScope}? $askBy proposes $askTier, marked recommended below."
-	askText="$( ASKP_F_question="$askQuestion" ASKP_OPTIONS="$askOptions" AgentsToolsAskPostFill post ask-question.post.format.md one 2> /dev/null )" || askText=""
+	askText="$( ASKP_F_question="$askQuestion" ASKP_OPTIONS="$askOptions" AgentsToolsAskPostFill post ask-question.post.format.md one 2> /dev/null )" || :
 	[ -n "$askText" ] || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: the ask about the tier of $askId could not be filled from its template, so nothing was asked" >&2 ; return 1 ; }
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	askOut="$( printf '%s\n' "$askText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$askBy" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {

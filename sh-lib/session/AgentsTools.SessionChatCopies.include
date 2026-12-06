@@ -121,7 +121,7 @@ AgentsToolsSessionChatDeliverCopy(){ ## sending session (may be empty), member, 
 		copyFrom="$2" copyTo="$( AgentsToolsSessionChatTo $3 )"
 		case " $3 " in
 			*" $2 "*)
-				copyTheirs="$( AgentsToolsSessionChatLiveRun "$copyRoot" "$copySession" "$2" )" || copyTheirs=""
+				copyTheirs="$( AgentsToolsSessionChatLiveRun "$copyRoot" "$copySession" "$2" )" || :
 				if [ -n "$copyRun" ] && [ -n "$copyTheirs" ] && [ "$copyTheirs" != "$copyRun" ] ; then
 					copyFrom="$2 [author-run=$copyRun]" copyTo="$copyTo [addressee-run=$copyTheirs]"
 				fi

@@ -10,7 +10,7 @@
 		shift
 		local listMember="" listOf="" listProcessed="no" listGrep="" listType="" listFolder listState
 		case "${1:-}" in ''|-*) ;; *) listMember="$1" ; shift ;; esac
-		[ -n "$listMember" ] || listMember="$( AgentsToolsTeamMember 2> /dev/null )" || listMember=""
+		[ -n "$listMember" ] || listMember="$( AgentsToolsTeamMember 2> /dev/null )" || :
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--of) listOf="${2:-}" ; shift 2 ;;

@@ -113,8 +113,8 @@ AgentsToolsToolIndexWrite(){ ## workspace
 	writeFile="$writeWs/.local/agents/tool-index.md"
 	mkdir -p "$writeWs/.local/agents" "$writeWs/.local/temp" 2> /dev/null || :
 	type AgentsToolsToolingTemplateFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include" || return 1
-	writeData="$( mktemp "$writeWs/.local/temp/mdat-tool-index.XXXXXX" )" || writeData=""
-	[ -n "$writeData" ] && writeTemp="$( mktemp "$writeFile.XXXXXX" )" || writeTemp=""
+	writeData="$( mktemp "$writeWs/.local/temp/mdat-tool-index.XXXXXX" )" || :
+	[ -n "$writeData" ] && writeTemp="$( mktemp "$writeFile.XXXXXX" )" || :
 	if [ -z "$writeTemp" ] || ! ( AgentsToolsToolIndexData "$writeWs" ) > "$writeData" \
 		|| ! TIX_DATA="$writeData" AgentsToolsToolingTemplateFill tool-index.document.format.md member/AgentsToolIndexFill.awk > "$writeTemp" ; then
 		rm -f -- ${writeData:+"$writeData"} ${writeTemp:+"$writeTemp"}

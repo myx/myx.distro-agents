@@ -24,7 +24,7 @@ AgentsOwnPostsAdd(){ ## session, line
 	local addFile="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post" addTmp
 	mkdir -p "${addFile%/*}" 2> /dev/null || return 0
 	agentsOwnPostsLockTake "$1"
-	addTmp="$( mktemp "$addFile.XXXXXX" 2> /dev/null )" || addTmp=""
+	addTmp="$( mktemp "$addFile.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$addTmp" ] ; then
 		{ printf '%s\n' "$2" ; [ ! -f "$addFile" ] || cat "$addFile" ; } >| "$addTmp" 2> /dev/null \
 			&& mv -f "$addTmp" "$addFile" 2> /dev/null || rm -f "$addTmp"
@@ -37,7 +37,7 @@ AgentsOwnPostsReplace(){ ## session, a file of lines
 	local replaceTmp
 	[ -s "$2" ] && [ -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post" ] || return 0
 	agentsOwnPostsLockTake "$1"
-	replaceTmp="$( mktemp "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post.XXXXXX" 2> /dev/null )" || replaceTmp=""
+	replaceTmp="$( mktemp "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$replaceTmp" ] ; then
 		LC_ALL=C awk -v advance="$2" '
 			BEGIN {

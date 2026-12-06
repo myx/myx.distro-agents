@@ -14,7 +14,7 @@ AgentsToolsVaultTypedUpsert(){ ## the operation as it was called, its arguments.
 		if [ "$vaultOp" != "upsert-vault-item" ] ; then
 			local vaultWord="${vaultOp#upsert-vault-}" vaultContract=""
 			type AgentsToolsDocValidateContractFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.include"
-			vaultContract="$( AgentsToolsDocValidateContractFile "vault-item.$vaultWord" )" || vaultContract=""
+			vaultContract="$( AgentsToolsDocValidateContractFile "vault-item.$vaultWord" )" || :
 			if [ -z "$vaultContract" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --$vaultOp: no vault contract names vault-item.${vaultWord} -- nothing was written" >&2
 				set +e ; return 1

@@ -215,7 +215,7 @@ rigLift(){ ## file, function name -- the function whole, from its opening line t
 		END { if ( seen != 1 ) exit 1 ; }
 	' "$1"
 }
-rigBoundFn="$( rigLift "$rigSpawn" AgentsToolsSpawnProxyBoundReason )" || rigBoundFn=""
+rigBoundFn="$( rigLift "$rigSpawn" AgentsToolsSpawnProxyBoundReason )" || :
 if [ -z "$rigBoundFn" ] ; then
 	rigAssert "the bound's reason is one written function"        "absent from the spawn proxy" "present"
 else

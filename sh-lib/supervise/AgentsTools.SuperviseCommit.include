@@ -46,7 +46,7 @@ AgentsToolsSuperviseCommitTranscripts(){ ## [--workspace <path>] [--dry-run]
 	if [ "$commitWs" = "${MMDAPP%/}" ] && [ -n "$commitSavedRoot" ] ; then
 		commitRoot="${commitSavedRoot%/}"
 	else
-		commitRoot="$( AgentsToolsTeamDataRootOf "$commitWs" )" || commitRoot=""
+		commitRoot="$( AgentsToolsTeamDataRootOf "$commitWs" )" || :
 		commitRoot="${commitRoot%/}"
 	fi
 	[ -n "$commitRoot" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-commit-transcripts: no team-data store is resolved for $commitWs" >&2 ; return 1 ; }

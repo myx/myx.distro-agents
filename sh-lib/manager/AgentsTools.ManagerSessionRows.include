@@ -49,7 +49,7 @@ AgentsToolsManagerSessionControls(){ ## session id (every session of the workspa
 			*)
 				[ -e "$controlsFile" ] || [ -L "$controlsFile" ] || continue
 				if [ -L "$controlsFile" ] ; then
-					controlsLine="$( readlink "$controlsFile" 2> /dev/null )" || controlsLine=""
+					controlsLine="$( readlink "$controlsFile" 2> /dev/null )" || :
 				else
 					{ IFS= read -r controlsLine < "$controlsFile" ; } 2> /dev/null || :
 				fi
@@ -107,8 +107,8 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 		*) rowsKept="" ;;
 	esac
 	if [ -n "$rowsKept" ] && [ -s "$rowsKept" ] && [ -z "${MDAT_ROWS_REBUILD:-}" ] ; then
-		rowsKeptAt="$( LC_ALL=C date -r "$rowsKept" +%s 2> /dev/null )" || rowsKeptAt=""
-		rowsKeptNow="$( date +%s )" || rowsKeptNow=""
+		rowsKeptAt="$( LC_ALL=C date -r "$rowsKept" +%s 2> /dev/null )" || :
+		rowsKeptNow="$( date +%s )" || :
 		case "$rowsKeptAt$rowsKeptNow" in
 			''|*[!0123456789]*) ;;
 			*)
@@ -204,7 +204,7 @@ AgentsToolsManagerSessionStoreRows(){ ## stored rows text, the operation as it w
 AgentsToolsManagerSessionActiveRows(){ ## the operation as it was called, "active" or empty
 	type AgentsToolsSessionLiveBlockText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.include"
 	local activeRows
-	activeRows="$( AgentsToolsSessionLiveBlockText )" || activeRows=""
+	activeRows="$( AgentsToolsSessionLiveBlockText )" || :
 	AgentsToolsManagerSessionStoreRows "$activeRows" "$1" "" "" "$( AgentsToolsManagerSessionLiveControl "$activeRows" )"
 }
 
@@ -222,7 +222,7 @@ AgentsToolsManagerSessionLiveControl(){ ## the blocks' text
 AgentsToolsManagerSessionClosedRows(){ ## the operation as it was called, page
 	local closedPage="${2:-0}" closedRows closedText=""
 	type AgentsToolsSessionClosedWindow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.include"
-	closedRows="$( AgentsToolsSessionClosedWindow "$closedPage" 40 )" || closedRows=""
+	closedRows="$( AgentsToolsSessionClosedWindow "$closedPage" 40 )" || :
 	[ -n "$closedRows" ] || return 0
 	closedText="$( printf '%s\n' "$closedRows" | LC_ALL=C awk -F'\t' '{
 		printf "%s - - %s - spawn-succeeded - %s - - - %s %s - finished - -\n", $2, $5, $2, $8, $6 ;

@@ -170,7 +170,7 @@ AgentsToolsTeamDataCommitPaths(){ ## context, path...
 		AgentsToolsTeamDataCommitPathsNow "$queueContext" "$@"
 		return 0
 	fi
-	queueEntry="$( mktemp "$queueDir/write.XXXXXX" 2> /dev/null )" || queueEntry=""
+	queueEntry="$( mktemp "$queueDir/write.XXXXXX" 2> /dev/null )" || :
 	if [ -z "$queueEntry" ] || ! { printf '\n%s\n' "$queueContext" ; printf '%s\n' "$@" ; } > "$queueEntry" 2> /dev/null || ! mv -f "$queueEntry" "$queueEntry.entry" 2> /dev/null ; then
 		[ -z "$queueEntry" ] || rm -f "$queueEntry" 2> /dev/null
 		AgentsToolsTeamDataCommitPathsNow "$queueContext" "$@"
@@ -248,7 +248,7 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	local repoRoot="" gitOut="" gitRc=0 gitDir="" commitPath commitPaths=() commitSubject=""
 	case "$commitContext" in '+ '*|'- '*|'* '*) commitSubject="$commitContext" ;; *) commitSubject="* $commitContext" ;; esac
-	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || repoRoot=""
+	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 	[ -n "$repoRoot" ] || return 0
 	## THE STORE'S OWN HISTORY, OR NONE. A data folder with no repository of its own, placed inside another repository's work tree, resolves
 	## that repository: committed there its files become the other repository's history, which is how a check rig's scratch file reached the
@@ -332,7 +332,7 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 	gitAddStale(){
 		local lockFile="$1" holder=""
 		[ -n "$lockFile" ] && [ -e "$lockFile" ] || return 1
-		holder="$( pgrep -f "git.*$( printf '%s' "$repoRoot" | sed 's/[][\.*^$/]/\\&/g' )" 2> /dev/null | sed -n 1p )" || holder=""
+		holder="$( pgrep -f "git.*$( printf '%s' "$repoRoot" | sed 's/[][\.*^$/]/\\&/g' )" 2> /dev/null | sed -n 1p )" || :
 		[ -z "$holder" ] || return 1
 		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: a stale index.lock was found with no git holding it, removed: $lockFile" >&2
 		rm -f "$lockFile" 2> /dev/null || return 1
@@ -341,7 +341,7 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 	## Every path list goes to git on stdin, never as its arguments: a GC's deletions outgrow the system's argument limit.
 	[ "${#addPaths[@]}" -eq 0 ] || gitOut="$( printf '%s\0' ${addPaths[@]+"${addPaths[@]}"} | git -C "$repoRoot" add -A --pathspec-from-file=- --pathspec-file-nul 2>&1 )" || gitRc=$?
 	if [ "$gitRc" -ne 0 ] ; then
-		gitDir="$( git -C "$repoRoot" rev-parse --absolute-git-dir 2> /dev/null )" || gitDir=""
+		gitDir="$( git -C "$repoRoot" rev-parse --absolute-git-dir 2> /dev/null )" || :
 		if gitAddStale "${gitDir:+$gitDir/index.lock}" ; then
 			gitRc=0
 			gitOut="$( printf '%s\0' ${addPaths[@]+"${addPaths[@]}"} | git -C "$repoRoot" add -A --pathspec-from-file=- --pathspec-file-nul 2>&1 )" || gitRc=$?
@@ -494,7 +494,7 @@ AgentsToolsTeamDataPushIfAhead(){ ## where
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	type AgentsToolsTeamDataStoreLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
 	local pushOwed="" pushTries=30
-	pushOwed="$( AgentsToolsTeamDataPushOwedPath )" || pushOwed=""
+	pushOwed="$( AgentsToolsTeamDataPushOwedPath )" || :
 	## A store already owed a push does not skip again: it waits the lock out, and the state
 	## check below clears the debt only when the store is not ahead any more.
 	[ -z "$pushOwed" ] || [ ! -e "$pushOwed" ] || pushTries=330
@@ -540,14 +540,14 @@ AgentsToolsTeamDataPushOwedMark(){
 AgentsToolsTeamDataPushAheadState(){
 	local stateRoot="" stateBranch="" stateAhead=""
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { printf 'unknown\n' ; return 0 ; }
-	stateRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || stateRoot=""
+	stateRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 	[ -n "$stateRoot" ] || { printf 'unknown\n' ; return 0 ; }
-	stateBranch="$( git -C "$stateRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || stateBranch=""
+	stateBranch="$( git -C "$stateRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
 	case "$stateBranch" in ''|HEAD) printf 'unknown\n' ; return 0 ;; esac
 	if ! git -C "$stateRoot" rev-parse --verify --quiet "refs/remotes/origin/$stateBranch" > /dev/null 2>&1 ; then
 		printf 'ahead\n' ; return 0
 	fi
-	stateAhead="$( git -C "$stateRoot" rev-list --count "refs/remotes/origin/$stateBranch..HEAD" 2>/dev/null )" || stateAhead=""
+	stateAhead="$( git -C "$stateRoot" rev-list --count "refs/remotes/origin/$stateBranch..HEAD" 2>/dev/null )" || :
 	case "$stateAhead" in
 		''|*[!0123456789]*) printf 'unknown\n' ;;
 		0) printf 'in-step\n' ;;
@@ -563,19 +563,19 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 	[ -n "$repoRoot" ] || return 0
 	gitDir="$( git -C "$repoRoot" rev-parse --absolute-git-dir 2>/dev/null )" || return 0
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || originUrl=""
+	originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || :
 	[ -n "$originUrl" ] || return 0
-	storeRoot="$( cd "$MDAT_DATA_ROOT" && pwd -P )" || storeRoot=""
+	storeRoot="$( cd "$MDAT_DATA_ROOT" && pwd -P )" || :
 	[ -n "$storeRoot" ] && [ "$storeRoot" = "$( cd "$repoRoot" && pwd -P )" ] || return 0
-	repoOrigin="$( git -C "$repoRoot" remote get-url origin 2>/dev/null )" || repoOrigin=""
+	repoOrigin="$( git -C "$repoRoot" remote get-url origin 2>/dev/null )" || :
 	[ "$repoOrigin" = "$originUrl" ] || AgentsToolsTeamDataRemoteAlign "$pushWhere" "$originUrl" || return 0
-	pushBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || pushBranch=""
+	pushBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
 	[ -n "$pushBranch" ] && [ "$pushBranch" != "HEAD" ] || return 0
 	## A merge an earlier sync left unfinished is settled first, so its commits go out with the rest and no conflict stands committed or open.
 	[ ! -e "$gitDir/MERGE_HEAD" ] || AgentsToolsTeamDataMergeSettle "$pushWhere" || :
 	## Nothing ahead of the last fetch: no push is attempted.
 	if git -C "$repoRoot" rev-parse --verify --quiet "refs/remotes/origin/$pushBranch" > /dev/null 2>&1 ; then
-		aheadCount="$( git -C "$repoRoot" rev-list --count "refs/remotes/origin/$pushBranch..HEAD" 2>/dev/null )" || aheadCount=""
+		aheadCount="$( git -C "$repoRoot" rev-list --count "refs/remotes/origin/$pushBranch..HEAD" 2>/dev/null )" || :
 		[ "$aheadCount" != "0" ] || return 0
 	fi
 	pushOut="$( LC_ALL=C git -C "$repoRoot" push origin HEAD 2>&1 )" || pushRc=$?
@@ -620,8 +620,8 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 		echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push failed; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries: $pushOut" >&2
 		return 0
 	fi
-	headFull="$( git -C "$repoRoot" rev-parse HEAD 2>/dev/null )" || headFull=""
-	remoteHead="$( git -C "$repoRoot" ls-remote origin "refs/heads/$pushBranch" 2>/dev/null | LC_ALL=C awk 'NR == 1 { print $1 ; }' )" || remoteHead=""
+	headFull="$( git -C "$repoRoot" rev-parse HEAD 2>/dev/null )" || :
+	remoteHead="$( git -C "$repoRoot" ls-remote origin "refs/heads/$pushBranch" 2>/dev/null | LC_ALL=C awk 'NR == 1 { print $1 ; }' )" || :
 	if [ -z "$headFull" ] || [ "$remoteHead" != "$headFull" ] ; then
 		echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push reported success but origin/$pushBranch reads back '${remoteHead:-<nothing>}', not ${headFull:-<unknown>}; the next close retries" >&2
 		return 0
@@ -645,7 +645,7 @@ AgentsToolsTeamDataRemoteAlign(){ ## where, remote
 AgentsToolsTeamDataRemoteAlignLocked(){ ## where, remote
 	local alignWas="" alignBranch=""
 	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -e "$MDAT_DATA_ROOT/.git" ] && [ -n "${2:-}" ] || return 1
-	alignWas="$( git -C "$MDAT_DATA_ROOT" remote get-url origin 2> /dev/null )" || alignWas=""
+	alignWas="$( git -C "$MDAT_DATA_ROOT" remote get-url origin 2> /dev/null )" || :
 	[ "$alignWas" != "$2" ] || return 0
 	if [ -n "$alignWas" ] ; then
 		git -C "$MDAT_DATA_ROOT" remote set-url origin "$2" > /dev/null 2>&1
@@ -656,7 +656,7 @@ AgentsToolsTeamDataRemoteAlignLocked(){ ## where, remote
 		return 1
 	}
 	echo "# $MDSC_CMD: $1: the team-data store $MDAT_DATA_ROOT had ${alignWas:+the origin $alignWas}${alignWas:-no origin}: its origin is now TEAM_DATA_GIT_REMOTE $2" >&2
-	alignBranch="$( git -C "$MDAT_DATA_ROOT" symbolic-ref --short -q HEAD 2> /dev/null )" || alignBranch=""
+	alignBranch="$( git -C "$MDAT_DATA_ROOT" symbolic-ref --short -q HEAD 2> /dev/null )" || :
 	if [ -n "$alignBranch" ] && [ -z "$( git -C "$MDAT_DATA_ROOT" config --get "branch.$alignBranch.remote" 2> /dev/null )" ] ; then
 		git -C "$MDAT_DATA_ROOT" config "branch.$alignBranch.remote" origin > /dev/null 2>&1 || :
 		git -C "$MDAT_DATA_ROOT" config "branch.$alignBranch.merge" "refs/heads/$alignBranch" > /dev/null 2>&1 || :
@@ -678,7 +678,7 @@ AgentsToolsTeamDataEnsureClone(){ ## where
 	[ -z "${MDAT_TEAM_DATA_CLONE_TRIED:-}" ] || return 0
 	local cloneRemote="" cloneLock=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	cloneRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || cloneRemote=""
+	cloneRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || :
 	[ -n "$cloneRemote" ] || return 0
 	export MDAT_TEAM_DATA_CLONE_TRIED=1
 	## Two first writers never both clone: the loser, once it holds the lock, finds the clone done.
@@ -710,7 +710,7 @@ AgentsToolsTeamDataEnsureCloneLocked(){ ## where, remote
 		return 0
 	fi
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	cloneBranch="$( AgentsToolsConfigOption magic-team --select-default TEAM_DATA_BRANCH main 2>/dev/null )" || cloneBranch=""
+	cloneBranch="$( AgentsToolsConfigOption magic-team --select-default TEAM_DATA_BRANCH main 2>/dev/null )" || :
 	[ -n "$cloneBranch" ] || cloneBranch="main"
 	if ( GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0="$cloneBranch" \
 		"$MYXROOT/bin/git/clonePull.Common" "$MDAT_DATA_ROOT" "$cloneRemote" "$cloneBranch" >&2 ) ; then
@@ -725,7 +725,7 @@ AgentsToolsTeamDataPrepareStore(){
 	local MDSC_CMD="${MDSC_CMD:-DistroAgentsTools}" prepareRemote="" prepareName="" prepareEmail=""
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --owner-setup-storage: the team-data store could not be resolved" >&2 ; return 1 ; }
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	prepareRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || prepareRemote=""
+	prepareRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || :
 	## A store inside a larger repository is never given a nested one, nor an identity of the outer one's.
 	local prepareProbe="$MDAT_DATA_ROOT"
 	while [ -n "$prepareProbe" ] && [ ! -d "$prepareProbe" ] ; do
@@ -742,7 +742,7 @@ AgentsToolsTeamDataPrepareStore(){
 			if [ -n "${MYXROOT:-}" ] && [ -f "$MYXROOT/bin/git/cloneSync.Common" ] && [ -d "$MDAT_DATA_ROOT" ] && [ -n "$( ls -A "$MDAT_DATA_ROOT" 2>/dev/null )" ] ; then
 				local prepareBranch=""
 				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-				prepareBranch="$( AgentsToolsConfigOption magic-team --select-default TEAM_DATA_BRANCH main 2>/dev/null )" || prepareBranch=""
+				prepareBranch="$( AgentsToolsConfigOption magic-team --select-default TEAM_DATA_BRANCH main 2>/dev/null )" || :
 				[ -n "$prepareBranch" ] || prepareBranch="main"
 				( GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0="$prepareBranch" \
 					"$MYXROOT/bin/git/cloneSync.Common" "$MDAT_DATA_ROOT" "$prepareRemote" "$prepareBranch" >&2 ) || :
@@ -759,8 +759,8 @@ AgentsToolsTeamDataPrepareStore(){
 	fi
 	[ -z "$prepareRemote" ] || AgentsToolsTeamDataRemoteAlign "--owner-setup-storage" "$prepareRemote" || :
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	prepareName="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_NAME 2>/dev/null )" || prepareName=""
-	prepareEmail="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_EMAIL 2>/dev/null )" || prepareEmail=""
+	prepareName="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_NAME 2>/dev/null )" || :
+	prepareEmail="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_EMAIL 2>/dev/null )" || :
 	## THE STORE'S OWN CONFIG IS THE STORE'S TREE'S: written under the one lock, as every commit and push is, so a writer that commits at
 	## the same moment never sees a half-written identity (AgentsTools.TeamDataStoreLock.include).
 	type AgentsToolsTeamDataStoreLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
@@ -781,16 +781,16 @@ AgentsToolsTeamDataDirtyWarning(){ ## where
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel > /dev/null 2>&1 || return 0
 	local dirtyList="" dirtyCount=0 dirtyBranch="" aheadCount=""
-	dirtyList="$( git -C "$MDAT_DATA_ROOT" status --porcelain --untracked-files=all -- . 2>/dev/null )" || dirtyList=""
+	dirtyList="$( git -C "$MDAT_DATA_ROOT" status --porcelain --untracked-files=all -- . 2>/dev/null )" || :
 	if [ -n "$dirtyList" ] ; then
 		dirtyCount="$( printf '%s\n' "$dirtyList" | awk 'END { print NR + 0 }' )"
 		echo "⚠️ WARNING: $MDSC_CMD: $1: the team-data store $MDAT_DATA_ROOT holds $dirtyCount uncommitted path(s) after the team's own ops -- a tooling writer did not commit. First ones:" >&2
 		printf '%s\n' "$dirtyList" | sed -n 1p0 >&2
 	fi
 	## Measured against the last fetched origin/<branch>: `git rev-list --count origin/<branch>..HEAD`.
-	dirtyBranch="$( git -C "$MDAT_DATA_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null )" || dirtyBranch=""
+	dirtyBranch="$( git -C "$MDAT_DATA_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
 	if [ -n "$dirtyBranch" ] && [ "$dirtyBranch" != "HEAD" ] && git -C "$MDAT_DATA_ROOT" rev-parse --verify --quiet "refs/remotes/origin/$dirtyBranch" > /dev/null 2>&1 ; then
-		aheadCount="$( git -C "$MDAT_DATA_ROOT" rev-list --count "refs/remotes/origin/$dirtyBranch..HEAD" 2>/dev/null )" || aheadCount=""
+		aheadCount="$( git -C "$MDAT_DATA_ROOT" rev-list --count "refs/remotes/origin/$dirtyBranch..HEAD" 2>/dev/null )" || :
 		if [ -n "$aheadCount" ] && [ "$aheadCount" != "0" ] ; then
 			echo "⚠️ WARNING: $MDSC_CMD: $1: the team-data branch $dirtyBranch is $aheadCount commit(s) ahead of origin/$dirtyBranch (rev-list --count against the last fetch) -- not pushed yet" >&2
 		fi

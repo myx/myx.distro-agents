@@ -79,7 +79,7 @@ AgentsToolsTaskMessagePending(){ ## session, member, mark file, seconds between 
 	## The long tick is for a post held back by time alone (a pending post opens after its hold), which no write to the chat announces.
 	[ -z "${agentsTaskReadAt:-}" ] || [ "$(( SECONDS - agentsTaskReadAt ))" -ge "$4" ] || ! AgentsToolsSessionChatUnchangedSince "$pendingSession" "$3" || return 1
 	: >| "$3" ; agentsTaskReadAt="$SECONDS"
-	pendingText="$( AgentsToolsSessionChatFloor "$pendingSession" "$2" 2> /dev/null )" || pendingText=""
+	pendingText="$( AgentsToolsSessionChatFloor "$pendingSession" "$2" 2> /dev/null )" || :
 	[ -n "$pendingText" ]
 }
 
@@ -198,7 +198,7 @@ AgentsToolsTaskCall(){ ## label, background, timeout, action, function, args...
 		return 0
 	fi
 	## Returned early, and the task goes on: the harness publishes it as a process of this session, which the caller can wait on, read and stop.
-	callHandle="$( AgentsHarnessProcessTaskPublish "$callSession" "$callRun" "$callPid" )" || callHandle=""
+	callHandle="$( AgentsHarnessProcessTaskPublish "$callSession" "$callRun" "$callPid" )" || :
 	callHandleOut="${callHandle#*$'\n'}"
 	callHandle="${callHandle%%$'\n'*}"
 	if [ -z "$callHandle" ] || [ "$callHandle" = "$callHandleOut" ] ; then

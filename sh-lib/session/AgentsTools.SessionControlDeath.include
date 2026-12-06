@@ -140,7 +140,7 @@ AgentsToolsSessionControlDeathRecordMark(){ ## spawn record file, header, value
 	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || return 1
 	markOps="$( mktemp "$MMDAPP/.local/temp/mdat-session-death-ops.XXXXXX" 2> /dev/null )" || return 1
 	printf 'upsert\t%s\t%s\n' "$2" "$3" > "$markOps" 2> /dev/null || { rm -f "$markOps" ; return 1 ; }
-	markBody="$( LC_ALL=C awk -v opsFile="$markOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$markFile" 2> /dev/null )" || markBody=""
+	markBody="$( LC_ALL=C awk -v opsFile="$markOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$markFile" 2> /dev/null )" || :
 	rm -f "$markOps"
 	[ -n "$markBody" ] || return 1
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
@@ -273,26 +273,26 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 	AgentsToolsAskKindRow decision || { printf 'failed %s\n' "the table of the asks names no decision" ; return 1 ; }
 	## The founder of a session is its executor: its own id is the id of the session.
 	askRole="participant" ; [ "$askRun" != "$askSession" ] || askRole="executor"
-	askRole="$( AgentsToolsSessionControlDeathText "$askRole" )" || askRole=""
+	askRole="$( AgentsToolsSessionControlDeathText "$askRole" )" || :
 	## The session by the name its spawn gave it, else by its short id.
 	askName="$( AgentsToolsFrontmatterKey "$askRecord" session-comment )"
 	[ -n "$askName" ] || askShort="${askSession:0:8}"
 	askKey="death:$askRun"
 	case "$askTry" in
 		''|1|*[!0123456789]*)
-			askQuestion="$( ASKP_F_member="$askMember" ASKP_F_role="$askRole" ASKP_F_session="$askName" ASKP_F_session_id="$askShort" ASKP_F_run="${askRun:0:8}" AgentsToolsSessionControlDeathText question )" || askQuestion=""
+			askQuestion="$( ASKP_F_member="$askMember" ASKP_F_role="$askRole" ASKP_F_session="$askName" ASKP_F_session_id="$askShort" ASKP_F_run="${askRun:0:8}" AgentsToolsSessionControlDeathText question )" || :
 		;;
 		*)
 			askKey="death:$askRun:$askTry"
-			askQuestion="$( ASKP_F_member="$askMember" ASKP_F_run="${askRun:0:8}" ASKP_F_option="$askFailed" ASKP_F_reason="$askWhy" ASKP_F_count="$askRepeat" ASKP_F_item="$askBack" AgentsToolsSessionControlDeathText question-again )" || askQuestion=""
+			askQuestion="$( ASKP_F_member="$askMember" ASKP_F_run="${askRun:0:8}" ASKP_F_option="$askFailed" ASKP_F_reason="$askWhy" ASKP_F_count="$askRepeat" ASKP_F_item="$askBack" AgentsToolsSessionControlDeathText question-again )" || :
 		;;
 	esac
-	askOptions="$( AgentsToolsSessionControlDeathText options )" || askOptions=""
-	askContext="$( ASKP_F_item="$askItem" AgentsToolsSessionControlDeathText context )" || askContext=""
+	askOptions="$( AgentsToolsSessionControlDeathText options )" || :
+	askContext="$( ASKP_F_item="$askItem" AgentsToolsSessionControlDeathText context )" || :
 	askSent="$MMDAPP/.local/agents/sessions/$askSession/control/post.$askRun.sent"
 	## The question of this death is recorded already: nothing is posted, its emoji are placed again.
 	type AgentsToolsPendingStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-	askFound="$( AgentsToolsPendingStoreKeyFiles "question-key: $askKey" | LC_ALL=C sed -n '1p' )" || askFound=""
+	askFound="$( AgentsToolsPendingStoreKeyFiles "question-key: $askKey" | LC_ALL=C sed -n '1p' )" || :
 	if [ -n "$askFound" ] ; then
 		askId="${askFound##*/}" ; askId="${askId%.md}"
 		askChannel="$( AgentsToolsAskPostField "$askFound" channel )" ; askTs="$( AgentsToolsAskPostField "$askFound" question-ts )"
@@ -303,11 +303,11 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 		return 0
 	fi
 	askBody=""
-	[ -z "$askQuestion" ] || [ -z "$askOptions" ] || askBody="$( ASKP_OPTIONS="$askOptions" ASKP_F_question="$askQuestion" ASKP_F_context="$askContext" AgentsToolsAskPostFill post "$agentsAskRowTemplate" "$agentsAskRowForm" 2> /dev/null )" || askBody=""
+	[ -z "$askQuestion" ] || [ -z "$askOptions" ] || askBody="$( ASKP_OPTIONS="$askOptions" ASKP_F_question="$askQuestion" ASKP_F_context="$askContext" AgentsToolsAskPostFill post "$agentsAskRowTemplate" "$agentsAskRowForm" 2> /dev/null )" || :
 	[ -n "$askBody" ] || { printf 'failed %s\n' "the question could not be filled from its templates" ; return 1 ; }
 	if [ -s "$askSent" ] ; then
 		## It was posted by an earlier try, which did not come to record it: what the send answered then.
-		askOut="$( cat "$askSent" 2> /dev/null )" || askOut=""
+		askOut="$( cat "$askSent" 2> /dev/null )" || :
 	else
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		askOut="$( printf '%s\n' "$askBody" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$askMember" "$askWhere" --identity-bot --address-to "$askWhom" --from-stdin 2>&1 )" || {
@@ -325,7 +325,7 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 	## among the accounts that answer, as the tools that ask keep it (AgentsHarnessAsk).
 	askAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$askOut" ) $( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }' <<< "$askOut" )"
 	askAddressees="${askAddressees# }" ; askAddressees="${askAddressees% }"
-	askAsking="$( printf '%s\n' "$askOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || askAsking=""
+	askAsking="$( printf '%s\n' "$askOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
 	if [ -z "$askChannel" ] || [ -z "$askTs" ] || [ -z "$askAddressees" ] ; then
 		printf 'failed %s\n' "the question was posted, but its thread or its addressee could not be named, so its answer could not be read"
 		return 1
@@ -380,7 +380,7 @@ AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result
 		printf 'error: %s\n' "no record of run $workRun is found" >> "$workResult"
 		return 0
 	fi
-	workLine="$( AgentsToolsSessionControlDeathLine "$workSession" "$workRun" )" || workLine=""
+	workLine="$( AgentsToolsSessionControlDeathLine "$workSession" "$workRun" )" || :
 	workTold="$( AgentsToolsSessionControlDeathMark "$workLine" told )" || workTold="$( AgentsToolsFrontmatterKey "$workRecord" death-told )"
 	workAsked="$( AgentsToolsSessionControlDeathMark "$workLine" asked )" || workAsked="$( AgentsToolsFrontmatterKey "$workRecord" death-asked )"
 	## Where the death stands, by what its line counts: an answer more than failed answers is
@@ -427,7 +427,7 @@ AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result
 	case "$workParent" in ''|none|*/*|.|..) workParent="" ;; esac
 	workThread=""
 	if [ "$( AgentsToolsRunRouteKind "$workRoute" )" = session ] ; then
-		workThread="$( MDAT_SPAWN_SESSION_ID="$workRun" ; AgentsToolsSessionParentThreadFind 2> /dev/null )" || workThread=""
+		workThread="$( MDAT_SPAWN_SESSION_ID="$workRun" ; AgentsToolsSessionParentThreadFind 2> /dev/null )" || :
 		workThread="${workThread%% *}"
 	fi
 	AgentsToolsSpawnConversationThreadValid "$workThread" || workThread=""
@@ -436,7 +436,7 @@ AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result
 	## member, where the run works an item and that member still runs there; else the next rung,
 	## magic-coordinator, in the dead run's own session thread, or in magic-team where it has none.
 	if [ -n "$workReviewer" ] && [ -n "$workLives" ] && [ -n "$workThread" ] ; then
-		workWhom="$( AgentsToolsRunRouteMember "$workRoute" 2> /dev/null )" || workWhom=""
+		workWhom="$( AgentsToolsRunRouteMember "$workRoute" 2> /dev/null )" || :
 		[ -z "$workWhom" ] || workWhere="$workThread"
 	fi
 	if [ -z "$workWhere" ] ; then
@@ -591,8 +591,8 @@ AgentsToolsSessionControlDeathAct(){ ## session id, record file, the line of the
 	local actSession="$1" actRecord="$2" actLine="$3" actResult="$4"
 	local actRun actAnswer actId actPending actBy actMember actField actItem="" actState="" actPath="" actNow actOut="" actWhy="" actSaid="" actReason="" actThread actParent actParentMember actBack="" actShown
 	actRun="${actRecord##*/}" ; actRun="${actRun%.spawn.md}"
-	actAnswer="$( AgentsToolsSessionControlDeathMark "$actLine" answer )" || actAnswer=""
-	actId="$( AgentsToolsSessionControlDeathMark "$actLine" asked )" || actId=""
+	actAnswer="$( AgentsToolsSessionControlDeathMark "$actLine" answer )" || :
+	actId="$( AgentsToolsSessionControlDeathMark "$actLine" asked )" || :
 	AgentsToolsPendingRecordPathInto actPending "$actId" || actPending="$MMDAPP/.local/agents/pending/$actId.md"
 	actBy="$( AgentsToolsFrontmatterKey "$actPending" address-to )"
 	[ -n "$actBy" ] || actBy="human-owner"
@@ -690,11 +690,11 @@ AgentsToolsSessionControlDeathAct(){ ## session id, record file, the line of the
 	AgentsToolsSpawnConversationThreadValid "$actThread" || actThread=""
 	[ -z "$actThread" ] || AgentsToolsSessionControlDeathSay "$actThread" "$actMember" "$actBy" "$actSaid" "$actRun" "$actBy" "$actAnswer" "$actReason" "$actShown"
 	## And in the thread of the session the run reports to (AgentsToolsRunRoute), to its member.
-	actParent="$( MDAT_SPAWN_SESSION_ID="$actRun" ; AgentsToolsSessionParentThreadFind 2> /dev/null )" || actParent=""
+	actParent="$( MDAT_SPAWN_SESSION_ID="$actRun" ; AgentsToolsSessionParentThreadFind 2> /dev/null )" || :
 	actParent="${actParent%% *}"
 	AgentsToolsSpawnConversationThreadValid "$actParent" || actParent=""
 	if [ -n "$actParent" ] && [ "${actParent#*:}" != "${actThread#*:}" ] ; then
-		actParentMember="$( MDAT_SPAWN_SESSION_ID="$actRun" ; AgentsToolsSessionParentMember 2> /dev/null )" || actParentMember=""
+		actParentMember="$( MDAT_SPAWN_SESSION_ID="$actRun" ; AgentsToolsSessionParentMember 2> /dev/null )" || :
 		AgentsToolsSessionControlDeathSay "$actParent" "$actMember" "$actParentMember" "$actSaid" "$actRun" "$actBy" "$actAnswer" "$actReason" "$actShown"
 	fi
 	if [ -n "$actWhy" ] ; then

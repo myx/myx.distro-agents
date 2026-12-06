@@ -43,7 +43,7 @@ AgentsToolsBoardWaitingRepliesIndexSet(){ ## state, item filename, "yes" where t
 	[ -n "${MMDAPP:-}" ] || return 1
 	AgentsToolsBoardWaitingRepliesIndexInto setFile "$MMDAPP" || return 1
 	setLine=""
-	[ ! -f "$setFile" ] || { setLine="$( LC_ALL=C grep -x -F -- "$setState/$setItem" "$setFile" 2> /dev/null )" || setLine="" ; }
+	[ ! -f "$setFile" ] || { setLine="$( LC_ALL=C grep -x -F -- "$setState/$setItem" "$setFile" 2> /dev/null )" || : ; }
 	[ "$setLine" != "$setWanted" ] || return 0
 	mkdir -p "${setFile%/*}" 2> /dev/null || return 1
 	setTemp="$( mktemp "$setFile.XXXXXX" 2> /dev/null )" || return 1

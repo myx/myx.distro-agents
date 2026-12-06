@@ -50,9 +50,9 @@
 		for srcOp in ${scopeSources[@]+"${scopeSources[@]}"} ; do
 			## A source is an operation, or an in-context helper (AgentsTools*) that answers the same flag.
 			case "$srcOp" in
-				AgentsTools*) srcScopes="$( "$srcOp" --print-required-scopes 2>/dev/null )" || srcScopes="" ;;
+				AgentsTools*) srcScopes="$( "$srcOp" --print-required-scopes 2>/dev/null )" || : ;;
 				*) type AgentsToolsFrontRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-				   srcScopes="$( AgentsToolsFrontRoute "$srcOp" --print-required-scopes 2>/dev/null )" || srcScopes="" ;;
+				   srcScopes="$( AgentsToolsFrontRoute "$srcOp" --print-required-scopes 2>/dev/null )" || : ;;
 			esac
 			if [ -z "$srcScopes" ] ; then
 				echo "$MDSC_CMD: slack-check-scopes: ⛔ ERROR: declared --scope-source '$srcOp' returned no scope declaration -- it does not implement --print-required-scopes, so its requirements cannot be verified. A declared check with nothing implementing it must never pass silently." >&2
@@ -69,11 +69,11 @@
 			if [ "$identity" = "bot" ] ; then
 				## Reports the credential the member would actually send under.
 				local scopeTokenLine="" scopeTokenSource=""
-				scopeTokenLine="$( AgentsToolsResolveSlackBotToken "$callingMember" )" || scopeTokenLine=""
+				scopeTokenLine="$( AgentsToolsResolveSlackBotToken "$callingMember" )" || :
 				read -r scopeTokenSource token <<< "$scopeTokenLine"
 			else
 				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-				token="$( AgentsToolsCommsOwnSettingsApply "$callingMember" && AgentsToolsConfigOption "$callingMember" --select SLACK_USER_TOKEN 2>/dev/null )" || token=""
+				token="$( AgentsToolsCommsOwnSettingsApply "$callingMember" && AgentsToolsConfigOption "$callingMember" --select SLACK_USER_TOKEN 2>/dev/null )" || :
 			fi
 			if [ -z "$token" ] ; then
 				echo "slack-scopes[$identity]: could-not-check"
@@ -108,7 +108,7 @@
 			identGrants+=( "$grantedList" )
 		done
 		local actingIdentity=""
-		actingIdentity="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$callingMember" --print-acting-identity --context "$MDSC_CMD: slack-check-scopes" 2>/dev/null )" || actingIdentity=""
+		actingIdentity="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$callingMember" --print-acting-identity --context "$MDSC_CMD: slack-check-scopes" 2>/dev/null )" || :
 		case "$actingIdentity" in
 			bot|user) ;;
 			*) actingIdentity="" ;;

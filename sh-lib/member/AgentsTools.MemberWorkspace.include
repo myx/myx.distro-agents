@@ -110,7 +110,7 @@ AgentsToolsMemberWorkspaceResolve(){ ## member, operation
 	## A workspace this machine knows by the tooling's own record is tracked too: the places API lists what a person registered, and a
 	## workspace an invited member came from is often known only there.
 	resolveTracked="$resolveTracked"$'\n'"$( LC_ALL=C awk 'NF == 1 && $1 != "" { gsub( /\/+$/, "", $1 ) ; print $1 ; }' "${HOME:-}/.agents/magic-team/known-workspaces.registry" 2> /dev/null )"
-	resolveHome="$( LC_ALL=C awk -F'\t' -v who="$resolveMember" '$1 == who { print $2 ; exit ; }' "${HOME:-}/.agents/magic-team/member-homes.registry" 2> /dev/null )" || resolveHome=""
+	resolveHome="$( LC_ALL=C awk -F'\t' -v who="$resolveMember" '$1 == who { print $2 ; exit ; }' "${HOME:-}/.agents/magic-team/member-homes.registry" 2> /dev/null )" || :
 	for resolveWanted in home source-symlink any ; do
 		while IFS=$'\t' read -r resolveRoot resolveKind ; do
 			[ -n "$resolveRoot" ] || continue

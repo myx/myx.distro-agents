@@ -99,8 +99,8 @@ AgentsToolsCheckListReplace(){ ## the list file, the step names of the routine n
 	[ -n "$replaceStore" ] || return 1
 	type AgentsHarnessCheckListLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" || return 1
 	AgentsHarnessCheckListLock "$replaceFile" || return 1
-	replaceTemp="$( mktemp "$replaceFile.XXXXXX" 2> /dev/null )" || replaceTemp=""
-	replaceMarkTemp="$( mktemp "$replaceStore.XXXXXX" 2> /dev/null )" || replaceMarkTemp=""
+	replaceTemp="$( mktemp "$replaceFile.XXXXXX" 2> /dev/null )" || :
+	replaceMarkTemp="$( mktemp "$replaceStore.XXXXXX" 2> /dev/null )" || :
 	replaceShape="$( CHECKLIST_STEPS="${2:-}" CHECKLIST_MARKS="$( AgentsToolsCheckListSourcesList "$replaceFile" )" \
 		CHECKLIST_LIST_OUT="$replaceTemp" CHECKLIST_MARKS_OUT="$replaceMarkTemp" LC_ALL=C awk '
 		function itemText( line ) { sub( /^- \[[ x~]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }

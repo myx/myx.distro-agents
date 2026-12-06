@@ -138,7 +138,7 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 		## Names its own source, so `token_source=` below stays truthful.
 		local botTokenLine=""
 		type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
-		botTokenLine="$( AgentsToolsResolveSlackBotToken "$memberName" )" || botTokenLine=""
+		botTokenLine="$( AgentsToolsResolveSlackBotToken "$memberName" )" || :
 		read -r tokenSource token <<< "$botTokenLine"
 	fi
 	if [ -z "$token" ] ; then
@@ -212,13 +212,13 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 			## here makes, and a reader took it for a fact about the person.
 			userInfoRc=0 userInfoOk="" userInfoErr=""
 			userInfoResp="$( curl -sS --connect-timeout 10 --max-time 120 -G https://slack.com/api/users.info -H @- --data-urlencode "user=$userTerm" <<< "$authHeader" )" || userInfoRc=$?
-			userInfoOk="$( printf '%s\n' "$userInfoResp" | LC_ALL=C awk -v path=ok -v optional=1 -v dialect=slack -f "$slackJsonField" )" || userInfoOk=""
-			userInfoErr="$( printf '%s\n' "$userInfoResp" | LC_ALL=C awk -v path=error -v optional=1 -v dialect=slack -f "$slackJsonField" )" || userInfoErr=""
+			userInfoOk="$( printf '%s\n' "$userInfoResp" | LC_ALL=C awk -v path=ok -v optional=1 -v dialect=slack -f "$slackJsonField" )" || :
+			userInfoErr="$( printf '%s\n' "$userInfoResp" | LC_ALL=C awk -v path=error -v optional=1 -v dialect=slack -f "$slackJsonField" )" || :
 			if [ "$userInfoRc" = "0" ] && [ "$userInfoOk" = "true" ] ; then
 				## The user object ITSELF, wrapped as a one-element array: records mode
 				## reads arrays, and the wrap keeps the field paths a page's rows use,
 				## so both routes print the one row shape.
-				userInfoUser="$( printf '%s\n' "$userInfoResp" | LC_ALL=C awk -v path=user -v mode=raw -v dialect=slack -f "$slackJsonField" )" || userInfoUser=""
+				userInfoUser="$( printf '%s\n' "$userInfoResp" | LC_ALL=C awk -v path=user -v mode=raw -v dialect=slack -f "$slackJsonField" )" || :
 				userInfoRow="$( printf '{"members":[%s]}\n' "$userInfoUser" | LC_ALL=C awk -v array=members \
 					-v want=id,name,profile.display_name,profile.real_name,profile.email \
 					-v mode=records -v dialect=slack -f "$slackJsonField" )" || userInfoRow=""
@@ -402,7 +402,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 	local memberUserToken=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
-	memberUserToken="$( AgentsToolsCommsOwnSettingsApply "$memberName" && AgentsToolsConfigOption "$memberName" --select SLACK_USER_TOKEN )" || memberUserToken=""
+	memberUserToken="$( AgentsToolsCommsOwnSettingsApply "$memberName" && AgentsToolsConfigOption "$memberName" --select SLACK_USER_TOKEN )" || :
 	local memberHasUserToken="false"
 	[ -z "$memberUserToken" ] || memberHasUserToken="true"
 	memberUserToken=""

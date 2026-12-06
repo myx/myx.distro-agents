@@ -108,7 +108,7 @@ rigStand(){ ## run id -- a process carrying the id, so the run reads live
 
 rigLaunched(){ ## run id, pid -- the record's own run-process line, inside its frontmatter, as the launcher writes it
 	local begun
-	begun="$( LC_ALL=C ps -o lstart= -p "$2" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )" || begun=""
+	begun="$( LC_ALL=C ps -o lstart= -p "$2" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )" || :
 	[ -n "$begun" ] || rigRefuse "the stand-in process named no start: $2"
 	rigRunProcess "$1" "$2 $begun"
 }
@@ -139,7 +139,7 @@ rigRunEnded(){ ## run id, member -- a record whose run has ended, as a closed on
 
 rigControl(){ ## session id, pid -- a control thread's pid file, naming the process and when it began
 	local begun
-	begun="$( LC_ALL=C ps -o lstart= -p "$2" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )" || begun=""
+	begun="$( LC_ALL=C ps -o lstart= -p "$2" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )" || :
 	mkdir -p "$rigAgents/sessions/$1/control" || rigRefuse "the control folder could not be made: $1"
 	printf '%s %s\n' "$2" "$begun" > "$rigAgents/sessions/$1/control/pid"
 	: > "$rigAgents/sessions/$1/control/state"

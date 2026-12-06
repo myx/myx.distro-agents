@@ -120,7 +120,7 @@ rigAssert "no build lock stands after the pass"                  "$( [ -e "$rigI
 
 echo "-- 4. a second pass with nothing changed builds nothing --"
 ## `wanted` is put a minute behind, since the stamps carry whole seconds and a write and a build inside one second cannot be ordered.
-rigAgoStamp="$( date -r "$(( $( date +%s ) - 60 ))" '+%Y%m%d%H%M' 2> /dev/null || date -d "@$(( $( date +%s ) - 60 ))" '+%Y%m%d%H%M' 2> /dev/null )" || rigAgoStamp=""
+rigAgoStamp="$( date -r "$(( $( date +%s ) - 60 ))" '+%Y%m%d%H%M' 2> /dev/null || date -d "@$(( $( date +%s ) - 60 ))" '+%Y%m%d%H%M' 2> /dev/null )" || :
 [ -z "$rigAgoStamp" ] || touch -t "$rigAgoStamp" "$( rigStamp wanted )"
 rigBuiltMoment="$( rigMoment "$( rigStamp built )" )"
 rigPass secondpass 900

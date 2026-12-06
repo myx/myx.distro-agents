@@ -14,7 +14,7 @@ type AgentsToolsPermissionMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/my
 		fi
 		AgentsToolsAssertBareName "$1" "<member>" permission-place || { set +e ; return 1 ; }
 		local placeWorkspace=""
-		placeWorkspace="$( AgentsToolsPermissionMemberWorkspace "$1" )" || placeWorkspace=""
+		placeWorkspace="$( AgentsToolsPermissionMemberWorkspace "$1" )" || :
 		AgentsToolsPermissionShownTarget "$2" "$placeWorkspace"
 		printf '\n'
 		return 0

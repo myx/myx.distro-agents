@@ -101,7 +101,7 @@
 			set +e ; return 1
 		fi
 		## Its text is the note template's (`# Ask`, readback).
-		rbNote="$( ASKP_F_member="$rbMember" ASKP_F_option="$rbOption" ASKP_F_text="$rbText" ASKP_F_address_to="$( AgentsToolsEscalationField "$rbFile" address-to )" AgentsToolsEscalationNote "Ask/readback" )" || rbNote=""
+		rbNote="$( ASKP_F_member="$rbMember" ASKP_F_option="$rbOption" ASKP_F_text="$rbText" ASKP_F_address_to="$( AgentsToolsEscalationField "$rbFile" address-to )" AgentsToolsEscalationNote "Ask/readback" )" || :
 		if [ -z "$rbNote" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: the readback could not be filled from its template (tooling-note.post.format.md, Ask/readback), so it was not posted in the thread of $rbId, which stays open" >&2
 			set +e ; return 1

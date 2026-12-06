@@ -9,7 +9,7 @@
 AgentsToolsFileMtimeInto(){ ## variable, path: empty and 1 where the path is absent or the value is no number
 	local mtimeIntoRead=""
 	## date -r FILE reads the file's mtime on Darwin, FreeBSD and Linux alike (BSD -r filename, GNU -r FILE = --reference), so no stat -c/-f $OSTYPE split.
-	mtimeIntoRead="$( date -r "$2" +%s 2> /dev/null )" || mtimeIntoRead=""
+	mtimeIntoRead="$( date -r "$2" +%s 2> /dev/null )" || :
 	case "$mtimeIntoRead" in ''|*[!0123456789]*) printf -v "$1" '%s' "" ; return 1 ;; esac
 	printf -v "$1" '%s' "$mtimeIntoRead"
 }

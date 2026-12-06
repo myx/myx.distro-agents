@@ -205,7 +205,7 @@ AgentsHarnessContextSync(){ ## kind (user|assistant|tool), meta fragment
 AgentsHarnessContextFeed(){ ## first new message n
 	local feedStart="$1" feedLines feedPath
 	[ "$harnessContextLastAssistant" -lt 1 ] || [ "$harnessContextLastAssistant" -ge "$feedStart" ] || feedStart="$harnessContextLastAssistant"
-	feedLines="$( tail -n +"$(( feedStart + 3 ))" "$harnessContextFile" 2>/dev/null | LC_ALL=C awk -v from="$1" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} 2>/dev/null )" || feedLines=""
+	feedLines="$( tail -n +"$(( feedStart + 3 ))" "$harnessContextFile" 2>/dev/null | LC_ALL=C awk -v from="$1" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} 2>/dev/null )" || :
 	[ -n "$feedLines" ] || return 0
 	[ -z "$harnessContextFeed" ] || printf '%s\n' "$feedLines" >> "$harnessContextFeed" 2>/dev/null || :
 	AgentsTranscriptPathInto feedPath "$MDAT_SPAWN_SESSION_ID" 2>/dev/null || return 0
@@ -285,7 +285,7 @@ AgentsHarnessContextReply(){
 ## A header field of a context file, decoded.
 AgentsHarnessContextHeader(){ ## file, field
 	local headerValue
-	headerValue="$( head -1 "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -v sentinel=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || headerValue=""
+	headerValue="$( head -1 "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -v sentinel=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 	printf '%s' "${headerValue%X}"
 }
 
@@ -442,7 +442,7 @@ AgentsHarnessContextResume(){
 		harnessExtraHeaders="${harnessExtraHeaders//$agentsWirePromptCacheKey/$resumeKey}"
 		agentsWirePromptCacheKey="$resumeKey"
 	fi
-	resumeTools="$( sed -n 3p "$resumeFile" | LC_ALL=C awk -v path=cksum -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || resumeTools=""
+	resumeTools="$( sed -n 3p "$resumeFile" | LC_ALL=C awk -v path=cksum -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 	[ "$resumeTools" = "$( AgentsHarnessContextToolsJson | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 ; }' )" ] \
 		|| echo "${harnessWarn}⚠️  WARNING:${harnessOff} $harnessSelfName: the tool set differs from the one the context was kept with -- resuming anyway, but the prompt cache will not cover the tools" >&2
 	## The corrections are the new user turn; the task a later restart re-renders keeps both.

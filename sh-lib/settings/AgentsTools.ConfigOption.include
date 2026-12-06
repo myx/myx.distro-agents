@@ -53,7 +53,7 @@ AgentsToolsConfigOption(){ ## the arguments after --agents-config-option
 				magic-team:--upsert-from-stdin:REFLECT_MODELS)
 					type AgentsToolsReflectModelsWriteCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.include"
 					local reflectStdinValue=""
-					reflectStdinValue="$( cat )" || reflectStdinValue=""
+					reflectStdinValue="$( cat )" || :
 					AgentsToolsReflectModelsWriteCheck "$reflectStdinValue" || { set +e ; return 1 ; }
 					set -- --agents-config-option "$2" --upsert "$4" "$reflectStdinValue"
 				;;
@@ -66,7 +66,7 @@ AgentsToolsConfigOption(){ ## the arguments after --agents-config-option
 					## state. Every other key reads as it always has, nothing where it is not held.
 					if [ "$2" = "magic-team" ] && [ "${4:-}" = "REFLECT_MODELS" ] ; then
 						local defaultOut=""
-						defaultOut="$( set -- --agents-config-option magic-team "$3" REFLECT_MODELS ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" )" || defaultOut=""
+						defaultOut="$( set -- --agents-config-option magic-team "$3" REFLECT_MODELS ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" )" || :
 						if [ -n "$defaultOut" ] ; then printf '%s\n' "$defaultOut" ; elif [ "$3" = "--select-default" ] ; then printf '%s\n' "${5:-none}" ; else printf 'none\n' ; fi
 						return 0
 					fi

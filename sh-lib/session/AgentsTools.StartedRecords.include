@@ -20,7 +20,7 @@ AgentsToolsDutyKeptTagFold(){ ## member, the kept session id
 	local foldRead="" foldOwn=""
 	case "${1:-}:${2:-}" in :*|*:|*/*) return 0 ;; esac
 	type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-	foldRead="$( AgentsToolsSessionChatPointer "$2" "collect:$1:tagged:$1" 2> /dev/null )" || foldRead=""
+	foldRead="$( AgentsToolsSessionChatPointer "$2" "collect:$1:tagged:$1" 2> /dev/null )" || :
 	foldRead="${foldRead%%.*}"
 	case "$foldRead" in ''|*[!0123456789]*) return 0 ;; esac
 	[ ! -f "$MMDAPP/.local/agents/schedule/handed/$1" ] || read -r foldOwn < "$MMDAPP/.local/agents/schedule/handed/$1" || :
@@ -70,7 +70,7 @@ AgentsToolsSpawnedSessionRecords(){ ## session, kind (own|parent|any)
 	## stands in it. The walk is the first read of a session and nothing after it.
 	if [ ! -f "$sessionCache" ] || [ -z "$sessionKept" ] ; then
 		## The walk's own key: the clock first, then the stamp, so a stamp older than the clock was read in a second already gone.
-		sessionNow="$( date +%s )" || sessionNow=""
+		sessionNow="$( date +%s )" || :
 		AgentsSpawnedStoreStampInto sessionStamp "$MMDAPP"
 		case "$sessionStamp:$sessionNow" in *[!0123456789:]*|:*|*:) sessionStamp="" ;; esac
 		sessionList="$( LC_ALL=C awk -v want="$sessionId" '
@@ -169,7 +169,7 @@ AgentsSpawnedStartedRecords(){ ## workspace (default MMDAPP) -- the paths of the
 	case "$startedTtl" in ''|*[!0123456789]*) startedTtl=30 ;; esac
 	if [ ! -f "$startedIndex" ] || [ "$startedTtl" -eq 0 ] || [ -n "$( find "$startedIndex" -mmin +$(( (startedTtl + 59) / 60 )) 2> /dev/null )" ] ; then
 		AgentsToolsSpawnedAllRecordsInto startedPaths "$startedWs" || startedPaths=()
-		startedList="$( LC_ALL=C grep -l -x -F 'status: spawn-started' ${startedPaths[@]+"${startedPaths[@]}"} /dev/null 2> /dev/null )" || startedList=""
+		startedList="$( LC_ALL=C grep -l -x -F 'status: spawn-started' ${startedPaths[@]+"${startedPaths[@]}"} /dev/null 2> /dev/null )" || :
 		[ -z "$startedList" ] || printf '%s\n' "$startedList" > "$startedIndex" 2> /dev/null
 	fi
 	[ ! -s "$startedIndex" ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedStartedRows.awk" $( < "$startedIndex" ) 2> /dev/null || :

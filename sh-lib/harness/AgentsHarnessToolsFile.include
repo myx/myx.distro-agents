@@ -99,7 +99,7 @@ AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 	esac
 	## An image goes back as its own content part through the side file the served path passes; stdout carries text only.
 	case "$toolPath" in
-		*.[pP][nN][gG]|*.[jJ][pP][gG]|*.[jJ][pP][eE][gG]|*.[gG][iI][fF]|*.[wW][eE][bB][pP]) toolMime="$( file --mime-type -b "$toolPath" 2>/dev/null )" || toolMime="" ;;
+		*.[pP][nN][gG]|*.[jJ][pP][gG]|*.[jJ][pP][eE][gG]|*.[gG][iI][fF]|*.[wW][eE][bB][pP]) toolMime="$( file --mime-type -b "$toolPath" 2>/dev/null )" || : ;;
 	esac
 	case "$toolMime" in
 		image/png|image/jpeg|image/gif|image/webp)

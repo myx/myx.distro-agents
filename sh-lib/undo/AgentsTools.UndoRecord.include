@@ -420,7 +420,7 @@ if ! type AgentsToolsUndoKinds >/dev/null 2>&1 ; then
 		AgentsToolsAskKindRow undo || { printf 'the prompt cannot be filled: undo is not a kind the table of asks names\n' >&2 ; return 1 ; }
 		type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include"
 		undoAskTemplate="$( AgentsToolsToolingTemplate "$agentsAskRowTemplate" )" || undoAskTemplate="$agentsAskRowTemplate"
-		undoAskBody="$( AgentsToolsUndoAskBody "$undoAskDir" "$undoAskBy" )" || undoAskBody=""
+		undoAskBody="$( AgentsToolsUndoAskBody "$undoAskDir" "$undoAskBy" )" || :
 		[ -n "$undoAskBody" ] || { printf 'the prompt could not be filled from its template, so nothing is promised\n' >&2 ; return 1 ; }
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		undoAskOut="$( printf '%s\n' "$undoAskBody" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$undoAskBy" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
@@ -429,7 +429,7 @@ if ! type AgentsToolsUndoKinds >/dev/null 2>&1 ; then
 		undoAskTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$undoAskOut" )"
 		undoAskThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$undoAskOut" )"
 		undoAskAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$undoAskOut" )"
-		undoAskAsking="$( printf '%s\n' "$undoAskOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || undoAskAsking=""
+		undoAskAsking="$( printf '%s\n' "$undoAskOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
 		[ -n "$undoAskChannel" ] && [ -n "$undoAskTs" ] && [ -n "$undoAskAddressees" ] || {
 			printf 'the prompt was posted but its thread could not be named, so its answer could not be read\n' >&2 ; return 1 ; }
 		undoAskFields="$( AgentsToolsAskPostFieldsPack member "$undoAskBy" act "$undoAskBody" )"
@@ -456,7 +456,7 @@ if ! type AgentsToolsUndoKinds >/dev/null 2>&1 ; then
 		[ -n "$undoRevChannel" ] && [ -n "$undoRevThread" ] || { printf 'the ask names no thread, so no prompt of it can be changed\n' >&2 ; return 1 ; }
 		type AgentsToolsAskKindRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 		AgentsToolsAskKindRow undo || { printf 'the prompt cannot be filled: undo is not a kind the table of asks names\n' >&2 ; return 1 ; }
-		undoRevBody="$( AgentsToolsUndoAskBody "$undoRevDir" "$undoRevBy" )" || undoRevBody=""
+		undoRevBody="$( AgentsToolsUndoAskBody "$undoRevDir" "$undoRevBy" )" || :
 		[ -n "$undoRevBody" ] || { printf 'the changed prompt could not be filled from its template\n' >&2 ; return 1 ; }
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		undoRevOut="$( printf '%s\n' "$undoRevBody" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$undoRevBy" "$undoRevChannel:$undoRevThread" --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {

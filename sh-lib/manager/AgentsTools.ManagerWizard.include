@@ -164,7 +164,7 @@ case "$1" in
 				## never by guessing from the tsv alone.
 				if AgentsToolsManagerFeatureNames 2> /dev/null | LC_ALL=C grep -q -x -F -- setup.feature-local-ai ; then
 					type AgentsToolsManagerFeatureCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.include"
-					readLocalCheck="$( AgentsToolsManagerFeatureCheck setup.feature-local-ai 2> /dev/null )" || readLocalCheck=""
+					readLocalCheck="$( AgentsToolsManagerFeatureCheck setup.feature-local-ai 2> /dev/null )" || :
 					readLocalTsv="$MDLT_ORIGIN/myx/mdci-packages-myx/setup.feature-local-ai/data/local-ai/models.tsv"
 					if [ -n "$readLocalCheck" ] && [ -f "$readLocalTsv" ] ; then
 						while IFS= read -r readLocalModel ; do

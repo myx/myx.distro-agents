@@ -38,7 +38,7 @@
 		reportNowEpoch="$( date +%s )"
 		reportLastSent="$( AgentsToolsStateNoteField "$reportNote" last-test-email-sent )"
 		if [ -n "$reportLastSent" ] ; then
-			reportLastEpoch="$( printf '%s\n' "$reportLastSent" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2>/dev/null )" || reportLastEpoch=""
+			reportLastEpoch="$( printf '%s\n' "$reportLastSent" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2>/dev/null )" || :
 		fi
 		if [ -n "$reportLastEpoch" ] && [ "$(( reportNowEpoch - reportLastEpoch ))" -lt 3600 ] ; then
 			echo "NOT_DUE:last-test-email-sent=$reportLastSent:due-in=$(( 3600 - ( reportNowEpoch - reportLastEpoch ) ))s"

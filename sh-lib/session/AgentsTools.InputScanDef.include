@@ -110,7 +110,7 @@ AgentsToolsInputScanCacheFile(){ ## scan words (one a line), session or spawn id
 ## kept there. $4 is the stdout file, $5 the stderr file (emptied on a cache hit, nothing having run to fail).
 AgentsToolsInputScanCachedCall(){ ## scan words (one a line), session or spawn id, (unused), stdout file, stderr file
 	local cachedFile cachedAge callArgs=() callWord callRc=0
-	cachedFile="$( AgentsToolsInputScanCacheFile "$1" "$2" 2> /dev/null )" || cachedFile=""
+	cachedFile="$( AgentsToolsInputScanCacheFile "$1" "$2" 2> /dev/null )" || :
 	: > "$5" 2> /dev/null || :
 	if [ -n "$cachedFile" ] && [ -f "$cachedFile" ] ; then
 		cachedAge=$(( $( date +%s ) - $( date -r "$cachedFile" +%s 2> /dev/null || printf '%s' 0 ) ))

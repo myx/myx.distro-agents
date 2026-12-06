@@ -96,7 +96,7 @@ AgentsToolsLibrarianFileDate(){ ## file
 ## The change time of a file in epoch seconds, portably. rc 1 where it has none.
 AgentsToolsLibrarianEpoch(){ ## file
 	local epochEpoch=""
-	epochEpoch="$( date -r "$1" +%s 2> /dev/null )" || epochEpoch=""
+	epochEpoch="$( date -r "$1" +%s 2> /dev/null )" || :
 	case "$epochEpoch" in ''|*[!0123456789]*) return 1 ;; esac
 	printf '%s' "$epochEpoch"
 }
@@ -177,7 +177,7 @@ AgentsToolsLibrarianSkillFile(){ ## target
 	fileTarget="$fileCopy/$fileRest"
 	fileAncestor="${fileTarget%/*}"
 	while [ ! -d "$fileAncestor" ] ; do fileAncestor="${fileAncestor%/*}" ; done
-	fileAncestor="$( cd "$fileAncestor" 2> /dev/null && pwd -P )" || fileAncestor=""
+	fileAncestor="$( cd "$fileAncestor" 2> /dev/null && pwd -P )" || :
 	case "$fileAncestor/" in
 		"$fileCopy"/*) ;;
 		*) librarianWhy="$fileRest leaves the folder of $fileMember by a link" ; return 1 ;;
@@ -332,8 +332,8 @@ AgentsToolsLibrarianBase(){ ## request file
 		fi
 		return 0
 	fi
-	baseNow="$( AgentsToolsLibrarianSum "$baseFile" )" || baseNow=""
-	baseDate="$( AgentsToolsLibrarianFileDate "$baseFile" )" || baseDate=""
+	baseNow="$( AgentsToolsLibrarianSum "$baseFile" )" || :
+	baseDate="$( AgentsToolsLibrarianFileDate "$baseFile" )" || :
 	if [ "$baseSum" = none ] ; then
 		printf 'BASE-CHANGED: %s was not there when this was written, and is now (%s, %s)\n' "$baseTarget" "$baseNow" "$baseDate"
 	elif [ "$baseSum" = "$baseNow" ] ; then
@@ -431,8 +431,8 @@ AgentsToolsLibrarianRequestUpdate(){ ## the operation, its arguments...
 	reqFile="$librarianFile"
 	if [ -n "$reqFile" ] ; then
 		if [ -f "$reqFile" ] ; then
-			reqSum="$( AgentsToolsLibrarianSum "$reqFile" )" || reqSum=""
-			reqDate="$( AgentsToolsLibrarianFileDate "$reqFile" )" || reqDate=""
+			reqSum="$( AgentsToolsLibrarianSum "$reqFile" )" || :
+			reqDate="$( AgentsToolsLibrarianFileDate "$reqFile" )" || :
 		else
 			reqSum="none" ; reqDate=""
 		fi
@@ -466,7 +466,7 @@ AgentsToolsLibrarianRequestUpdate(){ ## the operation, its arguments...
 		fi
 	done
 	type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-	reqText="$( ASKP_F_member="$reqMember" ASKP_F_kind="$reqKind" ASKP_F_target="$reqTarget" ASKP_F_why="$reqWhy" ASKP_F_form="$reqForm" ASKP_F_target_date="$reqDate" ASKP_F_target_checksum="$reqSum" ASKP_F_reply="$reqReply" AgentsToolsEscalationNote "Librarian/update-request" )" || reqText=""
+	reqText="$( ASKP_F_member="$reqMember" ASKP_F_kind="$reqKind" ASKP_F_target="$reqTarget" ASKP_F_why="$reqWhy" ASKP_F_form="$reqForm" ASKP_F_target_date="$reqDate" ASKP_F_target_checksum="$reqSum" ASKP_F_reply="$reqReply" AgentsToolsEscalationNote "Librarian/update-request" )" || :
 	if [ -z "$reqText" ] ; then
 		rm -f "$reqDetail" "$reqOldPath" "$reqNewPath"
 		echo "$MDSC_CMD: ⛔ ERROR: $reqOp: the request could not be filled from its template (tooling-note.post.format.md, Librarian/update-request) -- nothing was filed" >&2
@@ -573,11 +573,11 @@ AgentsToolsLibrarianProduceEdit(){ ## target file, op, request file
 AgentsToolsLibrarianReply(){ ## op, request name, requester, kind, target, outcome, result
 	local replyText replyFile replyRc=0 replyName
 	type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-	replyText="$( ASKP_F_requester="$3" ASKP_F_request="$2" ASKP_F_kind="$4" ASKP_F_target="$5" ASKP_F_outcome="$6" ASKP_F_result="$7" AgentsToolsEscalationNote "Librarian/update-reply" )" || replyText=""
+	replyText="$( ASKP_F_requester="$3" ASKP_F_request="$2" ASKP_F_kind="$4" ASKP_F_target="$5" ASKP_F_outcome="$6" ASKP_F_result="$7" AgentsToolsEscalationNote "Librarian/update-reply" )" || :
 	replyName="note-$( date -u +%Y%m%dT%H%MZ )-update-$6-${2##*-}"
 	replyName="${replyName%.md}.md"
 	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
-	replyFile="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" || replyFile=""
+	replyFile="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" || :
 	if [ -z "$replyText" ] || [ -z "$replyFile" ] ; then
 		[ -z "$replyFile" ] || rm -f "$replyFile"
 		echo "$MDSC_CMD: ⚠️ WARNING: $1: $2 is closed, but the note to $3 could not be filled from its template (tooling-note.post.format.md, Librarian/update-reply)" >&2
@@ -690,7 +690,7 @@ AgentsToolsLibrarianRequestResult(){ ## the operation, name
 	type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	AgentsToolsAssertBareName "$2" "<name>" "${1#--}" || return 1
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
-	resultFile="$( AgentsToolsInboxItemFind magic-librarian "$2" yes )" || resultFile=""
+	resultFile="$( AgentsToolsInboxItemFind magic-librarian "$2" yes )" || :
 	resultKind=""
 	[ -z "$resultFile" ] || resultKind="$( AgentsToolsFrontmatterKey "$resultFile" update-kind )"
 	if [ -z "$resultKind" ] ; then
@@ -737,11 +737,11 @@ AgentsToolsLibrarianDocDriftQueue(){ ## op, target (rel path), doc file
 	local queueOp="$1" queueFile="$3" queueText="" queueName queueSent queueRc=0 queueTail
 	local queueSum="" queueDate=""
 	if [ -f "$queueFile" ] ; then
-		queueSum="$( AgentsToolsLibrarianSum "$queueFile" )" || queueSum=""
-		queueDate="$( AgentsToolsLibrarianFileDate "$queueFile" )" || queueDate=""
+		queueSum="$( AgentsToolsLibrarianSum "$queueFile" )" || :
+		queueDate="$( AgentsToolsLibrarianFileDate "$queueFile" )" || :
 	fi
 	type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-	queueText="$( ASKP_F_member="magic-librarian" ASKP_F_kind="document" ASKP_F_target="$2" ASKP_F_why="code changed after this document" ASKP_F_form="message" ASKP_F_target_date="$queueDate" ASKP_F_target_checksum="$queueSum" ASKP_F_reply="" AgentsToolsEscalationNote "Librarian/update-request" )" || queueText=""
+	queueText="$( ASKP_F_member="magic-librarian" ASKP_F_kind="document" ASKP_F_target="$2" ASKP_F_why="code changed after this document" ASKP_F_form="message" ASKP_F_target_date="$queueDate" ASKP_F_target_checksum="$queueSum" ASKP_F_reply="" AgentsToolsEscalationNote "Librarian/update-request" )" || :
 	if [ -z "$queueText" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $queueOp: the request could not be filled from its template (tooling-note.post.format.md, Librarian/update-request) -- nothing was filed" >&2
 		return 1
@@ -891,7 +891,7 @@ AgentsToolsLibrarianQueueAsk(){ ## the operation, name
 	askHolder="human-owner"
 	printf -v askOptions '%s\n%s\n' "allow: apply the edit to $askTarget" "deny: refuse it"
 	printf -v askText '%s\n' "A concrete edit of $askTarget was asked by ${askFrom:-a member}. Apply it (allow) or refuse it (deny)."
-	askId="$( printf '%s\n' "$askText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open magic-librarian --store questions --to "$askHolder" --kind decision --address-to "$askHolder" --options "$askOptions" --request-of "$askName" --requester "$askRequester" --requester-run "$askRequesterRun" --request-what "$askTarget" --request-mode enqueue )" || askId=""
+	askId="$( printf '%s\n' "$askText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open magic-librarian --store questions --to "$askHolder" --kind decision --address-to "$askHolder" --options "$askOptions" --request-of "$askName" --requester "$askRequester" --requester-run "$askRequesterRun" --request-what "$askTarget" --request-mode enqueue )" || :
 	if [ -z "$askId" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the pending question could not be opened -- nothing was done" >&2
 		return 1

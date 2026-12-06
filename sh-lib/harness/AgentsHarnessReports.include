@@ -46,8 +46,8 @@ AgentsHarnessReportTask(){ ## the task as the call gave it (may be empty)
 	if [ -n "$reportSession" ] && [ -n "${MDAT_DATA_ROOT:-}" ] ; then
 		type AgentsToolsDecisionsItemFromRef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 		type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
-		reportItem="$( AgentsToolsDecisionsItemFromRef "" "$reportSession" 2> /dev/null )" || reportItem=""
-		[ -z "$reportItem" ] || reportPath="$( AgentsToolsDecisionsItemPath "$reportItem" 2> /dev/null )" || reportPath=""
+		reportItem="$( AgentsToolsDecisionsItemFromRef "" "$reportSession" 2> /dev/null )" || :
+		[ -z "$reportItem" ] || reportPath="$( AgentsToolsDecisionsItemPath "$reportItem" 2> /dev/null )" || :
 		[ -z "$reportPath" ] || reportTask="$( AgentsToolsTaskText "$reportPath" )"
 		reportTitle="$( AgentsToolsTaskTextValue "$reportTask" title )"
 		for reportName in "$( AgentsToolsTaskTextValue "$reportTask" item )" "$( AgentsToolsTaskTextValue "$reportTask" dispatch )" ; do
@@ -118,13 +118,13 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 	if [ -z "$routeOwn" ] ; then
 		## The one finder of a session's own thread: the session the run joined, its spawn record, else the session's recorded thread.
 		type AgentsToolsSessionCurrentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
-		routeOwn="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || routeOwn=""
+		routeOwn="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
 	fi
 	type AgentsToolsSessionCurrentId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
 	type AgentsToolsSessionTierRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTier.include"
 	local routeTier="" routeSession=""
-	routeSession="$( AgentsToolsSessionCurrentId 2> /dev/null )" || routeSession=""
-	routeTier="$( AgentsToolsSessionTierRead "$routeSession" 2> /dev/null )" || routeTier=""
+	routeSession="$( AgentsToolsSessionCurrentId 2> /dev/null )" || :
+	routeTier="$( AgentsToolsSessionTierRead "$routeSession" 2> /dev/null )" || :
 	if [ "$routeTier" = "public" ] ; then
 		## A PUBLIC SESSION SENDS NOTHING TO A TEAM STORE, its report included: a refusal, never a reroute, and the caller reads the flag.
 		printf 'REFUSED: this session is on the public tier, and a report is a send to a team store. Public is no channel the tooling posts to: the reply leaves through the contacts route, and nothing was sent.\n'
@@ -143,7 +143,7 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 	routeTo="$routeGiven" ; routeAddress="${2:-}"
 	type AgentsToolsRunRouteKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 	routeWhere="$( AgentsHarnessReportsTo )" && [ -n "$routeWhere" ] || return 1
-	routeKind="$( AgentsToolsRunRouteKind "$routeWhere" 2> /dev/null )" || routeKind=""
+	routeKind="$( AgentsToolsRunRouteKind "$routeWhere" 2> /dev/null )" || :
 	## A RUN THAT REPORTS TO NO ONE REPORTS UP THE LADDER (the human-owner's rule): `reports-to: none` means no review, never no
 	## addressee. Its report goes where its asks go (AgentsHarnessAsk.include): the address it has where it names none itself
 	## (AgentsToolsRunRoute default) -- its parent, else the coordinator, else the coordinator's duty, and the human-owner only past
@@ -152,9 +152,9 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 		local routeLadderRecord="" routeLadder=""
 		type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		AgentsSessionRunRecordInto routeLadderRecord "${MDAT_SPAWN_SESSION_ID:-}" || :
-		[ -z "$routeLadderRecord" ] || routeLadder="$( AgentsToolsRunRoute "$routeLadderRecord" default 2> /dev/null )" || routeLadder=""
+		[ -z "$routeLadderRecord" ] || routeLadder="$( AgentsToolsRunRoute "$routeLadderRecord" default 2> /dev/null )" || :
 		if [ -n "$routeLadder" ] && [ "$routeLadder" != none ] ; then
-			routeWhere="$routeLadder" ; routeKind="$( AgentsToolsRunRouteKind "$routeWhere" 2> /dev/null )" || routeKind=""
+			routeWhere="$routeLadder" ; routeKind="$( AgentsToolsRunRouteKind "$routeWhere" 2> /dev/null )" || :
 		fi
 	fi
 	case "$routeKind" in
@@ -175,7 +175,7 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 				local routeDuty="" routeThread=""
 				IFS= read -r routeDuty < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null || :
 				type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-				case "$routeDuty" in ''|*/*|.|..) ;; *) routeThread="$( AgentsSessionThread "$routeDuty" )" || routeThread="" ;; esac
+				case "$routeDuty" in ''|*/*|.|..) ;; *) routeThread="$( AgentsSessionThread "$routeDuty" )" || : ;; esac
 				case "$routeThread" in [CG][A-Z0-9]*:[0-9]*.[0-9]*) routeTo="$routeThread" ;; *) routeTo="magic-coordinator" ;; esac
 				## A duty thread in a direct conversation is his: the run's own channel thread takes the report, addressed to the coordinator.
 				case "$routeTo" in [CG][A-Z0-9]*:*) ;; *) [ -z "$routeOwn" ] || routeTo="$harnessCurrentName" ;; esac
@@ -190,7 +190,7 @@ AgentsHarnessReportRoute(){ ## the to the run gave, the address_to it gave
 			## A handback is a reply to whoever launched the run, so it is always addressed, whatever address the run gave: to the
 			## member its route names (`<session>:<member>`), and to the coordinator where it names none, never to the human-owner.
 			## Never the run itself, never one that is no team member here.
-			routeAddress="$( AgentsToolsRunRouteMember "$routeWhere" 2> /dev/null )" || routeAddress=""
+			routeAddress="$( AgentsToolsRunRouteMember "$routeWhere" 2> /dev/null )" || :
 			[ "$( AgentsToolsRunRouteKind "$routeAddress" 2> /dev/null )" = member ] && [ "$routeAddress" != "${harnessAgent:-}" ] || routeAddress="magic-coordinator"
 		;;
 	esac
@@ -205,7 +205,7 @@ AgentsHarnessRequestThreadTakes(){ ## the request address, <channel>:<ts>
 	local takesAsBot takesRead="" takesAuthor="" takesOwner="" takesId="" takesWhy="could not be read" takesCacheOnly=false
 	agentsRequestTakesKey="$1" ; agentsRequestTakesRc=1
 	type AgentsToolsCommsCacheSlackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" || echo "⛔ ERROR: AgentsTools.CommsCache.include did not load, so the request thread is not read" >&2
-	takesRead="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-request-thread.XXXXXX" )" || takesRead=""
+	takesRead="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-request-thread.XXXXXX" )" || :
 	## Cache-only where a comms thread is live, as the Wait reads: the thread fetches, and this reader waits a little on its fill, never fetching (epic S1, item 14).
 	type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.include"
 	! AgentsToolsSessionCommsLive > /dev/null 2>&1 || takesCacheOnly=true
@@ -213,13 +213,13 @@ AgentsHarnessRequestThreadTakes(){ ## the request address, <channel>:<ts>
 	for takesAsBot in false true ; do
 		[ -n "$takesRead" ] || break
 		MDAT_COMMS_CACHE_ONLY="$takesCacheOnly" MDAT_COMMS_CACHE_WAIT_SECONDS=3 MDAT_SLACK_THREAD_CACHE_SECONDS=86400 AgentsToolsCommsCacheSlackThread "${harnessAgent:-magic-coordinator}" "$1" "$takesRead" "$takesAsBot" > /dev/null 2>&1 || continue
-		takesAuthor="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { if ( $3 ~ /^[UW][A-Z0-9]+$/ ) { print $3 ; } ; exit ; }' "$takesRead" )" || takesAuthor=""
+		takesAuthor="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { if ( $3 ~ /^[UW][A-Z0-9]+$/ ) { print $3 ; } ; exit ; }' "$takesRead" )" || :
 		[ -z "$takesAuthor" ] || break
 	done
 	[ -z "$takesRead" ] || rm -f "$takesRead" "$takesRead.read" "$takesRead.err"
 	if [ -n "$takesAuthor" ] ; then
 		type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || echo "⛔ ERROR: AgentsTools.SlackIdentities.include did not load, so the human-owner account is not looked up" >&2
-		takesOwner="$( AgentsSlackIdentityId human-owner )" || takesOwner=""
+		takesOwner="$( AgentsSlackIdentityId human-owner )" || :
 		if [ "$takesAuthor" = "$takesOwner" ] ; then
 			agentsRequestTakesRc=0 ; agentsRequestTakesAuthor="human-owner"
 		else
@@ -228,7 +228,7 @@ AgentsHarnessRequestThreadTakes(){ ## the request address, <channel>:<ts>
 			type AgentsToolsContactsIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || echo "⛔ ERROR: AgentsTools.ContactsQuery.include did not load, so no contact is looked up" >&2
 			type AgentsToolsContactsTierFor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.include" || echo "⛔ ERROR: AgentsTools.ContactsTiers.include did not load, so no contact is looked up" >&2
 			if [ -n "${MDAT_DATA_ROOT:-}" ] && AgentsToolsContactsStore request-thread 2> /dev/null ; then
-				takesId="$( AgentsToolsContactsIndex find "$takesAuthor" "" "" "" 2> /dev/null | LC_ALL=C awk -F '\t' '{ id = $2 ; n++ ; } END { if ( n == 1 ) print id ; }' )" || takesId=""
+				takesId="$( AgentsToolsContactsIndex find "$takesAuthor" "" "" "" 2> /dev/null | LC_ALL=C awk -F '\t' '{ id = $2 ; n++ ; } END { if ( n == 1 ) print id ; }' )" || :
 			fi
 			if [ -n "$takesId" ] && AgentsToolsContactsPersonRead "$contactsPersons/$takesId.md" ; then
 				case "$crOwner:$( AgentsToolsContactsTierFor "" )" in yes:*|*:tier-client|*:tier-admin|*:tier-owner) agentsRequestTakesRc=0 ; agentsRequestTakesAuthor="$takesAuthor" ;; esac
@@ -469,7 +469,7 @@ AgentsHarnessParkOnHandback(){
 	[ "${MDAT_SPAWN_CALLER_WAITS:-}" != "true" ] || { AgentsHarnessParkClear ; return 0 ; }
 	## Somebody must be able to give the verdict. `none`, and an item on no board, park nothing.
 	parkItem="$( AgentsHarnessParkItemOfRun )" || { AgentsHarnessParkClear ; return 0 ; }
-	parkReviewer="$( AgentsToolsItemReviewer "$parkItem" 2> /dev/null )" || parkReviewer=""
+	parkReviewer="$( AgentsToolsItemReviewer "$parkItem" 2> /dev/null )" || :
 	case "$parkReviewer" in ''|-|none) AgentsHarnessParkClear ; return 0 ;; esac
 	AgentsHarnessParkMark
 }
@@ -540,7 +540,7 @@ AgentsHarnessToolPushNotification(){
 		;;
 	esac
 	## Its title is the template's own, by its severity (`# Severity`).
-	toolMark="$( AgentsHarnessFormalBody "Severity/$toolSeverity" )" || toolMark=""
+	toolMark="$( AgentsHarnessFormalBody "Severity/$toolSeverity" )" || :
 	toolBody="$( ASKP_F_task="$( AgentsHarnessReportTask )" ASKP_F_severity="$toolMark" ASKP_F_headline="$toolHeadline" ASKP_F_detail="$toolDetail" ASKP_F_action_required="$toolAction" ASKP_F_address_to="$toolAddressTo" \
 		AgentsHarnessFormalBody "Skeleton/PushNotification" )" || toolBody=""
 	[ -n "$toolMark" ] && [ -n "$toolBody" ] || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' PushNotification "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }
@@ -563,7 +563,7 @@ AgentsHarnessToolArtifact(){
 		;;
 	esac
 	## A document announced with no title takes the template's own word for one (`# Words`, untitled).
-	[ -n "$toolTitle" ] || toolTitle="$( AgentsHarnessFormalBody "Words/untitled" )" || toolTitle=""
+	[ -n "$toolTitle" ] || toolTitle="$( AgentsHarnessFormalBody "Words/untitled" )" || :
 	toolBody="$( ASKP_F_task="$( AgentsHarnessReportTask )" ASKP_F_title="$toolTitle" ASKP_F_kind="$toolKind" ASKP_F_url="$toolUrl" ASKP_F_summary="$toolSummary" ASKP_F_address_to="$toolAddressTo" \
 		AgentsHarnessFormalBody "Skeleton/Artifact" )" || toolBody=""
 	[ -n "$toolTitle" ] && [ -n "$toolBody" ] || { printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' Artifact "$( cat "$harnessScratch/report-post.err" 2>/dev/null )" ; return 0 ; }

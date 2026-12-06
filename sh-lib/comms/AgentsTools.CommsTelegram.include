@@ -35,7 +35,7 @@ AgentsToolsResolveTelegramBotToken(){ ## member
 	type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 	if [ -n "$memberName" ] && [ "$memberName" != "magic-team" ] && AgentsToolsCommsOwnSettingsApply "$memberName" ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		resolvedToken="$( AgentsToolsConfigOption "$memberName" --select TELEGRAM_BOT_TOKEN 2> /dev/null )" || resolvedToken=""
+		resolvedToken="$( AgentsToolsConfigOption "$memberName" --select TELEGRAM_BOT_TOKEN 2> /dev/null )" || :
 		if [ -n "$resolvedToken" ] ; then
 			printf 'member-bot-token %s\n' "$resolvedToken"
 			return 0
@@ -43,7 +43,7 @@ AgentsToolsResolveTelegramBotToken(){ ## member
 	fi
 	! AgentsToolsCommsClientSide "$memberName" || return 1
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	resolvedToken="$( AgentsToolsConfigOption magic-team --select TELEGRAM_BOT_TOKEN 2> /dev/null )" || resolvedToken=""
+	resolvedToken="$( AgentsToolsConfigOption magic-team --select TELEGRAM_BOT_TOKEN 2> /dev/null )" || :
 	[ -n "$resolvedToken" ] || return 1
 	printf 'shared-bot-token %s\n' "$resolvedToken"
 }
@@ -81,7 +81,7 @@ AgentsToolsCommsTelegramSend(){ ## member, channel-id, bare chat id or declared 
 		echo "⛔ ERROR: $MDSC_CMD: $telegramChannel names no telegram chat id -- the Telegram driver reaches telegram:<chat-id>, a chat id or a name that declares a telegram channel. Nothing was sent." >&2
 		return 1
 	}
-	telegramToken="$( AgentsToolsResolveTelegramBotToken "$telegramMember" )" || telegramToken=""
+	telegramToken="$( AgentsToolsResolveTelegramBotToken "$telegramMember" )" || :
 	telegramToken="${telegramToken#* }"
 	if [ -z "$telegramToken" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD: no TELEGRAM_BOT_TOKEN is set (environment, $telegramMember's scope or magic-team scope), so the Telegram driver cannot send. Nothing was sent." >&2

@@ -234,7 +234,7 @@ AgentsHarnessProcessTaskPublish(){ ## session, run folder, pid
 	## that a limit ended it, nor which limit. The file is written after this point, so the link stands to a name that appears later.
 	ln -sf "$publishRun/ceiling" "$publishDir/$publishHandle.ceiling"
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-	publishBegan="$( printf '%s\n' "$3" | AgentsToolsRunProcessesBegan 2> /dev/null )" || publishBegan=""
+	publishBegan="$( printf '%s\n' "$3" | AgentsToolsRunProcessesBegan 2> /dev/null )" || :
 	[ -z "$publishBegan" ] || printf '%s\n' "$publishBegan" > "$publishDir/$publishHandle.began"
 	printf '%s\n' "$3" > "$publishDir/$publishHandle.pid"
 	printf '%s\n%s\n' "$publishHandle" "$publishDir/$publishHandle.out"
@@ -560,7 +560,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 				processOutBytes=0 ; processErrBytes=0
 				[ ! -f "$processDir/$toolHandle.out" ] || processOutBytes=$(( $( wc -c < "$processDir/$toolHandle.out" ) ))
 				[ ! -f "$processDir/$toolHandle.err" ] || processErrBytes=$(( $( wc -c < "$processDir/$toolHandle.err" ) ))
-				processCloseTmp="$( mktemp "$processDir/$toolHandle.closed.XXXXXX" 2> /dev/null )" || processCloseTmp=""
+				processCloseTmp="$( mktemp "$processDir/$toolHandle.closed.XXXXXX" 2> /dev/null )" || :
 				if [ -n "$processCloseTmp" ] && printf 'out %s\nerr %s\n' "$processOutBytes" "$processErrBytes" > "$processCloseTmp" ; then
 					mv -f "$processCloseTmp" "$processDir/$toolHandle.closed" || rm -f "$processCloseTmp"
 				else
@@ -671,7 +671,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 				## Both sides are resolved before they are compared, as the gate resolves them: a trailing
 				## or doubled slash, or a symlinked spelling of the root, names the same folder.
 				local staleCwd="${toolCwd:-.}" staleRoot="${MMDAPP%/}"
-				staleCwd="$( cd "$staleCwd" 2> /dev/null && pwd -P )" || staleCwd=""
+				staleCwd="$( cd "$staleCwd" 2> /dev/null && pwd -P )" || :
 				staleRoot="$( cd "$staleRoot" 2> /dev/null && pwd -P )" || staleRoot="${MMDAPP%/}"
 				case "$staleCwd" in
 					"$staleRoot")
@@ -771,7 +771,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		printf '%s\n' "$processPid" | AgentsToolsRunProcessesBegan 2> /dev/null > "$processDir/$toolHandle.began" || :
 		printf '%s\n' "$processPid" > "$processDir/$toolHandle.pid"
 		## The reporter posts this process's progress and end into the session thread (S3.1), or says now that it cannot.
-		processReportThread="$( AgentsHarnessSessionThread "$harnessCurrentName" 2> /dev/null )" || processReportThread=""
+		processReportThread="$( AgentsHarnessSessionThread "$harnessCurrentName" 2> /dev/null )" || :
 		processReportThread="${processReportThread%% *}"
 		rm -f "$processDir/$toolHandle.report" "$processDir/$toolHandle.report.prose"
 		if [ -n "$processReportThread" ] ; then
@@ -854,7 +854,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 			harnessWatchPid=$!
 			printf '%s\n' "$harnessWatchPid" > "$harnessScratch/watch.pid"
 			## The child's own run is not machinery time (the owner's pace ruling): its span is kept for the call's record (mach_ms).
-			harnessRunT0="$( date +%s )000" || harnessRunT0=""
+			harnessRunT0="$( date +%s )000" || :
 			wait "$harnessRunPid" || toolStatus=$?
 			case "$harnessRunT0" in ''|*[!0123456789]*) ;; *) harnessToolRunMs=$(( $( date +%s )000 - harnessRunT0 )) ; [ "$harnessToolRunMs" -ge 0 ] || harnessToolRunMs=0 ; ! type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || AgentsHarnessToolRunMsKeep "$harnessToolRunMs" ;; esac
 			kill -TERM "$harnessWatchPid" 2>/dev/null || :
@@ -983,7 +983,7 @@ AgentsHarnessToolWorkspaceContextExecuteRun(){ ## command, workspace, timeout
 			harnessWatchPid=$!
 			printf '%s\n' "$harnessWatchPid" > "$harnessScratch/watch.pid"
 			## The child's own run is not machinery time (the owner's pace ruling): its span is kept for the call's record (mach_ms).
-			harnessRunT0="$( date +%s )000" || harnessRunT0=""
+			harnessRunT0="$( date +%s )000" || :
 			wait "$harnessRunPid" || toolStatus=$?
 			case "$harnessRunT0" in ''|*[!0123456789]*) ;; *) harnessToolRunMs=$(( $( date +%s )000 - harnessRunT0 )) ; [ "$harnessToolRunMs" -ge 0 ] || harnessToolRunMs=0 ; ! type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || AgentsHarnessToolRunMsKeep "$harnessToolRunMs" ;; esac
 			kill -TERM "$harnessWatchPid" 2>/dev/null || :

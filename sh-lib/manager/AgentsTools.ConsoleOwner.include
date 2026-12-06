@@ -18,9 +18,9 @@ if ! type AgentsToolsConsoleOwnerAccount >/dev/null 2>&1 ; then
 	AgentsToolsConsoleOwnerAccount(){
 		local ownerName=""
 		if stat -c '%U' "$MMDAPP" > /dev/null 2>&1 ; then
-			ownerName="$( stat -c '%U' "$MMDAPP" 2> /dev/null )" || ownerName=""
+			ownerName="$( stat -c '%U' "$MMDAPP" 2> /dev/null )" || :
 		elif stat -f '%Su' "$MMDAPP" > /dev/null 2>&1 ; then
-			ownerName="$( stat -f '%Su' "$MMDAPP" 2> /dev/null )" || ownerName=""
+			ownerName="$( stat -f '%Su' "$MMDAPP" 2> /dev/null )" || :
 		fi
 		[ -n "$ownerName" ] || return 1
 		printf '%s\n' "$ownerName"
@@ -32,7 +32,7 @@ if ! type AgentsToolsConsoleOwnerReentry >/dev/null 2>&1 ; then
 		local reentryPath="$1" reentryOwner="" reentryEffective="" ; shift
 		case "$reentryPath" in */*) ;; *) return 0 ;; esac
 		reentryOwner="$( AgentsToolsConsoleOwnerAccount )" || return 0
-		reentryEffective="$( id -un 2> /dev/null )" || reentryEffective=""
+		reentryEffective="$( id -un 2> /dev/null )" || :
 		[ -n "$reentryEffective" ] || return 0
 		[ "$reentryEffective" != "$reentryOwner" ] || return 0
 		command -v sudo > /dev/null 2>&1 || return 0

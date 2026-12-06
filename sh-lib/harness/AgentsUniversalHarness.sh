@@ -89,7 +89,7 @@ export harnessProgressGutter
 ## unusable it stays empty, in which case the answer prints exactly as it always did.
 harnessMarkdownFilter=""
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] ; then
-	harnessMarkdownFilter="$( myx.common which lib/catMarkdown 2>/dev/null )" || harnessMarkdownFilter=""
+	harnessMarkdownFilter="$( myx.common which lib/catMarkdown 2>/dev/null )" || :
 	[ -n "$harnessMarkdownFilter" ] && [ -x "$harnessMarkdownFilter" ] || harnessMarkdownFilter=""
 fi
 
@@ -411,7 +411,7 @@ harnessBringAgent="$harnessAgent"
 [ -n "$harnessBringAgent" ] || [ -z "$harnessToolOnly" ] || harnessBringAgent="${MDAT_SPAWN_AGENT:-${MDAT_TEAM_MEMBER:-}}"
 if [ -n "$harnessBringAgent" ] && [ ! -r "$harnessServedSkillset/$harnessBringAgent/$harnessBringAgent.basic.md" ] ; then
 	type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
-	harnessBrought="$( AgentsToolsMemberSkillsetBring "$harnessBringAgent" --agent 2> /dev/null )" || harnessBrought=""
+	harnessBrought="$( AgentsToolsMemberSkillsetBring "$harnessBringAgent" --agent 2> /dev/null )" || :
 	[ -z "$harnessBrought" ] || { harnessServedSkillset="${harnessBrought%%$'\t'*}" ; export MDAT_SKILLSET_ROOT="$harnessServedSkillset" ; }
 fi
 if [ -n "$harnessToolOnly" ] && [ -z "$harnessAgent" ] ; then
@@ -1820,7 +1820,7 @@ AgentsHarnessCacheWatch(){
 AgentsHarnessBusySay(){ ## the words
 	local sayThread=""
 	type AgentsToolsSessionCurrentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
-	sayThread="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || sayThread=""
+	sayThread="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
 	if [ -z "$sayThread" ] ; then
 		printf '%s\n' "${harnessDim}this run has no session thread, so the pause is not posted there${harnessOff}" >&2
 		return 0
@@ -1983,13 +1983,13 @@ AgentsHarnessStateOnDiskText(){ ## the text so far
 		## The list as a reader of it sees it, still cut at the same length: the fresh leg is told which items it may drop and
 		## which it may not, in the one tagged form the CheckList read carries.
 		type AgentsToolsCheckListSourcesTagged > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
-		stateList="$( AgentsToolsCheckListSourcesTagged "$checkListFolder/$checkListMember.checklist.md" | LC_ALL=C head -c 12000 )" || stateList=""
+		stateList="$( AgentsToolsCheckListSourcesTagged "$checkListFolder/$checkListMember.checklist.md" | LC_ALL=C head -c 12000 )" || :
 		[ -z "$stateList" ] || printf -v stateText '%s\n\nYour CheckList as the tooling keeps it now (%s), the record that outlives a leg:\n%s' "$stateText" "$checkListMember.checklist.md" "$stateList"
 	fi
 	type AgentsSessionDispatchItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDispatchRuns.include"
 	AgentsSessionDispatchItemInto stateItem "${MDAT_SPAWN_SESSION_ID:-}" || stateItem=""
 	if [ -n "$stateItem" ] ; then
-		stateItemPath="$( AgentsHarnessDispatchItemPath "$stateItem" 2> /dev/null )" || stateItemPath=""
+		stateItemPath="$( AgentsHarnessDispatchItemPath "$stateItem" 2> /dev/null )" || :
 		[ -z "$stateItemPath" ] || [ ! -f "$stateItemPath" ] || stateDecisions="$( LC_ALL=C awk '/^## Decisions/ { on = 1 ; } on { print ; }' "$stateItemPath" 2> /dev/null | LC_ALL=C tail -n 40 )"
 	fi
 	[ -z "$stateDecisions" ] || printf -v stateText '%s\n\nThe Decisions of your dispatch item %s, as recorded:\n%s' "$stateText" "$stateItem" "$stateDecisions"
@@ -2153,7 +2153,7 @@ while : ; do
 		## refusal is temporary. A leg whose transport writes no headers reads an empty one.
 		## The number after the protocol is the status: a carriage return after it is the transport's line ending, never part of it.
 		harnessStatus=""
-		[ ! -s "$harnessScratch/stream.headers" ] || harnessStatus="$( LC_ALL=C awk 'NR == 1 { sub( /\r$/, "", $2 ) ; print $2 ; }' "$harnessScratch/stream.headers" 2>/dev/null )" || harnessStatus=""
+		[ ! -s "$harnessScratch/stream.headers" ] || harnessStatus="$( LC_ALL=C awk 'NR == 1 { sub( /\r$/, "", $2 ) ; print $2 ; }' "$harnessScratch/stream.headers" 2>/dev/null )" || :
 
 		## A complete, non-streaming error body is a refusal, not a disconnect. Two things
 		## can make it worth another attempt: an auth-class refusal on a leg that exchanges
@@ -2496,7 +2496,7 @@ while : ; do
 		## items stay as they are, for the reviewer.
 		quitFolder=""
 		if [ -n "$quitOpen" ] && ! AgentsHarnessDismissedBy > /dev/null ; then
-			quitFolder="$( AgentsHarnessCheckListPlace && printf '%s' "$checkListFolder" )" || quitFolder=""
+			quitFolder="$( AgentsHarnessCheckListPlace && printf '%s' "$checkListFolder" )" || :
 		fi
 		if [ -n "$quitFolder" ] ; then
 			quitHash="$( printf '%s' "$quitOpen" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 "-" $2 ; }' )"

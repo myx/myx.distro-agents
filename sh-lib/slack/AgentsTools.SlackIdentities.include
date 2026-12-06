@@ -88,13 +88,13 @@ AgentsSlackIdentityPairs(){
 AgentsToolsCommsSlackMentionAccountColumns(){ ## member, user id, calling member
 	local columnsResp columnsValue columnsPath columnsLine=""
 	type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
-	columnsResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "${3:-$1}" --api users.info --form "user=$2" --context "AgentsToolsCommsSlackMentionUserId" 2>/dev/null )" || columnsResp=""
+	columnsResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "${3:-$1}" --api users.info --form "user=$2" --context "AgentsToolsCommsSlackMentionUserId" 2>/dev/null )" || :
 	for columnsPath in user.name user.real_name user.profile.display_name ; do
-		columnsValue="$( printf '%s\n' "$columnsResp" | LC_ALL=C awk -v path="$columnsPath" -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C tr -d '\\\000-\037=' )" || columnsValue=""
+		columnsValue="$( printf '%s\n' "$columnsResp" | LC_ALL=C awk -v path="$columnsPath" -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C tr -d '\\\000-\037=' )" || :
 		columnsLine="$columnsLine${columnsValue:--}="
 	done
 	type AgentsToolsResolveSlackWorkspaceDomain > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
-	columnsValue="$( AgentsToolsResolveSlackWorkspaceDomain "$1" 2>/dev/null | LC_ALL=C tr -d '\\\000-\037=' )" || columnsValue=""
+	columnsValue="$( AgentsToolsResolveSlackWorkspaceDomain "$1" 2>/dev/null | LC_ALL=C tr -d '\\\000-\037=' )" || :
 	printf '%s%s\n' "$columnsLine" "${columnsValue:--}"
 }
 ## A cached row that holds only member=id is completed in place with the
@@ -129,7 +129,7 @@ AgentsToolsCommsSlackMentionUserId(){
 		chmod 600 "$cacheFile" 2>/dev/null || :
 	fi
 	local cachedId
-	cachedId="$( LC_ALL=C awk -F= -v who="$1" '$1 == who { cachedId = $2 ; } END { print cachedId ; }' "$cacheFile" 2>/dev/null )" || cachedId=""
+	cachedId="$( LC_ALL=C awk -F= -v who="$1" '$1 == who { cachedId = $2 ; } END { print cachedId ; }' "$cacheFile" 2>/dev/null )" || :
 	if [ -n "$cachedId" ] ; then
 		if [ "$cachedId" != "-" ] ; then
 			printf '%s\n' "$cachedId"
@@ -140,14 +140,14 @@ AgentsToolsCommsSlackMentionUserId(){
 	fi
 	local memberId="" memberToken
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	memberToken="$( AgentsToolsConfigOption "$1" --select "$( AgentsToolsCommsClientKey "$1" SLACK_USER_TOKEN )" 2>/dev/null )" || memberToken=""
+	memberToken="$( AgentsToolsConfigOption "$1" --select "$( AgentsToolsCommsClientKey "$1" SLACK_USER_TOKEN )" 2>/dev/null )" || :
 	if [ -n "$memberToken" ] ; then
 		## Token on curl's stdin, never argv -- keeps it out of ps.
 		local authResp
-		authResp="$( curl -sS --connect-timeout 10 --max-time 30 https://slack.com/api/auth.test -H @- <<< "Authorization: Bearer $memberToken" 2>/dev/null )" || authResp=""
-		memberId="$( printf '%s\n' "$authResp" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || memberId=""
+		authResp="$( curl -sS --connect-timeout 10 --max-time 30 https://slack.com/api/auth.test -H @- <<< "Authorization: Bearer $memberToken" 2>/dev/null )" || :
+		memberId="$( printf '%s\n' "$authResp" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 	elif [ "$1" = "human-owner" ] ; then
-		memberId="$( DistroAgentsToolsResolveTarget human-owner | sed -n 's/^CHANNEL=//p' )" || memberId=""
+		memberId="$( DistroAgentsToolsResolveTarget human-owner | sed -n 's/^CHANNEL=//p' )" || :
 		## Only a user id, U… or W…, is an account. A DM conversation id is not one, and
 		## the member degrades to plain text rather than mentioning a channel.
 		case "$memberId" in

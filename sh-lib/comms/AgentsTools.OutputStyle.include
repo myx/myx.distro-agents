@@ -18,7 +18,7 @@
 ## The machine's short name for the audit files, lower case and safe in a file name: the files of one machine are written by that machine alone.
 AgentsToolsOutputStyleHost(){
 	local styleHost
-	styleHost="$( hostname -s 2>/dev/null | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9\n-' '-' )" || styleHost=""
+	styleHost="$( hostname -s 2>/dev/null | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9\n-' '-' )" || :
 	printf '%s' "${styleHost:-host}"
 }
 
@@ -175,7 +175,7 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 ## line are left out, so a message can still name the marker.
 AgentsToolsOutputStyleRetiredMarker(){
 	local markerLines
-	markerLines="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsOutputStyleMarker.awk" )" || markerLines=""
+	markerLines="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsOutputStyleMarker.awk" )" || :
 	[ -n "$markerLines" ] || return 0
 	echo "CORRECTION: $MDSC_CMD: this message was NOT sent and must be corrected and sent again. It carries the marker NEEDS REPLY, which is retired: a question to a person is asked with a tool that asks, alone in its own message, and a plain message carries none. This is a correction for the sender to make, never a refusal or a denial: there is no limit on attempts, and every attempt is checked the same way. Only the marker is looked for, in the sender's own words: a quoted line and code are left out, and no wording is read as a question." >&2
 	printf '%s\n' "$markerLines" >&2

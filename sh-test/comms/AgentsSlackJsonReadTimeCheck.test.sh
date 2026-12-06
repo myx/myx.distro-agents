@@ -245,7 +245,7 @@ MDAT_SLACK_READ_BOUND_SECONDS="$5" AgentsToolsSlackReadBounded "$3" "$4" "$RIG_S
 echo "rc=$?" > "$3.rc"
 PROBE
 chmod +x "$rigTmp/helperProbe.sh"
-rigSleep="$( mktemp "$MMDAPP/.local/temp/agents-read-probe.XXXXXX" 2> /dev/null )" || rigSleep=""
+rigSleep="$( mktemp "$MMDAPP/.local/temp/agents-read-probe.XXXXXX" 2> /dev/null )" || :
 printf '#!/bin/sh\n# A stand-in for a read of this check alone: it writes one line to stderr, then waits.\necho probe-stderr >&2\nexec sleep 600\n' > "$rigSleep"
 chmod +x "$rigSleep"
 ## The bound: five seconds, so the read is ended at it.

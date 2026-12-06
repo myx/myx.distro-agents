@@ -28,7 +28,7 @@ startItemBlock="$(
 	' "$startItemPath"
 )"
 type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include" || return 1
-startItemEpic="$( AgentsToolsFrontmatterKey "$startItemPath" epic )" || startItemEpic=""
+startItemEpic="$( AgentsToolsFrontmatterKey "$startItemPath" epic )" || :
 startItemEpic="${startItemEpic%.md}"
 case "$startItemEpic" in
 	epic-blueprint-*[!A-Za-z0-9._-]*) startItemEpic="" ;;

@@ -87,7 +87,7 @@ AgentsToolsWorkDutyDispatchHead(){ ## routine file path, skillset root, member
 	if [ "$( AgentsToolsRoutineKey "$1" cache-prefix 2> /dev/null )" = extended ] ; then
 		dutyHeadStatic=""
 	else
-		dutyHeadStatic="$( AgentsToolsWorkDutyDispatchMemberStatic "$2" "$3" )" || dutyHeadStatic=""
+		dutyHeadStatic="$( AgentsToolsWorkDutyDispatchMemberStatic "$2" "$3" )" || :
 	fi
 	[ -z "$dutyHeadStatic" ] || dutyHead="$dutyHead"$'\n\n'"$dutyHeadStatic"
 	printf '%s\n' "$dutyHead"

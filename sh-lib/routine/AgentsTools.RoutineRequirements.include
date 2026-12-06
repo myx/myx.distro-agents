@@ -102,7 +102,7 @@ AgentsToolsRoutineDeliverablesInForce(){ ## session id
 	dlFrame="$( AgentsToolsSessionRoutineStackLines "$dlSession" | LC_ALL=C awk '$0 ~ /:current$/ { name = $0 ; sub( /^routine-stack: /, "", name ) ; sub( /:current$/, "", name ) ; } END { if ( name != "" ) print name ; }' )"
 	if [ -n "$dlFrame" ] ; then
 		type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
-		dlPath="$( AgentsToolsSpawnRoutineResolve "$dlFrame" 2> /dev/null )" || dlPath=""
+		dlPath="$( AgentsToolsSpawnRoutineResolve "$dlFrame" 2> /dev/null )" || :
 	fi
 	[ -n "$dlPath" ] || AgentsToolsSessionRoutineFileInto dlPath "$dlSession" || :
 	[ -n "$dlPath" ] || return 0
@@ -161,7 +161,7 @@ AgentsToolsRoutineStartAsk(){ ## the member the run is, the routine file, the re
 	warnFile="$MMDAPP/.local/cache/agents/routine-start-warnings.txt"
 	warnKey="$3:${2%.routine.md}"
 	mkdir -p "${warnFile%/*}" 2> /dev/null || :
-	warnCount="$( LC_ALL=C awk -v k="$warnKey" '$1 == k { print $2 + 0 ; exit ; }' "$warnFile" 2> /dev/null )" || warnCount=""
+	warnCount="$( LC_ALL=C awk -v k="$warnKey" '$1 == k { print $2 + 0 ; exit ; }' "$warnFile" 2> /dev/null )" || :
 	warnCount=$(( ${warnCount:-0} + 1 ))
 	if { LC_ALL=C awk -v k="$warnKey" '$1 != k' "$warnFile" 2> /dev/null ; printf '%s %s\n' "$warnKey" "$warnCount" ; } > "$warnFile.new" 2> /dev/null \
 		&& mv "$warnFile.new" "$warnFile" 2> /dev/null ; then : ; else rm -f "$warnFile.new" ; warnCount=1 ; fi

@@ -480,15 +480,15 @@ rigAssert "CheckList is absent there: the whole floor is" "$( rigLists "$rigList
 
 ## ---- R2's harness side: the declarations are unconditional, the place is not ----
 echo "-- the harness side: CheckList is declared with no place, and refuses at execution --"
-rigMirrorOut="$( rigQuiet "$rigWsEmpty" bash "$rigMirror" "" "Bash WorkspaceContextExecute" 2> /dev/null )" || rigMirrorOut=""
+rigMirrorOut="$( rigQuiet "$rigWsEmpty" bash "$rigMirror" "" "Bash WorkspaceContextExecute" 2> /dev/null )" || :
 rigAssert "the MCP floor's own mirror renders CheckList" \
 	"$( rigHolds "$rigMirrorOut" '{"name":"CheckList",' )" yes
-rigWireOut="$( rigQuiet "$rigWsEmpty" bash -c '. "$1" ; printf "%s" "$harnessToolsJson"' _ "$rigWire" 2> /dev/null )" || rigWireOut=""
+rigWireOut="$( rigQuiet "$rigWsEmpty" bash -c '. "$1" ; printf "%s" "$harnessToolsJson"' _ "$rigWire" 2> /dev/null )" || :
 rigAssert "the wire the model path sources declares CheckList" \
 	"$( rigHolds "$rigWireOut" '{"type":"function","function":{"name":"CheckList",' )" yes
 rigAssert "the harness's model-path filter no longer drops it" \
 	"$( LC_ALL=C grep -c 'grep -v -F .{\"type\":\"function\",\"function\":{\"name\":\"CheckList\",' "$rigHarness" )" 0
-rigPlaceOut="$( rigQuiet "$rigWsEmpty" bash "$rigHarness" --intern-checklist-place < /dev/null 2> /dev/null )" || rigPlaceOut=""
+rigPlaceOut="$( rigQuiet "$rigWsEmpty" bash "$rigHarness" --intern-checklist-place < /dev/null 2> /dev/null )" || :
 rigAssert "with no session the harness knows no place for it" \
 	"$( rigHolds "$rigPlaceOut" 'this call belongs to no session yet' )" yes
 rigAssert "and its place refusal is the hint, not a denial" \

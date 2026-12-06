@@ -22,9 +22,9 @@ AgentsToolsSuperviseRigIs(){ ## workspace
 	local rigMode=""
 	type AgentsToolsWorkspaceMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
 	if [ "${1%/}" = "${MMDAPP%/}" ] ; then
-		rigMode="$( MMDAPP="${1%/}" AgentsToolsWorkspaceMode 2> /dev/null )" || rigMode=""
+		rigMode="$( MMDAPP="${1%/}" AgentsToolsWorkspaceMode 2> /dev/null )" || :
 	else
-		rigMode="$( unset MDAT_WORKSPACE_MODE ; MMDAPP="${1%/}" AgentsToolsWorkspaceMode 2> /dev/null )" || rigMode=""
+		rigMode="$( unset MDAT_WORKSPACE_MODE ; MMDAPP="${1%/}" AgentsToolsWorkspaceMode 2> /dev/null )" || :
 	fi
 	[ "${rigMode%% *}" = team-rig ]
 }
@@ -33,7 +33,7 @@ AgentsToolsSuperviseRigIs(){ ## workspace
 AgentsToolsSuperviseRigOwner(){ ## workspace
 	local rigOwner=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	rigOwner="$( MMDAPP="${1%/}" AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || rigOwner=""
+	rigOwner="$( MMDAPP="${1%/}" AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || :
 	case "$rigOwner" in [UW][A-Z0-9]*) ;; *) return 1 ;; esac
 	printf '%s\n' "$rigOwner"
 }
@@ -47,7 +47,7 @@ AgentsToolsSuperviseRigs(){ ## workspace
 		case "$rigsSeen" in *$'\n'"$rigsRoot"$'\n'*) continue ;; esac
 		rigsSeen="$rigsSeen$rigsRoot"$'\n'
 		AgentsToolsSuperviseRigIs "$rigsRoot" || continue
-		rigsOwner="$( AgentsToolsSuperviseRigOwner "$rigsRoot" )" || rigsOwner=""
+		rigsOwner="$( AgentsToolsSuperviseRigOwner "$rigsRoot" )" || :
 		printf '%s\t%s\n' "$rigsRoot" "${rigsOwner:--}"
 	done <<< "$( {
 		[ -z "$rigsHere" ] || printf '%s\n' "$rigsHere"

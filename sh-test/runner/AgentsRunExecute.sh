@@ -234,8 +234,8 @@ AgentsRunTicketState(){ ## ticket file, the lane holders now on one line (Agents
 	## zero-padded and so read in base ten (a leading zero is octal to the shell), with no process; a name that carries no epoch (a
 	## ticket made by hand) is dated by its `since`, one date process. A place held past the limit is given up, beating or not.
 	ticketStamp="${1##*/}" ; ticketStamp="${ticketStamp#0[abc]-}" ; ticketStamp="${ticketStamp%%.*}"
-	case "$ticketStamp" in ''|*[!0123456789]*) ticketStamp="" ;; *) ticketStamp="$(( 10#$ticketStamp ))" ; [ "$ticketStamp" -ge 1000000000 ] || ticketStamp="" ;; esac
-	[ -n "$ticketStamp" ] || [ -z "$ticketSince" ] || ticketStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$ticketSince" '+%s' 2> /dev/null || date -u -d "$ticketSince" '+%s' 2> /dev/null )" || ticketStamp=""
+	case "$ticketStamp" in ''|*[!0123456789]*) ticketStamp="" ;; *) ticketStamp="$(( 10#$ticketStamp ))" ; [ "$ticketStamp" -ge 1000000000 ] || : ;; esac
+	[ -n "$ticketStamp" ] || [ -z "$ticketSince" ] || ticketStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$ticketSince" '+%s' 2> /dev/null || date -u -d "$ticketSince" '+%s' 2> /dev/null )" || :
 	case "$ticketStamp" in
 		''|*[!0123456789]*) ticketStamp="" ;;
 		*) ticketAge=$(( ticketClock - ticketStamp )) ; [ "$ticketAge" -le "$ticketHold" ] || { printf 'held' ; return 0 ; } ;;
@@ -264,7 +264,7 @@ AgentsRunDescribeTicket(){ ## ticket file -- that place named as its own ticket 
 	describeKind="$( LC_ALL=C sed -n 's/^kind=//p' "$1" 2>/dev/null | LC_ALL=C sed -n 1p )"
 	describeOrigin="$( LC_ALL=C sed -n 's/^origin=//p' "$1" 2>/dev/null | LC_ALL=C sed -n 1p )"
 	describeSince="$( LC_ALL=C sed -n 's/^since=//p' "$1" 2>/dev/null | LC_ALL=C sed -n 1p )"
-	describeStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$describeSince" '+%s' 2>/dev/null || date -u -d "$describeSince" '+%s' 2>/dev/null )" || describeStamp=""
+	describeStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$describeSince" '+%s' 2>/dev/null || date -u -d "$describeSince" '+%s' 2>/dev/null )" || :
 	describeClock="$( date +%s )" || describeClock=0
 	describeFrom="" ; [ -z "$describeOrigin" ] || describeFrom=" from $describeOrigin"
 	## the age is made in a variable: a `case` inside `$( )` ends at its own first `)`, so it cannot be written there
@@ -584,7 +584,7 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 	mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || {
 		echo "⛔ ERROR: AgentsRunTests.sh: cannot create $MMDAPP/.local/temp, the folder of the lock a run takes at its turn" >&2 ; exit 1
 	}
-	turnStamp="$( python3 -I -B -c 'import time; print("%017.6f" % time.time(), end="")' 2>/dev/null )" || turnStamp=""
+	turnStamp="$( python3 -I -B -c 'import time; print("%017.6f" % time.time(), end="")' 2>/dev/null )" || :
 	[ -n "$turnStamp" ] || turnStamp="$( date +%s ).000000"
 	## A HIGHER TIER IS SERVED FIRST: the task's tier (S16 stage 4, `mark:` of its item: emergency, urgent, important), given as
 	## MDAT_SUITE_TIER, names the ticket with a prefix that sorts before every stamp, emergency before urgent before important, so the
@@ -596,9 +596,9 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 		case "$runTierSession" in
 			''|none) ;;
 			*)
-				runTierItem="$( LC_ALL=C grep -m1 -oE '(task|dispatch)-[0-9]{8}T[0-9]{4}Z-[A-Za-z0-9.-]+\.md' "$MMDAPP/.local/agents/spawned/$runTierSession/$runTierSession.spawn.md" 2> /dev/null )" || runTierItem=""
+				runTierItem="$( LC_ALL=C grep -m1 -oE '(task|dispatch)-[0-9]{8}T[0-9]{4}Z-[A-Za-z0-9.-]+\.md' "$MMDAPP/.local/agents/spawned/$runTierSession/$runTierSession.spawn.md" 2> /dev/null )" || :
 				if [ -n "$runTierItem" ] && command -v DistroAgentsItems.fn.sh > /dev/null 2>&1 ; then
-					MDAT_SUITE_TIER="$( DistroAgentsItems.fn.sh --get-board-item "$runTierItem" 2> /dev/null | LC_ALL=C sed -n 's/^mark: *//p' | LC_ALL=C sed -n 1p )" || MDAT_SUITE_TIER=""
+					MDAT_SUITE_TIER="$( DistroAgentsItems.fn.sh --get-board-item "$runTierItem" 2> /dev/null | LC_ALL=C sed -n 's/^mark: *//p' | LC_ALL=C sed -n 1p )" || :
 				fi
 			;;
 		esac
@@ -626,7 +626,7 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 		turnWhom="" ; turnAhead=0 ; turnHeldWhom=""
 		## one clock per pass, read by every judgement of it; the beat of this waiting ticket is that second, written over at every
 		## pass, so a run that stopped waiting gives up its place while its session lives, and the beat file stays one line
-		runQueueClock="$( date +%s )" || runQueueClock=""
+		runQueueClock="$( date +%s )" || :
 		printf '%s\n' "$runQueueClock" > "$runQueueDir/$runTicket.beat" 2>/dev/null || :
 		## A beat whose ticket is gone is a leftover nothing else removes: a waiter pruned while it lived rewrites it once more.
 		for turnFile in "$runQueueDir"/*.ticket.beat "$runQueueDir"/*.ticket.yield ; do [ ! -f "$turnFile" ] || [ -f "${turnFile%.*}" ] || rm -f "$turnFile" ; done

@@ -60,7 +60,7 @@ hookCopy="$hookRoot/$hookId.native.jsonl"
 
 ## The workspace: MMDAPP, else the one this script is installed in (<workspace>/.claude/hooks).
 hookWs="${MMDAPP:-}"
-[ -n "$hookWs" ] || hookWs="$( cd -P "${0%/*}/../.." 2>/dev/null && pwd -P )" || hookWs=""
+[ -n "$hookWs" ] || hookWs="$( cd -P "${0%/*}/../.." 2>/dev/null && pwd -P )" || :
 hookWs="${hookWs%/}"
 
 ## The session's folder, into hookFolder: the value the spawn proxy hands this launch, else the session concern's own generated
@@ -135,7 +135,7 @@ esac
 [ -f "$hookLog" ] && [ -r "$hookLog" ] || exit 0
 ## A log only grows: one no longer than the copy is already kept.
 hookSize="$( wc -c < "$hookLog" 2> /dev/null )" || exit 0
-hookKept="$( wc -c < "$hookCopy" 2> /dev/null )" || hookKept=""
+hookKept="$( wc -c < "$hookCopy" 2> /dev/null )" || :
 hookSize="${hookSize//[ ]/}" ; hookKept="${hookKept//[ ]/}"
 [ -z "$hookKept" ] || [ "$hookSize" -gt "$hookKept" ] 2> /dev/null || exit 0
 hookTemp="$( mktemp "$hookCopy.XXXXXX" 2> /dev/null )" || exit 0

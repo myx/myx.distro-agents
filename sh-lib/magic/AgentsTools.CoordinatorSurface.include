@@ -81,8 +81,8 @@ AgentsToolsSurfaceTasks(){ ## the operation, its arguments...
 	## A status surface may lag its store by as long as the pace gate's own window; a decision reads its own item, never this.
 	[ -z "${MDAT_TASKS_REBUILD:-}" ] || tasksKept=""
 	if [ -n "$tasksKept" ] && [ -s "$tasksKept" ] ; then
-		tasksAt="$( LC_ALL=C date -r "$tasksKept" +%s 2> /dev/null )" || tasksAt=""
-		tasksNow="$( date +%s )" || tasksNow=""
+		tasksAt="$( LC_ALL=C date -r "$tasksKept" +%s 2> /dev/null )" || :
+		tasksNow="$( date +%s )" || :
 		case "$tasksAt$tasksNow" in
 			''|*[!0123456789]*) ;;
 			*)

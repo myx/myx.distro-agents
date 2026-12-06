@@ -59,9 +59,9 @@ while [ "$requestLeft" -gt 0 ] ; do
 	sleep 0.2 ; requestLeft=$(( requestLeft - 1 ))
 done
 if [ -n "$requestId" ] ; then
-	requestText="$( ASKP_F_member="$requestMember" ASKP_F_why="$requestWhy" ASKP_F_what="${requestWhat:-the tests of the request}" ASKP_F_request="$requestId" ASKP_F_priority="$requestPriority" AgentsToolsEscalationNote "Testing/tests-wanted" )" || requestText=""
+	requestText="$( ASKP_F_member="$requestMember" ASKP_F_why="$requestWhy" ASKP_F_what="${requestWhat:-the tests of the request}" ASKP_F_request="$requestId" ASKP_F_priority="$requestPriority" AgentsToolsEscalationNote "Testing/tests-wanted" )" || :
 	if [ -n "$requestText" ] ; then
-		requestFile="$( mktemp "$MMDAPP/.local/temp/agent-testing-tools.XXXXXX" )" && printf '%s\n' "$requestText" > "$requestFile" || requestFile=""
+		requestFile="$( mktemp "$MMDAPP/.local/temp/agent-testing-tools.XXXXXX" )" && printf '%s\n' "$requestText" > "$requestFile" || :
 		if [ -z "$requestFile" ] || ! "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --upsert-inbox-inquiry magic-tester "inquiry-$( date -u +%Y%m%dT%H%MZ )-tests-wanted-${requestId##*-}.md" --from-member "$requestMember" --from-file "$requestFile" > /dev/null 2>&1 ; then
 			echo "$MDSC_CMD: ⚠️ WARNING: --request-tests: the request $requestId is queued, but the inquiry to magic-tester could not be filed" >&2
 		fi

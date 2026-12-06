@@ -162,9 +162,9 @@ rigQuiet(){
 }
 rigDutyRecord(){ ## member -- its work-duty record
 	local rigRecs rigRec
-	rigRecs="$( LC_ALL=C grep -l -E '^routine: [A-Za-z0-9-]+\.work-duty\.routine\.md$' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null )" || rigRecs=""
+	rigRecs="$( LC_ALL=C grep -l -E '^routine: [A-Za-z0-9-]+\.work-duty\.routine\.md$' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null )" || :
 	[ -n "$rigRecs" ] || return 0
-	rigRec="$( LC_ALL=C grep -l -x "owner: $1" $rigRecs 2> /dev/null | head -1 )" || rigRec=""
+	rigRec="$( LC_ALL=C grep -l -x "owner: $1" $rigRecs 2> /dev/null | head -1 )" || :
 	[ -z "$rigRec" ] || printf '%s\n' "$rigRec"
 }
 rigStartSaid(){ ## key -- the first error of that start, where it made a record for none

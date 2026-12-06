@@ -48,7 +48,7 @@ case "$1" in
 
 		local presenceToken
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		presenceToken="$( AgentsToolsCommsOwnSettingsApply "$memberName" && AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_USER_TOKEN )" 2>/dev/null )" || presenceToken=""
+		presenceToken="$( AgentsToolsCommsOwnSettingsApply "$memberName" && AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_USER_TOKEN )" 2>/dev/null )" || :
 		if [ -z "$presenceToken" ] ; then
 			echo "$MDSC_CMD: presence-$presenceOp: ⛔ ERROR: no SLACK_USER_TOKEN for $memberName -- presence is held by a user identity and the shared bot cannot hold it (rtm.connect answers not_allowed_token_type for a bot token)$( AgentsToolsSlackSideNote "$memberName" )" >&2
 			set +e ; return 1

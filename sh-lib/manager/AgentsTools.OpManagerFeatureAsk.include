@@ -21,9 +21,9 @@
 		done
 		askState="$( AgentsToolsManagerFeatureCheck setup.feature-local-ai | AgentsToolsManagerFeaturePartState setup.feature-local-ai "$askModel" )" || { AgentsToolsManagerFeatureRefuse "$askOp" "$askModel is no model of the local AI feature" ; set +e ; return 1 ; }
 		[ "$askState" = "installed" ] || { AgentsToolsManagerFeatureRefuse "$askOp" "$askModel is $askState" ; set +e ; return 1 ; }
-		askKind="$( AgentsToolsManagerFeatureCheck setup.feature-local-ai | AgentsToolsManagerFeatureValue "part.$askModel.part" )" || askKind=""
+		askKind="$( AgentsToolsManagerFeatureCheck setup.feature-local-ai | AgentsToolsManagerFeatureValue "part.$askModel.part" )" || :
 		[ "$askKind" = "chat" ] || { AgentsToolsManagerFeatureRefuse "$askOp" "$askModel is a $askKind model, and a prompt goes to a chat model" ; set +e ; return 1 ; }
-		if [ "$askSource" = "file" ] ; then askPrompt="$( cat < "$askFile" )" || askPrompt="" ; else askPrompt="$( cat )" || askPrompt="" ; fi
+		if [ "$askSource" = "file" ] ; then askPrompt="$( cat < "$askFile" )" || : ; else askPrompt="$( cat )" || : ; fi
 		case "$askPrompt" in *[![:space:]]*) ;; *) AgentsToolsManagerFeatureRefuse "$askOp" "the prompt is empty" ; set +e ; return 1 ;; esac
 		askTool="$MDLT_ORIGIN/myx/mdci-packages-myx/setup.feature-local-ai/data/local-ai/mdci-local-ai"
 		askJson="$( printf '%s\n' "$askPrompt" | sh "$askTool" ask "$askModel" )" || { echo "⛔ ERROR: $MDSC_CMD $askOp: the model did not answer" >&2 ; set +e ; return 1 ; }

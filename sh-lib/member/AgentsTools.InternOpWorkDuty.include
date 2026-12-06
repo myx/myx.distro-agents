@@ -69,7 +69,7 @@ case "$1" in
 		AgentsToolsSlackMemberPresent "$workMember" --intern-op-work-duty-input-scan || { set +e ; return 1 ; }
 		## The window: the setting of the team scope where it is a whole number of one second or more, else a minute.
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		workWindow="$( AgentsToolsConfigOption magic-team --select WAIT_COLLECT_SECONDS 2> /dev/null )" || workWindow=""
+		workWindow="$( AgentsToolsConfigOption magic-team --select WAIT_COLLECT_SECONDS 2> /dev/null )" || :
 		case "$workWindow" in ''|0|*[!0123456789]*) workWindow=60 ;; esac
 		## A START (MDAT_SCAN_AT_START, set by the spawner for the scan it runs for a start) reads Slack once and waits no window: the duty is not running while its start waits for a minute of news, and the pointers this one second sets are the floors its own Wait resumes from.
 		[ -z "${MDAT_SCAN_AT_START:-}" ] || workWindow=1
@@ -115,7 +115,7 @@ case "$1" in
 		## no note is new. Its board entries carry no run records, run lines or tokens, and the newest three lines of each item's own Decisions.
 		if [ "$workMember" != magic-coordinator ] ; then
 			type AgentsToolsInputScanViewFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
-			[ -z "$workSession" ] || workSince="$( AgentsToolsInputScanViewFile "$workSession" work-duty "$workMember" 2> /dev/null )" || workSince=""
+			[ -z "$workSession" ] || workSince="$( AgentsToolsInputScanViewFile "$workSession" work-duty "$workMember" 2> /dev/null )" || :
 			[ -f "$workSince" ] || workSince="$MMDAPP/.local/agents/schedule/handed-from/$workMember"
 			workLean=( --inbox-notes-lines --inbox-notes-since "$workSince" --board-skip-prefix dispatch- --board-no-held-tokens --board-decisions-newest 3 )
 		fi

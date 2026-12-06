@@ -113,7 +113,7 @@ while : ; do
 			exit 1
 		;;
 	esac
-	checkName="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v path="tools.$checkIndex.function.name" -v mode=raw -f "$checkSliceAwk" 2>/dev/null )" || checkName=""
+	checkName="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v path="tools.$checkIndex.function.name" -v mode=raw -f "$checkSliceAwk" 2>/dev/null )" || :
 	checkName="${checkName//\"/}"
 	if [ -z "$checkName" ] ; then
 		echo "HARNESS_TOOLS_JSON: FAIL"
@@ -186,10 +186,10 @@ done
 checkIntentParam='{"type":"string","description":"Optional. One short sentence: why this call is made, what you expect from it. Recorded as your stated intent in the transcript and the tracking feed; it does not change what the tool does."}'
 checkIntentAt=0
 while [ "$checkIntentAt" -lt "$checkIndex" ] ; do
-	checkIntentName="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v path="tools.$checkIntentAt.function.name" -v mode=raw -f "$checkSliceAwk" 2>/dev/null )" || checkIntentName=""
-	checkIntentGot="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v path="tools.$checkIntentAt.function.parameters.properties.description" -v mode=raw -f "$checkSliceAwk" 2>/dev/null )" || checkIntentGot=""
-	checkIntentRequired="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v path="tools.$checkIntentAt.function.parameters.required" -v mode=raw -f "$checkSliceAwk" 2>/dev/null )" || checkIntentRequired=""
-	checkIntentToolText="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v path="tools.$checkIntentAt.function.description" -v mode=raw -f "$checkSliceAwk" 2>/dev/null )" || checkIntentToolText=""
+	checkIntentName="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v path="tools.$checkIntentAt.function.name" -v mode=raw -f "$checkSliceAwk" 2>/dev/null )" || :
+	checkIntentGot="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v path="tools.$checkIntentAt.function.parameters.properties.description" -v mode=raw -f "$checkSliceAwk" 2>/dev/null )" || :
+	checkIntentRequired="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v path="tools.$checkIntentAt.function.parameters.required" -v mode=raw -f "$checkSliceAwk" 2>/dev/null )" || :
+	checkIntentToolText="$( printf '%s' "$checkDoc" | LC_ALL=C awk -v path="tools.$checkIntentAt.function.description" -v mode=raw -f "$checkSliceAwk" 2>/dev/null )" || :
 	case "$checkIntentRequired" in *'"description"'*) checkIntentRequired=required ;; *) checkIntentRequired=optional ;; esac
 	case "$checkIntentToolText" in *'give a short description of why'*) checkIntentToolText=told ;; *) checkIntentToolText=untold ;; esac
 	## ThisSession is the owner's own text, which governs over the house sentence (AgentsHarnessServedFloorCheck asserts it has none).

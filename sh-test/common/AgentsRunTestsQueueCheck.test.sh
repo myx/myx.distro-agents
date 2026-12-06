@@ -816,7 +816,7 @@ rigUntil 'WON' "$rigTmp/won" || :
 rigAssert "with the mark, it passes the run by and takes its turn" "$( [ -f "$rigTmp/won" ] && printf won || printf waits )" won
 ## what the section started ends here, whether the check still waits or its watch still sleeps
 rigProcNoteFrom "$rigTmp/won.procs"
-rigWonPids="$( LC_ALL=C awk 'NF == 2 { print $1 ; }' "$rigTmp/won.procs" 2> /dev/null )" || rigWonPids=""
+rigWonPids="$( LC_ALL=C awk 'NF == 2 { print $1 ; }' "$rigTmp/won.procs" 2> /dev/null )" || :
 [ -z "$rigWonPids" ] || rigProcSignalWithChildren KILL $rigWonPids || :
 rigLeft=50
 while [ "$rigLeft" -gt 0 ] && [ -n "$rigWonPids" ] && [ -n "$( rigProcStill $rigWonPids )" ] ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done

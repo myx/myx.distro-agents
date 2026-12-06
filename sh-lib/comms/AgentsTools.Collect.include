@@ -76,7 +76,7 @@ AgentsToolsCollectScanMembers(){
 			AgentsToolsRoutineKeyLinesOwn "$scanFile" input-scan-def | LC_ALL=C awk '$1 == "sweep" { found = 1 ; } END { exit ! found ; }' || continue
 			scanExecutors="$( AgentsToolsRoutineKeyOwn "$scanFile" executors | LC_ALL=C tr ',' ' ' )"
 			for scanExecutor in $scanExecutors ; do
-				scanExecutorDir="$( AgentsToolsTeamMemberDirectory "$scanExecutor" )" || scanExecutorDir=""
+				scanExecutorDir="$( AgentsToolsTeamMemberDirectory "$scanExecutor" )" || :
 				case "$scanExecutorDir" in "${MMDAPP%/}/"*) ;; "$scanRoot"/?*) ;; *) continue ;; esac
 				scanOut="$scanOut$scanExecutor"$'\n'
 			done
@@ -99,15 +99,15 @@ AgentsToolsCollectConfigured(){ ## kind, member
 	case "$confKind" in
 		mail)
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			confA="$( AgentsToolsConfigOption "$confMember" --select EMAIL_IMAP_HOST 2> /dev/null )" || confA=""
-			confB="$( AgentsToolsConfigOption "$confMember" --select EMAIL_USER 2> /dev/null )" || confB=""
-			confC="$( AgentsToolsConfigOption "$confMember" --select EMAIL_APP_PASSWORD 2> /dev/null )" || confC=""
+			confA="$( AgentsToolsConfigOption "$confMember" --select EMAIL_IMAP_HOST 2> /dev/null )" || :
+			confB="$( AgentsToolsConfigOption "$confMember" --select EMAIL_USER 2> /dev/null )" || :
+			confC="$( AgentsToolsConfigOption "$confMember" --select EMAIL_APP_PASSWORD 2> /dev/null )" || :
 			[ -n "$confA" ] && [ -n "$confB" ] && [ -n "$confC" ] || return 4
 		;;
 		trello)
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			confA="$( AgentsToolsConfigOption "$confMember" --select TRELLO_KEY 2> /dev/null )" || confA=""
-			confB="$( AgentsToolsConfigOption "$confMember" --select TRELLO_TOKEN 2> /dev/null )" || confB=""
+			confA="$( AgentsToolsConfigOption "$confMember" --select TRELLO_KEY 2> /dev/null )" || :
+			confB="$( AgentsToolsConfigOption "$confMember" --select TRELLO_TOKEN 2> /dev/null )" || :
 			[ -n "$confA" ] && [ -n "$confB" ] || return 4
 		;;
 		*) return 4 ;;
@@ -212,9 +212,9 @@ AgentsToolsCollectMail(){ ## member, since
 	local mailLast mailGap=0 mailItemRc mailName mailDate mailBlockRc mailNotRead="" mailPending=0
 	agentsCollectNew=0 ; agentsCollectWhy=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	mailHost="$( AgentsToolsConfigOption "$mailMember" --select EMAIL_IMAP_HOST 2> /dev/null )" || mailHost=""
-	mailUser="$( AgentsToolsConfigOption "$mailMember" --select EMAIL_USER 2> /dev/null )" || mailUser=""
-	mailPass="$( AgentsToolsConfigOption "$mailMember" --select EMAIL_APP_PASSWORD 2> /dev/null )" || mailPass=""
+	mailHost="$( AgentsToolsConfigOption "$mailMember" --select EMAIL_IMAP_HOST 2> /dev/null )" || :
+	mailUser="$( AgentsToolsConfigOption "$mailMember" --select EMAIL_USER 2> /dev/null )" || :
+	mailPass="$( AgentsToolsConfigOption "$mailMember" --select EMAIL_APP_PASSWORD 2> /dev/null )" || :
 	if [ -z "$mailHost" ] || [ -z "$mailUser" ] || [ -z "$mailPass" ] ; then
 		agentsCollectWhy="the mailbox is not configured in the member's own scope"
 		return 1

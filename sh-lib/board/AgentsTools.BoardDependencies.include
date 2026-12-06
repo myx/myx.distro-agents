@@ -151,7 +151,7 @@ AgentsToolsBoardDependencies(){
 				*/todo-sketchpad/*) depWavePath="$depWaveEpic" ;;
 				/epic-blueprint-*/) case "$depWaveEpic" in */*) ;; *)
 					type AgentsToolsVaultItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include"
-					depWavePath="$( AgentsToolsVaultItemPath "${depWaveEpic%.md}.md" 2> /dev/null )" || depWavePath=""
+					depWavePath="$( AgentsToolsVaultItemPath "${depWaveEpic%.md}.md" 2> /dev/null )" || :
 				;; esac ;;
 			esac
 			[ -z "$depWavePath" ] || [ ! -f "$depWavePath" ] || depWaveDone="$depWaveDone$( LC_ALL=C awk -v epic="$depWaveEpic" '/^## / { done = ( $0 ~ /^## Done[ \t]*$/ ) ; next ; } done && /^- S[0-9]/ { print epic "\t" $0 ; }' "$depWavePath" 2> /dev/null )"$'\n'

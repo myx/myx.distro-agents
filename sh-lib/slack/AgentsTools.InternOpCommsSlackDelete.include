@@ -112,7 +112,7 @@ case "$1" in
 				## The store answers the first, through its own reader, and no second reader of it is made.
 				type AgentsToolsPendingReplyOpenAt > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 				local openAsk=""
-				openAsk="$( AgentsToolsPendingReplyOpenAt "$channel" "$threadTs" )" || openAsk=""
+				openAsk="$( AgentsToolsPendingReplyOpenAt "$channel" "$threadTs" )" || :
 				if [ -n "$openAsk" ] ; then
 					printf 'DELETE_TARGET=%s\n' "$oneTarget"
 					printf '%s\n' DELETE_STATE=refused-open-ask
@@ -131,7 +131,7 @@ case "$1" in
 				local threadResponse="" threadCallRc=0
 				threadResponse="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${threadArgs[@]+"${threadArgs[@]}"} 2>"$diagFile" )" || threadCallRc=$?
 				local threadDiag=""
-				threadDiag="$( < "$diagFile" )" || threadDiag=""
+				threadDiag="$( < "$diagFile" )" || :
 				[ -z "$threadDiag" ] || printf '%s\n' "$threadDiag" >&2
 				## A ts compares as a string: at 1.7e9 a float cannot tell two a microsecond apart.
 				local replyCount="" replyRc=0
@@ -163,7 +163,7 @@ case "$1" in
 				local diag
 				## Tested, so nothing between the file's creation and its removal can
 				## abort under `set -e` and leave it behind.
-				diag="$( < "$diagFile" )" || diag=""
+				diag="$( < "$diagFile" )" || :
 				[ -z "$diag" ] || printf '%s\n' "$diag" >&2
 				if [ "$callRc" != "0" ] ; then
 					local actingIdentity=""

@@ -36,11 +36,11 @@ AgentsToolsSuperviseGuide(){ ## <run-id> [--text <text>|--from-file <path>] [--w
 	case "$guideRun" in ''|*/*|.|..) echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: syntax is <run-id> [--text <text>|--from-file <path>]" >&2 ; return 1 ;; esac
 	if [ -n "$guideFrom" ] ; then
 		[ -f "$guideFrom" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: no such file: $guideFrom" >&2 ; return 1 ; }
-		guideBody="$( < "$guideFrom" )" || guideBody=""
+		guideBody="$( < "$guideFrom" )" || :
 	elif [ -n "$guideText" ] ; then
 		guideBody="$guideText"
 	else
-		guideBody="$( cat )" || guideBody=""
+		guideBody="$( cat )" || :
 	fi
 	case "$guideBody" in *[![:space:]]*) ;; *) echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: the guidance is empty -- nothing was posted" >&2 ; return 1 ;; esac
 	## HIS WORDS ARE NEVER GUIDANCE: what the human-owner typed to the coordinator is the coordinator's to act on, in the
@@ -67,7 +67,7 @@ AgentsToolsSuperviseGuide(){ ## <run-id> [--text <text>|--from-file <path>] [--w
 		guideThread=""
 		[ ! -f "$guideFolder/session.thread" ] || IFS= read -r guideThread < "$guideFolder/session.thread" || :
 	;; esac
-	guideDir="$( MMDAPP="$guideWs" AgentsToolsSessionChatDir "${guideSession:-$guideRun}" 2> /dev/null )" || guideDir=""
+	guideDir="$( MMDAPP="$guideWs" AgentsToolsSessionChatDir "${guideSession:-$guideRun}" 2> /dev/null )" || :
 	if [ -n "$guideThread" ] ; then
 		guideOut="$( printf '%s' "$guideBody" | MMDAPP="$guideWs" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" \
 			--intern-op-comms-slack-send-message magic-coordinator "$guideThread" --address-to "$guideMember" --from-stdin 2>&1 )" \
@@ -77,7 +77,7 @@ AgentsToolsSuperviseGuide(){ ## <run-id> [--text <text>|--from-file <path>] [--w
 	fi
 	[ -n "$guideDir" ] && [ -d "$guideDir" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: the run $guideRun has no thread and no session folder to keep a message in" >&2 ; return 1 ; }
 	type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-	guideKept="$( printf '%s\n' "$guideBody" | AgentsToolsSessionChatAppend "${guideSession:-$guideRun}" magic-coordinator "$guideMember" - - local )" || guideKept=""
+	guideKept="$( printf '%s\n' "$guideBody" | AgentsToolsSessionChatAppend "${guideSession:-$guideRun}" magic-coordinator "$guideMember" - - local )" || :
 	[ -n "$guideKept" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: the chat file of the session of $guideRun could not be written -- nothing was left" >&2 ; return 1 ; }
 	printf 'guide\t%s\t%s\t%s\tchat-file\t%s\n' "$guideRun" "$guideMember" "${guideSession:-$guideRun}" "$guideKept"
 	return 0

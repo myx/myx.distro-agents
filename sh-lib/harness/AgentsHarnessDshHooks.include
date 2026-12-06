@@ -49,7 +49,7 @@ AgentsHarnessDshHooksInstall(){ ## workspace
 
 	## pnpm on the PATH first, as the app's own plugin manager does; else the copy the app
 	## ships in its runtime, under the one install location the app has on this platform.
-	dshPnpm="$( command -v pnpm 2>/dev/null )" || dshPnpm=""
+	dshPnpm="$( command -v pnpm 2>/dev/null )" || :
 	dshNode=""
 	dshPnpmCjs=""
 	if [ -z "$dshPnpm" ] ; then

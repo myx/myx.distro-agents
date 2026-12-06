@@ -530,7 +530,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 	if [ -n "$( AgentsToolsDecisionReadbackSlot "$decFile" decision-kind )" ] ; then
 		[ "$decStatus" = reply-received ] && [ -n "$decItem" ] || return 0
 		case "$decVerdict" in yes|edit) ;; *) return 0 ;; esac
-		decDocument="$( AgentsToolsDecisionsItemPath "$decItem" 2> /dev/null )" || decDocument=""
+		decDocument="$( AgentsToolsDecisionsItemPath "$decItem" 2> /dev/null )" || :
 		[ -z "$decDocument" ] || ! LC_ALL=C grep -q -F -- "(readback $decId," "$decDocument" 2> /dev/null || return 0
 		local decOwner decText decSource decUp decAsk=() decOut decSentUp
 		## A review applies its list line by line, or goes up with it where its answerer holds no rights over the item.
@@ -655,7 +655,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 	## on, and its blocker naming the ask cleared where the ask was answered: an item learns an answer whatever item it was
 	## asked for.
 	local decWaiter decTracked=""
-	[ -z "$decItem" ] || decTracked="$( AgentsToolsDecisionsTracked "$( AgentsToolsDecisionsItemPath "$decItem" )" )" || decTracked=""
+	[ -z "$decItem" ] || decTracked="$( AgentsToolsDecisionsTracked "$( AgentsToolsDecisionsItemPath "$decItem" )" )" || :
 	for decWaiter in $( AgentsToolsDecisionsWaitersOf "$decId" "$decItem" "${decTracked##*/}" ) ; do
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --intern-op-decisions-append "$decWho" "$decWaiter" --kind "$decLineKind" --text "$decText" \
 			--source "$decId${decItem:+, asked on $decItem}" \
@@ -737,7 +737,7 @@ AgentsToolsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be e
 	local roItem="${2##*/}" roJson roOut roId roFile roStatus roVerdict roBy roPath="" roTitle=""
 	roItem="${roItem%.md}"
 	## The person reads the item by its heading, which the About line of the post carries.
-	roPath="$( AgentsToolsDecisionsItemPath "$roItem" 2> /dev/null )" || roPath=""
+	roPath="$( AgentsToolsDecisionsItemPath "$roItem" 2> /dev/null )" || :
 	[ -z "$roPath" ] || roTitle="$( LC_ALL=C awk '/^# / { sub( /^# +/, "" ) ; print ; exit ; }' "$roPath" 2> /dev/null )"
 	roTitle="${roTitle:-the task in the context}"
 	## The human-owner, a party of the item and a contact with rights decide it; anyone else confirms, and it goes up to him.
@@ -795,7 +795,7 @@ AgentsToolsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be e
 	fi
 	roStatus="$( AgentsToolsDecisionsField "$roFile" status )"
 	roVerdict="$( AgentsToolsDecisionsField "$roFile" verdict )" ; roBy="$( AgentsToolsDecisionsField "$roFile" answered-by )"
-	roPath="$( AgentsToolsDecisionsItemPath "$roItem" 2> /dev/null )" || roPath=""
+	roPath="$( AgentsToolsDecisionsItemPath "$roItem" 2> /dev/null )" || :
 	if [ -n "$roPath" ] && LC_ALL=C grep -q -F -- "(readback $roId," "$roPath" 2> /dev/null ; then
 		printf 'DECISION-RECORDED %s (readback %s, %s by %s)\n' "$roItem" "$roId" "$roVerdict" "${roBy:-unknown}"
 	elif [ -n "$( AgentsToolsDecisionReadbackSlot "$roFile" escalated )" ] ; then

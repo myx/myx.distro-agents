@@ -35,7 +35,7 @@ AgentsToolsBoardActiveRowsInto(){ ## variable
 		fi
 	fi
 	## The clock before the read, in UTC so no change of local time can move it.
-	activeStamp="$( TZ=UTC0 date +%Y%m%d%H%M.%S )" || activeStamp=""
+	activeStamp="$( TZ=UTC0 date +%Y%m%d%H%M.%S )" || :
 	for activeState in $agentsBoardActiveStates ; do
 		for activeFile in "$MDAT_DATA_ROOT/board/$activeState"/*.md ; do
 			[ -f "$activeFile" ] || continue

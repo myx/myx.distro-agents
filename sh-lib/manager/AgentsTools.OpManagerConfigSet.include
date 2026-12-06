@@ -24,7 +24,7 @@
 			echo "⛔ ERROR: $MDSC_CMD $setOp: the key given is none of the changeable settings -- nothing was saved. Its keys: $setKeys" >&2
 			set +e ; return 1
 		fi
-		[ -z "$setFound" ] || setValues="$( AgentsToolsManagerConfigSettingOffers "$setValues" )" || setValues=""
+		[ -z "$setFound" ] || setValues="$( AgentsToolsManagerConfigSettingOffers "$setValues" )" || :
 		## another name of a value is saved as the value it means
 		set -- "$1" "$( AgentsToolsManagerConfigSettingFormer "$1" "$2" )"
 		if [ -n "$2" ] && ! AgentsToolsManagerConfigSettingTakes "$setFound" "$setValues" "$2" "" ; then
@@ -66,13 +66,13 @@
 			return 0
 		elif [ "$setWhere" = "system" ] ; then
 			AgentsToolsManagerConfigSystemSave "$1" "$2" || :
-			setSaved="$( AgentsToolsManagerConfigSystemValue "$1" )" || setSaved=""
+			setSaved="$( AgentsToolsManagerConfigSystemValue "$1" )" || :
 		elif [ "$setScope" = "user" ] ; then
 			AgentsToolsManagerConfigUserSave "$1" "$2" || :
-			setSaved="$( AgentsToolsManagerConfigUserValue "$1" )" || setSaved=""
+			setSaved="$( AgentsToolsManagerConfigUserValue "$1" )" || :
 		else
 			AgentsToolsManagerConfigTeamSave "$1" "$2" || :
-			setSaved="$( AgentsToolsManagerConfigTeamValue "$1" )" || setSaved=""
+			setSaved="$( AgentsToolsManagerConfigTeamValue "$1" )" || :
 		fi
 		if [ "$setSaved" != "$2" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $setOp: $1 could not be saved: $setFile does not hold the value after the write" >&2

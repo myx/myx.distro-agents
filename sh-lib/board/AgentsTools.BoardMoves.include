@@ -78,7 +78,7 @@ AgentsToolsBoardToProcessed(){ ## <team-member> <item-filename> --from-state:<st
 		## still holds a frame that asks for work keeps its run live (design lines 257 to 265). Both accept routes pass
 		## here, so the rule is written once.
 		type AgentsToolsBoardAcceptFrameClosed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
-		acceptFramesLeft="$( AgentsToolsBoardAcceptFrameClosed "$MDAT_DATA_ROOT/board/processed/$itemName" "$itemName" )" || acceptFramesLeft=""
+		acceptFramesLeft="$( AgentsToolsBoardAcceptFrameClosed "$MDAT_DATA_ROOT/board/processed/$itemName" "$itemName" )" || :
 		## The child is released only where no frame of its session still asks for work. Where one does, the run keeps
 		## its session and the line says why, which both accept routes read as their child line.
 		case "$acceptFramesLeft" in

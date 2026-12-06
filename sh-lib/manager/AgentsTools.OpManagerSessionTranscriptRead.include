@@ -78,7 +78,7 @@ type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 					[ -z "$runRows" ] || transcriptLogs="$transcriptLogs$runRows$transcriptNl"
 				;;
 				transcript)
-					runLines="$( AgentsToolsManagerTranscriptTail "$runSpawn" "$transcriptTail" )" || runLines=""
+					runLines="$( AgentsToolsManagerTranscriptTail "$runSpawn" "$transcriptTail" )" || :
 					runCut=${runLines%%"$transcriptNl"*}
 					case "$runLines" in *"$transcriptNl"*) runLines=${runLines#*"$transcriptNl"} ;; *) runLines="" ;; esac
 					[ -n "$runLines" ] || continue

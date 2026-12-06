@@ -47,7 +47,7 @@ AgentsToolsJiraAssigneeLearningAllowed() { ## <team-member>, <contact>, <project
 	AgentsToolsAuthorityApproved "$learnContact" && return 0
 	AgentsToolsAuthorityCaller
 	learnWhat="the Jira assignment of $learnProject to the contact $learnContact, a person below tier-client while learning is on"
-	learnKept="$( AgentsToolsAuthorityOpenRequestFor "$learnContact" "$learnWhat" )" || learnKept=""
+	learnKept="$( AgentsToolsAuthorityOpenRequestFor "$learnContact" "$learnWhat" )" || :
 	## THE ASK KEEPS THIS CALL AS ITS ACTION, one word a line, so a value holding a newline cannot be carried: refused here, where
 	## the ask is the only reason, and said rather than replayed wrong.
 	if [ -z "$learnKept" ] ; then
@@ -80,7 +80,7 @@ AgentsToolsJiraAssigneeAccountId() { ## <team-member>, <assignee>, <project>, <c
 	local assigneeMember="$1" assigneeWant="$2" assigneeProject="$3" assigneeContext="$4" assigneeMail="" assigneeId=""
 	shift 4
 	if [ "$assigneeWant" = "me" ] ; then
-		assigneeId="$( AgentsToolsAtlassianCall "$assigneeMember" jira GET /rest/api/3/myself "$assigneeContext" "" | LC_ALL=C awk -v path=accountId -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || assigneeId=""
+		assigneeId="$( AgentsToolsAtlassianCall "$assigneeMember" jira GET /rest/api/3/myself "$assigneeContext" "" | LC_ALL=C awk -v path=accountId -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 		case "$assigneeId" in
 			'') printf '%s\n' "⛔ ERROR: $MDSC_CMD --$assigneeContext: --assignee me needs the acting identity's own accountId, and the site did not answer one -- nothing was written" >&2 ; return 1 ;;
 		esac

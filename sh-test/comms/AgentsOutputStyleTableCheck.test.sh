@@ -93,7 +93,7 @@ printf '> a quoted line; not the writer of this message\n' > "$rigTmp/quote.md"
 rigAssert "a quoted line is still skipped" "$( rigFaults "$rigTmp/quote.md" )" ""
 
 echo "-- 5. the same text still reaches one Slack table block --"
-rigBlocksJson="$( LC_ALL=C awk -v mentionMap="" -f "$rigBlocks" < "$rigTmp/t79.md" 2> /dev/null )" || rigBlocksJson=""
+rigBlocksJson="$( LC_ALL=C awk -v mentionMap="" -f "$rigBlocks" < "$rigTmp/t79.md" 2> /dev/null )" || :
 rigAssert "the builder makes exactly one table block for the whole table" \
 	"$( printf '%s' "$rigBlocksJson" | LC_ALL=C grep -o '"type":"table"' | LC_ALL=C grep -c . )" 1
 rigAssert "and the block carries every body row of it, and its heading row" \

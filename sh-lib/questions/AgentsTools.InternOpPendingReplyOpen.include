@@ -106,7 +106,7 @@
 		if [ -n "$pendingItem" ] && AgentsToolsDecisionsItemPath "$pendingItem" > /dev/null ; then
 			pendingItem="${pendingItem##*/}" ; pendingItem="${pendingItem%.md}"
 		else
-			pendingItem="$( AgentsToolsDecisionsItemFromRef "$pendingTaskRef" "$pendingSession" 2>/dev/null )" || pendingItem=""
+			pendingItem="$( AgentsToolsDecisionsItemFromRef "$pendingTaskRef" "$pendingSession" 2>/dev/null )" || :
 		fi
 		{
 			printf '%s\n' "---"

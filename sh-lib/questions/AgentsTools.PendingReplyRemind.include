@@ -104,7 +104,7 @@ AgentsToolsPendingReplyRemindStamp(){ ## pending id, record file, stages (comma 
 	stampLock="$agentsLocalLockPath"
 	if [ "$( AgentsToolsPendingReplyCollectFieldOf "$2" status )" = "reply-pending" ] ; then
 		## Its own file, by mktemp: $$ is one for every subshell of one shell, and $RANDOM beside it is no promise.
-		stampOps="$( mktemp "$MMDAPP/.local/temp/mdat-pending-reply-remind.XXXXXX" 2> /dev/null )" || stampOps=""
+		stampOps="$( mktemp "$MMDAPP/.local/temp/mdat-pending-reply-remind.XXXXXX" 2> /dev/null )" || :
 		{
 			for stampStage in ${3//,/ } ; do
 				case "$stampStage" in
@@ -348,10 +348,10 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 				continue
 			fi
 			remindQuote="$( AgentsToolsPendingReplyRemindQuestion "$rFile" | LC_ALL=C sed 's/^/> /' )"
-			if [ "$rAskedAt" = "-" ] ; then remindAsked="$( AgentsToolsPendingReplyRemindNote "Words/asked-earlier" < /dev/null )" || remindAsked=""
+			if [ "$rAskedAt" = "-" ] ; then remindAsked="$( AgentsToolsPendingReplyRemindNote "Words/asked-earlier" < /dev/null )" || :
 			else remindAsked="$( AgentsToolsSlackDateToken "$rAskedAt" date-time 2> /dev/null )" || remindAsked="${rAskedAt:0:16}" ; fi
 			## A line that could not be filled is empty, and the send refuses an empty one: FAILED, due again.
-			remindText="$( ASKP_F_asked="$remindAsked" ASKP_F_number="$rN" ASKP_F_question="$remindQuote" ASKP_F_address_to="$rPerson" AgentsToolsPendingReplyRemindNote "Ask/reminder" < /dev/null )" || remindText=""
+			remindText="$( ASKP_F_asked="$remindAsked" ASKP_F_number="$rN" ASKP_F_question="$remindQuote" ASKP_F_address_to="$rPerson" AgentsToolsPendingReplyRemindNote "Ask/reminder" < /dev/null )" || :
 			if remindWhy="$( AgentsToolsPendingReplyRemindSend "$rOwner" "$rIdentity" "$rChannel:$rTts" "$rPerson" "$remindText" < /dev/null )" ; then
 				AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" "$rStages" "$rN" "$remindStamp" "$remindToday" < /dev/null \
 					|| echo "⚠️ WARNING: $MDSC_CMD: $rId was reminded, but its record could not be stamped, so it may be reminded again" >&2

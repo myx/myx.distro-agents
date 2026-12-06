@@ -95,7 +95,7 @@ rigQueueTicketWhom(){ ## ticket file -- that phrase
 	whomOrigin="$( LC_ALL=C sed -n 's/^origin=//p' "$1" 2> /dev/null | LC_ALL=C sed -n 1p )"
 	whomKind="$( LC_ALL=C sed -n 's/^kind=//p' "$1" 2> /dev/null | LC_ALL=C sed -n 1p )"
 	whomSince="$( LC_ALL=C sed -n 's/^since=//p' "$1" 2> /dev/null | LC_ALL=C sed -n 1p )"
-	whomStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$whomSince" '+%s' 2> /dev/null || date -u -d "$whomSince" '+%s' 2> /dev/null )" || whomStamp=""
+	whomStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$whomSince" '+%s' 2> /dev/null || date -u -d "$whomSince" '+%s' 2> /dev/null )" || :
 	case "$whomStamp" in ''|*[!0123456789]*) whomStamp="" ;; esac
 	whomFrom="" ; [ -z "$whomOrigin" ] || whomFrom=" from $whomOrigin"
 	whomAge="in the line since its own second could not be read"
@@ -159,8 +159,8 @@ rigQueueTicketState(){ ## ticket file -- `alive`, `own`, `gone`, `ended`, `stall
 	## zero-padded and so read in base ten (a leading zero is octal to the shell), with no process; a name that carries no epoch (a
 	## ticket made by hand) is dated by its `since`, one date process. A place held past the limit is given up, beating or not.
 	ticketStamp="${1##*/}" ; ticketStamp="${ticketStamp%%.*}"
-	case "$ticketStamp" in ''|*[!0123456789]*) ticketStamp="" ;; *) ticketStamp="$(( 10#$ticketStamp ))" ; [ "$ticketStamp" -ge 1000000000 ] || ticketStamp="" ;; esac
-	[ -n "$ticketStamp" ] || [ -z "$ticketSince" ] || ticketStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$ticketSince" '+%s' 2> /dev/null || date -u -d "$ticketSince" '+%s' 2> /dev/null )" || ticketStamp=""
+	case "$ticketStamp" in ''|*[!0123456789]*) ticketStamp="" ;; *) ticketStamp="$(( 10#$ticketStamp ))" ; [ "$ticketStamp" -ge 1000000000 ] || : ;; esac
+	[ -n "$ticketStamp" ] || [ -z "$ticketSince" ] || ticketStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$ticketSince" '+%s' 2> /dev/null || date -u -d "$ticketSince" '+%s' 2> /dev/null )" || :
 	case "$ticketStamp" in
 		''|*[!0123456789]*) ticketStamp="" ;;
 		*) ticketAge=$(( ticketClock - ticketStamp )) ; [ "$ticketAge" -le "$ticketHold" ] || { printf 'held' ; return 0 ; } ;;
@@ -281,7 +281,7 @@ rigQueueTurn(){ ## -- waits its turn in the machine's line; says once in one lin
 		echo "⛔ ERROR: $0: cannot create the machine's line of test runs: $rigQueueDir -- no check is started outside its turn" >&2
 		return 1
 	}
-	turnStamp="$( python3 -I -B -c 'import time; print("%017.6f" % time.time(), end="")' 2> /dev/null )" || turnStamp=""
+	turnStamp="$( python3 -I -B -c 'import time; print("%017.6f" % time.time(), end="")' 2> /dev/null )" || :
 	[ -n "$turnStamp" ] || turnStamp="$( date +%s ).000000"
 	turnTicket="$turnStamp.$$.ticket"
 	## The ticket names the check's process by its pid and its start, so a ticket whose check was killed or stopped is given up at once, and a pid
@@ -295,7 +295,7 @@ rigQueueTurn(){ ## -- waits its turn in the machine's line; says once in one lin
 		turnAhead=0 ; turnWhom=""
 		## one clock per pass, read by every judgement of it; the beat of a waiting ticket is that second, written over at every pass,
 		## so a holder that stops beating gives up its place while its run lives, and the beat file stays one line
-		rigQueueClock="$( date +%s )" || rigQueueClock=""
+		rigQueueClock="$( date +%s )" || :
 		printf '%s\n' "$rigQueueClock" > "$rigQueueDir/$turnTicket.beat" 2> /dev/null || :
 		## a beat whose ticket is gone is a leftover: a waiter pruned while it lived rewrites its beat once more, and nothing else
 		## would ever remove it

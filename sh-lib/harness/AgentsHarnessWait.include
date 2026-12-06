@@ -598,7 +598,7 @@ AgentsHarnessToolWait(){
 	if [ -n "$waitOwnRecord" ] ; then
 		local waitReviewLeft=""
 		type AgentsReviewWaitLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
-		waitReviewLeft="$( AgentsReviewWaitLeft "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" 2> /dev/null )" || waitReviewLeft=""
+		waitReviewLeft="$( AgentsReviewWaitLeft "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" 2> /dev/null )" || :
 		case "$waitReviewLeft" in
 			'') ;;
 			expired)
@@ -634,7 +634,7 @@ AgentsHarnessToolWait(){
 	if [ -z "$toolSources" ] && [ "$toolMode" != "continue" ] && [ "$toolMode" != "close" ] ; then
 		type AgentsToolsWaitDefaultSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.include"
 		local waitDefaultThread=""
-		waitDefaultThread="$( AgentsToolsWaitDefaultSources 2>/dev/null )" || waitDefaultThread=""
+		waitDefaultThread="$( AgentsToolsWaitDefaultSources 2>/dev/null )" || :
 		[ -z "$waitDefaultThread" ] || toolSources="$waitDefaultThread"
 		## A thread source needs a floor. A stateful call leaves it to the operation, which resumes
 		## from the floor stored for that thread, so nothing that arrived between two calls is
@@ -753,7 +753,7 @@ AgentsHarnessToolWait(){
 	type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
 	case "$waitWaitedSec" in ''|*[!0123456789]*) ;; *) AgentsHarnessToolRunMsKeep "$(( waitWaitedSec * 1000 ))" ;; esac
 	if [ "$waitTool" = "true" ] && [ "$( head -1 "$harnessScratch/wait.out" )" = "WAIT-RESULT: TIMEOUT" ] ; then
-		waitCounts="$( AgentsHarnessCheckListCounts )" || waitCounts=""
+		waitCounts="$( AgentsHarnessCheckListCounts )" || :
 		waitOpen="" waitActive=""
 		[ -z "$waitCounts" ] || read -r waitAll waitOpen waitActive <<< "$waitCounts"
 		case "${waitOpen:-0}${waitActive:-0}" in 00) waitBusy="" ;; *) waitBusy=yes ;; esac

@@ -120,7 +120,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			setRefusedTarget="$( AgentsToolsPermissionRecordDecode "$( AgentsToolsPermissionField "$MMDAPP/.local/agents/sessions/$setSession/$setRefusal.md" target )" )"
 			## Its task: the board item its task_ref names, else the session's own dispatch item.
 			## With one the set is for that task; with none it is for the session, and names no item.
-			setItem="$( AgentsToolsDecisionsItemFromRef "$setTaskRef" "$setSession" 2> /dev/null )" || setItem=""
+			setItem="$( AgentsToolsDecisionsItemFromRef "$setTaskRef" "$setSession" 2> /dev/null )" || :
 			[ -n "$setItem" ] && setScope="task" || setScope="session"
 			## An ask that would allow this very call is open already: it is named, and nothing is asked. A set of this
 			## item that another run of it asked is that ask. What was answered since is read and applied first, so an
@@ -317,7 +317,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		## Only a deny stands: an allow is held as a grant, and an edit asks for another set.
 		local setDenied=""
 		if [ -n "$setItem" ] ; then
-			setDenied="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-earlier "$setBy" --kind permission-set --item "$setItem" --set-entries "$setExtra" < /dev/null | LC_ALL=C sed -n '/^EARLIER-RECORD /{ s/^EARLIER-RECORD //p; q; }' )" || setDenied=""
+			setDenied="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-earlier "$setBy" --kind permission-set --item "$setItem" --set-entries "$setExtra" < /dev/null | LC_ALL=C sed -n '/^EARLIER-RECORD /{ s/^EARLIER-RECORD //p; q; }' )" || :
 			if [ -n "$setDenied" ] ; then
 				printf 'PERMISSION-SET: denied %s\n' "$setDenied"
 				return 0
@@ -327,7 +327,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		local setBody setOut setChannel setTs setAddressees setAsking setId setThread
 		## Its text is its own template's (sh-lib/templates/permission-set.post.format.md): what is
 		## asked grouped by place, each place once by its location root, then what it is about.
-		setBody="$( AgentsToolsPermissionSetPost "$setBy" "$setItem" "$setScope" "$setSession" "$setExtra" "$setHeld" "$setParticipants" "$setPurposes" post "$setPlaces" "$setReason" 2>/dev/null )" || setBody=""
+		setBody="$( AgentsToolsPermissionSetPost "$setBy" "$setItem" "$setScope" "$setSession" "$setExtra" "$setHeld" "$setParticipants" "$setPurposes" post "$setPlaces" "$setReason" 2>/dev/null )" || :
 		if [ -z "$setBody" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask could not be filled from its template, so nothing was asked or recorded" >&2
 			set +e ; return 1
@@ -344,7 +344,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		setAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$setOut" )"
 		## An addressee with no Slack account of its own stands among the addressees by its member name (S21.20).
 		[ -n "$setAddressees" ] || setAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }' <<< "$setOut" )"
-		setAsking="$( printf '%s\n' "$setOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || setAsking=""
+		setAsking="$( printf '%s\n' "$setOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
 		if [ -z "$setChannel" ] || [ -z "$setTs" ] || [ -z "$setAddressees" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask was posted but its thread or addressee could not be named, so its answer could not be recognised" >&2
 			set +e ; return 1

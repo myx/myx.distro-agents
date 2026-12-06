@@ -12,7 +12,7 @@ AgentsHarnessArgParse(){ ## raw arguments
 	harnessArgRaw="$1"
 	harnessArgParsed=1
 	## The here-string adds the one newline `printf '%s\n'` handed the field reader.
-	parseTable="$( LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessJsonField.awk" -f "$harnessHere/harness/AgentsHarnessArgTable.awk" <<< "$1" 2>/dev/null )" || parseTable=""
+	parseTable="$( LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessJsonField.awk" -f "$harnessHere/harness/AgentsHarnessArgTable.awk" <<< "$1" 2>/dev/null )" || :
 	[ -n "$parseTable" ] || return 0
 	while IFS= read -r parseLine ; do
 		case "$parseLine" in '!ok') continue ;; esac
@@ -187,7 +187,7 @@ AgentsHarnessDismissalChatRecord(){
 		## Recorded as a message delivered into the session (AgentsToolsSessionChatDeliverCopy's form): its conversation the session thread,
 		## else the session's printback channel, and origin `delivered`. The floor hands such a block to the member it names, and the
 		## dismissal match reads the two runs off its header. Under conversation `chat` and origin `own` no floor ever delivered it.
-		chatWhere="$( AgentsToolsSessionChatThread "$chatSession" 2> /dev/null )" || chatWhere=""
+		chatWhere="$( AgentsToolsSessionChatThread "$chatSession" 2> /dev/null )" || :
 		[ -n "$chatWhere" ] || chatWhere="printback:$chatSession"
 		printf 'DISMISSED\n' | AgentsToolsSessionChatAppend "$chatSession" "$harnessAgent [author-run=$chatMine]" "$chatName [addressee-run=$chatTheirs]" - "$chatWhere" delivered > /dev/null 2>&1 || :
 		return 0
@@ -683,7 +683,7 @@ harnessTaskStripTimeout="" harnessTaskScratch=""
 AgentsHarnessTaskBody(){ ## tool name, arguments JSON -- the result on stdout
 	local taskOwnerScratch="${harnessScratch:-}" taskRunMs=""
 	## The task outlives this process when it returns early, and this process removes its scratch folder as it ends: the task works in a folder of its own.
-	harnessTaskScratch="$( mktemp -d "${harnessScratch%/*}/AgentsUniversalHarness.XXXXXX" 2> /dev/null )" || harnessTaskScratch=""
+	harnessTaskScratch="$( mktemp -d "${harnessScratch%/*}/AgentsUniversalHarness.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$harnessTaskScratch" ] ; then
 		harnessScratch="$harnessTaskScratch"
 		trap 'rm -rf -- "$harnessTaskScratch"' EXIT

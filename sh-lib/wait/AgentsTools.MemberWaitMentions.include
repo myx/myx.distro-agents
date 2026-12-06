@@ -29,7 +29,7 @@ AgentsWaitOtherLiveThreads(){ ## member, session to exclude
 	## session was found to lose mentions in its own thread.
 
 	[ -z "$otherExclude" ] || { type AgentsToolsSessionChatThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" ; }
-	[ -z "$otherExclude" ] || otherOwnThread="$( AgentsToolsSessionChatThread "$otherExclude" 2> /dev/null )" || otherOwnThread=""
+	[ -z "$otherExclude" ] || otherOwnThread="$( AgentsToolsSessionChatThread "$otherExclude" 2> /dev/null )" || :
 	## THE MEMBER'S RECORDS AMONG THE STARTED ONES (call-path audit row 33): a run that is alive has a record in status spawn-started,
 	## so the kept list of those (AgentsTools.StartedRecords.include) is the whole population; each header is read by the shell up
 	## to its owner line or its closing fence. No grep over every record of the store on a round.
@@ -59,7 +59,7 @@ AgentsWaitOtherLiveThreads(){ ## member, session to exclude
 		done <<< "$otherNames" \
 			| LC_ALL=C awk -v registryRows=spawned -v registryColumns=14 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk" > "$otherOut"
 	} 2> /dev/null || { rm -f "$otherOut" ; return 0 ; }
-	otherHost="$( hostname -s 2> /dev/null )" || otherHost=""
+	otherHost="$( hostname -s 2> /dev/null )" || :
 	AgentsToolsRegistryMeasureRows "$otherOut" "$otherHost" "" || { rm -f "$otherOut" ; return 0 ; }
 	rm -f "$otherOut"
 	while read -r rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowThread rowWorkspace rowLive rowState rowRest ; do
@@ -92,14 +92,14 @@ AgentsWaitOtherLiveThreads(){ ## member, session to exclude
 AgentsWaitMentionsPull(){ ## member, cache folder, now
 	local pullMember="$1" pullDir="$2" pullNow="$3" pullSearcher="" pullId pullQuery pullAfter pullTokenOf pullTokens="" pullAs pullJson pullRc=1 pullTemp pullState
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	pullSearcher="$( AgentsToolsConfigOption magic-team --select WAIT_MENTIONS_SEARCHER 2> /dev/null )" || pullSearcher=""
+	pullSearcher="$( AgentsToolsConfigOption magic-team --select WAIT_MENTIONS_SEARCHER 2> /dev/null )" || :
 	AgentsToolsAssertBareName "${pullSearcher:-magic-coordinator}" WAIT_MENTIONS_SEARCHER mentions > /dev/null 2>&1 || pullSearcher=""
 	pullSearcher="${pullSearcher:-magic-coordinator}"
 	type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
-	pullId="$( AgentsSlackIdentityId "$pullMember" 2> /dev/null )" || pullId=""
+	pullId="$( AgentsSlackIdentityId "$pullMember" 2> /dev/null )" || :
 	if [ -n "$pullId" ] ; then pullQuery="<@$pullId>" ; else pullQuery="\"@$pullMember\"" ; fi
-	pullAfter="$( printf '%s\n' "$(( pullNow - 86400 ))" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" 2> /dev/null )" || pullAfter=""
+	pullAfter="$( printf '%s\n' "$(( pullNow - 86400 ))" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" 2> /dev/null )" || :
 	type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 	for pullTokenOf in "$pullMember" "$pullSearcher" ; do
 		case " $pullTokens " in *" $pullTokenOf "*) continue ;; esac
@@ -193,13 +193,13 @@ AgentsWaitProbeMentions(){
 	else
 	local probeSearcher=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	probeSearcher="$( AgentsToolsConfigOption magic-team --select WAIT_MENTIONS_SEARCHER 2> /dev/null )" || probeSearcher=""
+	probeSearcher="$( AgentsToolsConfigOption magic-team --select WAIT_MENTIONS_SEARCHER 2> /dev/null )" || :
 	AgentsToolsAssertBareName "${probeSearcher:-magic-coordinator}" WAIT_MENTIONS_SEARCHER mentions > /dev/null 2>&1 || probeSearcher=""
 	probeSearcher="${probeSearcher:-magic-coordinator}"
 	type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
-	probeId="$( AgentsSlackIdentityId "$probeMember" 2> /dev/null )" || probeId=""
+	probeId="$( AgentsSlackIdentityId "$probeMember" 2> /dev/null )" || :
 	if [ -n "$probeId" ] ; then probeQuery="<@$probeId>" ; else probeQuery="\"@$probeMember\"" ; fi
-	probeAfter="$( printf '%s\n' "$(( ${probePointer%%.*} - 86400 ))" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" 2> /dev/null )" || probeAfter=""
+	probeAfter="$( printf '%s\n' "$(( ${probePointer%%.*} - 86400 ))" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" 2> /dev/null )" || :
 	## No user token for the member nor for the searcher: denied at once, with no Slack call made -- the error is said all the same.
 	local probeTokenOf probeTokens=""
 	for probeTokenOf in "$probeMember" "$probeSearcher" ; do
@@ -253,10 +253,10 @@ AgentsWaitProbeMentions(){
 	local probeChatThread="" probeOtherThreads=""
 	if LC_ALL=C grep -q '^[0-9][0-9]*\.[0-9][0-9]* | ' "$probeOut.found" 2> /dev/null ; then
 		[ "$agentsWaitCovered" != "?" ] || agentsWaitCovered="$( AgentsWaitCoveredSet "$probeMember" $agentsWaitCoverSources )"
-		case " $agentsWaitCoverSources " in *" chat:"?*) [ -z "$probeKey" ] || probeChatThread="$( AgentsToolsSessionChatThread "$probeKey" 2> /dev/null )" || probeChatThread="" ;; esac
+		case " $agentsWaitCoverSources " in *" chat:"?*) [ -z "$probeKey" ] || probeChatThread="$( AgentsToolsSessionChatThread "$probeKey" 2> /dev/null )" || : ;; esac
 		## A mention sitting in a LIVE SIBLING SESSION's own thread (sketch 7.4) is that sibling's own chat
 		## floor to deliver, the same as probeChatThread is this session's: left out here too, never delivered twice.
-		probeOtherThreads="$( AgentsWaitOtherLiveThreads "$probeMember" "$probeKey" 2> /dev/null )" || probeOtherThreads=""
+		probeOtherThreads="$( AgentsWaitOtherLiveThreads "$probeMember" "$probeKey" 2> /dev/null )" || :
 		probeOtherThreads="${probeOtherThreads//$'\n'/ }"
 	fi
 	probeKept="$( LC_ALL=C awk -v after="$probePointer" -v covered=" $agentsWaitCovered $probeChatThread $probeOtherThreads " '
@@ -383,7 +383,7 @@ AgentsWaitProbeTagged(){
 		probeTeamChannel="${agentsWaitTeamChannel:-}"
 	else
 		type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-		probeTeamChannel="$( DistroAgentsToolsResolveTarget magic-team "$probeMember" 2> /dev/null | LC_ALL=C sed -n 's/^CHANNEL=//p' )" || probeTeamChannel=""
+		probeTeamChannel="$( DistroAgentsToolsResolveTarget magic-team "$probeMember" 2> /dev/null | LC_ALL=C sed -n 's/^CHANNEL=//p' )" || :
 		agentsWaitTeamChannel="$probeTeamChannel" agentsWaitTeamChannelFor="$probeMember"
 	fi
 	case " $agentsWaitCovered " in *" $probeTeamChannel "*) [ -z "$probeTeamChannel" ] || probeShown=1 ;; esac
@@ -398,7 +398,7 @@ AgentsWaitProbeTagged(){
 	## returned for knowledge only, every row marked FYI (AgentsWaitTaggedPart), and no duty acts on them.
 	probeSession="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	probeThread=""
-	[ -z "$probeSession" ] || probeThread="$( AgentsToolsSessionChatThread "$probeSession" )" || probeThread=""
+	[ -z "$probeSession" ] || probeThread="$( AgentsToolsSessionChatThread "$probeSession" )" || :
 	if [ -n "$probeThread" ] ; then
 		probeParts=$(( probeParts + 1 ))
 		if AgentsWaitReadRendered "$probeMember" "$probeThread" thread "" "$probeOut.session" ; then
@@ -476,7 +476,7 @@ AgentsWaitProbeTagged(){
 	## A client-* member: the human-owner conversations its own scope names on the other organisation's side are its DMs there.
 	local probeClientConvs="" probeClientConv
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	case "$probeMember" in client-*) probeClientConvs="$( AgentsToolsConfigOption "$probeMember" --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || probeClientConvs="" ;; esac
+	case "$probeMember" in client-*) probeClientConvs="$( AgentsToolsConfigOption "$probeMember" --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || : ;; esac
 	for probeClientConv in ${probeClientConvs//,/ } ; do
 		probeParts=$(( probeParts + 1 ))
 		if AgentsWaitReadRendered "$probeMember" "client:$probeClientConv" conversation "$probeFloor" "$probeOut.client" ; then

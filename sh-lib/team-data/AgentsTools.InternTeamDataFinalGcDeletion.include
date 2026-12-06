@@ -292,7 +292,7 @@ EOF
 ## out of it through gcStampedSet). Adds to inboxDeletedCount of the caller.
 AgentsToolsFinalGcScanSplitInbox(){ ## the member's inbox, resolved; now; the inbox root, resolved
 	local splitProcessed=""
-	splitProcessed="$( cd "$1/processed" 2>/dev/null && pwd -P )" || splitProcessed=""
+	splitProcessed="$( cd "$1/processed" 2>/dev/null && pwd -P )" || :
 	[ -n "$splitProcessed" ] || return 0
 	case "$splitProcessed" in
 		"$3"/*) ;;
@@ -507,7 +507,7 @@ case "$1" in
 		local inboxDeletedCount=0 boardDeletedCount=0 trashDeletedCount=0
 
 		local gcRepoRoot=""
-		gcRepoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || gcRepoRoot=""
+		gcRepoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 
 		## trash/'s own retention gate, deliberately not the `.git` test the commit
 		## below uses: what a trashed copy raises is whether its bytes are already
@@ -526,12 +526,12 @@ case "$1" in
 		## symlink) is skipped with a warning rather than aborting the scan across
 		## every other member -- this op covers many members in one call.
 		local inboxBase=""
-		inboxBase="$( cd "$MDAT_DATA_ROOT/inboxes" 2>/dev/null && pwd -P )" || inboxBase=""
+		inboxBase="$( cd "$MDAT_DATA_ROOT/inboxes" 2>/dev/null && pwd -P )" || :
 		if [ -n "$inboxBase" ] ; then
 			local memberDir memberRoot gcStampedSet=""
 			for memberDir in "$inboxBase"/*/ ; do
 				[ -d "$memberDir" ] || continue
-				memberRoot="$( cd "$memberDir" 2>/dev/null && pwd -P )" || memberRoot=""
+				memberRoot="$( cd "$memberDir" 2>/dev/null && pwd -P )" || :
 				[ -z "$memberRoot" ] && continue
 				case "$memberRoot" in
 					"$inboxBase"/*)
@@ -569,7 +569,7 @@ case "$1" in
 		## Trash source: "(if present)" -- a root that has never trashed
 		## anything simply has no trash/, and that is not a condition to report.
 		local trashDir=""
-		trashDir="$( cd "$MDAT_DATA_ROOT/trash" 2>/dev/null && pwd -P )" || trashDir=""
+		trashDir="$( cd "$MDAT_DATA_ROOT/trash" 2>/dev/null && pwd -P )" || :
 		if [ -n "$trashDir" ] ; then
 			gcDeletedCount=0 ; gcSeenCount=0
 			if ! AgentsToolsFinalGcScanDir "$trashDir" "$nowEpoch" "$gcTrashMode" trash ; then

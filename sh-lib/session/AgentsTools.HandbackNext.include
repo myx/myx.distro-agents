@@ -127,7 +127,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 						nextVaultName="$nextInput"
 						case "$nextInput" in *.*) ;; *) nextVaultName="$nextInput.md" ;; esac
 						type AgentsToolsVaultItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include"
-						nextReal="$( AgentsToolsVaultItemPath "$nextVaultName" )" || nextReal=""
+						nextReal="$( AgentsToolsVaultItemPath "$nextVaultName" )" || :
 						if [ -z "${MDAT_DATA_ROOT:-}" ] || [ ! -f "$nextReal" ] ; then
 							nextWhy="the input names no vault epic item: $nextInput."
 						fi
@@ -136,9 +136,9 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 				esac
 			;;
 			*)
-				nextDir="$( cd "${nextInput%/*}" 2> /dev/null && pwd -P )" || nextDir=""
+				nextDir="$( cd "${nextInput%/*}" 2> /dev/null && pwd -P )" || :
 				nextReal="$nextDir/${nextInput##*/}"
-				nextTop="$( cd "${nextRecord%/*}" 2> /dev/null && pwd -P )" || nextTop=""
+				nextTop="$( cd "${nextRecord%/*}" 2> /dev/null && pwd -P )" || :
 				if [ "$nextReal" != "$nextInput" ] || [ -L "$nextInput" ] || [ ! -f "$nextInput" ] ; then
 					nextWhy="the input is no plain file, or a link stands in its path: $nextInput."
 				else

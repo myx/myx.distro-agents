@@ -53,8 +53,8 @@ case "$1" in
 			;;
 		esac
 		if [ -n "$agentGoalSet" ] ; then agentPrompt="$agentGoal"
-		elif [ "$agentSource" = "file" ] ; then agentPrompt="$( cat < "$agentFile" )" || agentPrompt=""
-		else agentPrompt="$( cat )" || agentPrompt=""
+		elif [ "$agentSource" = "file" ] ; then agentPrompt="$( cat < "$agentFile" )" || :
+		else agentPrompt="$( cat )" || :
 		fi
 		case "$agentPrompt" in
 			*[![:space:]]*) ;;

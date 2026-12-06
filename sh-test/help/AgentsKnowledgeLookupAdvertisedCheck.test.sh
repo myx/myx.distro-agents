@@ -45,7 +45,7 @@ rigOpWord="$( . "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.Help.includ
 rigAssert "the gate takes --add-source-docs as a word a Knowledge call begins with" "$( [ "${rigOpWord:-0}" -ge 1 ] && printf yes || printf no )" yes
 
 echo "-- 3. the help page names the lookup and its call form, in its own Summary --"
-rigSummary="$( LC_ALL=C awk '/^##  Summary:/ { inside = 1 ; next ; } /^##  / { inside = 0 ; } inside { print ; }' "$rigHelp" )" || rigSummary=""
+rigSummary="$( LC_ALL=C awk '/^##  Summary:/ { inside = 1 ; next ; } /^##  / { inside = 0 ; } inside { print ; }' "$rigHelp" )" || :
 rigAssert "the Summary names the sources a lookup call adds" "$( rigSays "$rigSummary" '--add-source-docs' )" yes
 rigAssert "the Summary names the terms it answers by" "$( rigSays "$rigSummary" '--query-keyword' )" yes
 rigAssert "the Summary calls the lookup by its own name" "$( rigSays "$( printf '%s' "$rigSummary" | LC_ALL=C tr 'A-Z' 'a-z' )" 'lookup' )" yes

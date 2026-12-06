@@ -73,7 +73,7 @@
 				[ -n "$revSelect" ] && printf 'upsert\tselect\t%s\n' "${revSelect//$'\n'/ }" || printf 'remove\tselect\t\n'
 			fi
 		} > "$revOps" || { rm -f "$revOps" ; AgentsToolsLocalLockGive "$revLock" ; set +e ; return 1 ; }
-		revBody="$( LC_ALL=C awk -v opsFile="$revOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$revFile" )" || revBody=""
+		revBody="$( LC_ALL=C awk -v opsFile="$revOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$revFile" )" || :
 		rm -f "$revOps"
 		if [ -z "$revBody" ] ; then
 			AgentsToolsLocalLockGive "$revLock"

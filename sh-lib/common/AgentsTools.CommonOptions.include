@@ -77,7 +77,7 @@ AgentsToolsCommonWorkspace(){ ## operation, value
 		/*) wsPath="$2" ;;
 		*)
 			type LocalToolsPlacesResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
-			wsPath="$( LocalToolsPlacesResolve "${MMDAPP%/}" "$2" 2> /dev/null )" || wsPath=""
+			wsPath="$( LocalToolsPlacesResolve "${MMDAPP%/}" "$2" 2> /dev/null )" || :
 			[ -n "$wsPath" ] || { echo "$MDSC_CMD: ${1#--}: ⛔ ERROR: --select-workspace: $2 is no place this machine knows and no absolute path -- nothing was done" >&2 ; return 1 ; }
 		;;
 	esac

@@ -37,10 +37,10 @@ AgentsToolsCommsTrelloCheck(){ ## <team-member>
 	## store holds, so a caller that exports it needs no team data at all.
 	trelloKey="${TRELLO_KEY:-}"
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	[ -n "$trelloKey" ] || trelloKey="$( AgentsToolsConfigOption "$memberName" --select TRELLO_KEY )" || trelloKey=""
+	[ -n "$trelloKey" ] || trelloKey="$( AgentsToolsConfigOption "$memberName" --select TRELLO_KEY )" || :
 	trelloToken="${TRELLO_TOKEN:-}"
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	[ -n "$trelloToken" ] || trelloToken="$( AgentsToolsConfigOption "$memberName" --select TRELLO_TOKEN )" || trelloToken=""
+	[ -n "$trelloToken" ] || trelloToken="$( AgentsToolsConfigOption "$memberName" --select TRELLO_TOKEN )" || :
 	if [ -z "$trelloKey" ] || [ -z "$trelloToken" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --trello-check: TRELLO_KEY/TRELLO_TOKEN not fully set in ${memberName}'s own scope" >&2
 		set +e ; return 1
@@ -191,10 +191,10 @@ case "$1" in
 			## config store holds, so a caller that exports it needs no team data at all.
 			trelloKey="${TRELLO_KEY:-}"
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			[ -n "$trelloKey" ] || trelloKey="$( AgentsToolsConfigOption "$memberName" --select TRELLO_KEY )" || trelloKey=""
+			[ -n "$trelloKey" ] || trelloKey="$( AgentsToolsConfigOption "$memberName" --select TRELLO_KEY )" || :
 			trelloToken="${TRELLO_TOKEN:-}"
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			[ -n "$trelloToken" ] || trelloToken="$( AgentsToolsConfigOption "$memberName" --select TRELLO_TOKEN )" || trelloToken=""
+			[ -n "$trelloToken" ] || trelloToken="$( AgentsToolsConfigOption "$memberName" --select TRELLO_TOKEN )" || :
 			if [ -z "$trelloKey" ] || [ -z "$trelloToken" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --trello-read: TRELLO_KEY/TRELLO_TOKEN not fully set in ${memberName}'s own scope" >&2
 				set +e ; return 1
@@ -330,10 +330,10 @@ case "$1" in
 			## config store holds, so a caller that exports it needs no team data at all.
 			trelloKey="${TRELLO_KEY:-}"
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			[ -n "$trelloKey" ] || trelloKey="$( AgentsToolsConfigOption "$callingMember" --select TRELLO_KEY )" || trelloKey=""
+			[ -n "$trelloKey" ] || trelloKey="$( AgentsToolsConfigOption "$callingMember" --select TRELLO_KEY )" || :
 			trelloToken="${TRELLO_TOKEN:-}"
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			[ -n "$trelloToken" ] || trelloToken="$( AgentsToolsConfigOption "$callingMember" --select TRELLO_TOKEN )" || trelloToken=""
+			[ -n "$trelloToken" ] || trelloToken="$( AgentsToolsConfigOption "$callingMember" --select TRELLO_TOKEN )" || :
 			if [ -z "$trelloKey" ] || [ -z "$trelloToken" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD $postOp: TRELLO_KEY/TRELLO_TOKEN not fully set in ${callingMember}'s own scope" >&2
 				set +e ; return 1

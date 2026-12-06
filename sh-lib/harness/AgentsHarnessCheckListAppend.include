@@ -22,7 +22,7 @@ while [ "$appendIndex" -lt "$appendCount" ] ; do
 		*' (due: '*)
 			appendDueText="${harnessArgFound#* (due: }"
 			appendDueText="${appendDueText%%)*}"
-			appendDueAt="$( printf '%s\n' "$appendDueText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || appendDueAt=""
+			appendDueAt="$( printf '%s\n' "$appendDueText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 			case "$appendDueAt" in
 				''|*[!0123456789]*)
 					printf 'ERROR: append item %s of %s: due must be a date-time this tooling can read, such as "2026-11-04 18:00 +0200", got: %s. Nothing was written.\n' "$(( appendIndex + 1 ))" "$appendCount" "$( AgentsHarnessTruncateArg "$appendDueText" )" ; return 0

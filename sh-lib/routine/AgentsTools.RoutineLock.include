@@ -274,11 +274,11 @@ AgentsToolsRoutineLockAcquireOne(){ ## one routine-lock-document value, the sess
 	## With a remote: refuse a conflicted or uncommitted copy, resync, refuse again, then refuse a copy that is not the head's.
 	local originUrl="" repoRoot="" lockRelPath="" lockBranch=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2> /dev/null )" || originUrl=""
-	[ -z "$originUrl" ] || repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || repoRoot=""
+	originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2> /dev/null )" || :
+	[ -z "$originUrl" ] || repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || :
 	if [ -n "$originUrl" ] && [ -n "$repoRoot" ] ; then
 		lockRelPath="${lockPath#"$repoRoot"/}"
-		lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2> /dev/null )" || lockBranch=""
+		lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2> /dev/null )" || :
 		case "$lockRelPath" in
 			/*|'')
 				echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: LOCK_UNCHECKABLE -- the locking document $lockNote does not resolve inside the board checkout $repoRoot" >&2
@@ -309,7 +309,7 @@ AgentsToolsRoutineLockAcquireOne(){ ## one routine-lock-document value, the sess
 		}
 		agentsRoutineLockOutput="${agentsRoutineLockOutput}$( printf '%s\n' "$lockOut" | LC_ALL=C grep -v -x -e 'ACQUIRED' -e 'RECLAIMED_STALE:.*' || : )"$'\n'
 	else
-		lockRecheck="$( AgentsToolsRecheckDate "$( ( printf '%s\n' 120 ) )" )" || lockRecheck=""
+		lockRecheck="$( AgentsToolsRecheckDate "$( ( printf '%s\n' 120 ) )" )" || :
 		local lockHolder=()
 		while IFS= read -r lockStamp ; do [ -z "$lockStamp" ] || lockHolder+=( "$lockStamp" ) ; done <<< "$( AgentsToolsRoutineLockHolderHeaders "$lockSession" )"
 		if ! AgentsToolsItemUpsert "$lockMember" --from-inbox "$lockMember" "$lockNote" \
@@ -541,7 +541,7 @@ AgentsToolsRoutineLockRefreshOwn(){ ## the calling run's spawn id
 		case "$refreshState" in *-running) ;; *) continue ;; esac
 		[ "$( AgentsToolsFrontmatterKey "$refreshPath" session-id )" = "$refreshSession" ] || continue
 		refreshRecheck="$( AgentsToolsFrontmatterKey "$refreshPath" recheck-date )"
-		refreshEpoch="$( printf '%s\n' "$refreshRecheck" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || refreshEpoch=""
+		refreshEpoch="$( printf '%s\n' "$refreshRecheck" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 		[ -n "$refreshEpoch" ] || continue
 		[ "$(( refreshEpoch - $( date +%s ) ))" -lt "$refreshHalf" ] || continue
 		refreshParsed="$( AgentsToolsRoutineLockParse "$refreshOne" )" || continue
@@ -827,15 +827,15 @@ AgentsToolsRoutineLockTakeOwn(){ ## routine word, member, owner label
 		local lockTarget="$( AgentsToolsInboxNotePath "$takeMember" "$takeNote" )"
 		local originUrl="" repoRoot="" lockRelPath="" lockBranch=""
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || originUrl=""
+		originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || :
 		if [ -n "$originUrl" ] ; then
-			repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || repoRoot=""
+			repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 		fi
 		## The pre-write half of the lock's concurrency control, ahead of item-upsert's own post-push read-back: refuse a conflicted copy,
 		## resync, refuse again, then refuse anything still not the head's.
 		if [ -n "$originUrl" ] && [ -n "$repoRoot" ] ; then
 			lockRelPath="${lockTarget#"$repoRoot"/}"
-			lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || lockBranch=""
+			lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
 			case "$lockRelPath" in
 				/*|'')
 					echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: $takeOp: LOCK_UNCHECKABLE -- the lock note does not resolve inside the board checkout $repoRoot" >&2
@@ -951,12 +951,12 @@ AgentsToolsRoutineLockCloseOwn(){ ## routine word, member
 				--context "$closeOp" || return 1
 			local originUrl="" repoRoot="" lockBranch="" advanceSyncOut pushOut="" pushRc=0
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || originUrl=""
+			originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || :
 			if [ -n "$originUrl" ] ; then
-				repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || repoRoot=""
+				repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 			fi
 			if [ -n "$originUrl" ] && [ -n "$repoRoot" ] ; then
-				lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || lockBranch=""
+				lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
 				## THE PUSH IS THE STORE'S THREAD'S (S12.13): one request on the queue that already serialises this checkout's commits and pushes.
 				type AgentsToolsTeamDataRequestAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.include"
 				set +e

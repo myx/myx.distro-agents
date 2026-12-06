@@ -301,7 +301,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	## harness ends what it holds, telling one line a process it ended.
 	type AgentsHarnessProcessLeftoversEnd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include"
 	for leftoverSession in $( printf '%s\n' "$measureText" | LC_ALL=C awk 'NF == 13 && ($12 == "gone" || $12 == "remote") && $6 ~ /^spawn-/ && $8 != "-" { print $2 ; }' | LC_ALL=C sort -u ) ; do
-		leftoverEnded="$( AgentsHarnessProcessLeftoversEnd "$leftoverSession" )" || leftoverEnded=""
+		leftoverEnded="$( AgentsHarnessProcessLeftoversEnd "$leftoverSession" )" || :
 		[ -z "$leftoverEnded" ] || printf '%s\n' "$leftoverEnded"
 		while IFS= read -r leftoverLine ; do
 			[ -n "$leftoverLine" ] || continue
@@ -318,7 +318,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	## the dead records are closed: nothing is measured for it. One line of the report says what was started, and only when a thread was;
 	## a thread that could not be started is one warning on the daemon line, and the pass goes on.
 	type AgentsToolsSessionControlCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include"
-	controlLines="$( printf '%s\n' "$measureText" | AgentsToolsSessionControlCheck 2> /dev/null )" || controlLines=""
+	controlLines="$( printf '%s\n' "$measureText" | AgentsToolsSessionControlCheck 2> /dev/null )" || :
 	while read -r controlSession controlWord controlPid controlWhy ; do
 		case "$controlWord" in
 			started) controlStarted="$controlStarted $controlSession" ; controlCount=$(( controlCount + 1 )) ;;

@@ -32,13 +32,13 @@ AgentsToolsGoogleResolveMember() {
 	type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 	if AgentsToolsCommsClientSide "$memberName" ; then
 		## The client's own Google is a separate explicit key set, read on the client side only.
-		googleClientId="${CLIENT_GOOGLE_CLIENT_ID:-}" ; [ -n "$googleClientId" ] || googleClientId="$( AgentsToolsConfigOption "$memberName" --select CLIENT_GOOGLE_CLIENT_ID )" || googleClientId=""
-		googleClientSecret="${CLIENT_GOOGLE_CLIENT_SECRET:-}" ; [ -n "$googleClientSecret" ] || googleClientSecret="$( AgentsToolsConfigOption "$memberName" --select CLIENT_GOOGLE_CLIENT_SECRET )" || googleClientSecret=""
-		googleRefreshToken="${CLIENT_GOOGLE_REFRESH_TOKEN:-}" ; [ -n "$googleRefreshToken" ] || googleRefreshToken="$( AgentsToolsConfigOption "$memberName" --select CLIENT_GOOGLE_REFRESH_TOKEN )" || googleRefreshToken=""
+		googleClientId="${CLIENT_GOOGLE_CLIENT_ID:-}" ; [ -n "$googleClientId" ] || googleClientId="$( AgentsToolsConfigOption "$memberName" --select CLIENT_GOOGLE_CLIENT_ID )" || :
+		googleClientSecret="${CLIENT_GOOGLE_CLIENT_SECRET:-}" ; [ -n "$googleClientSecret" ] || googleClientSecret="$( AgentsToolsConfigOption "$memberName" --select CLIENT_GOOGLE_CLIENT_SECRET )" || :
+		googleRefreshToken="${CLIENT_GOOGLE_REFRESH_TOKEN:-}" ; [ -n "$googleRefreshToken" ] || googleRefreshToken="$( AgentsToolsConfigOption "$memberName" --select CLIENT_GOOGLE_REFRESH_TOKEN )" || :
 	else
-		googleClientId="${GOOGLE_CLIENT_ID:-}" ; [ -n "$googleClientId" ] || googleClientId="$( AgentsToolsConfigOption "$memberName" --select GOOGLE_CLIENT_ID )" || googleClientId=""
-		googleClientSecret="${GOOGLE_CLIENT_SECRET:-}" ; [ -n "$googleClientSecret" ] || googleClientSecret="$( AgentsToolsConfigOption "$memberName" --select GOOGLE_CLIENT_SECRET )" || googleClientSecret=""
-		googleRefreshToken="${GOOGLE_REFRESH_TOKEN:-}" ; [ -n "$googleRefreshToken" ] || googleRefreshToken="$( AgentsToolsConfigOption "$memberName" --select GOOGLE_REFRESH_TOKEN )" || googleRefreshToken=""
+		googleClientId="${GOOGLE_CLIENT_ID:-}" ; [ -n "$googleClientId" ] || googleClientId="$( AgentsToolsConfigOption "$memberName" --select GOOGLE_CLIENT_ID )" || :
+		googleClientSecret="${GOOGLE_CLIENT_SECRET:-}" ; [ -n "$googleClientSecret" ] || googleClientSecret="$( AgentsToolsConfigOption "$memberName" --select GOOGLE_CLIENT_SECRET )" || :
+		googleRefreshToken="${GOOGLE_REFRESH_TOKEN:-}" ; [ -n "$googleRefreshToken" ] || googleRefreshToken="$( AgentsToolsConfigOption "$memberName" --select GOOGLE_REFRESH_TOKEN )" || :
 	fi
 	if [ -z "$googleClientId" ] || [ -z "$googleClientSecret" ] || [ -z "$googleRefreshToken" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --$opName: GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET/GOOGLE_REFRESH_TOKEN not fully set in ${memberName}'s own scope" >&2

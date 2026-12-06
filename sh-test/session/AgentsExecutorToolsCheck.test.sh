@@ -157,10 +157,10 @@ rigAssert "the old home of --set-session-chapter says where it went" \
 rigCall "$rigDispatcher" rig-chair "$rigSession" --list-session-runs
 rigAssert "the old home of --list-session-runs says where it went" \
 	"$( rigSaid 'DistroAgentsDispatcher: --list-session-runs moved to AgentExecutorTools.fn.sh --list-session-runs' )" 1
-rigRows="$( . "$rigTable" && printf '%s\n' "$agentsFrontTable" )" || rigRows=""
+rigRows="$( . "$rigTable" && printf '%s\n' "$agentsFrontTable" )" || :
 rigAssert "the table gives each of the four moved names to the new front, its audience member" \
 	"$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' '$1 == "AgentExecutorTools" && $3 == "member" && ($2 == "--set-session-topic" || $2 == "--set-session-chapter" || $2 == "--get-uninvited-participants" || $2 == "--list-session-runs") { n++ ; } END { print n + 0 ; }' )" 4
-rigStubs="$( . "$rigTable" && printf '%s\n' "$agentsFrontStubs" )" || rigStubs=""
+rigStubs="$( . "$rigTable" && printf '%s\n' "$agentsFrontStubs" )" || :
 rigAssert "and each old home keeps its stub row" \
 	"$( printf '%s\n' "$rigStubs" | LC_ALL=C awk -F'\t' '$3 == "AgentExecutorTools" { print $1 ":" $2 ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" \
 	"DistroAgentsDispatcher:--list-session-runs DistroAgentsSession:--get-uninvited-participants DistroAgentsSession:--set-session-chapter DistroAgentsSession:--set-session-topic "

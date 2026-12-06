@@ -76,11 +76,11 @@ AgentsToolsRegistryRunningRows(){ ## workspace (default MMDAPP)
 	[ -n "$countWs" ] || { printf '0\n' ; return 0 ; }
 	AgentsToolsSpawnedRegistryFileInto countRegistry "$countWs" 2> /dev/null
 	[ -n "$countRegistry" ] || { printf '0\n' ; return 0 ; }
-	countHost="$( hostname -s 2> /dev/null )" || countHost=""
+	countHost="$( hostname -s 2> /dev/null )" || :
 	[ -n "$countHost" ] || { printf '0\n' ; return 0 ; }
 	## Only a row of the registry's 17 columns is counted: a wider row carries a value holding a space, its columns past
 	## that point are its own, and reading $15 there would name another column. A row this does not read counts nothing.
-	countRows="$( LC_ALL=C awk -v thisHost="$countHost" 'NF == 17 && $4 == thisHost && $15 == "running" { rows++ ; } END { printf "%d\n", rows + 0 ; }' "$countRegistry" 2> /dev/null )" || countRows=""
+	countRows="$( LC_ALL=C awk -v thisHost="$countHost" 'NF == 17 && $4 == thisHost && $15 == "running" { rows++ ; } END { printf "%d\n", rows + 0 ; }' "$countRegistry" 2> /dev/null )" || :
 	case "$countRows" in ''|*[!0123456789]*) printf '0\n' ;; *) printf '%s\n' "$countRows" ;; esac
 	return 0
 }
@@ -100,7 +100,7 @@ AgentsToolsRegistrySpawnedSessionsRebuild(){
 	AgentsToolsLocalLockTake registry-spawned-sessions 30 "the spawned-sessions registry" || return 1
 	rebuildLock="$agentsLocalLockPath"
 	## The clock is read before the stamp, so a stamp older than it was read in a second already gone.
-	rebuildNow="$( date +%s )" || rebuildNow=""
+	rebuildNow="$( date +%s )" || :
 	AgentsSpawnedStoreStampInto rebuildStamp "$MMDAPP"
 	case "$rebuildStamp:$rebuildNow" in *[!0123456789:]*|:*|*:) rebuildStamp="" ;; esac
 	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
@@ -113,7 +113,7 @@ AgentsToolsRegistrySpawnedSessionsRebuild(){
 	## `--spawns --active` measured 25.5 s at 08:20. The count is written beside the registry by the rebuild that saw it, so equal
 	## counts mean one registry for one store, and one added record means exactly one rebuild.
 	rebuildRecords="$( find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )"
-	rebuildRows="$( LC_ALL=C sed -n 1p "$MMDAPP/.local/agents/spawned-sessions.records.stamp" 2> /dev/null )" || rebuildRows=""
+	rebuildRows="$( LC_ALL=C sed -n 1p "$MMDAPP/.local/agents/spawned-sessions.records.stamp" 2> /dev/null )" || :
 	if [ -n "$rebuildStamp" ] && [ "$rebuildOwn" = "$rebuildStamp" ] && [ -n "$rebuildRows" ] && [ "${rebuildRecords:-x}" = "$rebuildRows" ] ; then
 		AgentsToolsLocalLockGive "$rebuildLock"
 		return 0
@@ -122,7 +122,7 @@ AgentsToolsRegistrySpawnedSessionsRebuild(){
 		[ -z "$rebuildRecords" ] || printf '%s\n' "$rebuildRecords" > "$MMDAPP/.local/agents/spawned-sessions.records.stamp" 2> /dev/null || :
 		if [ -n "$rebuildStamp" ] ; then
 			[ "$rebuildStamp" -lt "$rebuildNow" ] || rebuildStamp=$(( rebuildStamp - 1 ))
-			rebuildDate="$( TZ=UTC0 date -r "$rebuildStamp" '+%Y%m%d%H%M.%S' 2> /dev/null || TZ=UTC0 date -d "@$rebuildStamp" '+%Y%m%d%H%M.%S' 2> /dev/null )" || rebuildDate=""
+			rebuildDate="$( TZ=UTC0 date -r "$rebuildStamp" '+%Y%m%d%H%M.%S' 2> /dev/null || TZ=UTC0 date -d "@$rebuildStamp" '+%Y%m%d%H%M.%S' 2> /dev/null )" || :
 			[ -z "$rebuildDate" ] || TZ=UTC0 touch -t "$rebuildDate" "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null || :
 		fi
 	else
@@ -166,7 +166,7 @@ AgentsToolsRegistryMeasureRows(){ ## spawned-sessions registry file, this host (
 	local startingKeys=" " startingRecords="" startingMark backslashId measuredAll
 	measuredRows="" ; measuredDated="" ; measuredAny="false"
 	[ -f "$measuredFile" ] || return 0
-	[ -n "$thisHost" ] || thisHost="$( hostname -s 2>/dev/null )" || thisHost=""
+	[ -n "$thisHost" ] || thisHost="$( hostname -s 2>/dev/null )" || :
 	[ -n "$thisHost" ] || thisHost="unknown"
 	AgentsToolsRunProcessArgs "$measuredFresh" ; psText="$agentsProcessArgs"
 	## The open asks are read once for every row too, never by an awk per row.
@@ -436,8 +436,8 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 	keptStampFile="$keptFile.stamp"
 	keptTtl="${2:-600}"
 	case "$keptTtl" in ''|*[!0123456789]*) keptTtl=600 ;; esac
-	keptAt="$( LC_ALL=C date -r "$keptFile" +%s 2> /dev/null )" || keptAt=""
-	keptNow="$( date +%s )" || keptNow=""
+	keptAt="$( LC_ALL=C date -r "$keptFile" +%s 2> /dev/null )" || :
+	keptNow="$( date +%s )" || :
 	## THE AGE AND THE REGISTRY'S OWN STAMP: a copy is served while it is younger than its TTL AND the registry it was made from
 	## still stands as it was. Age alone served a row set a failed or ended run had already left. The stamp is the
 	## registry's own bytes' checksum, one read of it and no walk.
@@ -445,7 +445,7 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 	## the count moves when one is added or removed even where the writer gave it an older date (a rig does exactly that to
 	## model a run that failed an hour ago). One find a call, no process a record.
 	if [ -f "$MMDAPP/.local/agents/spawned-sessions.registry" ] ; then
-		keptStamp="$( { LC_ALL=C cksum < "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null ; find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' ; } | LC_ALL=C tr -d ' ' | LC_ALL=C tr '\n' '-' )" || keptStamp=""
+		keptStamp="$( { LC_ALL=C cksum < "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null ; find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' ; } | LC_ALL=C tr -d ' ' | LC_ALL=C tr '\n' '-' )" || :
 	else
 		keptStamp="none"
 	fi
@@ -469,7 +469,7 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 	IFS= read -r keptStale < "$keptFile" 2> /dev/null || :
 	if [ -n "$keptStale" ] ; then
 		(
-			keptRefresh="$( mktemp "$MMDAPP/.local/agents/spawned-sessions.render.XXXXXX" 2> /dev/null )" || keptRefresh=""
+			keptRefresh="$( mktemp "$MMDAPP/.local/agents/spawned-sessions.render.XXXXXX" 2> /dev/null )" || :
 			if [ -n "$keptRefresh" ] ; then
 				if AgentsToolsRegistryRenderSpawnedSessions "${1:-agents}" "${3:-}" "${4:-}" "${5:-}" > "$keptRefresh" 2> /dev/null && [ -s "$keptRefresh" ] ; then
 					[ -z "$keptStamp" ] || printf '%s\n' "$keptStamp" > "$keptStampFile" 2> /dev/null || :
@@ -482,7 +482,7 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 		printf '%s\n' "$keptStale"
 		return 0
 	fi
-	keptTemp="$( mktemp "$MMDAPP/.local/agents/spawned-sessions.render.XXXXXX" 2> /dev/null )" || keptTemp=""
+	keptTemp="$( mktemp "$MMDAPP/.local/agents/spawned-sessions.render.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$keptTemp" ] ; then
 		if AgentsToolsRegistryRenderSpawnedSessions "${1:-agents}" "${3:-}" "${4:-}" "${5:-}" > "$keptTemp" 2> /dev/null && [ -s "$keptTemp" ] ; then
 			cat "$keptTemp"
@@ -513,7 +513,7 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 	fi
 	type AgentsToolsRegistryPendingRepliesCurrent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.include"
 	AgentsToolsRegistryPendingRepliesCurrent || :
-	thisHost="$( hostname -s 2>/dev/null )" || thisHost=""
+	thisHost="$( hostname -s 2>/dev/null )" || :
 	[ -n "$thisHost" ] || thisHost="unknown"
 	thisWorkspace="${MMDAPP##*/}" || thisWorkspace=""
 	[ -n "$thisWorkspace" ] || thisWorkspace="unknown"
@@ -606,7 +606,7 @@ AgentsToolsRegistryAskersLive(){ ## process list text -- stdin: the asking ids, 
 	askersWords="
 $( printf '%s' "$1" | AgentsToolsRunWords )
 "
-	askersHost="$( hostname -s 2>/dev/null )" || askersHost=""
+	askersHost="$( hostname -s 2>/dev/null )" || :
 	[ -n "$askersHost" ] || askersHost="unknown"
 	while IFS= read -r askerId ; do
 		case "$askerId" in ''|-|.|..|*/*) continue ;; esac

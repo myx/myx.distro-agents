@@ -41,8 +41,8 @@ type AgentsToolsManagerConsoleMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 		## The record: the run's own, which for a session's id is its founding run's, whose spawn id is the session's; else the older
 		## record that names the session alone (AgentsToolsRunOwnRecord). With --run only a run's own record is taken.
-		restartRecord="$( AgentsToolsSpawnRecord "$restartId" < /dev/null )" || restartRecord=""
-		[ -n "$restartRecord" ] || [ -n "$restartOwn" ] || restartRecord="$( AgentsToolsRunOwnRecord "$restartId" < /dev/null )" || restartRecord=""
+		restartRecord="$( AgentsToolsSpawnRecord "$restartId" < /dev/null )" || :
+		[ -n "$restartRecord" ] || [ -n "$restartOwn" ] || restartRecord="$( AgentsToolsRunOwnRecord "$restartId" < /dev/null )" || :
 		if [ -z "$restartRecord" ] ; then
 			printf 'none\t%s\t-\t-\tno record of this workspace is named by that id\n' "$restartId"
 			return 0
@@ -71,7 +71,7 @@ type AgentsToolsManagerConsoleMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx
 			return 0
 		fi
 		type AgentsReviewRestart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
-		restartItem="$( AgentsReviewItemOfSession "$restartSpawn" )" || restartItem=""
+		restartItem="$( AgentsReviewItemOfSession "$restartSpawn" )" || :
 		if [ -z "$restartItem" ] ; then
 			printf 'restart\t%s\t%s\t%s\tno-item\t%s\n' "$restartSession" "$restartSpawn" "${restartMember:--}" "no board item names this run, so nothing can start it again"
 			return 0

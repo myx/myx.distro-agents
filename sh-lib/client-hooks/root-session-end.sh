@@ -25,7 +25,7 @@ hookMode="${1:-end}"
 
 ## The workspace: MMDAPP, else the one this script is installed in (<workspace>/.claude/hooks).
 hookWs="${MMDAPP:-}"
-[ -n "$hookWs" ] || hookWs="$( cd -P "${0%/*}/../.." 2>/dev/null && pwd -P )" || hookWs=""
+[ -n "$hookWs" ] || hookWs="$( cd -P "${0%/*}/../.." 2>/dev/null && pwd -P )" || :
 hookWs="${hookWs%/}"
 [ -n "$hookWs" ] && [ -d "$hookWs/.local/agents" ] || exit 0
 

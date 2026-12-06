@@ -90,7 +90,7 @@ AgentsToolsSessionControlHolderLives(){ ## `<pid> <start>`
 	local holderPid="${1%% *}" holderStart="${1#* }" holderNow
 	case "$holderPid" in ''|*[!0123456789]*) return 1 ;; esac
 	[ "$holderStart" != "$1" ] && [ -n "$holderStart" ] || return 1
-	holderNow="$( printf '%s\n' "$holderPid" | AgentsToolsRunProcessesBegan )" || holderNow=""
+	holderNow="$( printf '%s\n' "$holderPid" | AgentsToolsRunProcessesBegan )" || :
 	[ "$holderNow" != "$1" ] || return 0
 	[ -z "$holderNow" ] || return 1
 	kill -0 "$holderPid" 2> /dev/null || return 1
@@ -119,7 +119,7 @@ AgentsToolsSessionControlLockTake(){
 		if [ ! -L "$controlLock" ] && ( set -C ; printf '%s' "$controlMe" > "$controlLock" ) 2> /dev/null ; then
 			return 0
 		fi
-		takeHolder="$( AgentsToolsSessionControlLockHolder "$controlLock" )" || takeHolder=""
+		takeHolder="$( AgentsToolsSessionControlLockHolder "$controlLock" )" || :
 		[ -n "$takeHolder" ] || continue
 		[ "$takeHolder" != "$controlMe" ] || return 0
 		AgentsToolsSessionControlHolderLives "$takeHolder" ; controlHolderTold=$?
@@ -130,7 +130,7 @@ AgentsToolsSessionControlLockTake(){
 		## back for its holder.
 		takeStale="$( mktemp "$controlLock.stale.XXXXXX" 2> /dev/null )" || continue
 		if mv -f "$controlLock" "$takeStale" 2> /dev/null ; then
-			takeMoved="$( AgentsToolsSessionControlLockHolder "$takeStale" )" || takeMoved=""
+			takeMoved="$( AgentsToolsSessionControlLockHolder "$takeStale" )" || :
 			rm -f "$takeStale"
 			if [ "$takeMoved" = "$takeHolder" ] ; then
 				controlTookOver="$takeHolder"
@@ -160,7 +160,7 @@ AgentsToolsSessionControlLeave(){
 	## The line of a session whose thread ends goes with it: the list names threads, and a reader drops what names none.
 	{ liveFile="${MMDAPP:-/nonexistent}/.local/agents/live-sessions"
 		if [ -f "$liveFile" ] && [ -n "${controlSession:-}" ] ; then
-			liveTemp="$( mktemp "$liveFile.XXXXXX" 2> /dev/null )" || liveTemp=""
+			liveTemp="$( mktemp "$liveFile.XXXXXX" 2> /dev/null )" || :
 			if [ -n "$liveTemp" ] ; then
 				LC_ALL=C awk -v gone="$controlSession" '$0 != gone' "$liveFile" > "$liveTemp" 2> /dev/null && mv -f "$liveTemp" "$liveFile" 2> /dev/null || rm -f "$liveTemp" 2> /dev/null
 			fi
@@ -338,7 +338,7 @@ AgentsToolsSessionControlLiveRowsWrite(){ ## the seq of the state write (may be 
 ## and the count survives a thread that execs itself.
 AgentsToolsSessionControlStateWrite(){ ## state word, reason
 	local stateSeq
-	stateSeq="$( LC_ALL=C awk '/^seq: / { print substr( $0, 6 ) ; exit ; }' "$controlDir/state" 2> /dev/null )" || stateSeq=""
+	stateSeq="$( LC_ALL=C awk '/^seq: / { print substr( $0, 6 ) ; exit ; }' "$controlDir/state" 2> /dev/null )" || :
 	case "$stateSeq" in ''|*[!0123456789]*) stateSeq=0 ;; esac
 	stateSeq=$(( stateSeq + 1 ))
 	{
@@ -363,18 +363,18 @@ AgentsToolsSessionControlWitness(){
 	while read -r witnessSkip witnessSkip witnessSkip witnessSkip witnessSkip witnessSkip witnessSkip witnessSpawn witnessSkip witnessSkip witnessSkip witnessLive witnessRest ; do
 		[ "$witnessLive" = "running" ] || continue
 		case "$witnessSpawn" in ''|-) continue ;; esac
-		witnessFound="$( printf '%s\n' "$witnessList" | AgentsToolsRunPids "$witnessSpawn" )" || witnessFound=""
+		witnessFound="$( printf '%s\n' "$witnessList" | AgentsToolsRunPids "$witnessSpawn" )" || :
 		if [ -z "$witnessFound" ] ; then
 			while IFS= read -r witnessFile ; do
 				[ "${witnessFile##*/}" = "$witnessSpawn.spawn.md" ] || continue
-				witnessFound="$( AgentsToolsRunRecorded "$witnessFile" )" || witnessFound=""
+				witnessFound="$( AgentsToolsRunRecorded "$witnessFile" )" || :
 				[ -z "$witnessFound" ] || break
 			done <<< "$controlRowsNames"
 		fi
 		witnessPids="$witnessPids $witnessFound"
 	done <<< "$controlRows"
 	case "$witnessPids" in *[0123456789]*) ;; *) return 0 ;; esac
-	controlWitness="$( printf '%s\n' $witnessPids | AgentsToolsRunProcessesBegan )" || controlWitness=""
+	controlWitness="$( printf '%s\n' $witnessPids | AgentsToolsRunProcessesBegan )" || :
 	return 0
 }
 
@@ -403,7 +403,7 @@ AgentsToolsSessionControlKeep(){ ## name of the file, its text
 AgentsToolsSessionControlSeconds(){ ## key, default
 	local secondsValue
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	secondsValue="$( AgentsToolsConfigOption magic-team --select-default "$1" "$2" 2> /dev/null )" || secondsValue=""
+	secondsValue="$( AgentsToolsConfigOption magic-team --select-default "$1" "$2" 2> /dev/null )" || :
 	case "$secondsValue" in ''|*[!0123456789]*|0|????????*) secondsValue="$2" ;; esac
 	printf '%s\n' "$secondsValue"
 }
@@ -438,7 +438,7 @@ $startRun $(( SECONDS + controlPostBound ))"
 		;;
 	esac
 	disown "$startPid" 2> /dev/null || :
-	startBegan="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || startBegan=""
+	startBegan="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || :
 	AgentsToolsSessionControlKeep "post.$startRun" "${startBegan:-$startPid}" || :
 	[ -n "${2:-}" ] || AgentsToolsSessionControlSay event "session $controlSession: the death of run $startRun: what is due about it is done by pid $startPid, apart from the tick, within ${controlPostBound}s"
 	return 0
@@ -546,7 +546,7 @@ AgentsToolsSessionControlDeathStep(){
 		fi
 	fi
 	case " $deathsLine " in *" settled="*) return 0 ;; esac
-	stepAsked="$( AgentsToolsSessionControlDeathMark "$deathsLine" asked )" || stepAsked=""
+	stepAsked="$( AgentsToolsSessionControlDeathMark "$deathsLine" asked )" || :
 	case "$stepAsked" in
 		''|none)
 			while IFS= read -r stepOne ; do
@@ -635,10 +635,10 @@ AgentsToolsSessionControlDeaths(){
 	local rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowThread rowWorkspace rowLive rowState rowRest
 	controlDeadOpen=0
 	[ -d "$controlDir" ] || return 0
-	{ deathsWas="$( < "$controlDir/dead" )" ; } 2> /dev/null || deathsWas=""
-	{ deathsGoneWas="$( < "$controlDir/gone" )" ; } 2> /dev/null || deathsGoneWas=""
+	{ deathsWas="$( < "$controlDir/dead" )" ; } 2> /dev/null || :
+	{ deathsGoneWas="$( < "$controlDir/gone" )" ; } 2> /dev/null || :
 	deathsNow="$deathsWas"
-	deathsAt="$( date +%s 2> /dev/null )" || deathsAt=""
+	deathsAt="$( date +%s 2> /dev/null )" || :
 	case "$deathsAt" in ''|*[!0123456789]*) deathsAt="" ;; esac
 	while read -r rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowThread rowWorkspace rowLive rowState rowRest ; do
 		[ -n "$rowTracking" ] && [ -n "$deathsAt" ] || continue
@@ -658,7 +658,7 @@ $deathsNow" in *"
 $rowSpawn "*) continue ;; esac
 		deathsRecord="$MMDAPP/.local/agents/spawned/$rowTracking/$rowSpawn.spawn.md"
 		[ -f "$deathsRecord" ] || continue
-		deathsShell="$( AgentsToolsRunRecordedSupervisor "$deathsRecord" 2> /dev/null )" || deathsShell=""
+		deathsShell="$( AgentsToolsRunRecordedSupervisor "$deathsRecord" 2> /dev/null )" || :
 		## A run the console killed is an ordered end, not a death: its record is closed and nothing is asked.
 		if [ -n "$( AgentsToolsFrontmatterKey "$deathsRecord" killed-by )$( AgentsToolsFrontmatterKey "$deathsRecord" killed-at )" ] ; then
 			! AgentsToolsSessionControlDeathClose "$deathsRecord" || AgentsToolsSessionControlSay event "session $controlSession: run $rowSpawn of $rowOwner was killed from the console and its record was still open: it is closed, and nothing is asked about it"
@@ -760,7 +760,7 @@ AgentsToolsSessionControlTick(){
 	[ -d "$controlDir" ] || mkdir -p "$controlDir" 2> /dev/null
 	{ IFS= read -r tickLine < "$controlDir/pid" ; } 2> /dev/null || tickLine=""
 	if [ "$tickLine" != "$controlMe" ] || [ ! -e "$controlLock" ] || [ -n "$tickFull" ] ; then
-		tickLock="$( AgentsToolsSessionControlLockHolder "$controlLock" )" || tickLock=""
+		tickLock="$( AgentsToolsSessionControlLockHolder "$controlLock" )" || :
 		if [ "$tickLock" != "$controlMe" ] ; then
 			AgentsToolsSessionControlLockTake ; tickRc=$?
 			if [ "$tickRc" = 0 ] ; then
@@ -800,7 +800,7 @@ AgentsToolsSessionControlTick(){
 	## kept in the thread's own log, and never ends this tick.
 	if [ "$controlMode" = "--run" ] ; then
 		type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include"
-			tickSchedule="$( AgentsToolsScheduleThreadAsk 2> /dev/null )" || tickSchedule=""
+			tickSchedule="$( AgentsToolsScheduleThreadAsk 2> /dev/null )" || :
 			case "$tickSchedule" in
 				started*|failed*) AgentsToolsSessionControlSay event "session $controlSession: the schedule's service thread: $tickSchedule" ;;
 			esac
@@ -1067,10 +1067,10 @@ case "$1" in
 		## This process, with when it began: the pid of the shell that runs these lines, also
 		## where that is a subshell, whose $$ is its starter's.
 		local controlPid controlMe controlLine
-		controlPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || controlPid=""
+		controlPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
 		case "$controlPid" in ''|*[!0123456789]*) controlPid="" ;; esac
 		controlMe=""
-		[ -z "$controlPid" ] || controlMe="$( printf '%s\n' "$controlPid" | AgentsToolsRunProcessesBegan )" || controlMe=""
+		[ -z "$controlPid" ] || controlMe="$( printf '%s\n' "$controlPid" | AgentsToolsRunProcessesBegan )" || :
 		if [ -z "$controlMe" ] ; then
 			AgentsToolsSessionControlRefuse "could not read which process this is and when it began, so its lock would name nobody -- nothing was started"
 			return 1
@@ -1079,7 +1079,7 @@ case "$1" in
 		## tooling is none, whatever id it carries; a start that puts another word before the
 		## script, an option of the interpreter, would read as a run of the very session it
 		## watches, and that session would then never finish. Such a start is refused.
-		controlLine="$( LC_ALL=C ps -ww -o args= -p "$controlPid" 2> /dev/null )" || controlLine=""
+		controlLine="$( LC_ALL=C ps -ww -o args= -p "$controlPid" 2> /dev/null )" || :
 		type AgentsToolsRunWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" || return 1
 		if [ -n "$( printf '%s %s\n' "$controlPid" "$controlLine" | AgentsToolsRunWords )" ] ; then
 			AgentsToolsSessionControlRefuse "the command line of this process would read as a run of a session, by the rule a live run is told by: start the thread with the tooling script as the command itself, or as the first word after its interpreter -- nothing was started"
@@ -1110,7 +1110,7 @@ case "$1" in
 		local controlWitness="" controlFullAt=0 controlWoken="" controlEarly=0 controlSleepSaid="" controlNoRunFrom="" controlNoRunLimit=""
 		local controlTakes="kill" controlRequestCall="" controlRequestSeen="" controlRequestBound="" controlKilled="" controlKilledAt=""
 		[ "$controlMode" != "--one" ] || controlLife="note"
-		controlHost="$( hostname -s 2> /dev/null )" || controlHost=""
+		controlHost="$( hostname -s 2> /dev/null )" || :
 		[ -n "$controlHost" ] || controlHost="unknown"
 		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
 		controlRowsFile="$MMDAPP/.local/temp/mdat-session-control.$controlPid.rows"
@@ -1125,7 +1125,7 @@ case "$1" in
 		fi
 		if [ -z "$controlRows" ] ; then
 			type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
-			controlOwn="$( AgentsToolsSpawnRecord "$controlSession" )" || controlOwn=""
+			controlOwn="$( AgentsToolsSpawnRecord "$controlSession" )" || :
 			type AgentsToolsRegistryFrontmatter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 			[ -z "$controlOwn" ] || controlOwn="$( AgentsToolsRegistryHeader "$( AgentsToolsRegistryFrontmatter "$controlOwn" )" session-id )"
 			case "$controlOwn" in

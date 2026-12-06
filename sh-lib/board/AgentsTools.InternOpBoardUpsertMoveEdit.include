@@ -175,7 +175,7 @@ case "$1" in
 				;;
 				## recheck-date = now + <minutes>, ± up to <jitter> random minutes; an explicit --header: naming recheck-date wins.
 				--recheck-in)
-					recheckIn="$( AgentsToolsRecheckDate "${2:-}" )" || recheckIn=""
+					recheckIn="$( AgentsToolsRecheckDate "${2:-}" )" || :
 					if [ -z "$recheckIn" ] ; then
 						echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --recheck-in: value must be <minutes>[±<jitter-minutes>]: ${2:-}" >&2
 						set +e ; return 1
@@ -371,7 +371,7 @@ case "$1" in
 		esac
 		if [ -n "$stampField" ] ; then
 			local probeState
-			probeState="$( printf '%s\n' "$body" | LC_ALL=C awk -v fieldName="$stampField" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterFieldProbe.awk" )" || probeState=""
+			probeState="$( printf '%s\n' "$body" | LC_ALL=C awk -v fieldName="$stampField" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterFieldProbe.awk" )" || :
 			## `|| ...` because this file runs under `set -e`: a bare capture aborts the op instead of returning through its own error path.
 			## HAS keeps a recorded processed-at ("never re-stamped"); started-at is per-run, so a real move restarts it.
 			## NONE on a create of a body with no `---` at all: the creation headers below
@@ -509,7 +509,7 @@ case "$1" in
 		## Written beside the item and moved into place: a reader in the write window sees the old
 		## item or the new one, never part of one. The beside file is this call's own, by mktemp.
 		local writeBeside=""
-		writeBeside="$( mktemp "$targetPath.XXXXXX" )" || writeBeside=""
+		writeBeside="$( mktemp "$targetPath.XXXXXX" )" || :
 		if [ -z "$writeBeside" ] || ! printf '%s\n' "$body" > "$writeBeside" || ! mv -f "$writeBeside" "$targetPath" ; then
 			[ -z "$writeBeside" ] || rm -f "$writeBeside"
 			type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"

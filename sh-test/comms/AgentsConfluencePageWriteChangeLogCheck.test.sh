@@ -135,7 +135,7 @@ AgentsToolsAtlassianConfluencePageRead(){
 rigBody="$rigTmp/write.body" rigCalls="$rigTmp/write.calls" rigSentBody=""
 ## The storage text the operation sent: its JSON body read by json, so no escaping is guessed at.
 rigDecode(){
-	rigSentBody="$( python3 -c 'import json,sys ; sys.stdout.write(json.load(open(sys.argv[1]))["body"]["value"])' "$rigBody" )" || rigSentBody=""
+	rigSentBody="$( python3 -c 'import json,sys ; sys.stdout.write(json.load(open(sys.argv[1]))["body"]["value"])' "$rigBody" )" || :
 }
 rigUpdateRun(){ ## version args, the body on stdin
 	rigRc=0 rigErr=""

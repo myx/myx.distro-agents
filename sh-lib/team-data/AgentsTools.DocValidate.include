@@ -38,7 +38,7 @@ AgentsToolsDocValidateContractFile(){ ## kind
 		*-item.?*) ;;
 		*) return 1 ;;
 	esac
-	teamDir="$( AgentsToolsTeamMemberDirectory magic-team )" || teamDir=""
+	teamDir="$( AgentsToolsTeamMemberDirectory magic-team )" || :
 	[ -z "$teamDir" ] || contractBases+=( "$teamDir" )
 	contractBases+=( "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team" )
 	for contractBase in ${contractBases[@]+"${contractBases[@]}"} ; do
@@ -73,7 +73,7 @@ AgentsToolsDocValidateVaultTypes(){
 	if [ -z "${agentsDocValidateVaultTypesMemo+set}" ] ; then
 		agentsDocValidateVaultTypesMemo=""
 		type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-		teamDir="$( AgentsToolsTeamMemberDirectory magic-team )" || teamDir=""
+		teamDir="$( AgentsToolsTeamMemberDirectory magic-team )" || :
 		[ -z "$teamDir" ] || typesBases+=( "$teamDir" )
 		typesBases+=( "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team" )
 		for typesBase in ${typesBases[@]+"${typesBases[@]}"} ; do
@@ -198,7 +198,7 @@ AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules
 	gateAfter="$( cat )"
 	gateKind="$gateStore-item.$( AgentsToolsItemNameType "$gateName" )"
 	## A vault type word is not its contract's name (`investigation` is `vault-item.investigation-report`): the contracts say which is which.
-	[ "$gateStore" != vault ] || gateKind="$( AgentsToolsDocValidateVaultKind "$( AgentsToolsDocValidateVaultItemWord "$gateName" )" )" || gateKind=""
+	[ "$gateStore" != vault ] || gateKind="$( AgentsToolsDocValidateVaultKind "$( AgentsToolsDocValidateVaultItemWord "$gateName" )" )" || :
 	## AN AUDIT SESSION LOG IS NAMED BY ITS SESSION, NOT BY THE CONTRACT (sketch 9.1, S8): `session-<ts>-<member>-<sid8>.log`
 	## and its `-part<N>` rolls are checked against `audit-item.transcript`, and the two rules the log cannot carry -- the type
 	## word, which is `session` here, and the frontmatter block, which a roll has none of -- are not asked of it. Every other
@@ -211,7 +211,7 @@ AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules
 			esac
 		;;
 	esac
-	gateContract="$( AgentsToolsDocValidateContractFile "$gateKind" )" || gateContract=""
+	gateContract="$( AgentsToolsDocValidateContractFile "$gateKind" )" || :
 	## The faults of the item as it would be: `<rule> TAB <text> TAB <value>`.
 	gateAfterRows=""
 	if [ "$gateMode" = "create" ] ; then

@@ -58,7 +58,7 @@ if [ -n "$hookPath" ] ; then
 		while [ -n "$hookDir" ] && [ ! -d "$hookDir" ] ; do
 			hookTail="${hookDir##*/}/$hookTail" ; hookDir="${hookDir%/*}"
 		done
-		hookReal="$( cd -P "${hookDir:-/}" 2>/dev/null && pwd -P )" && hookReal="${hookReal%/}/$hookTail" || hookReal=""
+		hookReal="$( cd -P "${hookDir:-/}" 2>/dev/null && pwd -P )" && hookReal="${hookReal%/}/$hookTail" || :
 		for hookMemory in "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/projects/*/memory "$HOME"/.claude/projects/*/memory ; do
 			[ -d "$hookMemory" ] || continue
 			hookMemoryReal="$( cd -P "$hookMemory" 2>/dev/null && pwd -P )" || continue

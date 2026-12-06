@@ -169,7 +169,7 @@ if ! type AgentsChangeFill > /dev/null 2>&1 ; then
 		dropChannel="$( AgentsToolsAskPostField "$dropFile" channel )"
 		dropThread="$( AgentsToolsAskPostField "$dropFile" thread-ts )"
 		[ -n "$dropOwner" ] && [ -n "$dropChannel" ] && [ -n "$dropThread" ] || return 0
-		dropNote="$( ASKP_F_reason="$dropWhy" AgentsChangeFill block "Notes/dropped" 2> /dev/null )" || dropNote=""
+		dropNote="$( ASKP_F_reason="$dropWhy" AgentsChangeFill block "Notes/dropped" 2> /dev/null )" || :
 		## It carries the addressee of the prompt it follows, as the prompt named it.
 		dropArgs=( "$dropOwner" "$dropChannel:$dropThread" --identity-bot --from-stdin )
 		dropTo="$( AgentsToolsAskPostField "$dropFile" address-to )"
@@ -210,7 +210,7 @@ if ! type AgentsChangeFill > /dev/null 2>&1 ; then
 				return 1
 			;;
 		esac
-		cvDir="$( AgentsChangeDir "$cvFile" "$cvId" )" || cvDir=""
+		cvDir="$( AgentsChangeDir "$cvFile" "$cvId" )" || :
 		cvTool="$( AgentsChangeField "$cvDir/change" tool )"
 		if [ -z "$cvDir" ] || [ ! -f "$cvDir/call.json" ] || [ -z "$cvTool" ] ; then
 			printf 'not-applied -- the kept change is no longer in the store of its session. Make the change again: it is held and shown to him anew.\n'
@@ -227,7 +227,7 @@ if ! type AgentsChangeFill > /dev/null 2>&1 ; then
 			cd "$MMDAPP" 2> /dev/null || exit 1
 			"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --intern-tool "$cvTool" < "$cvDir/call.json" 2> /dev/null
 		)" || :
-		cvLine="$( printf '%s\n' "$cvOut" | LC_ALL=C grep -m1 '^STALE: ' )" || cvLine=""
+		cvLine="$( printf '%s\n' "$cvOut" | LC_ALL=C grep -m1 '^STALE: ' )" || :
 		if [ -n "$cvLine" ] ; then
 			printf 'not-applied -- %s. Make the change again: it is held and shown to him anew.\n' "${cvLine#STALE: }"
 			return 0
@@ -338,11 +338,11 @@ case "$1" in
 		type AgentsToolsPermissionShownTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 		[ "$holdShown" = "$holdTotal" ] || holdCut="$( ASKP_F_hidden="$(( holdTotal - holdShown ))" ASKP_F_total="$holdTotal" \
 			ASKP_F_diff_file="$( AgentsToolsPermissionShownTarget "$holdDir/change.diff" )" AgentsChangeFill block "Lines/cut" 2> /dev/null )" || holdCut=""
-		holdPurpose="$( LC_ALL=C awk -v path=description -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$holdCall" 2> /dev/null )" || holdPurpose=""
+		holdPurpose="$( LC_ALL=C awk -v path=description -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$holdCall" 2> /dev/null )" || :
 		type AgentsToolsTaskTextKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
 		holdPurpose="$( AgentsToolsTaskTextKept "$holdPurpose" )"
 		type AgentsToolsDecisionsItemFromRef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-		holdItem="$( AgentsToolsDecisionsItemFromRef "" "$holdSession" 2> /dev/null )" || holdItem=""
+		holdItem="$( AgentsToolsDecisionsItemFromRef "" "$holdSession" 2> /dev/null )" || :
 		type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 		if [ -n "$holdItem" ] && holdItemPath="$( AgentsToolsDecisionsItemPath "$holdItem" 2> /dev/null )" ; then
 			type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
@@ -381,12 +381,12 @@ case "$1" in
 		holdWhere="$( AgentsToolsPermissionRefusalWhere )"
 		holdByText="$( ASKP_F_member="$holdMember" ASKP_F_host="$( LC_ALL=C sed -n 's/^host: //p' <<< "$holdWhere" )" \
 			ASKP_F_workspace="$( LC_ALL=C sed -n 's/^workspace: //p' <<< "$holdWhere" )" AgentsChangeFill block "Lines/asked-by" 2> /dev/null )" || holdByText=""
-		holdAct="$( AgentsChangeFill block "Acts/$holdAct" 2> /dev/null )" || holdAct=""
+		holdAct="$( AgentsChangeFill block "Acts/$holdAct" 2> /dev/null )" || :
 		## The two posts of the prompt, both filled before either is sent: the message that opens
 		## the thread, a few lines, and the change itself, the first reply there (`## detail`).
 		## The first is filled with no diff, said here whatever the environment holds: with one
 		## it would be the one post a prompt was before its change moved to that reply.
-		holdBody="$( ASKP_F_member="$holdMember" ASKP_F_act="$holdAct" ASKP_F_file="$holdFileShown" ASKP_F_purpose="$holdPurpose" ASKP_F_diff="" AgentsChangeFill post 2> /dev/null )" || holdBody=""
+		holdBody="$( ASKP_F_member="$holdMember" ASKP_F_act="$holdAct" ASKP_F_file="$holdFileShown" ASKP_F_purpose="$holdPurpose" ASKP_F_diff="" AgentsChangeFill post 2> /dev/null )" || :
 		holdDetail="$( ASKP_F_task="$holdTaskText" ASKP_F_session="$holdSessionText" ASKP_F_asked_by="$holdByText" ASKP_F_fence='```' ASKP_F_diff="$holdDiff" ASKP_F_cut="$holdCut" \
 			AgentsChangeFill block "Skeleton/detail" 2> /dev/null )" || holdDetail=""
 		if [ -z "$holdBody" ] || [ -z "$holdDetail" ] ; then
@@ -404,7 +404,7 @@ case "$1" in
 		holdTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$holdOut" )"
 		holdAskThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$holdOut" )"
 		holdAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$holdOut" )"
-		holdAsking="$( printf '%s\n' "$holdOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || holdAsking=""
+		holdAsking="$( printf '%s\n' "$holdOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
 		holdPending=""
 		if [ -n "$holdChannel" ] && [ -n "$holdTs" ] && [ -n "$holdAddressees" ] ; then
 			## The change itself, under the prompt at once: the first reply in its thread, by the
@@ -412,7 +412,7 @@ case "$1" in
 			## never read as an answer. Not posted, the prompt shows no change, so it takes none.
 			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 			holdDetailOut="$( printf '%s\n' "$holdDetail" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$holdMember" "$holdChannel:$holdTs" --identity-bot --address-to human-owner --from-stdin 2>&1 )" \
-				&& holdDetailTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$holdDetailOut" )" || holdDetailTs=""
+				&& holdDetailTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$holdDetailOut" )" || :
 		fi
 		if [ -n "$holdDetailTs" ] ; then
 			## What the first post was filled with is kept beside its record, so it is filled again

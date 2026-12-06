@@ -57,7 +57,7 @@ rigAssert "every form the engine writes matches, and a clause a row does not sat
 
 echo "-- 2. a grouped call answers only the groups asked for --"
 mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigWork="$( mktemp -d "$MMDAPP/.local/temp/AgentsKnowledgeStubMatchCheck.XXXXXX" )" || rigWork=""
+rigWork="$( mktemp -d "$MMDAPP/.local/temp/AgentsKnowledgeStubMatchCheck.XXXXXX" )" || :
 [ -n "$rigWork" ] || rigRefuse "no writable folder in the workspace for the stand-in's store"
 trap 'rm -rf -- "$rigWork"' EXIT
 rigReadProgram rigGroupedProgram <<'PY'

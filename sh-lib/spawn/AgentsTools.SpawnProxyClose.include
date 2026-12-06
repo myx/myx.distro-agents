@@ -244,9 +244,9 @@ AgentsToolsSpawnProxyShellNote(){ ## -- keeps `<pid> <start>` of the shell it is
 	agentsSpawnProxyShellIs="" ; agentsSpawnProxyShellOf="level-$BASH_SUBSHELL"
 	type AgentsToolsRunProcessStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	## This shell's own process, which `$$` does not name in a subshell: what a command it starts has as its parent.
-	noteShell="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || noteShell=""
+	noteShell="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
 	case "$noteShell" in ''|*[!0123456789]*) return 0 ;; esac
-	noteStart="$( AgentsToolsRunProcessStart "$noteShell" )" || noteStart=""
+	noteStart="$( AgentsToolsRunProcessStart "$noteShell" )" || :
 	agentsSpawnProxyShellIs="${noteStart:+$noteShell $noteStart}"
 	return 0
 }
@@ -255,7 +255,7 @@ AgentsToolsSpawnProxyRunRecord(){ ## pid of the console process just started
 	[ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -f "$runFile" ] || return 0
 	case "${1:-}" in ''|*[!0123456789]*) return 0 ;; esac
 	type AgentsToolsRunProcessStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
-	runStart="$( AgentsToolsRunProcessStart "$1" )" || runStart=""
+	runStart="$( AgentsToolsRunProcessStart "$1" )" || :
 	AgentsToolsSpawnProxyShellNote
 	[ -n "$runStart${agentsSpawnProxyShellIs:-}" ] || return 0
 	runOps="$MMDAPP/.local/temp/mdat-session-run-ops.$$.$1"
@@ -269,7 +269,7 @@ AgentsToolsSpawnProxyRunRecord(){ ## pid of the console process just started
 		runTries=$(( runTries + 1 ))
 		runSeen="" ; IFS= read -r -d '' runSeen < "$runFile" 2> /dev/null || :
 		[ -n "$runSeen" ] || break
-		runBody="$( printf '%s' "$runSeen" | LC_ALL=C awk -v opsFile="$runOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" 2> /dev/null )" || runBody=""
+		runBody="$( printf '%s' "$runSeen" | LC_ALL=C awk -v opsFile="$runOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" 2> /dev/null )" || :
 		[ -n "$runBody" ] || break
 		## Moved in only where the record is still what was read: another process may be writing it too.
 		printf '%s\n' "$runBody" | AgentsSpawnRecordWrite "$runFile" "" "$runSeen" && break
@@ -383,7 +383,7 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 			case "$sandboxRefused" in ''|0|*[!0123456789]*) ;; *) printf 'upsert\trefused\t%s\n' "$sandboxRefused" ;; esac
 		fi
 	} > "$sandboxOps" || { rm -f "$sandboxOps" ; return 1 ; }
-	sandboxBody="$( LC_ALL=C awk -v opsFile="$sandboxOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$sandboxFile" )" || sandboxBody=""
+	sandboxBody="$( LC_ALL=C awk -v opsFile="$sandboxOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$sandboxFile" )" || :
 	rm -f "$sandboxOps"
 	[ -n "$sandboxBody" ] || return 1
 	## One rename by the store's own writer, its temp named by mktemp: its supervising shell and an advance pass may close one record at once.
@@ -460,7 +460,7 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 	[ -n "$askList" ] || return 0
 	## Why a question is withdrawn: a line of the note template's `# Reasons`, never a text written here.
 	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
-	askReason="$( ASKP_BLOCK="Reasons/asker-ended" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || askReason=""
+	askReason="$( ASKP_BLOCK="Reasons/asker-ended" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
 	[ -n "$askReason" ] || echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the reason of a withdrawal could not be filled from its template (tooling-note.post.format.md, Reasons), so the questions of run $askRun are withdrawn with none" >&2
 	## The one reader of a question's thread (AgentsTools.PendingReplyCollect.include): the close
 	## looks for an answer already given before it takes anything away.
@@ -470,7 +470,7 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 		askRc=0
 		## Read first, withdraw second: a record whose thread already holds the answer is closed
 		## with it and its asker's inbox told, and is never withdrawn over an answer nobody read.
-		askSeen="$( AgentsToolsPendingReplyCollectOne "$MMDAPP/.local/agents/pending/$askId.md" 2> /dev/null )" || askSeen=""
+		askSeen="$( AgentsToolsPendingReplyCollectOne "$MMDAPP/.local/agents/pending/$askId.md" 2> /dev/null )" || :
 		case "${askSeen%% *}" in
 			ANSWERED)
 				AgentsToolsPendingReplyAnsweredNote "$askOwner" "$askId" "${askSeen#ANSWERED }"

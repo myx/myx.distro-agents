@@ -37,7 +37,7 @@
 		autoNow=""
 		type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include" || { set +e ; return 1 ; }
 		if AgentsSettingsScopeHas "${MMDAPP%/}" "magic-team" ; then
-			autoNow="$( AgentsToolsOwnerSpawnCli "${MMDAPP%/}" )" || autoNow=""
+			autoNow="$( AgentsToolsOwnerSpawnCli "${MMDAPP%/}" )" || :
 		fi
 		if [ -z "$autoPick" ] ; then
 			if [ "$autoOperation" = "--check" ] ; then
@@ -62,7 +62,7 @@
 		( DistroAgentsTools "--owner-setup-$autoPick" --set-as-default --apply ) || autoRc=$?
 		[ "$autoRc" = 0 ] || echo "⛔ ERROR: $MDSC_CMD --owner-setup-cli-auto --apply: --owner-setup-$autoPick --set-as-default --apply did not end well, what it says is above" >&2
 		## Written is not in effect: asked again as a spawn asks it, and said plainly where a tier preset stands ahead of the setting just written.
-		autoNow="$( AgentsToolsOwnerSpawnCli "${MMDAPP%/}" )" || autoNow=""
+		autoNow="$( AgentsToolsOwnerSpawnCli "${MMDAPP%/}" )" || :
 		if [ "$autoNow" != "$autoPick" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --owner-setup-cli-auto --apply: SPAWN_TIER_NORMAL was pointed at the preset $autoPick, but a spawn still resolves ${autoNow:-nothing} -- look at the preset it names" >&2
 			autoRc=1

@@ -25,7 +25,7 @@ AgentsToolsExecutorSeatInto(){ ## operation, session id (may be empty)
 	fi
 	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	type AgentsToolsAuthorityFounder > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
-	executorSeatFounder="$( AgentsToolsAuthorityFounder "$executorSeatSession" )" || executorSeatFounder=""
+	executorSeatFounder="$( AgentsToolsAuthorityFounder "$executorSeatSession" )" || :
 	if [ -z "$executorSeatFounder" ] || ! AgentsSessionKnown "$executorSeatSession" ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $1: session $executorSeatSession is unknown in this workspace, so it has no chair and no queue. Nothing was done." >&2
 		return 1

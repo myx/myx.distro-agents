@@ -153,7 +153,7 @@ rigReplyRef(){ ## request id -- the loop as it was
 	local replyWant="$1" replyLine replyId replyFound=""
 	while IFS= read -r replyLine ; do
 		[ -n "$replyLine" ] || continue
-		replyId="$( printf '%s\n' "$replyLine" | LC_ALL=C awk -v path=id -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || replyId=""
+		replyId="$( printf '%s\n' "$replyLine" | LC_ALL=C awk -v path=id -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 		[ "$replyId" != "$replyWant" ] || replyFound="$replyLine"
 	done < "$harnessScratch/mcp.out"
 	printf '%s' "$replyFound"

@@ -17,7 +17,7 @@ local placeName placeKind placeCeil placeBase placeRepo placeOwn
 while IFS=$'\t' read -r placeName placeKind placeCeil ; do
 	placeOwn=""
 	if [ "$placeKind" = workspace ] ; then
-		placeBase="$( LocalToolsPlacesResolve "${MMDAPP%/}" "$placeName" 2> /dev/null )" || placeBase=""
+		placeBase="$( LocalToolsPlacesResolve "${MMDAPP%/}" "$placeName" 2> /dev/null )" || :
 		for placeRepo in "${placeBase%/}"/source/*/util.repository-* ; do
 			[ -n "$placeBase" ] && [ -d "$placeRepo" ] || continue
 			placeOwn="${placeOwn:+$placeOwn,}${placeRepo##*/util.repository-}"

@@ -60,7 +60,7 @@
 				clarBody=""
 				mkdir -p "$MMDAPP/.local/temp" && clarOps="$( mktemp "$MMDAPP/.local/temp/mdat-pending-reply-clarify-ops.XXXXXX" )" \
 					&& printf 'upsert\tfollow-floor\t%s\n' "$clarFloor" > "$clarOps" \
-					&& clarBody="$( LC_ALL=C awk -v opsFile="$clarOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$clarFile" )" || clarBody=""
+					&& clarBody="$( LC_ALL=C awk -v opsFile="$clarOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$clarFile" )" || :
 				[ -z "$clarOps" ] || rm -f "$clarOps"
 				if [ -n "$clarBody" ] ; then
 					{ printf '%s\n' "$clarBody" > "$clarFile.$$" && mv -f "$clarFile.$$" "$clarFile" ; } || rm -f "$clarFile.$$"

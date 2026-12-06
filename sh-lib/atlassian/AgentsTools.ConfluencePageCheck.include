@@ -64,7 +64,7 @@ AgentsToolsAtlassianConfluencePageCheck(){ ## --member <team-member> [--context 
 	if [ -z "$checkGivenIds" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 		local checkSetting=""
-		checkSetting="$( AgentsToolsConfigOption magic-team --select CONFLUENCE_PAGE_CHECK_PAGES 2> /dev/null )" || checkSetting=""
+		checkSetting="$( AgentsToolsConfigOption magic-team --select CONFLUENCE_PAGE_CHECK_PAGES 2> /dev/null )" || :
 		local checkOne=""
 		for checkOne in $( printf '%s' "$checkSetting" | LC_ALL=C tr ',' ' ' ) ; do
 			case "$checkOne" in

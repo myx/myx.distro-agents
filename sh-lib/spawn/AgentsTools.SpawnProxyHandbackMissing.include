@@ -112,7 +112,7 @@ AgentsToolsSpawnProxyHandbackWarn(){
 	[ -z "$( AgentsToolsSpawnProxyHandbacks "${MDAT_SPAWN_SESSION_ID:-}" "$warnLog" )" ] || return 0
 	## A closed session is never resumed, as a closed child is never messaged (AgentsToolsBoardAcceptDismissChild,
 	## AgentsReviewChildLive): no retry, the handback-missing notice below, and the close takes its item to review.
-	warnClosed="$( AgentsToolsSpawnProxyRetryClosed "${MDAT_SPAWN_SANDBOX_ROOT:+$MDAT_SPAWN_SANDBOX_ROOT/${MDAT_SPAWN_SESSION_ID:-none}.spawn.md}" "${MDAT_SPAWN_SESSION_ID:-}" )" || warnClosed=""
+	warnClosed="$( AgentsToolsSpawnProxyRetryClosed "${MDAT_SPAWN_SANDBOX_ROOT:+$MDAT_SPAWN_SANDBOX_ROOT/${MDAT_SPAWN_SESSION_ID:-none}.spawn.md}" "${MDAT_SPAWN_SESSION_ID:-}" )" || :
 	[ -z "$warnClosed" ] || echo "# $MDSC_CMD --intern-op-agent-spawn-proxy: no handback retry for spawn ${MDAT_SPAWN_SESSION_ID:-}: $warnClosed -- the handback-missing notice is posted instead" >&2
 	## One bounded retry, mechanical rather than a reminder: the run ended
 	## without calling SubagentHandback, so it is resumed once, in its own

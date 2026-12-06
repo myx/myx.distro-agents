@@ -27,7 +27,7 @@ AgentsConsoleHelpShow(){ ## <command> [<option-prefix>]
 	helpText="$( ( "$helpCommand" --help 2>&1 </dev/null || : ) 2>/dev/null )"
 	set -e
 	[ -n "$helpText" ] || return 0
-	helpPython="$( command -v python3 2>/dev/null )" || helpPython=""
+	helpPython="$( command -v python3 2>/dev/null )" || :
 	helpViewer="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerHelpViewer.py"
 
 	## The console-styled viewer: python, the terminal can save and restore its screen, and the

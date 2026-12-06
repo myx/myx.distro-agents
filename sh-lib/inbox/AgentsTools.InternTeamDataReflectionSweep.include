@@ -89,7 +89,7 @@ case "$1" in
 		}
 
 		local sweepCutoff=""
-		sweepCutoff="$( AgentsToolsReflectionSweepCutoff "$sweepDays" )" || sweepCutoff=""
+		sweepCutoff="$( AgentsToolsReflectionSweepCutoff "$sweepDays" )" || :
 		case "$sweepCutoff" in
 			[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) ;;
 			*)

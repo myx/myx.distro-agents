@@ -37,7 +37,7 @@
 			echo "  kinds: $( AgentsToolsUndoKinds | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (n++ ? " " : ""), $1 }' )" >&2
 			set +e ; return 1
 		fi
-		undoRecRow="$( AgentsToolsUndoKindRow "$undoRecKind" )" || undoRecRow=""
+		undoRecRow="$( AgentsToolsUndoKindRow "$undoRecKind" )" || :
 		if [ -z "$undoRecRow" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --undo-record: $undoRecKind is no inverse of this lane, so no promise of undo is made for it. The kinds are: $( AgentsToolsUndoKinds | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (n++ ? " " : ""), $1 }' )" >&2
 			set +e ; return 1
@@ -129,7 +129,7 @@
 		## posted and recorded as this run's ask, and a prompt that cannot be posted takes the
 		## record and its hold away again.
 		if [ "$undoRecState" = open ] ; then
-			undoRecAsk="$( AgentsToolsUndoAskOpen "$undoRecDir" "${undoRecActor:-none}" "$undoRecSession" 2> "$undoRecDir/ask.failed" )" || undoRecAsk=""
+			undoRecAsk="$( AgentsToolsUndoAskOpen "$undoRecDir" "${undoRecActor:-none}" "$undoRecSession" 2> "$undoRecDir/ask.failed" )" || :
 			if [ -z "$undoRecAsk" ] ; then
 				cat "$undoRecDir/ask.failed" >&2 2> /dev/null || :
 				type AgentsToolsUndoHoldDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.include"

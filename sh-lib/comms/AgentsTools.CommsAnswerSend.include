@@ -22,7 +22,7 @@ AgentsToolsCommsChannelAnswerSend(){ ## channel-id, member -- the answer on stdi
 		email)
 			type AgentsToolsCommsChannelParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
 			type AgentsToolsCommsEmailSend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.CommsEmail.include"
-			answerPart="$( AgentsToolsCommsChannelParse "$answerId" )" || answerPart=""
+			answerPart="$( AgentsToolsCommsChannelParse "$answerId" )" || :
 			while IFS= read -r answerLine ; do
 				case "$answerLine" in
 					ADDRESS=*) answerAddress="${answerLine#ADDRESS=}" ;;

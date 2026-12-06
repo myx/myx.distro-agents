@@ -79,7 +79,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 		AgentsToolsAssertBareName "$messageId" "--session-id" "${messageOp#--}" || { set +e ; return 1 ; }
-		messageBody="$( cat )" || messageBody=""
+		messageBody="$( cat )" || :
 		case "$messageBody" in
 			*[![:space:]]*) ;;
 			*)
@@ -133,9 +133,9 @@ case "$1" in
 			set +e ; return 1
 		}
 		messageAll="${messageTo:-all}"
-		messageThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$scopeSession" )" || messageThread=""
+		messageThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$scopeSession" )" || :
 		type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
-		messageDir="$( AgentsToolsSessionChatDir "$scopeSession" )" || messageDir=""
+		messageDir="$( AgentsToolsSessionChatDir "$scopeSession" )" || :
 		if [ -n "$messageThread" ] && [ -d "$messageDir" ] ; then
 			## Left for the writer, which sends it into the thread as the account, through the one send operation.
 				messageKept="$( printf '%s\n' "$messageBody" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionComms.include" --intern-session-comms --inject --session-id "$scopeSession" --from "$messageFrom" ${messageArgs[@]+"${messageArgs[@]}"} )" || { set +e ; return 1 ; }
@@ -147,7 +147,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 		## No thread: the message is recorded in the chat file alone, with the conversation `local`, and nothing is posted.
-		messageKept="$( printf '%s\n' "$messageBody" | AgentsToolsSessionChatAppend "$scopeSession" "$messageFrom" "$messageAll" - local console )" || messageKept=""
+		messageKept="$( printf '%s\n' "$messageBody" | AgentsToolsSessionChatAppend "$scopeSession" "$messageFrom" "$messageAll" - local console )" || :
 		if [ -z "$messageKept" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $messageOp: the chat file of session $scopeSession could not be written -- nothing was left" >&2
 			set +e ; return 1
@@ -201,12 +201,12 @@ case "$1" in
 		## The thread the joining line would go into: read to say where the join was recorded, never as a condition of it. A
 		## session with none is joined all the same -- the proxy opens one where the session can have it (AgentsTools.
 		## InternOpAgentSpawnProxy.include), and a session that has no thread by kind posts nothing there by design.
-		joinThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$scopeSession" )" || joinThread=""
+		joinThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$scopeSession" )" || :
 		type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 		type AgentsToolsManagerConsoleUser > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.include"
 		joinBy="$( AgentsToolsManagerConsoleUser )"
-		joinWhy="$( ASKP_BLOCK="Tasks/assess-session-why" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || joinWhy=""
-		joinStateWords="$( ASKP_BLOCK="Words/state-$joinState" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || joinStateWords=""
+		joinWhy="$( ASKP_BLOCK="Tasks/assess-session-why" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
+		joinStateWords="$( ASKP_BLOCK="Words/state-$joinState" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
 		joinTask="$( ASKP_BLOCK="Tasks/assess-session" ASKP_F_by="$joinBy" ASKP_F_session="$scopeSession" ASKP_F_name="${joinName//_/ }" ASKP_F_state="$joinStateWords" \
 			AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || joinTask=""
 		if [ -z "$joinTask" ] || [ -z "$joinWhy" ] || [ -z "$joinStateWords" ] ; then
@@ -221,7 +221,7 @@ case "$1" in
 		## two happened -- a thread opened to announce the joining in, or none at all -- instead of guessing. A note, as the
 		## message operation says its own, and never a refusal: the join is made.
 		if [ -z "$joinThread" ] ; then
-			joinThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$scopeSession" )" || joinThread=""
+			joinThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$scopeSession" )" || :
 			if [ -n "$joinThread" ] ; then
 				echo "# $MDSC_CMD $joinOp: session $scopeSession had no Slack thread, so its start opened one ($joinThread) and the line its joining says is there; its join is recorded in the record of its run and in its dispatch item (${joinItem:--})" >&2
 			else

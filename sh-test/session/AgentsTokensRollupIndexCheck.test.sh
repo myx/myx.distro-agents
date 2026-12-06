@@ -53,7 +53,7 @@ rigAssert "the first call answers the sum: the parent's own tokens and the item 
 rigAssert "the index is written under the workspace's own .local/agents" "$( [ -f "$rigWs/.local/agents/tokens-rollup.rows" ] && printf written || printf absent )" "written"
 
 ## CONTROL, NO WALK: the parent's text changes, its own date does not, so nothing is newer than the index.
-rigStamp="$( date -r "$rigData/board/running/rig-parent.md" '+%Y%m%d%H%M.%S' 2> /dev/null )" || rigStamp=""
+rigStamp="$( date -r "$rigData/board/running/rig-parent.md" '+%Y%m%d%H%M.%S' 2> /dev/null )" || :
 printf -- '---\ntype: task\nspawn-id: rig-run-1\ntokens: in=999999 cache-read=0 cache-write=0 out=999999\n---\n\n# the parent, changed\n' \
 	| rigOwnerBoardPut running rig-parent.md
 [ -z "$rigStamp" ] || touch -t "$rigStamp" "$rigData/board/running/rig-parent.md"

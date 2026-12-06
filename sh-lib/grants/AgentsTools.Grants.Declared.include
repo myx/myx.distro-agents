@@ -12,8 +12,8 @@ type AgentsToolsGrantsHoldsDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 AgentsToolsTestingDirectiveRows(){ ## selected project ids, op name for messages
 	local testOp="$2" testShort testFull testLines testLine testRest testGlob testPath testHost testId
 	testLines="$( MDSC_SELECT_PROJECTS="$1" Distro ListDistroDeclares --select-from-env --filter-and-cut 'magic-team:testing' )" || return $?
-	testShort="$( hostname -s 2> /dev/null )" || testShort=""
-	testFull="$( hostname 2> /dev/null )" || testFull=""
+	testShort="$( hostname -s 2> /dev/null )" || :
+	testFull="$( hostname 2> /dev/null )" || :
 	while IFS= read -r testLine ; do
 		[ -n "$testLine" ] || continue
 		testRest="${testLine#* }"

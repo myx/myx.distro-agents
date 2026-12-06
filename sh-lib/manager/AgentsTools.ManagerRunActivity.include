@@ -49,7 +49,7 @@ AgentsToolsManagerRunIdleSince(){ ## spawn id, stat flavour (ignored, kept for i
 ## The one-minute load average of this host, as one figure; `-` where it cannot be read.
 AgentsToolsManagerLoadAverage(){
 	local loadText
-	loadText="$( LC_ALL=C uptime 2>/dev/null )" || loadText=""
+	loadText="$( LC_ALL=C uptime 2>/dev/null )" || :
 	case "$loadText" in
 		*'load averages: '*) loadText="${loadText##*load averages: }" ;;
 		*'load average: '*) loadText="${loadText##*load average: }" ;;
@@ -80,10 +80,10 @@ AgentsToolsManagerLoadAverage(){
 ## one of a file of one line; the lookup itself once a day.
 AgentsToolsManagerHostName(){
 	local hostShort="" hostDir="" hostKept="" hostFor="" hostFull="" hostAsked="" hostHeld="" hostNow="" hostAside="" hostPid="" hostTurns=0 hostPlain=""
-	hostShort="$( hostname -s 2> /dev/null )" || hostShort=""
+	hostShort="$( hostname -s 2> /dev/null )" || :
 	hostShort="${hostShort%%[[:space:]]*}"
 	[ -n "$hostShort" ] || hostShort="unknown"
-	hostNow="$( date +%s 2> /dev/null )" || hostNow=""
+	hostNow="$( date +%s 2> /dev/null )" || :
 	case "$hostNow" in ''|*[!0123456789]*) hostNow=0 ;; esac
 	if [ -n "${HOME:-}" ] ; then hostDir="$HOME/.agents/magic-team" ; hostKept="$hostDir/host-full-name" ; fi
 	if [ -n "$hostKept" ] && [ -f "$hostKept" ] ; then
@@ -102,7 +102,7 @@ AgentsToolsManagerHostName(){
 				## Ended, and its file left to it: what is kept is written to another.
 				kill -TERM "$hostPid" 2> /dev/null || :
 				rm -f "$hostAside" 2> /dev/null
-				hostAside="$( mktemp "$hostDir/host-full-name.XXXXXX" 2> /dev/null )" || hostAside=""
+				hostAside="$( mktemp "$hostDir/host-full-name.XXXXXX" 2> /dev/null )" || :
 			elif wait "$hostPid" 2> /dev/null ; then
 				{ IFS= read -r hostFull < "$hostAside" ; } 2> /dev/null || :
 				hostFull="${hostFull%%[[:space:]]*}" ; hostFull="${hostFull%.}"
@@ -111,7 +111,7 @@ AgentsToolsManagerHostName(){
 			fi
 		fi
 		if [ -z "$hostFull" ] ; then
-			hostPlain="$( hostname 2> /dev/null )" || hostPlain=""
+			hostPlain="$( hostname 2> /dev/null )" || :
 			hostFull="${hostPlain%%[[:space:]]*}"
 			[ -n "$hostFull" ] || hostFull="$hostShort"
 		fi

@@ -27,7 +27,7 @@ AgentsHarnessResolveDir(){ ## path, name of the variable the resolved path goes 
 	resolveOut=""
 	## An absolute path that is no directory cannot be entered, so it is a miss with no process to find out.
 	if [ -d "$resolveIn" ] || [ "${resolveIn#/}" = "$resolveIn" ] ; then
-		resolveOut="$( cd "$resolveIn" 2>/dev/null && pwd -P )" || resolveOut=""
+		resolveOut="$( cd "$resolveIn" 2>/dev/null && pwd -P )" || :
 	fi
 	printf -v "$resolveKey" '%s\t%s' "$resolveIn" "$resolveOut"
 	[ -n "$resolveOut" ] || resolveOut="$resolveIn"
@@ -96,11 +96,11 @@ AgentsHarnessPathAllowed(){
 	## `cd ... && pwd -P` is the portable resolver: neither macOS nor FreeBSD base
 	## carries `readlink -f` or `realpath`.
 	if [ -d "$checkPath" ] ; then
-		checkReal="$( cd "$checkPath" 2>/dev/null && pwd -P )" || checkReal=""
+		checkReal="$( cd "$checkPath" 2>/dev/null && pwd -P )" || :
 	else
 		checkLinkDir="${checkPath%/*}"
 		[ -n "$checkLinkDir" ] || checkLinkDir="/"
-		checkReal="$( cd "$checkLinkDir" 2>/dev/null && pwd -P )" || checkReal=""
+		checkReal="$( cd "$checkLinkDir" 2>/dev/null && pwd -P )" || :
 		if [ -n "$checkReal" ] ; then
 			case "$checkReal" in
 				*/) checkReal="$checkReal${checkPath##*/}" ;;
@@ -232,7 +232,7 @@ AgentsHarnessGranted(){ ## tool, resolved target
 	[ -n "$2" ] && [ -n "$grantSession" ] && [ -n "$harnessAgent" ] && [ -x "$grantTools" ] || return 1
 	if ! "$BASH" "$grantTools" --intern-op-permission-grant-read "$harnessAgent" --session-id "$grantSession" --tool "$1" --target "$2" \
 		> "$harnessScratch/grant.out" 2> /dev/null ; then
-		harnessGrantOpen="$( LC_ALL=C awk '$1 == "OPEN-ASK:" && $2 != "" { print $2, $3, $4 ; }' "$harnessScratch/grant.out" 2> /dev/null )" || harnessGrantOpen=""
+		harnessGrantOpen="$( LC_ALL=C awk '$1 == "OPEN-ASK:" && $2 != "" { print $2, $3, $4 ; }' "$harnessScratch/grant.out" 2> /dev/null )" || :
 		[ -z "$harnessGrantOpen" ] || harnessGrantOpenFor="$1"$'\t'"$2"
 		return 1
 	fi

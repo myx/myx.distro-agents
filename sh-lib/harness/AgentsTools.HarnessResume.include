@@ -51,7 +51,7 @@ AgentsReviewContextResumeEligible(){ ## record path (may be empty)
 	## whose header the check below holds to this run (AgentsHarnessContextFileOf, AgentsHarnessContext.include).
 	if [ -f "${ctxRecord%/*}/context.$ctxSpawn.jsonl" ] ; then ctxFile="${ctxRecord%/*}/context.$ctxSpawn.jsonl" ; else ctxFile="${ctxRecord%/*}/context.jsonl" ; fi
 	ctxWhy="$( AgentsHarnessContextCheck "$ctxFile" )" || { printf 'the kept context does not load: %s' "$ctxWhy" ; return 1 ; }
-	ctxSession="$( head -1 "$ctxFile" | LC_ALL=C awk -v path=session -v optional=1 -f "$agentsHarnessResumeLib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || ctxSession=""
+	ctxSession="$( head -1 "$ctxFile" | LC_ALL=C awk -v path=session -v optional=1 -f "$agentsHarnessResumeLib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 	[ "$ctxSession" = "$ctxSpawn" ] || { printf 'the kept context belongs to session %s, not %s' "${ctxSession:--}" "$ctxSpawn" ; return 1 ; }
 	! AgentsReviewChildLive "$ctxRecord" > /dev/null || { printf 'the old session is still running' ; return 1 ; }
 	printf '%s' "$ctxFile"
@@ -69,7 +69,7 @@ AgentsToolsSpawnProxyHarnessResumeRun(){ ## session id, session thread, conversa
 	local runMark runRc=0 runFrom="" runPid runSeen=""
 	type AgentsToolsSpawnProxyRunRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
 	shift 8
-	runFrom="$( head -1 "$runContext" 2>/dev/null | LC_ALL=C awk -v path=session -v optional=1 -f "$agentsHarnessResumeLib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || runFrom=""
+	runFrom="$( head -1 "$runContext" 2>/dev/null | LC_ALL=C awk -v path=session -v optional=1 -f "$agentsHarnessResumeLib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 	runMark="${MDAT_SPAWN_LAUNCH_MARKER:-$MMDAPP/.local/temp/mdat-$MDAT_SPAWN_SESSION_ID.launch}.resume-context"
 	rm -f "$runMark"
 	type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.include"

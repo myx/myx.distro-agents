@@ -79,7 +79,7 @@ agentsSessionControlOutcomesKept=4
 AgentsToolsSessionControlRequestSeconds(){ ## key, default
 	local secondsValue
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	secondsValue="$( AgentsToolsConfigOption magic-team --select-default "$1" "$2" 2> /dev/null )" || secondsValue=""
+	secondsValue="$( AgentsToolsConfigOption magic-team --select-default "$1" "$2" 2> /dev/null )" || :
 	case "$secondsValue" in ''|*[!0123456789]*|0|????????*) secondsValue="$2" ;; esac
 	printf '%s\n' "$secondsValue"
 }
@@ -161,7 +161,7 @@ AgentsToolsSessionControlRequestThread(){ ## session id, the kind
 	case "$threadPid" in ''|*[!0123456789]*) return 1 ;; esac
 	case "$threadLine" in "$threadPid "?*) ;; *) return 1 ;; esac
 	[ "$( printf '%s\n' "$threadPid" | AgentsToolsRunProcessesBegan )" = "$threadLine" ] || return 1
-	threadArgs="$( LC_ALL=C ps -ww -o args= -p "$threadPid" 2> /dev/null )" || threadArgs=""
+	threadArgs="$( LC_ALL=C ps -ww -o args= -p "$threadPid" 2> /dev/null )" || :
 	case " $threadArgs " in
 		*" --intern-session-control --run --session-id $1 "*) ;;
 		*) requestThreadWhy="pid $threadPid holds session $1 and is no control thread that runs" ; return 1 ;;
@@ -247,8 +247,8 @@ AgentsToolsSessionControlRequestKill(){ ## the operation as it was called, the i
 		AgentsToolsManagerSessionKill "$viaOp" "$viaId" "$viaOwn" "${requestBy:-unknown}"
 		return $?
 	fi
-	viaRecord="$( AgentsToolsSpawnRecord "$viaId" < /dev/null )" || viaRecord=""
-	[ -z "$viaRecord" ] || viaSession="$( AgentsToolsRegistryHeader "$( AgentsToolsRegistryFrontmatter "$viaRecord" )" session-id )" || viaSession=""
+	viaRecord="$( AgentsToolsSpawnRecord "$viaId" < /dev/null )" || :
+	[ -z "$viaRecord" ] || viaSession="$( AgentsToolsRegistryHeader "$( AgentsToolsRegistryFrontmatter "$viaRecord" )" session-id )" || :
 	case "$viaSession" in ''|-) viaSession="$viaId" ;; esac
 	case "$viaSession" in .|..|*/*|*[[:space:]]*) viaSession="" ;; esac
 	if [ -z "$viaOwn" ] && [ "$viaId" = "$viaSession" ] ; then viaFor="session" ; else viaFor="run $viaId" ; fi
@@ -265,7 +265,7 @@ AgentsToolsSessionControlRequestKill(){ ## the operation as it was called, the i
 		type AgentsToolsManagerConsoleUser > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.include"
 		viaBy="$( AgentsToolsManagerConsoleUser )"
 		viaFrom="$SECONDS"
-		viaAside="$( mktemp "$viaDir/request.aside.XXXXXX" 2> /dev/null )" || viaAside=""
+		viaAside="$( mktemp "$viaDir/request.aside.XXXXXX" 2> /dev/null )" || :
 		if [ -n "$viaAside" ] ; then
 			viaMine="$( date -u +%Y%m%dT%H%M%SZ ).${viaAside##*.}"
 			if printf 'request: %s\nkind: %s\nfor: %s\nsession: %s\nby: %s\nat: %s\nasked: %s\nwait: %s\n' \
@@ -296,7 +296,7 @@ AgentsToolsSessionControlRequestKill(){ ## the operation as it was called, the i
 					if [ "$(( SECONDS - viaFrom ))" -gt "$viaWait" ] ; then
 						## Taken back by one rename, to a name of this call's own: of this and
 						## the call of the thread only one moves the file.
-						viaBack="$( mktemp "$viaDir/request.back.XXXXXX" 2> /dev/null )" || viaBack=""
+						viaBack="$( mktemp "$viaDir/request.back.XXXXXX" 2> /dev/null )" || :
 						if [ -z "$viaBack" ] ; then
 							viaWhy="the control thread of session $viaSession, pid $viaThreadPid, did not take the request within ${viaWait}s, and the request, which could not be taken back, is one it carries out no more"
 							break
@@ -368,7 +368,7 @@ AgentsToolsSessionControlRequestCarry(){ ## session id, the bound of a kill in s
 	local requestResult="" requestReason="" requestStatus="" requestDoneAt="" requestProcess=""
 	local agentsSessionControlCarried=""
 	mv -f "$carryDir/request" "$carryDir/request.taken" 2> /dev/null || return 0
-	carryMe="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || carryMe=""
+	carryMe="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
 	if ! AgentsToolsSessionControlRequestRead "$carryDir/request.taken" ; then
 		rm -rf "$carryDir/request.taken" 2> /dev/null
 		printf '%s %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "session $carrySession: what stood as a request of the console names no request, and is removed -- nothing was done"
@@ -399,8 +399,8 @@ AgentsToolsSessionControlRequestCarry(){ ## session id, the bound of a kill in s
 	fi
 	if [ -z "$carryResult" ] ; then
 		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
-		carryOut="$( mktemp "$MMDAPP/.local/temp/mdat-session-control-rows.XXXXXX" 2> /dev/null )" || carryOut=""
-		carryErr="$( mktemp "$MMDAPP/.local/temp/mdat-session-control-notes.XXXXXX" 2> /dev/null )" || carryErr=""
+		carryOut="$( mktemp "$MMDAPP/.local/temp/mdat-session-control-rows.XXXXXX" 2> /dev/null )" || :
+		carryErr="$( mktemp "$MMDAPP/.local/temp/mdat-session-control-notes.XXXXXX" 2> /dev/null )" || :
 		if [ -z "$carryOut" ] || [ -z "$carryErr" ] ; then
 			carryResult="failed" ; carryReason="the files its rows are kept in could not be made under $MMDAPP/.local/temp -- nothing was done"
 		else
@@ -461,7 +461,7 @@ AgentsToolsSessionControlRequestStart(){
 		;;
 	esac
 	disown "$startPid" 2> /dev/null || :
-	startBegan="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || startBegan=""
+	startBegan="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || :
 	controlRequestCall="${startBegan:-$startPid}"
 	AgentsToolsSessionControlSay event "session $controlSession: a request of the console stands, and is carried out by pid $startPid, apart from the tick, within ${controlRequestBound}s"
 	return 0

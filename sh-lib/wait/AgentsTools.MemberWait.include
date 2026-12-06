@@ -315,7 +315,7 @@ AgentsWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <start>` for
 	agentsWaitFolderShell=""
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	## This shell's own process: `$$` at the top of the process, else the parent of a child, as `$$` names no subshell.
-	if [ "${BASH_SUBSHELL:-1}" = 0 ] ; then sweepSelf="$$" ; else sweepSelf="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || sweepSelf="" ; fi
+	if [ "${BASH_SUBSHELL:-1}" = 0 ] ; then sweepSelf="$$" ; else sweepSelf="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || : ; fi
 	case "$sweepSelf" in ''|*[!0123456789]*) return 0 ;; esac
 	for sweepDir in "$MMDAPP/.local/temp/mdat-member-wait.$1."* ; do
 		[ -d "$sweepDir" ] && [ ! -L "$sweepDir" ] || continue
@@ -340,7 +340,7 @@ AgentsWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <start>` for
 	## The pids of the list and this shell's own, and this shell's line of their reading, by the shell itself.
 	sweepPids="$sweepSelf"
 	while IFS= read -r sweepLine ; do [ -z "$sweepLine" ] || sweepPids="$sweepPids"$'\n'"${sweepLine%% *}" ; done <<< "$sweepList"
-	sweepBegan="$( printf '%s\n' "$sweepPids" | AgentsToolsRunProcessesBegan )" || sweepBegan=""
+	sweepBegan="$( printf '%s\n' "$sweepPids" | AgentsToolsRunProcessesBegan )" || :
 	while IFS= read -r sweepLine ; do case "$sweepLine" in "$sweepSelf "*) agentsWaitFolderShell="$sweepLine" ; break ;; esac ; done <<< "$sweepBegan"
 	[ -n "$agentsWaitFolderShell" ] || return 0
 	printf '%s' "$sweepList" | while IFS=$'\t' read -r sweepOwner sweepDir ; do

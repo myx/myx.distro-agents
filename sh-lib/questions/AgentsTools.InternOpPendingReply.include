@@ -30,9 +30,9 @@
 AgentsToolsPendingReplyFloorNotice(){ ## record file, pending id, verdict (may be empty), answered by (may be empty), `amended` for a correction (may be empty)
 	local noticeOwner="" noticeSession="" noticeKind="" noticeQuestion="" noticeBody
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	noticeOwner="$( AgentsToolsFrontmatterKey "$1" owner )" || noticeOwner=""
-	noticeSession="$( AgentsToolsFrontmatterKey "$1" session-id )" || noticeSession=""
-	noticeKind="$( AgentsToolsFrontmatterKey "$1" kind )" || noticeKind=""
+	noticeOwner="$( AgentsToolsFrontmatterKey "$1" owner )" || :
+	noticeSession="$( AgentsToolsFrontmatterKey "$1" session-id )" || :
+	noticeKind="$( AgentsToolsFrontmatterKey "$1" kind )" || :
 	case "$noticeOwner" in ''|-) return 1 ;; esac
 	case "$noticeSession" in ''|-|*/*|.|..) return 1 ;; esac
 	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"

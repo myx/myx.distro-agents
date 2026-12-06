@@ -78,7 +78,7 @@ MDLT_ORIGIN="${MDLT_ORIGIN:-$hookWs/.local}"
 
 ## The document as it stands, and as it would be. A Write has its after in content; an Edit applies its
 ## edits to the file, as the harness does, once.
-hookBefore="$( cat -- "$hookPath" 2>/dev/null )" || hookBefore=""
+hookBefore="$( cat -- "$hookPath" 2>/dev/null )" || :
 hookAfter=""
 case "$hookToolName" in
 	Write)

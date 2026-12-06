@@ -67,7 +67,7 @@ if [ "${1:-}" = "--list-models" ] ; then
 		6|7) echo "⛔ ERROR: $HARNESS_SELF_NAME: the local server could not be reached (curl rc=$localRc), so no model was read" >&2 ; exit 1 ;;
 		*) echo "⛔ ERROR: $HARNESS_SELF_NAME: the request to the local server did not complete (curl rc=$localRc), so no model was read" >&2 ; exit 1 ;;
 	esac
-	localIds="$( printf '%s' "$localBody" | tr ',{}[]' '\n\n\n\n\n' | sed -n 's/^ *"id" *: *"\([^"]*\)".*/\1/p' )" || localIds=""
+	localIds="$( printf '%s' "$localBody" | tr ',{}[]' '\n\n\n\n\n' | sed -n 's/^ *"id" *: *"\([^"]*\)".*/\1/p' )" || :
 	[ -n "$localIds" ] || { echo "⛔ ERROR: $HARNESS_SELF_NAME: the local server's answer named no model, so no model was read" >&2 ; exit 1 ; }
 	harnessSelfName="$HARNESS_SELF_NAME" harnessBad="" harnessOff=""
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLimits.include"

@@ -694,7 +694,7 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 		type AgentsToolsManagerKillMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.ManagerSessionKill.include"
 		AgentsToolsManagerKillMark "$stopKillRecord" "$stopKillBy" "$( date +"%Y-%m-%d %H:%M %z" )" < /dev/null || :
 	fi
-	stopKept="$( printf '%s\n' "$stopPids" | AgentsHarnessStopKept )" || stopKept=""
+	stopKept="$( printf '%s\n' "$stopPids" | AgentsHarnessStopKept )" || :
 	for stopPid in $stopPids ; do
 		kill -TERM "$stopPid" 2>/dev/null || :
 	done

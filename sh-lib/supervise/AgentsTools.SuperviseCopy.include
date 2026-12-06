@@ -130,7 +130,7 @@ AgentsToolsSuperviseCopy(){ ## <from-run> <source> <to-run> <destination>
 		fi
 		copyRaised=( ${copyRaised[@]+"${copyRaised[@]}"} "$copyWalk" )
 	done
-	copyTmp="$( mktemp "$copyDir/.supervise-copy.XXXXXX" 2> /dev/null )" || copyTmp=""
+	copyTmp="$( mktemp "$copyDir/.supervise-copy.XXXXXX" 2> /dev/null )" || :
 	if [ -z "$copyTmp" ] || ! cp -p "$copySrc" "$copyTmp" 2> /dev/null ; then
 		[ -z "$copyTmp" ] || rm -f -- "$copyTmp" 2> /dev/null || :
 		AgentsToolsSuperviseCopyClose drop
@@ -144,7 +144,7 @@ AgentsToolsSuperviseCopy(){ ## <from-run> <source> <to-run> <destination>
 	fi
 	## A read-only way down keeps its rule: the file is put there with no write bit of its own.
 	[ "$copyReadOnly" = no ] || chmod a-w "$copyTmp" 2> /dev/null || :
-	copyBytes="$( LC_ALL=C wc -c < "$copyTmp" 2> /dev/null )" ; copyBytes="${copyBytes// /}" || copyBytes=""
+	copyBytes="$( LC_ALL=C wc -c < "$copyTmp" 2> /dev/null )" ; copyBytes="${copyBytes// /}" || :
 	mv -f "$copyTmp" "$copyDst" 2> /dev/null || {
 		rm -f -- "$copyTmp" 2> /dev/null || :
 		AgentsToolsSuperviseCopyClose drop

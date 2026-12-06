@@ -90,7 +90,7 @@ rigRows(){ printf '%s\n' "$1" | LC_ALL=C awk -F '\t' 'NF >= 4 { n++ ; } END { pr
 rigRowField(){ printf '%s\n' "$1" | LC_ALL=C awk -F '\t' -v row="$2" -v col="$3" 'NF >= 4 && ++n == row { print $col ; exit ; }' ; }
 
 echo '-- 1. the scan is a scan of the tooling --'
-rigNames="$( bash -c ". '$rigPkg/sh-lib/session/AgentsTools.InputScanDef.include' ; AgentsToolsInputScanNames" 2> /dev/null )" || rigNames=""
+rigNames="$( bash -c ". '$rigPkg/sh-lib/session/AgentsTools.InputScanDef.include' ; AgentsToolsInputScanNames" 2> /dev/null )" || :
 rigAssert 'doc-comments is a scan a routine may declare' "$( printf '%s\n' "$rigNames" | LC_ALL=C grep -c -x doc-comments )" 1
 rigAssert 'and it is listed among its siblings' "$( printf '%s\n' "$rigNames" | LC_ALL=C awk 'NF { n++ ; } END { print n + 0 ; }' )" 9
 rigRoute="$( "$rigTool" --intern-op-doc-comments-input-scan 2>&1 )" || :

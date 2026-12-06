@@ -110,8 +110,8 @@ AgentsToolsInstallScanMembers(){
 			scanDiscoveryError="true" ; scanDiscoveryTrusted="false"
 		else
 			local dLine dProject dRest dSkillsetPath dHostGlob dMember dHostShort dHostFull
-			dHostShort="$( hostname -s 2>/dev/null )" || dHostShort=""
-			dHostFull="$( hostname 2>/dev/null )" || dHostFull=""
+			dHostShort="$( hostname -s 2>/dev/null )" || :
+			dHostFull="$( hostname 2>/dev/null )" || :
 			while IFS= read -r dLine ; do
 				[ -n "$dLine" ] || continue
 				dProject="${dLine%% *}"
@@ -436,7 +436,7 @@ AgentsToolsInstallDshMcpClient(){ ## dsh home
 		return 0
 	fi
 
-	mcpPnpm="$( command -v pnpm 2>/dev/null )" || mcpPnpm=""
+	mcpPnpm="$( command -v pnpm 2>/dev/null )" || :
 	if [ -n "$mcpPnpm" ] ; then
 		"$mcpPnpm" --dir "$mcpProfile" add "$agentsDshMcpClientPackage@$agentsDshMcpClientVersion" >&2 || mcpRc=$?
 	else

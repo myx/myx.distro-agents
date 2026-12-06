@@ -235,7 +235,7 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 ## up. Prints FORWARDED-TO; rc 1, said on stderr, when it was not posted or could not be kept.
 AgentsToolsEscalationForwardPost(){ ## record file, request id, forwarded by, why the answer before it was not applied, as a post says it (may be empty)
 	local fpFile="$1" fpId="$2" fpBy="$3" fpLead="" fpOut fpChannel fpTs fpAddressees fpEmoji
-	fpLead="$( ASKP_F_by="$fpBy" ASKP_F_reason="${4:-}" ASKP_F_address_to=human-owner AgentsToolsEscalationNote "Ask/forwarded" )" || fpLead=""
+	fpLead="$( ASKP_F_by="$fpBy" ASKP_F_reason="${4:-}" ASKP_F_address_to=human-owner AgentsToolsEscalationNote "Ask/forwarded" )" || :
 	if [ -z "$fpLead" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: the forward could not be posted, so $fpId is still answered only where it was asked: the line it opens with could not be filled from its template (tooling-note.post.format.md, Ask/forwarded)" >&2
 		return 1
@@ -262,7 +262,7 @@ AgentsToolsEscalationForwardPost(){ ## record file, request id, forwarded by, wh
 	## Its click answers, the names its kind's template gives, placed by the bot that posted it:
 	## never an answer themselves, only a click by the one it is addressed to is.
 	type AgentsToolsAskPostReact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
-	fpEmoji="$( AgentsToolsAskPostRecordFill reactions "$fpFile" 2> /dev/null )" || fpEmoji=""
+	fpEmoji="$( AgentsToolsAskPostRecordFill reactions "$fpFile" 2> /dev/null )" || :
 	## A record that keeps no slots of its post still has a kind, and a kind with one answer form has its emoji.
 	[ -n "$fpEmoji" ] || fpEmoji="$( AgentsToolsAskKindRow "$( AgentsToolsEscalationField "$fpFile" kind )" 2> /dev/null && [ -n "$agentsAskRowForm" ] \
 		&& AgentsToolsAskPostFill reactions "$agentsAskRowTemplate" "$agentsAskRowForm" 2> /dev/null )" || fpEmoji=""
@@ -291,7 +291,7 @@ AgentsToolsEscalationReroute(){ ## record file, request id, approver, what is no
 	type AgentsToolsPermissionSessionRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.include"
 	## The same reason as a post says it (`# Reasons`, not-held): who by name, the target by its
 	## place. The record and the result lines keep the exact target.
-	rrSaid="$( ASKP_F_by="$( AgentsToolsPermissionPartyName "$rrBy" )" ASKP_F_tool="$rrTool" ASKP_F_target="$( AgentsToolsPermissionShownTarget "$rrTarget" )" AgentsToolsEscalationNote "Reasons/not-held" )" || rrSaid=""
+	rrSaid="$( ASKP_F_by="$( AgentsToolsPermissionPartyName "$rrBy" )" ASKP_F_tool="$rrTool" ASKP_F_target="$( AgentsToolsPermissionShownTarget "$rrTarget" )" AgentsToolsEscalationNote "Reasons/not-held" )" || :
 	rrRunning="$( AgentsToolsPermissionSessionRunning "$rrSession" )"
 	while IFS= read -r rrOne ; do
 		[ -n "$rrOne" ] && [ "$rrOne" != "human-owner" ] || continue
@@ -303,7 +303,7 @@ AgentsToolsEscalationReroute(){ ## record file, request id, approver, what is no
 	[ -z "$rrHolder" ] || rrThread="$( AgentsToolsPermissionSessionThread "$rrSession" )"
 	[ -n "$rrThread" ] || rrHolder=""
 	if [ -n "$rrHolder" ] ; then
-		rrNote="$( ASKP_F_member="$rrOwner" ASKP_F_address_to="$rrHolder" ASKP_F_reason="$rrSaid" ASKP_F_request_id="$rrId" AgentsToolsEscalationNote "Ask/now-yours" )" || rrNote=""
+		rrNote="$( ASKP_F_member="$rrOwner" ASKP_F_address_to="$rrHolder" ASKP_F_reason="$rrSaid" ASKP_F_request_id="$rrId" AgentsToolsEscalationNote "Ask/now-yours" )" || :
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		[ -n "$rrNote" ] && [ -n "$rrSaid" ] && printf '%s\n' "$rrNote" \
 			| AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$rrOwner" "$rrThread" --identity-bot --address-to "$rrHolder" --from-stdin > /dev/null 2>&1 || {
@@ -551,7 +551,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		permission:allow-folder|permission:allow-project) applyWide="${applyVerdict#allow-}" ;;
 	esac
 	if [ -n "$applyWide" ] ; then
-		applyFolder="$( AgentsToolsEscalationFolder "$applyFile" "$applyWide" )" || applyFolder=""
+		applyFolder="$( AgentsToolsEscalationFolder "$applyFile" "$applyWide" )" || :
 		if [ -z "$applyFolder" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: $applyId offers no $applyWide that can be allowed, so $applyVerdict is not applied and the request stays open" >&2
 			AgentsToolsEscalationConfirm "$applyFile" "$applyId" not-applied "$applyVerdict" "$applyBy" "$applyFromForward" "$( ASKP_F_offer="$applyWide" AgentsToolsEscalationTemplateBlock permission "Reasons/not-offered" )"
@@ -646,7 +646,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		## entry the project. What was worked out above stands only for the answer it was worked
 		## out for: a noted answer completed in place of this call's is worked out anew.
 		permission:allow-folder|permission:allow-project)
-			[ -n "$applyFolder" ] && [ "$applyWide" = "${applyVerdict#allow-}" ] || applyFolder="$( AgentsToolsEscalationFolder "$applyFile" "${applyVerdict#allow-}" )" || applyFolder=""
+			[ -n "$applyFolder" ] && [ "$applyWide" = "${applyVerdict#allow-}" ] || applyFolder="$( AgentsToolsEscalationFolder "$applyFile" "${applyVerdict#allow-}" )" || :
 			type AgentsToolsPermissionSetApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetApply.include"
 			if [ -n "$applyFolder" ] && [ ! -f "${applyFile%.md}.set" ] ; then
 				{
@@ -681,7 +681,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 				esac
 				rm -f "$applyNote" 2>/dev/null
 				AgentsToolsEscalationClaimGive
-				applyWhy="$( printf '%s\n' "$applyWhy" | LC_ALL=C grep -m1 -F '⛔' )" || applyWhy=""
+				applyWhy="$( printf '%s\n' "$applyWhy" | LC_ALL=C grep -m1 -F '⛔' )" || :
 				echo "$MDSC_CMD: ⛔ ERROR: the grant of $applyVerdict for $applyId could not be written, so the verdict is not applied and the request stays open${applyWhy:+ -- $applyWhy}" >&2
 				## Said in the thread too, so who answered is not left thinking it worked.
 				AgentsToolsEscalationConfirm "$applyFile" "$applyId" not-applied "$applyVerdict" "$applyBy" "$applyFromForward" "The grant could not be written."
@@ -910,7 +910,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	local threadErrFile="" threadErr="" threadAs="member $threadMember" threadFilterRc=0
 	[ -z "$threadAsBot" ] || threadAs="the team bot"
 	[ -n "$threadChannel" ] && [ -n "$threadQuestion" ] && [ -n "$threadRoot" ] && [ -n "$threadAuthors" ] || { printf 'OPEN\t\n' ; return 0 ; }
-	threadErrFile="$( mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mktemp "$MMDAPP/.local/temp/mdat-escalation-thread.XXXXXX" 2> /dev/null )" || threadErrFile=""
+	threadErrFile="$( mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mktemp "$MMDAPP/.local/temp/mdat-escalation-thread.XXXXXX" 2> /dev/null )" || :
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	threadWork="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$threadMember" "$threadChannel:$threadRoot" --thread ${threadAsBot:+--identity-bot} 2> "${threadErrFile:-/dev/null}" )" || threadRc=$?
 	if [ "$threadRc" != "0" ] ; then
@@ -1170,7 +1170,7 @@ AgentsToolsEscalationConsoleTrace(){ ## record file, request id, block (console-
 	local traceChannel traceThread traceTo traceText traceArgs
 	traceChannel="$( AgentsToolsEscalationField "$1" channel )" ; traceThread="$( AgentsToolsEscalationField "$1" thread-ts )"
 	[ -n "$traceChannel" ] && [ -n "$traceThread" ] || return 0
-	traceText="$( ASKP_F_by="$4" ASKP_F_option="$5" ASKP_F_text="$6" AgentsToolsEscalationNote "Ask/$3" )" || traceText=""
+	traceText="$( ASKP_F_by="$4" ASKP_F_option="$5" ASKP_F_text="$6" AgentsToolsEscalationNote "Ask/$3" )" || :
 	if [ -z "$traceText" ] ; then
 		echo "⚠️ WARNING: $MDSC_CMD: $2 is answered from the console, but the line that says so could not be filled from its template (tooling-note.post.format.md, Ask/$3)" >&2
 		return 0

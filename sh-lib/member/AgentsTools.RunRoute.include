@@ -170,7 +170,7 @@ AgentsToolsRunRoute(){ ## spawn record path, `default` for the address it has wh
 	routeSession="$( AgentsToolsFrontmatterKey "$routeRecord" parent-session-id )"
 	if AgentsToolsAssertBareName "$routeSession" "the parent session" AgentsToolsRunRoute 2> /dev/null ; then
 		routeInitiator="$( AgentsToolsFrontmatterKey "$routeRecord" parent-member )"
-		routeExecutor="$( AgentsToolsRunRouteMember "$routeSession" )" || routeExecutor=""
+		routeExecutor="$( AgentsToolsRunRouteMember "$routeSession" )" || :
 		for routeOne in $( [ "$agentsRunRouteMemberFirst" = executor ] && printf '%s %s' "$routeExecutor" "$routeInitiator" || printf '%s %s' "$routeInitiator" "$routeExecutor" ) ; do
 			AgentsToolsRunRouteAvailable "$routeSession" "$routeOne" "$routeRecord" || continue
 			printf '%s:%s\n' "$routeSession" "$routeOne"

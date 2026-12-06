@@ -14,7 +14,7 @@
 			MDAT_SESSION_ID="$internSessionId"
 			if [ -z "${MDAT_SPAWN_AGENT:-}" ] ; then
 				type AgentsToolsAuthorityFounder > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
-				internFounderRecord="$( AgentsToolsAuthorityFounder "$internSessionId" )" || internFounderRecord=""
+				internFounderRecord="$( AgentsToolsAuthorityFounder "$internSessionId" )" || :
 				if [ -n "$internFounderRecord" ] ; then
 					MDAT_SPAWN_AGENT="$( AgentsToolsAuthorityField "$internFounderRecord" owner )"
 					MDAT_SPAWN_SESSION_ID="$( AgentsToolsAuthorityField "$internFounderRecord" spawn-id )"

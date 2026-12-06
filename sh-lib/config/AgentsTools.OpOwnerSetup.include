@@ -491,7 +491,7 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 			done
 			if [ -z "$setupMissingModel" ] ; then
 				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-				setupMissingModel="$( MMDAPP="${setupWorkspaceRoot:-${MMDAPP%/}}" ; AgentsToolsConfigOption magic-team --select REFLECT_MODELS 2> /dev/null )" || setupMissingModel=""
+				setupMissingModel="$( MMDAPP="${setupWorkspaceRoot:-${MMDAPP%/}}" ; AgentsToolsConfigOption magic-team --select REFLECT_MODELS 2> /dev/null )" || :
 			fi
 			type AgentsToolsReflectHalfLacks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.include"
 			local setupMissingPair="" setupMissingLine="" setupMissingAny=""
@@ -835,8 +835,8 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 				local setupReflectShort=""
 				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 				type AgentsToolsReflectModelsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.include"
-				setupReflectModel="$( AgentsToolsConfigOption magic-team --select REFLECT_MODELS 2> /dev/null )" || setupReflectModel=""
-				setupReflectPair="$( AgentsToolsReflectModelsParse "$setupReflectModel" 2> /dev/null )" || setupReflectPair=""
+				setupReflectModel="$( AgentsToolsConfigOption magic-team --select REFLECT_MODELS 2> /dev/null )" || :
+				setupReflectPair="$( AgentsToolsReflectModelsParse "$setupReflectModel" 2> /dev/null )" || :
 				if [ -z "$setupReflectPair" ] ; then
 					[ "$setupOperation" != "--check" ] || {
 						echo "REFLECT_MODELS: FAIL"
@@ -1483,7 +1483,7 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 				## Read only where the scope file already exists: a --select creates the file it reads.
 				setupCliValue=""
 				if AgentsSettingsScopeHas "$setupHere" "magic-team" ; then
-					setupCliValue="$( AgentsToolsOwnerSpawnCli "$setupHere" )" || setupCliValue=""
+					setupCliValue="$( AgentsToolsOwnerSpawnCli "$setupHere" )" || :
 				fi
 				if [ -z "$setupCliValue" ] ; then
 					[ "$setupOperation" != "--check" ] || {
@@ -1665,7 +1665,7 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 				## --agents-config-option creates the file it reads.
 				setupCliValue=""
 				if AgentsSettingsScopeHas "$setupHere" "magic-team" ; then
-					setupCliValue="$( AgentsToolsOwnerSpawnCli "$setupHere" )" || setupCliValue=""
+					setupCliValue="$( AgentsToolsOwnerSpawnCli "$setupHere" )" || :
 				fi
 				if [ -z "$setupCliValue" ] ; then
 					[ "$setupOperation" != "--check" ] || {
@@ -1990,7 +1990,7 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 					## operation applies nothing.
 					setupCliValue=""
 					if AgentsSettingsScopeHas "$setupRoot" "magic-team" ; then
-						setupCliValue="$( AgentsToolsOwnerSpawnCli "$setupRoot" )" || setupCliValue=""
+						setupCliValue="$( AgentsToolsOwnerSpawnCli "$setupRoot" )" || :
 					fi
 					setupWillRun="$setupCliValue"
 					if [ -z "$setupCliValue" ] ; then

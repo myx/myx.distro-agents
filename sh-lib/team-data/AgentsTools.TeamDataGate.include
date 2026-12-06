@@ -52,7 +52,7 @@ AgentsToolsWorkspaceMode(){
 		printf '%s\n' "$agentsWorkspaceModeKept"
 		return 0
 	fi
-	modeValue="$( set -- --agents-config-option magic-team --select "$agentsManagerConfigModeKey" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || modeValue=""
+	modeValue="$( set -- --agents-config-option magic-team --select "$agentsManagerConfigModeKey" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
 	case " $agentsManagerConfigModes " in
 		*" ${modeValue:-.} "*) ;;
 		*)

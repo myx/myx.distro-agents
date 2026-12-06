@@ -79,7 +79,7 @@ AgentsToolsSuperviseRead(){ ## <run-id> [--tail <n>] [--thread-lines <n>] [--no-
 		if [ -n "$readThreadValue" ] ; then
 			type AgentsToolsSessionChatThreadMessages > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 			type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
-			readMemberId="$( AgentsSlackIdentityId "${readMember:--}" 2> /dev/null )" || readMemberId=""
+			readMemberId="$( AgentsSlackIdentityId "${readMember:--}" 2> /dev/null )" || :
 			AgentsToolsSessionChatThreadMessages "${readSession:-$readRun}" "$readThreadValue" "${readMember:--}" "$readMemberId" "$readThreadLines" \
 				| while IFS= read -r readLine ; do printf 'message\t%s\n' "$readLine" ; done
 		fi

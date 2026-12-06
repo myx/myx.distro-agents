@@ -253,7 +253,7 @@
 
 				local dcOwnedReal="" dcSame="true"
 				dcOwnedReal="$( printf '%s\n' "$ownedMembers" | LC_ALL=C awk -v m="$dcMember" 'NF && $1 == m { sub( /^[^ ]+ /, "" ) ; print ; exit ; }' )"
-				dcOwnedReal="$( cd "$dcOwnedReal" 2>/dev/null && pwd -P )" || dcOwnedReal=""
+				dcOwnedReal="$( cd "$dcOwnedReal" 2>/dev/null && pwd -P )" || :
 				while IFS= read -r dcSrc ; do
 					[ -n "$dcSrc" ] || continue
 					[ -n "$dcOwnedReal" ] && [ "$( cd "$dcSrc" 2>/dev/null && pwd -P )" = "$dcOwnedReal" ] || dcSame="false"
@@ -751,7 +751,7 @@
 						case " $errorMembers " in *" $reportName "*) continue ;; esac
 						case " $rulesNames " in *" $reportName "*) continue ;; esac
 						## the slot is read back after any relink this run, so the row says where the link resolves now
-						reportTarget="$( readlink "$targetRoot/$reportName" 2>/dev/null )" || reportTarget=""
+						reportTarget="$( readlink "$targetRoot/$reportName" 2>/dev/null )" || :
 						AgentsToolsInstallReportIcon "$reportName"
 						AgentsToolsInstallClassifyTarget "$reportTarget" "$workspace"
 						reportHome="$classifyHome" ; reportWspace="$classifyWspace"
@@ -772,7 +772,7 @@
 					done
 					for reportName in $foreignMembers ; do
 						case " $rulesNames " in *" $reportName "*) continue ;; esac
-						reportTarget="$( readlink "$targetRoot/$reportName" 2>/dev/null )" || reportTarget=""
+						reportTarget="$( readlink "$targetRoot/$reportName" 2>/dev/null )" || :
 						AgentsToolsInstallReportIcon "$reportName"
 						AgentsToolsInstallClassifyTarget "$reportTarget" "$workspace"
 						reportHome="$classifyHome" ; reportWspace="$classifyWspace"

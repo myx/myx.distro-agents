@@ -55,19 +55,19 @@ AgentsToolsSeenReact(){ ## member, <conversation>:<ts> of the message
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	## The account the member's own reaction runs as, where this workspace already knows it: the cache the send and the
 	## wait both read. It names the account in the log, and makes no request of its own.
-	seenAccount="$( LC_ALL=C awk '$2 ~ /^U[A-Z0-9]+$/ { print $2 ; exit ; }' "$MMDAPP/.local/cache/comms/slack/.user-id-$seenMember.txt" 2> /dev/null )" || seenAccount=""
+	seenAccount="$( LC_ALL=C awk '$2 ~ /^U[A-Z0-9]+$/ { print $2 ; exit ; }' "$MMDAPP/.local/cache/comms/slack/.user-id-$seenMember.txt" 2> /dev/null )" || :
 	for seenIdentity in user bot ; do
 		seenRc=0
 		seenDiag="$( { AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-react "$seenMember" "$seenTarget" eyes \
 			$( [ "$seenIdentity" = user ] || printf '%s' --identity-bot ) 2>&1 1>&3 3>&- ; } 3>&1 )" || seenRc=$?
-		seenActor="$( LC_ALL=C sed -n '/^ACTING_IDENTITY=/{ s/^ACTING_IDENTITY=//p; q; }' <<< "$seenDiag" )" || seenActor=""
+		seenActor="$( LC_ALL=C sed -n '/^ACTING_IDENTITY=/{ s/^ACTING_IDENTITY=//p; q; }' <<< "$seenDiag" )" || :
 		case "$seenActor" in
 			bot) seenActor="bot:bot" ;;
 			user) seenActor="user:${seenAccount:-user}" ;;
 			*) seenActor="$seenIdentity:${seenAccount:-user}" ;;
 		esac
-		seenReason="$( LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }' <<< "$seenDiag" )" || seenReason=""
-		[ -n "$seenReason" ] || seenReason="$( LC_ALL=C sed -n '/^⛔ ERROR: [^:]*: /{ s/^⛔ ERROR: [^:]*: //p; q; }' <<< "$seenDiag" )" || seenReason=""
+		seenReason="$( LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }' <<< "$seenDiag" )" || :
+		[ -n "$seenReason" ] || seenReason="$( LC_ALL=C sed -n '/^⛔ ERROR: [^:]*: /{ s/^⛔ ERROR: [^:]*: //p; q; }' <<< "$seenDiag" )" || :
 		[ -n "$seenReason" ] || seenReason="the call failed with no diagnostic"
 		if [ "$seenRc" = "0" ] ; then
 			AgentsToolsSeenLog "$seenMember" "$seenTarget" "$seenActor" ok "$seenReason"

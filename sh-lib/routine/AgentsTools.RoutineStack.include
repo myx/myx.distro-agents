@@ -171,7 +171,7 @@ AgentsToolsRoutineStackFrameClosed(){ ## session id, the item whose accept close
 		AgentsToolsLocalLockTake "routine-stack-$closedSession" 30 "the routine stack of $closedSession" || return 1
 		closedLock="$agentsLocalLockPath"
 		type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
-		closedText="$( STACK_FRAMES_NEW="$closedNew" STACK_MOVE_LINE="" AgentsToolsRoutineStackRecordText < "$closedRecord" 2> /dev/null )" || closedText=""
+		closedText="$( STACK_FRAMES_NEW="$closedNew" STACK_MOVE_LINE="" AgentsToolsRoutineStackRecordText < "$closedRecord" 2> /dev/null )" || :
 		type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 		if [ -z "$closedText" ] || ! printf '%s\n' "$closedText" | AgentsSpawnRecordWrite "$closedRecord" ; then
 			AgentsToolsLocalLockGive "$closedLock"
@@ -247,7 +247,7 @@ AgentsToolsBoardAcceptFrameClosed(){ ## item path, the item file name
 	## A session that records no frame asks for nothing, so an item of it is released as it always was. Only a
 	## session that records frames can keep its run.
 	AgentsToolsSessionRoutineStackLines "$frameSession" | LC_ALL=C grep -q . || { printf '0\n' ; return 0 ; }
-	frameLive="$( AgentsToolsRoutineStackFrameClosed "$frameSession" "$frameItem" )" || frameLive=""
+	frameLive="$( AgentsToolsRoutineStackFrameClosed "$frameSession" "$frameItem" )" || :
 	## The count alone goes to standard output, because its caller captures it. The line a reader reads goes to
 	## standard error, so the capture carries no sentence a `case` then fails to match.
 	printf 'ACCEPT-CLOSE: %s frame(s) still ask for work in session %s\n' "${frameLive:-unknown}" "$frameSession" >&2
@@ -279,7 +279,7 @@ AgentsToolsRoutineStackSteps(){ ## the routine file of the frame, session id, sp
 	type AgentsToolsSpawnRoutineMixText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 	type AgentsToolsCheckListRoutineSteps > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
 	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-	stepsMembers="$( AgentsToolsTeamMemberDirectoryText | LC_ALL=C cut -f1 )" || stepsMembers=""
+	stepsMembers="$( AgentsToolsTeamMemberDirectoryText | LC_ALL=C cut -f1 )" || :
 	AgentsToolsSpawnRoutineMixText "$stepsPath" | AgentsToolsCheckListRoutineSteps "$2" "$3" "$stepsMembers"
 }
 ## The first of the frame's steps that the caller's own CheckList has not closed, so a moved run resumes where its list
@@ -311,7 +311,7 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 	case "$moveVerb" in
 		push|replace|return-to)
 			[ -n "$moveRoutine" ] || { echo "$MDSC_CMD: ⛔ ERROR: --routine-stack $moveVerb: it names the routine to move to. Nothing was done." >&2 ; return 1 ; }
-			moveFrames="$( AgentsToolsSpawnRoutineResolve "$moveRoutine" )" || moveFrames=""
+			moveFrames="$( AgentsToolsSpawnRoutineResolve "$moveRoutine" )" || :
 			[ -n "$moveFrames" ] || { echo "$MDSC_CMD: ⛔ ERROR: --routine-stack $moveVerb: nothing was done." >&2 ; return 1 ; }
 			moveRoutineName="${moveFrames##*/}"
 		;;
@@ -332,10 +332,10 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 		chair|routine|tool) ;;
 		*) echo "$MDSC_CMD: ⛔ ERROR: --routine-stack $moveVerb: --by takes chair, routine or tool, and got: $moveBy. Nothing was done." >&2 ; return 1 ;;
 	esac
-	moveRecord="$( AgentsToolsSessionRoutineStackRecord "$moveSession" )" || moveRecord=""
+	moveRecord="$( AgentsToolsSessionRoutineStackRecord "$moveSession" )" || :
 	[ -n "$moveRecord" ] || { echo "$MDSC_CMD: ⛔ ERROR: --routine-stack: session ${moveSession:-<none>} has no record here to hold its stack. Nothing was done." >&2 ; return 1 ; }
 	moveFrameLines="$( AgentsToolsSessionRoutineStackLines "$moveSession" | LC_ALL=C sed -n 's/^routine-stack: //p' )"
-	moveNew="$( printf '%s\n' "$moveFrameLines" | AgentsToolsRoutineStackMoved "$moveVerb" "$moveRoutineName" )" || moveNew=""
+	moveNew="$( printf '%s\n' "$moveFrameLines" | AgentsToolsRoutineStackMoved "$moveVerb" "$moveRoutineName" )" || :
 	[ -n "$moveNew" ] || {
 		case "$moveVerb" in
 			return-to) echo "$MDSC_CMD: ⛔ ERROR: --routine-stack return-to: $moveRoutineName is no frame below the routine in force in session $moveSession. Nothing was done." >&2 ;;
@@ -352,7 +352,7 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 	}
 	moveLock="$agentsLocalLockPath"
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
-	moveText="$( STACK_FRAMES_NEW="$moveNew" STACK_MOVE_LINE="$moveLine" AgentsToolsRoutineStackRecordText < "$moveRecord" 2> /dev/null )" || moveText=""
+	moveText="$( STACK_FRAMES_NEW="$moveNew" STACK_MOVE_LINE="$moveLine" AgentsToolsRoutineStackRecordText < "$moveRecord" 2> /dev/null )" || :
 	case $'\n'"$moveText"$'\n' in *$'\n'"$moveLine"$'\n'*) ;; *) moveText="" ;; esac
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 	if [ -z "$moveText" ] || ! printf '%s\n' "$moveText" | AgentsSpawnRecordWrite "$moveRecord" ; then
@@ -366,11 +366,11 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 	moveListFile="$( AgentsToolsSessionCheckListFile "$moveSession" "$moveMember" )"
 	## A REPLACE REWRITES THE LIST BY ITS MARKS (S6.27): the replaced routine's `step` items go, the new routine's steps
 	## are added before everything kept, and every other item keeps the source it had. Every other move leaves the list alone.
-	moveTopFile="$( AgentsToolsSpawnRoutineResolve "$moveTopName" 2> /dev/null )" || moveTopFile=""
-	[ -z "$moveTopFile" ] || moveStepList="$( AgentsToolsRoutineStackSteps "$moveTopFile" "$moveSession" "$moveSpawn" 2> /dev/null )" || moveStepList=""
+	moveTopFile="$( AgentsToolsSpawnRoutineResolve "$moveTopName" 2> /dev/null )" || :
+	[ -z "$moveTopFile" ] || moveStepList="$( AgentsToolsRoutineStackSteps "$moveTopFile" "$moveSession" "$moveSpawn" 2> /dev/null )" || :
 	if [ "$moveVerb" = "replace" ] ; then
 		type AgentsToolsCheckListReplace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
-			moveDropped="$( AgentsToolsCheckListReplace "$moveListFile" "$moveStepList" 2> /dev/null )" || moveDropped=""
+			moveDropped="$( AgentsToolsCheckListReplace "$moveListFile" "$moveStepList" 2> /dev/null )" || :
 	fi
 	## Stage 3 of the result: the steps of the frame as its run reads them, and the step a moved run starts at. A rewind
 	## runs the steps of the frame again from the first; any other move starts at the first step its own list has not closed.
@@ -379,7 +379,7 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 		if [ "$moveVerb" = "rewind" ] ; then
 			moveStart="${moveSteps%%,*}"
 		else
-			moveStart="$( AgentsToolsRoutineStackStartStep "$moveListFile" "$moveStepList" )" || moveStart=""
+			moveStart="$( AgentsToolsRoutineStackStartStep "$moveListFile" "$moveStepList" )" || :
 		fi
 	fi
 	## The move goes into the event-track thread of the session too; a post that fails leaves the move recorded.

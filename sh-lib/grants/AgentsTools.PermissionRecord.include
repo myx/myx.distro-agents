@@ -95,7 +95,7 @@ AgentsToolsPermissionRefusalRecordInto(){ ## variable, refusal id, session id (m
 ## A new reference id with a prefix (pass-, set-), or rc 1.
 AgentsToolsPermissionNewRef(){ ## prefix
 	local refUuid
-	refUuid="$( uuidgen 2>/dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )" || refUuid=""
+	refUuid="$( uuidgen 2>/dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )" || :
 	[ -n "$refUuid" ] || return 1
 	printf '%s%s' "$1" "$refUuid"
 }

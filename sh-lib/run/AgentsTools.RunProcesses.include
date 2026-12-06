@@ -107,7 +107,7 @@ AgentsToolsRunRecorded(){ ## spawn record file
 ## Whether the record is open is the caller's own question.
 AgentsToolsRunRecordedSupervisor(){ ## spawn record file
 	local supervisorHost supervisorNamed supervisorPid supervisorStart
-	supervisorHost="$( hostname -s 2>/dev/null )" || supervisorHost=""
+	supervisorHost="$( hostname -s 2>/dev/null )" || :
 	[ -n "$supervisorHost" ] || supervisorHost="unknown"
 	supervisorNamed="$( MDAT_REGISTRY_THIS_HOST="$supervisorHost" LC_ALL=C awk '
 		$0 == "---" { if ( ++fenceCount > 1 ) { exit ; } next ; }
@@ -142,7 +142,7 @@ AgentsToolsRunningSpawns(){ ## spawned-sessions registry file, process list text
 	local runningHost runningLines runningLine runningAsked="" runningAlive="" runningNamedIds="" runningRecords="" runningId runningRecord runningNamed runningPid runningStart
 	printf '\n'
 	[ -f "$1" ] || return 0
-	runningHost="$( hostname -s 2>/dev/null )" || runningHost=""
+	runningHost="$( hostname -s 2>/dev/null )" || :
 	[ -n "$runningHost" ] || runningHost="unknown"
 	runningLines="$( printf '%s' "$2" | AgentsToolsRunWords | LC_ALL=C awk -v thisHost="$runningHost" '
 		FILENAME == ARGV[1] { runsAs[$0] = 1 ; next ; }
@@ -153,7 +153,7 @@ AgentsToolsRunningSpawns(){ ## spawned-sessions registry file, process list text
 		$8 != "-" && $4 == thisHost && $6 != "spawn-succeeded" && $6 != "spawn-failed" && $6 != "spawn-ended-without-close" { print "? " $8 ; }
 	' - "$1" 2>/dev/null )" || runningLines=""
 	## The rows to ask a record about, both kinds, and then the records themselves, read in one pass each.
-	runningAsked="$( printf '%s\n' "$runningLines" | LC_ALL=C awk '$1 == "?" || $1 == "=" { print $2 ; }' )" || runningAsked=""
+	runningAsked="$( printf '%s\n' "$runningLines" | LC_ALL=C awk '$1 == "?" || $1 == "=" { print $2 ; }' )" || :
 	if [ -n "$runningAsked" ] ; then
 		for runningId in $runningAsked ; do
 			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -240,7 +240,7 @@ AgentsToolsSpawnRuns(){ ## spawn id, its record file (may be empty)
 		! LC_ALL=C awk '$0 == "---" { if ( ++fenceCount > 1 ) { exit 1 ; } next ; } fenceCount == 1 && index( $0, "run-process: " ) == 1 { exit 0 ; } END { } ' "$runsRecord" 2>/dev/null || runsNamed="named"
 	done
 	[ -z "$runsNamed" ] || return 1
-	runsWords="$( ps -A -ww -o pid=,args= 2>/dev/null | AgentsToolsRunWords )" || runsWords=""
+	runsWords="$( ps -A -ww -o pid=,args= 2>/dev/null | AgentsToolsRunWords )" || :
 	case $'\n'"$runsWords"$'\n' in *$'\n'"$1"$'\n'*) return 0 ;; esac
 	return 1
 }
@@ -273,7 +273,7 @@ AgentsToolsLivenessOf(){ ## spawn id, its record file (may be empty)
 		liveWord=alive
 	else
 		[ -n "$liveRecord" ] && [ -f "$liveRecord" ] || liveRecord="$( AgentsToolsSpawnRecord "$liveId" )"
-		liveHost="$( hostname -s 2> /dev/null )" || liveHost=""
+		liveHost="$( hostname -s 2> /dev/null )" || :
 		[ -n "$liveHost" ] || liveHost="unknown"
 		liveNamed=""
 		[ -z "$liveRecord" ] || liveNamed="$( MDAT_LIVE_HOST="$liveHost" LC_ALL=C awk '
@@ -334,8 +334,8 @@ AgentsToolsRunProcesses(){ ## spawn id, its record file (found by the id where n
 			esac
 		done < "$procRecord" 2> /dev/null
 	fi
-	procList="$( ps -A -ww -o pid=,args= 2>/dev/null )" || procList=""
-	procOwn="$( printf '%s\n' "$procList" | AgentsToolsRunPids "$procWord" )" || procOwn=""
+	procList="$( ps -A -ww -o pid=,args= 2>/dev/null )" || :
+	procOwn="$( printf '%s\n' "$procList" | AgentsToolsRunPids "$procWord" )" || :
 	if [ -z "$procOwn" ] ; then
 		[ -n "$procRecord" ] || procRecord="$( AgentsToolsSpawnRecord "$1" )"
 		[ -n "$procRecord" ] && [ -f "$procRecord" ] || return 0
@@ -396,13 +396,13 @@ AgentsToolsRunProcessArgs(){
 		case "$argsAt" in
 			''|*[!0123456789]*) ;;
 			*) if [ $(( argsNow - argsAt )) -ge 0 ] && [ $(( argsNow - argsAt )) -lt 10 ] ; then
-				agentsProcessArgs="$( cat "$argsFile" 2> /dev/null )" || agentsProcessArgs=""
+				agentsProcessArgs="$( cat "$argsFile" 2> /dev/null )" || :
 				agentsProcessArgs="${agentsProcessArgs#*$'\n'}"
 				[ -n "$agentsProcessArgs" ] && return 0
 			fi ;;
 		esac
 	fi
-	agentsProcessArgs="$( ps -A -ww -o pid=,args= 2> /dev/null )" || agentsProcessArgs=""
+	agentsProcessArgs="$( ps -A -ww -o pid=,args= 2> /dev/null )" || :
 	[ -n "$agentsProcessArgs" ] && [ -d "${argsFile%/*}" ] || return 0
 	{ argsTmp="$( mktemp "$argsFile.XXXXXX" )" && printf '%s\n%s\n' "$argsNow" "$agentsProcessArgs" > "$argsTmp" && mv -f "$argsTmp" "$argsFile" ; } 2> /dev/null || rm -f "$argsTmp" 2> /dev/null
 	return 0
@@ -424,7 +424,7 @@ AgentsToolsRunGroupBegan(){ ## the leader as it was kept, `<pid> <start>`
 	case "$groupPid" in ''|*[!0123456789]*) return 1 ;; esac
 	case "$groupStart" in ''|"$groupLeader"|*' '*) return 1 ;; esac
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
-	groupMembers="$( ps -A -o pid=,pgid= 2>/dev/null | LC_ALL=C awk -v groupId="$groupPid" '$2 == groupId { print $1 ; }' | AgentsToolsRunProcessesBegan )" || groupMembers=""
+	groupMembers="$( ps -A -o pid=,pgid= 2>/dev/null | LC_ALL=C awk -v groupId="$groupPid" '$2 == groupId { print $1 ; }' | AgentsToolsRunProcessesBegan )" || :
 	case $'\n'"$groupMembers"$'\n' in
 		*$'\n'"$groupLeader"$'\n'*) printf '%s\n' "$groupMembers" ; return 0 ;;
 	esac

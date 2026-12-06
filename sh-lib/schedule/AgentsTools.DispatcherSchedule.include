@@ -584,7 +584,7 @@ AgentsToolsScheduleDutyBlockedDetach(){ ## the duty's spawn record
 	blockedSpawn="$( AgentsToolsFrontmatterKey "$blockedRecord" spawn-id )"
 	## INSIDE A SESSION is the run's `session-id` naming a session other than the one its own `spawn-id` founded.
 	[ -n "$blockedSession" ] && [ -n "$blockedSpawn" ] && [ "$blockedSession" != "$blockedSpawn" ] || return 1
-	blockedAt="$( printf '%s\n' "$( AgentsToolsFrontmatterKey "$blockedRecord" started-at )" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || blockedAt=""
+	blockedAt="$( printf '%s\n' "$( AgentsToolsFrontmatterKey "$blockedRecord" started-at )" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 	case "$blockedAt" in ''|*[!0123456789]*) return 1 ;; esac
 	blockedNow="${agentsSchedulePassNow:-$( date +%s )}"
 	blockedIn=$(( blockedNow - blockedAt ))
@@ -633,7 +633,7 @@ AgentsToolsScheduleTeamTags(){ ## the members to look for, spaced; force (yes|no
 	## The accounts of the members, before the read: a read that names a person rewrites the cache they come from.
 	for teamMember in $1 ; do teamIdList="$teamIdList $teamMember=$( AgentsSlackIdentityId "$teamMember" )" ; done
 	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	teamOut="$( DistroAgentsTools --intern-op-comms-slack-read magic-coordinator magic-team --oldest "$teamFloor" 2> /dev/null < /dev/null )" || teamOut=""
+	teamOut="$( DistroAgentsTools --intern-op-comms-slack-read magic-coordinator magic-team --oldest "$teamFloor" 2> /dev/null < /dev/null )" || :
 	teamNewest="$( printf '%s\n' "$teamOut" | LC_ALL=C awk -v floor="$teamFloor" '/^[0-9]+\.[0-9]+ \| / { if ( $1 + 0 > floor + 0 ) { newest = $1 ; } ; } END { print newest ; }' )"
 	for teamMember in $1 ; do
 		teamId="${teamIdList#* $teamMember=}" ; teamId="${teamId%% *}"
@@ -739,7 +739,7 @@ AgentsToolsScheduleTagPointer(){ ## member, the duty's session id (may be empty)
 	pointerOwn="${pointerOwn%%.*}"
 	type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-	pointerSession="$( AgentsToolsSessionChatPointer "${2:-}" "collect:$1:tagged:$1" 2> /dev/null )" || pointerSession=""
+	pointerSession="$( AgentsToolsSessionChatPointer "${2:-}" "collect:$1:tagged:$1" 2> /dev/null )" || :
 	case "${pointerSession%%.*}" in ''|*[!0123456789]*) pointerSession=0 ;; esac
 	pointerSession="${pointerSession%%.*}"
 	[ "$pointerSession" -le "$pointerOwn" ] || pointerOwn="$pointerSession"
@@ -833,7 +833,7 @@ AgentsToolsScheduleDmTags(){ ## the members within their flags to look for, spac
 			read -r dmKeptAt < "$dmStore/dm-roster/$dmMember" || dmKeptAt=""
 			case "$dmKeptAt" in ''|*[!0123456789]*) dmKeptAt="" ;; esac
 			if [ -n "$dmKeptAt" ] ; then
-				dmRoster="$( LC_ALL=C sed 1d "$dmStore/dm-roster/$dmMember" 2> /dev/null )" || dmRoster=""
+				dmRoster="$( LC_ALL=C sed 1d "$dmStore/dm-roster/$dmMember" 2> /dev/null )" || :
 				[ $(( dmNow - dmKeptAt )) -lt "$dmRosterTtl" ] || dmStale=yes
 			fi
 		fi
@@ -1307,7 +1307,7 @@ AgentsToolsScheduleWorkDuty(){
 		[ "$dutyAllowed" = yes ] || [ -z "$( AgentsToolsScheduleMemberFlag overtime "$dutyMember" "$dutyNow" )" ] || dutyAllowed=yes
 		dutyVacation=""
 		[ -z "$( AgentsToolsScheduleMemberFlag vacation "$dutyMember" "$dutyNow" )" ] || { dutyAllowed=no ; dutyVacation=yes ; }
-		dutyRecord="$( AgentsToolsScheduleWorkDutyRecord "$dutyMember" )" || dutyRecord=""
+		dutyRecord="$( AgentsToolsScheduleWorkDutyRecord "$dutyMember" )" || :
 		if [ -n "$dutyRecord" ] ; then
 			if [ -n "$dutyHold" ] ; then
 				AgentsToolsScheduleDismiss "$dutyRecord" "the schedule holds, and no duty is kept while it holds"
@@ -1672,7 +1672,7 @@ AgentsToolsScheduleLearning(){
 			continue
 		fi
 		type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-		learnText="$( ASKP_F_session="$learnId" ASKP_F_members="${learnMembers//$'\n'/ }" AgentsToolsEscalationNote "Schedule/learning-inquiry" )" || learnText=""
+		learnText="$( ASKP_F_session="$learnId" ASKP_F_members="${learnMembers//$'\n'/ }" AgentsToolsEscalationNote "Schedule/learning-inquiry" )" || :
 		if [ -z "$learnText" ] ; then
 			echo "⚠️ WARNING: $MDSC_CMD: the learning inquiry for session $learnId could not be filled from its template (tooling-note.post.format.md, Schedule/learning-inquiry)" >&2
 			continue
@@ -1846,7 +1846,7 @@ AgentsToolsScheduleStartPending(){
 					type AgentsReviewTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 					if AgentsReviewTools --intern-op-board-upsert-move-edit pending "$pendName" --from-state:pending \
 						--header:upsert:handler-routine:magic-team.epic-build.routine.md --context start-pending --log-verb:updated > /dev/null 2>&1 ; then
-						pendRoutine="$( AgentsToolsBoardItemHandler "$pendFile" 2> /dev/null )" || pendRoutine=""
+						pendRoutine="$( AgentsToolsBoardItemHandler "$pendFile" 2> /dev/null )" || :
 						pendRoutine="$( printf '%s\n' "$pendRoutine" | LC_ALL=C awk -F '\t' '$1 == "routine" { print $2 ; exit ; }' )"
 						printf 'start-pending: %s re-armed: its verify ran and nothing followed, so its build routine runs\n' "$pendName"
 					fi
@@ -1977,7 +1977,7 @@ AgentsToolsScheduleRetestDrain(){
 	type AgentsToolsRetestQueueState > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.include"
 	[ -z "${agentsScheduleRetestStarted:-}" ] || return 0
 	AgentsToolsSchedulePaceAllows || return 0
-	retestState="$( AgentsToolsRetestQueueState )" || retestState=""
+	retestState="$( AgentsToolsRetestQueueState )" || :
 	case "$retestState" in *'holder=alive'*|*'holder=unknown'*) return 0 ;; esac
 	case "$retestState" in 'waiting='[1-9]*) ;; *) return 0 ;; esac
 	mkdir -p "${retestLog%/*}" 2> /dev/null && { printf '' >> "$retestLog" ; } 2> /dev/null || { printf 'retest-drain: the log of the drain could not be written: %s\n' "$retestLog" ; return 0 ; }

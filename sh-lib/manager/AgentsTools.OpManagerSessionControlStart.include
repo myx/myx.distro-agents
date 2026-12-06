@@ -55,7 +55,7 @@ type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 			fi
 			AgentsToolsManagerSessionScope "$controlOp" "$controlId" "" "nothing was started" || { set +e ; return 1 ; }
 			controlSession="$scopeSession"
-			controlAnswer="$( printf '%s\n' "$controlSession" | AgentsToolsSessionControlLive )" || controlAnswer=""
+			controlAnswer="$( printf '%s\n' "$controlSession" | AgentsToolsSessionControlLive )" || :
 			controlWord="" ; controlHosts=""
 			## What the rows of the session say, their thirteen first words being the measured row.
 			read -r controlPid controlWord controlHosts <<< "$( printf '%s' "$scopeMeasured" | LC_ALL=C cut -d ' ' -f 1-13 | AgentsToolsSessionControlJudged )" || :

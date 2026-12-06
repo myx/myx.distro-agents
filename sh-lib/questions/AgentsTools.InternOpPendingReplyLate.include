@@ -110,9 +110,9 @@
 				fi
 				lateTop="${lateSaid##*$'\n'}" ; lateTop="${lateTop%%$'\t'*}"
 				## What the record kept already (by the asker's own Wait) is no news.
-				lateNew="$( printf '%s\n' "$lateSaid" | LC_ALL=C awk -F'\t' 'NR == FNR { if ( substr( $0, 1, 2 ) == "- " ) { lateSeen = substr( $0, 3 ) ; sub( / .*/, "", lateSeen ) ; keptTs[lateSeen] = 1 ; } next ; } ! ( $1 in keptTs )' "$lateFile" - )" || lateNew=""
+				lateNew="$( printf '%s\n' "$lateSaid" | LC_ALL=C awk -F'\t' 'NR == FNR { if ( substr( $0, 1, 2 ) == "- " ) { lateSeen = substr( $0, 3 ) ; sub( / .*/, "", lateSeen ) ; keptTs[lateSeen] = 1 ; } next ; } ! ( $1 in keptTs )' "$lateFile" - )" || :
 				if [ -n "$lateNew" ] ; then
-					lateKept="$( printf '%s\n' "$lateNew" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-clarify "$lateId" --from-stdin --context "$MDSC_CMD" )" || lateKept=""
+					lateKept="$( printf '%s\n' "$lateNew" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-clarify "$lateId" --from-stdin --context "$MDSC_CMD" )" || :
 					case "$lateKept" in
 						"CLARIFIED $lateId "*) ;;
 						*)

@@ -18,7 +18,7 @@
 			local rootTitle="$sessionCommentKept"
 			if [ -z "$rootTitle" ] ; then
 				type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-				rootTitle="$( AgentsToolsSpawnedSessionRecords "$sessionId" own 2> /dev/null | sed -n '1p' )" || rootTitle=""
+				rootTitle="$( AgentsToolsSpawnedSessionRecords "$sessionId" own 2> /dev/null | sed -n '1p' )" || :
 				[ -z "$rootTitle" ] || rootTitle="$( AgentsToolsFrontmatterKey "$rootTitle" session-comment )"
 			fi
 			[ -n "$rootTitle" ] || rootTitle="$callerName"
@@ -29,7 +29,7 @@
 			local rootStack="$routineStackLines"
 			if [ -n "$routineStackLines" ] && [ "$sessionId" != "$MDAT_SPAWN_SESSION_ID" ] ; then
 				type AgentsToolsSessionRoutineStackLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
-				rootStack="$( AgentsToolsSessionRoutineStackLines "$sessionId" )" || rootStack=""
+				rootStack="$( AgentsToolsSessionRoutineStackLines "$sessionId" )" || :
 				rootStack="${rootStack:-$routineStackLines}"
 			fi
 			## A request thread opens the root as a reply in it. Where that fails the cause is said and the thread opens in the old place, never nowhere.

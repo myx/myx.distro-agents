@@ -61,7 +61,7 @@ AgentsHarnessMcpResourceRead(){ ## server name, uri
 AgentsHarnessMcpResourceRender(){ ## uri
 	local LC_ALL=C
 	local renderUri="$1" renderRc=0 renderCount renderIndex renderText renderMime renderBytes renderErr
-	renderErr="$( AgentsHarnessMcpField error.message < "$harnessScratch/mcp.result" )" || renderErr=""
+	renderErr="$( AgentsHarnessMcpField error.message < "$harnessScratch/mcp.result" )" || :
 	if [ -n "$renderErr" ] ; then
 		printf 'ERROR: the server refused to read %s: %s\n' "$renderUri" "$renderErr"
 		return 0
@@ -74,7 +74,7 @@ AgentsHarnessMcpResourceRender(){ ## uri
 	renderIndex=0
 	while [ "$renderIndex" -lt "$renderCount" ] 2>/dev/null ; do
 		renderRc=0
-		renderMime="$( AgentsHarnessMcpField "result.contents.$renderIndex.mimeType" < "$harnessScratch/mcp.result" )" || renderMime=""
+		renderMime="$( AgentsHarnessMcpField "result.contents.$renderIndex.mimeType" < "$harnessScratch/mcp.result" )" || :
 		renderText="$( AgentsHarnessMcpField "result.contents.$renderIndex.text" < "$harnessScratch/mcp.result" )" || renderRc=$?
 		renderIndex=$(( renderIndex + 1 ))
 		if [ "$renderRc" != "0" ] ; then
@@ -117,7 +117,7 @@ AgentsHarnessToolListMcpResourcesTool(){ ## server (optional)
 		listRc=0
 		listCount="$( AgentsHarnessMcpField result.resources.__count < "$harnessScratch/mcp.result" )" || listRc=$?
 		if [ "$listRc" != "0" ] ; then
-			listErr="$( AgentsHarnessMcpField error.message < "$harnessScratch/mcp.result" )" || listErr=""
+			listErr="$( AgentsHarnessMcpField error.message < "$harnessScratch/mcp.result" )" || :
 			if [ -n "$listErr" ] ; then
 				printf 'ERROR: %s refused resources/list: %s\n' "$listName" "$listErr"
 			else
@@ -130,10 +130,10 @@ AgentsHarnessToolListMcpResourcesTool(){ ## server (optional)
 		printf '%s resource(s) published:\n' "$listCount"
 		listIndex=0
 		while [ "$listIndex" -lt "$listCount" ] 2>/dev/null ; do
-			listUri="$( AgentsHarnessMcpField "result.resources.$listIndex.uri" < "$harnessScratch/mcp.result" )" || listUri=""
-			listResName="$( AgentsHarnessMcpField "result.resources.$listIndex.name" < "$harnessScratch/mcp.result" )" || listResName=""
-			listMime="$( AgentsHarnessMcpField "result.resources.$listIndex.mimeType" < "$harnessScratch/mcp.result" )" || listMime=""
-			listDesc="$( AgentsHarnessMcpField "result.resources.$listIndex.description" < "$harnessScratch/mcp.result" )" || listDesc=""
+			listUri="$( AgentsHarnessMcpField "result.resources.$listIndex.uri" < "$harnessScratch/mcp.result" )" || :
+			listResName="$( AgentsHarnessMcpField "result.resources.$listIndex.name" < "$harnessScratch/mcp.result" )" || :
+			listMime="$( AgentsHarnessMcpField "result.resources.$listIndex.mimeType" < "$harnessScratch/mcp.result" )" || :
+			listDesc="$( AgentsHarnessMcpField "result.resources.$listIndex.description" < "$harnessScratch/mcp.result" )" || :
 			listIndex=$(( listIndex + 1 ))
 			printf '  %s. %s\n' "$listIndex" "${listUri:-<this entry carries no uri, so it cannot be read>}"
 			[ -z "$listResName" ] || printf '     name: %s\n' "$listResName"
@@ -197,7 +197,7 @@ AgentsHarnessToolReadMcpResourceDirTool(){ ## server, uri_prefix, limit
 	fi
 	dirCount="$( AgentsHarnessMcpField result.resources.__count < "$harnessScratch/mcp.result" )" || dirRc=$?
 	if [ "$dirRc" != "0" ] ; then
-		dirErr="$( AgentsHarnessMcpField error.message < "$harnessScratch/mcp.result" )" || dirErr=""
+		dirErr="$( AgentsHarnessMcpField error.message < "$harnessScratch/mcp.result" )" || :
 		if [ -n "$dirErr" ] ; then
 			printf 'ERROR: ReadMcpResourceDirTool: `%s` refused resources/list: %s\n' "$toolServer" "$dirErr"
 		else
@@ -211,7 +211,7 @@ AgentsHarnessToolReadMcpResourceDirTool(){ ## server, uri_prefix, limit
 	## longer there -- silently, and reporting a count it never had.
 	dirIndex=0
 	while [ "$dirIndex" -lt "$dirCount" ] 2>/dev/null ; do
-		dirUri="$( AgentsHarnessMcpField "result.resources.$dirIndex.uri" < "$harnessScratch/mcp.result" )" || dirUri=""
+		dirUri="$( AgentsHarnessMcpField "result.resources.$dirIndex.uri" < "$harnessScratch/mcp.result" )" || :
 		dirIndex=$(( dirIndex + 1 ))
 		[ -n "$dirUri" ] || continue
 		case "$dirUri" in

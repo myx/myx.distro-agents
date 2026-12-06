@@ -157,7 +157,7 @@ AgentsToolsDocValidateRoutine(){ ## file, file as shown
 	routineKindPath=""
 	if routineKindName="$( AgentsToolsSpawnRoutineKindRoutine "$routineKindRaw" )" ; then
 		if [ "${routineFile##*/}" != "$routineKindName" ] ; then
-			routineKindPath="$( AgentsToolsSpawnRoutineResolve "$routineKindName" 2> /dev/null )" || routineKindPath=""
+			routineKindPath="$( AgentsToolsSpawnRoutineResolve "$routineKindName" 2> /dev/null )" || :
 		fi
 	fi
 	if [ -n "$routineKindPath" ] ; then
@@ -256,7 +256,7 @@ AgentsToolsDocValidateRoutine(){ ## file, file as shown
 			*) AgentsToolsDocValidateRow "$routineShown" "$routineIncludesLine" includes "includes: $routineIncSection is none of Steps, Routine's local procedures, Routine's local rules, Routine-specific tooling"
 				continue ;;
 		esac
-		routineIncFile="$( AgentsToolsSpawnRoutineResolve "$routineIncName" 2> /dev/null )" || routineIncFile=""
+		routineIncFile="$( AgentsToolsSpawnRoutineResolve "$routineIncName" 2> /dev/null )" || :
 		if [ -z "$routineIncFile" ] || [ ! -f "$routineIncFile" ] ; then
 			AgentsToolsDocValidateRow "$routineShown" "$routineIncludesLine" includes "includes: $routineIncName names no one routine"
 		elif ! LC_ALL=C grep -q -x -F -- "# $routineIncSection" "$routineIncFile" ; then
@@ -415,7 +415,7 @@ AgentsToolsDocValidateResolveFile(){ ## token, the document's path (empty where 
 		/*) [ -e "$resolveToken" ] || return 1 ; printf '%s\n' "$resolveToken" ; return 0 ;;
 	esac
 	if [ -n "$resolveDoc" ] ; then
-		resolveDir="$( cd "${resolveDoc%/*}" 2> /dev/null && pwd -P )" || resolveDir=""
+		resolveDir="$( cd "${resolveDoc%/*}" 2> /dev/null && pwd -P )" || :
 		while [ -n "$resolveDir" ] ; do
 			[ ! -e "$resolveDir/$resolveToken" ] || { printf '%s\n' "$resolveDir/$resolveToken" ; return 0 ; }
 			[ "$resolveDir" != "/" ] || break

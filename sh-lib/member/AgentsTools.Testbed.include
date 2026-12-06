@@ -335,7 +335,7 @@ AgentsToolsTestbedEnqueue(){ ## the operation, why, wait flag (wait|no-wait), te
 	type AgentsToolsRetestQueue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.include"
 	## The asker is named the one way every operation names it: a run's spawn record, a root session's own member, then the person's account.
 	type AgentsToolsTeamMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
-	enqueueBy="$( AgentsToolsTeamMember )" || enqueueBy=""
+	enqueueBy="$( AgentsToolsTeamMember )" || :
 	[ -n "$enqueueBy" ] || enqueueBy="user-${USER:-console}"
 	( set +e ; AgentsToolsRetestQueue "$enqueueOp" --by "$enqueueBy" --why "$enqueueWhy" "--$enqueueWait" "$@" ) || enqueueRc=$?
 	return "$enqueueRc"

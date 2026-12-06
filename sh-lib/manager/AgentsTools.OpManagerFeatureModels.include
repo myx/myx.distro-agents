@@ -17,7 +17,7 @@
 		case "$setProfile" in ''|shared-cpu|big-cpu|gpu) ;; *) AgentsToolsManagerFeatureRefuse "$setOp" "no such profile: $setProfile (shared-cpu, big-cpu or gpu)" ; set +e ; return 1 ;; esac
 		AgentsToolsManagerFeatureNames | LC_ALL=C grep -q -x -F -- setup.feature-local-ai || { AgentsToolsManagerFeatureRefuse "$setOp" "no such feature: setup.feature-local-ai" ; set +e ; return 1 ; }
 		setCheck="$( AgentsToolsManagerFeatureCheck setup.feature-local-ai )" || :
-		setDefault="$( printf '%s\n' "$setCheck" | AgentsToolsManagerFeatureValue host.profile )" || setDefault=""
+		setDefault="$( printf '%s\n' "$setCheck" | AgentsToolsManagerFeatureValue host.profile )" || :
 		[ -n "$setProfile" ] || setProfile="${setDefault:-shared-cpu}"
 		setTsv="$MDLT_ORIGIN/myx/mdci-packages-myx/setup.feature-local-ai/data/local-ai/models.tsv"
 		[ -f "$setTsv" ] || { AgentsToolsManagerFeatureRefuse "$setOp" "the list of models of the feature is not here ($setTsv)" ; set +e ; return 1 ; }

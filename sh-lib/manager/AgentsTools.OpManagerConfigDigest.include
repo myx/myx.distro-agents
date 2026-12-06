@@ -26,12 +26,12 @@
 		for digestName in $agentsManagerConfigSubjects ; do
 			case "$digestWanted" in *" $digestName "*) ;; *) continue ;; esac
 			case "$digestName" in
-				workspace) digestLines="$( AgentsToolsManagerConfigWorkspace )" || digestLines="" ;;
-				cli) digestLines="$( AgentsToolsManagerConfigCli )" || digestLines="" ;;
-				systems) digestLines="$( AgentsToolsManagerConfigSystems )" || digestLines="" ;;
-				loop) digestLines="$( AgentsToolsManagerConfigLoop )" || digestLines="" ; [ -n "$digestLines" ] || continue ;;
-				scopes) digestLines="$( AgentsToolsManagerConfigScopes )" || digestLines="" ;;
-				interface|console|control) digestLines="$( AgentsToolsManagerConfigDeclared "$digestName" )" || digestLines="" ;;
+				workspace) digestLines="$( AgentsToolsManagerConfigWorkspace )" || : ;;
+				cli) digestLines="$( AgentsToolsManagerConfigCli )" || : ;;
+				systems) digestLines="$( AgentsToolsManagerConfigSystems )" || : ;;
+				loop) digestLines="$( AgentsToolsManagerConfigLoop )" || : ; [ -n "$digestLines" ] || continue ;;
+				scopes) digestLines="$( AgentsToolsManagerConfigScopes )" || : ;;
+				interface|console|control) digestLines="$( AgentsToolsManagerConfigDeclared "$digestName" )" || : ;;
 			esac
 			digestCount=0
 			if [ -n "$digestLines" ] ; then

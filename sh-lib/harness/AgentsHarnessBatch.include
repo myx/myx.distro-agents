@@ -81,7 +81,7 @@ AgentsHarnessCheckListDue(){
 		dueText="${dueLine#* (due: }"
 		dueText="${dueText%%)*}"
 		[ -n "$dueText" ] || continue
-		dueAt="$( printf '%s\n' "$dueText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || dueAt=""
+		dueAt="$( printf '%s\n' "$dueText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 		case "$dueAt" in ''|*[!0123456789]*) continue ;; esac
 		[ "$dueAt" -le "$dueNow" ] || continue
 		printf '%s\n' "$dueLine"

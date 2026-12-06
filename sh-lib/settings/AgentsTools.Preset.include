@@ -166,7 +166,7 @@ AgentsToolsPresetCredentialKeys(){ ## cli service
 		## expansion gives its default (the universal leg's ${HARNESS_CREDENTIAL_NAMES:-...}) and never names its own variable. Its words
 		## that are names are the keys; a joining word such as `or` is none.
 		local legAssign=""
-		legAssign="$( LC_ALL=C sed -n '/^HARNESS_CREDENTIAL_NAMES=/{p;q;}' "$legFile" 2> /dev/null )" || legAssign=""
+		legAssign="$( LC_ALL=C sed -n '/^HARNESS_CREDENTIAL_NAMES=/{p;q;}' "$legFile" 2> /dev/null )" || :
 		[ -n "$legAssign" ] || { echo ; return 0 ; }
 		env -i "$BASH" -c "$legAssign"' ; printf "%s\n" "$HARNESS_CREDENTIAL_NAMES"' 2> /dev/null | LC_ALL=C tr ' \t' '\n\n' \
 			| LC_ALL=C awk '/^[A-Z][A-Z0-9_]*$/ { printf "%s%s", sep, $0 ; sep = " " ; } END { print "" ; }'
@@ -292,7 +292,7 @@ AgentsToolsPresetWriteCheck(){ ## workspace root, scope, operation, key, value (
 	fi
 	## The key: one of the block's own, or a credential of its CLI service.
 	if ! AgentsToolsPresetIsOneOf "$checkKey" "$agentsPresetKeys" ; then
-		checkCli="$( AgentsToolsPresetEffective "$checkRoot" "$checkName" PRESET_CLI_SERVICE 2> /dev/null )" || checkCli=""
+		checkCli="$( AgentsToolsPresetEffective "$checkRoot" "$checkName" PRESET_CLI_SERVICE 2> /dev/null )" || :
 		AgentsToolsPresetIsOneOf "$checkKey" "$( AgentsToolsPresetCredentialKeys "$checkCli" )" && return 0
 		[ -n "$checkWrites" ] || return 0
 		if [ -z "$checkCli" ] ; then
@@ -436,7 +436,7 @@ AgentsToolsPresetTierCheck(){ ## workspace root, scope, operation, key, value (m
 	esac
 	AgentsToolsPresetNameCheck "$tierName" || { AgentsToolsPresetRefuse "a tier setting is <preset>[:<effort>], and a preset's name is lower-case" ; return 1 ; }
 	AgentsSettingsScopeHas "$1" "preset-$tierName" && return 0
-	tierPay="$( AgentsToolsPresetPayRoot 2> /dev/null )" || tierPay=""
+	tierPay="$( AgentsToolsPresetPayRoot 2> /dev/null )" || :
 	[ -n "$tierPay" ] && AgentsSettingsScopeHas "$tierPay" "preset-$tierName" && return 0
 	AgentsToolsPresetRefuse "a tier setting names a preset that is there, a block preset-<name> of this workspace or of the one that pays"
 	return 1
@@ -532,14 +532,14 @@ AgentsToolsPresetPlainAgentChosen(){ ## tier asked (low, normal or high; empty i
 	for choiceScope in $( AgentsSettingsScopes "$choiceRoot" ) ; do
 		case "$choiceScope" in preset-*) ;; *) continue ;; esac
 		choiceName="${choiceScope#preset-}"
-		choiceValue="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_ROUTES 2> /dev/null )" || choiceValue=""
+		choiceValue="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_ROUTES 2> /dev/null )" || :
 		case " $choiceValue " in *" plain-agent "*) ;; *) continue ;; esac
-		choiceValue="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_MODEL_TIER 2> /dev/null )" || choiceValue=""
+		choiceValue="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_MODEL_TIER 2> /dev/null )" || :
 		case "$choiceValue" in low) choiceRank=1 ;; normal) choiceRank=2 ;; high) choiceRank=3 ;; *) continue ;; esac
 		[ "$choiceRank" -ge "$choiceWant" ] || continue
-		choiceValue="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || choiceValue=""
+		choiceValue="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || :
 		case "$choiceValue:${2:-}" in *[!0123456789:]*|:*|*:) ;; *) [ "$choiceValue" -ge "$2" ] || continue ;; esac
-		choiceOrder="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_ORDER 2> /dev/null )" || choiceOrder=""
+		choiceOrder="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_ORDER 2> /dev/null )" || :
 		case "$choiceOrder" in ''|*[!0123456789]*) choiceOrder=999999999 ;; esac
 		choiceKey=$(( choiceRank * 1000000000 + 10#$choiceOrder ))
 		[ -n "$choiceBest" ] && [ "$choiceKey" -ge "$choiceBestKey" ] || { choiceBest="$choiceName" ; choiceBestKey="$choiceKey" ; }
@@ -560,7 +560,7 @@ AgentsToolsPresetListRows(){
 		case "$listScope" in preset-*) ;; *) continue ;; esac
 		listName="${listScope#preset-}" ; listRow="$listName"
 		for listKey in PRESET_CLI_SERVICE PRESET_MODEL_OR_MACRO PRESET_MODEL_TIER PRESET_ROUTES PRESET_ORDER PRESET_CONTEXT_MAX_SIZE ; do
-			listValue="$( AgentsToolsPresetEffective "$listRoot" "$listName" "$listKey" 2> /dev/null )" || listValue=""
+			listValue="$( AgentsToolsPresetEffective "$listRoot" "$listName" "$listKey" 2> /dev/null )" || :
 			listRow="$listRow"$'\t'"${listValue:--}"
 		done
 		printf '%s\n' "$listRow"
@@ -618,7 +618,7 @@ AgentsToolsPresetCacheTimeCheck(){ ## preset of the spawn, `<preset>[:<effort>]`
 	[ -n "$cacheName" ] || return 0
 	cacheRoot="$( AgentsToolsPresetPayRoot )" || return 0
 	AgentsSettingsScopeHas "$cacheRoot" "preset-$cacheName" || return 0
-	cacheTime="$( AgentsToolsPresetEffective "$cacheRoot" "$cacheName" PRESET_INPUT_CACHE_TIME 2> /dev/null )" || cacheTime=""
+	cacheTime="$( AgentsToolsPresetEffective "$cacheRoot" "$cacheName" PRESET_INPUT_CACHE_TIME 2> /dev/null )" || :
 	[ -z "$cacheTime" ] || AgentsToolsPresetIsOneOf "$cacheTime" "$agentsPresetCacheTimes" || {
 		echo "$MDSC_CMD: ⛔ ERROR: preset $cacheName asks the input cache for a lifetime that is none of ${agentsPresetCacheTimes// /, } -- nothing was started; set PRESET_INPUT_CACHE_TIME of the preset (or of the one it extends) to one of them, or delete it" >&2
 		return 1
@@ -696,29 +696,29 @@ AgentsToolsPresetOverlay(){ ## spawn setting key
 		HARNESS_ENDPOINT_URL)
 			## The endpoint the preset names for its CLI service, its own or the one it inherits: nothing printed is the
 			## endpoint the leg states.
-			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_ENDPOINT_URL 2> /dev/null )" || ovValue=""
+			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_ENDPOINT_URL 2> /dev/null )" || :
 			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
 		;;
 		HARNESS_INPUT_CACHE_TIME)
 			## The lifetime the cache markers of the run ask for, the preset's own or the one it inherits: nothing printed is the provider's.
-			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_INPUT_CACHE_TIME 2> /dev/null )" || ovValue=""
+			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_INPUT_CACHE_TIME 2> /dev/null )" || :
 			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
 		;;
 		HARNESS_MODEL_TAKES_IMAGES)
 			## Whether the model of the preset takes image parts, on or off: nothing printed is off (Read keeps its text answer).
-			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_MODEL_TAKES_IMAGES 2> /dev/null )" || ovValue=""
+			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_MODEL_TAKES_IMAGES 2> /dev/null )" || :
 			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
 		;;
 		PRESET_CONTEXT_MAX_SIZE)
 			## The restart threshold the preset names, its own or the one it inherits: the console exports it
 			## to the harness, whose own reader takes it ahead of the tier's window (AgentsUniversalHarness.sh).
 			## Nothing printed leaves the harness to budget from its service's window less its output maximum.
-			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || ovValue=""
+			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || :
 			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
 		;;
 		*)
 			AgentsToolsPresetIsOneOf "$1" "$( AgentsToolsPresetCredentialKeys "$ovCli" )" || return 0
-			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" "$1" 2> /dev/null )" || ovValue=""
+			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" "$1" 2> /dev/null )" || :
 			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
 		;;
 	esac

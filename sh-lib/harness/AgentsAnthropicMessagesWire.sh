@@ -146,11 +146,11 @@ AgentsWireAssistantToolCallsRecord(){ ## the core's assembled calls (this wire d
 		return 0
 	fi
 	while [ "$recordIdx" -lt "$recordCount" ] ; do
-		recordId="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="content.$recordIdx.id" -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || recordId=""
+		recordId="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="content.$recordIdx.id" -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 		recordName=""
-		[ -z "$recordId" ] || recordName="$( printf '%s\n' "$2" | LC_ALL=C awk -F'\t' -v want="$recordId" '$1 == want { print $2 ; exit ; }' )" || recordName=""
+		[ -z "$recordId" ] || recordName="$( printf '%s\n' "$2" | LC_ALL=C awk -F'\t' -v want="$recordId" '$1 == want { print $2 ; exit ; }' )" || :
 		if [ -z "$recordName" ] ; then
-			recordRaw="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="content.$recordIdx" -v mode=raw -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || recordRaw=""
+			recordRaw="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="content.$recordIdx" -v mode=raw -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 		else
 			recordRaw="$( AgentsWireToolCallEntry "$recordId" "$recordName" "$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="content.$recordIdx.input" -v mode=raw -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" )"
 		fi
@@ -359,7 +359,7 @@ AgentsWireSynthesizeResponse(){
 				[ -z "$synthPart" ] || synthBlock='{"type":"text","text":"'"$( AgentsWireJsonEscape "$synthPart" )"'"}'
 			;;
 			tool_use)
-				synthInput="$( cat "$harnessScratch/stream.block.$synthIdx.json" 2>/dev/null )" || synthInput=""
+				synthInput="$( cat "$harnessScratch/stream.block.$synthIdx.json" 2>/dev/null )" || :
 				[ -n "$synthInput" ] || synthInput='{}'
 				synthRaw="$( cat "$harnessScratch/stream.block.$synthIdx.raw" 2>/dev/null )"
 				synthId="$( AgentsWireEventField "$synthRaw" id )"
@@ -375,7 +375,7 @@ AgentsWireSynthesizeResponse(){
 		[ -z "$synthBlock" ] || synthBlocks="${synthBlocks}${synthBlocks:+,}$synthBlock"
 		synthIdx=$(( synthIdx + 1 ))
 	done
-	synthStop="$( cat "$harnessScratch/stream.finish_reason" 2>/dev/null )" || synthStop=""
+	synthStop="$( cat "$harnessScratch/stream.finish_reason" 2>/dev/null )" || :
 	harnessResponse='{"content":['"$synthBlocks"'],"stop_reason":"'"$synthStop"'","text":"'"$( AgentsWireJsonEscape "$synthText" )"'","tool_calls":['"$synthCalls"']}'
 }
 

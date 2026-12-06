@@ -47,7 +47,7 @@ AgentsDistroProjectNearest(){ ## source tree of a workspace, folder under it
 		Require ListDistroProjects > /dev/null 2>&1 || :
 		doorLevel="$doorFolder"
 		while [ "$doorLevel" != "$doorSource" ] ; do
-			doorFound="$( Distro ListDistroProjects --one-project "${doorLevel#"$doorSource"/}" 2> /dev/null )" || doorFound=""
+			doorFound="$( Distro ListDistroProjects --one-project "${doorLevel#"$doorSource"/}" 2> /dev/null )" || :
 			[ "$doorFound" != "${doorLevel#"$doorSource"/}" ] || { printf '%s' "$doorLevel" ; exit 0 ; }
 			doorLevel="${doorLevel%/*}"
 		done

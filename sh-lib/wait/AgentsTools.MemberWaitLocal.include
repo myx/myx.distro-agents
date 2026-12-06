@@ -156,7 +156,7 @@ AgentsWaitProbeChecklist(){
 			*' (due: '*)
 				probeDueText="${probeLine#* (due: }"
 				probeDueText="${probeDueText%%)*}"
-				probeDueAt="$( printf '%s\n' "$probeDueText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || probeDueAt=""
+				probeDueAt="$( printf '%s\n' "$probeDueText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 				case "$probeDueAt" in
 					''|*[!0123456789]*) ;;
 					*) [ "$probeDueAt" -gt "$probeNow" ] || probeDue="$probeDue"$'due\t'"$probeLine"$'\n' ;;

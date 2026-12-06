@@ -125,7 +125,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		*" chat:"*)
 			if [ -z "${agentsWaitRepliesSessionThread+x}" ] ; then
 				agentsWaitRepliesSessionThread="${MDAT_SESSION_THREAD:-}"
-				[ -n "$agentsWaitRepliesSessionThread" ] || agentsWaitRepliesSessionThread="$( AgentsSessionThread "${waitSessionId:-.}" )" || agentsWaitRepliesSessionThread=""
+				[ -n "$agentsWaitRepliesSessionThread" ] || agentsWaitRepliesSessionThread="$( AgentsSessionThread "${waitSessionId:-.}" )" || :
 			fi
 			[ "$lookChannel:$lookThread" != "$agentsWaitRepliesSessionThread" ] || return 1
 		;;

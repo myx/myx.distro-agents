@@ -7,7 +7,7 @@ set -e
 case "$BASH" in /*/bash) command -v bash > /dev/null 2>&1 || { PATH="${PATH:+$PATH:}${BASH%/*}" ; export PATH ; } ;; esac
 
 if [ -z "$MMDAPP" ] || [ ! -d "$MMDAPP" ] ; then
-	MMDAPP="$( ( cd "$( dirname "$0" )" && pwd ) )" || MMDAPP=""
+	MMDAPP="$( ( cd "$( dirname "$0" )" && pwd ) )" || :
 	if [ -z "$MMDAPP" ] ; then
 		echo "⛔ ERROR: cannot resolve this console's own directory from '$0'." >&2
 		exit 1
@@ -347,7 +347,7 @@ if { [ "$DAGC_CLI_AUTO" = "true" ] || [ "$DAGC_CLI_GIVEN" != "true" ] ; } && ! {
 	## the CLI that post names and the one started here are one reading; `none` is unset.
 	## In a subshell, so nothing it defines stays here. Tested, not bare: set -e would kill
 	## the console on an unreadable scope instead of falling through to the scan below.
-	DAGC_CLI_SERVICE="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include" && AgentsReviewCliResolved "" )" || DAGC_CLI_SERVICE=""
+	DAGC_CLI_SERVICE="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include" && AgentsReviewCliResolved "" )" || :
 	[ "$DAGC_CLI_SERVICE" != "none" ] || DAGC_CLI_SERVICE=""
 	if [ -n "$DAGC_CLI_SERVICE" ] ; then
 		# Its name, its non-interactive capability and its presence in PATH are each checked below, at their own use site.
@@ -559,7 +559,7 @@ if [ -n "$MDAT_SPAWN_AGENT" ] && [ -z "${MDAT_SKILLSET_ROOT:-}" ] ; then
 	type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 	AgentsToolsSkillsetRootInto MDAT_SKILLSET_ROOT "$MMDAPP"
 	if [ ! -d "$MDAT_SKILLSET_ROOT/$MDAT_SPAWN_AGENT" ] ; then
-		DAGC_BROUGHT="$( AgentsToolsMemberSkillsetBring "$MDAT_SPAWN_AGENT" --agent 2> /dev/null )" || DAGC_BROUGHT=""
+		DAGC_BROUGHT="$( AgentsToolsMemberSkillsetBring "$MDAT_SPAWN_AGENT" --agent 2> /dev/null )" || :
 		[ -z "$DAGC_BROUGHT" ] || MDAT_SKILLSET_ROOT="${DAGC_BROUGHT%%$'\t'*}"
 	fi
 	export MDAT_SKILLSET_ROOT
@@ -711,7 +711,7 @@ fi
 type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || exit 1
 for DAGC_CREDENTIAL_NAME in $DAGC_CLI_CREDENTIALS ; do
 	## Tested, not bare: set -e would kill the console on an unreadable scope.
-	DAGC_CREDENTIAL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_CREDENTIAL_NAME" 2>/dev/null )" || DAGC_CREDENTIAL_VALUE=""
+	DAGC_CREDENTIAL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_CREDENTIAL_NAME" 2>/dev/null )" || :
 	[ -n "$DAGC_CREDENTIAL_VALUE" ] || continue
 	export "$DAGC_CREDENTIAL_NAME=$DAGC_CREDENTIAL_VALUE"
 done
@@ -726,7 +726,7 @@ DagcHarnessModelExport(){
 	local DAGC_MODEL_NAME DAGC_MODEL_VALUE
 	for DAGC_MODEL_NAME in HARNESS_MODEL_LIGHT HARNESS_MODEL_MAIN ; do
 		unset "$DAGC_MODEL_NAME"
-		DAGC_MODEL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_MODEL_NAME" 2>/dev/null )" || DAGC_MODEL_VALUE=""
+		DAGC_MODEL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_MODEL_NAME" 2>/dev/null )" || :
 		[ -z "$DAGC_MODEL_VALUE" ] || export "$DAGC_MODEL_NAME=$DAGC_MODEL_VALUE"
 	done
 	return 0
@@ -738,9 +738,9 @@ DagcHarnessCacheTimeExport(){
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 	local DAGC_CACHE_TIME DAGC_IMAGES
 	unset HARNESS_INPUT_CACHE_TIME HARNESS_MODEL_TAKES_IMAGES
-	DAGC_CACHE_TIME="$( AgentsToolsConfigOption magic-team --select HARNESS_INPUT_CACHE_TIME 2>/dev/null )" || DAGC_CACHE_TIME=""
+	DAGC_CACHE_TIME="$( AgentsToolsConfigOption magic-team --select HARNESS_INPUT_CACHE_TIME 2>/dev/null )" || :
 	[ -z "$DAGC_CACHE_TIME" ] || export "HARNESS_INPUT_CACHE_TIME=$DAGC_CACHE_TIME"
-	DAGC_IMAGES="$( AgentsToolsConfigOption magic-team --select HARNESS_MODEL_TAKES_IMAGES 2>/dev/null )" || DAGC_IMAGES=""
+	DAGC_IMAGES="$( AgentsToolsConfigOption magic-team --select HARNESS_MODEL_TAKES_IMAGES 2>/dev/null )" || :
 	[ -z "$DAGC_IMAGES" ] || export "HARNESS_MODEL_TAKES_IMAGES=$DAGC_IMAGES"
 	return 0
 }
@@ -753,7 +753,7 @@ DagcHarnessContextExport(){
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 	local DAGC_CONTEXT_SIZE
 	unset PRESET_CONTEXT_MAX_SIZE
-	DAGC_CONTEXT_SIZE="$( AgentsToolsConfigOption magic-team --select PRESET_CONTEXT_MAX_SIZE 2>/dev/null )" || DAGC_CONTEXT_SIZE=""
+	DAGC_CONTEXT_SIZE="$( AgentsToolsConfigOption magic-team --select PRESET_CONTEXT_MAX_SIZE 2>/dev/null )" || :
 	[ -z "$DAGC_CONTEXT_SIZE" ] || export "PRESET_CONTEXT_MAX_SIZE=$DAGC_CONTEXT_SIZE"
 	return 0
 }
@@ -766,7 +766,7 @@ DagcHarnessEffortExport(){
 	unset HARNESS_EFFORT
 	## The effort the board item of this spawn names (MDAT_SPAWN_EFFORT) wins over the preset's.
 	[ -z "${MDAT_SPAWN_EFFORT:-}" ] || { export "HARNESS_EFFORT=$MDAT_SPAWN_EFFORT" ; return 0 ; }
-	DAGC_EFFORT="$( AgentsToolsConfigOption magic-team --select HARNESS_EFFORT 2>/dev/null )" || DAGC_EFFORT=""
+	DAGC_EFFORT="$( AgentsToolsConfigOption magic-team --select HARNESS_EFFORT 2>/dev/null )" || :
 	[ -z "$DAGC_EFFORT" ] || export "HARNESS_EFFORT=$DAGC_EFFORT"
 	return 0
 }
@@ -777,7 +777,7 @@ DagcHarnessEndpointExport(){
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 	local DAGC_ENDPOINT_URL
 	unset HARNESS_ENDPOINT_URL
-	DAGC_ENDPOINT_URL="$( AgentsToolsConfigOption magic-team --select HARNESS_ENDPOINT_URL 2>/dev/null )" || DAGC_ENDPOINT_URL=""
+	DAGC_ENDPOINT_URL="$( AgentsToolsConfigOption magic-team --select HARNESS_ENDPOINT_URL 2>/dev/null )" || :
 	[ -z "$DAGC_ENDPOINT_URL" ] || export "HARNESS_ENDPOINT_URL=$DAGC_ENDPOINT_URL"
 	return 0
 }
@@ -803,7 +803,7 @@ if [ "$DAGC_CLI" = "claude-native" ] && [ "$( DagcClaudeAuthProbe )" = "out" ] ;
 	if [ "$1" == "--non-interactive" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || exit 1
 		for DAGC_CREDENTIAL_NAME in ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN ; do
-			DAGC_CREDENTIAL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_CREDENTIAL_NAME" 2>/dev/null )" || DAGC_CREDENTIAL_VALUE=""
+			DAGC_CREDENTIAL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_CREDENTIAL_NAME" 2>/dev/null )" || :
 			[ -n "$DAGC_CREDENTIAL_VALUE" ] || continue
 			export "$DAGC_CREDENTIAL_NAME=$DAGC_CREDENTIAL_VALUE"
 			echo "# DistroAgentsConsole: claude reports itself not signed in, so the configured $DAGC_CREDENTIAL_NAME is used for this spawn" >&2
@@ -1030,7 +1030,7 @@ DagcRunClaudeStreaming(){
 	## "command not found".
 	## The model the preset of this spawn names for its main tier goes to the vendor CLI as --model; none named leaves the CLI its own.
 	local DAGC_VENDOR_MODEL="" DAGC_VENDOR_MODEL_ARGS=()
-	DAGC_VENDOR_MODEL="$( AgentsToolsConfigOption magic-team --select HARNESS_MODEL_MAIN 2>/dev/null )" || DAGC_VENDOR_MODEL=""
+	DAGC_VENDOR_MODEL="$( AgentsToolsConfigOption magic-team --select HARNESS_MODEL_MAIN 2>/dev/null )" || :
 	[ -z "$DAGC_VENDOR_MODEL" ] || DAGC_VENDOR_MODEL_ARGS=( --model "$DAGC_VENDOR_MODEL" )
 	"$DAGC_CLI_EXEC" --verbose --output-format stream-json ${DAGC_VENDOR_MODEL_ARGS[@]+"${DAGC_VENDOR_MODEL_ARGS[@]}"} ${DAGC_ACCESS_ARGS[@]+"${DAGC_ACCESS_ARGS[@]}"} ${DAGC_SESSION_ID_ARGS[@]+"${DAGC_SESSION_ID_ARGS[@]}"} ${DAGC_AGENT_ARGS[@]+"${DAGC_AGENT_ARGS[@]}"} ${DAGC_PROMPT_ARGS[@]+"${DAGC_PROMPT_ARGS[@]}"} "$claudePrompt" >&3 &
 	claudePid=$!
@@ -1085,7 +1085,7 @@ if [ "$1" == "--non-interactive" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || exit 1
 		## The tier this workspace asks of every harness leg. Unset passes nothing and
 		## the harness keeps its own default; a value it does not know it refuses itself.
-		DAGC_HARNESS_TIER="$( AgentsToolsConfigOption magic-team --select SPAWN_HARNESS_TIER 2>/dev/null )" || DAGC_HARNESS_TIER=""
+		DAGC_HARNESS_TIER="$( AgentsToolsConfigOption magic-team --select SPAWN_HARNESS_TIER 2>/dev/null )" || :
 		[ -z "$DAGC_HARNESS_TIER" ] || DAGC_PROMPT_ARGS=( --tier "$DAGC_HARNESS_TIER" )
 	else
 		case "$DAGC_CLI" in

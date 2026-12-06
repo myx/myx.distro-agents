@@ -24,7 +24,7 @@ AgentsToolsMemberSlackSenderMark(){
 		return 0
 	fi
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	markOwner="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null < /dev/null )" || markOwner=""
+	markOwner="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null < /dev/null )" || :
 	case "$markOwner" in [UW][A-Z0-9]*) ;; *) markOwner="$( AgentsSlackIdentityId human-owner )" ;; esac
 	markOwn=" $( AgentsSlackIdentityTeamIds | LC_ALL=C tr '
 ' ' ' ) "
@@ -62,7 +62,7 @@ AgentsToolsMemberSlackSenderMark(){
 		markRow="$( printf '%s\n' "$markKnown" | LC_ALL=C awk -F'\t' -v id="$markId" '$1 == id { print $2 ; exit ; }' )"
 		case " $markNew " in *" $markId "*) markRow="${markRow:+$markRow, first contact: recorded now from the Slack profile alone (tier-contact where it has an organisation); DistroAgentsContacts.fn.sh --contacted-by $markId gives the rules and the next step}" ;; esac
 		if [ -z "$markRow" ] ; then
-			markHeld="$( AgentsToolsContactsNotAddedGet "$markId" 2> /dev/null )" || markHeld=""
+			markHeld="$( AgentsToolsContactsNotAddedGet "$markId" 2> /dev/null )" || :
 			markRow="not added to the contacts${markHeld:+: $markHeld}; do not address by name -- where the message looks like work or a person worth knowing, escalate it to magic-coordinator with DistroAgentsContacts.fn.sh --contacted-by $markId"
 		fi
 		printf '%s\t%s\n' "$markId" "$markRow" >> "$markMap"

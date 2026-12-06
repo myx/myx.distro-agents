@@ -57,7 +57,7 @@ AgentsToolsSessionChatWriterAppend(){ ## session, from, to, ts, where, origin, t
 		cat
 	} > "$writerReq" 2> /dev/null || { rm -f "$writerReq" 2> /dev/null ; return 1 ; }
 	type AgentsToolsOnDemandThreadRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.include"
-	writerAnswer="$( AgentsToolsOnDemandThreadRequest "$writerDir" "$agentsSessionChatWriterBound" --intern-session-chat-writer --run -- append "$writerReq" 2> /dev/null )" || writerAnswer=""
+	writerAnswer="$( AgentsToolsOnDemandThreadRequest "$writerDir" "$agentsSessionChatWriterBound" --intern-session-chat-writer --run -- append "$writerReq" 2> /dev/null )" || :
 	writerAnswer="${writerAnswer%%$'\n'*}"
 	case "$writerAnswer" in
 		''|*[!0123456789]*)
@@ -99,7 +99,7 @@ AgentsToolsSessionChatWriterRequest(){ ## kind (stamp, pointer-set, pointer-unse
 		for writerField in "$@" ; do printf '%s\n' "$( printf '%s' "$writerField" | LC_ALL=C tr '\r\n' '  ' )" ; done
 	} > "$writerReq" 2> /dev/null || { rm -f "$writerReq" 2> /dev/null ; return 1 ; }
 	type AgentsToolsOnDemandThreadRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.include"
-	writerAnswer="$( AgentsToolsOnDemandThreadRequest "$writerDir" "$agentsSessionChatWriterBound" --intern-session-chat-writer --run -- "$writerKind" "$writerReq" 2> /dev/null )" || writerAnswer=""
+	writerAnswer="$( AgentsToolsOnDemandThreadRequest "$writerDir" "$agentsSessionChatWriterBound" --intern-session-chat-writer --run -- "$writerKind" "$writerReq" 2> /dev/null )" || :
 	[ "${writerAnswer%%$'\n'*}" = "ok" ] || { rm -f "$writerReq" 2> /dev/null ; return 1 ; }
 	return 0
 }

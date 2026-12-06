@@ -24,7 +24,7 @@ AgentsToolsPendingReplyMarkEnded(){ ## pending id, record file
 	AgentsToolsLocalLockTake "pending-reply-$1" 30 || return 1
 	markLock="$agentsLocalLockPath"
 	## Its own file, by mktemp: $$ is one for every subshell of one shell, and $RANDOM beside it is no promise.
-	markOps="$( mktemp "$MMDAPP/.local/temp/mdat-pending-reply-mark.XXXXXX" 2> /dev/null )" || markOps=""
+	markOps="$( mktemp "$MMDAPP/.local/temp/mdat-pending-reply-mark.XXXXXX" 2> /dev/null )" || :
 	if [ "$( AgentsToolsPendingReplyCollectFieldOf "$2" status )" = "reply-pending" ] ; then
 		printf 'upsert\tcollect\tended\n' > "$markOps" \
 			&& markBody="$( LC_ALL=C awk -v opsFile="$markOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$2" )" \
@@ -153,7 +153,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 	local oneItemPath="" oneDecision=""
 	if [ -n "$oneItem" ] ; then
 		type AgentsToolsDecisionsEarlierTracked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-		oneItemPath="$( AgentsToolsDecisionsItemPath "$oneItem" )" && oneDecision="$( AgentsToolsDecisionsEarlierTracked "$oneItemPath" "$oneFirst" )" || oneDecision=""
+		oneItemPath="$( AgentsToolsDecisionsItemPath "$oneItem" )" && oneDecision="$( AgentsToolsDecisionsEarlierTracked "$oneItemPath" "$oneFirst" )" || :
 	fi
 	if [ -n "$oneDecision" ] ; then
 		collectAnswer="${oneDecision##* -> }" ; collectAnswer="${collectAnswer% (*} (from the Decisions of ${oneDecision%% | *})"
@@ -199,7 +199,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 	' "$oneWork" )"
 	rm -f "$oneWork" "$oneWork.err"
 	## An answer is a reply head or a reaction, exactly what ends a live wait on a question.
-	oneHead="$( printf '%s\n' "$oneBody" | LC_ALL=C grep -m1 -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' )" || oneHead=""
+	oneHead="$( printf '%s\n' "$oneBody" | LC_ALL=C grep -m1 -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' )" || :
 	if [ -z "$oneHead" ] ; then
 		collectOutcome="UNMATCHED"
 		printf 'UNMATCHED %s %s | %s\n' "$oneId" "${oneTag:--}" "$oneFirst"

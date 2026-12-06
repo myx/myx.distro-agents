@@ -31,7 +31,7 @@ AgentsToolsExecutorQueue(){ ## the operation's arguments
 	type AgentsToolsSessionControlLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include"
 	type AgentsToolsSessionMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 	type AgentsSessionChecklistFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
-	queueLive="$( printf '%s\n' "$executorSeatSession" | AgentsToolsSessionControlLive )" || queueLive=""
+	queueLive="$( printf '%s\n' "$executorSeatSession" | AgentsToolsSessionControlLive )" || :
 	queueWanted="$( AgentsToolsExecutorSeatMembers "$executorSeatSession" "$executorSeatFounder" )"
 	if [ -n "$queueNamed" ] ; then
 		case $'\n'"$queueWanted"$'\n' in
@@ -52,7 +52,7 @@ AgentsToolsExecutorQueue(){ ## the operation's arguments
 			printf '  (its queue has no place to be kept)\n'
 			continue
 		fi
-		queueLine="$( LC_ALL=C awk '/^- \[ \] / || /^- \[~\] / { print "  " $0 ; }' "$queueFile" 2> /dev/null )" || queueLine=""
+		queueLine="$( LC_ALL=C awk '/^- \[ \] / || /^- \[~\] / { print "  " $0 ; }' "$queueFile" 2> /dev/null )" || :
 		[ -n "$queueLine" ] || queueLine="  (no open item)"
 		printf '%s\n' "$queueLine"
 	done

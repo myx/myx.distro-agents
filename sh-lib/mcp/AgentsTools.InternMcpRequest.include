@@ -231,7 +231,7 @@ AgentsMcpReplyNoticePart(){
 	[ -n "${mcpRootSessionId:-}" ] || return 0
 	type AgentsToolsCommsPrintbackNoticeDigest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.include"
 	local noticePart=""
-	noticePart="$( AgentsToolsCommsPrintbackNoticeDigest "$mcpRootSessionId" "${MDAT_SPAWN_AGENT:-magic-coordinator}" 2> /dev/null )" || noticePart=""
+	noticePart="$( AgentsToolsCommsPrintbackNoticeDigest "$mcpRootSessionId" "${MDAT_SPAWN_AGENT:-magic-coordinator}" 2> /dev/null )" || :
 	[ -z "$noticePart" ] || printf ',{"type":"text","text":"%s"}' "$( printf '%s' "$noticePart" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 }
 
@@ -416,7 +416,7 @@ case "$1" in
 			mcpRootSandbox="${mcpRootSandbox:+$mcpRootSandbox/$mcpRootSessionId}"
 			if [ -n "$mcpRootSandbox" ] && [ -d "$mcpRootSandbox/input" ] && [ ! -L "$mcpRootSandbox/input" ] && [ -d "$mcpRootSandbox/output" ] && [ ! -L "$mcpRootSandbox/output" ] && [ ! -L "$mcpRootSandbox" ] ; then
 				export MDAT_SPAWN_SANDBOX_ROOT="$mcpRootSandbox"
-				MDAT_SPAWN_SANDBOX_ROOT_REAL="$( cd "$mcpRootSandbox" 2> /dev/null && pwd -P )" || MDAT_SPAWN_SANDBOX_ROOT_REAL=""
+				MDAT_SPAWN_SANDBOX_ROOT_REAL="$( cd "$mcpRootSandbox" 2> /dev/null && pwd -P )" || :
 				export MDAT_SPAWN_SANDBOX_ROOT_REAL
 			fi
 		fi

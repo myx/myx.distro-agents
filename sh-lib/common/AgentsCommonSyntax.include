@@ -22,7 +22,7 @@ AgentsCommonSyntaxOf(){ ## tool script, operation -- sets agentsCommonNeeds and 
 			. "$needsIndex" || return 1
 		else
 			needsSaid="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntaxIndex.awk" "$needsHelp" )"
-			needsTemp="$( mkdir -p "${needsIndex%/*}" 2> /dev/null && mktemp "$needsIndex.XXXXXX" 2> /dev/null )" || needsTemp=""
+			needsTemp="$( mkdir -p "${needsIndex%/*}" 2> /dev/null && mktemp "$needsIndex.XXXXXX" 2> /dev/null )" || :
 			if [ -n "$needsTemp" ] && printf '%s\n' "$needsSaid" > "$needsTemp" 2> /dev/null && touch -r "$needsHelp" "$needsTemp" 2> /dev/null && mv -f "$needsTemp" "$needsIndex" 2> /dev/null ; then : ; else rm -f "${needsTemp:-/nonexistent}" 2> /dev/null || : ; fi
 			eval "$needsSaid" || return 1
 		fi

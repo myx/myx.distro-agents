@@ -564,8 +564,8 @@ case "$1" in
 		local boardTypeTable boardLiveHolders
 		if [ ${#matchedFiles[@]} -gt 0 ] && { [ "$boardNoHandlerLine" != "true" ] || [ "$boardNoHeldTokens" != "true" ] ; } ; then
 			type AgentsToolsBoardTypeTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
-			boardTypeTable="$( AgentsToolsBoardTypeTable )" || boardTypeTable=""
-			boardLiveHolders="$( AgentsToolsBoardLiveHolders )" || boardLiveHolders=""
+			boardTypeTable="$( AgentsToolsBoardTypeTable )" || :
+			boardLiveHolders="$( AgentsToolsBoardLiveHolders )" || :
 		fi
 		local AGENTS_BOARD_TYPE_TABLE_CACHE="$boardTypeTable" AGENTS_BOARD_LIVE_HOLDERS_CACHE="$boardLiveHolders"
 		export AGENTS_BOARD_TYPE_TABLE_CACHE AGENTS_BOARD_LIVE_HOLDERS_CACHE

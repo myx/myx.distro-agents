@@ -109,7 +109,7 @@ AgentsToolsCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-bot] | -
 	local diag
 	## Tested, so nothing between the file's creation and its removal can
 	## abort under `set -e` and leave it behind.
-	diag="$( < "$diagFile" )" || diag=""
+	diag="$( < "$diagFile" )" || :
 	rm -f "$diagFile"
 	[ -z "$diag" ] || printf '%s\n' "$diag" >&2
 	if [ "$callRc" != "0" ] ; then

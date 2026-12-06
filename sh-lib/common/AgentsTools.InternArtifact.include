@@ -103,13 +103,13 @@ AgentsToolsArtifactRecordWrite(){ ## state, url
 AgentsToolsArtifactStore(){
 	local storeRemote="" storeReal=""
 	artRepo="" artOrigin="" artBranch=""
-	artRepo="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || artRepo=""
+	artRepo="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 	[ -n "$artRepo" ] || return 0
 	storeRemote="$( AgentsToolsArtifactOption magic-team TEAM_DATA_GIT_REMOTE )"
-	storeReal="$( cd "$MDAT_DATA_ROOT" && pwd -P )" || storeReal=""
+	storeReal="$( cd "$MDAT_DATA_ROOT" && pwd -P )" || :
 	[ -n "$storeRemote" ] && [ -n "$storeReal" ] && [ "$storeReal" = "$( cd "$artRepo" && pwd -P )" ] || return 0
 	[ "$( git -C "$artRepo" remote get-url origin 2>/dev/null )" = "$storeRemote" ] || return 0
-	artBranch="$( git -C "$artRepo" rev-parse --abbrev-ref HEAD 2>/dev/null )" || artBranch=""
+	artBranch="$( git -C "$artRepo" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
 	case "$artBranch" in ''|HEAD) artBranch="" ; return 0 ;; esac
 	artOrigin="$storeRemote"
 }
@@ -158,7 +158,7 @@ AgentsToolsArtifactClaimLocked(){
 			## READ BACK BY THE RECORD, NEVER BY HEAD: another writer's commit, a thread's own among them, takes no lock
 			## against a claim, so HEAD may be somebody else's by the time this reads. The claim's commit is the newest one
 			## that touched its record, and that is what a secured number means.
-			claimSeen="$( git -C "$artRepo" log -1 --format=%s -- "$artRecord" 2>/dev/null )" || claimSeen=""
+			claimSeen="$( git -C "$artRepo" log -1 --format=%s -- "$artRecord" 2>/dev/null )" || :
 			if [ "$claimSeen" != "* $claimSubject" ] ; then
 				echo "⛔ ERROR: $artCmd: the claim of $artNumber could not be committed to the team data, so the number is not secured. Nothing was published. The last commit seen was: ${claimSeen:-none}" >&2
 				rm -f "$artRecord"

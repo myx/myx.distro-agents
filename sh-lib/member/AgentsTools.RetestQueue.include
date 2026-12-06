@@ -588,7 +588,7 @@ AgentsToolsRetestQueueState(){
 	done
 	if [ -n "$stateAsked" ] ; then
 		stateNow="$( date +%s )"
-		stateEpoch="$( printf '%s\n' "$stateAsked" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || stateEpoch=""
+		stateEpoch="$( printf '%s\n' "$stateAsked" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 		case "$stateEpoch" in ''|*[!0123456789]*) ;; *) stateAge=$(( ( stateNow - stateEpoch ) / 60 )) ;; esac
 	fi
 	if [ -d "$retestStore/drain.lock" ] ; then

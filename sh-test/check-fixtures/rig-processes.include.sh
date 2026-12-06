@@ -60,7 +60,7 @@
 rigProcNoted="${rigProcNoted:-}"
 ## ps and awk of the host as this file was sourced, never a rig's own, which stand first on PATH later
 rigProcPath="${rigProcPath:-$PATH}"
-rigProcHere="$( cd "$( dirname "${BASH_SOURCE[0]}" )" 2> /dev/null && pwd -P )" || rigProcHere=""
+rigProcHere="$( cd "$( dirname "${BASH_SOURCE[0]}" )" 2> /dev/null && pwd -P )" || :
 
 ## When each of the processes given began, `<pid> <start>` a line, for those that are processes
 ## now. The tooling's own reading, in a shell of its own: nothing of the tooling is defined in
@@ -86,7 +86,7 @@ rigProcBegan(){ ## pid...
 
 rigProcNote(){ ## pid...
 	local noteLines
-	noteLines="$( rigProcBegan "$@" )" || noteLines=""
+	noteLines="$( rigProcBegan "$@" )" || :
 	[ -z "$noteLines" ] || rigProcNoted="$rigProcNoted${rigProcNoted:+
 }$noteLines"
 	return 0
@@ -94,14 +94,14 @@ rigProcNote(){ ## pid...
 
 rigProcNoteFile(){ ## file, pid...
 	local fileName="$1" fileLines ; shift
-	fileLines="$( rigProcBegan "$@" )" || fileLines=""
+	fileLines="$( rigProcBegan "$@" )" || :
 	[ -z "$fileLines" ] || printf '%s\n' "$fileLines" >> "$fileName"
 	return 0
 }
 
 rigProcNoteFrom(){ ## file...
 	local fromLines
-	fromLines="$( cat "$@" 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk 'NF == 2 && $1 ~ /^[0-9]+$/' )" || fromLines=""
+	fromLines="$( cat "$@" 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk 'NF == 2 && $1 ~ /^[0-9]+$/' )" || :
 	[ -z "$fromLines" ] || rigProcNoted="$rigProcNoted${rigProcNoted:+
 }$fromLines"
 	return 0
@@ -111,7 +111,7 @@ rigProcNoteFrom(){ ## file...
 rigProcStill(){ ## pid...
 	local stillNow
 	[ $# -gt 0 ] && [ -n "$rigProcNoted" ] || return 0
-	stillNow="$( rigProcBegan "$@" )" || stillNow=""
+	stillNow="$( rigProcBegan "$@" )" || :
 	[ -n "$stillNow" ] || return 0
 	{ printf '%s\n' "$rigProcNoted" ; printf '=\n%s\n' "$stillNow" ; } \
 		| PATH="$rigProcPath" LC_ALL=C awk '$0 == "=" { stillRead = 1 ; next ; } ! stillRead { stillNoted[$0] = 1 ; next ; } ( $0 in stillNoted ) && ! stillSaid[$1]++ { print $1 ; }'
@@ -122,7 +122,7 @@ rigProcSignal(){ ## signal, pid...
 	local signalName="${1:-}" signalPids
 	[ $# -gt 1 ] || return 1
 	shift
-	signalPids="$( rigProcStill "$@" )" || signalPids=""
+	signalPids="$( rigProcStill "$@" )" || :
 	[ -n "$signalPids" ] || return 1
 	builtin kill "-$signalName" $signalPids 2> /dev/null
 	return 0
@@ -132,7 +132,7 @@ rigProcSignalWithChildren(){ ## signal, pid...
 	local withName="${1:-}" withPids withKids
 	[ $# -gt 1 ] || return 1
 	shift
-	withPids="$( rigProcStill "$@" )" || withPids=""
+	withPids="$( rigProcStill "$@" )" || :
 	[ -n "$withPids" ] || return 1
 	## read while the processes are still themselves: one ps of the whole table, then every descendant
 	## of a still pid in it -- a child, a child's child, and on -- not only a direct child.
@@ -159,7 +159,7 @@ rigProcSignalKept(){ ## signal, file...
 	[ $# -gt 1 ] || return 1
 	shift
 	rigProcNoteFrom "$@"
-	keptPids="$( cat "$@" 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk 'NF == 2 && $1 ~ /^[0-9]+$/ { print $1 ; }' )" || keptPids=""
+	keptPids="$( cat "$@" 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk 'NF == 2 && $1 ~ /^[0-9]+$/ { print $1 ; }' )" || :
 	[ -n "$keptPids" ] || return 1
 	rigProcSignal "$keptName" $keptPids
 }
@@ -171,11 +171,11 @@ rigProcGroupSignal(){ ## signal, group id...
 	for groupId in "$@" ; do
 		case "$groupId" in ''|*[!0123456789]*|0|1) continue ;; esac
 		[ -n "$rigProcNoted" ] || continue
-		groupMembers="$( PATH="$rigProcPath" ps -A -o pid=,pgid= 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk -v wantGroup="$groupId" '$2 == wantGroup { print $1 ; }' )" || groupMembers=""
+		groupMembers="$( PATH="$rigProcPath" ps -A -o pid=,pgid= 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk -v wantGroup="$groupId" '$2 == wantGroup { print $1 ; }' )" || :
 		[ -n "$groupMembers" ] || continue
 		## never the group this check itself runs in, whatever was noted
 		case " $( printf '%s ' $groupMembers )" in *" $$ "*) continue ;; esac
-		groupBegan="$( rigProcBegan $groupMembers )" || groupBegan=""
+		groupBegan="$( rigProcBegan $groupMembers )" || :
 		[ -n "$groupBegan" ] || continue
 		## its own still: one of its members is a process this check noted, the same now as then
 		groupOwn="$( { printf '%s\n' "$rigProcNoted" ; printf '=\n%s\n' "$groupBegan" ; } \

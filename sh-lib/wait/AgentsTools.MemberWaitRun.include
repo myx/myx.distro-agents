@@ -18,7 +18,7 @@
 			if [ -f "$waitDirKept/.held" ] ; then
 				type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 				local heldBy=""
-				heldBy="$( LC_ALL=C awk 'index( $0, "process: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$waitDirKept/.held" 2> /dev/null )" || heldBy=""
+				heldBy="$( LC_ALL=C awk 'index( $0, "process: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$waitDirKept/.held" 2> /dev/null )" || :
 				case "$heldBy" in
 					[0-9]*' '*) [ -z "$( printf '%s\n' "${heldBy%% *}" | AgentsToolsRunProcessesBegan 2> /dev/null | LC_ALL=C awk -v want="$heldBy" '$0 == want' )" ] || waitDirKept="" ;;
 				esac

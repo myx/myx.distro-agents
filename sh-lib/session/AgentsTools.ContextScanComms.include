@@ -28,7 +28,7 @@ AgentsToolsContextScanComms(){
 			local commsCutoffDefaulted="false"
 			if [ "$wantSlack" = "true" ] && [ -z "$cutoffEpoch" ] ; then
 				local nowEpoch=""
-				nowEpoch="$( date +%s )" || nowEpoch=""
+				nowEpoch="$( date +%s )" || :
 				case "$nowEpoch" in
 					''|*[!0123456789]*)
 						echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: no cut-off was given and date +%s did not return epoch seconds ($nowEpoch) -- refusing to fall back to an unbounded scan" >&2
@@ -116,7 +116,7 @@ AgentsToolsContextScanComms(){
 				## on stderr, resolved once for the whole scan rather than by two
 				## config lookups per call -- see AgentsToolsResolveSlackWorkspaceDomain.
 				local AgentsToolsSlackDomainCacheFor="" AgentsToolsSlackDomainCacheValue=""
-				AgentsToolsSlackDomainCacheValue="$( AgentsToolsResolveSlackWorkspaceDomain "$actingMember" )" || AgentsToolsSlackDomainCacheValue=""
+				AgentsToolsSlackDomainCacheValue="$( AgentsToolsResolveSlackWorkspaceDomain "$actingMember" )" || :
 				AgentsToolsSlackDomainCacheFor="$actingMember"
 				local slackSourceSpecs=()
 				local slackOwnCredentials="true"
@@ -131,7 +131,7 @@ AgentsToolsContextScanComms(){
 					## dropped. No credential is compared, stored or printed.
 					local ownTokenPresent=""
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-					ownTokenPresent="$( AgentsToolsConfigOption "$actingMember" --select SLACK_USER_TOKEN )" || ownTokenPresent=""
+					ownTokenPresent="$( AgentsToolsConfigOption "$actingMember" --select SLACK_USER_TOKEN )" || :
 					slackOwnCredentials="false"
 					[ -z "$ownTokenPresent" ] || slackOwnCredentials="true"
 					ownTokenPresent=""
@@ -153,7 +153,7 @@ AgentsToolsContextScanComms(){
 
 					local configuredSource
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-					configuredSources="$( AgentsToolsConfigOption "$actingMember" --select SLACK_CONVERSATIONS )" || configuredSources=""
+					configuredSources="$( AgentsToolsConfigOption "$actingMember" --select SLACK_CONVERSATIONS )" || :
 					for configuredSource in ${configuredSources//,/ } ; do
 						slackSourceSpecs+=( "user|$configuredSource|$configuredSource|user-$configuredSource" )
 					done
@@ -172,7 +172,7 @@ AgentsToolsContextScanComms(){
 					type AgentsToolsCommsSlackResolveIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include"
 					ownResolveOutput="$( AgentsToolsCommsSlackResolveIds "$actingMember" )" || :
 				fi
-				ownSlackId="$( LC_ALL=C sed -n '/^AUTH_USER_ID=/{ s/^AUTH_USER_ID=//p; q; }' <<< "$ownResolveOutput" )" || ownSlackId=""
+				ownSlackId="$( LC_ALL=C sed -n '/^AUTH_USER_ID=/{ s/^AUTH_USER_ID=//p; q; }' <<< "$ownResolveOutput" )" || :
 				if [ -z "$ownSlackId" ] && [ "$slackOwnCredentials" = "true" ] ; then
 					imPartial="$imPartial**NOTE:** partial -- identity-widening skipped, own Slack user id could not be resolved; watched-channel and open-thread reads unaffected"$'\n'
 				fi
@@ -236,7 +236,7 @@ AgentsToolsContextScanComms(){
 				local humanOwnerParty=""
 				if [ "$commsMemberScopeOnly" != "true" ] ; then
 					type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-					humanOwnerParty="$( DistroAgentsToolsResolveTarget human-owner | LC_ALL=C sed -n 's/^CHANNEL=//p' )" || humanOwnerParty=""
+					humanOwnerParty="$( DistroAgentsToolsResolveTarget human-owner | LC_ALL=C sed -n 's/^CHANNEL=//p' )" || :
 					case "$humanOwnerParty" in
 						U*|W*)	;;
 						*)	humanOwnerParty="" ;;
@@ -324,7 +324,7 @@ AgentsToolsContextScanComms(){
 					imSourcesTotal=$(( imSourcesTotal + 1 ))
 					local mentionUserToken=""
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-					mentionUserToken="$( AgentsToolsCommsOwnSettingsApply "$actingMember" && AgentsToolsConfigOption "$actingMember" --select SLACK_USER_TOKEN )" || mentionUserToken=""
+					mentionUserToken="$( AgentsToolsCommsOwnSettingsApply "$actingMember" && AgentsToolsConfigOption "$actingMember" --select SLACK_USER_TOKEN )" || :
 					local mentionHasToken="false"
 					[ -z "$mentionUserToken" ] || mentionHasToken="true"
 					mentionUserToken=""
@@ -337,7 +337,7 @@ AgentsToolsContextScanComms(){
 						imAnySourceFailed="true"
 					else
 						local mentionAfter="" mentionRc=0 mentionResponse="" mentionHits=""
-						mentionAfter="$( printf '%s\n' "$(( ${cutoffEpoch%%.*} - 86400 ))" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" )" || mentionAfter=""
+						mentionAfter="$( printf '%s\n' "$(( ${cutoffEpoch%%.*} - 86400 ))" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" )" || :
 						if [ -z "$mentionAfter" ] ; then
 							imPartial="$imPartial**NOTE:** partial -- mention search not run, the search window's start date could not be derived from cut-off $cutoffEpoch"$'\n'
 							imAnySourceFailed="true"
@@ -566,7 +566,7 @@ AgentsToolsContextScanComms(){
 					fi
 					if [ "$fetchRc" = "0" ] || [ "$fetchRc" = "3" ] ; then
 						local parseRaw="" parseJson="" parseRows="" parseBlocks="" parseFound="" parseFail="" parseKept=-1 parseAll=-1
-						parseRaw="$( cat "$sourcePrefetchDir/raw.$1" 2>/dev/null )" || parseRaw=""
+						parseRaw="$( cat "$sourcePrefetchDir/raw.$1" 2>/dev/null )" || :
 						parseJson="$( printf '%s\n' "$parseRaw" | sed '1d' )"
 						parseRaw=""
 						parseRows="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextDmIdentityMap.awk" | sort -u )"
@@ -762,7 +762,7 @@ AgentsToolsContextScanComms(){
 
 				if [ "$commsMemberScopeOnly" != "true" ] && [ ${#matchedFiles[@]} -gt 0 ] ; then
 					local boardThreads
-					boardThreads="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextBoardThreadIds.awk" ${matchedFiles[@]+"${matchedFiles[@]}"} )" || boardThreads=""
+					boardThreads="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextBoardThreadIds.awk" ${matchedFiles[@]+"${matchedFiles[@]}"} )" || :
 					[ -z "$boardThreads" ] || boardThreads="$( printf '%s\n' "$boardThreads" | sort -u )"
 					while IFS= read -r dt ; do
 						[ -n "$dt" ] || continue
@@ -882,7 +882,7 @@ AgentsToolsContextScanComms(){
 				## Each target is named by its line number in the sorted list, not by
 				## a checksum of its name: one counter, no fork per target.
 				local uniqueThreads dt dtIndex threadFloors=""
-				uniqueThreads="$( printf '%s\n' "${threadTargets[@]+"${threadTargets[@]}"}" | LC_ALL=C sort -u )" || uniqueThreads=""
+				uniqueThreads="$( printf '%s\n' "${threadTargets[@]+"${threadTargets[@]}"}" | LC_ALL=C sort -u )" || :
 				## ONE FLOOR PER DERIVED READ, CHOSEN FROM THE SOURCES THAT FOUND IT.
 				## A thread two sources discover is one read and two floors. The older
 				## floor wins: it reads more and trims less, so the choice never loses a
@@ -1095,13 +1095,13 @@ AgentsToolsContextScanComms(){
 				## The mailbox this scan reads as, from the acting member's own scope. A member with no EMAIL_USER keeps the stated default.
 				local emailUser=""
 				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-				emailUser="$( AgentsToolsCommsOwnSettingsApply "$actingMember" && AgentsToolsConfigOption "$actingMember" --select EMAIL_USER )" || emailUser=""
+				emailUser="$( AgentsToolsCommsOwnSettingsApply "$actingMember" && AgentsToolsConfigOption "$actingMember" --select EMAIL_USER )" || :
 				[ -z "$emailUser" ] || emailIdentity="$emailUser"
 				type AgentsToolsCollectConfigured > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
 				## Mirrors the collection's own gate: an optional source nothing is configured for must not read as one that failed.
 				AgentsToolsCollectConfigured mail "$actingMember" || emailNotConfigured="true"
 				if [ "$emailNotConfigured" = "false" ] && [ -n "$cutoffEpoch" ] ; then
-					emailSinceIso="$( printf '%s\n' "$(( ${cutoffEpoch%%.*} - 86400 ))" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" )" || emailSinceIso=""
+					emailSinceIso="$( printf '%s\n' "$(( ${cutoffEpoch%%.*} - 86400 ))" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" )" || :
 					case "$emailSinceIso" in
 						????-??-??)
 							## IMAP spells the month in English whatever the locale.
@@ -1152,9 +1152,9 @@ AgentsToolsContextScanComms(){
 				local trelloWhoami="" trelloUser="" trelloId=""
 				if [ "$trelloNotConfigured" = "false" ] ; then
 					type AgentsToolsCommsTrelloWhoami > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.include"
-					trelloWhoami="$( AgentsToolsCommsTrelloWhoami "$actingMember" )" || trelloWhoami=""
-					trelloUser="$( LC_ALL=C sed -n '/^TRELLO_USERNAME=/{ s/^TRELLO_USERNAME=//p; q; }' <<< "$trelloWhoami" )" || trelloUser=""
-					trelloId="$( LC_ALL=C sed -n '/^TRELLO_USER_ID=/{ s/^TRELLO_USER_ID=//p; q; }' <<< "$trelloWhoami" )" || trelloId=""
+					trelloWhoami="$( AgentsToolsCommsTrelloWhoami "$actingMember" )" || :
+					trelloUser="$( LC_ALL=C sed -n '/^TRELLO_USERNAME=/{ s/^TRELLO_USERNAME=//p; q; }' <<< "$trelloWhoami" )" || :
+					trelloId="$( LC_ALL=C sed -n '/^TRELLO_USER_ID=/{ s/^TRELLO_USER_ID=//p; q; }' <<< "$trelloWhoami" )" || :
 				fi
 				if [ -n "$trelloUser" ] && [ -n "$trelloId" ] ; then
 					trelloIdentity="@$trelloUser / $trelloId"
@@ -1495,7 +1495,7 @@ AgentsToolsContextScanComms(){
 					[ "$inboxOlderCount" -le 0 ] || printf '**NOTE:** truncated -- %s items found, capped at %s -- NEWEST kept in full, %s older not shown in full\n' "${#inboxMatched[@]}" "$inboxSectionCap" "$inboxOlderCount"
 					printf '\n'
 					## NEWEST FIRST: a cut of the report at its bound drops the oldest. The newest <cap> items are shown, and the ones older than that are named, nearest first.
-					inboxOrdered="$( LC_ALL=C ls -t ${inboxMatched[@]+"${inboxMatched[@]}"} )" || inboxOrdered=""
+					inboxOrdered="$( LC_ALL=C ls -t ${inboxMatched[@]+"${inboxMatched[@]}"} )" || :
 					inboxEmit=()
 					inboxWhole=()
 					inboxLines=()

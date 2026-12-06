@@ -170,7 +170,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 	local applySetPath applySetState applySetOld applySetAdd="" applySetOne
 	if [ "$applySetScope" = "task" ] && applySetPath="$( AgentsToolsDecisionsItemPath "$applySetItem" )" ; then
 		applySetState="${applySetPath%/*}" ; applySetState="${applySetState##*/}"
-		applySetOld="$( AgentsToolsDecisionsField "$applySetPath" access-control | LC_ALL=C sed 's/, */,/g' )" || applySetOld=""
+		applySetOld="$( AgentsToolsDecisionsField "$applySetPath" access-control | LC_ALL=C sed 's/, */,/g' )" || :
 		## Only what the item does not carry from this approver already, whenever it was stamped.
 		while IFS= read -r applySetOne ; do
 			[ -n "$applySetOne" ] || continue

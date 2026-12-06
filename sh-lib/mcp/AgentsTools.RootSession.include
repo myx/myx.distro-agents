@@ -73,7 +73,7 @@ AgentsToolsRootSessionLockGive(){ ## lock dir
 ## Writes the id and token where the server keeps them, whole, by one rename. rc 1 when it cannot.
 AgentsToolsRootSessionStoreSet(){ ## store, id, token
 	local storeTemp=""
-	storeTemp="$( mktemp "$1.XXXXXX" 2> /dev/null )" || storeTemp=""
+	storeTemp="$( mktemp "$1.XXXXXX" 2> /dev/null )" || :
 	[ -n "$storeTemp" ] || return 1
 	if printf '%s %s\n' "$2" "$3" > "$storeTemp" 2> /dev/null && mv -f "$storeTemp" "$1" 2> /dev/null ; then
 		return 0
@@ -107,12 +107,12 @@ AgentsToolsRootSessionRecord(){ ## id, server pid, member
 	[ -L "$recordStore/$1" ] || mkdir -p "$recordStore/$1/input" "$recordStore/$1/output" 2> /dev/null || :
 	type AgentsToolsRunProcessStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
-	recordStart="$( AgentsToolsRunProcessStart "$2" )" || recordStart=""
+	recordStart="$( AgentsToolsRunProcessStart "$2" )" || :
 	[ -n "$recordStart" ] || return 0
 	## THE PERSON THIS SESSION SERVES (S6.20): the one at the console it was started from, so every post of its chain
 	## says who it acted for. Written only where the account resolves: a name is never made up.
 	type AgentsToolsConsoleAccount > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-	recordFor="$( AgentsToolsConsoleAccount )" || recordFor=""
+	recordFor="$( AgentsToolsConsoleAccount )" || :
 	[ -z "$recordFor" ] || recordFor="user-$recordFor"
 	{
 		printf -- '---\nsession-id: %s\nspawn-id: %s\nstart-context: root-harness\ntracking-name: %s\n' "$1" "$1" "$1"
@@ -160,9 +160,9 @@ AgentsToolsRootSessionServe(){ ## scratch root, server pid, operation, id given,
 		mint)
 			## The session this server already carries: the same id and token, nothing made.
 			if [ -n "$rootHeld" ] ; then
-				rootDir="$( AgentsToolsSessionChatDir "$rootHeld" )" || rootDir=""
+				rootDir="$( AgentsToolsSessionChatDir "$rootHeld" )" || :
 				rootToken=""
-				[ -z "$rootDir" ] || rootToken="$( AgentsToolsRootSessionTokenRead "$rootDir" )" || rootToken=""
+				[ -z "$rootDir" ] || rootToken="$( AgentsToolsRootSessionTokenRead "$rootDir" )" || :
 				if [ -z "$rootDir" ] || [ -z "$rootToken" ] ; then
 					AgentsToolsRootSessionLockGive "$rootLock"
 					printf 'ERROR: RootSession: the session this server carries has no record any more; nothing was made.\n'
@@ -172,8 +172,8 @@ AgentsToolsRootSessionServe(){ ## scratch root, server pid, operation, id given,
 				AgentsToolsRootSessionFacts "$rootHeld" "$rootToken"
 				return 0
 			fi
-			rootId="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )" || rootId=""
-			rootToken="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )" || rootToken=""
+			rootId="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )" || :
+			rootToken="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )" || :
 			case "$rootId:$rootToken" in
 				*[!0123456789abcdef:-]*|:*|*:)
 					AgentsToolsRootSessionLockGive "$rootLock"
@@ -181,7 +181,7 @@ AgentsToolsRootSessionServe(){ ## scratch root, server pid, operation, id given,
 					return 1
 				;;
 			esac
-			rootDir="$( AgentsToolsSessionChatDir "$rootId" )" || rootDir=""
+			rootDir="$( AgentsToolsSessionChatDir "$rootId" )" || :
 			if [ -z "$rootDir" ] ; then
 				AgentsToolsRootSessionLockGive "$rootLock"
 				printf 'ERROR: RootSession: uuidgen produced an id that is no bare session name, so nothing was made.\n'
@@ -254,8 +254,8 @@ AgentsToolsRootSessionServe(){ ## scratch root, server pid, operation, id given,
 				printf 'ERROR: RootSession: adopt takes the token mint printed with that id; an id without its token is refused.\n'
 				return 1
 			fi
-			rootDir="$( AgentsToolsSessionChatDir "$rootGiven" )" || rootDir=""
-			[ -z "$rootDir" ] || rootToken="$( AgentsToolsRootSessionTokenRead "$rootDir" )" || rootToken=""
+			rootDir="$( AgentsToolsSessionChatDir "$rootGiven" )" || :
+			[ -z "$rootDir" ] || rootToken="$( AgentsToolsRootSessionTokenRead "$rootDir" )" || :
 			if [ -z "$rootDir" ] || [ ! -d "$rootDir" ] || [ -z "$rootToken" ] ; then
 				AgentsToolsRootSessionLockGive "$rootLock"
 				printf 'ERROR: RootSession: that session id names no session this server can adopt.\n'
@@ -293,7 +293,7 @@ AgentsToolsRootSessionServe(){ ## scratch root, server pid, operation, id given,
 				printf 'ERROR: RootSession: this server carries no session yet; mint one first.\n'
 				return 1
 			fi
-			rootDir="$( AgentsToolsSessionChatDir "$rootHeld" )" || rootDir=""
+			rootDir="$( AgentsToolsSessionChatDir "$rootHeld" )" || :
 			if [ -z "$rootDir" ] || [ ! -d "$rootDir" ] ; then
 				AgentsToolsRootSessionLockGive "$rootLock"
 				printf 'ERROR: RootSession: the session this server carries has no record any more; nothing was read.\n'

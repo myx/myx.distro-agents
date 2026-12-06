@@ -64,7 +64,7 @@ AgentsToolsSuperviseResume(){ ## [--workspace <path>]...
 		if [ "${resumeWs%/}" = "${MMDAPP%/}" ] && [ -n "$resumeSavedRoot" ] ; then
 			resumeRoot="$resumeSavedRoot"
 		else
-			resumeRoot="$( AgentsToolsTeamDataRootOf "$resumeWs" )" || resumeRoot=""
+			resumeRoot="$( AgentsToolsTeamDataRootOf "$resumeWs" )" || :
 			[ -n "$resumeRoot" ] || resumeRoot="$resumeSavedRoot"
 		fi
 		## Every record's fields in one read of them all, from the session store's owner:

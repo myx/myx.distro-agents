@@ -142,7 +142,7 @@ agentsManagerConfigLabelCapitals="API CLI ID IMAP SMTP URL UTC XAI"
 ##   every other key is none, and shows its value.
 AgentsToolsManagerConfigKeySecret(){ ## key
 	local secretSpec secretFile secretLegs=""
-	secretSpec="$( AgentsToolsOwnerSetupOptionSpec "$1" )" || secretSpec=""
+	secretSpec="$( AgentsToolsOwnerSetupOptionSpec "$1" )" || :
 	if [ -n "$secretSpec" ] ; then
 		secretSpec="${secretSpec#*|}" ; secretSpec="${secretSpec#*|}"
 		[ "${secretSpec%%|*}" != "secret" ] || return 0
@@ -174,7 +174,7 @@ AgentsToolsManagerConfigValue(){ ## scope, key
 ## such a line is never listed. With `say` their count is noted, by scope, never by text.
 AgentsToolsManagerConfigScopeKeys(){ ## scope, key prefix (may be empty), `say` to note the lines left out (may be empty)
 	local keysText keysOne keysOdd=0
-	keysText="$( AgentsSettingsKeyNamesJoined "${MMDAPP%/}" "$1" "${2:-}" "" )" || keysText=""
+	keysText="$( AgentsSettingsKeyNamesJoined "${MMDAPP%/}" "$1" "${2:-}" "" )" || :
 	while [ -n "$keysText" ] ; do
 		keysOne="${keysText%%, *}"
 		if [ "$keysOne" = "$keysText" ] ; then keysText="" ; else keysText="${keysText#*, }" ; fi
@@ -238,7 +238,7 @@ AgentsToolsManagerConfigSystemKeyLine(){ ## group, scope, key, value
 
 AgentsToolsManagerConfigKeyLine(){ ## subject, group, scope, key
 	local keyValue keyShown
-	keyValue="$( AgentsToolsManagerConfigValue "$3" "$4" )" || keyValue=""
+	keyValue="$( AgentsToolsManagerConfigValue "$3" "$4" )" || :
 	if AgentsToolsManagerConfigKeySecret "$4" ; then
 		if [ -n "$keyValue" ] ; then
 			AgentsToolsManagerConfigLine "$1" "$2" "$4" secret-set "$( AgentsToolsCredentialShown "$keyValue" )"
@@ -311,7 +311,7 @@ AgentsToolsManagerConfigMode(){
 	local modeValue modeSource modeFull="no" modeSpec
 	read -r modeValue modeSource <<< "$( AgentsToolsWorkspaceMode )" || :
 	if [ "$modeValue" = "team-rig" ] ; then
-		modeSpec="$( AgentsToolsOwnerSetupOptionSpec TEAM_DATA_GIT_REMOTE 2> /dev/null )" || modeSpec=""
+		modeSpec="$( AgentsToolsOwnerSetupOptionSpec TEAM_DATA_GIT_REMOTE 2> /dev/null )" || :
 		[ -z "$modeSpec" ] || ! AgentsToolsManagerConfigValue "${modeSpec%%|*}" TEAM_DATA_GIT_REMOTE | LC_ALL=C grep -q . || modeFull="yes"
 	fi
 	printf '%s %s %s\n' "$modeValue" "$modeSource" "$modeFull"
@@ -331,7 +331,7 @@ AgentsToolsManagerConfigCli(){
 	type AgentsToolsCliServiceWaitRound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.include"
 	for cliKey in SPAWN_HARNESS_TIER WAIT_ROUND_SECONDS WAIT_COLLECT_SECONDS WAIT_MENTIONS_SEARCHER ; do
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		cliValue="$( AgentsToolsConfigOption magic-team --select "$cliKey" 2> /dev/null )" || cliValue=""
+		cliValue="$( AgentsToolsConfigOption magic-team --select "$cliKey" 2> /dev/null )" || :
 		if [ -n "$cliValue" ] ; then
 			AgentsToolsManagerConfigLine cli workspace "$cliKey" set "$cliValue"
 		else
@@ -343,8 +343,8 @@ AgentsToolsManagerConfigCli(){
 	else
 		AgentsToolsManagerConfigLine cli workspace spawn-settings-workspace missing ""
 	fi
-	cliKnown="$( LC_ALL=C sed -n 's/^DAGC_KNOWN_CLIS="\(.*\)"$/\1/p' "$cliHere/manager/AgentsConsoleShellScript.template.sh" 2> /dev/null )" || cliKnown=""
-	cliVendor="$( LC_ALL=C sed -n 's/^DAGC_VENDOR_CLIS="\(.*\)"$/\1/p' "$cliHere/manager/AgentsConsoleShellScript.template.sh" 2> /dev/null )" || cliVendor=""
+	cliKnown="$( LC_ALL=C sed -n 's/^DAGC_KNOWN_CLIS="\(.*\)"$/\1/p' "$cliHere/manager/AgentsConsoleShellScript.template.sh" 2> /dev/null )" || :
+	cliVendor="$( LC_ALL=C sed -n 's/^DAGC_VENDOR_CLIS="\(.*\)"$/\1/p' "$cliHere/manager/AgentsConsoleShellScript.template.sh" 2> /dev/null )" || :
 	## A harness leg is a file that declares its provider, and its name is that file's, in
 	## small letters: one the console's list does not name yet stands after it, as in the
 	## console. Name and file are kept two lines a leg, since a path may hold any separator.
@@ -370,7 +370,7 @@ AgentsToolsManagerConfigCli(){
 			;;
 		esac
 		if [ -n "$cliFile" ] ; then
-			cliKeys="$( LC_ALL=C sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "$cliFile" 2> /dev/null | LC_ALL=C tr -c 'A-Z0-9_' ' ' || : )" || cliKeys=""
+			cliKeys="$( LC_ALL=C sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "$cliFile" 2> /dev/null | LC_ALL=C tr -c 'A-Z0-9_' ' ' || : )" || :
 			case "$cliKeys" in *[!\ ]*) ;; *) cliUsable="yes" ;; esac
 			for cliKey in $cliKeys ; do
 				cliValue="$( type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" ; AgentsToolsConfigOption magic-team --select "$cliKey" 2> /dev/null || : )"
@@ -412,7 +412,7 @@ AgentsToolsManagerConfigSystems(){
 	[ -n "${agentsMemberSettingSystems:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 	while IFS= read -r sysKey ; do
 		[ -n "$sysKey" ] || continue
-		sysSpec="$( AgentsToolsOwnerSetupOptionSpec "$sysKey" )" || sysSpec=""
+		sysSpec="$( AgentsToolsOwnerSetupOptionSpec "$sysKey" )" || :
 		## An entry of scope `-` belongs to no one scope: it is no key the team's scope lacks.
 		[ -z "$sysSpec" ] || [ "${sysSpec%%|*}" = "-" ] || sysCatalogue="$sysCatalogue$sysKey ${sysSpec%%|*}"$'\n'
 	done <<< "$( LC_ALL=C sed -n 's/^		\([A-Z][A-Z0-9_]*\))$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include" 2> /dev/null || : )"
@@ -443,7 +443,7 @@ AgentsToolsManagerConfigSystems(){
 				case "$sysSeen" in *$'\n'"$sysKey"$'\n'*) continue ;; esac
 				sysSeen="$sysSeen$sysKey"$'\n'
 				## the value is read once: it is held where it is set, and shown (the key lines under the assessment of the scope)
-				sysValue="$( AgentsToolsManagerConfigValue "$sysScope" "$sysKey" )" || sysValue=""
+				sysValue="$( AgentsToolsManagerConfigValue "$sysScope" "$sysKey" )" || :
 				if [ -n "$sysValue" ] ; then
 					sysHolds="true"
 					sysKeyLines="$sysKeyLines$( AgentsToolsManagerConfigSystemKeyLine "$sysGroup" "$sysScope" "$sysKey" "$sysValue" )"$'\n'
@@ -591,7 +591,7 @@ agentsManagerConfigDeployed="set at deployment: a wizard will change it"
 ## nothing printed, where the operating system gives that user no name.
 AgentsToolsManagerConfigUserFile(){
 	local userName
-	userName="$( id -un 2> /dev/null )" || userName=""
+	userName="$( id -un 2> /dev/null )" || :
 	[ -n "$userName" ] || return 1
 	printf '%s\n' "${MMDAPP%/}/.local/home/$userName/MDLT.settings.env"
 }
@@ -686,11 +686,11 @@ AgentsToolsManagerConfigOrigins(){
 ## that is none of those offered is given as it stands: a path set by hand.
 AgentsToolsManagerConfigOriginNow(){
 	local originValue originSource=user
-	originValue="$( AgentsToolsManagerConfigUserValue MDLT_CONSOLE_ORIGIN )" || originValue=""
+	originValue="$( AgentsToolsManagerConfigUserValue MDLT_CONSOLE_ORIGIN )" || :
 	case "$originValue" in ''|"''"|'""') originValue="" ;; esac
 	if [ -z "$originValue" ] ; then
 		originSource=workspace
-		originValue="$( AgentsToolsManagerConfigSystemValue MDLT_CONSOLE_ORIGIN )" || originValue=""
+		originValue="$( AgentsToolsManagerConfigSystemValue MDLT_CONSOLE_ORIGIN )" || :
 	fi
 	originValue="${originValue#"${MMDAPP%/}/"}"
 	case "$originValue" in
@@ -794,18 +794,18 @@ AgentsToolsManagerConfigSettingNow(){ ## key, kind, places, default, what it tak
 		case "$nowPlace" in
 			environment) nowValue="${!nowKey:-}" ; nowSource=environment ;;
 			user)
-				nowValue="$( AgentsToolsManagerConfigUserValue "$nowKey" )" || nowValue=""
+				nowValue="$( AgentsToolsManagerConfigUserValue "$nowKey" )" || :
 				## A value saved under the name the setting had before: still this user's value, reported as his
 				if [ -z "$nowValue" ] ; then
-					nowValue="$( AgentsToolsManagerConfigUserValue "$( AgentsToolsManagerConfigKeyFormer "$nowKey" )" )" || nowValue=""
+					nowValue="$( AgentsToolsManagerConfigUserValue "$( AgentsToolsManagerConfigKeyFormer "$nowKey" )" )" || :
 				fi
 				nowSource=user
 			;;
-			system) nowValue="$( AgentsToolsManagerConfigSystemValue "$nowKey" )" || nowValue="" ; nowSource=workspace ;;
-			team) nowValue="$( AgentsToolsManagerConfigTeamValue "$nowKey" )" || nowValue="" ; nowSource=workspace ;;
+			system) nowValue="$( AgentsToolsManagerConfigSystemValue "$nowKey" )" || : ; nowSource=workspace ;;
+			team) nowValue="$( AgentsToolsManagerConfigTeamValue "$nowKey" )" || : ; nowSource=workspace ;;
 			*) continue ;;
 		esac
-		nowValue="$( AgentsToolsManagerConfigSettingFormer "$nowKey" "$nowValue" )" || nowValue=""
+		nowValue="$( AgentsToolsManagerConfigSettingFormer "$nowKey" "$nowValue" )" || :
 		if AgentsToolsManagerConfigSettingTakes "$2" "$5" "$nowValue" read ; then
 			printf '%s %s\n' "$nowValue" "$nowSource"
 			return 0
@@ -837,14 +837,14 @@ AgentsToolsManagerConfigDeclared(){ ## subject
 	local declaredSubject declaredGroup declaredKey declaredKind declaredPlaces declaredDefault declaredTakes declaredSave declaredNow declaredScope declaredFile declaredOffers
 	while IFS='|' read -r declaredSubject declaredGroup declaredKey declaredKind declaredPlaces declaredDefault declaredTakes declaredSave ; do
 		[ "$declaredSubject" = "$1" ] && [ -n "$declaredKey" ] || continue
-		declaredOffers="$( AgentsToolsManagerConfigSettingOffers "$declaredTakes" )" || declaredOffers=""
+		declaredOffers="$( AgentsToolsManagerConfigSettingOffers "$declaredTakes" )" || :
 		if [ "$declaredTakes" = "@origins" ] ; then
 			## The origin as it is, also where it is none of those offered: it is then one more
 			## of what the line lists, marked as set by hand.
 			declaredNow="$( AgentsToolsManagerConfigOriginNow )" || declaredNow=" default"
 			[ -z "${declaredNow%% *}" ] || AgentsToolsManagerConfigSettingTakes choice "$declaredOffers" "${declaredNow%% *}" read || declaredOffers="$declaredOffers,${declaredNow%% *}=${declaredNow%% *} (set by hand)"
 		else
-			declaredNow="$( AgentsToolsManagerConfigSettingNow "$declaredKey" "$declaredKind" "$declaredPlaces" "$declaredDefault" "$declaredOffers" )" || declaredNow=""
+			declaredNow="$( AgentsToolsManagerConfigSettingNow "$declaredKey" "$declaredKind" "$declaredPlaces" "$declaredDefault" "$declaredOffers" )" || :
 		fi
 		declaredTakes="$declaredOffers"
 		declaredScope="" ; declaredFile=""

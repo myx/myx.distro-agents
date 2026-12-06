@@ -18,11 +18,11 @@ AgentsToolsPermissionResolvePath(){ ## path
 		*) printf '%s' "$resolvePath" ; return 0 ;;
 	esac
 	if [ -d "$resolvePath" ] ; then
-		resolveReal="$( cd "$resolvePath" 2>/dev/null && pwd -P )" || resolveReal=""
+		resolveReal="$( cd "$resolvePath" 2>/dev/null && pwd -P )" || :
 	else
 		resolveDir="${resolvePath%/*}"
 		[ -n "$resolveDir" ] || resolveDir="/"
-		resolveReal="$( cd "$resolveDir" 2>/dev/null && pwd -P )" || resolveReal=""
+		resolveReal="$( cd "$resolveDir" 2>/dev/null && pwd -P )" || :
 		if [ -n "$resolveReal" ] ; then
 			case "$resolveReal" in
 				*/) resolveReal="$resolveReal${resolvePath##*/}" ;;
@@ -59,10 +59,10 @@ AgentsToolsPermissionMemberWorkspace(){ ## member
 	local memberPlaceWs memberPlaceFile
 	[ -n "${1:-}" ] || return 0
 	memberPlaceFile="${HOME:-}/.agents/magic-team/member-homes.registry"
-	memberPlaceWs="$( LC_ALL=C awk -F'\t' -v who="$1" '$1 == who && $2 != "" { print $2 ; exit ; }' "$memberPlaceFile" 2> /dev/null )" || memberPlaceWs=""
+	memberPlaceWs="$( LC_ALL=C awk -F'\t' -v who="$1" '$1 == who && $2 != "" { print $2 ; exit ; }' "$memberPlaceFile" 2> /dev/null )" || :
 	if [ -z "$memberPlaceWs" ] ; then
 		memberPlaceFile="${HOME:-}/.agents/magic-team/members.registry"
-		memberPlaceWs="$( LC_ALL=C awk -F'\t' -v who="$1" '$1 == who && $2 != "" { print $2 ; exit ; }' "$memberPlaceFile" 2> /dev/null )" || memberPlaceWs=""
+		memberPlaceWs="$( LC_ALL=C awk -F'\t' -v who="$1" '$1 == who && $2 != "" { print $2 ; exit ; }' "$memberPlaceFile" 2> /dev/null )" || :
 	fi
 	[ -z "$memberPlaceWs" ] || printf '%s\n' "${memberPlaceWs%/}"
 }
@@ -92,7 +92,7 @@ AgentsToolsPermissionPlaceHint(){ ## natural target, [workspace]
 AgentsToolsPermissionShownTarget(){ ## natural target, [workspace]
 	local shownPlace=""
 	[ -n "${1:-}" ] || return 0
-	shownPlace="$( AgentsToolsPermissionPlaceHint "$1" "${2:-}" )" || shownPlace=""
+	shownPlace="$( AgentsToolsPermissionPlaceHint "$1" "${2:-}" )" || :
 	printf '%s' "${shownPlace:-$1}"
 }
 

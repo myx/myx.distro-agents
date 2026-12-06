@@ -193,7 +193,7 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that 
 		batchAt=$(( batchAt + 1 ))
 	done
 	## A KEY BESIDE `arguments` OTHER THAN `tool` AND `description` IS REFUSED, NAMED, in one pass over the batch: it has two readings, and a dropped key would hide its cause.
-	batchKeys="$( printf '%s\n' "$batchArgs" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsBatchCallKeys.awk" 2> /dev/null )" || batchKeys=""
+	batchKeys="$( printf '%s\n' "$batchArgs" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsBatchCallKeys.awk" 2> /dev/null )" || :
 	if [ -n "$batchKeys" ] ; then
 		batchKeys="${batchKeys%%$'\n'*}"
 		printf 'ERROR: BatchTools: call %s has the key %s. A call that has "arguments" takes no other key but "tool" and "description": the tool’s own arguments go inside "arguments" -- nothing was run.\n' "${batchKeys%%$'\t'*}" "${batchKeys#*$'\t'}" ; return 0

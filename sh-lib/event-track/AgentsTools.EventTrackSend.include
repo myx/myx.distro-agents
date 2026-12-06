@@ -245,7 +245,7 @@ if ! type AgentsToolsEventTrackSendDir > /dev/null 2>&1 ; then
 	AgentsToolsEventTrackSendNote(){ ## outbox
 		local sendNoteTmp=""
 		[ -n "${1:-}" ] && [ -d "$1" ] || return 0
-		sendNoteTmp="$( mktemp "$1/.last-send.XXXXXX" 2>/dev/null )" || sendNoteTmp=""
+		sendNoteTmp="$( mktemp "$1/.last-send.XXXXXX" 2>/dev/null )" || :
 		if [ -z "$sendNoteTmp" ] ; then
 			printf '%s\n' "$( date +%s )" > "$1/last-send" 2>/dev/null
 			return 0

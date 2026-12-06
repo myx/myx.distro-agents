@@ -186,7 +186,7 @@ rustWs="$rigTmp/s1/ws"
 } | rigServer "$rigTmp/s1.wire" "$rustWs"
 
 rustList="$( rigReply "$rigTmp/s1.wire" 2 )"
-rustAt="$( rigToolIndex "$rustList" RootSession )" || rustAt=""
+rustAt="$( rigToolIndex "$rustList" RootSession )" || :
 rigAssert "the server answered tools/list" "$( rigAnswered "$rustList" )" yes
 rigAssert "the server lists a RootSession tool" "$( rigYesNo "$rustAt" )" yes
 if [ -n "$rustAt" ] ; then

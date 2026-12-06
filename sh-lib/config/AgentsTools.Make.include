@@ -125,7 +125,7 @@ case "$1" in
 			fi
 			## Built beside the target and renamed over it, so a reader never meets half an index;
 			## the temp file is this write's own, by mktemp and never by $$ (AgentsToolsRegistryWrite).
-			indexTemp="$( mktemp "$indexFile.XXXXXX" )" || indexTemp=""
+			indexTemp="$( mktemp "$indexFile.XXXXXX" )" || :
 			if [ -z "$indexTemp" ] || ! { printf '%s\n' "$indexText" > "$indexTemp" && chmod 644 "$indexTemp" && mv -f "$indexTemp" "$indexFile" ; } ; then
 				[ -z "$indexTemp" ] || rm -f "$indexTemp"
 				echo "$MDSC_CMD: ⛔ ERROR: $makeOp: could not write $indexFile" >&2

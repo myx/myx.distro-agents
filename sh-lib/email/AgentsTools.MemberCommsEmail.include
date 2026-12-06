@@ -40,9 +40,9 @@ AgentsToolsCommsEmailMarkSeen(){ ## <team-member> <uid>
 
 	local imapHost imapUser imapPass
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	imapHost="${EMAIL_IMAP_HOST:-}" ; [ -n "$imapHost" ] || imapHost="$( AgentsToolsConfigOption "$memberName" --select EMAIL_IMAP_HOST )" || imapHost=""
-	imapUser="${EMAIL_USER:-}" ; [ -n "$imapUser" ] || imapUser="$( AgentsToolsConfigOption "$memberName" --select EMAIL_USER )" || imapUser=""
-	imapPass="${EMAIL_APP_PASSWORD:-}" ; [ -n "$imapPass" ] || imapPass="$( AgentsToolsConfigOption "$memberName" --select EMAIL_APP_PASSWORD )" || imapPass=""
+	imapHost="${EMAIL_IMAP_HOST:-}" ; [ -n "$imapHost" ] || imapHost="$( AgentsToolsConfigOption "$memberName" --select EMAIL_IMAP_HOST )" || :
+	imapUser="${EMAIL_USER:-}" ; [ -n "$imapUser" ] || imapUser="$( AgentsToolsConfigOption "$memberName" --select EMAIL_USER )" || :
+	imapPass="${EMAIL_APP_PASSWORD:-}" ; [ -n "$imapPass" ] || imapPass="$( AgentsToolsConfigOption "$memberName" --select EMAIL_APP_PASSWORD )" || :
 	if [ -z "$imapHost" ] || [ -z "$imapUser" ] || [ -z "$imapPass" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --email-mark-seen: EMAIL_IMAP_HOST/EMAIL_USER/EMAIL_APP_PASSWORD not fully set in ${memberName}'s own scope" >&2
 		set +e ; return 1
@@ -122,9 +122,9 @@ case "$1" in
 			AgentsToolsCommsOwnSideCheck "$memberName" mail email-check || { set +e ; return 1 ; }
 			local imapHost imapUser imapPass
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			imapHost="${EMAIL_IMAP_HOST:-}" ; [ -n "$imapHost" ] || imapHost="$( AgentsToolsConfigOption "$memberName" --select EMAIL_IMAP_HOST )" || imapHost=""
-			imapUser="${EMAIL_USER:-}" ; [ -n "$imapUser" ] || imapUser="$( AgentsToolsConfigOption "$memberName" --select EMAIL_USER )" || imapUser=""
-			imapPass="${EMAIL_APP_PASSWORD:-}" ; [ -n "$imapPass" ] || imapPass="$( AgentsToolsConfigOption "$memberName" --select EMAIL_APP_PASSWORD )" || imapPass=""
+			imapHost="${EMAIL_IMAP_HOST:-}" ; [ -n "$imapHost" ] || imapHost="$( AgentsToolsConfigOption "$memberName" --select EMAIL_IMAP_HOST )" || :
+			imapUser="${EMAIL_USER:-}" ; [ -n "$imapUser" ] || imapUser="$( AgentsToolsConfigOption "$memberName" --select EMAIL_USER )" || :
+			imapPass="${EMAIL_APP_PASSWORD:-}" ; [ -n "$imapPass" ] || imapPass="$( AgentsToolsConfigOption "$memberName" --select EMAIL_APP_PASSWORD )" || :
 			if [ -z "$imapHost" ] || [ -z "$imapUser" ] || [ -z "$imapPass" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-check: EMAIL_IMAP_HOST/EMAIL_USER/EMAIL_APP_PASSWORD not fully set in ${memberName}'s own scope" >&2
 				set +e ; return 1
@@ -189,9 +189,9 @@ case "$1" in
 
 			local imapHost imapUser imapPass
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			imapHost="${EMAIL_IMAP_HOST:-}" ; [ -n "$imapHost" ] || imapHost="$( AgentsToolsConfigOption "$memberName" --select EMAIL_IMAP_HOST )" || imapHost=""
-			imapUser="${EMAIL_USER:-}" ; [ -n "$imapUser" ] || imapUser="$( AgentsToolsConfigOption "$memberName" --select EMAIL_USER )" || imapUser=""
-			imapPass="${EMAIL_APP_PASSWORD:-}" ; [ -n "$imapPass" ] || imapPass="$( AgentsToolsConfigOption "$memberName" --select EMAIL_APP_PASSWORD )" || imapPass=""
+			imapHost="${EMAIL_IMAP_HOST:-}" ; [ -n "$imapHost" ] || imapHost="$( AgentsToolsConfigOption "$memberName" --select EMAIL_IMAP_HOST )" || :
+			imapUser="${EMAIL_USER:-}" ; [ -n "$imapUser" ] || imapUser="$( AgentsToolsConfigOption "$memberName" --select EMAIL_USER )" || :
+			imapPass="${EMAIL_APP_PASSWORD:-}" ; [ -n "$imapPass" ] || imapPass="$( AgentsToolsConfigOption "$memberName" --select EMAIL_APP_PASSWORD )" || :
 			if [ -z "$imapHost" ] || [ -z "$imapUser" ] || [ -z "$imapPass" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-read: EMAIL_IMAP_HOST/EMAIL_USER/EMAIL_APP_PASSWORD not fully set in ${memberName}'s own scope" >&2
 				set +e ; return 1
@@ -218,7 +218,7 @@ case "$1" in
 			if [ "$readRc" -eq 0 ] && [ -n "${agentsCommsCacheDir:-}" ] ; then
 				readFrom="$( LC_ALL=C sed -n '/^From: /{ s/^From: //p; q; }' "$readWork" 2> /dev/null )"
 				readSubject="$( LC_ALL=C sed -n '/^Subject: /{ s/^Subject: //p; q; }' "$readWork" 2> /dev/null )"
-				readDate="$( python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsCollectMailDate.py" < "$readWork" 2> /dev/null )" || readDate=""
+				readDate="$( python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsCollectMailDate.py" < "$readWork" 2> /dev/null )" || :
 				case "$readDate" in ????????T????Z) readMonth="${readDate:0:6}" ;; *) readMonth="$( date -u +%Y%m )" ;; esac
 				AgentsToolsCommsEmailCacheFile "$agentsCommsCacheDir" "$uid" "$readMonth" "${readFrom:-unknown}" "${readSubject:-no subject}" "$readWork" || \
 					echo "🙋 WARNING: $MDSC_CMD --email-read: the message was read, but UID=$uid was not filed in the comms cache -- the read output above is still valid" >&2
@@ -449,10 +449,10 @@ case "$1" in
 
 			local emailUser emailPass smtpHost smtpPort
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			emailUser="${EMAIL_USER:-}" ; [ -n "$emailUser" ] || emailUser="$( AgentsToolsConfigOption "$memberName" --select EMAIL_USER )" || emailUser=""
-			emailPass="${EMAIL_APP_PASSWORD:-}" ; [ -n "$emailPass" ] || emailPass="$( AgentsToolsConfigOption "$memberName" --select EMAIL_APP_PASSWORD )" || emailPass=""
-			smtpHost="${EMAIL_SMTP_HOST:-}" ; [ -n "$smtpHost" ] || smtpHost="$( AgentsToolsConfigOption "$memberName" --select EMAIL_SMTP_HOST )" || smtpHost=""
-			smtpPort="${EMAIL_SMTP_PORT:-}" ; [ -n "$smtpPort" ] || smtpPort="$( AgentsToolsConfigOption "$memberName" --select EMAIL_SMTP_PORT )" || smtpPort=""
+			emailUser="${EMAIL_USER:-}" ; [ -n "$emailUser" ] || emailUser="$( AgentsToolsConfigOption "$memberName" --select EMAIL_USER )" || :
+			emailPass="${EMAIL_APP_PASSWORD:-}" ; [ -n "$emailPass" ] || emailPass="$( AgentsToolsConfigOption "$memberName" --select EMAIL_APP_PASSWORD )" || :
+			smtpHost="${EMAIL_SMTP_HOST:-}" ; [ -n "$smtpHost" ] || smtpHost="$( AgentsToolsConfigOption "$memberName" --select EMAIL_SMTP_HOST )" || :
+			smtpPort="${EMAIL_SMTP_PORT:-}" ; [ -n "$smtpPort" ] || smtpPort="$( AgentsToolsConfigOption "$memberName" --select EMAIL_SMTP_PORT )" || :
 
 			if [ -z "$emailUser" ] || [ -z "$emailPass" ] || [ -z "$smtpHost" ] || [ -z "$smtpPort" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-send: EMAIL_USER/EMAIL_APP_PASSWORD/EMAIL_SMTP_HOST/EMAIL_SMTP_PORT not fully set in ${memberName}'s own scope" >&2
@@ -494,7 +494,7 @@ case "$1" in
 					if [ -n "${MYXROOT:-}" ] && [ -f "$MYXROOT/include/data/catMarkdown.awk" ] ; then
 						markdownAwk="$MYXROOT/include/data/catMarkdown.awk"
 					else
-						markdownAwk="$( command -v myx.common >/dev/null 2>&1 && myx.common which lib/catMarkdown 2>/dev/null )" || markdownAwk=""
+						markdownAwk="$( command -v myx.common >/dev/null 2>&1 && myx.common which lib/catMarkdown 2>/dev/null )" || :
 						markdownAwk="${markdownAwk%/bin/lib/catMarkdown.Common}/include/data/catMarkdown.awk"
 						[ -f "$markdownAwk" ] || markdownAwk=""
 					fi
@@ -507,7 +507,7 @@ case "$1" in
 					## mail, its html part escaped and linkified by AgentsEmailHtmlBuild.awk -- the part --format text has.
 					htmlRenderer="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/markdown/LocalMarkdownHtmlDocument.awk"
 					htmlPartBody=""
-					[ ! -f "$htmlRenderer" ] || htmlPartBody="$( printf '%s' "$bodyLines" | LC_ALL=C awk -f "$htmlRenderer" 2> /dev/null )" || htmlPartBody=""
+					[ ! -f "$htmlRenderer" ] || htmlPartBody="$( printf '%s' "$bodyLines" | LC_ALL=C awk -f "$htmlRenderer" 2> /dev/null )" || :
 					if [ -z "$htmlPartBody" ] ; then
 						echo "# $MDSC_CMD --email-send: no document renderer answered on this machine, so the html part is escaped and linkified only" >&2
 						htmlPartBody="$( printf '%s' "$bodyLines" | LC_ALL=C awk -v format=text -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsEmailHtmlBuild.awk" )" || exit 1

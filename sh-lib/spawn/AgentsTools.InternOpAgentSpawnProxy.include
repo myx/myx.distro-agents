@@ -471,7 +471,7 @@ case "$1" in
 				if [ "${MDAT_DATA_ROOT%/.local/agents/team-data-root}" != "${MMDAPP%/}" ] ; then
 					type AgentsToolsTeamDataRootOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include"
 					echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the inherited data root $MDAT_DATA_ROOT is another workspace's, so this spawn uses ${MMDAPP%/}'s own" >&2
-					MDAT_DATA_ROOT="$( AgentsToolsTeamDataRootOf "${MMDAPP%/}" 2> /dev/null )" || MDAT_DATA_ROOT=""
+					MDAT_DATA_ROOT="$( AgentsToolsTeamDataRootOf "${MMDAPP%/}" 2> /dev/null )" || :
 					[ -n "$MDAT_DATA_ROOT" ] || MDAT_DATA_ROOT="${MMDAPP%/}/.local/agents/team-data-root"
 					## The workspace the root is for goes with it, so the spawn's every call keeps it on one compare (AgentsContext.UseAgentsTools.include).
 					MDAT_DATA_ROOT_OF="${MMDAPP%/}"
@@ -529,7 +529,7 @@ case "$1" in
 		elif [ -n "$spawnCliService" ] ; then
 			MDAT_SPAWN_PRESET="-$spawnCliService"
 		else
-			MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$callerName" "$itemTier" )" || MDAT_SPAWN_PRESET=""
+			MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$callerName" "$itemTier" )" || :
 		fi
 		## The lifetime the preset asks of the input cache (F10.7) is one of the two it takes, as the setting was checked when written: a
 		## value that got there another way is refused here, before any dispatch, sandbox or post is made.
@@ -540,7 +540,7 @@ case "$1" in
 			''|-*) ;;
 			*)
 				spawnPresetRecorded="$MDAT_SPAWN_PRESET"
-				spawnCredentialRecorded="$( AgentsToolsPresetCredentialHolder "${MDAT_SPAWN_SETTINGS_WORKSPACE:-${MMDAPP%/}}" "$MDAT_SPAWN_PRESET" 2> /dev/null )" || spawnCredentialRecorded=""
+				spawnCredentialRecorded="$( AgentsToolsPresetCredentialHolder "${MDAT_SPAWN_SETTINGS_WORKSPACE:-${MMDAPP%/}}" "$MDAT_SPAWN_PRESET" 2> /dev/null )" || :
 			;;
 		esac
 
@@ -726,11 +726,11 @@ case "$1" in
 			securityTier="$securityTierSaid"
 		elif [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
 			type AgentsToolsRoutineSecurityTier > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
-			securityTier="$( AgentsToolsRoutineSecurityTier "$routineFilePath" 2> /dev/null )" || securityTier=""
+			securityTier="$( AgentsToolsRoutineSecurityTier "$routineFilePath" 2> /dev/null )" || :
 		fi
 		if [ -z "$securityTier" ] ; then
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			securityTier="$( AgentsToolsConfigOption magic-team --select-default SECURITY_TIER_DEFAULT system 2> /dev/null )" || securityTier=""
+			securityTier="$( AgentsToolsConfigOption magic-team --select-default SECURITY_TIER_DEFAULT system 2> /dev/null )" || :
 			case "$securityTier" in
 				private|system|shared|public) ;;
 				*) securityTier="system" ;;
@@ -758,7 +758,7 @@ case "$1" in
 		if [ "$sourceMode" = "board" ] ; then
 			type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			local decisionsPath="" decisionsBlock=""
-			decisionsPath="$( AgentsToolsDecisionsItemPath "$fromBoardName" )" && decisionsBlock="$( AgentsToolsDecisionsBlock "$decisionsPath" 30 )" || decisionsBlock=""
+			decisionsPath="$( AgentsToolsDecisionsItemPath "$fromBoardName" )" && decisionsBlock="$( AgentsToolsDecisionsBlock "$decisionsPath" 30 )" || :
 			[ -z "$decisionsBlock" ] || spawnContext="$( printf '%s\n\n%s\n' "$decisionsBlock" "$spawnContext" )"
 		fi
 
@@ -810,7 +810,7 @@ case "$1" in
 		if [ -n "$requestWords" ] ; then
 			local requestTrack="" requestKept="" requestWord
 			type AgentsToolsEventTrackThreadIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include" || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: AgentsTools.EventTrackThread.include did not load, so a request thread is not checked against the event-track channel" >&2
-			requestTrack="$( AgentsToolsEventTrackChannel )" || requestTrack=""
+			requestTrack="$( AgentsToolsEventTrackChannel )" || :
 			for requestWord in $requestWords ; do
 				if AgentsToolsEventTrackThreadIs "$requestWord" "$requestTrack" ; then
 					echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: request thread $requestWord is a thread of the event-track channel, which is no person's message, so it is dropped" >&2
@@ -932,7 +932,7 @@ case "$1" in
 		local inheritedSessionThread="${MDAT_SESSION_THREAD:-}"
 		local spawnerMember=""
 		type AgentsToolsTeamMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
-		spawnerMember="$( AgentsToolsTeamMember 2> /dev/null )" || spawnerMember=""
+		spawnerMember="$( AgentsToolsTeamMember 2> /dev/null )" || :
 		## Who started it, as the posts say: a starter that is no member names itself, read once and dropped so the agent's spawns never inherit it.
 		local spawnStartedBy="${MDAT_SPAWN_STARTED_BY:-}" startedRecord="" startedRoutine="" spawnForMember=""
 		## Else the calling session names itself, off its own record where it keeps one: a spawned run by its member
@@ -940,8 +940,8 @@ case "$1" in
 		if [ -z "$spawnStartedBy" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
 			! AgentsSessionRunRecordInto startedRecord "$MDAT_SPAWN_SESSION_ID" "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" \
-				|| startedRoutine="$( LC_ALL=C sed -n '/^routine: /{ s/^routine: //p; q; }' "$startedRecord" 2> /dev/null )" || startedRoutine=""
-			spawnForMember="$( LC_ALL=C sed -n '/^for-member: /{ s/^for-member: //p; q; }' "$startedRecord" 2> /dev/null )" || spawnForMember=""
+				|| startedRoutine="$( LC_ALL=C sed -n '/^routine: /{ s/^routine: //p; q; }' "$startedRecord" 2> /dev/null )" || :
+			spawnForMember="$( LC_ALL=C sed -n '/^for-member: /{ s/^for-member: //p; q; }' "$startedRecord" 2> /dev/null )" || :
 			[ -z "$spawnerMember" ] || [ -z "$startedRoutine" ] || spawnStartedBy="$spawnerMember, ${startedRoutine%.routine.md}"
 		elif [ -z "$spawnStartedBy" ] && [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] ; then
 			## The root harness keeps a record of its own (AgentsTools.RootSession.include): its member is that
@@ -952,8 +952,8 @@ case "$1" in
 			type AgentsToolsRootHarnessRoutineInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.include" || return 1
 			if AgentsSessionRunRecordInto startedRecord "$CLAUDE_CODE_SESSION_ID" "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" ; then
 				type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include" || return 1
-				startedByMember="$( AgentsToolsFrontmatterKey "$startedRecord" owner )" || startedByMember=""
-				spawnForMember="$( AgentsToolsFrontmatterKey "$startedRecord" for-member )" || spawnForMember=""
+				startedByMember="$( AgentsToolsFrontmatterKey "$startedRecord" owner )" || :
+				spawnForMember="$( AgentsToolsFrontmatterKey "$startedRecord" for-member )" || :
 				AgentsToolsRootHarnessRoutineInto startedByRoutine "$CLAUDE_CODE_SESSION_ID" "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" || startedByRoutine=""
 				startedByRoutine="${startedByRoutine%.routine.md}" ; startedByRoutine="${startedByRoutine#*.}"
 			else
@@ -1068,7 +1068,7 @@ case "$1" in
 		elif [ -z "$parentSession" ] && [ -z "$parentSessionSaid" ] && [ -z "$parentNoneSaid" ] ; then
 			reportsTo="$spawnCallMember"
 			if [ -z "$reportsTo" ] ; then
-				reportsTo="$( id -un 2> /dev/null )" || reportsTo=""
+				reportsTo="$( id -un 2> /dev/null )" || :
 				[ -n "$reportsTo" ] || reportsTo="${USER:-${LOGNAME:-}}"
 				[ -z "$reportsTo" ] || reportsTo="user-$reportsTo"
 			fi
@@ -1105,7 +1105,7 @@ case "$1" in
 			if printf '%s\n' "$awaitDefs" | LC_ALL=C grep -q -e ' --wait ' ; then
 				type AgentsToolsInputScanDefAwait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
 				mkdir -p "$MMDAPP/.local/agents/scratch" 2> /dev/null
-				awaitGiven="$( mktemp -d "$MMDAPP/.local/agents/scratch/scan-wait.XXXXXXXX" 2> /dev/null )" || awaitGiven=""
+				awaitGiven="$( mktemp -d "$MMDAPP/.local/agents/scratch/scan-wait.XXXXXXXX" 2> /dev/null )" || :
 				if [ -n "$awaitGiven" ] ; then
 					AgentsToolsInputScanDefAwait "$awaitDefs" "$callerName" "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$routineFilePath" "$awaitGiven" || awaitRc=$?
 					case "$awaitRc" in
@@ -1179,7 +1179,7 @@ case "$1" in
 		type AgentsTranscriptNewRel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLife.include"
 		local transcriptRel=""
 		type AgentsTranscriptNewRel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLife.include"
-		transcriptRel="$( AgentsTranscriptNewRel "$callerName" "$MDAT_SPAWN_SESSION_ID" )" || transcriptRel=""
+		transcriptRel="$( AgentsTranscriptNewRel "$callerName" "$MDAT_SPAWN_SESSION_ID" )" || :
 		[ "$teamDataKept" = "yes" ] || transcriptRel=""
 
 		local sessionStateDir="" outputFile="" sessionJoinDir=""
@@ -1221,7 +1221,7 @@ case "$1" in
 			sessionTitleItem=""
 			if [ -n "$trackedItemName" ] ; then
 				type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-				sessionTitleItem="$( AgentsToolsDecisionsItemPath "$trackedItemName" )" || sessionTitleItem=""
+				sessionTitleItem="$( AgentsToolsDecisionsItemPath "$trackedItemName" )" || :
 				[ -z "$sessionTitleItem" ] || sessionCommentKept="$( AgentsToolsTaskTextValue "$( AgentsToolsTaskText "$sessionTitleItem" )" title )"
 			fi
 			if [ -z "$sessionCommentKept" ] && [ -n "$routineRecorded" ] ; then
@@ -1279,7 +1279,7 @@ case "$1" in
 		export MDAT_SPAWN_SANDBOX_ROOT="$sandboxRoot"
 		## The same directory resolved once, here, so the harness of this spawn need not
 		## resolve it again on every start; it checks the two name one directory first.
-		MDAT_SPAWN_SANDBOX_ROOT_REAL="$( cd "$sandboxRoot" 2>/dev/null && pwd -P )" || MDAT_SPAWN_SANDBOX_ROOT_REAL=""
+		MDAT_SPAWN_SANDBOX_ROOT_REAL="$( cd "$sandboxRoot" 2>/dev/null && pwd -P )" || :
 		export MDAT_SPAWN_SANDBOX_ROOT_REAL
 
 		local workspaceName="${MMDAPP%/}"
@@ -1295,7 +1295,7 @@ case "$1" in
 		type AgentsToolsEventTrackThreadIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
 		sessionTrackChannel="$( AgentsToolsEventTrackChannel )"
 		type AgentsToolsCommsPrintbackSessionInUse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.include"
-		AgentsToolsCommsPrintbackSessionInUse "$sessionId" && sessionPrintback="$( AgentsToolsCommsPrintbackChannelId "$sessionId" 2> /dev/null )" || sessionPrintback=""
+		AgentsToolsCommsPrintbackSessionInUse "$sessionId" && sessionPrintback="$( AgentsToolsCommsPrintbackChannelId "$sessionId" 2> /dev/null )" || :
 		type AgentsToolsRootHarnessKindRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.include"
 		[ "$( AgentsToolsRootHarnessKindRead "$sessionId" 2> /dev/null )" = "track" ] && sessionTrack="true" || sessionTrack=""
 		## A WORK-DUTY'S SESSION THREAD IS IN THE OWNER'S CONVERSATION (S23.4), opened by its own start
@@ -1497,7 +1497,7 @@ case "$1" in
 		local parentThread=""
 		type AgentsToolsSpawnParentThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 		## A restart's own caller is not its parent: the thread is the one of the session it names.
-		parentThread="$( AgentsToolsSpawnParentThread "${parentSession:-$parentSessionId}" "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" || parentThread=""
+		parentThread="$( AgentsToolsSpawnParentThread "${parentSession:-$parentSessionId}" "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" || :
 		local spawnCachePrefix=""
 		if [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
 			type AgentsToolsRoutineKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
@@ -1563,7 +1563,7 @@ case "$1" in
 			## A service with no prices read leaves all three empty, and an idle duty on it never keeps.
 			local spawnCacheRow="" spawnCacheRound="" spawnCacheLife="" spawnCacheTurns=""
 			if type AgentsToolsCliServiceDutyCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.include" ; then
-				spawnCacheRow="$( AgentsToolsCliServiceDutyCache "$spawnCliResolved" 2> /dev/null )" || spawnCacheRow=""
+				spawnCacheRow="$( AgentsToolsCliServiceDutyCache "$spawnCliResolved" 2> /dev/null )" || :
 			fi
 			if [ -n "$spawnCacheRow" ] ; then
 				read -r spawnCacheRound spawnCacheLife spawnCacheTurns <<< "$spawnCacheRow"
@@ -1727,7 +1727,7 @@ case "$1" in
 		if [ -n "$routineFilePath" ] && [ -z "$workDutyDispatchFile" ] ; then
 			type AgentsToolsSpawnRoutineMixText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 			type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-			seedMemberNames="$( AgentsToolsTeamMemberDirectoryText | LC_ALL=C cut -f1 )" || seedMemberNames=""
+			seedMemberNames="$( AgentsToolsTeamMemberDirectoryText | LC_ALL=C cut -f1 )" || :
 			seedRoutineSteps="$( AgentsToolsSpawnRoutineMixText "$routineFilePath" | AgentsToolsCheckListRoutineSteps "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$seedMemberNames" || : )"
 		fi
 		{
@@ -1759,7 +1759,7 @@ case "$1" in
 		local presetExtraLine=""
 		if [ -n "${MDAT_SPAWN_PRESET:-}" ] ; then
 			type AgentsToolsPresetExtraSpawnLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
-			presetExtraLine="$( AgentsToolsPresetExtraSpawnLine "${MDAT_SPAWN_SETTINGS_WORKSPACE:-${MMDAPP%/}}" "$MDAT_SPAWN_PRESET" )" || presetExtraLine=""
+			presetExtraLine="$( AgentsToolsPresetExtraSpawnLine "${MDAT_SPAWN_SETTINGS_WORKSPACE:-${MMDAPP%/}}" "$MDAT_SPAWN_PRESET" )" || :
 		fi
 		[ -z "$presetExtraLine" ] || spawnContext="$( printf '%s\n' "$spawnContext" "" "$presetExtraLine" )"
 
@@ -1772,7 +1772,7 @@ case "$1" in
 		## named by the record the start post above opened, and no session thread is opened for it.
 		if [ -n "$sessionTrack" ] ; then
 			local sessionTrackThread=""
-			sessionTrackThread="$( AgentsToolsCommsPrintbackTrackThread "$sessionId" 2> /dev/null )" || sessionTrackThread=""
+			sessionTrackThread="$( AgentsToolsCommsPrintbackTrackThread "$sessionId" 2> /dev/null )" || :
 			sessionThreadNone="none -- this session's external side is the tooling thread, ${sessionTrackThread:-the event-track thread of this session, which is not recorded yet} (channel kind: track): what the session sends is copied there, so report and wait there, and address a dismissal to the member it is for. It opens no session thread."
 		fi
 		spawnContext="$( printf '%s\n' \
@@ -1798,7 +1798,7 @@ case "$1" in
 			resumeContext="$( printf 'Your item %s is open again. It was RETURNED for corrections. Continue the same task, then hand back again.\n\n%s\n' "${trackedItemName%.md}" "$resumeText" )"
 			decisionsBlock=""
 			type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-			decisionsPath="$( AgentsToolsDecisionsItemPath "$trackedItemName" )" && decisionsBlock="$( AgentsToolsDecisionsBlock "$decisionsPath" 10 )" || decisionsBlock=""
+			decisionsPath="$( AgentsToolsDecisionsItemPath "$trackedItemName" )" && decisionsBlock="$( AgentsToolsDecisionsBlock "$decisionsPath" 10 )" || :
 			[ -z "$decisionsBlock" ] || resumeContext="$( printf '%s\n\n%s\n' "$resumeContext" "$decisionsBlock" )"
 		fi
 
@@ -1900,7 +1900,7 @@ case "$1" in
 			## THE RECORD IS CLOSED FIRST, and then the item, as in the waiting branch: what is posted follows. A record a later leg of the session wrote is that leg's to close.
 			! AgentsToolsSpawnProxyRecordOwn "$sandboxTracking" || AgentsToolsSpawnProxyCloseSandbox "$sandboxTracking" "$bgOutcome" "$bgExitCode" || :
 			local bgEndReason=""
-			bgEndReason="$( AgentsToolsFrontmatterKey "$sandboxTracking" end-reason 2>/dev/null )" || bgEndReason=""
+			bgEndReason="$( AgentsToolsFrontmatterKey "$sandboxTracking" end-reason 2>/dev/null )" || :
 			if [ "$dispatchDocMode" = "create" ] ; then
 				AgentsToolsSpawnProxyCloseDispatch "$dispatchItemName" "$dispatchBriefBody" "$bgExitCode" "$outputFile" "$bgOutcome" running review ended-without-handback "${bgEndReason:-}" || :
 			elif [ "$dispatchDocMode" = "reuse" ] && [ -n "$trackedItemState" ] ; then

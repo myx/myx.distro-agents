@@ -32,8 +32,8 @@ if [ -n "${MDAT_APPLY_REVIEW_STUB:-}" ] ; then
 else
 	type AgentsSettingsRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include" || return 1
 	type AgentsToolsWorkspaceByName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include" || return 1
-	reviewPreset="$( AgentsSettingsRead "${MMDAPP%/}" magic-team --select APPLY_REVIEW_PRESET 2> /dev/null )" || reviewPreset=""
-	reviewWorkspace="$( AgentsSettingsRead "${MMDAPP%/}" magic-team --select APPLY_REVIEW_SETTINGS_WORKSPACE 2> /dev/null )" || reviewWorkspace=""
+	reviewPreset="$( AgentsSettingsRead "${MMDAPP%/}" magic-team --select APPLY_REVIEW_PRESET 2> /dev/null )" || :
+	reviewWorkspace="$( AgentsSettingsRead "${MMDAPP%/}" magic-team --select APPLY_REVIEW_SETTINGS_WORKSPACE 2> /dev/null )" || :
 	[ -n "$reviewPreset" ] && [ -n "$reviewWorkspace" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: no reviewer is set: name its preset in APPLY_REVIEW_PRESET and the workspace holding it in APPLY_REVIEW_SETTINGS_WORKSPACE, both in the magic-team scope of ${MMDAPP%/}" >&2 ; return 1 ; }
 	reviewRoot="$( AgentsToolsWorkspaceByName "$reviewWorkspace" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: APPLY_REVIEW_SETTINGS_WORKSPACE names '$reviewWorkspace', and $reviewRoot" >&2 ; return 1 ; }
 	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --spawn-plain-agent --cli-preset "$reviewPreset" --settings-workspace "$reviewRoot" --tools workspace --from-file "$applyScratch/review.dispatch.md" > "$applyScratch/review.reply" && reviewReply="$( < "$applyScratch/review.reply" )"

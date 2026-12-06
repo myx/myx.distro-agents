@@ -35,7 +35,7 @@ AgentsToolsSpawnProxySessionRootPost(){ ## member whose bot token posts it, the 
 	}
 	type AgentsToolsToolingTemplateFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include"
 	type AgentsToolsRoutineStackShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
-	rootText="$( STR_SESSION_NAME="$rootName" STR_STARTED_BY="$rootBy" STR_ROUTINES="$( AgentsToolsRoutineStackShown "$rootStack" )" AgentsToolsToolingTemplateFill session-thread.root.format.md session/AgentsSessionThreadRootFill.awk 2> /dev/null )" || rootText=""
+	rootText="$( STR_SESSION_NAME="$rootName" STR_STARTED_BY="$rootBy" STR_ROUTINES="$( AgentsToolsRoutineStackShown "$rootStack" )" AgentsToolsToolingTemplateFill session-thread.root.format.md session/AgentsSessionThreadRootFill.awk 2> /dev/null )" || :
 	if [ -z "$rootText" ] ; then
 		echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: session thread not opened: its root post could not be filled from sh-lib/templates/session-thread.root.format.md" >&2
 		return 0
@@ -44,7 +44,7 @@ AgentsToolsSpawnProxySessionRootPost(){ ## member whose bot token posts it, the 
 		rootChannel="${rootRequest%%:*}" ; rootThread="${rootRequest#*:}"
 	else
 		type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-		rootChannel="$( DistroAgentsToolsResolveTarget "$rootTarget" 2> /dev/null | sed -n 's/^CHANNEL=//p' )" || rootChannel=""
+		rootChannel="$( DistroAgentsToolsResolveTarget "$rootTarget" 2> /dev/null | sed -n 's/^CHANNEL=//p' )" || :
 		if [ -z "$rootChannel" ] ; then
 			echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: session thread not opened: $rootTarget names no conversation this workspace sets" >&2
 			return 0
@@ -57,7 +57,7 @@ AgentsToolsSpawnProxySessionRootPost(){ ## member whose bot token posts it, the 
 				type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 				rootResponse="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$rootMember" --api conversations.open --identity bot --form "users=$rootDmUser" \
 					--context --intern-op-agent-spawn-proxy 2> /dev/null )" || rootResponse=""
-				rootChannel="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v path=channel.id -v optional=1 -v dialect=slack -f "$rootLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || rootChannel=""
+				rootChannel="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v path=channel.id -v optional=1 -v dialect=slack -f "$rootLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 				if [ -z "$rootChannel" ] ; then
 					echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: session thread not opened: the direct message of $rootDmUser could not be opened" >&2
 					return 0
@@ -65,7 +65,7 @@ AgentsToolsSpawnProxySessionRootPost(){ ## member whose bot token posts it, the 
 			;;
 		esac
 	fi
-	rootErrFile="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-session-root.XXXXXX" )" || rootErrFile=""
+	rootErrFile="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-session-root.XXXXXX" )" || :
 	if [ -z "$rootErrFile" ] ; then
 		echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: session thread not opened: could not create a scratch file under $MMDAPP/.local/temp" >&2
 		return 0
@@ -93,11 +93,11 @@ AgentsToolsSpawnProxySessionRootPost(){ ## member whose bot token posts it, the 
 		break
 	done
 	if [ "$rootRc" = "0" ] ; then
-		rootTs="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v path=ts -v optional=1 -v dialect=slack -f "$rootLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || rootTs=""
-		rootIn="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v path=channel -v optional=1 -v dialect=slack -f "$rootLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || rootIn=""
+		rootTs="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v path=ts -v optional=1 -v dialect=slack -f "$rootLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+		rootIn="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v path=channel -v optional=1 -v dialect=slack -f "$rootLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 		## The answer's own message names the thread it sits in. None means the post landed at the top of the conversation.
 		if [ -n "$rootRequest" ] && [ -n "$rootTs" ] ; then
-			rootThreadRoot="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v path=message.thread_ts -v optional=1 -v dialect=slack -f "$rootLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || rootThreadRoot=""
+			rootThreadRoot="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v path=message.thread_ts -v optional=1 -v dialect=slack -f "$rootLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 			if [ -z "$rootThreadRoot" ] ; then
 				if AgentsToolsCommsSlackRun --intern-op-slack-call "$rootCaller" --api conversations.replies --identity bot --form "channel=${rootIn:-$rootChannel}" --form "ts=$rootThread" --form "oldest=$rootTs" --form inclusive=true --form limit=1 \
 					--context --intern-op-agent-spawn-proxy 2> /dev/null | LC_ALL=C grep -q -F "\"ts\":\"$rootTs\"" ; then
@@ -114,7 +114,7 @@ AgentsToolsSpawnProxySessionRootPost(){ ## member whose bot token posts it, the 
 			fi
 		fi
 	fi
-	rootError="$( LC_ALL=C grep -m1 'ERROR' "$rootErrFile" 2> /dev/null )" || rootError=""
+	rootError="$( LC_ALL=C grep -m1 'ERROR' "$rootErrFile" 2> /dev/null )" || :
 	rm -f "$rootErrFile"
 	[ -z "$rootTs" ] || { rootOutcome="ok" ; rootReason="session-thread root posted ts=$rootTs${rootRequest:+ in request thread $rootRequest}" ; }
 	[ -z "$rootWhy" ] || rootReason="not posted: $rootWhy"
@@ -149,7 +149,7 @@ AgentsToolsSpawnProxyPostLink(){ ## member whose bot token posted it, <channel>:
 		*) linkScope="magic-team" ;;
 	esac
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	linkDomain="$( AgentsToolsConfigOption "$linkScope" --select SLACK_WORKSPACE_DOMAIN 2> /dev/null )" || linkDomain=""
+	linkDomain="$( AgentsToolsConfigOption "$linkScope" --select SLACK_WORKSPACE_DOMAIN 2> /dev/null )" || :
 	case "$linkDomain" in ''|*[!A-Za-z0-9.-]*) return 0 ;; esac
 	printf 'https://%s/archives/%s/p%s\n' "$linkDomain" "$linkChannel" "${linkTs/./}"
 }
@@ -193,7 +193,7 @@ AgentsToolsSpawnProxyEventTrackClose(){ ## thread, member, outcome, exit code, m
 	fi
 	## Its tokens, summed over its sub-sessions as shown now (AgentsTools.SessionTokens.include).
 	type AgentsSessionTokensLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
-	closeTokens="$( AgentsSessionTokensLine "" "${MDAT_SPAWN_SESSION_ID:-}" 2>/dev/null )" || closeTokens=""
+	closeTokens="$( AgentsSessionTokensLine "" "${MDAT_SPAWN_SESSION_ID:-}" 2>/dev/null )" || :
 	closeTokens="${closeTokens#tokens: }"
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include" --intern-op-event-track-post "$closeMember" "$closeThread" --kind end --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
 		--field outcome="$closeOutcome" --field exit-code="$closeExit" \

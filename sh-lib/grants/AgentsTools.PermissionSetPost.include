@@ -95,7 +95,7 @@ AgentsToolsPermissionSetThreadShown(){ ## member, thread `<channel>:<ts>`
 	local shownDomain="" shownTs="${2#*:}"
 	case "$2" in ?*:?*) ;; *) return 0 ;; esac
 	type AgentsToolsResolveSlackWorkspaceDomain > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
-	shownDomain="$( AgentsToolsResolveSlackWorkspaceDomain "$1" 2>/dev/null )" || shownDomain=""
+	shownDomain="$( AgentsToolsResolveSlackWorkspaceDomain "$1" 2>/dev/null )" || :
 	case "$shownDomain" in
 		*.*) printf '[thread](https://%s/archives/%s/p%s)' "$shownDomain" "${2%%:*}" "${shownTs//./}" ;;
 		*) printf '`%s`' "$2" ;;
@@ -161,7 +161,7 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 	## and its names are enough; with none, a longer text stands in for it: the description
 	## the spawner gave for the dispatch, else the task's own text.
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-	postTaskFile="$( AgentsToolsDecisionsItemPath "$postItem" 2>/dev/null )" || postTaskFile=""
+	postTaskFile="$( AgentsToolsDecisionsItemPath "$postItem" 2>/dev/null )" || :
 	postTask="$( AgentsToolsTaskText "$postTaskFile" )"
 	for postName in "$( AgentsToolsTaskTextValue "$postTask" item )" "$( AgentsToolsTaskTextValue "$postTask" dispatch )" ; do
 		[ -z "$postName" ] || postNames="$postNames${postNames:+ · }\`$postName\`"

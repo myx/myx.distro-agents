@@ -80,7 +80,7 @@ AgentsHarnessCheckpointInit(){
 	[ -z "${harnessRestartArrival:-}" ] || harnessCheckpointTask="${harnessPrompt%"$initTail"}"
 	[ -n "${MMDAPP:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] || return 0
 	type AgentsTranscriptSessionDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
-	harnessCheckpointDir="$( AgentsTranscriptSessionDir "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" || harnessCheckpointDir=""
+	harnessCheckpointDir="$( AgentsTranscriptSessionDir "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" || :
 	[ -z "$harnessCheckpointDir" ] || mkdir -p "$harnessCheckpointDir" 2> /dev/null || harnessCheckpointDir=""
 	## The first cycle of a process begins here, and so does the cycle of a restart in place: its state note is not yet written.
 	[ -z "$harnessCheckpointDir" ] || rm -f "$harnessCheckpointDir/routine-state.written" 2> /dev/null || :
@@ -315,7 +315,7 @@ AgentsHarnessCodeRestart(){ ## the input the rewind carries (may be empty), `qui
 	local restartInput="$( AgentsHarnessScanFill "${1:-}" "${2:-}" )" restartPrompt="${harnessCheckpointTask:-${harnessPrompt:-}}" restartArrival=""
 	## The arrival goes in a file beside the run's checkpoint files, so the new process's task is the start task alone and no later return carries the arrival.
 	if [ -n "$restartInput" ] && [ -n "${harnessCheckpointDir:-}" ] ; then
-		restartArrival="$( mktemp "$harnessCheckpointDir/restart.arrival.XXXXXX" 2> /dev/null )" || restartArrival=""
+		restartArrival="$( mktemp "$harnessCheckpointDir/restart.arrival.XXXXXX" 2> /dev/null )" || :
 		[ -z "$restartArrival" ] || printf '%s' "$restartInput" > "$restartArrival" 2> /dev/null || { rm -f "$restartArrival" ; restartArrival="" ; }
 	fi
 	if [ -n "$restartArrival" ] ; then
@@ -571,7 +571,7 @@ AgentsHarnessCheckpointRound(){
 				## The dispatch the executor gave with it, whole and once.
 				roundInput=""
 				if [ -f "$harnessCheckpointDir/checkpoint.dispatch" ] ; then
-					roundInput="$( cat "$harnessCheckpointDir/checkpoint.dispatch" 2> /dev/null )" || roundInput=""
+					roundInput="$( cat "$harnessCheckpointDir/checkpoint.dispatch" 2> /dev/null )" || :
 					rm -f "$harnessCheckpointDir/checkpoint.dispatch" 2> /dev/null
 				fi
 				AgentsHarnessCodeRestart "$roundInput"

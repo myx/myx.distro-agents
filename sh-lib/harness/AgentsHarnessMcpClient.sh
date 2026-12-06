@@ -396,7 +396,7 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 	if [ "$callRc" != "0" ] ; then
 		## No `content` array at all: hand back whatever `result` the server did write,
 		## rather than reporting nothing about an answer it considers successful.
-		callOut="$( LC_ALL=C awk -v path=result -v mode=raw -f "$harnessHere/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.result" 2>/dev/null )" || callOut=""
+		callOut="$( LC_ALL=C awk -v path=result -v mode=raw -f "$harnessHere/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.result" 2>/dev/null )" || :
 		[ -n "$callOut" ] || callOut="ERROR: $callName: the MCP server \`$callServer\` answered with neither a result nor an error this harness can read"
 		printf '%s\n' "$callOut"
 		return 0
@@ -405,7 +405,7 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 	callIndex=0
 	while [ "$callIndex" -lt "$callCount" ] 2>/dev/null ; do
 		callRc=0
-		callType="$( AgentsHarnessMcpField "result.content.$callIndex.type" < "$harnessScratch/mcp.result" )" || callType=""
+		callType="$( AgentsHarnessMcpField "result.content.$callIndex.type" < "$harnessScratch/mcp.result" )" || :
 		callText="$( AgentsHarnessMcpField "result.content.$callIndex.text" < "$harnessScratch/mcp.result" )" || callRc=$?
 		if [ "$callRc" = "0" ] ; then
 			callOut="$callOut$callText"$'\n'
@@ -532,7 +532,7 @@ AgentsHarnessMcpEnumerate(){
 					printf '%s\n' "${harnessWarn}🔌 mcp${harnessOff} ${harnessDim}$harnessMcpName: dropped the tool ${harnessOff}${harnessValue}$harnessMcpTool${harnessOff}${harnessDim} -- it declares no readable inputSchema (rc=$harnessMcpRc)${harnessOff}" >&2
 					continue
 				fi
-				harnessMcpDesc="$( AgentsHarnessMcpField "$harnessMcpToolPath.description" < "$harnessScratch/mcp.reply" )" || harnessMcpDesc=""
+				harnessMcpDesc="$( AgentsHarnessMcpField "$harnessMcpToolPath.description" < "$harnessScratch/mcp.reply" )" || :
 				## A dot is a legal name here and a 400 on the wire, whose names are [A-Za-z0-9_-]:
 				## it becomes `_`, the spelling mcp__myx_distro__execute already has everywhere.
 				harnessMcpDeclared="mcp__${harnessMcpName//./_}__${harnessMcpTool//./_}"

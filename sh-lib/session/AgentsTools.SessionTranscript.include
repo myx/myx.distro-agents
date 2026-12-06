@@ -404,7 +404,7 @@ AgentsTranscriptToolDone(){ ## tool name, arguments JSON, result, source, outcom
 ## from the raw request. A harness tool's line comes from the served harness itself.
 AgentsTranscriptMcpCallDone(){ ## tool name, raw request line, output, is error (true|false), error text
 	local mcpDoneArgs mcpDoneOutcome=""
-	mcpDoneArgs="$( printf '%s\n' "$2" | LC_ALL=C awk -v path="params.arguments" -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || mcpDoneArgs=""
+	mcpDoneArgs="$( printf '%s\n' "$2" | LC_ALL=C awk -v path="params.arguments" -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 	[ "$4" != "true" ] || mcpDoneOutcome=error
 	if [ -n "$5" ] ; then
 		AgentsTranscriptToolDone "$1" "$mcpDoneArgs" "ERROR: $5" mcp error
@@ -488,7 +488,7 @@ AgentsTranscriptReplyLong(){ ## tool name, result text, the file a Read read (op
 	fi
 	AgentsTranscriptBaseToolInto longTool "$1" ; longTool="${longTool//[!A-Za-z0-9_.-]/_}"
 	AgentsTranscriptNowInto longStamp ; AgentsTranscriptUtcInto longStamp "$longStamp" compact
-	longFile="$( mktemp "$longDir/results/$longStamp-${longTool:-tool}.XXXXXX" 2>/dev/null )" || longFile=""
+	longFile="$( mktemp "$longDir/results/$longStamp-${longTool:-tool}.XXXXXX" 2>/dev/null )" || :
 	if [ -z "$longFile" ] || ! printf '%s\n' "$2" > "$longFile" 2>/dev/null || ! AgentsTranscriptReplyRef "$longFile" "${3:-}" ; then
 		[ -z "$longFile" ] || rm -f "$longFile"
 		printf '%s\n' "$2" ; return 0
@@ -550,7 +550,7 @@ AgentsTranscriptReplyFloor(){
 	( local floorThread="" floorNow="" floorLooked="" floorSeen="" floorRender=""
 	  ## The communications reader's own rule: where it is off, no read of a thread is made and none is started.
 	  [ "${MDAT_COMMS_READER:-}" != "off" ] || exit 0
-	  floorThread="$( AgentsToolsSessionChatThread "$floorKey" 2> /dev/null )" || floorThread=""
+	  floorThread="$( AgentsToolsSessionChatThread "$floorKey" 2> /dev/null )" || :
 	  case "$floorThread" in *:*:*|'') exit 0 ;; esac
 	  AgentsTranscriptNowInto floorNow
 	  ## The member's pointer first, as the Wait's own chat source does: what the file holds before this fill is not new to it.
@@ -582,7 +582,7 @@ AgentsTranscriptReplyFloor(){
 	  ## A STALE OR MISSING CACHE IS FILLED BY THE COMMS THREAD (the standing ruling): its interest is registered above, and no pull starts here.
 	  exit 0
 	) > /dev/null 2>&1 || :
-	floorText="$( AgentsToolsSessionChatFloor "$floorKey" "$floorMember" "" deliver 2> /dev/null )" || floorText=""
+	floorText="$( AgentsToolsSessionChatFloor "$floorKey" "$floorMember" "" deliver 2> /dev/null )" || :
 	[ -z "$floorText" ] || printf '\n# new for you in your session (its floor), from its chat file:\n%s' "$floorText"
 }
 

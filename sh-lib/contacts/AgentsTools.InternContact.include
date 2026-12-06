@@ -219,7 +219,7 @@ case "$1" in
 		## open the bot DM.
 		local ownerUserId
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		ownerUserId="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER )" || ownerUserId=""
+		ownerUserId="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER )" || :
 		if [ -z "$ownerUserId" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $opContext: --resolved: no SLACK_CHANNEL_HUMAN_OWNER configured -- the bot's own conversation with him cannot be addressed without his account id" >&2
 			set +e ; return 1

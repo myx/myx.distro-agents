@@ -92,9 +92,9 @@ AgentsToolsAtlassianCall() {
 		credentialScope="$( AgentsToolsCommsScopeOf "$actingMember" "${keyPrefix}_" )"
 	fi
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	[ -n "$siteHost" ] || siteHost="$( AgentsToolsConfigOption "${credentialScope:-$actingMember}" --select "${keyPrefix}_SITE" )" || siteHost=""
-	[ -n "$userEmail" ] || userEmail="$( AgentsToolsConfigOption "${credentialScope:-$actingMember}" --select "${keyPrefix}_USER" )" || userEmail=""
-	[ -n "$apiToken" ] || apiToken="$( AgentsToolsConfigOption "${credentialScope:-$actingMember}" --select "${keyPrefix}_API_TOKEN" )" || apiToken=""
+	[ -n "$siteHost" ] || siteHost="$( AgentsToolsConfigOption "${credentialScope:-$actingMember}" --select "${keyPrefix}_SITE" )" || :
+	[ -n "$userEmail" ] || userEmail="$( AgentsToolsConfigOption "${credentialScope:-$actingMember}" --select "${keyPrefix}_USER" )" || :
+	[ -n "$apiToken" ] || apiToken="$( AgentsToolsConfigOption "${credentialScope:-$actingMember}" --select "${keyPrefix}_API_TOKEN" )" || :
 	## Not a contract error: a member holding no credential for this product is an
 	## expected state, so it carries its own code rather than 1.
 	if [ -z "$siteHost" ] || [ -z "$userEmail" ] || [ -z "$apiToken" ] ; then

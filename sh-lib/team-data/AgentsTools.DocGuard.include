@@ -54,7 +54,7 @@ AgentsToolsDocGuardRow(){ ## path
 AgentsToolsDocGuardContractFile(){ ## contract name
 	local cBase teamDir cBases=()
 	type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-	teamDir="$( AgentsToolsTeamMemberDirectory magic-team )" || teamDir=""
+	teamDir="$( AgentsToolsTeamMemberDirectory magic-team )" || :
 	[ -z "$teamDir" ] || cBases+=( "$teamDir" )
 	cBases+=( "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team" )
 	for cBase in ${cBases[@]+"${cBases[@]}"} ; do

@@ -68,7 +68,7 @@ AgentsToolsGrantsMemberSkills(){ ## workspace
 	type LocalToolsPlacesHomeSkills > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" || return 0
 	LocalToolsPlacesHomeSkills skillsHome || return 0
 	type AgentsToolsTeamMemberReferenceOnly > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || return 1
-	skillsSource="$( cd "${1%/}/source" 2> /dev/null && pwd -P )" || skillsSource=""
+	skillsSource="$( cd "${1%/}/source" 2> /dev/null && pwd -P )" || :
 	for skillsEntry in "$skillsHome"/*/ ; do
 		skillsEntry="${skillsEntry%/}"
 		[ -d "$skillsEntry" ] || continue
@@ -152,14 +152,14 @@ AgentsToolsGrantsIndexWrite(){ ## workspace
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto agentsGrantsSkillsetRoot "$1"
 	[ "$agentsGrantsSkillsetRoot" = "${1%/}/.local/agents/members" ] || writeFile="$writeFile.${agentsGrantsSkillsetRoot//[!A-Za-z0-9._-]/_}"
-	writeTemp="$( mktemp "$writeFile.XXXXXX" )" || writeTemp=""
+	writeTemp="$( mktemp "$writeFile.XXXXXX" )" || :
 	if [ -z "$writeTemp" ] || ! ( AgentsToolsGrantsIndexText "$1" ) > "$writeTemp" ; then
 		[ -z "$writeTemp" ] || rm -f -- "$writeTemp"
 		echo "⛔ ERROR: grants: the grants index generator failed -- $writeFile left unchanged" >&2
 		return 1
 	fi
 	writeSliceDir="$writeFile.by-member"
-	writeSliceNew="$( mktemp -d "$writeSliceDir.new.XXXXXX" )" || writeSliceNew=""
+	writeSliceNew="$( mktemp -d "$writeSliceDir.new.XXXXXX" )" || :
 	[ -n "$writeSliceNew" ] || { rm -f -- "$writeTemp" ; return 1 ; }
 	if ! ( umask 022 ; writeSliceNew="$writeSliceNew" LC_ALL=C awk -F'\t' '
 		BEGIN { writeSlicePass = 1 ; writeSliceMemberCount = 0 ; writeSliceOutDir = ENVIRON["writeSliceNew"] ; }
@@ -505,7 +505,7 @@ AgentsToolsGrantsItemRuns(){ ## workspace, session id, member
 	## records, from the kept per-session list (AgentsTools.StartedRecords.include), never every record
 	## on a gate call. The session that one of these runs started is in the list too: its id is that run's.
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	runsCow="$( AgentsToolsFrontmatterKey "$runsRecord" session-id )" || runsCow=""
+	runsCow="$( AgentsToolsFrontmatterKey "$runsRecord" session-id )" || :
 	case "$runsCow" in ''|*/*|.|..) return 1 ;; esac
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	while IFS= read -r runsCandidate ; do
@@ -551,11 +551,11 @@ AgentsToolsGrantsSessionText(){ ## workspace, member, session id, sandbox input,
 	type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionFolderInto textOwn "$1" "$3" || :
 	local agentsGrantsSessionHeader agentsGrantsSandboxIn="$4" agentsGrantsSandboxOut="$5" agentsGrantsOrigin=""
-	[ -z "$6" ] || agentsGrantsOrigin="$( cd "$6" 2> /dev/null && pwd -P )" || agentsGrantsOrigin=""
+	[ -z "$6" ] || agentsGrantsOrigin="$( cd "$6" 2> /dev/null && pwd -P )" || :
 	agentsGrantsStores="$( AgentsToolsGrantsSessionStores "$1" "$3" )"
 	## The run seats of this run alone (S6.41): the session record and the output/ folder of every
 	## run it reviews, added as the floor's own rows, so a reviewer reads what it reviews with no ask.
-	agentsGrantsRunSeats="$( AgentsToolsGrantsRunSeats "$1" "$3" )" || agentsGrantsRunSeats=""
+	agentsGrantsRunSeats="$( AgentsToolsGrantsRunSeats "$1" "$3" )" || :
 	if AgentsToolsGrantsItemRuns "$1" "$3" "$2" ; then
 		agentsGrantsItemRuns="$( AgentsToolsGrantsItemRunsLines "$agentsGrantsStores" )"
 		while IFS=$'\t' read -r textStore textRest ; do

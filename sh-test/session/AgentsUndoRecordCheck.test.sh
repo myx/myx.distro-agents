@@ -123,7 +123,7 @@ rigRecord(){ ## the file as it stood, the file as the act left it, the live file
 	printf '%s\n' "$2" > "$rigTmp/result.txt"
 	printf '%s\n' "$2" > "$rigRun/output/live.txt"
 	rigToolCall --undo-record file-write "$rigRun/output/live.txt" --base "$rigTmp/base.txt" --result "$rigTmp/result.txt" --session-id rigrun
-	rigId="$( LC_ALL=C awk '/^RECORDED /{ print $2 ; exit ; }' "$rigTmp/call.out" )" || rigId=""
+	rigId="$( LC_ALL=C awk '/^RECORDED /{ print $2 ; exit ; }' "$rigTmp/call.out" )" || :
 }
 
 echo "-- 1. a record, and the hold it writes --"
@@ -226,7 +226,7 @@ while [ "$rigCutLineNo" -le 200 ] ; do
 done
 cp "$rigTmp/result-long.txt" "$rigRun/output/live.txt"
 rigToolCall --undo-record file-write "$rigRun/output/live.txt" --base "$rigTmp/base-long.txt" --result "$rigTmp/result-long.txt" --session-id rigrun
-rigId="$( LC_ALL=C awk '/^RECORDED /{ print $2 ; exit ; }' "$rigTmp/call.out" )" || rigId=""
+rigId="$( LC_ALL=C awk '/^RECORDED /{ print $2 ; exit ; }' "$rigTmp/call.out" )" || :
 rigCutLine="$( LC_ALL=C grep -m1 'The diff is cut here:' "$rigDir/post.1" 2> /dev/null )"
 rigCutTotal="$( printf '%s' "$rigCutLine" | LC_ALL=C sed -n 's/.*of its \([0-9][0-9]*\) lines are not shown.*/\1/p' )"
 rigKeptTotal="$( LC_ALL=C wc -l < "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/change.diff" | LC_ALL=C tr -d ' ' )"
@@ -264,7 +264,7 @@ rigAssert "each part keeps its own base and result" \
 	"$( cat "$rigWs/.local/agents/sessions/rigrun/undo/$rigChangeId/parts/2/base" ):$( cat "$rigWs/.local/agents/sessions/rigrun/undo/$rigChangeId/parts/2/result" )" "one:two"
 printf 'three\n' > "$rigRun/output/solo.txt" ; printf 'three\n' > "$rigTmp/result-solo.txt"
 rigToolCall --undo-record file-write "$rigRun/output/solo.txt" --base "$rigTmp/base-two.txt" --result "$rigTmp/result-solo.txt" --session-id rigrun
-rigSoloId="$( LC_ALL=C awk '/^RECORDED /{ print $2 ; exit ; }' "$rigTmp/call.out" )" || rigSoloId=""
+rigSoloId="$( LC_ALL=C awk '/^RECORDED /{ print $2 ; exit ; }' "$rigTmp/call.out" )" || :
 rigAssert "a record with no parts folder reads as one part, its own folder -- the fallback" \
 	"$( ( MDSC_CMD=rig MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/undo/AgentsTools.UndoRecord.include" rig ; AgentsToolsUndoPartDirs "$rigWs/.local/agents/sessions/rigrun/undo/$rigSoloId" ) 2>&1 | LC_ALL=C tr '\t' ':' )" \
 	"1:$rigWs/.local/agents/sessions/rigrun/undo/$rigSoloId"

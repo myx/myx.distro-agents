@@ -120,7 +120,7 @@ AgentsToolsIncomingSync(){ ## member, [scope: all|start]
 AgentsToolsIncomingSyncBounded(){ ## member, [scope]
 	local syncMember="${1:-}" syncScope="${2:-all}" syncBound syncPid syncTurns=0 syncRc=0 syncMonitor
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	syncBound="$( AgentsToolsConfigOption magic-team --select-default SPAWN_INCOMING_SYNC_SECONDS 20 2> /dev/null )" || syncBound=""
+	syncBound="$( AgentsToolsConfigOption magic-team --select-default SPAWN_INCOMING_SYNC_SECONDS 20 2> /dev/null )" || :
 	case "$syncBound" in ''|*[!0123456789]*) syncBound=20 ;; esac
 	if [ "$syncBound" = "0" ] ; then
 		AgentsToolsIncomingSync "$syncMember" "$syncScope"

@@ -103,7 +103,7 @@ case "$1" in
 				;;
 			esac
 			local readErrFile="" readRc=0
-			mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && readErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read.XXXXXX" 2> /dev/null )" || readErrFile=""
+			mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && readErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read.XXXXXX" 2> /dev/null )" || :
 			AgentsToolsTempClaim "$readErrFile"
 			## No <ts>: the target names a conversation, not a message. Read the
 			## conversation itself -- the case a caller is in when it wants the ts
@@ -312,7 +312,7 @@ case "$1" in
 				[ "$identityAsBot" = "false" ] || conversationArgs+=( --identity-bot )
 				[ -z "$convFetch" ] || conversationArgs+=( --oldest "$convFetch" )
 				## Bounded as a thread read is (AgentsToolsSlackReadBounded): a read that never answers ends at the bound. Outside the cache it reads into a scratch file.
-				[ -n "$convOut" ] || [ -z "$readErrFile" ] || convOut="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-conv.XXXXXX" 2> /dev/null )" || convOut=""
+				[ -n "$convOut" ] || [ -z "$readErrFile" ] || convOut="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-conv.XXXXXX" 2> /dev/null )" || :
 				AgentsToolsTempClaim "$convOut"
 				if [ -z "$convOut" ] || [ -z "$readErrFile" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --slack-read: could not make a scratch file for the read in $MMDAPP/.local/temp" >&2
@@ -364,9 +364,9 @@ case "$1" in
 				## it, event_payload only with it.
 				local threadFile="" threadErrFile=""
 				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
-				threadFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-thread.XXXXXX" 2> /dev/null )" || threadFile=""
+				threadFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-thread.XXXXXX" 2> /dev/null )" || :
 				AgentsToolsTempClaim "$threadFile"
-				[ -z "$threadFile" ] || threadErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-thread-err.XXXXXX" 2> /dev/null )" || threadErrFile=""
+				[ -z "$threadFile" ] || threadErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-thread-err.XXXXXX" 2> /dev/null )" || :
 				AgentsToolsTempClaim "$threadErrFile"
 				[ -n "$threadErrFile" ] || { echo "⛔ ERROR: $MDSC_CMD --slack-read: could not make a scratch file for the read in $MMDAPP/.local/temp" >&2 ; [ -z "$readErrFile" ] || rm -f "$readErrFile" ; set +e ; return 1 ; }
 				AgentsToolsSlackReadBounded "$threadFile" "$threadErrFile" \
@@ -410,9 +410,9 @@ case "$1" in
 				echo "# $MDSC_CMD --slack-read: GET conversations.replies channel=$channel ts=$threadTs (single message, oldest=$threadTs inclusive limit=1, acting member $memberName)" >&2
 				local response callRc=0 responseFile="" responseErrFile=""
 				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
-				responseFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-one.XXXXXX" 2> /dev/null )" || responseFile=""
+				responseFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-one.XXXXXX" 2> /dev/null )" || :
 				AgentsToolsTempClaim "$responseFile"
-				[ -z "$responseFile" ] || responseErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-one-err.XXXXXX" 2> /dev/null )" || responseErrFile=""
+				[ -z "$responseFile" ] || responseErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-one-err.XXXXXX" 2> /dev/null )" || :
 				AgentsToolsTempClaim "$responseErrFile"
 				[ -n "$responseErrFile" ] || { echo "⛔ ERROR: $MDSC_CMD --slack-read: could not make a scratch file for the read in $MMDAPP/.local/temp" >&2 ; set +e ; return 1 ; }
 				AgentsToolsSlackReadBounded "$responseFile" "$responseErrFile" \

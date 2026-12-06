@@ -49,7 +49,7 @@ case "$1" in
 		local readKey readValue
 		for readKey in $agentsHarnessSettings ; do
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			readValue="$( AgentsToolsConfigOption magic-team --select "$readKey" 2> /dev/null )" || readValue=""
+			readValue="$( AgentsToolsConfigOption magic-team --select "$readKey" 2> /dev/null )" || :
 			printf '%s\t%s\n' "$readKey" "$readValue"
 		done
 		return 0
@@ -81,7 +81,7 @@ case "$1" in
 		while [ "$applyIndex" -lt "${#applyKeys[@]}" ] ; do
 			applyKey="${applyKeys[$applyIndex]}" ; applyValue="${applyValues[$applyIndex]}" ; applyIndex=$(( applyIndex + 1 ))
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			applyNow="$( AgentsToolsConfigOption magic-team --select "$applyKey" 2> /dev/null )" || applyNow=""
+			applyNow="$( AgentsToolsConfigOption magic-team --select "$applyKey" 2> /dev/null )" || :
 			if [ "$applyNow" = "$applyValue" ] ; then
 				printf 'unchanged\t%s\n' "$applyKey"
 				continue

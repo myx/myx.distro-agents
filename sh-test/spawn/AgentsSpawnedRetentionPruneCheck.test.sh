@@ -150,7 +150,7 @@ rigRows="$( printf '%s\n' \
 	"$( rigRow closed-item spawn-succeeded gone finished )" )"
 
 echo "-- 1. a settled folder past the cut-off goes --"
-rigSaid="$( rigPrune 14 "$rigRows" )" || rigSaid=""
+rigSaid="$( rigPrune 14 "$rigRows" )" || :
 rigAssert "the settled old folder is gone" "$( rigHere2 settled-old )" "gone"
 rigAssert "the folder the tooling closed itself is gone" "$( rigHere2 tooling-closed )" "gone"
 rigAssert "it printed a count" "$( printf '%s' "$rigSaid" | LC_ALL=C awk '/^[0-9]+$/ { print "yes" ; exit ; }' )" "yes"
@@ -194,11 +194,11 @@ rigAssert "the caller asks the one resolver for each class's days" "$( printf '%
 echo "-- 8. the seven-column sessions view is not the row shape --"
 rigRecord sessions-view spawn-succeeded ; rigAged sessions-view 202001010000
 rigSeven="$( printf '%s %s %s %s %s %s %s\n' sessions-view ws-rig macmyx14 magic-developer 1 - finished=1 )"
-rigSaid="$( rigPrune 14 "$rigSeven" )" || rigSaid=""
+rigSaid="$( rigPrune 14 "$rigSeven" )" || :
 rigAssert "fed seven-column rows, it deletes nothing and says nothing" "$rigSaid:$( rigHere2 sessions-view )" ":here"
 
 echo "-- control: the same rows with no settled folder leave a clean store alone --"
-rigSaid="$( rigPrune 14 "$( rigRow running-old spawn-started running busy )" )" || rigSaid=""
+rigSaid="$( rigPrune 14 "$( rigRow running-old spawn-started running busy )" )" || :
 rigAssert "a store of one running folder is untouched, and nothing is printed" "$rigSaid:$( rigHere2 running-old )" ":here"
 
 if [ "$rigFail" -ne 0 ] ; then

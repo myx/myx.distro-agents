@@ -72,7 +72,7 @@ if [ -z "$harnessHooksFault" ] && [ -n "${MMDAPP:-}" ] && [ -e "$MMDAPP/.claude/
 			harnessHooksEntry=0
 			while [ "$harnessHooksEntry" -lt "$harnessHooksEntryCount" ] 2>/dev/null ; do
 				## An absent matcher is claude's own "every tool", so rc 3 leaves it empty.
-				harnessHooksMatcher="$( printf '%s\n' "$harnessHooksDoc" | LC_ALL=C awk -v path="hooks.PreToolUse.$harnessHooksEntry.matcher" -v optional=1 -f "$rigLegacyField" 2>/dev/null )" || harnessHooksMatcher=""
+				harnessHooksMatcher="$( printf '%s\n' "$harnessHooksDoc" | LC_ALL=C awk -v path="hooks.PreToolUse.$harnessHooksEntry.matcher" -v optional=1 -f "$rigLegacyField" 2>/dev/null )" || :
 				harnessHooksRc=0
 				harnessHooksInnerCount="$( printf '%s\n' "$harnessHooksDoc" | LC_ALL=C awk -v path="hooks.PreToolUse.$harnessHooksEntry.hooks.__count" -v optional=1 -f "$rigLegacyField" 2>/dev/null )" || harnessHooksRc=$?
 				if [ "$harnessHooksRc" != "0" ] ; then
@@ -81,8 +81,8 @@ if [ -z "$harnessHooksFault" ] && [ -n "${MMDAPP:-}" ] && [ -e "$MMDAPP/.claude/
 				fi
 				harnessHooksInner=0
 				while [ "$harnessHooksInner" -lt "$harnessHooksInnerCount" ] 2>/dev/null ; do
-					harnessHooksType="$( printf '%s\n' "$harnessHooksDoc" | LC_ALL=C awk -v path="hooks.PreToolUse.$harnessHooksEntry.hooks.$harnessHooksInner.type" -v optional=1 -f "$rigLegacyField" 2>/dev/null )" || harnessHooksType=""
-					harnessHooksCommand="$( printf '%s\n' "$harnessHooksDoc" | LC_ALL=C awk -v path="hooks.PreToolUse.$harnessHooksEntry.hooks.$harnessHooksInner.command" -v optional=1 -f "$rigLegacyField" 2>/dev/null )" || harnessHooksCommand=""
+					harnessHooksType="$( printf '%s\n' "$harnessHooksDoc" | LC_ALL=C awk -v path="hooks.PreToolUse.$harnessHooksEntry.hooks.$harnessHooksInner.type" -v optional=1 -f "$rigLegacyField" 2>/dev/null )" || :
+					harnessHooksCommand="$( printf '%s\n' "$harnessHooksDoc" | LC_ALL=C awk -v path="hooks.PreToolUse.$harnessHooksEntry.hooks.$harnessHooksInner.command" -v optional=1 -f "$rigLegacyField" 2>/dev/null )" || :
 					## A type this cannot run, and a separator inside a field, are both
 					## "not understood" -- which is refusal to proceed, never a silent skip.
 					if [ "$harnessHooksType" != "command" ] || [ -z "$harnessHooksCommand" ] ; then
@@ -257,7 +257,7 @@ AgentsHarnessHooksRefusal(){
 		fi
 		[ "$hookRc" = "0" ] || continue
 
-		hookReason="$( LC_ALL=C awk -v path=hookSpecificOutput.permissionDecisionReason -v optional=1 -f "$rigLegacyField" < "$harnessScratch/hook.out" 2>/dev/null )" || hookReason=""
+		hookReason="$( LC_ALL=C awk -v path=hookSpecificOutput.permissionDecisionReason -v optional=1 -f "$rigLegacyField" < "$harnessScratch/hook.out" 2>/dev/null )" || :
 		case "$hookDecision" in
 			allow) continue ;;
 			deny)

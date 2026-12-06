@@ -61,14 +61,14 @@ AgentsToolsTeamDataCommitPendingRun(){
 		set -e
 		if [ -z "$repoRoot" ] ; then
 			## git's own reason, its first line, such as the dubious ownership of a repository another account owns.
-			gitOut="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>&1 >/dev/null | sed -n 1p )" || gitOut=""
+			gitOut="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>&1 >/dev/null | sed -n 1p )" || :
 			echo "⛔ ERROR: $MDSC_CMD --commit-pending: $MDAT_DATA_ROOT is not in a git repository git can use (git: ${gitOut:-no message}), so there is nothing to commit into" >&2
 			set +e ; return 1
 		fi
 
 		## An interrupted operation is reported and left for a person: nothing here repairs it.
 		local gitDir="" interrupted=""
-		gitDir="$( git -C "$MDAT_DATA_ROOT" rev-parse --absolute-git-dir 2>/dev/null )" || gitDir=""
+		gitDir="$( git -C "$MDAT_DATA_ROOT" rev-parse --absolute-git-dir 2>/dev/null )" || :
 		if [ -z "$gitDir" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --commit-pending: could not locate the repository's .git directory, nothing committed" >&2
 			set +e ; return 1
@@ -140,12 +140,12 @@ AgentsToolsTeamDataCommitPendingRun(){
 		## A push sends the whole branch, so it is scoped the way the commit is only
 		## when the store is its repository's own root, and only to team-data's remote.
 		local storeRoot="" repoOrigin=""
-		storeRoot="$( cd "$MDAT_DATA_ROOT" && pwd -P )" || storeRoot=""
+		storeRoot="$( cd "$MDAT_DATA_ROOT" && pwd -P )" || :
 		if [ -z "$storeRoot" ] || [ "$storeRoot" != "$( cd "$repoRoot" && pwd -P )" ] ; then
 			echo "TEAM-DATA-NOT-PUSHED: the store is inside $repoRoot, whose branch is not team-data's alone to push"
 			return 0
 		fi
-		repoOrigin="$( git -C "$repoRoot" remote get-url origin 2>/dev/null )" || repoOrigin=""
+		repoOrigin="$( git -C "$repoRoot" remote get-url origin 2>/dev/null )" || :
 		if [ "$repoOrigin" != "$originUrl" ] ; then
 			echo "TEAM-DATA-NOT-PUSHED: origin of $repoRoot is '${repoOrigin:-<none>}', not TEAM_DATA_GIT_REMOTE '$originUrl'"
 			return 0
@@ -155,7 +155,7 @@ AgentsToolsTeamDataCommitPendingRun(){
 		## branch the store is on, which it keeps: it pulls, origin's commits merged in and never
 		## rebased, and pushes what is ahead. Its own output is shown.
 		local headFull="" headBranch="" remoteHead="" syncRc=0
-		headBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || headBranch=""
+		headBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
 		set +e
 		GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=pull.rebase GIT_CONFIG_VALUE_0=false \
 			"${MYXROOT:-}/bin/git/cloneSync.Common" "$repoRoot" "$originUrl" "$headBranch" >&2
@@ -185,8 +185,8 @@ AgentsToolsTeamDataCommitPendingRun(){
 			set +e ; return 1
 		fi
 		## Read back: the remote branch must now name this very commit.
-		headFull="$( git -C "$repoRoot" rev-parse HEAD 2>/dev/null )" || headFull=""
-		remoteHead="$( git -C "$repoRoot" ls-remote origin "refs/heads/$headBranch" 2>/dev/null | LC_ALL=C awk 'NR == 1 { print $1 ; }' )" || remoteHead=""
+		headFull="$( git -C "$repoRoot" rev-parse HEAD 2>/dev/null )" || :
+		remoteHead="$( git -C "$repoRoot" ls-remote origin "refs/heads/$headBranch" 2>/dev/null | LC_ALL=C awk 'NR == 1 { print $1 ; }' )" || :
 		if [ -z "$headFull" ] || [ "$remoteHead" != "$headFull" ] ; then
 			echo "TEAM-DATA-NOT-PUSHED: the push reported success but origin's $headBranch reads back '${remoteHead:-<nothing>}', not $headFull"
 			echo "⛔ ERROR: $MDSC_CMD --commit-pending: committed $commitId, push not confirmed by read-back" >&2

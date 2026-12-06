@@ -59,7 +59,7 @@ AgentsToolsSpawnProxySessionNotice(){ ## thread or conversation, the member it i
 		;;
 	esac
 	local noticeOut="" noticeInbox
-	mkdir -p "${MMDAPP:-/nonexistent}/.local/temp" 2> /dev/null && noticeOut="$( mktemp "${MMDAPP:-/nonexistent}/.local/temp/mdat-session-notice.XXXXXX" 2> /dev/null )" || noticeOut=""
+	mkdir -p "${MMDAPP:-/nonexistent}/.local/temp" 2> /dev/null && noticeOut="$( mktemp "${MMDAPP:-/nonexistent}/.local/temp/mdat-session-notice.XXXXXX" 2> /dev/null )" || :
 	[ -n "$noticeOut" ] || noticeOut="/dev/null"
 	## NO SEND FLOOR HERE: a notice is the tooling's own fixed line, never a member's own text, and
 	## the plain-language floor holds back only a member's own Slack send (MDAT_SEND_FLOOR=hold, set
@@ -108,7 +108,7 @@ AgentsToolsSpawnProxySessionNotice(){ ## thread or conversation, the member it i
 AgentsToolsSpawnProxyHandbacks(){ ## the run, by its own spawn id; its output file (may be empty)
 	local handRun="${1:-}" handLog="${2:-}" handParts="" handPart handGave=""
 	type AgentsTranscriptParts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
-	[ -z "$handRun" ] || handParts="$( AgentsTranscriptParts "$handRun" 2> /dev/null )" || handParts=""
+	[ -z "$handRun" ] || handParts="$( AgentsTranscriptParts "$handRun" 2> /dev/null )" || :
 	if [ -n "$handParts" ] ; then
 		handGave="$( while IFS= read -r handPart ; do
 			[ -n "$handPart" ] && [ -f "$handPart" ] || continue
@@ -197,9 +197,9 @@ AgentsToolsSpawnProxyEndNotice(){ ## the run's record, what its closer saw of a 
 	## record's end-reason is no source: a caller states why it ended a run -- the accept of its
 	## item -- and reading that as a refusal made an accepted run read as a refused one.
 	type AgentsToolsUsageLimitRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.UsageLimit.include"
-	endLimit="$( AgentsToolsUsageLimitRun "$endRun" 2> /dev/null )" || endLimit=""
+	endLimit="$( AgentsToolsUsageLimitRun "$endRun" 2> /dev/null )" || :
 	if [ -z "$endLimit" ] && [ -s "${endRecord%.spawn.md}.refused" ] && [ "$( AgentsToolsFrontmatterKey "$endRecord" status )" = spawn-failed ] ; then
-		endLimit="$( AgentsToolsUsageLimitText "$( head -1 "${endRecord%.spawn.md}.refused" )" 2> /dev/null )" || endLimit=""
+		endLimit="$( AgentsToolsUsageLimitText "$( head -1 "${endRecord%.spawn.md}.refused" )" 2> /dev/null )" || :
 	fi
 	endOwn="$( AgentsToolsFrontmatterKey "$endRecord" session-thread )"
 	AgentsToolsSpawnConversationThreadValid "$endOwn" || endOwn=""
@@ -209,18 +209,18 @@ AgentsToolsSpawnProxyEndNotice(){ ## the run's record, what its closer saw of a 
 		## A run that reports to no one is told to no one: its report, if any, said what it did.
 		none) return 0 ;;
 		session)
-			endRouted="$( MDAT_SPAWN_SESSION_ID="$endRun" ; AgentsToolsSessionParentThreadFind 2> /dev/null )" || endRouted=""
+			endRouted="$( MDAT_SPAWN_SESSION_ID="$endRun" ; AgentsToolsSessionParentThreadFind 2> /dev/null )" || :
 			endRouted="${endRouted%% *}"
 			AgentsToolsSpawnConversationThreadValid "$endRouted" || endRouted=""
 			endTo="${endRouted:-$endOwn}"
-			endTell="$( AgentsToolsRunRouteMember "$endRoute" 2> /dev/null )" || endTell=""
+			endTell="$( AgentsToolsRunRouteMember "$endRoute" 2> /dev/null )" || :
 			## A SESSION ON THE PRINTBACK CHANNEL HAS NO THREAD (F3.3): its notice is recorded there and the
 			## next foreground call of it surfaces the line. Where a thread was found above -- a session
 			## that keeps one -- the Slack route is what it was, and nothing changes.
 			if [ -z "$endTo" ] ; then
 				type AgentsToolsCommsPrintbackSessionInUse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.include"
 				if AgentsToolsCommsPrintbackSessionInUse "${endRoute%%:*}" ; then
-					endTo="$( AgentsToolsCommsPrintbackChannelId "${endRoute%%:*}" 2> /dev/null )" || endTo=""
+					endTo="$( AgentsToolsCommsPrintbackChannelId "${endRoute%%:*}" 2> /dev/null )" || :
 				fi
 			fi
 		;;
@@ -234,14 +234,14 @@ AgentsToolsSpawnProxyEndNotice(){ ## the run's record, what its closer saw of a 
 				endTo="human-owner" ; endTell="human-owner"
 				endSession="$( AgentsToolsFrontmatterKey "$endRecord" session-comment )"
 				type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
-				endUnrequested="$( ASKP_BLOCK="Session/unrequested" ASKP_F_session="$endSession" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || endUnrequested=""
+				endUnrequested="$( ASKP_BLOCK="Session/unrequested" ASKP_F_session="$endSession" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
 			fi
 		;;
 	esac
 	[ -n "$endTo" ] || return 0
 	## What its transcript records of its ending and of its handbacks.
 	type AgentsTranscriptParts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
-	endParts="$( AgentsTranscriptParts "$endRun" 2> /dev/null )" || endParts=""
+	endParts="$( AgentsTranscriptParts "$endRun" 2> /dev/null )" || :
 	while IFS= read -r endPart ; do
 		[ -n "$endPart" ] && [ -f "$endPart" ] || continue
 		endEvents="$endEvents$( LC_ALL=C grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z (ENDING|HANDBACK)( |$)' "$endPart" 2> /dev/null )"$'\n'
@@ -270,7 +270,7 @@ AgentsToolsSpawnProxyEndNotice(){ ## the run's record, what its closer saw of a 
 	if [ -z "$endLine" ] ; then
 		## It ended by itself: whether a handback of it stands where its end would be told, by
 		## the one reading of what a run handed back (AgentsToolsSpawnProxyHandbacks).
-		endGave="$( AgentsToolsSpawnProxyHandbacks "$endRun" "$( AgentsToolsFrontmatterKey "$endRecord" output-file )" )" || endGave=""
+		endGave="$( AgentsToolsSpawnProxyHandbacks "$endRun" "$( AgentsToolsFrontmatterKey "$endRecord" output-file )" )" || :
 		while IFS= read -r endWent ; do
 			case "$endWent" in to:*) endWent="${endWent#to:}" ;; *) continue ;; esac
 			case "$endWent" in

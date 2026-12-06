@@ -26,8 +26,8 @@ AgentsToolsTrackingDrop(){ ## member
 		AgentsSessionRunRecordInto dropRecord "$dropId" || continue
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 		[ "$( AgentsToolsFrontmatterKey "$dropRecord" parent-member 2> /dev/null )" = "$1" ] || continue
-		dropRoute="$( AgentsToolsRunRoute "$dropRecord" 2> /dev/null )" || dropRoute=""
-		dropMember="$( AgentsToolsRunRouteMember "$dropRoute" 2> /dev/null )" || dropMember=""
+		dropRoute="$( AgentsToolsRunRoute "$dropRecord" 2> /dev/null )" || :
+		dropMember="$( AgentsToolsRunRouteMember "$dropRoute" 2> /dev/null )" || :
 		[ "$dropMember" = "$1" ] || dropAway="$dropAway $dropId"
 	done
 	printf '%s' "$dropText" | LC_ALL=C awk -v member="$1" -v away="${dropAway# }" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTrackingDrop.awk"

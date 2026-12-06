@@ -104,7 +104,7 @@ AgentsToolsManagerScopeAgentsKnown(){ ## the name of the scope of the agents
 			## with no endpoint of its own (universal) takes one, in its own form.
 			knownParent="$( AgentsToolsPresetRead "$MMDAPP" "$knownName" PRESET_EXTEND )"
 			knownService=""
-			[ -z "$( AgentsToolsPresetRead "$MMDAPP" "$knownName" PRESET_EXTEND )" ] || knownService="$( AgentsToolsPresetEffective "$MMDAPP" "${knownName#preset-}" PRESET_CLI_SERVICE 2> /dev/null )" || knownService=""
+			[ -z "$( AgentsToolsPresetRead "$MMDAPP" "$knownName" PRESET_EXTEND )" ] || knownService="$( AgentsToolsPresetEffective "$MMDAPP" "${knownName#preset-}" PRESET_CLI_SERVICE 2> /dev/null )" || :
 			[ -n "$knownService" ] || knownService="$( AgentsToolsPresetRead "$MMDAPP" "$knownName" PRESET_CLI_SERVICE )"
 			knownList=""
 			for knownFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do

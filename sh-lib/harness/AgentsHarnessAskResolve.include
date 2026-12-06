@@ -172,11 +172,11 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag, wait output,
 				want != "" && ! started && index( $0, want " | " ) == 1 { started = 1 ; }
 				started { print ; }' )"
 			[ -n "$askAnswerRest" ] || askAnswerRest="$askAnswerBody"
-			askAnswerHead="$( printf '%s\n' "$askAnswerRest" | LC_ALL=C grep -m1 -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' )" || askAnswerHead=""
+			askAnswerHead="$( printf '%s\n' "$askAnswerRest" | LC_ALL=C grep -m1 -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' )" || :
 			[ -n "$askAnswerTs" ] || askAnswerTs="$( printf '%s\n' "$askAnswerRest" | LC_ALL=C sed -n -E '/^[0-9]+\.[0-9]+ \| /{ s/^([0-9]+\.[0-9]+) \| .*/\1/p; q; }' )"
 			case "$askAnswerHead" in
 				'reaction on the question: '*) askAnswerText="$askAnswerHead" ;;
-				?*) askAnswerText="$( printf '%s\n' "$askAnswerRest" | AgentsHarnessAskOwnWords | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyAnswerText.awk" 2>/dev/null )" || askAnswerText="" ;;
+				?*) askAnswerText="$( printf '%s\n' "$askAnswerRest" | AgentsHarnessAskOwnWords | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyAnswerText.awk" 2>/dev/null )" || : ;;
 			esac
 			AgentsHarnessPendingReplyClose "$askPendingId" reply-received "$askAnswerText" "$askAnswerTs" \
 				"$( printf '%s\n' "$askAnswerHead" | LC_ALL=C sed -n -E 's/^[0-9]+\.[0-9]+ \| ([^|]*[^| ]) *\|.*/\1/p' )"

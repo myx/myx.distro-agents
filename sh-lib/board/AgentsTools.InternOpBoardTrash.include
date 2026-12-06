@@ -76,7 +76,7 @@ case "$1" in
 			## Git-tracked gate: .git presence only, independent of TEAM_DATA_GIT_REMOTE.
 
 			local repoRoot=""
-			repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || repoRoot=""
+			repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 
 			## Source resolution. BOTH path segments are FIXED LITERALS this op
 			## appends -- the inbox root, and `processed/` under it. A caller
@@ -93,7 +93,7 @@ case "$1" in
 			local inboxBase="" inboxRoot="" inboxDirResolved=""
 			type AgentsToolsInboxRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 			AgentsToolsInboxRootInto inboxRoot || inboxRoot=""
-			inboxBase="$( cd "$inboxRoot" 2>/dev/null && pwd -P )" || inboxBase=""
+			inboxBase="$( cd "$inboxRoot" 2>/dev/null && pwd -P )" || :
 			if [ -z "$inboxBase" ] ; then
 				echo "$MDSC_CMD: board-trash: ⛔ ERROR: no such inbox root: $MDAT_DATA_ROOT/inboxes" >&2
 				set +e ; return 1
@@ -108,7 +108,7 @@ case "$1" in
 			local inboxSourcePath="" inboxCandidateDir="" inboxCandidates=( "$inboxRootDir" "$inboxProcessedDir" )
 			[ -z "$inboxExcludeIncoming" ] || inboxCandidates=( "$inboxProcessedDir" )
 			for inboxCandidateDir in ${inboxCandidates[@]+"${inboxCandidates[@]}"} ; do
-				inboxDirResolved="$( cd "$inboxCandidateDir" 2>/dev/null && pwd -P )" || inboxDirResolved=""
+				inboxDirResolved="$( cd "$inboxCandidateDir" 2>/dev/null && pwd -P )" || :
 				if [ -z "$inboxDirResolved" ] ; then continue ; fi
 				## Per candidate, never once for the pair: a processed/ reached
 				## through a symlink out of the tree is not vouched for by its
@@ -218,7 +218,7 @@ case "$1" in
 			set +e ; return 1
 		}
 		local repoRoot=""
-		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || repoRoot=""
+		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 
 		## Restore: only a store without git keeps a trashed item in trash/; a git store's copy is its history.
 		if [ -n "$untrashMode" ] ; then
@@ -268,7 +268,7 @@ case "$1" in
 			endOut="$( AgentsToolsBoardAcceptDismissChild "$callingMember" "$sourcePath" )" || :
 			endOut="${endOut#ACCEPT-DISMISS: }"
 			echo "END-DISMISS (trashed): $endOut" >&2
-			endSpawn="$( AgentsToolsDecisionsField "$sourcePath" spawn-id )" || endSpawn=""
+			endSpawn="$( AgentsToolsDecisionsField "$sourcePath" spawn-id )" || :
 			case "$endSpawn" in
 				''|-) ;;
 				*) AgentsTranscriptEventAfterEnd "$endSpawn" ENDING 0 item "${itemName%.md}" kind dismissed by "$callingMember" text "trashed: $endOut" 2>/dev/null || : ;;

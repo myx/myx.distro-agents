@@ -19,9 +19,9 @@ AgentsToolsContactsSlackTeam(){ ## team word
 	fi
 	if LC_ALL=C grep -q "^$teamWord"$'\t' "${HOME:-}/.agents/magic-team/members.registry" 2> /dev/null ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		case "$teamWord" in client-*) teamDomain="$( AgentsToolsConfigOption "$teamWord" --select CLIENT_SLACK_WORKSPACE_DOMAIN 2> /dev/null )" || teamDomain="" ;; esac
-		[ -n "$teamDomain" ] || teamDomain="$( AgentsToolsConfigOption "$teamWord" --select SLACK_WORKSPACE_DOMAIN 2> /dev/null )" || teamDomain=""
-		[ -n "$teamDomain" ] || teamDomain="$( AgentsToolsConfigOption magic-team --select SLACK_WORKSPACE_DOMAIN 2> /dev/null )" || teamDomain=""
+		case "$teamWord" in client-*) teamDomain="$( AgentsToolsConfigOption "$teamWord" --select CLIENT_SLACK_WORKSPACE_DOMAIN 2> /dev/null )" || : ;; esac
+		[ -n "$teamDomain" ] || teamDomain="$( AgentsToolsConfigOption "$teamWord" --select SLACK_WORKSPACE_DOMAIN 2> /dev/null )" || :
+		[ -n "$teamDomain" ] || teamDomain="$( AgentsToolsConfigOption magic-team --select SLACK_WORKSPACE_DOMAIN 2> /dev/null )" || :
 		teamDomain="$( printf '%s' "${teamDomain#*://}" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
 		teamDomain="${teamDomain%%.*}"
 	fi

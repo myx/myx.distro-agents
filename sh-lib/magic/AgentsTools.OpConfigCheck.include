@@ -58,7 +58,7 @@
 		## A token with no half stays silent by design, and a WARN never gates this call.
 		type AgentsToolsReflectHalfLacks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.include"
 		local stateReflectModel="" stateReflectLine=""
-		stateReflectModel="$( AgentsToolsConfigOption magic-team --select REFLECT_MODELS 2> /dev/null )" || stateReflectModel=""
+		stateReflectModel="$( AgentsToolsConfigOption magic-team --select REFLECT_MODELS 2> /dev/null )" || :
 		if [ -n "$stateReflectModel" ] && ! AgentsToolsReflectModelsParse "$stateReflectModel" > /dev/null 2>&1 ; then
 			echo "REFLECT_MODELS: WARN"
 			echo "  warn: the stored value is neither none nor <board>+<documents> over the closed lists, so no half is read from it"
@@ -100,14 +100,14 @@
 		## --slack-send-message itself. Never gates: WARN only.
 		local identToken="" identResp="" identUserId=""
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		identToken="$( AgentsToolsConfigOption magic-coordinator --select SLACK_USER_TOKEN 2>/dev/null )" || identToken=""
+		identToken="$( AgentsToolsConfigOption magic-coordinator --select SLACK_USER_TOKEN 2>/dev/null )" || :
 		if [ -z "$identToken" ] ; then
 			echo "SLACK_AUTH_IDENTITY: WARN"
 			echo "  warn: magic-coordinator has no SLACK_USER_TOKEN, so she posts under a bot identity, never her own"
 			echo "  fix:  printf '%s' '<xoxp-token>' | DistroAgentsTools.fn.sh --agents-config-option magic-coordinator --upsert-from-stdin SLACK_USER_TOKEN"
 		else
-			identResp="$( curl -sS --connect-timeout 10 --max-time 30 https://slack.com/api/auth.test -H @- <<< "Authorization: Bearer $identToken" 2>/dev/null )" || identResp=""
-			identUserId="$( printf '%s\n' "$identResp" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || identUserId=""
+			identResp="$( curl -sS --connect-timeout 10 --max-time 30 https://slack.com/api/auth.test -H @- <<< "Authorization: Bearer $identToken" 2>/dev/null )" || :
+			identUserId="$( printf '%s\n' "$identResp" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 			if [ -n "$identUserId" ] && [[ "$identResp" == *'"ok":true'* ]] ; then
 				echo "SLACK_AUTH_IDENTITY: OK"
 				echo "  user_id: $identUserId -- the account her user-token sends are confirmed against"

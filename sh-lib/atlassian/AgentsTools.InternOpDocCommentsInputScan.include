@@ -51,7 +51,7 @@
 	## whose comments are all closed, and the gathering pass would never run again.
 	if [ -z "$docPageIds" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		docScope="$( AgentsToolsConfigOption magic-team --select CONFLUENCE_PAGE_CHECK_PAGES 2> /dev/null )" || docScope=""
+		docScope="$( AgentsToolsConfigOption magic-team --select CONFLUENCE_PAGE_CHECK_PAGES 2> /dev/null )" || :
 		for docPage in $( printf '%s' "$docScope" | LC_ALL=C tr ',' ' ' ) ; do
 			case "$docPage" in
 				''|*[!0123456789]*) ;;

@@ -71,7 +71,7 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 		AgentsHarnessArgFind "todos.$todoIndex.due" || :
 		todoDueRead="$harnessArgFound"
 		if [ -n "$todoDueRead" ] ; then
-			todoDueEpoch="$( printf '%s\n' "$todoDueRead" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || todoDueEpoch=""
+			todoDueEpoch="$( printf '%s\n' "$todoDueRead" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 			if [ -z "$todoDueEpoch" ] ; then
 				printf 'ERROR: %s: due must be a date-time this tooling can read, such as "2026-11-04 18:00 +0200", got: %s. Nothing was written.\n' "$todoWhere" "$( AgentsHarnessTruncateArg "$todoDueRead" )" ; return 0
 			fi

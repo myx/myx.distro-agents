@@ -105,7 +105,7 @@ AgentsWaitProbeAsk(){
 	[ -n "$probeSelect" ] || probeSelect="$( AgentsToolsPendingReplyAnswerForm "$probeRecord" )"
 
 	## The member that reached a contact is kept beside the post, among its fields, as its own record's slots are.
-	[ -n "$probeContactMember" ] || probeContactMember="$( LC_ALL=C awk -F'\t' '$1 == "contact-member" { print $2 ; exit ; }' "${probeRecord%.md}.fields" 2> /dev/null )" || probeContactMember=""
+	[ -n "$probeContactMember" ] || probeContactMember="$( LC_ALL=C awk -F'\t' '$1 == "contact-member" { print $2 ; exit ; }' "${probeRecord%.md}.fields" 2> /dev/null )" || :
 	[ -n "$probeContactMember" ] || probeContactMember=""
 	## A CONTACT'S ASK IS READ AS THE CLIENT-* MEMBER THAT REACHED IT (Q970): that side's thread is nobody else's to read, and
 	## the send went out as that member. Every other ask is read as the asking member, as before.

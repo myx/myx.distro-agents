@@ -133,16 +133,16 @@ case "$1" in
 
 		## This process, with when it began: the pid of the shell that runs these lines, also where that is a subshell.
 		local commsPid commsMe commsLine commsDir="" commsLock="" commsHolder="" commsTookOver="" commsSaid="" commsReadError="" commsReadAdded=0
-		commsPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || commsPid=""
+		commsPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
 		case "$commsPid" in ''|*[!0123456789]*) commsPid="" ;; esac
 		commsMe=""
-		[ -z "$commsPid" ] || commsMe="$( printf '%s\n' "$commsPid" | AgentsToolsRunProcessesBegan )" || commsMe=""
+		[ -z "$commsPid" ] || commsMe="$( printf '%s\n' "$commsPid" | AgentsToolsRunProcessesBegan )" || :
 		if [ -z "$commsMe" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-session-comms: could not read which process this is and when it began, so its lock would name nobody -- nothing was started" >&2
 			return 1
 		fi
 		## IT IS NO RUN OF A SESSION. By the one rule a run is recognised by, a command line of the tooling is none, whatever it carries.
-		commsLine="$( LC_ALL=C ps -ww -o args= -p "$commsPid" 2> /dev/null )" || commsLine=""
+		commsLine="$( LC_ALL=C ps -ww -o args= -p "$commsPid" 2> /dev/null )" || :
 		type AgentsToolsRunWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" || return 1
 		if [ -n "$( printf '%s %s\n' "$commsPid" "$commsLine" | AgentsToolsRunWords )" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-session-comms: the command line of this process would read as a run of a session: start it with the tooling script as the command itself, or as the first word after its interpreter -- nothing was started" >&2
@@ -220,7 +220,7 @@ case "$1" in
 		if [ "$commsMode" = "--one" ] ; then
 			commsForce="force"
 			if [ -n "$commsSession" ] ; then
-				commsThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$commsSession" )" || commsThread=""
+				commsThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$commsSession" )" || :
 				commsList="$commsSession ${commsThread:--}"
 			else
 				commsList="$( AgentsToolsSessionCommsPlan )"
@@ -405,7 +405,7 @@ case "$1" in
 			fi
 			commsHeld=""
 			if [ -L "$commsLock" ] ; then
-				commsHeld="$( readlink "$commsLock" 2> /dev/null )" || commsHeld=""
+				commsHeld="$( readlink "$commsLock" 2> /dev/null )" || :
 			else
 				IFS= read -r commsHeld < "$commsLock" 2> /dev/null || :
 			fi

@@ -64,7 +64,7 @@ AgentsToolsSessionLiveBlockWrite(){ ## session id, seq
 	mkdir -p "$lwDir" 2> /dev/null || return 1
 	lwOwner="-"
 	{ IFS= read -r lwOwner < "$MMDAPP/.local/agents/sessions/$lwId/control/pid" ; } 2> /dev/null || lwOwner="-"
-	lwRows="$( AgentsToolsSessionLiveRowsText "$lwId" )" || lwRows=""
+	lwRows="$( AgentsToolsSessionLiveRowsText "$lwId" )" || :
 	lwTemp="$( mktemp "$lwDir/$lwId.rows.XXXXXX" 2> /dev/null )" || return 1
 	{ printf 'seq: %s\nowner: %s\n%s\n' "$lwSeq" "$lwOwner" "$lwRows" ; } > "$lwTemp" 2> /dev/null \
 		|| { rm -f "$lwTemp" 2> /dev/null ; return 1 ; }
@@ -106,7 +106,7 @@ AgentsToolsSessionLiveBlockText(){
 	done
 	[ "$liveCount" -gt 0 ] || return 0
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-	case "$liveOwners" in '') ;; *) liveNow="$( printf '%s' "$liveOwners" | AgentsToolsRunProcessesBegan 2> /dev/null )" || liveNow="" ;; esac
+	case "$liveOwners" in '') ;; *) liveNow="$( printf '%s' "$liveOwners" | AgentsToolsRunProcessesBegan 2> /dev/null )" || : ;; esac
 	while [ "$liveIndex" -lt "$liveCount" ] ; do
 		liveId="${liveIds[liveIndex]}"
 		liveWord="gone" livePid="${liveHeads[liveIndex]%% *}"
@@ -192,7 +192,7 @@ AgentsToolsSpawnRowsBlockText(){ ## tracking name
 	btFile="$btDir/$btName.rows"
 	[ -f "$btFile" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	btToken="$( LC_ALL=C awk '/^src: / { print substr( $0, 6 ) ; exit ; }' "$btFile" 2> /dev/null )" || btToken=""
+	btToken="$( LC_ALL=C awk '/^src: / { print substr( $0, 6 ) ; exit ; }' "$btFile" 2> /dev/null )" || :
 	btNow="- - -"
 	for btOne in "$MMDAPP/.local/agents/spawned/$btName"/*.spawn.md ; do
 		[ -f "$btOne" ] || continue
@@ -221,7 +221,7 @@ AgentsToolsSessionClosedAppend(){ ## session id, end word, token sum
 	mkdir -p "${cdFile%/*}" 2> /dev/null || return 1
 	cdSeq=0
 	if [ -s "$cdFile" ] ; then
-		cdLast="$( LC_ALL=C tail -1 "$cdFile" 2> /dev/null )" || cdLast=""
+		cdLast="$( LC_ALL=C tail -1 "$cdFile" 2> /dev/null )" || :
 		cdSeq="${cdLast%%"	"*}"
 		case "$cdSeq" in ''|*[!0123456789]*) cdSeq=0 ;; esac
 	fi

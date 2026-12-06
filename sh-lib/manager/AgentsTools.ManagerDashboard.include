@@ -84,7 +84,7 @@ AgentsToolsManagerDashboardSessionMeasured(){
 	[ -f "$rowsPending" ] || rowsPending="/dev/null"
 	rowsMeasure="$rowsFile"
 	type AgentsToolsManagerSessionControls > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
-	rowsControl="$( AgentsToolsManagerSessionControls )" || rowsControl=""
+	rowsControl="$( AgentsToolsManagerSessionControls )" || :
 	if mkdir -p "${MMDAPP%/}/.local/temp" 2> /dev/null && rowsNarrow="$( mktemp "${MMDAPP%/}/.local/temp/mdat-manager-dashboard.sessions.XXXXXX" 2> /dev/null )" ; then
 		if MDAT_DASHBOARD_CONTROL="$rowsControl" MDAT_DASHBOARD_PENDING="$rowsPending" LC_ALL=C awk -v todayDate="$dashboardToday" '
 			BEGIN {
@@ -239,7 +239,7 @@ AgentsToolsManagerDashboardPending(){
 	local pendingCount=0 pendingOwner=0 pendingGone=0 pendingOldest="" pendingAskers="" pendingDates="" pendingFacts="" pendingLive="" pendingLevel
 	pendingFile="$MMDAPP/.local/agents/pending-replies.registry"
 	[ -f "$pendingFile" ] || return 0
-	pendingHost="$( hostname -s 2> /dev/null )" || pendingHost=""
+	pendingHost="$( hostname -s 2> /dev/null )" || :
 	[ -n "$pendingHost" ] || pendingHost="unknown"
 	set --
 	while read -r pendingKey pendingAsker ; do
@@ -274,7 +274,7 @@ AgentsToolsManagerDashboardPending(){
 	done <<< "$pendingFacts"
 	if [ -n "$pendingAskers" ] ; then
 		type AgentsToolsPendingReplyAskers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
-		pendingLive="$( printf '%s' "$pendingAskers" | LC_ALL=C sort -u | AgentsToolsPendingReplyAskers 2> /dev/null )" || pendingLive=""
+		pendingLive="$( printf '%s' "$pendingAskers" | LC_ALL=C sort -u | AgentsToolsPendingReplyAskers 2> /dev/null )" || :
 		## An asker is gone by the two words the list of the questions marks it by.
 		pendingGone="$( { printf '%s\n=\n' "$pendingLive" ; printf '%s' "$pendingAskers" ; } | LC_ALL=C awk '
 			$0 == "=" { goneRead = 1 ; next ; }
@@ -284,7 +284,7 @@ AgentsToolsManagerDashboardPending(){
 		' )" || pendingGone=0
 	fi
 	if [ -n "$pendingDates" ] ; then
-		pendingOldest="$( printf '%s' "$pendingDates" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null | LC_ALL=C sort -n | LC_ALL=C awk 'NR == 1 && $1 ~ /^[0-9]+$/ { print $1 ; }' )" || pendingOldest=""
+		pendingOldest="$( printf '%s' "$pendingDates" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null | LC_ALL=C sort -n | LC_ALL=C awk 'NR == 1 && $1 ~ /^[0-9]+$/ { print $1 ; }' )" || :
 	fi
 	LocalToolsManagerDashboardFigure pending open "Questions Open" "$pendingCount" count - ""
 	pendingLevel="ok" ; [ "$pendingGone" = 0 ] || pendingLevel="warn"
@@ -313,7 +313,7 @@ AgentsToolsManagerDashboardCliSet(){
 		for cliOne in LOW NORMAL HIGH ; do
 			cliSpec="$( AgentsToolsPresetRead "$cliRoot" magic-team "SPAWN_TIER_$cliOne" )"
 			[ -n "$cliSpec" ] || continue
-			cliSpec="$( AgentsToolsPresetEffective "$cliRoot" "${cliSpec%%:*}" PRESET_CLI_SERVICE 2> /dev/null )" || cliSpec=""
+			cliSpec="$( AgentsToolsPresetEffective "$cliRoot" "${cliSpec%%:*}" PRESET_CLI_SERVICE 2> /dev/null )" || :
 			[ -z "$cliSpec" ] || cliNamed="$cliNamed $cliSpec"
 		done
 		cliWords="none"
@@ -496,7 +496,7 @@ AgentsToolsManagerDashboardTeamData(){
 AgentsToolsManagerDashboardStores(){ ## team data root
 	local storesRoot="$1" storesWords="" storesMonth storesAudit="- - -" storesVault="- -"
 	local storesItems storesThisMonth storesStamp storesCount storesNewest storesVaultFiles=()
-	storesMonth="$( date -u '+%Y-%m' 2> /dev/null )" || storesMonth=""
+	storesMonth="$( date -u '+%Y-%m' 2> /dev/null )" || :
 	if LocalToolsManagerDashboardKept team-data-stores "$agentsManagerDashboardSizeSeconds" "$storesRoot" ; then
 		storesWords="$dashboardKept"
 	else

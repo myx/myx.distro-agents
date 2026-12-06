@@ -88,9 +88,9 @@ case "$1" in
 		## holder; the serve takes the same lock and gives it back.
 		local schMe="" schSaid="" schTook=0
 		type AgentsToolsThreadLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include" || { set +e ; return 1 ; }
-		schMe="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || schMe=""
+		schMe="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
 		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-		schMe="$( printf '%s\n' "$schMe" | AgentsToolsRunProcessesBegan )" || schMe=""
+		schMe="$( printf '%s\n' "$schMe" | AgentsToolsRunProcessesBegan )" || :
 		[ -n "$schMe" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-schedule: this process cannot read when it began, so it cannot claim the schedule of ${MMDAPP%/} -- nothing was started" >&2 ; set +e ; return 1 ; }
 		schSaid="$( AgentsToolsThreadLockTake "$schDir/thread.lock" "$schMe" )" ; schTook=$?
 		case "$schTook" in

@@ -117,7 +117,7 @@ AgentsToolsBoardJiraReflect(){ ## <team-member> <item filename> <board state> [c
 		## The key is on stdout and the site's own words are on stderr, so each is read where it lands.
 		reflectSaid="$( "$BASH" "$reflectFn" --jira-issue-create --team-member "$reflectMember" --project "$reflectProject" --issuetype "$reflectType" \
 			--summary "${reflectItem%.md}" --fields-json "$reflectFields" 2> /dev/null )" || reflectRc=$?
-		reflectKey="$( printf '%s\n' "$reflectSaid" | LC_ALL=C awk -v path=key -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || reflectKey=""
+		reflectKey="$( printf '%s\n' "$reflectSaid" | LC_ALL=C awk -v path=key -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 		if [ "$reflectRc" -ne 0 ] || [ -z "$reflectKey" ] ; then
 			printf '🙋 WARNING: board-jira-reflect: creating the issue for %s failed (rc=%s), so it was moved on the board and not on Jira\n' "$reflectItem" "$reflectRc" >&2
 			return 0
@@ -133,7 +133,7 @@ AgentsToolsBoardJiraReflect(){ ## <team-member> <item filename> <board state> [c
 	local reflectHave="" reflectWant="" reflectFields="" reflectRaw="" reflectStatusHave=""
 	## `--format raw` puts the whole issue body on stdout; the other formats put a human line on stderr. One read
 	## answers the labels and the status, so a move that leaves the status as it is sends no transition.
-	reflectRaw="$( "$BASH" "$reflectFn" --jira-issue-read --team-member "$reflectMember" "$reflectKey" --format raw 2> /dev/null )" || reflectRaw=""
+	reflectRaw="$( "$BASH" "$reflectFn" --jira-issue-read --team-member "$reflectMember" "$reflectKey" --format raw 2> /dev/null )" || :
 	reflectHave="$( printf '%s' "$reflectRaw" \
 		| LC_ALL=C awk -v path=fields.labels -v raw=1 -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null \
 		| LC_ALL=C sed -e 's/^\[//' -e 's/\]$//' -e 's/"//g' -e 's/, */,/g' )" || reflectHave=""

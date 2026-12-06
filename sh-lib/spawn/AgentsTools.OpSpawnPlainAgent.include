@@ -38,7 +38,7 @@ plainSession="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_
 type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || { set +e ; return 1 ; }
 AgentsSessionKnown "$plainSession" || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: this call belongs to no session, so it carries no security tier: start it from a session. Nothing was started." >&2 ; set +e ; return 1 ; }
 type AgentsToolsSessionTierRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTier.include" || { set +e ; return 1 ; }
-plainTier="$( AgentsToolsSessionTierRead "$plainSession" 2> /dev/null )" || plainTier=""
+plainTier="$( AgentsToolsSessionTierRead "$plainSession" 2> /dev/null )" || :
 case "$plainSource" in
 	file) IFS= read -r -d '' plainPrompt < "$plainFile" || : ;;
 	stdin) IFS= read -r -d '' plainPrompt || : ;;
@@ -49,7 +49,7 @@ type AgentsToolsPresetPlainAgentChosen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/m
 ## The size the dispatch takes, at four bytes a token, against the preset's restart threshold, which is its window less its output.
 plainSize=$(( ${#plainPrompt} / 4 + 1 ))
 [ -n "$plainPreset" ] || plainPreset="$( AgentsToolsPresetPlainAgentChosen "" "$plainSize" )" || { set +e ; return 1 ; }
-plainLimit="$( AgentsToolsPresetEffective "$( AgentsToolsPresetPayRoot )" "$plainPreset" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || plainLimit=""
+plainLimit="$( AgentsToolsPresetEffective "$( AgentsToolsPresetPayRoot )" "$plainPreset" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || :
 case "$plainLimit" in
 	''|*[!0123456789]*) ;;
 	*) [ "$plainSize" -le "$plainLimit" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: the dispatch takes about $plainSize tokens, and $plainPreset holds $plainLimit, its window less its output. Nothing was started." >&2 ; set +e ; return 1 ; } ;;

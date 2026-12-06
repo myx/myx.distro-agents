@@ -71,11 +71,11 @@ rigControlThreadNotes(){ ## dir...
 rigControlThreadsEnd(){ ## dir...
 	local endNotes endPids
 	[ $# -gt 0 ] || return 0
-	endNotes="$( rigControlThreadNotes "$@" | PATH="$rigProcPath" LC_ALL=C awk 'NF == 2 && $1 ~ /^[0-9]+$/ && ! endSaid[$0]++' )" || endNotes=""
+	endNotes="$( rigControlThreadNotes "$@" | PATH="$rigProcPath" LC_ALL=C awk 'NF == 2 && $1 ~ /^[0-9]+$/ && ! endSaid[$0]++' )" || :
 	[ -n "$endNotes" ] || return 0
 	rigProcNoted="$rigProcNoted${rigProcNoted:+
 }$endNotes"
-	endPids="$( printf '%s\n' "$endNotes" | PATH="$rigProcPath" LC_ALL=C awk '! endSaid[$1]++ { print $1 ; }' )" || endPids=""
+	endPids="$( printf '%s\n' "$endNotes" | PATH="$rigProcPath" LC_ALL=C awk '! endSaid[$1]++ { print $1 ; }' )" || :
 	rigProcSignalWithChildren KILL $endPids
 	return 0
 }

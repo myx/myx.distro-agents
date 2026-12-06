@@ -138,7 +138,7 @@ rigChannel(){ ## call name, refusal words, command text
 rigAssert "execute: reset --hard is refused"   "$( rigChannel x1 'git write (reset)' "git -C $rigSource reset --hard HEAD" )" "1:none"
 rigAssert "execute: git status still runs"     "$( rigChannel x2 'git write (' "git -C $rigSource status --porcelain" )" "0:ran"
 rigAssert "execute wired the guard into its own tree" "$( [ -x "$rigGuardBin/git" ] && printf written || printf none )" "written"
-rigMyxCommon="$( command -v myx.common 2>/dev/null )" || rigMyxCommon=""
+rigMyxCommon="$( command -v myx.common 2>/dev/null )" || :
 [ -n "$rigMyxCommon" ] || rigMyxCommon="$( ls "$rigOrigin"/myx/myx.common/*/host/tarball/bin/myx.common 2>/dev/null | head -1 )"
 if [ -n "$rigMyxCommon" ] ; then
 	rigStdinChannel(){ ## call name, refusal words, command text

@@ -39,7 +39,7 @@ AgentsToolsPendingReplyPollOwn(){ ## <team-member>
 		MDAT_COMMS_CACHE_ONLY="$pollCacheOnly" AgentsWaitProbeAsk "$pollMember" "$pollId" "" "$pollOut" > /dev/null 2>&1 || pollRc=$?
 		if [ "$pollRc" = "0" ] && LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' "$pollOut" 2>/dev/null ; then
 			## A reply whose ts the record keeps already, as a clarification, is taken: only a newer one, or a click, is collected.
-			pollTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { ts = $1 ; } END { print ts ; }' "$pollOut" 2> /dev/null )" || pollTs=""
+			pollTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { ts = $1 ; } END { print ts ; }' "$pollOut" 2> /dev/null )" || :
 			if [ -z "$pollTs" ] || ! LC_ALL=C grep -q -F -- "- $pollTs " "$pollFile" 2> /dev/null ; then
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-collect --id "$pollId" > /dev/null
 			fi
@@ -168,7 +168,7 @@ AgentsToolsPendingReplyOpenAt(){ ## channel, the message's ts
 AgentsToolsPendingReplyScan(){ ## owner filter (empty for any), open only (1 or empty), count line (1 or empty), askers measured, record files...
 	local scanOwner="$1" scanOpen="$2" scanCount="$3" scanAskers="$4" scanHost
 	shift 4
-	scanHost="$( hostname -s 2>/dev/null )" || scanHost=""
+	scanHost="$( hostname -s 2>/dev/null )" || :
 	[ -n "$scanHost" ] || scanHost="unknown"
 	printf '%s\n' "$scanAskers" | LC_ALL=C awk -v wantOwner="$scanOwner" -v openOnly="$scanOpen" -v countLine="$scanCount" -v askerHost="$scanHost" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsToolsPendingReplyScan.awk" - "$@"
@@ -267,7 +267,7 @@ AgentsToolsPendingReplyWholeFind(){ ## record file, pending id
 			AgentsToolsPendingReplyFieldInto wholeKind "$1" kind
 			[ "$wholeKind" != "change" ] || {
 				type AgentsChangeDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpChange.include"
-				replyWholeChange="$( AgentsChangeDir "$1" "$2" )" || replyWholeChange=""
+				replyWholeChange="$( AgentsChangeDir "$1" "$2" )" || :
 			}
 		;;
 	esac

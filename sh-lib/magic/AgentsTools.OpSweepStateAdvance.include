@@ -60,7 +60,7 @@
 		## the one mistake this field cannot recover from. A minute of clock skew
 		## is allowed.
 		local advanceNow=""
-		advanceNow="$( date +%s )" || advanceNow=""
+		advanceNow="$( date +%s )" || :
 		case "$advanceNow" in ''|*[!0123456789]*) advanceNow="" ;; esac
 		local advanceSec="${advanceTs%%.*}"
 		if [ -z "$advanceNow" ] || [ "${#advanceSec}" -gt 12 ] || [ "$advanceSec" -gt "$(( advanceNow + 60 ))" ] ; then

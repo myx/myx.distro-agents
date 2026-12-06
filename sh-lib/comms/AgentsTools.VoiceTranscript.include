@@ -37,7 +37,7 @@ AgentsToolsVoiceWords(){ ## member, file id -- the annotation standing in the fi
 	voiceClip=""
 	if [ -z "$voiceWhy" ] ; then
 		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
-		voiceClip="$( mktemp "$MMDAPP/.local/temp/mdat-voice-clip.XXXXXX" 2> /dev/null )" || voiceClip=""
+		voiceClip="$( mktemp "$MMDAPP/.local/temp/mdat-voice-clip.XXXXXX" 2> /dev/null )" || :
 		[ -n "$voiceClip" ] || voiceWhy="no temporary file could be made for the clip"
 	fi
 	if [ -z "$voiceWhy" ] ; then

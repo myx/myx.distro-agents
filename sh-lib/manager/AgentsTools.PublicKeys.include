@@ -43,7 +43,7 @@ AgentsToolsManagerKeysHome(){
 		case "$homeAccount" in
 			''|-*|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-]*) ;;
 			*)
-				homeOf="$( eval "printf '%s' ~$homeAccount" 2> /dev/null )" || homeOf=""
+				homeOf="$( eval "printf '%s' ~$homeAccount" 2> /dev/null )" || :
 				if [ -n "$homeOf" ] && [ "$homeOf" != "~$homeAccount" ] && [ -d "$homeOf" ] ; then
 					printf '%s\n' "$homeOf"
 					return 0
@@ -62,7 +62,7 @@ AgentsToolsManagerKeysAccount(){
 AgentsToolsManagerKeysDeploy(){
 	local deployHome deployCommand deployNamed
 	deployHome="$( AgentsToolsManagerKeysHome )"
-	deployCommand="$( git config --global --get core.sshCommand 2> /dev/null )" || deployCommand=""
+	deployCommand="$( git config --global --get core.sshCommand 2> /dev/null )" || :
 	deployNamed="$( LC_ALL=C sed -n 's/.* -i \([^ ]*\).*/\1/p' <<< "$deployCommand" )"
 	if [ -n "$deployNamed" ] ; then
 		printf '%s\n' "$deployNamed"
@@ -149,7 +149,7 @@ AgentsToolsManagerKeysTrusted(){
 ## The `key` row of one trusted key, as the row of an own key has it: always `present`, the line as it stands in the file (type, key, comment).
 AgentsToolsManagerKeysTrustedRow(){ ## n, type, key, comment
 	local trustedPrint trustedLabel trustedShort="$3" trustedLine="$2 $3${4:+ $4}"
-	trustedPrint="$( printf '%s\n' "$2 $3" | ssh-keygen -l -f - 2> /dev/null | LC_ALL=C awk '{ print $2 ; exit ; }' )" || trustedPrint=""
+	trustedPrint="$( printf '%s\n' "$2 $3" | ssh-keygen -l -f - 2> /dev/null | LC_ALL=C awk '{ print $2 ; exit ; }' )" || :
 	trustedLabel="${4:-Trusted Key $1}"
 	[ "${#trustedShort}" -le 24 ] || trustedShort="${3:0:12}...${3: -8}"
 	printf 'key\ttrusted-%s\t%s\ttrusted\t%s\t%s\t%s\t%s\t%s\tpresent\t%s\n' "$1" "$( AgentsToolsManagerKeysField "$trustedLabel" )" \
@@ -185,7 +185,7 @@ AgentsToolsManagerKeysPublic(){ ## public file
 AgentsToolsManagerKeysPaste(){ ## group
 	local pasteHost
 	if [ "$1" = "trust-on-connect" ] ; then
-		pasteHost="$( hostname 2> /dev/null )" || pasteHost=""
+		pasteHost="$( hostname 2> /dev/null )" || :
 		printf '%s %s %s\n' "${pasteHost:-localhost}" "$keysType" "$keysText"
 	else
 		printf '%s\n' "$keysLine"
@@ -203,7 +203,7 @@ AgentsToolsManagerKeysRow(){ ## key, label, group, what it is for, public file
 	if AgentsToolsManagerKeysPublic "$5" ; then
 		rowState="present"
 		rowPaste="$( AgentsToolsManagerKeysPaste "$3" )"
-		rowPrint="$( ssh-keygen -l -f "$5" 2> /dev/null | LC_ALL=C awk '{ print $2 ; exit ; }' )" || rowPrint=""
+		rowPrint="$( ssh-keygen -l -f "$5" 2> /dev/null | LC_ALL=C awk '{ print $2 ; exit ; }' )" || :
 		rowShort="$keysText"
 		[ "${#keysText}" -le 24 ] || rowShort="${keysText:0:12}...${keysText: -8}"
 	fi
@@ -245,7 +245,7 @@ AgentsToolsManagerKeysMake(){ ## operation, private file
 	command -v ssh-keygen > /dev/null 2>&1 || { echo "⛔ ERROR: $MDSC_CMD $1: ssh-keygen is not on the PATH -- nothing was done" >&2 ; return 1 ; }
 	makeDir="${2%/*}"
 	[ -d "$makeDir" ] || { mkdir -p "$makeDir" && chmod 700 "$makeDir" ; } || { echo "⛔ ERROR: $MDSC_CMD $1: the folder of the key could not be made -- nothing was done" >&2 ; return 1 ; }
-	makeAccount="$( id -un 2> /dev/null )" || makeAccount=""
+	makeAccount="$( id -un 2> /dev/null )" || :
 	makeTemp="$( mktemp -d "$2.new.XXXXXX" 2> /dev/null )" || { echo "⛔ ERROR: $MDSC_CMD $1: a folder for the new key could not be made beside it -- nothing was changed" >&2 ; return 1 ; }
 	if ! ssh-keygen -q -t ed25519 -N '' -C "${makeAccount:-key}@$( hostname 2> /dev/null || echo localhost )" -f "$makeTemp/key" > /dev/null 2>&1 ; then
 		rm -rf -- "$makeTemp"
@@ -263,7 +263,7 @@ AgentsToolsManagerKeysDone(){ ## what happened, key, private file
 	local doneType="-" doneFinger="-" keysLine keysType keysText
 	if AgentsToolsManagerKeysPublic "$3.pub" ; then
 		doneType="$keysType"
-		doneFinger="$( ssh-keygen -l -f "$3.pub" 2> /dev/null | LC_ALL=C awk '{ print $2 ; exit ; }' )" || doneFinger=""
+		doneFinger="$( ssh-keygen -l -f "$3.pub" 2> /dev/null | LC_ALL=C awk '{ print $2 ; exit ; }' )" || :
 	fi
 	printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$( AgentsToolsManagerKeysField "$3" )" "$doneType" "${doneFinger:--}"
 }
@@ -302,7 +302,7 @@ AgentsToolsManagerKeysTrustedLine(){
 ## The fingerprint of a public key given by its type and its key, as ssh-keygen gives it; `-` where it cannot.
 AgentsToolsManagerKeysTrustedFinger(){ ## type, key
 	local fingerPrint
-	fingerPrint="$( printf '%s %s\n' "$1" "$2" | ssh-keygen -l -f - 2> /dev/null | LC_ALL=C awk '{ print $2 ; exit ; }' )" || fingerPrint=""
+	fingerPrint="$( printf '%s %s\n' "$1" "$2" | ssh-keygen -l -f - 2> /dev/null | LC_ALL=C awk '{ print $2 ; exit ; }' )" || :
 	printf '%s' "${fingerPrint:--}"
 }
 

@@ -221,7 +221,7 @@ AgentsToolsAuthorityHolds(){ ## holder, session of the run acted on, the run's r
 AgentsToolsAuthorityOwnerAccount(){
 	local ownerAccount=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
-	ownerAccount="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_CONSOLE_ACCOUNT 2> /dev/null )" || ownerAccount=""
+	ownerAccount="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_CONSOLE_ACCOUNT 2> /dev/null )" || :
 	[ -n "$ownerAccount" ] || return 1
 	printf '%s\n' "$ownerAccount"
 }
@@ -248,7 +248,7 @@ AgentsToolsAuthorityOwnerMapped(){
 AgentsToolsAuthorityOwnerMembers(){
 	local membersList="" membersLine
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
-	membersList="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_MEMBERS 2> /dev/null )" || membersList=""
+	membersList="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_MEMBERS 2> /dev/null )" || :
 	while IFS= read -r membersLine ; do
 		[ -n "$membersLine" ] || continue
 		case "$membersLine" in user-*) continue ;; esac
@@ -264,7 +264,7 @@ AgentsToolsAuthorityOwnerMembers(){
 AgentsToolsOwnerRoleMembers(){
 	local roleSetting="" roleMember roleList=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
-	roleSetting="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_MEMBERS 2> /dev/null )" || roleSetting=""
+	roleSetting="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_MEMBERS 2> /dev/null )" || :
 	roleSetting="$( printf '%s' "$roleSetting" | LC_ALL=C tr -s ' \t\r\n' ' ' )"
 	for roleMember in $roleSetting ; do
 		case "$roleMember" in ''|user-*) continue ;; esac
@@ -286,7 +286,7 @@ AgentsToolsOwnerRoleMembers(){
 AgentsToolsOwnerQuorumRule(){ ## kind
 	local quorumSetting="" quorumPair quorumKind quorumRule
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
-	quorumSetting="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_QUORUM 2> /dev/null )" || quorumSetting=""
+	quorumSetting="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_QUORUM 2> /dev/null )" || :
 	for quorumPair in $quorumSetting ; do
 		quorumKind="${quorumPair%%=*}" ; quorumRule="${quorumPair#*=}"
 		[ "$quorumKind" = "$1" ] || continue
@@ -364,7 +364,7 @@ AgentsToolsOwnerQuorumDecide(){ ## rule, members (one a line), votes (one a line
 AgentsToolsAuthorityQuorumCase(){ ## request record, out: agentsAuthorityQuorumMembers, _Rule
 	agentsAuthorityQuorumMembers="" agentsAuthorityQuorumRule=""
 	[ "$( AgentsToolsAuthorityField "$1" address-to )" = human-owner ] || return 1
-	agentsAuthorityQuorumMembers="$( AgentsToolsOwnerRoleMembers )" || agentsAuthorityQuorumMembers=""
+	agentsAuthorityQuorumMembers="$( AgentsToolsOwnerRoleMembers )" || :
 	[ "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$agentsAuthorityQuorumMembers" )" -gt 1 ] || return 1
 	agentsAuthorityQuorumRule="$( AgentsToolsOwnerQuorumRule "$( AgentsToolsAuthorityField "$1" kind )" )" || return 1
 	[ "$agentsAuthorityQuorumRule" != first ] || return 1
@@ -426,7 +426,7 @@ AgentsToolsAuthorityTarget(){ ## holder
 		return 0
 	fi
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
-	[ -n "$agentsAuthorityCallerRecord" ] && targetTo="$( AgentsToolsRunRoute "$agentsAuthorityCallerRecord" )" || targetTo=""
+	[ -n "$agentsAuthorityCallerRecord" ] && targetTo="$( AgentsToolsRunRoute "$agentsAuthorityCallerRecord" )" || :
 	case "$targetTo" in ''|none) targetTo="$1" ;; esac
 	printf '%s\n' "$targetTo"
 }
@@ -587,8 +587,8 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 	openForm="grant" ; [ -z "$openConfirm" ] || openForm="confirm"
 	[ "$openKind" != question ] || openSlotText="yes"
 	[ "$openKind" != decision ] || openSlotChoices="$openOptions"
-	openReason="$( ASKP_BLOCK="Authority/reason" ASKP_F_requester="$agentsAuthorityCallerId" ASKP_F_holder="$openTo" AgentsToolsAskPostFill block request-permission.post.format.md "" 2> /dev/null )" || openReason=""
-	openTaskText="$( ASKP_BLOCK="Authority/task" ASKP_F_requester="$agentsAuthorityCallerId" ASKP_F_operation="$openOperation" AgentsToolsAskPostFill block request-permission.post.format.md "" 2> /dev/null )" || openTaskText=""
+	openReason="$( ASKP_BLOCK="Authority/reason" ASKP_F_requester="$agentsAuthorityCallerId" ASKP_F_holder="$openTo" AgentsToolsAskPostFill block request-permission.post.format.md "" 2> /dev/null )" || :
+	openTaskText="$( ASKP_BLOCK="Authority/task" ASKP_F_requester="$agentsAuthorityCallerId" ASKP_F_operation="$openOperation" AgentsToolsAskPostFill block request-permission.post.format.md "" 2> /dev/null )" || :
 	openText="$( export ASKP_F_refused_tool="$( AgentsToolsAskWordsPlain "$openWhat" )" ASKP_F_refused_for="$agentsAuthorityCallerId" ASKP_F_refusal_id="$openRefusal" ASKP_F_reason="$openReason" ASKP_F_task="$openTaskText" \
 		ASKP_F_about="$( AgentsToolsAskAboutLine "$openSession" "" )" ASKP_F_allowed_words="$( AgentsToolsAskWordsPlain "$openWhat" )" \
 		ASKP_F_text="$openSlotText" ASKP_F_choices="$openSlotChoices" ; AgentsToolsAskPostFill post request-permission.post.format.md "$openForm" 2> /dev/null )" || openText=""
@@ -627,7 +627,7 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 		"${MDSC_CMD:-DistroAgentsTools}" "${openUnthreaded:-none}" "${openUnasked:-$openTo}" "$openId" >&2
 	## The answer emoji go under the post, as the identity that posted it: the form's own, but for a request that asks for a text or a choice.
 	if [ -z "$openSlotText$openSlotChoices" ] && [ -n "$openChannel" ] && [ -n "$openTs" ] ; then
-		openNames="$( ASKP_F_text="" ASKP_F_choices="" AgentsToolsAskPostFill reactions request-permission.post.format.md "$openForm" 2> /dev/null )" || openNames=""
+		openNames="$( ASKP_F_text="" ASKP_F_choices="" AgentsToolsAskPostFill reactions request-permission.post.format.md "$openForm" 2> /dev/null )" || :
 		[ -z "$openNames" ] || AgentsToolsAskPostReact "$openSender" "$openChannel:$openTs" bot add $openNames
 	fi
 	## The action it lets run, one word a line.
@@ -1073,7 +1073,7 @@ AgentsToolsAuthorityRequestTell(){ ## request record, kind, stamp (the ts it is 
 	local tellFile="$1" tellText tellTo tellId
 	[ "$( AgentsToolsAuthorityField "$tellFile" "told-$2" )" != "$3" ] || return 0
 	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
-	tellText="$( ASKP_BLOCK="Authority/$2" AgentsToolsAskPostFill block request-permission.post.format.md "" 2> /dev/null )" || tellText=""
+	tellText="$( ASKP_BLOCK="Authority/$2" AgentsToolsAskPostFill block request-permission.post.format.md "" 2> /dev/null )" || :
 	[ -n "$tellText" ] || return 0
 	tellId="$( basename "$tellFile" .md )" ; tellTo="$( AgentsToolsAuthorityField "$tellFile" address-to )"
 	## AN ASK OF THE HUMAN-OWNER IS ANSWERED IN HIS DIRECT CONVERSATION, named by its D id or by his own U or W id: a tell for one that stands in any other
@@ -1125,7 +1125,7 @@ AgentsToolsAuthorityRequestsPollOwn(){
 ## How long ago the sweep last ran on this host, in seconds, or `never`: a sweep is the main loop's pass.
 AgentsToolsAuthoritySweepAge(){
 	local sweepAt
-	sweepAt="$( cat "${MMDAPP:-/nonexistent}/.local/temp/mdat-authority-sweep-at" 2> /dev/null )" || sweepAt=""
+	sweepAt="$( cat "${MMDAPP:-/nonexistent}/.local/temp/mdat-authority-sweep-at" 2> /dev/null )" || :
 	case "$sweepAt" in ''|*[!0123456789]*) printf 'never\n' ;; *) printf '%d\n' $(( $( date +%s ) - sweepAt )) ;; esac
 }
 

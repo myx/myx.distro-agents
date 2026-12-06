@@ -92,13 +92,13 @@ case "$1" in
 		## The member's own folder, from the tooling's member directory, never a root a caller carried in.
 		type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 		local armedDir
-		armedDir="$( AgentsToolsTeamMemberDirectory "$targetMember" )" || armedDir=""
+		armedDir="$( AgentsToolsTeamMemberDirectory "$targetMember" )" || :
 		[ -n "$armedDir" ] || armedDir="${MMDAPP%/}/.local/agents/members/$targetMember"
 		local armedFile="$armedDir/$targetMember.armed.md"
 		if [ ! -f "$armedFile" ] ; then
 			## Said so the reader can act: whose member set was read, and where the machine's members index says the member is set up.
 			local armedSetUp=""
-			armedSetUp="$( LC_ALL=C awk -F'\t' -v who="$targetMember" 'NF >= 5 && $1 == who && $3 != "source-declared" { printf "%s%s", sep, $2 ; sep = ", " ; }' "${HOME:-}/.agents/magic-team/members.registry" 2> /dev/null )" || armedSetUp=""
+			armedSetUp="$( LC_ALL=C awk -F'\t' -v who="$targetMember" 'NF >= 5 && $1 == who && $3 != "source-declared" { printf "%s%s", sep, $2 ; sep = ", " ; }' "${HOME:-}/.agents/magic-team/members.registry" 2> /dev/null )" || :
 			[ -n "$armedSetUp" ] || armedSetUp="no workspace the machine's members index (${HOME:-}/.agents/magic-team/members.registry) names"
 			echo "$MDSC_CMD: spawn-prepare-brief: ⛔ ERROR: no such member .armed.md: $armedFile -- nothing was started. The member set read is that of ${MMDAPP%/}, the workspace this spawn runs from. $targetMember is set up in: $armedSetUp." >&2
 			set +e ; return 1
@@ -181,8 +181,8 @@ case "$1" in
 			## and the preset chosen for the member it is for, as the spawn chooses it (F10.2), so the brief and the spawn read one CLI
 			local -x MDAT_SPAWN_PRESET=""
 			type AgentsToolsPresetChosen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
-			MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$targetMember" )" || MDAT_SPAWN_PRESET=""
-			briefCliService="$( AgentsToolsPresetSpawnCli 2>/dev/null )" || briefCliService=""
+			MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$targetMember" )" || :
+			briefCliService="$( AgentsToolsPresetSpawnCli 2>/dev/null )" || :
 		fi
 		local briefHarness="own"
 		case "$briefCliService" in *-native) briefHarness="native" ;; esac

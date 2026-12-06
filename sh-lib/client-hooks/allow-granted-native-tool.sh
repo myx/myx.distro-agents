@@ -98,10 +98,10 @@ case "/$hookTarget/" in */../*|*/./*) exit 0 ;; esac
 ## Resolved as the harness gate resolves it: the directory itself, or its parent, through
 ## `cd -P`, then every link the last name is; a path that cannot be resolved as given.
 if [ -d "$hookTarget" ] ; then
-	hookReal="$( cd "$hookTarget" 2>/dev/null && pwd -P )" || hookReal=""
+	hookReal="$( cd "$hookTarget" 2>/dev/null && pwd -P )" || :
 else
 	hookDir="${hookTarget%/*}" ; [ -n "$hookDir" ] || hookDir="/"
-	hookReal="$( cd "$hookDir" 2>/dev/null && pwd -P )" || hookReal=""
+	hookReal="$( cd "$hookDir" 2>/dev/null && pwd -P )" || :
 	[ -z "$hookReal" ] || hookReal="${hookReal%/}/${hookTarget##*/}"
 fi
 [ -n "$hookReal" ] || hookReal="$hookTarget"
@@ -180,7 +180,7 @@ if [ -n "$hookIn" ] ; then
 fi
 if [ -z "$hookSandboxPath" ] && [ -f "$hookLib/grants/AgentsTools.PermissionHolds.include" ] ; then
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include" 2>/dev/null || true
-	hookDenied="$( AgentsToolsPermissionDenyRefusal "$hookMember" "$hookTool" "$hookReal" "$hookSession" record 2>/dev/null )" || hookDenied=""
+	hookDenied="$( AgentsToolsPermissionDenyRefusal "$hookMember" "$hookTool" "$hookReal" "$hookSession" record 2>/dev/null )" || :
 fi
 [ -z "$hookDenied" ] || hookAnswer deny "$hookDenied"
 

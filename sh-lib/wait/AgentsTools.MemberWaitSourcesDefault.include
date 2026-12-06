@@ -24,7 +24,7 @@ AgentsToolsWaitDefaultSources(){
 	if [ -n "$defaultChat" ] ; then
 		## THE KIND THE SESSION RECORDED (F3.1), before any thread or conversation: `none` and `track` are read
 		## from the one chat file, and only another kind reaches the Slack sources.
-		defaultKind="$( AgentsToolsRootHarnessKindRead "$defaultChat" 2> /dev/null )" || defaultKind=""
+		defaultKind="$( AgentsToolsRootHarnessKindRead "$defaultChat" 2> /dev/null )" || :
 		case "$defaultKind" in
 			none|track)
 				printf 'chat:%s\n' "$defaultChat"

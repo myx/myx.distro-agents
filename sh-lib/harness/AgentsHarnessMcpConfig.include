@@ -108,7 +108,7 @@ AgentsHarnessMcpSpecAdd(){ ## name, command, env pair count, key, value, ..., ar
 AgentsHarnessMcpCommonServerScript(){ ## workspace
 	local mcpResPath="" mcpResCand
 	if command -v myx.common > /dev/null 2>&1 ; then
-		mcpResPath="$( myx.common which lib/agentMcpServer 2>/dev/null )" || mcpResPath=""
+		mcpResPath="$( myx.common which lib/agentMcpServer 2>/dev/null )" || :
 	fi
 	[ -n "$mcpResPath" ] || mcpResPath="${MYXROOT:+$MYXROOT/bin/lib/agentMcpServer.Common}"
 	if [ ! -x "$mcpResPath" ] ; then
@@ -141,7 +141,7 @@ AgentsHarnessMcpServersPrimary(){
 		AgentsToolsGitGuardMake "$mcpGuardFolder"
 	}
 	[ -z "$mcpGuardFolder" ] || mcpPathValue="$mcpGuardFolder:$PATH"
-	mcpCommonServer="$( AgentsHarnessMcpCommonServerScript "$MMDAPP" )" || mcpCommonServer=""
+	mcpCommonServer="$( AgentsHarnessMcpCommonServerScript "$MMDAPP" )" || :
 	[ ! -x "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || AgentsHarnessMcpSpecAdd "myx.distro" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" 4 MMDAPP "$MMDAPP" MDLT_ORIGIN "$MDLT_ORIGIN" PATH "$mcpPathValue" BASH_ENV "$mcpGuardFolder/bash-env.sh" --intern-mcp-server --run
 	[ ! -x "$mcpCommonServer" ] || AgentsHarnessMcpSpecAdd "myx.common" "$mcpCommonServer" 4 MMDAPP "$MMDAPP" MDLT_ORIGIN "$MDLT_ORIGIN" PATH "$mcpPathValue" BASH_ENV "$mcpGuardFolder/bash-env.sh" --run
 	return 0

@@ -43,7 +43,7 @@ AgentsToolsCheckListEpicItems(){ ## the workspace the text may name the epic fil
 		*/*)
 			epicPlace="${epicToken%%/*}" ; epicRest="${epicToken#*/}"
 			type LocalToolsPlacesResolve > /dev/null 2>&1 || { [ ! -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" ] || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" ; }
-			epicPath="$( LocalToolsPlacesResolve "${MMDAPP%/}" "$epicPlace" 2> /dev/null )" || epicPath=""
+			epicPath="$( LocalToolsPlacesResolve "${MMDAPP%/}" "$epicPlace" 2> /dev/null )" || :
 			[ -z "$epicPath" ] || epicPath="$epicPath/$epicRest"
 			[ -n "$epicPath" ] && [ -f "$epicPath" ] || epicPath="$1/$epicToken"
 		;;

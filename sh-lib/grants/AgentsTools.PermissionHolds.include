@@ -92,7 +92,7 @@ AgentsToolsPermissionIsHumanOwner(){ ## who
 		;;
 	esac
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	ownerAccount="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2>/dev/null )" || ownerAccount=""
+	ownerAccount="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2>/dev/null )" || :
 	[ -n "$ownerAccount" ] && [ "$ownerAccount" = "$1" ] && return 0
 	return 1
 }
@@ -607,7 +607,7 @@ AgentsToolsPermissionSessionRoutine(){ ## session id
 	## A root-harness session's record names no routine and no other session: the routine its mint kept in its folder is the one it runs.
 	if [ -z "$srRoutine" ] && { [ -z "$srCow" ] || [ "$srCow" = "$srSession" ] ; } ; then
 		type AgentsToolsRootHarnessRoutineRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.include"
-		srRoutine="$( AgentsToolsRootHarnessRoutineRead "$srSession" 2> /dev/null )" || srRoutine=""
+		srRoutine="$( AgentsToolsRootHarnessRoutineRead "$srSession" 2> /dev/null )" || :
 	fi
 	if [ -z "$srRoutine" ] && [ -n "$srCow" ] && [ "$srCow" != "$srSession" ] ; then
 		case "$srCow" in

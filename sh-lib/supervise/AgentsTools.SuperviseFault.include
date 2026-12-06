@@ -36,9 +36,9 @@ AgentsToolsSuperviseFault(){ ## <run-id> --owner <member> --title <text> [--from
 	case "$faultOwner" in ''|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) echo "$MDSC_CMD: ⛔ ERROR: --supervise-fault: --owner names a member by its name, got: $faultOwner" >&2 ; return 1 ;; esac
 	if [ -n "$faultFrom" ] ; then
 		[ -f "$faultFrom" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-fault: no such file: $faultFrom" >&2 ; return 1 ; }
-		faultBody="$( < "$faultFrom" )" || faultBody=""
+		faultBody="$( < "$faultFrom" )" || :
 	else
-		faultBody="$( cat )" || faultBody=""
+		faultBody="$( cat )" || :
 	fi
 	case "$faultBody" in *[![:space:]]*) ;; *) echo "$MDSC_CMD: ⛔ ERROR: --supervise-fault: the evidence is empty -- nothing was filed" >&2 ; return 1 ;; esac
 	type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"

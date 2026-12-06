@@ -97,7 +97,7 @@ rigLock(){ ## lock path
 }
 rigLockPid(){ ## lock path -- the process the lock names, or `none`
 	local lockHeld
-	lockHeld="$( rigLock "$1" )" || lockHeld=""
+	lockHeld="$( rigLock "$1" )" || :
 	case "$lockHeld" in ''|none) printf 'none' ;; *) printf '%s' "${lockHeld%% *}" ;; esac
 }
 ## Alive by the tooling's own reading of a process, never by its number alone.

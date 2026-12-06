@@ -41,7 +41,7 @@ AgentsToolsCommsPrintbackSessionInUse(){ ## session
 	inUseDir="$( AgentsToolsSessionChatDir "$1" )" || return 1
 	[ -d "$inUseDir" ] || return 1
 	type AgentsToolsRootHarnessKindRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.include"
-		inUseKind="$( AgentsToolsRootHarnessKindRead "$1" 2> /dev/null )" || inUseKind=""
+		inUseKind="$( AgentsToolsRootHarnessKindRead "$1" 2> /dev/null )" || :
 		case "$inUseKind" in
 			none) return 0 ;;
 			track|full) return 1 ;;
@@ -86,7 +86,7 @@ AgentsToolsCommsPrintbackSessionOwnTarget(){ ## session (optional: this call's o
 	local ownSession="${1:-}" ownKind="" ownTarget="" ownTier=""
 	if [ -z "$ownSession" ] ; then
 		type AgentsToolsSessionCurrentId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include" || return 1
-		ownSession="$( AgentsToolsSessionCurrentId 2> /dev/null )" || ownSession=""
+		ownSession="$( AgentsToolsSessionCurrentId 2> /dev/null )" || :
 	fi
 	[ -n "$ownSession" ] || return 1
 	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
@@ -94,33 +94,33 @@ AgentsToolsCommsPrintbackSessionOwnTarget(){ ## session (optional: this call's o
 	## THE TIER FIRST: a session that recorded one has said where its messages go, and the kind is the fall-through
 	## for every session that recorded none.
 	type AgentsToolsSessionTierRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTier.include" || return 1
-	ownTier="$( AgentsToolsSessionTierRead "$ownSession" 2> /dev/null )" || ownTier=""
+	ownTier="$( AgentsToolsSessionTierRead "$ownSession" 2> /dev/null )" || :
 	if [ -n "$ownTier" ] ; then
 		type AgentsToolsCommsTierTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTier.include" || return 1
 		## Its own refusal reaches the caller: a tier whose channel is absent, and the public tier, must say why,
 		## or the send's own `<target> missing` would be the only word the member gets.
-		ownTarget="$( AgentsToolsCommsTierTarget "$ownTier" "$ownSession" )" || ownTarget=""
+		ownTarget="$( AgentsToolsCommsTierTarget "$ownTier" "$ownSession" )" || :
 		[ -n "$ownTarget" ] || return 1
 		printf '%s\n' "$ownTarget"
 		return 0
 	fi
 	type AgentsToolsRootHarnessKindRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.include"
-	ownKind="$( AgentsToolsRootHarnessKindRead "$ownSession" 2> /dev/null )" || ownKind=""
+	ownKind="$( AgentsToolsRootHarnessKindRead "$ownSession" 2> /dev/null )" || :
 	case "$ownKind" in
-		none) ownTarget="$( AgentsToolsCommsPrintbackChannelId "$ownSession" 2> /dev/null )" || ownTarget="" ;;
-		track) ownTarget="$( AgentsToolsCommsPrintbackTrackThread "$ownSession" 2> /dev/null )" || ownTarget="" ;;
+		none) ownTarget="$( AgentsToolsCommsPrintbackChannelId "$ownSession" 2> /dev/null )" || : ;;
+		track) ownTarget="$( AgentsToolsCommsPrintbackTrackThread "$ownSession" 2> /dev/null )" || : ;;
 		full)
 			type AgentsToolsSessionCurrentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
-			ownTarget="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || ownTarget=""
+			ownTarget="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
 		;;
 	esac
 	if [ -z "$ownTarget" ] && [ -z "$ownKind" ] ; then
 		## No kind recorded: today's rule -- the session thread where one is on record, else F2.3's mark.
 		type AgentsToolsSessionCurrentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
-		ownTarget="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || ownTarget=""
+		ownTarget="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
 		if [ -z "$ownTarget" ] ; then
 			AgentsToolsCommsPrintbackSessionInUse "$ownSession" || return 1
-			ownTarget="$( AgentsToolsCommsPrintbackChannelId "$ownSession" 2> /dev/null )" || ownTarget=""
+			ownTarget="$( AgentsToolsCommsPrintbackChannelId "$ownSession" 2> /dev/null )" || :
 		fi
 	fi
 	[ -n "$ownTarget" ] || return 1
@@ -140,7 +140,7 @@ AgentsToolsCommsPrintbackSend(){ ## channel-id, from, addressee... -- the body o
 	}
 	type AgentsToolsSessionChatTo > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 1
 	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
-	printbackDir="$( AgentsToolsSessionChatDir "$printbackSession" )" || printbackDir=""
+	printbackDir="$( AgentsToolsSessionChatDir "$printbackSession" )" || :
 	[ -n "$printbackDir" ] && [ -d "$printbackDir" ] || {
 		echo "⛔ ERROR: $printbackCmd: session $printbackSession has no chat file to keep a message in -- the printback channel writes into a session that exists, and a message makes none. Nothing was sent." >&2
 		return 1
@@ -154,7 +154,7 @@ AgentsToolsCommsPrintbackSend(){ ## channel-id, from, addressee... -- the body o
 			return 1
 		;;
 	esac
-	printbackNo="$( printf '%s' "$printbackBody" | AgentsToolsSessionChatAppend "$printbackSession" "$printbackFrom" "$printbackTo" - "$printbackChannel" printback )" || printbackNo=""
+	printbackNo="$( printf '%s' "$printbackBody" | AgentsToolsSessionChatAppend "$printbackSession" "$printbackFrom" "$printbackTo" - "$printbackChannel" printback )" || :
 	case "$printbackNo" in
 		''|*[!0123456789]*)
 			echo "⛔ ERROR: $printbackCmd: the chat file of session $printbackSession could not be written -- nothing was sent" >&2
@@ -282,7 +282,7 @@ AgentsToolsCommsPrintbackNoticeDigest(){ ## session, member
 	[ -n "$chatLock" ] || return 0
 	## THE MARK IS AN APPENDED LINE (S1 item 11), so the index is read as a reader sees it and never rewritten: the awk prints what
 	## this member has not seen, and the blocks it marked, which are appended to the stamps file below.
-	digestNew="$( mktemp "$digestIndex.digest.XXXXXX" 2> /dev/null )" || digestNew=""
+	digestNew="$( mktemp "$digestIndex.digest.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$digestNew" ] ; then
 		digestText="$( LC_ALL=C awk -F'\t' -v OFS='\t' -v where="printback:$digestSession" -v member="$digestMember" -v newIndex="$digestNew" '
 			function hasSeen(list,   at, parts, count) {

@@ -12,7 +12,7 @@
 AgentsToolsCommsSlackMemberMarks(){
 	local marksDir marksFile
 	type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-	marksDir="$( AgentsToolsTeamMemberDirectory "$1" )" || marksDir=""
+	marksDir="$( AgentsToolsTeamMemberDirectory "$1" )" || :
 	marksFile="$marksDir/$1.basic.md"
 	[ -f "$marksFile" ] || return 1
 	LC_ALL=C awk -F": " -v who="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsToolsCommsSlackMemberMarks.awk" "$marksFile"
@@ -54,7 +54,7 @@ AgentsToolsRegistryNameInvalid(){ ## key, value as written
 AgentsToolsRegistryMemberNameBullet(){ ## member
 	local bulletDir bulletFile bulletName bulletPlain
 	type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-	bulletDir="$( AgentsToolsTeamMemberDirectory "$1" )" || bulletDir=""
+	bulletDir="$( AgentsToolsTeamMemberDirectory "$1" )" || :
 	bulletFile="$bulletDir/$1.basic.md"
 	[ -f "$bulletFile" ] || return 1
 	bulletName="$( LC_ALL=C awk '
@@ -81,7 +81,7 @@ AgentsToolsRegistryMemberNameBullet(){ ## member
 ## FAMILY_NAME or ALIAS when that key is set.
 AgentsToolsRegistryMemberNamesRead(){ ## member
 	local readMember="$1" readMarks readMark readAlias readName readFirst readFamily readKey readScopeKey readValue readOverride readReason readRow
-	readMarks="$( AgentsToolsCommsSlackMemberMarks "$readMember" 2>/dev/null )" || readMarks=""
+	readMarks="$( AgentsToolsCommsSlackMemberMarks "$readMember" 2>/dev/null )" || :
 	readMark="$( printf '%s' "${readMarks%%$'\t'*}" | LC_ALL=C tr -d ' \t' )"
 	readAlias=""
 	[ -z "$readMarks" ] || readAlias="${readMarks#*$'\t'}"
@@ -100,7 +100,7 @@ AgentsToolsRegistryMemberNamesRead(){ ## member
 			alias) readValue="$readAlias" ;;
 		esac
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		readOverride="$( AgentsToolsConfigOption "$readMember" --select "$readScopeKey" 2>/dev/null )" || readOverride=""
+		readOverride="$( AgentsToolsConfigOption "$readMember" --select "$readScopeKey" 2>/dev/null )" || :
 		[ -z "$readOverride" ] || readValue="$readOverride"
 		[ "$readValue" != "not decided yet" ] || readValue=""
 		readReason=""
@@ -150,7 +150,7 @@ AgentsToolsRegistryTeamMembersNamesRows(){
 					personaRead="true"
 					## The persona member may be another workspace's: read from its own folder,
 					## found through the shared registry (AgentsToolsTeamMemberDirectory).
-					personaDir="$( AgentsToolsTeamMemberDirectory "$registryPersonaMember" )" || personaDir=""
+					personaDir="$( AgentsToolsTeamMemberDirectory "$registryPersonaMember" )" || :
 					personaFields="$( [ -z "$personaDir" ] || AgentsToolsRegistryMemberNamesRead "$registryPersonaMember" )"
 					personaMissing="$( AgentsToolsRegistryMemberNamesMissing "$personaFields" )"
 					for namesKey in $personaMissing ; do
@@ -165,7 +165,7 @@ AgentsToolsRegistryTeamMembersNamesRows(){
 				continue
 			;;
 		esac
-		namesDir="$( AgentsToolsTeamMemberDirectory "$namesMember" )" || namesDir=""
+		namesDir="$( AgentsToolsTeamMemberDirectory "$namesMember" )" || :
 		namesFile="$namesDir/SKILL.md"
 		namesText=""
 		[ -z "$namesDir" ] || [ ! -f "$namesFile" ] || namesText="$( AgentsToolsRegistryFrontmatter "$namesFile" )"

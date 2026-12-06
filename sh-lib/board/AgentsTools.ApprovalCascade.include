@@ -45,15 +45,15 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 	AgentsToolsApprovalCascade(){ ## <board-root> <approval-path> <log-prefix>
 		local boardRoot="$1" approvalPath="$2" logPrefix="$3"
 		local approvedBy approvedAt blocksValue
-		approvedBy="$( AgentsToolsApprovalCascadeField "$approvalPath" approved-by )" || approvedBy=""
-		approvedAt="$( AgentsToolsApprovalCascadeField "$approvalPath" approved-at )" || approvedAt=""
+		approvedBy="$( AgentsToolsApprovalCascadeField "$approvalPath" approved-by )" || :
+		approvedAt="$( AgentsToolsApprovalCascadeField "$approvalPath" approved-at )" || :
 		## Not a final approval (a denial, or a resolution without the go): nothing cascades.
 		[ -n "$approvedBy" ] && [ -n "$approvedAt" ] || return 0
-		blocksValue="$( AgentsToolsApprovalCascadeField "$approvalPath" blocks )" || blocksValue=""
+		blocksValue="$( AgentsToolsApprovalCascadeField "$approvalPath" blocks )" || :
 		[ -n "$blocksValue" ] || return 0
 
 		local repoRoot=""
-		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || repoRoot=""
+		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 
 		local target targetState targetPath probeState opsFile newBody
 		while IFS= read -r target ; do
@@ -75,7 +75,7 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 				echo "$logPrefix: approval cascade: ⚠️ $targetState/$target.md unreadable, skipped" >&2
 				continue
 			fi
-			probeState="$( LC_ALL=C awk -v fieldName=approved-by -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterFieldProbe.awk" "$targetPath" )" || probeState=""
+			probeState="$( LC_ALL=C awk -v fieldName=approved-by -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterFieldProbe.awk" "$targetPath" )" || :
 			if [ "$probeState" != "HAS" ] && [ "$probeState" != "FRONTMATTER" ] ; then
 				echo "$logPrefix: approval cascade: ⚠️ $targetState/$target.md has no frontmatter, skipped" >&2
 				continue
@@ -96,7 +96,7 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 			if [ "$newBody" != "$( < "$targetPath" )" ] ; then
 				## Beside the item and moved into place, as the board move primitive writes it.
 				local stampBeside=""
-				stampBeside="$( mktemp "$targetPath.XXXXXX" )" || stampBeside=""
+				stampBeside="$( mktemp "$targetPath.XXXXXX" )" || :
 				if [ -z "$stampBeside" ] || ! printf '%s\n' "$newBody" > "$stampBeside" || ! mv -f "$stampBeside" "$targetPath" ; then
 					[ -z "$stampBeside" ] || rm -f "$stampBeside"
 					echo "$logPrefix: approval cascade: ⚠️ $targetState/$target.md could not be written, skipped" >&2
@@ -110,7 +110,7 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 
 			## Unblock only when every blocked-by is concluded; any open, missing or malformed one keeps it blocked.
 			local blockedBy blocker blockerState openBlocker=""
-			blockedBy="$( AgentsToolsApprovalCascadeField "$targetPath" blocked-by )" || blockedBy=""
+			blockedBy="$( AgentsToolsApprovalCascadeField "$targetPath" blocked-by )" || :
 			if [ -z "$blockedBy" ] ; then
 				echo "# $logPrefix: approval cascade: blocked/$target.md records no blocked-by, left blocked" >&2
 				continue

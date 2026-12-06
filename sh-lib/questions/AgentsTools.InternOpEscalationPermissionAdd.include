@@ -123,7 +123,7 @@
 		local addHave="" addPlaces="" addPurposes="" addRefusals="" addHeld="" addText addWhole=""
 		if [ "$addOpenKind" = "permission" ] ; then
 			addLine="$( AgentsToolsEscalationField "$addOpen" refusal-id )"
-			addHave="$( AgentsToolsEscalationSetEntry "$addSession" "$addLine" )" || addHave=""
+			addHave="$( AgentsToolsEscalationSetEntry "$addSession" "$addLine" )" || :
 			if [ -z "$addHave" ] ; then
 				AgentsToolsLocalLockGive "$addGate"
 				printf 'NOT-ADDED: the open prompt %s asks for a call a permission set cannot grant exactly, so it takes no further one\n' "$addId"
@@ -173,10 +173,10 @@
 		## One place has one purpose: the first one given for it stays.
 		addText="$( AgentsToolsTaskTextKept "$addReason" )"
 		[ -z "$addText" ] || [ -n "$( AgentsToolsPermissionSetLookup "$addPurposes" "${addEntry#*:}" )" ] || addNewPurposes="$addPurposes${addEntry#*:}"$'\t'"$addText"$'\n'
-		addBody="$( AgentsToolsPermissionSetPost "$addMember" "$addItem" session "$addSession" "$addNewHave" "$addHeld" "$addMember" "$addNewPurposes" post "$addNewPlaces" "$addWhole" 2> /dev/null )" || addBody=""
-		addWas="$( AgentsToolsAskPostRecordFill post "$addOpen" 2> /dev/null )" || addWas=""
+		addBody="$( AgentsToolsPermissionSetPost "$addMember" "$addItem" session "$addSession" "$addNewHave" "$addHeld" "$addMember" "$addNewPurposes" post "$addNewPlaces" "$addWhole" 2> /dev/null )" || :
+		addWas="$( AgentsToolsAskPostRecordFill post "$addOpen" 2> /dev/null )" || :
 		## The answer emoji it has, read now: its kept slots go once it is a set.
-		addWasEmoji="$( AgentsToolsAskPostRecordFill reactions "$addOpen" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" || addWasEmoji=""
+		addWasEmoji="$( AgentsToolsAskPostRecordFill reactions "$addOpen" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" || :
 		if [ -z "$addBody" ] || [ -z "$addWas" ] ; then
 			AgentsToolsLocalLockGive "$addGate"
 			printf 'NOT-ADDED: the post of the open prompt %s could not be filled again from its record and its template\n' "$addId"
@@ -203,7 +203,7 @@
 		fi
 		if [ -n "$addWhy" ] ; then
 			## Withdrawn by its asker meanwhile, it is put back as a post that takes no answer.
-			[ "$( AgentsToolsEscalationField "$addOpen" status )" != "withdrawn" ] || addText="$( AgentsToolsAskPostRecordFill closed "$addOpen" 2> /dev/null )" || addText=""
+			[ "$( AgentsToolsEscalationField "$addOpen" status )" != "withdrawn" ] || addText="$( AgentsToolsAskPostRecordFill closed "$addOpen" 2> /dev/null )" || :
 			[ "$( AgentsToolsEscalationField "$addOpen" status )" != "withdrawn" ] || [ -z "$addText" ] || addWas="$addText"
 			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 			printf '%s\n' "$addWas" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${addEditArgs[@]+"${addEditArgs[@]}"} > /dev/null 2>&1 \
@@ -219,7 +219,7 @@
 		local addOps="" addHead="" addWritten=""
 		if AgentsToolsLocalLockTake "pending-reply-$addId" 30 ; then
 			local addRecordLock="$agentsLocalLockPath"
-			addOps="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-escalation-add-ops.XXXXXX" )" || addOps=""
+			addOps="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-escalation-add-ops.XXXXXX" )" || :
 			[ -z "$addOps" ] || printf 'upsert\tkind\tpermission-set\nremove\trefusal-id\t\n' > "$addOps" || addOps=""
 			[ -z "$addOps" ] || addHead="$( LC_ALL=C awk -v opsFile="$addOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$addOpen" \
 				| LC_ALL=C awk '{ print ; } $0 == "---" && ++dashCount == 2 { exit ; }' )" || addHead=""
@@ -256,7 +256,7 @@
 		fi
 		AgentsToolsEscalationClaimGive
 		if [ -z "$addWritten" ] ; then
-			[ "$( AgentsToolsEscalationField "$addOpen" status )" != "withdrawn" ] || addText="$( AgentsToolsAskPostRecordFill closed "$addOpen" 2> /dev/null )" || addText=""
+			[ "$( AgentsToolsEscalationField "$addOpen" status )" != "withdrawn" ] || addText="$( AgentsToolsAskPostRecordFill closed "$addOpen" 2> /dev/null )" || :
 			[ "$( AgentsToolsEscalationField "$addOpen" status )" != "withdrawn" ] || [ -z "$addText" ] || addWas="$addText"
 			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 			printf '%s\n' "$addWas" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${addEditArgs[@]+"${addEditArgs[@]}"} > /dev/null 2>&1 \

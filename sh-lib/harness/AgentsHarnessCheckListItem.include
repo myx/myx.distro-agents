@@ -28,7 +28,7 @@ if [ ! -s "$todoFile" ] ; then
 	printf 'ERROR: the checklist of %s in session %s holds no item, so item names none: write the list with todos first. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0
 fi
 AgentsHarnessCheckListLock "$todoFile" || { printf 'ERROR: the checklist of %s in session %s is being written by another call and could not be taken in five seconds. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0 ; }
-todoTmp="$( mktemp "$todoFile.XXXXXX" 2> /dev/null )" || todoTmp=""
+todoTmp="$( mktemp "$todoFile.XXXXXX" 2> /dev/null )" || :
 if [ -z "$todoTmp" ] ; then
 	AgentsHarnessCheckListUnlock "$todoFile"
 	printf 'ERROR: the checklist of %s in session %s could not be written. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0

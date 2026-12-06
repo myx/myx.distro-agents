@@ -140,9 +140,9 @@ case "$1" in
 		if [ -n "$spawnGoalSet" ] ; then
 			spawnPrompt="$spawnGoal"
 		elif [ "$spawnSource" = "file" ] ; then
-			spawnPrompt="$( cat < "$spawnFile" )" || spawnPrompt=""
+			spawnPrompt="$( cat < "$spawnFile" )" || :
 		elif [ "$spawnKind" != "work-duty" ] || [ "$spawnSource" = "stdin" ] ; then
-			spawnPrompt="$( cat )" || spawnPrompt=""
+			spawnPrompt="$( cat )" || :
 		fi
 		case "$spawnPrompt" in
 			*[![:space:]]*) ;;

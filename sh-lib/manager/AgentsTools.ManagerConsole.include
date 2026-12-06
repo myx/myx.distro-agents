@@ -48,8 +48,8 @@ AgentsToolsManagerConsoleRows(){ ## the operation as it was called
 	## package on its PATH. The workspace and the origin are words of the command, so the shell
 	## is this workspace's whatever the environment of whoever starts it names; and so is the
 	## reason that rc file prints, in place of its own, which speaks of a CLI that did not start.
-	rowsBash="$( command -v bash 2> /dev/null )" || rowsBash=""
-	rowsEnv="$( command -v env 2> /dev/null )" || rowsEnv=""
+	rowsBash="$( command -v bash 2> /dev/null )" || :
+	rowsEnv="$( command -v env 2> /dev/null )" || :
 	case "$rowsBash" in /*) ;; *) rowsBash="" ;; esac
 	case "$rowsEnv" in /*) ;; *) rowsEnv="" ;; esac
 	if [ -n "$rowsBash" ] && [ -n "$rowsEnv" ] && [ -f "$rowsHere/manager/console-agents-bashrc.rc" ] ; then
@@ -67,16 +67,16 @@ AgentsToolsManagerConsoleRows(){ ## the operation as it was called
 	## start of one by name is the manager screen.
 	rowsCommand="$rowsWorkspace/DistroAgentsConsole.sh"
 	if [ -f "$rowsCommand" ] && [ -x "$rowsCommand" ] ; then
-		rowsVendor="$( LC_ALL=C sed -n 's/^DAGC_VENDOR_CLIS="\(.*\)"$/\1/p' "$rowsCommand" 2> /dev/null )" || rowsVendor=""
+		rowsVendor="$( LC_ALL=C sed -n 's/^DAGC_VENDOR_CLIS="\(.*\)"$/\1/p' "$rowsCommand" 2> /dev/null )" || :
 		rowsUsable=""
-				[ -z "$rowsVendor" ] || rowsUsable="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.include" --manager-config-digest cli < /dev/null | LC_ALL=C awk -F'\t' '$1 == "line" && $2 == "cli" && $4 == "usable" && $5 == "set" && $6 == "yes" { print $3 ; }' )" || rowsUsable=""
+				[ -z "$rowsVendor" ] || rowsUsable="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.include" --manager-config-digest cli < /dev/null | LC_ALL=C awk -F'\t' '$1 == "line" && $2 == "cli" && $4 == "usable" && $5 == "set" && $6 == "yes" { print $3 ; }' )" || :
 		for rowsName in $rowsVendor ; do
 			case "$rowsEnd$rowsUsable$rowsEnd" in
 				*"$rowsEnd$rowsName$rowsEnd"*) ;;
 				*) continue ;;
 			esac
 			## Its label by rule, the words of its name capitalised: `Claude Native Console`.
-			rowsLabel="$( printf '%s\n' "$rowsName" | LC_ALL=C awk -F'-' '{ for ( wordAt = 1 ; wordAt <= NF ; wordAt++ ) printf "%s%s ", toupper( substr( $wordAt, 1, 1 ) ), substr( $wordAt, 2 ) ; print "Console" ; }' )" || rowsLabel=""
+			rowsLabel="$( printf '%s\n' "$rowsName" | LC_ALL=C awk -F'-' '{ for ( wordAt = 1 ; wordAt <= NF ; wordAt++ ) printf "%s%s ", toupper( substr( $wordAt, 1, 1 ) ), substr( $wordAt, 2 ) ; print "Console" ; }' )" || :
 			AgentsToolsManagerConsoleRow "$rowsOp" "$rowsName" agents "${rowsLabel:-$rowsName}" terminal "$rowsWorkspace" "$rowsCommand" --cli "$rowsName"
 		done
 	fi

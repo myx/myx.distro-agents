@@ -71,7 +71,7 @@ AgentsToolsManagerPendingOutcome(){ ## record file, standing member, answer word
 			return 0
 		;;
 		permission:allow-folder|permission:allow-project)
-			outcomeWide="$( AgentsToolsEscalationFolder "$1" "${3#allow-}" 2> /dev/null )" || outcomeWide=""
+			outcomeWide="$( AgentsToolsEscalationFolder "$1" "${3#allow-}" 2> /dev/null )" || :
 			[ -n "$outcomeWide" ] || { printf 'up-the-chain\n' ; return 0 ; }
 		;;
 		permission:allow-*|permission-set:allow-set) ;;

@@ -93,7 +93,7 @@ AgentsToolsTeamDataResyncRun(){ ## store root, origin url, branch
 	done
 	## A merge the pull could not settle, origin and this store both having moved one file, is settled here and the pull run again.
 	if [ "$resyncRc" -ne 0 ] ; then
-		resyncGitDir="$( git -C "$resyncStore" rev-parse --absolute-git-dir 2> /dev/null )" || resyncGitDir=""
+		resyncGitDir="$( git -C "$resyncStore" rev-parse --absolute-git-dir 2> /dev/null )" || :
 		git -C "$resyncStore" fetch -q origin "+refs/heads/$resyncBranch:refs/remotes/origin/$resyncBranch" > /dev/null 2>&1 || :
 		git -C "$resyncStore" merge --no-commit --no-ff "refs/remotes/origin/$resyncBranch" > /dev/null 2>&1 || :
 		AgentsToolsTeamDataMergeSettle "the store's resync" > /dev/null 2>&1 || :
@@ -135,12 +135,12 @@ AgentsToolsTeamDataHeadRun(){ ## the lock's path relative to the store, branch, 
 		return 0
 	fi
 	if [ "$headWant" = session ] ; then
-		headSession="$( git -C "$MDAT_DATA_ROOT" show "FETCH_HEAD:$headRelPath" 2> /dev/null | LC_ALL=C awk '/^session-id: /{ print substr($0, 13) ; exit ; }' )" || headSession=""
+		headSession="$( git -C "$MDAT_DATA_ROOT" show "FETCH_HEAD:$headRelPath" 2> /dev/null | LC_ALL=C awk '/^session-id: /{ print substr($0, 13) ; exit ; }' )" || :
 		printf 'ok\n%s\n' "${headSession:--}"
 		return 0
 	fi
-	headLocal="$( git -C "$MDAT_DATA_ROOT" rev-parse --verify --quiet "HEAD:$headRelPath" 2> /dev/null )" || headLocal=""
-	headPublished="$( git -C "$MDAT_DATA_ROOT" rev-parse --verify --quiet "FETCH_HEAD:$headRelPath" 2> /dev/null )" || headPublished=""
+	headLocal="$( git -C "$MDAT_DATA_ROOT" rev-parse --verify --quiet "HEAD:$headRelPath" 2> /dev/null )" || :
+	headPublished="$( git -C "$MDAT_DATA_ROOT" rev-parse --verify --quiet "FETCH_HEAD:$headRelPath" 2> /dev/null )" || :
 	printf 'ok\n%s\t%s\n' "${headLocal:--}" "${headPublished:--}"
 	return 0
 }
@@ -210,8 +210,8 @@ AgentsToolsTeamDataThreadPassLocked(){
 	if [ -z "$teamPassDir" ] ; then
 		type AgentsToolsTeamDataThreadDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 		teamPassDir="$( AgentsToolsTeamDataThreadDir )" || { printf 'no store\n' >&3 ; return 0 ; }
-		teamPassOwedFile="$( AgentsToolsTeamDataCommitOwedPath )" || teamPassOwedFile=""
-		teamPassPushOwed="$( AgentsToolsTeamDataPushOwedPath )" || teamPassPushOwed=""
+		teamPassOwedFile="$( AgentsToolsTeamDataCommitOwedPath )" || :
+		teamPassPushOwed="$( AgentsToolsTeamDataPushOwedPath )" || :
 	fi
 	for passEntry in "$teamPassDir"/*.entry ; do
 		[ -f "$passEntry" ] && { passAny="yes" ; break ; }

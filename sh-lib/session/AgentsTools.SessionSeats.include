@@ -244,9 +244,9 @@ AgentsToolsSessionDismissHeld(){ ## spawn record
 	local heldOthers="" heldNamed=""
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	if AgentsToolsSessionRunExecutor "$1" || [ "$( AgentsToolsFrontmatterKey "$1" owner )" = magic-coordinator ] ; then
-		heldOthers="$( AgentsToolsSessionOthersRunning "$1" )" || heldOthers=""
+		heldOthers="$( AgentsToolsSessionOthersRunning "$1" )" || :
 	fi
-	heldNamed="$( AgentsToolsSessionRunNamedBy "$1" )" || heldNamed=""
+	heldNamed="$( AgentsToolsSessionRunNamedBy "$1" )" || :
 	[ -n "$heldOthers$heldNamed" ] || return 1
 	printf '%s\n%s\n' "$heldOthers" "$heldNamed" | LC_ALL=C awk 'NF && !seen[$0]++'
 }
@@ -255,8 +255,8 @@ AgentsToolsSessionDismissHeld(){ ## spawn record
 ## or a live run needs it. rc 0 it waits, those runs printed, one a line; rc 1 it does not.
 AgentsToolsSessionLimitHeld(){ ## spawn record
 	local limitOthers="" limitNamed=""
-	limitOthers="$( AgentsToolsSessionOthersRunning "$1" )" || limitOthers=""
-	limitNamed="$( AgentsToolsSessionRunNamedBy "$1" )" || limitNamed=""
+	limitOthers="$( AgentsToolsSessionOthersRunning "$1" )" || :
+	limitNamed="$( AgentsToolsSessionRunNamedBy "$1" )" || :
 	[ -n "$limitOthers$limitNamed" ] || return 1
 	printf '%s\n%s\n' "$limitOthers" "$limitNamed" | LC_ALL=C awk 'NF && !seen[$0]++'
 }

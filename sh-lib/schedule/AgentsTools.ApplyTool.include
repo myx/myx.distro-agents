@@ -107,7 +107,7 @@ DistroAgentsTestingApplyMark(){ ## repository, scratch, package/relative...
 	[ $# -gt 0 ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: syntax is mark [--repository <path>] [--scratch <path>] <namespace>/<package>/<relative-path>..." >&2 ; return 1 ; }
 	touch "$markScratch/changed-files.txt" 2> /dev/null
 	for markFile in "$@" ; do
-		markPkg="$( DistroAgentsTestingApplyKey "$markFile" )" || markPkg="" ; markRel="${markFile#"$markPkg"/}"
+		markPkg="$( DistroAgentsTestingApplyKey "$markFile" )" || : ; markRel="${markFile#"$markPkg"/}"
 		if [ -z "$markPkg" ] || [ -z "$markRel" ] ; then
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: not <namespace>/<package>/<relative-path>: $markFile" >&2 ; continue
 		fi
@@ -327,7 +327,7 @@ DistroAgentsTestingApplyPlan(){ ## repository, scratch
 	! DistroAgentsTestingApplyListsRefused "$planScratch" "${planLists[@]:1}" || planBad=1
 	while IFS= read -r planF ; do
 		[ -n "$planF" ] || continue
-		planPkg="$( DistroAgentsTestingApplyKey "$planF" )" || planPkg="" ; planRel="${planF#"$planPkg"/}"
+		planPkg="$( DistroAgentsTestingApplyKey "$planF" )" || : ; planRel="${planF#"$planPkg"/}"
 		planLive="$planRepo/source/$planPkg/$planRel"
 		planBase="$planScratch/base/$planPkg/$planRel"
 		planMine="$planScratch/source/$planPkg/$planRel"
@@ -413,7 +413,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 		applyRole="$( DistroAgentsTestingApplyRole "$applyF" "${applyLists[@]:1}" )"
 		case "$applyPass:$applyRole" in write:remove|write:from*|remove:|remove:to*) continue ;; esac
 		applyN=$(( applyN + 1 )) ; printf '%s\n' "$applyF" >> "$applyStageDir/order"
-		applyPkg="$( DistroAgentsTestingApplyKey "$applyF" )" || applyPkg="" ; applyRel="${applyF#"$applyPkg"/}"
+		applyPkg="$( DistroAgentsTestingApplyKey "$applyF" )" || : ; applyRel="${applyF#"$applyPkg"/}"
 		applyLive="$applyRepo/source/$applyPkg/$applyRel"
 		applyBase="$applyScratch/base/$applyPkg/$applyRel"
 		applyMine="$applyScratch/source/$applyPkg/$applyRel"
@@ -436,7 +436,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 		[ -f "$applyMine" ] || { echo "NOT IN THE SCRATCH: $applyF" ; applyBad=1 ; break 2 ; }
 		[ ! -f "$applyBase" ] || [ -e "$applyLive" ] || { echo "GONE on live: $applyF" ; applyBad=1 ; break 2 ; }
 		mkdir -p "${applyLive%/*}" 2> /dev/null || { echo "CANNOT STAGE beside $applyF" ; applyBad=1 ; break 2 ; }
-		applyCand="$( mktemp "$applyLive.XXXXXX" 2> /dev/null )" || applyCand=""
+		applyCand="$( mktemp "$applyLive.XXXXXX" 2> /dev/null )" || :
 		if [ -z "$applyCand" ] ; then echo "CANNOT STAGE beside $applyF" ; applyBad=1 ; break 2 ; fi
 		printf '%s\n' "$applyCand" > "$applyStageDir/cand.$applyN"
 		if [ ! -f "$applyBase" ] ; then
@@ -467,7 +467,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 	applyN=0 ; applyDoneList="" ; applyStopped=""
 	while IFS= read -r applyF ; do
 		applyN=$(( applyN + 1 ))
-		applyPkg="$( DistroAgentsTestingApplyKey "$applyF" )" || applyPkg="" ; applyRel="${applyF#"$applyPkg"/}"
+		applyPkg="$( DistroAgentsTestingApplyKey "$applyF" )" || : ; applyRel="${applyF#"$applyPkg"/}"
 		applyLive="$applyRepo/source/$applyPkg/$applyRel"
 		applyAbs="$applyRoot/source/$applyPkg/$applyRel"
 		applyCand="$( < "$applyStageDir/cand.$applyN" )" ; applyKind="$( < "$applyStageDir/kind.$applyN" )"
@@ -510,7 +510,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 	applyN=0 ; applyStill=""
 	while IFS= read -r applyF ; do
 		applyN=$(( applyN + 1 ))
-		applyPkg="$( DistroAgentsTestingApplyKey "$applyF" )" || applyPkg="" ; applyRel="${applyF#"$applyPkg"/}"
+		applyPkg="$( DistroAgentsTestingApplyKey "$applyF" )" || : ; applyRel="${applyF#"$applyPkg"/}"
 		applyLive="$applyRepo/source/$applyPkg/$applyRel"
 		applyMine="$applyScratch/source/$applyPkg/$applyRel"
 		applyAbs="$applyRoot/source/$applyPkg/$applyRel"

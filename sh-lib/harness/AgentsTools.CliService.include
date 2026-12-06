@@ -112,7 +112,7 @@ AgentsToolsCliServiceOfSession(){ ## session id
 AgentsToolsCliServiceWaitRound(){ ## cli service (empty: not known)
 	local roundSet="" roundOne
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
-	roundSet="$( AgentsToolsConfigOption magic-team --select WAIT_ROUND_SECONDS 2> /dev/null )" || roundSet=""
+	roundSet="$( AgentsToolsConfigOption magic-team --select WAIT_ROUND_SECONDS 2> /dev/null )" || :
 	case "$roundSet" in
 		''|0|*[!0123456789]*) ;;
 		*) printf '%s' "$roundSet" ; return 0 ;;

@@ -64,7 +64,7 @@ rigSameFile(){ ## two paths -- yes where the shell says they are one file
 }
 rigLinks(){ ## path -- how many names that inode has in its own folder
 	local rigWant
-	rigWant="$( LC_ALL=C ls -i "$1" 2> /dev/null | LC_ALL=C awk '{ print $1 ; }' )" || rigWant=""
+	rigWant="$( LC_ALL=C ls -i "$1" 2> /dev/null | LC_ALL=C awk '{ print $1 ; }' )" || :
 	LC_ALL=C ls -i "$( dirname "$1" )" 2> /dev/null | LC_ALL=C awk -v want="$rigWant" '$1 == want { n++ ; } END { print n + 0 ; }'
 }
 rigWritable(){ ## folder -- yes where a write bit is on for its owner

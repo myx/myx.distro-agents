@@ -67,7 +67,7 @@
 				fi
 				if [ "$inquiryFrom" != "magic-coordinator" ] ; then
 					local inquiryRecent=""
-					[ -z "${MDAT_DATA_ROOT:-}" ] || [ -z "$inquiryFrom" ] || inquiryRecent="$( find "$MDAT_DATA_ROOT/inboxes/$inquiryFrom" -name '*.md' -mtime -1 -exec grep -l -x "from: $inquiryTarget" {} + 2> /dev/null | sed -n 1p )" || inquiryRecent=""
+					[ -z "${MDAT_DATA_ROOT:-}" ] || [ -z "$inquiryFrom" ] || inquiryRecent="$( find "$MDAT_DATA_ROOT/inboxes/$inquiryFrom" -name '*.md' -mtime -1 -exec grep -l -x "from: $inquiryTarget" {} + 2> /dev/null | sed -n 1p )" || :
 					[ -n "$inquiryRecent" ] || inquiryRouted="magic-coordinator"
 				fi
 			;;
@@ -126,7 +126,7 @@
 			done
 			if [ -z "$inquiryCommentSource" ] ; then
 				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
-				inquiryCommentFile="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-comment-item.XXXXXX" 2> /dev/null )" || inquiryCommentFile=""
+				inquiryCommentFile="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-comment-item.XXXXXX" 2> /dev/null )" || :
 				if [ -z "$inquiryCommentFile" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: --from-comment needs the item that carries the comment id, and a temp file for it could not be made -- nothing was done" >&2
 					set +e ; return 1
@@ -138,7 +138,7 @@
 				}
 				inquiryCommentSource="$inquiryCommentFile"
 			fi
-			inquiryCommentTitle="$( LC_ALL=C awk '/^# / { print substr( $0, 3 ) ; exit ; }' "$inquiryCommentSource" 2> /dev/null )" || inquiryCommentTitle=""
+			inquiryCommentTitle="$( LC_ALL=C awk '/^# / { print substr( $0, 3 ) ; exit ; }' "$inquiryCommentSource" 2> /dev/null )" || :
 			case "$inquiryCommentTitle" in
 				*"$inquiryCommentId"*) ;;
 				*)
@@ -149,7 +149,7 @@
 			esac
 			inquiryCommentKey="$inquiryCommentService:$inquiryCommentPage:$inquiryCommentId"
 			type AgentsToolsInboxNotePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
-			inquiryCommentNote="$( AgentsToolsInboxNotePath "$inquiryFrom" note-20261008T000000Z-doc-comments-state-and-lock.md )" || inquiryCommentNote=""
+			inquiryCommentNote="$( AgentsToolsInboxNotePath "$inquiryFrom" note-20261008T000000Z-doc-comments-state-and-lock.md )" || :
 			if [ -z "$inquiryCommentNote" ] ; then
 				[ -z "$inquiryCommentFile" ] || rm -f "$inquiryCommentFile"
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: the doc-comments state and lock note of ${inquiryFrom:-the filing member} has no place, so nothing records what is filed -- nothing was done" >&2
@@ -184,7 +184,7 @@
 			inquiryCommentBody="$( printf '%s\n' "$inquiryCommentRow" | LC_ALL=C awk -F '\t' '{ print $4 }' )"
 			## THE COMMENT'S OWN BODY IS THE INQUIRY'S TEXT, under the caller's title, with its author named.
 			mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
-			inquiryCommentComposed="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-comment.XXXXXX" 2> /dev/null )" || inquiryCommentComposed=""
+			inquiryCommentComposed="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-comment.XXXXXX" 2> /dev/null )" || :
 			if [ -z "$inquiryCommentComposed" ] ; then
 				[ -z "$inquiryCommentFile" ] || rm -f "$inquiryCommentFile"
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: --from-comment composes the inquiry before it is written, and a temp file for it could not be made -- nothing was done" >&2
@@ -227,7 +227,7 @@
 			' "$MDAT_DATA_ROOT/inboxes/${1:-}/incoming/"inquiry-*.md 2> /dev/null )" || inquirySame=""
 			if [ -n "$inquirySame" ] ; then
 				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
-				inquiryMerged="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-append.XXXXXX" 2> /dev/null )" || inquiryMerged=""
+				inquiryMerged="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-append.XXXXXX" 2> /dev/null )" || :
 				if [ -n "$inquiryMerged" ] ; then
 					inquiryFiledName="${2:-}"
 					## THE OPEN INQUIRY STAYS WHOLE, its frontmatter with it: the write replaces the item, and one without its frontmatter would drop its
@@ -251,9 +251,9 @@
 			*)
 				inquiryFile=""
 				type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
-				[ -z "${MDAT_DATA_ROOT:-}" ] || inquiryFile="$( AgentsToolsInboxItemFind "$1" "$2" yes )" || inquiryFile=""
+				[ -z "${MDAT_DATA_ROOT:-}" ] || inquiryFile="$( AgentsToolsInboxItemFind "$1" "$2" yes )" || :
 				if [ -n "$inquiryFile" ] && [ -f "$inquiryFile" ] && [ -n "$inquiryFrom" ] ; then
-					inquiryAuthor="$( LC_ALL=C awk '$0 == "---" { if ( ++fm == 2 ) exit ; next ; } fm == 1 && index( $0, "from: " ) == 1 { print substr( $0, 7 ) ; exit ; }' "$inquiryFile" 2> /dev/null )" || inquiryAuthor=""
+					inquiryAuthor="$( LC_ALL=C awk '$0 == "---" { if ( ++fm == 2 ) exit ; next ; } fm == 1 && index( $0, "from: " ) == 1 { print substr( $0, 7 ) ; exit ; }' "$inquiryFile" 2> /dev/null )" || :
 					if [ "$inquiryAuthor" != "$inquiryFrom" ] ; then
 						echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: $2 is already in $1's inbox, written by ${inquiryAuthor:-nobody named}, so $inquiryFrom cannot overwrite it -- nothing was done" >&2
 						set +e ; return 1

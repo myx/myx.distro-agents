@@ -262,7 +262,7 @@ AgentsReviewPutIntoReview(){ ## item file name, the state it stands in, the revi
 	putOut="$( AgentsReviewTools --intern-op-board-upsert-move-edit review "$putItem" --from-state:"$putFrom" \
 		--header:upsert:review-since-epoch:"$( date +%s )" --header:upsert:review-reason:"$putWhy" \
 		--context "${MDSC_CMD:-review}" --log-verb:updated 2>&1 )" || putRc=$?
-	putFault="$( printf '%s\n' "$putOut" | LC_ALL=C grep -m1 -e 'ERROR' -e 'WARNING' )" || putFault=""
+	putFault="$( printf '%s\n' "$putOut" | LC_ALL=C grep -m1 -e 'ERROR' -e 'WARNING' )" || :
 	[ "$putRc" = 0 ] && [ -z "$putFault" ] && return 0
 	printf '%s\n' "${putFault:-the move of ${putItem%.md} into review failed (rc $putRc)}" >&2
 	return 1
@@ -286,7 +286,7 @@ AgentsReviewCliResolved(){ ## service named by the caller (may be empty)
 	local cliName="${1:-}"
 	if [ -z "$cliName" ] ; then
 		type AgentsToolsPresetSpawnCli > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
-		cliName="$( AgentsToolsPresetSpawnCli 2> /dev/null )" || cliName=""
+		cliName="$( AgentsToolsPresetSpawnCli 2> /dev/null )" || :
 	fi
 	printf '%s' "${cliName:-none}"
 }
@@ -343,7 +343,7 @@ AgentsReviewRecordCliNow(){ ## record path
 	case "$nowPreset" in ''|none|-) nowPreset="" ;; esac
 	if [ -n "$nowName" ] ; then
 		type AgentsToolsWorkspaceByName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
-		nowPaid="$( AgentsToolsWorkspaceByName "$nowName" 2> /dev/null )" || nowPaid=""
+		nowPaid="$( AgentsToolsWorkspaceByName "$nowName" 2> /dev/null )" || :
 	fi
 	(
 		export MDAT_SPAWN_SETTINGS_WORKSPACE="$nowPaid" MDAT_SPAWN_PRESET="$nowPreset"
@@ -701,7 +701,7 @@ AgentsReviewWaitLeft(){ ## spawn id
 	case "$leftSession" in ''|-|*/*|.|..) leftSession="" ;; esac
 	if [ -n "$leftSession" ] && AgentsSessionHasDeathRecord "$leftSession" ; then
 		type AgentsToolsSessionControlDeathQuestion > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.include"
-		leftHold="$( AgentsToolsSessionControlDeathQuestion "$leftSession" 2> /dev/null )" || leftHold=""
+		leftHold="$( AgentsToolsSessionControlDeathQuestion "$leftSession" 2> /dev/null )" || :
 		case "$leftHold" in
 			open) return 1 ;;
 			''|*[!0123456789]*) ;;
@@ -732,7 +732,7 @@ AgentsReviewWaitExpire(){ ## who, spawn id
 	exItem="$( AgentsReviewItemOfSession "$2" )" || return 1
 	exPath="$( AgentsToolsDecisionsItemPath "$exItem" )" || return 1
 	exSince="$( AgentsToolsDecisionsField "$exPath" review-since-epoch )"
-	exDir="$( AgentsTranscriptSessionDir "$2" 2> /dev/null )" || exDir=""
+	exDir="$( AgentsTranscriptSessionDir "$2" 2> /dev/null )" || :
 	[ -z "$exDir" ] || [ ! -f "$exDir/review-expired" ] || IFS= read -r exMark < "$exDir/review-expired" || :
 	if [ "$exMark" != "$exSince" ] ; then
 		AgentsReviewRecord "$1" "$exItem" dismissed "review-wait-expired: no verdict within $( AgentsReviewWaitLimit )s; the item stays in review" ENDING "$2"
@@ -849,7 +849,7 @@ AgentsReviewPromptPost(){ ## who handed back, item file name, its spawn id, outc
 		rpDeliverable="${rpDeliverable%"${rpDeliverable##*[![:space:]]}"}"
 		[ -z "$rpDeliverable" ] || rpDeliverablesText="$rpDeliverablesText${rpDeliverablesText:+$'\n'}- $rpDeliverable"
 	done <<< "$( AgentsToolsFrontmatterKey "$rpPath" deliverables | LC_ALL=C tr ';' '\n' )"
-	rpBody="$( ASKP_F_member="$rpWho" ASKP_F_task="$rpTaskText" ASKP_F_outcome="$rpOutcome" ASKP_F_deliverables="$rpDeliverablesText" ASKP_F_session="$rpSessionText" AgentsReviewPromptFill post 2> /dev/null )" || rpBody=""
+	rpBody="$( ASKP_F_member="$rpWho" ASKP_F_task="$rpTaskText" ASKP_F_outcome="$rpOutcome" ASKP_F_deliverables="$rpDeliverablesText" ASKP_F_session="$rpSessionText" AgentsReviewPromptFill post 2> /dev/null )" || :
 	if [ -z "$rpBody" ] ; then
 		printf 'REVIEW-PROMPT: not asked: the prompt for %s could not be filled from its template\n' "$rpItem"
 		return 0
@@ -862,7 +862,7 @@ AgentsReviewPromptPost(){ ## who handed back, item file name, its spawn id, outc
 	rpTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$rpOut" )"
 	rpThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$rpOut" )"
 	rpAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$rpOut" )"
-	rpAsking="$( printf '%s\n' "$rpOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$agentsReviewLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || rpAsking=""
+	rpAsking="$( printf '%s\n' "$rpOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$agentsReviewLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
 	if [ -z "$rpChannel" ] || [ -z "$rpTs" ] || [ -z "$rpAddressees" ] ; then
 		printf 'REVIEW-PROMPT: posted for %s, but its thread or addressee could not be named, so its answer cannot be read\n' "$rpItem"
 		return 0
@@ -918,7 +918,7 @@ AgentsReviewPromptClose(){ ## record file, pending id, who closes it, why
 	pcChannel="$( AgentsToolsDecisionsField "$pcFile" channel )"
 	pcTs="$( AgentsToolsDecisionsField "$pcFile" question-ts )"
 	[ -n "$pcOwner" ] && [ -n "$pcChannel" ] && [ -n "$pcTs" ] || return 0
-	pcNote="$( ASKP_F_reason="$pcWhy" AgentsReviewPromptFill block "Notes/settled" 2> /dev/null )" || pcNote=""
+	pcNote="$( ASKP_F_reason="$pcWhy" AgentsReviewPromptFill block "Notes/settled" 2> /dev/null )" || :
 	## It carries the addressee of the prompt it follows, as the prompt named it.
 	local pcArgs=( "$pcOwner" "$pcChannel:$pcTs" --identity-bot --from-stdin ) pcTo
 	pcTo="$( AgentsToolsDecisionsField "$pcFile" address-to )"
@@ -982,8 +982,8 @@ AgentsReviewPromptVerdict(){ ## record file, pending id, verdict (accept|return|
 	esac
 	pvOut="$( printf '%s' "$pvText" | MDAT_REVIEW_PROMPT_GIVING="$pvId" AgentsReviewTools "--intern-op-review-$pvVerdict" "$pvBy" "$pvItem" ${pvText:+--from-stdin} ${pvClaim[@]+"${pvClaim[@]}"} --context "${MDSC_CMD:-review}" 2>&1 )" || pvRc=$?
 	[ "$pvRc" != 0 ] || return 0
-	pvWhy="$( printf '%s\n' "$pvOut" | LC_ALL=C grep -m1 'ERROR' | LC_ALL=C sed 's/^.*ERROR: //' )" || pvWhy=""
-	[ -n "$pvWhy" ] || pvWhy="$( printf '%s\n' "$pvOut" | LC_ALL=C grep . | tail -1 )" || pvWhy=""
+	pvWhy="$( printf '%s\n' "$pvOut" | LC_ALL=C grep -m1 'ERROR' | LC_ALL=C sed 's/^.*ERROR: //' )" || :
+	[ -n "$pvWhy" ] || pvWhy="$( printf '%s\n' "$pvOut" | LC_ALL=C grep . | tail -1 )" || :
 	## A verdict the flow gave and could not finish -- a return it could not deliver -- has
 	## moved the item: it is given, and what was left undone is said.
 	if pvPath="$( AgentsToolsDecisionsItemPath "$pvItem" )" && [ "$( statePath="${pvPath%/*}" ; printf '%s' "${statePath##*/}" )" != "review" ] ; then
@@ -1004,7 +1004,7 @@ AgentsReviewCloseAccepted(){ ## who, item file name, the ACCEPT-DISMISS line the
 	type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
 	local acWho="$1" acItem="${2%.md}.md" acDismiss="${3:-}" acPath acRecord acSpawn
 	acPath="$( AgentsToolsDecisionsItemPath "$acItem" )" || { printf 'ACCEPT-CLOSE: %s is on no board\n' "${acItem%.md}" ; return 0 ; }
-	acRecord="$( AgentsReviewChildRecord "$acPath" )" || acRecord=""
+	acRecord="$( AgentsReviewChildRecord "$acPath" )" || :
 	[ -n "$acRecord" ] || { printf 'ACCEPT-CLOSE: not closed: %s names no spawn record\n' "${acItem%.md}" ; return 0 ; }
 	acSpawn="$( AgentsToolsFrontmatterKey "$acRecord" spawn-id )"
 	if [ "$( AgentsToolsFrontmatterKey "$acRecord" status )" != spawn-started ] ; then
@@ -1042,7 +1042,7 @@ AgentsReviewChildrenDismiss(){ ## the closing run's record path, the member clos
 	fi
 	## The children from the parent's list where the lists are marked complete, else one grep over all the records (AgentsToolsSpawnedChildRecords).
 	type AgentsToolsSpawnedChildRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-	chChilds="$( AgentsToolsSpawnedChildRecords "$chParent" )" || chChilds=""
+	chChilds="$( AgentsToolsSpawnedChildRecords "$chParent" )" || :
 	while IFS= read -r chChild ; do
 		[ -n "$chChild" ] && [ -f "$chChild" ] || continue
 		chOwn="${chChild##*/}" ; chOwn="${chOwn%.spawn.md}"
@@ -1063,7 +1063,7 @@ AgentsReviewChildrenDismiss(){ ## the closing run's record path, the member clos
 	## ended by the tooling's state, and this is the only place that says so.
 	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	local chText
-	chText="$( ASKP_BLOCK="Session/children-closed" ASKP_F_member="$chBy" ASKP_F_count="$chKept" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || chText=""
+	chText="$( ASKP_BLOCK="Session/children-closed" ASKP_F_member="$chBy" ASKP_F_count="$chKept" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
 	[ -n "$chText" ] || { printf 'CHILDREN-CLOSE: the closing line could not be filled from its template, so nothing was posted\n' ; return 0 ; }
 	chThread="$( AgentsToolsFrontmatterKey "$chRecord" session-thread )"
 	case "$chThread" in ''|-) chThread="" ;; esac
@@ -1270,7 +1270,7 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 			AgentsReviewRecord "$opWho" "$opItem" verdict "returned: $opText" VERDICT ""
 			AgentsReviewPromptSettle "$opWho" "$opItem" returned
 			opPath="$( AgentsToolsDecisionsItemPath "$opItem" )" || return 1
-			opRecord="$( AgentsReviewChildRecord "$opPath" )" || opRecord=""
+			opRecord="$( AgentsReviewChildRecord "$opPath" )" || :
 			if [ -n "$opRecord" ] && AgentsReviewChildLive "$opRecord" > /dev/null ; then
 				opWhy="$( AgentsReviewSendToChild "$opWho" "$opRecord" "$( printf 'Your item %s is open again. It was RETURNED for corrections. Continue the same task, then hand back again.\n\n%s' "${opItem%.md}" "$opText" )" )" || {
 					printf 'RETURN: not delivered: %s\n' "${opWhy#not sent: }"

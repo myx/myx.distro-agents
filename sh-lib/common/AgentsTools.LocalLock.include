@@ -27,7 +27,7 @@ agentsLocalLockPath=""
 ## It is not a kept variable: one set in a parent is inherited, and that is the wrong answer here.
 AgentsToolsLocalLockSelfInto(){ ## variable
 	local selfPid=""
-	if [ "${BASH_SUBSHELL:-0}" = 0 ] ; then selfPid="$$" ; else selfPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || selfPid="" ; fi
+	if [ "${BASH_SUBSHELL:-0}" = 0 ] ; then selfPid="$$" ; else selfPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || : ; fi
 	[ -n "$selfPid" ] || selfPid="$$"
 	printf -v "$1" '%s' "$selfPid"
 }
@@ -37,7 +37,7 @@ AgentsToolsLocalLockSelfInto(){ ## variable
 AgentsToolsLocalLockHolderInto(){ ## variable, lock path
 	local holderText=""
 	if [ -L "$2" ] ; then
-		holderText="$( readlink "$2" 2> /dev/null )" || holderText=""
+		holderText="$( readlink "$2" 2> /dev/null )" || :
 	else
 		{ IFS= read -r holderText ; } 2> /dev/null < "$2" || :
 	fi

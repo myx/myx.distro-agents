@@ -47,19 +47,19 @@ AgentsToolsSuperviseSolidDelta(){ ## workspace path, now (epoch) -- one `solid-d
 	local deltaAtEpoch deltaZeroEpoch deltaAtAge="-" deltaZeroAge="none" deltaCount=0 deltaPaths="" deltaListed deltaPath deltaSince
 	deltaMarker="${deltaWs}/.local/agents/solid-gate.last"
 	[ -s "$deltaMarker" ] || return 0
-	deltaTotal="$( LC_ALL=C awk '$1 == "total" { print $2 ; exit ; }' "$deltaMarker" )" || deltaTotal=""
+	deltaTotal="$( LC_ALL=C awk '$1 == "total" { print $2 ; exit ; }' "$deltaMarker" )" || :
 	case "$deltaTotal" in ''|*[!0123456789]*) return 0 ;; esac
-	deltaAt="$( LC_ALL=C awk '$1 == "at" { print $2 ; exit ; }' "$deltaMarker" )" || deltaAt=""
-	deltaZero="$( LC_ALL=C awk '$1 == "zero-at" { print $2 ; exit ; }' "$deltaMarker" )" || deltaZero=""
-	deltaPackage="$( LC_ALL=C awk '$1 == "package" { print $2 ; exit ; }' "$deltaMarker" )" || deltaPackage=""
+	deltaAt="$( LC_ALL=C awk '$1 == "at" { print $2 ; exit ; }' "$deltaMarker" )" || :
+	deltaZero="$( LC_ALL=C awk '$1 == "zero-at" { print $2 ; exit ; }' "$deltaMarker" )" || :
+	deltaPackage="$( LC_ALL=C awk '$1 == "package" { print $2 ; exit ; }' "$deltaMarker" )" || :
 	if [ -n "$deltaAt" ] ; then
-		deltaAtEpoch="$( AgentsToolsSolidGateEpochOf "$deltaAt" )" || deltaAtEpoch=""
+		deltaAtEpoch="$( AgentsToolsSolidGateEpochOf "$deltaAt" )" || :
 		case "$deltaAtEpoch" in ''|*[!0123456789]*) ;; *) deltaAtAge="$(( ( deltaNow - deltaAtEpoch ) / 60 ))m" ;; esac
 	fi
 	case "$deltaZero" in
 		''|-) ;;
 		*)
-			deltaZeroEpoch="$( AgentsToolsSolidGateEpochOf "$deltaZero" )" || deltaZeroEpoch=""
+			deltaZeroEpoch="$( AgentsToolsSolidGateEpochOf "$deltaZero" )" || :
 			case "$deltaZeroEpoch" in
 				''|*[!0123456789]*) ;;
 				*)
@@ -67,7 +67,7 @@ AgentsToolsSuperviseSolidDelta(){ ## workspace path, now (epoch) -- one `solid-d
 					## A folder the marker names but this host cannot read gives no delta, and its age says so, rather than a zero
 					## that would read as a clean tree. `find` reads the instant in local time, in its space-separated spelling:
 					## the `T` spelling is accepted on Darwin and read as a different moment.
-					deltaSince="$( date -r "$deltaZeroEpoch" '+%Y-%m-%d %H:%M:%S' 2> /dev/null || date -d "@$deltaZeroEpoch" '+%Y-%m-%d %H:%M:%S' 2> /dev/null )" || deltaSince=""
+					deltaSince="$( date -r "$deltaZeroEpoch" '+%Y-%m-%d %H:%M:%S' 2> /dev/null || date -d "@$deltaZeroEpoch" '+%Y-%m-%d %H:%M:%S' 2> /dev/null )" || :
 					if [ -d "$deltaPackage" ] && [ -n "$deltaSince" ] ; then
 						deltaListed="$( find "$deltaPackage" -type f -newermt "$deltaSince" -print 2> /dev/null | LC_ALL=C sort )" \
 							|| deltaZeroAge="${deltaZeroAge}-unread"

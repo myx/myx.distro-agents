@@ -99,7 +99,7 @@ AgentsConsoleManager(){
 	## declared with the mouse and the spacers in its LocalTools.ManagerInterface.include, which the digest
 	## reads. Where the digest cannot be read, nothing is handed on.
 	if [ -z "$managerStyle" ] ; then
-		managerStyle="$( "$BASH" "$managerToolsFile" --manager-config-digest interface 2> /dev/null < /dev/null | LC_ALL=C awk -F'\t' '$1 == "line" && $4 == "MDLT_MANAGER_STYLE" && $7 == "user" { print $6 ; exit ; }' )" || managerStyle=""
+		managerStyle="$( "$BASH" "$managerToolsFile" --manager-config-digest interface 2> /dev/null < /dev/null | LC_ALL=C awk -F'\t' '$1 == "line" && $4 == "MDLT_MANAGER_STYLE" && $7 == "user" { print $6 ; exit ; }' )" || :
 	fi
 
 	## THE SPACERS AND THE MOUSE OF THIS START, as --manager sets them in the screen's environment alone:
@@ -107,12 +107,12 @@ AgentsConsoleManager(){
 	## environment names comes first, which the screen reads itself; else the one the user saved.
 	if [ -z "${MDLT_MANAGER_SPACERS:-}" ] ; then
 		local managerSpacers
-		managerSpacers="$( set -- --.local-config-option-select-default MDLT_MANAGER_SPACERS "" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null < /dev/null )" || managerSpacers=""
+		managerSpacers="$( set -- --.local-config-option-select-default MDLT_MANAGER_SPACERS "" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null < /dev/null )" || :
 		[ -z "$managerSpacers" ] || local -x MDLT_MANAGER_SPACERS="$managerSpacers"
 	fi
 	if [ -z "${MDLT_MANAGER_MOUSE:-}" ] ; then
 		local managerMouse
-		managerMouse="$( set -- --.local-config-option-select-default MDLT_MANAGER_MOUSE "" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null < /dev/null )" || managerMouse=""
+		managerMouse="$( set -- --.local-config-option-select-default MDLT_MANAGER_MOUSE "" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null < /dev/null )" || :
 		[ -z "$managerMouse" ] || local -x MDLT_MANAGER_MOUSE="$managerMouse"
 	fi
 

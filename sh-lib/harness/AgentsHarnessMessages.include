@@ -38,7 +38,7 @@ AgentsHarnessMessageLiveSessionThread(){ ## team member
 		done <<< "$liveNames" \
 			| LC_ALL=C awk -v registryRows=spawned -v registryColumns=14 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk" > "$liveOut"
 	} 2> /dev/null || { rm -f "$liveOut" ; return 0 ; }
-	liveHost="$( hostname -s 2> /dev/null )" || liveHost=""
+	liveHost="$( hostname -s 2> /dev/null )" || :
 	AgentsToolsRegistryMeasureRows "$liveOut" "$liveHost" "" || { rm -f "$liveOut" ; return 0 ; }
 	rm -f "$liveOut"
 	while read -r rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowThread rowWorkspace rowLive rowState rowRest ; do
@@ -140,7 +140,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 	fi
 	if [ -z "$toolTarget" ] ; then
 		type AgentsToolsCommsPrintbackSessionOwnTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.include"
-		toolTarget="$( AgentsToolsCommsPrintbackSessionOwnTarget 2> /dev/null )" || toolTarget=""
+		toolTarget="$( AgentsToolsCommsPrintbackSessionOwnTarget 2> /dev/null )" || :
 	fi
 	if [ -z "$toolTarget" ] || [ -z "$toolMessage" ] ; then
 		printf 'ERROR: both to and message are required, and one of them was empty. Nothing was sent.\n' ; return 0
@@ -156,7 +156,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 			## A plain team-member name is a Slack DM by default. One with a live session of this
 			## workspace is reached there instead, never by DM or inbox: only a member with no live
 			## session falls back to its DM, then its inbox.
-			toolSession="$( AgentsHarnessMessageLiveSessionThread "$toolTarget" 2> /dev/null )" || toolSession=""
+			toolSession="$( AgentsHarnessMessageLiveSessionThread "$toolTarget" 2> /dev/null )" || :
 			if [ -n "$toolSession" ] ; then
 				toolShown="$toolTarget (${toolSession#* })"
 				toolTarget="${toolSession%% *}"
@@ -374,7 +374,7 @@ AgentsHarnessSendSeatRefused(){ ## target as given
 			seatedHolder="$( AgentsHarnessSeatTake )" || :
 		;;
 		*)
-			seatedThread="$( AgentsHarnessSessionThread "$harnessCurrentName" 2> /dev/null )" || seatedThread=""
+			seatedThread="$( AgentsHarnessSessionThread "$harnessCurrentName" 2> /dev/null )" || :
 			[ -z "$seatedThread" ] || [ "$1" != "${seatedThread%% *}" ] || seatedHolder="$( AgentsHarnessSeatTake )" || :
 		;;
 	esac
@@ -423,7 +423,7 @@ AgentsHarnessSendDismissRefused(){ ## target as given, message, address to
 	dismissSession="${MDAT_SESSION_ID:-}"
 	[ -n "$dismissSession" ] || { local dismissRecord="" ; AgentsSessionRunRecordInto dismissRecord "${MDAT_SPAWN_SESSION_ID:-}" && dismissSession="$( AgentsToolsAuthorityField "$dismissRecord" session-id 2> /dev/null )" ; } || :
 	[ -n "$dismissSession" ] || return 1
-	dismissRun="$( AgentsToolsSessionSeatHolder "$dismissSession" "$dismissMember" )" || dismissRun=""
+	dismissRun="$( AgentsToolsSessionSeatHolder "$dismissSession" "$dismissMember" )" || :
 	if [ -z "$dismissRun" ] ; then
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 		for dismissCandidate in $( AgentsToolsSpawnedSessionRecords "$dismissSession" own 2> /dev/null ) ; do

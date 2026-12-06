@@ -42,7 +42,7 @@ AgentsBodyFileEmit(){
 
 	## Only `"` is escaped, which is what lets the whole body reach `eval` as one
 	## double-quoted string; every other character is literal inside it.
-	bodyText="$( LC_ALL=C sed 's/"/\\"/g' "$bodyPath" )" || bodyText=""
+	bodyText="$( LC_ALL=C sed 's/"/\\"/g' "$bodyPath" )" || :
 	if [ -z "$bodyText" ] ; then
 		echo "⛔ ERROR: AgentsBodyFileEmit: $bodyPath is empty or could not be read -- nothing was emitted" >&2
 		return 1

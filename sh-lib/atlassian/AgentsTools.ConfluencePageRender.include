@@ -81,7 +81,7 @@ AgentsToolsAtlassianConfluencePageRender(){ ## --member <team-member> --source <
 			local rendItemName="${rendPath#vault:}"
 			## A bare name names the Markdown document of that name, as the vault's own read resolves it.
 			case "$rendItemName" in *.*) ;; *) rendItemName="$rendItemName.md" ;; esac
-			rendSourceFile="$( AgentsToolsVaultItemPath "$rendItemName" )" || rendSourceFile=""
+			rendSourceFile="$( AgentsToolsVaultItemPath "$rendItemName" )" || :
 		;;
 		board:*)
 			local rendItem="${rendPath#board:}" rendState="${rendItem%%/*}" rendStateFound=""

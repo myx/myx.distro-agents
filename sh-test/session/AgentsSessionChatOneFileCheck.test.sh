@@ -84,7 +84,7 @@ chmod +x "$rigBin/curl"
 ## is asserted whole instead of the machine's own login name.
 rigConsoleAccount="Rig.Acct_7"
 rigConsole="user-rig-acct-7"
-rigIdReal="$( command -v id 2> /dev/null )" || rigIdReal=""
+rigIdReal="$( command -v id 2> /dev/null )" || :
 case "$rigIdReal" in
 	/*) rigRealTool id "$rigBin/id.real" || rigRefuse "cannot place the real id beside the rig's own" ;;
 	*)  rigRefuse "no id on PATH to stand behind the rig's console account" ;;

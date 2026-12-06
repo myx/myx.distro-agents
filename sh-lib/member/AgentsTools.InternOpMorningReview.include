@@ -111,11 +111,11 @@ case "$1" in
 		printf 'counts: %s\n\n' "$mrCounts"
 		## Sessions the spawned-sessions registry knows and holds none live (as advance reads them).
 		local mrEndedFile="" mrRegistryText=""
-		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mrEndedFile="$( mktemp "$MMDAPP/.local/temp/mdat-morning-review-ended.XXXXXX" )" || mrEndedFile=""
+		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mrEndedFile="$( mktemp "$MMDAPP/.local/temp/mdat-morning-review-ended.XXXXXX" )" || :
 		type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 		if [ -n "$mrEndedFile" ] ; then
 			type AgentsToolsRegistryRenderSpawnedSessionsKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
-			mrRegistryText="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2>/dev/null )" || mrRegistryText=""
+			mrRegistryText="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2>/dev/null )" || :
 			case "$mrRegistryText" in
 				*"no spawn sandbox root exists"*) : ;;
 				""|*"**NOTE:** no scan was made"*)
@@ -135,7 +135,7 @@ case "$1" in
 		local mrRunsFile="" mrRunRecord mrRunRecords=()
 		type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 		AgentsToolsSpawnedAllRecordsInto mrRunRecords
-		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mrRunsFile="$( mktemp "$MMDAPP/.local/temp/mdat-morning-review-runs.XXXXXX" )" || mrRunsFile=""
+		mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mrRunsFile="$( mktemp "$MMDAPP/.local/temp/mdat-morning-review-runs.XXXXXX" )" || :
 		[ -z "$mrRunsFile" ] || for mrRunRecord in ${mrRunRecords[@]+"${mrRunRecords[@]}"} ; do
 			[ -f "$mrRunRecord" ] || continue
 			mrRunRecord="${mrRunRecord##*/}" ; printf '%s\n' "${mrRunRecord%.spawn.md}"

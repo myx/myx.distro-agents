@@ -65,15 +65,15 @@ AgentsToolsReflectKeyValue(){ ## key
 	valueHeld="${!1:-}"
 	if [ -z "$valueHeld" ] ; then
 		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-		valueMember="$( AgentsToolsActingMember )" || valueMember=""
+		valueMember="$( AgentsToolsActingMember )" || :
 		if [ -n "$valueMember" ] ; then
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-			valueHeld="$( AgentsToolsConfigOption "$valueMember" --select "$1" 2> /dev/null )" || valueHeld=""
+			valueHeld="$( AgentsToolsConfigOption "$valueMember" --select "$1" 2> /dev/null )" || :
 		fi
 	fi
 	if [ -z "$valueHeld" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		valueHeld="$( AgentsToolsConfigOption magic-team --select "$1" 2> /dev/null )" || valueHeld=""
+		valueHeld="$( AgentsToolsConfigOption magic-team --select "$1" 2> /dev/null )" || :
 	fi
 	[ -z "$valueHeld" ] || printf '%s\n' "$valueHeld"
 	return 0

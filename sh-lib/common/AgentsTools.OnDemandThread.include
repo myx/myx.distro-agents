@@ -44,8 +44,8 @@ AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
 		{ mkdir -p "$startFolder" && printf '' >> "$startLog" ; } 2> /dev/null || { printf 'failed - %s\n' "$startLog could not be written" ; return 1 ; }
 		## THE CLAIM: the starter's own `<pid> <start>`, read the way a thread reads its own, and the take only one caller can make.
 		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-		startMe="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || startMe=""
-		startMe="$( printf '%s\n' "$startMe" | AgentsToolsRunProcessesBegan )" || startMe=""
+		startMe="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
+		startMe="$( printf '%s\n' "$startMe" | AgentsToolsRunProcessesBegan )" || :
 		[ -n "$startMe" ] || { printf 'failed - %s\n' "the start could not read when its own process began, so its claim would name nobody" ; return 1 ; }
 		## A claim read from another start may pass to its thread, and that start end, between the take and the look at its holder:
 		## the take is made again, and reads the thread that now holds the lock, or claims a lock left by nobody.
@@ -127,7 +127,7 @@ AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
 	## THE CLAIM PASSES TO THE THREAD'S PROCESS: its `<pid> <start>` is written over the starter's. A process that cannot be named gets
 	## the claim given back instead, and its operation takes the lock itself, or ends at once where another took it first.
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-	startChild="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || startChild=""
+	startChild="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || :
 	startHolder=""
 	{ IFS= read -r startHolder < "$startFolder/thread.lock" || [ -n "$startHolder" ] ; } 2> /dev/null || startHolder=""
 	if [ "$startHolder" = "$startMe" ] ; then
@@ -289,9 +289,9 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 	## process and this function never reads or closes it, so the fifo is never without a descriptor and a request written before the
 	## read below is opened waits rather than going with the last close.
 	mkdir -p "$serveFolder" 2> /dev/null || { printf '⛔ ERROR: the thread could not make its folder: %s\n' "$serveFolder" >&2 ; return 1 ; }
-	servePid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || servePid=""
+	servePid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
 	case "$servePid" in ''|*[!0123456789]*) printf '⛔ ERROR: the thread could not read which process it is\n' >&2 ; return 1 ;; esac
-	serveMe="$( printf '%s\n' "$servePid" | AgentsToolsRunProcessesBegan )" || serveMe=""
+	serveMe="$( printf '%s\n' "$servePid" | AgentsToolsRunProcessesBegan )" || :
 	if [ -z "$serveMe" ] ; then
 		printf '⛔ ERROR: the thread could not read when its own process began, so its lock would name nobody\n' >&2
 		return 1

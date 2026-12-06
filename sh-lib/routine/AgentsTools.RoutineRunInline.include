@@ -35,7 +35,7 @@ AgentsToolsRoutineRunInline(){ ## routine selector
 	inlineStackSession="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-}}"
 	if [ -n "$inlineStackSession" ] ; then
 		type AgentsToolsRoutineStackMove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
-			inlineStackOut="$( AgentsToolsRoutineStackMove push "$inlineName" "run inline" tool 2>&1 )" || inlineStackOut=""
+			inlineStackOut="$( AgentsToolsRoutineStackMove push "$inlineName" "run inline" tool 2>&1 )" || :
 			[ -z "$inlineStackOut" ] || printf 'STACK: %s\n' "$( LC_ALL=C sed -n 's/^  moved: //p' <<< "$inlineStackOut" )" >&2
 	fi
 	type AgentsToolsRoutineKeyLinesOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"

@@ -20,7 +20,7 @@ AgentsToolsInquiryAnswerName(){ ## inquiry item name, with .md
 ## The title of an inquiry: its first `# ` line after the frontmatter. The item's name without `.md` where it has none.
 AgentsToolsInquiryTitle(){ ## inquiry file, inquiry item name
 	local titleText=""
-	titleText="$( LC_ALL=C awk 'NR == 1 && $0 == "---" { front = 1 ; next ; } front { if ( $0 == "---" ) front = 0 ; next ; } /^# / { print substr( $0, 3 ) ; exit ; }' "$1" 2> /dev/null )" || titleText=""
+	titleText="$( LC_ALL=C awk 'NR == 1 && $0 == "---" { front = 1 ; next ; } front { if ( $0 == "---" ) front = 0 ; next ; } /^# / { print substr( $0, 3 ) ; exit ; }' "$1" 2> /dev/null )" || :
 	[ -n "$titleText" ] || titleText="${2%.md}"
 	printf '%s\n' "$titleText"
 }
@@ -44,7 +44,7 @@ AgentsToolsInquiryAnswerWrite(){ ## answering member, inquiry item name, asker, 
 	local writeName="" writeFile="" writeOut="" writeRc=0
 	writeName="$( AgentsToolsInquiryAnswerName "$2" )"
 	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
-	writeFile="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-answer.XXXXXX" 2> /dev/null )" || writeFile=""
+	writeFile="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-answer.XXXXXX" 2> /dev/null )" || :
 	if [ -z "$writeFile" ] ; then
 		echo "⛔ ERROR: the answer is composed before it is written, and a temp file for it could not be made" >&2
 		return 1
@@ -139,7 +139,7 @@ AgentsToolsInquiryMayClose(){ ## member, inquiry item name, reason (may be empty
 	local mayPath="" mayRefs="" mayAnswer="" mayOne=""
 	type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	mayPath="$( AgentsToolsInboxItemFind "$1" "$2" no )" || mayPath=""
+	mayPath="$( AgentsToolsInboxItemFind "$1" "$2" no )" || :
 	## Not open here: the operation behind it says what it is, as it always did.
 	[ -n "$mayPath" ] || return 0
 	[ -z "$3" ] || return 0

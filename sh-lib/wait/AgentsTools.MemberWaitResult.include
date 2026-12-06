@@ -149,7 +149,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 		if [ "$waitOutcome" = "RECEIVED" ] && { [ -n "$waitMode" ] || [ -n "$waitCollect" ] ; } ; then
 			type AgentsToolsSeenReact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SeenReaction.include"
 			type AgentsToolsSessionChatPointerSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-			seenOwnId="$( AgentsSlackIdentityId "$memberName" 2> /dev/null )" || seenOwnId=""
+			seenOwnId="$( AgentsSlackIdentityId "$memberName" 2> /dev/null )" || :
 			for seenOne in $waitHits ; do
 				seenSource="${seenOne#*=}" ; seenKind="${seenSource%%:*}" ; seenFile="$waitDir/now.${seenOne%%=*}"
 				case "$seenKind" in slack|ask|replies|chat|tagged|dms|mentions) ;; *) continue ;; esac
@@ -187,7 +187,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 			if [ "$waitMode" = "default" ] ; then
 				local headerThread=""
 				type AgentsToolsSessionCurrentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
-				headerThread="$( AgentsToolsSessionCurrentThreadFind 2>/dev/null )" || headerThread=""
+				headerThread="$( AgentsToolsSessionCurrentThreadFind 2>/dev/null )" || :
 				if [ -n "$headerThread" ] ; then
 					echo "# session thread: $headerThread, the one on record for this session"
 				else
@@ -308,7 +308,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 				if [ -f "$waitSenderMark" ] ; then
 					## The owner's account is the rig's own, as the send reads it: magic-team's SLACK_CHANNEL_HUMAN_OWNER where that is an account id, else the mention cache.
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-					waitSenderOwner="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || waitSenderOwner=""
+					waitSenderOwner="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || :
 					case "$waitSenderOwner" in [UW][A-Z0-9]*) ;; *) waitSenderOwner="$( AgentsSlackIdentityId human-owner )" ;; esac
 					: > "$waitSenderMap"
 					type AgentsToolsContactsFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || return 1
@@ -320,13 +320,13 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 						for waitSenderId in $( LC_ALL=C grep -o -E '^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|' "$waitDir/addr.$waitHitIndex" 2> /dev/null | LC_ALL=C awk '{ print $3 ; }' | LC_ALL=C sort -u | head -8 ) ; do
 							[ "$waitSenderId" != "$waitSenderOwner" ] || continue
 							! LC_ALL=C grep -q "^$waitSenderId$waitSenderTab" "$waitSenderMap" || continue
-							waitSenderRow="$( AgentsToolsContactsFind --find-contact "$waitSenderId" 2> /dev/null )" || waitSenderRow=""
+							waitSenderRow="$( AgentsToolsContactsFind --find-contact "$waitSenderId" 2> /dev/null )" || :
 							waitSenderRow="${waitSenderRow%%$'\n'*}"
 							## A person with no record is recorded on contact, from the Slack profile (--contacted-by), and read again.
 							case "$waitSenderRow" in contact"$waitSenderTab"*) ;; *)
 								## In a subshell: the recorder keeps the contact store's state in globals, which stay out of the wait.
 								if ( AgentsToolsContactsContactedBy --contacted-by "$waitSenderId" ) > /dev/null 2>&1 < /dev/null ; then
-									waitSenderRow="$( AgentsToolsContactsFind --find-contact "$waitSenderId" 2> /dev/null )" || waitSenderRow=""
+									waitSenderRow="$( AgentsToolsContactsFind --find-contact "$waitSenderId" 2> /dev/null )" || :
 									waitSenderRow="${waitSenderRow%%$'\n'*}"
 									case "$waitSenderRow" in contact"$waitSenderTab"*) waitSenderRow="$waitSenderRow"$'\t'"recorded-now" ;; esac
 								fi
@@ -432,7 +432,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 				## The human-owner's messages are put first (AgentsWaitArrivalsOrder.awk): his account is read once for the return.
 				local waitOwnerId=""
 				if [ -s "$waitDir/rest.manifest" ] ; then
-					waitOwnerId="$( AgentsSlackIdentityId human-owner 2> /dev/null )" || waitOwnerId=""
+					waitOwnerId="$( AgentsSlackIdentityId human-owner 2> /dev/null )" || :
 				fi
 				[ ! -s "$waitDir/rest.manifest" ] || INBOX_LINE="${waitInboxLine:-}" LC_ALL=C awk -v manifest="$waitDir/rest.manifest" -v owner="$waitOwnerId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitArrivalsOrder.awk" < /dev/null
 				## The line that reads a cut message in full stands once in a return, not once for each message.

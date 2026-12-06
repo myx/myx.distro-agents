@@ -34,7 +34,7 @@ if [ "$1" != "--agents-config-option" ] ; then
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
 		## ONE IMPLEMENTATION of the rule, shared with the supervisor's reads of another rig (AgentsTools.TeamDataRoot.include, S13.12).
 		type AgentsToolsTeamDataRootOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include"
-		MDAT_DATA_ROOT="$( AgentsToolsTeamDataRootOf "${MMDAPP%/}" )" || MDAT_DATA_ROOT=""
+		MDAT_DATA_ROOT="$( AgentsToolsTeamDataRootOf "${MMDAPP%/}" )" || :
 		[ -n "$MDAT_DATA_ROOT" ] || MDAT_DATA_ROOT="${MMDAPP%/}/.local/agents/team-data-root"
 		MDAT_DATA_ROOT_OF="${MMDAPP%/}"
 		export MDAT_DATA_ROOT MDAT_DATA_ROOT_OF
@@ -55,7 +55,7 @@ type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 			## any other root. A root of another workspace's process is marked for that workspace, and is resolved again here.
 			if [ "${MDAT_DATA_ROOT%/.local/agents/team-data-root}" != "${MMDAPP%/}" ] && [ "${MDAT_DATA_ROOT_OF:-}" != "${MMDAPP%/}" ] ; then
 				type AgentsToolsTeamDataRootOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include"
-				agentsContextOwnRoot="$( AgentsToolsTeamDataRootOf "${MMDAPP%/}" )" || agentsContextOwnRoot=""
+				agentsContextOwnRoot="$( AgentsToolsTeamDataRootOf "${MMDAPP%/}" )" || :
 				[ -n "$agentsContextOwnRoot" ] || agentsContextOwnRoot="${MMDAPP%/}/.local/agents/team-data-root"
 				## Said only where the root changes: this workspace may be configured with that very directory.
 				[ "$agentsContextOwnRoot" = "$MDAT_DATA_ROOT" ] || echo "# ${MDSC_CMD:-DistroAgentsTools}: the inherited data root $MDAT_DATA_ROOT is another workspace's, so this call uses ${MMDAPP%/}'s own: $agentsContextOwnRoot" >&2
@@ -73,7 +73,7 @@ type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 			if [ "${MDAT_DATA_ROOT_OF:-}" != "${MMDAPP%/}" ] ; then
 				[ -z "$agentsContextRootOwn" ] || agentsContextOwnRoot="$MDAT_DATA_ROOT"
 				type AgentsToolsTeamDataRootOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include"
-				[ -n "$agentsContextRootOwn" ] || agentsContextOwnRoot="$( AgentsToolsTeamDataRootOf "${MMDAPP%/}" )" || agentsContextOwnRoot=""
+				[ -n "$agentsContextRootOwn" ] || agentsContextOwnRoot="$( AgentsToolsTeamDataRootOf "${MMDAPP%/}" )" || :
 				case "$agentsContextOwnRoot" in
 					''|*/.local/agents/team-data-root) ;;
 					*)

@@ -33,7 +33,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			done
 			case "$outerSession" in ''|*/*|.|..) outerSession="" ;; esac
 			[ -z "$outerMember" ] || [ -z "$outerSession" ] || [ -z "$outerTool" ] || [ -z "$outerTarget" ] || [ ! -d "$MMDAPP/.local/agents/pending" ] \
-				|| outerAsks="$( AgentsToolsPermissionOpenAsks "$outerMember" "$outerSession" "$outerTool" "$outerTarget" "$( AgentsToolsPermissionRunItem "$outerSession" 2> /dev/null )" 2> /dev/null )" || outerAsks=""
+				|| outerAsks="$( AgentsToolsPermissionOpenAsks "$outerMember" "$outerSession" "$outerTool" "$outerTarget" "$( AgentsToolsPermissionRunItem "$outerSession" 2> /dev/null )" 2> /dev/null )" || :
 			if [ -n "$outerAsks" ] ; then
 				while IFS= read -r outerAsk ; do
 					[ -z "$outerAsk" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$outerMember" "$outerAsk" > /dev/null

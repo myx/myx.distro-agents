@@ -187,11 +187,11 @@ AgentsHarnessAsk(){
 		local askRouteRecord="" askRouteTo=""
 		if AgentsSessionRunRecordInto askRouteRecord "${MDAT_SPAWN_SESSION_ID:-}" ; then
 			type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
-			askRouteTo="$( AgentsToolsRunRoute "$askRouteRecord" 2> /dev/null )" || askRouteTo=""
+			askRouteTo="$( AgentsToolsRunRoute "$askRouteRecord" 2> /dev/null )" || :
 			## A run that reports to no one asks where it would report to if it named nobody.
-			[ "$askRouteTo" != none ] || askRouteTo="$( AgentsToolsRunRoute "$askRouteRecord" default 2> /dev/null )" || askRouteTo=""
+			[ "$askRouteTo" != none ] || askRouteTo="$( AgentsToolsRunRoute "$askRouteRecord" default 2> /dev/null )" || :
 			case "$( AgentsToolsRunRouteKind "$askRouteTo" 2> /dev/null )" in
-				session) toolTo="$harnessParentName" ; toolAddressTo="$( AgentsToolsRunRouteMember "$askRouteTo" 2> /dev/null )" || toolAddressTo="" ;;
+				session) toolTo="$harnessParentName" ; toolAddressTo="$( AgentsToolsRunRouteMember "$askRouteTo" 2> /dev/null )" || : ;;
 				member) toolTo="$askRouteTo" ; toolAddressTo="$askRouteTo" ;;
 				person)
 					toolTo="human-owner" ; toolAddressTo="human-owner"
@@ -199,7 +199,7 @@ AgentsHarnessAsk(){
 					local askRequestWhere="" askRequestOwn="${MDAT_SESSION_THREAD:-}"
 					type AgentsToolsRequestThreadInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include" || echo "⛔ ERROR: AgentsTools.SessionThreads.include did not load, so the thread this run was started for is not looked up" >&2
 					if AgentsToolsRequestThreadInto askRequestWhere ; then
-						[ -n "$askRequestOwn" ] || askRequestOwn="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || askRequestOwn=""
+						[ -n "$askRequestOwn" ] || askRequestOwn="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
 						if [ "$askRequestOwn" = "$askRequestWhere" ] ; then
 							type AgentsHarnessRequestThreadTakes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" || echo "⛔ ERROR: AgentsHarnessReports.include did not load, so the person of the request thread is not checked" >&2
 							if AgentsHarnessRequestThreadTakes "$askRequestWhere" ; then
@@ -219,7 +219,7 @@ AgentsHarnessAsk(){
 		## `private` session's question lands in the private conversation, and a `public` one is refused there. Its
 		## refusal is the member's, and it names the contacts route, so it is never swallowed here.
 		type AgentsToolsCommsPrintbackSessionOwnTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.include"
-		toolTo="$( AgentsToolsCommsPrintbackSessionOwnTarget )" || toolTo=""
+		toolTo="$( AgentsToolsCommsPrintbackSessionOwnTarget )" || :
 	fi
 	if [ -z "$toolTo" ] ; then
 		printf 'ERROR: %s: to is required and was empty, so there is nobody to ask. Nothing was sent.\n' "$harnessAskName" ; return 0
@@ -359,7 +359,7 @@ AgentsHarnessAsk(){
 	if [ "$toolKind" != "proposal" ] && [ "$toolTo" != "human-owner" ] && AgentsHarnessAskParty "$toolTo" ; then
 		local askMemberThread=""
 		type AgentsToolsSessionCurrentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
-		askMemberThread="$( AgentsToolsSessionCurrentThreadFind 2>/dev/null )" || askMemberThread=""
+		askMemberThread="$( AgentsToolsSessionCurrentThreadFind 2>/dev/null )" || :
 		[ -z "$askMemberThread" ] || toolTo="$askMemberThread"
 	fi
 	## WHO A PERMISSION GOES TO is settled as it is asked (--intern-op-permission-route): the
@@ -384,7 +384,7 @@ AgentsHarnessAsk(){
 				*)
 					if [ "$toolTo" = "$toolAddressTo" ] ; then
 						type AgentsToolsSessionThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
-						toolTo="$( AgentsToolsSessionThreadFind 2>/dev/null )" || toolTo=""
+						toolTo="$( AgentsToolsSessionThreadFind 2>/dev/null )" || :
 						[ -n "$toolTo" ] || toolTo="$askRoute"
 					fi
 				;;
@@ -708,7 +708,7 @@ AgentsHarnessAsk(){
 	esac
 	## The post is its tool's own template, filled (sh-lib/templates/): its title and icon, its
 	## fields, and how to answer its answer form. A required field left empty refuses here.
-	askBody="$( AgentsHarnessAskBody )" || askBody=""
+	askBody="$( AgentsHarnessAskBody )" || :
 	if [ -z "$askBody" ] ; then
 		[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
 		printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' "$harnessAskName" "$( cat "$harnessScratch/ask-post.err" 2>/dev/null )"
@@ -718,7 +718,7 @@ AgentsHarnessAsk(){
 	## under it. Both are filled before anything is sent, so no root is posted with no proposal.
 	local askRootBody="" askLiveTs=""
 	if [ "$toolKind" = "proposal" ] ; then
-		askRootBody="$( AgentsHarnessAskRootBody )" || askRootBody=""
+		askRootBody="$( AgentsHarnessAskRootBody )" || :
 		if [ -z "$askRootBody" ] ; then
 			[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
 			printf 'ERROR: %s: the root of the proposal could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' "$harnessAskName" "$( cat "$harnessScratch/ask-post.err" 2>/dev/null )"

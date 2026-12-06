@@ -414,7 +414,7 @@ AgentsToolsResolveSlackBotTokenRead(){
 	## magic-team's own scope IS the shared scope -- labelling it `member` would lie.
 	if [ -n "$memberName" ] && [ "$memberName" != "magic-team" ] && AgentsToolsCommsOwnSettingsApply "$memberName" ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		resolvedToken="$( AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_BOT_TOKEN )" 2>/dev/null )" || resolvedToken=""
+		resolvedToken="$( AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_BOT_TOKEN )" 2>/dev/null )" || :
 		if [ -n "$resolvedToken" ] ; then
 			printf 'member-bot-token %s\n' "$resolvedToken"
 			return 0
@@ -422,7 +422,7 @@ AgentsToolsResolveSlackBotTokenRead(){
 	fi
 	! AgentsToolsCommsClientSide "$memberName" || return 1
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	resolvedToken="$( AgentsToolsConfigOption magic-team --select SLACK_BOT_TOKEN 2>/dev/null )" || resolvedToken=""
+	resolvedToken="$( AgentsToolsConfigOption magic-team --select SLACK_BOT_TOKEN 2>/dev/null )" || :
 	if [ -z "$resolvedToken" ] ; then
 		return 1
 	fi
@@ -443,9 +443,9 @@ AgentsToolsCommsSlackBotAccountId(){ ## acting member
 	## Its own auth.test is a call of this include, so the guard keeps a call made from inside one from asking again.
 	[ -z "${agentsSlackBotAccountBusy:-}" ] || return 1
 	agentsSlackBotAccountBusy="yes"
-	botResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "${1:-magic-team}" --api auth.test --identity bot --context "--bot-account" 2> /dev/null )" || botResp=""
+	botResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "${1:-magic-team}" --api auth.test --identity bot --context "--bot-account" 2> /dev/null )" || :
 	agentsSlackBotAccountBusy=""
-	botId="$( printf '%s\n' "$botResp" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || botId=""
+	botId="$( printf '%s\n' "$botResp" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 	case "$botId" in
 		U[A-Z0-9]*) ;;
 		*) return 1 ;;
@@ -474,7 +474,7 @@ AgentsToolsResolveSlackWorkspaceDomain(){
 	fi
 	if [ -n "$memberName" ] && [ "$memberName" != "<none>" ] && [ "$memberName" != "magic-team" ] && AgentsToolsCommsOwnSettingsApply "$memberName" ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		resolvedDomain="$( AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_WORKSPACE_DOMAIN )" 2>/dev/null )" || resolvedDomain=""
+		resolvedDomain="$( AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_WORKSPACE_DOMAIN )" 2>/dev/null )" || :
 		if [ -n "$resolvedDomain" ] ; then
 			printf '%s\n' "$resolvedDomain"
 			return 0
@@ -482,7 +482,7 @@ AgentsToolsResolveSlackWorkspaceDomain(){
 	fi
 	! AgentsToolsCommsClientSide "$memberName" || return 0
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	resolvedDomain="$( AgentsToolsConfigOption magic-team --select SLACK_WORKSPACE_DOMAIN 2>/dev/null )" || resolvedDomain=""
+	resolvedDomain="$( AgentsToolsConfigOption magic-team --select SLACK_WORKSPACE_DOMAIN 2>/dev/null )" || :
 	[ -z "$resolvedDomain" ] || printf '%s\n' "$resolvedDomain"
 }
 ## Which Slack a call of this member used, and where that came from, in words for an error:
@@ -494,7 +494,7 @@ AgentsToolsSlackWhere(){ ## acting member
 	## The invited member's own settings are read below; the include that answers where they are is taken here, not hoped for.
 	type AgentsToolsConfigOptionElsewhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.include"
 	local whereDomain="" whereOwn=""
-	whereDomain="$( AgentsToolsResolveSlackWorkspaceDomain "${1:-}" 2> /dev/null )" || whereDomain=""
+	whereDomain="$( AgentsToolsResolveSlackWorkspaceDomain "${1:-}" 2> /dev/null )" || :
 	## An invited member's own Slack settings, where this workspace holds none for it, are those of the workspace it is set up in (AgentsToolsConfigOptionElsewhere): said where the call reads its own at all.
 	type AgentsToolsConfigOptionElsewhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.include"
 	if AgentsToolsCommsOwnSettingsApply "${1:-}" && AgentsToolsConfigOptionElsewhere "${1:-}" SLACK_USER_TOKEN 2> /dev/null && [ -n "$agentsConfigOptionElsewhere" ] ; then
@@ -509,7 +509,7 @@ AgentsToolsSlackWhere(){ ## acting member
 AgentsToolsEmitRequestDetailHeader(){
 	local detailMember="${1:-<none>}" detailChannel="${2:-<none>}"
 	local detailWorkspace=""
-	detailWorkspace="$( AgentsToolsResolveSlackWorkspaceDomain "$detailMember" )" || detailWorkspace=""
+	detailWorkspace="$( AgentsToolsResolveSlackWorkspaceDomain "$detailMember" )" || :
 	[ -n "$detailWorkspace" ] || detailWorkspace="<lookup-failed>"
 	printf 'X-Request-Detail: slack-workspace=%s; client-member=%s; channel-id=%s\n' \
 		"$detailWorkspace" "$detailMember" "$detailChannel" >&2
@@ -585,10 +585,10 @@ AgentsToolsSlackResolveWorkspaceForScope(){
 	local scopeMember="$1"
 	local scopeToken=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_USER_TOKEN )" 2>/dev/null )" || scopeToken=""
+	scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_USER_TOKEN )" 2>/dev/null )" || :
 	if [ -z "$scopeToken" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_BOT_TOKEN )" 2>/dev/null )" || scopeToken=""
+		scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_BOT_TOKEN )" 2>/dev/null )" || :
 	fi
 	if [ -z "$scopeToken" ] ; then
 		return 2
@@ -708,7 +708,7 @@ AgentsToolsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-track|ev
 		;;
 		*)
 			local targetKey=""
-			targetKey="$( AgentsToolsCommsChannelSlackKey "${target%%:*}" )" || targetKey=""
+			targetKey="$( AgentsToolsCommsChannelSlackKey "${target%%:*}" )" || :
 			if [ -n "$targetKey" ] ; then
 				echo "$MDSC_CMD: slack-check: ⛔ ERROR: could not resolve a channel for target '$target' -- check the $targetKey setting" >&2
 			else

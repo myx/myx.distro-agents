@@ -1198,7 +1198,7 @@ rigOutRecord(){ ## channel, member, kind, lines file, fields line (may be empty)
 	: > "$outFields"
 	## As the post op writes them: name=value, each ended by a NUL.
 	[ -z "$outField" ] || printf '%s\0' "$outField" > "$outFields"
-	outRec="$( MMDAPP="$rigTmp/ws" AgentsToolsEventTrackSendAppend "$outBox" "$outMember" "$outKind" "abcdef01-2345" event-track "$outCh" "" "$outFields" "$outLines" )" || outRec=""
+	outRec="$( MMDAPP="$rigTmp/ws" AgentsToolsEventTrackSendAppend "$outBox" "$outMember" "$outKind" "abcdef01-2345" event-track "$outCh" "" "$outFields" "$outLines" )" || :
 	printf '%s' "${outRec##*/}"
 }
 ## The sender of this check's own: each send records its moment, how many lines it carries

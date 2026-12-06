@@ -66,9 +66,9 @@ AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
 			if [ "$liveFrom" = "pid" ] ; then
 				{ IFS= read -r liveLine < "$MMDAPP/.local/agents/sessions/$liveSession/control/pid" ; } 2> /dev/null || :
 			elif [ -L "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" ] ; then
-				liveLine="$( readlink "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" 2> /dev/null )" || liveLine=""
+				liveLine="$( readlink "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" 2> /dev/null )" || :
 			elif [ -e "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" ] ; then
-				liveLine="$( cat "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" 2> /dev/null )" || liveLine=""
+				liveLine="$( cat "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" 2> /dev/null )" || :
 			fi
 			livePid="${liveLine%% *}"
 			case "$livePid" in ''|*[!0123456789]*) continue ;; esac
@@ -78,11 +78,11 @@ AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
 	done
 	livePairs="$( printf '%s' "$livePairs" | LC_ALL=C awk '!seen[$0]++' )"
 	[ -n "$livePairs" ] || return 0
-	liveNow="$( printf '%s' "$livePairs" | LC_ALL=C awk '{ print $2 ; }' | AgentsToolsRunProcessesBegan )" || liveNow=""
+	liveNow="$( printf '%s' "$livePairs" | LC_ALL=C awk '{ print $2 ; }' | AgentsToolsRunProcessesBegan )" || :
 	## One number the system takes for no process id leaves that reading empty: then each by itself.
 	if [ -z "$liveNow" ] ; then
 		case "${livePairs%"$liveNl"}" in
-			*"$liveNl"*) liveNow="$( printf '%s' "$livePairs" | while read -r liveSession livePid liveLine ; do printf '%s\n' "$livePid" | AgentsToolsRunProcessesBegan ; done )" || liveNow="" ;;
+			*"$liveNl"*) liveNow="$( printf '%s' "$livePairs" | while read -r liveSession livePid liveLine ; do printf '%s\n' "$livePid" | AgentsToolsRunProcessesBegan ; done )" || : ;;
 		esac
 	fi
 	[ -n "$liveNow" ] || return 0
@@ -111,7 +111,7 @@ AgentsToolsSessionControlLeftovers(){ ## session id
 	leftDir="$MMDAPP/.local/agents/sessions/$leftSession/control"
 	[ -f "$leftDir/pid" ] || [ -L "$leftDir/lock" ] || return 0
 	[ ! -f "$leftDir/pid" ] || { IFS= read -r leftPid < "$leftDir/pid" ; } 2> /dev/null || :
-	[ ! -L "$leftDir/lock" ] || leftLock="$( readlink "$leftDir/lock" 2> /dev/null )" || leftLock=""
+	[ ! -L "$leftDir/lock" ] || leftLock="$( readlink "$leftDir/lock" 2> /dev/null )" || :
 	[ -z "$( printf '%s\n' "$leftSession" | AgentsToolsSessionControlLive )" ] || return 0
 	if [ -f "$leftDir/pid" ] ; then
 		leftNow=""
@@ -119,7 +119,7 @@ AgentsToolsSessionControlLeftovers(){ ## session id
 		[ "$leftNow" != "$leftPid" ] || rm -f "$leftDir/pid" 2> /dev/null || :
 	fi
 	if [ -L "$leftDir/lock" ] ; then
-		leftNow="$( readlink "$leftDir/lock" 2> /dev/null )" || leftNow=""
+		leftNow="$( readlink "$leftDir/lock" 2> /dev/null )" || :
 		[ "$leftNow" != "$leftLock" ] || rm -f "$leftDir/lock" 2> /dev/null || :
 	fi
 	return 0
@@ -184,7 +184,7 @@ AgentsToolsSessionControlWaited(){ ## session id
 ## date -r FILE reads the mtime on all three platforms, and only a number is an answer.
 AgentsToolsSessionControlWritten(){ ## file
 	local writtenAt
-	writtenAt="$( date -r "$1" +%s 2> /dev/null )" || writtenAt=""
+	writtenAt="$( date -r "$1" +%s 2> /dev/null )" || :
 	case "$writtenAt" in ''|*[!0123456789]*) return 0 ;; esac
 	printf '%s\n' "$writtenAt"
 }
@@ -216,7 +216,7 @@ AgentsToolsSessionControlStart(){ ## session id
 			return 1
 		;;
 	esac
-	startLive="$( printf '%s\n' "$startSession" | AgentsToolsSessionControlLive )" || startLive=""
+	startLive="$( printf '%s\n' "$startSession" | AgentsToolsSessionControlLive )" || :
 	if [ -n "$startLive" ] ; then
 		printf 'alive %s\n' "${startLive#* }"
 		return 0
@@ -264,7 +264,7 @@ AgentsToolsSessionControlStart(){ ## session id
 		;;
 	esac
 	disown "$startPid" 2> /dev/null || :
-	startBegan="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || startBegan=""
+	startBegan="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || :
 	{
 		if [ -n "$startBegan" ] ; then
 			printf '%s a start of the control thread of session %s is made: pid %s, begun %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$startSession" "$startPid" "${startBegan#* }"
@@ -291,10 +291,10 @@ AgentsToolsSessionControlStarting(){ ## session id
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	flightLog="$MMDAPP/.local/agents/sessions/$1/control/log"
 	[ -f "$flightLog" ] || return 0
-	flightLine="$( LC_ALL=C tail -n 40 "$flightLog" 2> /dev/null | LC_ALL=C sed -n 's/^\([0-9TZ:-][0-9TZ:-]*\) a start of the control thread of session .* is made: pid \([0-9][0-9]*\), begun \([^ ]*\)$/\1 \2 \3/p' | LC_ALL=C tail -n 1 )" || flightLine=""
+	flightLine="$( LC_ALL=C tail -n 40 "$flightLog" 2> /dev/null | LC_ALL=C sed -n 's/^\([0-9TZ:-][0-9TZ:-]*\) a start of the control thread of session .* is made: pid \([0-9][0-9]*\), begun \([^ ]*\)$/\1 \2 \3/p' | LC_ALL=C tail -n 1 )" || :
 	[ -n "$flightLine" ] || return 0
 	read -r flightAt flightPid flightBegan <<< "$flightLine" || :
-	flightSince="$( date -u -v-"$agentsSessionControlHoldSeconds"S +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || date -u -d "$agentsSessionControlHoldSeconds seconds ago" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null )" || flightSince=""
+	flightSince="$( date -u -v-"$agentsSessionControlHoldSeconds"S +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || date -u -d "$agentsSessionControlHoldSeconds seconds ago" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null )" || :
 	## Both are the same form of a moment, so they are in order as texts are.
 	[ -n "$flightSince" ] && [[ "$flightAt" > "$flightSince" ]] || return 0
 	[ "$( printf '%s\n' "$flightPid" | AgentsToolsRunProcessesBegan )" = "$flightPid $flightBegan" ] || return 0
@@ -318,7 +318,7 @@ AgentsToolsSessionControlStartOutcome(){ ## session id, pid of the process that 
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local outcomeSession="$1" outcomePid="$2" outcomeLeft=$(( ${3:-0} * 5 )) outcomeLive outcomeLog outcomeSince outcomeWhy
 	while : ; do
-		outcomeLive="$( printf '%s\n' "$outcomeSession" | AgentsToolsSessionControlLive )" || outcomeLive=""
+		outcomeLive="$( printf '%s\n' "$outcomeSession" | AgentsToolsSessionControlLive )" || :
 		if [ -n "$outcomeLive" ] ; then
 			if [ "${outcomeLive#* }" = "$outcomePid" ] ; then printf 'started %s\n' "$outcomePid" ; else printf 'alive %s\n' "${outcomeLive#* }" ; fi
 			return 0
@@ -339,7 +339,7 @@ AgentsToolsSessionControlStartOutcome(){ ## session id, pid of the process that 
 		END { printf "%s", sinceText ; }
 	' "$outcomeLog" 2> /dev/null )" || outcomeSince=""
 	## Its lines may stand before the line of its start, which is written once it is started.
-	[ -n "$outcomeSince" ] || outcomeSince="$( LC_ALL=C tail -n 20 "$outcomeLog" 2> /dev/null )" || outcomeSince=""
+	[ -n "$outcomeSince" ] || outcomeSince="$( LC_ALL=C tail -n 20 "$outcomeLog" 2> /dev/null )" || :
 	case "$outcomeSince" in
 		*"the control thread of session $outcomeSession, pid $outcomePid, ends: "*)
 			outcomeWhy="${outcomeSince##*"the control thread of session $outcomeSession, pid $outcomePid, ends: "}"
@@ -347,7 +347,7 @@ AgentsToolsSessionControlStartOutcome(){ ## session id, pid of the process that 
 			return 0
 		;;
 	esac
-	outcomeWhy="$( LC_ALL=C sed -n 's/^.*ERROR: //p' <<< "$outcomeSince" | LC_ALL=C tail -n 1 )" || outcomeWhy=""
+	outcomeWhy="$( LC_ALL=C sed -n 's/^.*ERROR: //p' <<< "$outcomeSince" | LC_ALL=C tail -n 1 )" || :
 	[ -n "$outcomeWhy" ] || outcomeWhy="the process that was started, pid $outcomePid, ended before it held the lock of the session, and left no word why in $outcomeLog"
 	printf 'failed - %s\n' "$outcomeWhy"
 	return 1
@@ -383,8 +383,8 @@ AgentsToolsSessionControlCheck(){ ## -- stdin: measured rows
 		! AgentsToolsSessionControlWaited "$checkSession" || continue
 		checkLog="$MMDAPP/.local/agents/sessions/$checkSession/control/log"
 		if [ -f "$checkLog" ] ; then
-			checkWritten="$( AgentsToolsSessionControlWritten "$checkLog" )" || checkWritten=""
-			[ -n "$checkNow" ] || checkNow="$( date +%s 2> /dev/null )" || checkNow=""
+			checkWritten="$( AgentsToolsSessionControlWritten "$checkLog" )" || :
+			[ -n "$checkNow" ] || checkNow="$( date +%s 2> /dev/null )" || :
 			case "$checkWritten:$checkNow" in
 				:*|*:|*[!0123456789:]*) ;;
 				*)

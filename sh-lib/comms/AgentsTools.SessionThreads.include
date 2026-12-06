@@ -94,7 +94,7 @@ AgentsToolsSessionParentThreadFind(){
 	[ "$( AgentsToolsRunRouteKind "$parentRoute" )" = session ] || return 1
 	parentSession="${parentRoute%%:*}"
 	type AgentsToolsSpawnParentThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
-	parentThread="$( AgentsToolsSpawnParentThread "$parentSession" "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" || parentThread=""
+	parentThread="$( AgentsToolsSpawnParentThread "$parentSession" "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" || :
 	if [ -z "$parentThread" ] ; then
 		printf '%s\n' "$parentSession" ; return 2
 	fi

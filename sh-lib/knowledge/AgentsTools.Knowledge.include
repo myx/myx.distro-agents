@@ -180,7 +180,7 @@ AgentsToolsKnowledgeRun(){ ## format (md|json), arguments...
 		## loaded for the function this path calls, so a query never depends on what else a caller happened to load.
 		type AgentsToolsKnowledgeIndexRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeIndexPlace.include"
 		type AgentsToolsKnowledgeIndexModel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeStore.include"
-		knowIndexModel="$( AgentsToolsKnowledgeIndexModel )" || knowIndexModel=""
+		knowIndexModel="$( AgentsToolsKnowledgeIndexModel )" || :
 		knowIndexModelDir="${knowIndexModel%%$'\n'*}"
 		if [ -n "$knowIndexModel" ] && [ -d "$( AgentsToolsKnowledgeIndexRoot )" ] ; then
 			knowIndex="$( AgentsToolsKnowledgeIndexRoot )"
@@ -189,7 +189,7 @@ AgentsToolsKnowledgeRun(){ ## format (md|json), arguments...
 	case "$knowSources" in
 		*" --add-source-docs"*)
 			if [ -n "$knowStoreOn" ] ; then
-				knowStoreList="$( printf '%s\n' "$knowFiles" | AgentsToolsKnowledgeStoreList )" || knowStoreList=""
+				knowStoreList="$( printf '%s\n' "$knowFiles" | AgentsToolsKnowledgeStoreList )" || :
 			fi
 		;;
 	esac

@@ -47,7 +47,7 @@ rigTmp="$( rigTempDir AgentsSpawnSessionThreadCheck )" || exit 1
 ## the tree is ended first, with the processes it started. Read, noted and signalled at once, so a pid taken since is never signalled.
 rigTreeEnd(){
 	local treePids
-	treePids="$( PATH="$rigProcPath" lsof -a -d cwd -Fpn 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk -v want="$rigTmp/" '/^p/ { pid = substr( $0, 2 ) } /^n/ { if ( index( substr( $0, 2 ) "/", want ) == 1 ) print pid }' )" || treePids=""
+	treePids="$( PATH="$rigProcPath" lsof -a -d cwd -Fpn 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk -v want="$rigTmp/" '/^p/ { pid = substr( $0, 2 ) } /^n/ { if ( index( substr( $0, 2 ) "/", want ) == 1 ) print pid }' )" || :
 	[ -z "$treePids" ] || { rigProcNote $treePids ; rigProcSignalWithChildren KILL $treePids ; }
 	return 0
 }

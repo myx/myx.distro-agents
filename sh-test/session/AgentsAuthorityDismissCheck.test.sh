@@ -73,7 +73,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 ## ---------------------------------------------------------------- the workspace, its sessions and runs
-rigAcct="$( id -un 2>/dev/null )" || rigAcct=""
+rigAcct="$( id -un 2>/dev/null )" || :
 rigAcct="$( printf '%s' "$rigAcct" | LC_ALL=C tr -s ' \t\r\n' '_' )"
 [ -n "$rigAcct" ] || rigAcct="unknown"
 rigWs="$rigTmp/ws"

@@ -122,7 +122,7 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 		fi
 		set -e
 		if [ -z "$repoRoot" ] ; then
-			gitOut="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>&1 >/dev/null | sed -n 1p )" || gitOut=""
+			gitOut="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>&1 >/dev/null | sed -n 1p )" || :
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: $MDAT_DATA_ROOT is not in a git repository git can use (git: ${gitOut:-no message}), so there is nothing to repair" >&2
 			set +e ; return 1
 		fi
@@ -134,13 +134,13 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 		## same way the commit-pending push is: only when the store is its repository's
 		## own root, and only to team-data's remote.
 		local storeRoot="" repoOrigin=""
-		storeRoot="$( cd "$MDAT_DATA_ROOT" && pwd -P )" || storeRoot=""
+		storeRoot="$( cd "$MDAT_DATA_ROOT" && pwd -P )" || :
 		if [ -z "$storeRoot" ] || [ "$storeRoot" != "$( cd "$repoRoot" && pwd -P )" ] ; then
 			echo "TEAM-DATA-REFUSED: the store is inside $repoRoot, whose branch is not team-data's alone to repair"
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: $MDAT_DATA_ROOT is inside the larger repository $repoRoot, which is never reset or merged here" >&2
 			set +e ; return 1
 		fi
-		repoOrigin="$( git -C "$repoRoot" remote get-url origin 2>/dev/null )" || repoOrigin=""
+		repoOrigin="$( git -C "$repoRoot" remote get-url origin 2>/dev/null )" || :
 		if [ "$repoOrigin" != "$originUrl" ] ; then
 			echo "TEAM-DATA-REFUSED: origin of $repoRoot is '${repoOrigin:-<none>}', not TEAM_DATA_GIT_REMOTE '$originUrl'"
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: the checkout's origin is not TEAM_DATA_GIT_REMOTE, so nothing is repaired here" >&2
@@ -149,7 +149,7 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 
 		## An interrupted operation is reported and left for a person: nothing here repairs it.
 		local gitDir="" interrupted=""
-		gitDir="$( git -C "$repoRoot" rev-parse --absolute-git-dir 2>/dev/null )" || gitDir=""
+		gitDir="$( git -C "$repoRoot" rev-parse --absolute-git-dir 2>/dev/null )" || :
 		if [ -z "$gitDir" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: could not locate the repository's .git directory, nothing repaired" >&2
 			set +e ; return 1
@@ -168,7 +168,7 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 		## The branch, fetched so that origin/<branch> is the remote's own state, read
 		## locally only. A detached HEAD is no branch to repair.
 		local headBranch=""
-		headBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || headBranch=""
+		headBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
 		if [ -z "$headBranch" ] || [ "$headBranch" = "HEAD" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: the checkout is on no branch (detached HEAD), so there is no branch to repair" >&2
 			set +e ; return 1
@@ -212,7 +212,7 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: could not make $MMDAPP/.local/temp for the trial merge" >&2
 			set +e ; return 1
 		}
-		trialDir="$( mktemp -d "$MMDAPP/.local/temp/mdat-team-data-checkout-repair.XXXXXX" 2>/dev/null )" || trialDir=""
+		trialDir="$( mktemp -d "$MMDAPP/.local/temp/mdat-team-data-checkout-repair.XXXXXX" 2>/dev/null )" || :
 		[ -n "$trialDir" ] || {
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: could not make a throwaway copy for the trial merge" >&2
 			set +e ; return 1
@@ -314,7 +314,7 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 		## into incoming/ or processed/ by its processed stamp, then the whole repair is
 		## committed and pushed.
 		AgentsToolsTeamDataRepairMoveFlatItems
-		gitOut="$( git -C "$repoRoot" status --porcelain --untracked-files=all -- . 2>/dev/null )" || gitOut=""
+		gitOut="$( git -C "$repoRoot" status --porcelain --untracked-files=all -- . 2>/dev/null )" || :
 		if [ -n "$gitOut" ] ; then
 			set +e
 			gitOut="$( git -C "$repoRoot" add -A -- . 2>&1 )"
@@ -347,8 +347,8 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: the repair is done locally but git/cloneSync failed (rc $syncRc), its output is above" >&2
 			set +e ; return 1
 		fi
-		headFull="$( git -C "$repoRoot" rev-parse HEAD 2>/dev/null )" || headFull=""
-		remoteHead="$( git -C "$repoRoot" ls-remote origin "refs/heads/$headBranch" 2>/dev/null | LC_ALL=C awk 'NR == 1 { print $1 ; }' )" || remoteHead=""
+		headFull="$( git -C "$repoRoot" rev-parse HEAD 2>/dev/null )" || :
+		remoteHead="$( git -C "$repoRoot" ls-remote origin "refs/heads/$headBranch" 2>/dev/null | LC_ALL=C awk 'NR == 1 { print $1 ; }' )" || :
 		if [ -z "$headFull" ] || [ "$remoteHead" != "$headFull" ] ; then
 			echo "TEAM-DATA-NOT-PUSHED: the push reported success but origin's $headBranch reads back '${remoteHead:-<nothing>}', not $headFull"
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: the repair was not confirmed by read-back" >&2

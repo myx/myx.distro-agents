@@ -344,7 +344,7 @@ AgentsEventTrackPostSend(){ ## record dir
 				break
 			done
 			if [ "$postCallRc" != "0" ] ; then
-				postError="$( LC_ALL=C grep -m1 'ERROR' "$postDir/call.err" 2>/dev/null )" || postError=""
+				postError="$( LC_ALL=C grep -m1 'ERROR' "$postDir/call.err" 2>/dev/null )" || :
 				postErrorName="$( printf '%s' "$postError" | LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }' )"
 				## Slack refused the blocks: its error names them, or points into them.
 				postBlocksRefused=""
@@ -362,8 +362,8 @@ AgentsEventTrackPostSend(){ ## record dir
 				return 1
 			fi
 			AgentsToolsEventTrackSendNote "${agentsEventTrackSendQueue:-}"
-			postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=ts -v optional=1 -v dialect=slack -f "$agentsEventTrackPostLib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || postTs=""
-			[ -n "$postTs" ] || postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.ts -v optional=1 -v dialect=slack -f "$agentsEventTrackPostLib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || postTs=""
+			postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=ts -v optional=1 -v dialect=slack -f "$agentsEventTrackPostLib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+			[ -n "$postTs" ] || postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.ts -v optional=1 -v dialect=slack -f "$agentsEventTrackPostLib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 			AgentsEventTrackPostLog "$postMember" "$postTarget" "$postChannel" ok "event-track $postKind posted${postAsText:+ as text, its blocks refused} part $postIndex of ${#postPosts[@]} lines=$postLineCount ts=$postTs"
 			if [ "$postSentAny" = "false" ] ; then
 				postSentAny="true"
@@ -462,14 +462,14 @@ case "$1" in
 		## (AgentsTools.EventTrackSend.include).
 		type AgentsToolsEventTrackSendAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackSend.include"
 		local etpQueue="" etpRecord="" etpSeq="" etpPostRc=0
-		etpQueue="$( AgentsToolsEventTrackSendDir "$etpChannel" "$etpThread" )" || etpQueue=""
+		etpQueue="$( AgentsToolsEventTrackSendDir "$etpChannel" "$etpThread" )" || :
 		if [ -z "$etpQueue" ] ; then
 			rm -rf "$etpDir"
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: the channel '$etpChannel' has no outbox in this workspace -- nothing was posted" >&2
 			set +e ; return 1
 		fi
 		AgentsToolsEventTrackSendReap "$etpQueue"
-		etpRecord="$( AgentsToolsEventTrackSendAppend "$etpQueue" "$etpMember" "$etpKind" "$etpSession" "$etpTarget" "$etpChannel" "$etpThread" "$etpDir/fields" "$etpDir/lines" )" || etpRecord=""
+		etpRecord="$( AgentsToolsEventTrackSendAppend "$etpQueue" "$etpMember" "$etpKind" "$etpSession" "$etpTarget" "$etpChannel" "$etpThread" "$etpDir/fields" "$etpDir/lines" )" || :
 		if [ -z "$etpRecord" ] ; then
 			rm -rf "$etpDir"
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: the $etpKind post could not be queued for $etpTarget -- nothing was posted" >&2

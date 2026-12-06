@@ -39,7 +39,7 @@ rigTmp="$( rigTempDir AgentsCommsDrainPassCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
 ## THE RATE THE PASS IS SET TO, read from the code that ships it, never typed into this file.
-rigBound="$( . "$rigSessionInclude" > /dev/null 2>&1 ; printf '%s' "$agentsSessionCommsPostsPerPass" )" || rigBound=""
+rigBound="$( . "$rigSessionInclude" > /dev/null 2>&1 ; printf '%s' "$agentsSessionCommsPostsPerPass" )" || :
 case "$rigBound" in ''|*[!0-9]*) rigBound="" ;; esac
 echo "-- the rate the pass is set to --"
 rigAssert "the reader's posts a pass is 48" "$rigBound" 48

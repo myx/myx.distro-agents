@@ -293,11 +293,11 @@ rigAssert "a run whose own record names no bare session id: still listed, and th
 rigAssert "the floor is static: a second request is answered the same" "$( rigServed root )" "offered served"
 
 echo "-- 11. the declaration: the native item shape, todos optional, and what it is --"
-rigFloor="$( bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" "" "Bash" 2> /dev/null )" || rigFloor=""
+rigFloor="$( bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" "" "Bash" 2> /dev/null )" || :
 rigFloor='{"t":'"$rigFloor"'}'
 rigSchema="" rigText="" rigIndex=0
 while : ; do
-	rigName="$( printf '%s\n' "$rigFloor" | LC_ALL=C awk -v path="t.$rigIndex.name" -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || rigName=""
+	rigName="$( printf '%s\n' "$rigFloor" | LC_ALL=C awk -v path="t.$rigIndex.name" -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 	[ -n "$rigName" ] || break
 	if [ "$rigName" = "CheckList" ] ; then
 		rigSchema="$( printf '%s\n' "$rigFloor" | LC_ALL=C awk -v path="t.$rigIndex.inputSchema" -v mode=raw -f "$rigHere/harness/AgentsHarnessJsonField.awk" 2> /dev/null )"

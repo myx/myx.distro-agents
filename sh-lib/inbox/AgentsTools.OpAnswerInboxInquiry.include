@@ -83,7 +83,7 @@
 		## Only an open inquiry is answered: one in incoming/ of the member's own inbox, which a processed or an absent item is not.
 		type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 		local answerOriginal=""
-		answerOriginal="$( AgentsToolsInboxItemFind "$memberName" "$itemName" no )" || answerOriginal=""
+		answerOriginal="$( AgentsToolsInboxItemFind "$memberName" "$itemName" no )" || :
 		if [ -z "$answerOriginal" ] ; then
 			if AgentsToolsInboxItemProcessed "$memberName" "$itemName" ; then
 				echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: $itemName is processed already, and only an open inquiry is answered -- nothing was written" >&2

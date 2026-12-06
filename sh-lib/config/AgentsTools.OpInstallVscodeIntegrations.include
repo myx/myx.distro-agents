@@ -43,7 +43,7 @@
 		## composes with, so an install run outside a console still names this server.
 		local mcpRoot="" serverScript=""
 		type AgentsHarnessMcpCommonServerScript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpConfig.include"
-		serverScript="$( AgentsHarnessMcpCommonServerScript "$workspace" )" || serverScript=""
+		serverScript="$( AgentsHarnessMcpCommonServerScript "$workspace" )" || :
 		mcpRoot="${serverScript%/bin/lib/agentMcpServer.Common}"
 
 		local vscodeMcpDir="$workspace/.vscode"

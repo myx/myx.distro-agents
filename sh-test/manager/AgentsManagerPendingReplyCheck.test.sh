@@ -84,7 +84,7 @@ mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/spawned/rig-cow" "$rigWs/
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_WORKSPACE_DOMAIN=rig.slack.example\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 : > "$rigWs/.local/agents/permissions.registry"
 rigHost="$( hostname -s 2>/dev/null || echo unknown )"
-rigAcct="$( id -un 2>/dev/null )" || rigAcct=""
+rigAcct="$( id -un 2>/dev/null )" || :
 rigAcct="$( printf '%s' "$rigAcct" | LC_ALL=C tr -s ' \t\r\n' '_' )"
 [ -n "$rigAcct" ] || rigAcct="unknown"
 ## The member a console answer stands as (F6.10): user-<account>, the account in the small letters, digits and hyphens a name takes, never magic-coordinator.

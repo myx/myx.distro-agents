@@ -23,7 +23,7 @@ AgentsToolsSuperviseStartFailing(){ ## workspace, now, table
 		## The run's log through the session store's own reader, in the scanned workspace.
 		failWhy=""
 		if MMDAPP="$failWs" AgentsSessionLogInto failLog "$failSpid" ; then
-			failWhy="$( LC_ALL=C grep -m1 -E 'ERROR|No such file|line [0-9]+: |command not found|unbound variable' "$failLog" 2> /dev/null | LC_ALL=C cut -c1-140 )" || failWhy=""
+			failWhy="$( LC_ALL=C grep -m1 -E 'ERROR|No such file|line [0-9]+: |command not found|unbound variable' "$failLog" 2> /dev/null | LC_ALL=C cut -c1-140 )" || :
 		fi
 		printf 'start-failing %s %s %s failed=%s last=%sm why=%s\n' "${failWs##*/}" "${failSid:0:8}" "$failMember" "$failCount" "$failAge" "${failWhy:-none in its log}"
 	done <<< "$( printf '%s\n' "$3" | LC_ALL=C awk -F'\t' -v now="$failNow" '

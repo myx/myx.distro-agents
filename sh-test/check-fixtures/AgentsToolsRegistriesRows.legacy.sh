@@ -38,7 +38,7 @@ AgentsToolsRegistryLegacyFrontmatter(){ ## file
 AgentsToolsRegistryLegacySessionState(){ ## session id
 	local stateText stateWord
 	case "$1" in -|.|..|*/*) printf '%s\n' "- -" ; return 0 ;; esac
-	stateText="$( cat "$MMDAPP/.local/agents/sessions/$1/control/state" 2>/dev/null )" || stateText=""
+	stateText="$( cat "$MMDAPP/.local/agents/sessions/$1/control/state" 2>/dev/null )" || :
 	stateWord="$( AgentsToolsRegistryLegacyHeader "$stateText" state )"
 	case "$stateWord" in
 		[abcdefghijklmnopqrstuvwxyz]*) ;;
@@ -201,14 +201,14 @@ AgentsToolsRegistryLegacyRenderSpawnedSessions(){ ## view, session-id filter, st
 		return 0
 	fi
 	AgentsToolsRegistryPendingRepliesRebuild || :
-	thisHost="$( hostname -s 2>/dev/null )" || thisHost=""
+	thisHost="$( hostname -s 2>/dev/null )" || :
 	[ -n "$thisHost" ] || thisHost="unknown"
-	thisWorkspace="$( basename "$MMDAPP" 2>/dev/null )" || thisWorkspace=""
+	thisWorkspace="$( basename "$MMDAPP" 2>/dev/null )" || :
 	[ -n "$thisWorkspace" ] || thisWorkspace="unknown"
 	printf 'registry: %s -- rebuilt by this scan\n' "$registryFile"
 	printf 'this-host: %s\n' "$thisHost"
 	printf 'this-workspace: %s\n' "$thisWorkspace"
-	psText="$( ps -A -ww -o pid=,args= 2>/dev/null )" || psText=""
+	psText="$( ps -A -ww -o pid=,args= 2>/dev/null )" || :
 	## The six columns appended to the registry file since are not this render's: it prints fourteen.
 	## A row of more words than columns keeps them all together, as it did before them.
 	while read -r rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLogThread rowSessionThread rowWorkspace rowAppended ; do

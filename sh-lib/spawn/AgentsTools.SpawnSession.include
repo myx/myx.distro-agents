@@ -463,11 +463,11 @@ case "$1" in
 			## The caller the parent stands for: its member, its session and its thread, read before any spawn.
 			type AgentsToolsRunRouteValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include" || { set +e ; return 1 ; }
 			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-			partitionMember="$( AgentsToolsActingMember 2> /dev/null )" || partitionMember=""
+			partitionMember="$( AgentsToolsActingMember 2> /dev/null )" || :
 			type AgentsToolsSessionCurrentId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
 			partitionSession="$( AgentsToolsSessionCurrentId )"
 			type AgentsToolsSessionCurrentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
-			partitionThread="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || partitionThread=""
+			partitionThread="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
 			## A caller that is no member and names the member its runs report to (--parent-member: the schedule names
 			## magic-coordinator) is that member here, so the parent reports to it and never to the account at the console.
 			if [ -z "$partitionMember" ] && [ -n "${sessionParentMember:-}" ] ; then
@@ -480,7 +480,7 @@ case "$1" in
 			elif [ -n "$partitionMember" ] ; then
 				partitionReports="$partitionMember"
 			else
-				partitionReports="$( id -un 2> /dev/null )" || partitionReports=""
+				partitionReports="$( id -un 2> /dev/null )" || :
 				partitionReports="${partitionReports:-${USER:-${LOGNAME:-}}}"
 				[ -z "$partitionReports" ] || partitionReports="user-$partitionReports"
 			fi

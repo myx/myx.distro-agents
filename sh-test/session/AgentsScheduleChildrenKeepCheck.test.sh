@@ -53,7 +53,7 @@ rigAssert "nothing is written"                                 "$( [ -e "$rigWs/
 
 echo "-- 5. the default bound stands at 300 s, not 3600 --"
 ## A mark 900 s old separates the two: past 300, well short of 3600. Both platforms' `date` are tried, and the arm skips where neither answers.
-rigAgo="$( date -r "$(( $( date +%s ) - 900 ))" '+%Y%m%d%H%M' 2> /dev/null || date -d "@$(( $( date +%s ) - 900 ))" '+%Y%m%d%H%M' 2> /dev/null )" || rigAgo=""
+rigAgo="$( date -r "$(( $( date +%s ) - 900 ))" '+%Y%m%d%H%M' 2> /dev/null || date -d "@$(( $( date +%s ) - 900 ))" '+%Y%m%d%H%M' 2> /dev/null )" || :
 if [ -n "$rigAgo" ] ; then
 	rigKeepDefault(){ ( MMDAPP="$rigWs" ; export MMDAPP ; unset MDAT_SCHEDULE_CHILDREN_REPAIR_SECONDS ; . "$rigLib/schedule/AgentsTools.ScheduleThread.include" ; AgentsToolsScheduleThreadChildrenKeep ) 2> /dev/null ; }
 	rm -rf "$rigWs/.local/agents/children"

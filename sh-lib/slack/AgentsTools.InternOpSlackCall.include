@@ -311,7 +311,7 @@
 			if [ "${agentsSlackUserTokenMemoMember:-}" = "$callerMember" ] && [ -n "${agentsSlackUserTokenMemoSet:-}" ] ; then
 				memberUserToken="$agentsSlackUserTokenMemoValue"
 			else
-				memberUserToken="$( AgentsToolsCommsOwnSettingsApply "$callerMember" && AgentsToolsConfigOption "$callerMember" --select "$( AgentsToolsCommsClientKey "$callerMember" SLACK_USER_TOKEN )" )" || memberUserToken=""
+				memberUserToken="$( AgentsToolsCommsOwnSettingsApply "$callerMember" && AgentsToolsConfigOption "$callerMember" --select "$( AgentsToolsCommsClientKey "$callerMember" SLACK_USER_TOKEN )" )" || :
 				agentsSlackUserTokenMemoMember="$callerMember" ; agentsSlackUserTokenMemoValue="$memberUserToken" ; agentsSlackUserTokenMemoSet="yes"
 			fi
 		fi
@@ -343,7 +343,7 @@
 			## Resolved here and never re-read later -- an identity that shifts
 			## between selection and send is the defect this op exists to avoid.
 			local botTokenLine=""
-			botTokenLine="$( AgentsToolsResolveSlackBotToken "$callerMember" )" || botTokenLine=""
+			botTokenLine="$( AgentsToolsResolveSlackBotToken "$callerMember" )" || :
 			read -r botTokenSource token <<< "$botTokenLine"
 		fi
 		if [ -z "$token" ] ; then

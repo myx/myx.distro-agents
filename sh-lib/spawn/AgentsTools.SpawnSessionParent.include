@@ -65,7 +65,7 @@ AgentsToolsSpawnSessionRecordNote(){ ## spawn record file
 		noteTries=$(( noteTries + 1 ))
 		noteSeen="" ; IFS= read -r -d '' noteSeen < "$noteFile" 2> /dev/null || :
 		[ -n "$noteSeen" ] || break
-		noteBody="$( printf '%s' "$noteSeen" | LC_ALL=C awk -v opsFile="$noteOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" 2> /dev/null )" || noteBody=""
+		noteBody="$( printf '%s' "$noteSeen" | LC_ALL=C awk -v opsFile="$noteOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" 2> /dev/null )" || :
 		[ -n "$noteBody" ] || break
 		type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 		printf '%s\n' "$noteBody" | AgentsSpawnRecordWrite "$noteFile" "" "$noteSeen" && { rm -f "$noteOps" ; return 0 ; }
@@ -103,7 +103,7 @@ AgentsToolsSpawnLimitReached(){ ## the board item the start is on (optional: an 
 	fi
 	if [ -z "$limitValue" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
-		limitValue="$( AgentsToolsConfigOption magic-team --select SPAWN_LIMIT 2> /dev/null )" || limitValue=""
+		limitValue="$( AgentsToolsConfigOption magic-team --select SPAWN_LIMIT 2> /dev/null )" || :
 	fi
 	case "$limitValue" in '') limitValue="$agentsSpawnLimitDefault" ;; 0|*[!0123456789]*) return 1 ;; esac
 	type AgentsToolsRegistryRunningRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" || return 1
@@ -142,16 +142,16 @@ AgentsToolsSpawnQueue(){ ## the limit line, the routine, the members, the descri
 		printf -- '- routine: %s\n- members: %s\n- description: %s\n\n## Task\n\n%s\n' "$2" "$3" "${4:--}" "${5:--}"
 	} > "$queueFile"
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-	queueBy="$( AgentsToolsActingMember 2> /dev/null )" || queueBy=""
+	queueBy="$( AgentsToolsActingMember 2> /dev/null )" || :
 	[ -n "$queueBy" ] || queueBy="magic-coordinator"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include" --upsert-inbox-inquiry magic-coordinator "$queueName" --from-member "$queueBy" --from-file "$queueFile" > /dev/null || { rm -f "$queueFile" ; return 1 ; }
 	rm -f "$queueFile"
 	type AgentsToolsScheduleWorkDutyRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
-	queueDuty="$( AgentsToolsScheduleWorkDutyRecord magic-coordinator 2> /dev/null )" || queueDuty=""
+	queueDuty="$( AgentsToolsScheduleWorkDutyRecord magic-coordinator 2> /dev/null )" || :
 	if [ -n "$queueDuty" ] ; then
 		queueSession="$( AgentsToolsFrontmatterKey "$queueDuty" session-id )"
 		type AgentsHarnessCheckListAppendLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
-		queueCount="$( printf 'queued spawn of %s: start it when a run ends (%s)\n' "$2" "${queueName%.md}" | AgentsHarnessCheckListAppendLines "${queueDuty%/*}" magic-coordinator 2> /dev/null )" || queueCount=""
+		queueCount="$( printf 'queued spawn of %s: start it when a run ends (%s)\n' "$2" "${queueName%.md}" | AgentsHarnessCheckListAppendLines "${queueDuty%/*}" magic-coordinator 2> /dev/null )" || :
 	fi
 	printf 'SPAWN_QUEUED=true\nSPAWN_QUEUE_ITEM=%s\nSPAWN_QUEUE_CHECKLIST=%s\n' "${queueName%.md}" "$( [ -n "$queueCount" ] && printf '%s:magic-coordinator' "$queueSession" || printf none )"
 	return 0
@@ -206,7 +206,7 @@ AgentsToolsSpawnSessionParentStart(){ ## parent session id, queue entry
 	if [ "$startMember" != magic-coordinator ] ; then
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 		type AgentsToolsSpawnRoutineIsCoworking > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
-		startRoutineFile="$( AgentsToolsSpawnRoutineResolve "$( AgentsToolsFrontmatterKey "${startArgsFile%/partition.args}/$1.spawn.md" routine )" 2> /dev/null )" || startRoutineFile=""
+		startRoutineFile="$( AgentsToolsSpawnRoutineResolve "$( AgentsToolsFrontmatterKey "${startArgsFile%/partition.args}/$1.spawn.md" routine )" 2> /dev/null )" || :
 		if [ -n "$startRoutineFile" ] && AgentsToolsSpawnRoutineIsCoworking "$startRoutineFile" ; then
 			{ [ -z "$startScope" ] || printf 'scope: %s\n' "$startScope" ; cat "$startTaskFile" ; } \
 				| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" --intern-op-agent-spawn-proxy magic-coordinator ${startArgs[@]+"${startArgs[@]}"} --reports-to "$1" --session-id "$startChild" --context --spawn-session > /dev/null \

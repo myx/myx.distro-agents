@@ -136,18 +136,18 @@ AgentsToolsSuperviseScan(){
 	type AgentsToolsRunWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	## THE PROCESS LIST IS ANSWERED FOR EVERY RECORD AT ONCE, never once a record: `scanLive` the ids a process answers for, and
 	## `scanBegan` every process with the moment it began, the form a record's `run-process:` is kept in.
-	scanLive="$( printf '%s\n' "$scanPs" | AgentsToolsRunWords )" || scanLive=""
+	scanLive="$( printf '%s\n' "$scanPs" | AgentsToolsRunWords )" || :
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-	scanBegan="$( printf '%s\n' "$scanPs" | LC_ALL=C awk 'NF { print $1 ; }' | AgentsToolsRunProcessesBegan )" || scanBegan=""
+	scanBegan="$( printf '%s\n' "$scanPs" | LC_ALL=C awk 'NF { print $1 ; }' | AgentsToolsRunProcessesBegan )" || :
 	for scanWs in ${scanWorkspaces[@]+"${scanWorkspaces[@]}"} ; do
-		scanRigOwner="$( AgentsToolsSuperviseRigOwner "$scanWs" )" || scanRigOwner=""
+		scanRigOwner="$( AgentsToolsSuperviseRigOwner "$scanWs" )" || :
 		scanAgents="$scanWs/.local/agents"
 		[ -d "$scanAgents" ] || { printf 'error %s - no .local/agents here\n' "${scanWs##*/}" ; continue ; }
 		[ -n "$scanPs" ] || printf 'ps-refused %s\n' "${scanWs##*/}"
 		## EVERY RECORD'S FIELDS IN ONE READ OF THEM ALL, before any question is read, since the asks below answer from it:
 		## `<sandbox> <name> <written> <spawn-id> <session-id> <owner> <status> <run-process> <parent-session-id> <agent-less>`, TAB-separated.
 		type AgentsToolsSpawnedRecordRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-		scanTable="$( MDAT_RECORD_ROWS_MAX_AGE_SECONDS="${MDAT_SCAN_RECORD_MAX_AGE_SECONDS:-172800}" AgentsToolsSpawnedRecordRows "$scanWs" spawn-id session-id owner status run-process parent-session-id agent-less routine 2> /dev/null )" || scanTable=""
+		scanTable="$( MDAT_RECORD_ROWS_MAX_AGE_SECONDS="${MDAT_SCAN_RECORD_MAX_AGE_SECONDS:-172800}" AgentsToolsSpawnedRecordRows "$scanWs" spawn-id session-id owner status run-process parent-session-id agent-less routine 2> /dev/null )" || :
 		## A SESSION WHOSE STARTS KEEP FAILING, from the same table: it reads as starting while every start fails.
 		type AgentsToolsSuperviseStartFailing > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseStartFailing.include"
 		AgentsToolsSuperviseStartFailing "$scanWs" "$scanNow" "$scanTable"
@@ -340,11 +340,11 @@ AgentsToolsSuperviseScan(){
 			if [ -z "$scanTool" ] || [ -z "$scanAgeSec" ] ; then
 				## A transcript rolls at its size into `-part2`, `-part3` and on, and its owner reads every part in order.
 				type AgentsTranscriptLastTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptRead.include"
-				scanLine="$( MMDAPP="$scanWs" AgentsTranscriptLastTool "$scanStoreId" )" || scanLine=""
+				scanLine="$( MMDAPP="$scanWs" AgentsTranscriptLastTool "$scanStoreId" )" || :
 				scanStamp="${scanLine%% *}" ; scanName="${scanLine#* }"
 				[ -n "$scanTool" ] || scanTool="$scanName"
 				if [ -z "$scanAgeSec" ] && [ -n "$scanStamp" ] ; then
-					scanEpoch="$( printf '%s\n' "$scanStamp" | LC_ALL=C awk -f "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || scanEpoch=""
+					scanEpoch="$( printf '%s\n' "$scanStamp" | LC_ALL=C awk -f "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 					case "$scanEpoch" in ''|*[!0123456789]*) ;; *) scanAgeSec=$(( scanNow - scanEpoch )) ; [ "$scanAgeSec" -ge 0 ] || scanAgeSec=0 ;; esac
 				fi
 			fi
@@ -375,7 +375,7 @@ AgentsToolsSuperviseScan(){
 				scanAsks="$( printf '%s' "$scanAskSet" | LC_ALL=C awk -v one="$scanSpid" -v two="$scanSid" '$0 == one || ( two != "" && $0 == two ) { n++ ; } END { print n + 0 ; }' )" || scanAsks=0
 			fi
 			## A chat holds every message in full, so its owner reads its tail and never the file.
-			scanMsg="$( MMDAPP="$scanWs" AgentsToolsSessionChatLastMessage "$scanStoreId" )" || scanMsg=""
+			scanMsg="$( MMDAPP="$scanWs" AgentsToolsSessionChatLastMessage "$scanStoreId" )" || :
 			scanMsg="$( printf '%s' "${scanMsg:-none}" | cut -c1-140 )"
 			scanPlan="${scanPlan:-none}"
 			## The word the verdict reads: the mark's own where the run left one, else its transcript's last tool, since a native
@@ -399,7 +399,7 @@ AgentsToolsSuperviseScan(){
 				MMDAPP="$scanWs" AgentsToolsSessionChatDismissedAtInto scanDismissAt "${scanSid:-$scanSpid}" "$scanMember"
 				case "$scanDismissAt" in
 					[0-9][0-9][0-9][0-9]-*)
-						scanDismissEpoch="$( printf '%s\n' "$scanDismissAt" | LC_ALL=C awk -f "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || scanDismissEpoch=""
+						scanDismissEpoch="$( printf '%s\n' "$scanDismissAt" | LC_ALL=C awk -f "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 						case "$scanDismissEpoch" in
 							''|*[!0123456789]*) ;;
 							*) [ "$scanDismissEpoch" -le $(( scanNow - scanAgeSec )) ] || [ $(( scanNow - scanDismissEpoch )) -lt "$scanDismissSec" ] || scanVerdict=dismissed-silent ;;
@@ -427,9 +427,9 @@ AgentsToolsSuperviseScan(){
 			## A base frame (`open=0`) is never `frame-stall`: no move advances it while its session lives, and `stall` covers a stuck run.
 			type AgentsToolsRoutineStackFrameRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
 			type AgentsSessionSandboxRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
-			scanRecordPath="$( MMDAPP="$scanWs" AgentsSessionSandboxRecordPath "$scanSandbox" "$scanRecordName" )" || scanRecordPath=""
+			scanRecordPath="$( MMDAPP="$scanWs" AgentsSessionSandboxRecordPath "$scanSandbox" "$scanRecordName" )" || :
 			scanFrame=""
-			[ -z "$scanRecordPath" ] || scanFrame="$( AgentsToolsRoutineStackFrameRow "$scanRecordPath" 2> /dev/null )" || scanFrame=""
+			[ -z "$scanRecordPath" ] || scanFrame="$( AgentsToolsRoutineStackFrameRow "$scanRecordPath" 2> /dev/null )" || :
 			scanFrameName="$( printf '%s\n' "$scanFrame" | LC_ALL=C cut -f1 )"
 			if [ -n "$scanFrameName" ] && [ "$scanFrameName" != "-" ] ; then
 				scanFrameAt="$( printf '%s\n' "$scanFrame" | LC_ALL=C cut -f2 )"
@@ -524,7 +524,7 @@ AgentsToolsSuperviseScan(){
 		type AgentsReviewWaitLimit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		type AgentsToolsDecisionsField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-		scanBoardRoot="$( AgentsToolsTeamDataRootOf "$scanWs" 2> /dev/null )" || scanBoardRoot=""
+		scanBoardRoot="$( AgentsToolsTeamDataRootOf "$scanWs" 2> /dev/null )" || :
 		if [ -n "$scanBoardRoot" ] ; then
 			scanRevLimit="$( AgentsReviewWaitLimit )"
 			scanRevItems=()
@@ -548,7 +548,7 @@ AgentsToolsSuperviseScan(){
 		## A PROCESS GROUP OF AN ENDED RUN: the leader its record kept is gone, and the group's number still holds a process.
 		## One awk over the record table and two sets read once, never a process a record: `scanGroupPids` every process id,
 		## `scanGroupIds` every group id. A leader pid still among the living is another group's now, so it is no finding.
-		scanGroupPs="$( ps -A -o pid=,pgid= 2> /dev/null )" || scanGroupPs=""
+		scanGroupPs="$( ps -A -o pid=,pgid= 2> /dev/null )" || :
 		scanGroupPids=$'\n'"$( printf '%s\n' "$scanGroupPs" | LC_ALL=C awk 'NF { print $1 ; }' )"$'\n'
 		scanGroupIds=$'\n'"$( printf '%s\n' "$scanGroupPs" | LC_ALL=C awk 'NF { print $2 ; }' )"$'\n'
 		printf '%s\n' "$scanTable" | MDAT_SCAN_LIVE="$scanLive" MDAT_SCAN_PIDS="$scanGroupPids" MDAT_SCAN_GROUPS="$scanGroupIds" \
@@ -569,7 +569,7 @@ AgentsToolsSuperviseScan(){
 	done
 	## THE MACHINE'S RETEST QUEUE, once a scan and not once a workspace, through its store's own owner.
 	type AgentsToolsRetestQueueState > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.include"
-	scanQueueState="$( AgentsToolsRetestQueueState )" || scanQueueState=""
+	scanQueueState="$( AgentsToolsRetestQueueState )" || :
 	[ -z "$scanQueueState" ] || printf 'retest-queue %s %s\n' "${scanWorkspaces[0]##*/}" "$scanQueueState"
 	## The calling supervisor's own CheckList, as a digest, so every supervisor loop reports it beside its findings:
 	## `checklist <member> done=<n> in-progress=<n> open=<n>`, then one `checklist-doing` or `checklist-open` line an item.

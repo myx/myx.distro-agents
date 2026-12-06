@@ -116,7 +116,7 @@
 		if [ -n "$earlyItem" ] ; then
 			earlyItem="${earlyItem##*/}" ; earlyItem="${earlyItem%.md}"
 		else
-			earlyItem="$( AgentsToolsDecisionsItemFromRef "$earlyTaskRef" "$earlySession" 2>/dev/null )" || earlyItem=""
+			earlyItem="$( AgentsToolsDecisionsItemFromRef "$earlyTaskRef" "$earlySession" 2>/dev/null )" || :
 		fi
 		local earlyPath earlyLine
 		[ -n "$earlyItem" ] && earlyPath="$( AgentsToolsDecisionsItemPath "$earlyItem" )" || return 0

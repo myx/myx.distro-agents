@@ -480,7 +480,7 @@ rigDefaultSources(){ ## workspace, session, spawn id, conversation threads (opti
 		[ -z "${4:-}" ] || export MDAT_CONVERSATION_THREADS="$4"
 		[ -z "${5:-}" ] || export MDAT_SESSION_THREAD="$5"
 		. "$rigOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" 2> /dev/null || :
-		rigDefaultsOut="$( AgentsToolsWaitDefaultSources 2> /dev/null )" || rigDefaultsOut=""
+		rigDefaultsOut="$( AgentsToolsWaitDefaultSources 2> /dev/null )" || :
 		printf '%s' "${rigDefaultsOut:-<nothing>}"
 	)
 }

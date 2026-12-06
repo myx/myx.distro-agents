@@ -187,7 +187,7 @@
 			[ -z "$pendingWithdrawnBy" ] || printf 'upsert\twithdrawn-by\t%s\n' "${pendingWithdrawnBy//$'\n'/ }"
 			[ -z "$pendingWithdrawReason" ] || printf 'upsert\twithdraw-reason\t%s\n' "${pendingWithdrawReason//$'\n'/ }"
 		} > "$pendingOps" || { rm -f "$pendingOps" ; AgentsToolsLocalLockGive "$pendingLock" ; set +e ; return 1 ; }
-		pendingBody="$( LC_ALL=C awk -v opsFile="$pendingOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$pendingFile" )" || pendingBody=""
+		pendingBody="$( LC_ALL=C awk -v opsFile="$pendingOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$pendingFile" )" || :
 		rm -f "$pendingOps"
 		if [ -z "$pendingBody" ] ; then
 			AgentsToolsLocalLockGive "$pendingLock"
@@ -244,8 +244,8 @@
 		if [ -z "$pendingVerdict" ] ; then
 			local dropOwner="" dropSession=""
 			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-			dropOwner="$( AgentsToolsFrontmatterKey "$pendingFile" owner )" || dropOwner=""
-			dropSession="$( AgentsToolsFrontmatterKey "$pendingFile" session-id )" || dropSession=""
+			dropOwner="$( AgentsToolsFrontmatterKey "$pendingFile" owner )" || :
+			dropSession="$( AgentsToolsFrontmatterKey "$pendingFile" session-id )" || :
 			if [ -n "$dropOwner" ] && [ -n "$dropSession" ] ; then
 								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$dropOwner" --wait-drop --wait-session-id "$dropSession" --wait-source "ask:$pendingId" > /dev/null
 			fi

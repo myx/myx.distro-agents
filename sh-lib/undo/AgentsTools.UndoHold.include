@@ -67,7 +67,7 @@ if ! type AgentsToolsUndoHoldState >/dev/null 2>&1 ; then
 	AgentsToolsUndoHoldDrop(){ ## folder, session id, record id
 		local dropMarker="$1/undo.hold" dropKeep
 		[ -f "$dropMarker" ] || return 0
-		dropKeep="$( LC_ALL=C awk -v want="$2/$3" '$0 != want' "$dropMarker" 2> /dev/null )" || dropKeep=""
+		dropKeep="$( LC_ALL=C awk -v want="$2/$3" '$0 != want' "$dropMarker" 2> /dev/null )" || :
 		if [ -z "$dropKeep" ] ; then
 			rm -f -- "$dropMarker"
 			return 0

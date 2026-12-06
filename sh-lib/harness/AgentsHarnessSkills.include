@@ -205,7 +205,7 @@ AgentsHarnessPrefetchBuild(){
 	pfWanted="$pfMember"$'\t'"$pfMember.armed.md"$'\t'
 	if [ -n "$pfRoutine" ] && AgentsHarnessSkillSegmentOk "$pfRoutine" ; then
 		type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
-		pfRefPath="$( AgentsToolsSpawnRoutineResolve "$pfRoutine" 2> /dev/null )" || pfRefPath=""
+		pfRefPath="$( AgentsToolsSpawnRoutineResolve "$pfRoutine" 2> /dev/null )" || :
 		[ -z "$pfRefPath" ] || pfRefReads="$( AgentsHarnessPrefetchReferenceReads "$pfRefPath" "$pfRoot" )"
 	fi
 	while IFS=$'\t' read -r pfName pfFile ; do
@@ -254,14 +254,14 @@ AgentsHarnessPrefetchBuild(){
 	## each of an optional extended skillset file. The session layer has the rest: the routine of every session whose policy carries one, its dispatch,
 	## its task and its per-task reads.
 	if [ "$pfPolicy" = extended ] ; then
-		pfPlus="$( AgentsHarnessMemberPlusText "$pfRoot" "$pfMember" )" || pfPlus=""
+		pfPlus="$( AgentsHarnessMemberPlusText "$pfRoot" "$pfMember" )" || :
 		[ -z "$pfPlus" ] || printf -v pfText '%s\n\n%s\n\n%s' "$pfText" "## Member+ -- more of the text of $pfMember, the same for every session of $pfMember that declares cache-prefix: extended" "$pfPlus"
 	fi
 	if [ "$pfPolicy" = routine ] && [ -n "$pfRoutine" ] && AgentsHarnessSkillSegmentOk "$pfRoutine" ; then
 		type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 		type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 		agentsPrefetchRoutineFile="$pfRefPath"
-		[ -n "$agentsPrefetchRoutineFile" ] || agentsPrefetchRoutineFile="$( AgentsToolsSpawnRoutineResolve "$pfRoutine" 2> /dev/null )" || agentsPrefetchRoutineFile=""
+		[ -n "$agentsPrefetchRoutineFile" ] || agentsPrefetchRoutineFile="$( AgentsToolsSpawnRoutineResolve "$pfRoutine" 2> /dev/null )" || :
 		if [ -f "$agentsPrefetchRoutineFile" ] ; then
 			AgentsToolsSpawnRoutineKindPathInto pfKindFile "$agentsPrefetchRoutineFile" 2> /dev/null
 			printf -v pfBoardAwk '%s/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk' "${MDLT_ORIGIN:-}"
@@ -277,8 +277,8 @@ AgentsHarnessPrefetchBuild(){
 				printf -v pfRoutineText '%s\n\n%s\n\n%s' "## This session -- the routine" "DistroAgentsSession.fn.sh --get-routine-text $pfRoutine, read for you before your task:" "$( < "$pfRoutineBody" )"
 				pfWhat="$pfWhat, the text of your routine mixed with the routine of its kind"
 				## What a read of the routine is compared with: the checksum of the mixed text as read, and of the two files it is mixed of.
-				harnessPrefetchRoutineSum="$( LC_ALL=C cksum < "$pfRoutineBody" )" || harnessPrefetchRoutineSum=""
-				harnessPrefetchRoutineFiles="$( LC_ALL=C cksum "$agentsPrefetchRoutineFile" ${pfKindFile:+"$pfKindFile"} | LC_ALL=C awk '{ name = $3 ; sub( /^.*\//, "", name ) ; print $1 " " $2 " " name ; }' )" || harnessPrefetchRoutineFiles=""
+				harnessPrefetchRoutineSum="$( LC_ALL=C cksum < "$pfRoutineBody" )" || :
+				harnessPrefetchRoutineFiles="$( LC_ALL=C cksum "$agentsPrefetchRoutineFile" ${pfKindFile:+"$pfKindFile"} | LC_ALL=C awk '{ name = $3 ; sub( /^.*\//, "", name ) ; print $1 " " $2 " " name ; }' )" || :
 				AgentsToolsPrefetchMarkerWrite "${agentsPrefetchRoutineFile##*/}" "$harnessPrefetchRoutineSum"
 			fi
 		fi
@@ -341,7 +341,7 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 			## folder. A link there is one our installer generated, and is never read back.
 			type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 			AgentsToolsSkillsetRootInto skillOwnRoot "${MMDAPP:-}"
-			skillOther="$( AgentsToolsTeamMemberDirectory "$skillLeaf" 2> /dev/null )" || skillOther=""
+			skillOther="$( AgentsToolsTeamMemberDirectory "$skillLeaf" 2> /dev/null )" || :
 			skillVendor=()
 			for skillCandidate in "$HOME/.claude/skills/$skillLeaf" "$HOME"/.claude/skills/*/ ; do
 				skillCandidate="${skillCandidate%/}"
@@ -408,7 +408,7 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 			skillMixins=( --mixin "$skillDir/$skillMember.basic.md" "$skillMember.basic.md" --mixin "$skillDir/$skillMember.armed.md" "$skillMember.armed.md" )
 			if [ "$skillMember" != magic-team ] ; then
 				[ -z "$skillOwnRoot" ] || skillTeamDir="$skillOwnRoot/magic-team"
-				[ -d "$skillTeamDir" ] || skillTeamDir="$( AgentsToolsTeamMemberDirectory magic-team 2> /dev/null )" || skillTeamDir=""
+				[ -d "$skillTeamDir" ] || skillTeamDir="$( AgentsToolsTeamMemberDirectory magic-team 2> /dev/null )" || :
 				if [ -f "$skillTeamDir/magic-team.basic.md" ] && [ -f "$skillTeamDir/magic-team.armed.md" ] ; then
 					## The team's basic file is in the system text of this run when it carries it (harnessSystemShared, F10.7):
 					## it is moved there, so it is left out of the bundle. A served call carries none, and keeps it.
@@ -426,7 +426,7 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 		## on without it; why is kept in the scratch, skill.index.err.
 		local skillReader="${harnessAgent:-${MDAT_SPAWN_AGENT:-}}" skillIndex=""
 		if [ -n "$skillReader" ] && [ "$skillReader" = "$skillMember" ] && [ -f "$skillDir/$skillMember.basic.md" ] ; then
-			skillIndex="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpToolIndex.include" --intern-op-tool-index --ensure 2> "$harnessScratch/skill.index.err" | sed -n '1p' )" || skillIndex=""
+			skillIndex="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpToolIndex.include" --intern-op-tool-index --ensure 2> "$harnessScratch/skill.index.err" | sed -n '1p' )" || :
 			if [ -n "$skillIndex" ] && LC_ALL=C grep -q -x -F -- "# $skillMember" "$skillIndex" 2> /dev/null ; then
 				type AgentsToolsMergeMdFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternMergeMdFiles.include"
 				printf '\n' >> "$harnessScratch/skill.out"

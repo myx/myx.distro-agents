@@ -85,8 +85,8 @@ AgentsToolsMonitoringHealth(){ ## workspace (default MMDAPP)
 
 	## THE FLAGS FIRST: planned maintenance decides how an alarm prints, holding says the schedule starts nothing.
 	type AgentsToolsScheduleOverrideLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
-		healthMaintLeft="$( MMDAPP="$healthWs" AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_PLANNED_MAINTENANCE "$healthNow" 2> /dev/null )" || healthMaintLeft=""
-		healthHold="$( MMDAPP="$healthWs" AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLDING "$healthNow" 2> /dev/null )" || healthHold=""
+		healthMaintLeft="$( MMDAPP="$healthWs" AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_PLANNED_MAINTENANCE "$healthNow" 2> /dev/null )" || :
+		healthHold="$( MMDAPP="$healthWs" AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLDING "$healthNow" 2> /dev/null )" || :
 	case "$healthMaintLeft" in '') healthMaint="" ;; on) healthMaint="on" ;; *) healthMaint="$healthMaintLeft" ;; esac
 	if [ -n "$healthMaint" ] ; then AgentsToolsMonitoringLine health "$healthName" planned-maintenance yes "$healthMaint seconds left" ; else AgentsToolsMonitoringLine health "$healthName" planned-maintenance no "" ; fi
 	if [ -n "$healthHold" ] ; then AgentsToolsMonitoringLine health "$healthName" holding yes "$healthHold" ; else AgentsToolsMonitoringLine health "$healthName" holding no "" ; fi
@@ -96,10 +96,10 @@ AgentsToolsMonitoringHealth(){ ## workspace (default MMDAPP)
 		read -r healthLoad healthDisk healthFile healthLine < /proc/loadavg 2> /dev/null || :
 		healthLoad="$healthLoad $healthDisk $healthFile" ; healthDisk=""
 	else
-		healthLoad="$( sysctl -n vm.loadavg 2> /dev/null | LC_ALL=C tr -d '{}' | LC_ALL=C sed 's/^ *//;s/ *$//' )" || healthLoad=""
+		healthLoad="$( sysctl -n vm.loadavg 2> /dev/null | LC_ALL=C tr -d '{}' | LC_ALL=C sed 's/^ *//;s/ *$//' )" || :
 	fi
 	AgentsToolsMonitoringLine health "$healthName" machine-load "${healthLoad:-unknown}" "1 5 15 minutes"
-	healthDisk="$( AgentsToolsMonitoringDiskFree "$healthWs" )" || healthDisk=""
+	healthDisk="$( AgentsToolsMonitoringDiskFree "$healthWs" )" || :
 	AgentsToolsMonitoringLine health "$healthName" machine-disk "${healthDisk:-unknown}" "GiB free"
 
 	## THE RIG DAEMONS: the schedule thread and the communications reader, by their locks; a lock whose holder is gone is an alarm.
@@ -125,7 +125,7 @@ AgentsToolsMonitoringHealth(){ ## workspace (default MMDAPP)
 		while IFS= read -r healthLine ; do [ -z "$healthLine" ] || healthCount=$(( healthCount + 1 )) ; done <<< "$( MMDAPP="$healthWs" AgentsToolsSpawnedStartedRecords 2> /dev/null )"
 	AgentsToolsMonitoringLine health "$healthName" runs-started "$healthCount" "records with status spawn-started"
 	type AgentsToolsSchedulePaceText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
-		healthPace="$( MMDAPP="$healthWs" AgentsToolsSchedulePaceText 2> /dev/null )" || healthPace=""
+		healthPace="$( MMDAPP="$healthWs" AgentsToolsSchedulePaceText 2> /dev/null )" || :
 	AgentsToolsMonitoringLine health "$healthName" tool-pace "${healthPace:-unknown}" ""
 
 	## THE COMMS: the outbox of every channel, records a send queued and the reader has not posted.
@@ -149,7 +149,7 @@ AgentsToolsMonitoringHealth(){ ## workspace (default MMDAPP)
 	type AgentsToolsWorkspaceMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
 	read -r healthMode healthModeSource <<< "$( MMDAPP="$healthWs" AgentsToolsWorkspaceMode 2> /dev/null )" || :
 	AgentsToolsMonitoringLine health "$healthName" workspace-mode "${healthMode:-unknown}" "${healthModeSource:-}"
-	healthRoot="$( AgentsToolsTeamDataRootOf "$healthWs" 2> /dev/null )" || healthRoot=""
+	healthRoot="$( AgentsToolsTeamDataRootOf "$healthWs" 2> /dev/null )" || :
 	if [ -n "$healthRoot" ] && [ -d "$healthRoot/.git" ] ; then
 		healthCount="$( git -C "$healthRoot" status --porcelain 2> /dev/null | LC_ALL=C grep -c '' )" || healthCount="?"
 		healthDetail="$healthCount uncommitted"

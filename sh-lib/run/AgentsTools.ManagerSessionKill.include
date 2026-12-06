@@ -38,7 +38,7 @@ AgentsToolsManagerKillMark(){ ## spawn record file, who, when
 	mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || return 1
 	markOps="$( mktemp "$MMDAPP/.local/temp/mdat-manager-kill-ops.XXXXXX" )" || return 1
 	printf 'upsert\tkilled-by\t%s\nupsert\tkilled-at\t%s\n' "$2" "$3" > "$markOps" || { rm -f "$markOps" ; return 1 ; }
-	markBody="$( LC_ALL=C awk -v opsFile="$markOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$1" 2>/dev/null )" || markBody=""
+	markBody="$( LC_ALL=C awk -v opsFile="$markOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$1" 2>/dev/null )" || :
 	rm -f "$markOps"
 	[ -n "$markBody" ] || return 1
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
@@ -147,7 +147,7 @@ AgentsToolsManagerKillOwnChain(){ ## pid -- rc 0 where it is this process or an 
 	case "$chainOwn" in ''|*[!0123456789]*) return 1 ;; esac
 	while [ -n "$chainWalk" ] && [ "$chainWalk" -gt 1 ] && [ "$chainSteps" -lt 64 ] ; do
 		[ "$chainWalk" != "$chainOwn" ] || return 0
-		chainWalk="$( ps -o ppid= -p "$chainWalk" 2> /dev/null )" ; chainWalk="${chainWalk// /}" || chainWalk=""
+		chainWalk="$( ps -o ppid= -p "$chainWalk" 2> /dev/null )" ; chainWalk="${chainWalk// /}" || :
 		chainSteps=$(( chainSteps + 1 ))
 	done
 	return 1
@@ -171,8 +171,8 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 	## runs signalled, before that rebuild is asked for; what the rebuild then adds is the runs that joined it.
 	local killOwnRecord="" killOwnSession="" killOwnSpawn="" killOwnMember="" killOwnStatus="" killOwnFound=""
 	if [ -z "$killPlan" ] && [ -d "$MMDAPP/.local/agents/spawned" ] ; then
-		killOwnRecord="$( AgentsToolsSpawnRecord "$killId" < /dev/null )" || killOwnRecord=""
-		[ -n "$killOwnRecord" ] || killOwnRecord="$( AgentsToolsRunOwnRecord "$killId" < /dev/null )" || killOwnRecord=""
+		killOwnRecord="$( AgentsToolsSpawnRecord "$killId" < /dev/null )" || :
+		[ -n "$killOwnRecord" ] || killOwnRecord="$( AgentsToolsRunOwnRecord "$killId" < /dev/null )" || :
 	fi
 	if [ -n "$killOwnRecord" ] ; then
 		killOwnSession="$( AgentsToolsRegistryHeader "$( AgentsToolsRegistryFrontmatter "$killOwnRecord" )" session-id )"
@@ -228,7 +228,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 	type AgentsToolsRunLeftKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunLeft.include"
 	type AgentsReviewEndChild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 	## This host, read once a call as the sibling readers read it: a run whose record names another host is never touched.
-	killHost="$( hostname -s 2> /dev/null )" || killHost=""
+	killHost="$( hostname -s 2> /dev/null )" || :
 	[ -n "$killHost" ] || killHost="unknown"
 	## The `run` rows of the session, as the list prints them: the one run chosen, or each.
 	if [ -z "$scopeFailed" ] ; then
@@ -250,8 +250,8 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 		## cannot measure is kept, as the records of a whole session are.
 		if [ "$killSpawn" = "-" ] && [ "$killLive" != "running" ] && [ "$killStatus" = "spawn-failed" ] ; then
 			case "$killSession" in ''|-|*/*|.|..) continue ;; esac
-			killHostRecord="$( AgentsToolsRunOwnRecord "$killSession" < /dev/null )" || killHostRecord=""
-			[ -n "$killHostRecord" ] || killHostRecord="$( AgentsToolsSpawnRecord "$killSession" < /dev/null )" || killHostRecord=""
+			killHostRecord="$( AgentsToolsRunOwnRecord "$killSession" < /dev/null )" || :
+			[ -n "$killHostRecord" ] || killHostRecord="$( AgentsToolsSpawnRecord "$killSession" < /dev/null )" || :
 			[ -n "$killHostRecord" ] || continue
 			[ "$( AgentsToolsRegistryHeader "$( AgentsToolsRegistryFrontmatter "$killHostRecord" )" host )" = "${killHost:-unknown}" ] || continue
 			killClosed="$( AgentsSessionMarkerFile "$killSession" control/closed )"
@@ -407,10 +407,10 @@ AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "r
 	## written here (sh-lib/templates/tooling-note.post.format.md).
 	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	if [ -n "$finishWhole" ] ; then
-		finishReason="$( ASKP_BLOCK="Reasons/session-killed" ASKP_F_by="$finishWho" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || finishReason=""
+		finishReason="$( ASKP_BLOCK="Reasons/session-killed" ASKP_F_by="$finishWho" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
 		finishIds=" $finishSession "
 	else
-		finishReason="$( ASKP_BLOCK="Reasons/asker-killed" ASKP_F_by="$finishWho" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || finishReason=""
+		finishReason="$( ASKP_BLOCK="Reasons/asker-killed" ASKP_F_by="$finishWho" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
 	fi
 	[ -n "$finishReason" ] || echo "⚠️ WARNING: $MDSC_CMD $finishOp: the reason of a dismissal could not be filled from its template (tooling-note.post.format.md, Reasons), so a question is dismissed with none" >&2
 	finishEnded=0

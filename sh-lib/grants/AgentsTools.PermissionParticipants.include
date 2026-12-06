@@ -210,6 +210,6 @@ AgentsToolsPermissionSessionThread(){ ## session id (a spawn's own, or the cowor
 	threadCow="$( AgentsToolsPermissionShareStore "${1:-}" )"
 	[ -n "$threadCow" ] || return 0
 	threadIs="$( AgentsToolsPermissionSetSpawnHeader "$threadCow" "" session-thread )"
-	[ -n "$threadIs" ] || threadIs="$( AgentsSessionThread "$threadCow" )" || threadIs=""
+	[ -n "$threadIs" ] || threadIs="$( AgentsSessionThread "$threadCow" )" || :
 	case "$threadIs" in ?*:?*) printf '%s' "$threadIs" ;; esac
 }

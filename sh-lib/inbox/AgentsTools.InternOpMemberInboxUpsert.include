@@ -172,7 +172,7 @@ case "$1" in
 		## The item as it is now, where a read finds it, a processed one only with
 		## --include-processed: without it, an item of that name that is processed is refused,
 		## never shadowed by a second one in incoming/.
-		existingPath="$( AgentsToolsInboxItemFind "$memberName" "$itemName" "$includeProcessed" )" || existingPath=""
+		existingPath="$( AgentsToolsInboxItemFind "$memberName" "$itemName" "$includeProcessed" )" || :
 		if [ -z "$existingPath" ] && AgentsToolsInboxItemProcessed "$memberName" "$itemName" ; then
 			echo "$MDSC_CMD: member-inbox-upsert: ⛔ ERROR: $itemName is a processed item of $memberName's inbox, which this call does not see -- give --include-processed to update it; nothing was written" >&2
 			set +e ; return 1

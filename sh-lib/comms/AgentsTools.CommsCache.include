@@ -107,7 +107,7 @@ AgentsToolsCommsCacheInterest(){ ## cache folder, now, the reader's TTL (optiona
 
 	if [ -z "${agentsCommsRigMode+set}" ] ; then
 		type AgentsToolsWorkspaceMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
-		agentsCommsRigMode="$( AgentsToolsWorkspaceMode 2> /dev/null )" || agentsCommsRigMode=""
+		agentsCommsRigMode="$( AgentsToolsWorkspaceMode 2> /dev/null )" || :
 	fi
 	case "$agentsCommsRigMode" in
 		team-rig*)
@@ -214,7 +214,7 @@ AgentsToolsCommsCacheWanted(){ ## cache folder, the recipe line
 	## rig, a check's included, waits on the thread and not on luck.
 	type AgentsToolsSessionCommsStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
 	local wantSaid="" wantPid=""
-	wantSaid="$( AgentsToolsSessionCommsStart 2> /dev/null )" || wantSaid=""
+	wantSaid="$( AgentsToolsSessionCommsStart 2> /dev/null )" || :
 	## AND WAKES IT: the thread sleeps between passes and wakes on USR1 (its own trap), so the pull comes now and not at its next
 	## second. The pid is the one its lock proves live, pid and start together (AgentsToolsSessionCommsLive), read a moment ago.
 	## `recent`: a start was made inside the gap and the reader it made is not holding the lock yet, so there is no pid to wake; it pulls
@@ -402,7 +402,7 @@ AgentsToolsCommsCachePush(){ ## cache folder, now, most (optional; 0 or none: no
 		## weight, so a backlog drains at the rate of messages the channel takes and not at one line a message (AgentsCommsOutboxCoalesce.awk). The posts already
 		## sent are kept as they are, so `sent` still points at the same record. A merge that fails leaves the file as it was.
 		if [ ! -f "$pushDir/.merged.txt" ] ; then
-			pushMerged="$( mktemp "$pushDir/.merge.XXXXXX" 2> /dev/null )" || pushMerged=""
+			pushMerged="$( mktemp "$pushDir/.merge.XXXXXX" 2> /dev/null )" || :
 			if [ -n "$pushMerged" ] ; then
 				LC_ALL=C awk -v sent="$pushSent" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsOutboxCoalesce.awk" "$pushDir/outbox.pushing.txt" > "$pushMerged" 2> /dev/null \
 					&& [ -s "$pushMerged" ] && mv -f "$pushMerged" "$pushDir/outbox.pushing.txt" 2> /dev/null || rm -f "$pushMerged"

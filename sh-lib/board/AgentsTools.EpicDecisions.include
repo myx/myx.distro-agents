@@ -139,12 +139,12 @@ AgentsToolsEpicStepsSection(){ ## member
 	[ -n "$stepNames" ] || return 0
 	printf '\n## Open steps of the active epics\n'
 		while IFS= read -r stepName ; do
-		stepText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-vault-item-read "$stepName" < /dev/null )" || stepText=""
+		stepText="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include" --intern-op-vault-item-read "$stepName" < /dev/null )" || :
 		if [ -z "$stepText" ] ; then
 			printf '\n### %s\n\n(the vault holds no epic of this name that could be read)\n' "$stepName"
 			continue
 		fi
-		stepRows="$( printf '%s\n' "$stepText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsEpicCheck.awk" )" || stepRows=""
+		stepRows="$( printf '%s\n' "$stepText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsEpicCheck.awk" )" || :
 		printf '%s\n' "$stepText" | STEP_ROWS="$stepRows" LC_ALL=C awk -v epicName="$stepName" -v capBytes="$stepCap" '
 			{ line[NR] = $0 ; }
 			END {

@@ -36,7 +36,7 @@ AgentsToolsSpawnedDutyRecords(){ ## -- the paths of the work-duty records, a lin
 	AgentsToolsSpawnedAllRecordsInto dutyPaths "$MMDAPP" || dutyPaths=()
 	type AgentsToolsDutyRoutineRecordPattern > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.include"
 	dutyPattern="$( AgentsToolsDutyRoutineRecordPattern )"
-	dutyList="$( LC_ALL=C grep -l -E "$dutyPattern" ${dutyPaths[@]+"${dutyPaths[@]}"} /dev/null 2> /dev/null )" || dutyList=""
+	dutyList="$( LC_ALL=C grep -l -E "$dutyPattern" ${dutyPaths[@]+"${dutyPaths[@]}"} /dev/null 2> /dev/null )" || :
 	if [ "$dutyTtl" -gt 0 ] && mkdir -p "${dutyCache%/*}" 2> /dev/null && dutyTemp="$( mktemp "$dutyCache.XXXXXX" 2> /dev/null )" ; then
 		{ printf '%s\n' "${dutyNow:-$( date +%s )}" ; [ -z "$dutyList" ] || printf '%s\n' "$dutyList" ; } > "$dutyTemp" 2> /dev/null \
 			&& mv -f "$dutyTemp" "$dutyCache" 2> /dev/null || rm -f "$dutyTemp" 2> /dev/null
@@ -66,7 +66,7 @@ AgentsToolsSpawnedRecordsOfRoutine(){ ## routine file name, cache name -- the pa
 	fi
 	type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	AgentsToolsSpawnedAllRecordsInto routinePaths "$MMDAPP" || routinePaths=()
-	routineList="$( LC_ALL=C grep -l -x -F "routine: $routineName" ${routinePaths[@]+"${routinePaths[@]}"} /dev/null 2> /dev/null )" || routineList=""
+	routineList="$( LC_ALL=C grep -l -x -F "routine: $routineName" ${routinePaths[@]+"${routinePaths[@]}"} /dev/null 2> /dev/null )" || :
 	if [ "$routineTtl" -gt 0 ] && mkdir -p "${routineCache%/*}" 2> /dev/null && routineTemp="$( mktemp "$routineCache.XXXXXX" 2> /dev/null )" ; then
 		{ printf '%s\n' "${routineNow:-$( date +%s )}" ; [ -z "$routineList" ] || printf '%s\n' "$routineList" ; } > "$routineTemp" 2> /dev/null \
 			&& mv -f "$routineTemp" "$routineCache" 2> /dev/null || rm -f "$routineTemp" 2> /dev/null
@@ -99,7 +99,7 @@ AgentsToolsSpawnedStartedRecords(){ ## -- the paths of the started records, a li
 		esac
 	fi
 	type AgentsSpawnedStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-	startedList="$( AgentsSpawnedStartedRecords "$MMDAPP" )" || startedList=""
+	startedList="$( AgentsSpawnedStartedRecords "$MMDAPP" )" || :
 	case "$startedStamp:$startedNow" in *[!0123456789:]*|:*|*:) startedTtl=0 ;; *) [ "$startedStamp" -lt "$startedNow" ] || startedTtl=0 ;; esac
 	if [ "$startedTtl" -gt 0 ] && mkdir -p "${startedCache%/*}" 2> /dev/null && startedTemp="$( mktemp "$startedCache.XXXXXX" 2> /dev/null )" ; then
 		{ printf '%s %s\n' "${startedNow:-$( date +%s )}" "$startedStamp" ; [ -z "$startedList" ] || printf '%s\n' "$startedList" ; } > "$startedTemp" 2> /dev/null \

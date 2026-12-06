@@ -39,7 +39,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 	## The records of this workspace once: `<sandbox> <name> <written> <spawn-id> <status> <owner> <started-at> <description>`, TAB-separated,
 	## and their paths from the store's own walk, for the one question a row cannot answer: what a run left in its output.
 	local boardPaths=() boardWhy
-	boardRecords="$( AgentsToolsSpawnedRecordRows "$boardWs" spawn-id status owner started-at description routine 2> /dev/null )" || boardRecords=""
+	boardRecords="$( AgentsToolsSpawnedRecordRows "$boardWs" spawn-id status owner started-at description routine 2> /dev/null )" || :
 	AgentsToolsSpawnedAllRecordsInto boardPaths "$boardWs" || boardPaths=()
 	(
 		export MDAT_DATA_ROOT="$boardRoot" MMDAPP="$boardWs"

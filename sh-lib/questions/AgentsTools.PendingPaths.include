@@ -46,7 +46,7 @@ AgentsToolsPendingKeys(){ ## has|ids|files|values, line, ...
 		AgentsToolsPendingKeysMatch "$keysMode" "$keysHead" "$MMDAPP/.local/agents/pending-keys.kept" "$@" || keysRc=$?
 		[ "$keysRc" = "3" ] || [ "$keysRc" = "2" ] || return "$keysRc"
 	fi
-	keysMark="$( mktemp "$MMDAPP/.local/agents/pending-keys.kept.XXXXXX" 2> /dev/null )" || keysMark=""
+	keysMark="$( mktemp "$MMDAPP/.local/agents/pending-keys.kept.XXXXXX" 2> /dev/null )" || :
 	## A header field counts only between a record's first two `---` lines; a ts line counts anywhere in it.
 	keysList="$( LC_ALL=C grep -a -H -E '^(---$|(question|thread)-ts: |(status|session-id|item|address-to|collect): )' "$MMDAPP/.local/agents/pending"/*.md 2> /dev/null | LC_ALL=C awk -v keysPrefix="$MMDAPP/.local/agents/pending/" '
 		index( $0, keysPrefix ) != 1 { next ; }
@@ -75,7 +75,7 @@ AgentsToolsPendingStoreKeyFiles(){ ## line, ...
 		AgentsToolsPendingKeysMatch files "$qkHead" "$MMDAPP/.local/agents/pending-store-keys.kept" "$@" || qkRc=$?
 		[ "$qkRc" = "3" ] || [ "$qkRc" = "2" ] || return "$qkRc"
 	fi
-	qkMark="$( mktemp "$MMDAPP/.local/agents/pending-store-keys.kept.XXXXXX" 2> /dev/null )" || qkMark=""
+	qkMark="$( mktemp "$MMDAPP/.local/agents/pending-store-keys.kept.XXXXXX" 2> /dev/null )" || :
 	qkList="$( LC_ALL=C grep -a -H -E '^(question-key|question-ts|revision-ts|thread-ts|address-to|session-id): ' "$qkStore"/*.md "$qkStore"/closed/*.md 2> /dev/null | LC_ALL=C awk -v keysPrefix="$qkStore/" '
 		index( $0, keysPrefix ) == 1 { keysRest = substr( $0, length( keysPrefix ) + 1 ) ; keysCut = index( keysRest, ".md:" ) ; if ( keysCut > 1 ) print substr( keysRest, 1, keysCut - 1 ) "\t" substr( keysRest, keysCut + 4 ) ; }
 	' )"

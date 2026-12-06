@@ -57,7 +57,7 @@ AgentsToolsCollectThreadHolderLives(){ ## `<pid> <start>`
 	local holderPid="${1%% *}" holderStart="${1#* }" holderNow
 	case "$holderPid" in ''|*[!0123456789]*) return 1 ;; esac
 	[ "$holderStart" != "$1" ] && [ -n "$holderStart" ] || return 1
-	holderNow="$( printf '%s\n' "$holderPid" | AgentsToolsRunProcessesBegan )" || holderNow=""
+	holderNow="$( printf '%s\n' "$holderPid" | AgentsToolsRunProcessesBegan )" || :
 	[ "$holderNow" != "$1" ] || return 0
 	[ -z "$holderNow" ] || return 1
 	kill -0 "$holderPid" 2> /dev/null || return 1
@@ -95,7 +95,7 @@ AgentsToolsCollectThreadLockTake(){
 		if [ ! -L "$colThreadLock" ] && ( set -C ; printf '%s' "$colThreadMe" > "$colThreadLock" ) 2> /dev/null ; then
 			return 0
 		fi
-		takeHolder="$( AgentsToolsCollectThreadLockHolder "$colThreadLock" )" || takeHolder=""
+		takeHolder="$( AgentsToolsCollectThreadLockHolder "$colThreadLock" )" || :
 		[ -n "$takeHolder" ] || continue
 		[ "$takeHolder" != "$colThreadMe" ] || return 0
 		AgentsToolsCollectThreadHolderLives "$takeHolder" ; takeTold=$?
@@ -103,7 +103,7 @@ AgentsToolsCollectThreadLockTake(){
 		## Claimed by rename, so of two breakers only one moves it; a fresh lock moved by mistake is put back for its holder.
 		takeStale="$( mktemp "$colThreadLock.stale.XXXXXX" 2> /dev/null )" || continue
 		if mv -f "$colThreadLock" "$takeStale" 2> /dev/null ; then
-			takeMoved="$( AgentsToolsCollectThreadLockHolder "$takeStale" )" || takeMoved=""
+			takeMoved="$( AgentsToolsCollectThreadLockHolder "$takeStale" )" || :
 			rm -f "$takeStale"
 			if [ "$takeMoved" = "$takeHolder" ] ; then
 				colThreadTookOver="$takeHolder"
@@ -171,7 +171,7 @@ AgentsToolsCollectThreadStart(){
 		;;
 	esac
 	disown "$startPid" 2> /dev/null || :
-	startBegan="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || startBegan=""
+	startBegan="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || :
 	{
 		if [ -n "$startBegan" ] ; then
 			printf '%s a start of the source collector is made: pid %s, begun %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$startPid" "${startBegan#* }"

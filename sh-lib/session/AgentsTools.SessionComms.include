@@ -126,7 +126,7 @@ AgentsToolsCommsActivityPass(){ ## now
 	[ "${agentsCommsActivityIdle:-}" != yes ] || [ "$MMDAPP/.local/agents/spawned" -nt "$actStore/.idle" ] || return 0
 	type AgentsSpawnedStoreStampInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	## The clock is read before the copy and the stamp, so a stamp older than the clock is of a second already gone.
-	actClock="$( date +%s )" || actClock=""
+	actClock="$( date +%s )" || :
 	mkdir -p "$actStore" 2> /dev/null || return 0
 	touch -r "$MMDAPP/.local/agents/spawned" "$actStore/.idle" 2> /dev/null || :
 	AgentsSpawnedStoreStampInto actStamp "$MMDAPP"
@@ -342,7 +342,7 @@ AgentsToolsSessionCommsStart(){ ## what (optional: `restart` for the reader repl
 		;;
 	esac
 	disown "$startPid" 2> /dev/null || :
-	startBegan="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || startBegan=""
+	startBegan="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || :
 	{
 		if [ -n "$startBegan" ] ; then
 			printf '%s a start of the communications reader is made: pid %s, begun %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$startPid" "${startBegan#* }"
@@ -454,13 +454,13 @@ AgentsToolsSessionCommsListSweep(){
 		sweepIds="$sweepIds$sweepId"$'\n'
 	done < "$sweepFile"
 	type AgentsToolsSessionControlLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" || return 1
-	[ -z "$sweepIds" ] || sweepLive="$( printf '%s' "$sweepIds" | AgentsToolsSessionControlLive )" || sweepLive=""
+	[ -z "$sweepIds" ] || sweepLive="$( printf '%s' "$sweepIds" | AgentsToolsSessionControlLive )" || :
 	## THE LIVE SESSIONS THE LIST MISSES ARE TAKEN IN HERE, once a minute, by the same walk the bootstrap makes once: a session adds its
 	## own line when its control thread starts, and a session whose thread is not known at that moment is taken away instead and was
 	## never added again, so a list of one line stood beside fourteen live sessions (MDV, 2026-11-09), their threads read only by
 	## the watched pull with its backoff, and a run woke nine minutes after a post in its own thread.
 	local sweepWalk="" sweepWalkId sweepWalkThread
-	sweepWalk="$( AgentsToolsSessionCommsSessions 2> /dev/null )" || sweepWalk=""
+	sweepWalk="$( AgentsToolsSessionCommsSessions 2> /dev/null )" || :
 	{
 		while IFS= read -r sweepId sweepThread ; do
 			[ -n "$sweepId" ] || continue
@@ -492,7 +492,7 @@ AgentsToolsSessionCommsListBootstrap(){
 	local bootFile bootLive
 	[ -n "${MMDAPP:-}" ] || return 0 ; bootFile="$MMDAPP/.local/agents/comms/sessions"
 	[ ! -f "$bootFile" ] || return 0
-	bootLive="$( AgentsToolsSessionCommsSessions )" || bootLive=""
+	bootLive="$( AgentsToolsSessionCommsSessions )" || :
 	[ -n "$bootLive" ] || { : > "$bootFile" 2> /dev/null || : ; return 0 ; }
 	printf '%s\n' "$bootLive" | AgentsToolsSessionCommsListWrite
 	return 0
@@ -687,7 +687,7 @@ AgentsToolsSessionCommsMember(){ ## session
 	if [ -z "$memberRecord" ] && [ -d "$MMDAPP/.local/agents/spawned" ] ; then
 		## The session's first record from the kept per-session list (AgentsTools.StartedRecords.include), never a grep of every record on a comms pass.
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-		memberRecord="$( AgentsToolsSpawnedSessionRecords "$1" own 2> /dev/null | LC_ALL=C sed -n '1p' )" || memberRecord=""
+		memberRecord="$( AgentsToolsSpawnedSessionRecords "$1" own 2> /dev/null | LC_ALL=C sed -n '1p' )" || :
 	fi
 	[ -n "$memberRecord" ] || return 0
 	AgentsToolsFrontmatterKey "$memberRecord" owner
@@ -717,7 +717,7 @@ AgentsToolsSessionCommsRead(){ ## session, conversation:thread, member
 	[ -n "${MMDAPP:-}" ] || return 1
 	readWork="$( mktemp -d "$MMDAPP/.local/agents/comms/read.XXXXXX" 2> /dev/null )" || return 1
 	## The newest ts of the thread in the file, compared as text: Slack's are ten digits, a dot and six.
-	readOldest="$( AgentsToolsSessionChatResolvedStream "$readSession" 2> /dev/null | LC_ALL=C awk -F'\t' -v where="$readThread" '$3 == where && $2 ~ /^[0-9]+\.[0-9]+$/ && ( $2 "" ) > ( newest "" ) { newest = $2 ; } END { print newest ; }' )" || readOldest=""
+	readOldest="$( AgentsToolsSessionChatResolvedStream "$readSession" 2> /dev/null | LC_ALL=C awk -F'\t' -v where="$readThread" '$3 == where && $2 ~ /^[0-9]+\.[0-9]+$/ && ( $2 "" ) > ( newest "" ) { newest = $2 ; } END { print newest ; }' )" || :
 	AgentsToolsSessionCommsIndexCount "$readDir/$agentsSessionChatName.index" ; readBefore="$agentsCommsIndexCount"
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$readMember" "$readThread" --thread --identity-bot ${readOldest:+--oldest "$readOldest"} > "$readWork/read" 2> "$readWork/err" || readRc=$?
@@ -795,9 +795,9 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 	type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include" || return 1
 	if [ "$postIdentity" = "user" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		postToken="$( AgentsToolsCommsOwnSettingsApply "$postMember" && AgentsToolsConfigOption "$postMember" --select SLACK_USER_TOKEN 2> /dev/null )" || postToken=""
+		postToken="$( AgentsToolsCommsOwnSettingsApply "$postMember" && AgentsToolsConfigOption "$postMember" --select SLACK_USER_TOKEN 2> /dev/null )" || :
 	else
-		postLine="$( AgentsToolsResolveSlackBotToken "$postMember" )" || postLine=""
+		postLine="$( AgentsToolsResolveSlackBotToken "$postMember" )" || :
 		postToken="${postLine#* }"
 	fi
 	if [ -z "$postToken" ] ; then
@@ -834,9 +834,9 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 		return 1
 	fi
 	if [[ "$postResponse" == *'"ok":true'* ]] ; then
-		postChannel="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=channel -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || postChannel=""
-		postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || postTs=""
-		postThread="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.thread_ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || postThread=""
+		postChannel="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=channel -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+		postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+		postThread="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.thread_ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 		[ -n "$postThread" ] || postThread="$postTs"
 		rm -f "$postFile"
 		if [ -n "$postChannel" ] && [ -n "$postTs" ] ; then
@@ -846,7 +846,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 			if [ -n "$postLocal" ] ; then
 				type AgentsToolsCommsCachePostLink > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 				AgentsToolsCommsCacheSlackDir "$postMember" "$( [ "$postIdentity" = "bot" ] && printf true || printf false )" "${postChannel#client:}" "${postThread#*:}" 2> /dev/null || :
-				postText="$( printf '%s\n' "$postPayload" | LC_ALL=C awk -v path=text -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || postText=""
+				postText="$( printf '%s\n' "$postPayload" | LC_ALL=C awk -v path=text -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 				[ -z "${agentsCommsCacheDir:-}" ] || AgentsToolsCommsCachePostLink "$agentsCommsCacheDir" "$postMember" "$postLocal" "" "$postTs" "$postText" || :
 			fi
 			## The copies of this post in the sessions whose thread it went into take the same ts (kept when it was queued).
@@ -904,7 +904,7 @@ AgentsToolsSessionCommsTake(){ ## session, the file left in chat.inbox
 		;;
 	esac
 	takeFrom="${takeHead%% -> *}" ; takeTo="${takeHead#* -> }" ; takeTo="${takeTo%:}"
-	takeThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$takeSession" )" || takeThread=""
+	takeThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$takeSession" )" || :
 	for takeOne in ${takeTo//,/ } ; do
 		[ "$takeOne" = "all" ] || takeAddr+=( --address-to "$takeOne" )
 	done
@@ -1048,7 +1048,7 @@ AgentsToolsSessionCommsInject(){ ## session, from, to (comma-joined; empty for a
 	mkdir -p "$injectDir/chat.inbox" 2> /dev/null || { echo "⛔ ERROR: $MDSC_CMD --intern-session-comms --inject: $injectDir/chat.inbox could not be made" >&2 ; return 1 ; }
 	## Named by its time, then a name of mktemp's, so that two left in one second are two; it is a message only once it ends in .msg.
 
-	injectName="$( mktemp "$injectDir/chat.inbox/$( date -u +%Y%m%dT%H%M%SZ ).XXXXXX" 2> /dev/null )" || injectName=""
+	injectName="$( mktemp "$injectDir/chat.inbox/$( date -u +%Y%m%dT%H%M%SZ ).XXXXXX" 2> /dev/null )" || :
 	{ [ -n "$injectName" ] && { printf '%s -> %s:\n' "$injectFrom" "$injectTo" ; cat ; } > "$injectName" && mv -f "$injectName" "$injectName.msg" ; } 2> /dev/null \
 		|| { rm -f "$injectName" 2> /dev/null ; echo "⛔ ERROR: $MDSC_CMD --intern-session-comms --inject: the message could not be written to $injectDir/chat.inbox" >&2 ; return 1 ; }
 	printf '%s\n' "${injectName##*/}.msg"

@@ -26,11 +26,11 @@ type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 AgentsToolsInboxToProcessedReply(){ ## owner (who processed), request (name), requester
 	local replyText="" replyFile="" replyRc=0 replyName
 	type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-	replyText="$( ASKP_F_owner="$1" ASKP_F_requester="$3" ASKP_F_request="$2" AgentsToolsEscalationNote "Inbox/inquiry-reply" )" || replyText=""
+	replyText="$( ASKP_F_owner="$1" ASKP_F_requester="$3" ASKP_F_request="$2" AgentsToolsEscalationNote "Inbox/inquiry-reply" )" || :
 	replyName="note-$( date -u +%Y%m%dT%H%MZ )-inquiry-reply-${2##*-}"
 	replyName="${replyName%.md}.md"
 	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
-	replyFile="$( mktemp "$MMDAPP/.local/temp/agent-inbox-reply.XXXXXX" )" || replyFile=""
+	replyFile="$( mktemp "$MMDAPP/.local/temp/agent-inbox-reply.XXXXXX" )" || :
 	if [ -z "$replyText" ] || [ -z "$replyFile" ] ; then
 		[ -z "$replyFile" ] || rm -f "$replyFile"
 		echo "$MDSC_CMD: ⚠️ WARNING: $2 is processed, but the note to $3 could not be filled from its template (tooling-note.post.format.md, Inbox/inquiry-reply)" >&2
@@ -180,12 +180,12 @@ case "$1" in
 		fi
 
 		local inboxBase="" inboxDirResolved=""
-		inboxBase="$( cd "$MDAT_DATA_ROOT/inboxes" 2>/dev/null && pwd -P )" || inboxBase=""
+		inboxBase="$( cd "$MDAT_DATA_ROOT/inboxes" 2>/dev/null && pwd -P )" || :
 		if [ -z "$inboxBase" ] ; then
 			echo "$MDSC_CMD: inbox-to-processed: ⛔ ERROR: no such inbox root: $MDAT_DATA_ROOT/inboxes" >&2
 			set +e ; return 1
 		fi
-		inboxDirResolved="$( cd "$MDAT_DATA_ROOT/inboxes/$inboxMember" 2>/dev/null && pwd -P )" || inboxDirResolved=""
+		inboxDirResolved="$( cd "$MDAT_DATA_ROOT/inboxes/$inboxMember" 2>/dev/null && pwd -P )" || :
 		if [ -z "$inboxDirResolved" ] ; then
 			echo "$MDSC_CMD: inbox-to-processed: ⛔ ERROR: no such inbox: $MDAT_DATA_ROOT/inboxes/$inboxMember" >&2
 			set +e ; return 1
@@ -199,7 +199,7 @@ case "$1" in
 		esac
 		## The item where a read finds it, and the stamped one goes to processed/.
 		local sourcePath="" targetPath=""
-		sourcePath="$( AgentsToolsInboxItemFind "$inboxMember" "$itemName" "$includeProcessed" )" || sourcePath=""
+		sourcePath="$( AgentsToolsInboxItemFind "$inboxMember" "$itemName" "$includeProcessed" )" || :
 		if [ -z "$sourcePath" ] ; then
 			## Processed already: a plain mark has nothing to do; an edit sees only
 			## incoming/ without --include-processed, so it finds no item.
@@ -228,7 +228,7 @@ case "$1" in
 		## retention clock), and a plain re-mark is a successful no-op -- no write,
 		## no commit. Edits still apply to an already-marked item.
 		local existingProcessedAt="" existingMarked="false" existingLine=""
-		existingLine="$( printf '%s\n' "$sourcePath" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxProcessedAtList.awk" )" || existingLine=""
+		existingLine="$( printf '%s\n' "$sourcePath" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxProcessedAtList.awk" )" || :
 		## `|| ...` because this file runs under `set -e`: a bare capture aborts the op instead of returning through its own error path.
 		if [ -n "$existingLine" ] ; then
 			existingMarked="true"
@@ -325,7 +325,7 @@ case "$1" in
 		## calls from subshells of one shell have one $$ and met on one name.
 		AgentsToolsInboxReady "$inboxMember" || { set +e ; return 1 ; }
 		local tempPath=""
-		tempPath="$( mktemp "${targetPath%/*}/.$itemName.inbox-to-processed.XXXXXX" )" || tempPath=""
+		tempPath="$( mktemp "${targetPath%/*}/.$itemName.inbox-to-processed.XXXXXX" )" || :
 		if [ -z "$tempPath" ] || ! printf '%s\n' "$body" > "$tempPath" || ! mv -f -- "$tempPath" "$targetPath" ; then
 			[ -z "$tempPath" ] || rm -f -- "$tempPath"
 			echo "$MDSC_CMD: inbox-to-processed: ⛔ ERROR: could not write the marked item: $targetPath" >&2
@@ -340,7 +340,7 @@ case "$1" in
 
 		## One path: the item itself, edited in place. The commit and the push are the team-data thread's (AgentsToolsTeamDataCommitPaths): this op writes files.
 		local repoRoot=""
-		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || repoRoot=""
+		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 		if [ -n "$repoRoot" ] ; then
 			if [ "$bytesSame" = "true" ] ; then
 				echo "# $MDSC_CMD: inbox-to-processed: ${targetPath#"$MDAT_DATA_ROOT"/} unchanged, nothing to commit" >&2
