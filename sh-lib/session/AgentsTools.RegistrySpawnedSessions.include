@@ -445,7 +445,7 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 	## the count moves when one is added or removed even where the writer gave it an older date (a rig does exactly that to
 	## model a run that failed an hour ago). One find a call, no process a record.
 	if [ -f "$MMDAPP/.local/agents/spawned-sessions.registry" ] ; then
-		keptStamp="$( { LC_ALL=C cksum < "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null ; find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f 2> /dev/null | LC_ALL=C wc -l ; } | LC_ALL=C tr -d ' ' | LC_ALL=C tr '\n' '-' )" || keptStamp=""
+		keptStamp="$( { LC_ALL=C cksum < "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null ; find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' ; } | LC_ALL=C tr -d ' ' | LC_ALL=C tr '\n' '-' )" || keptStamp=""
 	else
 		keptStamp="none"
 	fi
@@ -458,7 +458,7 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 			## that would rebuild the registry is the one this copy skips. One find over the sandbox root, no process per record.
 			if [ "$(( keptNow - keptAt ))" -lt "$keptTtl" ] && [ -n "$keptStamp" ] && [ -f "$keptStampFile" ] \
 				&& [ "$( LC_ALL=C sed -n 1p "$keptStampFile" 2> /dev/null )" = "$keptStamp" ] \
-				&& [ -z "$( find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -newer "$keptFile" 2> /dev/null | LC_ALL=C head -1 )" ] ; then
+				&& [ -z "$( find "$MMDAPP/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -newer "$keptFile" -print -quit 2> /dev/null )" ] ; then
 				cat "$keptFile" 2> /dev/null && return 0
 			fi
 		;;

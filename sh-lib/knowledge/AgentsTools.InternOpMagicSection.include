@@ -50,7 +50,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 	local upsertDir upsertRel upsertBehind=""
 	upsertDir="${upsertPath%/*}" ; [ "$upsertDir" != "$upsertPath" ] || upsertDir="."
 	if git -C "$upsertDir" rev-parse --is-inside-work-tree > /dev/null 2>&1 ; then
-		upsertRel="$( git -C "$upsertDir" ls-files --full-name -- "${upsertPath##*/}" 2> /dev/null | head -n 1 )"
+		upsertRel="$( git -C "$upsertDir" ls-files --full-name -- "${upsertPath##*/}" 2> /dev/null | sed -n 1p )"
 		if [ -n "$upsertRel" ] && [ -z "$( git -C "$upsertDir" status --porcelain -- "${upsertPath##*/}" 2> /dev/null )" ] ; then
 			upsertBehind="$( git -C "$upsertDir" rev-list --count 'HEAD..@{u}' -- "$upsertRel" 2> /dev/null )" || upsertBehind=""
 			case "$upsertBehind" in ''|0|*[!0123456789]*) ;; *)

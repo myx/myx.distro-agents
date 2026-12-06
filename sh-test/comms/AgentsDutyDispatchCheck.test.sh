@@ -61,7 +61,7 @@ rigSend(){ ## arguments of the operation after the member
 	rigEnv bash "$rigFront" --send-duty-dispatch --team-member magic-coordinator "$@" > "$rigTmp/out" 2> "$rigTmp/err"
 }
 rigPosts(){ LC_ALL=C grep -c '^chat.postMessage ' "$rigScenario/calls" 2> /dev/null || : ; }
-rigInbox(){ find "$rigWs/.local/agents" -path '*inbox*' -name 'inquiry-*duty-dispatch*' -type f 2> /dev/null | wc -l | tr -d ' ' ; }
+rigInbox(){ find "$rigWs/.local/agents" -path '*inbox*' -name 'inquiry-*duty-dispatch*' -type f 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' ; }
 ## One of the Wait result's two steps, run as the Wait runs it: sourced inside a function, with memberName, waitEnd and, for the
 ## answered step, the arrivals in owedFiles. stdin holds the arrivals for that step.
 rigStoreCall(){ ## step (Answered or Print), member, now

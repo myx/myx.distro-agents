@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpMemberIncomingSync.include -- the --intern-op-member-incoming-sync operation. Its body, sourced from its own arm of DistroAgentsTools.fn.sh.
+##
+
+			shift
+			local incomingMember="${1:-}"
+			if [ -z "$incomingMember" ] ; then
+				echo "$MDSC_CMD: member-incoming-sync: ⛔ ERROR: syntax is <team-member>" >&2
+				set +e ; return 1
+			fi
+			AgentsToolsAssertBareName "$incomingMember" "<team-member>" member-incoming-sync || { set +e ; return 1 ; }
+			type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+			AgentsToolsSlackMemberPresent "$incomingMember" member-incoming-sync || { set +e ; return 1 ; }
+			type AgentsToolsIncomingSync > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Incoming.include"
+			AgentsToolsIncomingSync "$incomingMember"
+			return $?

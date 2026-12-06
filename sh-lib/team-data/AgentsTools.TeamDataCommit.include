@@ -332,7 +332,7 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 	gitAddStale(){
 		local lockFile="$1" holder=""
 		[ -n "$lockFile" ] && [ -e "$lockFile" ] || return 1
-		holder="$( pgrep -f "git.*$( printf '%s' "$repoRoot" | sed 's/[][\.*^$/]/\\&/g' )" 2> /dev/null | head -1 )" || holder=""
+		holder="$( pgrep -f "git.*$( printf '%s' "$repoRoot" | sed 's/[][\.*^$/]/\\&/g' )" 2> /dev/null | sed -n 1p )" || holder=""
 		[ -z "$holder" ] || return 1
 		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: a stale index.lock was found with no git holding it, removed: $lockFile" >&2
 		rm -f "$lockFile" 2> /dev/null || return 1
@@ -785,7 +785,7 @@ AgentsToolsTeamDataDirtyWarning(){ ## where
 	if [ -n "$dirtyList" ] ; then
 		dirtyCount="$( printf '%s\n' "$dirtyList" | awk 'END { print NR + 0 }' )"
 		echo "⚠️ WARNING: $MDSC_CMD: $1: the team-data store $MDAT_DATA_ROOT holds $dirtyCount uncommitted path(s) after the team's own ops -- a tooling writer did not commit. First ones:" >&2
-		printf '%s\n' "$dirtyList" | head -10 >&2
+		printf '%s\n' "$dirtyList" | sed -n 1p0 >&2
 	fi
 	## Measured against the last fetched origin/<branch>: `git rev-list --count origin/<branch>..HEAD`.
 	dirtyBranch="$( git -C "$MDAT_DATA_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null )" || dirtyBranch=""

@@ -54,19 +54,19 @@ rm -f "$MMDAPP/.local/cache/comms/.pull-cursor"
 rigServed=""
 for rigRound in 1 2 3 ; do
 	rigGot="$( rigPass1 2 )"
-	rigAssert "pass $rigRound serves two channels, none twice" "$( printf '%s' "$rigGot" | wc -w | tr -d ' ' ):$( printf '%s' "$rigGot" | tr ' ' '\n' | LC_ALL=C sort -u | wc -l | tr -d ' ' )" "2:2"
+	rigAssert "pass $rigRound serves two channels, none twice" "$(( $( printf '%s' "$rigGot" | wc -w ) )):$( printf '%s' "$rigGot" | tr ' ' '\n' | LC_ALL=C sort -u | awk 'END { print NR ; }' )" "2:2"
 	rigServed="$rigServed$rigGot"
 done
 rigAssert "over three passes every one of the six channels is pulled" "$( printf '%s' "$rigServed" | tr ' ' '\n' | LC_ALL=C sort -u | grep -c . )" 6
 rm -f "$MMDAPP/.local/cache/comms/.pull-cursor"
-rigAssert "with no bound every channel is pulled in one pass" "$( rigPass1 0 | wc -w | tr -d ' ' )" 6
+rigAssert "with no bound every channel is pulled in one pass" "$(( $( rigPass1 0 | wc -w ) ))" 6
 rm -f "$MMDAPP/.local/cache/comms/.pull-cursor"
 rigFailTarget=C0RIG01
 rigPass1 0 > /dev/null
 rigAssert "a pull that failed leaves its mark in the folder" "$( [ -f "$MMDAPP/.local/cache/comms/slack/slack-C0RIG01/.pull.failed" ] && printf marked || printf none )" marked
 rigAssert "the next pass pulls the five others and not the one that failed" "$( rigPass1 0 )" "C0RIG02 C0RIG03 C0RIG04 C0RIG05 C0RIG06 "
 touch -t 202001010000 "$MMDAPP/.local/cache/comms/slack/slack-C0RIG01/.pull.failed"
-rigAssert "a failure past its hour is tried again" "$( rigPass1 0 | wc -w | tr -d ' ' )" 6
+rigAssert "a failure past its hour is tried again" "$(( $( rigPass1 0 | wc -w ) ))" 6
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ COMMS PULL WATCHED ROTATION CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	echo "  fix:  AgentsToolsCommsCachePullWatched in sh-lib/comms/AgentsTools.CommsCache.include -- never the assertion" >&2

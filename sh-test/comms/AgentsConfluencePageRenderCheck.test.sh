@@ -120,7 +120,7 @@ rigAssert "arm 1: the second render answers 0" "$rigRc" "0"
 rigAssert "arm 1: two renders of one source are byte-identical" \
 	"$( cmp -s "$rigTmp/render-first" "$rigTmp/out" && echo identical || echo different )" "identical"
 rigAssert "arm 1: the twice-render diff is empty" \
-	"$( diff "$rigTmp/render-first" "$rigTmp/out" | wc -l | LC_ALL=C tr -d ' ' )" "0"
+	"$( diff "$rigTmp/render-first" "$rigTmp/out" | awk 'END { print NR ; }' )" "0"
 
 ## 2. ONE SOURCE LINE CHANGED CHANGES ONE RENDERED LINE. The source keeps its own path and its
 ## content is edited in place, so the Source: line is unchanged and the edit is the only difference.
@@ -214,7 +214,7 @@ rigAssert "arm 5: the version submitted is the read one plus one" \
 rigLiveVersion=13
 rigUpdateRun --if-version 12
 rigAssert "arm 5: a page that moved is CONFLICT, exit 10" "$rigRc" "10"
-rigAssert "arm 5: a CONFLICT sends nothing at all" "$( wc -l < "$rigCalls" | LC_ALL=C tr -d ' ' )" "0"
+rigAssert "arm 5: a CONFLICT sends nothing at all" "$(( $( wc -l < "$rigCalls" ) ))" "0"
 rigAssert "arm 5: the CONFLICT names both versions" \
 	"$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'CONFLICT -- --if-version is 12 and the page stands at 13' || : )" "1"
 ## The guard is the caller's number, not a second read of its own: a plain --version still writes.
@@ -303,11 +303,11 @@ rigAssert "arm 8: the bullets beside it stay an unordered list" \
 rigRenderRun --source "$rigSource#The section that is rendered"
 rigAssert "arm 9: the render of the item and cell fixture answers 0" "$rigRc" "0"
 rigAssert "arm 9: the four items the fixture holds are in the render, each inside a paragraph" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<li>' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<li><p>' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "4:4"
+	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<li>' | LC_ALL=C awk 'END { print NR ; }' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<li><p>' | LC_ALL=C awk 'END { print NR ; }' )" "4:4"
 rigAssert "arm 9: both header cells are in the render, each inside a paragraph" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<th>' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<th><p>' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "2:2"
+	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<th>' | LC_ALL=C awk 'END { print NR ; }' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<th><p>' | LC_ALL=C awk 'END { print NR ; }' )" "2:2"
 rigAssert "arm 9: both body cells are in the render, each inside a paragraph" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<td>' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<td><p>' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "2:2"
+	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<td>' | LC_ALL=C awk 'END { print NR ; }' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<td><p>' | LC_ALL=C awk 'END { print NR ; }' )" "2:2"
 
 ## 10. THE BLOCK UNIT AND THE ENTITY FORM. The read page is the render's own blocks run together
 ## on one line, with its dash and its attribute quotes written as the entities a save stores. Both

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpConfigBoardLocation.include -- the --intern-config-board-location operation. Its body, sourced from its own arm of DistroAgentsTools.fn.sh.
+##
+
+			shift
+			if [ $# -gt 0 ] ; then
+				echo "$MDSC_CMD: config-board-location: ⛔ ERROR: takes no arguments" >&2
+				set +e ; return 1
+			fi
+			if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
+				echo "$MDSC_CMD: config-board-location: ⛔ ERROR: the team data store is not resolved -- fix with: $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh --owner-setup-storage --apply" >&2
+				set +e ; return 1
+			fi
+			printf '%s\n' "$MDAT_DATA_ROOT"
+			return 0

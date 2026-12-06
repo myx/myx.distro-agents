@@ -134,7 +134,7 @@ rigSessionRecord(){ ## session id, thread
 	printf '%s\n' "$2" > "$rigScenarioDir/ws/.local/agents/sessions/$1/session.thread"
 }
 rigPosts(){
-	ls "$rigScenarioDir"/post.* 2>/dev/null | wc -l | tr -d ' '
+	ls "$rigScenarioDir"/post.* 2>/dev/null | awk 'END { print NR ; }'
 }
 rigPostedTo(){ ## thread as <channel>:<ts> -- the one post went into it
 	[ "$( rigHolds "$rigScenarioDir/post.1" "\"channel\":\"${1%%:*}\"" )" = yes ] && [ "$( rigHolds "$rigScenarioDir/post.1" "\"thread_ts\":\"${1#*:}\"" )" = yes ] && printf yes || printf no
@@ -287,7 +287,7 @@ rigOp "$rigCurrent" --slack-react session-parent eyes
 rigAssert "session-parent: on the parent thread's opening message"   "$rigOpRc:$( rigReacted '1700000001.000101 eyes' ):$( rigHolds "$rigScenarioDir/op.err" 'POST reactions.add channel=CPARENT1 timestamp=1700000001.000101 name=eyes' )" "0:1:yes"
 rigOp "" --slack-react session-current eyes
 rigAssert "no session thread: refused by the one line"            "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-react: $rigNoCurrent"
-rigAssert "only the two reactions asked for were placed"          "$( wc -l < "$rigScenarioDir/reactions" | tr -d ' ' )" 2
+rigAssert "only the two reactions asked for were placed"          "$(( $( wc -l < "$rigScenarioDir/reactions" ) ))" 2
 
 echo "-- every other operation that resolves a target refuses the name by the same line --"
 rigStart opOthers
@@ -301,7 +301,7 @@ rigAssert "search-messages"                                       "$rigOpRc:$( r
 rigOp "" --slack-file-share session-parent --from-file "$rigScenarioDir/share.txt"
 rigAssert "file-share, before anything is uploaded"               "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-file-share: $rigNoParent Nothing was uploaded."
 rigOp "" --slack-delete-message session-parent
-rigAssert "delete-message, for that one target"                   "$rigOpRc:$( rigOpErrors | head -1 )" "1:⛔ ERROR: DistroAgentsTools --slack-delete-message: $rigNoParent Nothing was deleted for this target; the remaining targets are still attempted."
+rigAssert "delete-message, for that one target"                   "$rigOpRc:$( rigOpErrors | sed -n 1p )" "1:⛔ ERROR: DistroAgentsTools --slack-delete-message: $rigNoParent Nothing was deleted for this target; the remaining targets are still attempted."
 rigAssert "and its state is the unresolvable one"                 "$( LC_ALL=C grep -c -x -e 'DELETE_TARGET=session-parent' -e 'DELETE_STATE=unresolvable-target' "$rigScenarioDir/op.out" )" 2
 rigAssert "none of them called Slack to post, edit, delete or upload" "$( LC_ALL=C grep -c -v -x -e 'auth.test' -e 'conversations.info' "$RIG_CURL_LOG" )" 0
 
@@ -552,7 +552,7 @@ rigOp "$rigCurrent" --slack-delete-message "session-current:$rigMessage" "magic-
 rigAssert "delete-message takes each: an alias with its message, and a session address alone" "$( LC_ALL=C grep -c -e "chat.delete channel=CSESS001 ts=$rigMessage " -e "chat.delete channel=CRIG00001 ts=$rigMessage " -e "chat.delete channel=CPARENT1 ts=${rigParent#*:} " "$rigScenarioDir/op.err" )" 3
 : > "$RIG_CURL_LOG"
 rigOp "$rigCurrent" --slack-delete-message human-owner
-rigAssert "delete-message on a conversation alias alone: refused, it names no message" "$rigOpRc:$( rigOpErrors | head -1 ):$( LC_ALL=C grep -c -x 'chat.delete' "$RIG_CURL_LOG" )" "1:⛔ ERROR: DistroAgentsTools --slack-delete-message: a specific <ts> is required -- use <channel>:<ts>, or <alias>:<ts> for a message in the conversation an alias names. Nothing was deleted for 'human-owner'; the remaining targets are still attempted.:0"
+rigAssert "delete-message on a conversation alias alone: refused, it names no message" "$rigOpRc:$( rigOpErrors | sed -n 1p ):$( LC_ALL=C grep -c -x 'chat.delete' "$RIG_CURL_LOG" )" "1:⛔ ERROR: DistroAgentsTools --slack-delete-message: a specific <ts> is required -- use <channel>:<ts>, or <alias>:<ts> for a message in the conversation an alias names. Nothing was deleted for 'human-owner'; the remaining targets are still attempted.:0"
 rigAliasScene opMessageSendCurrent
 rigOp "$rigCurrent" --slack-send-message "session-current:$rigMessage" RIG-BODY
 rigAssert "send to session-current:<ts>: a reply in the thread of that message" "$rigOpRc:$( rigPosts ):$( rigPostedTo "CSESS001:$rigMessage" )" "0:1:yes"
@@ -576,7 +576,7 @@ rigAssert "react"                                                 "$rigOpRc:$( r
 rigOp "$rigCurrent" --slack-edit-message "event-alert:$rigMessage" RIG-BODY
 rigAssert "edit-message"                                          "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-edit-message: $rigNoAlert"
 rigOp "$rigCurrent" --slack-delete-message "event-alert:$rigMessage"
-rigAssert "delete-message"                                        "$rigOpRc:$( rigOpErrors | head -1 )" "1:⛔ ERROR: DistroAgentsTools --slack-delete-message: $rigNoAlert Nothing was deleted for this target; the remaining targets are still attempted."
+rigAssert "delete-message"                                        "$rigOpRc:$( rigOpErrors | sed -n 1p )" "1:⛔ ERROR: DistroAgentsTools --slack-delete-message: $rigNoAlert Nothing was deleted for this target; the remaining targets are still attempted."
 rigOp "$rigCurrent" --slack-search-messages event-alert --comms-since-utime 1700000000
 rigAssert "search-messages"                                       "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-search-messages: $rigNoAlert"
 rigOp "$rigCurrent" --slack-file-share event-alert --from-file "$rigScenarioDir/share.txt"
@@ -669,7 +669,7 @@ for rigHelpOp in --slack-delete-message --slack-edit-message --slack-search-mess
 done
 
 echo "-- no model was called anywhere --"
-rigAssert "no claude or codex call"                               "$( cat "$rigTmp/model-calls" 2>/dev/null | wc -l | tr -d ' ' )" 0
+rigAssert "no claude or codex call"                               "$( cat "$rigTmp/model-calls" 2>/dev/null | awk 'END { print NR ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SESSION ADDRESS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

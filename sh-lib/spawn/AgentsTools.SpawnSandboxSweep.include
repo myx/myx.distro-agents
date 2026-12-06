@@ -27,7 +27,7 @@ AgentsToolsSpawnSandboxSweep(){ ## where
 	for sweepDir in "$sweepRoot"/*/ ; do
 		sweepDir="${sweepDir%/}"
 		[ -d "$sweepDir/input" ] || continue
-		[ -n "$( find "$sweepDir/input" "$sweepDir/tmp" -mindepth 1 -maxdepth 1 2>/dev/null | head -1 )" ] || continue
+		[ -n "$( find "$sweepDir/input" "$sweepDir/tmp" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null )" ] || continue
 		[ "$( AgentsToolsSpawnSandboxLive "$sweepDir" )" = settled ] || continue
 		## A sandbox a promise of undo holds is never swept, whatever the record
 		## says: the marker is the cleaner's own, read beside the liveness test, and
@@ -41,13 +41,13 @@ AgentsToolsSpawnSandboxSweep(){ ## where
 			;;
 			*) continue ;;
 		esac
-		if [ -n "$( find "$sweepDir/input" -mindepth 1 -maxdepth 1 2>/dev/null | head -1 )" ] ; then
+		if [ -n "$( find "$sweepDir/input" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null )" ] ; then
 			AgentsToolsSpawnSandboxCleanInput "$sweepDir/input"
 			echo "# $MDSC_CMD: $1: emptied input/ of ${sweepDir##*/}, whose session is no longer running" >&2
 		fi
 		## Scratch stays scratch: what a harness run left in tmp/ (a run killed before its
 		## own cleanup) goes; whatever mattered was already written to its session log.
-		if [ -n "$( find "$sweepDir/tmp" -mindepth 1 -maxdepth 1 2>/dev/null | head -1 )" ] ; then
+		if [ -n "$( find "$sweepDir/tmp" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null )" ] ; then
 			find "$sweepDir/tmp" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + 2>/dev/null
 			echo "# $MDSC_CMD: $1: cleared the scratch left in tmp/ of ${sweepDir##*/}, whose session is no longer running" >&2
 		fi

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on `CLI Presets and Tiers` of the Configuration of the manager screen (sh-lib/manager/AgentsManagerScreen.CliPresets.py; F10.1, F10.2, F11.7), run rather than read, through the stand-in terminal
-## of the driver and a stand-in for the dispatcher that prints the fixture. Held: the feature stands in the Configuration, its two folders `CLI Service Presets` and `Member Tier Assignments` under it; the presets are
+## of the driver and a stand-in for the dispatcher that prints the fixture. Held: the feature stands in the Configuration, its two folders `CLI Service Presets` and `Member Tier Assignments` under it, and the raw variables of a preset are Scope Settings', registered under Settings alone, never the Configuration's; the presets are
 ## listed by name with what each extends at the end of its row, and the folder selected shows them as one table (extends, CLI service, model, effort, used by); the level of a preset's variables lists them, those it
 ## does not hold as empty; Enter on a choice offers its list and its OK saves through --manager-scope-set with the scope and the name as words and the value on the standard input alone; a number is asked as a number;
 ## the CLI service of a preset that extends is locked and says why; `n` makes a preset (a name, what it extends or a CLI service of its own) through the wizard of the form chosen; `e` and Enter on a preset EDIT IT, its

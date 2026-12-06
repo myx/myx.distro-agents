@@ -310,7 +310,7 @@ AgentsHarnessCodeRestart(){ ## the input the rewind carries (may be empty), `qui
 	type AgentsHarnessWaitChatDismissal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 	! AgentsHarnessDismissedBy > /dev/null || return 0
 	! AgentsHarnessWaitChatDismissal || return 0
-	[ -n "$( find "$harnessHere" -type f \( -name '*.include' -o -name '*.sh' -o -name '*.awk' -o -name '*.py' \) -newer "$harnessScratch/code.stamp" -print 2> /dev/null | head -1 )" ] || return 0
+	[ -n "$( find "$harnessHere" -type f \( -name '*.include' -o -name '*.sh' -o -name '*.awk' -o -name '*.py' \) -newer "$harnessScratch/code.stamp" -print -quit 2> /dev/null )" ] || return 0
 	## The restart is a return too: the scan file is made current before the exec, and the input of the first cycle carries its sentence and its first lines.
 	local restartInput="$( AgentsHarnessScanFill "${1:-}" "${2:-}" )" restartPrompt="${harnessCheckpointTask:-${harnessPrompt:-}}" restartArrival=""
 	## The arrival goes in a file beside the run's checkpoint files, so the new process's task is the start task alone and no later return carries the arrival.

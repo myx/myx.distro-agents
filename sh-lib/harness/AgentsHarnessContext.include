@@ -147,7 +147,7 @@ AgentsHarnessContextBegin(){ ## from (default 0)
 			"${agentsWirePromptCacheKey:-}" "${agentsWireSystemSharedBytes:-0}" "$beginPrompt" \
 			"$$" "$( AgentsToolsRunProcessStart "$$" )"
 		printf '{"type":"system","text":"%s"}\n' "$( AgentsHarnessContextSystemJson )"
-		printf '{"type":"tools","cksum":"%s","bytes":%s}\n' "$( printf '%s' "$beginTools" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 ; }' )" "$( printf '%s' "$beginTools" | LC_ALL=C wc -c | tr -d ' ' )"
+		printf '{"type":"tools","cksum":"%s","bytes":%s}\n' "$( printf '%s' "$beginTools" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 ; }' )" "$(( $( printf '%s' "$beginTools" | LC_ALL=C wc -c ) ))"
 		while [ "$beginIndex" -lt "${#harnessMessages[@]}" ] ; do
 			case "${harnessMessages[$beginIndex]}" in
 				'{"role":"assistant"'*) beginKind=assistant ; harnessContextLastAssistant=$(( beginIndex + 1 )) ;;

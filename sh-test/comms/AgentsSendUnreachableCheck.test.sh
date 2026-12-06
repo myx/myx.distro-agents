@@ -40,7 +40,7 @@ rigReport(){ ## addressees, sender
 }
 
 echo "-- 1. an addressee with no spawn record is named (S5.4) --"
-rigAssert "the unreachable member is named"  "$( rigReport magic-tester magic-coordinator | head -1 )" "SENT_MESSAGE_UNREACHABLE_MEMBERS=magic-tester"
+rigAssert "the unreachable member is named"  "$( rigReport magic-tester magic-coordinator | sed -n 1p )" "SENT_MESSAGE_UNREACHABLE_MEMBERS=magic-tester"
 rigAssert "and it is said plainly"  "$( rigReport magic-tester magic-coordinator | sed -n 2p )" "NOTE: no live run of magic-tester: the message was posted, and is read at that member's next start"
 
 echo "-- 2. control: an addressee whose run is alive is not named --"

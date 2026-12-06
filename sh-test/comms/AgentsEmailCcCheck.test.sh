@@ -80,7 +80,7 @@ rigSendRaw(){
 	out="$( cd "$rigWs" && env -u MDAT_DATA_ROOT MDAT_TEAM_MEMBER=keeper-myx RIG_CURL_LOG="$rigTmp/curl-calls" AGENTS_EMAIL_SEND_BUILD_ONLY=true \
 		MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --email-send --team-member keeper-myx "$@" 2>"$rigTmp/stderr" )" \
-		|| { printf 'send-failed: %s' "$( grep ERROR "$rigTmp/stderr" | head -1 )" ; return 0 ; }
+		|| { printf 'send-failed: %s' "$( grep ERROR "$rigTmp/stderr" | sed -n 1p )" ; return 0 ; }
 	printf '%s' "$out"
 }
 ## One send with the subject and the body in their usual places: the arguments before the subject as given.

@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpStopSessions.include -- the --stop-sessions operation. Its body, sourced from its own arm of
+## DistroAgentsDispatcher.fn.sh, with the operation word in $1.
+##
+## The stop of a rig, in order (S12.15): it refuses unless `holding` holds, so nothing starts again; then every live session is
+## dismissed and given the chance to end itself, the console kill taking only what did not go, and the schedule thread last. One line
+## for each session; a session that could not be ended is a WARNING, and the answer is 1. Run at the console, which is the only
+## caller the list and the kill admit.
+##
+
+shift
+local stopId stopHolder stopRc=0 stopList="" stopSoft stopWait stopKill stopLeft stopWaited stopActing stopKillOut stopKillRc=0
+[ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD --stop-sessions: takes no argument, got: $1" >&2 ; return 1 ; }
+## WHO MAY STOP A RIG: the console, or a session of magic-coordinator. Every other member's session is refused here, with what the refusal is,
+## rather than through the list read and the console stop below, which refuse it in their own words two layers down.
+type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+stopActing="$( AgentsToolsActingMember )"
+if [ -n "$stopActing" ] && [ "$stopActing" != magic-coordinator ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --stop-sessions: this session acts as $stopActing, and stopping a rig is the console's own: the session list (--scope all) and the console stop are both refused to a member's session -- nothing was ended. Run it at the console, or from magic-coordinator." >&2
+	return 1
+fi
+type AgentsToolsDispatcherSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
+type AgentsToolsScheduleCurrentFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
+case "$( AgentsToolsScheduleCurrentFlags --current-flags )" in
+	*"holding: yes"*) ;;
+	*) echo "⛔ ERROR: $MDSC_CMD --stop-sessions: holding is not set -- set it first with --override-flag holding, so the schedule starts nothing again" >&2 ; return 1 ;;
+esac
+type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+## A START STILL IN FLIGHT JOINS AFTER THE PASS: the pass is repeated while one was in flight, each start waited for up to 120s.
+local stopPass=0 stopFlight
+while [ "$stopPass" -lt 3 ] ; do
+	stopPass=$(( stopPass + 1 ))
+	stopSoft="" ; stopWait="" ; stopKill=""
+	## THE LIST IS READ ONCE, AND A LIST THAT COULD NOT BE READ ENDS THE STOP: a call refused the sessions has ended none, and
+	## answering 0 there reports a stop that never happened. Its refusal reaches the caller here, as one plain line.
+	stopList="$( DistroAgentsDispatcher --active-sessions --scope all 2>&1 )" || {
+		echo "⛔ ERROR: $MDSC_CMD --stop-sessions: no session was ended, since the live sessions could not be listed: $( printf '%s\n' "$stopList" | LC_ALL=C grep -m 1 -E 'ERROR|REFUS' | LC_ALL=C cut -c1-300 )" >&2 ; return 1
+	}
+	for stopId in $( printf '%s\n' "$stopList" | LC_ALL=C awk -F'\t' '$1 == "session" && $4 != "failed" && $4 != "finished" { print $2 ; }' ) ; do
+		## THE SOFT STOP FIRST, THE CONSOLE KILL ONLY FOR WHAT DID NOT GO (S12.15's still-needed line): a dismissed run ends itself at its
+		## next Wait with its handback given, so no handback is skipped where a dismissal would have done.
+		if ( DistroAgentsTools --manager-session-stop --session-id "$stopId" ) | LC_ALL=C awk -F'\t' '$1 == "stop" && ( $5 == "dismissed" || $5 == "already-dismissed" ) { soft = 1 ; } END { exit ( soft ? 0 : 1 ) ; }' ; then
+			stopSoft="$stopSoft $stopId"
+		else
+			stopKill="$stopKill $stopId"
+		fi
+	done
+	## A SESSION WITH NO RUN ALIVE ON THIS HOST CANNOT END ITSELF: only one that has is owed the bounded wait, and the rest go straight to the
+	## console kill. A run's liveness is its own row's process column: `running` is a process of this host, and the record's status is no reading of it.
+	for stopId in $stopSoft ; do
+		if printf '%s\n' "$stopList" | LC_ALL=C awk -F'\t' -v wantId="$stopId" '$1 == "run" && $2 == wantId && $6 == "running" { alive = 1 ; } END { exit ( alive ? 0 : 1 ) ; }' ; then
+			stopWait="$stopWait $stopId"
+		else
+			stopKill="$stopKill $stopId"
+		fi
+	done
+	stopWaited=0
+	while [ -n "$stopWait" ] && [ "$stopWaited" -lt 60 ] ; do
+		sleep 5 ; stopWaited=$(( stopWaited + 5 )) ; stopLeft=""
+		stopList="$( DistroAgentsDispatcher --active-sessions --scope all 2>&1 )" || break
+		for stopId in $stopWait ; do
+			printf '%s\n' "$stopList" | LC_ALL=C awk -F'\t' -v wantId="$stopId" '$1 == "run" && $2 == wantId && $6 == "running" { live = 1 ; } END { exit ( live ? 1 : 0 ) ; }' \
+				|| stopLeft="$stopLeft $stopId"
+		done
+		stopWait="$stopLeft"
+	done
+	for stopId in $stopKill $stopWait ; do
+		## THE KILL'S OWN STATUS, NEVER ITS ROW ALONE: a kill that could not close a record prints a `finish` row and still exits 1, so a caller reading
+		## only that row reports an ending that did not happen. The row is kept for the reader, and the status is the verdict.
+		stopKillOut="$( DistroAgentsTools --manager-session-kill --session-id "$stopId" 2> /dev/null )" || stopKillRc=$?
+		printf '%s\n' "$stopKillOut" | LC_ALL=C grep '^finish' || :
+		[ "$stopKillRc" = 0 ] || { echo "⚠️ WARNING: $MDSC_CMD --stop-sessions: session $stopId could not be ended" >&2 ; stopRc=1 ; }
+		stopKillRc=0
+	done
+	## A RIG THAT NEVER STARTED ANYTHING HAS NO FOLDER: that is no start in flight, never a failed read the stop ends on.
+	stopFlight=""
+	[ ! -d "$MMDAPP/.local/agents/schedule/starting" ] || stopFlight="$( find "$MMDAPP/.local/agents/schedule/starting" -type f ! -name '*.hold' ! -name '*.out' ! -name '*.rc' 2> /dev/null )"
+	[ -n "$stopFlight" ] || break
+	stopWaited=0
+	while [ -n "$stopFlight" ] && [ "$stopWaited" -lt 120 ] ; do
+		sleep 5 ; stopWaited=$(( stopWaited + 5 ))
+		stopFlight=""
+		[ ! -d "$MMDAPP/.local/agents/schedule/starting" ] || stopFlight="$( find "$MMDAPP/.local/agents/schedule/starting" -type f ! -name '*.hold' ! -name '*.out' ! -name '*.rc' 2> /dev/null )"
+	done
+done
+type AgentsToolsScheduleThreadDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include"
+stopHolder="$( < "$( AgentsToolsScheduleThreadDir )/thread.lock" 2> /dev/null )" || stopHolder=""
+if [ -n "$stopHolder" ] && AgentsToolsThreadLockHolderLives "$stopHolder" 2> /dev/null ; then
+	kill -TERM "${stopHolder%% *}" 2> /dev/null && printf 'thread\t%s\tended\n' "${stopHolder%% *}"
+fi
+return "$stopRc"

@@ -138,7 +138,7 @@ rigIsError(){ ## answer line file -- yes when the call was refused
 	esac
 }
 rigFieldOf(){ ## text, key -- the value of the `<key>: ` line, first one
-	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | head -n 1
+	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | LC_ALL=C sed -n 1p
 }
 rigFirstLine(){ ## text -- its first line
 	printf '%s\n' "$1" | LC_ALL=C sed -n '1p'
@@ -263,7 +263,7 @@ rigPostField(){ ## scenario, fixed text, json key -- the first value of that key
 	local rigPostHit=""
 	rigPostHit="$( rigPostBody "$1" "$2" )"
 	[ "$rigPostHit" != "no-post" ] || { printf 'no-post' ; return 0 ; }
-	LC_ALL=C sed -n 's/.*"'"$3"'":"\([^"]*\)".*/\1/p' "$rigPostHit" | head -1
+	LC_ALL=C sed -n 's/.*"'"$3"'":"\([^"]*\)".*/\1/p' "$rigPostHit" | LC_ALL=C sed -n 1p
 }
 rigLogFile(){ ## workspace -- the one monthly Slack send log, empty when there is none
 	local rigLogFound=""
@@ -335,8 +335,8 @@ rigSpawn(){ ## workspace, scenario, session -- a real spawn proxy run, fake cons
 		bash "$rigRigTool" --intern-op-agent-spawn-proxy "$rigHelperMember" --from-stdin --dispatch-doc:none \
 			--context Agent --calling-member "$rigRootMember" --wait ) > "$rigSpawnOut" 2> "$rigSpawnOut.err" <<< "RIG-TASK dispatch a helper into the $rigSpawnSession session"
 	rigSpawnRc=$?
-	[ -f "$rigSpawnScn/dispatch" ] || rigRefuse "the fake console never received a dispatch in ${rigSpawnWs##*/}, so the session's channel was never opened: $( LC_ALL=C grep 'ERROR' "$rigSpawnOut" "$rigSpawnOut.err" 2> /dev/null | head -2 | LC_ALL=C tr '\n' ' ' )"
-	rigSpawnSessionOut="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigSpawnOut" | head -1 )"
+	[ -f "$rigSpawnScn/dispatch" ] || rigRefuse "the fake console never received a dispatch in ${rigSpawnWs##*/}, so the session's channel was never opened: $( LC_ALL=C grep 'ERROR' "$rigSpawnOut" "$rigSpawnOut.err" 2> /dev/null | LC_ALL=C sed -n 1,2p | LC_ALL=C tr '\n' ' ' )"
+	rigSpawnSessionOut="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigSpawnOut" | LC_ALL=C sed -n 1p )"
 }
 rigSendMessage(){ ## workspace, scenario, session, token, arguments json, label -- one served SendMessage from the root
 	local rigSendWs="$1" rigSendScn="$2" rigSendSession="$3" rigSendToken="$4" rigSendArgs="$5" rigSendLabel="$6"

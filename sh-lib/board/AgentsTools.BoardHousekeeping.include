@@ -206,7 +206,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 			itemOutput="$( AgentsToolsFrontmatterKey "$recordPath" output-file )"
 			[ -n "$itemOutput" ] || itemOutput="-"
 		else
-			[ -z "$( find "$itemPath" -mmin -"$(( staleHours * 60 ))" 2> /dev/null | head -1 )" ] || continue
+			[ -z "$( find "$itemPath" -mmin -"$(( staleHours * 60 ))" -print -quit 2> /dev/null )" ] || continue
 			closeOutcome="$endedOutcome" ; recordExit="unknown" ; itemOutput="-"
 		fi
 		AgentsToolsSpawnProxyCloseDispatch "$itemName" "" "$recordExit" "$itemOutput" "$closeOutcome" running review > /dev/null 2>&1
@@ -225,7 +225,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 		[ ! "$recordPath" -nt "$spawnRoot" ] || missedWrites="$missedWrites ${recordPath#$spawnRoot/}"
 		[ "$( AgentsToolsFrontmatterKey "$recordPath" status )" = spawn-started ] || continue
 		case "$( AgentsToolsFrontmatterKey "$recordPath" spawn-id )" in ''|-) ;; *) continue ;; esac
-		[ -z "$( find "${recordPath%/*}" -type f -mmin -"$(( staleHours * 60 ))" 2> /dev/null | head -1 )" ] || continue
+		[ -z "$( find "${recordPath%/*}" -type f -mmin -"$(( staleHours * 60 ))" -print -quit 2> /dev/null )" ] || continue
 		AgentsToolsSpawnProxyCloseSandbox "$recordPath" "$endedOutcome" unknown > /dev/null 2>&1
 		[ "$( AgentsToolsFrontmatterKey "$recordPath" status )" != "spawn-$endedOutcome" ] || housekeepingLog="${housekeepingLog}housekeeping: closed record ${recordPath#$spawnRoot/}, which names no spawn id"$'\n'
 	done
@@ -276,14 +276,14 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 			## No row, and a store of its own (a root session among them): ended only when that store
 			## says so (AgentsToolsGrantsSessionEnded, its record, else the marker its SessionEnd hook
 			## writes), never by age. An id with no store at all, by age as before.
-			*/*|:.|:..|:) [ -z "$( find "$itemPath" -mmin -"$(( staleHours * 60 ))" 2> /dev/null | head -1 )" ] || continue ;;
+			*/*|:.|:..|:) [ -z "$( find "$itemPath" -mmin -"$(( staleHours * 60 ))" -print -quit 2> /dev/null )" ] || continue ;;
 			*)
 				type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 				if AgentsSessionKnown "$reviewId" ; then
 					type AgentsToolsGrantsSessionEnded > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 					AgentsToolsGrantsSessionEnded "$reviewId" "$MMDAPP" || continue
 				else
-					[ -z "$( find "$itemPath" -mmin -"$(( staleHours * 60 ))" 2> /dev/null | head -1 )" ] || continue
+					[ -z "$( find "$itemPath" -mmin -"$(( staleHours * 60 ))" -print -quit 2> /dev/null )" ] || continue
 				fi
 			;;
 		esac

@@ -76,7 +76,7 @@ rigExposure(){ ## label, body-carrying: yes|no
 	rigAssert "$1: no temp file held the credential while the call ran" "$( [ -s "$rigScenario/disk.log" ] && cat "$rigScenario/disk.log" || echo none )" none
 	rigAssert "$1: every mdat-* temp file is gone after it" "$( ls -1 "$rigWs/.local/temp" | grep -c '^mdat-' )" 0
 	rigAssert "$1: the credential is nowhere on disk outside the credential files" \
-		"$( grep -rl -F -e "$rigSentinel" -e "$rigSentinelB64" "$rigWs" | grep -v '/\.local/\.agents/' | head -n 1 )" ""
+		"$( grep -rl -F -e "$rigSentinel" -e "$rigSentinelB64" "$rigWs" | grep -v '/\.local/\.agents/' | sed -n 1p )" ""
 }
 
 rigSendLog="$rigWs/.local/agents/comms-slack-send.$( date -u +%Y-%m ).log"

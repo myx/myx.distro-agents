@@ -225,8 +225,8 @@ AgentsToolsCollectThreadCheck(){ ## who, except member (for a scan: the member w
 	fi
 	{ { [ -d "$chkDir" ] || mkdir -p "$chkDir" ; } && printf '%s\n' "$chkNow" > "$chkDir/thread.checked" ; } 2> /dev/null || :
 	case "$chkWho" in
-		main-loop) chkFound="$( AgentsToolsCollectSources | head -n 1 )" ;;
-		*) chkFound="$( AgentsToolsCollectStaleReport "$chkExcept" | head -n 1 )" ;;
+		main-loop) chkFound="$( AgentsToolsCollectSources | sed -n 1p )" ;;
+		*) chkFound="$( AgentsToolsCollectStaleReport "$chkExcept" | sed -n 1p )" ;;
 	esac
 	if [ -z "$chkFound" ] ; then
 		printf 'quiet\n'

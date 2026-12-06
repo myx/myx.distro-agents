@@ -187,16 +187,16 @@ rigAssert "and each refusal names the member whose write it is" \
 	"$( LC_ALL=C grep -c -e "is magic-coordinator's only" "$rigTmp/w1.err" "$rigTmp/w2.err" | LC_ALL=C awk -F: '{ n += $2 ; } END { print n + 0 ; }' )" 2
 
 echo "-- 10. control: with no Confluence identity the page is refused and nothing is sent --"
-rigCallsBefore="$( rigCalls | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+rigCallsBefore="$( rigCalls | LC_ALL=C awk 'END { print NR ; }' )"
 rigWithIdentities=""
 rigSiteCall "$rigTmp/n1" magic-coordinator --confluence-page-create --space TEAM --title 'Investigation report: no identity' --body-storage '<p>x</p>'
 rigAssert "the call is refused with the missing-setting code" "$rigRc" 6
-rigAssert "and no request was made" "$( rigCalls | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "$rigCallsBefore"
+rigAssert "and no request was made" "$( rigCalls | LC_ALL=C awk 'END { print NR ; }' )" "$rigCallsBefore"
 rigAssert "the refusal names the three settings it needs" "$( LC_ALL=C grep -c -- 'CONFLUENCE_SITE/CONFLUENCE_USER/CONFLUENCE_API_TOKEN missing' "$rigTmp/n1.err" )" 1
 
 echo "-- 11. nothing left the rig --"
 rigAssert "every call the fake site logged stayed on a host ending .invalid" "$( rigForeignCalls )" 0
-rigAssert "the fake site answered calls, so the sweep above had something to see" "$( [ "$( rigCalls | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" -ge 5 ] && printf yes || printf no )" yes
+rigAssert "the fake site answered calls, so the sweep above had something to see" "$( [ "$( rigCalls | LC_ALL=C awk 'END { print NR ; }' )" -ge 5 ] && printf yes || printf no )" yes
 
 echo "-- 12. the task found links to the page, and the read operation prints that link --"
 rigWithIdentities=yes
@@ -214,7 +214,7 @@ rigSiteCall "$rigTmp/l1" magic-coordinator --jira-issue-link-page RIG-9 --url "$
 rigAssert "the link is made" "$rigRc" 0
 rigAssert "the read operation prints the page's address and title on that task" "$( rigLinks RIG-9 )" "$( printf '1\t%s\t%s' "$rigPageUrl" "$rigPageTitle" )"
 rigSiteCall "$rigTmp/l2" magic-coordinator --jira-issue-link-page RIG-9 --url "$rigPageUrl" --title "$rigPageTitle"
-rigAssert "a retry leaves one link" "$rigRc:$( rigLinks RIG-9 | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0:1"
+rigAssert "a retry leaves one link" "$rigRc:$( rigLinks RIG-9 | LC_ALL=C awk 'END { print NR ; }' )" "0:1"
 rigSiteCall "$rigTmp/l3" magic-coordinator --jira-issue-link-page "$rigIssueKey" --url "$rigPageUrl" --title 'A "quoted" title'
 rigAssert "a title with quotes reaches the site whole" "$rigRc:$( rigLinks "$rigIssueKey" )" "0:$( printf '2\t%s\t%s' "$rigPageUrl" 'A "quoted" title' )"
 rigSiteCall "$rigTmp/l4" magic-tester --jira-issue-link-page RIG-9 --url "$rigPageUrl" --title 'not mine'
@@ -222,12 +222,12 @@ rigAssert "another member's link is refused" "$( [ "$rigRc" != 0 ] && printf ref
 rigAssert "and names the member whose write it is" "$( LC_ALL=C grep -c -e "is magic-coordinator's only" "$rigTmp/l4.err" )" 1
 rigSiteCall "$rigTmp/l4b" magic-tester --jira-issue-link-list RIG-9
 rigAssert "the read itself is every member's, so a tester reads the same link" "$rigRc:$( LC_ALL=C sed 1d "$rigTmp/l4b.out" )" "0:$( printf '1\t%s\t%s' "$rigPageUrl" "$rigPageTitle" )"
-rigCallsBefore="$( rigCalls | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+rigCallsBefore="$( rigCalls | LC_ALL=C awk 'END { print NR ; }' )"
 rigSiteCall "$rigTmp/l5" magic-coordinator --jira-issue-link-page RIG-9 --title 'no address'
 rigAssert "a link with no address is refused, by that operation's own syntax line" "$( [ "$rigRc" != 0 ] && printf refused || printf allowed ):$( LC_ALL=C grep -c -- '--url <page-url>' "$rigTmp/l5.err" )" "refused:1"
 rigSiteCall "$rigTmp/l6" magic-coordinator --jira-issue-link-page RIG-9 --url 'not-an-address' --title 'bad address'
 rigAssert "an address that is not https is refused, and says so" "$( [ "$rigRc" != 0 ] && printf refused || printf allowed ):$( LC_ALL=C grep -c -- 'not an https address' "$rigTmp/l6.err" )" "refused:1"
-rigAssert "and none of those three reached the site" "$( rigCalls | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "$rigCallsBefore"
+rigAssert "and none of those three reached the site" "$( rigCalls | LC_ALL=C awk 'END { print NR ; }' )" "$rigCallsBefore"
 rigSiteCall "$rigTmp/l7" magic-coordinator --jira-issue-link-page RIG-404 --url "$rigPageUrl" --title 'no such task'
 rigAssert "a task the site does not hold is refused, and stores nothing" "$( [ "$rigRc" != 0 ] && printf refused || printf allowed )" refused
 rigSiteCall "$rigTmp/l8" magic-coordinator --jira-issue-link-list RIG-404
@@ -245,10 +245,10 @@ rigDirect="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigDirectWrite(){ ## words... -- once with no acting member, once as magic-developer: refused, a REFUSAL-ID, no site call
 	local directAs directBefore
 	for directAs in "" magic-developer ; do
-		directBefore="$( rigCalls | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+		directBefore="$( rigCalls | LC_ALL=C awk 'END { print NR ; }' )"
 		rigCall "$rigTmp/d" "$directAs" "$rigDirect" "$@"
 		rigAssert "$1 as ${directAs:-no acting member}: refused, with a REFUSAL-ID, and no site call" \
-			"$rigRc:$( LC_ALL=C grep -c -- 'REFUSAL-ID: refusal-' "$rigTmp/d.err" ):$(( $( rigCalls | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ) - directBefore ))" "1:1:0"
+			"$rigRc:$( LC_ALL=C grep -c -- 'REFUSAL-ID: refusal-' "$rigTmp/d.err" ):$(( $( rigCalls | LC_ALL=C awk 'END { print NR ; }' ) - directBefore ))" "1:1:0"
 	done
 }
 rigDirectWrite --intern-op-atlassian-confluence-space-create --member magic-coordinator --key RIGX --name Rig
@@ -266,12 +266,12 @@ rigDirectWrite --intern-op-atlassian-jira-issue-link-page --member magic-coordin
 rigDirectWrite --intern-op-atlassian-jira-issue-delete --member magic-coordinator --issue-key RIG-9
 rigDirectWrite --intern-op-atlassian-jira-project-delete --member magic-coordinator --project-key RIG
 rigDirectWrite --intern-op-atlassian-call --member magic-coordinator --product jira --path /rest/api/3/issue/RIG-9 --method DELETE
-rigCallsBefore="$( rigCalls | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+rigCallsBefore="$( rigCalls | LC_ALL=C awk 'END { print NR ; }' )"
 rigCall "$rigTmp/d" magic-developer "$rigDirect" --intern-op-atlassian-jira-issue-search --member magic-developer --jql 'project = RIG'
-rigAssert "control: a direct read as a command still reaches the site" "$( [ "$( rigCalls | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" -gt "$rigCallsBefore" ] && printf reached || printf none )" reached
-rigCallsBefore="$( rigCalls | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+rigAssert "control: a direct read as a command still reaches the site" "$( [ "$( rigCalls | LC_ALL=C awk 'END { print NR ; }' )" -gt "$rigCallsBefore" ] && printf reached || printf none )" reached
+rigCallsBefore="$( rigCalls | LC_ALL=C awk 'END { print NR ; }' )"
 rigCall "$rigTmp/d" magic-developer "$rigDirect" --intern-op-atlassian-call --member magic-developer --product jira --path /rest/api/3/issue/RIG-9 --method GET
-rigAssert "control: the generic call with GET still reaches the site" "$( [ "$( rigCalls | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" -gt "$rigCallsBefore" ] && printf reached || printf none )" reached
+rigAssert "control: the generic call with GET still reaches the site" "$( [ "$( rigCalls | LC_ALL=C awk 'END { print NR ; }' )" -gt "$rigCallsBefore" ] && printf reached || printf none )" reached
 rigAssert "every call stayed on a host ending .invalid" "$( rigForeignCalls )" 0
 
 if [ "$rigFails" -ne 0 ] ; then

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.OpCloseFailedSessions.include -- the --close-failed-sessions operation. Its body, sourced from its own arm of
+## DistroAgentsDispatcher.fn.sh, with the operation word in $1.
+##
+## The cleanup of the failed sessions of this workspace: each closed with the console kill, which reads it as finished from
+## then on. It reads every session, since a failed one is ended and the active list no longer carries it.
+##
+
+shift
+local closeId closeDone=0 closeAll=0 closeRc=0 closeList=""
+[ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD --close-failed-sessions: takes no argument, got: $1" >&2 ; return 1 ; }
+type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+## THE SAME ONE READING, AND THE SAME REFUSAL: a list that could not be read closes nothing, and `closed 0 of 0` there reads as a
+## rig with no failed session rather than a call that never looked.
+closeList="$( DistroAgentsDispatcher --all-sessions --scope all 2>&1 )" || {
+	echo "⛔ ERROR: $MDSC_CMD --close-failed-sessions: nothing was closed, since the sessions could not be listed: $( printf '%s\n' "$closeList" | LC_ALL=C grep -m 1 -E 'ERROR|REFUS' | LC_ALL=C cut -c1-300 )" >&2 ; return 1
+}
+for closeId in $( printf '%s\n' "$closeList" | LC_ALL=C awk -F'\t' '$1 == "session" && $4 == "failed" { print $2 ; }' ) ; do
+	closeAll=$(( closeAll + 1 ))
+	if ( DistroAgentsTools --manager-session-kill --session-id "$closeId" ) | LC_ALL=C grep '^finish' ; then
+		closeDone=$(( closeDone + 1 ))
+	else
+		echo "⚠️ WARNING: $MDSC_CMD --close-failed-sessions: session $closeId could not be closed" >&2 ; closeRc=1
+	fi
+done
+printf 'closed\t%s\tof\t%s\tfailed sessions\n' "$closeDone" "$closeAll"
+return "$closeRc"

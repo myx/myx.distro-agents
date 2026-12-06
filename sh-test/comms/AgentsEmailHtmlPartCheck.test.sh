@@ -88,12 +88,12 @@ rigSend(){ ## recipient subject [format] [origin] -- the origin names the toolin
 		out="$( cd "$rigWs" && env -u MDAT_DATA_ROOT MDAT_TEAM_MEMBER=keeper-myx RIG_CURL_LOG="$rigTmp/curl-calls" AGENTS_EMAIL_SEND_BUILD_ONLY=true \
 			MMDAPP="$rigWs" MDLT_ORIGIN="$origin" \
 			bash "$origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --email-send --team-member keeper-myx "$recipient" -- "$subject" -- --from-stdin 2>"$rigTmp/stderr" )" \
-			|| { printf 'send-failed: %s' "$( grep ERROR "$rigTmp/stderr" | head -1 )" ; return 0 ; }
+			|| { printf 'send-failed: %s' "$( grep ERROR "$rigTmp/stderr" | sed -n 1p )" ; return 0 ; }
 	else
 		out="$( cd "$rigWs" && env -u MDAT_DATA_ROOT MDAT_TEAM_MEMBER=keeper-myx RIG_CURL_LOG="$rigTmp/curl-calls" AGENTS_EMAIL_SEND_BUILD_ONLY=true \
 			MMDAPP="$rigWs" MDLT_ORIGIN="$origin" \
 			bash "$origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --email-send --team-member keeper-myx "$recipient" -- "$subject" -- --from-stdin --format "$fmt" 2>"$rigTmp/stderr" )" \
-			|| { printf 'send-failed: %s' "$( grep ERROR "$rigTmp/stderr" | head -1 )" ; return 0 ; }
+			|| { printf 'send-failed: %s' "$( grep ERROR "$rigTmp/stderr" | sed -n 1p )" ; return 0 ; }
 	fi
 	printf '%s' "$out"
 }

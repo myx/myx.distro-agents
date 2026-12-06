@@ -193,7 +193,7 @@ AgentsToolsInputScanDefAwait(){ ## definition lines (one a line), team member, s
 			## The Wait of the start has no session of its own: not the caller's floor, and not a pointer of the new session.
 			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			awaitOut="$( unset MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID ; DistroAgentsTools --wait-for-input --team-member "$2" $awaitSources --wait-since-utime "$awaitFrom" --wait-timeout "$awaitLeft" 2> /dev/null < /dev/null )" || :
-			awaitHead="$( printf '%s\n' "$awaitOut" | head -n 1 )"
+			awaitHead="$( printf '%s\n' "$awaitOut" | sed -n 1p )"
 			case "$awaitHead" in
 				"WAIT-RESULT: RECEIVED"*|"WAIT-RESULT: TIMEOUT"*) ;;
 				*)

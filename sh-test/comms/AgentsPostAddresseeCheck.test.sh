@@ -147,7 +147,7 @@ rigRowKnown(){ ## scenario name, tool, arguments JSON
 	rigCall "$2" "$3"
 }
 rigPosts(){
-	ls "$rigScenarioDir"/post.* 2>/dev/null | wc -l | tr -d ' '
+	ls "$rigScenarioDir"/post.* 2>/dev/null | awk 'END { print NR ; }'
 }
 rigFirst(){
 	LC_ALL=C sed -n '1p' "$rigScenarioDir/tool.out"
@@ -184,8 +184,8 @@ rigAssert "SubagentHandback declares neither to nor address_to" \
 ## The count to want is read from the wire adapter itself, never a fixed number: a tool gains or loses
 ## address_to there first, and the mirror is only ever asked to match it (S18.1 drift: ThisSession's own
 ## post gained address_to, and a literal 10 here went stale against it).
-rigWireAddressToCount="$( LC_ALL=C grep -o -F '"address_to":{"type":"string"' "$rigWire" | wc -l | tr -d ' ' )"
-rigAssert "the mirror serves address_to for exactly the tools the wire adapter declares it for" "$( printf '%s\n' "$rigMirror" | LC_ALL=C grep -o -F '"address_to":{"type":"string"' | wc -l | tr -d ' ' )" "$rigWireAddressToCount"
+rigWireAddressToCount="$( LC_ALL=C grep -o -F '"address_to":{"type":"string"' "$rigWire" | awk 'END { print NR ; }' )"
+rigAssert "the mirror serves address_to for exactly the tools the wire adapter declares it for" "$( printf '%s\n' "$rigMirror" | LC_ALL=C grep -o -F '"address_to":{"type":"string"' | awk 'END { print NR ; }' )" "$rigWireAddressToCount"
 rigAssert "SendMessage says how a dismissal is sent" \
 	"$( LC_ALL=C grep -F '"name":"SendMessage",' "$rigWire" | LC_ALL=C grep -c -F 'send the one word DISMISSED to its session thread, with address_to naming that member. Sent with no address_to, DISMISSED dismisses no one.' )" 1
 rigAssert "and so does its address_to" \

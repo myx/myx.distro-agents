@@ -581,7 +581,6 @@ DistroAgentsTools(){
 
 		## The one hand that appends to the session chat files (S5.8), on the shared on-demand thread.
 		--intern-session-chat-writer)
-			type AgentsToolsInternSessionChatWriter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatWriter.include"
 			shift
 			type AgentsToolsInternSessionChatWriter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatWriter.include"
 			AgentsToolsInternSessionChatWriter "$@"
@@ -642,79 +641,13 @@ DistroAgentsTools(){
 		;;
 
 		--intern-mcp-execute)
-			shift
-			## S19.2: `execute` is checked at its START. A call that waited is refused with PAUSED, so nothing ran,
-			## and the run calls it again against what is there then.
-			type AgentsToolsSessionPauseOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
-			if AgentsToolsSessionPauseOwn "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}" ; then
-				AgentsToolsSessionPauseWait "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}"
-				echo "$MDSC_CMD: mcp-execute: ⛔ PAUSED: this session was paused while this call waited, and nothing ran. Run the same call again." >&2
-				set +e ; return 75
-			fi
-			case "$1" in
-				--workspace)
-					## Our own MDLT_ORIGIN is deliberately left untouched: the caller reached for
-					## this tooling precisely because the target workspace's own may be stale,
-					## broken, or absent. Only the workspace root moves.
-					if [ -z "$2" ] ; then
-						echo "$MDSC_CMD: mcp-execute: ⛔ ERROR: --workspace requires a value" >&2
-						set +e ; return 1
-					fi
-					if [ ! -d "$2" ] ; then
-						echo "$MDSC_CMD: mcp-execute: ⛔ ERROR: no such workspace: $2" >&2
-						set +e ; return 1
-					fi
-					type AgentsToolsWorkspaceSwitch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
-					AgentsToolsWorkspaceSwitch "$2"
-					shift 2
-				;;
-			esac
-			if [ $# -gt 0 ] ; then
-				echo "$MDSC_CMD: mcp-execute: ⛔ ERROR: takes no arguments" >&2
-				set +e ; return 1
-			fi
-			local execStatus=0 execFile execScript=""
-			## The tool files (the table of sh-lib/harness/AgentsContext.FrontTable.include) are commands of the script, as DistroAgentsTools is: each stands
-			## as a function that loads its file at its first call.
-			type AgentsToolsFrontAny > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-			for execFile in $( printf '%s\n' "$agentsFrontTable" | LC_ALL=C awk -F'\t' 'NF == 3 && $1 !~ /^--/ { print $1 ; }' | LC_ALL=C sort -u ) ; do
-				type "$execFile" > /dev/null 2>&1 || eval "$execFile(){ unset -f $execFile ; . \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$execFile.fn.sh\" ; $execFile \"\$@\" ; }"
-			done
-			## The console's own command path, so a command is called by its name (epic S12.25).
-			. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/console-.local-path.include" || echo "$MDSC_CMD: mcp-execute: WARNING: the console path include failed, so commands may not resolve by name" >&2
-			## No call links a sandbox into source (epic S23.11), no `grep -r` blocks on a fifo (epic S10.26) and no git write
-			## destroys a source tree (the owner's ruling of 26 November): the three guards are first on the call's PATH, and
-			## the PATH is exported so what the script starts carries them too. Each maker keeps a guard whose text is the same,
-			## and writes a changed one, so the folder this puts on PATH never serves an old guard. Without a guard folder the
-			## call runs as before.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include" && AgentsToolsLnGuardMake "$MMDAPP/.local/agents/guard-bin" && AgentsToolsGrepGuardMake "$MMDAPP/.local/agents/guard-bin" \
-				&& . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include" && AgentsToolsGitGuardMake "$MMDAPP/.local/agents/guard-bin" \
-				&& PATH="$MMDAPP/.local/agents/guard-bin:$PATH" && export PATH
-			## The script is read here, so a git write over a source tree is refused before any of it runs.
-			execScript="$( cat )"
-			if AgentsToolsGitWriteStop "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}" "${MDAT_SPAWN_AGENT:-this run}" "$execScript" "$PWD" ; then
-				return 0
-			fi
-			## tested, not bare: set -e would kill the process instead of returning the status
-			( set -e ; eval "$execScript" ) || execStatus=$?
-			if [ "$execStatus" != "0" ] ; then
-				set +e ; return $execStatus
-			fi
-			return 0
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpExecute.include"
+			return $?
 		;;
 
 		--intern-config-board-location)
-			shift
-			if [ $# -gt 0 ] ; then
-				echo "$MDSC_CMD: config-board-location: ⛔ ERROR: takes no arguments" >&2
-				set +e ; return 1
-			fi
-			if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
-				echo "$MDSC_CMD: config-board-location: ⛔ ERROR: the team data store is not resolved -- fix with: $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh --owner-setup-storage --apply" >&2
-				set +e ; return 1
-			fi
-			printf '%s\n' "$MDAT_DATA_ROOT"
-			return 0
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpConfigBoardLocation.include"
+			return $?
 		;;
 
 
@@ -768,25 +701,8 @@ DistroAgentsTools(){
 		## (AgentsToolsSessionChatFloorRemove, AgentsTools.SessionChat.include). The member is the run's own, as the served harness takes
 		## it; a native root caller is magic-coordinator's. Prints `FLOOR-REMOVED <member> <seconds>`.
 		--session-floor-remove)
-			shift
-			local floorRemoveSeconds="${1:-}" floorRemoveMember floorRemoveKey
-			shift 2>/dev/null || shift $#
-			case "$floorRemoveSeconds" in
-				''|*[!0123456789]*|0|0[0123456789]*)
-					echo "$MDSC_CMD: ⛔ ERROR: --session-floor-remove takes whole seconds, 1 or more, got: ${floorRemoveSeconds:-<none>}" >&2
-					set +e ; return 1
-				;;
-			esac
-			type AgentsToolsSessionChatFloorRemove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-			floorRemoveKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
-			floorRemoveMember="${harnessAgent:-${MDAT_SPAWN_AGENT:-magic-coordinator}}"
-			if [ -z "$floorRemoveKey" ] ; then
-				echo "$MDSC_CMD: ⛔ ERROR: --session-floor-remove: the call belongs to no session, so there is no floor to remove" >&2
-				set +e ; return 1
-			fi
-			AgentsToolsSessionChatFloorRemove "$floorRemoveKey" "$floorRemoveMember" "$floorRemoveSeconds" || { set +e ; return 1 ; }
-			printf 'FLOOR-REMOVED %s %s\n' "$floorRemoveMember" "$floorRemoveSeconds"
-			return 0
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OpSessionFloorRemove.include"
+			return $?
 		;;
 
 		## partner-nrt-camunda's diagram sync (routine-camunda-diagram-sync), made mechanical: the newest team-definition
@@ -841,17 +757,7 @@ DistroAgentsTools(){
 		## spawner calls it at a member's start (the `start` scope, the personal mail alone), and a member or the console can call it to
 		## sync at once. Takes the member first.
 		--intern-op-member-incoming-sync)
-			shift
-			local incomingMember="${1:-}"
-			if [ -z "$incomingMember" ] ; then
-				echo "$MDSC_CMD: member-incoming-sync: ⛔ ERROR: syntax is <team-member>" >&2
-				set +e ; return 1
-			fi
-			AgentsToolsAssertBareName "$incomingMember" "<team-member>" member-incoming-sync || { set +e ; return 1 ; }
-			type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
-			AgentsToolsSlackMemberPresent "$incomingMember" member-incoming-sync || { set +e ; return 1 ; }
-			type AgentsToolsIncomingSync > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Incoming.include"
-			AgentsToolsIncomingSync "$incomingMember"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OpMemberIncomingSync.include"
 			return $?
 		;;
 

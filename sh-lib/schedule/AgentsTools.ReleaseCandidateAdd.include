@@ -6,7 +6,7 @@
 ## so its `local` and its `return` are that function's. After the read gate it merges the lane into the release candidate three ways under its own lock, and writes the candidate only from the stage, after every merge and the floor passed.
 ## Its rows, refusals and exit status are in Help.DistroAgentsTesting.help.md, `--apply-tool`.
 ##
-	type DistroAgentsTestingApplyPathRefused > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh" || return 1
+	type DistroAgentsTestingApplyPathRefused > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyTool.include" || return 1
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyReadGate.include" || return $?
 	[ -s "$applyScratch/changed-files.txt" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: $applyScratch/changed-files.txt lists no file" >&2 ; return 1 ; }
 	[ -f "$applyScratch/packages.txt" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: $applyScratch/packages.txt is not there" >&2 ; return 1 ; }

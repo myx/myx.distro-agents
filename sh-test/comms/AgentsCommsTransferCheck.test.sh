@@ -98,13 +98,13 @@ printf '1793600000 %s\n' "$rigOtherId" > "$rigStore/.user-id-$rigOther.txt"
 rigStoreEvents(){ for rigFile in "$rigStore"/*/[0-9][0-9][0-9][0-9][0-9][0-9]/events.txt ; do [ -f "$rigFile" ] && LC_ALL=C cat "$rigFile" ; done ; }
 rigPointerFile(){ printf '%s\n' "$rigPointerDir/$1.txt" ; }
 rigMark(){ LC_ALL=C awk '$1 == "pointer" { print $2 ; exit ; }' "$( rigPointerFile "$1" )" 2> /dev/null ; }
-rigCursors(){ LC_ALL=C awk '$1 == "source" { print $2 ; }' "$( rigPointerFile "$1" )" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
+rigCursors(){ LC_ALL=C awk '$1 == "source" { print $2 ; }' "$( rigPointerFile "$1" )" 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' ; }
 rigCursorOf(){ ## member, the source folder's own name
 	LC_ALL=C awk -v key="$2" '$1 == "source" && $2 == key { print $3 ; exit ; }' "$( rigPointerFile "$1" )" 2> /dev/null
 }
 rigItems(){ ls -1 "$rigData/inboxes/$1/incoming" 2> /dev/null ; }
-rigItemCount(){ rigItems "$1" | LC_ALL=C awk 'NF' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
-rigItemField(){ LC_ALL=C sed -n "s/^$3: //p" "$rigData/inboxes/$1/incoming/$2" 2> /dev/null | head -1 ; }
+rigItemCount(){ rigItems "$1" | LC_ALL=C awk 'NF' | LC_ALL=C awk 'END { print NR ; }' ; }
+rigItemField(){ LC_ALL=C sed -n "s/^$3: //p" "$rigData/inboxes/$1/incoming/$2" 2> /dev/null | sed -n 1p ; }
 rigHas(){ rigItems "$1" | LC_ALL=C grep -c -F -e "$2" ; }
 
 ## ONE PASS of the transfer for a member: the include sourced where the rig's workspace is, its one function called. The pass runs
@@ -132,7 +132,7 @@ rigSweep(){ ## -- the sweep's rc
 }
 
 echo "-- 0. the control: the rig's store holds the events this check wrote --"
-rigAssert "the store holds 7 events" "$( rigStoreEvents | LC_ALL=C awk 'NF' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 7
+rigAssert "the store holds 7 events" "$( rigStoreEvents | LC_ALL=C awk 'NF' | LC_ALL=C awk 'END { print NR ; }' )" 7
 rigAssert "and every id is the EventIdentifier form" "$( rigStoreEvents | LC_ALL=C cut -f1 | LC_ALL=C awk '$0 ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { n++ ; } END { print n + 0 ; }' )" 7
 
 echo "-- 1. a reader with no pointer gets one cursor a source, each its newest ingested id, and hands over nothing --"

@@ -167,7 +167,7 @@ echo "-- 6. a human assignee below tier-client, while learning is on, asks the h
 rigContactsRecord dave --name "Dave" --email alice@rig.invalid
 rigAssert "the contact was recorded"             "$rigRc" 0
 rigPendings(){ ## -- how many asks are kept open in the rig's own questions store
-	LC_ALL=C grep -l -x 'status: reply-pending' "$rigWs"/.local/questions/*.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' '
+	LC_ALL=C grep -l -x 'status: reply-pending' "$rigWs"/.local/questions/*.md 2> /dev/null | LC_ALL=C awk 'END { print NR ; }'
 }
 rigCreate "$rigTmp/l1" --assignee dave
 rigAssert "with learning off the low-tier assignee goes through, as the epic says" \

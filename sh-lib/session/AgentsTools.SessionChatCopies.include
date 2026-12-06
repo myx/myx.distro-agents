@@ -76,7 +76,7 @@ AgentsToolsSessionChatSessionMember(){ ## workspace root, session
 	local memberRecord="$1/.local/agents/spawned/$2/$2.spawn.md"
 	## The session's OWN record first: the newest record in its folder is a child a member was spawned as, whose
 	## owner is that child. A session folder that keeps no record of its own falls back to the one it holds.
-	[ -f "$memberRecord" ] || memberRecord="$( ls -t "$1/.local/agents/spawned/$2/"*.spawn.md 2> /dev/null | head -1 )"
+	[ -f "$memberRecord" ] || memberRecord="$( ls -t "$1/.local/agents/spawned/$2/"*.spawn.md 2> /dev/null | sed -n 1p )"
 	[ -n "$memberRecord" ] && [ -f "$memberRecord" ] || return 1
 	LC_ALL=C awk -F': ' '$1 == "owner" { print $2 ; exit }' "$memberRecord" 2> /dev/null
 	return 0

@@ -122,7 +122,7 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 		fi
 		set -e
 		if [ -z "$repoRoot" ] ; then
-			gitOut="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>&1 >/dev/null | head -n 1 )" || gitOut=""
+			gitOut="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>&1 >/dev/null | sed -n 1p )" || gitOut=""
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: $MDAT_DATA_ROOT is not in a git repository git can use (git: ${gitOut:-no message}), so there is nothing to repair" >&2
 			set +e ; return 1
 		fi
@@ -231,7 +231,7 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 				if [ -n "$trialConflicts" ] ; then
 					echo "TEAM-DATA-TRIAL-MERGE: conflicts:$trialConflicts"
 				else
-					echo "TEAM-DATA-TRIAL-MERGE: failed:$( git -C "$trialDir" status --porcelain 2>/dev/null | head -n 1 )"
+					echo "TEAM-DATA-TRIAL-MERGE: failed:$( git -C "$trialDir" status --porcelain 2>/dev/null | sed -n 1p )"
 				fi
 			fi
 		)

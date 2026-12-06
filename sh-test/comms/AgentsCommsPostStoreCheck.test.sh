@@ -83,8 +83,8 @@ echo "-- 8. the ingest's fold holds the ts the link names, so the read makes no 
 printf '%s' '{"ok":true,"messages":[{"ts":"'"$rigTs"'","user":"U0BT7PCNG7Q","text":"RIG-POST-BODY"},{"ts":"1794918100.000100","user":"U0BT7PCNG7Q","text":"a message of another member"}]}' > "$rigTmp/read.json"
 rigRows="$( LC_ALL=C awk -v storeFiles="$rigEntry/202611/messages.txt" -v lineBytes=2000 -v headBytes=400 \
 	-f "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$rigIngestAwk" < "$rigTmp/read.json" )"
-rigAssert "a read of messages the store already holds makes no new message of them" "$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' '$1 == "msg"' | wc -l | LC_ALL=C tr -d ' ' )" 0
-rigAssert "and our own post is no second message of the store" "$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' -v ts="$rigTs" '$1 == "msg" && $3 == ts' | wc -l | LC_ALL=C tr -d ' ' )" 0
+rigAssert "a read of messages the store already holds makes no new message of them" "$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' '$1 == "msg"' | LC_ALL=C awk 'END { print NR ; }' )" 0
+rigAssert "and our own post is no second message of the store" "$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' -v ts="$rigTs" '$1 == "msg" && $3 == ts' | LC_ALL=C awk 'END { print NR ; }' )" 0
 
 echo "-- 9. a thread folder our post makes is named by a line of its own kind, and nothing pulls it --"
 rigLocal="$rigTmp/cache/slack/slack-bot-D0RIGLOCL1-1794918200.000100"

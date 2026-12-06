@@ -170,7 +170,7 @@ AgentsToolsKnowledgeIndexBuild(){ ## the arguments after the operation word: non
 	## renewed and nothing is read or written.
 	buildListSum="$( printf '%s\n' "$buildFiles" | LC_ALL=C sort | shasum 2> /dev/null | cut -c1-40 )"
 	if [ -f "$buildStamp" ] && [ -n "$buildListSum" ] && [ "$( sed -n 1p "$buildStamp" 2> /dev/null )" = "$buildListSum" ] \
-		&& [ -z "$( printf '%s\0' $buildFiles | xargs -0 -n 200 sh -c 'find "$@" -prune -newer "$0" -print' "$buildStamp" 2> /dev/null | head -1 )" ] ; then
+		&& [ -z "$( printf '%s\0' $buildFiles | xargs -0 -n 200 sh -c 'find "$@" -prune -newer "$0" -print' "$buildStamp" -print -quit 2> /dev/null )" ] ; then
 		touch "$buildStamp" 2> /dev/null || :
 		printf 'built: unchanged, nothing read\n'
 		return 0

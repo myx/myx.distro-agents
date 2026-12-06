@@ -90,7 +90,7 @@ AgentsToolsStrayStoreList(){ ## workspace
 	listStore="$( AgentsToolsStrayStoreOf "$listWs" )" || return 1
 	[ -d "$listStore" ] || { echo "# $listWs keeps no stray store: nothing at $listStore" >&2 ; return 0 ; }
 	## The rigs' runs, one table each, for the inbox items; made once, removed at the end.
-	if [ -n "$( find "$listStore/inboxes" -type f 2> /dev/null | head -n 1 )" ] ; then
+	if [ -n "$( find "$listStore/inboxes" -type f -print -quit 2> /dev/null )" ] ; then
 		mkdir -p "$listWs/.local/temp" 2> /dev/null && listTables="$( mktemp -d "$listWs/.local/temp/stray-runs.XXXXXX" 2> /dev/null )" || listTables=""
 		if [ -n "$listTables" ] ; then
 			type AgentsToolsBoardDispatchRunsTableInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDispatchRuns.include"

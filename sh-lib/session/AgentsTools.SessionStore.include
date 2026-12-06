@@ -63,7 +63,7 @@ AgentsSessionChangedWithin(){ ## minutes, session...
 		changedDirs+=( "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$changedSession" )
 	done
 	[ ${#changedDirs[@]} -gt 0 ] || return 1
-	[ -n "$( find "${changedDirs[@]}" -type f -mmin "-$changedMinutes" 2> /dev/null | head -1 )" ]
+	[ -n "$( find "${changedDirs[@]}" -type f -mmin "-$changedMinutes" -print -quit 2> /dev/null )" ]
 }
 AgentsSessionRunOwnRecordInto(){ ## variable, run id, workspace (default MMDAPP)
 	printf -v "$1" '%s' ""
@@ -698,8 +698,8 @@ AgentsSessionStoreChangedWithin(){ ## minutes, files|entries, spawned folder, se
 	done
 	[ "${#changedPaths[@]}" -gt 0 ] || return 1
 	case "$changedType" in
-		files) changedFound="$( find "${changedPaths[@]}" -type f -mmin "-$changedMinutes" 2> /dev/null | head -1 )" ;;
-		*) changedFound="$( find "${changedPaths[@]}" -mmin "-$changedMinutes" 2> /dev/null | head -1 )" ;;
+		files) changedFound="$( find "${changedPaths[@]}" -type f -mmin "-$changedMinutes" -print -quit 2> /dev/null )" ;;
+		*) changedFound="$( find "${changedPaths[@]}" -mmin "-$changedMinutes" -print -quit 2> /dev/null )" ;;
 	esac
 	[ -n "$changedFound" ]
 }
