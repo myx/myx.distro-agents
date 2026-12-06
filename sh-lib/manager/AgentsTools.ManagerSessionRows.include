@@ -414,19 +414,22 @@ AgentsToolsManagerSessionChecklistRows(){ ## session id
 		done <<< "$( MDAT_LIST_SESSION="$1" LC_ALL=C awk '$2 == ENVIRON["MDAT_LIST_SESSION"] && $8 != "" && $8 != "-" { print $8 ; }' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null )"
 		printf '%s\n' "$listSessions/$1/-"
 	} | {
-		local listFile listMember listLine listSeen=" "
+		local listFile listMember listLine listPairs=""
 		while IFS= read -r listRecord ; do
 			for listFile in "${listRecord%/*}"/*.checklist.md ; do
 				[ -f "$listFile" ] || continue
 				listMember="${listFile##*/}" ; listMember="${listMember%.checklist.md}"
-				case "$listSeen" in *" $listMember "*) continue ;; esac
-				listSeen="$listSeen$listMember "
-				while IFS= read -r listLine || [ -n "$listLine" ] ; do
-					[ -n "$listLine" ] || continue
-					printf 'checklist\t%s\t%s\t%s\n' "$1" "$listMember" "${listLine//$'\t'/ }"
-				done < "$listFile"
+				listPairs="$listPairs$listMember"$'\t'"$listFile"$'\n'
 			done
 		done
+		listPairs="$( printf '%s' "$listPairs" | LC_ALL=C awk -F'\t' '!seen[$1]++' )"
+		while IFS=$'\t' read -r listMember listFile ; do
+			[ -n "$listFile" ] || continue
+			while IFS= read -r listLine || [ -n "$listLine" ] ; do
+				[ -n "$listLine" ] || continue
+				printf 'checklist\t%s\t%s\t%s\n' "$1" "$listMember" "${listLine//$'\t'/ }"
+			done < "$listFile"
+		done <<< "$listPairs"
 	}
 	return 0
 }

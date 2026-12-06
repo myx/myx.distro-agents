@@ -20,7 +20,7 @@
 ##
 
 AgentsToolsCommandsList(){ ## --names (optional)
-	local listNames="" listFolder listFile listName listSeen=" " listRows=""
+	local listNames="" listFolder listFile listName listRows=""
 	case "${1:-}" in
 		'') ;;
 		--names) listNames=yes ;;
@@ -36,11 +36,10 @@ AgentsToolsCommandsList(){ ## --names (optional)
 			[ -f "$listFile" ] || continue
 			case "${listFile##*/}" in *.fn.sh) ;; *) [ -x "$listFile" ] || continue ;; esac
 			listName="${listFile##*/}" ; listName="${listName%.fn.sh}"
-			case "$listSeen" in *" $listName "*) continue ;; esac
-			listSeen="$listSeen$listName "
 			listRows="$listRows$listName"$'\t'"$listFile"$'\n'
 		done
 	done
+	listRows="$( printf '%s' "$listRows" | LC_ALL=C awk -F'\t' '!seen[$1]++' )"
 	if [ -n "$listNames" ] ; then
 		printf '%s' "$listRows" | LC_ALL=C cut -f 1 | LC_ALL=C sort
 	else

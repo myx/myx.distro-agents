@@ -76,7 +76,6 @@ AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
 			livePairs="$livePairs$liveSession $liveLine$liveNl"
 		done
 	done
-	## one pass, not a re-scan a pair: the pairs are deduplicated by awk, not by a growing-string case
 	livePairs="$( printf '%s' "$livePairs" | LC_ALL=C awk '!seen[$0]++' )"
 	[ -n "$livePairs" ] || return 0
 	liveNow="$( printf '%s' "$livePairs" | LC_ALL=C awk '{ print $2 ; }' | AgentsToolsRunProcessesBegan )" || liveNow=""
