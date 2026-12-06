@@ -299,7 +299,7 @@ AgentsToolsRetestRunTests(){ ## batch folder, number of the copy, its source roo
 	[ -z "$runStopped" ] || echo "# retest: about $( AgentsToolsRetestCopyName "$runRoot" ): the runner stopped at a check boundary, for a narrower request that waits, and what it did not reach goes back to the queue" >&2
 	while IFS= read -r runTest ; do
 		[ -n "$runTest" ] || continue
-		runRc="$( LC_ALL=C sed -n '/^rc=/{ s/^rc=//p; q; }"$runFolder/$runTest.receipt" 2> /dev/null ' )"
+		runRc="$( LC_ALL=C sed -n '/^rc=/{ s/^rc=//p; q; }' "$runFolder/$runTest.receipt" 2> /dev/null  )"
 		## A test with no receipt after a stop was never handed out: it goes back to the queue, not to a failure.
 		if [ -n "$runStopped" ] && [ -z "$runRc" ] ; then printf '%s\n' "$runTest" >> "$runWork/$runNo.stopped" ; continue ; fi
 		case "${runFolder:+$runRc}" in
@@ -497,8 +497,8 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 				if [ "$drainRound" -lt 10 ] ; then
 					for drainWait in "$retestStore/waiting"/*.request ; do
 						[ -f "$drainWait" ] || continue
-						[ -z "$( LC_ALL=C sed -n '/^returned-from: /{ s/^returned-from: //p; q; }"$drainWait" 2> /dev/null ' )" ] || continue
-						[ "$( LC_ALL=C sed -n '/^origin: /{ s/^origin: //p; q; }"$drainWait" 2> /dev/null ' )" = "$drainRoot" ] || continue
+						[ -z "$( LC_ALL=C sed -n '/^returned-from: /{ s/^returned-from: //p; q; }' "$drainWait" 2> /dev/null  )" ] || continue
+						[ "$( LC_ALL=C sed -n '/^origin: /{ s/^origin: //p; q; }' "$drainWait" 2> /dev/null  )" = "$drainRoot" ] || continue
 						mv -f "$drainWait" "$retestStore/running/" 2> /dev/null || :
 						drainStopped=1
 					done
@@ -584,7 +584,7 @@ AgentsToolsRetestQueueState(){
 	for stateFile in "$retestStore"/waiting/*.request ; do
 		[ -f "$stateFile" ] || continue
 		stateCount=$(( stateCount + 1 ))
-		[ -n "$stateAsked" ] || stateAsked="$( LC_ALL=C sed -n '/^asked: /{ s/^asked: //p; q; }"$stateFile" 2> /dev/null ' )"
+		[ -n "$stateAsked" ] || stateAsked="$( LC_ALL=C sed -n '/^asked: /{ s/^asked: //p; q; }' "$stateFile" 2> /dev/null )"
 	done
 	if [ -n "$stateAsked" ] ; then
 		stateNow="$( date +%s )"
@@ -593,7 +593,7 @@ AgentsToolsRetestQueueState(){
 	fi
 	if [ -d "$retestStore/drain.lock" ] ; then
 		stateHolder=stale
-		statePid="$( LC_ALL=C sed -n '/^pid: /{ s/^pid: //p; q; }"$retestStore/drain.lock/holder" 2> /dev/null ' )"
+		statePid="$( LC_ALL=C sed -n '/^pid: /{ s/^pid: //p; q; }' "$retestStore/drain.lock/holder" 2> /dev/null  )"
 		if [ -n "$statePid" ] ; then
 			## ps answers 1 for a pid that is not there, and above 1 where it could not look: a probe that never looked is no proof the drain ended.
 			stateProbe="$( LC_ALL=C ps -o lstart= -p "$statePid" 2> /dev/null )" ; stateProbeRc=$?

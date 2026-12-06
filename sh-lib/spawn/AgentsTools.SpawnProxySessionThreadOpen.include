@@ -13,7 +13,7 @@
 			## (AgentsToolsSpawnProxySessionRootPost). The thread under it is the participants' own.
 			## Posted where this spawn runs, as its other settings are read: this workspace, so the
 			## token and the conversation are always one Slack's.
-			## The title is the session's own (S21.20): the one its opening run gave it, read off its records where this run only joins it.
+			## The title is the session's own: the one its opening run gave it, read off its records where this run only joins it.
 			## A work-duty's root is posted in the owner's conversation and every other session's in the team's.
 			local rootTitle="$sessionCommentKept"
 			if [ -z "$rootTitle" ] ; then
@@ -25,7 +25,7 @@
 			local rootTarget="magic-team"
 			[ -z "$workDutyStart" ] || rootTarget="human-owner"
 			## The frames this session begins with, as its own record will carry them, so the opening post
-			## says the path the session starts on (S6.27). Read from the session when it already has them.
+			## says the path the session starts on. Read from the session when it already has them.
 			local rootStack="$routineStackLines"
 			if [ -n "$routineStackLines" ] && [ "$sessionId" != "$MDAT_SPAWN_SESSION_ID" ] ; then
 				type AgentsToolsSessionRoutineStackLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"

@@ -1,7 +1,7 @@
 #!/usr/bin/env awk
 
-# Reads the session chat file forward from a pointer and prints the blocks that are the floor of one member's run
-# (F3.3, AgentsTools.SessionChat.include): each block ahead of a line `# via <source>` that names where it came from,
+# Reads the session chat file forward from a pointer and prints the blocks that are the floor of one member's run:
+# each block ahead of a line `# via <source>` that names where it came from,
 # the header, the body, and a blank line. Files, in this order: the session's index, the chat file; they are two files
 # that differ, and the index is not empty.
 #
@@ -17,7 +17,7 @@
 #   -v replySource  the name a reply to a post of the member comes by, such as replies:<session>
 #   -v side         a file for what the caller stores, one line each: `newest <n>` (the last block read, to be the pointer) and
 #                   `delivered <count>`
-#   -v filter       spaced words of me, here, any: the session channel's own read (F7.2, --wait-session-channel; AgentsTools.ThisSession.include)
+#   -v filter       spaced words of me, here, any: the session channel's own read
 #                   in place of the floor's rule for the messages of the session thread -- me: addressed to the member or mentioning it,
 #                   here: addressed to all, any: every message; empty for the floor. A block of the thread the floor owes the member that
 #                   the words pass over is HELD: `newest` stops in front of the first one, so the floor still gives it, and a block the
@@ -32,14 +32,14 @@
 # thread to be the session's own by; nothing else is. A message not posted
 # (no ts yet) is nobody's, and a post of another member that is not yet is not passed: the blocks behind it wait, and `newest` stays
 # the block before it, until it has a ts, or is given up (`refused`, `unknown` in the place of its conversation), or its header
-# is older than pendingBefore (F9.3: a post the writer will still deliver reaches every floor once it is delivered). A post of
+# is older than pendingBefore (a post the writer will still deliver reaches every floor once it is delivered). A post of
 # the reading member's own stops nothing. A block whose origin is `notice` is never the floor: it is a notice the spawn proxy
-# recorded for the session (F3.3, AgentsTools.CommsPrintback.include), and the next foreground call's digest alone surfaces it,
+# recorded for the session, and the next foreground call's digest alone surfaces it,
 # one line, so the reader passes it and moves on. A block whose origin is `delivered` is a message another session sent into this
-# session's thread, recorded here by its send (S12.15, AgentsToolsSessionChatDeliverCopy): the chat file is the session's primary
+# session's thread, recorded here by its send: the chat file is the session's primary
 # channel, so such a block is given from here even where a source of the same Wait reads that thread from Slack (`covered`), and a
 # post of the reading member's own from another session, addressed to it, is no own post. The tags a header may carry after a name,
-# such as `[author-run=<id>]` (S27.8), are not part of the name. Every closing brace is preceded by a `;`.
+# such as `[author-run=<id>]`, are not part of the name. Every closing brace is preceded by a `;`.
 
 function secOf(v) { sub(/\..*$/, "", v) ; return ( v == "" ? 0 : v + 0 ) ; }
 function fracOf(v) { if ( v !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", v) ; return substr(v "000000", 1, 6) ; }
@@ -79,7 +79,7 @@ FILENAME == ARGV[2] {
 }
 
 # Whether the block at <at> is left to the source of the same Wait that reads its thread: covered, and not a `delivered` block,
-# which the session's own file gives first (S12.15).
+# which the session's own file gives first.
 function leftToSource(at) {
 	return ( isCovered(idxWhere[at]) && idxOrigin[at] != "delivered" && idxOrigin[at] !~ /^dm:/ ) ;
 }
@@ -92,10 +92,10 @@ function isCovered(whereValue,   at) {
 }
 
 # Whether a block's conversation is the session's own: its thread, else, for a session that has none, `local` -- what the console left
-# for the chat file alone (F11.6): recorded with no ts and nothing posted, and the floor of a session with no thread is that file.
+# for the chat file alone: recorded with no ts and nothing posted, and the floor of a session with no thread is that file.
 # The session's printback channel is its own in either case: the root-native kind has no thread, and a message on it is the
-# session's whatever else the session keeps (F2.2).
-# A BLOCK NOBODY POSTED IS NOBODY ELSE'S TO DELIVER (S6.25): with no ts, nothing of that conversation exists in Slack, so no other
+# session's whatever else the session keeps.
+# A BLOCK NOBODY POSTED IS NOBODY ELSE'S TO DELIVER: with no ts, nothing of that conversation exists in Slack, so no other
 # source of the same Wait can carry it, and the covered set has nothing to leave to. Reading it as covered would drop the one
 # delivery a run that is already waiting has. A posted block keeps the rule as it stands.
 function ownThread(whereValue) {
@@ -150,7 +150,7 @@ END {
 			take = ( origin == "reply:" member ) ;
 			source = replySource ;
 		} else if ( origin ~ /^dm:/ ) {
-			# A DM the session imported for one member (S12.29): its floor, and only its, as a reply to its own post is.
+			# A DM the session imported for one member: its floor, and only its, as a reply to its own post is.
 			take = ( origin == "dm:" member ) ;
 			source = "dm" ;
 		} else if ( ownThread(idxWhere[at]) ) {
@@ -206,11 +206,11 @@ END {
 		if ( stopAt > 0 && idxNo[stopAt] - 1 < pointerTo ) { pointerTo = idxNo[stopAt] - 1 ; }
 		print "newest " pointerTo > side ;
 		print "delivered " delivered > side ;
-		## The block number of each delivered block, in order: a wait keys an eyes reaction on it (S6.48).
+		## The block number of each delivered block, in order: a wait keys an eyes reaction on it.
 		for ( deliveredAt = 1 ; deliveredAt <= delivered ; deliveredAt++ ) {
 			print "block " deliveredNo[deliveredAt] > side ;
 			## The conversation and ts of each delivered block a person sent that tags the member, its name among the addressees after
-			## `->`: the eyes reaction a wait puts on it (S6.48). A block for others, or for `all`, gets none -- each reaction is a Slack call.
+			## `->`: the eyes reaction a wait puts on it. A block for others, or for `all`, gets none -- each reaction is a Slack call.
 			eyeAt = deliveredAtNo[deliveredAt] ;
 			if ( eyeAt < 1 ) { continue ; }
 			eyeFrom = text[idxLine[eyeAt]] ;

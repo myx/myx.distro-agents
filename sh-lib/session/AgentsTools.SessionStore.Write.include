@@ -248,7 +248,7 @@ AgentsSpawnedRetentionPrune(){ ## days, at most -- stdin: the rows of the spawne
 		## entry is added to or removed from its top level, so a folder whose output is still written reads as untouched.
 		pruneFresh="$( find "$pruneFolder" -mtime -"$pruneDays" -print -quit 2> /dev/null )" || :
 		[ -z "$pruneFresh" ] || continue
-		## A FOLDER A PROMISE OF UNDO HOLDS IS NEVER PRUNED (S13.19), whatever its age: the marker is the cleaner's own, and
+		## A FOLDER A PROMISE OF UNDO HOLDS IS NEVER PRUNED, whatever its age: the marker is the cleaner's own, and
 		## what it protects is the record it names. A marker naming no open record keeps the folder too, and says which it wanted.
 		type AgentsToolsUndoHoldState > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.include"
 		pruneHold="$( AgentsToolsUndoHoldState "$pruneFolder/undo.hold" )"

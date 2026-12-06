@@ -1089,7 +1089,7 @@ AgentsToolsContextScanComms(){
 			local emailUidsTotal=0 emailNotConfigured="false" emailSince="" emailSinceIso=""
 			if [ "$wantEmail" = "true" ] ; then
 				emailInstrument="unread-semantics (IMAP UID SEARCH UNSEEN)"
-				## THE MAILBOX IS COLLECTED, NOT POLLED (F4.2): the tooling brings it into the member's inbox, TTL by TTL and read-only
+				## THE MAILBOX IS COLLECTED, NOT POLLED: the tooling brings it into the member's inbox, TTL by TTL and read-only
 				## (AgentsTools.Collect.include), and this scan reads what it brought. No scan holds the password, and no source is
 				## asked by every scan that wants it.
 				## The mailbox this scan reads as, from the acting member's own scope. A member with no EMAIL_USER keeps the stated default.
@@ -1145,7 +1145,7 @@ AgentsToolsContextScanComms(){
 			local trelloNotConfigured="false" trelloTotal=0
 			if [ "$wantTrello" = "true" ] ; then
 				trelloInstrument="unread-semantics (Trello read_filter=unread)"
-				## Collected, not polled, as the mailbox is (F4.2): the unread notifications are notes of the member's inbox.
+				## Collected, not polled, as the mailbox is: the unread notifications are notes of the member's inbox.
 				type AgentsToolsCollectEnsure > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
 				## Mirrors the collection's own gate, same reason as the email gate above.
 				AgentsToolsCollectConfigured trello "$actingMember" || trelloNotConfigured="true"
@@ -1465,7 +1465,7 @@ AgentsToolsContextScanComms(){
 						f="${inboxCandidates[$ci]}"
 						ci=$(( ci + 1 ))
 						## The collected mail and Trello notes of the acting member are shown in the section of their source when this scan
-						## reads that source (F4.2), and not twice; a scan that does not read it lists them as the inbox items they are.
+						## reads that source, and not twice; a scan that does not read it lists them as the inbox items they are.
 						if [ "$inboxMember" = "$actingMember" ] ; then
 							case "${f##*/}" in
 								note-*-email-u*.md) [ "$wantEmail" != "true" ] || continue ;;
@@ -1536,7 +1536,7 @@ AgentsToolsContextScanComms(){
 						printf 'older: (+%s more, not listed)\n' "$(( inboxOlderCount - inboxOlderListed ))"
 					fi
 					[ "$inboxOlderListed" -eq 0 ] || printf '\n'
-					## THE SECTION'S CLOSING INSTRUCTION (S18.3): the acting member's own unprocessed items, never a widened read-only inbox,
+					## THE SECTION'S CLOSING INSTRUCTION: the acting member's own unprocessed items, never a widened read-only inbox,
 					## whose items are not that member's to mark. A section is one block, so the line stands once in it.
 					if [ "$inboxMember" = "$actingMember" ] ; then
 						printf '%s\n\n' "$( AgentsToolsInboxInstruction )"

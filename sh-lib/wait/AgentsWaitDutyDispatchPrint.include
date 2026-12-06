@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## The Wait result's step that shows a duty dispatch left unanswered (team-design S207): the body of that step, sourced where the
+## The Wait result's step that shows a duty dispatch left unanswered: the body of that step, sourced where the
 ## dispatcher's store schedule/duty-dispatch/<memberName> is not empty. A dispatch still open after MDAT_DUTY_DISPATCH_STALE_SECONDS
 ## (3600) is printed, oldest first, and marked shown, so it is shown once.
 local printStore="$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" printAfter="${MDAT_DUTY_DISPATCH_STALE_SECONDS:-3600}" printBlock=""

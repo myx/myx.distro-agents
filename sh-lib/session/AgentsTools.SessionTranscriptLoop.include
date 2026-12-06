@@ -61,7 +61,7 @@ AgentsTranscriptHarnessRestart(){ ## restart number, summary bytes
 	return 0
 }
 
-## A rewind of the model path (F10.5): the conversation put back to a snapshot, so the rounds after it are no more in the run's array.
+## A rewind of the model path: the conversation put back to a snapshot, so the rounds after it are no more in the run's array.
 AgentsTranscriptHarnessRewind(){ ## snapshot name, messages dropped, kind
 	local rewindSession
 	printf -v rewindSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"

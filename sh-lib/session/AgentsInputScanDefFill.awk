@@ -1,6 +1,6 @@
 #!/usr/bin/env awk
-# Fills the macros of one word of a routine's `input-scan-def:` (F6.3): `{{<option-name>}}` over the five names of
-# the common option set (F2.2), the values of the spawn's own context, handed in the environment. By the shared filler
+# Fills the macros of one word of a routine's `input-scan-def:`: `{{<option-name>}}` over the five names of
+# the common option set, the values of the spawn's own context, handed in the environment. By the shared filler
 # (AgentsToolingTemplateFill.awk, loaded ahead of this file with -f): by position, so & and \ in a value pass through.
 # A name that is none of the five stays as written, and the caller refuses the definition for it.
 function ttSlot( name ) {

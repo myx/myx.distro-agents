@@ -85,7 +85,7 @@ AgentsToolsSpawnSessionNoteSession(){ ## session id, the lines (`<header><TAB><v
 	return 0
 }
 
-## THE SPAWN LIMIT AND THE QUEUE (S23.1). The cap is the live runs of this host, counted from the spawned-sessions registry's rows
+## THE SPAWN LIMIT AND THE QUEUE. The cap is the live runs of this host, counted from the spawned-sessions registry's rows
 ## whose session state reads running: the registry the spawn proxy keeps, and never the process table, which cost 983 to 1867 ms on
 ## every start. The cap is SPAWN_LIMIT of the team scope (MDAT_SPAWN_LIMIT overrides it), and agentsSpawnLimitDefault where neither is
 ## set. A spawn that finds the cap reached is not made: it is recorded as an inquiry in magic-coordinator's inbox and added as an item
@@ -324,7 +324,7 @@ AgentsToolsSpawnSessionParentTick(){ ## parent record
 		fi
 	fi
 	## A child's close is posted here, after the queue: a child started in this same pass may already be done, and the
-	## parent closes right after, which ends the watcher. Its own record settles it, never this pass's snapshot (S5 item 1).
+	## parent closes right after, which ends the watcher. Its own record settles it, never this pass's snapshot.
 	type AgentsSessionRunOwnRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
 	for tickChild in $tickChildren ; do
 		tickStatus=""

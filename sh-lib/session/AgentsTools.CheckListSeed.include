@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.CheckListSeed.include: the executor's CheckList, seeded by the spawner before its first turn (S22 item 4). Definitions only.
+## AgentsTools.CheckListSeed.include: the executor's CheckList, seeded by the spawner before its first turn. Definitions only.
 ## A source states its steps as `- ` items under its `## Formal task` heading, an epic states a feature's open work as its numbered items, a routine states its
 ## duties as its steps, and a spawn argument adds one item each. The seed adds pending items and nothing else: a line the list already holds is never closed,
 ## reworded or moved, and an item whose text the list holds is not added again.
@@ -75,7 +75,7 @@ AgentsToolsCheckListEpicItems(){ ## the workspace the text may name the epic fil
 ## Opening steps, Steps and Closure steps. A step is a numbered `N. **name**` line, or the deepest heading of a group of headings. The mixed text puts a kind routine's
 ## sections under `# Opening steps of <file>` and a heading of the section's own name, which is no step. A run that joins a session (session id other than its own spawn id,
 ## the two arguments) lists only the steps whose text begins `All participants`.
-## A NESTED CONTRIBUTOR LINE IS ONE MORE ITEM (S6.27 stage 6, design lines 198 to 209): a line under a step whose own word before
+## A NESTED CONTRIBUTOR LINE IS ONE MORE ITEM: a line under a step whose own word before
 ## its colon names a member (`  - magic-tester: confirm the check can fail`) is a contribution the step waits for, and it prints
 ## `awaited: <step> from <member>` after the step it belongs to. The member names come from the third argument, one a line, which
 ## the seeding site reads from the member registry: a nested line naming no member (`- rule:`, `- goal:`, `- all participants:`) is
@@ -112,7 +112,7 @@ AgentsToolsCheckListRoutineSteps(){ ## session id, spawn id, the member names (a
 }
 
 ## Writes the items on standard input, a line each, as pending items of one member's list in one session, in the place the harness keeps it
-## (AgentsHarnessCheckListPlace): beside the record of the session's own spawn, else in the session's store. Each item's source (S6.27) is kept
+## (AgentsHarnessCheckListPlace): beside the record of the session's own spawn, else in the session's store. Each item's source is kept
 ## with it: `step` for an item named in the third argument, a step of the routine in force, and `parent` for every other, since whoever asked
 ## for the spawn named it. An item the list already holds keeps the source it has. Prints how many it added.
 AgentsToolsCheckListSeed(){ ## session id, member name, the routine's step names (a line each, may be empty)

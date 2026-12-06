@@ -120,7 +120,7 @@ function mentionsRun(line,   rest, arrow, toPart, endPos) {
 }
 
 ## Whether a reaction is ours: every user it holds is one of our own accounts (-v oursReactIds, and the run's -v callerId). The
-## author decides, never the emoji (S6.38). Users are comma-joined, and a space is accepted too. With no list known, nothing is ours.
+## author decides, never the emoji. Users are comma-joined, and a space is accepted too. With no list known, nothing is ours.
 function reactionIsOurs(ann,   rest, users, userCount, userWord, idx) {
 	if ( oursReactIds == "" && callerId == "" ) { return 0 ; }
 	rest = ann

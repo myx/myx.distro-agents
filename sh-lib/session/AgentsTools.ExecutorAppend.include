@@ -78,7 +78,7 @@ AgentsToolsExecutorAppend(){ ## the operation's arguments
 		echo "$MDSC_CMD: ⛔ ERROR: --executor-checklist-append: the queue of $appendNamed could not be written. Nothing more was written." >&2
 		return 1
 	fi
-	## WHAT THE CHAIR ADDED IS THE CHAIR'S (S6.27): each line just added is marked so, and nothing already marked moves.
+	## WHAT THE CHAIR ADDED IS THE CHAIR'S: each line just added is marked so, and nothing already marked moves.
 	type AgentsToolsCheckListSourcesMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
 	AgentsToolsCheckListSourcesMark "$appendFile" "" "$( printf '%s\n' "${appendItems[@]}" )" 2> /dev/null || :
 	## AN ADDED ITEM WAKES ITS OWNER: the member's wait naps on a fifo, and a poke ends the nap.

@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.CheckListSources.include -- where a CheckList item came from (S6.27): `step` for a step of the
+## AgentsTools.CheckListSources.include -- where a CheckList item came from: `step` for a step of the
 ## routine in force, `parent` for an item a parent added, and `own` for the member's own. A mark is kept beside
 ## the list as `<mark><TAB><item text>`, so it follows its item through a delete and never touches the list's own
 ## lines. The marks are written from the list as it stands, so a mark never outlives its item. An item no mark
@@ -85,7 +85,7 @@ AgentsToolsCheckListSourcesMark(){ ## the list file, the step names (a line each
 	return 0
 }
 
-## Rewrites a list for a `replace` (S6.27): the replaced routine's `step` items go, the routine now in force has each
+## Rewrites a list for a `replace`: the replaced routine's `step` items go, the routine now in force has each
 ## of its steps added as a pending item before everything kept, and every other item stays in its own order with its
 ## own mark. A step one of the kept items already states is not added again, so a member's own item whose text is a
 ## step's keeps its own mark and is never doubled. The marks are written from the result, so a mark never outlives its

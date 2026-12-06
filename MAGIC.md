@@ -6274,7 +6274,6 @@ Nothing is printed for a run whose record is not there.
 
 ## sh-lib/team-data/AgentsTools.TeamDataCommit.include
 
-
 AgentsTools.TeamDataCommit.include -- the commit step of every writer into the team-data
 store, and the push. Sourced, never run. Functions only.
 
@@ -6400,6 +6399,21 @@ store that is a repository is given the remote as its origin where it has none o
 that moved with git/cloneSync). The configured author identity is written into the store repository's
 own config. The board is made ready by the set-up front after this returns, never here. Non-zero only
 on a failure.
+
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `Above: local knownPaths=() addPaths=() commitKind="" commitDir="" commitDirs=$'\n' comm`
+
+~~~text
+A path that is gone and that git never knew fails `git add -A` for the whole commit, and its entry would then be owed for good: a moved
+item names both of its places, an item created and trashed before its commit names one that is no more. Git is asked for the one it knew.
+A deletion already staged, gone from the index and held by HEAD, skips the add and is committed.
+THE AUDIT LOG FAMILY IS NO TEAM DATA A COMMIT CARRIES: it left the index and the store's
+.gitignore names it, so `git add` refuses it. Skipped and said, never owed: a debt for it would never be paid.
+Git is asked once per folder the paths sit in, and one awk pass classes every path: asked once a path, a GC's thousands of
+deletions took minutes under the store lock. A store's folders are few, so their names fit git's arguments.
+~~~
 
 ## sh-lib/member/AgentsTools.MemberWorkspace.include
 
@@ -7727,3 +7741,1828 @@ An item's members are its `restart-session` group, else its `owner` (`sh-lib/sch
 - **A provider-refusal flag is shown only while its run has not gone on since.** `refusalText` drops one written at or before the run's last activity second (`sh-lib/manager/AgentsManagerScreen.Sessions.py:240`). One that still holds is shown with the time it was set.
 - **An empty CheckList is a heading and a sentence in the member's own name.** The sentence is `<member> has no checklist in this session.` (`sh-lib/manager/AgentsManagerScreen.Looks.py:413`). The section is never left out (`AgentsManagerScreen.Sessions.py:326` to `:330`, and `:442` to `:445`).
 - **The check is `sh-test/manager/AgentsManagerScreenDutyActivityCheck.test.sh`,** one assertion each for these lines.
+
+## A name a file guards its load on is never also a lazy stub's name
+
+- **A lazy stub is a function that sources the file defining it, so the file loads on first call.** When the loaded file also guards on that same name, the stub satisfies its own guard and is never replaced. Every call re-enters until the shell dies at 139 with nothing on stderr.
+- **Every post tool on that route then answers `could not be filled from its template` with an empty reason.** `SubagentHandback`, `ReportFindings`, `PushNotification`, `Artifact` and each ask tool's own post are served by that fill (`sh-lib/harness/AgentsHarnessReports.include:393`, `:522`, `:545`, `:568`, and `sh-lib/harness/AgentsHarnessAsk.include:714`).
+- **A lazy stub names a function its target file defines and no other file defines, or the load is unconditional.** `sh-lib/harness/AgentsHarnessAsk.include:7` and `:8` state that reason. Its own four guarded loads at `:9` to `:12` name one function each, defined in the file that load names.
+- **The harness's six ask stubs load `AgentsHarnessAsk.include`, and its two pending-reply stubs load `AgentsHarnessAskResolve.include`** (`sh-lib/harness/AgentsUniversalHarness.sh:1201` to `:1206`, and `:1207` to `:1208`).
+- **`AgentsHarnessAskPost` is guarded at `sh-lib/harness/AgentsHarnessAsk.include:10`, and nothing may stub it.** The guard alone is harmless, and the pair is the defect that row 4 of the check keeps apart.
+- **The fill is `AgentsToolsAskPostFill`, a name only its own file defines.** `AgentsHarnessFormalBody` loads `questions/AgentsTools.AskPost.include` behind it (`sh-lib/harness/AgentsHarnessReports.include:15`, definition at `sh-lib/questions/AgentsTools.AskPost.include:70`).
+- **Row 4 of `sh-test/harness/AgentsHarnessReportFillCheck.test.sh` is red on any tree where one name is both guarded on in the ask include and stubbed by the harness** (`:191` to `:206`). Rows 1 to 3 and 5 to 6 hold the fill itself.
+- **A check that delivers a handback sets `MDAT_SPAWN_CALLER_WAITS=true` in its rig call.** Without it the run parks after handing back with a sleeper behind it, so the slot keeper fails the check for leaked processes while every assertion passed (`sh-test/harness/AgentsHarnessReportFillCheck.test.sh:105` to `:114`).
+
+## A comment states a durable fact, and one check holds it
+
+- **A comment states a durable fact or convention, and never narrates a run.** A red or green outcome, a date, and a state the code once had all stay out of it (`magic-developer/reference/code-craft.md:158`).
+- **The same rule reaches a builder in its brief skeleton** (`sh-lib/templates/epic-build-brief.document.format.md:50`).
+- **`sh-test/text/AgentsCommentAttributionCheck.test.sh` is the check, and its own scan is the instrument** (`rigScan`, `:24` to `:42`).
+- **It reads four comment-bearing code kinds** — `*.sh`, `*.include`, `*.awk` and `*.py` — plus `MAGIC.md`, `*.basic.md`, `*.armed.md`, `*.routine.md`, `*.format.md`, and printed `echo` labels.
+- **Four shapes fail.** A comment stating a red or green outcome against a date. A comment narrating a past state, by `as it then stood` or by a red-or-green-then-still form. An owner named beside a bare date within 80 characters, in a comment or a document. A printed label doing the same.
+- **A measurement's own date is no hit, and neither is an item id's date**, because an id's date is followed by `T`.
+- **A file still carrying the shape stands on one known list with its reason** (`:111` to `:148`). The reasons are `@rework`, `@ruling` and `@archive` (`:150` to `:154`).
+- **The list is checked in both directions.** A file carrying the shape with no row fails, and so does a row the scan no longer finds (`rigUnlisted`, `:46` to `:55`). A change that rewrites one of those files drops its row in the same change, or the check reddens on that row.
+- **The check prints the list's debt at its end**, one line naming the file count and its split by reason. Read it there rather than from a figure written here.
+
+## sh-lib/run/AgentsTools.RunLeft.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `AgentsToolsRunLeft`
+
+~~~text
+WHAT IS LEFT OF A RUN after it was signalled, for the caller that signalled it and kept what
+it signalled as AgentsToolsRunProcessesBegan gave it, each process with when it began:
+those of them that are still the processes they were, and whatever the walk gives for the
+run now. The first is what tells a process the run had started and that outlives it: once
+the run's own process is gone, nothing under the run's name leads to that one any more, so
+a walk alone would read it as gone. A kept pid that another process has taken since began
+at another time: it is none of them, and is never signalled for the first. One place, for
+the manager's kill and for a stop alike. One pid a line.
+~~~
+
+#### `AgentsToolsRunLeftFile`
+
+~~~text
+WHAT A STOP OR A KILL LEFT OF A RUN, KEPT IN THE RUN'S OWN STORE:
+.local/agents/sessions/<spawn id>/stop.left, a line a process, `<pid> <start>`, the start
+as AgentsToolsRunProcessesBegan gives it. A process the run started that outlived a
+stop stands under no process of the run any more, so no walk from the run finds it again:
+this file is what the next stop or kill of that run finds it by.
+An entry is a process only while its pid is still the process that began when the entry
+says. One whose process is gone, and one whose pid another process has taken, are nothing,
+and are never signalled. So the file needs no clearing when the run is started again: what
+an earlier life of the run left behind in name alone is told by its start time, and what
+it left behind alive is still this run's to end. The file is removed by the read that
+finds nothing of it left, and by the stop or the kill after which nothing is left.
+~~~
+
+## sh-lib/run/AgentsTools.RunProcesses.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `AgentsToolsRunWords`
+
+~~~text
+HOW A RUN IS RECOGNISED, the one place, by a fact of the run's own and by nothing else: its
+own word on its own command line (here), or, where its CLI is given no such word, the
+process its launch started, kept on its record (AgentsToolsRunRecorded below).
+Prints the ids the processes of a process list run as, one per line; stdin is
+the list, a line a process, which may start with its pid. That word is the value of the
+process's own --session-id argument, or of its own --resume argument -- the first of the
+two on its line, as the launcher writes them (AgentsConsoleShellScript.template.sh): a run
+resumed carries its id in --resume, and one resumed and forked names the session it forks
+from there and itself in the --session-id after its --fork-session. The value is matched
+whole by whoever compares it. Everything after it on the line, the agent definition and
+the brief, is text: an id quoted there is no run, and neither is one standing inside
+another word, such as the session folder path every participant's line holds, which is the
+founding spawn's id. A command line of the team tooling itself (DistroAgentsTools.fn.sh,
+the command or its interpreter's script) is no run either: an operation names the session
+it works for or joins, the spawn proxy among them for as long as its member runs. The text
+reaches awk on stdin, never through `-v`, so no backslash in it is read as an escape.
+With one spawn id given, the pids of the processes that run as it are printed instead, a
+line that starts with no pid giving none (AgentsToolsRunPids below); the id is
+compared as text, and reaches awk in its environment.
+~~~
+
+#### `AgentsToolsRunRecorded`
+
+~~~text
+Whether the process a spawn record names as the one its launch started is still that same
+process: `run-process: <pid> <start>`, written by the launcher as it starts the console
+(AgentsToolsSpawnProxyRunRecord, AgentsTools.SpawnSandbox.include), which becomes the CLI
+or waits for it. So a run is seen alive whatever its CLI puts on its command line, for as
+long as its process lives. The same pid started at another time is another process. A
+record that names none is not alive by this: it is
+judged by the session word alone. Prints that process's pid, rc 0, while it
+lives; nothing, rc 1, otherwise.
+~~~
+
+#### `AgentsToolsRunRecordedSupervisor`
+
+~~~text
+WHETHER THE SHELL THAT SUPERVISES A SPAWN'S RUN STILL LIVES, asked of the spawn's own record:
+`supervisor-process: <pid> <start>`, written beside `run-process` and by the same writer
+(AgentsToolsSpawnProxyRunRecord, AgentsTools.SpawnSandbox.include) in the shell that
+started the console. That shell waits on the run and, once the run has ended, resumes it
+once for a missing handback, posts the end and closes the record, some seconds to minutes
+later. So a run whose process is gone and whose record is still open is told apart: it is
+being closed while that shell lives, and nobody will close it once that shell is gone.
+The same pid begun at another time is another process, and one that has ended and is not
+yet collected by the process that started it is none (AgentsToolsRunProcessesBegan).
+Prints one word, rc 0 for each:
+  alive    the process the record names is still that same process;
+  gone     it is no process of this host any more: also what a closed record reads once
+           its shell has ended, which is no error;
+  unknown  nothing here can tell, and it is never read as gone: the record names none
+           (the line is not kept, or its launch has not written it), names it in no form
+           this reads, is of another host or names no host, is cut short (its frontmatter
+           not yet whole), or is no file.
+Whether the record is open is the caller's own question.
+~~~
+
+#### `AgentsToolsRunningSpawns`
+
+~~~text
+The spawn ids of a spawned-sessions registry that run on this host, one per line between
+newlines. A row whose record names the process its launch started (`run-process`) runs
+while that process lives (AgentsToolsRunRecorded), and only then: a word on
+another process's command line, such as a shell whose command text quotes the id, is no
+run of it. A row whose record names none runs where a process of the list runs as it
+(AgentsToolsRunWords), the list read once for every row and not by a shell match
+per row. Of the rows found by no word, only those of this host still open are asked
+about. An empty id is never printed; the caller matches that one itself. The records of the rows asked about are read in one pass, and every
+process they name is asked about by one ps: the same answer, without a record and a ps for
+every row, and the same order out.
+~~~
+
+#### `AgentsToolsRunProcesses`
+
+~~~text
+THE PROCESSES OF ONE RUN on this host, for a caller that ends the run: ONE WALK, for the
+manager's kill and for a stop alike (AgentsTools.ManagerSession.include,
+AgentsHarnessSessionPids of AgentsUniversalHarness.sh). First the run's own processes, by
+the one reading above and no other: those whose own word is the `cli-session-id:` the run's record states, where a
+record is given and states one, else the id given; where
+none does, the process its record names as the one its launch started, while that is still
+the same process. Then every process those started, to any depth, as the process list
+stands at this moment: what a run started ends with it, its helper servers, a tool command
+and the child of that command that hangs.
+Never among them, though they stand under the run:
+- a process that runs as another spawn by its own word, with what that one started:
+  a member this run brought in is a run of its own, whoever started it;
+- the process that started such a run, with everything else under it: that is the shell
+  that supervises the other run, and it must live to close that run's record;
+- the asking process and every process it descends from, with what stands under them: a
+  command line that carries the id as the argument of an operation is that operation's
+  caller, no run. The asking process is this one unless one is named; `-` names none, for
+  a caller that may itself stand under the run it ends.
+The run's own supervising shell is never reached: the walk only goes down from the run's
+own processes, and that shell is the process that started them, above them; and it is none
+of the run's own processes, since its command line is the tooling's, which the one reading
+never takes for a run. No process group is read or signalled: the group of a run holds its
+supervising shell too.
+A process that left the run's tree before this moment, its starter gone and itself handed
+to the first process of the host, is not found: nothing on a process says that the run
+once started it.
+One pid a line, the run's own first; nothing when the run has no process here.
+~~~
+
+#### `AgentsToolsRunGroupBegan`
+
+~~~text
+THE MEMBERS OF A PROCESS GROUP THAT A KEPT PROCESS LEADS, each with when it began, for a caller
+that ends the group by its number. `kill -- -<pid>` reaches every process of whichever group
+has that number at that moment, so the number is the caller's only while the leader is the
+process it kept and is still itself. The leader is given as it was kept, `<pid> <start>`, as
+AgentsToolsRunProcessesBegan gave it when it was started. The members are read from the
+process list first and their starts after, the leader's among them: a leader that still began
+when it was kept lived through the first reading, so every member read then is of its group.
+Prints them `<pid> <start>` a line, the form a process is kept in, rc 0. Prints nothing, rc 1,
+where that pid is not that process any more, or no start was kept: the group of that number
+is then nobody's to signal.
+~~~
+
+#### `AgentsToolsRunGroupLeft`
+
+~~~text
+WHAT IS LEFT OF SUCH A GROUP ONCE ITS LEADER HAS ENDED, for the caller that kept its members as
+AgentsToolsRunGroupBegan gave them while the leader lived. The number of the group is
+then no longer the caller's: the system may give it to another process, and as a group it
+would be every process of a stranger's. So what is left is named one process at a time: those
+of the kept members that are still the processes they were, and every process of that group
+those started since, to any depth, as the process list stands at this moment. A kept pid that
+another process has taken began at another time: it is none of them, and nothing it started
+is. One pid a line; nothing where none is left.
+~~~
+
+## sh-lib/run/AgentsTools.RunState.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `AgentsToolsRunParked`
+
+~~~text
+thinking/tool/waiting/idling for a run with a process here, parked/failed/finished for one that ended, plus the case a guess would
+get wrong: unclosed (no process is seen, and no open ask exists against its session -- ended without closing its own record, or on
+another host, unmeasurable from here). status is
+authoritative once the spawn has closed itself, regardless of what live measured -- but a
+run still here is running: a mark written before its own start cannot end it, and a
+run the session's control/dead names is failed, whatever its record came to carry.
+THE MARK A PARKED RUN LEAVES is the one home of that fact. The harness writes it under
+the id it holds (`MDAT_SPAWN_SESSION_ID`), and a run's record carries two ids: that one, and its
+`session-id`, which is the coworking session it joined. So the mark is looked for at both, and
+the run is parked where either holds it.
+THE MARK A PAUSED RUN LEAVES is the flag the pause operation writes, and it is read at the same two ids and no
+more: `sessions/<id>/paused`, a line of when and by whom. A live run held by it reads `paused` whatever its own activity word
+says, because a pause is state of its own and never a busy-looking run; once the flag is gone the activity word is the answer
+again. Only a live run is asked: a flag left beside a run that ended changes nothing.
+~~~
+
+## sh-lib/run/AgentsTools.ManagerSessionKill.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `AgentsToolsManagerKillMark`
+
+~~~text
+Says on a run's own record that it was killed, by whom and when: `killed-by` and
+`killed-at`, through this package's own header writer, aside and then one rename. Written
+before anything is signalled, so the supervising shell of the run, which closes the record
+when the run has ended, finds them there: they are what keeps its handback retry from
+starting a killed run again (AgentsToolsSpawnProxyRetryClosed), and what a later start of
+the session reads. rc 1 where the record could not be written.
+~~~
+
+#### `AgentsToolsManagerKillRecord`
+
+~~~text
+The ordered ending of a killed run, recorded where the tooling records every ending it
+orders (AgentsReviewEndChild, AgentsTools.ReviewFlow.include): one `dismissed` line in the
+Decisions of the run's own dispatch item and one ENDING line in its transcript, under the
+name given, with the reason `manager-kill`. Its own item is the one its record links that
+names this run as its spawn-id, or, where the record has no spawn-id, as
+its session-id alone. A run with no item of its own has the line of its transcript alone.
+Each record in a subshell of its own: the tooling it calls leaves set -e behind. Prints
+the name of the item, or `-`. Never fails its caller, which has loaded the review flow.
+~~~
+
+#### `AgentsToolsManagerKillOwnChain`
+
+~~~text
+What --manager-session-kill does: ends the runs an id names, the hard way. No closure of
+a routine runs and no agent is asked anything; the confirmation is its caller's.
+The runs are those the read of one session finds for the id (AgentsToolsManagerSessionScope):
+the id of a session names every run of it, the own id of a run that joined one names that
+run alone, and with "run" the id is a run's own alone, also where it is its session's, as
+it is for the run that founded one. The registry of the runs is rebuilt first, always: a
+member that joined the session since it was last built has its record in a folder that
+was there already, which the read of one session does not look into, and no run of a
+session may be missed here. A run is signalled only while it is alive on this host by
+the list's own measure, and what is signalled is the run with what it started, by the one
+walk a stop uses too (AgentsToolsRunProcesses, run/AgentsTools.RunProcesses.include):
+its own processes by the one rule a run is recognised by, and every process those
+started, to any depth, at this moment: a helper server, a tool command, the child of that
+command that hangs. Each by its own pid, never a process group: the group of a run holds
+its supervising shell. That shell is never reached, standing above the run's own
+processes, and so still closes the record of its run. Nor is a run of another spawn, or
+the shell that supervises one, though the killed run started them.
+For each such run the ending is recorded first, as TaskStop records one, under the name
+the console's user has in the operating system; then TERM; then, once the polite time
+has passed for all of them together, KILL to what is still there: the processes that
+were signalled, each still the process it was, the same pid begun at another time being
+another process, and whatever is the run's by then. Nothing is said to have ended until
+that was read again and nothing is left. What is left after both is kept in the run's own
+store, as a stop keeps what it left (AgentsToolsRunLeftKeep); and what an earlier
+stop or kill kept there is ended with the run, also where the run itself is alive no more.
+Prints one row a run the id names, TAB-separated, in the form the help entry gives. rc 1
+with nothing printed where the registry cannot be rebuilt or the id names no record; rc 1
+after its rows where a run could not be ended.
+Where the control thread of the session carries the kill out for a console, the name the
+ending is recorded under is the one the request of that console gives
+(AgentsTools.SessionControlRequest.include).
+THIS PROCESS'S OWN CHAIN IS NEVER SIGNALLED: a pid that is this process or one it descends from is the console
+that asked. A recognition list can carry one -- the tool call's own command line names the session id it is
+killing -- and a TERM there ends the caller instead of the run. Read at the
+signal, so no list can leak one through.
+~~~
+
+#### `Above: if [ "$killSpawn" = "-" ] && [ "$killLive" != "running" ] && [ "$killStatus" = "`
+
+~~~text
+A run of this host. One that was alive when it was measured: its processes are read
+now, and it may have ended since. And, alive or not, what an earlier stop or kill of
+it signalled and left, kept in its store (AgentsToolsRunLeftKept): a process
+the run had started, which no walk from the run finds any more.
+A start that died before it wrote its record has no process and no id but its session's: it is closed by that id. An open one is not.
+Never of another host, and never of a record that cannot be found: its host is read from the record, and a run this host
+cannot measure is kept, as the records of a whole session are.
+~~~
+
+#### `AgentsToolsManagerSessionFinish`
+
+~~~text
+WHAT THE KILL OF A SESSION FINISHES, once what lived of it is ended: the session is left
+with nothing pending. With "plan" nothing is done, and the same rows say what would be.
+Run by the console's own call, never by the control thread: it ends no process.
+THE QUESTIONS. Every question that still waits and was asked by the session or by a run of
+it is dismissed, through the one dismissal the console has (--manager-pending-reply-dismiss),
+with the reason that the session was killed from the console, and by whom: so it is
+withdrawn by `console:<account>`, and its trace stands in its own thread, as that path
+leaves it. No record of a question is closed here. For one run alone, the questions that
+very run asked, once it is ended: nobody is left to hear their answer.
+THE RECORDS, for a whole session alone. A record of it that is still open, with no process
+behind it and no supervising shell alive to close it, is closed as the tooling closes a
+run that ended without its close (AgentsToolsSessionControlDeathClose, the two closers of
+the advance pass), its dispatch item with it, and marked first as killed from the console:
+`killed-by`, `killed-at` (AgentsToolsManagerKillMark), and the ordered ending on its item
+and in its transcript where this kill did not record it (AgentsToolsManagerKillRecord).
+Its end is told to whoever requested the run, as every closer tells one: as a run that was
+killed where this or an earlier kill ended its process, and else as a record that was
+closed from the console, its run having ended before. A record whose supervising shell
+lives is that shell's to close: it is waited for a few seconds, and left to it.
+Never of another host: a run this host cannot measure is not touched, nor its questions.
+A run that still lives is not touched either: its kill said that it could not be ended.
+Rows, TAB-separated, after the rows of the kill: `dismiss` a question, `close` a record,
+and for a whole session one `finish` row last, which sums it: how many runs were ended,
+how many questions dismissed, how many records closed, and the state the session reads
+now. A second kill of the same session finds nothing left, and its `finish` row says so.
+~~~
+
+## sh-lib/routine/AgentsRoutineCoworkingReferenceNames.awk
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsRoutineCoworkingReferenceNames.awk -- reads an --intern-op-session-context-scan
+document (## <state>/<item> blocks restricted to `blocks:`/`blocked-by:`
+headers) on stdin, and prints one bare item-name per line for
+every value found across both fields, every block -- including
+comma-separated list values (`a, b, c`, the encoding
+AgentsTools.InternOpBoardUpsertMoveEdit.include's own --header:append
+produces) and plain scalar values alike. The leading-`[`/trailing-`]`
+strip below is a no-op on current-format values -- kept only so a
+still-bracketed legacy value parses the same way. Duplicates are expected and
+normal (dedupe with `sort -u`, not this script's job); the caller unions
+this against the originally-given item-name set, normalising a bare name to
+the `<name>.md` form --item compares against, to build
+--intern-op-routine-coworking-session-input-scan's phase-2 --item list. See
+AgentsTools.RoutineCoworking.include's own header.
+~~~
+
+## sh-lib/routine/AgentsTools.DutyRoutine.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.DutyRoutine.include -- what makes a run a duty: a routine of one of the duty kinds, `work-duty` or
+`off-duty`, whose short name ends the file. The kinds are one list here, because every test of a duty record reads it:
+the schedule's own duty lookup and its lifetime, the kept list of duty records, the harness's own duty test, the spawner's
+one-instance rule and its joined-session rule, the spawn limit, the proxy's continue and the supervise resume.
+Sourced, never run. Functions only.
+~~~
+
+## sh-lib/routine/AgentsTools.RoutineLock.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.RoutineLock.include -- the lock of a routine's own document, for every routine.
+Sourced, never run. Functions only.
+
+A routine names its lock document in `routine-lock-document: inbox:<member>:<note>.md`, a note in the
+inbox of its executor or of a named member. The SPAWNER takes the lock while it starts the routine, or
+fails (AgentsToolsRoutineLockAcquire), and gives it back when the session ends (AgentsToolsRoutineLockRelease,
+called where a run's record closes). Participants never lock or unlock: they update the locked document
+with `--update-routine-state` (AgentsToolsRoutineSessionStateUpdate), each update committed and pushed
+where a git remote is set, before the tool returns.
+
+The resync-and-compare protocol of the advance lock, below, is the one every acquire runs when a remote
+is set: refuse a conflicted copy, resync, refuse again, then refuse what is not the head's.
+~~~
+
+#### `AgentsToolsAdvanceCloneSync`
+
+~~~text
+THE WHOLE STORE'S RESYNC, AS ONE REQUEST OF THE STORE'S THREAD. Caller declares advanceSyncOut.
+It settles every writer, settles a merge the pull could not, runs the pull again, takes the audit log family out of the
+index and pushes what it left ahead. It is the FALLBACK of a start's guard and never its normal path: it moves the
+whole store, and its caller waits for that, which is the wait a spawn may not have. A start's own git runs under the store
+lock, so it never runs beside the thread's (AgentsToolsAdvanceLockSync).
+~~~
+
+#### `AgentsToolsAdvanceBranchBring`
+
+~~~text
+THE BRANCH IS BROUGHT LEVEL WITH ORIGIN BY A FETCH AND A FAST-FORWARD. The lock a start guards is read
+on this branch alone, so this moves the branch alone: no writer is settled, no merge is settled, nothing is pushed, and the
+store thread is not asked. Prints `ok`, or `failed` and its reason, and answers that as its status. Four states of a store are
+that failure, and each is the caller's signal to fall back to the whole sync: a branch holding its own commit on a path origin
+moved, a path it holds edited while origin moves it, a branch origin does not have, and a branch the fast-forward leaves level
+with nothing while it still holds commits of its own. A HEAD that is not the fetched commit is that last state: the merge
+answers `Already up to date`, so the tip is compared here rather than trusted to git's status.
+~~~
+
+#### `AgentsToolsAdvanceLockSync`
+
+~~~text
+THE GUARD OF A START'S LOCK: the branch is brought level with origin, and the whole sync is asked for only where that is
+refused. Caller declares advanceSyncOut. The store lock is taken for the bring as for every move of this tree, since a
+fast-forward writes the tree. The take is re-entrant, so a call already holding it takes it again for free; a lock another
+process holds is a fallback too, since the thread waits its turn for that same lock anyway.
+~~~
+
+#### `AgentsToolsRoutineLockDiscard`
+
+~~~text
+How long a taken lock reads as held without a write: the spawner's lock, and every state write that refreshes
+it. A session's own end gives the lock back; this bounds only a holder that died without being closed.
+A LOCK THAT FAILED TO LAND IS DISCARDED LOCALLY, NOT KEPT. A lock is only a lock once the
+remote carries it: kept here after a failed or unverifiable publish, it would block this host
+for a session that never started, and leave the very commit the owner found stranded (the
+lock's own note, committed locally and never merged). So every failure arm below removes the
+note and commits the removal, and the start is refused with nothing held. No lock at all is
+the honest state; a believed one is worse than none.
+~~~
+
+#### `AgentsToolsRoutineLockFill`
+
+~~~text
+THE LOCK IS NAMED PER MEMBER. A routine that more than one member runs names the document of the member of the start
+with the macro `{{team-member}}` (the name of that option of the common option set, as in `input-scan-def:`), written in the
+static routine file: `inbox:{{team-member}}:<note>.md`. Two members then hold two documents and never contend on one fixed note.
+The spawner fills the macro with the member it starts, before it takes the lock, and the filled value is what the run's record,
+the brief and every later reader keep.
+~~~
+
+#### `AgentsToolsRoutineLockAcquireOne`
+
+~~~text
+THE SPAWNER'S LOCK: takes the locking document for a session while a routine starts, or fails. rc 0 when this
+session holds it afterwards (taken now, or already held by this very session: another member joining it), rc 1
+with the reason on stderr, naming the document, when another session holds it or it could not be taken. The
+document is committed and pushed where a remote is set, after the advance protocol's checks.
+The lock is `state: <routine>-running`, `session-id: <this session>`, `recheck-date:` ahead; a state ending in
+`-finished`, or a recheck-date that has passed, is free.
+~~~
+
+#### `AgentsToolsRoutineLockReleaseConsole`
+
+~~~text
+THE CONSOLE'S RELEASE of a lock whose holder has no record: the console read the document's state and session-id,
+found no spawn record still naming that session as the holder of the document, and gives the lock back. A document already
+finished, or holding no session-id, is refused; one whose holder still has a record is refused. A state write that did not
+land is a refused release too: an error and rc 1, never the `released:` word.
+~~~
+
+#### `AgentsToolsRoutineLockRefreshOwn`
+
+~~~text
+THE LOCK OF A LIVE SESSION, KEPT HELD (no agent): a run that works for hours writes nothing to its locking document, and a lock reads as held for
+( printf '%s\n' 120 ) after its last write. The wait of the run (AgentsTools.MemberWait.include) calls this at each round, and the lock
+documents of the session that are held by it, `<word>-running`, whose last write is older than half the hold have their recheck-date put ahead again:
+one commit, with its push where a remote is set, in half a hold, for each live run. A document another session holds, or one that is finished, is left.
+Never fails its caller.
+~~~
+
+#### `AgentsToolsRoutineStateWrite`
+
+~~~text
+THE WRITE OF A LOCKED DOCUMENT: the whole record `content` replaces the document's own fields and its body, and the
+lock-owned fields (type, from, date, owner, state, recheck-date, session-id) are carried over from the document as it
+stands, whatever the content says for them, and so is `processed-at`, which a lock note in `processed/` carries as the
+stamp of that folder. While the state is `<word>-running` the write refreshes the recheck-date, as
+the spawner's own take set it. Committed, and pushed where a remote is set, before it returns.
+~~~
+
+#### `AgentsToolsRoutineSessionStateUpdate`
+
+~~~text
+THE UPDATE OF THE SESSION'S LOCKED DOCUMENT, ThisSession's `--update-routine-state`: one general operation. The
+session knows its routine and the document the spawner locked for it, so the call names neither a routine nor a path, and
+any participant of a locked session may make it. `[--document <note>] [--header:upsert:<name>:<value>]...
+[--header:remove:<name>]... [--from-file <path>|--edit-patch-from-stdin]`: the whole record on standard input (the default),
+a record in a file, a patch of the stored one, or header edits of the stored one. `--document` names the note, only where
+the session locked several (a routine that runs another inline). The lock-owned fields stay as they are (AgentsToolsRoutineStateWrite),
+so a participant can update the state as often as it has updates, and can neither take the lock nor give it back.
+`--append-line <text>` is ThisSession's `state-line` (AgentsToolsThisSessionStateLine), never typed by a caller: the stored record with that one line added at the end of its body.
+~~~
+
+#### `AgentsToolsRoutineLockOwnNote`
+
+~~~text
+THE TAKE AND THE GIVING BACK OF THE FOUR STANDING LOCKS. The advance, daily, grooming and retro routines locked by hand before the spawner did, and what
+their own take and close do under the lock stays (the advance's resync and housekeeping, the daily's first-today:, the stamp of the last close of the daily and
+the grooming). The spawner calls these two functions with the routine word; there is no public operation for either: the lock is the spawner's, and the shell and
+the checks reach the two functions through --intern-op-routine-lock-take and --intern-op-routine-lock-close. The resync, the state check and the head check are
+the functions above.
+~~~
+
+## sh-lib/routine/AgentsTools.RoutineRequirements.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.RoutineRequirements.include -- what a routine requires of its start, and the ONE
+evaluator that decides it. Sourced, never run. Functions only. A requirement is one fact the
+tooling decides alone, with no agent judgement: a routine declares it in a flat frontmatter key
+(`requires-session-kind:`, `tracking-item:`, `start-context:`; a key left out means any, the
+kind excepted, which is mandatory), and the evaluator answers it at the site that asks: `save`
+(the validator), `spawn` (the spawn proxy) and `start`. Three checkers with three vocabularies
+would drift apart; this is the one.
+
+Each requirement returns one of four dispositions, tried in this order, the four verbs:
+  validate  the context supplies it, and the routine proceeds
+  automate  the tooling supplies it, with no judgement, and records what it did
+  help      the tooling asks the one party who can supply it
+  reject    nothing above applies, and the refusal names what was missing and the route
+Nothing falls through to ok. The disposition belongs to the requirement and the site together.
+~~~
+
+#### `AgentsToolsRoutineOverride`
+
+~~~text
+OVERRIDING A REFUSAL: a refusal of one requirement at a start is overridden by a PERMISSION, never by a flag the acting
+member passes to itself. It is the grant of the tool `override` for the target `<requirement>:<routine file>`, asked through
+the chain that grants everything else (RequestPermission), one requirement at a time, and held by the member that makes the
+start from what it was given: a member gives it only from what it holds, by an explicit pass, never wider or longer than
+its own, so the check is of the member making the call and the session it works in. `operations` is not overridable at all:
+the override cannot reach the system whose refusal that row predicts. Prints how it is held and rc 0, or rc 1.
+~~~
+
+#### `AgentsToolsRoutineRequirement`
+
+~~~text
+One requirement of a routine at one site. Prints `<verb><TAB><why>`; rc 1 for reject, else 0.
+`requires-session-kind`, `tracking-item` and `start-context` are the requirements. The fact
+a site knows is its fourth word: at `spawn`, `item=attached|none` for tracking-item, and
+`context=spawned|inline|joined` for start-context (a joined start counts as spawned).
+A caller that has already read the requirement's key from the file passes its value as the
+fifth word, and the key is not read again; an absent fifth word reads it here as always.
+~~~
+
+#### `Above: local dlBad="" dlLine dlScope=0`
+
+~~~text
+ONE ITEM A LINE, AND NO ITEM HOLDS THE LIST'S SEPARATOR: the item a review judges keeps
+them joined by `;` on one header line (AgentsReviewToReview), and reads them back by that same
+character (AgentsReviewPromptPost), so an item holding one would reach the judge as two.
+The routine's own lines are read here, builtins only: a start is a call path, and the shared
+reader would fork. A kind routine's lines need no second read, because that file is a routine
+itself and this same requirement is asked of it where it is saved.
+~~~
+
+## sh-lib/routine/AgentsTools.RoutineRunInline.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.RoutineRunInline.include -- ThisSession's `--routine-run-inline <routine>`: a routine run inline in the
+caller's own session, like a call. The call hands the run the routine's steps, without its frontmatter and without its
+Maintainer Notes; mixes the routine's Opening and Closure steps (and rules and tooling) from
+`magic-team.inline.routine.md`, in place of those of its session kind, so an inline run carries only steps designed for
+inline and none of a session's; and runs the routine's own `input-scan-def:` scans, through the one runner the spawner
+uses (AgentsToolsInputScanDefRun), presenting the result as the spawner presents it: a file of the caller's sandbox
+input/ folder, named by a line ahead of the steps. Sourced, never run. Functions only.
+~~~
+
+## sh-lib/routine/AgentsTools.RoutineStack.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `AgentsToolsSessionRoutineStackRecord`
+
+~~~text
+The record a session's stack is kept in: the first of its records that carries any, the session's own record
+(`<session-id>.spawn.md`) first; where none carries any, its own record or any that names it, so a move can start a
+stack there. A record belongs to the session its `session-id:` names, so a session whose own record is absent still
+answers, as sessions hold records that name them and no record named by their id. Printed; rc 1 where
+no record here names the session.
+~~~
+
+#### `AgentsToolsRoutineStackMoved`
+
+~~~text
+The frames changed by one move, from the frames on standard input to the frames on standard output, one
+`<routine file>:<state>` a line, the bottom first. `push` and `replace` put a routine on top, the frame in force
+becoming `open` and `skipped`; `rewind` leaves every frame as it is; `return` and `return-to` make the named frame
+`current` and end every frame above it, a frame already ended keeping its own end. Nothing where the verb is no
+move, or where the frame a return names is not below the top.
+~~~
+
+#### `AgentsToolsRoutineStackFrameClosed`
+
+~~~text
+AN ACCEPT CLOSES THE FRAME IT REVIEWS: the top `current` frame becomes
+`done`, and the count of frames still `current` or `open` is printed. A run whose count is not 0 stays live on its
+accept, because a frame below it still asks for work. A session whose record carries no frame prints 0 and closes as
+any session did before the stack existed. rc 1, nothing printed, when the record cannot be written.
+~~~
+
+#### `AgentsToolsRoutineStackFrameRow`
+
+~~~text
+ONE RUN'S FRAME AS THE SUPERVISOR READS IT: `<the routine on top><TAB><epoch when it came into force, or -><TAB><frames
+still open below it><TAB><push and rewind moves that named the routine on top>`. A frame's instant is its last move line's `at:`,
+and where the session has never moved it is the record's own `started-at`, which the record already carries. One awk of the one
+record and then the package's own ISO reader, so a scan pays two processes for the runs that are live. A record with no frame
+prints `-` for its routine.
+~~~
+
+#### `AgentsToolsRoutineStackMove`
+
+~~~text
+THE FOUR MOVES: `push`, `replace`, `rewind`, `return` and `return-to` change the
+frames of the calling session's record, record one line of their own, and post it into the session's event-track thread.
+Nothing is refused for want of authority: the design records who moved and asks for a reason, which the whole
+requirement is. A replace skips the routine in force, so its reason is required. A replace writes the executor's
+CheckList, because the replaced routine's `step` items go; every other move leaves the list alone. Its result names
+the frame's steps and the step the run starts at, and a replace says how many items it dropped and kept.
+THE MOVE'S OWN INSTANT IS ON ITS LINE: `routine-stack-<verb>: <routine> at: <date-time> by: <who>
+reason: <why>`. Nothing else in the record says when a frame moved, and the supervisor's `frame-stall` has no other
+source for its window than this line. The instant is the record's own date-time form, the one `started-at` carries.
+~~~
+
+## sh-lib/knowledge/AgentsKnowledgeScan.awk
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsKnowledgeScan.awk -- the sections of markdown files that answer a query (TeamKnowledge, DistroAgentsKnowledge.fn.sh, whose
+include AgentsTools.Knowledge.include runs it). stdin: the files to read, one path a line.
+
+THE QUERY is in the environment, KNOWLEDGE_QUERY, one token a line, in the order the options came:
+  `kw <text>`   a line holds the text, upper or lower case alike       `re <text>`   a line matches the extended regular expression
+  `gl <text>`   a whole line matches the shell glob (`*`, `?`, `[...]`)
+  `open and` / `open or` ... `close`   a group, all of its terms hold / any of them holds; the query as a whole is a group of `and`
+THE UNIT is the section: the lines of a heading down to the next heading of any depth, the heading line included; the lines ahead of a file's first
+heading are a section of their own, with no caption (a file with no heading is one). A term holds of a section when a line of that section answers
+it. A file's leading front matter, `---` down to the next, is not read; a `#` inside a code fence is no heading.
+
+OUTPUT, by -v format=:
+  list   a line for each section that answers: `<path><TAB><source><TAB><store><TAB><caption>` (an empty caption: the lines ahead of the first heading)
+  json   {"entries":[{"source":..,"store":..,"section":..,"snippet":..}]}, the snippet the section's own text (cut at 4000 bytes, "truncated":true then)
+  index  {"sections":[{"path":..,"source":..,"store":..,"heading-path":..,"heading":..,"text":..}]}, every section with the query not applied: the heading path
+         is the chain of captions joined by `>`, deepest last. This is the index engine's input.
+  check  nothing read and nothing printed: each `re` and `gl` term is compiled once, and awk ends at 2 on one it cannot
+         compile, so a caller refuses that term before the scan would fail it as an empty answer
+  rc 3   a source file could not be read, so the answer covers only the files that were. Each is named on stderr, and the
+         count closes them. A caller must not read that answer as a complete one.
+-v wsRoot=<workspace>/ and -v dataRoot=<team data root>/ turn a path into its source, relative to the one it lies under; the store is `board`,
+`vault`, `inbox` where the path lies under the team data root's board/, vault/ or inboxes/, and `docs` for any other.
+
+Every closing `}` below is preceded by a `;` (magic-developer's reference/shell.md axiom).
+A SOURCE FILE THAT CANNOT BE READ IS NAMED ON STDERR, and counted in one closing line: without it the file
+answers as one with nothing in it, and a query that answered nothing reads as a complete empty answer.
+~~~
+
+## sh-lib/knowledge/AgentsKnowledgeStore.py
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsKnowledgeStore.py -- the index engine: the one reader and writer of the LanceDB index, run
+by the store's own Python (the venv Python of `--install-knowledge-store`), never by a PATH python.
+
+One row a section of a markdown file, keyed by `<source>#<heading-path>` (`~2`, `~3` on a repeat inside one file):
+`source`, `heading-path`, `heading`, `text`, `hash` of the text, `vector`, `group`, `project-id`, `members`,
+`file-date`. One metadata row stands in `meta`: the model stamp and the schema version. A build re-embeds only a row
+whose hash changed, drops a row the walk no longer produces, and rebuilds whole when the stamp differs. It holds
+`<index>.lock`, and a read never creates the table.
+
+Subcommands:
+  build  --index <dir> --model-dir <dir> --model-stamp <name>@<revision>@<dim>
+                                       the one splitter's sections on stdin (AgentsKnowledgeScan.awk -v format=index,
+                                       `{"sections":[...]}`); prints what it did
+  dump   --store <dir>                 the records of the table, as markdown on stdout: `# <section>` then the
+                                       text, one section after the other, for the query to scan and merge. A store with
+                                       no table is skipped: a read never creates the table
+  add    --store <dir> --source <ref> --manifest <file>
+                                       the records the manifest names: one line a section, `<caption><TAB><body-file>`,
+                                       each added to the table (a record already there of the same caption is replaced)
+  remove --store <dir> --sections <file>
+                                       the records whose `section` matches a glob of the file (one glob a line) are
+                                       deleted; prints how many
+  query  --index <dir> --model-dir <dir> --out-dir <dir> --text <text> [--limit <n>] [--groups <docs,board,vault,inbox>]
+         [--sources <file>]
+                                       the fused answer: full text and vector in one ranked call (RRF). Each hit's
+                                       section is written to a scratch file in --out-dir, holding the section as the
+                                       walk wrote it, and one `<scratch><TAB><source><TAB><store>` a line on stdout.
+                                       --sources names the refs the caller may read, one a line, and they filter
+                                       before the limit: the groups are coarser than a caller's files.
+                                       rc 3 when the index does not stand, so the caller answers with the text alone
+
+NOTE: the full-scan LanceDB call (`search(None).limit(...).to_list()`) is written against the pinned LanceDB
+0.40.0 API and is the one part of this file that a live install must confirm: the query, spread and retire all
+stand behind it, and a store built another way is read the same way.
+~~~
+
+## sh-lib/knowledge/AgentsKnowledgeStoreSpread.awk
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsKnowledgeStoreSpread.awk -- the sections of one MAGIC.md, split for the spread operation (
+sh-lib/knowledge/AgentsTools.KnowledgeStore.include). The same section unit as AgentsKnowledgeScan.awk: a heading
+down to the next heading of any depth, the heading line included; the lines ahead of the first heading and the front
+matter are kept as they stand. A section whose caption matches a glob of SPREAD_KEEP (one glob a line) stays; every
+other section moves to the store.
+
+Read: -v file=<path>, the one MAGIC.md.
+Written, through the variables (nothing on stdout):
+  SPREAD_KEPT     the file as it stays: front matter, the preamble, and every kept section, verbatim
+  SPREAD_MANIFEST one line a moved section: `<caption><TAB><body-file>`, the body the section's lines without its heading
+  the body files  SPREAD_DIR/<n>.body, one a moved section
+Every closing `}` below is preceded by a `;` (magic-developer's reference/shell.md axiom).
+~~~
+
+## sh-lib/knowledge/AgentsTools.InternOpMagicSection.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.InternOpMagicSection.include -- --magic-section-upsert: the one write a member makes to a
+MAGIC.md, by section. This operation replaces the body of one `## <heading>` section, or appends the
+section where the file has none, and never more. Sourced by DistroAgentsKnowledge.fn.sh for the arm below.
+
+  DistroAgentsKnowledge.fn.sh --magic-section-upsert <MAGIC.md path> --section <heading> (--from-stdin|--text <text>)
+
+The path names a MAGIC.md (its last segment), a regular file that stands and is no link. The heading is
+the text after `## `, matched whole, case and spaces as given; the first level-1 heading (the title) is never a
+section here, and a later one named is a stray, written as the `## ` section it should be. The body is the text given, with no `## ` line inside it: a body that opens sections of its
+own would be a rewrite of the file, and is refused. The file is written whole into a temp beside it and
+renamed into place, its mode kept. Prints one line: `MAGIC-SECTION: updated <heading> in <path>` or
+`MAGIC-SECTION: added <heading> in <path>`. Every refusal says why and writes nothing.
+~~~
+
+## sh-lib/knowledge/AgentsTools.Knowledge.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.Knowledge.include -- TeamKnowledge's query: the sections of the team's texts that answer a query, as
+snippets with their sources. Sourced for its functions only.
+
+THE STORES the query reads, each added by an option: --add-source-docs (MAGIC.md, README.md and docs/**.md of the projects selected, of each one's
+repository util.repository-*, and of the workspace's util.workspace-*, and the MAGIC.LanceDB store beside each MAGIC.md, the store off, uninstalled
+or absent meaning the text alone), --add-board-items, --add-vault-items (any text file of the team data root's
+vault/), --add-inbox-items (the acting member's own inbox, incoming/ and processed/; the console reads every member's). A query reads only what is added.
+
+THE SELECTOR of the projects is the ListDistroProjects one (--select-*, --filter-*, --remove-*), taken as it stands and read from the workspace's source;
+none given is every project of the workspace. It only decides whose docs --add-source-docs reads.
+
+THE QUERY starts with AND: --query-keyword, --query-pattern and --query-glob (each given once or more), and --query-open-and ... --query-close, --query-open-or
+... --query-close for a group. The unit it is answered by is the section (AgentsKnowledgeScan.awk), and a term holds of it when a line of the section
+answers it.
+
+THE RESULT is markdown by default: each source that answers is a section of its own, named by the source (the path below the workspace, or below the team
+data root), holding the sections that answer, merged by the one nesting engine (--intern-merge-md-files, AgentsTools.InternMergeMdFiles.include). Under
+`--mdat-output-format json`, before the operation word, it is JSON: {"entries":[{"source":..,"store":..,"section":..,"snippet":..}]}.
+~~~
+
+#### `Above: if [ -n "$knowIndex" ] ; then`
+
+~~~text
+THE INDEX ANSWERS when it stands and every term is a keyword: the fused call ranks the sections by full text
+and vector, and each hit is read out as its own section. A hit counts only where its file is one the text path
+reads for the sources added (AgentsToolsKnowledgeFiles): board and vault whole, the acting member's own inbox,
+the selected projects' docs. One rule for both paths. A file Read grant is no test here, since members reach
+the team data through the tooling and hold no file grant on it, so that test dropped every board hit.
+~~~
+
+## sh-lib/knowledge/AgentsTools.KnowledgeStore.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.KnowledgeStore.include -- the librarian's spread and retire of the knowledge store, built on
+`--install-knowledge-store`. Functions only: the tool's arm calls each operation's function, and any caller loads it for its functions.
+
+  --knowledge-store-spread <path> [--keep <glob>]...
+      The buffer rule: the sections of the MAGIC.md whose caption matches a `--keep` glob stay in the file (what is
+      currently important); every other section moves to the `MAGIC.LanceDB` beside it, one record a section (its
+      caption and its body), and stays findable by the query, which searches the store with the text. The file is
+      rewritten with the kept sections alone, over a transient backup. At least one `--keep` is required -- the
+      librarian names what stays, nothing is moved by a silent default, and a run that would remove every section is
+      refused.
+  --knowledge-store-retire <path> --section <glob>...
+      The records of the store beside the MAGIC.md whose section caption matches a `--section` glob are deleted, so
+      they are no longer findable. The MAGIC.md is left as it is. At least one `--section` is required.
+
+Both refuse when the store is not installed, naming the installers; both are safe to run again (a spread
+replaces a record already moved, a retire deletes what matches and keeps the rest). The record write and delete are
+the one Python (AgentsKnowledgeStore.py) through the store's own Python.
+~~~
+
+#### `AgentsToolsKnowledgeIndexBuild`
+
+~~~text
+THE PRODUCTION BUILD OF THE INDEX: every section the query can be asked for -- the source docs of every
+project, the board, the vault and every inbox -- is split by the one scanner and handed to the one build, under its own
+lock. The build keeps a row whose text is unchanged, embeds the changed ones and deletes the rows of sections gone, so a
+run is safe to repeat. Every inbox is indexed: which hits count is decided at query time, by the sources the query added.
+~~~
+
+## sh-lib/contacts/AgentsContactsIndex.awk
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsContactsIndex.awk -- the one reader of the contact records, over the person files of the store given as the input
+files. One row a record that is asked for, TAB-separated:
+  contact <id> <display-name> <organisation> <reached-by> <matched-on> <scope-tiers> <language> <tier>
+  tier is the record's own `tier:` word, `-` with none, so a reader of a row never has to guess it.
+  scope-tiers is the record's `scope=tier,...` list, `-` with none. -v scopefilter=<scope> or <scope>=<tier> keeps the records holding that entry.
+The mode (-v mode=):
+  all      every record; -v orgfilter=<slug> keeps one organisation's, -v member=<name> the ones that member holds. matched-on is `-`.
+  find     the records -v want=<text> names: its id, a name (equal, or contained from three characters), a coordinate (a Slack id, conversation
+           or handle, with or without its team, an e-mail), whichever it is first. -v team=<scope> keeps the Slack coordinates of that team;
+           -v member=<name> keeps the records that member holds.
+  known    the outbound gate's question: a record -v member=<name> holds with a coordinate EQUAL to -v want=<value> (a Slack id, a Slack
+           conversation id, an e-mail); no name and no handle. -v team=<scope> keeps the Slack coordinates of that team.
+The record is read as the tool writes it: front matter lines `key: value`, the values of a coordinate a list `a, b`, a Slack entry `<team>:<value>`.
+~~~
+
+## sh-lib/contacts/AgentsTools.Contacts.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.Contacts.include -- the functions of DistroAgentsContacts.fn.sh: the people subsystem. Sourced for its functions only;
+$MDSC_CMD is the caller's.
+
+THE STORE is the team data root's `contacts/` (committed with the rest by the team data commit): one file a person,
+`contacts/persons/<id>.md`, and one an organisation, `contacts/organisations/<id>.md`. A person is a contact of the team, not of a member:
+`reached-by:` lists the members that hold it. A record is written whole by this file's functions, a rename in its own folder, and read by
+AgentsContactsIndex.awk; nobody keeps it by hand. A person's front matter, in this order (an empty value is not written):
+  type contact; contact-id; display-name; organisation (an organisation's id, or none); role; relationship; is-owner (yes|no); reached-by
+  (members, comma-separated); slack-id, slack-handle, slack-conversation (each entry `<team>:<value>`, the Slack team being the identity scope
+  of the workspace the value belongs to: an id is unique within one workspace only); email; how-to-meet; allows (what the contact may ask for,
+  written by the permission model's grant-open and read by its chain, never by this file).
+The body is a title and `## Log`: one dated line for each change, each note and each escalation, in the order they happened.
+ACCESS IS NOT HERE. A contact's access level is read from the permission model (the `allows:` entry above and the grants of a session
+given to `contact:<id>`), never stored a second time; this file asks the chain.
+~~~
+
+## sh-lib/contacts/AgentsTools.ContactsCollect.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `AgentsToolsContactsCollectContact`
+
+~~~text
+--collect-contact --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--language <word>]
+  [--owner yes|no] [--slack <team>:<id>]... [--slack-handle <team>:@<handle>]... [--slack-conversation <team>:<id>]... [--email <address>]...
+  [--drop <coordinate>]... [--note <text>] [--correct] [--reached-by <member>]
+Adds the calling member to `reached-by`; --reached-by names the member only for a call from no member's session (the console, a migration).
+~~~
+
+#### `Above: colTierAnswered="$( AgentsToolsContactsTierAnswerWord "$colId" )" || {`
+
+~~~text
+A member's call writes a tier only where he has answered one ask about this contact and no tier has been set from that answer yet:
+the word he chose is the tier that is written, whatever word the caller proposed. Anything else asks him and writes nothing. The whole
+call is refused, so no other field of it is written either. That is said once, here, whatever the ask did. THE ANSWER IS MARKED AS USED
+when the write below lands, so a later member's call, or the same one asking for another word, opens a fresh ask instead of
+reading this answer back as if he had just answered again.
+~~~
+
+## sh-lib/contacts/AgentsTools.ContactsTiers.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `AgentsToolsContactsTierClosing`
+
+~~~text
+HOW AN ASK TO A TIER CLOSES: tier-owner closes on the FIRST answer, whoever gives it and whatever it is;
+tier-admin closes on a QUORUM of the admins who hold the ask, more than half of them, the verdict being the one that reached it. An ask
+whose two verdicts can no longer reach a quorum with the answers still to come is `stuck`, which goes up to the owners. One answer from a
+contact counts once, the latest. Prints `open`, `closed <verdict>` or `stuck`. The arguments: the tier, how many contacts of the tier hold the ask, then the
+answers, `<contact>=<verdict>` each, in the order they came. A pure decision: it reads no file and posts nothing.
+HOW AN ASK TO A TIER CLOSES: each tier includes the ones below it, so the tier-owners of a scope sit in its
+tier-admin quorum. The holders are every participant, admins and owners alike. An owner's answer (`<who>@tier-owner=<what>`, or
+any answer to an ask to tier-owner) overrides at once and needs no quorum, the first owner to answer deciding. Without one, more
+than half of the holders resolving the same closes it, whether an owner voted or not; where no quorum can come any more, stuck.
+~~~
+
+## sh-lib/contacts/AgentsTools.InternContact.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `AgentsToolsContactAssertKnown`
+
+~~~text
+The outbound-to-unlisted-people gate: one shared check, called from
+each real send op (Slack, email) right before its own network call,
+never duplicated per protocol. "Known" is deliberately narrow here --
+the recipient must be a coordinate (a Slack id or conversation, an
+e-mail) of a contact the acting member holds, in the contacts store
+(DistroAgentsContacts.fn.sh, `reached-by:`): this gate is about a
+recipient being on record at all, not about what that contact may ask
+for, which is the permission model's. The team's own configured
+addresses -- the human-owner's and each member's -- are known as well,
+read from config, never listed anywhere by hand. A Slack send names
+its team (`--team`, the sending member's identity scope), because a
+Slack id is unique within one workspace only. Not known: refused via
+the existing --intern-op-permission-refusal-log/grant-open flow, so
+approval travels the one path every other refusal already does.
+~~~
+
+## sh-lib/team-data/AgentsDocContract.registry
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsDocContract.registry -- the document-contract guard's registry.
+One row per registered document extension, four TAB-separated columns.
+  kind      the validator kind of a document with this extension (routine, epic, ...)
+  extension the file-name ending that selects the row, with its leading dot (.routine.md), or a name pattern
+            holding `*`, matched on the file's own name (epic-blueprint-*.md): the vault's kinds are the type
+            word that opens the name, since a vault holds many file types and the extension stays the file's own
+  state     refusing | reporting | absent
+              refusing   a refusing fault the write introduces refuses the write
+              reporting  the fault is said and the write goes on
+              absent     the type is declared and its contract is not written yet: allow
+  contract  the kind's contract file, a bare name under magic-team/contracts, or - for absent
+An extension not named here is not a document type: the guard's default allows the write and
+decides nothing.
+
+Slice 1: the routine kind is registered, refusing.
+~~~
+
+## sh-lib/team-data/AgentsDocSelfCheck.awk
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsDocSelfCheck.awk -- the text half of the rule set `document` of the one validator, read in ONE pass over
+ONE document. A document is checked against itself: what it cites, what it counts, what it adds up, what it says twice.
+Needs no store, no model and no decision. Run by AgentsToolsDocValidateSelfCheck (AgentsTools.InternDocValidate.include),
+which answers the records that ask the filesystem, the board or the places; this file reads text only.
+
+Prints tab-separated records, one a line:
+  ROW   <line> <rule> <text>        a fault the text alone shows (the rules count, arithmetic, heading, order, replaced)
+  FILE  <line> <token>              a file cited in backticks: is it there
+  BOARD <line> <item name>          a board item cited in backticks: is it on the board
+  PLACE <line> <name>               a workspace or a place cited: is it registered
+  RULE  <line> <name> <file token>  a rule cited as **name** (`file:line`): is the NAME in that file (the line is a hint only)
+A file token of a RULE that is `:N` alone keeps the file of the RULE before it on the line.
+
+What is read: the lines after the frontmatter and outside a code fence. A sentence ends at its full stop, its question or
+exclamation mark (with the closers *, ), " and ' after it); at the end of a bold run that is the whole sentence so far; and
+at the end of a line that ends a bold run. A list item, a table row and a heading are blocks of their own, so a line
+without a full stop ends there.
+~~~
+
+#### `Above: function firstCount(sentIn,   rest, shift, tokAt, tokLen, tok, tokIdx, prevCh, n`
+
+~~~text
+The first count a sentence states that can be read as the count of the things it names: sets cntValue, cntWord and cntNoun.
+Returns 1 for one. It stands among the first five words and is followed by a plural noun, one word between allowed. A count
+followed by `of` counts a part, one after every/each/per/than/within/about/around is a rate or a bound, one with a
+preposition among the four words before it (over the routines, in files) is the size of a population, one
+followed by a time or size is a measure, and a number joined to letters, dots, dashes or colons is an id, a date or a
+version: none of them states a count of the items that follow.
+~~~
+
+## sh-lib/team-data/AgentsDocTypeCheck.awk
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsDocTypeCheck.awk -- the rule sets of the team-data type kinds (`board-item.task`, `inbox-item.note`,
+`audit-item.transcript`, ...) of the one validator: ONE reader of a type contract, and a document read against it.
+The contract is the rule set. This file reads the contract's own Keys table (which key is required, which value
+form each key has), its unmarked Rules (the marked [store] and [judged] ones need more than a file, or a reader), and
+reads the document with them. No rule is written in this file for a kind.
+
+Run by AgentsToolsDocValidateType (AgentsTools.InternDocValidate.include):
+  DOC_NAME=<the document's file name, empty for stdin> LC_ALL=C awk -f AgentsDocTypeCheck.awk <contract> <document>
+Prints tab-separated records, `ROW <line> <rule> <text>`, in the order of the contract. A rule here has a BASE name
+(contract-key, contract-form, ...); whether its row refuses or reports is the include's table, per rule and site.
+
+The rules:
+  contract-frontmatter    the document has no frontmatter block
+  contract-key            a key the contract requires is absent or empty
+  contract-form           a key's value is not in its value form
+  contract-duplicate-key  a key that stands twice in the frontmatter (the row names the key and both lines)
+  contract-unknown-key    a key the contract does not name
+  contract-type           `type` is not the type word of the file name
+  contract-pair           two keys that appear together do not
+  contract-references     a `references` that names a board item where the contract forbids it
+  contract-body           the body table has the wrong number of columns, or a row's column holds a wrong value
+  contract-filename       the file name does not carry what the frontmatter gives
+  contract-rule-unread    the contract has an unmarked rule this reader does not know
+~~~
+
+## sh-lib/team-data/AgentsEpicCheck.awk
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsEpicCheck.awk -- the rule set of the `epic` kind of the one validator (`--intern-doc-validate epic <file>`,
+AgentsTools.InternDocValidate.include): an epic read against its contract, skillset contracts/epic.contract.format.md.
+One pass over the text, no store. Its Sections table, its Feature table, its Done section and its unmarked Rules are the rules
+here. A rule marked [judged] is for a reader. The [store] rule (a moved item exists in the epic it names) is asked of the
+caller, by the MOVED records. Run as: LC_ALL=C awk -f AgentsEpicCheck.awk <file>
+Prints tab-separated records: `ROW <line> <rule> <text>` for a fault, `MOVED <line> <epic file> <feature id>` for each moved item,
+`CHECK <line> <done id> <check name>` for each check a Done line names. The caller finds the check's file.
+`STEP <line> <id> <title> <status> <owners> <open ids>` for each feature still standing (status: its `Status:` text, else its `State:` text, else `open`;
+`-` for no owner and for no open item), and one `STEPDONE <count>` at the end, the `## Done` lines. The scan that reads an epic's open steps takes them; the validator's caller takes no note.
+
+The rules:
+  epic-title        the line the epic opens with is not `# <title>`, or a second level-1 heading stands
+  epic-preface      the `Source:` or the `Builders:` line is absent before the first section
+  epic-section      a `## ` heading that is no section of the contract, or a section out of its order
+  epic-decisions    `## Decisions` is absent
+  epic-feature      a feature heading that is not `## S<number> - <title>`, or an id that stands twice
+  epic-owner        a feature with no owner line that has an open item naming no owner
+  epic-empty        a feature that holds no open item and no moved item
+  epic-done         `## Done` is absent, is not the last section, or holds a line that is not `- <id>: <what holds now>`,
+                    or an id that stands twice there or still stands as an open item, or names a check that has no file in sh-test
+  report-epic-done  a Done line that names no check: said, never refused. A check is a whole word `Agents<subject>Check`, the way
+                    the runner names it, bare or as `<name>.test.sh`. A name inside a longer word, or before another extension, is none.
+
+A line inside a code fence is no heading and no item. Every closing `}` is preceded by a `;` (some awk builds reject the other form).
+~~~
+
+## sh-lib/team-data/AgentsRegistryHeaderRows.awk
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsRegistryHeaderRows.awk -- the rows of the spawned-sessions or the
+pending-replies registry, every record file in ONE pass, instead of a frontmatter
+print and one header awk per column per file. Called by AgentsTools.Registries.include
+with -v registryRows=spawned|pending. With -v registryColumns=14 a spawned row carries,
+after its eleven columns, the three appended to them: started-at, resolved-at and
+session-comment; with -v registryColumns=16 the two appended after those as well,
+session-state and session-state-at, the state of the row's session (the T entries); with
+-v registryColumns=17 one more after those, refused, the record's own count of every
+refusal the run hit, appended, never inserted.
+A caller that names no count gets the eleven, and one that names fourteen gets fourteen,
+so one that loaded its reader before a column existed still counts its rows. stdin is one
+entry per line, in the order the caller's own glob loops found them, so the row order is
+the shell's:
+  D<tracking-name>  spawned: a sandbox root starts; its name is the tracking name
+  S<record path>    spawned: one record in the current sandbox
+  T<state path>     spawned: the state file of one session, before every D and S
+  E                 spawned: the current sandbox held no record
+  A<record path>    pending: one ask record
+  B<board path>     pending: one board item, a row only while it carries blocked-on
+Each text is escaped by the caller, `\` as `\\` and a newline as `\n`, so any name
+fits on one line.
+
+Frontmatter is read as AgentsBoardItemFrontmatterPrint.awk reads it: the lines
+strictly between the first two `---` lines, everything to EOF when there is no
+second one. A header is read as AgentsToolsRegistryHeader reads it: the first line
+whose key before its first `:` is the name exactly and whose trimmed value is not
+empty, the value's own whitespace runs written as `_`; `-` where none. A file that
+cannot be read has no headers, so every column is `-`.
+~~~
+
+#### `Above: registryRows == "spawned" && entryKind == "T" {`
+
+~~~text
+The state of one session, as its control thread keeps it in the session's own folder
+(AgentsTools.InternSessionControl.include): the file <sessions>/<session id>/control/state.
+The caller names each one it found there as a file, so nothing but a file is opened
+here: this awk ends on a folder it was given to read. The session is the folder the
+file's `control` stands in. Its `state` line is the word and its `state-at` line the
+date, each read as a header is read, so the date's spaces are written `_`. The word is
+taken as the file holds it, whatever state it names, while it is written as a state
+word is: lower-case letters, digits and `-`. Anything else is no state. A row of sixteen
+columns carries the two of its session, and `-` in both where there is none: a session
+with no such file, a file that cannot be read or names no state, a row with no session id.
+~~~
+
+## sh-lib/team-data/AgentsTeamDataMergeSettle.awk
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTeamDataMergeSettle.awk -- the text of `git merge-file -p -L ours -L base -L theirs` on stdin, its conflict blocks resolved in place, no marker left.
+ours is the local side, theirs is origin. A block whose every non-blank line starts with a timestamp is a block of line records (logs, registries): the
+file is then a file of line records, and its timestamped lines are each kept once, in time order, between the lines before the first of them (a header)
+and the lines after the last. A block in the header of a document (between its first two --- lines) is settled by key: a key both sides changed ends
+with ONE line, the value of the side whose own change stamp (-v oursStamp, -v theirsStamp) is later, origin's where neither has one or they are equal;
+a key only one side holds is kept. Any other block is a document's body: origin's lines, then the lines of the local side that origin's do not hold, so
+both versions stand in the one file and none is lost.
+~~~
+
+## sh-lib/team-data/AgentsTools.DocGuard.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.DocGuard.include -- the one decision function of the document-contract guard, shared by the
+harness Write and Edit tools and the native hook. Sourced, never run. Functions only.
+
+A write whose path ends in a registered extension is checked against that extension's contract before it
+lands. A path with no registered extension is not a document type: the default branch allows it and the
+write pays one `case` match, no I/O. The registry file (AgentsDocContract.registry) states, for each
+registered extension, its kind, its state and its contract; the `case` below holds the same set on the
+hot path, and a check pins the two together. The guard reads the registry only after a match, so an
+unrelated write never opens it.
+
+The delta rule: the document as it stands and as it would be are both validated, and only a fault the
+write introduces is charged to it. A refusing fault refuses the write; a reporting one is said and the
+write goes on; an absent state (a type whose contract is not written yet) allows. A hook that does not
+complete blocks the call, so the default branch above must always be reached: no network, no lock, no
+team-data store is read here.
+~~~
+
+## sh-lib/team-data/AgentsTools.DocValidate.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.DocValidate.include -- the functions of the ONE validator of a document (`--intern-doc-validate`,
+AgentsTools.InternDocValidate.include) that more than the validator's own arm calls. Sourced, never run. Functions only.
+
+THE KINDS. `routine` and `document` (the self-check) have their rule sets in AgentsTools.InternDocValidate.include. Every
+team-data type is a kind, `<store>-item.<type>` (`board-item.task`, `inbox-item.note`, `audit-item.transcript`), and its rule
+set is its contract: ONE reader (AgentsDocTypeCheck.awk) reads the contract's Keys table and unmarked Rules in
+magic-team/contracts/<kind>.contract.format.md, and the document with them. A document names its kind in `document-contract`.
+
+THE DISPOSITION belongs to the rule and the call site (AgentsToolsDocValidateDisposition): `check` is the validator called,
+`write` is a writer's gate. A refusing rule's row stands as it is and refuses; a reporting rule's row is a row of a
+`report-` rule, said and refusing nothing. A rule moves from reporting to refusing only on evidence, once it scores no
+row against text a reader judges correct (magic-tester's run).
+
+THE WRITE GATE (AgentsToolsDocValidateGate) is the one place a writer of an item asks whether the write may go on. It runs the
+validator twice, on the item as it is and on the item as it would be, and refuses only a refusing fault the write
+introduced: an untouched line can start failing when a line above it moves, so a fault is its rule and its text, never its
+line. A reporting fault the write introduced is said and the write goes on. Both are the same row, said the same way.
+An inbox item asks its frontmatter block on a create. Asked `whole`, the inbox writer's gate asks it and the required keys at every write.
+~~~
+
+#### `AgentsToolsDocValidateDisposition`
+
+~~~text
+Whether the row of a rule refuses or reports at a site: `check` (the validator called) or `write` (a writer's gate). The
+ONE table. A key the contract does not name is said, since writers of the team (the advance routine's
+`advance-reassess-note-<stamp>`) keep keys of their own; two keys that appear together are said, since the writer of
+`--recheck-in` writes `recheck-date` alone and stored items stand so; a body that opens a frontmatter block it never
+closes is written as it was outside an inbox, since a create that wrote before must not start refusing (its keys cannot be read); the
+body, the file name, a contract rule this reader does not know, a name off the naming Rule and a type in the wrong
+store are said. Everything else is the contract, and refuses.
+~~~
+
+#### `AgentsToolsDocValidateGate`
+
+~~~text
+THE WRITE GATE. The document as it will be written is on stdin. Returns 1, having said why, where the write introduces a
+fault whose rule refuses at the `write` site; returns 0 otherwise, having said each reporting fault it introduces.
+  op       the operation as it names itself in its lines (board-upsert-move-edit)
+  label    what a line says it is about (`--create`, `new item`, or the item's name)
+  store    board, inbox or vault
+  name     the item's file name
+  before   the file the item is now, or empty where there is none
+  mode     create (the rules of a new item are asked too: the naming Rule, and the type for the store) or change
+  rules    whole (an inbox item's frontmatter and required keys are asked at every write, never excused as there before), or empty
+~~~
+
+## sh-lib/team-data/AgentsTools.DocValidateRoutineScan.awk
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `Above: BEGIN {`
+
+~~~text
+Reads ONE routine file once and prints, one record a line, the frontmatter facts and
+root-heading facts AgentsToolsDocValidateRoutine asks. Each record is separated by the
+file-separator character \034 (a value can be empty, so a blank field must survive):
+  K  <key>  <raw value>  <trimmed value>  <line of the first `key: ` line>
+  I  <included routine name>  <section>
+  W  <wait-sources line>
+  R  <references line>  <line of that line>
+  S  <input-scan-def line>  <line of the first line equal to `input-scan-def: <line>`>
+  H  <count>  <first line>  <heading>
+An absent key's line is 0; an input-scan-def line no line equals exactly has line 0; a
+heading that is not there has count 0 and first line 0. The raw value is what
+AgentsBoardItemFrontmatterPrintSelected.awk reads (the first non-empty value, untrimmed);
+the trimmed value is the raw value with leading and trailing blanks off.
+~~~
+
+## sh-lib/team-data/AgentsTools.DocValidateRuleSets.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.DocValidateRuleSets.include -- the rule sets of the ONE validator of a document, one for each kind
+whose rules are code: `routine`, the contract of a `*.routine.md` skillset file (magic-team/contracts/routine.contract.format.md);
+`document`, the self-check of any document against itself: what it cites, counts, adds up and says twice; and
+`epic`, an epic against its contract (magic-team/contracts/epic.contract.format.md, AgentsEpicCheck.awk), whose structural
+rules refuse. Every team-data type, `<store>-item.<type>` (`board-item.task`), has its rule set in its contract
+(AgentsTools.DocValidate.include). Each rule set prints one row per fault, `<file>:<line>: <rule>: <text>`. The rules of
+`routine` refuse; the rules of `document` arrive REPORTING, rows of a `report-` rule that refuse nothing. Read-only: no
+store, no model, no decision. Sourced, never run. Functions only: the operation is AgentsTools.InternDocValidate.include,
+and a caller that needs a verdict calls the rule set here, never the operation.
+~~~
+
+#### `AgentsToolsDocValidateRunsAfter`
+
+~~~text
+The chain a `runs-after:` starts: the routine it names is exactly one routine file of the skillset, and the names followed on
+from file to file never meet a file twice. Two routines each following the other never run, and neither file shows it; nor does a
+routine that follows a cycle it is no part of. A routine given on standard input has no name of its own to come back to, so only the
+files it leads on to can close a cycle. A fault further along the chain is that file's own row, and ends the walk here.
+The same chain is the one `hands-over-to:` starts (the key given as the fourth word): the routine whose handback starts the next (AgentsTools.HandbackNext.include).
+~~~
+
+#### `Above: routineCachePrefix="$routineCache" ; [ -n "$routineCachePrefix" ] || routineCach`
+
+~~~text
+The caching policy: `cache-prefix: armed | routine | extended`, how far the cacheable prefix of a spawn of this routine reaches.
+`armed`, which a routine that says nothing has, is the member's armed floor alone (a routine that runs rarely, as the
+retro does); `routine` adds the routine's own instruction and reference, so a routine that runs often, as the advance does,
+shares it between its runs. A work-duty is `armed` and carries its routine in its dispatch instead. The routine's own line,
+else its kind routine's.
+~~~
+
+#### `AgentsToolsDocValidateSelfCheck`
+
+~~~text
+The rule set of the `document` kind: the document checked against itself, in one pass of AgentsDocSelfCheck.awk over its
+text. The awk prints the faults the text alone shows and the citations that need asking: a file, a board item, a place, a
+rule name in a file. They are answered here, and every row is a row of a `report-` rule, said and refused by nothing. A place
+is asked only where the registry can be read.
+A BOARD ITEM IS THE CALLER'S ANSWER. Documents is layer 1 and the board layer 2, so the question stays here and the answer comes
+in through `agentsDocValidateBoardAsk`, a function name the caller sets that takes an item name and answers 0 where the board
+holds it. With none set, every citation is reported UNCHECKED: an absent answer never reads as a clean one.
+The rows are printed in the order of the lines they sit on, then of their rule and text, so the same document gives the same rows.
+~~~
+
+## sh-lib/team-data/AgentsTools.InternDocValidate.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.InternDocValidate.include -- --intern-doc-validate <kind> <file|--from-stdin>: the one
+validator of a document against its contract. Read-only: it reads the document and prints
+one row per fault, `<file>:<line>: <rule>: <text>`, and exits non-zero where it printed any. It
+needs no store, no model and no decision. Sourced from its arm of DistroAgentsTools.fn.sh, so
+$1 is the operation and `local` is the operation's own. Its rule sets, one for each kind, are
+AgentsTools.DocValidateRuleSets.include. Kinds built so far: `routine`, the contract of a `*.routine.md` skillset file
+(magic-team/contracts/routine.contract.format.md); and `document`, the self-check of any document
+against itself: what it cites, counts, adds up and says twice; and `epic`, an epic against its contract
+(magic-team/contracts/epic.contract.format.md, AgentsEpicCheck.awk), whose structural rules refuse; and every team-data type, `<store>-item.<type>`
+(`board-item.task`), whose rule set is its contract (AgentsTools.DocValidate.include). The rules of `routine`
+refuse; the rules of `document` arrive REPORTING, rows of a `report-` rule that refuse nothing; each rule of a
+type has its disposition in the one table, per rule and call site.
+The thin stubs of other surfaces, such as DistroAgentsTesting.fn.sh --skillset-validate-routine, call this and carry
+no logic of their own.
+~~~
+
+## sh-lib/team-data/AgentsTools.InternOpDataRead.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `AgentsToolsAuditMonth`
+
+~~~text
+THE AUDIT LOOKUP: the one mapping of an audit item's name to the folder it is filed in,
+which its writers file by and all its readers look it up by. A name with a date of its own has
+a month folder, audit/<YYYY-MM>, from that date: a transcript named by a dashed date
+(transcript-YYYY-MM-DD-...) or by a compact stamp (transcript-YYYYMMDDT...), and a session's own
+transcript (session-YYYYMMDDT...log, the one a spawn record names in `transcript:`). Any other
+name has none. An item is looked for in its month folder first, then in the audit root.
+~~~
+
+## sh-lib/team-data/AgentsTools.InternTeamDataCommit.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.InternTeamDataCommit.include -- the one thread that commits and pushes the team data, run on the shared
+on-demand thread: a shell process of the tooling and no agent. Sourced from
+DistroAgentsTools.fn.sh's `--intern-team-data-commit` arm; needs $1/$@/$MDSC_CMD from dot-sourcing. What a request does and
+where the thread keeps its files: AgentsTools.TeamDataThread.include. A sibling of --intern-source-collect: a usage blurb on no
+mode, the same set +e/set -e discipline, `--run` stays and `--one` makes one pass and ends.
+
+ONE A STORE ON A HOST: its lock is thread.lock in team-data-commit/ of the store's git directory, held for the life of the process
+(AgentsTools.ThreadLock.include). It starts where a writer asks for one and none lives, and ends by itself once no request came for
+MDAT_TEAM_DATA_COMMIT_IDLE_SECONDS (a minute), and on TERM. It runs as no member.
+~~~
+
+## sh-lib/team-data/AgentsTools.InternTeamDataFinalGcDeletion.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.InternTeamDataFinalGcDeletion.include -- the
+--intern-team-data-final-gc-deletion op for DistroAgentsTools.fn.sh's
+dispatcher. Sourced lazily from that exact op's own dispatcher arm via the
+standard $MDLT_ORIGIN-based path. Not standalone: relies on being
+dot-sourced for $1/$@/$MDSC_CMD.
+
+Three locations, one retention table: each inbox's processed/ (its items
+dated by their `processed-at` stamp -- see AgentsToolsFinalGcScanSplitInbox;
+its incoming/ is never collected), board/processed/ and trash/. The table is keyed on the item's own document
+type -- `warning-*` and `reflection-*` at one day, everything else at seven
+-- and applies identically wherever the item is found. A folder is a
+location to scan, never a threshold of its own. trash/ is simply absent in a
+root that has never trashed anything, which is ordinary and never an error.
+
+The clock is the file's own mtime, or, where git already holds a commit for
+that path, that commit's date. A checkout does not preserve mtime and this
+root is resynced by routine lock traffic, so an mtime-only clock restarts an
+old item's retention on every resync.
+
+An item git does not know is deleted but never handed to git -- a pathspec
+matching nothing is an error, and an item passed to one is destroyed on a
+path that then reports failure. Two different questions, so two sets: what
+`git add` may be given is what the index holds, and what a commit's pathspec
+may be given is what HEAD holds, plus whatever this run's own `git add` has
+just put there. An item staged and never committed is in the first and not
+the second.
+
+Two diversions apply to board/processed/ only, and each SUBSTITUTES FOR the
+deletion rather than preempting the clock. Both are decided in the scan
+loop, which is where they are documented. Longer reasoning -- why the git
+clock and the index probe are batched per directory, and what the trash gate
+is really asking -- lives in MAGIC.md under this operation's own heading.
+
+No --help entry: internal plumbing, called from
+the close of the advance lock (AgentsToolsRoutineLockCloseOwn) and directly by magic-tester for
+scratch-fixture verification.
+~~~
+
+#### `AgentsToolsFinalGcGitNames`
+
+~~~text
+What one directory holds in git's index, and what it holds in HEAD, as bare
+newline-delimited name sets read by the scan's join. Batched
+`git ls-files`/`git ls-tree` rather than a `--error-unmatch` per candidate:
+one fork for a whole directory instead of one per item.
+Sets (overwrites each call): gcIndexNames, gcHeadNames.
+`top` as $2 keeps only the directory's own top-level entries: an inbox root
+holds the legacy processed/ beneath it, whose basenames must not be read as
+the root's (`git ls-files` recurses; `git ls-tree` does not).
+~~~
+
+#### `AgentsToolsFinalGcDivertBoardItem`
+
+~~~text
+Diverts one board/processed/ item to board/<to-state>/ through the package's
+own board-move primitive; this op does not hand-roll a move. One helper for
+both destinations -- archived/ and retained/ differ in which question sent
+the item there, never in how it travels.
+THE PRIMITIVE COMMITS BOTH ENDS ITSELF, so neither end is recorded here: by
+the time this returns the source is gone from the index and the destination
+is in HEAD, so handing either to this op's own `git add` would be a pathspec
+matching nothing -- the failure that destroys an item and then reports it.
+The destination state's folders are made by the board's own ready step, and each path a failure line prints is built by
+the board's own answer, so this front names no board folder.
+Sets: nothing on success; on failure gcScanFailedPath and gcScanFailedWhat.
+~~~
+
+#### `AgentsToolsFinalGcDependedNames`
+
+~~~text
+Every bare item name a LIVE board-item points at through its own
+`blocked-by`/`spawned-by` frontmatter. One awk pass over all live states at
+once, `.md`-normalised there (both fields carry bare names, with or without
+the extension) and `sort -u`'d.
+Live is board/{backlog,pending,running,review,blocked,parked,archived}. processed/
+and retained/ are excluded BY SPECIFICATION, not by omission: a pointer from
+a concluded or already-diverted item never qualifies, which is what stops two
+concluded items retaining each other forever. Built once per run, before the
+board scan -- an item still in processed/ is not live, so its own pointers do
+not count until a later pass sees it somewhere live.
+Sets gcDependedNames: newline-delimited names, read by the board scan's join.
+~~~
+
+#### `AgentsToolsFinalGcScanInboxRoot`
+
+~~~text
+Scans one member's inbox ROOT for items marked handled in place. Only an item
+carrying `processed-at` is a candidate: an item without it is unhandled or a
+standing note and is NEVER collected, whatever its age. The clock is the
+stamp's own value -- the moment the item was handled -- not git or mtime:
+the item has sat in the root since it arrived, so its file dates say when it
+was written, not when it was handled. A stamp that does not parse as a date
+keeps the item (deleting on absence of evidence), with a warning, since such
+an item would otherwise be kept forever unnoticed. Same retention table as
+every other location; no diversions (an inbox item has no board state).
+Sets (accumulates into): as AgentsToolsFinalGcScanDir.
+~~~
+
+#### `AgentsToolsFinalGcScanDir`
+
+~~~text
+Scans one already-resolved directory. Shared by the three folder locations,
+unchanged between them: the retention table is keyed on the item, not on
+where it sits. Two per-location inputs, and neither is a threshold: $3
+`immediate` collects every item found regardless of age, which is what trash/
+passes under a configured TEAM_DATA_GIT_REMOTE; $4 names the population,
+which selects only where an `archive: true` item may be diverted to.
+Sets (accumulates into, never resets): gcSeenCount, gcDeletedCount,
+gcDeletedPaths[], gcAddPaths[], gcCommitPaths[], gcArchivedCount,
+gcRetainedCount, gcSandboxCount, gcSandboxLog (all `local` in the caller, dynamic-scoped here). Never
+prints. A failed `rm -f` and a failed diversion are the two real failures --
+returns 1 with gcScanFailedPath/gcScanFailedWhat set. An item whose date
+cannot be established is neither: it is kept.
+~~~
+
+## sh-lib/team-data/AgentsTools.Registries.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `AgentsToolsRegistryWrite`
+
+~~~text
+Four registries, one pattern: a columnar cache rebuilt from a store, never
+maintained beside it, built like the distro's own indices -- whitespace columns,
+temp name renamed into place. A missing value is always `-`, never empty. A
+registry stores whatever the tooling needs to work fast, so that a display does not
+read through the session folders, the date a run started and the date a state was
+recorded among it. Liveness is never stored: it is measured live. Each registry is
+rebuilt by its owner, through the `registry-<name>` hook it declares in sh-lib/common/hooks.registry.
+  team-members        <- this workspace's own member registry, .local/agents/members.registry
+  team-members-names  <- those members' names, alias and mark
+  spawned-sessions    <- the spawn sandbox roots in this workspace
+  pending-replies     <- the questions AskQuestion posted, and the board items
+                         that some of them became
+~~~
+
+#### `AgentsToolsRegistryRowsEntry`
+
+~~~text
+spawned-sessions -- every spawn recorded in this workspace's sandbox roots.
+Columns: tracking-name session-id parent-spawn-id host owner status exit-code
+         spawn-id agent-log-thread session-thread workspace started-at resolved-at
+         session-comment session-state session-state-at refused
+
+session-id is the session's own shared id (spawn-id for a lone spawn); spawn-id is this row's own spawn. Every column after exit-code was appended, never inserted.
+
+refused is the record's own `refused:` header: the count of every refusal this run hit, not only the one that ended it, kept by
+the closer from the harness's own marker, the same shape `restarts` already has. `-` where the run was never refused, or carries no such header.
+
+started-at, resolved-at and session-comment are the record's own headers of those names: when the run started, when its closed state was recorded, and how its session was named.
+A date reads `YYYY-MM-DD_HH:MM_+ZZZZ`, its spaces written `_` like any value's.
+
+session-state and session-state-at: the state word of the row session control thread (AgentsTools.InternSessionControl.include) and when it was set; `-` in both where there is none.
+Liveness is measured live.
+
+workspace is a basename, never a path -- same convention as team-members' own workspace column (AgentsTools.Install.include).
+
+The sandbox roots are the store. A sandbox tree is synced between machines, so a
+record found here did not necessarily run here -- which is why the host it ran on
+is a column, and why a row from another machine is never rendered as a dead one.
+
+One entry line for AgentsRegistryHeaderRows.awk: a kind letter and a text, the
+text's `\` written `\\` and its newline `\n`, so any file name fits on one line.
+Builtins only: this runs once per file and must not fork.
+~~~
+
+## sh-lib/team-data/AgentsTools.RegistryMemberNames.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `AgentsToolsRegistryTeamMembersNamesRows`
+
+~~~text
+team-members-names -- the display names of this workspace's team-members.
+Columns: member mark first-name family-name alias
+
+One row per team-members row. The names are the member's own basic.md bullets
+(Name split at its first space, Alias), each replaced by the member's scope key
+FIRST_NAME, FAMILY_NAME or ALIAS when that key is set. A field that is absent,
+`not decided yet`, or cannot be stored is `-` and warns, unless the member is
+reference-only or is magic-team or human-owner, which have no person name by
+design. Every client-* has the persona member's values instead: its own
+files and scope are not read, and a persona field that is `-` makes every client
+row `-`, with one warning naming the persona member and the field. The Slack
+send reads this file and nothing else for a member's names, and for a member
+invited from another workspace the same file of the workspace it is set up in.
+~~~
+
+## sh-lib/team-data/AgentsTools.RegistryPendingReplies.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `Above: LC_ALL=C awk -v want="$wantSession" -v haveRuns="$spawnedFile" '`
+
+~~~text
+pending-replies columns: key source session-id owner status blocked-on
+communication-channel-id -- session-id is field 3, source is field 2,
+status is field 5. Two stores, two open-conditions: an `ask` row is open
+by its own status (`reply-pending`); a `board-item` row carries no such
+status value at all -- it is only ever written into this registry while
+still genuinely blocked (AgentsToolsRegistryPendingRepliesRows filters
+out any board item whose own blocked-on has cleared), so its mere
+presence with source board-item is itself the open condition.
+An ask's session-id is the id of the RUN that asked, which is its session's id
+only for a lone spawn and for the founder of a coworking session. So the ask of
+a run that joined a session is an ask against that session too, found through
+that run's own row of spawned-sessions, read first where the file is there:
+spawn-id, field 8, is the run, and session-id, field 2, the session it joined.
+~~~
+
+## sh-lib/team-data/AgentsTools.Retention.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.Retention.include -- the team data's retention, run by the main loop (AgentsTools.InternMainLoop.include) and by no agent:
+the 35-day sweep of the reflections nobody handled (--intern-team-data-reflection-sweep) and, after it, the final GC of the processed
+items (--intern-team-data-final-gc-deletion). Sourced for its function only; relies on DistroAgentsTools being the caller's own function,
+as the main loop has it.
+
+AT MOST ONCE AN HOUR. The loop turns far more often, and the work is of days. The time of the last run is one epoch in
+$MMDAPP/.local/agents/retention.stamp, written BEFORE the run: a run that fails or is killed is tried again in an hour, never on every
+turn of the loop. MDAT_RETENTION_INTERVAL (seconds, default 3600) sets the hour, for the tests and for a rig that wants it otherwise.
+The GC otherwise runs only at the close of a routine lock and from the console menu, so a rig that holds no lock for a day collected
+nothing for that day; and the sweep has no other caller.
+~~~
+
+## sh-lib/team-data/AgentsTools.StrayStore.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.StrayStore.include -- THE STRAY STORE OF A WORKSPACE THAT KEEPS NO TEAM DATA: work written into
+`<workspace>/.local/agents/team-data-root` before the team-data gate stood, or under a data root inherited from the wrong
+workspace. A tool lists it and returns it, never a hand. Sourced, never run. Functions only.
+
+WHAT IS STRAY. A workspace whose mode is not `team-rig` keeps no team data, so everything under its default data root is
+stray: board items, inbox items, audit records. A workspace whose mode is `team-rig` is refused here, whatever its root
+holds: that root is a real store, and this tool never touches one.
+
+WHERE A FILE GOES BACK. A dispatch item names the rig it was paid by in `paying-workspace:`, as a workspace's own name; the
+rig is the workspace of that name under the same parent folder as the stray workspace, and its team data is what
+AgentsToolsTeamDataRootOf resolves for it. An inbox item names its writer (`from:`) and its moment (`date:`) and no rig: its
+rig is read from the session that wrote it, the one rig whose board holds a dispatch item of that writer whose run
+(`started-at:` to `resolved-at:`, else `processed-at:`, else now) covers that moment. Two rigs that both do leave it
+`ambiguous`, none leave it `-`, and either stays here. An audit record is the floor's own refusal and stays. The file goes to
+the same path under the rig's root: `board/<state>/<file>`, `inboxes/<member>/<state>/<file>`.
+
+THE RIGS are the sibling workspaces of the stray one, under the same parent, whose mode is `team-rig`, read by
+AgentsToolsWorkspaceMode as the gate reads it. A rig's runs are the board's own table of its dispatch items,
+`owner <tab> start <tab> end` in seconds (AgentsToolsBoardDispatchRunsTableInto), read once per call. This is an owner's tool,
+run once: its reads are no call path.
+
+THE RETURN IS A PLAN FIRST. Without `--apply` nothing moves: each row says what would happen. With it, a file absent at its
+destination is moved there, one identical to the file there is removed here, and one that differs is left and said, for a
+judgement: a merge is never this tool's.
+
+ROWS, tab-separated, one a file:
+  list:    <kind> <state> <owner> <rig, ambiguous or -> <path under the store>
+  return:  <verdict> <path under the store> <destination or ->   verdict: move | same | differs | unplaced | moved | removed
+~~~
+
+## sh-lib/team-data/AgentsTools.TeamDataCheckoutRepair.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.TeamDataCheckoutRepair.include -- the
+--repair-team-data-checkout operation of DistroAgentsItems.fn.sh: repairs a
+team-data checkout that has diverged from its remote, with local commits never
+pushed, by one tooling operation. Sourced lazily from the arm of the tool file
+that owns its names (sh-lib/harness/AgentsContext.FrontTable.include).
+Not standalone: relies on being dot-sourced for $1/$@/$MDSC_CMD.
+
+The whole flow runs through the team-data tooling: a person or an agent calls
+this one operation, never raw git. It shows the local-only commits and what the
+remote has, trial-merges in a throwaway copy under $MMDAPP/.local/temp, and, with
+a mode given, applies the repair: --keep-merged merges the remote in keeping the
+local commits (myx.common git/cloneSync, which pulls and pushes, never rebased),
+--take-remote sets the local commits aside (a ref keeps them reachable) and takes
+the remote, then either way runs the move of any inbox item that still lies
+flat at its inbox root, and pushes. With no mode it diagnoses and offers the two
+modes, and changes nothing.
+~~~
+
+## sh-lib/team-data/AgentsTools.TeamDataCommitPending.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.TeamDataCommitPending.include -- the team-data store's own
+--commit-pending operation of DistroAgentsItems.fn.sh. Sourced lazily from the arm of the tool file that owns its names (sh-lib/harness/AgentsContext.FrontTable.include).
+Not standalone: relies on being dot-sourced for $1/$@/$MDSC_CMD.
+
+Every other team-data op commits only the paths it writes itself. This one
+commits whatever is pending under $MDAT_DATA_ROOT -- additions, edits and
+deletions -- in one commit, then syncs the store with its remote by myx.common's
+git/cloneSync, which pulls and pushes. A conflict between origin and the local commits is settled and committed
+(AgentsToolsTeamDataMergeSettle) and the sync runs again, so it always pushes and no conflict is committed. It exists
+for work left uncommitted, and it is magic-coordinator's only.
+~~~
+
+## sh-lib/team-data/AgentsTools.TeamDataRoot.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.TeamDataRoot.include -- the team data store of a named workspace, asked of any workspace on this machine and not only
+the one a call runs in. Sourced, never run. Functions only.
+
+ONE IMPLEMENTATION, two readers: the resolution every operation makes for the workspace it runs in
+(AgentsContext.UseAgentsTools.include, MDAT_DATA_ROOT) and the supervisor's operations over another rig
+(`AgentDispatcherTools` `--supervise-resume` and `--supervise-commit-transcripts`, through AgentsTools.SuperviseResume.include
+and AgentsTools.SuperviseCommit.include). A supervisor reads several rigs from one session, and its board reads must find each
+rig's own items; a second copy of the resolution would drift from the first. The scan itself resolves no store: it reads the
+workspace's own `.local/agents` and names none.
+
+THE RULE (unchanged from its first home): TEAM_DATA_DIRECTORY of the workspace's magic-coordinator scope, where it is
+set -- an absolute path as it is, a relative one looked for under the workspace and then under its source/ -- else the
+workspace's own hidden store, .local/agents/team-data-root.
+
+The caller reads it through a command substitution, so a wrong answer shows as an empty one; a workspace that does not
+exist has no store and prints nothing, rc 1.
+~~~
+
+## sh-lib/team-data/AgentsTools.TeamDataStoreLock.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.TeamDataStoreLock.include -- the one lock of the team-data store's own git: every commit, every integration of origin and
+every push of the store's tree runs under it, so no two processes move that checkout at once. Sourced, never run. Functions only.
+
+The lock is a file, store.lock, in team-data-commit/ of the store's own git directory, so every workspace and every process that writes
+the store meets this one lock. Its text is the pid of the holder. A take of a free lock forks nothing and starts no process: one builtin
+test of the store's own .git directory, and one builtin write under `set -C`, which creates and never writes over a lock already there.
+Only a held lock costs anything more: a read of its holder, one builtin test of that pid, and a broken holder's rename.
+
+Re-entrant in its process: a step that already holds the lock takes it again for free and counts, and only the shell that made the file
+removes it, at its outermost give. So a locked span may call another locked step without waiting on itself, and a child shell that
+inherited the hold never frees its parent's lock. Every take is paired with a give on every path out of its span.
+
+Fair to a waiter. A taker that must wait leaves a marker, store.want.<pid>, in the lock's folder. A taker that finds a live marker
+holds back up to two seconds, so a writer that polls once a second is not starved by a process that takes the lock again at once.
+~~~
+
+## sh-lib/team-data/AgentsTools.TeamDataThread.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.TeamDataThread.include -- the work of the one thread that commits and pushes the team data, run on the shared
+on-demand thread. Sourced, never run. One function, used both as the thread's handler
+and as its tick. The operation that runs it is --intern-team-data-commit (AgentsTools.InternTeamDataCommit.include).
+
+A writer runs no git. It leaves one entry file in the thread's folder, team-data-commit/ in the git directory of the store
+(AgentsToolsTeamDataThreadDir, AgentsTools.TeamDataCommit.include), and asks the thread to commit what waits. An entry holds, a
+line each: nothing, the context of the commit, and the paths. A pass commits the entries, oldest first, each as its own commit
+(AgentsToolsTeamDataCommitPathsNow), and pushes once.
+A pass runs on a request AND once a second with none, so an entry whose request was lost -- a request written in the moment the
+thread was born, before it held the fifo -- still commits within the second. A pass with nothing to do forks nothing: the folder
+and the debt's path are read once for the life of the thread, and an empty folder is found by the shell's own glob.
+~~~
+
+#### `AgentsToolsTeamDataThreadRequest`
+
+~~~text
+THE STORE'S OWN GIT IS THIS THREAD'S WORK: `sync <store> <origin> <branch>`, `head <lock path> <branch> <blobs|session>` and
+`push <branch>`. A lock's resync, its head fetch and its push leave the acquiring process and arrive here, on the queue that already
+serialises every commit and push of this one checkout. The answer's first line is `ok` or `failed`, then the reason or the values read.
+~~~
+
+#### `AgentsToolsTeamDataThreadPass`
+
+~~~text
+A pass over the entries that wait, oldest first, each committed as its own commit, then one push. An entry already gone when the
+pass reaches it is nothing to commit, so a pass run twice for one request commits it once. `done` goes to descriptor 3, which the
+shared thread points at the caller's fifo for a request and at /dev/null for a tick.
+THE WHOLE PASS RUNS UNDER THE STORE'S ONE LOCK (AgentsTools.TeamDataStoreLock.include): the thread is the store's normal holder, so no
+writer commits or pushes between its steps, and each step inside is re-entrant and costs no second take.
+~~~
+
+## sh-lib/team-data/AgentsTools.TeamRegistry.include
+
+The code of this file keeps one line a comment. The longer text of each comment is kept here, under the code line it stood above.
+
+#### `The head of the file`
+
+~~~text
+AgentsTools.TeamRegistry.include -- where the team's data lives, and the member index.
+
+TWO PLACES, NEVER A THIRD ():
+
+  $MMDAPP/.local/agents/              ALL of a workspace's own data: its member
+                                      registry, its grants and tags, its indices.
+  $HOME/.agents/magic-team/           ONLY the machine-wide directory of what exists
+                                      and where to look: which members each workspace
+                                      publishes and that workspace's root, the tracked
+                                      workspaces, and which workspaces publish grants.
+The vendor link folders ($HOME/.claude/skills, $HOME/.agents/skills,
+$HOME/.copilot/skills and a workspace's .claude/.agents/skills) are generated from
+
+this data for the vendors' clients, and nothing of ours reads them back.
+
+Files, by function:
+  members.registry   one row per member a workspace publishes, TAB-separated:
+                       member, workspace root, link kind, path relative to the kind's
+                       base, member directory
+                     $MMDAPP/.local/agents/members.registry -- this workspace's rows
+                     $HOME/.agents/magic-team/members.registry -- every workspace's
+  directories.registry   the registered places: $MMDAPP/.local/agents/ -- this workspace's,
+                         $HOME/.agents/magic-team/ -- pointers, name and workspace root
+                         (LocalTools.Places.include); known-workspaces.registry, the
+                         earlier list of tracked workspaces, is read only until imported
+  member-homes.registry   $HOME/.agents/magic-team/ -- each multi-workspace member's home
+                         (AgentsTools.MemberHomes.include)
+  permissions.registry   $MMDAPP/.local/agents/ -- this workspace's declared grants,
+                         `member:workspace:kind:grant`; $HOME/.agents/magic-team/ --
+                         only pointers: one workspace root per line that publishes one
+  permissions-tags.registry   $MMDAPP/.local/agents/ -- this workspace's grant-root
+                         provenance tags, `member:workspace:tag:root`
+  grants.index           $MMDAPP/.local/agents/ -- every workspace's grants, unrolled per
+                         member, with the floor and the ceilings (AgentsTools.Grants.include)
+  members.index + members/   $MMDAPP/.local/agents/ -- THE MEMBER INDEX: this
+                         workspace's own members only; members/<name> links to each one's
+                         directory, and is what MDAT_SKILLSET_ROOT names. A member of
+                         another workspace has no row, link or folder here: a reader that
+                         names one finds it through the shared members.registry
+                         (AgentsToolsTeamMemberDirectory below).
+
+Dot-sourced; functions only.
+~~~
+
+#### `Above: while IFS= read -r directoryEntry || [ -n "$directoryEntry" ] ; do`
+
+~~~text
+A ROW COUNTS ONLY WHERE ITS FOLDER IS ON THIS MACHINE: a workspace moved or a volume unmounted leaves its rows in the shared
+registry, and the first row of a member may be one of them while a later row is real. A builtin test a row, no process.
+Inside this substitution a case pattern opens with its own paren, and no comment holds a quote mark.
+~~~
+
+#### `AgentsToolsTeamMemberIsTeam`
+
+~~~text
+Whether a name is the team's own: the entry of the member set that is the team itself
+and no member of it. magic-team is the team's identifier and the persona of the whole
+team, with no work of its own. It has a folder in the member set as a member has, for
+the files every member shares, its routines and its names, and a message is addressed
+to it as to a member, so the member directory above still lists it, and its registries
+keep its row. THE ONE PLACE that says which entry it is, and BY ITS NAME, the only
+honest way today: no entry says in a field of its own that it is the team (its SKILL.md
+reads `status: active`, as a member's does), and the tooling holds the team's
+identifier nowhere but as this word, the name of its shared directory and of its scope
+of settings. A team under another name is one more word here, until an entry says it.
+~~~
+
+#### `AgentsToolsTeamMemberStartCheck`
+
+~~~text
+NOTHING RUNS AS AN IDENTITY RECORD. The one check of a start: rc 1, and one plain line on
+stderr that names the member, where its directory is a reference-only one; rc 0, and
+nothing said, for any other. The one place every start goes through asks it before it
+makes anything (--intern-op-agent-spawn-proxy). An operation that would make something
+first, or start one member before it reaches another, asks it too, ahead of that
+(--spawn-session, --manager-spawn-member): never a check of its own.
+NOR AS THE TEAM ITSELF, which is no member of it (AgentsToolsTeamMemberIsTeam, below):
+asked first, of the name alone, so the team is refused in a line of its own whether or
+not a folder was found for it. --spawn-prompt asks this check too, ahead
+of its own list of who it starts for.
+~~~

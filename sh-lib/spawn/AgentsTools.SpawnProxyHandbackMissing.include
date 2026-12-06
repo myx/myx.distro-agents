@@ -61,7 +61,7 @@ AgentsToolsSpawnProxyRetryClosed(){ ## record file (may be empty), spawn id (may
 ##   spawn runs in
 ## Called before any close step, while the record still says spawn-started: the retry resumes
 ## this very spawn id, so it must never run on a session already closed (AgentsToolsSpawnProxyRetryClosed).
-## A WORK-DUTY THAT ENDS ON ITS FINAL ANSWER IS NOT DISMISSED (S4.6): the harness's own runs catch this live,
+## A WORK-DUTY THAT ENDS ON ITS FINAL ANSWER IS NOT DISMISSED: the harness's own runs catch this live,
 ## inside their one model-call loop (AgentsUniversalHarness.sh:1878-1897), and idle-wait there. A claude-native
 ## run has no such loop here to catch it in: the vendor CLI's own process has already ended by the time this is
 ## called. The duty is resumed instead, in its own kept session, the one mechanical shape

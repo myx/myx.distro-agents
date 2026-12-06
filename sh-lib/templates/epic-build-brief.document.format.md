@@ -47,6 +47,8 @@ Tests: the feature's tests, those of the files touched, and the guards; quietly,
 
 Reading: only the ranges needed of big files (the console's python, `MAGIC.md`, the harness).
 
+Comments: a comment states a durable fact or convention, and never narrates a run. A red or green outcome, a date, and a state the code once had stay out of it. They belong on the board item, or in the run's own record.
+
 Messages: at most ten lines, the gate's form; after sending, end the turn; never idle in a long `Wait` for the coordinator.
 
 Never: git outside a throwaway rig; a production host; a secret printed; a `CLAUDE.md` edited; posts as the human-owner; edits of `myx.common` or `myx.distro-.local` unless the feature says so.

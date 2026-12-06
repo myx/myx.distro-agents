@@ -198,7 +198,7 @@ AgentsToolsSessionRunExecutor(){ ## spawn record
 }
 
 ## Whether an address names a run of member M in session S: M itself, `S:M`, or `S` alone where the
-## run is the executor of S, as a session named without a member means its executor (F6.8).
+## run is the executor of S, as a session named without a member means its executor.
 AgentsToolsSessionAddressNames(){ ## address, session, member, `executor` where the run is S's executor
 	case "$1" in
 		''|'-') return 1 ;;

@@ -8,7 +8,7 @@
 ## A bare Wait's default sources, space-separated: this session's own thread and every
 ## conversation thread it continues, each as slack:<channel>:<ts>:conversation, no repeats.
 ## Prints nothing and returns 1 when there is neither (the solo default then applies).
-## THE CHANNEL KIND IS DECIDED FIRST (F2.3, F3.1): a session whose external side is the root-native printback
+## THE CHANNEL KIND IS DECIDED FIRST: a session whose external side is the root-native printback
 ## channel, or the tooling thread -- `none` or `track` on the session's own record -- has one default source,
 ## that session's `chat:<session>` read, and it is answered before a thread or a conversation is looked for.
 ## A conversation thread is a Slack source, and such a session is on no Slack channel of its own, so a Wait of
@@ -22,7 +22,7 @@ AgentsToolsWaitDefaultSources(){
 	type AgentsToolsRootHarnessKindRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.include"
 	defaultChat="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	if [ -n "$defaultChat" ] ; then
-		## THE KIND THE SESSION RECORDED (F3.1), before any thread or conversation: `none` and `track` are read
+		## THE KIND THE SESSION RECORDED, before any thread or conversation: `none` and `track` are read
 		## from the one chat file, and only another kind reaches the Slack sources.
 		defaultKind="$( AgentsToolsRootHarnessKindRead "$defaultChat" 2> /dev/null )" || :
 		case "$defaultKind" in
@@ -47,7 +47,7 @@ AgentsToolsWaitDefaultSources(){
 	return 0
 }
 
-## The session thread of every child this session started (S21.6), live ones only: one still
+## The session thread of every child this session started, live ones only: one still
 ## running or waiting, by AgentsToolsSessionOthersRunning's own test, deduped by session id --
 ## a respawned child lists more than once in .local/agents/children/<this spawn-id> (the children
 ## index, AgentsTools.ChildrenIndex.include), and the file itself says a reader de-duplicates.

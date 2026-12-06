@@ -81,7 +81,7 @@ AgentsWaitOtherLiveThreads(){ ## member, session to exclude
 ## team identity that may: the magic-team setting WAIT_MENTIONS_SEARCHER, magic-coordinator where it is not set. Where neither may,
 ## that is an error said on stderr and in the Wait header (WAIT-SOURCE-ERROR, rc 4), never an empty result, and no source never read. Each mention stands
 ## behind a `# in <conversation>` line, so the seen reaction finds its conversation (AgentsWaitSeenIds).
-## ON A TEAM RIG THE COMMS SERVICE THREAD SEARCHES AND THE WAIT READS THE CACHE (the owner's design, epic S1 item 14): a Wait never
+## ON A TEAM RIG THE COMMS SERVICE THREAD SEARCHES AND THE WAIT READS THE CACHE: a Wait never
 ## calls Slack. The mentions of a member are the cache folder `slack/slack-mentions-<member>`, pulled by the thread on the recipe
 ## `slack-mentions <member>` (AgentsWaitMentionsPull, called from AgentsToolsCommsCachePullWatched) as the last search's JSON, `found.json`.
 ## The probe reads that file; a folder not pulled yet is wanted and waited for by its fifo within the probe's budget, and one still
@@ -243,7 +243,7 @@ AgentsWaitProbeMentions(){
 		;;
 	esac
 	fi
-	## A search that found nothing leaves no .found file: an empty one stands for it, so a quiet search is a read (S21.2).
+	## A search that found nothing leaves no .found file: an empty one stands for it, so a quiet search is a read.
 
 	[ -e "$probeOut.found" ] || : > "$probeOut.found"
 	## Strictly newer than the pointer: the one returned last is not returned again. The conversation of each goes on a `# in` line before it.
@@ -313,7 +313,7 @@ AgentsWaitMentionsCommit(){ ## member, the file holding the newest ts
 	return 0
 }
 
-## THE TAGS, for a collect (F4.1): `tagged:<member>`, what is for the member by name -- a mention of it in the team channel or in
+## THE TAGS, for a collect: `tagged:<member>`, what is for the member by name -- a mention of it in the team channel or in
 ## its session thread, and any message of any DM -- from the floor forward. Each part behind a `# in <where>` line. It is
 ## immediate: in a collect an arrival here ends the window. A part that cannot be read is said on stderr; the source is
 ## unreadable only where every part was. A message of a session thread where the member's instance is present is no work: it is
@@ -451,7 +451,7 @@ AgentsWaitProbeTagged(){
 			## A DM both identities list is read once, under the first.
 			case " $probeSeenConvs " in *" $probeConv "*) continue ;; esac
 			probeSeenConvs="$probeSeenConvs $probeConv"
-			## THE TEAM BOT'S DM IS THE COORDINATOR'S (the human-owner's rule): every member's roster lists it under the bot identity, so
+			## THE TEAM BOT'S DM IS THE COORDINATOR'S: every member's roster lists it under the bot identity, so
 			## another member takes from it only the messages that tag that member, by the parsed send header or its account.
 			## A conversation the member's own account lists is its own DM, whichever listing is read first.
 			local probeWhat="$probeParty"
@@ -459,7 +459,7 @@ AgentsWaitProbeTagged(){
 				AgentsWaitRosterListsUser "$probeRoster" "$probeConv" || probeWhat="dm-mentions"
 			fi
 			## A DM is read as the cache holds it now (MDAT_COMMS_CACHE_STALE_OK): the comms thread fills it, and the round
-			## never waits on the comms thread for each of the roster's conversations (S12.321: 35 of them, minutes a round).
+			## never waits on the comms thread for each of the roster's conversations (35 of them, minutes a round).
 			probeAsBot="" ; [ "$probeIdentity" != "bot" ] || probeAsBot=true
 			if MDAT_COMMS_CACHE_STALE_OK=true MDAT_WAIT_READ_AS_BOT="$probeAsBot" AgentsWaitReadRendered "$probeMember" "$probeConv" conversation "$probeFloor" "$probeOut.dm" ; then
 				probeText="$probeText$( AgentsWaitTaggedPart "$probeMember" "$probeConv" "$probeWhat" "$probeFloor" "$probeOut.dm" "$probeOut" )" || probeFailed=$(( probeFailed + 1 ))

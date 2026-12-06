@@ -131,7 +131,7 @@
 			trap 'AgentsToolsSpawnProxyHeld INT' INT
 			trap '' PIPE
 			## A work-duty that ended on its final answer is resumed here, in its own kept session,
-			## before anything else reads this round's exit code (S4.6): see AgentsToolsSpawnProxyWorkDutyContinue.
+			## before anything else reads this round's exit code: see AgentsToolsSpawnProxyWorkDutyContinue.
 			local spawnProxyContinueExitCode="$exitCode"
 			AgentsToolsSpawnProxyWorkDutyContinue "$sessionThread" "$sessionId" "$sandboxTracking" "$outputFile" "$exitCode" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"} || :
 			exitCode="$spawnProxyContinueExitCode"
@@ -144,7 +144,7 @@
 			## THE RECORD IS CLOSED FIRST, and then the item: both are files of this machine. Whatever
 			## is posted follows, in the order it always had, so a network that does not answer
 			## delays what is said about the end and never the close.
-			## THE REASON THE BOUND GAVE IS IN THE RECORD IT CLOSES (S6.47). It is written before the close, because the
+			## THE REASON THE BOUND GAVE IS IN THE RECORD IT CLOSES. It is written before the close, because the
 			## record is the file a later reader opens: a notice is a message, and a message is not the record.
 			! AgentsToolsSpawnProxyRecordOwn "$sandboxTracking" || AgentsToolsSpawnProxyCloseSandbox "$sandboxTracking" "$spawnOutcome" "$exitCode" "$( AgentsToolsSpawnProxyBoundReason "$timedOut" "$waitTimeoutSeconds" )" || :
 			local spawnEndReason=""

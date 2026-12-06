@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.InputScanDef.include -- a routine's own input scans (F6.3), declared in its frontmatter, one repeatable
+## AgentsTools.InputScanDef.include -- a routine's own input scans, declared in its frontmatter, one repeatable
 ## line for each scan: `input-scan-def: <scan> [--option value ...]`, or `input-scan-def: none` alone for no scan.
 ## <scan> is a scan of the tooling (AgentsToolsInputScanNames), run as its `--intern-op-<scan>-input-scan`
 ## operation with the team member of the start as its first argument, then the options as given. A value that exists
@@ -16,7 +16,7 @@
 ##
 
 ## The scans of the tooling a definition may name, one a line: one for each `--intern-op-<scan>-input-scan` the
-## dispatcher routes (F6.4). The validator and Wait must read this one list, so that the set of scans is written once.
+## dispatcher routes. The validator and Wait must read this one list, so that the set of scans is written once.
 AgentsToolsInputScanNames(){
 	printf '%s\n' client-sweep doc-comments grooming member-work-session morning-review permission-escalation routine-coworking-session sweep work-duty
 }
@@ -120,7 +120,8 @@ AgentsToolsInputScanCachedCall(){ ## scan words (one a line), session or spawn i
 	fi
 	while IFS= read -r callWord ; do callArgs+=( "$callWord" ) ; done <<< "$1"
 	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	DistroAgentsTools ${callArgs[@]+"${callArgs[@]}"} > "$4" 2> "$5" || callRc=$?
+	## In its own shell: a scan that exits or aborts returns its status here, and never ends the start that called it.
+	( DistroAgentsTools ${callArgs[@]+"${callArgs[@]}"} ) > "$4" 2> "$5" || callRc=$?
 	[ "$callRc" != 0 ] || [ -z "$cachedFile" ] || cp "$4" "$cachedFile" 2> /dev/null || :
 	return "$callRc"
 }
@@ -150,7 +151,7 @@ AgentsToolsInputScanDefOne(){ ## definition line, team member, session id, spawn
 	oneWords="$( AgentsToolsInputScanDefWords "$1" "$2" "$3" "$4" )" || return 1
 	while IFS= read -r oneWord ; do oneArgs+=( "$oneWord" ) ; done <<< "$oneWords"
 	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	DistroAgentsTools ${oneArgs[@]+"${oneArgs[@]}"} > "$5" 2> "$5.err" || oneRc=$?
+	( DistroAgentsTools ${oneArgs[@]+"${oneArgs[@]}"} ) > "$5" 2> "$5.err" || oneRc=$?
 	if [ "$oneRc" -ne 0 ] ; then
 		{ printf 'The input scan failed (exit %s):\n' "$oneRc" ; cat "$5.err" 2> /dev/null ; } >> "$5"
 	fi
@@ -291,7 +292,7 @@ AgentsToolsInputScanReportNew(){ ## report file, the waiting session (optional),
 		{ print ; }'
 }
 
-## THE POINTER OF A SCAN, KEPT FOR THE RUN (F10.5 gate B). The spawner runs a routine's scans and gives the run their reports (input/input-scan.md). A
+## THE POINTER OF A SCAN, KEPT FOR THE RUN. The spawner runs a routine's scans and gives the run their reports (input/input-scan.md). A
 ## scan as a source of Wait (`scan:<scan>`, F3.3) wakes when its report differs from the one the session was last given, and the first time with the
 ## report it has, so a run's first `--idle-wait` on its declared scans would wake at once on the report it was just handed, and cost a model round to
 ## see it again. The spawner therefore keeps the pointer of the session, `scan:<scan>:<member>`, at the report it gave: the sum the wait keeps of a

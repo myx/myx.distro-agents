@@ -6,7 +6,7 @@
 ## run; it relies on what AgentsTools.SpawnSandbox.include sources for it.
 ##
 
-## THE MARKS A SESSION'S ROOT MESSAGE SHOWS (S6.37). The root post of the session's own thread -- the one
+## THE MARKS A SESSION'S ROOT MESSAGE SHOWS. The root post of the session's own thread -- the one
 ## `session.thread` names, and never a tracking thread -- shows the session's end: `checkered_flag` once no run of the
 ## session is left, with `white_check_mark` where every run of it ended well, else `octagonal_sign`. A restart or a
 ## resume of the session takes them off again (AgentsToolsSpawnProxyRootMarkClear). What Slack has taken is kept in
@@ -102,7 +102,7 @@ AgentsToolsSpawnProxyRootMarkClear(){ ## session id
 	return 0
 }
 
-## A PAUSED SESSION SAYS SO ON ITS ROOT MESSAGE, and a resumed one stops saying it (S19, S6.37): `double_vertical_bar`
+## A PAUSED SESSION SAYS SO ON ITS ROOT MESSAGE, and a resumed one stops saying it: `double_vertical_bar`
 ## while `paused` stands in the session's folder, and off again once it does not. Asked at every tick of the session's
 ## control thread, which is the one reader of that flag that runs by itself. `root.pause` is what the message carries:
 ## a reaction that does not land leaves that file as it was, so the next tick asks again, and a rate limit is waited

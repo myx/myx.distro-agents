@@ -271,7 +271,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 			AgentsSessionCloseRun "$killSession" "$killSpawn" "$killUser" "$killStamp" \
 				|| { echo "⚠️ WARNING: $MDSC_CMD $killOp: run $killSpawn could not be named in $killClosed, so it is not closed" >&2 ; continue ; }
 			killOutcomes[killAt]="closed"
-			## A closed run gives back the routine lock its session holds, once no other run of the session lives (F6.2).
+			## A closed run gives back the routine lock its session holds, once no other run of the session lives.
 			if [ -n "$killRecord" ] ; then
 				type AgentsToolsRoutineLockRelease > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
 				AgentsToolsRoutineLockRelease "$killRecord" closed-from-console - < /dev/null > /dev/null 2>&1 || :

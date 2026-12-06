@@ -2,13 +2,13 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.ScheduleThread.include -- the schedule as one service thread (S12.12): a shell process of the tooling and no agent, which runs the
+## AgentsTools.ScheduleThread.include -- the schedule as one service thread: a shell process of the tooling and no agent, which runs the
 ## schedule's steps and the board's dependencies on an interval. NO DEDICATED WATCHER AND NO CHECK ON EVERY CALL (): the thread is
 
 ## asked for by the periodic places that already look at the workspace -- the control thread of a session, whose full read comes once a minute, and
 ## the spawn proxy, once a start -- through AgentsToolsScheduleThreadAsk alone, and that ask is throttled to one look in MDAT_SCHEDULE_ASK_SECONDS.
 ## Sourced, never run. Functions only; the operation that runs it is the dispatcher's arm `--intern-schedule` (AgentsTools.InternSchedule.include),
-## on the shared on-demand thread (S12.11, AgentsTools.OnDemandThread.include), as the team-data thread runs: one function is both its handler and
+## on the shared on-demand thread, as the team-data thread runs: one function is both its handler and
 ## its tick, so a request and the interval run the same pass.
 ## ONE ASK, ONE RESPONSIBILITY, BOUNDED: AgentsToolsScheduleThreadAsk reads the lock, starts the thread where none lives and where the lock names a
 ## process that is gone, and returns. A caller waits for no answer beyond that one read, so a dead thread never hangs it.
@@ -173,7 +173,7 @@ AgentsToolsScheduleThreadControlKeep(){
 	return 0
 }
 
-## THE CHILDREN LISTS KEPT ON A RIG WITH NO MAIN LOOP (S12.12). The main loop rebuilds each parent's list of its children once an iteration and
+## THE CHILDREN LISTS KEPT ON A RIG WITH NO MAIN LOOP. The main loop rebuilds each parent's list of its children once an iteration and
 ## marks the lists complete with children/.indexed (AgentsTools.ChildrenIndex.include); a rig that runs the schedule thread alone never gets the
 ## mark, and every reader of a parent's children then reads every record on each call. So the pass repairs the lists too, once in
 ## MDAT_SCHEDULE_CHILDREN_REPAIR_SECONDS (300, 0 for never) by the mark's own age, which a main loop that keeps them fresher resets first. A

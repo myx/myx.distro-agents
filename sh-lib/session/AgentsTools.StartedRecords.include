@@ -36,6 +36,9 @@ AgentsToolsDutyKeptStale(){ ## the kept session id
 	case "${1:-}" in ''|*/*|.|..) return 1 ;; esac
 	staleRecord="${MMDAPP:-}/.local/agents/spawned/$1/$1.spawn.md"
 	[ -f "$staleRecord" ] || return 1
+	## A spawn-started record with no run-process is a spawn that never launched a console: it is stale whatever its day, so the
+	## next start opens a session of its own instead of joining the sandbox of a run that never was.
+	[ -z "$( LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } index( $0, "run-process: " ) == 1 { print "yes" ; exit ; }' "$staleRecord" 2> /dev/null )" ] && return 0
 	staleDay="$( LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } index( $0, "started-at: " ) == 1 { print substr( $0, 13, 10 ) ; exit ; }' "$staleRecord" 2> /dev/null )"
 	case "$staleDay" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) return 1 ;; esac
 	[ "$staleDay" != "$( date '+%Y-%m-%d' )" ]
@@ -156,8 +159,9 @@ AgentsSpawnedStartedRecords(){ ## workspace (default MMDAPP) -- the paths of the
 	if [ -s "${startedWs%/}/.local/agents/spawned-sessions.registry" ] ; then
 		MDAT_STARTED_WS="${startedWs%/}" LC_ALL=C awk '
 			$6 == "spawn-started" {
-				path = ENVIRON["MDAT_STARTED_WS"] "/.local/agents/spawned/" $1 "/" ( $8 == "" ? $1 : $8 ) ".spawn.md"
-				print path
+				ws = ENVIRON["MDAT_STARTED_WS"]
+				print ws "/.local/agents/spawned/" $1 "/" $1 ".spawn.md"
+				if ($8 != "" && $8 != "-" && $8 != $1) print ws "/.local/agents/spawned/" $1 "/" $8 ".spawn.md"
 			}' "${startedWs%/}/.local/agents/spawned-sessions.registry" 2> /dev/null | while IFS= read -r startedLine ; do
 			[ -f "$startedLine" ] || continue
 			printf '%s\n' "$startedLine"

@@ -135,7 +135,7 @@ case "$1" in
 		local routineKind routineKindFile routineLockDoc routineScanDef
 		type AgentsToolsRoutineKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 		routineLockDoc="$( AgentsToolsRoutineKey "$routineFile" routine-lock-document )"
-		## The lock is named per member (F4.2): the brief names the document of the member it is for.
+		## The lock is named per member: the brief names the document of the member it is for.
 		if [ -n "$routineLockDoc" ] ; then
 			type AgentsToolsRoutineLockFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
 			routineLockDoc="$( AgentsToolsRoutineLockFill "$routineLockDoc" "$targetMember" )"
@@ -156,7 +156,7 @@ case "$1" in
 		done
 		[ -n "$warnLines" ] || warnLines="(none open)"$'\n'
 
-		## the standing directives in force that are not warnings (F7.9): the orders of the human-owner and the coordinator's notes that stand
+		## the standing directives in force that are not warnings: the orders of the human-owner and the coordinator's notes that stand
 		local briefDirectives
 		type AgentsToolsSurfaceBriefText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.CoordinatorSurface.include"
 		briefDirectives="$( AgentsToolsSurfaceBriefText )"
@@ -178,7 +178,7 @@ case "$1" in
 			## As the spawn does: another workspace is written in, this one's own path never is.
 			local -x MDAT_SPAWN_SETTINGS_WORKSPACE=""
 			[ -z "$briefPayerSettled" ] || [ "${briefPayerSettled%/}" = "${MMDAPP%/}" ] || MDAT_SPAWN_SETTINGS_WORKSPACE="${briefPayerSettled%/}"
-			## and the preset chosen for the member it is for, as the spawn chooses it (F10.2), so the brief and the spawn read one CLI
+			## and the preset chosen for the member it is for, as the spawn chooses it, so the brief and the spawn read one CLI
 			local -x MDAT_SPAWN_PRESET=""
 			type AgentsToolsPresetChosen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
 			MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$targetMember" )" || :

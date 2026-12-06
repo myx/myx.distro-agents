@@ -47,7 +47,7 @@ AgentsToolsSpawnProxyOutcome(){
 	fi
 }
 
-## The reason a run ended at the tooling's own spawn bound, or nothing where no bound fired (S6.47). One function, so
+## The reason a run ended at the tooling's own spawn bound, or nothing where no bound fired. One function, so
 ## the run's record and the notice told of its end cannot disagree about why it stopped.
 AgentsToolsSpawnProxyBoundReason(){ ## the bound that fired (1 or 0), its seconds
 	[ "${1:-0}" = "1" ] || return 0

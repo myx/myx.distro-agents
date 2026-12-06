@@ -198,9 +198,9 @@ AgentsWaitProbeAsk(){
 		: > "$probeOut" || return 2
 	fi
 	[ "$probeStatus" = "reply-pending" ] || { [ -n "$probeFollow" ] && [ -z "$probeByOperation" ] ; } || printf '# pending reply %s is closed: %s\n' "$probeTarget" "${probeStatus:-none}" >> "$probeOut" || return 2
-	## The closed note above has now been shown once (S21.6): a sibling marker, so the
+	## The closed note above has now been shown once: a sibling marker, so the
 	## carry-forward below stops holding this ask in the stored wait once it has. The record
-	## itself is retained for good (T9), never deleted, so its own existence is no signal of that.
+	## itself is retained for good, never deleted, so its own existence is no signal of that.
 	[ "$probeStatus" = "reply-pending" ] || { [ -n "$probeFollow" ] && [ -z "$probeByOperation" ] ; } || : > "${probeRecord%.md}.closed-delivered" 2> /dev/null || :
 	return 0
 }

@@ -2,14 +2,14 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.Dispatcher.include -- TeamDispatcher's operations (F7.4, DistroAgentsDispatcher.fn.sh): the runs of the
+## AgentsTools.Dispatcher.include -- TeamDispatcher's operations: the runs of the
 ## team, for agent tools, the shell console and shell automation alike. Sourced by that file, for its functions only.
 ##
 ## It owns no store and no row of its own. The session lists call the very function --manager-session-list calls
 ## (AgentsToolsManagerSessionRows), and a session's record the function --manager-session-read calls
 ## (AgentsToolsManagerSessionReadRows), both in AgentsTools.ManagerSessionRows.include, which the family --manager-*
 ## keeps for the console alone: what a run shows is decided there once, and a row is the same row whoever asks.
-## The kind of a session (F6.1) is read from the routine its run records, `requires-session-kind:` of that routine's
+## The kind of a session is read from the routine its run records, `requires-session-kind:` of that routine's
 ## file; a run that records none is an ad-hoc start. A kind is a filter on the lists and no column of theirs.
 ## The predecessor question is decided from the spawn records, which are the run history today.
 ##
@@ -126,7 +126,7 @@ AgentsToolsCamundaDiagramSyncStale(){ ## the operation, its arguments...
 ## the workspace with their runs and the counters row; those not finished with --active-sessions, those the list
 ## reads as `waiting` (no live process, an ask of theirs open) with --waiting-sessions. [--kind standalone|coworking|ad-hoc]
 ## keeps the sessions of that kind and their runs. [--scope this-session|own|member <team-member>|all] keeps the sessions of
-## one owner (T5): each executor its own runs -- this session and its sub-sessions, or all its own; the coordinator also
+## one owner: each executor its own runs -- this session and its sub-sessions, or all its own; the coordinator also
 ## one user's or any user's. A member's session, with no --scope, lists its own runs; the coordinator and the console, all.
 AgentsToolsDispatcherSessions(){ ## the operation as it was called, its arguments...
 	local sessionsOp="$1" sessionsKind="" sessionsWaiting="" sessionsActive="" sessionsRows sessionsKept="" sessionsLive=""
@@ -188,7 +188,7 @@ AgentsToolsDispatcherSessions(){ ## the operation as it was called, its argument
 			[ -n "$scopeSession" ] || { echo "⛔ ERROR: $MDSC_CMD $sessionsOp: --scope this-session needs a session, and the call belongs to none -- nothing was listed" >&2 ; return 1 ; }
 		;;
 	esac
-	## A routine may deny listing to its participants (T5): the permission chain reads its deny rows (`access-control:`).
+	## A routine may deny listing to its participants: the permission chain reads its deny rows (`access-control:`).
 	if [ -n "$scopeActing" ] && [ -n "$scopeSession" ] ; then
 		type AgentsToolsPermissionRoutineDenies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 		AgentsToolsPermissionRoutineDenies "$scopeActing" list "" "$scopeSession" > /dev/null 2>&1 && {
@@ -240,7 +240,7 @@ AgentsToolsDispatcherSessions(){ ## the operation as it was called, its argument
 		}
 		$1 == "session" {
 			## THE TEN-MINUTE GRACE SURVIVES THE LIVE FILTER: a session whose thread has left is still in the active list while its own row says
-			## it ended a moment ago, which is the whole of S7.29 -- the filter alone dropped it the minute its thread left.
+			## it ended a moment ago: the filter alone dropped it the minute its thread left.
 			if ( ENVIRON["DISPATCH_LIVE"] != "" && index( ENVIRON["DISPATCH_LIVE"], " " $2 " " ) == 0 && $16 != "ended" ) next ;
 			sessionKept = ( ( wantState == "" || $4 == wantState ) && ( wantKind == "" || ( $2 in kindOf ) ) && ( scopeAll == "yes" || ( $2 in scopeOf ) ) ) ;
 			if (sessionKept) { keptSession[$2] = 1 ; print ; }

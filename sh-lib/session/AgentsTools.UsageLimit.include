@@ -74,7 +74,7 @@ AgentsToolsUsageLimitMark(){ ## spawn id, the reason
 }
 
 ## The flag of one run, printed as its store keeps it. rc 1 where the run has none, AND rc 1 where the
-## reason kept is no provider refusal at all (S6.14): a record the accept of a review settled used to have
+## reason kept is no provider refusal at all: a record the accept of a review settled used to have
 ## the accept's own words written here, from its end-reason, so that one line is a leftover of that writer
 ## and not a refusal. Nothing else is filtered: a reason the harness kept stands as it was written.
 AgentsToolsUsageLimitRun(){ ## spawn id

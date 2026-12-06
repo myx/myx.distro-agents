@@ -18,7 +18,7 @@
 			## review-by only where the caller said one (--review-by): an item that names none is
 			## reviewed by whoever its run reports to (AgentsToolsItemReviewer), and by nobody
 			## where that is `none`.
-						## THE TIER FLOWS DOWN, NEVER UP (S16 stage 4 item 2): work done for a tiered item is tiered with it, so a run's dispatch
+						## THE TIER FLOWS DOWN, NEVER UP: work done for a tiered item is tiered with it, so a run's dispatch
 			## item takes the `mark:` of the item it tracks and carries none where that item carries none. Read by the shell, as the request
 			## address below reads the same file, so a create still forks nothing for it.
 			dispatchMark="" dispatchFence=0
@@ -58,7 +58,7 @@
 				[ "$routineLockTaken" != "yes" ] || AgentsToolsRoutineLockUnlock "$routineLockDoc" "$sessionId" "the start of $routineRecorded failed" || :
 				set +e ; spawnProxyDispatchCreateEnded=1 ; return 1
 			}
-			## Where a permission overrode a refusal, the item says so on its own Decisions (F6.1).
+			## Where a permission overrode a refusal, the item says so on its own Decisions.
 			if [ -n "$routineOverrides" ] ; then
 				while IFS= read -r requirementHeld ; do
 										[ -z "$requirementHeld" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --intern-op-decisions-append "$callerName" "$dispatchItemName" --kind resolved --text "override: $requirementHeld" > /dev/null

@@ -420,7 +420,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 						;;
 					esac
 				done
-				## AN INBOX BLOCK CLOSES WITH ITS INSTRUCTION (S18.3), the one line magic-librarian words: what the run does with each
+				## AN INBOX BLOCK CLOSES WITH ITS INSTRUCTION, the one line magic-librarian words: what the run does with each
 				## unprocessed item it was just handed. Read once, and only where an inbox source arrived in this wait.
 				local waitInboxLine="" waitCutOne
 				case " $waitHits " in *"=inbox:"*|*"=inquiries:"*)
@@ -428,7 +428,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 					waitInboxLine="$( AgentsToolsInboxInstruction )"
 				;;
 				esac
-				## The inbox line travels in the environment, never as -v, which would decode a backslash out of it (S18.3).
+				## The inbox line travels in the environment, never as -v, which would decode a backslash out of it.
 				## The human-owner's messages are put first (AgentsWaitArrivalsOrder.awk): his account is read once for the return.
 				local waitOwnerId=""
 				if [ -s "$waitDir/rest.manifest" ] ; then

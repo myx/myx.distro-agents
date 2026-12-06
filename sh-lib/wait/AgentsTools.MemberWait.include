@@ -159,7 +159,7 @@ AgentsWaitAddressConvInto(){ ## variable, member, source -- the conversation of 
 ## The ids of the messages a person wrote in one source's rendering that a wait returned. The member's own and non-user ids are left out.
 AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Slack id
 	local seenChannel=""
-	## THE SESSION CHAT keeps its own ids beside its rendering, the probe's block numbers (S6.48), and answers before any channel is worked out.
+	## THE SESSION CHAT keeps its own ids beside its rendering, the probe's block numbers, and answers before any channel is worked out.
 	case "$2" in chat:*) LC_ALL=C sed -n 's/^eye //p' "$3.newest" 2> /dev/null ; return 0 ;; esac
 	case "${2/#slack:client:/slack:}" in
 		slack:[CDG][A-Z0-9]*) seenChannel="${2#slack:}" ; seenChannel="${seenChannel%%:*}" ;;
@@ -385,7 +385,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 		shift
-		## S19.2: a wait is held at its START, so a paused run reads nothing of its sources while it holds.
+		## A wait is held at its START, so a paused run reads nothing of its sources while it holds.
 		type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 		AgentsToolsSessionPauseWait
 		local memberName="$1"

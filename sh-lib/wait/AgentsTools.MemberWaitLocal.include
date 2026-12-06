@@ -119,7 +119,7 @@ AgentsWaitProbeBoard(){
 	return 0
 }
 
-## THE CALLER'S OWN CHECKLIST (S13.9): the open items of its list, as the CheckList tool keeps them, so a member may
+## THE CALLER'S OWN CHECKLIST: the open items of its list, as the CheckList tool keeps them, so a member may
 ## name its pending work as one source of a wait. A rendering that changes is an arrival: an item another session
 ## appended, or an item closed. An item past its due time is rendered with its own line first, so a due duty arrives
 ## rather than waiting for something else to move: an item whose due moment is still ahead is no due item yet, and is

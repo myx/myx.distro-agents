@@ -755,7 +755,7 @@ case "$1" in
 					-v bodyByteCap="$sessionContextCapInboxItemBytes" \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxItemBlockPrint.awk" \
 					${namedEmit[@]+"${namedEmit[@]}"}
-				## THE NAMED BLOCK CLOSES WITH THE SECTION'S OWN INSTRUCTION (S18.3) where it delivered an item out of incoming/:
+				## THE NAMED BLOCK CLOSES WITH THE SECTION'S OWN INSTRUCTION where it delivered an item out of incoming/:
 				## that is an unprocessed item handed to its member. An already-processed item is not one, and carries none.
 				for namedPath in ${namedEmit[@]+"${namedEmit[@]}"} ; do
 					if [ -f "$namedInboxDir/${namedPath##*/}" ] ; then

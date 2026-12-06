@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.ThisSession.include -- ThisSession's session-channel operations (F7.2 of the refactorings epic): what a running
+## AgentsTools.ThisSession.include -- ThisSession's session-channel operations: what a running
 ## session asks of its own session channel, the Slack thread the tooling opened for it, and of its dispatch. Sourced by
 ## DistroAgentsSession.fn.sh, never run. Functions only.
 ##
@@ -19,9 +19,8 @@
 ##   --get-dispatch-text                 the dispatch of the session, from the sandbox's input/
 ##   --get-uninvited-participants        the participants the session's record names with no run yet, one a line
 ##   --executor-checkpoint-push [<name>] | --executor-checkpoint-rewind [<name>] [--from-stdin] | --executor-checkpoint-exit
-##                                       a snapshot of the run's conversation, a return to one, the end of both (F10.5, below)
+##                                       a snapshot of the run's conversation, a return to one, the end of both
 ##   --idle-wait [--wait-timeout <s>]    wait for new input, and on an arrival return to the run's checkpoint with it as the next input
-##                                       (F10.5, below)
 ##   --state-line <text>                 one dated list line added at the end of the body of the state note of the routine the session runs
 ## (--get-routine-text and --update-routine-state, --routine-run-inline are older, and unchanged.)
 ##
@@ -257,7 +256,7 @@ AgentsToolsThisSessionDispatchText(){ ## the operation's arguments (none)
 	AgentsToolsMergeMdFiles --section-limit 6 ${dispatchMixins[@]+"${dispatchMixins[@]}"}
 }
 
-## ---- the executor's checkpoint operations (F10.5): --executor-checkpoint-push, -rewind and -exit ----
+## ---- the executor's checkpoint operations: --executor-checkpoint-push, -rewind and -exit ----
 ## A snapshot of the conversation, a return to one, and the end of both, for a run of the model path (AgentsHarnessCheckpoint.include).
 ## The executor's call is a shell command of its own and has no hand on the harness's conversation, so it WRITES A REQUEST into the run's
 ## store (sessions/<spawn id>/checkpoint.request), and the harness reads it at the end of the round the call was made in, when the round is
@@ -453,17 +452,17 @@ AgentsToolsThisSessionStateLine(){ ## the operation's arguments: the line, as on
 	DistroAgentsTools --intern-op-update-routine-state --append-line "- $( date -u '+%Y-%m-%d %H:%M +0000' ) $stateText"
 }
 
-## ---- --idle-wait (F10.5 gate B) ----
-## The way ANY participant says it has finished its batch (S18.2): it means all done, and it waits for any message addressed to the run --
+## ---- --idle-wait ----
+## The way ANY participant says it has finished its batch: it means all done, and it waits for any message addressed to the run --
 ## the executor gives tasks, others give asks. It WRITES A REQUEST as the checkpoint operations do (`idle <timeout or -> [signal]
 ## [<source> ...]`), and the harness makes the wait at the end of the round, because only it holds the conversation
 ## (AgentsHarnessIdleWait). It waits on the floor, the scans the routine declares with `input-scan-def:`, by name, as `scan:` sources
-## (F3.3), and its `wait-sources:`; with none declared, on the floor alone.
+## and its `wait-sources:`; with none declared, on the floor alone.
 ## IT RETURNS TO ITS CHECKPOINT only as a single-participant session -- a routine of kind standalone with one executor and no invitee, the
 ## shape the checkpoint operations are for -- or a separate spawn, which runs no routine. Any other run asks for the word `signal` and
 ## keeps its conversation, since a return there is not yet decided. Either way it marks itself idle, so whoever gives the next task or
 ## dismisses it sees that it is waiting. A native client's run writes no request: nothing there reads one.
-## A GATE (S18.2): a run whose CheckList still holds work is given it at once and waits on nothing. The item naming --idle-wait is the
+## A GATE: a run whose CheckList still holds work is given it at once and waits on nothing. The item naming --idle-wait is the
 ## recurring wait-for-more item, done by this very call, so it passes the gate. A work duty that holds a checkpoint is not held by its open items
 ## where it declares their count (--checklist-pending-count, the pending items, as a handback declares them). It passes the gate, and the harness returns
 ## its conversation to the checkpoint with the items as the next input (AgentsHarnessIdleOpenRewind), once its state note is written.
@@ -655,14 +654,14 @@ case "$1" in
 	;;
 esac
 
-## ---- --set-session-topic and --set-session-chapter (T4) ----
+## ---- --set-session-topic and --set-session-chapter ----
 ## The topic, what the session is about: the title in lists and statuses (the `session-comment`
 ## header of its records) and the thread's root post edited to match. The chapter, what the
 ## session does now: kept in the session's own store (sessions/<id>/chapter) and announced in
 ## the session thread. Set together or apart. Anyone who sees the session reads them; the
 ## executor of the session sets them, and a change by another participant goes as an escalation
 ## to the executor and up its chain; the person at the console sets them under the authority
-## rule (F6.10, AgentsTools.Authority.include). Nothing is logged beyond the transcript, the
+## rule. Nothing is logged beyond the transcript, the
 ## chat and the event-track.
 
 ## The member and the session the call belongs to, and the record the authority over the session
@@ -767,7 +766,7 @@ AgentsToolsThisSessionChapterSet(){ ## --session-id <id> <text>
 ## --set-session-topic <text>: the title of the session, set by its executor, or by an escalation
 ## of a participant's change to the executor and up its chain, or by the person at the console
 ## under the authority rule. The escalation words (--escalate-wait [--timeout <s>] | --escalate-enqueue)
-## are the authority rule's own (F6.10).
+## are the authority rule's own.
 AgentsToolsThisSessionSetTopic(){ ## the operation's arguments
 	local topicText="" topicKept=""
 	AgentsToolsThisSessionSetRecord --set-session-topic || return 1
@@ -793,7 +792,7 @@ AgentsToolsThisSessionSetTopic(){ ## the operation's arguments
 
 ## --set-session-chapter <text>: what the session does now, set by its executor, or by an escalation
 ## of a participant's change to the executor and up its chain, or by the person at the console under
-## the authority rule. The escalation words are the authority rule's own (F6.10).
+## the authority rule. The escalation words are the authority rule's own.
 AgentsToolsThisSessionSetChapter(){ ## the operation's arguments
 	local chapterText="" chapterKept=""
 	AgentsToolsThisSessionSetRecord --set-session-chapter || return 1
@@ -817,7 +816,7 @@ AgentsToolsThisSessionSetChapter(){ ## the operation's arguments
 	AgentsToolsThisSessionChapterSet --session-id "$thisSessionKey" "$chapterKept"
 }
 
-## ---- --list-session-runs (T5) ----
+## ---- --list-session-runs ----
 ## The runs bound to this session, as the manager list prints them (the rows the Dispatcher lists), and
 ## nothing else: this session's own runs and its sub-sessions (the run tree's descendants), the public
 ## (coworking) sessions of the team, and the member's own ones (every run it owns -- its own private

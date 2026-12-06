@@ -1,6 +1,6 @@
 #!/usr/bin/env awk
 
-# Prints what the sources of a Wait brought, after the floor (F3.3): the messages of all of them together in one group, sorted
+# Prints what the sources of a Wait brought, after the floor: the messages of all of them together in one group, sorted
 # by time, each naming the source it came from, and consecutive messages of one source under one `# arrived on: <source>` line, so
 # the readers of those blocks (AgentsHarnessWaitAskResolve and the rest) read them as they always did. Read with -v manifest=<file>:
 # a line `<position><TAB><source><TAB><rendering file>` for each source that arrived, in the order the wait asked them.
@@ -15,7 +15,7 @@
 # before every other arrival, his among themselves by time, so a run reads what he just wrote first. A source's lines ahead of its first
 # message stay at the very front. With no owner given, the order is by time alone.
 #
-# AN INBOX BLOCK CLOSES WITH ITS INSTRUCTION (S18.3), the environment's `INBOX_LINE`: the one line magic-librarian words, saying what
+# AN INBOX BLOCK CLOSES WITH ITS INSTRUCTION, the environment's `INBOX_LINE`: the one line magic-librarian words, saying what
 # the run does with each unprocessed item it was just handed. It stands inside the block, after the last item, so the reader meets
 # it there. IT COMES THROUGH THE ENVIRONMENT, NEVER `-v`, which decodes a backslash out of the value before the program sees it
 # (reference/shell.md): the wording is the librarian's and may one day carry one.

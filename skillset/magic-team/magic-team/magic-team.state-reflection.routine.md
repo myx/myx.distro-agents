@@ -6,7 +6,7 @@ access-control: magic-librarian:allow-tool:--confluence-comment-read, magic-libr
 requires-session-kind: standalone
 review-by: inherit
 routine-lock-document: inbox:magic-librarian:note-20261125T000000Z-page-estate-state.md
-runs-at: workdays 00:00
+runs-at: workdays 09:00
 runs-after: magic-librarian.morning-review
 deliverables: each generated page actualised to its sources, or named in the report with the reason it was not
 deliverables: one inquiry per new page comment, filed with its comment id

@@ -55,7 +55,7 @@ AgentsToolsWakeTouch(){ ## team member, who wrote it (may be empty)
 	return 0
 }
 
-## THE SESSION A MEMBER'S DIRECT MESSAGES ENTER (S12.29): the member's live session whose stored wait carries its own `wake:` source,
+## THE SESSION A MEMBER'S DIRECT MESSAGES ENTER: the member's live session whose stored wait carries its own `wake:` source,
 ## else the oldest of its live sessions. One fact has one carrier, and the marker a member's waits already hold is that carrier, so the
 ## import needs no new store and no per-session choice by hand. Prints the session id; rc 1, nothing printed, for a member with no live
 ## session here. Reads the kept list of started records, its own headers, and one wait state a session, walking no store: the oldest is

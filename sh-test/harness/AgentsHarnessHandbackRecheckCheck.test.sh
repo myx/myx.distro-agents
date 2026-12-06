@@ -8,6 +8,11 @@
 ##   3. the value the refusal gave lets the same handback through, and it is posted
 ##   4. control: a routine with no `handback-recheck: yes` is not turned back
 ## Offline: a rig workspace, a fake curl, and a skillset of this rig's own; no network is reached.
+## MDAT_SPAWN_CALLER_WAITS=true is in the rig call on purpose. A delivered handback otherwise
+## parks the run with a sleeper behind it, and the slot keeper fails the whole check for leaked
+## processes although every assertion passed. MDAT_DISMISSED_END_GRACE=0 sits beside it because
+## this rig's run reports to nobody, so it ends on its report: the grace a dismissal waits for has
+## no one to wait for here, and its sleeper is the second thing the slot keeper catches.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -72,7 +77,7 @@ rigCall(){ ## the extra JSON fields, the outcome (default: the work is done) -- 
 	( cd "$rigWs" && printf '{"outcome":"%s"%s}' "${2:-the work is done}" "${1:-}" | \
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		RIG_SCENARIO="$rigScen" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_THREAD="$rigThread" \
-		MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigSkills" HOME="$rigTmp/home" \
+		MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_CALLER_WAITS=true MDAT_DISMISSED_END_GRACE=0 HOME="$rigTmp/home" \
 		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScen/tool.out" 2> "$rigScen/tool.err" )
 }
 rigTurnedBack(){ LC_ALL=C grep -c '^RECHECK: ' "$rigScen/tool.out" 2>/dev/null ; }

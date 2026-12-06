@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.ToolTask.include -- a tool call never blocks beyond the caller's control (epic S20). Sourced, never run. Functions only.
+## AgentsTools.ToolTask.include -- a tool call never blocks beyond the caller's control. Sourced, never run. Functions only.
 ##
 ## Every call runs as a task underneath and the caller waits for it here. The call comes back with its own result when it ends in time.
 ## It comes back EARLY, with `TASK-ID=process-N` and a hint, when:
@@ -63,7 +63,7 @@ AgentsToolsTaskAbandon(){ ## exit status
 	exit "$1"
 }
 
-## rc 0 where a message that is this run's own floor waits in the session chat (S13.11). The floor is read and nothing is delivered, so the
+## rc 0 where a message that is this run's own floor waits in the session chat. The floor is read and nothing is delivered, so the
 ## member's next Wait and its next tool result still get the message. It is read by the floor's own rule for this run's role in its session
 ## (AgentsToolsSessionChatRole): the founder of the session is given every message of its thread, and a participant the ones that name it. A
 ## filter of `me` alone read a message addressed to `all` as nobody's, so a busy executor was told nothing until its next Wait.
@@ -98,7 +98,7 @@ AgentsToolsTaskCall(){ ## label, background, timeout, action, function, args...
 	agentsTaskOut="" agentsTaskRc=0 agentsTaskDetached="no" agentsTaskHandle=""
 	callSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	## A session word that is no folder name -- the same case the chat folder refuses (AgentsToolsSessionChatDir) -- gets no
-	## processes folder, so an id the floor refuses is not made a folder by the task (F9.2, `AgentsReplyFloorCheck` 3).
+	## processes folder, so an id the floor refuses is not made a folder by the task.
 	case "$callSession" in ''|*/*|.|..|*[[:space:]]*) callSession="" ;; esac
 	case "$callDefault" in ''|*[!0123456789]*|0) callDefault=300 ;; esac
 	case "$callCeiling" in ''|*[!0123456789]*|0) callCeiling=3600 ;; esac

@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SessionComms.include -- the communications reader and writer of a workspace (F9.3 of the refactorings epic): one
+## AgentsTools.SessionComms.include -- the communications reader and writer of a workspace: one
 ## process of the tooling on a host that keeps the session chat files (AgentsTools.SessionChat.include) up to date with Slack, and
 ## Slack up to date with them. Sourced, never run. Functions only; the operation that runs it is --intern-session-comms
 ## (AgentsTools.InternSessionComms.include).
@@ -563,7 +563,7 @@ AgentsToolsSessionCommsOrder(){
 }
 
 ## Whether a wait is blocked on the session (its marker touched in the last 15 seconds), or its chat file changed in the last
-## minute. rc 0 it is. THE AGES ARE COMPARED BY THE SHELL against the reader's own beat files, the newest written at least 15 s and 60 s ago, so the test starts no process (S5.6).
+## minute. rc 0 it is. THE AGES ARE COMPARED BY THE SHELL against the reader's own beat files, the newest written at least 15 s and 60 s ago, so the test starts no process.
 ## Where no beat is set -- a call of `--one`, a caller outside the reader -- that test reads the file's own date.
 
 AgentsToolsSessionCommsActive(){ ## session, now
@@ -841,7 +841,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 		rm -f "$postFile"
 		if [ -n "$postChannel" ] && [ -n "$postTs" ] ; then
 			AgentsToolsSessionChatStamp "$postSession" "$postNo" "$postTs" "$postChannel:$postThread"
-			## THE TS RECORDED AGAINST THE LOCAL ID (S1 item 11): the post's own line stays the message, and this line is the
+			## THE TS RECORDED AGAINST THE LOCAL ID: the post's own line stays the message, and this line is the
 			## reference that says which Slack message it became. A post stored with no local id, of an older release, has none.
 			if [ -n "$postLocal" ] ; then
 				type AgentsToolsCommsCachePostLink > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
@@ -862,7 +862,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 				;;
 				''|-)
 					## A record of a channel's outbox carries no reason of its own: nothing says this post ever failed, and it is not
-					## told as though it had (S5.6).
+					## told as though it had.
 					AgentsToolsSessionCommsSay "session $postSession: block $postNo, which waited in the outbox, is posted: $postChannel:$postTs"
 				;;
 				*)
@@ -1026,7 +1026,7 @@ AgentsToolsSessionCommsTick(){ ## session, conversation:thread (may be empty: th
 	return 0
 }
 
-## What the console leaves for a session (F11.6 sends through it): the message and who it is from and for, in the inbox of the
+## What the console leaves for a session: the message and who it is from and for, in the inbox of the
 ## session, where the writer takes it. The body is read from the standard input. Prints the name it was left under. rc 1 where it
 ## could not be left: no such session, or a name that is no name.
 AgentsToolsSessionCommsInject(){ ## session, from, to (comma-joined; empty for all)

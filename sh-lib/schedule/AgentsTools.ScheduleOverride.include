@@ -97,7 +97,7 @@ AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments.
 				if [ -n "$overTtl" ] ; then overEnd="until $(( overEpoch + overTtl ))" ; else overEnd="on" ; fi
 			;;
 			planned-maintenance)
-				## PLANNED MAINTENANCE (epic S14): magic-devops does planned work without an alarm spawning anyone, for a TTL; setting it is never
+				## PLANNED MAINTENANCE: magic-devops does planned work without an alarm spawning anyone, for a TTL; setting it is never
 				## silent. The monitoring reads it (AgentsTools.Monitoring.include) and prints its alarms as muted while it holds.
 				[ -n "$overTtl" ] || { echo "⛔ ERROR: $MDSC_CMD $overOp: planned-maintenance is set with a TTL in seconds -- syntax is planned-maintenance <ttl>" >&2 ; return 1 ; }
 				overEnd="until $(( overEpoch + overTtl ))"
@@ -107,7 +107,7 @@ AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments.
 				overEnd="on"
 			;;
 			overtime)
-				## OVERTIME MAY BE SET DURING WORKTIME (the owner's ruling): it is the same commitment to keep working, and
+				## OVERTIME MAY BE SET DURING WORKTIME: it is the same commitment to keep working, and
 				## refusing it on the clock only stopped him using the flag when he wanted it.
 				overNext="$( AgentsToolsScheduleNextWorkStart "$overEpoch" "$overOffset" )"
 				if [ -n "$overDays" ] ; then
@@ -134,7 +134,7 @@ AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments.
 			echo "⛔ ERROR: $MDSC_CMD $overOp: $overKey could not be stored" >&2 ; return 1
 		}
 	fi
-	## PLANNED MAINTENANCE IS NEVER SILENT (epic S14): its setting and its clearing go to event-track, as a note of magic-devops, queued
+	## PLANNED MAINTENANCE IS NEVER SILENT: its setting and its clearing go to event-track, as a note of magic-devops, queued
 	## and never waited for. A post that cannot be made changes nothing of the flag.
 	if [ "$overFlag" = planned-maintenance ] && type DistroAgentsTools > /dev/null 2>&1 ; then
 		if [ -n "$overNo" ] ; then

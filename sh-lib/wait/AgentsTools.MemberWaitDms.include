@@ -94,7 +94,7 @@ AgentsWaitProbeDms(){
 					probeQuickSeen="$probeQuickSeen$probeConv "
 					## UNDER A CACHE-ONLY READ the cache's newest is all a read would return, so a row with no latest takes it, by the shell.
 					[ "$probeLatest" != "-" ] || [ "${MDAT_COMMS_CACHE_ONLY:-}" != "true" ] || AgentsWaitDmCachedNewestInto probeLatest "$probeMember" "$probeConv" "$probeIdentity"
-					## A CONVERSATION THAT DID NOT MOVE HOLDS NOTHING NEW: its newest is at or before the pointer, S12.1.
+					## A CONVERSATION THAT DID NOT MOVE HOLDS NOTHING NEW: its newest is at or before the pointer.
 					[ "$probeLatest" = "-" ] || AgentsWaitTsNewer "$probeLatest" "$probePointer" || continue
 					type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 					probeBotFlag="" ; [ "$probeIdentity" != "bot" ] || probeBotFlag=--identity-bot
@@ -125,12 +125,12 @@ AgentsWaitProbeDms(){
 					case "$probeKind" in im|mpim) ;; *) continue ;; esac
 					## UNDER A CACHE-ONLY READ the cache's newest is all a read would return, so a row with no latest takes it, by the shell.
 					[ "$probeLatest" != "-" ] || [ "${MDAT_COMMS_CACHE_ONLY:-}" != "true" ] || AgentsWaitDmCachedNewestInto probeLatest "$probeMember" "$probeConv" "$probeIdentity"
-					## A CONVERSATION THAT DID NOT MOVE HOLDS NOTHING NEW: its newest is at or before the pointer, S12.1.
+					## A CONVERSATION THAT DID NOT MOVE HOLDS NOTHING NEW: its newest is at or before the pointer.
 					[ "$probeLatest" = "-" ] || AgentsWaitTsNewer "$probeLatest" "$probePointer" || continue
 					## A DM both identities list is read once, under the first.
 					case " $probeSeenConvs " in *" $probeConv "*) continue ;; esac
 					probeSeenConvs="$probeSeenConvs $probeConv"
-					## THE TEAM BOT'S DM IS THE COORDINATOR'S (the human-owner's rule): every member's roster lists it under the bot identity, so
+					## THE TEAM BOT'S DM IS THE COORDINATOR'S: every member's roster lists it under the bot identity, so
 					## another member takes from it only the messages that tag that member.
 					## A conversation the member's own account lists is its own DM, whichever listing is read first.
 					local probeWhat="$probeParty"
@@ -174,7 +174,7 @@ AgentsWaitDmCachedNewestInto(){ ## variable, member, conversation, identity (bot
 	return 0
 }
 
-## A DM A PROBE READ ENTERS THE CHAT FILE of the session its member's messages enter (S12.29), so the one file the immediate sources
+## A DM A PROBE READ ENTERS THE CHAT FILE of the session its member's messages enter, so the one file the immediate sources
 ## share carries it and the run's next tool call has it in its digest. That session is the one the member's `wake:` marker names, else
 ## its oldest live one (AgentsToolsWakeSession); no other session is guessed. The block's origin is `dm`, which the floor delivers to the
 ## member it is addressed to (AgentsSessionChatRead.awk). Quiet and best effort: the probe's own return is unchanged by it.

@@ -5,7 +5,7 @@
 ## AgentsTools.OpStopSessions.include -- the --stop-sessions operation. Its body, sourced from its own arm of
 ## DistroAgentsDispatcher.fn.sh, with the operation word in $1.
 ##
-## The stop of a rig, in order (S12.15): it refuses unless `holding` holds, so nothing starts again; then every live session is
+## The stop of a rig, in order: it refuses unless `holding` holds, so nothing starts again; then every live session is
 ## dismissed and given the chance to end itself, the console kill taking only what did not go, and the schedule thread last. One line
 ## for each session; a session that could not be ended is a WARNING, and the answer is 1. Run at the console, which is the only
 ## caller the list and the kill admit.

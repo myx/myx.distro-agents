@@ -414,7 +414,7 @@ AgentsTranscriptMcpCallDone(){ ## tool name, raw request line, output, is error 
 	return 0
 }
 
-## The reply layer (F2.3 and F2.4 of the refactorings epic). Every tool result passes through
+## The reply layer. Every tool result passes through
 ## AgentsTranscriptReplyFinish on its way to its caller: the harness's served exit and its model
 ## loop (AgentsUniversalHarness.sh, AgentsHarnessReply), and the MCP server's own tools
 ## (AgentsTools.InternMcpRequest.include, AgentsMcpReplyText), so no tool carries either part
@@ -524,7 +524,7 @@ AgentsTranscriptReplyDate(){
 	printf 'current-date: %s %s' "${dateLocal/T/ }" "$dateZone"
 }
 
-## THE FLOOR ON A TOOL RETURN (F3.3, F9.1): every tool that returns delivers the floor's new messages with its result, and only
+## THE FLOOR ON A TOOL RETURN: every tool that returns delivers the floor's new messages with its result, and only
 ## the floor: a tool return never watches any other source. They are read from the session chat file, in the session's folder,
 ## from the run's pointer forward, with no network call (AgentsToolsSessionChatFloor, AgentsTools.SessionChat.include): the
 ## executor of the session is given every message of its thread, a participant the ones that tag or mention it, every run the
@@ -541,9 +541,9 @@ AgentsTranscriptReplyFloor(){
 	[ -n "$floorKey" ] || return 0
 	## A workspace that is selected -- the tooling stands in its .local -- and a run with a session id: the session's folder is made
 
-	## here, where it can be, before the run is served from it (F9.2). Without it those sessions lose their reads.
+	## here, where it can be, before the run is served from it. Without it those sessions lose their reads.
 	[ ! -d "$MMDAPP/.local/agents" ] || [ -d "$MMDAPP/.local/agents/sessions/$floorKey" ] || { type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1 ; AgentsToolsSessionChatDir "$floorKey" > /dev/null && mkdir -p "$MMDAPP/.local/agents/sessions/$floorKey" 2> /dev/null ; } || :
-	## THE THREAD IS KEPT OF INTEREST, AND FILLS THE FLOOR BETWEEN WAITS (S21.23). The session's own thread is marked of interest, so
+	## THE THREAD IS KEPT OF INTEREST, AND FILLS THE FLOOR BETWEEN WAITS. The session's own thread is marked of interest, so
 	## the rig's own pull (AgentsToolsCommsCachePullWatched) keeps it fresh. A session the communications reader is not serving has
 	## the messages the thread's cache holds, past what its chat file imported, brought into the file here (AgentsToolsSessionChatImport),
 	## and no pull of its own: a reader never starts a refresh, so this return reaches no network.
@@ -579,7 +579,7 @@ AgentsTranscriptReplyFloor(){
 			exit 0
 		fi
 	  fi
-	  ## A STALE OR MISSING CACHE IS FILLED BY THE COMMS THREAD (the standing ruling): its interest is registered above, and no pull starts here.
+	  ## A STALE OR MISSING CACHE IS FILLED BY THE COMMS THREAD: its interest is registered above, and no pull starts here.
 	  exit 0
 	) > /dev/null 2>&1 || :
 	floorText="$( AgentsToolsSessionChatFloor "$floorKey" "$floorMember" "" deliver 2> /dev/null )" || :

@@ -3,7 +3,7 @@
 type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 
 ##
-## AgentsTools.InternSessionComms.include -- the communications reader and writer of a workspace (F9.3): a shell process of the
+## AgentsTools.InternSessionComms.include -- the communications reader and writer of a workspace: a shell process of the
 ## tooling that keeps the session chat files up to date with Slack and Slack up to date with them, and no agent. Sourced from
 ## DistroAgentsTools.fn.sh's `--intern-session-comms` arm; needs $1/$@/$MDSC_CMD from dot-sourcing. What it does, what it keeps and
 ## where, and when it ends: AgentsTools.SessionComms.include. A sibling of --intern-session-control: a usage blurb on no mode, the
@@ -196,8 +196,8 @@ case "$1" in
 		local commsBeatDir="" commsBeatSlot=0 commsBeatAt=() commsPassAt commsPhaseWant commsPhaseTake commsPhaseTicks commsPhasePush commsPhaseActivity commsPhasePull commsPhaseAsk
 		commsIdleLimit="${MDAT_COMMS_IDLE_SECONDS:-600}"
 		case "$commsIdleLimit" in ''|*[!0123456789]*|0) commsIdleLimit=600 ;; esac
-		## ONE READING OF THE CLOCK for the whole process, taken here with one process and read by the shell alone after
-		## (S5.6): a pass asks no process what time it is. A counter that went backwards is read again.
+		## ONE READING OF THE CLOCK for the whole process, taken here with one process and read by the shell alone after:
+		## a pass asks no process what time it is. A counter that went backwards is read again.
 		commsBase="$( date +%s )" || commsBase=0
 		commsNow="$commsBase"
 		## The ring of beats a pass touches, made here with the one process this start already spends, and filled at once: every beat
@@ -247,7 +247,7 @@ case "$1" in
 			commsPhaseWant="$SECONDS"
 			## THE BEAT of this pass, written by the shell's own redirection and by nothing else: a ring of 61 empty files, one a pass, with the second each was written.
 			## A session's activity is measured against the newest beat written at least 15 s ago and the newest at least 60 s ago, the oldest where none is (AgentsToolsSessionCommsActive).
-			## No stat, and no process, per pass or per session (S5.6). Ring order is time order, so the walk back from this beat meets the newest first.
+			## No stat, and no process, per pass or per session. Ring order is time order, so the walk back from this beat meets the newest first.
 			if [ -n "${commsBeatDir:-}" ] ; then
 				commsBeatSlot=$(( ( commsBeatSlot + 1 ) % 61 ))
 				: > "$commsBeatDir/$commsBeatSlot" 2> /dev/null || :
@@ -278,7 +278,7 @@ case "$1" in
 				done <<< "$commsList"
 			else
 				## THE SESSIONS THE LIST NAMES, and those a writer marked, both read by the shell: no walk over the session
-				## folders, no process list, and no pipeline, so a pass with nothing to do starts no process at all (S5.6).
+				## folders, no process list, and no pipeline, so a pass with nothing to do starts no process at all.
 				commsRows=() ; commsCount=0
 				commsList="${MMDAPP:+$MMDAPP/.local/agents/comms/sessions}"
 				if [ -n "$commsList" ] && [ -f "$commsList" ] ; then
@@ -387,7 +387,7 @@ case "$1" in
 			commsPhaseAsk="$SECONDS"
 			## A LONG PASS SAYS WHERE ITS TIME WENT, by the shell's own clock, so a slow phase is named and never guessed. The line is built only here.
 			[ $(( commsPhaseAsk - commsPassAt )) -lt 5 ] || AgentsToolsSessionCommsSay "a pass took $(( commsPhaseAsk - commsPassAt ))s: want=$(( commsPhaseWant - commsPassAt )) take=$(( commsPhaseTake - commsPhaseWant )) ticks=$(( commsPhaseTicks - commsPhaseTake )) push=$(( commsPhasePush - commsPhaseTicks )) activity=$(( commsPhaseActivity - commsPhasePush )) pull=$(( commsPhasePull - commsPhaseActivity )) ask=$(( commsPhaseAsk - commsPhasePull ))"
-			## A WANTED SCHEDULE THREAD KEEPS THIS READER ALIVE (S12.12): at the hour of worktime with no session of the host doing anything,
+			## A WANTED SCHEDULE THREAD KEEPS THIS READER ALIVE: at the hour of worktime with no session of the host doing anything,
 			## this pass is the only place that asks for the schedule, so the reader's own idle bound must not end it. It reads the value the
 			## ask has just set.
 			[ "${agentsScheduleThreadKeep:-no}" != yes ] || commsIdleFrom="$SECONDS"

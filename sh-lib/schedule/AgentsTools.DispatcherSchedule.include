@@ -4,17 +4,17 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 
 ##
-## AgentsTools.DispatcherSchedule.include -- the schedule's operations of TeamDispatcher (F7.5, DistroAgentsDispatcher.fn.sh):
+## AgentsTools.DispatcherSchedule.include -- the schedule's operations of TeamDispatcher:
 ## the flags, their setters and the interpreter of a routine's autorun. Sourced by that file, for its functions only.
 ##
 ## SCHEDULING IS A CONVENTION WITH AN INTERPRETER, not a subsystem: it is frontmatter a routine declares (`runs-at: <days> <HH:MM>`,
 ## `runs-after: <routine>`) plus a few configured values, and Dispatcher, which owns the runs and the policy deciding when a run
-## starts, reads both. WHERE THE STEPS RUN (S12.12): `AgentsToolsScheduleLoop` is run by a process of its own, the schedule's service thread
+## starts, reads both. WHERE THE STEPS RUN: `AgentsToolsScheduleLoop` is run by a process of its own, the schedule's service thread
 ## (AgentsTools.ScheduleThread.include, `--intern-schedule`), started on demand by the places that already look at a workspace; the main loop asks
 ## for that thread rather than running the steps, and runs them itself only where MDAT_SCHEDULE_THREAD is `off`, as every check has it. The flags are derived, never stored: worktime falls out of the timezone, the hours, the days and the clock;
 ## weekend out of the timezone, its days and the clock. What persists is settings, in the magic-team scope: MDAT_SCHEDULE_COUNTRY,
 ## _TIMEZONE, _WORKTIME (`<start> <until> <days>`) and _WEEKEND (`<days>`), and the overrides, MDAT_SCHEDULE_EMERGENCY, _OVERTIME and
-## _HOLIDAYS (`until <epoch>`, or `on` for one with no end), MDAT_SCHEDULE_LEARNING (`on`), MDAT_SCHEDULE_SUPERVISED (`on`, S13.1) and MDAT_SCHEDULE_IDLE_TASKS (`on`: the daily may assign idle tasks).
+## _HOLIDAYS (`until <epoch>`, or `on` for one with no end), MDAT_SCHEDULE_LEARNING (`on`), MDAT_SCHEDULE_SUPERVISED (`on`) and MDAT_SCHEDULE_IDLE_TASKS (`on`: the daily may assign idle tasks).
 ## `supervised` is a flag of the run rather than of the hours: while it holds, the loop keeps one supervision run of this rig alive
 ## (AgentsToolsScheduleSupervision), and the flag going off is what ends it. `holidays` is an override set by hand, as emergency
 ## and overtime are (`--override-flag holidays [<ttl>]`): while it holds, worktime reads `no (holiday)` whatever the hours say; it overrides
@@ -86,7 +86,7 @@ AgentsToolsScheduleKeptDutySessionInto(){ ## variable, member, workspace
 ## again after a cache-keep, a demand or a tag posts into its thread and opens no new header in the team channel. The first start,
 ## and one after the proxy refused the join, starts a session and keeps its id: THE REFUSED JOIN IS FOLLOWED BY A START WITH NO --join-session, in the
 ## same attempt, and the stale id is dropped.
-## A START THAT FAILS AGAIN AND AGAIN IS ESCALATED, NEVER RETRIED FOREVER (S12.12). The key's failures in a row are counted in
+## A START THAT FAILS AGAIN AND AGAIN IS ESCALATED, NEVER RETRIED FOREVER. The key's failures in a row are counted in
 ## starting/<key>.fails. At MDAT_SCHEDULE_START_FAILS_ESCALATE of them (3) one inquiry goes to magic-coordinator's inbox and the key
 ## is held, starting/<key>.escalated, for MDAT_SCHEDULE_START_FAILS_HOLD_MINUTES (360). A start the routine's own lock refused is a
 ## wait, not a failure, and counts for nothing. A success clears the count and the hold. The pass report names every held key.
@@ -183,7 +183,7 @@ AgentsToolsScheduleStaleHoldsSweep(){
 	return 0
 }
 
-## rc 0 while a start of the key is blocked: held after repeated failures (S12.12, the inquiry on it is in the coordinator's inbox), or its in-flight mark
+## rc 0 while a start of the key is blocked: held after repeated failures, or its in-flight mark
 ## or its hold is younger than ten minutes. THE TWO KEY FILES ARE READ BY THEIR PATHS (call-path audit row 10), so no find walks the store: one stat
 ## per file that is there, against the pass clock. A mark or hold past its ten minutes is removed here, since the mark is created under noclobber and
 ## one left by a start that died would block its key for ever.
@@ -207,7 +207,7 @@ AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
 	shift
 	## A pending item's start names its item, so the spawner gives the run that item whole (MDAT_SPAWN_START_ITEM); no other key has one.
 	case "$spawnKey" in pending.?*) spawnStartItem="${spawnKey#pending.}.md" ;; esac
-	## A THREAD TOLD TO END STARTS NOTHING MORE (S12.15), and that test precedes every read of the key's state: a start that is not made leaves
+	## A THREAD TOLD TO END STARTS NOTHING MORE, and that test precedes every read of the key's state: a start that is not made leaves
 	## the kept duty session, the day marker and the tags it would have moved exactly as the next thread finds them.
 	AgentsToolsScheduleStartingAllowed || return 1
 	case "$spawnKey" in
@@ -226,7 +226,7 @@ AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
 					! AgentsToolsSpawnRuns "${spawnDutyRun%.spawn.md}" "$spawnDutyRecord" || return 1
 				done <<< "$( AgentsToolsSpawnedSessionRecords "$spawnDutySession" own )"
 			fi
-			## A kept session on another team data is no duty of this rig: its id is dropped, and the start makes a session of its own (S12.19).
+			## A kept session on another team data is no duty of this rig: its id is dropped, and the start makes a session of its own.
 			type AgentsSessionDataRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include"
 			AgentsSessionDataRootInto spawnKeptRoot "$spawnDutySession"
 			if [ -n "$spawnKeptRoot" ] && [ "$spawnKeptRoot" != "${MDAT_DATA_ROOT:-}" ] ; then
@@ -269,7 +269,7 @@ AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
 	(
 		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		## The schedule names itself and the start's origin, so no session it starts reads as started by the account at the console.
-		## THE PARENT IS THE COORDINATOR (epic S6 item 28: the duty of magic-coordinator reviews, and a handback goes to the run's
+		## THE PARENT IS THE COORDINATOR (the duty of magic-coordinator reviews, and a handback goes to the run's
 		## parent-member): the thread that starts a duty is a console process, so without this every duty read `parent-member:
 		## user-myx` and handed its work back to the human-owner.
 		spawnOut="$( MDAT_SPAWN_STARTED_BY="the schedule, $spawnKey" MDAT_SPAWN_DAY_FIRST="$spawnDayFirst" MDAT_SPAWN_START_ITEM="$spawnStartItem" DistroAgentsTools --spawn-session ${spawnDutySession:+--join-session "$spawnDutySession"} --parent-member magic-coordinator "$@" 2>&1 < /dev/null )" ; spawnRc=$?
@@ -324,7 +324,7 @@ AgentsToolsScheduleSpawnReport(){
 			printf "%s[truncated: %d of %d bytes]\n", substr( $0, 1, keptBytes ), keptBytes, totalBytes
 		}
 	'
-	## THE KEYS HELD AFTER REPEATED FAILURES (S12.12), each pass, so a reader of the thread log sees why nothing starts them.
+	## THE KEYS HELD AFTER REPEATED FAILURES, each pass, so a reader of the thread log sees why nothing starts them.
 	for reportHeld in "$reportStore"/*.escalated ; do
 		[ -f "$reportHeld" ] || continue
 		reportKey="${reportHeld##*/}" ; reportKey="${reportKey%.escalated}"
@@ -379,7 +379,7 @@ AgentsToolsScheduleIdleRunsEnd(){
 ## --- the autorun ---
 
 ## Every routine file with a runs-at is asked whether it is due (AgentsToolsScheduleDue); a routine that is due is started through the
-## spawner, `--spawn-session --routine <file>`, which takes the routine's lock as it declares (F6.2) and starts its own executors. A
+## spawner, `--spawn-session --routine <file>`, which takes the routine's lock as it declares and starts its own executors. A
 ## routine whose executors are any member is not started here: the spawner starts it only with members named. A chain that stopped says
 ## ESCALATE; a predecessor that names no routine says so; a chain that merely waits for its predecessor is quiet. A routine with no
 ## runs-at runs on demand only, so the scan above leaves it out and the autorun starts nothing for it.
@@ -420,7 +420,7 @@ AgentsToolsScheduleAutorun(){
 ## --- the work duty ---
 
 ## Whether a pass's start, already taken, skips this item: a routine item waits for the next pass, while an urgent or emergency
-## one still starts -- the queue outranks the routine restart (the owner's ruling). rc 0 it is skipped, rc 1 it is taken.
+## one still starts -- the queue outranks the routine restart. rc 0 it is skipped, rc 1 it is taken.
 AgentsToolsSchedulePassTakenSkips(){ ## mark, what the pass already started
 	[ -n "$2" ] || return 1
 	case "$1" in urgent|emergency) return 1 ;; esac
@@ -464,7 +464,7 @@ AgentsToolsScheduleWorkDutyRecord(){ ## member
 		[ -f "$dutyRecord" ] || continue
 		AgentsToolsDutyRoutineIs "$( AgentsToolsFrontmatterKey "$dutyRecord" routine )" || continue
 		[ "$( AgentsToolsFrontmatterKey "$dutyRecord" owner )" = "$1" ] && [ "$( AgentsToolsFrontmatterKey "$dutyRecord" status )" = "spawn-started" ] || continue
-		## A DETACHED RUN IS NO LIVE DUTY OF THE FLOOR (S15, Rules line 6): it keeps its session and its work, and its mark says so.
+		## A DETACHED RUN IS NO LIVE DUTY OF THE FLOOR: it keeps its session and its work, and its mark says so.
 		[ -z "$( AgentsToolsFrontmatterKey "$dutyRecord" duty-detached )" ] || continue
 		dutySpawn="${dutyRecord##*/}" ; dutySpawn="${dutySpawn%.spawn.md}"
 		type AgentsToolsLivenessOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
@@ -542,6 +542,15 @@ AgentsToolsScheduleDutyStaleClose(){ ## work-duty or spawn record
 	staleSpawn="${staleRecord##*/}" ; staleSpawn="${staleSpawn%.spawn.md}"
 	staleStatus="$( AgentsToolsFrontmatterKey "$staleRecord" status )"
 	[ "$staleStatus" = spawn-started ] || return 0
+	## A spawn-started record with no run-process never started a console, so there is no process to wait for on any host: it closes
+	## spawn-failed here, and its routine lock is given back to the next start of the member's duty.
+	if [ -z "$( AgentsToolsFrontmatterKey "$staleRecord" run-process )" ] ; then
+		staleAt="$( date '+%Y-%m-%d %H:%M %z' 2> /dev/null )" || staleAt="an unknown time"
+		type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
+		printf 'work-duty: %s is open with no run-process at %s; closing it spawn-failed\n' "$staleSpawn" "$staleAt"
+		AgentsToolsSpawnProxyCloseSandbox "$staleRecord" failed unknown "no run-process at $staleAt"
+		return 0
+	fi
 	type AgentsToolsLivenessOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	staleLive="$( AgentsToolsLivenessOf "$staleSpawn" "$staleRecord" )"
 	case "$staleLive" in
@@ -562,11 +571,11 @@ AgentsToolsScheduleDutyStaleClose(){ ## work-duty or spawn record
 	return 0
 }
 
-## A DUTY BLOCKED INSIDE A SESSION DETACHES (S15, Rules line 6 and Open 3): a
+## A DUTY BLOCKED INSIDE A SESSION DETACHES: a
 ## member's duty joined a session (`session-id` other than its own `spawn-id`) and stayed there, its lock refused every new
 ## start of that duty, and the member had no floor. A run inside a session works that session's rounds, so it is past
 ## MDAT_DUTY_BLOCKED_SECONDS (900) `blocked`, whatever its Wait does. The floor must answer while another instance works a
-## session, so the floor goes unanswered no longer than the bound: magic-coordinator's ruling of 2026-11-17 11:16 +0200.
+## session, so the floor goes unanswered no longer than the bound.
 ## The detach gives the lock back and marks the record `duty-detached`, which ends it as the member's live duty
 ## (AgentsToolsScheduleWorkDutyRecord reads that mark). The kept session of the member's restarts goes with it, so the start
 ## that follows makes a duty of its own, a separate instance. IT KEEPS ITS SESSION AND ITS WORK: no process is signalled,
@@ -619,7 +628,7 @@ AgentsToolsScheduleTeamTags(){ ## the members to look for, spaced; force (yes|no
 	local teamStore="$MMDAPP/.local/agents/schedule" teamNow teamTtl teamAt="" teamFloor="" teamOut teamTemp teamMember teamId teamNewest teamHit teamIdList=""
 	[ -n "${1// /}" ] || return 0
 	teamNow="${agentsSchedulePassNow:-$( date +%s )}"
-	## The cache TTL of the tags and mentions (T2): one minute, the low end of the 1-5 minute band. It is the schedule's own cadence,
+	## The cache TTL of the tags and mentions: one minute, the low end of the 1-5 minute band. It is the schedule's own cadence,
 	type AgentsToolsSourceTtlOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.include"
 	## not the live Wait floor (AgentsToolsSourceTtlOf tagged:* stays 15): the team channel that feeds the tags is re-read at most once
 	## a minute for all the members, whatever the number of them.
@@ -670,7 +679,7 @@ AgentsToolsScheduleHasWork(){ ## member
 	return 1
 }
 
-## Whether the board has something new for the coordinator's duty (F7.12): an item of the active states (the spawner's own dispatch-* tracking items aside,
+## Whether the board has something new for the coordinator's duty: an item of the active states (the spawner's own dispatch-* tracking items aside,
 ## which are written at every start and end and are no news) written since the last duty ended, or an item whose recheck-date fell due since. The
 ## baseline is the modification time of the duty's lock note, written at the close of a duty; with no note, any such item is news. rc 0 where there is.
 AgentsToolsScheduleBoardDemand(){
@@ -880,7 +889,7 @@ AgentsToolsScheduleDmTags(){ ## the members within their flags to look for, spac
 			[ -n "$dmConv" ] && [ "$dmKind" = "im" ] || continue
 			case " $dmSeen " in *" $dmConv "*) continue ;; esac
 			dmSeen="$dmSeen $dmConv"
-			## THE TEAM BOT'S DM IS THE COORDINATOR'S (the human-owner's rule): every member's roster lists it under the bot identity, so for
+			## THE TEAM BOT'S DM IS THE COORDINATOR'S: every member's roster lists it under the bot identity, so for
 			## another member a message there counts only where it tags that member (<@id>, or a team post addressed to it).
 			dmTagged=""
 			if [ "$dmIdentity" = bot ] && [ "$dmMember" != magic-coordinator ] ; then dmTagged="yes" ; fi
@@ -1094,7 +1103,7 @@ AgentsToolsScheduleInSession(){ ## the duty's spawn record, member
 ## It stays while the flags allow it (worktime; for the coordinator also emergency and overtime). Out of them it stays while it has input -- an item for
 ## it, for the coordinator the board's news -- or takes part in a session, and ends after an hour idle (3600). Whatever the flags, a duty whose last
 ## wake read nothing from the cache (AgentsToolsScheduleDutyCache) ends after 20 minutes idle (1200): each of its wakes would be paid whole.
-## THE KEEP-OR-STOP RULE (S18.4): the cache numbers its run wrote on its own record decide, where they are there. A rebuild of the cache costs more
+## THE KEEP-OR-STOP RULE: the cache numbers its run wrote on its own record decide, where they are there. A rebuild of the cache costs more
 ## than the wakes left before the next work time once the gap reaches the break-even count times the round, so the duty stops there. A round longer
 ## than the cache lives makes every wake a miss, so it stops too, and so does a last wake that read nothing. A rule that keeps holds the duty whatever
 ## its idle time, since keeping is the cheaper course it just measured. A record carrying no numbers leaves the limits above to decide, as before.
@@ -1135,7 +1144,7 @@ AgentsToolsScheduleDutyLifetime(){ ## the duty's spawn record, member, whether t
 		! AgentsToolsScheduleTagNews "$lifeMember" "$lifeSince" "$( AgentsToolsFrontmatterKey "$lifeRecord" session-id )" || return 0
 		lifeLimit=3600 ; lifeWhy="out of worktime with no input, and it was idle $(( lifeIdle / 60 )) minutes"
 	fi
-	## THE KEEP-OR-STOP RULE (S18.4), out of its hours only, where its run wrote the cache numbers: the wakes left before worktime
+	## THE KEEP-OR-STOP RULE, out of its hours only, where its run wrote the cache numbers: the wakes left before worktime
 	## cost less than one rebuild only under the break-even count, so a gap at or past it stops the duty. A round longer than the
 	## cache lives makes every wake a miss, so that stops it too, and so does a last wake that read nothing or said nothing.
 	## A rule that keeps holds the duty whatever its idle time, since keeping is the cheaper course it just measured. Stopped,
@@ -1204,7 +1213,7 @@ AgentsToolsScheduleStartedDutyRecords(){
 	return 0
 }
 
-## THE ORDER DUTIES ARE STARTED IN (S12.24): the coordinator first, then the magic-* members, then every other member, each group in
+## THE ORDER DUTIES ARE STARTED IN: the coordinator first, then the magic-* members, then every other member, each group in
 ## the directory's own order. Directory rows (`<member><TAB><dir>`) on stdin, the same rows out, so a pass that starts several
 ## duties starts the coordinator's before a keeper's. One awk, no sort: the rows are few.
 AgentsToolsScheduleDutyOrder(){
@@ -1219,7 +1228,7 @@ AgentsToolsScheduleWorkDuty(){
 	## A step called alone is a pass of its own, so its one refusal line is its own too (AgentsToolsScheduleStartsAllowed).
 	[ -n "${agentsSchedulePassNow:-}" ] || agentsScheduleStartsRefused=""
 	AgentsToolsScheduleStartsAllowed || return 0
-	## THE PACE IS READ ONCE A PASS (S12.13), before any start is decided, and said in one line: a person can then tell a slow machine from a
+	## THE PACE IS READ ONCE A PASS, before any start is decided, and said in one line: a person can then tell a slow machine from a
 	## stopped schedule. It gates a start; it is never a load average and never a count of what runs.
 	## Each part's seconds in agentsScheduleDutyTimes, for the pass's line of a pass over its gap: the step is the largest of a pass.
 	local dutyAt="$SECONDS" dutyTimes=""
@@ -1229,8 +1238,8 @@ AgentsToolsScheduleWorkDuty(){
 	dutyTimes="pace $(( SECONDS - dutyAt ))s" ; dutyAt="$SECONDS"
 	## The pass's one start begins here: the duties are the pass's first starter, and the pending items read the marker after them.
 	agentsSchedulePassStarted=""
-	## A duty record that says started while its run is gone is closed here, from the liveness reading, so the restart rule below reads an end and not a status (S23.6).
-	## AND A DUTY BLOCKED INSIDE A SESSION DETACHES HERE (S15, Rules line 6): it gives up the duty lock and the floor, keeps
+	## A duty record that says started while its run is gone is closed here, from the liveness reading, so the restart rule below reads an end and not a status.
+	## AND A DUTY BLOCKED INSIDE A SESSION DETACHES HERE: it gives up the duty lock and the floor, keeps
 	## its session and its work, and the start below makes a duty of its own. One reading of the kept list serves both.
 	while IFS= read -r dutyStale ; do
 		[ -n "$dutyStale" ] || continue
@@ -1249,7 +1258,7 @@ AgentsToolsScheduleWorkDuty(){
 	done <<< "$( AgentsToolsScheduleStartedDutyRecords )"
 	dutyTimes="$dutyTimes, stale $(( SECONDS - dutyAt ))s" ; dutyAt="$SECONDS"
 	AgentsToolsSchedulePassFlagsInto dutyFlags
-	## HOLDING IS HOLDING (the human-owner's rule): no duty runs while it holds. A dead duty is still closed, a member's live one is told to go, and only a
+	## HOLDING IS HOLDING: no duty runs while it holds. A dead duty is still closed, a member's live one is told to go, and only a
 	## message from the human-owner in his direct conversation (the coordinator's DM look) starts the coordinator's duty. No team tag is read.
 	case "$dutyFlags" in *"holding: yes"*) dutyHold=yes ;; esac
 	## Team overtime is a duty out of hours for the magic members alone; emergency is the coordinator, and a member only for its own urgent-tier pending task.
@@ -1276,7 +1285,7 @@ AgentsToolsScheduleWorkDuty(){
 		[ "$dutyMember" != magic-coordinator ] || dutyAllowed="$dutyCoordinator"
 		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || case "$dutyOwners" in *$'\n'"$dutyMember"$'\n'*) dutyAllowed=yes ;; esac
 		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || AgentsToolsInboxFolderInto dutyInbox "$dutyMember" incoming || dutyInbox=""
-		## THE COORDINATOR'S DIRECT TASK (S18): its kind is the file name's inquiry- prefix, and the sender's own line is read. A note it sent starts nobody.
+		## THE COORDINATOR'S DIRECT TASK: its kind is the file name's inquiry- prefix, and the sender's own line is read. A note it sent starts nobody.
 		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || [ -z "$dutyInbox" ] || ! LC_ALL=C grep -q -x -F 'from: magic-coordinator' "$dutyInbox"/inquiry-*.md 2> /dev/null || dutyAllowed=yes
 		[ "$dutyAllowed" = yes ] || [ -z "$( AgentsToolsScheduleMemberFlag overtime "$dutyMember" "$dutyNow" )" ] || dutyAllowed=yes
 		## A member on vacation is looked at for nothing: no tag, no mention, no duty.
@@ -1324,7 +1333,7 @@ AgentsToolsScheduleWorkDuty(){
 		## its cache is kept inside that session by the keepalive round of its --idle-wait, never by ending the run and starting another.
 		## The session a duty keeps for its restarts (AgentsToolsScheduleSpawn) ends with worktime: out of its flags, with no duty running,
 		## the member's kept id goes, and its next worktime opens a session of its own.
-		## THE PACE GATES THE START (S12.13): while the median tool call is 7 s or more, no duty is started. The pass's own pace line already says
+		## THE PACE GATES THE START: while the median tool call is 7 s or more, no duty is started. The pass's own pace line already says
 		## why, once, so this says nothing per member. A duty already running is not touched here: its lifetime is
 		## AgentsToolsScheduleDutyLifetime's, and the pace governs starts alone.
 		AgentsToolsSchedulePaceAllows || continue
@@ -1448,9 +1457,9 @@ AgentsToolsScheduleWorkDuty(){
 	return 0
 }
 
-## --- important and emergency inputs (T3) ---
+## --- important and emergency inputs ---
 
-## The coordinator's incoming checked for items marked important or emergency (T3 of the 20261021 refactorings epic): an item of
+## The coordinator's incoming checked for items marked important or emergency: an item of
 ## magic-coordinator's incoming/ whose frontmatter carries `mark: important`, `mark: urgent` or `mark: emergency`. An important or urgent item is spawned for; an
 ## emergency item is confirmed with the owner and sets the emergency flag. In worktime the work-duty step already starts the coordinator on its
 ## inbox work; out of it the advance routine, the one-shot handling block, is started instead. Never fatal; one line for each thing done.
@@ -1460,7 +1469,7 @@ AgentsToolsScheduleImportantEmergency(){
 	AgentsToolsScheduleStartsAllowed || return 0
 	AgentsToolsSchedulePassFlagsInto markFlags
 	case "$markFlags" in *"worktime: yes"*) markWork=yes ;; esac
-	## A HOLD LETS THE TIME-BOUND TIERS THROUGH (epic S12.15 lines 71 and 72): urgent and emergency are needed now, so both are confirmed and
+	## A HOLD LETS THE TIME-BOUND TIERS THROUGH: urgent and emergency are needed now, so both are confirmed and
 	## the advance is started for them. An important item waits, so every tier is read against the hold here.
 	case "$markFlags" in *"holding: yes"*) markHold=yes ;; esac
 	type AgentsToolsInboxFilesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
@@ -1489,7 +1498,7 @@ AgentsToolsScheduleImportantEmergency(){
 	return 0
 }
 
-## The emergency confirmation (T3): an emergency item is confirmed with the owner and the flag set in the same loop (notify-and-set, the
+## The emergency confirmation: an emergency item is confirmed with the owner and the flag set in the same loop (notify-and-set, the
 ## settled reading). The tooling posts the confirmation to the owner (once per item, in the owner's direct channel) and sets the flag
 ## through the schedule's own override (AgentsToolsScheduleOverride), the one path to the MDAT_SCHEDULE_EMERGENCY setting; the emergency
 ## TTL is a fixed 3600s.
@@ -1511,7 +1520,7 @@ AgentsToolsScheduleEmergencyConfirm(){ ## the emergency item's file name
 	return 0
 }
 
-## THE SUPERVISION RUN OF THIS RIG (S13.1, S13.12): while the `supervised` flag is on, one run of
+## THE SUPERVISION RUN OF THIS RIG: while the `supervised` flag is on, one run of
 ## `magic-coordinator.supervision-session.routine` is kept alive here, and the flag going off is what ends it.
 ## The run is started through the spawner as the coordinator itself, on the preset its own tier names, and never
 ## on a service this start asks for (`--spawn-cli-service` is given nothing). Its session is one session, kept as
@@ -1547,7 +1556,7 @@ AgentsToolsScheduleSupervision(){ ## --
 			supDismissed=no
 			[ ! -e "$MMDAPP/.local/agents/schedule/dismissed/$supSpawn" ] || supDismissed=yes
 			AgentsToolsScheduleDismiss "$supLive" "the supervised flag is off"
-			## THE LINE NAMES A DISMISSAL THAT LANDED, AND NOTHING ELSE (S13.1): the call above returns 0 without posting when the run is
+			## THE LINE NAMES A DISMISSAL THAT LANDED, AND NOTHING ELSE: the call above returns 0 without posting when the run is
 			## not at its idle point, and when its post failed and its mark was taken back. Its mark, new in this iteration, is what tells
 			## a landing from those, and from a mark an earlier iteration already made.
 			[ "$supDismissed" = no ] || return 0
@@ -1662,7 +1671,7 @@ AgentsToolsScheduleLearning(){
 			[ "$learnMember" = magic-librarian ] || learnOnly=no
 		done
 		[ "$learnOnly" = no ] || continue
-		## ONLY A SESSION WITH SOMETHING TO LEARN FROM (the human-owner's rule, with the learning flag above): a reflection filed from it
+		## ONLY A SESSION WITH SOMETHING TO LEARN FROM: a reflection filed from it
 		## (its `from-session:`), or a `learn` mark put on it (sessions/<id>/learn) -- the place a reaction signal lands. A refusal is routine
 		## and is no signal. A session with neither is analysed by nobody: its work is on the board, and the retro reads that.
 		type AgentsSlackLearnMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackSenderMark.include"
@@ -1709,7 +1718,7 @@ AgentsToolsScheduleMemberRuns(){ ## member
 	return 1
 }
 
-## A VERIFY ONLY AFTER NEW WORK (the human-owner's rule): rc 0 where the newest run recorded on a board item (its spawn record names
+## A VERIFY ONLY AFTER NEW WORK: rc 0 where the newest run recorded on a board item (its spawn record names
 ## `Board item <name>`) ran a verify routine, so nothing was worked on the item since that verdict and another verify would only
 ## repeat it. rc 1 where the newest run was any other routine, or none is recorded: the verify has work to check.
 ## KEPT UNTIL THE ITEM CHANGES: the verdict is read off every record once and kept in schedule/verify-stale/<item>, and read there
@@ -1769,7 +1778,7 @@ AgentsToolsScheduleStartPending(){
 	## (2026-11-26: 66 pending items, ~3 s of the phase). The same table is handed to every call, so nothing changes but the reading.
 	AGENTS_BOARD_TYPE_TABLE_CACHE="$( AgentsToolsBoardTypeTable 2> /dev/null )" ; export AGENTS_BOARD_TYPE_TABLE_CACHE
 	## The pace gate holds this start as it holds a duty start: a slow machine gets no new session. An urgent or emergency item starts
-	## whatever the pace (the owner's ruling), so the hold is read once here and applied per item, at its mark.
+	## whatever the pace, so the hold is read once here and applied per item, at its mark.
 	case "$( AgentsToolsSchedulePaceText 2> /dev/null )" in *' is held'*) pendHeld=yes ;; esac
 	## ONE START PER PASS STILL HOLDS A ROUTINE DUTY OUT: an approved urgent or emergency item takes the pass's start, and the rest wait.
 	local pendPassTaken="${agentsSchedulePassStarted:-}"
@@ -1781,7 +1790,7 @@ AgentsToolsScheduleStartPending(){
 	AgentsToolsSchedulePassFlagsInto pendFlags
 	case "$pendFlags" in *"worktime: yes"*|*"overtime: yes"*|*"emergency: yes"*) pendOpen=yes ;; esac
 	## THE HOLD IS READ HERE TOO, per item at its mark: the loop reaches this start under a hold so a time-bound item still goes, and
-	## everything else waits (S16 stage 4 item 2). It comes from the pass's own flags reading, so it costs no process.
+	## everything else waits. It comes from the pass's own flags reading, so it costs no process.
 	case "$pendFlags" in *"holding: yes"*) pendHold=yes ;; esac
 	local pendFileItems ; AgentsToolsBoardItemsInto pendFileItems "" "pending"
 	## THE QUEUE'S ORDER: emergency items first, then urgent ones, then the rest, each tier oldest first by the stamp in the item's name (AgentsSchedulePendingOrder.awk).
@@ -1981,7 +1990,7 @@ AgentsToolsScheduleRetestDrain(){
 	case "$retestState" in *'holder=alive'*|*'holder=unknown'*) return 0 ;; esac
 	case "$retestState" in 'waiting='[1-9]*) ;; *) return 0 ;; esac
 	mkdir -p "${retestLog%/*}" 2> /dev/null && { printf '' >> "$retestLog" ; } 2> /dev/null || { printf 'retest-drain: the log of the drain could not be written: %s\n' "$retestLog" ; return 0 ; }
-	## ITS OWN PROCESS GROUP AND A HANGUP IGNORED, so the batch outlives the pass that started it and a stop ends the tree (the owner's ruling).
+	## ITS OWN PROCESS GROUP AND A HANGUP IGNORED, so the batch outlives the pass that started it and a stop ends the tree.
 	retestMonitor="$BASH_SUBSHELL:$-"
 	set -m
 	(
@@ -2024,7 +2033,7 @@ AgentsToolsScheduleLoop(){
 	## start, which reads the hold itself and starts the urgent and emergency tiers alone. The dead are still closed and the finished released.
 	## No duty runs: only a message from the human-owner in his direct conversation starts the coordinator's duty (AgentsToolsScheduleWorkDuty).
 	[ -z "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLDING "$agentsSchedulePassNow" )" ] || { loopHold=yes ; printf 'holding: no new work is started while holding is set, except the urgent and emergency tiers; no duty runs, and only the human-owner’s direct message starts the coordinator duty; the dead and finished runs are still ended\n' ; }
-	## A THREAD TOLD TO END RUNS NO STEP THAT PREPARES A START (S12.15): the steps below drop a member's kept duty session, close a stale duty,
+	## A THREAD TOLD TO END RUNS NO STEP THAT PREPARES A START: the steps below drop a member's kept duty session, close a stale duty,
 	## carry its tags and move a pending item to running before they reach a start, and that is work the next thread has to undo.
 	AgentsToolsScheduleStartingAllowed || { printf 'schedule: the pass starts nothing: the thread was told to end, or its end could not be read\n' ; AgentsToolsScheduleLearningStep ; return 0 ; }
 	if [ -n "$loopHold" ] ; then

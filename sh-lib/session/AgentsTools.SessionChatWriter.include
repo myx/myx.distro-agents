@@ -2,8 +2,8 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SessionChatWriter.include -- THE ONE HAND THAT APPENDS TO THE SESSION CHAT FILES (S5.8): a thread of the workspace
-## on the shared on-demand pattern (S12.11, AgentsTools.OnDemandThread.include). A writer hands it a request through its fifo
+## AgentsTools.SessionChatWriter.include -- THE ONE HAND THAT APPENDS TO THE SESSION CHAT FILES: a thread of the workspace
+## on the shared on-demand pattern. A writer hands it a request through its fifo
 ## and reads the block's number back on its own reply fifo. The thread has parsed its includes once, holds no lock against
 ## another writer while every writer comes through it, and ends on idle. Sourced, never run. Functions only.
 ##
@@ -85,7 +85,7 @@ AgentsToolsSessionChatWriterReady(){ ## the writer folder
 	return 1
 }
 
-## A WRITE WITH NO BODY -- a stamp, a pointer, an import (S5.8 rework: every write of the chat files goes through the one
+## A WRITE WITH NO BODY -- a stamp, a pointer, an import (every write of the chat files goes through the one
 ## thread, the lock is the fallback alone): the request file holds the call's arguments, one a line, and the thread answers
 ## `ok` once the direct write is done. rc 1 and nothing printed where the thread brought no `ok`: the caller writes directly.
 AgentsToolsSessionChatWriterRequest(){ ## kind (stamp, pointer-set, pointer-unset, import), the arguments of the direct write

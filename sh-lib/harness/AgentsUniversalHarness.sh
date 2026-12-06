@@ -1196,16 +1196,16 @@ checkListMember="" checkListSession="" checkListFolder="" checkListWhy=""
 
 
 
-## The tools that ask, loaded on the first call that needs one: most tool calls never ask. Each name below is replaced by its real definition when the include loads.
-AgentsHarnessAskPost(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessAskPost "$@" ; }
+## The tools that ask, loaded on the first call that needs one: most tool calls never ask. A name below is replaced by its real
+## definition when the include loads, so no caller may guard on the name it loads: AgentsHarnessAskCall is that file's entry.
 AgentsHarnessToolAskQuestion(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessToolAskQuestion "$@" ; }
 AgentsHarnessToolConfirmReadback(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessToolConfirmReadback "$@" ; }
 AgentsHarnessToolEscalateDecision(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessToolEscalateDecision "$@" ; }
 AgentsHarnessToolRequestPermission(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessToolRequestPermission "$@" ; }
 AgentsHarnessToolProposeApprove(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessToolProposeApprove "$@" ; }
 AgentsHarnessAskAnnounce(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessAskAnnounce "$@" ; }
-AgentsHarnessAskWaitNext(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessAskWaitNext "$@" ; }
-AgentsHarnessWaitAskResolve(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessWaitAskResolve "$@" ; }
+AgentsHarnessAskWaitNext(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include" ; AgentsHarnessAskWaitNext "$@" ; }
+AgentsHarnessWaitAskResolve(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include" ; AgentsHarnessWaitAskResolve "$@" ; }
 
 
 
@@ -1953,6 +1953,7 @@ AgentsHarnessWithholdResults(){ ## the first recorded result to withhold
 ## clock, because the list's own modification time is the clock. Nothing is written but the time of the last nudge, beside the list.
 AgentsHarnessCheckListNudgeWanted(){
 	local nudgeFolder nudgeAge nudgeMark nudgeStamp nudgeNow
+	type AgentsHarnessCheckListPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 	AgentsHarnessCheckListPlace || return 1
 	[ -f "$checkListFolder/$checkListMember.checklist.md" ] || return 1
 	nudgeFolder="$checkListFolder"

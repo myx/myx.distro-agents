@@ -173,7 +173,7 @@ type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/m
 		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		AgentsToolsBoardItemInto closePath "$closeItem" || continue
 		closeState="${closePath%/*}" ; closeState="${closeState##*/}"
-		## A closed dispatch carries the moment it closed, so the field is the open test (S16 stage 2 item 6).
+		## A closed dispatch carries the moment it closed, so the field is the open test.
 		[ -z "$( AgentsToolsFrontmatterKey "$closePath" resolved-at )" ] || continue
 		## An item that names a newer spawn belongs to that one, not to this dead record.
 		closeSpawn="$( AgentsToolsFrontmatterKey "$closePath" spawn-id )"
@@ -376,8 +376,18 @@ AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result
 	set +e +u
 	workStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
 	workRecord="$( AgentsToolsSpawnRecord "$workRun" )"
+	## A joined run's record carries the new spawn's id as `spawn-id` beside the session it joined, so a lookup by the run's id (the
+	## session id) misses it; the session-id lookup finds it.
+	[ -n "$workRecord" ] || workRecord="$( AgentsToolsRunOwnRecord "$workRun" )"
 	if [ -z "$workRecord" ] ; then
 		printf 'error: %s\n' "no record of run $workRun is found" >> "$workResult"
+		return 0
+	fi
+	## A spawn-started record with no run-process is a spawn that never launched a console: there is no death to ask about, and its
+	## held routine lock is given back here, before any ask, so the next start of the member's duty finds a clean lock and opens fresh.
+	if [ "$( AgentsToolsFrontmatterKey "$workRecord" status )" = "spawn-started" ] && [ -z "$( AgentsToolsFrontmatterKey "$workRecord" run-process )" ] ; then
+		AgentsToolsSessionControlDeathClose "$workRecord"
+		printf 'closed: spawn-failed\n' >> "$workResult"
 		return 0
 	fi
 	workLine="$( AgentsToolsSessionControlDeathLine "$workSession" "$workRun" )" || :

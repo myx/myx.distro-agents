@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SandboxLinks.include -- no link in a sandbox, a session folder or a test tree reaches a source tree (epic S23.11).
+## AgentsTools.SandboxLinks.include -- no link in a sandbox, a session folder or a test tree reaches a source tree.
 ##
 ## A sandbox that links into source is no sandbox: a write of the run goes through the link to the owner's real package, which
 ## carries no backup. A link there may point inside its own folder, or outside every source tree. A sandbox tree is any path under
@@ -139,7 +139,7 @@ AgentsToolsLnGuardMake(){ ## folder -- writes the guard `ln` there, for a run to
 	{ [ -d "$1" ] || mkdir "$1" ; } && guardTemp="$( mktemp "$1/ln.XXXXXX" )" && AgentsToolsTempClaim "$guardTemp" && printf '%s\n' "$guardText" > "$guardTemp" && chmod +x "$guardTemp" && mv -f "$guardTemp" "$1/ln"
 }
 
-## The guard `grep` (epic S10.26): a shell `grep -r` over a `.local` tree blocks for ever on a session's request fifo. The
+## The guard `grep`: a shell `grep -r` over a `.local` tree blocks for ever on a session's request fifo. The
 ## guard puts `-D skip` before the arguments of a RECURSIVE grep only (-r, -R, --recursive, -d recurse), which BSD and GNU
 ## grep both take and which skips a fifo, a socket and a device; an explicit operand is read as given, because a process
 ## substitution `<( ... )` is a fifo, and skipping it made every such grep of every tool answer no match. Then it runs the first

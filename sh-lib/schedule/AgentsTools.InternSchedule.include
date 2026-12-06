@@ -2,8 +2,8 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.InternSchedule.include -- the operation that runs the schedule as one service thread (S12.12): a shell process of the tooling and no
-## agent, on the shared on-demand thread (S12.11). Sourced from DistroAgentsTools.fn.sh's `--intern-schedule` arm; needs $1/$@/$MDSC_CMD from
+## AgentsTools.InternSchedule.include -- the operation that runs the schedule as one service thread: a shell process of the tooling and no
+## agent, on the shared on-demand thread. Sourced from DistroAgentsTools.fn.sh's `--intern-schedule` arm; needs $1/$@/$MDSC_CMD from
 ## dot-sourcing. What a pass does and where the thread keeps its files: AgentsTools.ScheduleThread.include. A sibling of --intern-source-collect: a
 ## usage blurb on no mode, the same set +e/set -e discipline, `--run` stays and `--one` makes one pass and ends.
 ##
@@ -57,18 +57,18 @@ case "$1" in
 			[ -z "${!schDrop+set}" ] || local -x "$schDrop="
 		done
 		## It reads the members of the workspace it serves: a member folder inherited from an invited member's session is
-		## that member's own view, so every spelling of one is resolved again here (S12.16).
+		## that member's own view, so every spelling of one is resolved again here.
 		case "${MDAT_SKILLSET_ROOT:-}" in
 			*/.local/agents/members|*/.local/agents/members/|*/.local/agents/members/.) local -x MDAT_SKILLSET_ROOT="${MMDAPP%/}/.local/agents/members" ;;
 		esac
-		## It works on the team data of the workspace it serves: a data root inherited from whatever asked for it is resolved again (S12.19).
+		## It works on the team data of the workspace it serves: a data root inherited from whatever asked for it is resolved again.
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include" || { set +e ; return 1 ; }
 		local -x MDAT_DATA_ROOT="$( AgentsToolsTeamDataRootOf "${MMDAPP%/}" 2> /dev/null )"
 		[ -n "$MDAT_DATA_ROOT" ] || MDAT_DATA_ROOT="${MMDAPP%/}/.local/agents/team-data-root"
 		## The workspace the root is for goes with it, so the thread's every call keeps it on one compare (AgentsContext.UseAgentsTools.include).
 		local -x MDAT_DATA_ROOT_OF="${MMDAPP%/}"
 
-		## The once-a-day `runs-at` markers are written by nothing since `runs-at:` became optional (S12.12): what a rig still holds goes here, once a start.
+		## The once-a-day `runs-at` markers are written by nothing since `runs-at:` became optional: what a rig still holds goes here, once a start.
 		rm -f "${MMDAPP%/}/.local/agents/schedule/said/runs-at."* 2> /dev/null || :
 
 		if [ "$schMode" = "--one" ] ; then

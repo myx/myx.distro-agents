@@ -105,7 +105,7 @@ AgentsToolsSpawnProxyCloseDispatch(){
 	return 0
 }
 
-## A RUN IS DISMISSED BY THE TOOLING'S OWN STATE, NOT BY A MESSAGE (S6.25). The dismissal is kept in the run's
+## A RUN IS DISMISSED BY THE TOOLING'S OWN STATE, NOT BY A MESSAGE. The dismissal is kept in the run's
 ## own `dismissed` marker in the session store (AgentsSessionMarkerFile), which its harness reads first thing and returns as DISMISSED
 ## every time it is asked. The same act is written into the session's chat file, as a block addressed to that
 ## run's member, which its Wait reads at its own tick: so a run already waiting is reached with no message
@@ -139,7 +139,7 @@ AgentsToolsRunDismiss(){ ## spawn id, who dismissed it
 	[ -n "$disThread" ] || AgentsSessionRunHeadersInto "$disSession" disThread=session-thread || :
 	case "$disThread" in ''|-) disThread="local" ;; esac
 	type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-	## THE MARK IS THE STATE AND THE BLOCK IS THE DELIVERY (S6.25): the mark is written first, so it is the answer
+	## THE MARK IS THE STATE AND THE BLOCK IS THE DELIVERY: the mark is written first, so it is the answer
 	## of every later Wait, and the block tells a run that is already waiting, within its own tick. A restart takes
 	## a spawn id of its own and so carries no mark, and its floor's pointer starts where the file ended, so this
 	## block is never its dismissal.
@@ -192,7 +192,7 @@ AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
 	childMember="$( AgentsToolsFrontmatterKey "$recordPath" owner )"
 	[ -n "$childMember" ] || { printf 'ACCEPT-DISMISS: not done: spawn %s names no owner member to dismiss\n' "$itemSpawn" ; return 0 ; }
 	[ "$childMember" != "$sendBy" ] || { printf 'ACCEPT-DISMISS: not done: the accepting member %s is the child member itself\n' "$sendBy" ; return 0 ; }
-	## A run is not dismissed while runs that need it still run (F6.9, AgentsToolsSessionDismissHeld):
+	## A run is not dismissed while runs that need it still run:
 	## its dismissal is kept, and given at its first Wait once they have ended.
 	local childOthers=""
 	if childOthers="$( AgentsToolsSessionDismissHeld "$recordPath" )" ; then
@@ -302,7 +302,7 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 	local sandboxFile="$1" sandboxOutcome="$2" sandboxExit="$3" sandboxEndReason="${4:-}" sandboxOps sandboxBody sandboxReason="" sandboxRestarts="" sandboxRefused="" sandboxClosed=""
 	local sandboxSignal=""
 	[ -f "$sandboxFile" ] || return 1
-	## A RECORD THAT HAS SETTLED IS LEFT AS IT IS (S6.26): a close ends a run that still runs. The accept of a
+	## A RECORD THAT HAS SETTLED IS LEFT AS IT IS: a close ends a run that still runs. The accept of a
 	## review settles its run, and that run's own supervising shell closes it again a moment later, with the
 	## exit code of the kill that ended it; overwriting the settlement made an accepted run read as failed.
 	AgentsToolsSpawnProxyCloseSettled "$sandboxFile" && return 0
@@ -347,7 +347,7 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 		## file when it ended on a refused request (an API usage cap and the like). One line,
 		## newlines and tabs already collapsed by the writer; kept so the session's own record
 		## carries the reason, never only the log. Absent for a run that ended for another
-		## reason, or one the harness could not name. A RUN THAT WENT ON IS NOT ONE (S6.26): the
+		## reason, or one the harness could not name. A RUN THAT WENT ON IS NOT ONE: the
 		## marker says why a run ended refused, so it is read only where this close is closing a
 		## failure. A run that recovered from a context refusal and ended well carries a marker of
 		## its own no longer, and a copy left over is no reason it ended.
@@ -392,7 +392,7 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 	## A RUN STOPPED ON THE PROVIDER'S USAGE LIMIT is flagged in its own store, from the same
 	## reason the record keeps: the one wording the session list, the Dashboard and the end
 	## notice show, with the date the provider said it reopens. ONLY A REFUSAL THE HARNESS KEPT IS
-	## ONE (S6.26): a reason a caller states for its own ending -- an accept's, an advance pass's --
+	## ONE: a reason a caller states for its own ending -- an accept's, an advance pass's --
 	## is no provider refusal, and flagging it made an accepted run read as a refused one. Never
 	## fails the close.
 	if [ -s "${sandboxFile%.spawn.md}.refused" ] && [ "$sandboxOutcome" = failed ] ; then
@@ -405,7 +405,7 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 
 ## THE QUESTIONS A RUN ASKED ARE ITS OWN TO SETTLE, AND IT SETTLES THEM WHEN IT ENDS: nobody is left
 ## to hear an answer once its record closes, so the close settles every question that run still has
-## open. AN ANSWER ALREADY GIVEN OUTLIVES THE RUN (S6.33): each record's thread is read once, as the
+## open. AN ANSWER ALREADY GIVEN OUTLIVES THE RUN: each record's thread is read once, as the
 ## collect reads it, before anything is taken away. An answer standing there closes the record with
 ## that answer and goes to the asker's inbox, where whoever runs as that member next -- its duty --
 ## finds it, and the question is never withdrawn over it. Only the rest are withdrawn, through the
@@ -501,7 +501,7 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 ## the run's group that took the header writer with it, a temp folder that was full. Where
 ## the second cannot either, that is said, on stderr: the record then still says what it
 ## said, and a later advance pass closes it. Never fails its caller.
-## THE HANDBACK NOBODY READ (S27.3): one message into the reviewer's own thread, naming the item
+## THE HANDBACK NOBODY READ: one message into the reviewer's own thread, naming the item
 ## and how long it has waited, so a handback left unread is raised outside whatever waits on it.
 ## Never fails its caller, and says nothing where the reviewer has no thread to reach.
 AgentsToolsSpawnProxyStaleHandbackTell(){ ## the member the scan acts as, the reviewer told, the item, how long it waited
@@ -520,7 +520,7 @@ AgentsToolsSpawnProxyStaleHandbackTell(){ ## the member the scan acts as, the re
 	return 0
 }
 
-## THE RUNS A CLOSING RUN STILL ANSWERS FOR, AND NO OTHERS (S6.25), sourced where the close needs it so
+## THE RUNS A CLOSING RUN STILL ANSWERS FOR, AND NO OTHERS, sourced where the close needs it so
 ## this file keeps its own top level free of the review flow's.
 AgentsToolsSpawnProxyChildrenDismiss(){ ## tracking file of the closing run
 	local cdRecord="$1" cdBy
@@ -533,7 +533,7 @@ AgentsToolsSpawnProxyChildrenDismiss(){ ## tracking file of the closing run
 	return 0
 }
 
-## A STALE PARK MARK GOES (S6.14): a mark is the harness's own, left while its run waits for a verdict, and the close
+## A STALE PARK MARK GOES: a mark is the harness's own, left while its run waits for a verdict, and the close
 ## takes it away. A record settled by an ACCEPT could keep the mark of its earlier handback beside it -- the run
 ## handed back and parked, and the verdict then closed the record -- and the mark alone holds its session in
 ## `awaiting-review` for good: session d3206c74 on SOU read so from 2 November, its item already in `processed`.
@@ -569,7 +569,7 @@ AgentsToolsSpawnProxyStaleParkClear(){
 	return 0
 }
 
-## The park mark of a run is taken away where its record closes (S27.2). The mark is written under
+## The park mark of a run is taken away where its record closes. The mark is written under
 ## the id the harness holds, and a run's record carries both that one and its session-id.
 AgentsToolsSpawnProxyParkClear(){ ## tracking file of the closing run
 	local pcRecord="$1" pcSpawn pcSession pcParked
@@ -674,7 +674,7 @@ AgentsToolsSpawnProxyCloseSandbox(){ ## tracking file, outcome, exit code, end r
 	type AgentsToolsSessionSeatRelease > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 	type AgentsToolsSpawnProxyRootMarks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.include"
 	[ -f "$1" ] || return 0
-	## THE PARK MARK GOES WITH THE RECORD IT BELONGED TO (S27.2), AND IT GOES FIRST (S6.14): a mark beside a
+	## THE PARK MARK GOES WITH THE RECORD IT BELONGED TO, AND IT GOES FIRST: a mark beside a
 	## record that has settled is a stale one, and the settled guard below ends this close before any later
 	## step could take it away. So it is taken away at the top, on every close a run takes.
 	AgentsToolsSpawnProxyParkClear "$1" || :
@@ -683,26 +683,26 @@ AgentsToolsSpawnProxyCloseSandbox(){ ## tracking file, outcome, exit code, end r
 	## above the settled guard because a record an earlier close settled still ends here, and an item can be
 	## written naming the run after that end.
 	AgentsToolsSpawnProxyBoardNameClear "$1" || :
-	## A SETTLED RECORD IS CLOSED BY NOTHING (S6.26): no question of it is withdrawn, no run of its session is dismissed,
+	## A SETTLED RECORD IS CLOSED BY NOTHING: no question of it is withdrawn, no run of its session is dismissed,
 	## and nothing is said a second time about its end. The checks below all read a record that still says it was
 	## started, and this is the guard that makes that true for a second close as well as for a first.
 	AgentsToolsSpawnProxyCloseSettled "$1" && return 0
 	## The run's own questions are settled first, while its record still says it was started: a question
 	## of a run that has ended is withdrawn by it, and never left waiting for an answer nobody hears.
 	AgentsToolsSpawnProxyWithdrawAsks "$1" || :
-	## A run whose session holds a routine's lock gives it back when it is the last of its session (F6.2).
+	## A run whose session holds a routine's lock gives it back when it is the last of its session.
 	if [ -n "$( AgentsToolsFrontmatterKey "$1" routine-lock )" ] ; then
 		type AgentsToolsRoutineLockRelease > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
 		AgentsToolsRoutineLockRelease "$1" "$2" "$3" || :
 	fi
-	## A run that closes holds no seat (F6.9).
+	## A run that closes holds no seat.
 	AgentsToolsSessionSeatRelease "$( AgentsToolsFrontmatterKey "$1" session-id )" "$( AgentsToolsFrontmatterKey "$1" owner )" "$( AgentsToolsFrontmatterKey "$1" spawn-id )" || :
-	## THE RUNS A CLOSING EXECUTOR STILL ANSWERS FOR (S6.25): each run it spawned and that still waits is
+	## THE RUNS A CLOSING EXECUTOR STILL ANSWERS FOR: each run it spawned and that still waits is
 	## dismissed by the tooling's own mark here, so a chair's close leaves no participant waiting on a run
 	## that is gone. A participant's close ends itself alone. Done before the record closes, while the
 	## record still names its session.
 	AgentsToolsSpawnProxyChildrenDismiss "$1" || :
-	## THE SESSION'S ROOT MESSAGE SHOWS ITS END (S6.37), placed here and only here: the one close a record takes, so a
+	## THE SESSION'S ROOT MESSAGE SHOWS ITS END, placed here and only here: the one close a record takes, so a
 	## second close adds nothing, and the settled guard above is what makes that true.
 	if AgentsToolsSpawnProxyCloseSandboxOnce "$@" ; then
 		sandboxClosed=yes

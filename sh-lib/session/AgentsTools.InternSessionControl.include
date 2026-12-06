@@ -10,7 +10,7 @@ type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.di
 ## (`--intern-session-control`). Sourced from DistroAgentsTools.fn.sh's `--intern-session-control` arm;
 ## needs $1/$@/$MDSC_CMD from dot-sourcing.
 ##
-## A PAUSED RUN IS JUDGED BY NOTHING (S19.3): the death reader of this thread asks the one pause flag reader.
+## A PAUSED RUN IS JUDGED BY NOTHING: the death reader of this thread asks the one pause flag reader.
 
 AgentsToolsSessionControlAgain(){
 	[ -n "${agentsSessionControlStay:-}" ] || return 0
@@ -145,7 +145,7 @@ AgentsToolsSessionControlLockTake(){
 }
 
 ## Gives back what is this thread's own, and only that: its pid file first, then its lock. Its line in the reader's list goes with them, so
-## a session that has ended costs a reader nothing (S5.6).
+## a session that has ended costs a reader nothing.
 AgentsToolsSessionControlLeave(){
 	local leaveLine=""
 	{ IFS= read -r leaveLine < "$controlDir/pid" ; } 2> /dev/null || :
@@ -236,7 +236,7 @@ AgentsToolsSessionControlJudge(){
 		fi
 		case "$rowState" in
 			finished) ;;
-			## A settled death closes this way too (S21.4, spawn-ended-without-close): the state
+			## A settled death closes this way too: the state
 			## word reads failed, same as a run that died on its start, but a settled one is done
 			## with, not open. A run that never started, spawn-failed, is done with the same way:
 			## the rest of the tooling already
@@ -644,7 +644,7 @@ AgentsToolsSessionControlDeaths(){
 		[ -n "$rowTracking" ] && [ -n "$deathsAt" ] || continue
 		[ "$rowLive" = "gone" ] && [ "$rowStatus" = "spawn-started" ] || continue
 		case "$rowSpawn" in ''|-) continue ;; esac
-		## A RUN A PAUSE HOLDS IS NEVER JUDGED DEAD (S19.3): the pause holds its run at the points its own include names,
+		## A RUN A PAUSE HOLDS IS NEVER JUDGED DEAD: the pause holds its run at the points its own include names,
 		## and a process that is gone is the pause's own cold hold or its leave, never a death to ask about. Its record
 		## is left open, so the resume finds the run it held.
 		if AgentsToolsSessionPauseHeld "$rowSpawn" "${rowSession:-}" ; then
@@ -664,7 +664,7 @@ $rowSpawn "*) continue ;; esac
 			! AgentsToolsSessionControlDeathClose "$deathsRecord" || AgentsToolsSessionControlSay event "session $controlSession: run $rowSpawn of $rowOwner was killed from the console and its record was still open: it is closed, and nothing is asked about it"
 			continue
 		fi
-		## A SUPERVISING SHELL IS GIVEN THE CLOSING TIME AND NOT A SECOND MORE (S5.6): a shell alive is closing its
+		## A SUPERVISING SHELL IS GIVEN THE CLOSING TIME AND NOT A SECOND MORE: a shell alive is closing its
 		## record, and a shell still alive once the time has passed never will, so the record is closed here.
 		## A shell already gone is closing nothing, so it is given no closing time: that run is a death at once.
 		if [ "$deathsShell" != "gone" ] ; then
@@ -687,7 +687,7 @@ $rowSpawn "*) continue ;; esac
 		fi
 		[ "$( AgentsToolsFrontmatterKey "$deathsRecord" status )" = "spawn-started" ] || continue
 		! AgentsToolsSpawnRuns "$rowSpawn" "$deathsRecord" || continue
-		## A RUN PARKED ON ITS HANDBACK OR DISMISSED IS NOT DEAD (S6.34): the harness ends such a run
+		## A RUN PARKED ON ITS HANDBACK OR DISMISSED IS NOT DEAD: the harness ends such a run
 		## on purpose, leaving its record as it was, so its handback is its result and no question is
 		## asked about it. Its mark is the answer, and its record is closed as an ordered end.
 		deathsEndedByMark="$MMDAPP/.local/agents/sessions/${rowSpawn:-none}"
@@ -794,7 +794,7 @@ AgentsToolsSessionControlTick(){
 		fi
 	fi
 	controlFullAt="$controlTicks" ; controlWitness=""
-	## THE SCHEDULE'S SERVICE THREAD IS ASKED FOR HERE (S12.12), one of the three places that ask. A read in full comes once a minute at
+	## THE SCHEDULE'S SERVICE THREAD IS ASKED FOR HERE, one of the three places that ask. A read in full comes once a minute at
 	## most, so the schedule is asked for at about that cadence and never on a cheap tick. The ask is its own responsibility block, throttled to one
 	## look in MDAT_SCHEDULE_ASK_SECONDS, and it starts the thread where none lives and where its lock names a process that is gone. It says one line,
 	## kept in the thread's own log, and never ends this tick.
@@ -826,7 +826,7 @@ AgentsToolsSessionControlTick(){
 	## session is member-dead, whatever its other runs do, and the thread stays.
 	AgentsToolsSessionControlDeaths
 	[ "$controlDeadOpen" -eq 0 ] || controlSeen="dead"
-	## THE SESSION'S ROOT MESSAGE SHOWS ITS PAUSE (S6.37): `double_vertical_bar` while the harness holds the session, off again once it
+	## THE SESSION'S ROOT MESSAGE SHOWS ITS PAUSE: `double_vertical_bar` while the harness holds the session, off again once it
 	## does not. This tick is the one reader of that flag that runs by itself, and the call is costless where the flag has not moved:
 	## it reads two files and posts nothing. A reaction that does not land leaves its mark as it was, and the next tick asks again.
 	if [ "$controlMode" = "--run" ] ; then
@@ -834,7 +834,7 @@ AgentsToolsSessionControlTick(){
 		type AgentsToolsSpawnProxyRootPauseMarks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.include"
 		AgentsToolsSpawnProxyRootPauseMarks "$controlSession" || :
 	fi
-	## NOTHING HAS RUN FOR A LONG TIME: the thread ends itself (S5.6, item 6). A session with no run alive on this host, no death left
+	## NOTHING HAS RUN FOR A LONG TIME: the thread ends itself. A session with no run alive on this host, no death left
 	## to settle and no request of the console taken has nothing left to watch, and a thread that stayed would hold a process for
 	## the rest of the day: at 20:47Z on 2026-11-03 eight threads ran 7 to 11 hours for sessions whose agents were gone. The bound is
 	## SESSION_CONTROL_NO_RUN_END_SECONDS (3600), far past the closing time of a record and of a release, so a run being closed is
@@ -1179,7 +1179,7 @@ case "$1" in
 			AgentsToolsSessionControlRefuse "could not write $controlDir/pid -- nothing was started"
 			return 1
 		fi
-		## ITS LINE IN THE READER'S LIST, written the moment it holds its lock (S5.6): the communications reader reads that list alone,
+		## ITS LINE IN THE READER'S LIST, written the moment it holds its lock: the communications reader reads that list alone,
 		## so a session that starts is looked after at once and a session that has closed costs it nothing.
 		if [ "$controlMode" = "--run" ] ; then
 			type AgentsToolsSessionCommsListAdd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"

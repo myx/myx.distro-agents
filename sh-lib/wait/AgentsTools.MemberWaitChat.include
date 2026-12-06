@@ -7,16 +7,16 @@
 ## Its helpers shared with the other probes are in AgentsTools.MemberWaitCore.include.
 ##
 
-## THE SESSION CHAT FILE AS A SOURCE (F9.2): `chat:<session>`, the floor of a run beside the replies to its own posts. It reads
+## THE SESSION CHAT FILE AS A SOURCE: `chat:<session>`, the floor of a run beside the replies to its own posts. It reads
 ## the file (AgentsTools.SessionChat.include) from the pointer of the member forward, in full, the executor of the session every
 ## message of its thread (and, in a session with no thread, its `local` console message), a participant the ones that name it,
-## and the session's own printback channel's message (F2.2). The file is kept up to date here: where no other source of this
+## and the session's own printback channel's message. The file is kept up to date here: where no other source of this
 ## wait reads the session thread, the thread is read into the file when its TTL has passed (AgentsWaitChatTopUp); where one does,
 ## that source's own read brings it in (AgentsWaitChatImportRead), so the thread is read once. Both paths run, and a message is
 ## delivered once: what a source of the same Wait reads itself is read past here and not returned (AgentsWaitCoveredSet).
 ## Its rendering holds arrivals only (agentsWaitKindEmptyBaseline); the pointer moves once the wait has returned it
 ## (AgentsWaitChatCommit), and at once where the read held nothing to return.
-## ThisSession's --wait-session-channel (F7.2, DistroAgentsSession.fn.sh) is a wait on this source alone, with MDAT_WAIT_CHAT_FILTER set
+## ThisSession's --wait-session-channel is a wait on this source alone, with MDAT_WAIT_CHAT_FILTER set
 ## for its one call to the spaced words me, here, any: the floor's rule for the messages of the session thread is then theirs
 ## (AgentsToolsSessionChatFloor, agentsSessionChatFilter), and what the call delivered beyond a block the floor still owes is marked
 ## delivered to the member at the commit, so nothing is lost and nothing comes twice.
@@ -35,7 +35,7 @@ AgentsWaitChatTopUp(){ ## member, session, thread (channel:ts), a name for the r
 	topTtl=$(( 3 + topQuiet / 20 ))
 	[ "$topTtl" -le 60 ] || topTtl=60
 	[ $(( topNow - topLast )) -ge "$topTtl" ] || return 0
-	## The communications reader (F9.3) keeps the file up to date while it is current: a look of its own within the TTL and ten seconds
+	## The communications reader keeps the file up to date while it is current: a look of its own within the TTL and ten seconds
 	## more stands this one down, and only a reader that is late, or not running, leaves the reading to the wait.
 	## A slow reader is still the reader: the wait takes the reading over only once the reader has not looked for two TTLs and a minute, so a loaded
 	## machine does not send every wait to read the thread itself, which loads it further.
@@ -82,7 +82,7 @@ AgentsWaitProbeChat(){
 	agentsSessionChatFilter=""
 	probeNewestText="${agentsSessionChatNewest:-}"$'\n'
 	for probeSeen in ${agentsSessionChatSeen:-} ; do probeNewestText="${probeNewestText}seen $probeSeen"$'\n' ; done
-	## The messages this read handed over, each `<conversation>:<ts>`: the eyes reaction is put on them (S6.48).
+	## The messages this read handed over, each `<conversation>:<ts>`: the eyes reaction is put on them.
 	for probeSeen in ${agentsSessionChatEyes:-} ; do probeNewestText="${probeNewestText}eye $probeSeen"$'\n' ; done
 	type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 	AgentsWaitPut "$probeOut.newest" "$probeNewestText" || :
@@ -131,8 +131,8 @@ AgentsWaitScanInputKeep(){ ## scan, the file holding the report
 	return 0
 }
 
-## A SCAN AS A SOURCE (F3.3): `scan:<scan>`, one of the scans of the tooling (AgentsToolsInputScanNames) for the tooling's own
-## use -- a tool or a routine run that waits on a scan, as AskQuestion adds an ask to a set. No member is taught it (F6.4) and the
+## A SCAN AS A SOURCE: `scan:<scan>`, one of the scans of the tooling (AgentsToolsInputScanNames) for the tooling's own
+## use -- a tool or a routine run that waits on a scan, as AskQuestion adds an ask to a set. No member is taught it and the
 ## default set holds none. The scan runs afresh at each pass that is past its TTL of the table (AgentsToolsSourceTtlOf) -- or at
 ## once on a pass the member's wake marker brought forward, so a message the scan would report is not behind that TTL: the table's
 ## 300 is how long an UNCHANGED scan is left to stand, never how late a message may be (THE SCAN IS WOKEN AND NOT ON ITS TTL) --,
@@ -148,7 +148,7 @@ AgentsWaitProbeScan(){
 	local probeMember="$1" probeScan="$2" probeOut="$4" probeKept probeSum probeKey probeStored="" probeViewFile=""
 	type AgentsToolsInputScanNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include" || return 2
 	AgentsToolsInputScanNames | LC_ALL=C grep -q -x -- "$probeScan" || return 2
-	## The scan's own include, never the dispatcher, which is no command on a console (S6.24).
+	## The scan's own include, never the dispatcher, which is no command on a console.
 	local probeScanRc=0
 	case "$probeScan" in
 		grooming) . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardGrooming.include" --intern-op-grooming-input-scan "$probeMember" > "$probeOut.reply" 2> "$probeOut.err" || probeScanRc=$? ;;
@@ -189,7 +189,7 @@ AgentsWaitProbeScan(){
 	## MDAT_SCAN_FORCE: a look that takes the report as news whatever the pointer holds, as a duty's return does to bring its file current (AgentsHarnessScanFill).
 	[ -z "${MDAT_SCAN_FORCE:-}" ] || probeStored=""
 	: > "$probeOut" || return 2
-	## A report that says `# ready: <N>` for N above 0 holds input the member has not taken (S23.5): the Wait returns with it again, whatever it last gave, until it is taken.
+	## A report that says `# ready: <N>` for N above 0 holds input the member has not taken: the Wait returns with it again, whatever it last gave, until it is taken.
 	if [ "$probeSum" != "$probeStored" ] && [ -n "$probeStored" ] && [ -n "$probeKey" ] && ! LC_ALL=C grep -q '^# ready: [1-9]' "$probeOut.report" ; then
 		case "${waitMode:-}" in
 			default|continue)

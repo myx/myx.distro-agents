@@ -1,6 +1,6 @@
 #!/usr/bin/env awk
 
-# Prints the session thread from the session chat file (F7.2, ThisSession's --get-session-thread; AgentsTools.ThisSession.include):
+# Prints the session thread from the session chat file:
 # the blocks of the file whose conversation:thread is the session's, in the order of the file, each as the file holds it, the header,
 # the body, and a blank line. Files, in this order: the session's index, the chat file. The index is not empty. Nothing is changed.
 #

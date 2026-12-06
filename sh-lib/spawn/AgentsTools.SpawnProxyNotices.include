@@ -43,7 +43,7 @@ AgentsToolsSpawnProxySessionNotice(){ ## thread or conversation, the member it i
 		echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: the $noticeName line could not be filled from sh-lib/templates/tooling-note.post.format.md, so $noticeThread was not told" >&2
 		return 0
 	fi
-	## A SESSION ON THE PRINTBACK CHANNEL HAS NO THREAD (F3.3): its notice is RECORDED there, never printed,
+	## A SESSION ON THE PRINTBACK CHANNEL HAS NO THREAD: its notice is RECORDED there, never printed,
 	## and the next foreground call of that session surfaces it as one line of its digest. Nothing is sent
 	## through the member send, and the printback channel's own rule -- a message prints -- does not apply:
 	## a notice is not a message and has no caller to print to. The record is the session's one chat file.
@@ -192,7 +192,7 @@ AgentsToolsSpawnProxyEndNotice(){ ## the run's record, what its closer saw of a 
 	endMember="$( AgentsToolsFrontmatterKey "$endRecord" owner )"
 	[ -n "$endMember" ] || return 0
 	## Whether it stopped on the provider's usage limit, and the one wording of it with the
-	## date it reopens: A REFUSAL THE HARNESS KEPT is the only source (S6.26). Its own marker
+	## date it reopens: A REFUSAL THE HARNESS KEPT is the only source. Its own marker
 	## beside the record, and the store that marker flags, are where a refusal is read. The
 	## record's end-reason is no source: a caller states why it ended a run -- the accept of its
 	## item -- and reading that as a refusal made an accepted run read as a refused one.
@@ -214,7 +214,7 @@ AgentsToolsSpawnProxyEndNotice(){ ## the run's record, what its closer saw of a 
 			AgentsToolsSpawnConversationThreadValid "$endRouted" || endRouted=""
 			endTo="${endRouted:-$endOwn}"
 			endTell="$( AgentsToolsRunRouteMember "$endRoute" 2> /dev/null )" || :
-			## A SESSION ON THE PRINTBACK CHANNEL HAS NO THREAD (F3.3): its notice is recorded there and the
+			## A SESSION ON THE PRINTBACK CHANNEL HAS NO THREAD: its notice is recorded there and the
 			## next foreground call of it surfaces the line. Where a thread was found above -- a session
 			## that keeps one -- the Slack route is what it was, and nothing changes.
 			if [ -z "$endTo" ] ; then

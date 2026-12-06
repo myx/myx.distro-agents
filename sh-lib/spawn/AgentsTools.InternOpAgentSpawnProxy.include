@@ -108,7 +108,7 @@ case "$1" in
 		## initiator, which stays this run's whoever restarts it.
 		local parentMemberSaid=""
 		## --restarted-from, the restart's own: the spawn id of the run it replaces, kept on its record
-		## (`restarted-from:`), by which it takes over that run's seat in the session (F6.9).
+		## (`restarted-from:`), by which it takes over that run's seat in the session.
 		local restartedFromSaid=""
 		## --description: the spawner's own words for what this spawn is for. Kept on the records
 		## of the spawn it came from, and shown on the first line of its start post.
@@ -118,7 +118,7 @@ case "$1" in
 		## `SECURITY_TIER_DEFAULT`; unsaid, the two decide, and `system` decides last.
 		local securityTierSaid=""
 		local routineSelector="" routineDefault="false" prefixRoutineSelector="" routineChainSaid=""
-		## --checklist-item: one pending item for the executor's CheckList, said by the spawner, repeatable (S22.4).
+		## --checklist-item: one pending item for the executor's CheckList, said by the spawner, repeatable.
 		local checklistItemsSaid=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in
@@ -245,7 +245,7 @@ case "$1" in
 					routineDefault="true"
 					shift
 				;;
-				## The declared starting path (S6.27): a list of routine files, the one in force first. Its entries
+				## The declared starting path: a list of routine files, the one in force first. Its entries
 				## become the session's frames, the first `current` and the rest `pending`.
 				--routine-chain)
 					if [ -z "${2:-}" ] ; then
@@ -465,7 +465,7 @@ case "$1" in
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1
 		}
-		## ONE RIG'S TEAM DATA ONLY (S12.19): another workspace's own data root, inherited from whatever asked, is never this spawn's.
+		## ONE RIG'S TEAM DATA ONLY: another workspace's own data root, inherited from whatever asked, is never this spawn's.
 		case "$MDAT_DATA_ROOT" in
 			*/.local/agents/team-data-root)
 				if [ "${MDAT_DATA_ROOT%/.local/agents/team-data-root}" != "${MMDAPP%/}" ] ; then
@@ -531,10 +531,10 @@ case "$1" in
 		else
 			MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$callerName" "$itemTier" )" || :
 		fi
-		## The lifetime the preset asks of the input cache (F10.7) is one of the two it takes, as the setting was checked when written: a
+		## The lifetime the preset asks of the input cache is one of the two it takes, as the setting was checked when written: a
 		## value that got there another way is refused here, before any dispatch, sandbox or post is made.
 		AgentsToolsPresetCacheTimeCheck "$MDAT_SPAWN_PRESET" || { set +e ; return 1 ; }
-		## What the run record says of it (F11.4): the preset chosen, and whose key it runs on; neither where a service was named for this spawn.
+		## What the run record says of it: the preset chosen, and whose key it runs on; neither where a service was named for this spawn.
 		local spawnPresetRecorded="" spawnCredentialRecorded=""
 		case "$MDAT_SPAWN_PRESET" in
 			''|-*) ;;
@@ -650,7 +650,7 @@ case "$1" in
 				trackedMode="true"
 				trackedItemName="$fromVaultName"
 				AgentsToolsAssertBareName "$fromVaultName" "<vault-item-name>" agent-spawn-proxy || { set +e ; return 1 ; }
-				## A name with no extension is the Markdown document of that name (the ruling in AgentsTools.InternOpVaultAudit.include).
+				## A name with no extension is the Markdown document of that name (AgentsTools.InternOpVaultAudit.include).
 				case "$fromVaultName" in *.*) ;; *) fromVaultName="$fromVaultName.md" ; trackedItemName="$fromVaultName" ;; esac
 				spawnContext="$( AgentsToolsDataRead "$fromVaultName" --lookup-folder "$MDAT_DATA_ROOT/vault" --context "$opContext" )" || { set +e ; return 1 ; }
 			;;
@@ -736,7 +736,7 @@ case "$1" in
 				*) securityTier="system" ;;
 			esac
 		fi
-		## The inherited prefix of an ad-hoc child (F10.7): the parent routine's own name and
+		## The inherited prefix of an ad-hoc child: the parent routine's own name and
 		## cache-prefix, resolved the same way a routine is, but held apart from `routine` so
 		## none of the routine's requirements, allows or locks bind this spawn.
 		local prefixRoutineRecorded="" prefixCachePrefix=""
@@ -855,7 +855,7 @@ case "$1" in
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --dispatch-doc:reuse requires a --from-board/--from-vault/--from-audit source naming an existing tracking item" >&2
 			set +e ; return 1
 		fi
-		## A workspace that keeps no team data (F13.1, AgentsTools.TeamDataGate.include) keeps no tracking item and no audit transcript of a
+		## A workspace that keeps no team data keeps no tracking item and no audit transcript of a
 		## session it starts: a start that creates a tracking item runs as `none`, and one that reuses an item is refused, since the item
 		## would be of a store that is not here.
 		local teamDataKept="yes"
@@ -923,7 +923,7 @@ case "$1" in
 		fi
 
 		local timestamp receiptId
-		## The ruled name form, seconds variant, in UTC: a dispatch item is a board item.
+		## The name form, seconds variant, in UTC: a dispatch item is a board item.
 		timestamp="$( date -u +%Y%m%dT%H%M%SZ )"
 
 		local parentSessionId="${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}"
@@ -1131,7 +1131,7 @@ case "$1" in
 		if [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
 			type AgentsToolsRoutineKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 			routineLockDoc="$( AgentsToolsRoutineKey "$routineFilePath" routine-lock-document )"
-			## A routine that locks a document works on the team data (the board, the inboxes): a workspace that keeps none (F13.1)
+			## A routine that locks a document works on the team data (the board, the inboxes): a workspace that keeps none
 			## has nothing for it to work on, and refuses its start at once with the gate's own line, work-duty among them. Standalone
 			## routines that lock nothing, and spawns of no routine, run there.
 			if [ -n "$routineLockDoc" ] && [ "$teamDataKept" != "yes" ] ; then
@@ -1139,7 +1139,7 @@ case "$1" in
 			fi
 			if [ -n "$routineLockDoc" ] ; then
 				type AgentsToolsRoutineLockAcquire > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
-				## The lock is named per member (F4.2): the macro of the member of the start is filled here, once, and the filled
+				## The lock is named per member: the macro of the member of the start is filled here, once, and the filled
 				## value is what the record, the brief and the unlock keep.
 				routineLockDoc="$( AgentsToolsRoutineLockFill "$routineLockDoc" "$callerName" )"
 				## The routine's short name, the middle of <owner>.<name>.routine.md, is the word of its states (<name>-running, <name>-finished).
@@ -1215,7 +1215,7 @@ case "$1" in
 		local spawnDescriptionKept="" sessionCommentKept="" sessionTitleRoutine="" sessionTitleItem=""
 		spawnDescriptionKept="$( AgentsToolsTaskTextKept "$spawnDescription" )"
 		sessionCommentKept="$( AgentsToolsTaskTextKept "$sessionNameOrComment" )"
-		## The default title by kind (S21.20), for the run that opens the session and no other:
+		## The default title by kind, for the run that opens the session and no other:
 		## a dispatch document's own title, else the routine's, else the member's with its id.
 		if [ -z "$sessionCommentKept" ] && [ "$sessionId" = "$MDAT_SPAWN_SESSION_ID" ] ; then
 			sessionTitleItem=""
@@ -1268,7 +1268,7 @@ case "$1" in
 		if [ -d "$sandboxRoot" ] ; then
 			echo "$MDSC_CMD: agent-spawn-proxy: joining the existing sandbox of $sandboxName" >&2
 		fi
-		mkdir -p "$sandboxInput" "$sandboxRoot/output" "$sandboxRoot/output/$callerName" || {
+		mkdir -p "$sandboxInput" "$sandboxRoot/output" "$sandboxRoot/output/$callerName" "$sandboxRoot/tmp" || {
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: can't create the spawn sandbox: $sandboxRoot" >&2
 			type AgentsToolsRoutineLockUnlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
 			[ "$routineLockTaken" != "yes" ] || AgentsToolsRoutineLockUnlock "$routineLockDoc" "$sessionId" "the start of $routineRecorded failed" || :
@@ -1298,7 +1298,7 @@ case "$1" in
 		AgentsToolsCommsPrintbackSessionInUse "$sessionId" && sessionPrintback="$( AgentsToolsCommsPrintbackChannelId "$sessionId" 2> /dev/null )" || :
 		type AgentsToolsRootHarnessKindRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.include"
 		[ "$( AgentsToolsRootHarnessKindRead "$sessionId" 2> /dev/null )" = "track" ] && sessionTrack="true" || sessionTrack=""
-		## A WORK-DUTY'S SESSION THREAD IS IN THE OWNER'S CONVERSATION (S23.4), opened by its own start
+		## A WORK-DUTY'S SESSION THREAD IS IN THE OWNER'S CONVERSATION, opened by its own start
 		## post, where anyone posts to it and a Wait reads it; its tooling thread stays in event-track.
 		## The duty still starts alone, and a restart joins the thread its session already has.
 		local workDutyStart=""
@@ -1523,9 +1523,9 @@ case "$1" in
 			printf 'parent-spawn-id: %s\n' "${parentSessionId:-none}"
 			## How this run was started, the session that started it, and where it reports to, where there is one.
 			printf 'start-context: %s\n' "$startContext"
-			## The locking document this run's session holds for its routine, given back where the last run of the session closes (F6.2).
+			## The locking document this run's session holds for its routine, given back where the last run of the session closes.
 			[ -z "$routineLockDoc" ] || printf 'routine-lock: %s\n' "$routineLockDoc"
-			## How far the cacheable prefix of this spawn reaches (F10.7), the routine's `cache-prefix:` (armed or routine),
+			## How far the cacheable prefix of this spawn reaches, the routine's `cache-prefix:` (armed or routine),
 			## for F10.8 to read.
 			[ -z "$spawnCachePrefix" ] || printf 'cache-prefix: %s\n' "$spawnCachePrefix"
 			## A subtask of a `routine`-prefix session carries the parent's prefix and the routine that prefix mixes, so its
@@ -1542,7 +1542,7 @@ case "$1" in
 			## session may have no record of its own to read it from.
 			[ -z "$spawnCallMember" ] || printf 'parent-member: %s\n' "$spawnCallMember"
 			[ -z "$spawnForMember" ] || printf 'for-member: %s\n' "$spawnForMember"
-			## The run this one restarts, where it is a restart: whose seat it takes over (F6.9).
+			## The run this one restarts, where it is a restart: whose seat it takes over.
 			[ -z "$restartedFromSaid" ] || printf 'restarted-from: %s\n' "$restartedFromSaid"
 			[ -z "$parentThread" ] || printf 'parent-thread: %s\n' "$parentThread"
 			printf 'tracking-name: %s\n' "$sandboxName"
@@ -1558,7 +1558,7 @@ case "$1" in
 			printf 'cli-setting: %s\n' "$spawnCliSetting"
 			## The id the launcher gives the CLI on its command line, the word a run is recognised by (AgentsToolsRunProcesses).
 			printf 'cli-session-id: %s\n' "$MDAT_SPAWN_SESSION_ID"
-			## THE CACHE IT RUNS ON (S18.4): the wait round of its CLI service, the seconds that cache lives and the wakes of that
+			## THE CACHE IT RUNS ON: the wait round of its CLI service, the seconds that cache lives and the wakes of that
 			## round which repay writing it again, kept here because the schedule does not read the spawn concern's own files.
 			## A service with no prices read leaves all three empty, and an idle duty on it never keeps.
 			local spawnCacheRow="" spawnCacheRound="" spawnCacheLife="" spawnCacheTurns=""
@@ -1581,7 +1581,7 @@ case "$1" in
 			printf 'owner: %s\n' "$callerName"
 			## The routine this session runs, whose allows hold for it.
 			[ -z "$routineRecorded" ] || printf 'routine: %s\n' "$routineRecorded"
-			## THE SESSION'S ROUTINE STACK (S6.27): one line a frame, the bottom first. A run that joins a session
+			## THE SESSION'S ROUTINE STACK: one line a frame, the bottom first. A run that joins a session
 			## which already has frames keeps them, so every run of one session agrees on where it stands.
 			if [ -n "$routineStackLines" ] ; then
 				local routineStackHeld=""
@@ -1591,7 +1591,7 @@ case "$1" in
 				fi
 				printf '%s\n' "${routineStackHeld:-$routineStackLines}"
 			fi
-			## The parent routine an ad-hoc child inherited its prefix from (F10.7), read by the
+			## The parent routine an ad-hoc child inherited its prefix from, read by the
 			## harness prefetch in place of `routine` so the child's prefix matches its parent's.
 			[ -z "$prefixRoutineRecorded" ] || printf 'prefix-routine: %s\n' "$prefixRoutineRecorded"
 			printf 'status: %s\n' "spawn-started"
@@ -1625,7 +1625,7 @@ case "$1" in
 			[ "$routineLockTaken" != "yes" ] || AgentsToolsRoutineLockUnlock "$routineLockDoc" "$sessionId" "the start of $routineRecorded failed" || :
 			set +e ; return 1
 		}
-		## Its member's seat in the session, taken at its start (F6.9): where a live run took it
+		## Its member's seat in the session, taken at its start: where a live run took it
 		## since the check above, this run starts without it, and takes it once that one has ended.
 		AgentsToolsSessionSeatTake "$sessionId" "$callerName" "$sandboxTracking" > /dev/null 2>&1 || :
 		## The parent now has this run as a seat to review: its permission files are written again here, once, so no check scans for it.
@@ -1633,7 +1633,7 @@ case "$1" in
 			type AgentsToolsGrantsStoreTouch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 			AgentsToolsGrantsStoreTouch "$parentSessionId" "$MMDAPP" > /dev/null 2>&1 || :
 		;; esac
-		## A SESSION THAT STARTS AGAIN SHOWS NO END (S6.37): a run that restarts, or resumes, the session takes the
+		## A SESSION THAT STARTS AGAIN SHOWS NO END: a run that restarts, or resumes, the session takes the
 		## end marks off its root message. A start that is neither asks nothing and reacts to nothing.
 		if [ -n "$restartedFromSaid$resumeFrom$resumeContextFile" ] ; then
 			AgentsToolsSpawnProxyRootMarkClear "$sessionId" || :
@@ -1673,7 +1673,7 @@ case "$1" in
 			"Read-only input: $sandboxInput, this run's own and no other run's" \
 			"Writable output, for deliverables and working files: $sandboxRoot/output" \
 			"Your own scratch inside it: $sandboxRoot/output/$callerName" )"
-		## A start with no routine has no tooling block to list the session thread (F7.2), BatchTools (F7.8) and Contacts (F7.10) in, so its
+		## A start with no routine has no tooling block to list the session thread, BatchTools and Contacts in, so its
 		## brief carries the same lines; the kind routines' tooling blocks list them for every routine run. The BatchTools line
 		## is the one line of the routine files' tooling blocks, character for character (AgentsThisSessionCheck counts it).
 		local contactsLine="Contacts, the people you meet and reach, are kept by tooling and not by hand: DistroAgentsContacts.fn.sh --contacted-by <value> when someone writes to you, --reach-contact <id> to write to someone, --collect-contact to record one."
@@ -1692,7 +1692,7 @@ case "$1" in
 			AgentsToolsBoardItemInto sandboxItem "$trackedItemName" || :
 		fi
 		AgentsToolsStartStepMark sandbox
-		## THE ROUTINE'S INPUT SCANS (F6.3), run by the spawner itself, after the lock (F6.2) and with no instruction to an agent:
+		## THE ROUTINE'S INPUT SCANS, run by the spawner itself, after the lock and with no instruction to an agent:
 		## the `input-scan-def:` lines of the routine (its own, else its kind routine's), one for each scan, their macros filled
 		## from this spawn's context, the results saved to input/input-scan.md of this run's own folder, which the brief names.
 		local inputScanDef="" inputScanFile="" scanStepsFile="" seedRoutineSteps=""
@@ -1768,7 +1768,7 @@ case "$1" in
 			|| sessionThreadNone="none -- this session starts alone, so it has no session thread yet: one is opened in magic-team when it brings a member in, and session-current names it from then on. Its tracking thread in event-track is the tooling's own record of this run, and takes no message of yours"
 		[ -z "$sessionPrintback" ] \
 			|| sessionThreadNone="none -- this session's external side is the root-native printback channel, $sessionPrintback (channel kind: printback): report and wait there, and address a dismissal to the member it is for. It opens no Slack thread and takes no Slack call."
-		## THE TOOLING-THREAD KIND (F3.1): the session's external side is the tooling thread its copies go to,
+		## THE TOOLING-THREAD KIND: the session's external side is the tooling thread its copies go to,
 		## named by the record the start post above opened, and no session thread is opened for it.
 		if [ -n "$sessionTrack" ] ; then
 			local sessionTrackThread=""
@@ -1849,7 +1849,7 @@ case "$1" in
 					*) echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the communications reader could not be started: ${commsSaid#failed - } -- the run goes on, and its waits read the thread themselves" >&2 ;;
 				esac
 			fi
-			## THE SCHEDULE'S SERVICE THREAD is asked for beside them (S12.12), one of the three places that ask: a rig where nothing
+			## THE SCHEDULE'S SERVICE THREAD is asked for beside them, one of the three places that ask: a rig where nothing
 			## else runs still starts its schedule at its first spawn. The ask is its own responsibility block, one bounded look, and a thread that
 			## lives costs it nothing. A start that fails is one warning in this run's log, and the run goes on.
 			local scheduleSaid=""
@@ -1886,7 +1886,7 @@ case "$1" in
 			## From here each step is called so that its own failure never ends this shell before
 			## the record is closed.
 			set -e
-			## A work-duty that ended on its final answer is resumed here too, as in the waiting branch (S4.6).
+			## A work-duty that ended on its final answer is resumed here too, as in the waiting branch.
 			local spawnProxyContinueExitCode="$bgExitCode"
 			AgentsToolsSpawnProxyWorkDutyContinue "$sessionThread" "$sessionId" "$sandboxTracking" "$outputFile" "$bgExitCode" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"} || :
 			bgExitCode="$spawnProxyContinueExitCode"

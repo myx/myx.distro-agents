@@ -189,6 +189,7 @@ AgentsToolsCommsCacheMerge \"\$agentsCommsCacheDir\" \"\$seedRead\" \"\$seedAt\"
 rigOwnerStoreFns(){
 	local ownerOrigin
 	ownerOrigin="$( rigOwnerOf rigOwnerOrigin rigOrigin "${MDLT_ORIGIN:-}" )"
+	[ -n "${agentsSpawnedStoreLeaf:-}" ] || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include" || return 1
 	MMDAPP="$( rigOwnerOf rigOwnerWs rigWs )"
 }

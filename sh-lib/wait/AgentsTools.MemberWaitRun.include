@@ -60,7 +60,7 @@
 		## What a probe reads from is not what the baseline is taken against. With no cut-off, a source that can narrow reads from the wait's start.
 		local waitReadFloor="${waitSince:-$waitStart}"
 
-		## Sources are read shortest check interval first (S5.7), sorted once: no interval changes while one wait runs. The sort comes before
+		## Sources are read shortest check interval first, sorted once: no interval changes while one wait runs. The sort comes before
 		local roundPlanSource roundPlanTtl roundPlanTtls=() roundPlanNames=() roundPlanCount=0 roundPlanAt
 		type AgentsToolsSourceTtlInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.include"
 		for roundPlanSource in $waitSources ; do
@@ -98,7 +98,7 @@
 				done
 			fi
 		fi
-		## THE SIDE FILES OF A SOURCE MOVE WITH IT (S12.362): in the kept folder a source's own working files (now.<index>.*: a DM's or a
+		## THE SIDE FILES OF A SOURCE MOVE WITH IT: in the kept folder a source's own working files (now.<index>.*: a DM's or a
 		if [ "$waitMode" = "default" ] && [ -n "${waitDirKept:-}" ] && [ -n "${waitStoredSources// /}" ] ; then
 			local moveStage="$waitDir/.move" moveFrom moveTo moveSource moveFile moveDir
 			rm -rf "$moveStage" 2> /dev/null ; mkdir -p "$moveStage" 2> /dev/null || moveStage=""
@@ -213,7 +213,7 @@
 		## The stored baselines are taken over above; what is stored again is this wait's own.
 		[ "$waitMode" != "default" ] || rm -f "$waitStateDir"/base.* 2>/dev/null || :
 
-		## THE NAP STARTS NO PROCESS (S12.7): a `sleep` a tick is a fork a tick, and an idle run waits a tick a second for
+		## THE NAP STARTS NO PROCESS: a `sleep` a tick is a fork a tick, and an idle run waits a tick a second for
 		local waitNapFifo="" waitNapLine="" waitNapPointer=""
 		if mkfifo "$waitDir/nap.fifo" 2> /dev/null || [ -p "$waitDir/nap.fifo" ] ; then
 			## The redirection is on the block and not on the `exec`, which given redirections alone would keep them for the
@@ -225,7 +225,7 @@
 			{ mkdir -p "${waitNapPointer%/*}" && printf '%s\n' "$waitDir/nap.fifo" > "$waitNapPointer" ; } 2> /dev/null || waitNapPointer=""
 		fi
 
-		## A SOURCE READ ONCE IS BOUND BY THE WAIT'S DEADLINE (S12.27). A probe whose Slack thread the cache cannot serve falls back to a live
+		## A SOURCE READ ONCE IS BOUND BY THE WAIT'S DEADLINE. A probe whose Slack thread the cache cannot serve falls back to a live
 		local waitReadBoundBase="${MDAT_SLACK_READ_BOUND_SECONDS:-120}"
 		case "$waitReadBoundBase" in ''|*[!0123456789]*) waitReadBoundBase=120 ;; esac
 		local waitRound=0 waitOutcome="TIMEOUT" waitHits=""
@@ -324,7 +324,7 @@
 								roundTtl="${waitRoundTtl[$roundIndex]}"
 								## The TTL the caller gave the source when it added it, where it gave one.
 								case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
-								## The source backs off while it brings nothing, from its TTL to twenty times it -- quiet from its floor, or from this wait's start where the floor is older (S27.9).
+								## The source backs off while it brings nothing, from its TTL to twenty times it -- quiet from its floor, or from this wait's start where the floor is older.
 								roundQuietFrom="${waitFloorOf[$roundIndex]%%.*}"
 								case "$roundQuietFrom" in ''|*[!0123456789]*) roundQuietFrom="$waitStart" ;; *) [ "$roundQuietFrom" -ge "$waitStart" ] || roundQuietFrom="$waitStart" ;; esac
 								roundQuiet=$(( roundNow - roundQuietFrom ))
@@ -373,7 +373,7 @@
 				;; esac
 				## A probe past the bound is never cut short, but it no longer holds the call: a costly probe is handed to the task wrapper.
 				roundProbeTimeout=""
-				## THE SOURCE'S OWN BOUND (S12.27): a source not yet read in this call gets its whole read bound; one read already gets what is
+				## THE SOURCE'S OWN BOUND: a source not yet read in this call gets its whole read bound; one read already gets what is
 				roundReadBound="$waitReadBoundBase"
 				case "$waitReadSources" in
 					*"[$roundSource]"*)
@@ -541,7 +541,7 @@
 			if [ -n "$waitDeadline" ] && [ "$waitNow" -ge "$waitDeadline" ] ; then
 				break
 			fi
-			## THE NAP IS THE NEAREST PENDING CHECK (S5.7), never longer than the caller's own interval: with nothing due a
+			## THE NAP IS THE NEAREST PENDING CHECK, never longer than the caller's own interval: with nothing due a
 			waitNap="$waitPoll"
 			## A wait woken by pokes naps its long fallback: the interval was not named, the nap is a fifo, and no source is one that no writer pokes.
 			if [ -n "$waitNapFifo" ] && [ "$waitBackoff" = "true" ] && [ "$waitNap" -lt "${agentsWaitIdleSeconds:-0}" ] 2> /dev/null ; then

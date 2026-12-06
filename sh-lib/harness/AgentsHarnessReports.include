@@ -12,8 +12,7 @@
 ## an omission must never be read as. Prints the body; non-zero, with the reason in
 ## report-post.err, when the template could not fill it.
 AgentsHarnessFormalBody(){ ## block `<Section>/<heading>`
-	type AgentsHarnessAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.include"
-	AgentsHarnessAskPost || return 3
+	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	ASKP_BLOCK="$1" AgentsToolsAskPostFill block report.post.format.md "" 2> "$harnessScratch/report-post.err"
 }
 

@@ -63,7 +63,13 @@ AgentsToolsRunPids(){ ## spawn id -- stdin: process list text
 
 ## When a process of this host started, as one word; nothing when there is no such process.
 AgentsToolsRunProcessStart(){ ## pid
-	LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
+	local startOut=""
+	startOut="$( LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+	## A sandbox that blocks ps: the pid stands for the start, so the run reads alive while kill -0 sees it and gone when it does not.
+	if [ -z "$startOut" ] && kill -0 "$1" 2>/dev/null ; then
+		startOut="pid:$1"
+	fi
+	printf '%s\n' "$startOut"
 }
 
 ## Whether the process a spawn record names as the one its launch started is still that same
@@ -245,7 +251,7 @@ AgentsToolsSpawnRuns(){ ## spawn id, its record file (may be empty)
 	return 1
 }
 
-## THE LIVENESS OF ONE SPAWN, A CACHED READING (S23.6): one word, `alive`, `gone` or `unknown`; rc 0 for alive and gone, 2 for unknown. A run is alive while a process
+## THE LIVENESS OF ONE SPAWN, A CACHED READING: one word, `alive`, `gone` or `unknown`; rc 0 for alive and gone, 2 for unknown. A run is alive while a process
 ## of this host runs as it (AgentsToolsSpawnRuns); gone when none does and its record, of this host, names the process its launch started (`run-process:`);
 ## unknown where nothing here can tell: no record, a record of another host, one that names no process. Unknown is never read as gone, so nothing is closed or
 ## restarted on it, and never as alive, so nothing shows it running; it is not cached. alive and gone are kept in .local/agents/liveness/<spawn id> as

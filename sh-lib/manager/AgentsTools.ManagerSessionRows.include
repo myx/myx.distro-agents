@@ -192,7 +192,7 @@ AgentsToolsManagerSessionStoreRows(){ ## stored rows text, the operation as it w
 	printf '%s\n' "$storeRows" > "$storeFile" 2> /dev/null || { rm -f "$storeFile" 2> /dev/null ; return 1 ; }
 	AgentsToolsRegistryMeasureRows "$storeFile" "" "" 17
 	rm -f "$storeFile" 2> /dev/null
-	type AgentsToolsManagerSessionRowsRender > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.Render.include"
+	type AgentsToolsManagerSessionRowsRender > /dev/null 2>&1 || { echo "⛔ ERROR: $MDSC_CMD $storeOp: the session-rows renderer is not loaded" >&2 ; return 1 ; }
 	AgentsToolsManagerSessionRowsRender "$measuredDated" "$storePending" "$storeActive" "" "$storeKept" "$storeControl"
 }
 

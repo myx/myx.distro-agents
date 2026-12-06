@@ -98,7 +98,7 @@ AgentsToolsScheduleMemberFlagLines(){ ## epoch
 	return 0
 }
 
-## THE PACE OF A TOOL CALL ON THIS RIG (S12.13, the owner's ruling of 9 November): the median MACHINERY time of the calls the LIVE runs
+## THE PACE OF A TOOL CALL ON THIS RIG: the median MACHINERY time of the calls the LIVE runs
 ## wrote into their `context.jsonl` in the last MDAT_TOOL_PACE_WINDOW_SECONDS (300): `mach_ms`, what the tooling spent around a call and
 ## not what the call itself ran (a Bash child, a Wait's waiting), by the record's own clock. A duty start waits while that median is 4 s
 ## (MDAT_TOOL_PACE_MS, 4000) or more, because a start on a machine this slow is what the owner's throttle forbids. A rig with no live run
@@ -127,7 +127,7 @@ AgentsToolsSchedulePaceText(){ ## -- one line: what was read, and what it decide
 	fi
 	if [ -z "$paceMedian" ] && { [ -n "${agentsSchedulePassNow:-}" ] || [ "$paceTtl" -eq 0 ] ; } ; then
 	case "$paceNow" in ''|*[!0123456789]*) paceNow="$( date +%s )" ;; esac
-	## THE MEASURE (the owner's ruling): the MACHINERY time of each call, mach_ms, what the tooling spent around the call and not what the
+	## THE MEASURE: the MACHINERY time of each call, mach_ms, what the tooling spent around the call and not what the
 	## call itself ran (a Bash child's run, a Wait's waiting); dur_ms only where a record predates it. Of the LIVE runs alone, those whose
 	## spawn record says spawn-started: a stopped rig reads "no live run", never a fast pace. Within the window by the record's own
 	## clock (ms), so no call older than the window counts. One awk a file, no grep and no sed.
@@ -155,7 +155,7 @@ AgentsToolsSchedulePaceText(){ ## -- one line: what was read, and what it decide
 						for ( callAt = 1 ; callAt in callMach ; callAt++ ) if ( callMach[callAt] != "" ) print callMach[callAt]
 						next
 					}
-					## A batch record of the older shape carries its whole span as one call, which is what the ruling forbids: it is no call.
+					## A batch record of the older shape carries its whole span as one call: it is no call.
 					if ( index( $0, "\"tool\":\"BatchTools\"" ) ) { next ; }
 					if ( match( $0, /"mach_ms":[0-9]+/ ) ) { print substr( $0, RSTART + 10, RLENGTH - 10 ) ; next ; }
 					if ( match( $0, /"dur_ms":[0-9]+/ ) ) { print substr( $0, RSTART + 9, RLENGTH - 9 ) ; }
@@ -199,7 +199,7 @@ AgentsToolsSchedulePaceText(){ ## -- one line: what was read, and what it decide
 	case "$( AgentsToolsSchedulePaceVerdict "$paceMedian" "$paceCount" "$paceWindow" "$paceLimit" )" in
 		light)
 			## A LIGHT LOAD IS NOT A BLOCKER: a slow call on a machine making few calls a minute is a slow machine, not contention,
-			## so the rate decides before the timing does (the owner's rule).
+			## so the rate decides before the timing does.
 			printf 'pace: %s.%ss machinery a call, %s calls in %s minutes (%s a minute) -- a light load, a duty start is allowed\n' "$(( paceMedian / 1000 ))" "$(( paceMedian % 1000 / 100 ))" "$paceCount" "$(( paceWindow / 60 ))" "$(( paceCount * 60 / paceWindow ))"
 		;;
 		under) printf 'pace: %s.%ss machinery a call, %s calls in %s minutes -- under %ss, a duty start is allowed\n' "$(( paceMedian / 1000 ))" "$(( paceMedian % 1000 / 100 ))" "$paceCount" "$(( paceWindow / 60 ))" "$(( paceLimit / 1000 ))" ;;

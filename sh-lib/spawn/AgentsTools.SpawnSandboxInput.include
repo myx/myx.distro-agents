@@ -84,7 +84,7 @@ AgentsToolsSpawnSandboxFillInput(){ ## this run's input folder, brief text, boar
 		done
 	} > "$fillInput/pointers.md" 2>/dev/null
 	[ -z "$fillConversations" ] || AgentsToolsSpawnConversationHistory "$fillInput/conversation.md" "$fillMember" "$fillConversations" "$fillItem"
-	## The result of the routine's own input scan, which the spawner ran (F6.3), beside the brief and the pointers. The
+	## The result of the routine's own input scan, which the spawner ran, beside the brief and the pointers. The
 	## brief names this file only when this start ran a scan, so the name always holds this start's report.
 	if [ -n "${6:-}" ] && [ -f "$6" ] ; then
 		mv -f "$6" "$fillInput/input-scan.md" 2>/dev/null || :

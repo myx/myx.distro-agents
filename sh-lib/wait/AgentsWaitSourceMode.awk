@@ -1,6 +1,6 @@
 #!/usr/bin/env awk
 
-# The short and the full form of a source the caller added (F3.3, Settled): reads the rendering of a Slack source -- a head line
+# The short and the full form of a source the caller added: reads the rendering of a Slack source -- a head line
 # `<ts> | <user> |<annotations> <text>` for each message and the lines under it -- on its standard input and prints it in the form the
 # source was added in. Lines ahead of the first head pass through as they are.
 #
@@ -9,7 +9,7 @@
 #   -v member      the member whose wait this is
 #   -v cutFlag     short: a file made when a message was cut, for the caller to say how to read it in full, once
 #   -v dir         full: the folder a message too long for the return is kept in, one file a message, <dir>/<ts>.md, with the message whole
-#   -v longBytes   full: the size over which a message is too long for the return (F2.4's threshold)
+#   -v longBytes   full: the size over which a message is too long for the return
 #   -v indexFile   the source's index cache file, a line for each message once: `<ts> | <user> | <what was served>` and, for one kept as a file, ` -> <file>`;
 #                  empty where the session has no folder to keep it in
 #

@@ -149,7 +149,7 @@ AgentsWaitProbeSlack(){
 	## member's own account is not in. Given by the ask probe, or by the collector for the one
 	## read it makes of such a question (MDAT_WAIT_READ_AS_BOT).
 	local probeAsBot="${9:-${MDAT_WAIT_READ_AS_BOT:-}}"
-	## A READ FROM NO FLOOR IS REFUSED BY THE OPERATION (S12.22), and a Wait always names one: a caller outside a Wait
+	## A READ FROM NO FLOOR IS REFUSED BY THE OPERATION, and a Wait always names one: a caller outside a Wait
 	## reads from its own start, so the read costs what arrived from now on and never the whole history.
 	case "$probeSince" in ''|*[!0-9.]*) probeSince="$( date +%s )" ;; esac
 	local probeArgs probeThread="false" probeMode="" probePersonRc=1
@@ -260,7 +260,7 @@ AgentsWaitProbeSlack(){
 	## lines are the rendering, and the JSON formatter would print nothing of them -- so no bare conversation
 	## ever returned an arrival.
 	if [ "$probeThread" = "true" ] ; then
-		## The one rendering (epic S11): the function the read operation and the comms cache render through.
+		## The one rendering: the function the read operation and the comms cache render through.
 		type AgentsToolsSlackFormatPagedConversation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 		AgentsToolsSlackFormatPagedConversation "$probeMember" "$( < "$probeOut.read" )" > "$probeOut.rendered" 2>> "$probeOut.err" || probeRc=$?
 	else
@@ -448,7 +448,7 @@ AgentsWaitReadRendered(){ ## member, read target, thread|conversation, oldest (a
 	fi
 	AgentsWaitOwnFile "$readOut.read" || return 2
 	if [ "$readKind" = "thread" ] ; then
-		## The one rendering (epic S11): the function the read operation and the comms cache render through.
+		## The one rendering: the function the read operation and the comms cache render through.
 		type AgentsToolsSlackFormatPagedConversation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 		AgentsToolsSlackFormatPagedConversation "$readMember" "$( < "$readOut.read" )" > "$readOut" 2>> "$readOut.err" || readRc=$?
 	else

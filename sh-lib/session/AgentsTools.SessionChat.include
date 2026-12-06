@@ -2,8 +2,8 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SessionChat.include -- the session chat file (F9.1 of the refactorings epic), and the one reader of it
-## (F3.3, F9.2, F4.1). The session comms channel, though it is a Slack thread, is recorded in a file of the session's
+## AgentsTools.SessionChat.include -- the session chat file, and the one reader of it.
+## The session comms channel, though it is a Slack thread, is recorded in a file of the session's
 ## folder and served to members from it. Sourced, never run. Functions only.
 ##
 ## ONE FILE A SESSION, because the tooling keeps one message record per session and never one per thread:
@@ -26,12 +26,12 @@
 ## message the run's own tools sent, `slack` for one read from the thread, `history` for one that was there before the
 ## run began (there for whoever reads the thread, never new to a floor), `reply:<member>` for a reply to a post of that
 ## member, `console` for the console's message to a session with no thread, `printback` for the root-native
-## printback channel's (F2.2, AgentsTools.CommsPrintback.include), whose conversation is the channel-id
+## printback channel's, whose conversation is the channel-id
 ## `printback:<session>` and which never opens a thread, `delivered` for a message another session sent into this
 ## session's thread, recorded here by its send (AgentsToolsSessionChatDeliverCopy), and `notice` for a background notice the spawn proxy
-## recorded on that channel (F3.3, AgentsToolsCommsPrintbackNoticeRecord): the floor never delivers a notice
+## recorded on that channel: the floor never delivers a notice
 ## block, and the next foreground call surfaces it as one line of the digest. A direct message the session imported for one member
-## (S12.29) has the origin `dm:<member>`, and that member's floor alone delivers it, as it delivers a reply to its own post. <seen> is
+## has the origin `dm:<member>`, and that member's floor alone delivers it, as it delivers a reply to its own post. <seen> is
 ## the members whose own Wait delivered the block itself, comma-joined, `-` for none; the notice digest marks a notice it printed in
 ## that same field, so a notice is surfaced once.
 ##
@@ -43,7 +43,7 @@
 ## THE FLOOR, AgentsToolsSessionChatFloor, is what a run's tool returns and its Wait deliver of the file, from the pointer
 ## forward (AgentsSessionChatRead.awk): the executor of the session every message of its thread (and, in a session with no
 ## thread, its `local` console message), a participant the ones that tag or mention it, every run the replies to its own
-## posts, and the session's own printback channel's message (F2.2) either way. It reads the file and no network. The file is
+## posts, and the session's own printback channel's message either way. It reads the file and no network. The file is
 ## filled by the write path (AgentsToolsSessionChatSend), by the root-native printback kind
 ## (AgentsTools.CommsPrintback.include) and by whoever reads the thread or a reply from Slack
 ## (AgentsToolsSessionChatImport): the Wait of a run, and the communications reader of F9.3 (AgentsTools.SessionComms.include),
@@ -51,12 +51,12 @@
 ## a reader does not pass it (AgentsSessionChatRead.awk), for five minutes at most, until it has one or is given up, when its
 ## conversation in the index reads `refused` or `unknown` instead. A printback block has no ts and is no post: its
 ## conversation is its channel-id, so it is read at once. A `notice` block is no message of the floor's at all: it
-## is a background notice (F3.3), and the next foreground call's digest alone surfaces it, one line, marking it in
+## is a background notice, and the next foreground call's digest alone surfaces it, one line, marking it in
 ## the index's seen field so it is never surfaced twice (AgentsToolsCommsPrintbackNoticeDigest).
 ##
 ## A write takes the one local lock of the session's file for the length of one append, one stamp, one import or one pointer,
 ## so the number of a block and the line of its header are what they say, however many runs and waits of the session write at once.
-## AN APPEND GOES THROUGH THE WORKSPACE'S CHAT WRITER where that thread is on (AgentsTools.SessionChatWriter.include, S5.8): one
+## AN APPEND GOES THROUGH THE WORKSPACE'S CHAT WRITER where that thread is on (AgentsTools.SessionChatWriter.include): one
 ## hand appends, warm, and answers the block's number over a fifo; the locked append here is what the thread itself runs, and the
 ## fallback of a writer the thread did not answer.
 ##
@@ -278,8 +278,8 @@ AgentsToolsSessionChatViaWriter(){ ## kind, the arguments of the direct write
 ## (AgentsToolsSessionChatDeliverStamp), and through the thread its first request in a workspace starts the thread inside
 ## that probe, which then misses its bound (`AgentsThisSessionCheck`, the --to-@any scene: `WAIT-NEVER-READ: [chat:...]`,
 ## 7 s of a 5 s bound); the ask costs five processes against the direct write's three besides. The thread takes `stamp` all
-## the same, for the day an ask costs less than the lock (S12.11).
-## A STAMP IS ONE APPENDED LINE (S1 item 11): the index is never rewritten, because every stamp used to rewrite it whole. It
+## the same, for the day an ask costs less than the lock.
+## A STAMP IS ONE APPENDED LINE: the index is never rewritten, because every stamp used to rewrite it whole. It
 ## goes into `<session>/session.chat.stamps`, `<block>\t<ts>\t<conversation:thread>\t<seen>`, and AgentsToolsSessionChatResolve
 ## lays it over the index for whoever reads. A ts of `-` is a block that is not posted yet, as the index says it.
 AgentsToolsSessionChatStamp(){ ## session, block number, ts, conversation:thread
@@ -295,7 +295,7 @@ AgentsToolsSessionChatStamp(){ ## session, block number, ts, conversation:thread
 	return 0
 }
 
-## THE INDEX AS A READER SEES IT (S1 item 11): the index's own line per block, with the stamps over it. Prints the effective index,
+## THE INDEX AS A READER SEES IT: the index's own line per block, with the stamps over it. Prints the effective index,
 ## in the index's six columns and its order. rc 1 where the session has none. It takes two paths, the index file and the stamps
 ## file, so a caller that holds both names them and nothing is looked up.
 ## THE STAMPS ARE READ WHOLE AND FOLDED IN MEMORY: one line a stamp and one a seen mark, a few thousand at most for a session of
@@ -452,7 +452,7 @@ AgentsToolsSessionChatPointerInto(){ ## variable, session, reader
 ## DIRECT, not through the thread: a pointer moves on every floor read, and one ask to the thread costs its caller four
 ## processes (a reply fifo made and removed by mktemp, rm, mkfifo, rm: AgentsToolsOnDemandThreadAsk) and the request file a
 ## fifth, against the three of the direct write (mktemp, awk, mv). The thread takes `pointer-set` and `pointer-unset` all the
-## same, for the day an ask costs less than the lock (one reply fifo a caller process, S12.11).
+## same, for the day an ask costs less than the lock (one reply fifo a caller process).
 AgentsToolsSessionChatPointerSet(){ ## session, reader, value, max (optional)
 	local pointerDir pointerFile pointerTmp chatLock="" pointerMember
 	pointerMember="$( AgentsToolsSessionChatPointerMember "$2" )"
@@ -549,7 +549,7 @@ AgentsToolsSessionChatReaderInit(){ ## session, member
 ## delivered (AgentsToolsSessionChatDelivered), empty where nothing was read. A member with no pointer yet gets one at the
 ## end of the file and nothing is printed. <covered> is the spaced <channel>:<thread> a source of the same Wait reads itself.
 ##
-## THE SESSION CHANNEL'S OWN READ (F7.2, ThisSession's --wait-session-channel): agentsSessionChatFilter, spaced words of me, here, any, set
+## THE SESSION CHANNEL'S OWN READ: agentsSessionChatFilter, spaced words of me, here, any, set
 ## by the caller for the one call, reads the messages of the session thread by those words in place of the floor's rule for them
 ## (AgentsSessionChatRead.awk, -v filter). The pointer then stops in front of the first block the floor owes the member that the words
 ## passed over, and agentsSessionChatSeen names the blocks delivered beyond it, spaced, for AgentsToolsSessionChatSeen to mark.
@@ -589,13 +589,13 @@ AgentsToolsSessionChatFloor(){ ## session, member, covered (optional), `deliver`
 		esac
 	fi
 	[ -s "$floorDir/$agentsSessionChatName.index" ] || return 0
-	## A STAMP ADDS NO BLOCK (S1 item 11), so the number of blocks is the index's own count: this path resolves nothing.
+	## A STAMP ADDS NO BLOCK, so the number of blocks is the index's own count: this path resolves nothing.
 	while IFS= read -r floorLine ; do floorCount=$(( floorCount + 1 )) ; done 2> /dev/null < "$floorDir/$agentsSessionChatName.index"
 	AgentsToolsSessionChatPointerInto floorPointer "$1" "read:$2" || return 0
 	case "$floorPointer" in ''|*[!0123456789]*) return 0 ;; esac
 	[ "$floorCount" -gt "$floorPointer" ] || return 0
 	floorThread="$( AgentsToolsSessionChatThread "$1" )" || :
-	## THE TOOLING-THREAD KIND (F3.1): a session whose external side is the tooling thread -- the `track` kind of a
+	## THE TOOLING-THREAD KIND: a session whose external side is the tooling thread -- the `track` kind of a
 	## root-harness session -- keeps no session thread, and records what it sends with that thread as the block's
 	## conversation. Those blocks are the session's own as a printed one is, so a bare Wait of it reads them back
 	## from the one chat file (AgentsSessionChatRead.awk's own-thread rule, given that thread here). No other
@@ -614,14 +614,14 @@ AgentsToolsSessionChatFloor(){ ## session, member, covered (optional), `deliver`
 	AgentsToolsSessionChatReadPathDone
 	agentsSessionChatNewest="$( LC_ALL=C sed -n '/^newest /{ s/^newest //p; q; }' "$floorSide" 2> /dev/null )"
 	agentsSessionChatSeen="$( LC_ALL=C sed -n 's/^seen //p' "$floorSide" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
-	## The blocks this read delivered, in order: a wait keys an eyes reaction on a block number (S6.48).
+	## The blocks this read delivered, in order: a wait keys an eyes reaction on a block number.
 	agentsSessionChatBlocks="$( LC_ALL=C sed -n 's/^block //p' "$floorSide" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
-	## The message each of those blocks carried, as `<conversation>:<ts>`, where it was sent by a person (S6.48).
+	## The message each of those blocks carried, as `<conversation>:<ts>`, where it was sent by a person.
 	agentsSessionChatEyes="$( LC_ALL=C sed -n 's/^eye //p' "$floorSide" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 	floorThreadTs="$( LC_ALL=C sed -n '/^threadts /{ s/^threadts //p; q; }' "$floorSide" 2> /dev/null )"
 	rm -f "$floorSide"
 	[ "${4:-}" != "deliver" ] || AgentsToolsSessionChatDelivered "$1" "$2"
-	## A LIVE WAIT KEEPS A FLOOR OF ITS OWN FOR THE SAME THREAD (F3.3/F9.2, wait/state's `floor slack:<channel>:<ts>:conversation
+	## A LIVE WAIT KEEPS A FLOOR OF ITS OWN FOR THE SAME THREAD (wait/state's `floor slack:<channel>:<ts>:conversation
 	## <ts>`, AgentsWaitStateStore): what this call just delivered through the chat file's own pointer is moved past there too,
 	## so the next Wait does not read it again from its own, older floor. Only on an actual delivery (`deliver`), only when this
 	## session has a thread, and only when the floor's own awk pass (above) found something of that thread to deliver.
@@ -646,7 +646,7 @@ AgentsToolsSessionChatDelivered(){ ## session, member
 }
 
 ## Marks blocks as delivered to a member by its own call, in the last field of their index lines (the members, comma-joined): the
-## floor reads past a block marked for its member. ONE APPENDED LINE A BLOCK (S1 item 11), never a rewrite: the line carries the
+## floor reads past a block marked for its member. ONE APPENDED LINE A BLOCK, never a rewrite: the line carries the
 ## block's own ts and conversation as the index holds them, so the resolver needs nothing else. A number that is no block is let be.
 AgentsToolsSessionChatSeen(){ ## session, member, block number...
 	local seenSession="$1" seenDir seenFile seenMember="$2" seenNumbers seenRows chatLock=""

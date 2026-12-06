@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.HandbackNext.include -- the start of the next routine from a handback (S24 item 4). AgentsToolsHandbackNext runs where a handback has been
+## AgentsTools.HandbackNext.include -- the start of the next routine from a handback. AgentsToolsHandbackNext runs where a handback has been
 ## delivered and reviewed (--intern-op-review-next, called by the SubagentHandback tool after --intern-op-review-handback), and never changes that handback.
 ## The fact that one routine hands over to another is the predecessor routine's own frontmatter key `hands-over-to: <routine file>`: one successor, no cycle.
 ## Where the run is the executor of the routine its spawn record names, that routine declares a successor, and the outcome carries exactly one line
@@ -81,7 +81,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 	[ -n "$nextRoutineFile" ] || return 0
 	nextWant="$( AgentsToolsHandbackNextKey "$nextRoutineFile" hands-over-to )"
 	[ -n "$nextWant" ] || return 0
-	## S6.27 stage 4: the hand-over leaves its own frame `current` and opens the successor's frame with `by: routine`,
+	## The hand-over leaves its own frame `current` and opens the successor's frame with `by: routine`,
 	## in this session's stack (design lines 136 to 139). Recorded before the successor starts, so a reader of the stack
 	## sees the hand-over even where the start below is refused. A stack that cannot be recorded ends nothing.
 	if type AgentsToolsRoutineStackMove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"; then
@@ -123,7 +123,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 				case "$nextInput" in
 					*/*) nextWhy="the input is neither an absolute path of plain characters with no . or .. part, nor one bare vault epic item name: $nextInput." ;;
 					epic-blueprint-*)
-						## a name with no extension is the Markdown document of that name (the ruling in AgentsTools.InternOpVaultAudit.include)
+						## a name with no extension is the Markdown document of that name (AgentsTools.InternOpVaultAudit.include)
 						nextVaultName="$nextInput"
 						case "$nextInput" in *.*) ;; *) nextVaultName="$nextInput.md" ;; esac
 						type AgentsToolsVaultItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include"

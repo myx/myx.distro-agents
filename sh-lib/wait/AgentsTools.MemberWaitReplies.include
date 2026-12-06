@@ -17,7 +17,7 @@ type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 ## Wait, and Wait holds every post the run made. They are in sessions/<id>/last-own-post, written at
 ## each send (AgentsHarnessOwnPostRecord), a line each, the latest first: `<channel>:<thread> <ts>
 ## <addressees> <thread floor> <conversation floor> <siblings> <reactions> <checked>`, a word not known
-## yet `-`. What a post holds, as the epic's floor reads (F3.3):
+## yet `-`. What a post holds:
 ##   - every reply in its thread where the post opens it, the run's own posts apart (AgentsWaitOwnPostReplies.awk, mode thread);
 ##     inside another's thread, only the messages of the people it addressed and those that mention the run (mode channel);
 ##   - for a post at the top of its conversation, the messages after it there from the people it
@@ -26,7 +26,7 @@ type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 ##     of the run alone. The thread is read as ever: its watch does not end by time alone;
 ##   - the reactions to the post, and the mentions of the run, whatever else has ended.
 ## A post is looked at only when its TTL has passed since the last look (<checked>): 5 seconds, and 1 more
-## for every 20 it has been quiet, from its newest message seen, to a ceiling of 100 at 1900 quiet (S21.2), so a
+## for every 20 it has been quiet, from its newest message seen, to a ceiling of 100 at 1900 quiet, so a
 ## quiet thread is looked at ever more rarely, on some loop runs only, and is never dropped. A post whose thread another source
 ## of the same Wait reads is left to that source, and so is a conversation it reads by name, so a message
 ## is returned once; a post a question (AskQuestion and its kin) opened belongs to its pending record's
@@ -73,7 +73,7 @@ AgentsWaitRepliesLook(){ ## member, now (epoch), the post's line, the rendering 
 	return "$lookRc"
 }
 
-## THE RUN'S OWN BEGINNING (S6.39): the launch marker this run was given, else the launch the session folder keeps, read once
+## THE RUN'S OWN BEGINNING: the launch marker this run was given, else the launch the session folder keeps, read once
 ## for the wait into agentsWaitRepliesStart. A post never looked at is watched from here, never from its own ts. A run the
 ## tooling launched through no marker has none, and such a post keeps the older floor its line carries. It sets the variable,
 ## never prints it: a command substitution would set it in a subshell and lose it.
@@ -112,7 +112,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	done
 	lookQuiet=$(( lookNow - lookActivity ))
 	[ "$lookQuiet" -ge 0 ] || lookQuiet=0
-	## Backing off linearly to a ceiling of 100 at 1900 quiet, never past it (S21.2): a run quiet for a long time
+	## Backing off linearly to a ceiling of 100 at 1900 quiet, never past it: a run quiet for a long time
 	## still watches its own posts, rather than drifting toward an unbounded wait.
 	lookTtlQuiet="$lookQuiet" ; [ "$lookTtlQuiet" -le 1900 ] || lookTtlQuiet=1900
 	[ $(( lookNow - lookChecked )) -ge $(( 5 + lookTtlQuiet / 20 )) ] || return 1
@@ -135,7 +135,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	AgentsToolsPendingKeys has "question-ts: $lookTs" "thread-ts: $lookThread" && return 1
 	case " $agentsWaitCovered " in *" $lookChannel "*) lookChannelCovered=1 ;; esac
 	lookNewThreadFloor="$lookThreadFloor" ; lookNewChanFloor="$lookChanFloor" ; lookNewSibs="$lookSibs" ; lookNewReact="$lookReact"
-	## A POST NEVER LOOKED AT STARTS AT THE RUN'S OWN BEGINNING, never at its own ts (S6.39). What stands after the post but
+	## A POST NEVER LOOKED AT STARTS AT THE RUN'S OWN BEGINNING, never at its own ts. What stands after the post but
 	## before this run began is history: reading from the post handed it over as new and marked it seen, 373 of them over six
 	## hours old on MDV for claims written on 3 November. Where the run began before the post, the post itself is the start.
 	AgentsWaitRepliesStart ; lookStart="${agentsWaitRepliesStart:-}"

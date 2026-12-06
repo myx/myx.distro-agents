@@ -9,7 +9,7 @@
 ##
 type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 
-## THE CHAT FILE IS THE SESSION'S PRIMARY CHANNEL, ITS SLACK THREAD THE COPY (S12.15). A message one session sends into the thread
+## THE CHAT FILE IS THE SESSION'S PRIMARY CHANNEL, ITS SLACK THREAD THE COPY. A message one session sends into the thread
 ## of ANOTHER session is recorded in that session's chat file as well as in the sender's own, before Slack is called, so it reaches
 ## the runs of that session whatever Slack lets them read. The block is the receiving session's own: origin `delivered`, its
 ## conversation that session's thread from the start, so its floor gives it at once (AgentsSessionChatRead.awk); it takes the ts
@@ -101,10 +101,10 @@ AgentsToolsSessionChatWakeCopies(){ ## copies' rows, who wrote it
 
 ## The copies of one message sent into the thread of another session (above): appended to the chat file of each session that keeps
 ## <conversation:thread>, from the sender, to the addressees, origin `delivered`. Where the sender is among the addressees, one run
-## of a member dismissing another of the same member, the header names both runs (S27.8, AgentsHarnessWaitDismissed.awk): the
+## of a member dismissing another of the same member, the header names both runs: the
 ## sender's, and the live run of that member in the receiving session. Prints one `<root><TAB><session><TAB><block><TAB><thread>`
 ## for each copy, for AgentsToolsSessionChatDeliverStamp. Quiet, and never a reason for a send to fail.
-## A SESSION NAMED BY ITS ADDRESS IS REACHED BY ITS ID (S12.15): the sixth argument is the session the address itself named, and then
+## A SESSION NAMED BY ITS ADDRESS IS REACHED BY ITS ID: the sixth argument is the session the address itself named, and then
 ## that session's file is the one written, in this workspace. Thread files are never matched for it, and no other workspace is read.
 AgentsToolsSessionChatDeliverCopy(){ ## sending session (may be empty), member, addressees (spaced; may be empty), conversation:thread, body, the session the address named (optional)
 	local copyRows="" copyRoot="" copySession="" copyNo="" copyFrom="" copyTo="" copyRun="" copyTheirs=""

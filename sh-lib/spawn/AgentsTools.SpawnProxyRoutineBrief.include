@@ -24,7 +24,7 @@
 			[ ! -f "$routineRecorded" ] || [ "$( AgentsToolsFrontmatterKey "$routineRecorded" "$agentsRunRouteField" )" != none ] || routineReportsTo="none"
 			routineFilePath="$routineRecorded"
 			routineRecorded="${routineRecorded##*/}"
-			## THE STARTING PATH (S6.27): the frames this session begins with, one `routine-stack:` line each. The
+			## THE STARTING PATH: the frames this session begins with, one `routine-stack:` line each. The
 			## chain the dispatch declares, else the routine's own `routine-chain:`, else the one routine in force.
 			## A chain that names no routine, or that begins elsewhere than the routine in force, refuses the spawn
 			## here, before its dispatch item or its record is made.
