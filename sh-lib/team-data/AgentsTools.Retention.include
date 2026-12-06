@@ -17,7 +17,7 @@
 ## Runs the retention when it is due; prints one line for each thing done on stdout, and says nothing when it is not due. Never fails:
 ## each step is tried whatever the other did, and a step's own failure is a line. Returns 0 always.
 AgentsToolsRetentionRun(){
-	local retentionStamp="${MMDAPP:-.}/.local/agents/retention.stamp"
+	local retentionStamp="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/retention.stamp"
 	local retentionNow retentionLast="" retentionInterval="${MDAT_RETENTION_INTERVAL:-3600}"
 	retentionNow="$( date +%s )"
 	case "$retentionInterval" in ""|*[!0123456789]*) retentionInterval=3600 ;; esac

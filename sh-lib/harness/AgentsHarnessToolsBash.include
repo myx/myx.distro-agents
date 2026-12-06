@@ -197,7 +197,7 @@ AgentsHarnessProcessProbeInto(){ ## variable, session, handle
 			## A STATUS OF 128 OR MORE IS A SIGNAL DEATH (S6.47). No apostrophe in a comment here: bash 3.2 ends a command substitution at one.
 			if [ "$probeStatus" -ge 128 ] 2>/dev/null ; then
 				printf 'End: ENDED BY A SIGNAL (exit status %s), so its output stops where that signal caught it and may be incomplete.\n' "$probeStatus"
-				[ ! -s "$probeDir/$3.ceiling" ] || printf 'End: %s.\n' "$( < "$probeDir/$3.ceiling" 2>/dev/null )"
+				[ ! -s "$probeDir/$3.ceiling" ] || printf 'End: %s.\n' "$( cat "$probeDir/$3.ceiling" 2>/dev/null )"
 			fi
 		else
 			read -r probePid < "$probeDir/$3.pid" 2>/dev/null || probePid=""
@@ -569,7 +569,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 				fi
 			fi
 			printf 'PROCESS-RESULT: CLOSED\nProcess handle: %s\nCommand: %s\nYou stopped it, so its output is closed where it stands: %s and %s\n' \
-				"$toolHandle" "$( < "$processDir/$toolHandle.cmd" 2>/dev/null )" "${processDir#"$MMDAPP"/}/$toolHandle.out" "${processDir#"$MMDAPP"/}/$toolHandle.err"
+				"$toolHandle" "$( cat "$processDir/$toolHandle.cmd" 2>/dev/null )" "${processDir#"$MMDAPP"/}/$toolHandle.out" "${processDir#"$MMDAPP"/}/$toolHandle.err"
 			[ -n "$processMine" ] || printf 'Nothing was signalled: its pid is no longer the process that was started under this handle, or no start was kept for it.\n'
 			return 0
 		fi
@@ -584,7 +584,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		else
 			printf 'PROCESS-RESULT: UNKNOWN\n'
 		fi
-		printf 'Process handle: %s\nCommand: %s\n' "$toolHandle" "$( < "$processDir/$toolHandle.cmd" 2>/dev/null )"
+		printf 'Process handle: %s\nCommand: %s\n' "$toolHandle" "$( cat "$processDir/$toolHandle.cmd" 2>/dev/null )"
 		if [ -f "$processDir/$toolHandle.closed" ] ; then
 			printf 'This process was stopped by you, so its output is closed where it stands.\n'
 		elif [ -f "$processDir/$toolHandle.status" ] ; then
@@ -594,7 +594,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 			## by a signal, and never as complete, with the reason the handle carries said beside it.
 			if [ "$processStatus" -ge 128 ] 2>/dev/null ; then
 				printf 'This process was ENDED BY A SIGNAL (exit status %s), so its output stops where that signal caught it and may be incomplete.\n' "$processStatus"
-				[ ! -s "$processDir/$toolHandle.ceiling" ] || printf 'The reason its handle carries: %s.\n' "$( < "$processDir/$toolHandle.ceiling" 2>/dev/null )"
+				[ ! -s "$processDir/$toolHandle.ceiling" ] || printf 'The reason its handle carries: %s.\n' "$( cat "$processDir/$toolHandle.ceiling" 2>/dev/null )"
 			else
 				printf 'This process ENDED with exit status %s, so its output is complete.\n' "$processStatus"
 			fi

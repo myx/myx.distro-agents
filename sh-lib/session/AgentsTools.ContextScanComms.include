@@ -566,7 +566,7 @@ AgentsToolsContextScanComms(){
 					fi
 					if [ "$fetchRc" = "0" ] || [ "$fetchRc" = "3" ] ; then
 						local parseRaw="" parseJson="" parseRows="" parseBlocks="" parseFound="" parseFail="" parseKept=-1 parseAll=-1
-						parseRaw="$( < "$sourcePrefetchDir/raw.$1" 2>/dev/null )" || parseRaw=""
+						parseRaw="$( cat "$sourcePrefetchDir/raw.$1" 2>/dev/null )" || parseRaw=""
 						parseJson="$( printf '%s\n' "$parseRaw" | sed '1d' )"
 						parseRaw=""
 						parseRows="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextDmIdentityMap.awk" | sort -u )"

@@ -365,7 +365,7 @@ AgentsWireStreamConsume(){
 	: > "$harnessScratch/stream.content"
 	## The count the tool-call step starts from, as it read it: absent is 0.
 	if [ -e "$harnessScratch/stream.tool.count" ] ; then
-		tcSeen="$( < "$harnessScratch/stream.tool.count" 2>/dev/null )" || tcSeen=0
+		tcSeen="$( cat "$harnessScratch/stream.tool.count" 2>/dev/null )" || tcSeen=0
 	fi
 	while IFS= read -r streamTag ; do
 		case "$streamTag" in
@@ -428,12 +428,12 @@ AgentsWireStreamConsume(){
 AgentsWireSynthesizeResponse(){
 	local synthToolCount synthFinishReason synthCalls="" synthIdx=0
 	local synthId synthName synthArgs synthContent synthContentEsc synthReasoning synthReasoningEsc
-	synthToolCount="$( < "$harnessScratch/stream.tool.count" 2>/dev/null )" || synthToolCount=0
+	synthToolCount="$( cat "$harnessScratch/stream.tool.count" 2>/dev/null )" || synthToolCount=0
 	[ -n "$synthToolCount" ] || synthToolCount=0
-	synthFinishReason="$( < "$harnessScratch/stream.finish_reason" 2>/dev/null )"
+	synthFinishReason="$( cat "$harnessScratch/stream.finish_reason" 2>/dev/null )"
 	## The thinking-mode answer's reasoning, escaped once, for the turn built from this
 	## document to carry back.
-	synthReasoning="$( < "$harnessScratch/stream.reasoning" 2>/dev/null )" || :
+	synthReasoning="$( cat "$harnessScratch/stream.reasoning" 2>/dev/null )" || :
 	synthReasoningEsc=""
 	[ -z "$synthReasoning" ] || synthReasoningEsc=',"reasoning_content":"'"$( printf '%s' "$synthReasoning" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"'"'
 	if [ "$synthToolCount" -gt 0 ] ; then
@@ -441,14 +441,14 @@ AgentsWireSynthesizeResponse(){
 		while [ "$synthIdx" -lt "$synthToolCount" ] ; do
 			IFS= read -r synthId < "$harnessScratch/stream.tool.$synthIdx.id" 2>/dev/null || :
 			IFS= read -r synthName < "$harnessScratch/stream.tool.$synthIdx.name" 2>/dev/null || :
-			synthArgs="$( < "$harnessScratch/stream.tool.$synthIdx.args" 2>/dev/null )"
+			synthArgs="$( cat "$harnessScratch/stream.tool.$synthIdx.args" 2>/dev/null )"
 			synthCalls="${synthCalls}${synthCalls:+,}$( AgentsWireToolCallEntry "$synthId" "$synthName" "$synthArgs" )"
 			synthIdx=$(( synthIdx + 1 ))
 		done
 		harnessResponse='{"choices":[{"index":0,"message":{"role":"assistant","content":null'"$synthReasoningEsc"',"tool_calls":['"$synthCalls"']},"finish_reason":"'"$synthFinishReason"'"}]}'
 	else
 		[ -n "$synthFinishReason" ] || synthFinishReason="stop"
-		synthContent="$( < "$harnessScratch/stream.content" 2>/dev/null )"
+		synthContent="$( cat "$harnessScratch/stream.content" 2>/dev/null )"
 		synthContentEsc="$( printf '%s' "$synthContent" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"
 		harnessResponse='{"choices":[{"index":0,"message":{"role":"assistant","content":"'"$synthContentEsc"'"'"$synthReasoningEsc"'},"finish_reason":"'"$synthFinishReason"'"}]}'
 	fi

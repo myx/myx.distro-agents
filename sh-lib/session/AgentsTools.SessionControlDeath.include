@@ -307,7 +307,7 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 	[ -n "$askBody" ] || { printf 'failed %s\n' "the question could not be filled from its templates" ; return 1 ; }
 	if [ -s "$askSent" ] ; then
 		## It was posted by an earlier try, which did not come to record it: what the send answered then.
-		askOut="$( < "$askSent" 2> /dev/null )" || askOut=""
+		askOut="$( cat "$askSent" 2> /dev/null )" || askOut=""
 	else
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		askOut="$( printf '%s\n' "$askBody" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$askMember" "$askWhere" --identity-bot --address-to "$askWhom" --from-stdin 2>&1 )" || {

@@ -1125,7 +1125,7 @@ AgentsToolsAuthorityRequestsPollOwn(){
 ## How long ago the sweep last ran on this host, in seconds, or `never`: a sweep is the main loop's pass.
 AgentsToolsAuthoritySweepAge(){
 	local sweepAt
-	sweepAt="$( < "${MMDAPP:-/nonexistent}/.local/temp/mdat-authority-sweep-at" 2> /dev/null )" || sweepAt=""
+	sweepAt="$( cat "${MMDAPP:-/nonexistent}/.local/temp/mdat-authority-sweep-at" 2> /dev/null )" || sweepAt=""
 	case "$sweepAt" in ''|*[!0123456789]*) printf 'never\n' ;; *) printf '%d\n' $(( $( date +%s ) - sweepAt )) ;; esac
 }
 

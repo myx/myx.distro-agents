@@ -435,7 +435,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --intern-main-loop: a loop of this workspace is running already, pid $mainLoopOtherPid -- one loop a workspace; nothing was started" >&2
 			return 1
 		fi
-		trap 'case "$( < "$MMDAPP/.local/agents/main-loop.pid" 2> /dev/null )" in "$$ "*) rm -f "$MMDAPP/.local/agents/main-loop.pid" ;; esac' EXIT
+		trap 'case "$( cat "$MMDAPP/.local/agents/main-loop.pid" 2> /dev/null )" in "$$ "*) rm -f "$MMDAPP/.local/agents/main-loop.pid" ;; esac' EXIT
 		## The pass's reading is warmed beside the loop; nothing waits for it.
 		( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" ; AgentsToolsRegistryRenderSpawnedSessionsKept agents > /dev/null 2>&1 ) < /dev/null > /dev/null 2>&1 &
 

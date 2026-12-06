@@ -118,7 +118,7 @@ if ! type AgentsToolsEventTrackSendDir > /dev/null 2>&1 ; then
 			return 1
 		}
 		sendLock="$agentsLocalLockPath"
-		sendSeq="$( < "$sendOut/next" 2>/dev/null )" || sendSeq=0
+		sendSeq="$( cat "$sendOut/next" 2>/dev/null )" || sendSeq=0
 		case "$sendSeq" in ''|*[!0123456789]*) sendSeq=0 ;; esac
 		sendTmp="$( mktemp -d "$sendOut/.queued.XXXXXX" 2>/dev/null )" || sendRc=1
 		[ "$sendRc" = "0" ] || sendTmp=""
@@ -333,7 +333,7 @@ if ! type AgentsToolsEventTrackSendDir > /dev/null 2>&1 ; then
 				drainSeq="${drainNext##*/}"
 				if AgentsToolsEventTrackSendSame "$drainTail" "$drainNext" ; then
 					## Only lines to join: read whole before it is appended, a bounded copy, so the append ends whatever the two files are.
-					drainOne="$( < "$drainNext/lines" 2> /dev/null ; printf x )" ; drainOne="${drainOne%x}"
+					drainOne="$( cat "$drainNext/lines" 2> /dev/null ; printf x )" ; drainOne="${drainOne%x}"
 					printf '%s' "$drainOne" >> "$drainTail/lines" 2>/dev/null || :
 					rm -rf "$drainNext"
 				else

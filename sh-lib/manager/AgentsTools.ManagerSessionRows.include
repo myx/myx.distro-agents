@@ -480,7 +480,7 @@ AgentsToolsManagerTranscriptTail(){ ## spawn id, lines
 		done
 		tailBefore=0
 		[ "$tailFrom" -eq 0 ] && [ "$tailTotal" -le "$tailTake" ] || tailBefore=1
-		tailText="$( < "${tailParts[@]:$tailFrom}" 2>/dev/null | tail -n "$tailTake" )"
+		tailText="$( cat "${tailParts[@]:$tailFrom}" 2>/dev/null | tail -n "$tailTake" )"
 		case "$tailBefore:$tailText" in
 			'1:>'*) tailTake=$(( tailTake * 4 )) ; continue ;;
 		esac

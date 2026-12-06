@@ -217,7 +217,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	remindStamp="$( date +"%Y-%m-%d %H:%M %z" )"
 	## The daily window opens once a day, at the first run after 09:00 local. A run for named
 	## asks has none: after 09:00 each ask's own stamps say whether it was reminded that day.
-	if [ "$(( 10#$remindHhmm ))" -ge 900 ] && { [ -n "$remindOnly" ] || [ "$( < "$remindDaily" 2>/dev/null )" != "$remindToday" ] ; } ; then
+	if [ "$(( 10#$remindHhmm ))" -ge 900 ] && { [ -n "$remindOnly" ] || [ "$( cat "$remindDaily" 2>/dev/null )" != "$remindToday" ] ; } ; then
 		remindDailyOpen=1
 	fi
 

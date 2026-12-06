@@ -40,7 +40,7 @@ AgentsToolsManagerTeamMemberOwn(){ ## the operation as it was called
 		echo "⛔ ERROR: $MDSC_CMD $1: the registry team-members could not be rebuilt in ${ownFile%/*} -- nothing is shown" >&2
 		return 1
 	fi
-	ownRows="$( < "$ownFile" 2> /dev/null )" || ownRows=""
+	ownRows="$( cat "$ownFile" 2> /dev/null )" || ownRows=""
 	return 0
 }
 
@@ -282,7 +282,7 @@ AgentsToolsManagerTeamMemberReadRows(){ ## the operation as it was called, membe
 	## Its row of the team-members registry of the workspace it is set up in: this one's,
 	## rebuilt now, or that one's as it lies.
 	readText="$ownRows"
-	[ "$placedSetUp" = "here" ] || readText="$( < "$placedWorkspace/.local/agents/team-members.registry" 2> /dev/null )" || readText=""
+	[ "$placedSetUp" = "here" ] || readText="$( cat "$placedWorkspace/.local/agents/team-members.registry" 2> /dev/null )" || readText=""
 	while read -r readName readWorkspace readKind readPath readRest ; do
 		[ "$readName" = "$readMember" ] || continue
 		readLinkKind="${readKind:--}" ; readLinkPath="${readPath:--}"

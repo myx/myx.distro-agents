@@ -35,14 +35,14 @@ AgentsToolsThreadLockTake(){ ## lock path, `<pid> <start>` of this process
 		if ( set -C ; printf '%s' "$2" > "$1" ) 2> /dev/null ; then
 			return 0
 		fi
-		takeHolder="$( < "$1" 2> /dev/null )" || takeHolder=""
+		takeHolder="$( cat "$1" 2> /dev/null )" || takeHolder=""
 		[ -n "$takeHolder" ] || continue
 		[ "$takeHolder" != "$2" ] || return 0
 		AgentsToolsThreadLockHolderLives "$takeHolder" ; takeTold=$?
 		[ "$takeTold" = 1 ] || { printf '%s' "$takeHolder" ; return 1 ; }
 		takeStale="$( mktemp "$1.stale.XXXXXX" 2> /dev/null )" || continue
 		if mv -f "$1" "$takeStale" 2> /dev/null ; then
-			takeMoved="$( < "$takeStale" 2> /dev/null )" || takeMoved=""
+			takeMoved="$( cat "$takeStale" 2> /dev/null )" || takeMoved=""
 			rm -f "$takeStale"
 			[ "$takeMoved" != "$takeHolder" ] || continue
 			[ -z "$takeMoved" ] || ( set -C ; printf '%s' "$takeMoved" > "$1" ) 2> /dev/null || :

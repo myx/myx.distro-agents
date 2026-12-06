@@ -571,7 +571,7 @@ AgentsHarnessCheckpointRound(){
 				## The dispatch the executor gave with it, whole and once.
 				roundInput=""
 				if [ -f "$harnessCheckpointDir/checkpoint.dispatch" ] ; then
-					roundInput="$( < "$harnessCheckpointDir/checkpoint.dispatch" 2> /dev/null )" || roundInput=""
+					roundInput="$( cat "$harnessCheckpointDir/checkpoint.dispatch" 2> /dev/null )" || roundInput=""
 					rm -f "$harnessCheckpointDir/checkpoint.dispatch" 2> /dev/null
 				fi
 				AgentsHarnessCodeRestart "$roundInput"

@@ -642,7 +642,7 @@ blocks|verbatim|caller|stdin file"
 				local rpErr="" rpErrFile=""
 				rpErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-reply-parent.XXXXXX" 2> /dev/null )" || rpErrFile=""
 				rpInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${rpArgs[@]+"${rpArgs[@]}"} 2> "${rpErrFile:-/dev/null}" )" || rpInfo=""
-				[ -z "$rpErrFile" ] || { rpErr="$( < "$rpErrFile" 2> /dev/null )" ; rm -f "$rpErrFile" ; }
+				[ -z "$rpErrFile" ] || { rpErr="$( cat "$rpErrFile" 2> /dev/null )" ; rm -f "$rpErrFile" ; }
 				local rpMessage="" rpSelectRc=0
 				rpMessage="$( printf '%s\n' "$rpInfo" | LC_ALL=C awk -v wantTs="$threadTs" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessageSelect.awk" 2> /dev/null )" || { rpSelectRc=$? ; rpMessage="" ; }
@@ -1279,7 +1279,7 @@ blocks|verbatim|caller|stdin file"
 			if [ -L "$MMDAPP/.local/agents/comms/lock" ] ; then
 				asyncLock="$( readlink "$MMDAPP/.local/agents/comms/lock" 2> /dev/null )" || asyncLock=""
 			else
-				asyncLock="$( < "$MMDAPP/.local/agents/comms/lock" 2> /dev/null )" || asyncLock=""
+				asyncLock="$( cat "$MMDAPP/.local/agents/comms/lock" 2> /dev/null )" || asyncLock=""
 			fi
 			asyncPid="${asyncLock%% *}"
 			case "$asyncPid" in ''|*[!0123456789]*) asyncPid="" ;; esac

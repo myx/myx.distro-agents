@@ -51,7 +51,7 @@ AgentsToolsSpawnSandboxFillInput(){ ## this run's input folder, brief text, boar
 	fillText="$fillBrief"
 	if [ -n "$fillItem" ] && [ -f "$fillItem" ] ; then
 		cp -p "$fillItem" "$fillInput/${fillItem##*/}" 2>/dev/null
-		fillText="$fillText"$'\n'"$( < "$fillItem" 2>/dev/null )"
+		fillText="$fillText"$'\n'"$( cat "$fillItem" 2>/dev/null )"
 	fi
 	## MAGIC.md of every repo or package the brief or its item names, else the workspace's.
 	while IFS= read -r fillPath ; do

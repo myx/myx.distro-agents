@@ -49,7 +49,7 @@ AgentsToolsRunLeftKept(){ ## spawn id
 	local keptFile keptLines keptStill
 	keptFile="$( AgentsToolsRunLeftFile "${1:-}" )" || return 0
 	[ -f "$keptFile" ] || return 0
-	keptLines="$( < "$keptFile" 2>/dev/null )" || keptLines=""
+	keptLines="$( cat "$keptFile" 2>/dev/null )" || keptLines=""
 	keptStill=""
 	[ -z "$keptLines" ] || keptStill="$( { printf '%s\n' "$keptLines" | AgentsToolsRunProcessesBegan ; printf '=\n%s\n' "$keptLines" ; } \
 		| LC_ALL=C awk '$0 == "=" { keptRead = 1 ; next ; } ! keptRead { keptNow[$0] = 1 ; next ; } ( $0 in keptNow ) && ! keptSaid[$0]++ { print ; }' )" || keptStill=""

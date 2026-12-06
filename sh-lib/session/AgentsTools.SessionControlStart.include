@@ -68,7 +68,7 @@ AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
 			elif [ -L "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" ] ; then
 				liveLine="$( readlink "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" 2> /dev/null )" || liveLine=""
 			elif [ -e "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" ] ; then
-				liveLine="$( < "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" 2> /dev/null )" || liveLine=""
+				liveLine="$( cat "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" 2> /dev/null )" || liveLine=""
 			fi
 			livePid="${liveLine%% *}"
 			case "$livePid" in ''|*[!0123456789]*) continue ;; esac

@@ -113,7 +113,7 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 	[ "$( AgentsHarnessAskRecordField "$toolPendingId" ask-identity )" != "bot" ] || revAsBot="true"
 	askBody="$( AgentsHarnessAskBody 1 )" || askBody=""
 	if [ -z "$askBody" ] ; then
-		printf 'ERROR: %s: the changed post could not be filled from its template, so nothing was posted and pending reply %s stands as it was. What the fill reported follows:\n%s\n' "$harnessAskName" "$toolPendingId" "$( < "$harnessScratch/ask-post.err" 2>/dev/null )" ; return 1
+		printf 'ERROR: %s: the changed post could not be filled from its template, so nothing was posted and pending reply %s stands as it was. What the fill reported follows:\n%s\n' "$harnessAskName" "$toolPendingId" "$( cat "$harnessScratch/ask-post.err" 2>/dev/null )" ; return 1
 	fi
 	## A post nobody but its asking accounts replied to or reacted on is edited in place, where it stands, and nothing new is posted. It is the root of a
 	## question with its own thread, the proposal reply of a proposal, else the live version of a question asked inside another thread.

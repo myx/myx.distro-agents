@@ -214,7 +214,7 @@ AgentsToolsRetestFinish(){ ## batch folder, request file, batch id, and the id a
 	finishAll="$( LC_ALL=C sed -n "s/^test: //p" "$finishRequest" 2> /dev/null )"
 	{
 		cat "$finishRequest"
-		printf 'batch: %s\nfinished: %s\nrun: %s\n' "$finishBatch" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$( < "$finishWork/$finishCopy.folder" 2> /dev/null )"
+		printf 'batch: %s\nfinished: %s\nrun: %s\n' "$finishBatch" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$( cat "$finishWork/$finishCopy.folder" 2> /dev/null )"
 		while IFS= read -r finishTest ; do
 			[ -n "$finishTest" ] || continue
 			finishHow="$( LC_ALL=C sed -n "/^$finishTest /{ s/^$finishTest //p; q; }"$finishWork/$finishCopy.outcome" 2> /dev/null " )"

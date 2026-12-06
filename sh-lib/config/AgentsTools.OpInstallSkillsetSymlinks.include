@@ -460,7 +460,7 @@
 
 			local regEntry regName regResolved regType regRel regLine regTmp regContent regDir regVerdict=""
 			local regReadFailed="false"
-			regContent=$'\n'"$( < "$registryFile" 2>/dev/null )"$'\n' || {
+			regContent=$'\n'"$( cat "$registryFile" 2>/dev/null )"$'\n' || {
 				echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: registry read failed: $registryFile -- removing NOTHING" >&2
 				regContent=$'\n' ; regReadFailed="true" ; hadError="true"
 			}
@@ -618,7 +618,7 @@
 							hadError="true"
 							continue
 						fi
-						regContent=$'\n'"$( < "$registryFile" 2>/dev/null )"$'\n' || {
+						regContent=$'\n'"$( cat "$registryFile" 2>/dev/null )"$'\n' || {
 							echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: registry re-read failed after rewriting $regLine -- removing NOTHING" >&2
 							regContent="$regContent$regLine"$'\n' ; hadError="true"
 						}

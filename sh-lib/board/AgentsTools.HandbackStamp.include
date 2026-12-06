@@ -8,7 +8,7 @@
 ##
 
 AgentsToolsHandbackStampRun(){
-	local stampRoot="${MDAT_DATA_ROOT:-${MMDAPP:-.}/.local/agents/team-data-root}" stampSpawn="${MMDAPP:-.}/.local/agents/spawned"
+	local stampRoot="${MDAT_DATA_ROOT:-${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/team-data-root}" stampSpawn="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/spawned"
 	local stampStore stampFile stampHead stampSession stampStamped=0 stampFailed=0 stampNow
 	type AgentsReviewTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 	stampStore="$stampRoot/board/running"
@@ -35,7 +35,7 @@ AgentsToolsHandbackStampRun(){
 }
 
 AgentsToolsHandbackStampRunDetached(){
-	local detachAsked="${MMDAPP:-.}/.local/agents/handback-stamp.asked" detachNow detachWas=""
+	local detachAsked="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/handback-stamp.asked" detachNow detachWas=""
 	detachNow="$( date +%s )" || return 0
 	{ IFS= read -r detachWas < "$detachAsked" ; } 2> /dev/null || detachWas=""
 	case "$detachWas" in ''|*[!0123456789]*) detachWas=0 ;; esac

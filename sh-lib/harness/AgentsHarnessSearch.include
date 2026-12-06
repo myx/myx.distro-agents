@@ -67,9 +67,9 @@ AgentsHarnessSearchPost(){ ## url, request file
 	nativeStatus="$( curl -sS --connect-timeout 10 --max-time 120 -X POST "$1" -H @- -H "Content-type: application/json" \
 		-o "$harnessScratch/search.native.body" -w '%{http_code}' --data-binary "@$2" <<< "$postCode" 2>"$harnessScratch/search.native.err" )" || postRc=$?
 	if [ "$postRc" != "0" ] ; then
-		printf 'ERROR: the service search request did not complete (curl rc=%s): %s\n' "$postRc" "$( < "$harnessScratch/search.native.err" 2>/dev/null )" ; return 1
+		printf 'ERROR: the service search request did not complete (curl rc=%s): %s\n' "$postRc" "$( cat "$harnessScratch/search.native.err" 2>/dev/null )" ; return 1
 	fi
-	nativeBody="$( < "$harnessScratch/search.native.body" 2>/dev/null )"
+	nativeBody="$( cat "$harnessScratch/search.native.body" 2>/dev/null )"
 	if [ "$nativeStatus" != "200" ] ; then
 		printf 'ERROR: the service search answered HTTP %s%s, so it was NOT searched.\n' "$nativeStatus" "$( postCode="$( AgentsHarnessSearchField "$nativeBody" error.message )" ; [ -n "$postCode" ] || postCode="$( AgentsHarnessSearchField "$nativeBody" error )" ; [ -z "$postCode" ] || printf ' (%s)' "$postCode" )" ; return 1
 	fi
@@ -197,9 +197,9 @@ AgentsHarnessSearchNative(){ ## query, allowed domains, blocked domains, denied 
 	nativeStatus="$( curl -sS --connect-timeout 10 --max-time 120 -X POST "$harnessEndpoint" -H @- -H "Content-type: application/json" \
 		-o "$harnessScratch/search.native.body" -w '%{http_code}' --data-binary "@$harnessScratch/search.native.request" <<< "$nativeAuth" 2>"$harnessScratch/search.native.err" )" || nativeRc=$?
 	if [ "$nativeRc" != "0" ] ; then
-		printf 'ERROR: the service search request did not complete (curl rc=%s): %s\n' "$nativeRc" "$( < "$harnessScratch/search.native.err" 2>/dev/null )" ; return 1
+		printf 'ERROR: the service search request did not complete (curl rc=%s): %s\n' "$nativeRc" "$( cat "$harnessScratch/search.native.err" 2>/dev/null )" ; return 1
 	fi
-	nativeBody="$( < "$harnessScratch/search.native.body" 2>/dev/null )"
+	nativeBody="$( cat "$harnessScratch/search.native.body" 2>/dev/null )"
 	if [ "$nativeStatus" != "200" ] ; then
 		printf 'ERROR: the service search answered HTTP %s%s, so it was NOT searched.\n' "$nativeStatus" "$( nativeCode="$( AgentsHarnessSearchField "$nativeBody" error.message )" ; [ -z "$nativeCode" ] || printf ' (%s)' "$nativeCode" )" ; return 1
 	fi
@@ -288,7 +288,7 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 		-- 'https://api.duckduckgo.com/' 2>"$harnessScratch/search.err" )" || searchRc=$?
 	[ "$searchRc" = "0" ] && [ "$searchStatus" = "200" ] || searchInstantOk=""
 	searchBody=""
-	[ -z "$searchInstantOk" ] || searchBody="$( < "$harnessScratch/search.body" 2>/dev/null )"
+	[ -z "$searchInstantOk" ] || searchBody="$( cat "$harnessScratch/search.body" 2>/dev/null )"
 	[ -n "$searchBody" ] || searchInstantOk=""
 	## The web results: the HTML endpoint, a POST of the query.
 	searchHtmlStatus="$( curl -sS -L --connect-timeout 10 --max-time 60 -A "$searchAgent" \
@@ -296,7 +296,7 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 		-o "$harnessScratch/search.html" -w '%{http_code}' \
 		-- 'https://html.duckduckgo.com/html/' 2>"$harnessScratch/search.html.err" )" || searchHtmlRc=$?
 	if [ "$searchHtmlRc" != "0" ] && [ -z "$searchInstantOk" ] ; then
-		printf 'ERROR: the search request did not complete (curl rc=%s), so NOTHING was searched and nothing may be concluded about this query either way: %s\n' "$searchHtmlRc" "$( < "$harnessScratch/search.html.err" 2>/dev/null )" ; return 0
+		printf 'ERROR: the search request did not complete (curl rc=%s), so NOTHING was searched and nothing may be concluded about this query either way: %s\n' "$searchHtmlRc" "$( cat "$harnessScratch/search.html.err" 2>/dev/null )" ; return 0
 	fi
 	if [ "$searchHtmlRc" != "0" ] ; then
 		searchBlockedWhy="the request did not complete (curl rc=$searchHtmlRc)"
@@ -415,7 +415,7 @@ AgentsHarnessToolWebFetch(){ ## url, prompt
 		fetchRc=0
 		fetchStatus="$( curl -sS --proto '=http,https' --connect-timeout 10 --max-time 120 -o "$harnessScratch/fetch.body" -w '%{http_code} %{redirect_url}' -- "$fetchUrl" 2>"$harnessScratch/fetch.err" )" || fetchRc=$?
 		if [ "$fetchRc" != "0" ] ; then
-			printf 'ERROR: the request did not complete (curl rc=%s): %s\n' "$fetchRc" "$( < "$harnessScratch/fetch.err" 2>/dev/null )" ; return 0
+			printf 'ERROR: the request did not complete (curl rc=%s): %s\n' "$fetchRc" "$( cat "$harnessScratch/fetch.err" 2>/dev/null )" ; return 0
 		fi
 		fetchTarget=""
 		case "$fetchStatus" in

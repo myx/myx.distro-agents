@@ -494,7 +494,7 @@ AgentsHarnessToolEditRun(){
 		;;
 	esac
 	type AgentsToolsDocGuardDecide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocGuard.include"
-	if ! AgentsToolsDocGuardDecide "$toolPath" "$( < "$toolPath" 2>/dev/null )" "$( < "$editsSource" )" harness ; then
+	if ! AgentsToolsDocGuardDecide "$toolPath" "$( cat "$toolPath" 2>/dev/null )" "$( < "$editsSource" )" harness ; then
 		printf 'ERROR: the document-contract guard refused the edit of %s -- nothing was written\n' "$toolPath" ; return 0
 	fi
 	## Held for approval: nothing reaches the file. The change is kept and shown instead, with

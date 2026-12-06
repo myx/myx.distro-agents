@@ -613,7 +613,7 @@ AgentsHarnessAsk(){
 				case "$askSetRc:$askJoinedOut" in
 					6:*) printf 'CORRECTION: %s: %s\n' "$harnessAskName" "${askSetSaid:-nothing was asked.}" ;;
 					## Before its participants are said nothing is posted: an entry stopped it.
-					*'PARTICIPANTS: '*) printf 'ERROR: %s: the Permission set could not be asked, so no answer is pending. What the request reported follows:\n%s\n' "$harnessAskName" "${askSetSaid:-$( < "$harnessScratch/set-ask.err" 2> /dev/null )}" ;;
+					*'PARTICIPANTS: '*) printf 'ERROR: %s: the Permission set could not be asked, so no answer is pending. What the request reported follows:\n%s\n' "$harnessAskName" "${askSetSaid:-$( cat "$harnessScratch/set-ask.err" 2> /dev/null )}" ;;
 					*) printf 'CORRECTION: %s: nothing was asked: %s. Correct the entries and ask again.\n' "$harnessAskName" "${askSetSaid:-the request was refused before anything was posted}" ;;
 				esac
 				return 0
@@ -711,7 +711,7 @@ AgentsHarnessAsk(){
 	askBody="$( AgentsHarnessAskBody )" || askBody=""
 	if [ -z "$askBody" ] ; then
 		[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
-		printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' "$harnessAskName" "$( < "$harnessScratch/ask-post.err" 2>/dev/null )"
+		printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' "$harnessAskName" "$( cat "$harnessScratch/ask-post.err" 2>/dev/null )"
 		return 0
 	fi
 	## A proposal opens its thread with its root, the question alone, and is itself the reply
@@ -721,7 +721,7 @@ AgentsHarnessAsk(){
 		askRootBody="$( AgentsHarnessAskRootBody )" || askRootBody=""
 		if [ -z "$askRootBody" ] ; then
 			[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
-			printf 'ERROR: %s: the root of the proposal could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' "$harnessAskName" "$( < "$harnessScratch/ask-post.err" 2>/dev/null )"
+			printf 'ERROR: %s: the root of the proposal could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' "$harnessAskName" "$( cat "$harnessScratch/ask-post.err" 2>/dev/null )"
 			return 0
 		fi
 	fi

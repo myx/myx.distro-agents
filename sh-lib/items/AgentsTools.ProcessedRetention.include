@@ -9,7 +9,7 @@
 ##
 
 AgentsToolsProcessedRetentionRun(){
-	local retentionRoot="${MDAT_DATA_ROOT:-${MMDAPP:-.}/.local/agents/team-data-root}" retentionDays="${MDAT_PROCESSED_RETENTION_DAYS:-30}"
+	local retentionRoot="${MDAT_DATA_ROOT:-${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/team-data-root}" retentionDays="${MDAT_PROCESSED_RETENTION_DAYS:-30}"
 	local retentionRefs retentionRc retentionFile retentionRemoved=0 retentionStore retentionGone=() retentionAt retentionLive=()
 	case "$retentionDays" in ''|*[!0123456789]*|0) retentionDays=30 ;; esac
 	[ -d "$retentionRoot" ] || return 0
@@ -44,7 +44,7 @@ AgentsToolsProcessedRetentionRun(){
 
 ## The pass asks once an hour, detached as the copy sweep is, so no call path pays for the walk.
 AgentsToolsProcessedRetentionRunDetached(){
-	local detachAsked="${MMDAPP:-.}/.local/agents/processed-retention.asked" detachNow detachWas=""
+	local detachAsked="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/processed-retention.asked" detachNow detachWas=""
 	detachNow="$( date +%s )" || return 0
 	{ IFS= read -r detachWas < "$detachAsked" ; } 2> /dev/null || detachWas=""
 	case "$detachWas" in ''|*[!0123456789]*) detachWas=0 ;; esac

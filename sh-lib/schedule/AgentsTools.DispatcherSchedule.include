@@ -328,7 +328,7 @@ AgentsToolsScheduleSpawnReport(){
 	for reportHeld in "$reportStore"/*.escalated ; do
 		[ -f "$reportHeld" ] || continue
 		reportKey="${reportHeld##*/}" ; reportKey="${reportKey%.escalated}"
-		! AgentsToolsScheduleStartHeld "$reportKey" || printf 'schedule: the start of %s is held after %s failures in a row; magic-coordinator has the inquiry\n' "$reportKey" "$( < "$reportStore/$reportKey.fails" 2> /dev/null || printf '?' )"
+		! AgentsToolsScheduleStartHeld "$reportKey" || printf 'schedule: the start of %s is held after %s failures in a row; magic-coordinator has the inquiry\n' "$reportKey" "$( cat "$reportStore/$reportKey.fails" 2> /dev/null || printf '?' )"
 	done
 	for reportFile in "$reportStore"/*.rc ; do
 		[ -f "$reportFile" ] || continue

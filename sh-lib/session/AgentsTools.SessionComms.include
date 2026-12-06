@@ -853,7 +853,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 			postCopies="$( AgentsToolsSessionChatDir "$postSession" 2> /dev/null )/chat.copies/$postNo"
 			if [ -f "$postCopies" ] ; then
 				type AgentsToolsSessionChatDeliverStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.include"
-				AgentsToolsSessionChatDeliverStamp "$( < "$postCopies" 2> /dev/null )" "$postTs" 2> /dev/null || :
+				AgentsToolsSessionChatDeliverStamp "$( cat "$postCopies" 2> /dev/null )" "$postTs" 2> /dev/null || :
 				rm -f "$postCopies" 2> /dev/null || :
 			fi
 			case "$postWhy" in

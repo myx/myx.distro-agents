@@ -66,8 +66,8 @@ AgentsToolsRoutineRunInline(){ ## routine selector
 		if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -d "$MDAT_SPAWN_SANDBOX_ROOT/input" ] && [ -w "$MDAT_SPAWN_SANDBOX_ROOT/input" ] ; then
 			inlineResult="$MDAT_SPAWN_SANDBOX_ROOT/input/input-scan.${inlineName%.routine.md}.md"
 		else
-			mkdir -p "${MMDAPP:-.}/.local/temp" 2> /dev/null
-			inlineTemp="$( mktemp "${MMDAPP:-.}/.local/temp/routine-run-inline.XXXXXX" )" || return 1
+			mkdir -p "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp" 2> /dev/null
+			inlineTemp="$( mktemp "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp/routine-run-inline.XXXXXX" )" || return 1
 			inlineResult="$inlineTemp"
 		fi
 		## The scan runs to its end before anything else is printed, so the caller is told what it waits for (on stderr, never in the run's text).

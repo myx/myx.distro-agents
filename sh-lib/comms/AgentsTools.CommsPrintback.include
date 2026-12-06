@@ -317,7 +317,7 @@ AgentsToolsCommsPrintbackNoticeDigest(){ ## session, member
 		' <<< "$( AgentsToolsSessionChatResolvedStream "$digestSession" 2> /dev/null )" "$digestChat" 2> /dev/null )" || digestRc=$?
 	fi
 	if [ "$digestRc" = "0" ] && [ -n "$digestNew" ] && [ -s "$digestNew" ] ; then
-		digestMarks="$( < "$digestNew" 2> /dev/null )"
+		digestMarks="$( cat "$digestNew" 2> /dev/null )"
 		[ -z "$digestMarks" ] || printf '%s\n' "$digestMarks" >> "$digestDir/$agentsSessionChatName.stamps" 2> /dev/null
 		[ -n "$digestText" ] || : > "$digestNew"
 		[ -z "$digestText" ] || printf '%s\n' "$digestText"

@@ -313,7 +313,7 @@ AgentsToolsStoreRetentionDays(){ ## run|session
 ## tomorrow and never on every pass. Each prune is handed its own class's days, which only AgentsToolsStoreRetentionDays resolves.
 ## Prints one line a prune that removed something; rc 0 always.
 AgentsToolsSpawnedRetentionRun(){
-	local retainStamp="${MMDAPP:-.}/.local/agents/spawned-retention.stamp" retainLast="" retainNow retainOut
+	local retainStamp="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/spawned-retention.stamp" retainLast="" retainNow retainOut
 	retainNow="$( date +%s )" || return 0
 	{ IFS= read -r retainLast < "$retainStamp" ; } 2> /dev/null || retainLast=""
 	case "$retainLast" in ''|*[!0123456789]*) retainLast=0 ;; esac
@@ -330,7 +330,7 @@ AgentsToolsSpawnedRetentionRun(){
 ## The same pass in a process of its own, asked for at most once an hour: it reads the store's record folders, so the pass that asks
 ## for it never pays for that read. The day's own bound is the pass's stamp, so a run that finds nothing due ends at once.
 AgentsToolsSpawnedRetentionRunDetached(){
-	local detachAsked="${MMDAPP:-.}/.local/agents/spawned-retention.asked" detachNow detachWas=""
+	local detachAsked="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/spawned-retention.asked" detachNow detachWas=""
 	detachNow="$( date +%s )" || return 0
 	{ IFS= read -r detachWas < "$detachAsked" ; } 2> /dev/null || detachWas=""
 	case "$detachWas" in ''|*[!0123456789]*) detachWas=0 ;; esac

@@ -153,7 +153,7 @@ AgentsEventTrackPostPack(){ ## out dir, .blocks files...
 		packBody="$( < "$packPart" )"
 		packBody="${packBody#[}" ; packBody="${packBody%]}"
 		packWeightOne="$( LC_ALL=C awk '{ n += gsub( /\{"type":"(container|section|context|divider|header|actions|image|rich_text)"/, "&" ) ; } END { print n + 0 ; }' "$packPart" )"
-		packTextOne="$( < "${packPart%.blocks}.text" 2> /dev/null )"
+		packTextOne="$( cat "${packPart%.blocks}.text" 2> /dev/null )"
 		if [ -n "$packBlocks" ] && [ $(( packWeight + packWeightOne )) -gt 50 ] ; then AgentsEventTrackPostPackFlush ; fi
 		packBlocks="$packBlocks${packBlocks:+,}$packBody"
 		packWeight=$(( packWeight + packWeightOne ))
@@ -492,7 +492,7 @@ case "$1" in
 		if [ -s "$etpQueue/done/$etpSeq/rc" ] ; then
 			cat "$etpQueue/done/$etpSeq/out" 2>/dev/null || :
 			cat "$etpQueue/done/$etpSeq/err" >&2 2>/dev/null || :
-			etpPostRc="$( < "$etpQueue/done/$etpSeq/rc" 2>/dev/null )" || etpPostRc=1
+			etpPostRc="$( cat "$etpQueue/done/$etpSeq/rc" 2>/dev/null )" || etpPostRc=1
 			case "$etpPostRc" in ''|*[!0123456789]*) etpPostRc=1 ;; esac
 			rm -rf "$etpQueue/done/$etpSeq" 2>/dev/null || :
 		else

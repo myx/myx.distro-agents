@@ -65,7 +65,7 @@
 		## An answer form takes what its own reader takes (AgentsEscalationVerdict.awk), written as a reply would be.
 		if [ -n "$rbSelect" ] ; then
 			rbOptionLine="$( printf '1.000001 | readback | %s\n' "$rbOption" | MDAT_VERDICT_KIND=question MDAT_VERDICT_SELECT="$rbSelect" MDAT_VERDICT_AUTHORS=readback \
-				MDAT_VERDICT_OPTIONS="$( < "${rbFile%.md}.options" 2>/dev/null )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || rbOptionLine=""
+				MDAT_VERDICT_OPTIONS="$( cat "${rbFile%.md}.options" 2>/dev/null )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || rbOptionLine=""
 			rbOptionLine="${rbOptionLine%%$'\t'*}"
 			case "$rbOptionLine" in ''|RETURNED) ;; *) rbOption="$rbOptionLine" ; rbFound=1 ;; esac
 		fi
