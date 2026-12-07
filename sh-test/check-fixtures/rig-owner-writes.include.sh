@@ -34,6 +34,8 @@
 ##   rigOwnerInboxPutHandled <member> <item> <stamp>        one already-handled inbox item, in processed/
 ##   rigOwnerVaultPut <item> / rigOwnerVaultWrite <item> <format> [args...]     one vault item
 ##   rigOwnerCommsState <member> <bot> <channel> <ts|-> <recipe>   a Slack cache folder's own state line
+##   rigOwnerHoldSet <on|off>                               the schedule's hold flag, by its own setter
+##   rigOwnerSeenMark <member> <conversation>:<ts>           one message kept as already seen, by the seen reaction's own claim
 ##   rigOwnerSpawnPut <run>                                 one spawn record, its frontmatter on stdin
 ##   rigOwnerSessionFolder <session>                        that session's folder, by the session store's own writer
 ##   rigOwnerSessionThreadSet <session> <channel:ts>        the session's Slack thread
@@ -184,13 +186,35 @@ seedRead=\"\$( mktemp \"\$agentsCommsCacheDir/.seed.XXXXXX\" )\" || exit 1
 AgentsToolsCommsCacheMerge \"\$agentsCommsCacheDir\" \"\$seedRead\" \"\$seedAt\" \"\$seedAt\" '$5' ; seedRc=\$? ; rm -f -- \"\$seedRead\" ; exit \$seedRc" "seed the cache folder of $1 at $3"
 }
 
+## The schedule's own setter for its hold flag, so the flag stands in the rig as it stands in a real workspace. The hold's
+## floor marker is the schedule's to keep; a rig that sets the flag here gets the flag, and the marker where the schedule writes one.
+rigOwnerHoldSet(){ ## on|off
+	case "$1" in
+		on) rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleOverride.include" || exit 1
+AgentsToolsScheduleOverride --override-flag holding > /dev/null' "set the schedule hold" ;;
+		off) rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleOverride.include" || exit 1
+AgentsToolsScheduleOverride --override-flag --no holding > /dev/null' "clear the schedule hold" ;;
+		*) echo "⛔ ERROR: rig-owner-writes: rigOwnerHoldSet takes on or off, got: ${1:-nothing}" >&2 ; return 1 ;;
+	esac
+}
+
+## One message kept as already seen for a member, by the seen reaction's own claim. The reaction itself is stood in for, as a
+## check's fake curl stands in for Slack: the claim is the owner's, and the network call is the one part a rig cannot make.
+rigOwnerSeenMark(){ ## member, <conversation>:<ts>
+	rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SeenReaction.include" || exit 1
+AgentsToolsMemberCommsSlackRun(){ return 0 ; }
+AgentsToolsSeenReact "'"$1"'" "'"$2"'" || exit 1' "mark $2 seen for $1"
+}
+
 ## The session store's own functions, sourced for this shell: its writers, never a hand-built file under a session's
 ## or a spawn's folder.
 rigOwnerStoreFns(){
 	local ownerOrigin
 	ownerOrigin="$( rigOwnerOf rigOwnerOrigin rigOrigin "${MDLT_ORIGIN:-}" )"
-	[ -n "${agentsSpawnedStoreLeaf:-}" ] || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
+	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include" || return 1
+	type AgentsSpawnRecordFindInto > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
+	type AgentsOwnPostsAdd > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include" || return 1
 	MMDAPP="$( rigOwnerOf rigOwnerWs rigWs )"
 }
 

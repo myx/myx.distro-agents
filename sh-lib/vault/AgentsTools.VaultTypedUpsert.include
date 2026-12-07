@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.VaultTypedUpsert.include -- the `--upsert-vault-*` family's one write, and nothing else: the typed siblings write only a
-## name of their contract's type word, checked against the contract before the item is written. It is a function so that each exact name
-## of the family has its own dispatch arm beside the glob's, and the same body serves them all.
-##
+## AgentsTools.VaultTypedUpsert.include -- the one write of the `--upsert-vault-*` family: a typed sibling writes only a name of its contract's type word, checked against that contract; `--upsert-vault-item` refuses a name carrying a contract's type word, naming the typed op instead.
+## A function so each exact family name has its own dispatch arm beside the glob's.
 
 AgentsToolsVaultTypedUpsert(){ ## the operation as it was called, its arguments...
-		## The family is one rule, not a list: every `--upsert-vault-<word>` writes the contract `vault-item.<word>`, and the
-		## contracts folder is the roster of those words. A word no contract names is refused here, as its last branch says.
+		## `--upsert-vault-<word>` writes contract `vault-item.<word>`; the contracts folder is the roster, and an unknown word is refused below.
 		local vaultOp="${1#--}" vaultTyped=()
 		if [ "$vaultOp" != "upsert-vault-item" ] ; then
 			local vaultWord="${vaultOp#upsert-vault-}" vaultContract=""

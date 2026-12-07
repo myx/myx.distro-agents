@@ -1,15 +1,9 @@
 #!/usr/bin/env awk
-# Fills a vault/audit item document template (sh-lib/templates/{audit-item.<type>,vault-item.<type>}.document.format.md)
-# from the writer's slots. The slots travel in a file, its path in VDS_SLOTS, one slot a line: `key: value` is a
-# single-line slot; a `key:` line alone opens a multi-line slot whose value is the indented lines that
-# follow, until the next column-0 `key:` line. Blank lines inside a multi-line value are kept. The slots
-# are filled by the one shared filler, loaded ahead of this file (AgentsToolsToolingTemplateFill,
-# AgentsToolingTemplateFill.awk): by position, never gsub, so & and \ in a value pass through literally.
-# A slot the template does not name stays unused. Exit 3: the template lacks its document block. Exit 4:
-# the slots file cannot be read.
+# Fills sh-lib/templates/{audit-item.<type>,vault-item.<type>}.document.format.md from the slots file in VDS_SLOTS via AgentsToolingTemplateFill.awk, loaded first.
+# A slot is `key: value`, or a lone `key:` followed by indented lines up to the next column-0 `key:`.
+# Exit 3: the template lacks its document block. Exit 4: the slots file cannot be read.
 
-## The leading and trailing blank lines of a multi-line value dropped, its common indentation stripped,
-## its blank lines kept. A single-line value is returned unchanged.
+## A multi-line value without edge blank lines and common indentation; a single-line value unchanged.
 function vdsClean( v,    lines, n, i, first, last, min, indent, line, out ) {
 	n = split( v, lines, "\n" )
 	first = 1 ; last = n
@@ -61,9 +55,7 @@ function vdsRead( file,    line, key, val, cur, first ) {
 	for ( key in slot ) slot[key] = vdsClean( slot[key] )
 }
 
-## The value the shared filler asks for (AgentsToolingTemplateFill.awk): a slot of the vault/audit document,
-## from the slots file, else from a VDS_<name> environment variable. A value with a hyphen in its name
-## comes from the file only.
+## The slot for AgentsToolingTemplateFill.awk: from the slots file, else VDS_<name> from the environment unless the name has a hyphen.
 function ttSlot( name ) {
 	if ( name in slot ) return slot[name]
 	if ( ( "VDS_" name ) in ENVIRON ) return ENVIRON["VDS_" name]

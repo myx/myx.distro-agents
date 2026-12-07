@@ -7,9 +7,7 @@
 ## which also loads AgentsTools.PermissionHolds.include and AgentsTools.Grants.include.
 ##
 
-## One ignored planned allow, said once per session: a marker keyed by the entry's cksum
-## stops the same entry being posted on every call it could not admit. Advisory: a post
-## that does not happen never changes a verdict.
+## An ignored planned allow is posted once a session, by a marker keyed on the entry's cksum; the post never changes a verdict.
 AgentsToolsPermissionPlannedIgnored(){ ## member, session id, dispatch item, entry, reason
 	type AgentsToolsPermissionSessionDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
 	type AgentsToolsPermissionEventTrack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"

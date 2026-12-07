@@ -6,8 +6,7 @@
 ## Sourced, never run. Functions only. Apart from AgentsTools.RunProcesses.include, so that a call path that needs only this does not parse that file.
 ##
 
-## Which of the processes given are processes of this host now, and when each began: `<pid> <start>` a line, the start as AgentsToolsRunProcessStart gives it.
-## One that has ended and is not yet collected is no process any more. The same pid begun at another time is another process.
+## Which of the processes given are processes of this host now, pid and start a line; an ended process not yet collected is none.
 AgentsToolsRunProcessesBegan(){ ## -- stdin: process ids, a line each
 	local beganPids="" beganPid beganStat beganDay beganMonth beganDate beganTime beganYear
 	## Joined by the shell itself, with no process: every session control thread calls this at every tick.

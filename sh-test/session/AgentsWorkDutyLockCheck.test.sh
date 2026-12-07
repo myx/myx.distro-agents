@@ -150,7 +150,8 @@ rigReport="$( env -i HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT=
 rigAssert "a start the lock refused is not reported as a failure" "$( printf '%s\n' "$rigReport" | LC_ALL=C grep -c -F 'schedule: the start of work-duty.rig-keeper failed:' || : )" 0
 rigAssert "a start that failed otherwise still is, with its first error" "$( printf '%s\n' "$rigReport" | LC_ALL=C grep -c -F 'schedule: the start of work-duty.rig-other failed: ⛔ ERROR: DistroAgentsTools: rig failure of another kind' || : )" 1
 rigAssert "a start that went well is not" "$( printf '%s\n' "$rigReport" | LC_ALL=C grep -c 'rig-fine' || : )" 0
-rigAssert "their files are gone" "$( ls "$rigStore" | LC_ALL=C grep -c . || : )" 0
+rigAssert "the starts' status and output files are gone, the failed start's kept output alone stays" "$( ls "$rigStore" | LC_ALL=C grep -v -c -x -F 'work-duty.rig-other.failed.out' || : )" 0
+rigAssert "and the failed start's whole output is kept" "$( [ -f "$rigStore/work-duty.rig-other.failed.out" ] && printf kept || printf gone )" kept
 
 echo "-- 5. a Just Agents workspace has no board for the duty to work: the start is refused --"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\nMDAT_WORKSPACE_MODE=just-agents\n' > "$rigWs/.local/.agents/magic-team.agent.env"

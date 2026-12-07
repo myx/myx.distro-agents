@@ -6,8 +6,7 @@
 ## Sourced, never run. Functions only. Each function loads what it calls itself.
 ##
 
-## The record of one spawn in this workspace's sandbox roots, by the spawn's own id: the file
-## of that name that names the id as its spawn-id. Prints its path, or nothing.
+## The record of one spawn by its own id, from the sandbox roots of this workspace: prints its path, or nothing.
 AgentsToolsSpawnRecord(){ ## spawn id
 	type AgentsToolsRegistryHeader > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 	local spawnRecord
@@ -23,8 +22,7 @@ AgentsToolsSpawnRecord(){ ## spawn id
 	return 0
 }
 
-## The record of a run that has no spawn-id (an older record, or one a proxy wrote without it): the file of the session in the sandbox of its
-## own, named by the session, whose session-id says it is. Nothing where there is none.
+## The record of a run with no spawn-id, found by its session in the sandbox of its own: nothing where there is none.
 AgentsToolsRunOwnRecord(){ ## session id
 	type AgentsToolsRegistryHeader > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 	local ownFile

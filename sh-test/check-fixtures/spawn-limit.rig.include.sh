@@ -43,7 +43,7 @@ rigSpawnLimitRealPs(){
 rigSpawnLimitRecord(){ ## run, host, status, running|finished
 	mkdir -p "$rigWs/.local/agents/spawned/$1" || return 1
 	## The store's own paths, where the store names them: the write include reads the spawn leaf and does not set it.
-	[ -n "${agentsSpawnedStoreLeaf:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
+	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	if [ "$4" = "running" ] && [ -n "$rigSpawnLimitStandIn" ] ; then
 		printf -- '---\nspawn-id: %s\nsession-id: %s\nhost: %s\nworkspace: rigws\nowner: keeper-rig\nstatus: %s\nstarted-at: 2026-12-05 09:00 +0200\n---\n\n# Spawn session: %s\n' \
 			"$1" "$1" "$2" "$3" "$1" | rigOwnerStore AgentsSpawnRecordWrite "$1" || return 1

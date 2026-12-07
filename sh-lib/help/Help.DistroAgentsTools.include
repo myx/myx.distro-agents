@@ -352,6 +352,7 @@ echo "📘 syntax: DistroAgentsSlack.fn.sh --slack-read [--team-member <team-mem
 echo "📘 syntax: DistroAgentsSlack.fn.sh --slack-search-messages [--team-member <team-member>] <magic-team|human-owner|event-track|event-alert|<conversation-id>|<channel>> (--comms-since-date-time <v>|--comms-since-utime <v>) [--max-pages <n>] [--raw]" >&2
 echo "📘 syntax: DistroAgentsSlack.fn.sh --slack-send-message [--team-member <team-member>] <magic-team|human-owner|event-track|event-alert|session-current|session-parent|<alias>:<ts>|<conversation-id>|<channel>:<ts>|<team-member>[:<ts>]> [--identity-bot] [--reply-broadcast] [--again] [--update-ts <ts>] [--address-to <who>]... [<text...>|--from-stdin|--from-file <path>] [--format markdown|blocks] [--message-text <text>|--message-text-from-file <path>] [--metadata <json>] [--text-group report|brief|relay]" >&2
 echo "📘 syntax: DistroAgentsTrello.fn.sh --trello-check [--team-member <team-member>]" >&2
+echo "📘 syntax: DistroAgentsTrello.fn.sh --trello-board-read [--team-member <team-member>] <board-id>" >&2
 echo "📘 syntax: DistroAgentsTrello.fn.sh --trello-read [--team-member <team-member>] <notification-id>" >&2
 echo "📘 syntax: DistroAgentsTrello.fn.sh --trello-whoami [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsItems.fn.sh --get-inbox-item [--team-member <member>] <item-filename> [--include-processed] [--start-line <N> --end-line <N>]" >&2

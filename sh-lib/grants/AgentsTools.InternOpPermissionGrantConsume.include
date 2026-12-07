@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 
 ## AgentsTools.InternOpPermissionGrantConsume.include -- the operation `--intern-op-permission-grant-consume`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
 		shift
@@ -27,6 +26,7 @@ type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 		local consumeDir=""
 		type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		AgentsSessionFolderInto consumeDir "$MMDAPP" "$consumeSession" || :
+		type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" || { set +e ; return 1 ; }
 		mkdir -p "$consumeDir/consumed" 2>/dev/null || { set +e ; return 1 ; }
 		mkdir "$consumeDir/consumed/$consumeRefusal" 2>/dev/null || { set +e ; return 1 ; }
 		AgentsToolsGrantsStoreTouchDir "$consumeDir"

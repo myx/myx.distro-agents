@@ -489,7 +489,7 @@ AgentsToolsThisSessionSingleParticipant(){ ## routine file path
 
 AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	local idleBound="" idleRoutine idleFile="" idleLine idleScan idleWord idleSources="" idleStore idleHeld idleTarget="" idleShown idleTail idleQuiet="" idleOpenNote=""
-	local idleBusy="" idleBusyCount idleMark idleSignal="" idleGateList="" idleParents="" idleDeclared="" idleDutyOpen="" idleLeft="" idleSnaps="" idleDutyFile=""
+	local idleBusy="" idleBusyCount=0 idleOpenCount=0 idleParentCount=0 idleMark idleSnapName idleSnapRest idleSignal="" idleGateList="" idleParents="" idleDeclared="" idleDutyOpen="" idleLeft="" idleSnaps="" idleDutyFile=""
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--wait-timeout)
@@ -535,8 +535,9 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 		if [ -n "$idleParents" ] ; then
 			type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 			AgentsHarnessWorkDuty || {
+				while IFS= read -r idleLine ; do idleParentCount=$(( idleParentCount + 1 )) ; done <<< "$idleParents"
 				printf 'REFUSED: --idle-wait: this run’s CheckList holds %s mandatory item(s) its parent set, and they are still open.\nNothing was waited on, and no wait was requested.\nClose each with CheckList, writing the same text with status completed:\n%s\n' \
-					"$( LC_ALL=C awk 'END { print NR ; }' <<< "$idleParents" )" "$idleParents"
+					"$idleParentCount" "$idleParents"
 				return 0
 			}
 		fi
@@ -547,15 +548,19 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	## A work duty that holds a checkpoint ends its cycle with open items where it declares the count of its pending items, as a handback does
 	## (--checklist-pending-count). The harness then returns its conversation to the checkpoint with them (AgentsHarnessIdleOpenRewind). Any other call is refused as before.
 	if [ -n "$idleBusy" ] ; then
-		idleBusyCount="$( LC_ALL=C awk 'END { print NR ; }' <<< "$idleBusy" )"
+		while IFS= read -r idleLine ; do
+			idleBusyCount=$(( idleBusyCount + 1 ))
+			case "$idleLine" in '- [ ] '*) idleOpenCount=$(( idleOpenCount + 1 )) ;; esac
+		done <<< "$idleBusy"
 		## The idle wait can return this run to a checkpoint with its open items (AgentsHarnessIdleOpenRewind) where it is a work duty holding `opening` or `armed` among its snapshots, on a single-participant routine.
-		[ -z "${MMDAPP:-}" ] || idleSnaps=" $( LC_ALL=C awk -F '\t' 'NF { printf "%s ", $1 ; }' "$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID/snapshots" 2> /dev/null )"
+		idleSnaps=" "
+		[ -z "${MMDAPP:-}" ] || [ ! -f "$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID/snapshots" ] || while IFS=$'\t' read -r idleSnapName idleSnapRest || [ -n "$idleSnapName" ] ; do [ -z "$idleSnapName" ] || idleSnaps="$idleSnaps$idleSnapName " ; done < "$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID/snapshots"
 		case "$idleSnaps" in
 			*" opening "*|*" armed "*)
 				type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 				type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 				if AgentsHarnessWorkDuty && AgentsToolsSessionRoutineFileInto idleDutyFile "$MDAT_SPAWN_SESSION_ID" && [ -n "$idleDutyFile" ] && AgentsToolsThisSessionSingleParticipant "$idleDutyFile" ; then
-					idleDutyOpen="$( LC_ALL=C awk '/^- \[ \] / { n++ ; } END { print n + 0 ; }' <<< "$idleBusy" )"
+					idleDutyOpen="$idleOpenCount"
 					idleLeft=" To end the cycle with these items open, write your state line, then call your idle wait with checklist_pending_count set to $idleDutyOpen."
 				fi
 			;;
@@ -599,7 +604,8 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	idleStore="$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID"
 	mkdir -p "$idleStore" 2> /dev/null || { echo "$MDSC_CMD: ⛔ ERROR: --idle-wait: $idleStore could not be made. Nothing was done." >&2 ; return 1 ; }
 	## THE SIGNAL: a run that is waiting for its next message is idle, and its own mark says so to whoever reads the registry.
-	idleMark="$( LC_ALL=C sed -n '1s/ .*//p' "$idleStore/activity" 2> /dev/null )" || :
+	idleMark=""
+	[ ! -f "$idleStore/activity" ] || IFS=' ' read -r idleMark idleSnapRest < "$idleStore/activity" || :
 	case "$idleMark" in ''|*[!0123456789]*) idleMark=0 ;; esac
 	printf '%s %s idle\n' "$idleMark" "$( date +%s )" > "$idleStore/activity" 2> /dev/null || :
 	idleShown="the floor${idleSources:+ and ${idleSources// /, }}"
@@ -610,7 +616,8 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	fi
 	## The checkpoint it returns to, where it returns at all: `opening` where the run holds it, else `armed`.
 	if [ -z "$idleSignal" ] ; then
-		idleHeld=" $( LC_ALL=C awk -F '\t' 'NF { printf "%s ", $1 ; }' "$idleStore/snapshots" 2> /dev/null )"
+		idleHeld=" "
+		[ ! -f "$idleStore/snapshots" ] || while IFS=$'\t' read -r idleSnapName idleSnapRest || [ -n "$idleSnapName" ] ; do [ -z "$idleSnapName" ] || idleHeld="$idleHeld$idleSnapName " ; done < "$idleStore/snapshots"
 		case "$idleHeld" in
 			*" opening "*) idleTarget=opening ;;
 			*" armed "*) idleTarget=armed ;;

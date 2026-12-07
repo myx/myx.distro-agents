@@ -1,33 +1,6 @@
 #!/usr/bin/env python3
-##
-## AgentsImapSweepFetch.py -- the session-context scan's whole email read, in
-## ONE IMAP session: one login, one EXAMINE, one UID SEARCH, then a UID FETCH
-## per message the scan will render. The scan used to log in once for the
-## search (twice: STATUS and SEARCH) and once more per message, through
-## --email-check and --email-read.
-##
-## Same read discipline as AgentsImapFetchMessage.py, whose header says why it
-## is imaplib and not curl: EXAMINE opens the mailbox read-only, and BODY.PEEK[]
-## fetches without the \Seen side effect, so unread stays unread.
-##
-## Environment (credentials only ever here, never argv):
-##   AGENTS_IMAP_HOST, AGENTS_IMAP_USER, AGENTS_IMAP_PASS
-##   AGENTS_IMAP_MAILBOX   default INBOX
-##   AGENTS_IMAP_SINCE     optional dd-Mon-yyyy; adds SINCE to the search
-##   AGENTS_IMAP_MAX       how many of the found UIDs to fetch, in search order
-##   AGENTS_IMAP_OUT_DIR   where <uid>.eml (raw bytes) and <uid>.rc land
-##   AGENTS_IMAP_AFTER_UID optional: only the UIDs above it are fetched; the search answer still names every one found
-##   AGENTS_IMAP_SKIP_UIDS optional, space-separated: UIDs that are not fetched (the collection holds them already)
-##
-## stdout: the search answer as one "* SEARCH <uid>..." line, the shape the
-## scan already reads. Per fetched UID, <uid>.rc holds 0 (fetched), 3 (the
-## server refused that FETCH) or 4 (no such UID) -- the codes of
-## AgentsImapFetchMessage.py. A UID whose turn never came because the session
-## broke has no .rc file at all.
-##
-## Exit: 0 the search answered (fetches may still have failed one by one);
-## 2 connection, login, EXAMINE or SEARCH failed -- nothing is known.
-##
+## AgentsImapSweepFetch.py -- the email read of the session-context scan in one IMAP session: login, EXAMINE, UID SEARCH, then a UID FETCH per message.
+## Read-only as AgentsImapFetchMessage.py; credentials by environment only; environment and exit statuses: MAGIC.md, section sh-lib/email/AgentsImapSweepFetch.py.
 
 import os
 import re
@@ -98,8 +71,7 @@ try:
         try:
             status, parts = connection.uid("FETCH", uid, "(BODY.PEEK[])")
         except (imaplib.IMAP4.abort, OSError) as error:
-            ## The session itself is gone: every UID still to come stays without
-            ## an .rc file, which the scan states as not read.
+            ## A broken session leaves every UID still to come without an .rc file, which the scan states as not read.
             sys.stderr.write("AgentsImapSweepFetch: the session broke at UID %s on imaps://%s/%s -- %s\n" % (uid, host, mailbox, error))
             break
         except Exception as error:

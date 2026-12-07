@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.InternOpItem.include -- AgentsToolsItemRead and AgentsToolsItemUpsert, the
-## team-data item read/lock and write/commit pair: in-context helpers with no operation of
-## their own (MAGIC.md, section 1). Sourced for its functions only:
-##   type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
+## AgentsTools.InternOpItem.include -- AgentsToolsItemRead and AgentsToolsItemUpsert, the team-data item read/lock and write/commit pair (MAGIC.md, section 1).
+## Functions only: type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 
 ## Their caller holds the context they act in: a member is the caller's own, never switched to.
-##
 
 
 AgentsToolsItemContextScan(){
@@ -44,9 +40,7 @@ AgentsToolsItemResolvePaths(){
 			itemLockable="false"
 		;;
 		inbox)
-			## An inbox item here is a standing note, a state and lock note of a routine among
-			## them, so it lives where AgentsToolsInboxNotePath says (AgentsTools.InboxPlace.include):
-			## incoming/, or processed/ for the lock note of a member other than magic-coordinator.
+			## A standing note lives where AgentsToolsInboxNotePath says: incoming/, or processed/ for a non-coordinator lock note.
 			type AgentsToolsInboxNotePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 			itemWriteDir="$( AgentsToolsInboxNotePath "$inboxMember" "${name:-}" )"
 			itemWriteDir="${itemWriteDir%/*}"
@@ -60,8 +54,7 @@ AgentsToolsItemStaleCheck(){
 	local path="$1"
 	itemState="" itemRecheck="" itemSession="" itemHeld="false" itemRecheckEpoch=""
 	[ -f "$path" ] || return 0
-	## One pass for the three keys: three reads of the same note was three processes, and the
-	## first occurrence of a key still wins, empty or not, as `exit` on the first match did.
+	## One pass for the three keys; the first occurrence of a key wins, empty or not.
 	{ IFS=$'\t' read -r itemState itemRecheck itemSession < <( LC_ALL=C awk '
 		/^state: / && !seenState { itemState = substr($0, 8) ; seenState = 1 ; }
 		/^recheck-date: / && !seenRecheck { itemRecheck = substr($0, 15) ; seenRecheck = 1 ; }
@@ -79,10 +72,7 @@ AgentsToolsItemStaleCheck(){
 	fi
 }
 
-## --unlock-lock's proof that the close is on disk: every upsert header op holds
-## its value in the note's frontmatter, every remove op is gone. Silent rc 0
-## when all hold; otherwise prints what does not, rc 1. append/default ops are
-## not checked (their value is merged, not given).
+## --unlock-lock's on-disk proof: every upsert op's value present, every remove gone (append/default unchecked); else prints the misses, rc 1.
 AgentsToolsItemUnlockVerify(){ ## note path, header ops (op<TAB>name<TAB>value lines)
 	[ -f "$1" ] || { printf 'the note is missing: %s' "$1" ; return 1 ; }
 	[ -n "$2" ] || return 0
@@ -111,16 +101,7 @@ AgentsToolsItemUnlockVerify(){ ## note path, header ops (op<TAB>name<TAB>value l
 	' - "$1"
 }
 
-## --unlock-lock could not record its close: never RELEASED. `restore` puts the
-## note back as this call found it (and drops this call's own commit when
-## unlockCommitted), so the lock stays held; `as-is` leaves the note alone,
-## when it already is the remote's copy and not this call's write. Reads the
-## caller's target, repoRoot, priorExisted, priorContent, unlockCommitted.
-## Returns 0 so it is safe under set -e; the caller then returns 1 itself.
-## THE COMMIT IT DROPS IS ITS OWN, NEVER WHATEVER HEAD HAPPENS TO BE (S12.10). `--soft HEAD~1` after this call's own
-## commit drops this call's commit, and after any other commit HEAD moved on to it drops that one instead. So the
-## subject of HEAD is read first, and the drop happens only where HEAD is the commit this call made: another
-## writer's commit, or nobody's, leaves the branch as it stands.
+## Lock kept when the close cannot be recorded, from the caller's target, repoRoot, priorExisted, priorContent and unlockCommitted: `restore` puts priorContent back, `as-is` leaves the remote's copy; rc 0 under set -e.
 AgentsToolsItemUnlockKeep(){ ## restore|as-is, what failed
 	if [ "$1" = "restore" ] ; then
 		local relPath="${target#"$repoRoot"/}" keepSubject="" keepAside=""
@@ -290,13 +271,10 @@ AgentsToolsItemRead(){ ## <team-member> [<selector>|<item-filename>] [--acquire-
 	return 0
 }
 
-## THE STORE'S ONE LOCK SPANS THE WHOLE UPSERT: its git steps write the store's tree and move the same branch every other writer moves, and
-## no writer may hold a git call between its write and its own settlement (AgentsTools.TeamDataStoreLock.include). The write itself is
-## inside the span too, so no other writer's settle commits this call's half-written item. A take of a free lock forks nothing.
+## The store lock (AgentsTools.TeamDataStoreLock.include) spans the write and its git steps, so no other writer commits a half-written item.
 AgentsToolsItemUpsert(){
 	local upsertLockRc=0
-	## THE INDEX IS NOW BEHIND: a board, vault or audit item is one of the stores the knowledge query reads, and this is the one call site
-	## every writer of them takes. One stamp, touched before the lock, which reads nothing and fails nothing.
+	## Marks the knowledge index stale for every board, vault or audit write: one stamp before the lock that cannot fail.
 	if [ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "${MMDAPP:-}" ] ; then
 		type AgentsToolsKnowledgeWantedMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeIndexPlace.include"
 		AgentsToolsKnowledgeWantedMark
@@ -329,8 +307,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	local category="" boardState="" inboxMember="" itemName=""
 	local updateLock="false" unlockLock="false"
 	local commitMessageOverride="" noPush="false"
-	## Header ops accumulate here and are materialised once, immediately before
-	## the .awk that reads them by path -- so no early return can leak a file.
+	## Header ops go to a file only just before the awk reads it, so no early return leaks a file.
 
 	local headerOps=""
 	local content contentFromFile="false" bodyMode="" bodyModeCount=0
@@ -508,8 +485,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		content="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )" || { set +e ; return 1 ; }
 	elif [ "$bodyMode" = "stdin" ] ; then
 		content="$( cat )"
-		## Measured, never refused. Only this branch carries the caller's own
-		## new text: a patch merges into content somebody else wrote.
+		## Output style is measured, never refused, and only here: a patch merges into content somebody else wrote.
 		type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
 		printf '%s' "$content" | AgentsToolsOutputStyleRefusal "$callingMember" "" "${itemName##*/}" "" none || :
 	elif [ "$contentFromFile" = "true" ] ; then
@@ -545,8 +521,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		esac
 	fi
 
-	## A NEW INBOX ITEM IS STAMPED AS THE INBOX WRITER STAMPS ONE: type from the name, from the caller, date now, owner the inbox's
-	## member and the contract of the type, each only where the content has none (the contracts' tooling-filled keys).
+	## A new inbox item gets the inbox writer's absent stamps: type from the name, from, date, owner and contract.
 	if [ "$category" = inbox ] && [ ! -f "$target" ] ; then
 		type AgentsToolsDocValidateGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.include"
 		local newType="$( AgentsToolsItemNameType "$itemName" )"
@@ -554,13 +529,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		headerOps="${headerOps}default"$'\t'"from"$'\t'"$callingMember"$'\n'"default"$'\t'"date"$'\t'"$( date +"%Y-%m-%d %H:%M %z" )"$'\n'"default"$'\t'"owner"$'\t'"$inboxMember"$'\n'
 		! AgentsToolsDocValidateContractFile "inbox-item.$newType" > /dev/null || headerOps="${headerOps}default"$'\t'"document-contract"$'\t'"inbox-item.$newType"$'\n'
 	fi
-	## The ops file has to be a real path -- it is the awk's own `-v opsFile=`
-	## input. It is created inside this substitution's own subshell, so its
-	## trap is that subshell's and can never disarm the caller's, and the trap
-	## is armed as soon as the file is made, so every exit from the block after
-	## that removes it: a failed write, a failed awk, or a signal. The file is
-	## this call's own, by mktemp and never by $$: two calls from subshells of
-	## one shell have one $$, so they met on one name and one read the other's.
+	## The awk's `-v opsFile=` path, made by mktemp (never $$, shared by subshells) with a trap local to this substitution's subshell.
 	if [ -n "$headerOps" ] ; then
 		content="$(
 			mkdir -p "$MMDAPP/.local/temp" && headerOpsFile="$( mktemp "$MMDAPP/.local/temp/mdat-item-upsert-headers.XXXXXX" )" || exit 1
@@ -575,10 +544,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		content="$( printf '%s\n' "$content" | AgentsToolsRecheckPendingBody "$MDSC_CMD: item-upsert" "${itemName%.md}" "$headerOps" )" || { set +e ; return 1 ; }
 	fi
 
-	## --unlock-lock prints RELEASED only once its own close is proven on disk
-	## (AgentsToolsItemUnlockVerify) and landed as far as this configuration
-	## goes; every other way out goes through AgentsToolsItemUnlockKeep, rc 1.
-	## priorContent is the note as found, for putting the lock back.
+	## RELEASED only once AgentsToolsItemUnlockVerify proves the close and it lands as far as this configuration goes; else AgentsToolsItemUnlockKeep.
 	local repoRoot="" originUrl="" unlockVerifyOut=""
 	local priorExisted="false" priorContent="" unlockCommitted="false"
 	if [ "$unlockLock" = "true" ] && [ -f "$target" ] ; then
@@ -586,8 +552,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		priorContent="$( < "$target" ; printf x )" ; priorContent="${priorContent%x}"
 	fi
 
-	## THE WRITE GATE OF AN INBOX ITEM (AgentsToolsDocValidateGate): a refusing fault this write introduces refuses it, such as a block
-	## that never closes or a type that is not the name's. A state note keeps keys of its own, so the gate's reports are not said.
+	## Inbox write gate (AgentsToolsDocValidateGate): a refusing fault this write introduces refuses it; reports stay silent for state notes.
 	if [ "$category" = inbox ] ; then
 		type AgentsToolsDocValidateGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.include"
 		local gateWas="" gateMode="create" gateSaid=""
@@ -598,9 +563,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 			set +e ; return 1
 		}
 	fi
-	## Written beside the item and moved into place, so a reader in the write window sees the old
-	## item or the new one and never part of one. The beside file is this call's own, by mktemp and
-	## never by $$: two calls from subshells of one shell have one $$, so they meet on one name.
+	## Written to a mktemp file beside the item (never $$) and moved into place, so a reader never sees a partial item.
 	local writeBeside=""
 	writeBeside="$( mktemp "$target.XXXXXX" )" || :
 	## The note's session-id before this write, read by the shell to the end of its front matter: a write that changes it takes the lock.
@@ -634,8 +597,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		AgentsToolsItemUnlockKeep restore "the written note does not read back the close: $unlockVerifyOut" ; set +e ; return 1
 	fi
 
-	## Two independent conditions, never one: the repository is what makes a
-	## commit possible, the remote is what makes a push possible.
+	## A repository allows the commit and a remote the push: two separate conditions.
 	set +e
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )"
@@ -650,9 +612,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		return 0
 	fi
 
-	## THE STORE'S WRITERS ARE SETTLED BEFORE THIS CALL'S OWN GIT, inside the one span that started with this call's write: a second writer
-	## may hold an entry or an uncommitted path, and a commit made between another writer's write and its own settlement leaves that write
-	## unlanded. With nothing waiting the settle forks nothing.
+	## Other writers are settled before this call's git, inside the lock span, so none is left unlanded.
 	local isClosing="false"
 	case "$( LC_ALL=C awk '/^state: /{ print substr($0, 8) ; exit ; }' "$target" )" in
 		*-finished) isClosing="true" ;;
@@ -683,8 +643,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	fi
 	unlockCommitted="true"
 
-	## No remote to push to, and no remote copy to read the lock back from:
-	## the commit above is the whole of what this configuration can do.
+	## No remote: the commit is the whole write.
 	if [ -z "$originUrl" ] ; then
 		echo "# $MDSC_CMD: item-upsert: committed (no remote configured) ${target#"$itemStoreRoot"/}" >&2
 		if [ "$unlockLock" = "true" ] ; then echo "RELEASED" ; return 0 ; fi
@@ -699,8 +658,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		return 0
 	fi
 
-	## A WRITE THAT TAKES NO LOCK PUSHES IN THE ONE TEAM-DATA THREAD: it owes the push and returns, so one push carries several commits and no
-	## writer of the rig waits on another's push under the store lock. A lock op pushes and reads back here: --update-lock, --unlock-lock, a claim.
+	## A lock-free write leaves its push to the team-data thread; --update-lock, --unlock-lock and a claim push and read back here.
 	if [ "$updateLock" != "true" ] && [ "$unlockLock" != "true" ] && [ "${MDAT_TEAM_DATA_COMMIT_THREAD:-}" != "off" ] ; then
 		pushDeferFence=0
 		while IFS= read -r pushDeferLine ; do
@@ -746,12 +704,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		break
 	done
 
-	## Session-id readback below exists only to answer "does this routine
-	## still hold the lock", a question that has no meaning for a category
-	## declared non-lockable above (audit, vault): there is no owner to
-	## lose the lock to, and no caller of --from-audit/--from-vault has
-	## ever been expected to carry a --header:upsert:session-id:<id>. A
-	## successful push already is this write's whole confirmation.
+	## A non-lockable category (audit, vault) has no lock to read back: the push is the whole confirmation.
 	if [ "$itemLockable" != "true" ] ; then
 		echo "# $MDSC_CMD: item-upsert: committed and pushed ${target#"$itemStoreRoot"/} -- the $category category carries no lock, so no session-id readback applies" >&2
 		return 0
@@ -764,15 +717,12 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	localSessionId="$( LC_ALL=C awk '/^session-id: /{ print substr($0, 13) ; exit ; }' "$target" )"
 	set +e
 	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.include"
-	## THE READ-BACK PULL IS THE ONE PULL OF THE STORE (task-20261113T1619Z): it settles the writers and carries a path origin also moved,
-	## so another member's uncommitted file, or a live session's append to a tracked log, cannot make this write look like a failure.
+	## The read-back pull is the store's one pull: it settles the writers, so another's uncommitted file never fails this write.
 	type AgentsToolsTeamDataSyncWithRemote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 	syncOut="$( AgentsToolsTeamDataSyncWithRemote "item-upsert: the read-back sync" "$repoRoot" "$originUrl" "$lockBranch" --no-push 2>&1 )"
 	syncRc=$?
 	set -e
-	## A PUSHED WRITE STANDS: with the push landed, this call's commit is on origin, and dropping it here would discard nothing
-	## but the local copy while saying the write was lost -- a caller who believes that sends it again, and the note then holds it twice.
-	## Only the read-back failed: said as that, with the commit kept, so nobody resends a write that landed.
+	## A pushed write stands: only the read-back failed, so the commit is kept and reported as landed, never resent.
 	if [ "$syncRc" -ne 0 ] && [ "${pushRc:-1}" -eq 0 ] ; then
 		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: LOCK_UNCHECKABLE -- the write IS committed and pushed (it stands on origin); only the read-back sync failed, so whether this session still holds the lock is UNKNOWN. Do NOT send the write again: $syncOut" >&2
 		set +e ; return 1
@@ -780,8 +730,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	if [ "$syncRc" -ne 0 ] ; then
 		local relPath="${target#"$repoRoot"/}" dropSubject=""
 		set +e
-		## THE SAME GUARD AS ABOVE: only a HEAD that is this call's own commit is dropped. HEAD that moved on to
-		## another writer's commit is theirs, and the sync is then simply tried again.
+		## Only a HEAD that is this call's own commit is dropped; another writer's HEAD gets the sync retried.
 		dropSubject="$( git -C "$repoRoot" log -1 --format=%s HEAD 2>/dev/null )"
 		if [ "$dropSubject" = "$commitMessage" ] ; then
 			git -C "$repoRoot" reset --soft HEAD~1 >/dev/null 2>&1
@@ -800,17 +749,14 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 			if [ "$unlockLock" = "true" ] ; then AgentsToolsItemUnlockKeep as-is "the board could not be synced, and this close's own commit was discarded" ; fi
 			set +e ; return 1
 		fi
-		## The sync above discarded this call's own commit: what is on disk now
-		## is the remote's note, which never carried this close.
+		## The sync dropped this call's commit: the note on disk is the remote's, without this close.
 		if [ "$unlockLock" = "true" ] ; then
 			AgentsToolsItemUnlockKeep as-is "the push was rejected and the board could not be synced over this close's commit, so the commit was discarded: $pushOut"
 			set +e ; return 1
 		fi
 	fi
 
-	## Unlock: the close must be on the remote, not only in this checkout -- a
-	## rejected push whose sync then rebased this commit on top is pushed once
-	## more; still not pushed, the commit is dropped and the lock kept.
+	## An unlock's close must reach the remote: a rejected push is retried once after the rebase, else the commit drops and the lock stays.
 	if [ "$unlockLock" = "true" ] && [ "$pushRc" -ne 0 ] ; then
 		set +e
 		pushOut="$( git -C "$repoRoot" push origin HEAD 2>&1 )"
@@ -865,8 +811,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	set +e ; return 1
 }
 
-## One git call of AgentsToolsItemUpsert, run again while another writer's `.git/index.lock` stands, for ten seconds at most: that lock is
-## a clash, not a failure of the lock this op takes. Prints git's own output, and gives back its status.
+## One git call, retried up to ten seconds while another writer's `.git/index.lock` stands; git's output and status pass through.
 AgentsToolsItemGit(){ ## git arguments
 	local itemGitTry=0 itemGitOut="" itemGitRc=0
 	while : ; do
@@ -881,8 +826,7 @@ AgentsToolsItemGit(){ ## git arguments
 	return "$itemGitRc"
 }
 
-## The retired operation names, still routed by a process that loaded the dispatcher before
-## the change, are refused rather than run as a silent no-op. Sourced for the functions: nothing.
+## Retired operation names are refused, never a silent no-op; sourced for the functions, nothing runs.
 case "${1:-}" in
 	--intern-op-item-read|--intern-op-item-upsert)
 		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1 -- no longer an operation: in-context code calls AgentsToolsItemRead or AgentsToolsItemUpsert" >&2

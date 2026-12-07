@@ -458,9 +458,10 @@ AgentsToolsItemIsOwnerOrParent(){ ## item path, member
 	return 1
 }
 
-## Whether <member>, calling from this process, is a party to an item: its owner, its
-## reviewer (AgentsToolsItemIsReviewer), or the member of a spawn that works it -- the one
-## its `spawn-id:` names, or one whose `spawns:`/`spawned-by:` names it. rc 0 a party.
+## Whether <member>, calling from this process, is a party to an item: its owner, a member it
+## names in `participants:`, its reviewer (AgentsToolsItemIsReviewer), or the member of a spawn
+## that works it -- the one its `spawn-id:` names, or one whose `spawns:`/`spawned-by:` names it.
+## rc 0 a party.
 AgentsToolsItemIsParty(){ ## item path, member
 	local ipSpawn ipName="${1##*/}"
 	ipName="${ipName%.md}"
@@ -471,6 +472,8 @@ AgentsToolsItemIsParty(){ ## item path, member
 		''|-|*/*|.|..) ;;
 		*) [ "$( AgentsToolsSessionMember "$ipSpawn" )" != "$2" ] || return 0 ;;
 	esac
+	## Placed past the sources above, so a call they answer pays nothing for it.
+	AgentsToolsMemberListHas "$( AgentsToolsDecisionsField "$1" participants )" "$2" && return 0
 	[ -n "${MMDAPP:-}" ] && [ -n "$2" ] || return 1
 	## Every spawn record in one pass: one of <member>'s whose spawns/spawned-by names the item.
 	local ipRecords=()

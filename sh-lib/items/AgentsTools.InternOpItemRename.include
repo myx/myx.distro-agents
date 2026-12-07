@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.InternOpItemRename.include -- the --intern-op-item-rename op
-## for DistroAgentsTools.fn.sh's dispatcher. Sourced lazily from that exact
-## op's own dispatcher arm via the standard $MDLT_ORIGIN-based path. Not
-## standalone: relies on being dot-sourced for $1/$@/$MDSC_CMD.
-##
+## AgentsTools.InternOpItemRename.include -- the --intern-op-item-rename op, dot-sourced lazily from its DistroAgentsTools.fn.sh arm for $1/$@/$MDSC_CMD.
 
 case "$1" in
 
@@ -59,8 +54,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 
-		## Path resolution by `cd` + `pwd -P`, never `realpath` (not POSIX) or
-		## `readlink -f` (absent on macOS before Monterey).
+		## `cd` + `pwd -P`, never `realpath` (not POSIX) or `readlink -f` (absent on older macOS).
 		local oldName sourceDirArg sourceDir
 		oldName="${sourceArg##*/}"
 		sourceDirArg="${sourceArg%/*}"
@@ -118,8 +112,7 @@ case "$1" in
 			[ -d "$sweepTarget" ] || continue
 			while IFS= read -r f ; do
 				[ -f "$f" ] || continue
-				## The item's own file is skipped: its name is about to change
-				## by rename, not by substitution.
+				## The item's own file changes by rename, not substitution.
 				[ "$f" = "$sourcePath" ] && continue
 				grep -q -F -- "$sweepOldStem" "$f" || continue
 				## Written to a file of this sweep's own beside the file (mktemp, never $$), with its mode, and renamed into place: the kept list of the board's active items is guarded by the folder a rename moves.
@@ -136,8 +129,7 @@ case "$1" in
 				fi
 				mv -f "$tmp" "$f" || { rm -f "$tmp" ; unset MDAT_RENAME_OLD MDAT_RENAME_NEW MDAT_RENAME_OLD_STEM MDAT_RENAME_NEW_STEM ; echo "$MDSC_CMD: item-rename: ⛔ ERROR: could not rewrite $f" >&2 ; set +e ; return 1 ; }
 				touched=$(( touched + 1 ))
-				## Only team-data rewrites are committed; skillset/ is in the
-				## source tree (a different repo) and is never staged from an op.
+				## Only team-data rewrites are committed; skillset/ is another repository and never staged here.
 				case "$sweepTarget" in
 					"$MDAT_DATA_ROOT"/*) renameCommitPaths+=( "$f" ) ;;
 				esac
@@ -148,8 +140,7 @@ case "$1" in
 		mv -- "$sourcePath" "$targetPath"
 		echo "# $MDSC_CMD: item-rename: $storeName/: $oldName -> $newName ($touched reference file(s) rewritten)" >&2
 
-		## The move (old removed, new added) plus the team-data reference rewrites, one commit, the team-data thread's
-		## (AgentsToolsTeamDataCommitPaths). skillset/ paths are excluded above.
+		## The move and the team-data rewrites in one commit via AgentsToolsTeamDataCommitPaths.
 		local ctxForMsg="$opContext" commitPaths=( "$targetPath" "$sourcePath" )
 		if [ "$ctxForMsg" = "<no --context given>" ] ; then ctxForMsg="--intern-op-item-rename" ; fi
 		[ "${#renameCommitPaths[@]}" -eq 0 ] || commitPaths+=( ${renameCommitPaths[@]+"${renameCommitPaths[@]}"} )

@@ -63,7 +63,7 @@ AgentsSessionDiscard(){ ## session
 ## in its own second is not kept, since a write later in that second leaves it as it was (AgentsSpawnedStoreStampInto).
 
 AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), the record as it must still stand (optional)
-	local writeRecord="${1:-}" writeTemp writeIndex writeNow="" writeWhy="" writeSession writeKept writeKeptTemp writeStamp writeBlockSeq="" writeTracking=""
+	local writeRecord="${1:-}" writeTemp writeIndex writeNow="" writeWhy="" writeSession writeKept writeKeptTemp writeStamp writeBlockSeq="" writeLine writeTracking=""
 
 	case "$writeRecord" in
 		*/../*|*/./*) writeWhy="its path holds a . or .. part" ;;
@@ -127,12 +127,11 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 							|| rm -f ${writeKeptTemp:+"$writeKeptTemp"} "$writeKept" 2> /dev/null
 					fi
 				fi
-				## AND THE SESSION'S LIVE BLOCK, where its thread keeps one: a run that opened, closed or handed back is what
-				## the block says, and its `seq:` token is the one that thread's state write last put there. A session with no
-				## block yet gets none here: its own thread writes the first one at its next state write.
-				if [ -n "$writeSession" ] ; then
-					writeBlockSeq="$( LC_ALL=C awk '/^seq: / { print substr( $0, 6 ) ; exit ; }' "${MMDAPP:-}/.local/agents/sessions/$writeSession/control/state" 2> /dev/null )" || :
-					[ -f "${MMDAPP:-}/.local/agents/live/$writeSession.rows" ] || writeBlockSeq=""
+				## The session's live block, where its thread keeps one, is rewritten under the `seq:` its state last wrote.
+				if [ -n "$writeSession" ] && [ -f "${MMDAPP:-}/.local/agents/live/$writeSession.rows" ] && [ -f "${MMDAPP:-}/.local/agents/sessions/$writeSession/control/state" ] ; then
+					while IFS= read -r writeLine || [ -n "$writeLine" ] ; do
+						case "$writeLine" in "seq: "*) writeBlockSeq="${writeLine#seq: }" ; break ;; esac
+					done < "${MMDAPP:-}/.local/agents/sessions/$writeSession/control/state" 2> /dev/null
 					[ -z "$writeBlockSeq" ] || AgentsToolsSessionLiveBlockWrite "$writeSession" "$writeBlockSeq" || :
 				fi
 				return 0

@@ -350,13 +350,23 @@ AgentsHarnessIdleHeldKeep(){ ## the sources of the wait
 ## round (the wait's line `# waited: ... <n> poll round(s)`), arrived on declared scans alone (its lines `# arrived on: <source>`), a view kept before the wait for each,
 ## and fewer than two such returns in a row before. rc 1, nothing changed, for any other return.
 AgentsHarnessIdleSeen(){ ## the Wait result, the count of such returns in a row so far
-	local seenOut="$1" seenRound seenArrived seenSource seenScan seenReport seenNew seenAll="" seenKey seenCount=0 seenKept
+	local seenOut="$1" seenRound="" seenArrived="" seenLine seenLines seenRc seenSource seenScan seenReport seenNew seenAll="" seenKey seenCount=0 seenKept="" seenHead
 	harnessSeenText=""
 	[ "${2:-0}" -lt 2 ] || return 1
 	[ -n "${harnessScratch:-}" ] && [ -d "$harnessScratch" ] || return 1
-	seenRound="$( LC_ALL=C sed -n '/^# waited: .*, \([0-9][0-9]*\) poll round(s) at .*$/{ s/^# waited: .*, \([0-9][0-9]*\) poll round(s) at .*$/\1/p; q; }' <<< "$seenOut" )"
+	## One walk of the result: the poll round of its first `# waited:` line, and the sources of every `# arrived on:` line.
+	while IFS= read -r seenLine ; do
+		case "$seenLine" in
+			"# arrived on: "*) seenArrived="$seenArrived ${seenLine#"# arrived on: "}" ;;
+			"# waited: "*)
+				[ -z "$seenRound" ] || continue
+				[[ "$seenLine" =~ ^#\ waited:\ .*,\ ([0123456789]+)\ poll\ round\(s\)\ at\  ]] || continue
+				seenRound="${BASH_REMATCH[1]}"
+			;;
+		esac
+	done <<< "$seenOut"
 	[ "$seenRound" = 1 ] || return 1
-	seenArrived="$( LC_ALL=C sed -n 's/^# arrived on: //p' <<< "$seenOut" | LC_ALL=C tr ',' ' ' )"
+	seenArrived="${seenArrived//,/ }"
 	[ -n "${seenArrived// /}" ] || return 1
 	for seenSource in $seenArrived ; do
 		case "$seenSource" in scan:?*) ;; *) return 1 ;; esac
@@ -367,25 +377,34 @@ AgentsHarnessIdleSeen(){ ## the Wait result, the count of such returns in a row 
 	for seenSource in $seenArrived ; do
 		seenScan="${seenSource#scan:}"
 		seenReport="$harnessScratch/idle.report.$seenScan"
-		## The block of the source in the result, the lines the Wait printed one space in put back as they were.
-		printf '%s\n' "$seenOut" | LC_ALL=C awk -v want="# arrived on: $seenSource" '
+		## The block of the source in the result, the lines the Wait printed one space in put back as they were. Exit 3: a line says `# ready: <N>` above 0.
+		seenRc=0
+		LC_ALL=C awk -v want="# arrived on: $seenSource" '
 			$0 == want { open = 1 ; skip = 1 ; next ; }
 			open && skip && $0 == "# --- what that source holds now follows ---" { skip = 0 ; next ; }
 			open && $0 == "# --- end ---" { exit ; }
-			open && ! skip { print ( $0 ~ /^ (WAIT-|# --- |# arrived on: )/ ? substr( $0, 2 ) : $0 ) ; }' > "$seenReport" 2> /dev/null || return 1
+			open && ! skip { reportLine = ( $0 ~ /^ (WAIT-|# --- |# arrived on: )/ ? substr( $0, 2 ) : $0 ) ; print reportLine ; if ( reportLine ~ /^# ready: [1-9]/ ) { readySeen = 1 ; } }
+			END { exit ( readySeen ? 3 : 0 ) ; }' <<< "$seenOut" > "$seenReport" 2> /dev/null || seenRc=$?
 		## A report that says `# ready: <N>` above 0 holds input not yet taken and returns the wait at every look (AgentsWaitProbeScan): it is an arrival, whatever its lines.
-		if LC_ALL=C grep -q '^# ready: [1-9]' "$seenReport" ; then rm -f "$seenReport" ; return 1 ; fi
+		if [ "$seenRc" = 3 ] ; then rm -f "$seenReport" ; return 1 ; fi
+		[ "$seenRc" = 0 ] || return 1
 		seenNew="$( AgentsToolsInputScanReportNew "$seenReport" "${MDAT_SPAWN_SESSION_ID:-$seenKey}" "$harnessScratch/idle.held.$seenScan" )" || return 1
 		[ -z "$seenNew" ] || seenAll="$seenAll${seenAll:+$'\n'}$seenNew"
 		rm -f "$seenReport"
 	done
-	[ -z "$seenAll" ] || seenCount="$( printf '%s\n' "$seenAll" | LC_ALL=C awk 'END { print NR ; }' )"
+	if [ -n "$seenAll" ] ; then seenLine="${seenAll//[!$'\n']/}" ; seenCount=$(( ${#seenLine} + 1 )) ; fi
 	## A long report is kept whole in the session's results/, and the model is told where.
 	type AgentsHarnessReply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include" || return 1
 	AgentsHarnessReply Wait "$( AgentsHarnessIdleDropNext "$seenOut" )"
-	seenKept="$( LC_ALL=C sed -n '/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/{ s/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p; q; }' <<< "$harnessReply" )"
+	while IFS= read -r seenLine ; do
+		[[ ! "$seenLine" =~ ^\.\.\.\ KEPT:\ .*\ is\ in\ (.*)\ --\ .*\.\.\.$ ]] || { seenKept="${BASH_REMATCH[1]}" ; break ; }
+	done <<< "$harnessReply"
 	if [ "$seenCount" -gt 0 ] ; then
-		harnessSeenText="Your idle wait has not started. The scan differs from the one you were given. These lines are new. Each is your own work of this cycle, or input you have not seen. Act on any that is not your own work. Then call your idle wait again."$'\n\n'"$( printf '%s\n' "$seenAll" | head -n 40 )"
+		seenLines=()
+		while IFS= read -r seenLine ; do seenLines+=( "$seenLine" ) ; [ "${#seenLines[@]}" -lt 40 ] || break ; done <<< "$seenAll"
+		printf -v seenHead '%s\n' "${seenLines[@]}"
+		seenHead="${seenHead%"${seenHead##*[!$'\n']}"}"
+		harnessSeenText="Your idle wait has not started. The scan differs from the one you were given. These lines are new. Each is your own work of this cycle, or input you have not seen. Act on any that is not your own work. Then call your idle wait again."$'\n\n'"$seenHead"
 		[ "$seenCount" -le 40 ] || harnessSeenText="$harnessSeenText"$'\n\n'"More new lines: $(( seenCount - 40 ))."
 	else
 		harnessSeenText="Your idle wait has not started. The scan differs from the one you were given, and no line of it is new: lines of it are gone. Call your idle wait again."

@@ -1,42 +1,8 @@
 #!/usr/bin/env awk
 
-# Agent-written text (stdin) -> an HTML fragment (stdout), for
-# AgentsTools.MemberCommsEmail.include's --email-send, which
-# splices this output into the text/html part of a multipart/alternative
-# message sent beside the unmodified plain-text part. Invoked with
-# -v format=markdown|text, matching --email-send's own
-# --format flag.
-#
-# format=text: every line is HTML-escaped, and a bare "http://"/"https://"
-#   URL becomes a real <a> link, while a bare "local@domain" address becomes
-#   bold blue text instead, with no anchor -- same detection, same
-#   trailing-punctuation/lone-bracket stripping, same
-#   url-wins-over-address-on-"https://user@host/path" rule as
-#   AgentsSlackBlocksBuild.awk's own bare-URL/bare-address branch (that
-#   file's lines ~395-440 are the reference this mirrors). No code spans, no
-#   fences, no emphasis, no "[text](url)" links -- plain text has none of
-#   those constructs.
-#
-# format=markdown: the same bare-URL/bare-address rule, PLUS the cheap
-#   CommonMark-ish subset AgentsSlackBlocksBuild.awk already honours:
-#   "`text`" code spans (verbatim, never re-scanned), "[text](url)" links,
-#   a "```" fenced block (verbatim, toggled on/off, flushed as one <pre>),
-#   and "*x*"/"_x_" italic, "**x**"/"__x__" bold emphasis (CommonMark
-#   delimiter runs and flanking rules, ported from that file's
-#   parseInlineStyles()/processEmphasis()). No tables, no headers, no
-#   lists -- deliberately not offered here. Unlike Slack's flat rich_text,
-#   HTML nests naturally, so bold+italic together becomes a real nested
-#   "<strong><em>...</em></strong>" rather than Slack's flattened combined
-#   style set.
-#
-# A blank line ends the current paragraph/fence run, same "run" concept
-# AgentsSlackBlocksBuild.awk uses; consecutive non-blank lines in one
-# paragraph join with "<br>\n" inside one "<p>...</p>", and a fenced block
-# becomes one "<pre>...escaped verbatim...</pre>".
-#
-# HTML-escaping covers exactly "&", "<", ">" and '"', in text and in href
-# values alike -- Help.DistroAgentsTools.help.md's --email-send
-# section and MAGIC.md's own heading for this file state the full rule.
+# Agent-written text on stdin to an HTML fragment on stdout, for --email-send; -v format=markdown|text matches its --format flag.
+# The bare-URL, bare-address, code-span and emphasis rules mirror AgentsSlackBlocksBuild.awk; escaping covers ampersand, angle brackets, double quote.
+# The full rule per format: MAGIC.md, section sh-lib/email/AgentsEmailHtmlBuild.awk.
 
 BEGIN {
 	if (format == "") format = "markdown"
@@ -66,10 +32,7 @@ function isSpaceCh(c) {
 	return (c == " " || c == "\t")
 }
 
-## Same deliberate departure as AgentsSlackBlocksBuild.awk's own isPunctCh:
-## ASCII punctuation minus backtick, apostrophe and double quote, so a
-## delimiter beside one of those three does not gain a flanking boundary it
-## would have under plain CommonMark.
+## Same departure as isPunctCh of AgentsSlackBlocksBuild.awk: punctuation minus backtick, apostrophe and double quote, so no extra flanking boundary.
 function isPunctCh(c) {
 	if (c == "" || c == "`" || c == "'" || c == "\"") return 0
 	return (index("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~", c) > 0)
@@ -88,8 +51,7 @@ function addTok(type, val, ch, len) {
 	tkOpen[nTok] = 0 ; tkClose[nTok] = 0 ; tkB[nTok] = 0 ; tkI[nTok] = 0
 }
 
-## HTML nests naturally, so bold+italic together is a real nested
-## "<strong><em>" rather than Slack rich_text's flattened combined style.
+## HTML nests, so bold plus italic is a real nested strong and em, not a flattened combined style.
 function wrapStyle(text, b, i) {
 	if (text == "") return ""
 	if (b && i) return "<strong><em>" htmlEscapeLine(text) "</em></strong>"
@@ -98,11 +60,7 @@ function wrapStyle(text, b, i) {
 	return htmlEscapeLine(text)
 }
 
-## Ported verbatim from AgentsSlackBlocksBuild.awk's own processEmphasis():
-## the CommonMark "process emphasis" step over the delimiter list built by
-## the tokenizer below -- same walk-to-closer/walk-back-to-opener matching,
-## same multiple-of-three rule. Output-format-agnostic: it only touches
-## tkType/tkLen/tkOpen/tkClose/tkOrigLen/tkB/tkI/tkChar/tkText.
+## Ported from processEmphasis of AgentsSlackBlocksBuild.awk: the CommonMark emphasis step over the tokenizer delimiter list, output-format agnostic.
 function processEmphasis(   closer, opener, ok, useLen, t) {
 	closer = 1
 	while (closer <= nTok) {
@@ -167,17 +125,7 @@ function emitTokens(   t, res, curText, curB, curI) {
 	return res
 }
 
-## The bare-URL/"bare-address" rule, ported from AgentsSlackBlocksBuild.awk's
-## parseInlineStyles() (its own lines ~395-440): scanned from position i to
-## the next space/tab, trimmed of trailing ".,:!?'\"" and of a trailing
-## closing bracket with no unmatched opener earlier in the span, then
-## classified -- the URL check first, so "https://user@host/path" is
-## claimed whole. An already-"mailto:"-prefixed span is left alone. Reports
-## through the globals lfLen (characters consumed, 0 on no match) and
-## returns the ready-to-splice HTML -- an <a> element for a URL, or a bold
-## blue <b> element with no href for an address, text escaped either way --
-## or "" on no match. Called only at a word boundary (i==1 or the previous
-## character is not alphanumeric), same as the Slack branch.
+## Bare URL and address rule ported from parseInlineStyles of the Slack build: returns the HTML and sets lfLen, empty on no match; at a word boundary.
 function tryLinkify(line, n, i,   k, j, spanText, closeChar, openChar, nestDepth,
                                    atSign, domainPart, lastDot, domainEnd, domainEndOk) {
 	k = i
@@ -219,9 +167,7 @@ function tryLinkify(line, n, i,   k, j, spanText, closeChar, openChar, nestDepth
 	return ""
 }
 
-## format=text: escape plus the bare-URL/bare-address rule only -- no code
-## spans, no fences, no emphasis, no markdown links. Plain text has none of
-## those constructs, so none are looked for.
+## format=text: escape plus the bare-URL and bare-address rule only; no markdown construct is looked for.
 function parseInlineText(line,   n, i, lhtml, res) {
 	n = length(line)
 	res = ""
@@ -237,10 +183,7 @@ function parseInlineText(line,   n, i, lhtml, res) {
 	return res
 }
 
-## format=markdown: same precedence order as AgentsSlackBlocksBuild.awk's
-## parseInlineStyles() (minus the Slack-only "@mention" branch, which has no
-## counterpart in an email) -- backslash escape, code span, "[text](url)"
-## link, bare URL/address, then emphasis delimiters.
+## format=markdown keeps the precedence of the Slack build minus its mention branch: escape, code span, link, bare URL or address, emphasis.
 function parseInlineMarkdown(line,   n, i, j, k, c, closeIdx, spanText, runLen, lhtml,
                                      prevCh, nextCh, beforeSp, beforePu, afterSp, afterPu, lf, rf,
                                      labelEnd, urlEnd, parenDepth, linkLabel, linkTarget) {
@@ -340,9 +283,7 @@ function flushPara(    i, html) {
 	appendBlock("<p>" html "</p>")
 }
 
-## Verbatim (HTML-escaped only, never re-parsed) -- same "content taken as
-## written" treatment the inline "`code`" span gets, and the same one
-## AgentsSlackBlocksBuild.awk's own rich_text_preformatted block gets.
+## Verbatim, HTML-escaped only and never re-parsed: the same treatment a code span gets.
 function flushFence(    i, html) {
 	if (fenceLineCount == 0) return
 	html = ""
@@ -358,8 +299,7 @@ function flushFence(    i, html) {
 {
 	line = $0
 
-	## Fence toggling is a markdown-only construct -- in format=text a
-	## "```" line is three ordinary backtick characters.
+	## Fence toggling is markdown only: in format=text a line of three backticks is ordinary text.
 	if (format == "markdown" && substr(line, 1, 3) == "```") {
 		if (inFence) { flushFence(); inFence = 0; }
 		else { flushPara(); inFence = 1; fenceLineCount = 0; }

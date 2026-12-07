@@ -336,14 +336,14 @@ type AgentsToolsCommsChannelSlackKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx
 ## run is the coordinator's own (its audience in the table of the tool files, MDAT_COMMS_OP, or magic-coordinator's own session), the coordinator's way to a
 ## --client-* operation is named with it.
 AgentsToolsSlackSideNote(){ ## acting member
-	local noteRun=""
+	local noteRun="" noteAudience
 	case "$1" in
 		client-*)
 			if AgentsToolsCommsClientSide "$1" ; then
 				printf ' -- this call is on the side of the other organisation, where only the settings %s itself holds are read, never the team’s' "$1"
 			else
-				type AgentsToolsFrontAudience > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-				[ -z "${MDAT_COMMS_OP:-}" ] || [ "$( AgentsToolsFrontAudience "$MDAT_COMMS_OP" )" != coordinator ] || noteRun=", which magic-coordinator runs with --client-operation-run,"
+				type AgentsToolsFrontAudienceInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
+				[ -z "${MDAT_COMMS_OP:-}" ] || { AgentsToolsFrontAudienceInto noteAudience "$MDAT_COMMS_OP" ; [ "$noteAudience" != coordinator ] ; } || noteRun=", which magic-coordinator runs with --client-operation-run,"
 				## A name the members and the coordinator share is the coordinator's own when its session runs it.
 				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 				[ "$( AgentsToolsActingMember )" = magic-coordinator ] && noteRun=", which magic-coordinator runs with --client-operation-run,"

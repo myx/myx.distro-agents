@@ -8,12 +8,15 @@
 ##   2. THE FIRST ERROR LINE IS THE ANCHOR: a later error line's reason is not reported as this start's.
 ##   3. A START THAT PRINTED NO ERROR LINE is reported by its last non-blank line.
 ##   4. A START THAT PRINTED NOTHING is reported as having printed nothing, with its exit status.
-##   5. THE REPORT CONSUMES ITS OWN FILES: the same start is said once, never at every later pass.
+##   5. THE REPORT CONSUMES ITS OWN FILES: the same start is said once, never at every later pass, and a failed start's whole output is kept, the cause a cut line drops included.
+##   6. A START THAT SUCCEEDS ENDS THE KEPT OUTPUT OF ITS KEY.
 ## RED RECIPE, measured on a copy under this check's own scratch on 2026-11-06, one mutation per guarded line of `AgentsToolsScheduleSpawnReport`:
 ##   the reason grep's `-A 4` changed to `-A 0` fails rows 1 and 2, the two rows of that one guard (:722 at 2026-11-09 03:21).
 ##   the fallback that takes the start's last non-blank line, deleted, fails row 3 alone (:723).
 ##   the fallback that answers "it printed nothing, exit <rc>", deleted, fails row 4 alone (:724).
-##   the `rm -f` that consumes the report file and its output, deleted, fails both assertions of row 5 (:727).
+##   the `rm -f` that consumes the report file and its output, deleted, fails row 5's files-gone assertion.
+##   the `mv` that keeps a failed start's whole output, made to fail, fails rows 1 to 4, whose lines then name no kept output, and the files-gone and the whole-output-kept assertions of row 5, since the output stays as `.out` (rows 1 to 4 and the whole-output-kept one measured 2026-12-06).
+##   the `rm -f` of the kept output on a start that succeeded, deleted, fails row 6, that a good start ends the kept output (measured 2026-12-06).
 ## Offline: the include this check loads, and a rig of its own; no spawner is called.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -67,7 +70,7 @@ rigEnded probe-a 1 \
 	'until the next pass that finds it due'
 rigAssert "the first error line and the four lines after it are one line of the report" \
 	"$( rigReport "$rigInclude" )" \
-	'schedule: the start of probe-a failed: ⛔ ERROR: the start refused: the join was refused the registry holds no row for session stale-one so the duty reads as never started and its schedule slot is given up until the next pass that finds it due '
+	'schedule: the start of probe-a failed: ⛔ ERROR: the start refused: the join was refused the registry holds no row for session stale-one so the duty reads as never started and its schedule slot is given up until the next pass that finds it due  (whole output: '"$rigWs"'/.local/agents/schedule/starting/probe-a.failed.out)'
 
 echo "-- 2. the first error line is the anchor --"
 rigClear
@@ -85,29 +88,37 @@ rigEnded probe-b 1 \
 	'its reason, which is not this start reason'
 rigAssert "the report carries the first error's four lines, and stops at them" \
 	"$( rigReport "$rigInclude" )" \
-	'schedule: the start of probe-b failed: ⛔ ERROR: the first failure, which is the one reported its reason, first its reason, second its reason, third its reason, fourth '
+	'schedule: the start of probe-b failed: ⛔ ERROR: the first failure, which is the one reported its reason, first its reason, second its reason, third its reason, fourth  (whole output: '"$rigWs"'/.local/agents/schedule/starting/probe-b.failed.out)'
 
 echo "-- 3. no error line at all: the last line that says something --"
 rigClear
 rigEnded probe-c 1 'the routine ended without a marker' 'the last real line' ''
 rigAssert "a start with no error line is reported by its last non-blank line" \
 	"$( rigReport "$rigInclude" )" \
-	'schedule: the start of probe-c failed: the last real line'
+	'schedule: the start of probe-c failed: the last real line (whole output: '"$rigWs"'/.local/agents/schedule/starting/probe-c.failed.out)'
 
 echo "-- 4. nothing printed at all --"
 rigClear
 rigEnded probe-d 3
 rigAssert "a start that printed nothing says so, with its status" \
 	"$( rigReport "$rigInclude" )" \
-	'schedule: the start of probe-d failed: it printed nothing, exit 3'
+	'schedule: the start of probe-d failed: it printed nothing, exit 3 (whole output: '"$rigWs"'/.local/agents/schedule/starting/probe-d.failed.out)'
 
-echo "-- 5. the report consumes its own files --"
+echo "-- 5. the report consumes its own files, and keeps the failed start's whole output --"
 rigClear
-rigEnded probe-e 1 '⛔ ERROR: a failure said once'
-rigReport "$rigInclude" > /dev/null
-rigAssert "the start's files are gone after the report" \
-	"$( ls "$rigWs/.local/agents/schedule/starting" | LC_ALL=C grep -c -E '^probe-e\.' || : )" 0
+rigEnded probe-e 1 '⛔ ERROR: a failure said once' "$( printf 'x%.0s' $( seq 1 700 ) )" 'the cause past the cap'
+rigAssert "the report line is cut before the cause" "$( printf '%s' "$( rigReport "$rigInclude" )" | LC_ALL=C grep -c -F 'the cause past the cap' || : )" 0
+rigAssert "the start's own status and output files are gone after the report" \
+	"$( ls "$rigWs/.local/agents/schedule/starting" | LC_ALL=C grep -c -E '^probe-e\.(rc|out)$' || : )" 0
+rigAssert "and its whole output is kept for reading, the cause the line dropped included" \
+	"$( LC_ALL=C grep -c -F 'the cause past the cap' "$rigWs/.local/agents/schedule/starting/probe-e.failed.out" || : )" 1
 rigAssert "and a second pass says nothing of it" "$( rigReport "$rigInclude" )" ''
+
+echo "-- 6. a start that succeeds ends the kept output of its key --"
+rigEnded probe-e 0 'a start that went well'
+rigReport "$rigInclude" > /dev/null
+rigAssert "the kept whole output of a failure is gone once the key starts well" \
+	"$( [ -e "$rigWs/.local/agents/schedule/starting/probe-e.failed.out" ] && printf kept || printf gone )" gone
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SCHEDULE START REPORT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

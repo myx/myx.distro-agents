@@ -1,75 +1,7 @@
 #!/usr/bin/env python3
-##
-## AgentsGoogleApiCall.py -- the read-side Google API worker behind the
-## --google-* operations in AgentsTools.MemberCommsGoogle.include.
-##
-## WHY A PYTHON HELPER AND NOT PLAIN curl, matching the reason
-## AgentsImapFetchMessage.py exists: two things here cannot be done in shell in
-## this package. First, `jq` is NOT a dependency of this tree (nothing in
-## sh-lib/ or sh-scripts/ uses it) and JSON work is done by stdlib python3
-## helpers exactly like this one -- so parsing an API response in shell would
-## mean either adding a dependency or hand-rolling a JSON parser. Second, every
-## call needs an OAuth2 refresh-token exchange FIRST, and the access token it
-## returns must then be carried into a second request without ever reaching a
-## command line. Doing that as two curl invocations means the access token
-## crosses a shell variable and risks argv; doing it in one process does not.
-##
-## CREDENTIALS ARRIVE ONLY THROUGH THE ENVIRONMENT, NEVER argv -- the same
-## mechanism and the same reason as AgentsImapFetchMessage.py, which states it
-## in its own header: argv is world-readable through `ps`, so a secret passed
-## as a command-line argument is published to every process on the box for the
-## call's lifetime. This is deliberately NOT a second spelling invented here;
-## it is the convention that helper already set. Nothing secret is written to a
-## file either -- the token-exchange body is built in memory and posted
-## directly, so there is no temp file to leak through an interrupt window and
-## none to forget to remove.
-##
-## THE API'S STATUS CODE IS NOT THE ANSWER TO THE QUESTION THE CALLER ASKED.
-## Same doctrine as every other op in this package. A failed exchange or a
-## failed call means the answer is UNKNOWN, never empty and never zero rows.
-## Every failure path exits non-zero with the reason on stderr; a successful
-## call that genuinely found nothing exits 0 having printed nothing, and those
-## two states are never rendered the same way.
-##
-## Environment contract:
-##   AGENTS_GOOGLE_CLIENT_ID       required
-##   AGENTS_GOOGLE_CLIENT_SECRET   required
-##   AGENTS_GOOGLE_REFRESH_TOKEN   required
-##   AGENTS_GOOGLE_OP              required -- whoami|file-find|sheet-read|sheet-info
-##   AGENTS_GOOGLE_QUERY           file-find only
-##   AGENTS_GOOGLE_LIMIT           file-find, optional (default 50)
-##   AGENTS_GOOGLE_FULLTEXT        file-find, optional -- "true" searches body text too
-##   AGENTS_GOOGLE_INCLUDE_TRASHED file-find, optional -- "true" keeps trashed files
-##   AGENTS_GOOGLE_RAW_QUERY       file-find, optional -- "true" forwards the query verbatim
-##   AGENTS_GOOGLE_SHEET_ID        sheet-read, sheet-info, sheet-write, sheet-clear
-##   AGENTS_GOOGLE_RANGE           sheet-read, sheet-write, sheet-clear
-##   AGENTS_GOOGLE_RENDER          sheet-read, optional (default FORMATTED_VALUE)
-##   AGENTS_GOOGLE_APPEND          sheet-write, optional -- "true" appends rows
-##   AGENTS_GOOGLE_USER_ENTERED    sheet-write, optional -- "true" parses formulas
-##   AGENTS_GOOGLE_DOC_ID          doc-read, doc-write
-##   AGENTS_GOOGLE_FILE_ID         comment-read, comment-post, file-trash, permission-domain
-##   AGENTS_GOOGLE_NAME            folder-find, folder-create, file-upload (optional), doc-import
-##   AGENTS_GOOGLE_PARENT_ID       folder-find (optional), folder-create, file-upload, doc-import
-##   AGENTS_GOOGLE_UPLOAD_PATH     file-upload -- the local file sent as it is
-## folder-find, folder-create, file-upload, doc-import, file-trash and permission-domain have no
-## stub: tooling calls them in context, as the caller, through AgentsToolsGoogleCall -- all but
-## file-trash for --intern-artifact-publish (AgentsTools.InternArtifact.include). file-trash
-## moves to the trash only; nothing here deletes for good. permission-domain shares with the
-## caller's own organisation only, never with anyone holding the link.
-##
-## CONTENT FOR A WRITE ARRIVES ON STDIN, never in the environment and never in
-## argv: TSV rows for sheet-write, plain text for doc-write and comment-post, HTML for
-## doc-import.
-## Credentials go the other way -- environment only, never stdin -- so the two
-## channels never carry the same kind of thing and cannot be confused.
-##
-## Exit statuses, deliberately distinct so a caller can tell outcomes apart:
-##   0  the question was answered (possibly with an empty but REAL answer)
-##   1  usage/contract error -- nothing was attempted
-##   2  the refresh-token exchange failed; NO API call was made
-##   3  the exchange succeeded but the API call failed; the answer is UNKNOWN
-##   4  the credential is dead (invalid_grant) and a human must re-issue it
-##
+## AgentsGoogleApiCall.py -- the read-side Google API worker behind the --google-* operations of AgentsTools.MemberCommsGoogle.include.
+## Credentials arrive through the environment only, never argv, and a failed call exits non-zero: the answer is unknown, never empty.
+## Environment contract, stdin content and exit statuses: MAGIC.md, section sh-lib/google/AgentsGoogleApiCall.py.
 
 import json
 import mimetypes
@@ -322,15 +254,10 @@ def op_file_find(access_token, args):
             query = "(name contains '%s' or fullText contains '%s')" % (term, term)
         else:
             query = "name contains '%s'" % term
-        ## Trashed files are excluded by default -- otherwise a deleted file
-        ## comes back indistinguishable from a live one, and a caller acting on
-        ## the result operates on something already in the bin.
+        ## Trashed files are excluded unless --include-trashed is given: otherwise a deleted file reads like a live one.
         if not args.get("include_trashed"):
             query = query + " and trashed=false"
-    ## Validated as a real integer rather than passed through: it arrives as a
-    ## string from the environment, and handing a non-numeric value straight to
-    ## the API would surface as an opaque HTTP 400 about a parameter the caller
-    ## never typed in that form.
+    ## The limit is validated as an integer here, so a bad value is refused in the caller's words, not as an opaque HTTP 400.
     raw_limit = args.get("limit") or ""
     if raw_limit:
         if not raw_limit.isdigit() or int(raw_limit) < 1:
@@ -365,10 +292,7 @@ def op_sheet_read(access_token, args):
     a1_range = args.get("range")
     if not sheet_id or not a1_range:
         fail(1, "sheet-read requires sheet_id and range")
-    ## FORMATTED_VALUE is the stated default: it returns what a human reading
-    ## the sheet sees. UNFORMATTED_VALUE returns the underlying serial, which
-    ## turns dates into numbers. Neither is wrong, so the default is stated
-    ## rather than left to whatever the API happens to do.
+    ## FORMATTED_VALUE is the stated default: what a reader of the sheet sees; UNFORMATTED_VALUE returns serials for dates.
     render = args.get("render") or "FORMATTED_VALUE"
     url = "%s/%s/values/%s?%s" % (
         SHEETS_BASE,
@@ -380,10 +304,7 @@ def op_sheet_read(access_token, args):
                       "could not read range %s" % a1_range)
     values = payload.get("values")
     if values is None:
-        ## A range with no data at all legitimately omits `values` entirely.
-        ## That IS a real, complete answer -- the range is empty -- and is
-        ## reported as zero rows with exit 0, distinctly from a failed call
-        ## above, which exits 3 having said the answer is UNKNOWN.
+        ## A range with no data omits values: a real empty answer, exit 0, distinct from a failed call, which exits 3.
         return
     width = range_width(a1_range)
     if width is None:
@@ -414,9 +335,7 @@ def op_sheet_info(access_token, args):
     if sheets is None:
         fail(3, "the spreadsheets.get call returned no sheets field, so the "
                 "tab list is UNKNOWN rather than empty.")
-    ## Tabs as TSV after the KEY=VALUE title line: one header row naming the
-    ## columns, because unlike whoami this part is a table and a caller reading
-    ## it positionally needs to know what the positions mean.
+    ## A header row names the columns after the KEY=VALUE title line, since callers read this table by position.
     emit_tsv_row(["TAB_TITLE", "TAB_ID", "TAB_INDEX", "ROWS", "COLUMNS"])
     for entry in sheets:
         properties = entry.get("properties") or {}
@@ -530,12 +449,7 @@ def op_sheet_write(access_token, args):
     a1_range = args.get("range")
     if not sheet_id or not a1_range:
         fail(1, "sheet-write requires sheet_id and range")
-    ## RAW IS THE DEFAULT, AND IT IS A SAFETY DECISION RATHER THAN A
-    ## PREFERENCE. Under USER_ENTERED, Google parses each value as though a
-    ## person had typed it, so any caller-supplied cell beginning with `=`
-    ## becomes a live formula in a document real people will open. RAW stores
-    ## exactly what was given. USER_ENTERED stays available for the case where
-    ## a formula or a locale-parsed date is genuinely intended.
+    ## RAW is the default: under USER_ENTERED a cell starting with = becomes a live formula in a document people open.
     input_option = "USER_ENTERED" if args.get("user_entered") else "RAW"
     values = stdin_tsv_values()
     if args.get("append"):

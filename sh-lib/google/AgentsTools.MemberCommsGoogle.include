@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.MemberCommsGoogle.include -- the raw per-member Google comms
-## operations across Drive, Sheets and Docs: identity, search, spreadsheet
-## read/write/clear, document read/append, and comments on either file type.
-##
+## AgentsTools.MemberCommsGoogle.include -- the raw per-member Google comms operations across Drive, Sheets and Docs.
 
 ## A member's own Google account is read by the side of the call (AgentsToolsCommsOwnSideCheck).
 type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
@@ -25,9 +21,7 @@ AgentsToolsGoogleResolveMember() {
 	esac
 
 	AgentsToolsCommsOwnSideCheck "$memberName" Google "$opName" || return 1
-	## THE CREDENTIALS FROM THE ENVIRONMENT (D4): the platform tool stands alone, with
-	## its keys in the environment, before it asks any scope. The same names the config
-	## store holds, so a caller that exports them needs no team data at all.
+	## The credentials come from the environment under the config store names, so a caller that exports them needs no team data.
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 	if AgentsToolsCommsClientSide "$memberName" ; then
@@ -106,25 +100,17 @@ AgentsToolsGoogleCall() {
 
 case "$1" in
 
-		## The member stubs. Each acts under the named member's own credentials, so a spawned
-		## session names only itself (AgentsToolsActingMemberCheck); tooling calls the
-		## --intern-op-comms-google-* implementation below directly. A member's operation reaches
-		## our own organisation (MDAT_COMMS_SIDE, AgentsTools.CommsSide.include), for a client-*
-		## member too: what such a member holds for this system is the other organisation's.
+		## Member stubs: the credentials of the named member, our own side (MDAT_COMMS_SIDE), then the --intern-op-comms-google-* implementation below.
 		--google-whoami|--google-file-find|--google-sheet-read|--google-sheet-info|--google-sheet-write|--google-sheet-clear|--google-doc-read|--google-doc-write|--google-doc-replace|--google-comment-read|--google-comment-post)
 			local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP=""
 			type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 			[ -z "${2:-}" ] || AgentsToolsActingMemberCheck "$2" "${1#--}" || { set +e ; return 1 ; }
-			## The stub reaches its implementation in this file, never through the dispatcher (S6.24):
-			## an include calls the include that holds the code, and DistroAgentsTools is no command here.
+			## The stub sources the implementation in this file, never the dispatcher: DistroAgentsTools is no command here.
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.include" "--intern-op-comms-${1#--}" "${@:2}"
 			return $?
 		;;
 
-		## The client stubs: the same operations on the side of the other organisation, for a
-		## client-* member alone, under the settings that member itself holds for it. The side is
-		## set, and who may call is asked, where a --client-* operation is dispatched: the client's
-		## own session alone (AgentsToolsClientCallerCheck).
+		## Client stubs: the same operations on the side of the other organisation, for a client-* member alone; who may call: AgentsToolsClientCallerCheck.
 		--client-comms-google-whoami|--client-comms-google-file-find|--client-comms-google-sheet-read|--client-comms-google-sheet-info|--client-comms-google-sheet-write|--client-comms-google-sheet-clear|--client-comms-google-doc-read|--client-comms-google-doc-write|--client-comms-google-doc-replace|--client-comms-google-comment-read|--client-comms-google-comment-post)
 			case "${2:-}" in
 				client-*) ;;
@@ -315,8 +301,7 @@ case "$1" in
 					;;
 				esac
 			done
-			## Exactly one content source, the same rule --email-send
-			## enforces: more than one is an error rather than a silent priority.
+			## Exactly one content source, as --email-send: more than one is an error, never a silent priority.
 			if [ -n "$googleFromFile" ] && [ -n "$googleFromStdin" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --google-sheet-write: --from-stdin and --from-file given together -- use one or the other" >&2
 				set +e ; return 1
@@ -557,8 +542,7 @@ case "$1" in
 			set +e ; return 1
 		;;
 
-		## DEFINITIONS-ONLY SOURCE, as AgentsTools.InternOpAtlassianCall.include: a caller in a
-		## set-up context sources this file for AgentsToolsGoogleResolveMember and AgentsToolsGoogleCall.
+		## Definitions-only source for a set-up context: it sources this file for AgentsToolsGoogleResolveMember and AgentsToolsGoogleCall.
 		*)
 			:
 		;;

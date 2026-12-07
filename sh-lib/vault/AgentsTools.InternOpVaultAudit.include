@@ -1,24 +1,13 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.InternOpVaultAudit.include -- the --intern-op-vault-* and
-## --intern-op-audit-* families: the implementation behind the member stubs
-## --get-vault-item and --get-audit-item (AgentsTools.Member.include).
-## The stubs check who is asking; these resolve and read. Both stores are read through
-## AgentsToolsDataRead today, and a later back end of the vault (a Confluence or Google
-## Docs one, for example) is a change here, never in a stub or a caller.
-##
-## Sourced lazily from DistroAgentsTools.fn.sh's `--intern-op-vault-*|--intern-op-audit-*`
-## arm. Not standalone: relies on being dot-sourced for $1/$@/$MDSC_CMD.
-##
+## AgentsTools.InternOpVaultAudit.include -- the --intern-op-vault-* and --intern-op-audit-* families behind the stubs --get-vault-item and --get-audit-item (AgentsTools.Member.include).
+## The stubs check who is asking; reads go through AgentsToolsDataRead and the write through AgentsToolsItemUpsert, so a new back end touches this file and that writer, never a stub or a caller.
+## Dot-sourced lazily from DistroAgentsTools.fn.sh's `--intern-op-vault-*|--intern-op-audit-*` arm, for $1/$@/$MDSC_CMD.
 
 type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
 
-## THE FILE NAME OF A VAULT ITEM (the human-owner's ruling): a vault item is a file with an extension, since the vault holds
-## many kinds of file. A name given with no extension names a Markdown document, `.md`, so `epic-blueprint-x` and
-## `epic-blueprint-x.md` are one item, on the read and on the write alike.
-## Inline at each reader (no function and no substitution on a call path): `case "$name" in *.*) ;; *) name="$name.md" ;; esac`.
+## A vault item name with no extension names its `.md` document, inline at each reader: `case "$name" in *.*) ;; *) name="$name.md" ;; esac`.
 
 ## The optional line range both reads take, as a complete pair. Sets rangeArgs.
 AgentsToolsVaultAuditRange(){ ## op name, arguments...
@@ -54,8 +43,7 @@ AgentsToolsVaultAuditRange(){ ## op name, arguments...
 
 case "$1" in
 
-	## One vault item by bare filename, with an optional line range. Any bare name: the
-	## vault's document types are left open.
+	## One vault item by any bare filename, with an optional line range.
 	--intern-op-vault-item-read)
 		shift
 		local itemName="${1:-}" rangeArgs=()
@@ -75,11 +63,7 @@ case "$1" in
 		return $?
 	;;
 
-	## The vault write, the sibling of the read above: any bare name, written whole or patched.
-	## The store and the commit are AgentsToolsItemUpsert's, the same as the board writer's.
-	## A name that carries the type word of a vault contract is written only by that contract's typed op: `--typed <kind>`,
-	## first after the two names, from the stubs --upsert-vault-<kind>. The generic write refuses such a name. The typed write
-	## stamps what a new item lacks, checks the item against its contract (AgentsToolsDocValidateGate), then writes it as the generic one does.
+	## The vault write via AgentsToolsItemUpsert; a contract-typed name is written only with `--typed <kind>` (from --upsert-vault-<kind>), checked by AgentsToolsDocValidateGate.
 	--intern-op-vault-item-write)
 		shift
 		local writeMember="${1:-}" writeItem="${2:-}" writeTyped="" writeWord="" writeKind=""
@@ -152,8 +136,7 @@ case "$1" in
 		return $typedRc
 	;;
 
-	## One audit document by bare filename, with an optional line range. Only transcript-*
-	## names, found in its month folder first, then the audit root.
+	## One transcript-* audit document by bare filename and optional line range: its month folder first, then the audit root.
 	--intern-op-audit-item-read)
 		shift
 		local documentName="${1:-}" rangeArgs=() readArgs folder
@@ -181,10 +164,7 @@ case "$1" in
 		return $?
 	;;
 
-	## THE RENAME OF A VAULT ITEM: the item moves to a name its contract accepts (AgentsToolsDocValidateVaultItemName), and every
-	## board item, inbox item and vault item that names it by its old name names it by the new one. The old name is matched whole,
-	## never as a part of a longer name. One commit carries the move and every rewritten file. Refused, with nothing changed: an old
-	## item that is not there, a new name the vault refuses, a new name already taken.
+	## Renames a vault item (AgentsToolsDocValidateVaultItemName) and every whole-name reference in board, inbox and vault, in one commit; refuses a missing, invalid or taken name.
 	--intern-op-vault-item-rename)
 		shift
 		local renMember="${1:-}" renOld="${2:-}" renNew="${3:-}" renFile renChanged=() renCount=0

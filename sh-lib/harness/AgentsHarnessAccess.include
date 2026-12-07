@@ -205,23 +205,32 @@ AgentsHarnessSessionKey(){
 ## looks): the addressees comma-joined, a word not known yet `-`, the siblings and the check time 0.
 AgentsHarnessOwnPostRecord(){ ## send output file
 	type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
-	local ownSession ownChannel ownTs ownThread ownAddressees ownIdentity
+	local ownSession ownChannel="" ownTs="" ownThread="" ownAddressees="" ownIdentity="" ownLine ownWord ownWords ownRecord
 	ownSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	[ -n "$ownSession" ] && [ -n "${MMDAPP:-}" ] && AgentsHarnessBareName "$ownSession" || return 0
-	ownChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' "$1" )"
-	ownTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' "$1" )"
-	ownThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' "$1" )"
+	## One read of the send's report: the first value of each key, and every addressee of both addressee keys, comma-joined.
+	while IFS= read -r ownLine || [ -n "$ownLine" ] ; do
+		case "$ownLine" in
+			SENT_MESSAGE_CHANNEL=*) [ -n "$ownChannel" ] || ownChannel="${ownLine#*=}" ;;
+			SENT_MESSAGE_TS=*) [ -n "$ownTs" ] || ownTs="${ownLine#*=}" ;;
+			SENT_MESSAGE_THREAD_TS=*) [ -n "$ownThread" ] || ownThread="${ownLine#*=}" ;;
+			SENT_MESSAGE_IDENTITY=*) [ -n "$ownIdentity" ] || ownIdentity="${ownLine#*=}" ;;
+			SENT_MESSAGE_ADDRESSEES=*|SENT_MESSAGE_ADDRESSEE_MEMBERS=*)
+				read -r -a ownWords <<< "${ownLine#*=}"
+				for ownWord in ${ownWords[@]+"${ownWords[@]}"} ; do ownAddressees="${ownAddressees:+$ownAddressees,}$ownWord" ; done
+			;;
+		esac
+	done < "$1"
 	## A post on the client side is reported under its client: address, and kept so: its replies are read there.
 	AgentsHarnessBareName "${ownChannel#client:}" && AgentsHarnessBareName "$ownTs" || return 0
 	[ -z "$ownThread" ] || AgentsHarnessBareName "$ownThread" || return 0
-	ownAddressees="$( LC_ALL=C sed -n -e 's/^SENT_MESSAGE_ADDRESSEES=//p' -e 's/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p' "$1" | LC_ALL=C tr -s ' ' '\n' | LC_ALL=C awk 'NF { printf "%s%s", ( count++ ? "," : "" ), $1 ; }' )"
 	[ -n "$ownAddressees" ] || ownAddressees="-"
-	## The identity the send reports it posted under (SENT_MESSAGE_IDENTITY), kept after the check time: the wait reads the thread as that identity. A send that reports none leaves the line as it was.
-	ownIdentity="$( LC_ALL=C sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$1" )"
-	case "${ownIdentity%%$'\n'*}" in bot) ownIdentity="bot" ;; user) ownIdentity="user" ;; *) ownIdentity="" ;; esac
+	## The identity the send reports it posted under, kept after the check time: the wait reads the thread as that identity.
+	case "$ownIdentity" in bot|user) ;; *) ownIdentity="" ;; esac
 	## The wait that looks at these posts rewrites their words: the record takes its one lock for both.
 	type AgentsOwnPostsAdd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
-	AgentsOwnPostsAdd "$ownSession" "$( printf '%s:%s %s %s - - 0 - 0%s' "$ownChannel" "${ownThread:-$ownTs}" "$ownTs" "$ownAddressees" "${ownIdentity:+ $ownIdentity}" )"
+	printf -v ownRecord '%s:%s %s %s - - 0 - 0%s' "$ownChannel" "${ownThread:-$ownTs}" "$ownTs" "$ownAddressees" "${ownIdentity:+ $ownIdentity}"
+	AgentsOwnPostsAdd "$ownSession" "$ownRecord"
 	return 0
 }
 

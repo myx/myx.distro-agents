@@ -212,8 +212,7 @@ AgentsHarnessChangeBaseSame(){ ## resolved target
 ## where the call leaves the file as it is, so there is nothing to hold; or the ERROR that
 ## says nothing is held, and why. The member is never kept waiting here.
 AgentsHarnessChangeHold(){ ## tool, resolved target, the file as it stands (empty: there is none), the file as the call leaves it, raw arguments, what each edit matched (Edit)
-	type AgentsHarnessAskWaitNext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include"
-	local holdTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" holdSession holdOut="" holdRc=0 holdId holdShown holdCut=""
+	local holdTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" holdSession holdOut="" holdRc=0 holdLine holdId="" holdShown="" holdCut=""
 	holdSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	if [ -z "$holdSession" ] || [ -z "$harnessAgent" ] || [ ! -x "$holdTools" ] ; then
 		printf 'ERROR: %s: a change to %s needs the approval of the human-owner, and this session has no session id or team identity to hold it under, so nothing is held and nothing was written\n' "$1" "$2"
@@ -229,17 +228,31 @@ AgentsHarnessChangeHold(){ ## tool, resolved target, the file as it stands (empt
 		printf 'OK: nothing is held or written: this call leaves %s exactly as it is\n' "$2"
 		return 0
 	fi
-	holdId="$( LC_ALL=C sed -n '/^HELD \([0-9a-f-]*\)$/{ s/^HELD \([0-9a-f-]*\)$/\1/p; q; }' <<< "$holdOut" )"
+	## One walk of the reply: the first `HELD <id>` and `SHOWN <shown> <all>` lines.
+	while IFS= read -r holdLine ; do
+		case "$holdLine" in
+			"HELD "*)
+				[ -z "$holdId" ] || continue
+				[[ "$holdLine" =~ ^HELD\ ([0123456789abcdef-]*)$ ]] || continue
+				holdId="${BASH_REMATCH[1]}"
+			;;
+			"SHOWN "*)
+				[ -z "$holdShown" ] || continue
+				[[ "$holdLine" =~ ^SHOWN\ ([0123456789]*\ [0123456789]*)$ ]] || continue
+				holdShown="${BASH_REMATCH[1]}"
+			;;
+		esac
+	done <<< "$holdOut"
 	if [ "$holdRc" != "0" ] || [ -z "$holdId" ] ; then
 		printf 'ERROR: %s: a change to %s needs the approval of the human-owner, and it could not be shown to him, so it is NOT held and nothing was written. Make the call again once what stopped it is cleared. What the operation reported follows:\n' "$1" "$2"
 		cat "$harnessScratch/change.err" 2>/dev/null
 		return 0
 	fi
-	holdShown="$( LC_ALL=C sed -n '/^SHOWN \([0-9]* [0-9]*\)$/{ s/^SHOWN \([0-9]* [0-9]*\)$/\1/p; q; }' <<< "$holdOut" )"
 	[ -z "$holdShown" ] || [ "${holdShown%% *}" = "${holdShown##* }" ] || holdCut=", the first ${holdShown%% *} of its ${holdShown##* } lines"
 	printf 'HELD: this change to %s is held for the approval of the human-owner, and nothing is written yet. It is shown to him as a diff%s, and is applied exactly as shown when he approves.\n' "$2" "$holdCut"
 	printf 'The file stays as it is until then: a Read of it shows the file as it is now, without this change.\n'
 	printf 'His verdict comes to you on Wait, as pending reply %s: approve, reject, or his own words, whole. Carry on with work that does not need this change. To take it back: AskQuestion pending_id=%s withdraw=<why>.\n' "$holdId" "$holdId"
+	type AgentsHarnessAskWaitNext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include"
 	AgentsHarnessAskWaitNext "$holdId"
 }
 

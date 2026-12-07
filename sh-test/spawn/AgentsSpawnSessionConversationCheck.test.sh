@@ -44,7 +44,10 @@ PATH="$rigTmp/bin:$PATH"
 cat > "$rigWs/DistroAgentsConsole.sh" <<'RIGCONSOLE'
 #!/usr/bin/env bash
 ## --cli-configured stand-in: records the launch, names MDAT_SPAWN_PARTICIPANTS and MDAT_SPAWN_LAUNCH_MARKER, runs no model.
+set -u
 cat > /dev/null
+## A console given no launch marker refuses, rather than running on with no proof and letting every row here report as measured.
+[ -n "${MDAT_SPAWN_LAUNCH_MARKER:-}" ] || { printf '⛔ ERROR: the rig console was given no launch marker in MDAT_SPAWN_LAUNCH_MARKER, so it cannot prove a launch -- refusing to report a result\n' >&2 ; exit 1 ; }
 printf 'rig-cli\n' > "$MDAT_SPAWN_LAUNCH_MARKER"
 printf '%s\t%s\n' "$MDAT_SPAWN_AGENT" "${MDAT_CONVERSATION_THREADS:--}" >> "$RIG_TMP/launches"
 printf '   📦 SubagentHandback rig-outcome\n'

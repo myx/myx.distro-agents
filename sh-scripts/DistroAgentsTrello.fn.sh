@@ -52,7 +52,7 @@ DistroAgentsTrello(){
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
-		--trello-check|--trello-read|--trello-whoami)
+		--trello-board-read|--trello-check|--trello-read|--trello-whoami)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.include"
 			return $?
 		;;

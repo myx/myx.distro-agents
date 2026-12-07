@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.MemberCommsTrelloBoardRead.include -- the operation `--intern-op-comms-trello-board-read`,
+## sourced by AgentsTools.MemberCommsTrello.include with the operation's arguments. One request reads a
+## board's lists and the cards on them; AgentsTrelloBoardRows.awk prints one row per list and per card.
+## The credential is read here and never printed, and the board id goes into the request path, so it is
+## refused unless it is letters and digits. Never widen this glob -- see DUAL USE in the parent's header.
+local boardMember="$1"
+local boardId="$2"
+shift 2 || :
+if [ -z "$boardMember" ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --trello-board-read: <team-member> missing" >&2
+	set +e ; return 1
+fi
+AgentsToolsAssertBareName "$boardMember" "<team-member>" trello-board-read || { set +e ; return 1 ; }
+case "$boardMember" in
+	routine-*)
+		## Same carve-out, same reason, as the sibling arms of this family.
+	;;
+	*)
+		type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+		AgentsToolsSlackMemberPresent "$boardMember" --trello-board-read || { set +e ; return 1 ; }
+	;;
+esac
+## This file is sourced by name from its parent, and it owes its own load: no caller is trusted to
+## have loaded it (code-craft, "Loads and contracts").
+type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
+AgentsToolsCommsOwnSideCheck "$boardMember" Trello trello-board-read || { set +e ; return 1 ; }
+if [ -z "$boardId" ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --trello-board-read: <board-id> missing -- pass the board's own id, or the id from its URL" >&2
+	set +e ; return 1
+fi
+## The id lands in the request path, so nothing outside letters and digits is repaired into it.
+case "$boardId" in
+	*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*)
+		echo "⛔ ERROR: $MDSC_CMD --trello-board-read: <board-id> must be a Trello board id -- letters and digits only, no '/', '?', '#', '.', '-' or whitespace; the value goes into the request path, so it is refused, never repaired: $boardId" >&2
+		set +e ; return 1
+	;;
+esac
+local trelloKeyValue trelloTokenValue
+## THE CREDENTIAL FROM THE ENVIRONMENT (D4): the platform tool stands alone, with its key
+## in the environment, before it asks any scope. The store's reader is loaded only on the branch
+## that asks it, so a call carrying both values parses nothing of it.
+trelloKeyValue="${TRELLO_KEY:-}"
+[ -n "$trelloKeyValue" ] || {
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+	trelloKeyValue="$( AgentsToolsConfigOption "$boardMember" --select TRELLO_KEY )" || :
+}
+trelloTokenValue="${TRELLO_TOKEN:-}"
+[ -n "$trelloTokenValue" ] || {
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+	trelloTokenValue="$( AgentsToolsConfigOption "$boardMember" --select TRELLO_TOKEN )" || :
+}
+if [ -z "$trelloKeyValue" ] || [ -z "$trelloTokenValue" ] ; then
+	echo "⛔ ERROR: $MDSC_CMD --trello-board-read: TRELLO_KEY/TRELLO_TOKEN not fully set in ${boardMember}'s own scope" >&2
+	set +e ; return 1
+fi
+case "$trelloKeyValue$trelloTokenValue" in
+	*$'\n'*)
+		echo "⛔ ERROR: $MDSC_CMD --trello-board-read: TRELLO_KEY/TRELLO_TOKEN in ${boardMember}'s own scope contains a newline -- a Trello credential never legitimately does, so the config is corrupted, and the value is NOT stripped or repaired here" >&2
+		set +e ; return 1
+	;;
+esac
+local trelloKeyEsc trelloTokenEsc
+trelloKeyEsc="${trelloKeyValue//\\/\\\\}"
+trelloKeyEsc="${trelloKeyEsc//\"/\\\"}"
+trelloTokenEsc="${trelloTokenValue//\\/\\\\}"
+trelloTokenEsc="${trelloTokenEsc//\"/\\\"}"
+## ONE REQUEST, BOTH NESTED RESOURCES: the board object carries its open lists and their open cards, so
+## the two never come from two reads that a card could move between. The two arrays arrive unordered, and
+## the reader joins a card to its list by idList.
+local trelloRc=0 trelloBoard
+trelloBoard="$( printf 'header = "Authorization: OAuth oauth_consumer_key=\\"%s\\", oauth_token=\\"%s\\""\n' \
+	"$trelloKeyEsc" "$trelloTokenEsc" \
+	| curl -sS --connect-timeout 10 --max-time 120 --fail-with-body -K - \
+		"https://api.trello.com/1/boards/${boardId}?lists=open&cards=open&list_fields=id,name&card_fields=id,name,idList&fields=id,name" )" || trelloRc=$?
+if [ "$trelloRc" -ne 0 ] ; then
+	## --fail-with-body puts Trello's own answer on stdout when it answers with an error status, and
+	## that answer is the whole of what a reader can act on, so it is printed here rather than dropped.
+	[ -z "$trelloBoard" ] || printf '%s\n' "$trelloBoard" >&2
+	echo "⛔ ERROR: $MDSC_CMD --trello-board-read: Trello boards/${boardId} failed as $boardMember (curl rc=$trelloRc) -- the board's lists and cards are UNKNOWN, not empty, and an HTTP error status counts as a failure here; curl's own error and Trello's answer, where it gave one, are above" >&2
+	set +e ; return "$trelloRc"
+fi
+printf '%s\n' "$trelloBoard" | LC_ALL=C awk -v boardId="$boardId" \
+	-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+	-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTrelloBoardRows.awk" || { set +e ; return 1 ; }
+return 0

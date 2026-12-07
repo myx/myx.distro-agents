@@ -1,38 +1,7 @@
 #!/usr/bin/env python3
-##
-## Fetches one full RFC822 message by UID and writes its raw bytes to stdout.
-##
-## Exists because curl cannot do this at all. curl has exactly two IMAP fetch
-## routes and BOTH are wrong here:
-##   --request "UID FETCH <uid> BODY.PEEK[]"  -- curl's custom-request path
-##       prints the untagged response header line and then STOPS: it never
-##       consumes the IMAP literal that follows. The whole observed defect was
-##       this -- 44 bytes of "* 108 FETCH (UID 108 BODY[] {38263}" + "* * *"
-##       on stdout, rc=0, against a 38263-byte message that arrived intact on
-##       the wire and was thrown away by curl's own parser.
-##   imaps://host/INBOX;UID=<uid>  -- curl's URL-addressing path DOES consume
-##       the literal, but it issues a plain FETCH BODY[], and curl exposes no
-##       BODY.PEEK variant, so it sets \Seen as an unavoidable protocol side
-##       effect. That would silently consume the unseen state that
-##       --email-check reports on and --email-mark-seen owns.
-## imaplib gets both halves right: EXAMINE opens the mailbox read-only (so the
-## server cannot set \Seen even in principle, not merely "we asked it not to"),
-## and BODY.PEEK[] asks for the body without the flag side effect.
-##
-## Credentials arrive ONLY through the environment, never argv -- argv is
-## world-readable in the process list. The caller reads them through the
-## sanctioned --agents-config-option --select reader and hands them over here;
-## nothing in this file names a credential variable from .local/.agents.
-##
-## Exit codes are the contract that keeps "nothing there" distinguishable from
-## "broken", which is precisely what the defect destroyed by returning rc=0 for
-## a failed read:
-##   0  message fetched, raw bytes on stdout
-##   2  connection/login/protocol-level failure -- nothing was read
-##   3  server refused the FETCH (NO/BAD) -- nothing was read
-##   4  the UID does not exist in the mailbox -- a real, empty, non-error
-##      answer, reported as its own status rather than as success-with-no-bytes
-##
+## Fetches one full RFC822 message by UID and writes its raw bytes to stdout, by imaplib: EXAMINE is read-only and BODY.PEEK[] sets no Seen flag.
+## Credentials arrive through the environment only, never argv; exit 0 fetched, 2 connection or protocol failure, 3 FETCH refused, 4 no such UID.
+## Why imaplib and not curl: MAGIC.md, section sh-lib/email/AgentsImapFetchMessage.py.
 
 import os
 import sys
@@ -66,8 +35,7 @@ try:
     except Exception as error:
         fail(2, "AgentsImapFetchMessage: login failed for %s on imaps://%s -- %s" % (user, host, error))
 
-    ## readonly=True is EXAMINE, not SELECT: the server itself refuses to
-    ## mutate flags on this session, so a read provably cannot mark \Seen.
+    ## readonly=True is EXAMINE, not SELECT: the server refuses to change flags, so a read cannot mark Seen.
     status, _ = connection.select(mailbox, readonly=True)
     if status != "OK":
         fail(3, "AgentsImapFetchMessage: EXAMINE %s refused on imaps://%s" % (mailbox, host))
@@ -80,10 +48,7 @@ try:
     if status != "OK":
         fail(3, "AgentsImapFetchMessage: UID FETCH %s returned %s on imaps://%s/%s" % (uid, status, host, mailbox))
 
-    ## A missing UID is an OK response whose data carries no literal part at
-    ## all (imaplib renders it as [None]). That is genuinely "no such message",
-    ## not a failure and not an empty message -- it gets its own exit code so a
-    ## caller can never read it as a successful empty fetch.
+    ## A missing UID is an OK response with no literal part (imaplib renders [None]): no such message, its own exit code, never an empty fetch.
     body = None
     for part in parts or []:
         if isinstance(part, tuple) and len(part) > 1 and part[1] is not None:

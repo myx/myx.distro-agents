@@ -26,6 +26,7 @@
 📘 syntax: AgentDispatcherTools.fn.sh --client-operation-run <magic-coordinator> --client-<operation> <client-member-name> [<argument>...]
 📘 syntax: DistroAgentsMail.fn.sh --email-check [--team-member <team-member>]
 📘 syntax: DistroAgentsTrello.fn.sh --trello-check [--team-member <team-member>]
+📘 syntax: DistroAgentsTrello.fn.sh --trello-board-read [--team-member <team-member>] <board-id>
 📘 syntax: DistroAgentsTrello.fn.sh --trello-post-comment [--team-member <team-member>] <card-id> [<text...>|--from-stdin|--from-file <path>]
 📘 syntax: DistroAgentsSlack.fn.sh --slack-read [--team-member <team-member>] (<channel>:<ts>|<alias>:<ts>|session-current|session-parent [--thread]|<channel>|<conversation-id>|magic-team|human-owner|event-track|event-alert [--oldest <ts>]) [--identity-bot] [--wait <seconds>]
 📘 syntax: DistroAgentsMail.fn.sh --email-read [--team-member <team-member>] <uid> [--seen]
@@ -1493,6 +1494,27 @@
 			settings: each operation says so in one line and names
 			the --client-comms-trello-* operation of the same name,
 			which reaches the other organisation.
+
+		--trello-board-read <board-id>
+			`<team-member>` is the member this read acts as, and it is required:
+			the board is read with that member's own Trello credentials, with no
+			fallback to another member's scope.
+
+			Prints the board's own state, one TAB-separated row a line: `BOARD
+			<board-id>`, then each of its lists as `LIST <list-id> <name>`,
+			followed by that list's own `CARD <list-id> <card-id> <name>` rows.
+			A name's backslash, TAB, CR and LF are escaped, so one row stays one
+			line and can be split on TAB.
+
+			The board is read in one request, which carries its open lists and
+			their open cards together, so no card moves between two reads. Cards
+			are joined to their list by the list id the card itself names.
+
+			An id that is not letters and digits is refused, never repaired: it
+			goes into the request path. A board that was not read prints nothing
+			and fails, since an unread board is UNKNOWN, never empty. A real,
+			empty response prints the `BOARD` row alone, and that is the one
+			shape that means an empty board.
 
 		--trello-whoami [--team-member <team-member>]
 			`<team-member>` is the member this lookup acts as, and it is

@@ -67,9 +67,9 @@ AgentsToolsCommsScopeOf(){ ## acting member, the key prefix of the set -- the sc
 ## (its audience in the table of the tool files, MDAT_COMMS_OP), or run in magic-coordinator's own session, the line names the coordinator's way to that operation:
 ## --client-operation-run, its caller, the operation, the member.
 AgentsToolsCommsOwnSideLine(){ ## member, the system in a word, the operation as it was run, with no leading --
-	local sideTwin="a --client-comms-* operation" sideCoordinator=""
-	type AgentsToolsFrontAudience > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-	[ -z "${MDAT_COMMS_OP:-}" ] || [ "$( AgentsToolsFrontAudience "$MDAT_COMMS_OP" )" != coordinator ] || sideCoordinator=yes
+	local sideTwin="a --client-comms-* operation" sideCoordinator="" sideAudience
+	type AgentsToolsFrontAudienceInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
+	[ -z "${MDAT_COMMS_OP:-}" ] || { AgentsToolsFrontAudienceInto sideAudience "$MDAT_COMMS_OP" ; [ "$sideAudience" != coordinator ] || sideCoordinator=yes ; }
 	## A name the members and the coordinator share is the coordinator's own when its session runs it: its way is the same.
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	[ "$( AgentsToolsActingMember )" = magic-coordinator ] && sideCoordinator=yes

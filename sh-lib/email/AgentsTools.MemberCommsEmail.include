@@ -1,14 +1,8 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.MemberCommsEmail.include -- the raw per-member email comms
-## operations (IMAP check, read and SMTP send), and the in-context helper
-## AgentsToolsCommsEmailMarkSeen, which has no operation of its own (MAGIC.md, section 1).
-## DUAL USE: a name not its own runs nothing, so a caller sources it for the helper:
-##   type AgentsToolsCommsEmailMarkSeen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.MemberCommsEmail.include"
+## AgentsTools.MemberCommsEmail.include -- the raw per-member email comms operations. DUAL USE: a name not its own runs nothing, so a caller sources it for AgentsToolsCommsEmailMarkSeen.
 
-##
 
 ## A member's own mailbox is read by the side of the call (AgentsToolsCommsOwnSideCheck).
 type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
@@ -64,11 +58,7 @@ AgentsToolsCommsEmailMarkSeen(){ ## <team-member> <uid>
 
 case "$1" in
 
-		## The member stubs. Each acts under the named member's own credentials, so a spawned
-		## session names only itself (AgentsToolsActingMemberCheck); tooling calls the
-		## --intern-op-comms-email-* implementation below directly. A member's operation reaches
-		## our own organisation (MDAT_COMMS_SIDE, AgentsTools.CommsSide.include), for a client-*
-		## member too: what such a member holds for this system is the other organisation's.
+		## Member stubs: the credentials of the named member, our own side (MDAT_COMMS_SIDE), then the --intern-op-comms-email-* implementation below.
 		--email-check|--email-read|--email-mark-seen|--email-send)
 			local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP=""
 			type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
@@ -77,16 +67,12 @@ case "$1" in
 			case "$1" in
 				--email-mark-seen) AgentsToolsCommsEmailMarkSeen "${@:2}" ; return $? ;;
 			esac
-			## The stub reaches its implementation in this file, never through the dispatcher (S6.24):
-			## an include calls the include that holds the code, and DistroAgentsTools is no command here.
+			## The stub sources the implementation in this file, never the dispatcher: DistroAgentsTools is no command here.
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.MemberCommsEmail.include" "--intern-op-comms-${1#--}" "${@:2}"
 			return $?
 		;;
 
-		## The client stubs: the same operations on the side of the other organisation, for a
-		## client-* member alone, under the settings that member itself holds for it. The side is
-		## set, and who may call is asked, where a --client-* operation is dispatched: the client's
-		## own session alone (AgentsToolsClientCallerCheck).
+		## Client stubs: the same operations on the side of the other organisation, for a client-* member alone; who may call: AgentsToolsClientCallerCheck.
 		--client-comms-email-check|--client-comms-email-read|--client-comms-email-mark-seen|--client-comms-email-send)
 			case "${2:-}" in
 				client-*) ;;
@@ -129,9 +115,7 @@ case "$1" in
 				echo "⛔ ERROR: $MDSC_CMD --email-check: EMAIL_IMAP_HOST/EMAIL_USER/EMAIL_APP_PASSWORD not fully set in ${memberName}'s own scope" >&2
 				set +e ; return 1
 			fi
-			## Password on curl's stdin, never argv and never the disk. /dev/fd/0
-			## is one of the three descriptors addressable as a path on all of
-			## Darwin, FreeBSD and Linux.
+			## The password goes to curl on stdin, never argv or disk; /dev/fd/0 is addressable as a path on Darwin, FreeBSD and Linux.
 			local netrcLine=""
 			printf -v netrcLine 'machine %s login %s password %s' "$imapHost" "$imapUser" "$imapPass"
 			local statusRc=0
@@ -197,8 +181,7 @@ case "$1" in
 				set +e ; return 1
 			fi
 
-			## THE CACHE FIRST (epic S21.13): a UID this mailbox already filed is served without the network, its UID on the
-			## server never changing. A miss fetches, and what it fetched is filed for the next read.
+			## The cache first: a UID this mailbox already filed is served without the network; a miss fetches and files it for the next read.
 			type AgentsToolsCommsEmailCacheDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.CommsEmail.include"
 			AgentsToolsCommsEmailCacheDir "$imapUser" INBOX || :
 			local readRc=0 readWork="" readFrom="" readSubject="" readDate="" readMonth=""
@@ -233,8 +216,7 @@ case "$1" in
 				echo "⛔ ERROR: $MDSC_CMD --email-read: fetch failed for UID=$uid against imaps://${imapHost}/INBOX (rc=$readRc) -- no message content was retrieved, this is NOT an empty message; \\Seen not touched; the underlying error is on the line above" >&2
 				set +e ; return "$readRc"
 			fi
-			## Mutation strictly after a successful read, never before: a
-			## failed read must leave the message exactly as it was found.
+			## Mutation strictly after a successful read, so a failed read leaves the message as it was found.
 			if [ "$markSeen" = "true" ] ; then
 				AgentsToolsCommsEmailMarkSeen "$memberName" "$uid" || {
 					echo "⛔ ERROR: $MDSC_CMD --email-read: message was read, but --seen failed to mark UID=$uid -- the read output above is still valid" >&2
@@ -265,8 +247,7 @@ case "$1" in
 			local textPartBody="" htmlPartBody="" markdownAwk="" htmlRenderer=""
 			while [ $# -gt 0 ] ; do
 				case "$1" in
-					## The floor applies with no argument at all. This names the shape
-					## an explicit exception takes, never which default a caller gets.
+					## The floor applies with no argument at all; this names the shape of an explicit exception, never which default a caller gets.
 					--text-group)
 						if [ -z "${2:-}" ] ; then
 							echo "⛔ ERROR: $MDSC_CMD --email-send: --text-group value missing -- report, brief or relay, and message is what every send carries without it" >&2
@@ -274,8 +255,7 @@ case "$1" in
 						fi
 						textGroup="$2" ; shift 2
 					;;
-					## The body is read as Markdown by default. markdown is what every
-					## send carries without this flag.
+					## The body is read as Markdown by default, which every send carries without this flag.
 					--format)
 						if [ -z "${2:-}" ] ; then
 							echo "⛔ ERROR: $MDSC_CMD --email-send: --format value missing -- markdown or text, and markdown is what every send carries without it" >&2
@@ -283,8 +263,7 @@ case "$1" in
 						fi
 						format="$2" ; shift 2
 					;;
-					## A copy address goes into the message's own Cc field and into the envelope, never into To. It is
-					## named before the subject, each address behind its own --cc.
+					## A copy address goes into the Cc field and the envelope, never into To, named before the subject, each behind its own --cc.
 					--cc)
 						if [ "$state" != "recipients" ] ; then
 							echo "⛔ ERROR: $MDSC_CMD --email-send: --cc stands before the subject, beside the addresses" >&2
@@ -411,20 +390,11 @@ case "$1" in
 				;;
 			esac
 
-			## Email reaches the human-owner and it reaches counterparties, so it
-			## carries the same floor the Slack operations do. The subject is a
-			## sentence a reader reads, so it is measured on its own rather than
-			## folded into the body's own sentence budget. This operation resolves
-			## no Slack identity, so no token source is passed.
-			## The predicates these sites refuse on, and the whole of a graduation:
-			## a name here refuses, a name absent reports beside it. sentence-cap
-			## is absent because it cannot tell a prose paragraph from a block
-			## written one fact per line -- see MAGIC.md.
+			## Email carries the Slack floor: the subject is measured on its own, no Slack identity is resolved, sentence-cap is not passed (MAGIC.md).
 			type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
 			printf '%s' "$subject" | AgentsToolsOutputStyleRefusal "$memberName" "$textGroup" "$recipients (subject)" "" "word-cap semicolon paragraph-gate" || { local mailFloorRc=$? ; set +e ; return "$mailFloorRc" ; }
 			printf '%s' "$bodyLines" | AgentsToolsOutputStyleRefusal "$memberName" "$textGroup" "$recipients" "" "word-cap semicolon paragraph-gate" || { local mailFloorRc=$? ; set +e ; return "$mailFloorRc" ; }
-			## A RELAY THAT SAYS A FILE WAS APPLIED NAMES ITS TREE AND READS IT BACK (task-20261117T2241Z): the same gate the
-			## Slack send carries, on the one other place a relay leaves the team.
+			## A relay that says a file was applied names its tree and reads it back, the gate the Slack send carries.
 			if [ "$textGroup" = "relay" ] ; then
 				type AgentsToolsApplyReportFaults > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ApplyReport.include"
 				local mailApplyFaults="" mailApplyRc=0
@@ -436,9 +406,7 @@ case "$1" in
 				fi
 			fi
 
-			## Outbound-to-unlisted-people gate: email has no internal/team
-			## conversation concept the way Slack does, so every recipient
-			## address is checked, with no $presentExternal-style exemption.
+			## Gate on outbound mail to unlisted people: email has no internal conversation, so every recipient address is checked.
 			local gateAddr
 			type AgentsToolsContactAssertKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.include"
 			for gateAddr in $recipients $ccRecipients ; do
@@ -459,34 +427,16 @@ case "$1" in
 				set +e ; return 1
 			fi
 
-			## The message is the one thing here a variable cannot carry: curl's
-			## --upload-file takes a path, and stdin is spent on the password
-			## below. It holds no secret; the password never reaches the disk.
-			##
-			## Its whole life is this subshell, so the trap is the SUBSHELL'S own:
-			## it cannot replace the caller's -- a console session and the MCP
-			## server both keep one -- and it fires on every way out, including a
-			## failure not enumerated here. curl's status leaves as the subshell's.
+			## The message needs a file (curl --upload-file takes a path, stdin is spent on the password); the trap of its own subshell removes it on every way out.
 			echo "# $MDSC_CMD --email-send: sending via smtp://${smtpHost}:${smtpPort} to: $recipients${ccRecipients:+, cc: $ccRecipients}" >&2
 			local rc=0
 			(
-				## A file of this message's own, by mktemp and never by $$: two sends from subshells of
-				## one shell have one $$, so they met on one name and one sent the other's text.
+				## The file comes from mktemp, never the pid: two sends from subshells of one shell share a pid and would meet on one name.
 				mkdir -p "$MMDAPP/.local/temp" && msgFile="$( mktemp "$MMDAPP/.local/temp/mdat-comms-email-message.XXXXXX" )" || exit 1
 				trap 'rm -f "$msgFile"' EXIT
 				chmod 600 "$msgFile" || exit 1
 
-				## Both parts, one body and one format. markdown mode renders each part
-				## through the renderer that owns it: the plain part through
-				## myx.common lib/catMarkdown, the one renderer the console's Markdown
-				## view and every --help are read through, so a mail reads as the
-				## console does; the HTML part through LocalMarkdownHtmlDocument.awk,
-				## the document mode that carries headings, lists, tables, fences,
-				## quotes, links and emphasis. --format text says the body holds no
-				## Markdown: its plain part is the body itself, and its HTML part only
-				## escapes and linkifies, through AgentsEmailHtmlBuild.awk.
-				## No credential, no network either way: both run before the build-only
-				## check below, and that is what makes this callable offline.
+				## Both parts from one body and format: markdown via catMarkdown and LocalMarkdownHtmlDocument.awk, text via AgentsEmailHtmlBuild.awk; no network.
 				textPartBody="$bodyLines"
 				htmlPartBody=""
 				if [ "$format" = "markdown" ] ; then
@@ -503,8 +453,7 @@ case "$1" in
 					else
 						echo "# $MDSC_CMD --email-send: myx.common lib/catMarkdown is not on this machine, so the plain part carries the body unrendered" >&2
 					fi
-					## BEST EFFORT (epic S11 item 4): a machine with no document renderer, or one that gives nothing, still sends the
-					## mail, its html part escaped and linkified by AgentsEmailHtmlBuild.awk -- the part --format text has.
+					## Best effort: with no document renderer the mail is still sent, its html part escaped and linkified by AgentsEmailHtmlBuild.awk as for --format text.
 					htmlRenderer="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/markdown/LocalMarkdownHtmlDocument.awk"
 					htmlPartBody=""
 					[ ! -f "$htmlRenderer" ] || htmlPartBody="$( printf '%s' "$bodyLines" | LC_ALL=C awk -f "$htmlRenderer" 2> /dev/null )" || :
@@ -528,8 +477,7 @@ case "$1" in
 					printf 'MIME-Version: 1.0\n'
 					printf 'Content-Type: multipart/alternative; boundary="%s"\n' "$mimeBoundary"
 					printf '\n'
-					## Plain part first, exactly as the agent wrote it --
-					## unmodified from today's one-part message.
+					## The plain part first, exactly as the agent wrote it, unmodified from the one-part message.
 					printf -- '--%s\n' "$mimeBoundary"
 					printf 'Content-Type: text/plain; charset=UTF-8\n'
 					printf 'Content-Transfer-Encoding: 8bit\n'
@@ -546,11 +494,7 @@ case "$1" in
 					printf -- '--%s--\n' "$mimeBoundary"
 				} > "$msgFile" || exit 1
 
-				## Build-only escape hatch for an offline test: the message
-				## file above is already complete and correct, so this is the
-				## earliest point a caller can take it without ever reaching
-				## curl or a real credential. A real send never sets this,
-				## and everything below it is unchanged.
+				## Build-only escape hatch for an offline test: the message file is complete, so this is the earliest stop before curl or a credential.
 				if [ "${AGENTS_EMAIL_SEND_BUILD_ONLY:-false}" = "true" ] ; then
 					cat "$msgFile"
 					exit 0
@@ -580,8 +524,7 @@ case "$1" in
 			return "$rc"
 		;;
 
-		## An email operation this file does not implement -- the retired
-		## --intern-op-comms-email-mark-seen among them -- is reported, never swallowed.
+		## An operation this file does not implement, the retired --intern-op-comms-email-mark-seen included, is reported, never swallowed.
 		--email-*|--client-comms-email-*|--intern-op-comms-email-*)
 			echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
 			set +e ; return 1

@@ -159,6 +159,7 @@ DistroAgentsMail	--email-check	member
 DistroAgentsMail	--email-mark-seen	member
 DistroAgentsMail	--email-read	member
 DistroAgentsMail	--email-send	member
+DistroAgentsTrello	--trello-board-read	member
 DistroAgentsTrello	--trello-check	member
 DistroAgentsTrello	--trello-post-comment	coordinator
 DistroAgentsTrello	--trello-read	member
@@ -234,11 +235,12 @@ AgentsToolsFrontFile(){ ## name
 	done <<< "$agentsFrontTable"
 	return 0
 }
-AgentsToolsFrontAudience(){ ## name
+AgentsToolsFrontAudienceInto(){ ## variable, name
 	local audFile audOp audWho
+	printf -v "$1" '%s' ""
 	while IFS=$'\t' read -r audFile audOp audWho ; do
-		[ "$audOp" = "$1" ] || continue
-		printf '%s\n' "$audWho" ; return 0
+		[ "$audOp" = "$2" ] || continue
+		printf -v "$1" '%s' "$audWho" ; return 0
 	done <<< "$agentsFrontTable"
 	return 0
 }

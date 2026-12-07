@@ -8,14 +8,7 @@ type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 
 ## AgentsTools.InternOpPermissionGrantRead.include -- the operation `--intern-op-permission-grant-read`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
-		## A CALL ABOUT TO BE REFUSED first takes an answer that is already there. With no grant
-		## found, an open ask that would allow this call -- a permission set the member is a
-		## participant of, in its session or, for a task set, of the item the run works, its own
-		## permission question about this call -- has its thread read
-		## once, by the one operation that reads and applies a verdict; then the grants are read
-		## again. So an allow nobody has collected yet lets the call through by itself. Still not
-		## granted, each such ask still open is named (`OPEN-ASK: <id> <kind> <who it waits on>`,
-		## rc 1 as before), so the refusal can say an ask is open and name it.
+		## With no grant, an open ask that would allow the call has its thread read once and the grants are read again; still none, each open ask prints as `OPEN-ASK: <id> <kind> <who>`, rc 1.
 		if [ -z "${MDAT_GRANT_READ_INNER:-}" ] ; then
 			local outerOut="" outerRc=0 outerMember="${2:-}" outerSession="" outerTool="" outerTarget="" outerAsks="" outerAsk outerPrev="" outerArg
 			outerOut="$( export MDAT_GRANT_READ_INNER=1 ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" "$@" )" || outerRc=$?
@@ -80,8 +73,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		AgentsSessionFolderInto readDir "$MMDAPP" "$readSession" || { set +e ; return 1 ; }
 		local readWant readEntry readKind readRest readEntryTool readEntryTarget readBy readFound readCow
 		readWant="$( AgentsToolsPermissionEscape "$readTarget" )"
-		## A CONTACT (F7.10) holds what the `allows:` of its record names, whatever the session, and what a session grant given to it in this
-		## session's stores names. No floor and no standing row of a member is a contact's.
+		## A contact holds what the `allows:` of its record and a session grant in this session's stores name; no floor or standing row is its.
 		case "$readMember" in
 			contact:*)
 				AgentsToolsPermissionContactRecord "$readMember" > /dev/null || { set +e ; return 1 ; }
@@ -99,9 +91,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 				set +e ; return 1
 			;;
 		esac
-		## What the member holds by the floor or standing -- a tool row such as WebFetch for
-		## a member that holds it -- admits with no grant at all: every spawn has its (a) and (b).
-		## So does the routine the session runs, for this session: `standing routine <name>`.
+		## What the member holds by the floor or standing, or by the routine the session runs (`standing routine <name>`), admits with no grant.
 		if readFound="$( AgentsToolsPermissionHolds "$readMember" "$readTool" "$readTarget" "$readSession" )" ; then
 			case "$readFound" in
 				floor|standing|'routine '*)
@@ -110,9 +100,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 				;;
 			esac
 		fi
-		## Granted, passed and set grants (AgentsToolsPermissionGrantScan): this session's own
-		## store, then the store of the coworking session it joined. Each is the member's own,
-		## signed by someone else; a once is used up in this session's own store.
+		## Granted, passed and set grants: this session's store, then its coworking session's; a once is used up in this session's own store.
 		while IFS= read -r readCow ; do
 			[ -n "$readCow" ] || continue
 			AgentsSessionFolderInto readCowDir "$MMDAPP" "$readCow" || continue
@@ -120,25 +108,15 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			printf 'GRANT: %s\n' "$readFound"
 			return 0
 		done <<< "$( AgentsToolsPermissionRelatedStores "$readSession" )"
-		## A session or task grant given to another run of this member on the same board item in the
-		## same coworking session: a review return or a resume starts the run again under a new id.
-		## What it was allowed for the session holds until the item is closed or that session ends,
-		## what it was allowed for a task while the item that grant names is open
-		## (AgentsToolsPermissionItemRunsScan). Never another member's, item's or session's.
+		## A session or task grant to another run of this member on the same item and coworking session holds while its item or session is open.
 		if readFound="$( AgentsToolsPermissionItemRunsScan "$readMember" "$readTool" "$readTarget" "$readSession" )" ; then
 			printf 'GRANT: %s\n' "$readFound"
 			return 0
 		fi
-		## Planned allows -- the access-control rows, the approved permission set a dispatch carries: the session's
-		## dispatch item and the one item it tracks. The same self-grant rule applies; a
-		## session entry is session-wide, a task entry lives while the item carrying it is open,
-		## and an entry to Edit or Write a path reads it too (AgentsToolsGrantsToolCovers).
+		## Planned allows: the access-control rows of the session's dispatch item and the item it tracks.
 		[ -n "${MDAT_DATA_ROOT:-}" ] && [ -d "$MDAT_DATA_ROOT/board" ] || { set +e ; return 1 ; }
 		local readItem readTracksItem="" readDispatch="" readTracks="" readPlanned="" readLine readState readItemSession readItemSpawn readItemOwner readItemAllows readItemTracks
-		## The session's dispatch item by name: a run's record names the dispatch it works in `spawns:` (else
-		## `spawned-by:`), and the session's records come from the kept per-session list
-		## (AgentsTools.StartedRecords.include), so an ask reads one item and never every dispatch item of the
-		## board. Where no record of the session is here, every dispatch item is read, as before.
+		## The dispatch item is named by a run record's `spawns:` (else `spawned-by:`); with no record, every dispatch item is read.
 		local readRecord readNamed readCandidates=()
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 		type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -181,14 +159,13 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			break
 		done
 		[ -n "$readDispatch" ] || { set +e ; return 1 ; }
-		## The tracked item's own allows, found by its bare name in whichever state holds it.
-		## A task row is the item's, for the members it takes part in: the item's own `owner:` and
-		## `participants:` lines, and nothing else. Naming an item never widens a run's access.
+		## The tracked item's task rows are for its `owner:` and `participants:` only.
 		if [ -n "$readTracks" ] && AgentsToolsAssertBareName "$readTracks" "tracks" permission-grant-read 2>/dev/null ; then
 			type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 			AgentsToolsBoardItemInto readTracksItem "$readTracks" || :
 			for readItem in ${readTracksItem:+"$readTracksItem"} ; do
-				local readTracksTakes=" $( AgentsToolsPermissionField "$readItem" owner ) $( AgentsToolsPermissionField "$readItem" participants | LC_ALL=C tr ',' ' ' ) "
+				local readTracksTakes="$( AgentsToolsPermissionField "$readItem" participants )"
+				readTracksTakes=" $( AgentsToolsPermissionField "$readItem" owner ) ${readTracksTakes//,/ } "
 				readState=""
 				if [ "${readTracksTakes#*" $readMember "}" != "$readTracksTakes" ] ; then
 					while IFS= read -r readLine ; do
@@ -203,10 +180,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 				break
 			done
 		fi
-		## Comma-separated entries; a target is escaped, so it never holds a comma. An entry
-		## that can never admit anything is said once per session in its event-track thread,
-		## so a planned allow that was written wrong does not fail silently. One signed by a
-		## member who does not hold it is ignored the same way: no approving what you don't hold.
+		## Entries are comma-separated, targets escaped; an entry that can never admit, or is signed by a member who does not hold it, is ignored and posted once.
 		local readIgnored readShape readCarrier readList readNatural
 		while IFS=$'\t' read -r readCarrier readList ; do
 			[ -n "$readCarrier" ] || continue

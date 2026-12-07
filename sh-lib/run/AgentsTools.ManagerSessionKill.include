@@ -2,22 +2,17 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.ManagerSessionKill.include -- how the console ends a session: the processes stopped politely
-## then for good, the record marked, the outcome said, and a finished session closed.
+## AgentsTools.ManagerSessionKill.include -- how the console ends a session: the processes stopped politely then for good, the record marked, the outcome said, and a finished session closed.
 ## Sourced, never run: definitions and the values they share only.
 ##
 
-## How long a run is given to end on the polite signal before the hard one is sent, and how
-## long the hard one is then given, in seconds: the two seconds TaskStop waits.
+## Seconds a run is given to end on the polite signal, then on the hard one: the two seconds TaskStop waits.
 agentsManagerKillPoliteSeconds=2
 
-## For how long the kill of a session waits for the supervising shells of the runs it ended
-## to close their records, in seconds, before it says what state the session is in.
-## A ceiling, not a delay: the wait ends as soon as each supervising shell has closed its record, or has gone without closing it.
+## Ceiling in seconds on the wait for the supervising shells to close their records; it ends as soon as each has closed or gone.
 agentsManagerFinishWaitSeconds=60
 
-## The outcome word of a run the kill does not end, as the kill's own words name it (the run's `live` of the registry says gone, remote or unknown): no-process,
-## other-host, no-spawn-id or host-unrecorded. A run with a process here and one with none both say no-process, as the kill finds no process of it to signal.
+## The outcome word of a run the kill does not end: no-process, other-host, no-spawn-id or host-unrecorded; a run with a process here and one with none both say no-process.
 AgentsToolsManagerKillOutcome(){ ## the run's live word, its spawn id
 	case "$1" in
 		remote) printf 'other-host' ;;
@@ -26,12 +21,7 @@ AgentsToolsManagerKillOutcome(){ ## the run's live word, its spawn id
 	esac
 }
 
-## Says on a run's own record that it was killed, by whom and when: `killed-by` and
-## `killed-at`, through this package's own header writer, aside and then one rename. Written
-## before anything is signalled, so the supervising shell of the run, which closes the record
-## when the run has ended, finds them there: they are what keeps its handback retry from
-## starting a killed run again (AgentsToolsSpawnProxyRetryClosed), and what a later start of
-## the session reads. rc 1 where the record could not be written.
+## Marks on a run record that it was killed, killed-by and killed-at, before anything is signalled; rc 1 where it could not be written.
 AgentsToolsManagerKillMark(){ ## spawn record file, who, when
 	local markOps markBody
 	[ -f "$1" ] || return 1
@@ -45,14 +35,7 @@ AgentsToolsManagerKillMark(){ ## spawn record file, who, when
 	printf '%s\n' "$markBody" | AgentsSpawnRecordWrite "$1"
 }
 
-## The ordered ending of a killed run, recorded where the tooling records every ending it
-## orders (AgentsReviewEndChild, AgentsTools.ReviewFlow.include): one `dismissed` line in the
-## Decisions of the run's own dispatch item and one ENDING line in its transcript, under the
-## name given, with the reason `manager-kill`. Its own item is the one its record links that
-## names this run as its spawn-id, or, written before session-id and spawn-id were split, as
-## its session-id alone. A run with no item of its own has the line of its transcript alone.
-## Each record in a subshell of its own: the tooling it calls leaves set -e behind. Prints
-## the name of the item, or `-`. Never fails its caller, which has loaded the review flow.
+## The ordered ending of a killed run: a dismissed line in its item Decisions and an ENDING line in its transcript, reason manager-kill; prints the item name or a dash.
 AgentsToolsManagerKillRecord(){ ## spawn id, who
 	type AgentsReviewItemOfSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
@@ -76,17 +59,12 @@ AgentsToolsManagerKillRecord(){ ## spawn id, who
 	return 0
 }
 
-## The process ids of its input, the first word of a line each, as one line with a space
-## between them, each once. Only a number above 1 is ever one: nothing else is handed to a signal, 0 being the caller's own
-## process group and 1 the first process of the host.
+## The process ids of its input as one line, each once; only a number above 1 is ever one, as 0 and 1 are never handed to a signal.
 AgentsToolsManagerKillPids(){ ## -- stdin: process ids, a line each
 	LC_ALL=C awk '$1 ~ /^[0-9]+$/ && $1 + 0 > 1 && ! pidSeen[$1]++ { printf "%s%s", ( pidSaid++ ? " " : "" ), $1 ; }'
 }
 
-## What is left of a run that was signalled, as one line with a space between the pids: the
-## processes that were signalled and are still the processes they were, and whatever is the
-## run's now, read in the one place a stop reads it too (AgentsToolsRunLeft,
-## AgentsTools.Registries.include).
+## What is left of a signalled run as one line of pids: the signalled processes still the same, plus what the run now has, read as a stop reads it.
 AgentsToolsManagerKillLeft(){ ## spawn id, the processes signalled as `<pid> <start>` lines (may be empty)
 	type AgentsToolsRunLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunLeft.include"
 	AgentsToolsRunLeft "$1" "$2" | AgentsToolsManagerKillPids
@@ -107,41 +85,7 @@ AgentsToolsManagerKillWait(){ ## pids, space-separated
 	return 0
 }
 
-## What --manager-session-kill does: ends the runs an id names, the hard way. No closure of
-## a routine runs and no agent is asked anything; the confirmation is its caller's.
-## The runs are those the read of one session finds for the id (AgentsToolsManagerSessionScope):
-## the id of a session names every run of it, the own id of a run that joined one names that
-## run alone, and with "run" the id is a run's own alone, also where it is its session's, as
-## it is for the run that founded one. The registry of the runs is rebuilt first, always: a
-## member that joined the session since it was last built has its record in a folder that
-## was there already, which the read of one session does not look into, and no run of a
-## session may be missed here. A run is signalled only while it is alive on this host by
-## the list's own measure, and what is signalled is the run with what it started, by the one
-## walk a stop uses too (AgentsToolsRunProcesses, run/AgentsTools.RunProcesses.include):
-## its own processes by the one rule a run is recognised by, and every process those
-## started, to any depth, at this moment: a helper server, a tool command, the child of that
-## command that hangs. Each by its own pid, never a process group: the group of a run holds
-## its supervising shell. That shell is never reached, standing above the run's own
-## processes, and so still closes the record of its run. Nor is a run of another spawn, or
-## the shell that supervises one, though the killed run started them.
-## For each such run the ending is recorded first, as TaskStop records one, under the name
-## the console's user has in the operating system; then TERM; then, once the polite time
-## has passed for all of them together, KILL to what is still there: the processes that
-## were signalled, each still the process it was, the same pid begun at another time being
-## another process, and whatever is the run's by then. Nothing is said to have ended until
-## that was read again and nothing is left. What is left after both is kept in the run's own
-## store, as a stop keeps what it left (AgentsToolsRunLeftKeep); and what an earlier
-## stop or kill kept there is ended with the run, also where the run itself is alive no more.
-## Prints one row a run the id names, TAB-separated, in the form the help entry gives. rc 1
-## with nothing printed where the registry cannot be rebuilt or the id names no record; rc 1
-## after its rows where a run could not be ended.
-## Where the control thread of the session carries the kill out for a console, the name the
-## ending is recorded under is the one the request of that console gives
-## (AgentsTools.SessionControlRequest.include).
-## THIS PROCESS'S OWN CHAIN IS NEVER SIGNALLED: a pid that is this process or one it descends from is the console
-## that asked. A recognition list can carry one -- the tool call's own command line names the session id it is
-## killing -- and a TERM there ends the caller instead of the run. Read at the
-## signal, so no list can leak one through.
+## The pid of this process or one it descends from is the asking console and is never signalled: a recognition list can carry it, and a TERM there ends the caller.
 AgentsToolsManagerKillOwnChain(){ ## pid -- rc 0 where it is this process or an ancestor of it
 	local chainOwn="${1:-}" chainWalk="$$" chainSteps=0
 	case "$chainOwn" in ''|*[!0123456789]*) return 1 ;; esac
@@ -166,9 +110,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 	local killAny="" killHard="" killStuck=0 scopeFailed=""
 	local killSessions=() killSpawns=() killMembers=() killStatuses=() killOutcomes=() killPids=() killItems=() killBegan=()
 	local scopeSession="" scopeRun="" scopeMeasured="" scopeListed="" scopeControl=""
-	## THE ASKED SESSION IS SIGNALLED FIRST, WHATEVER THE REGISTRY COSTS. The registry is a cache, and rebuilding it reads every
-	## spawn record of the workspace before anything could be signalled. So this session's own record is read here, and its
-	## runs signalled, before that rebuild is asked for; what the rebuild then adds is the runs that joined it.
+	## The asked session is signalled first, whatever the registry costs: its record is read and its runs signalled before the rebuild adds the joined runs.
 	local killOwnRecord="" killOwnSession="" killOwnSpawn="" killOwnMember="" killOwnStatus="" killOwnFound=""
 	if [ -z "$killPlan" ] && [ -d "$MMDAPP/.local/agents/spawned" ] ; then
 		killOwnRecord="$( AgentsToolsSpawnRecord "$killId" < /dev/null )" || :
@@ -241,13 +183,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 		killAt="${#killSpawns[@]}"
 		killSessions[killAt]="$killSession" ; killSpawns[killAt]="$killSpawn" ; killMembers[killAt]="$killMember" ; killStatuses[killAt]="$killStatus"
 		killOutcomes[killAt]="$( AgentsToolsManagerKillOutcome "$killLive" "$killSpawn" )" ; killPids[killAt]="" ; killItems[killAt]="-" ; killBegan[killAt]=""
-		## A run of this host. One that was alive when it was measured: its processes are read
-		## now, and it may have ended since. And, alive or not, what an earlier stop or kill of
-		## it signalled and left, kept in its store (AgentsToolsRunLeftKept): a process
-		## the run had started, which no walk from the run finds any more.
 		## A start that died before it wrote its record has no process and no id but its session's: it is closed by that id. An open one is not.
-		## Never of another host, and never of a record that cannot be found: its host is read from the record, and a run this host
-		## cannot measure is kept, as the records of a whole session are.
 		if [ "$killSpawn" = "-" ] && [ "$killLive" != "running" ] && [ "$killStatus" = "spawn-failed" ] ; then
 			case "$killSession" in ''|-|*/*|.|..) continue ;; esac
 			killHostRecord="$( AgentsToolsRunOwnRecord "$killSession" < /dev/null )" || :
@@ -260,6 +196,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 			killOutcomes[killAt]="closed"
 			continue
 		fi
+		## A run of this host: alive when measured, or holding what an earlier stop left in its store; never of another host or of a record that cannot be found.
 		case "$killLive" in running|gone) ;; *) continue ;; esac
 		killOutcomes[killAt]="no-process"
 		killRecord="$( AgentsToolsSpawnRecord "$killSpawn" < /dev/null )"
@@ -332,8 +269,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 				killOutcomes[killAt]="not-ended" ; killStuck=$(( killStuck + 1 ))
 			fi
 		fi
-		## What is still there is kept in the run's store, for the next kill or stop of it; with
-		## nothing left, nothing is kept any more.
+		## What is still there is kept in the run store for the next kill or stop of it; with nothing left, nothing is kept.
 		if [ -n "${killPids[killAt]}" ] ; then
 			if [ "${killOutcomes[killAt]}" = "not-ended" ] ; then
 				AgentsToolsRunLeftKeep "${killSpawns[killAt]}" "$killLeft"
@@ -360,31 +296,7 @@ AgentsToolsManagerSessionKill(){ ## the operation as it was called, the id, "run
 	return 0
 }
 
-## WHAT THE KILL OF A SESSION FINISHES, once what lived of it is ended: the session is left
-## with nothing pending. With "plan" nothing is done, and the same rows say what would be.
-## Run by the console's own call, never by the control thread: it ends no process.
-## THE QUESTIONS. Every question that still waits and was asked by the session or by a run of
-## it is dismissed, through the one dismissal the console has (--manager-pending-reply-dismiss),
-## with the reason that the session was killed from the console, and by whom: so it is
-## withdrawn by `console:<account>`, and its trace stands in its own thread, as that path
-## leaves it. No record of a question is closed here. For one run alone, the questions that
-## very run asked, once it is ended: nobody is left to hear their answer.
-## THE RECORDS, for a whole session alone. A record of it that is still open, with no process
-## behind it and no supervising shell alive to close it, is closed as the tooling closes a
-## run that ended without its close (AgentsToolsSessionControlDeathClose, the two closers of
-## the advance pass), its dispatch item with it, and marked first as killed from the console:
-## `killed-by`, `killed-at` (AgentsToolsManagerKillMark), and the ordered ending on its item
-## and in its transcript where this kill did not record it (AgentsToolsManagerKillRecord).
-## Its end is told to whoever requested the run, as every closer tells one: as a run that was
-## killed where this or an earlier kill ended its process, and else as a record that was
-## closed from the console, its run having ended before. A record whose supervising shell
-## lives is that shell's to close: it is waited for a few seconds, and left to it.
-## Never of another host: a run this host cannot measure is not touched, nor its questions.
-## A run that still lives is not touched either: its kill said that it could not be ended.
-## Rows, TAB-separated, after the rows of the kill: `dismiss` a question, `close` a record,
-## and for a whole session one `finish` row last, which sums it: how many runs were ended,
-## how many questions dismissed, how many records closed, and the state the session reads
-## now. A second kill of the same session finds nothing left, and its `finish` row says so.
+## What the kill of a session finishes once what lived is ended: waiting questions dismissed except one waiting on the human-owner, which is kept, open records closed except one whose supervising shell still lives, and one finish row last.
 AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "run" where the id is a run's own alone (may be empty), "plan" where nothing is to be done (may be empty), how many runs the kill ended, the runs this call ended (a space each side each)
 	type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
 	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
@@ -403,8 +315,7 @@ AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "r
 	type AgentsToolsManagerConsoleUser > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.include"
 	finishWho="$( AgentsToolsManagerConsoleUser )"
 	finishStamp="$( date +"%Y-%m-%d %H:%M %z" )"
-	## Why a question is dismissed: a line of the note template, `# Reasons`, never a text
-	## written here (sh-lib/templates/tooling-note.post.format.md).
+	## Why a question is dismissed is a line of the note template Reasons, never a text written here.
 	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	if [ -n "$finishWhole" ] ; then
 		finishReason="$( ASKP_BLOCK="Reasons/session-killed" ASKP_F_by="$finishWho" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
@@ -420,8 +331,7 @@ AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "r
 		[ -n "$finishWhole" ] || [ "$finishSpawn" = "$scopeRun" ] || continue
 		finishRecord="" ; finishFound=""
 		case "$finishSpawn" in ''|-) ;; *) finishRecord="$( AgentsToolsSpawnRecord "$finishSpawn" < /dev/null )" ;; esac
-		## THE WORD THIS CALL'S OWN ENDING GIVES: a run whose processes this call signalled has ended by that act, so what the list measured before
-		## the signal is not read again. Its questions are the questions of an ended run, and the record it leaves open is this call's to close.
+		## A run whose processes this call signalled has ended by that act: the list measure taken before the signal is not read again.
 		case "$killSeenEnded" in *" $finishSpawn "*) finishLive="gone" ;; esac
 		## A run with no spawn-id is the run of its own record, found by its session, closed as any other: it lives only if something runs as it.
 		if [ "$finishSpawn" = "-" ] && [ "$finishLive" = "unknown" ] && [ "$finishStatus" = "spawn-started" ] ; then
@@ -452,9 +362,7 @@ AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "r
 		case "$finishSpawn" in ''|-) continue ;; esac
 		case "$finishIds" in *" $finishSpawn "*) ;; *) finishIds="$finishIds$finishSpawn " ;; esac
 		[ -n "$finishWhole" ] || continue
-		## A RECORD THIS CALL'S OWN SIGNAL ENDED IS THIS CALL'S TO CLOSE, whatever status the list measured before it: the record still reads
-		## `spawn-started` there, and its supervising shell may be gone with what was signalled. THE PLAN COUNTS EVERY RUN IT WOULD END, whose
-		## record a plan has no need to read, so it is held by its run alone there.
+		## A record that the signal of this call ended is closed by this call whatever status the list measured; a plan holds it by its run alone.
 		if [ -n "$finishPlan" ] ; then
 			[ -n "$finishRecord" ] || [ -n "$finishFound" ] || continue
 		else
@@ -467,18 +375,13 @@ AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "r
 		finishSpawns[${#finishSpawns[@]}]="$finishSpawn" ; finishMembers[${#finishMembers[@]}]="$finishMember" ; finishRecords[${#finishRecords[@]}]="$finishRecord"
 	done <<< "$scopeListed"
 	[ -n "$finishPlan" ] || finishEnded="${5:-0}"
-	## The questions that wait, as the registry of them holds them, which the read above has
-	## held to the store.
+	## The questions that wait, as their registry holds them, held to the store by the read above.
 	while read -r finishKey finishSource finishAsker finishOwner finishAskStatus finishRest ; do
 		[ "$finishSource" = "ask" ] && [ "$finishAskStatus" = "reply-pending" ] || continue
-		## A QUESTION ASKED BY THE SESSION ITSELF, not by one of its runs: its asker is the
-		## session's id, so the session's own id is what the search must hold beside the runs',
-		## and only the kill of the WHOLE session may hold it: the kill of one run dismisses what
-		## that run asked, and leaves the questions of its session and of its other runs waiting.
+		## A question the session itself asked is held beside the runs only by the kill of the whole session; the kill of one run dismisses what that run asked.
 		case "$finishIds${finishWhole:+$finishSession }" in *" $finishAsker "*) ;; *) continue ;; esac
 		finishAsk="${finishKey%.md}"
-		## A QUESTION WAITING ON THE HUMAN-OWNER OUTLIVES THE RUN THAT ASKED IT: it is the coordinator's question to him on this rig,
-		## and the next coordinator run reads his answer when it comes. Ending a run never withdraws it.
+		## A question waiting on the human-owner outlives the run that asked it: ending a run never withdraws it.
 		case " $finishRest " in *" reply_from_human-owner "*) printf 'dismiss\t%s\t%s\t%s\tkept-for-owner\n' "$finishSession" "$finishAsk" "$finishAsker" ; continue ;; esac
 		if [ -n "$finishPlan" ] ; then
 			printf 'dismiss\t%s\t%s\t%s\twould-dismiss\n' "$finishSession" "$finishAsk" "$finishAsker"
@@ -535,8 +438,7 @@ AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "r
 				finishClosed=$(( finishClosed + 1 ))
 				continue
 			fi
-			## Marked and recorded here where no kill ended its process: such a record is told
-			## as one that was closed, and one a kill had marked as a run that was killed.
+			## Marked and recorded here where no kill ended its process: told as a closed record, and one a kill had marked as a killed run.
 			finishMarked="$( AgentsToolsRegistryHeader "$( AgentsToolsRegistryFrontmatter "$finishRecord" )" killed-at )"
 			finishItem="-"
 			case "$finishMarked" in
@@ -559,8 +461,7 @@ AgentsToolsManagerSessionFinish(){ ## the operation as it was called, the id, "r
 		done
 	fi
 	[ -n "$finishWhole" ] || return 0
-	## The state the session reads now, by the read of one session: its records and its
-	## questions as they stand after this.
+	## The state the session reads now, by the read of one session, after this.
 	if [ -z "$finishPlan" ] ; then
 		scopeSession="" ; scopeRun="" ; scopeMeasured="" ; scopeListed="" ; scopeControl=""
 		AgentsToolsManagerSessionScope "$finishOp" "$finishSession" "" "its state could not be read again" fresh 2> /dev/null || :

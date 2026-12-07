@@ -11,8 +11,6 @@ AgentsToolsGrantsHoldsDir(){ ## folder
 	return 1
 }
 
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
-
 ## The prose that stood here is in the package's MAGIC.md, under "AgentsTools.Grants.include".
 
 agentsGrantsHere="${harnessHere:-$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib}"
@@ -822,7 +820,6 @@ AgentsToolsGrantsStoreTouchDir(){ ## session store directory
 AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 	local listWs="${1%/}" listStores listStore listUsed listFiles=() listTtl listRest listKind listRun listItem listCow listShared="" listRecords=()
 	local agentsGrantsEnded="" agentsGrantsUsed="" agentsGrantsBoard="${MDAT_DATA_ROOT:+$MDAT_DATA_ROOT/board}" agentsGrantsItemRuns=""
-	local agentsGrantsOpenStates="$agentsBoardOpenStates"
 	type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsToolsGrantsIndexEnsure "$listWs" || return 1
 	if [ -n "$3" ] ; then
@@ -861,6 +858,9 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 	listTtl="${MDAT_PERMISSION_ONCE_TTL:-300}"
 	case "$listTtl" in ''|*[!0123456789]*) listTtl=300 ;; esac
 	[ "$listTtl" -gt 0 ] || listTtl=300
+	## The open states are read where a board is: the list keeps a task grant only while its item is open.
+	[ -z "$agentsGrantsBoard" ] || type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || return 1
+	local agentsGrantsOpenStates="${agentsBoardOpenStates:-}"
 	export agentsGrantsEnded agentsGrantsUsed agentsGrantsBoard agentsGrantsOpenStates agentsGrantsItemRuns
 	{ if [ -n "$agentsGrantsIndexFile" ] ; then cat "$agentsGrantsIndexFile" ; else printf '%s\n' "$agentsGrantsIndexText" ; fi ; } \
 		| LC_ALL=C awk -v mode=list -v member="$2" -v now="$( date -u +%s )" -v ttl="$listTtl" \

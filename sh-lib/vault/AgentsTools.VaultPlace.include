@@ -1,18 +1,10 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.VaultPlace.include -- where an item of the vault lives, and the items it holds: the one answer every
-## reader and writer of the vault takes, beside the inbox's own (sh-lib/inbox/AgentsTools.InboxPlace.include).
-## In-context helpers with no operation of their own. Sourced for its functions only:
-##   type AgentsToolsVaultItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include"
+## AgentsTools.VaultPlace.include -- where a vault item lives and which items the vault holds, for every vault reader and writer (sibling: sh-lib/inbox/AgentsTools.InboxPlace.include).
+## Functions only: type AgentsToolsVaultItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include"
 
-##
-## THE VAULT IS ONE STORE. An item is any file of $MDAT_DATA_ROOT/vault or of a folder of it, under any name, which
-## is what the panel counts. A caller that names one item names a bare file name, and no path: that file is directly
-## in the vault folder, and a name given with no extension names the Markdown document of that name (the ruling in
-## AgentsTools.InternOpVaultAudit.include).
-##
+## An item is any file under $MDAT_DATA_ROOT/vault; one item is named by a bare file name directly in that folder, `.md` when it has no extension.
 
 if ! type AgentsToolsVaultItemPath > /dev/null 2>&1 ; then
 
@@ -24,8 +16,7 @@ if ! type AgentsToolsVaultItemPath > /dev/null 2>&1 ; then
 		printf -v "$1" '%s' "$MDAT_DATA_ROOT/vault"
 	}
 
-	## The path of the vault item of that name, there or not yet: rc 1, nothing printed, where the store root is
-	## not set or the name is no bare file name.
+	## The path of the named vault item, existing or not; rc 1 when the store root is unset or the name is not a bare file name.
 	AgentsToolsVaultItemPath(){ ## item name
 		local itemFolder=""
 		case "$1" in ''|./*|../*|*/*|.|..) return 1 ;; esac
@@ -33,8 +24,7 @@ if ! type AgentsToolsVaultItemPath > /dev/null 2>&1 ; then
 		printf '%s/%s\n' "$itemFolder" "$1"
 	}
 
-	## The value of one frontmatter key of the vault item of that name, and nothing where the item carries none: rc 1,
-	## nothing printed, where the store root is not set, the name is no bare file name, or the item is not there.
+	## One frontmatter key's value of the named item; rc 1 when the store root is unset, the name is not bare, or the item is absent.
 	AgentsToolsVaultItemKey(){ ## item name, key
 		local itemPath=""
 		itemPath="$( AgentsToolsVaultItemPath "$1" )" || return 1
@@ -43,11 +33,7 @@ if ! type AgentsToolsVaultItemPath > /dev/null 2>&1 ; then
 		AgentsToolsFrontmatterKey "$itemPath" "$2"
 	}
 
-	## THE ITEMS of the vault into the named array, a path each: those whose file name starts with the prefix
-	## (empty for every item), in the vault folder and in a folder of it. The one walk of the vault store, so a
-	## reader of many items takes this and names no folder. The newest variable, where one is named, takes the
-	## epoch second of the last change of the newest item: `-` where none could be stamped, empty where the store
-	## is not there.
+	## The one vault walk: item paths matching the prefix into the array; the newest variable gets the newest mtime epoch, `-` if unstamped, empty if no store.
 	AgentsToolsVaultFilesInto(){ ## array variable, name prefix, newest variable (empty for none)
 		local filesVar="$1" filesPrefix="${2:-}" filesNewestVar="${3:-}"
 		local filesFolder="" filesOne filesStamp filesNewest="-"

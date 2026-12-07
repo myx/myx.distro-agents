@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPermissionRefusalHint > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 type AgentsToolsPermissionHookDecision > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHook.include"
 type AgentsToolsPermissionResolvePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 
@@ -8,44 +7,35 @@ type AgentsToolsPermissionResolvePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/my
 		shift
 		MDSC_CMD="$MDSC_CMD --intern-op-permission-hook"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-		## A native client's PermissionRequest, decided for an unattended session the way
-		## the harness gate decides its own calls: a grant for this session, tool and
-		## target admits; anything else is a recorded refusal, denied with its id and the
-		## way to ask. It always prints a decision, because none is a deny with no reason.
-		local hookMember="$1" hookInput hookSession hookTool hookTarget hookGrant hookId
+		## A native PermissionRequest is admitted by a grant for its session, tool and target, else refused with an id; a decision is always printed.
+		local hookMember="$1" hookInput hookSession hookTool hookTarget hookGrant hookId hookLine hookKeep hookAsk hookKind hookWait hookTag hookRest hookHint=""
 		hookInput="$( cat )"
-		hookSession="$( printf '%s\n' "$hookInput" | LC_ALL=C awk -v path=session_id -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
-		hookTool="$( printf '%s\n' "$hookInput" | LC_ALL=C awk -v path=tool_name -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+		hookSession="$( LC_ALL=C awk -v path=session_id -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$hookInput" )" || :
+		hookTool="$( LC_ALL=C awk -v path=tool_name -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$hookInput" )" || :
 		## The session a spawn was given wins: it is the id every grant and refusal of this run is keyed by.
 		[ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || hookSession="$MDAT_SPAWN_SESSION_ID"
 		## A file tool's path, a command's exact text, or the whole input as sent.
-		hookTarget="$( printf '%s\n' "$hookInput" | LC_ALL=C awk -v path=tool_input.file_path -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null ; printf 'x' )"
+		hookTarget="$( LC_ALL=C awk -v path=tool_input.file_path -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$hookInput" ; printf 'x' )"
 		hookTarget="${hookTarget%x}" ; hookTarget="${hookTarget%$'\n'}"
 		if [ -n "$hookTarget" ] ; then
 			hookTarget="$( AgentsToolsPermissionResolvePath "$hookTarget" )"
 		else
-			hookTarget="$( printf '%s\n' "$hookInput" | LC_ALL=C awk -v path=tool_input.command -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null ; printf 'x' )"
+			hookTarget="$( LC_ALL=C awk -v path=tool_input.command -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$hookInput" ; printf 'x' )"
 			hookTarget="${hookTarget%x}" ; hookTarget="${hookTarget%$'\n'}"
 		fi
-		[ -n "$hookTarget" ] || hookTarget="$( printf '%s\n' "$hookInput" | LC_ALL=C awk -v path=tool_input -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+		[ -n "$hookTarget" ] || hookTarget="$( LC_ALL=C awk -v path=tool_input -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$hookInput" )" || :
 		if [ -z "$hookMember" ] || [ -z "$hookSession" ] || [ -z "$hookTool" ] || [ -z "$hookTarget" ] ; then
 			AgentsToolsPermissionHookDecision deny "Refused, and not recorded: the member, session, tool or target of this call could not be read, so it cannot be escalated by id."
 			return 0
 		fi
-		## A change an approve grant covers is held, never refused or let through
-		## (AgentsTools.InternOpChange.include). The client's own tool applies at once or not at
-		## all, so its call is put first to the team's tool of the same name, which here only
-		## holds (MDAT_CHANGE_HOLD_ONLY, a file that tool creates where its gate answers approve):
-		## the change is kept and shown, and the client's call is denied with what that came to,
-		## which says it is held and how the verdict arrives. A MultiEdit is an Edit with a list.
-		## A call that tool's gate admits is allowed; any other goes on as before.
+		## A change an approve grant covers goes first to the team's tool of that name with MDAT_CHANGE_HOLD_ONLY, which holds it; a MultiEdit is an Edit.
 		case "$hookTool" in
 			Edit|MultiEdit|Write)
 				local hookHeld="" hookHeldTool="Edit" hookHeldMark="$MMDAPP/.local/temp/mdat-permission-hook-held.$$.$RANDOM"
 				[ "$hookTool" != "Write" ] || hookHeldTool="Write"
-				mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || :
-				rm -f "$hookHeldMark"
-				hookHeld="$( printf '%s\n' "$hookInput" | LC_ALL=C awk -v path=tool_input -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null \
+				[ -d "$MMDAPP/.local/temp" ] || mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || :
+				[ ! -e "$hookHeldMark" ] || rm -f "$hookHeldMark"
+				hookHeld="$( LC_ALL=C awk -v path=tool_input -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$hookInput" \
 					| MDAT_CHANGE_HOLD_ONLY="$hookHeldMark" MDAT_SPAWN_AGENT="$hookMember" MDAT_SPAWN_SESSION_ID="$hookSession" \
 						"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --intern-tool "$hookHeldTool" 2>/dev/null )" || :
 				if [ -e "$hookHeldMark" ] ; then
@@ -58,30 +48,40 @@ type AgentsToolsPermissionResolvePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/my
 				esac
 			;;
 		esac
-		## Kept where it found no grant too: it names an ask that is open and would allow this call.
+		## The open ask that would allow this call is named even where no grant is found.
 		local hookOpen=""
 		hookGrant="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-grant-read "$hookMember" --session-id "$hookSession" --tool "$hookTool" --target "$hookTarget" )"
-		hookOpen="$( printf '%s\n' "$hookGrant" | LC_ALL=C awk '$1 == "OPEN-ASK:" { printf "%s%s (a %s, waiting on %s)", sep, $2, $3, $4 ; sep = ", " ; }' )"
+		while IFS= read -r hookLine ; do
+			case "$hookLine" in
+				'OPEN-ASK: '*) read -r hookTag hookAsk hookKind hookWait hookRest <<< "$hookLine" ; hookOpen="${hookOpen:+$hookOpen, }$hookAsk (a $hookKind, waiting on $hookWait)" ;;
+				'GRANT: '*) [ -n "$hookKeep" ] || hookKeep="${hookLine#GRANT: }" ;;
+			esac
+		done <<< "$hookGrant"
 		[ -z "$hookOpen" ] || hookOpen=" An ask that would allow this call is already open: $hookOpen. Do not ask again: wait for its answer with Wait sources=ask:<its id>, then retry the call."
-		hookGrant="$( LC_ALL=C sed -n '/^GRANT: /{ s/^GRANT: //p; q; }' <<< "$hookGrant" )"
-		case "$hookGrant" in
+		case "$hookKeep" in
 			'session '*|'task '*|'planned '*|'standing '*)
 				AgentsToolsPermissionHookDecision allow
 				return 0
 			;;
 			'once '*)
-				if . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-grant-consume --session-id "$hookSession" --refusal-id "${hookGrant#once }" > /dev/null ; then
+				if . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-grant-consume --session-id "$hookSession" --refusal-id "${hookKeep#once }" > /dev/null ; then
 					AgentsToolsPermissionHookDecision allow
 					return 0
 				fi
 			;;
 		esac
-		hookId="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$hookMember" --session-id "$hookSession" --tool "$hookTool" \
-			--target "$hookTarget" --reason "a native $hookTool call this unattended session holds no grant for" \
-			| LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/{ s/^\(refusal-[0-9a-f-]*\)$/\1/p; q; }' )"
+		hookId=""
+		while IFS= read -r hookLine ; do
+			case "$hookLine" in
+				refusal-*[!0123456789abcdef-]*) ;;
+				refusal-*) [ -n "$hookId" ] || hookId="$hookLine" ;;
+				'HINT: '?*) hookHint="${hookHint:+$hookHint }${hookLine#HINT: }" ;;
+			esac
+		done <<< "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$hookMember" --session-id "$hookSession" --tool "$hookTool" \
+			--target "$hookTarget" --reason "a native $hookTool call this unattended session holds no grant for" )"
 		if [ -z "$hookId" ] ; then
 			AgentsToolsPermissionHookDecision deny "Refused. REFUSAL-ID: none -- recording the refusal failed, so it cannot be escalated by id."
 			return 0
 		fi
-		AgentsToolsPermissionHookDecision deny "Refused. REFUSAL-ID: $hookId.$hookOpen $( AgentsToolsPermissionRefusalHint "$hookId" | LC_ALL=C awk 'NF { if (n++) printf " " ; printf "%s", $0 }' )"
+		AgentsToolsPermissionHookDecision deny "Refused. REFUSAL-ID: $hookId.$hookOpen $hookHint"
 		return 0

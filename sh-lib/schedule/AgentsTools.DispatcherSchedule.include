@@ -167,17 +167,19 @@ AgentsToolsScheduleStartingAllowed(){
 ## minutes whether or not a start of that key is attempted, which is what bounds a hung advance (the sketch: "heartbeat waits for advance, and a
 ## hung advance is bounded").
 AgentsToolsScheduleStaleHoldsSweep(){
-	local sweepStore="$MMDAPP/.local/agents/schedule/starting" sweepFile sweepAt sweepNow sweepRemoved=""
+	local sweepStore="$MMDAPP/.local/agents/schedule/starting" sweepFile sweepAt sweepNow sweepLimit sweepRemoved=""
 	sweepNow="${agentsSchedulePassNow:-$( date +%s )}"
 	[ -d "$sweepStore" ] || return 0
 	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-	for sweepFile in "$sweepStore"/*.hold ; do
+	## One read of the folder: a hold goes after ten minutes, a failed start's whole output after a week.
+	for sweepFile in "$sweepStore"/* ; do
+		case "$sweepFile" in *.hold) sweepLimit=600 ;; *.failed.out) sweepLimit=604800 ;; *) continue ;; esac
 		[ -f "$sweepFile" ] || continue
 		AgentsToolsFileMtimeInto sweepAt "$sweepFile" || continue
 		case "$sweepAt" in ''|*[!0123456789]*) continue ;; esac
-		[ $(( sweepNow - sweepAt )) -ge 600 ] || continue
+		[ $(( sweepNow - sweepAt )) -ge "$sweepLimit" ] || continue
 		rm -f "$sweepFile" 2> /dev/null || continue
-		sweepRemoved="$sweepRemoved ${sweepFile##*/}"
+		case "$sweepFile" in *.hold) sweepRemoved="$sweepRemoved ${sweepFile##*/}" ;; esac
 	done
 	[ -z "$sweepRemoved" ] || printf 'schedule: cleared a start hold past its ten minutes:%s\n' "$sweepRemoved"
 	return 0
@@ -309,9 +311,9 @@ AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
 	return 0
 }
 
-## What the starts that ended since the last look came to: a line for each that failed, the first error it gave. Their files go.
+## What the starts that ended since the last look came to: a line for each that failed, the first error it gave. A failed start's whole output stays until that key next starts well, a week at most (AgentsToolsScheduleStaleHoldsSweep), and each start's own `.rc` goes, with its `.out` unless the move to the kept name failed.
 AgentsToolsScheduleSpawnReport(){
-	local reportStore="$MMDAPP/.local/agents/schedule/starting" reportFile reportKey reportRc reportWhy reportHeld
+	local reportStore="$MMDAPP/.local/agents/schedule/starting" reportFile reportKey reportRc reportWhy reportHeld reportKept=""
 	## A CAP CUTS WHOLE CHARACTERS AND SAYS WHEN IT CUT, where `cut -c` splits a UTF-8 character and drops the tail silently: it counts bytes under LC_ALL=C, and a line within its cap passes through unchanged.
 	local reportCapAwk='
 		BEGIN { contFirst = sprintf( "%c", 128 ) ; contLast = sprintf( "%c", 191 ) ; }
@@ -332,6 +334,7 @@ AgentsToolsScheduleSpawnReport(){
 	done
 	for reportFile in "$reportStore"/*.rc ; do
 		[ -f "$reportFile" ] || continue
+		reportKept=""
 		reportKey="${reportFile##*/}" ; reportKey="${reportKey%.rc}"
 		IFS= read -r reportRc < "$reportFile" || reportRc=1
 		## A start the routine's lock refused, because the routine is running already (on this host or another), is no failure: it is said as a wait, with the lock it names.
@@ -343,9 +346,15 @@ AgentsToolsScheduleSpawnReport(){
 			reportWhy="$( LC_ALL=C grep -m 1 -A 4 -E '^([A-Za-z0-9_.-]+: )*(⛔ )?ERROR:' "$reportStore/$reportKey.out" 2> /dev/null | LC_ALL=C tr -s '\n' ' ' | LC_ALL=C awk -v capBytes=600 "$reportCapAwk" )"
 			[ -n "$reportWhy" ] || reportWhy="$( LC_ALL=C grep -v '^[[:space:]]*$' "$reportStore/$reportKey.out" 2> /dev/null | LC_ALL=C tail -n 1 | LC_ALL=C awk -v capBytes=200 "$reportCapAwk" )"
 			[ -n "$reportWhy" ] || reportWhy="it printed nothing, exit $reportRc"
-			printf 'schedule: the start of %s failed: %s\n' "$reportKey" "$reportWhy"
+			## The whole output stays, the last failure of each key until its next start succeeds, so the cause a cut line cannot carry is read in full.
+			reportKept="$reportStore/$reportKey.failed.out"
+			mv -f "$reportStore/$reportKey.out" "$reportKept" || reportKept="$reportStore/$reportKey.out"
+			printf 'schedule: the start of %s failed: %s (whole output: %s)\n' "$reportKey" "$reportWhy" "$reportKept"
 		fi
-		rm -f "$reportFile" "$reportStore/$reportKey.out"
+		[ "$reportRc" != 0 ] || rm -f "$reportStore/$reportKey.failed.out"
+		## A failed start whose output could not be moved keeps it where it is: the path its report names.
+		[ "$reportKept" = "$reportStore/$reportKey.out" ] || rm -f "$reportStore/$reportKey.out"
+		rm -f "$reportFile"
 	done
 	return 0
 }

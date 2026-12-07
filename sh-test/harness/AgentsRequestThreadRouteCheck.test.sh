@@ -79,11 +79,7 @@ cat > "$rigTmp/drive-ask.sh" <<'DRIVER'
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
 AgentsHarnessToolSendMessage(){ printf '%s|%s\n' "$1" "$4" >> "$RIG_SCENARIO/sends" ; printf 'CORRECTION: the rig stops the question here.\n' ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include"
-## A question to the human-owner names its level, its 26th argument (AgentsToolsAskLevelCheck): with none the ask
-## is refused before it reaches the route this block measures. `ruling` is the level of a question about a rule.
-## The arguments, in order: to, question, options, context, wait, timeout, source, as bot, address to, kind,
-## understood, from, will do, refusal id, reason, task ref, pending id, readback, withdraw, select, revise,
-## proposal, document, entries, escalate, level. A question of his names its level, which is the 26th.
+## The level is argument 26 (AgentsToolsAskLevelCheck), which a question of his must carry; `ruling` is a rule question's.
 AgentsHarnessAsk "" "a question of the rig" "" "" "false" "" "" magic-coordinator "" question "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" ruling
 DRIVER
 cat > "$rigTmp/drive-send.sh" <<'DRIVER'

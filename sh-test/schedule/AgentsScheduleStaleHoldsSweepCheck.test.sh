@@ -11,6 +11,8 @@ mkdir -p "$sweepTmp/.local/agents/schedule/starting"
 sweepStore="$sweepTmp/.local/agents/schedule/starting"
 : > "$sweepStore/advance.magic-coordinator.hold" ; touch -t 202611240042 "$sweepStore/advance.magic-coordinator.hold"
 : > "$sweepStore/fresh.key.hold" ; touch -t "$( date +%Y%m%d%H%M )" "$sweepStore/fresh.key.hold"
+: > "$sweepStore/aged.key.failed.out" ; touch -t 202611240042 "$sweepStore/aged.key.failed.out"
+: > "$sweepStore/fresh.key.failed.out" ; touch -t "$( date +%Y%m%d%H%M )" "$sweepStore/fresh.key.failed.out"
 sweepOut="$( MMDAPP="$sweepTmp" MDLT_ORIGIN="$MDLT_ORIGIN" agentsSchedulePassNow="$( date +%s )" bash -c '
 	. "'"$sweepInclude"'" 2> /dev/null
 	AgentsToolsScheduleStaleHoldsSweep
@@ -24,6 +26,8 @@ sweepAssert "the two-day-old hold is gone" "$( [ -e "$sweepStore/advance.magic-c
 sweepAssert "the fresh hold is kept" "$( [ -e "$sweepStore/fresh.key.hold" ] && echo present || echo gone )" "present"
 sweepAssert "the sweep says what it cleared" "$( printf '%s\n' "$sweepOut" | LC_ALL=C grep -c 'cleared a start hold past its ten minutes: advance.magic-coordinator.hold' )" "1"
 sweepAssert "the fresh hold is not named in the line" "$( printf '%s\n' "$sweepOut" | LC_ALL=C grep -c 'fresh.key.hold' || : )" "0"
+sweepAssert "a failed start's whole output past its week is gone" "$( [ -e "$sweepStore/aged.key.failed.out" ] && echo present || echo gone )" "gone"
+sweepAssert "a fresh one is kept" "$( [ -e "$sweepStore/fresh.key.failed.out" ] && echo present || echo gone )" "present"
 if [ "$sweepFails" -ne 0 ] ; then
 	echo "⛔ STALE HOLDS SWEEP CHECK FAILED: $sweepFails of $(( sweepPasses + sweepFails )) assertion(s)" >&2 ; exit 1
 fi

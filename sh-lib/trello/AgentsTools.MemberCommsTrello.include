@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.MemberCommsTrello.include -- the raw per-member Trello comms: the
-## single-notification read operation, and the in-context helpers AgentsToolsCommsTrelloCheck
+## single-notification read operation, the board read, and the in-context helpers AgentsToolsCommsTrelloCheck
 ## (unread notifications) and AgentsToolsCommsTrelloWhoami, which have no operation of their
 ## own (MAGIC.md, section 1). DUAL USE: a name not its own runs nothing, so a caller sources it:
 ##   type AgentsToolsCommsTrelloCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.include"
@@ -125,7 +125,7 @@ case "$1" in
 		## --intern-op-comms-trello-* implementation below directly. A member's operation reaches
 		## our own organisation (MDAT_COMMS_SIDE, AgentsTools.CommsSide.include), for a client-*
 		## member too: what such a member holds for this system is the other organisation's.
-		--trello-check|--trello-read|--trello-whoami)
+		--trello-board-read|--trello-check|--trello-read|--trello-whoami)
 			local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP=""
 			type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 			[ -z "${2:-}" ] || AgentsToolsActingMemberCheck "$2" "${1#--}" || { set +e ; return 1 ; }
@@ -158,6 +158,13 @@ case "$1" in
 				--client-comms-trello-whoami) AgentsToolsCommsTrelloWhoami "${@:2}" ; return $? ;;
 			esac
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.include" "--intern-op-comms-trello-${1#--client-comms-trello-}" "${@:2}"
+			return $?
+		;;
+
+		--intern-op-comms-trello-board-read)
+			## The board read keeps its own file: it is the one request this family makes for a
+			## board's whole state, and its rows are printed by its own awk reader.
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrelloBoardRead.include" "${@:2}"
 			return $?
 		;;
 

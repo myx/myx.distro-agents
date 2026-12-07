@@ -1,16 +1,8 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.CommsEmail.include -- the email driver of the channel-id abstraction (F7.1): what reaches an
-## `email:<address>` channel. It sits behind the registry (AgentsTools.CommsChannel.include) and is reached
-## through the channel-id parse, never as a member's own surface -- a member's own email is
-## AgentsTools.MemberCommsEmail.include. Functions only, sourced, never run.
-##
-## A channel-id of the `email` service is `email:<address>`; the address is the destination the team's own
-## send writes to. The send itself is the one real email send the tooling already has
-## (`--intern-op-comms-email-send`), reached here with the address the channel-id names.
-##
+## AgentsTools.CommsEmail.include -- email driver of the channel-id abstraction: functions only, sourced behind the registry, not the surface of a member.
+## A channel-id of the email service is email:<address>, and the send is --intern-op-comms-email-send with the address it names.
 
 type AgentsToolsCommsChannelParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
 
@@ -24,9 +16,7 @@ AgentsToolsCommsEmailAddress(){ ## channel-id
 	printf '%s\n' "$emailAddress"
 }
 
-## The address a value names: an `email:<address>` channel-id (its address), a bare address (itself), or a declared name
-## (the address of the first email channel it declares, AgentsToolsCommsChannelResolveDeclared). rc 1, nothing printed,
-## for a channel-id of another service, an empty one, and a name that declares no email channel.
+## The address a value names (channel-id, bare address or declared name); rc 1 with nothing printed for another service, an empty value or no email channel.
 AgentsToolsCommsEmailResolveAddress(){ ## channel-id, bare address or declared name
 	local resolveValue="$1" resolveAddress=""
 	case "$resolveValue" in
@@ -38,11 +28,7 @@ AgentsToolsCommsEmailResolveAddress(){ ## channel-id, bare address or declared n
 	printf '%s\n' "$resolveAddress"
 }
 
-## Send a text to an email channel, as the member: the team's own email send, to the address the value names (a channel-id,
-## an address or a declared name). The subject is the third argument, the reply target the fourth, and the body is on
-## standard input. A reply target is the mail this one answers: the thread's own message id, which the channel-id's parse
-## gives as its ts, so a reply is threaded under the message it answers rather than opening a new conversation.
-## Prints the send's own output; rc 0 sent, rc 1 refused (nothing sent).
+## Sends a text to an email channel as the member: body on stdin, subject third, reply target fourth; prints the send output, rc 1 refused.
 AgentsToolsCommsEmailSend(){ ## member, channel-id or declared name, subject, reply target (optional); the body on stdin
 	local emailMember="$1" emailChannel="$2" emailSubject="${3:-}" emailReplyTo="${4:-}" emailAddress
 	emailAddress="$( AgentsToolsCommsEmailResolveAddress "$emailChannel" )" || {
@@ -61,18 +47,14 @@ AgentsToolsCommsEmailSend(){ ## member, channel-id or declared name, subject, re
 	DistroAgentsTools "$@"
 }
 
-## THE MESSAGE CACHE, the form every service keeps (epic S21.13): `<service>/<service>-<id>/YYYYMM/messages.txt`,
 
-## one line a message, the whole body in `YYYYMM/<uid>.body.txt` where a line would pass the cap, and `.state.txt` for the
-## pointers. Email keys on its account and mailbox, a message on its UID, and a message's month on its own date: a mailbox's
-## UIDs say nothing of when a mail came. Nothing of a body is ever cut away, a 25 MB mail included.
+## Message cache, the form every service keeps: email keys on account and mailbox, a mail on its UID, its month on its own date; no body is cut.
 AgentsToolsCommsEmailCacheDir(){ ## account, mailbox
 	type AgentsToolsCommsCacheDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 	AgentsToolsCommsCacheDir email "$1-${2:-INBOX}"
 }
 
-## One fetched mail into the cache: its line, its whole body beside it, its UID the pointer that widens. A UID the folder already
-## holds is left as it is, so a second pass rewrites no body. Sets nothing. rc 1 where the folder cannot hold it.
+## One fetched mail into the cache: its line, its whole body beside it, its UID as pointer; a UID already held is kept; rc 1 where the folder cannot hold it.
 AgentsToolsCommsEmailCacheFile(){ ## cache folder, uid, month (YYYYMM), from, subject, the body file
 	local mailFolder="$1" mailUid="$2" mailMonth="$3" mailFrom="$4" mailSubject="$5" mailBody="$6"
 	local mailLine mailBodyName mailStateAt mailStateAtFile mailStateFrom mailStateNewest mailStateTmp mailCap="${agentsCommsCacheLineCap:-2000}"
@@ -93,8 +75,7 @@ AgentsToolsCommsEmailCacheFile(){ ## cache folder, uid, month (YYYYMM), from, su
 	printf '%s %s %s\n' "$mailStateAt" "${mailStateFrom:-$mailUid}" "$mailUid" > "$mailStateTmp" && mv -f "$mailStateTmp" "$mailFolder/.state.txt" || return 1
 }
 
-## The mails of a folder strictly after a floor UID, as a read prints them: each line whole, a body the line names restored under
-## it. Nothing above the floor, nothing twice. rc 1 where the folder holds no state.
+## The mails of a folder strictly after a floor UID, as a read prints them, a named body restored under its line; rc 1 where the folder holds no state.
 AgentsToolsCommsEmailCacheServe(){ ## cache folder, floor uid
 	local serveFolder="$1" serveFloor="$2" serveDir
 	[ -f "$serveFolder/.state.txt" ] || return 1
@@ -109,8 +90,7 @@ AgentsToolsCommsEmailCacheServe(){ ## cache folder, floor uid
 	done
 }
 
-## One mail the cache already holds, by its UID: the whole message this read would fetch, printed as the fetch prints it. rc 1
-## where the folder holds no such UID, which is the caller's cue to fetch it and file it.
+## One mail the cache already holds by UID, printed as the fetch prints it; rc 1 where the folder holds no such UID, the cue to fetch and file it.
 AgentsToolsCommsEmailCacheMessage(){ ## cache folder, uid
 	local heldFolder="$1" heldUid="$2" heldMonth heldFile
 	case "$heldUid" in ''|*[!0123456789]*) return 1 ;; esac

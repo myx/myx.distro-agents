@@ -6,25 +6,7 @@
 ## Sourced, never run. Functions only. Each function loads what it calls itself.
 ##
 
-## HOW A RUN IS RECOGNISED, the one place, by a fact of the run's own and by nothing else: its
-## own word on its own command line (here), or, where its CLI is given no such word, the
-## process its launch started, kept on its record (AgentsToolsRunRecorded below).
-## Prints the ids the processes of a process list run as, one per line; stdin is
-## the list, a line a process, which may start with its pid. That word is the value of the
-## process's own --session-id argument, or of its own --resume argument -- the first of the
-## two on its line, as the launcher writes them (AgentsConsoleShellScript.template.sh): a run
-## resumed carries its id in --resume, and one resumed and forked names the session it forks
-## from there and itself in the --session-id after its --fork-session. The value is matched
-## whole by whoever compares it. Everything after it on the line, the agent definition and
-## the brief, is text: an id quoted there is no run, and neither is one standing inside
-## another word, such as the session folder path every participant's line holds, which is the
-## founding spawn's id. A command line of the team tooling itself (DistroAgentsTools.fn.sh,
-## the command or its interpreter's script) is no run either: an operation names the session
-## it works for or joins, the spawn proxy among them for as long as its member runs. The text
-## reaches awk on stdin, never through `-v`, so no backslash in it is read as an escape.
-## With one spawn id given, the pids of the processes that run as it are printed instead, a
-## line that starts with no pid giving none (AgentsToolsRunPids below); the id is
-## compared as text, and reaches awk in its environment.
+## Run recognition: the id after `--session-id`, or after `--resume` where no `--fork-session` follows it, and nothing after it; stdin is the process list.
 AgentsToolsRunWords(){ ## optional spawn id -- stdin: process list text
 	MDAT_REGISTRY_RUN_AS="${1:-}" LC_ALL=C awk '
 		function toolingWord( word,   parts, base ) {
@@ -53,9 +35,7 @@ AgentsToolsRunWords(){ ## optional spawn id -- stdin: process list text
 	' 2>/dev/null || :
 }
 
-## The pids of the processes of a process list that run as one spawn, by that same reading
-## and no other: for a caller that acts on the run itself. The lines of the list start with
-## their pids.
+## The pids of the processes of a process list that run as one spawn, by the same reading; each line starts with its pid.
 AgentsToolsRunPids(){ ## spawn id -- stdin: process list text
 	[ -n "${1:-}" ] || return 0
 	AgentsToolsRunWords "$1"
@@ -72,14 +52,7 @@ AgentsToolsRunProcessStart(){ ## pid
 	printf '%s\n' "$startOut"
 }
 
-## Whether the process a spawn record names as the one its launch started is still that same
-## process: `run-process: <pid> <start>`, written by the launcher as it starts the console
-## (AgentsToolsSpawnProxyRunRecord, AgentsTools.SpawnSandbox.include), which becomes the CLI
-## or waits for it. So a run is seen alive whatever its CLI puts on its command line, for as
-## long as its process lives. The same pid started at another time is another process. A
-## record that names none, written before launches were kept, is not alive by this: it is
-## judged by the session word alone, as before. Prints that process's pid, rc 0, while it
-## lives; nothing, rc 1, otherwise.
+## Whether the process a spawn record names as its launch is still that same process: prints its pid rc 0 while it lives, else nothing rc 1.
 AgentsToolsRunRecorded(){ ## spawn record file
 	local recordedRun recordedPid recordedStart
 	recordedRun="$( LC_ALL=C awk '
@@ -93,24 +66,7 @@ AgentsToolsRunRecorded(){ ## spawn record file
 	printf '%s\n' "$recordedPid"
 }
 
-## WHETHER THE SHELL THAT SUPERVISES A SPAWN'S RUN STILL LIVES, asked of the spawn's own record:
-## `supervisor-process: <pid> <start>`, written beside `run-process` and by the same writer
-## (AgentsToolsSpawnProxyRunRecord, AgentsTools.SpawnSandbox.include) in the shell that
-## started the console. That shell waits on the run and, once the run has ended, resumes it
-## once for a missing handback, posts the end and closes the record, some seconds to minutes
-## later. So a run whose process is gone and whose record is still open is told apart: it is
-## being closed while that shell lives, and nobody will close it once that shell is gone.
-## The same pid begun at another time is another process, and one that has ended and is not
-## yet collected by the process that started it is none (AgentsToolsRunProcessesBegan).
-## Prints one word, rc 0 for each:
-##   alive    the process the record names is still that same process;
-##   gone     it is no process of this host any more: also what a closed record reads once
-##            its shell has ended, which is no error;
-##   unknown  nothing here can tell, and it is never read as gone: the record names none
-##            (written before the line was kept, or before its launch), names it in no form
-##            this reads, is of another host or names no host, is cut short (its frontmatter
-##            not yet whole), or is no file.
-## Whether the record is open is the caller's own question.
+## Whether the shell that supervises a spawn run still lives: prints alive, gone or unknown, rc 0 for each; unknown is never read as gone.
 AgentsToolsRunRecordedSupervisor(){ ## spawn record file
 	local supervisorHost supervisorNamed supervisorPid supervisorStart
 	supervisorHost="$( hostname -s 2>/dev/null )" || :
@@ -134,16 +90,7 @@ AgentsToolsRunRecordedSupervisor(){ ## spawn record file
 	return 0
 }
 
-## The spawn ids of a spawned-sessions registry that run on this host, one per line between
-## newlines. A row whose record names the process its launch started (`run-process`) runs
-## while that process lives (AgentsToolsRunRecorded), and only then: a word on
-## another process's command line, such as a shell whose command text quotes the id, is no
-## run of it. A row whose record names none runs where a process of the list runs as it
-## (AgentsToolsRunWords), the list read once for every row and not by a shell match
-## per row. Of the rows found by no word, only those of this host still open are asked
-## about. An empty id is never printed; the caller matches that one itself. The records of the rows asked about are read in one pass, and every
-## process they name is asked about by one ps: the same answer, without a record and a ps for
-## every row, and the same order out.
+## The spawn ids of a spawned-sessions registry that run on this host, one per line; a record naming run-process runs only while that process lives.
 AgentsToolsRunningSpawns(){ ## spawned-sessions registry file, process list text
 	local runningHost runningLines runningLine runningAsked="" runningAlive="" runningNamedIds="" runningRecords="" runningId runningRecord runningNamed runningPid runningStart
 	printf '\n'
@@ -172,9 +119,7 @@ AgentsToolsRunningSpawns(){ ## spawned-sessions registry file, process list text
 		done
 	fi
 	if [ -n "$runningRecords" ] ; then
-		## The same reading AgentsToolsRunRecorded makes of one record: the first
-		## `run-process: <pid> <start>` line of its frontmatter, and only a pid and a start
-		## that can be the form it keeps.
+		## The same reading AgentsToolsRunRecorded makes of one record: the first run-process line of its frontmatter, in the form it keeps.
 		runningNamed="$( printf '%s' "$runningRecords" | LC_ALL=C awk '
 			{
 				recordPath = $0 ; if ( recordPath == "" ) next ;
@@ -194,8 +139,7 @@ AgentsToolsRunningSpawns(){ ## spawned-sessions registry file, process list text
 				print recordName, runPid, runStart ;
 			}
 		' 2> /dev/null )" || runningNamed=""
-		## Each is asked when it began by the one reading of that, so the same process begun at
-		## another time is not taken for the run, and a stand-in ps that answers it answers here.
+		## Each is asked when it began by the one reading, so the same pid begun at another time is not taken for the run.
 		while read -r runningId runningPid runningStart ; do
 			[ -n "$runningId" ] || continue
 			runningNamedIds="$runningNamedIds
@@ -229,11 +173,7 @@ ${runningLine#'? '}
 	return 0
 }
 
-## Whether one spawn runs on this host, by the same rule: where its record names the process
-## its launch started, that process still lives; where it names none, a process of this host
-## runs as it. For a caller that asks about one spawn and reads no registry; it gives the
-## record where it has it, else the record is found by the id. Whether that record is open,
-## and of this host, is the caller's own question. rc 0 running.
+## Whether one spawn runs on this host by the same rule, rc 0 running; its record is given where held, else found by the id.
 AgentsToolsSpawnRuns(){ ## spawn id, its record file (may be empty)
 	local runsWords runsRecord runsNamed="" runsFound=""
 	[ -n "${1:-}" ] || return 1
@@ -251,12 +191,7 @@ AgentsToolsSpawnRuns(){ ## spawn id, its record file (may be empty)
 	return 1
 }
 
-## THE LIVENESS OF ONE SPAWN, A CACHED READING: one word, `alive`, `gone` or `unknown`; rc 0 for alive and gone, 2 for unknown. A run is alive while a process
-## of this host runs as it (AgentsToolsSpawnRuns); gone when none does and its record, of this host, names the process its launch started (`run-process:`);
-## unknown where nothing here can tell: no record, a record of another host, one that names no process. Unknown is never read as gone, so nothing is closed or
-## restarted on it, and never as alive, so nothing shows it running; it is not cached. alive and gone are kept in .local/agents/liveness/<spawn id> as
-## `<word> <epoch>` and served as measured for AGENTS_LIVENESS_TTL seconds (30), after which the next ask measures again. The status a record carries answers
-## one question only: whether the record is open.
+## The liveness of one spawn: alive or gone, cached for AGENTS_LIVENESS_TTL seconds, rc 0; unknown, rc 2, is never cached and never read as gone.
 AgentsToolsLivenessOf(){ ## spawn id, its record file (may be empty)
 	type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
 	local liveId="${1:-}" liveRecord="${2:-}" liveFile liveWord="" liveAt="" liveAge liveTtl liveNow liveHost liveNamed liveTemp
@@ -299,39 +234,12 @@ AgentsToolsLivenessOf(){ ## spawn id, its record file (may be empty)
 	return 0
 }
 
-## THE PROCESSES OF ONE RUN on this host, for a caller that ends the run: ONE WALK, for the
-## manager's kill and for a stop alike (AgentsTools.ManagerSession.include,
-## AgentsHarnessSessionPids of AgentsUniversalHarness.sh). First the run's own processes, by
-## the one reading above and no other: those whose own word is the `cli-session-id:` the run's record states, where a
-## record is given and states one, else the id given; where
-## none does, the process its record names as the one its launch started, while that is still
-## the same process. Then every process those started, to any depth, as the process list
-## stands at this moment: what a run started ends with it, its helper servers, a tool command
-## and the child of that command that hangs.
-## Never among them, though they stand under the run:
-## - a process that runs as another spawn by its own word, with what that one started:
-##   a member this run brought in is a run of its own, whoever started it;
-## - the process that started such a run, with everything else under it: that is the shell
-##   that supervises the other run, and it must live to close that run's record;
-## - the asking process and every process it descends from, with what stands under them: a
-##   command line that carries the id as the argument of an operation is that operation's
-##   caller, no run. The asking process is this one unless one is named; `-` names none, for
-##   a caller that may itself stand under the run it ends.
-## The run's own supervising shell is never reached: the walk only goes down from the run's
-## own processes, and that shell is the process that started them, above them; and it is none
-## of the run's own processes, since its command line is the tooling's, which the one reading
-## never takes for a run. No process group is read or signalled: the group of a run holds its
-## supervising shell too.
-## A process that left the run's tree before this moment, its starter gone and itself handed
-## to the first process of the host, is not found: nothing on a process says that the run
-## once started it.
-## One pid a line, the run's own first; nothing when the run has no process here.
+## The processes of one run on this host, one walk for kill and stop: its own by its word, then all they started; never another run, its starter or the asker.
 AgentsToolsRunProcesses(){ ## spawn id, its record file (found by the id where not given), the asking process (this one where not given; `-` for none)
 	type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
 	local procList procOwn procRecord="${2:-}" procAsking="${3:-$$}" procOthers="" procId procWord="${1:-}" procLine procFence=""
 	[ -n "${1:-}" ] || return 0
-	## THE WORD ON A RUN'S LINE IS THE ONE ITS RECORD STATES, `cli-session-id:`: for a joined leg it is its session's id, not its own.
-	## A record that states none, written before the header, is read by the id given.
+	## The word on a run line is the cli-session-id its record states; a record that states none is read by the id given.
 	if [ -n "$procRecord" ] ; then
 		while IFS= read -r procLine ; do
 			case "$procLine" in
@@ -387,17 +295,13 @@ AgentsToolsRunProcesses(){ ## spawn id, its record file (found by the id where n
 	return 0
 }
 
-## THE PROCESS LIST WITH ARGUMENTS, shared: `ps -A -ww` reads the arguments of every process, the costliest read of the host, and
-## every control thread, list of sessions and ask asks it. One read serves them all for 10 s, kept in .local/temp/ps-args.txt
-## (its first line the epoch of the read). Into agentsProcessArgs. Only for telling what runs: a caller that signals reads ps itself.
-## `fresh` is that caller's: the list is read now, ignoring the one kept, and this read takes its place.
+## The process list with arguments, shared: one read serves all callers for 10 s from .local/temp/ps-args.txt; fresh reads it now.
 AgentsToolsRunProcessArgs(){
 	local argsFresh="${1:-}" argsFile="${MMDAPP:-}/.local/temp/ps-args.txt" argsNow argsAt="" argsTmp=""
 	agentsProcessArgs=""
 	argsNow="$( date +%s )"
 	if [ "$argsFresh" != "fresh" ] && [ -n "${MMDAPP:-}" ] && [ -f "$argsFile" ] ; then
-		## The moment is its first line, read on its own: a whole-file `read -d ''` is a byte-at-a-time walk
-		## costing nearly the ps it spares, where `cat` reaches the same text in a quarter of the time.
+		## The moment is the first line, read alone: a whole-file read -d is a byte-at-a-time walk, and cat is four times faster.
 		{ IFS= read -r argsAt < "$argsFile" ; } 2> /dev/null || argsAt=""
 		case "$argsAt" in
 			''|*[!0123456789]*) ;;
@@ -414,16 +318,7 @@ AgentsToolsRunProcessArgs(){
 	return 0
 }
 
-## THE MEMBERS OF A PROCESS GROUP THAT A KEPT PROCESS LEADS, each with when it began, for a caller
-## that ends the group by its number. `kill -- -<pid>` reaches every process of whichever group
-## has that number at that moment, so the number is the caller's only while the leader is the
-## process it kept and is still itself. The leader is given as it was kept, `<pid> <start>`, as
-## AgentsToolsRunProcessesBegan gave it when it was started. The members are read from the
-## process list first and their starts after, the leader's among them: a leader that still began
-## when it was kept lived through the first reading, so every member read then is of its group.
-## Prints them `<pid> <start>` a line, the form a process is kept in, rc 0. Prints nothing, rc 1,
-## where that pid is not that process any more, or no start was kept: the group of that number
-## is then nobody's to signal.
+## The members of a process group a kept leader leads, each with its start; nothing, rc 1, where that pid is no longer the leader kept.
 AgentsToolsRunGroupBegan(){ ## the leader as it was kept, `<pid> <start>`
 	local groupLeader="${1:-}" groupPid groupStart groupMembers
 	groupPid="${groupLeader%% *}" ; groupStart="${groupLeader#* }"
@@ -437,14 +332,7 @@ AgentsToolsRunGroupBegan(){ ## the leader as it was kept, `<pid> <start>`
 	return 1
 }
 
-## WHAT IS LEFT OF SUCH A GROUP ONCE ITS LEADER HAS ENDED, for the caller that kept its members as
-## AgentsToolsRunGroupBegan gave them while the leader lived. The number of the group is
-## then no longer the caller's: the system may give it to another process, and as a group it
-## would be every process of a stranger's. So what is left is named one process at a time: those
-## of the kept members that are still the processes they were, and every process of that group
-## those started since, to any depth, as the process list stands at this moment. A kept pid that
-## another process has taken began at another time: it is none of them, and nothing it started
-## is. One pid a line; nothing where none is left.
+## What is left of such a group once its leader ended, named one process at a time and never by the group number.
 AgentsToolsRunGroupLeft(){ ## the group id, the members kept as `<pid> <start>` lines
 	local leftStill
 	[ -n "${1:-}" ] && [ -n "${2:-}" ] || return 0
