@@ -18,8 +18,7 @@
 ##      takes no TTL; overtime is for outside worktime, ends at the TTL or, with none, when normal worktime starts, and is refused
 ##      during worktime; `--days <n>` makes overtime end n worktime starts ahead, the earlier end winning against a TTL, and no other
 ##      flag takes it; worktime and weekend are derived and have no override; a flag that is none of the six is refused.
-##   5. holidays () is an override like emergency and overtime: `--override-flag holidays [<ttl>]`, with a TTL or, with none,
-
+##   5. holidays is an override like emergency and overtime: `--override-flag holidays [<ttl>]`, with a TTL or, with none,
 ##      until `--no` clears it, at any hour; it shows in --current-flags with the seconds left. While it holds, worktime reads `no (holiday)`
 ##      whatever the hours say; it overrides worktime and nothing else: emergency and overtime stand (an overtime may be set while it holds, and
 ##      ends when normal worktime next starts); when it ends or is cleared, worktime is what the clock says.

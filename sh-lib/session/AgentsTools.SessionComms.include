@@ -609,8 +609,7 @@ AgentsToolsSessionCommsDue(){ ## session, now
 }
 
 ## Keeps the moment of a read of the session and the gap to the next: three seconds where it is active, else backed off linearly
-## from the moment it went quiet, to twenty times that at two hundred times it, 60 s after ten minutes ().
-
+## from the moment it went quiet, to twenty times that at two hundred times it, 60 s after ten minutes.
 AgentsToolsSessionCommsLookedSet(){ ## session, now
 	local setDir setLine="" setLast setGap="" setQuiet="" setFor setNext
 	[ -n "${MMDAPP:-}" ] || return 0 ; setDir="$MMDAPP/.local/agents/comms"

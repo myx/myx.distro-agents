@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the two rules by which the schedule ends a run that should no longer stand (),
-
+## Behavioural check on the two rules by which the schedule ends a run that should no longer stand,
 ## in AgentsTools.DispatcherSchedule.include, run rather than read. Both rules are driven here with the dismissal stubbed, so what
 ## is measured is the decision and never a post:
 ##   1. AN OFF-DUTY RUN ENDS once the flags allow a work-duty (AgentsToolsScheduleOffDutyEnd): a record naming

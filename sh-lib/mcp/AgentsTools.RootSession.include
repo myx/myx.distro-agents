@@ -94,8 +94,7 @@ AgentsToolsRootSessionFacts(){ ## id, token (empty: omit it)
 
 ## operation or its arguments are wrong, where the id is unknown, where the token is missing or
 ## does not match, or where a session cannot be made. A refusal writes nothing.
-## THE SESSION'S RUN RECORD (): a root session is a session of this workspace, listed with the others. Its run is the
-
+## THE SESSION'S RUN RECORD: a root session is a session of this workspace, listed with the others. Its run is the
 ## client's own, carried by this server, so the record names the server as its process: alive while the server lives. Written at a
 ## mint and at an adopt, one rename. Quiet, and never a reason for the call to fail.
 AgentsToolsRootSessionRecord(){ ## id, server pid, member

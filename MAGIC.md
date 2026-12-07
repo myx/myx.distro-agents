@@ -8739,15 +8739,15 @@ The code of this file keeps one line a comment. The longer text of each comment 
 
 ~~~text
 AgentsTools.InternOpMagicSection.include -- --magic-section-upsert: the one write a member makes to a
-MAGIC.md, by section. This operation replaces the body of one `## <heading>` section, or appends the
+MAGIC.md, by section. This operation replaces the body of one section, at any level from 2 to 6, or appends the
 section where the file has none, and never more. Sourced by DistroAgentsKnowledge.fn.sh for the arm below.
 
   DistroAgentsKnowledge.fn.sh --magic-section-upsert <MAGIC.md path> --section <heading> (--from-stdin|--text <text>)
 
 The path names a MAGIC.md (its last segment), a regular file that stands and is no link. The heading is
-the text after `## `, matched whole, case and spaces as given; the first level-1 heading (the title) is never a
-section here, and a later one named is a stray, written as the `## ` section it should be. The body is the text given, with no `## ` line inside it: a body that opens sections of its
-own would be a rewrite of the file, and is refused. The file is written whole into a temp beside it and
+the text after the heading's marks, matched whole, case and spaces as given; the first level-1 heading (the title) is never a
+section here, and a later one named, where no section of the name came before it, is a stray, written as the `## ` section it should be. The body is the text given, and may head deeper parts of its section: a body heading a section at or above its
+level would be a rewrite of the file, and is refused. The file is written whole into a temp beside it and
 renamed into place, its mode kept. Prints one line: `MAGIC-SECTION: updated <heading> in <path>` or
 `MAGIC-SECTION: added <heading> in <path>`. Every refusal says why and writes nothing.
 ~~~
@@ -8764,7 +8764,7 @@ network call, so the upstream read is the checkout's last fetch, and the refusal
 #### `Above: upsertWord="$( MDAT_MAGIC_HEADING="$upsertHeading" MDAT_MAGIC_BODY="$upsertBody"`
 
 ~~~text
-One awk over the file: the section's body (from its heading line to the next `## ` or `# ` line, or the end) is replaced
+One awk over the file: the section's body (from its heading line to the next heading of its own level or higher, or the end) is replaced
 by the text given, with one blank line before the next heading and none after the body where the section ends the file; a file with no such section gets it at its end. The
 word printed at the end says which.
 ~~~
@@ -9787,8 +9787,7 @@ the root's (`git ls-files` recurses; `git ls-tree` does not).
 #### `AgentsToolsFinalGcMtimes`
 
 ~~~text
-Mtimes for one directory in a single stat(1) call. The flavour is probed
-once per run into gcStatMode rather than tried in sequence per call: GNU
+Mtimes for one directory in a single stat(1) call, its form chosen by $OSTYPE and never by a retry: GNU
 stat(1) fed the BSD form still prints a line for every readable operand
 before failing, so a `bsd || gnu` capture would concatenate both outputs.
 Sets (overwrites each call): gcMtimes -- same encoding as gcGitTimes.
@@ -11458,3 +11457,13 @@ Who each person in a Slack response is, from the contact store. Definitions only
 - A `run` line reads no file's date: its age is the run's own activity mark, else the stamp of its own transcript. The transcript is read for a name alone between tools, since a long call leaves no line there until it returns, and every part of it is read. Liveness is the process and the record's own `run-process`, never the status word, which answers one question only: whether the record is open. A record closed while its run lives still gets its line, and a closed record with no process gets none.
 - A frame in force: a frame held on an unmet contribution is held and never stalled, so a run whose own list holds an `awaited:` item is left alone.
 - Every reading of the session store is its owner's (`sh-lib/session/`): the record rows, the marks, the logs, the chats, the feeds, the CheckLists and the control threads come back as data, and nothing here names a file of that store.
+
+## sh-lib/grants/AgentsPermissionHookInput.awk
+
+A native PermissionRequest, walked once by the field reader's streaming form (jfDocLine, jfDocConsume and a jfNodeHook), for every field --intern-op-permission-hook decides on. It replaces one reader process a field.
+
+- rc 1, nothing printed, where the input is not one JSON object. rc 0 otherwise.
+- stdout is a separator line, then five values joined by that separator: session_id, tool_name, tool_input.file_path, tool_input.command, and tool_input as its own source bytes. A value that is absent is "".
+- The separator is chosen to occur in none of the values, so the shell splits them with builtins alone, as it does for AgentsHarnessHookDecision.awk.
+- The first value of a path is the one taken, as the field reader reports a duplicate path.
+- LC_ALL=C is required, as it is for the reader this loads.

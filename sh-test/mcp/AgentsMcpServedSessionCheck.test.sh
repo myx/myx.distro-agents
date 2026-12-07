@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the session identity an MCP server carries for the run it serves (): a member
-
+## Behavioural check on the session identity an MCP server carries for the run it serves: a member
 ## idle in a plain Wait shows RUNNING because the harness's own tools are served through this server, which was told no
 ## session, so the served harness recorded nothing of the wait. Held: the harness names its session in the handshake it
 ## opens every exchange with, the server keeps that name for every later request of its own process, and a served Wait

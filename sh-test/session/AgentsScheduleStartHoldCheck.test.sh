@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the two bounds of a schedule start that S12.12's first live pass showed were missing ():
-
+## Behavioural check on the two bounds of a schedule start that S12.12's first live pass showed were missing:
 ##   1. A START THAT FAILED IS HELD, not retried at the next pass. `AgentsToolsScheduleSpawn` leaves `<key>.hold` when a start ends with a failure,
 ##      and the guard reads it: a pass inside the ten minutes starts nothing, and one after them tries again. A start that succeeded leaves no hold,
 ##      so a duty that ended is restarted on its own rule (AgentsToolsScheduleDutyRestartDue).

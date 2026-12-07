@@ -150,8 +150,7 @@ case "$1" in
 				echo "$MDSC_CMD: ⛔ ERROR: $decCapName holds $(( decCapBytes - 1 )) bytes and a decision line holds 300, so the line would be cut inside its words. Shorten it to one decision. Nothing was recorded." >&2
 				set +e ; return 1
 			fi
-			## HIS OWN MESSAGE IS HIS DECISION (): a source that is his own Slack message, its author read from the comms cache,
-
+			## HIS OWN MESSAGE IS HIS DECISION: a source that is his own Slack message, its author read from the comms cache,
 			## records the decision from it at once, with that provenance, and asks him nothing. A strike still goes through its readback.
 			if [ -z "$decReadback" ] && [ -z "$decStrike" ] && [ -n "$decSource" ] ; then
 				type AgentsToolsDecisionSourceOwnerMessage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"

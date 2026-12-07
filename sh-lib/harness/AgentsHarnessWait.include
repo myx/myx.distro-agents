@@ -314,8 +314,7 @@ AgentsHarnessWaitCheckListDue(){
 	return 0
 }
 
-## The idle Wait (): a call naming no source of its own, from a session that has handed back since the floor last
-
+## The idle Wait: a call naming no source of its own, from a session that has handed back since the floor last
 ## returned an arrival, or that is a work duty's own quiet loop, is that member asking for more work, a review or DISMISSED. Its open
 ## items are returned at once then, before any probe and any wait, so it finishes or closes them first (a work duty that holds a checkpoint and declares their count is rewound with them instead, see the end of this comment); what the floor already holds
 ## comes with this return, from the reply layer every tool result carries, so nothing is probed for it and no network is read.

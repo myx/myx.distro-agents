@@ -14,8 +14,7 @@ AgentsToolsScheduleTools(){
 	DistroAgentsSessionTools
 }
 
-## THE DEFAULTS (): the computer knows its time, so an unset setting stops nothing. The timezone is the host's (the clock
-
+## THE DEFAULTS: the computer knows its time, so an unset setting stops nothing. The timezone is the host's (the clock
 ## reads date(1) with no TZ), the weekend sat,sun, the worktime 09:00 18:00 mon-fri. A setting only overrides its default.
 agentsScheduleDefaultWeekend="sat,sun"
 agentsScheduleDefaultWorktime="09:00 18:00 mon,tue,wed,thu,fri"

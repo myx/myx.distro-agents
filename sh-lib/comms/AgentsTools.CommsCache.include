@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-## THE COMMS CACHE (): $MMDAPP/.local/cache/comms/<service>/<communication channel id>/, one folder per channel for
-
+## THE COMMS CACHE: $MMDAPP/.local/cache/comms/<service>/<communication channel id>/, one folder per channel for
 ## the machine: the service again as a partition, then the whole id as one filename-safe name, its service first
 ## (slack/slack-<channel>, slack/slack-<channel>-<thread ts>). Any service keeps the same form:
 ##   .state.txt              rewritten whole by the puller: `<pulled at> <covered from> <newest>`, the read's head line, and how it is
@@ -29,8 +28,7 @@ AgentsToolsCommsCacheDir(){ ## service, the id within the service
 ## THE SLACK CHANNEL ID OF THE CACHE: a channel or thread `slack-<channel>[-<thread ts>]`; a direct conversation is account-bound,
 ## `slack-<user id>-<dm id>[-<thread ts>]`, the user id the reading account's (`bot` for the team bot), never a member's name. A person
 ## named as the target (U..., W...: the DM with that person) is the same, `slack-<user id>-<person's user id>`. A read through a client-*
-## account, whose ids are its own workspace's only, carries that account first: `slack-<client account>-...` ().
-
+## account, whose ids are its own workspace's only, carries that account first: `slack-<client account>-...`.
 ## Sets agentsCommsCacheDir. rc 1 where the account of a direct one cannot be told: that read is not cached.
 AgentsToolsCommsCacheSlackDir(){ ## member, as bot (true|false), channel, thread ts (optional)
 	local slackId="${3#client:}"
@@ -522,8 +520,7 @@ AgentsToolsCommsCacheSlackFile(){ ## member, cache folder, message ts, file id, 
 	printf '%s\n' "$filePath"
 }
 
-## THE RIG'S PULL (), run by the session comms reader: every channel read in the last 61 minutes whose last pull is
-
+## THE RIG'S PULL, run by the session comms reader: every channel read in the last 61 minutes whose last pull is
 ## past its TTL is pulled once, by the way its state names, so a member's read on the rig is served from the cache and never waits on
 ## the service. Once an hour it deletes the marks older than 36 hours, and the entry with them.
 AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one call may pull, none or 0 for no bound)
@@ -607,8 +604,7 @@ AgentsToolsCommsCachePullWatched(){ ## now, most (optional; the channels one cal
 			agentsCommsCacheAt=0 agentsCommsCacheFrom="" agentsCommsCacheNewest=""
 		fi
 		case "$watchMarkTtl" in ''|*[!0123456789]*|0) ;; *) watchBase="$watchMarkTtl" ;; esac
-		## The puller's own clock (): a channel quiet since its newest message is pulled ever more rarely, to
-
+		## The puller's own clock: a channel quiet since its newest message is pulled ever more rarely, to
 		## nineteen times the TTL at two hundred and ten times it, so a reader that needs it sooner pulls it itself.
 		watchQuiet="${agentsCommsCacheNewest%%.*}"
 		case "$watchQuiet" in ''|*[!0123456789]*) watchQuiet="$1" ;; esac

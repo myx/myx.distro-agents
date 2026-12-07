@@ -102,8 +102,7 @@ AgentsHarnessProcessPost(){ ## session, handle, thread, address to, [--again], s
 AgentsHarnessProcessReporter(){ ## session, handle, wrapper pid, thread, address to
 	local repSession="$1" repDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/processes" repHandle="$2" repPid="$3" repThread="$4" repCaller="$5"
 	local repAlive="${MDAT_PROCESS_ALIVE_SECONDS:-600}" repIdle="${MDAT_PROCESS_INPUT_IDLE_SECONDS:-30}" repPoll="${MDAT_PROCESS_POLL_SECONDS:-5}"
-	## A REPORTER'S NAP FORKS NOTHING (): it polled once a second with a `sleep` (and more) in every background job. It now
-
+	## A REPORTER'S NAP FORKS NOTHING: it polled once a second with a `sleep` (and more) in every background job. It now
 	## polls every MDAT_PROCESS_POLL_SECONDS (default 5) and naps with the builtin `read -t` on a fifo nobody writes.
 	local repNap="$repDir/$repHandle.nap"
 	[ -p "$repNap" ] || mkfifo "$repNap" 2> /dev/null || :

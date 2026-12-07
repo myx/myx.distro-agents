@@ -185,8 +185,7 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 	{
 		cat "$harnessScratch/mcp.req"
 		runPoll=0.05
-		## A WHOLE-SECOND NAP FORKS NOTHING (): a long call (a Wait of minutes) polled here with a `sleep` process every second, in
-
+		## A WHOLE-SECOND NAP FORKS NOTHING: a long call (a Wait of minutes) polled here with a `sleep` process every second, in
 		## every live run. From one second on the nap is the builtin `read -t` on a fifo nobody writes, which times out without a process. The
 		## fractions before it stay `sleep`: bash 3.2 takes whole seconds only.
 		[ -p "$harnessScratch/mcp.nap" ] || mkfifo "$harnessScratch/mcp.nap" 2> /dev/null || :
@@ -283,8 +282,7 @@ AgentsHarnessMcpReply(){ ## request id
 }
 
 ## The three lines every exchange opens with; only the last request differs. The handshake names the session this run
-## serves, so a tool served through the server writes to that run's own store (); a run that knows no
-
+## serves, so a tool served through the server writes to that run's own store; a run that knows no
 ## session sends the handshake it always sent.
 AgentsHarnessMcpHandshake(){
 	local handshakeSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"

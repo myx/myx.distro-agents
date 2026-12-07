@@ -264,8 +264,7 @@ AgentsTranscriptMilestone(){ ## session id, reason
 	## The commit helper names its caller by this; a harness process has none of its own.
 	local MDSC_CMD="${MDSC_CMD:-DistroAgentsTools}"
 	AgentsTranscriptSessionDirInto milestoneDir "$milestoneSession" || return 0
-	## THE LINE IS WRITTEN BEFORE ANY TRANSCRIPT IS ASKED FOR (): a run idle in a Wait or an ask is read
-
+	## THE LINE IS WRITTEN BEFORE ANY TRANSCRIPT IS ASKED FOR: a run idle in a Wait or an ask is read
 	## from these lines alone, and a run whose harness keeps no transcript has no other record that it waits.
 	mkdir -p "$milestoneDir" 2>/dev/null || :
 	AgentsTranscriptNowInto milestoneStamp ; AgentsTranscriptUtcInto milestoneStamp "$milestoneStamp"

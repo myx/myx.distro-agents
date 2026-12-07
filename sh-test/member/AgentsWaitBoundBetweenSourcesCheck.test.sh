@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on a bound inside a round (AgentsTools.MemberWait.include, "A ROUND READS EVERY SOURCE IT HOLDS").
-## A bound decides when a wait RETURNS, never which sources its round reads (): a round reads every
-
+## A bound decides when a wait RETURNS, never which sources its round reads: a round reads every
 ## source it holds, an arrival found early included, and a probe that cannot finish inside the bound is handed to the task
 ## wrapper and named in WAIT-NEVER-READ. Held, with two Slack threads, the first of the round made slow by a fake curl that
 ## sleeps 3 s when it answers that thread's history (the call a wait's Slack probe makes), the second quick, both with news:
