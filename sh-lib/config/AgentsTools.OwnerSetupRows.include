@@ -55,7 +55,6 @@ AgentsToolsOwnerSetupHookScriptsRow(){
 	setupRc=1
 }
 
-## The MCP_REGISTRATION row, for the claude domains.
 AgentsToolsOwnerSetupMcpRegistrationRow(){
 	local mcpRowOut mcpRowRc mcpRowLine mcpRowMissing="" mcpRowUnreadable="" mcpRowUnknown=""
 	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.include"

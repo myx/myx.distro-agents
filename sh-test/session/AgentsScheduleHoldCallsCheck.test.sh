@@ -61,6 +61,9 @@ MDAT_DATA_ROOT="$RIG_DATA" ; export MDAT_DATA_ROOT
 MDAT_WORKSPACE_MODE=team-rig ; export MDAT_WORKSPACE_MODE
 MDAT_SCHEDULE_THREAD=off ; export MDAT_SCHEDULE_THREAD
 set +e +u
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleCommon.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/team-data/AgentsTools.TeamRegistry.include" || exit 1
 . "$RIG_INCLUDE" > /dev/null 2>&1 || exit 1
 AgentsToolsConfigOption(){
 	local optVerb="$2" optKey optValue="" optLine=""

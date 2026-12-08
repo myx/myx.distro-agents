@@ -135,7 +135,6 @@
 			return 0
 		fi
 
-		## A domain declares its options here; what an option means is the engine's.
 		local setupDeclareArgs=()
 		case "$setupDomain" in
 			claude|claude-native|copilot|copilot-native|grok|scaleway|deepseek)
@@ -199,7 +198,6 @@
 			;;
 		esac
 
-		## --apply carries the declaration out, --print-apply-command writes its command.
 		case "$setupOperation" in
 			--apply|--print-apply-command)
 				if [ ${#setupDeclareArgs[@]} -eq 0 ] ; then
@@ -262,7 +260,6 @@
 						;;
 					esac
 
-					## reflection: one live read a half, and only then the value.
 					if [ "$setupDomain" = "reflection" ] && [ -n "$setupReflectValue" ] ; then
 						type AgentsToolsReflectHalvesProve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerReflectProve.include"
 						type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
@@ -359,7 +356,6 @@
 					fi
 				fi
 			;;
-			## The model, then a row a half it names. Unset reads as none.
 			reflection)
 				local setupReflectModel="" setupReflectPair="" setupReflectHalf="" setupReflectKey=""
 				local setupReflectShort=""
@@ -593,7 +589,6 @@
         behaviour in sh-lib/harness/AgentsUniversalHarness.sh -- never the
         assertion"
 
-					## The GROK LEG, on the same terms as the Copilot leg check above.
 					AgentsToolsOwnerSetupTestRun harness/AgentsHarnessGrokLegCheck.test.sh "  warn: the Grok leg no longer carries its own declarations to the
         wire, or the core no longer behaves under them -- each failed
         assertion above names what it wanted and what it got instead
@@ -651,10 +646,8 @@
 					## Who a served call acts as: without an identity the message and ask tools refuse.
 					AgentsToolsOwnerSetupTestRun harness/AgentsHarnessServedIdentityCheck.test.sh ""
 
-					## The session thread a spawn opens, and a failed post not blocking the spawn.
 					AgentsToolsOwnerSetupTestRun session/AgentsSpawnSessionThreadCheck.test.sh ""
 
-					## The --owner-setup-* settings themselves: removal, required keys, the default store.
 					AgentsToolsOwnerSetupTestRun config/AgentsOwnerSetupCheck.test.sh "  warn: an --owner-setup-* setting is no longer stored, removed or
         refused the way its own form says, or team data no longer
         defaults to the workspace's own store
@@ -864,7 +857,6 @@
 					AgentsToolsOwnerSetupRow "Claude harness leg" "installed"
 				fi
 
-				## One root a line: this one, or every root the machine-wide member directory records.
 				local setupTargets=""
 				if [ -z "$setupAllWorkspaces" ] ; then
 					setupTargets="$setupWorkspaceRoot"$'\n'
@@ -1219,7 +1211,6 @@
 			;;
 		esac
 
-		## A bare call ends with Block 1, what is still needed, and Block 2, the whole --apply command.
 		if [ -z "$setupOperation" ] && [ -z "$setupAllWorkspaces" ] && [ ${#setupDeclareArgs[@]} -ne 0 ] ; then
 			[ -n "$setupBlock1Printed" ] || { echo "" ; echo "Block 1:" ; }
 			local setupStillMissing="" setupRenderRc=0

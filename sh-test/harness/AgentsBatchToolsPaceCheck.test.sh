@@ -37,6 +37,7 @@ mkdir -p "$rigWs/.local/agents/spawned/rig-run" "$rigWs/.local/agents/schedule" 
 export MMDAPP="$rigWs" MDAT_TOOL_PACE_CACHE_SECONDS=0 MDAT_TOOL_PACE_WINDOW_SECONDS=300
 cd "$rigWs" || exit 1
 set -- check
+. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
 . "$rigPkg/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1 || rigRefuse "the pace reader would not load"
 rigPace(){ AgentsToolsSchedulePaceText ; }
 

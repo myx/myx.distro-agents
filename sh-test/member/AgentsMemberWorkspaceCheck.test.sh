@@ -1,40 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on the rule a team-member operation runs by, run rather than read, against a fixture machine built
-## here: a HOME holding the machine-wide member directory (member, workspace root, link kind, path, member directory) and
-## the tracked workspaces list (absolute paths), both in $HOME/.agents/magic-team, and several workspace directories under
-## one rig tree, each with its own member set view, settings scopes, names registry and console. The rule held: WE RUN
-## FROM HERE. An operation naming a team member runs in the workspace it was called from, for everything: that
-## workspace's settings for the member, its team data, its records and its Slack. A member set up only in another
-## workspace on this machine is invited: its skillset is read from the workspace it is set up in, the call is re-run
-## exactly once under that member set root, and it is stopped only when that part cannot be brought, by a message
-## naming what is missing and where it was looked for. One more thing follows it, its own settings of a system (Slack,
-## mail, Jira, Confluence, Trello, Google) that the calling workspace holds none of: read from the workspace it is set
-## up in, system by system and each whole, and said in one line; a team-wide setting, a key that is no system's and
-## any setting of a member set up here are never read from elsewhere. A spawn of an invited member is launched by
-## the console of the workspace it was called from, with MMDAPP that workspace and the member set root the member's own
-## workspace view, its record, items and thread where it was asked; it retries and closes as any spawn. Its record and
-## its dispatch item name the three workspaces of the run, which executes it, which pays for it and which is its
-## member's, and its start post those that are not the calling one. The CLI service and credentials a spawn is started
-## with are the calling workspace's, unless another workspace this machine knows is named to pay: for every spawn, for
-## one member or for one task. A client-* member
-## is invited like any other: its operation and its session run in the workspace they were called from, on the settings
-## that workspace holds for it, its own of a system that workspace holds none of read from the workspace it is set up
-## in as any invited member's are, and which organisation an operation reaches is said by its prefix and its address
-## (AgentsClientSidesCheck holds that rule). Where a member is set up is the resolver's answer, unchanged: the current workspace when the member is
-## there, else the workspace where it is a source link, else the first tracked one that has it; a member the index does
-## not know is not refused, and a current workspace the index has no row for resolves nothing. A known member in no
-## tracked workspace, a chosen path not on this machine, a member directory missing from its workspace, and the team's
-## own folder missing from the view an invited member would work from, are named refusals, each with an accepted
-## sibling; and a file an operation needs that its view cannot give stops it by name, never an empty result. Offline: a fake `curl` first on PATH logs each call with the environment it
-## ran in, a fake console records where it was started and the member set root it was given. What the stubs cannot show:
-## a real second machine's index, real Slack and Atlassian answers, and a real agent session of an invited member.
+## Behavioural check: an operation naming a team member runs in the workspace it was called from, and an invited
+## member brings only its skillset and its own system settings. Offline: stub curl and console over a fixture machine.
+## The rule in full, and what the stubs cannot show: MAGIC.md, "AgentsMemberWorkspaceCheck".
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigPackage="${rigHere%/sh-lib}"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigResolveInclude="$rigHere/member/AgentsTools.MemberWorkspace.include"
 rigSpawnInclude="$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
 rigRealTemplate="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/templates/spawn-brief.document.format.md"
@@ -48,9 +21,7 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -f "$rigResolveInclude" ] || rigRefuse "the member workspace include is not at: $rigResolveInclude"
 [ -f "$rigRealTemplate" ] || rigRefuse "the brief template is not in the package: $rigRealTemplate"
-## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-## A scan or an iteration of the main loop starts the control thread of a session of its rig that is not finished: what was started is ended before the tree is removed.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsMemberWorkspaceCheck )" || exit 1
@@ -83,12 +54,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## ---- the fixture machine ----
-## Workspaces: ws-here (the current one), ws-there (holds keeper-there and client-nrt, source links), ws-third, ws-rig (a
-## rig workspace the index has no row for), ws-gone (listed, no directory). A member is set up in a workspace by its own
-## directory in that workspace's source, linked into that workspace's member set view; its skill file says where it is.
-## A member's scope file in a workspace says which workspace's settings were read. rigElsewhere is a member set root
-## that is no workspace's view, as a caller may carry one.
+## ---- the fixture machine: ws-here is current, ws-there and ws-third hold others, ws-rig has no index row, ws-gone no folder.
 rigMemberFiles(){ ## directory, member, where -- a member directory with the files a help, a send or a spawn reads; its skill file says where it is
 	mkdir -p "$1"
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$1/$2.basic.md"
@@ -141,7 +107,6 @@ rigWorld(){ ## -- a fresh machine: workspaces, members, scopes, registries, the 
 	for wsName in ws-here ws-there ws-third ws-rig ; do mkdir -p "$rigWork/$wsName/.local/.agents" "$rigWork/$wsName/.local/agents/members" ; done
 	## a member set root set somewhere else, as a caller may carry one: every member it holds in one folder
 	for memberName in keeper-here keeper-there keeper-nowhere client-nrt magic-team human-owner magic-coordinator ; do rigMemberFiles "$rigElsewhere/$memberName" "$memberName" elsewhere ; done
-	## the members index: who is set up where, and how
 	mkdir -p "${rigIndexFile%/*}" ; : > "$rigIndexFile"
 	rigIdx keeper-here ws-here source-symlink
 	rigIdx keeper-both ws-here origin-symlink ; rigIdx keeper-both ws-there source-symlink
@@ -164,7 +129,6 @@ rigWorld(){ ## -- a fresh machine: workspaces, members, scopes, registries, the 
 	rigTeamRoutine "$rigElsewhere/magic-team"
 	## the tracked workspaces: a trailing slash, a longer decoy name, a relative line, a comment, a blank line, a missing directory
 	printf '%s\n' "$rigWork/ws-here" "$rigWork/ws-there/" "$rigWork/decoy/ws-there-old" "# a comment" "" "ws-rel" "$rigWork/ws-third" "$rigWork/gone/ws-gone" > "$rigListFile"
-	## each workspace's own scope: where a member is, its tokens, its channels, and the Slack its team is in
 	rigScopeOf ws-here magic-team 'SLACK_CHANNEL_MAGIC_TEAM=CHERE0001' 'SLACK_CHANNEL_HUMAN_OWNER=UHEREOWNER' 'SLACK_BOT_TOKEN=rig-bot-token-HERE' 'SLACK_WORKSPACE_DOMAIN=here.slack.invalid'
 	rigScopeOf ws-here keeper-here 'WHERE=ws-here' 'SLACK_USER_TOKEN=rig-user-token-KHERE'
 	rigScopeOf ws-here keeper-both 'WHERE=ws-here' 'SLACK_USER_TOKEN=rig-user-token-KBOTHHERE'
@@ -181,15 +145,11 @@ rigWorld(){ ## -- a fresh machine: workspaces, members, scopes, registries, the 
 	rigScopeOf ws-third magic-team 'SLACK_CHANNEL_MAGIC_TEAM=CTHIRD0001' 'SLACK_BOT_TOKEN=rig-bot-token-THIRD'
 	rigScopeOf ws-rig magic-team 'SLACK_CHANNEL_MAGIC_TEAM=CRIG000001' 'SLACK_BOT_TOKEN=rig-bot-token-RIG'
 	rigScopeOf ws-rig client-nrt 'WHERE=ws-rig' 'SLACK_USER_TOKEN=rig-user-token-NRTRIG' 'JIRA_SITE=jira-rig.invalid' 'JIRA_USER=rig@rig.invalid' 'JIRA_API_TOKEN=rig-jira-token-RIG'
-	## each workspace's own names registry: what a send there reads
 	printf '%s\n' 'keeper-here 🔧 Hera Keeper herakeep' 'keeper-both 🔧 Both Keeper bothkeep' > "$rigWork/ws-here/.local/agents/team-members-names.registry"
 	printf '%s\n' 'client-nrt 🐭 Magic Vane dispatchr' 'keeper-both 🔧 Both Keeper bothkeep' 'keeper-there 🔧 There Keeper therekeep' > "$rigWork/ws-there/.local/agents/team-members-names.registry"
 	printf '%s\n' 'client-nrt 🐭 Rig Persona rigalias' > "$rigWork/ws-rig/.local/agents/team-members-names.registry"
 	rigConsole ws-here HERE ; rigConsole ws-there THERE ; rigConsole ws-third THIRD ; rigConsole ws-rig RIG
-	## client-nrt's own contacts in each workspace that holds it: a send presenting into
-	## a client workspace passes the outbound contact gate (AgentsToolsContactAssertKnown)
-	## only for a recipient that is a coordinate of a contact it holds, and these are the
-	## rig's own channels and owners there.
+	## client-nrt's contacts in each workspace holding it, so a client send passes the outbound contact gate.
 	. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 	for wsName in ws-there ws-rig ; do
 		rigContactSeed "$rigWork/$wsName/.local/agents/team-data-root" client-nrt rig-team-there CTHERE0001 -
@@ -208,9 +168,7 @@ rigListAdd(){ ## path -- one more tracked workspace
 	printf '%s\n' "$1" >> "$rigListFile"
 }
 
-## ---- running ----
-## No member set root is given to a call: each reads its own workspace's view, as a session started there does. rigPre
-## adds to a call's environment, a member set root a caller carries among them.
+## ---- running: no member set root is given to a call; rigPre adds to its environment
 rigPre=()
 rigRunIn(){ ## workspace, args... -- one dispatcher call from that workspace; stdout in out, stderr in err, rc in rigRc
 	: > "$rigTmp/calls" ; : > "$rigTmp/envs" ; : > "$rigTmp/bodies"
@@ -249,14 +207,11 @@ rigChannel(){ ## -- the channel of the first posted body
 rigTokens(){ ## -- the token of every chat.postMessage, space separated
 	LC_ALL=C awk '$1 == "chat.postMessage" { printf "%s ", $2 ; }' "$rigTmp/calls"
 }
-rigHistoryToken(){ ## -- the token of every conversations.history or conversations.replies call, space separated
-	LC_ALL=C awk '$1 == "conversations.history" || $1 == "conversations.replies" { printf "%s ", $2 ; }' "$rigTmp/calls"
-}
 rigEnvOf(){ ## method, field -- that field of the first logged call of that method
-	LC_ALL=C awk -v m="$1" -v f="$2" '$1 == m { for ( i = 2 ; i <= NF ; i++ ) { if ( index( $i, f "=" ) == 1 ) { print substr( $i, length( f ) + 2 ) ; exit ; } ; } ; }' "$rigTmp/envs"
+	LC_ALL=C awk -v methodName="$1" -v fieldName="$2" '$1 == methodName { for ( fieldAt = 2 ; fieldAt <= NF ; fieldAt++ ) { if ( index( $fieldAt, fieldName "=" ) == 1 ) { print substr( $fieldAt, length( fieldName ) + 2 ) ; exit ; } ; } ; }' "$rigTmp/envs"
 }
 rigEnvLine(){ ## method -- the whole environment line of the first logged call of that method
-	LC_ALL=C awk -v m="$1" '$1 == m { print ; exit ; }' "$rigTmp/envs"
+	LC_ALL=C awk -v methodName="$1" '$1 == methodName { print ; exit ; }' "$rigTmp/envs"
 }
 rigHelpNames(){ ## armed file -- how many lines of the last call's stderr name that file as the one a help read
 	rigN "$rigTmp/err" "($1)"
@@ -498,8 +453,7 @@ rigAssert "(a) accepted sibling: once its workspace is tracked and it is set up 
 
 echo "-- 5b. an invited member's own settings of a system the calling workspace holds none of are read from the workspace it is set up in --"
 rigWorld
-## SETTINGS FALLBACK. keeper-there is set up only in ws-there, where it holds settings of three systems; ws-here holds
-## none for it. A system is the keys that begin with its name: SLACK_, EMAIL_, JIRA_, CONFLUENCE_, TRELLO_, GOOGLE_.
+## keeper-there holds settings of three systems in ws-there only; a system is the keys with its prefix.
 rigFallbackSaid(){ ## -- how many lines of the last call's stderr say a member's own settings are read from elsewhere
 	rigN "$rigTmp/err" "holds no settings of its own in"
 }
@@ -559,7 +513,6 @@ rigWorld
 
 echo "-- 6. one run, one process: an invited member's operation resolves its folder for itself and is never re-run --"
 rigWorld
-rigReRun="export MDAT_SKILLSET_ROOT=$( rigView ws-there )"
 rigTraceIn ws-here --agents-config-option keeper-there --select WHERE
 rigAssert "an invited member's call runs once, in its own process: its folder is never carried in, so no second call into itself" "$rigRc [$( cat "$rigTmp/out" )] $( rigN "$rigTmp/trace" "export MDAT_SKILLSET_ROOT=" ) $( rigN "$rigTmp/trace" "$rigBringFn keeper-there --agents-config-option" )" "0 [] 0 1"
 rigTraceIn ws-here --agents-config-option keeper-here --select WHERE
@@ -574,17 +527,14 @@ rigTraceIn ws-here --slack-send-message --team-member keeper-there magic-team RI
 rigAssert "a send, whose stub reaches its implementation and the Slack call under it by the same door: no re-run, one post" "$rigRc $( rigN "$rigTmp/trace" "export MDAT_SKILLSET_ROOT=" ) $( rigN "$rigTmp/calls" "chat.postMessage " )" "0 0 1"
 
 echo "-- 7. an invited member talks in the Slack of the workspace it was called from, under its own identity --"
-## Two workspaces, each with its own team settings. keeper-there is set up only in ws-there, where it has an identity of
-## its own and a row in the names registry; ws-here holds no setting and no row for it. The conversation and the
-## team's bot are the calling workspace's; its own identity, a Slack setting ws-here holds none of for it, is read
-## from the workspace it is set up in, and so are its mark and alias, its row of that workspace's names registry.
+## The channel and bot are the calling workspace's; the member's own identity and name row come from its workspace.
 rigWorld
 rigRunIn ws-here --slack-send-message --team-member keeper-there magic-team RIG-BODY
 rigAssert "its send goes to the team's channel of the workspace it was called from, under its own identity, which that workspace holds none of and its own does" "$rigRc $( rigTokens )$( rigChannel )" "0 rig-user-token-KTHERE CHERE0001"
 rigAssert "under its own name, with the mark and alias of its row in the names registry of the workspace it is set up in: the calling workspace's registry holds no row for it" "$( rigText )" '🔧 *_keeper-there_* @therekeep → @here.\nRIG-BODY'
 rigAssert "nothing of the team of the workspace it is set up in is used: not its bot, not its channel" "$( rigN "$rigTmp/calls" 'bot-token-THERE' ) $( rigN "$rigTmp/bodies" 'CTHERE0001' )" "0 0"
 rigRunIn ws-here --slack-read --team-member keeper-there magic-team --oldest 1
-rigAssert "its read is made under the same identity"                       "$rigRc $( rigHistoryToken )" "0 rig-user-token-KTHERE "
+rigAssert "its read is made under the same identity"                       "$rigRc $( LC_ALL=C awk '$1 == "conversations.history" || $1 == "conversations.replies" { printf "%s ", $2 ; }' "$rigTmp/calls" )" "0 rig-user-token-KTHERE "
 rigRunIn ws-here --slack-send-message --team-member keeper-multi magic-team RIG-BODY
 rigAssert "a member with no identity of its own in either workspace posts as the team bot of the workspace it was called from, in that team's channel" "$rigRc $( rigTokens )$( rigChannel )" "0 rig-bot-token-HERE CHERE0001"
 rigRunIn ws-here --slack-react --team-member keeper-there CHERE0001:1.000001 eyes
@@ -610,16 +560,11 @@ echo "-- 8. a client-* member is invited like any other: its operation runs in t
 rigWorld
 rigRunIn ws-here --agents-config-option client-nrt --select WHERE
 rigAssert "a client set up only in another workspace reads the settings of the workspace it was called from, which holds none for it: for a key that is no system's nothing is answered, the settings of the workspace it is set up in are not read, and stderr has no note about a workspace being changed" "$rigRc [$( cat "$rigTmp/out" )] $( rigQuiet )" "0 [] 0"
-## The client's own settings for the other organisation, held in the workspace it is called from, with the persona
-## member's row in that workspace's names registry and the client's contacts there: what a send into the other
-## organisation needs. The registry holds that workspace's own members, so it has no row for the invited client.
-rigClientHere(){
-	rigScopeOf ws-here client-nrt 'WHERE=ws-here' 'SLACK_USER_TOKEN=rig-user-token-NRTHERE' 'JIRA_SITE=jira-here.invalid' 'JIRA_USER=nrt-here@rig.invalid' 'JIRA_API_TOKEN=rig-jira-token-HERE'
-	printf '%s\n' 'magic-coordinator 🐭 Magic Vane dispatchr' >> "$rigWork/ws-here/.local/agents/team-members-names.registry"
-	. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
-	rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" client-nrt rig-nrt-team CNRT00001 -
-}
-rigClientHere
+## The client's settings, persona row and contacts in the calling workspace, which a client send needs.
+rigScopeOf ws-here client-nrt 'WHERE=ws-here' 'SLACK_USER_TOKEN=rig-user-token-NRTHERE' 'JIRA_SITE=jira-here.invalid' 'JIRA_USER=nrt-here@rig.invalid' 'JIRA_API_TOKEN=rig-jira-token-HERE'
+printf '%s\n' 'magic-coordinator 🐭 Magic Vane dispatchr' >> "$rigWork/ws-here/.local/agents/team-members-names.registry"
+. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
+rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" client-nrt rig-nrt-team CNRT00001 -
 rigRunIn ws-here --agents-config-option client-nrt --select WHERE
 rigAssert "accepted sibling: a setting the workspace it was called from holds for the client is the one read" "$rigRc [$( cat "$rigTmp/out" )]" "0 [ws-here]"
 rigAssert "the caller's own shell keeps its MMDAPP after the call"          "$( MMDAPP="$rigWork/ws-here" ; ( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$MMDAPP" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" bash -c 'bash "$1" --agents-config-option client-nrt --select WHERE > /dev/null 2>&1 ; printf "%s" "$MMDAPP"' rig-shell "$rigTool" ) )" "$rigWork/ws-here"
@@ -663,7 +608,6 @@ rigRunIn ws-here --client-comms-slack-send-message --team-member client-nrt CNRT
 rigAssert "(c) a client whose skillset cannot be brought is stopped as any invited member is, by name, and nothing is called" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigN "$rigTmp/err" "⛔ ERROR: DistroAgentsTools --client-comms-slack-send-message: member 'client-nrt' cannot be brought into the workspace this operation runs from, $rigWork/ws-here: its skillset cannot be read -- nothing was done." )" "1 0 1"
 rigMemberAt ws-there client-nrt
 
-## ---- spawning ----
 rigSpawnIn(){ ## workspace, member, extra args... -- the spawn proxy asked for that member from that workspace, task text on stdin; output in out
 	: > "$rigTmp/calls" ; : > "$rigTmp/envs" ; : > "$rigTmp/bodies" ; rm -f "$rigTmp"/launched.* "$rigTmp"/roots.* "$rigTmp"/brief.*
 	rigRc=0
@@ -758,9 +702,7 @@ rigAssert "and its record is in the workspace it was called from, none in the wo
 
 echo "-- 9b. a handback retry is resumed exactly as the launch was: the workspace it was called from, its session, its CLI, its member set root --"
 rigWorld
-## A console that hands back only when resumed, recording each start: the launch, then
-## the proxy's one handback retry (MDAT_SPAWN_RESUME=true). It carries a --cli) arm
-## mention, so the proxy accepts --spawn-cli-service against it.
+## Records each start; hands back only on the proxy's retry, and mentions --cli) so a CLI service is accepted.
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured and --cli) stand-in: writes MDAT_SPAWN_LAUNCH_MARKER, hands back only when resumed.' \
 	'printf "%s|%s|%s|%s|%s\n" "$MMDAPP" "$MDAT_SESSION_ID" "$MDAT_SESSION_THREAD" "$*" "${MDAT_SKILLSET_ROOT:-unset}" > "$RIG_SCENARIO/start.${MDAT_SPAWN_RESUME:-launch}"' \
@@ -768,8 +710,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'[ "${MDAT_SPAWN_RESUME:-}" != true ] || printf "📦 SubagentHandback\n"' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWork/ws-here/DistroAgentsConsole.sh"
 rm -f "$rigTmp"/start.*
-## Without --wait: a --wait spawn under --dispatch-doc:none keeps no output file, and the
-## retry reads the output file for the handback, so only this form reaches it.
+## Without --wait, since only that form keeps the output file the retry reads.
 rigRc=0
 ( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" \
 	bash "$rigTool" --intern-op-agent-spawn-proxy keeper-there --spawn-cli-service rig-service --dispatch-doc:none --context rig-ws-invited ) > "$rigTmp/out" 2> "$rigTmp/err" <<< "RIG-TASK-TEXT" || rigRc=$?
@@ -784,9 +725,7 @@ rigConsole ws-here HERE
 
 echo "-- 9c. the handback retry never resumes a closed session: it runs before the close, and not at all once the session is closed --"
 rigWorld
-## A console that records, at each start, the status its own spawn record had then, and hands back only when
-## resumed. RIG_CLOSE closes the session on its launch the ways the tooling does: the record closed by another
-## closer (as the advance pass closes a dead spawn), a Wait that returned DISMISSED, an ordered ENDING (TaskStop).
+## RIG_CLOSE closes the session on its launch: record closed elsewhere, Wait DISMISSED, or an ordered ENDING.
 cat > "$rigWork/ws-here/DistroAgentsConsole.sh" <<'RIGCONSOLE'
 #!/usr/bin/env bash
 ## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli) stand-in: records each start with its record status, hands back only when resumed.
@@ -845,8 +784,6 @@ rm -f "$rigTmp"/start.* "$rigTmp/record.path" "$rigTmp/transcript.seen"
 rigConsole ws-here HERE
 
 echo "-- 9d. the three workspaces of a run are on its record, its dispatch item and its start post --"
-## Which workspace executes a run, which pays for it and which is its member's: on its spawn record and on its dispatch
-## item always, each by its basename, and in its start post only where one is not the workspace it was called from.
 rigWorld
 ## A start post goes out only where the workspace has a tracking conversation: set for this section alone.
 printf 'SLACK_CHANNEL_EVENT_TRACK=CTRACK0001\n' >> "$rigWork/ws-here/.local/.agents/magic-team.agent.env"
@@ -858,10 +795,10 @@ rigSpawnDocIn(){ ## workspace, member, source and dispatch document args... -- r
 }
 rigThree(){ ## record or board item -- its executing, paying and member's workspace, and how many lines hold each: e/p/m n/n/n
 	LC_ALL=C awk -F': ' '
-		$1 == "executing-workspace" { e = $2 ; en++ ; }
-		$1 == "paying-workspace" { p = $2 ; pn++ ; }
-		$1 == "member-workspace" { m = $2 ; mn++ ; }
-		END { printf "%s/%s/%s %d/%d/%d", e, p, m, en, pn, mn ; }' "$1" 2> /dev/null
+		$1 == "executing-workspace" { executingName = $2 ; executingCount++ ; }
+		$1 == "paying-workspace" { payingName = $2 ; payingCount++ ; }
+		$1 == "member-workspace" { memberName = $2 ; memberCount++ ; }
+		END { printf "%s/%s/%s %d/%d/%d", executingName, payingName, memberName, executingCount, payingCount, memberCount ; }' "$1" 2> /dev/null
 }
 rigRecordOf(){ ## workspace, member -- the newest spawn record of that member kept in that workspace
 	local recordFiles
@@ -893,32 +830,26 @@ rigAssert "and a second spawn on the same item writes each once more over the fi
 rigAssert "control: a record with none of the three is told apart" "$( printf 'owner: rig\n' > "$rigTmp/three.none" ; rigThree "$rigTmp/three.none" )" "// 0/0/0"
 
 echo "-- 9e. the workspace that pays: spawn settings are the calling workspace's, unless another known one is named for every spawn, for one member, or for one task --"
-## The CLI service, the harness tier and the credentials of a harness leg are the spawn settings. Each workspace here
-## holds its own, and one setting that is no spawn setting; the console records what its own reads answer, made as the
-## real console makes them, so the row shows what a session would be started with.
-rigPayConsole(){ ## workspace, label -- rigConsole, also recording what it was started with and what its own reads of the magic-team scope answer
-	printf '%s\n' '#!/usr/bin/env bash' \
-		'## --cli-configured --cli) stand-in: writes MDAT_SPAWN_LAUNCH_MARKER, records where it was started and what the settings it reads answer; hands back, unless RIG_HANDBACK=resume-only and this is the launch.' \
-		"printf '%s\\n' \"\$MMDAPP\" > \"\$RIG_SCENARIO/launched.$2\"" \
-		"printf '%s=%s\\n' \"\${MDAT_SPAWN_AGENT:-none}\" \"\${MDAT_SKILLSET_ROOT:-unset}\" >> \"\$RIG_SCENARIO/roots.$2\"" \
-		'printf "%s\n" "$*" > "$RIG_SCENARIO/args.'"$2"'.${MDAT_SPAWN_RESUME:-launch}"' \
-		'rigPaidLine="" ; for rigKey in SPAWN_CLI_SERVICE HARNESS_MODEL_MAIN XAI_API_KEY WEB_ALLOW_PREFIXES ; do rigPaidLine="$rigPaidLine$rigKey=$( "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select "$rigKey" 2> /dev/null ) " ; done' \
-		'printf "%s\n" "${rigPaidLine% }" > "$RIG_SCENARIO/paid.'"$2"'.${MDAT_SPAWN_RESUME:-launch}"' \
-		'cat > "$RIG_SCENARIO/brief.'"$2"'"' \
-		'[ "${RIG_HANDBACK:-}" = resume-only ] && [ "${MDAT_SPAWN_RESUME:-}" != true ] || printf "📦 SubagentHandback\n"' \
-		'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWork/$1/DistroAgentsConsole.sh"
-	chmod +x "$rigWork/$1/DistroAgentsConsole.sh"
-}
+## Spawn settings are the CLI service, tier and credentials; the console records what its reads answer.
 rigPayWorld(){ ## -- a fresh machine whose workspaces each hold spawn settings of their own, and ws-here the recording console
 	rigWorld
 	local payWs
 	for payWs in here there third ; do
-		## the spawn settings of a workspace are its preset's: the tier names a preset, whose service reads the credential of the rig (grok), whose model is a name of the rig, and the other setting stays the scope's
 		printf 'SPAWN_TIER_NORMAL=rig-cli-%s\nWEB_ALLOW_PREFIXES=https://%s.invalid/\n' "$payWs" "$payWs" >> "$rigWork/ws-$payWs/.local/.agents/magic-team.agent.env"
 		printf 'PRESET_CLI_SERVICE=grok\nPRESET_MODEL_OR_MACRO=tier-%s\nXAI_API_KEY=rig-xai-%s\n' "$payWs" "$payWs" > "$rigWork/ws-$payWs/.local/.agents/preset-rig-cli-$payWs.agent.env"
 	done
 	printf 'SLACK_CHANNEL_EVENT_TRACK=CTRACK0001\n' >> "$rigWork/ws-here/.local/.agents/magic-team.agent.env"
-	rigPayConsole ws-here HERE
+	printf '%s\n' '#!/usr/bin/env bash' \
+		'## --cli-configured --cli) stand-in: writes MDAT_SPAWN_LAUNCH_MARKER, records where it was started and what the settings it reads answer; hands back, unless RIG_HANDBACK=resume-only and this is the launch.' \
+		"printf '%s\\n' \"\$MMDAPP\" > \"\$RIG_SCENARIO/launched.HERE\"" \
+		"printf '%s=%s\\n' \"\${MDAT_SPAWN_AGENT:-none}\" \"\${MDAT_SKILLSET_ROOT:-unset}\" >> \"\$RIG_SCENARIO/roots.HERE\"" \
+		'printf "%s\n" "$*" > "$RIG_SCENARIO/args.HERE.${MDAT_SPAWN_RESUME:-launch}"' \
+		'rigPaidLine="" ; for rigKey in SPAWN_CLI_SERVICE HARNESS_MODEL_MAIN XAI_API_KEY WEB_ALLOW_PREFIXES ; do rigPaidLine="$rigPaidLine$rigKey=$( "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --agents-config-option magic-team --select "$rigKey" 2> /dev/null ) " ; done' \
+		'printf "%s\n" "${rigPaidLine% }" > "$RIG_SCENARIO/paid.HERE.${MDAT_SPAWN_RESUME:-launch}"' \
+		'cat > "$RIG_SCENARIO/brief.HERE"' \
+		'[ "${RIG_HANDBACK:-}" = resume-only ] && [ "${MDAT_SPAWN_RESUME:-}" != true ] || printf "📦 SubagentHandback\n"' \
+		'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWork/ws-here/DistroAgentsConsole.sh"
+	chmod +x "$rigWork/ws-here/DistroAgentsConsole.sh"
 	rm -f "$rigTmp"/paid.*
 }
 rigPaid(){ ## [start] -- what the console's own reads answered at that start (launch, or true for the handback retry), the workspace each came from: cli/tier/credential/not-a-spawn-setting
@@ -988,9 +919,7 @@ rigSpawnIn ws-here keeper-here --spawn-settings-workspace ws-third
 rigAssert "a name two known workspaces have: refused, both said" "$( rigPayRefused ) $( rigN "$rigTmp/err" "several workspaces this machine knows have that name ($rigWork/ws-third, $rigWork/decoy/ws-third) -- nothing was started." )" "1 [] 0 1"
 rigSpawnIn ws-here keeper-here --spawn-settings-workspace ws-there
 rigAssert "accepted sibling: a name one known workspace has, on this machine, is paid from" "$rigRc $( rigPaid )" "0 there/there/there/here"
-## ONE WORKSPACE, TWO LISTS: the places list and the known-workspaces registry both name a tracked workspace, so the
-## same path arrives twice. That is no ambiguity, and --spawn-settings-workspace was refused for every tracked
-## workspace before the spellings were collapsed (W2, measured on the live rig at 04:31 +0200).
+## The places list and the known-workspaces registry both name a tracked workspace, which is no ambiguity.
 LC_ALL=C printf 'ws-there\t%s\n' "$rigWork/ws-there" >> "$rigHome/.agents/magic-team/directories.registry"
 rigSpawnIn ws-here keeper-here --spawn-settings-workspace ws-there
 rigAssert "the same path named by both lists: one workspace, and it is paid from" "$rigRc $( rigPaid )" "0 there/there/there/here"
@@ -1006,13 +935,12 @@ rigAssert "and a plain read of a spawn setting fails by the same message rather 
 rigSpawnIn ws-here keeper-multi --spawn-settings-workspace ws-there
 rigAssert "accepted sibling: a task that names a known workspace is paid from it, the workspace's own naming not looked at" "$rigRc $( rigPaid )" "0 there/there/there/here"
 rigPayTeamOff ws-here
-## A spawn made from inside a session that is itself paid from elsewhere: what that session's spawn settled is in its
-## environment, and every spawn below it inherits it until one names its own.
+## A spawn from inside a session paid elsewhere inherits that payer until one names its own.
 rigRc=0
 ( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SPAWN_SETTINGS_WORKSPACE="$rigWork/ws-third" \
 	bash "$rigTool" --intern-op-agent-spawn-proxy keeper-multi --dispatch-doc:none --wait --context rig-ws-invited ) > "$rigTmp/out" 2> "$rigTmp/err" <<< "RIG-TASK-TEXT" || rigRc=$?
 rigAssert "a spawn made from a session paid from elsewhere inherits that payer: nothing named for it, so the workspace that paid its session pays" "$rigRc $( rigPaid )" "0 third/third/third/here"
-rigAssert "and the child carries that payer, because it is another workspace than the one spawning" "$( rigRoots HERE | LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) if ( $i ~ /^MDAT_SPAWN_SETTINGS_WORKSPACE=/ ) n++ ; } END { print n + 0 ; }' )" 1
+rigAssert "and the child carries that payer, because it is another workspace than the one spawning" "$( rigRoots HERE | LC_ALL=C awk '{ for ( fieldAt = 1 ; fieldAt <= NF ; fieldAt++ ) if ( $fieldAt ~ /^MDAT_SPAWN_SETTINGS_WORKSPACE=/ ) matchCount++ ; } END { print matchCount + 0 ; }' )" 1
 rigRc=0
 ( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SPAWN_SETTINGS_WORKSPACE="$rigWork/ws-third" \
 	bash "$rigTool" --intern-op-agent-spawn-proxy keeper-multi --spawn-settings-workspace ws-there --dispatch-doc:none --wait --context rig-ws-invited ) > "$rigTmp/out" 2> "$rigTmp/err" <<< "RIG-TASK-TEXT" || rigRc=$?
@@ -1020,12 +948,11 @@ rigAssert "the flag wins over the payer the session inherited" "$rigRc $( rigPai
 rigRc=0
 ( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SPAWN_SETTINGS_WORKSPACE="$rigWork/ws-here" \
 	bash "$rigTool" --intern-op-agent-spawn-proxy keeper-multi --dispatch-doc:none --wait --context rig-ws-invited ) > "$rigTmp/out" 2> "$rigTmp/err" <<< "RIG-TASK-TEXT" || rigRc=$?
-rigAssert "inheriting this workspace's own path pays here and writes nothing into the child, so a spawn of it into another workspace pays there" "$rigRc $( rigPaid ) $( rigRoots HERE | LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) if ( $i ~ /^MDAT_SPAWN_SETTINGS_WORKSPACE=/ ) n++ ; } END { print n + 0 ; }' )" "0 here/here/here/here 0"
+rigAssert "inheriting this workspace's own path pays here and writes nothing into the child, so a spawn of it into another workspace pays there" "$rigRc $( rigPaid ) $( rigRoots HERE | LC_ALL=C awk '{ for ( fieldAt = 1 ; fieldAt <= NF ; fieldAt++ ) if ( $fieldAt ~ /^MDAT_SPAWN_SETTINGS_WORKSPACE=/ ) matchCount++ ; } END { print matchCount + 0 ; }' )" "0 here/here/here/here 0"
 rigRc=0
 ( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SPAWN_SETTINGS_WORKSPACE="$rigWork/gone/ws-gone" \
 	bash "$rigTool" --intern-op-agent-spawn-proxy keeper-multi --dispatch-doc:none --wait --context rig-ws-invited ) > "$rigTmp/out" 2> "$rigTmp/err" <<< "RIG-TASK-TEXT" || rigRc=$?
 rigAssert "a payer inherited that is no directory refuses the spawn, as every other rung refuses a payer it cannot resolve" "$rigRc [$( rigLaunched )] $( rigN "$rigTmp/err" "$rigWork/gone/ws-gone' is the payer this spawn of keeper-multi inherited (MDAT_SPAWN_SETTINGS_WORKSPACE), and it is no directory on this machine -- nothing was started." )" "1 [] 1"
-## The handback retry: resumed with what the launch was started with, the workspace that pays included.
 rigPayWorld
 rm -f "$rigTmp"/paid.*
 rigRc=0
@@ -1062,7 +989,6 @@ rigSessionIn ws-here --routine-default keeper-nowhere ; rigSettle HERE
 rigAssert "(a) accepted sibling: once that workspace is tracked, the same member is launched here, on that workspace's view" "$rigRc $( rigLaunched ) $( rigRoots HERE )" "0 HERE=ws-here keeper-nowhere=ws-nolist/.local/agents/members"
 rigSessionIn ws-here --routine-default keeper-here ; rigSettle HERE
 rigAssert "control: a member set up here is launched here"                 "$rigRc $( rigLaunched ) $( rigRoots HERE )" "0 HERE=ws-here keeper-here=ws-here/.local/agents/members"
-## A note of the team data of each workspace, in the inbox of each member that is read from it, saying whose workspace it is.
 for rigW in there here ; do
 	for rigM in keeper-there keeper-here keeper-pre ; do
 		printf -- '---\nstate: working\nsession-id: RIG-%s-SESSION\n---\nbody\n' "$rigW" | rigOwnerInboxPut "$rigM" note-20260809T155000Z-rig-read.md
@@ -1111,13 +1037,11 @@ rigToolIn(){ ## workspace the session runs in, the member set root the session w
 	: > "$rigTmp/calls" ; : > "$rigTmp/envs" ; : > "$rigTmp/bodies" ; rm -f "$rigTmp"/launched.* "$rigTmp"/roots.* "$rigTmp"/brief.*
 	rigRc=0
 	( cd "$rigWork/$1" && printf '%s' "$5" | env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/$1" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$2" RIG_SCENARIO="$rigTmp" \
-		MDAT_SPAWN_SESSION_ID=rig-session-a MDAT_SPAWN_AGENT="$3" MDAT_HARNESS_WAIT_TIMEOUT=1 bash "$rigHarness" --intern-tool "$4" ) > "$rigTmp/out" 2> "$rigTmp/err" || rigRc=$?
+		MDAT_SPAWN_SESSION_ID=rig-session-a MDAT_SPAWN_AGENT="$3" MDAT_HARNESS_WAIT_TIMEOUT=1 bash "$rigHere/harness/AgentsUniversalHarness.sh" --intern-tool "$4" ) > "$rigTmp/out" 2> "$rigTmp/err" || rigRc=$?
 }
 rigSettle
 rigWorld
-## An invited member's session, as the spawn starts it: it runs in the workspace it was called from, on the member
-## set root of the workspace the member is set up in. Its own identity, a Slack setting the workspace it runs in
-## holds none of for it, is read from the workspace it is set up in; the conversations are the calling workspace's.
+## An invited member's session runs where it was called from, on the member's own workspace view.
 rigToolIn ws-here "$( rigView ws-there )" keeper-there SendMessage '{"to":"magic-team","message":"RIG-BODY"}'
 rigAssert "SendMessage as an invited member: its own identity, in the team's channel of the workspace its session runs in, and run there" "$( rigTokens )$( rigChannel ) $( rigEnvOf chat.postMessage MMDAPP | LC_ALL=C sed "s|$rigWork/||" )" 'rig-user-token-KTHERE CHERE0001 ws-here'
 rigToolIn ws-here "$( rigView ws-third )" keeper-multi SendMessage '{"to":"magic-team","message":"RIG-BODY"}'
@@ -1128,9 +1052,7 @@ rigToolIn ws-here "$( rigView ws-there )" keeper-there Wait '{"sources":"slack:m
 rigAssert "Wait as an invited member: the long poll ran under its own identity, and under the root of the workspace its session runs in" "$( LC_ALL=C awk '$1 ~ /^conversations/ { print $2 ; exit ; }' "$rigTmp/calls" ) $( rigEnvOf conversations.history MMDAPP | LC_ALL=C sed "s|$rigWork/||" )" 'rig-user-token-KTHERE ws-here'
 rigToolIn ws-here "$( rigView ws-here )" keeper-here Wait '{"sources":"slack:magic-team","timeout":0}'
 rigAssert "control: Wait as a member set up in the current workspace"     "$( LC_ALL=C awk '$1 ~ /^conversations/ { print $2 ; exit ; }' "$rigTmp/calls" ) $( rigEnvOf conversations.history MMDAPP | LC_ALL=C sed "s|$rigWork/||" )" 'rig-user-token-KHERE ws-here'
-## Every ask to the human-owner is the team bot's post in the bot's conversation with him, whoever asks: an invited
-## member's own account, read from the workspace it is set up in, posts none of it. The bot is that of the workspace
-## its session runs in, and so is the human-owner; nothing of the team of the workspace it is set up in is used.
+## Every ask to the human-owner is the calling workspace's bot post, whoever asks.
 rigToolIn ws-here "$( rigView ws-there )" keeper-there AskQuestion '{"to":"human-owner","level":"scope","question":"May the rig keep its file?","wait":false}'
 rigAssert "AskQuestion as an invited member that has an account of its own: every post goes to the human-owner of the workspace its session runs in, under the team bot of that workspace and none under its own account, and nothing of its own workspace's team is used" "$( rigTokens | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -v '^$' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )$( rigChannel ) $( rigN "$rigTmp/calls" 'bot-token-THERE' )" 'rig-bot-token-HERE UHEREOWNER 0'
 rigToolIn ws-here "$( rigView ws-third )" keeper-multi AskQuestion '{"to":"human-owner","level":"scope","question":"May the rig keep its other file?","wait":false}'
@@ -1160,14 +1082,12 @@ rigAssert "(a) accepted sibling: tracked, present and set up there, the same cal
 rigWorld
 
 echo "-- 11b. a task's own spawn settings reach every way a task is spawned: the Agent tool, --spawn-session, a review return's restart --"
-## The workspace named to pay for one task, and the CLI service named for it, are given where the task is spawned,
-## whichever way that is, and a restart reads both off the record of the run it replaces. ws-third's configured
-## service is a native client here, so a brief built for a spawn it pays for reads differently from one built for ours.
+## ws-third's service is a native client, so a brief built for it reads differently.
 rigArgs(){ ## [start] -- what the console was started with at that start (launch, or true for the handback retry)
 	cat "$rigTmp/args.HERE.${1:-launch}" 2> /dev/null
 }
 rigAsked(){ ## record -- the workspace that paid for it and the service it was started on by name: paying/asked, - for none
-	LC_ALL=C awk -F': ' '$1 == "paying-workspace" { p = $2 ; } $1 == "cli-asked" { a = $2 ; } END { printf "%s/%s", ( p == "" ? "-" : p ), ( a == "" ? "-" : a ) ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -F': ' '$1 == "paying-workspace" { payingName = $2 ; } $1 == "cli-asked" { askedName = $2 ; } END { printf "%s/%s", ( payingName == "" ? "-" : payingName ), ( askedName == "" ? "-" : askedName ) ; }' "$1" 2> /dev/null
 }
 rigBriefReader(){ ## file -- which harness a brief in it was built for, by its skillset-reader line: own, native, both or none
 	local readerOwn readerNative
@@ -1219,7 +1139,6 @@ rigSessionIn ws-here --routine-default --spawn-settings-workspace ws-nowhere kee
 rigAssert "a workspace this machine does not know stops the call at its first spawn: rc 1, nothing launched, no record" "$rigRc [$( rigLaunched )] $(( $( rigSpawnedCount ws-here ) - rigSpawnedBefore )) $(( $( rigN "$rigTmp/out" "'ws-nowhere' is named to pay for this spawn of keeper-both (--spawn-settings-workspace)" ) + $( rigN "$rigTmp/err" "'ws-nowhere' is named to pay for this spawn of keeper-both (--spawn-settings-workspace)" ) ))" "1 [] 0 1"
 rigSessionIn ws-here --routine-default --spawn-cli-service
 rigAssert "an option given no value is refused by name, before any spawn" "$rigRc [$( rigLaunched )] $( rigN "$rigTmp/err" 'spawn-session: ⛔ ERROR: --spawn-cli-service requires <cli-name>' )" "1 [] 1"
-## A review return to an ended session: the run that replaces it is given nothing; it reads what the first was started with.
 rigPayWorld
 rigReturnItem(){ ## item stem -- that task on ws-here's board, running
 	printf -- '---\ntype: task\n---\n\nRIG-RETURN-ITEM-TEXT\n' | rigOwnerBoardPut running "$1.md"
@@ -1257,13 +1176,11 @@ rigPayClear
 rigConsole ws-here HERE
 
 echo "-- 12. static: where a member's workspace is looked up, and not --"
-rigDispatchEntry="$( LC_ALL=C awk '/^DistroAgentsTools\(\)\{/ { on = 1 ; } on { print ; } on && /^\t\. "\$MDLT_ORIGIN\/myx\/myx.distro-agents\/sh-lib\/harness\/AgentsContext.UseAgentsTools.include"/ { exit ; }' "$rigTool" )"
+rigDispatchEntry="$( LC_ALL=C awk '/^DistroAgentsTools\(\)\{/ { takeOn = 1 ; } takeOn { print ; } takeOn && /^\t\. "\$MDLT_ORIGIN\/myx\/myx.distro-agents\/sh-lib\/harness\/AgentsContext.UseAgentsTools.include"/ { exit ; }' "$rigTool" )"
 rigAssert "control: the dispatcher's entry was cut out, up to the context include"  "$( printf '%s\n' "$rigDispatchEntry" | LC_ALL=C grep -c 'AgentsContext.UseAgentsTools.include' || : )" 1
 rigAssert "the entry brings once, before the context include, for every member alike: it resolves no workspace itself and has no arm of its own for a client-* member" "$( printf '%s\n' "$rigDispatchEntry" | LC_ALL=C grep -c "$rigBringFn \"\$2\" \"\$1\"" || : ) $( printf '%s\n' "$rigDispatchEntry" | LC_ALL=C grep -c "$rigResolveFn \"" || : ) $( printf '%s\n' "$rigDispatchEntry" | LC_ALL=C grep -c -F -e 'client-*)' || : )" "1 0 0"
 rigExclusion="$( printf '%s\n' "$rigDispatchEntry" | LC_ALL=C grep -F -e '|*:|*:-*) ;;' | LC_ALL=C sed -e 's/^[[:space:]]*//' -e 's/) ;;$//' || : )"
-## The Decisions append and the review implementations are the tooling's own: their <who> is the name recorded, not
-## the member whose workspace the item lives in, and they run where their caller's records are. The place ops' second
-## word is a place name or a path, and the namespace listing's a namespace, never a member.
+## Excluded: operations whose second word is no member, and those recording a name rather than running as it.
 rigAssert "the entry's one exclusion line: the spawn proxy, the routine lock operations, the markdown merge, the MCP execute, the Decisions append, the review implementations, the directory and workspace ops, the make operations, the manager's own operations, an empty second word, an option" "$rigExclusion" '--intern-op-agent-spawn-proxy:*|--intern-op-routine-lock-*:*|--intern-merge-md-files:*|--intern-mcp-execute:*|--intern-op-decisions-append:*|--intern-op-review-*:*|--intern-directory-*:*|--owner-workspace-*:*|--make-*:*|--manager-*:*|*:|*:-*'
 rigAssert "control: a sample entry without the wrapping operations is told apart" "$( printf -- '--intern-op-agent-spawn-proxy:*|--intern-mcp-execute:*|*:|*:-*\n' )" "$( printf '%s' "$rigExclusion" | LC_ALL=C sed 's/--intern-op-routine-lock-[*]:[*]|//; s/--intern-merge-md-files:[*]|//; s/--intern-op-decisions-append:[*]|//; s/--intern-op-review-[*]:[*]|//; s/--intern-directory-[*]:[*]|--owner-workspace-[*]:[*]|--make-[*]:[*]|--manager-[*]:[*]|//' )"
 rigAssert "an invited member's call runs whole in this shell, its folder resolved where it is read, and no root is carried into it" "$( printf '%s\n' "$rigDispatchEntry" | LC_ALL=C grep -c -F -e '( export MDAT_SKILLSET_ROOT="$memberBrought" ; DistroAgentsTools "$@" )' || : ) $( printf '%s\n' "$rigDispatchEntry" | LC_ALL=C grep -c -F -e 'AgentsToolsMemberSkillsetBring "$2" "$1"' || : )" "0 1"
@@ -1273,8 +1190,8 @@ rigAssert "the bring is called from the dispatcher entry, the door of the tool f
 rigAssert "the spawn proxy launches the console of the workspace it runs in, with MMDAPP set to it, and names no other workspace to start a spawn in" "$( [ "$( LC_ALL=C grep -c 'MMDAPP="\$MMDAPP".*"\$MMDAPP/DistroAgentsConsole.sh"' "$rigSpawnInclude" || : )" -gt 0 ] && printf launches-here || printf blind ) $( LC_ALL=C grep -c 'spawnWorkspace' "$rigSpawnInclude" || : )" "launches-here 0"
 rigAssert "which is the workspace it was called from for every member, a client-* member too: MMDAPP is never set in the file, only handed to what it starts" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigSpawnInclude" | LC_ALL=C grep -v 'env MMDAPP=' | LC_ALL=C grep -c -E '(^|[^A-Za-z_"$])MMDAPP=' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigSpawnInclude" | LC_ALL=C grep -c -F -e 'client-*)' || : )" "0 0"
 rigAssert "the --intern-mcp-execute workspace arm uses the shared switch function, and the include defines it once" "$( LC_ALL=C grep -c "$rigSwitchFn \"\$2\"" "$rigTool" || : ) $( LC_ALL=C grep -c "^$rigSwitchFn(){" "$rigResolveInclude" || : )" "1 1"
-rigAssert "the switch unsets the distro index variables, MDSC_ID by prefix"  "$( rigFnText="$( LC_ALL=C awk -v n="$rigSwitchFn" 'index( $0, n "(){" ) == 1 { on = 1 ; } on { print ; } on && /^}/ { exit ; }' "$rigResolveInclude" )" ; printf '%s\n' "$rigFnText" | LC_ALL=C grep -c -E 'unset MDSC_OPTION MDSC_INMODE MDSC_SOURCE MDSC_CACHED MDSC_OUTPUT MDSC_MEMORY|\$\{!MDSC_ID\*\}' || : )" 2
-rigAssert "the switch never touches the tooling origin"                   "$( LC_ALL=C awk -v n="$rigSwitchFn" 'index( $0, n "(){" ) == 1 { on = 1 ; } on { print ; } on && /^}/ { exit ; }' "$rigResolveInclude" | LC_ALL=C grep -c 'MDLT_ORIGIN' || : )" 0
+rigAssert "the switch unsets the distro index variables, MDSC_ID by prefix"  "$( rigFnText="$( LC_ALL=C awk -v fnName="$rigSwitchFn" 'index( $0, fnName "(){" ) == 1 { takeOn = 1 ; } takeOn { print ; } takeOn && /^}/ { exit ; }' "$rigResolveInclude" )" ; printf '%s\n' "$rigFnText" | LC_ALL=C grep -c -E 'unset MDSC_OPTION MDSC_INMODE MDSC_SOURCE MDSC_CACHED MDSC_OUTPUT MDSC_MEMORY|\$\{!MDSC_ID\*\}' || : )" 2
+rigAssert "the switch never touches the tooling origin"                   "$( LC_ALL=C awk -v fnName="$rigSwitchFn" 'index( $0, fnName "(){" ) == 1 { takeOn = 1 ; } takeOn { print ; } takeOn && /^}/ { exit ; }' "$rigResolveInclude" | LC_ALL=C grep -c 'MDLT_ORIGIN' || : )" 0
 rigAssert "control: the same pattern finds an origin line in a sample"      "$( printf 'unset MDLT_ORIGIN\n' | LC_ALL=C grep -c 'MDLT_ORIGIN' || : )" 1
 
 echo "-- 13. the member set root after a switch: a workspace's own index view holds its own members only --"

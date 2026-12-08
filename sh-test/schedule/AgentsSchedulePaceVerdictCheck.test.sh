@@ -6,6 +6,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 scheduleInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 [ -f "$scheduleInclude" ] || { echo "⛔ ERROR: the schedule include is not at the origin: $scheduleInclude" >&2 ; exit 1 ; }
+. "${scheduleInclude%/schedule/*}/schedule/AgentsTools.ScheduleFlags.include" || exit 1
 . "$scheduleInclude" || exit 1
 pacePasses=0 paceFails=0
 paceAssert(){ ## what, got, want

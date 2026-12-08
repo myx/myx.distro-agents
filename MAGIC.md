@@ -11753,3 +11753,399 @@ Endpoint-shaped code lives in the wire adapter named by `HARNESS_WIRE`.
   listed and the call is refused with the hint.
 - **Helpers** behind Agent, TaskStop and TaskOutput are deliberately not named `AgentsHarnessTool*`, the
   class `AgentsHarnessSelfCheck` matches site by site.
+
+## `AgentsUniversalHarness.sh`: prefetch, arguments, replies and loading, the notes its comments held
+
+### The prefetch
+
+A spawned member's reads on its way to armed are made for it before its task: its armed file, the sections
+of the team's armed file its task names (`{name:, file:, section:}` in the spawn brief), and, where the
+spawn record asks for the routine's prefix, the routine text mixed with its kind routine. The text goes
+first in the first message as its own block with the wire's cache marker (`AgentsWireInitMessages`). The
+Skill tool's own answers are used, so the skillset stays the one source.
+
+- Each read is cached under `.local/agents/prefetch/`. An entry carries a stamp (checksum, size, path of
+  every source file and of the code) and is used only while the stamp matches; else rebuilt and renamed over.
+- The run is armed at once (`AgentsHarnessArmNote`), a later same read is answered in one line, and the
+  member layer says so (`harnessArmedSentence`).
+- None for a served call, a native client, a run with no spawn, a resumed context, a member with no armed
+  file, or `MDAT_HARNESS_PREFETCH=off`. Nothing is written into the dispatch or spawn record; the routine
+  text leaves a marker in the sandbox root (`AgentsToolsPrefetchMarkerWrite`).
+- Prefix layers: team, tool floor, member, session. A work-duty session adds Team+
+  (`magic-team/magic-team.armed-extended.md`) and Member+ (`<member>/reference/*.md`), both in the first
+  message's member text so the tool floor stays shared. `cache-prefix: routine` is the one policy that
+  preloads a routine.
+
+### Arguments, replies, loading
+
+- `function.arguments` is parsed once per call by `AgentsHarnessArgTable.awk`; parsing the same string again
+  is a no-op. Top-level keys are also held as `harnessArgV_<key>`, and `-<letters>` keys as
+  `harnessArgD_<letters>`, exactly as a substitution would yield them.
+- One dispatch serves the model loop and `--intern-tool`. The arms keep their spelling for
+  `AgentsHarnessSelfCheck.test.awk`; `harnessResult` stays global.
+- A long result is kept in the session's `results/` and named (`AgentsTranscriptReplyFinish`). Nothing is
+  added to a result that goes to the tooling: a change applied or held, or `NOT-HELD`.
+- The tool floor is rendered once per process; only a successful rendering is kept.
+- The MCP client declares through the wire's `AgentsWireToolDeclaration`. A tool-less run
+  (`MDAT_HARNESS_TOOLS_OFF=yes`) offers the model no tool.
+- `HARNESS_INPUT_CACHE_TIME`: unset is the wire's split (armed floor 1h, tail 5m), `1h` marks every marker,
+  `5m` marks none.
+- Each `DistroAgents*` declaration lists its operations' syntax lines from its manual, so the shared cached
+  prefix holds them and no run spends a round on `--help-syntax`.
+
+## `AgentsUniversalHarness.sh`: servers, hooks and the request layers, the notes its comments held
+
+### MCP servers and hooks
+
+- Which servers a served call reaches is the tool's business. Only the three resource tools and ToolSearch
+  reach one, so only they pay for spawning one.
+- The set is what the installer registers for the workspace (`mcp.servers.index`, or composed from primary
+  sources), minus this package's own server, whose key and `serverInfo.name` are both `myx.distro`.
+  Self-exclusion ends only if every participant excludes itself, so `MDAT_MCP_SERVED_MARKER` travels to
+  children.
+- A model run with no `--mcp-server` takes the same set. A set named on argv stays. With none named it is
+  re-read on every enumeration, on load and before a round that finds the index changed, so a registered or
+  removed server reaches the next round.
+- Hook values a batch resolved once come from its context; the per-call refusal stays in the harness.
+
+### Request layers, for the input token cache
+
+The provider caches the exact prefix, so the request is ordered most-shared first, each layer opening with a
+label: the tool floor, the team layer in the system message, the member layer opening the first user message,
+then the run's own text in the task block.
+
+- The system message is the team layer only: the team's basic, the team's armed file, and the generic harness
+  paragraph. A member byte there ends the tool floor's shared prefix (measured; `AgentsPromptCacheLayersCheck`).
+  The provider and access roots stay with the member layer.
+- The armed sentence is one conditional sentence, since naming what a prefetch carried would differ between
+  two sessions of one member.
+- Run-only text: the run's roots (sandbox, results, children), the spawned-session sentence and the note of
+  an unavailable MCP server. Built at start, so a rewind renders the same first message, and again at a
+  restart. A root that appears later is told by the message that brings it (`AgentsHarnessContextResume`).
+
+### Waiting to be dismissed
+
+A spawned session never ends on its own: its spawner dismisses it. Not one whose caller blocks on it
+(`MDAT_SPAWN_CALLER_WAITS`), nor one that reports to no one, which ends on its report. A root run that leads
+a coworking session has no spawner, so it is checked against the session's other live participants.
+
+## `AgentsUniversalHarness.sh`: the round loop's bounds, the notes its comments held
+
+- **Cache watch**, before every request: `sessions/<key>/effort` (`unset`, `none`, `low`, `normal`, `high`,
+  written by `--manager-session-effort`) is read each round, the run's store first. Unset sends nothing;
+  `none` is a level of its own. A mid-conversation effort change silently invalidates the input cache;
+  effort in a system message is untried, needing a measured trial with a real key, so the change is said.
+  Before round 1 an asked effort is the starting one. A changed tool set or system text is said the same way.
+- **Pause budget**: `HARNESS_BUSY_BUDGET` seconds, 6 hours by default; a non-number is the default.
+- **Quiet rounds**: `MDAT_HARNESS_MAX_QUIET_ROUNDS`, 20 by default.
+- **Restart threshold**: the model judges what to carry, so nothing is dropped by age. The stub's window
+  less its output maximum, and 400000 only for a stub declaring none.
+- **Reply reserve** is a policy number, not the model's maximum: a request is refused when prompt plus
+  reserve passes the window, so a maximal reserve leaves the restart no room to fire.
+- **Too-long request**: each tool result's place, call id and date are recorded. The first refusal withholds
+  the overflowing round's results, a refusal of the summarise round all of them.
+- **Output-limit cut** continues the run: the leg spent the reply's whole allowance, so the same request
+  meets the same bound. A round that produced anything spends the continuation.
+- **Fresh leg** reads its CheckList and its dispatch item's Decisions, so a ruling the handover dropped
+  survives.
+- **Checklist nudge**: the list's modification time is the clock, so a write resets count and clock.
+- Request bodies go to a file, never argv: a long conversation outgrows the argument limit, and stdin is
+  the header channel.
+
+## `AgentsUniversalHarness.sh`: replies, plain endings and tool calls, the notes its comments held
+
+### A plain reply
+
+- A work-duty is a loop in one session that only a dismissal ends. The idle-wait is made as the model would
+  have made it, the conversation returns to its checkpoint where held, and the model is asked again. A
+  dismissed run, a run that is no work-duty, and one answering plain ten times with no tool call between end.
+- A run whose session has another run going waits as a duty does. A root executor has no spawn record, so
+  it is checked live against `harnessExecutorRecord`.
+- **Items still open**: the counter beside the list is `<hash of pending set> <left>`. A changed set shows
+  1 of 5 without spending; a matching one spends first; at 0 the run ends. An item naming the handback is
+  not counted. A dismissal wins over the list.
+
+### Retries
+
+- A disconnect discards partial output and retries the whole round: 6 attempts from 5 s doubled, capped at
+  30 s a wait. A busy provider and a request that never connected use their own budgets and no attempt.
+- The HTTP status settles retryability; only a refusal with none is read by its words.
+
+### Tool calls
+
+- A tool name broken by provider markup keeps its id, gets a refusal as its result, and is sent back under
+  its repaired name. A hook's or the arm gate's refusal stands over the broken-name one.
+- An unarmed redirect is posted once to the coworking session's tracking thread.
+- The transcript line and the kept context record the reply the model is given.
+- The image of a Read rides the tool_result on the Anthropic wire; chat-completions needs a user message.
+
+## AgentsEventTrackPostCheck: what it holds
+
+`--intern-op-event-track-post` (`AgentsTools.InternOpEventTrackPost.include`) and where the feed ends a
+post (`AgentsTools.EventTrackFeed.include`).
+
+- A post is blocks, each a subject (member, session or system) then its lines, sent as boxes: one
+  `container` per block, a rich_text title opening with an emoji element, a subtitle of one Slack date
+  token in the subject template's form, lines in `section` children, secondary details in a `context`
+  child. No quote bar, divider or empty line.
+- Every kind renders from `sh-lib/templates/event-track.post.format.md`, every operation as one line by its
+  own template. No code block or raw transcript line. Values are redacted and escaped.
+- One post holds several subjects' boxes, a new one only when the subject changes. A start post names short
+  ids and nothing that only repeats another.
+- Slack's limits, counted in characters: 3000 to a section, 10 children to a box, 50 blocks to a post with
+  children, 150 to a subtitle; nothing cut inside a line or date token.
+- Every post carries a short text. A post whose blocks Slack refuses goes once more as plain text, in parts
+  of at most 8192 characters, with a warning.
+- No line ends a post early. The open post goes at its 7 s window or size limit. A channel's posts wait in
+  its outbox and go oldest first, never closer than 7 s, queued ones collected up to the block limit and cut
+  in order; immediate posts (start, end, refusal, grant, notice) included. Member and bot identity unchanged.
+- The feed sends one at a time, in order, and never edits. The op posts through the shared Slack call (a
+  rate limit is waited out), threads later parts under the first, logs each post, has no edit option.
+- A spawn's start post is made once, after its CLI is resolved; later learning is a reply.
+- Offline: a Slack-shaped fake curl first on PATH, and a clean environment under the rig's own tree.
+
+## The schedule include: settings and starts
+
+`sh-lib/schedule/AgentsTools.DispatcherSchedule.include`.
+
+### Convention, flags and settings
+
+- Scheduling is frontmatter a routine declares (`runs-at: <days> <HH:MM>`, `runs-after: <routine>`) plus
+  settings; Dispatcher owns the runs and when one starts.
+- `AgentsToolsScheduleLoop` runs in the schedule's service thread (`AgentsTools.ScheduleThread.include`,
+  `--intern-schedule`), started on demand. The main loop asks for that thread and runs the steps itself only
+  where `MDAT_SCHEDULE_THREAD` is `off`, as every check has it. Each step prints what it did or could not
+  and is never fatal; a successor routine is due the first iteration after its predecessor closed.
+- Flags are derived, never stored. Settings, magic-team scope: `MDAT_SCHEDULE_COUNTRY`, `_TIMEZONE`,
+  `_WORKTIME` (`<start> <until> <days>`), `_WEEKEND`; overrides `_EMERGENCY`, `_OVERTIME`, `_HOLIDAYS`
+  (`until <epoch>` or `on`), `_LEARNING`, `_SUPERVISED`, `_IDLE_TASKS` (the daily may assign idle tasks).
+- `supervised` keeps one supervision run alive while on. `holidays` makes worktime read `no (holiday)` and
+  overrides nothing else. `holding` starts no new work and no duty: the dead are closed, the finished
+  released, only the human-owner's direct message wakes the coordinator's duty.
+- Days are `workdays`, `weekend`, `daily` or a list; workdays and weekend read the weekend setting. The
+  zone offset is that of now. No `date(1)` arithmetic.
+
+### Starts
+
+- A start is made in the background, because the spawner runs the routine's input scans and the work-duty
+  scan collects over a window. Its result is kept in `schedule/starting/<key>.rc` and `.out` and reported if
+  failed. An unended start is not repeated for ten minutes, and a failed one is held that long (`.hold`).
+- A work-duty is one session with one thread: `work-duty.<member>` joins the session of its previous start
+  (`schedule/duty-session/<member>`). A refused join starts a new session in the same attempt.
+- Failures in a row are counted (`.fails`). At `MDAT_SCHEDULE_START_FAILS_ESCALATE` (3) one inquiry goes to
+  magic-coordinator and the key is held (`.escalated`) for `MDAT_SCHEDULE_START_FAILS_HOLD_MINUTES` (360).
+  A lock refusal counts for nothing; a success clears. The pass report names held keys.
+- A pending item's start passes `MDAT_SPAWN_START_ITEM`, goes back to pending on failure, and gets
+  `execution-receipt: spawn:<session>:<utc>` written by the schedule on success.
+
+## The schedule include: the autorun and the duty records
+
+`sh-lib/schedule/AgentsTools.DispatcherSchedule.include`.
+
+### Autorun
+
+- A routine declares `runs-at: <days> <HH:MM>` (or `none`) and, apart from it, `runs-after: <routine>`. The
+  day is the period, in the team's zone: it runs once on each of its days, from its time on.
+- Where a predecessor is named it is the trigger: due when the predecessor completed (spawn-succeeded) that
+  day, and the time is then a not-before. The run history is Dispatcher's.
+- A due routine is started with `--spawn-session --routine <file>`, which takes its lock and starts its
+  executors. One whose executors are any member is not started: the spawner needs members named.
+- A stopped chain says ESCALATE, an unknown predecessor says so, a chain waiting for one is quiet.
+
+### Duty records
+
+- A pass asks for a member's live duty once per pending item; the answer is kept for the pass until its one
+  start.
+- A closed duty is restarted on one rule whatever ended it: killed process, provider refusal, context limit.
+  A dismissal marker (written only where the tooling told the run to go) stops it.
+- A duty inside another session works that session's rounds, so past `MDAT_DUTY_BLOCKED_SECONDS` (900) it is
+  blocked and its lock refuses every new start. The detach marks the record `duty-detached` and drops the
+  kept session, so the next start is a separate instance. The detached run keeps its session and work.
+
+## The schedule include: tags and DMs
+
+`sh-lib/schedule/AgentsTools.DispatcherSchedule.include`.
+
+### Tags
+
+- `tagged:<member>` is one source: a team-channel mention or a DM. The untagged channel is read only by the
+  work-duty scan in worktime.
+- `tags/<member>` holds the newest calling message; `handed/<member>` the newest given to a duty, moved too
+  by the duty session's own pointer (`collect:<member>:tagged:<member>`).
+- `tags-person/<member>` holds the newest a person typed (no `[sender: ...]`). Out of its flags only that one
+  starts a member, so night talk among members starts no duty.
+- The channel read has a one-minute TTL for all members; the live Wait floor is separate (15). A duty's own
+  round posts go to its tooling thread, so it cannot wake itself through the channel.
+
+### DMs
+
+- Looked at per member, from its floor `dms/<member>`; a first look reads from now. Once a minute within
+  flags, once in five minutes out of them. Tooling posts and own posts are none.
+- `MDAT_SCHEDULE_DM_BUDGET_SECONDS` (60, 0 none): after it no read starts, the rest stay unstamped and go
+  first next pass. A forced look has no bound.
+- The roster is kept in `dm-roster/<member>` for `MDAT_SCHEDULE_DM_ROSTER_SECONDS` (3600), first line the
+  read moment. A stale one is used and reread beside the look: all expire together and read in turn they
+  would spend the whole bound.
+- `MDAT_SCHEDULE_DM_PARALLEL` (4) history reads run at once; a team-bot conversation is read once a pass for
+  all members listing it.
+
+## The schedule include: a duty's lifetime
+
+`AgentsToolsScheduleDutyLifetime` in `sh-lib/schedule/AgentsTools.DispatcherSchedule.include`. It decides only for
+a duty sitting in its Wait.
+
+- It stays while the flags allow it (worktime; the coordinator also emergency and overtime). Out of them it
+  stays while it has input or takes part in a session, and ends after an hour idle (3600).
+- Whatever the flags, a duty whose last wake read nothing from the cache ends after 20 minutes idle (1200):
+  each wake would be paid whole.
+- Keep-or-stop: where the run wrote cache numbers on its record they decide. It stops once the gap to the next
+  work time reaches break-even count times the round, where a round outlasts the cache, or where the last wake
+  read nothing; a keep verdict holds it whatever its idle time. Without numbers the limits above decide.
+- Idle counts from the first `wait going idle` line of the stretch ending its milestones.
+- A member on vacation is told to go now. Out of worktime another member returns only by a dispatch.
+
+### DM read fan-out
+
+A team-bot conversation is read once from the lowest floor of the members listing it, each member's floor and
+filter applied to that text. A member with a read not started inside the bound keeps its floor and loses its
+stamp, so the next pass rereads from the same floor and no DM is passed over.
+
+## The schedule include: starting the duties
+
+`AgentsToolsScheduleWorkDuty` in `sh-lib/schedule/AgentsTools.DispatcherSchedule.include`.
+
+- A standing member holds a duty during worktime, magic-coordinator during worktime, emergency and overtime.
+  Partner, warden and client members, oncall, expert and identity records hold none.
+- A duty is started on demand, never while the member holds one, and never to keep a cache warm: its cache is
+  kept inside its session by the keepalive round of `--idle-wait`.
+- Out of its flags a member is called by a person's tag only; an untagged message, inbox item or board news
+  starts nothing. A running duty is not dismissed at once; its lifetime rule decides.
+- Out of worktime the coordinator alone is started on demand, to decide what comes next and dispatch.
+- A closed duty is started again by the restart rule; the dismissal marker keeps it down.
+- The kept restart session ends with worktime.
+- For a person's message the duty thread opens under it: the newest Slack note in the member's inbox, newer
+  than the tag pointer and no older than three owed-reply bounds, else passed over and said. A `[sender: `
+  line or a team account is the team's own. With none, the thread opens in the owner conversation.
+- The coordinator's direct task is an `inquiry-` file with a `from: magic-coordinator` line; a note starts
+  nobody.
+
+## The schedule include: supervision and learning
+
+`sh-lib/schedule/AgentsTools.DispatcherSchedule.include`.
+
+### Supervision
+
+- While `supervised` is on, one run of `magic-coordinator.supervision-session.routine` is kept alive; the flag
+  going off ends it. It starts as the coordinator, on its tier's preset, asking for no service.
+- Its session is kept in `schedule/supervision-session/magic-coordinator`, so a start after a crash posts into
+  the same thread.
+- A run the owner dismissed is never restarted; an ended one waits the resume sleep first.
+- The emergency confirmation's flag TTL is 3600 s.
+
+### Learning
+
+- With learning on, each session ended since the last look gets one inquiry to magic-librarian, from the
+  `Schedule/learning-inquiry` block. With it off nothing is sent, then or later. A session whose only member is
+  magic-librarian is not sent.
+- The look runs beside the thread's pass: `schedule/learning.looking` holds the looker's pid; a dead looker's
+  mark is taken over, one without a pid is stale after ten minutes. `learned/` marks are noclobber.
+- The offset `learned/.closed-at` moves past whole lines only, and only past a read whose every inquiry was
+  filed.
+- A learn mark is `sessions/<id>/learn`, where a reaction signal lands. A refusal is no signal.
+
+## The schedule include: starting pending work
+
+`AgentsToolsScheduleStartPending` in `sh-lib/schedule/AgentsTools.DispatcherSchedule.include`. It is the duty
+routine's **start-pending** done by the thread, with no agent.
+
+- A candidate is a `board-pending` item with `approved-by:` (its own or its epic's), no `blocked-by:` entry
+  that holds it, a `recheck-date:` absent, due, unreadable or beside no unmet `condition:`, and a resolving
+  next-iteration routine.
+- A blocker holds when it names an open item, is no bare item name, or names none any state folder holds. A
+  concluded name holds nothing.
+- The item moves to `board-running`, then its `restart-session` group, else its `owner`, is spawned. The spawn
+  limit holds a start like a dispatch; no inquiry is filed for it.
+- A member already running a session gets another only while the median tool call is 5 s or less, or for an
+  emergency item or flag.
+- An item on `magic-team.inline.routine.md` is moved to running, receipted `duty:<owner>:<utc>`, and the
+  owner's live duty is woken; the spawn limit and session throttle do not hold it.
+- The retest drain: a killed drain's lock does not stop the next start, as the drain takes it over.
+
+## `AgentsOpenAiChatWire.sh`: the notes its comments held
+
+- What belongs in a wire is what the endpoint's schema fixes; policy such as a byte cap stays in the core.
+  Field names are observed on real responses, never taken from documentation.
+- The tool files `agentsFrontSecondary` names stand last, each taking an operation as its argument in the shape
+  the MCP server serves, so a leg with no MCP server still has them. Tool names also appear in prose the model
+  reads, which no check sees.
+- Layout of a request: the system message is the team's basic and armed files only. The first user message holds
+  the member layer, the prefetch, then the run's own task block (on a work-duty the dispatch first, run notes
+  last). The endpoint caches by prefix.
+- DeepSeek wants `reasoning_content` on a tool-call turn even where the round gave none; a family with no
+  thinking, or thinking off, gets no field.
+- `agentsWirePromptCacheKey` is computed at source time, after the tier picked the model.
+  `HARNESS_PROMPT_CACHE_KEY=off` leaves it empty. xAI also takes it as the `x-grok-conv-id` header.
+- `harnessReasoningEffort` empty omits the key, as this wire rejects an empty string. `harnessMcpToolsJson` is
+  enumerated each round, so `tools` stays byte-identical while the set is unchanged. A run with
+  `MDAT_HARNESS_TOOLS_OFF=yes` sends no tools.
+- Server families switching thinking off by the chat template use the none form `thinking:template`.
+- Error envelopes, measured unauthenticated: flat `{"status":n,"error":"CODE","message":"..."}` and nested
+  `{"error":{"code":...,"type":...}}`; a success body has no top-level `error`. xAI's flat shape, measured
+  2026-09-28, is `{"code":"not-found","error":"<message>"}`. A nested `code` may be absent or null.
+
+## AgentsMemberWorkspaceCheck: the rule it holds
+
+`sh-test/member/AgentsMemberWorkspaceCheck.test.sh`. A fixture HOME holds the member directory and tracked
+workspaces registries; several workspaces each have a member view, settings scopes, names registry and console.
+
+### The rule
+
+- We run from here: that workspace's settings for the member, team data, records and Slack.
+- A member set up only elsewhere is invited: its skillset is read from its workspace, and the call stops only
+  when that cannot be brought, naming what is missing and where it was looked for.
+- Its own settings of a system (Slack, mail, Jira, Confluence, Trello, Google) that the calling workspace holds
+  none of are read from its workspace, system by system, each whole, said in one line. Team-wide settings,
+  non-system keys and a local member's settings are never read elsewhere.
+- A spawn of an invited member is launched by the calling workspace's console, with its record, items and
+  thread there. Record and dispatch item name the executing, paying and member's workspace; the start post
+  those that differ. Credentials are the calling workspace's unless another known one is named to pay.
+- A client-* member is invited like any other; which organisation it reaches is said by prefix and address
+  (AgentsClientSidesCheck).
+- Where a member is set up: current workspace, else its source link's, else the first tracked one. An unknown
+  member is not refused; a current workspace with no index row resolves nothing.
+- Named refusals, each with an accepted sibling: member in no tracked workspace, chosen path missing, member
+  directory or the team folder missing from the view.
+- The stubs cannot show a real second machine's index, real Slack and Atlassian answers, or a real session.
+
+## AgentsHarnessWaitCheck: what it guards
+
+`sh-test/harness/AgentsHarnessWaitCheck.test.sh`.
+
+- AgentsHarnessSelfCheck proves `Wait` occupies its structural sites and nothing about a wait returning: a
+  build where TIMEOUT returned 1, or an unknown kind timed out, leaves that report clean. This check runs it.
+- TIMEOUT as rc 0, apart from ERROR, is the central assertion: inverted, an agent loses the choice between
+  waiting again and escalating.
+- The member is named with `--team-member`; the operation refuses a positional one.
+- A floor ahead of the present is refused because a member's Wait given a future epoch sat deaf while
+  messages addressed to it were posted. A floor a minute ahead is another clock's now and is accepted.
+- The listing is compared with `agentsWaitSourceKinds` and the probe definitions, never by counting probe
+  functions, since an adapter's own helper is no kind.
+- The harness serves a member only where its `basic.md` is readable at the skillset root, so the rig carries
+  one. Fake binaries are fixture files: a delimiter lost in a heredoc would take the rest of the check.
+- The fake Slack logs a read before answering, which is what orders the divider rows.
+
+## The spawn proxy: notes its comments held
+
+`sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include`.
+
+- Another workspace's data root, inherited from whatever asked, is never this spawn's; `MDAT_DATA_ROOT_OF`
+  travels with the root so every later call keeps it on one compare.
+- A kept session's read pointer into the tagged source is folded before the id is dropped.
+- The tooling's `SPAWN-PREPARE-BRIEF:` block, up to "When done, hand back and Wait until dismissed.", lists the
+  team's open warnings no spawner named; a block that never closes is read after all.
+- A seat a killed run left behind holds nothing, else it would refuse every start of the session.
+- The launch marker is written by the launcher only, so no agent output reaches it.
+- A restart reuses its session's folder name, so a record goes inside a directory of that name.
+- A `--wait` caller's blocking is its dismissal; a run reporting to none is never dismissed or reviewed.
+- A scan wait runs before the lock: an empty scan waits for input, and a start nothing came to makes no lock,
+  record, sandbox or agent.

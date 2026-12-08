@@ -74,6 +74,8 @@ export TIER_ITEMS_LOG="$tierItemsLog"
 export MMDAPP="$tierWs" MDAT_DATA_ROOT="$tierData" MDSC_CMD=check
 ## The includes are sourced as the schedule thread sources them, with no `set -u`: they read variables a caller may not have set.
 set +u
+MDLT_ORIGIN="$tierRealOrigin" . "$tierHere/schedule/AgentsTools.ScheduleFlags.include"
+MDLT_ORIGIN="$tierRealOrigin" . "$tierHere/schedule/AgentsTools.ScheduleMemberFlags.include"
 MDLT_ORIGIN="$tierRealOrigin" . "$tierHere/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
 MDLT_ORIGIN="$tierRealOrigin" . "$tierHere/board/AgentsTools.BoardItemHandler.include" > /dev/null 2>&1
 set -u

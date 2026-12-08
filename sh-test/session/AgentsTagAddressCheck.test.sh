@@ -57,6 +57,8 @@ rigRun(){ ## -- the spawner's argument list of the one start the pass made, or `
 			MDAT_DATA_ROOT="$RIG_DATA" ; export MDAT_DATA_ROOT
 			MDAT_WORKSPACE_MODE=team-rig ; export MDAT_WORKSPACE_MODE
 			set +e +u
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
 			AgentsToolsScheduleCurrentFlags(){ printf "worktime: yes\nweekend: no\nholidays: no\nemergency: no\novertime: no\nlearning: no\nsupervised: no\n" ; return 0 ; }
 			AgentsToolsSchedulePaceText(){ printf "pace: 1 of 9 calls in 30 minutes -- under 7000, a duty start is allowed\n" ; return 0 ; }

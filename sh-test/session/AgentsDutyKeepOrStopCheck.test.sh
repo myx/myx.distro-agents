@@ -55,6 +55,7 @@ rigLife(){ ## record, idle seconds, seconds to the next work time, cache figure 
 	lifeSaid="$( env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/data" \
 		MDLT_ORIGIN="$MDLT_ORIGIN" RIG_RECORD="$1" RIG_IDLE="$2" RIG_GAP="$3" RIG_CACHE="${4:-read}" bash -c '
 			set +e
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
 			## The pass around the rule: the hours do not allow it, nothing else keeps it, and the clock is the rig own.
 			AgentsToolsScheduleDismiss(){ printf "stopped %s\n" "$2" ; }

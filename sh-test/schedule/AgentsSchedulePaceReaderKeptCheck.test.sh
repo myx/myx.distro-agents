@@ -23,7 +23,7 @@ rigKept="$rigWs/.local/agents/schedule/pace.measure"
 mkdir -p "${rigKept%/*}" || exit 1
 rigStale="$(( $( date +%s ) - 1000 )) 300 7000 50"
 rigPace(){ ## NAME=value pairs: the line AgentsToolsSchedulePaceText prints in the rig
-	env "$@" bash -c '. "$1/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" || exit 1 ; MMDAPP="$2" ; AgentsToolsSchedulePaceText' rig "$rigPkg" "$rigWs" 2> /dev/null
+	env "$@" bash -c '. "$1/sh-lib/schedule/AgentsTools.ScheduleFlags.include" || exit 1 ; . "$1/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" || exit 1 ; MMDAPP="$2" ; AgentsToolsSchedulePaceText' rig "$rigPkg" "$rigWs" 2> /dev/null
 }
 
 echo "-- 1. a reader reads the kept measure, whatever its age --"

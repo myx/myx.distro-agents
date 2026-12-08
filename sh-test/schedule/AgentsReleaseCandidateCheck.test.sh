@@ -28,6 +28,8 @@ rigAssert(){ ## what, got, want
 rigWs="$rigTmp/ws" ; rigDir="$rigWs/.local/agents/release-candidate" ; rigLog="$rigTmp/events" ; rigErr="$rigTmp/stderr"
 mkdir -p "$rigWs/.local/agents" || exit 1
 IFS= read -r -d '' rigStubs <<'EOF' || :
+. "$rigPkg/sh-lib/common/AgentsTools.FrontmatterKey.include"
+. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 . "$rigPkg/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
 . "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThread.include" || exit 1
 . "$rigPkg/sh-lib/schedule/AgentsTools.ReleaseCandidate.include" || exit 1

@@ -98,6 +98,9 @@ rigRun(){ ## -- the members this pass started, in its order
 			MDAT_DATA_ROOT="$RIG_DATA" ; export MDAT_DATA_ROOT
 			AGENTS_LIVENESS_TTL=0 ; export AGENTS_LIVENESS_TTL
 			set +e +u
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
 			AgentsToolsScheduleCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
 			AgentsToolsSchedulePaceText(){ printf "pace: 1 of 9 calls in 30 minutes -- a duty start is allowed\n" ; return 0 ; }

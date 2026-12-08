@@ -52,6 +52,8 @@ done <<< "$rigTable"
 rigLog="$rigTmp/start.log"
 : > "$rigLog"
 env MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=check RIG_LOG="$rigLog" RIG_HERE="$rigHere" bash -c '
+	. "$RIG_HERE/board/AgentsTools.BoardStates.include"
+	. "$RIG_HERE/schedule/AgentsTools.ScheduleFlags.include"
 	. "$RIG_HERE/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
 	. "$RIG_HERE/board/AgentsTools.BoardItemHandler.include" > /dev/null 2>&1
 	type AgentsToolsScheduleStartPending > /dev/null 2>&1 || exit 3

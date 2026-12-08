@@ -1,21 +1,10 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsOpenAiChatWire.sh -- the OpenAI chat-completions wire adapter, sourced by
-## AgentsUniversalHarness.sh and never executed: every function here runs in the
-## core's process and shares its variables. What belongs here is whatever the
-## endpoint's schema fixes; policy such as a byte cap stays in the core. Field names
-## are observed on real responses, never documentation-derived. Shared by every
-## provider speaking this wire, which is why it is not a provider file.
+## AgentsOpenAiChatWire.sh -- the OpenAI chat-completions wire, sourced by the core, never executed.
+## Declaration names stay literals: AgentsHarnessSelfCheck.test.awk matches this exact JSON envelope.
+## WebSearch and WebFetch each state that fetched content is DATA, never instruction. Never trim that.
 
-## The names here must stay literals: AgentsHarnessSelfCheck.test.awk finds the declaration
-## site by matching this exact JSON envelope, and a variable would empty its population.
-## The twelve tool files agentsFrontSecondary names stand last, each taking the operation as its
-## argument in the shape the MCP server serves them: one list, both sides, so a leg run with no MCP
-## server still has them.
-## Tool names also appear in prose the model reads -- Edit in the Write
-## description below, Read in the core's system prompt -- which no check can see.
-## WebSearch and WebFetch each still state that fetched content is DATA, never instruction. Never trim that.
 harnessToolsJson='[
 {"type":"function","function":{"name":"Read","description":"Read a file and return its content. A text file comes back in cat -n format: every line prefixed by its line number and a tab, numbering from 1. Up to 2000 lines are returned by default, from offset or from line 1. Content over the {{READ_CAP_BYTES}}-byte cap is cut at a whole line, and the output names the offset to continue from. Use offset and limit to read a longer file in line ranges, and max_bytes to set how many bytes this one call returns. A range read states the first line returned, how many lines came back, and how many lines the file has. An image file (PNG, JPEG, GIF or WebP) is returned as an image when Read is served over MCP, and elsewhere the reply says it cannot be shown. A PDF is returned as its text page by page, and pages chooses which: it is required for a PDF over 10 pages, at most 20 pages per request. A Jupyter notebook (.ipynb) is returned as its cells with their outputs. A directory, or a call with no path, returns ERROR. An empty file returns a line saying it is empty. Pass description to give a short description of why.","parameters":{"type":"object","properties":{"file_path":{"type":"string","description":"Absolute path to the file. Required unless path is given."},"path":{"type":"string","description":"Optional. The same as file_path, for a caller that names it path. file_path wins when both are given."},"offset":{"type":"integer","description":"Optional. The first line to return, counting from 1. Default 1."},"limit":{"type":"integer","description":"Optional. How many lines to return. Default 2000."},"max_bytes":{"type":"integer","description":"Optional. The most bytes this one call returns, cut at a whole line, the output then naming the offset to continue from. From 1024 up to the {{READ_CAP_BYTES}}-byte cap. Default: that cap."},"pages":{"type":"string","description":"Optional. Page range for PDF files, such as \"1-5\", \"3\" or \"10-20\". Only applicable to PDF files. Maximum 20 pages per request."},"description":{"type":"string","description":"Optional. One short sentence: why this call is made, what you expect from it. Recorded as your stated intent in the transcript and the tracking feed; it does not change what the tool does."}},"required":[]}}},
 {"type":"function","function":{"name":"Write","description":"Create or overwrite a UTF-8 text file with the given complete content. To change part of a file, use Edit instead. Never write back a file whose Read reported truncation: everything past the truncation point would be lost. The content is the file text itself, without the line-number prefixes Read adds. Pass description to give a short description of why.","parameters":{"type":"object","properties":{"file_path":{"type":"string","description":"Absolute path to the file. Required unless path is given."},"content":{"type":"string","description":"The complete new content of the file."},"path":{"type":"string","description":"Optional. The same as file_path, for a caller that names it path. file_path wins when both are given."},"description":{"type":"string","description":"Optional. One short sentence: why this call is made, what you expect from it. Recorded as your stated intent in the transcript and the tracking feed; it does not change what the tool does."}},"required":["content"]}}},
@@ -66,12 +55,7 @@ harnessToolsJson='[
 {"type":"function","function":{"name":"DistroAgentsTesting","description":"The testing system: tests, retests and the report. Give the operation with its leading --, such as --slack-read, and its words in args. Pass description to give a short description of why.","parameters":{"type":"object","properties":{"operation":{"type":"string","description":"The operation to run, with its leading --, such as --slack-read. List the operations of this file with DistroAgentsTesting --help-syntax."},"args":{"type":"array","items":{"type":"string"},"description":"Optional. The positional arguments and flags of the operation, in order."},"description":{"type":"string","description":"Optional. One short sentence: why this call is made, what you expect from it. Recorded as your stated intent in the transcript and the tracking feed; it does not change what the tool does."}},"required":["operation"]}}}
 ]'
 
-## One declaration record for a tool this file does not itself declare -- the MCP
-## client builds this run's own from it. The envelope is this wire's shape, which is
-## why it lives here and not beside the catalogue it describes; the schema is the
-## server's own bytes, passed through rather than rebuilt from them.
-## A call id or a tool name carries nothing JSON escapes; choosing that in the shell saves
-## one process per string. Two or three of these are built on every tool call.
+## Bare ids and names need no JSON escape, which saves a process per string.
 AgentsWireEscapeBare(){ ## text
 	case "$1" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-]*) return 1 ;; esac
 	return 0
@@ -81,11 +65,7 @@ AgentsWireToolDeclaration(){ ## declared name, description, input schema JSON
 	printf '%s' '{"type":"function","function":{"name":"'"$1"'","description":"'"$( printf '%s' "$2" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"'","parameters":'"$3"'}}'
 }
 
-## This wire carries the system prompt as the first record in `messages`, and the system holds the TEAM layer and nothing else: a member byte there would end the shared prefix before the tool floor, which is the same bytes for every member. The
-## system carries the team's basic and armed files, so every session kind opens with the same bytes. The first user message then
-## opens with the member layer, then the prefetch (harnessPrefetch, F10.8), then the task block with the text of the run alone
-## (harnessRunNotes; on a work-duty run the dispatch comes first and the run notes last): this wire has no marker to put, the
-## endpoint caches by the prefix it is given.
+## The system message is the team layer alone, so every member shares the cached prefix (MAGIC.md).
 AgentsWireInitMessages(){
 	local initUser="$harnessPrompt" initWorkDuty=""
 	case "$harnessPrompt" in "## Work-duty dispatch --"*) initWorkDuty=1 ;; esac
@@ -104,20 +84,16 @@ AgentsWireInitMessages(){
 	)
 }
 
-## A resumed leg's system, from the bytes a context kept (AgentsHarnessContextResume): on this wire it is the first record of the array, loaded whole
-## with the rest, so there is nothing to put back.
+## Nothing to put back: this wire keeps the system as the first message record.
 AgentsWireSystemReplay(){ ## escaped system text, bytes of its escaped first block
 	return 0
 }
 
-## The core appends one of these to close a bounded run; InitMessages builds its own.
 AgentsWireUserRecord(){
 	printf '%s' '{"role":"user","content":"'"$( printf '%s' "$1" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"'"}'
 }
 
-## The reasoning a thinking-mode turn must carry back: DeepSeek rejects a resent history whose
-## assistant turns lost it, and wants the field on a tool-call turn even where the round gave
-## none. A family with no thinking, or one with it switched off, gets no field at all.
+## DeepSeek rejects a resent history whose assistant turns lost their reasoning field.
 AgentsWireReasoningField(){ ## the calls this turn carries, empty for a reply
 	local reasonText
 	[ "${harnessNoneForm:-}" = thinking:disabled ] || return 0
@@ -127,9 +103,7 @@ AgentsWireReasoningField(){ ## the calls this turn carries, empty for a reply
 	printf '%s' ',"reasoning_content":"'"$( printf '%s' "$reasonText" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"'"'
 }
 
-## Reconstructed from the same scalar fields the reader pulls out, since only a scalar
-## leaf is addressable. id and name are escaped because neither is guaranteed free of
-## `"` or `\`, which would corrupt the next request rather than mis-render text.
+## id and name are escaped: neither is guaranteed free of quote or backslash.
 AgentsWireAssistantToolCallsRecord(){
 	local recordCalls="$1"
 	printf '%s' '{"role":"assistant","content":null,"tool_calls":['"$recordCalls"']'"$( AgentsWireReasoningField "$recordCalls" )"'}'
@@ -145,16 +119,14 @@ AgentsWireToolCallEntry(){
 	printf '%s' "{\"id\":\"$entryIdEsc\",\"type\":\"function\",\"function\":{\"name\":\"$entryNameEsc\",\"arguments\":\"$entryArgsEsc\"}}"
 }
 
-## One role:tool result per call, keyed by that exact tool_call_id, passed through verbatim. With a date
-## (the reply layer's, AgentsTranscriptReplyDate) the content is two text parts, the result and the date.
+## One role:tool result per call; with a date, the content is two text parts.
 AgentsWireToolResultRecord(){ ## call id, result text, date line (optional), image mime (optional), image data (optional)
 	local resultCallId="$1" resultText="$2" resultDate="${3:-}" resultMime="${4:-}" resultData="${5:-}" resultCallIdEsc resultTextEsc
 	resultCallIdEsc="$resultCallId"
 	AgentsWireEscapeBare "$resultCallId" > /dev/null || resultCallIdEsc="$( printf '%s' "$resultCallId" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"
 	## Valid UTF-8 only: a byte cap can cut a character, and the service refuses the whole request for one bad byte.
 	resultTextEsc="$( printf '%s' "$resultText" | { iconv -f UTF-8 -t UTF-8 -c 2> /dev/null || cat ; } | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"
-	## A Read of an image on a preset that takes images: the tool result stays text (this wire's tool result
-	## carries text only), and the core appends the image as a separate user message through AgentsWireImageRecord.
+	## This wire's tool result is text only, so an image follows as its own user message.
 	if [ -n "$resultDate" ] ; then
 		printf '%s' '{"role":"tool","tool_call_id":"'"$resultCallIdEsc"'","content":[{"type":"text","text":"'"$resultTextEsc"'"},{"type":"text","text":"'"$( printf '%s' "$resultDate" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"'"}]}'
 		return 0
@@ -162,20 +134,12 @@ AgentsWireToolResultRecord(){ ## call id, result text, date line (optional), ima
 	printf '%s' '{"role":"tool","tool_call_id":"'"$resultCallIdEsc"'","content":"'"$resultTextEsc"'"}'
 }
 
-## The image part this wire sends after a tool result: a user message whose content is one text part naming
-## what was read and one image_url part holding the data URL. Prints nothing where there is no image.
 AgentsWireImageRecord(){ ## image mime, image data
 	[ -n "${1:-}" ] && [ -n "${2:-}" ] || return 0
 	printf '%s' '{"role":"user","content":[{"type":"text","text":"Read returned an image, shown to you now."},{"type":"image_url","image_url":{"url":"data:'"$1"';base64,'"$2"'"}}]}'
 }
 
-## The prompt-cache routing key: one value for every session of one workspace on one provider and one model, every
-## round and every restart, so the provider routes them all to the same cache and the prefix they share (the tools and the
-## team's common instruction) is cached once for all of them, not once for each. It is the cksum of the workspace, the provider
-## and the model, so it names none of them. Computed once, here, at source time, which is after the tier has picked the model.
-## HARNESS_PROMPT_CACHE_KEY=off in a leaf or the environment leaves it empty, and an empty key sends neither the body field nor
-## the header. xAI also takes it as the x-grok-conv-id header, which rides the declared extra headers the core already sends on
-## every attempt.
+## One prompt-cache routing key per workspace, provider and model, as a cksum naming none (MAGIC.md).
 agentsWirePromptCacheKey=""
 if [ "${HARNESS_PROMPT_CACHE_KEY:-on}" != "off" ] ; then
 	agentsWirePromptCacheKey="$( printf '%s\n%s\n%s\n' "${MMDAPP:-}" "${harnessProviderName:-}" "${harnessModel:-}" | cksum )"
@@ -188,18 +152,10 @@ if [ "${HARNESS_PROMPT_CACHE_KEY:-on}" != "off" ] ; then
 	esac
 fi
 
-## The floor in the order of its names, once, at the first request: the core has done its edits of the literal by then.
-## It is the same text in every member's request, so the provider's own prefix cache finds it there. A sort that changed the byte
-## count is not trusted.
+## The tool floor is sorted once, at the first request; a changed byte count is not trusted.
 agentsWireToolsSortedDone=""
 
-## Appends in a fixed order, for the prompt cache. An empty $harnessReasoningEffort
-## omits the key entirely: this wire rejects an empty string where it accepts absence.
-## An empty $harnessToolChoice is this wire's own default, and the key never moves.
-## An empty $harnessOutputTokens omits max_tokens, so the provider applies the model's own.
-## An empty $agentsWirePromptCacheKey omits prompt_cache_key; set, it never changes.
-## $harnessMcpToolsJson is enumerated again before every round, so `tools` is
-## byte-identical from one round to the next exactly while that set is unchanged.
+## Fields stay in a fixed order for the prompt cache; an empty value omits its key.
 AgentsWireRequestBody(){
 	local bodyMessagesJson bodyOut bodySorted
 	if [ -z "$agentsWireToolsSortedDone" ] ; then
@@ -207,26 +163,22 @@ AgentsWireRequestBody(){
 		bodySorted="$( printf '%s\n' "$harnessToolsJson" | LC_ALL=C awk -v shape=lines -f "$harnessHere/harness/AgentsHarnessToolsSort.awk" )"
 		[ "${#bodySorted}" -ne "${#harnessToolsJson}" ] || harnessToolsJson="$bodySorted"
 	fi
-	bodyMessagesJson="$( IFS=, ; echo "[${harnessMessages[*]}]" )"
-	## `tools` comes BEFORE `messages`: the floor is the same bytes for every member, so a provider that reads the body in
-	## order can hold it once behind the model and ahead of the messages; after the messages it would sit behind every member's and
-	## every run's own words and never be part of the shared prefix. The messages keep their order, the system first.
-	## A RUN WITH NO TOOLS (MDAT_HARNESS_TOOLS_OFF=yes, the plain agent) sends no tools and no tool choice; every other body is as it was.
+	local IFS=,
+	bodyMessagesJson="[${harnessMessages[*]}]"
+	## tools precede messages, so the shared floor sits ahead of every member's words.
 	if [ "${MDAT_HARNESS_TOOLS_OFF:-}" = yes ] ; then
 		bodyOut='{"model":"'"$harnessModel"'","messages":'"$bodyMessagesJson""${harnessOutputTokens:+,\"max_tokens\":$harnessOutputTokens}"',"stream":true,"stream_options":{"include_usage":true}'
 	else
 		bodyOut='{"model":"'"$harnessModel"'","tools":'"${harnessToolsJson%]}${harnessMcpToolsJson:-}"'],"messages":'"$bodyMessagesJson"',"tool_choice":"'"${harnessToolChoice:-auto}"'"'"${harnessOutputTokens:+,\"max_tokens\":$harnessOutputTokens}"',"stream":true,"stream_options":{"include_usage":true}'
 	fi
-	## A server that takes parallel tool calls is told so, and one that does not is not asked:
-	## HARNESS_PARALLEL_TOOL_CALLS=on is the leg's own declaration, never inferred.
+	## Parallel tool calls are asked only where the leg declares them.
 	case "${HARNESS_PARALLEL_TOOL_CALLS:-}" in
 		on|true|1) bodyOut="$bodyOut"',"parallel_tool_calls":true' ;;
 		off|false|0) bodyOut="$bodyOut"',"parallel_tool_calls":false' ;;
 	esac
 	[ -z "$agentsWirePromptCacheKey" ] || bodyOut="$bodyOut"',"prompt_cache_key":"'"$agentsWirePromptCacheKey"'"'
 	[ -z "$harnessReasoningEffort" ] || bodyOut="$bodyOut"',"reasoning_effort":"'"$harnessReasoningEffort"'"'
-	## The effort none of a family that switches its thinking off (AgentsHarnessEffortApply): by the thinking field, or by the chat
-	## template for a server that obeys the template and not that field (the none form thinking:template).
+	## A family switches thinking off by its field, or by the chat template.
 	if [ -n "${harnessThinkingOff:-}" ] ; then
 		case "${harnessNoneForm:-}" in
 			thinking:template) bodyOut="$bodyOut"',"chat_template_kwargs":{"enable_thinking":false}' ;;
@@ -237,8 +189,7 @@ AgentsWireRequestBody(){
 	printf '%s' "$bodyOut"
 }
 
-## A stated, loud failure in place of the bare set -e kill an unguarded assignment
-## produces when the reader's own rc is non-zero and nothing downstream tests it.
+## Fails aloud, where an unguarded assignment would die silently under set -e.
 AgentsWireResponseField(){
 	local fieldPath="$1" fieldRc=0 fieldValue
 	fieldValue="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="$fieldPath" -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || fieldRc=$?
@@ -262,27 +213,19 @@ AgentsWireToolCallArgs(){
 	AgentsWireResponseField "choices.0.message.tool_calls.$1.function.arguments"
 }
 
-## Optional: used only to explain an otherwise-empty final answer.
 AgentsWireFinishReason(){
 	printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=choices.0.finish_reason -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null || :
 }
 
-## Column this block has reached, owned here rather than passed in and out across a
-## function boundary. Set to the gutter where a block opens, advanced by the wrap, and
-## meaningless outside one thinking block.
 agentsWireThinkCol=0
 agentsWireThinkGutter="${harnessProgressGutter:-18}"
 
-## Lays out an already-sanitised thinking fragment: whole words only, wrapped to the
-## terminal and indented to the gutter so a continuation reads as thinking rather than
-## as the harness speaking. Forks nothing -- this runs per streamed delta.
+## Wraps sanitised thinking to the gutter; forks nothing, as it runs per delta.
 AgentsWireThinkingWrap(){ ## sanitised text
 	local wrapWord wrapGlobWasOff wrapWidth="${COLUMNS:-100}"
 	case "$wrapWidth" in ''|*[!0123456789]*) wrapWidth=100 ;; esac
 	[ "$wrapWidth" -ge 40 ] || wrapWidth=100
-	## Word-splitting is wanted here; pathname expansion is not. An unquoted $1
-	## would glob a model's `*` or `?` against the filesystem and print filenames
-	## in place of its words. Restored exactly as found, never forced back on.
+	## Split words, never glob a model's * into filenames; the option is restored as found.
 	case "$-" in *f*) wrapGlobWasOff=1 ;; *) wrapGlobWasOff="" ; set -f ;; esac
 	for wrapWord in $1 ; do
 		if [ $(( agentsWireThinkCol + ${#wrapWord} + 1 )) -gt "$wrapWidth" ] ; then
@@ -295,12 +238,7 @@ AgentsWireThinkingWrap(){ ## sanitised text
 	[ -n "$wrapGlobWasOff" ] || set +f
 }
 
-## Ends the current thinking line and starts the next one in the gutter. This is what
-## keeps a model's own paragraphs and lists intact: the sanitiser folds every C0 byte
-## to a space, newlines included, so without this the reasoning arrives as one blob no
-## amount of wrapping can restore. Re-indenting each line into the gutter is also what
-## keeps the guard's intent -- nothing the model emits reaches column zero, so it still
-## cannot forge this harness's own chrome.
+## Keeps the model's line breaks, indented, so nothing it emits reaches column zero.
 AgentsWireThinkingBreak(){
 	if [ -n "$thinkingBuf" ] ; then
 		AgentsWireThinkingWrap "$thinkingBuf"
@@ -310,11 +248,7 @@ AgentsWireThinkingBreak(){
 	agentsWireThinkCol="$agentsWireThinkGutter"
 }
 
-## Takes one sanitised reasoning segment and buffers it to whitespace before wrapping:
-## a delta arrives mid-word, so emitting each one as its own words would split `think`
-## and `ing` into two. The split on real newlines and the sanitising of each segment
-## happen in AgentsOpenAiChatStream.awk, which sends a segment as `S` and a newline as
-## `B`; the control-byte guard still runs over every byte, once per segment as before.
+## Buffers to whitespace, since a delta arrives mid-word.
 AgentsWireThinkingFeedSafe(){ ## sanitised segment
 	thinkingBuf="$thinkingBuf$1"
 	case "$thinkingBuf" in
@@ -326,8 +260,7 @@ AgentsWireThinkingFeedSafe(){ ## sanitised segment
 	esac
 }
 
-## One field of a record from the stream consumer, into $agentsWireField: a line
-## holding its count of newlines, then that many lines and one more. Builtins only.
+## One stream field into agentsWireField: a newline count, then that many lines plus one.
 agentsWireField=""
 AgentsWireStreamField(){
 	local fieldLines fieldPart
@@ -340,9 +273,6 @@ AgentsWireStreamField(){
 	done
 }
 
-## Closes an open thinking block: flushes the partial word still buffered, then ends
-## the line. Written once because both the content arm and the tool-call arm close it,
-## and two copies of the same compound condition drift.
 AgentsWireThinkingClose(){ ## buffer-variable name is this wire's own $thinkingBuf
 	[ -n "$thinkingOpen" ] || return 0
 	if [ -n "$thinkingBuf" ] ; then
@@ -353,11 +283,7 @@ AgentsWireThinkingClose(){ ## buffer-variable name is this wire's own $thinkingB
 	printf '\n' >&2
 }
 
-## Reads SSE off stdin and, on a clean `[DONE]`, leaves this round's accumulators in
-## $harnessScratch for AgentsWireSynthesizeResponse below. That state lives in files
-## because `curl | while read` runs the loop in a subshell, which bash 3.2 cannot avoid.
-## One awk, AgentsOpenAiChatStream.awk, reads the whole stream and writes every
-## stream.* file; this loop only shows what it hands back, in the order it arrives.
+## One awk writes the stream.* files; this loop shows what it hands back (a pipe loop is a subshell).
 AgentsWireStreamConsume(){
 	local streamTag thinkingOpen tcSeen=0 usageShown tcIndexField
 	local thinkingBuf="" thinkingEmit=""
@@ -367,7 +293,6 @@ AgentsWireStreamConsume(){
 	while IFS= read -r streamTag ; do
 		case "$streamTag" in
 			K)
-				## A thinking line with no answer behind it still ends here.
 				AgentsWireThinkingClose
 			;;
 			U)
@@ -378,7 +303,6 @@ AgentsWireStreamConsume(){
 				printf '\n%s\n' "   💾 ${harnessDim}prompt cache -- $usageShown prompt tokens this round, cached:${harnessOff} ${harnessValue}$agentsWireField${harnessOff}" >&2
 			;;
 			O)
-				## Opened by the first fragment, so a model emitting none shows no block at all.
 				if [ -z "$thinkingOpen" ] ; then
 					thinkingOpen=1
 					thinkingBuf=""
@@ -387,9 +311,7 @@ AgentsWireStreamConsume(){
 				fi
 			;;
 			S)
-				## Wrapped to the gutter rather than run as one long line. The text is
-				## already sanitised -- every C0 byte and DEL is a space by the time it
-				## arrives -- so this decides line breaks and nothing else.
+				## Already sanitised, so only line breaks are decided here.
 				AgentsWireStreamField || break
 				AgentsWireThinkingFeedSafe "$agentsWireField"
 			;;
@@ -397,9 +319,7 @@ AgentsWireStreamConsume(){
 				AgentsWireThinkingBreak
 			;;
 			X)
-				## The stream awk found a tool-call index bash's own arithmetic refuses, and
-				## stopped there. Repeating that step stops this loop exactly where, and
-				## with exactly the message, it always did.
+				## A tool-call index bash cannot add stops here with bash's own message.
 				AgentsWireStreamField || break
 				AgentsWireStreamField || break
 				tcIndexField="$agentsWireField"
@@ -407,7 +327,6 @@ AgentsWireStreamConsume(){
 			;;
 			C)
 				AgentsWireStreamField || break
-				## The answer starts on its own line, never continuing an open thinking one.
 				AgentsWireThinkingClose
 				## Live prose echo; ESC, CR and BS dropped so it cannot forge our chrome.
 				printf '%s' "${agentsWireField//[$'\033'$'\r'$'\b']/ }" >&2
@@ -419,17 +338,14 @@ AgentsWireStreamConsume(){
 		-f "$harnessHere/harness/AgentsOpenAiChatStream.awk" )
 }
 
-## Builds the exact document shape a non-streaming response has, so everything
-## downstream in the core reads a document it cannot tell apart from a real one --
-## rather than a second, streaming-shaped dispatch path for the same bug to hide in.
+## Builds the non-streaming document shape, so the core has one dispatch path.
 AgentsWireSynthesizeResponse(){
 	local synthToolCount="" synthFinishReason="" synthCalls="" synthIdx=0
 	local synthId synthName synthArgs synthContent synthContentEsc synthReasoning synthReasoningEsc
 	{ IFS= read -r synthToolCount ; } 2>/dev/null < "$harnessScratch/stream.tool.count" || :
 	[ -n "$synthToolCount" ] || synthToolCount=0
 	{ IFS= read -r synthFinishReason ; } 2>/dev/null < "$harnessScratch/stream.finish_reason" || :
-	## The thinking-mode answer's reasoning, escaped once, for the turn built from this
-	## document to carry back.
+	## Reasoning is escaped once, for the next turn to carry back.
 	synthReasoning="$( cat "$harnessScratch/stream.reasoning" 2>/dev/null )" || :
 	synthReasoningEsc=""
 	[ -z "$synthReasoning" ] || synthReasoningEsc=',"reasoning_content":"'"$( printf '%s' "$synthReasoning" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"'"'
@@ -452,12 +368,7 @@ AgentsWireSynthesizeResponse(){
 	fi
 }
 
-## The body decides success or failure, never curl's exit status, which succeeds on a
-## 4xx error body. Two envelopes reach this wire, both MEASURED unauthenticated: flat,
-## {"status":n,"error":"CODE","message":"..."}, and nested, {"error":{"code":...,"type":...}}.
-## A success body carries no top-level `error` at all, which is what keeps the two apart.
-## xAI's flat shape, MEASURED 2026-09-28, is {"code":"not-found","error":"<message>"}.
-## Prints the code and returns: 0 an error body, 3 the success case, anything else unparseable.
+## The body decides success: rc 0 an error body, 3 success, else unparseable. Envelopes: MAGIC.md.
 AgentsWireErrorCode(){
 	local errRc=0 errCode errType
 	errCode="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=error -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || errRc=$?

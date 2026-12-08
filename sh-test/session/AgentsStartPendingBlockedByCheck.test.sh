@@ -39,6 +39,8 @@ export RIG_MOVE_LOG="$rigMoveLog"
 export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_WORKSPACE_MODE=team-rig MDSC_CMD=check
 ## Sourced as the schedule thread sources them, with no `set -u`: they read variables a caller may not have set.
 set +u
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleFlags.include"
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.include"
 MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
 set -u
 type AgentsToolsScheduleStartPending > /dev/null 2>&1 || rigRefuse "AgentsToolsScheduleStartPending is not defined by sourcing the schedule's functions"

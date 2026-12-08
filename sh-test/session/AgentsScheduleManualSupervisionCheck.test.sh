@@ -48,6 +48,7 @@ rigAssert(){ ## what is asserted, got, want
 ## THE STUBS ARE FUNCTIONS OF THE RIG, defined after the include loads, so its guarded loads keep them: the flag read,
 ## the record list and the liveness read are the rig's own, and nothing of the workspace is touched.
 cat > "$rigTmp/prelude.sh" <<'PRELUDE'
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.include" || exit 1
 . "$RIG_INCLUDE" || exit 1
 AgentsToolsScheduleStartsAllowed(){ return 0 ; }
 AgentsToolsSchedulePassFlagsInto(){ printf -v "$1" '%s' 'worktime: yes
@@ -57,6 +58,7 @@ AgentsToolsLivenessOf(){ printf 'alive\n' ; }
 AgentsToolsScheduleDismiss(){ printf 'dismiss %s\n' "$*" >> "$RIG_CALLS" ; }
 PRELUDE
 cat > "$rigTmp/prelude-kill.sh" <<'PRELUDE'
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.include" || exit 1
 . "$RIG_INCLUDE" || exit 1
 AgentsToolsManagerSessionKill(){ printf 'kill %s\n' "$*" >> "$RIG_CALLS" ; }
 PRELUDE

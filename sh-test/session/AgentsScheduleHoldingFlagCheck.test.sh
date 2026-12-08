@@ -54,6 +54,8 @@ rigAssert(){ ## what is asserted, got, want
 ## ONE PRELUDE, AND EVERY CALL IS A SHELL OF ITS OWN OVER IT. The includes are sourced first, the schedule and its override operation, because they define these very functions:
 ## a stand-in placed before it is overwritten by the real one, and the check then measures the real schedule instead of its rig.
 cat > "$rigTmp/prelude.sh" <<'PRELUDE'
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleCommon.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.include" || exit 1
 . "$RIG_INCLUDE" || exit 1
 . "${RIG_INCLUDE%/*}/AgentsTools.ScheduleOverride.include" || exit 1
 ## magic-team --select-default <key> <fallback> | --upsert <key> <value> | --delete <key>

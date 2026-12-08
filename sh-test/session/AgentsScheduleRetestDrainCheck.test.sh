@@ -73,6 +73,8 @@ rigPass(){ ## pace line
 			export RIG_DRAIN_LOG RIG_PACE CHECK_STEP_STANDIN
 			set +e +u
 			mkdir -p "$MMDAPP" 2> /dev/null
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
 			## The pace is the line this rig hands over: the step reads it through the pass reader, which stands in for the machine here.
 			AgentsToolsSchedulePaceText(){ printf "%s\n" "$RIG_PACE" ; return 0 ; }

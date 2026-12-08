@@ -36,6 +36,7 @@ mkdir -p "$rigWs/.local/agents" "$rigTmp/store/board" || exit 1
 export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigTmp/store" MDLT_ORIGIN="$MDLT_ORIGIN"
 cd "$rigWs" || exit 1
 set -- check
+. "$rigPackage/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
 . "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1 || rigRefuse "the Dispatcher include would not load"
 
 ## The measure as it stands: the median MACHINERY time (mach_ms) of the calls of LIVE runs within the window (MDAT_TOOL_PACE_WINDOW_SECONDS,

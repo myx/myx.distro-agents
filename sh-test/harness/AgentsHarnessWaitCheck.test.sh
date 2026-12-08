@@ -1,19 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the WAIT class -- `--wait-for-input` and the `Wait`
-## harness tool that drives it. AgentsHarnessSelfCheck.test.awk beside it proves `Wait`
-## occupies its four structural sites and nothing whatever about a wait returning:
-## a build where TIMEOUT returned 1, or where an unknown source kind timed out
-## instead of erroring, leaves that report byte-identical to a clean one. This one
-## RUNS the operation and the tool -- early return, the TIMEOUT/ERROR split, an
-## unknown kind, a failing source among several, the --wait-since-utime baseline,
-## the source listing, the --wait-include-own mismatch refusal, and the own-post
-## filter it governs -- and then runs the marker back through the real harness
-## to prove it reaches the model as what it was. Offline by construction: a fake
-## `curl` is first on PATH and refuses every request that is not one of this
-## check's own canned model rounds, every source used is a `file:` source under
-## this check's own temp tree, and nothing outlives the EXIT trap.
-## THE MEMBER IS NAMED WITH --team-member, never positionally: S21.3 retired the positional,
-## and the operation refuses a bare member name in front of its own arguments.
+## Behavioural check that --wait-for-input and the Wait tool really return, run rather than read. Offline:
+## a fake curl and file: sources under the rig's tree. What each row guards: MAGIC.md, "AgentsHarnessWaitCheck".
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -24,8 +11,7 @@ rigInclude="$rigHere/wait/AgentsTools.MemberWait.include"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigMember="magic-tester"
 
-## Refusing to report is this function's whole job: a rig that could not reach its
-## subject must never reach its PASS lines, which read exactly like a result.
+## A rig that cannot reach its subject refuses, never printing PASS lines.
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -39,27 +25,13 @@ rigRefuse(){
 rigTmp="$( rigTempDir AgentsHarnessWaitCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
-## The main operation gets a rig workspace of its own, never the real one: MMDAPP
-## points at a scratch tree with its own .local/.agents tokens, so a Slack-shaped
-## scenario here never reads the real team's config or writes into the real comms
-## cache under the workspace this check happens to run from.
+## A rig workspace of its own, so nothing reads real tokens or writes the real comms cache.
 rigOpWs="$rigTmp/ws"
 mkdir -p "$rigOpWs/.local/.agents" "$rigOpWs/.local/temp"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIGWAITTEAM\nSLACK_CHANNEL_HUMAN_OWNER=URIGWAITOWNER\nSLACK_BOT_TOKEN=rig-bot-token-WAITTEAM\n' > "$rigOpWs/.local/.agents/magic-team.agent.env"
 printf 'SLACK_USER_TOKEN=rig-user-token-WAITTESTER\n' > "$rigOpWs/.local/.agents/$rigMember.agent.env"
 
-## Every request any part of this check could issue passes through here, and it
-## opens no socket. A model round replays this round's canned stream; anything
-## else -- a Slack read above all -- is recorded and refused. The log is what turns
-## "offline" from an intention into an assertion: the scenarios below check it is
-## empty, and the closing one checks nothing in it ever named Slack.
-## The fake binaries this rig puts on PATH are REAL FILES under sh-test/check-fixtures
-## and are copied, never carried here in a heredoc: a delimiter lost inside a body
-## that is itself shell takes the rest of this check with it, and a check that stops
-## checking still prints its PASS lines. A missing fixture refuses instead.
-## A team identity, for the scenarios that name --agent: the harness serves a member only
-## when its basic.md is readable at the skillset root (AgentsUniversalHarness.sh's own gate),
-## so the rig carries the one member it names and points MDAT_SKILLSET_ROOT at it.
+## Fake binaries are copied fixtures, and the rig carries the one member identity it names.
 mkdir -p "$rigTmp/skills/$rigMember"
 printf -- '---\nmaintainers: rig\nattendance: present\n---\nrig identity\n' > "$rigTmp/skills/$rigMember/$rigMember.basic.md"
 MDAT_SKILLSET_ROOT="$rigTmp/skills" ; export MDAT_SKILLSET_ROOT
@@ -76,9 +48,7 @@ export RIG_CURL_LOG
 : > "$RIG_CURL_LOG"
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check could issue real requests"
 
-## A provider stub's job, done here instead: the core refuses to start without these.
-## The host is a reserved .invalid name that can never resolve and the token is a
-## literal, so nothing in this rig can reach a service or spend a credential.
+## The values a provider stub sets; the .invalid host and literal token reach no service.
 export HARNESS_PROVIDER_NAME="wait-check rig"
 export HARNESS_SELF_NAME="AgentsHarnessWaitCheck.test.sh"
 export HARNESS_ENDPOINT="https://harness-wait-check.invalid/v1/chat/completions"
@@ -115,9 +85,6 @@ rigVerdict(){ ## scenario title
 	rigScenarioFail=0
 }
 
-## yes/no rather than a status, so both directions are values a failure can print.
-## A file that was never written gets its own third value: it is not the same
-## finding as one written without the text, and a bare `no` would read as one.
 rigHolds(){ ## file, text
 	[ -f "$1" ] || { printf 'no-such-output' ; return 0 ; }
 	case "$( cat "$1" )" in
@@ -126,51 +93,35 @@ rigHolds(){ ## file, text
 	esac
 }
 
-## The FIRST line, not a substring anywhere: the contract is that stdout OPENS with
-## the marker, and a marker buried under a line of bootstrap noise is a different
-## build from a conforming one while every substring probe reads them alike.
 rigMarker(){ ## stdout file
 	[ -f "$1" ] || { printf 'no-such-output' ; return 0 ; }
 	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 
-## ... and exactly one of them. Two markers on one stdout is a caller reading the
-## first and acting on the second.
 rigMarkerLines(){ ## stdout file
 	LC_ALL=C awk '/^WAIT-RESULT: / { markerCount++ ; } END { print markerCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-output'
 }
 
-## The seconds the operation itself reports it spent, off its own `# waited:` line.
 rigWaited(){ ## stdout file
 	LC_ALL=C awk '/^# waited: / { waitedLine = $0 ; sub(/^# waited: /, "", waitedLine) ; sub(/s of .*/, "", waitedLine) ; } END { if ( waitedLine == "" ) { waitedLine = "no-waited-line" ; } print waitedLine ; }' "$1" 2>/dev/null || printf 'no-such-output'
 }
 
-## The poll rounds the operation itself reports, off the same line. A row that has to
-## say how many rounds ran reads this, never the clock: a round counts when the
-## operation says it took one, whatever the machine was doing at the time.
+## Rounds are read from the operation's own line, never the clock.
 rigRoundsOf(){ ## stdout file -- the poll rounds the operation reports
 	LC_ALL=C awk '/^# waited: / { roundText = $0 ; sub(/.*bound, /, "", roundText) ; sub(/ poll round.*/, "", roundText) ; } END { if ( roundText == "" ) { roundText = "no-rounds-line" ; } print roundText ; }' "$1" 2>/dev/null || printf 'no-such-output'
 }
 
-## The `# sources:` line WHOLE. A wait now watches the defaults beside what it names,
-## so the set it says it watched is what the row has to compare: a substring would
-## pass on a set that lost a source of its own or kept one it should not.
+## The whole sources line, since a substring would pass on a changed set.
 rigSourcesLine(){ ## stdout file
 	[ -f "$1" ] || { printf 'no-such-output' ; return 0 ; }
-	LC_ALL=C awk '/^# sources: / { line = $0 ; found = 1 ; } END { if ( ! found ) { line = "no-sources-line" ; } print line ; }' "$1"
+	LC_ALL=C awk '/^# sources: / { sourcesLine = $0 ; lineFound = 1 ; } END { if ( ! lineFound ) { sourcesLine = "no-sources-line" ; } print sourcesLine ; }' "$1"
 }
 
-## Requests that are not this rig's own Slack-shaped ones. The defaults a session wait
-## adds (the team channel and the owner DM) make Slack reads ordinary in rows that used
-## to make none, so such a row proves what it always meant -- nothing escaped -- by the
-## shape of the log instead of by the log being empty.
 rigSlackEscapes(){ ## log file
 	[ -f "$1" ] || { printf 'no-such-log' ; return 0 ; }
 	LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
 }
 
-## A bound reported as a token rather than a bare number, so a failure prints what
-## it actually measured instead of `1` against `1`.
 rigWithin(){ ## value, ceiling
 	case "$1" in
 		''|*[!0123456789]*) printf 'not-a-number-%s' "$1" ; return 0 ;;
@@ -186,17 +137,10 @@ rigAtLeast(){ ## value, floor
 	printf 'at-least-%s' "$2"
 }
 
-## The text the MODEL was shown as this call's result, pulled out of the request
-## body on its own. Asserting against the whole body would be vacuous: the body
-## also carries the Wait tool's own description, which states every phrase a result
-## can carry -- TIMEOUT, COMPLETE SUCCESSFUL wait, the wait could not be performed --
-## so a probe over the body reports them present whatever the tool returned.
+## The tool result alone: the request body also carries the tool description with every phrase.
 rigToolResult(){ ## request-body file, destination file
 	[ -f "$1" ] || { printf 'no-such-request\n' > "$2" ; return 0 ; }
-	## The body is not one line -- the system prompt reaches it carrying its own
-	## newlines -- so this walks the whole file and keeps the FIRST tool result,
-	## rather than answering once per line. The tool message has its result and, beside it, the date:
-	## rigReplyBare gives the result alone, as the message had it before the date part.
+	## Keeps the first tool result across lines, without the date part.
 	rigReplyBare < "$1" | LC_ALL=C awk '
 		foundResult == 0 {
 			roleAt = index($0, "\"role\":\"tool\"") ;
@@ -216,9 +160,6 @@ rigToolResult(){ ## request-body file, destination file
 	' > "$2"
 }
 
-## The result's OPENING, not a substring of it: the contract is that the marker is
-## the first thing read, and the tool is what has to preserve that across its own
-## boundary.
 rigPrefix(){ ## file, prefix
 	[ -f "$1" ] || { printf 'no-such-output' ; return 0 ; }
 	case "$( cat "$1" )" in
@@ -234,19 +175,12 @@ rigCurlNamed(){ ## substring
 	LC_ALL=C awk -v wantText="$1" 'index($0, wantText) > 0 { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 
-## The operation, on the very path the Wait tool resolves, with its output in files
-## rather than a capture: the operation drives reads that fork, and a capture
-## returns on pipe EOF rather than on the process that holds it.
+## Output goes to files: a capture returns on pipe EOF, not on the process.
 rigOpStatus=0
 rigOpElapsed=0
 rigOpOut=""
 rigOpErr=""
-## The longest any one call here may take. The scenario proving an unknown kind
-## refuses at second zero has to name a bound long enough that returning at it
-## would be unmistakable, and a build that stopped refusing would then sit on that
-## bound: an instrument for "does a wait ever return" cannot be one that hangs when
-## it does not. The operation is backgrounded directly so $! is the real killable
-## pid, and the wait is on the process rather than on a pipe.
+## The longest one call may take, so a build that never returns is killed.
 rigOpGuard=45
 rigOp(){ ## output basename, the member the wait acts as, then the operation's own arguments
 	local opName="$1" opMember="${2:-}" opStart opEnd opPid opWatchPid
@@ -268,8 +202,7 @@ rigOp(){ ## output basename, the member the wait acts as, then the operation's o
 		kill -TERM "$opPid" 2>/dev/null || :
 		sleep 2
 		kill -KILL "$opPid" 2>/dev/null || :
-		## The operation names its own working directory after its own pid, so a
-		## killed run's leftovers are removable by name rather than by pattern.
+		## The killed run's working folder is named by its pid.
 		rm -rf -- "$rigOpWs/.local/temp/mdat-member-wait.$rigMember.$opPid"
 	) &
 	opWatchPid=$!
@@ -280,8 +213,6 @@ rigOp(){ ## output basename, the member the wait acts as, then the operation's o
 	rigOpElapsed=$(( opEnd - opStart ))
 }
 
-## An arrival, mid-wait. Backgrounded directly so $! is the real killable pid and
-## the scenario can wait on the process rather than on a pipe.
 rigWriterPid=""
 rigDropAfter(){ ## seconds, file, text
 	( sleep "$1" ; printf '%s\n' "$3" >> "$2" ) &
@@ -292,14 +223,7 @@ rigDropDone(){
 	rigWriterPid=""
 }
 
-## ---------------------------------------------------------------------------
-## 1. An arrival mid-wait returns on the arrival, not on the bound. The named
-##    since gives the file an EMPTY baseline, so whichever round first sees the
-##    marker calls it an arrival: a machine slow enough to start the wait after
-##    the drop is a wait that arrived early, not one that lost it to its baseline.
-##    The latency is the operation's own `# waited:` and round count, never the
-##    wall clock of a process launch that a loaded machine can stretch by itself.
-## ---------------------------------------------------------------------------
+## 1. An arrival returns on the arrival; the named since gives an empty baseline, and rounds measure latency.
 rigDropA="$rigTmp/dropA.txt"
 : > "$rigDropA"
 rigDropAfter 1 "$rigDropA" RIG-ARRIVAL-MARKER
@@ -312,17 +236,12 @@ rigAssert "it returned on the arrival, not the bound" "$( rigWithin "$( rigWaite
 rigAssert "it took the first round or the next one"   "$( rigWithin "$( rigRoundsOf "$rigOpOut" )" 3 )" "within-3"
 rigAssert "it names the source that fired"            "$( rigHolds "$rigOpOut" "# arrived on: file:$rigDropA" )" yes
 rigAssert "it carries what that source now holds"     "$( rigHolds "$rigOpOut" 'RIG-ARRIVAL-MARKER' )" yes
-## The probe-failure line is absent HERE, which is what makes its presence in
-## scenario 4 a finding rather than boilerplate every wait prints.
+## Absent here, so its presence in scenario 4 is a finding.
 rigAssert "no probe was reported as unable to run"    "$( rigHolds "$rigOpOut" 'probes that could not run' )" no
 rigAssert "no request left this box"                  "$( rigCurlCalls )" 0
 rigVerdict "an arrival mid-wait returns promptly, naming the source and its content"
 
-## ---------------------------------------------------------------------------
-## 2. TIMEOUT is rc 0, and is not ERROR. The single assertion this whole check
-##    exists for: inverted, an agent loses the choice between waiting again and
-##    escalating. Scenario 1 is its control on the marker, scenario 3 on the rc.
-## ---------------------------------------------------------------------------
+## 2. TIMEOUT is rc 0 and never ERROR.
 rigDropB="$rigTmp/dropB.txt"
 : > "$rigDropB"
 rigOp timeout "$rigMember" --wait-source "file:$rigDropB" --wait-timeout 2 --wait-poll-interval 1
@@ -340,12 +259,7 @@ rigAssert "it names no source as never read"            "$( rigHolds "$rigOpOut"
 rigAssert "no request left this box"                    "$( rigCurlCalls )" 0
 rigVerdict "the bound expires with nothing new -- TIMEOUT, rc 0, and never an error"
 
-## ---------------------------------------------------------------------------
-## 3. An unknown source kind errors at second zero, naming the kinds that exist.
-##    Its control shares the same 600-second bound and answers the other way on
-##    the marker, on the rc and on the diagnostic -- which is the only control
-##    that could: one returning at the bound would take ten minutes to run.
-## ---------------------------------------------------------------------------
+## 3. An unknown kind errors at second zero; the control shares its bound.
 rigOp unknown-kind "$rigMember" --wait-source "pigeon:roost" --wait-timeout 600 --wait-poll-interval 1
 rigAssert "the marker line opens stdout"                "$( rigMarker "$rigOpOut" )" "WAIT-RESULT: ERROR"
 rigAssert "exactly one marker line"                     "$( rigMarkerLines "$rigOpOut" )" 1
@@ -366,11 +280,7 @@ rigAssert "control: also at second zero"                "$( rigWithin "$rigOpEla
 rigAssert "control: no kinds-this-build diagnostic"     "$( rigHolds "$rigOpErr" 'Kinds this build carries' )" no
 rigVerdict "an unknown source kind -- ERROR at second zero, rc 1, naming the kinds that exist"
 
-## ---------------------------------------------------------------------------
-## 4. One source that cannot be read does not silence the wait over the others.
-##    A relative path is the unreadable one: the file adapter rejects it outright,
-##    so the failure is the adapter's own and needs no unreachable host to stage.
-## ---------------------------------------------------------------------------
+## 4. One unreadable source does not silence the others.
 rigDropD="$rigTmp/dropD.txt"
 : > "$rigDropD"
 rigDropAfter 1 "$rigDropD" RIG-THROUGH-MARKER
@@ -383,8 +293,7 @@ rigAssert "the good source is the one that fired"       "$( rigHolds "$rigOpOut"
 rigAssert "its content came through"                    "$( rigHolds "$rigOpOut" 'RIG-THROUGH-MARKER' )" yes
 rigAssert "it returned on the arrival, not the bound"   "$( rigWithin "$rigOpElapsed" 10 )" "within-10"
 
-## The same unreadable source ALONE: a wait that can read nothing still completes,
-## still returns 0, and still says that silence is not quiet.
+## Alone, an unreadable source still completes and is named as never read.
 rigOp failing-source-alone "$rigMember" --wait-source "file:not-an-absolute-path" --wait-timeout 2 --wait-poll-interval 1
 rigAssert "alone: the wait completes"                   "$( rigMarker "$rigOpOut" )" "WAIT-RESULT: TIMEOUT"
 rigAssert "alone: it returns 0"                         "$rigOpStatus" 0
@@ -394,8 +303,7 @@ rigAssert "alone: the never-read line names it"         "$( rigHolds "$rigOpOut"
 rigAssert "alone: it claims no read at all"             "$( rigHolds "$rigOpOut" 'were read' )" no
 rigAssert "alone: it claims no successful wait"         "$( rigHolds "$rigOpOut" 'COMPLETE, SUCCESSFUL' )" no
 
-## One unreadable source beside one readable source that stays empty: the text
-## names which was read and which never was.
+## Beside an empty readable source, only the unread one is named.
 rigDropM="$rigTmp/dropM.txt"
 : > "$rigDropM"
 rigOp failing-source-mixed "$rigMember" --wait-source "file:not-an-absolute-path" --wait-source "file:$rigDropM" --wait-timeout 2 --wait-poll-interval 1
@@ -408,11 +316,7 @@ rigAssert "mixed: the never-read line names only the unread one" "$( LC_ALL=C aw
 rigAssert "no request left this box"                    "$( rigCurlCalls )" 0
 rigVerdict "a source that cannot be read is named while the wait carries on over the rest"
 
-## ---------------------------------------------------------------------------
-## 4b. No --wait-timeout is NO BOUND: the wait returns on an arrival and on nothing
-##     else, and says so. Its control is the unreadable source alone, which an
-##     unbounded wait must not sit on forever: that returns at once as TIMEOUT.
-## ---------------------------------------------------------------------------
+## 4b. No --wait-timeout is no bound; an unreadable-only wait returns at once.
 rigDropNB="$rigTmp/dropNB.txt"
 : > "$rigDropNB"
 rigDropAfter 4 "$rigDropNB" RIG-UNBOUNDED-MARKER
@@ -427,12 +331,7 @@ rigAssert "no bound, nothing readable: at once"         "$( rigWithin "$rigOpEla
 rigAssert "no bound, nothing readable: named"           "$( rigHolds "$rigOpOut" 'WAIT-NEVER-READ: [file:not-an-absolute-path]' )" yes
 rigVerdict "no --wait-timeout is no bound, and an unreadable first round still returns"
 
-## ---------------------------------------------------------------------------
-## 5. The --wait-since-utime baseline switch. Three legs over ONE file holding ONE
-##    unchanging content: the flag is the only difference between the first two,
-##    so each is the other's control, and the third shows what the omitted form
-##    does count.
-## ---------------------------------------------------------------------------
+## 5. --wait-since-utime: named returns what is there, omitted waits for a change.
 rigDropE="$rigTmp/dropE.txt"
 printf 'RIG-PRESENT-MARKER\n' > "$rigDropE"
 rigOp since-named "$rigMember" --wait-source "file:$rigDropE" --wait-since-utime 1 --wait-timeout 30 --wait-poll-interval 1
@@ -458,15 +357,7 @@ rigAssert "omitted: the later line is what arrived"      "$( rigHolds "$rigOpOut
 rigAssert "no request left this box"                     "$( rigCurlCalls )" 0
 rigVerdict "the --wait-since-utime baseline -- named returns what is there, omitted waits for a change"
 
-## ---------------------------------------------------------------------------
-## 5b. A floor ahead of the present. A floor is a moment that has passed: nothing at or
-##     before it counts, so a wait from a later one returns on nothing until that moment
-##     comes, whatever arrives meanwhile. A member's Wait given an epoch ten days ahead
-##     sat deaf in its session thread while three messages addressed to it were posted
-##     there. Refused at second zero, the floor and the present both named. Its controls
-##     share the same 600-second bound and answer the other way: the present itself, and a
-##     floor a minute ahead, which is another clock's "now" -- the ts of a message just posted.
-## ---------------------------------------------------------------------------
+## 5b. A floor ahead of the present is refused, since the wait would be deaf until then.
 rigDropF="$rigTmp/dropF.txt"
 printf 'RIG-PRESENT-MARKER\n' > "$rigDropF"
 rigFloorNow="$( date +%s )"
@@ -486,16 +377,9 @@ rigAssert "control: a ts a minute ahead, another clock's now, is a floor too" "$
 rigAssert "no request left this box"                       "$( rigCurlCalls )" 0
 rigVerdict "a floor ahead of the present -- ERROR at second zero, rc 1, and the present is its control"
 
-## ---------------------------------------------------------------------------
-## 6. The listing reports the KINDS a caller may name. It is checked against the
-##    kinds the build NAMES ($agentsWaitSourceKinds, a plain assignment in the
-##    include) and against the probe functions DEFINED IN THE SOURCE: a kind is
-##    offered only with an adapter behind it, and a helper is not a kind -- the
-##    slack adapter's own person resolver is called by it, never named by a caller,
-##    so counting probe functions would call that helper a twelfth kind.
-## ---------------------------------------------------------------------------
+## 6. The listing offers exactly the kinds the build names, each with a probe in the source.
 rigOp list-sources "$rigMember" --wait-list-sources
-rigKindsNamed="$( LC_ALL=C awk '/^agentsWaitSourceKinds="/ { line = $0 ; sub(/^[^"]*"/, "", line) ; sub(/".*/, "", line) ; kindCount = split(line, kindWord, " ") ; for ( kindAt = 1 ; kindAt <= kindCount ; kindAt++ ) { print kindWord[kindAt] ; } ; }' "$rigInclude" | LC_ALL=C sort | tr '\n' ' ' )"
+rigKindsNamed="$( LC_ALL=C awk '/^agentsWaitSourceKinds="/ { kindsLine = $0 ; sub(/^[^"]*"/, "", kindsLine) ; sub(/".*/, "", kindsLine) ; kindCount = split(kindsLine, kindWord, " ") ; for ( kindAt = 1 ; kindAt <= kindCount ; kindAt++ ) { print kindWord[kindAt] ; } ; }' "$rigInclude" | LC_ALL=C sort | tr '\n' ' ' )"
 rigKindsListed="$( LC_ALL=C awk -F'\t' 'NF == 2 { print $1 ; }' "$rigOpOut" | LC_ALL=C sort | tr '\n' ' ' )"
 rigProbesListed="$( LC_ALL=C awk -F'\t' 'NF == 2 { listedCount++ ; } END { print listedCount + 0 ; }' "$rigOpOut" )"
 rigKindsCount="$( printf '%s' "$rigKindsNamed" | LC_ALL=C awk '{ print NF + 0 ; }' )"
@@ -512,21 +396,12 @@ for rigKind in $rigKindsNamed ; do
 		"$( [ -n "$rigNamedProbe" ] && rigHolds "$rigTmp/wait-family.include" "${rigNamedProbe}(){" || printf 'not-listed' )" yes
 done
 rigAssert "the file adapter is offered by name"         "$( rigHolds "$rigOpOut" 'file' )" yes
-## The negative control: a kind no adapter defines is absent from the listing, so
-## the assertions above are matching what is there rather than matching anything.
 rigAssert "a kind nothing defines is not offered"       "$( rigHolds "$rigOpOut" 'pigeon' )" no
 rigAssert "nor is its function name"                    "$( rigHolds "$rigOpOut" 'AgentsWaitProbePigeon' )" no
 rigAssert "no request left this box"                    "$( rigCurlCalls )" 0
 rigVerdict "--wait-list-sources reports exactly the kinds this build names"
 
-## ---------------------------------------------------------------------------
-## 7. The `Wait` harness tool, through the REAL harness and the REAL wire: the
-##    four sites the self-check reads are exercised instead -- the declaration on
-##    the wire, the announce arm, the dispatch arm, and the operation's own answer
-##    coming back as the tool result. What matters here is that the TIMEOUT/ERROR
-##    split survives the tool boundary: a harness that flattened the two would
-##    leave every assertion above green and still cost the agent the choice.
-## ---------------------------------------------------------------------------
+## 7. The Wait tool through the real harness keeps TIMEOUT and ERROR apart.
 rigScenarioDir=""
 rigStart(){ ## scenario directory name
 	rigScenarioDir="$rigTmp/$1"
@@ -534,14 +409,12 @@ rigStart(){ ## scenario directory name
 	printf '0' > "$rigScenarioDir/round"
 }
 
-## A round answering with one Wait tool call, then the usage chunk the core reads.
 rigWaitStream(){ ## canned-stream file, sources value, timeout value
 	printf 'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"rig-wait-call","type":"function","function":{"name":"Wait","arguments":"{\\"sources\\":\\"%s\\",\\"timeout\\":\\"%s\\"}"}}]}}]}\n' "$2" "$3" > "$1"
 	printf 'data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":20}}\n' >> "$1"
 	printf 'data: [DONE]\n' >> "$1"
 }
 
-## A round answering with plain text and no tool call.
 rigTextStream(){ ## canned-stream file, content
 	printf 'data: {"choices":[{"index":0,"delta":{"content":"%s"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":20}}\n' "$2" > "$1"
 	printf 'data: [DONE]\n' >> "$1"
@@ -551,10 +424,7 @@ rigRunStatus=0
 rigRoundCount=0
 rigRun(){ ## the harness arguments this scenario adds
 	rigRunStatus=0
-	## MMDAPP points at the scenario, so the core's own PreToolUse hooks read no
-	## settings file of the real workspace and the operation's own working
-	## directory is this scenario's too. A session id is the spawn proxy's own,
-	## which the stateful Wait needs for its store; the scenario stands in for it.
+	## MMDAPP is the scenario, so hooks and the wait store never touch the real workspace.
 	RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir" MDAT_SPAWN_SESSION_ID="rig-waitcheck-session" \
 		MDAT_HARNESS_CONTEXT_TOKENS=0 MDAT_HARNESS_MAX_RESTARTS=1 MDAT_WAIT_POLL_SECONDS=1 \
 		"$rigHarness" --access-root "$rigScenarioDir" "$@" RIG-TASK-MARKER \
@@ -584,8 +454,6 @@ rigAssert "and no header lines"                          "$( rigHolds "$rigScena
 rigAssert "the round carried on to an answer"            "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "the Wait tool -- declaration, announce, dispatch, and a TIMEOUT reaching the model as TIMEOUT"
 
-## The other half of the split, over the same tool and the same two rounds: the
-## kind is the only thing that changed, and every probe answers the other way.
 rigStart tool-error
 rigWaitStream "$rigScenarioDir/res.1" "pigeon:roost" 2
 rigTextStream "$rigScenarioDir/res.2" RIG-FINAL-MARKER
@@ -604,8 +472,6 @@ rigAssert "a failed wait names no next step"             "$( rigHolds "$rigScena
 rigAssert "the round carried on to an answer"            "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "the Wait tool -- an unwaitable source reaching the model as a failed wait, not as silence"
 
-## No team identity: the tool refuses before the operation is reached at all, so a
-## wait is never performed under a guessed name.
 rigStart tool-no-agent
 rigDropG="$rigScenarioDir/dropG.txt"
 : > "$rigDropG"
@@ -622,12 +488,7 @@ rigAssert "no wait was performed at all"                 "$( rigHolds "$rigScena
 rigAssert "the round carried on to an answer"            "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "the Wait tool with no --agent -- refused before any wait, and never under a guessed name"
 
-## ---------------------------------------------------------------------------
-## 8. --wait-include-own only changes anything on a :conversation source: refused
-##    everywhere else, with its own same-call control proving the flag is what
-##    gets refused -- the control succeeds on the identical source with only the
-##    flag dropped.
-## ---------------------------------------------------------------------------
+## 8. --wait-include-own is refused where it has no effect.
 rigDropH="$rigTmp/dropH.txt"
 : > "$rigDropH"
 rigOp include-own-mismatch "$rigMember" --wait-source "file:$rigDropH" --wait-timeout 2 --wait-poll-interval 1 --wait-include-own
@@ -643,13 +504,7 @@ rigAssert "control: it returns 0"                         "$rigOpStatus" 0
 rigAssert "control: no mismatch diagnostic"               "$( rigHolds "$rigOpErr" 'wait-include-own' )" no
 rigVerdict "--wait-include-own on a source where it has no effect -- refused, with a same-source control"
 
-## ---------------------------------------------------------------------------
-## 9. AgentsSlackThreadAnswers.awk itself -- the default skips the caller's own
-##    post on a :conversation rendering, and -v includeOwn=1 brings it back. The
-##    same two-line rendering both times, so the flag is the only variable between
-##    the primary and its control -- and the other member's post counts in both,
-##    which is what proves this is a filter and not a wipe.
-## ---------------------------------------------------------------------------
+## 9. The thread-answers awk skips the caller's own post unless includeOwn=1.
 rigAnswersAwk="$rigHere/slack/AgentsSlackThreadAnswers.awk"
 rigRenderFile="$rigTmp/render.conversation.txt"
 cat > "$rigRenderFile" <<RIG_RENDER
@@ -670,8 +525,7 @@ rigAssert "control: includeOwn=1 brings the own post back" "$( rigHolds "$rigAns
 rigAssert "control: the other member's post still counts"  "$( rigHolds "$rigAnswersIncluded" 'RIG-OTHER-POST' )" yes
 rigVerdict "AgentsSlackThreadAnswers.awk -- the own-post skip is real, and includeOwn=1 lifts exactly it"
 
-## 9b. The own-post skip never drops a DISMISSED tagged to the caller by another member:
-##     spawner and child post under one team bot, so `[sender: X]` cannot tell them apart.
+## 9b. A DISMISSED tagged to the caller survives the skip, since both post under one bot.
 rigRenderDismiss="$rigTmp/render.dismiss.txt"
 cat > "$rigRenderDismiss" <<RIG_RENDER
 1700000002.000001 | U100 | [sender: $rigMember] *_magic-coordinator_* @Magic → *_${rigMember}_* @T.
@@ -693,16 +547,7 @@ rigAssert "a DISMISSED tagged to someone else is dropped"          "$( rigHolds 
 rigAssert "a DISMISSED to @here is dropped"                        "$( rigHolds "$rigAnswersDismiss" '1700000005.000001' )" no
 rigVerdict "AgentsSlackThreadAnswers.awk -- a dismissal tagged to the caller survives the own-post skip"
 
-## ---------------------------------------------------------------------------
-## 10. The session Wait -- three mutually exclusive modes (--wait-default,
-##     --wait-continue, --wait-close), stored state, the seen/note/done/wait id
-##     sets reacted before any read, ids and floors, one round returning every
-##     source that differs, the own-inbox and board macro-event kinds, and the
-##     internal poll. Every call runs in a workspace of its own under this rig's
-##     temp tree, so no state lands in the real workspace, and the Slack-shaped
-##     fake curl (never the model-round one above) answers on its own log. Each
-##     row has a same-scenario control that answers the other way.
-## ---------------------------------------------------------------------------
+## 10. The session Wait: modes, stored state, reaction ids and floors, in workspaces of its own.
 rigSlackBin="$rigTmp/slackbin"
 mkdir -p "$rigSlackBin"
 cp "$rigFixtures/harness-ask-check.curl.stub.sh" "$rigSlackBin/curl" \
@@ -735,8 +580,7 @@ rigNewStart(){ ## scenario name
 	printf 'SLACK_USER_TOKEN=rig-user-token-TESTER\n' > "$rigNewDir/ws/.local/.agents/$rigMember.agent.env"
 	: > "$rigNewDir/curl.log"
 }
-## The thread: opener, then the scenario's later messages. The fixture's own
-## account, URIGSELF1, is this member's; URIGOWNER's posts are the arrivals.
+## URIGSELF1 is this member's account; URIGOWNER's posts are the arrivals.
 rigNewReplies(){ ## later messages, optional thread ts (default: the shared replies.json)
 	local repliesFile="$rigNewDir/replies.json"
 	[ -z "${2:-}" ] || repliesFile="$rigNewDir/replies.$2.json"
@@ -745,9 +589,7 @@ rigNewReplies(){ ## later messages, optional thread ts (default: the shared repl
 rigOwnerPost(){ ## ts, text, thread ts
 	printf ',{"ts":"%s","user":"URIGOWNER","text":"%s","thread_ts":"%s"}' "$1" "$2" "$3"
 }
-## The operation under the scenario's own workspace, session store and inbox, with
-## the guard rigOp has: a wait that does not return is killed and says so. The poll
-## env is set from rigNewPoll, and an empty rigNewPoll leaves it unset.
+## Guarded as rigOp is; an empty rigNewPoll leaves the poll env unset.
 rigNew(){ ## output basename, then the operation's own arguments
 	local opName="$1" opStart opEnd opPid opWatchPid
 	shift
@@ -787,12 +629,10 @@ rigNewIn(){ ## output basename, then arguments -- under the scenario's own sessi
 	shift
 	rigNew "$inName" "$@" --wait-session-id "$rigNewSession"
 }
-## The Nth line of a file, or a token saying why there is none.
 rigNth(){ ## file, line number
 	[ -f "$1" ] || { printf 'no-such-output' ; return 0 ; }
-	LC_ALL=C awk -v wantLine="$2" 'NR == wantLine { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-line" ; } ; }' "$1"
+	LC_ALL=C awk -v wantLine="$2" 'NR == wantLine { print ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print "no-such-line" ; } ; }' "$1"
 }
-## How many lines OPEN with a text.
 rigOpens(){ ## file, text
 	[ -f "$1" ] || { printf 'no-such-output' ; return 0 ; }
 	LC_ALL=C awk -v wantText="$2" 'index($0, wantText) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
@@ -801,21 +641,13 @@ rigLines(){ ## file -- how many lines it holds, 0 for a file never written
 	[ -f "$1" ] || { printf 0 ; return 0 ; }
 	LC_ALL=C awk 'END { print NR + 0 ; }' "$1"
 }
-rigReactCount(){ ## "<ts> <name>" -- how many times the fake Slack was asked for that reaction
-	[ -f "$rigNewDir/reactions" ] || { printf 0 ; return 0 ; }
-	LC_ALL=C awk -v wantText="$1" '$0 == wantText { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/reactions"
-}
 rigNewState(){ ## session id -- the stored wait state directory, present or absent
 	[ -d "$rigNewDir/ws/.local/agents/sessions/$1/wait" ] && printf present || printf absent
 }
 rigNewStateFile(){ ## session id
 	[ -f "$rigNewDir/ws/.local/agents/sessions/$1/wait/state" ] && printf present || printf absent
 }
-## Where one reaction sits in relation to the first read of the thread. The ids a call
-## names are reacted BEFORE the wait, and the automatic eyes of S11.2 are added AFTER
-## the read that returned the message, so both orders are facts a row can assert.
-## The two logs are written in lockstep, one reactions.add for each reactions line, so
-## the kth line of the reactions file is the kth reactions.add of the method log.
+## The two logs are written in lockstep, one reactions.add per reactions line.
 rigReactionOrder(){ ## "<ts> <name>"
 	LC_ALL=C awk -v wantLine="$1" '
 		FILENAME == ARGV[1] {
@@ -825,20 +657,17 @@ rigReactionOrder(){ ## "<ts> <name>"
 		}
 		FILENAME == ARGV[2] {
 			lineCount++
-			if ( $0 == wantLine && hit == 0 ) { hit = lineCount ; }
+			if ( $0 == wantLine && hitAt == 0 ) { hitAt = lineCount ; }
 		}
 		END {
-			if ( ! hit ) { print "absent" ; }
+			if ( ! hitAt ) { print "absent" ; }
 			else if ( firstRead == 0 ) { print "no-read" ; }
-			else if ( reactAt[hit] < firstRead ) { print "before-first-read" ; }
+			else if ( reactAt[hitAt] < firstRead ) { print "before-first-read" ; }
 			else { print "after-first-read" ; }
 		}' "$rigNewDir/curl.log" "$rigNewDir/reactions"
 }
 
-## ---------------------------------------------------------------------------
-## 10a. Two or three modes together are ERROR and nothing is done. The control is
-##      the same call with one mode.
-## ---------------------------------------------------------------------------
+## 10a. Two or more modes together are ERROR.
 rigNewStart modes
 rigDropN="$rigNewDir/dropN.txt"
 : > "$rigDropN"
@@ -861,10 +690,7 @@ rigAssert "control: no exclusivity diagnostic"                 "$( rigHolds "$ri
 rigAssert "no request left this box"                           "$( rigSlackEscapes "$rigNewDir/curl.log" )" 0
 rigVerdict "the three modes are mutually exclusive -- ERROR at second zero with nothing done, one mode a wait"
 
-## ---------------------------------------------------------------------------
-## 10b. A mode flag with no session id is ERROR, for each mode. The control gives
-##      the session id.
-## ---------------------------------------------------------------------------
+## 10b. A mode with no session id is ERROR.
 rigNewStart nosession
 rigDropO="$rigNewDir/dropO.txt"
 : > "$rigDropO"
@@ -881,10 +707,7 @@ rigAssert "control: close with a session id completes"         "$( rigNth "$rigN
 rigAssert "control: it returns 0"                              "$rigNewStatus" 0
 rigVerdict "a mode flag with no session id -- ERROR for each mode, and the same flag with one completes"
 
-## ---------------------------------------------------------------------------
-## 10c. --close resets and returns at once, and closing with nothing stored is
-##      still CLOSED. Its control is --default, which waits the bound out.
-## ---------------------------------------------------------------------------
+## 10c. --close returns at once, CLOSED even with nothing stored.
 rigNewStart close
 rigDropP="$rigNewDir/dropP.txt"
 : > "$rigDropP"
@@ -912,11 +735,7 @@ rigAssert "it is not a default wait run instead"               "$( rigWithin "$r
 rigAssert "no request left this box"                           "$( rigSlackEscapes "$rigNewDir/curl.log" )" 0
 rigVerdict "--close -- returns at once, CLOSED even with nothing stored, removes the state; --default is its waiting control"
 
-## ---------------------------------------------------------------------------
-## 10d. --continue uses the stored sources and filters; --default adds to them and
-##      stores, watching the defaults beside what it names (the stored set never
-##      shrinks). Over file sources, so no message ids are involved.
-## ---------------------------------------------------------------------------
+## 10d. --continue repeats the stored wait; --default adds to it, and the set never shrinks.
 rigNewStart continue
 rigDropA2="$rigNewDir/dropA.txt"
 rigDropB2="$rigNewDir/dropB.txt"
@@ -952,9 +771,7 @@ rigAssert "it names the stored source that fired"              "$( rigHolds "$ri
 rigAssert "it carries the arrival"                             "$( rigHolds "$rigNewOut" 'RIG-CONTINUE-ARRIVAL' )" yes
 rigAssert "it returned on the arrival, not the bound"          "$( rigWithin "$rigNewElapsed" 10 )" "within-10"
 
-## Continue takes its sources and filters from the store: naming them is ERROR.
-## Each refusal is checked against the stored state, so the argument is what is
-## refused, and the continue after them is the control that the state survived.
+## Continue refuses sources and filters, and the state survives the refusal.
 for rigRefused in "--wait-source file:$rigDropB2" "--wait-since-utime 1700000000" "--wait-addressee URIGOWNER" "--wait-include-own" ; do
 	rigNewIn continue-refused --wait-continue $rigRefused --wait-timeout 600
 	rigAssert "[continue $rigRefused] the marker line opens stdout" "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: ERROR"
@@ -966,9 +783,6 @@ rigNewIn continue-after-refusals --wait-continue --wait-timeout 2
 rigAssert "control: the state survived the refusals"           "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
 rigAssert "control: still the stored source, with the floor" "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession file:$rigDropA2 dms:$rigMember mentions:$rigMember wake:$rigMember"
 
-## A default names its OWN set (sketch 3.2): the source it names and the sources the stored wait holds, with the floor,
-## and no defaults. The set never shrinks -- only --unwait, --wait-drop and --close
-## take a source out -- so the second default keeps the first one's file.
 rigNewIn default-second --wait-default --wait-source "file:$rigDropB2" --wait-timeout 2
 rigAssert "default again: the new source beside the stored one"  "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession file:$rigDropB2 file:$rigDropA2 dms:$rigMember mentions:$rigMember wake:$rigMember"
 rigNewIn continue-after-reset --wait-continue --wait-timeout 2
@@ -985,11 +799,7 @@ rigAssert "it stored nothing"                                  "$( rigNewState r
 rigAssert "no request left this box"                           "$( rigSlackEscapes "$rigNewDir/curl.log" )" 0
 rigVerdict "--continue repeats the stored wait, refuses what the store already holds, and --default adds to it"
 
-## ---------------------------------------------------------------------------
-## 10e. Macro-events on a non-Slack kind: a file added to the own inbox, or the
-##      board, between two calls is returned at once by --continue. The control is
-##      the same two calls with nothing added, which times out.
-## ---------------------------------------------------------------------------
+## 10e. A file added to the own inbox or board between calls is returned by --continue.
 rigNewStart inbox
 rigNewSession="rig-sess-inbox-control"
 rigNewIn inbox-control-default --wait-default --wait-source "inbox:$rigMember" --wait-timeout 2
@@ -1000,8 +810,7 @@ rigAssert "control: it really waited"                          "$( rigAtLeast "$
 rigNewSession="rig-sess-inbox"
 rigNewIn inbox-default --wait-default --wait-source "inbox:$rigMember" --wait-timeout 2
 rigAssert "the first call times out"                           "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
-## The member's own note, into the scene's own workspace, written as that member: a write the inbox refuses leaves the Wait
-## nothing to find, so its failure refuses the result.
+## Written as that member; a refused write refuses the result.
 rigOwnerData="$rigNewDir/data" rigOwnerWs="$rigNewDir/ws" rigOwnerMember="$rigMember" rigOwnerLog="$rigNewDir/owner.log" rigOwnerInboxWrite $rigMember "note-rig-arrival.md" -- 'RIG-INBOX-NOTE\n' \
 	|| rigRefuse "the rig could not write the inbox note the Wait is to find: $( LC_ALL=C grep -m1 -e . "$rigNewDir/owner.log" )"
 rigNewIn inbox-continue --wait-continue --wait-timeout 30
@@ -1025,11 +834,7 @@ rigAssert "it lists the new item"                              "$( rigHolds "$ri
 rigAssert "no request left this box"                           "$( rigSlackEscapes "$rigNewDir/curl.log" )" 0
 rigVerdict "own-inbox and board macro-events are returned by --continue between calls, and a quiet pair times out"
 
-## ---------------------------------------------------------------------------
-## 10f. The internal poll: a 1s tick over the local sources by default, the growing gap kept for the costly ones
-##      (the backoff from 5s), MDAT_WAIT_POLL_SECONDS in tests, --wait-poll-interval over both -- and the caller's
-##      timeout never lengthened. The wake itself is AgentsWaitWakeLatencyCheck's; this is the shape of the cadence.
-## ---------------------------------------------------------------------------
+## 10f. The default poll ticks 1s on local sources and backs off on costly ones.
 rigNewStart poll
 rigDropQ="$rigNewDir/dropQ.txt"
 : > "$rigDropQ"
@@ -1051,13 +856,7 @@ rigAssert "with the env an arrival is noticed at the next 1s poll" "$( rigNth "$
 rigAssert "it returned inside 10s of a 30s bound"              "$( rigWithin "$rigNewElapsed" 10 )" "within-10"
 rigVerdict "the poll backs off from 5s by default, MDAT_WAIT_POLL_SECONDS sets it for tests, --wait-poll-interval wins, the bound is never exceeded"
 
-## ---------------------------------------------------------------------------
-## 10f2. The backoff -- the gap the costly sources are read on -- counts from the newest activity on the watched
-##       sources, not from the call start alone: a question asked, or an own post made where a watched
-##       source carries its reply, an hour into a long call puts it back at 5s. The
-##       formula and the 300s cap are as before. The two functions run from the include
-##       itself, sourced with no operation, against a scratch store.
-## ---------------------------------------------------------------------------
+## 10f2. The backoff counts from the newest activity on the watched sources.
 rigNewStart activity
 rigActNow="$( date +%s )"
 rigActStart=$(( rigActNow - 3600 ))
@@ -1094,15 +893,11 @@ rigNewReplies ""
 rigNewIn activity-reads --wait-default --wait-source "slack:$rigReactChannel:$rigReactThread:conversation" --wait-source "slack:$rigReactChannel:1700000001.000999:conversation" --wait-since-utime "$rigReactThread" --wait-timeout 4 --wait-poll-interval 1
 rigActReads="$( LC_ALL=C awk '$0 == "conversations.replies" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/curl.log" )"
 rigActRounds="$( LC_ALL=C awk '/^# waited: / { roundText = $0 ; sub(/.*bound, /, "", roundText) ; sub(/ poll round.*/, "", roundText) ; print roundText ; }' "$rigNewOut" )"
-## The first round reads both threads; a later round reads only a source that is due, so the reads are at least two and never
-## more than two a round (the last round inside the bound reads the sources whose TTL has run out).
+## At least two reads and at most two a round.
 rigAssert "two Slack thread sources: two reads per round, no more" "$( [ "$rigActReads" -ge 2 ] && [ "$rigActReads" -le $(( ${rigActRounds:-0} * 2 )) ] && printf within || printf '%s reads in %s rounds' "$rigActReads" "${rigActRounds:-?}" )" "within"
 rigVerdict "the backoff counts from the newest activity: a fresh question or own post resets it to 5s, the 300s cap and formula unchanged"
 
-## ---------------------------------------------------------------------------
-## 10g. The existing call shape, with no mode and no session id: unchanged -- a
-##      wait, no state stored. The 125 assertions above are the full control.
-## ---------------------------------------------------------------------------
+## 10g. No mode and no session id: the stateless wait.
 rigNewStart stateless
 rigDropR="$rigNewDir/dropR.txt"
 : > "$rigDropR"
@@ -1112,16 +907,7 @@ rigAssert "no mode: returns 0"                                 "$rigNewStatus" 0
 rigAssert "no mode: no state directory was made"               "$( [ -d "$rigNewDir/ws/.local/agents/sessions" ] && printf present || printf absent )" absent
 rigVerdict "a call with no mode and no session id is the stateless wait it always was"
 
-## ---------------------------------------------------------------------------
-## 10h. The id sets: seen, note, done and wait are reacted on their messages
-##      BEFORE any read, through one emoji table; ids and floors; a refused
-##      reaction is listed and never stops the wait; validation reacts to nothing.
-##      AND THE TOOLING'S OWN SEEN (S11.2): a stateful wait that returns N messages
-##      a person wrote adds N eyes, one per message and in its own conversation,
-##      AFTER the read that found them (AgentsTools.MemberWait.include's own block:
-##      "THE SEEN REACTION IS THE TOOLING'S, NOT THE AGENT'S"). The counts below are
-##      the named reactions plus that set, and a stateless call adds none of it.
-## ---------------------------------------------------------------------------
+## 10h. Reaction ids precede any read; the tooling's own eyes follow the read that returned a message.
 rigNewStart react
 rigReactSource="slack:$rigReactChannel:$rigReactThread:conversation"
 rigReactPosts="$( rigOwnerPost 1700000001.000200 msg-200 "$rigReactThread" )$( rigOwnerPost 1700000001.000300 msg-300 "$rigReactThread" )$( rigOwnerPost 1700000001.000400 msg-400 "$rigReactThread" )$( rigOwnerPost 1700000001.000500 msg-500 "$rigReactThread" )"
@@ -1143,14 +929,11 @@ for rigReactEntry in $rigReactTable ; do
 	rigReactRest="${rigReactEntry#*:}"
 	rigReactEmoji="${rigReactRest%%:*}"
 	rigReactTs="${rigReactRest#*:}"
-	rigAssert "$rigReactSet is reacted as :$rigReactEmoji: on $rigReactTs" "$( rigReactCount "$rigReactTs $rigReactEmoji" )" 1
+	rigAssert "$rigReactSet is reacted as :$rigReactEmoji: on $rigReactTs" "$( LC_ALL=C awk -v wantText="$rigReactTs $rigReactEmoji" '$0 == wantText { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/reactions" 2>/dev/null || printf 0 )" 1
 done
-## S11.2: the four named reactions, and one automatic eyes for each message the wait
-## returned -- msg-400 and msg-500. The floor's own 300 and the older 200 are not
-## returned, so neither gets one.
+## The four named reactions, plus eyes on msg-400 and msg-500.
 rigAssert "the four named, and one automatic eyes per returned message" "$( rigLines "$rigNewDir/reactions" )" 6
-## The named reactions precede the wait. The automatic eyes follow the read that found
-## their message, which is why "before any read" is the named ones' rule and not theirs.
+## Named reactions precede the wait; automatic eyes follow the read.
 rigNamedOrders=""
 rigNamedExpected=""
 for rigReactEntry in $rigReactTable ; do
@@ -1170,10 +953,7 @@ rigAssert "a newer message is returned"                        "$( rigHolds "$ri
 rigAssert "the newest message is returned"                     "$( rigHolds "$rigNewOut" 'msg-500' )" yes
 rigAssert "the newest ts is named for the next floor"          "$( rigHolds "$rigNewOut" 'WAIT-LAST-TS: 1700000001.000500' )" yes
 rigAssert "the filters line carries the floor"                 "$( rigHolds "$rigNewOut" '1700000001.000300' )" yes
-## Control: the same thread from an earlier floor returns the messages the later one
-## dropped. It names no reaction, so the only lines added are S11.2's automatic eyes. The
-## store the loop shares (AgentsTools.SeenReaction.include) holds the eyes of 400 and 500
-## from the call before, so only the two this call returns for the first time (200, 300) get one.
+## Control: an earlier floor; only messages without eyes yet get one.
 rigReactAll="$( rigLines "$rigNewDir/reactions" )"
 rigNewIn react-early --wait-default --wait-source "$rigReactSource" --wait-since-utime 1700000001.000101 --wait-timeout 30
 rigAssert "control: an earlier floor returns the older ones"   "$( rigHolds "$rigNewOut" 'msg-200' )" yes
@@ -1181,7 +961,6 @@ rigAssert "control: and the one at the later floor"            "$( rigHolds "$ri
 rigAssert "control: with no id sets only the automatic eyes are added, and only for the two not yet given" "$( rigLines "$rigNewDir/reactions" )" "$(( rigReactAll + 2 ))"
 rigAssert "control: and the counts say zero"                   "$( rigHolds "$rigNewOut" '# reactions: seen=0 note=0 done=0 wait=0 failed=' )" yes
 
-## A refused reaction is listed and the wait carries on.
 : > "$rigNewDir/react-refuse"
 rigNewIn react-refused --wait-default --wait-source "$rigReactSource" --wait-since-utime 1700000001.000101 --wait-timeout 30 --wait-react-seen "$rigReactChannel:1700000001.000200"
 rm -f "$rigNewDir/react-refuse"
@@ -1202,35 +981,27 @@ for rigBadId in "$rigReactChannel:1700000001.000300;touch-x" "$rigReactChannel:1
 	rigAssert "[bad id $rigBadNo] nothing was waited on"       "$( rigHolds "$rigNewOut" '# waited:' )" no
 	rigAssert "[bad id $rigBadNo] not even the good id was reacted" "$( rigLines "$rigNewDir/reactions" )" "$rigReactsBefore"
 done
-## S11.2 again: the two named reactions only: all four messages this call returns (200, 300, 400, 500)
-## have their eyes in the store from the calls before, so none is given twice.
+## All returned messages already have eyes, so only the named reactions are added.
 rigNewIn react-good-control --wait-default --wait-source "$rigReactSource" --wait-since-utime 1700000001.000101 --wait-timeout 30 --wait-react-seen "$rigReactChannel:1700000001.000200" --wait-react-note "$rigReactChannel:1700000001.000300"
 rigAssert "control: the same call with clean ids runs"         "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "control: the two named, and no second eyes on a message that has one" "$( rigLines "$rigNewDir/reactions" )" "$(( rigReactsBefore + 2 ))"
 
-## A bare ts names a message only when the wait has EXACTLY ONE Slack source. A default
-## wait that names one Slack source has that one alone (its own set, sketch 3.2): the bare
-## ts runs there too (asserted below). The one-source case is the stateless call: no
-## mode means no defaults, and no automatic eyes either (S11.2 is a stateful wait's).
+## A bare ts needs exactly one Slack source; a stateless call has no defaults and no eyes.
 rigBareBefore="$( rigLines "$rigNewDir/reactions" )"
 rigNew react-bare-one --wait-source "$rigReactSource" --wait-since-utime 1700000001.000101 --wait-timeout 30 --wait-react-done 1700000001.000400
 rigAssert "a bare ts on one Slack source runs"                 "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "and that source is the only one"                    "$( rigSourcesLine "$rigNewOut" )" "# sources: $rigReactSource"
 rigAssert "and reacts on that source's conversation"           "$( rigLines "$rigNewDir/reactions" )" "$(( rigBareBefore + 1 ))"
-## The default wait on the same thread names one Slack source, its own set: the bare ts runs there too.
 rigNewIn react-bare-default --wait-default --wait-source "$rigReactSource" --wait-since-utime 1700000001.000101 --wait-timeout 600 --wait-react-done 1700000001.000400
 rigAssert "a bare ts on a default wait naming one Slack source runs"   "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "its one Slack source beside the floor"              "$( rigSourcesLine "$rigNewOut" )" "# sources: replies:$rigNewSession $rigReactSource dms:$rigMember mentions:$rigMember wake:$rigMember"
-## A wait with NO Slack source at all can only be the stateless one: a default wait
-## always carries the two team conversations. The bare ts then names no conversation.
+## With no Slack source, only possible stateless, a bare ts names nothing.
 rigNew react-bare-none --wait-source "file:$rigDropR" --wait-timeout 600 --wait-react-done 1700000001.000400
 rigAssert "a bare ts with no Slack source is ERROR"            "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: ERROR"
 rigAssert "it returns 1"                                       "$rigNewStatus" 1
 rigAssert "it reacted to nothing"                              "$( rigLines "$rigNewDir/reactions" )" "$(( rigBareBefore + 2 ))"
 
-## Close and continue take id sets too, and close reacts before it removes state.
-## The stored floor is the newest ts the last call returned (000500), so continue has
-## nothing to return until a newer post exists; the post is added first.
+## Close and continue take ids too; a newer post is added so continue has something to return.
 rigNewReplies "$rigReactPosts$( rigOwnerPost 1700000001.000600 msg-600 "$rigReactThread" )"
 rigNewIn react-continue --wait-continue --wait-timeout 30 --wait-react-wait "$rigReactChannel:1700000001.000500"
 rigAssert "continue allows id sets"                            "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
@@ -1246,11 +1017,7 @@ rigAssert "it reacted first"                                   "$( rigLines "$ri
 rigAssert "then removed the state"                             "$( rigNewState "$rigNewSession" )" absent
 rigVerdict "seen, note, done and wait are reacted before any read through one emoji table; S11.2's own eyes follow the read that returns a message; ids are strictly after the floor; a refused reaction never stops the wait; a bad id reacts to nothing"
 
-## ---------------------------------------------------------------------------
-## 10i. One round returns EVERY source that differs, one block each, and one
-##      WAIT-LAST-TS per hit source. Two :conversation sources hit together; the
-##      control is one source, which prints as it always did.
-## ---------------------------------------------------------------------------
+## 10i. One round returns every source that differs, each with its WAIT-LAST-TS.
 rigNewStart multi
 rigThreadA="1700000001.000101"
 rigThreadB="1700000002.000101"
@@ -1266,24 +1033,14 @@ rigAssert "two hits: both messages are carried"                "$( rigHolds "$ri
 rigAssert "two hits: one WAIT-LAST-TS per hit source"          "$( rigOpens "$rigNewOut" 'WAIT-LAST-TS: ' )" 2
 rigAssert "two hits: the first names its source and ts"        "$( rigHolds "$rigNewOut" "WAIT-LAST-TS: slack:$rigReactChannel:$rigThreadA:conversation 1700000001.000300" )" yes
 rigAssert "two hits: the second names its source and ts"       "$( rigHolds "$rigNewOut" "WAIT-LAST-TS: slack:$rigReactChannel:$rigThreadB:conversation 1700000002.000200" )" yes
-## The control must be a wait of ONE source: a default call keeps the stored set, so
-## the call above would still watch thread B and print two blocks. A session of its
-## own is what makes one hit one block again, without changing the product's rule.
+## A session of its own, since a default keeps the stored set.
 rigNewSession="rig-sess-multi-one"
 rigNewIn multi-one --wait-default --wait-source "slack:$rigReactChannel:$rigThreadA:conversation" --wait-since-utime 1700000001.000050 --wait-timeout 30
 rigAssert "control: one hit is one block"                      "$( rigOpens "$rigNewOut" '# arrived on: ' )" 1
 rigAssert "control: one hit prints WAIT-LAST-TS as it always did" "$( rigOpens "$rigNewOut" 'WAIT-LAST-TS: 1700000001.000300' )" 1
 rigVerdict "one round returns every source that differs, one block and one WAIT-LAST-TS each -- one hit prints as before"
 
-## ---------------------------------------------------------------------------
-## 10k. Many threads in one wait: two plain threads sharing the one --wait-since-utime
-##      and --wait-addressee, and a plain thread beside a :conversation source. The
-##      thread floor S is our own post in thread A (its parent) and a reply of ours in
-##      thread B, so each rendering carries the message the floor names. Controls: a
-##      thread with only a non-addressee post is not a hit, a quiet thread is not
-##      named, and the two refusals that must stay (a lone :conversation with an
-##      addressee, a plain thread with none).
-## ---------------------------------------------------------------------------
+## 10k. Several threads in one wait, with the refusals that stay.
 rigNewStart threads
 rigThreadFloor="1700000001.000101"
 rigThreadPlainA="1700000001.000101"
@@ -1320,7 +1077,6 @@ rigAssert "two plain threads: our own post is not carried"     "$( rigHolds "$ri
 rigAssert "two plain threads: one WAIT-LAST-TS per thread"     "$( rigOpens "$rigNewOut" 'WAIT-LAST-TS: ' )" 2
 rigAssert "two plain threads: the addressee is counted"        "$( rigHolds "$rigNewOut" '# answers counted only from: URIGOWNER' )" yes
 
-## Control: thread B holding only a non-addressee post is not a hit, and is not named.
 rigThreadBody "$( rigThreadOpen "$rigThreadPlainB" URIGOWNER opener-b )" "$( rigThreadPost "$rigThreadFloor" URIGSELF1 ours-b "$rigThreadPlainB" )$( rigThreadPost 1700000001.000400 URIGSTRANGER chatter-b "$rigThreadPlainB" )" > "$rigThreadBFile"
 rigNewIn threads-two-plain-b-quiet --wait-default --wait-source "$rigPlainA" --wait-source "$rigPlainB" --wait-since-utime "$rigThreadFloor" --wait-addressee URIGOWNER --wait-timeout 30
 rigAssert "control: thread A alone arrives"                    "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
@@ -1329,7 +1085,6 @@ rigAssert "control: thread A is the one named"                 "$( rigHolds "$ri
 rigAssert "control: thread B is not named as arrived"          "$( rigHolds "$rigNewOut" "# arrived on: $rigPlainB" )" no
 rigAssert "control: the non-addressee post is not carried"     "$( rigHolds "$rigNewOut" 'chatter-b' )" no
 
-## A plain thread (with its addressee) beside a :conversation thread.
 rigNewIn threads-mixed --wait-default --wait-source "$rigPlainA" --wait-source "$rigConvC" --wait-since-utime "$rigThreadFloor" --wait-addressee URIGOWNER --wait-timeout 30
 rigAssert "plain beside conversation: RECEIVED"                "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "plain beside conversation: returns 0"               "$rigNewStatus" 0
@@ -1339,9 +1094,7 @@ rigAssert "plain beside conversation: the plain thread is named" "$( rigHolds "$
 rigAssert "plain beside conversation: the conversation is named" "$( rigHolds "$rigNewOut" "# arrived on: $rigConvC" )" yes
 rigAssert "plain beside conversation: both posts are carried"  "$( rigHolds "$rigNewOut" 'answer-a' )$( rigHolds "$rigNewOut" 'post-c' )" yesyes
 
-## The refusals that stay: a lone :conversation with an addressee, and a plain thread
-## without one. Each is a session of its own: a default call keeps the stored set and
-## its stored addressee, so in the session above neither is lone any more.
+## Each refusal in its own session, since a default keeps the stored set and addressee.
 rigNewSession="rig-sess-threads-refusals"
 rigNewIn threads-conv-addressee --wait-default --wait-source "$rigConvC" --wait-since-utime "$rigThreadFloor" --wait-addressee URIGOWNER --wait-timeout 600
 rigAssert "control: a lone :conversation with an addressee is still ERROR" "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: ERROR"
@@ -1353,13 +1106,7 @@ rigAssert "control: it asks for the addressee"                 "$( rigHolds "$ri
 rigAssert "control: refused at second zero"                    "$( rigWithin "$rigNewElapsed" 10 )" "within-10"
 rigVerdict "many threads in one wait -- two plain threads, a plain thread beside a :conversation, and the refusals that stay"
 
-## ---------------------------------------------------------------------------
-## 10l. Iteration dividers: $agentsWaitKindEvery makes a kind probed on round 1 and then
-##      on every Nth round. The variable is a plain assignment in the include, so these
-##      rows run the real operation from a scratch origin whose one include differs
-##      by that line, and count the probes on the fake Slack's log against the rounds the
-##      operation itself reports. The control is "slack:1", which probes every round.
-## ---------------------------------------------------------------------------
+## 10l. agentsWaitKindEvery dividers, run from a scratch origin differing by that line.
 rigMakeOrigin(){ ## directory, kind-every value
 	local originDir="$1" originEvery="$2" originEntry originName originInclude="myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include"
 	grep -q '^agentsWaitKindEvery="' "$MDLT_ORIGIN/$originInclude" || rigRefuse "the include no longer assigns agentsWaitKindEvery on a line of its own, so the divider rows would test nothing"
@@ -1391,13 +1138,7 @@ rigMakeOrigin(){ ## directory, kind-every value
 rigSlackReads(){ ## the fake Slack's own count of thread reads in this scenario
 	LC_ALL=C awk '$0 == "conversations.replies" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/curl.log" 2>/dev/null || printf 'no-such-log'
 }
-## An arrival the operation itself has made room for. The fake Slack logs a read
-## BEFORE it answers, so the Nth `conversations.replies` line is a round the
-## operation has already reached. What is written after it can only be seen by a
-## LATER round -- and, on the Slack thread, only by a round the divider lets
-## through. That ordering is what these rows assert; no row counts rounds inside a
-## fixed wall-clock window. The file source is named BEFORE the thread in every
-## row below, so in a round it is probed before the read that orders the arrival.
+## The arrival is written after the Nth logged read, so only a later round can see it; no wall clock.
 rigDivArriveAfterRead(){ ## log file, reads wanted, arrival file, text
 	( rigDivWaited=0
 	  while [ "$rigDivWaited" -lt 600 ] ; do
@@ -1418,9 +1159,7 @@ rigNewOrigin="$rigNewDir/origin-slack3"
 rigDivDv="$rigNewDir/divDv.txt"
 : > "$rigDivDv"
 : > "$rigNewDir/curl.log"
-## Three reads are waited for, so the second and third arrive only on the divider's
-## own rounds: 1, 4 and 7. The arrival then needs a round after the third read, and
-## the operation's own `# waited:` line is what says how many rounds that took.
+## With every 3rd, three reads mean rounds 1, 4 and 7.
 rigDivArriveAfterRead "$rigNewDir/curl.log" 3 "$rigDivDv" RIG-DIVIDER-ARRIVAL
 rigNewIn divider-three --wait-default --wait-source "file:$rigDivDv" --wait-source "$rigDivThread" --wait-since-utime "$rigReactThread" --wait-timeout 180 --wait-poll-interval 1
 rigDropDone
@@ -1445,10 +1184,7 @@ rigAssert "control, every 1: it names the file source"         "$( rigHolds "$ri
 rigAssert "control, every 1: the thread is read on every round" "$( rigSlackReads )" "$rigDivRounds"
 rigAssert "control, every 1: the arrival came a round after the third read" "$( rigAtLeast "$rigDivRounds" 4 )" "at-least-4"
 
-## A divider is per kind: a file source still notices its arrival on the next round while the
-## Slack thread beside it is left alone until its own turn. One read is waited for, so the
-## arrival is written after round 1 and the next round that probes the file returns it --
-## while a second read on that round would be the divider failing to skip.
+## A divider is per kind: the file is probed every round while the thread waits its turn.
 rigMakeOrigin "$rigNewDir/origin-slack5" "slack:5 file:1 inbox:1 board:1"
 rigNewOrigin="$rigNewDir/origin-slack5"
 rigDropDv="$rigNewDir/dropDv.txt"
@@ -1476,14 +1212,7 @@ rigAssert "control, every 1: the thread is read on every round it ran" "$( rigSl
 rigAssert "control, every 1: the arrival needed a round after the first read" "$( rigAtLeast "$rigDivRounds" 2 )" "at-least-2"
 rigVerdict "iteration dividers -- a kind with N is read on round 1 and every Nth round, per kind, and N of 1 reads every round"
 
-## ---------------------------------------------------------------------------
-## 10m. Lossless between calls. A message posted after one Wait returned -- while the
-##      caller was replying -- is returned by the next default Wait, with sources and
-##      with none (the session thread), never skipped by a fresh "now" floor; a since
-##      newer than the stored floor cannot skip it either; nothing already returned
-##      comes back; a floor of a source the next wait does not name is kept; the own
-##      last post is the floor of a thread with none stored; close still drops all.
-## ---------------------------------------------------------------------------
+## 10m. Nothing posted between two calls is lost.
 rigNewStart lossless
 rigLossConv="slack:$rigReactChannel:$rigReactThread:conversation"
 rigLossPosts="$( rigOwnerPost 1700000001.000200 loss-200 "$rigReactThread" )"
@@ -1511,7 +1240,6 @@ rigNewReplies "$rigLossPosts"
 MDAT_WAIT_SETTLE_SECONDS=1 rigNewIn loss-newer-since --wait-default --wait-source "$rigLossConv" --wait-since-utime 1700000001.000550 --wait-timeout 10
 rigAssert "newer since: the post below it, above the floor, is returned" "$( rigHolds "$rigNewOut" 'loss-500' )" yes
 rigAssert "newer since: the floor stored is the newest returned" "$( rigHolds "$rigNewDir/ws/.local/agents/sessions/$rigNewSession/wait/state" "floor $rigLossConv 1700000001.000500" )" yes
-## Nothing new: a quiet wait, by either mode -- the floor never moved past or behind.
 MDAT_WAIT_SETTLE_SECONDS=1 rigNewIn loss-quiet-default --wait-default --wait-source "$rigLossConv" --wait-timeout 2
 rigAssert "control: default with nothing new is TIMEOUT"       "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
 MDAT_WAIT_SETTLE_SECONDS=1 rigNewIn loss-quiet-continue --wait-continue --wait-timeout 2
@@ -1542,11 +1270,7 @@ rigAssert "own post: a post after it is returned"              "$( rigHolds "$ri
 rigAssert "own post: one before it is not"                     "$( rigHolds "$rigNewOut" 'loss-400' )" no
 rigVerdict "lossless between calls -- default resumes stored floors with and without sources, a newer since cannot skip, close still drops them"
 
-## ---------------------------------------------------------------------------
-## 10n. A burst returns together, oldest first: posts landing a moment apart come back
-##      in one result once the wait has settled. The control settles 0 seconds and
-##      returns the first post alone.
-## ---------------------------------------------------------------------------
+## 10n. A burst returns together, oldest first; the control settles 0 seconds.
 rigNewStart burst
 rigBurstConv="slack:$rigReactChannel:$rigReactThread:conversation"
 rigNewReplies ""
@@ -1570,18 +1294,12 @@ MDAT_WAIT_SETTLE_SECONDS=0 rigNewIn burst-unsettled --wait-default --wait-source
 rigAssert "control, no settle: RECEIVED"                       "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "control, no settle: the late post is not in it"     "$( rigHolds "$rigNewOut" 'burst-900' )" no
 wait "$rigBurstPid" 2>/dev/null || :
-## ...and the next call returns it, the floor having stopped at what was shown.
 rigNewIn burst-next --wait-default --wait-source "$rigBurstConv" --wait-timeout 10
 rigAssert "control: the next default call returns the late post" "$( rigHolds "$rigNewOut" 'burst-900' )" yes
 rigAssert "control: and not the ones already shown"            "$( rigHolds "$rigNewOut" 'burst-800' )" no
 rigVerdict "a burst returns together, oldest first, and a floor stops at the last message shown"
 
-## ---------------------------------------------------------------------------
-## 10o. A bare Wait watches the session thread AND every conversation thread the
-##      session continues (AgentsToolsWaitDefaultSources). A conversation thread with
-##      no stored floor and no own post starts at the spawn's launch (the launch
-##      marker's mtime), not at "now"; a post before the launch is not returned.
-## ---------------------------------------------------------------------------
+## 10o. A bare Wait watches the session thread and its conversation threads, from the spawn launch.
 rigNewStart convdefault
 rigCdSession="1700000001.000101"
 rigCdConv="1700000002.000101"
@@ -1605,18 +1323,13 @@ rigAssert "launch floor: RECEIVED"                             "$( rigNth "$rigN
 rigAssert "launch floor: a post after the launch is returned"  "$( rigHolds "$rigNewOut" 'cd-conv-post' )" yes
 rigAssert "launch floor: a post before it is not"              "$( rigHolds "$rigNewOut" 'cd-before-launch' )" no
 rigAssert "launch floor: the floor is the launch"               "$( rigHolds "$rigNewOut" "slack:$rigReactChannel:$rigCdConv:conversation=$rigCdLaunch" )" yes
-## Control: no launch marker -- the floor is the wait's start, and nothing old comes back.
 rigNewSession="rig-sess-convdefault-nomarker"
 MDAT_SESSION_THREAD="$rigReactChannel:$rigCdSession" MDAT_CONVERSATION_THREADS="$rigReactChannel:$rigCdConv" MDAT_WAIT_SETTLE_SECONDS=1 \
 	rigNewIn cd-nomarker --wait-default --wait-timeout 2
 rigAssert "control, no marker: TIMEOUT"                        "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
 rigVerdict "a bare Wait watches the session thread and its conversation threads, a new one from the spawn's launch"
 
-## ---------------------------------------------------------------------------
-## 10j. The Wait tool through the real harness: the declaration carries the mode and
-##      the four id sets and no longer a poll interval; an omitted mode is default;
-##      mode close is CLOSED; and the state lands in the session store.
-## ---------------------------------------------------------------------------
+## 10j. The Wait tool declares mode and the id sets, and an omitted mode is default.
 rigWaitModeStream(){ ## canned-stream file, sources value, timeout value, mode value, optional since value
 	local rigSincePart=""
 	[ -z "${5:-}" ] || rigSincePart=",\\\"since_utime\\\":\\\"$5\\\""
@@ -1633,8 +1346,7 @@ rigRun --agent "$rigMember"
 rigToolResult "$rigScenarioDir/req.2" "$rigScenarioDir/result"
 rigAssert "the run ends normally"                              "$rigRunStatus" 0
 rigAssert "two rounds were requested"                          "$rigRoundCount" 2
-## Only the Wait declaration is searched: AskQuestion declares a `wait` of its
-## own, so a probe over the whole body would hold for that one whatever Wait declared.
+## Only the Wait declaration is searched, as AskQuestion declares a wait of its own.
 LC_ALL=C awk 'BEGIN { RS = "\001" ; }
 	{
 		declText = $0
@@ -1662,10 +1374,7 @@ rigAssert "a TIMEOUT names the idle wait as its next step" "$( rigHolds "$rigSce
 rigAssert "and names it once"                                  "$( LC_ALL=C awk '{ hitCount += gsub( /NEXT: /, "&" ) ; } END { print hitCount + 0 ; }' "$rigScenarioDir/result" )" 1
 rigVerdict "the Wait tool declares mode and the id sets, and an explicit default stores its state"
 
-## A RECEIVED through the tool names the continue call too, worded for an arrival.
-## The named since gives the file an empty baseline, so the arrival counts on whichever
-## round first sees it: a loaded machine that starts the round after the drop is an
-## arrival already waited for, and the row is not deciding that by a stopwatch.
+## A RECEIVED names the continue call; the named since makes timing irrelevant.
 rigStart tool-mode-received
 rigDropR="$rigScenarioDir/dropR.txt"
 : > "$rigDropR"
@@ -1681,16 +1390,7 @@ rigAssert "a RECEIVED says the message interrupts the wait, and names continuing
 rigAssert "control: not the TIMEOUT wording"                   "$( rigHolds "$rigScenarioDir/result" 'NEXT: nothing new yet' )" no
 rigVerdict "the Wait tool's RECEIVED ends with the NEXT: line naming mode=continue"
 
-## A Wait with no timeout in our own harness names no bound of its own: it reaches the
-## operation with no --wait-timeout at all and returns on the arrival. The operation holds
-## the wait of a session to the round of the CLI service it runs on, a little under that
-## service's prompt cache (AgentsTools.CliService.include), and to no other cap. Which
-## service that is depends on where this check runs, so the scenario's workspace names its
-## own round, the one setting that overrides every service's (WAIT_ROUND_SECONDS).
-## The since is what keeps a loaded machine from turning that into a 900s sit: with an
-## empty baseline the arrival is returned by whichever round first reads it, whether that
-## round came before the drop or after it. Without it, a first round that ran late took the
-## marker as its baseline and the row waited the whole 900s to learn nothing.
+## No timeout reaches the operation; the scenario names its own round, and the since keeps a late round from sitting it out.
 rigStart tool-no-timeout
 mkdir -p "$rigScenarioDir/.local/.agents"
 printf 'WAIT_ROUND_SECONDS=900\n' > "$rigScenarioDir/.local/.agents/magic-team.agent.env"
@@ -1721,8 +1421,7 @@ rigVerdict "the Wait tool with no mode -- the existing call shape -- is the defa
 rigStart tool-mode-close
 rigDropV="$rigScenarioDir/dropV.txt"
 : > "$rigDropV"
-## 20s, not a long bound: a build that ignored the mode would wait it out, and the
-## `# waited:` assertion below is what tells that from a CLOSED.
+## A short bound, so an ignored mode is told apart by the waited line.
 rigWaitModeStream "$rigScenarioDir/res.1" "file:$rigDropV" 20 close
 rigTextStream "$rigScenarioDir/res.2" RIG-FINAL-MARKER
 rigRun --agent "$rigMember"
@@ -1733,19 +1432,11 @@ rigAssert "no state is left in the session store"              "$( ls "$rigScena
 rigAssert "a CLOSED names no next step"                        "$( rigHolds "$rigScenarioDir/result" 'NEXT:' )" no
 rigVerdict "the Wait tool with mode close returns CLOSED at once and leaves no state"
 
-## ---------------------------------------------------------------------------
-## The new rows made no request but Slack-shaped ones, on logs of their own.
-## ---------------------------------------------------------------------------
 rigSlackLogs="$( cat "$rigTmp"/new-*/curl.log 2>/dev/null )"
 rigAssert "no new row issued a request that was not a Slack method" "$( printf '%s\n' "$rigSlackLogs" | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
-rigAssert "and the new rows did issue some, so the logs are live" "$( printf '%s\n' "$rigSlackLogs" | LC_ALL=C awk 'NF { n++ ; } END { print ( n >= 6 ) ? "live" : "silent" ; }' )" live
+rigAssert "and the new rows did issue some, so the logs are live" "$( printf '%s\n' "$rigSlackLogs" | LC_ALL=C awk 'NF { rowCount++ ; } END { print ( rowCount >= 6 ) ? "live" : "silent" ; }' )" live
 rigVerdict "the session Wait rows stayed offline -- every request is on a log, and each was a Slack-shaped one"
 
-## ---------------------------------------------------------------------------
-## The offline claim, asserted rather than stated. Every request any part of this
-## check made is in the log, and the only requests there may be are this check's
-## own canned model rounds against a .invalid host.
-## ---------------------------------------------------------------------------
 rigAssert "nothing ever reached slack.com"               "$( rigCurlNamed 'slack.com' )" 0
 rigAssert "nor any slack host at all"                    "$( rigCurlNamed 'slack' )" 0
 rigAssert "every request was this check's own model round" "$( rigCurlNamed 'harness-wait-check.invalid' )" "$( rigCurlCalls )"

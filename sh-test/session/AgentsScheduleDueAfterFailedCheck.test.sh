@@ -63,6 +63,9 @@ rigRecord(){ ## the name, the routine, the status, the started minute-of-day, an
 ## THE ROUND'S SHELL: the real history reader and the real due evaluator, with the routine's frontmatter, the clock and the day as the
 ## rig's own. The clock says a workday at the minute the check asks for, so the records it writes are the whole story.
 cat > "$rigTmp/prelude.sh" <<'PRELUDE'
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleCommon.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleDue.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/spawn/AgentsTools.SpawnRoutine.include" || exit 1
 . "$RIG_INCLUDE" || exit 1
 AgentsToolsScheduleTools(){ return 0 ; }
 ## The resolver answers the routine file a selector names: a name already ending in the routine suffix is taken as it stands, and a bare

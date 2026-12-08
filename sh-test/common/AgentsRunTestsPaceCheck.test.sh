@@ -166,7 +166,7 @@ echo "-- 7. the duty gate's verdict, and no probe of its own --"
 rigDutyVerdict(){ ## the median, the calls: allowed or held, by the duty gate
 	local dutyLine
 	rigReset_ 3 ; rigMeasure_ ws-a 10 "$1" "$2"
-	dutyLine="$( bash -c '. "$1/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" ; MMDAPP="$2" ; AgentsToolsSchedulePaceText' rig "$MDLT_ORIGIN" "$rigRoot/ws-a" 2>&1 )"
+	dutyLine="$( bash -c '. "$1/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include" ; . "$1/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" ; MMDAPP="$2" ; AgentsToolsSchedulePaceText' rig "$MDLT_ORIGIN" "$rigRoot/ws-a" 2>&1 )"
 	case "$dutyLine" in *'a duty start is allowed'*) printf 'allowed' ;; *'a duty start is held'*) printf 'held' ;; *) printf 'unread: %s' "$dutyLine" ;; esac
 }
 rigAssert "a median under the gate: the duty gate allows" "$( rigDutyVerdict 2000 50 )" "allowed"

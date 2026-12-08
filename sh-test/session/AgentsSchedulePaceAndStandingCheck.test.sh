@@ -24,6 +24,9 @@ rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local/agents/spawned"
 export MMDAPP="$rigWs" MDSC_CMD=check
 set +u
+. "$rigHere/schedule/AgentsTools.ScheduleFlags.include"
+. "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.include"
+. "$rigHere/team-data/AgentsTools.TeamRegistry.include"
 . "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
 set -u
 type AgentsToolsSchedulePaceText > /dev/null 2>&1 || rigRefuse "the schedule's functions are not defined by sourcing them"

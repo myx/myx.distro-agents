@@ -91,6 +91,8 @@ rigRun(){ ## -- the reasons the pass stated, from RIG_CALLS, and the line of eac
 			MDAT_DATA_ROOT="$RIG_DATA" ; export MDAT_DATA_ROOT
 			MDAT_WORKSPACE_MODE="$RIG_MODE" ; export MDAT_WORKSPACE_MODE
 			set +e +u
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
 			## The include defines every helper this pass calls, so the stand-ins go in AFTER it is sourced, never before.
 			AgentsToolsScheduleCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
