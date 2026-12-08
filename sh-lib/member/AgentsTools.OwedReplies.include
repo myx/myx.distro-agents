@@ -158,7 +158,7 @@ AgentsToolsOwedRepliesPrint(){ ## member, now (epoch), conversations
 ## one rule of AgentsOwedRepliesRule.awk. That rule is written out here in shell, because this call path starts no process.
 AgentsToolsOwedRepliesNewest(){ ## out variable, member, channel, user, max age (0 for none), now (epoch)
 	local owedStoreFile="" owedLineEpoch owedLineKey owedLineUser owedLineText owedLineOwn owedLineOwed owedKeyRest owedKeyChannel owedKeyTs owedDismissedKeys="" owedDismissedAt owedDismissedRest
-	local owedBestKey="" owedBestEpoch=-1 owedBadKeys="" owedMaxAge="${5:-}" owedNowEpoch="${6:-}" owedMemberId="" owedIdFile owedRowMember owedRowId owedRowRest
+	local owedBestKey="" owedBestEpoch=-1 owedBadKeys="" owedMaxAge="${5:-}" owedNowEpoch="${6:-}" owedMemberId="" owedMemberIdRead="" owedIdFile owedRowMember owedRowId owedRowRest
 	AgentsToolsOwedRepliesPathInto owedStoreFile "${2:-}" || return 1
 	[ -s "$owedStoreFile" ] || return 1
 	case "$owedMaxAge" in ''|*[!0123456789]*) owedMaxAge=0 ;; esac
@@ -168,17 +168,9 @@ AgentsToolsOwedRepliesNewest(){ ## out variable, member, channel, user, max age 
 	[ ! -f "$owedStoreFile.dismissed" ] || while IFS=$'\t' read -r owedDismissedAt owedLineKey owedDismissedRest ; do
 		[ -z "$owedLineKey" ] || owedDismissedKeys="$owedDismissedKeys $owedLineKey "
 	done < "$owedStoreFile.dismissed"
-	## The member's own account id, for a row that names it as <@U...>: read from the identity directory's own file, never through
-	## AgentsSlackIdentityRows, which is an awk and would cost this call path a process.
-	type AgentsSlackIdentitiesFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || return 1
-	AgentsSlackIdentitiesFileInto owedIdFile
-	if [ -s "$owedIdFile" ] ; then
-		while IFS='=' read -r owedRowMember owedRowId owedRowRest || [ -n "$owedRowMember" ] ; do
-			[ "$owedRowMember" = "${2:-}" ] || continue
-			case "$owedRowId" in U[A-Z0-9]*) owedMemberId="$owedRowId" ;; esac
-			break
-		done < "$owedIdFile"
-	fi
+	## The member's own account id is read only where a row actually names one, as <@U...>, so a store whose rows name the member by
+	## handle or under its own post pays neither the load nor the read. The id comes from the identity directory's own file, through
+	## its owner's function, never through AgentsSlackIdentityRows, which is an awk and would cost this call path a process.
 	while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineUser owedLineText owedLineOwn ; do
 		case "$owedLineKey" in slack:*) ;; *) continue ;; esac
 		case "$owedDismissedKeys" in *" $owedLineKey "*) continue ;; esac
@@ -197,7 +189,19 @@ AgentsToolsOwedRepliesNewest(){ ## out variable, member, channel, user, max age 
 		case "$owedLineOwn" in own) owedLineOwed=1 ;; esac
 		case "$owedKeyChannel" in D*) owedLineOwed=1 ;; esac
 		case "$owedLineText" in *"[ask: "*|*"[inbox: "*|*"@${2:-}"*|*"*_${2:-}_*"*) owedLineOwed=1 ;; esac
-		if [ -n "$owedMemberId" ] ; then case "$owedLineText" in *"<@$owedMemberId>"*) owedLineOwed=1 ;; esac ; fi
+		case "$owedLineText" in *'<@'*)
+			if [ -z "$owedMemberIdRead" ] ; then
+				owedMemberIdRead=1
+				type AgentsSlackIdentitiesFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || return 1
+				AgentsSlackIdentitiesFileInto owedIdFile
+				[ ! -s "$owedIdFile" ] || while IFS='=' read -r owedRowMember owedRowId owedRowRest || [ -n "$owedRowMember" ] ; do
+					[ "$owedRowMember" = "${2:-}" ] || continue
+					case "$owedRowId" in U[A-Z0-9]*) owedMemberId="$owedRowId" ;; esac
+					break
+				done < "$owedIdFile"
+			fi
+			[ -z "$owedMemberId" ] || case "$owedLineText" in *"<@$owedMemberId>"*) owedLineOwed=1 ;; esac
+		;; esac
 		[ -n "$owedLineOwed" ] || continue
 		[ -z "${3:-}" ] || [ "$owedKeyChannel" = "$3" ] || continue
 		[ -z "${4:-}" ] || [ "$owedLineUser" = "$4" ] || continue
