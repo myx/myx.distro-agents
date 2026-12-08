@@ -65,10 +65,11 @@ AgentsToolsRegistryHousekeepingDue(){
 	return 0
 }
 
-## THE LIVE RUNS OF THIS HOST, counted from the registry alone, its rows whose session state reads running and whose host is
-## this one. The store's own concern answers, so a reader on a call path asks here rather than reading the registry's
-## columns itself. The process table is never touched: AgentsToolsRegistryMeasureRows is the measure that needs it, and
-## its ps read costs a start. The registry is brought to the store's stamp first, so a count is never an older list's.
+## THE LIVE RUNS OF THIS HOST, counted from the registry alone, its rows whose host is this one and whose own record still
+## reads spawn-started, at a session state reading running. The store's own concern answers, so a reader on a call path asks
+## here rather than reading the registry's columns itself. The process table is never touched: AgentsToolsRegistryMeasureRows
+## is the measure that needs it, and its ps read costs a start. The registry is brought to the store's stamp first, so a
+## count is never an older list's.
 AgentsToolsRegistryRunningRows(){ ## workspace (default MMDAPP)
 	local countWs="${1:-${MMDAPP:-}}" countRegistry countHost countRows=""
 	type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || return 1
@@ -80,7 +81,9 @@ AgentsToolsRegistryRunningRows(){ ## workspace (default MMDAPP)
 	[ -n "$countHost" ] || { printf '0\n' ; return 0 ; }
 	## Only a row of the registry's 17 columns is counted: a wider row carries a value holding a space, its columns past
 	## that point are its own, and reading $15 there would name another column. A row this does not read counts nothing.
-	countRows="$( LC_ALL=C awk -v thisHost="$countHost" 'NF == 17 && $4 == thisHost && $15 == "running" { rows++ ; } END { printf "%d\n", rows + 0 ; }' "$countRegistry" 2> /dev/null )" || :
+	## AN ENDED ROW IS NO PLACE whatever $15 reads: the state is a control thread's tick, and it lags the record.
+	## ONE RUN IS ONE PLACE: $8 names the run, so two rows of one spawn-id count once.
+	countRows="$( LC_ALL=C awk -v thisHost="$countHost" 'NF == 17 && $4 == thisHost && $6 == "spawn-started" && $15 == "running" && ! ( $8 in countedRuns ) { countedRuns[$8] = 1 ; rows++ ; } END { printf "%d\n", rows + 0 ; }' "$countRegistry" 2> /dev/null )" || :
 	case "$countRows" in ''|*[!0123456789]*) printf '0\n' ;; *) printf '%s\n' "$countRows" ;; esac
 	return 0
 }

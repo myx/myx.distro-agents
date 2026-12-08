@@ -33,11 +33,11 @@ def registryDate(value):
 
 
 ## The mark of a session one of whose runs the provider refused for its API usage limit: the
-## row keeps the one wording of it, and its date, in its last field but one.
+## row keeps the one wording of it, and its date, in its thirteenth field.
 MARK_LIMIT = "⏳"
 
-## The mark of a session that was refused at all, not only by the provider's usage limit
-## (sketch 3.6): every refusal of every run of it added, kept in the row's last field. Shown
+## The mark of a session that was refused at all, not only by the provider's usage limit:
+## every refusal of every run of it added, kept in the row's fourteenth field. Shown
 ## beside MARK_LIMIT, since a session can carry both: the latest wording and the whole count.
 MARK_REFUSED = "⛔"
 
@@ -62,16 +62,16 @@ def titledLabel(title, chapter):
 ## whether it is `alive`, `gone` or `none`. A session whose thread is gone carries the mark
 ## of a process that is gone (MARK_GONE) ahead of its state; one whose thread lives, or that
 ## has none, carries no mark. A row of the eight fields alone says nothing of it: `-`.
-## The last field but one is the usage-limit flag of its runs, where the provider refused
+## Its thirteenth field is the usage-limit flag of its runs, where the provider refused
 ## one: the mark of it (MARK_LIMIT) stands ahead of the state, so the session list shows that
 ## a run stopped on the provider usage limit; the wording with the date it reopens is kept in
 ## the session (usageLimit) for the pane and for whoever asks.
-## The last field but one is every refusal of every run of the session added, not only the one that
-## stopped a run (sketch 3.6): the mark of it (MARK_REFUSED) stands ahead of MARK_LIMIT where
+## Its fourteenth field is every refusal of every run of the session added, not only the one that
+## stopped a run: the mark of it (MARK_REFUSED) stands ahead of MARK_LIMIT where
 ## both apply, and the count itself is kept in the session (refused) for whoever asks.
-## The last field but one is its chapter, the line its executor set for the stage it is in (S25.14): it stands after the title
+## Its fifteenth field is its chapter, the line its executor set for the stage it is in: it stands after the title
 ## in the label of the row, and in its own line of the left pane, and the session keeps it (chapter).
-## The last field is its phase, `active`, `ended` or `closed`: the list's own one rule of an active session
+## Its sixteenth and last field is its phase, `active`, `ended` or `closed`: the list's own one rule of an active session
 ## (AgentsManagerSessionRows.awk), which the lists of `Activity` take as it is. A row without it is `closed`.
 def parseSessionRows(text):
     rows = []
@@ -93,7 +93,7 @@ def parseSessionRows(text):
             row["tail"] = refusedMark + limitMark + (MARK_GONE + " " if session["control"] == "gone" else "") + session["state"]
             row["look"] = BOLD if session["state"] == "running" else PLAIN
             if len(fields) >= 12:
-                ## the total of its tokens, the last field of its row: the narrow column of the list
+                ## the total of its tokens, its twelfth field: the narrow column of the list
                 session["tokens"] = fields[11]
                 row["wide"] = tokensShort(fields[11])
             sessions[fields[1]] = row
@@ -111,7 +111,6 @@ def parseSessionRows(text):
             if row["look"] == PLAIN:
                 row["look"] = DIM
     return rows
-
 
 
 
@@ -172,11 +171,9 @@ def tokensShort(value):
 
 
 ## The state of an agent, as the registry derives it: `thinking`, `tool`, `waiting`, `idling`, `parked` or `finished`.
-## The word says what it is doing already, so nothing is added to it (S27.4).
+## The word says what it is doing already, so nothing is added to it.
 def runStateText(run):
     return run["state"]
-
-
 
 
 ## The line `control` of the left pane of a session: whether its control thread lives, with
@@ -282,8 +279,9 @@ def eventLines(run, info, width):
 ## control thread in their colours, when it started and ended; its agents as a table, each
 ## with its state and since when it runs, or until when it ran. Once the read of that one
 ## session has come (info), also its tokens, by whom and for what it was founded, and the
-## text of its dispatch, and its agents as that read has them. Its id stands last.
-def sessionLines(session, width, info=None, limit=0, wrap=True):
+## text of its dispatch, and its agents as that read has them. Its id follows them, and what each
+## member kept nothing of and what each run does now comes after it.
+def sessionLines(session, width, info=None, wrap=True):
     control = controlText(session, info)
     lines = [looked(session["name"] or ("one lone run with no name" if session["lone"] else session["id"]), BOLD)]
     pairs = [
@@ -432,8 +430,7 @@ def runLines(run, width, info=None, limit=0):
         ("last tool", ("called %s" % toolAge) if toolAge else ""),
     ], width)
     lines.extend(dispatchLines(info.get("dispatch") if info else None, width))
-    ## THE PARTICIPANT'S OWN CHECKLIST (, sketch 14.5): the list its CheckList item holds, at the
-
+    ## THE PARTICIPANT'S OWN CHECKLIST: the list its CheckList item holds, at the
     ## end of its Summary, as the session Summary shows the lists of its members.
     listed = ((info or {}).get("checklists") or {}).get(run["member"]) or []
     if listed:
@@ -822,7 +819,7 @@ def fillKill(state, dialog):
     rows, note = killPlanOf(state, target)
     key, words = killPlanRead(state, target)
     plan = state.plans.get(key)
-    ## THE FIRST PRESS STANDS (sketch 5.4: the kill is at the first try): a press that came while the plan was still being read waits for it, and the kill is asked once the plan has
+    ## THE FIRST PRESS STANDS, the kill being at the first try: a press that came while the plan was still being read waits for it, and the kill is asked once the plan has
     ## answered, with no second press.
     if dialog["about"].get("pressed") and words is not None and plan is not None and plan["words"] == words and not plan["error"] and state.dialog is dialog:
         dialog["about"]["pressed"] = False
@@ -969,8 +966,8 @@ def askControl(state, row):
     return "control thread asked of the tooling: the session %s" % row["label"]
 
 
-## `p` and `r` (S7.19): ask the tooling to pause the selected session, or to resume it, through `--manager-session-pause` and
-## `--manager-session-resume` (S19.1). No confirmation is asked: a pause holds the runs at their next pause point and ends nothing,
+## `p` and `r`: ask the tooling to pause the selected session, or to resume it, through `--manager-session-pause` and
+## `--manager-session-resume`. No confirmation is asked: a pause holds the runs at their next pause point and ends nothing,
 ## and a resume lets them go on. A row that is no session says so in a box. One asked for and not answered yet is not asked again.
 def askPauseOrResume(state, row, which):
     key = "p" if which == "pause" else "r"
@@ -992,7 +989,7 @@ def askResume(state, row):
     return askPauseOrResume(state, row, "resume")
 
 
-## `s` (S7.19, the human-owner's ruling): the soft stop. The selected session, or the one agent, is asked of `--manager-session-stop`:
+## `s`: the soft stop. The selected session, or the one agent, is asked of `--manager-session-stop`:
 ## its runs are dismissed the proper way and end themselves at their next Wait, their handback given. No confirmation is asked, since
 ## nothing is signalled and no closure is skipped; the hard way is `k`, the kill, with its word. The target is the kill's own.
 def askStop(state, row):
@@ -1005,7 +1002,7 @@ def askStop(state, row):
     return "stop asked of the tooling: the %s %s" % ("session" if target["kind"] == "session" else "agent", target["label"])
 
 
-## `R` (S7.19, the human-owner's ruling): a restart is a start again of what has stopped or finished, never of what runs. Asked of the
+## `R`: a restart is a start again of what has stopped or finished, never of what runs. Asked of the
 ## tooling at once, `--manager-session-restart --session-id <id>` on a session (its founding run) and with `--run` on an agent; the
 ## operation itself says `live` of a run that still runs. Its answer's rows are said in words (restartAnswered).
 def askRestart(state, row):
@@ -1302,7 +1299,6 @@ def sessionsFocus(state, row):
 
 
 ## ... of the item selected in the folder of a participant: at its `Transcript` the summary of the participant, unless the log or
-
 ## the raw log is shown (the modes of the left window are that item's), which the pane then draws from its feed; at its `CheckList`
 ## nothing of its own, since the pane shows the text that was read, rendered as Markdown is.
 def participantFocus(state, row):
@@ -1313,7 +1309,6 @@ def participantFocus(state, row):
 
 
 ## ... of the row selected in `Launchpad`: the routine, or the free prompt.
-
 def launchFocus(state, row):
     if row.get("routine"):
         return routineLines(row["routine"], state.viewWidth)
@@ -1324,32 +1319,19 @@ def launchFocus(state, row):
 
 ## ---- the lists of `Activity`: made from the rows of the sessions the list read gave ----
 
-## The sessions that are active, in the order of the list, and those that have just ended, by the phase the list gave each.
-## `Active Sessions` holds every session this console has not seen closed, another host's `unknown-foreign` among them: its row says closed, and its state is what the list is ruled by.
+## The sessions that are live, in the order of the list: the live blocks hold no finished session, which leaves them for `Closed Sessions`.
+## Another host's `unknown-foreign` session stands here too: its row says closed, and its state is what the list is ruled by.
 def activeSessionRows(state, path):
     held = sessionRowsHeld(state)
     if held is None:
         return None
-    return [lingering(one) for one in held
-            if one["session"]["phase"] != "closed" or one["session"]["state"] == "unknown-foreign"]
-
-
-## The row as the active list draws it: a session that has ended is dim and its tail says so with its age, `ended just now` under
-## a minute and `ended <age> ago` after (S7.29), so a reader sees why a closed session still stands here. The list's own row is untouched.
-def lingering(row):
-    if row["session"]["phase"] == "active" or row["session"]["state"] == "unknown-foreign":
-        return row
-    age = ageText(registryEpoch(row["session"]["stateAt"]), nowEpoch())
-    return dict(row, look=DIM, tail="ended just now" if age in ("", "0m") else "ended %s ago" % age)
+    return [one for one in held if one["session"]["phase"] == "active" or one["session"]["state"] == "unknown-foreign"]
 
 
 ## The sessions that are closed: every one the list gave a phase other than `active`.
 def closedSessionRows(state, path):
-    ## THE LIVE LIST STANDS IN UNTIL THE WINDOW ANSWERS: the list carries the closed sessions of the store it read, and a screen that asked for
-    ## the window and has not its answer yet shows them rather than nothing.
+    ## None UNTIL THE WINDOW ANSWERS: the live list holds no closed session to stand in for it.
     held = closedRowsHeld(state)
-    if held is None:
-        held = sessionRowsHeld(state)
     if held is None:
         return None
     ## `Closed Sessions` is the sessions this console has seen closed: another host's, `unknown-foreign`, is never one of them.
@@ -1407,7 +1389,8 @@ def waitingAgentRows(state, path):
 
 ## The agents that are closed: the runs that are finished or failed.
 def closedAgentRows(state, path):
-    return agentRows(state, lambda run: run["state"] in RUN_CLOSED_STATES, closedRowsHeld(state) if closedRowsHeld(state) is not None else sessionRowsHeld(state))
+    held = closedRowsHeld(state)
+    return None if held is None else agentRows(state, lambda run: run["state"] in RUN_CLOSED_STATES, held)
 
 
 ## The participants of the session the level at that path is: its agents, in the order of its runs. The session is found among

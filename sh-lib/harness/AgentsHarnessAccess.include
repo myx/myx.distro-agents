@@ -35,12 +35,13 @@ AgentsHarnessResolveDir(){ ## path, name of the variable the resolved path goes 
 }
 
 ## One set of roots without the paths of this run alone. The console hands the spawn's own sandbox in on the access-root flags as well
-## (AgentsConsoleShellScript.template.sh, the leg branch), and a path of this run alone in the system text ends the cached prefix at it
-## (F10.7): everything behind it -- the tools, the prefetched skill, the task -- is then paid for again by every run. The gate still gets
-## those roots, added back after the system text has taken its own (harnessSystemRoots). Every other line is kept, in the order it had.
-AgentsHarnessRootsWithout(){ ## roots text (one root a line), paths to leave out...
-	local withoutText="$1" withoutLine withoutKept="" withoutDrop withoutPath
-	shift
+## (AgentsConsoleShellScript.template.sh, the leg branch), and a path of this run alone in the system text ends the cached prefix at it:
+## everything behind it -- the tools, the prefetched skill, the task -- is then paid for again by every run. The gate still gets
+## those roots, added back after the system text has taken its own (harnessSystemRoots). Every other line is kept, in the order it had,
+## each ended by a newline.
+AgentsHarnessRootsWithoutInto(){ ## variable, roots text (one root a line), paths to leave out...
+	local withoutVar="$1" withoutText="$2" withoutLine withoutKept="" withoutDrop withoutPath
+	shift 2
 	while IFS= read -r withoutLine ; do
 		[ -n "$withoutLine" ] || continue
 		withoutDrop=0
@@ -50,7 +51,7 @@ AgentsHarnessRootsWithout(){ ## roots text (one root a line), paths to leave out
 		[ "$withoutDrop" = 0 ] || continue
 		withoutKept="$withoutKept$withoutLine"$'\n'
 	done <<< "$withoutText"
-	printf '%s' "$withoutKept"
+	printf -v "$withoutVar" '%s' "$withoutKept"
 }
 
 ## One cleanup, in one place, and deliberately no INT/TERM handler beside it. Bash runs

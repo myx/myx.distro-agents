@@ -49,25 +49,11 @@ harnessMcpStatus=0
 harnessMcpDiag=""
 harnessMcpReply=""
 
-## Explicit character enumeration rather than a bracket range, which is
-## collation-dependent: `[a-z]` matched "A" under one locale on this estate.
+## ASCII letters and digits, enumerated: a bracket range answers by the host's collation.
 AgentsHarnessMcpNameOk(){ ## the name, then the punctuation this kind of name may carry
-	local nameRest="$1" namePunct="$2" nameChar
-	[ -n "$nameRest" ] || return 1
-	while [ -n "$nameRest" ] ; do
-		nameChar="${nameRest%"${nameRest#?}"}"
-		nameRest="${nameRest#?}"
-		case "$nameChar" in
-			a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|u|v|w|x|y|z) continue ;;
-			A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z) continue ;;
-			0|1|2|3|4|5|6|7|8|9) continue ;;
-		esac
-		case "$namePunct" in
-			'') return 1 ;;
-			*"$nameChar"*) ;;
-			*) return 1 ;;
-		esac
-	done
+	case "$1" in
+		''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"$2"]*) return 1 ;;
+	esac
 }
 
 ## The document arrives on this function's own stdin, so one shape reads a file
@@ -447,22 +433,16 @@ AgentsHarnessMcpEnumerate(){
 	if [ "${#harnessMcpServers[@]}" -gt 0 ] ; then
 		## Enumeration runs before the member does any work, and a healthy stdio server
 		## answers `initialize` in milliseconds, so it is bounded in seconds rather than by
-		## the run bound a deliberate tool call keeps. The 30 is the human-owner's chosen
-		## value, so a later reader tuning it is changing a policy decision, not a guess.
+		## the run bound a deliberate tool call keeps. The 30 is a policy
+		## value, not a measurement.
 		harnessMcpEnumTimeout="${MDAT_HARNESS_MCP_ENUM_TIMEOUT:-30}"
 		## Whole seconds, by explicit enumeration rather than a collation-dependent range.
-		harnessMcpEnumTimeoutRest="$harnessMcpEnumTimeout"
-		while [ -n "$harnessMcpEnumTimeoutRest" ] ; do
-			harnessMcpEnumTimeoutChar="${harnessMcpEnumTimeoutRest%"${harnessMcpEnumTimeoutRest#?}"}"
-			harnessMcpEnumTimeoutRest="${harnessMcpEnumTimeoutRest#?}"
-			case "$harnessMcpEnumTimeoutChar" in
-				0|1|2|3|4|5|6|7|8|9) ;;
-				*)
-					echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_MCP_ENUM_TIMEOUT must be whole seconds, got: $harnessMcpEnumTimeout" >&2
-					exit 1
-				;;
-			esac
-		done
+		case "$harnessMcpEnumTimeout" in
+			*[!0123456789]*)
+				echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_MCP_ENUM_TIMEOUT must be whole seconds, got: $harnessMcpEnumTimeout" >&2
+				exit 1
+			;;
+		esac
 
 		## Named servers and no configuration is not the inert case: the inert case is a
 		## spawn that named none, which never reaches here at all.

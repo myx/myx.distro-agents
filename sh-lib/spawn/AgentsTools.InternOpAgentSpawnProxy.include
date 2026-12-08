@@ -268,24 +268,13 @@ case "$1" in
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-cli-service requires <cli-name>" >&2
 						set +e ; return 1
 					fi
-					## Reaches a command line, so it is gated by explicit character
-					## enumeration rather than a bracket range -- [a-z] is
-					## collation-dependent and has matched `A` on this estate.
-					spawnCliCheckRest="$2"
-					while [ -n "$spawnCliCheckRest" ] ; do
-						spawnCliCheckChar="${spawnCliCheckRest%"${spawnCliCheckRest#?}"}"
-						spawnCliCheckRest="${spawnCliCheckRest#?}"
-						case "$spawnCliCheckChar" in
-							a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|u|v|w|x|y|z) ;;
-							A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z) ;;
-							0|1|2|3|4|5|6|7|8|9) ;;
-							-|_|.) ;;
-							*)
-								echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-cli-service is not a bare CLI name: $2" >&2
-								set +e ; return 1
-							;;
-						esac
-					done
+					## Reaches a command line, so it is gated by explicit character enumeration: a bracket range answers by the host's collation.
+					case "$2" in
+						*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-]*)
+							echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-cli-service is not a bare CLI name: $2" >&2
+							set +e ; return 1
+						;;
+					esac
 					spawnCliService="$2"
 					shift 2
 				;;
@@ -488,10 +477,7 @@ case "$1" in
 		## another workspace. Left unset, the read settles against the workspace it runs in.
 		local -x MDAT_SPAWN_SETTINGS_WORKSPACE=""
 		[ -z "$payerSettled" ] || [ "${payerSettled%/}" = "${MMDAPP%/}" ] || MDAT_SPAWN_SETTINGS_WORKSPACE="${payerSettled%/}"
-		spawnPayingWorkspace="$(
-			type AgentsToolsSpawnSettingsWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.include"
-			AgentsToolsSpawnSettingsWorkspace
-		)" || {
+		spawnPayingWorkspace="$( AgentsToolsSpawnSettingsWorkspace )" || {
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: the workspace that pays for this spawn of $callerName could not be settled -- nothing was started" >&2
 			set +e ; return 1
 		}
@@ -558,13 +544,11 @@ case "$1" in
 				type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 				## Before either drop, the kept session's read pointer into the tagged source is kept (AgentsToolsDutyKeptTagFold).
 				if [ -n "$dutyKeptId" ] && [ -z "$( AgentsToolsSpawnedSessionRecords "$dutyKeptId" own 2> /dev/null )" ] ; then
-					type AgentsToolsDutyKeptTagFold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 					AgentsToolsDutyKeptTagFold "$callerName" "$dutyKeptId"
 					rm -f "$dutyKeptFile" ; dutyKeptId=""
 				fi
 				## A kept session of an earlier day is no session of today's duty: dropped, so the start opens one of its own (AgentsToolsDutyKeptStale).
 				if [ -n "$dutyKeptId" ] && AgentsToolsDutyKeptStale "$dutyKeptId" ; then
-					type AgentsToolsDutyKeptTagFold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 					AgentsToolsDutyKeptTagFold "$callerName" "$dutyKeptId"
 					rm -f "$dutyKeptFile" ; dutyKeptId=""
 				fi
@@ -596,9 +580,9 @@ case "$1" in
 		fi
 		local joinSessionThread=""
 		if [ -n "$joinSessionId" ] ; then
+			type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
+			type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 			joinSessionThread="$(
-				type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
-				type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 				AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 1
 				LC_ALL=C awk -v want="$joinSessionId" '
 					$2 == want { print ( $10 != "-" ? $10 : "" ) ; found = 1 ; exit ; }
@@ -625,7 +609,7 @@ case "$1" in
 					{ print ; }
 					## A block that never closed was no block of the tooling: it is measured after all.
 					END { if ( inBlock ) { printf "%s", held ; } ; }
-				' | AgentsToolsOutputStyleRefusal "$callerName" "" "spawn brief $itemName" "" none || :
+				' | AgentsToolsOutputStyleRefusal "$callerName" "" "spawn brief" "" none || :
 			;;
 			board)
 				trackedMode="true"
@@ -741,10 +725,8 @@ case "$1" in
 		## none of the routine's requirements, allows or locks bind this spawn.
 		local prefixRoutineRecorded="" prefixCachePrefix=""
 		if [ -n "$prefixRoutineSelector" ] ; then
-			prefixRoutineRecorded="$(
-				type AgentsToolsSpawnRoutineMixText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
-				AgentsToolsSpawnRoutineResolve "$prefixRoutineSelector"
-			)" 2>/dev/null || prefixRoutineRecorded=""
+			type AgentsToolsSpawnRoutineMixText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
+			prefixRoutineRecorded="$( AgentsToolsSpawnRoutineResolve "$prefixRoutineSelector" )" 2>/dev/null || prefixRoutineRecorded=""
 			if [ ! -f "$prefixRoutineRecorded" ] ; then
 				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --prefix-routine $prefixRoutineSelector: matches no routine file" >&2
 				set +e ; return 1
@@ -831,9 +813,9 @@ case "$1" in
 		fi
 		if [ -z "$joinSessionId" ] && [ -n "$conversationThreads" ] && [ "$sessionThreadMode" != "event-track" ] ; then
 			local conversationJoin=""
+			type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
+			type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 			conversationJoin="$(
-				type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
-				type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 				AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 0
 				LC_ALL=C awk -v want=" $conversationThreads " '
 					$10 != "-" && index( want, " " $10 " " ) > 0 && ! ( $2 in seen ) { seen[$2] = 1 ; n++ ; row = $2 " " $10 ; }
@@ -985,8 +967,7 @@ case "$1" in
 		fi
 
 		## THE RUN'S SESSION AND ITS OWN ID ARE TWO THINGS: a join or a restart keeps the session it names, and only a
-		## fresh start mints one. Milling a fresh id here made every restart a new session, and the run then held the old
-		## session's seat while its harness wrote to the new one, so nothing addressed to the session ever reached it.
+		## fresh start mints one, so a restarted run keeps its session's seat and everything addressed to the session reaches it.
 		local spawnRunId=""
 		if [ -n "${joinSessionId:-}" ] ; then
 			export MDAT_SPAWN_SESSION_ID="$joinSessionId"
@@ -1084,7 +1065,7 @@ case "$1" in
 			echo "$MDSC_CMD: agent-spawn-proxy: 🙋 WARNING: $callerName already runs in session $sessionId: run $seatHolder holds its seat there, so a second run of it is not started -- send it what it should do there instead, with SendMessage to $sessionId:$callerName; nothing was started" >&2
 			set +e ; return 1
 		fi
-		## Whether a record of the session stands in the store: its usual path first, else one glob test (AgentsSessionRunHeadersInto, call-path audit row 44).
+		## Whether a record of the session stands in the store: its usual path first, else one glob test (AgentsSessionRunHeadersInto).
 		local callerRecordAny=""
 		type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		! AgentsSessionRunHeadersInto "$sessionId" || callerRecordAny=yes
@@ -1178,7 +1159,6 @@ case "$1" in
 		## dispatch item and the tracking file below carry its `transcript:` from the start.
 		type AgentsTranscriptNewRel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLife.include"
 		local transcriptRel=""
-		type AgentsTranscriptNewRel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLife.include"
 		transcriptRel="$( AgentsTranscriptNewRel "$callerName" "$MDAT_SPAWN_SESSION_ID" )" || :
 		[ "$teamDataKept" = "yes" ] || transcriptRel=""
 
@@ -1319,9 +1299,9 @@ case "$1" in
 			[ -n "$sessionThreadLock" ] || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the lock on the session thread of $sessionId could not be taken, so two members brought in at once may each open a thread" >&2
 			[ ! -s "$sessionThreadRecord" ] || IFS= read -r sessionThread < "$sessionThreadRecord" || sessionThread=""
 			[ -z "$sessionThread" ] || ! AgentsToolsEventTrackThreadIs "$sessionThread" "$sessionTrackChannel" || sessionThread=""
+			type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
+			type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 			[ -n "$sessionThread" ] || sessionThread="$(
-				type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
-				type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 				AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 1
 				LC_ALL=C awk -v want="$sessionId" -v track="$sessionTrackChannel" '
 					$2 == want && $10 != "-" && ( track == "" || index( $10, track ":" ) != 1 ) { print $10 ; found = 1 ; exit ; }
@@ -1388,7 +1368,6 @@ case "$1" in
 
 		local spawnCliResolved="none" spawnCliSetting="none+-" spawnCliKind="none" spawnCliTier=""
 		type AgentsReviewCliResolved > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
-		type AgentsReviewCliResolved > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 		spawnCliResolved="$(
 			AgentsReviewCliResolved "$spawnCliService"
 		)" || spawnCliResolved="none"
@@ -1397,16 +1376,14 @@ case "$1" in
 		spawnCliSetting="$( AgentsReviewCliSetting "$spawnCliResolved" )"
 		spawnCliKind="$( AgentsToolsSpawnProxyCliKind "$spawnCliResolved" )"
 		if [ "$spawnCliKind" = "harness" ] ; then
-			spawnCliTier="$(
-				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-				AgentsToolsConfigOption magic-team --select SPAWN_HARNESS_TIER 2>/dev/null
-			)" || spawnCliTier=""
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+			spawnCliTier="$( AgentsToolsConfigOption magic-team --select SPAWN_HARNESS_TIER 2>/dev/null )" || spawnCliTier=""
 			## Unset passes no --tier, and the harness keeps its own default.
 			spawnCliTier="${spawnCliTier:-default}"
 		fi
 
-		## The event-track thread (agent-log-thread): one tooling-maintained Slack thread per
 		AgentsToolsStartStepMark session-thread
+		## The event-track thread (agent-log-thread): one tooling-maintained Slack thread per session, and this run's start post in it.
 		local eventTrackSessionThread="${sessionThread:-none}"
 		## A session that starts alone has no session thread to name: its box shows none.
 		[ -n "$sessionJoined" ] || [ "$sessionThreadMode" != "event-track" ] || eventTrackSessionThread="-"
@@ -1526,7 +1503,7 @@ case "$1" in
 			## The locking document this run's session holds for its routine, given back where the last run of the session closes.
 			[ -z "$routineLockDoc" ] || printf 'routine-lock: %s\n' "$routineLockDoc"
 			## How far the cacheable prefix of this spawn reaches, the routine's `cache-prefix:` (armed or routine),
-			## for F10.8 to read.
+			## for the harness prefetch to read.
 			[ -z "$spawnCachePrefix" ] || printf 'cache-prefix: %s\n' "$spawnCachePrefix"
 			## A subtask of a `routine`-prefix session carries the parent's prefix and the routine that prefix mixes, so its
 			## first round is cheap; its own routine, where it has one, stays `routine:`.
@@ -1642,8 +1619,8 @@ case "$1" in
 		case "$parentSessionId" in
 			''|*/*|.|..) ;;
 			*)
-				{ mkdir -p "$MMDAPP/.local/agents/children" \
-					&& printf '%s\n' "$sandboxName/$MDAT_SPAWN_SESSION_ID.spawn.md" >> "$MMDAPP/.local/agents/children/$parentSessionId" ; } 2>/dev/null \
+				{ { type AgentsToolsChildrenIndexAdd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ChildrenIndex.include" ; } \
+					&& AgentsToolsChildrenIndexAdd "$MMDAPP" "$parentSessionId" "$sandboxName/$MDAT_SPAWN_SESSION_ID.spawn.md" ; } 2>/dev/null \
 					|| { rm -f "$MMDAPP/.local/agents/children/.indexed" ; echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: could not list this spawn among its parent's children in .local/agents/children/$parentSessionId -- every harness now finds children by scanning every record, until the main loop's next iteration re-lists them" >&2 ; }
 			;;
 		esac
@@ -1662,7 +1639,7 @@ case "$1" in
 
 		## The item a schedule start works on comes after the brief and before the sandbox lines: per-run text, so the head of the dispatch is the same bytes as without it.
 		[ -z "$startItemBlock" ] || spawnContext="$( printf '%s\n' "$spawnContext" "" "$startItemBlock" )"
-		## His own instruction: the sandbox path is named in the dispatch text, or the
+		## The sandbox path is named in the dispatch text, or the
 		## spawned session cannot use it at all. Appended after the dispatch document was
 		## written from the brief, so that document keeps the brief exactly as given.
 		spawnContext="$( printf '%s\n' \
@@ -1854,11 +1831,11 @@ case "$1" in
 			## lives costs it nothing. A start that fails is one warning in this run's log, and the run goes on.
 			local scheduleSaid=""
 			type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include"
-				scheduleSaid="$( AgentsToolsScheduleThreadAsk 2> /dev/null )" || :
-				case "$scheduleSaid" in
-					"started "*|"alive "*|"ending "*|off|waiting) ;;
-					*) echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the schedule's service thread could not be started: ${scheduleSaid#failed - } -- the run goes on without it, and the next start asks again" >&2 ;;
-				esac
+			scheduleSaid="$( AgentsToolsScheduleThreadAsk 2> /dev/null )" || :
+			case "$scheduleSaid" in
+				"started "*|"alive "*|"ending "*|off|waiting) ;;
+				*) echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the schedule's service thread could not be started: ${scheduleSaid#failed - } -- the run goes on without it, and the next start asks again" >&2 ;;
+			esac
 			## The event-track thread is the session's debug feed (AgentsTools.EventTrackFeed.include).
 			type AgentsEventTrackFeedRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.include"
 			AgentsEventTrackFeedOpen "$MDAT_SPAWN_SESSION_ID" "$eventTrackThread"
@@ -1875,8 +1852,8 @@ case "$1" in
 				AgentsToolsSpawnProxyHarnessResumeRun "$sessionId" "$sessionThread" "$conversationThreads" "$spawnContext" \
 					"$resumeContextFile" "$resumeContext" "$callerName" "$trackedItemName" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"}
 			else
-			AgentsToolsSpawnProxyConsoleRun "$sessionId" "$sessionThread" "$conversationThreads" "$spawnContext" \
-				"$resumeFrom" "$resumeContext" "$callerName" "$trackedItemName" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"}
+				AgentsToolsSpawnProxyConsoleRun "$sessionId" "$sessionThread" "$conversationThreads" "$spawnContext" \
+					"$resumeFrom" "$resumeContext" "$callerName" "$trackedItemName" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"}
 			fi
 			bgExitCode=$?
 			## Each helper is signalled only while it is still the process this shell started, and is

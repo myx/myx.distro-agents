@@ -28,7 +28,7 @@ case "$1" in
 		fi
 		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$memberName" "<team-member>" slack-send-message || { set +e ; return 1 ; }
-		## A routine, and a person at a console (user-<account>, F6.10, F11.6), have no skill folder: neither is a member.
+		## A routine, and a person at a console (user-<account>), have no skill folder: neither is a member.
 		case "$memberName" in
 			routine-*|user-*)
 			;;
@@ -113,7 +113,7 @@ case "$1" in
 			if [ -z "$dutyTold" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 				## A CONSOLE MEMBER IS NO RUN: with no session, `magic-team` is the team channel and nothing is rerouted -- the
 				## check `AgentsSlackSendIdentityCheck` measured a member's channel send arriving as the bot in the human-owner's
-				## conversation, and this guard is what puts it on the channel (W2, task 2026-11-26T0605Z). A run keeps the
+				## conversation, and this guard is what puts it on the channel. A run keeps the
 				## reroute below, so it still posts in its session's thread and never at the channel root.
 				## The coordinator's duty-session thread comes before the human-owner's conversation: that is where it reads its runs.
 				local runDuty="" runDutyThread=""
@@ -186,16 +186,13 @@ case "$1" in
 				DistroAgentsToolsResolvedField channel "$resolved" CHANNEL
 				## A client: marker has said its side above; Slack is given the id alone.
 				channel="${channel#client:}"
-				## Unit-2 forward compatibility -- "" until the Unit-3 flip.
 				local targetUserId=""
-				type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
 				DistroAgentsToolsResolvedField targetUserId "$resolved" USER_ID
 				if [ -n "$targetUserId" ] ; then
 					channel="$targetUserId"
 				fi
-				type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
 				DistroAgentsToolsResolvedField threadTs "$resolved" THREAD_TS
-				## A SESSION ADDRESS NAMES ITS SESSION BY ID (S12.15, S12.29): the resolver read it from the session store, so the copy
+				## A SESSION ADDRESS NAMES ITS SESSION BY ID: the resolver read it from the session store, so the copy
 				## into that session's chat file is made by the id given, never by matching thread files across workspaces.
 				addressSessionId="$( printf '%s\n' "$resolved" | sed -n 's/^SESSION_ID=//p' )" || :
 				case "$channel" in
@@ -294,7 +291,7 @@ case "$1" in
 			[ -f "$sendOriginRecord" ] || sendOriginRecord=""
 			[ -z "$sendOriginRecord" ] || while IFS= read -r sendOriginLine && [ "$sendOriginN" -lt 60 ] ; do
 				sendOriginN=$(( sendOriginN + 1 ))
-				## THE FRAME IN FORCE, NEVER THE LINE THE START WROTE (S6.27): `routine:` names the routine the run started on, and a switch
+				## THE FRAME IN FORCE, NEVER THE LINE THE START WROTE: `routine:` names the routine the run started on, and a switch
 				## records itself in the stack alone, so a run that replaced its routine kept posting under the one it left. The last
 				## `current` frame is the routine the run is on now, and it ends the read.
 				case "$sendOriginLine" in
@@ -609,8 +606,8 @@ blocks|verbatim|caller|stdin file"
 		if [ "$target" != "session-current" ] && [ "$presentExternal" != "true" ] ; then
 			fromTail="${sendOrigin:-}"
 			[ -z "${sendForMember:-}" ] || fromTail="${fromTail:+$fromTail, }for $sendForMember"
-			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-			fromPoster="$( AgentsToolsActingMember )" || :
+			type AgentsToolsActingMemberInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+			AgentsToolsActingMemberInto fromPoster
 			[ -z "$fromPoster" ] || [ "$fromPoster" = "$memberName" ] || fromTail="${fromTail:+$fromTail, }by $fromPoster"
 		fi
 		[ -z "$fromTail" ] || fromShown="${fromShown:+$fromShown }($fromTail)"
@@ -686,12 +683,12 @@ blocks|verbatim|caller|stdin file"
 				AgentsToolsContactAssertKnown "$memberName" --tool slack-send-message --target "$replyAuthor" || { set +e ; return 1 ; }
 			fi
 		fi
-		## A SESSION ADDRESS NAMES ITS MEMBER (S12.15): the copy into that session's chat file is a block from the sender to that member,
+		## A SESSION ADDRESS NAMES ITS MEMBER: the copy into that session's chat file is a block from the sender to that member,
 		## or the run there reads it as a block addressed to nobody and never its dismissal. A caller's own --address-to still wins.
 		if [ -n "$addressSessionId" ] && [ -z "${addressToList// /}" ] ; then
 			addressToList=" ${target#*:}" ; addressToList="${addressToList%%:*}"
 		fi
-		## A STATUS POST NAMES NOBODY (2026-11-10: duty status notices in the human-owner's conversation carried his mention): a send to
+		## A STATUS POST NAMES NOBODY: a send to
 		## session-current or session-parent is the run's own record, read by whoever reads the session, so no other party is inferred
 		## as its addressee. A caller that wants a person named names them.
 		if [ -z "$addressToList" ] && [ "$target" != "session-current" ] && [ "$target" != "session-parent" ] ; then
@@ -960,7 +957,7 @@ blocks|verbatim|caller|stdin file"
 				;;
 			esac
 		fi
-		## What the session chat file records of this message (F9.1): the body as it is, before the header Slack shows is put on it.
+		## What the session chat file records of this message: the body as it is, before the header Slack shows is put on it.
 		local chatBody="$rawText"
 		if LC_ALL=C grep -q -E '(^|[^@<A-Z0-9])[UW][A-Z0-9]{8,}([^A-Z0-9>]|$)' <<< "$rawText" ; then
 			local bareId bareSaid bareRow bareIds
@@ -1239,7 +1236,7 @@ blocks|verbatim|caller|stdin file"
 				set +e ; return 1
 			fi
 		fi
-		## RECORDED FIRST, POSTED AFTER (F9.1): the message goes into the chat file of the run's session before Slack is
+		## RECORDED FIRST, POSTED AFTER: the message goes into the chat file of the run's session before Slack is
 		## called, and takes its ts and its thread once Slack has taken it. An edit changes a message already there and
 		## records nothing; a call with no session records nothing. Quiet, and never a reason for a send to fail.
 		## `MDAT_CHAT_RECORD=none` keeps a send out of that file: the detour's private part is recorded on the private
@@ -1250,7 +1247,7 @@ blocks|verbatim|caller|stdin file"
 			chatRecord="$( AgentsToolsSessionChatSend "$memberName" "$addressToList" "$chatBody" 2> /dev/null )" || :
 			chatKey="${chatRecord%% *}" ; chatNo="${chatRecord##* }"
 		fi
-		## STORED ONCE, AT POST TIME (S1 item 11): before Slack is called, the message our tooling posts is a line of the cache with a
+		## STORED ONCE, AT POST TIME: before Slack is called, the message our tooling posts is a line of the cache with a
 		## local id of its own, whether it goes now or waits in an outbox. Its ts is recorded against that id once Slack answers.
 		## THE STORE'S OWN FOLDER IS KEPT: the link's resolve uses the ts Slack answered, the store's uses threadTs, so they differ.
 		local postLocalId="" postStoreDir=""
@@ -1260,7 +1257,7 @@ blocks|verbatim|caller|stdin file"
 			postStoreDir="${agentsCommsCacheDir:-}"
 			[ -z "${agentsCommsCacheDir:-}" ] || postLocalId="$( AgentsToolsCommsCachePostStore "$agentsCommsCacheDir" "$memberName" "$chatBody" "${threadTs:+$channel:$threadTs}" "$( [ "$sendIdentity" = "bot" ] && printf true || printf false )" 2> /dev/null )" || :
 		fi
-		## THE RECEIVING SESSION'S CHAT FILE IS ITS PRIMARY CHANNEL (S12.15, AgentsToolsSessionChatDeliverCopy): a message into the thread
+		## THE RECEIVING SESSION'S CHAT FILE IS ITS PRIMARY CHANNEL (AgentsToolsSessionChatDeliverCopy): a message into the thread
 		## of another session is recorded in that session's file too, before Slack is called, so a report or a DISMISSED addressed to a
 		## member there reaches its run whatever Slack lets that run read. Our own organisation's threads only, and never an edit.
 		local chatCopies=""
@@ -1269,8 +1266,7 @@ blocks|verbatim|caller|stdin file"
 			! type AgentsToolsSessionChatDeliverCopy > /dev/null 2>&1 \
 				|| chatCopies="$( AgentsToolsSessionChatDeliverCopy "${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}" "$memberName" "$addressToList" "$channel:$threadTs" "$chatBody" "${addressSessionId:-}" 2> /dev/null )" || :
 		fi
-		## THE SESSION THREAD IS ASYNC (), for a caller that asks (MDAT_SEND_ASYNC=true, the SendMessage tool): a post
-
+		## THE SESSION THREAD IS ASYNC for a caller that asks (MDAT_SEND_ASYNC=true, the SendMessage tool): a post
 		## to the run's own session thread, recorded above, goes to the session's outbox while the comms reader runs, and the call
 		## returns at once. The reader posts it and stamps its ts in the chat file, which every reader of the session reads.
 		if [ "${MDAT_SEND_ASYNC:-}" = "true" ] && [ -n "$chatRecord" ] && [ -z "$updateTs" ] && [ -n "${threadTs:-}" ] ; then
@@ -1289,7 +1285,7 @@ blocks|verbatim|caller|stdin file"
 				AgentsToolsSessionChatStamp "$chatKey" "$chatNo" - "$channel:$threadTs" 2> /dev/null || :
 				type AgentsToolsSessionChatCopiesKeep > /dev/null 2>&1 || [ -z "$chatCopies" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.include"
 				[ -z "$chatCopies" ] || AgentsToolsSessionChatCopiesKeep "$chatKey" "$chatNo" "$chatCopies" 2> /dev/null || :
-				## Into the outbox of the session thread's channel in the comms cache (S21.13), which the comms reader pushes in order;
+				## Into the outbox of the session thread's channel in the comms cache, which the comms reader pushes in order;
 				## the session's own outbox where that cannot take it, or for the other organisation's side, which the writer refuses.
 				type AgentsToolsCommsCacheOutboxAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 				if AgentsToolsCommsClientSide "$memberName" || ! type AgentsToolsCommsCacheOutboxAppend > /dev/null 2>&1 \
@@ -1302,7 +1298,6 @@ blocks|verbatim|caller|stdin file"
 				echo "SENT_MESSAGE_TS=" >&2
 				echo "SENT_MESSAGE_THREAD_TS=$threadTs" >&2
 				## The reply the member owed here is answered (AgentsTools.OwedReplies.include).
-				type AgentsToolsOwedRepliesClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.include"
 				type AgentsToolsOwedRepliesClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.include"
 				AgentsToolsOwedRepliesClear "$memberName" slack "$channel" "$threadTs"
 				echo "SENT_MESSAGE_LOCAL=$chatKey:$chatNo" >&2
@@ -1318,7 +1313,7 @@ blocks|verbatim|caller|stdin file"
 					## does.
 					for wakeAddressed in $addressedMembers ; do [ "$wakeAddressed" = "$wakeMember" ] || AgentsToolsWakeTouch "$wakeAddressed" "$memberName" || : ; done
 				fi
-				## EVERY RUN THAT TOOK A COPY IS WOKEN (S27.9): a post into a session's own thread is that run's mail, whether
+				## EVERY RUN THAT TOOK A COPY IS WOKEN: a post into a session's own thread is that run's mail, whether
 				## or not the text names a member. A run whose wait naps on its next look at the thread reads it minutes later
 				## otherwise, which is what the owner reported: a coordinator's message to a run sat unread.
 				if [ -n "$chatCopies" ] ; then
@@ -1556,10 +1551,10 @@ blocks|verbatim|caller|stdin file"
 			## without it, and must say so rather than accept whatever arrives.
 			echo "SENT_MESSAGE_ADDRESSEES=${addressedIds% }" >&2
 			[ -z "$addressedMembers" ] || echo "SENT_MESSAGE_ADDRESSEE_MEMBERS=${addressedMembers% }" >&2
-				AgentsToolsCommsSlackUnreachableReport "$addressedMembers" "$memberName"
+			AgentsToolsCommsSlackUnreachableReport "$addressedMembers" "$memberName"
 			## The block recorded before the post takes the ts and the thread Slack gave it, so a later read of the thread knows it.
 			[ -z "$chatRecord" ] || [ -z "$sentTs" ] || AgentsToolsSessionChatStamp "$chatKey" "$chatNo" "$sentTs" "${sentChannel#client:}:$sentThreadTs" 2> /dev/null || :
-			## THE TS RECORDED AGAINST THE LOCAL ID (S1 item 11): the post's own line stays the message, and this line is the
+			## THE TS RECORDED AGAINST THE LOCAL ID: the post's own line stays the message, and this line is the
 			## reference that says which Slack message it became.
 			if [ -n "$postLocalId" ] && [ -n "$sentTs" ] ; then
 				type AgentsToolsCommsCachePostLink > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
@@ -1576,7 +1571,7 @@ blocks|verbatim|caller|stdin file"
 				[ -z "$wakeMember" ] || AgentsToolsWakeTouch "$wakeMember" "$memberName" || :
 				for wakeAddressed in $addressedMembers ; do [ "$wakeAddressed" = "$wakeMember" ] || AgentsToolsWakeTouch "$wakeAddressed" "$memberName" || : ; done
 			fi
-			## EVERY RUN THAT TOOK A COPY IS WOKEN (S27.9): a post into a session's own thread is that run's mail, whether or
+			## EVERY RUN THAT TOOK A COPY IS WOKEN: a post into a session's own thread is that run's mail, whether or
 			## not the text names a member. A run whose wait naps on its next look at the thread reads it minutes later otherwise.
 			if [ -n "$chatCopies" ] && [ -z "$updateTs" ] ; then
 				type AgentsToolsSessionChatWakeCopies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.include"
@@ -1619,7 +1614,7 @@ blocks|verbatim|caller|stdin file"
 			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: no EMAIL_USER configured, cannot notify" >&2
 			set +e ; return 1
 		fi
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.MemberCommsEmail.include" --intern-op-comms-email-send magic-coordinator "$fallbackUser" -- \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.MemberCommsEmail.include" --intern-op-comms-email-send magic-coordinator "$fallbackUser" -- \
 			"Slack comms stuck -- message queued for target $target" -- \
 			"Slack did not confirm this send after $maxAttempts retries -- comms to Slack appear stuck." "" \
 			"Nothing was rerouted to email -- this is a notification only. The" \

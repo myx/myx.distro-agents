@@ -420,6 +420,7 @@ AgentsHarnessSendDismissRefused(){ ## target as given, message, address to
 	esac
 	AgentsHarnessBareName "$dismissMember" || return 1
 	type AgentsToolsSessionSeatHolder > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include" || return 1
+	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	dismissSession="${MDAT_SESSION_ID:-}"
 	[ -n "$dismissSession" ] || { local dismissRecord="" ; AgentsSessionRunRecordInto dismissRecord "${MDAT_SPAWN_SESSION_ID:-}" && dismissSession="$( AgentsToolsAuthorityField "$dismissRecord" session-id 2> /dev/null )" ; } || :
 	[ -n "$dismissSession" ] || return 1

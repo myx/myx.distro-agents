@@ -66,12 +66,12 @@ trap 'exit 1' INT TERM
 ## THE RIG'S OWN PROCESS LIST: the ps first on PATH answers the whole-host listing from the rig's own list, one
 ## `<pid> <command line>` line a process, each listed only while it lives, and hands every other call to the real
 ## ps. It counts the whole-host listings, and the questions whether processes are still themselves
-## (`-o pid=,stat=,lstart=`), which is how a thread named by a pid file is told alive.
+## (`-o pid= -o stat= -o lstart=`), which is how a thread named by a pid file is told alive.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list" ; : > "$rigTmp/ps.lists" ; : > "$rigTmp/ps.asks"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
 #!/bin/sh
-case "$*" in *pid=,stat=,lstart=*) echo ask >> "${0%/*}/../ps.asks" ;; esac
+case "$*" in *stat=*lstart=*) echo ask >> "${0%/*}/../ps.asks" ;; esac
 case " $* " in
 	*" -A "*)
 		case "$*" in *ppid=*) exec "${0%/*}/ps.real" "$@" ;; esac

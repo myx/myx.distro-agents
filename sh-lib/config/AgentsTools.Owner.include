@@ -50,7 +50,7 @@ case "$1" in
 	;;
 
 	--owner-setup-*)
-		type AgentsToolsOwnerSetupRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpOwnerSetup.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpOwnerSetup.include"
 	;;
 
 	*)

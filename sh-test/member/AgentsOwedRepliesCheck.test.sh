@@ -99,14 +99,15 @@ rigAssert "a rewrite leaves no temp file beside the store" "$( ls "${rigFileTwo%
 printf '1794218010\tslack:C0RIG0001:1794218010.000100\tkeeper-two\ta row noted under the member name\n' > "$rigFileTwo"
 printf '' | AgentsToolsOwedRepliesNote keeper-two 1794218100
 rigAssert "a stored row whose user is the member's own name is dropped" "$( wc -c < "$rigFileTwo" | tr -d ' ' )" "0"
-printf '%s\t%s\t%s\t%s\n' 1794218020 slack:C0RIG0001:1794218020.000100 UPERSON1 "person one" 1794218030 slack:C0RIG0001:1794218030.000100 U0BOT0001 "bot" 1794218040 slack:C0RIG0001:1794218040.000100 UOWNER001 "owner" 1794218050 slack:C0RIG0001:1794218050.000100 keeper-two "own name" 1794218060 slack:C0RIG0001:1794218060.000100 U0SELF001 "own account" 1794218070 slack:C0RIG0001:1794218070.000100 UPERSON2 "person two" > "$rigFileTwo"
+printf '%s\t%s\t%s\t%s\n' 1794218020 slack:C0RIG0001:1794218020.000100 UPERSON1 "@keeper-two person one" 1794218030 slack:C0RIG0001:1794218030.000100 U0BOT0001 "bot" 1794218040 slack:C0RIG0001:1794218040.000100 UOWNER001 "@keeper-two owner" 1794218050 slack:C0RIG0001:1794218050.000100 keeper-two "own name" 1794218060 slack:C0RIG0001:1794218060.000100 U0SELF001 "own account" 1794218070 slack:C0RIG0001:1794218070.000100 UPERSON2 "@keeper-two person two" > "$rigFileTwo"
+rigAssert "control: the six seeded rows are in the store before the pass" "$( cut -f 3 "$rigFileTwo" | tr '\n' ' ' )" "UPERSON1 U0BOT0001 UOWNER001 keeper-two U0SELF001 UPERSON2 "
 printf '' | AgentsToolsOwedRepliesNote keeper-two 1794218100
-rigAssert "control: the rows of a person and of the human-owner stay, in their order" "$( cut -f 3 "$rigFileTwo" | tr '\n' ' ' )" "UPERSON1 UOWNER001 UPERSON2 "
+rigAssert "the pass drops the bot's, the member's own name and the member's own account, and keeps the persons' and the human-owner's, in their order" "$( cut -f 3 "$rigFileTwo" | tr '\n' ' ' )" "UPERSON1 UOWNER001 UPERSON2 "
 rigFileFour="$rigTmp/.local/agents/schedule/owed/keeper-four"
-printf '1794218080\tslack:C0RIG0001:1794218080.000100\tUOWNER001\towner row under a cache that names the owner as the member\n1794218090\tslack:C0RIG0001:1794218090.000100\tU0BOT0001\tbot\n' > "$rigFileFour"
+printf '1794218080\tslack:C0RIG0001:1794218080.000100\tUOWNER001\t@keeper-four owner row under a cache that names the owner as the member\n1794218090\tslack:C0RIG0001:1794218090.000100\tU0BOT0001\tbot\n' > "$rigFileFour"
 printf '' | AgentsToolsOwedRepliesNote keeper-four 1794218100
 rigAssert "control: the human-owner's row stays whatever a cache names it, the bot's row goes" "$( cut -f 3 "$rigFileFour" | tr '\n' ' ' )" "UOWNER001 "
-printf '1794218020\tslack:C0RIG0001:1794218020.000100\tUPERSON1\tperson one\n' > "$rigFileTwo"
+printf '1794218020\tslack:C0RIG0001:1794218020.000100\tUPERSON1\t@keeper-two person one\n' > "$rigFileTwo"
 rigInode="$( ls -i "$rigFileTwo" | awk '{ print $1 ; }' )"
 printf '%s\n' "$rigNeeds" | AgentsToolsOwedRepliesNote keeper-two 1794218200
 rigAssert "a store with no such row is not rewritten, though a pass noted into it" "$( [ "$( ls -i "$rigFileTwo" | awk '{ print $1 ; }' )" = "$rigInode" ] && echo same )" "same"
@@ -117,7 +118,7 @@ rigAssert "a pass that notes nothing leaves a store with no such row untouched" 
 echo "-- 8. the block is short and answerable --"
 rigFileFive="$rigTmp/.local/agents/schedule/owed/keeper-five"
 rigSeed(){ ## row count, user of every row, epoch of the first row
-	awk -v count="$1" -v user="$2" -v base="$3" 'BEGIN { for ( at = 0 ; at < count ; at++ ) { printf "%d\tslack:C0RIG0001:%d.000100\t%s\ttext\n", base + at, base + at, user ; } ; }' > "$rigFileFive"
+	awk -v count="$1" -v user="$2" -v base="$3" 'BEGIN { for ( at = 0 ; at < count ; at++ ) { printf "%d\tslack:C0RIG0001:%d.000100\t%s\t@keeper-five text\n", base + at, base + at, user ; } ; }' > "$rigFileFive"
 }
 rigRows(){ AgentsToolsOwedRepliesPrint keeper-five 1794400000 "*" | LC_ALL=C grep -c '^- ' ; }
 rigClosing(){ AgentsToolsOwedRepliesPrint keeper-five 1794400000 "*" | LC_ALL=C grep '^(' ; }
@@ -132,15 +133,15 @@ rigAssert "5 owed rows: all 5 are printed" "$( rigRows )" "5"
 rigAssert "5 owed rows: no closing line" "$( rigClosing | wc -l | tr -d ' ' )" "0"
 rigAssert "MDAT_OWED_REPLY_LINES=3 with 5 rows: 3 row lines" "$( MDAT_OWED_REPLY_LINES=3 rigRows )" "3"
 rigAssert "MDAT_OWED_REPLY_LINES=3 with 5 rows: a closing line carrying 2" "$( MDAT_OWED_REPLY_LINES=3 rigClosing )" "(2 more owed replies not shown)"
-printf '%s\t%s\t%s\t%s\n' 1794300001 slack:C0RIG0001:1794300001.000100 UOWNER001 "owner older" 1794300002 slack:C0RIG0001:1794300002.000100 UPERSON1 "person newer" > "$rigFileFive"
+printf '%s\t%s\t%s\t%s\n' 1794300001 slack:C0RIG0001:1794300001.000100 UOWNER001 "@keeper-five owner older" 1794300002 slack:C0RIG0001:1794300002.000100 UPERSON1 "person newer" > "$rigFileFive"
 rigAssert "two rows, the older the human-owner's: his row is printed first" "$( AgentsToolsOwedRepliesPrint keeper-five 1794400000 "*" | sed -n 2p | cut -f1 | cut -d' ' -f4 )" "UOWNER001:"
-printf '%s\t%s\t%s\t%s\n' 1794300001 slack:C0RIG0001:1794300001.000100 UPERSON1 "one" 1794300003 slack:C0RIG0001:1794300003.000100 UPERSON3 "three" 1794300002 slack:C0RIG0001:1794300002.000100 UPERSON2 "two" > "$rigFileFive"
+printf '%s\t%s\t%s\t%s\n' 1794300001 slack:C0RIG0001:1794300001.000100 UPERSON1 "@keeper-five one" 1794300003 slack:C0RIG0001:1794300003.000100 UPERSON3 "@keeper-five three" 1794300002 slack:C0RIG0001:1794300002.000100 UPERSON2 "@keeper-five two" > "$rigFileFive"
 rigAssert "three rows of other accounts: newest first" "$( AgentsToolsOwedRepliesPrint keeper-five 1794400000 "*" | sed -n '2,4p' | cut -d' ' -f4 | tr '\n' ' ' )" "UPERSON3: UPERSON2: UPERSON1: "
 rigSeed 20 UPERSON1 1794300010
-printf '1794300000\tslack:C0RIG0001:1794300000.000100\tUOWNER001\tthe oldest row, the human-owner'"'"'s\n' >> "$rigFileFive"
+printf '1794300000\tslack:C0RIG0001:1794300000.000100\tUOWNER001\t@keeper-five the oldest row, the human-owner'"'"'s\n' >> "$rigFileFive"
 rigAssert "the human-owner's oldest row is first among 21, and 12 rows print" "$( AgentsToolsOwedRepliesPrint keeper-five 1794400000 "*" | sed -n 2p | cut -d' ' -f4 ):$( rigRows )" "UOWNER001::12"
 echo "-- 9. the conversations are always named --"
-printf '%s\t%s\t%s\t%s\n' 1794300001 slack:C0RIG0001:1794300001.000100 UPERSON1 "in one" 1794300002 slack:C0RIG0002:1794300002.000100 UPERSON2 "in two" > "$rigFileFive"
+printf '%s\t%s\t%s\t%s\n' 1794300001 slack:C0RIG0001:1794300001.000100 UPERSON1 "@keeper-five in one" 1794300002 slack:C0RIG0002:1794300002.000100 UPERSON2 "@keeper-five in two" > "$rigFileFive"
 rigRc=0 ; rigOut="$( AgentsToolsOwedRepliesPrint keeper-five 1794400000 2> /dev/null )" || rigRc=$?
 rigAssert "a print naming no conversation is refused, and prints nothing" "$rigRc:$( printf '%s' "$rigOut" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "1:0"
 rigAssert "a print naming one conversation lists only the row owed there" \

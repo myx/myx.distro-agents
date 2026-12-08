@@ -8,7 +8,6 @@
 ## the function's own "$@". The function declares `frontDone` and `frontRc` first; a call this include has ended sets them, and the function returns frontRc.
 ##
 
-type AgentsToolsFrontAudienceInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
 ## A caller of DistroAgentsTools sources it at its own site, guarded, as the siblings source the one file they call:
 ## the dispatcher is not on this door's path, so an operation that never calls it never parses it.
 
@@ -25,6 +24,7 @@ if [ "${1:-}" = "--mdat-output-format" ] ; then
 		json) shift 2 ;;
 		*) echo "⛔ ERROR: $MDSC_CMD: --mdat-output-format takes json, got: ${2:-<none>}" >&2 ; set +e ; frontDone=yes ; frontRc=1 ; return 0 ;;
 	esac
+	type AgentsToolsFrontAudienceInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
 	case " $agentsFrontJsonOps " in
 		*" ${1:-} "*)
 			local formatOut formatRc=0
@@ -68,6 +68,7 @@ fi
 
 ## A name that was a --magic-* operation is magic-coordinator's, or the console's (AgentsToolsMagicCallerCheck).
 local frontAudience
+type AgentsToolsFrontAudienceInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
 AgentsToolsFrontAudienceInto frontAudience "$1"
 if [ "$frontAudience" = coordinator ] ; then
 	type AgentsToolsMagicCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include"

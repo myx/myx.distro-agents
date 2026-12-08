@@ -11,8 +11,8 @@ if ! type AgentsToolsActingMember >/dev/null 2>&1 ; then
 	## The member a session the tooling spawned acts as: MDAT_SPAWN_AGENT, else the harness's
 	## own harnessAgent, else the `owner:` of the spawn record MDAT_SPAWN_SESSION_ID names.
 	## An adopted root session has no spawn record: it acts as the member whose routine it runs,
-	## which its own store names. Prints nothing otherwise: a human at the console.
-	AgentsToolsActingMember(){
+	## which its own store names. Empty otherwise: a human at the console.
+	AgentsToolsActingMemberInto(){ ## variable
 		local actingName="${MDAT_SPAWN_AGENT:-${harnessAgent:-}}" actingRecord actingStore actingRoutine
 		if [ -z "$actingName" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MMDAPP:-}" ] ; then
 			case "$MDAT_SPAWN_SESSION_ID" in
@@ -57,7 +57,12 @@ if ! type AgentsToolsActingMember >/dev/null 2>&1 ; then
 				;;
 			esac
 		fi
-		printf '%s' "$actingName"
+		printf -v "$1" '%s' "$actingName"
+	}
+	AgentsToolsActingMember(){
+		local actingOut=""
+		AgentsToolsActingMemberInto actingOut
+		printf '%s' "$actingOut"
 	}
 	## The session this call comes from, by the rule the spawn proxy names a parent with.
 	AgentsToolsActingSession(){
@@ -76,8 +81,8 @@ if ! type AgentsToolsActingMember >/dev/null 2>&1 ; then
 	## A call naming another member than the spawned session it runs in is
 	## refused: rc 1 with the reason. A call from no such session keeps the name it gives.
 	AgentsToolsActingMemberCheck(){ ## named member, operation
-		local checkActing
-		checkActing="$( AgentsToolsActingMember )"
+		local checkActing=""
+		AgentsToolsActingMemberInto checkActing
 		[ -n "$checkActing" ] && [ "$checkActing" != "$1" ] || return 0
 		## magic-coordinator acts for another member inside our own team in the comms operations it shares with the members (it did so with the coordinator's forms the names merged into).
 		if [ "$checkActing" = magic-coordinator ] ; then

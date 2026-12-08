@@ -26,7 +26,9 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigStore="$rigTmp/ws"
 rigBoard="$rigTmp/data"
-mkdir -p "$rigStore/.local/agents/spawned" "$rigStore/.local/agents/sessions" \
+## The fixture that writes the board resolves the rig from these, and an unset one writes at the filesystem root.
+rigWs="$rigStore" rigData="$rigBoard" rigHome="$rigTmp/home"
+mkdir -p "$rigStore/.local/agents/spawned" "$rigStore/.local/agents/sessions" "$rigHome" \
 	|| rigRefuse "the probe store could not be made"
 rigBoardStates "$rigBoard" running processed
 

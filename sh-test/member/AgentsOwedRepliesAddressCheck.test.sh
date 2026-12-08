@@ -42,6 +42,9 @@ export RIG_SCENARIO="$rigScenario" MDSC_CMD=AgentsOwedRepliesAddressCheck
 printf '{"ok":true,"messages":[{"ts":"1794216140.000001","user":"UPERSON01","text":"where does the variable go?"}]}\n' > "$rigScenario/history.1794216140.000001.json"
 printf '{"ok":true,"messages":[{"ts":"1794216210.000001","user":"UPERSON02","text":"a reply to the handback I posted"}]}\n' > "$rigScenario/replies.1794216210.000001.json"
 printf '{"ok":true,"messages":[{"ts":"1794216180.000001","user":"U0RIGBOT01","text":"May the participants have these, for this task only?"}]}\n' > "$rigScenario/history.1794216180.000001.json"
+## THE ONE CALL THAT ANSWERS ABOUT A MESSAGE ITSELF: the permalink read. A ts with no such file answers message_not_found.
+printf '{"ok":true,"permalink":"https://rig.invalid/archives/C0RIGTEAM1/p1794216180000001","channel":"C0RIGTEAM1"}\n' > "$rigScenario/here.1794216180.000001.json"
+printf '{"ok":true,"permalink":"https://rig.invalid/archives/C0RIGTEAM1/p1794216210000001","channel":"C0RIGTEAM1"}\n' > "$rigScenario/here.1794216210.000001.json"
 rigFailCount=0
 rigPassCount=0
 rigAssert(){ ## what is asserted, got, want
@@ -120,16 +123,40 @@ rigAssert "the invented ts is dropped from the store, and the real one stays" \
 	"$( LC_ALL=C grep -c '1794217000.999999' "$rigStore" ):$( LC_ALL=C grep -c '1794216180.000001' "$rigStore" )" "0:1"
 rigAssert "the invented ts is recorded as dismissed, so it never returns" \
 	"$( LC_ALL=C grep -c '1794217000.999999' "$rigStore.dismissed" )" "1"
-rigAssert "the call that proves it is the message read, once for the invented ts and once for the real one" \
-	"$( LC_ALL=C grep -c '^conversations.history 1794217000.999999$' "$rigScenario/calls" ):$( LC_ALL=C grep -c '^conversations.history 1794216180.000001$' "$rigScenario/calls" )" "1:1"
+rigAssert "the call that proves it is the permalink read, once for the invented ts and once for the real one" \
+	"$( LC_ALL=C grep -c '^chat.getPermalink 1794217000.999999$' "$rigScenario/calls" ):$( LC_ALL=C grep -c '^chat.getPermalink 1794216180.000001$' "$rigScenario/calls" )" "1:1"
 rigAssert "control: the dismissed row is not asked about at all" \
 	"$( LC_ALL=C grep -c '1794217001.000000' "$rigScenario/calls" )" "0"
 
-echo "-- 6b. a real thread reply is no message of the conversation's own list, and is still present --"
-printf '%s\n' "$( printf '1794216000\tslack:C0RIGTEAM1:1794216210.000001\tUPERSON02\ta reply to the handback I posted' )" > "$rigStore"
+echo "-- 6b. a stored row is judged by the one rule, and a row that names nobody costs no call --"
+## The record's first condition, measured on the store itself: rows already noted in every member's store were proved only, and
+## stayed listed forever. Here the same pass judges them.
+printf '%s\n' \
+	"$( printf '1794216000\tslack:C0RIGTEAM1:1794216210.000001\tUPERSON02\ta reply that names nobody' )" \
+	"$( printf '1794216000\tslack:C0RIGTEAM1:1794216220.000001\tUPERSON02\ta reply under my own post\town' )" \
+	> "$rigStore"
+: > "$rigScenario/calls"
 printf '' | AgentsToolsOwedRepliesNote "$rigMember" 1794217200
-rigAssert "the reply proves itself through the anchored thread read" \
-	"$( LC_ALL=C grep -c '1794216210.000001' "$rigStore" )" "1"
+rigAssert "the stored row that names nobody leaves the store, and the one addressed to the member stays" \
+	"$( LC_ALL=C grep -c '1794216210.000001' "$rigStore" ):$( LC_ALL=C grep -c '1794216220.000001' "$rigStore" )" "0:1"
+rigAssert "and neither costs a Slack call, because a ts that names a message is never proved" \
+	"$( LC_ALL=C grep -c -e '1794216210.000001' -e '1794216220.000001' "$rigScenario/calls" )" "0"
+
+echo "-- 6c. a thread read that answers thread_not_found drops nothing, and the permalink decides --"
+## The record measured a whole-second ts answering thread_not_found, and a dismissal was taken from that answer. Here the same ts
+## answers thread_not_found on the reply read and is held by Slack, so the row stays: no absence is read off a failed read.
+printf '{"ok":true,"messages":[{"ts":"1794216250.000000","user":"UPERSON03","text":"@%s a whole-second ts Slack really holds"}]}\n' "$rigMember" > "$rigScenario/history.1794216250.000000.json"
+printf '{"ok":true,"permalink":"https://rig.invalid/archives/C0RIGTEAM1/p1794216250000000","channel":"C0RIGTEAM1"}\n' > "$rigScenario/here.1794216250.000000.json"
+printf '%s\n' "$( printf '1794216000\tslack:C0RIGTEAM1:1794216250.000000\tUPERSON03\t@%s a whole-second ts Slack really holds' "$rigMember" )" > "$rigStore"
+printf '' > "$rigStore.dismissed"
+: > "$rigScenario/calls"
+printf '' | AgentsToolsOwedRepliesNote "$rigMember" 1794217150
+rigAssert "control: the reply read answered thread_not_found for that ts" \
+	"$( LC_ALL=C grep -c '^conversations.history 1794216250.000000$' "$rigScenario/calls" )" "0"
+rigAssert "and the row stays, because the permalink read found the message" \
+	"$( LC_ALL=C grep -c '1794216250.000000' "$rigStore" )" "1"
+rigAssert "with no dismissal recorded for it" \
+	"$( LC_ALL=C grep -c '1794216250.000000' "$rigStore.dismissed" 2> /dev/null || : )" "0"
 
 echo "-- 7. the five shapes, each absent from the list, each present in the raw control --"
 printf '' > "$rigStore"

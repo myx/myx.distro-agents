@@ -11,11 +11,12 @@
 ## iteration (AgentsTools.InternMainLoop.include): one grep and one awk over every
 ## record. The mark is taken away first, so a harness never trusts a list being rebuilt;
 ## a rebuild that fails leaves it away, and every harness then scans every record --
-## slower, never a different answer.
+## slower, never a different answer. A list holds its lines in byte order, the order the scan
+## meets the records in, so a reader gets the same answer from either.
 
 ## Non-zero, having said why on stderr, when the lists could not be rebuilt.
 AgentsToolsChildrenIndexRepair(){ ## workspace
-	local childWorkspace="${1:-$MMDAPP}" childDir childSpawned
+	local childWorkspace="${1:-$MMDAPP}" childDir childSpawned LC_ALL=C
 	[ -n "$childWorkspace" ] || return 1
 	childDir="$childWorkspace/.local/agents/children"
 	childSpawned="$childWorkspace/.local/agents/spawned/"
@@ -48,4 +49,26 @@ AgentsToolsChildrenIndexRepair(){ ## workspace
 		return 1
 	}
 	return 0
+}
+
+## One child into its parent's list, at its place in byte order, the list replaced whole by a rename.
+## Non-zero where the list could not be written, or another spawn holds it: the caller then takes the
+## mark away, and every reader scans the records until the next rebuild.
+AgentsToolsChildrenIndexAdd(){ ## workspace, parent spawn id, record path under spawned/
+	local addDir="$1/.local/agents/children" addLine addKept="" addPlaced="" addRc=0 LC_ALL=C
+	mkdir -p "$addDir" && mkdir "$addDir/.$2.lock" 2> /dev/null || return 1
+	if [ -f "$addDir/$2" ] ; then
+		while IFS= read -r addLine ; do
+			[ "$addLine" != "$3" ] || addPlaced=1
+			if [ -z "$addPlaced" ] && [[ "$3" < "$addLine" ]] ; then
+				addKept="$addKept$3"$'\n'
+				addPlaced=1
+			fi
+			addKept="$addKept$addLine"$'\n'
+		done < "$addDir/$2"
+	fi
+	[ -n "$addPlaced" ] || addKept="$addKept$3"$'\n'
+	{ printf '%s' "$addKept" > "$addDir/.$2.new" && mv -f "$addDir/.$2.new" "$addDir/$2" ; } || addRc=1
+	rmdir "$addDir/.$2.lock" 2> /dev/null || :
+	return "$addRc"
 }

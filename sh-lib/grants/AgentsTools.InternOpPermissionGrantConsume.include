@@ -20,14 +20,18 @@
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is --session-id <id> --refusal-id <id>" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include" || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$consumeSession" "--session-id" permission-grant-consume || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$consumeRefusal" "--refusal-id" permission-grant-consume || { set +e ; return 1 ; }
-		## One mkdir is the whole lock: the first caller to create the marker uses the grant.
 		local consumeDir=""
 		type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-		AgentsSessionFolderInto consumeDir "$MMDAPP" "$consumeSession" || :
+		AgentsSessionFolderInto consumeDir "$MMDAPP" "$consumeSession" && [ -n "$consumeDir" ] || {
+			echo "$MDSC_CMD: ⛔ ERROR: session $consumeSession has no store in this workspace, so nothing was consumed" >&2
+			set +e ; return 1
+		}
 		type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" || { set +e ; return 1 ; }
 		mkdir -p "$consumeDir/consumed" 2>/dev/null || { set +e ; return 1 ; }
+		## One mkdir is the whole lock: the first caller to create the marker uses the grant.
 		mkdir "$consumeDir/consumed/$consumeRefusal" 2>/dev/null || { set +e ; return 1 ; }
 		AgentsToolsGrantsStoreTouchDir "$consumeDir"
 		printf 'CONSUMED: %s\n' "$consumeRefusal"

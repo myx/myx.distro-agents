@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-type AgentsSessionMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 set -e
 
 ## AgentsUniversalHarness.sh -- the universal tool-calling harness: all of the
@@ -22,9 +21,11 @@ set -e
 case "$BASH" in /*/bash) command -v bash > /dev/null 2>&1 || { PATH="${PATH:+$PATH:}${BASH%/*}" ; export PATH ; } ;; esac
 
 harnessHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+## A bare name: ASCII letters and digits, enumerated, because a bracket range answers by the host's collation.
+harnessBareChars="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
-## THE GIT GUARD IS EXPORTED BEFORE ANY SERVER IS LAUNCHED (the owner's ruling of 26 November: running git over the source is
-## intentional damage). The guard `git` goes first on this process's PATH, so it reaches every child this harness starts and
+## THE GIT GUARD IS EXPORTED BEFORE ANY SERVER IS LAUNCHED: running git over the source is damage.
+## The guard `git` goes first on this process's PATH, so it reaches every child this harness starts and
 ## every child of those: the Bash tool's shell, the MCP servers launched below for `execute` and for myx.common, and the shell
 ## each of those runs a script in. That is how all three shell channels the harness owns meet the same guard, one of them
 ## being myx.common's own `lib/execShStdin`, whose shell this file never sees. Its rule and its text are in
@@ -113,15 +114,13 @@ fi
 
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessDisplay.include"
 
-
-
 ## Checked rather than trusted: a missing one otherwise fails silently and far away.
 harnessSelfName="${HARNESS_SELF_NAME:-AgentsUniversalHarness.sh}"
 harnessProviderName="${HARNESS_PROVIDER_NAME:-}"
 harnessEndpoint="${HARNESS_ENDPOINT:-}"
 harnessHost="${HARNESS_HOST:-}"
 harnessWire="${HARNESS_WIRE:-}"
-## THE ENDPOINT A PRESET NAMES, IN THE TWO PATH STYLES OF THE PAIR (F10.1). The console reads PRESET_ENDPOINT_URL as
+## THE ENDPOINT A PRESET NAMES, IN THE TWO PATH STYLES OF THE PAIR. The console reads PRESET_ENDPOINT_URL as
 ## HARNESS_ENDPOINT_URL: a base URL, or a whole request URL. A base ending `/anthropic` speaks the Anthropic Messages
 ## wire and gains `/v1/messages`; one ending `/v1` speaks the OpenAI chat wire and gains `/chat/completions`; any other
 ## base gains the path its leg's wire asks for. A whole request URL is used as it is, and its wire is the leg's.
@@ -219,20 +218,12 @@ case "$harnessWire" in
 		exit 1
 	;;
 esac
-harnessWireRest="$harnessWire"
-while [ -n "$harnessWireRest" ] ; do
-	harnessWireChar="${harnessWireRest%"${harnessWireRest#?}"}"
-	harnessWireRest="${harnessWireRest#?}"
-	case "$harnessWireChar" in
-		a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|u|v|w|x|y|z) ;;
-		A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z) ;;
-		0|1|2|3|4|5|6|7|8|9) ;;
-		*)
-			echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_WIRE is not a bare wire name: $harnessWire" >&2
-			exit 1
-		;;
-	esac
-done
+case "$harnessWire" in
+	*[!"$harnessBareChars"]*)
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_WIRE is not a bare wire name: $harnessWire" >&2
+		exit 1
+	;;
+esac
 
 ## Names a credential-exchange adapter the way HARNESS_WIRE names a wire; empty or unset
 ## means the stored credential is itself the bearer. Same bare-name gate, same reason.
@@ -243,20 +234,12 @@ case "$harnessTokenExchange" in
 		exit 1
 	;;
 esac
-harnessExchangeRest="$harnessTokenExchange"
-while [ -n "$harnessExchangeRest" ] ; do
-	harnessExchangeChar="${harnessExchangeRest%"${harnessExchangeRest#?}"}"
-	harnessExchangeRest="${harnessExchangeRest#?}"
-	case "$harnessExchangeChar" in
-		a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|u|v|w|x|y|z) ;;
-		A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z) ;;
-		0|1|2|3|4|5|6|7|8|9) ;;
-		*)
-			echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_TOKEN_EXCHANGE is not a bare exchange name: $harnessTokenExchange" >&2
-			exit 1
-		;;
-	esac
-done
+case "$harnessTokenExchange" in
+	*[!"$harnessBareChars"]*)
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_TOKEN_EXCHANGE is not a bare exchange name: $harnessTokenExchange" >&2
+		exit 1
+	;;
+esac
 
 ## Complete header lines, one per line, empty meaning no change. Checked here rather than
 ## at the first request: curl sends a header line verbatim, so a malformed one becomes an
@@ -365,21 +348,12 @@ while [ $# -gt 0 ] ; do
 					exit 1
 				;;
 			esac
-			harnessAgentCheckRest="${2:-}"
-			while [ -n "$harnessAgentCheckRest" ] ; do
-				harnessAgentCheckChar="${harnessAgentCheckRest%"${harnessAgentCheckRest#?}"}"
-				harnessAgentCheckRest="${harnessAgentCheckRest#?}"
-				case "$harnessAgentCheckChar" in
-					a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|u|v|w|x|y|z) ;;
-					A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z) ;;
-					0|1|2|3|4|5|6|7|8|9) ;;
-					-|_|.) ;;
-					*)
-						echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: --agent is not a bare member name: ${2:-<none>}" >&2
-						exit 1
-					;;
-				esac
-			done
+			case "${2:-}" in
+				*[!"$harnessBareChars"._-]*)
+					echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: --agent is not a bare member name: ${2:-<none>}" >&2
+					exit 1
+				;;
+			esac
 			harnessAgent="$2"
 			shift 2
 		;;
@@ -403,7 +377,7 @@ done
 harnessServedSkillset="${MDAT_SKILLSET_ROOT:-}"
 type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 [ -z "${MMDAPP:-}" ] || AgentsToolsSkillsetRootInto harnessServedSkillset "$MMDAPP"
-## AN INVITED MEMBER'S OWN FOLDER, resolved per call (S12 row 16): no launch hands a member set root on, so a member set up
+## AN INVITED MEMBER'S OWN FOLDER, resolved per call: no launch hands a member set root on, so a member set up
 ## only in another workspace on this machine is looked up in the machine's members index here, as the spawn proxy looked
 ## it up before starting this run. Only when this workspace's view lacks the member, so a member set up here pays nothing.
 ## Exported, so every tool call this run makes reads the same member's folder.
@@ -416,12 +390,12 @@ if [ -n "$harnessBringAgent" ] && [ ! -r "$harnessServedSkillset/$harnessBringAg
 fi
 if [ -n "$harnessToolOnly" ] && [ -z "$harnessAgent" ] ; then
 	## A root session (no MDAT_SPAWN_AGENT) resolves its own served member first, falling to
-	## magic-coordinator only where neither is set (S21.21): TaskStop reads this same value.
+	## magic-coordinator only where neither is set: TaskStop reads this same value.
 	harnessAgent="${MDAT_SPAWN_AGENT:-${MDAT_TEAM_MEMBER:-}}"
 	## A native root session is named by the rule every check reads (AgentsToolsActingMember), so a refusal logged here is its own.
 	if [ -z "$harnessAgent" ] ; then
-		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include" || exit 1
-		harnessAgent="$( AgentsToolsActingMember )"
+		type AgentsToolsActingMemberInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include" || exit 1
+		AgentsToolsActingMemberInto harnessAgent
 	fi
 	[ -n "$harnessAgent" ] || harnessAgent=magic-coordinator
 	## The same bare-name gate --agent applies, by explicit enumeration: a bracket range
@@ -429,18 +403,9 @@ if [ -n "$harnessToolOnly" ] && [ -z "$harnessAgent" ] ; then
 	case "$harnessAgent" in
 		.|..) harnessAgent="" ;;
 	esac
-	harnessAgentCheckRest="$harnessAgent"
-	while [ -n "$harnessAgentCheckRest" ] ; do
-		harnessAgentCheckChar="${harnessAgentCheckRest%"${harnessAgentCheckRest#?}"}"
-		harnessAgentCheckRest="${harnessAgentCheckRest#?}"
-		case "$harnessAgentCheckChar" in
-			a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|u|v|w|x|y|z) ;;
-			A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z) ;;
-			0|1|2|3|4|5|6|7|8|9) ;;
-			-|_|.) ;;
-			*) harnessAgent="" ; harnessAgentCheckRest="" ;;
-		esac
-	done
+	case "$harnessAgent" in
+		*[!"$harnessBareChars"._-]*) harnessAgent="" ;;
+	esac
 	## Announced, then exported, so every later check and every child the call runs reads the same root.
 	if [ -z "${MDAT_SKILLSET_ROOT:-}" ] ; then
 		printf 'WARNING: MDAT_SKILLSET_ROOT is not set in this process, so the served identity is read from the fallback %s\n' "${harnessServedSkillset:-<MMDAPP unset too>}" >&2
@@ -470,11 +435,9 @@ if [ -n "$harnessAgent" ] ; then
 	fi
 	## A served tool call ends before the model text is put together, so it reads none of it, as the team text below is read.
 	[ -n "$harnessToolOnly" ] || harnessAgentBasicText="$( < "$harnessAgentBasicFile" )"
-	## Resolved so the sentence handed to the model names the real file.
-	harnessAgentRealDir="$( cd "$harnessAgentDir" 2>/dev/null && pwd -P )" || harnessAgentRealDir="$harnessAgentDir"
 fi
 
-## THE TEAM'S COMMON INSTRUCTION (F10.7): magic-team/magic-team.basic.md, read as the member's own basic is, and carried FIRST in the
+## THE TEAM'S COMMON INSTRUCTION: magic-team/magic-team.basic.md, read as the member's own basic is, and carried FIRST in the
 ## system text of every team-member run of the model path, so the system text of all of them opens with the same bytes: the prefix
 ## the input token cache shares among them. It is MOVED there, not added beside itself: a run that carries it does not read it
 ## again in the default skill bundle (the Skill tool below), while a served call, which is a native client's, keeps it in its bundle.
@@ -511,7 +474,7 @@ fi
 ## The threshold is the window less the output maximum, so a round leaves room for the reply.
 ## THE RESTART THRESHOLD, in the order it is taken: MDAT_HARNESS_CONTEXT_TOKENS, an
 ## operator's own override; then PRESET_CONTEXT_MAX_SIZE, the context size the preset of
-## this spawn names (F10.2, exported by the console); then this tier's own window less its
+## this spawn names, exported by the console; then this tier's own window less its
 ## output maximum. The preset's key used to be STORED ONLY -- a person set a context size
 ## and the restart ignored it, so a run kept paying for a prefix past the size asked for.
 ## It is the override the restart below reads now. 0 turns the threshold off entirely.
@@ -577,13 +540,13 @@ if [ -z "$harnessToolOnly" ] ; then
 fi
 
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
-
+## The member's own folder, resolved so the sentence handed to the model names the real file.
+[ -z "$harnessAgent" ] || AgentsHarnessResolveDir "$harnessAgentDir" harnessAgentRealDir
 
 ## No root flags, whoever asked: the set comes from THIS package's own access-root
 ## mechanism. AgentsTools.ClientAccessRoots.include is the one place it is defined, so a
 ## caller takes what that yields and never a rendered copy downstream of it.
 ## .claude/copilot-add-dir.fragment is exactly such a copy -- one of that include's own
-
 ## consumers. It stays generated and stays copilot's own integration, and nothing here
 ## reads it: it is output we publish, not a source anything of ours consults, which is
 ## the rule mcp.servers.json already follows beside it. Sourced rather than re-entered
@@ -701,7 +664,7 @@ if [ -z "$harnessFromContext" ] && [ "${#harnessAccessRoots[@]}" -eq 0 ] ; then
 				/*) harnessAccessRoots+=( "$harnessOwnRoot" ) ;;
 			esac
 		done <<< "$harnessOwnRoots"
-		## THE SLOW WAY REBUILDS THE INDEX IT MISSED (the human-owner's pace ruling): the roots and hooks indices are written by the
+		## THE SLOW WAY REBUILDS THE INDEX IT MISSED: the roots and hooks indices are written by the
 		## installer and vouch only while their fingerprint holds, so every edit to the producer code or the grants made every served
 		## call compute the roots again, 760 pwd -P forks and the hook policy, ten seconds at a load of 50. A call that had to compute
 		## starts the installer's own index write once, detached, behind a five-minute marker, so the next call reads the index.
@@ -804,7 +767,7 @@ fi
 [ -z "$harnessAgentRealDir" ] || harnessRuntimeWriteRoots="${harnessRuntimeWriteRoots}$harnessAgentRealDir"$'\n'
 fi
 
-## What the member layer names (F10.7): the roots of the workspace and of the member, the same for every run of a member. What is added below is of
+## What the member layer names: the roots of the workspace and of the member, the same for every run of a member. What is added below is of
 ## this run alone -- its sandbox, its results folder, the sandboxes of its children -- and goes to the task block of the first message
 ## (harnessRunNotes), so the member layer and the prefetch block are the same bytes for every spawn of a member. The two sets the gate reads,
 ## harnessRoots and harnessWriteRoots, are the whole of them, as they were.
@@ -826,10 +789,8 @@ if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
 		AgentsHarnessResolveDir "$MDAT_SPAWN_SANDBOX_ROOT/input" harnessSandboxInReal
 		AgentsHarnessResolveDir "$MDAT_SPAWN_SANDBOX_ROOT/output" harnessSandboxOutReal
 	fi
-	harnessRootsStable="$( AgentsHarnessRootsWithout "$harnessRoots" "$harnessSandboxInReal" "$harnessSandboxOutReal" )"
-	harnessWriteRootsStable="$( AgentsHarnessRootsWithout "$harnessWriteRoots" "$harnessSandboxInReal" "$harnessSandboxOutReal" )"
-	harnessRoots="" ; [ -z "$harnessRootsStable" ] || harnessRoots="$harnessRootsStable"$'\n'
-	harnessWriteRoots="" ; [ -z "$harnessWriteRootsStable" ] || harnessWriteRoots="$harnessWriteRootsStable"$'\n'
+	AgentsHarnessRootsWithoutInto harnessRoots "$harnessRoots" "$harnessSandboxInReal" "$harnessSandboxOutReal"
+	AgentsHarnessRootsWithoutInto harnessWriteRoots "$harnessWriteRoots" "$harnessSandboxInReal" "$harnessSandboxOutReal"
 fi
 harnessSystemRoots="$harnessRoots" harnessSystemWriteRoots="$harnessWriteRoots"
 
@@ -864,8 +825,8 @@ harnessParentKey="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SES
 ## The children's records, from the store's own list (AgentsToolsSpawnedChildRecords: the children index where it is
 ## complete, else every record), in the order of their paths, as a full scan meets them.
 if [ -n "$harnessParentKey" ] && [ -n "${MMDAPP:-}" ] ; then
-	type AgentsToolsSpawnedChildRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-	harnessChildRecords="$( AgentsToolsSpawnedChildRecords "$harnessParentKey" | LC_ALL=C sort )"
+	type AgentsToolsSpawnedChildRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
+	AgentsToolsSpawnedChildRecordsInto harnessChildRecords "$harnessParentKey"
 	## The spawned/ directory is resolved once; a child's own folder and its input/ and
 	## output/ that are real directories, not links, resolve under it to exactly what
 	## `cd && pwd -P` gives, so only a child with a link or a missing folder is resolved
@@ -907,12 +868,7 @@ fi
 if [ "${harnessRoots:0:${#harnessSystemRoots}}" = "$harnessSystemRoots" ] ; then harnessRunRoots="${harnessRoots:${#harnessSystemRoots}}" ; else harnessRunRoots="${harnessRoots#"$harnessSystemRoots"}" ; fi
 if [ "${harnessWriteRoots:0:${#harnessSystemWriteRoots}}" = "$harnessSystemWriteRoots" ] ; then harnessRunWriteRoots="${harnessWriteRoots:${#harnessSystemWriteRoots}}" ; else harnessRunWriteRoots="${harnessWriteRoots#"$harnessSystemWriteRoots"}" ; fi
 
-## Claude Code saves a tool result too large to return under its own session folder, outside
-## every workspace root -- member folders live inside the workspace only, so no grant reaches
-## there. AgentsHarnessDeniedHint below names the real fix on that one refusal: reread the
-## original tool with a narrower offset/limit.
-
-## The run's scratch is the workspace's own, never the system's temp folder, by the owner's rule:
+## The run's scratch is the workspace's own, never the system's temp folder:
 ## the spawn's sandbox tmp/ where it has one, else $MMDAPP/.local/agents/scratch, which
 ## no member's floor grants (AgentsTools.Grants.include). With no workspace there is no scratch,
 ## and no run: a served call says so on stdout, where its caller reads every refusal.
@@ -963,39 +919,27 @@ if [ -n "${MDAT_HARNESS_STATUS_LINE:-}" ] && [ -n "$harnessTitleActive" ] ; then
 	[ -z "$harnessStatusRows" ] || printf '\n\n\033[1;%dr\033[%d;1H' "$(( harnessStatusRows - 1 ))" "$(( harnessStatusRows - 1 ))" >&2
 fi
 
-## Wall-clock bound on Bash and on an MCP call, 300 s by default (epic S20, "about 5 minutes"): a command that reads a pipe
-## nobody closes would otherwise hold its run for hours (epic S20). 0 is no bound; a long job runs in the background.
+## Wall-clock bound on Bash and on an MCP call, 300 s by default: a command that reads a pipe
+## nobody closes would otherwise hold its run for hours. 0 is no bound; a long job runs in the background.
 harnessRunTimeout="${MDAT_HARNESS_RUN_TIMEOUT:-300}"
 ## Whole seconds, by explicit enumeration rather than a collation-dependent range.
-harnessRunTimeoutRest="$harnessRunTimeout"
-while [ -n "$harnessRunTimeoutRest" ] ; do
-	harnessRunTimeoutChar="${harnessRunTimeoutRest%"${harnessRunTimeoutRest#?}"}"
-	harnessRunTimeoutRest="${harnessRunTimeoutRest#?}"
-	case "$harnessRunTimeoutChar" in
-		0|1|2|3|4|5|6|7|8|9) ;;
-		*)
-			echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_RUN_TIMEOUT must be whole seconds, got: $harnessRunTimeout" >&2
-			exit 1
-		;;
-	esac
-done
+case "$harnessRunTimeout" in
+	*[!0123456789]*)
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_RUN_TIMEOUT must be whole seconds, got: $harnessRunTimeout" >&2
+		exit 1
+	;;
+esac
 ## Optional ceiling on one Wait call, its own knob beside Bash's. Unset is no ceiling:
 ## a Wait with no timeout of its own waits until something arrives, because every quiet
 ## return costs a whole model round that re-reads the context only to call Wait again.
 ## A served call (--intern-tool, the MCP path) is bounded by harnessServedWaitBound instead.
 harnessWaitTimeout="${MDAT_HARNESS_WAIT_TIMEOUT:-}"
-harnessWaitTimeoutRest="$harnessWaitTimeout"
-while [ -n "$harnessWaitTimeoutRest" ] ; do
-	harnessWaitTimeoutChar="${harnessWaitTimeoutRest%"${harnessWaitTimeoutRest#?}"}"
-	harnessWaitTimeoutRest="${harnessWaitTimeoutRest#?}"
-	case "$harnessWaitTimeoutChar" in
-		0|1|2|3|4|5|6|7|8|9) ;;
-		*)
-			echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_WAIT_TIMEOUT must be whole seconds, got: $harnessWaitTimeout" >&2
-			exit 1
-		;;
-	esac
-done
+case "$harnessWaitTimeout" in
+	*[!0123456789]*)
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_WAIT_TIMEOUT must be whole seconds, got: $harnessWaitTimeout" >&2
+		exit 1
+	;;
+esac
 ## macOS ships no `timeout` in base; coreutils installs it as `gtimeout` there.
 harnessTimeoutCmd=""
 if command -v timeout >/dev/null 2>&1 ; then
@@ -1008,12 +952,6 @@ fi
 ## Published by AgentsHarnessPathAllowed for its caller.
 harnessResolvedPath=""
 
-
-
-
-
-
-
 ## A granted call for this session, tool and resolved target; an Allow once is used up here.
 ## Not granted, the asks still open that would allow the call (`OPEN-ASK:` lines of the read)
 ## are kept for the refusal of this very call, as `<id> <kind> <who it waits on>` lines, with
@@ -1023,7 +961,6 @@ harnessGrantOpenFor=""
 ## And what granted it, as the read says it (`standing floor`, `task <item>`, ...), for the gate.
 
 harnessGrantLayer=""
-
 
 ## The gate of every file tool, reading or writing. A named member with no root flags given
 ## (harnessGateIndexed): the ceiling first -- a write in a read-only place is refused and the
@@ -1042,11 +979,7 @@ harnessGrantLayer=""
 ## not come ahead of the approval.
 harnessGateOrigin="${MDLT_ORIGIN:+$MDLT_ORIGIN/myx/myx.distro-agents/skillset}"
 
-
 [ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include"
-
-
-
 
 ## A CHANGE HELD FOR APPROVAL (AgentsTools.InternOpChange.include). A call of Write or Edit
 ## that an approve grant covers, and no grant given for the work admits (the gate's rc 4), is
@@ -1064,32 +997,9 @@ harnessGateOrigin="${MDLT_ORIGIN:+$MDLT_ORIGIN/myx/myx.distro-agents/skillset}"
 harnessChangeApply="${MDAT_CHANGE_APPLY:-}"
 harnessChangeHoldOnly="${MDAT_CHANGE_HOLD_ONLY:-}"
 
-
-
-
-
-
-
-
-
-
-
 [ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include"
 
-
-
-
-
 [ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearch.include"
-
-
-
-
-
-
-
-
-
 
 ## The one addressee rule of every send tool. The two names below are the only place a session's address is spelled
 ## here. What each names, and why one names nowhere, is the one address resolver's to say (DistroAgentsToolsResolveTarget).
@@ -1097,9 +1007,6 @@ harnessParentName="session-parent"
 harnessCurrentName="session-current"
 
 [ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
-
-
-
 
 ## A DISMISSAL ENDS THE RUN, whatever its model then tries. A spawned session whose Wait
 ## returned DISMISSED keeps that as a mark in its own store, sessions/<spawn-id>/dismissed:
@@ -1135,20 +1042,6 @@ harnessDismissedEnd=""
 ## a run waits while runs that need it still run (AgentsToolsSessionDismissHeld), and is given at
 ## its first Wait once they have ended.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ## Whether the harness knows the caller's checklist, and where: the member is the caller as the
 ## harness knows it; the session is the coworking session it works in (the one the spawn proxy
 ## named, else the one its own spawn record names, else its own); the place is the sandbox root
@@ -1159,42 +1052,13 @@ harnessDismissedEnd=""
 ## not known -- the tool stays listed, and the call is refused with that hint.
 checkListMember="" checkListSession="" checkListFolder="" checkListWhy=""
 
-
-
 ## Helpers behind Agent, TaskStop and TaskOutput. Deliberately NOT named
 ## AgentsHarnessTool*: that family is the static tool class AgentsHarnessSelfCheck.test.awk
 ## matches site by site, and a helper with no tool behind it is an orphan there.
 
 [ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 [ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include"
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 ## The tools that ask, loaded on the first call that needs one: most tool calls never ask. A name below is replaced by its real
 ## definition when the include loads, so no caller may guard on the name it loads: AgentsHarnessAskCall is that file's entry.
@@ -1207,47 +1071,11 @@ AgentsHarnessAskAnnounce(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness
 AgentsHarnessAskWaitNext(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include" ; AgentsHarnessAskWaitNext "$@" ; }
 AgentsHarnessWaitAskResolve(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include" ; AgentsHarnessWaitAskResolve "$@" ; }
 
-
-
-
-
-
-
-
-
 ## The name the ask tool was called by, which every message of it carries: one of the names
 ## in AgentsTools.AskPost.include, which all run the one ask function below.
 harnessAskName="AskQuestion"
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 [ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include"
-
-
-
-
-
-
 
 ## The floor is rendered by the mirror once per process and kept in this scratch file --
 ## the call runs in a command substitution, so a variable would not outlive it -- and both
@@ -1257,18 +1085,13 @@ harnessAskName="AskQuestion"
 harnessToolSearchFloorFile="$harnessScratch/toolsearch.floor"
 [ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include"
 
-
-
-
-## THE PREFETCH (F10.8). What a harness member of a spawned session is told to read on its way to armed -- its own armed file, the
+## THE PREFETCH. What a harness member of a spawned session is told to read on its way to armed -- its own armed file, the
 ## sections of the team's armed file that its task names (the brief the spawner puts first in a dispatch, spawn-brief.document.format.md,
 ## gives them as `{name: .., file: .., section: ..}`), and, where the spawn record asks for the prefix of the routine, the routine's
-
 ## text mixed with its kind routine -- is read for it before its task: the text goes first in the first message of the run, as a block
 ## of its own, with the cache marker of the wire at its end (AgentsWireInitMessages). Exactly those reads and nothing more: the Skill
 ## tool's own answers to them, called here, so the skillset stays the one source and nothing is copied for an agent to read; the whole
 ## skill bundle stays what a default Skill load serves. Each read is kept in an internal cache under .local/agents/prefetch/, an
-
 ## entry for a read and one for a routine's text. An entry carries a stamp, the checksum, size and path of every file the text is
 ## made from and of the code that makes it, and it is used only where the stamp is the stamp of the files as they are now: an edited
 ## file is picked up by the very next spawn, and an entry made before a change is never served. Where the entry is not good, the text
@@ -1283,7 +1106,7 @@ harnessToolSearchFloorFile="$harnessScratch/toolsearch.floor"
 ## root of the sandbox (AgentsToolsPrefetchMarkerWrite) for the process that prints it.
 harnessPrefetch="" harnessPrefetchWhat="" harnessPrefetchReads="" harnessPrefetchRoutineSum="" harnessPrefetchRoutineFiles=""
 ## The prefix layers are the team layer (the team's basic and armed files in the system text), the tool floor, the member
-## layer, and the session layer. A work-duty session has two more (sketch 8, epic S18.8): the Team+ layer, the optional
+## layer, and the session layer. A work-duty session has two more: the Team+ layer, the optional
 ## skillset file magic-team/magic-team.armed-extended.md, and the Member+ layer, <member>/reference/*.md merged
 ## (AgentsHarnessMemberPlusText). Both are carried in the member text of the first message, never in the system text, so the
 ## tool floor stays shared by every session. A skillset with no Team+ file, or no reference/ folder, has no such layer. A
@@ -1294,7 +1117,6 @@ harnessPrefetchOneLine="Already in this run's first message, unchanged since the
 agentsPrefetchReadName="" agentsPrefetchReadFile="" agentsPrefetchReadSections=""
 agentsPrefetchRoutineFile=""
 
-
 ## A tool_call's own `function.arguments` is itself a JSON document. It is parsed ONCE
 ## per call, by AgentsHarnessArgTable.awk -- the field reader's own engine, emitting every
 ## leaf at once -- and each lookup after that is builtins only. The table belongs to one
@@ -1302,7 +1124,6 @@ agentsPrefetchRoutineFile=""
 ## any other string replaces it.
 ## Each top-level key spelled [A-Za-z0-9_] is also held as harnessArgV_<key>, and each
 ## `-<letters>` key (Grep's -n, -A ...) as harnessArgD_<letters>, holding exactly what
-
 ## "$( AgentsHarnessArgValue raw key )" yields: unset where that is empty, every
 ## trailing newline dropped as a command substitution drops it.
 harnessArgRaw=""
@@ -1312,14 +1133,10 @@ harnessArgEncs=()
 harnessArgFound=""
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include"
 
-
-
 ## The same value byte for byte, into harnessArgExact: a command substitution drops every
 ## trailing newline, so content ending in one would be written without it.
 harnessArgExact=""
 harnessArgOld=""
-
-
 
 ## One dispatch, two callers: the model loop below and the --intern-tool arm
 ## above it. The arms keep their own spelling because AgentsHarnessSelfCheck.test.awk
@@ -1328,7 +1145,6 @@ harnessArgOld=""
 ## Arm before acting: a spawned session's model loop is redirected from any acting call until it
 ## has read its own duty file through Skill. Loading stays deferred. MAGIC.md, "Arm before acting".
 harnessArmedAt="" harnessArmRedirectLogged="" harnessArmRanges=""
-
 
 ## The reply its caller is given for a result, by the one reply layer (AgentsTranscriptReplyFinish,
 ## AgentsTools.SessionTranscript.include): a long result kept in the session's results/ folder and
@@ -1439,8 +1255,8 @@ fi
 ## sends none (AgentsWireRequestBody). The wire itself still loads: it is how the model is reached at all.
 [ "${MDAT_HARNESS_TOOLS_OFF:-}" != yes ] || harnessMcpServers=()
 
-## THE LIFETIME OF THE INPUT CACHE (F10.7): what the preset of the spawn asks the cache markers of the Anthropic wire for, which the console passes as
-## HARNESS_INPUT_CACHE_TIME. Unset asks the wire's own split, the armed floor for the hour and the growing tail for the provider's 5m (S26 10); 1h puts its
+## THE LIFETIME OF THE INPUT CACHE: what the preset of the spawn asks the cache markers of the Anthropic wire for, which the console passes as
+## HARNESS_INPUT_CACHE_TIME. Unset asks the wire's own split, the armed floor for the hour and the growing tail for the provider's 5m; 1h puts its
 ## ttl in every marker; 5m is the provider's own for all of them, which puts nothing in a marker. Checked here as it was at the
 ## setting and at the spawn, and on the model path alone: a value that is neither is refused before any request, not carried to the provider to be refused there.
 harnessInputCacheTime="${HARNESS_INPUT_CACHE_TIME:-}"
@@ -1465,7 +1281,7 @@ if [ -n "$harnessNeedsMcp" ] ; then
 	. "$harnessWireFile"
 	## The declarations a hosted model is given state the cap this process applies.
 	[ -z "${harnessToolsJson:-}" ] || harnessToolsJson="$( printf '%s\n' "$harnessToolsJson" | LC_ALL=C sed "s/{{READ_CAP_BYTES}}/$harnessReadCap/g" )"
-	## Every tool takes background, timeout and timeout_action (epic S20): the declarations say so.
+	## Every tool takes background, timeout and timeout_action: the declarations say so.
 	[ -z "${harnessToolsJson:-}" ] || harnessToolsJson="$( printf '%s\n' "$harnessToolsJson" | LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessTaskArgsFill.awk" )"
 	## EACH TOOLING TOOL NAMES ITS OPERATIONS (the declarations, so the shared cached prefix holds them): a run asked `--help-syntax` to learn
 	## which operations a tool has, 481 times in four hours, each a round of its whole context. The names come from each tool's own manual,
@@ -1626,12 +1442,12 @@ fi
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessModelRound.include"
 ## The kept model context and its resume, on the model path only.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
-## Its snapshots and rewinds (F10.5), on the model path only.
+## Its snapshots and rewinds, on the model path only.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckpoint.include"
 
 ## A spawned session run by this loop is one whose arming can be observed: said beside its record.
 [ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || : > "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.harness" 2>/dev/null || :
-## A RESUME CLEARS THE PARK MARK (S27.2): a run started again by a verdict is no parked run, and a
+## A RESUME CLEARS THE PARK MARK: a run started again by a verdict is no parked run, and a
 ## flag surviving one resume would end its loop on its own first turn.
 [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || AgentsHarnessParkClear || :
 
@@ -1657,8 +1473,8 @@ harnessSpawnedWaitNote=""
 if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 	## Nor one that reports to no one, which ends on its report (AgentsHarnessReportsNone).
 	[ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || [ "${MDAT_SPAWN_CALLER_WAITS:-}" = "true" ] || AgentsHarnessReportsNone || harnessSpawnedWaitNote=" You are a spawned session: you never end on your own, not even when your work is done. When it is done, report that to whoever started you with SubagentHandback, saying you are done and waiting for further instructions, then keep waiting with Wait on your session thread and keep obeying what arrives there. End your run only when a Wait returns DISMISSED."
-## AN EXECUTOR IS NOT LET GO BEFORE IT IS THE LAST ONE RUNNING (sketch 5.3, the owner's own example: a
-## coordinator that ended with questions of its own still open). A root run, one that started this
+## AN EXECUTOR IS NOT LET GO BEFORE IT IS THE LAST ONE RUNNING, such as a coordinator
+## that ended with questions of its own still open. A root run, one that started this
 ## coworking session itself rather than being spawned into it, has no spawner to carry the rule above --
 ## so it is checked here instead, straight against the session's other live participants.
 elif [ -n "${MDAT_SESSION_ID:-}" ] ; then
@@ -1672,14 +1488,14 @@ elif [ -n "${MDAT_SESSION_ID:-}" ] ; then
 	fi
 fi
 
-## THE TEXT OF THIS RUN ALONE (F10.7), told in the task block of the first message, after the marker of the prefetch block, and in no other place:
+## THE TEXT OF THIS RUN ALONE, told in the task block of the first message, after the marker of the prefetch block, and in no other place:
 ## the roots only this run has (its sandbox's input/ and output/, its results folder, its children's sandboxes), the sentence of a spawned session,
 ## and the note of an MCP server that is unavailable. None of it is in the member layer, which is then the same bytes for every run of a member,
 ## and so is the prefetch block behind it (the input token cache). Built at the start, so a rewind to the armed state renders the first message it was
 ## taken with, and again at a restart, whose first message carries the note as the latest enumeration left it. A root that appears later (a child's,
 ## on a resumed leg) is told by the message that brings it (AgentsHarnessContextResume), never written back into the system text or an earlier message.
 harnessRunNotes=""
-## THE LAYERS OF THE REQUEST (F10.7, the input token cache). The provider caches the request's exact prefix, so the request is ordered
+## THE LAYERS OF THE REQUEST, for the input token cache. The provider caches the request's exact prefix, so the request is ordered
 ## most-shared first, and each layer opens with a label that says whose words these are: the tool floor (the same for every member), the
 ## team layer in the system message (identical for every member and every session of the team), the member layer that opens the first user
 ## message (identical for every session of that member), then the run's own text in the task block. The system message is the team layer
@@ -1692,7 +1508,7 @@ $harnessSystemRoots
 $harnessWriteNote"
 harnessSystemTeamFirst="" harnessSystemTeamRest="" harnessSystemTeam="" harnessMemberText=""
 
-## The skill of a spawned member, read for it ahead of its task (F10.8), and the run armed by it: made before the member text, which
+## The skill of a spawned member, read for it ahead of its task, and the run armed by it: made before the member text, which
 ## says whether the member has its skill files in its first message or is to read them. A resumed run holds them in its kept context.
 AgentsHarnessPrefetchBuild
 ## The rules include is loaded for the restart legs below, which record a cut (a start records none).
@@ -1702,12 +1518,12 @@ type AgentsToolsSessionRulesCut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 ## Skill below is a tool name in prose, which no structural check can see.
 if [ -n "$harnessAgent" ] ; then
 	## ONE sentence for every session of the member. It says both cases conditionally -- where the tooling prefetched what the read would
-	## give (a spawned session, F10.8) that is in the first message and the run is armed; otherwise it reads the file -- because a
+	## give (a spawned session) that is in the first message and the run is armed; otherwise it reads the file -- because a
 	## sentence that differs with the prefetch, or that names what the prefetch carried (harnessPrefetchWhat: the task's section reads,
 	## the routine), would differ between two sessions of one member inside the member layer, before the session layer the cache shares
-	## (F10.7). The prefetch block itself names what it carries; --get-routine-text's line names the routine.
+	##. The prefetch block itself names what it carries; --get-routine-text's line names the routine.
 	harnessArmedSentence="Your own $harnessAgent.armed.md is what arms you. Where the tooling has already put what that read would give you into your first message, ahead of your task, you are armed and do not read it again. Otherwise read it with the Skill tool, name $harnessAgent and file $harnessAgent.armed.md, before your first acting call. In a spawned session, Write, Edit, Bash, execute, SendMessage, AskQuestion, ConfirmReadback, EscalateDecision, RequestPermission, ProposeApprove and Agent are redirected until you are armed. Every skillset file is read with Skill, which works even where Read is denied."
-	## THE TEAM LAYER, and nothing else, is the system message (F10.7). The provider renders the system before the tool definitions, so
+	## THE TEAM LAYER, and nothing else, is the system message. The provider renders the system before the tool definitions, so
 	## the team layer is the one part of the prompt every member can share; the floor behind it is then shared by every member too. The
 	## system is one string: the team's identity/basic, the team's armed file -- the armed floor of every session kind, so a
 	## standalone, a coworking and a work-duty run open with the same bytes -- and the harness paragraph every run carries.
@@ -1717,7 +1533,7 @@ if [ -n "$harnessAgent" ] ; then
 	elif [ "$harnessAgent" = "magic-team" ] ; then
 		printf -v harnessSystemTeamFirst '%s\n\n%s' "$harnessSystemTeamFirst" "$harnessAgentBasicText"
 	fi
-	## THE TEAM'S ARMED FILE (P2): it joins the team layer for every member run, whatever its session kind, after the team's
+	## THE TEAM'S ARMED FILE: it joins the team layer for every member run, whatever its session kind, after the team's
 	## basic and before the tools. It is the team's own text, never a member's, so it does not end the shared prefix; and
 	## because it is here, a work-duty's dispatch carries no second copy of it.
 	if [ -r "$harnessServedSkillset/magic-team/magic-team.armed.md" ] ; then
@@ -1734,7 +1550,7 @@ if [ -n "$harnessAgent" ] ; then
 	[ "$harnessAgent" = "magic-team" ] || printf -v harnessMemberText '%s\n\n%s' "$harnessMemberText" "$harnessAgentBasicText"
 	printf -v harnessMemberText '%s\n\n%s\n\n%s' "$harnessMemberText" "$harnessArmedSentence" \
 		"You are running through a bespoke $harnessProviderName harness$harnessSystemTail"
-	## THE TEAM+ LAYER (S7.1), a work-duty's alone: the team's extended text, between the team layer above and the member layer, so every work-duty
+	## THE TEAM+ LAYER, a work-duty's alone: the team's extended text, between the team layer above and the member layer, so every work-duty
 	## session of every member shares it, and a session of any other kind is left as it was. It is the optional skillset file
 	## magic-team/magic-team.armed-extended.md; a skillset without it has no such layer. In the first message and not in the system message, so the tool floor
 	## stays shared by every session.
@@ -1747,7 +1563,7 @@ else
 fi
 
 ## A named-but-unavailable MCP server owes the model a sentence: its tools are absent
-## from the declarations, and nothing else in the run says why. It is told with the text of this run alone (F10.7), not in the system or
+## from the declarations, and nothing else in the run says why. It is told with the text of this run alone, not in the system or
 ## member text.
 AgentsHarnessRunNotesBuild
 harnessMcpNoteTold="$harnessMcpUnavailableNote"
@@ -1761,15 +1577,15 @@ else
 fi
 AgentsHarnessContextInit
 AgentsHarnessContextBegin "$harnessContextResumed"
-## The armed state of a run the prefetch armed (F10.8) is a boundary already, before its first request: the system text and the first
-## message with the member layer and the prefetch block, which a rewind to it renders again with the next input in place of the task (F10.5).
+## The armed state of a run the prefetch armed is a boundary already, before its first request: the system text and the first
+## message with the member layer and the prefetch block, which a rewind to it renders again with the next input in place of the task.
 AgentsHarnessCheckpointInit
 [ -z "$harnessPrefetch" ] || [ -z "$harnessArmedAt" ] || ! AgentsHarnessSnapshotTake armed init || harnessCheckpointArmedTaken=1
 
-## THE INPUT TOKEN CACHE WATCH (F10.7, Constraint 12 of the epic), called before every request is built. It does two things.
+## THE INPUT TOKEN CACHE WATCH, called before every request is built. It does two things.
 ## EFFORT WHILE THE RUN GOES ON: sessions/<key>/effort (unset, none, low, normal or high; --manager-session-effort writes it) is read each round, run's store first.
 ## Unset is the model's default, nothing sent; none is a level of its own, sent as the model's family says (AgentsHarnessEffortApply).
-## Changing effort mid-conversation silently invalidates the input token cache; the first bullet of Constraint 12 (effort in a system message)
+## Changing effort mid-conversation silently invalidates the input token cache; effort in a system message
 ## needs a measured trial with a real key, so it is not tried here and the change is SAID. Before the first round an effort asked is simply the starting one.
 ## A PREFIX THAT CHANGED: the tools (the MCP set) or the system text differing from the last request's discards the cache the same
 ## way, and is said the same way. Nothing degrades silently.
@@ -1803,7 +1619,7 @@ AgentsHarnessCacheWatch(){
 		fi
 		[ "$harnessRound" -le 1 ] || [ "$watchNew" = "$watchOld" ] || watchWhy="effort changed from $watchOld to $watchNew"
 	fi
-	watchTools="$( printf '%s' "${harnessMcpToolsJson:-}" | cksum )" ; watchSystem="$( printf '%s' "$harnessSystemText" | cksum )"
+	watchTools="${harnessMcpToolsJson:-}" ; watchSystem="$harnessSystemText"
 	if [ "$harnessRound" -gt 1 ] ; then
 		[ "$watchTools" = "$harnessCacheSeenTools" ] || watchWhy="${watchWhy}${watchWhy:+, }the tool set changed"
 		[ "$watchSystem" = "$harnessCacheSeenSystem" ] || watchWhy="${watchWhy}${watchWhy:+, }the system text changed"
@@ -1815,7 +1631,7 @@ AgentsHarnessCacheWatch(){
 
 ## The round ceiling: 2000, a dozen times the longest run measured on this rig, so a looping
 ## run ends and a healthy long batch does not. MDAT_HARNESS_MAX_ROUNDS moves it, and 0 removes it.
-## One line in the run's own session thread, that a busy or empty provider has paused it (S6.18). Never fails the run:
+## One line in the run's own session thread, that a busy or empty provider has paused it. Never fails the run:
 ## a thread it cannot reach, or a post that will not go, is said on stderr and the pause goes on.
 AgentsHarnessBusySay(){ ## the words
 	local sayThread=""
@@ -1830,7 +1646,7 @@ AgentsHarnessBusySay(){ ## the words
 }
 
 ## A BUSY OR EMPTY PROVIDER PAUSES THE RUN, NEVER ONE ROUND: the budget and what has been spent of it stand here, outside the
-## round loop, so a round that ends hands nothing back and an empty answer waits on what the busy one left (S6.18).
+## round loop, so a round that ends hands nothing back and an empty answer waits on what the busy one left.
 ## HARNESS_BUSY_BUDGET seconds, 6 hours unless the preset says otherwise; anything but a whole number of seconds is that default.
 harnessBusyBudget="${HARNESS_BUSY_BUDGET:-21600}"
 case "$harnessBusyBudget" in ''|*[!0123456789]*) harnessBusyBudget=21600 ;; esac
@@ -1843,18 +1659,12 @@ harnessRound=0
 ## round 1 of a leg is the first model call of a wake, whose prompt-cache line (AgentsAnthropicMessagesWire) is the figure of that wake.
 harnessLegRound=0
 ## Whole rounds, by explicit enumeration rather than a collation-dependent range.
-harnessMaxRoundsRest="$harnessMaxRounds"
-while [ -n "$harnessMaxRoundsRest" ] ; do
-	harnessMaxRoundsChar="${harnessMaxRoundsRest%"${harnessMaxRoundsRest#?}"}"
-	harnessMaxRoundsRest="${harnessMaxRoundsRest#?}"
-	case "$harnessMaxRoundsChar" in
-		0|1|2|3|4|5|6|7|8|9) ;;
-		*)
-			echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_MAX_ROUNDS must be a whole number of rounds, got: $harnessMaxRounds" >&2
-			exit 1
-		;;
-	esac
-done
+case "$harnessMaxRounds" in
+	*[!0123456789]*)
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_MAX_ROUNDS must be a whole number of rounds, got: $harnessMaxRounds" >&2
+		exit 1
+	;;
+esac
 ## THE QUIET-ROUND BOUND, BY NAME: MDAT_HARNESS_MAX_QUIET_ROUNDS rounds in a row with nothing arriving stop the idling,
 ## 20 unless another is named, 0 for no bound. AgentsHarnessIdleWait reads it, and both the wait and the duty loop obey it.
 harnessMaxQuiet="${MDAT_HARNESS_MAX_QUIET_ROUNDS:-20}"
@@ -1948,7 +1758,7 @@ AgentsHarnessWithholdResults(){ ## the first recorded result to withhold
 	done
 	return "$withholdRc"
 }
-## THE CHECKLIST NUDGE (the owner's standing ruling): a run whose own list has not changed for 30 minutes, with at least 15 tool calls other
+## THE CHECKLIST NUDGE: a run whose own list has not changed for 30 minutes, with at least 15 tool calls other
 ## than Wait since, is given one plain message as its next chat message, at most once per 30 minutes. A list write resets both the count and the
 ## clock, because the list's own modification time is the clock. Nothing is written but the time of the last nudge, beside the list.
 AgentsHarnessCheckListNudgeWanted(){
@@ -1974,8 +1784,8 @@ AgentsHarnessCheckListNudgeWanted(){
 	return 0
 }
 
-## THE STATE THE RUN KEEPS ON DISK COMES BACK WITH A FRESH LEG (the human-owner's ruling): a leg's handover is the model's own judgement of what
-## mattered, and rulings of his were lost with legs. A fresh leg reads its CheckList file as it stands and the Decisions of its dispatch item, both
+## THE STATE THE RUN KEEPS ON DISK COMES BACK WITH A FRESH LEG: a leg's handover is the model's own judgement of what
+## mattered, and a ruling it leaves out would be lost. A fresh leg reads its CheckList file as it stands and the Decisions of its dispatch item, both
 ## kept by the tooling, so what was written down survives whatever the handover left out. Its argument is the text so far, which it prints with the
 ## two paragraphs, each only where its record exists. It reads in a subshell, so the names the store's own readers set stay inside it.
 AgentsHarnessStateOnDiskText(){ ## the text so far
@@ -2029,7 +1839,7 @@ AgentsTranscriptHarnessStart || :
 while : ; do
 	harnessRound=$(( harnessRound + 1 ))
 	harnessLegRound=$(( harnessLegRound + 1 ))
-	## The run is thinking until a tool call of this round begins (S27.4).
+	## The run is thinking until a tool call of this round begins.
 	AgentsHarnessActivityWrite thinking
 	## At a cap the run keeps its work: one last round, tools still declared but
 	## unusable, so what was read and run is reported instead of discarded.
@@ -2145,7 +1955,7 @@ while : ; do
 
 		if [ "$harnessCurlRc" = "0" ] && [ -f "$harnessScratch/stream.done" ] ; then
 			harnessStreamOk=1
-			## A run that waited out a busy provider is working again, and its mark says so before the answer is read (S6.21).
+			## A run that waited out a busy provider is working again, and its mark says so before the answer is read.
 			[ -z "$harnessBusySaid" ] || AgentsHarnessActivityWrite thinking
 			break
 		fi
@@ -2165,7 +1975,7 @@ while : ; do
 			case "$harnessStatus" in
 				429|500|502|503|504|529) harnessRetryable=1 ;;
 			esac
-			## A status of its own settles it: only a refusal with no status is read by its words (S6.18).
+			## A status of its own settles it: only a refusal with no status is read by its words.
 			if [ "$harnessRetryable" = 0 ] && [ -z "$harnessStatus" ] ; then
 				case "$( < "$harnessScratch/stream.rawother" )" in
 					*rate_limit*|*overloaded*|*server_error*|*api_error*|*timeout*|*unavailable*) harnessRetryable=1 ;;
@@ -2180,7 +1990,7 @@ while : ; do
 			if [ "$harnessRetryable" = 0 ] && [ "$harnessAuthRefusal" = 0 ] ; then
 				break
 			fi
-			## A busy provider ends no run: it waits as a paused run does, on a budget of its own, HARNESS_BUSY_BUDGET seconds, and uses up no attempt (S6.18).
+			## A busy provider ends no run: it waits as a paused run does, on a budget of its own, HARNESS_BUSY_BUDGET seconds, and uses up no attempt.
 			if [ "$harnessRetryable" = 1 ] && [ "$harnessAuthRefusal" = 0 ] && [ "$harnessBusyWaited" -lt "$harnessBusyBudget" ] ; then
 				if [ -z "$harnessBusySaid" ] ; then
 					harnessBusySaid=1
@@ -2189,7 +1999,7 @@ while : ; do
 				fi
 				harnessBusyWait=$(( harnessBusyWait > 0 ? harnessBusyWait * 2 : ( harnessRetryDelay > 0 ? harnessRetryDelay : 0 ) ))
 				[ "$harnessBusyWait" -le 300 ] || harnessBusyWait=300
-				## The console reads this word off the run's own mark (S6.21): a busy wait is neither tool work nor a wait on a person.
+				## The console reads this word off the run's own mark: a busy wait is neither tool work nor a wait on a person.
 				AgentsHarnessActivityWrite busy
 				[ "$harnessBusyWait" -eq 0 ] || sleep "$harnessBusyWait" 2>/dev/null || :
 				harnessBusyWaited=$(( harnessBusyWaited + ( harnessBusyWait > 0 ? harnessBusyWait : 1 ) ))
@@ -2273,7 +2083,7 @@ while : ; do
 	AgentsTranscriptHarnessRound "$harnessRound" "$harnessScratch" || :
 
 	if [ "$harnessStreamOk" != "1" ] && [ ! -s "$harnessScratch/stream.rawother" ] ; then
-		## a provider that gave no complete answer ends the run: kept beside the record with its reason, as a refusal is (sketch 3.6)
+		## a provider that gave no complete answer ends the run: kept beside the record with its reason, as a refusal is
 		AgentsHarnessRefusalKeep "$harnessHost gave no complete answer -- gave up after $harnessStreamMaxAttempts stream attempts, none reached a clean [DONE]"
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: round $harnessRound: gave up after $harnessStreamMaxAttempts stream attempts, none reached a clean [DONE] (see DESIGN DECISION 1: a partial stream is always discarded, never spliced) -- last curl rc=$harnessCurlRc" >&2
 		exit 1
@@ -2327,7 +2137,7 @@ while : ; do
 			exit 1
 		fi
 		harnessSummaryWithheld=0
-		## THE MARKER IS THE ENDING, NOT A MOMENT ON THE WAY (S6.26): a run that goes on after a context refusal has not
+		## THE MARKER IS THE ENDING, NOT A MOMENT ON THE WAY: a run that goes on after a context refusal has not
 		## ended refused, and the marker the closer reads says it did. It is taken away here, once the run is going on,
 		## and the count of every refusal keeps its own line beside it.
 		rm -f "${MDAT_SPAWN_SANDBOX_ROOT:-/nonexistent}/${MDAT_SPAWN_SESSION_ID:-none}.refused" 2> /dev/null || :
@@ -2405,7 +2215,7 @@ while : ; do
 		if [ -z "$harnessFinal" ] ; then
 			harnessFinishReason="$( AgentsWireFinishReason )"
 			## An empty stop is a provider's hiccup: the same request goes again, on the budget a busy provider spends,
-			## and nothing is added to the history (S6.18).
+			## and nothing is added to the history.
 			if [ "$harnessFinishReason" = "stop" ] && [ "$harnessBusyWaited" -lt "$harnessBusyBudget" ] ; then
 				if [ -z "$harnessBusySaid" ] ; then
 					harnessBusySaid=1
@@ -2414,7 +2224,7 @@ while : ; do
 				fi
 				harnessBusyWait=$(( harnessBusyWait > 0 ? harnessBusyWait * 2 : ( harnessRetryDelay > 0 ? harnessRetryDelay : 0 ) ))
 				[ "$harnessBusyWait" -le 300 ] || harnessBusyWait=300
-				## An empty answer is the same pause as a busy one, and the console shows it as the same word (S6.21).
+				## An empty answer is the same pause as a busy one, and the console shows it as the same word.
 				AgentsHarnessActivityWrite busy
 				[ "$harnessBusyWait" -eq 0 ] || sleep "$harnessBusyWait" 2>/dev/null || :
 				harnessBusyWaited=$(( harnessBusyWaited + ( harnessBusyWait > 0 ? harnessBusyWait : 1 ) ))
@@ -2448,14 +2258,14 @@ while : ; do
 				printf '%s\n' "${harnessWarn}✂️  CUT:${harnessOff} ${harnessDim}-- $harnessHost ended the answer empty at its output limit (finish_reason=$harnessFinishReason); continuing the run on its task and the records it keeps on disk, continuation $harnessRestartCount${harnessMaxRestarts:+ of $harnessMaxRestarts}${harnessOff}" >&2
 				continue
 			fi
-			## an answer the provider ended empty (a content filter, a refusal stop and the like) is a block that ends the run: kept with its finish reason (sketch 3.6)
+			## an answer the provider ended empty (a content filter, a refusal stop and the like) is a block that ends the run: kept with its finish reason
 			AgentsHarnessRefusalKeep "$harnessHost ended the answer empty -- finish_reason ${harnessFinishReason:-<none>}"
 			echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: no tool call and no final content came back (finish_reason=${harnessFinishReason:-<none>}) -- refusing to print an empty answer as if it were one" >&2
 			exit 1
 		fi
 		AgentsHarnessEmitAnswer "$harnessFinal"
 		AgentsHarnessContextReply
-		## AN EXECUTOR IS NOT DISMISSED UNLESS IT IS THE LAST ONE RUNNING (sketch 5.3), and a work-duty is not at all: a run whose session has another run
+		## AN EXECUTOR IS NOT DISMISSED UNLESS IT IS THE LAST ONE RUNNING, and a work-duty is not at all: a run whose session has another run
 		## still going does not end on its plain reply either (AgentsHarnessOthersRunning). It waits as a duty does, and the quiet round of its wait
 		## asks the question again.
 		## A WORK-DUTY IS A LOOP IN ONE SESSION AND ONLY A DISMISSAL ENDS IT: a plain-text reply is its model thinking it is done, not an end.
@@ -2476,7 +2286,7 @@ while : ; do
 			harnessIdleForce=""
 			continue
 		fi
-		## A QUIT WITH ITEMS STILL OPEN (S22 item 5): a plain reply ends a run, so a list still holding pending items spends one of five
+		## A QUIT WITH ITEMS STILL OPEN: a plain reply ends a run, so a list still holding pending items spends one of five
 		## attempts instead. The counter sits beside the list as `<hash of the pending set> <left>`: a changed set writes a fresh hash and
 		## shows 1 of 5 without spending one, a matching set spends one before it shows, and at 0 the run ends as it always has.
 		quitOpenRc=0
@@ -2493,7 +2303,7 @@ while : ; do
 			done <<< "$quitPending"
 			quitOpen="${quitOpen%$'\n'}"
 		fi
-		## A DISMISSAL WINS OVER THE LIST (S22 item 3): a dismissed session is told to end, whatever its list holds, so its plain reply ends it and the
+		## A DISMISSAL WINS OVER THE LIST: a dismissed session is told to end, whatever its list holds, so its plain reply ends it and the
 		## items stay as they are, for the reviewer.
 		quitFolder=""
 		if [ -n "$quitOpen" ] && ! AgentsHarnessDismissedBy > /dev/null ; then
@@ -2535,14 +2345,13 @@ while : ; do
 	AgentsHarnessToolCallsRead "$harnessToolCount"
 	harnessToolCallsJson=""
 	## The calls whose name the provider broke, as `<id><TAB><the name it was repaired to>`: the Messages wire sends them
-	## back under the repaired name, since the API matches a tool_use name against the tools it declares (S6.16).
+	## back under the repaired name, since the API matches a tool_use name against the tools it declares.
 	harnessToolCallRepairs=""
 	harnessIndex=0
-	## A tool name the API and the tools both take: ASCII letters, digits, dot, underscore and hyphen, enumerated.
-	## A bracket range answers by this machine's collation, which folds a letter like `é` into `[A-Za-z]` on a UTF-8 host.
-	harnessToolNameChars="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-"
+	## A tool name the API and the tools both take: a bare name, dot, underscore and hyphen.
+	harnessToolNameChars="$harnessBareChars._-"
 	while [ "$harnessIndex" -lt "$harnessToolCount" ] ; do
-		## A name the provider broke with its own markup never reaches a tool: the call keeps its id and gets a refusal as its result (S6.16).
+		## A name the provider broke with its own markup never reaches a tool: the call keeps its id and gets a refusal as its result.
 		harnessCallBad[$harnessIndex]=""
 		case "${harnessCallNames[$harnessIndex]}" in
 			*[!"$harnessToolNameChars"]*|'')
@@ -2571,14 +2380,14 @@ while : ; do
 		harnessFuncArgsRaw="${harnessCallArgs[$harnessIndex]}"
 
 		AgentsTranscriptToolStart "$harnessFuncName" || :
-		## The run is in a tool of its own (S27.4), for a reader of the registry.
+		## The run is in a tool of its own, for a reader of the registry.
 		AgentsHarnessActivityWrite "tool $harnessFuncName"
 		AgentsHarnessAnnounceTool "$harnessFuncName" "$harnessFuncArgsRaw"
 
 		## Every configured hook gets its say before the call runs, and a refusal becomes
 		## the result the model reads, so the tool never executes. A broken name is refused
 		## after both layers, never in their place: an unarmed run's call is redirected as any
-		## other is, and a hook's refusal stands over the broken-name one (S6.16).
+		## other is, and a hook's refusal stands over the broken-name one.
 		harnessResult="$( AgentsHarnessHooksRefusal "$harnessFuncName" "$harnessFuncArgsRaw" )"
 		[ -n "$harnessResult" ] || AgentsHarnessArmGate "$harnessFuncName" || :
 		if [ -z "$harnessResult" ] && [ -n "${harnessCallBad[$harnessIndex]}" ] ; then
@@ -2662,7 +2471,7 @@ while : ; do
 	done
 	## A session that was dismissed and has given its handback since ends here, whatever its
 	## model would call next (AgentsHarnessDismissedAfter): the round is whole, and no request follows.
-	## A run that parked on its handback ends here too (S27.2): its loop has nothing left to do until
+	## A run that parked on its handback ends here too: its loop has nothing left to do until
 	## a verdict starts it again, so no further round is asked of the model.
 	if [ -n "$harnessDismissedEnd" ] ; then
 		printf '%s\n' "🏁 ${harnessDim}dismissed, and the handback is given: the run ends here${harnessOff}" >&2
@@ -2672,6 +2481,6 @@ while : ; do
 		printf '%s\n' "🏁 ${harnessDim}parked on its handback: the run ends here until a verdict starts it again${harnessOff}" >&2
 		harnessExitClean=1 ; exit 0
 	fi
-	## The round is whole, so this is a turn boundary: the snapshots and rewinds the run's executor asked in it are made (F10.5).
+	## The round is whole, so this is a turn boundary: the snapshots and rewinds the run's executor asked in it are made.
 	AgentsHarnessCheckpointRound
 done

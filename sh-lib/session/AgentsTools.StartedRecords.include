@@ -234,9 +234,11 @@ AgentsToolsSpawnedRecordRows(){ ## workspace (empty: MMDAPP), key...
 ## the main loop rebuilds from the records and marks complete with `children/.indexed`
 ## (AgentsTools.ChildrenIndex.include); with no mark, from one grep over every record, as the
 ## harness does. A line of the list whose record is gone is skipped. Nothing, rc 0, for a parent
-## with no list.
-AgentsToolsSpawnedChildRecords(){ ## parent spawn id, workspace (default MMDAPP)
-	local childParent="${1:-}" childWs="${2:-${MMDAPP:-}}" childLine
+## with no list. Either way the paths come in byte order, so a caller cannot tell which answered. The
+## Into form holds them a line each, the last line ended too, with no process where the list is marked complete.
+AgentsToolsSpawnedChildRecordsInto(){ ## variable, parent spawn id, workspace (default MMDAPP)
+	local childParent="${2:-}" childWs="${3:-${MMDAPP:-}}" childLine childKept="" LC_ALL=C
+	printf -v "$1" '%s' ""
 	childWs="${childWs%/}"
 	case "$childParent" in ''|-|.|..|*/*) return 0 ;; esac
 	[ -n "$childWs" ] || return 0
@@ -244,12 +246,19 @@ AgentsToolsSpawnedChildRecords(){ ## parent spawn id, workspace (default MMDAPP)
 		[ -f "$childWs/.local/agents/children/$childParent" ] || return 0
 		while IFS= read -r childLine ; do
 			case "$childLine" in ''|/*|../*|*/../*) continue ;; esac
-			[ ! -f "$childWs/.local/agents/spawned/$childLine" ] || printf '%s\n' "$childWs/.local/agents/spawned/$childLine"
+			[ ! -f "$childWs/.local/agents/spawned/$childLine" ] || childKept="$childKept$childWs/.local/agents/spawned/$childLine"$'\n'
 		done < "$childWs/.local/agents/children/$childParent"
-		return 0
+	else
+		childKept="$( LC_ALL=C grep -l -x -F -- "parent-spawn-id: $childParent" "$childWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null )" || :
+		[ -z "$childKept" ] || childKept="$childKept"$'\n'
 	fi
-	LC_ALL=C grep -l -x -F -- "parent-spawn-id: $childParent" "$childWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null || :
+	printf -v "$1" '%s' "$childKept"
 	return 0
+}
+AgentsToolsSpawnedChildRecords(){ ## parent spawn id, workspace (default MMDAPP)
+	local childOut=""
+	AgentsToolsSpawnedChildRecordsInto childOut "${1:-}" "${2:-}"
+	printf '%s' "$childOut"
 }
 
 ## THE SPAWNED-SESSIONS REGISTRY AS IT STANDS, its path into the variable: for a reader on a call path, which

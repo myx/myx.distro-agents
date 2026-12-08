@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-## Slack-shaped fake curl for AgentsOwedRepliesAddressCheck.test.sh. Opens no socket. Answers from the scenario folder the check
-## names in $RIG_SCENARIO: `history.<ts>.json` is the answer for a history read windowed at that ts, and `replies.<ts>.json` the
-## answer for a reply read anchored at it. A ts with no file answers as Slack does when nothing sits there: an empty history, and
-## `thread_not_found` for the anchored reply read. Every call is logged as `<method> <ts>` in $RIG_SCENARIO/calls.
+## Slack-shaped fake curl for the owed-reply checks. Opens no socket. Answers from the scenario folder the check names in
+## $RIG_SCENARIO: `history.<ts>.json` is the answer for a history read windowed at that ts, `replies.<ts>.json` the answer for
+## a reply read anchored at it, and `here.<ts>.json` the answer for a permalink read of that message, which is the one call
+## that answers whether Slack holds it. A missing `here.<ts>.json` answers as Slack does: `message_not_found`. A ts with no
+## history or replies file answers an empty history and `thread_not_found`. Every call is logged as `<method> <ts>` in
+## $RIG_SCENARIO/calls.
 set -u
 rigMethod=""
 rigPrev=""
@@ -13,6 +15,7 @@ for rigArg in "$@" ; do
 			case "$rigArg" in
 				oldest@*) rigTs="$( cat "${rigArg#oldest@}" 2> /dev/null )" ;;
 				ts@*) [ -n "$rigTs" ] || rigTs="$( cat "${rigArg#ts@}" 2> /dev/null )" ;;
+				message_ts@*) rigTs="$( cat "${rigArg#message_ts@}" 2> /dev/null )" ;;
 			esac
 		;;
 	esac
@@ -36,6 +39,15 @@ case "$rigMethod" in
 			cat "$RIG_SCENARIO/replies.$rigTs.json"
 		else
 			printf '{"ok":false,"error":"thread_not_found"}\n'
+		fi
+	;;
+	chat.getPermalink)
+		## The scenario's own answer, whole: a check writes `ok` with a permalink for a message Slack holds, `ok` with nothing
+		## for an answer that proves neither way, and `message_not_found` for a message it does not hold.
+		if [ -n "$rigTs" ] && [ -f "$RIG_SCENARIO/here.$rigTs.json" ] ; then
+			cat "$RIG_SCENARIO/here.$rigTs.json"
+		else
+			printf '{"ok":false,"error":"message_not_found"}\n'
 		fi
 	;;
 	auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"URIGBOT01"}\n' ;;

@@ -77,9 +77,10 @@ AgentsToolsSessionLiveBlockWrite(){ ## session id, seq
 ## and the block's own rows after it. The folder's own listing is the answer, and no store is walked for it. A block whose
 ## `seq:` is not its session's is `stale`, and its rows are left out: its owner rewrites it at its next state write, and until
 ## then it is no fact. A block whose thread is gone is still listed with its rows, so a crashed thread is read and never
-## hidden. The process list is read ONCE for every block, never once a block.
+## hidden. A finished session is no live one: its block is removed, never listed. The process list is read ONCE for every
+## block, never once a block.
 AgentsToolsSessionLiveBlockText(){
-	local liveDir liveFile liveId liveLine liveNumber liveWord livePid liveState liveOut="" liveOwners="" liveNow="" liveTab=$'\t' liveCount=0 liveIndex=0
+	local liveDir liveFile liveId liveLine liveNumber liveWord livePid liveState liveEnded liveOut="" liveOwners="" liveNow="" liveTab=$'\t' liveCount=0 liveIndex=0
 	local liveIds=() liveSeqs=() liveHeads=() liveBodies=()
 	AgentsToolsSessionLiveDirInto liveDir "${MMDAPP:-}" || return 0
 	[ -d "$liveDir" ] || return 0
@@ -115,10 +116,19 @@ AgentsToolsSessionLiveBlockText(){
 			*) case $'\n'"$liveNow"$'\n' in *$'\n'"${liveHeads[liveIndex]}"$'\n'*) liveWord="alive" ;; esac ;;
 		esac
 		case "$livePid" in ''|*[!0123456789]*) livePid="-" ;; esac
-		liveState=""
+		liveState="" liveEnded=""
 		while IFS= read -r liveLine || [ -n "$liveLine" ] ; do
-			case "$liveLine" in "seq: "*) liveState="${liveLine#seq: }" ; break ;; esac
+			case "$liveLine" in
+				"state: finished") liveEnded=1 ;;
+				"seq: "*) liveState="${liveLine#seq: }" ; break ;;
+			esac
 		done < "$MMDAPP/.local/agents/sessions/$liveId/control/state" 2> /dev/null
+		## A FINISHED SESSION HAS NO LIVE BLOCK: the closed index holds it, and a block its close left behind is removed here.
+		if [ -n "$liveEnded" ] ; then
+			rm -f -- "$liveDir/$liveId.rows" 2> /dev/null || :
+			liveIndex=$(( liveIndex + 1 ))
+			continue
+		fi
 		## A BLOCK ITS OWNER HAS NOT CAUGHT UP IS REBUILT HERE, by the same writer that owns it, at the token its state carries
 		## now: the reader never takes a stale block as fact, and never drops a live session from a list for want of a row.
 		if [ -z "$liveState" ] || [ "$liveState" != "${liveSeqs[liveIndex]}" ] ; then

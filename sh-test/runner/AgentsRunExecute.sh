@@ -833,7 +833,7 @@ done
 
 ## Read as AgentsToolsRunProcessesBegan reads a start, since a runner copied alone into a rig has no sh-lib.
 AgentsRunHolderLives(){ ## `<pid> <start>` -- rc 0 while that pid is still the process that began then
-	[ "$( LC_ALL=C ps -o pid=,stat=,lstart= -p "${1%% *}" 2> /dev/null | LC_ALL=C awk 'NF > 2 && $2 !~ /^Z/ { beganPid = $1 ; $1 = "" ; $2 = "" ; sub( /^ +/, "" ) ; gsub( / +/, "_" ) ; print beganPid, $0 ; }' )" = "$1" ]
+	[ "$( LC_ALL=C ps -o pid= -o stat= -o lstart= -p "${1%% *}" 2> /dev/null | LC_ALL=C awk 'NF > 2 && $2 !~ /^Z/ { beganPid = $1 ; $1 = "" ; $2 = "" ; sub( /^ +/, "" ) ; gsub( / +/, "_" ) ; print beganPid, $0 ; }' )" = "$1" ]
 }
 
 AgentsRunOneTest(){ ## test name, timeout seconds -- one task line of the run list

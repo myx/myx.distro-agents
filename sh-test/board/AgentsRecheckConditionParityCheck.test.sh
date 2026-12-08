@@ -47,10 +47,11 @@ while IFS='|' read -r rigWant rigCondition ; do
 	  printf '%s\n' 'recheck-date: 2099-01-01 00:00 +0000' '---' '' '# a parity row' ; } | rigOwnerBoardLegacyPut "$( printf 'task-20260101T00%02dZ-parity.md' "$rigRow" )"
 done <<< "$rigTable"
 
-## The readers first, since none of them writes. The start pass's own filter, its routine lookup stubbed to log the item and stop.
+## The readers first, since none of them writes. The start pass's own filter, its routine lookup stubbed to log the item and stop, in a
+## workspace that keeps team data, as the writer below runs in one.
 rigLog="$rigTmp/start.log"
 : > "$rigLog"
-env MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=check RIG_LOG="$rigLog" RIG_HERE="$rigHere" bash -c '
+env MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=check RIG_LOG="$rigLog" RIG_HERE="$rigHere" bash -c '
 	. "$RIG_HERE/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
 	. "$RIG_HERE/board/AgentsTools.BoardItemHandler.include" > /dev/null 2>&1
 	type AgentsToolsScheduleStartPending > /dev/null 2>&1 || exit 3

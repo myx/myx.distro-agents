@@ -899,6 +899,8 @@ AgentsToolsSessionControlTick(){
 		if [ "$tickWord" = "finished" ] ; then
 			type AgentsToolsSessionClosedAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.include"
 			AgentsToolsSessionClosedAppend "$controlSession" finished - || :
+			## The closed index holds the session from here, so its live block goes: the live blocks are the live sessions and nothing else.
+			rm -f -- "$MMDAPP/.local/agents/live/$controlSession.rows" 2> /dev/null || :
 		fi
 	else
 		AgentsToolsSessionControlOnce unwritten "the state $tickWord could not be written to $controlDir/state -- it is tried again at the next tick"

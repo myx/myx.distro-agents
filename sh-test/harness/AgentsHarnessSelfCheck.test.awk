@@ -15,8 +15,6 @@
 # It proves coherence and nothing about behaviour. MAGIC.md's own "The harness
 # instruments, and what each one proves" states what each of the four does not cover.
 
-BEGIN { inAnnounce = 0 ; }
-
 ## Declaration site: matched on the literal envelope, since `name` also occurs
 ## inside parameter descriptions.
 /\{"type":"function","function":\{"name":"/ {
@@ -30,46 +28,80 @@ BEGIN { inAnnounce = 0 ; }
 	}
 }
 
-## Announce site: case arms inside AgentsHarnessAnnounceTool.
-/^AgentsHarnessAnnounceTool\(\)/ { inAnnounce = 1 ; next ; }
-inAnnounce && /^\}/ { inAnnounce = 0 ; next ; }
-inAnnounce && /^[ \t]+[A-Za-z_]+\)[ \t]*$/ {
-	armName = $0 ; sub(/^[ \t]+/, "", armName) ; sub(/\).*$/, "", armName)
-	siteSeen["announce", armName] = 1 ; toolNames[armName] = 1
+## A shell case pattern as an awk regex: `*` and `?` as the shell reads them, a bracket class kept as it is.
+function globRegex(globText,    globOut, globChar, globAt) {
+	globOut = "^"
+	for (globAt = 1 ; globAt <= length(globText) ; globAt++) {
+		globChar = substr(globText, globAt, 1)
+		if (globChar == "*") { globOut = globOut ".*" ; }
+		else if (globChar == "?") { globOut = globOut "." ; }
+		else if (globChar == "[" || globChar == "]" || globChar ~ /[A-Za-z0-9_-]/) { globOut = globOut globChar ; }
+		else { globOut = globOut "\\" globChar ; }
+	}
+	return globOut "$"
 }
 
-## Dispatch site: the case arms assigning harnessResult from a tool call. The handler a given arm calls
-## is recorded too, so a tool served by a shared handler is held to the same thing as one with a
-## handler of its own: the function its arm names must exist.
-/^[ \t]+[A-Za-z_]+\)[ \t]+harnessResult="\$\( AgentsHarnessTool/ {
-	armName = $0 ; sub(/^[ \t]+/, "", armName) ; sub(/\).*$/, "", armName)
-	calledName = $0 ; sub(/.*harnessResult="\$\( /, "", calledName) ; sub(/[ \t].*$/, "", calledName)
-	siteSeen["dispatch", armName] = 1 ; toolNames[armName] = 1
-	dispatchCalls[armName] = calledName ; calledFns[calledName] = 1
+## The function a line belongs to, and the function site: a handler defined here.
+/^[A-Za-z][A-Za-z0-9_]*\(\)/ {
+	currentFn = $0 ; sub(/\(\).*$/, "", currentFn)
+	if (currentFn ~ /^AgentsHarnessTool[A-Za-z]+$/) { fnDefined[currentFn] = 1 ; }
+	armPieces = "" ; armDispatched = 0
 }
 
-## Function site.
-/^AgentsHarnessTool[A-Za-z]+\(\)/ {
-	fnName = $0 ; sub(/\(\).*$/, "", fnName)
-	fnDefined[fnName] = 1
+## A handler is in use where any code line calls it, by any route: an arm, or another handler. Its own
+## definition line, a load guard and a comment do not count.
+!/^[ \t]*#/ {
+	callLine = $0 ; gsub(/type AgentsHarnessTool[A-Za-z]+/, "", callLine)
+	if ($0 ~ /^AgentsHarnessTool[A-Za-z]+\(\)/) { sub(/^AgentsHarnessTool[A-Za-z]+\(\)/, "", callLine) ; }
+	while (match(callLine, /AgentsHarnessTool[A-Za-z]+/)) {
+		calledFns[substr(callLine, RSTART, RLENGTH)] = 1
+		callLine = substr(callLine, RSTART + RLENGTH)
+	}
+}
+
+## An arm label at case depth in the announce function or the dispatch function: one or more shell patterns.
+(currentFn == "AgentsHarnessAnnounceTool" || currentFn == "AgentsHarnessRunToolNow") && /^\t\t[][A-Za-z0-9_*?|-]+\)/ {
+	armPieces = $0 ; sub(/^\t\t/, "", armPieces) ; sub(/\).*$/, "", armPieces)
+	armDispatched = 0
+	if (currentFn == "AgentsHarnessAnnounceTool" && armPieces != "*") {
+		armCount = split(armPieces, armList, "|")
+		for (armAt = 1 ; armAt <= armCount ; armAt++) { announcePat[++announceTotal] = armList[armAt] ; }
+	}
+}
+
+## Dispatch site: an arm that assigns harnessResult, on its label line or below it. The handler it calls, where it
+## calls one, must be defined; an arm that runs an operation script of its own names none.
+currentFn == "AgentsHarnessRunToolNow" && armPieces != "" && armPieces != "*" && !armDispatched && /harnessResult="\$\( / {
+	armDispatched = 1
+	calledName = ""
+	if ($0 ~ /harnessResult="\$\( AgentsHarnessTool/) { calledName = $0 ; sub(/.*harnessResult="\$\( /, "", calledName) ; sub(/[ \t].*$/, "", calledName) ; }
+	armCount = split(armPieces, armList, "|")
+	for (armAt = 1 ; armAt <= armCount ; armAt++) { dispatchPat[++dispatchTotal] = armList[armAt] ; dispatchCall[dispatchTotal] = calledName ; }
 }
 
 END {
 	failedAny = 0
 	missingDetail = ""
+	## An arm naming one tool, with no pattern in it, is a tool too: one with no declaration is a FAIL.
+	for (armAt = 1 ; armAt <= dispatchTotal ; armAt++) { if (dispatchPat[armAt] ~ /^[A-Za-z_]+$/) toolNames[dispatchPat[armAt]] = 1 ; }
+	for (armAt = 1 ; armAt <= announceTotal ; armAt++) { if (announcePat[armAt] ~ /^[A-Za-z_]+$/) toolNames[announcePat[armAt]] = 1 ; }
 	for (toolName in toolNames) {
 		if (!((("declared" SUBSEP toolName) in siteSeen)))  { failedAny = 1 ; missingDetail = missingDetail sprintf("\n    %s: declared site missing", toolName) ; }
-		if (!((("announce" SUBSEP toolName) in siteSeen)))  { failedAny = 1 ; missingDetail = missingDetail sprintf("\n    %s: announce arm missing", toolName) ; }
-		if (!((("dispatch" SUBSEP toolName) in siteSeen)))  { failedAny = 1 ; missingDetail = missingDetail sprintf("\n    %s: dispatch arm missing", toolName) ; }
-		else if (!((dispatchCalls[toolName]) in fnDefined)) { failedAny = 1 ; missingDetail = missingDetail sprintf("\n    %s: its dispatch arm calls %s, which no function defines", toolName, dispatchCalls[toolName]) ; }
+		announceFound = 0
+		for (armAt = 1 ; armAt <= announceTotal && !announceFound ; armAt++) { if (toolName ~ globRegex(announcePat[armAt])) announceFound = 1 ; }
+		if (!announceFound) { failedAny = 1 ; missingDetail = missingDetail sprintf("\n    %s: announce arm missing", toolName) ; }
+		## The first arm that matches is the one a case runs.
+		dispatchFound = 0
+		for (armAt = 1 ; armAt <= dispatchTotal && !dispatchFound ; armAt++) { if (toolName ~ globRegex(dispatchPat[armAt])) dispatchFound = armAt ; }
+		if (!dispatchFound) { failedAny = 1 ; missingDetail = missingDetail sprintf("\n    %s: dispatch arm missing", toolName) ; }
+		else if (dispatchCall[dispatchFound] != "" && !(dispatchCall[dispatchFound] in fnDefined)) { failedAny = 1 ; missingDetail = missingDetail sprintf("\n    %s: its dispatch arm calls %s, which no function defines", toolName, dispatchCall[dispatchFound]) ; }
 	}
 
-	## Read from the function side: the loop above fills toolNames from the other three sites only, so a
-	## handler no arm of any tool calls is invisible to it.
+	## Read from the function side: a handler nothing calls is invisible to the loop above.
 	for (fnName in fnDefined) {
 		if (!(fnName in calledFns)) {
 			failedAny = 1
-			missingDetail = missingDetail sprintf("\n    %s: defined, but no dispatch arm calls it", fnName)
+			missingDetail = missingDetail sprintf("\n    %s: defined, but nothing calls it", fnName)
 		}
 	}
 

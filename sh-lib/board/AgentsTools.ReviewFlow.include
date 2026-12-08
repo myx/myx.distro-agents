@@ -163,6 +163,7 @@ AgentsReviewSendToChild(){ ## sending member, record path, body
 	sendThread="$( AgentsToolsFrontmatterKey "$sendRecord" session-thread )"
 	if [ -z "$sendThread" ] || [ "$sendThread" = "-" ] ; then
 		sendThread=""
+		type AgentsSpawnedThreadOfRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		sendThread="$( AgentsSpawnedThreadOfRecord "$sendRecord" )"
 	fi
 	AgentsToolsSpawnConversationThreadValid "$sendThread" || { printf 'not sent: spawn %s has no session thread to post in\n' "$sendSpawn" ; return 1 ; }
@@ -1068,6 +1069,7 @@ AgentsReviewChildrenDismiss(){ ## the closing run's record path, the member clos
 	chThread="$( AgentsToolsFrontmatterKey "$chRecord" session-thread )"
 	case "$chThread" in ''|-) chThread="" ;; esac
 	if [ -z "$chThread" ] ; then
+		type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		chThread="$( AgentsSessionThread "$( AgentsToolsFrontmatterKey "$chRecord" session-id )" )"
 	fi
 	AgentsToolsSpawnConversationThreadValid "$chThread" || { printf 'CHILDREN-CLOSE: the session has no thread to say it in\n' ; return 0 ; }
@@ -1182,6 +1184,11 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 						''|*[!0123456789]*) opSinceKey="" ;;
 						*) opSinceKey="$( LC_ALL=C date -u -r "$opSince" +%Y%m%d%H%M 2> /dev/null || LC_ALL=C date -u -d "@$opSince" +%Y%m%d%H%M 2> /dev/null )" ;;
 					esac
+					## NO STAMP, NO CYCLE: a read is dated inside the cycle its stamp opens, so an item without one settles no read.
+					if [ -z "$opSinceKey" ] ; then
+						echo "$MDSC_CMD: ⛔ ERROR: ${opItem%.md} was not accepted: it carries no review-since-epoch, the stamp of the review cycle its reads must be dated inside. Every move into review writes that stamp, so no cycle of this item is on record. Nothing was moved." >&2
+						return 1
+					fi
 					opReads="$( LC_ALL=C MDAT_READ_SINCE="$opSinceKey" MDAT_READ_MARKER="<!-- decisions-of: ${opItem%.md} -->" awk "$agentsDecisionsOwnAwk"'
 						## The records own UTC stamp as one sortable number, the minute being its finest part.
 						function stampKey( decisionLine,    stamp ) {
@@ -1204,7 +1211,7 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 							}
 							for ( scanAt = sectionAt + 1 ; scanAt <= sectionEnd ; scanAt++ ) {
 								if ( line[scanAt] !~ /^- [^ ]+ [^ ]+ review: (conventions|code): / ) { continue ; }
-								if ( sinceKey > 0 && stampKey( line[scanAt] ) < sinceKey ) { continue ; }
+								if ( stampKey( line[scanAt] ) < sinceKey ) { continue ; }
 								readName = line[scanAt] ; sub( /^- [^ ]+ [^ ]+ review: /, "", readName ) ; sub( /:.*/, "", readName ) ;
 								given[readName] = 1 ;
 							}

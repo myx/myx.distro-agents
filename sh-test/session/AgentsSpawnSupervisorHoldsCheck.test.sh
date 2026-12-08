@@ -156,7 +156,7 @@ if [ -s "$RIG_SCENARIO/ps-says-another" ] ; then
 			for rigPsWord in "$@" ; do rigPsPid="$rigPsWord" ; done
 			if grep -q -x -- "$rigPsPid" "$RIG_SCENARIO/ps-says-another" 2> /dev/null ; then
 				case "$*" in
-					*pid=,stat=,lstart=*) printf '%5s S    Mon Jan  1 00:00:00 2001\n' "$rigPsPid" ;;
+					*stat=*lstart=*) printf '%5s S    Mon Jan  1 00:00:00 2001\n' "$rigPsPid" ;;
 					*) printf 'Mon Jan  1 00:00:00 2001\n' ;;
 				esac
 				exit 0

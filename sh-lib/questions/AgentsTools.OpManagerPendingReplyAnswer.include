@@ -150,6 +150,7 @@
 		if [ -z "$answerConsole" ] && [ "$answerMember" != "$answerAddressee" ] ; then
 			local answerAsker="" answerAskerRecord=""
 			answerAsker="$( AgentsToolsEscalationField "$answerFile" session-id )"
+			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 			AgentsSessionRunRecordInto answerAskerRecord "$answerAsker" || :
 			AgentsToolsAuthorityGate "answer question $answerId with $answerVerdict" "$answerId" "$answerAskerRecord" "$answerFile" console \
 				"$answerOp" "$answerMember" "$answerId" "$answerVerdict" ${answerText:+"$answerText"} || :

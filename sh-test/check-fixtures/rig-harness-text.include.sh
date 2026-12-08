@@ -20,6 +20,6 @@ rigHarnessCat(){ ## origin (default: MDLT_ORIGIN)
 }
 ## The harness parts one file sources, by name, in order.
 rigHarnessParts(){ ## file
-	LC_ALL=C sed -n -E 's#.*\. "\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/(AgentsHarness(Display|Access|ToolsFile|ToolsBash|Search|Messages|Wait|Batch|Spawn|Reports|Ask[A-Za-z]*|McpResources|Skills|Run)\.include)".*#\1#p' "$1" \
+	LC_ALL=C sed -n -E 's#.*\. "\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/(AgentsHarness[A-Za-z]*\.include)".*#\1#p' "$1" \
 		| LC_ALL=C awk '! seen[$0]++'
 }

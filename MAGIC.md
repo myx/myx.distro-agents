@@ -1776,10 +1776,15 @@ contracts are here.
   A FAIL line is said on stderr with its reason. A failed check fails the
   iteration, and the backoff applies. The schedule's starts are skipped in it,
   the housekeeping having run.
+- **A team-data store that is a clone refreshes by merging, whatever its origin did**: `myx.common git/cloneSync`
+  merges origin in, never a fast-forward only pull, so a store diverged by its own writers keeps its commits
+  and gains the others'. The push after it sends them. A merge `cloneSync` cannot settle is taken again by
+  `AgentsToolsTeamDataMergeAgain`, and a merge left unfinished is aborted first, so the store is never left
+  half-merged.
 - **A team-data store with content but no `.git` is adopted** by `myx.common git/cloneSync` into an empty
   remote only; `clonePull` never makes it a clone. `TEAM_DATA_BRANCH` travels as `init.defaultBranch` via
   `GIT_CONFIG_*`, or the push fails and `clonePull` then deletes the checkout. A remote with history plus
-  local content is reported, to merge by hand.
+  local content is adopted into nothing and reported, to merge by hand.
 - **`--commit-pending` commits, then syncs by `myx.common git/cloneSync`**, with
   `pull.rebase=false`: it pulls by a merge and pushes, with no push loop of its own. A real conflict
   leaves the merge in the store (`MERGE_HEAD`) and the call ends with status 1. A store that has no
@@ -7832,11 +7837,17 @@ The store is the member's, not the run's: another run of the member may answer w
 
 Only a message that needs an answer is owed, and the member is asked in it. A post of the team bot's account, one of the member's own account or name, a commit notice (a text that opens with `COMMIT:` in a code mark) and a review verdict (a text whose first word is accept, return or reject) are not owed: the verdict is itself an answer. A message Slack gives a kind of its own is a notice that asks nothing, so a join, a topic change and a bot's line are not owed either; the kinds that still carry a person's own post are `file_share`, `thread_broadcast` and `me_message` (`[subtype: <kind>]`). A store line of our own post, `[local: <id>]`, is no message anyone else sent.
 
-A row whose time stamp may name no message is proved against the message: an ask row, whose record keeps the ts of its first post through a revise, and a store line of our own post, whose ts is the whole second it was stored at. Slack is asked to read that exact message, once, as the row is noted. Only its own answer that no message carries that ts sends the row to `<member>.dismissed`; an answer that says nothing either way keeps it, and so does a message Slack does name. The addresses in `<member>.dismissed` are read at every noting pass: they are never noted, and their stored rows leave the store.
+ONE RULE decides whether a row addresses the member, and every read of the store applies it: the owed block a Wait prints, a later noting pass over the stored rows, and the pick of a place to answer. A row addresses the member where it is a reply under its own post or an inbox item it owns (its fifth field is `own`), where its text carries `[ask: ` or `[inbox: `, where its address is a direct conversation, or where its text names its account id `<@U...>`, its handle `@<member>` or the tooling's `*_<member>_*` header. A mention by account id needs the member's id, so a member whose id no cache holds cannot be named that way, and the noting pass says so once on stderr. The rule is `AgentsOwedRepliesRule.awk`, loaded with `-f` by `AgentsOwedRepliesNote.awk` and `AgentsOwedRepliesPrint.awk`.
 
-One message is noted once, by its time stamp as well as its reply address, whatever conversation id it arrives under. The human-owner's account is never passed over, whatever a cache names it. A noting pass drops the stored rows whose user is an account it would skip, or the member's own name, or whose address is dismissed, and rewrites the store only then.
+A ROW IS PROVED ONLY WHERE ITS TIME STAMP MAY NAME NO MESSAGE: an ask row, whose record keeps the ts of its first post through a revise, and a whole-second ts, which is the local mirror's own store line. The proof is `chat.getPermalink` on that exact message, the one call that answers about a message itself: an answer carrying a permalink means the message is there, `message_not_found` means it is not, and any other answer proves nothing either way. Only `message_not_found` sends the row to `<member>.dismissed`; an `ok:true` with no permalink keeps it, and so does a `thread_not_found`, which `conversations.replies` answers for messages Slack holds too. A verdict is kept in `<member>.proved` or `<member>.dismissed`, so no later pass asks again. ONE PASS PROVES AT MOST `MDAT_OWED_PROVE_MAX` ROWS, four unless set and none at zero: a row past the bound is owed and listed already, so it waits a pass at no cost to the member. The addresses in `<member>.dismissed` are read at every noting pass and every block: they are never noted, and their stored rows leave the store.
 
-The file is `schedule/owed/<member>`, one line an owed reply: `<epoch> TAB <reply address> TAB <user> TAB <first 120 characters>`. The store exists because of one incident: a person's question was read by three runs and answered nowhere, and his quote of it four hours later got two status replies in his thread (`task-20261109T1606Z`). So every Wait that hands a person's message over notes it here, a send of the member into that thread clears it, and every Wait result opens with the ones older than `MDAT_OWED_REPLY_SECONDS` (1800) until they are answered where they were asked.
+A SEND THAT ANSWERS A MESSAGE CLOSES IT FOR GOOD. `AgentsToolsOwedRepliesClear` drops the row and records its address in `<member>.dismissed` in the same call, once, because the store's own dedupe leaves with the row.
+
+ONE MESSAGE IS ONE ROW. The local mirror stores a post before Slack gives it a ts, so one message can arrive as a whole-second row and again under its real ts with the same user and the same text: the whole-second row leaves the store once the real one is there.
+
+One message is noted once, by its time stamp as well as its reply address, whatever conversation id it arrives under. The human-owner's account is never passed over, whatever a cache names it. A noting pass drops the stored rows whose user is an account it would skip, or the member's own name, or whose address is dismissed, or that do not address the member by the rule above, and rewrites the store only then.
+
+The file is `schedule/owed/<member>`, one line an owed reply: `<epoch> TAB <reply address> TAB <user> TAB <first 120 characters>`, and a fifth field `own` where the message names nobody yet addresses the member. `<member>.dismissed` and `<member>.proved` stand beside it, each `<epoch> TAB <reply address> TAB <why>`. The store exists because of one incident: a person's question was read by three runs and answered nowhere, and his quote of it four hours later got two status replies in his thread (`task-20261109T1606Z`). So every Wait that hands a person's message over notes it here, a send of the member into that thread clears it, and every Wait result opens with the ones older than `MDAT_OWED_REPLY_SECONDS` (1800) until they are answered where they were asked.
 
 ## sh-lib/schedule/AgentsTools.DispatcherSchedule.include: a build or an investigate never starts on the coordinator alone
 

@@ -506,55 +506,76 @@ AgentsSessionStorePartsInto(){ ## workspace variable, session variable, store di
 	printf -v "$1" '%s' "${partsDir%"/$agentsSessionStoreLeaf/"*}"
 }
 
-## One fact of a run's store per row, `<id> TAB <fact> TAB <value>`, for the facts named. A file's first line is read by one awk.
-## The second a file last changed, and the last lines of a run's feed, only the shell can ask: it pays for them only on a call
-## that names them, and a store file named here is never read elsewhere. The feed is read by one awk of its own, which keeps the
-## last five lines and the last tool line, so a run costs one process and never a second for a line count.
+## One fact of a run's store per row, `<id> TAB <fact> TAB <value>`, for the facts named. The second a named file last
+## changed is read for every run of the session in one stat, and the last lines of every run's feed in one awk of their
+## own, so a session costs a fixed few processes however many runs it holds. Each is paid only on a call that names its
+## facts, and a store file named here is never read elsewhere. Neither pass is handed a file on standard input, which
+## stays the caller's ids, so every id reaches the pass that answers its own facts.
 AgentsSessionRunFacts(){ ## fact... -- stdin: run or session ids
-	local factsWanted="$*" factsIds="" factsSeen=" " factsId factsDir factsAt factsNewer
-	case " $factsWanted " in *"-at "*) type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include" ;; esac
+	local factsWanted="$*" factsIds="" factsSeen=" " factsId factsDir factsStamp
+	local factsStampKeys=() factsStampFiles=() factsFeedIds=() factsFeedFiles=() factsStampText factsFeedText factsFeedFilesText
 	while IFS= read -r factsId ; do
 		case "$factsSeen" in *" $factsId "*) continue ;; esac
 		case "$factsId" in ''|-|.|..|*/*|*[[:space:]]*) continue ;; esac
 		factsSeen="$factsSeen$factsId " ; factsIds="$factsIds$factsId"$'\n'
 		factsDir="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$factsId"
 		[ -d "$factsDir" ] || continue
+		## Each fact of a named file, from one table: the fact the caller asked for, and the leaf its file sits at.
+		for factsStamp in wait-state-at:wait/state usage-limit-at:usage-limit ; do
+			case " $factsWanted " in *" ${factsStamp%%:*} "*) ;; *) continue ;; esac
+			[ ! -f "$factsDir/${factsStamp#*:}" ] || { factsStampKeys+=( "$factsId"$'\t'"${factsStamp%%:*}" ) ; factsStampFiles+=( "$factsDir/${factsStamp#*:}" ) ; }
+		done
 		case " $factsWanted " in
-			*" wait-state-at "*)
-				AgentsToolsFileMtimeInto factsAt "$factsDir/wait/state" && printf '%s\t%s\t%s\n' "$factsId" wait-state-at "$factsAt"
-			;;
-		esac
-		case " $factsWanted " in
-			*" usage-limit-at "*)
-				AgentsToolsFileMtimeInto factsAt "$factsDir/usage-limit" && printf '%s\t%s\t%s\n' "$factsId" usage-limit-at "$factsAt"
-			;;
-		esac
-		## A RUN'S EVENTS: the lines its feed keeps, which a poster moves to feed.posting while it holds them. Its end holds
-		## the newest lines, so one read of it answers both what the run last did and when it last called a tool.
-		case " $factsWanted " in
-			*"event "*|*"tool "*)
-				for factsNewer in "$factsDir/feed" "$factsDir/feed.posting" ; do
-					[ -s "$factsNewer" ] || continue
-					MDAT_FEED_FILE="$factsNewer" MDAT_FEED_ID="$factsId" MDAT_FEED_WANT="$factsWanted" LC_ALL=C awk '
-						BEGIN {
-							feedPath = ENVIRON["MDAT_FEED_FILE"] ;
-							while ( ( getline lineText < feedPath ) > 0 ) {
-								if (lineText ~ /^[ \t\r]*$/) continue ;
-								heldLines[( heldTotal % 5 ) + 1] = lineText ; heldTotal++ ;
-								if (lineText ~ / TOOL /) toolLine = lineText ;
-							}
-							close(feedPath) ;
-						}
-						END {
-							firstHeld = ( heldTotal > 5 ? heldTotal - 4 : 1 ) ;
-							if (ENVIRON["MDAT_FEED_WANT"] ~ /(^| )event( |$)/) for (heldAt = firstHeld ; heldAt <= heldTotal ; heldAt++) printf "%s\tevent\t%s\n", ENVIRON["MDAT_FEED_ID"], heldLines[(( heldAt - 1 ) % 5 ) + 1] ;
-							if (toolLine != "" && ENVIRON["MDAT_FEED_WANT"] ~ /(^| )tool( |$)/) printf "%s\ttool\t%s\n", ENVIRON["MDAT_FEED_ID"], toolLine ;
-						}'
-					break
-				done
+			*" event "*|*" tool "*)
+				if [ -s "$factsDir/feed" ] ; then factsFeedIds+=( "$factsId" ) ; factsFeedFiles+=( "$factsDir/feed" )
+				elif [ -s "$factsDir/feed.posting" ] ; then factsFeedIds+=( "$factsId" ) ; factsFeedFiles+=( "$factsDir/feed.posting" ) ; fi
 			;;
 		esac
 	done
+	## THE SECOND EACH NAMED FILE LAST CHANGED, in one stat for the whole session. A file that moved between the test above
+	## and the stat leaves the count short, and the call then prints no second at all rather than one run's second for another.
+	if [ "${#factsStampFiles[@]}" -gt 0 ] ; then
+		printf -v factsStampText '%s\n' "${factsStampKeys[@]}"
+		case "$OSTYPE" in
+			linux*) LC_ALL=C stat -c '%Y' "${factsStampFiles[@]}" 2> /dev/null ;;
+			*) LC_ALL=C stat -f '%m' "${factsStampFiles[@]}" 2> /dev/null ;;
+		esac | MDAT_STAMP_KEYS="${factsStampText%$'\n'}" LC_ALL=C awk '
+			BEGIN { OFS = "\t" ; keyTotal = split(ENVIRON["MDAT_STAMP_KEYS"], keyLines, "\n") ; gotTotal = 0 ; }
+			NF { gotTotal++ ; if ($1 ~ /^[0-9]+$/) secondAt[gotTotal] = $1 ; }
+			END {
+				if (gotTotal != keyTotal) exit ;
+				for (gotAt = 1 ; gotAt <= keyTotal ; gotAt++) {
+					if (!( gotAt in secondAt )) continue ;
+					split(keyLines[gotAt], keyParts, "\t") ;
+					print keyParts[1], keyParts[2], secondAt[gotAt] ;
+				}
+			}
+		'
+	fi
+	## A RUN'S EVENTS: the lines its feed keeps, which a poster moves to feed.posting while it holds them. The end of a feed
+	## holds its newest lines, so one pass of it answers both what the run last did and when it last called a tool.
+	if [ "${#factsFeedFiles[@]}" -gt 0 ] ; then
+		printf -v factsFeedText '%s\n' "${factsFeedIds[@]}"
+		printf -v factsFeedFilesText '%s\n' "${factsFeedFiles[@]}"
+		MDAT_FEED_IDS="${factsFeedText%$'\n'}" MDAT_FEED_FILES="${factsFeedFilesText%$'\n'}" \
+			MDAT_FEED_WANT="$factsWanted" LC_ALL=C awk '
+			BEGIN {
+				wantText = ENVIRON["MDAT_FEED_WANT"] ;
+				split(ENVIRON["MDAT_FEED_IDS"], feedIds, "\n") ;
+				fileTotal = split(ENVIRON["MDAT_FEED_FILES"], feedFiles, "\n") ;
+				for (feedAt = 1 ; feedAt <= fileTotal ; feedAt++) {
+					heldTotal = 0 ; toolLine = "" ;
+					while (( getline lineText < feedFiles[feedAt] ) > 0) {
+						if (lineText ~ /^[ \t\r]*$/) continue ;
+						heldLines[( heldTotal % 5 ) + 1] = lineText ; heldTotal++ ;
+						if (lineText ~ / TOOL /) toolLine = lineText ;
+					}
+					close(feedFiles[feedAt]) ;
+					if (wantText ~ /(^| )event( |$)/) for (heldAt = ( heldTotal > 5 ? heldTotal - 4 : 1 ) ; heldAt <= heldTotal ; heldAt++) printf "%s\tevent\t%s\n", feedIds[feedAt], heldLines[(( heldAt - 1 ) % 5 ) + 1] ;
+					if (toolLine != "" && wantText ~ /(^| )tool( |$)/) printf "%s\ttool\t%s\n", feedIds[feedAt], toolLine ;
+				}
+			}'
+	fi
 	printf '%s' "$factsIds" | MDAT_SESSION_FACTS_STORE="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf" LC_ALL=C awk -v factsWanted="$factsWanted" '
 		function firstOf(filePath,    lineText, readRc) {
 			lineText = "" ; readRc = ( getline lineText < filePath ) ; close(filePath) ; factSeen = ( readRc >= 0 ) ;

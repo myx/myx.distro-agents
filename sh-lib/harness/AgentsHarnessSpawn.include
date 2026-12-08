@@ -167,7 +167,7 @@ AgentsHarnessDispatchReceipt(){ ## item filename
 ## never that session's run. `own-word` is still taken, and asks for nothing more.
 AgentsHarnessSessionWordPids(){ ## session id, optional `own-word` (the reading every caller gets)
 	type AgentsToolsRunPids > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
-	ps -A -ww -o pid=,args= 2>/dev/null | AgentsToolsRunPids "$1"
+	ps -A -ww -o pid= -o args= 2>/dev/null | AgentsToolsRunPids "$1"
 	return 0
 }
 

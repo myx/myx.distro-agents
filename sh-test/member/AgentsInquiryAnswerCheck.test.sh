@@ -309,7 +309,7 @@ rigItemPut(){ ## state, item filename, frontmatter lines (may be empty), body
 	{ printf -- '---\ntype: task\nowner: rig\n'
 	  [ -z "$3" ] || printf '%s\n' "$3"
 	  ## An accept needs the item's two reads on record, so every item here carries both.
-	  printf -- '---\n\n%s\n\n## Decisions\n<!-- decisions-of: %s -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' "$4" "${2%.md}" ; } | rigOwnerBoardPut "$1" "$2"
+	  printf -- 'review-since-epoch: 1000\n---\n\n%s\n\n## Decisions\n<!-- decisions-of: %s -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' "$4" "${2%.md}" ; } | rigOwnerBoardPut "$1" "$2"
 }
 rigAnswerOf(){ ## inquiry item name -- the answer name built from it
 	printf '%s' "${1:0:23}answer-${1:23}"

@@ -63,12 +63,12 @@ rigTickSet 1
 ## THE RIG'S OWN PROCESS LIST, as AgentsRunRuleReadersCheck keeps it: the ps first on PATH answers the whole-host
 ## listing from the rig's own list, one `<pid> <command line>` line a process, each listed only while it lives, and
 ## hands every other call to the real ps. A thread over a running session asks once at every tick whether the
-## processes of its runs are still themselves (`-o pid=,stat=,lstart=`): each such call is counted, one a tick.
+## processes of its runs are still themselves (`-o pid= -o stat= -o lstart=`): each such call is counted, one a tick.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list" ; : > "$rigTmp/ps.calls" ; : > "$rigTmp/ps.lists"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
 #!/bin/sh
-case "$*" in *pid=,stat=,lstart=*) echo tick >> "${0%/*}/../ps.calls" ;; esac
+case "$*" in *stat=*lstart=*) echo tick >> "${0%/*}/../ps.calls" ;; esac
 case " $* " in
 	*" -A "*)
 		case "$*" in *ppid=*) exec "${0%/*}/ps.real" "$@" ;; esac

@@ -11,6 +11,7 @@ for rigArg in "$@" ; do
 	case "$rigArg" in
 		channel@*) rigChannel="$( cat "${rigArg#channel@}" 2>/dev/null )" ;;
 		ts@*) rigTs="$( cat "${rigArg#ts@}" 2>/dev/null )" ;;
+		message_ts@*) rigTs="$( cat "${rigArg#message_ts@}" 2>/dev/null )" ;;
 		https://slack.com/api/*) rigMethod="${rigArg#https://slack.com/api/}" ; rigMethod="${rigMethod%%\?*}" ;;
 	esac
 done
@@ -35,6 +36,14 @@ case "$rigMethod" in
 			cat "$RIG_SCENARIO/history.$rigChannel.json"
 		else
 			printf '{"ok":true,"messages":[],"has_more":false}\n'
+		fi
+	;;
+	chat.getPermalink)
+		## The one call that answers whether Slack holds a message: the scenario's own answer, or message_not_found.
+		if [ -n "$rigTs" ] && [ -f "$RIG_SCENARIO/here.$rigTs.json" ] ; then
+			cat "$RIG_SCENARIO/here.$rigTs.json"
+		else
+			printf '{"ok":false,"error":"message_not_found"}\n'
 		fi
 	;;
 	*)

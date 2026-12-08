@@ -88,10 +88,10 @@ rigLoc(){ ## item filename -- which board/<state>/ actually holds it	local state
 
 ## A review item that waits: its condition is a question nobody answered. Every item here carries
 ## the two reads an accept needs on record, so a refusal below is its condition's and not theirs.
-printf -- '---\ntype: task\nowner: rig\ncondition: has the human-owner answered the rig question?\n---\n\nrig item that waits\n\n## Decisions\n<!-- decisions-of: task-rig-waits -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' \
+printf -- '---\ntype: task\nowner: rig\nreview-since-epoch: 1000\ncondition: has the human-owner answered the rig question?\n---\n\nrig item that waits\n\n## Decisions\n<!-- decisions-of: task-rig-waits -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' \
 	| rigOwnerBoardPut review task-rig-waits.md
 ## The control: the same item with nothing outstanding.
-printf -- '---\ntype: task\nowner: rig\n---\n\nrig item finished\n\n## Decisions\n<!-- decisions-of: task-rig-ready -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' | rigOwnerBoardPut review task-rig-ready.md
+printf -- '---\ntype: task\nowner: rig\nreview-since-epoch: 1000\n---\n\nrig item finished\n\n## Decisions\n<!-- decisions-of: task-rig-ready -->\n\n- 2026-01-01T00:00Z magic-coordinator review: conventions: magic-librarian:rig-conventions\n- 2026-01-01T00:00Z magic-coordinator review: code: magic-tester:rig-code\n' | rigOwnerBoardPut review task-rig-ready.md
 
 echo "-- accept: an item whose condition stands is refused, and the condition is named --"
 rigOp "$rigTmp/a1" --accept-review --team-member magic-coordinator task-rig-waits --summary "good work" --claim-checked "rig: the item was read"

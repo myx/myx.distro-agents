@@ -209,7 +209,6 @@ AgentsToolsManagerSessionActiveRows(){ ## the operation as it was called, "activ
 }
 
 ## The ids the live blocks name whose thread is `alive`, `gone` or `none`, one `<id> <word> <pid>` a line: the control column
-## The ids the live blocks name whose thread is `alive`, `gone` or `none`, one `<id> <word> <pid>` a line: the control column
 ## of a session list, from the blocks, so no session folder is probed for it.
 AgentsToolsManagerSessionLiveControl(){ ## the blocks' text
 	printf '%s\n' "${1:-}" | LC_ALL=C awk -F'\t' 'NF == 3 { print $1, $2, $3 ; }' || :

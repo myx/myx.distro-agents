@@ -352,6 +352,20 @@ AgentsHarnessAnnounceTool(){
 			AgentsHarnessTruncateArgInto "${harnessArgV_agent}"  ; announceDetail="$harnessValue$harnessTruncated$harnessOff"
 			[ -z "$announcePath" ] || announceDetail="$announceDetail"$'\n'"     $harnessDim brief$harnessOff $harnessValue$announcePath$harnessOff"
 		;;
+		## The member the duty dispatch goes to, then its goal.
+		DutyDispatch)
+			announceIcon="📨"
+			AgentsHarnessTruncateArgInto "${harnessArgV_goal}"  ; announcePath="$harnessTruncated"
+			AgentsHarnessTruncateArgInto "${harnessArgV_member}"  ; announceDetail="$harnessValue$harnessTruncated$harnessOff"
+			[ -z "$announcePath" ] || announceDetail="$announceDetail"$'\n'"     $harnessDim goal$harnessOff $harnessValue$announcePath$harnessOff"
+		;;
+		## The preset the plain agent runs on, then its dispatch.
+		PlainAgent)
+			announceIcon="🚀"
+			AgentsHarnessTruncateArgInto "${harnessArgV_dispatch}"  ; announcePath="$harnessTruncated"
+			AgentsHarnessTruncateArgInto "${harnessArgV_cli_preset:-default preset}"  ; announceDetail="$harnessValue$harnessTruncated$harnessOff"
+			[ -z "$announcePath" ] || announceDetail="$announceDetail"$'\n'"     $harnessDim dispatch$harnessOff $harnessValue$announcePath$harnessOff"
+		;;
 		TaskStop)
 			announceIcon="🛑"
 			announcePath="${harnessArgV_task_id}"
@@ -562,8 +576,8 @@ AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 		WebSearch) type AgentsHarnessToolWebSearch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearch.include" ; harnessResult="$( AgentsHarnessToolWebSearch "${harnessArgV_query}" "$harnessFuncArgsRaw" )" ;;
 		WebFetch) type AgentsHarnessToolWebFetch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearch.include" ; harnessResult="$( AgentsHarnessToolWebFetch "${harnessArgV_url}" "${harnessArgV_prompt}" )" ;;
 		SendMessage)
-			type AgentsHarnessToolSendMessage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
 			## answers is a communication-channel-id, <service>:<address>[:<ts>] (AgentsTools.CommsChannel.include), and the service picks the driver.
+			## The service decides the route once: a service this arm dispatches ends the call here, whatever its driver printed.
 			harnessResult=""
 			case "${harnessArgV_answers:-}" in
 				'') ;;
@@ -572,9 +586,11 @@ AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 				*)
 					type AgentsToolsCommsChannelAnswerSend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsAnswerSend.include"
 					harnessResult="$( printf '%s' "$harnessArgV_message" | AgentsToolsCommsChannelAnswerSend "$harnessArgV_answers" "$harnessAgent" 2>&1 )"
+					return 0
 				;;
 			esac
-			[ -n "$harnessResult" ] || harnessResult="$( AgentsHarnessToolSendMessage "${harnessArgV_to}" "${harnessArgV_message}" "${harnessArgV_as_bot}" "${harnessArgV_address_to}" "" "" reply "" "${harnessArgV_again}" )"
+			type AgentsHarnessToolSendMessage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
+			harnessResult="$( AgentsHarnessToolSendMessage "${harnessArgV_to}" "${harnessArgV_message}" "${harnessArgV_as_bot}" "${harnessArgV_address_to}" "" "" reply "" "${harnessArgV_again}" )"
 		;;
 		ListAgents) type AgentsHarnessToolListAgents > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; harnessResult="$( AgentsHarnessToolListAgents "${harnessArgV_view}" "${harnessArgV_session_id}" "${harnessArgV_state}" )" ;;
 		Wait) type AgentsHarnessToolWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; harnessResult="$( AgentsHarnessToolWait "${harnessArgV_sources}" "${harnessArgV_timeout}" "" "${harnessArgV_since_utime}" "${harnessArgV_addressee}" "${harnessArgV_include_own}" "${harnessArgV_mode}" "${harnessArgV_seen}" "${harnessArgV_note}" "${harnessArgV_done}" "${harnessArgV_wait}" "" "${harnessArgV_unwait}" )" ;;

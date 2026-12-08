@@ -134,9 +134,9 @@ rigItem "note-20261101T0102Z-slack-$rigEB.000400.md" "$rigEB.000400" "$rigEB.000
 rigWait inbox-1 --wait-default --wait-session-id "$rigSession" --wait-source "inbox:$rigMember" --wait-timeout 5 --wait-since-utime 1
 rigAssert "the wait returned the items" "$( rigFirst )" "WAIT-RESULT: RECEIVED"
 rigAssert "the reply is noted by the thread root, with its author and text" \
-	"$( rigOwedHas "$( printf 'slack:CRIGXXX01:%s.000200\tURIGPERSON1\tRIG-W-A please look at the deploy' "$rigEA" )" )" 1
+	"$( rigOwedHas "$( printf 'slack:CRIGXXX01:%s.000200\tURIGPERSON1\tRIG-W-A please look at the deploy\town' "$rigEA" )" )" 1
 rigAssert "the top-level item is noted by its own ts" \
-	"$( rigOwedHas "$( printf 'slack:CRIGXXX01:%s.000400\tURIGPERSON2\tRIG-W-B a top-level question' "$rigEB" )" )" 1
+	"$( rigOwedHas "$( printf 'slack:CRIGXXX01:%s.000400\tURIGPERSON2\tRIG-W-B a top-level question\town' "$rigEB" )" )" 1
 
 echo "-- 4. the wait shows the address under the item's name --"
 rigAssert "the reply's address stands under its name" \
@@ -188,7 +188,7 @@ echo "-- 9. the owed block lists only the conversations the wait reads --"
 rigScene noroutine
 ( rigOwnerStore AgentsSpawnRecordRemove "$rigSession" ) || rigRefuse "the spawn record of $rigSession could not be removed"
 mkdir -p "$rigWs/.local/agents/schedule/owed" || rigRefuse "could not make the owed store's folder"
-printf '%s\tslack:CRIGXXX01:1700000001.000001\tURIGOTHER\tRIG-OWED-HERE a question in the conversation it reads\n%s\tslack:CRIGELSE1:1700000002.000001\tURIGOTHER\tRIG-OWED-ELSEWHERE a question in another\n' "$(( rigNow - 7200 ))" "$(( rigNow - 7100 ))" > "$( rigOwedFile )"
+printf '%s\tslack:CRIGXXX01:1700000001.000001\tURIGOTHER\t@rig-member RIG-OWED-HERE a question in the conversation it reads\n%s\tslack:CRIGELSE1:1700000002.000001\tURIGOTHER\t@rig-member RIG-OWED-ELSEWHERE a question in another\n' "$(( rigNow - 7200 ))" "$(( rigNow - 7100 ))" > "$( rigOwedFile )"
 rigWait noroutine-1 --wait-default --wait-session-id "$rigSession" --wait-source slack:CRIGXXX01 --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 3
 rigAssert "control: both replies are owed in the store" "$( rigOwedHas 'RIG-OWED-HERE' ):$( rigOwedHas 'RIG-OWED-ELSEWHERE' )" "1:1"
 rigAssert "the block lists the reply owed in the conversation the wait reads, and not the other" \
@@ -196,7 +196,7 @@ rigAssert "the block lists the reply owed in the conversation the wait reads, an
 
 rigOwedTwo(){ ## -- one reply owed in a direct conversation and one in a channel, both past the bound
 	mkdir -p "$rigWs/.local/agents/schedule/owed" || rigRefuse "could not make the owed store's folder"
-	printf '%s\tslack:DRIGDM001:1700000003.000001\tURIGOTHER\tRIG-OWED-DM a direct question\n%s\tslack:CRIGCHAN1:1700000004.000001\tURIGOTHER\tRIG-OWED-CHANNEL a channel question\n' "$(( rigNow - 7200 ))" "$(( rigNow - 7100 ))" > "$( rigOwedFile )"
+	printf '%s\tslack:DRIGDM001:1700000003.000001\tURIGOTHER\tRIG-OWED-DM a direct question\n%s\tslack:CRIGCHAN1:1700000004.000001\tURIGOTHER\t@rig-member RIG-OWED-CHANNEL a channel question\n' "$(( rigNow - 7200 ))" "$(( rigNow - 7100 ))" > "$( rigOwedFile )"
 }
 rigOwedShown(){ ## -- DM and channel row counts in the last output, as d:c
 	printf '%s:%s' "$( LC_ALL=C grep -c 'RIG-OWED-DM' "$rigOut" | LC_ALL=C tr -d ' ' )" "$( LC_ALL=C grep -c 'RIG-OWED-CHANNEL' "$rigOut" | LC_ALL=C tr -d ' ' )"
@@ -227,7 +227,7 @@ echo "-- 10. what arrived is printed before the owed backlog --"
 rigScene backlog
 rigHistory
 mkdir -p "$rigWs/.local/agents/schedule/owed" || rigRefuse "could not make the owed store's folder"
-LC_ALL=C awk -v now="$rigNow" 'BEGIN { for ( at = 0 ; at < 200 ; at++ ) { printf "%d\tslack:CRIGOLD01:%d.000100\tURIGOLDER\tRIG-OWED-OLD question %d\n", now - 90000 + at, now - 90000 + at, at ; } ; }' > "$( rigOwedFile )"
+LC_ALL=C awk -v now="$rigNow" 'BEGIN { for ( at = 0 ; at < 200 ; at++ ) { printf "%d\tslack:CRIGOLD01:%d.000100\tURIGOLDER\t@rig-member RIG-OWED-OLD question %d\n", now - 90000 + at, now - 90000 + at, at ; } ; }' > "$( rigOwedFile )"
 rigWait backlog-1 --wait-default --wait-session-id "$rigSession" --wait-source slack:CRIGXXX01 --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 60
 rigAssert "control: the wait returned the new message, and the owed block is printed" \
 	"$( rigFirst ):$( LC_ALL=C grep -c '^OWED REPLIES: ' "$rigOut" | LC_ALL=C tr -d ' ' )" "WAIT-RESULT: RECEIVED:1"

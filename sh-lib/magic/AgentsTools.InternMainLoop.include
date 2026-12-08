@@ -232,7 +232,23 @@ case "$1" in
 			if [ -n "$mainLoopStoreHeld" ] ; then
 				syncCommand="cloneSync"
 			fi
-			if ( GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0="$mainLoopDataBranch" \
+			## A store already a clone takes the merge, as the close push and the repair do: origin merged in, its own commits kept.
+			if [ -e "$MDAT_DATA_ROOT/.git" ] ; then
+				local mainLoopMergeRc=0
+				( GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=pull.rebase GIT_CONFIG_VALUE_0=false \
+					"$MYXROOT/bin/git/cloneSync.Common" --no-push "$MDAT_DATA_ROOT" "$mainLoopDataRemote" "$mainLoopDataBranch" >&2 ) || mainLoopMergeRc=$?
+				if [ "$mainLoopMergeRc" -ne 0 ] ; then
+					[ ! -e "$MDAT_DATA_ROOT/.git/MERGE_HEAD" ] || git -C "$MDAT_DATA_ROOT" merge --abort > /dev/null 2>&1 || :
+					mainLoopMergeRc=0
+					AgentsToolsTeamDataMergeAgain "main-loop iteration" "$MDAT_DATA_ROOT" "$mainLoopDataBranch" || mainLoopMergeRc=$?
+				fi
+				if [ "$mainLoopMergeRc" -eq 0 ] ; then
+					mainLoopTeamData="ok" ; mainLoopTeamDataFailures=0
+				else
+					mainLoopTeamData="stale" ; mainLoopTeamDataFailures=$(( mainLoopTeamDataFailures + 1 ))
+					echo "# $MDSC_CMD --intern-main-loop: team-data merge failed ($mainLoopTeamDataFailures in a row), continuing on the local copy, its commits kept" >&2
+				fi
+			elif ( GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0="$mainLoopDataBranch" \
 				type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.include"
 				"$MYXROOT/bin/git/$syncCommand.Common" "$MDAT_DATA_ROOT" "$mainLoopDataRemote" "$mainLoopDataBranch" >&2 ) ; then
 				mainLoopTeamData="ok" ; mainLoopTeamDataFailures=0

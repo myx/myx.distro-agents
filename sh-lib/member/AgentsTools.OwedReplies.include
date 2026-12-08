@@ -2,8 +2,9 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.OwedReplies.include -- the replies a member owes: a person's message addressed to it, unanswered in that message's thread. Sourced, never run.
-## What is owed, what is dismissed, and why the store exists are in MAGIC.md, section "The owed replies a member keeps".
+## AgentsTools.OwedReplies.include -- the replies a member owes: a person's message addressed to it, unanswered in that
+## message's thread. Sourced, never run. What is owed, what is dismissed, and why the store exists are in MAGIC.md,
+## section "The owed replies a member keeps".
 ##
 
 ## The path of a member's owed store into the variable, with no folder made. rc 1 for no workspace or a bad name.
@@ -18,10 +19,11 @@ AgentsToolsOwedRepliesFile(){ ## member -- sets owedFile and makes the folder. r
 	mkdir -p "${owedFile%/*}" 2> /dev/null || return 1
 }
 
-## rc 0 where a Slack read named a message carrying that exact ts. rc 1 where Slack answered, and no message carries it: that is what
-## leaves an ask row behind a revise, whose record keeps the ts of its first post, and a store line of our own post, whose ts is the
-## whole second it was stored at. rc 2 where the answer says nothing either way -- no identity, no access, a read that failed -- so the
-## row stays. A `thread_not_found` alone is no answer either way: it comes back for messages Slack holds too.
+## rc 0 where Slack holds that exact message: its answer carries the message's own permalink. rc 1 where it answers that no
+## message carries it, which is what leaves an ask row behind a revise, whose record keeps the ts of its first post. rc 2 for
+## any other answer, an `ok:true` with no permalink among them, which proves nothing either way, so the row stays and is asked
+## again. `chat.getPermalink` is the one call that answers about a message itself: one call a row, and no conclusion drawn from
+## a `thread_not_found`, which `conversations.replies` answers for messages Slack holds too.
 AgentsToolsOwedRepliesMessageHere(){ ## member, reply address
 	local hereChannel hereTs hereBody hereRc=0
 	hereChannel="${2#slack:}" ; hereChannel="${hereChannel%%:*}"
@@ -29,28 +31,17 @@ AgentsToolsOwedRepliesMessageHere(){ ## member, reply address
 	case "$hereChannel" in '') return 2 ;; esac
 	case "$hereTs" in ''|*[!0123456789.]*) return 2 ;; esac
 	type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include" || return 2
-	## THE CASE THAT COSTS NOTHING: a message of the conversation's own list answers the first read, and no second call is made.
-	hereBody="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$1" --api conversations.history --resolve-target "$hereChannel" \
-		--form "oldest=$hereTs" --form "latest=$hereTs" --form "inclusive=true" --form "limit=1" 2> /dev/null )" || hereRc=$?
-	[ "$hereRc" = 0 ] || return 2
-	case "$hereBody" in *'"ts":"'$hereTs'"'*) return 0 ;; esac
-	case "$hereBody" in *'"ok":true'*) ;; *) return 2 ;; esac
-	## A THREAD REPLY is no message of that list, so the read anchored at its own ts is the second half of the same test. Its failure
-	## names its reason on stderr, so both streams are read here.
-	hereRc=0
-	hereBody="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$1" --api conversations.replies --resolve-target "$hereChannel" \
-		--form "ts=$hereTs" --form "oldest=$hereTs" --form "inclusive=true" --form "limit=1" 2>&1 )" || hereRc=$?
-	case "$hereBody" in *'"ts":"'$hereTs'"'*) return 0 ;; esac
-	case "$hereRc:$hereBody" in
-		1:*'"error":"thread_not_found"'*|1:*'"error":"message_not_found"'*|0:*'"ok":true'*) return 1 ;;
-	esac
+	hereBody="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$1" --api chat.getPermalink --resolve-target "$hereChannel" \
+		--form "message_ts=$hereTs" --context "--owed-reply-proof" 2>&1 )" || hereRc=$?
+	case "$hereBody" in *'"permalink":"'*) return 0 ;; esac
+	case "$hereBody" in *'"error":"message_not_found"'*) return 1 ;; esac
 	return 2
 }
 
-## Notes every message in the text on stdin (a Wait's arrivals) that is not yet owed. Never fails.
+## Notes every message on stdin (a Wait's arrivals) that is not yet owed, and judges every stored row by the same rule, which is
+## AgentsOwedRepliesRule.awk. Never fails.
 AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
-	local owedFile owedNow="${2:-}" owedNew owedRc=0 owedSkip="" owedOwner="" owedIdFile owedIdAt owedId owedRowMember owedRowId owedRowRest owedDismissed=""
-	local owedKeep="" owedLineEpoch owedLineKey owedLineUser owedLineText owedLineRest owedProved owedMemberId="" owedProvedKeys=""
+	local owedFile owedNow="${2:-}" owedNew owedRc=0 owedSkip="" owedOwner="" owedMemberId="" owedIdFile owedIdAt owedId owedRowMember owedRowId owedRowRest owedDismissed="" owedProved="" owedProveMax owedProveLeft owedLineEpoch owedLineKey owedLineUser owedLineText owedProvedRc
 	AgentsToolsOwedRepliesFile "$1" || { cat > /dev/null ; return 0 ; }
 	case "$owedNow" in ''|*[!0123456789]*) owedNow="$( date +%s )" ;; esac
 	## The accounts never owed: the team bot's and the member's own, as the tooling's caches give them (slack/.user-id-magic-team.txt,
@@ -64,92 +55,47 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 	while IFS='=' read -r owedRowMember owedRowId owedRowRest ; do
 		case "$owedRowMember" in
 			human-owner) owedOwner="$owedRowId" ;;
-			"$1") owedMemberId="$owedRowId" ; case "$owedRowId" in U[A-Z0-9]*) owedSkip="$owedSkip $owedRowId" ;; esac ;;
+			"$1") case "$owedRowId" in U[A-Z0-9]*) owedMemberId="$owedRowId" ; owedSkip="$owedSkip $owedRowId" ;; esac ;;
 		esac
 	done < <( AgentsSlackIdentityRows 2> /dev/null )
-	## The addresses the member dismissed, read before anything is noted: a dismissed one is never noted again.
+	## The addresses the member dismissed, and those already proved present, read before anything is judged: a dismissed one is
+	## never noted again and its stored row leaves the store, and a proved one is not asked about a second time.
 	[ ! -f "$owedFile.dismissed" ] || while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineRest ; do
 		[ -z "$owedLineKey" ] || owedDismissed="$owedDismissed $owedLineKey "
 	done < "$owedFile.dismissed"
-	## A STORED ROW OF A SHAPE WHOSE TS MAY NAME NO MESSAGE IS PROVED BEFORE IT REACHES THE MEMBER. A failed proof is recorded as dismissed,
-	## so the awk pass below drops that row from the store in this same pass. A row proved here is not asked about again when the merge
-	## below hands it back.
-	if [ -s "$owedFile" ] ; then
+	[ ! -f "$owedFile.proved" ] || while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineRest ; do
+		[ -z "$owedLineKey" ] || owedProved="$owedProved $owedLineKey "
+	done < "$owedFile.proved"
+	## A ROW IS PROVED ONCE, AND A PASS PROVES AT MOST ITS BOUND. Only a row whose time stamp may name no message is proved: an ask
+	## row, whose record keeps the ts of its first post through a revise, and a whole-second ts, which is the local mirror's own
+	## store line. Either shape is one call of `chat.getPermalink`, whose verdict is kept in <member>.proved or <member>.dismissed
+	## so no later pass asks again. Past the bound the rest wait a pass, which costs the member nothing: such a row is owed and
+	## listed already.
+	owedProveMax="${MDAT_OWED_PROVE_MAX:-4}"
+	case "$owedProveMax" in ''|*[!0123456789]*) owedProveMax=4 ;; esac
+	owedProveLeft="$owedProveMax"
+	if [ "$owedProveLeft" -gt 0 ] && [ -s "$owedFile" ] ; then
 		while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineUser owedLineText || [ -n "$owedLineKey" ] ; do
 			[ -n "$owedLineKey" ] || continue
+			[ "$owedProveLeft" -gt 0 ] || break
 			case "$owedLineText:$owedLineKey" in '[ask: '*|*.000000) ;; *) continue ;; esac
 			case "$owedDismissed" in *" $owedLineKey "*) continue ;; esac
-			owedProved=0
-			AgentsToolsOwedRepliesMessageHere "$1" "$owedLineKey" || owedProved=$?
-			[ "$owedProved" != "1" ] || { owedDismissed="$owedDismissed $owedLineKey " ; printf '%s\t%s\t%s\n' "$owedNow" "$owedLineKey" "no message Slack holds carries that ts" >> "$owedFile.dismissed" 2> /dev/null || : ; continue ; }
-			owedProvedKeys="$owedProvedKeys$owedLineKey "
+			case "$owedProved" in *" $owedLineKey "*) continue ;; esac
+			owedProveLeft=$(( owedProveLeft - 1 ))
+			owedProvedRc=0
+			AgentsToolsOwedRepliesMessageHere "$1" "$owedLineKey" || owedProvedRc=$?
+			case "$owedProvedRc" in
+				1) owedDismissed="$owedDismissed $owedLineKey " ; printf '%s\t%s\t%s\n' "$owedNow" "$owedLineKey" "no message Slack holds carries that ts" >> "$owedFile.dismissed" 2> /dev/null || : ;;
+				0) owedProved="$owedProved $owedLineKey " ; printf '%s\t%s\t%s\n' "$owedNow" "$owedLineKey" "the message is there" >> "$owedFile.proved" 2> /dev/null || : ;;
+			esac
 		done < "$owedFile"
 	fi
-	## The awk exits 3 when it dropped a stored row: its output is then the whole store, kept rows first, and the store is rewritten.
-	owedNew="$( LC_ALL=C awk -v now="$owedNow" -v known="$owedFile" -v skip="$owedSkip" -v owner="$owedOwner" -v member="$1" -v memberId="$owedMemberId" -v dismissedKeys="$owedDismissed" '
-		function stamp( key,   at ) { at = key ; sub( /.*:/, "", at ) ; return at ; }
-		BEGIN {
-			skipCount = split( skip, skipList, " " ) ; for ( at = 1 ; at <= skipCount ; at++ ) { if ( skipList[at] != owner ) { notOwed[skipList[at]] = 1 ; } ; }
-			while ( ( getline line < known ) > 0 ) {
-				split( line, f, "\t" ) ; have[f[2]] = 1 ; haveAt[stamp( f[2] )] = 1 ;
-				if ( ( f[3] in notOwed ) || f[3] == member || index( " " dismissedKeys " ", " " f[2] " " ) ) { dropCount++ ; } else { keptText = keptText line "\n" ; }
-			}
-			close( known )
-		}
-		/^# replies to your post / { inOwnThread = 1 ; next }
-		/^# in / { inOwnThread = 0 ; next }
-		/^[0-9]+\.[0-9]+ \| [^|]+ \| / {
-			if ( index( $0, "[tracking:" ) || index( $0, "[author-run:" ) || index( $0, "[addressee-run:" ) || index( $0, "[sender:" ) ) next
-			if ( match( $0, /\[subtype: [^]]*\]/ ) && substr( $0, RSTART + 10, RLENGTH - 11 ) !~ /^(file_share|thread_broadcast|me_message)$/ ) next
-			if ( index( $0, "[local: " ) ) next
-			## A POST THIS MEMBER SENT IS ITS OWN, however it arrived: the header of the tooling names the sender before its arrow,
-			## and the shared account of the team hides that from the author field.
-			if ( index( $0, " → " ) > 0 ) {
-				senderPart = substr( $0, 1, index( $0, " → " ) )
-				if ( index( senderPart, "*_" member "_*" ) > 0 || index( senderPart, member " @" ) > 0 ) next
-				if ( memberId != "" && index( senderPart, "<@" memberId ">" ) > 0 ) next
-			}
-			if ( ( $3 in notOwed ) || $3 == member ) next
-			if ( !match( $0, /\[reply-to: [a-z]+:[^]]+\]/ ) ) next
-			## ASKED IN IT: the member answers a message its own conversation holds, an ask or an inbox item that names it, a reply
-			## under its own post, one the human-owner wrote, or one that tags it -- by account id or by name.
-			key = substr( $0, RSTART + 11, RLENGTH - 12 )
-			## The conversation the row belongs to is the one its own address names, never the marker above it: a message of a direct
-			## conversation may be rendered under the marker of a channel.
-			conv = key ; sub( /^[a-z]+:/, "", conv ) ; sub( /:[^:]*$/, "", conv )
-			if ( !inOwnThread && $3 != owner && substr( conv, 1, 1 ) != "D" && index( $0, "[ask: " ) == 0 && index( $0, "[inbox: " ) == 0 \
-				&& ( memberId == "" || index( $0, "<@" memberId ">" ) == 0 ) && index( $0, "@" member ) == 0 && index( $0, "*_" member "_*" ) == 0 ) next
-			if ( ( key in have ) || ( stamp( key ) in haveAt ) ) next
-			user = $3
-			text = $0 ; sub( /^[^|]*\| [^|]* \| /, "", text ) ; gsub( /\[[a-z-]+: [^]]*\] ?/, "", text ) ; gsub( /\t/, " ", text )
-			## The ask marker is kept ahead of the text: it is what proves the row names a message Slack holds.
-			if ( match( $0, /\[ask: [^]]*\]/ ) ) { text = substr( $0, RSTART, RLENGTH ) " " text ; }
-			if ( text ~ /^`+COMMIT:/ ) next
-			if ( tolower( text ) ~ /^(accept|return|reject)([^a-z]|$)/ ) next
-			have[key] = 1 ; haveAt[stamp( key )] = 1
-			newText = newText sprintf( "%s\t%s\t%s\t%s\n", now, key, user, substr( text, 1, 120 ) )
-		}
-		END { if ( dropCount ) { printf "%s%s", keptText, newText ; exit 3 ; } ; printf "%s", newText ; }' )" || owedRc=$?
-	## A ROW NO SLACK READ RETURNED IS PROVED BEFORE IT IS STORED: an ask row's address is its record's thread ts, and a revised
-	## readback keeps the ts of its first post, so the address may name a post Slack never made. Slack's own answer that it holds no
-	## message of that ts sends the row to <member>.dismissed, which the next pass reads and never adds. Any other answer keeps it.
-	if [ -n "$owedNew" ] ; then
-		owedKeep=""
-		while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineUser owedLineText ; do
-			[ -n "$owedLineKey" ] || continue
-			case "$owedProvedKeys" in *"$owedLineKey "*) ;; *)
-				case "$owedLineText:$owedLineKey" in '[ask: '*|*.000000)
-					owedProved=0
-					AgentsToolsOwedRepliesMessageHere "$1" "$owedLineKey" || owedProved=$?
-					[ "$owedProved" != "1" ] || { printf '%s\t%s\t%s\n' "$owedNow" "$owedLineKey" "no message Slack holds carries that ts" >> "$owedFile.dismissed" 2> /dev/null || : ; continue ; }
-				;;
-				esac
-			;;
-			esac
-			owedKeep="$owedKeep$owedLineEpoch"$'\t'"$owedLineKey"$'\t'"$owedLineUser"$'\t'"$owedLineText"$'\n'
-		done <<< "$owedNew"
-		owedNew="${owedKeep%$'\n'}"
-	fi
+	## ONE PASS judges every row against the one rule: a stored row leaves the store where it does not address the member, where it
+	## is dismissed, or where it is the local mirror's second row of a message the store already holds under a real ts. The awk
+	## exits 3 when a stored row was dropped: its output is then the whole store, kept rows first, and the store is rewritten.
+	owedNew="$( LC_ALL=C awk -v now="$owedNow" -v known="$owedFile" -v skip="$owedSkip" -v owner="$owedOwner" -v member="$1" -v memberId="$owedMemberId" -v dismissedKeys="$owedDismissed" -v provedKeys="$owedProved" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsOwedRepliesRule.awk" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsOwedRepliesNote.awk" )" || owedRc=$?
 	if [ "$owedRc" = 3 ] ; then
 		{ [ -z "$owedNew" ] || printf '%s\n' "$owedNew" ; } 2> /dev/null > "$owedFile.tmp" && mv -f "$owedFile.tmp" "$owedFile" 2> /dev/null || rm -f "$owedFile.tmp"
 	else
@@ -159,13 +105,19 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 }
 
 ## Clears what a send of the member answers: the reply address it posted to, and nothing else. A post at the top of a direct
-## conversation answers no message, so it clears none. Never fails.
+## conversation answers no message, so it clears none. The address is recorded as dismissed in the same call, because the proof
+## memory and the store's own dedupe leave with the row: without it the same message would enter the store again. Never fails.
 AgentsToolsOwedRepliesClear(){ ## member, service, conversation, thread ts (may be empty)
-	local owedFile owedConv="${3:-}" owedThread="${4:-}" owedKept
+	local owedFile owedConv="${3:-}" owedThread="${4:-}" owedKey owedKept
 	AgentsToolsOwedRepliesFile "$1" || return 0
+	case "$owedConv:$owedThread" in *:) return 0 ;; esac
+	owedKey="${2:-slack}:$owedConv:$owedThread"
 	[ -s "$owedFile" ] || return 0
-	owedKept="$( LC_ALL=C awk -F'\t' -v key="${2:-slack}:$owedConv:$owedThread" '
-		{ if ( $2 == key ) next ; print ; }' "$owedFile" )"
+	owedKept="$( LC_ALL=C awk -F'\t' -v key="$owedKey" -v now="$( date +%s )" -v dismissedFile="$owedFile.dismissed" '
+		BEGIN { while ( ( getline line < dismissedFile ) > 0 ) { split( line, f, "\t" ) ; if ( f[2] == key ) { known = 1 } } close( dismissedFile ) }
+		$2 == key { found = 1 ; next }
+		{ print }
+		END { if ( found && !known ) { printf "%s\t%s\t%s\n", now, key, "answered in its thread" >> dismissedFile } }' "$owedFile" )"
 	printf '%s\n' "$owedKept" | LC_ALL=C awk 'NF' > "$owedFile.tmp" 2> /dev/null && mv -f "$owedFile.tmp" "$owedFile" 2> /dev/null || :
 	return 0
 }
@@ -174,8 +126,9 @@ AgentsToolsOwedRepliesClear(){ ## member, service, conversation, thread ts (may 
 ## newest first in each group, at most MDAT_OWED_REPLY_LINES rows (12), then one line counting the rows left out. Nothing when none is due.
 ## ONLY THE CONVERSATIONS THE WAIT READS (the third argument, spaced): a conversation id, `D` for the member's direct conversations, or `*`
 ## for any, always named: a call naming none is refused. The block is the queue that run drains, answering each, so it never lists a conversation its sources do not read.
+## A row is listed only where it addresses the member by the one rule, and never where the member dismissed it.
 AgentsToolsOwedRepliesPrint(){ ## member, now (epoch), conversations
-	local owedFile owedNow="${2:-}" owedAfter="${MDAT_OWED_REPLY_SECONDS:-1800}" owedMax="${MDAT_OWED_REPLY_LINES:-12}" owedOwner="" owedRowMember owedRowId owedRowRest
+	local owedFile owedNow="${2:-}" owedAfter="${MDAT_OWED_REPLY_SECONDS:-1800}" owedMax="${MDAT_OWED_REPLY_LINES:-12}" owedOwner="" owedMemberId="" owedRowMember owedRowId owedRowRest
 	AgentsToolsOwedRepliesFile "$1" || return 0
 	[ -s "$owedFile" ] || return 0
 	case "$owedNow" in ''|*[!0123456789]*) owedNow="$( date +%s )" ;; esac
@@ -183,39 +136,22 @@ AgentsToolsOwedRepliesPrint(){ ## member, now (epoch), conversations
 	case "$owedMax" in ''|*[!0123456789]*) owedMax=12 ;; *[!0]*) ;; *) owedMax=12 ;; esac
 	type AgentsSlackIdentityRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || return 1
 	while IFS='=' read -r owedRowMember owedRowId owedRowRest ; do
-		[ "$owedRowMember" != human-owner ] || owedOwner="$owedRowId"
+		case "$owedRowMember" in
+			human-owner) owedOwner="$owedRowId" ;;
+			"$1") case "$owedRowId" in U[A-Z0-9]*) owedMemberId="$owedRowId" ;; esac ;;
+		esac
 	done < <( AgentsSlackIdentityRows 2> /dev/null )
 	[ -n "${3:-}" ] || { echo "⛔ ERROR: AgentsToolsOwedRepliesPrint: no conversation named, so no owed block is printed: name the conversations the caller reads, or * for any" >&2 ; return 1 ; }
-	LC_ALL=C awk -F'\t' -v now="$owedNow" -v after="$owedAfter" -v maxRows="$owedMax" -v owner="$owedOwner" -v convs=" ${3} " '
-		function readHere( address,   conv ) {
-			if ( index( convs, " * " ) ) return 1 ;
-			conv = address ; sub( /^slack:/, "", conv ) ; sub( /:.*$/, "", conv ) ;
-			if ( index( convs, " " conv " " ) ) return 1 ;
-			return ( conv ~ /^D/ && index( convs, " D " ) ) ;
-		}
-		( now - $1 ) >= after && readHere( $2 ) {
-			rowCount++ ; rowEpoch[rowCount] = $1 + 0 ; rowOwner[rowCount] = ( owner != "" && $3 == owner ) ;
-			rowText[rowCount] = sprintf( "- %dm %s %s: %s\n", ( now - $1 ) / 60, $2, $3, $4 ) ;
-		}
-		END {
-			if ( !rowCount ) exit ;
-			printf "OWED REPLIES: %d, each answered in its own thread, at the address shown; a send elsewhere does not close it\n", rowCount ;
-			for ( ownerGroup = 1 ; ownerGroup >= 0 ; ownerGroup-- ) {
-				while ( shownCount < maxRows ) {
-					bestRow = 0 ;
-					for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) { if ( !rowUsed[rowAt] && rowOwner[rowAt] == ownerGroup && ( !bestRow || rowEpoch[rowAt] >= rowEpoch[bestRow] ) ) bestRow = rowAt ; }
-					if ( !bestRow ) break ;
-					rowUsed[bestRow] = 1 ; shownCount++ ; printf "%s", rowText[bestRow] ;
-				}
-			}
-			if ( rowCount > shownCount ) printf "(%d more owed replies not shown)\n", rowCount - shownCount ;
-		}' "$owedFile"
+	LC_ALL=C awk -F'\t' -v now="$owedNow" -v after="$owedAfter" -v maxRows="$owedMax" -v owner="$owedOwner" -v convs=" ${3} " -v member="$1" -v memberId="$owedMemberId" -v dismissedFile="$owedFile.dismissed" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsOwedRepliesRule.awk" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsOwedRepliesPrint.awk" "$owedFile"
 	return 0
 }
 
 ## The newest owed reply, as `<channel>:<ts>`, into the variable. No fork. Filters: channel, user, age in seconds. rc 1 for none.
+## An address the member dismissed is never the place to answer.
 AgentsToolsOwedRepliesNewest(){ ## out variable, member, channel, user, max age (0 for none), now (epoch)
-	local owedStoreFile="" owedLineEpoch owedLineKey owedLineUser owedLineText owedKeyRest owedKeyChannel owedKeyTs
+	local owedStoreFile="" owedLineEpoch owedLineKey owedLineUser owedLineText owedKeyRest owedKeyChannel owedKeyTs owedDismissedKeys="" owedDismissedAt owedDismissedRest
 	local owedBestKey="" owedBestEpoch=-1 owedBadKeys="" owedMaxAge="${5:-}" owedNowEpoch="${6:-}"
 	AgentsToolsOwedRepliesPathInto owedStoreFile "${2:-}" || return 1
 	[ -s "$owedStoreFile" ] || return 1
@@ -223,8 +159,12 @@ AgentsToolsOwedRepliesNewest(){ ## out variable, member, channel, user, max age 
 	if [ "$owedMaxAge" -gt 0 ] ; then
 		case "$owedNowEpoch" in ''|*[!0123456789]*) owedNowEpoch="$( date +%s )" ;; esac
 	fi
+	[ ! -f "$owedStoreFile.dismissed" ] || while IFS=$'\t' read -r owedDismissedAt owedLineKey owedDismissedRest ; do
+		[ -z "$owedLineKey" ] || owedDismissedKeys="$owedDismissedKeys $owedLineKey "
+	done < "$owedStoreFile.dismissed"
 	while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineUser owedLineText ; do
 		case "$owedLineKey" in slack:*) ;; *) continue ;; esac
+		case "$owedDismissedKeys" in *" $owedLineKey "*) continue ;; esac
 		owedKeyRest="${owedLineKey#slack:}" ; owedKeyChannel="${owedKeyRest%%:*}" ; owedKeyTs="${owedKeyRest#*:}"
 		case "$owedKeyChannel:$owedKeyTs" in
 			*[![:upper:][:digit:]:.]*|:*|*:|.*|*:.*|*.|*.*.*|*:*:*|*:*[[:upper:]]*) owedKeyTs="" ;;

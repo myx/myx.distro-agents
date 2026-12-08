@@ -18,6 +18,7 @@ AgentsToolsRunProcessesBegan(){ ## -- stdin: process ids, a line each
 	while read -r beganPid beganStat beganDay beganMonth beganDate beganTime beganYear ; do
 		case "$beganStat:$beganDay" in Z*|*:) continue ;; esac
 		printf '%s %s_%s_%s_%s_%s\n' "$beganPid" "$beganDay" "$beganMonth" "$beganDate" "$beganTime" "${beganYear// /_}"
-	done < <( LC_ALL=C ps -o pid=,stat=,lstart= -p "$beganPids" )
+	## One `-o` a column: a FreeBSD ps reads a comma-joined list as its first column alone.
+	done < <( LC_ALL=C ps -o pid= -o stat= -o lstart= -p "$beganPids" )
 	return 0
 }

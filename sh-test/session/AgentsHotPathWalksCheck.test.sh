@@ -43,7 +43,7 @@ rigList(){
 	printf '%s\n' \
 		'sh-lib/board/AgentsTools.BoardHousekeeping.include|AgentsToolsAdvanceSpawnHousekeeping|3|@housekeeping' \
 		'sh-lib/board/AgentsTools.BoardHousekeeping.include|AgentsToolsReviewUnseenEscalate|1|@housekeeping' \
-		'sh-lib/board/AgentsTools.ProcessedRetention.include|AgentsToolsProcessedRetentionRun|2|@housekeeping' \
+		'sh-lib/items/AgentsTools.ProcessedRetention.include|AgentsToolsProcessedRetentionRun|2|@housekeeping' \
 		'sh-lib/board/AgentsTools.BoardActiveItems.include|AgentsToolsBoardActiveRowsInto|1|@kept' \
 		'sh-lib/board/AgentsTools.BoardStates.include|AgentsToolsBoardStateCounts|2|@one-off' \
 		'sh-lib/board/AgentsTools.OpBoardQueue.include||1|@one-off' \
@@ -58,7 +58,7 @@ rigList(){
 		'sh-lib/session/AgentsTools.ChildrenIndex.include|AgentsToolsChildrenIndexRepair|1|@housekeeping' \
 		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include||3|@rebuild' \
 		'sh-lib/session/AgentsTools.StartedRecords.include|AgentsToolsSpawnedAllRecordsInto|1|@fallback' \
-		'sh-lib/session/AgentsTools.StartedRecords.include|AgentsToolsSpawnedChildRecords|1|@fallback' \
+		'sh-lib/session/AgentsTools.StartedRecords.include|AgentsToolsSpawnedChildRecordsInto|1|@fallback' \
 		'sh-lib/session/AgentsTools.StartedRecords.include|AgentsToolsSpawnedRegistryFileInto|1|@kept' \
 		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSessionFoldersFind|1|@one-off' \
 		'sh-lib/session/AgentsTools.SessionControlStart.include|AgentsSessionControlPidRows|1|@one-off' \
@@ -92,7 +92,7 @@ rigList(){
 		'sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.include|AgentsToolsRegistryPendingRepliesRows|1|@kept' \
 		'sh-lib/schedule/AgentsTools.DispatcherSchedule.include|AgentsToolsScheduleLearning|1|@one-off' \
 		'sh-lib/undo/AgentsTools.UndoRecord.include||1|@one-off' \
-		'sh-lib/vault/AgentsTools.InternOpVaultAudit.include|AgentsToolsVaultAuditRange|1|@one-off'
+		'sh-lib/vault/AgentsTools.InternOpVaultAudit.include||1|@one-off'
 }
 
 ## THE READER: a store walk however its path is written, each under the function it stands in.
