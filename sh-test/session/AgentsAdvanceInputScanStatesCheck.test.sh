@@ -31,7 +31,7 @@ rigRefuse(){
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsAdvanceInputScanStatesCheck )" || exit 1
-trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigControlThreadsEnd "$rigTmp" || : ; rm -rf -- "$rigTmp"' EXIT
 ## THE RIG'S OWN PROCESS LIST. A spawn is found running by a process list read from the host
 ## (ps -A). A rig that read the real one would take whatever command line of this host holds
 ## one of its ids for a run of its own, and another copy of this check for its own. So the ps
@@ -56,7 +56,7 @@ case " $* " in
 		for rigPsWord in "$@" ; do
 			case "$rigPsWord" in ''|*[!0123456789]*) ;; *) rigPsPid="$rigPsWord" ;; esac
 		done
-		rigPsLine="$( grep "^$rigPsPid " "${0%/*}/../ps.started" 2> /dev/null )"
+		rigPsLine="$( grep "^$rigPsPid " "${0%/*}/../ps.started" 2> /dev/null )" || :
 		[ -z "$rigPsLine" ] || { printf '%s\n' "${rigPsLine#* }" ; exit 0 ; }
 	;;
 esac
@@ -78,10 +78,10 @@ rigOut="$( cd "$rigTmp/ws" && env -u MDAT_SKILLSET_ROOT HOME="$rigTmp/home" MMDA
 	bash "$rigBoardScan" "$rigTool" magic-coordinator 2>/dev/null )" || rigRefuse "the board sections of magic-coordinator's scan failed"
 
 ## The subject has to be reachable before anything is asserted about it.
-printf '%s\n' "$rigOut" | grep -q '^## running/task-rig-running\.md$' || rigRefuse "the running item, which every revision scans, came back missing, so no state below would be measured"
+grep -q '^## running/task-rig-running\.md$' <<< "$rigOut" || rigRefuse "the running item, which every revision scans, came back missing, so no state below would be measured"
 
 rigFails=0 rigPasses=0
-if printf '%s\n' "$rigOut" | grep -q '^## backlog/task-rig-backlog\.md$' ; then
+if grep -q '^## backlog/task-rig-backlog\.md$' <<< "$rigOut" ; then
 	printf '  FAIL  the backlog item is in the scan, and backlog is grooming'"'"'s\n'
 	rigFails=$(( rigFails + 1 ))
 else
@@ -89,7 +89,7 @@ else
 	rigPasses=$(( rigPasses + 1 ))
 fi
 for rigState in pending running blocked parked ; do
-	if printf '%s\n' "$rigOut" | grep -q "^## $rigState/task-rig-$rigState\\.md\$" ; then
+	if grep -q "^## $rigState/task-rig-$rigState\\.md\$" <<< "$rigOut" ; then
 		printf '  PASS  the %s item comes back as a %s/ row\n' "$rigState" "$rigState"
 		rigPasses=$(( rigPasses + 1 ))
 	else
@@ -115,16 +115,16 @@ rigNew(){ ## rig name -- a fresh fake workspace, data root and home of this rig'
 }
 rigExtraEnv=()
 rigRun(){ ## result file, DistroAgentsTools.fn.sh arguments... -- one op against the current rig, its rc into <result>.rc
-	local runOut="$1" ; shift
+	local runOut="$1" runRc=0 ; shift
 	case "$rigW" in "$rigTmp"/*) ;; *) rigRefuse "the fake workspace is outside this rig's own tree: $rigW" ;; esac
 	case "$rigD" in "$rigTmp"/*) ;; *) rigRefuse "the fake data root is outside this rig's own tree: $rigD" ;; esac
 	## File descriptor 4 is the daemon line: a file of this rig's own when rigFd4 is set, closed otherwise.
 	if [ -n "${rigFd4:-}" ] ; then
-		rigRunBody "$@" > "$runOut" 2> "$runOut.err" 4>> "$rigFd4"
+		rigRunBody "$@" > "$runOut" 2> "$runOut.err" 4>> "$rigFd4" || runRc=$?
 	else
-		rigRunBody "$@" > "$runOut" 2> "$runOut.err" 4>&-
+		rigRunBody "$@" > "$runOut" 2> "$runOut.err" 4>&- || runRc=$?
 	fi
-	printf '%s' "$?" > "$runOut.rc"
+	printf '%s' "$runRc" > "$runOut.rc"
 }
 rigRunBody(){ ## DistroAgentsTools.fn.sh arguments...; `--board-scan <member>`: the board sections of the coordinator's scan (check-fixtures/board-round-scan.rig.sh)
 	( cd "$rigW" && env -u MDAT_SKILLSET_ROOT HOME="$rigH" MMDAPP="$rigW" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigD" RIG_TOOL="$rigTool" RIG_BOARD_SCAN="$rigBoardScan" \
@@ -232,7 +232,7 @@ rigDone(){ ## session id, exit code, armed, extra header lines -- a closed recor
 	rigSandbox "$1" "$rigHost" spawn-succeeded "exit-code: $2"$'\n'"armed: $3${4:+$'\n'$4}"
 }
 rigRegRow(){ ## scan output file, tracking name -- "status state" of that row of the spawned sessions section
-	rigSection "$1" 'spawned sessions' | LC_ALL=C awk -v want="$2" '$1 == want && NF >= 13 { print $6 " " $NF ; found = 1 ; exit ; } END { if ( ! found ) print "no-row" ; }'
+	rigSection "$1" 'spawned sessions' | LC_ALL=C awk -v want="$2" '$1 == want && NF >= 13 && ! found { print $6 " " $NF ; found = 1 ; } END { if ( ! found ) print "no-row" ; }'
 }
 rigSum(){ ## file -- its checksum
 	cksum < "$1"
@@ -544,7 +544,7 @@ rigCheck "control, fd 4 closed: apart from the daemon lines stderr is the same" 
 rigCheck "control, fd 4 closed: the daemon lines are on stderr, the set fd 4 got" "$( rigHk "$rigTmp/b9c.g1.err" | cmp -s - <( rigHk "$rigTmp/b9.fd4" ) && printf same || printf different )" same
 
 echo "   AgentsToolsDaemonLine itself"
-rigDl="$( LC_ALL=C grep -l '^AgentsToolsDaemonLine()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.*.include 2> /dev/null | head -1 )"
+rigDl="$( LC_ALL=C grep -l '^AgentsToolsDaemonLine()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.*.include 2> /dev/null | sed -n 1p )" || :
 rigCheck "the function is defined in an include of this package"          "$( [ -n "$rigDl" ] && printf yes || printf no )" yes
 if [ -n "$rigDl" ] ; then
 	bash -c 'MDSC_CMD=rig ; . "$1" ; AgentsToolsDaemonLine "housekeeping: probe"' rig "$rigDl" 4>&- 2> "$rigTmp/dl.err.closed" > "$rigTmp/dl.out.closed"
@@ -651,7 +651,7 @@ rigAsync(){ ## case name, the console's own lines
 		case $'\n'"$asyncBefore"$'\n' in *$'\n'"$asyncFile"$'\n'*) ;; *) rigAsyncRecord="$asyncFile" ;; esac
 	done
 	[ -n "$rigAsyncRecord" ] || rigRefuse "the detached spawn left no record: $( tail -3 "$rigTmp/b10/async-$1.err" )"
-	rigAsyncOut="$( LC_ALL=C sed -n 's/^OUTPUT_FILE=//p' "$rigTmp/b10/async-$1.out" | head -1 )"
+	rigAsyncOut="$( LC_ALL=C sed -n 's/^OUTPUT_FILE=//p' "$rigTmp/b10/async-$1.out" | sed -n 1p )"
 }
 rigAsyncEnded(){ ## -- waits, up to a minute, for that record to leave spawn-started
 	local endedLeft=120
@@ -676,7 +676,7 @@ while [ "$rigWaitLoop" -lt 60 ] && [ ! -s "$rigTmp/b10/console.pid" ] ; do sleep
 rigCheck "the process the record names is the console the launcher started" "$( rigHeader "$rigAsyncRecord" run-process | LC_ALL=C awk '{ print $1 ; }' )" "$( cat "$rigTmp/b10/console.pid" )"
 rigCheck "a live run with no session word on its command line, and in no process list of the rig, is running by that process" \
 	"$( LC_ALL=C grep -c -F -- "$( cat "$rigTmp/b10/console.pid" ) " "$rigTmp/ps.list" ):$( rigAsyncRuns )" "0:running"
-kill -TERM "$( cat "$rigTmp/b10/console.pid" )" 2> /dev/null
+kill -TERM "$( cat "$rigTmp/b10/console.pid" )" 2> /dev/null || :
 rigAsyncEnded
 rigCheck "a TERM sent to that process ends the run, and its exit status is the signal's" "$( rigHeader "$rigAsyncRecord" exit-code )" 143
 rigCheck "and it is no longer running"                                    "$( rigAsyncRuns )" not-running
@@ -710,13 +710,13 @@ rigMcpCall(){ ## id, tool, arguments object -- sends one tools/call and waits fo
 	rigMcpAwait "$1"
 }
 rigMcpText(){ ## id -- the text of that reply, newlines still written as \n, its date item left out
-	LC_ALL=C grep "\"id\":$1," "$rigMd/replies" | rigReplyBare | LC_ALL=C sed -n 's/.*"text":"\(.*\)"}\],"isError".*/\1/p' | head -1
+	LC_ALL=C grep "\"id\":$1," "$rigMd/replies" | rigReplyBare | LC_ALL=C sed -n 's/.*"text":"\(.*\)"}\],"isError".*/\1/p' | sed -n 1p
 }
 rigMcpClose(){
 	exec 7>&-
 	local closeLoop=0
 	while [ "$closeLoop" -lt 50 ] && kill -0 "$rigMcpPid" 2> /dev/null ; do sleep 0.2 ; closeLoop=$(( closeLoop + 1 )) ; done
-	kill "$rigMcpPid" 2> /dev/null ; wait "$rigMcpPid" 2> /dev/null || :
+	kill "$rigMcpPid" 2> /dev/null || : ; wait "$rigMcpPid" 2> /dev/null || :
 }
 rigMcpOpen m1
 printf '{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n' >&7 ; rigMcpAwait 2
@@ -764,7 +764,7 @@ rigCheck "control, background with true: the task's err file is empty"     "$( p
 rigMcpClose
 
 echo "-- stage 2: the daemon line, exit codes in both merge modes, and the withdrawn filter's names --"
-echo "   bash: $( bash --version | head -1 ) (the rig runs every script below under this bash)"
+echo "   bash: $( bash --version | sed -n 1p ) (the rig runs every script below under this bash)"
 ## A copy of this package's own tree with one throwaway op in its dispatcher, so the daemon line is measured
 ## through the real entry point. Nothing outside this rig's own tree is touched.
 rigO2="$rigTmp/s2origin"
@@ -783,14 +783,14 @@ LC_ALL=C awk -v armsFile="$rigArms" '{ print ; } !done && $0 == "\tcase \"$1\" i
 rigCheck "control: the throwaway op is in the rig copy's dispatcher"      "$( LC_ALL=C grep -c -e '--rig-daemon)' "$rigDisp" || : )" 1
 rigNew s2
 rigS2(){ ## result prefix, fd4 (open|closed), arguments... -- one call; <prefix>.out .err .fd4 .rc
-	local s2p="$1" s2fd4="$2" ; shift 2
+	local s2p="$1" s2fd4="$2" s2rc=0 ; shift 2
 	: > "$s2p.fd4"
 	if [ "$s2fd4" = open ] ; then
-		( cd "$rigW" && env -u MDAT_SKILLSET_ROOT HOME="$rigH" MMDAPP="$rigW" MDLT_ORIGIN="$rigO2" MDAT_DATA_ROOT="$rigD" bash "$rigTool2" "$@" ) > "$s2p.out" 2> "$s2p.err" 4>> "$s2p.fd4"
+		( cd "$rigW" && env -u MDAT_SKILLSET_ROOT HOME="$rigH" MMDAPP="$rigW" MDLT_ORIGIN="$rigO2" MDAT_DATA_ROOT="$rigD" bash "$rigTool2" "$@" ) > "$s2p.out" 2> "$s2p.err" 4>> "$s2p.fd4" || s2rc=$?
 	else
-		( cd "$rigW" && env -u MDAT_SKILLSET_ROOT HOME="$rigH" MMDAPP="$rigW" MDLT_ORIGIN="$rigO2" MDAT_DATA_ROOT="$rigD" bash "$rigTool2" "$@" ) > "$s2p.out" 2> "$s2p.err" 4>&-
+		( cd "$rigW" && env -u MDAT_SKILLSET_ROOT HOME="$rigH" MMDAPP="$rigW" MDLT_ORIGIN="$rigO2" MDAT_DATA_ROOT="$rigD" bash "$rigTool2" "$@" ) > "$s2p.out" 2> "$s2p.err" 4>&- || s2rc=$?
 	fi
-	printf '%s' "$?" > "$s2p.rc"
+	printf '%s' "$s2rc" > "$s2p.rc"
 }
 rigN(){ ## file, fixed text -- how many lines of the file contain it
 	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :

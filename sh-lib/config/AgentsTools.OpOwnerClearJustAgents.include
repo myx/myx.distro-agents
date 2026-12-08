@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpOwnerClearJustAgents.include -- the operation `--owner-clear-just-agents`, sourced by AgentsTools.Owner.include with the operation's arguments.
-## --owner-clear-just-agents (F13.2) -- the clear of a Just Agents workspace: the configuration settings that do not belong in `Just Agents, default`,
+## --owner-clear-just-agents -- the clear of a Just Agents workspace: the configuration settings that do not belong in `Just Agents, default`,
 ## and nothing else. SETTINGS ONLY, never any data (Settled 2026-10-19): no file or folder of the team data, of .local/agents or of .local/temp is
 ## looked at, let alone removed. The six: TEAM_DATA_DIRECTORY (scope magic-coordinator) and TEAM_DATA_GIT_REMOTE, TEAM_DATA_BRANCH,
 ## TEAM_DATA_GIT_USER_NAME, TEAM_DATA_GIT_USER_EMAIL and MDAT_WORKSPACE_MODE (scope magic-team); the last because a workspace that sets no mode is

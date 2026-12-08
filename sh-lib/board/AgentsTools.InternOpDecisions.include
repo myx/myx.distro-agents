@@ -265,7 +265,7 @@ case "$1" in
 				fi
 				decSource="readback $decReadback, confirmed by ${decRbBy:-unknown} at ${decRbAt:-unknown}${decSource:+, $decSource}"
 			fi
-			## A RULING HE NEVER GAVE IS NOT A MEMBER'S TO RECORD (task-20261117T2332Z): text that tells a decision by the
+			## A RULING HE NEVER GAVE IS NOT A MEMBER'S TO RECORD: text that tells a decision by the
 			## human-owner is recorded only with the message, or the ask's verdict, it came from.
 			if printf '%s\n' "$decText" | LC_ALL=C awk '{ if ( $0 ~ /(^|[^A-Za-z])([Hh]is|[Hh]er|[Hh]e|[Ss]he|human-owner|the owner)(\047s)?[ \t]+(ruling|rulings|verdict|verdicts|decision|decisions|decided|ruled|said|says|words|answer|answered|order|ordered|wants|wanted|asked|approval|approved)([^A-Za-z]|$)/ ) { hit = 1 ; } ; } END { exit ( hit ? 0 : 1 ) ; }' ; then
 				type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"

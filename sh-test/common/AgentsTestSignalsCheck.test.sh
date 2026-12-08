@@ -49,7 +49,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## Every stand-in of this check, each with when it began, whatever a scenario does to the helper's own notes:
 ## at the end each is ended, with what it started, only while it is still itself.
 rigStandIns="" rigCleanNoted=""
-trap 'rigProcNoted="$rigCleanNoted" ; rigProcSignalWithChildren KILL $rigStandIns ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigProcNoted="$rigCleanNoted" ; rigProcSignalWithChildren KILL $rigStandIns || : ; rm -rf -- "$rigTmp"' EXIT
 
 rigPasses=0 rigFails=0
 rigAssert(){ ## what is asserted, got, want
@@ -100,13 +100,13 @@ rigProcNote "$rigOwn"
 ## its own. A variable's own content is never rescanned that way.
 rigNoteShape="^$rigOwn [A-Z][a-z]{2}_[A-Z][a-z]{2}_[0-9]{1,2}_[0-9:]{8}_[0-9]{4}\$"
 rigAssert "control: the note is the pid and when it began, as the tooling keeps a process" "$( printf '%s\n' "$rigProcNoted" | LC_ALL=C grep -c -E "$rigNoteShape" )" 1
-rigProcSignal TERM "$rigOwn" ; rigRc=$?
+rigRc=0 ; rigProcSignal TERM "$rigOwn" || rigRc=$?
 rigAssert "a noted process that is still itself is signalled: rc 0, and it is gone" "$rigRc $( rigLeftAfter "$rigOwn" )" "0 0"
-rigProcSignal KILL "$rigOwn" ; rigRc=$?
+rigRc=0 ; rigProcSignal KILL "$rigOwn" || rigRc=$?
 rigAssert "once it is gone and nobody has its number, there is nothing to signal: rc 1" "$rigRc" 1
 rigStand ; rigNever="$rigStandPid"
-rigProcSignal KILL "$rigNever" ; rigRc=$?
-rigProcSignalWithChildren KILL "$rigNever" ; rigRcWith=$?
+rigRc=0 ; rigProcSignal KILL "$rigNever" || rigRc=$?
+rigRcWith=0 ; rigProcSignalWithChildren KILL "$rigNever" || rigRcWith=$?
 rigAssert "a pid that was never noted is not signalled, alone or with its children: rc 1, and it lives on" "$rigRc $rigRcWith $( rigAlive "$rigNever" )" "1 1 1"
 
 echo "-- 1b. a noted pid whose process is gone and whose number another process has taken is not signalled --"
@@ -122,22 +122,22 @@ rigKeep "$rigTakenParent" "$( cat "$rigTakenChild" )"
 rigNotedBefore="$rigProcNoted"
 rigProcNoted="$rigTaken $rigOtherStart
 $rigTakenParent $rigOtherStart"
-rigProcSignal KILL "$rigTaken" ; rigRc=$?
+rigRc=0 ; rigProcSignal KILL "$rigTaken" || rigRc=$?
 rigAssert "its number taken by another process, a noted pid is not signalled: rc 1, and that process lives on" "$rigRc $( rigAlive "$rigTaken" )" "1 1"
-rigProcSignalWithChildren KILL "$rigTakenParent" ; rigRc=$?
+rigRc=0 ; rigProcSignalWithChildren KILL "$rigTakenParent" || rigRc=$?
 rigAssert "nor is what that other process started: rc 1, and it and its child live on" "$rigRc $( rigAlive "$rigTakenParent" "$( cat "$rigTakenChild" )" )" "1 2"
 printf '%s %s\n' "$rigTaken" "$rigOtherStart" > "$rigTmp/taken.kept"
 rigProcNoted=""
-rigProcSignalKept KILL "$rigTmp/taken.kept" ; rigRc=$?
+rigRc=0 ; rigProcSignalKept KILL "$rigTmp/taken.kept" || rigRc=$?
 rigAssert "nor from a note kept in a file: rc 1, and it lives on" "$rigRc $( rigAlive "$rigTaken" )" "1 1"
 rigProcNoted="$rigNotedBefore"
 rigProcNote "$rigTaken"
-rigProcSignal TERM "$rigTaken" ; rigRc=$?
+rigRc=0 ; rigProcSignal TERM "$rigTaken" || rigRc=$?
 rigAssert "control: the same process, noted as itself, is signalled: rc 0, and it is gone" "$rigRc $( rigLeftAfter "$rigTaken" )" "0 0"
 
 echo "-- 1c. a process is signalled with what it started --"
 rigProcNote "$rigTakenParent"
-rigProcSignalWithChildren TERM "$rigTakenParent" ; rigRc=$?
+rigRc=0 ; rigProcSignalWithChildren TERM "$rigTakenParent" || rigRc=$?
 rigAssert "a noted process and the child it started are both ended, though only the process was noted" "$rigRc $( rigLeftAfter "$rigTakenParent" "$( cat "$rigTakenChild" )" )" "0 0"
 
 echo "-- 1d. a process group is signalled only while a process this check noted is still itself and a member of it --"
@@ -157,35 +157,35 @@ rigMember(){ cat "$rigTmp/$1.member" ; } ## name
 rigJob led ; rigLed="$rigJobPid"
 rigAssert "control: the job leads a group of its own, with its member in it, and that is not this check's group" \
 	"$( rigGroupOf "$rigLed" | LC_ALL=C grep -c -w -e "$rigLed" ) $( rigGroupOf "$rigLed" | LC_ALL=C grep -c -w -e "$( rigMember led )" ) $( rigGroupOf "$rigLed" | LC_ALL=C grep -c -w -e "$$" )" "1 1 0"
-rigProcGroupSignal TERM "$rigLed" ; rigRc=$?
+rigRc=0 ; rigProcGroupSignal TERM "$rigLed" || rigRc=$?
 rigAssert "a group none of whose members was noted is not signalled: rc 1, the leader and its member live on" "$rigRc $( rigAlive "$rigLed" "$( rigMember led )" )" "1 2"
 rigNotedBefore="$rigProcNoted"
 rigProcNoted="$rigLed $rigOtherStart"
-rigProcGroupSignal KILL "$rigLed" ; rigRc=$?
+rigRc=0 ; rigProcGroupSignal KILL "$rigLed" || rigRc=$?
 rigAssert "nor a group whose leader's number is noted for a process begun at another time: rc 1, and they live on" "$rigRc $( rigAlive "$rigLed" "$( rigMember led )" )" "1 2"
 rigProcNoted="$rigNotedBefore"
 rigProcNote "$rigLed"
-rigProcGroupSignal TERM "$rigLed" ; rigRc=$?
+rigRc=0 ; rigProcGroupSignal TERM "$rigLed" || rigRc=$?
 rigAssert "its leader noted and still itself, the group is signalled: rc 0, the leader and its member are gone" "$rigRc $( rigLeftAfter "$rigLed" "$( rigMember led )" )" "0 0"
 ## The leader gone, a member left: the group is its own still by that member, noted while the leader stood.
 rigJob left ; rigLeft="$rigJobPid"
 rigProcNote "$rigLeft"
-rigProcGroupSignal 0 "$rigLeft" ; rigRc=$?
+rigRc=0 ; rigProcGroupSignal 0 "$rigLeft" || rigRc=$?
 rigAssert "signal 0 sends nothing and notes the members: rc 0, both live on, and the member is noted" "$rigRc $( rigAlive "$rigLeft" "$( rigMember left )" ) $( printf '%s\n' "$rigProcNoted" | LC_ALL=C grep -c "^$( rigMember left ) " )" "0 2 1"
 : > "$rigTmp/left.go"
 rigAssert "control: the leader ends by itself, and its member stays in the group it led" "$( rigLeftAfter "$rigLeft" ) $( rigGroupOf "$rigLeft" | LC_ALL=C grep -c -w -e "$( rigMember left )" )" "0 1"
-rigProcGroupSignal TERM "$rigLeft" ; rigRc=$?
+rigRc=0 ; rigProcGroupSignal TERM "$rigLeft" || rigRc=$?
 rigAssert "the leader gone, the group is signalled by the member noted while it stood: rc 0, and the member is gone" "$rigRc $( rigLeftAfter "$( rigMember left )" )" "0 0"
 ## The same, with no member noted while the leader stood: nothing shows the group to be this check's own.
 rigJob lost ; rigLost="$rigJobPid"
 rigProcNote "$rigLost"
 : > "$rigTmp/lost.go"
 rigAssert "control: the leader, the one process of that group that was noted, is gone, and its member stays" "$( rigLeftAfter "$rigLost" ) $( rigAlive "$( rigMember lost )" )" "0 1"
-rigProcGroupSignal KILL "$rigLost" ; rigRc=$?
+rigRc=0 ; rigProcGroupSignal KILL "$rigLost" || rigRc=$?
 rigAssert "the leader gone and no member noted, the group is not signalled: rc 1, and the member lives on" "$rigRc $( rigAlive "$( rigMember lost )" )" "1 1"
 rigOwnGroup="$( ps -o pgid= -p $$ 2> /dev/null | LC_ALL=C tr -d ' ' )"
 rigProcNote $$
-rigProcGroupSignal 0 "$rigOwnGroup" ; rigRc=$?
+rigRc=0 ; rigProcGroupSignal 0 "$rigOwnGroup" || rigRc=$?
 rigAssert "the group this check itself runs in is never signalled, though the check is noted: rc 1" "${rigOwnGroup:+known} $rigRc" "known 1"
 
 echo "-- 1e. a stand-in notes itself into a file, and a subshell has the notes of the shell that started it --"
@@ -195,7 +195,7 @@ rigWaitFile "$rigTmp/self.began" || rigRefuse "the stand-in that notes itself di
 rigKeep "$rigSelf"
 rigAssert "the note a stand-in keeps of itself is its own pid and when it began, one line" "$( LC_ALL=C awk -v wantPid="$rigSelf" '$1 == wantPid && NF == 2 { hit++ ; } END { print NR + 0, hit + 0 ; }' "$rigTmp/self.began" )" "1 1"
 rigAssert "control: this shell had no note of it" "$( printf '%s\n' "$rigProcNoted" | LC_ALL=C grep -c "^$rigSelf " )" 0
-rigProcSignalKept KILL "$rigTmp/self.began" ; rigRc=$?
+rigRc=0 ; rigProcSignalKept KILL "$rigTmp/self.began" || rigRc=$?
 rigAssert "it is signalled from the note it kept: rc 0, and it is gone" "$rigRc $( rigLeftAfter "$rigSelf" )" "0 0"
 rigStand ; rigGuarded="$rigStandPid"
 rigProcNote "$rigGuarded"
@@ -221,7 +221,7 @@ rigWaitFile "$rigDeepChild" || rigRefuse "the deep stand-in's child never starte
 rigWaitFile "$rigDeepGrand" || rigRefuse "the deep stand-in never reached its grandchild, so nothing below would be measured"
 rigKeep "$rigDeepParent" "$( cat "$rigDeepChild" )" "$( cat "$rigDeepGrand" )"
 rigProcNote "$rigDeepParent"
-rigProcSignalWithChildren TERM "$rigDeepParent" ; rigRc=$?
+rigRc=0 ; rigProcSignalWithChildren TERM "$rigDeepParent" || rigRc=$?
 rigAssert "a noted process ends what its own child started too, though only the process itself was noted" \
 	"$rigRc $( rigLeftAfter "$rigDeepParent" "$( cat "$rigDeepChild" )" "$( cat "$rigDeepGrand" )" )" "0 0"
 

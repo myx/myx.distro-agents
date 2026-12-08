@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.CoordinatorSurface.include -- the functions of AgentDispatcherTools.fn.sh (F7.9), the coordinator's role surface over the tasks, the spawns, the
+## AgentsTools.CoordinatorSurface.include -- the functions of AgentDispatcherTools.fn.sh, the coordinator's role surface over the tasks, the spawns, the
 ## worktime flags, the standing directives and the contacts. Sourced for its functions only; $MDSC_CMD is the caller's.
 ##
 ## IT OWNS NO STATE. Every operation delegates to the subject that owns the answer: the spawns and the flags to DistroAgentsDispatcher.fn.sh, the contacts

@@ -216,7 +216,7 @@ AgentsToolsManagerConfigPathLine(){ ## subject, group, key, path
 	fi
 }
 
-## The line of a key an outside system holds in a scope, with its value (F11.7: all values are shown, beside the assessment of the scope): the key under the
+## The line of a key an outside system holds in a scope, with its value, beside the assessment of the scope: the key under the
 ## group of its system, a credential as set in the one form of AgentsToolsCredentialShown and any other key with its value, a password inside a URL masked
 ## alone in the digest in full. The fields a subject adds at its end say where the value comes from, the scope that holds it, and the file of that scope.
 AgentsToolsManagerConfigSystemKeyLine(){ ## group, scope, key, value
@@ -235,7 +235,6 @@ AgentsToolsManagerConfigSystemKeyLine(){ ## group, scope, key, value
 ## the one form of AgentsToolsCredentialShown, or not set; any other key with its value, and
 ## missing where it has none. A password inside a URL under such a key is masked alone in the
 ## digest in full only (digestFull, the arm's): the settings views of the console read it so.
-
 AgentsToolsManagerConfigKeyLine(){ ## subject, group, scope, key
 	local keyValue keyShown
 	keyValue="$( AgentsToolsManagerConfigValue "$3" "$4" )" || :
@@ -321,16 +320,15 @@ AgentsToolsManagerConfigMode(){
 ## one wait round for every service, and the workspace its spawn settings are read from.
 ## Then each CLI the console knows, by the console's own declaration, and each harness leg
 ## beside them: of a vendor CLI whether it is present, by its binary, and of a leg nothing
-## such, since it lies in sh-lib beside the tooling (the owner: "it is always present it is in
-## sh-lib"); the credentials a leg declares for itself, each set, in the one form of a credential, or not; whether it is
+## such, since it lies in sh-lib beside the tooling; the credentials a leg declares for itself, each set, in the one form of a credential, or not; whether it is
 ## usable, which a leg is with one of its credentials set and a vendor CLI where its binary
 ## is, since it works off the sign-in of the machine; and its wait round.
 AgentsToolsManagerConfigCli(){
 	type AgentsToolsSpawnSettingsWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.include"
 	local cliHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" cliKnown cliVendor cliLegs="" cliLeg cliName cliFile cliKey cliKeys cliValue cliPath cliUsable
 	type AgentsToolsCliServiceWaitRound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.include"
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	for cliKey in SPAWN_HARNESS_TIER WAIT_ROUND_SECONDS WAIT_COLLECT_SECONDS WAIT_MENTIONS_SEARCHER ; do
-		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 		cliValue="$( AgentsToolsConfigOption magic-team --select "$cliKey" 2> /dev/null )" || :
 		if [ -n "$cliValue" ] ; then
 			AgentsToolsManagerConfigLine cli workspace "$cliKey" set "$cliValue"
@@ -373,7 +371,7 @@ AgentsToolsManagerConfigCli(){
 			cliKeys="$( LC_ALL=C sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "$cliFile" 2> /dev/null | LC_ALL=C tr -c 'A-Z0-9_' ' ' || : )" || :
 			case "$cliKeys" in *[!\ ]*) ;; *) cliUsable="yes" ;; esac
 			for cliKey in $cliKeys ; do
-				cliValue="$( type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" ; AgentsToolsConfigOption magic-team --select "$cliKey" 2> /dev/null || : )"
+				cliValue="$( AgentsToolsConfigOption magic-team --select "$cliKey" 2> /dev/null )" || :
 				if [ -n "$cliValue" ] ; then
 					AgentsToolsManagerConfigLine cli "$cliName" "$cliKey" secret-set "$( AgentsToolsCredentialShown "$cliValue" )"
 					cliUsable="yes"
@@ -537,7 +535,7 @@ AgentsToolsManagerConfigScopes(){
 ##       of a request to a control thread, read at each request. A value that is no number
 ##       reads as the default, and a kill never depends on either. Their ranges are set
 ##       here: the tooling itself reads any whole number above nought.
-##   MDLT_CONSOLE_ORIGIN, MDLT_CONSOLE_DETAIL   by the owner's own order. The origin is
+##   MDLT_CONSOLE_ORIGIN, MDLT_CONSOLE_DETAIL   the workspace's and the user's. The origin is
 ##       the workspace's, where every console loads its tooling from at its next start: what
 ##       it takes is made at the call (`@origins`, AgentsToolsManagerConfigOrigins), and it
 ##       is saved in the workspace's own settings file, which its row names after its other
@@ -545,7 +543,7 @@ AgentsToolsManagerConfigScopes(){
 ##       starts: today the agents console alone reads it (console-agents-bashrc.rc).
 ##   ROOT_HARNESS_VERBOSITY   the workspace's own, in the settings of the team: which external channel
 ##       a root-harness session's copy lives on -- `none` its printback output, `track` the tooling
-##       thread, `full` a session thread in the team channel (F3.1 of the root-harness epic). Read only
+##       thread, `full` a session thread in the team channel. Read only
 ##       when a session is minted and recorded in that session's folder, so a change is the next
 ##       session's and no running session is broken by it; a value that names no kind reads as `none`.
 ##   SECURITY_TIER_DEFAULT   the workspace's own, in the settings of the team: the tier a session records where neither
@@ -636,6 +634,7 @@ AgentsToolsManagerConfigSystemSave(){ ## key, value
 		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
 	) > /dev/null 2>&1
 }
+
 AgentsToolsManagerConfigSystemDrop(){ ## key
 	[ -f "${MMDAPP%/}/.local/MDLT.settings.env" ] || return 0
 	(
@@ -643,6 +642,7 @@ AgentsToolsManagerConfigSystemDrop(){ ## key
 		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
 	) > /dev/null 2>&1
 }
+
 ## Takes one of the user's own settings out of the user's file, by the reader in its scope of
 ## the current user, for the user the operating system names.
 AgentsToolsManagerConfigUserDrop(){ ## key
@@ -726,6 +726,7 @@ AgentsToolsManagerConfigTeamSave(){ ## key, value
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	AgentsToolsConfigOption magic-team --upsert "$1" "$2" > /dev/null 2>&1 < /dev/null
 }
+
 ## Takes one setting of the team out of its file, by that same operation. Where the file is
 ## not there, there is nothing to take out, and none is made.
 AgentsToolsManagerConfigTeamDrop(){ ## key

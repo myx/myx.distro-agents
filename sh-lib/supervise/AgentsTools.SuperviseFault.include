@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.SuperviseFault.include -- the supervisor files a tooling fault with its evidence, and links it to the run it
-## blocks (epic S13.7). Sourced, never run; functions only.
+## blocks. Sourced, never run; functions only.
 ##
 ## WHAT WAS MISSING. `--upsert-inbox-inquiry` files an inquiry into a member's inbox and makes no link: nothing said which run
 ## the fault blocked, and the run's own item carried no line about it. An inquiry holds no key the inquiry contract does not

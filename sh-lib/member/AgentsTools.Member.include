@@ -7,7 +7,7 @@
 ## from the arm of the tool file that owns the name, via the absolute $MDLT_ORIGIN-based path.
 ##
 
-## Where an inbox item lives (F4.3).
+## Where an inbox item lives.
 
 case "$1" in
 

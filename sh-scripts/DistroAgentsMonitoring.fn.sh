@@ -6,7 +6,7 @@
 ## are read from it, by agent tools, the shell console and shell automation alike. The functions are in sh-lib/monitoring/AgentsTools.Monitoring.include.
 ## A member's own tool for the same reading is AgentMonitoringTools.fn.sh.
 ##
-## From DistroAgentsTools.fn.sh (F1.4): the names in sh-lib/harness/AgentsContext.FrontTable.include that name this file.
+## From DistroAgentsTools.fn.sh: the names in sh-lib/harness/AgentsContext.FrontTable.include that name this file.
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -31,7 +31,7 @@ case "$BASH" in
 	;;
 esac
 
-## The operations that came here from DistroAgentsTools.fn.sh (F1.4): every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
+## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
 DistroAgentsMonitoringMoved(){
 	local MDSC_CMD='DistroAgentsMonitoring' frontDone="" frontRc=0
 	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
@@ -87,7 +87,7 @@ DistroAgentsMonitoring(){
 			return $?
 		;;
 	esac
-	## The common option set (F2.2): a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the first word is taken here,
+	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the first word is taken here,
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)

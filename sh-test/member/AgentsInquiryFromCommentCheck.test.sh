@@ -8,9 +8,9 @@
 ##   5. nothing is half done: a title without the id, a comment not on its page, a two-part value and a service with
 ##      no comment read are each refused before anything is written
 ##   6. control: the watermark note lands at the state-and-lock path, out of every inbox scan's reach
-## The Atlassian read is stubbed with the rows the built read printed at 02:45 +0200 on 2026-11-25, and the inquiry
-## writer with a recorder, so this operation's own logic is what is measured. The write path itself is held by
-## AgentsInquiryFromReflectionCheck, which drives the real dispatcher.
+## The Atlassian read is stubbed with the rows the built read printed at 02:45 +0200 on 2026-11-25, so this
+## operation's own logic is what is measured. The write and the routing are held by the store's own
+## AgentsInquiryFromReflectionCheck, through the real dispatcher.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -31,8 +31,8 @@ MDAT_SPAWN_AGENT=rig-member
 rigInboxReady "$MDAT_DATA_ROOT" rig-member magic-coordinator
 
 rigNote=note-20261008T000000Z-doc-comments-state-and-lock.md
-rigFiled="$rigTmp/filed.log"
-: > "$rigFiled"
+## The two inboxes an inquiry can land in: the target's, or the coordinator's where the operation reroutes it.
+rigInboxOwners="rig-member magic-coordinator"
 
 ## The read, as it printed at 02:45 +0200: eight columns, the last the parent's id, empty where there is none.
 DistroAgentsAtlassian(){ ## the read's own arguments
@@ -50,15 +50,9 @@ DistroAgentsAtlassian(){ ## the read's own arguments
 	esac
 	return 0
 }
-## The inquiry writer records the item name it was given, and writes nothing else. Its syntax is
-## `<member> <item-filename>`, so the item is the third word, after the operation's own name.
-DistroAgentsTools(){
-	case "$*" in
-		*--upsert-inbox-inquiry*) printf '%s\n' "$3" >> "$rigFiled" ; return 0 ;;
-	esac
-	printf '%s\n' "⛔ ERROR: unstubbed writer call: $*" >&2
-	return 1
-}
+## The operation's write reaches the store through AgentsTools.InternOpMemberInboxUpsert.include, never through a
+## DistroAgentsTools call: this check reads the items that landed in the target's inbox, so a change to the store's own
+## write contract reddens it. The routing of a member target is held by AgentsInquiryFromReflectionCheck.
 AgentsToolsActingMemberCheck(){ return 0 ; }
 AgentsToolsActingMember(){ printf 'rig-member\n' ; }
 AgentsToolsEmergencyHolds(){ return 1 ; }
@@ -73,9 +67,11 @@ rigCall(){ ## body, arguments...
 	rigRc=0 rigOut=""
 	rigOut="$( printf '%s\n' "$1" | rigDispatch "${@:2}" 2>&1 )" || rigRc=$?
 }
+## The operation composes its item in a temp file under $MMDAPP/.local/temp, so every run gets a workspace of this rig's
+## own: the live workspace stays untouched. A subshell keeps the stubs above, which this run still takes.
 rigDispatch(){ ## the operation's own arguments
 	set -- --upsert-inbox-inquiry "$@"
-	. "$rigOp"
+	( MMDAPP="$rigTmp/ws" ; mkdir -p "$MMDAPP/.local/temp" ; . "$rigOp" )
 }
 
 rigPass=0 rigFail=0
@@ -86,8 +82,28 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 ))
 	fi
 }
-rigFiledCount(){ LC_ALL=C awk 'NF { n++ ; } END { print n + 0 ; }' "$rigFiled" ; }
-rigFiledRow(){ LC_ALL=C awk -v row="$1" 'NF && n++ == row - 1 { print ; exit ; }' "$rigFiled" ; }
+## The items the store holds: the two inboxes' incoming/, counted through the inbox owner for each member. Nothing
+## else lands there in this rig, and the operation's own note goes to processed/, which this does not read.
+rigFiledCount(){ ## -- how many items the two inboxes hold
+	local rigMember rigEach rigCount=0 rigFiles=()
+	for rigMember in $rigInboxOwners ; do
+		AgentsToolsInboxFilesInto rigFiles "$rigMember" no
+		for rigEach in ${rigFiles[@]+"${rigFiles[@]}"} ; do
+			rigCount=$(( rigCount + 1 ))
+		done
+		rigFiles=()
+	done
+	printf '%s\n' "$rigCount"
+}
+## Where the item of that name sits in one of the two inboxes: its path, or nothing.
+rigFiledPath(){ ## item name
+	local rigMember rigPath
+	for rigMember in $rigInboxOwners ; do
+		AgentsToolsInboxItemInto rigPath "$rigMember" "$1" || continue
+		[ ! -f "$rigPath" ] || { printf '%s\n' "$rigPath" ; return 0 ; }
+	done
+	return 1
+}
 rigNotePath(){ AgentsToolsInboxNotePath rig-member "$rigNote" ; }
 ## The inquiry as the caller writes it: a title carrying the comment id, then its body.
 rigBody(){ printf '# Fix date format %s\n\nThe body.\n' "$1" ; }
@@ -100,7 +116,7 @@ done
 rigCall "$( rigBody 4922671108 )" rig-member inquiry-20261125T000100Z-redundant-4922671108.md --from-comment confluence:4919263234:4922671108
 rigAssert 'the filing of 4922671108 succeeds' "$rigRc" 0
 rigAssert 'four inquiries are filed' "$( rigFiledCount )" 4
-rigAssert 'the third identical body is its own item' "$( rigFiledRow 3 )" 'inquiry-20261125T000100Z-date-format-4918509717.md'
+rigAssert 'the third identical body is its own item' "$( rigFiledPath inquiry-20261125T000100Z-date-format-4918509717.md > /dev/null && printf yes || printf no )" yes
 
 echo '-- 2. a reply is refused, and files nothing --'
 rigCall "$( rigBody 4921294971 )" rig-member inquiry-20261125T000100Z-reply-4921294971.md --from-comment confluence:4919263234:4921294971

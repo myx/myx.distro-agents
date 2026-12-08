@@ -96,7 +96,7 @@ case "$1" in
 		fi
 
 		## The coordinator's start is that include's own arm, never the dispatcher: on a console
-		## DistroAgentsTools is no command (S6.24).
+		## DistroAgentsTools is no command.
 		{ printf '%s\n\n' "$rootHarnessModeLine" ; cat "$rootHarnessBriefFile" ; } \
 			| { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicCoordinatorState.include" ${rootHarnessSpawnArgs[@]+"${rootHarnessSpawnArgs[@]}"} ; }
 		return $?

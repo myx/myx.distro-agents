@@ -3,7 +3,7 @@
 # Adds the arguments every tool takes (epic S20, AgentsTools.ToolTask.include) to the schema of each tool declaration on stdin, one declaration a line:
 # `background`, `sync`, `async`, `timeout` and `timeout_action`. A tool that already declares its own `timeout` (Bash, WorkspaceContextExecute) keeps it and gets the others.
 # The tools that block by design on their own bound, the handback and BatchTools are left as they are: the dispatcher does not wrap them.
-# The five tools that ask do take them, as every other tool does (S10.30).
+# The five tools that ask do take them, as every other tool does.
 # A line that is no declaration, or whose schema has no properties object, is passed on as it is.
 
 BEGIN {

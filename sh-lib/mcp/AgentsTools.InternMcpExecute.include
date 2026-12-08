@@ -44,9 +44,9 @@
 			for execFile in $( printf '%s\n' "$agentsFrontTable" | LC_ALL=C awk -F'\t' 'NF == 3 && $1 !~ /^--/ { print $1 ; }' | LC_ALL=C sort -u ) ; do
 				type "$execFile" > /dev/null 2>&1 || eval "$execFile(){ unset -f $execFile ; . \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$execFile.fn.sh\" ; $execFile \"\$@\" ; }"
 			done
-			## The console's own command path, so a command is called by its name (epic S12.25).
+			## The console's own command path, so a command is called by its name.
 			. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/console-.local-path.include" || echo "$MDSC_CMD: mcp-execute: WARNING: the console path include failed, so commands may not resolve by name" >&2
-			## No call links a sandbox into source (epic S23.11), no `grep -r` blocks on a fifo (epic S10.26) and no git write
+			## No call links a sandbox into source, no `grep -r` blocks on a fifo and no git write
 			## destroys a source tree (the owner's ruling of 26 November): the three guards are first on the call's PATH, and
 			## the PATH is exported so what the script starts carries them too. Each maker keeps a guard whose text is the same,
 			## and writes a changed one, so the folder this puts on PATH never serves an old guard. Without a guard folder the

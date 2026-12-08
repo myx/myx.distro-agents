@@ -65,7 +65,7 @@ case "$1" in
 		## stdin, its output and its exit status.
 		local -x MDAT_SPAWN_AGENT="$clientMember"
 		## The client stub's own include, never the dispatcher, which is no command on a console and
-		## would be re-entered from here (S6.24). The client, and its own settings, are brought from
+		## would be re-entered from here. The client, and its own settings, are brought from
 		## the workspace it is set up in, as the tool files' own front door brings them.
 		local MDSC_CMD='DistroAgentsTools' clientOpInclude clientOpRunner=""
 		type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
@@ -86,7 +86,7 @@ case "$1" in
 		set -- "$clientOperation" "$clientMember" "${@:4}"
 		if [ -n "$clientBroughtRoot" ] && [ "$clientBroughtRoot" != "${MDAT_SKILLSET_ROOT:-}" ] ; then
 			AgentsToolsMemberSettingsBorrowedSay "$clientMember" "$clientOperation" "$clientBroughtFrom"
-			## NOTHING CARRIES THE CLIENT'S FOLDER (S12 row 16): the subshell keeps the include and its runner,
+			## NOTHING CARRIES THE CLIENT'S FOLDER: the subshell keeps the include and its runner,
 			## and each reader of the member's folder resolves it here, from the member registries.
 			( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/$clientOpInclude" "$@" || exit $? ; [ -z "$clientOpRunner" ] || "$clientOpRunner" "$@" )
 			return $?

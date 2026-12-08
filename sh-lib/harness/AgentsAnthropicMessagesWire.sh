@@ -34,7 +34,7 @@ agentsWireToolsJson="$( MDAT_READ_CAP_BYTES="${harnessReadCap:-}" bash "$harness
 	exit 1
 }
 agentsWireToolsJson="$( printf '%s\n' "$agentsWireToolsJson" | sed 's/"inputSchema":/"input_schema":/g' )"
-## THE FLOOR IN THE ORDER OF ITS NAMES, with a cache marker on its last tool (F10.7). The API caches tools, then system, then
+## THE FLOOR IN THE ORDER OF ITS NAMES, with a cache marker on its last tool. The API caches tools, then system, then
 ## messages, and the floor is the same for every member, so it is the first thing a prefix shared by all of them is made of:
 ## sorted, it is byte for byte one block in every request, and the marker ends it, ahead of the MCP tools of the workspace,
 ## which follow it and are sorted too (AgentsHarnessMcpClient.sh). A sort that changed the byte count is not trusted.
@@ -45,7 +45,7 @@ case "$agentsWireToolsJson" in
 esac
 agentsWireSystemJson=""
 agentsWireSystemBlocks=""
-## The bytes of the escaped text of the first system block, 0 where the system goes as one string: kept in the header of the context (F10.7), so a resumed
+## The bytes of the escaped text of the first system block, 0 where the system goes as one string: kept in the header of the context, so a resumed
 ## leg splits the stored system where it was split (AgentsWireSystemReplay).
 agentsWireSystemSharedBytes=0
 
@@ -68,7 +68,7 @@ AgentsWireToolDeclaration(){ ## declared name, description, input schema JSON
 }
 
 ## `system` is a top-level field on this wire, so it is rendered here once per leg and replayed by AgentsWireRequestBody rather than
-## rebuilt per round. The system holds the TEAM layer only (F10.7), as one string: the team's identity/basic, the team's armed
+## rebuilt per round. The system holds the TEAM layer only, as one string: the team's identity/basic, the team's armed
 ## file -- the armed floor of every session kind -- and the harness paragraph every run carries. The tools' cache marker covers it
 ## together with the floor. The first user message then carries the member layer and the prefetch (one block, with a marker), then
 ## the task: no + layer stands between the floor and the member layer any more.
@@ -130,7 +130,7 @@ AgentsWireUserRecord(){
 ## The whole assistant turn goes back as the stream delivered it, in its own block
 ## order, so the calls the core assembles from AgentsWireToolCallEntry are not used:
 ## rebuilt from them, the turn would lose its thinking blocks and the next request 400s.
-## A NAME THE PROVIDER BROKE IS THE ONE THING NOT REPLAYED (S6.16): the API matches a
+## A NAME THE PROVIDER BROKE IS THE ONE THING NOT REPLAYED: the API matches a
 ## `tool_use` name against the tools it declares, so a name carrying the provider's own
 ## markup refuses the whole request. Only that block is built again, from its id, its
 ## repaired name and its own input; every other block, and every round with no such call,

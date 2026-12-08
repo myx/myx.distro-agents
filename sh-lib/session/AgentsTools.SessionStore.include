@@ -191,7 +191,7 @@ AgentsSessionRunHeadersInto(){ ## run id, variable=key...
 }
 
 ## Whether a session has a spawn record of its own: rc 0 it has. The usual path first, the kept
-## per-session list second, so a Wait call never globs over every spawn folder (call-path audit rows 29 and 44).
+## per-session list second, so a Wait call never globs over every spawn folder.
 AgentsSessionHasSpawnRecord(){ ## session
 	local usualRecord=""
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac

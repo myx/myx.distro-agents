@@ -2,10 +2,9 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.CommsPrintback.include -- the root-native printback channel kind of the root-harness epic
-## (F2.2), the driver of the `printback` service of the channel-id abstraction. The full contract -- the
-## channel-id form, the kind decision (F3.1), the unaddressed-send target (F3.2), the background notices
-## (F3.3) -- is in MAGIC.md section 18 (`printback`). Sourced by the one send path every session's message
+## AgentsTools.CommsPrintback.include -- the root-native printback channel kind of the root-harness epic, the driver of the `printback` service of the channel-id abstraction. The full contract -- the
+## channel-id form, the kind decision, the unaddressed-send target, the background notices
+## -- is in MAGIC.md section 18 (`printback`). Sourced by the one send path every session's message
 ## takes, never run; functions only.
 ##
 ## The channel-id of a session's printback channel: `printback:<session>`. rc 1, nothing printed, for a name
@@ -29,11 +28,11 @@ AgentsToolsCommsPrintbackSession(){ ## channel-id
 }
 
 ## Whether a session's external side is its own printback channel: rc 0 it is, and nothing printed otherwise.
-## AN EXPLICIT KIND DECIDES FIRST (F3.1): the session's folder holding a kind record (AgentsTools.RootHarnessKind.include)
+## AN EXPLICIT KIND DECIDES FIRST: the session's folder holding a kind record (AgentsTools.RootHarnessKind.include)
 ## is the session's channel, `none` this one and `track`/`full` another, and no inference decides against it.
 ## Where no kind was recorded, the mark F2.3 gave the root-harness session decides: its folder holds the token
-## the mint kept (F1.1) while no session thread is on record for it. Where a thread is, that Slack thread is the
-## kind in use, and the printback channel is the session's own beside it (F2.2). A session with neither names no
+## the mint kept while no session thread is on record for it. Where a thread is, that Slack thread is the
+## kind in use, and the printback channel is the session's own beside it. A session with neither names no
 ## channel.
 AgentsToolsCommsPrintbackSessionInUse(){ ## session
 	local inUseDir="" inUseKind=""
@@ -52,7 +51,7 @@ AgentsToolsCommsPrintbackSessionInUse(){ ## session
 }
 
 ## The tooling thread of a session whose external side is the tooling thread -- the `track` kind of a
-## root-harness session (F3.1): `<channel>:<ts>`, the one event-track thread every participant's tracking posts
+## root-harness session: `<channel>:<ts>`, the one event-track thread every participant's tracking posts
 ## already go to (AgentsTools.EventTrackThread.include), which receives the copies of the session's messages.
 ## rc 1, nothing printed, for a session on another kind, or a `track` session that has no tooling thread
 ## recorded yet. A tracking thread is never a session thread; here it is the session's external channel, and the
@@ -70,7 +69,7 @@ AgentsToolsCommsPrintbackTrackThread(){ ## session
 }
 
 ## The target an unaddressed send of a session goes to: THE TIER THE SESSION RECORDED, and where it records
-## none, the session's own channel decided by the kind it recorded (F3.2), the same order the wait's default
+## none, the session's own channel decided by the kind it recorded, the same order the wait's default
 ## sources decide it in:
 ##   a tier  `AgentsToolsCommsTierTarget` names it (comms/AgentsTools.CommsTier.include): private the owner's
 ##           direct conversation, system the tooling thread, shared a team channel, public nothing at all;
@@ -237,8 +236,7 @@ AgentsToolsCommsPrintbackSendMessage(){ ## channel-id, member, the send operatio
 	printf '%s' "$printbackBody" | AgentsToolsCommsPrintbackSend "$printbackChannel" "$printbackMember" $printbackTo
 }
 
-## A notice the spawn proxy emits about a run, recorded on the session's printback channel and NOT printed
-## (F3.3): the next foreground call surfaces it as one line of the digest below, so recording prints nothing.
+## A notice the spawn proxy emits about a run, recorded on the session's printback channel and NOT printed: the next foreground call surfaces it as one line of the digest below, so recording prints nothing.
 ## <channel-id> is `printback:<session>`, <from> the member the notice is about, and the third word whom it is
 ## told, where the notice names one. The body is read from the standard input: the notice's one filled line.
 ## The block's origin is `notice`, its conversation the channel-id, its ts `-`; it is written by the session's
@@ -257,7 +255,7 @@ AgentsToolsCommsPrintbackNoticeRecord(){ ## channel-id, from, whom it is told (m
 	printf '%s' "$recordBody" | AgentsToolsSessionChatAppend "$recordSession" "$recordFrom" "$( AgentsToolsSessionChatTo "$@" )" - "$recordChannel" notice > /dev/null
 }
 
-## THE NOTICES THE NEXT FOREGROUND CALL SURFACES (F3.3): one line per notice recorded on the printback channel
+## THE NOTICES THE NEXT FOREGROUND CALL SURFACES: one line per notice recorded on the printback channel
 ## of a session and not yet surfaced to the member reading it. Each block of the session's chat index whose
 ## origin is `notice` and whose conversation is the session's printback channel is taken in order, its body
 ## joined to one line, printed, and marked in the index as delivered to the member (its last field, the same
@@ -280,7 +278,7 @@ AgentsToolsCommsPrintbackNoticeDigest(){ ## session, member
 	## WITHOUT THE LOCK NOTHING IS TAKEN: two calls that read the same notice before either marks it would
 	## both print it. The notice stays for the next call, which is what "never twice" asks over "just now".
 	[ -n "$chatLock" ] || return 0
-	## THE MARK IS AN APPENDED LINE (S1 item 11), so the index is read as a reader sees it and never rewritten: the awk prints what
+	## THE MARK IS AN APPENDED LINE, so the index is read as a reader sees it and never rewritten: the awk prints what
 	## this member has not seen, and the blocks it marked, which are appended to the stamps file below.
 	digestNew="$( mktemp "$digestIndex.digest.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$digestNew" ] ; then

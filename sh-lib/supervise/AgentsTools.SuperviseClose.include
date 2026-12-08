@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SuperviseClose.include -- the supervisor's close of a test rig left running (S5.2): a control thread alive inside a
+## AgentsTools.SuperviseClose.include -- the supervisor's close of a test rig left running: a control thread alive inside a
 ## run's own output folder after that run's record closed, the `rig-orphan` row of --supervise-scan. Sourced, never run.
 ##
 ## --supervise-close-orphans [--execute] [--workspace <path>]...: one line an orphan, `rig-orphan <workspace> <id> pid=<pid> <path> <verdict>`.

@@ -4,7 +4,7 @@ type AgentsToolsPermissionEscalationAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 
 ## AgentsTools.InternOpPermissionEscalationInputScan.include -- the operation `--intern-op-permission-escalation-input-scan`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
 ## magic-coordinator.permission-escalation.routine's input scan: the implementation the spawner runs for the routine's
-## `input-scan-def:`. It has no stub: no agent calls a scan (F6.4).
+## `input-scan-def:`. It has no stub: no agent calls a scan.
 ## The oldest 20 open permission asks addressed to permission-escalation.routine (or its full
 ## name), across every workspace this machine knows (LocalToolsPlacesWorkspaceRoots), this
 ## one first; each as AgentsToolsPermissionEscalationAsk prints it.

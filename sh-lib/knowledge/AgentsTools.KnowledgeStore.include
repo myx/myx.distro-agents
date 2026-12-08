@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.KnowledgeStore.include -- the librarian's spread and retire of the knowledge store (F8.3), built on
+## AgentsTools.KnowledgeStore.include -- the librarian's spread and retire of the knowledge store, built on
 ## `--install-knowledge-store`. Functions only: the tool's arm calls each operation's function, and any caller loads it for its functions.
 ##
 ##   --knowledge-store-spread <path> [--keep <glob>]...

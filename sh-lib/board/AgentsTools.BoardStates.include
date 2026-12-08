@@ -14,7 +14,7 @@
 ##
 ## THE FIVE ACTIVE STATES are the states a sweep gives a round or a recheck to. A round is one
 ## iteration on one document, and `AgentsToolsBoardItemDue` is the one answer to whether a
-## document is due one (S16 stage 2). Its period is `agentsBoardStaleWindowSeconds`, the one
+## document is due one. Its period is `agentsBoardStaleWindowSeconds`, the one
 ## constant the code carries for it.
 ##
 

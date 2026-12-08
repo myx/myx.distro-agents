@@ -6,7 +6,7 @@
 ## `--epic-update`, edits an epic, so no routine edits one by hand:
 ##   --epic-update <epic-file|epic-item> --set-status <feature-id> <status>
 ##   --epic-update <epic-file|epic-item> --add-settled <feature-id> <text...>
-## Two reads let any member see an epic through the tooling (S23.8):
+## Two reads let any member see an epic through the tooling:
 ##   --epic-read <epic-file|epic-item> [--feature <feature-id>]   the epic whole, or one feature's section
 ##   --epic-list [<folder>]                                     the vault's epic items, or each *.epic.md of the folder
 ## And one brief, so a builder is given its whole task and is never sent to find it:
@@ -131,7 +131,7 @@ AgentsToolsMagicEpicPut(){ ## the built copy, the file it was built from, the va
 	fi
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	putMember="$( AgentsToolsActingMember )" ; putMember="${putMember:-magic-coordinator}"
-	## The member goes as --team-member (S21.3): the front door places the acting member first for this operation, and a positional one here
+	## The member goes as --team-member: the front door places the acting member first for this operation, and a positional one here
 	## was read as the item name ("magic-coordinator.md does not start with the type word").
 	"${MDAT_BASH:-bash}" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" --upsert-vault-epic-blueprint --team-member "$putMember" "$3" --from-file "$1" || { rm -f -- "$1" ; return 1 ; }
 	rm -f -- "$1"

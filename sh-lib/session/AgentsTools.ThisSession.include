@@ -22,7 +22,6 @@
 ##                                       a snapshot of the run's conversation, a return to one, the end of both
 ##   --idle-wait [--wait-timeout <s>]    wait for new input, and on an arrival return to the run's checkpoint with it as the next input
 ##   --state-line <text>                 one dated list line added at the end of the body of the state note of the routine the session runs
-## (--get-routine-text and --update-routine-state, --routine-run-inline are older, and unchanged.)
 ##
 ## THE SESSION THREAD IS READ FROM THE ONE STORE of its messages, the session chat file (AgentsTools.SessionChat.include), filtered at
 ## read time: no per-member copy exists. A message belongs to it by the conversation:thread its index line holds; one never posted, one
@@ -207,7 +206,7 @@ AgentsToolsThisSessionWait(){ ## the operation's arguments
 
 ## --get-dispatch-text: the dispatch of the session as the run was given it, from the sandbox's input/ (MDAT_SPAWN_SANDBOX_ROOT, else the
 ## sandbox of the spawn id): dispatch.md, the copy of the board item, and the run's own input scan, each a section of its own through
-## the markdown merge (--intern-merge-md-files, F2.1), in that order. The scan is THIS member's (input-scan.<member>.md), else the
+## the markdown merge (--intern-merge-md-files), in that order. The scan is THIS member's (input-scan.<member>.md), else the
 ## session's input-scan.md. Alone, dispatch.md is printed as it is. conversation.md is the thread, which
 ## --get-session-thread serves; pointers.md and the MAGIC copies are references the dispatch names, and the scans of routines run inline
 ## (input-scan.<routine>.md) are those calls' own.
@@ -393,7 +392,7 @@ AgentsToolsThisSessionCheckpoint(){ ## push|rewind|exit, then the operation's ar
 ## session chat floor reads past and the run's own last post. Bound to the session of the call (ThisSession); the floor is
 ## removed after the whole seconds given (0 removes it now), so a later wait reads the session channel from the start again.
 AgentsToolsThisSessionFloorRemove(){ ## the operation's arguments
-	local floorOp="$1" floorSeconds="${2:-}" floorDir floorPointers floorMember floorTemp
+	local floorSeconds="${2:-}" floorDir floorPointers floorMember floorTemp
 	if [ $# -ne 2 ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --session-floor-remove: syntax is --session-floor-remove <seconds>" >&2
 		return 1
@@ -639,27 +638,8 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	printf 'OK: --idle-wait: at the end of this round the harness waits on %s for any message addressed to this run; %s%s.%s\n' "$idleShown" "$idleTail" "$idleQuiet" "$idleOpenNote"
 }
 
-## ---- --set-session-topic / --set-session-chapter ----
-## The session's title (topic) and its one-line chapter. The topic is the session-comment header on every
-## record of the session -- the title the thread shows -- and the thread's root post is edited to carry it;
-## the chapter is a one-line file, sessions/<id>/chapter, and a one-line announcement in the thread. The
-## executor of the session sets them directly; anyone else's bare call is refused (rc 3) with the escalation
-## options, through the authority gate (AgentsToolsAuthorityGate/AgentsToolsAuthorityExit).
-
 ## The dispatcher is loaded on its first call, never at load: most loads of this file never call it.
 type DistroAgentsTools > /dev/null 2>&1 || DistroAgentsTools(){ unset -f DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" && DistroAgentsTools "$@" ; }
-## The intern-op dispatch: DistroAgentsTools --intern-op-set-session-topic|--intern-op-set-session-chapter.
-## Sourced with $@ intact; matches only these names, so a source from DistroAgentsSession.fn.sh is a no-op here.
-case "$1" in
-	--intern-op-set-session-topic)
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSetSessionTopic.include"
-	;;
-	--intern-op-set-session-chapter)
-		shift
-		AgentsToolsThisSessionSetChapter "$@"
-		return $?
-	;;
-esac
 
 ## ---- --set-session-topic and --set-session-chapter ----
 ## The topic, what the session is about: the title in lists and statuses (the `session-comment`

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 ##
-## AgentTestingTools.fn.sh -- any member's personal tool for testing (F7.6): the way a member communicates a testing need or task to the testing
+## AgentTestingTools.fn.sh -- any member's personal tool for testing: the way a member communicates a testing need or task to the testing
 ## system and to magic-tester. A tool that takes work in: nobody reads results from it. So far: --request-tests, which puts tests into the one
 ## retest queue of the machine (the options of --retest-queue) and files one inquiry into magic-tester's inbox naming the need. What the
 ## testing system hands out (the testbed, its lists, the runs) is DistroAgentsTesting.fn.sh's.
@@ -37,7 +37,7 @@ AgentTestingTools(){
 		DistroAgentsContext --run-from-detect
 		DistroAgentsContext --distro-path-auto
 	fi
-	## The common option set (F2.2): a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
+	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
 	## The front door every operation of this file passes, as the DistroAgents* tools pass it: the common options after the name taken, and the member
 	## from the environment placed first for a member-first operation where no --team-member is given.

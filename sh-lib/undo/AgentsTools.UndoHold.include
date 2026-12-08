@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.UndoHold.include -- the marker a promise of undo leaves where a cleaner would
-## delete (S13.19), and the kinds of act that promise answers for. Sourced, never run. Functions
+## delete, and the kinds of act that promise answers for. Sourced, never run. Functions
 ## only, so a cleaner, the GC and the owner's purge all load it with no other effect.
 ##
 ## A marker is `undo.hold` in the folder it protects, one line per open record, and a line is

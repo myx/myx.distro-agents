@@ -18,7 +18,7 @@ AgentsToolsManagerConsoleUser(){
 	AgentsToolsManagerConsoleAccount || printf 'unknown\n'
 }
 
-## The name a person at the console acts under (F6.10), in a message and in an answer: `user-<account>`, the account as the system gives it, in the
+## The name a person at the console acts under, in a message and in an answer: `user-<account>`, the account as the system gives it, in the
 ## small letters, digits and hyphens a name of a member takes. The one place that says it. Nothing and rc 1 where the system gives no account,
 ## or one with no letter or digit in it: the name is never made up, and what is done under it is refused by whoever asks.
 AgentsToolsManagerConsoleMember(){

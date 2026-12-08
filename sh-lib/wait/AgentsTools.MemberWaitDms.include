@@ -9,7 +9,7 @@
 type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 
-## THE DMS (sketch 3.2): `dms:<member>`, every message of every direct conversation of the member, under its user identity and the
+## THE DMS: `dms:<member>`, every message of every direct conversation of the member, under its user identity and the
 ## team bot's, from the session's pointer of the source (`dms:<member>`, the newest DM returned) -- a part of the floor of a wait whose
 ## routine names it in `wait-sources:`, so a DM that came while the member worked is not lost to a Wait that starts later. The roster of the conversations is kept in the
 ## session for agentsWaitDmsRosterSeconds; each DM is one read from the pointer. A client-* member's DMs are the human-owner
@@ -61,7 +61,7 @@ AgentsWaitProbeDms(){
 			## The roster, kept for its time in the session: a list of conversations changes far more rarely than they are read.
 			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 			if [ -n "$probeRosterFile" ] && [ -s "$probeRosterFile" ] && { AgentsToolsFileMtimeInto probeRosterAt "$probeRosterFile" || probeRosterAt=0 ; } && [ $(( probeNow - probeRosterAt )) -lt "$agentsWaitDmsRosterSeconds" ] ; then
-				## The kept roster is read by the shell, no process (call-path audit row 15); the trailing newlines go as a command substitution took them.
+				## The kept roster is read by the shell, no process; the trailing newlines go as a command substitution took them.
 				probeRoster="" ; IFS= read -r -d '' probeRoster < "$probeRosterFile" 2> /dev/null || :
 				while [ "${probeRoster%$'\n'}" != "$probeRoster" ] ; do probeRoster="${probeRoster%$'\n'}" ; done
 			else
@@ -111,7 +111,7 @@ AgentsWaitProbeDms(){
 				while IFS= read -r probeLine ; do
 					case "$probeLine" in "CONV|"*) ;; *) continue ;; esac
 					probeConv="" probeKind="" probeIdentity="" probeParty="" probeLatest="-"
-					## The line is split by the shell, no tr process per line (call-path audit row 15).
+					## The line is split by the shell, no tr process per line.
 					for probeIdentArg in ${probeLine//|/ } ; do
 						case "$probeIdentArg" in
 							id=*) probeConv="${probeIdentArg#id=}" ;;

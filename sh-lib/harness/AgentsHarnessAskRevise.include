@@ -159,7 +159,7 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 		revSuperseded="${revPrev:-$askTs}"
 		MDSC_CMD="$harnessAskName" AgentsToolsAskPostClose "$revRecord" "$revSuperseded" superseded edit
 	fi
-	## A proposal's emoji stand under its root alone (F9.4): its reply carries none, and a changed one no more than the first.
+	## A proposal's emoji stand under its root alone: its reply carries none, and a changed one no more than the first.
 	[ "$toolKind" = "proposal" ] || AgentsHarnessAskReact "$askChannel:$revTs" "$revAsBot" add $revNew
 	revOut="$( printf '%s' "$askBody" | "$BASH" "$revTools" --intern-op-pending-reply-revise "$toolPendingId" --from-stdin --revision-ts "$revTs" --select "$toolSelect" --options "$toolOptions" \
 		--fields "$( AgentsHarnessAskFields )" --revised-by "$harnessAgent" ${revSuperseded:+--superseded "$revSuperseded"} --context "$harnessAskName" 2>&1 )" || {

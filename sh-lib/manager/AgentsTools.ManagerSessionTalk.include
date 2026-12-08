@@ -10,7 +10,7 @@
 ##
 ## A MESSAGE FROM THE CONSOLE IS A PERSON'S: it is from `user-<account>` (AgentsToolsManagerConsoleMember), the account at the
 ## console, under the authority rule of F6.10, never from magic-coordinator or any other member. It goes through the one
-## path every message of a session takes, the session chat file (F9.1): where the session has a Slack thread it is left in the
+## path every message of a session takes, the session chat file: where the session has a Slack thread it is left in the
 ## inbox of the session for the communications writer (--intern-session-comms --inject), which sends it into the thread as the
 ## account, recording it first and stamping it when Slack has it; where the session has no thread it is recorded in the chat file
 ## itself with the conversation `local`, posts nothing, and is the floor of the session's members all the same (F9.2,
@@ -95,7 +95,7 @@ case "$1" in
 			case "$messageKnown" in *" $messageMember "*) ;; *) messageKnown="$messageKnown$messageMember " ;; esac
 		done <<< "$scopeListed"
 		## A session with no run of a member has no reader: its lead runs under its own session id and never reads this session's chat file, so a message left here
-		## would be reported as delivered and read by nobody (epic S10.22). It is refused, and the console is told what to do instead.
+		## would be reported as delivered and read by nobody. It is refused, and the console is told what to do instead.
 		if [ "$messageKnown" = " " ] ; then
 			## The runs this session started, from the kept per-session list (the records naming it as parent-session-id): each runs under its own
 			## session id, and that id is where a message reaches its lead. Named here, so the console is told the id and not only the rule.
@@ -190,7 +190,7 @@ case "$1" in
 		done <<< "$scopeListed"
 		[ "$joinName" != "-" ] || joinName=""
 		case "$joinState" in
-			## ANY SESSION on this host (sketch 5.4): one that reads running may be a stuck one, since a stuck run keeps its process. A coordinator run that still holds its seat in it
+			## ANY SESSION on this host: one that reads running may be a stuck one, since a stuck run keeps its process. A coordinator run that still holds its seat in it
 			## is the proxy's to refuse, in its own words.
 			finished|waiting|unclosed|running|starting|failed) ;;
 			*)

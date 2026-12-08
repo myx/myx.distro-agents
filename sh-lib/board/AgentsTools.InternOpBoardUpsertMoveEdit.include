@@ -323,12 +323,12 @@ case "$1" in
 			esac
 		fi
 
-		## A CLOSE IS NOT A WAY PAST A WAIT (task-20261117T2332Z): an item in board-parked, or one whose
+		## A CLOSE IS NOT A WAY PAST A WAIT: an item in board-parked, or one whose
 		## `condition:` stands, is a decision nobody has taken, so no close takes it. The closing moves are
 		## the three a finished item ends in. The condition is read off the body this write leaves, before
 		## its own `--header:` operations apply, so a close that answers the condition in its own body is
 		## let through and one that removes it by a header operation is still refused. A CONDITION THE
-		## MODEL CALLS CLEARED IS NO HOLD (task-20261122T1850Z): `met:` and `none:` clear the wait, and only
+		## MODEL CALLS CLEARED IS NO HOLD: `met:` and `none:` clear the wait, and only
 		## the text the one test calls unmet refuses the close. The include holding that test is sourced at
 		## the top of this file.
 		case " $agentsBoardConcludedStates " in

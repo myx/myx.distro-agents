@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.InternCommsIngest.include -- one pass of the comms source ingest for one source (S1.12 §3): the operation a comms
+## AgentsTools.InternCommsIngest.include -- one pass of the comms source ingest for one source: the operation a comms
 ## service thread runs for each source it ingests, and the only way a source is read. Sourced from DistroAgentsTools.fn.sh's
 ## `--intern-comms-ingest` arm; needs $1/$@/$MDSC_CMD from dot-sourcing. The events, the pointer, the store and its own rules are
 ## AgentsTools.CommsIngest.include's, stated once in myx.distro-agents/MAGIC.md. A pass it cannot read leaves the pointer where it was.
@@ -18,7 +18,7 @@ case "$1" in
 		if [ "${5:-}" = "--folder" ] && [ -n "${6:-}" ] && [ -z "${7:-}" ] ; then ingestOpFolder="${6}" ; fi
 		if [ "${5:-}" = "--as-bot" ] && [ "${6:-}" = "--folder" ] && [ -n "${7:-}" ] && [ -z "${8:-}" ] ; then ingestOpBot="--as-bot" ; ingestOpFolder="${7}" ; fi
 		if [ "${2:-}" != "--run" ] || [ -z "$ingestOpMember" ] || [ -z "$ingestOpChannel" ] || { [ -n "${5:-}" ] && [ -z "$ingestOpBot" ] && [ -z "$ingestOpFolder" ] ; } ; then
-			printf '%s\n' "$MDSC_CMD --intern-comms-ingest -- one pass of the comms source ingest for one source: it reads the source from its pointer's floor, writes the events the store does not hold, and moves the pointer to the last id it wrote (S1.12)." >&2
+			printf '%s\n' "$MDSC_CMD --intern-comms-ingest -- one pass of the comms source ingest for one source: it reads the source from its pointer's floor, writes the events the store does not hold, and moves the pointer to the last id it wrote." >&2
 			printf '%s\n' "" >&2
 			printf '%s\n' "  $MDSC_CMD --intern-comms-ingest --run <member> <channel id> [--as-bot] [--folder <path>]" >&2
 			set +e ; return 1

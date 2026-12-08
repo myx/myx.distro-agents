@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.DutyRoutine.include -- what makes a run a duty (S18.4): a routine of one of the duty kinds, `work-duty` or
+## AgentsTools.DutyRoutine.include -- what makes a run a duty: a routine of one of the duty kinds, `work-duty` or
 ## `off-duty`, whose short name ends the file. The kinds are one list here, because every test of a duty record reads it:
 ## the schedule's own duty lookup and its lifetime, the kept list of duty records, the harness's own duty test, the spawner's
 ## one-instance rule and its joined-session rule, the spawn limit, the proxy's continue and the supervise resume.

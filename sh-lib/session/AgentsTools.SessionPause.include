@@ -6,7 +6,7 @@ type AgentsSessionMarkerFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-
 ## AgentsTools.SessionPause.include -- the paused state of a session or of one run: the flag, the one question
 ## every pause point asks, and the end that removes it. Sourced, never run. Functions only.
 ## The flag is `paused` in `sessions/<id>/`, holding `<when> <by>`; the folder is the session's or one run's.
-## MAGIC.md, "A session or a run is paused (S19)", states what holds it and where the points ask.
+## MAGIC.md, "A session or a run is paused", states what holds it and where the points ask.
 ##
 
 ## rc 0 while the named run, or the session it belongs to, is paused.

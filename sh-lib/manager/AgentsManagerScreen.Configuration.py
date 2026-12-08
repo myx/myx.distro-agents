@@ -382,7 +382,7 @@ def checksFocus(state, row):
     return checksSummary(state, state.path, row, None) if row["kind"] == "checker-run" else None
 
 
-## The row `Run Config Checker...` of the folder asks what the key `r` asks (F11.7): the run of the checks, once, unless it runs.
+## The row `Run Config Checker...` of the folder asks what the key `r` asks: the run of the checks, once, unless it runs.
 def askCheckRun(state, row):
     shown = demandRead(state)
     if not shown:
@@ -415,7 +415,7 @@ registerPlugin({
     "registries": {"wizards": "plain"},
     "rows": {
         "configuration": (("checker", "Config Checker", "checker", True), ("keys", "Server Keys", "keys", True)),
-        ## the key that runs the checks, `r`, as a row of the folder too (F11.7)
+        ## the key that runs the checks, `r`, as a row of the folder too
         "configuration/checker": (("run", "Run Config Checker", "checker-run", False),),
     },
     "focus": {"configuration/*": "settingsFocus", "configuration/checker": "checksFocus", "configuration/keys": "keysFocus"},
@@ -460,10 +460,10 @@ registerPlugin({
 })
 
 
-## ---- what the tooling sees: `Diagnostics` (F11.7) ----
+## ---- what the tooling sees: `Diagnostics` ----
 
 ## Read-only views of what the tooling sees, in the Configuration: the resolved tooling context, as `--intern-context-show` prints it, a line each, `<name>: <value>`, a credential
-## in the one form of a credential (F11.8) by the operation itself. The screen shows what it printed, a row each, and changes nothing.
+## in the one form of a credential by the operation itself. The screen shows what it printed, a row each, and changes nothing.
 def parseContextLevels(readKey, level, text):
     rows = []
     for printed in text.split("\n"):

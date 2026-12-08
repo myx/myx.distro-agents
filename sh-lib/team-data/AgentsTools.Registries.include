@@ -120,7 +120,7 @@ AgentsToolsRegistryAgentsIndicesBuild(){ ## the operation as it was called, regi
 ##
 ## session-id is the session's own shared id (spawn-id for a lone spawn); spawn-id is this row's own spawn. Every column after exit-code was appended, never inserted.
 ##
-## refused is the record's own `refused:` header: the count of every refusal this run hit, not only the one that ended it (sketch 3.6), kept by
+## refused is the record's own `refused:` header: the count of every refusal this run hit, not only the one that ended it, kept by
 ## the closer from the harness's own marker, the same shape `restarts` already has. `-` where the run was never refused, or carries no such header.
 ##
 ## started-at, resolved-at and session-comment are the record's own headers of those names: when the run started, when its closed state was recorded, and how its session was named.

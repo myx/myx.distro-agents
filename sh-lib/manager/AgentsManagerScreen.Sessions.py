@@ -118,34 +118,15 @@ def parseSessionRows(text):
 SESSIONS_OF = "sessions"
 
 
-## What `--manager-session-list` printed, as what the screen keeps of it (SESSIONS_OF).
-def parseSessionLevels(text):
-    return {SESSIONS_OF: parseSessionRows(text)}
-
-
-## The rows of the sessions the last read of the list gave, or None until it has answered.
-def sessionRowsHeld(state):
-    return state.rows.get(SESSIONS_OF)
-
-
 ## What `--manager-session-closed-list` printed, as what the screen keeps of it (CLOSED_OF): the same row form, from the window
 ## of the append-only index rather than from the live blocks, so the closed list costs what it shows.
 CLOSED_OF = "closed-sessions"
 
 
-def parseClosedLevels(text):
-    return {CLOSED_OF: parseSessionRows(text)}
-
-
-## The rows of the closed window the last read gave, or None until it has answered.
-def closedRowsHeld(state):
-    return state.rows.get(CLOSED_OF)
-
-
 ## Every session row the screen holds, the live ones first and then the closed window's: what a list that spans both reads from.
 def everySessionRow(state):
-    held = sessionRowsHeld(state)
-    closedHeld = closedRowsHeld(state)
+    held = state.rows.get(SESSIONS_OF)
+    closedHeld = state.rows.get(CLOSED_OF)
     if held is None and closedHeld is None:
         return None
     return list(held or ()) + list(closedHeld or ())
@@ -157,7 +138,7 @@ def everySessionRow(state):
 def participantRow(run, rowId, label):
     row = newRow(rowId, label, "record", run["spawn"] != "-")
     row["run"] = run
-    row["tail"] = runStateText(run)
+    row["tail"] = run["state"]
     row["look"] = BOLD if run["live"] == "running" else PLAIN
     return row
 
@@ -168,12 +149,6 @@ def participantRow(run, rowId, label):
 def tokensShort(value):
     more = "+" if value.endswith("+") else ""
     return shortCount(value[:len(value) - len(more)]) + more
-
-
-## The state of an agent, as the registry derives it: `thinking`, `tool`, `waiting`, `idling`, `parked` or `finished`.
-## The word says what it is doing already, so nothing is added to it.
-def runStateText(run):
-    return run["state"]
 
 
 ## The line `control` of the left pane of a session: whether its control thread lives, with
@@ -360,7 +335,7 @@ def tokensText(tokens):
 ## the kind of each (paneTable). A column no agent has a word for is left out.
 AGENT_COLUMNS = (
     ("MEMBER", lambda run, store: run["member"], "key"),
-    ("STATE", lambda run, store: runStateText(run), "enum"),
+    ("STATE", lambda run, store: run["state"], "enum"),
     ("SINCE", lambda run, store: unspaced(run["started"]) if run["resolved"] == "-" else "until " + unspaced(run["resolved"]), "text"),
     ("TOKENS", lambda run, store: shortCount(str(sum(int(store[name]) for name in ("in", "cacheRead", "cacheWrite", "out"))))
      if all(store.get(name, "").isdigit() for name in ("in", "cacheRead", "cacheWrite", "out")) else "", "text"),
@@ -409,7 +384,7 @@ def runLines(run, width, info=None, limit=0):
     waits = waitingText(run, store)
     toolAge = toolAgeText(run)
     lines = factLines([
-        ("state", runStateText(run), stateLook(runStateText(run))),
+        ("state", run["state"], stateLook(run["state"])),
         ("death", run.get("reason", "")),
         ("status", unspaced(run["status"])),
         ("process", unspaced(run["live"])),
@@ -595,7 +570,7 @@ def routinesSummary(state, path, row, form):
 
 ## The row of a session in the list of the sessions, by its id, or None.
 def sessionRowOf(state, sessionId):
-    for row in sessionRowsHeld(state) or ():
+    for row in state.rows.get(SESSIONS_OF) or ():
         if row["id"] == sessionId and row.get("session"):
             return row
     return None
@@ -787,14 +762,14 @@ def killSays(target, rows=None, note=""):
                     "Its 1 live agent ends" if len(alive) == 1 else "Its %d live agents end" % len(alive)))
             else:
                 lines.append("No agent of it is alive: nothing is ended.")
-            lines.extend("  %-18s %-16s %s" % (run["member"], runStateText(run), unspaced(run["spawn"])) for run in alive[:KILL_SHOWN])
+            lines.extend("  %-18s %-16s %s" % (run["member"], run["state"], unspaced(run["spawn"])) for run in alive[:KILL_SHOWN])
             if len(alive) > KILL_SHOWN:
                 lines.append("  and %d more" % (len(alive) - KILL_SHOWN))
             lines.append(note)
     else:
         run = target["run"]
         lines = ["KILL the agent %s alone" % target["label"],
-                 "run %s, %s" % (target["id"], runStateText(run)),
+                 "run %s, %s" % (target["id"], run["state"]),
                  "of the session %s" % target["sessionLabel"]
                  + (" (%s)" % run["session"] if target["sessionLabel"] != run["session"] else ""),
                  "It ends the hard way: no closure runs, it is asked nothing. The others run on."]
@@ -1225,8 +1200,7 @@ def askPrompt(state, row):
 ## required, since the operation would start a session on its brief block alone, and the
 ## engine of the dialogs holds that. The session is started through
 ## the operation, once, with the prompt on its standard input and no word of it among its
-## arguments: by the default routine where the list stands on its first row, as the free
-## prompt always was; or the member the list stands on, alone, as `n` starts one.
+## arguments: by the default routine where the list stands on its first row; or the member the list stands on, alone, as `n` starts one.
 def submitPrompt(state, dialog, button):
     prompt = dialogValue(dialog, "prompt").rstrip("\n")
     who = dialogValue(dialog, "who")
@@ -1322,7 +1296,7 @@ def launchFocus(state, row):
 ## The sessions that are live, in the order of the list: the live blocks hold no finished session, which leaves them for `Closed Sessions`.
 ## Another host's `unknown-foreign` session stands here too: its row says closed, and its state is what the list is ruled by.
 def activeSessionRows(state, path):
-    held = sessionRowsHeld(state)
+    held = state.rows.get(SESSIONS_OF)
     if held is None:
         return None
     return [one for one in held if one["session"]["phase"] == "active" or one["session"]["state"] == "unknown-foreign"]
@@ -1331,7 +1305,7 @@ def activeSessionRows(state, path):
 ## The sessions that are closed: every one the list gave a phase other than `active`.
 def closedSessionRows(state, path):
     ## None UNTIL THE WINDOW ANSWERS: the live list holds no closed session to stand in for it.
-    held = closedRowsHeld(state)
+    held = state.rows.get(CLOSED_OF)
     if held is None:
         return None
     ## `Closed Sessions` is the sessions this console has seen closed: another host's, `unknown-foreign`, is never one of them.
@@ -1348,7 +1322,7 @@ def tokensNumber(row):
 
 ## The sessions whose tokens are known, the ones that ate most first; those with equal tokens keep the order of the list.
 def topTokenRows(state, path):
-    held = sessionRowsHeld(state)
+    held = state.rows.get(SESSIONS_OF)
     if held is None:
         return None
     pairs = [(tokensNumber(one), one) for one in held]
@@ -1359,7 +1333,7 @@ def topTokenRows(state, path):
 ## in. Its id is the id of its run, or where it has none the session it is in and the place it stands in there.
 def agentRows(state, keep, held=None):
     if held is None:
-        held = sessionRowsHeld(state)
+        held = state.rows.get(SESSIONS_OF)
     if held is None:
         return None
     rows = []
@@ -1389,7 +1363,7 @@ def waitingAgentRows(state, path):
 
 ## The agents that are closed: the runs that are finished or failed.
 def closedAgentRows(state, path):
-    held = closedRowsHeld(state)
+    held = state.rows.get(CLOSED_OF)
     return None if held is None else agentRows(state, lambda run: run["state"] in RUN_CLOSED_STATES, held)
 
 
@@ -1397,8 +1371,8 @@ def closedAgentRows(state, path):
 ## the sessions of the list read (the sessions of a member are there too), and where it is not there, among the rows of the list the
 ## level was entered from. None until one of them has been read.
 def participantRows(state, path):
-    ## THE SESSION IS THE ONE THE LEVEL ABOVE LISTS, and no other: a lookup by id among every session read anywhere made this list depend on a read some
-    ## other part of the screen had made, so a tree that lists live sessions showed the runs of a whole history it never asked for.
+    ## THE SESSION IS THE ONE THE LEVEL ABOVE LISTS, and no other: a lookup by id among every session read anywhere would make this list depend on a
+    ## read some other part of the screen made, and show runs it never asked for.
     found = None
     for one in listedRows(state, path[:-1]) or ():
         if one["id"] == path[-1] and one.get("session"):
@@ -1580,7 +1554,7 @@ ACTIVITY_STATE_OF = "activity:state"
 ## of this page: the rows the retention keeps say nothing about the team now.
 def activitySummary(state, path, row, form):
     rows = [[label, FOLDER_WORDS.get(folderId, "-")] for folderId, label, kind, dive in fixedRowsShown(state, path)]
-    held = [one for one in sessionRowsHeld(state) or () if one.get("session") and one["session"]["phase"] == "active"]
+    held = [one for one in state.rows.get(SESSIONS_OF) or () if one.get("session") and one["session"]["phase"] == "active"]
     agents = [run for one in held for run in one["session"]["runs"]]
     running = len([run for run in agents if run.get("live") == "running"])
     waiting = len([run for run in agents if run["state"] == "waiting"])
@@ -1674,7 +1648,7 @@ ROW_FORMS["routines"] = {"parse": routinesLevels}
 
 ## The levels of the `sessions` read: registered with the list, so the list asks the form rather than naming this parser.
 def sessionsLevels(readKey, level, text):
-    return parseSessionLevels(text)
+    return {SESSIONS_OF: parseSessionRows(text)}
 
 
 ROW_FORMS["sessions"] = {"parse": sessionsLevels}
@@ -1683,7 +1657,7 @@ ROW_FORMS["sessions"] = {"parse": sessionsLevels}
 ## The levels of the `closed-sessions` read: the same row form as the live sessions, kept under its own key, so a page of the
 ## closed window lands beside the live rows rather than in their place.
 def closedSessionsLevels(readKey, level, text):
-    return parseClosedLevels(text)
+    return {CLOSED_OF: parseSessionRows(text)}
 
 
 ROW_FORMS["closed-sessions"] = {"parse": closedSessionsLevels}

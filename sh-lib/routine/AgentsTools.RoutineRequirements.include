@@ -92,7 +92,7 @@ AgentsToolsSessionRoutineFileInto(){ ## variable name, session id
 	return 1
 }
 
-## THE DELIVERABLES IN FORCE FOR A SESSION (S6.27 stage 5): the `deliverables:` lines of the routine its stack has on top,
+## THE DELIVERABLES IN FORCE FOR A SESSION: the `deliverables:` lines of the routine its stack has on top,
 ## else of the routine its record names, as its run reads them. The tooling copies them, so a handback and a review carry
 ## the routine's own declaration and never the member's account of it. Nothing where the session records no frame and
 ## names no routine, and nothing where that routine declares none.
@@ -156,7 +156,7 @@ AgentsToolsRoutineOverrideAsk(){ ## the requirement, the routine file name
 AgentsToolsRoutineStartAsk(){ ## the member the run is, the routine file, the requirement, what is missing (words), the session id, the run id
 	local askFile askName askRc=0 warnFile warnKey warnCount
 	mkdir -p "$MMDAPP/.local/temp" || return 0
-	## COUNTED (sketch 6.1, S17.12): one line a count, in the cache the agents' other counters live in, so a start that keeps
+	## COUNTED: one line a count, in the cache the agents' other counters live in, so a start that keeps
 	## warning about the same requirement is seen. `<requirement>:<routine> <count>`, rewritten whole, one writer.
 	warnFile="$MMDAPP/.local/cache/agents/routine-start-warnings.txt"
 	warnKey="$3:${2%.routine.md}"
@@ -303,7 +303,7 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 					return 0
 				;;
 			esac
-			## A ROUTINE THAT DECLARES A DELIVERABLE MAY NOT ALSO DECLARE `review-by: none` (S6.27 stage 5): `none`
+			## A ROUTINE THAT DECLARES A DELIVERABLE MAY NOT ALSO DECLARE `review-by: none`: `none`
 			## closes the item with no verdict, so a declared deliverable would have no judge and the step would close
 			## on a claim. Read of the key as the run reads it, its kind routine's lines included.
 			if [ "$reqValue" = "none" ] && [ -n "$( AgentsToolsRoutineKeyLines "$reqFile" deliverables )" ] ; then
@@ -337,7 +337,7 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 		;;
 
 		deliverables)
-			## ONE ITEM A LINE, AND NO ITEM HOLDS THE LIST'S SEPARATOR (S6.31): the item a review judges keeps
+			## ONE ITEM A LINE, AND NO ITEM HOLDS THE LIST'S SEPARATOR: the item a review judges keeps
 			## them joined by `;` on one header line (AgentsReviewToReview), and reads them back by that same
 			## character (AgentsReviewPromptPost), so an item holding one would reach the judge as two.
 			## The routine's own lines are read here, builtins only: a start is a call path, and the shared

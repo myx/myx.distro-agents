@@ -21,7 +21,7 @@ AgentsToolsJiraAdfValidate() {
 	return 0
 }
 
-## A HUMAN ASSIGNEE BELOW TIER-CLIENT, WHILE `learning` IS ON (S20.8): the human-owner's one-time permission, and one-time means
+## A HUMAN ASSIGNEE BELOW TIER-CLIENT, WHILE `learning` IS ON: the human-owner's one-time permission, and one-time means
 ## each assignment. A contact is a person of the other side by definition -- the store keeps persons, never our members -- so
 ## the tier is the whole test: `tier-client` and `tier-admin` are allowed standing, and anything else asks him. `is-owner: yes` is his
 ## own record and asks nobody. ASKED DIRECTLY, not through the authority rule: a coordinator holds that rule over any run, and

@@ -24,7 +24,7 @@
 ## `vault`, `inbox` where the path lies under the team data root's board/, vault/ or inboxes/, and `docs` for any other.
 ##
 ## Every closing `}` below is preceded by a `;` (magic-developer's reference/shell.md axiom).
-## A SOURCE FILE THAT CANNOT BE READ IS NAMED ON STDERR, and counted in one closing line (S6.47): without it the file
+## A SOURCE FILE THAT CANNOT BE READ IS NAMED ON STDERR, and counted in one closing line: without it the file
 ## answers as one with nothing in it, and a query that answered nothing reads as a complete empty answer.
 ##
 
@@ -139,7 +139,7 @@ function scanFile(path,    rel, line, inFront, lineNo, inFence, fenceMark, mark,
 		sectionLines++ ; sectionText[sectionLines] = line ;
 	} ;
 	close(path) ;
-	## A FILE THAT COULD NOT BE READ IS NAMED (S6.47), never left as a file with nothing in it: getline returns -1 for
+	## A FILE THAT COULD NOT BE READ IS NAMED, never left as a file with nothing in it: getline returns -1 for
 	## a file it could not open or read, and 0 at end of file, and the loop above stops on both.
 	if (readRc < 0) { unreadCount++ ; printf "# could not be read, so its sections are not in this answer: %s\n", path > "/dev/stderr" ; } ;
 	flushSection() ;

@@ -342,7 +342,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		setTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$setOut" )"
 		setThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$setOut" )"
 		setAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$setOut" )"
-		## An addressee with no Slack account of its own stands among the addressees by its member name (S21.20).
+		## An addressee with no Slack account of its own stands among the addressees by its member name.
 		[ -n "$setAddressees" ] || setAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }' <<< "$setOut" )"
 		setAsking="$( printf '%s\n' "$setOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
 		if [ -z "$setChannel" ] || [ -z "$setTs" ] || [ -z "$setAddressees" ] ; then

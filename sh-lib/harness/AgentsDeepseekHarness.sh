@@ -33,7 +33,7 @@ HARNESS_CREDENTIAL_NAMES="DEEPSEEK_API_KEY"
 ## 1,048,576-token context and 393,216 output tokens on each. Re-verify there before trusting
 ## these numbers again; a value the API refuses is corrected here and nowhere else.
 ## A model an exported HARNESS_MODEL_LIGHT or HARNESS_MODEL_MAIN names stands ahead of the
-## leg's own: the console exports the model name of the preset a spawn runs on (F10.2), and
+## leg's own: the console exports the model name of the preset a spawn runs on, and
 ## nothing else does. The default is the leg's. Best effort, as the service is: a model this
 ## account cannot reach fails at the wire, not here.
 HARNESS_MODEL_FROM_LIGHT="${HARNESS_MODEL_LIGHT:+name}" ; HARNESS_MODEL_FROM_MAIN="${HARNESS_MODEL_MAIN:+name}"

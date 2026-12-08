@@ -315,7 +315,7 @@ def areaLines(text, width):
     return lines
 
 
-## The margins of a dialog (F11.0): its frame (its shadow never counted) stands DIALOG_MARGIN_COLUMNS cells from the terminal at each side and
+## The margins of a dialog: its frame (its shadow never counted) stands DIALOG_MARGIN_COLUMNS cells from the terminal at each side and
 ## DIALOG_MARGIN_LINES lines from the menu bar above and from the status line under it, wherever the terminal holds the dialog with them. Where it
 ## cannot, the dialog has no margin at all and uses the whole desktop, never something in between (dialogPlan). The big dialog (a command followed
 ## to its end) is held where the terminal gives it DIALOG_COLUMNS cells and DIALOG_BIG_LEAST_LINES lines inside its margins, and grows with the

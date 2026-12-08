@@ -164,7 +164,7 @@ AgentsHarnessOpenModelTable(){
 		"deepseek-r1*|131072|32768|thinking:disabled|the R1 distill cards (131072 of position embeddings, generation length 32,768), read 2026-10-28; the hosted V4 line has other limits (api-docs.deepseek.com, the DeepSeek leg) and gets the default row" \
 		"llama*3.[123]*[-:_]8b*|131072|8192|omit|https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/MODEL_CARD.md Llama 3.1 8B: context length 128k (3.2: .../llama3_2/MODEL_CARD.md and 3.3: .../llama3_3/MODEL_CARD.md also 128k), output a budget, read 2026-10-28" \
 		"llama*3.[123]*|131072|8192|omit|the Llama 3.1, 3.2 and 3.3 cards (.../llama3_1, llama3_2, llama3_3/MODEL_CARD.md): 128k, read 2026-10-28; not matched: Llama 3 (8k), Llama 2, Llama 4" \
-		"*|32768|8192|omit|the reasonable default of the universal leg (sketch 13.1), for a model no row above was read for: the window of the Qwen3 line and the output of its 8b row, nothing sent for effort none; a preset that knows its server sets PRESET_CONTEXT_MAX_SIZE"
+		"*|32768|8192|omit|the reasonable default of the universal leg, for a model no row above was read for: the window of the Qwen3 line and the output of its 8b row, nothing sent for effort none; a preset that knows its server sets PRESET_CONTEXT_MAX_SIZE"
 }
 
 ## The machine profile a model's size suits, 1, 2 or 3 as above, or - where the name carries no size: 4b and smaller are

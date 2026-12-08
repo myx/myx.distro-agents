@@ -92,7 +92,7 @@ AgentsToolsRunRouteAvailable(){ ## session, member, the asking run's spawn recor
 		AgentsToolsSpawnRuns "$availId" "$availCandidate" > /dev/null 2>&1 || continue
 		return 0
 	done
-	## The record is found by the store's own reader, never by an `ls` process (call-path audit row 44).
+	## The record is found by the store's own reader, never by an `ls` process.
 	local availAny
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
@@ -143,7 +143,7 @@ AgentsToolsRunRoute(){ ## spawn record path, `default` for the address it has wh
 		if AgentsToolsAssertBareName "$routeHop" "the agent-less parent" AgentsToolsRunRoute 2> /dev/null \
 			&& AgentsSessionRunRecordInto routeParent "$routeHop" \
 			&& [ "$( AgentsToolsFrontmatterKey "$routeParent" agent-less )" = true ] ; then
-			## The parent stands for its caller: the address its own record names, the one its `owner:` is (S5 item 1).
+			## The parent stands for its caller: the address its own record names, the one its `owner:` is.
 			routeOne="$( AgentsToolsFrontmatterKey "$routeParent" "$agentsRunRouteField" )"
 			## A parent naming itself is no hop: that is the one run which takes no matter at all (S5 item 1, the cycle guard).
 			if AgentsToolsRunRouteValid "$routeOne" && [ "${routeOne%%:*}" != "$routeHop" ] ; then printf '%s\n' "$routeOne" ; return 0 ; fi

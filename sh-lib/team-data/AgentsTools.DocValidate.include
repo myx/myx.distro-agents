@@ -199,7 +199,7 @@ AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules
 	gateKind="$gateStore-item.$( AgentsToolsItemNameType "$gateName" )"
 	## A vault type word is not its contract's name (`investigation` is `vault-item.investigation-report`): the contracts say which is which.
 	[ "$gateStore" != vault ] || gateKind="$( AgentsToolsDocValidateVaultKind "$( AgentsToolsDocValidateVaultItemWord "$gateName" )" )" || :
-	## AN AUDIT SESSION LOG IS NAMED BY ITS SESSION, NOT BY THE CONTRACT (sketch 9.1, S8): `session-<ts>-<member>-<sid8>.log`
+	## AN AUDIT SESSION LOG IS NAMED BY ITS SESSION, NOT BY THE CONTRACT: `session-<ts>-<member>-<sid8>.log`
 	## and its `-part<N>` rolls are checked against `audit-item.transcript`, and the two rules the log cannot carry -- the type
 	## word, which is `session` here, and the frontmatter block, which a roll has none of -- are not asked of it. Every other
 	## rule of the contract still is.

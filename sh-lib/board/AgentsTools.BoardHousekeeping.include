@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.BoardHousekeeping.include -- the acting half of the board's pass, by the tooling and no agent (F3.1, F7.12): what a dead spawn
+## AgentsTools.BoardHousekeeping.include -- the acting half of the board's pass, by the tooling and no agent: what a dead spawn
 ## left open is closed. Sourced, never run; functions only. Called by the main loop at each iteration (the board is settled for the work-duty
 ## session of the coordinator to read), and by the take of the advance lock (AgentsToolsRoutineLockTakeOwn: the call is idempotent).
 ##
@@ -11,7 +11,7 @@
 ## Closes what a dead spawn left open, silently on stdout, so the reads after it see the moved items: a started sandbox record whose session
 ## is dead (a local one by process list, any other by age), the dispatch item it links, a running dispatch item whose own record already ended,
 ## and a review item whose reviewer session has ended. And starts the control thread of each session that needs one and has none alive.
-## THE HANDBACK NOBODY READ (S27.3): a review item still waiting for its verdict past the review
+## THE HANDBACK NOBODY READ: a review item still waiting for its verdict past the review
 ## limit is a problem, and the scan says it from outside, by listing and checking, so a run parked
 ## on a handback nobody looked at is told to the member that should have read it. Run before the
 ## reviewer fallback, so an item whose reviewer is gone is escalated to the member the fallback
@@ -115,7 +115,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	case "$measureText" in
 		*"**NOTE:** no scan was made"*) return 0 ;;
 	esac
-	## A STALE PARK MARK GOES FIRST (S6.14): a mark an accept left beside its run's settled record holds that
+	## A STALE PARK MARK GOES FIRST: a mark an accept left beside its run's settled record holds that
 	## session in `awaiting-review` for good, and this pass is the one that already closes what a dead spawn left open.
 	AgentsToolsSpawnProxyStaleParkClear
 	startedRows="$( printf '%s\n' "$measureText" | LC_ALL=C awk 'NF == 13 && $6 == "spawn-started" && $8 != "-" { print ; }' )"
@@ -246,7 +246,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 			"$emptyName" "$( hostname -s 2> /dev/null )" "$( date -r "$emptyDir" +"%Y-%m-%d %H:%M %z" 2> /dev/null )" 2> /dev/null | AgentsSpawnRecordWrite "$emptyName" \
 			&& housekeepingLog="${housekeepingLog}housekeeping: closed sandbox $emptyName as a failed launch, which wrote no record"$'\n'
 	done
-	## A review item that has waited past the limit for a verdict is raised to its reviewer (S27.3).
+	## A review item that has waited past the limit for a verdict is raised to its reviewer.
 	## A wait folder no Wait has touched for 7 days is abandoned state, swept on this pass and never on a Wait round.
 	find "$MMDAPP/.local/agents/sessions" -maxdepth 2 -type d -name wait -mtime +7 -exec rm -rf {} + 2> /dev/null || :
 	housekeepingLog="${housekeepingLog}$( AgentsToolsReviewUnseenEscalate "$2" )
@@ -265,7 +265,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 			## A member of any workspace stays too (AgentsTools.TeamRegistry.include), not this one's own index alone.
 			*) if reviewDir="$( AgentsToolsTeamMemberDirectory "$reviewBy" )" && [ -f "$reviewDir/SKILL.md" ] ; then continue ; fi ; reviewId="$reviewBy" ;;
 		esac
-		## The live column is the twelfth word and the state the thirteenth (S27.4): a live run reads its activity word, never `running`.
+		## The live column is the twelfth word and the state the thirteenth: a live run reads its activity word, never `running`.
 		sessionKind="$( printf '%s\n' "$measureText" | LC_ALL=C awk -v wantSession="$reviewId" '
 			NF == 13 && $2 == wantSession { sawRow = 1 ; if ( $12 == "running" || $13 == "waiting" ) { sawLive = 1 ; } ; }
 			END { if ( sawLive ) { print "live" ; } else if ( sawRow ) { print "ended" ; } ; }
@@ -292,11 +292,11 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 			housekeepingLog="${housekeepingLog}housekeeping: $itemName review-by -> magic-coordinator"$'\n'
 		fi
 	done
-	## AN END MARK A REFUSAL OR A RATE LIMIT LEFT (S6.37): the root message of a session whose marks Slack did not take
+	## AN END MARK A REFUSAL OR A RATE LIMIT LEFT: the root message of a session whose marks Slack did not take
 	## is asked again here, by the pass that already runs over the dead records. One that lands becomes the session's end.
 	type AgentsToolsSpawnProxyRootMarkRetry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.include"
 	AgentsToolsSpawnProxyRootMarkRetry || :
-	## A CLOSED SESSION'S LEFTOVER PROCESSES (S5.2): a detached command a run started is kept in its session's folder with the pid it began as, and nothing
+	## A CLOSED SESSION'S LEFTOVER PROCESSES: a detached command a run started is kept in its session's folder with the pid it began as, and nothing
 	## ended it when the session did. That folder is the harness's own part, so this pass names each session the rows above say has nothing alive and the
 	## harness ends what it holds, telling one line a process it ended.
 	type AgentsHarnessProcessLeftoversEnd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include"

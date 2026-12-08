@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.TeamDataThread.include -- the work of the one thread that commits and pushes the team data (S12.4), run on the shared
+## AgentsTools.TeamDataThread.include -- the work of the one thread that commits and pushes the team data, run on the shared
 ## on-demand thread (S12.11, AgentsTools.OnDemandThread.include). Sourced, never run. One function, used both as the thread's handler
 ## and as its tick. The operation that runs it is --intern-team-data-commit (AgentsTools.InternTeamDataCommit.include).
 ##
@@ -21,7 +21,7 @@ teamPassDir=""
 teamPassOwedFile=""
 teamPassPushOwed=""
 
-## THE STORE'S OWN GIT IS THIS THREAD'S WORK (S12.13): `sync <store> <origin> <branch>`, `head <lock path> <branch> <blobs|session>` and
+## THE STORE'S OWN GIT IS THIS THREAD'S WORK: `sync <store> <origin> <branch>`, `head <lock path> <branch> <blobs|session>` and
 ## `push <branch>`. A lock's resync, its head fetch and its push leave the acquiring process and arrive here, on the queue that already
 ## serialises every commit and push of this one checkout. The answer's first line is `ok` or `failed`, then the reason or the values read.
 AgentsToolsTeamDataThreadRequest(){ ## the request's fields...
@@ -113,7 +113,7 @@ AgentsToolsTeamDataResyncRun(){ ## store root, origin url, branch
 		printf 'failed\n%s\n' "${resyncOut:-the resync failed and said nothing}"
 		return 0
 	fi
-	## A pull that lands takes the audit log family out of the index, and every resync pushes what it left ahead (S12.4, task-20261113T1619Z).
+	## A pull that lands takes the audit log family out of the index, and every resync pushes what it left ahead.
 	type AgentsToolsTeamDataAuditUntrack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 	AgentsToolsTeamDataAuditUntrack "the store's resync" || :
 	AgentsToolsTeamDataPushIfAhead "the store's resync" || :
@@ -198,7 +198,7 @@ AgentsToolsTeamDataThreadPass(){
 }
 
 AgentsToolsTeamDataThreadPassLocked(){
-	## A REQUEST OF THE STORE'S GIT IS SERVED HERE TOO (S12.13): a lock asks for its resync, its head read and its push, and this pass
+	## A REQUEST OF THE STORE'S GIT IS SERVED HERE TOO: a lock asks for its resync, its head read and its push, and this pass
 	## runs them, so no second process moves the checkout the commits below move. A word this thread does not know is refused by name:
 	## it is never taken for a commit pass, which would answer `done` to a request nobody served.
 	case "${1:-}" in

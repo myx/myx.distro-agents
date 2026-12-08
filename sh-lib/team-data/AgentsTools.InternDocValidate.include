@@ -3,13 +3,13 @@
 
 ##
 ## AgentsTools.InternDocValidate.include -- --intern-doc-validate <kind> <file|--from-stdin>: the one
-## validator of a document against its contract (F5.3). Read-only: it reads the document and prints
+## validator of a document against its contract. Read-only: it reads the document and prints
 ## one row per fault, `<file>:<line>: <rule>: <text>`, and exits non-zero where it printed any. It
 ## needs no store, no model and no decision. Sourced from its arm of DistroAgentsTools.fn.sh, so
 ## $1 is the operation and `local` is the operation's own. Its rule sets, one for each kind, are
 ## AgentsTools.DocValidateRuleSets.include. Kinds built so far: `routine`, the contract of a `*.routine.md` skillset file
 ## (magic-team/contracts/routine.contract.format.md); and `document`, the self-check of any document
-## against itself (F5.7): what it cites, counts, adds up and says twice; and `epic`, an epic against its contract
+## against itself: what it cites, counts, adds up and says twice; and `epic`, an epic against its contract
 ## (magic-team/contracts/epic.contract.format.md, AgentsEpicCheck.awk), whose structural rules refuse; and every team-data type, `<store>-item.<type>`
 ## (`board-item.task`), whose rule set is its contract (AgentsTools.DocValidate.include, F5.3). The rules of `routine`
 ## refuse; the rules of `document` arrive REPORTING, rows of a `report-` rule that refuse nothing; each rule of a

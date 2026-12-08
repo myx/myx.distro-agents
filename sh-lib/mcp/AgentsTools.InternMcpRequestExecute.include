@@ -70,7 +70,7 @@ AgentsMcpExecuteRun(){
 										mcpOutput=''
 										## BSD head refuses -n 0, so no whole line means no read at all.
 										if [ 0 -lt "${mcpLineCount:-0}" ] ; then
-											## The whole lines are cut once into a file the shell reads and `wc` counts (call-path audit row 14).
+											## The whole lines are cut once into a file the shell reads and `wc` counts.
 											head -n "$mcpLineCount" "$mcpJobsDir/$mcpJob/lines.$AGENTS_MCP_REQ_SEQ" > "$mcpJobsDir/$mcpJob/lines.$AGENTS_MCP_REQ_SEQ.whole" 2>/dev/null
 											mcpOutput="$( < "$mcpJobsDir/$mcpJob/lines.$AGENTS_MCP_REQ_SEQ.whole" )"
 											printf '%s\n' "$(( mcpCursor + $( LC_ALL=C wc -c < "$mcpJobsDir/$mcpJob/lines.$AGENTS_MCP_REQ_SEQ.whole" ) ))" > "$mcpJobsDir/$mcpJob/cursor"

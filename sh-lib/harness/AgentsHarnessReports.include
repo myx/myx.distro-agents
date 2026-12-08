@@ -16,7 +16,7 @@ AgentsHarnessFormalBody(){ ## block `<Section>/<heading>`
 	ASKP_BLOCK="$1" AgentsToolsAskPostFill block report.post.format.md "" 2> "$harnessScratch/report-post.err"
 }
 
-## The deliverables of the routine in force, as a handback carries them (S6.27 stage 5): the routine's own
+## The deliverables of the routine in force, as a handback carries them: the routine's own
 ## `deliverables:` lines, one item a line and each under `- `, copied by the tooling and never composed by the member.
 ## Nothing where the session runs no routine, or its routine declares none, so the label is left out as any empty field is.
 AgentsHarnessReportDeliverables(){
@@ -270,7 +270,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 			printf 'ERROR: SubagentHandback: checklist_pending_count must be a whole number of pending items, got: %s. Nothing was sent.\n' "$toolPendingCount" ; return 0
 		;;
 	esac
-	## THE LIST BEFORE A HANDBACK (S22.1): an item whose own text names this handback is that step itself, closed by the send
+	## THE LIST BEFORE A HANDBACK: an item whose own text names this handback is that step itself, closed by the send
 	## below and never counted. Every other pending item is counted, and the call is refused unless that is the number it
 	## declares, so one refusal reconciles the caller's count with the list's. An item in progress is never counted. A session
 	## that kept no list says so in the handback and declares 0. Local files only: the list, and the count this call declared.
@@ -314,7 +314,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	if [ "$toolOthers" -gt 0 ] ; then
 		toolUnfinished="${toolUnfinished:+$toolUnfinished$'\n\n'}Still open in this session's CheckList, and listed here as unfinished:"$'\n'"${toolOther%$'\n'}"
 	fi
-	## AN APPLY NAMES ITS TREE AND READS IT BACK (task-20261117T2241Z): a handback whose own words say a file was applied
+	## AN APPLY NAMES ITS TREE AND READS IT BACK: a handback whose own words say a file was applied
 	## carries that file as <place>:<path> and its read-back, else it is refused here, naming what is missing. A report that
 	## claims no apply is not measured, so ordinary work reports are untouched.
 	type AgentsToolsApplyReportFaults > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ApplyReport.include"
@@ -407,7 +407,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	## (AgentsHarnessDismissedAfter). Its report moves nothing to review.
 	## A work duty is the exception: it lives on in its wait, and the main loop decides when it goes (AgentsToolsScheduleDutyLifetime).
 	if [ -f "$harnessScratch/send.delivered" ] && AgentsHarnessReportsNone && ! AgentsHarnessWorkDuty ; then
-		## One that runs still need ends once they have ended (F6.9): kept until then.
+		## One that runs still need ends once they have ended: kept until then.
 		if AgentsHarnessDismissWaits > /dev/null ; then
 			AgentsToolsSessionDismissHold "$MDAT_SPAWN_SESSION_ID" "tooling (this run reports to no one, and its report is given)" handback-given
 			rm -f "$harnessScratch/send.delivered"
@@ -425,7 +425,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	if [ -f "$harnessScratch/send.delivered" ] && AgentsHarnessDismissedBy > /dev/null ; then
 		: > "$( AgentsHarnessDismissedFile ).handback" 2> /dev/null || :
 	fi
-	## A DELIVERED HANDBACK WITH NOTHING PENDING PARKS THE RUN (S27.2), where a verdict can arrive.
+	## A DELIVERED HANDBACK WITH NOTHING PENDING PARKS THE RUN, where a verdict can arrive.
 	[ ! -f "$harnessScratch/send.delivered" ] || AgentsHarnessParkOnHandback || :
 	## A delivered handback, posted to Slack or left in the caller's inbox, moves the session's
 	## own item running -> review once, recorded in its Decisions and transcript
@@ -455,7 +455,7 @@ AgentsHarnessHandbackNext(){ ## the outcome field
 	return 0
 }
 
-## THE PARK DECISION (S27.2), taken where a run's handback has been delivered. A run parks only
+## THE PARK DECISION, taken where a run's handback has been delivered. A run parks only
 ## where a verdict can arrive and nothing is still open, and the mark it leaves is the one home
 ## of that fact. Prints nothing; never fails its caller.
 AgentsHarnessParkOnHandback(){

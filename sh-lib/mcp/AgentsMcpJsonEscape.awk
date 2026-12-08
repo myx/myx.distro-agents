@@ -6,7 +6,7 @@
 ## The four controls JSON has a two-byte escape for use it: the backslash-u-0009 form
 ## costs six bytes for a tab, and every line of a Read result carries one, so a
 ## 2000-line read paid 8 KB for nothing.
-## A byte that cannot start or continue a valid UTF-8 character is replaced by U+FFFD (S21.20):
+## A byte that cannot start or continue a valid UTF-8 character is replaced by U+FFFD:
 ## a provider's own JSON parser refuses a request body carrying one unconverted, as "invalid
 ## unicode code point". A valid multi-byte sequence passes through unchanged, lead and every
 ## continuation byte checked; nothing here re-encodes what was already good UTF-8.

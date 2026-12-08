@@ -10,7 +10,7 @@ AgentsToolsTeamMember(){
 	local teamActing teamAccount
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	teamActing="$( AgentsToolsActingMember )"
-	## A root session, never minted through a spawn, names itself here (S21.21): no tooling
+	## A root session, never minted through a spawn, names itself here: no tooling
 	## file read this before, so it fell to user-<account> even where it was a real member.
 	[ -n "$teamActing" ] || teamActing="${MDAT_TEAM_MEMBER:-}"
 	if [ -n "$teamActing" ] ; then printf '%s' "$teamActing" ; return 0 ; fi
@@ -236,7 +236,7 @@ AgentsToolsCommonRun(){ ## main function, tool script, operation, arguments...
 			runRest=( "$runMember" ${runRest[@]+"${runRest[@]}"} )
 			agentsCommonPlaced=yes
 			type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
-			## NOTHING CARRIES THE MEMBER'S FOLDER (S12 row 16): the bring answers whether the member can be brought at all and
+			## NOTHING CARRIES THE MEMBER'S FOLDER: the bring answers whether the member can be brought at all and
 			## which of its settings are read elsewhere; the call goes on here, and each reader of its folder resolves that folder
 			## from the member registries at its own entry.
 			runBrought="$( AgentsToolsMemberSkillsetBring "$runMember" "$runOp" )" || return 1
@@ -247,7 +247,7 @@ AgentsToolsCommonRun(){ ## main function, tool script, operation, arguments...
 			type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 			AgentsToolsActingMemberCheck "$runGivenMember" "${runOp#--}" || return 1
 		else
-			## The console answers as user-<account>, never as a member it names (F6.10): its own default, or nothing.
+			## The console answers as user-<account>, never as a member it names: its own default, or nothing.
 			runMember="$( AgentsToolsTeamMember )"
 			if [ "$runGivenMember" != "$runMember" ] ; then
 				echo "$MDSC_CMD: ${runOp#--}: ⛔ ERROR: this is the console, which answers as ${runMember:-user-<account>} and never as another member, and --team-member names $runGivenMember -- nothing was done" >&2

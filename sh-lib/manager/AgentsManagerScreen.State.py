@@ -91,12 +91,12 @@ class ManagerState:
         self.activeOnly = False
         ## whether the lists of ALPHABETICAL show their rows by name, not in the order of the operation
         self.alphabetical = False
-        ## the filter of the list typed with `/` (F11.12): the words that narrow the rows
+        ## the filter of the list typed with `/`: the words that narrow the rows
         ## already read, and whether its line is open
         self.listFilter = ""
         self.listFilterOpen = False
         ## whether the left window shows the full table of the level instead of the selected
-        ## row's own view (F11.12)
+        ## row's own view
         self.fullTable = False
         ## the rows the last answer of a list gave when it was asked with what its filter
         ## adds: level key -> ids

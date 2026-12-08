@@ -58,7 +58,7 @@ HARNESS_CREDENTIAL_NAMES="ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN"
 ## reasoning_effort. Which model belongs on which tier is the human-owner's call,
 ## and this is a proposal, not a decision taken here.
 ## A model an exported HARNESS_MODEL_LIGHT or HARNESS_MODEL_MAIN names stands ahead of the leg's own: the console
-## exports the model name of the preset a spawn runs on (F10.2), and nothing else does. The default is the leg's.
+## exports the model name of the preset a spawn runs on, and nothing else does. The default is the leg's.
 ## The macros low and normal or high resolve to the two models below; a name the preset gives resolves through the table.
 HARNESS_MODEL_FROM_LIGHT="${HARNESS_MODEL_LIGHT:+name}" ; HARNESS_MODEL_FROM_MAIN="${HARNESS_MODEL_MAIN:+name}"
 HARNESS_MODEL_LIGHT="${HARNESS_MODEL_LIGHT:-claude-sonnet-5-5}"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 ##
-## DistroAgentsTesting.fn.sh -- the testing, running and bookkeeping operations (F7.6), for
+## DistroAgentsTesting.fn.sh -- the testing, running and bookkeeping operations, for
 ## magic-tester, console human users and the console app. A subsystem interface: results are
 ## read from it. --skillset-validate-routine, a thin stub of the one validator, --intern-doc-validate,
 ## with no logic of its own; and the testbed (.local/agents/testing): --test-register, --test-update,
@@ -12,7 +12,7 @@
 ## The apply tool (W2) lives here too: --apply-tool mark|level|plan|review|apply, the one operation that applies a lane's work to a repository under
 ## $MMDAPP/.local/temp/live-apply.lock.
 ##
-## From DistroAgentsTools.fn.sh (F1.4): --retest-drain, --retest-queue, --retest-result, --send-report (sh-lib/harness/AgentsContext.FrontTable.include).
+## From DistroAgentsTools.fn.sh: --retest-drain, --retest-queue, --retest-result, --send-report (sh-lib/harness/AgentsContext.FrontTable.include).
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -37,7 +37,7 @@ case "$BASH" in
 	;;
 esac
 
-## The operations that came here from DistroAgentsTools.fn.sh (F1.4): every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
+## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
 DistroAgentsTestingMoved(){
 	local MDSC_CMD='DistroAgentsTesting' frontDone="" frontRc=0
 	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
@@ -84,7 +84,7 @@ DistroAgentsTesting(){
 			return $?
 		;;
 	esac
-	## The common option set (F2.2): a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
+	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)

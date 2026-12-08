@@ -104,9 +104,7 @@
 # the same before it starts accumulating verbatim code lines.
 #
 # JSON string escaping mirrors myx.common's agentMcpJsonEscape.awk exactly
-# (same control-char table, same backslash/quote handling; see
-# DistroAgentsTools.fn.sh:75-76's own comment on reusing that escaper) --
-# this script follows the same convention rather than inventing a second
+# (same control-char table, same backslash/quote handling) -- this script follows the same convention rather than inventing a second
 # escaper, applied per-segment (each plain/bold/italic span gets its own
 # pass) since bullet/header text, inline-style spans, and paragraph-line-
 # joining all need it independently rather than once over the whole input.
@@ -327,12 +325,8 @@ function emitTokens(   t, out, curText, curB, curI) {
 ## never opens strong -- that identifier survives BY THE SPEC, not by a guard
 ## of ours bolted on beside it.
 ##
-## READ THIS BEFORE "CORRECTING" ANY EXAMPLE IN THIS TREE:
-## CommonMark makes "*x*" ITALIC and "__x__" BOLD. The human-owner's own
-## illustrations said the reverse ("*bold*", "__ITALLIC__"), and he ruled
-## against his own illustrations in the same breath -- "IT IS NOT ME SETTING
-## THE FORMAT CORRECTNESS", "whatever is EXACTLY SUPPORTED BY NORMAL PROPER
-## MARKDOWN - WINS". So the SPEC wins over the examples, by his own ruling.
+## THE SPEC WINS OVER ANY EXAMPLE IN THIS TREE: CommonMark makes "*x*" ITALIC
+## and "__x__" BOLD, and an example that says the reverse is the example's fault.
 ## Verified differentially against pandoc's CommonMark reader.
 ##
 ## The input grammar is CommonMark; the output is Slack Block Kit. They are

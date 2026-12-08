@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.InternOpSetSessionTopic.include -- the operation `--intern-op-set-session-topic`, sourced by AgentsTools.ThisSession.include with the operation's arguments.
+## AgentsTools.InternOpSetSessionTopic.include -- `--intern-op-set-session-topic` and `--intern-op-set-session-chapter`, sourced by DistroAgentsTools.fn.sh with the operation's arguments.
+		local internSetOp="$1" internSessionId="" internFounderRecord=""
 		shift
-		local internSessionId="" internFounderRecord=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--session-id) internSessionId="$2" ; shift 2 ;;
@@ -21,5 +21,6 @@
 				fi
 			fi
 		fi
+		[ "$internSetOp" = --intern-op-set-session-topic ] || { AgentsToolsThisSessionSetChapter "$@" ; return $? ; }
 		AgentsToolsThisSessionSetTopic "$@"
 		return $?

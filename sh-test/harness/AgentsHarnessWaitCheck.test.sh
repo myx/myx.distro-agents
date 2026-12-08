@@ -173,14 +173,14 @@ rigSlackEscapes(){ ## log file
 ## it actually measured instead of `1` against `1`.
 rigWithin(){ ## value, ceiling
 	case "$1" in
-		''|*[!0-9]*) printf 'not-a-number-%s' "$1" ; return 0 ;;
+		''|*[!0123456789]*) printf 'not-a-number-%s' "$1" ; return 0 ;;
 	esac
 	[ "$1" -le "$2" ] || { printf 'over-%s-by-%s' "$2" "$(( $1 - $2 ))" ; return 0 ; }
 	printf 'within-%s' "$2"
 }
 rigAtLeast(){ ## value, floor
 	case "$1" in
-		''|*[!0-9]*) printf 'not-a-number-%s' "$1" ; return 0 ;;
+		''|*[!0123456789]*) printf 'not-a-number-%s' "$1" ; return 0 ;;
 	esac
 	[ "$1" -ge "$2" ] || { printf 'under-%s' "$2" ; return 0 ; }
 	printf 'at-least-%s' "$2"
@@ -265,16 +265,16 @@ rigOp(){ ## output basename, the member the wait acts as, then the operation's o
 			opLeft=$(( opLeft - 1 ))
 		done
 		printf 'rig: the wait did not return within %ss, and was killed\n' "$rigOpGuard" >> "$rigTmp/$opName.err"
-		kill -TERM "$opPid" 2>/dev/null
+		kill -TERM "$opPid" 2>/dev/null || :
 		sleep 2
-		kill -KILL "$opPid" 2>/dev/null
+		kill -KILL "$opPid" 2>/dev/null || :
 		## The operation names its own working directory after its own pid, so a
 		## killed run's leftovers are removable by name rather than by pattern.
 		rm -rf -- "$rigOpWs/.local/temp/mdat-member-wait.$rigMember.$opPid"
 	) &
 	opWatchPid=$!
 	wait "$opPid" || rigOpStatus=$?
-	kill -TERM "$opWatchPid" 2>/dev/null
+	kill -TERM "$opWatchPid" 2>/dev/null || :
 	wait "$opWatchPid" 2>/dev/null || :
 	opEnd="$( date +%s )"
 	rigOpElapsed=$(( opEnd - opStart ))
@@ -771,13 +771,13 @@ rigNew(){ ## output basename, then the operation's own arguments
 			opLeft=$(( opLeft - 1 ))
 		done
 		printf 'rig: the wait did not return within %ss, and was killed\n' "$rigNewGuard" >> "$rigNewErr"
-		kill -TERM "$opPid" 2>/dev/null
+		kill -TERM "$opPid" 2>/dev/null || :
 		sleep 2
-		kill -KILL "$opPid" 2>/dev/null
+		kill -KILL "$opPid" 2>/dev/null || :
 	) &
 	opWatchPid=$!
 	wait "$opPid" || rigNewStatus=$?
-	kill -TERM "$opWatchPid" 2>/dev/null
+	kill -TERM "$opWatchPid" 2>/dev/null || :
 	wait "$opWatchPid" 2>/dev/null || :
 	opEnd="$( date +%s )"
 	rigNewElapsed=$(( opEnd - opStart ))
@@ -1096,7 +1096,7 @@ rigActReads="$( LC_ALL=C awk '$0 == "conversations.replies" { hitCount++ ; } END
 rigActRounds="$( LC_ALL=C awk '/^# waited: / { roundText = $0 ; sub(/.*bound, /, "", roundText) ; sub(/ poll round.*/, "", roundText) ; print roundText ; }' "$rigNewOut" )"
 ## The first round reads both threads; a later round reads only a source that is due, so the reads are at least two and never
 ## more than two a round (the last round inside the bound reads the sources whose TTL has run out).
-rigAssert "two Slack thread sources: two reads per round, no more" "$( [ "$rigActReads" -ge 2 ] && [ "$rigActReads" -le $(( ${rigActRounds:-0} * 2 )) ] && printf within || printf "$rigActReads reads in ${rigActRounds:-?} rounds" )" "within"
+rigAssert "two Slack thread sources: two reads per round, no more" "$( [ "$rigActReads" -ge 2 ] && [ "$rigActReads" -le $(( ${rigActRounds:-0} * 2 )) ] && printf within || printf '%s reads in %s rounds' "$rigActReads" "${rigActRounds:-?}" )" "within"
 rigVerdict "the backoff counts from the newest activity: a fresh question or own post resets it to 5s, the 300s cap and formula unchanged"
 
 ## ---------------------------------------------------------------------------

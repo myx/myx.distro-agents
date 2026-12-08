@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SuperviseCopy.include -- the supervisor copies a file from one session sandbox to another (epic S13.6), always
+## AgentsTools.SuperviseCopy.include -- the supervisor copies a file from one session sandbox to another, always
 ## a real copy and never a link. Sourced, never run; functions only.
 ##
 ## WHY IT IS NOT cp. A supervisor may copy between two runs' sandboxes with its own shell, and every shell it has sits in a

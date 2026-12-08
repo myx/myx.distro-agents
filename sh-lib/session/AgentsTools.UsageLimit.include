@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.UsageLimit.include -- a run that the provider refused or blocked, and why: the API usage
-## limit and the date it reopens, and (sketch 3.6) every other refusal or block that ended a run, with its
+## limit and the date it reopens, and every other refusal or block that ended a run, with its
 ## reason and the date access returns where the message gives one. The store file keeps its old name,
 ## `usage-limit`. Sourced, never run. Functions only.
 ##

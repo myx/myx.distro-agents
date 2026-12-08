@@ -1,4 +1,4 @@
-# AgentsContactsIndex.awk -- the one reader of the contact records (F7.10), over the person files of the store given as the input
+# AgentsContactsIndex.awk -- the one reader of the contact records, over the person files of the store given as the input
 # files. One row a record that is asked for, TAB-separated:
 #   contact <id> <display-name> <organisation> <reached-by> <matched-on> <scope-tiers> <language> <tier>
 #   tier is the record's own `tier:` word, `-` with none, so a reader of a row never has to guess it.

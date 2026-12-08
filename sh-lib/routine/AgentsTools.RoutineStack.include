@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.RoutineStack.include -- the routine stack a session records (S6.27): the frames it starts
+## AgentsTools.RoutineStack.include -- the routine stack a session records: the frames it starts
 ## with, the bottom one first, the one line its opening post shows, and the four moves that change them.
 ## A frame is one routine in one state: `pending`, `open`, `current`, `done` or `skipped`. A move writes
 ## the frames back and appends one line of its own, `<routine-stack-<verb>:> <routine> by: <who>
@@ -183,7 +183,7 @@ AgentsToolsRoutineStackFrameClosed(){ ## session id, the item whose accept close
 	return 0
 }
 
-## ONE RUN'S FRAME AS THE SUPERVISOR READS IT (S6.27 stage 6): `<the routine on top><TAB><epoch when it came into force, or -><TAB><frames
+## ONE RUN'S FRAME AS THE SUPERVISOR READS IT: `<the routine on top><TAB><epoch when it came into force, or -><TAB><frames
 ## still open below it><TAB><push and rewind moves that named the routine on top>`. A frame's instant is its last move line's `at:`,
 ## and where the session has never moved it is the record's own `started-at`, which the record already carries. One awk of the one
 ## record and then the package's own ISO reader, so a scan pays two processes for the runs that are live. A record with no frame
@@ -229,7 +229,7 @@ AgentsToolsRoutineStackFrameRow(){ ## record path
 	return 0
 }
 
-## THE FRAME ONCE ITS ACCEPT'S ITEM HAS MOVED (S6.27 stage 4): the item is in `processed`, so the frame that asked for
+## THE FRAME ONCE ITS ACCEPT'S ITEM HAS MOVED: the item is in `processed`, so the frame that asked for
 ## it is closed whatever the record's state was before the accept. The record's stack is read from the item's own child.
 AgentsToolsBoardAcceptFrameClosed(){ ## item path, the item file name
 	local frameItem="$2" frameRecordPath="" frameRecordCandidate frameSpawn frameSession frameLive
@@ -300,7 +300,7 @@ AgentsToolsRoutineStackStartStep(){ ## the CheckList file, the step names, one a
 ## requirement is. A replace skips the routine in force, so its reason is required. A replace writes the executor's
 ## CheckList, because the replaced routine's `step` items go; every other move leaves the list alone. Its result names
 ## the frame's steps and the step the run starts at, and a replace says how many items it dropped and kept.
-## THE MOVE'S OWN INSTANT IS ON ITS LINE (S6.27 stage 6): `routine-stack-<verb>: <routine> at: <date-time> by: <who>
+## THE MOVE'S OWN INSTANT IS ON ITS LINE: `routine-stack-<verb>: <routine> at: <date-time> by: <who>
 ## reason: <why>`. Nothing else in the record says when a frame moved, and the supervisor's `frame-stall` has no other
 ## source for its window than this line. The instant is the record's own date-time form, the one `started-at` carries.
 AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or return-to names, the reason, where it came from (chair|routine|tool)
@@ -364,7 +364,7 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 	## THE LIST THE MEMBER ACTUALLY HAS, never one the record's own folder happens to hold: the CheckList tool's own place
 	## (AgentsToolsSessionCheckListFile), so a move reads what the member wrote, whatever its record is filed under.
 	moveListFile="$( AgentsToolsSessionCheckListFile "$moveSession" "$moveMember" )"
-	## A REPLACE REWRITES THE LIST BY ITS MARKS (S6.27): the replaced routine's `step` items go, the new routine's steps
+	## A REPLACE REWRITES THE LIST BY ITS MARKS: the replaced routine's `step` items go, the new routine's steps
 	## are added before everything kept, and every other item keeps the source it had. Every other move leaves the list alone.
 	moveTopFile="$( AgentsToolsSpawnRoutineResolve "$moveTopName" 2> /dev/null )" || :
 	[ -z "$moveTopFile" ] || moveStepList="$( AgentsToolsRoutineStackSteps "$moveTopFile" "$moveSession" "$moveSpawn" 2> /dev/null )" || :

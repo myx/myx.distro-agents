@@ -37,7 +37,7 @@ rigRefuse(){
 rigTmp="$( rigTempDir AgentsReviewFlowCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigLivePids=""
-trap 'rigProcSignalWithChildren TERM $rigLivePids ; rigProcSignalKept TERM "$rigTmp/stand-in.notes" ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigProcSignalWithChildren TERM $rigLivePids || : ; rigProcSignalKept TERM "$rigTmp/stand-in.notes" || : ; rigControlThreadsEnd "$rigTmp" || : ; rm -rf -- "$rigTmp"' EXIT
 rigData="$rigTmp/data"
 rigWs="$rigTmp/ws"
 rigSpawned="$rigWs/.local/agents/spawned"
@@ -101,7 +101,7 @@ rigAssert(){ ## what is asserted, got, want
 ## environment as NAME=value words in rigEnv. Output into <result>, rc into <result>.rc.
 rigEnv=()
 rigRun(){ ## result file, command...
-	local runOut="$1" ; shift
+	local runOut="$1" runRc=0 ; shift
 	: > "$rigTmp/calls" ; : > "$rigTmp/bodies"
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_TMP="$rigTmp" RIG_SCENARIO="$rigTmp" "${rigEnv[@]+"${rigEnv[@]}"}" \
@@ -110,8 +110,8 @@ rigRun(){ ## result file, command...
 			case "$MDAT_DATA_ROOT" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			[ "$( command -v curl )" = "$RIG_TMP/bin/curl" ] || exit 98
 			cd "$MMDAPP" && exec "$@"
-		' rig "$@" > "$runOut" 2>&1
-	printf '%s' "$?" > "$runOut.rc"
+		' rig "$@" > "$runOut" 2>&1 || runRc=$?
+	printf '%s' "$runRc" > "$runOut.rc"
 }
 rigOp(){ ## result file, DistroAgentsTools.fn.sh args...
 	local opOut="$1" ; shift
@@ -186,7 +186,7 @@ rigRecord rig-child-1 spawn-started "" dispatch-20261008T1200Z-hb rig-child-1 'p
 parent-session-id: rig-par-1
 '
 ## parent-spawn-id is set twice above; the first one wins for every reader, so rewrite it.
-LC_ALL=C sed -i.bak 's/^parent-spawn-id: none$/parent-spawn-id: rig-par-1/' "$rigSpawned/rig-child-1/rig-child-1.spawn.md" && rm -f "$rigSpawned/rig-child-1/rig-child-1.md.bak"
+LC_ALL=C sed -i.bak 's/^parent-spawn-id: none$/parent-spawn-id: rig-par-1/' "$rigSpawned/rig-child-1/rig-child-1.spawn.md" && rm -f "$rigSpawned/rig-child-1/rig-child-1.spawn.md.bak"
 rigItem running dispatch-20261008T1200Z-hb rig-child-1
 rigTranscript rig-child-1
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-child-1 )
@@ -257,9 +257,9 @@ rigAssert "the reason is review-requested"                 "$( LC_ALL=C grep -c 
 rigAssert "Decisions names who asked and why"              "$( rigDecisions "$rigData/board/review/dispatch-20261008T1200Z-rq.md" 'review: review-requested: by keeper-myx: looks finished' )" 1
 rigItem running dispatch-20261008T1200Z-rqp rig-child-rqp
 rigRecord rig-child-rqp spawn-succeeded "" dispatch-20261008T1200Z-rqp
-LC_ALL=C sed -i.bak 's/^parent-spawn-id: none$/parent-spawn-id: rig-par-rq/' "$rigSpawned/rig-child-rqp/rig-child-rqp.spawn.md" && rm -f "$rigSpawned/rig-child-rqp/rig-child-rqp.md.bak"
+LC_ALL=C sed -i.bak 's/^parent-spawn-id: none$/parent-spawn-id: rig-par-rq/' "$rigSpawned/rig-child-rqp/rig-child-rqp.spawn.md" && rm -f "$rigSpawned/rig-child-rqp/rig-child-rqp.spawn.md.bak"
 rigRecord rig-par-rq spawn-succeeded "" ""
-LC_ALL=C sed -i.bak 's/^owner: keeper-myx$/owner: magic-tester/' "$rigSpawned/rig-par-rq/rig-par-rq.spawn.md" && rm -f "$rigSpawned/rig-par-rq/rig-par-rq.md.bak"
+LC_ALL=C sed -i.bak 's/^owner: keeper-myx$/owner: magic-tester/' "$rigSpawned/rig-par-rq/rig-par-rq.spawn.md" && rm -f "$rigSpawned/rig-par-rq/rig-par-rq.spawn.md.bak"
 rigEnv=( MDAT_SPAWN_AGENT=magic-tester MDAT_SPAWN_SESSION_ID=rig-par-rq )
 rigOp "$rigTmp/q1p" --request-review --team-member magic-tester dispatch-20261008T1200Z-rqp --reason "my child is done"
 rigEnv=()
@@ -286,35 +286,35 @@ printf '%s ' "$( date +%s )" ; echo "-- 4. a child ended with no handback (async
 rigEnv=( MDAT_SPAWN_SESSION_ID=rig-par-1 )
 rigRun "$rigTmp/p4" bash -c 'printf "rig brief" | bash "$0" --intern-op-agent-spawn-proxy keeper-myx --dispatch-doc:create' "$rigFn"
 rigEnv=()
-rigItem4="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/p4" | head -1 )" ; rigItem4="${rigItem4%.md}"
+rigItem4="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/p4" | sed -n 1p )" ; rigItem4="${rigItem4%.md}"
 rigAssert "the spawn starts"                               "$( LC_ALL=C grep -c '^STATUS=started$' "$rigTmp/p4" )" 1
 ## What is asserted below, not only the move: its Decisions and transcript lines land after it.
 rigSettled4(){
 	local settledSpawn
 	[ -f "$rigData/board/review/$rigItem4.md" ] || return 1
 	[ "$( rigDecisions "$rigData/board/review/$rigItem4.md" 'review: ended-without-handback' )" -ge 1 ] 2> /dev/null || return 1
-	settledSpawn="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigData/board/review/$rigItem4.md" | head -1 )"
+	settledSpawn="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigData/board/review/$rigItem4.md" | sed -n 1p )"
 	[ -n "$settledSpawn" ] && LC_ALL=C grep -q " REVIEW item=$rigItem4 kind=review " "$rigData"/audit/*/session-*"${settledSpawn:0:8}"*.log 2> /dev/null
 }
 rigWaitFor 40 rigSettled4
 rigAssert "its item lands in review once the child ends"   "$( rigLoc "$rigItem4" )" review
 rigAssert "review-reason ended-without-handback"           "$( LC_ALL=C grep -c -x 'review-reason: ended-without-handback' "$rigData/board/review/$rigItem4.md" )" 1
 rigAssert "Decisions records it"                           "$( rigDecisions "$rigData/board/review/$rigItem4.md" 'review: ended-without-handback' )" 1
-rigSpawn4="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigData/board/review/$rigItem4.md" | head -1 )"
-rigAssert "and its transcript does"                        "$( LC_ALL=C grep -h -c " REVIEW item=$rigItem4 kind=review " "$rigData"/audit/*/session-*"${rigSpawn4:0:8}"*.log 2> /dev/null | head -1 )" 1
+rigSpawn4="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigData/board/review/$rigItem4.md" | sed -n 1p )"
+rigAssert "and its transcript does"                        "$( LC_ALL=C grep -h -c " REVIEW item=$rigItem4 kind=review " "$rigData"/audit/*/session-*"${rigSpawn4:0:8}"*.log 2> /dev/null | sed -n 1p )" 1
 rigAssert "its record names the parent's own thread"       "$( LC_ALL=C grep -h -c -x 'parent-thread: CPAR00001:1700000000.000100' "$rigSpawned"/*/"$rigSpawn4.spawn.md" )" 1
 
 printf '%s ' "$( date +%s )" ; echo "-- 5. a --wait pass ended, its parent with no thread: review as wait-pass-ended, and where its handback goes --"
 rigRecord rig-par-nothread spawn-started "" "" rig-par-nothread
 rigRecord rig-coord-1 spawn-started CCOORD001:1700000000.000200 "" rig-coord-1
-LC_ALL=C sed -i.bak 's/^owner: keeper-myx$/owner: magic-coordinator/' "$rigSpawned/rig-coord-1/rig-coord-1.spawn.md" && rm -f "$rigSpawned/rig-coord-1/rig-coord-1.md.bak"
+LC_ALL=C sed -i.bak 's/^owner: keeper-myx$/owner: magic-coordinator/' "$rigSpawned/rig-coord-1/rig-coord-1.spawn.md" && rm -f "$rigSpawned/rig-coord-1/rig-coord-1.spawn.md.bak"
 rigEnv=( MDAT_SPAWN_SESSION_ID=rig-par-nothread )
 rigRun "$rigTmp/p5" bash -c 'printf "rig brief" | bash "$0" --intern-op-agent-spawn-proxy keeper-myx --dispatch-doc:create --wait' "$rigFn"
 rigEnv=()
-rigItem5="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/p5" | head -1 )" ; rigItem5="${rigItem5%.md}"
+rigItem5="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/p5" | sed -n 1p )" ; rigItem5="${rigItem5%.md}"
 rigAssert "the item is in review"                          "$( rigLoc "$rigItem5" )" review
 rigAssert "review-reason wait-pass-ended"                  "$( LC_ALL=C grep -c -x 'review-reason: wait-pass-ended' "$rigData/board/review/$rigItem5.md" )" 1
-rigSpawn5="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigData/board/review/$rigItem5.md" | head -1 )"
+rigSpawn5="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigData/board/review/$rigItem5.md" | sed -n 1p )"
 ## The child joined its parent's session, and its spawn opened that session's thread: the
 ## parent's own from then on, so the handback goes there, not to another session's thread.
 rigThread5="$( cat "$rigWs/.local/agents/sessions/rig-par-nothread/session.thread" 2> /dev/null )"
@@ -326,8 +326,8 @@ rigRecord rig-par-nothread-b spawn-started "" "" rig-par-nothread-b
 rigEnv=( MDAT_SPAWN_SESSION_ID=rig-par-nothread-b )
 rigRun "$rigTmp/p5b" bash -c 'printf "rig brief" | bash "$0" --intern-op-agent-spawn-proxy keeper-myx --dispatch-doc:create --wait --session-new' "$rigFn"
 rigEnv=()
-rigItem5b="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/p5b" | head -1 )" ; rigItem5b="${rigItem5b%.md}"
-rigSpawn5b="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigData/board/review/$rigItem5b.md" 2> /dev/null | head -1 )"
+rigItem5b="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/p5b" | sed -n 1p )" ; rigItem5b="${rigItem5b%.md}"
+rigSpawn5b="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigData/board/review/$rigItem5b.md" 2> /dev/null | sed -n 1p )"
 rigAssert "a child in a session of its own, its parent's session with no thread: the parent-thread is magic-coordinator's" \
 	"$( [ -e "$rigWs/.local/agents/sessions/rig-par-nothread-b/session.thread" ] && printf opened || printf none ):$( LC_ALL=C grep -h -c -x 'parent-thread: CCOORD001:1700000000.000200' "$rigSpawned"/*/"${rigSpawn5b:-none}.spawn.md" 2> /dev/null )" "none:1"
 ## The child's handback to session-parent now has somewhere to go.
@@ -336,7 +336,7 @@ rigLive rig-par-nothread
 rigRecord rig-child-fb spawn-started "" dispatch-20261008T1200Z-fb rig-child-fb 'parent-thread: CCOORD001:1700000000.000200
 parent-session-id: rig-par-nothread
 '
-LC_ALL=C sed -i.bak 's/^parent-spawn-id: none$/parent-spawn-id: rig-par-nothread/' "$rigSpawned/rig-child-fb/rig-child-fb.spawn.md" && rm -f "$rigSpawned/rig-child-fb/rig-child-fb.md.bak"
+LC_ALL=C sed -i.bak 's/^parent-spawn-id: none$/parent-spawn-id: rig-par-nothread/' "$rigSpawned/rig-child-fb/rig-child-fb.spawn.md" && rm -f "$rigSpawned/rig-child-fb/rig-child-fb.spawn.md.bak"
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-child-fb )
 rigTool "$rigTmp/h5" SubagentHandback '{"outcome":"fallback done"}'
 rigEnv=()
@@ -411,7 +411,7 @@ rigItem review dispatch-20261008T1200Z-rst rig-ended-ret
 rigOp "$rigTmp/v3" --return-review --team-member magic-coordinator dispatch-20261008T1200Z-rst --message "redo the rig step"
 rigAssert "the op succeeds"                                "$( cat "$rigTmp/v3.rc" )" 0
 rigAssert "it says it restarted the session"               "$( LC_ALL=C grep -c '^RETURN: restarted keeper-myx on dispatch-20261008T1200Z-rst' "$rigTmp/v3" )" 1
-rigNewRecord="$( for rigCandidate in "$rigSpawned/trk-rig-rst"/*.spawn.md ; do [ "${rigCandidate##*/}" = rig-ended-ret.md ] || printf '%s\n' "$rigCandidate" ; done | head -1 )"
+rigNewRecord="$( for rigCandidate in "$rigSpawned/trk-rig-rst"/*.spawn.md ; do [ "${rigCandidate##*/}" = rig-ended-ret.spawn.md ] || printf '%s\n' "$rigCandidate" ; done | sed -n 1p )"
 rigAssert "a new spawn joined the same sandbox"            "$( [ -n "$rigNewRecord" ] && LC_ALL=C grep -c -x 'spawned-by: dispatch-20261008T1200Z-rst' "$rigNewRecord" )" 1
 rigAssert "it carries the start context and the parent session of the run it replaces" \
 	"$( LC_ALL=C sed -n -e 's/^start-context: //p' -e 's/^parent-session-id: //p' "$rigNewRecord" | tr '\n' ' ' )" "inline rig-par-rst "
@@ -441,7 +441,7 @@ rigRecord rig-par-nth spawn-succeeded "" dispatch-20261008T1200Z-nth trk-rig-nth
 rigOwnerSessionThreadSet rig-par-nth CTHR00001:1700000000.000580 || rigRefuse "the session's thread could not be recorded"
 rigItem review dispatch-20261008T1200Z-nth rig-par-nth
 rigOp "$rigTmp/v3nth" --return-review --team-member magic-coordinator dispatch-20261008T1200Z-nth --message "redo the rig step"
-rigNewNthRecord="$( for rigCandidate in "$rigSpawned/trk-rig-nth"/*.spawn.md ; do [ "${rigCandidate##*/}" = rig-par-nth.md ] || printf '%s\n' "$rigCandidate" ; done | head -1 )"
+rigNewNthRecord="$( for rigCandidate in "$rigSpawned/trk-rig-nth"/*.spawn.md ; do [ "${rigCandidate##*/}" = rig-par-nth.spawn.md ] || printf '%s\n' "$rigCandidate" ; done | sed -n 1p )"
 rigAssert "the op succeeds"                                "$( cat "$rigTmp/v3nth.rc" )" 0
 rigAssert "the restarted run joins the session the run it replaces founded" \
 	"$( [ -n "$rigNewNthRecord" ] && LC_ALL=C grep -c -x 'session-id: rig-par-nth' "$rigNewNthRecord" )" 1
@@ -459,7 +459,7 @@ rigItem review dispatch-20261008T1200Z-np rig-ended-np
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID=rig-reviewer-np MDAT_SESSION_ID=rig-reviewer-np-session )
 rigOp "$rigTmp/v3np" --return-review --team-member magic-coordinator dispatch-20261008T1200Z-np --message "redo it once more"
 rigEnv=()
-rigNewRecord="$( for rigCandidate in "$rigSpawned/trk-rig-np"/*.spawn.md ; do [ "${rigCandidate##*/}" = rig-ended-np.md ] || printf '%s\n' "$rigCandidate" ; done | head -1 )"
+rigNewRecord="$( for rigCandidate in "$rigSpawned/trk-rig-np"/*.spawn.md ; do [ "${rigCandidate##*/}" = rig-ended-np.spawn.md ] || printf '%s\n' "$rigCandidate" ; done | sed -n 1p )"
 rigAssert "restarted with no parent session and no address, whoever returned it" \
 	"$( cat "$rigTmp/v3np.rc" ):$( [ -n "$rigNewRecord" ] && LC_ALL=C grep -c -e '^parent-session-id: ' -e "^$rigReportsTo: " "$rigNewRecord" )" "0:0"
 rigWaitFor 40 test -f "$rigData/board/review/dispatch-20261008T1200Z-np.md"
@@ -546,11 +546,11 @@ rigAssert "and the run is ended on it: marked as one whose report is given" \
 
 printf '%s ' "$( date +%s )" ; echo "-- 9g. the item of a run that reports to no one, and names no reviewer, closes straight to processed --"
 rigRun "$rigTmp/p9g" bash -c 'printf "rig brief" | bash "$0" --intern-op-agent-spawn-proxy keeper-myx --dispatch-doc:create --wait --reports-to none' "$rigFn"
-rigItem9g="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/p9g" | head -1 )" ; rigItem9g="${rigItem9g%.md}"
+rigItem9g="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/p9g" | sed -n 1p )" ; rigItem9g="${rigItem9g%.md}"
 rigAssert "processed, never in review, with no review in its Decisions" \
 	"$( rigLoc "$rigItem9g" ):$( rigDecisions "$rigData/board/processed/$rigItem9g.md" 'review: none' )" "processed:1"
 rigRun "$rigTmp/p9g2" bash -c 'printf "rig brief" | bash "$0" --intern-op-agent-spawn-proxy keeper-myx --dispatch-doc:create --wait --reports-to none --review-by magic-coordinator' "$rigFn"
-rigItem9g2="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/p9g2" | head -1 )" ; rigItem9g2="${rigItem9g2%.md}"
+rigItem9g2="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/p9g2" | sed -n 1p )" ; rigItem9g2="${rigItem9g2%.md}"
 rigAssert "control: one that names a reviewer goes to review as before" "$( rigLoc "$rigItem9g2" )" review
 
 printf '%s ' "$( date +%s )" ; echo "-- 9h. a run that reports to no one and founded its session ends on its report only once the others of that session have ended --"
@@ -678,7 +678,7 @@ rigAssert "DISMISSED went to the child: recorded in the trashed item's child ses
 rigAssert "the trashed copy records the ending"            "$( rigDecisions "$rigData/trash/dispatch-20261008T1200Z-tra.md" 'dismissed: trashed: sent DISMISSED' )" 1
 
 printf '%s ' "$( date +%s )" ; echo "-- 15. shutdown: every live child dismissed, recorded on its item --"
-rigProcSignalWithChildren TERM $rigLivePids
+rigProcSignalWithChildren TERM $rigLivePids || :
 rigLivePids=""
 : > "$rigTmp/ps.list"
 sleep 1
@@ -712,10 +712,10 @@ for rigStopSession in rig-live-ts-$$ rig-noword-ts-$$ rig-noword-reused-$$ rig-n
 	rig-join-ts-$$ rig-presplit-ts-$$ rig-found-ts-$$ rig-lost-ts-$$ rig-kids-ts-$$ rig-hung-ts-$$ rig-hung-force-$$ ; do
 	rigOp "$rigTmp/grant-refusal" --intern-op-permission-refusal-log magic-coordinator --session-id "$rigStopSession" --tool authority --target human-owner --reason "rig: the coordinator stops this run"
 	rigOp "$rigTmp/grant-open" --intern-op-permission-grant-open human-owner --session-id "$rigStopSession" \
-		--refusal-id "$( LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' "$rigTmp/grant-refusal" | head -1 )" --kind session
+		--refusal-id "$( LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' "$rigTmp/grant-refusal" | sed -n 1p )" --kind session
 	LC_ALL=C grep -q '^GRANT: session ' "$rigTmp/grant-open" || rigRefuse "the grant of the authority over $rigStopSession to the coordinator was not written: $( LC_ALL=C grep -m1 ERROR "$rigTmp/grant-open" )"
 done
-rigProcSignalWithChildren TERM $rigLivePids
+rigProcSignalWithChildren TERM $rigLivePids || :
 rigLivePids=""
 : > "$rigTmp/ps.list"
 rigLive rig-live-ts-$$
@@ -772,7 +772,7 @@ rigTool "$rigTmp/e4r" TaskStop '{"task_id":"dispatch-20261008T1200Z-nwru.md"}'
 rigEnv=()
 rigAssert "a recorded pid that another process has taken is never signalled: nothing is stopped, and that process and its child live on" \
 	"$( LC_ALL=C grep -c '^STOP-RESULT: NO-PROCESS' "$rigTmp/e4r" ):$( rigAlive "$rigStandPid" "$rigStandChild" )" 1:2
-rigProcSignal TERM "$rigStandChild" "$rigStandPid"
+rigProcSignal TERM "$rigStandChild" "$rigStandPid" || :
 ## A run with no tracking item: its spawn record alone names it. TaskStop given the spawn's own
 ## id stops it by the one rule a run is recognised by (the process whose own --session-id or
 ## --resume word is that id, or the process its record names) and says there was no item to
@@ -805,7 +805,7 @@ rigAssert "its result says plainly that there was no item to record the stop on,
 rigAssert "and nothing on the board is written"            "$( rigBoardSum )" "$rigBoardWas"
 rigAssert "a line holding that id inside another word or in its text, and a tooling command line naming it, are no run of it: neither is signalled" \
 	"$( rigAlive "$rigNoItemOther" "$rigNoItemTooling" )" 2
-rigProcSignal TERM "$rigNoItemOther" "$rigNoItemTooling"
+rigProcSignal TERM "$rigNoItemOther" "$rigNoItemTooling" || :
 rigStandIn
 rigRecord rig-noitem-noword-$$ spawn-started "" "" "" "run-process: $rigStandPid $rigStandStart
 "
@@ -828,7 +828,7 @@ rigTool "$rigTmp/e4x" TaskStop "{\"task_id\":\"rig-norecord-ts-$$\"}"
 rigEnv=()
 rigAssert "control: an id no spawn record names is not reached, though a process runs as it" \
 	"$( LC_ALL=C grep -c "^ERROR: no dispatch item matches handle rig-norecord-ts-$$ " "$rigTmp/e4x" ):$( LC_ALL=C grep -c '^STOP-RESULT' "$rigTmp/e4x" ):$( rigAlive "$rigWordPid" )" 1:0:1
-rigProcSignal TERM "$rigWordPid"
+rigProcSignal TERM "$rigWordPid" || :
 ## A spawn that joined a session: its item names the session as session-id and the spawn as
 ## spawn-id. Its own id reaches that item, and the stop is recorded there as for any item.
 rigStandInWord "rig-run --session-id rig-join-ts-$$"
@@ -885,7 +885,7 @@ rigTool "$rigTmp/e4s" TaskStop "{\"task_id\":\"rig-found-ts-$$\"}"
 rigEnv=()
 rigAssert "a session id several participants share reaches the item of the run asked for, not the first on the board: the founding spawn is stopped, the participants live" \
 	"$( LC_ALL=C grep -c '^STOP-RESULT: STOPPED' "$rigTmp/e4s" ):$( LC_ALL=C grep -c -F "Dispatch item dispatch-20261008T1200Z-fts.md, session rig-found-ts-$$." "$rigTmp/e4s" ):$( rigAlive "$rigFoundPid" ):$( rigAlive "$rigPart1Pid" "$rigPart2Pid" "$rigFoundTooling" ):$( rigDecisions "$rigData/board/running/dispatch-20261008T1100Z-p1ts.md" 'dismissed: taskstop' )" 1:1:0:3:0
-rigProcSignal TERM "$rigPart1Pid" "$rigPart2Pid" "$rigFoundTooling"
+rigProcSignal TERM "$rigPart1Pid" "$rigPart2Pid" "$rigFoundTooling" || :
 ## A session id that items name only as the session they joined, with no run and no spawn record
 ## of its own: nothing says which participant is meant, so it is refused in one line that lists
 ## the items and says to name one.
@@ -914,7 +914,7 @@ rigTool "$rigTmp/e4l" TaskStop "{\"task_id\":\"rig-lost-ts-$$\"}"
 rigEnv=()
 rigAssert "with a spawn record of that id and no item of its own, the founding spawn's run is stopped and said to have no item; the participants and their items are left alone" \
 	"$( LC_ALL=C grep -c '^STOP-RESULT: STOPPED' "$rigTmp/e4l" ):$( LC_ALL=C grep -c -F "No dispatch item names session rig-lost-ts-$$ as its own run, so there is no item to record a stop on." "$rigTmp/e4l" ):$( rigAlive "$rigLostPid" ):$( rigAlive "$rigPart3Pid" "$rigPart4Pid" ):$( rigDecisions "$rigData/board/running/dispatch-20261008T1100Z-p3ts.md" 'dismissed: taskstop' )" 1:1:0:2:0
-rigProcSignal TERM "$rigPart3Pid" "$rigPart4Pid"
+rigProcSignal TERM "$rigPart3Pid" "$rigPart4Pid" || :
 ## A run with processes under it. A stop ends what the run started, to any depth, by the one walk
 ## the manager's kill uses too (AgentsToolsRunProcesses): its tool command and that
 ## command's own child. It never signals a process that runs as another spawn, nor the process that
@@ -950,7 +950,7 @@ rigAssert "a stop ends what the run started, to any depth: the run, its tool com
 	"$( LC_ALL=C grep -c '^STOP-RESULT: STOPPED' "$rigTmp/e4k" ):$( rigAlive "$rigKidsPid" "$rigKidsTool" "$rigKidsDeep" )" 1:0
 rigAssert "and never a process that runs as another spawn, nor the process that started that one and waits for it, though they stand under the run" \
 	"$( rigAlive "$rigKidsSuper" "$rigKidsOther" )" 2
-rigProcSignal TERM "$rigKidsOther" "$rigKidsSuper"
+rigProcSignal TERM "$rigKidsOther" "$rigKidsSuper" || :
 ## A run whose tool command ignores the polite end. The run's own process ends on TERM, and then no
 ## walk from the run leads to that command any more. A stop keeps what it signalled, each process
 ## with when it began, and reads what is left by those processes themselves: without force its
@@ -987,7 +987,7 @@ rigTool "$rigTmp/e4h2" TaskStop "{\"task_id\":\"rig-hung-ts-$$\",\"force\":true}
 rigEnv=()
 rigAssert "a second call, with force, as the first result said: KILLED, the command is gone, and nothing is kept any more" \
 	"$( LC_ALL=C grep -c '^STOP-RESULT: KILLED' "$rigTmp/e4h2" ):$( LC_ALL=C grep -c '^STOP-RESULT: NO-PROCESS' "$rigTmp/e4h2" ):$( rigAlive "$rigHungTool" ):$( [ -e "$rigHungKept" ] && echo kept || echo cleared )" 1:0:0:cleared
-rigProcSignal KILL "$rigHungTool"
+rigProcSignal KILL "$rigHungTool" || :
 rigStandInHung "rig-hung-force-$$"
 rigRecord rig-hung-force-$$ spawn-started "" ""
 sleep 1
@@ -1002,7 +1002,7 @@ rigAssert "with force the command gets the hard kill: it is gone with the run, a
 rigStandIn
 rigAssert "a kept pid that another process has taken since is none of what is left: the same pid with another start gives nothing, and with its own start gives the pid" \
 	"$( MMDAPP="$rigWs" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" bash -c '. "$1/../run/AgentsTools.RunLeft.include" 2> /dev/null ; AgentsToolsRunLeft rig-no-such-run "$2 Mon_Jan__1_00:00:00_2001" - | tr "\n" " " ; printf "/ " ; AgentsToolsRunLeft rig-no-such-run "$2 $3" - | tr "\n" " "' rig-left "$rigLib/team-data" "$rigStandPid" "$rigStandStart" )" "/ $rigStandPid "
-rigProcSignal TERM "$rigStandChild" "$rigStandPid"
+rigProcSignal TERM "$rigStandChild" "$rigStandPid" || :
 
 ## ---------------------------------------------------------------- a return resumed natively
 ## From here the rig's console is the real template, run on a stub `claude` (first on PATH,
@@ -1036,7 +1036,7 @@ cli-setting: $3
 	rigEnv=( RIG_TEMPLATE="$rigTemplate" )
 	rigOp "$rigTmp/rs-$1" --return-review --team-member magic-coordinator "$rsItem" --message "rs fix $1"
 	rigEnv=()
-	rigNew="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigData"/board/*/"$rsItem.md" | head -1 )"
+	rigNew="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigData"/board/*/"$rsItem.md" | sed -n 1p )"
 	rigWaitFor 40 test -f "$rigData/board/review/$rsItem.md"
 	rigRsItem="$rigData/board/review/$rsItem.md"
 }
@@ -1051,7 +1051,7 @@ rigAssert "its prompt is the corrections and Decisions"    "$( rigArgsWith 'rs f
 rigAssert "Decisions: restart: resumed"                    "$( rigDecisions "$rigRsItem" 'review: restart: resumed \(from rig-old-el\)' ):$( rigDecisions "$rigRsItem" 'review: restart: new-process' )" 1:0
 rigAssert "the launcher kept the process it started on the new spawn's record, and the run closed as it ended" \
 	"$( LC_ALL=C grep -c -E '^run-process: [0-9]+ [^ ]+$' "$rigSpawned/trk-rs-el/$rigNew.spawn.md" ):$( LC_ALL=C grep -c -x -e 'status: spawn-succeeded' -e 'exit-code: 0' "$rigSpawned/trk-rs-el/$rigNew.spawn.md" )" 1:2
-rigAssert "transcript: RESTART"                            "$( LC_ALL=C grep -h -c ' RESTART item=dispatch-20261008T1400Z-el kind=review ' "$rigData"/audit/*/session-*"${rigNew:0:8}"*.log 2> /dev/null | head -1 )" 1
+rigAssert "transcript: RESTART"                            "$( LC_ALL=C grep -h -c ' RESTART item=dispatch-20261008T1400Z-el kind=review ' "$rigData"/audit/*/session-*"${rigNew:0:8}"*.log 2> /dev/null | sed -n 1p )" 1
 
 printf '%s ' "$( date +%s )" ; echo "-- 18. each ineligible session falls back to a new process, the reason recorded --"
 rigFallback(){ ## case, reason
@@ -1070,7 +1070,7 @@ rigFallback nj 'the old session has no native transcript'
 rigRecord rig-old-oh spawn-succeeded "CRS00001:1700000200.000100" "" trk-rs-oh "cli: claude-native
 cli-setting: $rigCliSetting
 "
-LC_ALL=C sed -i.bak "s/^host: .*/host: rig-other-host/" "$rigSpawned/trk-rs-oh/rig-old-oh.spawn.md" && rm -f "$rigSpawned/trk-rs-oh/rig-old-oh.md.bak"
+LC_ALL=C sed -i.bak "s/^host: .*/host: rig-other-host/" "$rigSpawned/trk-rs-oh/rig-old-oh.spawn.md" && rm -f "$rigSpawned/trk-rs-oh/rig-old-oh.spawn.md.bak"
 mkdir -p "$rigTmp/.claude/projects/-rig-ws" && : > "$rigTmp/.claude/projects/-rig-ws/rig-old-oh.jsonl"
 rigRun "$rigTmp/rs-oh" bash -c '. "$1" ; . "$2" ; AgentsReviewResumeEligible "$3"' rig "$rigFn" "$rigLib/board/AgentsTools.ReviewFlow.include" "$rigSpawned/trk-rs-oh/rig-old-oh.spawn.md"
 rigAssert "another host is ineligible"                     "$( cat "$rigTmp/rs-oh.rc" ):$( LC_ALL=C grep -c -F "the old session ran on host rig-other-host, not $rigHost" "$rigTmp/rs-oh" )" 1:1
@@ -1091,7 +1091,7 @@ rm -f "$rigTmp/claude-resume-fails"
 rigAssert "the op said it resumes"                         "$( cat "$rigTmp/rs-rf.rc" ):$( LC_ALL=C grep -c 'resuming rig-old-rf$' "$rigTmp/rs-rf" )" 0:1
 rigAssert "claude ran twice: the resume, then one new process" "$( ls "$rigTmp"/claude-args.* | wc -l | tr -d ' ' ):$( rigArgsWith '--fork-session' ):$( rigArgsWith "--session-id $rigNew " ):$( rigArgsWith '## Your sandbox' )" 2:1:2:1
 rigAssert "Decisions: new-process, never resumed"          "$( LC_ALL=C grep -c -F 'review: restart: new-process (the resume of rig-old-rf exited 1 before its first event)' "$rigRsItem" ):$( rigDecisions "$rigRsItem" 'review: restart: resumed' )" 1:0
-rigAssert "transcript: RESTART"                            "$( LC_ALL=C grep -h -c ' RESTART item=dispatch-20261008T1400Z-rf kind=review ' "$rigData"/audit/*/session-*"${rigNew:0:8}"*.log 2> /dev/null | head -1 )" 1
+rigAssert "transcript: RESTART"                            "$( LC_ALL=C grep -h -c ' RESTART item=dispatch-20261008T1400Z-rf kind=review ' "$rigData"/audit/*/session-*"${rigNew:0:8}"*.log 2> /dev/null | sed -n 1p )" 1
 
 printf '%s ' "$( date +%s )" ; echo "-- 20. who gives a verdict: the reviewer review-by names, as itself; the coordinator of last resort --"
 rigReviewItem(){ ## item stem, review-by value
@@ -1155,7 +1155,7 @@ rigPiped(){ ## result file, seconds allowed, DistroAgentsTools.fn.sh args... -> 
 	pipedPid=$!
 	while kill -0 "$pipedPid" 2> /dev/null && [ "$pipedLeft" -gt 0 ] ; do sleep 1 ; pipedLeft=$(( pipedLeft - 1 )) ; done
 	if kill -0 "$pipedPid" 2> /dev/null ; then
-		printf 'waiting' ; kill "$pipedPid" 2> /dev/null
+		printf 'waiting' ; kill "$pipedPid" 2> /dev/null || :
 	else
 		printf 'returned'
 	fi
@@ -1203,7 +1203,7 @@ printf '%s\n' '#!/bin/sh' \
 	'case "$1" in --version) echo "9.9.9 (rig claude)" ; exit 0 ;; auth) echo "{\"loggedIn\":true}" ; exit 0 ;; esac' \
 	'printf "📦 SubagentHandback\n" >&2' \
 	'printf "%s\n" "{\"type\":\"system\",\"subtype\":\"init\"}" "{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"rig\"}"' > "$rigTmp/bin/claude"
-[ -z "$rigNever" ] || rigProcSignal TERM "$rigNever"
+[ -z "$rigNever" ] || rigProcSignal TERM "$rigNever" || :
 rigWaitFor 60 test -f "$rigData/board/review/dispatch-20261008T1600Z-nv.md"
 rigWaitFor 30 test ! -d "$rigSpawned/trk-rs-nv/input"
 ## Its sandbox input is read-only while it stands: writable again, so this check's tree can go.

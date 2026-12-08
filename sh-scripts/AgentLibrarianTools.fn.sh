@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 ##
-## AgentLibrarianTools.fn.sh -- the librarian's personal tool (F7.7): what magic-librarian takes in as work, and its write of a skillset file. A tool that
+## AgentLibrarianTools.fn.sh -- the librarian's personal tool: what magic-librarian takes in as work, and its write of a skillset file. A tool that
 ## takes work in: nobody reads results from it but the one who asked.
 ##   --skillset-upsert        the whole text of a .md file of a team member's skill, saved into the skill's source copy (never an install, never
 ##                            the HOME skills folder) after the resulting version was checked; the librarian only, and only while learning is on
@@ -46,7 +46,7 @@ AgentLibrarianTools(){
 		DistroAgentsContext --run-from-detect
 		DistroAgentsContext --distro-path-auto
 	fi
-	## The common option set (F2.2): a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
+	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
 	## The front door every operation of this file passes, as the DistroAgents* tools pass it: the common options after the name taken, and the member
 	## from the environment placed first for a member-first operation where no --team-member is given.

@@ -42,7 +42,7 @@ rigRefuse(){
 rigTmp="$( rigTempDir AgentsRunTestsQueueCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigStarted=""
-trap 'rigProcSignal TERM $rigStarted ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigProcSignal TERM $rigStarted || : ; rm -rf -- "$rigTmp"' EXIT
 rigHome="$rigTmp/home" ; rigWs="$rigTmp/ws"
 rigQueue="$rigHome/.agents/magic-team/suite-queue"
 rigWorkers="$rigHome/.agents/magic-team/suite-workers"
@@ -133,8 +133,8 @@ rigHeld(){ ## session -- what its test found while it ran: the lock's runner, th
 rigHeldOwn(){ ## session -- `own` where that run held a lane itself and stood first in the line, else what it found
 	local ownHeld ; ownHeld="$( rigHeld "$1" )"
 	case "$ownHeld" in
-		lock=*[0-9]*" line=rig-session-$1 "*) printf 'own' ; return 0 ;;
-		lock=*[0-9]*" line=rig-session-$1\ "*) printf 'own' ; return 0 ;;
+		lock=*[0123456789]*" line=rig-session-$1 "*) printf 'own' ; return 0 ;;
+		lock=*[0123456789]*" line=rig-session-$1\ "*) printf 'own' ; return 0 ;;
 	esac
 	printf '%s' "$ownHeld"
 }
@@ -322,7 +322,7 @@ rigRun b ; rigPidB=$rigLast
 rigUntil 'waits its turn behind' "$rigTmp/b.out" || :
 sleep 3
 rigAssert "control: the same lock is another session's to a run from another copy, which waits behind it" "$( rigOrder ) $( rigWaits b )" " 1"
-kill -TERM "$rigPidB" 2> /dev/null ; rigEnd "$rigPidB"
+kill -TERM "$rigPidB" 2> /dev/null || : ; rigEnd "$rigPidB"
 rigAssert "a waiting run that is told to end leaves the line, and leaves the lock that is not its own" "$( rigTickets ) $( [ -d "$rigLock" ] && printf held || printf free ) $( rigOrder )" "0 held "
 ## A lock taken by hand is no turn. Two runs wait in the line behind a lock a third session holds by hand; that
 ## session's own run arrives behind them.
@@ -446,7 +446,7 @@ rigUntil 'BEGIN a' "$rigTmp/log" || rigRefuse "the test that was to be killed ne
 rigSlotPid="$( LC_ALL=C sed -n 's/^H //p' "$rigWorkers/state" | LC_ALL=C sed -n 1p )"
 ## first whoever would give the slot back, the runner's own process that waits for the test, then the slot's keeper with the test under it, so no held test outlives this section
 rigSlotGiver="$( ps -o ppid= -p "$rigSlotPid" 2> /dev/null | LC_ALL=C tr -d ' ' )"
-kill -KILL "$rigSlotGiver" "$rigPidA" 2> /dev/null ; rigProcNote "$rigSlotPid" ; rigProcSignalWithChildren KILL "$rigSlotPid" || : ; wait "$rigPidA" 2> /dev/null
+kill -KILL "$rigSlotGiver" "$rigPidA" 2> /dev/null || : ; rigProcNote "$rigSlotPid" ; rigProcSignalWithChildren KILL "$rigSlotPid" || : ; wait "$rigPidA" 2> /dev/null || :
 rigKilledLeft=50 ; while kill -0 "$rigSlotPid" 2> /dev/null && [ "$rigKilledLeft" -gt 0 ] ; do sleep 0.2 ; rigKilledLeft=$(( rigKilledLeft - 1 )) ; done
 rigAssert "control: the killed test's slot is still listed, since nobody was left to give it back" "$( LC_ALL=C grep -c "^H $rigSlotPid\$" "$rigWorkers/state" || : )" 1
 rigHold=""
@@ -486,7 +486,7 @@ done
 rigRun n RigTiny ; rigPidN=$rigLast
 rigUntil 'a test waits for a worker slot' "$rigTmp/n.out" || rigRefuse "with every slot of the default budget held, the test never said it waits"
 rigAssert "with no budget set it is half the machine's cores: that many held, and a test waits, saying so" "[$( rigOrder )] $( LC_ALL=C grep -c -F -- "a test waits for a worker slot: $rigHalf of $rigHalf in use on this machine" "$rigTmp/n.out" || : )" "[] 1"
-rigProcSignal TERM ${rigHolders%% [0-9]*} ; rigProcSignal TERM $rigHolders
+rigProcSignal TERM ${rigHolders%% [0123456789]*} ; rigProcSignal TERM $rigHolders
 rigEnd "$rigPidN"
 rigAssert "and it runs once a holder is gone" "$rigRc $( rigOrder )" "0 BEGIN n END n"
 
@@ -672,7 +672,7 @@ rigUntil 'BEGIN p.1' "$rigTmp/log" || rigRefuse "the run of three checks never b
 sleep 300 & rigPidWait=$! ; rigProcNote "$rigPidWait"
 rigTicketOf "$rigPidWait" rig-session-waiter
 rigLet p.1
-rigUntilBegun 2 ; rigBegan=$?
+rigBegan=0 ; rigUntilBegun 2 || rigBegan=$?
 rigAssert "control: a lane free for the ticket behind it, the run gives no lane up and begins its next check" "$rigBegan $( LC_ALL=C grep -c -F -- 'gave its lane(s)' "$rigTmp/p.out" || : )" "0 0"
 rigLet p.2 ; rigLet p.3 ; rigEnd "$rigPidP"
 rigProcSignal TERM "$rigPidWait" || :
@@ -695,7 +695,7 @@ mkdir "$rigLock" && printf 'runner-pid: %s\nsession=rig-session-one\n' "$rigPidO
 rigLet b ; rigEnd "$rigPidB"
 ## the ticket it waited for ends as a run that ends does: its process goes, and it leaves the line
 rigProcSignal TERM "$rigPidWait" || : ; rm -f "$rigQueue"/*.000000."$rigPidWait".ticket "$rigQueue"/*.000000."$rigPidWait".ticket.beat
-rigAwait 'took its lane(s)' "$rigTmp/p.out" 150 ; rigTook=$?
+rigTook=0 ; rigAwait 'took its lane(s)' "$rigTmp/p.out" 150 || rigTook=$?
 rigAssert "its old lane held, it takes the free lane 2 within 30s" "$rigTook $( LC_ALL=C grep -c -F -- 'took its lane(s) 2 again' "$rigTmp/p.out" || : )" "0 1"
 rigProcSignalWithChildren TERM "$rigPidOne" || : ; rm -rf "$rigLock"
 rigLet p.2 ; rigUntilBegun 3 && rigLet p.3
@@ -712,7 +712,7 @@ rigLet a ; rigEnd "$rigPidA"
 ## the machine's count falls to one while the second run still holds lane 2
 printf '1\n' > "$rigLanes/count"
 rigRun c ; rigPidC=$rigLast
-rigAwait 'BEGIN c' "$rigTmp/log" 150 ; rigBegan=$?
+rigBegan=0 ; rigAwait 'BEGIN c' "$rigTmp/log" 150 || rigBegan=$?
 rigAssert "lane 2 held above a count of 1, the run behind it takes the free lane 1 within 30s" "$rigBegan $( rigWaits c )" "0 0"
 rigLet b ; rigLet c ; rigEnd "$rigPidB" ; rigEnd "$rigPidC"
 rigAssert "and that run ended whole" "$rigRc" 0
@@ -734,7 +734,7 @@ rigTicketOf "$rigPidOne" rig-session-one
 mkdir "$rigLock" && printf 'runner-pid: %s\nsession=rig-session-one\n' "$rigPidOne" > "$rigLock/holder.txt"
 rigLet b ; rigEnd "$rigPidB"
 rigProcSignal TERM "$rigPidWait" || : ; rm -f "$rigQueue"/*.000000."$rigPidWait".ticket "$rigQueue"/*.000000."$rigPidWait".ticket.beat
-rigAwait 'took its lane(s) 2 again' "$rigTmp/p.out" 150 ; rigTook=$?
+rigTook=0 ; rigAwait 'took its lane(s) 2 again' "$rigTmp/p.out" 150 || rigTook=$?
 rigAwait 'BEGIN p.3' "$rigTmp/log" 150 || : ; rigLet p.3
 ## the run ends once its last check has: a worker still waiting for lane 1, which it no longer holds, would hold it open for ever
 rigLeft=150 ; while [ "$rigLeft" -gt 0 ] && [ -n "$( rigProcStill "$rigPidP" )" ] ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
@@ -758,7 +758,7 @@ rigUntil 'waits its turn behind' "$rigTmp/q.out" || rigRefuse "the run behind bo
 rigLet p.1
 rigUntil 'BEGIN q.1' "$rigTmp/log" || rigRefuse "the run p yielded to never began, so nothing below would be measured"
 rigLet b ; rigEnd "$rigPidB"
-rigAwait 'BEGIN p.2' "$rigTmp/log" 150 ; rigBegan=$?
+rigBegan=0 ; rigAwait 'BEGIN p.2' "$rigTmp/log" 150 || rigBegan=$?
 rigAssert "with q at work on lane 1 and lane 2 free, p takes lane 2 within 30s and begins its second check while q's first is still held" "$rigBegan $( rigBegun )" "0 q.1 p.2 "
 rigLet q.1 ; rigLet q.2 ; rigLet q.3 ; rigLet p.2 ; rigLet p.3
 rigEnd "$rigPidQ" ; rigRcQ=$rigRc
@@ -844,7 +844,7 @@ rigLeft=600 ; while [ "$rigLeft" -gt 0 ] && [ "$( LC_ALL=C grep -c -E '^SLEEP ([
 rigPassSeds="$( LC_ALL=C awk '/^SLEEP ([5-9]|[1-9][0-9]+)$/ { pauses++ ; next ; } pauses == 1 && $0 == "SED" { n++ ; } END { print n + 0 ; }' "$rigTmp/shim.log" )"
 rigPause="$( LC_ALL=C sed -n 's/^SLEEP \([5-9]\)$/\1/p;s/^SLEEP \([1-9][0-9]*\)$/\1/p' "$rigTmp/shim.log" | LC_ALL=C sed -n 1p )"
 ## the pass's own reads (the lanes, the first ticket named) take a few; a sed pair for each of the twenty tickets would take 40 more
-rigAssert "one pass twenty tickets back starts no sed for each ticket ahead: fewer than 40 in all" "$( [ "$rigPassSeds" -lt 40 ] && printf fewer || printf "$rigPassSeds" )" fewer
+rigAssert "one pass twenty tickets back starts no sed for each ticket ahead: fewer than 40 in all" "$( [ "$rigPassSeds" -lt 40 ] && printf fewer || printf '%s' "$rigPassSeds" )" fewer
 rigAssert "and it pauses longer than the 30 s a run near the front pauses: 5 s and 3 s a ticket ahead, up to 90 s" "$rigPause" 65
 rigProcSignal TERM "$rigPidB" || : ; rigEnd "$rigPidB"
 rigLet a ; rigEnd "$rigPidA"

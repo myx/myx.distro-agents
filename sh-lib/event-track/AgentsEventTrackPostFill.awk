@@ -558,8 +558,8 @@ function takeEvent(    eventKind ) {
 ## ---- filling ----
 
 ## A slot's value: an operation's field while one fills, else the post's. In a title a value
-## is sent as it is, since a title's text is not mrkdwn.
-function slotValue( name ) {
+## is sent as it is, since a title's text is not mrkdwn. The value the shared filler asks for.
+function ttSlot( name ) {
 	if ( fillOp > 0 ) { return ( ( fillOp, name ) in opF ) ? cleanValue( opF[fillOp, name] ) : "" ; }
 	if ( name == "member" ) { return ( fillTitle ? titleValue( fillMember != "" ? fillMember : member ) : esc( fillMember != "" ? fillMember : member ) ) ; }
 	if ( name == "run" ) { return ( fillTitle ? titleRun : shortRun ) ; }
@@ -586,11 +586,6 @@ function kindBlockOpened( text ) {
 	currentKey = kindSubject SUBSEP member ;
 	addHeader( currentHeader, kindSubject, member ) ;
 	return 1 ;
-}
-
-## The value the shared filler asks for: a slot of this post.
-function ttSlot( name ) {
-	return slotValue( name ) ;
 }
 
 ## A template line filled, by the one shared filler (AgentsToolingTemplateFill.awk, loaded
@@ -893,7 +888,7 @@ BEGIN {
 		## A value given as - is no value: no field is ever shown as a placeholder.
 		if ( fieldValue == "-" ) { delete field[fieldName] ; delete fieldTitle[fieldName] ; continue ; }
 		if ( fieldName == "tokens" ) { fieldValue = tokensText( fieldValue ) ; }
-		## Kept as it was given: it is escaped where it lands, when its line is filled (slotValue).
+		## Kept as it was given: it is escaped where it lands, when its line is filled (ttSlot).
 		field[fieldName] = lineValue( fieldValue ) ;
 		## The same value for a box's title, whose text is not mrkdwn and so is not escaped.
 		fieldTitle[fieldName] = titleValue( fieldValue ) ;

@@ -34,7 +34,7 @@
 ##
 
 ## The home of the rig's account, and the account, as mdci-public-keys takes them. On a team rig the home is
-## the home of the rig's mdci user, as the mdci daemons have it (sketch 14.10), whoever runs the tools: on mdci that is
+## the home of the rig's mdci user, as the mdci daemons have it, whoever runs the tools: on mdci that is
 ## /usr/local/mdci. Anywhere else, or where the account has no home on this machine, it is the HOME of the one who runs the tools.
 AgentsToolsManagerKeysHome(){
 	local homeAccount homeOf
@@ -111,7 +111,7 @@ AgentsToolsManagerKeysDeclared(){
 	return 0
 }
 
-## THE TWO GROUPS THE LIST SHOWS (F11.7): `ours`, every key of this server that others are to trust, whatever it is for (a git server, the known hosts
+## THE TWO GROUPS THE LIST SHOWS: `ours`, every key of this server that others are to trust, whatever it is for (a git server, the known hosts
 ## of those who connect, another host's authorized keys: each key says what it is for), and `trusted`, the keys this account trusts, its own authorized
 ## keys, which are only listed. The three kinds above stay what the keys of `ours` are, for the paste and for what may be made.
 AgentsToolsManagerKeysListed(){ ## kind of a declared key
@@ -210,7 +210,7 @@ AgentsToolsManagerKeysRow(){ ## key, label, group, what it is for, public file
 	printf 'key\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$( AgentsToolsManagerKeysField "$2" )" "$( AgentsToolsManagerKeysListed "$3" )" "$( AgentsToolsManagerKeysField "$4" )" "${keysType:--}" "${rowPrint:--}" "$rowShort" "$( AgentsToolsManagerKeysField "$5" )" "$rowState" "$( AgentsToolsManagerKeysField "$rowPaste" )"
 }
 
-## THE KEYS THIS WORKSPACE MAY MAKE, REPLACE AND REMOVE (F11.7): the three of the account that runs the tools, `deploy` (the
+## THE KEYS THIS WORKSPACE MAY MAKE, REPLACE AND REMOVE: the three of the account that runs the tools, `deploy` (the
 ## key for git), `generated` (the generated default, where it is another) and `outgoing` (the key the tools connect out with). The
 ## ssh host keys of the server, `trust-on-connect`, are the system's and are never touched here. A key is the pair a private file
 ## and its public file stand for: the private file is the public file's name without `.pub`, as AgentsToolsManagerKeysDeclared names

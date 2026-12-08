@@ -174,7 +174,7 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 		permission)
 			cfAsked="$( AgentsToolsEscalationAsked "$cfFile" | sed -n '1p' )"
 			cfTool="${cfAsked%%$'\t'*}" ; cfTarget="${cfAsked#*$'\t'}"
-			## A call refused for a contact (F7.10) is granted to the contact, not to the member that asked.
+			## A call refused for a contact is granted to the contact, not to the member that asked.
 			type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 			AgentsSessionRefusalHeadersInto "$( AgentsToolsEscalationField "$cfFile" session-id )" "$( AgentsToolsEscalationField "$cfFile" refusal-id )" cfLine=owner || :
 			case "$cfLine" in contact:?*) cfWho="$cfLine" ;; esac
@@ -375,7 +375,8 @@ AgentsToolsEscalationClaimAlive(){ ## holder, `<host>:<pid>:<start>`
 		## No such process -- where this host can tell: one whose own start cannot be read
 		## here has no ps to ask, and goes by the pid alone.
 		[ -z "$( AgentsToolsEscalationClaimStart "$$" )" ] || return 1
-		kill -0 "$alivePid" 2>/dev/null ; return $?
+		kill -0 "$alivePid" 2>/dev/null || return 1
+		return 0
 	fi
 	## The same pid, started at another time, is another process.
 	[ -z "$aliveStart" ] || [ "$aliveStart" = "$aliveNow" ]
@@ -420,7 +421,7 @@ AgentsToolsEscalationClaim(){ ## record file, finish (non-empty|empty)
 			[ "${claimName##*.}" -le "$claimGen" ] || claimGen="${claimName##*.}"
 		done
 		if [ "$claimGen" != "0" ] ; then
-			claimHolder="$( ( if [ -L "$claimDir/holder.$claimGen" ] ; then readlink "$claimDir/holder.$claimGen" 2>/dev/null ; else cat "$claimDir/holder.$claimGen" 2>/dev/null ; fi ) )"
+			claimHolder="$( ( if [ -L "$claimDir/holder.$claimGen" ] ; then readlink "$claimDir/holder.$claimGen" 2>/dev/null ; else cat "$claimDir/holder.$claimGen" 2>/dev/null ; fi ) )" || :
 			! AgentsToolsEscalationClaimAlive "$claimHolder" || claimKept=1
 		elif [ -z "$claimMade" ] ; then
 			## No holder named, and not this process's own: respected while it is new.
@@ -483,6 +484,17 @@ AgentsToolsEscalationNoteSet(){ ## note file, key, value, ...
 	} > "$noteFile.$$.tmp" 2>/dev/null && mv -f "$noteFile.$$.tmp" "$noteFile" 2>/dev/null || { rm -f "$noteFile.$$.tmp" 2>/dev/null ; return 1 ; }
 }
 
+## One key of a note, into a variable: empty where the note or the key is absent.
+AgentsToolsEscalationNoteFieldInto(){ ## variable, note file, key
+	local noteFieldLine noteFieldValue=""
+	if [ -f "$2" ] ; then
+		while IFS= read -r noteFieldLine || [ -n "$noteFieldLine" ] ; do
+			case "$noteFieldLine" in "$3: "*) noteFieldValue="${noteFieldLine#"$3: "}" ; break ;; esac
+		done < "$2"
+	fi
+	printf -v "$1" '%s' "$noteFieldValue"
+}
+
 ## The rest of an applied verdict, once its record is closed: what the note carries is kept
 ## on the record -- the verdict text, the answering session, closed-by, the grant line, the
 ## follow floor -- and the verdict goes on the item's Decisions, where it is not written a
@@ -492,19 +504,19 @@ AgentsToolsEscalationApplyFinish(){ ## record file, request id
 	[ -f "$finishNote" ] || return 0
 	## Kept on the record, so a later read reports the same result the answer did.
 	set --
-	finishValue="$( ( LC_ALL=C awk -v key="text" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$finishNote" 2>/dev/null ) )"
+	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" text
 	[ -z "$finishValue" ] || set -- "$@" verdict-text "$finishValue"
-	finishValue="$( ( LC_ALL=C awk -v key="session" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$finishNote" 2>/dev/null ) )"
+	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" session
 	[ -z "$finishValue" ] || set -- "$@" answered-session "$finishValue"
-	finishValue="$( ( LC_ALL=C awk -v key="closed-by" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$finishNote" 2>/dev/null ) )"
+	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" closed-by
 	[ -z "$finishValue" ] || set -- "$@" closed-by "$finishValue"
-	finishValue="$( ( LC_ALL=C awk -v key="grant" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$finishNote" 2>/dev/null ) )"
+	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" grant
 	[ -z "$finishValue" ] || set -- "$@" grant "$finishValue"
-	finishValue="$( ( LC_ALL=C awk -v key="change" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$finishNote" 2>/dev/null ) )"
+	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" change
 	[ -z "$finishValue" ] || set -- "$@" change-outcome "$finishValue"
 	## Answered, its thread is still watched from here on: every later message there is a
 	## clarification, which the asking session's Wait keeps (AgentsWaitProbeAsk).
-	finishValue="$( ( LC_ALL=C awk -v key="floor" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$finishNote" 2>/dev/null ) )"
+	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" floor
 	[ -z "$( AgentsToolsEscalationField "$finishFile" channel )" ] \
 		|| set -- "$@" follow-floor "${finishValue:-$( AgentsToolsEscalationField "$finishFile" question-ts )}"
 	[ $# -eq 0 ] || AgentsToolsEscalationUpsert "$finishFile" "$@" \
@@ -512,9 +524,9 @@ AgentsToolsEscalationApplyFinish(){ ## record file, request id
 	## The verdict, with its text, on the ask's item, where a reopened task reads it: once.
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	finishItem="$( AgentsToolsEscalationField "$finishFile" item )"
-	finishValue="$( ( LC_ALL=C awk -v key="verdict" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$finishNote" 2>/dev/null ) )"
+	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" verdict
 	if [ -n "$finishItem" ] && finishPath="$( AgentsToolsDecisionsItemPath "$finishItem" 2>/dev/null )" \
-		&& LC_ALL=C grep -F -- "($finishId" "$finishPath" 2>/dev/null | LC_ALL=C grep -q -F -- " -> $finishValue" ; then
+		&& LC_ALL=C grep -q -F -- " -> $finishValue" <<< "$( LC_ALL=C grep -F -- "($finishId" "$finishPath" 2>/dev/null )" ; then
 		:
 	else
 		AgentsToolsDecisionsFromPending "$finishId" "$finishFile" reply-received "" ""
@@ -600,12 +612,12 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 	## and it is completed as it stands, in place of the answer this call brought.
 	local applyNote="$( AgentsToolsEscalationClaimDir "$applyFile" )/verdict" applyOwn="$applyVerdict"$'\t'"$applyBy" applyStamp="" applyWhy=""
 	if [ -f "$applyNote" ] ; then
-		applyVerdict="$( ( LC_ALL=C awk -v key="verdict" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$applyNote" 2>/dev/null ) )"
-		applyBy="$( ( LC_ALL=C awk -v key="by" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$applyNote" 2>/dev/null ) )"
-		applyText="$( ( LC_ALL=C awk -v key="text" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$applyNote" 2>/dev/null ) )"
-		applyAnswerSession="$( ( LC_ALL=C awk -v key="session" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$applyNote" 2>/dev/null ) )"
-		applyClosedBy="$( ( LC_ALL=C awk -v key="closed-by" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$applyNote" 2>/dev/null ) )"
-		applyFloor="$( ( LC_ALL=C awk -v key="floor" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$applyNote" 2>/dev/null ) )"
+		AgentsToolsEscalationNoteFieldInto applyVerdict "$applyNote" verdict
+		AgentsToolsEscalationNoteFieldInto applyBy "$applyNote" by
+		AgentsToolsEscalationNoteFieldInto applyText "$applyNote" text
+		AgentsToolsEscalationNoteFieldInto applyAnswerSession "$applyNote" session
+		AgentsToolsEscalationNoteFieldInto applyClosedBy "$applyNote" closed-by
+		AgentsToolsEscalationNoteFieldInto applyFloor "$applyNote" floor
 		echo "⚠️ WARNING: $MDSC_CMD: the answer $applyVerdict by $applyBy for $applyId was being applied when its process went, and is completed now" >&2
 	elif [ -z "$applyVerdict" ] ; then
 		## Called only to complete a noted one, and none is.
@@ -623,7 +635,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		permission:allow-once|permission:allow-session|permission:allow-task|permission:allow-contact)
 			applySession="$( AgentsToolsEscalationField "$applyFile" session-id )"
 			applyRefusal="$( AgentsToolsEscalationField "$applyFile" refusal-id )"
-			applyStamp="$( ( LC_ALL=C awk -v key="grant-stamp" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$applyNote" 2>/dev/null ) )"
+			AgentsToolsEscalationNoteFieldInto applyStamp "$applyNote" grant-stamp
 			local applyGrants=""
 			type AgentsSessionGrantLinesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 			[ -z "$applyStamp" ] || AgentsSessionGrantLinesInto applyGrants "$applySession"
@@ -635,7 +647,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			[ -z "$applyStamp" ] || applyGrant="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-grant-open "$applyBy" --session-id "$applySession" \
 				--refusal-id "$applyRefusal" --kind "${applyVerdict#allow-}" --asked "$( AgentsToolsEscalationField "$applyFile" address-to )" --stamp "$applyStamp" \
 				$( [ -z "${agentsEscalationCapacity:-}" ] || printf -- '--holds-as %s' "$agentsEscalationCapacity" ) \
-				$( [ "$applyVerdict" != "allow-task" ] || printf -- '--task %s' "$( AgentsToolsEscalationField "$applyFile" item )" ) 2>&1 )" 
+				$( [ "$applyVerdict" != "allow-task" ] || printf -- '--task %s' "$( AgentsToolsEscalationField "$applyFile" item )" ) 2>&1 )"
 			applyWhy="$applyGrant"
 			applyGrant="$( LC_ALL=C sed -n '/^\(GRANT: .*\)$/{ s/^\(GRANT: .*\)$/\1/p; q; }' <<< "$applyGrant" )"
 		;;
@@ -681,7 +693,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 				esac
 				rm -f "$applyNote" 2>/dev/null
 				AgentsToolsEscalationClaimGive
-				applyWhy="$( printf '%s\n' "$applyWhy" | LC_ALL=C grep -m1 -F '⛔' )" || :
+				applyWhy="$( LC_ALL=C grep -m1 -F '⛔' <<< "$applyWhy" )" || :
 				echo "$MDSC_CMD: ⛔ ERROR: the grant of $applyVerdict for $applyId could not be written, so the verdict is not applied and the request stays open${applyWhy:+ -- $applyWhy}" >&2
 				## Said in the thread too, so who answered is not left thinking it worked.
 				AgentsToolsEscalationConfirm "$applyFile" "$applyId" not-applied "$applyVerdict" "$applyBy" "$applyFromForward" "The grant could not be written."
@@ -698,7 +710,9 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 	## given it is noted, and the holder that completes this apply gives it no second time. One
 	## that is not given is not applied: said as RETURNED with the reason, the request open
 	## unless the review itself is no longer, rc 5.
-	if [ "$applyKind" = "review" ] && [ -z "$( ( LC_ALL=C awk -v key="review-given" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$applyNote" 2>/dev/null ) )" ] ; then
+	local applyGiven=""
+	[ "$applyKind" != "review" ] || AgentsToolsEscalationNoteFieldInto applyGiven "$applyNote" review-given
+	if [ "$applyKind" = "review" ] && [ -z "$applyGiven" ] ; then
 		type AgentsReviewPromptVerdict > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 		if applyWhy="$( AgentsReviewPromptVerdict "$applyFile" "$applyId" "$applyVerdict" "$applyText" "$applyBy" )" ; then
 			AgentsToolsEscalationNoteSet "$applyNote" review-given "$applyVerdict" || :
@@ -724,7 +738,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 	## applied: said as RETURNED with the reason, the change still held and the request open, rc 5.
 	local applyChange=""
 	if [ "$applyKind" = "change" ] ; then
-		applyChange="$( ( LC_ALL=C awk -v key="change" 'index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$applyNote" 2>/dev/null ) )"
+		AgentsToolsEscalationNoteFieldInto applyChange "$applyNote" change
 		if [ -z "$applyChange" ] ; then
 			type AgentsChangeVerdict > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpChange.include"
 			if applyChange="$( AgentsChangeVerdict "$applyFile" "$applyId" "$applyVerdict" "$applyText" "$applyBy" )" ; then
@@ -754,7 +768,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		echo "$MDSC_CMD: ⛔ ERROR: the verdict $applyVerdict for $applyId could not be recorded, so it is not applied" >&2
 		return 1
 	}
-	## The close moved the now-closed record to closed/ (retention, T9): the rest reads its fields from there.
+	## The close moved the now-closed record to closed/: the rest reads its fields from there.
 	[ -f "$applyFile" ] || applyFile="$MMDAPP/.local/agents/pending/closed/$applyId.md"
 	## HIS ANSWER TO A PROMISE OF UNDO IS CARRIED OUT HERE, and nowhere else: the record of the act
 	## is closed with his verdict first, so the lane's own gate finds his answer on it, and then the
@@ -779,9 +793,9 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			else
 				applyUndoOut="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$applyUndoOp" "$( AgentsToolsUndoField "$applyUndoDir" record-id )" --session-id "$( AgentsToolsUndoField "$applyUndoDir" session-id )" 2>&1 )" || applyUndoRc=$?
 				if [ "$applyUndoRc" -eq 0 ] ; then
-					applyUndo="done -- $( printf '%s\n' "$applyUndoOut" | LC_ALL=C grep -m1 -E '^(PURGED|RAN|REWORK|SETTLED|CLOSED) ' )"
+					applyUndo="done -- $( LC_ALL=C grep -m1 -E '^(PURGED|RAN|REWORK|SETTLED|CLOSED) ' <<< "$applyUndoOut" || : )"
 				else
-					applyUndo="not-applied -- $( printf '%s\n' "$applyUndoOut" | LC_ALL=C grep -m1 -v '^$' )"
+					applyUndo="not-applied -- $( LC_ALL=C grep -m1 -v '^$' <<< "$applyUndoOut" || : )"
 				fi
 			fi
 		fi
@@ -867,7 +881,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			## longer takes an answer is the same text without that group): edited in place once the answer is read, as a superseded
 			## version already is. Best effort, said on stderr where the edit does not land.
 			type AgentsToolsAskPostClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
-			! type AgentsToolsAskPostClose > /dev/null 2>&1 || AgentsToolsAskPostClose "$applyFile" "$( AgentsToolsEscalationField "$applyFile" question-ts )" "" edit "$applyVerdict"
+			AgentsToolsAskPostClose "$applyFile" "$( AgentsToolsEscalationField "$applyFile" question-ts )" "" edit "$applyVerdict"
 		;;
 	esac
 	## A noted answer completed in place of the one this call brought: that one is not applied.
@@ -967,7 +981,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 		## A REPLY NO ASK TAKES ALONE: several stood open when it came, and it names none. Its author is asked once, in the thread, which one it answers.
 		case "$threadAnswers" in *AMBIGUOUS-REPLY\ *)
 			AgentsToolsEscalationWhichAsk "$threadFile" "$threadChannel" "$threadRoot" "$( LC_ALL=C sed -n 's/^AMBIGUOUS-REPLY \([0-9]*\.[0-9]*\) | \([^ ]*\) |.*/\1 \2/p' <<< "$threadAnswers" )"
-			threadAnswers="$( printf '%s\n' "$threadAnswers" | LC_ALL=C grep -v '^AMBIGUOUS-REPLY ' )"
+			threadAnswers="$( printf '%s\n' "$threadAnswers" | LC_ALL=C grep -v '^AMBIGUOUS-REPLY ' )" || :
 		;; esac
 		## AN ANSWER TYPED IN THE CONVERSATION, where the question is one top-level post of a
 		## conversation of two people (a direct message). What the post asks is answered by a
@@ -976,10 +990,10 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 		## a thread read returns ever carries it. What stands after the question there, from the
 		## account it was addressed to, is therefore read as its answer too -- but only where its
 		## own thread holds nothing at all, so a click or a reply that already answers keeps
-		## answering as it did, and only in a direct conversation, where no other question stands
+		## answering, and only in a direct conversation, where no other question stands
 		## that an unnumbered reply could belong to. A conversation that cannot be read leaves
 		## the result exactly what the thread said: never an answer guessed at.
-		if ! printf '%s\n' "$threadAnswers" | LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' \
+		if ! LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' <<< "$threadAnswers" \
 			&& AgentsToolsEscalationAskDirect "$threadFile" "$threadChannel" ; then
 			local threadDirect="" threadDirectRc=0
 			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
@@ -994,7 +1008,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 			fi
 		fi
 		## Nothing an accepted account wrote or clicked: the question is open, and nothing is returned.
-		printf '%s\n' "$threadAnswers" | LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' || { printf 'OPEN\t\n' ; return 0 ; }
+		LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' <<< "$threadAnswers" || { printf 'OPEN\t\n' ; return 0 ; }
 		threadVerdict="$( printf '%s\n' "$threadAnswers" \
 			| MDAT_VERDICT_WORDS=1 MDAT_VERDICT_KIND="${threadKind:-question}" MDAT_VERDICT_OPTIONS="$threadOptions" MDAT_VERDICT_AUTHORS="$threadAuthors" \
 				MDAT_VERDICT_FOLDER="$( AgentsToolsEscalationFolderOffered "$threadFile" )" MDAT_VERDICT_PROJECT="$( AgentsToolsEscalationFolderOffered "$threadFile" project )" \
@@ -1065,6 +1079,7 @@ AgentsToolsEscalationClarify(){ ## request id, thread verdict output, optional f
 ## `..` segment, a line break or a tab, which the set's record cannot keep on one line; and a
 ## write in a read-only place, which nothing grants.
 AgentsToolsEscalationSetEntry(){ ## session id, refusal id
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	type AgentsToolsPermissionRecordDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 	type AgentsToolsPermissionCeilingRefuse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 	type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -1083,6 +1098,7 @@ AgentsToolsEscalationSetEntry(){ ## session id, refusal id
 ## .local/agents/pending, and the requests for the authority of .local/questions
 ## (AgentsToolsPendingRecordPath, AgentsTools.Authority.include). Prints its path.
 AgentsToolsEscalationRecord(){ ## request id
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$1" "<request-id>" escalation || return 1
 	type AgentsToolsPendingRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 	AgentsToolsPendingRecordPath "$1" || {
@@ -1127,7 +1143,7 @@ AgentsToolsEscalationWhichAsk(){ ## record file, channel, thread root, "<reply t
 ## thread under the post: rc 0 it does. Read from the record's own places -- the question is
 ## the first message of its thread (its thread ts is its own), and Slack says the conversation
 ## is a direct one. A conversation that cannot be read is not taken for a direct one, so
-## nothing is read from it and the answer is taken where it always was: never guessed at.
+## nothing is read from it and the answer is taken from the thread alone: never guessed at.
 AgentsToolsEscalationAskDirect(){ ## record file, channel
 	local directChannel="$2" directIdentity="" directInfo="" directIsIm=""
 	[ -n "$directChannel" ] || return 1

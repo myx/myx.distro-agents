@@ -53,7 +53,7 @@ requestOut="$( mktemp "$MMDAPP/.local/temp/agent-testing-tools.XXXXXX" )" || { s
 requestPid=$!
 requestLeft=300
 while [ "$requestLeft" -gt 0 ] ; do
-	requestId="$( LC_ALL=C sed -n '/^\(retest-[0-9A-Za-z-]*\)$/{ s/^\(retest-[0-9A-Za-z-]*\)$/\1/p; q; }"$requestOut" ' )"
+	requestId="$( LC_ALL=C sed -n '/^\(retest-[0-9A-Za-z-]*\)$/{ s/^\(retest-[0-9A-Za-z-]*\)$/\1/p; q; }' "$requestOut" )"
 	[ -z "$requestId" ] || break
 	kill -0 "$requestPid" 2> /dev/null || break
 	sleep 0.2 ; requestLeft=$(( requestLeft - 1 ))

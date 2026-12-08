@@ -198,7 +198,7 @@ registerPlugin({
 })
 
 
-## ---- the launch form of a routine whose entries ask a choice of a member (sketch 6.3) ----
+## ---- the launch form of a routine whose entries ask a choice of a member ----
 
 ## `--manager-routine-slots <selector>` gives the members each entry of the routine's executors and participants can take, by the spawner's own rule: `slot <side> <entry> <choose|all|named|present>
 ## <member>...`, and `slot <side> <entry> none` for an entry nothing can fill. A `<type>-?` (`choose`) is a required select of its candidates, with no choice made for the user even where one candidate

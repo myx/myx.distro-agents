@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## rc 0 where the folder holds at least one directory of its own, a package: a glob, never a `find` process (call-path audit
-## row 12). A link is not a directory of its own, as `find -type d` read it.
+## rc 0 where the folder holds at least one directory of its own, a package: a glob, never a `find` process.
+## A link is not a directory of its own.
 AgentsToolsGrantsHoldsDir(){ ## folder
 	local holdsDir
 	for holdsDir in "$1"/*/ ; do
@@ -10,8 +10,6 @@ AgentsToolsGrantsHoldsDir(){ ## folder
 	done
 	return 1
 }
-
-## The prose that stood here is in the package's MAGIC.md, under "AgentsTools.Grants.include".
 
 agentsGrantsHere="${harnessHere:-$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib}"
 agentsGrantsIndexVersion="myx.distro grants.index 1"
@@ -116,7 +114,7 @@ AgentsToolsGrantsIndexText(){ ## workspace
 			[ -n "$textRoot" ] || continue
 			printf 'floor\twrite\t%s/.local/temp/**\n' "$textRoot"
 			printf 'floor\tread\t%s/source/**/%s\n' "$textRoot" MAGIC.md "$textRoot" README.md "$textRoot" 'docs/**.md'
-			## Every member reads an epic with no ask -- S6.41 and S17.4 -- wherever in source/ it sits.
+			## Every member reads an epic with no ask, wherever in source/ it sits.
 			printf 'floor\tread\t%s/source/**.epic.md\n' "$textRoot"
 			printf 'floor\twrite\t%s/source/**/MAGIC.md\n' "$textRoot"
 			## The standing read of magic-librarian, as the registry of each such workspace
@@ -145,10 +143,11 @@ AgentsToolsGrantsIndexText(){ ## workspace
 }
 
 AgentsToolsGrantsIndexWrite(){ ## workspace
-	local writeFile="${1%/}/.local/agents/grants.index" writeTemp writeSliceDir writeSliceNew
+	local writeFile writeTemp writeSliceDir writeSliceNew
 	## One index per member set root, so callers under different roots never rebuild each other's: the workspace's own root keeps the plain name.
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto agentsGrantsSkillsetRoot "$1"
+	writeFile="${1%/}/.local/agents/grants.index"
 	[ "$agentsGrantsSkillsetRoot" = "${1%/}/.local/agents/members" ] || writeFile="$writeFile.${agentsGrantsSkillsetRoot//[!A-Za-z0-9._-]/_}"
 	writeTemp="$( mktemp "$writeFile.XXXXXX" )" || :
 	if [ -z "$writeTemp" ] || ! ( AgentsToolsGrantsIndexText "$1" ) > "$writeTemp" ; then
@@ -190,7 +189,8 @@ AgentsToolsGrantsIndexEnsure(){ ## workspace
 	local ensureWs="${1%/}" ensureDir ensureFile
 	agentsGrantsIndexFile="" ; agentsGrantsIndexText=""
 	[ -n "$ensureWs" ] && [ -d "$ensureWs" ] || return 1
-	ensureDir="$ensureWs/.local/agents" ; ensureFile="$ensureDir/grants.index"
+	ensureDir="$ensureWs/.local/agents"
+	ensureFile="$ensureDir/grants.index"
 	## One index per member set root, so callers under different roots never rebuild each other's: the workspace's own root keeps the plain name.
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto agentsGrantsSkillsetRoot "$ensureWs"
@@ -320,7 +320,7 @@ AgentsToolsGrantsRegistryWrite(){ ## workspace, op name for messages
 		regRows="$regRows"$'\n'"${regRoot##*/}:$regName:member:Edit(/$regRoot/**)"
 	done <<< "$( MDAT_SKILLSET_ROOT="$regSkillsetRoot" AgentsToolsClientAccessRootsMembers acting )"
 	regRows="$regRows"$'\n'"magic-librarian:$regName:builtin:Read(/$regWs/source/**)"
-	## AN INSTALL IS OF ITS OWN WORKSPACE ALONE (the human-owner): no other workspace's declares are read or carried here.
+	## AN INSTALL IS OF ITS OWN WORKSPACE ALONE: no other workspace's declares are read or carried here.
 	## Each workspace's rows are its own data, rewritten whole under its lock, and only when
 	## they change; every other workspace's are theirs and never touched.
 	mkdir -p "${regFile%/*}" || { echo "⛔ ERROR: $regOp: cannot create ${regFile%/*}" >&2 ; return 1 ; }
@@ -435,7 +435,6 @@ AgentsToolsGrantsRunSeats(){ ## workspace, session id
 		seatsSeen="$seatsSeen$seatsReviewId"$'\n'
 		AgentsSessionFolderInto seatsFolder "$seatsWs" "$seatsReviewId" || continue
 		printf '%s\n' "$seatsFolder"
-		type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		AgentsSessionRunRecordInto seatsPath "$seatsReviewId" "$seatsWs" || :
 		for seatsPath in ${seatsPath:+"$seatsPath"} ; do
 			[ -f "$seatsPath" ] || continue
@@ -447,7 +446,7 @@ AgentsToolsGrantsRunSeats(){ ## workspace, session id
 }
 
 AgentsToolsGrantsSessionEnded(){ ## session id, workspace (default MMDAPP)
-	local endedId="" endedStore=""
+	local endedStore=""
 	type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
 	AgentsSessionFolderInto endedStore "${2:-${MMDAPP:-}}" "${1:-}" || return 1
 	AgentsToolsGrantsStoreEnded "$endedStore"
@@ -455,7 +454,7 @@ AgentsToolsGrantsSessionEnded(){ ## session id, workspace (default MMDAPP)
 
 ## The same verdict for a store whose folder the caller already holds: the granted stores of a member's own runs, one a loop.
 AgentsToolsGrantsStoreEnded(){ ## session store directory
-	local endedStore="${1%/}" endedRoot endedId endedRecord endedLine endedFront endedSeen=""
+	local endedStore="${1%/}" endedRoot endedId endedRecord endedLine endedFront endedSeen="" endedOwn endedFresh
 	endedRoot="$endedStore"
 	endedId="${endedRoot##*/}" ; endedRoot="${endedRoot%/*}" ; endedRoot="${endedRoot%/*}/spawned"
 	case "$endedId" in ''|.|..) return 1 ;; esac
@@ -470,8 +469,8 @@ AgentsToolsGrantsStoreEnded(){ ## session store directory
 				## A session whose first launch failed may run on under a later spawn of its own folder: it has not ended while one is started.
 				'1:status: spawn-'*)
 					LC_ALL=C grep -qs '^status: spawn-started$' "$endedRoot/$endedId"/*.spawn.md && return 1
-					## A session that wrote its own chat, roster or log after this record ran on, whatever the record says (S21.4).
-					local endedOwn endedFresh=""
+					## A session that wrote its own chat, roster or log after this record ran on, whatever the record says.
+					endedFresh=""
 					for endedOwn in "$endedStore/session.chat" "$endedStore/dms-roster" "$endedStore/session.log" ; do
 						[ -f "$endedOwn" ] && [ "$endedOwn" -nt "$endedRecord" ] && { endedFresh=1 ; break ; }
 					done
@@ -551,7 +550,7 @@ AgentsToolsGrantsSessionText(){ ## workspace, member, session id, sandbox input,
 	local agentsGrantsSessionHeader agentsGrantsSandboxIn="$4" agentsGrantsSandboxOut="$5" agentsGrantsOrigin=""
 	[ -z "$6" ] || agentsGrantsOrigin="$( cd "$6" 2> /dev/null && pwd -P )" || :
 	agentsGrantsStores="$( AgentsToolsGrantsSessionStores "$1" "$3" )"
-	## The run seats of this run alone (S6.41): the session record and the output/ folder of every
+	## The run seats of this run alone: the session record and the output/ folder of every
 	## run it reviews, added as the floor's own rows, so a reviewer reads what it reviews with no ask.
 	agentsGrantsRunSeats="$( AgentsToolsGrantsRunSeats "$1" "$3" )" || :
 	if AgentsToolsGrantsItemRuns "$1" "$3" "$2" ; then
@@ -708,8 +707,8 @@ AgentsToolsGrantsCommonCheckRows(){ ## tool, resolved path, member
 ## at run start and by whatever changes it, and the grants index by the builder.
 AgentsToolsGrantsSessionLocate(){ ## workspace, member, session id (may be empty)
 	local locateWs="${1%/}"
-	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	agentsGrantsCheckMember="$2" ; agentsGrantsSessionFile="" ; agentsGrantsSessionText="" ; agentsGrantsIndexText=""
+	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto agentsGrantsSkillsetRoot "$locateWs"
 	agentsGrantsIndexFile="$locateWs/.local/agents/grants.index"
 	[ "$agentsGrantsSkillsetRoot" = "$locateWs/.local/agents/members" ] || agentsGrantsIndexFile="$agentsGrantsIndexFile.${agentsGrantsSkillsetRoot//[!A-Za-z0-9._-]/_}"
@@ -832,7 +831,6 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 			done <<< "$agentsGrantsItemRuns"
 		fi
 	else
-		type AgentsSessionFoldersFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		listStores="$( AgentsSessionFoldersFind "$listWs" grants )"
 		type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 		AgentsToolsSpawnedAllRecordsInto listRecords "$listWs"

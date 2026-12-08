@@ -61,7 +61,7 @@ case "$1" in
 			return 1
 		fi
 		AGENTS_MCP_REQ_SEQ=0
-		## NO REQUEST OUTLIVES ITS SERVER (S12.3), as the myx.common server has it: each request handler is kept in flight as
+		## NO REQUEST OUTLIVES ITS SERVER, as the myx.common server has it: each request handler is kept in flight as
 		## `<pid> <start>` under inflight/, and the server's end signals each that is still the process it kept, what it started
 		## first, deepest first, then the handler. A background job a call detached is a process of the session, not of a request: it
 		## is kept under jobs/ and is not in flight here.

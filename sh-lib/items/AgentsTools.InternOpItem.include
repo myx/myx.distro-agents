@@ -6,7 +6,6 @@
 
 ## Their caller holds the context they act in: a member is the caller's own, never switched to.
 
-
 AgentsToolsItemContextScan(){
 	opContext="<no --context given>"
 	local ctxWanted="" ctxArg
@@ -17,9 +16,9 @@ AgentsToolsItemContextScan(){
 }
 
 AgentsToolsItemResolvePaths(){
-	local category="$1" boardState="$2" inboxMember="$3" name="$4"
+	local itemCategory="$1" boardState="$2" inboxMember="$3" resolveName="$4"
 	itemLookupFolders=()
-	case "$category" in
+	case "$itemCategory" in
 		board)
 			itemWriteDir="$MDAT_DATA_ROOT/board/$boardState"
 			itemLookupFolders=( "$itemWriteDir" )
@@ -34,7 +33,7 @@ AgentsToolsItemResolvePaths(){
 			## Its month folder by the one audit lookup (AgentsToolsAuditMonth), else this month's.
 			type AgentsToolsAuditMonth > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
 			local auditYearMonth=""
-			auditYearMonth="$( AgentsToolsAuditMonth "$name" )" || auditYearMonth="$( date -u +%Y-%m )"
+			auditYearMonth="$( AgentsToolsAuditMonth "$resolveName" )" || auditYearMonth="$( date -u +%Y-%m )"
 			itemWriteDir="$MDAT_DATA_ROOT/audit/$auditYearMonth"
 			itemLookupFolders=( "$itemWriteDir" "$MDAT_DATA_ROOT/audit" )
 			itemLockable="false"
@@ -42,7 +41,7 @@ AgentsToolsItemResolvePaths(){
 		inbox)
 			## A standing note lives where AgentsToolsInboxNotePath says: incoming/, or processed/ for a non-coordinator lock note.
 			type AgentsToolsInboxNotePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
-			itemWriteDir="$( AgentsToolsInboxNotePath "$inboxMember" "${name:-}" )"
+			itemWriteDir="$( AgentsToolsInboxNotePath "$inboxMember" "${resolveName:-}" )"
 			itemWriteDir="${itemWriteDir%/*}"
 			itemLookupFolders=( "$itemWriteDir" )
 			itemLockable="true"
@@ -51,22 +50,20 @@ AgentsToolsItemResolvePaths(){
 }
 
 AgentsToolsItemStaleCheck(){
-	local path="$1"
+	local stalePath="$1"
 	itemState="" itemRecheck="" itemSession="" itemHeld="false" itemRecheckEpoch=""
-	[ -f "$path" ] || return 0
+	[ -f "$stalePath" ] || return 0
 	## One pass for the three keys; the first occurrence of a key wins, empty or not.
 	{ IFS=$'\t' read -r itemState itemRecheck itemSession < <( LC_ALL=C awk '
 		/^state: / && !seenState { itemState = substr($0, 8) ; seenState = 1 ; }
 		/^recheck-date: / && !seenRecheck { itemRecheck = substr($0, 15) ; seenRecheck = 1 ; }
 		/^session-id: / && !seenSession { itemSession = substr($0, 13) ; seenSession = 1 ; }
 		END { printf "%s\t%s\t%s\n", itemState, itemRecheck, itemSession ; }
-	' "$path" ) ; } 2> /dev/null || :
+	' "$stalePath" ) ; } 2> /dev/null || :
 	case "$itemState" in
 		*-finished|'') itemState="" ; return 0 ;;
 	esac
-	set +e
-	itemRecheckEpoch="$( printf '%s\n' "$itemRecheck" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2>/dev/null )"
-	set -e
+	itemRecheckEpoch="$( printf '%s\n' "$itemRecheck" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2>/dev/null )" || itemRecheckEpoch=""
 	if [ -n "$itemRecheckEpoch" ] && [ "$(( $( date +%s ) - itemRecheckEpoch ))" -lt 60 ] ; then
 		itemHeld="true"
 	fi
@@ -104,7 +101,7 @@ AgentsToolsItemUnlockVerify(){ ## note path, header ops (op<TAB>name<TAB>value l
 ## Lock kept when the close cannot be recorded, from the caller's target, repoRoot, priorExisted, priorContent and unlockCommitted: `restore` puts priorContent back, `as-is` leaves the remote's copy; rc 0 under set -e.
 AgentsToolsItemUnlockKeep(){ ## restore|as-is, what failed
 	if [ "$1" = "restore" ] ; then
-		local relPath="${target#"$repoRoot"/}" keepSubject="" keepAside=""
+		local relPath="${itemTarget#"$repoRoot"/}" keepSubject="" keepAside=""
 		if [ -n "$repoRoot" ] && [ "$unlockCommitted" = "true" ] ; then
 			keepSubject="$( git -C "$repoRoot" log -1 --format=%s HEAD 2>/dev/null )"
 			[ "$keepSubject" = "${commitMessage:-}" ] || keepSubject=""
@@ -114,7 +111,7 @@ AgentsToolsItemUnlockKeep(){ ## restore|as-is, what failed
 		unlockCommitted="false"
 		if [ "$priorExisted" = "true" ] ; then
 			## Written aside and renamed into place, as the write it undoes was: the kept list of the board's active items is guarded by the folder a rename moves.
-			keepAside="$( mktemp "$target.XXXXXX" 2> /dev/null )" && printf '%s' "$priorContent" > "$keepAside" && mv -f "$keepAside" "$target" \
+			keepAside="$( mktemp "$itemTarget.XXXXXX" 2> /dev/null )" && printf '%s' "$priorContent" > "$keepAside" && mv -f "$keepAside" "$itemTarget" \
 				|| { [ -z "$keepAside" ] || rm -f "$keepAside" ; }
 		fi
 	fi
@@ -130,18 +127,18 @@ AgentsToolsItemRead(){ ## <team-member> [<selector>|<item-filename>] [--acquire-
 		echo "$MDSC_CMD: item-read: ⛔ ERROR: syntax is <team-member> [--from-board <state> <item-filename>|--from-vault <item-filename>|--from-audit <item-filename>|--from-inbox <team-member> <item-filename>|<item-filename>] [--acquire-lock <owner-label> [--commit-message <text>] [--header:...]...] --context <caller-op>" >&2
 		set +e ; return 1
 	fi
-	local category="" boardState="" inboxMember="" itemName=""
+	local itemCategory="" boardState="" inboxMember="" itemName=""
 	local acquireLock="false" ownerLabel="" headerArgs=() commitMessageOverride=""
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--from-board|--from-vault|--from-audit|--from-inbox)
-				if [ -n "$category" ] ; then
+				if [ -n "$itemCategory" ] ; then
 					echo "$MDSC_CMD: item-read: ⛔ ERROR: only one item-category selector is allowed" >&2
 					set +e ; return 1
 				fi
 				case "$1" in
 					--from-board)
-						category="board" ; boardState="$2" ; itemName="$3"
+						itemCategory="board" ; boardState="$2" ; itemName="$3"
 						if [ -z "$boardState" ] || [ -z "$itemName" ] ; then
 							echo "$MDSC_CMD: item-read: ⛔ ERROR: --from-board: <state> <item-filename> required" >&2
 							set +e ; return 1
@@ -149,17 +146,17 @@ AgentsToolsItemRead(){ ## <team-member> [<selector>|<item-filename>] [--acquire-
 						shift 3
 					;;
 					--from-vault)
-						category="vault" ; itemName="$2"
+						itemCategory="vault" ; itemName="$2"
 						[ -z "$itemName" ] && { echo "$MDSC_CMD: item-read: ⛔ ERROR: --from-vault: <item-filename> required" >&2 ; set +e ; return 1 ; }
 						shift 2
 					;;
 					--from-audit)
-						category="audit" ; itemName="$2"
+						itemCategory="audit" ; itemName="$2"
 						[ -z "$itemName" ] && { echo "$MDSC_CMD: item-read: ⛔ ERROR: --from-audit: <item-filename> required" >&2 ; set +e ; return 1 ; }
 						shift 2
 					;;
 					--from-inbox)
-						category="inbox" ; inboxMember="$2" ; itemName="$3"
+						itemCategory="inbox" ; inboxMember="$2" ; itemName="$3"
 						if [ -z "$inboxMember" ] || [ -z "$itemName" ] ; then
 							echo "$MDSC_CMD: item-read: ⛔ ERROR: --from-inbox: <team-member> <item-filename> required" >&2
 							set +e ; return 1
@@ -185,8 +182,8 @@ AgentsToolsItemRead(){ ## <team-member> [<selector>|<item-filename>] [--acquire-
 				shift 2
 			;;
 			*)
-				if [ -z "$category" ] && [ -z "$itemName" ] ; then
-					category="inbox" ; inboxMember="magic-coordinator" ; itemName="$1" ; shift
+				if [ -z "$itemCategory" ] && [ -z "$itemName" ] ; then
+					itemCategory="inbox" ; inboxMember="magic-coordinator" ; itemName="$1" ; shift
 				else
 					echo "$MDSC_CMD: item-read: ⛔ ERROR: invalid option: $1" >&2
 					set +e ; return 1
@@ -213,16 +210,16 @@ AgentsToolsItemRead(){ ## <team-member> [<selector>|<item-filename>] [--acquire-
 	}
 
 	local itemWriteDir itemLookupFolders itemLockable
-	AgentsToolsItemResolvePaths "$category" "$boardState" "$inboxMember" "$itemName"
+	AgentsToolsItemResolvePaths "$itemCategory" "$boardState" "$inboxMember" "$itemName"
 
 	if [ "$acquireLock" = "true" ] && [ "$itemLockable" != "true" ] ; then
-		echo "$MDSC_CMD: item-read: ⛔ ERROR: LOCK_UNSUPPORTED -- --acquire-lock does not apply to the $category item category" >&2
+		echo "$MDSC_CMD: item-read: ⛔ ERROR: LOCK_UNSUPPORTED -- --acquire-lock does not apply to the $itemCategory item category" >&2
 		set +e ; return 1
 	fi
 
-	local itemPath="" folder
-	for folder in ${itemLookupFolders[@]+"${itemLookupFolders[@]}"} ; do
-		if [ -f "$folder/$itemName" ] ; then itemPath="$folder/$itemName" ; break ; fi
+	local itemPath="" lookupFolder
+	for lookupFolder in ${itemLookupFolders[@]+"${itemLookupFolders[@]}"} ; do
+		if [ -f "$lookupFolder/$itemName" ] ; then itemPath="$lookupFolder/$itemName" ; break ; fi
 	done
 	[ -z "$itemPath" ] && itemPath="${itemLookupFolders[0]}/$itemName"
 
@@ -250,7 +247,7 @@ AgentsToolsItemRead(){ ## <team-member> [<selector>|<item-filename>] [--acquire-
 	fi
 
 	local upsertSelectorArgs=()
-	case "$category" in
+	case "$itemCategory" in
 		board) upsertSelectorArgs=( --from-board "$boardState" "$itemName" ) ;;
 		vault) upsertSelectorArgs=( --from-vault "$itemName" ) ;;
 		audit) upsertSelectorArgs=( --from-audit "$itemName" ) ;;
@@ -304,24 +301,23 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		set +e ; return 1
 	}
 
-	local category="" boardState="" inboxMember="" itemName=""
+	local itemCategory="" boardState="" inboxMember="" itemName=""
 	local updateLock="false" unlockLock="false"
 	local commitMessageOverride="" noPush="false"
 	## Header ops go to a file only just before the awk reads it, so no early return leaks a file.
-
 	local headerOps=""
-	local content contentFromFile="false" bodyMode="" bodyModeCount=0
+	local itemContent contentFromFile="false" bodyMode="" bodyModeCount=0
 	local headerOp headerSpec headerRest headerName headerValue
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--from-board|--from-vault|--from-audit|--from-inbox)
-				if [ -n "$category" ] ; then
+				if [ -n "$itemCategory" ] ; then
 					echo "$MDSC_CMD: item-upsert: ⛔ ERROR: only one item-category selector is allowed" >&2
 					set +e ; return 1
 				fi
 				case "$1" in
 					--from-board)
-						category="board" ; boardState="$2" ; itemName="$3"
+						itemCategory="board" ; boardState="$2" ; itemName="$3"
 						if [ -z "$boardState" ] || [ -z "$itemName" ] ; then
 							echo "$MDSC_CMD: item-upsert: ⛔ ERROR: --from-board: <state> <item-filename> required" >&2
 							set +e ; return 1
@@ -329,17 +325,17 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 						shift 3
 					;;
 					--from-vault)
-						category="vault" ; itemName="$2"
+						itemCategory="vault" ; itemName="$2"
 						[ -z "$itemName" ] && { echo "$MDSC_CMD: item-upsert: ⛔ ERROR: --from-vault: <item-filename> required" >&2 ; set +e ; return 1 ; }
 						shift 2
 					;;
 					--from-audit)
-						category="audit" ; itemName="$2"
+						itemCategory="audit" ; itemName="$2"
 						[ -z "$itemName" ] && { echo "$MDSC_CMD: item-upsert: ⛔ ERROR: --from-audit: <item-filename> required" >&2 ; set +e ; return 1 ; }
 						shift 2
 					;;
 					--from-inbox)
-						category="inbox" ; inboxMember="$2" ; itemName="$3"
+						itemCategory="inbox" ; inboxMember="$2" ; itemName="$3"
 						if [ -z "$inboxMember" ] || [ -z "$itemName" ] ; then
 							echo "$MDSC_CMD: item-upsert: ⛔ ERROR: --from-inbox: <team-member> <item-filename> required" >&2
 							set +e ; return 1
@@ -399,7 +395,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 					echo "$MDSC_CMD: item-upsert: ⛔ ERROR: --from-file: file not found: ${2:-}" >&2
 					set +e ; return 1
 				fi
-				content="$( < "$2" )"
+				itemContent="$( < "$2" )"
 				contentFromFile="true"
 				bodyMode="file"
 				bodyModeCount=$(( bodyModeCount + 1 ))
@@ -423,9 +419,9 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 				shift 2
 			;;
 			*)
-				## Legacy bare positional: <item-filename>, no selector.
-				if [ -z "$category" ] && [ -z "$itemName" ] ; then
-					category="inbox" ; inboxMember="magic-coordinator" ; itemName="$1" ; shift
+				## A bare positional: <item-filename>, no selector.
+				if [ -z "$itemCategory" ] && [ -z "$itemName" ] ; then
+					itemCategory="inbox" ; inboxMember="magic-coordinator" ; itemName="$1" ; shift
 				else
 					echo "$MDSC_CMD: item-upsert: ⛔ ERROR: unrecognized argument: $1" >&2
 					set +e ; return 1
@@ -448,52 +444,52 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	AgentsToolsAssertBareName "$itemName" "<item-filename>" item-upsert || { set +e ; return 1 ; }
 
 	local itemWriteDir itemLookupFolders itemLockable
-	AgentsToolsItemResolvePaths "$category" "$boardState" "$inboxMember" "$itemName"
+	AgentsToolsItemResolvePaths "$itemCategory" "$boardState" "$inboxMember" "$itemName"
 
 	if { [ "$updateLock" = "true" ] || [ "$unlockLock" = "true" ] ; } && [ "$itemLockable" != "true" ] ; then
-		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: LOCK_UNSUPPORTED -- --update-lock/--unlock-lock do not apply to the $category item category" >&2
+		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: LOCK_UNSUPPORTED -- --update-lock/--unlock-lock do not apply to the $itemCategory item category" >&2
 		set +e ; return 1
 	fi
 
-	## Written where it is found, else into the folder it is looked for in first (F5.8).
-	local target="$itemWriteDir/$itemName" targetFolder
+	## Written where it is found, else into the folder it is looked for in first.
+	local itemTarget="$itemWriteDir/$itemName" targetFolder
 	for targetFolder in ${itemLookupFolders[@]+"${itemLookupFolders[@]}"} ; do
-		[ ! -f "$targetFolder/$itemName" ] || { target="$targetFolder/$itemName" ; break ; }
+		[ ! -f "$targetFolder/$itemName" ] || { itemTarget="$targetFolder/$itemName" ; break ; }
 	done
-	mkdir -p "${target%/*}" || {
-		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: can't create item directory: ${target%/*}" >&2
+	mkdir -p "${itemTarget%/*}" || {
+		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: can't create item directory: ${itemTarget%/*}" >&2
 		set +e ; return 1
 	}
-	local itemStoreRoot="$MDAT_DATA_ROOT/$category"
-	[ "$category" = "inbox" ] && itemStoreRoot="$MDAT_DATA_ROOT/inboxes"
+	local itemStoreRoot="$MDAT_DATA_ROOT/$itemCategory"
+	[ "$itemCategory" = "inbox" ] && itemStoreRoot="$MDAT_DATA_ROOT/inboxes"
 
-	if [ "$updateLock" = "true" ] && [ ! -f "$target" ] ; then
+	if [ "$updateLock" = "true" ] && [ ! -f "$itemTarget" ] ; then
 		echo "NO_LOCK_HELD"
 		set +e ; return 1
 	fi
 
 	## No note: nothing holds a lock, and nothing to record the close into.
-	if [ "$unlockLock" = "true" ] && [ ! -f "$target" ] ; then
-		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: CLOSE_NOT_RECORDED -- no state note at $target to record the close into; NOT released" >&2
+	if [ "$unlockLock" = "true" ] && [ ! -f "$itemTarget" ] ; then
+		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: CLOSE_NOT_RECORDED -- no state note at $itemTarget to record the close into; NOT released" >&2
 		set +e ; return 1
 	fi
 
 	if [ "$bodyMode" = "patch" ] ; then
 		local patchJson existingContent
 		patchJson="$( cat )"
-		if [ -f "$target" ] ; then existingContent="$( < "$target" )" ; else existingContent="" ; fi
-		content="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )" || { set +e ; return 1 ; }
+		if [ -f "$itemTarget" ] ; then existingContent="$( < "$itemTarget" )" ; else existingContent="" ; fi
+		itemContent="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )" || { set +e ; return 1 ; }
 	elif [ "$bodyMode" = "stdin" ] ; then
-		content="$( cat )"
+		itemContent="$( cat )"
 		## Output style is measured, never refused, and only here: a patch merges into content somebody else wrote.
 		type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
-		printf '%s' "$content" | AgentsToolsOutputStyleRefusal "$callingMember" "" "${itemName##*/}" "" none || :
+		printf '%s' "$itemContent" | AgentsToolsOutputStyleRefusal "$callingMember" "" "${itemName##*/}" "" none || :
 	elif [ "$contentFromFile" = "true" ] ; then
 		:
-	elif [ -f "$target" ] ; then
-		content="$( < "$target" )"
+	elif [ -f "$itemTarget" ] ; then
+		itemContent="$( < "$itemTarget" )"
 	else
-		content="$( printf '%s\n' \
+		itemContent="$( printf '%s\n' \
 			'---' \
 			'type: note' \
 			"from: $callingMember" \
@@ -505,24 +501,24 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 			'' \
 			'(no session content recorded yet)' )"
 	fi
-	if [ -z "$content" ] ; then
+	if [ -z "$itemContent" ] ; then
 		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: empty content -- refusing to write an empty item" >&2
 		set +e ; return 1
 	fi
 
 	local carriedSessionId=""
-	if [ "$itemLockable" = "true" ] && [ -f "$target" ] && { [ "$bodyMode" = "file" ] || [ "$bodyMode" = "stdin" ] ; } ; then
-		case $'\n'"$content" in
+	if [ "$itemLockable" = "true" ] && [ -f "$itemTarget" ] && { [ "$bodyMode" = "file" ] || [ "$bodyMode" = "stdin" ] ; } ; then
+		case $'\n'"$itemContent" in
 			*$'\n''session-id: '*) ;;
 			*)
-				carriedSessionId="$( LC_ALL=C awk '/^session-id: /{ sub(/\r$/, "") ; print substr($0, 13) ; exit ; }' "$target" )"
+				carriedSessionId="$( LC_ALL=C awk '/^session-id: /{ sub(/\r$/, "") ; print substr($0, 13) ; exit ; }' "$itemTarget" )"
 				[ -z "$carriedSessionId" ] || headerOps="upsert"$'\t'"session-id"$'\t'"$carriedSessionId"$'\n'"$headerOps"
 			;;
 		esac
 	fi
 
 	## A new inbox item gets the inbox writer's absent stamps: type from the name, from, date, owner and contract.
-	if [ "$category" = inbox ] && [ ! -f "$target" ] ; then
+	if [ "$itemCategory" = inbox ] && [ ! -f "$itemTarget" ] ; then
 		type AgentsToolsDocValidateGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.include"
 		local newType="$( AgentsToolsItemNameType "$itemName" )"
 		[ -z "$newType" ] || headerOps="${headerOps}default"$'\t'"type"$'\t'"$newType"$'\n'
@@ -531,33 +527,33 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	fi
 	## The awk's `-v opsFile=` path, made by mktemp (never $$, shared by subshells) with a trap local to this substitution's subshell.
 	if [ -n "$headerOps" ] ; then
-		content="$(
+		itemContent="$(
 			mkdir -p "$MMDAPP/.local/temp" && headerOpsFile="$( mktemp "$MMDAPP/.local/temp/mdat-item-upsert-headers.XXXXXX" )" || exit 1
 			trap 'rm -f "$headerOpsFile"' EXIT
 			printf '%s' "$headerOps" > "$headerOpsFile" || exit 1
-			printf '%s\n' "$content" | LC_ALL=C awk -v opsFile="$headerOpsFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk"
+			printf '%s\n' "$itemContent" | LC_ALL=C awk -v opsFile="$headerOpsFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk"
 		)" || { set +e ; return 1 ; }
 	fi
 	## A RECHECK-DATE ON A PENDING ITEM RE-CHECKS AN UNMET CONDITION (AgentsToolsRecheckPendingBody): a date this call sets beside none is refused, one carried over dropped.
-	if [ "$category:$boardState" = board:pending ] ; then
+	if [ "$itemCategory:$boardState" = board:pending ] ; then
 		type AgentsToolsRecheckPendingBody > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
-		content="$( printf '%s\n' "$content" | AgentsToolsRecheckPendingBody "$MDSC_CMD: item-upsert" "${itemName%.md}" "$headerOps" )" || { set +e ; return 1 ; }
+		itemContent="$( printf '%s\n' "$itemContent" | AgentsToolsRecheckPendingBody "$MDSC_CMD: item-upsert" "${itemName%.md}" "$headerOps" )" || { set +e ; return 1 ; }
 	fi
 
 	## RELEASED only once AgentsToolsItemUnlockVerify proves the close and it lands as far as this configuration goes; else AgentsToolsItemUnlockKeep.
 	local repoRoot="" originUrl="" unlockVerifyOut=""
 	local priorExisted="false" priorContent="" unlockCommitted="false"
-	if [ "$unlockLock" = "true" ] && [ -f "$target" ] ; then
+	if [ "$unlockLock" = "true" ] && [ -f "$itemTarget" ] ; then
 		priorExisted="true"
-		priorContent="$( < "$target" ; printf x )" ; priorContent="${priorContent%x}"
+		priorContent="$( < "$itemTarget" ; printf x )" ; priorContent="${priorContent%x}"
 	fi
 
 	## Inbox write gate (AgentsToolsDocValidateGate): a refusing fault this write introduces refuses it; reports stay silent for state notes.
-	if [ "$category" = inbox ] ; then
+	if [ "$itemCategory" = inbox ] ; then
 		type AgentsToolsDocValidateGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.include"
 		local gateWas="" gateMode="create" gateSaid=""
-		[ ! -f "$target" ] || { gateWas="$target" ; gateMode="change" ; }
-		gateSaid="$( printf '%s\n' "$content" | AgentsToolsDocValidateGate item-upsert "$itemName" inbox "$itemName" "$gateWas" "$gateMode" 2>&1 > /dev/null )" || {
+		[ ! -f "$itemTarget" ] || { gateWas="$itemTarget" ; gateMode="change" ; }
+		gateSaid="$( printf '%s\n' "$itemContent" | AgentsToolsDocValidateGate item-upsert "$itemName" inbox "$itemName" "$gateWas" "$gateMode" 2>&1 > /dev/null )" || {
 			printf '%s\n' "$gateSaid" >&2
 			[ "$unlockLock" != "true" ] || AgentsToolsItemUnlockKeep as-is "the write gate refused the note"
 			set +e ; return 1
@@ -565,27 +561,27 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	fi
 	## Written to a mktemp file beside the item (never $$) and moved into place, so a reader never sees a partial item.
 	local writeBeside=""
-	writeBeside="$( mktemp "$target.XXXXXX" )" || :
+	writeBeside="$( mktemp "$itemTarget.XXXXXX" )" || :
 	## The note's session-id before this write, read by the shell to the end of its front matter: a write that changes it takes the lock.
 	local pushDeferBefore="" pushDeferAfter="" pushDeferLine="" pushDeferFence=0
-	if [ -f "$target" ] ; then
+	if [ -f "$itemTarget" ] ; then
 		while IFS= read -r pushDeferLine ; do
 			case "$pushDeferLine" in
 				---) pushDeferFence=$(( pushDeferFence + 1 )) ; [ "$pushDeferFence" -lt 2 ] || break ;;
 				'session-id: '*) pushDeferBefore="${pushDeferLine#session-id: }" ; break ;;
 			esac
-		done < "$target"
+		done < "$itemTarget"
 	fi
-	if [ -z "$writeBeside" ] || ! printf '%s\n' "$content" > "$writeBeside" || ! mv -f "$writeBeside" "$target" ; then
+	if [ -z "$writeBeside" ] || ! printf '%s\n' "$itemContent" > "$writeBeside" || ! mv -f "$writeBeside" "$itemTarget" ; then
 		[ -z "$writeBeside" ] || rm -f "$writeBeside"
-		if [ "$unlockLock" = "true" ] ; then AgentsToolsItemUnlockKeep restore "could not write $target" ; set +e ; return 1 ; fi
-		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: could not write $target" >&2
+		if [ "$unlockLock" = "true" ] ; then AgentsToolsItemUnlockKeep restore "could not write $itemTarget" ; set +e ; return 1 ; fi
+		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: could not write $itemTarget" >&2
 		set +e ; return 1
 	fi
 	## A board item's blocked-on enters or leaves the waiting-replies index here as at the board's move-edit, so the asks registry sees every writer's.
-	if [ "$category" = board ] ; then
+	if [ "$itemCategory" = board ] ; then
 		type AgentsToolsBoardWaitingRepliesIndexSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardWaitingRepliesIndex.include"
-		case $'\n'"$content" in
+		case $'\n'"$itemContent" in
 			*$'\n'"blocked-on: "*) AgentsToolsBoardWaitingRepliesIndexSet "$boardState" "$itemName" yes || : ;;
 			*) AgentsToolsBoardWaitingRepliesIndexSet "$boardState" "$itemName" no || : ;;
 		esac
@@ -593,20 +589,18 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	## An item is written: the waits of the workspace are poked, so one that naps long still reads it at once (AgentsToolsWakePoke).
 	type AgentsHookFire > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.include"
 	AgentsHookFire store-changed wake
-	if [ "$unlockLock" = "true" ] && ! unlockVerifyOut="$( AgentsToolsItemUnlockVerify "$target" "$headerOps" )" ; then
+	if [ "$unlockLock" = "true" ] && ! unlockVerifyOut="$( AgentsToolsItemUnlockVerify "$itemTarget" "$headerOps" )" ; then
 		AgentsToolsItemUnlockKeep restore "the written note does not read back the close: $unlockVerifyOut" ; set +e ; return 1
 	fi
 
 	## A repository allows the commit and a remote the push: two separate conditions.
-	set +e
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )"
-	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )"
-	set -e
+	originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || originUrl=""
+	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || repoRoot=""
 	if [ -z "$repoRoot" ] ; then
 		## Team-data is not a repository: there is nothing to commit into.
-		local contentNewlines="${content//[!$'\n']/}"
-		echo "# $MDSC_CMD: item-upsert: wrote ${target#"$itemStoreRoot"/} ($(( ${#contentNewlines} + 1 )) lines)" >&2
+		local contentNewlines="${itemContent//[!$'\n']/}"
+		echo "# $MDSC_CMD: item-upsert: wrote ${itemTarget#"$itemStoreRoot"/} ($(( ${#contentNewlines} + 1 )) lines)" >&2
 		if [ "$unlockLock" = "true" ] ; then echo "RELEASED" ; return 0 ; fi
 		if [ "$updateLock" = "true" ] ; then echo "REFRESHED" ; return 0 ; fi
 		return 0
@@ -614,30 +608,25 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 
 	## Other writers are settled before this call's git, inside the lock span, so none is left unlanded.
 	local isClosing="false"
-	case "$( LC_ALL=C awk '/^state: /{ print substr($0, 8) ; exit ; }' "$target" )" in
+	case "$( LC_ALL=C awk '/^state: /{ print substr($0, 8) ; exit ; }' "$itemTarget" )" in
 		*-finished) isClosing="true" ;;
 	esac
 	[ "$unlockLock" = "true" ] && isClosing="true"
 
 	local gitOut="" gitRc=0
-	set +e
-	gitOut="$( AgentsToolsItemGit -C "$repoRoot" add -- "$target" )"
-	gitRc=$?
-	set -e
+	gitOut="$( AgentsToolsItemGit -C "$repoRoot" add -- "$itemTarget" )" || gitRc=$?
 	if [ "$gitRc" -ne 0 ] ; then
-		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: git add failed for $target: $gitOut" >&2
+		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: git add failed for $itemTarget: $gitOut" >&2
 		if [ "$unlockLock" = "true" ] ; then AgentsToolsItemUnlockKeep restore "git add failed" ; fi
 		set +e ; return 1
 	fi
 
 	local commitMessage="$MDSC_CMD: item-upsert: $itemName"
 	[ -n "$commitMessageOverride" ] && commitMessage="$commitMessageOverride"
-	set +e
-	gitOut="$( AgentsToolsItemGit -C "$repoRoot" commit --allow-empty -m "$commitMessage" -- "$target" )"
-	gitRc=$?
-	set -e
+	gitRc=0
+	gitOut="$( AgentsToolsItemGit -C "$repoRoot" commit --allow-empty -m "$commitMessage" -- "$itemTarget" )" || gitRc=$?
 	if [ "$gitRc" -ne 0 ] ; then
-		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: git commit failed for $target: $gitOut" >&2
+		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: git commit failed for $itemTarget: $gitOut" >&2
 		if [ "$unlockLock" = "true" ] ; then AgentsToolsItemUnlockKeep restore "git commit failed" ; fi
 		set +e ; return 1
 	fi
@@ -645,14 +634,14 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 
 	## No remote: the commit is the whole write.
 	if [ -z "$originUrl" ] ; then
-		echo "# $MDSC_CMD: item-upsert: committed (no remote configured) ${target#"$itemStoreRoot"/}" >&2
+		echo "# $MDSC_CMD: item-upsert: committed (no remote configured) ${itemTarget#"$itemStoreRoot"/}" >&2
 		if [ "$unlockLock" = "true" ] ; then echo "RELEASED" ; return 0 ; fi
 		if [ "$updateLock" = "true" ] ; then echo "REFRESHED" ; return 0 ; fi
 		return 0
 	fi
 
 	if [ "$noPush" = "true" ] ; then
-		echo "# $MDSC_CMD: item-upsert: committed (no-push) ${target#"$itemStoreRoot"/}" >&2
+		echo "# $MDSC_CMD: item-upsert: committed (no-push) ${itemTarget#"$itemStoreRoot"/}" >&2
 		if [ "$unlockLock" = "true" ] ; then echo "RELEASED" ; return 0 ; fi
 		if [ "$updateLock" = "true" ] ; then echo "REFRESHED" ; return 0 ; fi
 		return 0
@@ -666,7 +655,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 				---) pushDeferFence=$(( pushDeferFence + 1 )) ; [ "$pushDeferFence" -lt 2 ] || break ;;
 				'session-id: '*) pushDeferAfter="${pushDeferLine#session-id: }" ; break ;;
 			esac
-		done < "$target"
+		done < "$itemTarget"
 		if [ "$itemLockable" != "true" ] || [ "$pushDeferAfter" = "$pushDeferBefore" ] ; then
 			type AgentsToolsTeamDataPushOwedMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 			type AgentsToolsOnDemandThreadStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.include"
@@ -674,7 +663,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 			case "$( AgentsToolsOnDemandThreadStart "$( AgentsToolsTeamDataThreadDir )" --intern-team-data-commit --run 2> /dev/null )" in
 				''|failed*) ;;
 				*)
-					echo "# $MDSC_CMD: item-upsert: committed, push deferred to the team-data thread ${target#"$itemStoreRoot"/}" >&2
+					echo "# $MDSC_CMD: item-upsert: committed, push deferred to the team-data thread ${itemTarget#"$itemStoreRoot"/}" >&2
 					return 0
 				;;
 			esac
@@ -683,11 +672,9 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 
 	local pushAttempt=1 pushOut="" pushRc=0
 	while : ; do
-		set +e
-		pushOut="$( git -C "$repoRoot" push origin HEAD 2>&1 )"
-		pushRc=$?
-		set -e
-		[ "$pushRc" -eq 0 ] && break
+		pushRc=0
+		pushOut="$( git -C "$repoRoot" push origin HEAD 2>&1 )" || pushRc=$?
+		[ "$pushRc" -ne 0 ] || break
 		case "$pushOut" in
 			*"Could not resolve host"*|*"could not resolve host"*|*"unable to access"*|*"Could not read from remote repository"*|*"Connection timed out"*|*"Connection refused"*|*"Operation timed out"*|*"Network is unreachable"*|*"connection reset"*)
 				if [ "$pushAttempt" -eq 1 ] ; then
@@ -706,44 +693,37 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 
 	## A non-lockable category (audit, vault) has no lock to read back: the push is the whole confirmation.
 	if [ "$itemLockable" != "true" ] ; then
-		echo "# $MDSC_CMD: item-upsert: committed and pushed ${target#"$itemStoreRoot"/} -- the $category category carries no lock, so no session-id readback applies" >&2
+		echo "# $MDSC_CMD: item-upsert: committed and pushed ${itemTarget#"$itemStoreRoot"/} -- the $itemCategory category carries no lock, so no session-id readback applies" >&2
 		return 0
 	fi
 
 	local localSessionId="" remoteSessionId="" syncOut="" syncRc=0 lockBranch=""
-	set +e
-	lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )"
-	set -e
-	localSessionId="$( LC_ALL=C awk '/^session-id: /{ print substr($0, 13) ; exit ; }' "$target" )"
-	set +e
+	lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || lockBranch=""
+	localSessionId="$( LC_ALL=C awk '/^session-id: /{ print substr($0, 13) ; exit ; }' "$itemTarget" )"
 	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.include"
 	## The read-back pull is the store's one pull: it settles the writers, so another's uncommitted file never fails this write.
 	type AgentsToolsTeamDataSyncWithRemote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
-	syncOut="$( AgentsToolsTeamDataSyncWithRemote "item-upsert: the read-back sync" "$repoRoot" "$originUrl" "$lockBranch" --no-push 2>&1 )"
-	syncRc=$?
-	set -e
+	syncOut="$( AgentsToolsTeamDataSyncWithRemote "item-upsert: the read-back sync" "$repoRoot" "$originUrl" "$lockBranch" --no-push 2>&1 )" || syncRc=$?
 	## A pushed write stands: only the read-back failed, so the commit is kept and reported as landed, never resent.
 	if [ "$syncRc" -ne 0 ] && [ "${pushRc:-1}" -eq 0 ] ; then
 		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: LOCK_UNCHECKABLE -- the write IS committed and pushed (it stands on origin); only the read-back sync failed, so whether this session still holds the lock is UNKNOWN. Do NOT send the write again: $syncOut" >&2
 		set +e ; return 1
 	fi
 	if [ "$syncRc" -ne 0 ] ; then
-		local relPath="${target#"$repoRoot"/}" dropSubject=""
-		set +e
+		local relPath="${itemTarget#"$repoRoot"/}" dropSubject=""
 		## Only a HEAD that is this call's own commit is dropped; another writer's HEAD gets the sync retried.
-		dropSubject="$( git -C "$repoRoot" log -1 --format=%s HEAD 2>/dev/null )"
+		dropSubject="$( git -C "$repoRoot" log -1 --format=%s HEAD 2>/dev/null )" || dropSubject=""
 		if [ "$dropSubject" = "$commitMessage" ] ; then
-			git -C "$repoRoot" reset --soft HEAD~1 >/dev/null 2>&1
+			git -C "$repoRoot" reset --soft HEAD~1 >/dev/null 2>&1 || :
 		fi
-		git -C "$repoRoot" reset -- "$relPath" >/dev/null 2>&1
+		git -C "$repoRoot" reset -- "$relPath" >/dev/null 2>&1 || :
 		if git -C "$repoRoot" cat-file -e "HEAD:$relPath" 2>/dev/null ; then
-			git -C "$repoRoot" checkout -- "$relPath" >/dev/null 2>&1
+			git -C "$repoRoot" checkout -- "$relPath" >/dev/null 2>&1 || :
 		else
-			rm -f "$target"
+			rm -f "$itemTarget"
 		fi
-		syncOut="$( AgentsToolsTeamDataSyncWithRemote "item-upsert: the read-back sync, after this call's own commit was discarded" "$repoRoot" "$originUrl" "$lockBranch" --no-push 2>&1 )"
-		syncRc=$?
-		set -e
+		syncRc=0
+		syncOut="$( AgentsToolsTeamDataSyncWithRemote "item-upsert: the read-back sync, after this call's own commit was discarded" "$repoRoot" "$originUrl" "$lockBranch" --no-push 2>&1 )" || syncRc=$?
 		if [ "$syncRc" -ne 0 ] ; then
 			echo "$MDSC_CMD: item-upsert: ⛔ ERROR: LOCK_UNCHECKABLE -- the team-data sync failed after this session's own commit was discarded, so whether the lock is still held is UNKNOWN: $syncOut" >&2
 			if [ "$unlockLock" = "true" ] ; then AgentsToolsItemUnlockKeep as-is "the board could not be synced, and this close's own commit was discarded" ; fi
@@ -758,37 +738,33 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 
 	## An unlock's close must reach the remote: a rejected push is retried once after the rebase, else the commit drops and the lock stays.
 	if [ "$unlockLock" = "true" ] && [ "$pushRc" -ne 0 ] ; then
-		set +e
-		pushOut="$( git -C "$repoRoot" push origin HEAD 2>&1 )"
-		pushRc=$?
-		set -e
+		pushRc=0
+		pushOut="$( git -C "$repoRoot" push origin HEAD 2>&1 )" || pushRc=$?
 		if [ "$pushRc" -ne 0 ] ; then
-			local relPath="${target#"$repoRoot"/}" headSubject=""
-			set +e
-			headSubject="$( git -C "$repoRoot" log -1 --format=%s HEAD 2>/dev/null )"
+			local relPath="${itemTarget#"$repoRoot"/}" headSubject=""
+			headSubject="$( git -C "$repoRoot" log -1 --format=%s HEAD 2>/dev/null )" || headSubject=""
 			if [ "$headSubject" = "$commitMessage" ] ; then
-				git -C "$repoRoot" reset -q --soft HEAD~1 >/dev/null 2>&1
-				git -C "$repoRoot" reset -q -- "$relPath" >/dev/null 2>&1
-				git -C "$repoRoot" checkout -- "$relPath" >/dev/null 2>&1
+				git -C "$repoRoot" reset -q --soft HEAD~1 >/dev/null 2>&1 || :
+				git -C "$repoRoot" reset -q -- "$relPath" >/dev/null 2>&1 || :
+				git -C "$repoRoot" checkout -- "$relPath" >/dev/null 2>&1 || :
 			fi
-			set -e
 			AgentsToolsItemUnlockKeep as-is "the close could not be pushed: $pushOut"
 			set +e ; return 1
 		fi
 	fi
 
-	remoteSessionId="$( LC_ALL=C awk '/^session-id: /{ print substr($0, 13) ; exit ; }' "$target" 2>/dev/null )"
+	remoteSessionId="$( LC_ALL=C awk '/^session-id: /{ print substr($0, 13) ; exit ; }' "$itemTarget" 2>/dev/null )"
 	if [ "$unlockLock" = "true" ] ; then
 		if [ -n "$localSessionId" ] && [ "$remoteSessionId" != "$localSessionId" ] ; then
 			AgentsToolsItemUnlockKeep as-is "LOCK_LOST -- the board's note belongs to session-id '$remoteSessionId', not '$localSessionId'"
 			set +e ; return 1
 		fi
-		if ! unlockVerifyOut="$( AgentsToolsItemUnlockVerify "$target" "$headerOps" )" ; then
+		if ! unlockVerifyOut="$( AgentsToolsItemUnlockVerify "$itemTarget" "$headerOps" )" ; then
 			AgentsToolsItemUnlockKeep as-is "the board's note does not read back the close after push and sync: $unlockVerifyOut"
 			set +e ; return 1
 		fi
 		[ -n "$localSessionId" ] || echo "$MDSC_CMD: item-upsert: ⚠️ WARNING: no session-id on the note, so ownership was not read back; the close itself is pushed and read back" >&2
-		echo "# $MDSC_CMD: item-upsert: wrote, pushed and read back the close of ${target#"$itemStoreRoot"/}" >&2
+		echo "# $MDSC_CMD: item-upsert: wrote, pushed and read back the close of ${itemTarget#"$itemStoreRoot"/}" >&2
 		echo "RELEASED"
 		return 0
 	fi
@@ -797,7 +773,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		set +e ; return 1
 	fi
 	if [ "$remoteSessionId" = "$localSessionId" ] ; then
-		echo "# $MDSC_CMD: item-upsert: wrote, pushed and read back ${target#"$itemStoreRoot"/} -- lock held by session-id $localSessionId" >&2
+		echo "# $MDSC_CMD: item-upsert: wrote, pushed and read back ${itemTarget#"$itemStoreRoot"/} -- lock held by session-id $localSessionId" >&2
 		if [ "$updateLock" = "true" ] ; then echo "REFRESHED" ; return 0 ; fi
 		return 0
 	fi
@@ -826,10 +802,3 @@ AgentsToolsItemGit(){ ## git arguments
 	return "$itemGitRc"
 }
 
-## Retired operation names are refused, never a silent no-op; sourced for the functions, nothing runs.
-case "${1:-}" in
-	--intern-op-item-read|--intern-op-item-upsert)
-		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1 -- no longer an operation: in-context code calls AgentsToolsItemRead or AgentsToolsItemUpsert" >&2
-		set +e ; return 1
-	;;
-esac

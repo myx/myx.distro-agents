@@ -10,7 +10,7 @@
 ## never leaves a tool call without its result. It is a record -- name, kind, number of messages, a checksum of the tools and of the system
 ## text, the time -- and not a copy: the messages before a boundary are a prefix of the array, which only grows between rewinds.
 ##   kind count   the first <count> messages of the array.
-##   kind init    the armed state of a run that carries a prefetch (F10.8): the system text and the first message with the prefetch block
+##   kind init    the armed state of a run that carries a prefetch: the system text and the first message with the prefetch block
 ##                and no task yet, which AgentsWireInitMessages renders again, so the next dispatch is the second block of that message and
 ##                the request is byte for byte the first request's through the end of the prefetch block (the input token cache).
 ## THE STACK: a snapshot of a name already held replaces it; a rewind to a name drops the snapshots taken after it; `exit` drops them all.
@@ -33,7 +33,7 @@
 ## returns do not grow, and each is the task and the one input of its cycle.
 ##
 ## --idle-wait (F10.5 gate B) is a request too: `idle <timeout or -> [signal] [pending=<n>] [<source> ...]`, the sources being the scans the routine itself
-## declares, as `scan:` sources (F3.3), or none. The wait is made HERE, at the end of the round, in this process and through the Wait
+## declares, as `scan:` sources, or none. The wait is made HERE, at the end of the round, in this process and through the Wait
 ## tool's own function (AgentsHarnessToolWait), so a dismissal, the seat of the run and the limit of a review are the Wait tool's, and the
 ## model spends nothing while nothing happens. A quiet round of the session's wait (the service's round, which is shorter than the model's
 ## prompt cache), where the call named no bound and none is set for the run, is the KEEPALIVE: the run is woken and returned to its
@@ -262,8 +262,7 @@ AgentsHarnessRewindTo(){ ## name, dispatch text ('' for none), `quiet` where not
 ## conversation is returned to its checkpoint (`opening` where held, else `armed`) with the keepalive text as the next input, so the next
 ## turn is read from the cached prefix and the cache stays alive. That is the work-duty's Wait keepalive: a cheap round every service
 ## round while nothing arrives, never a full history paid again after it expired. A bound named by the call, a run's own wait timeout, an
-## error and a source never read return as they did, with the conversation kept; an arrival returns to the checkpoint with the arrival
-## (F10.5).
+## error and a source never read return as they did, with the conversation kept; an arrival returns to the checkpoint with the arrival.
 ## The sources an idle wait of this run watches besides its floor: the scans the routine declares (`input-scan-def:`, by name) and its
 ## `wait-sources:` words. The one reader of both keys on the harness side, so a wait the harness makes for a plain reply watches the very
 ## sources the run's own `--idle-wait` would (AgentsTools.ThisSession.include). One source a line, in that order.
@@ -476,7 +475,7 @@ AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading 
 	## A wait that starts ends the count of returns before it, and takes the views it will tell the news of the scans against (AgentsHarnessIdleSeen).
 	idleSeenBefore="${harnessSeenReturns:-0}" ; harnessSeenReturns=0
 	[ -z "$idleTarget" ] || AgentsHarnessIdleHeldKeep "$idleWaitSources"
-	## An idle wait is the run idle, whatever scans it names (S27.4).
+	## An idle wait is the run idle, whatever scans it names.
 	AgentsHarnessActivityWrite idle
 	printf '%s\n' "${harnessDim}💤 idle-wait -- waiting on $idleShown${harnessOff}" >&2
 	## A session's wait comes back quiet at the round of its service, a little before the model's prompt cache would expire, so that the

@@ -21,7 +21,8 @@
 ## AgentsToolsClientAccessRootsMembers, or the `*/*)` split from AgentsHarnessToolSkill,
 ## or the status capture around AgentsToolsClientAccessRoots in the harness or in
 ## AgentsConsoleShellScript.template.sh, or pass only name, file, list, offset and limit
-## to AgentsHarnessToolSkill from its dispatch arm.
+## to AgentsHarnessToolSkill from its dispatch arm, or drop the machine-wide-registry read
+## from AgentsToolsTeamMemberDirectoryText.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
@@ -54,6 +55,13 @@ ln -s "$rigTmp/owners/rig-keeper" "$rigTmp/home/.claude/skills/rig-keeper"
 ln -s "$rigTmp/owners/magic-team" "$rigTmp/home/.claude/skills/magic-team"
 ln -s "$rigTmp/owners/rig-keeper" "$rigWsSkills/rig-keeper"
 ln -s "$rigTmp/owners/magic-team" "$rigWsSkills/magic-team"
+## A member only another workspace publishes: no folder in this workspace's view, a row in
+## the machine-wide registry, and a vendor-folder link that is never read back.
+mkdir -p "$rigTmp/away/source/ns/skillset/rig-away" "$rigTmp/home/.agents/magic-team"
+printf 'rig-away-boot\n' > "$rigTmp/away/source/ns/skillset/rig-away/SKILL.md"
+ln -s "$rigTmp/away/source/ns/skillset/rig-away" "$rigTmp/home/.claude/skills/rig-away"
+printf '%s\t%s\t%s\t%s\t%s\n' rig-away "$rigTmp/away" source-symlink ns/skillset/rig-away \
+	"$rigTmp/away/source/ns/skillset/rig-away" > "$rigTmp/home/.agents/magic-team/members.registry"
 ## In the vendor folder only, as a link: ours, generated, never read back.
 printf 'rig-vendor-only-boot\n' > "$rigTmp/owners/rig-vendor-only/SKILL.md"
 ln -s "$rigTmp/owners/rig-vendor-only" "$rigTmp/home/.claude/skills/rig-vendor-only"
@@ -85,6 +93,7 @@ rigCall(){ ## tool, argument object
 		*rig-keeper-armed*)                                  printf 'read-armed' ;;
 		*rig-keeper-boot*)                                   printf 'read-boot' ;;
 		*rig-team-armed*)                                    printf 'read-team' ;;
+		*rig-away-boot*)                                     printf 'read-away' ;;
 		*rig-outside*)                                       printf 'read-outside' ;;
 		*)                                                   printf 'other' ;;
 	esac
@@ -116,6 +125,12 @@ rigAssert "Skill <member>/<file> reads that file" \
 	"$( rigCall Skill '{"name":"magic-team/magic-team.armed.md"}' )" "read-team"
 rigAssert "Skill <member>/<file> steps out of no folder" \
 	"$( rigCall Skill '{"name":"rig-keeper/../../OUTSIDE/secret.txt"}' )" "other"
+rigAssert "Skill <member> reads a member only the machine-wide registry publishes" \
+	"$( rigCall Skill '{"name":"rig-away"}' )" "read-away"
+## The control that can return zero for the row above: a reader that answers every name
+## passes that row and fails this one.
+rigAssert "Skill <member> refuses a name no registry row and no folder publishes" \
+	"$( rigCall Skill '{"name":"rig-nosuch"}' | cut -c1-36 )" "ERROR: Skill: no such skill folder: "
 
 ## skill as the native tool takes it: the workspace skillset, a synced skill, a synced
 ## plugin holding skills and a command, and a working directory holding a project skill

@@ -35,7 +35,7 @@ AgentsToolsPlainAgentAnswerInto(){ ## variable, the dispatch, preset, effort, to
 	printf '%s%s' "---"$'\n' "${answerFields}status: $( [ "$answerRc" = 0 ] && printf spawn-succeeded || printf spawn-failed )"$'\n'"run-process: $answerPid ${answerBegan:--}"$'\n'"exit-code: $answerRc"$'\n'"resolved-at: $( date +'%Y-%m-%d %H:%M %z' )"$'\n'"---"$'\n' | AgentsSpawnRecordWrite "$answerRun" || :
 	IFS= read -r -d '' answerText < "$answerOut" || :
 	rm -f "$answerOut"
-	## A START THAT DIED IS AN END TOO (task-20261129T1753Z): every item that named this run stops waiting on it
+	## A START THAT DIED IS AN END TOO: every item that named this run stops waiting on it
 	## in this same pass, whether its console succeeded or failed, since the record above already reads its end.
 	local answerRecord=""
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"

@@ -1,5 +1,5 @@
 ##
-## AgentsManagerScreen.Schedule.py -- `Schedule` under `Magic-Team (Agents)` (sketch 14.5): the flags of the schedule now, how long to the next switch, the week as a grid of its flags by day and
+## AgentsManagerScreen.Schedule.py -- `Schedule` under `Magic-Team (Agents)`: the flags of the schedule now, how long to the next switch, the week as a grid of its flags by day and
 ## hour, and the table of the routines that start by themselves.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
 ## order of its PARTS, and it is never run by itself. The part is plain text of the screen.

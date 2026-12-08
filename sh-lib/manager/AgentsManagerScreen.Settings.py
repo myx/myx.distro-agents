@@ -86,7 +86,7 @@ STYLE_DIALOG = "setting-style"
 ## operation, each a row that is entered; and the level of a subject in a root holds its
 ## lines of that root, each by its label alone, or by its key where it has none. A line
 ## of another root than those, and one too short to say its root, is left out. Of a
-## secret its state is kept, and the value its row carries, which is its masked form (F11.8), for the form of a credential. At
+## secret its state is kept, and the value its row carries, which is its masked form, for the form of a credential. At
 ## the end of its row a subject shows how many of its lines are missing. A subject of DIGEST_LEVEL_ONLY has its level and no row in the list of its
 ## root: its lines are what another part reads (`Member Settings`), and its folder is shown by another feature (`Scope Settings`, Scopes.py).
 def parseDigestLevels(readKey, text):
@@ -187,7 +187,7 @@ def changeRefusal(line):
     return unspaced(reason).strip() or CHANGE_SAYS
 
 
-## What one line of the digest reads as. ALL VALUES ARE SHOWN (F11.7), also where an assessment is given: a credential that is set reads as its
+## What one line of the digest reads as. ALL VALUES ARE SHOWN, also where an assessment is given: a credential that is set reads as its
 ## one form, as the operation printed it (F11.8: its first quarter, then * for the rest), and nothing beside it; one that is not, as not
 ## configured. A line that offers choices reads as the label of
 ## the one it is set to. A scope of an outside system reads as set, with the keys it
@@ -199,7 +199,7 @@ def valueWords(subjectName, line):
         return dict(line["choices"]).get(value, value)
     if line["state"] in STATES_SECRET:
         if line["state"] == "secret-set" and value:
-            ## the credential itself is shown, in its one form, and nothing beside it: wherever the masked value is shown, `configured` is not (F11.7)
+            ## the credential itself is shown, in its one form, and nothing beside it: wherever the masked value is shown, `configured` is not
             return value
         return settingWords(line["state"], "")
     ## the line of a scope of an outside system has no source: it reads as set or missing, with what it lacks; the line of a key it holds has the scope as its
@@ -457,7 +457,7 @@ def settingAnswer(text, says, width):
     return [line for line in text.splitlines() if line.strip()], "the save printed no row of what it saved"
 
 
-## ---- a key that a scope holds (F11.7): every setting is editable ----
+## ---- a key that a scope holds: every setting is editable ----
 
 ## Whether a line is a key that a scope holds: the scope is the agent whose name is its group.
 def scopeLine(line):
@@ -519,7 +519,7 @@ for dialogName in set(kind["dialog"] for kind in list(SETTING_KINDS.values()) + 
 
 ## ---- a credential: its form ----
 
-## The form of a credential (F11.8): Enter on a line whose state is that of a secret opens it. It holds the value as the
+## The form of a credential: Enter on a line whose state is that of a secret opens it. It holds the value as the
 ## digest prints it, in the form of a credential, in a field of a short text; its button Reveal, which Ctrl-R presses, reads the
 ## value whole, by the setting reader (CREDENTIAL_READ), and puts it in that field for as long as the form is open. It saves as the dialogs
 ## of the settings do (submitSetting), where its line is changed from here; else it only closes. The value whole is held
@@ -535,7 +535,7 @@ CREDENTIAL_SAYS = {
 }
 
 
-## The value revealed, whole, where it can be read (F11.7): wrapped under the lines of the form, as well as in its field, which shows a line of it only.
+## The value revealed, whole, where it can be read: wrapped under the lines of the form, as well as in its field, which shows a line of it only.
 ## It is held in the dialog alone, and goes with it when it closes.
 def revealedShown(dialog, value):
     control = dialogControl(dialog, "about")

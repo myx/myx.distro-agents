@@ -113,7 +113,7 @@ AgentsToolsIncomingSync(){ ## member, [scope: all|start]
 	return 0
 }
 
-## THE SYNC OF A START IS BOUNDED (S5.5): a member's mailbox is read on a network, and a start that waited on it
+## THE SYNC OF A START IS BOUNDED: a member's mailbox is read on a network, and a start that waited on it
 ## waited on a mail server. The read is given SPAWN_INCOMING_SYNC_SECONDS (20) and the start goes on without it once
 ## that has passed: the notes it brings are read at the member's own next scan, so nothing is lost, only deferred. A
 ## zero leaves it unbounded, for a rig that must see the whole read.

@@ -304,7 +304,7 @@
 			memberUserToken="${SLACK_USER_TOKEN:-}"
 		fi
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		## THE MEMBER'S USER TOKEN IS READ ONCE PER PROCESS (call-path audit row 25): the config read runs in a subshell that sources the
+		## THE MEMBER'S USER TOKEN IS READ ONCE PER PROCESS: the config read runs in a subshell that sources the
 		## config include, so a process that makes many Slack calls for one member keeps what it read, in memory alone. One slot, by member:
 		## a process serving another member reads again. An empty read is kept too: no token is also an answer.
 		if [ -z "$memberUserToken" ] ; then
@@ -436,7 +436,7 @@
 					failMsg="raw authenticated GET transport failure under $sendIdentity identity for $fetchUrl: $fetchOut"
 					break
 				}
-				## The -w line is the last line of what curl printed: taken by the shell, no tail process (call-path audit row 24).
+				## The -w line is the last line of what curl printed: taken by the shell, no tail process.
 				fetchLine="${fetchOut##*$'\n'}"
 				local fetchStatus="" fetchBytes="" fetchType=""
 				read -r fetchStatus fetchBytes fetchType <<< "$fetchLine"
@@ -472,7 +472,7 @@
 				## it fails before the transfer, and empty could not be told from 0.
 				local uploadStatus="not-reported" uploadBytes="not-reported"
 				local uploadLine=""
-				## The -w line is the last line of what curl printed: taken by the shell, no tail process (call-path audit row 24).
+				## The -w line is the last line of what curl printed: taken by the shell, no tail process.
 				uploadLine="${uploadOut##*$'\n'}"
 				## Digits enumerated, never a bracket range -- see MAGIC.md.
 				case "$uploadLine" in

@@ -110,7 +110,7 @@ AgentsSessionTokensRollupRows(){ ## item name...
 		done
 		return 0
 	fi
-	## EVERY BOARD ITEM AND EVERY RUN RECORD, BY GLOB (call-path audit row 31): the sum of an item takes in the items that track it
+	## EVERY BOARD ITEM AND EVERY RUN RECORD, BY GLOB: the sum of an item takes in the items that track it
 	## or follow it up and the records whose parent is its session, relations only the files carry. This walk fills the index.
 	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"

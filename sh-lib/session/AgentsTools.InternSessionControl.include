@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 
 ##
 ## AgentsTools.InternSessionControl.include -- the control thread of one coworking session: a shell
@@ -147,13 +146,12 @@ AgentsToolsSessionControlLockTake(){
 ## Gives back what is this thread's own, and only that: its pid file first, then its lock. Its line in the reader's list goes with them, so
 ## a session that has ended costs a reader nothing.
 AgentsToolsSessionControlLeave(){
-	local leaveLine=""
+	local leaveLine="" liveFile liveTemp
 	{ IFS= read -r leaveLine < "$controlDir/pid" ; } 2> /dev/null || :
 	[ "${controlMode:-}" != "--run" ] || [ "$( AgentsToolsSessionControlLockHolder "$controlLock" )" != "$controlMe" ] || rm -f "$controlDir/takes" 2> /dev/null
 	[ "$leaveLine" != "$controlMe" ] || rm -f "$controlDir/pid" 2> /dev/null
 	[ "$( AgentsToolsSessionControlLockHolder "$controlLock" )" != "$controlMe" ] || rm -f "$controlLock" 2> /dev/null
 	if [ "${controlMode:-}" = "--run" ] && [ -n "${controlSession:-}" ] ; then
-		type AgentsToolsSessionCommsListRemove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
 		type AgentsToolsSessionCommsListRemove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
 		AgentsToolsSessionCommsListRemove "$controlSession" || :
 	fi
@@ -173,7 +171,7 @@ AgentsToolsSessionControlLeave(){
 ## The pid file of the thread, `<pid> <start>`, put in place by one rename.
 AgentsToolsSessionControlPidWrite(){
 	{ printf '%s\n' "$controlMe" > "$controlDir/pid.$controlPid.aside" && mv -f "$controlDir/pid.$controlPid.aside" "$controlDir/pid" ; } 2> /dev/null && {
-			## The live sessions are the threads themselves: one line here, removed where the thread leaves.
+		## The live sessions are the threads themselves: one line here, removed where the thread leaves.
 		{ printf '%s\n' "$controlSession" >> "${MMDAPP:-/nonexistent}/.local/agents/live-sessions" ; } 2> /dev/null || :
 		## THE TICK FINDS ITS LIST KEPT: the one walk of the store a session costs happens here, at its start, and never on a tick.
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
@@ -183,13 +181,10 @@ AgentsToolsSessionControlPidWrite(){
 	return 0
 }
 
-## The runs of one session, measured: every record of the store that names the id as its
-## session-id, read by the registry's own reader of a record (AgentsRegistryHeaderRows.awk)
+## The runs of one session, measured: the records of its kept list (AgentsToolsSpawnedSessionRecords), read by the registry's own reader of a record (AgentsRegistryHeaderRows.awk)
 ## and measured where a row's live and state are derived (AgentsToolsRegistryMeasureRows), so
-## the thread and the list of sessions never disagree on which run is alive. The records are
-## read as they are now, at every call: no registry file is read or rebuilt, so a member
-## that joined a moment ago is seen, and nothing is written but a rows file of this
-## thread's own under .local/temp. Into controlRows, sixteen words a row, and into
+## the thread and the list of sessions never disagree on which run is alive. No registry file is read or rebuilt,
+## and nothing is written but a rows file of this thread's own under .local/temp. Into controlRows, sixteen words a row, and into
 ## controlRowsNames, the record files they were read from; rc 1 where the rows could not
 ## be made.
 AgentsToolsSessionControlRows(){ ## session id
@@ -199,8 +194,7 @@ AgentsToolsSessionControlRows(){ ## session id
 	local measuredRows="" measuredDated="" measuredAny="false"
 	controlRows="" ; controlRowsNames=""
 	[ -d "$MMDAPP/.local/agents/spawned" ] || return 0
-	## THE SESSION'S OWN RECORDS, FROM ITS KEPT LIST: a grep over every record of the store, at every tick of every thread, was the whole
-	## churn of a machine with eleven sessions on it -- the store read once a tick, a thread over a thread, for nothing.
+	## THE SESSION'S OWN RECORDS, FROM ITS KEPT LIST: a tick never walks the store.
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	controlRowsNames="$( AgentsToolsSpawnedSessionRecords "$1" own 2> /dev/null )" || :
 	[ -n "$controlRowsNames" ] || return 0
@@ -236,12 +230,8 @@ AgentsToolsSessionControlJudge(){
 		fi
 		case "$rowState" in
 			finished) ;;
-			## A settled death closes this way too: the state
-			## word reads failed, same as a run that died on its start, but a settled one is done
-			## with, not open. A run that never started, spawn-failed, is done with the same way:
-			## the rest of the tooling already
-			## reads spawn-succeeded, spawn-failed and spawn-ended-without-close as the one settled
-			## group (AgentsTools.Registries.include:616,1033), and this is the one place that did not.
+			## A settled death, and a run that never started, read failed and are done with, not open: spawn-ended-without-close
+			## and spawn-failed are settled, as the registry reads them.
 			failed) case "$rowStatus" in spawn-ended-without-close|spawn-failed) ;; *) controlOpen=$(( controlOpen + 1 )) ;; esac ;;
 			unclosed)
 				if [ "$rowLive" = "remote" ] ; then
@@ -316,7 +306,7 @@ AgentsToolsSessionControlStateRead(){
 AgentsToolsSessionControlLiveRowsWrite(){ ## the seq of the state write (may be empty)
 	[ -n "${controlSession:-}" ] && [ -n "${controlDir:-}" ] || return 0
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-	local rowsText rowsTemp
+	local rowsTemp rowsKind rowsPath
 	rowsTemp="$( mktemp "$controlDir/live.rows.XXXXXX" 2> /dev/null )" || return 0
 	{
 		while IFS=$'\t' read -r rowsKind rowsPath ; do
@@ -349,7 +339,6 @@ AgentsToolsSessionControlStateWrite(){ ## state word, reason
 	return 0
 }
 
-
 ## The processes that run as the runs of the session now, `<pid> <start>` a line, into
 ## controlWitness: for each row the last read measured alive, the processes that run as that
 ## spawn by their own word, or, where none does, the process its record names, each by the
@@ -374,6 +363,7 @@ AgentsToolsSessionControlWitness(){
 		witnessPids="$witnessPids $witnessFound"
 	done <<< "$controlRows"
 	case "$witnessPids" in *[0123456789]*) ;; *) return 0 ;; esac
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	controlWitness="$( printf '%s\n' $witnessPids | AgentsToolsRunProcessesBegan )" || :
 	return 0
 }
@@ -628,10 +618,9 @@ AgentsToolsSessionControlDeathStep(){
 AgentsToolsSessionControlDeaths(){
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
-	type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 	type AgentsToolsRunWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	type AgentsToolsSessionControlDeathClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.include"
-	local deathsWas="" deathsNow="" deathsGoneWas="" deathsGoneNow="" deathsOut="" deathsAt deathsNoted deathsRecord deathsShell deathsRole deathsLine deathsOne
+	local deathsWas="" deathsNow="" deathsGoneWas="" deathsGoneNow="" deathsOut="" deathsAt deathsNoted deathsRecord deathsShell deathsRole deathsLine deathsOne deathsEndedByMark deathsMarkPath
 	local rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowThread rowWorkspace rowLive rowState rowRest
 	controlDeadOpen=0
 	[ -d "$controlDir" ] || return 0
@@ -649,7 +638,7 @@ AgentsToolsSessionControlDeaths(){
 		## is left open, so the resume finds the run it held.
 		if AgentsToolsSessionPauseHeld "$rowSpawn" "${rowSession:-}" ; then
 			deathsGoneNow="$deathsGoneNow${deathsGoneNow:+
-}$rowSpawn $( date +%s 2> /dev/null )"
+}$rowSpawn $deathsAt"
 			continue
 		fi
 		## A death that is kept is judged no more.
@@ -677,7 +666,7 @@ $rowSpawn "*) continue ;; esac
 			if [ "$(( deathsAt - deathsNoted ))" -lt "$controlClosing" ] ; then
 				## Only a record that names no supervising shell keeps that moment: a shell alive names itself in the record.
 				[ "$deathsShell" = "alive" ] || deathsGoneNow="$deathsGoneNow${deathsGoneNow:+
-	}$rowSpawn $deathsNoted"
+}$rowSpawn $deathsNoted"
 				continue
 			fi
 		fi
@@ -800,10 +789,10 @@ AgentsToolsSessionControlTick(){
 	## kept in the thread's own log, and never ends this tick.
 	if [ "$controlMode" = "--run" ] ; then
 		type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include"
-			tickSchedule="$( AgentsToolsScheduleThreadAsk 2> /dev/null )" || :
-			case "$tickSchedule" in
-				started*|failed*) AgentsToolsSessionControlSay event "session $controlSession: the schedule's service thread: $tickSchedule" ;;
-			esac
+		tickSchedule="$( AgentsToolsScheduleThreadAsk 2> /dev/null )" || :
+		case "$tickSchedule" in
+			started*|failed*) AgentsToolsSessionControlSay event "session $controlSession: the schedule's service thread: $tickSchedule" ;;
+		esac
 	fi
 	AgentsToolsSessionControlLook ; tickRc=$?
 	if [ "$tickRc" = 0 ] && [ "$controlSeen" = "finished" ] ; then
@@ -831,13 +820,11 @@ AgentsToolsSessionControlTick(){
 	## it reads two files and posts nothing. A reaction that does not land leaves its mark as it was, and the next tick asks again.
 	if [ "$controlMode" = "--run" ] ; then
 		type AgentsToolsSpawnProxyRootPauseMarks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.include"
-		type AgentsToolsSpawnProxyRootPauseMarks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.include"
 		AgentsToolsSpawnProxyRootPauseMarks "$controlSession" || :
 	fi
 	## NOTHING HAS RUN FOR A LONG TIME: the thread ends itself. A session with no run alive on this host, no death left
 	## to settle and no request of the console taken has nothing left to watch, and a thread that stayed would hold a process for
-	## the rest of the day: at 20:47Z on 2026-11-03 eight threads ran 7 to 11 hours for sessions whose agents were gone. The bound is
-	## SESSION_CONTROL_NO_RUN_END_SECONDS (3600), far past the closing time of a record and of a release, so a run being closed is
+	## the rest of the day. The bound is SESSION_CONTROL_NO_RUN_END_SECONDS (3600), far past the closing time of a record and of a release, so a run being closed is
 	## never cut short by it. It is counted on the shell's own clock, so the tick asks no process what time it is.
 	if [ "$controlMode" = "--run" ] && [ -z "$controlLeave" ] ; then
 		if [ "$controlAlive" -gt 0 ] || [ "$controlDeadOpen" -gt 0 ] ; then
@@ -1072,6 +1059,7 @@ case "$1" in
 		controlPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
 		case "$controlPid" in ''|*[!0123456789]*) controlPid="" ;; esac
 		controlMe=""
+		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 		[ -z "$controlPid" ] || controlMe="$( printf '%s\n' "$controlPid" | AgentsToolsRunProcessesBegan )" || :
 		if [ -z "$controlMe" ] ; then
 			AgentsToolsSessionControlRefuse "could not read which process this is and when it began, so its lock would name nobody -- nothing was started"
@@ -1185,7 +1173,6 @@ case "$1" in
 		## so a session that starts is looked after at once and a session that has closed costs it nothing.
 		if [ "$controlMode" = "--run" ] ; then
 			type AgentsToolsSessionCommsListAdd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
-			type AgentsToolsSessionCommsListAdd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
 			AgentsToolsSessionCommsListAdd "$controlSession" || :
 		fi
 
@@ -1225,7 +1212,7 @@ case "$1" in
 		## The closing time of a record that names no supervising shell, and the bound of one
 		## post about a death, which is also how long a failed one waits for its next try. Each
 		## is read once, at the first tick that needs it: a thread whose session has no run that
-		## is gone reads neither, and its first tick comes as soon as it did before.
+		## is gone reads neither, and its first tick comes at once.
 		local controlClosing="" controlPostBound="" controlReadPeriod="" controlDeadOpen=0 controlPostWait=""
 
 		while : ; do

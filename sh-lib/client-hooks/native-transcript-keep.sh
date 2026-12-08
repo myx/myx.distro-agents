@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## native-transcript-keep.sh -- the SessionStart, Stop and SessionEnd hooks of a SPAWNED native client session (F10.4): the vendor
+## native-transcript-keep.sh -- the SessionStart, Stop and SessionEnd hooks of a SPAWNED native client session: the vendor
 ## client keeps its own session log, in a format of its own, and says where in every hook payload (`transcript_path`); this keeps
 ## that log in the sandbox of the spawn, so the sandbox and the session hold the whole log of a native run as they hold a harness
 ## run's context.jsonl. A REAL SCRIPT: installed by copying, runs exactly as it stands, nothing substituted into it.

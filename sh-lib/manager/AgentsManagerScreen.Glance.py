@@ -1,5 +1,5 @@
 ##
-## AgentsManagerScreen.Glance.py -- the glance list (F11.12): the list of the right window read at a glance, one identity, one state and one number a row,
+## AgentsManagerScreen.Glance.py -- the glance list: the list of the right window read at a glance, one identity, one state and one number a row,
 ## narrowed by a `/` filter of its own, and a key that opens the full table of the level. A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file
 ## executes it, in its own namespace and in the order of its PARTS, and it is never run by itself. The part is plain text of the screen, moved whole.
 ##

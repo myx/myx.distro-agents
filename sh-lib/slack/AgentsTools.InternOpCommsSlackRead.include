@@ -116,7 +116,7 @@ case "$1" in
 					[ -z "$readErrFile" ] || rm -f "$readErrFile"
 					set +e ; return 1
 				fi
-				## A WHOLE CONVERSATION IS READ FROM A FLOOR (S12.22): a read with no floor is cached as floor 0, the whole history.
+				## A WHOLE CONVERSATION IS READ FROM A FLOOR: a read with no floor is cached as floor 0, the whole history.
 				if [ -z "$readOldest" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --slack-read: a whole conversation is read from a floor, and this read named none. Pass --oldest <epoch>[.<micros>] -- a conversation read from the start is cached as floor 0, the whole history, and costs every read after it. A single message keeps its own form." >&2
 					[ -z "$readErrFile" ] || rm -f "$readErrFile"
@@ -220,7 +220,7 @@ case "$1" in
 					set +e ; return 4
 				fi
 				## THROUGH THE COMMS CACHE (AgentsTools.CommsCache.include), slack/<channel>: a read from a floor it covers is served from
-				## it; once its TTL has passed only what came after its newest is pulled from Slack and added. ONE PATH (epic S21.13).
+				## it; once its TTL has passed only what came after its newest is pulled from Slack and added. ONE PATH.
 				local convFile="" convTmp="" convAt="" convFrom="" convNewest="" convNow="" convKey convFetch="$readOldest"
 				local convFloorNum="${readOldest%%.*}"
 				type AgentsToolsCommsCacheSlackDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
@@ -271,7 +271,7 @@ case "$1" in
 					if [ -n "$convAt" ] && [ -d "$convFile" ] && [ "${convFrom%%.*}" -le "$convFloorNum" ] ; then
 						if [ $(( convNow - convAt )) -lt "$convTtl" ] ; then
 							if AgentsToolsCommsCacheServe "$convFile" "$readOldest" head ; then
-								## THE CUT-OFF APPLIED IS STATED (S12.23): the floor the answer starts from is the one asked, or the start where none was.
+								## THE CUT-OFF APPLIED IS STATED: the floor the answer starts from is the one asked, or the start where none was.
 								echo "# $MDSC_CMD --slack-read: conversation $channel served from the cache, read $(( convNow - convAt ))s ago, from ${readOldest:-the start}" >&2
 								[ -z "$readErrFile" ] || rm -f "$readErrFile"
 								return 0
@@ -406,7 +406,7 @@ case "$1" in
 				## own ts, and `oldest` with `inclusive` starts its answer AT that ts, so `limit=1`
 				## makes Slack return that one message plus the thread's parent. Asking for the
 				## thread instead cost a whole event-track thread's body on every single-message
-				## read, and a 32-minute burn on one live read (S12).
+				## read, and a 32-minute burn on one live read.
 				echo "# $MDSC_CMD --slack-read: GET conversations.replies channel=$channel ts=$threadTs (single message, oldest=$threadTs inclusive limit=1, acting member $memberName)" >&2
 				local response callRc=0 responseFile="" responseErrFile=""
 				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :

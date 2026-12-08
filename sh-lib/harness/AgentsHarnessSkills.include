@@ -7,7 +7,7 @@ AgentsHarnessToolToolSearch(){ ## query, max_results
 	local toolQuery="$1" toolMax="$2" searchFloor="" searchRc=0
 	## The floor searched is the WHOLE floor, CheckList included: it is a basic tool, and a
 	## search that hid it where it has no place would be the silence the owner forbade. The
-	## call itself refuses with the hint when it has no place (F1.2).
+	## call itself refuses with the hint when it has no place.
 	if [ -z "$toolQuery" ] ; then
 		printf 'ERROR: ToolSearch: query is required and was empty. Nothing was searched.\n' ; return 0
 	fi
@@ -235,7 +235,7 @@ AgentsHarnessPrefetchBuild(){
 		pfReads="$pfReads$( LC_ALL=C cksum < "$pfPath" )"$'\t'"$pfName"$'\t'"$pfFile"$'\t'"$pfSections"$'\n'
 		printf -v pfRead '{name: %s, file: %s%s}, read for you before your task:\n\n%s' "$pfName" "$pfFile" "${pfSections:+, section: $pfSections}" "$( < "$pfBody" )"
 		## The member layer is the armed file, and it comes first; what the task names is the session layer, and it comes after the
-		## routine's text below. The provider caches only the exact prefix, so the two must not be interleaved (F10.7).
+		## routine's text below. The provider caches only the exact prefix, so the two must not be interleaved.
 		if [ "$pfCount" -eq 1 ] ; then
 			pfMemberText="$pfRead"
 		else
@@ -250,7 +250,7 @@ AgentsHarnessPrefetchBuild(){
 	## F10.7). A subtask that inherits the parent's prefix names the routine the prefix mixes as `prefix-routine`, not
 	## `routine` -- the two keep a run's own routine apart from the one its cached prefix was built of. A work-duty is
 	## `cache-prefix: extended` and carries its routine in its dispatch instead (AgentsTools.WorkDutyDispatch.include).
-	## The four layers: team, member, session, and the tool floor before them; a work-duty has the team+ and member+ layers too (S7.1),
+	## The four layers: team, member, session, and the tool floor before them; a work-duty has the team+ and member+ layers too,
 	## each of an optional extended skillset file. The session layer has the rest: the routine of every session whose policy carries one, its dispatch,
 	## its task and its per-task reads.
 	if [ "$pfPolicy" = extended ] ; then
@@ -557,7 +557,7 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 	if [ ! -r "$skillPath" ] ; then
 		printf 'ERROR: Skill: not readable (permission denied): %s\n' "$toolName/$toolFile" ; return 0
 	fi
-	## A read the prefetch (F10.8) made into the first message of this run, asked again as it was made -- the same name, file and
+	## A read the prefetch made into the first message of this run, asked again as it was made -- the same name, file and
 	## sections, no range -- of a file that is the very bytes it read: said in one line, not read again. harnessPrefetchReads holds
 	## one line a read: the file's checksum and size, a tab, the name, a tab, the file, a tab, the sections.
 	if [ -n "$harnessPrefetchReads" ] && [ -z "$toolOffset$toolLimit" ] ; then

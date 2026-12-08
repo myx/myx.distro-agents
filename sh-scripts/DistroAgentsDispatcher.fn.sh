@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
 
 ##
-## DistroAgentsDispatcher.fn.sh -- TeamDispatcher (F7.4): the runs of the team, every session and dispatch, present and
+## DistroAgentsDispatcher.fn.sh -- TeamDispatcher: the runs of the team, every session and dispatch, present and
 ## past, and the spawner console tool command over them. A subsystem interface: results are read from it, by agent
 ## tools, the shell console and shell automation alike. So far: the session lists (--all-sessions, --active-sessions,
-## --waiting-sessions, each with --kind), --session-record, the predecessor question (--routine-completed), and the schedule
-## (F7.5): --current-flags, --override-flag, the setters --set-country, --set-timezone, --set-worktime and --set-weekend, and
-## --routine-due, and the runs and stats store (F7.11): --rebuild-stats, --stats-check, --run-stats, --run-history, --routine-stats and --token-stats. Dispatcher owns
+## --waiting-sessions, each with --kind), --session-record, the predecessor question (--routine-completed), and the schedule: --current-flags, --override-flag, the setters --set-country, --set-timezone, --set-worktime and --set-weekend, and
+## --routine-due, and the runs and stats store: --rebuild-stats, --stats-check, --run-stats, --run-history, --routine-stats and --token-stats. Dispatcher owns
 ## the runs and the policy deciding when a run starts; its one store is that index (.local/agents/stats), derived from the run records and never a source,
 ## and it reads the rows the console's list reads. Scheduling is a convention (a routine's runs-at and runs-after, a few settings) and this the
 ## interpreter of it, not a tool family.
 ##
-## From DistroAgentsTools.fn.sh (F1.4): --shutdown-runs, --spawn-prompt, --spawn-session (sh-lib/harness/AgentsContext.FrontTable.include).
+## From DistroAgentsTools.fn.sh: --shutdown-runs, --spawn-prompt, --spawn-session (sh-lib/harness/AgentsContext.FrontTable.include).
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -36,7 +35,7 @@ case "$BASH" in
 	;;
 esac
 
-## The operations that came here from DistroAgentsTools.fn.sh (F1.4): every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
+## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
 DistroAgentsDispatcherMoved(){
 	local MDSC_CMD='DistroAgentsDispatcher' frontDone="" frontRc=0
 	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
@@ -114,7 +113,7 @@ DistroAgentsDispatcher(){
 			return $?
 		;;
 	esac
-	## The common option set (F2.2): a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
+	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)
@@ -124,7 +123,7 @@ DistroAgentsDispatcher(){
 			return "$commonRc"
 		;;
 	esac
-	## The skillset root, resolved here for this call. NOT exported (S12 row 16): a child resolves its own at its own entry,
+	## The skillset root, resolved here for this call. NOT exported: a child resolves its own at its own entry,
 	## so no process carries another's member folder.
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto MDAT_SKILLSET_ROOT "${MMDAPP:-}"
@@ -132,7 +131,7 @@ DistroAgentsDispatcher(){
 
 		## The sessions of this workspace with their runs, the rows --manager-session-list prints; those not finished
 		## with --active-sessions, those that wait (the list's own `waiting` state) with --waiting-sessions. [--kind
-		## standalone|coworking|ad-hoc] keeps one kind of session (F6.1), read from the routine its run records.
+		## standalone|coworking|ad-hoc] keeps one kind of session, read from the routine its run records.
 		--all-sessions|--active-sessions|--waiting-sessions)
 			local sessionsOp="$1"
 			shift
@@ -186,7 +185,7 @@ DistroAgentsDispatcher(){
 			return $?
 		;;
 
-		## The stop of a rig, in order (S12.15): it refuses unless `holding` holds, so nothing starts again; then every live session is dismissed and
+		## The stop of a rig, in order: it refuses unless `holding` holds, so nothing starts again; then every live session is dismissed and
 		## given the chance to end itself, the console kill taking only what did not go, and the schedule thread last. One line for each session; a
 		## session that could not be ended is a WARNING, and the answer is 1. Run at the console, which is the only caller the list and the kill admit.
 		--stop-sessions)
@@ -223,7 +222,7 @@ DistroAgentsDispatcher(){
 			return $?
 		;;
 
-		## The runs and stats store of .local/agents (F7.11), an index derived from the run records and never a source: --rebuild-stats derives it whole,
+		## The runs and stats store of .local/agents, an index derived from the run records and never a source: --rebuild-stats derives it whole,
 		## --stats-check compares it with a rebuild, and the readers --run-stats, --run-history, --routine-stats and --token-stats bring it up to date first.
 		--rebuild-stats|--stats-check|--run-stats|--run-history|--routine-stats|--token-stats)
 			local statsOp="$1"

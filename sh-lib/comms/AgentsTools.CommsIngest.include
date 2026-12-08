@@ -46,7 +46,7 @@ AgentsToolsInternCommsEventId(){ ## --run
 	case "$eventIdMode" in
 		--run) ;;
 		*)
-			printf '%s\n' "${MDSC_CMD:-DistroAgentsTools} --intern-comms-event-id -- the event ids of the comms cache, minted by one thread holding last time and last sequence (S12.11)." >&2
+			printf '%s\n' "${MDSC_CMD:-DistroAgentsTools} --intern-comms-event-id -- the event ids of the comms cache, minted by one thread holding last time and last sequence." >&2
 			printf '%s\n' "" >&2
 			printf '%s\n' "  ${MDSC_CMD:-DistroAgentsTools} --intern-comms-event-id --run" >&2
 			printf '%s\n' "      The thread: one batch of ids a request, ending after MDAT_COMMS_EVENT_ID_IDLE_SECONDS (60) with none, or on TERM." >&2
@@ -178,7 +178,7 @@ AgentsCommsIngestSlack(){ ## member, the channel id, [--as-bot] [--folder <path>
 		done
 	done
 	AgentsCommsIngestAppend "$ingestDir" "$ingestRows" || { rm -f "$ingestRows" ; return 1 ; }
-	## A MESSAGE THIS PASS STORED IN A DIRECT CONVERSATION WAKES THE MEMBER'S WAITS (S1.13): a person's message writes none of our
+	## A MESSAGE THIS PASS STORED IN A DIRECT CONVERSATION WAKES THE MEMBER'S WAITS: a person's message writes none of our
 	## markers, and the wait reads this marker every tick, so its own DM read comes now rather than at its slow gap. Another channel is no wake.
 	case "$ingestChannel" in
 		D*)
@@ -196,7 +196,7 @@ AgentsCommsIngestSlack(){ ## member, the channel id, [--as-bot] [--folder <path>
 }
 
 ## The event rows one raw read holds that the store does not, as the fifteen columns that follow the id. THE STORE IS BOTH FILES:
-## the events, and the month's `messages.txt`, which holds a message the tooling itself posted (S1 item 11) and the messages the
+## the events, and the month's `messages.txt`, which holds a message the tooling itself posted and the messages the
 ## cache held before the stream. A message either file holds is held, so neither is made again by a read.
 AgentsCommsIngestRows(){ ## the cache folder, and the read's body on stdin
 	local rowsDir rowsFiles=""

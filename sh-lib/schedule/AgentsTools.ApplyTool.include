@@ -41,12 +41,20 @@ DistroAgentsTestingApplyFloor(){ ## repository, scratch, the refusal's own next 
 				;; esac
 			done < "$floorScratch/changed-files.txt"
 			## The extras of each package with a changed file: the backticked bullets of the Apply gate section of its live MAGIC.md, run on live and on the copy, a row only the copy prints refuses.
-			local applyGatePkg applyGateCmd applyGateRows applyGateCopy applyGateLive applyGateNew applyGateNorm='s/:[0-9]+([:[:space:]]|$)/\1/g'
+			local applyGatePkg applyGateCmd applyGateRows applyGateCopy applyGateLive applyGateNew applyGateGone applyGateRest applyGateNorm='s/:[0-9]+([:[:space:]]|$)/\1/g'
 			[ ! -f "$floorScratch/packages.txt" ] || while IFS= read -r applyGatePkg || [ -n "$applyGatePkg" ] ; do
 				[ -d "$floorScratch/source/$applyGatePkg" ] && LC_ALL=C awk -v pkgPrefix="$applyGatePkg/" 'index( $0, pkgPrefix ) == 1 { found = 1 ; exit ; } END { exit ! found ; }' "$floorScratch/changed-files.txt" || continue
 				## The copy is the live package with the staged files laid over it, so a scan sees the whole package whatever the scratch holds.
 				applyGateCopy="$( mktemp -d "$MMDAPP/.local/temp/apply-gate.XXXXXX" )" || { applyFloorBroken="$applyFloorBroken$applyGatePkg: no copy could be made for its Apply gate"$'\n' ; continue ; }
 				rsync -rtLO --exclude=.git "$floorRepo/source/$applyGatePkg/" "$applyGateCopy/" && rsync -rtLO "$floorScratch/source/$applyGatePkg/" "$applyGateCopy/" || applyFloorBroken="$applyFloorBroken$applyGatePkg: its Apply gate copy could not be filled"$'\n'
+				## What the work takes away is gone from the copy too: a removed path, and a renamed one's old place, so the scan reads the package as it will stand.
+				for applyGateRest in removals.txt renames.txt ; do
+					[ -f "$floorScratch/$applyGateRest" ] || continue
+					while IFS= read -r applyGateGone || [ -n "$applyGateGone" ] ; do
+						applyGateGone="${applyGateGone%%$'\t'*}"
+						case "$applyGateGone" in "$applyGatePkg"/*) rm -f -- "$applyGateCopy/${applyGateGone#"$applyGatePkg"/}" ;; esac
+					done < "$floorScratch/$applyGateRest"
+				done
 				while IFS= read -r applyGateCmd ; do
 					## A row is compared with its line numbers left out, so a finding that only moved down the file is the live one.
 					applyGateLive="$( "$BASH" -c "${applyGateCmd//\{root\}/$floorRepo/source/$applyGatePkg}" 2>&1 < /dev/null )" || applyFloorBroken="$applyFloorBroken$applyGateCmd: it failed on live with status $?"$'\n'
@@ -219,31 +227,22 @@ DistroAgentsTestingApplyKey(){ ## <namespace>/<package>/<relative-path>
 		*) return 1 ;;
 	esac
 }
-## The caller's own grant: a live path the acting member holds no grant of this work for is refused, naming the path and the member.
-## A grant of this work is a session or task grant in the run's own stores, one its earlier runs on the same item hold, or the row of
-## the routine this run executes. The floor, a standing row and the human-owner hold many things, and none of them is this work's
-## permission to write a tree: a dispatch that applies carries a Write row for the target subtree, and a member without one asks once.
+## The caller's own grant: a live path the acting member holds no write of is refused, naming the path and the member.
+## The question is the permission model's own, AgentsToolsPermissionHolds, as every other gate asks it: the floor, a standing
+## row, a session or task grant, one an earlier run of this item holds, the row of the routine this run executes and the
+## human-owner each count as a write, and a deny row or a read-only place still refuses. A gate asking a narrower question
+## refuses a write the model permits, and the ask it then prints answers that the member holds it already.
 ## A human at the console acts as no member, and nothing is refused for them.
 ## A refusal records one REFUSAL-ID for the call of the tool, in the session RequestPermission reads, and prints it under every path the call refuses.
 DistroAgentsTestingApplyGrantRefused(){ ## absolute live path
-	local grantMember grantSession grantStore grantDir grantOut="" grantLine
+	local grantMember grantSession grantOut="" grantLine
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	grantMember="$( AgentsToolsActingMember )"
 	[ -n "$grantMember" ] || return 1
 	## The session by the chain the acting member is read by (AgentsToolsActingMember), so a member found is looked up in its own session.
 	grantSession="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
-	type AgentsToolsPermissionGrantScan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
-	type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	if [ -n "$grantSession" ] ; then
-		while IFS= read -r grantStore ; do
-			[ -n "$grantStore" ] || continue
-			AgentsSessionFolderInto grantDir "${MMDAPP:-}" "$grantStore" || continue
-			[ -d "$grantDir" ] || continue
-			if AgentsToolsPermissionGrantScan "$grantDir" "$grantMember" Write "$1" hold > /dev/null 2>&1 ; then return 1 ; fi
-		done <<< "$( AgentsToolsPermissionRelatedStores "$grantSession" )"
-		if AgentsToolsPermissionItemRunsScan "$grantMember" Write "$1" "$grantSession" > /dev/null 2>&1 ; then return 1 ; fi
-		if AgentsToolsPermissionRoutineHolds "$grantMember" Write "$1" "$grantSession" > /dev/null 2>&1 ; then return 1 ; fi
-	fi
+	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
+	AgentsToolsPermissionHolds "$grantMember" Write "$1" "$grantSession" > /dev/null && return 1
 	printf 'GRANT REFUSED: %s -- %s holds no grant for it\n' "$1" "$grantMember"
 	if [ -z "${testingApplyRefusalId:-}" ] ; then
 		grantOut="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-refusal-log "$grantMember" --session-id "$( AgentsToolsActingSession )" \

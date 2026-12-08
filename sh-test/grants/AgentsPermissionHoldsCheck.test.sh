@@ -35,10 +35,10 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## would signal a pid the check no longer owned.
 rigDeadline="${RIG_DEADLINE_SECONDS:-1800}"
 ## Its tick is waited for apart, so the kill at the end takes the tick with it: a tick left behind is a process the runner fails the check for.
-( trap 'kill "${rigTick:-}" 2> /dev/null ; exit 0' TERM ; rigLeft="$rigDeadline" ; while [ "$rigLeft" -gt 0 ] ; do kill -0 $$ 2> /dev/null || exit 0 ; sleep 1 & rigTick=$! ; wait "$rigTick" ; rigLeft=$(( rigLeft - 1 )) ; done
-  printf '%s: no result within %ss, so an operation never returned\n' "PERMISSION_HOLDS" "$rigDeadline" >&2 ; kill -TERM $$ 2> /dev/null ; sleep 5 ; kill -KILL $$ 2> /dev/null ) &
+( trap 'kill "${rigTick:-}" 2> /dev/null || : ; exit 0' TERM ; rigLeft="$rigDeadline" ; while [ "$rigLeft" -gt 0 ] ; do kill -0 $$ 2> /dev/null || exit 0 ; sleep 1 & rigTick=$! ; wait "$rigTick" ; rigLeft=$(( rigLeft - 1 )) ; done
+  printf '%s: no result within %ss, so an operation never returned\n' "PERMISSION_HOLDS" "$rigDeadline" >&2 ; kill -TERM $$ 2> /dev/null || : ; sleep 5 ; kill -KILL $$ 2> /dev/null || : ) &
 rigWatchdog=$!
-trap 'kill "${rigWatchdog:-}" 2> /dev/null || : ; wait "${rigWatchdog:-}" 2> /dev/null || : ; chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'kill "${rigWatchdog:-}" 2> /dev/null || : ; wait "${rigWatchdog:-}" 2> /dev/null || : ; chmod -R u+w "$rigTmp" 2>/dev/null || : ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/home"
 cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
@@ -165,11 +165,11 @@ rigHolds(){ ## member, tool, target, [session]
 }
 rigRefusal(){ ## member, session, tool, target
 	rigOp --intern-op-permission-refusal-log "$1" --session-id "$2" --tool "$3" --target "$4" --reason rig
-	LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | head -1
+	LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | sed -n 1p
 }
 rigGrantRead(){ ## member, session, tool, target
 	rigOp --intern-op-permission-grant-read "$1" --session-id "$2" --tool "$3" --target "$4"
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigTmp/op.out" | head -1
+	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigTmp/op.out" | sed -n 1p
 }
 rigGrantOpen(){ ## approver, session, refusal id, kind, [task], [member whose holding bounds the grant]; prints "<rc> <first GRANT/NOT-HOLDS line>"
 	local openRc=0
@@ -347,19 +347,19 @@ RIG_OP_AGENT="" RIG_OP_SESSION=""
 rigAssert "the receiver is admitted under it"             "$( rigGrantRead magic-tester rig-tester Write "$rigWs/DEV/sub/x/y.txt" )" session
 rigAssert "and nowhere else"                               "$( rigGrantRead magic-tester rig-tester Write "$rigWs/DEV/z.txt" )" ""
 RIG_OP_AGENT=magic-developer RIG_OP_SESSION=rig-dev
-rigOp --pass-permission --team-member magic-developer --to magic-tester --tool Write --target "$rigWs/**" --kind session
+rigOp --pass-permission --team-member magic-developer --to magic-tester --tool Write --target "$rigWs/**" --kind session || :
 rigAssert "more than the passer holds is refused"         "$( rigHas "$rigTmp/op.err" 'does not hold' ):$( LC_ALL=C grep -c '^GRANT:' "$rigTmp/op.out" )" "yes:0"
-rigOp --pass-permission --team-member magic-developer --to magic-frontender --tool Write --target "$rigWs/DEV/f/**" --kind session
+rigOp --pass-permission --team-member magic-developer --to magic-frontender --tool Write --target "$rigWs/DEV/f/**" --kind session || :
 rigAssert "a non-participant is refused"                   "$( rigHas "$rigTmp/op.err" 'takes no part' )" yes
 rigOp --pass-permission --team-member magic-developer --to magic-tester --tool Write --target "$rigWs/DEV/t/**" --kind task --task task-rig
 rigAssert "a task pass is written"                         "$( LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*/\1/p' "$rigTmp/op.out" )" task
 RIG_OP_AGENT=magic-tester RIG_OP_SESSION=rig-tester
-rigOp --pass-permission --team-member magic-tester --to magic-coordinator --tool Write --target "$rigWs/DEV/t/**" --kind session
+rigOp --pass-permission --team-member magic-tester --to magic-coordinator --tool Write --target "$rigWs/DEV/t/**" --kind session || :
 rigAssert "a task grant does not pass on for the session" "$( rigHas "$rigTmp/op.err" 'only for task task-rig' )" yes
 rigOp --pass-permission --team-member magic-tester --to magic-coordinator --tool Write --target "$rigWs/DEV/t/**" --kind task --task task-rig
 rigAssert "but passes on for the same task"                "$( LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*/\1/p' "$rigTmp/op.out" )" task
 RIG_OP_AGENT=magic-developer
-rigOp --pass-permission --team-member magic-tester --to magic-coordinator --tool Write --target "$rigWs/DEV/t/**" --kind once
+rigOp --pass-permission --team-member magic-tester --to magic-coordinator --tool Write --target "$rigWs/DEV/t/**" --kind once || :
 rigAssert "nobody passes as another member"                "$( rigHas "$rigTmp/op.err" 'cannot act as magic-tester' )" yes
 RIG_OP_AGENT="" RIG_OP_SESSION=""
 
@@ -387,7 +387,7 @@ rigAssert "the extras are said"                            "$( LC_ALL=C grep -c 
 rigSetId="$( LC_ALL=C sed -n 's/^PERMISSION-SET: asked //p' "$rigTmp/op.out" )"
 rigAssert "ONE ask is posted for them"                     "$(( $( rigCalls chat.postMessage ) - rigPosts ))" 1
 rigAssert "a permission-set escalation to the human-owner" "$( rigField "$rigWs/.local/agents/pending/$rigSetId.md" kind ):$( rigField "$rigWs/.local/agents/pending/$rigSetId.md" address-to )" "permission-set:human-owner"
-RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION=rig-coord rigOp --answer-escalation --team-member magic-coordinator "$rigSetId" allow-set
+RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION=rig-coord rigOp --answer-escalation --team-member magic-coordinator "$rigSetId" allow-set || :
 rigAssert "the asking coordinator cannot approve its own set" "$( rigHas "$rigTmp/op.err" 'cannot answer it' ):$( rigField "$rigWs/.local/agents/pending/$rigSetId.md" status )" "yes:reply-pending"
 RIG_OP_SESSION=rig-human rigOp --answer-escalation --team-member human-owner "$rigSetId" allow-set
 rigAssert "the human-owner's allow-set is applied"         "$( rigHas "$rigTmp/op.out" "ESCALATION: $rigSetId answered" ):$( rigHas "$rigTmp/op.out" 'GRANT: set ' )" "yes:yes"
@@ -441,9 +441,9 @@ rigAssert "one no maintainer holds is ignored"             "$( rigHolds magic-te
 RIG_OP_AGENT=magic-tester RIG_OP_SESSION=rig-rcow
 rigOp --pass-permission --team-member magic-tester --to magic-developer --tool Edit --target "$rigWs/ROUT/sub/**" --kind session
 rigAssert "a routine permission passes on to a participant" "$( LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*/\1/p' "$rigTmp/op.out" )" session
-rigOp --pass-permission --team-member magic-tester --to magic-developer --tool Edit --target "$rigWs/**" --kind session
+rigOp --pass-permission --team-member magic-tester --to magic-developer --tool Edit --target "$rigWs/**" --kind session || :
 rigAssert "more than the routine allows is refused"        "$( rigHas "$rigTmp/op.err" 'does not hold' ):$( LC_ALL=C grep -c '^GRANT:' "$rigTmp/op.out" )" "yes:0"
-rigOp --pass-permission --team-member magic-tester --to magic-developer --tool Edit --target "$rigWs/ROUT/t/**" --kind task --task task-rig
+rigOp --pass-permission --team-member magic-tester --to magic-developer --tool Edit --target "$rigWs/ROUT/t/**" --kind task --task task-rig || :
 rigAssert "and it outlives the session for no task"        "$( rigHas "$rigTmp/op.err" 'only for this session' ):$( LC_ALL=C grep -c '^GRANT:' "$rigTmp/op.out" )" "yes:0"
 RIG_OP_AGENT="" RIG_OP_SESSION=""
 rigAssert "the receiver holds what was passed, as passed"  "$( rigHolds magic-developer Edit "$rigWs/ROUT/sub/x" rig-r2 | LC_ALL=C awk '{ print $1, $2 ; }' )" "HOLDS passed"
@@ -529,7 +529,7 @@ rigAssert "the hint names the deny row, the owner and the way to ask" "$( ( cd "
 rigHarnessReadOut(){ ## acting member, path -- what the harness's Read answers, its first lines
 	( cd "$rigWs" && printf '{"path":"%s"}' "$2" | env -u MDAT_DATA_ROOT -u MDAT_SESSION_UNATTENDED -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_AGENT \
 		MDAT_SPAWN_SESSION_ID=rig-harness RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" ${1:+MDAT_SPAWN_AGENT="$1"} \
-		bash "$rigHarness" --intern-tool Read 2>/dev/null ) | head -3
+		bash "$rigHarness" --intern-tool Read 2>/dev/null ) | sed -n 1,3p
 }
 rigAssert "the harness's Read refuses the orchestrator a file of the workspace, ahead of its roots, with the hint" "$( rigHarnessReadOut keeper-orch "$rigWs/ORCH/f.txt" | LC_ALL=C grep -c 'deny row declared for keeper-orch by the declares of this workspace' )" "1"
 rigAssert "and the same file is read by a member with no deny row" "$( rigHarnessReadOut magic-developer "$rigWs/ORCH/f.txt" | LC_ALL=C grep -c 'denied to this session' )" "0"
@@ -583,7 +583,7 @@ rigAssert "another member's allow-read row reaches nothing for it" "$( rigHarnes
 rigAssert "an Edit row implies read for its own member"    "$( rigHarnessRead magic-developer "$rigWs/DEV/r.txt" )" read
 rigAssert "and for no other member"                        "$( rigHarnessRead magic-tester "$rigWs/DEV/r.txt" )" refused
 rigAssert "a served call with no member keeps every row"   "$( rigHarnessRead "" "$rigWs/RONLY/r.txt" ):$( rigHarnessRead "" "$rigWs/DEV/r.txt" )" "read:read"
-rigReadRefusal="$( LC_ALL=C grep -l -x -F "target: $rigWs/DEV/r.txt" "$rigWs/.local/agents/sessions/rig-harness"/refusal-*.md 2>/dev/null | head -1 )"
+rigReadRefusal="$( LC_ALL=C grep -l -x -F "target: $rigWs/DEV/r.txt" "$rigWs/.local/agents/sessions/rig-harness"/refusal-*.md 2>/dev/null | sed -n 1p )"
 rigAssert "a refused read is recorded in the session's store, as a write is" "$( rigField "$rigReadRefusal" tool ):$( rigField "$rigReadRefusal" owner )" "Read:magic-tester"
 
 echo "-- what became of a permission is said in the session's tracking-thread: a pass, a set applied, a set denied --"
@@ -608,7 +608,7 @@ date(){
 sleep(){
 	local sleepWhole="${1:-0}" sleepNext
 	sleepWhole="${sleepWhole%%.*}"
-	case "$sleepWhole" in ''|*[!0-9]*) sleepWhole=0 ;; esac
+	case "$sleepWhole" in ''|*[!0123456789]*) sleepWhole=0 ;; esac
 	sleepNext="$( mktemp "$rigTrackClock.XXXXXX" )" && printf '%s\n' "$(( $( cat "$rigTrackClock" ) + sleepWhole ))" > "$sleepNext" && mv -f "$sleepNext" "$rigTrackClock"
 	command sleep 0.1
 }
@@ -820,7 +820,7 @@ rigSetBody "$rigSetId" > "$rigTmp/set.body"
 rigAssert "the session's thread is a link where the workspace's address is configured" \
 	"$( LC_ALL=C awk '$0 == "**🧵 Session**" { on = 1 ; next ; } on && /^$/ { exit ; } on { print ; }' "$rigTmp/set.body" )" 'rework the vars loader · `rig-set` · [thread](https://rig-team.slack.com/archives/CRIG00001/p1700000000000500)'
 RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION=rig-coord
-rigOp --request-permission-set --team-member magic-coordinator dispatch-rig-set --purpose 'a purpose with no entry before it' --entry "Read:$rigWs/SETU/**" --scope task --session-id rig-set
+rigOp --request-permission-set --team-member magic-coordinator dispatch-rig-set --purpose 'a purpose with no entry before it' --entry "Read:$rigWs/SETU/**" --scope task --session-id rig-set || :
 RIG_OP_AGENT="" RIG_OP_SESSION=""
 rigAssert "a purpose that follows no entry is refused, said plainly, and nothing is posted for it" "$( rigHas "$rigTmp/op.err" 'follows the --entry options of the place it is for' ):$( LC_ALL=C grep -c '^PERMISSION-SET: ' "$rigTmp/op.out" )" "yes:0"
 rm -f "$rigWs/.local/agents/directories.registry"

@@ -8,7 +8,7 @@
 ## Not standalone: relies on being dot-sourced for $1/$@/$MDSC_CMD.
 ##
 
-## Where an inbox item lives (F4.3).
+## Where an inbox item lives.
 
 case "$1" in
 

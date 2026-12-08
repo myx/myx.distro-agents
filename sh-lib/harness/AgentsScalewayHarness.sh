@@ -20,14 +20,14 @@ HARNESS_HOST="api.scaleway.ai"
 HARNESS_WIRE="OpenAiChat"
 
 ## --- the credential names, which the core reports but never chooses ------
-## One name, the key the user generates; the model is the preset's, never the key's name (sketch 13.2).
+## One name, the key the user generates; the model is the preset's, never the key's name.
 HARNESS_CREDENTIAL_NAMES="SCALEWAY_API_KEY"
 
 ## --- tier -> model, and tier -> credential -------------------------------
 ## Scaleway is a cloud service provider, not a model: a key is scoped by Project and
 ## policy, never by model (confirmed live), and which model a run uses is the preset's
 ## PRESET_MODEL_OR_MACRO, which the console exports as HARNESS_MODEL_LIGHT and
-## HARNESS_MODEL_MAIN (F10.2). A preset called lab-scaleway-deepseek is only a name. The
+## HARNESS_MODEL_MAIN. A preset called lab-scaleway-deepseek is only a name. The
 ## macros resolve to two models of the human-owner's pick: the light tier to
 ## gemma-4-26b-a4b-it, the normal and heavy tiers to deepseek-v4-flash-0731, the model this
 ## leg has been observed to serve -- a default, never a roster: this API's own /v1/models
@@ -50,7 +50,7 @@ HARNESS_MODEL_LIGHT="${HARNESS_MODEL_LIGHT:-gemma-4-26b-a4b-it}"
 HARNESS_MODEL_TABLE="deepseek*|256000|32768|effort:low|https://raw.githubusercontent.com/scaleway/docs-content/main/pages/generative-apis/reference-content/supported-models.mdx deepseek-v4.1-flash and deepseek-v4-flash-0731 read 2026-10-28
 gemma-4-26b*|256000|32768|omit|https://raw.githubusercontent.com/scaleway/docs-content/main/pages/generative-apis/reference-content/supported-models.mdx gemma-4-26b-a4b-it read 2026-10-28
 gemma-3*|40000|8192|omit|https://raw.githubusercontent.com/scaleway/docs-content/main/pages/generative-apis/reference-content/supported-models.mdx gemma-3-27b-it read 2026-10-28
-*|32768|8192|omit|the open table's default (AgentsHarnessLimits.include, sketch 13.1), for any model the user's key serves that no row above was read for (sketch 13.2)"
+*|32768|8192|omit|the open table's default (AgentsHarnessLimits.include, sketch 13.1), for any model the user's key serves that no row above was read for"
 HARNESS_TOKEN_LIGHT="${SCALEWAY_API_KEY:-}"
 HARNESS_TOKEN_MAIN="${SCALEWAY_API_KEY:-}"
 ## Old per-model names are not read; say so where one is all that is set.

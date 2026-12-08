@@ -169,7 +169,7 @@
 					AgentsToolsAskPostClose "$settleFile" "${settleLive:-$settleQts}" cancelled edit
 				elif [ "$settleKind" = "proposal" ] ; then
 					## A proposal's own post is the reply under its root: it gets the cancelled mark and is edited. The root is
-					## never marked or edited, but the tooling's own two answer emoji (F9.4) are taken off it, as the identity that
+					## never marked or edited, but the tooling's own two answer emoji are taken off it, as the identity that
 					## placed them; the click of anyone else stays.
 					AgentsToolsPendingReplyFieldInto settleAskIdentity "$settleFile" ask-identity
 					AgentsToolsAskPostReact "$settleMember" "$settleChannel:$settleQts" "$settleAskIdentity" remove \

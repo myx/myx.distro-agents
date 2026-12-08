@@ -11,7 +11,7 @@
 ## client-* scan from that client's own record.
 ##
 
-## Where an inbox item lives (F4.3).
+## Where an inbox item lives.
 
 ## Prints the path of <member>'s own sweep-state record. The filename is fixed
 ## and unchanged, so magic-coordinator's existing record resolves where it

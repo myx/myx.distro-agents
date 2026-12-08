@@ -3,7 +3,7 @@
 
 ##
 ## AgentsHarnessUnserved.include -- the tools one side does not serve, which that side still LISTS, so the harness and the MCP server list the same
-## tools (S2.1): the harness floor is the MCP list less Bash and WorkspaceContextExecute, which only the harness serves, and the MCP list is the
+## tools: the harness floor is the MCP list less Bash and WorkspaceContextExecute, which only the harness serves, and the MCP list is the
 ## harness floor plus execute and RootSession, which only the MCP server serves. The secondary tools are on neither list: both sides serve them,
 ## the harness through its own wire and one handler (AgentsHarnessToolSecondary). Each unserved tool carries a description that says where it
 ## runs, and an input schema that takes the optional intent description only, as every listed tool does. Sourced; declarations and functions only.

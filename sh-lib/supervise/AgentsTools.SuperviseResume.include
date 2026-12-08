@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SuperviseResume.include -- the supervisor's resume of a run that ended with no handback (epic S13.3). Sourced, never
+## AgentsTools.SuperviseResume.include -- the supervisor's resume of a run that ended with no handback. Sourced, never
 ## run; functions only.
 ##
 ## WHAT IT IS FOR. A run that ends without a handback leaves its item in `review`, put there by the close with the reason
@@ -28,7 +28,7 @@
 ## `held` with the reason -- the kill mark among them. A live run, a dismissed one, and a run that handed back are said nothing of: they
 ## are no finding.
 ##
-## A RIG OTHER THAN THIS ONE (S13.12): every board read below is of the store the named workspace keeps, resolved by
+## A RIG OTHER THAN THIS ONE: every board read below is of the store the named workspace keeps, resolved by
 ## AgentsToolsTeamDataRootOf, so `--workspace` finds that rig's items and never this one's. The rest of the operation
 ## reads the workspace's own .local/agents, which is already that rig's.
 ##

@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.TeamDataRoot.include -- the team data store of a named workspace, asked of any workspace on this machine and not only
-## the one a call runs in (S13.12). Sourced, never run. Functions only.
+## the one a call runs in. Sourced, never run. Functions only.
 ##
 ## ONE IMPLEMENTATION, two readers: the resolution every operation makes for the workspace it runs in
 ## (AgentsContext.UseAgentsTools.include, MDAT_DATA_ROOT) and the supervisor's operations over another rig

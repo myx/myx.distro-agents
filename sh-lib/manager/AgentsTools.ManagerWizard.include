@@ -27,8 +27,8 @@ AgentsToolsManagerWizardField(){ ## text
 	printf '%s' "${fieldText:--}"
 }
 
-## THE CLI SERVICE'S WIZARD. A preset (F10.1) carries a CLI service, a model or a macro, an effort and the credentials of its
-## service; and the team's three tiers (F10.2) each name a preset, `<preset>[:<effort>]`. There is no team CLI service beside them:
+## THE CLI SERVICE'S WIZARD. A preset carries a CLI service, a model or a macro, an effort and the credentials of its
+## service; and the team's three tiers each name a preset, `<preset>[:<effort>]`. There is no team CLI service beside them:
 ## a spawn with no tier is refused. The writer of each is the dispatcher's --agents-config-option, whose write check
 ## is asked (AgentsToolsPresetWriteCheck): this file knows the order the checks need, and no rule of a value.
 
@@ -159,8 +159,7 @@ case "$1" in
 					printf 'option\tcli-service\t%s\t%s\n' "$readService" "$readService"
 				done
 				## The local preset's own form chooses its model from the installed list, never a free
-				## text field: every chat model of the local AI feature that this host already has
-				## (sketch 13.4), read the same way --manager-feature-models reads an installed state,
+				## text field: every chat model of the local AI feature that this host already has, read the same way --manager-feature-models reads an installed state,
 				## never by guessing from the tsv alone.
 				if AgentsToolsManagerFeatureNames 2> /dev/null | LC_ALL=C grep -q -x -F -- setup.feature-local-ai ; then
 					type AgentsToolsManagerFeatureCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.include"

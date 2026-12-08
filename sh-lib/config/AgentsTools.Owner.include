@@ -2,14 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.Owner.include -- the --owner-* operations. Each operation's body is its own file,
-## sourced by its arm below. AgentsToolsOwnerSpawnCli is shared by --owner-setup-cli-auto and the
-## --owner-setup-* family, so it stands here where every arm can reach it.
-
-## The CLI a spawn of a workspace resolves to, as the spawner resolves it (the preset its tier names,
-## AgentsToolsPresetSpawnCli), and nothing where no tier is set. Read-only; a subshell, so nothing it sources stays.
-AgentsToolsOwnerSpawnCli(){ ## workspace root
-	( MMDAPP="$1" MDAT_SPAWN_PRESET="" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" && AgentsToolsPresetSpawnCli 2> /dev/null )
-}
+## sourced by its arm below.
 
 case "$1" in
 

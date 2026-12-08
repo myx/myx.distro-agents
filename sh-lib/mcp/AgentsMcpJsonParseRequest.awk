@@ -154,7 +154,7 @@ function parseValue(path,   c, startp, val, raw, f) {
 	} else if (c == "{") {
 		startp = p
 		parseObject(path)
-		# The tool arguments as the bytes of the request, for a served tool that takes them whole (call-path audit row 14):
+		# The tool arguments as the bytes of the request, for a served tool that takes them whole:
 		# already escaped for JSON, so the reader hands them over unchanged.
 		if (path == "params.arguments") { emitField("arguments_raw", substr(s, startp, p - startp)); }
 	} else if (c == "[") {

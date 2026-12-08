@@ -22,7 +22,7 @@
 ## state of the routine and when it last ran, are the Dispatcher's own rows of the runs (`--routine-stats`,
 ## the one reader of its store; F11.11): this operation joins them to the routine by its file name and
 ## computes nothing of them.
-## STAGE TWO (F11.11) adds five fields, each asked of the one decider and decided nowhere here: `auto` and the two keys of the autorun
+## STAGE TWO adds five fields, each asked of the one decider and decided nowhere here: `auto` and the two keys of the autorun
 ## (`runs-at`, `runs-after`) as the schedule reads them (AgentsToolsRoutineKeyOwn); `valid`, the validator of the routine contract
 ## (--intern-doc-validate routine, run as its arm runs it; a row of a report- rule refuses nothing); and `would`, whether a start now would be
 ## accepted: the spawner's own checks (`start`), the evaluator against a fresh spawn (AgentsToolsRoutineRequirement at the `spawn` site), and,

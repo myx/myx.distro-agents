@@ -141,7 +141,7 @@ AgentsToolsManagerDashboardSessionCounts(){
 			## The usage-limit flag of its runs, with the date the provider said it reopens: the
 			## last of its refused runs wins, as the session row itself says.
 			if ($13 != "-") { usageLimited++ ; if (usageLimit == "" || $13 > usageLimit) usageLimit = $13 ; }
-			## EVERY REFUSAL IS FLAGGED, NOT ONLY THE USAGE LIMIT (sketch 3.6): the refused count
+			## EVERY REFUSAL IS FLAGGED, NOT ONLY THE USAGE LIMIT: the refused count
 			## a session row carries, its last field, added into the total of every session that has one.
 			if ($14 != "-" && $14 ~ /^[0-9]+$/ && $14 + 0 > 0) { refusedSessions++ ; refusedTotal += $14 ; }
 			## The tokens of a session that runs now, and of one whose last run closed today, finished or
@@ -212,14 +212,14 @@ AgentsToolsManagerDashboardSessions(){
 	## A RUN STOPPED ON THE PROVIDER'S USAGE LIMIT, with the date it reopens: the flag of the
 	## sessions panel, the date taken from the one wording the run's own store keeps (a
 	## Dashboard value writes its blanks as `_`, as its labels do).
-	## A RUN STOPPED BY ANY OTHER PROVIDER REFUSAL OR BLOCK (sketch 3.6) has its own figure, with the provider's reason.
+	## A RUN STOPPED BY ANY OTHER PROVIDER REFUSAL OR BLOCK has its own figure, with the provider's reason.
 	if [ "$dashboardUsageLimited" != 0 ] ; then
 		case "$dashboardUsageLimit" in
 			"stopped on the provider usage limit"*) LocalToolsManagerDashboardFigure sessions usage-limit "Stopped On Provider Usage Limit Reopens" "${dashboardUsageLimit##*reopens }" - warn "" ;;
 			*) LocalToolsManagerDashboardFigure sessions provider-refusal "Stopped By A Provider Refusal" "${dashboardUsageLimit#stopped by a provider refusal: }" - warn "" ;;
 		esac
 	fi
-	## EVERY REFUSAL IS FLAGGED, NOT ONLY THE USAGE LIMIT (sketch 3.6): beside the figure above,
+	## EVERY REFUSAL IS FLAGGED, NOT ONLY THE USAGE LIMIT: beside the figure above,
 	## which shows only the last run's own wording, this one counts every refusal of every
 	## session that ever had one, and how many sessions carry at least one.
 	if [ "$dashboardRefusedSessions" != 0 ] ; then

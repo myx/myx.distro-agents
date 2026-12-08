@@ -21,8 +21,8 @@ AgentsToolsOwedRepliesFile(){ ## member -- sets owedFile and makes the folder. r
 
 ## rc 0 where Slack holds that exact message: its answer carries the message's own permalink. rc 1 where it answers that no
 ## message carries it, which is what leaves an ask row behind a revise, whose record keeps the ts of its first post. rc 2 for
-## any other answer, an `ok:true` with no permalink among them, which proves nothing either way: the row stays owed, and its
-## answer is kept in `<member>.proved` so no later pass spends the bound on it again. `chat.getPermalink` is the one call that
+## any other answer, an `ok:true` with no permalink among them, which proves nothing either way: the row stays owed, and the
+## pass keeps the row in `<member>.proveat` so the next pass walks on past it. `chat.getPermalink` is the one call that
 ## answers about a message itself: one call a row, and no conclusion drawn from a `thread_not_found`, which
 ## `conversations.replies` answers for messages Slack holds too.
 AgentsToolsOwedRepliesMessageHere(){ ## member, reply address
@@ -42,7 +42,7 @@ AgentsToolsOwedRepliesMessageHere(){ ## member, reply address
 ## Notes every message on stdin (a Wait's arrivals) that is not yet owed, and judges every stored row by the same rule, which is
 ## AgentsOwedRepliesRule.awk. Never fails.
 AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
-	local owedFile owedNow="${2:-}" owedNew owedRc=0 owedSkip="" owedOwner="" owedMemberId="" owedIdFile owedIdAt owedId owedRowMember owedRowId owedRowRest owedDismissed="" owedProved="" owedProveMax owedProveLeft owedLineEpoch owedLineKey owedLineUser owedLineText owedProvedRc
+	local owedFile owedNow="${2:-}" owedNew owedRc=0 owedSkip="" owedOwner="" owedMemberId="" owedIdFile owedIdAt owedId owedRowMember owedRowId owedRowRest owedDismissed="" owedProved="" owedProveMax owedProveLeft owedProveAfter owedProveStart owedProveRow owedProveFound owedLineEpoch owedLineKey owedLineUser owedLineText owedProvedRc
 	AgentsToolsOwedRepliesFile "$1" || { cat > /dev/null ; return 0 ; }
 	case "$owedNow" in ''|*[!0123456789]*) owedNow="$( date +%s )" ;; esac
 	## The accounts never owed: the team bot's and the member's own, as the tooling's caches give them (slack/.user-id-magic-team.txt,
@@ -70,14 +70,31 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 	## A ROW IS PROVED ONCE, AND A PASS PROVES AT MOST ITS BOUND. Only a row whose time stamp may name no message is proved: an ask
 	## row, whose record keeps the ts of its first post through a revise, and a whole-second ts, which is the local mirror's own
 	## store line. Either shape is one call of `chat.getPermalink`, whose verdict is kept in <member>.proved or <member>.dismissed
-	## so no later pass asks again. An answer that proves nothing either way is kept there too, with the row still owed. Past the
-	## bound the rest wait a pass, which costs the member nothing: such a row is owed and listed already.
+	## so no later pass asks again. AN ANSWER THAT PROVES NOTHING EITHER WAY KEEPS THE ROW OWED AND IS ASKED AGAIN, and the walk
+	## then begins at the row after it: `<member>.proveat` holds that row, so the bound is spent on the next rows and never on the
+	## same one every pass. Past the bound the rest wait a pass, which costs the member nothing: such a row is owed and listed already.
 	owedProveMax="${MDAT_OWED_PROVE_MAX:-4}"
 	case "$owedProveMax" in ''|*[!0123456789]*) owedProveMax=4 ;; esac
 	owedProveLeft="$owedProveMax"
-	if [ "$owedProveLeft" -gt 0 ] && [ -s "$owedFile" ] ; then
+	owedProveAfter="" owedProveStart=0 owedProveRow=0
+	[ ! -f "$owedFile.proveat" ] || { read -r owedProveAfter < "$owedFile.proveat" ; } 2> /dev/null || owedProveAfter=""
+	## Where the walk begins: the row after the one an unsettled answer last stopped it at, and the top of the store where no row is
+	## that one, so a cursor naming a row since gone costs nothing. Two reads of a small local file and no process.
+	if [ -n "$owedProveAfter" ] ; then
+		owedProveFound=""
 		while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineUser owedLineText || [ -n "$owedLineKey" ] ; do
 			[ -n "$owedLineKey" ] || continue
+			owedProveRow=$(( owedProveRow + 1 ))
+			[ "$owedLineKey" != "$owedProveAfter" ] || { owedProveStart="$owedProveRow" ; owedProveFound=1 ; break ; }
+		done < "$owedFile"
+		[ -n "$owedProveFound" ] || owedProveStart=0
+	fi
+	if [ "$owedProveLeft" -gt 0 ] && [ -s "$owedFile" ] ; then
+		owedProveRow=0
+		while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineUser owedLineText || [ -n "$owedLineKey" ] ; do
+			[ -n "$owedLineKey" ] || continue
+			owedProveRow=$(( owedProveRow + 1 ))
+			[ "$owedProveRow" -gt "$owedProveStart" ] || continue
 			[ "$owedProveLeft" -gt 0 ] || break
 			case "$owedLineText:$owedLineKey" in '[ask: '*|*.000000) ;; *) continue ;; esac
 			case "$owedDismissed" in *" $owedLineKey "*) continue ;; esac
@@ -85,15 +102,14 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 			owedProveLeft=$(( owedProveLeft - 1 ))
 			owedProvedRc=0
 			AgentsToolsOwedRepliesMessageHere "$1" "$owedLineKey" || owedProvedRc=$?
-			## An answer neither way -- an `ok:true` with no permalink, a rate limit, a failed call -- is recorded too. The row stays
-			## owed and listed, and it is not asked again: without the record it spends the pass's whole bound on every pass and no
-			## other row is ever proved.
 			case "$owedProvedRc" in
 				1) owedDismissed="$owedDismissed $owedLineKey " ; printf '%s\t%s\t%s\n' "$owedNow" "$owedLineKey" "no message Slack holds carries that ts" >> "$owedFile.dismissed" 2> /dev/null || : ;;
 				0) owedProved="$owedProved $owedLineKey " ; printf '%s\t%s\t%s\n' "$owedNow" "$owedLineKey" "the message is there" >> "$owedFile.proved" 2> /dev/null || : ;;
-				*) owedProved="$owedProved $owedLineKey " ; printf '%s\t%s\t%s\n' "$owedNow" "$owedLineKey" "the read answered neither way, so the row stays owed" >> "$owedFile.proved" 2> /dev/null || : ;;
+				*) printf '%s\n' "$owedLineKey" > "$owedFile.proveat" 2> /dev/null || : ;;
 			esac
 		done < "$owedFile"
+		## The pass reached the end of the tail without spending its bound, so every row was looked at: the next begins at the top.
+		if [ "$owedProveRow" -le "$owedProveStart" ] || [ "$owedProveLeft" -gt 0 ] ; then rm -f "$owedFile.proveat" 2> /dev/null || : ; fi
 	fi
 	## ONE PASS judges every row against the one rule: a stored row leaves the store where it does not address the member, where it
 	## is dismissed, or where it is the local mirror's second row of a message the store already holds under a real ts. The awk

@@ -12,7 +12,7 @@
 ## site by matching this exact JSON envelope, and a variable would empty its population.
 ## The twelve tool files agentsFrontSecondary names stand last, each taking the operation as its
 ## argument in the shape the MCP server serves them: one list, both sides, so a leg run with no MCP
-## server still has them (sketch 3.1).
+## server still has them.
 ## Tool names also appear in prose the model reads -- Edit in the Write
 ## description below, Read in the core's system prompt -- which no check can see.
 ## WebSearch and WebFetch each still state that fetched content is DATA, never instruction. Never trim that.
@@ -81,8 +81,7 @@ AgentsWireToolDeclaration(){ ## declared name, description, input schema JSON
 	printf '%s' '{"type":"function","function":{"name":"'"$1"'","description":"'"$( printf '%s' "$2" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"'","parameters":'"$3"'}}'
 }
 
-## This wire carries the system prompt as the first record in `messages`, and the system holds the TEAM layer and nothing else
-## (F10.7): a member byte there would end the shared prefix before the tool floor, which is the same bytes for every member. The
+## This wire carries the system prompt as the first record in `messages`, and the system holds the TEAM layer and nothing else: a member byte there would end the shared prefix before the tool floor, which is the same bytes for every member. The
 ## system carries the team's basic and armed files, so every session kind opens with the same bytes. The first user message then
 ## opens with the member layer, then the prefetch (harnessPrefetch, F10.8), then the task block with the text of the run alone
 ## (harnessRunNotes; on a work-duty run the dispatch comes first and the run notes last): this wire has no marker to put, the
@@ -170,7 +169,7 @@ AgentsWireImageRecord(){ ## image mime, image data
 	printf '%s' '{"role":"user","content":[{"type":"text","text":"Read returned an image, shown to you now."},{"type":"image_url","image_url":{"url":"data:'"$1"';base64,'"$2"'"}}]}'
 }
 
-## The prompt-cache routing key (F10.7): one value for every session of one workspace on one provider and one model, every
+## The prompt-cache routing key: one value for every session of one workspace on one provider and one model, every
 ## round and every restart, so the provider routes them all to the same cache and the prefix they share (the tools and the
 ## team's common instruction) is cached once for all of them, not once for each. It is the cksum of the workspace, the provider
 ## and the model, so it names none of them. Computed once, here, at source time, which is after the tier has picked the model.
@@ -189,7 +188,7 @@ if [ "${HARNESS_PROMPT_CACHE_KEY:-on}" != "off" ] ; then
 	esac
 fi
 
-## The floor in the order of its names, once, at the first request (F10.7): the core has done its edits of the literal by then.
+## The floor in the order of its names, once, at the first request: the core has done its edits of the literal by then.
 ## It is the same text in every member's request, so the provider's own prefix cache finds it there. A sort that changed the byte
 ## count is not trusted.
 agentsWireToolsSortedDone=""
@@ -209,7 +208,7 @@ AgentsWireRequestBody(){
 		[ "${#bodySorted}" -ne "${#harnessToolsJson}" ] || harnessToolsJson="$bodySorted"
 	fi
 	bodyMessagesJson="$( IFS=, ; echo "[${harnessMessages[*]}]" )"
-	## `tools` comes BEFORE `messages` (F10.7): the floor is the same bytes for every member, so a provider that reads the body in
+	## `tools` comes BEFORE `messages`: the floor is the same bytes for every member, so a provider that reads the body in
 	## order can hold it once behind the model and ahead of the messages; after the messages it would sit behind every member's and
 	## every run's own words and never be part of the shared prefix. The messages keep their order, the system first.
 	## A RUN WITH NO TOOLS (MDAT_HARNESS_TOOLS_OFF=yes, the plain agent) sends no tools and no tool choice; every other body is as it was.
@@ -364,9 +363,7 @@ AgentsWireStreamConsume(){
 	local thinkingBuf="" thinkingEmit=""
 	: > "$harnessScratch/stream.content"
 	## The count the tool-call step starts from, as it read it: absent is 0.
-	if [ -e "$harnessScratch/stream.tool.count" ] ; then
-		tcSeen="$( cat "$harnessScratch/stream.tool.count" 2>/dev/null )" || tcSeen=0
-	fi
+	{ IFS= read -r tcSeen ; } 2>/dev/null < "$harnessScratch/stream.tool.count" || :
 	while IFS= read -r streamTag ; do
 		case "$streamTag" in
 			K)
@@ -426,11 +423,11 @@ AgentsWireStreamConsume(){
 ## downstream in the core reads a document it cannot tell apart from a real one --
 ## rather than a second, streaming-shaped dispatch path for the same bug to hide in.
 AgentsWireSynthesizeResponse(){
-	local synthToolCount synthFinishReason synthCalls="" synthIdx=0
+	local synthToolCount="" synthFinishReason="" synthCalls="" synthIdx=0
 	local synthId synthName synthArgs synthContent synthContentEsc synthReasoning synthReasoningEsc
-	synthToolCount="$( cat "$harnessScratch/stream.tool.count" 2>/dev/null )" || synthToolCount=0
+	{ IFS= read -r synthToolCount ; } 2>/dev/null < "$harnessScratch/stream.tool.count" || :
 	[ -n "$synthToolCount" ] || synthToolCount=0
-	synthFinishReason="$( cat "$harnessScratch/stream.finish_reason" 2>/dev/null )"
+	{ IFS= read -r synthFinishReason ; } 2>/dev/null < "$harnessScratch/stream.finish_reason" || :
 	## The thinking-mode answer's reasoning, escaped once, for the turn built from this
 	## document to carry back.
 	synthReasoning="$( cat "$harnessScratch/stream.reasoning" 2>/dev/null )" || :
@@ -439,16 +436,17 @@ AgentsWireSynthesizeResponse(){
 	if [ "$synthToolCount" -gt 0 ] ; then
 		[ -n "$synthFinishReason" ] || synthFinishReason="tool_calls"
 		while [ "$synthIdx" -lt "$synthToolCount" ] ; do
-			IFS= read -r synthId < "$harnessScratch/stream.tool.$synthIdx.id" 2>/dev/null || :
-			IFS= read -r synthName < "$harnessScratch/stream.tool.$synthIdx.name" 2>/dev/null || :
-			synthArgs="$( cat "$harnessScratch/stream.tool.$synthIdx.args" 2>/dev/null )"
+			synthId="" synthName=""
+			{ IFS= read -r synthId ; } 2>/dev/null < "$harnessScratch/stream.tool.$synthIdx.id" || :
+			{ IFS= read -r synthName ; } 2>/dev/null < "$harnessScratch/stream.tool.$synthIdx.name" || :
+			synthArgs="$( cat "$harnessScratch/stream.tool.$synthIdx.args" 2>/dev/null )" || :
 			synthCalls="${synthCalls}${synthCalls:+,}$( AgentsWireToolCallEntry "$synthId" "$synthName" "$synthArgs" )"
 			synthIdx=$(( synthIdx + 1 ))
 		done
 		harnessResponse='{"choices":[{"index":0,"message":{"role":"assistant","content":null'"$synthReasoningEsc"',"tool_calls":['"$synthCalls"']},"finish_reason":"'"$synthFinishReason"'"}]}'
 	else
 		[ -n "$synthFinishReason" ] || synthFinishReason="stop"
-		synthContent="$( cat "$harnessScratch/stream.content" 2>/dev/null )"
+		synthContent="$( cat "$harnessScratch/stream.content" 2>/dev/null )" || :
 		synthContentEsc="$( printf '%s' "$synthContent" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"
 		harnessResponse='{"choices":[{"index":0,"message":{"role":"assistant","content":"'"$synthContentEsc"'"'"$synthReasoningEsc"'},"finish_reason":"'"$synthFinishReason"'"}]}'
 	fi
@@ -474,8 +472,10 @@ AgentsWireErrorCode(){
 			errRc=0
 			errCode="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=error.type -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || errRc=$?
 		fi
-		type AgentsHarnessArgValue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include"
-		[ "$errRc" != "0" ] || errCode="$errCode -- $( AgentsHarnessArgValue "$harnessResponse" error.message )"
+		if [ "$errRc" = "0" ] ; then
+			type AgentsHarnessArgValue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include"
+			errCode="$errCode -- $( AgentsHarnessArgValue "$harnessResponse" error.message )"
+		fi
 	fi
 	printf '%s' "$errCode"
 	return "$errRc"

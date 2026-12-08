@@ -4,11 +4,11 @@
 type AgentsToolsManagerConsoleMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.include"
 
 ## AgentsTools.OpManagerSessionStop.include -- the operation `--manager-session-stop`, sourced by AgentsTools.ManagerSession.include with the operation's arguments.
-## The paused state of a session or of one run of it (S19.1). `--manager-session-pause` writes
+## The paused state of a session or of one run of it. `--manager-session-pause` writes
 ## `sessions/<id>/paused`, holding `<when> <by>`, and `--manager-session-resume` removes it. <id> is a
 ## session's or a run's own, as --manager-session-read takes it. One row each, TAB-separated: the
 ## operation, the id, the file it wrote or removed, and for a resume the word `resumed` where a flag stood.
-## Nothing is signalled: each run asks the flag at its own pause points (S19.2). Exit 1, nothing written,
+## Nothing is signalled: each run asks the flag at its own pause points. Exit 1, nothing written,
 ## with one error line, where the id is no bare name, or names no folder this workspace keeps.
 ## THE SOFT STOP (S7.19, the human-owner's ruling): the live runs of a session are dismissed the proper way, by the tooling's own mark
 ## and a DISMISSED block in the session's chat addressed to each run's member (AgentsToolsRunDismiss), and each run ends itself at its

@@ -1,5 +1,5 @@
 ##
-## AgentsManagerScreen.Tokens.py -- the tokens views of the Dashboard (F11.4): under `Agents: Tokens`, `Tokens By Day`, `Tokens By Preset`, `Tokens By Credential`,
+## AgentsManagerScreen.Tokens.py -- the tokens views of the Dashboard: under `Agents: Tokens`, `Tokens By Day`, `Tokens By Preset`, `Tokens By Credential`,
 ## `Tokens By Agent` and `Tokens By Routine`, each the tokens summed by one key, with a switch between their sum and their average per run, and a switch
 ## between the data table and a chart of the distribution and the trend of the tokens.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the

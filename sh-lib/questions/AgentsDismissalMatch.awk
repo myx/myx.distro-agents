@@ -44,7 +44,7 @@ function dismissalOf(msg, member, ownRun,   rest, ann, sender, arrow, fromPart, 
 	} ;
 	sub(/^[ ]+/, "", rest) ;
 	sub(/[ ]+$/, "", rest) ;
-	## S6.40: A MESSAGE NAMING ANOTHER RUN IS NOT OURS (S6.40). Where the message carries the run it was for, and the
+	## S6.40: A MESSAGE NAMING ANOTHER RUN IS NOT OURS. Where the message carries the run it was for, and the
 	## waiter knows its own run, only that run is addressed: a DISMISSED for one run of a member never ends another of
 	## that member's, and never one in another session. A message that carries no run is read as it always was.
 	if (ownRun != "" && addresseeRun != "" && addresseeRun != ownRun) { return 0 ; } ;

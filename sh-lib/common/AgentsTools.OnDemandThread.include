@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.OnDemandThread.include -- the shared on-demand thread (S12.11): a thread a call starts where none lives, which serves
+## AgentsTools.OnDemandThread.include -- the shared on-demand thread: a thread a call starts where none lives, which serves
 ## requests through one fifo, answers each through the caller's own fifo, and ends on idle. Sourced, never run. Functions only, four
 ## of them: AgentsToolsOnDemandThreadStart, AgentsToolsOnDemandThreadAsk, AgentsToolsOnDemandThreadRequest and
 ## AgentsToolsOnDemandThreadServe. An owner supplies a handler and a tick; nothing here knows what either does.
@@ -106,7 +106,7 @@ AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
 			sleep 0.1
 		done
 		## The starter's MDAT_SKILLSET_ROOT stays: a rig hands its own member folder that way, and the schedule thread drops an inherited
-		## root that is another workspace's members itself (epic S12 item 16). The variable of an invited member's own root, once the
+		## root that is another workspace's members itself. The variable of an invited member's own root, once the
 		## spawn proxy sets one, is what this start is to drop with the session variables.
 		for startDrop in ${!MDAT_SPAWN_@} MDAT_SESSION_ID MDAT_SESSION_THREAD MDAT_CONVERSATION_THREADS harnessSessionId harnessAgent CLAUDE_CODE_SESSION_ID ; do
 			unset "$startDrop"
@@ -135,7 +135,7 @@ AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
 	fi
 	printf '%s a thread is started here: pid %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$startPid" >> "$startLog" 2> /dev/null || :
 	printf 'started %s\n' "$startPid"
-	## A LOCK THAT OUTLIVED ITS PROCESS IS REPORTED (S12.14): the holder the lock named was gone when this start read it, so the
+	## A LOCK THAT OUTLIVED ITS PROCESS IS REPORTED: the holder the lock named was gone when this start read it, so the
 	## thread before this one ended with its lock left behind, by a kill or by an end that wrote no end line. Said in the log,
 	## the thread's own record, and as a second line here after the `started <pid>` the callers read, so the ask that started
 	## the new thread reports it and the first line keeps its shape.
@@ -378,7 +378,7 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 				*) printf '%s %s answered %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$serveTick" "$serveRc" >&2 ;;
 			esac
 		fi
-		## THE LOOP'S MODE IS TAKEN BACK AFTER ITS OWNER CALL (S12.14): a tick or a handler that ran `set -e` leaves it on,
+		## THE LOOP'S MODE IS TAKEN BACK AFTER ITS OWNER CALL: a tick or a handler that ran `set -e` leaves it on,
 		## and the answer's terminator and the calls below would otherwise end the thread with no end line.
 		set +e +u
 		[ -z "$serveEnd" ] || { serveLeave="it was ended by $serveEnd" ; break ; }

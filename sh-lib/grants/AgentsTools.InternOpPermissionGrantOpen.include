@@ -19,7 +19,7 @@ type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 				--refusal-id) grantRefusal="${2:-}" ; shift 2 ;;
 				--kind) grantKind="${2:-}" ; shift 2 ;;
 				## The member whose holding bounds this grant, where the one who grants is another and holds nothing of its own: a person at a
-				## console, user-<account> (F6.10), granting as that person within what magic-coordinator holds. The grant is recorded under the
+				## console, user-<account>, granting as that person within what magic-coordinator holds. The grant is recorded under the
 				## one who grants, never under this member.
 				--holds-as) grantHoldsAs="${2:-}" ; shift 2 ;;
 				--task) grantTask="${2:-}" ; shift 2 ;;
@@ -87,7 +87,7 @@ type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 			echo "$MDSC_CMD: ⛔ ERROR: the refusal record $grantRecord lacks its owner, tool or target, so nothing is granted" >&2
 			set +e ; return 1
 		fi
-		## THE GRANTEE (F7.10): a refusal logged for a contact has `contact:<id>` for its owner. Such a contact is granted for a session
+		## THE GRANTEE: a refusal logged for a contact has `contact:<id>` for its owner. Such a contact is granted for a session
 		## (`session`) or for the contact (`contact`, written as an `allows:` entry of its record) and for nothing else, and the kind
 		## `contact` is for a refusal of a contact alone.
 		case "$grantOwner" in

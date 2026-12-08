@@ -365,8 +365,11 @@ that the code and docs do not readily tell you.
   module. `<name>.include.sh` marks a rig part a check sources,
   `<name>.driver.py` a driver, and `<name>.legacy.<ext>` a kept previous
   implementation. A data fixture is named by its own extension.
-  `AgentsRunTestsSubfolderCheck` holds both. A check keeps `rigHere` at `sh-lib` and uses
-  `rigTest="${rigHere%/sh-lib}/sh-test"`.
+  `AgentsRunTestsSubfolderCheck` holds both. A check's two roots arrive by one of three forms. It reads
+  `rigHere` at `sh-lib` and derives `rigTest="${rigHere%/sh-lib}/sh-test"` from it, or derives
+  `rigPackage="${rigHere%/sh-lib}"` the same way. Elsewhere it sets
+  `rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"` and `rigTest="$rigPackage/sh-test"`. Read the form
+  the check beside the one you change uses.
 - **Generated content has two shapes only**: a body file at zero indentation (the caller indents), or
   one `printf`. No heredoc, no stack of `printf` lines, no `eval`-expanded template. A runnable artefact
   is a real script installed by copying. A refusal message lives in the file that says it.
@@ -4574,6 +4577,8 @@ op's own option arm.
   `shutdown`, `taskstop`, `review-wait-expired`) are recorded as `dismissed:` lines. A parent with no
   thread gets `parent-thread:` written on the child's record. The end of a run is told to the session that requested it (see "The end of a
   run is told", section 11). The note decides nothing: the item's review does.
+- **An accept needs both of the item's reads on record, and a cycle to date them inside.** The two are `review: conventions: <member>:<session>` and `review: code: <member>:<session>`, each written by `--record-review-read <item> --read conventions|code`. A read settles nothing dated before the item's `review-since-epoch`, or before the newest `verdict: returned:` line, so a read from before a return is not read again. Every move into review writes `review-since-epoch`, and an item that carries none is refused outright, naming the stamp. The refusal names the read still owed, and a check that puts an item into `board/review` by hand writes that stamp itself. One arm is exempt: the review prompt's accept, which reaches the flow as `pvBy="human-owner"`, and a member's own accept never is.
+- **`sh-test/board/AgentsReviewReadsGateCheck.test.sh` is the check**, 32 assertions offline: none recorded, both, each read alone, a read before and after a past floor, a floorless item, `--read` outside its verb, and the exempt arm.
 - **Session transcripts** (`AgentsTools.SessionTranscript.include`): one per spawn in
   `audit/YYYY-MM/session-<startUTC>-<member>-<sid8>.log`, rolled at 8 MB (`MDAT_TRANSCRIPT_ROLL_BYTES`),
   named before the dispatch item exists, located via `.local/agents/sessions/<spawn-id>/transcript`. No
@@ -7354,6 +7359,7 @@ The check stands at 2 of 7 (the root of `sh-lib` holds folders only, which it di
 ## sh-lib/common/AgentsTools.CommonOptions.include
 
 
+
 AgentsTools.CommonOptions.include -- the common option set of the commands of myx.distro-agents (F2.2 of the refactorings epic), and the operation that
 shows the context they resolve (--intern-context-show). Sourced for its functions only.
 
@@ -7391,6 +7397,11 @@ THE INVITED MEMBER, WHEREVER THE NAME CAME FROM (S21.3): a member set up only in
 invited here, as it was for a name given first -- its skillset is read from there, and the settings this workspace
 holds none of. Resolved here because this is where every member-first call takes its member, --team-member and the
 implied one alike; the front door's own block only ever saw a name standing first.
+
+- **The common option set is placed in front of an operation only where its first word is the member.** `sh-lib/common/AgentsCommonSyntaxIndex.awk:17` marks a row `agentsCommonFirst=yes` where the first word of its syntax line is `<team-member>` or `<member>`.
+- **A bracketed member may also open the line, under one condition.** `:18` marks the row where the first word is `[--team-member` and the word two places on is not `[--session-id`. A line whose member option is followed straight away by a session option states no member position to fill.
+- **Every other line is marked `no` and gets no member in front of its arguments.** `--upsert-inbox-inquiry <target-member>` is the instance: its first word is another member, so the acting member is never placed there.
+- **The mark is read once, by the front door.** `sh-lib/common/AgentsTools.CommonOptions.include:224` places the resolved member only where `agentsCommonFirst` is `yes`. The index serves the mark from the kept manual, so a rule there is read from `Help.DistroAgentsTools.help.md` and not from each tool file.
 
 ## The ladder, and what a call path may read
 
@@ -7820,6 +7831,21 @@ page id nothing holds `404` on both.
 ## Apply gate
 
 - `bash {root}/sh-test/solid/AgentsSolidBreachScan.sh {root}`
+- **The gate asks the permission model, one question per listed live path.** `DistroAgentsTestingApplyGrantRefused` (`sh-lib/schedule/AgentsTools.ApplyTool.include`) calls `AgentsToolsPermissionHolds <member> Write <path> <session>` once for each path. A write the model holds is a write the apply accepts. `DistroAgentsTestingApplyPathRefused` calls it, after the path's shape and its package membership are settled.
+- **The layers are the model's own:**
+  - the floor's tools.
+  - a standing row.
+  - the session's own sandbox.
+  - the routine this run carries.
+  - the session's grants.
+  - the grants of the run's other runs on the same board item.
+- **The model's refusals hold here too.** A deny row in `project.inf` wins over every allow but an approved session or task set. A routine's deny row wins over every layer below it, the session grants included. A read-only place is written by nobody. A session's own `input/` and `output/` are exempt from every deny row.
+- **A member at the console acts as no member, and is refused nothing.** Where `AgentsToolsActingMember` answers empty, the gate returns 1 and the apply goes on.
+- **A refused path prints two lines.** One reads `GRANT REFUSED: <path> -- <member> holds no grant for it`. The other is `REFUSAL-ID: <id>`, whose `--intern-op-permission-route` names a party that can answer it. Where recording the refusal fails, the line reads `REFUSAL-ID: none` and says why, so nobody escalates by an id that does not exist.
+- **The check is `sh-test/grants/AgentsApplyGateAsksPermissionModelCheck.test.sh`, 15 assertions.** It proves the model's answer and the gate's answer agree through the real `--apply-tool plan`. The floor, a standing row, a session grant and a task grant are accepted. An ungranted path and a deny row are refused. The refusal's route answers with who can grant the write.
+- **The path function's own comment is narrower than the gate.**
+  - `DistroAgentsTestingApplyPathRefused`'s header still calls a listed path one "the acting member holds a session or task grant for". That is the older scan.
+  - The gate asks the whole model, so the floor and a standing row both accept a path.
 
 ## The trivials scan cannot see a name held in a dispatch table
 
@@ -7847,7 +7873,7 @@ ONE RULE decides whether a row addresses the member, and every read of the store
 
 THE RULE STANDS IN TWO TEXTS, AND BOTH MUST ANSWER ALIKE. `owedAddressed`, in `AgentsOwedRepliesRule.awk`, is the rule for the two reads that run awk, `AgentsOwedRepliesNote.awk` and `AgentsOwedRepliesPrint.awk`. `AgentsToolsOwedRepliesNewest` writes the same clauses as shell `case` arms, because its call path starts no process. `AgentsOwedRepliesRuleParityCheck` runs both texts over one corpus and asserts they agree. Drift then shows as a red, never as a wrong pick at runtime.
 
-A ROW IS PROVED ONLY WHERE ITS TIME STAMP MAY NAME NO MESSAGE: an ask row, whose record keeps the ts of its first post through a revise, and a whole-second ts, which is the local mirror's own store line. The proof is `chat.getPermalink` on that exact message, the one call that answers about a message itself: an answer carrying a permalink means the message is there, `message_not_found` means it is not, and any other answer proves nothing either way. Only `message_not_found` sends the row to `<member>.dismissed`; an `ok:true` with no permalink keeps it, and so does a `thread_not_found`, which `conversations.replies` answers for messages Slack holds too. A verdict is kept in `<member>.proved` or `<member>.dismissed`, so no later pass asks again. AN ANSWER THAT PROVES NOTHING EITHER WAY IS KEPT THERE TOO, with the row still owed. Without that record one such row spends every pass's whole bound, and no later row is ever proved. ONE PASS PROVES AT MOST `MDAT_OWED_PROVE_MAX` ROWS, four unless set and none at zero: a row past the bound is owed and listed already, so it waits a pass at no cost to the member. The addresses in `<member>.dismissed` are read at every noting pass and every block: they are never noted, and their stored rows leave the store.
+A ROW IS PROVED ONLY WHERE ITS TIME STAMP MAY NAME NO MESSAGE: an ask row, whose record keeps the ts of its first post through a revise, and a whole-second ts, which is the local mirror's own store line. The proof is `chat.getPermalink` on that exact message, the one call that answers about a message itself: an answer carrying a permalink means the message is there, `message_not_found` means it is not, and any other answer proves nothing either way. Only `message_not_found` sends the row to `<member>.dismissed`; an `ok:true` with no permalink keeps it, and so does a `thread_not_found`, which `conversations.replies` answers for messages Slack holds too. A verdict is kept in `<member>.proved` or `<member>.dismissed`, so no later pass asks again. AN ANSWER THAT PROVES NOTHING EITHER WAY KEEPS THE ROW OWED AND IS ASKED AGAIN, and the walk then goes on past it: `<member>.proveat` names that row, so the next pass begins after it and the bound is never spent on the same row twice running. ONE PASS PROVES AT MOST `MDAT_OWED_PROVE_MAX` ROWS, four unless set and none at zero: a row past the bound is owed and listed already, so it waits a pass at no cost to the member. The addresses in `<member>.dismissed` are read at every noting pass and every block: they are never noted, and their stored rows leave the store.
 
 A SEND THAT ANSWERS A MESSAGE CLOSES IT FOR GOOD. `AgentsToolsOwedRepliesClear` drops the row and records its address in `<member>.dismissed` in the same call, once, because the store's own dedupe leaves with the row.
 
@@ -11494,3 +11520,236 @@ A native PermissionRequest, walked once by the field reader's streaming form (jf
 - **A read dates inside the item's review cycle.** One dated before the item's `review-since-epoch`, or before the newest `verdict: returned:` line, settles nothing. Every move into review writes that stamp, and an item carrying none is refused outright with a message naming it, so a check that puts an item into `board/review` by hand writes `review-since-epoch:` itself.
 - **One arm is exempt: the review prompt's accept.** It reaches the flow as `pvBy="human-owner"` (`sh-lib/board/AgentsTools.ReviewFlow.include`), and `AgentsToolsPermissionIsHumanOwner` skips the gate for that name. A member's own accept is never exempt.
 - **`sh-test/board/AgentsReviewReadsGateCheck.test.sh` is the check**, 32 assertions offline: none recorded, both, each read alone, a read either side of a past floor, a floorless item, `--read` outside its verb, and the exempt arm.
+
+## sh-test/member/AgentsInquiryFromCommentCheck.test.sh: an inquiry is read back through the inbox owner
+
+- **The check is `sh-test/member/AgentsInquiryFromCommentCheck.test.sh`, 18 assertions.** It runs the real `--upsert-inbox-inquiry` and reads back what landed.
+- **Every read goes through the inbox owner, never a path the check builds:**
+  - `AgentsToolsInboxFilesInto` counts the items an inbox holds.
+  - `AgentsToolsInboxItemInto` finds an item by its name.
+  - `AgentsToolsInboxNotePath` gives the watermark note's own path.
+  - All three live in `sh-lib/inbox/AgentsTools.InboxPlace.include`.
+- **`rigInboxOwners` names the two inboxes an inquiry can land in.** They are the target's, `rig-member`, and `magic-coordinator`'s, where the operation reroutes it.
+- **One path is written by hand, and only as a control.** The watermark assertion compares the owner's answer with `$MDAT_DATA_ROOT/inboxes/rig-member/processed/$rigNote`. That holds the owner function to the place the store uses.
+- **Each call runs in a subshell whose `MMDAPP` is a folder of the rig's own.** The operation composes its item in a temp file under `$MMDAPP/.local/temp`, so a live workspace's store is never touched.
+
+## `AgentsTools.OpOwnerSetup.include`: the notes its comments held
+
+The contract is "The `--owner-setup-*` family" above. A bare call, `--check`, `--apply`,
+`--print-apply-command` and `--wizard` are the five states.
+
+### Arguments and declarations
+
+- **A domain option's key is its flag** without the dashes, uppercased, dashes as underscores. The front
+  end knows no option name; the engine holds the catalogue and refuses a name the domain has not
+  declared, which is where a typo is caught. `KEY=` (an empty value) removes the setting, as a stdin set
+  does.
+- **A domain declares** its option set, what installs its subject and which values only make sense
+  together. A domain's subject is its own name. A new domain is a new declaration, never an engine change.
+- **A directory an agent may reach is a registered place with a grant on it**
+  (`--owner-workspace-upsert`, `magic-team:permissions:directory`), never a setting.
+- **`reflection --render-missing`** is that domain's step 2: the keys the chosen halves need and the
+  workspace lacks, one line a key. The model is the one supplied, else the stored one, and the exit status
+  is the readiness a caller reads. A model that names a half keeps the wizard going only once that half
+  can be used.
+- **`SPAWN_CLI_SERVICE` belongs to the workspace, not to a CLI domain.** It is declared shared, so each
+  domain's rendered command stays that domain's own syntax. It is not required, since the service
+  selection writes it. Unset, it blocks a spawn and is reported as needing `--apply`.
+- **A harness-leg domain has no binary.** `sh-lib/harness/Agents<Name>Harness.sh` is the leg `<name>`,
+  by the console's own filename convention, and its presence is the install probe. The probe ignores
+  `MDAT_<NAME>_HARNESS`: it asks whether the release reached the workspace, not which variant a console
+  run selects. A `-native` domain's subject is the vendor binary, spelled without the suffix.
+- **A CLI credential keeps the CLI's own variable name**, which the generated console exports. None is
+  required: claude's two are alternatives, and a CLI already signed in needs none, so authentication is
+  asked of the CLI. `claude-native` declares no credential. A Scaleway key is scoped by Project and
+  policy, never by model, so the model is the preset's `PRESET_MODEL_OR_MACRO`.
+- **`SLACK_USER_TOKEN` is not declared by the `slack` domain**: it is held in each member's own scope.
+- **The `reflection` domain declares only workspace settings.** The token sets of each half are
+  member-scope keys. `REFLECT_MODELS` is held back from the settings write and written last, so a half
+  that fails its live read leaves the value unchanged. `--print-apply-command` shows the whole set.
+
+### `--apply`
+
+- **Order is by dependency**: trust, because claude discards `permissions.allow` while untrusted; the
+  settings the integrations are built from; the integrations, whose console the verification reads.
+- **Workspace trust is not a catalogue option**: it lives in claude's machine-global state file.
+  `claude-native` is the same binary and needs it too. `--print-apply-command` does not set it.
+- **Each step is a tested subshell of its own.** On bash 3.2 the outer subshell is tested by the caller,
+  which suspends `set -e` in it, and a step that aborts by itself, as a redirection of
+  `--make-console-command` can, would take that subshell down and skip the handler naming the step.
+- **The console is tested directly**, not inferred from the domain's verdict: absent, not executable or
+  missing its markers, it is regenerated, quietly even when unreadable.
+
+### Credentials read by a diagnosis
+
+- A CLI's key is read from `preset-<cli>` and no other scope: the spawn's preset chain reads it there
+  (`AgentsToolsPresetOverlay`), so a key left in the team scope reaches no spawn.
+- A `--select` through `--agents-config-option` creates the file it reads, so a scope is read only where
+  it already exists: a diagnosis writes nothing.
+- Copilot's token validity is unreadable: it has no status command, and `copilot login` writes the
+  system credential store. An interactive login is equally unreadable, so an absent token warns. Its help
+  names `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` and `GITHUB_TOKEN`, in that precedence, over stored ones.
+- `claude auth status --json` is asked with the workspace's stored credential exported in a subshell. It
+  names `authMethod`, echoes no value, and answers `loggedIn` true for an API key, a subscription token,
+  an interactive login and a Bedrock or Vertex provider.
+
+### The scaleway `--check` pass
+
+- It checks coherence, not presence: every tool occupies its four sites (declaration, announce arm,
+  dispatch arm, function), the sources parse, and each awk helper loads and runs. The declaration is in
+  the wire adapter and the other three sites in the core, so the checker reads both together.
+- `--apply` neither pays for it nor fails on it. It emits no status row: a row prints only on a bare call.
+- The tools JSON is one single-quoted literal. A missing comma passes both the parse and the site check,
+  and reaches the endpoint as a 400 that reads as an API fault. It is parsed by the slice reader, not by
+  the harness's own response reader.
+- The MCP list is rendered from the wire declarations, so the two cannot drift. A declaration with no
+  `parameters` passes the other checks and reaches a native console unusable.
+- The checks that read the sources never prove behaviour; the ones after them run it, offline, each with
+  its own negative control, and through its interpreter so a lost execute bit is no fault.
+- The Copilot and Grok leg checks run the real leaf with its real endpoint, so the fake curl is what
+  keeps them offline.
+- The access-root check gets past the provider gate, which exits before the roots resolve. The write-split
+  check exists because a caller passing one write root loses every other write and still reports success.
+- A new harness tool is served over MCP by default, so the served set is read off `tools/list`, by
+  argument name and by which tools run a caller's command. Without an identity `SendMessage`, `Wait`,
+  `Agent` and the ask tools refuse.
+
+### The `claude` and native diagnoses
+
+- A spawn is non-interactive, where the console accepts a narrower set of CLIs, so a CLI can be
+  configured and never spawned. Both lists are interim.
+- With no tier set, an agent spawn is refused and `--cli-auto` serves only a console a person starts.
+- Native spawns take member roots off `grants.index`. The access fragment is a fallback, rewritten only
+  by `--install-copilot-access-fragment`, and is compared root for root with what it would write now.
+- Member links are compared as resolved directories. `--install-skillset-symlinks` never moves one.
+- No diagnosed workspace is a failure. An unreachable root is a warning; a registered non-workspace fails.
+
+## `AgentsTools.OwnerSetupRows.include`: the notes its comments held
+
+- **Rows belong to the bare call alone**, so a row call sits beside the detail block it summarises rather
+  than in a second pass over the same facts. The dot run is a fixed field so a column aligns; a longer
+  label gets no dots.
+- **The row functions share the caller's variables** by bash's dynamic scope: they read `setupOperation`
+  and `setupAllWorkspaces`, and write `setupNeedsApply`, `setupBlockers`, `setupRc`, `setupApplyDefault`
+  and `setupBlock1Printed`.
+- **Console drift** is `cmp` against the template `--make-console-command` rewrites it from, a plain
+  `cat`, so a current console is byte-identical. The marker greps see only their named tokens. Current
+  workspace only: `$MDLT_ORIGIN` is this process's.
+- **The grants index is usable** when it is there or can be computed, and testing that writes nothing.
+  The access fragment is then only a fallback, so a missing or stale one is a warning.
+- **A missing hook script exits 127**, which a `*-native` client reads as no decision, an allow. Every
+  command hook under `.claude/hooks` is checked, this package's or not. Our own harness never reads
+  `settings.json`.
+- **`MCP_REGISTRATION`** reads the `myx.common` and `myx.distro` entries of `<workspace>/.mcp.json`, both
+  servers enabled in `~/.claude/settings.json`, and `myx.common` in `~/.claude.json`'s workspace entry.
+  The upsert awk verifies an entry the way the installer does: an upsert that changes nothing.
+- **Block 1** says what `--apply` would still close. Block 2 carries the command, and is never repeated.
+- **A CLI's presence** for a harness leg tests the shipped default file, while the console follows
+  `MDAT_<NAME>_HARNESS` where set. That difference is left standing.
+- **The trust verifier** says OK or MISSING per asserted setting and never echoes a value. A structural
+  failure prints neither, which tells "not trusted" from "could not be read".
+- **An unset spawn tier is closed by `--apply`**: the domain declares `--service-key SPAWN_CLI_SERVICE`,
+  and the engine's service selection writes `SPAWN_TIER_NORMAL` where nothing is selected.
+
+## `AgentsTools.OpOwnerSetupCliAuto.include`: the notes its comments held
+
+- `--owner-setup-cli-auto` asks which vendor CLI the console starts, `claude-native` or `copilot-native`,
+  is installed and works on this machine.
+- A bare call and `--check` are read-only. `--apply` carries out `--owner-setup-<that CLI> --apply`, so the
+  one mechanism makes the preset named as that CLI and points `SPAWN_TIER_NORMAL` at it.
+- A spawn never detects: it resolves its tier's preset and scans no PATH (`AgentsReviewCliResolved`).
+- Written is not in effect, so after `--apply` the CLI a spawn resolves is read again, and a tier preset
+  standing ahead of the setting just written is reported as an error.
+- Its arm stands ahead of `--owner-setup-*)`, which would take it for a domain of that family.
+
+## `AgentsUniversalHarness.sh`: startup, the notes its comments held
+
+**Design decisions.** 1: a mid-stream disconnect discards partial state and retries the whole round; a
+partial stream is never spliced. 2: such a retry consumes no round against the cap. 3: a full context is
+met by summarise-and-restart, never by eviction. 4: a spawned session keeps the exact message array it
+sends in its sandbox (`context.jsonl`, `AgentsHarnessContext.include`), and `MDAT_HARNESS_RESUME_CONTEXT`
+resumes from it, the stored array byte for byte and then the corrections as a new user turn.
+Endpoint-shaped code lives in the wire adapter named by `HARNESS_WIRE`.
+
+- **Git guard.** Running git over the source is damage. The guard `git` goes first on PATH, so the Bash
+  tool's shell, the MCP servers for `execute` and myx.common, and the shells they start all meet it,
+  `lib/execShStdin` included. Its rule is in `AgentsTools.GitWrite.include`.
+- **The `universal` leg** takes every value from its preset's environment. The console reads
+  `PRESET_ENDPOINT_URL` as `HARNESS_ENDPOINT_URL`: a base ending `/anthropic` speaks Anthropic Messages and
+  gains `/v1/messages`, one ending `/v1` speaks OpenAI chat and gains `/chat/completions`, any other base
+  gains the path its leg's wire asks for.
+- **Title.** Measured on Terminal.app: the title stack (CSI 22;2t, 23;2t) is not implemented and CSI 21t
+  returns nothing, so a title cannot be pushed or read back. A blanked one stays blank. Title and status
+  line are gated on stderr being a terminal alone; `NO_COLOR` is about colour.
+- **Served calls.** A served tool runs here, not in a second implementation. The provider contract,
+  prompt, credential and model are skipped. The request handler passes the Wait bound it chose, higher
+  while it sends progress. The wire is the stub's, else `OpenAiChat`, as the MCP mirror renders from.
+- **`--intern-checklist-place`** prints `CHECKLIST-PLACE: <folder>` or `ERROR: <why>`; the native
+  TodoWrite hook asks it before pointing a client at CheckList.
+- **Served identity** is resolved on every call, so the MCP server carries none: `MDAT_SPAWN_AGENT`, then
+  `MDAT_TEAM_MEMBER`, then the acting member, then `magic-coordinator`. Not in the skillset, it stays
+  empty: the sending tools refuse and every other tool is served.
+- **An invited member** is looked up only when this workspace's view lacks it, as the spawn proxy did
+  before starting the run, since no launch hands a member set root on.
+
+## `AgentsUniversalHarness.sh`: model, limits and access roots, the notes its comments held
+
+- **Team text first.** `magic-team/magic-team.basic.md` opens the system text of every team-member run of
+  the model path, so all open with the same bytes, the prefix the input token cache shares. It is moved
+  there, not added: such a run does not read it again in the default skill bundle, while a served call
+  keeps it in its bundle. Not read for `magic-team` itself, nor with no agent.
+- **Limits.** A model's limits travel with it. Empty output tokens leave the wire to send none where it
+  may; an empty window leaves the core's floor. The restart threshold is `MDAT_HARNESS_CONTEXT_TOKENS`,
+  else `PRESET_CONTEXT_MAX_SIZE`, else the tier's window less its output maximum; 0 turns it off. Limits
+  and effort come from `HARNESS_MODEL_TABLE`, else the pair the leg declares for the tier.
+- **Ceilings.** 2000 rounds, a dozen times the longest run measured on the rig, and 12 restarts, past every
+  healthy run measured.
+- **Access roots** are defined once, in `AgentsTools.ClientAccessRoots.include`. `.claude/copilot-add-dir.fragment`
+  and `mcp.servers.json` are outputs we publish; nothing of ours reads them as a source. A named member
+  reads its floor and its own Edit and Read rows; a read outside them is asked of the grants and, refused,
+  recorded (`AgentsHarnessReadGate`). Its declared grants are its own rows only, and it writes its own
+  directory without a grant.
+- **Writes** narrow to the write reference roots plus declared Edit grants, so the skills root stays
+  read-only. A partial set is announced: member roots drop out when the skillset root is unresolved.
+- **Index rewrite.** The roots and hooks indices vouch only while their fingerprint holds; after an edit to
+  the producer or the grants every served call would compute them again, a fork per root.
+- **Sandbox out of the cached prefix.** The console hands the sandbox in on the root flags too. Measured
+  from two identical spawns, the requests first differed at the sandbox path inside the system message, so
+  the tools and prefetched skill behind it were never read from the cache. This run's paths go to the task
+  block of the first message (`harnessRunNotes`); the gate still reads the whole sets.
+
+## `AgentsUniversalHarness.sh`: scratch, gate, held changes and dismissal, the notes its comments held
+
+- **Scratch** is the spawn sandbox's `tmp/`, else `$MMDAPP/.local/agents/scratch`, which no member's floor
+  grants. With no workspace there is no run, and a served call says so on stdout. A batch entry takes it
+  from the context.
+- **Status line.** Measured on Terminal.app: a `1;rows-1` region keeps all 120 of 120 scrolled-out lines in
+  scrollback, a `2;rows` one (a line pinned to the top) keeps 21. Two blank lines go first, then the cursor
+  moves to the region's last row, since DECSTBM homes it. Off unless asked.
+- **Grant reads.** An Allow once is used up by the call. A refusal names the open asks that would allow
+  that same call, as `<id> <kind> <who it waits on>`.
+- **The file gate.** For a member with no root flags: the ceiling first (a write in a read-only place is
+  refused with its route, never recorded), then the session permission index by builtins, rebuilt only when
+  newer grants exist; then this run's children folders, sandbox and member directory. Others: the roots
+  given at start. Only on the way to a refusal, the layers no index holds (routine and dispatch allows),
+  which fork. rc 0 admitted, `harnessResolvedPath` set; 1 refused; 2 for the caller to record; 4 held for
+  approval, which standing or floor holdings do not skip.
+- **Held change.** A Write or Edit covered only by an approve grant is kept, shown to the human-owner and
+  applied on approval exactly as shown. `MDAT_CHANGE_APPLY=<folder>` is that approved change made again,
+  applied only where each edit still matches, else `STALE:`. `MDAT_CHANGE_HOLD_ONLY=<file>` is a native
+  client's call from its permission hook, held where the gate says approve and the file created, else
+  `NOT-HELD:`.
+- **Dismissal.** A spawned session whose Wait returned DISMISSED keeps `sessions/<spawn-id>/dismissed`. Its
+  Wait never waits again, its handback says to end, and after `dismissed.handback` the harness ends it.
+  Only a spawned session keeps the mark, and it is never taken back. A served call cannot stop its run
+  from inside: after `MDAT_DISMISSED_END_GRACE` seconds (60; 2 if it waits again) a separate process sends
+  TERM, recognising the run by its own command-line word (`AgentsToolsRunWords`), else by the process its
+  launch started.
+- **Seat.** One run of a member holds its seat in a session, taken at the first read or post. Another live
+  holder refuses and ends the newcomer. A run restarted over is dismissed. A dismissal waits while runs
+  that need it still run.
+- **Checklist place.** The session is the one the spawn proxy named, else the spawn record's, else its
+  own; the place is the founding spawn's sandbox root, else `sessions/<id>`. With no place the tool stays
+  listed and the call is refused with the hint.
+- **Helpers** behind Agent, TaskStop and TaskOutput are deliberately not named `AgentsHarnessTool*`, the
+  class `AgentsHarnessSelfCheck` matches site by site.

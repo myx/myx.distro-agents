@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 ##
-## DistroAgentsKnowledge.fn.sh -- TeamKnowledge (F7.3): the query over what the team has written. A subsystem interface: results are read from it, by agent
+## DistroAgentsKnowledge.fn.sh -- TeamKnowledge: the query over what the team has written. A subsystem interface: results are read from it, by agent
 ## tools, the shell console and shell automation alike. A call is a selector of projects (the ListDistroProjects one, none: every project of the workspace),
 ## the sources added (--add-source-docs, --add-board-items, --add-vault-items, --add-inbox-items) and a query that starts with AND (--query-keyword,
 ## --query-pattern, --query-glob, and --query-open-and/--query-open-or ... --query-close for a group); its result is the text snippets that answer, each
@@ -10,7 +10,7 @@
 ## (MAGIC.LanceDB, F8.2) is searched with the text, the store off, uninstalled or absent meaning the text alone. The functions are in
 ## sh-lib/knowledge/AgentsTools.Knowledge.include.
 ##
-## From DistroAgentsTools.fn.sh (F1.4): the names in sh-lib/harness/AgentsContext.FrontTable.include that name this file.
+## From DistroAgentsTools.fn.sh: the names in sh-lib/harness/AgentsContext.FrontTable.include that name this file.
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -35,7 +35,7 @@ case "$BASH" in
 	;;
 esac
 
-## The operations that came here from DistroAgentsTools.fn.sh (F1.4): every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
+## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
 DistroAgentsKnowledgeMoved(){
 	local MDSC_CMD='DistroAgentsKnowledge' frontDone="" frontRc=0
 	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
@@ -68,7 +68,7 @@ DistroAgentsKnowledgeMoved(){
 			return $?
 		;;
 
-		## The one write a member makes to a MAGIC.md: one section, by its heading (S10.23).
+		## The one write a member makes to a MAGIC.md: one section, by its heading.
 		--magic-section-upsert)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.InternOpMagicSection.include"
 			return $?
@@ -116,7 +116,7 @@ DistroAgentsKnowledge(){
 			*) echo "⛔ ERROR: $MDSC_CMD: --mdat-output-format takes json, got: ${2:-<none>}" >&2 ; set +e ; return 1 ;;
 		esac
 	fi
-	## The common option set (F2.2): a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the first word is taken here,
+	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the first word is taken here,
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)

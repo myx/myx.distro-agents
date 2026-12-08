@@ -51,12 +51,8 @@ def http_json(url, data=None, headers=None, method=None):
 def exchange_refresh_token(client_id, client_secret, refresh_token):
     """Trade the stored refresh token for a short-lived access token.
 
-    THE ONE GENUINELY NEW MOVING PART versus the other comms families, which
-    all resolve one static secret and are done. It is also the one place a dead
-    credential shows up, and `invalid_grant` is reported as its own exit status
-    (4) rather than folded into a generic failure: a dead refresh token needs a
-    human to re-consent, while a timeout needs a retry, and collapsing the two
-    sends whoever reads the error down the wrong path entirely.
+    `invalid_grant` exits 4, apart from other failures: a dead refresh token
+    needs a human to re-consent, while a timeout needs a retry.
     """
     body = urllib.parse.urlencode({
         "client_id": client_id,
@@ -102,7 +98,7 @@ def api_get(access_token, url, question):
     except urllib.error.HTTPError as error:
         detail = error.read().decode("utf-8", errors="replace")
         hint = ""
-        if error.code in (401, 403) and "insufficientPermissions" in detail or "insufficient" in detail.lower():
+        if error.code in (401, 403) and "insufficient" in detail.lower():
             hint = (" This reads as a SCOPE problem rather than a wrong "
                     "credential: the refresh token is valid but was minted "
                     "without the scope this call needs. Widening scopes "
@@ -186,12 +182,8 @@ def op_whoami(access_token, _args):
     THE POINT OF THIS OP. The refresh token IS the acting identity -- a token
     minted by consenting as the wrong account leaves the member acting as that
     other person on every call, with correct code and no symptom whatsoever.
-    This turns that from undetectable into one command. `about.get` needs no
-    scope beyond the Drive scope the family already requires, so it costs
-    nothing extra to grant.
-
-    Printed as KEY=VALUE lines, the shape --trello-whoami already
-    hands its caller for the same question on the Trello side.
+    `about.get` needs no scope beyond the Drive scope already required.
+    Printed as KEY=VALUE lines.
     """
     payload = api_get(
         access_token,
@@ -217,11 +209,7 @@ def drive_quote(term):
     an ordinary filename, not a hypothetical -- closes that string early and
     turns the rest into a syntax error, or worse, into a query that parses as
     something the caller never asked for. Backslash is escaped FIRST so the
-    escape character itself round-trips; escaping the quote first would then
-    have its own backslash doubled and break the result.
-
-    Same class of decision as the TSV escaping on the sheet side: the rule is
-    stated and applied at the boundary rather than left for the API to trip on.
+    escape character itself round-trips.
     """
     return term.replace("\\", "\\\\").replace("'", "\\'")
 
@@ -235,10 +223,7 @@ def op_file_find(access_token, args):
     So the default here takes a plain term and builds the query around it,
     which is what a caller reaching for "find me this file" actually means.
 
-    A full structured Drive query is still available under --raw-query, because
-    that was this op's original contract and searches like
-    `mimeType='application/vnd.google-apps.spreadsheet' and trashed=false` are
-    genuinely useful; narrowing the default must not remove the capability.
+    A full structured Drive query is taken as given under --raw-query.
 
     Name-only by default, full text behind a flag: fullText is markedly slower
     and matches body content, so a caller looking for a file BY NAME does not
@@ -349,6 +334,9 @@ def op_sheet_info(access_token, args):
         ])
 
 
+TSV_UNESCAPES = {"t": "\t", "n": "\n", "r": "\r", "\\": "\\"}
+
+
 def tsv_unescape(text):
     """Exact inverse of tsv_escape.
 
@@ -364,24 +352,10 @@ def tsv_unescape(text):
     length = len(text)
     while index < length:
         character = text[index]
-        if character == "\\" and index + 1 < length:
-            following = text[index + 1]
-            if following == "t":
-                result.append("\t")
-                index += 2
-                continue
-            if following == "n":
-                result.append("\n")
-                index += 2
-                continue
-            if following == "r":
-                result.append("\r")
-                index += 2
-                continue
-            if following == "\\":
-                result.append("\\")
-                index += 2
-                continue
+        if character == "\\" and index + 1 < length and text[index + 1] in TSV_UNESCAPES:
+            result.append(TSV_UNESCAPES[text[index + 1]])
+            index += 2
+            continue
         result.append(character)
         index += 1
     return "".join(result)
@@ -540,11 +514,7 @@ def op_doc_read(access_token, args):
 def op_doc_write(access_token, args):
     """Append text from stdin to the end of one Google Doc.
 
-    APPEND ONLY, DELIBERATELY. Replacing a document's whole body means
-    computing and deleting its existing content range first, which is
-    destructive and structural in the same sense as spreadsheets.batchUpdate.
-    If replace-in-place is ever wanted it belongs in its own op, on the same
-    reasoning that gave sheet-clear its own name rather than a flag.
+    APPEND ONLY: replacing the body is destructive, and is its own op, doc-replace.
 
     endOfSegmentLocation is used rather than a computed index: it appends to
     the end of the body without a separate round trip to measure the document,
@@ -600,15 +570,14 @@ def op_doc_replace(access_token, args):
     if not content:
         fail(3, "the document returned an empty content list, so the extent to replace is "
                 "UNKNOWN and nothing was written")
-    bodyEnd = content[-1].get("endIndex")
-    if not isinstance(bodyEnd, int) or bodyEnd < 2:
+    body_end = content[-1].get("endIndex")
+    if not isinstance(body_end, int) or body_end < 2:
         fail(3, "the document's body ends at %s, which is not an index this worker can replace "
-                "down to, so nothing was written" % bodyEnd)
-    requests = []
-    if bodyEnd > 1:
-        requests.append({"deleteContentRange": {"range": {"startIndex": 1, "endIndex": bodyEnd - 1}}})
-    requests.append({"insertText": {"location": {"index": 1}, "text": text}})
-    update = {"requests": requests}
+                "down to, so nothing was written" % body_end)
+    update = {"requests": [
+        {"deleteContentRange": {"range": {"startIndex": 1, "endIndex": body_end - 1}}},
+        {"insertText": {"location": {"index": 1}, "text": text}},
+    ]}
     if before.get("revisionId"):
         update["writeControl"] = {"requiredRevisionId": before["revisionId"]}
     url = "https://docs.googleapis.com/v1/documents/%s:batchUpdate" % urllib.parse.quote(doc_id, safe="")
@@ -837,8 +806,6 @@ OPERATIONS = {
 
 
 def main():
-    import os
-
     client_id = os.environ.get("AGENTS_GOOGLE_CLIENT_ID", "").strip()
     client_secret = os.environ.get("AGENTS_GOOGLE_CLIENT_SECRET", "").strip()
     refresh_token = os.environ.get("AGENTS_GOOGLE_REFRESH_TOKEN", "").strip()

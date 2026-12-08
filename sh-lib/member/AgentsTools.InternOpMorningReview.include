@@ -4,7 +4,7 @@
 ##
 ## AgentsTools.InternOpMorningReview.include -- magic-librarian.morning-review.routine's
 ## own input scan: the --intern-op-morning-review-input-scan implementation, run by the spawner for
-## the routine's `input-scan-def: morning-review` line (F6.3, F6.4). Sourced from the dispatcher's
+## the routine's `input-scan-def: morning-review` line. Sourced from the dispatcher's
 ## `--intern-op-morning-review-*` arm; relies on being dot-sourced for $1/$@/$MDSC_CMD.
 ##
 ## The scan returns this caller's own cut-off, the board's current state shape (counts, and a
@@ -17,7 +17,7 @@
 ## line), 1 none.
 ##
 
-## Where an inbox item lives (F4.3).
+## Where an inbox item lives.
 
 ## Prints the path of <member>'s own morning-review cut-off record.
 type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
@@ -64,7 +64,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 		AgentsToolsAssertBareName "$mrMember" "<team-member>" morning-review-input-scan || { set +e ; return 1 ; }
-		## Run for one of the routine's executors alone: the stub that said so is gone, the spawner runs the scan (F6.4).
+		## Run for one of the routine's executors alone: the stub that said so is gone, the spawner runs the scan.
 		case "$mrMember" in
 			magic-coordinator|magic-librarian) ;;
 			*)

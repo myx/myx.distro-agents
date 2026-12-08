@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsConsole.HelpViewer.fn.include -- the help viewer of the console completion (F12.1):
+## AgentsConsole.HelpViewer.fn.include -- the help viewer of the console completion:
 ## a command's help in a scrollable view, not a dump to stderr. Sourced by the completion
 ## helper (AgentsConsole.CompletionHelperAgents.fn.include), loaded on demand and in place, so
 ## no path but the completion pays for it. The help is read by the command's own `--help`,

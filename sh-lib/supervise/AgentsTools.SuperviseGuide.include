@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SuperviseGuide.include -- the supervisor speaks to a run (epic S13.5): guidance into its session thread, and
+## AgentsTools.SuperviseGuide.include -- the supervisor speaks to a run: guidance into its session thread, and
 ## items added to its CheckList. Sourced, never run; functions only.
 ##
 ## WHY IT IS NOT A --manager-* OPERATION. Those post as the account at the console and are refused from inside a member's

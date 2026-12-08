@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
-type AgentsSpawnedThreadOfRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 
 ##
 ## AgentsTools.ReviewFlow.include -- how a dispatched board item enters review, the
@@ -21,8 +20,6 @@ type AgentsSpawnedThreadOfRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 ## A handback whose reviewer is the human-owner also asks him, by a review prompt whose
 ## answer is the verdict ("the review prompt", below).
 ##
-
-agentsReviewLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 ## The team tooling: the dispatcher's own function where this shell has it, else the script.
 AgentsReviewTools(){
@@ -171,7 +168,7 @@ AgentsReviewSendToChild(){ ## sending member, record path, body
 		printf 'sent %s %s\n' "$sendMember" "$sendThread"
 		return 0
 	fi
-	printf 'not sent: the send to %s in %s failed: %s\n' "$sendMember" "$sendThread" "$( printf '%s\n' "$sendOut" | LC_ALL=C grep -m1 'ERROR' )"
+	printf 'not sent: the send to %s in %s failed: %s\n' "$sendMember" "$sendThread" "$( printf '%s\n' "$sendOut" | LC_ALL=C awk '/ERROR/ && ! lineSeen++ { print ; }' )"
 	return 1
 }
 
@@ -182,7 +179,7 @@ AgentsReviewToReview(){ ## who, item file name, kind (handback|review), reason w
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	local toWho="$1" toItem="${2%.md}.md" toKind="$3" toReason="$4" toSpawn="${5:-}" toDetail="${6:-}" toPath toState toItemSpawn toDeliverables toDeliverableOps=()
 	toPath="$( AgentsToolsDecisionsItemPath "$toItem" )" || { printf 'REVIEW: not moved: no board item %s\n' "${toItem%.md}" ; return 1 ; }
-	toState="$( statePath="${toPath%/*}" ; printf '%s' "${statePath##*/}" )"
+	toState="${toPath%/*}" ; toState="${toState##*/}"
 	toItemSpawn="$( AgentsToolsDecisionsField "$toPath" spawn-id )"
 	if [ -n "$toSpawn" ] && [ -n "$toItemSpawn" ] && [ "$toItemSpawn" != "-" ] && [ "$toItemSpawn" != "$toSpawn" ] ; then
 		printf 'REVIEW: not moved: %s belongs to spawn %s, not %s\n' "${toItem%.md}" "$toItemSpawn" "$toSpawn"
@@ -194,8 +191,8 @@ AgentsReviewToReview(){ ## who, item file name, kind (handback|review), reason w
 		return 0
 	fi
 	mkdir -p "$MDAT_DATA_ROOT/board/review" 2> /dev/null || :
-	## THE DELIVERABLES THE REVIEWER JUDGES (S6.27 stage 5): the routine in force is copied onto the item as it enters review,
-	## from the routine's own `deliverables:` lines and never from the handback's account of them (architect ruling, 2).
+	## THE DELIVERABLES THE REVIEWER JUDGES: the routine in force is copied onto the item as it enters review,
+	## from the routine's own `deliverables:` lines and never from the handback's account of them.
 	## A routine declaring none leaves the field as the item had it.
 	if [ "$toKind" = handback ] ; then
 		type AgentsToolsRoutineDeliverablesInForce > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
@@ -240,7 +237,7 @@ AgentsReviewVerdictPath(){ ## item name, allowed states (space-separated)
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	local vPath vState
 	vPath="$( AgentsToolsDecisionsItemPath "$1" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${1%.md} in any board state" >&2 ; return 1 ; }
-	vState="$( statePath="${vPath%/*}" ; printf '%s' "${statePath##*/}" )"
+	vState="${vPath%/*}" ; vState="${vState##*/}"
 	case " $2 " in
 		*" $vState "*) printf '%s\n' "$vPath" ; return 0 ;;
 	esac
@@ -248,7 +245,7 @@ AgentsReviewVerdictPath(){ ## item name, allowed states (space-separated)
 	return 1
 }
 
-## AN ITEM IS PUT INTO REVIEW FROM WHATEVER STATE IT STANDS IN (S6.34): a verdict on the run behind
+## AN ITEM IS PUT INTO REVIEW FROM WHATEVER STATE IT STANDS IN: a verdict on the run behind
 ## an item is a verdict on the item, wherever another closer, a grooming pass or an accept left it
 ## standing. The states are the board's own list, a state added to it included. Review is no move,
 ## and returns at once. The mover's own word on a fault goes to stderr, and rc 1 is returned, so a
@@ -263,21 +260,18 @@ AgentsReviewPutIntoReview(){ ## item file name, the state it stands in, the revi
 	putOut="$( AgentsReviewTools --intern-op-board-upsert-move-edit review "$putItem" --from-state:"$putFrom" \
 		--header:upsert:review-since-epoch:"$( date +%s )" --header:upsert:review-reason:"$putWhy" \
 		--context "${MDSC_CMD:-review}" --log-verb:updated 2>&1 )" || putRc=$?
-	putFault="$( printf '%s\n' "$putOut" | LC_ALL=C grep -m1 -e 'ERROR' -e 'WARNING' )" || :
+	putFault="$( printf '%s\n' "$putOut" | LC_ALL=C awk '/ERROR|WARNING/ && ! lineSeen++ { print ; }' )"
 	[ "$putRc" = 0 ] && [ -z "$putFault" ] && return 0
 	printf '%s\n' "${putFault:-the move of ${putItem%.md} into review failed (rc $putRc)}" >&2
 	return 1
 }
-
-## The awk program that appends one titled section to an item body, from the environment.
-agentsReviewSectionAwk='{ print ; } END { print "" ; print ENVIRON["MDAT_REVIEW_HEAD"] ; print "" ; print ENVIRON["MDAT_REVIEW_TEXT"] ; }'
 
 ## Moves an item to another state with one titled section appended, through the board edit primitive.
 AgentsReviewMoveWithSection(){ ## item name, from state, to state, section heading, text, extra header ops...
 	local mvItem="${1%.md}.md" mvFrom="$2" mvTo="$3" mvHead="$4" mvText="$5"
 	shift 5
 	mkdir -p "$MDAT_DATA_ROOT/board/$mvTo" 2> /dev/null || :
-	printf '%s' "$agentsReviewSectionAwk" | MDAT_REVIEW_HEAD="$mvHead" MDAT_REVIEW_TEXT="$mvText" AgentsReviewTools --intern-op-board-upsert-move-edit "$mvTo" "$mvItem" \
+	printf '%s' '{ print ; } END { print "" ; print ENVIRON["MDAT_REVIEW_HEAD"] ; print "" ; print ENVIRON["MDAT_REVIEW_TEXT"] ; }' | MDAT_REVIEW_HEAD="$mvHead" MDAT_REVIEW_TEXT="$mvText" AgentsReviewTools --intern-op-board-upsert-move-edit "$mvTo" "$mvItem" \
 		--from-state:"$mvFrom" --edit-script-from-stdin:awk "$@" --context "${MDSC_CMD:-review}" --log-verb:updated
 }
 
@@ -425,7 +419,7 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 		rsSession="$( AgentsToolsFrontmatterKey "$rsRecord" session-id )"
 		rsThread="$( AgentsToolsFrontmatterKey "$rsRecord" session-thread )"
 		## A session's thread is the session's, not its founding run's: a session that started alone
-		## carries none on that record, and the first member it brought in opened one (S6.10).
+		## carries none on that record, and the first member it brought in opened one.
 		case "$rsThread" in ''|-) rsThread="$( AgentsSessionThread "$rsSession" )" ;; esac
 		rsPaying="$( AgentsReviewRecordPaying "$rsRecord" )"
 		rsAsked="$( AgentsReviewRecordCliAsked "$rsRecord" )"
@@ -438,8 +432,7 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 	fi
 	[ -n "$rsMember" ] || rsMember="$( AgentsToolsDecisionsField "$rsPath" owner )"
 	[ -n "$rsMember" ] || { printf 'RETURN: not restarted: no member is recorded for %s\n' "${rsItem%.md}" ; return 1 ; }
-	## The item is read where it stands: running, or still in review while the return that restarts it has not moved it yet. Reading running alone failed
-	## "document not found in lookup folders" in whichever restart case came first, a race, not a case.
+	## The item is read where it stands: running, or still in review while the return that restarts it has not moved it yet.
 	set -- --intern-op-agent-spawn-proxy "$rsMember" --from-board "$rsItem" --board-state ${agentsBoardWorkStates// / --board-state } --dispatch-doc:reuse
 	[ -z "$rsTracking" ] || set -- "$@" --tracking-name "$rsTracking"
 	## Paid from the workspace that paid for the run it replaces, and on the service that run
@@ -455,7 +448,7 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 	fi
 	[ -z "$rsReports" ] || set -- "$@" --reports-to "$rsReports"
 	[ -z "$rsInitiator" ] || set -- "$@" --parent-member "$rsInitiator"
-	## The run it replaces, by its spawn id: the restart takes over that run's seat in the session (F6.9).
+	## The run it replaces, by its spawn id: the restart takes over that run's seat in the session.
 	if [ -n "$rsRecord" ] && [ -f "$rsRecord" ] ; then
 		rsReplaced="${rsRecord##*/}" ; rsReplaced="${rsReplaced%.spawn.md}"
 		set -- "$@" --restarted-from "$rsReplaced"
@@ -474,9 +467,7 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 	else
 		[ -z "$rsFrom" ] || { rsFrom="" ; rsWhy="the old session has no thread to join" ; }
 		[ -z "$rsContext" ] || { rsContext="" ; rsWhy="the old session has no thread to join" ; }
-		## A SESSION IS JOINED BY ITS ID, NOT BY ITS THREAD: a restart of a session whose founding record carries
-		## no thread forked a brand-new session instead, which then owned its own context and could never be resumed.
-		## The proxy refuses a join it cannot make; the name is offered here whatever the thread is.
+		## A SESSION IS JOINED BY ITS ID, NOT BY ITS THREAD: the proxy refuses a join it cannot make, so the id is offered whatever the thread is.
 		if [ -n "$rsSession" ] ; then
 			rsOut="$( AgentsReviewTools "$@" --session-id "$rsSession" --context "${MDSC_CMD:-review}" 2>&1 )" || rsRc=$?
 		else
@@ -484,7 +475,7 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 		fi
 	fi
 	if [ "$rsRc" != 0 ] ; then
-		printf 'RETURN: not restarted: the spawn of %s for %s failed (rc %s): %s\n' "$rsMember" "${rsItem%.md}" "$rsRc" "$( printf '%s\n' "$rsOut" | LC_ALL=C grep -m1 'ERROR' )"
+		printf 'RETURN: not restarted: the spawn of %s for %s failed (rc %s): %s\n' "$rsMember" "${rsItem%.md}" "$rsRc" "$( printf '%s\n' "$rsOut" | LC_ALL=C awk '/ERROR/ && ! lineSeen++ { print ; }' )"
 		return 1
 	fi
 	## A resume records its own path once it runs (the proxy); a new process is recorded here.
@@ -493,7 +484,7 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 	## RETURN line below already prints, written in the state the item stands in.
 	rsSessionNew="$( LC_ALL=C sed -n '/^SESSION_ID=/{ s/^SESSION_ID=//p; q; }' <<< "$rsOut" )"
 	[ -z "$rsSessionNew" ] || AgentsToolsBoardExecutionReceiptWrite "$rsItem" "$rsSessionNew" || :
-	printf 'RETURN: restarted %s on %s, session %s, sandbox %s, %s\n' "$rsMember" "${rsItem%.md}" "$( LC_ALL=C sed -n '/^SESSION_ID=/{ s/^SESSION_ID=//p; q; }' <<< "$rsOut" )" "${rsTracking:-new}" \
+	printf 'RETURN: restarted %s on %s, session %s, sandbox %s, %s\n' "$rsMember" "${rsItem%.md}" "$rsSessionNew" "${rsTracking:-new}" \
 		"$( if [ -n "$rsFrom" ] ; then printf 'resuming %s' "$rsFrom" ; elif [ -n "$rsContext" ] ; then printf 'resuming its kept context %s' "$rsContext" ; else printf 'new process (%s)' "$rsWhy" ; fi )"
 	return 0
 }
@@ -501,7 +492,7 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 ## Review items addressed to a routine (`review-by: <name>.routine`, or its full
 ## `<member>.<name>.routine`), one `- <item> [review-by: <value>]` line each, or `(none)`.
 ## A third argument `handback` adds ` | <the handback line of the item's Decisions, its first 300 bytes>` to the row of an item that has one, so the row is enough to act on.
-## With a member named, the items that are that member's to review are listed too (S24.7): one whose
+## With a member named, the items that are that member's to review are listed too: one whose
 ## `review-by` names it, and one that names no reviewer whose parent no longer runs. A live parent
 ## keeps its item, and the person's items and another routine's stay as they were. The items' own fields are read
 ## from the kept list of the active items (AgentsTools.BoardActiveItems.include), never from each item.
@@ -541,7 +532,7 @@ AgentsReviewItemsForRoutine(){ ## routine short name, e.g. advance; the member w
 			esac
 			[ -n "$rfMember" ] || [ -z "$rfRecord" ] || rfMember="$( AgentsToolsFrontmatterKey "$rfRecord" parent-member )"
 			case "$rfParent" in
-				'') ;; 
+				'') ;;
 				*)
 					## One answer per parent, however many items it has.
 					case "$rfLive" in
@@ -566,7 +557,7 @@ AgentsReviewItemsForRoutine(){ ## routine short name, e.g. advance; the member w
 		rfHand=""
 		if [ "${3:-}" = handback ] ; then
 			type AgentsToolsDecisionsLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-			rfHand="$( AgentsToolsDecisionsLines "$MDAT_DATA_ROOT/board/review/$rfName.md" 100000 | LC_ALL=C awk 'index( $0, " handback: " ) > 0 { sub( /^- /, "" ) ; print ; exit ; }' )"
+			rfHand="$( AgentsToolsDecisionsLines "$MDAT_DATA_ROOT/board/review/$rfName.md" 100000 | LC_ALL=C awk 'index( $0, " handback: " ) > 0 && ! lineSeen++ { sub( /^- /, "" ) ; print ; }' )"
 			[ -z "$rfHand" ] || rfHand=" | $( AgentsToolsDecisionsOneLine "$rfHand" 300 )"
 		fi
 		if [ -n "$rfBy" ] ; then
@@ -687,10 +678,11 @@ AgentsToolsSpawnParentThread(){ ## parent session id, this spawn's own id
 AgentsReviewWaitLeft(){ ## spawn id
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	local leftItem leftPath leftSince leftLimit leftNow leftRecord leftSession="" leftHold="" leftAnswer=""
+	local leftItem leftPath leftState leftSince leftLimit leftNow leftRecord leftSession="" leftHold="" leftAnswer=""
 	leftItem="$( AgentsReviewItemOfSession "$1" )" || return 1
 	leftPath="$( AgentsToolsDecisionsItemPath "$leftItem" )" || return 1
-	[ "$( statePath="${leftPath%/*}" ; printf '%s' "${statePath##*/}" )" = review ] || return 1
+	leftState="${leftPath%/*}"
+	[ "${leftState##*/}" = review ] || return 1
 	[ "$( AgentsToolsDecisionsField "$leftPath" spawn-id )" = "$1" ] || return 1
 	leftSince="$( AgentsToolsDecisionsField "$leftPath" review-since-epoch )"
 	case "$leftSince" in ''|*[!0123456789]*) return 1 ;; esac
@@ -729,17 +721,18 @@ AgentsReviewWaitLeft(){ ## spawn id
 AgentsReviewWaitExpire(){ ## who, spawn id
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	type AgentsTranscriptSessionDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
-	local exItem exPath exSince exDir exMark=""
+	local exItem exPath exSince exDir exMark="" exLimit
 	exItem="$( AgentsReviewItemOfSession "$2" )" || return 1
 	exPath="$( AgentsToolsDecisionsItemPath "$exItem" )" || return 1
 	exSince="$( AgentsToolsDecisionsField "$exPath" review-since-epoch )"
 	exDir="$( AgentsTranscriptSessionDir "$2" 2> /dev/null )" || :
 	[ -z "$exDir" ] || [ ! -f "$exDir/review-expired" ] || IFS= read -r exMark < "$exDir/review-expired" || :
+	exLimit="$( AgentsReviewWaitLimit )"
 	if [ "$exMark" != "$exSince" ] ; then
-		AgentsReviewRecord "$1" "$exItem" dismissed "review-wait-expired: no verdict within $( AgentsReviewWaitLimit )s; the item stays in review" ENDING "$2"
+		AgentsReviewRecord "$1" "$exItem" dismissed "review-wait-expired: no verdict within ${exLimit}s; the item stays in review" ENDING "$2"
 		[ -z "$exDir" ] || { mkdir -p "$exDir" 2> /dev/null && printf '%s\n' "$exSince" > "$exDir/review-expired" 2> /dev/null ; } || :
 	fi
-	printf 'WAIT-RESULT: DISMISSED\nWAIT-DISMISSED-BY: tooling (review-wait-expired: no verdict on %s within %ss; it stays in review)\n' "${exItem%.md}" "$( AgentsReviewWaitLimit )"
+	printf 'WAIT-RESULT: DISMISSED\nWAIT-DISMISSED-BY: tooling (review-wait-expired: no verdict on %s within %ss; it stays in review)\n' "${exItem%.md}" "$exLimit"
 	return 0
 }
 
@@ -834,7 +827,6 @@ AgentsReviewPromptPost(){ ## who handed back, item file name, its spawn id, outc
 	if [ -n "$rpCow" ] ; then
 		rpThread="$( AgentsToolsFrontmatterKey "$rpRecord" session-thread )"
 		if [ -z "$rpThread" ] || [ "$rpThread" = "-" ] ; then
-			rpThread=""
 			rpThread="$( AgentsSpawnedThreadOfRecord "$rpRecord" )"
 		fi
 		type AgentsToolsPermissionSetThreadShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetPost.include"
@@ -842,7 +834,7 @@ AgentsReviewPromptPost(){ ## who handed back, item file name, its spawn id, outc
 			ASKP_F_session_description="$( AgentsToolsTaskTextLine "$( AgentsToolsFrontmatterKey "$rpRecord" description )" )" AgentsReviewPromptFill block "Lines/session" 2> /dev/null )" || rpSessionText=""
 	fi
 	rpOutcome="$( AgentsToolsTaskTextKept "$rpOutcome" )"
-	## THE DELIVERABLES THE VERDICT IS GIVEN AGAINST (S6.27 stage 5): the routine's own declaration, copied onto the item as
+	## THE DELIVERABLES THE VERDICT IS GIVEN AGAINST: the routine's own declaration, copied onto the item as
 	## it entered review (AgentsReviewToReview), its items joined by `; ` on that one line. A prompt that asks for a verdict
 	## without them asks for it blind, so they are shown wherever the routine declared any.
 	while IFS= read -r rpDeliverable ; do
@@ -856,14 +848,14 @@ AgentsReviewPromptPost(){ ## who handed back, item file name, its spawn id, outc
 		return 0
 	fi
 	rpOut="$( printf '%s\n' "$rpBody" | AgentsReviewTools --intern-op-comms-slack-send-message "$rpWho" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
-		printf 'REVIEW-PROMPT: not asked: the prompt for %s could not be posted: %s\n' "$rpItem" "$( printf '%s\n' "$rpOut" | LC_ALL=C grep -m1 'ERROR' )"
+		printf 'REVIEW-PROMPT: not asked: the prompt for %s could not be posted: %s\n' "$rpItem" "$( printf '%s\n' "$rpOut" | LC_ALL=C awk '/ERROR/ && ! lineSeen++ { print ; }' )"
 		return 0
 	}
 	rpChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$rpOut" )"
 	rpTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$rpOut" )"
 	rpThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$rpOut" )"
 	rpAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$rpOut" )"
-	rpAsking="$( printf '%s\n' "$rpOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$agentsReviewLib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
+	rpAsking="$( printf '%s\n' "$rpOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
 	if [ -z "$rpChannel" ] || [ -z "$rpTs" ] || [ -z "$rpAddressees" ] ; then
 		printf 'REVIEW-PROMPT: posted for %s, but its thread or addressee could not be named, so its answer cannot be read\n' "$rpItem"
 		return 0
@@ -910,7 +902,7 @@ AgentsReviewPromptClose(){ ## record file, pending id, who closes it, why
 	type AgentsToolsAskPostClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	AgentsReviewTools --intern-op-pending-reply-close "$pcId" --if-open --status withdrawn --withdrawn-by "$pcWho" --withdraw-reason "$pcWhy" \
 		--no-decision --context "${MDSC_CMD:-review}" > /dev/null 2>&1 || return 0
-	## The close moves the record to pending/closed/ (retention, T9): its fields -- the thread it
+	## The close moves the record to pending/closed/: its fields -- the thread it
 	## was posted in, who it was addressed to -- are read from there, or the post and the thread
 	## would be left as they were while the record says otherwise.
 	[ -f "$pcFile" ] || pcFile="$MMDAPP/.local/agents/pending/closed/$pcId.md"
@@ -963,7 +955,7 @@ AgentsReviewPromptVerdict(){ ## record file, pending id, verdict (accept|return|
 		return 1
 	fi
 	pvBy="human-owner"
-	pvPath="$( AgentsToolsDecisionsItemPath "$pvItem" )" && pvState="$( statePath="${pvPath%/*}" ; printf '%s' "${statePath##*/}" )"
+	pvPath="$( AgentsToolsDecisionsItemPath "$pvItem" )" && pvState="${pvPath%/*}" && pvState="${pvState##*/}"
 	if [ "$pvState" != "review" ] ; then
 		pvWhy="the item is in ${pvState:-no board state}"
 		AgentsReviewPromptClose "$pvFile" "$pvId" tooling "$pvItem is no longer in review"
@@ -983,11 +975,11 @@ AgentsReviewPromptVerdict(){ ## record file, pending id, verdict (accept|return|
 	esac
 	pvOut="$( printf '%s' "$pvText" | MDAT_REVIEW_PROMPT_GIVING="$pvId" AgentsReviewTools "--intern-op-review-$pvVerdict" "$pvBy" "$pvItem" ${pvText:+--from-stdin} ${pvClaim[@]+"${pvClaim[@]}"} --context "${MDSC_CMD:-review}" 2>&1 )" || pvRc=$?
 	[ "$pvRc" != 0 ] || return 0
-	pvWhy="$( printf '%s\n' "$pvOut" | LC_ALL=C grep -m1 'ERROR' | LC_ALL=C sed 's/^.*ERROR: //' )" || :
+	pvWhy="$( printf '%s\n' "$pvOut" | LC_ALL=C awk '/ERROR/ && ! lineSeen++ { sub( /^.*ERROR: /, "" ) ; print ; }' )"
 	[ -n "$pvWhy" ] || pvWhy="$( printf '%s\n' "$pvOut" | LC_ALL=C grep . | tail -1 )" || :
 	## A verdict the flow gave and could not finish -- a return it could not deliver -- has
 	## moved the item: it is given, and what was left undone is said.
-	if pvPath="$( AgentsToolsDecisionsItemPath "$pvItem" )" && [ "$( statePath="${pvPath%/*}" ; printf '%s' "${statePath##*/}" )" != "review" ] ; then
+	if pvPath="$( AgentsToolsDecisionsItemPath "$pvItem" )" && pvState="${pvPath%/*}" && [ "${pvState##*/}" != "review" ] ; then
 		echo "⚠️ WARNING: ${MDSC_CMD:-review}: the $pvVerdict of $pvItem by $pvBy is given, but not finished: ${pvWhy:-the review operation failed (rc $pvRc)}" >&2
 		return 0
 	fi
@@ -995,7 +987,7 @@ AgentsReviewPromptVerdict(){ ## record file, pending id, verdict (accept|return|
 	return 1
 }
 
-## THE RUN AN ACCEPT SETTLES IS ENDED BY IT (S27.1): the verdict's own DISMISSED is sent by the
+## THE RUN AN ACCEPT SETTLES IS ENDED BY IT: the verdict's own DISMISSED is sent by the
 ## move (AgentsToolsBoardAcceptDismissChild), and the run's record is closed here, in the same
 ## step, so a settled run leaves no record reading started. A run whose dismissal is held, or
 ## one that runs still, keeps its record open: it has not ended. Prints one ACCEPT-CLOSE line.
@@ -1012,7 +1004,7 @@ AgentsReviewCloseAccepted(){ ## who, item file name, the ACCEPT-DISMISS line the
 		printf 'ACCEPT-CLOSE: already closed: spawn %s says %s\n' "$acSpawn" "$( AgentsToolsFrontmatterKey "$acRecord" status )"
 		return 0
 	fi
-	## A dismissal another run holds back (F6.9) ends nothing yet, so its record stays open.
+	## A dismissal another run holds back ends nothing yet, so its record stays open.
 	case "$acDismiss" in
 		sent\ DISMISSED*) ;;
 		*) AgentsReviewChildLive "$acRecord" > /dev/null && { printf 'ACCEPT-CLOSE: not closed: the run has not been dismissed yet\n' ; return 0 ; } ;;
@@ -1023,7 +1015,7 @@ AgentsReviewCloseAccepted(){ ## who, item file name, the ACCEPT-DISMISS line the
 	return 0
 }
 
-## THE RUNS A CLOSING RUN STILL ANSWERS FOR, AND NO OTHERS (S6.25): the runs it brought in, matched on
+## THE RUNS A CLOSING RUN STILL ANSWERS FOR, AND NO OTHERS: the runs it brought in, matched on
 ## `parent-spawn-id`, and only from an executor's close -- a participant's close ends that run alone. Each
 ## waiting run is dismissed by the tooling's own state (AgentsToolsRunDismiss), and a child already ended is
 ## left as it is. The executor then says once, in the session thread and to nobody in particular, what it
@@ -1060,7 +1052,7 @@ AgentsReviewChildrenDismiss(){ ## the closing run's record path, the member clos
 	[ "$chSeen" -gt 0 ] || { printf 'CHILDREN-CLOSE: no run was spawned by this one\n' ; return 0 ; }
 	printf 'CHILDREN-CLOSE: %s of %s waiting run(s) dismissed\n' "$chKept" "$chSeen"
 	[ "$chKept" -gt 0 ] || return 0
-	## ONE LINE, TO NOBODY IN PARTICULAR, UNDER THE CLOSING MEMBER'S OWN NAME (S6.25): the participants were
+	## ONE LINE, TO NOBODY IN PARTICULAR, UNDER THE CLOSING MEMBER'S OWN NAME: the participants were
 	## ended by the tooling's state, and this is the only place that says so.
 	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	local chText
@@ -1087,7 +1079,7 @@ AgentsReviewChildrenDismiss(){ ## the closing run's record path, the member clos
 AgentsReviewReworkHandlerOps(){ ## item path, item name
 	local reworkPath="$1" reworkItem="${2%.md}.md" reworkRoutine="" reworkProducer="" reworkPaths=()
 	type AgentsToolsBoardItemHandler > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
-	reworkRoutine="$( AgentsToolsBoardItemHandler "$reworkPath" 2> /dev/null | LC_ALL=C awk -F '\t' '$1 == "routine" { print $2 ; exit ; }' )"
+	reworkRoutine="$( AgentsToolsBoardItemHandler "$reworkPath" 2> /dev/null | LC_ALL=C awk -F '\t' '$1 == "routine" && ! lineSeen++ { print $2 ; }' )"
 	type AgentsToolsDecisionsField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	[ -n "$reworkRoutine" ] || reworkRoutine="$( AgentsToolsDecisionsField "$reworkPath" handler-routine )"
 	case "$reworkRoutine" in *verify.routine.md) ;; *) return 0 ;; esac
@@ -1170,7 +1162,7 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 				}
 			fi
 			opPath="$( AgentsReviewVerdictPath "$opItem" "review running" )" || return 1
-			opState="$( statePath="${opPath%/*}" ; printf '%s' "${statePath##*/}" )"
+			opState="${opPath%/*}" ; opState="${opState##*/}"
 			## AN ACCEPT NEEDS BOTH OF THE ITEM'S READS ON RECORD: one `review:` Decisions line each.
 			## The floor is the cycle's start, or a later return. The human-owner's accept asks for none.
 			## The accept is a verdict a reviewer gives by hand, so this reads the one item's Decisions
@@ -1258,10 +1250,10 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 		return)
 			[ -n "$opText" ] || { echo "$MDSC_CMD: ⛔ ERROR: the corrections are required, with --message <text> or --from-stdin" >&2 ; return 1 ; }
 			opPath="$( AgentsToolsDecisionsItemPath "$opItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${opItem%.md} in any board state" >&2 ; return 1 ; }
-			## A RETURN'S OWN RESUME WORKS WHATEVER STATE ITS ITEM IS IN (S6.34): the return starts the run
+			## A RETURN'S OWN RESUME WORKS WHATEVER STATE ITS ITEM IS IN: the return starts the run
 			## again, so the item is put into review first, from wherever another closer, a grooming pass or
 			## an accept left it. The move below is the return's own from there.
-			opState="$( statePath="${opPath%/*}" ; printf '%s' "${statePath##*/}" )"
+			opState="${opPath%/*}" ; opState="${opState##*/}"
 			AgentsReviewPutIntoReview "$opItem" "$opState" "the return of its run starts it again" || {
 				echo "$MDSC_CMD: ⛔ ERROR: ${opItem%.md} could not be put into review from $opState, so nothing was returned" >&2
 				return 1
@@ -1283,7 +1275,8 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 					printf 'RETURN: not delivered: %s\n' "${opWhy#not sent: }"
 					return 1
 				}
-				printf 'RETURN: delivered to %s in %s\n' "$( printf '%s' "$opWhy" | cut -d' ' -f2 )" "$( printf '%s' "$opWhy" | cut -d' ' -f3 )"
+				opWhy="${opWhy#sent }"
+				printf 'RETURN: delivered to %s in %s\n' "${opWhy%% *}" "${opWhy#* }"
 				return 0
 			fi
 			AgentsReviewRestart "$opItem" "$opRecord" "$opText" "$opWho" || return 1
@@ -1292,7 +1285,7 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 		reject)
 			[ -n "$opText" ] || { echo "$MDSC_CMD: ⛔ ERROR: the corrections are required, with --message <text> or --from-stdin" >&2 ; return 1 ; }
 			opPath="$( AgentsReviewVerdictPath "$opItem" "review running" )" || return 1
-			opState="$( statePath="${opPath%/*}" ; printf '%s' "${statePath##*/}" )"
+			opState="${opPath%/*}" ; opState="${opState##*/}"
 			## A RED VERIFY IS RE-ARMED TO THE ROUTINE THAT PRODUCED THE WORK: the corrections run there, never on the default verify again.
 			opHandlerOps=()
 			while IFS= read -r opHandler ; do [ -z "$opHandler" ] || opHandlerOps+=( "$opHandler" ) ; done <<< "$( AgentsReviewReworkHandlerOps "$opPath" "$opItem" )"

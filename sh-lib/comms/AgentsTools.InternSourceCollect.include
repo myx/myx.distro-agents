@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.InternSourceCollect.include -- the background thread of the collection of the sources an input scan reads (F4.2): a shell
+## AgentsTools.InternSourceCollect.include -- the background thread of the collection of the sources an input scan reads: a shell
 ## process of the tooling that keeps the mail and the Trello notes of the members a scan reads up to date in their inboxes, and no agent.
 ## Sourced from DistroAgentsTools.fn.sh's `--intern-source-collect` arm; needs $1/$@/$MDSC_CMD from dot-sourcing. What it does, what it
 ## keeps and where, and when it ends: AgentsTools.CollectThread.include. A sibling of --intern-session-comms: a usage blurb on no mode,

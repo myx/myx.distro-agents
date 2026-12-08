@@ -3,7 +3,7 @@
 type AgentsSettingsScopeCreate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 
 ##
-## AgentsTools.ManagerScopeAgents.include -- what the agents register for `Scope Settings` (F11.7), the console view of `.local` (sh-lib/config/scope-settings.list).
+## AgentsTools.ManagerScopeAgents.include -- what the agents register for `Scope Settings`, the console view of `.local` (sh-lib/config/scope-settings.list).
 ## It names the scopes of the agents (each member's, the team's, each routine's and each preset's), the keys the console knows of a preset and of the tiers, and how a credential is printed.
 ## It is for viewing and for the writes of the setting reader: nothing else is written here.
 ##
@@ -47,7 +47,7 @@ AgentsToolsManagerScopeAgentsCall(){ ## `read` or `write`, then the reader's arg
 	fi
 }
 
-## A member of the team that holds no file of settings yet is a scope all the same, for its tiers (F10.2): it is not listed, and the first key written makes its file.
+## A member of the team that holds no file of settings yet is a scope all the same, for its tiers: it is not listed, and the first key written makes its file.
 AgentsToolsManagerScopeAgentsUnlisted(){ ## id
 	local unlistedName="${1#agents:}"
 	type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
@@ -72,7 +72,7 @@ AgentsToolsManagerScopeAgentsGuard(){ ## name of the scope
 	return 0
 }
 
-## THE KEYS OF A SCOPE OF THE AGENTS THAT THE CONSOLE KNOWS (F10.1, F10.2, F11.7): what a preset takes and what a tier takes, so a variable is edited by its kind.
+## THE KEYS OF A SCOPE OF THE AGENTS THAT THE CONSOLE KNOWS: what a preset takes and what a tier takes, so a variable is edited by its kind.
 ## One line a key, TAB-separated: the key, its kind (`choice`, `number`, `text` or `locked`), what it takes, and its description.
 ## What it takes is `<value>=<label>,...` for a choice, `<smallest>..<largest>` for a number, `-` for a text, and the reason for a locked one.
 ## The lists are the preset include's own (AgentsTools.Preset.include): the CLI services, the efforts, the input cache lifetimes, the credentials of the service.

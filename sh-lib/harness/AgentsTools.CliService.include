@@ -31,7 +31,7 @@ agentsCliServiceWaitRounds="claude-native:2700 deepseek:2700"
 ## The safe round, of every other service: four and a half minutes, under a five-minute cache.
 agentsCliServiceWaitRoundSafe=270
 
-## THE CACHE MULTIPLIERS (S18.4), `<service>:<lifetime-seconds>:<wake-milli>:<rebuild-milli>`: what the service charges
+## THE CACHE MULTIPLIERS, `<service>:<lifetime-seconds>:<wake-milli>:<rebuild-milli>`: what the service charges
 ## for reading a region of the shared prefix against writing it again, in thousandths of the plain price. The prices are the
 ## service's prompt-caching page, read 2026-11-17. The wire already asks the hour for the armed floor and keeps the growing
 ## tail plain (AgentsAnthropicMessagesWire.sh:20-26), so the armed floor is the region an idle duty is decided on.
@@ -59,7 +59,7 @@ AgentsToolsCliServiceDutyCache(){ ## cli service
 	return 1
 }
 
-## THE CLI THAT WORKS (F13.4). Of the vendor CLIs this machine may carry, claude-native and copilot-native, in that order, the first that is installed and
+## THE CLI THAT WORKS. Of the vendor CLIs this machine may carry, claude-native and copilot-native, in that order, the first that is installed and
 ## works is the one the setup selects (--owner-setup-cli-auto). It is asked here, of the CLI itself, when a person or the console asks the setup: a
 ## spawn never asks, it resolves the CLI service of the preset its tier names and scans no PATH (AgentsReviewCliResolved), so this is called from the setup alone.
 ##   claude-native    `claude` is in PATH and `claude auth status --json` says someone is signed in: the test the setup's own check makes

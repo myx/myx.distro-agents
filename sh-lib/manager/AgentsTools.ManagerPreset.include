@@ -3,7 +3,7 @@
 type AgentsSettingsScopes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 
 ##
-## AgentsTools.ManagerPreset.include -- the --manager-preset-* operations (F10.1, F10.2, F11.7): the console's `Presets` and `Tiers`.
+## AgentsTools.ManagerPreset.include -- the --manager-preset-* operations: the console's `Presets` and `Tiers`.
 ## A preset is a settings block `preset-<name>` of this workspace; a tier is SPAWN_TIER_LOW, _NORMAL or _HIGH, each `<preset>[:<effort>]` (AgentsTools.Preset.include).
 ## The scopes themselves are listed and edited by --manager-scope-*; here are the presets as a list, a preset made, and the tiers of the team and of every member.
 ## Sourced from the `--manager-preset-*)` arm of AgentsTools.Manager.include; who may call was asked where the family is dispatched.

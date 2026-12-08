@@ -27,7 +27,7 @@ def unescaped(value):
 
 
 ## A count for the eye: 414, 308K, 42.8M, and 123M where the point would make the figure wider
-## than the column it stands in: three digits before the point drop the point (sketch 14.5).
+## than the column it stands in: three digits before the point drop the point.
 def shortCount(value):
     if not value.isdigit():
         return value
@@ -110,7 +110,7 @@ def parseSessionRead(text):
             info["runs"].append(run)
             info["bySpawn"][fields[2]] = run
         elif fields[0] == "death" and len(fields) >= 3 and fields[1] in info["bySpawn"]:
-            ## why a run failed, in the session's own words (S21.4): the words its control/dead keeps beside its id
+            ## why a run failed, in the session's own words: the words its control/dead keeps beside its id
             info["bySpawn"][fields[1]]["reason"] = unescaped(fields[2])
         elif fields[0] == "checklist" and len(fields) >= 4:
             info.setdefault("checklists", {}).setdefault(fields[2], []).append(fields[3])

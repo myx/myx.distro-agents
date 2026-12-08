@@ -37,7 +37,7 @@ AgentsToolsMcpToolListRender(){ ## dir
 			renderServed=''
 		fi
 		renderSecondary="$( bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpSecondaryMirror.sh" )" || renderSecondary=''
-		## Every secondary tool takes background, timeout and timeout_action too (epic S20); their schemas are flat, so the first properties object is the only one.
+		## Every secondary tool takes background, timeout and timeout_action too; their schemas are flat, so the first properties object is the only one.
 		[ -z "$renderSecondary" ] || renderSecondary="$( printf '%s' "$renderSecondary" | LC_ALL=C sed 's/"properties":{/"properties":{"background":{"type":"boolean","description":"true returns at once with TASK-ID=process-N and the call goes on as a task."},"timeout":{"type":"integer","description":"Seconds after which the call returns early as a task, or is ended with timeout_action kill. With none, a call that runs 300 seconds returns early."},"timeout_action":{"type":"string","enum":["return","kill"],"description":"What happens at timeout: return (the default) or kill."},/g' )"
 		if [ -n "$renderSecondary" ] ; then
 			if renderSecondary="$( AgentsToolsMcpToolListSplice "$renderSecondary" )" ; then : ; else

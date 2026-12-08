@@ -115,7 +115,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	done
 	AgentsToolsContactsSlug "$colId" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --id is the contact's id, lowercase letters, digits and hyphens (at most 64): ${colId:-<nothing>}" >&2 ; return 1 ; }
 	case "$colOwner" in ''|yes|no) ;; *) echo "$MDSC_CMD: ⛔ ERROR: $colOp: --owner is yes or no: $colOwner" >&2 ; return 1 ;; esac
-	## A contact's tier is the human-owner's to set (S6.17, S6.36), whoever else holds the record: his own member name, or the console account
+	## A contact's tier is the human-owner's to set, whoever else holds the record: his own member name, or the console account
 	## mapped to him. The four words are the ladder, lowest first, and each includes the ones before it.
 	if [ -n "$colTier" ] ; then
 		[ -n "$( AgentsToolsContactsTierName "$colTier" )" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --tier is tier-moot, tier-contact, tier-client, tier-admin and tier-owner: $colTier" >&2 ; return 1 ; }
@@ -133,7 +133,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 			## the word he chose is the tier that is written, whatever word the caller proposed. Anything else asks him and writes nothing. The whole
 			## call is refused, so no other field of it is written either. That is said once, here, whatever the ask did. THE ANSWER IS MARKED AS USED
 			## when the write below lands, so a later member's call, or the same one asking for another word, opens a fresh ask instead of
-			## reading this answer back as if he had just ruled again (S6.36).
+			## reading this answer back as if he had just ruled again.
 			colTierAnswered="$( AgentsToolsContactsTierAnswerWord "$colId" )" || {
 				AgentsToolsContactsTierAsk "$colOp" "$colId" "$colTier" || :
 				echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing in this call was written: --tier is the human-owner's to set, so a call carrying it writes no field of its own -- send the rest in a call without --tier" >&2

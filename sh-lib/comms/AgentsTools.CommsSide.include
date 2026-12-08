@@ -41,7 +41,7 @@ AgentsToolsCommsClientKey(){ ## acting member, key
 	esac
 }
 
-## THE ORDER ONE SET IS READ IN (S20 item 3): the environment, then the acting member's own scope
+## THE ORDER ONE SET IS READ IN: the environment, then the acting member's own scope
 ## in the workspace the call runs from, then that workspace's magic-team scope, then -- where
 ## neither holds a key of the set -- the workspace the member is set up in, which the settings read
 ## already borrows from. Each rung is taken WHOLE, so a credential is never put together from two

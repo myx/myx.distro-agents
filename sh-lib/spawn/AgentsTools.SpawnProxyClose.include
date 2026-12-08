@@ -374,7 +374,7 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 			sandboxRestarts="$( LC_ALL=C awk 'NF { counted++ ; } END { print counted + 0 ; }' "${sandboxFile%.spawn.md}.restarts" 2> /dev/null )"
 			case "$sandboxRestarts" in ''|0|*[!0123456789]*) ;; *) printf 'upsert\trestarts\t%s\n' "$sandboxRestarts" ;; esac
 		fi
-		## Every refusal this run hit, not only the one that ended it (sketch 3.6): the count
+		## Every refusal this run hit, not only the one that ended it: the count
 		## of the marker the harness appends beside this file, one line per refusal
 		## (AgentsHarnessRefusalKeep). A run the harness never flagged, or one no harness ran,
 		## carries no such header, the same shape `restarts` already has.

@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsHarnessToolWindow.include -- the window one tool call waits in before it goes to the background (epic S22.7).
+## AgentsHarnessToolWindow.include -- the window one tool call waits in before it goes to the background.
 ## One row a tool: its name, its window in seconds, and why that number. Sourced by AgentsTools.ToolTask.include at the
 ## wrapper's own default, and never run. MDAT_TOOL_TASK_SECONDS, where it is set, is the window of every tool instead.
 ## A tool the table does not name takes 300, the floor no call may pass (AgentsTools.ToolTask.include).

@@ -1,5 +1,5 @@
 #!/usr/bin/env awk
-## The comms cache's events from one Slack read (S1.12 §2): stdin one raw conversations.history or
+## The comms cache's events from one Slack read: stdin one raw conversations.history or
 ## conversations.replies body, stdout the fifteen columns of an event row without its `id`, one a line,
 ## compared against what the source's event files already hold (-v storeFiles, space-separated). A kind is
 ## emitted only where the store does not already hold it, and a mark the store holds and the read lacks is an

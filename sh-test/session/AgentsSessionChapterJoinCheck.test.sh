@@ -3,7 +3,8 @@
 ## description writes sessions/<session-id>/chapter as one line, "<joining member>: <description>"; a join with
 ## none writes nothing; the run that opens a session writes nothing; a join adds no thread post for it. A chapter
 ## set explicitly is kept by a join, a join's chapter is replaced by the next join, and an explicit set after a
-## join is kept. Behaviour only: the chapter file and the thread, never a marker beside them. Offline.
+## join is kept. The approved set the authority gate replays, `--session-id <id> <text>` from a call of no session,
+## writes the text alone as that session's chapter. Behaviour only: the chapter file and the thread, never a marker beside them. Offline.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -154,6 +155,17 @@ rigSetChapter "$rigFive" 'the stage the executor chose'
 rigSpawn magic-developer --session-id "$rigFive" --description 'the second stage' > /dev/null
 rigAssert "a chapter set explicitly after a join is kept by the next join" \
 	"$( rigChapter "$rigFive" )" "the stage the executor chose"
+
+echo "-- 7. the approved set, as the authority gate replays it from a call of no session, binds the session it names --"
+rigNine="$( rigOpenSession 'the ninth rig session' )"
+[ -n "$rigNine" ] || rigRefuse "the ninth opening spawn named no session"
+rigReplayRc=0
+( cd "$rigWs" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_SESSION_WORKSPACE \
+	-u MDAT_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT \
+	RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	bash "$rigTool" --intern-op-set-session-chapter --session-id "$rigNine" 'the approved stage' ) > "$rigTmp/replay.out" 2>&1 || rigReplayRc=$?
+rigAssert "the replayed set ends 0" "$rigReplayRc" 0
+rigAssert "the replayed set writes the text alone as the chapter of the session it names" "$( rigChapter "$rigNine" )" "the approved stage"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ THIS SESSION CHAPTER JOIN CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

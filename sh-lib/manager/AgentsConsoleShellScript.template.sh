@@ -7,7 +7,7 @@ set -e
 case "$BASH" in /*/bash) command -v bash > /dev/null 2>&1 || { PATH="${PATH:+$PATH:}${BASH%/*}" ; export PATH ; } ;; esac
 
 if [ -z "$MMDAPP" ] || [ ! -d "$MMDAPP" ] ; then
-	MMDAPP="$( ( cd "$( dirname "$0" )" && pwd ) )" || :
+	MMDAPP="$( cd "$( dirname "$0" )" && pwd )" || :
 	if [ -z "$MMDAPP" ] ; then
 		echo "⛔ ERROR: cannot resolve this console's own directory from '$0'." >&2
 		exit 1
@@ -16,10 +16,7 @@ fi
 
 [ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '$MMDAPP/.local' directory." >&2 && exit 1 )
 
-MDLT_CONSOLE_ORIGIN="$( ( \
-	. "$MMDAPP/.local/MDLT.settings.env" ; \
-	echo "${MDLT_CONSOLE_ORIGIN:-.local}" \
-) )"
+MDLT_CONSOLE_ORIGIN="$( . "$MMDAPP/.local/MDLT.settings.env" ; echo "${MDLT_CONSOLE_ORIGIN:-.local}" )"
 MDLC_INMODE="${MDLT_CONSOLE_ORIGIN#$MMDAPP/}"
 case "$MDLC_INMODE" in
 	.local)
@@ -64,9 +61,7 @@ DAGC_KNOWN_CLIS="copilot copilot-native claude claude-native grok grok-native sc
 ## binary must not have claude-native selected ahead of claude by accident.
 ## Its binary is `claude`, not its own name -- see DagcCliPresent() and the
 ## DAGC_CLI_EXEC case below, which are the two places that difference lives.
-## scaleway added here on a real, live-confirmed round-trip through this
-## console itself (--cli scaleway --non-interactive, end to end) -- not
-## speculatively. It has no interactive shape at all (no real binary, no
+## scaleway has no interactive shape at all (no real binary, no
 ## REPL; the harness runs one request/response tool-calling cycle and
 ## exits), which is exactly why it belongs in this list and nowhere else:
 ## grok-native is the opposite case (a real interactive binary, not yet proven
@@ -101,8 +96,7 @@ DAGC_CLI_BY="the default"
 ## workspace runs a candidate implementation while every other workspace
 ## sharing this same MDLT_ORIGIN tree keeps the default, which is what makes a
 ## candidate testable for real without promoting it everywhere at once.
-## MDAT_SCALEWAY_HARNESS is that variable for the scaleway leg and is
-## unchanged; its name is now derived, so a new leg gets the same lever free.
+## MDAT_SCALEWAY_HARNESS is that variable for the scaleway leg; the name is derived, so a new leg gets the same lever.
 ##
 ## Two accepted shapes for that value, and why only these:
 ##  - a bare filename (no '/'), taken from this package's own sh-lib/harness/ -- the
@@ -323,7 +317,7 @@ fi
 ## --start-console --cli claude-native there. Taken here, ahead of the selection, as --manager
 ## is: the screen needs no CLI, so nothing of one is read, and a setup with no service, or with
 ## one that cannot start, opens it too. Words after the flags are not handed on, as for a leg
-## below. With no terminal this is not taken and the start goes on as it always did: the
+## below. With no terminal this is not taken and the start goes on to the
 ## selection, then the leg's screen entry, which says in one line that it needs a terminal, or
 ## the vendor CLI that is configured.
 if [ "$1" != "--non-interactive" ] && [ "$DAGC_CLI_GIVEN" != "true" ] && [ -t 0 ] && [ -t 1 ] ; then
@@ -339,7 +333,7 @@ fi
 # was chosen, which is a different answer from "none could be started" and is reported as rc=5 so a caller can branch on it.
 ## An explicit --cli on an interactive start is the person's own choice and is honoured: it skips this block,
 ## which would otherwise replace it with the tier's preset or the scan whenever --cli-auto came first
-## (Agents --start-console always puts it first). A spawn (--non-interactive) takes the block as before.
+## (Agents --start-console always puts it first). A spawn (--non-interactive) always takes the block.
 if { [ "$DAGC_CLI_AUTO" = "true" ] || [ "$DAGC_CLI_GIVEN" != "true" ] ; } && ! { [ "$DAGC_CLI_GIVEN" = "true" ] && [ "$1" != "--non-interactive" ] ; } ; then
 	DAGC_CLI_GIVEN="false"
 	## Read by the one function the spawn proxy resolves a spawn's CLI with before its
@@ -405,11 +399,10 @@ esac
 ## is run exactly as --manager runs it, by the tooling's own --manager, which says
 ## why in one line and ends with status 1 where it cannot start (no terminal, a Python
 ## with no curses module): no root harness, no vendor binary and no bash console is
-## started in its place. Words after the flags are not handed on: the screen takes none,
-## as the root harness took none. A vendor CLI, a -native name, is what an interactive
+## started in its place. Words after the flags are not handed on: the screen takes none.
+## A vendor CLI, a -native name, is what an interactive
 ## start runs where --cli names it, and where a start with no terminal has it configured
-## (THE DEFAULT OF AN INTERACTIVE START, above); a spawn (--non-interactive) runs its leg
-## as before.
+## (THE DEFAULT OF AN INTERACTIVE START, above); a spawn (--non-interactive) runs its leg.
 if [ "$1" != "--non-interactive" ] && DagcCliIsLeg "$DAGC_CLI" ; then
 	DAGC_MANAGER_TOOLS="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	if [ ! -x "$DAGC_MANAGER_TOOLS" ] ; then
@@ -545,15 +538,15 @@ DagcAccessAppend(){
 	esac
 }
 ## A start that is bare (MDAT_SPAWN_BARE=true, --manager-spawn-agent) is no member's: it names none, and no roots of one are computed. Any other start without a member is the
-## coordinator's, as it was.
+## coordinator's.
 if [ "${MDAT_SPAWN_BARE:-}" = "true" ] ; then
 	MDAT_SPAWN_AGENT=""
 else
 	: "${MDAT_SPAWN_AGENT:=magic-coordinator}"
 fi
-## THE MEMBER'S OWN FOLDER, resolved here for this start (S12 row 16): no launch hands a member set root on, so the console
+## THE MEMBER'S OWN FOLDER, resolved here for this start: no launch hands a member set root on, so the console
 ## resolves it before the member's roots are computed below. A member set up here reads this workspace's view. A member set up
-## only in another workspace on this machine is looked up in the machine's members index, as the spawn proxy looked it up.
+## only in another workspace on this machine is looked up in the machine's members index.
 ## Unresolved, the member's own roots drop out of both sets, and a narrower grant looks exactly like a full one.
 if [ -n "$MDAT_SPAWN_AGENT" ] && [ -z "${MDAT_SKILLSET_ROOT:-}" ] ; then
 	type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
@@ -595,7 +588,7 @@ elif [ -n "$DAGC_ACCESS_WRITE_FLAG" ] ; then
 	## has taken the roots the system text names (AgentsUniversalHarness.sh, the block after harnessSystemRoots): the sandbox's input/
 	## is readable and its output/ writable there, and the task block of the first message names them (harnessRunNotes). Passed here it
 	## would enter the system text, and a path of this run alone in the system text ends the input token cache at it: measured, two
-	## identical spawns' requests first differed inside the system message, at this path (F10.7). The sandbox ROOT itself is granted on
+	## identical spawns' requests first differed inside the system message, at this path. The sandbox ROOT itself is granted on
 	## neither side on purpose: the session tracking file lives there, and a record the session can reach is one it can forge.
 	## The non-leg branch below still names it, because a client CLI has no harness of ours to append it.
 	## Said because a partial set is otherwise silent: the member roots drop out
@@ -608,7 +601,7 @@ elif [ -n "$DAGC_ACCESS_FLAG" ] ; then
 	## there need no prompt; the hooks still decide every call. copilot gets the same set, a
 	## read-only place included: its flag takes no verb, and leaving a place out would leave
 	## the member unable to work there at all. Best effort: where the index cannot be had,
-	## the install fragment below serves, as before.
+	## the install fragment below serves.
 	DAGC_ACCESS_BY_MEMBER=""
 	if DAGC_ACCESS_ROOTS="$( AgentsToolsClientAccessMemberRoots "$MMDAPP" "$MDAT_SPAWN_AGENT" read 2>/dev/null )" ; then
 		DAGC_ACCESS_BY_MEMBER="$MDAT_SPAWN_AGENT"
@@ -702,10 +695,8 @@ if DagcCliIsLeg "$DAGC_CLI" ; then
 else
 	## Every remaining name here is a vendor CLI, and none of them takes a
 	## credential from us: a -native CLI runs on the machine's own sign-in, and
-	## grok-native has no credential of ours either. The arms that once named
-	## ANTHROPIC_API_KEY and COPILOT_GITHUB_TOKEN for `claude` and `copilot`
-	## are gone with those names: both are harness legs now, and each declares
-	## its own credential names in the branch above.
+	## grok-native has no credential of ours either. `claude` and `copilot` are harness legs,
+	## and each declares its own credential names in the branch above.
 	DAGC_CLI_CREDENTIALS=""
 fi
 type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || exit 1
@@ -716,7 +707,7 @@ for DAGC_CREDENTIAL_NAME in $DAGC_CLI_CREDENTIALS ; do
 	export "$DAGC_CREDENTIAL_NAME=$DAGC_CREDENTIAL_VALUE"
 done
 
-## THE MODEL OF THE TIER (F10.2). A harness leg takes the model name of its light and main tiers from its environment ahead of
+## THE MODEL OF THE TIER. A harness leg takes the model name of its light and main tiers from its environment ahead of
 ## its own, and a leg exports both for its own run, so what a parent session left in the environment is dropped here, and the
 ## model the preset of this spawn names for its tier is exported in its place: the same read as the credentials above, answered
 ## from the preset where tier settings are configured (AgentsToolsPresetOverlay), and nothing where the preset names no model,
@@ -731,7 +722,7 @@ DagcHarnessModelExport(){
 	done
 	return 0
 }
-## THE LIFETIME OF THE INPUT CACHE (F10.7). The cache markers of a harness run on the Anthropic wire ask for what the preset of this spawn names as its
+## THE LIFETIME OF THE INPUT CACHE. The cache markers of a harness run on the Anthropic wire ask for what the preset of this spawn names as its
 ## PRESET_INPUT_CACHE_TIME, 5m or 1h: read as the models are, answered from the preset (AgentsToolsPresetOverlay) and exported for the leg, a parent's
 ## dropped. Nothing exported is the provider's own lifetime, 5m, and the markers say nothing of it.
 DagcHarnessCacheTimeExport(){
@@ -744,7 +735,7 @@ DagcHarnessCacheTimeExport(){
 	[ -z "$DAGC_IMAGES" ] || export "HARNESS_MODEL_TAKES_IMAGES=$DAGC_IMAGES"
 	return 0
 }
-## THE RESTART THRESHOLD (F10.2). The context size the preset of this spawn names, PRESET_CONTEXT_MAX_SIZE,
+## THE RESTART THRESHOLD. The context size the preset of this spawn names, PRESET_CONTEXT_MAX_SIZE,
 ## is the number of tokens at which a harness leg summarises its work and starts a fresh leg. Read as the
 ## models are, answered from the preset (AgentsToolsPresetOverlay) and exported for the leg, a parent's
 ## dropped; nothing exported leaves the core to budget from the service's own window less its output
@@ -757,7 +748,7 @@ DagcHarnessContextExport(){
 	[ -z "$DAGC_CONTEXT_SIZE" ] || export "PRESET_CONTEXT_MAX_SIZE=$DAGC_CONTEXT_SIZE"
 	return 0
 }
-## THE EFFORT (F10.2). The effort the preset of this spawn names, PRESET_EFFORT: unset, none, low, normal or high. Read as the
+## THE EFFORT. The effort the preset of this spawn names, PRESET_EFFORT: unset, none, low, normal or high. Read as the
 ## models are, answered from the preset (AgentsToolsPresetOverlay) and exported for the leg as HARNESS_EFFORT, a parent's dropped;
 ## nothing exported is unset, no effort sent.
 DagcHarnessEffortExport(){
@@ -770,7 +761,7 @@ DagcHarnessEffortExport(){
 	[ -z "$DAGC_EFFORT" ] || export "HARNESS_EFFORT=$DAGC_EFFORT"
 	return 0
 }
-## THE ENDPOINT (F10.1). The endpoint the preset of this spawn names as its PRESET_ENDPOINT_URL, read as the models are and
+## THE ENDPOINT. The endpoint the preset of this spawn names as its PRESET_ENDPOINT_URL, read as the models are and
 ## exported for the leg, a parent's dropped: a leg that states its own is moved off it by an inherited URL. Nothing exported
 ## leaves the endpoint the leg itself states.
 DagcHarnessEndpointExport(){
@@ -792,14 +783,7 @@ fi
 ## claude-native: the probe adds a configured key where one is set, and warns an interactive console. It never
 ## refuses a launch: a login that expired, or one the probe cannot read, is the CLI's own to report, and refusing
 ## here tells a CLI that cannot act from one that works. MAGIC.md, "Claude sign-in".
-DagcClaudeAuthProbe(){
-	case "$( claude auth status </dev/null 2>/dev/null | LC_ALL=C tr -d ' \t' )" in
-		*'"loggedIn":true'*)  printf 'in' ;;
-		*'"loggedIn":false'*) printf 'out' ;;
-		*)                    printf 'unknown' ;;
-	esac
-}
-if [ "$DAGC_CLI" = "claude-native" ] && [ "$( DagcClaudeAuthProbe )" = "out" ] ; then
+if [ "$DAGC_CLI" = "claude-native" ] && case "$( claude auth status </dev/null 2>/dev/null | LC_ALL=C tr -d ' \t' )" in *'"loggedIn":false'*) true ;; *) false ;; esac ; then
 	if [ "$1" == "--non-interactive" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || exit 1
 		for DAGC_CREDENTIAL_NAME in ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN ; do
@@ -842,7 +826,7 @@ if [ -n "$MDAT_SPAWN_SESSION_ID" ] ; then
 				if [ -n "${MMDAPP:-}" ] && [ -s "$DAGC_RESUME_CONTEXT" ] ; then
 					export MDAT_HARNESS_RESUME_CONTEXT="$DAGC_RESUME_CONTEXT"
 				else
-					## THE FIRST FAILURE IS WHAT IS SAID (S6.34): a resume is asked for after a run ended, and
+					## THE FIRST FAILURE IS WHAT IS SAID: a resume is asked for after a run ended, and
 					## with no context kept the end's own reason is the fact a reader needs. It is the one the
 					## harness kept beside the sandbox (`.refused`), else the record's `end-reason`, else the
 					## last line of the run's own log that reports a fault; where none of the three exists,
@@ -850,7 +834,7 @@ if [ -n "$MDAT_SPAWN_SESSION_ID" ] ; then
 					DagcResumeWhy=""
 					for DAGC_RESUME_REFUSED in "${MDAT_SPAWN_SANDBOX_ROOT:-${MMDAPP:-}/.local/agents/spawned}/$MDAT_SPAWN_SESSION_ID/$MDAT_SPAWN_SESSION_ID.refused" \
 						"${MDAT_SPAWN_SANDBOX_ROOT:-${MMDAPP:-}/.local/agents/spawned}/$MDAT_SPAWN_SESSION_ID.refused" ; do
-						[ ! -s "$DAGC_RESUME_REFUSED" ] || DagcResumeWhy="$( head -1 "$DAGC_RESUME_REFUSED" 2>/dev/null )"
+						[ ! -s "$DAGC_RESUME_REFUSED" ] || IFS= read -r DagcResumeWhy < "$DAGC_RESUME_REFUSED" || :
 						[ -z "$DagcResumeWhy" ] || break
 					done
 					DAGC_RESUME_RECORD="${MDAT_SPAWN_SANDBOX_ROOT:-${MMDAPP:-}/.local/agents/spawned}/$MDAT_SPAWN_SESSION_ID/$MDAT_SPAWN_SESSION_ID.spawn.md"
@@ -1019,15 +1003,7 @@ DagcRunClaudeStreaming(){
 		exec 3> >( LC_ALL=C awk -f "$progressAwkPath" ${transcriptAwkArgs[@]+"${transcriptAwkArgs[@]}"} -f "$streamAwkPath" )
 	fi
 	awkPid=$!
-	## $DAGC_CLI_EXEC, not $DAGC_CLI: this launches a BINARY, and the two differ
-	## for any CLI whose name is not its own executable. It read $DAGC_CLI safely
-	## only while its sole callers were gated on `claude`, the one CLI where the
-	## two strings coincide -- claude-native removes that coincidence. Every other
-	## launch site in this file already uses $DAGC_CLI_EXEC for exactly this
-	## reason; this one was the outlier. The failure it would have caused is
-	## invisible: this runs backgrounded with stdout redirected into the awk
-	## formatter, so a 127 surfaces through a stream formatter rather than as
-	## "command not found".
+	## $DAGC_CLI_EXEC, not $DAGC_CLI: this launches a BINARY, and the two differ for a CLI whose name is not its own executable.
 	## The model the preset of this spawn names for its main tier goes to the vendor CLI as --model; none named leaves the CLI its own.
 	local DAGC_VENDOR_MODEL="" DAGC_VENDOR_MODEL_ARGS=()
 	DAGC_VENDOR_MODEL="$( AgentsToolsConfigOption magic-team --select HARNESS_MODEL_MAIN 2>/dev/null )" || :
@@ -1090,12 +1066,7 @@ if [ "$1" == "--non-interactive" ] ; then
 	else
 		case "$DAGC_CLI" in
 			copilot|copilot-native)  DAGC_NONINTERACTIVE_PERM_FLAGS="--allow-all-tools" ; DAGC_PROMPT_ARGS=( -p ) ;;
-			## claude-native takes NO arm here on purpose, and the reason is worth
-			## stating because the next reader will want to add one: the default IS
-			## claude's shape, so the vendor CLI under either of its names lands here
-			## correctly. An arm spelling out the same two values would be a second
-			## copy to keep in step with this one. Correct-by-default is only safe
-			## when it is deliberate, so this comment is the deliberateness.
+			## claude-native takes no arm: the default is claude's shape, under either of its names.
 			*)        DAGC_NONINTERACTIVE_PERM_FLAGS="" ; DAGC_PROMPT_ARGS=( -p -- ) ;;
 		esac
 	fi

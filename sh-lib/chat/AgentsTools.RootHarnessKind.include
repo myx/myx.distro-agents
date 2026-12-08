@@ -14,7 +14,7 @@
 ## changeable settings -- whose three values are the three channels a root-harness session may keep its
 ## external copy on:
 ##   none   the root-native printback channel of the session, `printback:<session>`: no thread, no Slack
-##          call (F2.2, F2.3);
+##          call;
 ##   track  the tooling thread of the session, the event-track thread every participant's tracking posts
 ##          already go to: the copies of the session's messages are posted there, and the session opens
 ##          no session thread of its own;

@@ -38,6 +38,6 @@
 			esac
 		done
 		## The spawn proxy's own include, never the dispatcher: on a console DistroAgentsTools is
-		## no command (S6.24).
+		## no command.
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" --intern-op-agent-spawn-proxy "$callingMember" "$@" --dispatch-doc:"$spawnDispatchDoc" --context --spawn-prompt
 		return $?

@@ -283,7 +283,7 @@ $knowStoreOut"
 					knowStoreMap="$knowStoreMap$knowStoreOut	$knowStoreRef
 "
 				else
-					## A STORE THAT CANNOT BE READ IS NAMED (S6.47): its sections are not in this answer, and a query that
+					## A STORE THAT CANNOT BE READ IS NAMED: its sections are not in this answer, and a query that
 					## answered nothing would otherwise read as a complete empty answer.
 					echo "# $knowOp: the LanceDB store beside $knowStoreRef could not be read, so its sections are not in this answer" >&2
 					knowUnread="yes"
@@ -302,7 +302,7 @@ $knowStoreOut"
 		[ "$knowScanRc" != 3 ] || knowUnread="yes"
 		if [ -z "$knowRows" ] ; then
 			if [ -n "$knowUnread" ] ; then
-				## AN EMPTY ANSWER THAT IS NOT A COMPLETE ONE (S6.47): a reader must not take this for a search that looked
+				## AN EMPTY ANSWER THAT IS NOT A COMPLETE ONE: a reader must not take this for a search that looked
 				## everywhere and found nothing, whether the failure is a row-level one like a permission or a total one.
 				echo "# $knowOp: no section answers the query, and at least one source could not be read, so this is NOT a complete empty answer" >&2
 				exit 1

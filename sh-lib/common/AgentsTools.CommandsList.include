@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.CommandsList.include -- THE TOOLING COMMANDS OF THIS WORKSPACE, listed (epic S12.26): every command of the family's own
+## AgentsTools.CommandsList.include -- THE TOOLING COMMANDS OF THIS WORKSPACE, listed: every command of the family's own
 ## sh-scripts and of every command folder the prepared index names, each name once, with the path the shell runs it by. The one list
 ## a member reads to learn that `DeployRouting` or `workspace-install.sh` is a command, never a function, and where it stands.
 ## Sourced, never run.

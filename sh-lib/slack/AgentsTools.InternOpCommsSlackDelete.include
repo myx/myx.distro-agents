@@ -106,7 +106,7 @@ case "$1" in
 					deleteFailed=$(( deleteFailed + 1 ))
 					continue
 				fi
-				## AN OPEN ASK IS NOT DELETED, AND NEITHER IS AN ANSWERED MESSAGE (epic S6.10). The
+				## AN OPEN ASK IS NOT DELETED, AND NEITHER IS AN ANSWERED MESSAGE. The
 				## question of an ask that still waits is where its answer will be, and a message with
 				## replies is a conversation somebody took part in. Both are refused before chat.delete.
 				## The store answers the first, through its own reader, and no second reader of it is made.

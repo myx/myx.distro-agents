@@ -40,7 +40,7 @@ if [ "$1" != "--agents-config-option" ] ; then
 		export MDAT_DATA_ROOT MDAT_DATA_ROOT_OF
 		agentsContextRootOwn=yes
 	fi
-	## ONE RIG'S TEAM DATA ONLY (S12.19): an inherited data root that is another workspace's own default root (`<other>/.local/agents/team-data-root`)
+	## ONE RIG'S TEAM DATA ONLY: an inherited data root that is another workspace's own default root (`<other>/.local/agents/team-data-root`)
 	## is never this workspace's, whatever asked: it is re-resolved for this MMDAPP here, as the spawn proxy re-resolves it for a spawn, and said once.
 	## A root of any other shape is a configured team data directory, this workspace's or another's. Where this workspace has a configured
 	## directory of its own (a rig), that one is this call's root, whatever was inherited, said once: a rig works on its own team data only.

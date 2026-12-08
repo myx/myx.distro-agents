@@ -26,7 +26,7 @@ AgentsToolsItemReviewer(){ ## item path
 	return 0
 }
 
-## THE RUNG BELOW THE DUTY (S6.28): the reviewer an item reads who can still take its verdict, as
+## THE RUNG BELOW THE DUTY: the reviewer an item reads who can still take its verdict, as
 ## `<session>:<member>` or the person's own name, else rc 1 and the item is the duty's. Open: such a
 ## session's reviewer with a live run there. The asking run's own session reads rc 1, whether the run
 ## carries that session's id or was joined into it and carries its own: its record names the session it
@@ -61,7 +61,7 @@ AgentsToolsItemReviewerParentRung(){ ## item path
 	return 1
 }
 
-## ---- THE SEAT, AND WHEN A RUN IS DISMISSED (F6.9) ----
+## ---- THE SEAT, AND WHEN A RUN IS DISMISSED ----
 ## THE SEAT. A member is active once in a session: of its runs there, the one that holds its
 ## seat reads the session and posts in it, and there is no seatless run. The seat is a
 ## file of the session's own folder, sessions/<session>/seats/<member>, holding the spawn id of

@@ -3,7 +3,7 @@
 
 ## AgentsTools.OpEpicUpdate.include -- the operation `--epic-update`, sourced by AgentsTools.MagicEpic.include with the operation's arguments.
 		shift
-		## The member comes first, placed by the common layer from --team-member or the environment (S21.3): the syntax index declares it,
+		## The member comes first, placed by the common layer from --team-member or the environment: the syntax index declares it,
 		## and a body that did not take it read the member's name as the epic file.
 		local epicMember="${1:-}"
 		shift || :

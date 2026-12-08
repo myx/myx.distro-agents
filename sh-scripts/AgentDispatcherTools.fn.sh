@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 
 ##
-## AgentDispatcherTools.fn.sh -- the coordinator's role surface (F7.9): one tool for magic-coordinator over the tasks, the spawns, the worktime flags, the standing
+## AgentDispatcherTools.fn.sh -- the coordinator's role surface: one tool for magic-coordinator over the tasks, the spawns, the worktime flags, the standing
 ## directives, and the contacts with their access level and coordinates. A role surface, not a merge: it OWNS NO STATE and every operation delegates to the subject
 ## that owns the answer (DistroAgentsDispatcher.fn.sh, DistroAgentsContacts.fn.sh, the board, the coordinator's inbox). It declares no store; the one standing
 ## order of the human-owner it writes goes into the state-note, through that note's lock. Functions: sh-lib/magic/AgentsTools.CoordinatorSurface.include.
 ##   --tasks, --spawns, --flags, --contacts, --contact       the views
 ##   --standing-directives, --directive-set, --directive-end  stubs of DistroAgentsSession.fn.sh (ThisSession), which owns them
 ##
-## From DistroAgentsTools.fn.sh (F1.4): the names routed here are in sh-lib/harness/AgentsContext.FrontTable.include.
+## From DistroAgentsTools.fn.sh: the names routed here are in sh-lib/harness/AgentsContext.FrontTable.include.
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -35,7 +35,7 @@ case "$BASH" in
 	;;
 esac
 
-## The operations that came here from DistroAgentsTools.fn.sh (F1.4): every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
+## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
 AgentDispatcherToolsMoved(){
 	local MDSC_CMD='AgentDispatcherTools' frontDone="" frontRc=0
 	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
@@ -90,7 +90,7 @@ AgentDispatcherToolsMoved(){
 			return $?
 		;;
 
-		## The epic reads (S17.4): an epic vault item or a plain epic file, read by any member with no ask.
+		## The epic reads: an epic vault item or a plain epic file, read by any member with no ask.
 		--epic-read|--epic-list|--epic-build-brief)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicEpic.include"
 			return $?
@@ -155,7 +155,7 @@ AgentDispatcherTools(){
 			return $?
 		;;
 	esac
-	## The common option set (F2.2): a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
+	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
 	## The front door every operation of this file passes, as the DistroAgents* tools pass it: the common options after the name taken, and the member
 	## from the environment placed first for a member-first operation where no --team-member is given.
@@ -288,7 +288,7 @@ AgentDispatcherTools(){
 		;;
 
 		## <from-run> <source> <to-run> <destination>: one file copied between two session sandboxes, a real copy and never a
-		## link, reaching a read-only input/ folder (epic S13.6).
+		## link, reaching a read-only input/ folder.
 		--supervise-copy)
 			shift
 			AgentsToolsSurfaceCaller --supervise-copy write || return 1
@@ -307,7 +307,7 @@ AgentDispatcherTools(){
 		;;
 
 		## The epic's own edit (W1): --set-status and --add-settled, so no routine edits an epic by hand. The two reads are in the
-		## table above, and reach this same include (S17.4).
+		## table above, and reach this same include.
 		--epic-update)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicEpic.include"
 			return $?

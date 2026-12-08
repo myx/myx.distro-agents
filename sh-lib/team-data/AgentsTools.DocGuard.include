@@ -24,7 +24,7 @@
 AgentsToolsDocGuardMatch(){ ## path
 	case "$1" in
 		*.routine.md) return 0 ;;
-		## The vault kinds (S12.30), by the type word that opens the file's name, as their contracts state it: a vault holds many file
+		## The vault kinds, by the type word that opens the file's name, as their contracts state it: a vault holds many file
 		## types, so the kind is the name's prefix and the extension stays the file's own. MAGIC.md is the one kind declared
 		## here that has no contract yet.
 		*/epic-blueprint-*.md|epic-blueprint-*.md|*/investigation-*.md|investigation-*.md|*/adr-*.md|adr-*.md|*/verbatim-record-*.md|verbatim-record-*.md) return 0 ;;

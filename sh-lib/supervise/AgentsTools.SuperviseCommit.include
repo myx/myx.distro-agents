@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.SuperviseCommit.include -- the transcripts a run left changed after its last milestone reach a commit, and the
-## store's push debt is paid (epic S13.10). Sourced, never run; functions only.
+## store's push debt is paid. Sourced, never run; functions only.
 ##
 ## WHAT WAS MISSING. A line written once a run has ended -- a verdict, a dismissal, a death note -- is committed by the writer that
 ## wrote it (AgentsTranscriptEventAfterEnd) and by nothing else. A writer that failed, a run killed before its last milestone, and a
@@ -39,7 +39,7 @@ AgentsToolsSuperviseCommitTranscripts(){ ## [--workspace <path>] [--dry-run]
 			*) echo "$MDSC_CMD: ⛔ ERROR: --supervise-commit-transcripts: invalid option: $1" >&2 ; return 1 ;;
 		esac
 	done
-	## THE STORE OF THE WORKSPACE NAMED, never this call's own (S13.12): a supervisor commits another rig's transcripts in
+	## THE STORE OF THE WORKSPACE NAMED, never this call's own: a supervisor commits another rig's transcripts in
 	## that rig's store. The workspace this call runs in keeps the store the entry already resolved for it.
 	commitSavedRoot="${MDAT_DATA_ROOT:-}"
 	type AgentsToolsTeamDataRootOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include"
@@ -55,7 +55,7 @@ AgentsToolsSuperviseCommitTranscripts(){ ## [--workspace <path>] [--dry-run]
 		[ -n "$commitPath" ] || continue
 		commitPaths+=( "$commitPath" )
 	done <<< "$( AgentsToolsSuperviseChangedTranscripts "$commitRoot" )"
-	## THE WRITE IS THE WRITER'S AND THE COMMIT IS THE THREAD'S (S12.4): the sweep leaves its entry as every other writer does, and
+	## THE WRITE IS THE WRITER'S AND THE COMMIT IS THE THREAD'S: the sweep leaves its entry as every other writer does, and
 	## MDAT_TEAM_DATA_COMMIT_WAIT keeps it until that commit is made, so the rows printed are of a commit that landed.
 	type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 	if [ "${#commitPaths[@]}" -eq 0 ] ; then

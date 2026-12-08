@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## The help of AgentMonitoringTools.fn.sh: any member's personal tool for the health reading of its workspace (epic S14). Every echo
+## The help of AgentMonitoringTools.fn.sh: any member's personal tool for the health reading of its workspace. Every echo
 ## stays flush-left: --member-help cuts help files on a ^echo anchor.
 ## Its syntax lines are echoed here, so `--help` and the console's help reader find them in one file.
 case "$1" in

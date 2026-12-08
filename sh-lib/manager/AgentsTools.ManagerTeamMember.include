@@ -194,7 +194,7 @@ AgentsToolsManagerTeamMemberListRows(){ ## the operation as it was called
 	[ "$listOwn" = $'\n' ] || AgentsToolsManagerTeamMemberNamesSay "$listOp"
 	while read -r listMember listRest ; do
 		[ -n "$listMember" ] || continue
-		## A MEMBER IS A FOLDER HOLDING ITS SKILL.md: a stray file or a left-over folder of the members view is no row (S10.21).
+		## A MEMBER IS A FOLDER HOLDING ITS SKILL.md: a stray file or a left-over folder of the members view is no row.
 		listDir="$( AgentsToolsTeamMemberDirectory "$listMember" )" || :
 		[ -f "$listDir/SKILL.md" ] || continue
 		AgentsToolsManagerTeamMemberRow "$listMember" here "${listDir%/*}" "${MMDAPP%/}" "$listLive"

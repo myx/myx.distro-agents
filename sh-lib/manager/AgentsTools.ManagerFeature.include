@@ -21,7 +21,7 @@
 ## one part, itself, named lancedb. A free prompt, a speech test and a `local` preset ask what the feature installed and nothing else.
 ##
 
-## AN INSTALLABLE DECLARES ITSELF (S7.1): a package that is a feature of the console says so in its own project.inf,
+## AN INSTALLABLE DECLARES ITSELF: a package that is a feature of the console says so in its own project.inf,
 ## `Declares: mdci-installable:feature:<name>`, and the console asks the distro tooling for those declares through the distro
 ## door (AgentsDistroDeclaresCut), never by reading the tooling's index or project.inf, never by walking a tree and never by a
 ## list of its own. The feature's folder is its project's. A workspace whose distro declares none is served by the folders

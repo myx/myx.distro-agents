@@ -31,7 +31,7 @@ case "$1" in
 					return "$linkListRc"
 				;;
 			esac
-			## The stub reaches its implementation in this file, never through the dispatcher (S6.24):
+			## The stub reaches its implementation in this file, never through the dispatcher:
 			## an include calls the include that holds the code, and DistroAgentsTools is no command here.
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.MemberCommsJira.include" "--intern-op-comms-${1#--}" "${@:2}"
 			return $?
@@ -105,7 +105,7 @@ case "$1" in
 
 		--intern-op-comms-jira-sprint-issue-search)
 			shift
-			## ONE GUARD AN ARGUMENT (S6.23): `shift` answers only whether a word remains, never whether that word is empty. The
+			## ONE GUARD AN ARGUMENT: `shift` answers only whether a word remains, never whether that word is empty. The
 			## shifts stay bare, and the `-n` tests are the ones naming a missing argument.
 			local actingMember="${1:-}" sprintId="${2:-}"
 			shift || :
@@ -124,7 +124,7 @@ case "$1" in
 
 		--intern-op-comms-jira-issue-read)
 			shift
-			## ONE GUARD AN ARGUMENT (S6.23), as the sprint-issue-search arm above.
+			## ONE GUARD AN ARGUMENT, as the sprint-issue-search arm above.
 			local actingMember="${1:-}" issueKey="${2:-}"
 			shift || :
 			[ -n "$actingMember" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --jira-issue-read: <team-member> missing" >&2 ; set +e ; return 1 ; }
@@ -143,7 +143,7 @@ case "$1" in
 
 		--intern-op-comms-jira-issue-link-list)
 			shift
-			## ONE GUARD AN ARGUMENT: `shift` answers only whether a word remains, never whether that word is empty (S6.23). The
+			## ONE GUARD AN ARGUMENT: `shift` answers only whether a word remains, never whether that word is empty. The
 			## shifts stay bare, and the `-n` tests are the ones naming a missing argument.
 			local actingMember="${1:-}" linkKey="${2:-}"
 			shift || :

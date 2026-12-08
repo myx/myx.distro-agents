@@ -18,7 +18,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 ## `supervised` is a flag of the run rather than of the hours: while it holds, the loop keeps one supervision run of this rig alive
 ## (AgentsToolsScheduleSupervision), and the flag going off is what ends it. `holidays` is an override set by hand, as emergency
 ## and overtime are (`--override-flag holidays [<ttl>]`): while it holds, worktime reads `no (holiday)` whatever the hours say; it overrides
-## worktime and nothing else -- emergency and overtime stand. `holding` (MDAT_SCHEDULE_HOLDING), set the same way, makes the loop start no new work and run no duty (the dead are closed, the finished released; only the human-owner's direct message wakes the coordinator's duty). The days are F5.4's: workdays,
+## worktime and nothing else -- emergency and overtime stand. `holding` (MDAT_SCHEDULE_HOLDING), set the same way, makes the loop start no new work and run no duty (the dead are closed, the finished released; only the human-owner's direct message wakes the coordinator's duty). The days are: workdays,
 ## weekend, daily or a list such as mon,thu; workdays and weekend are read against the weekend setting, which is itself a list.
 ## The zone's offset is that of now, used for the days around now. Every instant here is an epoch (date +%s) and the arithmetic is
 ## integer arithmetic, never date(1) arithmetic (MAGIC.md).
@@ -69,7 +69,6 @@ AgentsToolsScheduleKeptDutySessionInto(){ ## variable, member, workspace
 ## A start through the spawner, in the background. The spawner runs the input scans of the routine before its member begins, and the work-duty
 ## scan collects over a window: a start made in the loop's own time would hold the iteration for it, one member after another. So it is made
 ## apart, its result kept in schedule/starting/<key>.rc and .out and said by the next iteration (AgentsToolsScheduleSpawnReport) if it
-
 ## failed. A start made in the last ten minutes that has not ended is not made again (schedule/starting/<key>). rc 1 for a start not made.
 ## A FAILED START IS HELD FOR THOSE SAME TEN MINUTES (schedule/starting/<key>.hold), so a start that cannot succeed is not tried at every pass.
 ## A start that succeeded leaves no hold, so a duty that ended is restarted on its own rule.
@@ -88,7 +87,7 @@ AgentsToolsScheduleStartFailed(){ ## key, the start's output
 	local failStore="$MMDAPP/.local/agents/schedule/starting" failCount=0 failLimit="${MDAT_SCHEDULE_START_FAILS_ESCALATE:-3}" failWhy
 	case "$failLimit" in ''|*[!0123456789]*|0) failLimit=3 ;; esac
 	## A START THE ROUTINE'S LOCK REFUSED IS NO FAILURE, BUT A LOCK NO RUN HOLDS IS GIVEN BACK HERE: the console's release frees a lock whose holder has no open record and refuses one whose holder has, so a live duty is never touched.
-	if printf '%s\n' "$2" | LC_ALL=C grep -q -F 'the routine is already running: its locking document' ; then
+	if case "$2" in *'the routine is already running: its locking document'*) true ;; *) false ;; esac ; then
 		local lockedNote="${2#*its locking document }" lockedMember
 		lockedMember="${lockedNote#*\(}" ; lockedMember="${lockedMember%%\)*}" ; lockedNote="${lockedNote%% *}"
 		type AgentsToolsRoutineLockReleaseConsole > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
@@ -103,7 +102,7 @@ AgentsToolsScheduleStartFailed(){ ## key, the start's output
 	printf '%s\n' "$failCount" > "$failStore/$1.fails" 2> /dev/null || :
 	[ "$failCount" -ge "$failLimit" ] || return 0
 	[ ! -f "$failStore/$1.escalated" ] || return 0
-	failWhy="$( printf '%s\n' "$2" | LC_ALL=C grep -m 1 -A 4 'ERROR' 2> /dev/null | LC_ALL=C tr -s '\n' ' ' | LC_ALL=C cut -c1-600 )"
+	failWhy="$( printf '%s\n' "$2" | LC_ALL=C awk '/ERROR/ && ! errorAt { errorAt = NR ; } errorAt && NR <= errorAt + 4' | LC_ALL=C tr -s '\n' ' ' | LC_ALL=C cut -c1-600 )"
 	[ -n "$failWhy" ] || failWhy="$( printf '%s\n' "$2" | LC_ALL=C grep -v '^[[:space:]]*$' | LC_ALL=C tail -n 1 | LC_ALL=C cut -c1-200 )"
 	[ -n "$failWhy" ] || failWhy="it printed nothing"
 	if AgentsToolsScheduleStartEscalate "$1" "$failCount" "$failWhy" ; then
@@ -121,7 +120,7 @@ AgentsToolsScheduleStartEscalate(){ ## key, failures in a row, the last failure'
 	if ! escSaid="$( printf '# Inquiry: the schedule cannot start %s\n\nThe start of `%s` failed %s times in a row on %s. The schedule holds it for %s minutes, then tries again. While it is held, what it starts stays down.\n\n## The last failure\n\n%s\n\n## Next step\n\nFind the cause and fix it. A start that succeeds clears the hold. Until the hold ends, nothing starts this key.\n' \
 		"$1" "$1" "$2" "${MMDAPP##*/}" "$escHold" "$3" \
 		| bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" --upsert-inbox-inquiry magic-coordinator "$escName" 2>&1 )" ; then
-		escWhy="$( printf '%s\n' "$escSaid" | LC_ALL=C grep -m1 'ERROR' || printf '%s\n' "$escSaid" | LC_ALL=C grep -v '^[[:space:]]*$' | LC_ALL=C tail -n 1 )"
+		escWhy="$( printf '%s\n' "$escSaid" | LC_ALL=C awk '/ERROR/ && ! errorSeen++ { print ; } END { exit errorSeen ? 0 : 1 ; }' || printf '%s\n' "$escSaid" | LC_ALL=C grep -v '^[[:space:]]*$' | LC_ALL=C tail -n 1 )"
 		echo "schedule: the inquiry on the failing start of $1 could not be filed, so the key is not held and the next failure files it again: $( printf '%s' "${escWhy:-it printed nothing}" | cut -c1-300 )" >&2
 		return 1
 	fi
@@ -207,7 +206,7 @@ AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
 		work-duty.?*)
 			spawnDutyFile="$MMDAPP/.local/agents/schedule/duty-session/${spawnKey#work-duty.}"
 			[ ! -s "$spawnDutyFile" ] || IFS= read -r spawnDutySession < "$spawnDutyFile" || spawnDutySession=""
-			case "$spawnDutySession" in ''|*[!A-Za-z0-9._-]*) spawnDutySession="" ;; esac
+			case "$spawnDutySession" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) spawnDutySession="" ;; esac
 			## A RUN OF THE KEPT SESSION THAT STILL RUNS IS THE DUTY, whatever its record says: no second one is started beside it. Its process is asked
 			## (AgentsToolsSpawnRuns), so a record closed or written over by another run's end hides no live run from this start.
 			if [ -n "$spawnDutySession" ] ; then
@@ -253,7 +252,7 @@ AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
 		supervision.?*)
 			spawnDutyFile="$MMDAPP/.local/agents/schedule/supervision-session/${spawnKey#supervision.}"
 			[ ! -s "$spawnDutyFile" ] || IFS= read -r spawnDutySession < "$spawnDutyFile" || spawnDutySession=""
-			case "$spawnDutySession" in ''|*[!A-Za-z0-9._-]*) spawnDutySession="" ;; esac
+			case "$spawnDutySession" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) spawnDutySession="" ;; esac
 		;;
 	esac
 	mkdir -p "$spawnStore" 2> /dev/null || return 1
@@ -265,23 +264,23 @@ AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
 		## THE PARENT IS THE COORDINATOR (the duty of magic-coordinator reviews, and a handback goes to the run's
 		## parent-member): the thread that starts a duty is a console process, so without this every duty read `parent-member:
 		## user-myx` and handed its work back to the human-owner.
-		spawnOut="$( MDAT_SPAWN_STARTED_BY="the schedule, $spawnKey" MDAT_SPAWN_DAY_FIRST="$spawnDayFirst" MDAT_SPAWN_START_ITEM="$spawnStartItem" DistroAgentsTools --spawn-session ${spawnDutySession:+--join-session "$spawnDutySession"} --parent-member magic-coordinator "$@" 2>&1 < /dev/null )" ; spawnRc=$?
+		spawnRc=0 ; spawnOut="$( MDAT_SPAWN_STARTED_BY="the schedule, $spawnKey" MDAT_SPAWN_DAY_FIRST="$spawnDayFirst" MDAT_SPAWN_START_ITEM="$spawnStartItem" DistroAgentsTools --spawn-session ${spawnDutySession:+--join-session "$spawnDutySession"} --parent-member magic-coordinator "$@" 2>&1 < /dev/null )" || spawnRc=$?
 		## A KEPT ID THAT NAMES NOTHING IS REPLACED IN THE SAME ATTEMPT: the spawner refused to join, so the id is dropped and the start is made again
 		## with no --join-session, which is a session of its own. That is the one failure a start answers itself; any other is held below.
-		if [ "$spawnRc" != 0 ] && [ -n "$spawnDutySession" ] && printf '%s\n' "$spawnOut" | LC_ALL=C grep -q -F 'refusing to join' ; then
+		if [ "$spawnRc" != 0 ] && [ -n "$spawnDutySession" ] && case "$spawnOut" in *'refusing to join'*) true ;; *) false ;; esac ; then
 			rm -f "$spawnDutyFile"
 			spawnDutySession=""
-			spawnOut="$( MDAT_SPAWN_STARTED_BY="the schedule, $spawnKey" MDAT_SPAWN_DAY_FIRST="$spawnDayFirst" MDAT_SPAWN_START_ITEM="$spawnStartItem" DistroAgentsTools --spawn-session --parent-member magic-coordinator "$@" 2>&1 < /dev/null )" ; spawnRc=$?
+			spawnRc=0 ; spawnOut="$( MDAT_SPAWN_STARTED_BY="the schedule, $spawnKey" MDAT_SPAWN_DAY_FIRST="$spawnDayFirst" MDAT_SPAWN_START_ITEM="$spawnStartItem" DistroAgentsTools --spawn-session --parent-member magic-coordinator "$@" 2>&1 < /dev/null )" || spawnRc=$?
 		fi
 		if [ -n "$spawnDutyFile" ] && [ "$spawnRc" = 0 ] ; then
-			spawnDutySession="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )"
+			spawnDutySession="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" && ! sessionSeen++ { print $2 ; }' )"
 			## The day is open from this start on, so no other duty start that day posts the greeting.
 			AgentsToolsScheduleDayFirst record
 			if [ -n "$spawnDutySession" ] ; then mkdir -p "${spawnDutyFile%/*}" 2> /dev/null && printf '%s\n' "$spawnDutySession" > "$spawnDutyFile" ; fi
 		fi
 		## The session a start made, for the caller that records it (the start-pending receipt): the spawner's SESSION_ID line.
 		agentsScheduleSpawnSession=""
-		[ "$spawnRc" != 0 ] || agentsScheduleSpawnSession="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )"
+		[ "$spawnRc" != 0 ] || agentsScheduleSpawnSession="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" && ! sessionSeen++ { print $2 ; }' )"
 		## THE HOLD: one that ends with a failure keeps its key quiet for the same ten minutes, and one that succeeds clears it.
 		if [ "$spawnRc" != 0 ] ; then
 			{ mkdir -p "$spawnStore" && : > "$spawnStore/$spawnKey.hold" ; } 2> /dev/null || :
@@ -304,7 +303,7 @@ AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
 
 ## What the starts that ended since the last look came to: a line for each that failed, the first error it gave. A failed start's whole output stays until that key next starts well, a week at most (AgentsToolsScheduleStaleHoldsSweep), and each start's own `.rc` goes, with its `.out` unless the move to the kept name failed.
 AgentsToolsScheduleSpawnReport(){
-	local reportStore="$MMDAPP/.local/agents/schedule/starting" reportFile reportKey reportRc reportWhy reportHeld reportKept=""
+	local reportStore="$MMDAPP/.local/agents/schedule/starting" reportFile reportKey reportRc reportWhy reportHeld reportFails reportKept=""
 	## A CAP CUTS WHOLE CHARACTERS AND SAYS WHEN IT CUT, where `cut -c` splits a UTF-8 character and drops the tail silently: it counts bytes under LC_ALL=C, and a line within its cap passes through unchanged.
 	local reportCapAwk='
 		BEGIN { contFirst = sprintf( "%c", 128 ) ; contLast = sprintf( "%c", 191 ) ; }
@@ -321,7 +320,9 @@ AgentsToolsScheduleSpawnReport(){
 	for reportHeld in "$reportStore"/*.escalated ; do
 		[ -f "$reportHeld" ] || continue
 		reportKey="${reportHeld##*/}" ; reportKey="${reportKey%.escalated}"
-		! AgentsToolsScheduleStartHeld "$reportKey" || printf 'schedule: the start of %s is held after %s failures in a row; magic-coordinator has the inquiry\n' "$reportKey" "$( cat "$reportStore/$reportKey.fails" 2> /dev/null || printf '?' )"
+		AgentsToolsScheduleStartHeld "$reportKey" || continue
+		{ IFS= read -r reportFails < "$reportStore/$reportKey.fails" ; } 2> /dev/null || reportFails='?'
+		printf 'schedule: the start of %s is held after %s failures in a row; magic-coordinator has the inquiry\n' "$reportKey" "$reportFails"
 	done
 	for reportFile in "$reportStore"/*.rc ; do
 		[ -f "$reportFile" ] || continue
@@ -411,7 +412,7 @@ AgentsToolsScheduleAutorun(){
 			done <<< "$autoOut"
 			[ "$autoRc" = 0 ] || continue
 			AgentsToolsSpawnRoutineKindPathInto autoExecutors "$autoFile"
-			autoExecutors="$( AgentsToolsSpawnRoutineFrontmatter "$autoFile" "$autoExecutors" | LC_ALL=C sed -n '/^executors: /{ s/^executors: //p; q; }' )"
+			autoExecutors="$( AgentsToolsSpawnRoutineFrontmatter "$autoFile" "$autoExecutors" | LC_ALL=C awk 'index( $0, "executors: " ) == 1 && ! executorsSeen++ { print substr( $0, 12 ) ; }' )"
 			case "$autoExecutors" in ''|"magic-team"|"*") continue ;; esac
 			if AgentsToolsScheduleSpawn "$autoName" --routine "$autoName" ; then
 				printf 'autorun: started %s\n' "$autoName"
@@ -598,7 +599,7 @@ AgentsToolsScheduleDutyBlockedDetach(){ ## the duty's spawn record
 	blockedSpawn="$( AgentsToolsFrontmatterKey "$blockedRecord" spawn-id )"
 	## INSIDE A SESSION is the run's `session-id` naming a session other than the one its own `spawn-id` founded.
 	[ -n "$blockedSession" ] && [ -n "$blockedSpawn" ] && [ "$blockedSession" != "$blockedSpawn" ] || return 1
-	blockedAt="$( printf '%s\n' "$( AgentsToolsFrontmatterKey "$blockedRecord" started-at )" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
+	blockedAt="$( AgentsToolsFrontmatterKey "$blockedRecord" started-at | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 	case "$blockedAt" in ''|*[!0123456789]*) return 1 ;; esac
 	blockedNow="${agentsSchedulePassNow:-$( date +%s )}"
 	blockedIn=$(( blockedNow - blockedAt ))
@@ -750,7 +751,6 @@ AgentsToolsScheduleTagPointer(){ ## member, the duty's session id (may be empty)
 	[ ! -f "$MMDAPP/.local/agents/schedule/handed/$1" ] || read -r pointerOwn < "$MMDAPP/.local/agents/schedule/handed/$1" || :
 	case "${pointerOwn%%.*}" in ''|*[!0123456789]*) pointerOwn=0 ;; esac
 	pointerOwn="${pointerOwn%%.*}"
-	type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	pointerSession="$( AgentsToolsSessionChatPointer "${2:-}" "collect:$1:tagged:$1" 2> /dev/null )" || :
 	case "${pointerSession%%.*}" in ''|*[!0123456789]*) pointerSession=0 ;; esac
@@ -1059,7 +1059,7 @@ AgentsToolsScheduleIdleNoWorkEnd(){ ## the run's spawn record
 	AgentsToolsDutyRoutineIs "$( AgentsToolsFrontmatterKey "$idleRecord" routine )" && return 1
 	## AN OPEN ASK OF ITS OWN IS WORK: the run waits on an answer, and its question ends that wait.
 	idleSession="$( AgentsToolsFrontmatterKey "$idleRecord" session-id )"
-	case "$idleSession" in ''|*[!A-Za-z0-9._-]*) idleSession="$idleSpawn" ;; esac
+	case "$idleSession" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) idleSession="$idleSpawn" ;; esac
 	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 	AgentsToolsPendingKeys has "session-id: $idleSession" && return 1
 	idleMember="$( AgentsToolsFrontmatterKey "$idleRecord" owner )"
@@ -1069,7 +1069,7 @@ AgentsToolsScheduleIdleNoWorkEnd(){ ## the run's spawn record
 	AgentsToolsScheduleDismiss "$idleRecord" "its work is done: its list holds nothing pending and it waits"
 }
 
-## The cache of a run, from its own log: what the harness said of the shared prefix on its last wake or rewind (round 1 of its leg, F10.7). `read`
+## The cache of a run, from its own log: what the harness said of the shared prefix on its last wake or rewind (round 1 of its leg). `read`
 ## where the prefix was read from the cache; `nothing` where it was written or cached nothing, so that the wake read nothing from the cache;
 ## `unknown` where no such line is known (a native CLI prints none, a run just begun has none).
 AgentsToolsScheduleDutyCache(){ ## spawn record
@@ -1108,7 +1108,7 @@ AgentsToolsScheduleInSession(){ ## the duty's spawn record, member
 ## THE KEEP-OR-STOP RULE: the cache numbers its run wrote on its own record decide, where they are there. A rebuild of the cache costs more
 ## than the wakes left before the next work time once the gap reaches the break-even count times the round, so the duty stops there. A round longer
 ## than the cache lives makes every wake a miss, so it stops too, and so does a last wake that read nothing. A rule that keeps holds the duty whatever
-## its idle time, since keeping is the cheaper course it just measured. A record carrying no numbers leaves the limits above to decide, as before.
+## its idle time, since keeping is the cheaper course it just measured. A record carrying no numbers leaves the limits above to decide.
 ## Idle: since the first `wait going idle` line of the stretch that ends its milestones.
 AgentsToolsScheduleDutyLifetime(){ ## the duty's spawn record, member, whether the flags allow (yes|no), whether the member is on vacation (yes|no)
 	local lifeRecord="$1" lifeMember="$2" lifeAllowed="$3" lifeVacation="${4:-no}" lifeSpawn lifeSince lifeIdle lifeLimit="" lifeWhy
@@ -1196,13 +1196,6 @@ AgentsToolsScheduleDayFirst(){ ## ask|record
 	return 0
 }
 
-## The work-duty sessions by the flags: a standing member holds one during worktime, magic-coordinator during worktime,
-## emergency and overtime. A standing member is every member of the roster but an identity record (human-owner) and the oncall and expert
-## ones, who are no standing members. One is started when its member has something to work on (AgentsToolsScheduleDemand), the work-duty
-## routine, `--spawn-session --routine <work-duty> <member>`; not while the member holds one already. Out of its flags a member is called by name only:
-## a mention of it in the team channel (AgentsToolsScheduleTagNews) starts its duty at any hour, and an untagged message, an inbox item or the board's news do
-## not; the team channel is read once in a TTL for all of them. What the flags do to a run that stands is not a dismissal at once:
-## AgentsToolsScheduleDutyLifetime decides, at each iteration, how long it lives (a mention newer than its idle start keeps it, out of its flags too).
 ## The started records of work-duty runs, a path a line: the kept list of started records (AgentsTools.StartedRecords.include) cut to those whose routine is a work-duty one,
 ## so a pass looks at the few runs that stand and never at every duty record there ever was.
 AgentsToolsScheduleStartedDutyRecords(){
@@ -1210,7 +1203,7 @@ AgentsToolsScheduleStartedDutyRecords(){
 	type AgentsToolsSpawnedStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.include"
 	startedAll="$( AgentsToolsSpawnedStartedRecords )"
 	[ -n "$startedAll" ] || return 0
-	printf '%s\n' "$startedAll" | LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 grep -l -E '^routine: [A-Za-z0-9-]+\.work-duty\.routine\.md$' 2> /dev/null
+	printf '%s\n' "$startedAll" | LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 grep -l -E '^routine: [A-Za-z0-9-]+\.work-duty\.routine\.md$' 2> /dev/null || :
 	return 0
 }
 
@@ -1224,6 +1217,13 @@ AgentsToolsScheduleDutyOrder(){
 	'
 }
 
+## The work-duty sessions by the flags: a standing member holds one during worktime, magic-coordinator during worktime,
+## emergency and overtime. A standing member is every member of the roster but an identity record (human-owner) and the oncall and expert
+## ones, who are no standing members. One is started when its member has something to work on (AgentsToolsScheduleDemand), the work-duty
+## routine, `--spawn-session --routine <work-duty> <member>`; not while the member holds one already. Out of its flags a member is called by name only:
+## a mention of it in the team channel (AgentsToolsScheduleTagNews) starts its duty at any hour, and an untagged message, an inbox item or the board's news do
+## not; the team channel is read once in a TTL for all of them. What the flags do to a run that stands is not a dismissal at once:
+## AgentsToolsScheduleDutyLifetime decides, at each iteration, how long it lives (a mention newer than its idle start keeps it, out of its flags too).
 AgentsToolsScheduleWorkDuty(){
 	local dutyFlags dutyWork=no dutyCoordinator=no dutyMember dutyDir dutyAllowed dutyRecord dutyLook="" dutyLookOut="" dutyWhy="" dutyWarmAt="" dutyStale dutyPace="" dutyOwners dutyUrgent="" dutyMagic="" dutyNow dutyVacation dutyInbox="" dutyRoutine dutyKeptRoutine dutyKeptSession dutyHold=""
 	## A step called alone is a pass of its own, so its one refusal line is its own too (AgentsToolsScheduleStartsAllowed).
@@ -1781,8 +1781,7 @@ AgentsToolsScheduleStartPending(){
 	local pendPassTaken="${agentsSchedulePassStarted:-}"
 	pendNow="${agentsSchedulePassNow:-$( date +%s )}"
 	## OUT OF WORKTIME ONLY THE COORDINATOR RUNS (the team's plan): with worktime, overtime and emergency all off, an approved pending item starts a session
-	## only when it is marked urgent or emergency. Without this, ending the night duties (AgentsToolsScheduleDutyLifetime) took away the duty each
-	## item was batched into, and the thread started a verify session for the next approved item every pass, all night. The others wait for worktime
+	## only when it is marked urgent or emergency. The others wait for worktime
 	## or for the coordinator's own dispatch.
 	AgentsToolsSchedulePassFlagsInto pendFlags
 	case "$pendFlags" in *"worktime: yes"*|*"overtime: yes"*|*"emergency: yes"*) pendOpen=yes ;; esac
@@ -1859,7 +1858,7 @@ AgentsToolsScheduleStartPending(){
 		pendRc=0
 		pendRoutine="$( AgentsToolsBoardItemHandler "$pendFile" 2> /dev/null )" || pendRc=$?
 		[ "$pendRc" = 0 ] || continue
-		pendRoutine="$( printf '%s\n' "$pendRoutine" | LC_ALL=C awk -F '\t' '$1 == "routine" { print $2 ; exit ; }' )"
+		pendRoutine="$( printf '%s\n' "$pendRoutine" | LC_ALL=C awk -F '\t' '$1 == "routine" && ! routineSeen++ { print $2 ; }' )"
 		case "$pendRoutine" in ''|-) continue ;; esac
 		## A verify of an item with nothing worked since its last verdict waits; one that has stood that way is re-armed to its build routine.
 		case "$pendRoutine" in
@@ -1869,7 +1868,7 @@ AgentsToolsScheduleStartPending(){
 					if AgentsReviewTools --intern-op-board-upsert-move-edit pending "$pendName" --from-state:pending \
 						--header:upsert:handler-routine:magic-team.epic-build.routine.md --context start-pending --log-verb:updated > /dev/null 2>&1 ; then
 						pendRoutine="$( AgentsToolsBoardItemHandler "$pendFile" 2> /dev/null )" || :
-						pendRoutine="$( printf '%s\n' "$pendRoutine" | LC_ALL=C awk -F '\t' '$1 == "routine" { print $2 ; exit ; }' )"
+						pendRoutine="$( printf '%s\n' "$pendRoutine" | LC_ALL=C awk -F '\t' '$1 == "routine" && ! routineSeen++ { print $2 ; }' )"
 						printf 'start-pending: %s re-armed: its verify ran and nothing followed, so its build routine runs\n' "$pendName"
 					fi
 					case "$pendRoutine" in
@@ -1923,7 +1922,7 @@ AgentsToolsScheduleStartPending(){
 				[ -n "$pendInline" ] || [ "$pendMark" = emergency ] || for pendOne in $pendMembers ; do
 					AgentsToolsScheduleMemberRuns "$pendOne" || continue
 					if [ -z "$pendFast" ] ; then
-						if MDAT_TOOL_PACE_MS=5000 AgentsToolsSchedulePaceText 2> /dev/null | LC_ALL=C grep -q 'a duty start is allowed' ; then pendFast=yes ; else pendFast=no ; fi
+						case "$( MDAT_TOOL_PACE_MS=5000 AgentsToolsSchedulePaceText 2> /dev/null )" in *'a duty start is allowed'*) pendFast=yes ;; *) pendFast=no ;; esac
 					fi
 					[ "$pendFast" = yes ] || continue 2
 				done
@@ -1948,7 +1947,7 @@ AgentsToolsScheduleStartPending(){
 		fi
 		## A MOVE THE BOARD REFUSES STARTS THAT ITEM'S SESSION ALONE: the queue goes on with the next item.
 		pendOut="$( set -- --advance-to-running magic-coordinator "$pendName" --from-state:pending ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.include" 2>&1 < /dev/null )" || {
-			printf 'start-pending: %s not moved to running, nothing started: %s\n' "$pendName" "$( printf '%s\n' "$pendOut" | LC_ALL=C grep -m 1 -E 'ERROR|REFUS' | LC_ALL=C cut -c1-300 )"
+			printf 'start-pending: %s not moved to running, nothing started: %s\n' "$pendName" "$( printf '%s\n' "$pendOut" | LC_ALL=C awk '/ERROR|REFUS/ && ! faultSeen++' | LC_ALL=C cut -c1-300 )"
 			continue
 		}
 		## SMALL WORK: the receipt says it went to the duty, and the duty is woken to read it in its scan, with no session spawned.

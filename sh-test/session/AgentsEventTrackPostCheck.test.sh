@@ -66,25 +66,25 @@ rigCount(){ ## file, fixed line -- how many lines are exactly it
 ## they are and each context text after `~ `; a section or a context outside a box reads the
 ## same with no BOX line before it. A text that is not JSON reads NOT-JSON.
 cat > "$rigTmp/view.awk" <<'RIG_VIEW_EOF'
-BEGIN { jfLibrary = 1 }
-{ doc = doc ( NR > 1 ? "\n" : "" ) $0 }
-function head() { if ( inBox && ! headed ) { print "BOX " title ( subtitle != "" ? " | " subtitle : "" ) ; headed = 1 } }
+BEGIN { jfLibrary = 1 ; }
+{ doc = doc ( NR > 1 ? "\n" : "" ) $0 ; }
+function head() { if ( inBox && ! headed ) { print "BOX " title ( subtitle != "" ? " | " subtitle : "" ) ; headed = 1 ; } }
 END {
-	if ( jfWalkText( doc ) != 0 ) { print "NOT-JSON" ; exit 1 }
+	if ( jfWalkText( doc ) != 0 ) { print "NOT-JSON" ; exit 1 ; }
 	prefix = ( jfRootChar == "[" ) ? "blocks" : ""
 	for ( i = 1 ; i <= jfNodeN ; i++ ) {
 		p = prefix jfNodePath[i] ; t = jfNodeType[i] ; v = jfNodeValue[i]
-		if ( view == "flat" ) { gsub( /\n/, "\\n", v ) ; print p "=" ( t == "{" || t == "[" ? t : "" ) v ; continue }
-		if ( p ~ /^blocks\.[0-9]+\.type$/ ) { inBox = ( v == "container" ) ; headed = 0 ; title = "" ; subtitle = "" ; pend = "" ; code = 0 }
-		else if ( p ~ /^blocks\.[0-9]+\.rich_text_title\.elements\.0\.elements\.[0-9]+\.name$/ ) { title = title "[" v "]" }
-		else if ( p ~ /^blocks\.[0-9]+\.rich_text_title\.elements\.0\.elements\.[0-9]+\.text$/ ) { pend = v }
-		else if ( p ~ /^blocks\.[0-9]+\.rich_text_title\.elements\.0\.elements\.[0-9]+\.style\.code$/ ) { code = 1 }
-		else if ( p ~ /^blocks\.[0-9]+\.rich_text_title\.elements\.0\.elements\.[0-9]+$/ ) { title = title ( code ? "`" pend "`" : pend ) ; pend = "" ; code = 0 }
-		else if ( p ~ /^blocks\.[0-9]+\.subtitle\.text$/ ) { subtitle = v }
-		else if ( p ~ /^blocks\.[0-9]+\.child_blocks\.[0-9]+\.text\.text$/ ) { head() ; print v }
-		else if ( p ~ /^blocks\.[0-9]+\.child_blocks\.[0-9]+\.elements\.[0-9]+\.text$/ ) { head() ; print "~ " v }
-		else if ( p ~ /^blocks\.[0-9]+\.text\.text$/ ) { print v }
-		else if ( p ~ /^blocks\.[0-9]+\.elements\.[0-9]+\.text$/ ) { print "~ " v }
+		if ( view == "flat" ) { gsub( /\n/, "\\n", v ) ; print p "=" ( t == "{" || t == "[" ? t : "" ) v ; continue ; }
+		if ( p ~ /^blocks\.[0-9]+\.type$/ ) { inBox = ( v == "container" ) ; headed = 0 ; title = "" ; subtitle = "" ; pend = "" ; code = 0 ; }
+		else if ( p ~ /^blocks\.[0-9]+\.rich_text_title\.elements\.0\.elements\.[0-9]+\.name$/ ) { title = title "[" v "]" ; }
+		else if ( p ~ /^blocks\.[0-9]+\.rich_text_title\.elements\.0\.elements\.[0-9]+\.text$/ ) { pend = v ; }
+		else if ( p ~ /^blocks\.[0-9]+\.rich_text_title\.elements\.0\.elements\.[0-9]+\.style\.code$/ ) { code = 1 ; }
+		else if ( p ~ /^blocks\.[0-9]+\.rich_text_title\.elements\.0\.elements\.[0-9]+$/ ) { title = title ( code ? "`" pend "`" : pend ) ; pend = "" ; code = 0 ; }
+		else if ( p ~ /^blocks\.[0-9]+\.subtitle\.text$/ ) { subtitle = v ; }
+		else if ( p ~ /^blocks\.[0-9]+\.child_blocks\.[0-9]+\.text\.text$/ ) { head() ; print v ; }
+		else if ( p ~ /^blocks\.[0-9]+\.child_blocks\.[0-9]+\.elements\.[0-9]+\.text$/ ) { head() ; print "~ " v ; }
+		else if ( p ~ /^blocks\.[0-9]+\.text\.text$/ ) { print v ; }
+		else if ( p ~ /^blocks\.[0-9]+\.elements\.[0-9]+\.text$/ ) { print "~ " v ; }
 	}
 }
 RIG_VIEW_EOF
@@ -233,13 +233,13 @@ rigRender activity "$rigTmp/k-nowhat" "$rigTmp/lines.nowhat"
 rigAssert "no box without a line in it: the activity block, its line left out, has none" \
 	"$( LC_ALL=C tr '\n' '|' < "$rigTmp/k-nowhat/000001" )" 'BOX [bust_in_silhouette] magic-tester | <!date^1893456540^{date_short_pretty} at {time}|2030-01-01 00:09 UTC>|📖 Read `x/only.md` → 10 B|'
 for rigGone in state review dismissed nonesuch ; do
-	rigRender "$rigGone" "$rigTmp/k-$rigGone" /dev/null ; rigNoneRc=$?
+	rigNoneRc=0 ; rigRender "$rigGone" "$rigTmp/k-$rigGone" /dev/null || rigNoneRc=$?
 	rigAssert "a kind the template has no block for renders nothing: $rigGone" "$rigNoneRc:$( rigPostCount "$rigTmp/k-$rigGone" )" 3:0
 done
 mkdir -p "$rigTmp/k-nosession"
 AgentsEventTrackPostRender error magic-tester "" "$rigTmp/k-nosession" /dev/null what=x
 rigAssert "no session: the system box's subtitle is its date alone, and its plain-text header leaves the session out" \
-	"$( rigBoxes "$rigTmp/k-nosession/000001.blocks" | head -1 | rigMask ):$( head -1 "$rigTmp/k-nosession/000001.plain.001" )" 'BOX [gear] system | <date {date_short_pretty} at {time}>:⚙️ system'
+	"$( rigBoxes "$rigTmp/k-nosession/000001.blocks" | sed -n 1p | rigMask ):$( head -1 "$rigTmp/k-nosession/000001.plain.001" )" 'BOX [gear] system | <date {date_short_pretty} at {time}>:⚙️ system'
 
 ## ---------------------------------------------------------------------------
 echo "-- a box is the approved structure: a full-width container, a rich_text title, one date under it --"
@@ -286,7 +286,7 @@ rigLongName="$( LC_ALL=C awk 'BEGIN { for ( n = 1 ; n <= 14 ; n++ ) printf "long
 mkdir -p "$rigTmp/k-longname"
 AgentsEventTrackPostRender notice "$rigLongName" "$rigRenderSid" "$rigTmp/k-longname" /dev/null what=x
 rigAssert "a subtitle is at most 150 characters, never cut inside its date: a name however long is its box's title, its subtitle the date" \
-	"$( rigBoxes "$rigTmp/k-longname/000001.blocks" | head -1 | rigMask ):$( [ "$( rigTextMax "$rigTmp/k-longname/000001.blocks" subtitle )" -le 150 ] && printf within || printf over )" "BOX [bust_in_silhouette] $rigLongName (run \`abcdef01\`) | <date {date_short_pretty} at {time}>:within"
+	"$( rigBoxes "$rigTmp/k-longname/000001.blocks" | sed -n 1p | rigMask ):$( [ "$( rigTextMax "$rigTmp/k-longname/000001.blocks" subtitle )" -le 150 ] && printf within || printf over )" "BOX [bust_in_silhouette] $rigLongName (run \`abcdef01\`) | <date {date_short_pretty} at {time}>:within"
 
 echo "-- a kind's secondary details are its box's context: small grey text under its lines --"
 rigRender refusal "$rigTmp/k-ctx" /dev/null what='Permission refused' tool=Write target=/x/README.md reason='not in the write-root set' \
@@ -914,8 +914,8 @@ sleep 5
 printf '%s\n' '2030-01-01T00:07:06Z TOOL Read path=/run/2 -> ok' >> "$rigRunFeed"
 sleep 12
 rigRunSends="$( LC_ALL=C grep -c '^BEGIN ' "$rigSends" )"
-rigProcSignal TERM "$rigRunPid" ; wait "$rigRunPid" 2> /dev/null
-rigRunSentAt="$( LC_ALL=C sed -n 's/^BEGIN //p' "$rigSends" | head -1 )"
+rigProcSignal TERM "$rigRunPid" || : ; wait "$rigRunPid" 2> /dev/null || :
+rigRunSentAt="$( LC_ALL=C sed -n 's/^BEGIN //p' "$rigSends" | sed -n 1p )"
 rigAssert "the poster holds its first line through the window: one post, both lines, in order" \
 	"$rigRunSends:$( LC_ALL=C grep -o '/run/[12]' "$rigSends" | LC_ALL=C tr '\n' ' ' )" "1:/run/1 /run/2 "
 rigAssert "and that post goes no sooner than 7 s after the first line" "$( [ -n "$rigRunSentAt" ] && [ $(( rigRunSentAt - rigRunAt )) -ge 7 ] && printf yes || printf no )" yes
@@ -931,7 +931,7 @@ rigTermPid=$! ; rigProcNote "$rigTermPid"
 printf '%s\n' '2030-01-01T00:07:01Z TOOL Read path=/term/1 -> ok' >> "$rigTermWs/.local/agents/sessions/rig-term/feed"
 rigTermWait=0
 while [ ! -f "$rigTmp/term.inpost" ] && [ "$rigTermWait" -lt 200 ] ; do sleep 0.1 ; rigTermWait=$(( rigTermWait + 1 )) ; done
-rigProcSignal TERM "$rigTermPid" ; wait "$rigTermPid" 2> /dev/null
+rigProcSignal TERM "$rigTermPid" || : ; wait "$rigTermPid" 2> /dev/null || :
 rigAssert "a TERM during a window's post ends the poster after it: the window is posted once" \
 	"$( [ "$rigTermWait" -lt 200 ] && printf posting || printf never ):$( LC_ALL=C grep -c -F '/term/1' "$rigTmp/term.posts" )" "posting:1"
 ## The real send, its op a fake: what the feed hands the post op.
@@ -1026,8 +1026,8 @@ rigOp(){ ## stdin file, op arguments... -- stdout to op.out, stderr to op.err, r
 		' rig "$@" < "$opIn" > "$rigTmp/op.out" 2> "$rigTmp/op.err" &
 	opGroup=$!
 	set +m
-	wait "$opGroup"
-	rigOpRc=$?
+	rigOpRc=0
+	wait "$opGroup" || rigOpRc=$?
 	while [ "$opWait" -lt 600 ] && pgrep -g "$opGroup" > /dev/null 2>&1 ; do sleep 0.1 ; opWait=$(( opWait + 1 )) ; done
 	[ -n "${rigNoPush:-}" ] || rigPush
 }
@@ -1416,6 +1416,7 @@ LC_ALL=C grep -v '^SLACK_CHANNEL_MAGIC_TEAM=' "$rigEnvFile" > "$rigTmp/agent.env
 rigSpawnArgs=( --dispatch-doc:none )
 rigSpawn(){ ## the CLI the stand-in launches[, parent spawn id, session id] -- stdout to op.out, stderr to op.err, rc to rigOpRc
 	local spawnThreadArg="--session-thread:event-track"
+	rigOpRc=0
 	[ -z "${3:-}" ] || spawnThreadArg=""
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigOpPath" \
 		MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/data" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
@@ -1426,8 +1427,7 @@ rigSpawn(){ ## the CLI the stand-in launches[, parent spawn id, session id] -- s
 			case "$MDAT_DATA_ROOT" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MDAT_DATA_ROOT outside the rig tree" >&2 ; exit 99 ;; esac
 			case "$( command -v curl )" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: curl is not the rig fake" >&2 ; exit 99 ;; esac
 			cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-agent-spawn-proxy "$RIG_MEMBER" "$@" --wait ${RIG_THREAD_ARG:+"$RIG_THREAD_ARG"} --context rig-spawn-track
-		' rig ${rigSpawnArgs[@]+"${rigSpawnArgs[@]}"} < "$rigTmp/spawn.brief" > "$rigTmp/op.out" 2> "$rigTmp/op.err"
-	rigOpRc=$?
+		' rig ${rigSpawnArgs[@]+"${rigSpawnArgs[@]}"} < "$rigTmp/spawn.brief" > "$rigTmp/op.out" 2> "$rigTmp/op.err" || rigOpRc=$?
 	rigPush
 }
 ## The posts in the order they were made, one line each: n, thread_ts or "root", and its first label.
@@ -1435,9 +1435,9 @@ rigPostsMade(){
 	local madeN madeTotal madeThread
 	madeTotal="$( cat "$rigTmp/scenario/posts" 2>/dev/null || echo 0 )"
 	for madeN in $( seq 1 "$madeTotal" ) ; do
-		madeThread="$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigTmp/scenario/post.$madeN" | head -1 )"
+		madeThread="$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigTmp/scenario/post.$madeN" | sed -n 1p )"
 		printf '%s %s %s\n' "$madeN" "${madeThread:-root}" \
-			"$( LC_ALL=C grep -o -e '🚀 session start' -e '▶️ run start' -e '⚠️ notice' -e '🏁 run end' -e '📦 handback' -e '🚫 refusal' -e '✅ permission granted' -e '📋 board housekeeping' "$rigTmp/scenario/post.$madeN" | head -1 | LC_ALL=C tr ' ' '_' )"
+			"$( LC_ALL=C grep -o -e '🚀 session start' -e '▶️ run start' -e '⚠️ notice' -e '🏁 run end' -e '📦 handback' -e '🚫 refusal' -e '✅ permission granted' -e '📋 board housekeeping' "$rigTmp/scenario/post.$madeN" | sed -n 1p | LC_ALL=C tr ' ' '_' )"
 	done
 }
 
@@ -1500,11 +1500,11 @@ rigStore="$rigTmp/ws/.local/agents"
 rigReset
 { cat "$rigTmp/agent.env.base" ; printf 'SPAWN_TIER_NORMAL=rig-cli\n' ; } > "$rigEnvFile" ; printf 'PRESET_CLI_SERVICE=rig-cli\n' > "${rigEnvFile%/*}/preset-rig-cli.agent.env"
 rigSpawnMember=magic-coordinator rigSpawn rig-cli
-rigCow="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigTmp/op.out" | head -1 )"
+rigCow="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigTmp/op.out" | sed -n 1p )"
 [ -n "$rigCow" ] && [ -f "$rigStore/spawned/$rigCow/$rigCow.spawn.md" ] || rigRefuse "the rig did not start a coworking session: $( LC_ALL=C grep -m1 ERROR "$rigTmp/op.err" )"
 { cat "$rigTmp/agent.env.base" ; printf 'SPAWN_TIER_NORMAL=scaleway\nSPAWN_HARNESS_TIER=light\n' ; } > "$rigEnvFile" ; printf 'PRESET_CLI_SERVICE=scaleway\n' > "${rigEnvFile%/*}/preset-scaleway.agent.env"
 rigSpawnMember=magic-tester rigSpawn rig-other "$rigCow" "$rigCow"
-rigJoiner="$( ls "$rigStore/spawned/$rigCow"/*.spawn.md 2>/dev/null | LC_ALL=C sed -e 's:.*/::' -e 's:\.spawn\.md$::' | LC_ALL=C grep -v -x -F "$rigCow" | head -1 )"
+rigJoiner="$( ls "$rigStore/spawned/$rigCow"/*.spawn.md 2>/dev/null | LC_ALL=C sed -e 's:.*/::' -e 's:\.spawn\.md$::' | LC_ALL=C grep -v -x -F "$rigCow" | sed -n 1p )"
 [ -n "$rigJoiner" ] || rigRefuse "the rig's second spawn did not join the session's sandbox: $( LC_ALL=C grep -m1 ERROR "$rigTmp/op.err" )"
 rigCowThread="1700000001.000101"
 rigAssert "two spawns in one session share one thread: the starter's start is its first post, and everything after is a reply in it, the joiner's start too" \
@@ -1566,7 +1566,7 @@ env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/b
 		printf "2030-01-01T00:20:07Z TOOL Read path=/a/starter-5.md -> ok 10B/1L 1ms\n" >> "$MMDAPP/.local/agents/sessions/$RIG_A/feed"
 		printf "2030-01-01T00:20:07Z TOOL Read path=/b/joiner-5.md -> ok 10B/1L 1ms\n" >> "$MMDAPP/.local/agents/sessions/$RIG_B/feed"
 		sleep 12
-		rigProcSignal TERM "$feedA" "$feedB" ; wait "$feedA" "$feedB" 2>/dev/null
+		rigProcSignal TERM "$feedA" "$feedB" || : ; wait "$feedA" "$feedB" 2>/dev/null || :
 	' > "$rigTmp/feed.out" 2> "$rigTmp/feed.err"
 rigPush
 rigFeedPosts(){ ## -> the numbers of the posts the feed made
@@ -1599,11 +1599,11 @@ echo "   the second participant's refusal, grant and housekeeping, and a session
 rigPostNo(){ cat "$rigTmp/scenario/posts" 2>/dev/null || echo 0 ; }
 rigPostThread(){ ## post number -> its thread, or root
 	local threadOf
-	threadOf="$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigTmp/scenario/post.$1" 2>/dev/null | head -1 )"
+	threadOf="$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigTmp/scenario/post.$1" 2>/dev/null | sed -n 1p )"
 	printf '%s' "${threadOf:-root}"
 }
 rigOp /dev/null --intern-op-permission-refusal-log magic-tester --session-id "$rigJoiner" --tool Write --target /x/rig-cow.txt --reason rig
-rigCowRefusal="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | head -1 )"
+rigCowRefusal="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | sed -n 1p )"
 [ -n "$rigCowRefusal" ] || rigRefuse "the rig logged no refusal for the joiner: $( LC_ALL=C grep -m1 ERROR "$rigTmp/op.err" )"
 rigAssert "the joiner's refusal is a reply in the session's thread, naming its member and its run" \
 	"$( rigPostThread "$( rigPostNo )" ):$( rigBoxes "$rigTmp/scenario/post.$( rigPostNo )" | LC_ALL=C grep -e '^BOX ' -e '^🚫' -e '^member: ' | rigMask | LC_ALL=C tr '\n' '|' )" \
@@ -1639,7 +1639,7 @@ rigOwnBefore="$( rigPostNo )"
 { cat "$rigTmp/agent.env.base" ; printf 'SPAWN_TIER_NORMAL=rig-cli\n' ; } > "$rigEnvFile" ; printf 'PRESET_CLI_SERVICE=rig-cli\n' > "${rigEnvFile%/*}/preset-rig-cli.agent.env"
 rigSpawn rig-cli
 cp "$rigTmp/agent.env.base" "$rigEnvFile"
-rigOwn="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigTmp/op.out" | head -1 )"
+rigOwn="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigTmp/op.out" | sed -n 1p )"
 rigAssert "a spawn starting its own session opens its own thread: its start post is a first post, with its own session box, recorded under its own id" \
 	"$( [ -n "$rigOwn" ] && [ "$rigOwn" != "$rigCow" ] && printf other || printf same ):$( rigPostThread "$(( rigOwnBefore + 1 ))" ):$( LC_ALL=C grep -c -F '"name":"thread"' "$rigTmp/scenario/post.$(( rigOwnBefore + 1 ))" ):$( cat "$rigStore/sessions/$rigOwn/event-track.thread" 2>/dev/null )" \
 	"other:root:1:CRIGTRACK:1700000001.$( printf '%06d' "$(( 100 + rigOwnBefore + 1 ))" )"
@@ -1684,10 +1684,10 @@ rigReset
 { cat "$rigTmp/agent.env.base" ; printf 'SPAWN_TIER_NORMAL=rig-cli\n' ; } > "$rigEnvFile" ; printf 'PRESET_CLI_SERVICE=rig-cli\n' > "${rigEnvFile%/*}/preset-rig-cli.agent.env"
 rigSpawnArgs=( --from-board task-rig-start.md --dispatch-doc:create --description 'fix the loader for the vars file' )
 rigSpawn rig-cli
-rigTaskDispatch="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/op.out" | head -1 )"
-rigTaskSession="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigTmp/op.out" | head -1 )"
+rigTaskDispatch="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/op.out" | sed -n 1p )"
+rigTaskSession="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigTmp/op.out" | sed -n 1p )"
 [ -n "$rigTaskDispatch" ] || rigRefuse "the rig's spawn made no dispatch item: $( LC_ALL=C grep -m1 ERROR "$rigTmp/op.err" )"
-rigTaskDispatchFile="$( ls "$rigTmp/data/board"/*/"$rigTaskDispatch" 2>/dev/null | head -1 )"
+rigTaskDispatchFile="$( ls "$rigTmp/data/board"/*/"$rigTaskDispatch" 2>/dev/null | sed -n 1p )"
 rigAssert "its start entry: the description on the first line, the task's title with both names, and the task's own text below" \
 	"$( rigBoxes "$rigTmp/scenario/post.1" | LC_ALL=C awk '/^BOX / { boxNo++ ; } boxNo == 2' | LC_ALL=C sed -n '2,4p' | LC_ALL=C tr '\n' '|' )" \
 	"▶️ run start — fix the loader for the vars file|📋 Fix the vars loader · \`task-rig-start\` · \`${rigTaskDispatch%.md}\`|The loader drops a variable whose value holds an equals sign. It must keep the whole value! Add a check for it. Then run the suite?|"
@@ -1698,8 +1698,8 @@ rigAssert "the description is kept on the dispatch record and on the spawn's rec
 printf 'Check the loader against the three sample files. Report what differs.\n' > "$rigTmp/spawn.brief"
 rigSpawnArgs=( --from-stdin --dispatch-doc:create )
 rigSpawnMember=magic-coordinator rigSpawn rig-cli "$rigTaskSession" "$rigTaskSession"
-rigJoinDispatch="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/op.out" | head -1 )"
-rigJoinStart="$( LC_ALL=C grep -l -F 'joined `' "$rigTmp/scenario"/post.[0-9]* 2>/dev/null | head -1 )"
+rigJoinDispatch="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/op.out" | sed -n 1p )"
+rigJoinStart="$( LC_ALL=C grep -l -F 'joined `' "$rigTmp/scenario"/post.[0-9]* 2>/dev/null | sed -n 1p )"
 rigAssert "a joiner's start entry shows its own: no description on its first line, its own dispatch and its own brief's text" \
 	"$( rigBoxes "${rigJoinStart:-/dev/null}" | LC_ALL=C sed -n '2,4p' | LC_ALL=C tr '\n' '|' )" \
 	"▶️ run start · joined \`${rigTaskSession:0:8}\`|📋 Spawn-proxy dispatch: magic-coordinator · \`${rigJoinDispatch%.md}\`|Check the loader against the three sample files. Report what differs.|"
@@ -1730,7 +1730,7 @@ rigReset
 rigOp "$rigLines" --intern-op-event-track-post magic-tester event-track --kind feed --session-id "$rigOriginSid" --from-stdin
 rigAssert "a post about a run with a record: its box names the run's routine, and its metadata carries it as the origin" \
 	"$rigOpRc:$( rigBoxes "$rigTmp/scenario/post.1" | LC_ALL=C grep -c -F 'BOX [bust_in_silhouette] magic-tester/work-duty' ):$( rigYes env LC_ALL=C grep -q -F "\"tracking\":\"feed\",\"session\":\"$rigOriginSid\",\"origin\":\"work-duty\"}}" "$rigTmp/scenario/post.1" )" "0:1:yes"
-( MMDAPP="$rigTmp/ws" AgentsEventTrackPostQueueLines magic-tester "$rigOriginSid" CRIGTRACK 1700000000.000100 "$rigLines" feed ) > /dev/null 2>&1 ; rigQueueRc=$?
+rigQueueRc=0 ; ( MMDAPP="$rigTmp/ws" AgentsEventTrackPostQueueLines magic-tester "$rigOriginSid" CRIGTRACK 1700000000.000100 "$rigLines" feed ) > /dev/null 2>&1 || rigQueueRc=$?
 rigAssert "a window queued into a thread carries the origin in its metadata too" \
 	"$rigQueueRc:$( LC_ALL=C grep -rl -F "\"session\":\"$rigOriginSid\",\"origin\":\"work-duty\"}}" "$rigTmp/ws/.local/cache/comms" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0:1"
 if [ "$rigFailCount" -ne 0 ] ; then

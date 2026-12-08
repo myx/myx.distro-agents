@@ -26,7 +26,7 @@ function AgentsConsoleCompletionHelperAgents(){
 		*.fn.sh)
 			local cmd="${COMP_WORDS[0]}"
 			if [ "$compPrompt" = "$cmd " ] && [ "$COMP_CWORD" -eq 1 ] && command -v "$cmd" >/dev/null 2>&1; then
-				## The help viewer (F12.1): a *.fn.sh command typed whole, followed by a space,
+				## The help viewer: a *.fn.sh command typed whole, followed by a space,
 				## shows its help in a scrollable view where the terminal allows it, and falls
 				## back to the plain dump where it does not.
 				(
@@ -43,7 +43,7 @@ function AgentsConsoleCompletionHelperAgents(){
 				return 0
 			fi
 			## An option of the help typed as the completion prefix: the help opens scrolled to
-			## that option's declaration, highlighted for a moment (F12.1).
+			## that option's declaration, highlighted for a moment.
 			if [ "$COMP_CWORD" -eq 1 ] && [ "${cur:-}" != "${cur#-}" ] && command -v "$cmd" >/dev/null 2>&1; then
 				(
 					COMP_CWORD= COMP_WORDS=

@@ -15,7 +15,7 @@ case "$1" in
 		shift
 		## THE MEMBER AS ITS HELP STATES IT: `--member-help [--team-member <team-member>]`, the calling member where none is named. One
 		## positional stands for it -- the member this call acts as, which the front door puts ahead of the operation -- and a second one,
-		## an empty one included, is one argument too many and is refused (S21.3).
+		## an empty one included, is one argument too many and is refused.
 		local targetMember="" helpWord helpCount=0
 		while [ $# -gt 0 ] ; do
 			case "$1" in
@@ -104,7 +104,7 @@ case "$1" in
 					"--owner-*"
 				)
 			;;
-			## A root console with no team member resolved falls to this (S21.20): the implied-member
+			## A root console with no team member resolved falls to this: the implied-member
 			## default that fills every front tool's own first argument is this call's OWN identity,
 			## never the member whose help is wanted, so filling it in here just hides the real gap.
 			user-*)

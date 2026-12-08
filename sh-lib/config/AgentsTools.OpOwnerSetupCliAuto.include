@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.OpOwnerSetupCliAuto.include -- the operation `--owner-setup-cli-auto`, sourced by AgentsTools.Owner.include with the operation's arguments.
-## --owner-setup-cli-auto (F13.4) -- which of the vendor CLIs the console starts, claude-native or copilot-native, is installed and works on this machine, and the setup of the first that does.
-## A bare call and --check are the read-only diagnosis; --apply carries out `--owner-setup-<that CLI> --apply`, so the one mechanism makes the preset named as that CLI and points SPAWN_TIER_NORMAL at it.
-## The detection is here, run by a person or by the console, and never at a spawn: a spawn resolves its tier's preset and scans no PATH (AgentsReviewCliResolved).
-## Declared ahead of --owner-setup-*), which would take it for a domain of that family.
+## AgentsTools.OpOwnerSetupCliAuto.include -- `--owner-setup-cli-auto`: the first vendor CLI that works here, and its setup.
+## Detection is for a person or the console, never for a spawn. Its arm stands ahead of --owner-setup-*).
 		shift
-		local autoOperation="--check" autoPick="" autoOne autoWhy autoRc autoNow autoToolPath="DistroAgentsTools.fn.sh"
+		local autoOperation="--check" autoPick="" autoOne autoWhy autoRc autoNow
 		case "${1:-}" in
 			''|--check) ;;
 			--apply) autoOperation="--apply" ;;
@@ -32,12 +29,11 @@
 				[ "$autoOperation" != "--check" ] || echo "$( printf '%s' "$autoOne" | LC_ALL=C tr 'a-z-' 'A-Z_' )_WORKS: FAIL"$'\n'"  warn: $autoWhy"
 			fi
 		done
-		## Read only where the scope file already exists: a --select creates the file it reads, and a check writes nothing.
-		## What a spawn resolves is `now` (the reader every spawn uses: the CLI service of the preset its tier names, and none where no tier is set).
+		## What a spawn resolves now. Read only where the scope exists, so a check writes nothing.
 		autoNow=""
 		type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include" || { set +e ; return 1 ; }
 		if AgentsSettingsScopeHas "${MMDAPP%/}" "magic-team" ; then
-			autoNow="$( AgentsToolsOwnerSpawnCli "${MMDAPP%/}" )" || :
+			autoNow="$( MMDAPP="${MMDAPP%/}" MDAT_SPAWN_PRESET="" ; type AgentsToolsPresetSpawnCli > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" || exit 1 ; AgentsToolsPresetSpawnCli 2> /dev/null )" || :
 		fi
 		if [ -z "$autoPick" ] ; then
 			if [ "$autoOperation" = "--check" ] ; then
@@ -54,7 +50,7 @@
 			echo "SPAWN_CLI_AUTO: OK"
 			echo "  pick: $autoPick, the first of $agentsCliServiceAutoOrder that works"
 			echo "  now:  the spawns start ${autoNow:-nothing (no tier is set)}"
-			echo "  fix:  $autoToolPath --owner-setup-cli-auto --apply"
+			echo "  fix:  DistroAgentsTools.fn.sh --owner-setup-cli-auto --apply"
 			return 0
 		fi
 		echo "# $MDSC_CMD --owner-setup-cli-auto --apply: $autoPick is the first of $agentsCliServiceAutoOrder that works; carrying out --owner-setup-$autoPick --set-as-default --apply (the spawns start ${autoNow:-nothing} now)"
@@ -62,7 +58,7 @@
 		( DistroAgentsTools "--owner-setup-$autoPick" --set-as-default --apply ) || autoRc=$?
 		[ "$autoRc" = 0 ] || echo "⛔ ERROR: $MDSC_CMD --owner-setup-cli-auto --apply: --owner-setup-$autoPick --set-as-default --apply did not end well, what it says is above" >&2
 		## Written is not in effect: asked again as a spawn asks it, and said plainly where a tier preset stands ahead of the setting just written.
-		autoNow="$( AgentsToolsOwnerSpawnCli "${MMDAPP%/}" )" || :
+		autoNow="$( MMDAPP="${MMDAPP%/}" MDAT_SPAWN_PRESET="" ; type AgentsToolsPresetSpawnCli > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" || exit 1 ; AgentsToolsPresetSpawnCli 2> /dev/null )" || :
 		if [ "$autoNow" != "$autoPick" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --owner-setup-cli-auto --apply: SPAWN_TIER_NORMAL was pointed at the preset $autoPick, but a spawn still resolves ${autoNow:-nothing} -- look at the preset it names" >&2
 			autoRc=1

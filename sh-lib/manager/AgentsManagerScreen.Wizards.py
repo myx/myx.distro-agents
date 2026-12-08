@@ -1,6 +1,5 @@
 ##
-## AgentsManagerScreen.Wizards.py -- the configuration wizards: a form of one step or of several, answered in dialogs, and then applied by the tooling (F11.7 of
-## the refactorings epic).
+## AgentsManagerScreen.Wizards.py -- the configuration wizards: a form of one step or of several, answered in dialogs, and then applied by the tooling.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
 ## order of its PARTS, and it is never run by itself. The part is plain text of the screen.
 ##
@@ -93,9 +92,6 @@ def wizardStepAt(state, direction):
 ## that are not skipped has.
 ## The answers a step already holds are put back into it when it opens again, over what its
 ## fill says stands now: going back to a step and on again applies what was answered there.
-## Without this a step re-opened is filled from the tooling as it stands, the answers given
-## to it before are gone, and the wizard applies nothing at all when they were the only
-## change (`back` to look at the name, then Finish: the edit was never sent).
 def wizardRestore(dialog, answers):
     for control in dialog["controls"]:
         if control["name"] not in answers:
@@ -168,7 +164,7 @@ def wizardAnswer(held, step, name, default=""):
     return held["answers"].get(step, {}).get(name, default)
 
 
-## ---- the wizard of the CLI service: a preset, and the team's tiers (F10.1 to F10.3) ----
+## ---- the wizard of the CLI service: a preset, and the team's tiers ----
 
 ## What `--manager-wizard-read cli-service` printed: the choices (option rows), the credentials each service reads, what each preset holds (preset rows) and
 ## what the team holds (team rows). A credential is in its one form.
@@ -251,11 +247,7 @@ def cliEndpointFill(held, preset):
 
 
 ## The options of a choice of a preset, and what it holds: a value the tooling's choices do not
-## name is an option of its own, shown as it stands. The apply still takes a value an older
-## release wrote (`default`, `hard` and `none` for the effort; a cache lifetime that is no
-## longer offered), and a form that cannot show it falls back to its first option, which is
-## "not set" -- so an edit that never touched it would send nothing for it, and nothing there
-## takes the setting out. A person's own value is never taken out by an edit that left it alone.
+## name is an option of its own, shown as it stands, so an edit that leaves it alone keeps it.
 def cliChoiceFill(held, preset, key, choices):
     options = [("", "not set")] + [(name, name) for name in choices]
     value = presetHeld(held, preset, key)
@@ -315,8 +307,7 @@ def cliStepServiceFields(state, held):
     else:
         controls.append({"name": "service", "kind": "radios", "label": "CLI service"})
         fill["service"] = {"options": [(name, name) for name in data["services"]], "value": data["services"][0]}
-    ## The endpoint belongs to the service chosen just above, and is asked for on edit too, where the service itself is not: the preset
-    ## that made the owner ask ("IF THERE IS NO INPUT FOR SERVICE URL?") is the one already there, pointed at a service with no leg.
+    ## The endpoint belongs to the service chosen just above, and is asked for on edit too, where the service itself is not.
     controls.append(cliEndpointControl())
     fill.update(cliEndpointFill(held, preset))
     controls += cliModelControls()
@@ -404,7 +395,7 @@ def cliApplyExtend(state, held):
     return cliApply(held, pairs)
 
 
-## ---- the local form (sketch 13.4): a local preset's model is one of the models installed on this machine, never a free text field ----
+## ---- the local form: a local preset's model is one of the models installed on this machine, never a free text field ----
 
 def cliStepLocalFields(state, held):
     preset = wizardPreset(held)
@@ -511,7 +502,7 @@ for keyWhat in KEY_WIZARDS:
     globals()["keyApply" + keyWhat.capitalize()] = keyApply(keyWhat)
 
 
-## ---- the wizards of the keys this account trusts: added and removed in its authorized keys (C1) ----
+## ---- the wizards of the keys this account trusts: added and removed in its authorized keys ----
 
 ## What each of the two says before it is done, and the word that confirms what cannot be undone.
 TRUST_KEY_WIZARDS = {
@@ -626,8 +617,8 @@ def parseHarnessForms(readKey, level, text):
 ROW_FORMS["harness-forms"] = {"parse": parseHarnessForms}
 
 
+## A form's row shows nothing of its own in the right pane: the folder's table says what it holds.
 def harnessFocus(state, row):
-    held = row.get("harness-form")
     return None
 
 
@@ -743,7 +734,7 @@ ACTION_FITS["wizard"] = lambda state, row: wizardOfRow(state, row) is not None
 ACTION_REFUSALS["wizard"] = lambda state, row: "it has no wizard"
 
 
-## `Auto-select CLI...` (F13.4), on `CLI Presets and Tiers` in the configuration, where the wizard of the CLI service is: it runs the owner's check of which vendor CLI works here, in the big output dialog
+## `Auto-select CLI...`, on `CLI Presets and Tiers` in the configuration, where the wizard of the CLI service is: it runs the owner's check of which vendor CLI works here, in the big output dialog
 ## that a command of a workspace runs in, and where that ended with status 0 the dialog offers the apply as a button of its own. The screen computes nothing: which CLI works is what
 ## the check says, and whether the apply is offered is the status it ended with.
 CLI_AUTO_CHECK = ["--owner-setup-cli-auto", "--check"]
@@ -760,7 +751,7 @@ ACTION_FITS["cliauto"] = lambda state, row: wizardOfRow(state, row) == "cli-serv
 ACTION_REFUSALS["cliauto"] = lambda state, row: "it has no CLI to select"
 
 
-## The server keys that are the account's, which the wizards make, replace and remove (by their names, since a group is no longer a kind of key: F11.7);
+## The server keys that are the account's, which the wizards make, replace and remove, by their names;
 ## a host key of the server and a key it trusts are not.
 KEY_MAKE_KEYS = ("deploy", "generated", "outgoing")
 

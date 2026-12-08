@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsDocSelfCheck.awk -- the text half of the rule set `document` of the one validator (F5.7), read in ONE pass over
+## AgentsDocSelfCheck.awk -- the text half of the rule set `document` of the one validator, read in ONE pass over
 ## ONE document. A document is checked against itself: what it cites, what it counts, what it adds up, what it says twice.
 ## Needs no store, no model and no decision. Run by AgentsToolsDocValidateSelfCheck (AgentsTools.InternDocValidate.include),
 ## which answers the records that ask the filesystem, the board or the places; this file reads text only.
@@ -382,7 +382,7 @@ function readHeading(levelIn, textIn, lineNo,   parentKey, level, idText, idFull
 	headN++ ; headLevel[headN] = levelIn ; headText[headN] = textIn ; headLn[headN] = lineNo ; headParent[headN] = parentKey ;
 	if (((parentKey SUBSEP levelIn SUBSEP textIn) in headFirst) == 0) headFirst[parentKey SUBSEP levelIn SUBSEP textIn] = headN ;
 	else { headDup++ ; headDupIdx[headDup] = headN ; headDupOf[headDup] = headFirst[parentKey SUBSEP levelIn SUBSEP textIn] ; }
-	## An id at the start of the heading (S5, F5.1): ids of one kind ascend among the headings of one place.
+	## An id at the start of the heading: ids of one kind ascend among the headings of one place.
 	if (match(textIn, /^[A-Z]+[0-9]+([.][0-9]+)?/)) {
 		idFull = substr(textIn, RSTART, RLENGTH) ; idText = idFull ; afterCh = charAt(textIn, RLENGTH + 1) ;
 		if (afterCh == "" || afterCh !~ /[A-Za-z0-9]/) {

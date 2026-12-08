@@ -281,9 +281,9 @@ AgentsHarnessToolWriteRun(){
 	if AgentsHarnessWriteExcluded "$toolPath" ; then
 		AgentsHarnessRefusal Write "$toolPath" "ERROR: path is in a team store that an unattended session never writes with Write or Edit -- use the team tooling operation for it: $toolPath" ; return 0
 	fi
-	## A MAGIC.md CHANGES THROUGH ITS OPERATION ALONE (S10.23): three runs on two days changed one by hand, so the tool refuses the file by its name and names the way.
+	## A MAGIC.md CHANGES THROUGH ITS OPERATION ALONE: the tool refuses the file by its name and names the way.
 	case "${toolPath##*/}" in MAGIC.md)
-		AgentsHarnessRefusal Write "$toolPath" "ERROR: a MAGIC.md changes through DistroAgentsKnowledge --magic-section-upsert <path> --section <heading> alone, one section a call, never Write or Edit (S10.23) -- nothing was written: $toolPath" ; return 0
+		AgentsHarnessRefusal Write "$toolPath" "ERROR: a MAGIC.md changes through DistroAgentsKnowledge --magic-section-upsert <path> --section <heading> alone, one section a call, never Write or Edit -- nothing was written: $toolPath" ; return 0
 	;; esac
 	## A SKILLSET FILE CHANGES BY ITS MAINTAINERS' AGREEMENT, WRITTEN BY magic-librarian (magic-team.armed.md, the quorum rule): a member that edits
 	## its own reference modules after two guides is held by the tool, not by a third guide. A member's inbox folders under its skillset folder
@@ -489,11 +489,11 @@ AgentsHarnessToolEditRun(){
 		editsSource="$editsOut" ; editsOut="$editsSpare" ; editsSpare="$editsSource"
 		editsIndex=$(( editsIndex + 1 ))
 	done
-	## A MAGIC.md CHANGES THROUGH ITS OPERATION ALONE (S10.23), as for Write: refused by its name, nothing written.
+	## A MAGIC.md CHANGES THROUGH ITS OPERATION ALONE, as for Write: refused by its name, nothing written.
 	case "${toolPath##*/}" in MAGIC.md)
 		type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 		AgentsToolsLocalLockGive "$toolLock"
-		AgentsHarnessRefusal Edit "$toolPath" "ERROR: a MAGIC.md changes through DistroAgentsKnowledge --magic-section-upsert <path> --section <heading> alone, one section a call, never Write or Edit (S10.23) -- nothing was written: $toolPath" ; return 0
+		AgentsHarnessRefusal Edit "$toolPath" "ERROR: a MAGIC.md changes through DistroAgentsKnowledge --magic-section-upsert <path> --section <heading> alone, one section a call, never Write or Edit -- nothing was written: $toolPath" ; return 0
 	;; esac
 	## A skillset file changes by its maintainers' agreement, written by magic-librarian, as for Write; a member's inbox folders stay its own.
 	case "$toolPath" in

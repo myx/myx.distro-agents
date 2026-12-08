@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.Contacts.include -- the functions of DistroAgentsContacts.fn.sh (F7.10): the people subsystem. Sourced for its functions only;
+## AgentsTools.Contacts.include -- the functions of DistroAgentsContacts.fn.sh: the people subsystem. Sourced for its functions only;
 ## $MDSC_CMD is the caller's.
 ##
 ## THE STORE is the team data root's `contacts/` (committed with the rest by the team data commit): one file a person,

@@ -24,7 +24,6 @@
 agentsDecisionsKinds=" answer verdict resolved dismissed clarification handback review handler approval "
 
 ## The board path of an item, by name (with or without .md, a board/<state>/ prefix dropped).
-
 ## Prints nothing and rc 1 when no board state holds it.
 AgentsToolsDecisionsItemPath(){ ## item name
 	local pathFound
@@ -34,7 +33,6 @@ AgentsToolsDecisionsItemPath(){ ## item name
 }
 
 ## The item an ask belongs to, as its name without .md: the first item name in <task ref>
-
 ## that a board state holds, else the `spawns:` dispatch item of the session's own spawn
 ## record, else nothing (rc 1).
 AgentsToolsDecisionsItemFromRef(){ ## task ref text, session id
@@ -65,9 +63,7 @@ AgentsToolsDecisionsNorm(){ ## text
 ## The marker line that makes a `## Decisions` heading the item's own.
 ## awk functions over line[1..n], shared by the reader and the board edit, so both take the
 ## same section: decisionsOwn() is the own heading's line number (0 when none), and
-
 ## decisionsEnd() the section's last non-blank line before the next heading.
-
 agentsDecisionsOwnAwk='
 	function struckBase( s ) {
 		while ( sub( / \[(struck by|confirmed by|backfilled)( [^]]*)?\]$/, "", s ) ) { }
@@ -126,7 +122,7 @@ agentsDecisionsKeepAwk="$agentsDecisionsOwnAwk"'
 		if ( storedStart > 0 ) {
 			storedLast = decisionsEnd( storedCount, storedStart ) ;
 			for ( i = storedStart ; i <= storedLast ; i++ ) { keptLine[++keptCount] = line[i] ; }
-			for ( i = storedStart + 1 ; i <= storedLast ; i++ ) { if ( line[i] ~ /^- / ) { recorded[++recordedCount] = struckBase( line[i] ) ; } ; }
+			for ( i = storedStart + 1 ; i <= storedLast ; i++ ) { if ( line[i] ~ /^- / ) { recorded[++recordedCount] = struckBase( line[i] ) ; recordedTimes[ recorded[recordedCount] ]++ ; } ; }
 		}
 		if ( bodyCount > 0 ) {
 			for ( i = 1 ; i <= bodyCount ; i++ ) { line[i] = bodyLine[i] ; }
@@ -134,14 +130,12 @@ agentsDecisionsKeepAwk="$agentsDecisionsOwnAwk"'
 		}
 		if ( bodyStart > 0 ) {
 			bodyLast = decisionsEnd( bodyCount, bodyStart ) ;
-			for ( i = bodyStart + 1 ; i <= bodyLast ; i++ ) { if ( line[i] ~ /^- / ) { carried[++carriedCount] = struckBase( line[i] ) ; } ; }
+			for ( i = bodyStart + 1 ; i <= bodyLast ; i++ ) { if ( line[i] ~ /^- / ) { carried[++carriedCount] = struckBase( line[i] ) ; carriedTimes[ carried[carriedCount] ]++ ; } ; }
 		}
 		## A body brings no unrecorded decision line and changes no recorded one; only the writer and the mark of a strike do.
 		allowLine = ENVIRON["MDAT_DECISIONS_LINE"] ; allowMark = ENVIRON["MDAT_DECISIONS_MARK"] ;
 		for ( j = 1 ; j <= carriedCount ; j++ ) {
-			isRecorded = 0 ;
-			for ( i = 1 ; i <= recordedCount ; i++ ) { if ( recorded[i] == carried[j] ) { isRecorded = 1 ; } ; }
-			if ( isRecorded || ( allowLine != "" && ( carried[j] == allowLine || carried[j] == "- " allowLine ) ) ) { continue ; }
+			if ( ( carried[j] in recordedTimes ) || ( allowLine != "" && ( carried[j] == allowLine || carried[j] == "- " allowLine ) ) ) { continue ; }
 			printf "⛔ ERROR: %s: %s: this write brings a decision line that was never recorded, so nothing was written. A decision lands only through its confirmed readback: --record-decision <item> --kind <kind> --text <its text> --with <the one it was made with>. The line: %s\n", cmdName, keepLabel, carried[j] > "/dev/stderr" ;
 			forgedCount++ ;
 		}
@@ -159,10 +153,7 @@ agentsDecisionsKeepAwk="$agentsDecisionsOwnAwk"'
 		}
 		if ( keepMode == "edit" ) {
 			for ( i = 1 ; i <= recordedCount ; i++ ) {
-				storedTimes = 0 ; carriedTimes = 0 ;
-				for ( j = 1 ; j <= recordedCount ; j++ ) { if ( recorded[j] == recorded[i] ) { storedTimes++ ; } ; }
-				for ( j = 1 ; j <= carriedCount ; j++ ) { if ( carried[j] == recorded[i] ) { carriedTimes++ ; } ; }
-				if ( carriedTimes >= storedTimes ) { continue ; }
+				if ( carriedTimes[ recorded[i] ] + 0 >= recordedTimes[ recorded[i] ] ) { continue ; }
 				printf "⛔ ERROR: %s: %s: this write would drop a recorded decision, so nothing was written: %s\n", cmdName, keepLabel, recorded[i] > "/dev/stderr" ;
 				dropped++ ;
 			}
@@ -173,9 +164,7 @@ agentsDecisionsKeepAwk="$agentsDecisionsOwnAwk"'
 			exit 0 ;
 		}
 		for ( j = 1 ; j <= carriedCount ; j++ ) {
-			known = 0 ;
-			for ( i = 1 ; i <= recordedCount ; i++ ) { if ( recorded[i] == carried[j] ) { known = 1 ; } ; }
-			if ( ! known ) { extra[++extraCount] = carried[j] ; }
+			if ( ! ( carried[j] in recordedTimes ) ) { extra[++extraCount] = carried[j] ; }
 		}
 		if ( bodyStart > 0 ) {
 			for ( i = 1 ; i < bodyStart ; i++ ) { print bodyLine[i] ; }
@@ -209,18 +198,20 @@ agentsDecisionsKeepAwk="$agentsDecisionsOwnAwk"'
 ## recorded line would go. Both refuse a decision line the body brings that was never recorded, and a recorded line it changes.
 ## A refusal names each such line on stderr, prints nothing on stdout, and returns 1.
 AgentsToolsDecisionsKeep(){ ## stored item path, mode (keep|edit), label
-	local keepPath="$1" keepMode="$2" keepLabel="${3:-decision-keep}"
+	local keepPath="$1" keepMode="$2" keepLabel="${3:-decision-keep}" keepMarker
 	## A new item has no recorded decisions, so every decision line its body brings is refused: it is read against an empty one.
 	[ -f "$keepPath" ] || keepPath=/dev/null
+	keepMarker="${3:-${keepPath##*/}}"
 	LC_ALL=C MDAT_KEEP_STORED="$keepPath" awk -v keepMode="$keepMode" -v keepLabel="$keepLabel" \
-		-v cmdName="${MDSC_CMD:-board-upsert-move-edit}" -v marker="$( markerName="${3:-${keepPath##*/}}" ; printf '<!-- decisions-of: %s -->\n' "${markerName%.md}" )" \
+		-v cmdName="${MDSC_CMD:-board-upsert-move-edit}" -v marker="<!-- decisions-of: ${keepMarker%.md} -->" \
 		"$agentsDecisionsKeepAwk" "$keepPath" -
 }
 
 ## The section's lines, newest first, at most <cap> (default 30).
 AgentsToolsDecisionsLines(){ ## item path, cap
 	[ -f "$1" ] || return 0
-	LC_ALL=C awk -v cap="${2:-30}" -v marker="$( markerName="${1##*/}" ; printf '<!-- decisions-of: %s -->\n' "${markerName%.md}" )" "$agentsDecisionsOwnAwk"'
+	local linesName="${1##*/}"
+	LC_ALL=C awk -v cap="${2:-30}" -v marker="<!-- decisions-of: ${linesName%.md} -->" "$agentsDecisionsOwnAwk"'
 		{ line[NR] = $0 ; }
 		END {
 			start = decisionsOwn( NR, marker ) ;
@@ -398,7 +389,7 @@ AgentsToolsRoutineIsExecutor(){ ## routine name, member
 ## session itself, the member it names, or the member of its spawn record; a member name: that
 ## member. rc 0 the reviewer, rc 1 not.
 AgentsToolsItemIsReviewer(){ ## item path, member
-	local irBy irSession="" irMember="" irDir
+	local irBy irSession="" irMember="" irDir irActing=""
 	type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.include"
 	irBy="$( AgentsToolsItemReviewer "$1" )"
 	## A member or routine of any workspace (AgentsTools.TeamRegistry.include), not this one's own index alone.
@@ -410,8 +401,9 @@ AgentsToolsItemIsReviewer(){ ## item path, member
 		;;
 		none) return 1 ;;
 		human-owner|user-?*)
-			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-			[ -z "$( AgentsToolsActingMember )" ] && return 0
+			type AgentsToolsActingMemberInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+			AgentsToolsActingMemberInto irActing
+			[ -z "$irActing" ] && return 0
 			return 1
 		;;
 		*.routine)
@@ -997,7 +989,7 @@ AgentsToolsDecisionsAppend(){ ## who, item, kind, text, source, clear (all|empty
 			esac
 		done
 	done
-	printf '%s' "$agentsDecisionsAppendAwk" | MDAT_DECISIONS_LINE="$appLine" MDAT_DECISIONS_MARKER="$( markerName="${appName##*/}" ; printf '<!-- decisions-of: %s -->\n' "${markerName%.md}" )" . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$appState" "$appName" \
+	printf '%s' "$agentsDecisionsAppendAwk" | MDAT_DECISIONS_LINE="$appLine" MDAT_DECISIONS_MARKER="<!-- decisions-of: ${appName%.md} -->" . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$appState" "$appName" \
 		--from-state:"$appState" --edit-script-from-stdin:awk "${appHeaders[@]+"${appHeaders[@]}"}" \
 		--context "${MDSC_CMD:-decisions-append}" --log-verb:updated || appRc=$?
 	[ -z "$appLock" ] || AgentsToolsLocalLockGive "$appLock"
@@ -1039,7 +1031,7 @@ agentsDecisionsStrikeAwk="$agentsDecisionsOwnAwk"'
 ## own Decisions is exactly that text, or the edit failed; prints `DECISION-STRUCK <item> <state>`. The dismissed line
 ## names its source: the readback that confirmed the strike, who confirmed it and when, so that readback strikes once.
 AgentsToolsDecisionsStrike(){ ## who, item, the exact line, the reason, source (the confirming readback), the confirmation mark to set instead of a strike
-	local strikeWho="$1" strikeItem="$2" strikeLine strikeWhy="${3:-}" strikeText="${4:-}"
+	local strikeWho="$1" strikeItem="$2" strikeLine strikeWhy
 	## The line is matched whole, as long as it is: a cut copy matches no stored line.
 	strikeLine="${3//$'\n'/ }" ; strikeWhy="$( AgentsToolsDecisionsOneLine "$4" 160 )"
 	strikeWho="$( AgentsToolsDecisionsOneLine "$strikeWho" 80 )" ; strikeWho="${strikeWho%% *}"
@@ -1055,7 +1047,7 @@ AgentsToolsDecisionsStrike(){ ## who, item, the exact line, the reason, source (
 	strikePath="$( AgentsToolsDecisionsItemPath "$strikeItem" )" || { [ -z "$strikeLock" ] || AgentsToolsLocalLockGive "$strikeLock" ; return 1 ; }
 	strikeState="${strikePath%/*}" ; strikeState="${strikeState##*/}"
 	printf '%s' "$agentsDecisionsStrikeAwk" | MDAT_DECISIONS_BASE="$strikeLine" MDAT_DECISIONS_MARK="$strikeMark" MDAT_DECISIONS_CMD="$MDSC_CMD" \
-		MDAT_DECISIONS_MARKER="$( markerName="${strikeName##*/}" ; printf '<!-- decisions-of: %s -->\n' "${markerName%.md}" )" \
+		MDAT_DECISIONS_MARKER="<!-- decisions-of: ${strikeName%.md} -->" \
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$strikeState" "$strikeName" \
 		--from-state:"$strikeState" --edit-script-from-stdin:awk \
 		--context "${MDSC_CMD:-decisions-strike}" --log-verb:updated || strikeRc=$?
@@ -1083,9 +1075,8 @@ AgentsToolsDecisionsStrike(){ ## who, item, the exact line, the reason, source (
 	return 0
 }
 
-## HIS OWN MESSAGE IS HIS DECISION (): where the source's first part names a Slack message, `slack:<channel>:<ts>`
+## HIS OWN MESSAGE IS HIS DECISION: where the source's first part names a Slack message, `slack:<channel>:<ts>`
 ## or the same reference bare, `<channel>:<ts>`, the form every post, log and readback of the team writes,
-
 ## that the comms cache holds and whose author is the human-owner's own account here, it prints the provenance
 ## `his message slack:<channel>:<ts>, by <account> at <time>`, rc 0. Anything else, or a message the cache does not hold, is rc 1.
 AgentsToolsDecisionSourceOwnerMessage(){ ## source
@@ -1113,11 +1104,8 @@ AgentsToolsDecisionSourceOwnerMessage(){ ## source
 	printf 'his message %s, by %s at %s\n' "$somFirst" "$somUser" "${somAt:-unknown}"
 }
 
-## THE ASK'S VERDICT IS HIS DECISION (W2, task 2026-11-25T2218Z): a `--source` naming the pending
-## ask the human-owner answered records the line from that answer, with its verdict, its account and
-## its time as the provenance, and asks him nothing. The help already promises this route ("the
-## message or the ask's verdict it came from"); the code only honoured the message half, so a
-## settlement he had already given was read back to him again -- the loop he named as a bug.
+## THE ASK'S VERDICT IS HIS DECISION: a `--source` naming the pending ask the human-owner answered records the
+## line from that answer, with its verdict, its account and its time as the provenance, and asks him nothing.
 ## Prints the provenance line; rc 1 for an id that is no answered ask of his.
 AgentsToolsDecisionSourceOwnerVerdict(){ ## source (a pending id)
 	local sovId="${1%%,*}" sovFile sovKind sovStatus sovUser sovAt sovVerdict

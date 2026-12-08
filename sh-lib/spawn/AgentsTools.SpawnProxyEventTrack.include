@@ -179,7 +179,7 @@ AgentsToolsSpawnProxyEventTrackClose(){ ## thread, member, outcome, exit code, m
 	fi
 	[ "$closeExit" != "5" ] || closeSetup="cli-not-configured"
 	[ "$closeExit" != "6" ] || closeSetup="cli-not-authenticated"
-	## A START THAT NEVER GOT GOING SAYS WHY (sketch 3.6): a CLI the preset names but this machine has not configured or signed
+	## A START THAT NEVER GOT GOING SAYS WHY: a CLI the preset names but this machine has not configured or signed
 	## in ends the run at once, and its row would otherwise read a bare exit code. The one keeper writes the marker that a failed
 	## row already prints as its reason (AgentsHarnessMessages.include:233-260), so there is one mechanism and no second copy.
 	if [ -n "$closeSetup" ] && [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] \

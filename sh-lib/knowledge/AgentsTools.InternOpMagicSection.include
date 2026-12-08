@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.InternOpMagicSection.include -- --magic-section-upsert: the one write a member makes to a
-## MAGIC.md, by section (epic S10.23). This operation replaces the body of one `## <heading>` section, or appends the
+## MAGIC.md, by section. This operation replaces the body of one `## <heading>` section, or appends the
 ## section where the file has none, and never more. Sourced by DistroAgentsKnowledge.fn.sh for the arm below.
 ##
 ##   DistroAgentsKnowledge.fn.sh --magic-section-upsert <MAGIC.md path> --section <heading> (--from-stdin|--text <text>)
@@ -43,7 +43,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the body opens a section of its own (a '# ' or '## ' line): one section is written at a time, never the file -- nothing was written" >&2
 		return 1
 	fi
-	## CURRENT WITH ITS UPSTREAM FIRST (S12.28): a MAGIC.md in a git checkout that is behind its upstream for this file, as last
+	## CURRENT WITH ITS UPSTREAM FIRST: a MAGIC.md in a git checkout that is behind its upstream for this file, as last
 	## fetched, and carries no local change, is not edited: the edit would collide with upstream work and block the next pull. A
 	## file with a local change is the member's own work in progress and is edited. No fetch runs here: a write path makes no
 	## network call, so the upstream read is the checkout's last fetch, and the refusal says to pull.

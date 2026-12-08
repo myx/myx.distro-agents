@@ -102,9 +102,9 @@
 			while IFS= read -r fanRoot ; do
 				[ -n "$fanRoot" ] || continue
 				if [ "$removeMode" = "true" ] ; then
-										. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-symlinks --remove --scope "$scope" --workspace "$workspace" --target-root "$fanRoot" || fanStatus=1
+					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-symlinks --remove --scope "$scope" --workspace "$workspace" --target-root "$fanRoot" || fanStatus=1
 				else
-										. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-symlinks --scope "$scope" --workspace "$workspace" --target-root "$fanRoot" || fanStatus=1
+					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-symlinks --scope "$scope" --workspace "$workspace" --target-root "$fanRoot" || fanStatus=1
 				fi
 			done <<< "$fanRoots"
 
@@ -112,7 +112,7 @@
 				unset MDSC_SKILLSET_PRESCAN MDSC_SKILLSET_MEMBERNAMES MDSC_SKILLSET_MEMBERSOURCES MDSC_SKILLSET_DISCOVERY_TRUSTED MDSC_SKILLSET_DISCOVERY_ERROR
 			fi
 			if [ "$ownsReport" = "true" ] ; then
-								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-report-render
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-report-render
 				rm -f "$MDSC_SKILLSET_REPORT" ; unset MDSC_SKILLSET_REPORT
 			fi
 			## The member index follows every registry change, whichever scope made it.
@@ -249,8 +249,7 @@
 
 			if [[ " $ownedNames " == *" $dcMember "* ]] ; then
 				## Same name, same member: every declared source resolves to the slot's own folder,
-				## so it is one entity declared twice and not a collision ().
-
+				## so it is one entity declared twice and not a collision.
 				local dcOwnedReal="" dcSame="true"
 				dcOwnedReal="$( printf '%s\n' "$ownedMembers" | LC_ALL=C awk -v m="$dcMember" 'NF && $1 == m { sub( /^[^ ]+ /, "" ) ; print ; exit ; }' )"
 				dcOwnedReal="$( cd "$dcOwnedReal" 2>/dev/null && pwd -P )" || :
@@ -275,7 +274,7 @@
 			else
 				echo "# $MDSC_CMD --install-skillset-symlinks: composite team-member $dcMember from $dcCount source project(s)" >&2
 
-				local dcCollisions
+				local dcCollisions dcCollision
 				dcCollisions="$(
 					while IFS= read -r dcSrc ; do
 						[ -n "$dcSrc" ] || continue
@@ -469,8 +468,12 @@
 				regName="${regEntry%% *}"
 				regResolved="${regEntry#* }"
 				regVerdict=""
-
-				local regRulesMatch="false" regRulesEntry regBundled regVerdict regSlot
+				local regRulesMatch="false" regRulesEntry regBundled regSlot
+				## The slot this entry links from: a rules file's beside the workspace's skills, a member's in this target root.
+				case " $rulesNames " in
+					*" $regName "*) regSlot="$workspace/.claude/rules/$regName" ;;
+					*)              regSlot="$targetRoot/$regName" ;;
+				esac
 				for regRulesEntry in $rulesFiles ; do
 					if [ "$regResolved" = "$bundleRoot/$regRulesEntry" ] ; then
 						regRulesMatch="true"
@@ -526,9 +529,7 @@
 									## through a foreign workspace's identical-content link: presence
 									## here is what AgentsToolsMemberWorkspaceResolve reads, so this
 									## workspace still registers its own row, from its own bundled
-									## path -- the slot itself is left exactly as found, not relinked
-									## ().
-
+									## path -- the slot itself is left exactly as found, not relinked.
 									## `rigown` reaches the same answer for another reason: a rig has ONE workspace per
 									## machine, so a link outside this workspace and its origin is not another
 									## workspace's copy -- it is the rig's own skillset (AgentsToolsInstallRigOwnSkillset),
@@ -555,10 +556,6 @@
 									esac
 								;;
 								ours)
-									case " $rulesNames " in
-										*" $regName "*) regSlot="$workspace/.claude/rules/$regName" ;;
-										*)              regSlot="$targetRoot/$regName" ;;
-									esac
 									if rm -f "$regSlot" && AgentsToolsLinkMake "$regBundled" "$regSlot" ; then
 										newLinks="${newLinks}${regName} "
 									else
@@ -569,11 +566,9 @@
 								;;
 								*)
 									## THE SAME MEMBER'S SKILLSET, REACHED THROUGH AN OLD ROOT OF THIS MACHINE, IS
-									## A STALE LINK AND NOT A FOREIGN ONE. A rig that once had its tooling at a
-									## shorter prefix leaves links whose tail is `skillset/magic-team/<member>`
-									## while the tree moved: warning about them and keeping them leaves an install
-									## that never converges -- the owner sees a wall of warnings on every run, and
-									## a warning on a successful install is an error. So a target that ends in this
+									## A STALE LINK AND NOT A FOREIGN ONE. A rig whose tooling moved
+									## leaves links whose tail is `skillset/magic-team/<member>`; kept and warned
+									## about, they leave an install that never converges. So a target that ends in this
 									## member's own skillset path is RELINKED to the bundled copy, exactly as an
 									## `ours` link is; anything else still warns, because that is another member's
 									## copy and not ours to claim.
@@ -686,7 +681,6 @@
 						continue
 					fi
 					## a rules-file link lives beside the workspace's .claude/skills, not
-
 					## under it; a member link is unlinked from every folder of this scope.
 					local rcSlots="" rcScopeRoot
 					case "$rcType" in

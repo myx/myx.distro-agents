@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.OpManagerSessionEffort.include -- the operation `--manager-session-effort`, sourced by AgentsTools.ManagerSession.include with the operation's arguments.
-## The effort a running session asks of its model, changed while it runs (F10.7): written for the harness to read at its next
+## The effort a running session asks of its model, changed while it runs: written for the harness to read at its next
 ## round, the store's own effort value (AgentsSessionEffortSet; AgentsHarnessCacheWatch,
 ## AgentsUniversalHarness.sh). One row, TAB-separated, its form the help entry's. Nothing is signalled: the run reads it itself.
 ## A change discards the input token cache of the run that reads it, and that run says so when it does.

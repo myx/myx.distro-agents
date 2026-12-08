@@ -89,7 +89,7 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 		## Which predicate fired, and on what. A count would say the floor was
 		## hit and not whether it was right to hit it, and a predicate holding
 		## most of these rows is the next one to come out of the machine.
-		## ONE RIG'S TEAM DATA ONLY (S12.19): the record is an audit item, team data, so a workspace that keeps none (a Just Agents
+		## ONE RIG'S TEAM DATA ONLY: the record is an audit item, team data, so a workspace that keeps none (a Just Agents
 		## workspace, by its mode) records nothing here and says so; the measurement itself still reaches the caller above.
 		type AgentsToolsTeamDataGateOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
 		if ! AgentsToolsTeamDataGateOpen 2> /dev/null ; then
@@ -123,7 +123,7 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 	## whether or not this call refuses on it, and a site that fixes its own
 	## group passes none and reaches nothing here.
 	if [ -n "$styleGroup" ] && [ "$styleGroup" != "message" ] ; then
-		## The declaration is an audit item too (S12.19): a workspace that keeps no team data records none, so the declared send is refused here with the reason.
+		## The declaration is an audit item too: a workspace that keeps no team data records none, so the declared send is refused here with the reason.
 		type AgentsToolsTeamDataGateOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
 		if ! AgentsToolsTeamDataGateOpen 2> /dev/null ; then
 			echo "⛔ ERROR: $MDSC_CMD: --text-group $styleGroup declares this text as not message group, and every such declaration is recorded in the team's audit store. This workspace keeps no team data (its mode is not team-rig), so the declaration cannot be recorded and NOTHING WAS SENT: send it from a team rig, or as the message group." >&2

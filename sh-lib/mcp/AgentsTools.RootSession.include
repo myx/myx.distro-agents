@@ -18,12 +18,12 @@
 ## A minted session is REGISTERED in the session store every session of this workspace keeps
 ## (AgentsToolsSessionChatDir, the folder conventions of AgentsTools.SessionStore.Paths.include): its own
 ## folder, and the token mint printed, kept there so a later process adopts the id it is given
-## with that token (F1.3). A minted id is a bare lowercased UUID, the spawner's own form
+## with that token. A minted id is a bare lowercased UUID, the spawner's own form
 ## (AgentsTools.InternOpAgentSpawnProxy); the token is a second UUID and is written mode 600.
 ## Neither a transcript pointer nor any team data is written: the operations' results carry no path,
-## and nothing here reaches Slack, the board or a team channel (S5).
+## and nothing here reaches Slack, the board or a team channel.
 ##
-## THE CHANNEL KIND IS SET AT MINT (F3.1): the session's external side is chosen once, from this workspace's
+## THE CHANNEL KIND IS SET AT MINT: the session's external side is chosen once, from this workspace's
 ## `ROOT_HARNESS_VERBOSITY` (AgentsTools.RootHarnessKind.include) -- `none`, `track` or `full`, `none` where
 ## nothing sets it -- and recorded in the session's folder beside the token, so the inference F2.3 added for
 ## a session whose kind was never recorded never decides against an explicit choice. Adopting a session
@@ -108,7 +108,7 @@ AgentsToolsRootSessionRecord(){ ## id, server pid, member
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 	recordStart="$( AgentsToolsRunProcessStart "$2" )" || :
 	[ -n "$recordStart" ] || return 0
-	## THE PERSON THIS SESSION SERVES (S6.20): the one at the console it was started from, so every post of its chain
+	## THE PERSON THIS SESSION SERVES: the one at the console it was started from, so every post of its chain
 	## says who it acted for. Written only where the account resolves: a name is never made up.
 	type AgentsToolsConsoleAccount > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	recordFor="$( AgentsToolsConsoleAccount )" || :
@@ -191,7 +191,7 @@ AgentsToolsRootSessionServe(){ ## scratch root, server pid, operation, id given,
 				printf 'ERROR: RootSession: the session record folder could not be made, so no session was made.\n'
 				return 1
 			fi
-			## THE CHANNEL KIND (F3.1), read from this workspace's setting and kept before the token: a session
+			## THE CHANNEL KIND, read from this workspace's setting and kept before the token: a session
 			## whose kind could not be recorded is not made, since the inference would then decide against the
 			## choice the workspace made. The value names a channel, never a path.
 			type AgentsToolsRootHarnessKindSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.include"

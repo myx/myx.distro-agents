@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 
 ##
-## DistroAgentsSession.fn.sh -- ThisSession (F7.2): what a running session asks of its own session.
+## DistroAgentsSession.fn.sh -- ThisSession: what a running session asks of its own session.
 ## A subsystem interface: results are read from it. So far: --get-routine-text, --routine-run-inline and --update-routine-state, and the
-## session channel's: --get-session-channel-id, --post-session-channel, --get-session-thread, --wait-session-channel and --get-dispatch-text
-## (F7.2); and the standing directives, --standing-directives, --directive-set and --directive-end. A tool of its own: its session operations are
+## session channel's: --get-session-channel-id, --post-session-channel, --get-session-thread, --wait-session-channel and --get-dispatch-text; and the standing directives, --standing-directives, --directive-set and --directive-end. A tool of its own: its session operations are
 ## locked to the session of the call, and none of them is a name that belongs to another tool.
 ##
-## From DistroAgentsTools.fn.sh (F1.4): --append-transcript, --settle-pending-reply, --wait-for-input (sh-lib/harness/AgentsContext.FrontTable.include).
+## From DistroAgentsTools.fn.sh: --append-transcript, --settle-pending-reply, --wait-for-input (sh-lib/harness/AgentsContext.FrontTable.include).
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -47,7 +46,7 @@ DistroAgentsSessionTools(){
 	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 }
 
-## The operations that came here from DistroAgentsTools.fn.sh (F1.4): every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
+## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
 DistroAgentsSessionMoved(){
 	local MDSC_CMD='DistroAgentsSession' frontDone="" frontRc=0
 	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
@@ -112,7 +111,7 @@ DistroAgentsSession(){
 			return $?
 		;;
 	esac
-	## The common option set (F2.2): a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
+	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)
@@ -137,7 +136,7 @@ DistroAgentsSession(){
 			return $?
 		;;
 
-		## A routine run inline in this session (F6.6), like a call: the routine's steps without its frontmatter and its Maintainer
+		## A routine run inline in this session, like a call: the routine's steps without its frontmatter and its Maintainer
 		## Notes, the Opening and Closure steps of `magic-team.inline.routine` in place of its session kind's, and the result of the
 		## routine's own input scan, run now through the spawner's runner and presented as the spawner presents it.
 		--routine-run-inline)
@@ -199,7 +198,7 @@ DistroAgentsSession(){
 		## The participants the session's record names that have no run in it yet: the executor's own front,
 		## AgentExecutorTools.fn.sh. DistroAgentsSessionMoved keeps the name as its stub.
 
-		## THE ROUTINE STACK'S MOVES (S6.27): one of --push <routine>, --replace <routine>, --rewind,
+		## THE ROUTINE STACK'S MOVES: one of --push <routine>, --replace <routine>, --rewind,
 		## --return or --return-to <frame>, with --reason <text> and --by <chair|routine|tool>. A move
 		## changes the frames of this session's record and appends one line of its own; its result
 		## names the frame's steps and the step the run starts at.
@@ -208,7 +207,7 @@ DistroAgentsSession(){
 			return $?
 		;;
 
-		## The update of the locked document of the session's routine (F6.2): one general operation. The session knows its
+		## The update of the locked document of the session's routine: one general operation. The session knows its
 		## routine and the document the spawner locked for it, so the call names neither; any participant of a locked session
 		## may make it. The lock-owned fields stay as the spawner set them, and each update is committed, and pushed where a
 		## remote is set, before it returns: [--document <note>] [--header:upsert:<name>:<value>]... [--header:remove:<name>]...
@@ -230,7 +229,7 @@ DistroAgentsSession(){
 			return $?
 		;;
 
-		## The executor's checkpoint operations (F10.5): a snapshot of the run's conversation, a return to one, and the end of both. They
+		## The executor's checkpoint operations: a snapshot of the run's conversation, a return to one, and the end of both. They
 		## write a request that the harness of the run reads at the end of the round; in the run of a native client, or where the routine does
 		## not allow them, they take no checkpoint and say so.
 		--executor-checkpoint-push|--executor-checkpoint-rewind|--executor-checkpoint-exit)
@@ -241,7 +240,7 @@ DistroAgentsSession(){
 			return $?
 		;;
 
-		## Wait for new input, and on an arrival return to the run's checkpoint with it as the next input (F10.5): [--wait-timeout <seconds>].
+		## Wait for new input, and on an arrival return to the run's checkpoint with it as the next input: [--wait-timeout <seconds>].
 		## It waits on the floor and the scans the routine declares. Where the run is a native client's, or the session has several
 		## participants, nothing is waited on and nothing returned: a notice says so, and Wait is the way to wait there.
 		--idle-wait)

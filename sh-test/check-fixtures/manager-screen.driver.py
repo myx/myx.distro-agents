@@ -410,7 +410,7 @@ def scriptRun(module):
                 text += "session\t%s\t%s\t%s\t2026-10-12_16:57_+0000\t-\t1\t%s=1\t-\t-\tnone\t\t-\t-\t-\t%s\n" % (sessionId, name, "finished" if done else "running", "finished" if done else "running", "closed" if done else "active")
                 text += "run\t%s\t%s\tmagic-coordinator\tspawn-started\t%s\t%s\t2026-10-12_16:57_+0000\t-\trig-host\tws-rig\t%s\n" % (
                     sessionId, sessionId, "no-process" if done else "running", "finished" if done else "running", "-" if done else "working")
-            state.rows.update(module.parseSessionLevels(text))
+            state.rows.update(module.sessionsLevels(None, None, text))
         elif command == "rowids":
             ## the ids of the rows of the level the list is at, the row that goes up among them, as `<tag>=<id> <id> ...`
             print("%s=%s" % (words[0], " ".join(row["id"] for row in module.levelRows(state))))

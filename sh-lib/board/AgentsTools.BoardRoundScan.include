@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.BoardRoundScan.include -- the sections of a scan that a round of the board's rules reads (F7.12): the board's items of the
+## AgentsTools.BoardRoundScan.include -- the sections of a scan that a round of the board's rules reads: the board's items of the
 ## active states, the review items addressed to the advance routine, the registries of sessions, and the documents due a round.
 ## The coordinator's work-duty scan prints them from here -- the scan the work-duty, the manual start of the advance routine and the daily declare -- so there is
 ## one reading of the board for the rules of magic-team.advance.routine, wherever they are run. (The advance scan, --intern-op-advance-input-scan, is retired.)
@@ -53,7 +53,7 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 		--board-skip-prefix dispatch- --board-no-held-tokens --board-no-handler-line --board-decisions-newest 3 --board-parked-line-days 1 \
 		--context "$2" || roundRc=$?
 	## The review items this routine reviews on this run (AgentsTools.ReviewFlow.include). The coordinator's
-	## work-duty reviews an item whose parent no longer runs, so its scan is the one that lists them (S24.7).
+	## work-duty reviews an item whose parent no longer runs, so its scan is the one that lists them.
 	type AgentsReviewItemsForRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 	printf '\n%s\n\n' "## review items addressed to advance.routine"
 	AgentsReviewItemsForRoutine advance "$1" handback

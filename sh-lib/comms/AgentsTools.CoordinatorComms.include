@@ -27,7 +27,7 @@ case "$1" in
 	## has no member form: its one implementation is --intern-op-comms-trello-post-comment (AgentsTools.MemberCommsTrello.include).
 	--trello-post-comment)
 		## The arm reaches the implementation in the include that holds it, never through the
-		## dispatcher (S6.24): DistroAgentsTools is a function of the tool file and no command.
+		## dispatcher: DistroAgentsTools is a function of the tool file and no command.
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.include" "--intern-op-comms-${1#--}" "${@:2}"
 		return $?
 	;;

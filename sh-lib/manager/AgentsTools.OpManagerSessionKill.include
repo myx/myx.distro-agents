@@ -48,7 +48,7 @@ type AgentsToolsManagerSessionFinish > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx
 			AgentsToolsSessionControlRequestKill "$killOp" "$killId" "$killOwn" || { set +e ; return 1 ; }
 			return 0
 		fi
-		## THE AUTHORITY to end it (F6.10): over one run, whoever it reports to; over a whole session,
+		## THE AUTHORITY to end it: over one run, whoever it reports to; over a whole session,
 		## whoever its founding run reports to; the owners role; or a grant of it. A plan ends nothing,
 		## and an id no record here carries is refused as it was, below.
 		## An id a record carries: a run's own (its record, AgentsSessionRunRecordInto) or a session's (its runs' records).

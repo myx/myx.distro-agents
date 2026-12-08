@@ -25,7 +25,7 @@
 ## session is nothing but those states, added up (the END block). A row that is
 ## not sixteen, eighteen or nineteen words, a sandbox folder named with a space, cannot be
 ## read and is left out; one of sixteen is a row of a caller that counts no state of a
-## session, and reads `-` there; one of nineteen carries the refused count too (sketch 3.6).
+## session, and reads `-` there; one of nineteen carries the refused count too.
 ## The state its control thread stored for a session stands at the end of its row beside the
 ## state derived here, each as it is: where the two differ, neither is changed.
 ## THE TOKENS OF A SESSION are the last field but one of its row, one number: the four figures,
@@ -38,7 +38,7 @@
 ## small file of a run's store), `-` where no run of the session was refused. The last of its
 ## refused runs wins, since a later refusal is the one that still holds.
 ## THE REFUSED COUNT of a session, the second-last field of its row, is every one of its runs' own
-## `refused` count added (sketch 3.6): not only the refusal that stopped a run, every one a
+## `refused` count added: not only the refusal that stopped a run, every one a
 ## run's harness loop hit. `-` where none of the session's runs ever carried one.
 ## THE CHAPTER of a session, the last field but one of its row, is the one line its executor set with --set-session-chapter, read
 ## from the session's store; `-` where there is none, or where the row is no session of its own.
@@ -61,7 +61,7 @@
 ## and not `unknown-foreign`, which is another host's: nothing can be done with it from here. `starting`, a run the main
 ## loop is still starting (its start marker has no result yet), whose process is not seen yet.
 ## A SESSION THAT ENDED IN THE LAST MINUTE STAYS IN THE ACTIVE LIST, finished or failed, so a run that dies between two
-## refreshes is seen (S7.29). Its row is marked as ended, with its age, and the counters leave it out.
+## refreshes is seen. Its row is marked as ended, with its age, and the counters leave it out.
 function recentlyEnded(sessionKey) {
 	if (nowMinutes == "") { nowMinutes = ENVIRON["MDAT_MANAGER_NOW_MINUTES"] ; if (nowMinutes == "") { srand() ; nowMinutes = int(srand() / 60) ; } ; }
 	return ( ( sessionState[sessionKey] == "finished" || sessionState[sessionKey] == "failed" ) && sessionEnd[sessionKey] >= 0 && nowMinutes - sessionEnd[sessionKey] <= 1 ) ;
@@ -75,7 +75,7 @@ function activeState(stateWord) {
 ## the close keeps there when the provider refused the run because its API usage limit was reached --
 ## that it stopped on the provider usage limit, and the date the provider said it reopens
 ## (AgentsTools.UsageLimit.include). Empty where the run has none. THE ACCEPT'S OWN WORDS ARE
-## NO REFUSAL (S6.14): a record the accept of a review settled carries the accept written here
+## NO REFUSAL: a record the accept of a review settled carries the accept written here
 ## from its end-reason, a leftover of that writer, so it is not a flag.
 function usageLimitOfRun(spawnId,    limitText) {
 	limitText = storeFact(spawnId, "usage-limit") ;
@@ -95,7 +95,7 @@ function chapterOfSession(sessionId,    chapterText) {
 BEGIN {
 	OFS = "\t" ;
 	## The states a run is in, as the registry derives them, in the order a tally names them: those of a live run first.
-## `paused` sits among the live ones (S19.1): a run a pause holds is alive and held, never busy and never ended.
+## `paused` sits among the live ones: a run a pause holds is alive and held, never busy and never ended.
 	stateTotal = split("thinking tool idling busy starting waiting paused parked unclosed failed finished", stateOrder, " ") ;
 	controlTotal = split(ENVIRON["MDAT_MANAGER_CONTROL"], controlLines, "\n") ;
 	for (controlAt = 1 ; controlAt <= controlTotal ; controlAt++) {
@@ -134,27 +134,27 @@ NF != 16 && NF != 18 && NF != 19 { next ; }
 	runSession[runTotal] = sessionKey ;
 	runStart[runTotal] = $14 ; runEnd[runTotal] = $15 ;
 	runActivity[runTotal] = "-" ;
-	## WHAT A LIVE RUN IS DOING is the registry's own word for it, field 13 (S27.4): `waiting` where it sits in a call that
+	## WHAT A LIVE RUN IS DOING is the registry's own word for it, field 13: `waiting` where it sits in a call that
 	## waits on a person or sits idle on its floor, `working` for `thinking` and `tool`. No file of the run's store is read for it a second time.
 	if ($12 == "running") {
 		sessionLive[sessionKey] = 1 ;
 		sessionLiveCount[sessionKey]++ ;
-		## A RUN A PAUSE HOLDS IS NEITHER WORKING NOR WAITING (S19.1): it is counted apart, so the counters and the
+		## A RUN A PAUSE HOLDS IS NEITHER WORKING NOR WAITING: it is counted apart, so the counters and the
 		## session's own state say what holds it, and no reader takes it for a busy or an idle run.
 		if ($13 == "paused") { runActivity[runTotal] = "paused" ; agentsPaused++ ; sessionLivePaused[sessionKey]++ ; }
-		## A RUN WAITING ON A BUSY PROVIDER IS COUNTED APART TOO (S6.21), and the counters row gains no column for it: that
+		## A RUN WAITING ON A BUSY PROVIDER IS COUNTED APART TOO, and the counters row gains no column for it: that
 		## row's seven fields are pinned by every console fixture, and the run's own word names the pause.
 		else if ($13 == "busy") { runActivity[runTotal] = "busy" ; sessionLiveBusy[sessionKey]++ ; }
 		else if ($13 == "waiting" || $13 == "idling") { runActivity[runTotal] = "waiting" ; agentsWaiting++ ; sessionLiveWaiting[sessionKey]++ ; }
 		else { runActivity[runTotal] = "working" ; agentsWorking++ ; }
 	}
-	## A RUN THAT IS STILL HERE IS RUNNING, whatever its record says (S21.4): a `spawn-failed` mark written before the run started
-	## cannot end it. Otherwise a settled status stands, and a run that died on its start reads `failed` (sketch 3.6).
+	## A RUN THAT IS STILL HERE IS RUNNING, whatever its record says: a `spawn-failed` mark written before the run started
+	## cannot end it. Otherwise a settled status stands, and a run that died on its start reads `failed`.
 	## A run whose ending was ordered (control/closed) is finished in $13, and that stands.
 	runStateWord = ( $6 == "spawn-failed" && $12 != "running" && $13 != "finished" ? "failed" : $13 ) ;
 	if (runStateWord == "failed") sessionFailed[sessionKey] = 1 ;
 	## A settled death and a clean advance-pass close share one status word (spawn-ended-without-close):
-	## $13 already tells them apart (S21.4), so this reads the derived word, never the raw status again.
+	## $13 already tells them apart, so this reads the derived word, never the raw status again.
 	else if (runStateWord == "finished") sessionEnded[sessionKey] = 1 ;
 	if ($12 == "remote" && runStateWord == "unclosed") sessionForeign[sessionKey] = 1 ;
 	if ((runStateWord == "unclosed" && $12 != "remote") || runStateWord == "waiting") sessionOpen[sessionKey] = 1 ;
@@ -176,7 +176,7 @@ NF != 16 && NF != 18 && NF != 19 { next ; }
 		limitText = usageLimitOfRun($8) ;
 		if (limitText != "" && ( !( sessionKey in sessionUsageLimit ) || limitText > sessionUsageLimit[sessionKey] )) sessionUsageLimit[sessionKey] = limitText ;
 	}
-	## EVERY REFUSAL IS FLAGGED, NOT ONLY THE USAGE LIMIT (sketch 3.6): the session's own total,
+	## EVERY REFUSAL IS FLAGGED, NOT ONLY THE USAGE LIMIT: the session's own total,
 	## the refused count of every one of its runs added, field nineteen where the row carries
 	## it, `-` where none of its runs ever were. A run with no bare id, or none refused, adds nothing.
 	if (NF == 19 && $19 != "-" && $19 ~ /^[0-9]+$/) sessionRefused[sessionKey] += $19 ;
@@ -198,7 +198,7 @@ END {
 		## waiting where every one of them sits in a wait on a person; with none live, waiting where a run of it waits
 		## on an answer, then an open record of another host's, else one still open, else one handed back and parked, awaiting
 		## its verdict, else every run of it failed on its
-		## start, else finished. ALL AGENTS FINISHED MAKE THE SESSION FINISHED, NEVER WAITING (sketch 5.4): a question
+		## start, else finished. ALL AGENTS FINISHED MAKE THE SESSION FINISHED, NEVER WAITING: a question
 		## still open does not hold a session whose runs have all ended -- it is counted in the counters row.
 		if (sessionKey in sessionLive) {
 			if (sessionLivePaused[sessionKey] == sessionLiveCount[sessionKey]) sessionState[sessionKey] = "paused" ;
@@ -238,6 +238,6 @@ END {
 		## A run with no date stands after the dated ones of its session.
 		print sessionStart[sessionKey], sessionPlace[sessionKey], 1, ( runMinutes[runAt] < 0 ? 99999999999 : runMinutes[runAt] ), runAt, "run", sessionKey, runRow[runAt], runActivity[runAt] ;
 	}
-	## Paused comes with the step of pause and resume (S19.1): the sessions a pause holds, then the runs of them.
+	## Paused comes with the step of pause and resume: the sessions a pause holds, then the runs of them.
 	print -2, 0, 0, 0, 0, "counters", sessionsRunning + 0, sessionsPaused + 0, agentsWorking + 0, agentsWaiting + 0, pendingAnswers + 0, ( loadAverage == "" ? "-" : loadAverage ), ( hostName == "" ? "-" : hostName ) ;
 }

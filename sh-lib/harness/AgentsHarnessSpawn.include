@@ -273,7 +273,7 @@ AgentsHarnessToolAgent(){ ## agent name, prompt, cli service, session name or co
 	## The member this call is made as, which a session never spawned names nowhere in its
 	## environment: kept on the spawn's record, so the handback of the helper has an addressee.
 	set -- "$@" --calling-member "$harnessAgent"
-	## The parent's prefix (F10.7): an ad-hoc child of a session whose routine carries `cache-prefix: routine` inherits
+	## The parent's prefix: an ad-hoc child of a session whose routine carries `cache-prefix: routine` inherits
 	## that prefix and its routine name, so the child's cache prefix matches the parent's (a token-cache hit). A work-duty
 	## or an epic is `armed` -- its routine travels in its own dispatch -- so its subtasks start on the armed floor and
 	## inherit no routine. The parent's record is the one this run's own harness reads its prefix from.
@@ -612,7 +612,7 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 	local toolHandle="${3:-${4:-$1}}" toolForce="$2"
 	## A task a long call returned (TASK-ID=process-N) is a session process: stopping it is the Bash stop of its handle.
 	case "$toolHandle" in process-*) AgentsHarnessToolBash "" "" "" "" "$toolHandle" "true" "" "" "" ; return 0 ;; esac
-	local itemPath itemName itemStatus sessionId stopPids stopPid stopKept="" survivors forceWanted=no
+	local itemPath itemName itemStatus sessionId stopPids stopPid stopKept="" stopSurvivors forceWanted=no
 	local stopRecord stopItems stopNamed stopOf stopCloses="The dispatch item is closed by the spawn operation itself rather than here, so its status may still read as started for a moment."
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
 		printf 'ERROR: MDAT_DATA_ROOT is not set in this process, so the dispatch records naming a helper session cannot be located. Nothing was signalled, and no session is implied to be absent.\n' ; return 0
@@ -656,9 +656,8 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 	else
 		itemName="${itemPath##*/}"
 		itemStatus="$( AgentsHarnessDispatchField "$itemPath" status )"
-		## spawn-id is this process's own OS handle; session-id is the shared
-		## coworking id since session-id and spawn-id were split apart, so an item
-		## written before that carries no spawn-id and session-id is still its own.
+		## spawn-id is this process's own OS handle and session-id the shared coworking id;
+		## an item that carries no spawn-id has its session-id as its own.
 		sessionId="$( AgentsHarnessDispatchField "$itemPath" spawn-id )"
 		[ -n "$sessionId" ] || sessionId="$( AgentsHarnessDispatchField "$itemPath" session-id )"
 		if [ -z "$sessionId" ] ; then
@@ -666,7 +665,7 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 		fi
 		stopOf="Dispatch item $itemName, session $sessionId"
 	fi
-	## THE AUTHORITY to stop another run (F6.10): whoever it reports to, the owners role, or a grant of it.
+	## THE AUTHORITY to stop another run: whoever it reports to, the owners role, or a grant of it.
 	if [ "$sessionId" != "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 		type AgentsHarnessAuthorityAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
 		AgentsHarnessAuthorityAsk "the stop of run $sessionId" "$sessionId" TaskStop "$( printf '{"task_id":"%s","force":"%s"}' "$toolHandle" "${toolForce:-false}" )" || return 0
@@ -683,7 +682,7 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 	## transcript (AgentsTools.ReviewFlow.include); the stop itself stays this tool's. With no
 	## item there is nowhere to record it, which the result says.
 	[ -z "$itemPath" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include" --intern-op-review-end "${harnessAgent:-unknown}" "$itemName" \
-		--reason taskstop --no-dismiss > /dev/null 
+		--reason taskstop --no-dismiss > /dev/null
 	## THE KILL IS MARKED ON THE RUN'S RECORD BEFORE THE SIGNAL, as the console kill marks it: `killed-by` and
 	## `killed-at` are what keeps the schedule from restarting a duty its owner stopped (AgentsToolsScheduleDutyRestartDue).
 	## A served call with no MDAT_SPAWN_AGENT is the human-owner's own session, which is who stopped it; any other is the tool.
@@ -699,24 +698,24 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 		kill -TERM "$stopPid" 2>/dev/null || :
 	done
 	sleep 2
-	survivors="$( AgentsHarnessStopLeft "$sessionId" "$stopKept" )"
-	AgentsHarnessStopKeep "$sessionId" "$survivors"
-	if [ -z "$survivors" ] ; then
+	stopSurvivors="$( AgentsHarnessStopLeft "$sessionId" "$stopKept" )"
+	AgentsHarnessStopKeep "$sessionId" "$stopSurvivors"
+	if [ -z "$stopSurvivors" ] ; then
 		printf 'STOP-RESULT: STOPPED\n%s.\nTERM was sent to pid(s) %s and %s.\n%s\n' "$stopOf" "${stopPids//$'\n'/ }" "$stopGone" "$stopCloses" ; return 0
 	fi
 	if [ "$forceWanted" != "yes" ] ; then
-		printf 'STOP-RESULT: STILL-RUNNING\n%s.\nTERM was sent to pid(s) %s and pid(s) %s are still running two seconds later. Nothing further was sent: KILL happens only when force is asked for. Call again with force set true to send it.\n' "$stopOf" "${stopPids//$'\n'/ }" "${survivors//$'\n'/ }" ; return 0
+		printf 'STOP-RESULT: STILL-RUNNING\n%s.\nTERM was sent to pid(s) %s and pid(s) %s are still running two seconds later. Nothing further was sent: KILL happens only when force is asked for. Call again with force set true to send it.\n' "$stopOf" "${stopPids//$'\n'/ }" "${stopSurvivors//$'\n'/ }" ; return 0
 	fi
-	for stopPid in $survivors ; do
+	for stopPid in $stopSurvivors ; do
 		kill -KILL "$stopPid" 2>/dev/null || :
 	done
 	sleep 2
-	survivors="$( AgentsHarnessStopLeft "$sessionId" "$stopKept" )"
-	AgentsHarnessStopKeep "$sessionId" "$survivors"
-	if [ -z "$survivors" ] ; then
+	stopSurvivors="$( AgentsHarnessStopLeft "$sessionId" "$stopKept" )"
+	AgentsHarnessStopKeep "$sessionId" "$stopSurvivors"
+	if [ -z "$stopSurvivors" ] ; then
 		printf 'STOP-RESULT: KILLED\n%s.\nTERM did not end it, KILL was sent because force was asked for, and %s.\nA KILLed CLI reaps none of its own children, so anything it had started may still be running.\n' "$stopOf" "$stopGone" ; return 0
 	fi
-	printf 'STOP-RESULT: NOT-STOPPED\n%s.\nTERM and then KILL were both sent, and pid(s) %s are STILL present. This session was NOT stopped -- report it rather than working around it.\n' "$stopOf" "${survivors//$'\n'/ }"
+	printf 'STOP-RESULT: NOT-STOPPED\n%s.\nTERM and then KILL were both sent, and pid(s) %s are STILL present. This session was NOT stopped -- report it rather than working around it.\n' "$stopOf" "${stopSurvivors//$'\n'/ }"
 }
 
 ## Whether this run is a duty, as its own spawn record names its routine (AgentsToolsDutyRoutineIs: `<member>.work-duty.routine.md`
@@ -730,8 +729,8 @@ AgentsHarnessWorkDuty(){
 	AgentsToolsDutyRoutineIs "$( AgentsToolsFrontmatterKey "$dutyRecord" routine )"
 }
 
-## Whether another run of this run's session is still going (sketch 5.3: "Same for any executor of any routine - whatever it is done - it is not
-## dismissed unless he is last one running!"): a spawn record of this run's session, another run's, that still says `spawn-started` and is live by
+## Whether another run of this run's session is still going, since an executor of any routine is not dismissed while it is not the
+## last one running: a spawn record of this run's session, another run's, that still says `spawn-started` and is live by
 ## the one rule the tooling tells a run by (AgentsReviewChildLive). A spawned or joined executor is found by its own spawn record
 ## (MDAT_SPAWN_SESSION_ID); a root run that leads a coworking session has no spawner to carry that record, so it is checked the same way the
 ## advisory note of AgentsUniversalHarness.sh is (MDAT_SESSION_ID, AgentsToolsSessionOthersRunning), straight against the session's other live
@@ -775,7 +774,7 @@ AgentsHarnessCallerMember(){
 	callerMember="$( AgentsToolsSessionParentMember 2> /dev/null )" || return 0
 	## The bare name the member send itself holds an addressee to.
 	case "$callerMember" in .|..|-*) return 0 ;; esac
-	## THE HUMAN-OWNER IS NEVER A HANDBACK'S ADDRESSEE (his ruling, twice): his record has a skill folder like a member's, so a session he, or
+	## THE HUMAN-OWNER IS NEVER A HANDBACK'S ADDRESSEE: his record has a skill folder like a member's, so a session he, or
 	## the schedule for him, started named him here, and every report of its runs tagged him. Such a run reports to magic-coordinator, as the
 	## person route does (AgentsHarnessToolSubagentHandbackRun); the coordinator's own run reports to no one.
 	if [ "$callerMember" = "human-owner" ] ; then

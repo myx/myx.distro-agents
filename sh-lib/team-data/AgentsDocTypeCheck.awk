@@ -3,7 +3,7 @@
 
 ##
 ## AgentsDocTypeCheck.awk -- the rule sets of the team-data type kinds (`board-item.task`, `inbox-item.note`,
-## `audit-item.transcript`, ...) of the one validator (F5.3): ONE reader of a type contract, and a document read against it.
+## `audit-item.transcript`, ...) of the one validator: ONE reader of a type contract, and a document read against it.
 ## The contract is the rule set. This file reads the contract's own Keys table (which key is required, which value
 ## form each key has), its unmarked Rules (the marked [store] and [judged] ones need more than a file, or a reader), and
 ## reads the document with them. No rule is written in this file for a kind.

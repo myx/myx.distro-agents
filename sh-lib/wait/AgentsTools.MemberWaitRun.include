@@ -234,7 +234,7 @@
 		local waitProbedFile="" probedSource probedAt probedIndex=0 probedLines="" probedName probedWhen
 		if [ -n "$waitStateDir" ] ; then
 			waitProbedFile="$waitStateDir/probed"
-			## ONE READ OF THE FILE, BY THE SHELL (call-path audit row 6): each line is `<source><tab><at>`, and the sources of this
+			## ONE READ OF THE FILE, BY THE SHELL: each line is `<source><tab><at>`, and the sources of this
 			if [ -f "$waitProbedFile" ] ; then
 				while IFS=$'\t' read -r probedName probedWhen || [ -n "$probedName" ] ; do
 					[ -n "$probedName" ] || continue
@@ -284,7 +284,7 @@
 			if AgentsWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
 			local roundSource roundKind roundTarget roundFn roundQuietFrom roundQuiet roundStaleOk roundIndex=0 roundRc roundEvery roundNow sourceNow roundTtl roundSlowGap="" roundProbeTimeout="" roundReadBound="" roundSecondsLeft="" roundCacheWait roundCacheUntil
 			roundNow=$(( waitStart + SECONDS - waitSecs0 ))
-			## ONE CLOCK A ROUND (call-path audit rows 15 and 18): the probes read agentsWaitRoundNow where it is set, and fork a date
+			## ONE CLOCK A ROUND: the probes read agentsWaitRoundNow where it is set, and fork a date
 			agentsWaitRoundNow="$roundNow"
 			for roundSource in $waitSources ; do
 				roundIndex=$(( roundIndex + 1 ))

@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.LibrarianSkillsetSize.include -- the librarian's instrument for the size of the skillset (S7.2):
+## AgentsTools.LibrarianSkillsetSize.include -- the librarian's instrument for the size of the skillset:
 ## `AgentLibrarianTools.fn.sh --skillset-size [<team-member>...]`. Sourced from that tool file's arm; functions only.
 ##
 ## It reads the skill folders of the registered members (AgentsToolsTeamMemberDirectoryText: this workspace's members, then those of

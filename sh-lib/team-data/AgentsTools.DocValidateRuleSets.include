@@ -2,9 +2,9 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.DocValidateRuleSets.include -- the rule sets of the ONE validator of a document (F5.3), one for each kind
+## AgentsTools.DocValidateRuleSets.include -- the rule sets of the ONE validator of a document, one for each kind
 ## whose rules are code: `routine`, the contract of a `*.routine.md` skillset file (magic-team/contracts/routine.contract.format.md);
-## `document`, the self-check of any document against itself (F5.7): what it cites, counts, adds up and says twice; and
+## `document`, the self-check of any document against itself: what it cites, counts, adds up and says twice; and
 ## `epic`, an epic against its contract (magic-team/contracts/epic.contract.format.md, AgentsEpicCheck.awk), whose structural
 ## rules refuse. Every team-data type, `<store>-item.<type>` (`board-item.task`), has its rule set in its contract
 ## (AgentsTools.DocValidate.include). Each rule set prints one row per fault, `<file>:<line>: <rule>: <text>`. The rules of
@@ -28,7 +28,7 @@ AgentsToolsDocValidateKeyLine(){ ## file, key
 	printf '%s\n' "${keyLineAt:-1}"
 }
 
-## The chain a `runs-after:` starts (F7.5): the routine it names is exactly one routine file of the skillset, and the names followed on
+## The chain a `runs-after:` starts: the routine it names is exactly one routine file of the skillset, and the names followed on
 ## from file to file never meet a file twice. Two routines each following the other never run, and neither file shows it; nor does a
 ## routine that follows a cycle it is no part of. A routine given on standard input has no name of its own to come back to, so only the
 ## files it leads on to can close a cycle. A fault further along the chain is that file's own row, and ends the walk here.
@@ -235,7 +235,7 @@ AgentsToolsDocValidateRoutine(){ ## file, file as shown
 		routineWhy="${routineVerdict#*$'\t'}"
 		AgentsToolsDocValidateRow "$routineShown" "$routineKeyLine" "$routineKeyName" "$routineWhy"
 	done
-	## The caching policy (F10.7): `cache-prefix: armed | routine | extended`, how far the cacheable prefix of a spawn of this routine reaches.
+	## The caching policy: `cache-prefix: armed | routine | extended`, how far the cacheable prefix of a spawn of this routine reaches.
 	## `armed`, which a routine that says nothing has, is the member's armed floor alone (a routine that runs rarely, as the
 	## retro does); `routine` adds the routine's own instruction and reference, so a routine that runs often, as the advance does,
 	## shares it between its runs. A work-duty is `armed` and carries its routine in its dispatch instead. The routine's own line,
@@ -277,7 +277,7 @@ AgentsToolsDocValidateRoutine(){ ## file, file as shown
 	## The keys `allows:` and `denies:` are gone, with no alias: a routine that still has one is refused and told the key to write.
 	{ [ -z "$routineOldAllowsLine" ] || [ "$routineOldAllowsLine" = 0 ] ; } || AgentsToolsDocValidateRow "$routineShown" "$routineOldAllowsLine" access-control "allows: is no key of a routine any more; write access-control: <member|executors|participants>:<verb>:<value> (verbs allow-read, allow-write, allow-tool, deny-read, deny-write, deny-tool)"
 	{ [ -z "$routineOldDeniesLine" ] || [ "$routineOldDeniesLine" = 0 ] ; } || AgentsToolsDocValidateRow "$routineShown" "$routineOldDeniesLine" access-control "denies: is no key of a routine any more; write access-control: <member|executors|participants>:deny-tool:<tool> (and deny-read, deny-write for paths)"
-	## The checkpoint operations (F10.5): an allow-tool row may name --executor-checkpoint-push, --executor-checkpoint-rewind and
+	## The checkpoint operations: an allow-tool row may name --executor-checkpoint-push, --executor-checkpoint-rewind and
 	## --executor-checkpoint-exit, and no other operation of the --executor- family. A routine that names one is a
 	## single-participant routine: its kind is standalone, it has one executor and no invitee. A rewind returns ONE member's conversation,
 	## so the operations are not given to a session of several.
@@ -435,7 +435,7 @@ AgentsToolsDocValidatePlaces(){
 	LocalToolsPlacesMergedText "${MMDAPP%/}" quiet 2> /dev/null | LC_ALL=C awk -F'\t' '{ shown = $1 ; sub( /@.*$/, "", shown ) ; print shown ; print $1 ; }'
 }
 
-## The rule set of the `document` kind (F5.7): the document checked against itself, in one pass of AgentsDocSelfCheck.awk over its
+## The rule set of the `document` kind: the document checked against itself, in one pass of AgentsDocSelfCheck.awk over its
 ## text. The awk prints the faults the text alone shows and the citations that need asking: a file, a board item, a place, a
 ## rule name in a file. They are answered here, and every row is a row of a `report-` rule, said and refused by nothing. A place
 ## is asked only where the registry can be read.

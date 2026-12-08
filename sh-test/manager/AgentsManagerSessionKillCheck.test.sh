@@ -113,11 +113,11 @@ rigCleanup(){
 	local cleanPid cleanBegan
 	cat "$rigTmp/started" "$rigTmp"/*/console.pid 2> /dev/null | while read -r cleanPid cleanBegan ; do
 		[ -n "$cleanBegan" ] && [ "$( rigBegan "$cleanPid" )" = "$cleanBegan" ] || continue
-		kill -KILL "$cleanPid" 2> /dev/null
+		kill -KILL "$cleanPid" 2> /dev/null || :
 	done
-	chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"
+	chmod -R u+rwX -- "$rigTmp" 2> /dev/null || : ; rm -rf -- "$rigTmp"
 }
-trap 'rigControlThreadsEnd "$rigTmp" ; rigCleanup' EXIT
+trap 'rigControlThreadsEnd "$rigTmp" || : ; rigCleanup' EXIT
 
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
@@ -336,7 +336,7 @@ printf '%s\n' "$!" > "$rigTmp/pids/run-hard" ; rigKeep "$!" ; disown "$!" 2> /de
 rigWaitFor 20 test -e "$rigTmp/hard.ready" || rigRefuse "the stand-in that ignores TERM did not start"
 rigList "$( rigPid run-hard )" "claude --verbose --session-id run-hard --agent rig-member the brief"
 rigRec sess-hard run-hard sess-hard "$rigHost" keeper-rig spawn-started 50 ""
-kill -TERM "$( rigPid run-hard )" 2> /dev/null ; sleep 1
+kill -TERM "$( rigPid run-hard )" 2> /dev/null || : ; sleep 1
 rigAssert "control: the stand-in is still there after a TERM of the rig's own" "$( rigAlive run-hard )" "1"
 rigHardFrom="$SECONDS"
 rigRun "$rigOp" --session-id sess-hard
@@ -486,7 +486,7 @@ rigLive run-w
 rigRec sess-w run-w sess-w "$rigHost" keeper-rig spawn-started 70 ""
 rm -f "$rigTmp/wrapper.said"
 ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" RIG_SCENARIO="$rigTmp" \
-	bash -c 'printf "%s %s %s\n" "$$" "$( LC_ALL=C "$RIG_TMP/bin/ps.real" -o lstart= -p $$ | LC_ALL=C awk "NF { \$1 = \$1 ; gsub( / /, \"_\" ) ; print ; exit ; }" )" "bash -c the-console-wrapper --manager-session-kill --session-id run-w" >> "$RIG_TMP/ps.list" ; bash "$0" --manager-session-kill --session-id run-w > "$RIG_TMP/out" 2> "$RIG_TMP/err" ; echo "rc $?" > "$RIG_TMP/wrapper.said"' "$rigTool" ) < /dev/null > /dev/null 2>&1
+	bash -c 'printf "%s %s %s\n" "$$" "$( LC_ALL=C "$RIG_TMP/bin/ps.real" -o lstart= -p $$ | LC_ALL=C awk "NF { \$1 = \$1 ; gsub( / /, \"_\" ) ; print ; exit ; }" )" "bash -c the-console-wrapper --manager-session-kill --session-id run-w" >> "$RIG_TMP/ps.list" ; wrapperRc=0 ; bash "$0" --manager-session-kill --session-id run-w > "$RIG_TMP/out" 2> "$RIG_TMP/err" || wrapperRc=$? ; echo "rc $wrapperRc" > "$RIG_TMP/wrapper.said"' "$rigTool" ) < /dev/null > /dev/null 2>&1
 rigAssert "the process that called the operation, whose own line reads as a run of that id, is not signalled: it goes on, and the run itself is ended" \
 	"$( cat "$rigTmp/wrapper.said" 2> /dev/null ) $( rigOut | LC_ALL=C awk '{ print $3, $5, $7 ; }' ) $( rigAlive run-w )" "rc 0 run-w ended $( rigPid run-w ) 0"
 LC_ALL=C grep -v -e 'the-console-wrapper' "$rigTmp/ps.list" > "$rigTmp/ps.list.next" && mv "$rigTmp/ps.list.next" "$rigTmp/ps.list"

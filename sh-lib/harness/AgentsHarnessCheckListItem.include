@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsHarnessCheckListItem.include -- THE ONE-ITEM CHANGE (sketch 3.4, epic S4): `item` names one item of the caller's own list and `status` sets it, so a call carries one
+## AgentsHarnessCheckListItem.include -- THE ONE-ITEM CHANGE: `item` names one item of the caller's own list and `status` sets it, so a call carries one
 ## item and never the whole list. Several items are several such calls in one BatchTools call. `item` is the item's number in the list's
 ## order, counting from 1, or its whole text, or the start of the text of exactly one item, and a whole text wins over a start. The line
 ## keeps its due time while it stays open. Its mark stays, since a mark is keyed by the item's text and the text does not change. The list

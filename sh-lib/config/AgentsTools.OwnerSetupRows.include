@@ -4,49 +4,14 @@
 ## AgentsTools.OwnerSetupRows.include -- the rows and checks the --owner-setup-<domain> family renders
 ## (AgentsTools.OpOwnerSetup.include). Definitions only.
 
-## One readable status row, `<label> ..... <status>`. The dot run is a fixed
-## field so a column of rows aligns; a label longer than the field gets no dots
-## rather than pushing its own status out of the column.
-## Rows belong to the readable mode alone, so the row calls can sit beside the
-## detail blocks they summarise rather than in a second pass over the same
-## facts; $setupOperation is the caller's own, which bash scopes dynamically.
+## One status row, `<label> ..... <status>`, on a bare call only: $setupOperation is the caller's own.
 AgentsToolsOwnerSetupRow(){
 	[ -z "$setupOperation" ] || return 0
-	local rowLabel="$1" rowStatus="$2"
 	local rowDots="........................"
-	printf '  %s %s %s\n' "$rowLabel" "${rowDots:${#rowLabel}}" "$rowStatus"
+	printf '  %s %s %s\n' "$1" "${rowDots:${#1}}" "$2"
 }
 
-## True when a generated console differs from the template --make-console-command
-## would rewrite it from. The marker greps beside each call test named tokens and
-## so cannot see any other drift; --make-console-command is a plain `cat`, so a
-## current console is byte-identical and `cmp` is exact. Current workspace only:
-## $MDLT_ORIGIN is this process's, so another workspace's console has no template
-## here to compare against and is left to the markers alone.
-AgentsToolsOwnerConsoleDrifted(){
-	local driftConsole="$1" driftWorkspace="$2"
-	[ "$driftWorkspace" = "${MMDAPP%/}" ] || return 1
-	local driftTemplate="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh"
-	[ -f "$driftTemplate" ] || return 1
-	if cmp -s "$driftTemplate" "$driftConsole" ; then return 1 ; fi
-	return 0
-}
-
-## True when the console can give a native CLI the spawned member roots off grants.index:
-## the index is there, or can be computed. Writes nothing. The access fragment is then only
-## a fallback, so a missing or stale one is a warning.
-AgentsToolsOwnerGrantsIndexUsable(){ ## workspace
-	[ ! -f "${1%/}/.local/agents/grants.index" ] || return 0
-	( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" && AgentsToolsGrantsIndexText "$1" ) > /dev/null 2>&1
-}
-
-## The WORKSPACE_HOOK_SCRIPTS row, for every domain that renders workspace rows:
-## each command hook <workspace>/.claude/settings.json runs out of .claude/hooks
-## has to exist and be executable, this package's or not. A missing one exits
-## 127, which a *-native client reads as no decision -- an ALLOW. (Our own harness
-## never reads settings.json; this checks the file we publish for those clients.) Same
-## dynamic scoping as AgentsToolsOwnerSetupBlock1Verdict below: writes
-## setupNeedsApply, setupBlockers and setupRc back into the caller's scope.
+## Every hook script settings.json runs must be executable: a native client reads a missing one as ALLOW.
 AgentsToolsOwnerSetupHookScriptsRow(){
 	local hookRowList="" hookRowEntry hookRowScript hookRowMissing=""
 	if [ -f "$1/.claude/settings.json" ] && ! hookRowList="$( MYX_CLAUDEVERIFY_LIST_HOOK_SCRIPTS=1 \
@@ -90,10 +55,7 @@ AgentsToolsOwnerSetupHookScriptsRow(){
 	setupRc=1
 }
 
-## The MCP_REGISTRATION row, for the claude domains: the myx.common and myx.distro
-## entries of <workspace>/.mcp.json, both servers enabled in ~/.claude/settings.json,
-## and myx.common in ~/.claude.json's own entry for the workspace. Same dynamic
-## scoping as AgentsToolsOwnerSetupHookScriptsRow above.
+## The MCP_REGISTRATION row, for the claude domains.
 AgentsToolsOwnerSetupMcpRegistrationRow(){
 	local mcpRowOut mcpRowRc mcpRowLine mcpRowMissing="" mcpRowUnreadable="" mcpRowUnknown=""
 	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.include"
@@ -202,10 +164,7 @@ AgentsToolsOwnerSetupMcpRegistrationRow(){
 	AgentsToolsOwnerSetupRow "MCP servers" "registered"
 }
 
-## The CLAUDE_PERMISSIONS row, for the claude domains: the fixed grants
-## --install-claude-permissions merges into ~/.claude/settings.json. Grants
-## projected from the permissions registry are not checked here. Same dynamic
-## scoping as AgentsToolsOwnerSetupHookScriptsRow above.
+## The CLAUDE_PERMISSIONS row: the fixed grants alone, not those projected from the registry.
 AgentsToolsOwnerSetupClaudePermissionsRow(){
 	local permRowOut permRowRc=0 permRowLine permRowMissing=""
 	type AgentsToolsClientToolPolicyClaudeAllowJson > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
@@ -253,15 +212,7 @@ AgentsToolsOwnerSetupClaudePermissionsRow(){
 	setupRc=1
 }
 
-## Block 1's own status narrative, for a domain with real, hand-diagnosed
-## preconditions (claude/copilot): what --apply would still need to close, or
-## that nothing here is waiting on it. Block 2, printed once for every domain
-## after the domain case statement, carries the actual runnable command -- this
-## never repeats it. Same dynamic-scoping pattern as AgentsToolsOwnerSetupRow
-## above: reads the caller's own setupOperation/setupAllWorkspaces/
-## setupNeedsApply/setupSetupSteps/setupBlockers, and writes setupBlock1Printed
-## back into that same scope so the shared render-missing/render-full block
-## below the domain case statement never repeats this header.
+## Block 1's narrative of a diagnosed domain; setupBlock1Printed keeps the header from repeating.
 AgentsToolsOwnerSetupBlock1Verdict(){
 	[ -z "$setupOperation" ] && [ -z "$setupAllWorkspaces" ] || return 0
 	local verdictDomain="$1"
@@ -285,29 +236,25 @@ AgentsToolsOwnerSetupBlock1Verdict(){
 	fi
 }
 
-## The CLIENT_ACCESS_ROOTS row, for every domain whose console gives its CLI the member roots:
-## the fallback fragment against the set this workspace resolves, root for root. `$4` is a
-## domain's own extra explanation, printed after the root lists where it has one. Writes
-## setupNeedsApply, setupBlockers and setupRc into the caller's scope, as the rows above do.
+## The CLIENT_ACCESS_ROOTS row: the fallback fragment against the resolved set, root for root.
 AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the extra `why:` lines (may be empty)
 	local fragCli="$1" fragHere="$2" fragToolPath="$3" fragWhy="$4"
-	local fragFile="$fragHere/.claude/copilot-add-dir.fragment"
-	local fragRoots fragCurrent fragLine fragStale="" fragMissing=""
-	if [ ! -s "$fragFile" ] && AgentsToolsOwnerGrantsIndexUsable "$fragHere" ; then
+	local fragRoots fragCurrent fragLine fragStale fragMissing
+	if [ ! -s "$fragHere/.claude/copilot-add-dir.fragment" ] && { [ -f "${fragHere%/}/.local/agents/grants.index" ] || ( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" && AgentsToolsGrantsIndexText "$fragHere" ) > /dev/null 2>&1 ; } ; then
 		[ "$setupOperation" != "--check" ] || {
 			echo "CLIENT_ACCESS_ROOTS: WARN"
 			echo "  warn: no access fragment: $fragCli gets the spawned member roots off"
 			echo "        grants.index, with no fallback when those cannot be read"
-			echo "  path: $fragFile"
+			echo "  path: $fragHere/.claude/copilot-add-dir.fragment"
 			echo "  fix:  $fragToolPath --make-workspace-integrations"
 		}
 		AgentsToolsOwnerSetupRow "Skill access roots" "grants.index, no fallback"
-	elif [ ! -s "$fragFile" ] ; then
+	elif [ ! -s "$fragHere/.claude/copilot-add-dir.fragment" ] ; then
 		[ "$setupOperation" != "--check" ] || {
 			echo "CLIENT_ACCESS_ROOTS: FAIL"
 			echo "  warn: neither grants.index nor an access fragment gives the roots, so"
 			echo "        $fragCli starts with no --add-dir root at all"
-			echo "  path: $fragFile"
+			echo "  path: $fragHere/.claude/copilot-add-dir.fragment"
 			echo "  fix:  $fragToolPath --make-workspace-integrations"
 		}
 		AgentsToolsOwnerSetupRow "Skill access roots" "NO GRANTS"
@@ -315,22 +262,10 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 		setupBlockers="$setupBlockers CLIENT_ACCESS_ROOTS"
 		setupRc=1
 	else
-		fragRoots="$( LC_ALL=C awk -F'\t' '{ r = ( NF >= 2 ? $2 : $0 ) ; if ( r ~ /^\// ) { print r ; } ; }' "$fragFile" )"
+		fragRoots="$( LC_ALL=C awk -F'\t' '{ rootPath = ( NF >= 2 ? $2 : $0 ) ; if ( rootPath ~ /^\// ) { print rootPath ; } ; }' "$fragHere/.claude/copilot-add-dir.fragment" )"
 		fragCurrent="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" ; AgentsToolsClientAccessRoots "$fragHere" )"
-		while IFS= read -r fragLine ; do
-			[ -n "$fragLine" ] || continue
-			case "$fragCurrent" in
-				"$fragLine"|"$fragLine"$'\n'*|*$'\n'"$fragLine"|*$'\n'"$fragLine"$'\n'*) ;;
-				*) fragStale="${fragStale}$fragLine"$'\n' ;;
-			esac
-		done <<< "$fragRoots"
-		while IFS= read -r fragLine ; do
-			[ -n "$fragLine" ] || continue
-			case "$fragRoots" in
-				"$fragLine"|"$fragLine"$'\n'*|*$'\n'"$fragLine"|*$'\n'"$fragLine"$'\n'*) ;;
-				*) fragMissing="${fragMissing}$fragLine"$'\n' ;;
-			esac
-		done <<< "$fragCurrent"
+		fragStale="$( LC_ALL=C awk 'NR == FNR { haveRoot[$0] = 1 ; next ; } $0 != "" && ! ( $0 in haveRoot ) { print ; }' <( printf '%s\n' "$fragCurrent" ) - <<< "$fragRoots" )"
+		fragMissing="$( LC_ALL=C awk 'NR == FNR { haveRoot[$0] = 1 ; next ; } $0 != "" && ! ( $0 in haveRoot ) { print ; }' <( printf '%s\n' "$fragRoots" ) - <<< "$fragCurrent" )"
 		if [ -z "$fragStale" ] && [ -z "$fragMissing" ] ; then
 			[ "$setupOperation" != "--check" ] || echo "CLIENT_ACCESS_ROOTS: OK"
 			AgentsToolsOwnerSetupRow "Skill access roots" "current"
@@ -349,7 +284,7 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 					echo "        in the set, not granted:       $fragLine"
 				done <<< "$fragMissing"
 				[ -z "$fragWhy" ] || printf '%s\n' "$fragWhy"
-				echo "  path: $fragFile"
+				echo "  path: $fragHere/.claude/copilot-add-dir.fragment"
 				echo "  fix:  $fragToolPath --make-workspace-integrations"
 			}
 			AgentsToolsOwnerSetupRow "Skill access roots" "fallback stale"
@@ -357,37 +292,21 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 	fi
 }
 
-## A harness leg has no real binary at all -- `command -v scaleway` can
-## never succeed on any machine -- so its presence here is the leg file
-## shipping with the release, the same substitution the console's own
-## DagcCliPresent makes, by the same Agents<Name>Harness.sh convention.
-## One known difference is left standing: the console resolves a leg's
-## path through MDAT_<NAME>_HARNESS where that is set, while this copy
-## always tests the shipped default. Harmless for the question this one
-## asks -- did the release reach this workspace at all -- and left alone
-## here rather than half-fixed.
+## A harness leg has no binary: its Agents<Name>Harness.sh file is its presence.
 AgentsToolsSpawnCliPresent(){
-	local presentHead presentFile
+	local presentHead
 	case "$1" in
-		## Its binary is `claude`; `claude-native` is on no PATH. Tested
-		## before the leg probe because no leg is named for a -native
-		## spelling, so these two can never reach it.
-		claude-native) command -v claude >/dev/null 2>&1 ; return $? ;;
-		copilot-native) command -v copilot >/dev/null 2>&1 ; return $? ;;
-		grok-native) command -v grok >/dev/null 2>&1 ; return $? ;;
+		## A -native name is on no PATH: the vendor binary is.
+		claude-native) command -v claude >/dev/null 2>&1 || return 1 ; return 0 ;;
+		copilot-native) command -v copilot >/dev/null 2>&1 || return 1 ; return 0 ;;
+		grok-native) command -v grok >/dev/null 2>&1 || return 1 ; return 0 ;;
 	esac
 	presentHead="$( LC_ALL=C tr 'abcdefghijklmnopqrstuvwxyz' 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' <<< "${1:0:1}" )"
-	presentFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$presentHead${1:1}Harness.sh"
-	if [ -f "$presentFile" ] ; then
-		return 0
-	fi
+	[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$presentHead${1:1}Harness.sh" ] || return 0
 	command -v "$1" >/dev/null 2>&1
 }
 
-## The AGENTS_CONSOLE_SCRIPT row: the console is there, the template it is made from, and carries every
-## marker this domain's launch reads. `$4` is the domain's own stale text, and `$5` the lines a missing
-## console adds after its fix, where the domain has any. rc 0 current, 1 missing, 2 stale. Writes
-## setupNeedsApply, setupBlockers and setupRc into the caller's scope, as the rows above do.
+## The AGENTS_CONSOLE_SCRIPT row: rc 0 current, 1 missing, 2 stale.
 AgentsToolsOwnerSetupConsoleRow(){ ## console, workspace, the tool path, stale text, missing-case lines, marker...
 	local consoleFile="$1" consoleHere="$2" consoleTool="$3" consoleStale="$4" consoleThen="$5" consoleMarker consoleRc=0
 	shift 5
@@ -402,7 +321,8 @@ AgentsToolsOwnerSetupConsoleRow(){ ## console, workspace, the tool path, stale t
 			[ -z "$consoleThen" ] || printf '%s\n' "$consoleThen"
 		}
 		AgentsToolsOwnerSetupRow "Agents console" "MISSING"
-	elif AgentsToolsOwnerConsoleDrifted "$consoleFile" "$consoleHere" ; then
+	elif [ "$consoleHere" = "${MMDAPP%/}" ] && [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" ] \
+		&& ! cmp -s "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" "$consoleFile" ; then
 		consoleRc=2
 		[ "$setupOperation" != "--check" ] || {
 			echo "AGENTS_CONSOLE_SCRIPT: FAIL"
@@ -439,10 +359,7 @@ AgentsToolsOwnerSetupConsoleRow(){ ## console, workspace, the tool path, stale t
 	return "$consoleRc"
 }
 
-## The WORKSPACE_TRUSTED row: claude's own record of the workspace's trust, through the settings verifier,
-## which says OK or MISSING per asserted setting and never echoes a value. A structural failure prints no
-## such line, which is what tells "not trusted" from "could not be read". `$4` is the domain's own lines
-## for the undetermined case, where it has any. Writes the caller's state as the rows above do.
+## The WORKSPACE_TRUSTED row: the verifier prints neither OK nor MISSING where the file is unreadable.
 AgentsToolsOwnerSetupTrustRow(){ ## workspace, the tool path, domain, undetermined-case lines
 	local trustLine=""
 	if [ -f "$HOME/.claude.json" ] ; then
@@ -482,15 +399,12 @@ AgentsToolsOwnerSetupTrustRow(){ ## workspace, the tool path, domain, undetermin
 	esac
 }
 
-## The SPAWN_TIER_NORMAL row of a domain that names one CLI: the CLI the tier's preset runs, read only where
-## the scope file already exists, because a --select creates the file it reads. An unset tier is closed by
-## --apply itself: the domain declares --service-key SPAWN_CLI_SERVICE, and the engine's service selection
-## writes SPAWN_TIER_NORMAL wherever nothing is selected. `$4` is the domain's own line for a tier that runs
-## another CLI, with @CLI@ where that CLI is named. Writes the caller's state as the rows above do, and setupApplyDefault with it.
+## The SPAWN_TIER_NORMAL row of a one-CLI domain: read only where the scope exists, as a --select creates it.
 AgentsToolsOwnerSetupTierRow(){ ## workspace, the tool path, domain, another-CLI warn line
 	local tierCli=""
+	type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 	if AgentsSettingsScopeHas "$1" "magic-team" ; then
-		tierCli="$( AgentsToolsOwnerSpawnCli "$1" )" || :
+		tierCli="$( MMDAPP="$1" MDAT_SPAWN_PRESET="" ; type AgentsToolsPresetSpawnCli > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" || exit 1 ; AgentsToolsPresetSpawnCli 2> /dev/null )" || :
 	fi
 	if [ -z "$tierCli" ] ; then
 		[ "$setupOperation" != "--check" ] || {
@@ -519,12 +433,11 @@ AgentsToolsOwnerSetupTierRow(){ ## workspace, the tool path, domain, another-CLI
 	fi
 }
 
-## One check of the harness leg run through its interpreter, so a lost execute bit cannot turn a check into a fault:
-## its output printed whole, then `$2` where it failed, and setupRc set in the caller's scope.
+## A harness check run through its interpreter, so a lost execute bit is no fault.
 AgentsToolsOwnerSetupTestRun(){ ## check under sh-test, what a failure means (may be empty), its own arguments...
 	local runCheck="$1" runFail="$2" runOut="" runRc=0
 	shift 2
-	runOut="$( bash "$setupTestDir/$runCheck" "$@" 2>&1 )" || runRc=$?
+	runOut="$( bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/$runCheck" "$@" 2>&1 )" || runRc=$?
 	printf '%s\n' "$runOut"
 	[ "$runRc" = 0 ] && return 0
 	[ -z "$runFail" ] || printf '%s\n' "$runFail"

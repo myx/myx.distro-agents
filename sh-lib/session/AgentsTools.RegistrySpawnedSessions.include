@@ -325,7 +325,7 @@ $( LC_ALL=C awk '$2 ~ /\\/ { print $2 ; }' "$measuredFile" 2> /dev/null | LC_ALL
 				}
 				if ( rowLive == "remote" ) return "unclosed" ;
 				if ( rowLive == "running" ) return activityOf( rowSpawn ) ;
-				## A RUN WITH NO LIVE PROCESS NEVER READS waiting (sketch 5.4): an open ask of the session does not make a dead run wait,
+				## A RUN WITH NO LIVE PROCESS NEVER READS waiting: an open ask of the session does not make a dead run wait,
 				## it leaves the run unclosed, and the ask stands on the session. The open-ask sets stay for the session row.
 				return "unclosed" ;
 			}

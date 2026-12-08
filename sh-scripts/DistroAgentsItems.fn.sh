@@ -82,7 +82,7 @@ DistroAgentsItems(){
 			return $?
 		;;
 
-		## The board items a member can act on now, as its duty's scan lists them (S10.33): read only.
+		## The board items a member can act on now, as its duty's scan lists them: read only.
 		--get-my-board-items)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include"
 			return $?

@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## The prose that stood here is in the package's MAGIC.md, under "AgentsTools.TeamDataCommit.include".
-
 ## Where the entries and the lock of the one thread of a store are: team-data-commit/ inside the store's own git directory, so that every
 ## workspace that writes the store meets the one thread. rc 1, nothing printed, for a store that is no repository.
 AgentsToolsTeamDataThreadDir(){
@@ -23,6 +21,7 @@ AgentsToolsTeamDataSettleDirty(){ ## -- the store's uncommitted tracked paths, o
 			printf '%s/%s\n' "${MDAT_DATA_ROOT%/}" "$settleEntry"
 		done
 }
+
 AgentsToolsTeamDataSettle(){ ## bound seconds
 	local settleDir settleBound="${1:-60}" settlePath
 	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "${MMDAPP:-}" ] || return 0
@@ -251,8 +250,8 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 	[ -n "$repoRoot" ] || return 0
 	## THE STORE'S OWN HISTORY, OR NONE. A data folder with no repository of its own, placed inside another repository's work tree, resolves
-	## that repository: committed there its files become the other repository's history, which is how a check rig's scratch file reached the
-	## shared store. A store that is no repository root commits nothing, and says so once.
+	## that repository: committed there its files would become the other repository's history. A store that is no repository root commits
+	## nothing, and says so once.
 	if [ "$( cd "$MDAT_DATA_ROOT" 2> /dev/null && pwd -P )" != "$( cd "$repoRoot" 2> /dev/null && pwd -P )" ] ; then
 		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: the store $MDAT_DATA_ROOT is no repository of its own, inside $repoRoot, so nothing is committed into that one: $commitContext" >&2
 		return 0
@@ -281,10 +280,10 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 	## A path that is gone and that git never knew fails `git add -A` for the whole commit, and its entry would then be owed for good: a moved
 	## item names both of its places, an item created and trashed before its commit names one that is no more. Git is asked for the one it knew.
 	## A deletion already staged, gone from the index and held by HEAD, skips the add and is committed.
-	## THE AUDIT LOG FAMILY IS NO TEAM DATA A COMMIT CARRIES (task-20261113T1619Z): it left the index and the store's
+	## THE AUDIT LOG FAMILY IS NO TEAM DATA A COMMIT CARRIES: it left the index and the store's
 	## .gitignore names it, so `git add` refuses it. Skipped and said, never owed: a debt for it would never be paid.
-	## Git is asked once per folder the paths sit in, and one awk pass classes every path: asked once a path, a GC's thousands of
-	## deletions took minutes under the store lock. A store's folders are few, so their names fit git's arguments.
+	## Git is asked once per folder the paths sit in, and one awk pass classes every path, so a GC's thousands of deletions cost a few
+	## calls under the store lock. A store's folders are few, so their names fit git's arguments.
 	local knownPaths=() addPaths=() commitKind="" commitDir="" commitDirs=$'\n' commitDirList=()
 	for commitPath in ${commitPaths[@]+"${commitPaths[@]}"} ; do
 		commitDir="${commitPath#"${MDAT_DATA_ROOT%/}/"}" ; commitDir="${commitDir#"$repoRoot/"}"
@@ -329,20 +328,14 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 	' )"
 	commitPaths=( ${knownPaths[@]+"${knownPaths[@]}"} )
 	[ "${#commitPaths[@]}" -gt 0 ] || return 0
-	gitAddStale(){
-		local lockFile="$1" holder=""
-		[ -n "$lockFile" ] && [ -e "$lockFile" ] || return 1
-		holder="$( pgrep -f "git.*$( printf '%s' "$repoRoot" | sed 's/[][\.*^$/]/\\&/g' )" 2> /dev/null | sed -n 1p )" || :
-		[ -z "$holder" ] || return 1
-		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: a stale index.lock was found with no git holding it, removed: $lockFile" >&2
-		rm -f "$lockFile" 2> /dev/null || return 1
-		return 0
-	}
 	## Every path list goes to git on stdin, never as its arguments: a GC's deletions outgrow the system's argument limit.
 	[ "${#addPaths[@]}" -eq 0 ] || gitOut="$( printf '%s\0' ${addPaths[@]+"${addPaths[@]}"} | git -C "$repoRoot" add -A --pathspec-from-file=- --pathspec-file-nul 2>&1 )" || gitRc=$?
 	if [ "$gitRc" -ne 0 ] ; then
 		gitDir="$( git -C "$repoRoot" rev-parse --absolute-git-dir 2> /dev/null )" || :
-		if gitAddStale "${gitDir:+$gitDir/index.lock}" ; then
+		## A store's index.lock that no git process of that repository holds is stale: removed, said, and the add is made again.
+		if [ -n "$gitDir" ] && [ -e "$gitDir/index.lock" ] && [ -z "$( pgrep -f "git.*$( printf '%s' "$repoRoot" | sed 's/[][\.*^$/]/\\&/g' )" 2> /dev/null | sed -n 1p )" ] \
+			&& echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: a stale index.lock was found with no git holding it, removed: $gitDir/index.lock" >&2 \
+			&& rm -f "$gitDir/index.lock" 2> /dev/null ; then
 			gitRc=0
 			gitOut="$( printf '%s\0' ${addPaths[@]+"${addPaths[@]}"} | git -C "$repoRoot" add -A --pathspec-from-file=- --pathspec-file-nul 2>&1 )" || gitRc=$?
 		fi
@@ -417,6 +410,7 @@ AgentsToolsTeamDataMergeAgainLocked(){ ## where, repository root, branch
 	fi
 	return 0
 }
+
 ## The store's one lock held for the whole settle, which stages each settled file and commits the merge.
 AgentsToolsTeamDataMergeSettle(){ ## where
 	local settleLockRc=0
@@ -671,7 +665,7 @@ AgentsToolsTeamDataEnsureClone(){ ## where
 	if [ -d "$MDAT_DATA_ROOT" ] && [ -n "$( ls -A "$MDAT_DATA_ROOT" 2>/dev/null )" ] ; then
 		return 0
 	fi
-	## A workspace that keeps no team data (F13.1, AgentsTools.TeamDataGate.include) clones none: the remote it may have set is not read.
+	## A workspace that keeps no team data (AgentsTools.TeamDataGate.include) clones none: the remote it may have set is not read.
 	type AgentsToolsTeamDataGateOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
 	AgentsToolsTeamDataGateOpen || return 0
 	## Once per process tree: an op dispatching nested ops never tries, or warns, twice.
@@ -785,7 +779,7 @@ AgentsToolsTeamDataDirtyWarning(){ ## where
 	if [ -n "$dirtyList" ] ; then
 		dirtyCount="$( printf '%s\n' "$dirtyList" | awk 'END { print NR + 0 }' )"
 		echo "⚠️ WARNING: $MDSC_CMD: $1: the team-data store $MDAT_DATA_ROOT holds $dirtyCount uncommitted path(s) after the team's own ops -- a tooling writer did not commit. First ones:" >&2
-		printf '%s\n' "$dirtyList" | sed -n 1p0 >&2
+		printf '%s\n' "$dirtyList" | sed -n 1,10p >&2
 	fi
 	## Measured against the last fetched origin/<branch>: `git rev-list --count origin/<branch>..HEAD`.
 	dirtyBranch="$( git -C "$MDAT_DATA_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :

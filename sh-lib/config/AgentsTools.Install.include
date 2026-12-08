@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## Every link this file makes goes through AgentsToolsLinkMake: it refuses a link from a sandbox into source (epic S23.11).
+## Every link this file makes goes through AgentsToolsLinkMake: it refuses a link from a sandbox into source.
 type AgentsToolsLinkMake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include"
 
 ## Root-independent member enumeration for --install-skillset-symlinks: the
@@ -246,7 +246,7 @@ AgentsToolsInstallReportIcon(){
 }
 
 ## A user-home slot that already links to another workspace's copy of a member: which copy
-## holds it (). Prints `claim` when this workspace holds the member in
+## holds it. Prints `claim` when this workspace holds the member in
 
 ## its own source/ and the link reaches another workspace's installed copy (under
 ## <workspace>/.local/myx/): the source workspace relinks the slot to its own copy. Prints
@@ -318,8 +318,8 @@ AgentsToolsInstallRigOwnSkillset(){ ## resolved link target, the member or rules
 	[ "$rigOwnMode" = "team-rig" ]
 }
 
-## Whether a path lies inside one of the machine's registered workspace places (S14.2). A rig holds its main workspace
-## and extra ones (sketch 15.3), and the places registry is the list of them: on a rig a link into any registered
+## Whether a path lies inside one of the machine's registered workspace places. A rig holds its main workspace
+## and extra ones, and the places registry is the list of them: on a rig a link into any registered
 ## workspace place is the rig's own, so it is neither foreign nor warned about. A rig that registers no extra
 ## workspace behaves as it did; off a rig this is always false.
 AgentsToolsInstallRigWorkspacePlace(){ ## path
@@ -338,7 +338,7 @@ AgentsToolsInstallRigWorkspacePlace(){ ## path
 	return 1
 }
 
-## The DeepSeek Harness home patch (F4.2): one `- insert:` row in $HOME/.dsh/cordis.patch.yml,
+## The DeepSeek Harness home patch: one `- insert:` row in $HOME/.dsh/cordis.patch.yml,
 ## the file DSH applies over every profile, so every chat of this workspace reaches the
 ## myx-distro server with no preset chosen and no default. A machine with no DSH home is not
 ## an error. No YAML reader is run -- a tool that may be absent must not decide the result:

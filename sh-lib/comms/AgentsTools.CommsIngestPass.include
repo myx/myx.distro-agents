@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.CommsIngestPass.include -- the cadence of the comms source ingest, and the sweep item 12 puts around it (S1.12 stage 3).
+## AgentsTools.CommsIngestPass.include -- the cadence of the comms source ingest, and the sweep item 12 puts around it.
 ##
 ## THE SWEEP, in item 12's own order: each due channel source is ingested, then the cache-to-inbox transfer hands over what the ingest
 ## wrote, then one commit covers the items the transfer made. It runs on the comms reader, which standing ruling 14 makes the only thing
@@ -110,7 +110,7 @@ AgentsCommsIngestPass(){ ## most (0 for no bound), the caller's epoch (optional)
 			case "$passTtl" in ''|*[!0123456789]*) passTtl=15 ;; esac
 			[ $(( passNow - passIngestAt )) -ge "$passTtl" ] || continue
 		fi
-		## THE INGEST RUNS AS A PROCESS OF ITS OWN (S10.31): sourcing the entry script into this one ends this one where the
+		## THE INGEST RUNS AS A PROCESS OF ITS OWN: sourcing the entry script into this one ends this one where the
 		## caller is the comms reader, whose own command line is that script, so a pass that could not read a source ended the
 		## reader it ran in, once every pass, and the reader's lifetime fell to the gap between starts.
 		passRc=0

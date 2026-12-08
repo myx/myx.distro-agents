@@ -83,17 +83,9 @@ AgentsHarnessArgExact(){ ## raw arguments, key, alias key read only when the key
 	fi
 }
 
-## One line, every C0 byte and DEL folded to a space, cut on a UTF-8 character boundary.
-## A path is identified by its END, so cutting from the right removes the only part
-## that tells two calls apart: three files under one long directory all announce as
-## the same truncated prefix. A value holding a separator therefore keeps its tail
-## and is marked with a leading `...`; anything else keeps the right-hand cut, where
-## the start is what identifies it. The sanitiser runs over the whole value either
-## way -- with no cut first, so the control-byte guard sees every byte before any of
-## it is dropped.
-## The same, into harnessTruncated and no subshell (call-path audit row 38): the announce of every tool call reads its values
-## through this one. The sanitiser is the shell's: every C0 byte and DEL folds to a space, as the renderer's awk
-## (AgentsProgressLineSafe.awk) folds them, and a cut lands on a UTF-8 boundary as its cut does; that awk stays for the renderers.
+## One line into harnessTruncated, every C0 byte and DEL folded to a space, cut on a UTF-8 character boundary.
+## A path is identified by its END, so a value starting with a separator keeps its tail, marked with a leading `...`;
+## anything else keeps the right-hand cut. The sanitiser runs over the whole value before any cut.
 AgentsHarnessTruncateArgInto(){ ## value -- sets harnessTruncated
 	## LC_ALL=C for the whole body, so ${#var} and ${var: -N} count the same bytes the
 	## renderer's cap is expressed in. Under the ambient UTF-8 locale they count
@@ -158,10 +150,7 @@ AgentsHarnessTruncateArg(){
 	printf '%s' "$harnessTruncated"
 }
 
-## Announced immediately before the call executes, so a Bash call that might hang is
-## visible. Every value here is model output and passes AgentsHarnessTruncateArg first,
-## so the only escapes reaching the terminal are the $harness* literals placed around them.
-## A DISMISSED IS PUT INTO THE SESSION CHAT FILE FIRST (S27.8), before it is posted: the chat entry is
+## A DISMISSED IS PUT INTO THE SESSION CHAT FILE FIRST, before it is posted: the chat entry is
 ## written by the tooling, which knows both runs, so another run of the dismissing member's own can
 ## tell it from one it wrote itself. The chat source of a Wait is read every second, so the dismissal
 ## lands within the wait's own check interval. Never fails the send.
@@ -195,6 +184,9 @@ AgentsHarnessDismissalChatRecord(){
 	return 0
 }
 
+## Announced immediately before the call executes, so a Bash call that might hang is
+## visible. Every value here is model output and passes AgentsHarnessTruncateArg first,
+## so the only escapes reaching the terminal are the $harness* literals placed around them.
 AgentsHarnessAnnounceTool(){
 	type AgentsHarnessAskAnnounce > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include"
 	type AgentsHarnessTitleState > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessDisplay.include"
@@ -262,7 +254,7 @@ AgentsHarnessAnnounceTool(){
 		[Ss]endMessage)
 			announceIcon="✉️"
 			AgentsHarnessTruncateArgInto "${harnessArgV_to}"  ; announceDetail="$harnessValue$harnessTruncated$harnessOff"
-			## A DISMISSED is recorded in the session chat file FIRST (S27.8), with both runs in it, so a
+			## A DISMISSED is recorded in the session chat file FIRST, with both runs in it, so a
 			## run of the dismissing member's own can tell it from one it wrote itself.
 			case "${harnessArgV_message:-}" in
 				DISMISSED) AgentsHarnessDismissalChatRecord || : ;;
@@ -607,7 +599,7 @@ AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 		ReadMcpResourceTool) type AgentsHarnessToolReadMcpResourceTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include" ; harnessResult="$( AgentsHarnessToolReadMcpResourceTool "${harnessArgV_server}" "${harnessArgV_uri}" )" ;;
 		ReadMcpResourceDirTool) type AgentsHarnessToolReadMcpResourceDirTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include" ; harnessResult="$( AgentsHarnessToolReadMcpResourceDirTool "${harnessArgV_server}" "${harnessArgV_uri_prefix}" "${harnessArgV_limit}" )" ;;
 		Skill) type AgentsHarnessToolSkill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include" ; harnessResult="$( AgentsHarnessToolSkill "${harnessArgV_name}" "${harnessArgV_file}" "${harnessArgV_list}" "${harnessArgV_offset}" "${harnessArgV_limit}" "${harnessArgV_skill}" "${harnessArgV_args}" "${harnessArgV_section}" )" ;;
-		## Agent has moved to AgentDispatcherTools operation=--spawn-run; this tool is a stub that makes the same spawn and says where it went.
+		## A stub: it makes the same spawn as AgentDispatcherTools operation=--spawn-run, and says where that tool is.
 		Agent) type AgentsHarnessToolAgent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; harnessResult="$( AgentsHarnessToolAgent "${harnessArgV_agent}" "${harnessArgV_prompt}" "${harnessArgV_cli_service}" "${harnessArgV_session_name_or_comment}" "${harnessArgV_session_id}" "${harnessArgV_conversation}" "${harnessArgV_description}" "${harnessArgV_new_session:-}" "${harnessArgV_settings_workspace:-}" "${harnessArgV_tracked_item:-}" )"$'\n'"MOVED: Agent is replaced by AgentDispatcherTools operation=--spawn-run (a member name and the prompt on stdin, or --routine <selector>); this tool is kept as a stub until its callers move."
 		;;
 		TaskStop) type AgentsHarnessToolTaskStop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; harnessResult="$( AgentsHarnessToolTaskStop "${harnessArgV_handle}" "${harnessArgV_force}" "${harnessArgV_task_id}" "${harnessArgV_shell_id}" )" ;;
@@ -616,9 +608,9 @@ AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 		SessionTranscriptAppend) type AgentsHarnessToolSessionTranscriptAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; harnessResult="$( AgentsHarnessToolSessionTranscriptAppend "${harnessArgV_note}" )" ;;
 		ThisSession) type AgentsHarnessToolThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; harnessResult="$( AgentsHarnessToolThisSession "${harnessArgV_operation}" "${harnessArgV_message}" "${harnessArgV_address_to}" "${harnessArgV_routine}" "${harnessArgV_move}" "${harnessArgV_checklist_pending_count}" )" ;;
 		CheckList) type AgentsHarnessToolCheckList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckList.include" ; harnessResult="$( AgentsHarnessToolCheckList "$harnessFuncArgsRaw" )" ;;
-		## The duty dispatch (team-design S207): one call sends it, and its result names the thread the reply comes in.
+		## The duty dispatch: one call sends it, and its result names the thread the reply comes in.
 		DutyDispatch) harnessResult="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --send-duty-dispatch ${harnessAgent:+--team-member "$harnessAgent"} "${harnessArgV_member:-}" ${harnessArgV_thread:+"$harnessArgV_thread"} --goal "${harnessArgV_goal:-}" --act-on "${harnessArgV_act_on:-}" --reply "${harnessArgV_reply:-}" 2>&1 )" ;;
-		## The plain agent (team-design item 14): the dispatch goes on stdin to the operation that starts it, and its answer is the result.
+		## The plain agent: the dispatch goes on stdin to the operation that starts it, and its answer is the result.
 		PlainAgent) harnessResult="$( printf '%s\n' "${harnessArgV_dispatch:-}" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --spawn-plain-agent --from-stdin ${harnessArgV_cli_preset:+--cli-preset "$harnessArgV_cli_preset"} ${harnessArgV_thinking:+--thinking "$harnessArgV_thinking"} ${harnessArgV_tools:+--tools "$harnessArgV_tools"} 2>&1 )" ;;
 		BatchTools) type AgentsHarnessToolBatchTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatchTools.include" ; harnessResult="$( AgentsHarnessToolBatchTools "$harnessFuncArgsRaw" )" ;;
 		## The secondary tools (agentsFrontSecondary): one arm a name, so the population is read here as it is
@@ -686,13 +678,13 @@ AgentsHarnessToolSecondary(){ ## tool file name, arguments JSON -- prints the re
 	cat "$secondaryOut"
 }
 
-## EVERY CALL IS A TASK UNDERNEATH (epic S20, AgentsTools.ToolTask.include). The call runs in a subshell and this shell waits for it. It comes back with
+## EVERY CALL IS A TASK UNDERNEATH (AgentsTools.ToolTask.include). The call runs in a subshell and this shell waits for it. It comes back with
 ## its own result when it ends in time, and early, with `TASK-ID=process-N` and a hint, when the caller asked for `background` or `async`, the window of
 ## that tool passes (AgentsHarnessToolWindow.include, 10 to 300 s), the caller's `timeout` passes (with `timeout_action` return, the default, or kill), or
 ## a message addressed to the member arrives in the session chat. `sync` is the other way: the call runs to its own end here, with no window at all.
 ## Not wrapped: the tools that block by design on their own bound (Wait, ThisSession, TaskOutput and TaskStop), the handback (it may
 ## end the session) and BatchTools (its entries run apart from this dispatcher). The five tools that ask are wrapped as any tool is, so a
-## question no longer holds the run for its whole wait (S10.30). Bash, WorkspaceContextExecute and the asking tools each keep their own
+## question does not hold the run for its whole wait. Bash, WorkspaceContextExecute and the asking tools each keep their own
 ## `timeout`, which is theirs unless the caller names a `timeout_action`: then it is the task's, and kills for Bash and
 ## WorkspaceContextExecute. An ask's own `timeout` is its seconds per waiting round, and the ask is given none when the action is named.
 harnessTaskStripTimeout="" harnessTaskScratch=""
@@ -706,7 +698,7 @@ AgentsHarnessTaskBody(){ ## tool name, arguments JSON -- the result on stdout
 	fi
 	[ -z "$harnessTaskStripTimeout" ] || harnessArgV_timeout=""
 	AgentsHarnessRunToolNow "$1" "$2"
-	## THE CALL'S OWN RUN GOES BACK TO ITS RECORD (the owner's pace ruling). A span kept in the task's own folder goes with that folder, and
+	## THE CALL'S OWN RUN GOES BACK TO ITS RECORD. A span kept in the task's own folder goes with that folder, and
 	## the record would count the whole call as machinery. It goes to the caller's scratch under this call's id, so a task that outlives
 	## its call marks no later one (AgentsHarnessContextToolMeta takes it for the id it names only).
 	if [ -n "$harnessTaskScratch" ] && [ -n "$taskOwnerScratch" ] && [ -f "$harnessTaskScratch/tool.run.ms" ] ; then
@@ -731,7 +723,7 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 	type AgentsHarnessCwdRefusalText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
 	type AgentsHarnessDismissedAfter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 	local taskName="$1" taskArgs="$2" taskTimeout taskAction taskBackground taskCwdRefusal taskDeclared="" taskPath taskKey taskUnknown="" taskCacheFrom="" taskCacheTemp taskRows
-	## A KEY THE TOOL DOES NOT DECLARE IS REFUSED, never dropped: a call carrying one ran as if it had none, and its caller read that as the answer.
+	## A KEY THE TOOL DOES NOT DECLARE IS REFUSED, never dropped: dropped, the call would run as if it had none, and its caller would read that as the answer.
 	case "$taskName" in
 		mcp__*|''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) ;;
 		*)
@@ -780,11 +772,7 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 			return 0
 		;;
 	esac
-	type AgentsToolsTaskCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include" || {
-		AgentsHarnessRunToolNow "$taskName" "$taskArgs"
-		AgentsHarnessDismissedAfter "$taskName"
-		return 0
-	}
+	type AgentsToolsTaskCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include"
 	AgentsHarnessArgParse "$taskArgs"
 	taskTimeout="${harnessArgV_timeout}" taskAction="${harnessArgV_timeout_action}" taskBackground="${harnessArgV_background}"
 	harnessTaskStripTimeout=""
@@ -820,7 +808,7 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 			AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove)
 				local taskFloorFaults=""
 				taskFloorFaults="$(
-					type AgentsHarnessAskProse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.include" || { echo "⚠️ WARNING: ${MDSC_CMD:-AgentsUniversalHarness}: the ask post functions could not be loaded, so this background ask is measured by its send alone" >&2 ; exit 0 ; }
+					type AgentsHarnessAskProse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.include"
 					toolQuestion="${harnessArgV_question}" toolContext="${harnessArgV_context}" toolUnderstood="${harnessArgV_understood}" toolFrom="${harnessArgV_source}"
 					toolWillDo="${harnessArgV_will_do}" toolReason="${harnessArgV_reason}" toolTaskRef="${harnessArgV_task_ref}" toolProposal="${harnessArgV_proposal}" toolOptions="${harnessArgV_options}"
 					AgentsHarnessAskQuestionBare

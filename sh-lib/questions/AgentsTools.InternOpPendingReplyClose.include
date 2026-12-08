@@ -284,7 +284,7 @@
 				[ -z "$pendingAnswerTs" ] || AgentsToolsPendingReplyReact "$reactOwner" "$reactChannel:$pendingAnswerTs" eyes "$pendingId" "$reactIdentity"
 				## Never a mark on the root of a proposal: a check mark there is the human-owner's own
 				## verdict, and the tooling puts none beside it. The two answer emoji it placed there itself
-				## (F9.4) are taken off, as the identity that placed them, but for the one his verdict chose.
+				## are taken off, as the identity that placed them, but for the one his verdict chose.
 				if [ -n "$reactQuestion" ] && [ "$reactKind" = "proposal" ] ; then
 					type AgentsToolsAskPostClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 					AgentsToolsAskPostClose "$pendingFile" "$reactQuestion" "" "" "$pendingVerdict"

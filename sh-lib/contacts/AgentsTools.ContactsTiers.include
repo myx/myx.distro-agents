@@ -170,7 +170,7 @@ AgentsToolsContactsTierApply(){ ## contact id, [--by <member>], [--scope <scope>
 	else
 		AgentsToolsContactsCollectContact --collect-contact --id "$applyId" --tier "$applyWord" || return 1
 	fi
-	## HIS ANSWER IS SPENT ONCE IT HAS SET A TIER (S6.36): the mark is set on the request he answered, so a second run of this action, and any
+	## HIS ANSWER IS SPENT ONCE IT HAS SET A TIER: the mark is set on the request he answered, so a second run of this action, and any
 	## later call reading that request, finds it used and asks him afresh instead of standing as if he had just ruled. A closed record lives in
 	## pending/closed/, so its path is asked for rather than built here.
 	type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1

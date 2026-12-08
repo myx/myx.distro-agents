@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 ##
-## AgentMonitoringTools.fn.sh -- any member's personal tool for monitoring (epic S14): the health reading of the workspace the member works
+## AgentMonitoringTools.fn.sh -- any member's personal tool for monitoring: the health reading of the workspace the member works
 ## in, the same reading DistroAgentsMonitoring.fn.sh gives an operator or a supervisor. So far: --health [--workspace <path>], one line an
 ## asset, as sh-lib/monitoring/AgentsTools.Monitoring.include describes it. Read only: nothing here changes a flag or starts anyone.
 ##
@@ -36,7 +36,7 @@ AgentMonitoringTools(){
 		DistroAgentsContext --run-from-detect
 		DistroAgentsContext --distro-path-auto
 	fi
-	## The common option set (F2.2): a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
+	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
 	## The front door every operation of this file passes, as the DistroAgents* tools pass it: the common options after the name taken, and the member
 	## from the environment placed first for a member-first operation where no --team-member is given.

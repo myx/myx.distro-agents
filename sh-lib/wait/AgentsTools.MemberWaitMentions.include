@@ -9,7 +9,7 @@
 type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 
-## EVERY OTHER LIVE SESSION OF ONE MEMBER (sketch 7.4), its own thread, one a line: the `session-thread` of
+## EVERY OTHER LIVE SESSION OF ONE MEMBER, its own thread, one a line: the `session-thread` of
 ## each spawn record whose owner is the member, whose run is alive (the one rule a run is alive by,
 ## AgentsToolsRegistryMeasureRows), and whose session is not the one given to exclude -- the pattern
 ## AgentsHarnessMessageLiveSessionThread already reads one such record by, generalised here to every match,
@@ -30,7 +30,7 @@ AgentsWaitOtherLiveThreads(){ ## member, session to exclude
 
 	[ -z "$otherExclude" ] || { type AgentsToolsSessionChatThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" ; }
 	[ -z "$otherExclude" ] || otherOwnThread="$( AgentsToolsSessionChatThread "$otherExclude" 2> /dev/null )" || :
-	## THE MEMBER'S RECORDS AMONG THE STARTED ONES (call-path audit row 33): a run that is alive has a record in status spawn-started,
+	## THE MEMBER'S RECORDS AMONG THE STARTED ONES: a run that is alive has a record in status spawn-started,
 	## so the kept list of those (AgentsTools.StartedRecords.include) is the whole population; each header is read by the shell up
 	## to its owner line or its closing fence. No grep over every record of the store on a round.
 	type AgentsToolsSpawnedStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.include"
@@ -73,7 +73,7 @@ AgentsWaitOtherLiveThreads(){ ## member, session to exclude
 	return 0
 }
 
-## THE MENTIONS (sketch 3.2): `mentions:<member>`, a mention of the member in any conversation, thread replies included, by ONE
+## THE MENTIONS: `mentions:<member>`, a mention of the member in any conversation, thread replies included, by ONE
 ## search.messages call from the session's pointer of the source (`mentions:<member>`, the newest mention returned). Its TTL holds
 ## across Wait calls: the session keeps when it was last checked (`mentions-checked:<member>`), and a check inside the TTL reads
 ## nothing, so a Wait start never calls it unless the TTL has run out. A member with a Slack account is searched for its `<@id>`;
@@ -254,7 +254,7 @@ AgentsWaitProbeMentions(){
 	if LC_ALL=C grep -q '^[0-9][0-9]*\.[0-9][0-9]* | ' "$probeOut.found" 2> /dev/null ; then
 		[ "$agentsWaitCovered" != "?" ] || agentsWaitCovered="$( AgentsWaitCoveredSet "$probeMember" $agentsWaitCoverSources )"
 		case " $agentsWaitCoverSources " in *" chat:"?*) [ -z "$probeKey" ] || probeChatThread="$( AgentsToolsSessionChatThread "$probeKey" 2> /dev/null )" || : ;; esac
-		## A mention sitting in a LIVE SIBLING SESSION's own thread (sketch 7.4) is that sibling's own chat
+		## A mention sitting in a LIVE SIBLING SESSION's own thread is that sibling's own chat
 		## floor to deliver, the same as probeChatThread is this session's: left out here too, never delivered twice.
 		probeOtherThreads="$( AgentsWaitOtherLiveThreads "$probeMember" "$probeKey" 2> /dev/null )" || :
 		probeOtherThreads="${probeOtherThreads//$'\n'/ }"
@@ -281,7 +281,7 @@ AgentsWaitProbeMentions(){
 	[ -z "$probeKept" ] || probeKept="$probeKept"$'\n'
 	AgentsWaitPut "$probeOut" "$probeKept" || return 2
 	AgentsWaitOwnFile "$probeOut" || return 2
-	## The newest ts of what was kept, read by the shell off the lines in hand (call-path audit row 18): the last line of the form
+	## The newest ts of what was kept, read by the shell off the lines in hand: the last line of the form
 	## `<digits>.<digits> | ...`, as the awk over the written file took it.
 
 	local probeLine probeWord
@@ -377,7 +377,7 @@ AgentsWaitProbeTagged(){
 	## message among the rest, once: this source then says only that it is tagged there, which is what ends a collect.
 	local probeTeamChannel probeShown=0
 	[ "$agentsWaitCovered" != "?" ] || agentsWaitCovered="$( AgentsWaitCoveredSet "$probeMember" $agentsWaitCoverSources )"
-	## THE TEAM CHANNEL IS RESOLVED ONCE PER PROCESS AND MEMBER (call-path audit row 17): a Wait process serves one member, and the
+	## THE TEAM CHANNEL IS RESOLVED ONCE PER PROCESS AND MEMBER: a Wait process serves one member, and the
 	## channel a name resolves to does not change inside it. The resolve and its sed ran at every round before.
 	if [ "${agentsWaitTeamChannelFor:-}" = "$probeMember" ] ; then
 		probeTeamChannel="${agentsWaitTeamChannel:-}"
@@ -413,7 +413,7 @@ AgentsWaitProbeTagged(){
 	fi
 	## Every DM: nobody mentions anyone in a direct conversation, so a message there is for the member by being there.
 	probeParts=$(( probeParts + 1 ))
-	## THE ROSTER IS THE DM PROBE'S KEPT ONE (call-path audit row 17): sessions/<session>/dms-roster.<member>, kept for
+	## THE ROSTER IS THE DM PROBE'S KEPT ONE: sessions/<session>/dms-roster.<member>, kept for
 	## agentsWaitDmsRosterSeconds and read by the shell; the tooling call runs only where it is older or absent, and writes it
 	## for both probes. The roster was listed by a tooling call at every round before.
 	local probeRosterFile="" probeRosterAt=0 probeRosterNow="${agentsWaitRoundNow:-}"
@@ -437,7 +437,7 @@ AgentsWaitProbeTagged(){
 		while IFS= read -r probeLine ; do
 			case "$probeLine" in "CONV|"*) ;; *) continue ;; esac
 			probeConv="" probeKind="" probeIdentity="" probeParty=""
-			## The line is split by the shell, no tr process per line (call-path audit row 17).
+			## The line is split by the shell, no tr process per line.
 			for probeIdentArg in ${probeLine//|/ } ; do
 				case "$probeIdentArg" in
 					id=*) probeConv="${probeIdentArg#id=}" ;;

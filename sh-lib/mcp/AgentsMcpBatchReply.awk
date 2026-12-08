@@ -4,7 +4,7 @@
 ## line that is a result or an error three things are printed -- line 1 the content count (empty for an error), line 2 the
 ## isError word (true or false, empty for an error or where absent), then the text of the last text part, or the error message,
 ## to the end of the output. Nothing is printed where no line is a reply. One awk process in place of the four to six field reads
-## over the same wire that stood here (call-path audit row 14). LC_ALL=C is required, as the library says.
+## over the same wire that stood here. LC_ALL=C is required, as the library says.
 ## Every closing `}` is preceded by a `;` (reference/shell.md's awk axiom).
 BEGIN { jfLibrary = 1 ; batchDone = 0 ; }
 batchDone { next ; }

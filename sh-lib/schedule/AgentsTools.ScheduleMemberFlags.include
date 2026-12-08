@@ -32,7 +32,7 @@ AgentsToolsScheduleOverrideLeft(){ ## setting key, epoch now
 ## MDAT_SCHEDULE_<FLAG>_<MEMBER>, the member upper-cased and its hyphens as underscores. A member on vacation holds no duty and the schedule starts
 ## nothing for it; a member on overtime holds a duty out of worktime. Both end at their TTL, or stand until cleared.
 ## Upper-cases a name in the shell alone, a hyphen to an underscore where asked: a pass makes a key for every member of the roster, and `tr` was
-## two processes a key (call-path audit row 50). Bash 3.2 on the fleet has no ${x^^}, so the letters go through one case.
+## two processes a key. Bash 3.2 on the fleet has no ${x^^}, so the letters go through one case.
 AgentsToolsScheduleUpperInto(){ ## variable name, text, hyphen (keep|underscore)
 	local upIn="$2" upOut="" upCh
 	while [ -n "$upIn" ] ; do

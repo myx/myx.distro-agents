@@ -1,4 +1,4 @@
-# AgentsHarnessToolsSort.awk -- the tool declarations of the floor in the order of their names (F10.7): the one order every
+# AgentsHarnessToolsSort.awk -- the tool declarations of the floor in the order of their names: the one order every
 # member's request opens its `tools` with, so that block is byte for byte the same in all of them and a marker can stand at its
 # end. Reads the array on stdin and writes it again, each declaration as it was, only in another order.
 #   -v shape=array  the Messages wire's array: one line `[{"name":"A",...},{"name":"B",...}]`, split where one declaration ends

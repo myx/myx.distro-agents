@@ -7,7 +7,7 @@
 ## Not standalone: relies on being dot-sourced for $1/$@/$MDSC_CMD.
 ##
 
-## Where an inbox item lives (F4.3).
+## Where an inbox item lives.
 
 ## Prints the stored `last_swept_ts` of a sweep-state note read on stdin, and
 ## nothing else. Only the leading `---` frontmatter block is looked at: the body

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 ##
-## DistroAgentsContacts.fn.sh -- Contacts (F7.10): the people subsystem. A subsystem interface: results are read from it, by agent tools,
+## DistroAgentsContacts.fn.sh -- Contacts: the people subsystem. A subsystem interface: results are read from it, by agent tools,
 ## the shell console and shell automation alike. Every member uses it, the coordinator and the client-* members most: they collect a
 ## contact, check one, escalate about one and record what that contact may ask for. The store is the team data root's `contacts/`, one record
 ## a person and one an organisation (sh-lib/contacts/AgentsTools.Contacts.include); the records are written by this file and kept by no one by hand.
@@ -11,7 +11,7 @@
 ##   --contact-access, --escalate-contact, --allow-contact   what a contact may ask for, asked of the permission model
 ## A contact's access is not stored here: it is read from the permission model, the grants given to `contact:<id>`.
 ##
-## From DistroAgentsTools.fn.sh (F1.4): --send-contact-digest (sh-lib/harness/AgentsContext.FrontTable.include).
+## From DistroAgentsTools.fn.sh: --send-contact-digest (sh-lib/harness/AgentsContext.FrontTable.include).
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -36,7 +36,7 @@ case "$BASH" in
 	;;
 esac
 
-## The operations that came here from DistroAgentsTools.fn.sh (F1.4): every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
+## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
 DistroAgentsContactsMoved(){
 	local MDSC_CMD='DistroAgentsContacts' frontDone="" frontRc=0
 	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
@@ -97,7 +97,7 @@ DistroAgentsContacts(){
 			set -- "$hoistOperation" ${hoistPairs[@]+"${hoistPairs[@]}"} ${hoistRest[@]+"${hoistRest[@]}"}
 		;;
 	esac
-	## The common option set (F2.2): a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
+	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
 	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)

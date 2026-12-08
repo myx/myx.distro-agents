@@ -71,15 +71,6 @@ agentsSessionCommsStartGap=60
 ## before it ends. A lost lock is a fault to survive, never a reason for the next caller to start a process.
 agentsSessionCommsLockRetries=5
 
-## The folder of the reader's files. rc 1 for no workspace.
-## Printed for a one-off reader. A caller on a tick or a served call writes the path itself, $MMDAPP/.local/agents/comms, after its own
-## test of MMDAPP: a print-helper in $( ) is a fork a call (call-path audit row 50).
-
-AgentsToolsSessionCommsDir(){
-	[ -n "${MMDAPP:-}" ] || return 1
-	printf '%s' "$MMDAPP/.local/agents/comms"
-}
-
 ## One line of the log, with its moment. A call of `--one` says it to its caller too, on standard error.
 AgentsToolsSessionCommsSay(){ ## text
 	local sayDir
@@ -196,9 +187,8 @@ AgentsToolsCommsActivityPass(){ ## now
 		## Advanced first: a window that cannot be rendered is dropped, never read again.
 		printf '%s %s\n' "$actNow" "$(( actLines + actCount ))" > "$actStore/$actSpawn" 2> /dev/null || continue
 		[ -n "$actNew" ] || continue
-		actNew="$( printf '%s\n' "$actNew" | tail -n 100 )"
 		actTmp="$( mktemp "$actStore/.lines.XXXXXX" 2> /dev/null )" || continue
-		printf '%s\n' "$actNew" > "$actTmp" 2> /dev/null
+		printf '%s\n' "$actNew" | tail -n 100 > "$actTmp" 2> /dev/null
 		if AgentsEventTrackPostQueueLines "$actMember" "$actSpawn" "${actThread%%:*}" "${actThread#*:}" "$actTmp" ; then
 			agentsCommsActivityPosted="yes"
 		fi
@@ -211,7 +201,7 @@ AgentsToolsCommsActivityPass(){ ## now
 ## The log is bounded so the process never fills a disk with it: over 128 KiB it is cut back to its last 64, from the first whole
 ## line, by one rename, and its own descriptors are pointed at the new file. The size is read from the file once a minute, by the shell's
 ## clock, and kept by the writer between (AgentsToolsSessionCommsSay, agentsCommsLogBytes): the clients the thread starts write their errors
-## into the same log, uncounted, so a size read once per process let the log grow without bound. The bound runs on every pass, and an idle pass
+## into the same log, uncounted, so a size read once per process would let the log grow without bound. The bound runs on every pass, and an idle pass
 ## starts no process for it.
 AgentsToolsSessionCommsLogBound(){
 	local boundDir boundSize
@@ -286,7 +276,6 @@ AgentsToolsSessionCommsLockGive(){
 ## log is this function's: the start it made, with the process and when it began.
 AgentsToolsSessionCommsStart(){ ## what (optional: `restart` for the reader replacing its own ended process, which the start gap lets through)
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local startDir startLive startTool startMonitor startPid="" startBegan startDrop
 	if [ "${MDAT_COMMS_READER:-}" = "off" ] ; then
 		printf 'off\n'
@@ -354,7 +343,6 @@ AgentsToolsSessionCommsStart(){ ## what (optional: `restart` for the reader repl
 	return 0
 }
 
-
 ## The list without one session's line, printed.
 AgentsToolsSessionCommsListExcept(){ ## session
 	local exceptFile exceptLine
@@ -391,7 +379,6 @@ AgentsToolsSessionCommsListAdd(){ ## session
 
 ## Takes one session's line away.
 AgentsToolsSessionCommsListRemove(){ ## session
-	[ -n "${MMDAPP:-}" ] || return 0
 	[ -n "${MMDAPP:-}" ] && [ -f "$MMDAPP/.local/agents/comms/sessions" ] || return 0
 	AgentsToolsSessionCommsListExcept "$1" | AgentsToolsSessionCommsListWrite
 	return 0
@@ -456,9 +443,8 @@ AgentsToolsSessionCommsListSweep(){
 	type AgentsToolsSessionControlLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" || return 1
 	[ -z "$sweepIds" ] || sweepLive="$( printf '%s' "$sweepIds" | AgentsToolsSessionControlLive )" || :
 	## THE LIVE SESSIONS THE LIST MISSES ARE TAKEN IN HERE, once a minute, by the same walk the bootstrap makes once: a session adds its
-	## own line when its control thread starts, and a session whose thread is not known at that moment is taken away instead and was
-	## never added again, so a list of one line stood beside fourteen live sessions (MDV, 2026-11-09), their threads read only by
-	## the watched pull with its backoff, and a run woke nine minutes after a post in its own thread.
+	## own line when its control thread starts, and a session whose thread is not known at that moment is taken away instead, and is
+	## taken in here once its thread is known.
 	local sweepWalk="" sweepWalkId sweepWalkThread
 	sweepWalk="$( AgentsToolsSessionCommsSessions 2> /dev/null )" || :
 	{
@@ -486,8 +472,7 @@ $sweepWalkId
 }
 
 ## THE LIST BUILT ONCE, where it is not there yet: a workspace that has never had a reader with this list, one whose list was removed,
-## and the first read after a release. The walk that a reader made every ten seconds is made once here and never again, and each session
-## that is found adds its own line from then on. Nothing where the list is already there.
+## and the first read after a release. The walk is made once here, and each session that is found adds its own line from then on. Nothing where the list is already there.
 AgentsToolsSessionCommsListBootstrap(){
 	local bootFile bootLive
 	[ -n "${MMDAPP:-}" ] || return 0 ; bootFile="$MMDAPP/.local/agents/comms/sessions"
@@ -565,7 +550,6 @@ AgentsToolsSessionCommsOrder(){
 ## Whether a wait is blocked on the session (its marker touched in the last 15 seconds), or its chat file changed in the last
 ## minute. rc 0 it is. THE AGES ARE COMPARED BY THE SHELL against the reader's own beat files, the newest written at least 15 s and 60 s ago, so the test starts no process.
 ## Where no beat is set -- a call of `--one`, a caller outside the reader -- that test reads the file's own date.
-
 AgentsToolsSessionCommsActive(){ ## session, now
 	local activeDir activeAt
 	## The folder of AgentsToolsSessionChatDir, built here: asked of every listed session every pass, so it starts no process.
@@ -778,18 +762,16 @@ AgentsToolsSessionCommsOutboxMark(){ ## session, outbox file `<n>.retry`, state 
 ## no Slack's); rc 2 given up and marked: `unknown` where curl failed after the request may have reached Slack, `refused` where
 ## Slack answered and said no.
 AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
-	local postCopies="" postSession="$1" postFile="$2" postNo postMeta="" postMember postIdentity postApi postPayload postToken="" postLine postWork postRc=0 postResponse postStatus postWait postTs postChannel postThread postError postNow postLocal="" postText=""
+	local postCopies="" postSession="$1" postFile="$2" postNo postMeta="" postWhy="" postMember postIdentity postApi postPayload postToken="" postLine postWork postRc=0 postResponse postStatus postWait postTs postChannel postThread postError postNow postLocal="" postText=""
 	postNo="${postFile##*/}" ; postNo="${postNo%%.*}"
-	{ IFS= read -r postMeta < "$postFile" ; } 2> /dev/null || return 1
+	## Line 2 is the post's kept reason, which the posting line reports rather than claiming a failure.
+	{ IFS= read -r postMeta && { IFS= read -r postWhy || : ; } ; } < "$postFile" 2> /dev/null || return 1
 	IFS=$'\t' read -r postMember postIdentity postApi postLocal <<< "$postMeta" || :
 	case "$postLocal" in ''|*[!0-9A-Za-z-]*) postLocal="" ;; esac
 	if [ -z "$postMember" ] || [ "$postApi" != "chat.postMessage" ] ; then
 		AgentsToolsSessionCommsOutboxMark "$postSession" "$postFile" refused "the outbox file names no member, or a method the writer does not post"
 		return 2
 	fi
-	## The post that is not a failed one says so: a post queued for this writer while it was sent is no failure, and the line that
-	## reports its posting reads the reason kept on line 2 rather than claiming one.
-	postWhy="$( LC_ALL=C sed -n '2p' "$postFile" 2> /dev/null )"
 	postPayload="$( tail -n +3 "$postFile" 2> /dev/null )"
 	type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include" || return 1
 	if [ "$postIdentity" = "user" ] ; then
@@ -1046,7 +1028,6 @@ AgentsToolsSessionCommsInject(){ ## session, from, to (comma-joined; empty for a
 	[ -n "$injectTo" ] || injectTo="all"
 	mkdir -p "$injectDir/chat.inbox" 2> /dev/null || { echo "⛔ ERROR: $MDSC_CMD --intern-session-comms --inject: $injectDir/chat.inbox could not be made" >&2 ; return 1 ; }
 	## Named by its time, then a name of mktemp's, so that two left in one second are two; it is a message only once it ends in .msg.
-
 	injectName="$( mktemp "$injectDir/chat.inbox/$( date -u +%Y%m%dT%H%M%SZ ).XXXXXX" 2> /dev/null )" || :
 	{ [ -n "$injectName" ] && { printf '%s -> %s:\n' "$injectFrom" "$injectTo" ; cat ; } > "$injectName" && mv -f "$injectName" "$injectName.msg" ; } 2> /dev/null \
 		|| { rm -f "$injectName" 2> /dev/null ; echo "⛔ ERROR: $MDSC_CMD --intern-session-comms --inject: the message could not be written to $injectDir/chat.inbox" >&2 ; return 1 ; }

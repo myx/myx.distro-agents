@@ -50,7 +50,7 @@ function flushElement( elementText, isListed,    sentenceList, sentenceTotal, se
 			printf "semicolon\ta semicolon, which this floor does not allow: %s\n", shownText ;
 			faultTotal++ ;
 		}
-		## Two reporting predicates of the produce rule (epic S10.27): a produced document attributes
+		## Two reporting predicates of the produce rule: a produced document attributes
 		## no ruling or words to a person, and carries no session id. Both report only: the caller
 		## names what it refuses on, and these have run no corpus yet. The attribution test reads a
 		## possessive or a pronoun before the words a decision is told by; a member name is not a

@@ -9,7 +9,7 @@
 
 ##
 
-## THE AUDIT LOOKUP (F5.8): the one mapping of an audit item's name to the folder it is filed in,
+## THE AUDIT LOOKUP: the one mapping of an audit item's name to the folder it is filed in,
 ## which its writers file by and all its readers look it up by. A name with a date of its own has
 ## a month folder, audit/<YYYY-MM>, from that date: a transcript named by a dashed date
 ## (transcript-YYYY-MM-DD-...) or by a compact stamp (transcript-YYYYMMDDT...), and a session's own

@@ -52,7 +52,7 @@ def settingAnswered(text, about, width):
     return ("the save",) + settingAnswer(text, about.get("says", ""), width)
 
 
-## What `--manager-session-pause` and `--manager-session-resume` printed (S7.19): a `pause` row, the session and the file that
+## What `--manager-session-pause` and `--manager-session-resume` printed: a `pause` row, the session and the file that
 ## holds the pause, or a `resume` row, the session, the file and what it held, `<when> <by>` with its spaces as `_`, or `-`.
 def pauseAnswer(text, which, width):
     lines = []
@@ -77,7 +77,7 @@ def resumeAnswered(text, about, width):
     return ("the resume",) + pauseAnswer(text, "resume", width)
 
 
-## What `--manager-session-stop` printed (S7.19): a `stop` row a run, the session, the run, its member and the outcome, or one `none`
+## What `--manager-session-stop` printed: a `stop` row a run, the session, the run, its member and the outcome, or one `none`
 ## row with its words. Each run is said with its member and the head of its id.
 def stopAnswered(text, about, width):
     lines = []

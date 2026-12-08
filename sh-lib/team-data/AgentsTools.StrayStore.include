@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.StrayStore.include -- THE STRAY STORE OF A WORKSPACE THAT KEEPS NO TEAM DATA (S12.18, S12.19): work written into
+## AgentsTools.StrayStore.include -- THE STRAY STORE OF A WORKSPACE THAT KEEPS NO TEAM DATA: work written into
 ## `<workspace>/.local/agents/team-data-root` before the team-data gate stood, or under a data root inherited from the wrong
 ## workspace. A tool lists it and returns it, never a hand. Sourced, never run. Functions only.
 ##

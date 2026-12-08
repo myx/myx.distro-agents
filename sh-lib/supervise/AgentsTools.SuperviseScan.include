@@ -16,16 +16,16 @@
 ## any session chat since --since <epoch>; `dead` a record still started whose run has no process, and is neither parked nor dismissed;
 ## `run` where each live run stands, `<ws> <id> <member> <active|waiting|stuck|dismissed-silent> tool=<name> age=<n>m paused=<yes|no> asks=<n> msg <who>: <text> plan: <text>`;
 ## `frame` where each live run's routine stack stands, `<ws> <id> <member> <routine> age=<n>m open=<n> repeat=<n>`: its frame in force,
-## how long it has held, the frames still open below it, and how often it has been pushed or rewound (S6.27 stage 6);
+## how long it has held, the frames still open below it, and how often it has been pushed or rewound;
 ## `frame-stall` a live run whose frame in force has not moved inside the frame bound of 3600 s, `<ws> <id> <member> <routine> stalled=<n>m open=<n>`;
 ## `frame-repeat` a live run whose frame in force was pushed or rewound more than once, `<ws> <id> <member> <routine> repeat=<n>`;
 ## `idle-done` a live run that handed back and has nothing pending; `no-plan` a live run older than ten minutes with no CheckList of its own;
 ## `stale-plan` a run active in the last ten minutes whose CheckList is unchanged for an hour; `owner-owed` a message of the
 ## human-owner no other account answered in its own thread, `<ws> <conversation>:<ts> age=<n>m <first words>`, read from the
-## comms cache (S1.12) and never by a Slack call of the scan's own; `control-stuck` a control thread
+## comms cache and never by a Slack call of the scan's own; `control-stuck` a control thread
 ## whose session has no record left open at all and whose log has not been written for SESSION_CONTROL_NO_RUN_END_SECONDS plus five
-## minutes, which is a thread that should have ended itself and did not (S5.6); `rig-orphan` a control thread inside a run's output folder,
-## a test rig, alive after that run's record closed (S5.2); `start-failing` a session with two or more failed starts in the
+## minutes, which is a thread that should have ended itself and did not; `rig-orphan` a control thread inside a run's output folder,
+## a test rig, alive after that run's record closed; `start-failing` a session with two or more failed starts in the
 ## last hour and none started since, `<ws> <session> <member> failed=<n> last=<n>m why=<its log's first error line>`
 ## (AgentsTools.SuperviseStartFailing.include); `duty-down` a member whose kept duty session has no duty open, `<ws> <member>
 ## newest=<status> age=<n>m`, and `duty-detached` one whose duty runs in another session, `<ws> <member> kept=<id> live=<id>`
@@ -61,7 +61,7 @@ type AgentsSessionSandboxChecklist > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.d
 type AgentsSessionControlPidRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include"
 type AgentsToolsSessionChatMessagesToSince > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 ##
-## STALLS (S13.2), the readings a waiting run never answers by itself, since `stuck` leaves every run in a Wait alone:
+## STALLS, the readings a waiting run never answers by itself, since `stuck` leaves every run in a Wait alone:
 ##   `stall` a live run silent past the stall bound, still counting as not working, with items pending on its own CheckList:
 ##           `<ws> <id> <member> age=<n>m pending=<n> plan: <text>`;
 ##   `parent-ask` an open question to the human-owner whose asking run's parent session is a live magic-coordinator's, so the
@@ -206,7 +206,7 @@ AgentsToolsSuperviseScan(){
 			## ask with those words where they settle it.
 			scanClar="$( LC_ALL=C awk '/^## Clarifications/ { on = 1 ; next ; } /^## / { on = 0 ; } on && /^- / { last = $0 ; } END { print last ; }' "$scanFile" )"
 			[ -z "$scanClar" ] || printf 'ask-clarified %s %s %s\n' "${scanWs##*/}" "$scanId" "$( printf '%s' "${scanClar#- }" | cut -c1-160 )"
-			## AN ASK TO THE OWNER THAT ITS OWN PARENT CAN SETTLE (S13.2). The asking run's record names the session that
+			## AN ASK TO THE OWNER THAT ITS OWN PARENT CAN SETTLE. The asking run's record names the session that
 			## started it; where that parent is a live magic-coordinator's, the question never needed the owner. Every other
 			## ask keeps its one line. Liveness is the tooling's one reading of it, so an unknown parent is never a live one.
 			case "$scanTo" in
@@ -221,7 +221,7 @@ AgentsToolsSuperviseScan(){
 			AgentsToolsPendingReplyFieldInto scanReminders "$scanFile" reminders
 			case "$scanReminders" in ''|*[!0123456789]*) scanReminders=0 ;; esac
 			printf 'owner-ask %s %s age=%s reminders=%s\n' "${scanWs##*/}" "$scanId" "$scanOwnerAge" "$scanReminders"
-			## BOTH ANSWERS COME FROM THE RECORD TABLE READ ONCE ABOVE (S13.18): the asking run's parent and that parent's member, in
+			## BOTH ANSWERS COME FROM THE RECORD TABLE READ ONCE ABOVE: the asking run's parent and that parent's member, in
 			## one lookup. A scan's cost is then the records' own, however many questions the owner holds.
 			scanAskSid="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$scanFile" )"
 			scanAskFound="$( printf '%s\n' "$scanTable" | LC_ALL=C awk -F'\t' -v one="$scanAskSid" '
@@ -241,7 +241,7 @@ AgentsToolsSuperviseScan(){
 		done
 		if [ -n "$scanSince" ] ; then
 			## The since moment is rendered once per scan, the session names by parameter expansion: no date, basename, dirname or cut
-			## process per session (call-path audit row 50).
+			## process per session.
 			scanSinceIso="$( date -u -r "$scanSince" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null )"
 			## One post shows once: each participant's chat holds its own copy of it.
 			MMDAPP="$scanWs" AgentsToolsSessionChatMessagesToSince magic-coordinator "$scanSince" "$scanSinceIso" | LC_ALL=C awk -F'\t' -v ws="${scanWs##*/}" '
@@ -369,7 +369,7 @@ AgentsToolsSuperviseScan(){
 					printf 'stale-plan %s %s %s\n' "${scanWs##*/}" "${scanSpid:0:8}" "$scanMember"
 				fi
 			fi
-			## Where the run stands (S13.18): its tool and its age, its latest message, its item in progress, its pause, its open asks.
+			## Where the run stands: its tool and its age, its latest message, its item in progress, its pause, its open asks.
 			scanAsks=0
 			if [ -n "$scanAskSet" ] ; then
 				scanAsks="$( printf '%s' "$scanAskSet" | LC_ALL=C awk -v one="$scanSpid" -v two="$scanSid" '$0 == one || ( two != "" && $0 == two ) { n++ ; } END { print n + 0 ; }' )" || scanAsks=0
@@ -417,7 +417,7 @@ AgentsToolsSuperviseScan(){
 			case "$scanMsgTail" in
 				'gate: '*) [ "$scanAsks" -gt 0 ] || printf 'gate-as-message %s %s %s %s\n' "${scanWs##*/}" "${scanSpid:0:8}" "$scanMember" "${scanMsgTail#gate: }" ;;
 			esac
-			## THE RUN'S FRAME IN FORCE (S6.27 stage 6): the two readings and the one kind the design names, and none of them is
+			## THE RUN'S FRAME IN FORCE: the two readings and the one kind the design names, and none of them is
 			## `stale-plan`. `frame` is where every live run with a stack stands: its routine on top, how long that frame has held,
 			## how many frames stay open below it, and how often it has been pushed or rewound. `frame-repeat` marks a frame pushed
 			## or rewound more than once, since a loop is allowed and must be visible. `frame-stall` marks a frame that has not moved
@@ -450,7 +450,7 @@ AgentsToolsSuperviseScan(){
 					;;
 				esac
 			fi
-			## A STALL: NOTHING IS COMING TO A RUN THAT STILL HAS WORK (S13.2). It is not working, it has been silent past the
+			## A STALL: NOTHING IS COMING TO A RUN THAT STILL HAS WORK. It is not working, it has been silent past the
 			## bound, and its own list still holds items, so it is neither a run resting on a wait it asked for nor a run that
 			## finished. A pause is the owner's own hold and never a stall, and a run with no list is never one either.
 			[ "$scanVerdict" != waiting ] && [ "$scanVerdict" != stuck ] && continue
@@ -490,7 +490,7 @@ AgentsToolsSuperviseScan(){
 			printf 'control-stuck %s %s %s pid=%s quiet-over=%sm no-record-open\n' "${scanWs##*/}" \
 				"${scanCtlSid:0:8}" "$scanCtlSid" "$scanCtlPid" "$scanNoRunMin"
 		done <<< "$scanCtlRows"
-		## A TEST RIG LEFT RUNNING (S5.2): a control thread started inside a run's own output folder, alive after that run's record closed.
+		## A TEST RIG LEFT RUNNING: a control thread started inside a run's own output folder, alive after that run's record closed.
 		while IFS= read -r scanCtlRow ; do
 			[ -n "$scanCtlRow" ] || continue
 			scanSpid="${scanCtlRow%%"$scanTab"*}" ; scanCtlRow="${scanCtlRow#*"$scanTab"}"
@@ -507,7 +507,7 @@ AgentsToolsSuperviseScan(){
 			case "$scanStatus" in spawn-succeeded|spawn-failed|spawn-ended-without-close) ;; *) continue ;; esac
 			printf 'rig-orphan %s %s pid=%s %s\n' "${scanWs##*/}" "${scanSpid:0:8}" "$scanCtlPid" "$scanCtlPath"
 		done <<< "$( MMDAPP="$scanWs" AgentsSessionRigControlRows )"
-		## WHAT THE OWNER IS OWED (S13): every message of his that no other account answered in its own thread, read from the comms
+		## WHAT THE OWNER IS OWED: every message of his that no other account answered in its own thread, read from the comms
 		## cache the single ingest keeps, so the scan reaches no service itself.
 		type AgentsToolsSuperviseOwnerOwed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseOwnerOwed.include"
 		AgentsToolsSuperviseOwnerOwed "$scanWs" "$scanNow" "$scanRigOwner"

@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.CommsChannel.include -- the channel-id abstraction (F7.1): the comms driver registry, the single
+## AgentsTools.CommsChannel.include -- the channel-id abstraction: the comms driver registry, the single
 ## Slack alias -> SLACK_CHANNEL_* map, the parse of a channel-id, and the Declares: reader for comms-channel
 ## declarations. Functions only. Sourced by the comms drivers (Slack, email, Telegram, printback) and by whoever
 ## resolves a channel-id, never run.

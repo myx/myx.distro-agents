@@ -134,7 +134,7 @@ case "$1" in
 				--trello-check) AgentsToolsCommsTrelloCheck "${@:2}" ; return $? ;;
 				--trello-whoami) AgentsToolsCommsTrelloWhoami "${@:2}" ; return $? ;;
 			esac
-			## The stub reaches its implementation in this file, never through the dispatcher (S6.24):
+			## The stub reaches its implementation in this file, never through the dispatcher:
 			## an include calls the include that holds the code, and DistroAgentsTools is no command here.
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.include" "--intern-op-comms-${1#--}" "${@:2}"
 			return $?

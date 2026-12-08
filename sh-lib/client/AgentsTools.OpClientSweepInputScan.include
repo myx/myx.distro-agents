@@ -144,7 +144,7 @@ clientSweepDocument="$(
 
 	## --do-board-related-active supplies the state set; a --state list here would
 	## have to byte-match it.
-	## The compact row (S12.17): the keys the sweep acts on, never the whole frontmatter of each item, which flooded the document.
+	## The compact row: the keys the sweep acts on, never the whole frontmatter of each item, which flooded the document.
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$clientMember" \
 		--do-board-related-active \
 		--header type --header owner --header mark --header restart-session --header recheck-date \

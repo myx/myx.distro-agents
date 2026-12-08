@@ -187,7 +187,7 @@ AgentsToolsBoardHandlerSetMay(){ ## -- rc 0 may; rc 4 refused, the reason on std
 	return 4
 }
 
-## The rows of runs that are not gone (S23.6): a record that says `spawn-started` is no proof that its run lives, so a holder whose process is gone holds nothing. A run that
+## The rows of runs that are not gone: a record that says `spawn-started` is no proof that its run lives, so a holder whose process is gone holds nothing. A run that
 ## cannot be told either way (the liveness reading says unknown) still holds, since a writer must not be let in where nothing says the holder has gone.
 AgentsToolsBoardItemHoldersNotGone(){ ## stdin: `member<TAB>spawn-id<TAB>session-id` rows
 	local holdMember holdSpawn holdSession

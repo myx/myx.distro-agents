@@ -33,7 +33,7 @@ esac
 
 ## --- the models: the macros low, normal and high resolve to the small chat model --
 ## A model an exported HARNESS_MODEL_LIGHT or HARNESS_MODEL_MAIN names stands ahead of
-## anything, and the console exports the preset's (F10.2). A macro names none, so it resolves here to the chat model
+## anything, and the console exports the preset's. A macro names none, so it resolves here to the chat model
 ## this leg serves by default, the agreed set by the ids setup.feature-local-ai serves: low is qwen3.5-4b-q8_0, and normal
 ## and high qwen3.5-9b-q8_0, with high at the effort high. The three machine profiles this leg serves choose by naming the
 ## model in the preset: 1. a normal CPU with constrained or shared RAM, qwen3.5-4b-q8_0; 2. a dedicated or bigger CPU with

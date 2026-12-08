@@ -142,7 +142,7 @@ AgentsRunRunnerAlive(){ ## pid -- rc 0 while a process of that pid is running th
 	case "$1" in ''|*[!0123456789]*) return 1 ;; esac
 	## A run starts its script as `bash <script> <args>`, so the second word of its command line names the script.
 	local aliveArgs aliveWord
-	aliveArgs="$( ps -p "$1" -ww -o args= 2>/dev/null )"
+	aliveArgs="$( ps -p "$1" -ww -o args= 2>/dev/null )" || :
 	aliveArgs="${aliveArgs#"${aliveArgs%%[![:space:]]*}"}"
 	aliveWord="${aliveArgs#* }"
 	aliveWord="${aliveWord#"${aliveWord%%[![:space:]]*}"}"
@@ -324,13 +324,13 @@ AgentsRunLaneCount(){ ## -- one line: how many runs may stand beside each other 
 	## shorter TTL here would read a measure the writer has not yet refreshed as no measure at all, and take one lane on a
 	## machine that is idle.
 	local laneTtl="${MDAT_TOOL_PACE_CACHE_SECONDS:-300}" laneLimit="${MDAT_TOOL_PACE_MS:-4000}" laneNow="$( date +%s )"
-	laneMax="$( LC_ALL=C sed -n 1p "$runLaneDir/max" 2>/dev/null )"
+	laneMax="$( LC_ALL=C sed -n 1p "$runLaneDir/max" 2>/dev/null )" || :
 	case "$laneMax" in ''|*[!0123456789]*) laneMax="${MDAT_SUITE_LANES:-3}" ;; esac
 	case "$laneMax" in ''|*[!0123456789]*) laneMax=3 ;; esac
 	[ "$laneMax" -ge 1 ] || laneMax=1
 	## A machine whose lane count is set by hand keeps it, as a machine sets its budget of test workers by hand. That is
 	## how a rig of a check fixes the count, so nothing of it waits on the pace.
-	laneFixed="$( LC_ALL=C sed -n 1p "$runLaneDir/count" 2>/dev/null )"
+	laneFixed="$( LC_ALL=C sed -n 1p "$runLaneDir/count" 2>/dev/null )" || :
 	case "$laneFixed" in
 		''|*[!0123456789]*) ;;
 		*) [ "$laneFixed" -ge 1 ] || laneFixed=1 ; [ "$laneFixed" -le "$laneMax" ] || laneFixed="$laneMax" ; printf '%s set by hand in %s/count\n' "$laneFixed" "$runLaneDir" ; return 0 ;;
@@ -381,8 +381,8 @@ AgentsRunLaneHolder(){ ## lane number -- the pid written in that lane, or nothin
 AgentsRunLaneGive(){ ## lane number -- gives one lane back, whatever state its holder left it in
 	AgentsRunQueuePoke
 	case "$1" in
-		1) rm -f "$runHandLock/holder.txt" ; rmdir "$runHandLock" 2>/dev/null ;;
-		*) rm -f "$runLaneDir/lane.$1/pid" ; rmdir "$runLaneDir/lane.$1" 2>/dev/null ;;
+		1) rm -f "$runHandLock/holder.txt" ; rmdir "$runHandLock" 2>/dev/null || : ;;
+		*) rm -f "$runLaneDir/lane.$1/pid" ; rmdir "$runLaneDir/lane.$1" 2>/dev/null || : ;;
 	esac
 	return 0
 }
@@ -492,7 +492,7 @@ AgentsRunAloneWanted(){ ## test name... -- the tests asking for the machine to i
 	for aloneTest in "$@" ; do
 		alonePath="$( AgentsRunTestPath "$aloneTest" )"
 		[ -f "$alonePath" ] || continue
-		! LC_ALL=C sed -n '1,40s/^## lane: alone[[:space:]]*$/alone/p' "$alonePath" 2>/dev/null | LC_ALL=C grep -q alone || printf ' %s' "$aloneTest"
+		! LC_ALL=C sed -n '1,40s/^## lane: alone[[:space:]]*$/alone/p' "$alonePath" 2>/dev/null | LC_ALL=C grep alone > /dev/null || printf ' %s' "$aloneTest"
 	done
 	return 0
 }
@@ -546,7 +546,7 @@ AgentsRunFolderMake(){ ## -- makes this run's folder, runDir, points latest at i
 	runDir="$folderRoot/$( date -u +%Y%m%dT%H%M%SZ )"
 	## A folder of its own: a run started in the same second as another takes its pid into the name,
 	## since two runs in one folder would each run the other's list and overwrite its logs.
-	mkdir -p "$folderRoot" 2>/dev/null
+	mkdir -p "$folderRoot" 2>/dev/null || :
 	mkdir "$runDir" 2>/dev/null || { runDir="$runDir-$$" ; mkdir -p "$runDir" ; } || { echo "⛔ ERROR: AgentsRunTests.sh: cannot create $runDir" >&2 ; exit 1 ; }
 	ln -sfn "$runDir" "$folderRoot/latest" 2>/dev/null || :
 	## the pid of the run that holds this folder: the prune at a run's end leaves a folder whose pid is alive
@@ -724,7 +724,7 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 				[ -n "$turnWhom" ] || turnWhom="another run holding one of $runLaneCountNow lane(s) of the machine"
 				turnWhom="$turnWhom -- this run holds a test that measures its own timing, and such a test runs alone"
 			else
-				turnLane="$( AgentsRunLaneFreeOne "$runLaneCountNow" )"
+				turnLane="$( AgentsRunLaneFreeOne "$runLaneCountNow" )" || :
 				if [ -n "$turnLane" ] && AgentsRunLaneTake "$turnLane" ; then
 					## The tests this run starts are inside its turn: they take no ticket of their own, so the run's own
 					## workers still run as many tests at once as it was given (rig-temp.include.sh, rigQueueTurn).
@@ -817,7 +817,7 @@ runList="$runDir/tests.list"
 AgentsRunNames "$@" | while IFS= read -r runName ; do
 	printf '%s %s\n' "$runName" "$runTimeout"
 done > "$runList"
-runCount="$( grep -c . "$runList" )"
+runCount="$( grep -c . "$runList" || : )"
 [ "$runCount" -gt 0 ] || { echo "⛔ ERROR: AgentsRunTests.sh: no test matches" >&2 ; exit 1 ; }
 runChecks="$runCount"
 ## EVERY LANE THIS RUN HOLDS NAMES THE FOLDER AND THE COUNT ON ITS OWN RECORD, so a lane whose holder lives while its work is
@@ -866,7 +866,7 @@ AgentsRunOneTest(){ ## test name, timeout seconds -- one task line of the run li
 	wait "$onePid" || oneRc=$?
 	python3 -I -B "$runSlotKeeper" give "$runSlotDir" "$onePid" 2>/dev/null || :
 	## its time is counted from when it got its slot, not from when it asked
-	[ ! -s "$runDir/$oneName.started" ] || IFS= read -r oneStart < "$runDir/$oneName.started"
+	[ ! -s "$runDir/$oneName.started" ] || IFS= read -r oneStart < "$runDir/$oneName.started" || :
 	rm -f "$runDir/$oneName.started"
 	oneEnd="$( date +%s )"
 	oneLast="$( grep . "$runDir/$oneName.log" | tail -n 1 )"
@@ -1057,7 +1057,7 @@ AgentsRunYieldPoint(){
 AgentsRunNarrowWait(){ ## -- the test count of the narrower request that waits; nothing where none does
 	local narrowFile narrowCount narrowLeft
 	[ -n "${MDAT_RETEST_YIELD_DIR:-}" ] || return 0
-	narrowLeft=$(( runCount - $( LC_ALL=C ls -1 "$runDir"/*.receipt 2> /dev/null | LC_ALL=C grep -c . ) ))
+	narrowLeft=$(( runCount - $( LC_ALL=C ls -1 "$runDir"/*.receipt 2> /dev/null | LC_ALL=C grep -c . || : ) ))
 	[ "$narrowLeft" -gt 0 ] || return 0
 	for narrowFile in "$MDAT_RETEST_YIELD_DIR"/*.request ; do
 		[ -f "$narrowFile" ] || continue
@@ -1088,7 +1088,7 @@ AgentsRunWorker(){ ## worker number -- one task line of the driver: the tests of
 		[ ! -f "$runDir/retest-yield.txt" ] || return 0
 		workerNarrow="$( AgentsRunNarrowWait )"
 		if [ -n "$workerNarrow" ] ; then
-			( set -C ; printf 'narrow-tests: %s\nleft-to-run: %s\nyielded: %s\n' "$workerNarrow" "$(( runCount - $( LC_ALL=C ls -1 "$runDir"/*.receipt 2> /dev/null | LC_ALL=C grep -c . ) ))" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$runDir/retest-yield.txt" ) 2> /dev/null || :
+			( set -C ; printf 'narrow-tests: %s\nleft-to-run: %s\nyielded: %s\n' "$workerNarrow" "$(( runCount - $( LC_ALL=C ls -1 "$runDir"/*.receipt 2> /dev/null | LC_ALL=C grep -c . || : ) ))" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$runDir/retest-yield.txt" ) 2> /dev/null || :
 			return 0
 		fi
 		## taken by whoever makes its log: made by one worker or not at all, never by two
@@ -1135,14 +1135,14 @@ AgentsRunStallEnd(){ ## seconds stood still, `finished` where every test has its
 				if ( top == pid ) first = first "TERM " pid "\n" ; else rest = rest "KILL " pid "\n"
 			}
 			printf "%s%s", first, rest
-		}' | while read -r endSignal endPid ; do kill "-$endSignal" "$endPid" 2>/dev/null ; done
+		}' | while read -r endSignal endPid ; do kill "-$endSignal" "$endPid" 2>/dev/null || : ; done
 	return 0
 }
 ## THE WINDOW OUTWAITS THE WHOLE YIELD: its three runYieldBound phases leave the run folder unchanged, so the watch cannot tell them from a stall.
 AgentsRunStallWatch(){ ## -- beside the run for as long as it lasts: once nothing in the run folder has changed for longer than a test may take and the margin, the run is ended as stalled (A RUN THAT STANDS STILL, above). Its measure is real seconds, so a shortened `sleep` on PATH changes only how often it looks, never what it reads
 	local watchLimit=$(( 10#$runTimeout + 10#$runStallMargin + 3 * 10#$runYieldBound )) watchEvery watchSleep="" watchSeen="" watchNow watchStill=0 watchChanged=$SECONDS
 	watchEvery=$(( watchLimit / 10 )) ; [ "$watchEvery" -ge 1 ] || watchEvery=1 ; [ "$watchEvery" -le 20 ] || watchEvery=20
-	trap '[ -z "$watchSleep" ] || kill "$watchSleep" 2>/dev/null ; exit 0' TERM
+	trap '[ -z "$watchSleep" ] || kill "$watchSleep" 2>/dev/null || : ; exit 0' TERM
 	while : ; do
 		## its own sleep holds none of the runner's output, and goes with the watch
 		sleep "$watchEvery" > /dev/null 2>&1 < /dev/null &
@@ -1151,7 +1151,7 @@ AgentsRunStallWatch(){ ## -- beside the run for as long as it lasts: once nothin
 		kill -0 "$$" 2>/dev/null || return 0
 		## what it counts is real seconds since the run folder last changed, never the length of its own naps: a nap is
 		## however long `sleep` was told to take, and a rig may put its own `sleep` first on PATH (sh-test's clock)
-		watchNow="$( python3 -I -B "$runStallKeeper" "$runDir" 2>/dev/null )"
+		watchNow="$( python3 -I -B "$runStallKeeper" "$runDir" 2>/dev/null )" || :
 		[ -n "$watchNow" ] || continue
 		if [ "$watchNow" != "$watchSeen" ] ; then watchSeen="$watchNow" ; watchChanged=$SECONDS ; continue ; fi
 		## EVERY TEST OF THE LIST HAS ITS RECEIPT: the run is finished, and the driver may be held open by a process a check left
@@ -1226,8 +1226,8 @@ wait "$runDriverPid" 2> /dev/null || :
 ## the run, and is waited for. It is told only while this shell knows it to be running, never by a pid kept for later.
 runStalled="" runNever="" runNeverCount=0 runOpen="" runOpenCount=0 runNoWatch=""
 if [ -n "$runStallPid" ] ; then
-	case " $( jobs -pr | LC_ALL=C tr '\n' ' ' )" in *" $runStallPid "*) kill "$runStallPid" 2>/dev/null ;; esac
-	wait "$runStallPid" 2>/dev/null
+	case " $( jobs -pr | LC_ALL=C tr '\n' ' ' )" in *" $runStallPid "*) kill "$runStallPid" 2>/dev/null || : ;; esac
+	wait "$runStallPid" 2>/dev/null || :
 fi
 if [ -f "$runDir/stalled.txt" ] ; then
 	runStalled="$( sed -n 's/^stood-still=//p' "$runDir/stalled.txt" | sed -n 1p )" ; runStalled="${runStalled:-?}"
@@ -1274,7 +1274,7 @@ exec 8<&- 9<&-
 	runAssert=0 runRefused=0 runTimedOut=0
 	runRows="" runUnownedRows=""
 	for runName in $( cut -d' ' -f1 "$runList" ) ; do
-		runRc="$( sed -n 's/^rc=//p' "$runDir/$runName.receipt" 2>/dev/null )"
+		runRc="$( sed -n 's/^rc=//p' "$runDir/$runName.receipt" 2>/dev/null )" || :
 		runEnded="$( sed -n 's/^ended-by=//p' "$runDir/$runName.receipt" 2>/dev/null | LC_ALL=C sed -n 1p )"
 		if [ "${runRc:-x}" = 0 ] ; then
 			runPass=$(( runPass + 1 ))

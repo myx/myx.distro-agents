@@ -27,7 +27,7 @@ rigTest="${rigHere%/sh-lib}/sh-test"
 rigPackage="${rigHere%/sh-lib}"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 ## The subjects are found by name over every folder of sh-lib, never by a fixed folder, so a move of a file breaks nothing here.
-rigInclude="$( ls "$rigHere"/*/AgentsTools.MemberCommsSlack.include 2> /dev/null | head -1 )"
+rigInclude="$( ls "$rigHere"/*/AgentsTools.MemberCommsSlack.include 2> /dev/null | sed -n 1p )" || :
 rigRegInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 rigPersona="magic-coordinator"
 rigOpName="--make-agents-indices"
@@ -46,7 +46,7 @@ rigRefuse(){
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackClientPersonaCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null || : ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigSkills="$rigTmp/skills" ; rigHome="$rigTmp/home"
 rigWsName="${rigWs##*/}"
 rigAgentsDir="$rigWs/.local/agents"
@@ -102,7 +102,7 @@ rigLinkAdd(){ ## member, workspace, path -- one row of the installer's member re
 }
 rigLinkDrop(){ ## member -- every row of that member out of the member registry
 	: "${rigLinkedFile:?rigLinkedFile is not set -- nothing was written}"
-	LC_ALL=C grep -v "^$1	" "$rigLinkedFile" > "$rigLinkedFile.next" ; mv "$rigLinkedFile.next" "$rigLinkedFile"
+	LC_ALL=C grep -v "^$1	" "$rigLinkedFile" > "$rigLinkedFile.next" || : ; mv "$rigLinkedFile.next" "$rigLinkedFile"
 }
 rigBuild(){ ## options... -- the registries build in the rig workspace; rc in rigBuildRc, stdout in $rigTmp/build.out, stderr in $rigTmp/build.err
 	rigBuildRc=0
@@ -538,14 +538,14 @@ rigAssert "the skill and basic files and the linked-members index deleted after 
 rigSend keeper-myx magic-team --address-to client-nrt
 rigAssert "and internal: its member name as its alias, with the mark of its row" "$( rigText )" '🔧 *_keeper-myx_* @forge (console) → 🐭 *_client-nrt_*.\nRIG-BODY'
 rigWorldPlain ; rigScopeRaw keeper-plain ALIAS=scopedplain ; rigBuild
-chmod 000 "$rigSkills"/*/SKILL.md "$rigSkills"/*/*.basic.md "$rigWs/.local/.agents/$rigPersona.agent.env" "$rigWs/.local/.agents/client-sou.agent.env" "$rigWs/.local/.agents/keeper-plain.agent.env" "$rigLinkedFile"
+chmod 000 "$rigSkills"/*/SKILL.md "$rigSkills"/*/*.basic.md "$rigWs/.local/.agents/$rigPersona.agent.env" "$rigWs/.local/.agents/client-sou.agent.env" "$rigWs/.local/.agents/keeper-plain.agent.env" "$rigLinkedFile" || :
 rigAssert "control: those files really are unreadable to this check"       "$( cat "$rigSkills/client-nrt/SKILL.md" 2> /dev/null | wc -c | tr -d ' ' ) $( cat "$rigSkills/client-nrt/client-nrt.basic.md" 2> /dev/null | wc -c | tr -d ' ' ) $( cat "$rigWs/.local/.agents/keeper-plain.agent.env" 2> /dev/null | wc -c | tr -d ' ' ) $( cat "$rigLinkedFile" 2> /dev/null | wc -c | tr -d ' ' )" "0 0 0 0"
 rigSendOut client-nrt CRIG00001 --address-to keeper-plain
 rigAssert "unreadable skill, basic, scope and linked-index files change nothing: external" "$rigRc $( rigText )" '0 🐭 *_Magic Vane_* @dispatchr → 🔨 *_keeper-plain_* @scopedplain.\nRIG-BODY'
 rigSend keeper-myx magic-team --address-to keeper-plain
 rigAssert "and internal"                                                   "$rigRc $( rigText )" '0 🔧 *_keeper-myx_* @forge (console) → 🔨 *_keeper-plain_* @scopedplain.\nRIG-BODY'
 rigAssert "and no message names a skill file or a basic file as unreadable" "$( LC_ALL=C grep -c -E 'SKILL[.]md|[.]basic[.]md' "$rigTmp/err" || : )" 0
-chmod 644 "$rigSkills"/*/SKILL.md "$rigSkills"/*/*.basic.md "$rigWs/.local/.agents/$rigPersona.agent.env" "$rigWs/.local/.agents/client-sou.agent.env" "$rigWs/.local/.agents/keeper-plain.agent.env" "$rigLinkedFile"
+chmod 644 "$rigSkills"/*/SKILL.md "$rigSkills"/*/*.basic.md "$rigWs/.local/.agents/$rigPersona.agent.env" "$rigWs/.local/.agents/client-sou.agent.env" "$rigWs/.local/.agents/keeper-plain.agent.env" "$rigLinkedFile" || :
 rigWorldPlain
 rm -f "$rigSkills/keeper-myx/keeper-myx.basic.md" "$rigSkills/keeper-myx/SKILL.md"
 rigSend client-nrt keeper-myx
@@ -583,7 +583,7 @@ rigSeedSum="$( cksum < "$rigAgentsDir/comms-slack-send.2026-10.log" )"
 rigBuild
 rigAssert "the build exits 0 and prints nothing on stdout"                 "$rigBuildRc $( rigLines "$rigTmp/build.out" )" "0 0"
 ## The grants index of a member set root other than the workspace's own is named by that root (AgentsToolsGrantsIndexEnsure), with its member slices.
-rigGrantsRoot="${rigSkills//[!A-Za-z0-9._-]/_}"
+rigGrantsRoot="${rigSkills//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]/_}"
 rigAssert "the build makes exactly the four registries, the member index, the grants index of its member set root with its member slices, the tool index, the harness's own three indexes, the common-syntax index, the local locks, the guard folder and the records stamp, and keeps the other files: the folder holds those, the seeded log and the member registry it reads" "$( ls "$rigAgentsDir" | LC_ALL=C tr '\n' ' ' )" "common-options comms-slack-send.2026-10.log grants.index.$rigGrantsRoot grants.index.$rigGrantsRoot.by-member guard-bin harness.hooks.index harness.roots.index locks mcp.servers.index members members.index members.registry pending-replies.registry spawned-sessions.records.stamp spawned-sessions.registry team-members-names.registry team-members.registry tool-index.md "
 rigAssert "the seeded log is untouched, and the two session registries are rebuilt from their stores, which hold nothing here: no seeded row is left" "$( cksum < "$rigAgentsDir/comms-slack-send.2026-10.log" ) $( rigLines "$rigAgentsDir/spawned-sessions.registry" ) $( rigLines "$rigAgentsDir/pending-replies.registry" )" "$rigSeedSum 0 0"
 rigAssert "the file naming rule: both new registries are <name>.registry, the earlier presentation file name is not written" "$( [ -f "$rigAgentsDir/team-members.registry" ] && printf yes || printf no ) $( [ -f "$rigAgentsDir/team-members-names.registry" ] && printf yes || printf no ) $( [ -e "$rigAgentsDir/member-presentation.index" ] && printf yes || printf no ) $( [ -e "$rigAgentsDir/member-presentation.index.registry" ] && printf yes || printf no )" "yes yes no no"
@@ -636,11 +636,11 @@ cp "$rigLinkedFile" "$rigTmp/linked.keep"
 rm -rf "$rigAgentsDir" ; printf 'not a directory\n' > "$rigAgentsDir"
 rigBuild
 rigAssert "registries that cannot be written (the folder is a file): exit 1, each path named, nothing on stdout" "$rigBuildRc $( rigN "$rigTmp/build.err" "ERROR: DistroAgentsTools $rigOpName: could not write $rigMembersFile" ) $( rigN "$rigTmp/build.err" "ERROR: DistroAgentsTools $rigOpName: could not write $rigNamesFile" ) $( rigLines "$rigTmp/build.out" )" "1 1 1 0"
-rm -f "$rigAgentsDir" ; mkdir -p "$rigAgentsDir" ; chmod 555 "$rigAgentsDir"
+rm -f "$rigAgentsDir" ; mkdir -p "$rigAgentsDir" ; chmod 555 "$rigAgentsDir" || :
 rigBuild
 rigAssert "a folder that cannot be written into: exit 1, each path named"  "$rigBuildRc $( rigN "$rigTmp/build.err" "could not write $rigMembersFile" ) $( rigN "$rigTmp/build.err" "could not write $rigNamesFile" )" "1 1 1"
 rigAssert "and it left no file"                                            "$( ls "$rigAgentsDir" | LC_ALL=C awk 'END { print NR ; }' )" 0
-chmod 755 "$rigAgentsDir"
+chmod 755 "$rigAgentsDir" || :
 cp "$rigTmp/linked.keep" "$rigLinkedFile"
 rigBuild
 rigAssert "control: once writable the same build exits 0 and writes both"  "$rigBuildRc $( [ -s "$rigNamesFile" ] && printf written || printf missing ) $( [ -s "$rigMembersFile" ] && printf written || printf missing )" "0 written written"
@@ -798,7 +798,7 @@ rigAssert "the marks function is defined in the registries include, not the Slac
 echo "-- 19. the two call places of the build --"
 rigBuilder="$rigPackage/builders/source-prepare/$rigBuilderName"
 rigLocalTools="$MDLT_ORIGIN/myx/myx.distro-.local/sh-scripts/DistroLocalTools.fn.sh"
-rigMakeInclude="$( ls "$rigHere"/*/AgentsTools.Make.include 2> /dev/null | head -1 )"
+rigMakeInclude="$( ls "$rigHere"/*/AgentsTools.Make.include 2> /dev/null | sed -n 1p )" || :
 rigAssert "the builder is in builders/source-prepare of the agents package" "$( [ -f "$rigBuilder" ] && printf present || printf absent ) $( ls "$rigPackage/builders" )" "present source-prepare"
 rigAssert "and nothing of it is under sh-lib"                              "$( [ -e "$rigHere/builders" ] && printf present || printf absent ) $( ls "$rigHere" | LC_ALL=C grep -c -F -- "$rigBuilderName" || : )" "absent 0"
 rigAssert "the builder runs the build once, as the bare agents script name, with no name of a part"  "$( rigN "$rigBuilder" "DistroAgentsTools.fn.sh" ) $( LC_ALL=C grep -c -x -F -- "DistroAgentsTools.fn.sh $rigBuilderCall" "$rigBuilder" || : )" "1 1"
@@ -808,8 +808,8 @@ rigWsArm="$( LC_ALL=C awk '/^\t--make-workspace-integrations\)/ { on = 1 ; } on 
 rigAssert "control: the make-workspace-integrations arm was cut out of the Make include, with its two calls of the install, one a part" "$( printf '%s\n' "$rigWsArm" | LC_ALL=C grep -c -F -- '--install-workspace-integrations' || : )" 2
 rigAssert "the arm calls the build once"                                   "$( printf '%s\n' "$rigWsArm" | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -F -- "$rigBuilderCall" || : )" 1
 rigAssert "the call is a whole line, with the failure return and no \"\$@\""  "$( printf '%s\n' "$rigWsArm" | LC_ALL=C grep -c -x -F -- "$( printf '\t\t' )DistroAgentsTools $rigBuilderCall || { set +e ; return 1 ; }" || : )" 1
-rigFirstCall="$( printf '%s\n' "$rigWsArm" | LC_ALL=C awk '/^\t\tDistroAgentsTools / && $2 != "--intern-directory-register" { print $2 ; exit ; }' )"
-rigAssert "the arm starts with the places registration, which the grants read, then the console command" "$( printf '%s\n' "$rigWsArm" | LC_ALL=C awk '/^\t\tDistroAgentsTools / { print $2 ; exit ; }' ) $rigFirstCall" "--intern-directory-register --make-console-command"
+rigFirstCall="$( printf '%s\n' "$rigWsArm" | LC_ALL=C awk '/^\t\tDistroAgentsTools / && $2 != "--intern-directory-register" && ! lineSeen++ { print $2 ; }' )"
+rigAssert "the arm starts with the places registration, which the grants read, then the console command" "$( printf '%s\n' "$rigWsArm" | LC_ALL=C awk '/^\t\tDistroAgentsTools / && ! lineSeen++ { print $2 ; }' ) $rigFirstCall" "--intern-directory-register --make-console-command"
 rigAssert "and the build comes after the part of the install that writes the member registry and after the member homes, and before the part that reads the indices" "$( printf '%s\n' "$rigWsArm" | LC_ALL=C awk '/DistroAgentsTools --install-workspace-integrations / { if ( !first ) first = NR ; else second = NR ; } /DistroAgentsTools --intern-member-home-register / { homes = NR ; } /DistroAgentsTools --make-(harness|agents)-indices / { build = NR ; } END { print ( first && first < homes && homes < build && build < second ) ? "ordered" : "not ordered" ; }' )" ordered
 rigAssert "control: a sample with the build ahead of the install is not ordered" "$( printf '\t\tDistroAgentsTools --make-harness-indices || x\n\t\tDistroAgentsTools --install-workspace-integrations "$@" || x\n\t\tDistroAgentsTools --intern-member-home-register || x\n\t\tDistroAgentsTools --install-workspace-integrations "$@" || x\n' | LC_ALL=C awk '/DistroAgentsTools --install-workspace-integrations / { if ( !first ) first = NR ; else second = NR ; } /DistroAgentsTools --intern-member-home-register / { homes = NR ; } /DistroAgentsTools --make-(harness|agents)-indices / { build = NR ; } END { print ( first && first < homes && homes < build && build < second ) ? "ordered" : "not ordered" ; }' )" "not ordered"
 rigRunBuilder(){ ## agents scripts directory on the path or none -- the builder run as the source-prepare build runs it, the rig workspace as the workspace; rc in rigRc

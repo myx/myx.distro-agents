@@ -3,7 +3,7 @@
 type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 
 ##
-## AgentsTools.Preset.include -- the presets of the CLI services (F10.1). Sourced, never run. Functions only.
+## AgentsTools.Preset.include -- the presets of the CLI services. Sourced, never run. Functions only.
 ##
 ## A PRESET is one settings block of its own, the scope `preset-<name>`: a sibling of the scopes of the
 ## members and of magic-team, in the same file form (.local/.agents/preset-<name>.agent.env), read by the
@@ -27,7 +27,7 @@ type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 ##   PRESET_EFFORT            optional: unset, none, low, normal or high. unset sends no effort (the model's default); none is a
 ##                            level of its own, no reasoning, sent as each service expresses it (the wrapper's family table).
 ##   PRESET_INPUT_CACHE_TIME  optional, one of agentsPresetCacheTimes (5m or 1h): the lifetime the cache markers of a harness run on the
-##                            Anthropic wire ask for (F10.7). Unset takes the wire's split, the armed floor for the hour and the growing tail for
+##                            Anthropic wire ask for. Unset takes the wire's split, the armed floor for the hour and the growing tail for
 ##                            the provider's 5m; 5m puts nothing in a marker, and 1h puts the hour in every one.
 ##   PRESET_CONTEXT_MAX_SIZE  optional, whole tokens: the restart threshold. A harness leg whose last round
 ##                            reaches this many tokens has the model write a handover and starts a fresh leg
@@ -39,7 +39,7 @@ type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 ## and the credentials of the selected CLI service, under the names that CLI reads itself
 ## (AgentsToolsPresetCredentialKeys): the same names the catalogue holds and the harness legs declare.
 ##
-## THE TIERS (F10.2), at the end of this file: the team and each member name a preset for each of three tiers, and the
+## THE TIERS, at the end of this file: the team and each member name a preset for each of three tiers, and the
 ## spawner resolves the preset it chose to the harness tier before the harness is asked.
 ##
 ## NO VALUE IS PRINTED here, a refusal included: what was given may be a secret pasted by mistake.
@@ -215,7 +215,7 @@ AgentsToolsPresetExtraSpawnLine(){ ## workspace root, preset spec
 	AgentsToolsPresetEffective "$1" "$lineName" PRESET_EXTRA_SPAWN_LINE 2> /dev/null || :
 }
 
-## WHOSE KEY a preset's spawn runs on, for the run record's `credential:` (F11.4): the scope that holds the credential
+## WHOSE KEY a preset's spawn runs on, for the run record's `credential:`: the scope that holds the credential
 ## of the preset's CLI service, after the extends, and the setting name of the key, `preset-<name>/<KEY>`. Of the
 ## credentials the service's leg declares, in the order it declares them, the first that a preset up the chain holds
 ## (the preset's own ahead of the one it extends); so presets that share one key give one answer. Nothing where the
@@ -374,7 +374,7 @@ AgentsToolsPresetWriteCheck(){ ## workspace root, scope, operation, key, value (
 }
 
 ## ---------------------------------------------------------------------------------------------------------------
-## THE TIERS (F10.2)
+## THE TIERS
 ##
 ## The team (magic-team) and, optionally, each member configure three tier presets: SPAWN_TIER_LOW, SPAWN_TIER_NORMAL
 ## and SPAWN_TIER_HIGH, each `<preset>[:<effort>]`. The minimum to run team members is one default tier in the team:

@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.ManagerStats.include -- the --manager-stats-* operations: the runs and stats store of the Dispatcher (F7.11), as the console's views of the tokens and of
+## AgentsTools.ManagerStats.include -- the --manager-stats-* operations: the runs and stats store of the Dispatcher, as the console's views of the tokens and of
 ## the routines read it. Sourced from the `--manager-stats-*)` arm of AgentsTools.Manager.include; who may call was asked where the family is dispatched.
 ##
 ## THEY HAVE NO LOGIC OF THEIR OWN. Dispatcher owns the runs and the index derived from their records (.local/agents/stats), and these two operations are its

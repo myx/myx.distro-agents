@@ -29,7 +29,7 @@ AgentsHarnessDismissedKeep(){ ## who dismissed it (the WAIT-DISMISSED-BY value)
 	return 0
 }
 
-## THE PARK MARK (S27.2), the same marker convention as the dismissal's: the file that says this
+## THE PARK MARK, the same marker convention as the dismissal's: the file that says this
 ## run handed back with nothing pending and waits for a verdict. It is the one home of the fact,
 ## so the registry derives `awaiting review` from it rather than from a field set beside it.
 AgentsHarnessParkedFile(){
@@ -49,7 +49,7 @@ AgentsHarnessParked(){
 	[ -f "$parkedPath" ]
 }
 
-## THE ACTIVITY WORD OF A RUN (S27.4): kept by the session store (AgentsSessionActivityWrite), one line,
+## THE ACTIVITY WORD OF A RUN: kept by the session store (AgentsSessionActivityWrite), one line,
 ## overwritten, the same one-writer marker convention as `dismissed` and `.armed`. It says what the run is doing,
 ## never what it achieved. The round and the time travel beside the word, so a reader compares it
 ## against the run instead of trusting it, and a word left by a dead process is never the answer.
@@ -80,7 +80,7 @@ AgentsHarnessRefusalKeep(){ ## the reason, one line
 	keepReason="$( printf '%s' "$1" | LC_ALL=C tr '\n\t' '  ' )"
 	keepTemp="$( mktemp "$keepFile.tmp.XXXXXX" 2> /dev/null )" || return 0
 	{ printf '%s\n' "$keepReason" > "$keepTemp" 2>/dev/null && chmod 644 "$keepTemp" && mv -f "$keepTemp" "$keepFile" ; } 2>/dev/null || rm -f -- "$keepTemp"
-	## Every refusal is flagged, not only the usage limit (sketch 3.6): one line appended to
+	## Every refusal is flagged, not only the usage limit: one line appended to
 	## `<spawn-id>.refused-log` each time this run hits one, the same append convention
 	## `.restarts` already uses, so the closer counts it the same way into the record's
 	## `refused:` header. `.refused` above stays the single latest reason alone, for
@@ -203,7 +203,7 @@ AgentsHarnessSeatPassed(){ ## the holder's spawn id
 ## Whether a served wait reads this run's session: with its default sources (its session thread
 ## and the threads it continues), with slack:session-current, or continuing its stored wait.
 ## A chat: source is the session's one chat file, which is the session channel of a session
-## whose external side is the root-native printback kind (F2.3), so a wait on it reads the session too.
+## whose external side is the root-native printback kind, so a wait on it reads the session too.
 AgentsHarnessWaitReadsSession(){ ## sources, mode
 	case "$2" in
 		continue) return 0 ;;
@@ -299,7 +299,7 @@ AgentsHarnessWaitBackgroundLine(){
 	printf 'BACKGROUND: %s running:%s -- collect each with TaskOutput, or Wait sources=process:<handle>\n' "$bgCount" "$bgList"
 }
 
-## AN ITEM PAST ITS DUE TIME IS A FLOOR SOURCE (S13.9): the items of the caller's own CheckList whose due time
+## AN ITEM PAST ITS DUE TIME IS A FLOOR SOURCE: the items of the caller's own CheckList whose due time
 ## has come are returned at once, ahead of every other source and before any probe, in a `CheckList pending:`
 ## block under one line saying what they are. The reaction layer puts a fresh state in front of the member
 ## rather than at the end of a wait, which is the whole point of a due time: a duty written on the list is not
@@ -318,7 +318,7 @@ AgentsHarnessWaitCheckListDue(){
 ## returned an arrival, or that is a work duty's own quiet loop, is that member asking for more work, a review or DISMISSED. Its open
 ## items are returned at once then, before any probe and any wait, so it finishes or closes them first (a work duty that holds a checkpoint and declares their count is rewound with them instead, see the end of this comment); what the floor already holds
 ## comes with this return, from the reply layer every tool result carries, so nothing is probed for it and no network is read.
-## EVERY SUCH CALL, WHILE ANY ITEM IS PENDING (S22 item 6): the list is the queue, so a member that has handed back is given its
+## EVERY SUCH CALL, WHILE ANY ITEM IS PENDING: the list is the queue, so a member that has handed back is given its
 ## open items on each idle call, not once and then left to wait. A call that names a source of its own, and `mode continue`, are
 ## waiting on purpose and check nothing, except in a work duty: its list is its round, so one open ask holds only the item it gates.
 ## The mark `handback.given`, in the same folder, is written by a delivered handback and cleared by a Wait that delivers an arrival:
@@ -388,7 +388,7 @@ AgentsHarnessWaitCheckListIdle(){ ## the sources the call itself named, its mode
 	fi
 }
 
-## A DISMISSAL IS NEVER HELD BEHIND THE CHECKLIST (S12.15): the session's chat file is its primary channel, and a DISMISSED for this
+## A DISMISSAL IS NEVER HELD BEHIND THE CHECKLIST: the session's chat file is its primary channel, and a DISMISSED for this
 ## run that waits there makes the Wait read it, rather than give the open items first. Otherwise a run whose list holds an open item
 ## -- a work duty's always may -- could never be dismissed by a message. A look at the floor the Wait would deliver (AgentsToolsSessionChatFloor,
 ## with no delivery, so no pointer moves), with the one dismissal rule the Wait uses. rc 0 one is there. One local file, no network.
@@ -427,8 +427,8 @@ AgentsHarnessWaitCheckListAnswered(){
 ## reads TIMEOUT and ERROR as the different things they are.
 ## A call naming a mode (arguments 7 to 11: mode, seen, note, done, wait) is a stateful wait kept per
 ## session; an internal caller passing six arguments or fewer gets today's stateless wait. The mode
-## `once` is the exception: it reads one named source in one round and keeps nothing (S22 item 8).
-## A FLOOR WAIT IS A DUTY'S CYCLE END (S12.122, magic-architect's review of 2026-11-11, the human-owner's clarification): an arrival on a
+## `once` is the exception: it reads one named source in one round and keeps nothing.
+## A FLOOR WAIT IS A DUTY'S CYCLE END: an arrival on a
 ## work duty's Wait that came only on permanent records, which carry their own context after the conversation is dropped (an ask's
 ## answer, an inbox document, an input-scan update, the floor's records), returns the duty to its checkpoint, once its last round's prompt has reached half of its own restart threshold and the snapshot's tools and system sums still
 ## match (the cache gate). The request is the round end's own rewind, with the arrival as the next input: no second return path.
@@ -498,7 +498,7 @@ AgentsHarnessToolWait(){
 		case "$toolMode" in
 			default|continue|close) ;;
 			once)
-				## The one-off read (S22 item 8): one named source, one round, and the registered sources left as
+				## The one-off read: one named source, one round, and the registered sources left as
 				## they were. The operation's own stateless call is the whole of it, so nothing is stored and no
 				## mode reaches the operation.
 				[ -z "$toolUnwait" ] || { printf 'ERROR: mode once reads a source and unwait drops one, so they are not named in one call. Nothing was read.\n' ; return 0 ; }
@@ -532,7 +532,7 @@ AgentsHarnessToolWait(){
 		[ "$waitTool" != "true" ] || AgentsHarnessDismissedNext
 		return 0
 	fi
-	## THE SEAT (F6.9), on the tool's own wait of a spawned run: a dismissal held while others of
+	## THE SEAT, on the tool's own wait of a spawned run: a dismissal held while others of
 	## its session ran is given once they have ended; a wait that reads its session takes its seat
 	## there, or finds the run that holds it (waitSeatHolder), which refuses it (AgentsHarnessSeatRefuse);
 	## a run whose seat passed to the run that restarts it is dismissed by the tooling.
@@ -585,7 +585,7 @@ AgentsHarnessToolWait(){
 	## Nothing is loaded for a session with no spawn record, which has no item to review.
 	## The session's own record is found by one key read and its usual path, the spawn folder named by the session, else by the kept
 	## per-session list (AgentsTools.StartedRecords.include): never a glob over every spawn folder, nor an `ls` process, at every Wait
-	## call (call-path audit rows 29 and 44).
+	## call.
 	local waitOwnKey="" waitOwnRecord=""
 	if [ "$waitTool" = "true" ] && [ "${MDAT_SPAWN_CALLER_WAITS:-}" != "true" ] ; then
 		waitOwnKey="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
@@ -601,7 +601,7 @@ AgentsHarnessToolWait(){
 		case "$waitReviewLeft" in
 			'') ;;
 			expired)
-				## The limit dismisses no run while another participant of its session runs, or a run that needs it (F6.9): the wait goes on.
+				## The limit dismisses no run while another participant of its session runs, or a run that needs it: the wait goes on.
 				type AgentsToolsSessionLimitHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 				if [ -n "$waitRecord" ] && AgentsToolsSessionLimitHeld "$waitRecord" > /dev/null ; then
 					waitReviewLeft=""
@@ -674,7 +674,7 @@ AgentsHarnessToolWait(){
 	[ -n "$waitOwnSources" ] || waitFloorOnly=1
 	## A DISMISSED for this run in its session's chat file comes before the CheckList (AgentsHarnessWaitChatDismissal): the wait reads it.
 	if [ "$waitTool" = "true" ] && ! AgentsHarnessWaitChatDismissal ; then
-		## An item past its due time comes first of all (S13.9): the floor, before the idle items and before any probe.
+		## An item past its due time comes first of all: the floor, before the idle items and before any probe.
 		waitIdleReturn="$( AgentsHarnessWaitCheckListDue "$waitTool" )"
 		[ -z "$waitIdleReturn" ] || { printf '%s\n' "$waitIdleReturn" ; return 0 ; }
 		## Then the idle Wait: a member that has handed back and still holds open items is given them, not made to
@@ -721,14 +721,14 @@ AgentsHarnessToolWait(){
 	## What a wait that worked said on its stderr goes to this run's own log, never left in scratch.
 	[ -z "$waitDiag" ] || printf '%s\n' "$waitDiag" >&2
 	## A dismissal is a Wait outcome of its own: a message whose body is DISMISSED,
-	## addressed to this member, and to this run where it names one (S6.40): another run's
+	## addressed to this member, and to this run where it names one: another run's
 	## DISMISSED reaches that run alone (AgentsHarnessWaitDismissed.awk). The spawner sends it when
 	## it is satisfied; the waiting session ends with its handback on it. Everything the
 	## wait returned still follows, so nothing it saw is hidden behind the outcome.
 	local waitDismissedBy=""
 	if [ "$( head -1 "$harnessScratch/wait.out" )" = "WAIT-RESULT: RECEIVED" ] \
 		&& waitDismissedBy="$( dismissalMember="$harnessAgent" dismissalRun="${MDAT_SPAWN_SESSION_ID:-}" LC_ALL=C awk -f "$harnessHere/questions/AgentsDismissalMatch.awk" -f "$harnessHere/harness/AgentsHarnessWaitDismissed.awk" "$harnessScratch/wait.out" )" ; then
-		## An executor is not dismissed while another participant of its session runs (F6.9): its
+		## An executor is not dismissed while another participant of its session runs: its
 		## dismissal is kept, given at its first wait once they have ended, and this wait is what it got.
 		if [ -n "$waitRecord" ] && waitHeldOthers="$( AgentsHarnessDismissWaits )" ; then
 			type AgentsToolsSessionDismissHold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
@@ -762,7 +762,7 @@ AgentsHarnessToolWait(){
 			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: run --idle-wait, if you are waiting for new work or a dismissal\n' "$( LC_ALL=C sed -n '/^# waited: \([0-9]*\)s of .*/{ s/^# waited: \([0-9]*\)s of .*/\1/p; q; } "$harnessScratch/wait.out"' )"
 		fi
 		LC_ALL=C grep '^WAIT-NEVER-READ: ' "$harnessScratch/wait.out" || :
-		## A SOURCE DENIED, AND ONE WHOSE PROBE COULD NOT RUN, ARE CARRIED THROUGH TOO (S6.47): neither is counted as
+		## A SOURCE DENIED, AND ONE WHOSE PROBE COULD NOT RUN, ARE CARRIED THROUGH TOO: neither is counted as
 		## never-read, so on a wait whose every source was denied or failed, this line was the whole result and it read
 		## exactly like a wait that read everything and found it quiet.
 		LC_ALL=C grep -E '^WAIT-SOURCE-ERROR: |^# probes that could not run this wait' "$harnessScratch/wait.out" || :
@@ -786,7 +786,7 @@ AgentsHarnessToolWait(){
 			AgentsHarnessWaitCheckListAnswered
 			AgentsHarnessWaitCheckListLine
 			AgentsHarnessWaitBackgroundLine
-			## A message interrupts the wait, and the member decides: go on waiting, or drop the task (S5 item 4).
+			## A message interrupts the wait, and the member decides: go on waiting, or drop the task.
 			printf 'NEXT: this message interrupts your wait. Read it, then either call Wait mode=continue -- it resumes after what is shown here -- or cancel the task with TaskStop if it no longer applies\n'
 			[ -n "$waitFloorOnly" ] || return 0
 			printf 'NEXT: when this batch is done, run --idle-wait: it means all done, and waits for any message addressed to your run\n'

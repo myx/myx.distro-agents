@@ -55,7 +55,7 @@
 		jiraICProjectEsc="$( printf '%s' "$jiraICProject" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 		jiraICIssuetypeEsc="$( printf '%s' "$jiraICIssuetype" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 		jiraICSummaryEsc="$( printf '%s' "$jiraICSummary" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
-		## Every ticket has an assignee (epic S20.8): --assignee names a contact, whose recorded address the site answers an
+		## Every ticket has an assignee: --assignee names a contact, whose recorded address the site answers an
 		## account for, and the default is the acting identity's own account. An unresolvable assignee creates nothing.
 		local jiraICAgneeId="" jiraICAgneeEsc=""
 		jiraICAgneeId="$( AgentsToolsJiraAssigneeAccountId "$jiraICMember" "$jiraICAgnee" "$jiraICProject" "$jiraICContext" ${jiraICWords[@]+"${jiraICWords[@]}"} )" || { set +e ; return 1 ; }

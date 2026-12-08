@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SuperviseOwnerOwed.include -- the supervisor's `owner-owed` reading (S13): each message of the human-owner
+## AgentsTools.SuperviseOwnerOwed.include -- the supervisor's `owner-owed` reading: each message of the human-owner
 ## in a workspace's conversations that no other account answered in its own thread, read from the comms cache alone.
 ##
 ## It reads local files only, so no Slack call of the scan's own is made: the single ingest and the supervisor's rig put
@@ -14,7 +14,7 @@
 ## Sourced, never run: functions only.
 ##
 
-## What the owner is owed (S13): every message of the rig's owner that no other account answered in its own thread, read from the comms
+## What the owner is owed: every message of the rig's owner that no other account answered in its own thread, read from the comms
 ## cache the single ingest keeps, so the scan reaches no service itself. The owner's own account is the rig list's answer for this rig
 ## (AgentsTools.SuperviseRigs.include), and the team channel is the rig's own.
 AgentsToolsSuperviseOwnerOwedIds(){ ## workspace, the rig's owner account

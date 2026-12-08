@@ -23,7 +23,7 @@
 ## THE RESUME: MDAT_HARNESS_RESUME_CONTEXT names a file to continue from. Its array is
 ## loaded as stored and the prompt this process was given -- the review corrections --
 ## is appended as a new user turn, so the request begins with the old one byte for byte. A root this leg has that the kept messages do not
-## name (a child's) comes with that turn (F10.7), never into the system text or a record kept.
+## name (a child's) comes with that turn, never into the system text or a record kept.
 ##
 
 harnessContextFile=""
@@ -409,7 +409,7 @@ AgentsHarnessContextResume(){
 		resumeIndex=$(( resumeIndex + 1 ))
 	done
 	rm -rf "$resumeDir" 2>/dev/null || :
-	## A run that died inside a tool round leaves calls with no result, and a provider refuses that history for good: each gets one now (S6.16).
+	## A run that died inside a tool round leaves calls with no result, and a provider refuses that history for good: each gets one now.
 	## EVERY KEPT RECORD IS READ, not the last alone: a death after the first result leaves that result as the last record,
 	## and the call beside it would otherwise stay unanswered for ever. The chat wire's turn carries its calls as `tool_calls`,
 	## the Messages wire's as `tool_use` blocks, and a result names its call `tool_call_id` or `tool_use_id`.

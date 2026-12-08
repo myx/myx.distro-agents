@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
-## The prose that stood here, fifteen paragraphs of it, is in the package's MAGIC.md, under
+## The prose of this operation is in the package's MAGIC.md, under
 ## "sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include".
 
 ## Every launch of the console below goes through the one function (AgentsToolsSpawnConsoleLaunch), loaded with this file.
@@ -61,8 +61,7 @@ case "$1" in
 		local spawnSkillsetRoot=""
 		AgentsToolsSkillsetRootInto spawnSkillsetRoot "$MMDAPP"
 		local contextFromFile="false" waitMode="false" spawnContext="" spawnBlockerKind="" spawnBlockerName="" spawnBlockerHeld=""
-		## Which agent CLI this one spawn runs on. Empty means the workspace setting
-		## decides, which is what every caller got before this option existed.
+		## Which agent CLI this one spawn runs on. Empty means the workspace setting decides.
 		local spawnCliService=""
 		## Which workspace this one spawn's CLI and credentials are read from, by its name. Empty
 		## means the member's own setting, else the workspace's, decides (PAYS, below).
@@ -78,8 +77,7 @@ case "$1" in
 		## where this spawn named the item, and again by the reuse branch below where it reuses one.
 		local trackedItemState=""
 		local boardStates=()
-		## Dispatch/tracking-document mode -- explicit, decoupled from the input
-		## source (stdin vs --from-board no longer determines it). Each stub passes
+		## Dispatch/tracking-document mode, apart from the input source. Each stub passes
 		## exactly what its call needs; no default -- required below.
 		local dispatchDocMode=""
 		local trackingName=""
@@ -540,7 +538,7 @@ case "$1" in
 			dutyKeptFile="$MMDAPP/.local/agents/schedule/duty-session/$callerName"
 			if [ -z "$joinSessionId" ] && [ -s "$dutyKeptFile" ] ; then
 				IFS= read -r dutyKeptId < "$dutyKeptFile" || dutyKeptId=""
-				case "$dutyKeptId" in ''|*[!A-Za-z0-9._-]*) dutyKeptId="" ;; esac
+				case "$dutyKeptId" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-]*) dutyKeptId="" ;; esac
 				type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 				## Before either drop, the kept session's read pointer into the tagged source is kept (AgentsToolsDutyKeptTagFold).
 				if [ -n "$dutyKeptId" ] && [ -z "$( AgentsToolsSpawnedSessionRecords "$dutyKeptId" own 2> /dev/null )" ] ; then
@@ -862,8 +860,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 
-		## How this spawn selects its CLI. --cli-configured is the default and is what
-		## every caller got before this option existed: the workspace setting decides,
+		## How this spawn selects its CLI. --cli-configured is the default: the workspace setting decides,
 		## and an unset setting means no external CLI was chosen.
 		local spawnCliArgs=( --cli-configured )
 		if [ -n "$spawnCliService" ] ; then
@@ -927,8 +924,8 @@ case "$1" in
 			[ -z "$spawnerMember" ] || [ -z "$startedRoutine" ] || spawnStartedBy="$spawnerMember, ${startedRoutine%.routine.md}"
 		elif [ -z "$spawnStartedBy" ] && [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] ; then
 			## The root harness keeps a record of its own (AgentsTools.RootSession.include): its member is that
-			## record's `owner:`, and its routine the one the mint kept beside it. A session minted before that
-			## record is named by its one CheckList, as it always was.
+			## record's `owner:`, and its routine the one the mint kept beside it. A session with no such
+			## record is named by its one CheckList.
 			local startedByMember="" startedByRoutine="" startedRecords=()
 			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
 			type AgentsToolsRootHarnessRoutineInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.include" || return 1
@@ -1083,9 +1080,9 @@ case "$1" in
 			local awaitDefs awaitGiven awaitRc=0
 			type AgentsToolsRoutineKeyLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 			awaitDefs="$( AgentsToolsRoutineKeyLines "$routineFilePath" input-scan-def | LC_ALL=C grep -v -x 'none' || : )"
-			if printf '%s\n' "$awaitDefs" | LC_ALL=C grep -q -e ' --wait ' ; then
+			if [[ "$awaitDefs" == *' --wait '* ]] ; then
 				type AgentsToolsInputScanDefAwait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
-				mkdir -p "$MMDAPP/.local/agents/scratch" 2> /dev/null
+				mkdir -p "$MMDAPP/.local/agents/scratch" 2> /dev/null || :
 				awaitGiven="$( mktemp -d "$MMDAPP/.local/agents/scratch/scan-wait.XXXXXXXX" 2> /dev/null )" || :
 				if [ -n "$awaitGiven" ] ; then
 					AgentsToolsInputScanDefAwait "$awaitDefs" "$callerName" "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$routineFilePath" "$awaitGiven" || awaitRc=$?
@@ -1148,9 +1145,10 @@ case "$1" in
 			type AgentsToolsIncomingSyncBounded > /dev/null 2>&1 || incomingSyncOk="no"
 			if [ "$incomingSyncOk" != "yes" ] ; then
 				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the incoming sync of $callerName did not run: $incomingSyncInclude defines no AgentsToolsIncomingSync, or could not be sourced -- this start reads only the incoming already in the inbox, and the spawn goes on" >&2
-			type AgentsToolsIncomingSyncBounded > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Incoming.include"
-			elif ! AgentsToolsIncomingSyncBounded "$callerName" start > /dev/null ; then
-				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the incoming sync of $callerName failed -- this start reads only the incoming already in the inbox, and the spawn goes on" >&2
+			else
+				type AgentsToolsIncomingSyncBounded > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Incoming.include"
+				AgentsToolsIncomingSyncBounded "$callerName" start > /dev/null \
+					|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the incoming sync of $callerName failed -- this start reads only the incoming already in the inbox, and the spawn goes on" >&2
 			fi
 		fi
 
@@ -1214,7 +1212,7 @@ case "$1" in
 		fi
 		case "$sessionCommentKept" in
 			'') ;;
-			*"("[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]")"*) ;;
+			*"("[0123456789abcdef][0123456789abcdef][0123456789abcdef][0123456789abcdef][0123456789abcdef][0123456789abcdef][0123456789abcdef][0123456789abcdef]")"*) ;;
 			*) sessionCommentKept="$sessionCommentKept (${sessionId:0:8})" ;;
 		esac
 		local executingWorkspaceName="${MMDAPP%/}" payingWorkspaceName="${spawnPayingWorkspace%/}" memberWorkspaceName="${spawnMemberWorkspace%/}"
@@ -1405,7 +1403,7 @@ case "$1" in
 			eventTrackSessionThread="-"
 		fi
 		## The session thread as a link to its root post in the team's conversation, for the
-		## session's box in the tracking thread; where no link can be made, its id as before.
+		## session's box in the tracking thread; where no link can be made, its id.
 		local eventTrackSessionLink="-"
 		case "$eventTrackSessionThread" in
 			?*:?*.?*)
@@ -1495,8 +1493,7 @@ case "$1" in
 			printf 'session-id: %s\n' "$sessionId"
 			printf 'spawn-id: %s\n' "${spawnRunId:-$MDAT_SPAWN_SESSION_ID}"
 			## The calling session's own id, so the registry can show which spawn
-			## belongs to which session -- computed above and until now only ever
-			## reaching the event-track post, never this durable record.
+			## belongs to which session.
 			printf 'parent-spawn-id: %s\n' "${parentSessionId:-none}"
 			## How this run was started, the session that started it, and where it reports to, where there is one.
 			printf 'start-context: %s\n' "$startContext"
@@ -1595,7 +1592,6 @@ case "$1" in
 			[ -z "$trackedItemName" ] || printf 'spawned-by: %s\n' "${trackedItemName%.md}"
 			printf '%s\n' "---"
 			printf '\n# Spawn session: %s\n' "$MDAT_SPAWN_SESSION_ID"
-		type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 		} | AgentsSpawnRecordWrite "$sandboxTracking" || {
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: can't write the session tracking file: $sandboxTracking" >&2
 			type AgentsToolsRoutineLockUnlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
@@ -1704,8 +1700,7 @@ case "$1" in
 		if [ -n "$routineFilePath" ] && [ -z "$workDutyDispatchFile" ] ; then
 			type AgentsToolsSpawnRoutineMixText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 			type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-			seedMemberNames="$( AgentsToolsTeamMemberDirectoryText | LC_ALL=C cut -f1 )" || :
-			seedRoutineSteps="$( AgentsToolsSpawnRoutineMixText "$routineFilePath" | AgentsToolsCheckListRoutineSteps "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$seedMemberNames" || : )"
+			seedRoutineSteps="$( AgentsToolsSpawnRoutineMixText "$routineFilePath" | AgentsToolsCheckListRoutineSteps "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$( AgentsToolsTeamMemberDirectoryText | LC_ALL=C cut -f1 )" || : )"
 		fi
 		{
 			printf '%s\n' "$seedSourceText" | AgentsToolsCheckListSectionItems
@@ -1912,7 +1907,7 @@ case "$1" in
 			## the session's state and is never committed: the transcript, committed at its END
 			## above, is the record in the team data.
 			type AgentsToolsTeamDataPushIfAhead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
-			AgentsToolsTeamDataPushIfAhead "agent-spawn-proxy close" > /dev/null 2>&1
+			AgentsToolsTeamDataPushIfAhead "agent-spawn-proxy close" > /dev/null 2>&1 || :
 			if [ -z "$bgLaunched" ] ; then exit 1 ; fi
 		) >> "$outputFile" 2>&1 4>&- &
 		local spawnPid=$!

@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.BoardDependencies.include -- the mechanical half of the board's dependency recompute (F7.12), by the tooling and no agent. It keeps
+## AgentsTools.BoardDependencies.include -- the mechanical half of the board's dependency recompute, by the tooling and no agent. It keeps
 ## both directions of `blocks`/`blocked-by` (a gate recorded at one end is recorded at the other), finds the cycles the edges make, and reports
 ## what must happen first, what waits and on what, what is blocked outside the board, and how many items are independent. Sourced, never run;
 ## functions only. The main loop calls AgentsToolsBoardDependencies at each iteration; it does nothing until the board has changed since the last

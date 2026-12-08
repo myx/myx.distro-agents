@@ -16,7 +16,7 @@
 ##
 ## Sourced lazily via the standard $MDLT_ORIGIN path. No --help entry: internal plumbing.
 ##
-## The one alias -> channel-setting map (F7.1): every channel alias below resolves through it, so no
+## The one alias -> channel-setting map: every channel alias below resolves through it, so no
 ## channel-setting literal stands in this file.
 ## ===========================================================================
 ## SHARED HELPERS -- definitions only. Nothing below this line until `case`
@@ -57,8 +57,8 @@
 ## page rather than one line per page, because page identity must not be line
 ## identity -- the line-oriented shortcut the Slack field reader always
 ## forbids. The marker deliberately carries NO `identity=`: optional at both
-## parsers, and omitting it keeps a one-page read byte-identical to the
-## single-call read it replaces.
+## parsers, and omitting it keeps a one-page read byte-identical to a
+## single-call read.
 ##
 ## `pagedPages` is declared `local` by the caller, emptied here, and filled in arrival order.
 ##
@@ -74,8 +74,8 @@ AgentsToolsSlackReadPagedConversation(){
 	## Slack's default when `limit` is omitted is 100 (measured), and it documents
 	## 999 as the ceiling while recommending no more than 200. 200 is REQUESTED
 	## rather than defaulted, so the page size is a stated number. The floor of 100
-	## is what makes "page 1 alone already covers everything the pre-paging single
-	## call returned" a guarantee rather than a property of the default.
+	## is what makes "page 1 alone covers everything a single default call
+	## returns" a guarantee rather than a property of the default.
 	local pagedSize="${ENV_MAGIC_SWEEP_SLACK_PAGE_SIZE:-200}"
 	case "$pagedSize" in
 		''|*[!0123456789]*)	pagedSize=200 ;;
@@ -113,8 +113,8 @@ AgentsToolsSlackReadPagedConversation(){
 		fi
 		## The counterparty control is its own conversations.info call attached to
 		## whichever request carries the flag, never a check on the body -- so
-		## asserting it once, on page 1, costs nothing beyond what the unpaged
-		## read already spent, and repeating it per page would spend a call a page.
+		## asserting it once, on page 1, costs one call for the whole read,
+		## and repeating it per page would spend a call a page.
 		if [ -n "$pagedCounterparty" ] && [ "$pagedIndex" -eq 1 ] ; then
 			pagedArgs+=( --expect-counterparty "$pagedCounterparty" )
 		fi
@@ -214,11 +214,10 @@ AgentsToolsSlackReadPagedConversation(){
 AgentsToolsSlackTsNewerThan(){
 	LC_ALL=C awk -v candidate="$1" -v floorTs="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsToolsSlackTsNewerThan.awk"
 }
-## A READ OF OURS NEVER OUTLIVES ITS READER, AND NEVER RUNS UNBOUNDED (S12). A read starts
+## A READ OF OURS NEVER OUTLIVES ITS READER, AND NEVER RUNS UNBOUNDED. A read starts
 ## its process in the background, watches it, and ends it on either event: this shell's own
 ## caller has gone (our parent changed, so the run that asked is dead), or the wall-clock
-## bound passed. Both were live defects: a --slack-read ran 32 minutes at 97% CPU on a long
-## thread after its parent had gone, and nothing was left to stop it.
+## bound passed.
 ##   rc 0: the read finished inside its bound. Its bytes are in the output file, its own
 ##         stderr in the error file, both named by the caller.
 ##   rc 1: it was ended, and why, in one line on THIS shell's stderr. Never a quiet empty
@@ -289,7 +288,7 @@ AgentsToolsSlackReadBounded(){ ## output file, error file, then the command and 
 ## not assumed:
 ##
 ## - AgentsSlackMessagesFormat.awk keys every message on its index WITHIN ITS OWN
-##   response (`tsOf[idx]`, that file's :128) and never resets between input
+##   response (`tsOf[idx]`) and never resets between input
 ##   lines, so feeding it N pages in one run does not concatenate them: the last
 ##   page's message 0 overwrites the previous page's, and a 6-message
 ##   conversation read in 3 pages of 2 comes back as 2 messages, silently.
@@ -299,8 +298,7 @@ AgentsToolsSlackReadBounded(){ ## output file, error file, then the command and 
 ##   newest-first, so replaying last page first is what orders the pages
 ##   themselves and the whole conversation comes out chronological.
 ##   (`conversations.replies` is never multi-page here -- see the reader above
-##   -- so its single page is simply emitted as the unpaged read always emitted
-##   it.)
+##   -- so its single page is simply emitted as it is.)
 AgentsToolsSlackFormatPagedConversation(){ ## member, the pages read, in arrival order -- each formatted, its voice messages in words
 	local formatMember="$1" formatIndex formatRc=0 formatPage
 	shift
@@ -326,7 +324,7 @@ AgentsToolsSlackFormatPagedConversation(){ ## member, the pages read, in arrival
 ## or has a client: address, of a client-* member. The two questions below are that include's
 ## own, under the names the Slack code asks them by.
 type AgentsToolsCommsClientKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
-## The communication-channel-id abstraction (epic T7): the drivers (slack, email, telegram) in
+## The communication-channel-id abstraction: the drivers (slack, email, telegram) in
 ## preference order, and the Slack driver's own name-to-setting map, single-sourced in
 ## AgentsToolsCommsChannelSlackKey below. Slack is this driver; email and telegram are
 ## AgentsTools.CommsEmail.include and AgentsTools.CommsTelegram.include.
@@ -345,8 +343,9 @@ AgentsToolsSlackSideNote(){ ## acting member
 				type AgentsToolsFrontAudienceInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
 				[ -z "${MDAT_COMMS_OP:-}" ] || { AgentsToolsFrontAudienceInto noteAudience "$MDAT_COMMS_OP" ; [ "$noteAudience" != coordinator ] ; } || noteRun=", which magic-coordinator runs with --client-operation-run,"
 				## A name the members and the coordinator share is the coordinator's own when its session runs it.
-				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-				[ "$( AgentsToolsActingMember )" = magic-coordinator ] && noteRun=", which magic-coordinator runs with --client-operation-run,"
+				type AgentsToolsActingMemberInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+				local noteActing="" ; AgentsToolsActingMemberInto noteActing
+				[ "$noteActing" = magic-coordinator ] && noteRun=", which magic-coordinator runs with --client-operation-run,"
 				printf ' -- this call is on our own organisation’s side, where %s has no Slack settings of its own: what it holds is the other organisation’s, read in a --client-* operation%s or for a client:<addressee> address' "$1" "$noteRun"
 			fi
 		;;
@@ -380,7 +379,7 @@ AgentsToolsSlackOneWayLine(){ ## address as given, acting member (optional)
 ## a client-* member's own token is the other organisation's, read on the client side only,
 ## where the team's shared token never stands in for it.
 ## Prints `<source> <token>`; returns 1 with nothing printed when neither holds one.
-## READ ONCE PER PROCESS (call-path audit row 25): the line a member resolved to is kept in memory, one slot by member, so a
+## READ ONCE PER PROCESS: the line a member resolved to is kept in memory, one slot by member, so a
 ## process that makes many Slack calls reads the config once; a process serving another member reads again. A miss resolves
 ## below and keeps what it got; a resolution that found nothing is not kept, so a token set later is found.
 AgentsToolsResolveSlackBotToken(){
@@ -398,7 +397,7 @@ AgentsToolsResolveSlackBotToken(){
 AgentsToolsResolveSlackBotTokenRead(){
 	local memberName="$1"
 	local resolvedToken=""
-	## THE CREDENTIAL FROM THE ENVIRONMENT (D4): the platform tool stands alone, with
+	## THE CREDENTIAL FROM THE ENVIRONMENT: the platform tool stands alone, with
 	## its key in the environment, before it asks any scope. The same name the config
 	## store holds, so a caller that exports it needs no team data at all.
 	local envBotToken=""
@@ -429,7 +428,7 @@ AgentsToolsResolveSlackBotTokenRead(){
 	printf 'shared-bot-token %s\n' "$resolvedToken"
 	return 0
 }
-## THE TEAM BOT'S OWN SLACK ACCOUNT (S6.38), kept a day beside the member's own in slack/.user-id-magic-team.txt as
+## THE TEAM BOT'S OWN SLACK ACCOUNT, kept a day beside the member's own in slack/.user-id-magic-team.txt as
 ## `<epoch> <U-id>`: the account the team bot acts as, which is magic-team's, so the file names the member it belongs to and
 ## every reader of the accounts our tooling reacts as picks it up from the same place. One auth.test when the file is absent
 ## or a day old, so a wait that reads it starts no request of its own. Prints the id; rc 1 where Slack answers none.
@@ -496,7 +495,6 @@ AgentsToolsSlackWhere(){ ## acting member
 	local whereDomain="" whereOwn=""
 	whereDomain="$( AgentsToolsResolveSlackWorkspaceDomain "${1:-}" 2> /dev/null )" || :
 	## An invited member's own Slack settings, where this workspace holds none for it, are those of the workspace it is set up in (AgentsToolsConfigOptionElsewhere): said where the call reads its own at all.
-	type AgentsToolsConfigOptionElsewhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.include"
 	if AgentsToolsCommsOwnSettingsApply "${1:-}" && AgentsToolsConfigOptionElsewhere "${1:-}" SLACK_USER_TOKEN 2> /dev/null && [ -n "$agentsConfigOptionElsewhere" ] ; then
 		whereOwn=", the member's own Slack settings read from $agentsConfigOptionElsewhere, the workspace it is set up in"
 	fi
@@ -587,7 +585,6 @@ AgentsToolsSlackResolveWorkspaceForScope(){
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_USER_TOKEN )" 2>/dev/null )" || :
 	if [ -z "$scopeToken" ] ; then
-		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 		scopeToken="$( AgentsToolsConfigOption "$scopeMember" --select "$( AgentsToolsCommsClientKey "$scopeMember" SLACK_BOT_TOKEN )" 2>/dev/null )" || :
 	fi
 	if [ -z "$scopeToken" ] ; then
@@ -608,7 +605,7 @@ AgentsToolsSlackResolveWorkspaceForScope(){
 }
 ## The member test of every Slack operation here: the acting member's own skill folder, asked of the tooling's
 ## member directory, so a member set up here and one invited from another workspace both answer alike and no
-## caller's carried root decides it (S12 row 16). rc 0 with the folder there; else one line naming the member, and rc 1.
+## caller's carried root decides it. rc 0 with the folder there; else one line naming the member, and rc 1.
 AgentsToolsSlackMemberPresent(){ ## member, operation label
 	type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 	if ! AgentsToolsTeamMemberDirectory "$1" > /dev/null 2>&1 ; then
@@ -765,13 +762,11 @@ AgentsToolsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-track|ev
 				fi
 				echo "# $MDSC_CMD: slack-check: GET conversations.history channel=$legDm (human-owner DM under $legIdentity identity, counterparty asserted against $fanOutParty)${oldest:+ oldest=$oldest} (paged to the end of the DM, not one page)" >&2
 				legRc=0
-				## Same paging as the single-conversation path below: this leg
-				## used to make one call and drop the cursor, so a human-owner
-				## DM longer than one page was read as if it ended there.
+				## Same paging as the single-conversation path below, so a DM longer than one page is read whole.
 				## `--expect-counterparty` goes INTO the paged read, which
 				## attaches it to page 1 only -- the control is its own
-				## conversations.info call, so asserting it there costs exactly
-				## what the unpaged read already cost, and nothing per page.
+				## conversations.info call, so asserting it there costs one call
+				## for the whole read, and nothing per page.
 				AgentsToolsSlackReadPagedConversation "$memberName" conversations.history "$legDm" \
 					"$legIdentity" "" "$oldest" \
 					"slack-check human-owner ($legIdentity identity, DM $legDm)" \
@@ -807,7 +802,7 @@ AgentsToolsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-track|ev
 					[ -z "$legTagged" ] || legMerged="$legMerged$legTagged"$'\n'
 				else
 					## One marker per PAGE, each carrying this leg's own
-					## identity exactly as before -- the consumers scope their
+					## identity -- the consumers scope their
 					## per-message arrays to the document a marker opens, so a
 					## second page's message index 0 cannot overwrite a first
 					## page's without one.
@@ -913,12 +908,7 @@ case "$1" in
 	--intern-op-slack-check-scopes)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.InternOpSlackCheckScopes.include"
 	;;
-	## A Slack operation name this file does not implement -- the retired --intern-op-slack-check
-	## among them. Reported, never swallowed.
-	--intern-op-slack-*|--intern-op-check-slack-*)
-		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
-		set +e ; return 1
-	;;
+	## Any other name, a Slack operation this file does not implement included: reported, never swallowed.
 	*)
 		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
 		set +e ; return 1

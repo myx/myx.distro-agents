@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.LibrarianWork.include -- the functions of AgentLibrarianTools.fn.sh (F7.7): the librarian's write of a skillset file
+## AgentsTools.LibrarianWork.include -- the functions of AgentLibrarianTools.fn.sh: the librarian's write of a skillset file
 ## (--skillset-upsert) and the queue of requests to update a document, the knowledge base or a skill file. Sourced for its functions only;
 ## $MDSC_CMD is the caller's.
 ##
@@ -19,16 +19,14 @@
 ## THE WRITE OF A SKILLSET FILE is the librarian's own tool, apart from the rules of Skill, Read and Write: it names a member and a file in that
 ## member's skill, resolves the skill to its SOURCE COPY through the member registry (an install under .local, and the HOME skills folder, are never
 ## written), and saves the text itself once it has been validated. Only magic-librarian calls it, a skill with no source copy is refused, and it asks
-## no permission (S6.42). And it changes the skillset only while learning is on.
+## no permission. And it changes the skillset only while learning is on.
 ##
 
 ## Who the call acts as, else a refusal: `librarian` is magic-librarian alone, `member` is any member's session. Prints the member.
 AgentsToolsLibrarianCaller(){ ## op, who (librarian|member)
 	local callerMember
-	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
-	type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
-	callerMember="$( AgentsToolsActingMember )"
+	type AgentsToolsActingMemberInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+	callerMember="" ; AgentsToolsActingMemberInto callerMember
 	case "$2" in
 		librarian)
 			[ "$callerMember" = magic-librarian ] || {
@@ -162,9 +160,7 @@ AgentsToolsLibrarianPathCheck(){ ## pathname
 ## reason in `librarianWhy`. The file is below the copy and not out of it by a link, and no link or folder itself.
 AgentsToolsLibrarianSkillFile(){ ## target
 	local fileMember fileRest fileCopy fileTarget fileAncestor fileReason
-	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
-	type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	librarianWhy="" librarianFile=""
 	case "$1" in
 		?*:?*) fileMember="${1%%:*}" ; fileRest="${1#*:}" ;;
@@ -219,9 +215,7 @@ AgentsToolsLibrarianProduceInput(){ ## target file (unused), op, mode, path
 AgentsToolsLibrarianSkillsetCore(){ ## op, team-member, pathname, producer, producer arguments...
 	local upOp="$1" upMember="$2" upPath="$3" upProducer="$4" upTarget upText upRows upRc=0 upReason
 	shift 4
-	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
-	type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	AgentsToolsAssertBareName "$upMember" "<team-member>" "${upOp#--}" || return 1
 	upReason="$( AgentsToolsLibrarianPathCheck "$upPath" )" || { echo "$MDSC_CMD: ⛔ ERROR: $upOp: $upReason" >&2 ; return 1 ; }
 	AgentsToolsLibrarianCaller "$upOp" librarian > /dev/null || return 1
@@ -234,7 +228,7 @@ AgentsToolsLibrarianSkillsetCore(){ ## op, team-member, pathname, producer, prod
 		;;
 	esac
 	## the skill's source copy, through the member registry, and the file in it. A skill that points to no source copy is refused here, so this
-	## check is what settles whether the write is the librarian's at all: while learning is on, a write to a source copy asks no permission (S6.42).
+	## check is what settles whether the write is the librarian's at all: while learning is on, a write to a source copy asks no permission.
 	AgentsToolsLibrarianSkillFile "$upMember:$upPath" || {
 		echo "$MDSC_CMD: ⛔ ERROR: $upOp: $librarianWhy -- nothing was saved" >&2
 		return 1
@@ -346,8 +340,6 @@ AgentsToolsLibrarianBase(){ ## request file
 ## The update requests that wait: the inquiries in magic-librarian's incoming/ that carry an `update-kind`, oldest name first, one path a line.
 AgentsToolsLibrarianWaiting(){
 	local waitFile
-	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	type AgentsToolsInboxFilesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	local waitFiles=()
 	AgentsToolsInboxFilesInto waitFiles magic-librarian no
@@ -631,7 +623,6 @@ AgentsToolsLibrarianQueueDone(){ ## the operation, its arguments...
 		esac
 	done
 	[ -n "$doneMode" ] || { echo "$MDSC_CMD: ⛔ ERROR: $doneOp: syntax is <name> (--apply | --refuse <reason> | --result <text>)" >&2 ; return 1 ; }
-	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	type AgentsToolsInboxItemProcessed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	AgentsToolsAssertBareName "$doneName" "<name>" "${doneOp#--}" || return 1
@@ -645,7 +636,6 @@ AgentsToolsLibrarianQueueDone(){ ## the operation, its arguments...
 		fi
 	fi
 	doneFile=""
-	type AgentsToolsInboxItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	AgentsToolsInboxItemInto doneFile magic-librarian "$doneName" || doneFile=""
 	if [ ! -f "$doneFile" ] || [ -z "$( AgentsToolsFrontmatterKey "$doneFile" update-kind )" ] ; then
 		if AgentsToolsInboxItemProcessed magic-librarian "$doneName" ; then
@@ -685,7 +675,6 @@ AgentsToolsLibrarianQueueDone(){ ## the operation, its arguments...
 AgentsToolsLibrarianRequestResult(){ ## the operation, name
 	local resultFile resultKind
 	[ -n "${2:-}" ] && [ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <name>" >&2 ; return 1 ; }
-	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	AgentsToolsAssertBareName "$2" "<name>" "${1#--}" || return 1
@@ -705,9 +694,7 @@ AgentsToolsLibrarianRequestResult(){ ## the operation, name
 	return 0
 }
 
-## ---- --doc-drift and --queue-ask ----
-
-## ---- the tooling's own detection of a stale document, and its self-queue (K2) ----
+## ---- the tooling's own detection of a stale document, and its self-queue ----
 
 ## The docs of a package, one absolute path a line: its MAGIC.md, its README.md and its help files (help/ and sh-lib/help/).
 AgentsToolsLibrarianDocDriftDocs(){ ## package dir
@@ -777,9 +764,6 @@ AgentsToolsLibrarianDocDrift(){ ## the operation, its arguments...
 			*) driftNamed+=( "$1" ) ; shift ;;
 		esac
 	done
-	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
-	type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	if [ -n "$driftQueue" ] ; then
 		AgentsToolsLibrarianCaller "$driftOp" librarian > /dev/null || return 1
 	fi
@@ -842,7 +826,7 @@ AgentsToolsLibrarianDocDrift(){ ## the operation, its arguments...
 	return 0
 }
 
-## ---- a concrete edit decided in Pending Questions as well as by the librarian (K2) ----
+## ---- a concrete edit decided in Pending Questions as well as by the librarian ----
 
 ## The pending question a request is also being decided by, withdrawn: --queue-done decided first, so an answer to it would be moot.
 ## Best effort; the close stands whatever it does.
@@ -871,10 +855,8 @@ AgentsToolsLibrarianQueueAsk(){ ## the operation, name
 	AgentsToolsAssertBareName "$askName" "<name>" "${askOp#--}" || return 1
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
 	askRequester="$( AgentsToolsLibrarianCaller "$askOp" librarian )" || return 1
-	type AgentsToolsActingSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	askRequesterRun="$( AgentsToolsActingSession )"
 	askFile=""
-	type AgentsToolsInboxItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	AgentsToolsInboxItemInto askFile magic-librarian "$askName" || askFile=""
 	if [ ! -f "$askFile" ] || [ -z "$( AgentsToolsFrontmatterKey "$askFile" update-kind )" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: $askName is no update request that waits in magic-librarian's inbox -- nothing was done" >&2

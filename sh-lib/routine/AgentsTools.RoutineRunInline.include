@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.RoutineRunInline.include -- ThisSession's `--routine-run-inline <routine>` (F6.6): a routine run inline in the
+## AgentsTools.RoutineRunInline.include -- ThisSession's `--routine-run-inline <routine>`: a routine run inline in the
 ## caller's own session, like a call. The call hands the run the routine's steps, without its frontmatter and without its
 ## Maintainer Notes; mixes the routine's Opening and Closure steps (and rules and tooling) from
 ## `magic-team.inline.routine.md`, in place of those of its session kind, so an inline run carries only steps designed for

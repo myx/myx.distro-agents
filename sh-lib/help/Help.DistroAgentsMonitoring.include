@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## The help of DistroAgentsMonitoring.fn.sh: the health reading of a workspace (epic S14).
+## The help of DistroAgentsMonitoring.fn.sh: the health reading of a workspace.
 ## The three forms are DistroAgentsTools.fn.sh's: no word the default syntax, the entry points a reader starts from;
 ## --help-syntax the syntax line of every operation of the file, read from the one table of the family,
 ## sh-lib/help/Help.DistroAgentsTools.include; --help the manual, sh-lib/help/Help.DistroAgentsMonitoring.help.md.

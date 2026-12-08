@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-## AgentsTools.ContextScanComms.include -- the comms block of the --intern-op-session-context-scan op, moved unchanged into one function and loaded only when comms are asked for.
+## AgentsTools.ContextScanComms.include -- the comms sections of --intern-op-session-context-scan, loaded only when comms are asked for.
 
 AgentsToolsContextScanComms(){
 			local commsItemsAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk"
@@ -93,9 +93,7 @@ AgentsToolsContextScanComms(){
 				## set with an identity fan-out bolted onto it:
 				##
 				##   BOT_TOKEN  -- the `magic-team` channel, the `human-owner` DM, and
-				##                 the bot's OWN DMs. The first two were this list's
-				##                 entire content and are still exactly right for the
-				##                 scope; the bot's own DMs were the missing third.
+				##                 the bot's OWN DMs.
 				##   USER_TOKEN -- for a persona holding one: ALL of its DMs, and all
 				##                 of its mentions.
 				##
@@ -139,8 +137,7 @@ AgentsToolsContextScanComms(){
 					## A client-* member reads under its OWN user token and nothing
 					## else, so its roster is enumerated for that identity alone. Asking
 					## for the bot leg here would resolve to the TEAM's shared bot token
-					## -- a different workspace entirely -- which is exactly what the
-					## partial note below has always refused to do.
+					## -- a different workspace entirely -- which the partial note below refuses.
 					slackRosterIdentityArg="--identity user"
 					## Channels get the same live-enumeration DMs already have below --
 					## a client-* member added to a new channel in Slack must not stay
@@ -152,7 +149,6 @@ AgentsToolsContextScanComms(){
 					slackRosterTypesArg=( --types im,mpim,public_channel,private_channel )
 
 					local configuredSource
-					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 					configuredSources="$( AgentsToolsConfigOption "$actingMember" --select SLACK_CONVERSATIONS )" || :
 					for configuredSource in ${configuredSources//,/ } ; do
 						slackSourceSpecs+=( "user|$configuredSource|$configuredSource|user-$configuredSource" )
@@ -250,18 +246,14 @@ AgentsToolsContextScanComms(){
 				## has to reach the thread-fetch jobs this scan backgrounds, and a
 				## tenth positional argument to reach them would be worse than a name.
 				COMMS_USER_HANDLES=""
-				## Fields are split in the shell, not by a sed per field: a roster
-				## line is one fork-free read, where six seds a line were most of
-				## this loop's time on a roster of hundreds. Same reading as those
-				## seds -- a name=value field, the last one of a name winning, and a
-				## field the line does not carry left empty.
+				## Fields are split in the shell, one fork-free read a roster line: a name=value
+				## field, the last one of a name winning, and a field the line does not carry left empty.
 				while IFS= read -r rosterLine ; do
 					case "$rosterLine" in
 						"IDENTITY|"*|"CONV|"*)
 							IFS='|' read -r -a rosterFields <<< "$rosterLine"
 							rosterIdentity="" rosterAuth="" rosterConv="" rosterKind="" rosterParty="" rosterHandle=""
-							## The last field closes the line, so it is never a value the
-							## seds read: each of theirs had to be followed by a "|".
+							## The last field closes the line, so it is never a value.
 							unset "rosterFields[$(( ${#rosterFields[@]} - 1 ))]"
 							for rosterField in ${rosterFields[@]+"${rosterFields[@]}"} ; do
 								case "$rosterField" in
@@ -292,7 +284,7 @@ AgentsToolsContextScanComms(){
 					[ -n "$rosterConv" ] && [ -n "$rosterAuth" ] || continue
 					if [ -n "$humanOwnerParty" ] && [ "$rosterParty" = "$humanOwnerParty" ] ; then continue ; fi
 					## A channel already named in SLACK_CONVERSATIONS is read once, not
-					## twice -- the static list above and this live roster can now name
+					## twice -- the static list above and this live roster can name
 					## the same channel, and a duplicate source would double its read,
 					## its count and its blocks in the document.
 					case ",$configuredSources," in
@@ -383,7 +375,7 @@ AgentsToolsContextScanComms(){
 									-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || mentionPagesRc=$?
 								case "$mentionPagesRc:$mentionPages" in
 									0:0|0:1)	;;
-									0:[2-9]|0:[1-9][0-9]*)
+									0:[23456789]|0:[123456789][0123456789]*)
 										mentionMore=" -- TRUNCATED, THIS IS PAGE 1 OF $mentionPages: that is page 1's hits, NOT the number of mentions; the later pages were not read and nothing here says what is on them"
 									;;
 									*)
@@ -406,82 +398,6 @@ AgentsToolsContextScanComms(){
 					imPartial="$imPartial**NOTE:** partial -- Slack not scanned, no conversation is configured for $actingMember and none was enumerated for any identity it holds"$'\n'
 				fi
 
-				local commsCutoffTrimAwkProgram='
-					## Float-free ordering key: zero-padded seconds then exactly six
-					## fractional digits, compared as a STRING, never + 0 -- awk converts
-					## through strtod, whose decimal point is locale-dependent. Returns ""
-					## for anything unparseable, the EMPTY value an unparsed `ts:` line
-					## carries included; read that as "cannot be dated", never as 0, and
-					## KEEP the block. This is the single place that decides it.
-					function tskey(v,   d, sec, frac) {
-						gsub(/^[ \t]+|[ \t\r]+$/, "", v)
-						d = index(v, ".")
-						if (d == 0) { sec = v ; frac = "" ; }
-						else { sec = substr(v, 1, d - 1) ; frac = substr(v, d + 1) ; }
-						if (sec !~ /^[0-9]+$/ || length(sec) > 16) return ""
-						frac = substr(frac "000000", 1, 6)
-						if (frac !~ /^[0-9]+$/) return ""
-						while (length(sec) < 16) sec = "0" sec
-						return sec frac
-					}
-					function flush(   i, t) {
-						if (nb == 0) return
-						t = ""
-						for (i = 1; i <= nb; i++) t = t blk[i] "\n"
-						body[++nblk] = t
-						bkey[nblk] = curKey
-						nb = 0 ; curKey = "" ;
-					}
-					BEGIN {
-						cutKey = tskey(cut)
-						## An unparseable cut-off must never widen the scan to everything:
-						## an empty key makes every real key compare greater.
-						if (cutKey == "") {
-							printf("⛔ ERROR: AgentsTools.InternOpSessionContextScan.include: cut-off is not a parseable timestamp: %s -- treat as NOT SCANNED, never as empty\n", cut) > "/dev/stderr"
-							bad = 1
-							exit 1
-						}
-					}
-					## Must precede the buffering rule, so a heading closes the PREVIOUS
-					## block and then lands in the new one. Never `next` here.
-					/^## / { flush() ; }
-					{ if ($0 != "") blk[++nb] = $0 ; }
-					## Offset derived from the colon, never a second hardcoded count
-					## that has to keep agreeing with the pattern.
-					/^ts:/ { if (curKey == "") curKey = tskey(substr($0, index($0, ":") + 1)) ; }
-					END {
-						if (bad) exit 1
-						flush()
-						## Oldest-first over a plain index array -- POSIX awk has no asort.
-						## Collected back-to-front: Slack pages back newest-first.
-						m = 0
-						for (i = nblk; i >= 1; i--) ord[++m] = i
-						for (x = 2; x <= m; x++) {
-							v = ord[x] ; j = x - 1
-							while (j >= 1 && bkey[ord[j]] > bkey[v]) { ord[j + 1] = ord[j] ; j-- ; }
-							ord[j + 1] = v
-						}
-						## Dated and undatable separated, so the context window counts real
-						## messages rather than blocks with no position in the ordering.
-						nd = 0 ; nu = 0
-						for (x = 1; x <= m; x++) {
-							if (bkey[ord[x]] == "") { und[++nu] = ord[x] ; }
-							else { dat[++nd] = ord[x] ; }
-						}
-						first = 0
-						for (x = 1; x <= nd; x++) {
-							if (bkey[dat[x]] > cutKey) { first = x ; break ; }
-						}
-						## Nothing newer than the cut-off emits NOTHING, undatable blocks
-						## included: a conversation with no new content is not new.
-						if (first == 0) exit 0
-						for (x = 1; x <= nu; x++) printf("%s\n", body[und[x]])
-						start = first - ctx
-						if (start < 1) start = 1
-						for (x = start; x <= nd; x++) printf("%s\n", body[dat[x]])
-					}
-				'
-
 				## Every work path here is unique by mktemp, never by $$: scans of several
 				## accounts run concurrently in one process tree and share its $$.
 				## The DM-to-identity map is no work path: a variable, complete before any thread worker forks.
@@ -490,15 +406,12 @@ AgentsToolsContextScanComms(){
 				## Per-conversation resume points, `label<TAB>channel<TAB>identity<TAB>ts<TAB>origin`,
 				## collected as the loop resolves each source and handed to the
 				## renderer so the document can state, per correspondent, where this
-				## pass actually started. That is what makes it auditable; today a
-				## reader cannot tell one source's starting point from another's.
+				## pass actually started.
 				local imSourceResume=""
 
-				## THE WATCHED SOURCES ARE READ CONCURRENTLY. Each read is a network round
-				## trip, paged, and one after another they were most of this scan's time.
+				## THE WATCHED SOURCES ARE READ CONCURRENTLY: each read is a paged network round trip.
 				## One worker per source resolves it and reads it into its own files; the
-				## loop below then works through those files in the original order, so
-				## what it concludes, and the order it says it in, is unchanged. Parallel
+				## loop below then works through those files in the sources' order. Parallel
 				## runs in its own subshell: it installs an EXIT trap, which must not
 				## replace the caller's.
 				local sourcePrefetchDir
@@ -508,8 +421,7 @@ AgentsToolsContextScanComms(){
 				## trim, the DM identity rows and the thread targets of one source
 				## depend on that source alone, so they are made beside its read, in
 				## parallel, rather than one source after another in the loop below.
-				## The loop below only collects the results, in the sources' own order,
-				## and says exactly what it said when it did this work itself. A
+				## The loop below only collects the results, in the sources' own order. A
 				## parse failure is a file the loop reads (`fail.<i>`: items or trim;
 				## `disc.<i>`: thread discovery), never a missing result.
 				AgentsSessionContextSourceFetchOne(){ ## index into slackSourceSpecs
@@ -542,11 +454,9 @@ AgentsToolsContextScanComms(){
 					if [ "$commsMemberScopeOnly" != "true" ] && [ "$fetchTarget" = "human-owner" ] ; then
 						fetchCheckTarget="$fetchTarget"
 					fi
-					## --page-until, NOT --oldest. The read below is now paged to
-					## the end of a conversation instead of stopping after one
-					## page, and with nothing bounding the walk that means every
-					## watched source is re-read from its first message on every
-					## pass. This bounds how far back the PAGING goes -- to the
+					## --page-until, NOT --oldest. The read below is paged to the end of a
+					## conversation, so unbounded it would re-read every watched source from
+					## its first message on every pass. This bounds how far back the PAGING goes -- to the
 					## same cut-off this scan already applies client-side -- while
 					## leaving Slack's own `oldest=` unsent, so the page that
 					## straddles the cut-off still arrives whole and thread
@@ -565,11 +475,9 @@ AgentsToolsContextScanComms(){
 						AgentsToolsSlackCheck "$actingMember" "$fetchCheckTarget" "${fetchPageUntilArgs[@]+"${fetchPageUntilArgs[@]}"}" --raw > "$sourcePrefetchDir/raw.$1" || fetchRc=$?
 					fi
 					if [ "$fetchRc" = "0" ] || [ "$fetchRc" = "3" ] ; then
-						local parseRaw="" parseJson="" parseRows="" parseBlocks="" parseFound="" parseFail="" parseKept=-1 parseAll=-1
-						parseRaw="$( cat "$sourcePrefetchDir/raw.$1" 2>/dev/null )" || :
-						parseJson="$( printf '%s\n' "$parseRaw" | sed '1d' )"
-						parseRaw=""
-						parseRows="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextDmIdentityMap.awk" | sort -u )"
+						local parseJson="" parseRows="" parseBlocks="" parseFound="" parseFail="" parseKept=-1 parseAll=-1
+						parseJson="$( sed '1d' "$sourcePrefetchDir/raw.$1" 2>/dev/null )" || :
+						parseRows="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextDmIdentityMap.awk" | sort -u )" || :
 						[ -z "$parseRows" ] || printf '%s\n' "$parseRows" > "$sourcePrefetchDir/idmap.$1"
 						parseBlocks="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -v kind=slack -v source="$fetchLabel" -v channel="$fetchChannel" -f "$commsItemsAwk" )" || parseFail="items"
 						## Trimmed against THIS source's resume point, the same value the
@@ -577,7 +485,7 @@ AgentsToolsContextScanComms(){
 						## how a message ends up fetched and then silently dropped.
 						if [ -z "$parseFail" ] && [ -n "$fetchFloor" ] && [ -n "$parseBlocks" ] ; then
 							parseAll="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk '/^## / { n++ ; } END { print n + 0 ; }' )" || parseAll=-1
-							parseBlocks="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk -v cut="$fetchFloor" -v ctx=0 "$commsCutoffTrimAwkProgram" )" || parseFail="trim"
+							parseBlocks="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk -v cut="$fetchFloor" -v ctx=0 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCutoffTrim.awk" )" || parseFail="trim"
 							parseKept="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk '/^## / { n++ ; } END { print n + 0 ; }' )" || parseKept=-1
 						fi
 						if [ -n "$parseFail" ] ; then
@@ -611,13 +519,10 @@ AgentsToolsContextScanComms(){
 					printf 'read\n' > "$sourcePrefetchDir/state.$1"
 					return 0
 				}
-				## Default 8, overridable -- the roster now enumerates every channel a
+				## Default 8, overridable -- the roster enumerates every channel a
 				## client-* member belongs to (not DMs alone), so a member with many
-				## channel memberships has far more than a handful of sources here.
-				## `Parallel`'s own bare default is 4 (parallel.Common), which was sized
-				## for the DM-only roster this loop used to read; left unset against a
-				## source count in the hundreds, a full pass takes long enough that a
-				## caller with any real timeout never sees it finish. Same overridable
+				## channel memberships has far more than a handful of sources here, past
+				## what `Parallel`'s own bare default of 4 (parallel.Common) finishes in time. Same overridable
 				## shape as `ENV_MAGIC_SWEEP_THREAD_WORKERS` below, one dial per fan-out.
 				local sourceFetchWorkers="${ENV_MAGIC_SWEEP_SOURCE_WORKERS:-8}"
 				case "$sourceFetchWorkers" in
@@ -683,7 +588,7 @@ AgentsToolsContextScanComms(){
 					## stated one for its key, the pass cut-off otherwise. This scan still
 					## holds no position of its own and writes none -- a per-source floor
 					## is stated by the caller that keeps them, and a caller that keeps
-					## only a pass position states none and reads what it always read.
+					## only a pass position states none and reads from the pass cut-off.
 					imSourceResume="$imSourceResume$slackName	$slackChannel	$specIdentity	$specFloor	$specOrigin"$'\n'
 
 					## Read by this source's worker above, under the identity its spec names.
@@ -774,11 +679,7 @@ AgentsToolsContextScanComms(){
 				threadFetchWorkDir="$( mktemp -d "$MMDAPP/.local/temp/mdat-sweep-threads.XXXXXX" )" \
 					|| { set +e ; contextScanCommsFailed=1 ; return 1 ; }
 
-				local threadTrimAwkFile="$threadFetchWorkDir/trim.awk"
-				printf '%s\n' "$commsCutoffTrimAwkProgram" > "$threadTrimAwkFile"
-
-				## Default 6, overridable -- unbounded fan-out risks Slack 429s
-				## this scan never had to handle serially.
+				## Default 6, overridable -- unbounded fan-out risks Slack 429s.
 				local threadFetchWorkers="${ENV_MAGIC_SWEEP_THREAD_WORKERS:-6}"
 				case "$threadFetchWorkers" in
 					*[!0123456789]*|''|0)
@@ -824,7 +725,7 @@ AgentsToolsContextScanComms(){
 						return 0
 					}
 					if [ -n "$threadFloor" ] && [ -n "$fetchBlocks" ] ; then
-						fetchBlocks="$( printf '%s\n' "$fetchBlocks" | LC_ALL=C awk -v cut="$threadFloor" -v ctx="$ctxBefore" -f "$trimAwkFile" )" || {
+						fetchBlocks="$( printf '%s\n' "$fetchBlocks" | LC_ALL=C awk -v cut="$threadFloor" -v ctx="$ctxBefore" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$trimAwkFile" )" || {
 							printf 'FAIL:cut-off filter over the reply set failed\n' > "$statusFile"
 							return 0
 						}
@@ -845,38 +746,7 @@ AgentsToolsContextScanComms(){
 						[ -f "$aboveStatus" ] || continue
 						[ ! -f "$threadFetchWorkDir/blocks.${aboveStatus##*.}" ] || aboveFiles+=( "$threadFetchWorkDir/blocks.${aboveStatus##*.}" )
 					done
-					{ printf '%s' "$imBlocks" ; [ ${#aboveFiles[@]} -eq 0 ] || cat ${aboveFiles[@]+"${aboveFiles[@]}"} ; } | LC_ALL=C awk -v est="$1" '
-						function tskey(v,   d, sec, frac) {
-							gsub(/^[ \t]+|[ \t\r]+$/, "", v)
-							d = index(v, ".")
-							if (d == 0) { sec = v ; frac = "" ; }
-							else { sec = substr(v, 1, d - 1) ; frac = substr(v, d + 1) ; }
-							if (sec !~ /^[0-9]+$/ || length(sec) > 16) return ""
-							frac = substr(frac "000000", 1, 6)
-							if (frac !~ /^[0-9]+$/) return ""
-							while (length(sec) < 16) sec = "0" sec
-							return sec frac
-						}
-						function trim(v) { gsub(/^[ \t]+|[ \t\r]+$/, "", v) ; return v ; }
-						function flush(   g) {
-							if (!inblk) return
-							g = (curSource == "" ? "(source unstated)" : curSource)
-							if (curKey == "") gmax[g] = "~"
-							else if (gmax[g] != "~" && curKey > gmax[g]) gmax[g] = curKey
-							inblk = 0
-						}
-						/^## / { flush() ; dropping = ($0 in hseen) ; hseen[$0] = 1 ; inblk = !dropping ; curKey = "" ; curSource = "" ; next ; }
-						dropping { next ; }
-						/^ts:/     { if (inblk && curKey == "")    curKey    = tskey(substr($0, index($0, ":") + 1)) ; }
-						/^source:/ { if (inblk && curSource == "") curSource = trim(substr($0, index($0, ":") + 1)) ; }
-						END {
-							flush()
-							ek = tskey(est)
-							n = 0
-							if (ek != "") for (g in gmax) if (gmax[g] > ek) n++
-							print n
-						}
-					'
+					{ printf '%s' "$imBlocks" ; [ ${#aboveFiles[@]} -eq 0 ] || cat ${aboveFiles[@]+"${aboveFiles[@]}"} ; } | LC_ALL=C awk -v est="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextImGroupsAbove.awk"
 				}
 
 				## Each target is named by its line number in the sorted list, not by
@@ -887,30 +757,10 @@ AgentsToolsContextScanComms(){
 				## A thread two sources discover is one read and two floors. The older
 				## floor wins: it reads more and trims less, so the choice never loses a
 				## reply either source would have shown. A target with no discovering
-				## source -- a mention hit, a board item -- takes the pass cut-off, which
-				## is what it always took. Comparison is the trim's own string key, never
+				## source -- a mention hit, a board item -- takes the pass cut-off.
+				## Comparison is the trim's own string key, never
 				## `+ 0`: at this magnitude a double resolves about 2e-7 apart.
-				threadFloors="$( printf '%s\n' "${threadSources[@]+"${threadSources[@]}"}" | LC_ALL=C awk -F '\034' '
-					function tskey(v,   d, sec, frac) {
-						gsub(/^[ \t]+|[ \t\r]+$/, "", v)
-						d = index(v, ".")
-						if (d == 0) { sec = v ; frac = "" ; }
-						else { sec = substr(v, 1, d - 1) ; frac = substr(v, d + 1) ; }
-						if (sec !~ /^[0-9]+$/ || length(sec) > 16) return ""
-						frac = substr(frac "000000", 1, 6)
-						if (frac !~ /^[0-9]+$/) return ""
-						while (length(sec) < 16) sec = "0" sec
-						return sec frac
-					}
-					NF >= 4 && $1 != "" {
-						t = $1 ; f = $3 ; o = $4
-						k = tskey(f)
-						if (k == "") next
-						if (!(t in seen)) { seen[t] = 1 ; order[++n] = t ; kfloor[t] = k ; floor[t] = f ; origin[t] = o ; next ; }
-						if (k < kfloor[t]) { kfloor[t] = k ; floor[t] = f ; origin[t] = o ; }
-					}
-					END { for (i = 1 ; i <= n ; i++) printf "%s\t%s\t%s\n", order[i], floor[order[i]], origin[order[i]] ; }
-				' | LC_ALL=C sort )" || threadFloors=""
+				threadFloors="$( printf '%s\n' "${threadSources[@]+"${threadSources[@]}"}" | LC_ALL=C awk -F '\034' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextThreadFloors.awk" | LC_ALL=C sort )" || threadFloors=""
 				[ -z "$threadFloors" ] || threadOwnFloors="$( printf '%s\n' "$threadFloors" | LC_ALL=C awk -F '\t' '$3 != "pass cut-off" { n++ ; } END { print n + 0 ; }' )" || threadOwnFloors=0
 
 				## KNOWN-STALE THREADS ARE ASSESSED, NOT READ. A thread the history
@@ -945,45 +795,7 @@ AgentsToolsContextScanComms(){
 				## `<index> <target> <latest-or-empty> <floor> <floor-origin>`, in launch
 				## order. The floor comes from the discovering sources, and from the pass
 				## cut-off for a target no source discovered.
-				threadOrder="$( printf '%s\n' "$uniqueThreads" | THREAD_LATEST="$threadLatest" THREAD_FLOORS="$threadFloors" PASS_CUTOFF="$cutoffEpoch" LC_ALL=C awk -F '\t' '
-					function tskey(v,   d, sec, frac) {
-						d = index(v, ".")
-						if (d == 0) { sec = v ; frac = "" ; }
-						else { sec = substr(v, 1, d - 1) ; frac = substr(v, d + 1) ; }
-						if (sec !~ /^[0-9]+$/ || length(sec) > 16) return ""
-						frac = substr(frac "000000", 1, 6)
-						if (frac !~ /^[0-9]+$/) return ""
-						while (length(sec) < 16) sec = "0" sec
-						return sec frac
-					}
-					BEGIN {
-						n = split(ENVIRON["THREAD_LATEST"], tl, "\n")
-						for (i = 1; i <= n; i++) {
-							if (tl[i] == "") continue
-							split(tl[i], f, " ")
-							## An unparseable latest reply is no recency at all: read, never capped.
-							if (tskey(f[2]) == "") continue
-							if (!(f[1] in late) || tskey(f[2]) > tskey(late[f[1]])) late[f[1]] = f[2]
-						}
-						n = split(ENVIRON["THREAD_FLOORS"], fr, "\n")
-						for (i = 1; i <= n; i++) {
-							if (fr[i] == "") continue
-							split(fr[i], tf, "\t")
-							if (tf[1] == "") continue
-							floorOf[tf[1]] = tf[2] ; originOf[tf[1]] = tf[3]
-						}
-						passCut = ENVIRON["PASS_CUTOFF"]
-					}
-					NF { idx++ ; if ($1 in late) { kn++ ; kt[kn] = $1 ; ki[kn] = idx ; } else { printf "%s\t%s\t-\t%s\t%s\n", idx, $1, (($1 in floorOf) ? floorOf[$1] : passCut), (($1 in originOf) ? originOf[$1] : "pass cut-off") ; } ; }
-					END {
-						for (x = 2; x <= kn; x++) {
-							v = kt[x] ; w = ki[x] ; j = x - 1
-							while (j >= 1 && tskey(late[kt[j]]) < tskey(late[v])) { kt[j + 1] = kt[j] ; ki[j + 1] = ki[j] ; j-- ; }
-							kt[j + 1] = v ; ki[j + 1] = w
-						}
-						for (x = 1; x <= kn; x++) printf "%s\t%s\t%s\t%s\t%s\n", ki[x], kt[x], late[kt[x]], ((kt[x] in floorOf) ? floorOf[kt[x]] : passCut), ((kt[x] in originOf) ? originOf[kt[x]] : "pass cut-off")
-					}
-				' )" || threadOrder=""
+				threadOrder="$( printf '%s\n' "$uniqueThreads" | THREAD_LATEST="$threadLatest" THREAD_FLOORS="$threadFloors" PASS_CUTOFF="$cutoffEpoch" LC_ALL=C awk -F '\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextThreadOrder.awk" )" || threadOrder=""
 
 				local threadEst threadCheckedDone=-1 threadCheckedEst="" threadDone threadAbove threadInFlight
 				local threadNotReachedSet=$'\n'
@@ -1031,12 +843,11 @@ AgentsToolsContextScanComms(){
 					while [ "$( jobs -pr | awk 'END { print NR + 0 }' )" -ge "$threadFetchWorkers" ] ; do
 						sleep 0.2
 					done
-					AgentsSessionContextThreadFetchOne "$actingMember" "$dt" "$dtFloor" "$sessionContextThreadContextBefore" "$commsItemsAwk" "$threadTrimAwkFile" "$threadFetchWorkDir" "$commsMemberScopeOnly" "$dmIdentityMap" "$dtIndex" &
+					AgentsSessionContextThreadFetchOne "$actingMember" "$dt" "$dtFloor" "$sessionContextThreadContextBefore" "$commsItemsAwk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCutoffTrim.awk" "$threadFetchWorkDir" "$commsMemberScopeOnly" "$dmIdentityMap" "$dtIndex" &
 				done <<< "$threadOrder"
 				wait
 
-				## Merge after `wait`, same sorted order as before -- no
-				## concurrent writer here, so no lock is needed.
+				## Merge after `wait`, in the sorted order -- no concurrent writer here, so no lock is needed.
 				dtIndex=0
 				while IFS= read -r dt ; do
 					[ -n "$dt" ] || continue
@@ -1371,8 +1182,7 @@ AgentsToolsContextScanComms(){
 			local inboxSpec inboxWanted inboxWithProcessed inboxDeclined ii
 			local inboxFilterDesc inboxCandidates=() ci inboxEmit=() inboxWhole=() inboxLines=() inboxOlderText
 
-			## The acting member's own inbox first -- byte-for-byte the same sections as
-			## before this option existed -- and then one labelled group per widened
+			## The acting member's own inbox first, and then one labelled group per widened
 			## inbox. A widened inbox is READ and shown, never acted as and never
 			## written to; the banner below states that in the document as well, so a
 			## reader of the scan cannot mistake a client's inbox for the coordinator's.

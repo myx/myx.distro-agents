@@ -260,7 +260,7 @@ AgentsToolsCollectThreadPass(){ ## force (yes|no)
 		esac
 		[ -z "${colThreadEnd:-}" ] || break
 	done < <( AgentsToolsCollectSources )
-	## THE CACHE-TO-INBOX TRANSFER is no longer this pass's (S1.12 stage 3): it stands beside the source ingest, in item 12's order, on the
+	## THE CACHE-TO-INBOX TRANSFER is no longer this pass's: it stands beside the source ingest, in item 12's order, on the
 	## comms reader (AgentsCommsSweepPass, AgentsTools.CommsIngestPass.include). One sweep, in one thread.
 	agentsCollectDefer="no"
 	AgentsToolsCollectCommit "source collection" yes

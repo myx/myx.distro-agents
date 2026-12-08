@@ -204,7 +204,7 @@ END {
 	for (tokenAt = 1 ; tokenAt <= 4 ; tokenAt++) tokenSaid[tokenAt] = ( ( sessionId in tokensIdSummed ) ? tokensFigure(tokensIdSum[sessionId, tokenAt]) : "-" ) ;
 	print "tokens", sessionId, tokenSaid[1], tokenSaid[2], tokenSaid[3], tokenSaid[4], tokenRuns, tokenRunning, ( sessionState == "finished" || sessionState == "failed" ? "final" : "so-far" ), tokenUnknown ;
 	## THE REASON A RUN FAILED: the words the session's control/dead keeps beside its id, handed by the
-	## session's owner. A run the file names reads failed, and this says why (S21.4).
+	## session's owner. A run the file names reads failed, and this says why.
 	deadCount = 0 ;
 	deadTotal = split(ENVIRON["MDAT_MANAGER_DEATHS"], deadLines, "\n") ;
 	for (deadAt = 1 ; deadAt <= deadTotal ; deadAt++) {

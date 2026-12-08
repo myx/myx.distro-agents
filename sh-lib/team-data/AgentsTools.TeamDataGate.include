@@ -45,7 +45,7 @@ agentsTeamDataGateOps="--intern-op-board-upsert-move-edit
 ## no process.
 AgentsToolsWorkspaceMode(){
 	local modeValue="" modeSource="workspace"
-	## READ ONCE PER PROCESS AND WORKSPACE (call-path audit row 13): the gate asks the mode at every team-data write and at every stray-store
+	## READ ONCE PER PROCESS AND WORKSPACE: the gate asks the mode at every team-data write and at every stray-store
 	## call, and the answer is a subshell sourcing the config include each time. The first answer for a workspace is kept in this process
 	## and given again; a call under another MMDAPP reads anew. A setting changed under a running process is read at its next process.
 	if [ -n "${agentsWorkspaceModeKept:-}" ] && [ "${agentsWorkspaceModeKeptFor:-}" = "${MMDAPP:-}" ] ; then

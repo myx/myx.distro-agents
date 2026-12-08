@@ -150,7 +150,7 @@ AgentsToolsInternSessionChatWriter(){ ## --run
 	case "$writerMode" in
 		--run) ;;
 		*)
-			printf '%s\n' "${MDSC_CMD:-DistroAgentsTools} --intern-session-chat-writer -- the one hand that appends to the session chat files of this workspace (S5.8), on the shared on-demand thread (S12.11)." >&2
+			printf '%s\n' "${MDSC_CMD:-DistroAgentsTools} --intern-session-chat-writer -- the one hand that appends to the session chat files of this workspace, on the shared on-demand thread." >&2
 			printf '%s\n' "" >&2
 			printf '%s\n' "  ${MDSC_CMD:-DistroAgentsTools} --intern-session-chat-writer --run" >&2
 			printf '%s\n' "      The thread: one write a request -- an append, its block number answered; a stamp, a pointer or an import, ok answered -- ending after MDAT_SESSION_CHAT_WRITER_IDLE_SECONDS (600) with none, or on TERM." >&2

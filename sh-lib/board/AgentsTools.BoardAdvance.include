@@ -13,10 +13,10 @@
 ## paths: resync, conflict check, and the unlock order".
 ##
 
-## Where an inbox item lives (F4.3).
+## Where an inbox item lives.
 
 ## The resync, the conflict check and the head check the lock paths run, shared by every routine lock
-## (AgentsTools.RoutineLock.include): the advance lock's own protocol, made general (F6.2).
+## (AgentsTools.RoutineLock.include): the advance lock's own protocol, made general.
 
 
 case "$1" in

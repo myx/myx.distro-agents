@@ -134,7 +134,7 @@ case "$1" in
 		return $?
 	;;
 
-	## The presets and the tiers (F10.1, F10.2): the list of the presets, a preset made, the tiers of the team and of every member.
+	## The presets and the tiers: the list of the presets, a preset made, the tiers of the team and of every member.
 	--manager-preset-*)
 		type AgentsToolsManagerPresetField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPreset.include"
 		return $?

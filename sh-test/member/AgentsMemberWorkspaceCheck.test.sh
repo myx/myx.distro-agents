@@ -60,7 +60,7 @@ rigProcNote $$
 ( sleep 900 ; rigProcSignal TERM $$ ) > /dev/null 2>&1 &
 rigDog=$! ; rigProcNote "$rigDog"
 ## The watchdog itself is stopped before its sleep: a sleep ended first would let it signal a check that finished.
-trap 'rigProcSignalWithChildren TERM "$rigDog" ; wait "$rigDog" 2> /dev/null ; chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigProcSignalWithChildren TERM "$rigDog" || : ; wait "$rigDog" 2> /dev/null || : ; chmod -R u+rwX -- "$rigTmp" 2> /dev/null || : ; rigControlThreadsEnd "$rigTmp" || : ; rm -rf -- "$rigTmp"' EXIT
 rigWork="$rigTmp/work" ; rigHome="$rigTmp/home" ; rigElsewhere="$rigHome/elsewhere/members"
 rigIndexFile="$rigHome/.agents/magic-team/members.registry"
 rigListFile="$rigHome/.agents/magic-team/known-workspaces.registry"
@@ -135,7 +135,7 @@ rigConsole(){ ## workspace, label -- a console that records where it was started
 }
 rigWorld(){ ## -- a fresh machine: workspaces, members, scopes, registries, the members index and the tracked list
 	## A spawn leaves some of its files read-only: made writable first, so the fresh machine starts from nothing.
-	chmod -R u+rwX -- "$rigWork" "$rigHome" 2> /dev/null ; rm -rf "$rigWork" "$rigHome"
+	chmod -R u+rwX -- "$rigWork" "$rigHome" 2> /dev/null || : ; rm -rf "$rigWork" "$rigHome"
 	mkdir -p "$rigElsewhere" "$rigWork/decoy"
 	local wsName memberName
 	for wsName in ws-here ws-there ws-third ws-rig ; do mkdir -p "$rigWork/$wsName/.local/.agents" "$rigWork/$wsName/.local/agents/members" ; done
@@ -265,7 +265,7 @@ rigQuiet(){ ## -- how many lines of the last call's stderr say anything about a 
 	LC_ALL=C grep -c -i -E 'switch|tracked|moved to|brought' "$rigTmp/err" || :
 }
 rigTreeSum(){ ## workspace -- a checksum of the file list and contents under that workspace's own .local, so a write there shows
-	( cd "$rigWork/$1/.local" 2> /dev/null && find . -type f 2> /dev/null | LC_ALL=C sort | LC_ALL=C xargs cat 2> /dev/null ; find . -type f 2> /dev/null | LC_ALL=C sort ) | cksum
+	( cd "$rigWork/$1/.local" 2> /dev/null && { find . -type f 2> /dev/null | LC_ALL=C sort | LC_ALL=C xargs cat 2> /dev/null ; find . -type f 2> /dev/null | LC_ALL=C sort ; } ) | cksum
 }
 
 rigWorld
@@ -791,7 +791,7 @@ cat > "$rigWork/ws-here/DistroAgentsConsole.sh" <<'RIGCONSOLE'
 #!/usr/bin/env bash
 ## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli) stand-in: records each start with its record status, hands back only when resumed.
 rigRecord="$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.spawn.md"
-rigStatus="$( sed -n 's/^status: //p' "$rigRecord" 2> /dev/null | head -1 )"
+rigStatus="$( sed -n 's/^status: //p' "$rigRecord" 2> /dev/null | sed -n 1p )"
 printf '%s\n' "${rigStatus:-none}" > "$RIG_SCENARIO/start.${MDAT_SPAWN_RESUME:-launch}"
 cat > /dev/null
 printf 'rig-cli\n' > "$MDAT_SPAWN_LAUNCH_MARKER"
@@ -816,11 +816,11 @@ rigRetrySpawn(){ ## close mode -- one async spawn of keeper-there, invited into 
 	rigRetryLeft=30
 	while [ "$rigRetryLeft" -gt 0 ] && ! { [ -s "$rigTmp/record.path" ] && LC_ALL=C grep -q '^resolved-at: ' "$( cat "$rigTmp/record.path" )" 2> /dev/null ; } ; do sleep 1 ; rigRetryLeft=$(( rigRetryLeft - 1 )) ; done
 	## The record is closed first, and what is said of the end follows it: so the rest of the close is waited for too, until the shell that makes it (PID= of the receipt) has ended.
-	rigRetryShell="$( LC_ALL=C sed -n 's/^PID=//p' "$rigTmp/out" | head -1 )"
+	rigRetryShell="$( LC_ALL=C sed -n 's/^PID=//p' "$rigTmp/out" | sed -n 1p )"
 	rigRetryLeft=30
 	while [ "$rigRetryLeft" -gt 0 ] && [ -n "$rigRetryShell" ] && kill -0 "$rigRetryShell" 2> /dev/null ; do sleep 1 ; rigRetryLeft=$(( rigRetryLeft - 1 )) ; done
-	rigRecordStatus="$( [ ! -s "$rigTmp/record.path" ] || LC_ALL=C sed -n 's/^status: //p' "$( cat "$rigTmp/record.path" )" 2> /dev/null | head -1 )"
-	rigSessionLog="$( LC_ALL=C sed -n 's/^OUTPUT_FILE=//p' "$rigTmp/out" | head -1 )"
+	rigRecordStatus="$( [ ! -s "$rigTmp/record.path" ] || LC_ALL=C sed -n 's/^status: //p' "$( cat "$rigTmp/record.path" )" 2> /dev/null | sed -n 1p )"
+	rigSessionLog="$( LC_ALL=C sed -n 's/^OUTPUT_FILE=//p' "$rigTmp/out" | sed -n 1p )"
 }
 rigStarts(){ ## -- each start seen, with the record status at that start: launch=<status> true=<status>
 	printf 'launch=%s true=%s' "$( cat "$rigTmp/start.launch" 2> /dev/null || printf none )" "$( cat "$rigTmp/start.true" 2> /dev/null || printf none )"
@@ -865,7 +865,7 @@ rigThree(){ ## record or board item -- its executing, paying and member's worksp
 }
 rigRecordOf(){ ## workspace, member -- the newest spawn record of that member kept in that workspace
 	local recordFiles
-	recordFiles="$( LC_ALL=C grep -l -x "owner: $2" "$rigWork/$1"/.local/agents/spawned/*/*.spawn.md 2> /dev/null )"
+	recordFiles="$( LC_ALL=C grep -l -x "owner: $2" "$rigWork/$1"/.local/agents/spawned/*/*.spawn.md 2> /dev/null || : )"
 	[ -z "$recordFiles" ] || ls -t $recordFiles | LC_ALL=C sed -n 1p
 }
 rigStartContext(){ ## -- the small grey text of the run box of the start post among the posted bodies, its host and its date masked
@@ -928,7 +928,7 @@ rigPayTeam(){ ## workspace, name -- that name set to pay for every spawn of that
 	printf 'SPAWN_SETTINGS_WORKSPACE=%s\n' "$2" >> "$rigWork/$1/.local/.agents/magic-team.agent.env"
 }
 rigPayTeamOff(){ ## workspace -- and taken out again
-	LC_ALL=C grep -v '^SPAWN_SETTINGS_WORKSPACE=' "$rigWork/$1/.local/.agents/magic-team.agent.env" > "$rigTmp/pay.off" ; cat "$rigTmp/pay.off" > "$rigWork/$1/.local/.agents/magic-team.agent.env"
+	LC_ALL=C grep -v '^SPAWN_SETTINGS_WORKSPACE=' "$rigWork/$1/.local/.agents/magic-team.agent.env" > "$rigTmp/pay.off" || : ; cat "$rigTmp/pay.off" > "$rigWork/$1/.local/.agents/magic-team.agent.env"
 }
 rigPayRefused(){ ## -- how the last spawn was refused: its rc, what was launched, the records it added since rigSpawnedBefore
 	printf '%s [%s] %s' "$rigRc" "$( rigLaunched )" "$(( $( rigSpawnedCount ws-here ) - rigSpawnedBefore ))"
@@ -1260,7 +1260,7 @@ echo "-- 12. static: where a member's workspace is looked up, and not --"
 rigDispatchEntry="$( LC_ALL=C awk '/^DistroAgentsTools\(\)\{/ { on = 1 ; } on { print ; } on && /^\t\. "\$MDLT_ORIGIN\/myx\/myx.distro-agents\/sh-lib\/harness\/AgentsContext.UseAgentsTools.include"/ { exit ; }' "$rigTool" )"
 rigAssert "control: the dispatcher's entry was cut out, up to the context include"  "$( printf '%s\n' "$rigDispatchEntry" | LC_ALL=C grep -c 'AgentsContext.UseAgentsTools.include' || : )" 1
 rigAssert "the entry brings once, before the context include, for every member alike: it resolves no workspace itself and has no arm of its own for a client-* member" "$( printf '%s\n' "$rigDispatchEntry" | LC_ALL=C grep -c "$rigBringFn \"\$2\" \"\$1\"" || : ) $( printf '%s\n' "$rigDispatchEntry" | LC_ALL=C grep -c "$rigResolveFn \"" || : ) $( printf '%s\n' "$rigDispatchEntry" | LC_ALL=C grep -c -F -e 'client-*)' || : )" "1 0 0"
-rigExclusion="$( printf '%s\n' "$rigDispatchEntry" | LC_ALL=C grep -F -e '|*:|*:-*) ;;' | LC_ALL=C sed -e 's/^[[:space:]]*//' -e 's/) ;;$//' )"
+rigExclusion="$( printf '%s\n' "$rigDispatchEntry" | LC_ALL=C grep -F -e '|*:|*:-*) ;;' | LC_ALL=C sed -e 's/^[[:space:]]*//' -e 's/) ;;$//' || : )"
 ## The Decisions append and the review implementations are the tooling's own: their <who> is the name recorded, not
 ## the member whose workspace the item lives in, and they run where their caller's records are. The place ops' second
 ## word is a place name or a path, and the namespace listing's a namespace, never a member.

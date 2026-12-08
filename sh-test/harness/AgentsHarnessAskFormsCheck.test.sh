@@ -170,7 +170,7 @@ rigCall(){ ## guard seconds, tool, argument object, optional from-read
 	done
 	if kill -0 "$callPid" 2>/dev/null ; then
 		rigKilled="yes"
-		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2>/dev/null
+		{ kill -TERM -- "-$callPid" || : ; sleep 1 ; kill -KILL -- "-$callPid" || : ; wait "$callPid" || : ; } 2>/dev/null
 	fi
 	wait "$callPid" 2>/dev/null || :
 }
@@ -400,7 +400,7 @@ rigRootId="$( rigRecordId )"
 rigThread 000101 "" "$( rigMessage 000150 URIGOWNER 'add the docs build please' )$( rigMessage 000201 URIGSELF1 'the live update' )"
 rigCall 60 AskQuestion "{\"pending_id\":\"$rigRootId\",\"revise\":true,\"options\":\"alpha -- the unit checks\\nbeta -- the lint\\ngamma -- the smoke run\\ndelta -- the docs build\"}" from-read
 rigAssert "the first update is posted and waits"       "$rigKilled" yes
-rigAssert "it is a reply in the thread of the question" "$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigScenarioDir/post.2" | head -1 )" "1700000001.000101"
+rigAssert "it is a reply in the thread of the question" "$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigScenarioDir/post.2" | sed -n 1p )" "1700000001.000101"
 rigAssert "its title says it is updated"               "$( rigHolds "$rigScenarioDir/post.2" 'Question ✏️ updated' )" yes
 rigAssert "it shows the changed options"               "$( rigHolds "$rigScenarioDir/post.2" '- 4️⃣ delta -- the docs build' )" yes
 rigAssert "the same record"                            "$( rigRecordCount ):$( rigRecordId )" "1:$rigRootId"
@@ -458,7 +458,7 @@ rigThreadPosts(){ ## the question's posts in the thread so far, as ts suffixes, 
 rigThreadPosts 000101 000201
 rigCall 60 AskQuestion "{\"pending_id\":\"$rigThreadId\",\"revise\":true,\"context\":\"alpha takes a minute\"}" from-read
 rigAssert "the first update is posted and waits"       "$rigKilled" yes
-rigAssert "it is a new reply in the same thread"       "$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigScenarioDir/post.2" | head -1 )" "1700000001.000001"
+rigAssert "it is a new reply in the same thread"       "$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigScenarioDir/post.2" | sed -n 1p )" "1700000001.000001"
 rigAssert "the version before it is marked"            "$( rigReacted reactions 000101 | tr ' ' '\n' | LC_ALL=C grep -c -x recycle )" 1
 rigAssert "and loses the answer emoji"                 "$( rigReacted reactions.removed 000101 )" "one two three"
 rigAssert "and is edited"                              "$( cat "$rigScenarioDir/edited" 2>/dev/null | tr '\n' ' ' )" "1700000001.000101 "
@@ -487,7 +487,7 @@ rigAssert "the click on the live version is the answer" "$( rigVerdictLine )" "V
 
 echo "-- asked again in a thread that other numbered questions share: its number still routes its replies --"
 rigWaitId(){ ## -> the pending id the last call left to wait on
-	LC_ALL=C sed -n 's/^WAIT-ID: ask://p' "$rigScenarioDir/out" | head -1
+	LC_ALL=C sed -n 's/^WAIT-ID: ask://p' "$rigScenarioDir/out" | sed -n 1p
 }
 rigFieldOf(){ ## pending id, field
 	LC_ALL=C awk -v key="$2" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' \
@@ -633,7 +633,7 @@ rigAssert "a question over the plain-language floor is not posted: it comes back
 	"$( rigFirstLine "$rigScenarioDir/out" | cut -c1-12 ):$( rigCalls chat.postMessage ):$( rigRecordCount )" "CORRECTION: :0:0"
 rigLongTarget="/dev/null/rig-forms/a path of many words one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty; and a semicolon"
 rigCall 60 Write "{\"path\":\"$rigLongTarget\",\"content\":\"x\"}"
-rigFloorRefusal="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | head -1 )"
+rigFloorRefusal="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | sed -n 1p )"
 [ -n "$rigFloorRefusal" ] || rigRefuse "the rig produced no refusal to ask permission for"
 rigCall 8 RequestPermission "{$rigAsk,\"question\":\"May the rig write this file?\",\"refusal_id\":\"$rigFloorRefusal\",\"reason\":\"the rig needs it\",\"task_ref\":\"dispatch-rig\"}" from-read
 rigAssert "a line the tooling adds, over every limit, does not hold the question back: it is posted and waits" \
@@ -654,11 +654,12 @@ rigAssert "and it is logged, not dropped"              "$( LC_ALL=C grep -c -F '
 ## The edit itself, asked of the send (--update-ts): what Slack answers to it is final, nothing
 ## is queued or emailed for it, and its outcome is logged as an edit, never as a post.
 rigSendUpdate(){ ## -> the rc of one edit of the question's post, its output kept
+	local updateRc=0
 	( cd "$rigScenarioDir/ws" && printf 'the changed text' | env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		MDAT_SPAWN_SESSION_ID="rig-forms-$rigScenarioName" MDAT_SPAWN_AGENT="$rigMember" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" \
 		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-comms-slack-send-message "$rigMember" CRIG00001 --update-ts 1700000001.000101 --from-stdin \
-	) > "$rigScenarioDir/send.out" 2> "$rigScenarioDir/send.err"
-	printf '%s' "$?"
+	) > "$rigScenarioDir/send.out" 2> "$rigScenarioDir/send.err" || updateRc=$?
+	printf '%s' "$updateRc"
 }
 rigSendLogged(){ ## -> the outcome and reason of the newest line of the send log
 	cat "$rigScenarioDir/ws/.local/agents"/comms-slack-send.*.log 2>/dev/null | LC_ALL=C awk -F'\t' '{ last = $6 " " $7 ; } END { print last ; }'
@@ -686,7 +687,7 @@ rigAssert "control: an answered question is never edited" "$( rigVerdictLine ):$
 
 echo "-- a permission: by click, and a thumbs up granting nothing --"
 rigRefusal(){ ## output file -> the refusal id it printed
-	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$1" | head -1
+	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$1" | sed -n 1p
 }
 rigStart permission-click
 rigCall 60 Write "{\"path\":\"/dev/null/rig-forms/p\",\"content\":\"x\"}"
@@ -702,7 +703,7 @@ rigAssert "the post names the clicks"                  "$( rigHolds "$rigScenari
 rigThread 000101 "$( rigReactions "$rigBoth" one )" ""
 rigCall 60 RequestPermission "{\"pending_id\":\"$( rigRecordId )\"}"
 rigAssert "a click on the one allows once"             "$( rigVerdictLine )" "VERDICT: allow-once"
-rigAssert "signed by whoever clicked"                  "$( LC_ALL=C sed -n 's/^ANSWERED-BY: //p' "$rigScenarioDir/out" | head -1 )" "URIGOWNER"
+rigAssert "signed by whoever clicked"                  "$( LC_ALL=C sed -n 's/^ANSWERED-BY: //p' "$rigScenarioDir/out" | sed -n 1p )" "URIGOWNER"
 rigAssert "and the grant is written as a typed allow-once is" "$( LC_ALL=C grep -c '^GRANT: ' "$rigScenarioDir/out" )" 1
 rigStart permission-deny
 rigCall 60 Write "{\"path\":\"/dev/null/rig-forms/q\",\"content\":\"x\"}"
@@ -912,7 +913,7 @@ rigPlaceRefusal(){ ## file name under the workspace's OUT -> the refusal id reco
 	( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT MDAT_SPAWN_SESSION_ID="rig-forms-$rigScenarioName" MDAT_SPAWN_AGENT="$rigMember" \
 		RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" \
 		--intern-op-permission-refusal-log "$rigMember" --session-id "rig-forms-$rigScenarioName" --tool Write --target "$rigScenarioDir/ws/OUT/$1" --reason rig 2>/dev/null ) \
-		| LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' | head -1
+		| LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' | sed -n 1p
 }
 for rigPlaceTool in RequestPermission ; do
 	rigStart "permission-place-$rigPlaceTool"
@@ -1069,8 +1070,8 @@ done
 	printf '%s\n' 'rigReal="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"' \
 		'if [ "${1:-}" = "--wait-for-input" ] && [ -f "$RIG_SCENARIO/odd-wait" ] ; then "$rigReal" "$@" | LC_ALL=C sed "1s/.*/WAIT-RESULT: REWOUND/" ; exit 0 ; fi' \
 		'[ "${1:-}" = "--intern-op-escalation-read" ] || exec "$rigReal" "$@"' \
-		'rigOut="$( "$rigReal" "$@" )"' \
-		'rigRc=$?' \
+		'rigRc=0' \
+		'rigOut="$( "$rigReal" "$@" )" || rigRc=$?' \
 		'case "$rigOut" in *"VERDICT: RETURNED"*) printf "%s\n" "$2" >> "$RIG_SCENARIO/old-word-reads" ;; esac' \
 		'printf "%s\n" "$rigOut" | LC_ALL=C sed "s/^VERDICT: RETURNED\$/VERDICT: UNCLASSIFIED/"' \
 		'exit "$rigRc"'
@@ -1128,7 +1129,7 @@ for rigAttempt in 2 3 4 5 6 7 8 9 10 ; do
 	[ "$rigAttempt" != 10 ] || rigFloorTenth="$( cat "$rigScenarioDir/out" )"
 done
 rigAssert "the same message comes back the same on the third and the tenth attempt, and is never sent" \
-	"$( printf '%s' "$rigFloorThird" | cut -c1-12 | head -1 ):$( [ "$rigFloorThird" = "$rigFloorTenth" ] && printf same || printf differs ):$( printf '%s\n' "$rigFloorTenth" | LC_ALL=C grep -c '^- ' ):$( rigCalls chat.postMessage )" "CORRECTION: :same:2:0"
+	"$( printf '%s' "$rigFloorThird" | cut -c1-12 | sed -n 1p ):$( [ "$rigFloorThird" = "$rigFloorTenth" ] && printf same || printf differs ):$( printf '%s\n' "$rigFloorTenth" | LC_ALL=C grep -c '^- ' ):$( rigCalls chat.postMessage )" "CORRECTION: :same:2:0"
 rigFloorSend "One short sentence. And a second one, with no fault here."
 rigAssert "corrected, the message is sent"             "$( rigHolds "$rigScenarioDir/out" 'SENT_MESSAGE_TS=' ):$( rigCalls chat.postMessage )" "yes:1"
 rigStart floor-own-words

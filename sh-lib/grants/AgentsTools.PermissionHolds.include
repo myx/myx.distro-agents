@@ -38,7 +38,6 @@
 ## THE TEAM FLOOR'S TOOLS are declared by the tooling origin's project.inf and read from there alone
 ## (AgentsToolsPermissionOriginFloorTools): no list of them is kept in code.
 ## The file tools a path permission speaks for, and the ones of them that only read.
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 agentsPermissionFileTools=" Read Edit Write Execute Grep Glob "
 agentsPermissionReadTools=" Read Grep Glob "
 ## THE TOOLS AN ENTRY OF A PERMISSION NAMES: the one place they are listed. Every name a gate
@@ -97,7 +96,7 @@ AgentsToolsPermissionIsHumanOwner(){ ## who
 	return 1
 }
 
-## A CONTACT AS A GRANTEE (F7.10): `contact:<id>`, the id of a person of the contacts store (DistroAgentsContacts.fn.sh), is the owner of a
+## A CONTACT AS A GRANTEE: `contact:<id>`, the id of a person of the contacts store (DistroAgentsContacts.fn.sh), is the owner of a
 ## refusal logged for what a contact asked, and the holder a chain question about a contact is asked of. The one place such a name is
 ## read; it is allowed only where a grantee enters the chain (the refusal log, grant-open, grant-read), and nowhere a member is named.
 ## AgentsToolsPermissionContactId prints the id of a name of that form (rc 2: not of that form, rc 1: an id that is none);
@@ -124,7 +123,10 @@ AgentsToolsPermissionGranteeAssert(){ ## name, label, context
 				return 1
 			}
 		;;
-		*) AgentsToolsAssertBareName "$1" "$2" "$3" ;;
+		*)
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
+			AgentsToolsAssertBareName "$1" "$2" "$3"
+		;;
 	esac
 }
 ## The standing grants of a contact: the entries of the `allows:` of its record, `contact:<tool>:<target>:<granted-by>:<time>`, comma-separated, the
@@ -165,8 +167,8 @@ AgentsToolsPermissionPoster(){ ## owner
 	local posterMember
 	case "$1" in
 		contact:*)
-			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-			posterMember="$( AgentsToolsActingMember )"
+			type AgentsToolsActingMemberInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+			AgentsToolsActingMemberInto posterMember
 			printf '%s' "${posterMember:-magic-coordinator}"
 		;;
 		*) printf '%s' "$1" ;;
@@ -176,11 +178,16 @@ AgentsToolsPermissionPoster(){ ## owner
 ## A grants field back to its natural value (AgentsToolsPermissionEscape's inverse, for
 ## the characters a pattern can carry).
 AgentsToolsPermissionUnescape(){ ## grants-field value
-	local unValue="$1"
-	unValue="${unValue//%3A/:}"
-	unValue="${unValue//%2C/,}"
-	unValue="${unValue//%25/%}"
-	printf '%s' "$unValue"
+	local unNatural
+	AgentsToolsPermissionUnescapeInto unNatural "$1"
+	printf '%s' "$unNatural"
+}
+AgentsToolsPermissionUnescapeInto(){ ## variable, grants-field value
+	local unEscaped="$2"
+	unEscaped="${unEscaped//%3A/:}"
+	unEscaped="${unEscaped//%2C/,}"
+	unEscaped="${unEscaped//%25/%}"
+	printf -v "$1" '%s' "$unEscaped"
 }
 
 ## A refusal record's target back to its natural value, as AgentsHarnessRefusedTargetDecode reads it.
@@ -230,7 +237,7 @@ AgentsToolsPermissionCovers(){ ## held target, wanted target
 ## per line: with a session, the output/ of that session's own sandbox, where its spawn record
 ## is the member's, and for reading its input/ too and this origin's own skillset. The rest of
 ## the floor is in the grants index (AgentsTools.Grants.include), as the member's floor rows.
-## A read adds the run seats of S6.41 too: the session record and the output/ folder of every
+## A read adds the run seats too: the session record and the output/ folder of every
 ## run this run reviews (AgentsToolsGrantsRunSeats), so a reviewer reads what it reviews.
 AgentsToolsPermissionFloorRoots(){ ## workspace, member, read|write, session id (optional)
 	local floorWs="$1" floorMember="$2" floorPurpose="$3" floorSession="${4:-}" floorRecord floorDir
@@ -451,7 +458,10 @@ AgentsToolsPermissionGrantScan(){ ## session dir, member, tool, natural target, 
 		[ ! -e "$scanDir/revoked/$scanRef" ] || continue
 		case "$scanRef" in
 			refusal-*) [ "$scanEntryTarget" = "$scanWantEsc" ] || continue ;;
-			*) AgentsToolsPermissionCovers "$( AgentsToolsPermissionUnescape "$scanEntryTarget" )" "$scanWant" || continue ;;
+			*)
+				AgentsToolsPermissionUnescapeInto scanEntryTarget "$scanEntryTarget"
+				AgentsToolsPermissionCovers "$scanEntryTarget" "$scanWant" || continue
+			;;
 		esac
 		case "$scanKind" in
 			session)
@@ -561,7 +571,7 @@ AgentsToolsPermissionItemRunsScan(){ ## member, tool, natural target, session id
 			*) continue ;;
 		esac
 		AgentsToolsGrantsToolCovers "$runsTool" "$2" || continue
-		runsValue="$( AgentsToolsPermissionUnescape "$runsValue" )"
+		AgentsToolsPermissionUnescapeInto runsValue "$runsValue"
 		[ "$runsValue" != "-" ] || runsValue=""
 		## A row names its target as a path, or as `<place>:<relative>` from the entry a member
 		## wrote. Only a row of the place the wanted target itself lies in can cover it.
@@ -697,10 +707,10 @@ AgentsToolsPermissionRoutineHolds(){ ## member, tool, natural target, session id
 		case "$rhEntry" in *:*) ;; *) continue ;; esac
 		rhWho="${rhEntry%%:*}" ; rhRest="${rhEntry#*:}"
 		rhEntryTool="${rhRest%%:*}" ; rhEntryTarget=""
-		case "$rhRest" in *:*) rhEntryTarget="$( AgentsToolsPermissionUnescape "${rhRest#*:}" )" ;; esac
+		case "$rhRest" in *:*) AgentsToolsPermissionUnescapeInto rhEntryTarget "${rhRest#*:}" ;; esac
 		AgentsToolsGrantsToolCovers "$rhEntryTool" "$rhTool" || continue
-		## A relative path is the workspace's. `@team-data` is the rig's team data root, wherever its path is (the owner's ruling:
-		## a routine's grant on team data names the data, never one machine's folder); `@team-data/<rest>` is a path under it.
+		## A relative path is the workspace's. `@team-data` is the rig's team data root, wherever its path is (a routine's grant on team
+		## data names the data, never one machine's folder); `@team-data/<rest>` is a path under it.
 		case "$agentsPermissionFileTools" in
 			*" $rhEntryTool "*)
 				case "$rhEntryTarget" in
@@ -789,7 +799,7 @@ AgentsToolsPermissionRoutineDenies(){ ## member, tool, natural target, session i
 		case "$dnEntry" in *:*) ;; *) continue ;; esac
 		dnWho="${dnEntry%%:*}" ; dnRest="${dnEntry#*:}"
 		dnEntryTool="${dnRest%%:*}" ; dnEntryTarget=""
-		case "$dnRest" in *:*) dnEntryTarget="$( AgentsToolsPermissionUnescape "${dnRest#*:}" )" ;; esac
+		case "$dnRest" in *:*) AgentsToolsPermissionUnescapeInto dnEntryTarget "${dnRest#*:}" ;; esac
 		[ "$dnEntryTool" = "$dnTool" ] || continue
 		case "$agentsPermissionFileTools" in
 			*" $dnEntryTool "*)
@@ -849,13 +859,13 @@ AgentsToolsPermissionSetCovers(){ ## member, tool, natural target, session id
 AgentsToolsPermissionDenyRefusal(){ ## member, tool, natural target, session id, record (optional)
 	local denyLayer denyName denyTool="${2:-}" denyWhy denyId="" denyTools denySandbox
 	case "$denyTool" in ''|*[!A-Za-z0-9_]*) denyTool="this call" ;; esac
-	## CheckList has no gate (sketch 3.4): no permission row decides it. It refuses only at execution, where it has no place to write.
+	## CheckList has no gate: no permission row decides it. It refuses only at execution, where it has no place to write.
 	[ "$denyTool" != "CheckList" ] || return 1
 	if denyLayer="$( AgentsToolsPermissionRoutineDenies "${1:-}" "${2:-}" "${3:-}" "${4:-}" 2> /dev/null )" ; then
 		denyName="${denyLayer#routine-deny }"
 		denyWhy="the access-control rows of its routine $denyName"
 	elif AgentsToolsPermissionStandingDenied "${1:-}" "${2:-}" "${3:-}" > /dev/null 2>&1 ; then
-		## The run's own session folder is its sandbox (epic 20261026 S8 item 2): a read there, such as a result the tooling kept and named, is never denied.
+		## The run's own session folder is its sandbox: a read there, such as a result the tooling kept and named, is never denied.
 		denySandbox=""
 		if [ -n "${4:-}" ] ; then
 			type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -934,7 +944,7 @@ AgentsToolsPermissionAccessBlock(){ ## member, routine file (optional)
 	[ -z "$abDenyTool" ] || printf 'refused tools: %s\n' "$abDenyTool"
 	[ -z "$abDenyRead" ] || printf 'refused reads: %s\n' "$abDenyRead"
 	[ -z "$abDenyWrite" ] || printf 'refused writes: %s\n' "$abDenyWrite"
-	## THE SEATS A SESSION MAY READ WITHOUT ASKING (S21.20, item 20a): the floor's readable roots, named
+	## THE SEATS A SESSION MAY READ WITHOUT ASKING: the floor's readable roots, named
 	## so a brief never sends its session outside its floor. A member with nothing to name gets no line.
 	{ [ -z "$abDenyRead" ] && [ -z "$abDenyWrite" ] ; } || printf 'always open: your sandbox, the input/ and output/ folders\n'
 	if [ -n "$abMember" ] ; then
@@ -947,7 +957,7 @@ AgentsToolsPermissionAccessBlock(){ ## member, routine file (optional)
 	printf 'to ask for more: call RequestPermission naming the tool or path and why. The human-owner decides. Your other standing rows: --list-permissions.\n'
 }
 
-## The seats a member may read without asking, for the brief's access block (S21.20, item 20a): the
+## The seats a member may read without asking, for the brief's access block: the
 ## floor's readable roots that this member really holds, each once, comma-separated. Each root is
 ## checked against the holds model itself, so a deny row that covers it keeps it out of the line.
 ## The sandbox is left out, because the always-open line above already names it whole.
@@ -981,7 +991,6 @@ AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optio
 		return 0
 	fi
 	## The session's own sandbox, input/ and output/, is exempt from every deny row.
-	holdSandbox=""
 	if [ -n "$holdSession" ] && [ -n "${MMDAPP:-}" ] && [ -n "$holdTarget" ] ; then
 		while IFS= read -r holdRoot ; do
 			case "$holdRoot" in */input|*/output) ;; *) continue ;; esac
@@ -990,7 +999,7 @@ AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optio
 		done <<< "$( AgentsToolsPermissionFloorRoots "$MMDAPP" "$holdMember" read "$holdSession" )"
 	fi
 	## The member's own deny rows (project.inf) win over every allow of every layer but one: an
-	## approved set of a session or task, which is the owner's own word (epic S21, entry 20).
+	## approved set of a session or task, which is the owner's own word.
 	[ -n "$holdSandbox" ] || ! AgentsToolsPermissionStandingDenied "$holdMember" "$holdTool" "$holdTarget" > /dev/null \
 		|| AgentsToolsPermissionSetCovers "$holdMember" "$holdTool" "$holdTarget" "$holdSession" > /dev/null || return 1
 	## A routine's deny rows win over every layer below, the routine's allows and the session grants included.
@@ -1106,7 +1115,7 @@ AgentsToolsPermissionParticipants(){ ## session id (may be empty), task item (ma
 			## The records asked about come from the kept lists and one-file globs, never a read of every
 			## record on a gate call (AgentsTools.StartedRecords.include): the coworking session's and this
 			## session's own records, this run's record, the runs it spawned, and its parent's record. The
-			## selection below then runs over those files alone, and decides as it always did.
+			## selection below then runs over those files alone.
 			type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 			while IFS= read -r partRecord ; do
 				[ -n "$partRecord" ] && [ -f "$partRecord" ] || continue

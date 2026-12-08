@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.UndoRecord.include -- the four beats of the undo protocol (S13.19): record, plan,
+## AgentsTools.UndoRecord.include -- the four beats of the undo protocol: record, plan,
 ## run and purge. Sourced by the dispatcher for `--undo-*`. Needs $1/$@/$MDSC_CMD from dot-sourcing.
 ##
 ## A record lives in the store of the session whose identity performed the act:
