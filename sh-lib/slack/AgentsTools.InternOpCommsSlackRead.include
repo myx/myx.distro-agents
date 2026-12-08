@@ -223,11 +223,10 @@ case "$1" in
 				## it; once its TTL has passed only what came after its newest is pulled from Slack and added. ONE PATH.
 				local convFile="" convTmp="" convAt="" convFrom="" convNewest="" convNow="" convKey convFetch="$readOldest"
 				local convFloorNum="${readOldest%%.*}"
-				type AgentsToolsCommsCacheSlackDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
+				type AgentsToolsCommsCacheSlackDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 				## --wait <seconds>: this read is on the cache's terms, waiting on the comms service thread for that long at most.
 				[ -z "$readWait" ] || { MDAT_COMMS_CACHE_ONLY="true" ; MDAT_COMMS_CACHE_WAIT_SECONDS="$readWait" ; }
-				if [ -n "${MMDAPP:-}" ] && [ "$convTtl" != 0 ] && AgentsToolsCommsCacheSlackDir "$memberName" "$identityAsBot" "$channel" ; then
-					convFile="$agentsCommsCacheDir"
+				if [ -n "${MMDAPP:-}" ] && [ "$convTtl" != 0 ] && AgentsToolsCommsCacheSlackDirInto convFile "$memberName" "$identityAsBot" "$channel" ; then
 					convNow="$( date +%s )"
 					if AgentsToolsCommsCacheState "$convFile" ; then
 						convAt="$agentsCommsCacheAt" convFrom="$agentsCommsCacheFrom" convNewest="$agentsCommsCacheNewest"

@@ -8,12 +8,11 @@ set -e
 ## A PATH with no `bash` gains this bash's directory at its END, so nothing is ever shadowed.
 case "$BASH" in /*/bash) command -v bash > /dev/null 2>&1 || { PATH="${PATH:+$PATH:}${BASH%/*}" ; export PATH ; } ;; esac
 
-harnessHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 ## A bare name: ASCII letters and digits, enumerated, because a bracket range answers by the host's collation.
 harnessBareChars="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
 ## The git guard goes on PATH before any server starts, so every child and its shells meet it.
-. "$harnessHere/common/AgentsTools.GitWrite.include" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include" || exit 1
 AgentsToolsGitGuardPath "${MMDAPP:-}"
 
 ## Also the leg `universal`, run with no stub: each value is filled only where empty, so a stub wins.
@@ -72,8 +71,6 @@ fi
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessDisplay.include"
 
 ## Checked rather than trusted: a missing one otherwise fails silently and far away.
-harnessSelfName="${HARNESS_SELF_NAME:-AgentsUniversalHarness.sh}"
-harnessProviderName="${HARNESS_PROVIDER_NAME:-}"
 harnessEndpoint="${HARNESS_ENDPOINT:-}"
 harnessHost="${HARNESS_HOST:-}"
 harnessWire="${HARNESS_WIRE:-}"
@@ -102,7 +99,6 @@ if [ -n "${HARNESS_ENDPOINT_URL:-}" ] ; then
 	harnessHost="${harnessEndpoint#*://}"
 	harnessHost="${harnessHost%%/*}"
 fi
-harnessCredentialNames="${HARNESS_CREDENTIAL_NAMES:-}"
 
 ## --intern-tool, first argument only: one served tool runs here, with no provider and no model.
 harnessToolOnly=""
@@ -120,7 +116,7 @@ harnessReadCap="$agentsReadCapWire"
 harnessWebAllowDefaults="https://wikipedia.org/ https://freebsd.org/"
 if [ "${1:-}" = --intern-tool ] ; then
 	if [ -z "${2:-}" ] ; then
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: --intern-tool: tool name required" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: --intern-tool: tool name required" >&2
 		exit 1
 	fi
 	harnessToolOnly=1
@@ -138,30 +134,29 @@ if [ "${1:-}" = --intern-tool ] ; then
 fi
 
 harnessMissing=""
-[ -n "$harnessProviderName" ]    || harnessMissing="$harnessMissing HARNESS_PROVIDER_NAME"
+[ -n "$HARNESS_PROVIDER_NAME" ]    || harnessMissing="$harnessMissing HARNESS_PROVIDER_NAME"
 [ -n "$harnessEndpoint" ]        || harnessMissing="$harnessMissing HARNESS_ENDPOINT"
 [ -n "$harnessHost" ]            || harnessMissing="$harnessMissing HARNESS_HOST"
 [ -n "$harnessWire" ]            || harnessMissing="$harnessMissing HARNESS_WIRE"
-[ -n "$harnessCredentialNames" ] || harnessMissing="$harnessMissing HARNESS_CREDENTIAL_NAMES"
+[ -n "$HARNESS_CREDENTIAL_NAMES" ] || harnessMissing="$harnessMissing HARNESS_CREDENTIAL_NAMES"
 [ -n "${HARNESS_MODEL_LIGHT:-}" ] || harnessMissing="$harnessMissing HARNESS_MODEL_LIGHT"
 [ -n "${HARNESS_MODEL_MAIN:-}" ]  || harnessMissing="$harnessMissing HARNESS_MODEL_MAIN"
 if [ -n "$harnessMissing" ] && [ -z "$harnessToolOnly" ] ; then
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: a value this run needs is not set. A thin stub sets these and execs the core; run as the universal type, the preset supplies them. Not set:$harnessMissing" >&2
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: a value this run needs is not set. A thin stub sets these and execs the core; run as the universal type, the preset supplies them. Not set:$harnessMissing" >&2
 	exit 1
 fi
 
 ## Becomes a path segment below, so it is gated by explicit character enumeration.
 case "$harnessWire" in
 	''|.|..|*[!"$harnessBareChars"]*)
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_WIRE is not a bare wire name: $harnessWire" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_WIRE is not a bare wire name: $harnessWire" >&2
 		exit 1
 	;;
 esac
 
-harnessTokenExchange="${HARNESS_TOKEN_EXCHANGE:-}"
-case "$harnessTokenExchange" in
+case "$HARNESS_TOKEN_EXCHANGE" in
 	.|..|*[!"$harnessBareChars"]*)
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_TOKEN_EXCHANGE is not a bare exchange name: $harnessTokenExchange" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_TOKEN_EXCHANGE is not a bare exchange name: $HARNESS_TOKEN_EXCHANGE" >&2
 		exit 1
 	;;
 esac
@@ -172,16 +167,16 @@ if [ -n "$harnessExtraHeaders" ] ; then
 	while IFS= read -r harnessHeaderLine ; do
 		case "$harnessHeaderLine" in
 			''|*$'\r'*)
-				echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_EXTRA_HEADERS holds an empty line, or one carrying a carriage return -- a trailing newline on the declared value leaves an empty last line, and is the usual cause" >&2
+				echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_EXTRA_HEADERS holds an empty line, or one carrying a carriage return -- a trailing newline on the declared value leaves an empty last line, and is the usual cause" >&2
 				exit 1
 			;;
 			:*)
-				echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_EXTRA_HEADERS holds a line whose field name is empty: $harnessHeaderLine" >&2
+				echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_EXTRA_HEADERS holds a line whose field name is empty: $harnessHeaderLine" >&2
 				exit 1
 			;;
 			*:*) ;;
 			*)
-				echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_EXTRA_HEADERS holds a line with no colon: $harnessHeaderLine" >&2
+				echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_EXTRA_HEADERS holds a line with no colon: $harnessHeaderLine" >&2
 				exit 1
 			;;
 		esac
@@ -207,7 +202,7 @@ while [ $# -gt 0 ] ; do
 			case "${2:-}" in
 				light|normal|heavy) harnessTier="$2" ;;
 				*)
-					echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: --tier must be light, normal or heavy, got: ${2:-<none>}" >&2
+					echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: --tier must be light, normal or heavy, got: ${2:-<none>}" >&2
 					exit 1
 				;;
 			esac
@@ -215,7 +210,7 @@ while [ $# -gt 0 ] ; do
 		;;
 		--access-read-root)
 			if [ -z "${2:-}" ] ; then
-				echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: $1: value required" >&2
+				echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: $1: value required" >&2
 				exit 1
 			fi
 			harnessAccessRoots+=( "$2" )
@@ -225,7 +220,7 @@ while [ $# -gt 0 ] ; do
 		--access-write-root|--access-root)
 			## A write root is readable by definition, so it joins both sets; --access-root is its alias, which is that flag's original read+write meaning.
 			if [ -z "${2:-}" ] ; then
-				echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: $1: value required" >&2
+				echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: $1: value required" >&2
 				exit 1
 			fi
 			harnessWriteAccessRoots+=( "$2" )
@@ -236,7 +231,7 @@ while [ $# -gt 0 ] ; do
 		--mcp-server)
 			## Naming any replaces the workspace default set with exactly these.
 			if [ -z "${2:-}" ] ; then
-				echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: --mcp-server: value required" >&2
+				echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: --mcp-server: value required" >&2
 				exit 1
 			fi
 			harnessMcpServers+=( "$2" )
@@ -245,7 +240,7 @@ while [ $# -gt 0 ] ; do
 		--session-id)
 			## A value is required and nothing more: the uuid contract is the minter's.
 			if [ -z "${2:-}" ] ; then
-				echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: --session-id: value required" >&2
+				echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: --session-id: value required" >&2
 				exit 1
 			fi
 			harnessSessionId="$2"
@@ -254,7 +249,7 @@ while [ $# -gt 0 ] ; do
 		--context)
 			## A value is required and nothing more: the batch wrote the file, and it is read below.
 			if [ -z "${2:-}" ] ; then
-				echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: --context: value required" >&2
+				echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: --context: value required" >&2
 				exit 1
 			fi
 			harnessContextFile="$2"
@@ -264,7 +259,7 @@ while [ $# -gt 0 ] ; do
 			## Becomes a path segment fed to cd, so '.' and '..' are rejected outright.
 			case "${2:-}" in
 				''|.|..|*[!"$harnessBareChars"._-]*)
-					echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: --agent is not a bare member name: ${2:-<none>}" >&2
+					echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: --agent is not a bare member name: ${2:-<none>}" >&2
 					exit 1
 				;;
 			esac
@@ -325,10 +320,9 @@ fi
 harnessAgentBasicText=""
 harnessAgentRealDir=""
 if [ -n "$harnessAgent" ] ; then
-	harnessAgentDir="$harnessServedSkillset/$harnessAgent"
-	harnessAgentBasicFile="$harnessAgentDir/$harnessAgent.basic.md"
+	harnessAgentBasicFile="$harnessServedSkillset/$harnessAgent/$harnessAgent.basic.md"
 	if [ -z "$harnessServedSkillset" ] || [ ! -f "$harnessAgentBasicFile" ] || [ ! -r "$harnessAgentBasicFile" ] ; then
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: --agent $harnessAgent: no such file, or unreadable: $harnessAgentBasicFile -- check MDAT_SKILLSET_ROOT in the MCP server environment" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: --agent $harnessAgent: no such file, or unreadable: $harnessAgentBasicFile -- check MDAT_SKILLSET_ROOT in the MCP server environment" >&2
 		exit 1
 	fi
 	## A served tool call ends before the model text is put together, so it reads none of it, as the team text below is read.
@@ -349,7 +343,7 @@ if [ -z "$harnessToolOnly" ] ; then
 		harnessPrompt="$( cat )"
 	fi
 	if [ -z "$harnessPrompt" ] ; then
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: no prompt given -- pass it as trailing argv, or on stdin" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: no prompt given -- pass it as trailing argv, or on stdin" >&2
 		exit 1
 	fi
 	## A restart on new code hands over the arrival that caused it: this cycle's input, not the start task.
@@ -405,14 +399,14 @@ AgentsHarnessEffortApply || exit 1
 
 if [ -z "$harnessToolOnly" ] ; then
 	if [ -z "$harnessToken" ] ; then
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: no credential -- $harnessCredentialNames must be set in this process's own environment. This leg reads those names itself, exactly as claude reads ANTHROPIC_API_KEY" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: no credential -- $HARNESS_CREDENTIAL_NAMES must be set in this process's own environment. This leg reads those names itself, exactly as claude reads ANTHROPIC_API_KEY" >&2
 		exit 1
 	fi
-	printf '%s\n' "🤖 ${harnessDim}$harnessProviderName${harnessOff} ${harnessTool}$harnessModel${harnessOff} ${harnessDim}· $harnessTier tier, $harnessModelHow · context window ${harnessWindowTokens:-unknown}, output ${harnessOutputTokens:-unset}, restart at $harnessContextTokens tokens from $harnessThresholdSource; limits from $harnessLimitsSource · stops at ${harnessMaxRounds:-no} rounds, ${harnessMaxRestarts:-no} restarts · $harnessEffortNote${harnessOff}" >&2
+	printf '%s\n' "🤖 ${harnessDim}$HARNESS_PROVIDER_NAME${harnessOff} ${harnessTool}$harnessModel${harnessOff} ${harnessDim}· $harnessTier tier, $harnessModelHow · context window ${harnessWindowTokens:-unknown}, output ${harnessOutputTokens:-unset}, restart at $harnessContextTokens tokens from $harnessThresholdSource; limits from $harnessLimitsSource · stops at ${harnessMaxRounds:-no} rounds, ${harnessMaxRestarts:-no} restarts · $harnessEffortNote${harnessOff}" >&2
 fi
 
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
-[ -z "$harnessAgent" ] || AgentsHarnessResolveDir "$harnessAgentDir" harnessAgentRealDir
+[ -z "$harnessAgent" ] || AgentsHarnessResolveDir "$harnessServedSkillset/$harnessAgent" harnessAgentRealDir
 
 ## The console's name for the tooling, exported so a `bash -c` child has it too.
 if ! type DistroAgentsTools >/dev/null 2>&1 ; then
@@ -426,11 +420,10 @@ harnessSandboxInReal=""
 harnessSandboxOutReal=""
 
 ## A batch's shared startup (--context) replaces computing; one that leaves a key out is refused.
-harnessContextWanted=" readroots writeroots runroots runwrites systemroots systemwrites gateindexed grantmember sandboxin sandboxout scratchbase hookslist hooksfault hooksescaped hookssession hookssessionesc hookscwd hookscwdesc"
 if [ -n "$harnessContextFile" ] ; then
 	if [ ! -f "$harnessContextFile" ] || [ ! -r "$harnessContextFile" ] ; then
 		[ -z "$harnessToolOnly" ] || printf 'ERROR: the shared context this call was started with is not readable: %s -- nothing was done\n' "$harnessContextFile"
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the shared context this call was started with is not readable: $harnessContextFile" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the shared context this call was started with is not readable: $harnessContextFile" >&2
 		exit 1
 	fi
 	harnessContextSeen=" "
@@ -463,12 +456,12 @@ if [ -n "$harnessContextFile" ] ; then
 			hookscwdesc) harnessHooksCwdEsc="$harnessContextValue" ;;
 		esac
 	done < "$harnessContextFile"
-	for harnessContextKey in $harnessContextWanted ; do
+	for harnessContextKey in readroots writeroots runroots runwrites systemroots systemwrites gateindexed grantmember sandboxin sandboxout scratchbase hookslist hooksfault hooksescaped hookssession hookssessionesc hookscwd hookscwdesc ; do
 		case "$harnessContextSeen" in
 			*" $harnessContextKey "*) continue ;;
 		esac
 		[ -z "$harnessToolOnly" ] || printf 'ERROR: the shared context this call was started with leaves out %s, so nothing was done -- a short context is refused, never recomputed\n' "$harnessContextKey"
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the shared context leaves out $harnessContextKey, so this call refuses rather than computing it again: $harnessContextFile" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the shared context leaves out $harnessContextKey, so this call refuses rather than computing it again: $harnessContextFile" >&2
 		exit 1
 	done
 	harnessFromContext=1
@@ -476,16 +469,15 @@ fi
 
 ## With no root flags the set is this package's own access-root mechanism, never a rendered copy of it.
 if [ -z "$harnessFromContext" ] && [ "${#harnessAccessRoots[@]}" -eq 0 ] ; then
-	if [ ! -f "$harnessHere/client/AgentsTools.ClientAccessRoots.include" ] ; then
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the access-root mechanism is missing from this package: $harnessHere/client/AgentsTools.ClientAccessRoots.include" >&2
+	if [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" ] ; then
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the access-root mechanism is missing from this package: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" >&2
 		exit 1
 	fi
 	## The installer's index is used when it vouches for this run; else the set is computed.
 	harnessRootsFromIndex=""
 	harnessWriteFromIndex=""
-	harnessWriteGiven="${#harnessWriteAccessRoots[@]}"
 	## The index is every member's grants as one union, so a named member's sets never come from it.
-	harnessWriteIndexable="$harnessWriteGiven"
+	harnessWriteIndexable="${#harnessWriteAccessRoots[@]}"
 	## A served call with no MDAT_SPAWN_AGENT is the human-owner's session: it keeps every grant.
 	harnessGrantMember="$harnessAgent"
 	[ -z "$harnessToolOnly" ] || [ -n "${MDAT_SPAWN_AGENT:-}" ] || harnessGrantMember=""
@@ -498,12 +490,12 @@ if [ -z "$harnessFromContext" ] && [ "${#harnessAccessRoots[@]}" -eq 0 ] ; then
 		[ "$harnessWriteIndexable" != 0 ] || harnessWriteFromIndex=1
 	fi
 	## Captured on its own line, stderr too, so a failed producer refuses the run with its reason.
-	[ -n "$harnessRootsFromIndex" ] || type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$harnessHere/client/AgentsTools.ClientAccessRoots.include"
+	[ -n "$harnessRootsFromIndex" ] || type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
 	if [ -n "$harnessRootsFromIndex" ] ; then
 		:
 	elif ! harnessOwnRoots="$( AgentsToolsClientAccessRoots "${MMDAPP:-}" "$harnessAgent" "$harnessGrantMember" 2>&1 )" ; then
 		[ -z "$harnessToolOnly" ] || printf 'ERROR: the access-root set could not be computed, so nothing was done: %s\n' "$harnessOwnRoots"
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the access-root set could not be computed, refusing rather than running on a partial set: $harnessOwnRoots" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the access-root set could not be computed, refusing rather than running on a partial set: $harnessOwnRoots" >&2
 		exit 1
 	else
 		while IFS= read -r harnessOwnRoot ; do
@@ -523,12 +515,12 @@ if [ -z "$harnessFromContext" ] && [ "${#harnessAccessRoots[@]}" -eq 0 ] ; then
 	fi
 	## Writes are the write reference roots plus declared Edit grants, never the read set.
 	if [ "${#harnessWriteAccessRoots[@]}" -eq 0 ] || [ -n "$harnessWriteFromIndex" ] ; then
-		[ -n "$harnessWriteFromIndex" ] || type AgentsToolsClientAccessReferenceRoots > /dev/null 2>&1 || . "$harnessHere/client/AgentsTools.ClientAccessRoots.include"
+		[ -n "$harnessWriteFromIndex" ] || type AgentsToolsClientAccessReferenceRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
 		if [ -n "$harnessWriteFromIndex" ] ; then
 			:
 		elif ! harnessOwnRoots="$( { AgentsToolsClientAccessReferenceRoots write "${MMDAPP:-}" "$harnessAgent" && AgentsToolsClientAccessGrantRoots "$harnessGrantMember" ; } 2>&1 )" ; then
 			[ -z "$harnessToolOnly" ] || printf 'ERROR: the write-root set could not be computed, so nothing was done: %s\n' "$harnessOwnRoots"
-			echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the write-root set could not be computed, refusing rather than writing wherever reads reach: $harnessOwnRoots" >&2
+			echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the write-root set could not be computed, refusing rather than writing wherever reads reach: $harnessOwnRoots" >&2
 			exit 1
 		else
 			while IFS= read -r harnessOwnRoot ; do
@@ -539,7 +531,7 @@ if [ -z "$harnessFromContext" ] && [ "${#harnessAccessRoots[@]}" -eq 0 ] ; then
 		fi
 		if [ "${#harnessWriteAccessRoots[@]}" -eq 0 ] ; then
 			[ -z "$harnessToolOnly" ] || printf 'ERROR: no write roots resolved, so nothing was done -- check MMDAPP in the MCP server environment\n'
-			echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: no write roots resolved, refusing rather than writing wherever reads reach -- check MMDAPP" >&2
+			echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: no write roots resolved, refusing rather than writing wherever reads reach -- check MMDAPP" >&2
 			exit 1
 		fi
 	fi
@@ -572,7 +564,7 @@ fi
 fi
 if [ -z "$harnessRoots" ] ; then
 	[ -z "$harnessToolOnly" ] || printf 'ERROR: no access roots resolved, so nothing was done -- sh-lib/client/AgentsTools.ClientAccessRoots.include yielded an empty set; check MDAT_SKILLSET_ROOT, HOME and MMDAPP in the MCP server environment\n'
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: no access roots resolved -- refusing to run a tool-calling agent with nowhere it may touch. Pass --access-write-root for a root it may both read and write, or --access-read-root for one it may only read. With no flag at all the set comes from sh-lib/client/AgentsTools.ClientAccessRoots.include, so an empty set means that mechanism yielded nothing -- check MDAT_SKILLSET_ROOT and MMDAPP." >&2
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: no access roots resolved -- refusing to run a tool-calling agent with nowhere it may touch. Pass --access-write-root for a root it may both read and write, or --access-read-root for one it may only read. With no flag at all the set comes from sh-lib/client/AgentsTools.ClientAccessRoots.include, so an empty set means that mechanism yielded nothing -- check MDAT_SKILLSET_ROOT and MMDAPP." >&2
 	exit 1
 fi
 
@@ -693,17 +685,17 @@ elif [ -n "${MMDAPP:-}" ] && [ -d "$MMDAPP" ] && { [ -d "$MMDAPP/.local/agents/s
 	harnessScratchBase="$MMDAPP/.local/agents/scratch"
 else
 	[ -z "$harnessToolOnly" ] || printf 'ERROR: no workspace to keep the scratch of this call in -- MMDAPP names none, so nothing was done\n'
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: no workspace to keep the scratch of this run in -- MMDAPP names none, and the system temp folder is never used" >&2
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: no workspace to keep the scratch of this run in -- MMDAPP names none, and the system temp folder is never used" >&2
 	exit 1
 fi
 fi
 if [ -z "$harnessScratchBase" ] ; then
 	[ -z "$harnessToolOnly" ] || printf 'ERROR: the shared context names no scratch base, so nothing was done\n'
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the shared context names no scratch base for this run: $harnessContextFile" >&2
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the shared context names no scratch base for this run: $harnessContextFile" >&2
 	exit 1
 fi
 harnessScratch="$( mktemp -d "$harnessScratchBase/AgentsUniversalHarness.XXXXXX" )" || {
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: could not create a scratch directory" >&2
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: could not create a scratch directory" >&2
 	exit 1
 }
 ## When this process started, so a duty comes back on newer code at its keepalive.
@@ -711,7 +703,9 @@ harnessScratch="$( mktemp -d "$harnessScratchBase/AgentsUniversalHarness.XXXXXX"
 
 ## bash 3.2 hands this trap $?=0 on a syntax error, so 0 counts only with harnessExitClean set.
 harnessExitClean=""
-trap 'harnessExitStatus=$? ; [ "$harnessExitStatus" != 0 ] || [ -n "$harnessExitClean" ] || harnessExitStatus=2 ; trap "" INT TERM ; AgentsHarnessRestoreTerminal || : ; AgentsHarnessReapChildren || : ; rm -rf -- "$harnessScratch" || : ; exit "$harnessExitStatus"' EXIT
+## Named for AgentsToolsTempClaim, which must not run it in a command substitution.
+agentsTempProcessExit='harnessExitStatus=$? ; [ "$harnessExitStatus" != 0 ] || [ -n "$harnessExitClean" ] || harnessExitStatus=2 ; trap "" INT TERM ; AgentsHarnessRestoreTerminal || : ; AgentsHarnessReapChildren || : ; rm -rf -- "$harnessScratch" || : ; exit "$harnessExitStatus"'
+trap "$agentsTempProcessExit" EXIT
 
 ## The last row is reserved only after the cleanup is armed: an orphan scroll region confines the next shell.
 if [ -n "${MDAT_HARNESS_STATUS_LINE:-}" ] && [ -n "$harnessTitleActive" ] ; then
@@ -726,7 +720,7 @@ harnessRunTimeout="${MDAT_HARNESS_RUN_TIMEOUT:-300}"
 ## Whole seconds, by explicit enumeration rather than a collation-dependent range.
 case "$harnessRunTimeout" in
 	*[!0123456789]*)
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_RUN_TIMEOUT must be whole seconds, got: $harnessRunTimeout" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_RUN_TIMEOUT must be whole seconds, got: $harnessRunTimeout" >&2
 		exit 1
 	;;
 esac
@@ -734,7 +728,7 @@ esac
 harnessWaitTimeout="${MDAT_HARNESS_WAIT_TIMEOUT:-}"
 case "$harnessWaitTimeout" in
 	*[!0123456789]*)
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_WAIT_TIMEOUT must be whole seconds, got: $harnessWaitTimeout" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_WAIT_TIMEOUT must be whole seconds, got: $harnessWaitTimeout" >&2
 		exit 1
 	;;
 esac
@@ -773,7 +767,7 @@ harnessCurrentName="session-current"
 [ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 harnessDismissedEnd=""
 
-checkListMember="" checkListSession="" checkListFolder="" checkListWhy=""
+harnessCheckListMember="" harnessCheckListSession="" harnessCheckListFolder="" harnessCheckListWhy=""
 
 [ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 
@@ -799,8 +793,8 @@ harnessToolSearchFloorFile="$harnessScratch/toolsearch.floor"
 
 harnessPrefetch="" harnessPrefetchWhat="" harnessPrefetchReads="" harnessPrefetchRoutineSum="" harnessPrefetchRoutineFiles=""
 harnessPrefetchOneLine="Already in this run's first message, unchanged since then"
-agentsPrefetchReadName="" agentsPrefetchReadFile="" agentsPrefetchReadSections=""
-agentsPrefetchRoutineFile=""
+harnessPrefetchReadName="" harnessPrefetchReadFile="" harnessPrefetchReadSections=""
+harnessPrefetchRoutineFile=""
 
 ## A call's arguments are parsed once into this table; lookups after that are builtins only.
 harnessArgRaw=""
@@ -870,7 +864,6 @@ if [ -n "$harnessToolOnly" ] ; then
 	AgentsHarnessToolEdit(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; AgentsHarnessToolEdit "$@" ; }
 	AgentsHarnessToolGlob(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; AgentsHarnessToolGlob "$@" ; }
 	AgentsHarnessToolGrep(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; AgentsHarnessToolGrep "$@" ; }
-	AgentsHarnessToolStreams(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include" ; AgentsHarnessToolStreams "$@" ; }
 	AgentsHarnessToolBashRun(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include" ; AgentsHarnessToolBashRun "$@" ; }
 	AgentsHarnessToolBash(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include" ; AgentsHarnessToolBash "$@" ; }
 	AgentsHarnessToolWorkspaceContextExecuteRun(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include" ; AgentsHarnessToolWorkspaceContextExecuteRun "$@" ; }
@@ -911,32 +904,31 @@ fi
 ## A run with no tools reaches no MCP server; the wire still loads, to reach the model.
 [ "${MDAT_HARNESS_TOOLS_OFF:-}" != yes ] || harnessMcpServers=()
 
-harnessInputCacheTime="${HARNESS_INPUT_CACHE_TIME:-}"
 if [ -z "$harnessToolOnly" ] ; then
-	case "$harnessInputCacheTime" in
+	case "$HARNESS_INPUT_CACHE_TIME" in
 		''|5m|1h) ;;
 		*)
-			echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_INPUT_CACHE_TIME is none of 5m, 1h -- the preset of this run asks the input cache for a lifetime this wire does not know, so nothing was sent" >&2
+			echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_INPUT_CACHE_TIME is none of 5m, 1h -- the preset of this run asks the input cache for a lifetime this wire does not know, so nothing was sent" >&2
 			exit 1
 		;;
 	esac
 fi
 
 ## Checked on every path, so a misnamed wire is refused on every path.
-harnessWireFile="$harnessHere/harness/Agents${harnessWire}Wire.sh"
+harnessWireFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents${harnessWire}Wire.sh"
 if [ ! -f "$harnessWireFile" ] ; then
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_WIRE=$harnessWire names no adapter in this package: $harnessWireFile" >&2
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_WIRE=$harnessWire names no adapter in this package: $harnessWireFile" >&2
 	exit 1
 fi
 [ -z "$harnessNeedsMcp" ] || . "$harnessWireFile"
 ## The declarations are read by the model path, and on a served call by ToolSearch alone.
 if [ -n "$harnessNeedsMcp" ] && { [ -z "$harnessToolOnly" ] || [ "$harnessToolOnlyName" = ToolSearch ] ; } ; then
 	[ -z "${harnessToolsJson:-}" ] || harnessToolsJson="$( printf '%s\n' "$harnessToolsJson" | LC_ALL=C sed "s/{{READ_CAP_BYTES}}/$harnessReadCap/g" )"
-	[ -z "${harnessToolsJson:-}" ] || harnessToolsJson="$( printf '%s\n' "$harnessToolsJson" | LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessTaskArgsFill.awk" )"
+	[ -z "${harnessToolsJson:-}" ] || harnessToolsJson="$( printf '%s\n' "$harnessToolsJson" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTaskArgsFill.awk" )"
 	if [ -n "${harnessToolsJson:-}" ] ; then
 		harnessOpsFiles=()
 		for harnessOpsTool in $( printf '%s' "$harnessToolsJson" | LC_ALL=C grep -o '"name":"DistroAgents[A-Za-z]*"' | LC_ALL=C sed 's/"name":"//; s/"$//' | LC_ALL=C sort -u ) ; do
-			[ ! -f "$harnessHere/help/Help.$harnessOpsTool.help.md" ] || harnessOpsFiles+=( "$harnessHere/help/Help.$harnessOpsTool.help.md" )
+			[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.$harnessOpsTool.help.md" ] || harnessOpsFiles+=( "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.$harnessOpsTool.help.md" )
 		done
 		## One awk takes the syntax lines of every help file, then rewrites the declarations from stdin.
 		[ "${#harnessOpsFiles[@]}" -eq 0 ] || harnessToolsJson="$( printf '%s' "$harnessToolsJson" | LC_ALL=C awk '
@@ -966,17 +958,17 @@ fi
 
 ## With no exchange declared the bearer is the stored credential, and no exchange code runs.
 harnessBearer="$harnessToken"
-if [ -n "$harnessTokenExchange" ] ; then
-	harnessExchangeFile="$harnessHere/harness/Agents${harnessTokenExchange}Exchange.sh"
+if [ -n "$HARNESS_TOKEN_EXCHANGE" ] ; then
+	harnessExchangeFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents${HARNESS_TOKEN_EXCHANGE}Exchange.sh"
 	if [ ! -f "$harnessExchangeFile" ] ; then
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_TOKEN_EXCHANGE=$harnessTokenExchange names no adapter in this package: $harnessExchangeFile" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_TOKEN_EXCHANGE=$HARNESS_TOKEN_EXCHANGE names no adapter in this package: $harnessExchangeFile" >&2
 		exit 1
 	fi
 	## AgentsExchangeBearer: credential on stdin, prints `<bearer> <expiry epoch, or 0>`.
 	. "$harnessExchangeFile"
 	## A name is not a function: sourcing proves the file is there, never that it defines this.
 	if ! declare -F AgentsExchangeBearer > /dev/null ; then
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: $harnessExchangeFile defines no AgentsExchangeBearer -- the one function an exchange adapter owes" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: $harnessExchangeFile defines no AgentsExchangeBearer -- the one function an exchange adapter owes" >&2
 		exit 1
 	fi
 	harnessBearer=""
@@ -984,9 +976,9 @@ if [ -n "$harnessTokenExchange" ] ; then
 fi
 
 ## After the wire, so refusals name its tools. Without its hooks the harness refuses to start.
-harnessHooksFile="$harnessHere/harness/AgentsHarnessHooks.sh"
+harnessHooksFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooks.sh"
 if [ ! -f "$harnessHooksFile" ] ; then
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the PreToolUse hook support is missing from this package: $harnessHooksFile" >&2
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the PreToolUse hook support is missing from this package: $harnessHooksFile" >&2
 	exit 1
 fi
 . "$harnessHooksFile"
@@ -1000,9 +992,9 @@ esac
 harnessMcpServersNamed="${#harnessMcpServers[@]}"
 
 ## After the hooks, so an enumerated server is already subject to them; the client enumerates on load.
-harnessMcpFile="$harnessHere/harness/AgentsHarnessMcpClient.sh"
+harnessMcpFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh"
 if [ ! -f "$harnessMcpFile" ] ; then
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the MCP client support is missing from this package: $harnessMcpFile" >&2
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the MCP client support is missing from this package: $harnessMcpFile" >&2
 	exit 1
 fi
 [ -z "$harnessNeedsMcp" ] || . "$harnessMcpFile"
@@ -1014,9 +1006,9 @@ if [ -n "$harnessToolOnly" ] ; then
 	if [ -n "$harnessPlaceOnly" ] ; then
 		type AgentsHarnessCheckListPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 		if AgentsHarnessCheckListPlace ; then
-			printf 'CHECKLIST-PLACE: %s\n' "$checkListFolder"
+			printf 'CHECKLIST-PLACE: %s\n' "$harnessCheckListFolder"
 		else
-			printf 'ERROR: %s\n' "$checkListWhy"
+			printf 'ERROR: %s\n' "$harnessCheckListWhy"
 		fi
 		harnessExitClean=1 ; exit 0
 	fi
@@ -1106,40 +1098,38 @@ harnessSystemCommon="Use the given tools to accomplish the request, then reply w
 harnessSystemTail=" (no sandboxing beyond the paths below). You may only read, write, list, search or run commands with a working directory under one of these access roots:
 $harnessSystemRoots
 $harnessWriteNote"
-harnessSystemTeamFirst="" harnessSystemTeamRest="" harnessSystemTeam="" harnessMemberText=""
+harnessSystemTeam="" harnessMemberText=""
 
 ## The prefetch is built before the member text, which says whether the skill is already there.
 AgentsHarnessPrefetchBuild
 ## With --agent the member's identity replaces the generic opener; `Skill` below is prose no check sees.
 if [ -n "$harnessAgent" ] ; then
-	## One conditional sentence for every session of the member, so the member layer's bytes never differ.
-	harnessArmedSentence="Your own $harnessAgent.armed.md is what arms you. Where the tooling has already put what that read would give you into your first message, ahead of your task, you are armed and do not read it again. Otherwise read it with the Skill tool, name $harnessAgent and file $harnessAgent.armed.md, before your first acting call. In a spawned session, Write, Edit, Bash, execute, SendMessage, AskQuestion, ConfirmReadback, EscalateDecision, RequestPermission, ProposeApprove and Agent are redirected until you are armed. Every skillset file is read with Skill, which works even where Read is denied."
 	## The system message is the team layer alone: it renders before the tools, so every member shares both.
-	harnessSystemTeamFirst="## Team-wide -- the same for every member and every session of this team"
+	harnessSystemTeam="## Team-wide -- the same for every member and every session of this team"
 	if [ -n "$harnessSystemShared" ] ; then
-		printf -v harnessSystemTeamFirst '%s\n\n%s' "$harnessSystemTeamFirst" "$harnessSystemShared"
+		printf -v harnessSystemTeam '%s\n\n%s' "$harnessSystemTeam" "$harnessSystemShared"
 	elif [ "$harnessAgent" = "magic-team" ] ; then
-		printf -v harnessSystemTeamFirst '%s\n\n%s' "$harnessSystemTeamFirst" "$harnessAgentBasicText"
+		printf -v harnessSystemTeam '%s\n\n%s' "$harnessSystemTeam" "$harnessAgentBasicText"
 	fi
 	## The team's armed file joins the team layer, so a work-duty dispatch carries no second copy.
 	if [ -r "$harnessServedSkillset/magic-team/magic-team.armed.md" ] ; then
-		printf -v harnessSystemTeamFirst '%s\n\n%s' "$harnessSystemTeamFirst" "$( < "$harnessServedSkillset/magic-team/magic-team.armed.md" )"
+		printf -v harnessSystemTeam '%s\n\n%s' "$harnessSystemTeam" "$( < "$harnessServedSkillset/magic-team/magic-team.armed.md" )"
 	fi
-	harnessSystemTeamRest="$harnessSystemCommon"
-	harnessSystemTeam="$harnessSystemTeamFirst"$'\n\n'"$harnessSystemTeamRest"
+	printf -v harnessSystemTeam '%s\n\n%s' "$harnessSystemTeam" "$harnessSystemCommon"
 	harnessSystemText="$harnessSystemTeam"
 	## The member layer stays out of the system message: a member byte there ends the shared prefix.
 	harnessMemberText="## Your role -- the same for every session of $harnessAgent"
 	[ "$harnessAgent" = "magic-team" ] || printf -v harnessMemberText '%s\n\n%s' "$harnessMemberText" "$harnessAgentBasicText"
-	printf -v harnessMemberText '%s\n\n%s\n\n%s' "$harnessMemberText" "$harnessArmedSentence" \
-		"You are running through a bespoke $harnessProviderName harness$harnessSystemTail"
+	## One conditional sentence for every session of the member, so the member layer's bytes never differ.
+	printf -v harnessMemberText '%s\n\n%s\n\n%s' "$harnessMemberText" "Your own $harnessAgent.armed.md is what arms you. Where the tooling has already put what that read would give you into your first message, ahead of your task, you are armed and do not read it again. Otherwise read it with the Skill tool, name $harnessAgent and file $harnessAgent.armed.md, before your first acting call. In a spawned session, Write, Edit, Bash, execute, SendMessage, AskQuestion, ConfirmReadback, EscalateDecision, RequestPermission, ProposeApprove and Agent are redirected until you are armed. Every skillset file is read with Skill, which works even where Read is denied." \
+		"You are running through a bespoke $HARNESS_PROVIDER_NAME harness$harnessSystemTail"
 	## Team+, a work-duty's alone: ahead of the member text so every duty shares it, never in the system message.
 	if [ -r "$harnessServedSkillset/magic-team/magic-team.armed-extended.md" ] && AgentsHarnessWorkDuty ; then
 		printf -v harnessMemberText '%s\n\n%s\n\n%s' "## Team+ -- more of the team's own text, the same for every work-duty session of this team" \
 			"$( < "$harnessServedSkillset/magic-team/magic-team.armed-extended.md" )" "$harnessMemberText"
 	fi
 else
-	harnessSystemText="You are an autonomous coding agent running through a bespoke $harnessProviderName harness$harnessSystemTail"
+	harnessSystemText="You are an autonomous coding agent running through a bespoke $HARNESS_PROVIDER_NAME harness$harnessSystemTail"
 fi
 
 AgentsHarnessRunNotesBuild
@@ -1157,43 +1147,6 @@ AgentsHarnessCheckpointInit
 [ -z "$harnessPrefetch" ] || [ -z "$harnessArmedAt" ] || ! AgentsHarnessSnapshotTake armed init || harnessCheckpointArmedTaken=1
 
 harnessCacheSeenTools="" ; harnessCacheSeenSystem=""
-AgentsHarnessCacheWatch(){
-	local watchFile watchValue="" watchAsked="" watchOld watchNew watchTools watchSystem watchWhy=""
-	if [ -n "${MMDAPP:-}" ] ; then
-		type AgentsSessionEffortInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-		for watchFile in "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "${MDAT_SESSION_ID:-}" ; do
-			[ -n "$watchFile" ] && AgentsHarnessBareName "$watchFile" || continue
-			AgentsSessionEffortInto watchValue "$watchFile" || continue
-			watchAsked="yes" ; break
-		done
-	fi
-	if [ -n "$watchAsked" ] ; then
-		case "$watchValue" in
-			unset|none|low|normal|high) ;;
-			*) watchAsked="" ;;
-		esac
-	fi
-	if [ -n "$watchAsked" ] && [ "$watchValue" != "$harnessEffort" ] && [ "$watchValue" != "${harnessEffortRefused:-}" ] ; then
-		watchOld="$harnessEffort" ; watchNew="$watchValue"
-		harnessEffort="$watchValue"
-		if ! AgentsHarnessEffortApply ; then
-			harnessEffort="$watchOld"
-			AgentsHarnessEffortApply || :
-			printf '%s\n' "${harnessWarn}⚠️ effort${harnessOff} ${harnessDim}-- $watchNew was refused for $harnessModel; the run stays at $watchOld${harnessOff}" >&2
-			harnessEffortRefused="$watchNew"
-			watchNew="$watchOld"
-		fi
-		[ "$harnessRound" -le 1 ] || [ "$watchNew" = "$watchOld" ] || watchWhy="effort changed from $watchOld to $watchNew"
-	fi
-	watchTools="${harnessMcpToolsJson:-}" ; watchSystem="$harnessSystemText"
-	if [ "$harnessRound" -gt 1 ] ; then
-		[ "$watchTools" = "$harnessCacheSeenTools" ] || watchWhy="${watchWhy}${watchWhy:+, }the tool set changed"
-		[ "$watchSystem" = "$harnessCacheSeenSystem" ] || watchWhy="${watchWhy}${watchWhy:+, }the system text changed"
-	fi
-	harnessCacheSeenTools="$watchTools" ; harnessCacheSeenSystem="$watchSystem"
-	[ -z "$watchWhy" ] || printf '%s\n' "${harnessWarn}💾 input cache${harnessOff} ${harnessDim}-- $watchWhy: the cached prefix of this session is discarded, so the next request pays its whole prompt again${harnessOff}" >&2
-	return 0
-}
 
 AgentsHarnessBusySay(){ ## the words
 	local sayThread=""
@@ -1220,26 +1173,26 @@ harnessLegRound=0
 ## Whole rounds, by explicit enumeration rather than a collation-dependent range.
 case "$harnessMaxRounds" in
 	*[!0123456789]*)
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_MAX_ROUNDS must be a whole number of rounds, got: $harnessMaxRounds" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_MAX_ROUNDS must be a whole number of rounds, got: $harnessMaxRounds" >&2
 		exit 1
 	;;
 esac
 harnessMaxQuiet="${MDAT_HARNESS_MAX_QUIET_ROUNDS:-20}"
 if { case "$harnessMaxQuiet" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_MAX_QUIET_ROUNDS must be a whole number of rounds, got: $harnessMaxQuiet" >&2
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_MAX_QUIET_ROUNDS must be a whole number of rounds, got: $harnessMaxQuiet" >&2
 	exit 1
 fi
 harnessCycleFirstPrompt=""
 if { case "$harnessContextTokens" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the restart threshold (MDAT_HARNESS_CONTEXT_TOKENS or PRESET_CONTEXT_MAX_SIZE) must be a whole number of tokens, got: $harnessContextTokens" >&2
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the restart threshold (MDAT_HARNESS_CONTEXT_TOKENS or PRESET_CONTEXT_MAX_SIZE) must be a whole number of tokens, got: $harnessContextTokens" >&2
 	exit 1
 fi
 if [ -n "$harnessMaxRestarts" ] && { case "$harnessMaxRestarts" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_MAX_RESTARTS must be a whole number of restarts, got: $harnessMaxRestarts" >&2
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_MAX_RESTARTS must be a whole number of restarts, got: $harnessMaxRestarts" >&2
 	exit 1
 fi
 if [ -n "$harnessOutputTokens" ] && { case "$harnessOutputTokens" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_OUTPUT_TOKENS_* for the $harnessTier tier must be a whole number of tokens, got: $harnessOutputTokens" >&2
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_OUTPUT_TOKENS_* for the $harnessTier tier must be a whole number of tokens, got: $harnessOutputTokens" >&2
 	exit 1
 fi
 AgentsHarnessSpendSay(){ ## the bound, its value
@@ -1263,7 +1216,7 @@ esac
 harnessSummaryTokens="${HARNESS_SUMMARY_TOKENS:-8192}"
 case "$harnessSummaryTokens" in
 	''|0|*[!0123456789]*)
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: HARNESS_SUMMARY_TOKENS must be a whole number of tokens, got: $harnessSummaryTokens" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_SUMMARY_TOKENS must be a whole number of tokens, got: $harnessSummaryTokens" >&2
 		exit 1
 	;;
 esac
@@ -1290,35 +1243,14 @@ AgentsHarnessWithholdResults(){ ## the first recorded result to withhold
 	done
 	return "$withholdRc"
 }
-AgentsHarnessCheckListNudgeWanted(){
-	local nudgeAge nudgeStamp nudgeNow
-	type AgentsHarnessCheckListPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
-	AgentsHarnessCheckListPlace || return 1
-	[ -f "$checkListFolder/$checkListMember.checklist.md" ] || return 1
-	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-	AgentsToolsFileMtimeInto nudgeAge "$checkListFolder/$checkListMember.checklist.md" || return 1
-	if [ "$nudgeAge" != "$harnessNudgeSeen" ] ; then
-		harnessNudgeSeen="$nudgeAge"
-		harnessNudgeCalls=0
-	fi
-	[ "$harnessNudgeCalls" -ge 15 ] || return 1
-	nudgeNow="$( date +%s )"
-	[ $(( nudgeNow - nudgeAge )) -ge 1800 ] || return 1
-	nudgeStamp=0
-	[ ! -f "$checkListFolder/checklist.nudge" ] || IFS= read -r nudgeStamp < "$checkListFolder/checklist.nudge" || :
-	case "$nudgeStamp" in ''|*[!0123456789]*) nudgeStamp=0 ;; esac
-	[ $(( nudgeNow - nudgeStamp )) -ge 1800 ] || return 1
-	return 0
-}
-
 ## The text plus the CheckList and dispatch Decisions, so a fresh leg keeps what its handover dropped.
 AgentsHarnessStateOnDiskText(){ ## the text so far
 	local stateText="$1" stateList="" stateItem="" stateItemPath="" stateDecisions=""
-	if AgentsHarnessCheckListPlace 2> /dev/null && [ -s "$checkListFolder/$checkListMember.checklist.md" ] ; then
+	if AgentsHarnessCheckListPlace 2> /dev/null && [ -s "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" ] ; then
 		## Tagged as a CheckList read shows it, so the fresh leg knows which items it may drop.
 		type AgentsToolsCheckListSourcesTagged > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
-		stateList="$( AgentsToolsCheckListSourcesTagged "$checkListFolder/$checkListMember.checklist.md" | { LC_ALL=C head -c 12000 ; cat > /dev/null ; } )" || :
-		[ -z "$stateList" ] || printf -v stateText '%s\n\nYour CheckList as the tooling keeps it now (%s), the record that outlives a leg:\n%s' "$stateText" "$checkListMember.checklist.md" "$stateList"
+		stateList="$( AgentsToolsCheckListSourcesTagged "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" | { LC_ALL=C head -c 12000 ; cat > /dev/null ; } )" || :
+		[ -z "$stateList" ] || printf -v stateText '%s\n\nYour CheckList as the tooling keeps it now (%s), the record that outlives a leg:\n%s' "$stateText" "$harnessCheckListMember.checklist.md" "$stateList"
 	fi
 	type AgentsSessionDispatchItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDispatchRuns.include"
 	AgentsSessionDispatchItemInto stateItem "${MDAT_SPAWN_SESSION_ID:-}" || stateItem=""
@@ -1336,6 +1268,7 @@ harnessSummariseRound=0
 harnessCutRound=""
 harnessNudgeSeen=""
 harnessNudgeCalls=0
+harnessNudgeIdleSeconds=1800 harnessNudgeCallFloor=15 harnessQuitLimit=5
 ## The trigger is the last prompt plus a round's growth, floored at the summarise allowance.
 harnessPromptLast=""
 harnessPromptGrowth="$harnessSummaryTokens"
@@ -1398,18 +1331,70 @@ while : ; do
 		fi
 	fi
 
-	if [ "$harnessToolChoice" != "none" ] && ! AgentsHarnessDismissedBy > /dev/null && AgentsHarnessCheckListNudgeWanted ; then
-		printf '%s\n' "$( date +%s )" > "$checkListFolder/checklist.nudge" 2> /dev/null || :
-		harnessNudgeCalls=0
-		harnessMessages+=( "$( AgentsWireUserRecord "This session's CheckList has not changed for 30 minutes, and you have made at least 15 tool calls other than Wait since. Say in one plain line where the work stands, or write the list to show it: close what is done, mark what you are on." )" )
+	## A CheckList nobody has touched is asked about once an interval, and only after real tool work.
+	harnessNudgeAge=""
+	if [ "$harnessToolChoice" != "none" ] && ! AgentsHarnessDismissedBy > /dev/null ; then
+		type AgentsHarnessCheckListPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
+		if AgentsHarnessCheckListPlace && [ -f "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" ] ; then
+			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+			AgentsToolsFileMtimeInto harnessNudgeAge "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" || harnessNudgeAge=""
+		fi
+	fi
+	if [ -n "$harnessNudgeAge" ] ; then
+		[ "$harnessNudgeAge" = "$harnessNudgeSeen" ] || { harnessNudgeSeen="$harnessNudgeAge" ; harnessNudgeCalls=0 ; }
+		## The clock is read only once enough calls have been made.
+		if [ "$harnessNudgeCalls" -ge "$harnessNudgeCallFloor" ] ; then
+			harnessNudgeNow="$( date +%s )"
+			harnessNudgeStamp=0
+			[ ! -f "$harnessCheckListFolder/checklist.nudge" ] || IFS= read -r harnessNudgeStamp < "$harnessCheckListFolder/checklist.nudge" || :
+			case "$harnessNudgeStamp" in ''|*[!0123456789]*) harnessNudgeStamp=0 ;; esac
+			if [ $(( harnessNudgeNow - harnessNudgeAge )) -ge "$harnessNudgeIdleSeconds" ] && [ $(( harnessNudgeNow - harnessNudgeStamp )) -ge "$harnessNudgeIdleSeconds" ] ; then
+				printf '%s\n' "$harnessNudgeNow" > "$harnessCheckListFolder/checklist.nudge" 2> /dev/null || :
+				harnessNudgeCalls=0
+				harnessMessages+=( "$( AgentsWireUserRecord "This session's CheckList has not changed for $(( harnessNudgeIdleSeconds / 60 )) minutes, and you have made at least $harnessNudgeCallFloor tool calls other than Wait since. Say in one plain line where the work stands, or write the list to show it: close what is done, mark what you are on." )" )
+			fi
+		fi
 	fi
 	AgentsHarnessContextSync user ""
-	AgentsHarnessCacheWatch
+	## What would discard the cached prefix is said before the request goes: effort, tools, system text.
+	harnessWatchValue="" harnessWatchAsked="" harnessWatchWhy=""
+	if [ -n "${MMDAPP:-}" ] ; then
+		type AgentsSessionEffortInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+		for harnessWatchFile in "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "${MDAT_SESSION_ID:-}" ; do
+			[ -n "$harnessWatchFile" ] && AgentsHarnessBareName "$harnessWatchFile" || continue
+			AgentsSessionEffortInto harnessWatchValue "$harnessWatchFile" || continue
+			harnessWatchAsked="yes" ; break
+		done
+	fi
+	if [ -n "$harnessWatchAsked" ] ; then
+		case "$harnessWatchValue" in
+			unset|none|low|normal|high) ;;
+			*) harnessWatchAsked="" ;;
+		esac
+	fi
+	if [ -n "$harnessWatchAsked" ] && [ "$harnessWatchValue" != "$harnessEffort" ] && [ "$harnessWatchValue" != "${harnessEffortRefused:-}" ] ; then
+		harnessWatchOld="$harnessEffort" ; harnessWatchNew="$harnessWatchValue"
+		harnessEffort="$harnessWatchValue"
+		if ! AgentsHarnessEffortApply ; then
+			harnessEffort="$harnessWatchOld"
+			AgentsHarnessEffortApply || :
+			printf '%s\n' "${harnessWarn}⚠️ effort${harnessOff} ${harnessDim}-- $harnessWatchNew was refused for $harnessModel; the run stays at $harnessWatchOld${harnessOff}" >&2
+			harnessEffortRefused="$harnessWatchNew"
+			harnessWatchNew="$harnessWatchOld"
+		fi
+		[ "$harnessRound" -le 1 ] || [ "$harnessWatchNew" = "$harnessWatchOld" ] || harnessWatchWhy="effort changed from $harnessWatchOld to $harnessWatchNew"
+	fi
+	if [ "$harnessRound" -gt 1 ] ; then
+		[ "${harnessMcpToolsJson:-}" = "$harnessCacheSeenTools" ] || harnessWatchWhy="${harnessWatchWhy}${harnessWatchWhy:+, }the tool set changed"
+		[ "$harnessSystemText" = "$harnessCacheSeenSystem" ] || harnessWatchWhy="${harnessWatchWhy}${harnessWatchWhy:+, }the system text changed"
+	fi
+	harnessCacheSeenTools="${harnessMcpToolsJson:-}" ; harnessCacheSeenSystem="$harnessSystemText"
+	[ -z "$harnessWatchWhy" ] || printf '%s\n' "${harnessWarn}💾 input cache${harnessOff} ${harnessDim}-- $harnessWatchWhy: the cached prefix of this session is discarded, so the next request pays its whole prompt again${harnessOff}" >&2
 	AgentsWireRequestBody > "$harnessScratch/request.json"
 
 	## Each attempt starts clean and costs no round; HARNESS_RETRY_DELAY doubles between them, 0 for none.
 	harnessStreamAttempt=0
-	## 6 attempts from 5 s, doubled: about 2.5 minutes, so a provider's short outage does not end a long run.
+	## The backoff doubles, so a provider's short outage does not end a long run.
 	harnessStreamMaxAttempts="${HARNESS_STREAM_ATTEMPTS:-6}"
 	case "$harnessStreamMaxAttempts" in ''|*[!0123456789]*|0) harnessStreamMaxAttempts=6 ;; esac
 	[ "$harnessStreamMaxAttempts" -le 10 ] || harnessStreamMaxAttempts=10
@@ -1465,7 +1450,7 @@ while : ; do
 				esac
 			fi
 			harnessAuthRefusal=0
-			if [ -n "$harnessTokenExchange" ] ; then
+			if [ -n "$HARNESS_TOKEN_EXCHANGE" ] ; then
 				case "$( < "$harnessScratch/stream.rawother" )" in
 					*401*|*nauthorized*|*nvalid_token*|*xpired*) harnessAuthRefusal=1 ;;
 				esac
@@ -1559,7 +1544,7 @@ while : ; do
 
 	if [ "$harnessStreamOk" != "1" ] && [ ! -s "$harnessScratch/stream.rawother" ] ; then
 		AgentsHarnessRefusalKeep "$harnessHost gave no complete answer -- gave up after $harnessStreamMaxAttempts stream attempts, none reached a clean [DONE]"
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: round $harnessRound: gave up after $harnessStreamMaxAttempts stream attempts, none reached a clean [DONE] (see DESIGN DECISION 1: a partial stream is always discarded, never spliced) -- last curl rc=$harnessCurlRc" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: round $harnessRound: gave up after $harnessStreamMaxAttempts stream attempts, none reached a clean [DONE] (see DESIGN DECISION 1: a partial stream is always discarded, never spliced) -- last curl rc=$harnessCurlRc" >&2
 		exit 1
 	fi
 
@@ -1576,7 +1561,7 @@ while : ; do
 	harnessErrorCode="$( AgentsWireErrorCode )" || harnessErrorRc=$?
 	if [ "$harnessErrorRc" = "0" ] ; then
 		harnessErrorDetail="$( AgentsHarnessArgValue "$harnessResponse" message )"
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: $harnessHost refused the request -- $harnessErrorCode: ${harnessErrorDetail:-<no message>}" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: $harnessHost refused the request -- $harnessErrorCode: ${harnessErrorDetail:-<no message>}" >&2
 		AgentsHarnessRefusalKeep "$harnessHost refused the request -- $harnessErrorCode: ${harnessErrorDetail:-<no message>}"
 		## A length refusal is a full context: asked again as the summarise round, whose allowance fits.
 		harnessContextRefusal=0
@@ -1600,7 +1585,7 @@ while : ; do
 				printf '%s\n' "${harnessWarn}♻️  the summarise round was refused too${harnessOff} ${harnessDim}-- every tool result withheld, and the handover asked for again${harnessOff}" >&2
 				continue
 			fi
-			echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the summarise round was refused too -- summarising cannot reduce a context the service will not take, so this run ends here${harnessOff}" >&2
+			echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the summarise round was refused too -- summarising cannot reduce a context the service will not take, so this run ends here${harnessOff}" >&2
 			exit 1
 		fi
 		harnessSummaryWithheld=0
@@ -1615,7 +1600,7 @@ while : ; do
 		continue
 	elif [ "$harnessErrorRc" != "3" ] ; then
 		AgentsHarnessRefusalKeep "$harnessHost gave an answer that was not a parseable JSON object (rc=$harnessErrorRc)"
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: response was not a parseable JSON object (rc=$harnessErrorRc): $harnessResponse" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: response was not a parseable JSON object (rc=$harnessErrorRc): $harnessResponse" >&2
 		exit 1
 	fi
 
@@ -1634,7 +1619,7 @@ while : ; do
 	if [ "$harnessSummariseRound" = "1" ] ; then
 		harnessSummary="$( AgentsWireFinalContent )"
 		if [ -z "$harnessSummary" ] ; then
-			echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: round $harnessRound: the summarise step produced no text (finish_reason=$( AgentsWireFinishReason )) -- refusing to restart onto an empty summary and continue on a truncated view of this run" >&2
+			echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: round $harnessRound: the summarise step produced no text (finish_reason=$( AgentsWireFinishReason )) -- refusing to restart onto an empty summary and continue on a truncated view of this run" >&2
 			exit 1
 		fi
 		AgentsHarnessContextReply
@@ -1687,7 +1672,7 @@ while : ; do
 			if [ "$harnessFinishReason" = length ] || [ "$harnessFinishReason" = max_tokens ] ; then
 				if [ -n "$harnessCutRound" ] && [ "$harnessRound" -eq "$(( harnessCutRound + 1 ))" ] ; then
 					AgentsHarnessRefusalKeep "$harnessHost ended the answer empty at its output limit -- finish_reason $harnessFinishReason, two such ends in a row"
-					echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: round $harnessRound: two empty answers at the output limit in a row (finish_reason=$harnessFinishReason) -- refusing to print an empty answer as if it were one" >&2
+					echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: round $harnessRound: two empty answers at the output limit in a row (finish_reason=$harnessFinishReason) -- refusing to print an empty answer as if it were one" >&2
 					exit 1
 				fi
 				harnessCutRound="$harnessRound"
@@ -1710,7 +1695,7 @@ while : ; do
 				continue
 			fi
 			AgentsHarnessRefusalKeep "$harnessHost ended the answer empty -- finish_reason ${harnessFinishReason:-<none>}"
-			echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: no tool call and no final content came back (finish_reason=${harnessFinishReason:-<none>}) -- refusing to print an empty answer as if it were one" >&2
+			echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: no tool call and no final content came back (finish_reason=${harnessFinishReason:-<none>}) -- refusing to print an empty answer as if it were one" >&2
 			exit 1
 		fi
 		AgentsHarnessEmitAnswer "$harnessFinal"
@@ -1744,24 +1729,24 @@ while : ; do
 		## A dismissal wins over the list: the items stay for the reviewer.
 		harnessQuitFolder=""
 		if [ -n "$harnessQuitOpen" ] && ! AgentsHarnessDismissedBy > /dev/null ; then
-			harnessQuitFolder="$( AgentsHarnessCheckListPlace && printf '%s' "$checkListFolder" )" || :
+			harnessQuitFolder="$( AgentsHarnessCheckListPlace && printf '%s' "$harnessCheckListFolder" )" || :
 		fi
 		if [ -n "$harnessQuitFolder" ] ; then
 			harnessQuitHash="$( printf '%s' "$harnessQuitOpen" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 "-" $2 ; }' )"
-			harnessQuitStored="" harnessQuitLeft=5 harnessQuitAttempt=1
+			harnessQuitStored="" harnessQuitLeft="$harnessQuitLimit" harnessQuitAttempt=1
 			[ ! -f "$harnessQuitFolder/checklist.quit-attempt" ] || IFS= read -r harnessQuitStored < "$harnessQuitFolder/checklist.quit-attempt" || :
 			case "$harnessQuitStored" in
 				"$harnessQuitHash "*)
 					harnessQuitLeft="${harnessQuitStored##* }"
 					case "$harnessQuitLeft" in
-						''|*[!0123456789]*) harnessQuitLeft=5 ; harnessQuitAttempt=1 ;;
-						*) harnessQuitLeft=$(( harnessQuitLeft - 1 )) ; harnessQuitAttempt=$(( 6 - harnessQuitLeft )) ;;
+						''|*[!0123456789]*) harnessQuitLeft="$harnessQuitLimit" ; harnessQuitAttempt=1 ;;
+						*) harnessQuitLeft=$(( harnessQuitLeft - 1 )) ; harnessQuitAttempt=$(( harnessQuitLimit + 1 - harnessQuitLeft )) ;;
 					esac
 				;;
 			esac
 			## A counter that cannot be kept bounds nothing, so a failed write ends the run.
 			if [ "$harnessQuitLeft" -gt 0 ] && printf '%s %s\n' "$harnessQuitHash" "$harnessQuitLeft" > "$harnessQuitFolder/checklist.quit-attempt" 2> /dev/null ; then
-				harnessMessages+=( "$( AgentsWireUserRecord "$( printf "This session's CheckList still holds %s pending item(s), and a plain reply ends the run with them open. Do one of three things, then carry on: close each item you have finished with CheckList, mark the one you are working on in progress, or hand back with checklist_pending_count=%s listing them as unfinished. This is attempt %s of 5 on this same list, and at 0 the run ends with the items still open for the reviewer." "$harnessQuitCount" "$harnessQuitCount" "$harnessQuitAttempt" )" )" )
+				harnessMessages+=( "$( AgentsWireUserRecord "$( printf "This session's CheckList still holds %s pending item(s), and a plain reply ends the run with them open. Do one of three things, then carry on: close each item you have finished with CheckList, mark the one you are working on in progress, or hand back with checklist_pending_count=%s listing them as unfinished. This is attempt %s of %s on this same list, and at 0 the run ends with the items still open for the reviewer." "$harnessQuitCount" "$harnessQuitCount" "$harnessQuitAttempt" "$harnessQuitLimit" )" )" )
 				continue
 			fi
 		fi
@@ -1829,7 +1814,7 @@ while : ; do
 
 		harnessTranscriptOutcome="" ; [ -z "$harnessResult" ] || harnessTranscriptOutcome="refused"
 		[ -n "$harnessResult" ] || AgentsHarnessRunTool "$harnessFuncName" "$harnessFuncArgsRaw"
-		harnessImagePart="" harnessImageMime="" harnessImageData=""
+		harnessImageMime="" harnessImageData=""
 		if [ "$harnessFuncName" = Read ] && [ -n "${harnessReadImageFile:-}" ] && [ -s "$harnessReadImageFile" ] && [ "${HARNESS_MODEL_TAKES_IMAGES:-off}" = on ] ; then
 			## The staged file has no final newline, so `read` returns 1 after filling both fields.
 			IFS=$'\t' read -r harnessImageMime harnessImageData < "$harnessReadImageFile" || :
@@ -1866,7 +1851,7 @@ while : ; do
 			AnthropicMessages:*|*:) harnessResultImageAt+=( "" ) ;;
 			*)
 				harnessResultImageAt+=( "${#harnessMessages[@]}" )
-				harnessMessages+=( "$( AgentsWireImageRecord "$harnessImageMime" "$harnessImageData" )" )
+				harnessMessages+=( '{"role":"user","content":[{"type":"text","text":"Read returned an image, shown to you now."},{"type":"image_url","image_url":{"url":"data:'"$harnessImageMime"';base64,'"$harnessImageData"'"}}]}' )
 			;;
 		esac
 		harnessToolMeta="" ; [ -z "$harnessContextFile" ] || harnessToolMeta="$( AgentsHarnessContextToolMeta "$harnessFuncName" "$harnessCallId" "$harnessResult" "$harnessTranscriptOutcome" )"

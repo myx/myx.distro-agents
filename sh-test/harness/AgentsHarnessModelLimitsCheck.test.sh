@@ -34,7 +34,7 @@ rigTable(){ ## wrapper file name
 ## window, output, threshold and none form that the table gives a model; or REFUSED and the refusal.
 rigJudge(){ ## table, model [env assignments...]
 	local judgeTable="$1" judgeModel="$2" ; shift 2
-	( export HARNESS_MODEL_TABLE="$judgeTable" harnessSelfName=rig-leg harnessBad="" harnessOff=""
+	( export HARNESS_MODEL_TABLE="$judgeTable" HARNESS_SELF_NAME=rig-leg harnessBad="" harnessOff=""
 	  unset PRESET_CONTEXT_MAX_SIZE MDAT_HARNESS_CONTEXT_TOKENS
 	  while [ $# -gt 0 ] ; do export "$1" ; shift ; done
 	  . "$rigLimits"
@@ -111,8 +111,8 @@ rigCase standard-v1 "$rigStandard" llama-3.2-3b      "131072 8192 122880 omit"
 for rigOther in gemma-3n-e4b gemma2:9b gemma-4-31b-it llama-3-8b-instruct llama3:8b llama-4-scout llama2:13b deepseek-v3.2 deepseek-v4-flash mistral-7b-instruct ; do
 	rigAssert "standard-v1: $rigOther is of no row this table was read for, so it gets the default limits, not a refusal" "$( rigJudge "$rigStandard" "$rigOther" )" "$( rigCap "32768 8192 24576 omit" )"
 done
-rigAssert "and the default says so, once, on standard error, naming the model and the way to set its own threshold" "$( ( export HARNESS_MODEL_TABLE="$rigStandard" harnessSelfName=rig-leg harnessBad="" harnessOff="" ; unset PRESET_CONTEXT_MAX_SIZE MDAT_HARNESS_CONTEXT_TOKENS ; . "$rigLimits" ; AgentsHarnessLimitsResolve mistral-7b-instruct "" "" 2>&1 > /dev/null ) )" "rig-leg: the model 'mistral-7b-instruct' is of no family this table was read for, so the default limits apply (window 32768, output 8192); a preset that knows its server's window sets PRESET_CONTEXT_MAX_SIZE"
-rigAssert "a model that has a row says nothing" "$(( $( ( export HARNESS_MODEL_TABLE="$rigStandard" harnessSelfName=rig-leg harnessBad="" harnessOff="" ; . "$rigLimits" ; AgentsHarnessLimitsResolve qwen3-8b "" "" 2>&1 > /dev/null ) | LC_ALL=C wc -c ) ))" 0
+rigAssert "and the default says so, once, on standard error, naming the model and the way to set its own threshold" "$( ( export HARNESS_MODEL_TABLE="$rigStandard" HARNESS_SELF_NAME=rig-leg harnessBad="" harnessOff="" ; unset PRESET_CONTEXT_MAX_SIZE MDAT_HARNESS_CONTEXT_TOKENS ; . "$rigLimits" ; AgentsHarnessLimitsResolve mistral-7b-instruct "" "" 2>&1 > /dev/null ) )" "rig-leg: the model 'mistral-7b-instruct' is of no family this table was read for, so the default limits apply (window 32768, output 8192); a preset that knows its server's window sets PRESET_CONTEXT_MAX_SIZE"
+rigAssert "a model that has a row says nothing" "$(( $( ( export HARNESS_MODEL_TABLE="$rigStandard" HARNESS_SELF_NAME=rig-leg harnessBad="" harnessOff="" ; . "$rigLimits" ; AgentsHarnessLimitsResolve qwen3-8b "" "" 2>&1 > /dev/null ) | LC_ALL=C wc -c ) ))" 0
 rigAssert "the DeepSeek-R1 distills keep their rows (131072)" "$( rigJudge "$rigStandard" deepseek-r1-distill-llama-8b | LC_ALL=C cut -d' ' -f1,2 ) $( rigJudge "$rigStandard" DeepSeek-R1-Distill-Qwen-14B | LC_ALL=C cut -d' ' -f1,2 )" "131072 16384 131072 16384"
 rigCase standard-v1 "$rigStandard" Llama-3.3-70B     "131072 8192 122880 omit"
 rigAssert "every wrapper states a table" "$( for rigOne in "$rigClaude" "$rigCopilot" "$rigDeepseek" "$rigGrok" "$rigScaleway" "$rigStandard" ; do [ -n "$rigOne" ] && printf y || printf n ; done )" yyyyyy
@@ -162,7 +162,7 @@ rigAssert "none of a family with no none: its lowest, said so"  "$( rigEffort ef
 rigAssert "none of a family that switches thinking off"  "$( rigEffort thinking:disabled none )"  "[] [1] [effort none, the thinking is off]"
 rigAssert "none of a family whose server switches thinking off by its chat template"  "$( rigEffort thinking:template none )"  "[] [1] [effort none, the thinking is off by the chat template]"
 rigRefuseEffort(){ ## model, effort -- the return code and the error of an effort the model refuses, under the none form refuse
-	( . "$rigLimits" ; harnessNoneForm=refuse ; harnessEffort="$2" ; harnessModel="$1" ; harnessSelfName=rig-leg ; harnessBad="" ; harnessOff=""
+	( . "$rigLimits" ; harnessNoneForm=refuse ; harnessEffort="$2" ; harnessModel="$1" ; HARNESS_SELF_NAME=rig-leg ; harnessBad="" ; harnessOff=""
 	  if refuseErr="$( AgentsHarnessEffortApply 2>&1 )" ; then printf 'accepted' ; else printf 'refused %s' "$refuseErr" ; fi )
 }
 rigAssert "none of a model whose thinking cannot be switched off: refused, naming the model and the efforts it takes, and nothing sent" "$( rigRefuseEffort claude-opus-5-5 none )" "refused ⛔ ERROR: rig-leg: the model 'claude-opus-5-5' cannot have its reasoning switched off, so the effort none is refused. It takes: unset, low, normal, high."

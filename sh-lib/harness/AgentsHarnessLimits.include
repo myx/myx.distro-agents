@@ -52,12 +52,12 @@ AgentsHarnessLimitsResolve(){ ## model, fallback window (may be empty), fallback
 				[ -z "$limNone" ] || harnessNoneForm="$limNone"
 				harnessLimitsSource="family $limGlob, $limSource"
 				## a catch-all row `*` is a table's reasonable default (the open table's): said once, so the limits are no secret
-				[ "$limGlob" != "*" ] || echo "${harnessSelfName:-the harness}: the model '${1:-}' is of no family this table was read for, so the default limits apply (window $limWindow, output $limOutput); a preset that knows its server's window sets PRESET_CONTEXT_MAX_SIZE" >&2
+				[ "$limGlob" != "*" ] || echo "${HARNESS_SELF_NAME:-the harness}: the model '${1:-}' is of no family this table was read for, so the default limits apply (window $limWindow, output $limOutput); a preset that knows its server's window sets PRESET_CONTEXT_MAX_SIZE" >&2
 			;;
 		esac
 	done <<< "${HARNESS_MODEL_TABLE:-}"
 	if [ -z "$limFound" ] && [ -n "$limKnown" ] ; then
-		echo "${harnessBad:-}⛔ ERROR:${harnessOff:-} ${harnessSelfName:-the harness}: the model '${1:-}' is of no family this service's leg knows, so its limits cannot be judged. Name a macro (low, normal, high) or a model of one of these families: $limKnown" >&2
+		echo "${harnessBad:-}⛔ ERROR:${harnessOff:-} ${HARNESS_SELF_NAME:-the harness}: the model '${1:-}' is of no family this service's leg knows, so its limits cannot be judged. Name a macro (low, normal, high) or a model of one of these families: $limKnown" >&2
 		return 1
 	fi
 	if [ -n "${MDAT_HARNESS_CONTEXT_TOKENS:-}" ] ; then
@@ -119,7 +119,7 @@ AgentsHarnessEffortApply(){
 					harnessEffortNote="effort none, the thinking is off by the chat template"
 				;;
 				refuse)
-					echo "${harnessBad:-}⛔ ERROR:${harnessOff:-} ${harnessSelfName:-the harness}: the model '${harnessModel:-of this run}' cannot have its reasoning switched off, so the effort none is refused. It takes: unset, low, normal, high." >&2
+					echo "${harnessBad:-}⛔ ERROR:${harnessOff:-} ${HARNESS_SELF_NAME:-the harness}: the model '${harnessModel:-of this run}' cannot have its reasoning switched off, so the effort none is refused. It takes: unset, low, normal, high." >&2
 					return 1
 				;;
 				*)

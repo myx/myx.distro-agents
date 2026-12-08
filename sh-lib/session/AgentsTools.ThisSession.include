@@ -773,7 +773,7 @@ AgentsToolsThisSessionSetTopic(){ ## the operation's arguments
 	type AgentsToolsAuthoritySessionWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
 	AgentsToolsAuthorityGate "set the topic of session $( AgentsToolsAuthoritySessionWords "$thisSessionKey" ) to '$topicKept'" \
 		"$thisSessionKey" "$thisSessionRecord" "" tool --intern-op-set-session-topic --session-id "$thisSessionKey" "$topicKept"
-	AgentsToolsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }
+	AgentsToolsAuthorityExit agentsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }
 	AgentsToolsThisSessionTopicSet --session-id "$thisSessionKey" "$topicKept"
 }
 
@@ -799,7 +799,7 @@ AgentsToolsThisSessionSetChapter(){ ## the operation's arguments
 	type AgentsToolsAuthoritySessionWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
 	AgentsToolsAuthorityGate "set the chapter of session $( AgentsToolsAuthoritySessionWords "$thisSessionKey" ) to '$chapterKept'" \
 		"$thisSessionKey" "$thisSessionRecord" "" tool --intern-op-set-session-chapter --session-id "$thisSessionKey" "$chapterKept"
-	AgentsToolsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }
+	AgentsToolsAuthorityExit agentsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }
 	AgentsToolsThisSessionChapterSet --session-id "$thisSessionKey" "$chapterKept"
 }
 

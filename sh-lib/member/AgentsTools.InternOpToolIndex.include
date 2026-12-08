@@ -24,7 +24,6 @@
 
 type AgentsToolsClientCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include"
 
-agentsToolIndexHere="${harnessHere:-$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib}"
 agentsToolIndexFormat="format: myx.distro tool-index 1"
 agentsToolIndexFile=""
 
@@ -53,16 +52,16 @@ AgentsToolsToolIndexMay(){ ## family, member
 
 ## The files the index is made from, one path per line: what its freshness is checked against.
 AgentsToolsToolIndexSources(){ ## workspace
-	local sourcesPackage="${agentsToolIndexHere%/sh-lib}" sourcesFile sourcesStem
+	local sourcesPackage="$MDLT_ORIGIN/myx/myx.distro-agents" sourcesFile sourcesStem
 	printf '%s\n' "${1%/}/.local/agents/grants.index" "$sourcesPackage/sh-scripts" \
-		"$agentsToolIndexHere/harness/AgentsOpenAiChatWire.sh" "$agentsToolIndexHere/mcp/AgentsTools.InternMcpRequest.include" \
-		"$agentsToolIndexHere/harness/AgentsContext.UseAgentsTools.include" "$agentsToolIndexHere/harness/AgentsContext.FrontTable.include" "$agentsToolIndexHere/member/AgentsTools.InternOpToolIndex.include" \
-		"$agentsToolIndexHere/member/AgentsToolIndexFill.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsToolingTemplateFill.awk" \
-		"$agentsToolIndexHere/templates/tool-index.document.format.md"
+		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpRequest.include" \
+		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpToolIndex.include" \
+		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsToolIndexFill.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsToolingTemplateFill.awk" \
+		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/templates/tool-index.document.format.md"
 	for sourcesFile in "$sourcesPackage"/sh-scripts/DistroAgents*.fn.sh "$sourcesPackage"/sh-scripts/Agent*Tools.fn.sh ; do
 		[ -f "$sourcesFile" ] || continue
 		sourcesStem="${sourcesFile##*/}" ; sourcesStem="${sourcesStem%.fn.sh}"
-		printf '%s\n' "$sourcesFile" "$agentsToolIndexHere/help/Help.$sourcesStem.help.md"
+		printf '%s\n' "$sourcesFile" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.$sourcesStem.help.md"
 	done
 }
 
@@ -71,7 +70,7 @@ AgentsToolsToolIndexSources(){ ## workspace
 ## file>`, `may <family> <member> yes|no` (an empty member: a call from no member's session),
 ## `holds <tool> <member>`. rc 1 when the members cannot be read.
 AgentsToolsToolIndexData(){ ## workspace
-	local dataWs="${1%/}" dataPackage="${agentsToolIndexHere%/sh-lib}" dataMembers dataMember dataFamily dataFile dataStem dataHelp dataVerdict
+	local dataWs="${1%/}" dataPackage="$MDLT_ORIGIN/myx/myx.distro-agents" dataMembers dataMember dataFamily dataFile dataStem dataHelp dataVerdict
 	type AgentsToolsFrontOps > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include" || return 1
 	type AgentsToolsGrantsIndexEnsure > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" || return 1
 	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || return 1
@@ -84,15 +83,15 @@ AgentsToolsToolIndexData(){ ## workspace
 	for dataFile in "$dataPackage"/sh-scripts/DistroAgents*.fn.sh "$dataPackage"/sh-scripts/Agent*Tools.fn.sh ; do
 		[ -f "$dataFile" ] || continue
 		dataStem="${dataFile##*/}" ; dataStem="${dataStem%.fn.sh}"
-		dataHelp="$agentsToolIndexHere/help/Help.$dataStem.help.md"
+		dataHelp="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.$dataStem.help.md"
 		## The manual is one: the syntax lines of a tool file are the ones that name it (the table of the tool files says what each is).
-		[ -f "$dataHelp" ] || { [ -z "$( AgentsToolsFrontOps "$dataStem" )" ] || dataHelp="$agentsToolIndexHere/help/Help.DistroAgentsTools.help.md" ; }
+		[ -f "$dataHelp" ] || { [ -z "$( AgentsToolsFrontOps "$dataStem" )" ] || dataHelp="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md" ; }
 		[ -f "$dataHelp" ] || dataHelp=""
 		type AgentsToolsFrontSummary > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.include"
 		printf 'shell\t%s\t%s\t%s\t%s\n' "${dataFile##*/}" "$dataStem" "$dataHelp" "$( AgentsToolsFrontSummary "$dataStem" )"
 	done | LC_ALL=C sort -u
 	AgentsToolsFrontNamesOf coordinator | LC_ALL=C sort -u | LC_ALL=C awk '{ print "coordop\t" $0 ; }'
-	printf 'calls\t%s\t%s\n' "$agentsToolIndexHere/harness/AgentsOpenAiChatWire.sh" "$agentsToolIndexHere/mcp/AgentsTools.InternMcpRequest.include"
+	printf 'calls\t%s\t%s\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpRequest.include"
 	for dataFamily in coordinator --client- --manager- ; do
 		while IFS= read -r dataMember ; do
 			dataVerdict=no ; AgentsToolsToolIndexMay "$dataFamily" "$dataMember" && dataVerdict=yes

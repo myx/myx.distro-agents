@@ -2,72 +2,35 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.Authority.include -- the authority to resolve, dismiss or end another run's
-## question or the run itself, and the request that escalates it. Sourced, never run.
-## Functions only.
-##
-## WHO HOLDS IT. Over a run: whoever it reports to (AgentsToolsRunRoute); over a whole
-## session: whoever its founding run reports to. The owners role (human-owner) tops every chain,
-## and acts only through its own authenticated channel: the answer of its own Slack account in a
-## request's thread. Anyone else holds it where the owners role granted it by a recorded
-## permission: a refusal of this rule, logged (tool `authority`), and granted with
-## --intern-op-permission-grant-open. Never by a built-in equality.
-## WHO CALLS. A spawned member's run is that member in its session; anyone else is the person at
-## the console, `user-<account>`, and never the owners role: for THIS authority a console account
-## mapped to an owner (HUMAN_OWNER_CONSOLE_ACCOUNT, scope magic-team) only sends a confirmation to
-## that owner's own channel, a second factor, and only the owner's answer there acts. The same
-## mapping is how a verdict only the owner gives -- a review, a held change, a proposal -- is
-## recognized as his own when he gives it at that console (AgentsToolsPermissionIsHumanOwner): the
-## person there IS the owner, and that is no grant of authority over another run.
-## WITHOUT IT nothing is disabled: a bare call fails, naming the authority it needs and its two
-## options. --escalate-wait [--timeout <s>] asks and waits, with no timeout by default: exit 0
-## approved and acted, 1 denied, 124 at the timeout, where the request is withdrawn and its record
-## kept, so nothing acts on it later. --escalate-enqueue asks and returns `PENDING <id>` on its
-## first line, exit 0, and the action is taken when the answer arrives: given with the escalation
-## answer, or read in its thread by the pending-collect sweep. --escalate-stop, with --escalate-wait,
-## makes the wait answer to a signal the console sends it: TERM, INT or HUP end the wait and withdraw
-## the request, its record kept, exit 130; USR1 ends the wait and leaves the request pending, as
-## --escalate-enqueue makes it (`ENQUEUED <id>`), exit 0, so the sweep acts on its answer.
-## A REQUEST is a pending question in the questions store, .local/questions/, in the one
-## pending-question form (--intern-op-pending-reply-open --store questions), with the action it
-## lets run kept beside it (<id>.action, one word a line). It goes to the caller's reports-to, then
-## up its chain: from the console to the holder; from a member's run to where that run reports; and
-## a coordinator never to a magic-coordinator, but to its parent session, else to the person who
-## started it, else to the owners role. A choice among answers goes as a choice (kind decision,
-## the question's options, beside an allow and a deny of the one proposed); a text to provide as
-## a question (kind question, its reply the text, or an allow or a deny of the one proposed);
-## anything else as a permission; an owner's confirmation as a readback.
+## AgentsTools.Authority.include -- the authority to resolve, dismiss or end another run's question or the run itself, and the request that escalates it.
+## Sourced, never run; functions only. Contract: MAGIC.md, "AgentsTools.Authority.include".
 ##
 
 ## One header of a record: its first `<name>: ` line within the frontmatter.
 AgentsToolsAuthorityField(){ ## file, name
 	[ -f "$1" ] || return 0
-	LC_ALL=C awk -v wantField="$2" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, wantField ": " ) == 1 { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v wantField="$2" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } ; next ; } dashCount == 1 && index( $0, wantField ": " ) == 1 { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$1" 2> /dev/null
 }
 
-## Headers of a record set, `<name> <value>` pairs, one that is absent added at the end of the
-## frontmatter: written beside it and put in its place by one rename.
+## Sets `<name> <value>` headers of a record, an absent one added; written beside it and renamed over it.
 AgentsToolsAuthorityFieldSet(){ ## file, name, value, ...
 	local setFile="$1" setTemp="" setPairs=""
 	shift
 	[ -f "$setFile" ] || return 1
 	while [ $# -ge 2 ] ; do
-		setPairs="$setPairs$1"$'\t'"$( printf '%s' "$2" | LC_ALL=C tr '\r\n\t' '   ' )"$'\n'
+		setPairs="$setPairs$1"$'\t'"${2//[[:space:]]/ }"$'\n'
 		shift 2
 	done
 	setTemp="$( mktemp "$setFile.XXXXXX" 2> /dev/null )" || return 1
 	agentsAuthoritySetPairs="$setPairs" LC_ALL=C awk '
-		BEGIN { count = split( ENVIRON["agentsAuthoritySetPairs"], lines, "\n" ) ; for ( i = 1 ; i <= count ; i++ ) { if ( lines[i] == "" ) { continue ; } ; tab = index( lines[i], "\t" ) ; name = substr( lines[i], 1, tab - 1 ) ; value[name] = substr( lines[i], tab + 1 ) ; order[++names] = name ; } ; }
-		$0 == "---" && ++dashes == 2 { for ( i = 1 ; i <= names ; i++ ) { if ( ! ( order[i] in done ) ) { print order[i] ": " value[order[i]] ; } ; } ; print ; next ; }
-		dashes == 1 { for ( i = 1 ; i <= names ; i++ ) { if ( index( $0, order[i] ": " ) == 1 ) { print order[i] ": " value[order[i]] ; done[order[i]] = 1 ; next ; } ; } ; }
+		BEGIN { pairCount = split( ENVIRON["agentsAuthoritySetPairs"], pairLines, "\n" ) ; for ( pairAt = 1 ; pairAt <= pairCount ; pairAt++ ) { if ( pairLines[pairAt] == "" ) { continue ; } ; tabAt = index( pairLines[pairAt], "\t" ) ; headName = substr( pairLines[pairAt], 1, tabAt - 1 ) ; headValue[headName] = substr( pairLines[pairAt], tabAt + 1 ) ; headOrder[++headCount] = headName ; } ; }
+		$0 == "---" && ++dashCount == 2 { for ( pairAt = 1 ; pairAt <= headCount ; pairAt++ ) { if ( ! ( headOrder[pairAt] in headDone ) ) { print headOrder[pairAt] ": " headValue[headOrder[pairAt]] ; } ; } ; print ; next ; }
+		dashCount == 1 { for ( pairAt = 1 ; pairAt <= headCount ; pairAt++ ) { if ( index( $0, headOrder[pairAt] ": " ) == 1 ) { print headOrder[pairAt] ": " headValue[headOrder[pairAt]] ; headDone[headOrder[pairAt]] = 1 ; next ; } ; } ; }
 		{ print ; }
 	' "$setFile" > "$setTemp" && mv -f "$setTemp" "$setFile" || { rm -f "$setTemp" ; return 1 ; }
 }
 
-## Who calls, set here: agentsAuthorityCallerKind `member` for a member's run, with
-## agentsAuthorityCallerId the member, agentsAuthorityCallerRun its spawn id,
-## agentsAuthorityCallerSession its session and agentsAuthorityCallerRecord its record; else
-## `person`, with agentsAuthorityCallerId `user-<account>`.
+## Sets who calls: agentsAuthorityCaller{Kind,Id,Run,Session,Record}.
 AgentsToolsAuthorityCaller(){
 	agentsAuthorityCallerKind="person"
 	{ type AgentsToolsConsoleAccount > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include" ; }
@@ -77,7 +40,7 @@ AgentsToolsAuthorityCaller(){
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	agentsAuthorityCallerKind="member" agentsAuthorityCallerId="$MDAT_SPAWN_AGENT" agentsAuthorityCallerRun="${MDAT_SPAWN_SESSION_ID:-}"
 	AgentsSessionRunRecordInto agentsAuthorityCallerRecord "$agentsAuthorityCallerRun" || :
-	[ -z "$agentsAuthorityCallerRecord" ] || agentsAuthorityCallerSession="$( AgentsToolsAuthorityField "$agentsAuthorityCallerRecord" session-id )"
+	[ -z "$agentsAuthorityCallerRecord" ] || AgentsSessionRunHeadersInto "$agentsAuthorityCallerRun" agentsAuthorityCallerSession=session-id || :
 	[ -n "$agentsAuthorityCallerSession" ] || agentsAuthorityCallerSession="${MDAT_SESSION_ID:-$agentsAuthorityCallerRun}"
 }
 
@@ -93,10 +56,7 @@ AgentsToolsAuthorityFounder(){ ## session
 	return 1
 }
 
-## The record the authority over a whole session is asked of: its founding run's. Where no run
-## of it is known as its founder, a run of it the caller does not hold the authority over, else
-## any run of it -- so ending it takes the authority over every run it has. Printed, rc 0; rc 1
-## where the session has no run here.
+## The record a session's authority is asked of: its founder's, else a run the caller does not hold; rc 1 for no run.
 AgentsToolsAuthoritySessionRecord(){ ## session
 	local sessionRecord="" sessionCandidate sessionAny=""
 	sessionRecord="$( AgentsToolsAuthorityFounder "$1" )" && { printf '%s' "$sessionRecord" ; return 0 ; }
@@ -111,25 +71,25 @@ AgentsToolsAuthoritySessionRecord(){ ## session
 	printf '%s' "$sessionAny"
 }
 
-## A session said plainly, for a request that names it: `<name or id> (<routine>, <members>)`, from its records. The name is the session's comment
-## where it has one; the routine is the founding run's; the members are those that have a run in it.
+## `<name or id> (<routine>, <members>)` of a session.
 AgentsToolsAuthoritySessionWords(){ ## session
-	local wordsFile wordsName="" wordsRoutine="" wordsMembers="" wordsOwner
+	local wordsFile wordsName="" wordsRoutine="" wordsMembers="" wordsOwner wordsRun wordsComment wordsRunRoutine
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	for wordsFile in $( AgentsToolsSpawnedSessionRecords "$1" own 2> /dev/null ) ; do
-		[ -n "$wordsName" ] || wordsName="$( AgentsToolsAuthorityField "$wordsFile" session-comment )"
-		[ -n "$wordsRoutine" ] || wordsRoutine="$( AgentsToolsAuthorityField "$wordsFile" routine )"
-		wordsOwner="$( AgentsToolsAuthorityField "$wordsFile" owner )"
+		type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+		wordsRun="${wordsFile##*/}"
+		AgentsSessionRunHeadersInto "${wordsRun%.spawn.md}" wordsComment=session-comment wordsRunRoutine=routine wordsOwner=owner || :
+		[ -n "$wordsName" ] || wordsName="$wordsComment"
+		[ -n "$wordsRoutine" ] || wordsRoutine="$wordsRunRoutine"
 		[ -n "$wordsOwner" ] || continue
 		case $'\n'"$wordsMembers"$'\n' in *$'\n'"$wordsOwner"$'\n'*) ;; *) wordsMembers="$wordsMembers${wordsMembers:+$'\n'}$wordsOwner" ;; esac
 	done
-	wordsMembers="$( printf '%s' "$wordsMembers" | LC_ALL=C tr '\n' ',' | LC_ALL=C sed 's/,/, /g' )"
+	wordsMembers=${wordsMembers//$'\n'/, }
 	printf '%s' "${wordsName:-$1}"
 	[ -z "$wordsRoutine$wordsMembers" ] || printf ' (%s%s)' "$wordsRoutine" "${wordsMembers:+${wordsRoutine:+, }$wordsMembers}"
 }
 
-## Whether the caller is an address (AgentsToolsAuthorityCaller first): the person it names, or
-## its member (M, S:M, or S where the caller founded S). rc 0 it is.
+## rc 0 where the caller is the address (AgentsToolsAuthorityCaller first).
 AgentsToolsAuthorityAddressHeld(){ ## address
 	local heldExecutor=""
 	if [ "$agentsAuthorityCallerKind" = person ] ; then
@@ -143,8 +103,7 @@ AgentsToolsAuthorityAddressHeld(){ ## address
 	AgentsToolsSessionAddressNames "$1" "$agentsAuthorityCallerSession" "$agentsAuthorityCallerId" "$heldExecutor"
 }
 
-## Whether the owners role granted the caller the authority in a session, by a recorded
-## permission: a grant of a refusal of this rule whose record names the caller. rc 0 it did.
+## rc 0 where a recorded grant gives the caller the authority in the session.
 AgentsToolsAuthorityGranted(){ ## session
 	local grantedLines grantedKind grantedTool grantedTarget grantedBy grantedStamp grantedRefusal grantedOwner
 	[ -n "$1" ] || return 1
@@ -160,16 +119,18 @@ AgentsToolsAuthorityGranted(){ ## session
 	return 1
 }
 
-## Whether the PARENT SESSION of a run has ended, so what its holder held passes up: rc 1 where
-## that parent session still has a live run of its own, rc 0 where it has none left.
+## rc 0 where the run's parent session has no live run left, so its holder's authority passes up.
 AgentsToolsAuthorityLadderUp(){ ## spawn record of the run whose authority is asked about
-	local ladderParent ladderRun ladderSeen=0
-	ladderParent="$( AgentsToolsAuthorityField "$1" parent-session-id )"
+	local ladderParent ladderRun ladderOne="${1##*/}" ladderStatus ladderSeen=0
+	type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+	AgentsSessionRunHeadersInto "${ladderOne%.spawn.md}" ladderParent=parent-session-id || :
 	case "$ladderParent" in ''|-|.|..|*/*) return 1 ;; esac
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	for ladderRun in $( AgentsToolsSpawnedSessionRecords "$ladderParent" own 2> /dev/null ) ; do
 		ladderSeen=1
-		[ "$( AgentsToolsAuthorityField "$ladderRun" status )" = spawn-started ] || continue
+		ladderOne="${ladderRun##*/}"
+		AgentsSessionRunHeadersInto "${ladderOne%.spawn.md}" ladderStatus=status || :
+		[ "$ladderStatus" = spawn-started ] || continue
 		type AgentsToolsSessionRecordLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 		AgentsToolsSessionRecordLive "$ladderRun" && return 1
 	done
@@ -177,8 +138,7 @@ AgentsToolsAuthorityLadderUp(){ ## spawn record of the run whose authority is as
 	return 0
 }
 
-## Whether the caller is a member of the owners role (HUMAN_OWNER_MEMBERS): the last rung of the ladder
-## of authority, where a run's own parent session has ended and nobody above it is left.
+## rc 0 where the caller is a member of the owners role, the last rung of the ladder.
 AgentsToolsAuthorityRoleHeld(){
 	local roleCaller
 	[ "$agentsAuthorityCallerKind" = member ] || return 1
@@ -192,16 +152,14 @@ AgentsToolsAuthorityRoleHeld(){
 AgentsToolsAuthorityHolds(){ ## holder, session of the run acted on, the run's record (may be empty)
 	AgentsToolsAuthorityAddressHeld "$1" && return 0
 	AgentsToolsAuthorityGranted "$2" && return 0
-	## THE LADDER, WHERE THE PARENT SESSION HAS ENDED: the holder named by a session that has
-	## ended holds nothing, so what it held passes to its own parent, and from there to the root
-	## coordinator, the owners role and the console mapped to the owner. Read only where the run's
-	## parent session has ended: elsewhere a console is gated as the gate says, the owner's
-	## console confirming, another refused or asking the holder.
+	## The root coordinator is on every ladder.
 	[ "$agentsAuthorityCallerId" != magic-coordinator ] || return 0
-	## THE TOP OF THE LADDER WITH NO LADDER: a holder of `none`, or a run with no parent session (the schedule started
-	## it), has nobody above it but the owners role, so the role's members and the console mapped to the owner hold
-	## it.
-	if [ "$1" = none ] || { [ -n "${3:-}" ] && [ -z "$( AgentsToolsAuthorityField "$3" parent-session-id )" ] ; } ; then
+	## A holder of `none`, or a run with no parent session, has only the owners role above it.
+	local holdsRun="${3:-}" holdsParent=""
+	holdsRun="${holdsRun##*/}"
+	type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+	[ -z "${3:-}" ] || AgentsSessionRunHeadersInto "${holdsRun%.spawn.md}" holdsParent=parent-session-id || :
+	if [ "$1" = none ] || { [ -n "${3:-}" ] && [ -z "$holdsParent" ] ; } ; then
 		AgentsToolsAuthorityRoleHeld && return 0
 		! AgentsToolsAuthorityOwnerMapped || return 0
 	fi
@@ -212,8 +170,7 @@ AgentsToolsAuthorityHolds(){ ## holder, session of the run acted on, the run's r
 	return 1
 }
 
-## The account at the console that is the human-owner (HUMAN_OWNER_CONSOLE_ACCOUNT, scope
-## magic-team): printed, rc 0; rc 1 where the console is mapped to no owner. THE ONE READ of it.
+## The console account mapped to the human-owner; rc 1 for none. THE ONE READ of it.
 AgentsToolsAuthorityOwnerAccount(){
 	local ownerAccount=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
@@ -222,9 +179,7 @@ AgentsToolsAuthorityOwnerAccount(){
 	printf '%s\n' "$ownerAccount"
 }
 
-## Whether a name is the person at the console mapped to the human-owner, `user-<account>`: that
-## person IS the owner there, so a verdict only he gives is his own. rc 0 it is. One account is
-## mapped, and unset maps none.
+## rc 0 where the name is `user-<account>` of the mapped console account: that person IS the owner there.
 AgentsToolsAuthorityOwnerNamed(){ ## member name
 	local ownerAccount=""
 	case "$1" in user-*) ;; *) return 1 ;; esac
@@ -238,9 +193,7 @@ AgentsToolsAuthorityOwnerMapped(){
 	AgentsToolsAuthorityOwnerNamed "$agentsAuthorityCallerId"
 }
 
-## The authenticated accounts of the owners role (HUMAN_OWNER_MEMBERS), one per line. A console account
-## (user-*) is never a member of the role, so those are dropped here; the role's own single answer channel
-## (SLACK_CHANNEL_HUMAN_OWNER) is added by the caller beside them, never in place of them.
+## The role's accounts, console accounts dropped; the caller adds SLACK_CHANNEL_HUMAN_OWNER beside them, never in place.
 AgentsToolsAuthorityOwnerMembers(){
 	local membersList="" membersLine
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
@@ -252,17 +205,12 @@ AgentsToolsAuthorityOwnerMembers(){
 	done <<< "$membersList"
 }
 
-## THE OWNERS ROLE. human-owner is a role with members, each
-## an authenticated account, Slack or mail. Its members are HUMAN_OWNER_MEMBERS, one a line; a
-## console account is never a member, so a `user-*` word is dropped. Unset, the role is the one
-## SLACK_CHANNEL_HUMAN_OWNER account. The console mapping above only routes a
-## confirmation, never membership.
+## The role's members, else the one SLACK_CHANNEL_HUMAN_OWNER account.
 AgentsToolsOwnerRoleMembers(){
 	local roleSetting="" roleMember roleList=""
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 	roleSetting="$( AgentsToolsConfigOption magic-team --select HUMAN_OWNER_MEMBERS 2> /dev/null )" || :
-	roleSetting="$( printf '%s' "$roleSetting" | LC_ALL=C tr -s ' \t\r\n' ' ' )"
-	for roleMember in $roleSetting ; do
+	for roleMember in ${roleSetting//$'\r'/ } ; do
 		case "$roleMember" in ''|user-*) continue ;; esac
 		roleList="$roleList${roleList:+$'\n'}$roleMember"
 	done
@@ -273,11 +221,7 @@ AgentsToolsOwnerRoleMembers(){
 	AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null
 }
 
-## The quorum rule of one kind of decision the owners role answers, from HUMAN_OWNER_QUORUM
-## (`<kind>=<rule>` pairs): all, first, any-approves, any-rejects or majority. `first` where
-## the setting names none for the kind, which is the single-owner rule.
-## A rule outside that set is refused here, naming the kind and the word: a mistyped rule is
-## never carried, and is never passed over as though the kind were unset.
+## The kind's quorum rule, `first` where unnamed; a mistyped rule is refused, never carried.
 AgentsToolsOwnerQuorumRule(){ ## kind
 	local quorumSetting="" quorumPair quorumKind quorumRule
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
@@ -294,16 +238,7 @@ AgentsToolsOwnerQuorumRule(){ ## kind
 	printf 'first\n'
 }
 
-## THE QUORUM DECISION of the owners role: the answers of its members, one vote per member, decided
-## by the rule of the kind. Votes are `<member>=<verdict>` lines; a verdict is approving
-## (AgentsToolsAuthorityApproving, or a decision's chosen option and a question's text, which are
-## the member's own non-refusal answer) or refusing (AgentsToolsAuthorityRefusing). The rules are
-## the access-control combines: first (the single-answer path, not evaluated here), any-approves (permit
-## overrides), any-rejects (deny overrides), all (unanimous, a reject vetoes) and majority (more
-## than half). Prints `APPROVED <verdict> <member>`, `DENIED <verdict> <member>` or `OPEN`; the
-## verdict carried is the first approving or refusing member's, in member order. A rule the
-## mechanism cannot apply is refused with rc 1, never answered `OPEN`: `OPEN` says the members
-## have not answered, and an unapplicable rule is not that.
+## Prints APPROVED or DENIED with verdict and member, or OPEN; rc 1 for a rule it cannot apply, never OPEN.
 AgentsToolsOwnerQuorumDecide(){ ## rule, members (one a line), votes (one a line)
 	local decRule="$1" decMembers="$2" decVotes="$3" decVote decMember decVerdict decWord
 	local decFirstApprove="" decFirstReject="" decApproves=0 decRejects=0 decTotal=0
@@ -314,7 +249,7 @@ AgentsToolsOwnerQuorumDecide(){ ## rule, members (one a line), votes (one a line
 			return 1
 		;;
 	esac
-	decTotal="$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$decMembers" )"
+	while IFS= read -r decMember ; do [ -z "$decMember" ] || decTotal=$(( decTotal + 1 )) ; done <<< "$decMembers"
 	while IFS= read -r decVote ; do
 		[ -n "$decVote" ] || continue
 		decMember="${decVote%%=*}" ; decVerdict="${decVote#*=}"
@@ -352,30 +287,18 @@ AgentsToolsOwnerQuorumDecide(){ ## rule, members (one a line), votes (one a line
 	return 0
 }
 
-## The role-aware read of one request: where it asks the owners role with more than one member and
-## a rule that is not `first`, each member's answer is read on its own and the rule decides them.
-## rc 0, nothing printed, when this is no role case -- the caller then uses the single-answer path.
-## A rule the setting refuses is no role case either, and the refusal is already on stderr.
-AgentsToolsAuthorityQuorumCase(){ ## request record, out: agentsAuthorityQuorumMembers, _Rule
-	agentsAuthorityQuorumMembers="" agentsAuthorityQuorumRule=""
-	[ "$( AgentsToolsAuthorityField "$1" address-to )" = human-owner ] || return 1
-	agentsAuthorityQuorumMembers="$( AgentsToolsOwnerRoleMembers )" || :
-	[ "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$agentsAuthorityQuorumMembers" )" -gt 1 ] || return 1
-	agentsAuthorityQuorumRule="$( AgentsToolsOwnerQuorumRule "$( AgentsToolsAuthorityField "$1" kind )" )" || return 1
-	[ "$agentsAuthorityQuorumRule" != first ] || return 1
-	return 0
-}
-
-## Reads the answers of the owners role's members to one request, applies the kind's quorum rule,
-## and settles the request where it is met. Prints one line for what it did; rc 2 where this is no
-## role case, or one its rule cannot be applied to, so the caller falls through to the single-answer
-## path; rc 0 where it read and acted (settled it, or found it still open).
+## Settles a request by the role's quorum; rc 2 where it is no role case, so the single-answer path is taken.
 AgentsToolsAuthorityQuorumRead(){ ## request record
-	local qFile="$1" qId="${1##*/}" qMember qOut qVerdict qVotes="" qDecide qWin qWinVerdict qWinAuthor
+	local qFile="$1" qId="${1##*/}" qMember qOut qVerdict qVotes="" qDecide qWin qWinVerdict qWinAuthor qMembers="" qRule qList=()
 	qId="${qId%.md}"
-	AgentsToolsAuthorityQuorumCase "$qFile" || return 2
+	[ "$( AgentsToolsAuthorityField "$qFile" address-to )" = human-owner ] || return 2
+	qMembers="$( AgentsToolsOwnerRoleMembers )" || :
+	qList=( $qMembers )
+	[ "${#qList[@]}" -gt 1 ] || return 2
+	qRule="$( AgentsToolsOwnerQuorumRule "$( AgentsToolsAuthorityField "$qFile" kind )" )" || return 2
+	[ "$qRule" != first ] || return 2
 	type AgentsToolsEscalationThreadVerdict > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-	for qMember in $agentsAuthorityQuorumMembers ; do
+	for qMember in "${qList[@]}" ; do
 		qOut="$( AgentsToolsEscalationThreadVerdict "$( AgentsToolsAuthorityField "$qFile" owner )" "$qFile" "$qId" \
 			"$( AgentsToolsAuthorityField "$qFile" channel )" "$( AgentsToolsAuthorityField "$qFile" question-ts )" "$( AgentsToolsAuthorityField "$qFile" thread-ts )" \
 			"$qMember" true 2> /dev/null )" || qOut=""
@@ -385,10 +308,8 @@ AgentsToolsAuthorityQuorumRead(){ ## request record
 		case $'\n'"$qVotes"$'\n' in *$'\n'"$qMember="*) continue ;; esac
 		qVotes="$qVotes$qMember=$qVerdict"$'\n'
 	done
-	## A rule the decider cannot apply settles nothing here: rc 2 sends the caller to the
-	## single-answer path, with the decider's own reason already said. Never read as `still open`,
-	## which a waiter with no timeout takes to be no answer at all.
-	qDecide="$( AgentsToolsOwnerQuorumDecide "$agentsAuthorityQuorumRule" "$agentsAuthorityQuorumMembers" "$qVotes" )" || return 2
+	## rc 2, never `still open`: a waiter with no timeout reads that as no answer at all.
+	qDecide="$( AgentsToolsOwnerQuorumDecide "$qRule" "$qMembers" "$qVotes" )" || return 2
 	qWin="${qDecide#* }"
 	case "${qDecide%% *}" in
 		APPROVED|DENIED)
@@ -396,27 +317,25 @@ AgentsToolsAuthorityQuorumRead(){ ## request record
 			AgentsToolsAuthorityRequestSettle "$qFile" "$qWinVerdict" "${qWinAuthor:-the owners role}"
 		;;
 		*)
-			## Not met yet: the request stays open, said as nothing, as the single-answer path's
-			## OPEN is -- the waiter's own progress line says how long it has waited.
+			## Quorum not met: the request stays open, with nothing said.
 			return 0
 		;;
 	esac
 }
 
-## Where the caller's request goes: from the console, to the holder; from a member's run, to where
-## that run reports; from a coordinator, never to a magic-coordinator, but to its parent session,
-## else to the person who started it, else to the owners role.
+## Where the request goes; a coordinator's never goes to a magic-coordinator.
 AgentsToolsAuthorityTarget(){ ## holder
 	local targetTo="" targetParent targetFounder targetMember
 	[ "$agentsAuthorityCallerKind" = member ] || { printf '%s\n' "$1" ; return 0 ; }
 	if [ "$agentsAuthorityCallerId" = magic-coordinator ] ; then
-		targetParent="$( AgentsToolsAuthorityField "$agentsAuthorityCallerRecord" parent-session-id )"
+		type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
+		type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+		AgentsSessionRunHeadersInto "$agentsAuthorityCallerRun" targetParent=parent-session-id "targetTo=$agentsRunRouteField" || :
 		if [ -n "$targetParent" ] ; then
 			targetMember=""
-			targetFounder="$( AgentsToolsAuthorityFounder "$targetParent" )" && targetMember="$( AgentsToolsAuthorityField "$targetFounder" owner )"
+			targetFounder="$( AgentsToolsAuthorityFounder "$targetParent" )" && { targetFounder="${targetFounder##*/}" ; AgentsSessionRunHeadersInto "${targetFounder%.spawn.md}" targetMember=owner || : ; }
 			[ "$targetMember" = magic-coordinator ] || { printf '%s%s\n' "$targetParent" "${targetMember:+:$targetMember}" ; return 0 ; }
 		fi
-		targetTo="$( AgentsToolsAuthorityField "$agentsAuthorityCallerRecord" "$agentsRunRouteField" )"
 		case "$targetTo" in user-?*) printf '%s\n' "$targetTo" ; return 0 ;; esac
 		printf 'human-owner\n'
 		return 0
@@ -427,9 +346,7 @@ AgentsToolsAuthorityTarget(){ ## holder
 	printf '%s\n' "$targetTo"
 }
 
-## The escalation words of an operation taken out of its arguments: agentsAuthorityMode
-## (empty, enqueue or wait), agentsAuthorityTimeout, and the rest kept in agentsAuthorityRest.
-## rc 1, said on stderr, for a timeout that is no whole number or goes with no wait.
+## Takes the escalation words into agentsAuthority{Mode,Timeout,Stop,Rest}; rc 1 for a bad timeout.
 AgentsToolsAuthorityFlags(){ ## arguments...
 	agentsAuthorityMode="" agentsAuthorityTimeout="" agentsAuthorityStop="" agentsAuthorityRest=()
 	while [ $# -gt 0 ] ; do
@@ -457,17 +374,13 @@ AgentsToolsAuthorityApproving(){ ## verdict
 	return 1
 }
 
-## A REFUSAL IS NEVER GATED: a refusal grants nothing, so a console person may deny any permission, permission-set or authority request, and dismiss
-## any question, whoever it was asked of, the human-owner included. Only approving needs the authority. A review, a held change and a proposal stay the human-owner's own
-## verdict (AgentsToolsManagerPendingOutcome says it is not taken), and an answer that is not a refusal is gated as it was. The one place that says which word refuses:
+## A REFUSAL IS NEVER GATED, and this is the one place that says which word refuses.
 AgentsToolsAuthorityRefusing(){ ## verdict
 	case "$1" in deny|reject|no) return 0 ;; esac
 	return 1
 }
 
-## Whether the action now running was approved by its request (MDAT_AUTHORITY_REQUEST): the
-## request of this very original, answered with an approval and not yet acted on. Taken here,
-## marked as acted on, so it lets one action run. rc 0 approved.
+## rc 0 where an approved request lets this action run; marked acted, so it runs one action.
 AgentsToolsAuthorityApproved(){ ## original (pending id or spawn id)
 	local approvedFile
 	[ -n "${MDAT_AUTHORITY_REQUEST:-}" ] || return 1
@@ -489,14 +402,12 @@ AgentsToolsAuthorityChosen(){
 	AgentsToolsAuthorityField "${MMDAPP:-/nonexistent}/.local/questions/$MDAT_AUTHORITY_REQUEST.md" chosen
 }
 
-## The refusal of a bare call, said where the caller reads it (agentsAuthorityStream `out`, a
-## served tool's result; else stderr), and logged as a refusal of this rule, which the owners role
-## can grant. rc 3.
+## Says and logs the refusal of a bare call; rc 3.
 AgentsToolsAuthorityRefuse(){ ## what is asked (words), holder, session of the run acted on, how the options are named (console|tool)
 	local refuseOut="" refuseId=""
 	refuseOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$agentsAuthorityCallerId" \
 		--session-id "${3:-none}" --tool authority --target "$2" --reason "$1" )" || refuseOut=""
-	refuseId="$( printf '%s\n' "$refuseOut" | LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' | sed -n '1p' )"
+	[[ ! "$refuseOut" =~ refusal-[0123456789abcdef-]+ ]] || refuseId="${BASH_REMATCH[0]}"
 	{
 		printf '🙋 WARNING: %s: %s needs the authority of %s, which %s does not hold, so nothing was done.\n' "${MDSC_CMD:-DistroAgentsTools}" "$1" "$2" "$agentsAuthorityCallerId"
 		if [ "${4:-console}" = tool ] ; then
@@ -511,16 +422,13 @@ AgentsToolsAuthorityRefuse(){ ## what is asked (words), holder, session of the r
 	return 3
 }
 
-## A request for the authority: posted to whom it asks and kept as a pending question in the
-## questions store, the action it lets run beside it. A session with no thread of its own is no
-## reason to refuse it: the request is asked of the owners role, which is reached without one.
-## Prints `PENDING <id> <to>`; rc 0; rc 1 where it could not be made (said on stderr).
+## Posts and keeps a request; prints `PENDING <id> <to>`.
 AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|empty), to, session of the run acted on, original, what (words), original question record (or empty), action words...
 	local openMode="$1" openConfirm="$2" openTo="$3" openSession="$4" openOriginal="$5" openWhat="$6" openQuestion="$7"
 	shift 7
 	local openKind="permission" openOptions="" openSender="magic-coordinator" openTarget="" openAddress="" openThread="" openFounder=""
 	local openThreadSession="" openUnthreaded="" openUnasked=""
-	local openOut openChannel openTs openThreadTs openAddressees openAsking openId openLine openText="" openRefusal openForm openReason openTaskText openOperation openSlotText="" openSlotChoices="" openFields="" openNames="" openMember
+	local openOut openChannel openTs openThreadTs openPeople openPeopleMembers openAddressees=() openAsking openId openLine openText="" openRefusal openForm openReason openTaskText openOperation openSlotText="" openSlotChoices="" openFields="" openNames=""
 	## A choice among answers goes as a choice: its options, beside an allow and a deny of the one proposed.
 	if [ -n "$openQuestion" ] && [ "$( AgentsToolsAuthorityField "$openQuestion" kind )" = decision ] && [ -s "${openQuestion%.md}.options" ] ; then
 		openKind="decision"
@@ -532,14 +440,12 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 	fi
 	[ -z "$openConfirm" ] || { openKind="readback" ; openOptions="" ; }
 	[ "$agentsAuthorityCallerKind" != member ] || openSender="$agentsAuthorityCallerId"
-	## Where it is asked, as the ask tools ask (AgentsHarnessAsk): a person, and a confirmation, in
-	## the owner's own conversation; a member, in the thread of the session it is in, a reply there
-	## addressed to it; a session, in its own thread, addressed to its founding run's member.
+	## Asked as the ask tools ask (AgentsHarnessAsk).
 	if [ -n "$openConfirm" ] ; then
 		openTarget="human-owner" ; openAddress="human-owner"
 	else
 		type AgentsToolsRunRouteKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
-		type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+		type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		case "$( AgentsToolsRunRouteKind "$openTo" )" in
 			person|none) openTarget="human-owner" ; openAddress="human-owner" ;;
 			member)
@@ -550,7 +456,7 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 			session)
 				case "$openTo" in
 					*:*) openAddress="${openTo#*:}" ;;
-					*) openFounder="$( AgentsToolsAuthorityFounder "$openTo" )" && openAddress="$( AgentsToolsAuthorityField "$openFounder" owner )" ;;
+					*) openFounder="$( AgentsToolsAuthorityFounder "$openTo" )" && { openFounder="${openFounder##*/}" ; AgentsSessionRunHeadersInto "${openFounder%.spawn.md}" openAddress=owner || : ; } ;;
 				esac
 				openThreadSession="${openTo%%:*}"
 				openThread="$( AgentsSessionThread "${openTo%%:*}" )"
@@ -558,23 +464,19 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 		esac
 		## Asked as the ask tools ask a member: a reply in the session's thread, addressed to it.
 		[ -n "$openTarget" ] || openTarget="$openThread"
-		## A SESSION WITH NO THREAD OF ITS OWN IS STILL ASKED. A session that never had a thread,
-		## or whose thread was not kept, has nowhere of its own to be asked in. The request goes to the owners role instead,
-		## which tops every chain and is reached without a session thread, and once it is recorded
-		## one warning says the session it could not be asked in and the request it was recorded
-		## as, so whoever asked knows where its answer stands.
+		## A session with no thread of its own is asked of the owners role, never refused.
 		if [ -z "$openTarget" ] ; then
 			openUnthreaded="$openThreadSession" ; [ -n "$openUnthreaded" ] || openUnthreaded="$openSession"
 			openUnasked="$openTo"
 			openTo="human-owner" ; openTarget="human-owner" ; openAddress="human-owner"
 		fi
 	fi
-	## Its text, in the form of a permission request (request-permission.post.format.md, with its `# Authority` words): the refused call said
-	## plainly, why it is asked, how to answer, and the refusal this request logs by its id, which an `allow-session` is granted from.
+	## Its text is a permission request; the refusal it logs is what an `allow-session` is granted from.
 	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	type AgentsToolsAskAboutLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
 	openRefusal="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$agentsAuthorityCallerId" \
-		--session-id "${openSession:-none}" --tool authority --target "$openTo" --reason "$openWhat" | LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' | sed -n '1p' )"
+		--session-id "${openSession:-none}" --tool authority --target "$openTo" --reason "$openWhat" )" || :
+	[[ "$openRefusal" =~ refusal-[0123456789abcdef-]+ ]] && openRefusal="${BASH_REMATCH[0]}" || openRefusal=""
 	if [ -z "$openRefusal" ] ; then
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the request could not be posted: its refusal could not be logged, so nothing was asked" >&2
 		return 1
@@ -600,19 +502,23 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the request to $openTo could not be posted, so nothing was asked: $( LC_ALL=C grep -m1 'ERROR' <<< "$openOut" )" >&2
 		return 1
 	}
-	openChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$openOut" )"
-	openTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$openOut" )"
-	openThreadTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$openOut" )"
-	openAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$openOut" ) $( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }' <<< "$openOut" )"
-	## The owners role tops every chain: its members' accounts answer any request. Where
-	## the role is the one SLACK_CHANNEL_HUMAN_OWNER account, this is that account alone.
-	openAddressees="$openAddressees $( AgentsToolsOwnerRoleMembers 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
-	openAddressees="$( printf '%s' "$openAddressees" | LC_ALL=C tr -s ' ' ' ' | LC_ALL=C sed -e 's/^ //' -e 's/ $//' )"
+	openChannel="" openTs="" openThreadTs="" openPeople="" openPeopleMembers=""
+	while IFS= read -r openLine ; do
+		case "$openLine" in
+			SENT_MESSAGE_CHANNEL=*) [ -n "$openChannel" ] || openChannel="${openLine#*=}" ;;
+			SENT_MESSAGE_TS=*) [ -n "$openTs" ] || openTs="${openLine#*=}" ;;
+			SENT_MESSAGE_THREAD_TS=*) [ -n "$openThreadTs" ] || openThreadTs="${openLine#*=}" ;;
+			SENT_MESSAGE_ADDRESSEES=*) [ -n "$openPeople" ] || openPeople="${openLine#*=}" ;;
+			SENT_MESSAGE_ADDRESSEE_MEMBERS=*) [ -n "$openPeopleMembers" ] || openPeopleMembers="${openLine#*=}" ;;
+		esac
+	done <<< "$openOut"
+	## The owners role tops every chain: its members' accounts answer any request, and where the role is the one SLACK_CHANNEL_HUMAN_OWNER account, that account alone.
+	openAddressees=( $openPeople $openPeopleMembers $( AgentsToolsOwnerRoleMembers 2> /dev/null ) )
 	openAsking="$( printf '%s\n' "$openOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | sed -n '1p' )"
 	[ -n "$openAsking" ] || openAsking="the-team-bot"
 	openId="$( printf '%s\n' "$openText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open "$openSender" --store questions --to "$openChannel" \
 		--session-id "$openSession" --kind "$openKind" --address-to "$openTo" --channel "$openChannel" --question-ts "$openTs" --thread-ts "${openThreadTs:-$openTs}" \
-		--addressees "$openAddressees" --asking-accounts "$openAsking" --ask-identity bot ${openOptions:+--options "$openOptions"} \
+		--addressees "${openAddressees[*]}" --asking-accounts "$openAsking" --ask-identity bot ${openOptions:+--options "$openOptions"} \
 		--request-of "$openOriginal" --requester "$agentsAuthorityCallerId" --requester-run "$agentsAuthorityCallerRun" --request-mode "$openMode" --request-what "$openWhat" ${openFields:+--fields "$openFields"} )" || openId=""
 	if [ -z "$openId" ] ; then
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the request to $openTo was posted but could not be kept, so its answer would act on nothing" >&2
@@ -634,10 +540,7 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 	printf 'PENDING %s %s\n' "$openId" "$openTo"
 }
 
-## What becomes of a request's answer, set on its record: approved, with a decision's choice
-## where one was chosen, or the text given to a text request (kind question), or denied. One that is not waited for is acted on here
-## (AgentsToolsAuthorityRequestAct); a waited one by its waiter. Prints one line; rc 1 where the
-## verdict is no answer of it.
+## Records an answer and acts on an unwaited approval; rc 1 where the verdict is no answer.
 AgentsToolsAuthorityRequestSettle(){ ## request record, verdict, answered by
 	local settleFile="$1" settleId="${1##*/}" settleVerdict settleBy="$3" settleChosen="" settleOption settleGrantOut=""
 	settleId="${settleId%.md}"
@@ -662,8 +565,7 @@ AgentsToolsAuthorityRequestSettle(){ ## request record, verdict, answered by
 			;;
 		esac
 	fi
-	## An allow for the session gives the requester the authority over the session while it lives: the `session` grant of the refusal this request logged,
-	## signed by the answerer the answer reader names. Where it names nobody, or the grant cannot be written, nothing is granted and the request stays open.
+	## `allow-session` that cannot be signed and written grants nothing and leaves the request open.
 	if [ "$settleVerdict" = "allow-session" ] ; then
 		settleGrantOut="$( AgentsToolsAuthorityGrantSession "$settleFile" "$settleBy" 2>&1 )" || {
 			printf 'NOT-GRANTED %s: %s -- nothing is granted, and the request stays open\n' "$settleId" "$( LC_ALL=C sed -n '1s/^# [^:]*: //p' <<< "$settleGrantOut" )"
@@ -679,9 +581,7 @@ AgentsToolsAuthorityRequestSettle(){ ## request record, verdict, answered by
 	local settleActed="" settleActRc=0
 	settleActed="$( AgentsToolsAuthorityRequestAct "$settleFile" )" || settleActRc=$?
 	printf '%s\n' "$settleActed"
-	## WHAT WAS ANSWERED IS SAID BACK, AND TOLD TO WHO ASKED. The answer acted on here is closed in the thread it was given in, by the one
-	## confirmation its kind's template holds (AgentsToolsEscalationConfirm, posted once), and the run that asked is told in its own
-	## session chat, which its Wait reads at its next tick: its ask lives in the questions store, which no Wait of it names.
+	## The answer is confirmed in its thread and told to the asking run, whose Wait does not read the questions store.
 	if [ "$settleActRc" = 0 ] ; then
 		type AgentsToolsEscalationConfirm > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		AgentsToolsEscalationConfirm "$settleFile" "$settleId" taken "${settleChosen:-$settleVerdict}" "$settleBy" "" "" || :
@@ -690,9 +590,7 @@ AgentsToolsAuthorityRequestSettle(){ ## request record, verdict, answered by
 	return "$settleActRc"
 }
 
-## The run that asked for a request is told its answer, and whether the action it let run did: one block in that run's session chat,
-## addressed to the member that asked, which its Wait reads at its next tick. Never fails its caller: a request with no run, or a
-## session with no folder, is told nothing.
+## Tells the asking run in its session chat; never fails its caller.
 AgentsToolsAuthorityRequesterTell(){ ## request record, the answer, answered by, the action's exit status
 	local tellFile="$1" tellRun tellBy tellSession="" tellThread="" tellWhat tellId
 	tellRun="$( AgentsToolsAuthorityField "$tellFile" requester-run )"
@@ -717,9 +615,7 @@ AgentsToolsAuthorityRequesterTell(){ ## request record, the answer, answered by,
 	return 0
 }
 
-## The authority over a session given for as long as it lives (an `allow-session` of a request): the grant of the refusal the request logged, signed by
-## whoever answered, as the answer reader names them. Never signed for anyone else: where it names nobody, none is written. The capacity it is bounded by
-## is the owners role's, since the chain's authority was the answerer's to give (the gate asked). Prints GRANT, or says why none was written.
+## The session grant of the request's refusal, signed only by the answerer the reader names.
 AgentsToolsAuthorityGrantSession(){ ## request record, answered by
 	local grantFile="$1" grantId="${1##*/}" grantBy="$2" grantSession grantRefusal grantOut
 	grantId="${grantId%.md}"
@@ -742,8 +638,7 @@ AgentsToolsAuthorityRequestAct(){ ## request record
 	while IFS= read -r actWord ; do actWords[${#actWords[@]}]="$actWord" ; done < "${actFile%.md}.action"
 	actRun="$( AgentsToolsAuthorityField "$actFile" requester-run )"
 	actBy="$( AgentsToolsAuthorityField "$actFile" requester )"
-	## THE ACTION'S OWN WORDS ARE KEPT: a failure says why, in the line this prints, instead of a bare exit code that leaves the answer applied to
-	## nothing and no reason anywhere.
+	## A failed action's own words are kept for the printed line.
 	local actOut=""
 	if [ "${actWords[0]:-}" = "@harness" ] ; then
 		actOut="$( printf '%s' "${actWords[2]:-}" | env -u CLAUDE_CODE_SESSION_ID MDAT_SPAWN_SESSION_ID="$actRun" MDAT_SPAWN_AGENT="$actBy" MDAT_AUTHORITY_REQUEST="$actId" \
@@ -764,18 +659,11 @@ AgentsToolsAuthorityRequestAct(){ ## request record
 	[ "$actRc" = 0 ]
 }
 
-## The waiter of a request: its answer awaited on its record, read once a second, with no bound
-## unless one is given. rc 0 approved, 1 denied, 124 at the bound, where the request is withdrawn
-## and its record kept, so nothing acts on it later. With --escalate-stop it answers to signals
-## (agentsAuthorityStop): TERM, INT and HUP withdraw the request as the bound does, rc 130; USR1
-## leaves it pending for the sweep, rc 125. An answer that stands on the record wins over a signal.
+## Waits on a request: rc 0 approved, 1 denied, 124 timeout, 125 left pending, 130 withdrawn.
 AgentsToolsAuthorityRequestWait(){ ## request id, bound in seconds (empty: none)
 	local waitRc=0
 	agentsAuthorityStopSaid=""
-	## An interrupted or killed wait discards its request whatever else: TERM, INT and HUP
-	## always withdraw it, so a wait ended without --escalate-stop cannot leave an open
-	## request for a later sweep to act on. USR1, the --escalate-stop feature, leaves it
-	## pending for the sweep instead.
+	## TERM, INT and HUP always withdraw, so no ended wait leaves a request a sweep would act on.
 	trap 'agentsAuthorityStopSaid=withdraw' TERM INT HUP
 	[ -z "${agentsAuthorityStop:-}" ] || trap 'agentsAuthorityStopSaid=enqueue' USR1
 	AgentsToolsAuthorityRequestWaitLoop "$@" || waitRc=$?
@@ -783,9 +671,7 @@ AgentsToolsAuthorityRequestWait(){ ## request id, bound in seconds (empty: none)
 	[ -z "${agentsAuthorityStop:-}" ] || trap - USR1
 	return "$waitRc"
 }
-## The Slack post of a request the tooling itself discarded (a wait interrupted or killed):
-## marked cancelled and edited away its How-to-answer part, as the asker's own withdraw does.
-## Best effort, and after the record is already closed, so a failed post never undoes the close.
+## Marks a discarded request's post cancelled, best effort, after the record is closed.
 AgentsToolsAuthorityRequestDiscardPost(){ ## request record
 	local discFile="$1" discChannel discTs
 	discChannel="$( AgentsToolsAuthorityField "$discFile" channel )"
@@ -796,12 +682,15 @@ AgentsToolsAuthorityRequestDiscardPost(){ ## request record
 }
 
 AgentsToolsAuthorityRequestWaitLoop(){ ## request id, bound in seconds (empty: none)
-	local waitFile waitBegan waitSecs waitReadAt=0 waitNow waitChecks=0 waitErrors=0 waitProgressAt waitProgressEvery="${MDAT_AUTHORITY_WAIT_PROGRESS_SECONDS:-300}"
+	local waitFile waitBegan waitSecs waitReadAt=0 waitNow waitChecks=0 waitErrors=0 waitProgressAt waitProgressEvery="${MDAT_AUTHORITY_WAIT_PROGRESS_SECONDS:-300}" waitStatus waitLine waitActive="" waitQuiet waitOutcome
 	case "$waitProgressEvery" in ''|*[!0123456789]*) waitProgressEvery=300 ;; esac
 	waitFile="${MMDAPP:-/nonexistent}/.local/questions/$1.md"
 	waitBegan="$( date +%s )" ; waitSecs=$SECONDS ; waitProgressAt="$waitSecs"
+	AgentsToolsAuthorityWaitActivityInto waitActive "$waitFile" "$waitBegan"
 	while : ; do
-		case "$( AgentsToolsAuthorityField "$waitFile" status )" in
+		waitStatus=""
+		{ while IFS= read -r waitLine ; do case "$waitLine" in 'status: '*) waitStatus="${waitLine#status: }" ; break ;; esac ; done < "$waitFile" ; } 2> /dev/null || :
+		case "$waitStatus" in
 			reply-received)
 				AgentsToolsAuthorityApproving "$( AgentsToolsAuthorityField "$waitFile" verdict )" || [ -n "$( AgentsToolsAuthorityField "$waitFile" chosen )" ] || return 1
 				return 0
@@ -823,16 +712,18 @@ AgentsToolsAuthorityRequestWaitLoop(){ ## request id, bound in seconds (empty: n
 			AgentsToolsAuthorityFieldSet "$waitFile" status withdrawn withdrawn-by "tooling (no answer within ${2}s)" withdrawn-at "$( date +"%Y-%m-%d %H:%M %z" )" || :
 			return 124
 		fi
-		## THE WAITER READS ITS OWN REQUEST, as a member's Wait reads its ask, and at Wait's pace (its TTL for a post: AgentsToolsAuthorityWaitTtl): the reply or the click of
-		## whoever may answer is looked for in the request's thread with the sweep's own reader and settle (AgentsToolsAuthorityRequestRead), so a request is answered with
-		## no main loop or daemon running.
+		## The waiter reads its own thread, so a request is answered with no main loop running.
 		waitNow=$SECONDS
-		if [ $(( waitNow - waitReadAt )) -ge "$( AgentsToolsAuthorityWaitTtl "$waitFile" "$waitBegan" )" ] ; then
+		waitQuiet=0
+		[ -z "$waitActive" ] || waitQuiet=$(( waitBegan + waitNow - waitSecs - waitActive ))
+		[ "$waitQuiet" -ge 0 ] || waitQuiet=0
+		if [ $(( waitNow - waitReadAt )) -ge $(( ${MDAT_AUTHORITY_WAIT_READ_SECONDS:-5} + waitQuiet / 20 )) ] ; then
 			waitReadAt="$waitNow"
-			agentsAuthorityReadOutcome=""
-			AgentsToolsAuthorityRequestRead "$waitFile" >&2 || :
+			waitOutcome=""
+			AgentsToolsAuthorityRequestRead "$waitFile" waitOutcome >&2 || :
 			waitChecks=$(( waitChecks + 1 ))
-			[ "${agentsAuthorityReadOutcome:-}" != unreadable ] || waitErrors=$(( waitErrors + 1 ))
+			[ "$waitOutcome" != unreadable ] || waitErrors=$(( waitErrors + 1 ))
+			AgentsToolsAuthorityWaitActivityInto waitActive "$waitFile" "$waitBegan"
 			continue
 		fi
 		## It says now and then that it is alive: how long it has waited, and how many looks it has made, how many of them failed.
@@ -844,21 +735,21 @@ AgentsToolsAuthorityRequestWaitLoop(){ ## request id, bound in seconds (empty: n
 	done
 }
 
-## The pace of the waiter, Wait's own TTL for a post: 5 seconds and 1 more for every 20 it has been quiet, from the newest thing seen of it (its ask, or the last
-## reply that was told what to reply, or the start of this wait where that is later), with no cap, so a request nobody answers is looked at ever more rarely and never
-## dropped.
-AgentsToolsAuthorityWaitTtl(){ ## request record, the time this wait began
-	local ttlNow ttlActivity ttlQuiet ttlOther
-	ttlNow="$( date +%s )" ; ttlActivity="$( AgentsToolsAuthorityField "$1" question-ts )" ; ttlActivity="${ttlActivity%%.*}"
-	case "$ttlActivity" in ''|*[!0123456789]*) ;; *) [ "$ttlActivity" -ge "${2:-0}" ] || ttlActivity="${2:-0}" ;; esac
-	for ttlOther in "$( AgentsToolsAuthorityField "$1" told-unclear )" "$( AgentsToolsAuthorityField "$1" told-unthreaded )" ; do
-		ttlOther="${ttlOther%%.*}"
-		case "$ttlOther" in ''|*[!0123456789]*) continue ;; esac
-		[ -n "$ttlActivity" ] && [ "$ttlOther" -le "$ttlActivity" ] || ttlActivity="$ttlOther"
-	done
-	case "$ttlActivity" in ''|*[!0123456789]*) ttlActivity="$ttlNow" ;; esac
-	ttlQuiet=$(( ttlNow - ttlActivity )) ; [ "$ttlQuiet" -ge 0 ] || ttlQuiet=0
-	printf '%d\n' $(( ${MDAT_AUTHORITY_WAIT_READ_SECONDS:-5} + ttlQuiet / 20 ))
+## Newest activity of a request, for the wait's pace: 5 s plus 1 s per 20 s quiet, uncapped.
+AgentsToolsAuthorityWaitActivityInto(){ ## variable, request record, the time this wait began
+	local actLine actStamp actNewest="" actDashes=0
+	{ while IFS= read -r actLine ; do
+		case "$actLine" in
+			---) actDashes=$(( actDashes + 1 )) ; [ "$actDashes" -lt 2 ] || break ;;
+			'question-ts: '*|'told-unclear: '*|'told-unthreaded: '*)
+				actStamp="${actLine#*: }" ; actStamp="${actStamp%%.*}"
+				case "$actStamp" in ''|*[!0123456789]*) continue ;; esac
+				case "$actLine" in 'question-ts: '*) [ "$actStamp" -ge "${3:-0}" ] || actStamp="${3:-0}" ;; esac
+				[ -n "$actNewest" ] && [ "$actStamp" -le "$actNewest" ] || actNewest="$actStamp"
+			;;
+		esac
+	done < "$2" ; } 2> /dev/null || :
+	printf -v "$1" '%s' "$actNewest"
 }
 
 ## A span of seconds in words: 40s, 12m, 5h, 5h 35m.
@@ -870,11 +761,7 @@ AgentsToolsAuthoritySpan(){ ## seconds
 	fi
 }
 
-## THE GATE, asked by every operation that acts on another run's question or on a run: whether
-## the caller may act, set in agentsAuthorityOutcome -- `act` (it holds the authority, or its
-## request is approved), `pending` (a request is made, and PENDING said), `refused` (said),
-## `denied` or `timeout`. The escalation words are agentsAuthorityMode and agentsAuthorityTimeout
-## (AgentsToolsAuthorityFlags); AgentsToolsAuthorityExit says what the operation returns.
+## THE GATE of every action on another run: sets agentsAuthorityOutcome.
 AgentsToolsAuthorityGate(){ ## what (words), original (pending id or spawn id), run record acted on (or empty), original question record (or empty), how options are named (console|tool), action words...
 	local gateWhat="$1" gateOriginal="$2" gateRecord="$3" gateQuestion="$4" gateNamed="$5" gateHolder gateSession="" gateTo gateOpened gateId gateRc=0 gateConfirm="" gateExisting gateAge
 	shift 5
@@ -886,14 +773,16 @@ AgentsToolsAuthorityGate(){ ## what (words), original (pending id or spawn id), 
 	AgentsToolsAuthorityCaller
 	gateHolder="$( AgentsToolsRunRoute "$gateRecord" )"
 	## The session of the run acted on: its record's; a run with no record here is a session of its own.
-	[ -z "$gateRecord" ] || gateSession="$( AgentsToolsAuthorityField "$gateRecord" session-id )"
+	local gateRun="${gateRecord##*/}"
+	type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+	[ -z "$gateRecord" ] || AgentsSessionRunHeadersInto "${gateRun%.spawn.md}" gateSession=session-id || :
 	[ -n "$gateSession" ] || [ -n "$gateQuestion" ] || gateSession="$gateOriginal"
 	! AgentsToolsAuthorityHolds "$gateHolder" "$gateSession" || return 0
 	## Whom a question is asked of answers it: the address it names (its `address-to`).
 	[ -z "$gateQuestion" ] || ! AgentsToolsAuthorityAddressHeld "$( AgentsToolsAuthorityField "$gateQuestion" address-to )" || return 0
 	## A console account mapped to an owner: the owner confirms, in its own channel.
 	! AgentsToolsAuthorityOwnerMapped || gateConfirm="yes"
-	## A verdict only the human-owner gives (agentsAuthorityForceConfirm, set by the caller for one call): whoever is at the console, it goes to him as a confirmation, never as a refusal.
+	## agentsAuthorityForceConfirm: a verdict only the human-owner gives is a confirmation, never a refusal.
 	[ -z "${agentsAuthorityForceConfirm:-}" ] || gateConfirm="yes"
 	if [ -z "${agentsAuthorityMode:-}" ] && [ -z "$gateConfirm" ] ; then
 		agentsAuthorityOutcome="refused"
@@ -901,8 +790,7 @@ AgentsToolsAuthorityGate(){ ## what (words), original (pending id or spawn id), 
 		return 3
 	fi
 	if [ -n "$gateConfirm" ] ; then gateTo="human-owner" ; else gateTo="$( AgentsToolsAuthorityTarget "$gateHolder" )" ; fi
-	## A call asks once. Asked again for the same action on the same original, it JOINS the request it made: that request is waited on by both, and its answer settles
-	## both, whether the first was waited for or left to the sweep (an enqueued one becomes a waited one: whoever waits on it acts). Said plainly, never silent.
+	## A call asks once: asked again it joins its open request.
 	gateExisting="$( AgentsToolsAuthorityOpenRequestFor "$gateOriginal" "$gateWhat" )"
 	if [ -n "$gateExisting" ] ; then
 		gateId="$gateExisting"
@@ -956,24 +844,21 @@ AgentsToolsAuthorityGate(){ ## what (words), original (pending id or spawn id), 
 	esac
 }
 
-## What the gate's outcome makes an operation do: rc 0 go on and act; rc 1 end, with the code it
-## returns in agentsAuthorityExit -- 0 pending, 3 refused, 1 denied, 124 at the timeout.
-AgentsToolsAuthorityExit(){
-	agentsAuthorityExit=""
+## rc 0 act; rc 1 end with the code put in the named variable.
+AgentsToolsAuthorityExit(){ ## variable
+	printf -v "$1" '%s' ""
 	case "${agentsAuthorityOutcome:-}" in
 		act) return 0 ;;
-		pending) agentsAuthorityExit=0 ;;
-		refused) agentsAuthorityExit=3 ;;
-		timeout) agentsAuthorityExit=124 ;;
-		withdrawn) agentsAuthorityExit=130 ;;
-		*) agentsAuthorityExit=1 ;;
+		pending) printf -v "$1" 0 ;;
+		refused) printf -v "$1" 3 ;;
+		timeout) printf -v "$1" 124 ;;
+		withdrawn) printf -v "$1" 130 ;;
+		*) printf -v "$1" 1 ;;
 	esac
 	return 1
 }
 
-## A request answered with the escalation answer, by whom it asks, or by one the owners role
-## granted the authority in its session (AgentsToolsAuthorityCaller first). Prints one line; rc 1
-## where it is not that caller's to answer.
+## Answers a request; rc 1 where it is not the caller's to answer.
 AgentsToolsAuthorityRequestAnswer(){ ## request record, verdict, console (where the caller is a person at the console: it may refuse any request)
 	local answerTo answerId="${1##*/}"
 	answerId="${answerId%.md}"
@@ -990,17 +875,13 @@ AgentsToolsAuthorityRequestAnswer(){ ## request record, verdict, console (where 
 	AgentsToolsAuthorityRequestSettle "$1" "$2" "$agentsAuthorityCallerId"
 }
 
-## The thread of one open request read, and the request settled by what stands there: the one step of the sweep, and of the waiter of that request. A request
-## text-answered or answered by word or emoji is settled (AgentsToolsAuthorityRequestSettle); a reply that names no answer, and a message the owner wrote in the
-## direct conversation outside the thread, answer nothing, and the person is told once what to reply (AgentsToolsAuthorityRequestTell). One line for what was done.
-AgentsToolsAuthorityRequestRead(){ ## request record
+## Reads one request's thread and settles it: the step of the sweep, the waiter and the console poll.
+AgentsToolsAuthorityRequestRead(){ ## request record, variable for `read` or `unreadable` (optional)
 	local readFile="$1" readId="${1##*/}" readOut readVerdict readAuthor readText readStamp
 	readId="${readId%.md}"
 	[ "$( AgentsToolsAuthorityField "$readFile" status )" = reply-pending ] || return 0
 	[ -n "$( AgentsToolsAuthorityField "$readFile" request-of )" ] || return 0
-	## THE OWNERS ROLE: a request to the role is answered by its members' conversation,
-	## and the kind's quorum rule decides their answers. A single member, or the `first` rule, is
-	## the single-answer path below, unchanged.
+	## A request to the owners role is decided by its quorum first.
 	if AgentsToolsAuthorityQuorumRead "$readFile" ; then
 		return 0
 	fi
@@ -1010,7 +891,7 @@ AgentsToolsAuthorityRequestRead(){ ## request record
 		"$( AgentsToolsAuthorityField "$readFile" channel )" "$( AgentsToolsAuthorityField "$readFile" question-ts )" "$( AgentsToolsAuthorityField "$readFile" thread-ts )" \
 		"$( AgentsToolsAuthorityField "$readFile" addressees )" true 2> /dev/null )" || readOut=""
 	readVerdict="${readOut%%$'\n'*}"
-	agentsAuthorityReadOutcome="read" ; case "${readVerdict%%$'\t'*}" in ''|UNREADABLE) agentsAuthorityReadOutcome="unreadable" ;; esac
+	[ -z "${2:-}" ] || case "${readVerdict%%$'\t'*}" in ''|UNREADABLE) printf -v "$2" unreadable ;; *) printf -v "$2" read ;; esac
 	if [ "${readVerdict%%$'\t'*}" = RETURNED ] && [ "$( AgentsToolsAuthorityField "$readFile" kind )" = question ] ; then
 		readText="$( printf '%s\n' "$readOut" | LC_ALL=C awk -F'\t' '$1 == "CLARIFY" && $4 != "" && ! lineSeen++ { text = $0 ; sub( /^[^\t]*\t[^\t]*\t[^\t]*\t/, "", text ) ; print text "\t" $3 ; }' )"
 		[ -z "$readText" ] || readVerdict="$readText"
@@ -1018,7 +899,7 @@ AgentsToolsAuthorityRequestRead(){ ## request record
 	case "${readVerdict%%$'\t'*}" in
 		''|UNREADABLE) return 0 ;;
 		OPEN)
-			## Nothing in the thread. A message the owner wrote in the direct conversation, outside the thread, is read by no one: said once, with what to reply.
+			## A direct message outside the thread answers nothing: the person is told once.
 			readStamp="$( AgentsToolsAuthorityRequestUnthreaded "$readFile" )"
 			[ -z "$readStamp" ] || AgentsToolsAuthorityRequestTell "$readFile" unthreaded "$readStamp"
 			return 0
@@ -1034,8 +915,7 @@ AgentsToolsAuthorityRequestRead(){ ## request record
 	AgentsToolsAuthorityRequestSettle "$readFile" "${readVerdict%%$'\t'*}" "${readAuthor:-the owners role}"
 }
 
-## The newest message an accepted author wrote in the same direct conversation after the ask, outside its thread (a conversation's history holds no reply of a
-## thread): its ts. Nothing for a request asked in a channel, or when none was written.
+## ts of an accepted author's newest direct message after the ask, outside its thread.
 AgentsToolsAuthorityRequestUnthreaded(){ ## request record
 	local unFile="$1" unChannel unTs unWork
 	unChannel="$( AgentsToolsAuthorityField "$unFile" channel )" ; unTs="$( AgentsToolsAuthorityField "$unFile" question-ts )"
@@ -1050,9 +930,7 @@ AgentsToolsAuthorityRequestUnthreaded(){ ## request record
 			END { print newest ; }'
 }
 
-## The post that says a request was withdrawn before an answer: a plain line to the request's thread, so the person who was
-## asked knows the asker's wait ended (a signal, or its bound) and nothing acts on the request. Nothing is posted where the
-## record names no thread. One line, WITHDREW.
+## Says in the request's thread that it was withdrawn; prints WITHDREW.
 AgentsToolsAuthorityRequestWithdrawn(){ ## request record
 	local wdFile="$1" wdChannel wdTs wdTo
 	wdChannel="$( AgentsToolsAuthorityField "$wdFile" channel )" ; wdTs="$( AgentsToolsAuthorityField "$wdFile" thread-ts )"
@@ -1066,9 +944,7 @@ AgentsToolsAuthorityRequestWithdrawn(){ ## request record
 	printf 'WITHDREW %s\n' "${wdFile%.md}"
 }
 
-## Tells the person, once for what it answers, what to reply to a request that was not answered: a post in the request's thread by the team bot, from the block
-## of the request's template (request-permission.post.format.md, `# Authority`), and the stamp kept on the record. kind: unclear (a reply that names no answer) or
-## unthreaded (a message outside the thread). One line, TOLD.
+## Tells the person once what to reply (kind unclear or unthreaded); prints TOLD.
 AgentsToolsAuthorityRequestTell(){ ## request record, kind, stamp (the ts it is told for)
 	local tellFile="$1" tellText tellTo tellId
 	[ "$( AgentsToolsAuthorityField "$tellFile" "told-$2" )" != "$3" ] || return 0
@@ -1076,8 +952,7 @@ AgentsToolsAuthorityRequestTell(){ ## request record, kind, stamp (the ts it is 
 	tellText="$( ASKP_BLOCK="Authority/$2" AgentsToolsAskPostFill block request-permission.post.format.md "" 2> /dev/null )" || :
 	[ -n "$tellText" ] || return 0
 	tellId="${tellFile##*/}" ; tellId="${tellId%.md}" ; tellTo="$( AgentsToolsAuthorityField "$tellFile" address-to )"
-	## AN ASK OF THE HUMAN-OWNER IS ANSWERED IN HIS DIRECT CONVERSATION, named by its D id or by his own U or W id: a tell for one that stands in any other
-	## conversation, a client's included, is not posted there.
+	## AN ASK OF THE HUMAN-OWNER is told only in his direct conversation, never a client's.
 	case "${tellTo##*:}:$( AgentsToolsAuthorityField "$tellFile" channel )" in human-owner:D*|human-owner:U*|human-owner:W*) ;; human-owner:*) return 0 ;; esac
 	AgentsToolsAuthorityFieldSet "$tellFile" "told-$2" "$3" || :
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
@@ -1086,40 +961,51 @@ AgentsToolsAuthorityRequestTell(){ ## request record, kind, stamp (the ts it is 
 	printf 'TOLD %s: %s -- %s\n' "$tellId" "$2" "${tellText%%$'\n'*}"
 }
 
-## The sweep of the questions store: every open request whose answer stands in its thread is
-## settled (AgentsToolsAuthorityRequestRead). A text request takes no answer word, so its
-## thread reads as returned: its first reply there, as written, is its answer. One line for
-## each that was. The time of the sweep is kept, so that a call that leaves a request for the
-## sweep can say whether one runs on this host (AgentsToolsAuthoritySweepAge).
-AgentsToolsAuthorityRequestsSweep(){
-	local sweepFile
-	type AgentsToolsEscalationThreadVerdict > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-	mkdir -p "${MMDAPP:-/nonexistent}/.local/temp" 2> /dev/null && date +%s > "${MMDAPP}/.local/temp/mdat-authority-sweep-at" 2> /dev/null || :
-	for sweepFile in "${MMDAPP:-/nonexistent}/.local/questions"/*.md ; do
-		[ -f "$sweepFile" ] || continue
-		AgentsToolsAuthorityRequestRead "$sweepFile" || :
-	done
+## The open requests of the questions store, one awk over it: `<file>|<request-of>|<requester>|<checked-at>|<request-what>` a line, the separator \x1c.
+AgentsToolsAuthorityOpenRows(){
+	set -- "${MMDAPP:-/nonexistent}/.local/questions"/*.md
+	[ -f "$1" ] || return 0
+	LC_ALL=C awk '
+		function rowSay() { if ( headStatus == "reply-pending" && headOf != "" ) { print headFile "\034" headOf "\034" headBy "\034" headChecked "\034" headWhat ; } ; }
+		function headTake( headName, headNow ) { return ( headNow == "" && index( $0, headName ": " ) == 1 ) ? substr( $0, length( headName ) + 3 ) : headNow ; }
+		FNR == 1 { rowSay() ; headFile = FILENAME ; dashCount = 0 ; headStatus = "" ; headOf = "" ; headBy = "" ; headChecked = "" ; headWhat = "" ; }
+		$0 == "---" { dashCount++ ; next ; }
+		dashCount == 1 {
+			headStatus = headTake( "status", headStatus ) ; headOf = headTake( "request-of", headOf ) ; headBy = headTake( "requester", headBy ) ;
+			headChecked = headTake( "checked-at", headChecked ) ; headWhat = headTake( "request-what", headWhat ) ;
+		}
+		END { rowSay() ; }
+	' "$@" 2> /dev/null
 }
 
-## THE CONSOLE POLLS ITS OWN REQUESTS, and only those: while it is open, the requests this caller itself made (enqueued or waited), no one's else, among them
-## the team's process flow. Each is looked at as the wait looks at it (AgentsToolsAuthorityRequestRead, at Wait's TTL for a post, kept as `checked-at` on the record), and
-## an answer found acts through the same tooling call (the settle of an enqueued request acts; a waited one is acted on by its waiter). One line for each that was settled.
+## Settles every open request answered in its thread, and keeps the sweep's time.
+AgentsToolsAuthorityRequestsSweep(){
+	local sweepFile sweepRest
+	mkdir -p "${MMDAPP:-/nonexistent}/.local/temp" 2> /dev/null && date +%s > "${MMDAPP}/.local/temp/mdat-authority-sweep-at" 2> /dev/null || :
+	## On descriptor 3: what reads a request may read its own stdin.
+	while IFS=$'\x1c' read -r sweepFile sweepRest <&3 ; do
+		[ -z "$sweepFile" ] || AgentsToolsAuthorityRequestRead "$sweepFile" || :
+	done 3<<< "$( AgentsToolsAuthorityOpenRows )"
+}
+
+## THE CONSOLE POLLS ITS OWN REQUESTS, and no one else's.
 AgentsToolsAuthorityRequestsPollOwn(){
-	local pollFile pollNow pollChecked
+	local pollFile pollOf pollBy pollChecked pollWhat pollNow pollActive pollQuiet
 	AgentsToolsAuthorityCaller
-	## Only the person at the console polls: a member that reads its count polls nothing, since the process flow of the team is not the console's.
+	## A member polls nothing.
 	[ "${agentsAuthorityCallerKind:-}" != member ] || return 0
-	for pollFile in "${MMDAPP:-/nonexistent}/.local/questions"/*.md ; do
-		[ -f "$pollFile" ] || continue
-		[ "$( AgentsToolsAuthorityField "$pollFile" status )" = reply-pending ] || continue
-		[ -n "$( AgentsToolsAuthorityField "$pollFile" request-of )" ] || continue
-		[ "$( AgentsToolsAuthorityField "$pollFile" requester )" = "$agentsAuthorityCallerId" ] || continue
+	while IFS=$'\x1c' read -r pollFile pollOf pollBy pollChecked pollWhat <&3 ; do
+		[ -n "$pollFile" ] && [ "$pollBy" = "$agentsAuthorityCallerId" ] || continue
 		pollNow="$( date +%s )"
-		pollChecked="$( AgentsToolsAuthorityField "$pollFile" checked-at )" ; case "$pollChecked" in ''|*[!0123456789]*) pollChecked=0 ;; esac
-		[ $(( pollNow - pollChecked )) -ge "$( AgentsToolsAuthorityWaitTtl "$pollFile" 0 )" ] || continue
+		case "$pollChecked" in ''|*[!0123456789]*) pollChecked=0 ;; esac
+		AgentsToolsAuthorityWaitActivityInto pollActive "$pollFile" 0
+		pollQuiet=0
+		[ -z "$pollActive" ] || pollQuiet=$(( pollNow - pollActive ))
+		[ "$pollQuiet" -ge 0 ] || pollQuiet=0
+		[ $(( pollNow - pollChecked )) -ge $(( ${MDAT_AUTHORITY_WAIT_READ_SECONDS:-5} + pollQuiet / 20 )) ] || continue
 		AgentsToolsAuthorityFieldSet "$pollFile" checked-at "$pollNow" || :
 		AgentsToolsAuthorityRequestRead "$pollFile" || :
-	done
+	done 3<<< "$( AgentsToolsAuthorityOpenRows )"
 }
 
 ## How long ago the sweep last ran on this host, in seconds, or `never`: a sweep is the main loop's pass.
@@ -1131,13 +1017,9 @@ AgentsToolsAuthoritySweepAge(){
 
 ## The open request this caller made for that very action on that original, if any: its id. A call asks once; asked again it finds the request it made.
 AgentsToolsAuthorityOpenRequestFor(){ ## original, what (words)
-	local openedFile
-	for openedFile in "${MMDAPP:-/nonexistent}/.local/questions"/*.md ; do
-		[ -f "$openedFile" ] || continue
-		[ "$( AgentsToolsAuthorityField "$openedFile" status )" = reply-pending ] || continue
-		[ "$( AgentsToolsAuthorityField "$openedFile" request-of )" = "$1" ] || continue
-		[ "$( AgentsToolsAuthorityField "$openedFile" request-what )" = "$2" ] || continue
-		[ "$( AgentsToolsAuthorityField "$openedFile" requester )" = "${agentsAuthorityCallerId:-}" ] || continue
+	local openedFile openedOf openedBy openedChecked openedWhat
+	while IFS=$'\x1c' read -r openedFile openedOf openedBy openedChecked openedWhat ; do
+		[ -n "$openedFile" ] && [ "$openedOf" = "$1" ] && [ "$openedWhat" = "$2" ] && [ "$openedBy" = "${agentsAuthorityCallerId:-}" ] || continue
 		openedFile="${openedFile##*/}" ; printf '%s\n' "${openedFile%.md}" ; return 0
-	done
+	done <<< "$( AgentsToolsAuthorityOpenRows )"
 }

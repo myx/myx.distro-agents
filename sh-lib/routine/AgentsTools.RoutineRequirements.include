@@ -339,7 +339,7 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 		deliverables)
 			## ONE ITEM A LINE, AND NO ITEM HOLDS THE LIST'S SEPARATOR: the item a review judges keeps
 			## them joined by `;` on one header line (AgentsReviewToReview), and reads them back by that same
-			## character (AgentsReviewPromptPost), so an item holding one would reach the judge as two.
+			## character (AgentsTools.ReviewPromptPost.include), so an item holding one would reach the judge as two.
 			## The routine's own lines are read here, builtins only: a start is a call path, and the shared
 			## reader would fork. A kind routine's lines need no second read, because that file is a routine
 			## itself and this same requirement is asked of it where it is saved.

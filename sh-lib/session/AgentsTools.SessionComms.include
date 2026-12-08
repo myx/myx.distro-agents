@@ -122,7 +122,7 @@ AgentsToolsCommsActivityPass(){ ## now
 	touch -r "$MMDAPP/.local/agents/spawned" "$actStore/.idle" 2> /dev/null || :
 	AgentsSpawnedStoreStampInto actStamp "$MMDAPP"
 	case "$actStamp:$actClock" in *[!0123456789:]*|:*|*:) actStamp="" ;; esac
-	type AgentsEventTrackPostQueueLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include" dummy-arg
+	type AgentsEventTrackPostQueueLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackPost.include"
 	type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
 	type AgentsEventTrackFeedPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
 	type AgentsToolsSessionRecordLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
@@ -826,9 +826,10 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 			## reference that says which Slack message it became. A post stored with no local id, of an older release, has none.
 			if [ -n "$postLocal" ] ; then
 				type AgentsToolsCommsCachePostLink > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
-				AgentsToolsCommsCacheSlackDir "$postMember" "$( [ "$postIdentity" = "bot" ] && printf true || printf false )" "${postChannel#client:}" "${postThread#*:}" 2> /dev/null || :
+				local linkDir=""
+				AgentsToolsCommsCacheSlackDirInto linkDir "$postMember" "$( [ "$postIdentity" = "bot" ] && printf true || printf false )" "${postChannel#client:}" "${postThread#*:}" 2> /dev/null || :
 				postText="$( printf '%s\n' "$postPayload" | LC_ALL=C awk -v path=text -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
-				[ -z "${agentsCommsCacheDir:-}" ] || AgentsToolsCommsCachePostLink "$agentsCommsCacheDir" "$postMember" "$postLocal" "" "$postTs" "$postText" || :
+				[ -z "$linkDir" ] || AgentsToolsCommsCachePostLink "$linkDir" "$postMember" "$postLocal" "" "$postTs" "$postText" || :
 			fi
 			## The copies of this post in the sessions whose thread it went into take the same ts (kept when it was queued).
 			postCopies="$( AgentsToolsSessionChatDir "$postSession" 2> /dev/null )/chat.copies/$postNo"

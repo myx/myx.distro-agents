@@ -11,7 +11,6 @@ AgentsToolsGrantsHoldsDir(){ ## folder
 	return 1
 }
 
-agentsGrantsHere="${harnessHere:-$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib}"
 agentsGrantsIndexVersion="myx.distro grants.index 1"
 agentsGrantsSessionVersion="myx.distro session.permissions.index 2"
 agentsGrantsHeader=""
@@ -37,7 +36,7 @@ AgentsToolsGrantsIndexFresh(){ ## workspace, index file
 		"$freshWs/.local/agents/permissions.registry" "$freshWs/.local/agents/directories.registry" "$freshWs/.local/agents/members.index" \
 		"$freshShared/permissions.registry" "$freshShared/directories.registry" "$freshShared/members.registry" "$freshShared/member-homes.registry" \
 		"$freshShared/known-workspaces.registry" "$freshShared/known-workspaces.registry.imported" "$agentsGrantsSkillsetRoot" "$freshHomeSkills" \
-		"$agentsGrantsHere/grants/AgentsTools.Grants.include" "$agentsGrantsHere/grants/AgentsGrantsPattern.awk" "$agentsGrantsHere/grants/AgentsGrantsIndexBuild.awk" \
+		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsIndexBuild.awk" \
 		"$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" \
 	; do
 		[ ! -e "$freshSrc" ] || [ "$freshFile" -nt "$freshSrc" ] || return 1
@@ -137,9 +136,9 @@ AgentsToolsGrantsIndexText(){ ## workspace
 			done
 			cd "$textProbe" 2> /dev/null && cd -P . 2> /dev/null || continue
 			[ "${PWD%/}$textRest" = "$textBase" ] || printf 'real\t%s\t%s\n' "$textBase" "${PWD%/}$textRest"
-		done <<< "$( printf '%s\n' "$textStream" | LC_ALL=C awk -v mode=bases -f "$agentsGrantsHere/grants/AgentsGrantsPattern.awk" -f "$agentsGrantsHere/grants/AgentsGrantsIndexBuild.awk" )"
+		done <<< "$( printf '%s\n' "$textStream" | LC_ALL=C awk -v mode=bases -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsIndexBuild.awk" )"
 	)"
-	printf '%s\n%s\n' "$textReal" "$textStream" | LC_ALL=C awk -v self="${textWs##*/}" -f "$agentsGrantsHere/grants/AgentsGrantsPattern.awk" -f "$agentsGrantsHere/grants/AgentsGrantsIndexBuild.awk"
+	printf '%s\n%s\n' "$textReal" "$textStream" | LC_ALL=C awk -v self="${textWs##*/}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsIndexBuild.awk"
 }
 
 AgentsToolsGrantsIndexWrite(){ ## workspace
@@ -516,7 +515,7 @@ AgentsToolsGrantsItemRuns(){ ## workspace, session id, member
 			session) [ "$runsValue" = "-" ] || { AgentsSessionFolderInto runsFolder "$runsWs" "$runsValue" && runsSession="$runsFolder" ; } ;;
 			store) AgentsSessionFolderInto runsFolder "$runsWs" "$runsValue" || continue ; runsStores="$runsStores$runsFolder"$'\n' ;;
 		esac
-	done < <( agentsGrantsItemRunsMember="$3" agentsGrantsItemRunsOwn="$2" LC_ALL=C awk -f "$agentsGrantsHere/grants/AgentsGrantsItemRuns.awk" ${runsFiles[@]+"${runsFiles[@]}"} 2> /dev/null )
+	done < <( agentsGrantsItemRunsMember="$3" agentsGrantsItemRunsOwn="$2" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsItemRuns.awk" ${runsFiles[@]+"${runsFiles[@]}"} 2> /dev/null )
 	[ -n "$runsItem" ] && [ -n "$runsStores" ] || return 1
 	agentsGrantsItemRunsItem="$runsItem" ; agentsGrantsItemRunsSession="$runsSession" ; agentsGrantsItemRunsStores="${runsStores%$'\n'}"
 	return 0
@@ -574,11 +573,11 @@ AgentsToolsGrantsSessionText(){ ## workspace, member, session id, sandbox input,
 	export agentsGrantsSessionHeader agentsGrantsSandboxIn agentsGrantsSandboxOut agentsGrantsOrigin
 	if [ -n "$agentsGrantsIndexFile" ] ; then
 		LC_ALL=C awk -v member="$2" -v commonApart=1 \
-			-f "$agentsGrantsHere/grants/AgentsGrantsPattern.awk" -f "$agentsGrantsHere/grants/AgentsGrantsSessionIndex.awk" \
+			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsSessionIndex.awk" \
 			"$agentsGrantsIndexFile" ${textFiles[@]+"${textFiles[@]}"}
 	else
 		printf '%s\n' "$agentsGrantsIndexText" | LC_ALL=C awk -v member="$2" -v commonApart=1 \
-			-f "$agentsGrantsHere/grants/AgentsGrantsPattern.awk" -f "$agentsGrantsHere/grants/AgentsGrantsSessionIndex.awk" \
+			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsSessionIndex.awk" \
 			- ${textFiles[@]+"${textFiles[@]}"}
 	fi
 }
@@ -842,7 +841,7 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 				if [ "$listCow" = "-" ] ; then listCow="" ; else AgentsSessionFolderInto listCow "$listWs" "$listCow" || continue ; fi
 				AgentsToolsGrantsItemRunsLive "$listItem" "$listCow" || continue
 				agentsGrantsItemRuns="$agentsGrantsItemRuns$listStore"$'\t'"$listItem"$'\t'"${listCow:--}"$'\t\n'
-			done < <( agentsGrantsItemRunsMember="$2" agentsGrantsItemRunsOwn="" LC_ALL=C awk -f "$agentsGrantsHere/grants/AgentsGrantsItemRuns.awk" ${listRecords[@]+"${listRecords[@]}"} 2> /dev/null )
+			done < <( agentsGrantsItemRunsMember="$2" agentsGrantsItemRunsOwn="" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsItemRuns.awk" ${listRecords[@]+"${listRecords[@]}"} 2> /dev/null )
 		fi
 	fi
 	while IFS= read -r listStore ; do
@@ -862,6 +861,6 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 	export agentsGrantsEnded agentsGrantsUsed agentsGrantsBoard agentsGrantsOpenStates agentsGrantsItemRuns
 	{ if [ -n "$agentsGrantsIndexFile" ] ; then cat "$agentsGrantsIndexFile" ; else printf '%s\n' "$agentsGrantsIndexText" ; fi ; } \
 		| LC_ALL=C awk -v mode=list -v member="$2" -v now="$( date -u +%s )" -v ttl="$listTtl" \
-			-f "$agentsGrantsHere/grants/AgentsGrantsPattern.awk" -f "$agentsGrantsHere/grants/AgentsGrantsSessionIndex.awk" \
+			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsSessionIndex.awk" \
 			- ${listFiles[@]+"${listFiles[@]}"}
 }

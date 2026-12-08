@@ -84,7 +84,7 @@ type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 					[ -n "$runLines" ] || continue
 					## Each operation as the line the tracking thread shows for it, by the tracking
 					## post's own renderer and its template; no post is made, and nothing is written.
-					type AgentsEventTrackPostRender > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include"
+					type AgentsEventTrackPostRender > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackPost.include"
 					runRows="$( printf '%s\n' "$runLines" | ETP_ROWS=1 AgentsEventTrackPostRender feed "$runMember" "" "" - \
 						| MDAT_MANAGER_SPAWN="$runSpawn" MDAT_MANAGER_MEMBER="$runMember" LC_ALL=C awk -v transcriptMode=feed -f "$transcriptLib/transcript/AgentsSessionTranscriptFormat.awk" -f "$transcriptLib/manager/AgentsManagerSessionTranscript.awk" )"
 					[ -n "$runRows" ] || continue

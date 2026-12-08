@@ -12,9 +12,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigSend="$rigPkg/sh-lib/slack/AgentsTools.InternOpCommsSlackSend.include"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigSend" ] || rigRefuse "the send include is not at the origin: $rigSend"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSendUnreachableCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -36,12 +34,12 @@ rigAssert(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPass=$(( 
 ## The report, as the send path calls it: its standard output is the line.
 rigReport(){ ## addressees, sender
 	env -i MMDAPP="$rigWs" HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		bash -c '. "$1" ; AgentsToolsCommsSlackUnreachableReport "$2" "$3"' rig "$rigSend" "$1" "$2" 2>&1
+		bash -c '. "$1" ; AgentsToolsCommsSlackUnreachableReport "$2" "$3"' rig "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.CommsSlackPresentation.include "$1" "$2" 2>&1
 }
 
 echo "-- 1. an addressee with no spawn record is named (S5.4) --"
 rigAssert "the unreachable member is named"  "$( rigReport magic-tester magic-coordinator | sed -n 1p )" "SENT_MESSAGE_UNREACHABLE_MEMBERS=magic-tester"
-rigAssert "and it is said plainly"  "$( rigReport magic-tester magic-coordinator | sed -n 2p )" "NOTE: no live run of magic-tester: the message was posted, and is read at that member's next start"
+rigAssert "and it is said plainly"  "$( rigReport magic-tester magic-coordinator | sed -n 2p )" "NOTE: no live run of magic-tester: the message was posted, and is read at that member’s next start"
 
 echo "-- 2. control: an addressee whose run is alive is not named --"
 mkdir -p "$rigWs/.local/agents/spawned/rig-run"

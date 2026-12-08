@@ -85,7 +85,6 @@
 		local hookSrcDir="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client-hooks"
 		local hookRecords hookRecord hookInstallName hookInstallNames="" hookSrcFile hookDstFile hookDstTmp
 		hookRecords="$(
-			harnessHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.include" || exit 1
 			AgentsHarnessHooksIndexWrite "$workspace" || exit 1
 			AgentsHarnessHooksIndexRecords "$workspace/.local/agents/harness.hooks.index" || exit 1

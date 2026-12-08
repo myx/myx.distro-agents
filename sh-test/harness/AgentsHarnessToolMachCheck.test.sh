@@ -26,7 +26,7 @@ rigAssert(){ ## what is asserted, got, want
 ## One call's record, its whole time set to 20 s before now; the shell text runs first, as the tool would, then the record is written.
 ## Prints `<dur_ms> <mach_ms>`.
 rigMeta(){ ## shell text, run as the tool
-	( harnessHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" ; harnessScratch="$rigTmp/scratch" ; mkdir -p "$harnessScratch"
+	( harnessScratch="$rigTmp/scratch" ; mkdir -p "$harnessScratch"
 	  . "$rigTranscript" 2> /dev/null ; . "$rigLib" 2> /dev/null
 	  agentsTranscriptT0=$(( $( date +%s )000 - 20000 )) ; harnessToolRunMs=""
 	  eval "$1"

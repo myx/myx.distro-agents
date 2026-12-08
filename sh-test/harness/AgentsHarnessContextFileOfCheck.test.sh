@@ -24,7 +24,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigOf(){ ## sandbox folder, spawn id
-	( harnessHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" ; . "$rigLib" 2> /dev/null ; AgentsHarnessContextFileOf "$1" "$2" )
+	( . "$rigLib" 2> /dev/null ; AgentsHarnessContextFileOf "$1" "$2" )
 }
 rigRoot="$rigTmp/spawned/sess-folder"
 mkdir -p "$rigRoot"

@@ -18,18 +18,13 @@ case "$1" in
 	--intern-op-agent-spawn-proxy)
 		shift
 		type AgentsSessionRunSandboxInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+		type AgentsToolsStartStepBegin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnStartSteps.include"
 		AgentsToolsStartStepBegin
 		local opContext="<no --context given>"
-		local ctxWanted="" ctxArg
-		for ctxArg in "$@" ; do
-			if [ -n "$ctxWanted" ] ; then
-				opContext="$ctxArg" ; ctxWanted="" ; continue
-			fi
-			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
-		done
 		local callerName="$1"
 		shift || :
 		type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
+		local spawnMemberWorkspace="$MMDAPP" spawnPayingWorkspace="$MMDAPP"
 		case "$callerName" in
 			'') ;;
 			*)
@@ -38,13 +33,9 @@ case "$1" in
 				[ -z "$spawnBrought" ] || local -x MDAT_SKILLSET_ROOT="${spawnBrought%%$'\t'*}"
 				type AgentsToolsTeamMemberStartCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 				AgentsToolsTeamMemberStartCheck "$callerName" "${MDAT_SKILLSET_ROOT:-}/$callerName" "--intern-op-agent-spawn-proxy" || { set +e ; return 1 ; }
+				[ -z "$spawnBrought" ] || spawnMemberWorkspace="${spawnBrought#*$'\t'}"
 				[ -z "$spawnBrought" ] || AgentsToolsMemberSettingsBorrowedSay "$callerName" "--intern-op-agent-spawn-proxy" "${spawnBrought#*$'\t'}"
 			;;
-		esac
-		local spawnMemberWorkspace="$MMDAPP" spawnPayingWorkspace="$MMDAPP"
-		case "$callerName" in
-			'') ;;
-			*) [ -z "$spawnBrought" ] || spawnMemberWorkspace="${spawnBrought#*$'\t'}" ;;
 		esac
 		## The session reads the member set root of its start workspace; an invited member's root, set above, stays.
 		type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
@@ -77,7 +68,7 @@ case "$1" in
 		local parentMemberSaid=""
 		local restartedFromSaid=""
 		local spawnDescription=""
-		local securityTierSaid=""
+		local securityTier=""
 		local routineSelector="" routineDefault="false" prefixRoutineSelector="" routineChainSaid=""
 		local checklistItemsSaid=""
 		while [ $# -gt 0 ] ; do
@@ -149,6 +140,7 @@ case "$1" in
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $agentsSpawnTrackedItemOption requires <board-item-name>" >&2
 						set +e ; return 1
 					fi
+					type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 					AgentsToolsAssertBareName "$2" "<board-item-name>" agent-spawn-proxy || { set +e ; return 1 ; }
 					trackedItemSaid="$2"
 					shift 2
@@ -249,6 +241,7 @@ case "$1" in
 						set +e ; return 1
 					fi
 					## Names a directory, so the bare-name gate runs before any path is composed.
+					type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 					AgentsToolsAssertBareName "$2" "<tracking-name>" agent-spawn-proxy || { set +e ; return 1 ; }
 					trackingName="$2"
 					shift 2
@@ -262,11 +255,13 @@ case "$1" in
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --session-id requires <session-id>" >&2
 						set +e ; return 1
 					fi
+					type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 					AgentsToolsAssertBareName "$2" "<session-id>" agent-spawn-proxy || { set +e ; return 1 ; }
 					joinSessionId="$2"
 					shift 2
 				;;
 				--conversation)
+					type AgentsToolsSpawnConversationThreadValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.include"
 					if ! AgentsToolsSpawnConversationThreadValid "${2:-}" ; then
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --conversation requires <channel>:<thread-ts>, got: ${2:-}" >&2
 						set +e ; return 1
@@ -280,6 +275,7 @@ case "$1" in
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --calling-member requires <team-member>" >&2
 						set +e ; return 1
 					fi
+					type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 					AgentsToolsAssertBareName "$2" "--calling-member" agent-spawn-proxy || { set +e ; return 1 ; }
 					callingMemberSaid="$2"
 					shift 2
@@ -289,11 +285,13 @@ case "$1" in
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --parent-session requires <session-id>" >&2
 						set +e ; return 1
 					fi
+					type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 					AgentsToolsAssertBareName "$2" "--parent-session" agent-spawn-proxy || { set +e ; return 1 ; }
 					parentSessionSaid="$2"
 					shift 2
 				;;
 				--review-by)
+					type AgentsToolsRunRouteValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 					if ! AgentsToolsRunRouteValid "${2:-}" ; then
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --review-by requires a reviewer: <session>[:<member>], <member>, <name>.routine, user-<account>, human-owner or none, got: ${2:-}" >&2
 						set +e ; return 1
@@ -306,6 +304,7 @@ case "$1" in
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --parent-member requires <team-member>" >&2
 						set +e ; return 1
 					fi
+					type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 					AgentsToolsAssertBareName "$2" "--parent-member" agent-spawn-proxy || { set +e ; return 1 ; }
 					parentMemberSaid="$2"
 					shift 2
@@ -315,6 +314,7 @@ case "$1" in
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --restarted-from requires <spawn-id>" >&2
 						set +e ; return 1
 					fi
+					type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 					AgentsToolsAssertBareName "$2" "--restarted-from" agent-spawn-proxy || { set +e ; return 1 ; }
 					restartedFromSaid="$2"
 					shift 2
@@ -324,6 +324,7 @@ case "$1" in
 					shift
 				;;
 				--reports-to)
+					type AgentsToolsRunRouteValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 					if ! AgentsToolsRunRouteValid "${2:-}" ; then
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --reports-to requires <session>[:<member>], <member>, user-<account> or human-owner, got: ${2:-}" >&2
 						set +e ; return 1
@@ -343,7 +344,7 @@ case "$1" in
 				;;
 				--security-tier)
 					case "${2:-}" in
-						private|system|shared|public) securityTierSaid="$2" ;;
+						private|system|shared|public) securityTier="$2" ;;
 						*)
 							echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --security-tier requires private, system, shared or public, got: ${2:-}" >&2
 							set +e ; return 1
@@ -360,6 +361,7 @@ case "$1" in
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --context: value required" >&2
 						set +e ; return 1
 					fi
+					opContext="$2"
 					shift 2
 				;;
 				*)
@@ -437,6 +439,7 @@ case "$1" in
 		local itemRoute="" itemPreset="" itemEffort="" itemTier="" itemThinking=""
 		local -x MDAT_SPAWN_EFFORT=""
 		if [ "$sourceMode" = "board" ] ; then
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			AgentsToolsAssertBareName "$fromBoardName" "<board-item-name>" agent-spawn-proxy || { set +e ; return 1 ; }
 			type AgentsToolsBoardStateFoldersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || { set +e ; return 1 ; }
 			local readArgs=( "$fromBoardName" --context "$opContext" ) boardFolder boardFolders=()
@@ -497,7 +500,6 @@ case "$1" in
 					rm -f "$dutyKeptFile" ; dutyKeptId=""
 				fi
 				if [ -n "$dutyKeptId" ] ; then
-					dutyKeptHeld=no
 					type AgentsSessionChecklistFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
 					type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 					AgentsSessionChecklistFileInto dutyKeptGiven "$dutyKeptId" "$callerName" || dutyKeptGiven=""
@@ -573,6 +575,7 @@ case "$1" in
 			vault)
 				trackedMode="true"
 				trackedItemName="$fromVaultName"
+				type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 				AgentsToolsAssertBareName "$fromVaultName" "<vault-item-name>" agent-spawn-proxy || { set +e ; return 1 ; }
 				case "$fromVaultName" in *.*) ;; *) fromVaultName="$fromVaultName.md" ; trackedItemName="$fromVaultName" ;; esac
 				spawnContext="$( AgentsToolsDataRead "$fromVaultName" --lookup-folder "$MDAT_DATA_ROOT/vault" --context "$opContext" )" || { set +e ; return 1 ; }
@@ -580,6 +583,7 @@ case "$1" in
 			audit)
 				trackedMode="true"
 				trackedItemName="$fromAuditName"
+				type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 				AgentsToolsAssertBareName "$fromAuditName" "<audit-item-name>" agent-spawn-proxy || { set +e ; return 1 ; }
 				local auditReadArgs=( "$fromAuditName" --context "$opContext" ) auditReadFolder
 				while IFS= read -r auditReadFolder ; do
@@ -632,10 +636,7 @@ case "$1" in
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRoutineBrief.include"
 			[ -z "$spawnProxyRoutineBriefEnded" ] || { set +e ; return 1 ; }
 		fi
-		local securityTier=""
-		if [ -n "$securityTierSaid" ] ; then
-			securityTier="$securityTierSaid"
-		elif [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
+		if [ -z "$securityTier" ] && [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
 			type AgentsToolsRoutineSecurityTier > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 			securityTier="$( AgentsToolsRoutineSecurityTier "$routineFilePath" 2> /dev/null )" || :
 		fi
@@ -670,6 +671,7 @@ case "$1" in
 
 		## A brief relaying thread messages continues them; only an arrival line may name the request thread.
 		local derivedThread
+		type AgentsToolsSpawnConversationThreadValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.include"
 		while IFS= read -r derivedThread ; do
 			[ -n "$derivedThread" ] || continue
 			case " $conversationThreads " in *" $derivedThread "*) ;; *) conversationThreads="$conversationThreads${conversationThreads:+ }$derivedThread" ;; esac
@@ -815,8 +817,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 
-		local timestamp receiptId
-		timestamp="$( date -u +%Y%m%dT%H%M%SZ )"
+		local receiptId spawnStampUtc="$( date -u +%Y%m%dT%H%M%SZ )"
 
 		local parentSessionId="${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}"
 
@@ -845,11 +846,7 @@ case "$1" in
 				startedByRoutine="${startedByRoutine%.routine.md}" ; startedByRoutine="${startedByRoutine#*.}"
 			else
 				AgentsSessionFolderFilesInto startedRecords "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" "$CLAUDE_CODE_SESSION_ID" .checklist.md
-				for startedRecord in ${startedRecords[@]+"${startedRecords[@]}"} ; do
-					startedRecord="${startedRecord##*/}"
-					startedByMember="${startedRecord%.checklist.md}"
-					break
-				done
+					startedByMember="${startedRecords[0]:-}" ; startedByMember="${startedByMember##*/}" ; startedByMember="${startedByMember%.checklist.md}"
 			fi
 			[ -z "$startedByMember" ] || spawnStartedBy="$startedByMember, ${startedByRoutine:-root harness}"
 		fi
@@ -880,13 +877,14 @@ case "$1" in
 			set +e ; return 1
 		fi
 
-		receiptId="spawn-proxy-$timestamp-$$-${MDAT_SPAWN_SESSION_ID:0:8}"
+		receiptId="spawn-proxy-$spawnStampUtc-$$-${MDAT_SPAWN_SESSION_ID:0:8}"
 
 		export MDAT_SPAWN_AGENT="$callerName"
 		## A caller that blocks cannot send DISMISSED, so that wait rule is lifted for it.
 		export MDAT_SPAWN_CALLER_WAITS="$waitMode"
 
 		local sessionId="$MDAT_SPAWN_SESSION_ID" sessionOfCaller=""
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		if [ -n "$joinSessionId" ] ; then
 			sessionId="$joinSessionId"
 		elif [ -n "$sessionNew" ] || [ "$sessionThreadMode" = "event-track" ] ; then
@@ -935,6 +933,7 @@ case "$1" in
 		fi
 		[ -z "$parentSessionSaid" ] || parentSession="$parentSessionSaid"
 		[ -z "$parentNoneSaid" ] || parentSession=""
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$parentSession" "the parent session" agent-spawn-proxy 2> /dev/null || parentSession=""
 		if [ -n "$reportsToSaid" ] ; then
 			reportsTo="$reportsToSaid"
@@ -948,7 +947,9 @@ case "$1" in
 				[ -z "$reportsTo" ] || reportsTo="user-$reportsTo"
 			fi
 		fi
+		type AgentsToolsRunRouteValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 		AgentsToolsRunRouteValid "$reportsTo" || reportsTo=""
+		type AgentsToolsSessionSeatHolder > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 		local seatHolder=""
 		if seatHolder="$( AgentsToolsSessionSeatHolder "$sessionId" "$callerName" )" && [ "$seatHolder" != "$restartedFromSaid" ] ; then
 			## A HOLDER THAT NO LONGER RUNS HOLDS NOTHING: a seat a killed run left behind refused every start of its session for ever.
@@ -1201,6 +1202,7 @@ case "$1" in
 			## Said to the member making this call where it can be addressed, never to the one that joined.
 			local joinedArgs=( "$callerName" "$sessionThread" --identity-bot ) joinedTo="" joinedLine=""
 			type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			if [ -n "$spawnCallMember" ] && [ "$spawnCallMember" != "$callerName" ] && AgentsToolsAssertBareName "$spawnCallMember" "the calling member" agent-spawn-proxy 2> /dev/null \
 				&& AgentsToolsTeamMemberDirectory "$spawnCallMember" > /dev/null 2>&1 ; then
 				joinedTo="$spawnCallMember"
@@ -1419,6 +1421,7 @@ case "$1" in
 			AgentsToolsGrantsStoreTouch "$parentSessionId" "$MMDAPP" > /dev/null 2>&1 || :
 		;; esac
 		if [ -n "$restartedFromSaid$resumeFrom$resumeContextFile" ] ; then
+			type AgentsToolsSpawnProxyRootMarkClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.include"
 			AgentsToolsSpawnProxyRootMarkClear "$sessionId" || :
 		fi
 		[ -z "$sessionThread" ] || printf '%s\n' "$sessionThread" > "$sandboxRoot/session.thread"
@@ -1487,7 +1490,7 @@ case "$1" in
 		AgentsToolsStartStepMark input-scan
 		if [ -n "$workDutyDispatchFile" ] ; then
 			type AgentsToolsWorkDutyDispatchVariables > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.include"
-			spawnContext="$( printf '%s\n\n%s\n' "$spawnContext" "$( AgentsToolsWorkDutyDispatchVariables "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$timestamp" "$inputScanFile" "$callerName" )" )"
+			spawnContext="$( printf '%s\n\n%s\n' "$spawnContext" "$( AgentsToolsWorkDutyDispatchVariables "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$spawnStampUtc" "$inputScanFile" "$callerName" )" )"
 		fi
 		AgentsToolsSpawnSandboxFillInput "$sandboxInput" "$spawnContext" "$sandboxItem" "$callerName" "$conversationThreads" "$inputScanFile"
 		## A duty's first cycle gets its scan as its first input, never inside the start task (which a rewind restores and which holds no scan): the harness takes the file this names as the input of its first cycle.
@@ -1583,6 +1586,7 @@ case "$1" in
 			trap 'AgentsToolsSpawnProxyHeld INT' INT
 			trap 'AgentsToolsSpawnProxyHeld QUIT' QUIT
 			set +e
+			type AgentsToolsSpawnProxyShellNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
 			AgentsToolsSpawnProxyShellNote
 			local detachFd
 			for (( detachFd = 3 ; detachFd < 64 ; detachFd++ )) ; do
@@ -1627,7 +1631,7 @@ case "$1" in
 			AgentsToolsSpawnProxyEventTrackLaunched "$eventTrackThread" "$callerName" "$MDAT_SPAWN_LAUNCH_MARKER" "$spawnCliResolved" 4>&- &
 			launchedPid=$!
 			launchedBegan="$( AgentsToolsSpawnProxyHelperBegan "$launchedPid" )"
-			[ -z "$transcriptRel" ] || { AgentsToolsStartStepMark brief-launch ; AgentsTranscriptMilestone "$MDAT_SPAWN_SESSION_ID" "$( AgentsToolsStartStepsSay "$scanStepsFile" )" 2>/dev/null ; } || :
+			[ -z "$transcriptRel" ] || { AgentsToolsStartStepMark brief-launch ; type AgentsTranscriptMilestone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include" ; AgentsTranscriptMilestone "$MDAT_SPAWN_SESSION_ID" "$( AgentsToolsStartStepsSay "$scanStepsFile" )" 2>/dev/null ; } || :
 			if [ -n "$resumeContextFile" ] ; then
 				type AgentsToolsSpawnProxyHarnessResumeRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.HarnessResume.include"
 				AgentsToolsSpawnProxyHarnessResumeRun "$sessionId" "$sessionThread" "$conversationThreads" "$spawnContext" \
@@ -1666,6 +1670,7 @@ case "$1" in
 			AgentsToolsSpawnProxyEventTrackLaunchedPost "$eventTrackThread" "$callerName" "$MDAT_SPAWN_LAUNCH_MARKER" "$spawnCliResolved" || :
 			bgHandback="seen" ; [ "${agentsSpawnProxyHandbackMissing:-}" != "yes" ] || bgHandback="missing"
 			AgentsToolsSpawnProxyHandbackNotice "" "$callerName" "$eventTrackThread" "" || :
+			type AgentsToolsSpawnProxyEndNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.include"
 			AgentsToolsSpawnProxyEndNotice "$sandboxTracking" "$bgHandback" "" "" || :
 			AgentsToolsSpawnProxyEventTrackClose "$eventTrackThread" "$callerName" "$bgOutcome" "$bgExitCode" "$MDAT_SPAWN_LAUNCH_MARKER" "$outputFile" 0 0 "$eventTrackStart" || :
 			local spawnCollected=""
@@ -1698,6 +1703,7 @@ case "$1" in
 		if [ -z "$spawnLaunched" ] && [ "$spawnLaunchRc" != "0" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-agent-spawn-proxy: $callerName was not started: no agent CLI was launched, so its session ran nothing and nothing will hand back. Its console ended rc=$spawnLaunchRc. What it reported follows, from $outputFile:" >&2
 			{ LC_ALL=C tail -n 20 "$outputFile" 2> /dev/null || : ; } >&2
+			type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
 			AgentsToolsSpawnProxyCloseSandbox "$sandboxTracking" failed "$spawnLaunchRc" "no agent CLI was launched" || :
 			set +e ; return 1
 		fi

@@ -5,7 +5,7 @@
 ## AgentsTools.ToolingTemplate.include -- the one rule for where the template of a message
 ## the tooling produces automatically lives: this package's own sh-lib/templates/, never the
 ## skillset, so a template and the code that fills it are always the same version. Sourced
-## by AgentsTools.InternOpEventTrackPost.include, AgentsTools.InternOpSpawnPrepareBrief.include
+## by AgentsTools.EventTrackPost.include, AgentsTools.InternOpSpawnPrepareBrief.include
 ## and AgentsTools.AskPost.include. Function-only.
 ## It also carries the one way a template is filled by its marks, `{{slot}}` and
 ## `[[ kept only when every slot in it has a value ]]`: AgentsToolsToolingTemplateFill, over

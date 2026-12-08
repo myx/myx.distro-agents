@@ -70,12 +70,10 @@ export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigStore" MDLT_ORIGIN="$rigOrigin" HOME=
 export MDAT_WORKSPACE_MODE=team-rig MDAT_HARNESS_CONTEXT=on MDAT_SPAWN_SANDBOX_ROOT="$rigTmp/sandbox"
 unset CLAUDE_CODE_SESSION_ID MDAT_SESSION_ID harnessSessionId
 ## The harness's own names the context functions read, set before the includes load: the context
-## include builds its awk list from `harnessHere` at load time. The check calls the one function the
 ## model loop calls, not a copy of its body.
-harnessHere="$rigHere"
 harnessWire="OpenAiChat"
 harnessScratch="$rigScratch"
-harnessProviderName="DeepSeek" ; harnessModel="rig-main" ; harnessHost="rig.invalid" ; harnessTier=normal
+HARNESS_PROVIDER_NAME="DeepSeek" ; harnessModel="rig-main" ; harnessHost="rig.invalid" ; harnessTier=normal
 harnessAgent="rig-member" ; harnessToolsJson='[]' ; harnessMcpToolsJson=''
 harnessRound=1
 set +u

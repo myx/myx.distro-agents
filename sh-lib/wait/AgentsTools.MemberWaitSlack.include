@@ -387,17 +387,17 @@ AgentsWaitThreadCached(){ ## member, <channel>:<thread ts>, the rendering file, 
 	local tcNow="${roundNow:-}"
 	type AgentsToolsCommsCacheSlackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" || return 1
 	case "$tcNow" in ''|*[!0123456789]*) tcNow="$( date +%s )" ;; esac
-	local tcServed="" tcTtl="${MDAT_SLACK_THREAD_CACHE_SECONDS:-15}" tcRc=0
+	local tcDir="" tcServed="" tcTtl="${MDAT_SLACK_THREAD_CACHE_SECONDS:-15}" tcRc=0
 	case "$tcTtl" in ''|*[!0123456789]*) tcTtl=15 ;; esac
 	## Says to the caller that the file is as it left it, so it keeps what it made of it (agentsWaitThreadUnchanged).
 	agentsWaitThreadUnchanged=""
 	case "$2" in
 		*[!A-Za-z0-9.:]*|:*|*:) ;;
 		*:*)
-			if AgentsToolsCommsCacheSlackDir "$1" "${4:-false}" "${2%%:*}" "${2#*:}" ; then
-				AgentsToolsCommsCacheInterest "$agentsCommsCacheDir" "$tcNow" "$tcTtl"
+			if AgentsToolsCommsCacheSlackDirInto tcDir "$1" "${4:-false}" "${2%%:*}" "${2#*:}" ; then
+				AgentsToolsCommsCacheInterest "$tcDir" "$tcNow" "$tcTtl"
 				## Served into this file already, from a pull still inside its TTL: the file holds it, and is not written again.
-				if [ -f "$3" ] && AgentsToolsCommsCacheState "$agentsCommsCacheDir" && [ $(( tcNow - agentsCommsCacheAt )) -lt "$tcTtl" ] ; then
+				if [ -f "$3" ] && AgentsToolsCommsCacheState "$tcDir" && [ $(( tcNow - agentsCommsCacheAt )) -lt "$tcTtl" ] ; then
 					case " ${agentsWaitThreadServed:-} " in *" $3=$agentsCommsCacheAt "*) agentsWaitThreadUnchanged="yes" ; return 0 ;; esac
 				fi
 			fi
@@ -405,7 +405,7 @@ AgentsWaitThreadCached(){ ## member, <channel>:<thread ts>, the rendering file, 
 	esac
 	AgentsToolsCommsCacheSlackThread "$1" "$2" "$3" "$4" "$tcNow" || tcRc=$?
 	## What this file now holds, by the pull it came from.
-	if [ "$tcRc" = 0 ] && [ -n "${agentsCommsCacheDir:-}" ] && AgentsToolsCommsCacheState "$agentsCommsCacheDir" ; then
+	if [ "$tcRc" = 0 ] && [ -n "$tcDir" ] && AgentsToolsCommsCacheState "$tcDir" ; then
 		agentsWaitThreadServed="${agentsWaitThreadServed:-} $3=$agentsCommsCacheAt"
 	fi
 	return "$tcRc"

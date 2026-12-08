@@ -10,13 +10,13 @@
 ## Exchanges only where one is declared, and only where the bearer is absent or its margin
 ## is spent -- which is why the header below reads one variable in both cases.
 AgentsHarnessRefreshBearer(){
-	[ -n "$harnessTokenExchange" ] || return 0
+	[ -n "$HARNESS_TOKEN_EXCHANGE" ] || return 0
 	local exchangeNow="$( date +%s )"
 	[ -z "$harnessBearer" ] || [ "$exchangeNow" -ge "$harnessBearerGoodUntil" ] || return 0
 	local exchangeOut="$( printf '%s' "$harnessToken" | AgentsExchangeBearer )"
 	harnessBearer="${exchangeOut%% *}"
 	if [ -z "$harnessBearer" ] ; then
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: Agents${harnessTokenExchange}Exchange.sh returned no bearer for the credential named in $harnessCredentialNames -- this leg cannot authenticate" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: Agents${HARNESS_TOKEN_EXCHANGE}Exchange.sh returned no bearer for the credential named in $HARNESS_CREDENTIAL_NAMES -- this leg cannot authenticate" >&2
 		exit 1
 	fi
 	## Two fields or none: a single field is the bearer, and its expiry is then unknown.
@@ -31,10 +31,10 @@ AgentsHarnessRefreshBearer(){
 	## A lifetime shorter than the margin cannot be margined, and absorbing that silently
 	## re-exchanges on every attempt for the rest of the run.
 	if [ "$harnessBearerGoodUntil" -le "$exchangeNow" ] ; then
-		echo "${harnessWarn}⚠️  bearer lifetime is under the 300s margin${harnessOff} ${harnessDim}-- Agents${harnessTokenExchange}Exchange.sh returned an expiry $(( exchangeExpiry - exchangeNow ))s away; using it unmargined, which is a mis-parsed TTL or a very short-lived token${harnessOff}" >&2
+		echo "${harnessWarn}⚠️  bearer lifetime is under the 300s margin${harnessOff} ${harnessDim}-- Agents${HARNESS_TOKEN_EXCHANGE}Exchange.sh returned an expiry $(( exchangeExpiry - exchangeNow ))s away; using it unmargined, which is a mis-parsed TTL or a very short-lived token${harnessOff}" >&2
 		harnessBearerGoodUntil="$exchangeExpiry"
 	fi
-	printf '%s\n' "${harnessDim}🔑 bearer exchanged via Agents${harnessTokenExchange}Exchange.sh -- $(( harnessBearerGoodUntil - exchangeNow ))s until the next exchange${harnessOff}" >&2
+	printf '%s\n' "${harnessDim}🔑 bearer exchanged via Agents${HARNESS_TOKEN_EXCHANGE}Exchange.sh -- $(( harnessBearerGoodUntil - exchangeNow ))s until the next exchange${harnessOff}" >&2
 }
 
 ## Each call's id, name and arguments, read ONCE per round into harnessCallIds/Names/Args

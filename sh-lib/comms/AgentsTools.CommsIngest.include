@@ -133,12 +133,13 @@ AgentsCommsIngestSlack(){ ## member, the channel id, [--as-bot] [--folder <path>
 	done
 	case "$ingestChannel" in ''|-*|*[!A-Za-z0-9._-]*) echo "⛔ ERROR: the ingest takes one channel id, got: $ingestChannel" >&2 ; return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: the ingest needs a workspace" >&2 ; return 1 ; }
-	type AgentsToolsCommsCacheSlackDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
-	AgentsToolsCommsCacheSlackDir "$ingestMember" "$ingestAsBot" "$ingestChannel" || { echo "⛔ ERROR: the ingest could not resolve the cache folder of $ingestChannel" >&2 ; return 1 ; }
+	type AgentsToolsCommsCacheSlackDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
+	local ingestDir=""
+	AgentsToolsCommsCacheSlackDirInto ingestDir "$ingestMember" "$ingestAsBot" "$ingestChannel" || { echo "⛔ ERROR: the ingest could not resolve the cache folder of $ingestChannel" >&2 ; return 1 ; }
 	## A CALLER THAT KNOWS THE FOLDER HANDS IT: a bot read resolves a folder of its own, and a source listed from one folder must write back
 	## to that folder, or its events, its pointer and its pass's due test sit in two places.
-	[ -z "$ingestFolder" ] || agentsCommsCacheDir="$ingestFolder"
-	local ingestDir="$agentsCommsCacheDir" ingestRows ingestHistory=() ingestBody ingestTarget ingestTargets=""
+	[ -z "$ingestFolder" ] || ingestDir="$ingestFolder"
+	local ingestRows ingestHistory=() ingestBody ingestTarget ingestTargets=""
 	local pagedPages=()
 	if [ -z "$ingestFloor" ] && [ -f "$ingestDir/.ingest.txt" ] ; then
 		IFS= read -r ingestFloor 2> /dev/null < "$ingestDir/.ingest.txt" || ingestFloor=""

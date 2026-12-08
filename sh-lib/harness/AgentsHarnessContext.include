@@ -33,7 +33,7 @@ harnessContextFrom=0
 harnessContextFeed=""
 harnessContextLastAssistant=0
 harnessContextResumed=0
-harnessContextAwk=( -f "$harnessHere/harness/AgentsHarnessJsonField.awk" -f "$harnessHere/transcript/AgentsSessionTranscriptFormat.awk" -f "$harnessHere/harness/AgentsHarnessContextTranscript.awk" )
+harnessContextAwk=( -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContextTranscript.awk" )
 
 type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 
@@ -133,7 +133,7 @@ AgentsHarnessContextBegin(){ ## from (default 0)
 	harnessContextLastAssistant=0
 	beginTools="$( AgentsHarnessContextToolsJson )"
 	beginTemp="$harnessContextFile.$$"
-	AgentsHarnessContextEscapeInto beginAgent "${harnessAgent:-}" ; AgentsHarnessContextEscapeInto beginService "${harnessProviderName:-}"
+	AgentsHarnessContextEscapeInto beginAgent "${harnessAgent:-}" ; AgentsHarnessContextEscapeInto beginService "${HARNESS_PROVIDER_NAME:-}"
 	AgentsHarnessContextEscapeInto beginModel "${harnessModel:-}" ; AgentsHarnessContextEscapeInto beginHost "${harnessHost:-}"
 	AgentsHarnessContextEscapeInto beginMachine "$( AgentsHarnessContextMachine )" ; AgentsHarnessContextEscapeInto beginPrompt "${harnessPrompt:-}"
 	AgentsTranscriptNowInto beginNow 2> /dev/null || beginNow="$( date +%s )"
@@ -166,7 +166,7 @@ AgentsHarnessContextBegin(){ ## from (default 0)
 		done
 	} > "$beginTemp" 2>/dev/null && mv -f "$beginTemp" "$harnessContextFile" 2>/dev/null || {
 		rm -f "$beginTemp" 2>/dev/null
-		echo "${harnessWarn}⚠️  WARNING:${harnessOff} $harnessSelfName: the model context could not be kept in $harnessContextFile -- this run carries on without it, and cannot be resumed" >&2
+		echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: the model context could not be kept in $harnessContextFile -- this run carries on without it, and cannot be resumed" >&2
 		harnessContextFile=""
 		agentsTranscriptFromLog=""
 		return 0
@@ -285,7 +285,7 @@ AgentsHarnessContextReply(){
 ## A header field of a context file, decoded.
 AgentsHarnessContextHeader(){ ## file, field
 	local headerValue
-	headerValue="$( head -1 "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -v sentinel=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+	headerValue="$( head -1 "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -v sentinel=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 	printf '%s' "${headerValue%X}"
 }
 
@@ -372,8 +372,8 @@ AgentsHarnessContextResume(){
 		resumeWhy="$resumeFile does not parse: $resumeCount"
 	elif [ "$( AgentsHarnessContextHeader "$resumeFile" model )" != "$harnessModel" ] ; then
 		resumeWhy="the context was kept for model $( AgentsHarnessContextHeader "$resumeFile" model ), this run is $harnessModel"
-	elif [ "$( AgentsHarnessContextHeader "$resumeFile" service )" != "$harnessProviderName" ] ; then
-		resumeWhy="the context was kept for service $( AgentsHarnessContextHeader "$resumeFile" service ), this run is $harnessProviderName"
+	elif [ "$( AgentsHarnessContextHeader "$resumeFile" service )" != "$HARNESS_PROVIDER_NAME" ] ; then
+		resumeWhy="the context was kept for service $( AgentsHarnessContextHeader "$resumeFile" service ), this run is $HARNESS_PROVIDER_NAME"
 	elif [ "$( AgentsHarnessContextHeader "$resumeFile" api_host )" != "$harnessHost" ] ; then
 		resumeWhy="the context was kept for API host $( AgentsHarnessContextHeader "$resumeFile" api_host ), this run is $harnessHost"
 	elif [ "$( AgentsHarnessContextHeader "$resumeFile" wire )" != "$harnessWire" ] ; then
@@ -388,12 +388,12 @@ AgentsHarnessContextResume(){
 		resumeWhy="the context holds no message"
 	fi
 	if [ -n "$resumeWhy" ] ; then
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_RESUME_CONTEXT cannot be resumed here -- $resumeWhy. Nothing was sent." >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_RESUME_CONTEXT cannot be resumed here -- $resumeWhy. Nothing was sent." >&2
 		return 1
 	fi
 	resumeDir="$harnessScratch/resume"
 	mkdir -p "$resumeDir" && LC_ALL=C awk -v mode=extract -v dir="$resumeDir" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} "$resumeFile" > /dev/null 2>&1 || {
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the records of $resumeFile could not be read back. Nothing was sent." >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the records of $resumeFile could not be read back. Nothing was sent." >&2
 		return 1
 	}
 	## The system line's own bytes: `{"type":"system","text":"` ... `"}`.
@@ -442,9 +442,9 @@ AgentsHarnessContextResume(){
 		harnessExtraHeaders="${harnessExtraHeaders//$agentsWirePromptCacheKey/$resumeKey}"
 		agentsWirePromptCacheKey="$resumeKey"
 	fi
-	resumeTools="$( sed -n 3p "$resumeFile" | LC_ALL=C awk -v path=cksum -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+	resumeTools="$( sed -n 3p "$resumeFile" | LC_ALL=C awk -v path=cksum -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 	[ "$resumeTools" = "$( AgentsHarnessContextToolsJson | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 ; }' )" ] \
-		|| echo "${harnessWarn}⚠️  WARNING:${harnessOff} $harnessSelfName: the tool set differs from the one the context was kept with -- resuming anyway, but the prompt cache will not cover the tools" >&2
+		|| echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: the tool set differs from the one the context was kept with -- resuming anyway, but the prompt cache will not cover the tools" >&2
 	## The corrections are the new user turn; the task a later restart re-renders keeps both.
 	resumeTask="$( AgentsHarnessContextHeader "$resumeFile" task )"
 	resumeRoots="$( AgentsHarnessContextResumeRoots "${agentsWireSystemJson:-}${harnessMessages[0]:-}${harnessMessages[1]:-}" )"

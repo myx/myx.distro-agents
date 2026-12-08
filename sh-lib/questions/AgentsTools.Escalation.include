@@ -2,21 +2,9 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.Escalation.include -- a typed question's verdict, read, given or forwarded.
-##
-## An escalation is a ConfirmReadback, EscalateDecision, RequestPermission or ProposeApprove.
-## Its pending-reply record keeps what an answer is judged against: the kind, the thread,
-## the accounts that may answer and the accounts that asked. A verdict is applied in
-## one place, here: the record closes carrying it, and an allow on a permission is
-## written as a grant from the refusal record, signed by whoever answered.
-## The review prompt of a handback (kind review) is read and applied here too: its verdict
-## is given through the review flow, signed by who answered (AgentsTools.ReviewFlow.include).
-## So is the prompt of a change held for approval (kind change): an approve applies the kept
-## change, a reject drops it, and both are the human-owner's alone (AgentsTools.InternOpChange.include).
-##
-## Function-only: sourced for its definitions, never run. The dispatcher that runs an
-## escalation operation is AgentsTools.MemberEscalation.include, which loads this library
-## before each operation it dispatches.
+## AgentsTools.Escalation.include -- a typed question's verdict, read, given or forwarded; every verdict is applied here.
+## Functions only, loaded by AgentsTools.MemberEscalation.include. Claim and note: MAGIC.md,
+## "The claim and the verdict note of an applied answer".
 ##
 
 ## One frontmatter field of a record, or empty.
@@ -30,8 +18,7 @@ AgentsToolsEscalationField(){ ## record file, field
 	done < "$1"
 }
 
-## Upserts header fields through this package's own header writer. Pairs of key, value. Written aside and put in place by one
-## rename, as every writer of a pending record writes it: no reader sees it half written, and the stamp of the store moves.
+## Upserts header fields, written aside and renamed in, so no reader sees a record half written.
 AgentsToolsEscalationUpsert(){ ## record file, key, value, ...
 	local upsertFile="$1" upsertOps="" upsertBody
 	shift
@@ -66,8 +53,7 @@ AgentsToolsEscalationRecorded(){ ## record file, request id
 	[ -z "$recordedValue" ] || printf 'CHANGE: %s\n' "$recordedValue"
 }
 
-## The permission an allow on this record would approve, as "<tool>\t<natural target>"
-## lines: the refused call of a permission, every extra of a permission set.
+## What an allow would approve, as `<tool>\t<target>` lines: a permission's refused call, a set's every entry.
 AgentsToolsEscalationAsked(){ ## record file
 	local askedKind askedSession askedRefusal askedLine askedTool="" askedTarget=""
 	type AgentsToolsPermissionRecordDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
@@ -94,20 +80,13 @@ AgentsToolsEscalationAsked(){ ## record file
 	return 0
 }
 
-## The folder a single permission offers beside its plain answers, as its post shows it
-## (`<place>:<folder>/**`), or nothing: the `folder` slot that post was filled with
-## (`<id>.fields`). Only a request whose post said what the folder answer grants takes it.
-## Named `project`, the same of the project it offers beside the folder: its `project` slot.
+## The folder, or `project`, a single permission's post offered beside its plain answers, or nothing.
 AgentsToolsEscalationFolderOffered(){ ## record file, optional: project (default: folder)
 	[ -f "${1%.md}.fields" ] && [ "$( AgentsToolsEscalationField "$1" kind )" = "permission" ] || return 0
-	LC_ALL=C awk -F'\t' -v slot="${2:-folder}" '$1 == slot && $2 != "" { print $2 ; exit ; }' "${1%.md}.fields" 2> /dev/null || :
+	LC_ALL=C awk -F'\t' -v slotName="${2:-folder}" '$1 == slotName && $2 != "" { print $2 ; exit ; }' "${1%.md}.fields" 2> /dev/null || :
 }
 
-## What the folder answer of a single permission grants, `<tool>:<folder>/**`, natural: worked
-## out from its refusal record at the moment it is asked for, never from the post
-## (AgentsToolsPermissionFolderEntry, AgentsTools.InternOpPermission.include). rc 1, nothing
-## printed, where the request offered no folder, or none can be granted now. Named `project`,
-## the same of its project answer, `<tool>:<project>/**` (AgentsToolsPermissionProjectEntry).
+## What the folder or project answer grants, worked out from the refusal record when asked; rc 1 for none.
 AgentsToolsEscalationFolder(){ ## record file, optional: project (default: folder)
 	type AgentsToolsPermissionRecordDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 	type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -121,9 +100,7 @@ AgentsToolsEscalationFolder(){ ## record file, optional: project (default: folde
 	"$folderEntry" "$folderTool" "$( AgentsToolsPermissionRecordDecode "$folderTarget" )" "$folderSession"
 }
 
-## One block of the template of a record's kind, filled: `<Section>/<heading>`, its slots in
-## the caller's environment as ASKP_F_<slot>. Nothing printed, rc not 0, where the template
-## has no such block.
+## One filled block of the template of a record's kind; slots come as ASKP_F_<slot>.
 AgentsToolsEscalationTemplateBlock(){ ## kind, block `<Section>/<heading>`
 	(
 		type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
@@ -137,10 +114,7 @@ AgentsToolsEscalationTemplateBlock(){ ## kind, block `<Section>/<heading>`
 	) 2> /dev/null
 }
 
-## One of the tooling's own lines about an ask, filled: a block of the note template
-## (sh-lib/templates/tooling-note.post.format.md), `<Section>/<heading>`, its slots in the
-## caller's environment as ASKP_F_<slot>. Nothing printed, rc not 0, where the template has
-## no such block.
+## One filled line of the tooling-note template; slots come as ASKP_F_<slot>.
 AgentsToolsEscalationNote(){ ## block `<Section>/<heading>`
 	(
 		type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
@@ -148,13 +122,7 @@ AgentsToolsEscalationNote(){ ## block `<Section>/<heading>`
 	) 2> /dev/null
 }
 
-## THE CONFIRMATION. Once an answer is read, the tooling says so with one reply in the thread
-## the answer was read in, as the identity that posted there: what was read (the verdict and
-## who gave it) and what was done with it -- what is now granted, to whom and how far; that
-## nothing is granted; or that the answer could not be applied and why, so nobody is left
-## thinking it worked. Its text is the prompt's own template's (`# Confirmations`). One reply
-## for an answer: a mark beside the record, named for that answer, keeps a later read from
-## saying it again. Never fails its caller: a reply not posted is one stderr warning.
+## Says once, in the thread an answer was read in, what was read and done; never fails its caller.
 AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denied|edit|taken|applied|rejected|not-applied|not-yet|sent-up), verdict, answered by, read in the forward's thread (non-empty|empty), reason or the answer's text, who it goes to now (sent-up)
 	type AgentsToolsPermissionShownTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 	local cfFile="$1" cfId="$2" cfBlock="$3" cfVerdict="$4" cfBy="$5" cfForward="${6:-}" cfReason="${7:-}" cfHolder="${8:-}"
@@ -179,8 +147,7 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 			AgentsSessionRefusalHeadersInto "$( AgentsToolsEscalationField "$cfFile" session-id )" "$( AgentsToolsEscalationField "$cfFile" refusal-id )" cfLine=owner || :
 			case "$cfLine" in contact:?*) cfWho="$cfLine" ;; esac
 			case "$cfVerdict" in
-				## The folder answer, and the project answer: what was granted is the folder, or the
-				## project, its set keeps, for the session.
+				## For a folder or project answer, what was granted is what its set keeps.
 				allow-folder|allow-project)
 					cfTarget="$( LC_ALL=C sed -n '/^entry: [^:]*:/{ s/^entry: [^:]*://p; q; }' "${cfFile%.md}.set" 2> /dev/null )"
 					cfScope="session"
@@ -213,13 +180,11 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 	fi
 	cfArgs=( "$cfOwner" "$cfChannel:$cfThread" --from-stdin )
 	[ -z "$cfBot" ] || cfArgs=( ${cfArgs[@]+"${cfArgs[@]}"} --identity-bot )
-	## It carries the addressee of the ask it follows, as the ask named it: in the thread of a
-	## forward, the human-owner the forward was addressed to (AgentsToolsEscalationForwardPost).
+	## Addressed as the ask was; in a forward's thread, to the human-owner.
 	local cfTo
 	cfTo="$( AgentsToolsEscalationField "$cfFile" address-to )"
 	[ -z "$cfForward" ] || cfTo="human-owner"
-	## THE READ CONFIRMATION NAMES NOBODY: `Read: yes by human-owner. It is recorded` is the
-	## tooling closing the exchange, not a message for the person who just answered. Every other confirmation keeps its addressee.
+	## The read confirmation names nobody: it closes the exchange.
 	[ "$cfBlock" = "taken" ] || [ -z "$cfTo" ] || cfArgs=( ${cfArgs[@]+"${cfArgs[@]}"} --address-to "$cfTo" )
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	printf '%s\n' "$cfText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${cfArgs[@]+"${cfArgs[@]}"} > /dev/null 2>&1 \
@@ -227,12 +192,7 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 	return 0
 }
 
-## The forward's own work: the request posted by the team bot to who it goes up to, its answer
-## emoji placed under it so it is answered by a click as well as by a reply, and its thread
-## kept on the record as a place its answer is read from (forward-channel, forward-ts,
-## forward-addressees). The line it opens with is the note template's (`# Ask`, forwarded):
-## who forwards it, and why the answer before it was not applied where that is why it goes
-## up. Prints FORWARDED-TO; rc 1, said on stderr, when it was not posted or could not be kept.
+## Posts the request to the human-owner and keeps that thread on the record; rc 1 when not posted or kept.
 AgentsToolsEscalationForwardPost(){ ## record file, request id, forwarded by, why the answer before it was not applied, as a post says it (may be empty)
 	local fpFile="$1" fpId="$2" fpBy="$3" fpLead="" fpOut fpChannel fpTs fpAddressees fpEmoji
 	fpLead="$( ASKP_F_by="$fpBy" ASKP_F_reason="${4:-}" ASKP_F_address_to=human-owner AgentsToolsEscalationNote "Ask/forwarded" )" || :
@@ -259,8 +219,7 @@ AgentsToolsEscalationForwardPost(){ ## record file, request id, forwarded by, wh
 		echo "$MDSC_CMD: ⛔ ERROR: the forward was posted but not recorded on $fpId" >&2
 		return 1
 	}
-	## Its click answers, the names its kind's template gives, placed by the bot that posted it:
-	## never an answer themselves, only a click by the one it is addressed to is.
+	## Its click answers; only a click by its addressee answers.
 	type AgentsToolsAskPostReact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	fpEmoji="$( AgentsToolsAskPostRecordFill reactions "$fpFile" 2> /dev/null )" || :
 	## A record that keeps no slots of its post still has a kind, and a kind with one answer form has its emoji.
@@ -271,14 +230,7 @@ AgentsToolsEscalationForwardPost(){ ## record file, request id, forwarded by, wh
 	return 0
 }
 
-## No approving what you do not hold: an allow from an approver who does not hold every
-## permission it approves is not applied, and the request goes UP the chain instead, to
-## someone who can grant it AND can be reached: a holder taking part in this coworking session
-## now, its run alive, told in the session's thread; else the human-owner, the request posted
-## to them by the team bot with its answer emoji (AgentsToolsEscalationForwardPost). A holder
-## with no live run in the session is never chosen: nobody there would see the request. And it
-## is never silent: where the request cannot be posted to who it goes up to, it is not
-## re-addressed at all, and the answer says so. Prints the result lines.
+## An approver cannot grant what it does not hold: the request goes up, to a live holder, else the human-owner.
 AgentsToolsEscalationReroute(){ ## record file, request id, approver, what is not held, the verdict that is not applied, read in the forward's thread (non-empty|empty)
 	type AgentsToolsPermissionPartyName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 	type AgentsToolsPermissionShownTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
@@ -289,8 +241,7 @@ AgentsToolsEscalationReroute(){ ## record file, request id, approver, what is no
 	rrSession="$( AgentsToolsEscalationField "$rrFile" session-id )"
 	rrWhy="$rrBy does not hold $rrTool ${rrTarget:-(any target)}"
 	type AgentsToolsPermissionSessionRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.include"
-	## The same reason as a post says it (`# Reasons`, not-held): who by name, the target by its
-	## place. The record and the result lines keep the exact target.
+	## The reason as a post says it; the record keeps the exact target.
 	rrSaid="$( ASKP_F_by="$( AgentsToolsPermissionPartyName "$rrBy" )" ASKP_F_tool="$rrTool" ASKP_F_target="$( AgentsToolsPermissionShownTarget "$rrTarget" )" AgentsToolsEscalationNote "Reasons/not-held" )" || :
 	rrRunning="$( AgentsToolsPermissionSessionRunning "$rrSession" )"
 	while IFS= read -r rrOne ; do
@@ -298,8 +249,7 @@ AgentsToolsEscalationReroute(){ ## record file, request id, approver, what is no
 		case $'\n'"$rrRunning"$'\n' in *$'\n'"$rrOne"$'\n'*) rrHolder="$rrOne" ; break ;; esac
 	done <<< "$( AgentsToolsPermissionHoldersPrint "$rrTool" "$rrTarget" --session-id "$rrSession" --task "$( AgentsToolsEscalationField "$rrFile" item )" \
 		--exclude "$rrOwner" --exclude "$rrBy" --exclude "$rrTo" 2>/dev/null | LC_ALL=C sed -n 's/^HOLDER: \([^ ]*\) .*$/\1/p' )"
-	## A holder in the session is told in the session's thread, the one place every member
-	## taking part watches; with no such thread it cannot be reached there either.
+	## A holder is told in the session's thread, or it cannot be reached.
 	[ -z "$rrHolder" ] || rrThread="$( AgentsToolsPermissionSessionThread "$rrSession" )"
 	[ -n "$rrThread" ] || rrHolder=""
 	if [ -n "$rrHolder" ] ; then
@@ -341,27 +291,14 @@ AgentsToolsEscalationReroute(){ ## record file, request id, approver, what is no
 	return 0
 }
 
-## THE CLAIM on an open record's answer: <record>.answered/, a directory, and in it one
-## holder.<n> for each process that held it, a file whose text names that process as
-## `<host>:<pid>:<start>` -- its short host name, the pid of the shell that applies, and when
-## that process started, so a pid given to another process later is never taken for it. The
-## holder in charge is the one of the highest number. A holder is created by `set -C`, which
-## names it in the same step and fails where that number is taken: of any number of answers
-## at once exactly one gets a number, the first as a takeover alike, so exactly one applies.
-## Nothing is ever renamed or removed to take a claim over. A claim whose holder is gone --
-## no such process on this host, or one that started at another time -- is taken over by the
-## next number, while the record is still open; a holder that is alive is respected, and so
-## is one on another host, which cannot be seen from here. A claim with no holder named is
-## one being named this moment, or one of a process that named none: respected for 30
-## seconds, then taken over as gone.
+## The claim on a record's answer, so that of several answers exactly one applies.
 
 ## When a process started, as one word; nothing when there is no such process.
 AgentsToolsEscalationClaimStart(){ ## pid
 	LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
 }
 
-## rc 0 while the process a holder names is alive, or cannot be known to be gone; rc 1 when
-## it is gone.
+## rc 0 while a holder's process is alive or cannot be known gone.
 AgentsToolsEscalationClaimAlive(){ ## holder, `<host>:<pid>:<start>`
 	local aliveHost="${1%%:*}" aliveRest="${1#*:}" alivePid aliveStart aliveNow
 	[ "$aliveRest" != "$1" ] || return 1
@@ -372,8 +309,7 @@ AgentsToolsEscalationClaimAlive(){ ## holder, `<host>:<pid>:<start>`
 	case "$alivePid" in ''|*[!0123456789]*) return 1 ;; esac
 	aliveNow="$( AgentsToolsEscalationClaimStart "$alivePid" )"
 	if [ -z "$aliveNow" ] ; then
-		## No such process -- where this host can tell: one whose own start cannot be read
-		## here has no ps to ask, and goes by the pid alone.
+		## Without ps, a start cannot be read and the pid alone decides.
 		[ -z "$( AgentsToolsEscalationClaimStart "$$" )" ] || return 1
 		kill -0 "$alivePid" 2>/dev/null || return 1
 		return 0
@@ -382,15 +318,13 @@ AgentsToolsEscalationClaimAlive(){ ## holder, `<host>:<pid>:<start>`
 	[ -z "$aliveStart" ] || [ "$aliveStart" = "$aliveNow" ]
 }
 
-## The claim directory of a record: always in pending/, whether the record is still open or already closed to closed/
-## (the close leaves it, so the apply can still rename verdict to verdict.applied).
+## The claim directory stays in pending/ after the record closes.
 AgentsToolsEscalationClaimDir(){ ## record file
 	local claimBase="${1##*/}"
 	printf '%s' "$MMDAPP/.local/agents/pending/${claimBase%.md}.answered"
 }
 
-## Whether a claim on a record still has something to do: an answer to apply to an open
-## record or, for a finish, a verdict noted there and not marked applied.
+## Whether a claim still has something to do: an open record, or a noted verdict to finish.
 AgentsToolsEscalationClaimOpen(){ ## record file, finish (non-empty|empty)
 	if [ -n "${2:-}" ] ; then
 		[ -f "$( AgentsToolsEscalationClaimDir "$1" )/verdict" ]
@@ -399,12 +333,7 @@ AgentsToolsEscalationClaimOpen(){ ## record file, finish (non-empty|empty)
 	fi
 }
 
-## Takes the claim on one open record for the process that will apply an answer to it. rc 0:
-## held by this process, agentsEscalationClaimHolder naming its own holder file. rc 3: not
-## taken -- the record is answered, or a live holder kept it for the 10 seconds it is given
-## to finish. Must run in the shell that applies, never in a subshell of its own.
-## For a finish (second argument) it is the claim on a record already closed whose apply
-## stopped before its end: taken while its verdict is noted and not marked applied.
+## Takes the claim in the applying shell itself; rc 3 when answered or held. `finish` takes a closed record's.
 AgentsToolsEscalationClaim(){ ## record file, finish (non-empty|empty)
 	local claimDir="$( AgentsToolsEscalationClaimDir "$1" )" claimFinish="${2:-}" claimMade="" claimPid claimSelf claimGen claimName claimHolder claimKept claimWaited=0 claimLost=0 claimAt
 	agentsEscalationClaimHolder=""
@@ -421,7 +350,11 @@ AgentsToolsEscalationClaim(){ ## record file, finish (non-empty|empty)
 			[ "${claimName##*.}" -le "$claimGen" ] || claimGen="${claimName##*.}"
 		done
 		if [ "$claimGen" != "0" ] ; then
-			claimHolder="$( ( if [ -L "$claimDir/holder.$claimGen" ] ; then readlink "$claimDir/holder.$claimGen" 2>/dev/null ; else cat "$claimDir/holder.$claimGen" 2>/dev/null ; fi ) )" || :
+			if [ -L "$claimDir/holder.$claimGen" ] ; then
+				claimHolder="$( readlink "$claimDir/holder.$claimGen" 2>/dev/null )" || :
+			else
+				IFS= read -r claimHolder 2>/dev/null < "$claimDir/holder.$claimGen" || :
+			fi
 			! AgentsToolsEscalationClaimAlive "$claimHolder" || claimKept=1
 		elif [ -z "$claimMade" ] ; then
 			## No holder named, and not this process's own: respected while it is new.
@@ -430,8 +363,7 @@ AgentsToolsEscalationClaim(){ ## record file, finish (non-empty|empty)
 			[ $(( $( date +%s ) - claimAt )) -ge 30 ] || claimKept=1
 		fi
 		if [ -n "$claimKept" ] ; then
-			## A live holder is given a few seconds to finish, so what its loser says is its
-			## outcome and never a snapshot of the middle of it.
+			## A live holder is given a while to finish, so its loser reports the outcome.
 			[ "$claimWaited" -lt 50 ] || return 3
 			sleep 0.2
 			claimWaited=$(( claimWaited + 1 ))
@@ -445,15 +377,13 @@ AgentsToolsEscalationClaim(){ ## record file, finish (non-empty|empty)
 				|| echo "⚠️ WARNING: $MDSC_CMD: the claim on ${1##*/} is taken over: ${claimHolder:-a holder that named itself nowhere} is gone" >&2
 			return 0
 		fi
-		## Another took that number in the same moment, and is looked at next. A claim that
-		## cannot be named at all is not taken.
+		## A number taken at the same moment is looked at next; a claim that cannot be named is not taken.
 		claimLost=$(( claimLost + 1 ))
 		[ "$claimLost" -lt 20 ] || return 3
 	done
 }
 
-## Gives a claim back, for a holder whose answer could not be applied, so the next answer is
-## not kept out: its own holder goes, and the claim with it where no other holder was.
+## Gives a claim back where the answer could not be applied.
 AgentsToolsEscalationClaimGive(){
 	[ -n "${agentsEscalationClaimHolder:-}" ] || return 0
 	rm -f "$agentsEscalationClaimHolder" 2>/dev/null
@@ -461,11 +391,7 @@ AgentsToolsEscalationClaimGive(){
 	agentsEscalationClaimHolder=""
 }
 
-## THE NOTE of the verdict a claim applies: <record>.answered/verdict, `<key>: <value>`
-## lines -- verdict, by, text, session, closed-by, floor, then grant-stamp and grant -- written
-## by the holder before anything else, replaced whole on every change, and renamed to
-## verdict.applied once all of it is done. It is what makes an apply that stopped half way
-## recoverable: the next holder of the claim completes the verdict noted, never another one.
+## The note of the verdict being applied, which makes a stopped apply recoverable.
 
 ## Sets keys of a note, keeping its other lines. Pairs of key, value.
 AgentsToolsEscalationNoteSet(){ ## note file, key, value, ...
@@ -495,10 +421,7 @@ AgentsToolsEscalationNoteFieldInto(){ ## variable, note file, key
 	printf -v "$1" '%s' "$noteFieldValue"
 }
 
-## The rest of an applied verdict, once its record is closed: what the note carries is kept
-## on the record -- the verdict text, the answering session, closed-by, the grant line, the
-## follow floor -- and the verdict goes on the item's Decisions, where it is not written a
-## second time. Then the note is marked applied. Run by the holder of the claim.
+## After the record closed: keeps the note's fields on it, writes Decisions once, marks the note applied.
 AgentsToolsEscalationApplyFinish(){ ## record file, request id
 	local finishFile="$1" finishId="$2" finishNote="$( AgentsToolsEscalationClaimDir "$1" )/verdict" finishValue finishItem finishPath
 	[ -f "$finishNote" ] || return 0
@@ -514,8 +437,7 @@ AgentsToolsEscalationApplyFinish(){ ## record file, request id
 	[ -z "$finishValue" ] || set -- "$@" grant "$finishValue"
 	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" change
 	[ -z "$finishValue" ] || set -- "$@" change-outcome "$finishValue"
-	## Answered, its thread is still watched from here on: every later message there is a
-	## clarification, which the asking session's Wait keeps (AgentsWaitProbeAsk).
+	## The thread stays watched: later messages are clarifications.
 	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" floor
 	[ -z "$( AgentsToolsEscalationField "$finishFile" channel )" ] \
 		|| set -- "$@" follow-floor "${finishValue:-$( AgentsToolsEscalationField "$finishFile" question-ts )}"
@@ -534,30 +456,18 @@ AgentsToolsEscalationApplyFinish(){ ## record file, request id
 	mv -f "$finishNote" "$finishNote.applied" 2>/dev/null || :
 }
 
-## A closed record whose apply stopped before its end -- its verdict still noted, its holder
-## gone -- is finished by the next read of it. A holder that is alive is left to finish.
+## Finishes a closed record's stopped apply, unless its holder lives.
 AgentsToolsEscalationApplyResume(){ ## record file, request id
 	[ -f "$( AgentsToolsEscalationClaimDir "$1" )/verdict" ] || return 0
 	AgentsToolsEscalationClaim "$1" finish || return 0
 	AgentsToolsEscalationApplyFinish "$1" "$2"
 }
 
-## Applies one verdict to one open record. The claim above is the lock, so of two answers
-## landing together only one is applied. In this order, each step safe to run again by the
-## holder that completes an apply which stopped: the verdict is noted; the grant an allow
-## carries is written; the record closes carrying the verdict and who gave it; the rest is
-## kept (AgentsToolsEscalationApplyFinish). So a record never says allow with no grant
-## behind it, and a grant is never written twice. An allow whose grant cannot be written is
-## not applied: the request stays open, said as RETURNED with the reason, rc 5. Called with
-## no verdict it only completes a noted one, rc 4 when none is. Prints the result lines.
+## Applies one verdict to one open record under the claim; rc 5 not applied, rc 4 nothing noted. Prints result lines.
 AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text, answered by, optional answering session, optional closed-by (readback), optional follow floor, optional: read in the forward's thread (non-empty), optional: ts of the answer message in the question's own thread
 	type AgentsToolsPermissionSessionDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
 	local applyFile="$1" applyId="$2" applyVerdict="$3" applyText="$4" applyBy="$5" applyAnswerSession="${6:-}" applyClosedBy="${7:-}" applyFloor="${8:-}" applyFromForward="${9:-}" applyAnswerTs="${10:-}" applyKind applySession applyDir applyRefusal applyGrant=""
-	## The folder answer of a single permission (allow-folder): what it grants is the folder of
-	## the refused file, worked out now from the refusal record. Where the request offered no
-	## folder, or none can be granted, the answer is not applied and the request stays open.
-	## The project answer (allow-project) the same, of the project that file lies in: applyWide
-	## is which of the two the answer is, `folder` or `project`, the word after its `allow-`.
+	## allow-folder and allow-project grant what is worked out now; where none can be, the request stays open.
 	local applyFolder="" applyWide=""
 	case "$( AgentsToolsEscalationField "$applyFile" kind ):$applyVerdict" in
 		permission:allow-folder|permission:allow-project) applyWide="${applyVerdict#allow-}" ;;
@@ -573,11 +483,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			return 5
 		fi
 	fi
-	## An allow is applied only from an approver who holds what it approves; the
-	## human-owner holds everything. Anyone else's goes up the chain, still open.
-	## The console's answer is recorded under the person who gave it (applyBy) and held to what
-	## magic-coordinator holds (agentsEscalationCapacity, set by the console's answer): the
-	## grant is as wide as it always was, and only the name it is recorded under is another.
+	## An allow counts only from a holder; a console's answer is held to agentsEscalationCapacity.
 	case "$( AgentsToolsEscalationField "$applyFile" kind ):$applyVerdict" in
 		permission:allow-*|permission-set:allow-set)
 			local applyAsked applySession="" applyHolder="${agentsEscalationCapacity:-$applyBy}"
@@ -594,10 +500,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		;;
 	esac
 	if ! AgentsToolsEscalationClaim "$applyFile" ; then
-		## Another answer holds the claim, or has applied, so this one is NOT applied: rc 3,
-		## whichever of the two was a moment ahead. The caller decides what a lost claim means
-		## for it: an answer given is refused, and only a read takes the recorded verdict as
-		## its own result.
+		## A lost claim is rc 3; the caller decides what that means.
 		if [ "$( AgentsToolsEscalationField "$applyFile" status )" = "reply-pending" ] ; then
 			echo "⚠️ WARNING: $MDSC_CMD: $applyId is being answered by another answer right now, so this one is not applied" >&2
 			printf 'ESCALATION: %s being-answered\n' "$applyId"
@@ -608,8 +511,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		return 3
 	fi
 	applyKind="$( AgentsToolsEscalationField "$applyFile" kind )"
-	## The note first: one left by a holder that is gone is the answer that was being applied,
-	## and it is completed as it stands, in place of the answer this call brought.
+	## A note left by a gone holder is completed in place of this call's answer.
 	local applyNote="$( AgentsToolsEscalationClaimDir "$applyFile" )/verdict" applyOwn="$applyVerdict"$'\t'"$applyBy" applyStamp="" applyWhy=""
 	if [ -f "$applyNote" ] ; then
 		AgentsToolsEscalationNoteFieldInto applyVerdict "$applyNote" verdict
@@ -628,9 +530,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		echo "$MDSC_CMD: ⛔ ERROR: the verdict $applyVerdict for $applyId could not be noted before it is applied, so it is not applied" >&2
 		return 1
 	fi
-	## The grant an allow carries is written BEFORE the record closes. Its line goes under a
-	## stamp noted first, so the holder that completes this apply finds the line it wrote and
-	## writes no second one; a stamp whose line never came is replaced by a new one.
+	## The grant is written before the record closes, under a stamp noted first, so no line is written twice.
 	case "$applyKind:$applyVerdict" in
 		permission:allow-once|permission:allow-session|permission:allow-task|permission:allow-contact)
 			applySession="$( AgentsToolsEscalationField "$applyFile" session-id )"
@@ -646,17 +546,12 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			## A task grant is for the ask's own item, and lives while it is open.
 			[ -z "$applyStamp" ] || applyGrant="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-grant-open "$applyBy" --session-id "$applySession" \
 				--refusal-id "$applyRefusal" --kind "${applyVerdict#allow-}" --asked "$( AgentsToolsEscalationField "$applyFile" address-to )" --stamp "$applyStamp" \
-				$( [ -z "${agentsEscalationCapacity:-}" ] || printf -- '--holds-as %s' "$agentsEscalationCapacity" ) \
+				${agentsEscalationCapacity:+--holds-as "$agentsEscalationCapacity"} \
 				$( [ "$applyVerdict" != "allow-task" ] || printf -- '--task %s' "$( AgentsToolsEscalationField "$applyFile" item )" ) 2>&1 )"
 			applyWhy="$applyGrant"
 			applyGrant="$( LC_ALL=C sed -n '/^\(GRANT: .*\)$/{ s/^\(GRANT: .*\)$/\1/p; q; }' <<< "$applyGrant" )"
 		;;
-		## The folder answer: a Permission set of one entry, of the session, for the member whose
-		## call was refused, kept beside the record and applied by the code that applies every
-		## set, which writes no grant line twice. It names no item: the answer's own line on the
-		## item's Decisions is the record of it. The project answer is the same set, its one
-		## entry the project. What was worked out above stands only for the answer it was worked
-		## out for: a noted answer completed in place of this call's is worked out anew.
+		## A folder or project answer is a one-entry set of the session; a completed noted answer is worked out anew.
 		permission:allow-folder|permission:allow-project)
 			[ -n "$applyFolder" ] && [ "$applyWide" = "${applyVerdict#allow-}" ] || applyFolder="$( AgentsToolsEscalationFolder "$applyFile" "${applyVerdict#allow-}" )" || :
 			type AgentsToolsPermissionSetApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetApply.include"
@@ -684,10 +579,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 	case "$applyKind:$applyVerdict" in
 		permission:allow-once|permission:allow-session|permission:allow-task|permission:allow-contact|permission:allow-folder|permission:allow-project|permission-set:allow-set)
 			if [ -z "$applyGrant" ] ; then
-				## Nothing is granted, so nothing is recorded: the note goes and the claim with it,
-				## and the request stays open for an answer that can be applied. The one-entry set of
-				## a folder answer, or of a project answer, goes too: the request is the single
-				## permission it was.
+				## Nothing granted, nothing recorded: the note, claim and one-entry set go, and the request stays open.
 				case "$applyKind:$applyVerdict" in
 					permission:allow-folder|permission:allow-project) rm -f "${applyFile%.md}.set" 2>/dev/null ;;
 				esac
@@ -705,11 +597,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			AgentsToolsEscalationNoteSet "$applyNote" grant "${applyGrant#GRANT: }" || :
 		;;
 	esac
-	## A review prompt's verdict is given through the review flow BEFORE the record closes, as
-	## a grant is written: so a record never says accept with the item still in review. Once
-	## given it is noted, and the holder that completes this apply gives it no second time. One
-	## that is not given is not applied: said as RETURNED with the reason, the request open
-	## unless the review itself is no longer, rc 5.
+	## A review verdict is given before the record closes, and once only.
 	local applyGiven=""
 	[ "$applyKind" != "review" ] || AgentsToolsEscalationNoteFieldInto applyGiven "$applyNote" review-given
 	if [ "$applyKind" = "review" ] && [ -z "$applyGiven" ] ; then
@@ -730,12 +618,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			return 5
 		fi
 	fi
-	## A held change's verdict is carried out BEFORE the record closes, as a grant is written: so
-	## a record never says approve with nothing done about its change. Once carried out it is
-	## noted, with how -- applied, dropped, or not applied for good -- and the holder that
-	## completes this apply carries it out no second time. One that is not carried out now -- an
-	## answer that is not the human-owner's, a tool that could not run this time -- is not
-	## applied: said as RETURNED with the reason, the change still held and the request open, rc 5.
+	## A held change is carried out before the record closes, and once only.
 	local applyChange=""
 	if [ "$applyKind" = "change" ] ; then
 		AgentsToolsEscalationNoteFieldInto applyChange "$applyNote" change
@@ -755,14 +638,10 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			fi
 		fi
 	fi
-	## Its Decisions line is written below, once the verdict text is on the record too. The answer
-	## message in the question's own thread goes with the close, so the :eyes: that acknowledges it
-	## lands on the message the person sent rather than on the question, which only takes the mark of
-	## the answer. A forward's own answer names no message of this channel's thread, so it passes none.
+	## The answer's own message goes with the close, so it takes the acknowledgement.
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-close "$applyId" --status reply-received --verdict "$applyVerdict" --answered-by "$applyBy" \
 		${applyAnswerTs:+--answer-ts "$applyAnswerTs"} --no-decision --context escalation > /dev/null || {
-		## The claim goes with the failed close, so the next answer is not kept out. With a
-		## grant written the note stays, so what that answer completes is this verdict.
+		## The claim goes with the failed close, so the next answer is not kept out. With a grant written the note stays, so what that answer completes is this verdict.
 		[ -n "$applyGrant" ] || rm -f "$applyNote" 2>/dev/null
 		AgentsToolsEscalationClaimGive
 		echo "$MDSC_CMD: ⛔ ERROR: the verdict $applyVerdict for $applyId could not be recorded, so it is not applied" >&2
@@ -770,11 +649,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 	}
 	## The close moved the now-closed record to closed/: the rest reads its fields from there.
 	[ -f "$applyFile" ] || applyFile="$MMDAPP/.local/agents/pending/closed/$applyId.md"
-	## HIS ANSWER TO A PROMISE OF UNDO IS CARRIED OUT HERE, and nowhere else: the record of the act
-	## is closed with his verdict first, so the lane's own gate finds his answer on it, and then the
-	## operation the verdict names runs. An accept purges the record, a reject runs its inverse, and
-	## a rework keeps his words and the hold. One that cannot be carried out says so, with why, and
-	## the record keeps his answer either way.
+	## An undo answer is carried out after the close, so the lane finds the verdict on the record.
 	local applyUndo="" applyUndoDir="" applyUndoOut="" applyUndoRc=0 applyUndoOp=""
 	if [ "$applyKind" = "undo" ] ; then
 		type AgentsToolsUndoRecordOfAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoRecord.include"
@@ -802,8 +677,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 	fi
 	if [ "$applyKind" = "permission" ] ; then
 		case "$applyVerdict" in
-			## A denial is said where the refusal was, in the asking session's tracking-thread, as
-			## a grant is where it is written: one post, which never fails the verdict.
+			## A denial is said in the asking session's tracking thread.
 			deny)
 				local applyDenied=""
 				applySession="$( AgentsToolsEscalationField "$applyFile" session-id )"
@@ -817,9 +691,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			;;
 		esac
 	fi
-	## A denied permission set is said in a tracking-thread as any deny is: that of the session
-	## it was asked for, in the store an allow-set would have written its grants to
-	## (AgentsToolsPermissionSetApply), so a set's grants and its denial never sit in two threads.
+	## A denied set is said in the thread its grants would have gone to.
 	if [ "$applyKind" = "permission-set" ] && [ "$applyVerdict" = "deny" ] ; then
 		applySession="$( AgentsToolsEscalationField "$applyFile" session-id )"
 		type AgentsToolsPermissionAnswerPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
@@ -842,8 +714,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			;;
 		esac
 	fi
-	## A held change that was not applied leaves a prompt that takes no answer any more: closed
-	## the way the post of a discarded permission set is.
+	## A change not applied leaves a prompt that takes no answer, so it is closed.
 	case "$applyKind:$applyChange" in
 		change:applied*) ;;
 		change:*)
@@ -851,8 +722,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			AgentsChangePostClose "$applyFile" "$applyVerdict"
 		;;
 	esac
-	## The rest of it, from the note: its text, grant line and follow floor on the record, its
-	## line on the item's Decisions. The note is then marked applied.
+	## Text, grant line, floor and Decisions line, from the note.
 	AgentsToolsEscalationApplyFinish "$applyFile" "$applyId"
 	## The confirmation, in the thread the answer was read in: what was read, and what was done.
 	case "$applyKind:$applyVerdict" in
@@ -877,9 +747,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		;;
 		*)
 			AgentsToolsEscalationConfirm "$applyFile" "$applyId" taken "$applyVerdict" "$applyBy" "$applyFromForward" "$applyText"
-			## THE ANSWERED POST LOSES ITS `How to answer` GROUP (the template's own rule: a post that no
-			## longer takes an answer is the same text without that group): edited in place once the answer is read, as a superseded
-			## version already is. Best effort, said on stderr where the edit does not land.
+			## An answered post loses its `How to answer` group; best effort.
 			type AgentsToolsAskPostClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 			AgentsToolsAskPostClose "$applyFile" "$( AgentsToolsEscalationField "$applyFile" question-ts )" "" edit "$applyVerdict"
 		;;
@@ -901,21 +769,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 	return 0
 }
 
-## The verdict one thread carries for this record, as "<verdict>\t<author>", taken
-## from the accounts that may answer there and never from the accounts that asked.
-## The lines after it, "CLARIFY\t<ts>\t<author>\t<text>", are the clarifications on that
-## answer (AgentsPendingReplyClarifications.awk): the rest of the reply the verdict was read
-## from, and every later reply. With no verdict, every reply there is one. A thread that gives
-## no verdict any more (non-empty ninth argument) is read for its clarifications only.
-## Three first words are no verdict, and each means its own thing, so none is said as another:
-## RETURNED, something an accepted account wrote or clicked is there and names no answer, so
-## the question goes back to its asker; OPEN, nothing from an accepted account is there yet
-## (or the record names no thread to read); UNREADABLE, the thread could not be read, so
-## nothing is known -- its third field names the conversation, the identity it was read with
-## and Slack's own error.
-## WHERE THE ANSWER IS READ: the thread of the question. A question that is one top-level post
-## of a direct conversation is answered where its person types as well -- the conversation
-## itself -- and that is read too, when its thread holds nothing (AgentsToolsEscalationAskDirect).
+## Prints `<verdict>\t<author>` (or RETURNED, OPEN, UNREADABLE) from accepted accounts, then CLARIFY lines.
 AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channel, question ts, thread ts, accepted authors, read as bot (true|empty), no verdict from this thread (non-empty|empty)
 	local threadMember="$1" threadFile="$2" threadPending="$3" threadChannel="$4" threadQuestion="$5" threadRoot="$6" threadAuthors="$7" threadAsBot="${8:-}" threadNoVerdict="${9:-}"
 	type AgentsToolsAskAnsweringAccountsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskThread.include"
@@ -937,16 +791,13 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	fi
 	[ -z "$threadErrFile" ] || rm -f "$threadErrFile"
 	[ ! -f "${threadFile%.md}.options" ] || threadOptions="$( < "${threadFile%.md}.options" )"
-	## A thread several questions share (AgentsTools.AskThread.include): a reply with no number
-	## answers a question only where no other stood open when it came; else none takes it, and
-	## its author is asked once which one it answers (AgentsToolsEscalationWhichAsk).
+	## In a shared thread an unnumbered reply answers only where one ask stood open.
 	local threadStanding="" threadAnswers=""
 	type AgentsToolsAskThreadStanding > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskThread.include"
 	threadStanding="$( AgentsToolsAskThreadStanding "$threadChannel" "$threadQuestion" )"
 	local threadOthers=""
 	[ "${threadStanding#*$'\t'}" = "0" ] || [ "${threadStanding#*$'\t'}" = "1" ] || threadOthers="$( AgentsToolsAskThreadOthers "$threadChannel" "$threadQuestion" )"
-	## A revised question is answered on its live revision, a reply in its own thread: the
-	## clicks under that reply, and the replies after it.
+	## A revised question is answered on its live revision.
 	local threadLive="$threadQuestion" threadKind=""
 	[ "$threadQuestion" != "$( AgentsToolsEscalationField "$threadFile" question-ts )" ] || threadLive="$( AgentsToolsEscalationField "$threadFile" revision-ts )"
 	[ -n "$threadLive" ] || threadLive="$threadQuestion"
@@ -954,79 +805,65 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	local threadAlso=""
 	[ "$threadLive" = "$threadQuestion" ] || [ "$threadRoot" != "$threadQuestion" ] || threadAlso="$threadQuestion"
 	threadKind="$( AgentsToolsEscalationField "$threadFile" kind )"
-	## An ask that offers answers of its own takes only one of them, whatever its `select` field
-	## says (AgentsTools.PendingReplyOptionAsk.include).
+	## An ask with its own options takes only one of them.
 	type AgentsToolsPendingReplyAnswerForm > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyOptionAsk.include"
 	local threadForm=""
 	threadForm="$( AgentsToolsPendingReplyAnswerForm "$threadFile" )"
-	## A proposal is answered on its root alone: the clicks under its root, never those under
-	## the proposal reply, and the replies after that reply (AgentsSlackThreadAnswersSince.awk).
+	## A proposal takes clicks on its root and replies after the proposal reply.
 	local threadSince=""
 	if [ "$threadKind" = "proposal" ] && [ "$threadLive" != "$threadQuestion" ] ; then
 		threadSince="$threadLive" ; threadLive="$threadQuestion" ; threadAlso=""
 	fi
-	if [ "$threadRc" = "0" ] ; then
-		threadAnswers="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
-		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" <<< "$threadWork" 2>/dev/null \
-			| LC_ALL=C awk -v rootTs="$threadLive" -v alsoTs="$threadAlso" -v askingUsers="$( AgentsToolsEscalationField "$threadFile" asking-accounts )" -v fromUsers="$threadAuthors" -v whichMark=1 -v tag="${threadStanding%%$'\t'*}" -v threadCount="${threadStanding#*$'\t'}" -v others="$threadOthers" \
-				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswers.awk" 2>/dev/null )" || threadFilterRc=$?
-		## A rendering that does not hold the question's own message is not known to be its
-		## thread: nothing is known from it, which is never the same as nobody having answered.
-		if [ "$threadFilterRc" != "0" ] ; then
-			printf 'UNREADABLE\t\tthe thread %s was read as %s, but what came back does not hold the question (%s), so whether it was answered is not known\n' "$threadChannel:$threadRoot" "$threadAs" "$threadLive"
-			return 0
-		fi
-		[ -z "$threadSince" ] || threadAnswers="$( printf '%s\n' "$threadAnswers" | LC_ALL=C awk -v sinceTs="$threadSince" \
-			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswersSince.awk" 2>/dev/null )" || threadAnswers=""
-		## A REPLY NO ASK TAKES ALONE: several stood open when it came, and it names none. Its author is asked once, in the thread, which one it answers.
-		case "$threadAnswers" in *AMBIGUOUS-REPLY\ *)
-			AgentsToolsEscalationWhichAsk "$threadFile" "$threadChannel" "$threadRoot" "$( LC_ALL=C sed -n 's/^AMBIGUOUS-REPLY \([0-9]*\.[0-9]*\) | \([^ ]*\) |.*/\1 \2/p' <<< "$threadAnswers" )"
-			threadAnswers="$( printf '%s\n' "$threadAnswers" | LC_ALL=C grep -v '^AMBIGUOUS-REPLY ' )" || :
-		;; esac
-		## AN ANSWER TYPED IN THE CONVERSATION, where the question is one top-level post of a
-		## conversation of two people (a direct message). What the post asks is answered by a
-		## click under it or by a reply in its thread, and a person answering there does neither:
-		## he types in the conversation, where a reply is no reply to the post at all, so nothing
-		## a thread read returns ever carries it. What stands after the question there, from the
-		## account it was addressed to, is therefore read as its answer too -- but only where its
-		## own thread holds nothing at all, so a click or a reply that already answers keeps
-		## answering, and only in a direct conversation, where no other question stands
-		## that an unnumbered reply could belong to. A conversation that cannot be read leaves
-		## the result exactly what the thread said: never an answer guessed at.
-		if ! LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' <<< "$threadAnswers" \
-			&& AgentsToolsEscalationAskDirect "$threadFile" "$threadChannel" ; then
-			local threadDirect="" threadDirectRc=0
-			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
-			threadDirect="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$threadMember" "$threadChannel" --oldest "$threadLive" \
-				${threadAsBot:+--identity-bot} 2> /dev/null )" || threadDirectRc=$?
-			if [ "$threadDirectRc" = "0" ] ; then
-				threadAnswers="$( printf '%s\n' "$threadDirect" | LC_ALL=C awk 'NR == 1 && /^## target=/ { next ; } { print ; }' \
-					| LC_ALL=C awk -v rootTs="$threadLive" -v askingUsers="$( AgentsToolsEscalationField "$threadFile" asking-accounts )" -v fromUsers="$threadAuthors" \
-						-v mode=conversation -v callerName="$threadMember" -v includeOwn=0 \
-						-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" \
-						-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswers.awk" 2>/dev/null )" || threadAnswers=""
-			fi
-		fi
-		## Nothing an accepted account wrote or clicked: the question is open, and nothing is returned.
-		LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' <<< "$threadAnswers" || { printf 'OPEN\t\n' ; return 0 ; }
-		threadVerdict="$( printf '%s\n' "$threadAnswers" \
-			| MDAT_VERDICT_WORDS=1 MDAT_VERDICT_KIND="${threadKind:-question}" MDAT_VERDICT_OPTIONS="$threadOptions" MDAT_VERDICT_AUTHORS="$threadAuthors" \
-				MDAT_VERDICT_FOLDER="$( AgentsToolsEscalationFolderOffered "$threadFile" )" MDAT_VERDICT_PROJECT="$( AgentsToolsEscalationFolderOffered "$threadFile" project )" \
-				MDAT_VERDICT_CONTACT="$( AgentsToolsEscalationFolderOffered "$threadFile" contact )" \
-				MDAT_VERDICT_SELECT="$threadForm" MDAT_VERDICT_ASKING="$( AgentsToolsEscalationField "$threadFile" asking-accounts )" \
-				LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || threadVerdict=""
-		[ -z "$threadNoVerdict" ] || [ -z "$threadVerdict" ] || threadVerdict="RETURNED"$'\t'$'\t'
-		## The verdict reader's third field is the reply it was read from; the line ends at the author.
-		case "$threadVerdict" in
-			*$'\t'*$'\t'*) threadVerdictTs="${threadVerdict##*$'\t'}" ; threadVerdict="${threadVerdict%$'\t'*}" ;;
-		esac
-		[ "${threadVerdict%%$'\t'*}" != "RETURNED" ] || threadVerdictTs=""
-		## A member's send header is taken off first (AgentsPendingReplyOwnWords.awk): it is no clarification.
-		threadClarify="$( printf '%s\n' "$threadAnswers" \
-			| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyOwnWords.awk" 2>/dev/null \
-			| LC_ALL=C awk -v answerTs="${threadVerdictTs:-$threadQuestion}" \
-			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyClarifications.awk" 2>/dev/null | LC_ALL=C awk '{ print "CLARIFY\t" $0 ; }' )" || threadClarify=""
+	threadAnswers="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+	-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" <<< "$threadWork" 2>/dev/null \
+		| LC_ALL=C awk -v rootTs="$threadLive" -v alsoTs="$threadAlso" -v askingUsers="$( AgentsToolsEscalationField "$threadFile" asking-accounts )" -v fromUsers="$threadAuthors" -v whichMark=1 -v tag="${threadStanding%%$'\t'*}" -v threadCount="${threadStanding#*$'\t'}" -v others="$threadOthers" \
+			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswers.awk" 2>/dev/null )" || threadFilterRc=$?
+	## A rendering that does not hold the question's own message is not known to be its thread: nothing is known from it, which is never the same as nobody having answered.
+	if [ "$threadFilterRc" != "0" ] ; then
+		printf 'UNREADABLE\t\tthe thread %s was read as %s, but what came back does not hold the question (%s), so whether it was answered is not known\n' "$threadChannel:$threadRoot" "$threadAs" "$threadLive"
+		return 0
 	fi
+	[ -z "$threadSince" ] || threadAnswers="$( printf '%s\n' "$threadAnswers" | LC_ALL=C awk -v sinceTs="$threadSince" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswersSince.awk" 2>/dev/null )" || threadAnswers=""
+	## A REPLY NO ASK TAKES ALONE: several stood open when it came, and it names none. Its author is asked once, in the thread, which one it answers.
+	case "$threadAnswers" in *AMBIGUOUS-REPLY\ *)
+		AgentsToolsEscalationWhichAsk "$threadFile" "$threadChannel" "$threadRoot" "$( LC_ALL=C sed -n 's/^AMBIGUOUS-REPLY \([0-9]*\.[0-9]*\) | \([^ ]*\) |.*/\1 \2/p' <<< "$threadAnswers" )"
+		threadAnswers="$( printf '%s\n' "$threadAnswers" | LC_ALL=C grep -v '^AMBIGUOUS-REPLY ' )" || :
+	;; esac
+	## In a direct conversation a typed message is an answer too, only where the thread holds nothing.
+	if ! LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' <<< "$threadAnswers" \
+		&& AgentsToolsEscalationAskDirect "$threadFile" "$threadChannel" ; then
+		local threadDirect="" threadDirectRc=0
+		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+		threadDirect="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$threadMember" "$threadChannel" --oldest "$threadLive" \
+			${threadAsBot:+--identity-bot} 2> /dev/null )" || threadDirectRc=$?
+		if [ "$threadDirectRc" = "0" ] ; then
+			threadAnswers="$( printf '%s\n' "$threadDirect" | LC_ALL=C awk 'NR == 1 && /^## target=/ { next ; } { print ; }' \
+				| LC_ALL=C awk -v rootTs="$threadLive" -v askingUsers="$( AgentsToolsEscalationField "$threadFile" asking-accounts )" -v fromUsers="$threadAuthors" \
+					-v mode=conversation -v callerName="$threadMember" -v includeOwn=0 \
+					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" \
+					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswers.awk" 2>/dev/null )" || threadAnswers=""
+		fi
+	fi
+	## Nothing an accepted account wrote or clicked: the question is open, and nothing is returned.
+	LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' <<< "$threadAnswers" || { printf 'OPEN\t\n' ; return 0 ; }
+	threadVerdict="$( printf '%s\n' "$threadAnswers" \
+		| MDAT_VERDICT_WORDS=1 MDAT_VERDICT_KIND="${threadKind:-question}" MDAT_VERDICT_OPTIONS="$threadOptions" MDAT_VERDICT_AUTHORS="$threadAuthors" \
+			MDAT_VERDICT_FOLDER="$( AgentsToolsEscalationFolderOffered "$threadFile" )" MDAT_VERDICT_PROJECT="$( AgentsToolsEscalationFolderOffered "$threadFile" project )" \
+			MDAT_VERDICT_CONTACT="$( AgentsToolsEscalationFolderOffered "$threadFile" contact )" \
+			MDAT_VERDICT_SELECT="$threadForm" MDAT_VERDICT_ASKING="$( AgentsToolsEscalationField "$threadFile" asking-accounts )" \
+			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || threadVerdict=""
+	[ -z "$threadNoVerdict" ] || [ -z "$threadVerdict" ] || threadVerdict="RETURNED"$'\t'$'\t'
+	## The verdict reader's third field is the reply it was read from; the line ends at the author.
+	case "$threadVerdict" in
+		*$'\t'*$'\t'*) threadVerdictTs="${threadVerdict##*$'\t'}" ; threadVerdict="${threadVerdict%$'\t'*}" ;;
+	esac
+	[ "${threadVerdict%%$'\t'*}" != "RETURNED" ] || threadVerdictTs=""
+	## A member's send header is taken off first (AgentsPendingReplyOwnWords.awk): it is no clarification.
+	threadClarify="$( printf '%s\n' "$threadAnswers" \
+		| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyOwnWords.awk" 2>/dev/null \
+		| LC_ALL=C awk -v answerTs="${threadVerdictTs:-$threadQuestion}" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyClarifications.awk" 2>/dev/null | LC_ALL=C awk '{ print "CLARIFY\t" $0 ; }' )" || threadClarify=""
 	[ -n "$threadVerdict" ] || { printf 'RETURNED\t\n' ; return 0 ; }
 	threadAuthor="${threadVerdict#*$'\t'}"
 	## An answer from the asking account, or with no asking account known, is never taken.
@@ -1041,29 +878,24 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	[ -z "$threadClarify" ] || printf '%s\n' "$threadClarify"
 }
 
-## The follow floor a thread verdict leaves: the newest message it read there, the reply the
-## verdict came from or the last one kept with it; empty when it read none (a reaction alone).
+## The newest message a thread verdict read, or empty.
 AgentsToolsEscalationFloor(){ ## thread verdict output
 	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' '
-		function newer( a, b,    sa, sb, fa, fb ) {
-			sa = a ; sub( /\..*$/, "", sa ) ; sb = b ; sub( /\..*$/, "", sb ) ;
-			fa = a ; sub( /^[^.]*\.?/, "", fa ) ; fb = b ; sub( /^[^.]*\.?/, "", fb ) ;
-			return ( sa + 0 > sb + 0 || ( sa + 0 == sb + 0 && substr( fa "000000", 1, 6 ) > substr( fb "000000", 1, 6 ) ) ) ;
+		function isNewer( leftTs, rightTs,    leftSecond, rightSecond, leftFraction, rightFraction ) {
+			leftSecond = leftTs ; sub( /\..*$/, "", leftSecond ) ; rightSecond = rightTs ; sub( /\..*$/, "", rightSecond ) ;
+			leftFraction = leftTs ; sub( /^[^.]*\.?/, "", leftFraction ) ; rightFraction = rightTs ; sub( /^[^.]*\.?/, "", rightFraction ) ;
+			return ( leftSecond + 0 > rightSecond + 0 || ( leftSecond + 0 == rightSecond + 0 && substr( leftFraction "000000", 1, 6 ) > substr( rightFraction "000000", 1, 6 ) ) ) ;
 		}
-		$1 == "ANSWER-TS" || $1 == "CLARIFY" { if ( top == "" || newer( $2, top ) ) { top = $2 ; } ; }
-		END { print top ; }'
+		$1 == "ANSWER-TS" || $1 == "CLARIFY" { if ( topTs == "" || isNewer( $2, topTs ) ) { topTs = $2 ; } ; }
+		END { print topTs ; }'
 }
 
-## What the person wrote beside the verdict's own line, for whoever reads this result: the
-## CLARIFY lines of a thread verdict, a line a message, `CLARIFICATION: <ts> <author>: <text>`,
-## worded as the record keeps it. A reply that gives a verdict is not only a verdict: what he
-## wrote under it, and after it, is for the asker to read.
+## The CLARIFY lines as `CLARIFICATION:` lines for the asker.
 AgentsToolsEscalationSaid(){ ## thread verdict output
 	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' '$1 == "CLARIFY" { saidText = $0 ; sub( /^CLARIFY\t[^\t]*\t[^\t]*\t/, "", saidText ) ; printf "CLARIFICATION: %s %s: %s\n", $2, $3, saidText ; }'
 }
 
-## Keeps the CLARIFY lines a thread verdict carried on the record and its item's Decisions,
-## and moves its follow floor up to <floor> when one is given.
+## Keeps a verdict's CLARIFY lines and moves the follow floor.
 AgentsToolsEscalationClarify(){ ## request id, thread verdict output, optional follow floor
 	local clarifyLines
 	clarifyLines="$( printf '%s\n' "$2" | LC_ALL=C awk 'index( $0, "CLARIFY\t" ) == 1 { print substr( $0, 9 ) ; }' )"
@@ -1073,11 +905,7 @@ AgentsToolsEscalationClarify(){ ## request id, thread verdict output, optional f
 	return 0
 }
 
-## The call of one refusal record as an entry of a Permission set, `<tool>:<target>`, its
-## target natural: only where a set's grant would be for exactly that call. rc 1, nothing
-## printed, for a record that names no tool; a target a set reads as a pattern, or one with a
-## `..` segment, a line break or a tab, which the set's record cannot keep on one line; and a
-## write in a read-only place, which nothing grants.
+## A refusal's call as a set entry; rc 1 where a set's grant would not be exactly that call.
 AgentsToolsEscalationSetEntry(){ ## session id, refusal id
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	type AgentsToolsPermissionRecordDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
@@ -1094,9 +922,7 @@ AgentsToolsEscalationSetEntry(){ ## session id, refusal id
 	printf '%s:%s' "$entryTool" "$entryTarget"
 }
 
-## The record of one request, found by id, in either store of pending questions: the asks of
-## .local/agents/pending, and the requests for the authority of .local/questions
-## (AgentsToolsPendingRecordPath, AgentsTools.Authority.include). Prints its path.
+## A request's record path, in either pending store.
 AgentsToolsEscalationRecord(){ ## request id
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$1" "<request-id>" escalation || return 1
@@ -1107,8 +933,7 @@ AgentsToolsEscalationRecord(){ ## request id
 	}
 }
 
-## The one line that asks which open ask a reply answers (AMBIGUOUS-REPLY of AgentsSlackThreadAnswers.awk): posted once a reply, whichever of the
-## asks reads it first, by a mark in the pending store taken with no clobber; it names the asks open in the thread and is addressed to the reply's author.
+## Asks a reply's author, once, which open ask it answers.
 AgentsToolsEscalationWhichAsk(){ ## record file, channel, thread root, "<reply ts> <author>" lines
 	local whichStore="$MMDAPP/.local/agents/pending" whichLine whichTs whichWho whichMark whichTags="" whichFile whichKey whichStatus whichTag whichChannel
 	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
@@ -1138,12 +963,7 @@ AgentsToolsEscalationWhichAsk(){ ## record file, channel, thread root, "<reply t
 	return 0
 }
 
-## Whether an ask stands as ONE TOP-LEVEL POST of a conversation of two people (a direct
-## message), where the person answers by typing in the conversation rather than by opening the
-## thread under the post: rc 0 it does. Read from the record's own places -- the question is
-## the first message of its thread (its thread ts is its own), and Slack says the conversation
-## is a direct one. A conversation that cannot be read is not taken for a direct one, so
-## nothing is read from it and the answer is taken from the thread alone: never guessed at.
+## rc 0 for an ask that is one top-level post of a direct conversation; unreadable is not one.
 AgentsToolsEscalationAskDirect(){ ## record file, channel
 	local directChannel="$2" directIdentity="" directInfo="" directIsIm=""
 	[ -n "$directChannel" ] || return 1
@@ -1157,11 +977,7 @@ AgentsToolsEscalationAskDirect(){ ## record file, channel
 	[ "$directIsIm" = "true" ]
 }
 
-## The verdict one line typed at a console gives for this record, by the one reader of a
-## reply's first line (AgentsEscalationVerdict.awk), which is given that line as the one
-## reply of an accepted account: a kind's own word, the number of an option, and whatever
-## words follow the word in the shapes that reader takes. Prints "<verdict>" or
-## "<verdict> -- <words>"; nothing where the line names no answer of the kind.
+## The verdict a console line gives, by the one reader of a reply; nothing where it names none.
 AgentsToolsEscalationTypedVerdict(){ ## record file, the line as typed
 	local typedOptions="" typedOut=""
 	[ ! -f "${1%.md}.options" ] || typedOptions="$( < "${1%.md}.options" )"
@@ -1177,11 +993,7 @@ AgentsToolsEscalationTypedVerdict(){ ## record file, the line as typed
 	printf '%s\n' "$typedOut"
 }
 
-## THE TRACE of an answer given at a console: one line more in the question's own thread, by
-## the team bot whatever identity asked, which says it came from the console, by which
-## account and with which answer (the note template, `# Ask`, console-answered or
-## console-rejected). Never fails its caller: a line not posted is one stderr warning, and
-## the answer stands.
+## One bot line in the question's thread saying a console answered; never fails its caller.
 AgentsToolsEscalationConsoleTrace(){ ## record file, request id, block (console-answered|console-rejected), account, verdict, its text (may be empty)
 	local traceChannel traceThread traceTo traceText traceArgs
 	traceChannel="$( AgentsToolsEscalationField "$1" channel )" ; traceThread="$( AgentsToolsEscalationField "$1" thread-ts )"

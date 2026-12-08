@@ -227,7 +227,7 @@ rigAssert "no snapshot, a NOTICE in the answer, the run goes on"                
 echo "-- 8. the include alone: a boundary, and a bare name --"
 rigUnit(){ ## messages as arguments (records), then the call to make -- the include with the harness's own words stubbed
 	env -i PATH="/usr/bin:/bin" bash -c '
-		harnessWarn="" harnessOff="" harnessDim="" harnessSelfName=unit harnessMcpToolsJson="" harnessSystemText="s"
+		harnessWarn="" harnessOff="" harnessDim="" HARNESS_SELF_NAME=unit harnessMcpToolsJson="" harnessSystemText="s"
 		AgentsHarnessBareName(){ case "$1" in ""|*[!A-Za-z0-9._-]*) return 1 ;; esac ; return 0 ; }
 		AgentsHarnessContextBegin(){ :; } ; AgentsTranscriptHarnessRewind(){ :; } ; AgentsWireUserRecord(){ printf "{\"role\":\"user\",\"content\":\"%s\"}" "$1" ; } ; AgentsWireInitMessages(){ harnessMessages=( "{\"role\":\"user\",\"content\":\"init\"}" ) ; }
 		. "$1" ; shift

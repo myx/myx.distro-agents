@@ -31,8 +31,8 @@ MMDAPP="$heldTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
 	. "'"$MDLT_ORIGIN"'/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include" 2> /dev/null
 	. "'"$MDLT_ORIGIN"'/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" 2> /dev/null
 	. "'"$heldInclude"'" 2> /dev/null
-	printf "kept=%s\n" "$( AgentsToolsScheduleDutyKeptHeld aaaaaaaa-0000-0000-0000-000000000001 )"
-	printf "killed=%s\n" "$( AgentsToolsScheduleDutyKeptHeld bbbbbbbb-0000-0000-0000-000000000002 )"
+	printf "kept=%s\n" "$( AgentsToolsScheduleDutyKeptHeld aaaaaaaa-0000-0000-0000-000000000001 && echo yes || echo no )"
+	printf "killed=%s\n" "$( AgentsToolsScheduleDutyKeptHeld bbbbbbbb-0000-0000-0000-000000000002 && echo yes || echo no )"
 ' > "$heldTmp/out" 2> "$heldTmp/err"
 heldAssert "a run that ended without a handback leaves the session kept" "$( LC_ALL=C sed -n 's/^kept=//p' "$heldTmp/out" )" "no"
 heldAssert "an owner's kill mark drops it" "$( LC_ALL=C sed -n 's/^killed=//p' "$heldTmp/out" )" "yes"

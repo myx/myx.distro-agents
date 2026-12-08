@@ -199,7 +199,7 @@ rigAssert "the human-owner's own mark is kept" "$( rigHeader | LC_ALL=C sed 's/ 
 rigAssert "no member is named by the rule: the list holds prefixes, and of single names only the human-owner the member table already had" \
 	"$( LC_ALL=C sed -n '/^AgentsToolsTeamMemberKindIcon()/,/^}/p' "$rigHere/team-data/AgentsTools.TeamRegistry.include" | LC_ALL=C grep -c ') *printf' ):$( LC_ALL=C sed -n '/^AgentsToolsTeamMemberKindIcon()/,/^}/p' "$rigHere/team-data/AgentsTools.TeamRegistry.include" | LC_ALL=C grep ') *printf' | LC_ALL=C grep -v -e '^[[:space:]]*[a-z|*-]*-\*)' -e '^[[:space:]]*\*)' -e '^[[:space:]]*human-owner)' | wc -l | tr -d ' ' ):$( LC_ALL=C sed -n '/^AgentsToolsCommsSlackMemberTeamPresentation()/,/^}/p' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.include" | LC_ALL=C grep -c -e 'client-[a-z]' -e 'keeper-[a-z]' -e 'magic-[a-z]' -e 'partner-[a-z]' )" "6:0:0"
 rigAssert "the installer's table and the author line take the icon from the one list: neither file holds an icon of a kind" \
-	"$( LC_ALL=C grep -c -e '👥' -e '👫' -e '🔏' -e '👤' "$rigHere/config/AgentsTools.Install.include" ):$( LC_ALL=C grep -c -e '👥' -e '👫' -e '🔏' -e '👤' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.include" ):$( LC_ALL=C grep -c 'AgentsToolsTeamMemberKindIcon "' "$rigHere/config/AgentsTools.Install.include" ):$( LC_ALL=C grep -c 'AgentsToolsTeamMemberKindIcon "' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.include" )" "0:0:1:1"
+	"$( LC_ALL=C grep -c -e '👥' -e '👫' -e '🔏' -e '👤' "$rigHere/config/AgentsTools.Install.include" ):$( cat $( LC_ALL=C grep -l -E 'AgentsToolsCommsSlackMemberTeamPresentation' "$rigHere"/slack/*.include ) | LC_ALL=C grep -c -e '👥' -e '👫' -e '🔏' -e '👤' ):$( LC_ALL=C grep -c 'AgentsToolsTeamMemberKindIcon "' "$rigHere/config/AgentsTools.Install.include" ):$( cat $( LC_ALL=C grep -l -E 'AgentsToolsCommsSlackMemberTeamPresentation' "$rigHere"/slack/*.include ) | LC_ALL=C grep -c 'AgentsToolsTeamMemberKindIcon "' )" "0:0:1:1"
 rm -f "$( rigNames ws-there )"
 rigSend keeper-there RIG-BODY
 rigAssert "with no registry at all in the workspace it is set up in: its group's icon, its member name, and the one line" "$rigRc $( rigText ) $( rigNoRowLines keeper-there )" '0 🔏 *_keeper-there_* (console) → this conversation.\nRIG-BODY 1'
@@ -229,6 +229,7 @@ printf '%s\n' 'CLIENT_SLACK_USER_TOKEN=rig-user-token-CLIENTHERE' > "$rigWork/ws
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" client-rig rig-client-team CCLIENT001 -
 rigRunIn ws-here --client-comms-slack-send-message client-rig CCLIENT001 RIG-BODY
+[ "$rigRc" = 0 ] || LC_ALL=C sed 's/^/        err: /' "$rigTmp/err"
 rigAssert "a --client- send: the mark, names and alias of its persona row, and no member name of ours" \
 	"$rigRc $( rigText ) $( LC_ALL=C grep -c -e 'client-rig' -e '👥' "$rigTmp/bodies" )" '0 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0'
 rigSend client-rig RIG-BODY
@@ -301,7 +302,7 @@ rigAssert "no request left this box: every call went to the fake curl" "$( LC_AL
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SLACK HEADER INVITED MEMBER CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2
 	echo "  warn: a member is shown with no icon or not with its own mark, an invited member under another member's alias, a client inside our team under its persona's alias, or a name said twice or not read where it is said once" >&2
-	echo "  fix:  repair AgentsToolsCommsSlackMemberTeamPresentation, AgentsToolsCommsSlackMemberPresentation and AgentsToolsCommsSlackAliasShown in sh-lib/slack/AgentsTools.InternOpCommsSlackSend.include, or the readers of the line (AgentsDismissalMatch.awk, AgentsEscalationVerdict.awk) -- never the assertion" >&2
+	echo "  fix:  repair AgentsToolsCommsSlackMemberTeamPresentation, AgentsToolsCommsSlackMemberPresentation and AgentsToolsCommsSlackAliasShown in sh-lib/slack/AgentsTools.CommsSlackPresentation.include, or the readers of the line (AgentsDismissalMatch.awk, AgentsEscalationVerdict.awk) -- never the assertion" >&2
 	exit 1
 fi
 printf 'SLACK_HEADER_INVITED_MEMBER: OK (%d assertions, offline)\n' "$rigPasses"

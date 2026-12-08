@@ -51,7 +51,8 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## The count the cap takes for this rig's workspace, in a shell of its own, as the cap calls the reader.
+## The count the cap takes for this rig's workspace, in a shell of its own, as the cap calls the reader: its first word,
+## which is the number. The runs it names after that are held by AgentsSpawnLimitLiveRunsCheck.
 rigCount(){
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
@@ -59,7 +60,7 @@ rigCount(){
 			case "$MMDAPP" in "$0"/*) ;; *) exit 99 ;; esac
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" > /dev/null 2>&1 || exit 1
 			AgentsToolsRegistryRunningRows
-		' "$rigTmp" 2> /dev/null
+		' "$rigTmp" 2> /dev/null | LC_ALL=C awk 'NF { print $1 ; exit ; }'
 }
 rigRegistry="$rigWs/.local/agents/spawned-sessions.registry"
 ## The rows of the registry its owner rebuilt, under a condition of the arm's own, so an arm whose seeding wrote nothing

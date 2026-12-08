@@ -105,6 +105,20 @@ rigAssert "a fast machine starts an approved item, once, with its routine and it
 rigAssert "the spawn names the member as its last word" "$( awk '{ print $NF ; }' "$rigSpawnLog" )" "magic-developer"
 rigAssert "the item was moved to running first (the first call), by the items tool, from pending" "$( head -1 "$rigItemsLog" | cut -c1-100 )" "--advance-to-running magic-coordinator task-a.md --from-state:pending"
 
+## A TAKEN PASS: once the pass started something, an ordinary item waits for the next, and an urgent or emergency one still starts.
+rigReset
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer'
+agentsSchedulePassStarted=work-duty.magic-devops ; rigRunPass
+rigAssert "a taken pass leaves an ordinary item pending" "$( rigSpawned ):$( rigMoved )" "0:untouched"
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' 'mark: urgent'
+rigRunPass
+rigAssert "a taken pass still starts an urgent item" "$( rigSpawned )" "1"
+rigReset
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' 'mark: emergency'
+rigRunPass
+rigAssert "a taken pass still starts an emergency item" "$( rigSpawned )" "1"
+agentsSchedulePassStarted=""
+
 rigReset
 rigItem task-a.md 'owner: magic-developer'
 rigRunPass

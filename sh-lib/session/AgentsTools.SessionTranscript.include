@@ -555,13 +555,13 @@ AgentsTranscriptReplyFloor(){
 	  ## The member's pointer first, as the Wait's own chat source does: what the file holds before this fill is not new to it.
 	  AgentsToolsSessionChatReaderInit "$floorKey" "$floorMember"
 	  type AgentsToolsCommsCacheInterest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
-	  AgentsToolsCommsCacheSlackDir "$floorMember" false "${floorThread%%:*}" "${floorThread#*:}" 2> /dev/null || exit 0
-	  AgentsToolsCommsCacheInterest "$agentsCommsCacheDir" "$floorNow"
+	  AgentsToolsCommsCacheSlackDirInto floorDir "$floorMember" false "${floorThread%%:*}" "${floorThread#*:}" 2> /dev/null || exit 0
+	  AgentsToolsCommsCacheInterest "$floorDir" "$floorNow"
 	  ## A reader that looked at this session lately fills its chat file itself: nothing is done here then.
 	  floorLooked="$( AgentsToolsSessionChatReaderLooked "$floorKey" )"
 	  case "$floorLooked" in ''|*[!0123456789]*) floorLooked=0 ;; esac
 	  [ $(( floorNow - floorLooked )) -ge 15 ] || exit 0
-	  if AgentsToolsCommsCacheState "$agentsCommsCacheDir" ; then
+	  if AgentsToolsCommsCacheState "$floorDir" ; then
 		floorSeen="$( LC_ALL=C awk -F'\t' -v where="$floorThread" '
 			function secOf(v) { sub(/\..*$/, "", v) ; return ( v == "" ? 0 : v + 0 ) ; }
 			function fracOf(v) { if ( v !~ /\./ ) { return "000000" ; } ; sub(/^[^.]*\./, "", v) ; return substr(v "000000", 1, 6) ; }
@@ -572,7 +572,7 @@ AgentsTranscriptReplyFloor(){
 		if [ -z "$floorSeen" ] ; then floorSeen="$( AgentsToolsSessionChatPointer "$floorKey" "import:$floorThread" )" || floorSeen=0 ; fi
 		if [ "$floorSeen" != "$agentsCommsCacheNewest" ] ; then
 			floorRender="$( mktemp "$MMDAPP/.local/agents/sessions/$floorKey/fill.XXXXXX" 2> /dev/null )" || exit 0
-			AgentsToolsCommsCacheServe "$agentsCommsCacheDir" "$floorSeen" nohead > "$floorRender" || { rm -f "$floorRender" ; exit 0 ; }
+			AgentsToolsCommsCacheServe "$floorDir" "$floorSeen" nohead > "$floorRender" || { rm -f "$floorRender" ; exit 0 ; }
 			AgentsToolsSessionChatImport "$floorKey" "$floorThread" "$floorRender" slack -
 			rm -f "$floorRender"
 			exit 0

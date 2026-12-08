@@ -33,7 +33,7 @@ AgentsTranscriptHarnessStart(){
 	done
 	export MDAT_HARNESS_RUN_PID="$$" MDAT_HARNESS_RUN_KEY="$hsSession"
 	printf '%s\n' "${harnessModel:-}" > "$hsDir/model" 2>/dev/null || :
-	AgentsTranscriptEvent "$hsSession" MODEL "" 0 model "${harnessModel:-}" service "${harnessProviderName:-}" host "${harnessHost:-}" tier "${harnessTier:-}" member "${harnessAgent:-}"
+	AgentsTranscriptEvent "$hsSession" MODEL "" 0 model "${harnessModel:-}" service "${HARNESS_PROVIDER_NAME:-}" host "${harnessHost:-}" tier "${harnessTier:-}" member "${harnessAgent:-}"
 	return 0
 }
 

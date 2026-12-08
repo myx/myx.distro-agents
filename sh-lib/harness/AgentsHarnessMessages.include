@@ -389,7 +389,7 @@ AgentsHarnessSendSeatRefused(){ ## target as given
 ## acts; rc 1 it ends here, what became of it said.
 AgentsHarnessAuthorityAsk(){ ## what (words), the run's spawn id, tool, the call's arguments JSON
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	local askRecord=""
+	local askRecord="" askExit
 	type AgentsToolsAuthorityGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 	AgentsSessionRunRecordInto askRecord "$2" || :
@@ -401,7 +401,7 @@ AgentsHarnessAuthorityAsk(){ ## what (words), the run's spawn id, tool, the call
 	agentsAuthorityStream="out"
 	AgentsToolsAuthorityGate "$1" "$2" "$askRecord" "" tool "@harness" "$3" "$4" || :
 	agentsAuthorityStream=""
-	AgentsToolsAuthorityExit
+	AgentsToolsAuthorityExit askExit
 }
 
 ## A DISMISSED sent with the served SendMessage, addressed to a member of this session: the

@@ -600,7 +600,7 @@ rigAssert "the line after the refusal id says it is no verdict, and names the to
 	"$( LC_ALL=C awk 'seenId { print substr( $0, 1, 33 ) ; exit ; } /^REFUSAL-ID: / { seenId = 1 ; }' "$rigHint" ):$( rigHolds "$rigHint" "ask for it with RequestPermission refusal_id=$rigFirst, a reason and a task_ref." )" \
 	"This is a refusal, not a verdict.:yes"
 ## The practice as the declaration carries it: from its first numbered line to the sentence that ends it.
-rigPractice="$( LC_ALL=C awk 'index( $0, "\"name\":\"RequestPermission\"" ) { from = index( $0, "How to ask, in five lines: (1) " ) ; upTo = index( $0, " The details follow." ) ; if ( from && upTo > from ) { text = substr( $0, from + 27, upTo - from - 27 ) ; for ( lineNo = 2 ; lineNo <= 9 ; lineNo++ ) { gsub( " \\(" lineNo "\\) ", "\n(" lineNo ") ", text ) ; } print text ; } exit ; }' "$rigHere/harness/AgentsOpenAiChatWire.sh" )"
+rigPractice="$( LC_ALL=C awk 'index( $0, "\"name\":\"RequestPermission\"" ) { from = index( $0, "How to ask: (1) " ) ; upTo = index( $0, " The details follow." ) ; if ( from && upTo > from ) { text = substr( $0, from + 12, upTo - from - 12 ) ; for ( lineNo = 2 ; lineNo <= 9 ; lineNo++ ) { gsub( " \\(" lineNo "\\) ", "\n(" lineNo ") ", text ) ; } print text ; } exit ; }' "$rigHere/harness/AgentsOpenAiChatWire.sh" )"
 rigPracticeLines="$( printf '%s\n' "$rigPractice" | LC_ALL=C grep -c . )"
 rigAssert "the declaration carries the practice, in at most five lines, each numbered" \
 	"$( [ "$rigPracticeLines" -ge 3 ] && [ "$rigPracticeLines" -le 5 ] && printf in-five || printf "$rigPracticeLines" ):$( printf '%s\n' "$rigPractice" | LC_ALL=C grep -c -v '^([1-5]) ' )" "in-five:0"

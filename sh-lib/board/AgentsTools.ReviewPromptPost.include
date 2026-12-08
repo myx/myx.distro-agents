@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.ReviewPromptPost.include -- Asks a person reviewer once, for a handback; never fails the handback.
+## Sourced by the handback branch of AgentsReviewOp, inside a function, with: who handed back, item file name, its spawn id, outcome line (may be empty)
+
+type AgentsReviewTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
+local rpWho="$1" rpItem="${2%.md}" rpSpawn="${3:-}" rpOutcome="${4:-}" rpPath rpRecord="" rpLine rpTask rpName rpNames="" rpTaskText rpCow rpThread rpSessionText=""
+local rpBody rpOut rpChannel="" rpTs="" rpAddressees="" rpAsking rpId rpDeliverablesText="" rpDeliverable
+type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+rpPath="$( AgentsToolsDecisionsItemPath "$rpItem" )" || return 0
+type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.include"
+## A console `user-<account>` is asked as the human-owner is.
+case "$( AgentsToolsItemReviewer "$rpPath" )" in
+	human-owner|user-?*) ;;
+	*) return 0 ;;
+esac
+type AgentsToolsAskPostReact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
+type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
+type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+rpTask="$( AgentsToolsTaskText "$rpPath" )"
+for rpName in "$( AgentsToolsTaskTextValue "$rpTask" item )" "$( AgentsToolsTaskTextValue "$rpTask" dispatch )" ; do
+	[ -z "$rpName" ] || rpNames="$rpNames${rpNames:+ · }\`$rpName\`"
+done
+rpTaskText="$( ASKP_F_task_title="$( AgentsToolsTaskTextValue "$rpTask" title )" ASKP_F_task_names="$rpNames" \
+	ASKP_F_task_text="$( AgentsToolsTaskTextValue "$rpTask" text )" AgentsReviewPromptFill block "Lines/task" 2> /dev/null )" || rpTaskText=""
+## The session that handed back: its short id, its thread, and what its spawn said it is for.
+type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+AgentsSessionRunRecordInto rpRecord "${rpSpawn:-none}" || :
+[ -f "$rpRecord" ] || rpRecord=""
+rpCow="$( [ -z "$rpRecord" ] || AgentsToolsFrontmatterKey "$rpRecord" session-id )"
+if [ -n "$rpCow" ] ; then
+	rpThread="$( AgentsToolsFrontmatterKey "$rpRecord" session-thread )"
+	if [ -z "$rpThread" ] || [ "$rpThread" = "-" ] ; then
+		rpThread="$( AgentsSpawnedThreadOfRecord "$rpRecord" )"
+	fi
+	type AgentsToolsPermissionSetThreadShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetPost.include"
+	rpSessionText="$( ASKP_F_session_id="${rpCow:0:8}" ASKP_F_session_thread="$( AgentsToolsPermissionSetThreadShown "$rpWho" "$rpThread" )" \
+		ASKP_F_session_description="$( AgentsToolsTaskTextLine "$( AgentsToolsFrontmatterKey "$rpRecord" description )" )" AgentsReviewPromptFill block "Lines/session" 2> /dev/null )" || rpSessionText=""
+fi
+rpOutcome="$( AgentsToolsTaskTextKept "$rpOutcome" )"
+## A verdict asked without the declared deliverables is asked blind.
+while IFS= read -r rpDeliverable ; do
+	rpDeliverable="${rpDeliverable#"${rpDeliverable%%[![:space:]]*}"}"
+	rpDeliverable="${rpDeliverable%"${rpDeliverable##*[![:space:]]}"}"
+	[ -z "$rpDeliverable" ] || rpDeliverablesText="$rpDeliverablesText${rpDeliverablesText:+$'\n'}- $rpDeliverable"
+done <<< "$( AgentsToolsFrontmatterKey "$rpPath" deliverables | LC_ALL=C tr ';' '\n' )"
+rpBody="$( ASKP_F_member="$rpWho" ASKP_F_task="$rpTaskText" ASKP_F_outcome="$rpOutcome" ASKP_F_deliverables="$rpDeliverablesText" ASKP_F_session="$rpSessionText" AgentsReviewPromptFill post 2> /dev/null )" || :
+if [ -z "$rpBody" ] ; then
+	printf 'REVIEW-PROMPT: not asked: the prompt for %s could not be filled from its template\n' "$rpItem"
+	return 0
+fi
+rpOut="$( printf '%s\n' "$rpBody" | AgentsReviewTools --intern-op-comms-slack-send-message "$rpWho" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
+	printf 'REVIEW-PROMPT: not asked: the prompt for %s could not be posted: %s\n' "$rpItem" "$( printf '%s\n' "$rpOut" | LC_ALL=C awk '/ERROR/ && ! lineSeen++ { print ; }' )"
+	return 0
+}
+rpThread=""
+while IFS= read -r rpLine ; do
+	case "$rpLine" in
+		SENT_MESSAGE_CHANNEL=*) [ -n "$rpChannel" ] || rpChannel="${rpLine#*=}" ;;
+		SENT_MESSAGE_TS=*) [ -n "$rpTs" ] || rpTs="${rpLine#*=}" ;;
+		SENT_MESSAGE_THREAD_TS=*) [ -n "$rpThread" ] || rpThread="${rpLine#*=}" ;;
+		SENT_MESSAGE_ADDRESSEES=*) [ -n "$rpAddressees" ] || rpAddressees="${rpLine#*=}" ;;
+	esac
+done <<< "$rpOut"
+rpAsking="$( printf '%s\n' "$rpOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
+if [ -z "$rpChannel" ] || [ -z "$rpTs" ] || [ -z "$rpAddressees" ] ; then
+	printf 'REVIEW-PROMPT: posted for %s, but its thread or addressee could not be named, so its answer cannot be read\n' "$rpItem"
+	return 0
+fi
+## What the post was filled with is kept beside its record, so it is filled again once it takes no answer.
+rpId="$( printf '%s\n' "$rpBody" | AgentsReviewTools --intern-op-pending-reply-open "$rpWho" --to "$rpChannel" ${rpSpawn:+--session-id "$rpSpawn"} \
+	--kind review --address-to human-owner --blocked-on "reply from human-owner" --channel "$rpChannel" --question-ts "$rpTs" --thread-ts "${rpThread:-$rpTs}" \
+	--addressees "$rpAddressees" ${rpAsking:+--asking-accounts " $rpAsking"} --item "$rpItem" --ask-identity bot \
+	--fields "$( AgentsToolsAskPostFieldsPack member "$rpWho" task "$rpTaskText" outcome "$rpOutcome" deliverables "$rpDeliverablesText" session "$rpSessionText" )" --context "${MDSC_CMD:-review}" 2> /dev/null )" || rpId=""
+if [ -z "$rpId" ] ; then
+	printf 'REVIEW-PROMPT: posted for %s at %s:%s but not recorded, so its answer cannot be read\n' "$rpItem" "$rpChannel" "$rpTs"
+	return 0
+fi
+## Its template's click answers; only his own click answers.
+AgentsToolsAskPostReact "$rpWho" "$rpChannel:$rpTs" bot add $( AgentsReviewPromptFill reactions 2> /dev/null )
+## The prompt joins the Wait of the session that handed back, where its answer arrives.
+[ -z "$rpSpawn" ] || AgentsReviewTools --intern-op-wait-for-input "$rpWho" --wait-add --wait-session-id "$rpSpawn" --wait-source "ask:$rpId" > /dev/null 2>&1 \
+	|| echo "⚠️ WARNING: ${MDSC_CMD:-review}: the review prompt $rpId is asked, but it could not join the Wait of session $rpSpawn" >&2
+printf 'REVIEW-PROMPT: asked human-owner %s\n' "$rpId"
+printf 'WAIT-ID: ask:%s\n' "$rpId"
+return 0

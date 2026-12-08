@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
-## Behavioural check on the spawn cap's population and its number (S23.1, task-20261120T0120Z item 5): the live
-## runs of this host are the spawned-sessions registry's rows whose session state reads running, counted there and
-## never on the process table, and a start on an item marked emergency is never held. Held:
+## Behavioural check on the spawn cap's number, its setting and the emergency override (S23.1, task-20261120T0120Z item 5):
+## the cap is the live runs of this host, and a start on an item marked emergency is never held. Held:
 ##   1. THE NUMBER: with neither SPAWN_LIMIT nor MDAT_SPAWN_LIMIT set, the cap is 12. Below it nothing is held.
-##   2. THE POPULATION: the rows counted are this host's, reading running. Another host's running row and this
-##      host's finished row count nothing. At the cap the answer is `<running> <limit>`.
+##   2. THE POPULATION: the rows counted are this host's, both whose own record still reads spawn-started and whose
+##      named launch process still lives. Another host's row and this host's ended row count nothing. At the cap the
+##      answer opens `<running> <limit>`, and names the runs it counted after them.
 ##   3. THE SETTING: SPAWN_LIMIT of the team scope is the cap, MDAT_SPAWN_LIMIT over it, and 0 is no cap.
 ##   4. THE EMERGENCY ITEM: a start on an item marked emergency is never held, at the cap and above it; the same
 ##      item without its mark is held, so the arm cannot pass by holding nothing. Both call sites give the item with
 ##      the call: the scheduler's own (the pending item it starts) and the spawner's (MDAT_SPAWN_START_ITEM).
-##   5. THE PROCESS TABLE IS NEVER READ: a ps first on PATH records any whole-host listing it is asked for, and
-##      none is asked for. Control: that same ps answers when the check asks it.
+##   5. THE PROCESS TABLE IS NEVER READ: a ps first on PATH records any listing it is asked for, and the cap asks none.
+##      Control: that same ps answers, and is seen to record the call, when the check asks it.
 ##   6. NO REGISTRY IS NO POPULATION: a workspace with no registry holds nothing.
-## Red before the change: the cap counted the process table, so 1 and 5 fail, and 4 held an emergency start.
 ## Offline: every tree is this rig's own, the registry is the owner's own rebuild, and nothing is requested.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -54,10 +53,10 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## The cap's own answer for a rig workspace, `<rc>:<what it printed>`; the item argument and the two settings come
-## from rigLimit and rigScopeLimit.
+## The cap's own answer for a rig workspace, `<rc>:<what it printed>`, cut to the two numbers it opens with: the runs it
+## counted follow them, and the check that reads those is AgentsSpawnLimitLiveRunsCheck.
 rigCap(){ ## the board item the start is on (may be empty)
-	local capOut capRc
+	local capOut capRc capCount capRest capLimit
 	capOut="$( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/skills" ${rigLimit:+MDAT_SPAWN_LIMIT="$rigLimit"} ${rigScopeLimit:+RIG_SCOPE_LIMIT="$rigScopeLimit"} \
 		bash -c '
@@ -72,7 +71,12 @@ rigCap(){ ## the board item the start is on (may be empty)
 			AgentsToolsSpawnLimitReached "$@"
 		' "$rigTmp" "$@" 2> /dev/null )"
 	capRc=$?
-	printf '%s:%s' "$capRc" "$capOut"
+	capOut="${capOut%%$'\n'*}"
+	[ -n "$capOut" ] || { printf '%s:' "$capRc" ; return 0 ; }
+	capCount="${capOut%% *}"
+	capRest="${capOut#* }"
+	capLimit="${capRest%% *}"
+	printf '%s:%s %s' "$capRc" "$capCount" "$capLimit"
 }
 rigLimit="" rigScopeLimit=""
 
@@ -119,15 +123,16 @@ rigAssert "and the start taken with no item named is held, as the queue's own pa
 
 echo "-- 5. the process table is never read --"
 ## The arms above seed their records through the control thread, which reads the process list by design. This section
-## measures the cap alone: a ps that counts every listing it is asked for and answers none stands while the cap runs.
-## The control comes first: the same ps, asked, is seen to count, so the zero after it is this ps's own answer.
+## measures the cap alone: a ps that records every listing it is asked for stands while the cap runs. The control comes
+## first: the same ps, asked, is seen to record it, so the zero after it is this ps's own answer and not a ps that never
+## looked.
 rigSpawnLimitPsCount "$rigTmp/bin" || rigRefuse "the rig's own process list could not be made"
 : > "$rigTmp/ps.calls"
 ps -A -ww -o args= > /dev/null 2> /dev/null || :
-rigAssert "control: the same ps counts the listing when the check asks it" "$( LC_ALL=C grep -c . "$rigTmp/ps.calls" )" "1"
+rigAssert "control: the same ps records the listing when the check asks it" "$( LC_ALL=C grep -c . "$rigTmp/ps.calls" )" "1"
 : > "$rigTmp/ps.calls"
-rigAssert "at the cap, with no process list at all, the cap still answers from the registry" "$( rigCap )" "0:12 12"
-rigAssert "and the cap asked no whole-host listing of it" "$( LC_ALL=C grep -c . "$rigTmp/ps.calls" )" "0"
+rigAssert "at the cap the answer is unchanged" "$( rigCap )" "0:12 12"
+rigAssert "and the cap asked the process table nothing at all: each row's own launch is asked directly" "$( LC_ALL=C grep -c . "$rigTmp/ps.calls" )" "0"
 
 echo "-- 6. a store that holds no record counts nothing --"
 mv "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/spawned.kept" || rigRefuse "the rig's store could not be set aside"

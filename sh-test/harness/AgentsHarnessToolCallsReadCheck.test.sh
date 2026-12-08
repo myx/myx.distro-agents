@@ -50,8 +50,8 @@ rigAssert(){ ## what is asserted, got, want
 rigScenario(){ ## wire, stream file, expected call count
 	(
 		rigPass=0 rigFail=0
-		harnessHere="$rigHere" harnessScratch="$rigTmp/scratch" harnessWire="$1"
-		harnessSelfName=rig harnessRound=1 harnessDim='' harnessTool='' harnessValue='' harnessWarn='' harnessBad='' harnessOff=''
+		harnessScratch="$rigTmp/scratch" harnessWire="$1"
+		HARNESS_SELF_NAME=rig harnessRound=1 harnessDim='' harnessTool='' harnessValue='' harnessWarn='' harnessBad='' harnessOff=''
 		harnessArgRaw="" harnessArgParsed=0 harnessArgPaths=() harnessArgEncs=() harnessArgFound=""
 		harnessResponseSynthesized=0 harnessCallIds=() harnessCallNames=() harnessCallArgs=() harnessFileText=""
 		rm -rf "$harnessScratch" ; mkdir -p "$harnessScratch"

@@ -18,7 +18,7 @@ AgentsHarnessReadRange(){ ## path, offset, limit, optional numbered, optional re
 		printf 'ERROR: limit must be a whole number of lines, at least 1, got: %s\n' "$rangeLimit" ; return 0
 	fi
 	## Digits by the checks above and the mode a literal, so there is nothing here for -v to backslash-decode.
-	LC_ALL=C awk -v fromLine="$rangeOffset" -v lineLimit="${rangeLimit:-0}" -v byteCap="${6:-$harnessReadCap}" -v numberLines="$4" -v restHint="$5" -f "$harnessHere/harness/AgentsHarnessReadRange.awk" "$1"
+	LC_ALL=C awk -v fromLine="$rangeOffset" -v lineLimit="${rangeLimit:-0}" -v byteCap="${6:-$harnessReadCap}" -v numberLines="$4" -v restHint="$5" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReadRange.awk" "$1"
 }
 
 AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
@@ -87,7 +87,7 @@ AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 				ERROR:*) printf '%s\n' "$pdfText" ; return 0 ;;
 			esac
 			## One record per page; validated above, so nothing here for -v to decode.
-			printf '%s' "$pdfText" | LC_ALL=C awk -v RS='\f' -v firstPage="$pdfFirst" -v pagesAsked="$toolPages" -v byteCap="$toolCap" -f "$harnessHere/harness/AgentsHarnessPdfPageRead.awk"
+			printf '%s' "$pdfText" | LC_ALL=C awk -v RS='\f' -v firstPage="$pdfFirst" -v pagesAsked="$toolPages" -v byteCap="$toolCap" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessPdfPageRead.awk"
 			return 0
 		;;
 		*.[iI][pP][yY][nN][bB])
@@ -261,7 +261,7 @@ AgentsHarnessToolWriteRun(){
 	type AgentsHarnessRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
 	local toolPath="${3:-$1}" toolContent="$2" toolTemp toolLock="" toolGateRc=0 toolHeld="" toolRules
 	if [ -z "$toolPath" ] ; then
-		AgentsHarnessRefusal Write "" "ERROR: no path was given -- pass file_path, or path. Keys received: $( printf '{"a":%s}' "$4" | LC_ALL=C awk -v path=a -v mode=keys -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C awk 'BEGIN { keyList = "" ; } { keyList = keyList ( NR > 1 ? ", " : "" ) $0 ; } END { print ( keyList == "" ? "none" : keyList ) ; }' ). Nothing was written." ; return 0
+		AgentsHarnessRefusal Write "" "ERROR: no path was given -- pass file_path, or path. Keys received: $( printf '{"a":%s}' "$4" | LC_ALL=C awk -v path=a -v mode=keys -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C awk 'BEGIN { keyList = "" ; } { keyList = keyList ( NR > 1 ? ", " : "" ) $0 ; } END { print ( keyList == "" ? "none" : keyList ) ; }' ). Nothing was written." ; return 0
 	fi
 	AgentsHarnessFileGate Write "$toolPath" write || toolGateRc=$?
 	AgentsHarnessChangeMode Write "$toolGateRc" || return 0
@@ -360,7 +360,7 @@ AgentsHarnessToolEditRun(){
 	local editsListed="" editsCount=1 editsIndex=0 editsOld=() editsNew=() editsAll=() editsSource editsOut editsSpare editsWhere="" editsNote=""
 	local toolHeld="" editsSeen="" toolRules
 	if [ -z "$toolPath" ] ; then
-		AgentsHarnessRefusal Edit "" "ERROR: no path was given -- pass file_path, or path. Keys received: $( printf '{"a":%s}' "$6" | LC_ALL=C awk -v path=a -v mode=keys -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C awk 'BEGIN { keyList = "" ; } { keyList = keyList ( NR > 1 ? ", " : "" ) $0 ; } END { print ( keyList == "" ? "none" : keyList ) ; }' ). Nothing was written." ; return 0
+		AgentsHarnessRefusal Edit "" "ERROR: no path was given -- pass file_path, or path. Keys received: $( printf '{"a":%s}' "$6" | LC_ALL=C awk -v path=a -v mode=keys -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C awk 'BEGIN { keyList = "" ; } { keyList = keyList ( NR > 1 ? ", " : "" ) $0 ; } END { print ( keyList == "" ? "none" : keyList ) ; }' ). Nothing was written." ; return 0
 	fi
 	AgentsHarnessFileGate Edit "$toolPath" write || toolGateRc=$?
 	AgentsHarnessChangeMode Edit "$toolGateRc" || return 0
@@ -565,7 +565,7 @@ AgentsHarnessToolGlob(){
 	## A pattern holding a slash is matched against the root-relative path as an anchored ERE, built here; ENVIRON, never -v.
 	case "$toolPattern" in
 		'')  find -L "$toolPath/" -maxdepth 1 2> /dev/null | while IFS= read -r globPath ; do printf '%s\t%s\n' "$( date -r "$globPath" +%s 2> /dev/null )" "$globPath" ; done || : ;;
-		*/*) find -L "$toolPath/" -type f | GLOB_ROOT="$toolPath/" GLOB_PATTERN="$toolPattern" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessGlobFilterInline.awk" | while IFS= read -r globPath ; do printf '%s\t%s\n' "$( date -r "$globPath" +%s 2> /dev/null )" "$globPath" ; done ;;
+		*/*) find -L "$toolPath/" -type f | GLOB_ROOT="$toolPath/" GLOB_PATTERN="$toolPattern" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessGlobFilterInline.awk" | while IFS= read -r globPath ; do printf '%s\t%s\n' "$( date -r "$globPath" +%s 2> /dev/null )" "$globPath" ; done ;;
 		*)   find -L "$toolPath/" -type f -name "$toolPattern" 2> /dev/null | while IFS= read -r globPath ; do printf '%s\t%s\n' "$( date -r "$globPath" +%s 2> /dev/null )" "$globPath" ; done || : ;;
 	esac 2> "$harnessScratch/glob.err" | LC_ALL=C sort -n | LC_ALL=C awk '{ sub(/^[0-9]+\t/, "") ; print ; }' > "$harnessScratch/glob.out"
 	## find -ls over the sorted paths, in slices well under any argv limit; every path is absolute, so none reads as an expression.
@@ -659,7 +659,7 @@ AgentsHarnessToolGrep(){ ## pattern, path, context, before, after, ignore_case, 
 		printf 'ERROR: no such path: %s\n' "$toolPath" ; return 0
 	fi
 	## ripgrep class escapes become POSIX classes; an escaped backslash and every other escape pass through untouched.
-	toolRegex="$( GREP_PATTERN="$toolPattern" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessGrepPatternToPosix.awk" )" || { printf '%s\n' "$toolRegex" ; return 0 ; }
+	toolRegex="$( GREP_PATTERN="$toolPattern" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessGrepPatternToPosix.awk" )" || { printf '%s\n' "$toolRegex" ; return 0 ; }
 	## `-D skip` keeps a fifo met in the walk, such as a thread's request.fifo, from blocking the search for good.
 	## The mode picks the output shape; -E, -C/-B/-A, -i, -o, -H and --include are carried by BSD and GNU grep alike.
 	case "$toolMode" in
@@ -729,7 +729,7 @@ AgentsHarnessToolGrep(){ ## pattern, path, context, before, after, ignore_case, 
 	{
 		case "$toolGlob" in
 			*/*)
-				find "$toolPath" -type f ${typeFind[@]+"${typeFind[@]}"} 2>&3 | GLOB_ROOT="${toolPath%/}/" GLOB_PATTERN="$toolGlob" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessGlobFilterFunction.awk" | LC_ALL=C tr '\n' '\000' | xargs -0 -r grep ${grepFlags[@]+"${grepFlags[@]}"} -H -- "$toolRegex" 2>&1 || :
+				find "$toolPath" -type f ${typeFind[@]+"${typeFind[@]}"} 2>&3 | GLOB_ROOT="${toolPath%/}/" GLOB_PATTERN="$toolGlob" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessGlobFilterFunction.awk" | LC_ALL=C tr '\n' '\000' | xargs -0 -r grep ${grepFlags[@]+"${grepFlags[@]}"} -H -- "$toolRegex" 2>&1 || :
 			;;
 			*)
 				if [ "${#typeFind[@]}" -gt 0 ] ; then

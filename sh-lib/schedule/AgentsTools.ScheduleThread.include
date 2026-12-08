@@ -110,12 +110,11 @@ AgentsToolsScheduleThreadPass(){
 	case "$passRest" in ''|*[!0123456789]*) passRest="$agentsScheduleThreadGap" ;; esac
 	if [ $(( SECONDS - agentsScheduleThreadLastPass )) -ge "$agentsScheduleThreadGap" ] && [ $(( SECONDS - agentsScheduleThreadPassEnd )) -ge "$passRest" ] ; then
 		agentsScheduleThreadLastPass="$SECONDS"
-		## Each step's seconds, so a pass over its gap says where its time went: the loop's own steps in agentsSchedulePassTimes, then this thread's.
-		local passAt passTimes
-		agentsSchedulePassTimes=""
+		## Each step's seconds, so a pass over its gap says where its time went: the loop's own steps, then this thread's.
+		local passAt passTimes passLoopTimes=""
 		type AgentsToolsScheduleLoop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
-		passAt="$SECONDS" ; AgentsToolsScheduleLoop
-		passTimes="loop $(( SECONDS - passAt ))s${agentsSchedulePassTimes:+ ($agentsSchedulePassTimes)}"
+		passAt="$SECONDS" ; AgentsToolsScheduleLoop passLoopTimes
+		passTimes="loop $(( SECONDS - passAt ))s${passLoopTimes:+ ($passLoopTimes)}"
 		## A hold left by a start that died is cleared here, once a pass, so no key is blocked for ever by a mark nobody reads.
 		type AgentsToolsScheduleStaleHoldsSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 		passAt="$SECONDS" ; AgentsToolsScheduleStaleHoldsSweep ; passTimes="$passTimes, holds $(( SECONDS - passAt ))s"

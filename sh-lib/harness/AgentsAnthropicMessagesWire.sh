@@ -25,12 +25,12 @@
 ## must not come after a ttl='5m' cache_control block". The preset keeps the say it had: 1h puts the hour on the moving marker too, and 5m -- the provider's
 ## own -- puts nothing in any marker, exactly as this wire sent all of them before the ruling.
 agentsWireCacheControlFloor='{"type":"ephemeral","ttl":"1h"}'
-[ "${harnessInputCacheTime:-}" != 5m ] || agentsWireCacheControlFloor='{"type":"ephemeral"}'
+[ "${HARNESS_INPUT_CACHE_TIME:-}" != 5m ] || agentsWireCacheControlFloor='{"type":"ephemeral"}'
 agentsWireCacheControl='{"type":"ephemeral"}'
-[ "${harnessInputCacheTime:-}" != 1h ] || agentsWireCacheControl='{"type":"ephemeral","ttl":"1h"}'
+[ "${HARNESS_INPUT_CACHE_TIME:-}" != 1h ] || agentsWireCacheControl='{"type":"ephemeral","ttl":"1h"}'
 
-agentsWireToolsJson="$( MDAT_READ_CAP_BYTES="${harnessReadCap:-}" bash "$harnessHere/harness/AgentsHarnessMcpMirror.sh" )" || {
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the tool floor did not render for the Anthropic Messages wire -- the mirror's own error is above" >&2
+agentsWireToolsJson="$( MDAT_READ_CAP_BYTES="${harnessReadCap:-}" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpMirror.sh" )" || {
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the tool floor did not render for the Anthropic Messages wire -- the mirror's own error is above" >&2
 	exit 1
 }
 agentsWireToolsJson="$( printf '%s\n' "$agentsWireToolsJson" | sed 's/"inputSchema":/"input_schema":/g' )"
@@ -38,7 +38,7 @@ agentsWireToolsJson="$( printf '%s\n' "$agentsWireToolsJson" | sed 's/"inputSche
 ## messages, and the floor is the same for every member, so it is the first thing a prefix shared by all of them is made of:
 ## sorted, it is byte for byte one block in every request, and the marker ends it, ahead of the MCP tools of the workspace,
 ## which follow it and are sorted too (AgentsHarnessMcpClient.sh). A sort that changed the byte count is not trusted.
-agentsWireToolsSorted="$( printf '%s\n' "$agentsWireToolsJson" | LC_ALL=C awk -v shape=array -f "$harnessHere/harness/AgentsHarnessToolsSort.awk" )"
+agentsWireToolsSorted="$( printf '%s\n' "$agentsWireToolsJson" | LC_ALL=C awk -v shape=array -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsSort.awk" )"
 [ "${#agentsWireToolsSorted}" -ne "${#agentsWireToolsJson}" ] || agentsWireToolsJson="$agentsWireToolsSorted"
 case "$agentsWireToolsJson" in
 	*"}]") agentsWireToolsJson="${agentsWireToolsJson%\}\]}"',"cache_control":'"$agentsWireCacheControlFloor"'}]' ;;
@@ -59,7 +59,7 @@ AgentsWireJsonEscape(){ ## raw text
 		''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-]*) ;;
 		*) printf '%s' "$1" ; return 0 ;;
 	esac
-	escapeOut="$( printf '%sX' "$1" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"
+	escapeOut="$( printf '%sX' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 	printf '%s' "${escapeOut%X}"
 }
 
@@ -138,21 +138,21 @@ AgentsWireUserRecord(){
 AgentsWireAssistantToolCallsRecord(){ ## the core's assembled calls (this wire does not use them), then `<id><TAB><repaired name>` a line
 	local recordIdx=0 recordCount=0 recordRaw recordBlocks="" recordId recordName
 	if [ -n "${2:-}" ] ; then
-		recordCount="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=content.__count -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || recordCount=0
+		recordCount="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=content.__count -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || recordCount=0
 		case "$recordCount" in ''|*[!0123456789]*) recordCount=0 ;; esac
 	fi
 	if [ "$recordCount" -eq 0 ] ; then
-		printf '%s' '{"role":"assistant","content":'"$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=content -v mode=raw -f "$harnessHere/harness/AgentsHarnessJsonField.awk" )"'}'
+		printf '%s' '{"role":"assistant","content":'"$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=content -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )"'}'
 		return 0
 	fi
 	while [ "$recordIdx" -lt "$recordCount" ] ; do
-		recordId="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="content.$recordIdx.id" -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+		recordId="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="content.$recordIdx.id" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 		recordName=""
 		[ -z "$recordId" ] || recordName="$( printf '%s\n' "$2" | LC_ALL=C awk -F'\t' -v want="$recordId" '$1 == want { print $2 ; exit ; }' )" || :
 		if [ -z "$recordName" ] ; then
-			recordRaw="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="content.$recordIdx" -v mode=raw -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+			recordRaw="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="content.$recordIdx" -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 		else
-			recordRaw="$( AgentsWireToolCallEntry "$recordId" "$recordName" "$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="content.$recordIdx.input" -v mode=raw -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" )"
+			recordRaw="$( AgentsWireToolCallEntry "$recordId" "$recordName" "$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="content.$recordIdx.input" -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" )"
 		fi
 		recordBlocks="${recordBlocks}${recordBlocks:+,}$recordRaw"
 		recordIdx=$(( recordIdx + 1 ))
@@ -196,7 +196,7 @@ AgentsWireRequestBody(){
 	local bodyMessagesJson bodyOut bodySystem
 	if [ -n "$agentsWireSystemBlocks" ] ; then bodySystem="$agentsWireSystemBlocks" ; else bodySystem='"'"$agentsWireSystemJson"'"' ; fi
 	if [ -z "$harnessOutputTokens" ] ; then
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: this wire requires max_tokens, and the stub declares no HARNESS_OUTPUT_TOKENS_* for the $harnessTier tier -- set it to $harnessModel's own maximum output" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: this wire requires max_tokens, and the stub declares no HARNESS_OUTPUT_TOKENS_* for the $harnessTier tier -- set it to $harnessModel's own maximum output" >&2
 		exit 1
 	fi
 	bodyMessagesJson="$( IFS=, ; echo "[${harnessMessages[*]}]" )"
@@ -214,9 +214,9 @@ AgentsWireRequestBody(){
 ## produces when the reader's own rc is non-zero. Internal to this adapter.
 AgentsWireResponseField(){
 	local fieldPath="$1" fieldRc=0 fieldValue
-	fieldValue="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="$fieldPath" -v optional=1 -v sentinel=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || fieldRc=$?
+	fieldValue="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="$fieldPath" -v optional=1 -v sentinel=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || fieldRc=$?
 	if [ "$fieldRc" != "0" ] ; then
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: round $harnessRound: response is missing required field '$fieldPath' (rc=$fieldRc) -- the model/API returned a tool_use shape this harness cannot use" >&2
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: round $harnessRound: response is missing required field '$fieldPath' (rc=$fieldRc) -- the model/API returned a tool_use shape this harness cannot use" >&2
 		exit 1
 	fi
 	printf '%s' "${fieldValue%X}"
@@ -235,13 +235,13 @@ AgentsWireToolCallArgs(){
 }
 
 AgentsWireFinishReason(){
-	printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=stop_reason -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null || :
+	printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=stop_reason -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null || :
 }
 
 ## One field of this SSE event, trailing newlines kept.
 AgentsWireEventField(){ ## event JSON, key path
 	local eventValue
-	eventValue="$( printf '%s\n' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -v sentinel=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+	eventValue="$( printf '%s\n' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -v sentinel=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 	printf '%s' "${eventValue%X}"
 }
 
@@ -330,8 +330,8 @@ AgentsWireStreamConsume(){
 			;;
 		esac
 	done < <( agentsWireStreamScratch="$harnessScratch" agentsWireStreamSeen="$blockSeen" agentsWireStreamFlags="$-" LC_ALL=C awk \
-		-f "$harnessHere/harness/AgentsHarnessJsonField.awk" \
-		-f "$harnessHere/harness/AgentsAnthropicMessagesStream.awk" )
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsAnthropicMessagesStream.awk" )
 }
 
 ## Builds this adapter's own response document: the assistant `content` exactly as it
@@ -385,7 +385,7 @@ AgentsWireSynthesizeResponse(){
 ## 3 the success case, anything else unparseable.
 AgentsWireErrorCode(){
 	local errRc=0 errType
-	errType="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=error.type -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || errRc=$?
+	errType="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=error.type -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || errRc=$?
 	type AgentsHarnessArgValue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include"
 	[ "$errRc" != "0" ] || errType="$errType -- $( AgentsHarnessArgValue "$harnessResponse" error.message )"
 	printf '%s' "$errType"
@@ -394,7 +394,7 @@ AgentsWireErrorCode(){
 
 AgentsWireToolCallCount(){
 	local countRc=0 countValue
-	countValue="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=tool_calls.__count -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || countRc=$?
+	countValue="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=tool_calls.__count -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || countRc=$?
 	[ "$countRc" = "0" ] || countValue=0
 	printf '%s' "$countValue"
 }

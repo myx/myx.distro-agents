@@ -34,9 +34,9 @@ rigThread="1793000000.000100"
 
 ## The entry's name below the cache's own tree, as the cache resolves it: the caller never builds this path itself.
 rigKey(){ ## member, as bot, channel, thread ts (optional)
-	agentsCommsCacheDir=""
-	AgentsToolsCommsCacheSlackDir "$@" || return 1
-	printf '%s\n' "${agentsCommsCacheDir#"$MMDAPP"/.local/cache/comms/}"
+	local keyDir=""
+	AgentsToolsCommsCacheSlackDirInto keyDir "$@" || return 1
+	printf '%s\n' "${keyDir#"$MMDAPP"/.local/cache/comms/}"
 }
 ## A member's own account id, as a read among its reads would keep it: the cache reads this file before it asks Slack.
 rigAccount(){ ## member, the user id its reads go under
@@ -82,8 +82,8 @@ rigMacroKey="$(
 	env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" HOME="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID=rig-sess \
 		bash -c '. "$1" ; . "$2" ; rigResolved="$( DistroAgentsToolsResolveTarget session-current rig-member-a )" || exit 1
 			rigChannel="$( printf "%s\n" "$rigResolved" | sed -n "s/^CHANNEL=//p" )"
-			AgentsToolsCommsCacheSlackDir rig-member-a true "$rigChannel"
-			printf "%s\n" "${agentsCommsCacheDir#"$MMDAPP"/.local/cache/comms/}"' _ \
+			AgentsToolsCommsCacheSlackDirInto rigDir rig-member-a true "$rigChannel"
+			printf "%s\n" "${rigDir#"$MMDAPP"/.local/cache/comms/}"' _ \
 		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" "$rigInclude" 2> /dev/null
 )"
 rigAssert "the macro resolves to an entry of its own" "$( [ -n "$rigMacroKey" ] && echo resolved || echo none )" resolved

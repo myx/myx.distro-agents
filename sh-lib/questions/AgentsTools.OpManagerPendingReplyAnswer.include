@@ -154,7 +154,7 @@
 			AgentsSessionRunRecordInto answerAskerRecord "$answerAsker" || :
 			AgentsToolsAuthorityGate "answer question $answerId with $answerVerdict" "$answerId" "$answerAskerRecord" "$answerFile" console \
 				"$answerOp" "$answerMember" "$answerId" "$answerVerdict" ${answerText:+"$answerText"} || :
-			AgentsToolsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }
+			AgentsToolsAuthorityExit agentsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }
 			[ -z "$( AgentsToolsAuthorityChosen )" ] || answerVerdict="$( AgentsToolsAuthorityChosen )"
 		fi
 		## An answer that lost the claim to another one is not applied, and is not said in the thread.

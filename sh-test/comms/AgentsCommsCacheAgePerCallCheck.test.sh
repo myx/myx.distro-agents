@@ -90,7 +90,7 @@ rigRead(){ ## target [read args...] -- the read's output, its own rc in rigReadR
 }
 ## The cache entry one conversation resolves to, by the cache's own key function: the folder's own name.
 rigEntry(){ ## conversation id
-	( MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" bash -c '. "$1" ; AgentsToolsCommsCacheSlackDir keeper-rig false "$2" || exit 1 ; printf "%s\n" "${agentsCommsCacheDir##*/}"' _ \
+	( MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" bash -c '. "$1" ; AgentsToolsCommsCacheSlackDirInto rigDir keeper-rig false "$2" || exit 1 ; printf "%s\n" "${rigDir##*/}"' _ \
 		"$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" "$1" ) 2> /dev/null
 }
 ## Puts an entry's pull moment back by the given seconds, so its age against a caller's own age is a stated number. Only the first

@@ -93,7 +93,7 @@ rigCall(){ ## scenario, seconds the hook stays, what the rig's process list says
 	(
 		cd "$rigTmp/ws" || exit 1
 		PATH="$rigTmp/bin:$PATH"
-		MMDAPP="$rigTmp/ws" harnessHere="$rigHere" harnessScratch="$rigDir" harnessSelfName=rig harnessSessionId=rig-session
+		MMDAPP="$rigTmp/ws" harnessScratch="$rigDir" HARNESS_SELF_NAME=rig harnessSessionId=rig-session
 		harnessDim='' harnessTool='' harnessValue='' harnessWarn='' harnessBad='' harnessOff=''
 		## no `timeout` command, whatever the host of this check has: the watchdog is what is measured
 		harnessTimeoutCmd=""

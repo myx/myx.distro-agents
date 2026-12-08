@@ -86,14 +86,16 @@ AgentsToolsSpawnSessionNoteSession(){ ## session id, the lines (`<header><TAB><v
 }
 
 ## THE SPAWN LIMIT AND THE QUEUE. The cap is the live runs of this host, counted from the spawned-sessions registry's rows
-## whose session state reads running: the registry the spawn proxy keeps, and never the process table, which cost 983 to 1867 ms on
+## whose own record still reads spawn-started and whose named launch process still lives (AgentsToolsRegistryRunningRows):
+## the registry the spawn proxy keeps, and never the process table, which cost 983 to 1867 ms on
 ## every start. The cap is SPAWN_LIMIT of the team scope (MDAT_SPAWN_LIMIT overrides it), and agentsSpawnLimitDefault where neither is
 ## set. A spawn that finds the cap reached is not made: it is recorded as an inquiry in magic-coordinator's inbox and added as an item
 ## to the CheckList of the coordinator's running work-duty, so the CheckList is the queue the duty works from. A start of a work-duty, a
 ## start that joins a session, and a start whose own board item is marked emergency are never queued.
-## AgentsToolsSpawnLimitReached prints `<running> <limit>` and returns 0 where the cap is reached; 1 where there is none or it is not.
+## AgentsToolsSpawnLimitReached prints `<running> <limit> <run id> <run id>...` and returns 0 where the cap is reached; 1 where
+## there is none or it is not. The runs are printed so the refusal can name them.
 AgentsToolsSpawnLimitReached(){ ## the board item the start is on (optional: an item marked emergency is never held)
-	local limitValue="${MDAT_SPAWN_LIMIT:-}" limitRunning="" limitMark="" limitItem=""
+	local limitValue="${MDAT_SPAWN_LIMIT:-}" limitReport="" limitRunning="" limitRuns="" limitMark="" limitItem=""
 	if [ -n "${1:-}" ] ; then
 		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || return 1
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include" || return 1
@@ -107,10 +109,14 @@ AgentsToolsSpawnLimitReached(){ ## the board item the start is on (optional: an 
 	fi
 	case "$limitValue" in '') limitValue="$agentsSpawnLimitDefault" ;; 0|*[!0123456789]*) return 1 ;; esac
 	type AgentsToolsRegistryRunningRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" || return 1
-	limitRunning="$( AgentsToolsRegistryRunningRows )"
+	limitReport="$( AgentsToolsRegistryRunningRows )"
+	## THE COUNT IS THE FIRST WORD, the limit second, and the runs it counted after them: the refusal names all three.
+	limitRunning="${limitReport%% *}"
+	limitRuns="${limitReport#* }"
 	case "$limitRunning" in ''|*[!0123456789]*) return 1 ;; esac
 	[ "$limitRunning" -ge "$limitValue" ] || return 1
-	printf '%s %s\n' "$limitRunning" "$limitValue"
+	[ "$limitRuns" != "$limitRunning" ] || limitRuns=""
+	printf '%s %s %s\n' "$limitRunning" "$limitValue" "$limitRuns"
 }
 
 ## THE FREE-SPACE FLOOR. AgentsToolsSpawnDiskFreeRefused returns 0 saying nothing where the whole GiB free at $MMDAPP is at or above the floor,
@@ -132,13 +138,14 @@ AgentsToolsSpawnDiskFreeRefused(){
 ## runs to take it, the inquiry then waiting in the inbox. rc 1 where the inquiry could not be filed.
 AgentsToolsSpawnQueue(){ ## the limit line, the routine, the members, the description, the task text
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	local queueName queueFile queueBy queueDuty queueSession="" queueCount=""
+	local queueName queueFile queueBy queueDuty queueSession="" queueCount="" queueRest="" queueRuns=""
 	queueName="inquiry-$( date -u +%Y%m%dT%H%MZ )-queued-spawn-$$.md"
 	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
 	queueFile="$( mktemp "$MMDAPP/.local/temp/spawn-queue.XXXXXX" )" || return 1
 	{
 		printf '# A spawn the limit turned away\n\n'
-		printf 'The limit of %s runs at once was reached with %s running, so this spawn was not made. Start it when a run ends.\n\n' "${1#* }" "${1%% *}"
+		queueRest="${1#* }" ; queueRuns="${queueRest#* }" ; [ "$queueRuns" != "$queueRest" ] || queueRuns="none"
+		printf 'The limit of %s runs at once was reached with %s live runs, and they are: %s. So this spawn was not made. Start it when a run ends.\n\n' "${queueRest%% *}" "${1%% *}" "$queueRuns"
 		printf -- '- routine: %s\n- members: %s\n- description: %s\n\n## Task\n\n%s\n' "$2" "$3" "${4:--}" "${5:--}"
 	} > "$queueFile"
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"

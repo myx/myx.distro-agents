@@ -92,7 +92,8 @@ case "$1" in
 		}
 		## A signal ends the server: removing the scratch root and reading on would leave
 		## every later request with nowhere to answer from, and the host waiting on it.
-		trap 'AgentsToolsMcpServerEndInflight ; rm -rf "$mcpScratchRoot"' EXIT
+		agentsTempProcessExit='AgentsToolsMcpServerEndInflight ; rm -rf "$mcpScratchRoot"'
+		trap "$agentsTempProcessExit" EXIT
 		trap 'exit 130' INT
 		trap 'exit 143' TERM
 

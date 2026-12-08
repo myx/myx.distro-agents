@@ -59,7 +59,7 @@ AgentsHarnessMcpNameOk(){ ## the name, then the punctuation this kind of name ma
 ## The document arrives on this function's own stdin, so one shape reads a file
 ## and a single response line alike.
 AgentsHarnessMcpField(){ ## key path
-	LC_ALL=C awk -v path="$1" -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk"
+	LC_ALL=C awk -v path="$1" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
 }
 
 ## One shape for every way a named server fails to become tools: the operator is
@@ -232,7 +232,7 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 	}
 	read -r harnessMcpStatus < "$harnessScratch/mcp.exited" || :
 
-	[ ! -s "$harnessScratch/mcp.err" ] || harnessMcpDiag="$( LC_ALL=C awk -v progressLineCap=200 -f "$harnessHere/core/AgentsProgressLineSafe.awk" < "$harnessScratch/mcp.err" )"
+	[ ! -s "$harnessScratch/mcp.err" ] || harnessMcpDiag="$( LC_ALL=C awk -v progressLineCap=200 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsProgressLineSafe.awk" < "$harnessScratch/mcp.err" )"
 
 	if [ -f "$harnessScratch/mcp.timedout" ] ; then
 		harnessMcpFault="it did not answer within $runBound seconds and was killed${harnessMcpDiag:+ (it said: $harnessMcpDiag)}"
@@ -259,7 +259,7 @@ AgentsHarnessMcpReply(){ ## request id
 	[ -n "$replyText" ] || return 1
 	## Lines already read for this id that held no answer are not read again: the poll finds the same lines until the answer is appended.
 	[ "$replyWant:$replyText" != "${harnessMcpReplyMiss:-}" ] || return 1
-	replyEnc="$( LC_ALL=C awk -v lineId="$replyWant" -f "$harnessHere/harness/AgentsHarnessJsonField.awk" -f "$harnessHere/harness/AgentsHarnessArgTable.awk" <<< "${replyText%$'\n'}" 2>/dev/null )" || replyAwkRc=$?
+	replyEnc="$( LC_ALL=C awk -v lineId="$replyWant" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessArgTable.awk" <<< "${replyText%$'\n'}" 2>/dev/null )" || replyAwkRc=$?
 	## Only a parse that ran clean and found no answer is kept as a miss. A parse that failed is read again by the next poll.
 	[ -n "$replyEnc" ] || { [ "$replyAwkRc" -ne 0 ] || harnessMcpReplyMiss="$replyWant:$replyText" ; return 1 ; }
 	AgentsHarnessMcpDec "$replyEnc"
@@ -342,7 +342,7 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 	[ -n "$callArgs" ] || callArgs='{}'
 	callArgs="${callArgs//$'\n'/ }"
 	callArgs="${callArgs//$'\r'/ }"
-	printf '%s' "$callArgs" | LC_ALL=C awk -v path=__probe__ -v mode=raw -f "$harnessHere/harness/AgentsHarnessJsonField.awk" >/dev/null 2>&1 || callRc=$?
+	printf '%s' "$callArgs" | LC_ALL=C awk -v path=__probe__ -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" >/dev/null 2>&1 || callRc=$?
 	## rc 0 found it, rc 3 parsed and it is absent -- both prove one JSON object.
 	case "$callRc" in
 		0|3) ;;
@@ -380,7 +380,7 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 	if [ "$callRc" != "0" ] ; then
 		## No `content` array at all: hand back whatever `result` the server did write,
 		## rather than reporting nothing about an answer it considers successful.
-		callOut="$( LC_ALL=C awk -v path=result -v mode=raw -f "$harnessHere/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.result" 2>/dev/null )" || :
+		callOut="$( LC_ALL=C awk -v path=result -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.result" 2>/dev/null )" || :
 		[ -n "$callOut" ] || callOut="ERROR: $callName: the MCP server \`$callServer\` answered with neither a result nor an error this harness can read"
 		printf '%s\n' "$callOut"
 		return 0
@@ -439,7 +439,7 @@ AgentsHarnessMcpEnumerate(){
 		## Whole seconds, by explicit enumeration rather than a collation-dependent range.
 		case "$harnessMcpEnumTimeout" in
 			*[!0123456789]*)
-				echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: MDAT_HARNESS_MCP_ENUM_TIMEOUT must be whole seconds, got: $harnessMcpEnumTimeout" >&2
+				echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_MCP_ENUM_TIMEOUT must be whole seconds, got: $harnessMcpEnumTimeout" >&2
 				exit 1
 			;;
 		esac
@@ -504,7 +504,7 @@ AgentsHarnessMcpEnumerate(){
 				fi
 				harnessMcpSchemaFile="$harnessScratch/mcp.$harnessMcpName.$harnessMcpTool.schema.json"
 				harnessMcpRc=0
-				LC_ALL=C awk -v path="$harnessMcpToolPath.inputSchema" -v mode=raw -f "$harnessHere/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.reply" > "$harnessMcpSchemaFile" 2>/dev/null || harnessMcpRc=$?
+				LC_ALL=C awk -v path="$harnessMcpToolPath.inputSchema" -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.reply" > "$harnessMcpSchemaFile" 2>/dev/null || harnessMcpRc=$?
 				if [ "$harnessMcpRc" != "0" ] ; then
 					rm -f "$harnessMcpSchemaFile"
 					printf '%s\n' "${harnessWarn}🔌 mcp${harnessOff} ${harnessDim}$harnessMcpName: dropped the tool ${harnessOff}${harnessValue}$harnessMcpTool${harnessOff}${harnessDim} -- it declares no readable inputSchema (rc=$harnessMcpRc)${harnessOff}" >&2

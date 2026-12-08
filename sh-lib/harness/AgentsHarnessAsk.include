@@ -106,22 +106,6 @@ AgentsHarnessAsk(){
 		if [ -z "$rewaitRecord" ] || [ ! -f "$rewaitRecord" ] ; then
 			printf 'ERROR: %s: pending_id %s names no pending reply in this workspace, so there is nothing to wait on. Nothing was posted.\n' "$harnessAskName" "$toolPendingId" ; return 0
 		fi
-		## The verdict feeds grants keyed to the asking session, so no other session collects it, and none is told whether the record is open.
-		rewaitSession="$( LC_ALL=C awk -F': ' '$1 == "session-id" { print $2 ; exit ; }' "$rewaitRecord" 2>/dev/null )"
-		if [ -n "$rewaitSession" ] && [ "$rewaitSession" != "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" ] ; then
-			printf 'ERROR: %s: pending reply %s belongs to session %s, not this one, so this session may not wait on it. Nothing was posted.\n' "$harnessAskName" "$toolPendingId" "$rewaitSession" ; return 0
-		fi
-		rewaitStatus="$( LC_ALL=C awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$rewaitRecord" 2>/dev/null )"
-		if [ "$rewaitStatus" != "reply-pending" ] ; then
-			## A change to a proposal whose root carries its verdict gets the verdict given back, as it does while the record is open: the record of
-			## a verdict is closed already, so it is asked here as well, before the record is told closed.
-			case "$toolRevise" in
-				''|false|0|no) ;;
-				*) if [ "$( LC_ALL=C awk -F': ' '$1 == "kind" { print $2 ; exit ; }' "$rewaitRecord" 2>/dev/null )" = "proposal" ] ; then AgentsHarnessAskProposalVerdict "$toolPendingId" || return 0 ; fi ;;
-			esac
-			printf 'ERROR: %s: pending reply %s is closed (%s), so there is nothing to wait on. Nothing was posted.\n' "$harnessAskName" "$toolPendingId" "${rewaitStatus:-unknown}" ; return 0
-		fi
-		rewaitStatus=""
 		## What a revise gives stays aside: everything else comes from the record.
 		local reviseOptions="$toolOptions" rewaitSelect=""
 		toolKind="question" ; toolTo="" ; toolAddressTo="" ; toolOptions=""
@@ -143,14 +127,24 @@ AgentsHarnessAsk(){
 				'# '*) break ;;
 			esac
 		done < "$rewaitRecord"
+		## The verdict feeds grants keyed to the asking session, so no other session collects it, and none is told whether the record is open.
+		if [ -n "$rewaitSession" ] && [ "$rewaitSession" != "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" ] ; then
+			printf 'ERROR: %s: pending reply %s belongs to session %s, not this one, so this session may not wait on it. Nothing was posted.\n' "$harnessAskName" "$toolPendingId" "$rewaitSession" ; return 0
+		fi
+		if [ "$rewaitStatus" != "reply-pending" ] ; then
+			## A change to a proposal whose root carries its verdict gets the verdict given back, as it does while the record is open: the record of
+			## a verdict is closed already, so it is asked here as well, before the record is told closed.
+			case "$toolRevise" in
+				''|false|0|no) ;;
+				*) if [ "$toolKind" = "proposal" ] ; then AgentsHarnessAskProposalVerdict "$toolPendingId" || return 0 ; fi ;;
+			esac
+			printf 'ERROR: %s: pending reply %s is closed (%s), so there is nothing to wait on. Nothing was posted.\n' "$harnessAskName" "$toolPendingId" "${rewaitStatus:-unknown}" ; return 0
+		fi
 		## A proposal whose root carries its verdict takes no change: the verdict is given back.
 		case "$toolKind:$toolRevise" in
 			proposal:|proposal:false|proposal:0|proposal:no) ;;
 			proposal:*) AgentsHarnessAskProposalVerdict "$toolPendingId" || return 0 ;;
 		esac
-		if [ "$rewaitStatus" != "reply-pending" ] ; then
-			printf 'ERROR: %s: pending reply %s is closed (status %s), so there is nothing to wait on. Nothing was posted.\n' "$harnessAskName" "$toolPendingId" "${rewaitStatus:-none}" ; return 0
-		fi
 		[ ! -f "${rewaitRecord%.md}.options" ] || toolOptions="$( < "${rewaitRecord%.md}.options" )"
 		askPendingId="$toolPendingId"
 		toolWait="true"
@@ -318,8 +312,7 @@ AgentsHarnessAsk(){
 			askContactAccount="${askContactTarget#client:}"
 			[ -z "$toolAddressTo" ] || [ "$toolAddressTo" = "$toolTo" ] || askContactAccount="$toolAddressTo"
 			toolAddressTo="$toolTo"
-			askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: %s is reached through $askContactMember, which holds the other organisation's credentials: the ask is posted on that side by the coordinator's client operation, and its answer is read there as that member."
-			askRouteNote="$( printf "$askRouteNote" "$askContactMember" )"
+			askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: $toolTo is reached through $askContactMember, which holds the other organisation's credentials: the ask is posted on that side by the coordinator's client operation, and its answer is read there as that member."
 			toolTo="$askContactTarget"
 		;;
 	esac

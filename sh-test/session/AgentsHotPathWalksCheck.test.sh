@@ -86,7 +86,6 @@ rigList(){
 		'sh-lib/questions/AgentsTools.PendingPaths.include|AgentsToolsPendingStoreKeyFiles|1|@kept' \
 		'sh-lib/board/AgentsTools.BoardHousekeeping.include|AgentsToolsPendingAskHousekeeping|2|@housekeeping' \
 		'sh-lib/questions/AgentsTools.PendingReplyRemind.include|AgentsToolsPendingReplyRemindRun|1|@housekeeping' \
-		'sh-lib/board/AgentsTools.ReviewFlow.include|AgentsReviewPromptSettle|1|@one-off' \
 		'sh-lib/questions/AgentsTools.OpReadPendingReply.include||1|@one-off' \
 		'sh-lib/questions/AgentsTools.PendingReplyRecords.include|AgentsToolsPendingReplyAnswersSeed|1|@one-off' \
 		'sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.include|AgentsToolsRegistryPendingRepliesRows|1|@kept' \

@@ -28,7 +28,6 @@ rigLift="$( LC_ALL=C awk '
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
 	END { if ( seen != 4 ) exit 1 ; }
 ' <( rigHarnessCat ) )" || rigRefuse "the four argument-table functions were not all found in $rigHarness"
-harnessHere="$rigHere"
 harnessArgRaw="" harnessArgParsed=0 harnessArgPaths=() harnessArgEncs=() harnessArgFound="" harnessArgExact=""
 eval "$rigLift"
 

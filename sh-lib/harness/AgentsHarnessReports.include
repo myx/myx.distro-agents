@@ -283,7 +283,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 			## The read above ran in a subshell, so the place it resolved is not this shell's: resolve it again here.
 			toolParents=""
 			if AgentsHarnessCheckListPlace ; then
-				toolParents="$( AgentsToolsCheckListSourcesOpenParents "$checkListFolder/$checkListMember.checklist.md" )"
+				toolParents="$( AgentsToolsCheckListSourcesOpenParents "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" )"
 			fi
 			while IFS= read -r toolLine ; do
 				case "$toolLine" in '') continue ;; esac
@@ -400,7 +400,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	## written here, before the endings below, so every delivered handback leaves both whatever this run does after it.
 	if [ -f "$harnessScratch/send.delivered" ] ; then
 		AgentsHarnessCheckListCloseHandback || :
-		AgentsHarnessCheckListPlace && { date +%s > "$checkListFolder/handback.given" ; } 2> /dev/null || :
+		AgentsHarnessCheckListPlace && { date +%s > "$harnessCheckListFolder/handback.given" ; } 2> /dev/null || :
 	fi
 	## A run that reports to no one ends on its report, whatever it reports: marked as a dismissed
 	## run whose handback is given, so the harness ends it once this call is over

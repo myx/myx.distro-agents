@@ -78,7 +78,7 @@ rigCount(){ ## file, fixed string -- how many of its lines hold the string
 	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 
-## The return a review sends: the shape AgentsReviewSendToChild posts, several paragraphs long.
+## The return a review sends: the shape AgentsTools.ReviewSendToChild.include posts, several paragraphs long.
 rigItem="dispatch-20261102T1200Z-rig"
 {
 	printf 'RETURNED for corrections on %s. Continue the same task, then hand back again.\n\n' "${rigItem%.md}"

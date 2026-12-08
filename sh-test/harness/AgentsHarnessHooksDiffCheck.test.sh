@@ -55,7 +55,7 @@ rigRefusal(){ ## legacy|current, tool name, raw args, pre-parse (1/0), out dir, 
 	mkdir -p "$5"
 	(
 		cd "$rigWorkspace" || exit 1
-		MMDAPP="$rigWorkspace" harnessHere="$rigHere" harnessScratch="$5" harnessSelfName=rig
+		MMDAPP="$rigWorkspace" harnessScratch="$5" HARNESS_SELF_NAME=rig
 		harnessSessionId='sess "id" \ with	tab'
 		harnessDim='' harnessTool='' harnessValue='' harnessWarn='' harnessBad='' harnessOff=''
 		harnessTimeoutCmd=""

@@ -62,7 +62,7 @@ rigBatchSpan(){ ## one call name, span and kept run in it, as `3keep-1`
 }
 rigBatchCalls(){ ## how many calls, the calls list -- the record meta the batch leaves
 	(
-		harnessHere="$rigPkg/sh-lib" ; harnessScratch="$rigTmp/scratch"
+		harnessScratch="$rigTmp/scratch"
 		harnessAgent=magic-developer ; harnessOff='' ; harnessBad='' ; harnessWarn='' ; harnessTool='' ; harnessValue='' ; harnessDim='' harnessTitleActive=''
 		harnessPlaceOnly='' ; harnessToolOnly='' ; harnessToolRunMs=""
 		mkdir -p "$harnessScratch" || exit 1

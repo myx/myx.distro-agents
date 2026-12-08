@@ -100,7 +100,10 @@ AgentsToolsSessionControlHolderLives(){ ## `<pid> <start>`
 ## The holder a session's control lock names: the lock file's own text, or the target of the
 ## link an older release made. Empty where it names nobody.
 AgentsToolsSessionControlLockHolder(){ ## lock path
-	if [ -L "$1" ] ; then readlink "$1" 2> /dev/null ; else cat "$1" 2> /dev/null ; fi
+	if [ -L "$1" ] ; then readlink "$1" 2> /dev/null ; return ; fi
+	local holderLine=""
+	{ IFS= read -r holderLine < "$1" ; } 2> /dev/null || [ -n "$holderLine" ] || return 1
+	printf '%s' "$holderLine"
 }
 
 ## Takes the lock of the session for this process. rc 0 held, and controlTookOver names the
@@ -121,7 +124,7 @@ AgentsToolsSessionControlLockTake(){
 		takeHolder="$( AgentsToolsSessionControlLockHolder "$controlLock" )" || :
 		[ -n "$takeHolder" ] || continue
 		[ "$takeHolder" != "$controlMe" ] || return 0
-		AgentsToolsSessionControlHolderLives "$takeHolder" ; controlHolderTold=$?
+		controlHolderTold=0 ; AgentsToolsSessionControlHolderLives "$takeHolder" || controlHolderTold=$?
 		[ "$controlHolderTold" = 1 ] || { controlHolder="$takeHolder" ; return 1 ; }
 		## Claimed by rename, so of two breakers only one moves it, to a name of its own by
 		## mktemp (AgentsToolsLocalLockTake). The one that moved the dead lock takes the next
@@ -160,7 +163,7 @@ AgentsToolsSessionControlLeave(){
 		if [ -f "$liveFile" ] && [ -n "${controlSession:-}" ] ; then
 			liveTemp="$( mktemp "$liveFile.XXXXXX" 2> /dev/null )" || :
 			if [ -n "$liveTemp" ] ; then
-				LC_ALL=C awk -v gone="$controlSession" '$0 != gone' "$liveFile" > "$liveTemp" 2> /dev/null && mv -f "$liveTemp" "$liveFile" 2> /dev/null || rm -f "$liveTemp" 2> /dev/null
+				LC_ALL=C awk -v goneSession="$controlSession" '$0 != goneSession' "$liveFile" > "$liveTemp" 2> /dev/null && mv -f "$liveTemp" "$liveFile" 2> /dev/null || rm -f "$liveTemp" 2> /dev/null
 			fi
 		fi
 	} 2> /dev/null || :
@@ -269,11 +272,7 @@ AgentsToolsSessionControlLook(){
 	## no record any more.
 	while IFS= read -r lookFile ; do
 		[ -n "$lookFile" ] || continue
-		case "
-$controlRowsNames
-" in *"
-$lookFile
-"*) continue ;; esac
+		case $'\n'"$controlRowsNames"$'\n' in *$'\n'"$lookFile"$'\n'*) continue ;; esac
 		[ ! -f "$lookFile" ] || { controlBroken="$lookFile" ; return 2 ; }
 	done <<< "$controlKnown"
 	controlKnown="$controlRowsNames"
@@ -421,8 +420,7 @@ AgentsToolsSessionControlDeathStart(){ ## run id, `quiet` for a start that is no
 	startPid="$!"
 	case "$startPid" in
 		''|*[!0123456789]*)
-			controlPostWait="$controlPostWait
-$startRun $(( SECONDS + controlPostBound ))"
+			controlPostWait="$controlPostWait"$'\n'"$startRun $(( SECONDS + controlPostBound ))"
 			AgentsToolsSessionControlSay event "session $controlSession: the death of run $startRun: the process that is to act on it could not be started -- it is tried again in ${controlPostBound}s"
 			return 0
 		;;
@@ -461,14 +459,14 @@ $startRun $(( SECONDS + controlPostBound ))"
 AgentsToolsSessionControlDeathStep(){
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsToolsSessionControlDeathMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.include"
-	local stepRun="${deathsLine%% *}" stepMarker stepHolder="" stepOne stepKey stepValue stepRead="" stepFailed="" stepError="" stepStamp stepRecord="" stepKeep="" stepUntil="" stepQuiet="" stepWait="" stepAsked stepStatus stepAnswer stepNot="" stepBack="" stepTries stepAskRecord
+	local stepRun="${deathsLine%% *}" stepMarker stepHolder="" stepOne stepKey stepValue stepRead="" stepFailed="" stepError="" stepStamp stepRecord="" stepKeep="" stepUntil="" stepQuiet="" stepWait="" stepAsked stepStatus stepAnswer stepNot="" stepBack="" stepTries stepLives stepAskRecord
 	stepMarker="$controlDir/post.$stepRun"
 	stepStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
 	[ -n "$controlPostBound" ] || controlPostBound="$( AgentsToolsSessionControlSeconds SESSION_CONTROL_POST_SECONDS 120 )"
 	if [ -f "$stepMarker" ] ; then
 		{ IFS= read -r stepHolder < "$stepMarker" ; } 2> /dev/null || stepHolder=""
-		AgentsToolsSessionControlHolderLives "$stepHolder"
-		case "$?" in 0|2) return 0 ;; esac
+		stepLives=0 ; AgentsToolsSessionControlHolderLives "$stepHolder" || stepLives=$?
+		case "$stepLives" in 0|2) return 0 ;; esac
 		{
 			while IFS= read -r stepOne || [ -n "$stepOne" ] ; do
 				stepKey="${stepOne%%: *}" ; stepValue="${stepOne#*: }"
@@ -518,8 +516,7 @@ AgentsToolsSessionControlDeathStep(){
 				stepUntil="$controlReadPeriod"
 			fi
 			while read -r stepOne stepValue ; do
-				[ -z "$stepOne" ] || [ "$stepOne" = "$stepRun" ] || stepKeep="$stepKeep$stepOne $stepValue
-"
+				[ -z "$stepOne" ] || [ "$stepOne" = "$stepRun" ] || stepKeep="$stepKeep$stepOne $stepValue"$'\n'
 			done <<< "$controlPostWait"
 			controlPostWait="$stepKeep$stepRun $(( SECONDS + stepUntil ))"
 			stepUntil=""
@@ -556,12 +553,12 @@ AgentsToolsSessionControlDeathStep(){
 				:
 			elif [ "$( AgentsToolsSessionControlDeathCount "$deathsLine" answer )" -le "$stepTries" ] ; then
 				type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-				AgentsToolsPendingRecordPathInto stepAskRecord "$stepAsked" || stepAskRecord="$MMDAPP/.local/agents/pending/$stepAsked.md"
+				AgentsToolsPendingRecordPathInto stepAskRecord "$stepAsked" || stepAskRecord=""
 				stepStatus="$( AgentsToolsFrontmatterKey "$stepAskRecord" status )"
 				case "$stepStatus" in
 					reply-pending) stepQuiet="quiet" ;;
 					reply-received)
-						AgentsToolsPendingRecordPathInto stepAskRecord "$stepAsked" || stepAskRecord="$MMDAPP/.local/agents/pending/$stepAsked.md"
+						AgentsToolsPendingRecordPathInto stepAskRecord "$stepAsked" || stepAskRecord=""
 						stepAnswer="$( AgentsToolsFrontmatterKey "$stepAskRecord" verdict )"
 						stepAnswer="${stepAnswer%%[!abcdefghijklmnopqrstuvwxyz]*}"
 						if AgentsToolsSessionControlDeathOption "$stepAnswer" ; then
@@ -637,14 +634,11 @@ AgentsToolsSessionControlDeaths(){
 		## and a process that is gone is the pause's own cold hold or its leave, never a death to ask about. Its record
 		## is left open, so the resume finds the run it held.
 		if AgentsToolsSessionPauseHeld "$rowSpawn" "${rowSession:-}" ; then
-			deathsGoneNow="$deathsGoneNow${deathsGoneNow:+
-}$rowSpawn $deathsAt"
+			deathsGoneNow="$deathsGoneNow${deathsGoneNow:+$'\n'}$rowSpawn $deathsAt"
 			continue
 		fi
 		## A death that is kept is judged no more.
-		case "
-$deathsNow" in *"
-$rowSpawn "*) continue ;; esac
+		case $'\n'"$deathsNow" in *$'\n'"$rowSpawn "*) continue ;; esac
 		deathsRecord="$MMDAPP/.local/agents/spawned/$rowTracking/$rowSpawn.spawn.md"
 		[ -f "$deathsRecord" ] || continue
 		deathsShell="$( AgentsToolsRunRecordedSupervisor "$deathsRecord" 2> /dev/null )" || :
@@ -665,8 +659,7 @@ $rowSpawn "*) continue ;; esac
 			[ -n "$controlClosing" ] || controlClosing="$( AgentsToolsSessionControlSeconds SESSION_CONTROL_CLOSING_SECONDS 300 )"
 			if [ "$(( deathsAt - deathsNoted ))" -lt "$controlClosing" ] ; then
 				## Only a record that names no supervising shell keeps that moment: a shell alive names itself in the record.
-				[ "$deathsShell" = "alive" ] || deathsGoneNow="$deathsGoneNow${deathsGoneNow:+
-}$rowSpawn $deathsNoted"
+				[ "$deathsShell" = "alive" ] || deathsGoneNow="$deathsGoneNow${deathsGoneNow:+$'\n'}$rowSpawn $deathsNoted"
 				continue
 			fi
 		fi
@@ -687,8 +680,7 @@ $rowSpawn "*) continue ;; esac
 			continue 2
 		done
 		deathsRole="participant" ; [ "$rowSpawn" != "$controlSession" ] || deathsRole="executor"
-		deathsNow="$deathsNow${deathsNow:+
-}$rowSpawn member=$rowOwner role=$deathsRole found=$( date -u +%Y-%m-%dT%H:%M:%SZ )"
+		deathsNow="$deathsNow${deathsNow:+$'\n'}$rowSpawn member=$rowOwner role=$deathsRole found=$( date -u +%Y-%m-%dT%H:%M:%SZ )"
 		if [ "$deathsShell" = "gone" ] ; then
 			AgentsToolsSessionControlSay event "session $controlSession: a death: run $rowSpawn of $rowOwner, the $deathsRole -- its process is gone, its supervising shell is gone, and its record is still open"
 		else
@@ -711,8 +703,7 @@ $rowSpawn "*) continue ;; esac
 				case " $deathsLine " in *" settled="*) ;; *) controlDeadOpen=$(( controlDeadOpen + 1 )) ;; esac
 			;;
 		esac
-		deathsOut="$deathsOut${deathsOut:+
-}$deathsLine"
+		deathsOut="$deathsOut${deathsOut:+$'\n'}$deathsLine"
 	done <<< "$deathsNow"
 	[ "$deathsOut" = "$deathsWas" ] || AgentsToolsSessionControlKeep dead "$deathsOut" \
 		|| AgentsToolsSessionControlOnce unkept "what it found of the deaths of its runs could not be written to $controlDir/dead -- it is found again at the next tick"
@@ -751,7 +742,7 @@ AgentsToolsSessionControlTick(){
 	if [ "$tickLine" != "$controlMe" ] || [ ! -e "$controlLock" ] || [ -n "$tickFull" ] ; then
 		tickLock="$( AgentsToolsSessionControlLockHolder "$controlLock" )" || :
 		if [ "$tickLock" != "$controlMe" ] ; then
-			AgentsToolsSessionControlLockTake ; tickRc=$?
+			tickRc=0 ; AgentsToolsSessionControlLockTake || tickRc=$?
 			if [ "$tickRc" = 0 ] ; then
 				if [ -n "$tickLock" ] ; then tickText="named pid ${tickLock%% *}, which is no such process any more" ; else tickText="was gone" ; fi
 				AgentsToolsSessionControlSay event "session $controlSession: the lock of the thread $tickText, and is taken again by pid $controlPid"
@@ -794,13 +785,13 @@ AgentsToolsSessionControlTick(){
 			started*|failed*) AgentsToolsSessionControlSay event "session $controlSession: the schedule's service thread: $tickSchedule" ;;
 		esac
 	fi
-	AgentsToolsSessionControlLook ; tickRc=$?
+	tickRc=0 ; AgentsToolsSessionControlLook || tickRc=$?
 	if [ "$tickRc" = 0 ] && [ "$controlSeen" = "finished" ] ; then
 		## FINISHED IS BELIEVED ON TWO READS, one after the other, that find the same records
 		## and both say so: it is the one word after which the thread ends.
 		tickNames="$controlRowsNames"
 		sleep 0.2 2> /dev/null
-		AgentsToolsSessionControlLook ; tickRc=$?
+		tickRc=0 ; AgentsToolsSessionControlLook || tickRc=$?
 		[ "$tickRc" != 0 ] || [ "$controlSeen" != "finished" ] || [ "$controlRowsNames" = "$tickNames" ] || tickRc=4
 	fi
 	case "$tickRc" in
@@ -1144,8 +1135,8 @@ case "$1" in
 			controlDir=""
 			return 1
 		fi
-		AgentsToolsSessionControlLockTake
-		case "$?" in
+		controlRc=0 ; AgentsToolsSessionControlLockTake || controlRc=$?
+		case "$controlRc" in
 			0) ;;
 			1)
 				rm -f "$controlRowsFile" 2> /dev/null
@@ -1162,6 +1153,7 @@ case "$1" in
 				return 1
 			;;
 		esac
+		controlRc=0
 		## What a thread that was ended the hard way left half made is nobody's now.
 		rm -f "$controlDir"/state.*.aside "$controlDir"/pid.*.aside "$controlDir"/log.*.aside "$controlDir"/dead.*.aside "$controlDir"/gone.*.aside "$controlDir"/post.*.aside "$controlDir"/takes.*.aside 2> /dev/null
 		if ! AgentsToolsSessionControlPidWrite ; then
@@ -1235,7 +1227,7 @@ case "$1" in
 				[ "$controlWaitPiece" -le 5 ] || controlWaitPiece=5
 				controlWaitFrom="$SECONDS"
 				sleep "$controlWaitPiece" &
-				{ wait "$!" ; } 2> /dev/null ; controlWaitRc=$?
+				controlWaitRc=0 ; { wait "$!" ; } 2> /dev/null || controlWaitRc=$?
 				[ -z "$controlEnd" ] && [ -z "$controlWoken" ] || break
 				if [ "$controlWaitRc" = 0 ] ; then
 					controlEarly=0
@@ -1266,9 +1258,5 @@ case "$1" in
 		return "$controlRc"
 	;;
 
-	*)
-		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
-		set +e ; return 1
-	;;
-
+	## No other arm: a load of this file for its functions, with its caller's own words, runs nothing.
 esac

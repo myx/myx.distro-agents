@@ -65,13 +65,18 @@ AgentsToolsRegistryHousekeepingDue(){
 	return 0
 }
 
-## THE LIVE RUNS OF THIS HOST, counted from the registry alone, its rows whose host is this one and whose own record still
-## reads spawn-started, at a session state reading running. The store's own concern answers, so a reader on a call path asks
-## here rather than reading the registry's columns itself. The process table is never touched: AgentsToolsRegistryMeasureRows
-## is the measure that needs it, and its ps read costs a start. The registry is brought to the store's stamp first, so a
-## count is never an older list's.
+## THE LIVE RUNS OF THIS HOST, counted from the registry alone: its rows whose host is this one and whose own record still
+## reads spawn-started, kept only while the process that record names as its launch still answers. The session state column
+## is a control thread's tick and it lags a death, so it decides nothing here. Prints `<count> <run id> <run id>...`, one
+## line: a refusal names the runs it counted, so a reader can check them. The store's own concern answers, so a reader on a
+## call path asks here rather than reading the registry's columns itself.
+## NO PROCESS LIST IS READ: `kill -0` is a shell builtin, so a row costs no fork to judge. Measured at load 60, in the
+## same rounds and on the same store, this count read 0.49 s where the state-column count read 0.60 s. The launch's own
+## start moment is not compared, so a pid given to another process since holds one place too long. The comparison that
+## would catch it needs a ps on every start, which measured more than the whole count.
+## The registry is brought to the store's stamp first, so a count is never an older list's.
 AgentsToolsRegistryRunningRows(){ ## workspace (default MMDAPP)
-	local countWs="${1:-${MMDAPP:-}}" countRegistry countHost countRows=""
+	local countWs="${1:-${MMDAPP:-}}" countRegistry countHost countStore countNamed countLive="" countPid countId
 	type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || return 1
 	countWs="${countWs%/}"
 	[ -n "$countWs" ] || { printf '0\n' ; return 0 ; }
@@ -79,12 +84,41 @@ AgentsToolsRegistryRunningRows(){ ## workspace (default MMDAPP)
 	[ -n "$countRegistry" ] || { printf '0\n' ; return 0 ; }
 	countHost="$( hostname -s 2> /dev/null )" || :
 	[ -n "$countHost" ] || { printf '0\n' ; return 0 ; }
-	## Only a row of the registry's 17 columns is counted: a wider row carries a value holding a space, its columns past
-	## that point are its own, and reading $15 there would name another column. A row this does not read counts nothing.
-	## AN ENDED ROW IS NO PLACE whatever $15 reads: the state is a control thread's tick, and it lags the record.
-	## ONE RUN IS ONE PLACE: $8 names the run, so two rows of one spawn-id count once.
-	countRows="$( LC_ALL=C awk -v thisHost="$countHost" 'NF == 17 && $4 == thisHost && $6 == "spawn-started" && $15 == "running" && ! ( $8 in countedRuns ) { countedRuns[$8] = 1 ; rows++ ; } END { printf "%d\n", rows + 0 ; }' "$countRegistry" 2> /dev/null )" || :
-	case "$countRows" in ''|*[!0123456789]*) printf '0\n' ;; *) printf '%s\n' "$countRows" ;; esac
+	countStore="$countWs/.local/agents/spawned"
+	## Only a row of the registry's 17 columns is read: a wider row carries a value holding a space, its columns past that
+	## point are its own, and reading $15 there would name another column. A row this does not read counts nothing.
+	## ONE RUN IS ONE PLACE: $8 names the run, so two rows of one spawn-id count once. A row whose record names no launch
+	## started no console, and no process of this host runs it.
+	countNamed="$( LC_ALL=C awk -v thisHost="$countHost" -v store="$countStore" '
+		function runProcessOf( recordPath,   recordLine, fence ) {
+			fence = 0 ;
+			while ( ( getline recordLine < recordPath ) > 0 ) {
+				if ( recordLine == "---" ) { if ( ++fence > 1 ) break ; continue ; }
+				if ( fence == 1 && index( recordLine, "run-process: " ) == 1 ) {
+					recordLine = substr( recordLine, 14 ) ; close( recordPath ) ; return recordLine ;
+				}
+			}
+			close( recordPath ) ;
+			return "" ;
+		}
+		NF == 17 && $4 == thisHost && $6 == "spawn-started" && $8 != "" && $8 != "-" && ! ( $8 in seen ) {
+			seen[$8] = 1 ;
+			## A joined leg writes its run id into the record of the session it joined, so the record is the sandbox own
+			## where it holds one, and the session one otherwise.
+			said = runProcessOf( store "/" $1 "/" $8 ".spawn.md" ) ;
+			if ( said == "" ) said = runProcessOf( store "/" $1 "/" $1 ".spawn.md" ) ;
+			if ( split( said, parts, " " ) != 2 ) next ;
+			if ( parts[1] !~ /^[0123456789]+$/ ) next ;
+			print parts[1], $8 ;
+		}
+	' "$countRegistry" 2> /dev/null )" || :
+	while read -r countPid countId ; do
+		[ -n "$countId" ] || continue
+		kill -0 "$countPid" 2> /dev/null || continue
+		countLive="$countLive $countId"
+	done <<< "$countNamed"
+	set -- $countLive
+	printf '%s%s\n' "$#" "$( [ "$#" -eq 0 ] || printf ' %s' "$@" )"
 	return 0
 }
 
@@ -469,7 +503,7 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 	## A STALE COPY IS ANSWERED AT ONCE AND THE READING IS MADE BESIDE IT: a pass must never wait on the measure of every run the store ever
 	## had. The next pass takes the fresh copy; a pass whose copy is missing waits once, for there is nothing else to answer with.
 	keptStale=""
-	IFS= read -r keptStale < "$keptFile" 2> /dev/null || :
+	{ IFS= read -r keptStale < "$keptFile" ; } 2> /dev/null || :
 	if [ -n "$keptStale" ] ; then
 		(
 			keptRefresh="$( mktemp "$MMDAPP/.local/agents/spawned-sessions.render.XXXXXX" 2> /dev/null )" || :

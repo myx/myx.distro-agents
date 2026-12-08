@@ -1,6 +1,6 @@
 #!/usr/bin/env awk
 # Renders one tracking post from the template sh-lib/templates/event-track.post.format.md
-# (AgentsTools.InternOpEventTrackPost.include), as its `# Contract` says: blocks, each a
+# (AgentsTools.EventTrackPost.include), as its `# Contract` says: blocks, each a
 # subject then its lines; every operation one line by its own template, from its parsed
 # fields only, so no line given is ever posted as it came and nothing is a code block. A post
 # is written as Slack blocks, each block one box (a `container` block: a title, a subtitle

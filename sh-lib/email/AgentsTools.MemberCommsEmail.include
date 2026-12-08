@@ -182,10 +182,12 @@ case "$1" in
 			fi
 
 			## The cache first: a UID this mailbox already filed is served without the network; a miss fetches and files it for the next read.
-			type AgentsToolsCommsEmailCacheDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.CommsEmail.include"
-			AgentsToolsCommsEmailCacheDir "$imapUser" INBOX || :
+			type AgentsToolsCommsCacheDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
+			local emailCacheDir=""
+			AgentsToolsCommsCacheDirInto emailCacheDir email "$imapUser-INBOX"
+			type AgentsToolsCommsEmailCacheMessage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.CommsEmail.include"
 			local readRc=0 readWork="" readFrom="" readSubject="" readDate="" readMonth=""
-			if [ -n "${agentsCommsCacheDir:-}" ] && AgentsToolsCommsEmailCacheMessage "$agentsCommsCacheDir" "$uid" ; then
+			if AgentsToolsCommsEmailCacheMessage "$emailCacheDir" "$uid" ; then
 				echo "# $MDSC_CMD --email-read: UID=$uid served from the comms cache, nothing fetched" >&2
 			else
 			echo "# $MDSC_CMD --email-read: fetching full message UID=$uid (EXAMINE + BODY.PEEK -- \\Seen not set by this read)" >&2
@@ -198,12 +200,12 @@ case "$1" in
 				python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsImapFetchMessage.py" > "$readWork" || readRc=$?
 			if [ "$readRc" -ne 0 ] ; then rm -f "$readWork" ; fi
 			[ "$readRc" -ne 0 ] || cat "$readWork"
-			if [ "$readRc" -eq 0 ] && [ -n "${agentsCommsCacheDir:-}" ] ; then
+			if [ "$readRc" -eq 0 ] ; then
 				readFrom="$( LC_ALL=C sed -n '/^From: /{ s/^From: //p; q; }' "$readWork" 2> /dev/null )"
 				readSubject="$( LC_ALL=C sed -n '/^Subject: /{ s/^Subject: //p; q; }' "$readWork" 2> /dev/null )"
 				readDate="$( python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsCollectMailDate.py" < "$readWork" 2> /dev/null )" || :
 				case "$readDate" in ????????T????Z) readMonth="${readDate:0:6}" ;; *) readMonth="$( date -u +%Y%m )" ;; esac
-				AgentsToolsCommsEmailCacheFile "$agentsCommsCacheDir" "$uid" "$readMonth" "${readFrom:-unknown}" "${readSubject:-no subject}" "$readWork" || \
+				AgentsToolsCommsEmailCacheFile "$emailCacheDir" "$uid" "$readMonth" "${readFrom:-unknown}" "${readSubject:-no subject}" "$readWork" || \
 					echo "🙋 WARNING: $MDSC_CMD --email-read: the message was read, but UID=$uid was not filed in the comms cache -- the read output above is still valid" >&2
 				rm -f "$readWork"
 			fi

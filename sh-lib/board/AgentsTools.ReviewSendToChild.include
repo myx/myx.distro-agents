@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.ReviewSendToChild.include -- A message to a live child in its session thread; prints `sent <member> <thread>` or `not sent: <why>`.
+## Sourced by the return branch of AgentsReviewOp, inside a function, with: sending member, record path, body
+
+type AgentsReviewTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
+type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+local sendBy="$1" sendRecord="$2" sendBody="$3" sendSpawn="${2##*/}" sendMember sendThread="" sendOut
+sendSpawn="${sendSpawn%.spawn.md}"
+sendMember="$( AgentsToolsFrontmatterKey "$sendRecord" owner )"
+[ -n "$sendMember" ] || { printf 'not sent: spawn %s names no owner member to address\n' "$sendSpawn" ; return 1 ; }
+[ "$sendMember" != "$sendBy" ] || { printf 'not sent: the sending member %s is the child member itself, and its own Wait ignores what it authored\n' "$sendBy" ; return 1 ; }
+sendThread="$( AgentsToolsFrontmatterKey "$sendRecord" session-thread )"
+if [ -z "$sendThread" ] || [ "$sendThread" = "-" ] ; then
+	type AgentsSpawnedThreadOfRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+	sendThread="$( AgentsSpawnedThreadOfRecord "$sendRecord" )"
+fi
+type AgentsToolsSpawnConversationThreadValid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.include"
+AgentsToolsSpawnConversationThreadValid "$sendThread" || { printf 'not sent: spawn %s has no session thread to post in\n' "$sendSpawn" ; return 1 ; }
+if sendOut="$( printf '%s' "$sendBody" | AgentsReviewTools --intern-op-comms-slack-send-message "$sendBy" "$sendThread" --identity-bot --address-to "$sendMember" --from-stdin 2>&1 )" ; then
+	printf 'sent %s %s\n' "$sendMember" "$sendThread"
+	return 0
+fi
+printf 'not sent: the send to %s in %s failed: %s\n' "$sendMember" "$sendThread" "$( printf '%s\n' "$sendOut" | LC_ALL=C awk '/ERROR/ && ! lineSeen++ { print ; }' )"
+return 1

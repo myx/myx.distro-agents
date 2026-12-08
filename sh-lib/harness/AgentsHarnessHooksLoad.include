@@ -29,7 +29,6 @@
 ##   hook <TAB> <one record, as the policy prints it>     one per record
 ##   end
 
-agentsHooksLoadHere="${harnessHere:-$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib}"
 agentsHooksIndexHeader="myx.distro harness.hooks.index 3"
 
 ## Encoded for `printf '%b'`, into agentsHooksEnc; decoded, into agentsHooksDec.
@@ -51,7 +50,7 @@ agentsHooksSum=""
 AgentsHarnessHooksSum(){
 	local sumOut sumLine sumRest sumCount=0
 	agentsHooksSum=""
-	sumOut="$( LC_ALL=C cksum "$agentsHooksLoadHere/client/AgentsTools.ClientToolPolicy.include" "$agentsHooksLoadHere/harness/AgentsHarnessHooksLoad.include" 2>/dev/null )" || return 1
+	sumOut="$( LC_ALL=C cksum "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.include" 2>/dev/null )" || return 1
 	## The two lines are taken by parameter expansion: no here-string, so no file on a call.
 	while [ -n "$sumOut" ] ; do
 		sumLine="${sumOut%%$'\n'*}"
@@ -68,7 +67,7 @@ AgentsHarnessHooksSum(){
 agentsHooksRecords=""
 AgentsHarnessHooksRecordsComputed(){
 	agentsHooksRecords=""
-	[ -f "$agentsHooksLoadHere/client/AgentsTools.ClientToolPolicy.include" ] || return 1
+	[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include" ] || return 1
 	type AgentsToolsClientToolPolicyHookRecords >/dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include" || return 1
 	agentsHooksRecords="$( AgentsToolsClientToolPolicyHookRecords )" || { agentsHooksRecords="" ; return 1 ; }
 	[ -n "$agentsHooksRecords" ] || return 1
@@ -119,7 +118,7 @@ AgentsHarnessHooksFromRecords(){ ## records
 		esac
 		case "$agentsHookScript" in
 			/*) fromScript="$agentsHookScript" ;;
-			*) fromScript="$agentsHooksLoadHere/client-hooks/$agentsHookScript" ;;
+			*) fromScript="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client-hooks/$agentsHookScript" ;;
 		esac
 		printf -v fromCommand '%q' "$fromScript"
 		## A hook of the package is a bash script: run by the bash this harness runs in, never through its

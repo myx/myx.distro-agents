@@ -43,7 +43,7 @@ rigConsume(){ ## OpenAiChat|AnthropicMessages, legacy|current, stream file, out 
 	mkdir -p "$4/scratch"
 	(
 		set "${5:--u}"
-		harnessHere="$rigHere" harnessScratch="$4/scratch" harnessSelfName=rig harnessRound=1
+		harnessScratch="$4/scratch" HARNESS_SELF_NAME=rig harnessRound=1
 		harnessDim='<dim>' harnessTool='<tool>' harnessValue='<value>' harnessWarn='<warn>' harnessBad='<bad>' harnessOff='<off>'
 		harnessReadCap=100000
 		COLUMNS=60

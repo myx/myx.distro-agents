@@ -65,7 +65,6 @@ rigUnit(){
 		## The producer is not written for `set -u`, and the harness never runs under it.
 		set +u
 		export HOME="$rigHome" MDAT_SKILLSET_ROOT="$rigSkills"
-		harnessHere="$rigHere"
 		. "$rigHere/client/AgentsTools.ClientAccessRoots.include"
 		. "$rigHere/harness/AgentsHarnessRootsIndex.include"
 		"$@"
@@ -162,7 +161,7 @@ mkdir -p "$rigWs/.claude"
 printf '%s' '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"/x/deny.sh \"a b\""}]},{"hooks":[{"type":"command","command":"/y/other.sh"}]}]}}' > "$rigWs/.claude/settings.json"
 rigHooks(){ ## prints: computed list, index-written, index list, then one verdict per stale case
 	(
-		MMDAPP="$rigWs" harnessHere="$rigHere"
+		MMDAPP="$rigWs"
 		. "$rigHere/client/AgentsTools.ClientToolPolicy.include" && . "$rigHere/harness/AgentsHarnessHooksLoad.include" || exit 1
 		rigList(){ harnessHooksList="" harnessHooksFault="" harnessHooksSkipped=0 ; AgentsHarnessHooksRecords "$rigWs" && AgentsHarnessHooksFromRecords "$agentsHooksRecords" ; printf '[%s][%s][%s][%s]\n' "$agentsHooksFrom" "$harnessHooksFault" "$harnessHooksSkipped" "${harnessHooksList//$'\n'/\\n}" ; }
 		rm -f "$rigWs/.local/agents/harness.hooks.index"
@@ -213,7 +212,7 @@ rigHarnessRun computed
 (
 	set +u
 	export HOME="$rigHome" MDAT_SKILLSET_ROOT="$rigSkills"
-	harnessHere="$rigHere" MMDAPP="$rigWs"
+	MMDAPP="$rigWs"
 	. "$rigHere/client/AgentsTools.ClientAccessRoots.include" && . "$rigHere/harness/AgentsHarnessRootsIndex.include" && . "$rigHere/client/AgentsTools.ClientToolPolicy.include" && . "$rigHere/harness/AgentsHarnessHooksLoad.include"
 	AgentsHarnessRootsIndexText "$rigWs" > "$rigWs/.local/agents/harness.roots.index"
 	AgentsHarnessHooksIndexText > "$rigWs/.local/agents/harness.hooks.index"

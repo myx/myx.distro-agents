@@ -12,7 +12,7 @@ AgentsHarnessArgParse(){ ## raw arguments
 	harnessArgRaw="$1"
 	harnessArgParsed=1
 	## The here-string adds the one newline `printf '%s\n'` handed the field reader.
-	parseTable="$( LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessJsonField.awk" -f "$harnessHere/harness/AgentsHarnessArgTable.awk" <<< "$1" 2>/dev/null )" || :
+	parseTable="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessArgTable.awk" <<< "$1" 2>/dev/null )" || :
 	[ -n "$parseTable" ] || return 0
 	while IFS= read -r parseLine ; do
 		case "$parseLine" in '!ok') continue ;; esac
@@ -68,7 +68,7 @@ AgentsHarnessArgValue(){
 		! AgentsHarnessArgFind "$2" || printf '%s\n' "$harnessArgFound"
 		return 0
 	fi
-	printf '%s\n' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" 2>/dev/null || :
+	printf '%s\n' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null || :
 }
 
 AgentsHarnessArgExact(){ ## raw arguments, key, alias key read only when the key is absent
@@ -730,14 +730,14 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 			## The names are cached, the wire's path first: built again where the cache is missing, of another origin, or older than a file it comes from.
 			if [ -z "$harnessToolArgsRead" ] ; then
 				[ -z "${MMDAPP:-}" ] || [ ! -f "$MMDAPP/.local/temp/mdat-harness-tool-args" ] || { IFS= read -r taskCacheFrom < "$MMDAPP/.local/temp/mdat-harness-tool-args" ; } 2> /dev/null || :
-				if [ "$taskCacheFrom" = "$harnessHere/harness/AgentsOpenAiChatWire.sh" ] && [ ! "$harnessHere/harness/AgentsOpenAiChatWire.sh" -nt "$MMDAPP/.local/temp/mdat-harness-tool-args" ] \
-					&& [ ! "$harnessHere/harness/AgentsHarnessTaskArgsFill.awk" -nt "$MMDAPP/.local/temp/mdat-harness-tool-args" ] && [ ! "$harnessHere/harness/AgentsHarnessToolArgNames.awk" -nt "$MMDAPP/.local/temp/mdat-harness-tool-args" ] ; then
+				if [ "$taskCacheFrom" = "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" ] && [ ! "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" -nt "$MMDAPP/.local/temp/mdat-harness-tool-args" ] \
+					&& [ ! "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTaskArgsFill.awk" -nt "$MMDAPP/.local/temp/mdat-harness-tool-args" ] && [ ! "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolArgNames.awk" -nt "$MMDAPP/.local/temp/mdat-harness-tool-args" ] ; then
 					AgentsHarnessArgDeclaredRows < "$MMDAPP/.local/temp/mdat-harness-tool-args"
 				else
-					taskRows="$( LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessTaskArgsFill.awk" "$harnessHere/harness/AgentsOpenAiChatWire.sh" | LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessJsonField.awk" -f "$harnessHere/harness/AgentsHarnessToolArgNames.awk" )"
+					taskRows="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTaskArgsFill.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolArgNames.awk" )"
 					AgentsHarnessArgDeclaredRows <<< "$taskRows"
 					if [ -n "$harnessToolArgsRead" ] && [ -n "${MMDAPP:-}" ] && mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && taskCacheTemp="$( mktemp "$MMDAPP/.local/temp/mdat-harness-tool-args.XXXXXX" 2> /dev/null )" ; then
-						printf '%s\n%s\n' "$harnessHere/harness/AgentsOpenAiChatWire.sh" "$taskRows" > "$taskCacheTemp" && mv -f "$taskCacheTemp" "$MMDAPP/.local/temp/mdat-harness-tool-args" || rm -f "$taskCacheTemp"
+						printf '%s\n%s\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" "$taskRows" > "$taskCacheTemp" && mv -f "$taskCacheTemp" "$MMDAPP/.local/temp/mdat-harness-tool-args" || rm -f "$taskCacheTemp"
 					fi
 				fi
 			fi

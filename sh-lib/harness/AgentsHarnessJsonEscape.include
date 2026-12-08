@@ -11,7 +11,7 @@
 AgentsHarnessContextEscapeInto(){ ## variable, raw text -- a JSON string body
 	local LC_ALL=C
 	case "${2:-}" in
-		*[!\ -~]*|*[\\\"]*) printf -v "$1" '%s' "$( printf '%s' "$2" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )" ;;
+		*[!\ -~]*|*[\\\"]*) printf -v "$1" '%s' "$( printf '%s' "$2" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" ;;
 		*) printf -v "$1" '%s' "${2:-}" ;;
 	esac
 }

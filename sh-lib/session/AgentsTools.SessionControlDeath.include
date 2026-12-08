@@ -238,7 +238,7 @@ AgentsToolsSessionControlDeathQuestion(){ ## session id
 }
 
 ## THE QUESTION ABOUT A DEAD RUN, asked as the review prompt of a handback is asked
-## (AgentsReviewPromptPost, AgentsTools.ReviewFlow.include), with no agent: one post, as the
+## (AgentsTools.ReviewPromptPost.include), with no agent: one post, as the
 ## team bot in the name of the dead member, addressed to who is asked; its pending-reply
 ## record, of the kind decision, which carries the id of the session, so the session reads
 ## `waiting` while it is open and its answer is read where every typed answer is; and its

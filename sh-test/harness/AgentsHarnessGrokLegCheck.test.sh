@@ -370,7 +370,7 @@ rigStart e-hook-denies
 ## the only place our harness takes hooks from.
 mkdir -p "$rigScenarioDir/.local/agents"
 (
-	harnessHere="$rigHere" ; . "$rigHere/harness/AgentsHarnessHooksLoad.include" && AgentsHarnessHooksRecordsComputed \
+	. "$rigHere/harness/AgentsHarnessHooksLoad.include" && AgentsHarnessHooksRecordsComputed \
 		&& AgentsHarnessHooksIndexText "$agentsHooksRecords"$'PreToolUse\tall\trig-record\t*\t'"$rigTmp/bin/rigdeny"$'\t\n'
 ) > "$rigScenarioDir/.local/agents/harness.hooks.index" || { echo "⛔ ERROR: the rig's hook index could not be written -- refusing to report a result" >&2 ; exit 1 ; }
 rigWriteStream "$rigScenarioDir/res.1" "$rigScenarioDir/RIG-ARG-MARKER.txt" RIG-WRITTEN-MARKER

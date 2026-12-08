@@ -31,7 +31,6 @@
 ##   env <TAB> <rc>                      then one line per key:  envpair <TAB> <key> <TAB> <value>
 ##   end
 
-agentsMcpConfigHere="${harnessHere:-$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib}"
 agentsMcpIndexHeader="myx.distro mcp.servers.index 2"
 
 ## What a resolution published, for the launcher.
@@ -155,7 +154,7 @@ AgentsHarnessMcpSum(){ ## workspace
 	local sumCrc="" sumSize="" sumRest="" sumWs="$1"
 	[ -z "$sumWs" ] || [ ! -d "$sumWs" ] || sumWs="$( cd "$sumWs" && pwd )" || return 1
 	harnessMcpSum=""
-	read -r sumCrc sumSize sumRest <<< "$( LC_ALL=C cksum "$agentsMcpConfigHere/harness/AgentsHarnessMcpConfig.include" 2>/dev/null )"
+	read -r sumCrc sumSize sumRest <<< "$( LC_ALL=C cksum "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpConfig.include" 2>/dev/null )"
 	[ -n "$sumSize" ] || return 1
 	harnessMcpSum="workspace=$sumWs"$'\n'"code=$sumCrc $sumSize"
 }

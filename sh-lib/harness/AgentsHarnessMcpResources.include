@@ -44,7 +44,7 @@ AgentsHarnessMcpResourceRead(){ ## server name, uri
 	local readServer="$1" readUri="$2" readUriEsc
 	readUri="${readUri//$'\n'/ }"
 	readUri="${readUri//$'\r'/ }"
-	readUriEsc="$( printf '%s' "$readUri" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"
+	readUriEsc="$( printf '%s' "$readUri" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 	{
 		AgentsHarnessMcpHandshake
 		printf '%s\n' '{"jsonrpc":"2.0","id":5,"method":"resources/read","params":{"uri":"'"$readUriEsc"'"}}'

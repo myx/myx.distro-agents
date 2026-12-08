@@ -136,12 +136,12 @@ rigList(){
 		'sh-lib/slack/AgentsTools.InternOpSlackCall.include|2|mdat-slack-call.$$.$RANDOM$RANDOM|taken under noclobber with a retry, so two calls of one shell never share it, and no mktemp process on the Slack call path' \
 		'sh-lib/harness/AgentsHarnessToolsBash.include|1| $$ |no file name: the pid of this shell' \
 		'sh-lib/member/AgentsTools.ActingMember.include|1|no-session-$$|no file name: a session label for a refusal record' \
-		'sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include|2|$( date +%s )$$|no file name: a queue number' \
+		'sh-lib/event-track/AgentsTools.EventTrackPost.include|2|$( date +%s )$$|no file name: a queue number' \
 		'sh-lib/session/AgentsTools.SessionTranscriptLoop.include|2|"$$"|no file name: the pid of the harness run' \
 		'sh-lib/session/AgentsTools.ToolTask.include|1|callSelf="$$"|no file name: the pid of the shell the call runs in, read at the top of its process; a call in a subshell reads its child’s parent instead' \
 		'sh-lib/mcp/AgentsTools.InternMcpServer.include|1|--intern-mcp-request "$$"|no file name: the server names itself to its request' \
-		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include|1|spawn-proxy-$timestamp-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a receipt id, made its own by the first eight of the spawn id' \
-		'sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.include|1|dispatch-$timestamp-spawn-proxy-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a dispatch item name, made its own by the first eight of the spawn id' \
+		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include|1|spawn-proxy-$spawnStampUtc-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a receipt id, made its own by the first eight of the spawn id' \
+		'sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.include|1|dispatch-$spawnStampUtc-spawn-proxy-$$-${MDAT_SPAWN_SESSION_ID:0:8}|no temp file: a dispatch item name, made its own by the first eight of the spawn id' \
 		'sh-lib/grants/AgentsTools.InternOpChange.include|4|$holdDir/shown.$$|inside the folder of one held change, named by an id made for it' \
 		'sh-lib/common/AgentsTools.LocalLock.include|2|selfPid="$$"|no file name: the pid of the shell that takes the lock, written into the lock so its next taker can tell whether the holder lives' \
 		'sh-lib/questions/AgentsTools.InternOpPendingReplyOpen.include|4|$pendingRoot/.$pendingId.md.$$|named by the id made for this one new record' \

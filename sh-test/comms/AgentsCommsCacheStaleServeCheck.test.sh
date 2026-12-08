@@ -50,8 +50,8 @@ AgentsToolsSlackFormatPagedConversation(){ ## member, the read's text
 
 rigNow="$( date +%s )"
 ## The channel's folder, spelled by the cache's own function, never by hand.
-AgentsToolsCommsCacheSlackDir "$rigMember" true "$rigChannel" "$rigThread"
-rigCache="$agentsCommsCacheDir"
+rigCache=""
+AgentsToolsCommsCacheSlackDirInto rigCache "$rigMember" true "$rigChannel" "$rigThread"
 [ -n "$rigCache" ] || { echo "⛔ ERROR: the cache resolves no folder for $rigChannel" >&2 ; exit 1 ; }
 
 ## One channel with pointers whose pull moment is the given age, holding one message.

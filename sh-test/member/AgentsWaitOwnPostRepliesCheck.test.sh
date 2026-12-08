@@ -189,8 +189,7 @@ rigLand(){ ## <channel>:<thread ts>...
 	rigCacheShell 'landMember="$1" ; shift
 		for landWhere in "$@" ; do
 			landStart="$( date +%s )"
-			AgentsToolsCommsCacheSlackDir "$landMember" false "${landWhere%%:*}" "${landWhere#*:}" || exit 91
-			landDir="$agentsCommsCacheDir"
+			AgentsToolsCommsCacheSlackDirInto landDir "$landMember" false "${landWhere%%:*}" "${landWhere#*:}" || exit 91
 			AgentsToolsCommsCacheInterest "$landDir" "$landStart" 15
 			AgentsToolsCommsCacheWanted "$landDir" "slack-thread $landWhere $landMember false"
 			landLeft=120
@@ -611,8 +610,8 @@ rigAssert "the newest post's reply is among them"                      "$( rigHo
 ## A cache-only round looks at a thread by asking the cache for it, which marks its interest; the comms thread pulls what was asked.
 rigAssert "and one round looks at no more than three threads"          "$( rigCacheShell 'markMember="$1" ; shift ; markCount=0
 	for markWhere in "$@" ; do
-		AgentsToolsCommsCacheSlackDir "$markMember" false "${markWhere%%:*}" "${markWhere#*:}" || exit 91
-		[ ! -f "$MMDAPP/.local/cache/comms/.interest/${agentsCommsCacheDir##*/}" ] || markCount=$(( markCount + 1 ))
+		AgentsToolsCommsCacheSlackDirInto markDir "$markMember" false "${markWhere%%:*}" "${markWhere#*:}" || exit 91
+		[ ! -f "$MMDAPP/.local/cache/comms/.interest/${markDir##*/}" ] || markCount=$(( markCount + 1 ))
 	done
 	printf "%s" "$markCount"' $rigManyAll )" 3
 ## A cache-only Wait delivers what the comms thread pulled: the pulls of the posts the first Wait did not reach land first.

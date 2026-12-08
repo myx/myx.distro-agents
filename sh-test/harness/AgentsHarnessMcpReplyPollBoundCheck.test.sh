@@ -25,7 +25,6 @@ rigLift="$( LC_ALL=C awk '
 ' "$rigHere/harness/AgentsHarnessMcpClient.sh" )" || rigRefuse "AgentsHarnessMcpReply was not found in AgentsHarnessMcpClient.sh"
 . "$rigHere/harness/AgentsHarnessMcpConfig.include" || rigRefuse "AgentsHarnessMcpConfig.include does not load"
 eval "$rigLift"
-harnessHere="$rigHere"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 harnessScratch="$( rigTempDir AgentsHarnessMcpReplyPollBoundCheck )" || exit 1
 trap 'rm -rf -- "$harnessScratch"' EXIT

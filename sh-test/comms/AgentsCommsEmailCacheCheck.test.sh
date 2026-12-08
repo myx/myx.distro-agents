@@ -36,12 +36,12 @@ export MMDAPP="$rigTmp/ws"
 . "$rigInclude"
 
 echo "-- the folder a mailbox keeps --"
-rigAssert "the three cache functions are there" "$( for rigFn in AgentsToolsCommsEmailCacheDir AgentsToolsCommsEmailCacheFile AgentsToolsCommsEmailCacheServe ; do type -t "$rigFn" > /dev/null 2>&1 && printf '%s ' "$rigFn" ; done )" "AgentsToolsCommsEmailCacheDir AgentsToolsCommsEmailCacheFile AgentsToolsCommsEmailCacheServe "
-AgentsToolsCommsEmailCacheDir rig@rig.invalid INBOX 2> /dev/null || :
-rigAssert "the service, the account and the mailbox, one name each" "${agentsCommsCacheDir:-none}" "$MMDAPP/.local/cache/comms/email/email-rig_rig.invalid-INBOX"
-AgentsToolsCommsEmailCacheDir rig@rig.invalid Sent 2> /dev/null || :
-rigMailbox="$rigTmp/folder"
-[ -z "${agentsCommsCacheDir:-}" ] || rigMailbox="$agentsCommsCacheDir"
+rigAssert "the two cache functions are there" "$( for rigFn in AgentsToolsCommsEmailCacheFile AgentsToolsCommsEmailCacheServe ; do type -t "$rigFn" > /dev/null 2>&1 && printf '%s ' "$rigFn" ; done )" "AgentsToolsCommsEmailCacheFile AgentsToolsCommsEmailCacheServe "
+. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.CommsCache.include
+rigInbox="" rigMailbox="$rigTmp/folder"
+AgentsToolsCommsCacheDirInto rigInbox email rig@rig.invalid-INBOX
+rigAssert "the service, the account and the mailbox, one name each" "${rigInbox:-none}" "$MMDAPP/.local/cache/comms/email/email-rig_rig.invalid-INBOX"
+AgentsToolsCommsCacheDirInto rigMailbox email rig@rig.invalid-Sent
 
 echo "-- a mail files as one line, in the month of its own date --"
 printf 'a short body\n' > "$rigTmp/small.eml"

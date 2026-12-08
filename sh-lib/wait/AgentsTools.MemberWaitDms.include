@@ -165,11 +165,11 @@ AgentsWaitProbeDms(){
 ## The newest message the comms cache holds of one direct conversation, into the variable, from its state by the shell: no process. The
 ## variable is left as it is where the cache holds none, so that conversation is read.
 AgentsWaitDmCachedNewestInto(){ ## variable, member, conversation, identity (bot or user)
-	local cachedAsBot=false cachedAt="" cachedFrom="" cachedNewest=""
+	local cachedAsBot=false cachedAt="" cachedFrom="" cachedNewest="" cachedDir=""
 	[ "$4" != "bot" ] || cachedAsBot=true
-	type AgentsToolsCommsCacheSlackDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" || return 1
-	AgentsToolsCommsCacheSlackDir "$2" "$cachedAsBot" "$3" || return 0
-	{ read -r cachedAt cachedFrom cachedNewest < "$agentsCommsCacheDir/.state.txt" ; } 2> /dev/null || return 0
+	type AgentsToolsCommsCacheSlackDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" || return 1
+	AgentsToolsCommsCacheSlackDirInto cachedDir "$2" "$cachedAsBot" "$3" || return 0
+	{ read -r cachedAt cachedFrom cachedNewest < "$cachedDir/.state.txt" ; } 2> /dev/null || return 0
 	case "$cachedNewest" in [0-9]*.[0-9]*) printf -v "$1" '%s' "$cachedNewest" ;; esac
 	return 0
 }

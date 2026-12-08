@@ -6,8 +6,8 @@ set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 . "$rigTest/check-fixtures/rig-reply.include.sh" || { echo "⛔ ERROR: the rig's reply fixture is missing from the package: sh-test/check-fixtures/rig-reply.include.sh -- refusing to report a result" >&2 ; exit 1 ; }
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigInclude="$rigHere/wait/AgentsTools.MemberWait.include"
+rigHarness="$( ls "$rigHere"/*/AgentsUniversalHarness.sh )"
+rigInclude="$( ls "$rigHere"/*/AgentsTools.MemberWait.include )"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigMember="magic-tester"
 
@@ -309,7 +309,7 @@ rigDropM="$rigTmp/dropM.txt"
 rigOp failing-source-mixed "$rigMember" --wait-source "file:not-an-absolute-path" --wait-source "file:$rigDropM" --wait-timeout 2 --wait-poll-interval 1
 rigAssert "mixed: the wait completes"                   "$( rigMarker "$rigOpOut" )" "WAIT-RESULT: TIMEOUT"
 rigAssert "mixed: it returns 0"                         "$rigOpStatus" 0
-rigAssert "mixed: the read source is not named as never read" "$( LC_ALL=C grep '^WAIT-NEVER-READ: ' "$rigOpOut" | LC_ALL=C grep -c -F "$rigDropM" | tr -d ' ' )" 0
+rigAssert "mixed: the read source is not named as never read" "$( LC_ALL=C grep '^WAIT-NEVER-READ: ' "$rigOpOut" | LC_ALL=C grep -c -F "$rigDropM" )" 0
 rigAssert "mixed: it does not say none could be read"   "$( rigHolds "$rigOpOut" 'None of the sources could be read' )" no
 rigAssert "mixed: no blanket read claim"                "$( rigHolds "$rigOpOut" 'those sources were read' )" no
 rigAssert "mixed: the never-read line names only the unread one" "$( LC_ALL=C awk '/^WAIT-NEVER-READ: / { print ; }' "$rigOpOut" )" "WAIT-NEVER-READ: [file:not-an-absolute-path]"
@@ -380,14 +380,12 @@ rigVerdict "a floor ahead of the present -- ERROR at second zero, rc 1, and the 
 ## 6. The listing offers exactly the kinds the build names, each with a probe in the source.
 rigOp list-sources "$rigMember" --wait-list-sources
 rigKindsNamed="$( LC_ALL=C awk '/^agentsWaitSourceKinds="/ { kindsLine = $0 ; sub(/^[^"]*"/, "", kindsLine) ; sub(/".*/, "", kindsLine) ; kindCount = split(kindsLine, kindWord, " ") ; for ( kindAt = 1 ; kindAt <= kindCount ; kindAt++ ) { print kindWord[kindAt] ; } ; }' "$rigInclude" | LC_ALL=C sort | tr '\n' ' ' )"
-rigKindsListed="$( LC_ALL=C awk -F'\t' 'NF == 2 { print $1 ; }' "$rigOpOut" | LC_ALL=C sort | tr '\n' ' ' )"
-rigProbesListed="$( LC_ALL=C awk -F'\t' 'NF == 2 { listedCount++ ; } END { print listedCount + 0 ; }' "$rigOpOut" )"
 rigKindsCount="$( printf '%s' "$rigKindsNamed" | LC_ALL=C awk '{ print NF + 0 ; }' )"
 rigAssert "the marker line opens stdout"                "$( rigMarker "$rigOpOut" )" "WAIT-RESULT: RECEIVED"
 rigAssert "it returns 0"                                "$rigOpStatus" 0
 rigAssert "it waited on nothing"                        "$( rigHolds "$rigOpOut" '# waited:' )" no
-rigAssert "one listed kind per kind the build names"    "$rigProbesListed" "$rigKindsCount"
-rigAssert "the listing offers exactly the kinds the build names" "$rigKindsListed" "$rigKindsNamed"
+rigAssert "one listed kind per kind the build names"    "$( LC_ALL=C awk -F'\t' 'NF == 2 { listedCount++ ; } END { print listedCount + 0 ; }' "$rigOpOut" )" "$rigKindsCount"
+rigAssert "the listing offers exactly the kinds the build names" "$( LC_ALL=C awk -F'\t' 'NF == 2 { print $1 ; }' "$rigOpOut" | LC_ALL=C sort | tr '\n' ' ' )" "$rigKindsNamed"
 rigAssert "at least one kind is named at all"           "$( rigAtLeast "$rigKindsCount" 1 )" "at-least-1"
 cat "$rigHere"/wait/AgentsTools.MemberWait*.include > "$rigTmp/wait-family.include" || rigRefuse "the wait includes could not be read together"
 for rigKind in $rigKindsNamed ; do
@@ -429,7 +427,7 @@ rigRun(){ ## the harness arguments this scenario adds
 		MDAT_HARNESS_CONTEXT_TOKENS=0 MDAT_HARNESS_MAX_RESTARTS=1 MDAT_WAIT_POLL_SECONDS=1 \
 		"$rigHarness" --access-root "$rigScenarioDir" "$@" RIG-TASK-MARKER \
 		> "$rigScenarioDir/out" 2> "$rigScenarioDir/err" || rigRunStatus=$?
-	rigRoundCount="$( cat "$rigScenarioDir/round" )"
+	rigRoundCount="" ; IFS= read -r rigRoundCount < "$rigScenarioDir/round" || :
 	[ "$rigRoundCount" != 0 ] || rigRefuse "the harness issued no request at all, so this scenario exercised nothing"
 }
 
@@ -505,7 +503,7 @@ rigAssert "control: no mismatch diagnostic"               "$( rigHolds "$rigOpEr
 rigVerdict "--wait-include-own on a source where it has no effect -- refused, with a same-source control"
 
 ## 9. The thread-answers awk skips the caller's own post unless includeOwn=1.
-rigAnswersAwk="$rigHere/slack/AgentsSlackThreadAnswers.awk"
+rigAnswersAwk="$( ls "$rigHere"/*/AgentsSlackThreadAnswers.awk )"
 rigRenderFile="$rigTmp/render.conversation.txt"
 cat > "$rigRenderFile" <<RIG_RENDER
 1700000002.000001 | U100 | [sender: $rigMember] RIG-OWN-POST
@@ -514,13 +512,13 @@ RIG_RENDER
 
 rigAnswersDefault="$rigTmp/answers.default.out"
 LC_ALL=C awk -v rootTs=1700000001.000000 -v fromUsers="" -v tag="" -v threadCount=0 -v others="" -v mode="conversation" -v callerName="$rigMember" -v includeOwn=0 \
-	-f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigAnswersAwk" < "$rigRenderFile" > "$rigAnswersDefault" 2>/dev/null
+	-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigAnswersAwk" < "$rigRenderFile" > "$rigAnswersDefault" 2>/dev/null
 rigAssert "default: the caller's own post is excluded"    "$( rigHolds "$rigAnswersDefault" 'RIG-OWN-POST' )" no
 rigAssert "default: the other member's post still counts" "$( rigHolds "$rigAnswersDefault" 'RIG-OTHER-POST' )" yes
 
 rigAnswersIncluded="$rigTmp/answers.included.out"
 LC_ALL=C awk -v rootTs=1700000001.000000 -v fromUsers="" -v tag="" -v threadCount=0 -v others="" -v mode="conversation" -v callerName="$rigMember" -v includeOwn=1 \
-	-f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigAnswersAwk" < "$rigRenderFile" > "$rigAnswersIncluded" 2>/dev/null
+	-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigAnswersAwk" < "$rigRenderFile" > "$rigAnswersIncluded" 2>/dev/null
 rigAssert "control: includeOwn=1 brings the own post back" "$( rigHolds "$rigAnswersIncluded" 'RIG-OWN-POST' )" yes
 rigAssert "control: the other member's post still counts"  "$( rigHolds "$rigAnswersIncluded" 'RIG-OTHER-POST' )" yes
 rigVerdict "AgentsSlackThreadAnswers.awk -- the own-post skip is real, and includeOwn=1 lifts exactly it"
@@ -539,7 +537,7 @@ DISMISSED
 RIG_RENDER
 rigAnswersDismiss="$rigTmp/answers.dismiss.out"
 LC_ALL=C awk -v rootTs=1700000001.000000 -v fromUsers="" -v tag="" -v threadCount=0 -v others="" -v mode="conversation" -v callerName="$rigMember" -v includeOwn=0 \
-	-f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigAnswersAwk" < "$rigRenderDismiss" > "$rigAnswersDismiss" 2>/dev/null
+	-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigAnswersAwk" < "$rigRenderDismiss" > "$rigAnswersDismiss" 2>/dev/null
 rigAssert "same-bot spawner DISMISSED tagged to the caller is kept" "$( rigHolds "$rigAnswersDismiss" '1700000002.000001' )" yes
 rigAssert "...with its body line"                                  "$( LC_ALL=C grep -c -x 'DISMISSED' "$rigAnswersDismiss" )" 1
 rigAssert "the caller's own DISMISSED-looking post is dropped"     "$( rigHolds "$rigAnswersDismiss" '1700000003.000001' )" no
@@ -860,7 +858,7 @@ rigVerdict "the poll backs off from 5s by default, MDAT_WAIT_POLL_SECONDS sets i
 rigNewStart activity
 rigActNow="$( date +%s )"
 rigActStart=$(( rigActNow - 3600 ))
-mkdir -p "$rigNewDir/ws/.local/agents/pending" "$rigNewDir/ws/.local/agents/sessions/rig-act"
+mkdir -p "$rigNewDir/ws/.local/agents/pending"
 printf -- '---\nstatus: reply-pending\nchannel: CRIG00001\nquestion-ts: %s.000100\nthread-ts: %s.000100\n---\n\n# Question asked\n' "$(( rigActNow - 2 ))" "$(( rigActNow - 2 ))" > "$rigNewDir/ws/.local/agents/pending/rig-fresh.md"
 printf -- '---\nstatus: reply-pending\nchannel: CRIG00001\nquestion-ts: %s.000100\nthread-ts: %s.000100\n---\n\n# Question asked\n' "$rigActStart" "$rigActStart" > "$rigNewDir/ws/.local/agents/pending/rig-old.md"
 ## The include sourced with no operation defines its functions, then refuses the empty one.
@@ -878,7 +876,7 @@ rigAssert "the 300s cap is unchanged"                           "$( rigActBare 7
 rigAssert "the formula is unchanged: 10 minutes is 35s"         "$( rigActBare 600 )" 35
 rigAssert "a fresh question inside a long call is back at 5s"   "$( rigActNap "slack:human-owner ask:rig-fresh" "" )" "question 5"
 rigAssert "control: an old question leaves it backed off"       "$( rigActNap "slack:human-owner ask:rig-old" "" )" "start 185"
-printf 'CRIG00001:1700000001.000101 %s.000300\n' "$(( rigActNow - 1 ))" > "$rigNewDir/ws/.local/agents/sessions/rig-act/last-own-post"
+( rigOwnerWs="$rigNewDir/ws" ; rigOwnerStore AgentsOwnPostsAdd rig-act "CRIG00001:1700000001.000101 $(( rigActNow - 1 )).000300" ) || rigRefuse "the own post could not be recorded"
 rigAssert "an own post on a watched thread is back at 5s"       "$( rigActNap "slack:CRIG00001:1700000001.000101:conversation" "" )" "own-post 5"
 rigAssert "control: an own post on an unwatched thread is not"  "$( rigActNap "slack:CRIG00001:1700000009.000999 file:$rigNewDir/x" "" )" "start 185"
 rigAssert "a reply just returned on a source is back at 5s"     "$( rigActNap "slack:CRIG00001:1700000009.000999" "slack:CRIG00001:1700000009.000999=$(( rigActNow - 3 )).000500" )" "floor 5"
@@ -1052,15 +1050,13 @@ rigThreadBody(){ ## the thread's first message, then the later messages
 rigThreadPost(){ ## ts, user, text, thread ts -- with a leading comma
 	printf ',{"ts":"%s","user":"%s","text":"%s","thread_ts":"%s"}' "$1" "$2" "$3" "$4"
 }
-rigThreadAFile="$rigNewDir/replies.$rigThreadPlainA.json"
 rigThreadBFile="$rigNewDir/replies.$rigThreadPlainB.json"
-rigThreadCFile="$rigNewDir/replies.$rigThreadConv.json"
 rigThreadOpen(){ ## ts, user, text
 	printf '{"ts":"%s","user":"%s","text":"%s"}' "$1" "$2" "$3"
 }
-rigThreadBody "$( rigThreadOpen "$rigThreadPlainA" URIGSELF1 opener-a )" "$( rigThreadPost 1700000001.000300 URIGOWNER answer-a "$rigThreadPlainA" )" > "$rigThreadAFile"
+rigThreadBody "$( rigThreadOpen "$rigThreadPlainA" URIGSELF1 opener-a )" "$( rigThreadPost 1700000001.000300 URIGOWNER answer-a "$rigThreadPlainA" )" > "$rigNewDir/replies.$rigThreadPlainA.json"
 rigThreadBody "$( rigThreadOpen "$rigThreadPlainB" URIGOWNER opener-b )" "$( rigThreadPost "$rigThreadFloor" URIGSELF1 ours-b "$rigThreadPlainB" )$( rigThreadPost 1700000001.000400 URIGOWNER answer-b "$rigThreadPlainB" )" > "$rigThreadBFile"
-rigThreadBody "$( rigThreadOpen "$rigThreadConv" URIGSELF1 opener-c )" "$( rigThreadPost 1700000003.000200 URIGOWNER post-c "$rigThreadConv" )" > "$rigThreadCFile"
+rigThreadBody "$( rigThreadOpen "$rigThreadConv" URIGSELF1 opener-c )" "$( rigThreadPost 1700000003.000200 URIGOWNER post-c "$rigThreadConv" )" > "$rigNewDir/replies.$rigThreadConv.json"
 rigPlainA="slack:$rigReactChannel:$rigThreadPlainA"
 rigPlainB="slack:$rigReactChannel:$rigThreadPlainB"
 rigConvC="slack:$rigReactChannel:$rigThreadConv:conversation"
@@ -1108,7 +1104,8 @@ rigVerdict "many threads in one wait -- two plain threads, a plain thread beside
 
 ## 10l. agentsWaitKindEvery dividers, run from a scratch origin differing by that line.
 rigMakeOrigin(){ ## directory, kind-every value
-	local originDir="$1" originEvery="$2" originEntry originName originInclude="myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include"
+	local originDir="$1" originEvery="$2" originEntry originName originInclude="${rigInclude#"$MDLT_ORIGIN/"}"
+	local originFolder="${originInclude%/*}"
 	grep -q '^agentsWaitKindEvery="' "$MDLT_ORIGIN/$originInclude" || rigRefuse "the include no longer assigns agentsWaitKindEvery on a line of its own, so the divider rows would test nothing"
 	mkdir -p "$originDir/myx/myx.distro-agents/sh-lib"
 	for originEntry in "$MDLT_ORIGIN"/* ; do
@@ -1125,12 +1122,12 @@ rigMakeOrigin(){ ## directory, kind-every value
 	done
 	for originEntry in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/* ; do
 		originName="${originEntry##*/}"
-		[ "$originName" = "wait" ] || rigCopyTree "$originEntry" "$originDir/myx/myx.distro-agents/sh-lib/$originName"
+		[ "$originName" = "${originFolder##*/}" ] || rigCopyTree "$originEntry" "$originDir/myx/myx.distro-agents/sh-lib/$originName"
 	done
-	mkdir -p "$originDir/myx/myx.distro-agents/sh-lib/wait"
-	for originEntry in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait"/* ; do
+	mkdir -p "$originDir/$originFolder"
+	for originEntry in "$MDLT_ORIGIN/$originFolder"/* ; do
 		originName="${originEntry##*/}"
-		[ "$originName" = "AgentsTools.MemberWait.include" ] || rigCopyTree "$originEntry" "$originDir/myx/myx.distro-agents/sh-lib/wait/$originName"
+		[ "$originName" = "${originInclude##*/}" ] || rigCopyTree "$originEntry" "$originDir/$originFolder/$originName"
 	done
 	LC_ALL=C sed "s/^agentsWaitKindEvery=\".*\"/agentsWaitKindEvery=\"$originEvery\"/" "$MDLT_ORIGIN/$originInclude" > "$originDir/$originInclude"
 	[ "$( rigHolds "$originDir/$originInclude" "agentsWaitKindEvery=\"$originEvery\"" )" = yes ] || rigRefuse "the scratch include does not carry the divider $originEvery, so the divider rows would test nothing"
@@ -1262,8 +1259,7 @@ MDAT_WAIT_SETTLE_SECONDS=1 rigNewIn loss-after-close --wait-default --wait-sourc
 rigAssert "after close: a fresh wait, nothing old returned"    "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: TIMEOUT"
 ## No stored floor: the session's own last post in that thread is the floor.
 rigNewSession="rig-sess-lossless-own"
-mkdir -p "$rigNewDir/ws/.local/agents/sessions/$rigNewSession"
-printf '%s:%s %s\n' "$rigReactChannel" "$rigReactThread" 1700000001.000450 > "$rigNewDir/ws/.local/agents/sessions/$rigNewSession/last-own-post"
+( rigOwnerWs="$rigNewDir/ws" ; rigOwnerStore AgentsOwnPostsAdd "$rigNewSession" "$rigReactChannel:$rigReactThread 1700000001.000450" ) || rigRefuse "the own post could not be recorded"
 MDAT_WAIT_SETTLE_SECONDS=1 rigNewIn loss-own-post --wait-default --wait-source "$rigLossConv" --wait-timeout 10
 rigAssert "own post: RECEIVED"                                 "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
 rigAssert "own post: a post after it is returned"              "$( rigHolds "$rigNewOut" 'loss-500' )$( rigHolds "$rigNewOut" 'loss-600' )" yesyes

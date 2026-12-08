@@ -1,40 +1,14 @@
 #!/usr/bin/env bash
-## Behavioural check on the roots `Settings` and `Configuration` of the manager screen (sh-lib/manager/LocalManagerScreen.py),
-## run rather than read. The screen's own code runs through the stand-in terminal of the driver
-## (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script
-## (check-fixtures/manager-screen.tools.stub.sh), which notes each start and prints the fixture: rows in the form
-## `--manager-config-digest --full` prints, a `subject` row and then its `line` rows of fifteen fields.
-## Held: the digest is read only while one of the two roots is shown, by `--manager-config-digest --full`, once
-## for both, and again on its period; which root a line stands in is the last field of its row, and a subject
-## with lines of both stands in each with its own; a root lists its subjects in the order of the operation, each
-## a row that is entered, with how many of its lines are missing at the end of its row; the left pane shows the
-## selected subject: what it holds, how many lines and how many missing, then its lines group by group; a plain
-## setting shows its value, a path with an underscore as it is written, a date with its spaces; a secret shows
-## only as configured or not configured, and nothing of a value its row might carry is ever on the screen; a
-## subject longer than the pane scrolls with the focus on the left pane; a subject entered lists its lines by
-## their labels alone, and the left window shows the selected one: what it is now first, its description, its
-## key, group, state, source and scope, what it takes, where it is saved and whether Enter changes it; Enter on
-## a setting opens the dialog of the kind its row names, radio buttons for a choice, a field with its range for
-## a number, a field for any other, says whom OK saves it for, and OK calls `--manager-config-set <key> <value>`
-## once with the value as it was chosen or typed; a number out of the range of its row is not sent; the style
-## of the interface is taken by the screen at once; a save that is refused stands whole in a box; and a line
-## whose row says it is not changed takes no Enter: the status line says why in the words of that row.
+## Behavioural check on the manager screen roots `Settings` and `Configuration`, run rather than read: the screen runs in the
+## stand-in terminal of check-fixtures/manager-screen.driver.py and calls a stand-in dispatcher instead of the real one.
 ## Offline: no operation of the real tooling is called, and no setting of this machine is read.
-## Reconciled for F11.7: Settings holds `Scope Settings` ahead of its subjects and Configuration `Git Settings` and `Installed Subsystems` ahead of theirs, so each subject is one row further down (two in Configuration); the scopes of the digest are not a subject of either root, so the long subject that scrolls is a subject of its own in the fixture; a credential shows in its one form with `configured` beside it.
-## Reconciled for F11.0: a spacer stands between the folders of Configuration and its subjects; the left pane has no
-## `keys:` line any more; every dialog has bigger margins inside its frame (two empty lines under its top, one more
-## under its buttons, three blank cells at each side), so its box is four cells wider and two lines taller and what it
-## holds stands where it stood; LOOKS has one more look, the underlined last line of a row (ROW_LINE).
-## Reconciled for F11.5: Settings and Configuration stand at the 6th and 7th number key (Sessions, Team Members and Team Data stand under Magic-Team (Agents)); the digest has the subject of the knowledge store (MDAT_KNOWLEDGE_STORE), whose words stand in the table of Settings.
-## Reconciled for F11.0, the table lines: an empty line between two rows of a full table (the rows by line number move), two spaces between the columns, and LOOKS holds the looks of a cell on the ground of a row and on an underlined line besides.
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
-rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
-rigDriver="$rigFixtures/manager-screen.driver.py"
-rigTools="$rigFixtures/manager-screen.tools.stub.sh"
+rigScreen=( "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py )
+rigDriver="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py"
+rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -72,14 +46,7 @@ rigEnv=/rig/ws_rig/.local/home/rig/MDLT.settings.env
 ## The choices of the style, as the digest gives them: each style in each of its colours, Magic first.
 rigStyles='nu-system=Magic_-_System,nu-blue=Magic_-_Dark/Blue,nu-gray=Magic_-_Light/Gray,tv-system=Turbo_Vision_-_System,tv-blue=Turbo_Vision_-_Dark/Blue,tv-gray=Turbo_Vision_-_Light/Gray,bw-system=Basic_B/W_-_System,bw-dark=Basic_B/W_-_Dark/Blue,bw-light=Basic_B/W_-_Light/Gray'
 rigTeamEnv=/rig/ws_rig/.local/.agents/magic-team.agent.env
-## A digest of eight subjects, every line of fifteen fields. Of the configuration: workspace, two paths, one of
-## them missing, and a place; cli, what the workspace asks for, a leg with a secret that is set, whose row carries
-## a value the screen must never show, and one that is missing, and a leg that is not usable; systems, a scope
-## that is set, one that is set and lacks two keys, one that misses a key, and a system no scope holds; loop, an
-## outcome, a date and a word; longone, two scopes, one of forty-two keys, so that the subject is longer than the
-## pane, the other with a key and a secret that are missing; and one line of console. Of the settings: the style
-## of the interface, a choice; of console a choice saved for the user and a line of a kind the screen does not
-## know; of control two numbers, each with its range, saved for the workspace.
+## The fixture digest: configuration and settings subjects, with missing, secret, long, unusable and unknown-kind lines.
 rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 {
 	rigRow subject workspace 3
@@ -108,7 +75,7 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow subject longone 44
 	rigConf longone magic-coordinator EMAIL_USER set coordinator@rig.example
 	rigConf longone magic-coordinator SLACK_BOT_TOKEN secret-set -
-	rigNumber=1 ; while [ "$rigNumber" -le 40 ] ; do rigConf longone magic-coordinator "$( printf 'KEY_%02d' "$rigNumber" )" set "$( printf 'value_%02d' "$rigNumber" )" ; rigNumber=$(( rigNumber + 1 )) ; done
+	for (( rigNumber = 1 ; rigNumber <= 40 ; rigNumber++ )) ; do printf -v rigPadded '%02d' "$rigNumber" ; rigConf longone magic-coordinator "KEY_$rigPadded" set "value_$rigPadded" ; done
 	rigConf longone magic-team TRELLO_BOARD missing -
 	rigConf longone magic-team TRELLO_TOKEN secret-missing -
 	rigRow subject interface 1 Interface_Settings
@@ -128,7 +95,7 @@ rigRow saved MDLT_MANAGER_STYLE nu-blue user "$rigEnv" > "$rigF/rows.--manager-c
 rigRow saved SESSION_CONTROL_REQUEST_SECONDS 12 workspace "$rigTeamEnv" > "$rigF/rows.--manager-config-set SESSION_CONTROL_REQUEST_SECONDS 12"
 rigRow saved MDLT_CONSOLE_HISTORY bash-default user "$rigEnv" > "$rigF/rows.--manager-config-set MDLT_CONSOLE_HISTORY bash-default"
 ## the digest as it reads once the history type is saved as bash-default
-LC_ALL=C sed 's/	workspace-personal	Console_History_Type/	bash-default	Console_History_Type/' "$rigF/rows.--manager-config-digest" > "$rigTmp/changed.digest"
+LC_ALL=C sed $'s/\tworkspace-personal\tConsole_History_Type/\tbash-default\tConsole_History_Type/' "$rigF/rows.--manager-config-digest" > "$rigTmp/changed.digest"
 ## A fresh rig for one case: a copy of the fixtures, no call noted yet.
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
@@ -142,7 +109,7 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C awk -v valueName="$1=" 'index( $0, valueName ) == 1 && ! valueSaid { print substr( $0, length( valueName ) + 1 ) ; valueSaid = 1 ; }'
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
@@ -150,10 +117,7 @@ rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of t
 rigPaneHolds(){ ## tag, text -- how many lines of the left pane of that screen are exactly the text, the spaces at their ends aside
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/^▐/ /' -e 's/▌.*$//' -e 's/↑.*$//' -e 's/↓.*$//' -e 's/  *$//' | LC_ALL=C grep -c -x -F -- "$2" || :
 }
-rigScreenHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
-}
-rigBoxHolds(){ ## tag, text -- how many lines of that box hold the text
+rigScreenHolds(){ ## tag, text -- how many lines of that screen or box hold the text anywhere
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
@@ -223,7 +187,7 @@ rigAssert "entering it afterwards asks for nothing more: the one read of the dig
 rigAssert "its two folders and then its subjects are listed under the row that goes up, the subjects in the order of the operation, each a row that is entered" "[$( rigVal title )] $( rigVal in.rows ) [$( rigVal row1 )][$( rigVal row2 | sed 's/  *$//' )][$( rigVal row3 | sed 's/  *$//' )][$( rigVal row4 | sed 's/  *$//' )][$( rigVal row5 | sed 's/  *$//' )][$( rigVal rowH | sed 's/  *$//' )][$( rigVal rowD | sed 's/  *$//' )][$( rigVal row9 | sed 's/  *$//' )][$( rigVal row10 | sed 's/  *$//' )][$( rigVal row11 | sed 's/  *$//' )]" "[Configuration] 13 [>..][ Config Checker                  ►][ Server Keys                     ►][ CLI Presets and Tiers           ►][ Git Settings                    ►][ Configure Harness               ►][ Installed Subsystems            ►][ loop                            ►][ longone               2 missing ►][ Console Behaviour               ►]"
 rigAssert "a subject with missing lines carries their count at the end of its row" "[$( rigVal row6 )][$( rigVal row7 )][$( rigVal row8 )]" \
 	"[][ workspace             1 missing ►][ systems               2 missing ►]"
-rigAssert "on the row that goes up the left pane is the root's table, nothing above it (the owner: \"no summary on top\")" "[$( rigPane u 3 )] $( rigScreenHolds u '61 lines' )" "[  SUBJECT     LINES MISSING WHAT] 0"
+rigAssert "on the row that goes up the left pane is the root's table, nothing above it" "[$( rigPane u 3 )] $( rigScreenHolds u '61 lines' )" "[  SUBJECT     LINES MISSING WHAT] 0"
 rigAssert "back at the root it says what it held"                   "[$( rigVal root.path )] $( rigVal root.selected ) [$( rigPane r 3 )]" "[] configuration [  SUBJECT     LINES MISSING WHAT]"
 rigAssert "Settings, not entered yet, says what it holds from that same read" "$( rigVal sroot.selected ) [$( rigPane sr 3 )]" "settings [  SUBJECT            LINES MISSING WHAT]"
 rigAssert "it lists the subjects that have a line of the settings, a subject of both roots in each" "[$( rigVal stitle )] $( rigVal sin.rows ) [$( rigVal srow2 | sed 's/  *$//' )][$( rigVal srow3 | sed 's/  *$//' )][$( rigVal srow4 | sed 's/  *$//' )][$( rigVal srow5 | sed 's/  *$//' )][$( rigVal srow6 | sed 's/  *$//' )][$( rigVal srow7 )]" "[Settings] 6 [ Scope Settings                  ►][ Interface Settings              ►][ Console Behaviour               ►][ Session Control                 ►][ Knowledge Store                 ►][]"
@@ -257,9 +221,9 @@ rigAssert "then its places, under a heading of their own" "[$( rigPane w 8 | LC_
 rigAssert "under its lines no sentence says what Enter does: the status line names it; it names no key of its own" "[$( rigPane w 10 )][$( rigPane w 11 )] [$( rigVal wKeys )] [$( rigVal wStatus | sed 's/  *$//' )] $( rigVal w.spills )" "[][] [] [ ENTER Open  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut  t Sort] 0"
 rigAssert "systems: a scope that is set, and one that is set and lacks keys (the value column is as wide as the longest value, so the keys it lacks go on in the next rows)" "[$( rigPane s 8 | LC_ALL=C tr -s ' ' )][$( rigPane s 9 | LC_ALL=C tr -s ' ' )][$( rigPane s 11 | LC_ALL=C tr -s ' ' )][$( rigPane s 12 | LC_ALL=C tr -s ' ' )][$( rigPane s 13 | LC_ALL=C tr -s ' ' )]" \
 	"[ slack][ magic-team set - -][ magic-coordinator set, lacks - -][ SLACK_APP_TOKEN,][ SLACK_SIGNING_SECRET]"
-rigAssert "systems, all values shown (F11.7): under the scope that holds them stand the keys of a system, each with its value beside the assessment of its scope and the scope as its source" "[$( rigPane s 14 | LC_ALL=C tr -s ' ' )][$( rigPane s 15 | LC_ALL=C tr -s ' ' )][$( rigPane s 17 | LC_ALL=C tr -s ' ' )][$( rigPane s 21 | LC_ALL=C tr -s ' ' )]" \
+rigAssert "systems, all values shown: under the scope that holds them stand the keys of a system, each with its value beside the assessment of its scope and the scope as its source" "[$( rigPane s 14 | LC_ALL=C tr -s ' ' )][$( rigPane s 15 | LC_ALL=C tr -s ' ' )][$( rigPane s 17 | LC_ALL=C tr -s ' ' )][$( rigPane s 21 | LC_ALL=C tr -s ' ' )]" \
 	"[ email][ magic-coordinator set - -][ Email User coordinator@rig.example magic-coordinator EMAIL_USER][ Email IMAP Host imap.rig.example magic-coordinator EMAIL_IMAP_HOST]"
-rigAssert "a credential of a system reads as its one form, nothing beside it (F11.7: an outside system says no more of it; a CLI's keeps its assessment); of its value the screen shows what the operation printed and no more" "[$( rigPane s 19 | LC_ALL=C tr -s ' ' )] $( rigScreenHolds s 'Ep1kF' ) $( rigScreenHolds s 'RIGSECRET' ) $( rigScreenHolds s '(configured)' )" \
+rigAssert "a credential of a system reads as its one form, nothing beside it: an outside system says no more of it, where a CLI's keeps its assessment; of its value the screen shows what the operation printed and no more" "[$( rigPane s 19 | LC_ALL=C tr -s ' ' )] $( rigScreenHolds s 'Ep1kF' ) $( rigScreenHolds s 'RIGSECRET' ) $( rigScreenHolds s '(configured)' )" \
 	"[ Email App Password Ep1kF************ magic-coordinator EMAIL_APP_PASSWORD] 1 0 0"
 rigAssert "a scope that misses a key, and a system no scope holds: the first lines, each with its system" "[$( rigPane s 4 | LC_ALL=C tr -s ' ' )][$( rigPane s 5 | LC_ALL=C tr -s ' ' )][$( rigPane s 7 | LC_ALL=C tr -s ' ' )]" "[ missing, first][ magic-team missing: CONFLUENCE_SPACE - in confluence][ no scope missing - in jira]"
 rigAssert "loop: no line is missing, and a date reads with its spaces" "$( rigVal l.selected ) [$( rigPane l 5 | LC_ALL=C tr -s ' ' )][$( rigPane l 7 | LC_ALL=C tr -s ' ' )]" \
@@ -335,7 +299,7 @@ rigAssert "what it takes, where it is saved, and that it is changed from here, w
 rigAssert "a setting of a kind the screen does not know shows as it is, with nothing it takes" "[$( rigPane t 3 )] $( rigPaneHolds t '  source    the default' ) $( rigScreenHolds t ' takes ' ) $( rigPaneHolds t '  change    yes' )" "[ Console Title = rig_title] 1 0 1"
 rigAssert "Backspace goes up, onto the subject that was entered"         "$( rigVal back.path ) $( rigVal back.selected )" "settings console"
 rigAssert "a secret of the configuration, titled with its group since the subject has several: its one form with its state, its description, and why it is not changed, in the words of its row" "$( rigVal k.path ) [$( rigPane k 2 )][$( rigPane k 3 )][$( rigPane k 5 )] $( rigPaneHolds k '  change  no: set at deployment: a wizard will change it' ) $( rigScreenHolds k 'sk-must' )" "configuration/cli [ claude: Anthropic API Key [wrap]][ Anthropic API Key = sk-m**************][ The key the Claude CLI signs in with.] 1 0"
-rigAssert "such a line is a credential, so a row that is entered (F11.8): the left window names no key for it, and the status line names Enter as opening it" "[$( rigVal kRow | sed 's/  *$//' )] $( rigScreenHolds k 'keys:' ) [$( rigVal kStatus | sed 's/  *$//' )]" "[>  Anthropic API Key...] 0 [ ENTER Open  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
+rigAssert "such a line is a credential, so a row that is entered: the left window names no key for it, and the status line names Enter as opening it" "[$( rigVal kRow | sed 's/  *$//' )] $( rigScreenHolds k 'keys:' ) [$( rigVal kStatus | sed 's/  *$//' )]" "[>  Anthropic API Key...] 0 [ ENTER Open  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
 
 echo "-- Configuration: Enter on a line changes nothing, and says why --"
 rigCase viewing
@@ -438,7 +402,7 @@ get done
 RIGSCRIPT
 rigAssert "Enter on the row that goes up inside a subject goes up, and opens no dialog" "$( rigVal up.path ) [$( rigVal up.dialog )]" "settings []"
 rigAssert "on the style it opens the dialog of the style, on the style this screen is drawn in, the keys on the styles" "[$( rigVal dlg.dialog )] [$( rigVal dlg.dialogTitle )]" "[setting-style:style|tv] [Interface Style]"
-rigAssert "two groups of radio buttons, the styles Magic first and the colours, each on what this screen is drawn in, with OK and Cancel, and it says whom it is saved for" "$( rigBoxHolds sbox '║   Style ' ) $( rigBoxHolds sbox '║   ( ) Magic ' ) $( rigBoxHolds sbox '║   (•) Turbo Vision ' ) $( rigBoxHolds sbox '║   ( ) Basic B/W ' ) $( rigBoxHolds sbox '║   Colours ' ) $( rigBoxHolds sbox '║   (•) System ' ) $( rigBoxHolds sbox '║   ( ) Dark/Blue ' ) $( rigBoxHolds sbox '║   ( ) Light/Gray ' ) $( rigBoxHolds sbox ' »OK« ▅   Cancel  ▅' ) $( rigBoxHolds sbox 'OK saves it for the user who runs this console, and this screen takes it' ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^sbox|║   ([^)]*) \([A-Za-z/ ]*[A-Za-z]\) .*$/\1/p' | LC_ALL=C tr '\n' ',' )" "1 1 1 1 1 1 1 1 1 1 Magic,Turbo Vision,Basic B/W,System,Dark/Blue,Light/Gray,"
+rigAssert "two groups of radio buttons, the styles Magic first and the colours, each on what this screen is drawn in, with OK and Cancel, and it says whom it is saved for" "$( rigScreenHolds sbox '║   Style ' ) $( rigScreenHolds sbox '║   ( ) Magic ' ) $( rigScreenHolds sbox '║   (•) Turbo Vision ' ) $( rigScreenHolds sbox '║   ( ) Basic B/W ' ) $( rigScreenHolds sbox '║   Colours ' ) $( rigScreenHolds sbox '║   (•) System ' ) $( rigScreenHolds sbox '║   ( ) Dark/Blue ' ) $( rigScreenHolds sbox '║   ( ) Light/Gray ' ) $( rigScreenHolds sbox ' »OK« ▅   Cancel  ▅' ) $( rigScreenHolds sbox 'OK saves it for the user who runs this console, and this screen takes it' ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^sbox|║   ([^)]*) \([A-Za-z/ ]*[A-Za-z]\) .*$/\1/p' | LC_ALL=C tr '\n' ',' )" "1 1 1 1 1 1 1 1 1 1 Magic,Turbo Vision,Basic B/W,System,Dark/Blue,Light/Gray,"
 rigAssert "Space chooses the style the bar is on, Tab goes to the colours and Space chooses there; Esc closes, saves nothing and leaves the style" "[$( rigVal magic.dialog )] [$( rigVal dark.dialog )] [$( rigVal esc.dialog )] $( rigVal esc.style )-$( rigVal esc.colours ) $( rigCalled '--manager-config-set MDLT_MANAGER_STYLE nu-blue' )" "[setting-style:style|nu] [setting-style:colours|dark] [] tv-system 1"
 rigAssert "OK: this screen takes the style and its colours at once, before the operation has answered" "[$( rigVal ok.dialog )] $( rigVal ok.style )-$( rigVal ok.colours ) [$( rigVal ok.notice )] $( rigScreenHolds after ' This screen is drawn in Magic - Dark/Blue now.' )" "[] nu-blue [save asked of the tooling: Interface Style: Magic - Dark/Blue] 1"
 rigAssert "and they are saved by the write operation, once, as one value, by the key of the row" "$( rigCalled '--manager-config-set MDLT_MANAGER_STYLE nu-blue' ) $( LC_ALL=C grep -c -e '--manager-config-set' "$MANAGER_SCREEN_RIG/calls" ) [$( rigVal done.notice )] $( rigVal done.style )-$( rigVal done.colours )" "1 1 [saved: Interface Style: Magic - Dark/Blue] nu-blue"
@@ -474,40 +438,37 @@ turn
 show table
 RIGSCRIPT
 rigAssert "Enter on the setting opens its form: the dialog of the choices, on the setting, as before" "[$( rigVal dlg.dialog )] [$( rigVal dlg.dialogTitle )]" "[setting:choice|workspace-personal] [Console History Type]"
-rigAssert "it offers the same choices, each by its label as before: a radio button for each, the saved one chosen" "$( rigBoxHolds cbox '(•) Per User In This Workspace' ) $( rigBoxHolds cbox '( ) The File Bash Uses' )" "1 1"
+rigAssert "it offers the same choices, each by its label as before: a radio button for each, the saved one chosen" "$( rigScreenHolds cbox '(•) Per User In This Workspace' ) $( rigScreenHolds cbox '( ) The File Bash Uses' )" "1 1"
 rigAssert "Space chooses the second, OK saves it: the write operation is called once, with the key and the raw value, not the label" "[$( rigVal chosen.dialog )] [$( rigVal saved.dialog )] $( rigCalled '--manager-config-set MDLT_CONSOLE_HISTORY bash-default' ) $( LC_ALL=C grep -c -e '--manager-config-set' "$MANAGER_SCREEN_RIG/calls" )" "[setting:choice|bash-default] [] 1 1"
 rigAssert "read back: the table of the subject shows the saved raw value, and the setting's detail shows it first, with its description after it" "$( rigScreenHolds table ' bash-default ' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^table|' | LC_ALL=C grep -F 'MDLT_CONSOLE_HISTORY' | LC_ALL=C grep -c -F 'The File Bash Uses' ) $( rigPaneHolds after ' Console History Type = bash-default (The File Bash Uses)' )" "1 0 1"
 
 echo "-- the raw value, and the place form of a path, in the table and in the detail of a setting --"
 ## the functions of the screen over a line of the digest that offers a path as its choices, with a location registered for it
-cat > "$rigTmp/values.py" <<'RIGPY'
+IFS= read -r -d '' rigProgram <<'RIGPY' || :
 import importlib.util, sys
-spec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
-screen = importlib.util.module_from_spec(spec) ; spec.loader.exec_module(screen)
-state = screen.ManagerState("")
-state.rows["places"] = [{"place": {"path": "/rig/ws-myx-devops", "key": "ws-myx-devops"}}]
-state.placed = None
-place = lambda text: screen.placedLine(state, text)[0]
-choices = [("", "<default> (own .local)"), ("/rig/ws-myx-devops/source", "ws-myx-devops (source)"), ("/rig/elsewhere/source", "elsewhere (source)")]
-line = {"subject": "console", "group": "origin", "key": "MDLT_CONSOLE_ORIGIN", "state": "set", "value": "/rig/ws-myx-devops/source", "label": "Console Tooling Origin",
-        "description": "", "change": "yes", "kind": "choice", "scope": "workspace", "source": "workspace", "where": "", "choices": choices, "range": None}
-unset = dict(line, key="MDLT_CONSOLE_DETAIL", label="Console Verbosity", value="", choices=[("", "<default> (none)"), ("true", "true (track)")])
-heads, rows, kinds, looks = screen.digestTable("console", [line, unset], False, place)
-print("cells=%s" % "|".join(row[1] for row in rows))
-print("title=%s" % screen.settingLines(line, 100, place)[0])
-print("titleUnset=%s" % screen.settingLines(unset, 100, place)[0])
-takes = [text for text in screen.settingLines(line, 200, place) if "takes" in text]
-print("takes=%s" % " ".join(takes[0].split()))
-print("formChoices=%s" % ",".join(label for value, label in line["choices"]))
+screenSpec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
+screenModule = importlib.util.module_from_spec(screenSpec) ; screenSpec.loader.exec_module(screenModule)
+screenState = screenModule.ManagerState("")
+screenState.rows["places"] = [{"place": {"path": "/rig/ws-myx-devops", "key": "ws-myx-devops"}}]
+screenState.placed = None
+placeText = lambda pathText: screenModule.placedLine(screenState, pathText)[0]
+originChoices = [("", "<default> (own .local)"), ("/rig/ws-myx-devops/source", "ws-myx-devops (source)"), ("/rig/elsewhere/source", "elsewhere (source)")]
+originLine = {"subject": "console", "group": "origin", "key": "MDLT_CONSOLE_ORIGIN", "state": "set", "value": "/rig/ws-myx-devops/source", "label": "Console Tooling Origin",
+              "description": "", "change": "yes", "kind": "choice", "scope": "workspace", "source": "workspace", "where": "", "choices": originChoices, "range": None}
+unsetLine = dict(originLine, key="MDLT_CONSOLE_DETAIL", label="Console Verbosity", value="", choices=[("", "<default> (none)"), ("true", "true (track)")])
+tableHeads, tableRows, tableKinds, tableLooks = screenModule.digestTable("console", [originLine, unsetLine], False, placeText)
+print("cells=%s" % "|".join(tableRow[1] for tableRow in tableRows))
+print("title=%s" % screenModule.settingLines(originLine, 100, placeText)[0])
+print("titleUnset=%s" % screenModule.settingLines(unsetLine, 100, placeText)[0])
+takesLines = [paneText for paneText in screenModule.settingLines(originLine, 200, placeText) if "takes" in paneText]
+print("takes=%s" % " ".join(takesLines[0].split()))
+print("formChoices=%s" % ",".join(choiceLabel for choiceValue, choiceLabel in originLine["choices"]))
 RIGPY
-rigValues="$( cd "$rigTmp" && "$rigPython" -I -B "$rigTmp/values.py" "$rigScreen" 2>&1 )"
-rigValue(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigValues" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
-}
-rigAssert "a path in the VALUE column is in its place form, and a setting that holds nothing shows nothing there but the dash" "$( rigValue cells )" "ws-myx-devops:source|-"
-rigAssert "the detail writes it value first, its description after it in brackets, in its title line" "[$( rigValue title )] [$( rigValue titleUnset )]" "[Console Tooling Origin = ws-myx-devops:source (ws-myx-devops (source))] [Console Verbosity = <default> (none)]"
-rigAssert "and in its list of the values it takes, each value first; a choice with no value stands by its description" "$( rigValue takes )" "takes <default> (own .local), ws-myx-devops:source (ws-myx-devops (source)), /rig/elsewhere/source (elsewhere (source))"
-rigAssert "the choices the form offers are as they were, by their labels" "$( rigValue formChoices )" "<default> (own .local),ws-myx-devops (source),elsewhere (source)"
+rigOut="$( cd "$rigTmp" && "$rigPython" -I -B -c "$rigProgram" "$rigScreen" 2>&1 )"
+rigAssert "a path in the VALUE column is in its place form, and a setting that holds nothing shows nothing there but the dash" "$( rigVal cells )" "ws-myx-devops:source|-"
+rigAssert "the detail writes it value first, its description after it in brackets, in its title line" "[$( rigVal title )] [$( rigVal titleUnset )]" "[Console Tooling Origin = ws-myx-devops:source (ws-myx-devops (source))] [Console Verbosity = <default> (none)]"
+rigAssert "and in its list of the values it takes, each value first; a choice with no value stands by its description" "$( rigVal takes )" "takes <default> (own .local), ws-myx-devops:source (ws-myx-devops (source)), /rig/elsewhere/source (elsewhere (source))"
+rigAssert "the choices the form offers are as they were, by their labels" "$( rigVal formChoices )" "<default> (own .local),ws-myx-devops (source),elsewhere (source)"
 
 echo "-- Enter on a number: its range in the dialog, saved for the workspace; one out of its range is not sent --"
 rigCase number
@@ -538,8 +499,8 @@ get done
 show d
 RIGSCRIPT
 rigAssert "a number: what it is now and where from, what it takes, and that a change is for everybody" "$( rigPaneHolds n ' Control Request Seconds = 5' ) $( rigPaneHolds n '  source    the default' ) $( rigPaneHolds n '  scope     everybody who works in this workspace' ) $( rigPaneHolds n '  takes     a whole number from 1 to 60' )" "1 1 1 1"
-rigAssert "Enter opens the dialog of a number, on what it is now, with its range over the field" "[$( rigVal dlg.dialog )] [$( rigVal dlg.dialogTitle )] $( rigBoxHolds nbox 'A whole number from 1 to 60' ) $( rigBoxHolds nbox ' »OK« ▅   Cancel  ▅' )" "[setting-number:number|5] [Control Request Seconds] 1 1"
-rigAssert "the dialog says that it is saved for the workspace, for everybody" "$( rigBoxHolds nbox 'OK saves it for the WORKSPACE: it changes for everybody who works in it.' ) $( rigBoxHolds nbox 'now       5, the default' )" "1 1"
+rigAssert "Enter opens the dialog of a number, on what it is now, with its range over the field" "[$( rigVal dlg.dialog )] [$( rigVal dlg.dialogTitle )] $( rigScreenHolds nbox 'A whole number from 1 to 60' ) $( rigScreenHolds nbox ' »OK« ▅   Cancel  ▅' )" "[setting-number:number|5] [Control Request Seconds] 1 1"
+rigAssert "the dialog says that it is saved for the workspace, for everybody" "$( rigScreenHolds nbox 'OK saves it for the WORKSPACE: it changes for everybody who works in it.' ) $( rigScreenHolds nbox 'now       5, the default' )" "1 1"
 rigAssert "an empty field presses nothing"                           "[$( rigVal empty.dialog )] [$( rigVal empty.dialogSays )]" "[setting-number:number|] [nothing is saved: no number is typed]"
 rigAssert "a number out of its range, and one written with a nought ahead, are not sent: the dialog says what it takes" "[$( rigVal high.dialog )] [$( rigVal high.dialogSays )] [$( rigVal nought.dialog )] [$( rigVal nought.dialogSays )] $( LC_ALL=C grep -c -e '--manager-config-set' "$MANAGER_SCREEN_RIG/calls" )" \
 	"[setting-number:number|99] [nothing is saved: it takes a whole number from 1 to 60, written with its digits alone] [setting-number:number|07] [nothing is saved: it takes a whole number from 1 to 60, written with its digits alone] 1"
@@ -564,7 +525,7 @@ keys SPACE x ENTER
 get ok
 wait action 30
 RIGSCRIPT
-rigAssert "Enter opens a field with what it is now"                  "[$( rigVal dlg.dialog )] [$( rigVal dlg.dialogTitle )] $( rigBoxHolds tbox 'OK saves it for the user who runs this console.' )" "[setting-text:words|rig_title] [Console Title] 1"
+rigAssert "Enter opens a field with what it is now"                  "[$( rigVal dlg.dialog )] [$( rigVal dlg.dialogTitle )] $( rigScreenHolds tbox 'OK saves it for the user who runs this console.' )" "[setting-text:words|rig_title] [Console Title] 1"
 rigAssert "what was typed is one word of the call, as it stands"     "[$( rigVal ok.dialog )] $( LC_ALL=C grep -c -x -F -- '[--manager-config-set][RIG_CONSOLE_TITLE][rig_title x]' "$MANAGER_SCREEN_RIG/words" )" "[] 1"
 
 echo "-- a save that is refused: what the operation wrote stands in a box --"
@@ -679,87 +640,81 @@ rigAssert "a row that is entered has its mark at the right edge of the row, in e
 rigAssert "the status line: each key a chip of its own colour, the text as it was" "$( rigSome "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^mr|' | tail -1 | LC_ALL=C tr -d -c 'K' | LC_ALL=C wc -c )" ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^m|' | tail -1 | LC_ALL=C grep -c -F ' ⏎ Open  ' )" "some 1"
 rigAssert "a menu: hung from the bar, its own colour up to a thin line at its bottom, no mark at its sides, its shadow at its right and half a line under it, the black of it the ground of its cells" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^mm|' | LC_ALL=C grep -c -F '▀' ) $( rigSome "$( rigScreenHolds mm '▁▁▁' )" ) $( rigScreenHolds mm '▄▄▄' ) $( rigScreenHolds mm '▛' ) $( rigScreenHolds mm '▜' ) $( rigScreenHolds mm '▙' ) $( rigScreenHolds mm '▟' ) $( rigScreenHolds mm '█' ) $( rigSome "$( rigCount mmr z )" )" "0 some 1 0 0 0 0 0 some"
 rigAssert "closed, it leaves nothing: what is drawn is what a new terminal shows of the same state" "$( [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^mafter|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^mfresh|//p' )" ] && echo same || echo differs ) $( rigScreenHolds mafter '▄▄▄' )" "same 0"
-rigAssert "a dialog: its own colour, a thin line on the bottom edge of the line above it, its title a tab on it, and of its last line, no mark at its sides, its shadow at its right and half a line under it" "$( rigBoxHolds mbox '▁ A dialog of the rig ▁' ) $( rigBoxHolds mbox '▁▁▁' ) $( rigBoxHolds mbox '▔' ) $( rigBoxHolds mbox '▀' ) $( rigBoxHolds mbox '▛' ) $( rigBoxHolds mbox '▜' ) $( rigBoxHolds mbox '▐' ) $( rigBoxHolds mbox '▌' ) $( rigBoxHolds mbox '█' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^mbox|' | tail -1 | LC_ALL=C grep -c -F '| ▄▄▄' )" "1 2 0 0 0 0 0 0 0 1"
-rigAssert "its boxes and its radio buttons: a tick and a dot where chosen, a faint dot where not" "$( rigBoxHolds mbox '|    · alpha' ) $( rigBoxHolds mbox '|    ✓ beta' ) $( rigBoxHolds mbox '|    · one way' ) $( rigBoxHolds mbox '|    • another' ) $( rigBoxHolds mbox '[X]' ) $( rigBoxHolds mbox '(*)' )" "1 1 1 1 0 0"
-rigAssert "a field to type in stands between brackets, its room filled with dots" "$( rigBoxHolds mbox '|    [typed.....' ) $( rigBoxHolds mbox '..]  ' )" "1 1"
-rigAssert "its buttons are bars of one width, each with a shadow beside and half a line under it, the black of it the ground of its cells, the default in a look of its own" "$( rigBoxHolds mbox '    OK        Cancel   ' ) $( rigBoxHolds mbox ' ▄▄▄▄▄▄▄▄▄▄  ▄▄▄▄▄▄▄▄▄▄' ) $( rigBoxHolds mbox '[ Cancel ]' ) $( rigBoxHolds mbox '»' ) $( rigCount mboxr N ) $( rigSome "$( rigCount mboxr Z )" )" "1 1 0 0 10 some"
-rigAssert "the button with the keys changes its colour and has ► ◄ inside its ends; the default keeps its own look" "$( rigBoxHolds mboxf '► Cancel ◄' ) $( rigBoxHolds mboxf '    OK    ' ) $( rigCount mboxfr n ) $( rigCount mboxfr N )" "1 1 10 10"
+rigAssert "a dialog: its own colour, a thin line on the bottom edge of the line above it, its title a tab on it, and of its last line, no mark at its sides, its shadow at its right and half a line under it" "$( rigScreenHolds mbox '▁ A dialog of the rig ▁' ) $( rigScreenHolds mbox '▁▁▁' ) $( rigScreenHolds mbox '▔' ) $( rigScreenHolds mbox '▀' ) $( rigScreenHolds mbox '▛' ) $( rigScreenHolds mbox '▜' ) $( rigScreenHolds mbox '▐' ) $( rigScreenHolds mbox '▌' ) $( rigScreenHolds mbox '█' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^mbox|' | tail -1 | LC_ALL=C grep -c -F '| ▄▄▄' )" "1 2 0 0 0 0 0 0 0 1"
+rigAssert "its boxes and its radio buttons: a tick and a dot where chosen, a faint dot where not" "$( rigScreenHolds mbox '|    · alpha' ) $( rigScreenHolds mbox '|    ✓ beta' ) $( rigScreenHolds mbox '|    · one way' ) $( rigScreenHolds mbox '|    • another' ) $( rigScreenHolds mbox '[X]' ) $( rigScreenHolds mbox '(*)' )" "1 1 1 1 0 0"
+rigAssert "a field to type in stands between brackets, its room filled with dots" "$( rigScreenHolds mbox '|    [typed.....' ) $( rigScreenHolds mbox '..]  ' )" "1 1"
+rigAssert "its buttons are bars of one width, each with a shadow beside and half a line under it, the black of it the ground of its cells, the default in a look of its own" "$( rigScreenHolds mbox '    OK        Cancel   ' ) $( rigScreenHolds mbox ' ▄▄▄▄▄▄▄▄▄▄  ▄▄▄▄▄▄▄▄▄▄' ) $( rigScreenHolds mbox '[ Cancel ]' ) $( rigScreenHolds mbox '»' ) $( rigCount mboxr N ) $( rigSome "$( rigCount mboxr Z )" )" "1 1 0 0 10 some"
+rigAssert "the button with the keys changes its colour and has ► ◄ inside its ends; the default keeps its own look" "$( rigScreenHolds mboxf '► Cancel ◄' ) $( rigScreenHolds mboxf '    OK    ' ) $( rigCount mboxfr n ) $( rigCount mboxfr N )" "1 1 10 10"
 rigAssert "closed, the dialog leaves nothing either, and nothing was drawn past a line or the screen" "$( [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^mclosed|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^mclosedfresh|//p' )" ] && echo same || echo differs ) $( rigScreenHolds mclosed '█' ) $( rigVal mend.spills )" "same 0 0"
-rigAssert "what the screen refuses or what failed stands in the looks of its level: its body, its outline and its title in yellow set into its top line; the rig's dialog, of no level, in none of them" "$( rigBoxHolds abox '▁ Refused ▁' ) $( rigSome "$( rigCount aboxr r )" ) $( rigSome "$( rigCount aboxr q )" ) $( rigCount aboxr Y ) $( rigCount mboxr rqY )" "1 some some 9 0"
+rigAssert "what the screen refuses or what failed stands in the looks of its level: its body, its outline and its title in yellow set into its top line; the rig's dialog, of no level, in none of them" "$( rigScreenHolds abox '▁ Refused ▁' ) $( rigSome "$( rigCount aboxr r )" ) $( rigSome "$( rigCount aboxr q )" ) $( rigCount aboxr Y ) $( rigCount mboxr rqY )" "1 some some 9 0"
 rigAssert "on a terminal that is not UTF-8 Magic draws in the marks of one byte, with no mark it cannot show, as Basic B/W draws there" "$( rigScreenHolds mp '#=' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^mp|' | LC_ALL=C sed -n '1,39p' | LC_ALL=C grep -c '[^ -~]' ) $( [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^mp|//p' | LC_ALL=C sed -n '1,39p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^bp|//p' | LC_ALL=C sed -n '1,39p' )" ] && echo as-basic-bw || echo differs )" "2 0 as-basic-bw"
-rigColours="$( "$rigPython" -I -B - "$rigScreen" <<'RIGPY' 2>&1
+IFS= read -r -d '' rigProgram <<'RIGPY' || :
 import importlib.util, sys
-spec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
-class Curses:
+screenSpec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
+screenModule = importlib.util.module_from_spec(screenSpec)
+screenSpec.loader.exec_module(screenModule)
+class CursesStub:
     A_NORMAL, A_BOLD, A_REVERSE, A_DIM = 0, 1 << 21, 1 << 18, 1 << 20
     COLOR_BLACK, COLOR_RED, COLOR_GREEN, COLOR_YELLOW, COLOR_BLUE, COLOR_MAGENTA, COLOR_CYAN, COLOR_WHITE = range(8)
     error = Exception
-    def __init__(self, colours):
-        self.COLORS, self.COLOR_PAIRS, self.pairs, self.changed = colours, 256, {}, 0
+    def __init__(self, colourCount):
+        self.COLORS, self.COLOR_PAIRS, self.pairs, self.changed = colourCount, 256, {}, 0
     def has_colors(self):
         return self.COLORS > 0
     def use_default_colors(self):
         pass
-    def init_pair(self, number, text, ground):
-        self.pairs[number] = (text, ground)
-    def init_color(self, *words):
+    def init_pair(self, pairNumber, textColour, groundColour):
+        self.pairs[pairNumber] = (textColour, groundColour)
+    def init_color(self, *colourWords):
         self.changed += 1
-    def color_pair(self, number):
-        return number << 8
-def shades(colours, style, shown=("PLAIN", "REVERSE", "FRAME_ON", "BOX_BUTTON")):
-    module.curses = Curses(colours)
-    surface = module.CursesSurface.__new__(module.CursesSurface)
-    plain, coloured = surface.looksOf()
-    module.setStyle(style)
-    surface.plain, surface.coloured = plain, coloured
-    looks = surface.looks()
-    said = []
-    for look in [getattr(module, name) for name in shown]:
-        pair = module.curses.pairs.get((looks[look] >> 8) & 0xff)
-        said.append("%s/%s%s" % (pair[0], pair[1], "b" if looks[look] & Curses.A_BOLD else "") if pair else "none")
-    return "%s:%s:%s" % (style, " ".join(said), module.curses.changed)
-magic = ("PLAIN", "REVERSE", "FRAME_ON", "BOX_BUTTON", "EDGE_ON", "EDGE_ON_SHADE", "TITLE_ON", "KEY_CHIP", "ALERT_HEAD")
-print("256 " + shades(256, "magic", magic))
-print("256 " + shades(256, "tv"))
-print("8 " + shades(8, "magic", magic))
-## a terminal of eight colours may have no more than 64 pairs (TERM=screen): every style keeps its colours there
-print("pairs 8 %s" % (len(module.curses.pairs) <= 63))
-print("8 " + shades(8, "tv"))
-print("0 " + shades(0, "magic", magic))
-print("order %s first %s" % (" ".join(name for name, entry in module.STYLES), module.STYLE_FIRST))
-for colours in (256, 8):
-    for style in ("tv-system", "tv-blue", "tv-gray", "bw-system", "bw-dark", "bw-light"):
-        print("%d %s" % (colours, shades(colours, style)))
-for name in ("tv-blue", "tv-gray", "bw-dark", "bw-light"):
-    fine = [entry for entry in module.STYLE_LOOKS[name].values()]
-    print("exact %s %d of %d %s" % (name, len(module.STYLE_LOOKS[name]), len(module.LOOKS), all(
-        text in names and ground in names and 16 <= fineText <= 255 and 16 <= fineGround <= 255
-        for names in [("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white")]
-        for text, ground, bright, fineText, fineGround, bold in fine)))
-names = ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white")
-for sets in ("nu-blue", "nu-gray"):
-    fine = [entry for entry in module.STYLE_LOOKS[sets].values()]
-    print("declared %s %d of %d %s" % (sets, len(module.STYLE_LOOKS[sets]), len(module.LOOKS), all(
-        text in names and ground in names and 16 <= fineText <= 255 and 16 <= fineGround <= 255
-        for text, ground, bright, fineText, fineGround, bold in fine)))
-## the own colours of the terminal: the eight of the light set, and no shade of the palette
-print("declared nu-system %d of %d %s" % (len(module.STYLE_LOOKS["nu-system"]), len(module.LOOKS), all(
-    own[:3] == module.STYLE_LOOKS["nu-blue"][look][:3] and own[3:] == (None, None, False)
-    for look, own in module.STYLE_LOOKS["nu-system"].items())))
-print("256 system " + shades(256, "nu-system", magic))
-## the desktop and a window apart in each of Magic's colours, on a terminal of 256 colours: the ground of the desktop,
-## and of the line over a window's top, which stands on it, is none of the grounds of a window; then that of a shadow;
-## and the menu bar, its hot letters, its `@` and what does not apply apart from the title tab of the active window
-for name in ("nu-system", "nu-blue", "nu-gray"):
-    grounds = lambda shown: " ".join(said.split("/")[1].rstrip("b") for said in shades(256, name, shown).split(":")[1].split())
-    desktop, window = grounds(("DESKTOP", "EDGE_ON_SHADE", "EDGE_SHADE")), grounds(("PLAIN", "EDGE_ON", "EDGE"))
-    print("apart %s %s / %s / %s %s" % (name, desktop, window, grounds(("SHADOW",)), not set(desktop.split()) & set(window.split())))
-    bar = shades(256, name, ("BAR", "BAR_HOT", "BAR_AT", "BAR_OFF", "TITLE_ON")).split(":")[1].split()
-    print("bar %s %s %s" % (name, " ".join(bar), bar[-1].split("/")[1].rstrip("b") not in [said.split("/")[1].rstrip("b") for said in bar[:-1]]))
+    def color_pair(self, pairNumber):
+        return pairNumber << 8
+def shadesOf(colourCount, styleName, shownLooks=("PLAIN", "REVERSE", "FRAME_ON", "BOX_BUTTON")):
+    screenModule.curses = CursesStub(colourCount)
+    screenSurface = screenModule.CursesSurface.__new__(screenModule.CursesSurface)
+    plainLooks, colouredLooks = screenSurface.looksOf()
+    screenModule.setStyle(styleName)
+    screenSurface.plain, screenSurface.coloured = plainLooks, colouredLooks
+    drawnLooks = screenSurface.looks()
+    saidList = []
+    for lookCode in [getattr(screenModule, lookName) for lookName in shownLooks]:
+        colourPair = screenModule.curses.pairs.get((drawnLooks[lookCode] >> 8) & 0xff)
+        saidList.append("%s/%s%s" % (colourPair[0], colourPair[1], "b" if drawnLooks[lookCode] & CursesStub.A_BOLD else "") if colourPair else "none")
+    return "%s:%s:%s" % (styleName, " ".join(saidList), screenModule.curses.changed)
+magicLooks = ("PLAIN", "REVERSE", "FRAME_ON", "BOX_BUTTON", "EDGE_ON", "EDGE_ON_SHADE", "TITLE_ON", "KEY_CHIP", "ALERT_HEAD")
+print("256 " + shadesOf(256, "magic", magicLooks))
+print("256 " + shadesOf(256, "tv"))
+print("8 " + shadesOf(8, "magic", magicLooks))
+# a terminal of eight colours may have no more than 64 pairs (TERM=screen): every style keeps its colours there
+print("pairs 8 %s" % (len(screenModule.curses.pairs) <= 63))
+print("8 " + shadesOf(8, "tv"))
+print("0 " + shadesOf(0, "magic", magicLooks))
+print("order %s first %s" % (" ".join(styleName for styleName, styleEntry in screenModule.STYLES), screenModule.STYLE_FIRST))
+for colourCount in (256, 8):
+    for styleName in ("tv-system", "tv-blue", "tv-gray", "bw-system", "bw-dark", "bw-light"):
+        print("%d %s" % (colourCount, shadesOf(colourCount, styleName)))
+colourNames = ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white")
+def exactlyDeclared(styleName):
+    return all(textName in colourNames and groundName in colourNames and 16 <= fineText <= 255 and 16 <= fineGround <= 255
+               for textName, groundName, brightFlag, fineText, fineGround, boldFlag in screenModule.STYLE_LOOKS[styleName].values())
+for styleName in ("tv-blue", "tv-gray", "bw-dark", "bw-light"):
+    print("exact %s %d of %d %s" % (styleName, len(screenModule.STYLE_LOOKS[styleName]), len(screenModule.LOOKS), exactlyDeclared(styleName)))
+for styleName in ("nu-blue", "nu-gray"):
+    print("declared %s %d of %d %s" % (styleName, len(screenModule.STYLE_LOOKS[styleName]), len(screenModule.LOOKS), exactlyDeclared(styleName)))
+# the terminal's own colours: the eight of the light set, and no shade of the palette
+print("declared nu-system %d of %d %s" % (len(screenModule.STYLE_LOOKS["nu-system"]), len(screenModule.LOOKS), all(
+    ownEntry[:3] == screenModule.STYLE_LOOKS["nu-blue"][lookCode][:3] and ownEntry[3:] == (None, None, False)
+    for lookCode, ownEntry in screenModule.STYLE_LOOKS["nu-system"].items())))
+print("256 system " + shadesOf(256, "nu-system", magicLooks))
+# the desktop and its shadow apart from a window, and the menu bar apart from the active window's title tab, in each of Magic's colours
+for styleName in ("nu-system", "nu-blue", "nu-gray"):
+    groundsOf = lambda shownLooks: " ".join(saidText.split("/")[1].rstrip("b") for saidText in shadesOf(256, styleName, shownLooks).split(":")[1].split())
+    desktopGrounds, windowGrounds = groundsOf(("DESKTOP", "EDGE_ON_SHADE", "EDGE_SHADE")), groundsOf(("PLAIN", "EDGE_ON", "EDGE"))
+    print("apart %s %s / %s / %s %s" % (styleName, desktopGrounds, windowGrounds, groundsOf(("SHADOW",)), not set(desktopGrounds.split()) & set(windowGrounds.split())))
+    barLooks = shadesOf(256, styleName, ("BAR", "BAR_HOT", "BAR_AT", "BAR_OFF", "TITLE_ON")).split(":")[1].split()
+    print("bar %s %s %s" % (styleName, " ".join(barLooks), barLooks[-1].split("/")[1].rstrip("b") not in [saidText.split("/")[1].rstrip("b") for saidText in barLooks[:-1]]))
 RIGPY
-)"
+rigColours="$( "$rigPython" -I -B -c "$rigProgram" "$rigScreen" 2>&1 )"
 rigAssert "Magic on a terminal of 256 colours, in its grey colours unless told another: its own shades of the palette, white on deep blue windows, a white bar with blue text for the selection, a white line on the deep blue of the active window and on the dark grey desktop over it, the title strip white, red chips, a yellow title for what failed; the palette itself is never changed" "$( printf '%s\n' "$rigColours" | LC_ALL=C sed -n 's/^256 magic://p' )" "231/19 19/231b 231/19b 16/250 231/19 231/238 19/231b 231/124b 226/124b:0"
 rigAssert "Turbo Vision keeps its eight colours there, its buttons a green bar" "$( printf '%s\n' "$rigColours" | LC_ALL=C sed -n 's/^256 tv://p' )" "7/4 0/6 7/4b 0/2:0"
 rigAssert "Magic on a terminal of eight colours: the basic colours of the same plan" "$( printf '%s\n' "$rigColours" | LC_ALL=C sed -n 's/^8 magic://p' ) $( printf '%s\n' "$rigColours" | LC_ALL=C sed -n 's/^8 tv://p' ) $( printf '%s\n' "$rigColours" | LC_ALL=C sed -n 's/^pairs 8 //p' )" "7/4b 4/7 7/4b 0/7 7/4 7/0 4/7 7/1b 3/1b:0 7/4 0/6 7/4b 0/2:0 True"
@@ -770,23 +725,23 @@ rigAssert "the menu bar and the title tab of the active window under it apart in
 rigAssert "Magic is the first of the styles wherever they are offered, and Turbo Vision stays the one the screen starts in" "$( printf '%s\n' "$rigColours" | LC_ALL=C sed -n 's/^order //p' )" "nu tv bw first tv-system"
 
 echo "-- the colours of a style: its value is <style>-<colours>; a style alone is the value it was before; each scheme draws and leaves nothing --"
-rigNames="$( "$rigPython" -I -B - "$rigScreen" <<'RIGPY' 2>&1
+IFS= read -r -d '' rigProgram <<'RIGPY' || :
 import importlib.util, sys
-spec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
-print("first %s %s" % (module.STYLE_FIRST, module.STYLE["value"]))
-print("styles %s" % ",".join("%s=%s" % (name, style["label"]) for name, style in module.STYLES))
-print("colours %s" % ",".join("%s=%s" % pair for pair in module.COLOURS))
-taken = []
-for name in ("tv-system", "tv-blue", "tv-gray", "tv-dark", "tv-light", "bw-system", "bw-dark", "bw-light", "bw-blue",
-             "nu-system", "nu-blue", "nu-gray", "nu-dark", "nu-light", "tv", "bw", "magic", "nu", "magic-light", "magic-dark",
-             "magic-system", "mc", "zz", "tv-", "tv-green", "-dark", "tv-dark-x", "TV-blue", ""):
-    module.setStyle("tv-gray")
-    taken.append(module.STYLE["value"] if module.setStyle(name) else "refused:" + module.STYLE["value"])
-print("taken %s" % " ".join(taken))
+screenSpec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
+screenModule = importlib.util.module_from_spec(screenSpec)
+screenSpec.loader.exec_module(screenModule)
+print("first %s %s" % (screenModule.STYLE_FIRST, screenModule.STYLE["value"]))
+print("styles %s" % ",".join("%s=%s" % (styleName, styleEntry["label"]) for styleName, styleEntry in screenModule.STYLES))
+print("colours %s" % ",".join("%s=%s" % colourPair for colourPair in screenModule.COLOURS))
+takenList = []
+for styleName in ("tv-system", "tv-blue", "tv-gray", "tv-dark", "tv-light", "bw-system", "bw-dark", "bw-light", "bw-blue",
+                  "nu-system", "nu-blue", "nu-gray", "nu-dark", "nu-light", "tv", "bw", "magic", "nu", "magic-light", "magic-dark",
+                  "magic-system", "mc", "zz", "tv-", "tv-green", "-dark", "tv-dark-x", "TV-blue", ""):
+    screenModule.setStyle("tv-gray")
+    takenList.append(screenModule.STYLE["value"] if screenModule.setStyle(styleName) else "refused:" + screenModule.STYLE["value"])
+print("taken %s" % " ".join(takenList))
 RIGPY
-)"
+rigNames="$( "$rigPython" -I -B -c "$rigProgram" "$rigScreen" 2>&1 )"
 rigAssert "the styles in their order, Magic first, and the colours each is drawn in" "$( printf '%s\n' "$rigNames" | LC_ALL=C sed -n 's/^styles //p' ) $( printf '%s\n' "$rigNames" | LC_ALL=C sed -n 's/^colours //p' )" "nu=Magic,tv=Turbo Vision,bw=Basic B/W system=System,dark=Dark/Blue,light=Light/Gray"
 rigAssert "the screen starts in Turbo Vision in the terminal's own colours, as it did" "$( printf '%s\n' "$rigNames" | LC_ALL=C sed -n 's/^first //p' )" "tv-system tv-system"
 rigAssert "a style with its colours is taken by its own names of them, dark for blue and light for gray where it has those; a style alone, as one was saved before, in the colours it was drawn in then, Magic also by its name of then; anything else is refused and leaves the style" "$( printf '%s\n' "$rigNames" | LC_ALL=C sed -n 's/^taken //p' )" "tv-system tv-blue tv-gray tv-blue tv-gray bw-system bw-dark bw-light refused:tv-gray nu-system nu-blue nu-gray nu-blue nu-gray tv-system bw-system nu-gray nu-gray nu-gray nu-blue nu-system refused:tv-gray refused:tv-gray refused:tv-gray refused:tv-gray refused:tv-gray refused:tv-gray refused:tv-gray refused:tv-gray"
@@ -798,18 +753,18 @@ rigAssert "each scheme of exact shades has its colours, of the eight and of the 
 rigKept(){ ## tag of the screen before, tag of it with the dialog, tag of the roles of that, the box of the dialog -- the cells its shadow falls on: how many keep what stood there before, of how many, whether any of them holds a character, and whether each is in the look of a shadow
 	printf '%s\n' "$rigOut" | "$rigPython" -I -B -c '
 import sys
-before, during, roles, box = sys.argv[1:5]
-left, top, width, height = (int(word) for word in box.split(","))
-held = {}
-for line in sys.stdin.read().splitlines():
-    tag, bar, rest = line.partition("|")
-    if bar:
-        held.setdefault(tag, []).append(rest[:-1])
-cells = [(line, column) for line in range(top + 1, top + height) for column in (left + width, left + width + 1)]
-cells += [(top + height, column) for column in range(left + 2, left + width + 2)]
-kept = [held[during][line][column] for line, column in cells if held[during][line][column] == held[before][line][column]]
-print("kept %d of %d %s %s" % (len(kept), len(cells), "drawn" if "".join(kept).strip() else "blank",
-                               "shadow" if all(held[roles][line][column] == "w" for line, column in cells) else "not-shadow"))
+beforeTag, duringTag, rolesTag, boxWords = sys.argv[1:5]
+boxLeft, boxTop, boxWidth, boxHeight = (int(boxWord) for boxWord in boxWords.split(","))
+heldLines = {}
+for screenLine in sys.stdin.read().splitlines():
+    lineTag, barMark, lineRest = screenLine.partition("|")
+    if barMark:
+        heldLines.setdefault(lineTag, []).append(lineRest[:-1])
+shadowCells = [(lineNo, columnNo) for lineNo in range(boxTop + 1, boxTop + boxHeight) for columnNo in (boxLeft + boxWidth, boxLeft + boxWidth + 1)]
+shadowCells += [(boxTop + boxHeight, columnNo) for columnNo in range(boxLeft + 2, boxLeft + boxWidth + 2)]
+keptCells = [heldLines[duringTag][lineNo][columnNo] for lineNo, columnNo in shadowCells if heldLines[duringTag][lineNo][columnNo] == heldLines[beforeTag][lineNo][columnNo]]
+print("kept %d of %d %s %s" % (len(keptCells), len(shadowCells), "drawn" if "".join(keptCells).strip() else "blank",
+                               "shadow" if all(heldLines[rolesTag][lineNo][columnNo] == "w" for lineNo, columnNo in shadowCells) else "not-shadow"))
 ' "$1" "$2" "$3" "$4"
 }
 rigCase schemes
@@ -896,20 +851,24 @@ turn
 RIGSCRIPT
 rigAssert "I takes the next style in the colours of now: Basic B/W, Magic, Turbo Vision, each dark" "$( rigVal c1.style )-$( rigVal c1.colours ) [$( rigVal c1.notice )] $( rigVal c2.style )-$( rigVal c2.colours ) $( rigVal c3.style )-$( rigVal c3.colours )" "bw-dark [interface style: Basic B/W - Dark/Blue] nu-blue tv-blue"
 rigAssert "i takes the next colours in the style of now: System, Dark/Blue, Light/Gray, System again, each by the style's own name; F9 takes the next style as I does" "$( rigVal k1.style )-$( rigVal k1.colours ) [$( rigVal k1.notice )] $( rigVal k2.style )-$( rigVal k2.colours ) $( rigVal k3.style )-$( rigVal k3.colours ) $( rigVal k4.style )-$( rigVal k4.colours ) $( rigVal k5.style )-$( rigVal k5.colours ) $( rigVal k6.style )-$( rigVal k6.colours )" "tv-blue [interface style: Turbo Vision - Dark/Blue] tv-gray tv-system bw-dark nu-blue tv-blue"
-rigAssert "Turbo Vision draws the same characters in each of its colours, with or without a dialog" "$( [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wts|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wtd|//p' )" ] && [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wts|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wtl|//p' )" ] && echo same || echo differs ) $( [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dts|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dtd|//p' )" ] && [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dts|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dtl|//p' )" ] && echo same || echo differs )" "same same"
-rigAssert "Basic B/W draws the same characters in each of its colours too" "$( [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wbs|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wbd|//p' )" ] && [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wbs|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wbl|//p' )" ] && echo same || echo differs ) $( [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dbs|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dbd|//p' )" ] && [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dbs|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dbl|//p' )" ] && echo same || echo differs )" "same same"
+rigWindowSystem="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wts|//p' )" ; rigDialogSystem="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dts|//p' )"
+rigAssert "Turbo Vision draws the same characters in each of its colours, with or without a dialog" "$( [ "$rigWindowSystem" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wtd|//p' )" ] && [ "$rigWindowSystem" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wtl|//p' )" ] && echo same || echo differs ) $( [ "$rigDialogSystem" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dtd|//p' )" ] && [ "$rigDialogSystem" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dtl|//p' )" ] && echo same || echo differs )" "same same"
+rigWindowSystem="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wbs|//p' )" ; rigDialogSystem="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dbs|//p' )"
+rigAssert "Basic B/W draws the same characters in each of its colours too" "$( [ "$rigWindowSystem" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wbd|//p' )" ] && [ "$rigWindowSystem" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^wbl|//p' )" ] && echo same || echo differs ) $( [ "$rigDialogSystem" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dbd|//p' )" ] && [ "$rigDialogSystem" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dbl|//p' )" ] && echo same || echo differs )" "same same"
 rigAssert "Turbo Vision: the active window has the box that closes at the left of its top border and the one that zooms at its right; the other window has neither" "$( rigScreenHolds wts '╔═[■]═' ) $( rigScreenHolds wts '═[↕]═╗' ) $( rigScreenHolds wts '┌─[■]' ) $( rigScreenHolds wts '[↕]─┐' )" "1 1 0 0"
 rigAssert "Turbo Vision: a dialog has the box that closes at the left of its top border, its buttons are bars with a shadow of ▅ beside and under, the black of the shadow over the dialog and under it the other way round, its radio buttons have a dot" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^dts|' | LC_ALL=C grep -o -F '╔═[■]═' | LC_ALL=C awk 'END { print NR ; }' ) $( rigScreenHolds dts ' »OK« ▅   Cancel  ▅' ) $( rigScreenHolds dts ' ▅▅▅▅▅▅  ▅▅▅▅▅▅▅▅▅▅' ) $( rigScreenHolds dts '[ Cancel ]' ) $( rigScreenHolds dts '(•) another' ) $( rigScreenHolds dts '(*)' )" "1 1 1 0 1 0"
 rigAssert "Turbo Vision: the shadow of a dialog keeps what lies under it, two cells at its right and a line under it, drawn again in the look of a shadow, in each of its colours" "$( for rigOne in ts td tl ; do rigKept "w$rigOne" "d$rigOne" "d${rigOne}r" "$( rigVal "d$rigOne.dialogBox" )" | LC_ALL=C awk '{ printf "[%s %s]", ( $2 == $4 && $4 > 0 ? "all" : $2 "/" $4 ), $5 " " $6 ; }' ; done )" "[all drawn shadow][all drawn shadow][all drawn shadow]"
 rigAssert "Basic B/W keeps its frames, its buttons between brackets and its radio buttons, and no icon" "$( rigScreenHolds dbs '[»OK«]  [ Cancel ]' ) $( rigScreenHolds dbs '(*) another' ) $( rigScreenHolds wbs '[■]' ) $( rigScreenHolds dbs '[■]' )" "1 1 0 0"
-rigLeaves(){ ## style -- one scheme drawn with a menu and with a dialog, each closed again: whether what is drawn then is what a new terminal shows of the same state, each time, and how many texts were put past a line or the screen
-	rigCase "leaves-$1"
+## Each scheme with a menu and a dialog, each closed again: what is drawn then is what a new terminal shows of that state.
+rigLeft=""
+for rigOne in nu-system nu-blue nu-gray tv-system tv-blue tv-gray bw-system bw-dark bw-light ; do
+	rigCase "leaves-$rigOne"
 	rigScript <<RIGSCRIPT
 turn
 keys 8
 wait list 30
 turn
-style $1
+style $rigOne
 turn
 keys F10
 turn
@@ -925,11 +884,7 @@ show d
 fresh dfresh
 get end
 RIGSCRIPT
-	printf '%s:%s,%s,%s' "$1" "$( [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^m|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^mfresh|//p' )" ] && echo same || echo differs )" "$( [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^d|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dfresh|//p' )" ] && echo same || echo differs )" "$( rigVal end.spills )"
-}
-rigLeft=""
-for rigOne in nu-system nu-blue nu-gray tv-system tv-blue tv-gray bw-system bw-dark bw-light ; do
-	rigLeft="$rigLeft $( rigLeaves "$rigOne" )"
+	printf -v rigLeft '%s %s:%s,%s,%s' "$rigLeft" "$rigOne" "$( [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^m|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^mfresh|//p' )" ] && echo same || echo differs )" "$( [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^d|//p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^dfresh|//p' )" ] && echo same || echo differs )" "$( rigVal end.spills )"
 done
 rigAssert "each style in each of its colours: a menu and a dialog closed leave nothing, and nothing is drawn past a line or the screen" "$rigLeft" " nu-system:same,same,0 nu-blue:same,same,0 nu-gray:same,same,0 tv-system:same,same,0 tv-blue:same,same,0 tv-gray:same,same,0 bw-system:same,same,0 bw-dark:same,same,0 bw-light:same,same,0"
 

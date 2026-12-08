@@ -43,7 +43,6 @@ rigArm(){ ## answers value, message
 		RIG_RUN_LIB="$rigRunLib" RIG_RECORD="$rigTmp/arm.record" RIG_STDIN="$rigTmp/arm.stdin" \
 		RIG_ANSWERS="$1" RIG_MESSAGE="$2" RIG_SCRATCH="$rigTmp/scratch" \
 		bash -c '
-			harnessHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 			harnessAgent=keeper-rig ; harnessScratch="$RIG_SCRATCH" ; harnessCurrentName="" ; harnessParentName=""
 			harnessArgParsed="" ; harnessArgRaw="" ; harnessResult=""
 			AgentsHarnessToolSendMessage(){ printf "send\t%s\t%s\n" "$1" "$*" >> "$RIG_RECORD" ; printf "%s" "$2" > "$RIG_STDIN" ; printf "the send took it\n" ; }

@@ -1,37 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the one way a check of sh-test signals a process it kept for later
-## (sh-test/check-fixtures/rig-processes.include.sh), and the guard over every other signal of sh-test and
-## over every signal of the tooling itself (sh-lib, sh-scripts, builders).
-## A process id is a number the system gives again, on a busy host within about a minute: a check that keeps the
-## pid of a stand-in and signals it minutes later, in a cleanup or in a trap, signals whoever has that number then.
-## Held here:
-##   1. THE HELPER, run on stand-in processes of this check's own. A process it noted and that is still itself is
-##      signalled. A pid it never noted is not. A NOTED PID WHOSE PROCESS IS GONE AND WHOSE NUMBER ANOTHER PROCESS
-##      HAS TAKEN IS NOT SIGNALLED: the note says when its process began, the process that has the number now began
-##      at another time, and it lives on, by a plain signal, with its children, from a note kept in a file, and as
-##      a group, and with what that started too, not only its direct child. A process group is signalled only while a process
-##      this check noted is still itself and a member of it: by its leader, by a member noted earlier once the
-##      leader is gone, never where none of its members was noted, never the group this check itself runs in. A
-##      stand-in notes itself into a file, and a watchdog in a subshell has the notes of the shell that started it.
-##      When a process began is read by the tooling's own reading and by no second one.
-##   2. THE GUARD. Every signal a file of sh-test sends outside the helper is on the one list below, each with the
-##      reason it is left as it is. A new one that is not on the list fails this check, and so does a line of the
-##      list that no longer stands in the code as often as it says. A signal to a kept pid goes through the helper;
-##      one is added to the list only with the reason its target cannot be gone and its number given again before
-##      the signal. Not read as a signal: a probe (`kill -0`, python `os.kill(pid, 0)`), which sends nothing; a
-##      comment line; the word inside other text (the manager's kill key and operation, a row it prints).
-##   3. THE SAME GUARD OVER THE TOOLING. Every signal a file of sh-lib, sh-scripts or builders sends is on a list of
-##      its own, each with where its target comes from and why that is the process meant, or, where it is not
-##      shown to be, that it is LEFT so and why: a pid kept in a variable or a file and signalled later by the
-##      number alone is NOT SAFE, and the list says so of each that stands. A new signal in the tooling fails this
-##      check until it is listed; one sent after a wait keeps its process by when it began
-##      (AgentsToolsRunProcessesBegan), as the watchdogs do (AgentsHarnessHookWatchdogCheck,
-##      AgentsToolingWatchdogsCheck, AgentsMcpCallWatchdogCheck), and one read from a file is kept there with when
-##      it began (AgentsConsoleSessionSignalsCheck). The help texts (*.md) send nothing and are not read.
-## Red: without the start time in the note (a helper that signals any pid it once noted), section 1 fails on the
-## number another process has taken; a `kill "$somePid"` added to any file of sh-test fails section 2, and one
-## added to any file of sh-lib fails section 3.
-## Offline: stand-ins of this check alone (sleep, a shell that waits), all ended at its end; nothing is requested.
+## Holds the helper a check signals a kept process with, and guards every other signal of sh-test and of the tooling.
+## Offline: stand-ins of its own alone. What it holds: MAGIC.md, "AgentsTestSignalsCheck: what it holds".
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -46,8 +15,7 @@ rigRefuse(){
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsTestSignalsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-## Every stand-in of this check, each with when it began, whatever a scenario does to the helper's own notes:
-## at the end each is ended, with what it started, only while it is still itself.
+## Every stand-in with when it began, apart from the helper's notes: each is ended at the end only while still itself.
 rigStandIns="" rigCleanNoted=""
 trap 'rigProcNoted="$rigCleanNoted" ; rigProcSignalWithChildren KILL $rigStandIns || : ; rm -rf -- "$rigTmp"' EXIT
 
@@ -64,23 +32,23 @@ rigKeep(){ ## pid... -- a stand-in of this check, for its end
 	rigCleanNoted="$rigCleanNoted
 $( rigProcBegan "$@" )"
 }
-rigStand(){ ## -- a stand-in process that only waits; sets rigStandPid. The helper is not told of it: a scenario notes it or does not
+rigStand(){ ## variable to fill with the pid of a stand-in that only waits; the helper is not told of it, a scenario notes it or not
 	sleep 300 > /dev/null 2>&1 < /dev/null &
-	rigStandPid=$!
-	disown "$rigStandPid" 2> /dev/null || :
-	rigKeep "$rigStandPid"
+	printf -v "$1" '%s' "$!"
+	disown "$!" 2> /dev/null || :
+	rigKeep "$!"
 }
 rigAlive(){ ## pid... -- how many of them are processes now
 	local aliveCount=0 alivePid
 	for alivePid in "$@" ; do ! kill -0 "$alivePid" 2> /dev/null || aliveCount=$(( aliveCount + 1 )) ; done
 	printf '%s' "$aliveCount"
 }
-rigLeftAfter(){ ## pid... -- how many of them are still processes once they had five seconds to end
+rigLeftAfter(){ ## pid... -- how many of them are still processes once they had a bounded time to end
 	local leftTurns=25
 	while [ "$( rigAlive "$@" )" != 0 ] && [ "$leftTurns" -gt 0 ] ; do sleep 0.2 ; leftTurns=$(( leftTurns - 1 )) ; done
 	rigAlive "$@"
 }
-rigWaitFile(){ ## file -- waits, ten seconds at most, for it to hold something
+rigWaitFile(){ ## file -- waits a bounded time for it to hold something
 	local fileTurns=50
 	while [ ! -s "$1" ] && [ "$fileTurns" -gt 0 ] ; do sleep 0.2 ; fileTurns=$(( fileTurns - 1 )) ; done
 	[ -s "$1" ]
@@ -92,40 +60,35 @@ rigGroupOf(){ ## group id -- its members now, a space between them
 rigOtherStart="Mon_Jan__1_00:00:00_2001"
 
 echo "-- 1a. a process that was noted and is still itself is signalled; one never noted is not --"
-rigStand ; rigOwn="$rigStandPid"
+rigStand rigOwn
 rigProcNote "$rigOwn"
-## The pattern is a variable, not inline text: a brace count written straight into this word, command
-## substitution and all, is a word bash's own brace expansion scans whole -- `{1,2}` split this single
-## word into two before the substitution ever ran, and "1" at the line's own end became a stray word of
-## its own. A variable's own content is never rescanned that way.
+## A variable, not inline text: brace expansion of bash would split a brace count written into the word, substitution and all.
 rigNoteShape="^$rigOwn [A-Z][a-z]{2}_[A-Z][a-z]{2}_[0-9]{1,2}_[0-9:]{8}_[0-9]{4}\$"
 rigAssert "control: the note is the pid and when it began, as the tooling keeps a process" "$( printf '%s\n' "$rigProcNoted" | LC_ALL=C grep -c -E "$rigNoteShape" )" 1
 rigRc=0 ; rigProcSignal TERM "$rigOwn" || rigRc=$?
 rigAssert "a noted process that is still itself is signalled: rc 0, and it is gone" "$rigRc $( rigLeftAfter "$rigOwn" )" "0 0"
 rigRc=0 ; rigProcSignal KILL "$rigOwn" || rigRc=$?
 rigAssert "once it is gone and nobody has its number, there is nothing to signal: rc 1" "$rigRc" 1
-rigStand ; rigNever="$rigStandPid"
+rigStand rigNever
 rigRc=0 ; rigProcSignal KILL "$rigNever" || rigRc=$?
 rigRcWith=0 ; rigProcSignalWithChildren KILL "$rigNever" || rigRcWith=$?
 rigAssert "a pid that was never noted is not signalled, alone or with its children: rc 1, and it lives on" "$rigRc $rigRcWith $( rigAlive "$rigNever" )" "1 1 1"
 
 echo "-- 1b. a noted pid whose process is gone and whose number another process has taken is not signalled --"
-## The state a kept pid is in once its number came round: the note is of the process that had the number, with when
-## that one began; the process that has the number now began at another time. It is a stand-in of this check, so
-## that a helper that did signal it would end nothing of anyone else's.
-rigStand ; rigTaken="$rigStandPid"
+## The note is of an earlier process of that number; the one holding it now is a stand-in, so a wrong signal harms nobody.
+rigStand rigTaken
 rigTakenChild="$rigTmp/taken.child"
 bash -c 'sleep 300 > /dev/null 2>&1 < /dev/null & echo "$!" > "$1" ; wait' rig-taken "$rigTakenChild" > /dev/null 2>&1 < /dev/null &
 rigTakenParent=$! ; disown "$rigTakenParent" 2> /dev/null || :
 rigWaitFile "$rigTakenChild" || rigRefuse "the stand-in with a child did not start, so nothing below would be measured"
-rigKeep "$rigTakenParent" "$( cat "$rigTakenChild" )"
+rigKeep "$rigTakenParent" "$( < "$rigTakenChild" )"
 rigNotedBefore="$rigProcNoted"
 rigProcNoted="$rigTaken $rigOtherStart
 $rigTakenParent $rigOtherStart"
 rigRc=0 ; rigProcSignal KILL "$rigTaken" || rigRc=$?
 rigAssert "its number taken by another process, a noted pid is not signalled: rc 1, and that process lives on" "$rigRc $( rigAlive "$rigTaken" )" "1 1"
 rigRc=0 ; rigProcSignalWithChildren KILL "$rigTakenParent" || rigRc=$?
-rigAssert "nor is what that other process started: rc 1, and it and its child live on" "$rigRc $( rigAlive "$rigTakenParent" "$( cat "$rigTakenChild" )" )" "1 2"
+rigAssert "nor is what that other process started: rc 1, and it and its child live on" "$rigRc $( rigAlive "$rigTakenParent" "$( < "$rigTakenChild" )" )" "1 2"
 printf '%s %s\n' "$rigTaken" "$rigOtherStart" > "$rigTmp/taken.kept"
 rigProcNoted=""
 rigRc=0 ; rigProcSignalKept KILL "$rigTmp/taken.kept" || rigRc=$?
@@ -138,51 +101,49 @@ rigAssert "control: the same process, noted as itself, is signalled: rc 0, and i
 echo "-- 1c. a process is signalled with what it started --"
 rigProcNote "$rigTakenParent"
 rigRc=0 ; rigProcSignalWithChildren TERM "$rigTakenParent" || rigRc=$?
-rigAssert "a noted process and the child it started are both ended, though only the process was noted" "$rigRc $( rigLeftAfter "$rigTakenParent" "$( cat "$rigTakenChild" )" )" "0 0"
+rigAssert "a noted process and the child it started are both ended, though only the process was noted" "$rigRc $( rigLeftAfter "$rigTakenParent" "$( < "$rigTakenChild" )" )" "0 0"
 
 echo "-- 1d. a process group is signalled only while a process this check noted is still itself and a member of it --"
-## A job of this check under job control leads a group of its own. It starts a member, says which, and stays until
-## the rig lets it go.
-rigJob(){ ## name -- sets rigJobPid, the leader and the group id; the member's pid is in <name>.member
+## A job under job control leads a group of its own: it starts a member, says which, and stays until let go.
+rigJob(){ ## name, variable to fill with the leader's pid, which is the group id; the member's pid is in <name>.member
 	rm -f "$rigTmp/$1.member" "$rigTmp/$1.go"
 	set -m
 	( sleep 300 > /dev/null 2>&1 < /dev/null & echo "$!" > "$rigTmp/$1.member" ; while [ ! -e "$rigTmp/$1.go" ] ; do sleep 0.2 ; done ) > /dev/null 2>&1 < /dev/null &
-	rigJobPid=$!
+	printf -v "$2" '%s' "$!"
 	set +m
-	disown "$rigJobPid" 2> /dev/null || :
+	disown "$!" 2> /dev/null || :
 	rigWaitFile "$rigTmp/$1.member" || rigRefuse "the job $1 did not start its member, so nothing of its group would be measured"
-	rigKeep "$rigJobPid" "$( cat "$rigTmp/$1.member" )"
+	rigKeep "$!" "$( < "$rigTmp/$1.member" )"
 }
-rigMember(){ cat "$rigTmp/$1.member" ; } ## name
-rigJob led ; rigLed="$rigJobPid"
+rigJob led rigLed
 rigAssert "control: the job leads a group of its own, with its member in it, and that is not this check's group" \
-	"$( rigGroupOf "$rigLed" | LC_ALL=C grep -c -w -e "$rigLed" ) $( rigGroupOf "$rigLed" | LC_ALL=C grep -c -w -e "$( rigMember led )" ) $( rigGroupOf "$rigLed" | LC_ALL=C grep -c -w -e "$$" )" "1 1 0"
+	"$( rigGroupOf "$rigLed" | LC_ALL=C grep -c -w -e "$rigLed" ) $( rigGroupOf "$rigLed" | LC_ALL=C grep -c -w -e "$( < "$rigTmp/led.member" )" ) $( rigGroupOf "$rigLed" | LC_ALL=C grep -c -w -e "$$" )" "1 1 0"
 rigRc=0 ; rigProcGroupSignal TERM "$rigLed" || rigRc=$?
-rigAssert "a group none of whose members was noted is not signalled: rc 1, the leader and its member live on" "$rigRc $( rigAlive "$rigLed" "$( rigMember led )" )" "1 2"
+rigAssert "a group none of whose members was noted is not signalled: rc 1, the leader and its member live on" "$rigRc $( rigAlive "$rigLed" "$( < "$rigTmp/led.member" )" )" "1 2"
 rigNotedBefore="$rigProcNoted"
 rigProcNoted="$rigLed $rigOtherStart"
 rigRc=0 ; rigProcGroupSignal KILL "$rigLed" || rigRc=$?
-rigAssert "nor a group whose leader's number is noted for a process begun at another time: rc 1, and they live on" "$rigRc $( rigAlive "$rigLed" "$( rigMember led )" )" "1 2"
+rigAssert "nor a group whose leader's number is noted for a process begun at another time: rc 1, and they live on" "$rigRc $( rigAlive "$rigLed" "$( < "$rigTmp/led.member" )" )" "1 2"
 rigProcNoted="$rigNotedBefore"
 rigProcNote "$rigLed"
 rigRc=0 ; rigProcGroupSignal TERM "$rigLed" || rigRc=$?
-rigAssert "its leader noted and still itself, the group is signalled: rc 0, the leader and its member are gone" "$rigRc $( rigLeftAfter "$rigLed" "$( rigMember led )" )" "0 0"
+rigAssert "its leader noted and still itself, the group is signalled: rc 0, the leader and its member are gone" "$rigRc $( rigLeftAfter "$rigLed" "$( < "$rigTmp/led.member" )" )" "0 0"
 ## The leader gone, a member left: the group is its own still by that member, noted while the leader stood.
-rigJob left ; rigLeft="$rigJobPid"
+rigJob left rigLeft
 rigProcNote "$rigLeft"
 rigRc=0 ; rigProcGroupSignal 0 "$rigLeft" || rigRc=$?
-rigAssert "signal 0 sends nothing and notes the members: rc 0, both live on, and the member is noted" "$rigRc $( rigAlive "$rigLeft" "$( rigMember left )" ) $( printf '%s\n' "$rigProcNoted" | LC_ALL=C grep -c "^$( rigMember left ) " )" "0 2 1"
+rigAssert "signal 0 sends nothing and notes the members: rc 0, both live on, and the member is noted" "$rigRc $( rigAlive "$rigLeft" "$( < "$rigTmp/left.member" )" ) $( printf '%s\n' "$rigProcNoted" | LC_ALL=C grep -c "^$( < "$rigTmp/left.member" ) " )" "0 2 1"
 : > "$rigTmp/left.go"
-rigAssert "control: the leader ends by itself, and its member stays in the group it led" "$( rigLeftAfter "$rigLeft" ) $( rigGroupOf "$rigLeft" | LC_ALL=C grep -c -w -e "$( rigMember left )" )" "0 1"
+rigAssert "control: the leader ends by itself, and its member stays in the group it led" "$( rigLeftAfter "$rigLeft" ) $( rigGroupOf "$rigLeft" | LC_ALL=C grep -c -w -e "$( < "$rigTmp/left.member" )" )" "0 1"
 rigRc=0 ; rigProcGroupSignal TERM "$rigLeft" || rigRc=$?
-rigAssert "the leader gone, the group is signalled by the member noted while it stood: rc 0, and the member is gone" "$rigRc $( rigLeftAfter "$( rigMember left )" )" "0 0"
+rigAssert "the leader gone, the group is signalled by the member noted while it stood: rc 0, and the member is gone" "$rigRc $( rigLeftAfter "$( < "$rigTmp/left.member" )" )" "0 0"
 ## The same, with no member noted while the leader stood: nothing shows the group to be this check's own.
-rigJob lost ; rigLost="$rigJobPid"
+rigJob lost rigLost
 rigProcNote "$rigLost"
 : > "$rigTmp/lost.go"
-rigAssert "control: the leader, the one process of that group that was noted, is gone, and its member stays" "$( rigLeftAfter "$rigLost" ) $( rigAlive "$( rigMember lost )" )" "0 1"
+rigAssert "control: the leader, the one process of that group that was noted, is gone, and its member stays" "$( rigLeftAfter "$rigLost" ) $( rigAlive "$( < "$rigTmp/lost.member" )" )" "0 1"
 rigRc=0 ; rigProcGroupSignal KILL "$rigLost" || rigRc=$?
-rigAssert "the leader gone and no member noted, the group is not signalled: rc 1, and the member lives on" "$rigRc $( rigAlive "$( rigMember lost )" )" "1 1"
+rigAssert "the leader gone and no member noted, the group is not signalled: rc 1, and the member lives on" "$rigRc $( rigAlive "$( < "$rigTmp/lost.member" )" )" "1 1"
 rigOwnGroup="$( ps -o pgid= -p $$ 2> /dev/null | LC_ALL=C tr -d ' ' )"
 rigProcNote $$
 rigRc=0 ; rigProcGroupSignal 0 "$rigOwnGroup" || rigRc=$?
@@ -193,21 +154,20 @@ bash -c '. "$1" ; rigProcNoteFile "$2" $$ ; exec sleep 300' rig-self "$rigHelper
 rigSelf=$! ; disown "$rigSelf" 2> /dev/null || :
 rigWaitFile "$rigTmp/self.began" || rigRefuse "the stand-in that notes itself did not start, so nothing of its note would be measured"
 rigKeep "$rigSelf"
-rigAssert "the note a stand-in keeps of itself is its own pid and when it began, one line" "$( LC_ALL=C awk -v wantPid="$rigSelf" '$1 == wantPid && NF == 2 { hit++ ; } END { print NR + 0, hit + 0 ; }' "$rigTmp/self.began" )" "1 1"
+rigAssert "the note a stand-in keeps of itself is its own pid and when it began, one line" "$( LC_ALL=C awk -v wantPid="$rigSelf" '$1 == wantPid && NF == 2 { hitCount++ ; } END { print NR + 0, hitCount + 0 ; }' "$rigTmp/self.began" )" "1 1"
 rigAssert "control: this shell had no note of it" "$( printf '%s\n' "$rigProcNoted" | LC_ALL=C grep -c "^$rigSelf " )" 0
 rigRc=0 ; rigProcSignalKept KILL "$rigTmp/self.began" || rigRc=$?
 rigAssert "it is signalled from the note it kept: rc 0, and it is gone" "$rigRc $( rigLeftAfter "$rigSelf" )" "0 0"
-rigStand ; rigGuarded="$rigStandPid"
+rigStand rigGuarded
 rigProcNote "$rigGuarded"
 ( sleep 1 ; rigProcSignal TERM "$rigGuarded" ) > /dev/null 2>&1 &
 wait $!
 rigAssert "a watchdog in a subshell signals what was noted before it was started: gone" "$( rigLeftAfter "$rigGuarded" )" 0
 
 echo "-- 1f. when a process began is read by the tooling's own reading, and by no second one --"
-rigCode(){ LC_ALL=C grep -v '^[[:space:]]*#' "$1" ; } ## file -- its lines that are no comment
 rigAssert "the helper reads it through AgentsToolsRunProcessesBegan of the tooling, and names no start column of ps itself" \
-	"$( rigCode "$rigHelper" | LC_ALL=C grep -c -F 'AgentsToolsRunProcessesBegan' ) $( rigCode "$rigHelper" | LC_ALL=C grep -c -e 'lstart' -e 'etime' -e 'start_time' )" "2 0"
-rigAssert "that reading stands in the tooling" "$( LC_ALL=C grep -c '^AgentsToolsRunProcessesBegan(){' "$rigPackage/sh-lib/run/AgentsTools.RunProcessesBegan.include" )" 1
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHelper" | LC_ALL=C grep -c -F 'AgentsToolsRunProcessesBegan' ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHelper" | LC_ALL=C grep -c -e 'lstart' -e 'etime' -e 'start_time' )" "2 0"
+rigAssert "that reading stands in the tooling" "$( LC_ALL=C grep -c '^AgentsToolsRunProcessesBegan(){' "$rigPackage"/sh-lib/*/AgentsTools.RunProcessesBegan.include )" 1
 rigAssert "and nothing of the tooling is defined in the check that sourced the helper" "$( type AgentsToolsRunProcessesBegan > /dev/null 2>&1 && echo defined || echo not-defined )" "not-defined"
 
 echo "-- 1g. a process is signalled with what its own child started too, not only its direct child --"
@@ -219,16 +179,15 @@ bash "$rigDeepParentScript" "$rigDeepChildScript" "$rigDeepGrand" "$rigDeepChild
 rigDeepParent=$! ; disown "$rigDeepParent" 2> /dev/null || :
 rigWaitFile "$rigDeepChild" || rigRefuse "the deep stand-in's child never started, so nothing below would be measured"
 rigWaitFile "$rigDeepGrand" || rigRefuse "the deep stand-in never reached its grandchild, so nothing below would be measured"
-rigKeep "$rigDeepParent" "$( cat "$rigDeepChild" )" "$( cat "$rigDeepGrand" )"
+rigKeep "$rigDeepParent" "$( < "$rigDeepChild" )" "$( < "$rigDeepGrand" )"
 rigProcNote "$rigDeepParent"
 rigRc=0 ; rigProcSignalWithChildren TERM "$rigDeepParent" || rigRc=$?
 rigAssert "a noted process ends what its own child started too, though only the process itself was noted" \
-	"$rigRc $( rigLeftAfter "$rigDeepParent" "$( cat "$rigDeepChild" )" "$( cat "$rigDeepGrand" )" )" "0 0"
+	"$rigRc $( rigLeftAfter "$rigDeepParent" "$( < "$rigDeepChild" )" "$( < "$rigDeepGrand" )" )" "0 0"
 
 echo "-- 2. the guard: every signal of sh-test outside the helper is on the list, with its reason --"
-## THE REASONS a signal is left outside the helper, each by its name.
-rigReasons(){
-	printf '%s\n' \
+## LIST LINES
+printf '%s\n' \
 		'@at-once|sent in the statement after its target was started, or was read from the process list or from the live state of a run the rig holds open: no time for the number to come round' \
 		'@probed|a job of this shell, in a group it made itself (set -m) where a group is signalled: a probe in the statement before, and at each turn of its wait since it was started, found it running; where a second signal follows it comes a few seconds later, to what the first left' \
 		'@still-itself|after a wait, and only while its pid is still the process that began when its watchdog started, by the one reading a process is kept by (AgentsToolsRunProcessesBegan): the line of the list holds that comparison with the signal, so the signal without it is not on the list' \
@@ -245,12 +204,9 @@ rigReasons(){
 		'@own-path|a sweep by pattern that only the processes of this rig can match: the pattern is the path of a file in the temp folder this run made for itself, by mktemp, which only the wait this rig started, and the reader of this very sweep, carry on their command lines; reached only when that wait did not come back' \
 		'@handed-on|no signal of the check: a stand-in for the `kill -0` of the tooling under test, which hands every other call of the tooling on as it came' \
 		'@text|no signal: the word is text, a row the kill operation of the manager prints, the form of such a row, or a pattern the check reads the code of the tooling with' \
-		'@kept-copy|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the kept copy of the previous hooks file, which its diff check holds as it was; its watchdog signals the pid of a hook sixty seconds later by the number alone, which the present sh-lib/harness/AgentsHarnessHooks.sh no longer does (AgentsHarnessHookWatchdogCheck)'
-}
-## THE LIST. One line a signal: file, under sh-test|how many times it stands there|the text of the signal|its reason,
-## by name (@...) or written out. The longest text of a file is taken first.
-rigList(){
-	printf '%s\n' \
+		'@kept-copy|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the kept copy of the previous hooks file, which its diff check holds as it was; its watchdog signals the pid of a hook sixty seconds later by the number alone, which the present sh-lib/harness/AgentsHarnessHooks.sh no longer does (AgentsHarnessHookWatchdogCheck)' > "$rigTmp/reasons"
+## THE LIST of sh-test: file|how many times it stands there|the text of the signal|its reason, by name (@...) or written out.
+printf '%s\n' \
 		'session/AgentsAdvanceInputScanStatesCheck.test.sh|1|kill -TERM "$( cat "$rigTmp/b10/console.pid" )"|read from the pid file its stand-in console wrote seconds before, in the statement after the tooling'"'"'s own reading found that pid and its start to be the process the record names; the signal is what the check asserts on' \
 		'session/AgentsAdvanceInputScanStatesCheck.test.sh|1|kill "$rigMcpPid"|@probed' \
 		'session/AgentsConsoleSessionSignalsCheck.test.sh|1|= "$signalLine" ] && kill "-$1" "$signalPid"|@text' \
@@ -499,10 +455,9 @@ rigList(){
 		'session/AgentsThreadCodeWatchCheck.test.sh|2|kill -TERM "$rigPid"|@uncollected' \
 		'team-data/AgentsStoreLockFairnessCheck.test.sh|1|kill "$rigPid" 2> /dev/null|@uncollected' \
 		'team-data/AgentsStoreLockFairnessCheck.test.sh|1|kill "$rigWaiter" 2> /dev/null|@uncollected' \
-		'team-data/AgentsStoreLockFairnessCheck.test.sh|1|kill "$rigHolder" 2> /dev/null|@uncollected'
-}
-rigToolingList(){
-	printf '%s\n' \
+		'team-data/AgentsStoreLockFairnessCheck.test.sh|1|kill "$rigHolder" 2> /dev/null|@uncollected' > "$rigTmp/list"
+## THE LIST of the tooling, in the same form.
+printf '%s\n' \
 		'sh-lib/manager/AgentsConsoleShellScript.template.sh|1|[ -n "$claudePid" ] && kill -TERM "$claudePid"|@waited-on' \
 		'sh-lib/harness/AgentsHarnessHooks.sh|1|= "$hookRunBegan" ] && kill -TERM "$hookRunPid"|@still-itself' \
 		'sh-lib/harness/AgentsHarnessHooks.sh|1|kill -TERM "$hookWatchPid"|@own-watch' \
@@ -586,11 +541,11 @@ rigToolingList(){
 		'sh-lib/session/AgentsTools.ToolTask.include|2|kill -KILL -- "-$callPid"|NOT SAFE, LEFT: the hard end of the same task, with no start kept beside its pid to recheck' \
 		'sh-lib/session/AgentsTools.ToolTask.include|2|kill -KILL "$callPid" 2|NOT SAFE, LEFT: the fallback plain-pid form of the hard end, for a shell with no real process group, the same gap' \
 		'sh-lib/session/AgentsTools.ToolTask.include|1|timeout_action=kill|@text' \
-		'sh-lib/harness/AgentsHarnessToolsBash.include|1|harnessKillPattern="pkill or killall"|@text' \
-		'sh-lib/harness/AgentsHarnessToolsBash.include|1|harnessKillPattern="kill of what pgrep or ps lists"|@text' \
+		'sh-lib/harness/AgentsHarnessToolsBash.include|1|"pkill or killall" ; return 0|@text' \
+		'sh-lib/harness/AgentsHarnessToolsBash.include|1|"kill of what pgrep or ps lists" ; return 0|@text' \
 		'sh-lib/harness/AgentsHarnessToolsBash.include|1|xargs([[:space:]]+-[^[:space:]]+)*[[:space:]]+kill|@text' \
-		'sh-lib/harness/AgentsHarnessToolsBash.include|1|harnessKillPattern="kill through xargs"|@text' \
-		'sh-lib/harness/AgentsHarnessToolsBash.include|1|harnessKillPattern="kill of every process"|@text' \
+		'sh-lib/harness/AgentsHarnessToolsBash.include|1|"kill through xargs" ; return 0|@text' \
+		'sh-lib/harness/AgentsHarnessToolsBash.include|1|"kill of every process" ; return 0|@text' \
 		'sh-lib/member/AgentsTools.Incoming.include|1|kill -TERM -- "-$syncPid"|@probed' \
 		'sh-lib/member/AgentsTools.Incoming.include|1|kill -TERM "$syncPid"|@probed' \
 		'sh-lib/supervise/AgentsTools.SuperviseClose.include|1|kill -TERM "$closePid"|the pid a run keeps in its `<pid> <start>` file under spawned/, signalled on the one branch where AgentsToolsRunProcessesBegan, read three lines above, gave the start the file holds; a file with no start, or a start that differs, takes another branch and sends nothing' \
@@ -599,32 +554,30 @@ rigToolingList(){
 		'sh-lib/schedule/AgentsTools.ScheduleThread.include|1|kill -TERM "${askHolder%% *}"|the schedule thread that holds `thread.lock`, kept there as `<pid> <start>`, signalled only when AgentsToolsThreadLockHolderLives, read three lines above, found that pid still the process that began then and its code had changed since' \
 		'sh-lib/member/AgentsTools.RetestQueue.include|1|kill -TERM -- "-$endRunPid"|the runner tree of a drain, by the pid its lock record keeps with when it began, signalled only where AgentsToolsRetestProcess gives that same start in the statement before' \
 		'sh-lib/member/AgentsTools.RetestQueue.include|1|kill -TERM "$endRunPid"|the same pid of the same statement, signalled alone only where its group is refused' \
-		'sh-scripts/DistroAgentsDispatcher.fn.sh|1|kill -TERM "${stopHolder%% *}"|the schedule thread that holds `thread.lock`, kept there as `<pid> <start>` by one write as it took the lock, and signalled only when AgentsToolsThreadLockHolderLives, in the statement before, found that pid still the process that began then (AgentsToolsRunProcessesBegan); its other answers, gone or alive with no start to compare, send nothing'
-}
-## THE READER. A signal is the word of a command that sends one, where it stands as a command: first of its line,
-## after what ends or opens a command, or after a word that takes a command; or a call of that name in
-## python. A probe sends nothing and is not one. What the list holds for the file is taken out of the line first;
-## a signal that is left is not on the list.
+		'sh-lib/schedule/AgentsTools.OpStopSessions.include|1|kill -TERM "${stopHolder%% *}"|the schedule thread that holds `thread.lock`, kept there as `<pid> <start>` by one write as it took the lock, and signalled only when AgentsToolsThreadLockHolderLives, in the statement before, found that pid still the process that began then (AgentsToolsRunProcessesBegan); its other answers, gone or alive with no start to compare, send nothing' > "$rigTmp/tooling.list"
+## END OF LIST LINES
+
+## A signal is the word of a command sending one, standing as a command or a python call; listed texts are taken out first.
 rigGuard(){ ## list file, then the files
 	LC_ALL=C awk -F'|' '
-		function guardSignal( text,    word, pre, post, last ) {
-			while ( match( text, /pkill|killall|killpg|kill|\.terminate[ \t]*\(|\.send_signal[ \t]*\(/ ) ) {
-				word = substr( text, RSTART, RLENGTH ) ;
-				pre = substr( text, 1, RSTART - 1 ) ;
-				post = substr( text, RSTART + RLENGTH ) ;
-				text = post ;
-				if ( substr( word, 1, 1 ) == "." ) { return 1 ; }
-				if ( pre ~ /[A-Za-z0-9_]$/ || post ~ /^[A-Za-z0-9_-]/ ) { continue ; }
-				if ( post ~ /^[ \t]*\(/ ) {
-					if ( post ~ /^[ \t]*\([ \t]*0[ \t]*,/ || post ~ /^[ \t]*\([^,()]*,[ \t]*0[ \t]*\)/ ) { continue ; }
+		function guardSignal( signalText,    signalWord, textBefore, textAfter, lastWord ) {
+			while ( match( signalText, /pkill|killall|killpg|kill|\.terminate[ \t]*\(|\.send_signal[ \t]*\(/ ) ) {
+				signalWord = substr( signalText, RSTART, RLENGTH ) ;
+				textBefore = substr( signalText, 1, RSTART - 1 ) ;
+				textAfter = substr( signalText, RSTART + RLENGTH ) ;
+				signalText = textAfter ;
+				if ( substr( signalWord, 1, 1 ) == "." ) { return 1 ; }
+				if ( textBefore ~ /[A-Za-z0-9_]$/ || textAfter ~ /^[A-Za-z0-9_-]/ ) { continue ; }
+				if ( textAfter ~ /^[ \t]*\(/ ) {
+					if ( textAfter ~ /^[ \t]*\([ \t]*0[ \t]*,/ || textAfter ~ /^[ \t]*\([^,()]*,[ \t]*0[ \t]*\)/ ) { continue ; }
 					return 1 ;
 				}
-				if ( pre ~ /\.$/ ) { continue ; }
-				if ( post != "" && post !~ /^[ \t]/ ) { continue ; }
-				sub( /[ \t]+$/, "", pre ) ;
-				last = pre ; sub( /^.*[^A-Za-z0-9_-]/, "", last ) ;
-				if ( pre == "" || pre ~ /[;&|(){!`\047"]$/ || last ~ /^(do|then|else|elif|if|while|until|builtin|command|exec|-exec|xargs|nohup|time|sudo|and|or|unless)$/ ) {
-					if ( post ~ /^[ \t]+-0([ \t]|$)/ || post ~ /^[ \t]+-s[ \t]+0([ \t]|$)/ || post ~ /^[ \t]+0[ \t]*(,|=>)/ ) { continue ; }
+				if ( textBefore ~ /\.$/ ) { continue ; }
+				if ( textAfter != "" && textAfter !~ /^[ \t]/ ) { continue ; }
+				sub( /[ \t]+$/, "", textBefore ) ;
+				lastWord = textBefore ; sub( /^.*[^A-Za-z0-9_-]/, "", lastWord ) ;
+				if ( textBefore == "" || textBefore ~ /[;&|(){!`\047"]$/ || lastWord ~ /^(do|then|else|elif|if|while|until|builtin|command|exec|-exec|xargs|nohup|time|sudo|and|or|unless)$/ ) {
+					if ( textAfter ~ /^[ \t]+-0([ \t]|$)/ || textAfter ~ /^[ \t]+-l([ \t]|$)/ || textAfter ~ /^[ \t]+-s[ \t]+0([ \t]|$)/ || textAfter ~ /^[ \t]+0[ \t]*(,|=>)/ ) { continue ; }
 					return 1 ;
 				}
 			}
@@ -660,22 +613,17 @@ rigGuard(){ ## list file, then the files
 		}
 	' "$@"
 }
-rigList > "$rigTmp/list"
-rigReasons > "$rigTmp/reasons"
-## Every file of sh-test but two: the helper, where the signals of a kept pid are meant to stand, and this check, whose
-## list and controls are the texts of signals. What this check itself sends is read further down.
-## Its own path is resolved, so the check started by a relative path (`bash sh-test/common/...`) still leaves itself out.
+## All of sh-test but the helper and this check, whose list and controls are texts of signals; its own path is resolved.
 case "$0" in */*) rigSelf="$( cd "${0%/*}" && pwd -P )/${0##*/}" ;; *) rigSelf="$( pwd -P )/$0" ;; esac
 rigSelf="${rigSelf#"$( cd "$rigTest" && pwd -P )"/}"
 ( cd "$rigTest" && find . -type f | LC_ALL=C sed 's|^\./||' | LC_ALL=C grep -v -x -F -e 'check-fixtures/rig-processes.include.sh' -e "$rigSelf" | LC_ALL=C sort ) > "$rigTmp/files"
 rigAssert "control: the files of sh-test are read, the runner, the fixtures and the checks among them, and none has a space in its name" \
-	"$( [ "$( wc -l < "$rigTmp/files" | LC_ALL=C tr -d ' ' )" -ge 200 ] && echo many ) $( LC_ALL=C grep -c -x -F -e 'AgentsRunTests.sh' -e 'check-fixtures/manager-screen.driver.py' -e 'check-fixtures/AgentsHarnessHooks.legacy.sh' -e 'board/AgentsReviewFlowCheck.test.sh' "$rigTmp/files" || : ) $( LC_ALL=C grep -c ' ' "$rigTmp/files" || : )" "many 4 0"
-rigGuardOut="$( cd "$rigTest" && rigGuard "$rigTmp/list" $( cat "$rigTmp/files" ) )"
+	"$( [ "$( wc -l < "$rigTmp/files" )" -ge 200 ] && echo many ) $( LC_ALL=C grep -c -x -e 'AgentsRunTests\.sh' -e 'check-fixtures/manager-screen\.driver\.py' -e 'check-fixtures/AgentsHarnessHooks\.legacy\.sh' -e '.*/AgentsReviewFlowCheck\.test\.sh' "$rigTmp/files" || : ) $( LC_ALL=C grep -c ' ' "$rigTmp/files" || : )" "many 4 0"
+rigGuardOut="$( cd "$rigTest" && rigGuard "$rigTmp/list" $( < "$rigTmp/files" ) )"
 rigAssert "every signal of sh-test outside the helper is on the list, and every line of the list stands in the code as often as it says (a signal to a pid that was kept goes through the helper, or is listed with the reason its target cannot be gone and its number given again)" "${rigGuardOut:-none}" "none"
 rigAssert "every line of the list gives its reason: one of the named ones, or one written out" \
-	"$( LC_ALL=C awk -F'|' 'FNR == NR { reasonNamed[$1] = 1 ; next ; } { if ( substr( $4, 1, 1 ) == "@" ? ! ( $4 in reasonNamed ) : length( $4 ) < 20 ) { bad++ ; } ; } END { print FNR + 0 " lines, " bad + 0 " without a reason" ; }' "$rigTmp/reasons" "$rigTmp/list" )" "$( wc -l < "$rigTmp/list" | LC_ALL=C tr -d ' ' ) lines, 0 without a reason"
-rigToolingList > "$rigTmp/tooling.list"
-rigAssert "and every named reason is used, by the list of the checks or by the list of the tooling below, and says why" "$( cat "$rigTmp/list" "$rigTmp/tooling.list" | LC_ALL=C awk -F'|' 'FILENAME == "-" { reasonUsed[$4] = 1 ; next ; } { if ( ! ( $1 in reasonUsed ) || length( $2 ) < 20 ) { bad++ ; } ; } END { print bad + 0 ; }' - "$rigTmp/reasons" )" 0
+	"$( LC_ALL=C awk -F'|' 'FNR == NR { reasonNamed[$1] = 1 ; next ; } { if ( substr( $4, 1, 1 ) == "@" ? ! ( $4 in reasonNamed ) : length( $4 ) < 20 ) { badCount++ ; } ; } END { print FNR + 0 " lines, " badCount + 0 " without a reason" ; }' "$rigTmp/reasons" "$rigTmp/list" )" "$(( $( wc -l < "$rigTmp/list" ) )) lines, 0 without a reason"
+rigAssert "and every named reason is used, by the list of the checks or by the list of the tooling below, and says why" "$( LC_ALL=C awk -F'|' 'FILENAME ~ /list$/ { reasonUsed[$4] = 1 ; next ; } { if ( ! ( $1 in reasonUsed ) || length( $2 ) < 20 ) { badCount++ ; } ; } END { print badCount + 0 ; }' "$rigTmp/list" "$rigTmp/tooling.list" "$rigTmp/reasons" )" 0
 ## CONTROL LINES: the reader does find a new signal, in each shape, takes a listed one, and reads no probe, no comment, no other text
 mkdir -p "$rigTmp/probe/check-fixtures"
 printf '%s\n' '	## a comment that says kill "$probePid" is not read' \
@@ -699,22 +647,21 @@ printf '%s\n' 'Probe.test.sh|2|kill -TERM -- "-$probeOld"|a reason long enough t
 rigAssert "control: with each of them listed nothing is found, and a line of the list that the code holds another number of times is said" \
 	"$( cd "$rigTmp/probe" && rigGuard "$rigTmp/probe/list" Probe.test.sh check-fixtures/probe.py )" 'LIST: Probe.test.sh holds `kill -TERM -- "-$probeOld"` 1 time(s), the list says 2'
 ## END OF CONTROL LINES
-## This check itself: what it sends goes through the helper, and nothing else does. Its list, its reasons and its
-## control lines are texts of signals and are taken out before it is read.
-LC_ALL=C sed -e '/^rigList(){$/,/^}$/d' -e '/^rigToolingList(){$/,/^}$/d' -e '/^rigReasons(){$/,/^}$/d' -e '/^## CONTROL LINES/,/^## END OF CONTROL LINES/d' "$0" > "$rigTmp/Self.test.sh"
+
+## This check itself, its lists and control lines taken out: what it sends goes through the helper.
+LC_ALL=C sed -e '/^## LIST LINES$/,/^## END OF LIST LINES$/d' -e '/^## CONTROL LINES/,/^## END OF CONTROL LINES/d' "$0" > "$rigTmp/Self.test.sh"
 printf '%s\n' 'Self.test.sh|0|nothing of this check is listed|whatever it signals goes through the helper' > "$rigTmp/self.list"
-rigAssert "this check itself sends no signal outside the helper" "$( cd "$rigTmp" && rigGuard "$rigTmp/self.list" Self.test.sh )$( LC_ALL=C grep -c 'rigProcSignal' "$rigTmp/Self.test.sh" | LC_ALL=C awk '{ print ( $1 > 5 ) ? "" : " and too few through the helper: " $1 ; }' )" ""
+rigAssert "this check itself sends no signal outside the helper" "$( cd "$rigTmp" && rigGuard "$rigTmp/self.list" Self.test.sh )$( LC_ALL=C awk '/rigProcSignal/ { signalCount++ ; } END { print ( signalCount > 5 ) ? "" : " and too few through the helper: " signalCount + 0 ; }' "$rigTmp/Self.test.sh" )" ""
 
 echo "-- 3. the same guard over the tooling: every signal of sh-lib, sh-scripts and builders is on its own list --"
 ( cd "$rigPackage" && find sh-lib sh-scripts builders ../myx.distro-.local/sh-lib/markdown ../myx.distro-.local/sh-lib/output -type f ! -name '*.md' ! -name '*.keep' | LC_ALL=C sort ) > "$rigTmp/tooling.files"
 rigAssert "control: the files of the tooling are read, the harness, the spawn proxy, the console template and the builders among them, and none has a space in its name" \
-	"$( [ "$( wc -l < "$rigTmp/tooling.files" | LC_ALL=C tr -d ' ' )" -ge 150 ] && echo many ) $( LC_ALL=C grep -c -x -F -e 'sh-lib/harness/AgentsUniversalHarness.sh' -e 'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include' -e 'sh-lib/manager/AgentsConsoleShellScript.template.sh' -e 'sh-scripts/DistroAgentsTools.fn.sh' -e 'builders/source-prepare/1201-agents-indices.sh' "$rigTmp/tooling.files" || : ) $( LC_ALL=C grep -c ' ' "$rigTmp/tooling.files" || : )" "many 5 0"
-rigToolingOut="$( cd "$rigPackage" && rigGuard "$rigTmp/tooling.list" $( cat "$rigTmp/tooling.files" ) )"
+	"$( [ "$( wc -l < "$rigTmp/tooling.files" )" -ge 150 ] && echo many ) $( LC_ALL=C grep -c -x -e 'sh-lib/.*/AgentsUniversalHarness\.sh' -e 'sh-lib/.*/AgentsTools\.InternOpAgentSpawnProxy\.include' -e 'sh-lib/.*/AgentsConsoleShellScript\.template\.sh' -e 'sh-scripts/DistroAgentsTools\.fn\.sh' -e 'builders/.*/1201-agents-indices\.sh' "$rigTmp/tooling.files" || : ) $( LC_ALL=C grep -c ' ' "$rigTmp/tooling.files" || : )" "many 5 0"
+rigToolingOut="$( cd "$rigPackage" && rigGuard "$rigTmp/tooling.list" $( < "$rigTmp/tooling.files" ) )"
 rigAssert "every signal of the tooling is on its list, and every line of the list stands in the code as often as it says (a signal sent after a wait keeps its process by when it began, or is listed with where its target comes from)" "${rigToolingOut:-none}" "none"
 rigAssert "every line of that list gives its reason: one of the named ones, or one written out" \
-	"$( LC_ALL=C awk -F'|' 'FNR == NR { reasonNamed[$1] = 1 ; next ; } { if ( substr( $4, 1, 1 ) == "@" ? ! ( $4 in reasonNamed ) : length( $4 ) < 20 ) { bad++ ; } ; } END { print FNR + 0 " lines, " bad + 0 " without a reason" ; }' "$rigTmp/reasons" "$rigTmp/tooling.list" )" "$( wc -l < "$rigTmp/tooling.list" | LC_ALL=C tr -d ' ' ) lines, 0 without a reason"
-## What is left unsafe in the tooling is said so on its line, and counted here: a place that is made safe changes its
-## text, so its line and this count go with it, and a new one cannot be added quietly as one more of them.
+	"$( LC_ALL=C awk -F'|' 'FNR == NR { reasonNamed[$1] = 1 ; next ; } { if ( substr( $4, 1, 1 ) == "@" ? ! ( $4 in reasonNamed ) : length( $4 ) < 20 ) { badCount++ ; } ; } END { print FNR + 0 " lines, " badCount + 0 " without a reason" ; }' "$rigTmp/reasons" "$rigTmp/tooling.list" )" "$(( $( wc -l < "$rigTmp/tooling.list" ) )) lines, 0 without a reason"
+## What is left unsafe says so on its line and is counted here, so a new one cannot be added quietly.
 rigAssert "what is left by the number alone says so: the places not safe, and those not proved, by their lines and how often they stand" \
 	"$( LC_ALL=C awk -F'|' 'index( $4, "NOT SAFE, LEFT: " ) == 1 { unsafeLines++ ; unsafePlaces += $2 ; } index( $4, "NOT PROVED, LEFT: " ) == 1 { unprovedLines++ ; unprovedPlaces += $2 ; } END { print "not safe " unsafeLines + 0 " lines " unsafePlaces + 0 " places, not proved " unprovedLines + 0 " lines " unprovedPlaces + 0 " places" ; }' "$rigTmp/tooling.list" )" \
 	"not safe 7 lines 14 places, not proved 0 lines 0 places"

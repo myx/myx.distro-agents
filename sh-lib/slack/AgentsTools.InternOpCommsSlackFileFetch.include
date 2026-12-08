@@ -146,10 +146,10 @@ case "$1" in
 			## once there (AgentsToolsCommsCacheSlackFile), and every later ask for the same file is a
 			## copy, not a fresh GET. Falls through to the direct fetch below on any cache miss.
 			if [ -n "$fetchChannel" ] && [ -n "$fetchTs" ] ; then
-				local cacheFilePath="" cacheRc=0
-				type AgentsToolsCommsCacheSlackDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
-				if AgentsToolsCommsCacheSlackDir "$memberName" "$fetchAsBot" "$fetchChannel" ; then
-					cacheFilePath="$( AgentsToolsCommsCacheSlackFile "$memberName" "$agentsCommsCacheDir" "$fetchTs" "$fetchFileId" "${infoName:-file}" "$fetchAsBot" )" || cacheRc=$?
+				local cacheFilePath="" cacheRc=0 fetchCacheDir=""
+				type AgentsToolsCommsCacheSlackDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
+				if AgentsToolsCommsCacheSlackDirInto fetchCacheDir "$memberName" "$fetchAsBot" "$fetchChannel" ; then
+					cacheFilePath="$( AgentsToolsCommsCacheSlackFile "$memberName" "$fetchCacheDir" "$fetchTs" "$fetchFileId" "${infoName:-file}" "$fetchAsBot" )" || cacheRc=$?
 				else
 					cacheRc=1
 				fi

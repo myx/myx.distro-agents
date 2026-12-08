@@ -11,7 +11,7 @@ AgentsToolsOwnerSetupRow(){
 	printf '  %s %s %s\n' "$1" "${rowDots:${#1}}" "$2"
 }
 
-## Every hook script settings.json runs must be executable: a native client reads a missing one as ALLOW.
+## Every hook script settings.json runs must be executable (a client reads a missing one as ALLOW). rc 1 blocked, 2 blocked and --apply closes it.
 AgentsToolsOwnerSetupHookScriptsRow(){
 	local hookRowList="" hookRowEntry hookRowScript hookRowMissing=""
 	if [ -f "$1/.claude/settings.json" ] && ! hookRowList="$( MYX_CLAUDEVERIFY_LIST_HOOK_SCRIPTS=1 \
@@ -24,9 +24,7 @@ AgentsToolsOwnerSetupHookScriptsRow(){
 			echo "  fix:  repair the JSON in the file above, then re-run this check"
 		}
 		AgentsToolsOwnerSetupRow "Workspace hooks" "UNREADABLE"
-		setupBlockers="$setupBlockers WORKSPACE_HOOK_SCRIPTS"
-		setupRc=1
-		return 0
+		return 1
 	fi
 	while IFS=$'\t' read -r hookRowEntry hookRowScript ; do
 		[ -n "$hookRowScript" ] || continue
@@ -50,15 +48,12 @@ AgentsToolsOwnerSetupHookScriptsRow(){
 		echo "        its script, or remove the entry from the file above"
 	}
 	AgentsToolsOwnerSetupRow "Workspace hooks" "MISSING SCRIPT"
-	setupNeedsApply="yes"
-	setupBlockers="$setupBlockers WORKSPACE_HOOK_SCRIPTS"
-	setupRc=1
+	return 2
 }
 
-AgentsToolsOwnerSetupMcpRegistrationRow(){
+AgentsToolsOwnerSetupMcpRegistrationRow(){ ## workspace, the tool path; rc 1 blocked, 2 blocked and --apply closes it
 	local mcpRowOut mcpRowRc mcpRowLine mcpRowMissing="" mcpRowUnreadable="" mcpRowUnknown=""
 	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.include"
-	type AgentsToolsClientToolPolicyClaudeMcpServersJson > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
 	if [ -z "$MYXROOT" ] ; then
 		mcpRowUnknown="        MYXROOT is empty, so the entries $1/.mcp.json should carry cannot be computed"$'\n'
 	elif [ ! -f "$1/.mcp.json" ] ; then
@@ -90,6 +85,7 @@ AgentsToolsOwnerSetupMcpRegistrationRow(){
 	if [ ! -f "$HOME/.claude/settings.json" ] ; then
 		mcpRowMissing="${mcpRowMissing}        $HOME/.claude/settings.json is absent"$'\n'
 	else
+		type AgentsToolsClientToolPolicyClaudeMcpServersJson > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
 		mcpRowRc=0
 		mcpRowOut="$( MYX_CLAUDEVERIFY_MCP_SERVERS_JSON="$( AgentsToolsClientToolPolicyClaudeMcpServersJson )" \
 			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsClaudeSettingsVerify.awk" \
@@ -131,9 +127,7 @@ AgentsToolsOwnerSetupMcpRegistrationRow(){
 			echo "  fix:  repair the JSON in the file above, then re-run this check"
 		}
 		AgentsToolsOwnerSetupRow "MCP servers" "UNREADABLE"
-		setupBlockers="$setupBlockers MCP_REGISTRATION"
-		setupRc=1
-		return 0
+		return 1
 	fi
 	if [ -n "$mcpRowMissing" ] ; then
 		[ "$setupOperation" != "--check" ] || {
@@ -145,10 +139,7 @@ AgentsToolsOwnerSetupMcpRegistrationRow(){
 			echo "  fix:  $2 --make-workspace-integrations"
 		}
 		AgentsToolsOwnerSetupRow "MCP servers" "MISSING"
-		setupNeedsApply="yes"
-		setupBlockers="$setupBlockers MCP_REGISTRATION"
-		setupRc=1
-		return 0
+		return 2
 	fi
 	if [ -n "$mcpRowUnknown" ] ; then
 		[ "$setupOperation" != "--check" ] || {
@@ -163,13 +154,13 @@ AgentsToolsOwnerSetupMcpRegistrationRow(){
 	AgentsToolsOwnerSetupRow "MCP servers" "registered"
 }
 
-## The CLAUDE_PERMISSIONS row: the fixed grants alone, not those projected from the registry.
+## The CLAUDE_PERMISSIONS row, the fixed grants alone; rc 1 blocked, 2 blocked and --apply closes it.
 AgentsToolsOwnerSetupClaudePermissionsRow(){
 	local permRowOut permRowRc=0 permRowLine permRowMissing=""
-	type AgentsToolsClientToolPolicyClaudeAllowJson > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
 	if [ ! -f "$HOME/.claude/settings.json" ] ; then
 		permRowMissing="        $HOME/.claude/settings.json is absent"$'\n'
 	else
+		type AgentsToolsClientToolPolicyClaudeAllowJson > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
 		permRowOut="$( MYX_CLAUDEVERIFY_ALLOW_JSON="$( AgentsToolsClientToolPolicyClaudeAllowJson )" \
 			MYX_CLAUDEVERIFY_DENY_JSON="$( AgentsToolsClientToolPolicyClaudeDenyJson )" \
 			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsClaudeSettingsVerify.awk" \
@@ -187,9 +178,7 @@ AgentsToolsOwnerSetupClaudePermissionsRow(){
 				echo "  fix:  repair the JSON in the file above, then re-run this check"
 			}
 			AgentsToolsOwnerSetupRow "Claude permissions" "UNREADABLE"
-			setupBlockers="$setupBlockers CLAUDE_PERMISSIONS"
-			setupRc=1
-			return 0
+			return 1
 		fi
 	fi
 	if [ -z "$permRowMissing" ] ; then
@@ -206,18 +195,15 @@ AgentsToolsOwnerSetupClaudePermissionsRow(){
 		echo "  fix:  $2 --make-workspace-integrations"
 	}
 	AgentsToolsOwnerSetupRow "Claude permissions" "MISSING"
-	setupNeedsApply="yes"
-	setupBlockers="$setupBlockers CLAUDE_PERMISSIONS"
-	setupRc=1
+	return 2
 }
 
-## Block 1's narrative of a diagnosed domain; setupBlock1Printed keeps the header from repeating.
+## Block 1's narrative of a diagnosed domain, on a bare call only.
 AgentsToolsOwnerSetupBlock1Verdict(){
 	[ -z "$setupOperation" ] && [ -z "$setupAllWorkspaces" ] || return 0
 	local verdictDomain="$1"
 	echo ""
 	echo "Block 1:"
-	setupBlock1Printed="yes"
 	if [ -n "$setupNeedsApply" ] ; then
 		echo "This workspace is not set up for $verdictDomain yet -- Block 2's command below (it ends in --apply) closes what's fixable automatically."
 		[ -z "$setupSetupSteps" ] || {
@@ -235,11 +221,11 @@ AgentsToolsOwnerSetupBlock1Verdict(){
 	fi
 }
 
-## The CLIENT_ACCESS_ROOTS row: the fallback fragment against the resolved set, root for root.
+## The CLIENT_ACCESS_ROOTS row, the fallback fragment against the resolved set; rc 1 no grants at all.
 AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the extra `why:` lines (may be empty)
 	local fragCli="$1" fragHere="$2" fragToolPath="$3" fragWhy="$4"
 	local fragRoots fragCurrent fragLine fragStale fragMissing
-	if [ ! -s "$fragHere/.claude/copilot-add-dir.fragment" ] && { [ -f "${fragHere%/}/.local/agents/grants.index" ] || ( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" && AgentsToolsGrantsIndexText "$fragHere" ) > /dev/null 2>&1 ; } ; then
+	if [ ! -s "$fragHere/.claude/copilot-add-dir.fragment" ] && { [ -f "${fragHere%/}/.local/agents/grants.index" ] || ( type AgentsToolsGrantsIndexText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" && AgentsToolsGrantsIndexText "$fragHere" ) > /dev/null 2>&1 ; } ; then
 		[ "$setupOperation" != "--check" ] || {
 			echo "CLIENT_ACCESS_ROOTS: WARN"
 			echo "  warn: no access fragment: $fragCli gets the spawned member roots off"
@@ -257,12 +243,10 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 			echo "  fix:  $fragToolPath --make-workspace-integrations"
 		}
 		AgentsToolsOwnerSetupRow "Skill access roots" "NO GRANTS"
-		setupNeedsApply="yes"
-		setupBlockers="$setupBlockers CLIENT_ACCESS_ROOTS"
-		setupRc=1
+		return 1
 	else
 		fragRoots="$( LC_ALL=C awk -F'\t' '{ rootPath = ( NF >= 2 ? $2 : $0 ) ; if ( rootPath ~ /^\// ) { print rootPath ; } ; }' "$fragHere/.claude/copilot-add-dir.fragment" )"
-		fragCurrent="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" ; AgentsToolsClientAccessRoots "$fragHere" )"
+		fragCurrent="$( type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" ; AgentsToolsClientAccessRoots "$fragHere" )"
 		fragStale="$( LC_ALL=C awk 'NR == FNR { haveRoot[$0] = 1 ; next ; } $0 != "" && ! ( $0 in haveRoot ) { print ; }' <( printf '%s\n' "$fragCurrent" ) - <<< "$fragRoots" )"
 		fragMissing="$( LC_ALL=C awk 'NR == FNR { haveRoot[$0] = 1 ; next ; } $0 != "" && ! ( $0 in haveRoot ) { print ; }' <( printf '%s\n' "$fragRoots" ) - <<< "$fragCurrent" )"
 		if [ -z "$fragStale" ] && [ -z "$fragMissing" ] ; then
@@ -293,15 +277,13 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 
 ## A harness leg has no binary: its Agents<Name>Harness.sh file is its presence.
 AgentsToolsSpawnCliPresent(){
-	local presentHead
 	case "$1" in
 		## A -native name is on no PATH: the vendor binary is.
 		claude-native) command -v claude >/dev/null 2>&1 || return 1 ; return 0 ;;
 		copilot-native) command -v copilot >/dev/null 2>&1 || return 1 ; return 0 ;;
 		grok-native) command -v grok >/dev/null 2>&1 || return 1 ; return 0 ;;
 	esac
-	presentHead="$( LC_ALL=C tr 'abcdefghijklmnopqrstuvwxyz' 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' <<< "${1:0:1}" )"
-	[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$presentHead${1:1}Harness.sh" ] || return 0
+	[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$( LC_ALL=C tr 'abcdefghijklmnopqrstuvwxyz' 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' <<< "${1:0:1}" )${1:1}Harness.sh" ] || return 0
 	command -v "$1" >/dev/null 2>&1
 }
 
@@ -352,13 +334,10 @@ AgentsToolsOwnerSetupConsoleRow(){ ## console, workspace, the tool path, stale t
 		AgentsToolsOwnerSetupRow "Agents console" "current"
 		return 0
 	fi
-	setupNeedsApply="yes"
-	setupBlockers="$setupBlockers AGENTS_CONSOLE_SCRIPT"
-	setupRc=1
 	return "$consoleRc"
 }
 
-## The WORKSPACE_TRUSTED row: the verifier prints neither OK nor MISSING where the file is unreadable.
+## The WORKSPACE_TRUSTED row; rc 1 not accepted. An unreadable file gets neither OK nor MISSING.
 AgentsToolsOwnerSetupTrustRow(){ ## workspace, the tool path, domain, undetermined-case lines
 	local trustLine=""
 	if [ -f "$HOME/.claude.json" ] ; then
@@ -381,9 +360,7 @@ AgentsToolsOwnerSetupTrustRow(){ ## workspace, the tool path, domain, undetermin
 				echo "  fix:  $2 --owner-setup-$3 --apply"
 			}
 			AgentsToolsOwnerSetupRow "Workspace trust" "NOT ACCEPTED"
-			setupNeedsApply="yes"
-			setupBlockers="$setupBlockers WORKSPACE_TRUSTED"
-			setupRc=1
+			return 1
 		;;
 		*)
 			[ "$setupOperation" != "--check" ] || {
@@ -398,7 +375,7 @@ AgentsToolsOwnerSetupTrustRow(){ ## workspace, the tool path, domain, undetermin
 	esac
 }
 
-## The SPAWN_TIER_NORMAL row of a one-CLI domain: read only where the scope exists, as a --select creates it.
+## The SPAWN_TIER_NORMAL row, read only where the scope exists, as a --select creates it; rc 1 not set, 2 another CLI.
 AgentsToolsOwnerSetupTierRow(){ ## workspace, the tool path, domain, another-CLI warn line
 	local tierCli=""
 	type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
@@ -415,9 +392,7 @@ AgentsToolsOwnerSetupTierRow(){ ## workspace, the tool path, domain, another-CLI
 			echo "  fix:  $2 --owner-setup-$3 --apply"
 		}
 		AgentsToolsOwnerSetupRow "CLI selection" "NOT SET (spawn refused)"
-		setupNeedsApply="yes"
-		setupBlockers="$setupBlockers SPAWN_TIER_NORMAL"
-		setupRc=1
+		return 1
 	elif [ "$tierCli" = "$3" ] ; then
 		[ "$setupOperation" != "--check" ] || echo "SPAWN_TIER_NORMAL: OK"
 		AgentsToolsOwnerSetupRow "CLI selection" "$3"
@@ -428,17 +403,16 @@ AgentsToolsOwnerSetupTierRow(){ ## workspace, the tool path, domain, another-CLI
 			echo "  fix:  $2 --owner-setup-$3 --set-as-default --apply"
 		}
 		AgentsToolsOwnerSetupRow "CLI selection" "$tierCli"
-		setupNeedsApply="yes" ; setupApplyDefault="yes"
+		return 2
 	fi
 }
 
-## A harness check run through its interpreter, so a lost execute bit is no fault.
+## A harness check run through its interpreter, so a lost execute bit is no fault; returns the check's own status.
 AgentsToolsOwnerSetupTestRun(){ ## check under sh-test, what a failure means (may be empty), its own arguments...
-	local runCheck="$1" runFail="$2" runOut="" runRc=0
+	local runCheck="$1" runFail="$2" runRc=0
 	shift 2
-	runOut="$( bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/$runCheck" "$@" 2>&1 )" || runRc=$?
-	printf '%s\n' "$runOut"
-	[ "$runRc" = 0 ] && return 0
+	bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/$runCheck" "$@" 2>&1 || runRc=$?
+	[ "$runRc" != 0 ] || return 0
 	[ -z "$runFail" ] || printf '%s\n' "$runFail"
-	setupRc=1
+	return "$runRc"
 }

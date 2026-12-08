@@ -147,8 +147,7 @@ rigExpect "and the settings file is still there" \
 ## CLIENT_ACCESS_ROOTS: the access fragment is only a fallback for the member roots off
 ## grants.index, so its absence is a WARN while the index is usable, and a FAIL only with
 ## neither. A stand-in claude first on PATH, so no vendor binary runs. The index is made
-## unusable by pointing harnessHere, the lib directory the grants code loads from, at an
-## empty directory, with no index file left in the rig.
+## unusable by an origin copy with no grants awk, with no index file left in the rig.
 printf '#!/bin/sh\nexit 0\n' > "$rigTmp/bin/claude" && chmod +x "$rigTmp/bin/claude"
 rm -f -- "$rigWs/.claude/copilot-add-dir.fragment"
 rigAccessCheck(){ ## extra env assignments
@@ -158,12 +157,12 @@ rigAccessCheck(){ ## extra env assignments
 }
 rigExpect "access roots: no fragment, grants.index usable, is a WARN" \
 	"$( rigAccessCheck RIG_NONE=1 )" "CLIENT_ACCESS_ROOTS: WARN"
-mkdir -p "$rigTmp/no-lib"
+mkdir -p "$rigTmp/no-lib" && cp -RL "$MDLT_ORIGIN/myx" "$rigTmp/no-lib/myx" && rm -f "$rigTmp/no-lib/myx/myx.distro-agents/sh-lib/grants/"*.awk
 rm -f -- "$rigWs/.local/agents/grants.index"
 rigExpect "access roots: neither grants.index nor a fragment is a FAIL" \
-	"$( rigAccessCheck harnessHere="$rigTmp/no-lib" )" "CLIENT_ACCESS_ROOTS: FAIL"
+	"$( rigAccessCheck MDLT_ORIGIN="$rigTmp/no-lib" )" "CLIENT_ACCESS_ROOTS: FAIL"
 rigExpect "and it says neither gives the roots" \
-	"$( rigAccessCheck harnessHere="$rigTmp/no-lib" )" "neither grants.index nor an access fragment"
+	"$( rigAccessCheck MDLT_ORIGIN="$rigTmp/no-lib" )" "neither grants.index nor an access fragment"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ OWNER SETUP CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

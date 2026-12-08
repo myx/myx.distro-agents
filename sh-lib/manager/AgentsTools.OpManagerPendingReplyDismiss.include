@@ -37,7 +37,7 @@
 			agentsAuthorityRefusing="yes"
 			AgentsToolsAuthorityGate "dismiss question $managerPendingId" "$managerPendingId" "$dismissAskerRecord" "" console \
 				"$dismissOp" --id "$managerPendingId" --reason "$dismissReason" || :
-			AgentsToolsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }
+			AgentsToolsAuthorityExit agentsAuthorityExit || { set +e ; return "$agentsAuthorityExit" ; }
 		fi
 		dismissAccount="$( AgentsToolsManagerPendingAccount )"
 		dismissOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberPendingReply.include" \

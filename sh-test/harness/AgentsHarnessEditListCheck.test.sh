@@ -16,7 +16,7 @@ set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigField="$rigHere/harness/AgentsHarnessJsonField.awk"
 rigFormat="$rigHere/transcript/AgentsSessionTranscriptFormat.awk"
-rigPost="$rigHere/event-track/AgentsTools.InternOpEventTrackPost.include"
+rigPost="$( echo "$rigHere"/*/AgentsTools.EventTrackPost.include )"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
 rigRefuse(){
@@ -249,9 +249,7 @@ cat > "$rigTmp/lines" <<'RIG_LINES_EOF'
 2030-01-01T00:01:06Z TOOL Edit path=/w/sh-lib/Bad.sh edits=2 -> error "ERROR: edit 2 of 2 failed, none was applied: old_string not found in /w/sh-lib/Bad.sh -- nothing was written" 120B/1L 3ms
 RIG_LINES_EOF
 mkdir -p "$rigTmp/render-ws/.local/.agents" "$rigTmp/post"
-## Sourced with a first argument that names no op, the include only defines its functions.
 (
-	set -- --rig-none
 	MDSC_CMD=rig
 	unset MDAT_SKILLSET_ROOT
 	. "$rigPost"

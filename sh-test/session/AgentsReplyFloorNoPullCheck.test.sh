@@ -31,7 +31,7 @@ rigReturn(){ ## stale | news
 		. "$1/sh-lib/session/AgentsTools.SessionChat.include" > /dev/null 2>&1 || exit 1
 		. "$1/sh-lib/session/AgentsTools.SessionTranscript.include" > /dev/null 2>&1 || exit 1
 		AgentsToolsCommsCacheInterest(){ : > "$RIG_TMP/interest" ; }
-		AgentsToolsCommsCacheSlackDir(){ agentsCommsCacheDir="$RIG_TMP/cache" ; agentsCommsCacheAt=0 ; agentsCommsCacheNewest=5 ; [ "$RIG_CASE" != news ] || mkdir -p "$agentsCommsCacheDir" ; return 0 ; }
+		AgentsToolsCommsCacheSlackDirInto(){ printf -v "$1" %s "$RIG_TMP/cache" ; agentsCommsCacheAt=0 ; agentsCommsCacheNewest=5 ; [ "$RIG_CASE" != news ] || mkdir -p "$RIG_TMP/cache" ; return 0 ; }
 		AgentsToolsCommsCacheState(){ [ "$RIG_CASE" = news ] ; }
 		AgentsToolsCommsCacheServe(){ printf "rendered\n" ; }
 		AgentsToolsSessionChatImport(){ : > "$RIG_TMP/imported" ; }

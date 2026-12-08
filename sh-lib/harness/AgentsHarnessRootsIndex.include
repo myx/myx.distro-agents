@@ -37,7 +37,6 @@
 ##   grant <TAB> <root> <TAB> <resolved...>      the declared grants
 ##   end
 
-agentsRootsIndexHere="${harnessHere:-$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib}"
 type AgentsToolsTeamGrantWorkspaces >/dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 agentsRootsIndexHeader="myx.distro harness.roots.index 4"
 
@@ -82,9 +81,9 @@ AgentsHarnessRootsFingerprint(){ ## workspace
 		printGrants+=( "grants:$printGrantRoot/.local/agents/permissions.registry" )
 	done
 	for printEntry in \
-		"producer:$agentsRootsIndexHere/client/AgentsTools.ClientAccessRoots.include" \
-		"index:$agentsRootsIndexHere/harness/AgentsHarnessRootsIndex.include" \
-		"team:$agentsRootsIndexHere/team-data/AgentsTools.TeamRegistry.include" \
+		"producer:$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" \
+		"index:$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRootsIndex.include" \
+		"team:$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" \
 		"members:$printWorkspace/.local/agents/members.index" \
 		"pointers:${HOME:-}/.agents/magic-team/permissions.registry" \
 		"places:$printWorkspace/.local/agents/directories.registry" \

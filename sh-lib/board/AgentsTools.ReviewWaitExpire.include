@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.ReviewWaitExpire.include -- Records the ending once per review entry and prints the Wait result the session ends on.
+## Sourced by the review limit of a wait (AgentsHarnessWait.include), inside a function, with: who, spawn id
+
+type AgentsReviewItemOfSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
+type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+local exItem exPath exSince exFile exMark="" exLimit
+exItem="$( AgentsReviewItemOfSession "$2" )" || return 1
+exPath="$( AgentsToolsDecisionsItemPath "$exItem" )" || return 1
+exSince="$( AgentsToolsDecisionsField "$exPath" review-since-epoch )"
+type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
+AgentsSessionMarkerFileInto exFile "$2" review-expired || exFile=""
+[ -z "$exFile" ] || [ ! -f "$exFile" ] || IFS= read -r exMark < "$exFile" || :
+exLimit="$( AgentsReviewWaitLimit )"
+if [ "$exMark" != "$exSince" ] ; then
+	AgentsReviewRecord "$1" "$exItem" dismissed "review-wait-expired: no verdict within ${exLimit}s; the item stays in review" ENDING "$2"
+	[ -z "$exFile" ] || { mkdir -p "${exFile%/*}" 2> /dev/null && printf '%s\n' "$exSince" > "$exFile" 2> /dev/null ; } || :
+fi
+printf 'WAIT-RESULT: DISMISSED\nWAIT-DISMISSED-BY: tooling (review-wait-expired: no verdict on %s within %ss; it stays in review)\n' "${exItem%.md}" "$exLimit"
+return 0

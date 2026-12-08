@@ -125,7 +125,7 @@ case "$1" in
 			return $?
 		;;
 		--intern-op-comms-slack-send-message)
-			type AgentsToolsCommsSlackAliasShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.InternOpCommsSlackSend.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.InternOpCommsSlackSend.include"
 			return $?
 		;;
 		*)

@@ -79,7 +79,7 @@ rigStart(){ ## scenario directory name
 ## writer; given an extra env value, the same server with a changed registration.
 rigRegister(){ ## workspace [extra env value]
 	(
-		harnessHere="$rigHere" ; . "$rigHere/harness/AgentsHarnessMcpConfig.include" || exit 1
+		. "$rigHere/harness/AgentsHarnessMcpConfig.include" || exit 1
 		AgentsHarnessMcpSpecReset
 		if [ -n "${2:-}" ] ; then
 			AgentsHarnessMcpSpecAdd rigmcp "$rigTmp/bin/rigmcp" 2 RIG_MCP_PROBE rig-not-a-credential RIG_MCP_EXTRA "$2"
@@ -93,7 +93,7 @@ rigRegister(){ ## workspace [extra env value]
 ## workspace's own primary sources, and on a machine that registers myx.common there the rig enumerated a real server.
 rigRegisterNone(){ ## workspace
 	(
-		harnessHere="$rigHere" ; . "$rigHere/harness/AgentsHarnessMcpConfig.include" || exit 1
+		. "$rigHere/harness/AgentsHarnessMcpConfig.include" || exit 1
 		AgentsHarnessMcpSpecReset
 		AgentsHarnessMcpIndexText "$1" use-spec
 	)
@@ -102,7 +102,7 @@ rigRegisterNone(){ ## workspace
 rigHookIndex(){ ## workspace, matcher, absolute script
 	mkdir -p "$1/.local/agents"
 	(
-		harnessHere="$rigHere" ; . "$rigHere/harness/AgentsHarnessHooksLoad.include" && AgentsHarnessHooksRecordsComputed \
+		. "$rigHere/harness/AgentsHarnessHooksLoad.include" && AgentsHarnessHooksRecordsComputed \
 			&& AgentsHarnessHooksIndexText "$agentsHooksRecords"$'PreToolUse\tall\trig-record\t'"$2"$'\t'"$3"$'\t\n'
 	) > "$1/.local/agents/harness.hooks.index" || rigRefuse "the rig's hook index could not be written"
 }

@@ -8,7 +8,7 @@
 ## search result, and one spelling shared between them would make a later change to
 ## either silently change the other.
 AgentsHarnessSearchField(){ ## response JSON, path
-	LC_ALL=C awk -v path="$2" -v optional=1 -f "$harnessHere/harness/AgentsHarnessJsonField.awk" <<< "$1" 2>/dev/null || :
+	LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$1" 2>/dev/null || :
 }
 
 ## One array of {Text, FirstURL} records, rendered under its own denominator. Both
@@ -32,7 +32,7 @@ AgentsHarnessSearchTopics(){ ## response JSON, array path, heading, cap, allowed
 			topicsSkipped=$(( topicsSkipped + 1 ))
 			continue
 		fi
-		if ! SEARCH_URL="$topicsUrl" SEARCH_ALLOWED="$5" SEARCH_BLOCKED="$6" SEARCH_ALWAYS="$( WEB_URL="$topicsUrl" WEB_ALLOW="$8" WEB_DENY="$7" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessUrlPolicy.awk" )" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessUrlDomainFilter.awk" ; then
+		if ! SEARCH_URL="$topicsUrl" SEARCH_ALLOWED="$5" SEARCH_BLOCKED="$6" SEARCH_ALWAYS="$( WEB_URL="$topicsUrl" WEB_ALLOW="$8" WEB_DENY="$7" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlPolicy.awk" )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlDomainFilter.awk" ; then
 			topicsDropped=$(( topicsDropped + 1 ))
 			continue
 		fi
@@ -47,13 +47,13 @@ AgentsHarnessSearchTopics(){ ## response JSON, array path, heading, cap, allowed
 
 ## Whether the domain lists keep a url: rc 0 when they do.
 AgentsHarnessSearchUrlKept(){ ## url, allowed domains, blocked domains, denied prefixes, default allow prefixes
-	SEARCH_URL="$1" SEARCH_ALLOWED="$2" SEARCH_BLOCKED="$3" SEARCH_ALWAYS="$( WEB_URL="$1" WEB_ALLOW="$5" WEB_DENY="$4" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessUrlPolicy.awk" )" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessUrlDomainFilter.awk"
+	SEARCH_URL="$1" SEARCH_ALLOWED="$2" SEARCH_BLOCKED="$3" SEARCH_ALWAYS="$( WEB_URL="$1" WEB_ALLOW="$5" WEB_DENY="$4" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlPolicy.awk" )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlDomainFilter.awk"
 }
 
 ## JSON string body of a text for the service search requests: the harness core owns it, since the wire files do not all define one.
 AgentsHarnessSearchJson(){ ## raw text
 	local jsonOut
-	jsonOut="$( printf '%sX' "$1" | LC_ALL=C awk -f "$harnessHere/mcp/AgentsMcpJsonEscape.awk" )"
+	jsonOut="$( printf '%sX' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 	printf '%s' "${jsonOut%X}"
 }
 
@@ -303,7 +303,7 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 	elif [ "$searchHtmlStatus" != "200" ] ; then
 		searchBlockedWhy="it answered HTTP $searchHtmlStatus, its block page rather than a result page"
 	else
-		searchRows="$( LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessSearchHtml.awk" "$harnessScratch/search.html" 2>/dev/null )"
+		searchRows="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearchHtml.awk" "$harnessScratch/search.html" 2>/dev/null )"
 		if [ -z "$searchRows" ] ; then
 			if LC_ALL=C grep -q 'no-results' "$harnessScratch/search.html" 2>/dev/null ; then
 				searchHtmlNone=1
@@ -322,7 +322,7 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 	searchAbstractUrl="$( AgentsHarnessSearchField "$searchBody" AbstractURL )"
 	if [ -n "$searchAbstract" ] ; then
 		searchEmitted=$(( searchEmitted + 1 ))
-		if [ -n "$searchAbstractUrl" ] && ! SEARCH_URL="$searchAbstractUrl" SEARCH_ALLOWED="$searchAllowed" SEARCH_BLOCKED="$searchBlocked" SEARCH_ALWAYS="$( WEB_URL="$searchAbstractUrl" WEB_ALLOW="$searchDefaults" WEB_DENY="$searchDenied" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessUrlPolicy.awk" )" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessUrlDomainFilter.awk" ; then
+		if [ -n "$searchAbstractUrl" ] && ! SEARCH_URL="$searchAbstractUrl" SEARCH_ALLOWED="$searchAllowed" SEARCH_BLOCKED="$searchBlocked" SEARCH_ALWAYS="$( WEB_URL="$searchAbstractUrl" WEB_ALLOW="$searchDefaults" WEB_DENY="$searchDenied" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlPolicy.awk" )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlDomainFilter.awk" ; then
 			printf 'Abstract: dropped by allowed_domains or blocked_domains\n'
 		else
 			printf 'Abstract%s: %s\n' "${searchAbstractSource:+ ($searchAbstractSource)}" "$searchAbstract"
@@ -339,7 +339,7 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 	searchDefinitionUrl="$( AgentsHarnessSearchField "$searchBody" DefinitionURL )"
 	if [ -n "$searchDefinition" ] ; then
 		searchEmitted=$(( searchEmitted + 1 ))
-		if [ -n "$searchDefinitionUrl" ] && ! SEARCH_URL="$searchDefinitionUrl" SEARCH_ALLOWED="$searchAllowed" SEARCH_BLOCKED="$searchBlocked" SEARCH_ALWAYS="$( WEB_URL="$searchDefinitionUrl" WEB_ALLOW="$searchDefaults" WEB_DENY="$searchDenied" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessUrlPolicy.awk" )" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessUrlDomainFilter.awk" ; then
+		if [ -n "$searchDefinitionUrl" ] && ! SEARCH_URL="$searchDefinitionUrl" SEARCH_ALLOWED="$searchAllowed" SEARCH_BLOCKED="$searchBlocked" SEARCH_ALWAYS="$( WEB_URL="$searchDefinitionUrl" WEB_ALLOW="$searchDefaults" WEB_DENY="$searchDenied" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlPolicy.awk" )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlDomainFilter.awk" ; then
 			printf 'Definition: dropped by allowed_domains or blocked_domains\n'
 		else
 			printf 'Definition: %s\n' "$searchDefinition"
@@ -398,7 +398,7 @@ AgentsHarnessToolWebFetch(){ ## url, prompt
 		printf 'ERROR: the web access policy could not be read, so it cannot be checked and nothing was fetched: %s\n' "$toolUrl" ; return 0
 	fi
 	while : ; do
-		fetchVerdict="$( WEB_URL="$fetchUrl" WEB_ALLOW="$harnessWebAllowDefaults $fetchAllowExtra" WEB_DENY="$fetchDenied" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessUrlPolicy.awk" )"
+		fetchVerdict="$( WEB_URL="$fetchUrl" WEB_ALLOW="$harnessWebAllowDefaults $fetchAllowExtra" WEB_DENY="$fetchDenied" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlPolicy.awk" )"
 		case "$fetchVerdict" in
 			allowed) ;;
 			*)

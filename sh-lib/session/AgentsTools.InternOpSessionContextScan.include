@@ -502,9 +502,8 @@ case "$1" in
 		local sessionContextCapInboxItemBytes=8192
 
 		if [ "$sessionContextEngaged" = "true" ] ; then
-			type AgentsToolsContextScanComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ContextScanComms.include"
 			local contextScanCommsFailed=""
-			AgentsToolsContextScanComms "$@"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ContextScanComms.include"
 			[ -z "$contextScanCommsFailed" ] || { set +e ; return 1 ; }
 
 		fi

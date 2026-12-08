@@ -2,15 +2,15 @@
 # ^^^ for syntax checking in the editor only
 
 ## The CheckList read, sourced by AgentsHarnessToolCheckList: the caller's own list, one participant's by member, or with `*` every participant's. Writes nothing.
-local readWant="${harnessArgV_member:-$checkListMember}" readMembers readName readCount=0 readOut="" readFile readShown
+local readWant="${harnessArgV_member:-$harnessCheckListMember}" readMembers readName readCount=0 readOut="" readFile readShown
 ## The participants with a known member name, sorted: the caller, the owners of the spawn records of this session, and the members whose list is kept here.
 readMembers="$(
 	{
-		printf '%s\n' "$checkListMember"
-		( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" && AgentsToolsSpawnedSessionRecords "$checkListSession" own 2> /dev/null ) \
+		printf '%s\n' "$harnessCheckListMember"
+		( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" && AgentsToolsSpawnedSessionRecords "$harnessCheckListSession" own 2> /dev/null ) \
 			| while IFS= read -r readFile ; do [ -n "$readFile" ] && [ -f "$readFile" ] && printf '%s\n' "$readFile" ; done \
 			| LC_ALL=C xargs -n 200 awk 'FNR == 1 { fence = 0 ; } $0 == "---" { fence++ ; if ( fence > 1 ) nextfile ; next ; } fence == 1 && index( $0, "owner: " ) == 1 { owner = substr( $0, 8 ) ; if ( owner != "" && owner != "-" ) print owner ; nextfile ; }' 2> /dev/null
-		for readFile in "$checkListFolder"/*.checklist.md ; do
+		for readFile in "$harnessCheckListFolder"/*.checklist.md ; do
 			[ -f "$readFile" ] || continue
 			readFile="${readFile##*/}"
 			printf '%s\n' "${readFile%.checklist.md}"
@@ -24,28 +24,28 @@ if [ "$readWant" = "*" ] ; then
 	while IFS= read -r readName ; do
 		[ -n "$readName" ] || continue
 		readShown='(empty)'
-		if [ -s "$checkListFolder/$readName.checklist.md" ] ; then
+		if [ -s "$harnessCheckListFolder/$readName.checklist.md" ] ; then
 			type AgentsToolsCheckListSourcesTagged > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
-			readShown="$( AgentsToolsCheckListSourcesTagged "$checkListFolder/$readName.checklist.md" )"
+			readShown="$( AgentsToolsCheckListSourcesTagged "$harnessCheckListFolder/$readName.checklist.md" )"
 		fi
 		readOut="$readOut"$'\n\n'"## $readName"$'\n'"$readShown"
 		readCount=$(( readCount + 1 ))
 	done <<< "$readMembers"
-	printf 'CHECKLISTS of session %s: %s participant(s), each under its member name.%s\n' "$checkListSession" "$readCount" "$readOut"
+	printf 'CHECKLISTS of session %s: %s participant(s), each under its member name.%s\n' "$harnessCheckListSession" "$readCount" "$readOut"
 	return 0
 fi
 case $'\n'"$readMembers"$'\n' in
 	*$'\n'"$readWant"$'\n'*) ;;
 	*)
 		printf 'ERROR: %s is not a participant of session %s, so it has no checklist here. Its participants are: %s. Give one of them as member, or * for all. Nothing was written.\n' \
-			"$( AgentsHarnessTruncateArg "$readWant" )" "$checkListSession" "$( printf '%s\n' "$readMembers" | LC_ALL=C awk 'NF { printf "%s%s", ( n++ ? ", " : "" ), $0 ; }' )"
+			"$( AgentsHarnessTruncateArg "$readWant" )" "$harnessCheckListSession" "$( printf '%s\n' "$readMembers" | LC_ALL=C awk 'NF { printf "%s%s", ( n++ ? ", " : "" ), $0 ; }' )"
 		return 0
 	;;
 esac
 readShown='(empty)'
-if [ -s "$checkListFolder/$readWant.checklist.md" ] ; then
+if [ -s "$harnessCheckListFolder/$readWant.checklist.md" ] ; then
 	type AgentsToolsCheckListSourcesTagged > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
-	readShown="$( AgentsToolsCheckListSourcesTagged "$checkListFolder/$readWant.checklist.md" )"
+	readShown="$( AgentsToolsCheckListSourcesTagged "$harnessCheckListFolder/$readWant.checklist.md" )"
 fi
-printf 'CHECKLIST of %s in session %s:\n%s\n' "$readWant" "$checkListSession" "$readShown"
+printf 'CHECKLIST of %s in session %s:\n%s\n' "$readWant" "$harnessCheckListSession" "$readShown"
 return 0

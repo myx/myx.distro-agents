@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check: a start hold left by a run that died is cleared once it is past its ten minutes, and a fresh hold is kept -- the
+## Behavioural check: a start hold left by a run that died is cleared once it is past its age limit, and a fresh hold is kept -- the
 ## sweep the pass runs so no key stays blocked by a mark nobody reads (the sketch: a hung advance is bounded). Offline.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -24,7 +24,7 @@ sweepAssert(){ ## what, got, want
 }
 sweepAssert "the two-day-old hold is gone" "$( [ -e "$sweepStore/advance.magic-coordinator.hold" ] && echo present || echo gone )" "gone"
 sweepAssert "the fresh hold is kept" "$( [ -e "$sweepStore/fresh.key.hold" ] && echo present || echo gone )" "present"
-sweepAssert "the sweep says what it cleared" "$( printf '%s\n' "$sweepOut" | LC_ALL=C grep -c 'cleared a start hold past its ten minutes: advance.magic-coordinator.hold' )" "1"
+sweepAssert "the sweep says what it cleared" "$( printf '%s\n' "$sweepOut" | LC_ALL=C grep -c 'cleared an expired start hold: advance.magic-coordinator.hold' )" "1"
 sweepAssert "the fresh hold is not named in the line" "$( printf '%s\n' "$sweepOut" | LC_ALL=C grep -c 'fresh.key.hold' || : )" "0"
 sweepAssert "a failed start's whole output past its week is gone" "$( [ -e "$sweepStore/aged.key.failed.out" ] && echo present || echo gone )" "gone"
 sweepAssert "a fresh one is kept" "$( [ -e "$sweepStore/fresh.key.failed.out" ] && echo present || echo gone )" "present"

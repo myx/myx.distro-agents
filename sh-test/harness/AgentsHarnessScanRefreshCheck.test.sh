@@ -87,7 +87,7 @@ rigResult(){ ## result name -- the outcome word of its WAIT-RESULT line, or none
 }
 ## What the return runs: the checkpoint include with the harness's own words stubbed, over this rig's store and scratch folder. Its calls come in RIG_CALLS.
 cat > "$rigTmp/return.sh" << 'RIG_RETURN'
-harnessWarn="" harnessOff="" harnessDim="" harnessValue="" harnessSelfName=rig harnessMcpToolsJson="" harnessSystemText="s" harnessAgent=magic-coordinator harnessSessionId="" harnessScratch="$RIG_SCRATCH"
+harnessWarn="" harnessOff="" harnessDim="" harnessValue="" HARNESS_SELF_NAME=rig harnessMcpToolsJson="" harnessSystemText="s" harnessAgent=magic-coordinator harnessSessionId="" harnessScratch="$RIG_SCRATCH"
 harnessMessages=( "first" ) harnessPrompt=T harnessCheckpointTask=T
 AgentsHarnessBareName(){ case "$1" in ""|*[!A-Za-z0-9._-]*) return 1 ;; esac ; return 0 ; }
 AgentsHarnessContextBegin(){ :; } ; AgentsTranscriptHarnessRewind(){ :; } ; AgentsWireUserRecord(){ printf '%s' "$1" ; } ; AgentsWireInitMessages(){ harnessMessages=( "init" ) ; }

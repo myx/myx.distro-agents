@@ -111,7 +111,7 @@
 			AgentsToolsInstallMcpEntryFromIndex(){ ## server name
 				local entryOut
 				entryOut="$(
-					MMDAPP="$workspace" ; harnessHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+					MMDAPP="$workspace"
 					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpConfig.include" || exit 1
 					AgentsHarnessMcpResolve "$1"
 					[ "$harnessMcpResCmdRc" = 0 ] || exit 1

@@ -119,7 +119,7 @@ rigAssert "every one of them has an announce arm" "[${rigAnnounceMissing# }]" "[
 echo "-- 3. a secondary call runs the operation in the tool file that is the tool --"
 rigCall(){ ## tool file, arguments JSON -- the handler's own output
 	(
-		harnessHere="$rigHere" ; harnessAgent="magic-developer" ; harnessScratch="$rigTmp"
+		harnessAgent="magic-developer" ; harnessScratch="$rigTmp"
 		MDLT_ORIGIN="$MDLT_ORIGIN" ; MMDAPP="$rigTmp"
 		harnessArgParsed=0 ; harnessArgRaw="" ; harnessArgPaths=() ; harnessArgEncs=()
 		. "$rigRun"

@@ -19,14 +19,13 @@
 
 
 
-## The DMs of a member, read by force (however soon the last look was): AgentsToolsScheduleDmTags <member> "" yes. What the
-## look found is left by that function in the globals agentsScheduleDmNewest and agentsScheduleDmNew. Prints
+## The DMs of a member, read by force (however soon the last look was): AgentsToolsScheduleDmTags <member> "" yes. Prints
 ## `collect: dm:<member>: N new`, N being how many new DM messages the look found.
 AgentsToolsIncomingDms(){ ## member
-	agentsScheduleDmNewest="" agentsScheduleDmNew=0
+	local incomingDmNew=0
 	type AgentsToolsScheduleDmTags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
-	AgentsToolsScheduleDmTags "$1" "" yes
-	printf 'collect: dm:%s: %s new\n' "$1" "${agentsScheduleDmNew:-0}"
+	AgentsToolsScheduleDmTags "$1" "" yes incomingDmNew
+	printf 'collect: dm:%s: %s new\n' "$1" "$incomingDmNew"
 }
 
 ## The live session thread of a member, read by force: the thread of its live work-duty run, read through

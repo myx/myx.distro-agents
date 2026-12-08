@@ -6,7 +6,7 @@
 ## message ts for both. One row for each site that opens a record after a send:
 ##    1. the prompt of an undo (AgentsToolsUndoAskOpen);
 ##    2. the prompt of a change held for approval (AgentsTools.InternOpChange.include);
-##    3. the review prompt of a handback (AgentsReviewPromptPost);
+##    3. the review prompt of a handback (AgentsTools.ReviewPromptPost.include);
 ##    4. a member's permission set (AgentsTools.InternOpPermissionSetAsk.include);
 ##    5. a call added to that open permission set (AgentsTools.InternOpEscalationPermissionAdd.include).
 ## Each row runs twice: the send reports thread T1 for message T2, and the control reports no thread line.

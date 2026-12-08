@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-## AgentsTools.ContextScanComms.include -- the comms sections of --intern-op-session-context-scan, loaded only when comms are asked for.
-
-AgentsToolsContextScanComms(){
-			local commsItemsAwk="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk"
+## AgentsTools.ContextScanComms.include -- the comms sections of --intern-op-session-context-scan, sourced into its body only when comms are asked for.
+## What it holds: MAGIC.md, "AgentsTools.ContextScanComms.include".
 
 			local sessionContextCapIm=128 sessionContextCapEmail=128 sessionContextCapTrello=64
-			local sessionContextThreadContextBefore=3
 
 			local wantSlack="false" wantEmail="false" wantTrello="false"
 			if [ "$commsDoAll" = "true" ] || [ "$commsDoSlack" = "true" ] ; then wantSlack="true" ; fi
@@ -44,34 +41,18 @@ AgentsToolsContextScanComms(){
 			local imNotReached=0 imNotReachedList="" imDropped="" imDroppedTotal=0 imDroppedSources=0
 			## Set inside the Slack branch below, and read by the renderer outside every branch.
 			local threadOwnFloors=0
-			## THE FLOOR ONE SOURCE READS FROM: its own where the caller stated one,
-			## the pass-wide cut-off otherwise. A caller holding a stored position per
-			## source states one per source; a caller holding only a pass position
-			## states none and gets today's behaviour exactly. Resolved here, once, so
-			## the paging bound, the item trim and the thread floors cannot disagree.
-			AgentsSessionContextSourceFloor(){ ## source-key
-				local floorKey="$1" floorIndex=0
-				while [ "$floorIndex" -lt ${#commsSourceFloorKeys[@]} ] ; do
-					if [ "${commsSourceFloorKeys[$floorIndex]}" = "$floorKey" ] ; then
-						printf '%s\n' "${commsSourceFloorValues[$floorIndex]}"
-						return 0
-					fi
-					floorIndex=$(( floorIndex + 1 ))
-				done
-				printf '%s\n' "$cutoffEpoch"
-			}
+			## Each source reads from its own floor where the caller stated one for its key, else the pass cut-off.
+			local floorAt
+			for (( floorAt = ${#commsSourceFloorKeys[@]} - 1 ; floorAt >= 0 ; floorAt-- )) ; do
+				local "agentsSweepFloor_${commsSourceFloorKeys[floorAt]//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}=${commsSourceFloorValues[floorAt]}"
+			done
 			## THE SLACK LEG HAS ITS OWN BOUND, inside the caller's window.
 			local slackLegSeconds="${ENV_MAGIC_SWEEP_SLACK_LEG_SECONDS:-240}"
 			case "$slackLegSeconds" in
 				*[!0123456789]*|''|0) slackLegSeconds=240 ;;
 			esac
 			local slackLegDeadline=$(( SECONDS + slackLegSeconds ))
-			## THE EMAIL AND TRELLO LEGS HAVE ONE EACH, on the same terms: the bound stops
-			## the leg being LAUNCHED once the pass is past it, and the section then says
-			## so instead of reporting an empty source. It is checked before the call, so
-			## it bounds a leg that would have queued behind the Slack reads -- it does not
-			## interrupt a call already in flight. What bounds one call is that source's own
-			## transport bound, and the two are stated apart in the section.
+			## Email and Trello legs have launch bounds: past one the call is not made and the section says so.
 			local emailLegSeconds="${ENV_MAGIC_SWEEP_EMAIL_LEG_SECONDS:-240}"
 			case "$emailLegSeconds" in
 				*[!0123456789]*|''|0) emailLegSeconds=240 ;;
@@ -89,63 +70,26 @@ AgentsToolsContextScanComms(){
 					imInstrument="cut-off $commsCutoffKind $commsCutoffValue (applied client-side; Slack oldest= is deliberately NOT used, so thread discovery can still see parents older than the cut-off)"
 				fi
 
-				## THE SOURCE SET, TWO SCOPES CHOSEN BY WHICH TOKEN IS IN PLAY. Not one
-				## set with an identity fan-out bolted onto it:
-				##
-				##   BOT_TOKEN  -- the `magic-team` channel, the `human-owner` DM, and
-				##                 the bot's OWN DMs.
-				##   USER_TOKEN -- for a persona holding one: ALL of its DMs, and all
-				##                 of its mentions.
-				##
-				## Each spec is `identity|target|label|source-key`:
-				##   identity   which token reads it -- `bot` or `user`.
-				##   target     what AgentsToolsSlackCheck is given.
-				##   label      the document's `source:` value, and therefore the key
-				##              the renderer groups by. It carries the persona, so one
-				##              correspondent writing to two personas stays two groups.
-				##   source-key `<auth-id>-<conversation-id>`, this source's stable
-				##              name for a caller that wants to speak about one source
-				##              in its own records, and the name a per-source floor is
-				##              stated under. The roster composes it from the token's own
-				##              auth id; a source named by config rather than enumerated
-				##              from Slack carries `<identity>-<target>` instead, because
-				##              nothing here asks Slack who the token is before the read.
-				## The X-Request-Detail workspace domain every Slack call below writes
-				## on stderr, resolved once for the whole scan rather than by two
-				## config lookups per call -- see AgentsToolsResolveSlackWorkspaceDomain.
+				## A source spec is `identity|target|label|source-key`; the workspace domain of X-Request-Detail is resolved once a scan.
 				local AgentsToolsSlackDomainCacheFor="" AgentsToolsSlackDomainCacheValue=""
+				type AgentsToolsResolveSlackWorkspaceDomain > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 				AgentsToolsSlackDomainCacheValue="$( AgentsToolsResolveSlackWorkspaceDomain "$actingMember" )" || :
 				AgentsToolsSlackDomainCacheFor="$actingMember"
 				local slackSourceSpecs=()
 				local slackOwnCredentials="true"
 				local slackRosterIdentityArg="--identity both"
 				local slackRosterTypesArg=()
-				## Declared here, not only inside the branch below, so the CONV-loop's
-				## own de-dup check further down always has a defined (if empty) value
-				## to compare against, team-scope included.
+				## Declared out here: the roster loop compares against it in team scope too.
 				local configuredSources=""
 				if [ "$commsMemberScopeOnly" = "true" ] ; then
-					## Presence only -- reduced to a boolean on the next lines and
-					## dropped. No credential is compared, stored or printed.
-					local ownTokenPresent=""
+					## Presence only: no credential is compared, stored or printed.
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-					ownTokenPresent="$( AgentsToolsConfigOption "$actingMember" --select SLACK_USER_TOKEN )" || :
 					slackOwnCredentials="false"
-					[ -z "$ownTokenPresent" ] || slackOwnCredentials="true"
-					ownTokenPresent=""
+					[ -z "$( AgentsToolsConfigOption "$actingMember" --select SLACK_USER_TOKEN )" ] || slackOwnCredentials="true"
 
-					## A client-* member reads under its OWN user token and nothing
-					## else, so its roster is enumerated for that identity alone. Asking
-					## for the bot leg here would resolve to the TEAM's shared bot token
-					## -- a different workspace entirely -- which the partial note below refuses.
+					## A client-* member reads under its own user token only: the bot leg would be the shared bot of another workspace.
 					slackRosterIdentityArg="--identity user"
-					## Channels get the same live-enumeration DMs already have below --
-					## a client-* member added to a new channel in Slack must not stay
-					## invisible to this scan until SLACK_CONVERSATIONS is hand-edited to
-					## name it too. This widens the roster call's own --types alongside
-					## the existing im,mpim; the CONV loop below skips whatever
-					## SLACK_CONVERSATIONS already names, so one conversation is never
-					## read twice.
+					## Channels are enumerated live too, so a newly joined one is seen.
 					slackRosterTypesArg=( --types im,mpim,public_channel,private_channel )
 
 					local configuredSource
@@ -163,38 +107,20 @@ AgentsToolsContextScanComms(){
 				else
 					slackSourceSpecs=( "bot|magic-team|magic-team|bot-magic-team" "bot|human-owner|human-owner|bot-human-owner" )
 				fi
-				local ownSlackId="" ownResolveOutput=""
+				local ownSlackId=""
 				if [ "$slackOwnCredentials" = "true" ] ; then
 					type AgentsToolsCommsSlackResolveIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include"
-					ownResolveOutput="$( AgentsToolsCommsSlackResolveIds "$actingMember" )" || :
+					ownSlackId="$( AgentsToolsCommsSlackResolveIds "$actingMember" | LC_ALL=C sed -n '/^AUTH_USER_ID=/{ s///p; }' )" || :
 				fi
-				ownSlackId="$( LC_ALL=C sed -n '/^AUTH_USER_ID=/{ s/^AUTH_USER_ID=//p; q; }' <<< "$ownResolveOutput" )" || :
 				if [ -z "$ownSlackId" ] && [ "$slackOwnCredentials" = "true" ] ; then
 					imPartial="$imPartial**NOTE:** partial -- identity-widening skipped, own Slack user id could not be resolved; watched-channel and open-thread reads unaffected"$'\n'
 				fi
 				## Reused for the section's `identity:` line -- no second lookup.
 				[ -z "$ownSlackId" ] || imIdentity="$ownSlackId"
 
-				local threadTargets=() dt discovered
+				local threadTargets=() threadTarget
 
-				## EVERY DM OF EVERY PERSONA, ENUMERATED FROM SLACK, THIS PASS.
-				## Not a configured list and not a remembered one: a correspondent who
-				## writes for the first time -- or for the first time in a year -- is
-				## invisible to both, and that invisibility is the whole defect. The
-				## roster op re-fetches conversations.list every call for exactly that
-				## reason; see its own header.
-				##
-				## A DM IS ADDRESSED BY PRESENCE. Nobody @-mentions anyone in a direct
-				## conversation, they just write, so no mention or addressing test
-				## gates a DM's top-level messages -- they are read because the
-				## conversation is ours. (The `vaneId` test in
-				## AgentsSlackHistoryThreadTargets.awk is a WIDENER, not a filter: it
-				## reads `if (!fresh && !vaneHit) continue`, so it only ever ADDS a
-				## thread that is ours but not shown to be fresh -- and only one whose
-				## parent states no latest reply, since a stated one at or before the
-				## cut-off proves the read would keep nothing. A fresh thread is
-				## discovered with or without it, in a DM as in a channel, and nothing
-				## there may be turned into a DM scope test.)
+				## Every DM is enumerated from Slack each pass; presence addresses it, and the vaneId test of thread targets only widens.
 				local dmRosterOutput="" dmRosterRc=0
 				if [ "$slackOwnCredentials" = "true" ] ; then
 					type AgentsToolsCommsSlackConversationsRoster > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include"
@@ -203,9 +129,7 @@ AgentsToolsContextScanComms(){
 				else
 					dmRosterRc=4
 				fi
-				## Only rc 0 is a roster that can be trusted to be complete. A partial
-				## one is USED -- what it did enumerate is real -- and said out loud,
-				## because the alternative is silently sweeping a subset.
+				## Only rc 0 is a complete roster; a partial one is used and said.
 				case "$dmRosterRc" in
 					0)	;;
 					3)
@@ -222,13 +146,7 @@ AgentsToolsContextScanComms(){
 					;;
 				esac
 
-				## The human-owner DM is already read, under BOTH identities, by the
-				## `human-owner` alias above -- its fan-out resolves one DM per identity
-				## and asserts each against the counterparty. Its conversations appear
-				## in both rosters too, so they are skipped HERE rather than the alias
-				## being dropped: the alias path carries a counterparty control this
-				## one does not, and removing a working control to remove a duplicate
-				## is a bad trade.
+				## The human-owner DM is read by its alias under both identities, with a counterparty control, so the roster skips it.
 				local humanOwnerParty=""
 				if [ "$commsMemberScopeOnly" != "true" ] ; then
 					type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
@@ -240,14 +158,10 @@ AgentsToolsContextScanComms(){
 				fi
 
 				local rosterLine rosterIdentity rosterAuth rosterConv rosterKind rosterParty rosterHandle
-				local rosterPersona="" rosterDmCount=0 rosterFields=() rosterField rosterUserId rosterUserName rosterRest
-				## Handles for the `user:` lines, from the roster's OWN users.list fetch
-				## -- no second call. Exported rather than passed, because the same map
-				## has to reach the thread-fetch jobs this scan backgrounds, and a
-				## tenth positional argument to reach them would be worse than a name.
+				local rosterPersona="" rosterFields=() rosterField rosterUserId rosterUserName rosterRest
+				## Handles of the `user:` lines come from the roster fetch, exported so the backgrounded thread reads see them.
 				COMMS_USER_HANDLES=""
-				## Fields are split in the shell, one fork-free read a roster line: a name=value
-				## field, the last one of a name winning, and a field the line does not carry left empty.
+				## Split by builtins: the last field of a name wins, and a field the line lacks stays empty.
 				while IFS= read -r rosterLine ; do
 					case "$rosterLine" in
 						"IDENTITY|"*|"CONV|"*)
@@ -283,45 +197,22 @@ AgentsToolsContextScanComms(){
 					esac
 					[ -n "$rosterConv" ] && [ -n "$rosterAuth" ] || continue
 					if [ -n "$humanOwnerParty" ] && [ "$rosterParty" = "$humanOwnerParty" ] ; then continue ; fi
-					## A channel already named in SLACK_CONVERSATIONS is read once, not
-					## twice -- the static list above and this live roster can name
-					## the same channel, and a duplicate source would double its read,
-					## its count and its blocks in the document.
+					## A channel named in SLACK_CONVERSATIONS is read once, so its count and blocks are not doubled.
 					case ",$configuredSources," in
 						*",$rosterConv,"*) continue ;;
 					esac
-					## An unresolved handle keeps the party id rather than an empty
-					## name: a group heading has to identify SOMEONE.
+					## An unresolved handle keeps the party id, so a group heading still names someone.
 					[ "$rosterHandle" != "-" ] && [ -n "$rosterHandle" ] || rosterHandle="$rosterParty"
 					slackSourceSpecs+=( "$rosterIdentity|$rosterConv|$rosterKind:$rosterHandle@${rosterPersona:-$rosterAuth}|$rosterAuth-$rosterConv" )
-					rosterDmCount=$(( rosterDmCount + 1 ))
 				done <<< "$dmRosterOutput"
 				export COMMS_USER_HANDLES
 
-				## ALL MENTIONS FOR EVERY USER_TOKEN PERSONA -- the channel-side half of
-				## the same rule. In a channel a mention is HOW a message becomes ours,
-				## where in a DM presence already is.
-				##
-				## The hits are turned into thread targets rather than rendered
-				## separately, so a mention is read, trimmed, grouped and capped by the
-				## one pipeline every other message goes through -- no second rendering
-				## path, and no mention-specific handling rule.
-				##
-				## THIS IS A USER_TOKEN CAPABILITY AND CANNOT BE MADE A BOT ONE. Slack's
-				## search.messages refuses a bot token outright, at any scope; so the
-				## bot persona's mentions are only ever the ones sitting in the
-				## conversations it is already read above. That is Slack's limit, not a
-				## gap in this scan, and it is stated rather than left to be inferred.
+				## Mentions need a user token (search.messages refuses a bot); the hits become thread targets of the one pipeline.
 				if [ "$commsDoSlackTags" = "true" ] ; then
 					imSourcesTotal=$(( imSourcesTotal + 1 ))
-					local mentionUserToken=""
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-					mentionUserToken="$( AgentsToolsCommsOwnSettingsApply "$actingMember" && AgentsToolsConfigOption "$actingMember" --select SLACK_USER_TOKEN )" || :
-					local mentionHasToken="false"
-					[ -z "$mentionUserToken" ] || mentionHasToken="true"
-					mentionUserToken=""
-
-					if [ "$mentionHasToken" != "true" ] ; then
+					type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
+					if [ -z "$( AgentsToolsCommsOwnSettingsApply "$actingMember" && AgentsToolsConfigOption "$actingMember" --select SLACK_USER_TOKEN )" ] ; then
 						imPartial="$imPartial**NOTE:** partial -- mention search not run for $actingMember: it holds no SLACK_USER_TOKEN, and Slack's search.messages is refused to a bot token at any scope. Mentions of the bot identity are covered only where they sit in a conversation read above; no conclusion about mentions elsewhere is supported by this document"$'\n'
 						imAnySourceFailed="true"
 					elif [ -z "$ownSlackId" ] ; then
@@ -334,11 +225,7 @@ AgentsToolsContextScanComms(){
 							imPartial="$imPartial**NOTE:** partial -- mention search not run, the search window's start date could not be derived from cut-off $cutoffEpoch"$'\n'
 							imAnySourceFailed="true"
 						else
-							## One day early on purpose: Slack's own `after:` is
-							## day-granular and exclusive, and the real sub-second
-							## cut-off is applied by the trim every source already goes
-							## through. Same over-fetch --slack-search-messages
-							## documents at its own call site.
+							## A day early: Slack's `after:` is day-granular and exclusive, and the exact cut-off is applied by the trim.
 							type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 							mentionResponse="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$actingMember" \
 								--api search.messages --identity user \
@@ -349,9 +236,7 @@ AgentsToolsContextScanComms(){
 								imPartial="$imPartial**NOTE:** partial -- mention search FAILED for <@$ownSlackId>; nothing here says whether this persona was mentioned anywhere outside the conversations read above"$'\n'
 								imAnySourceFailed="true"
 							else
-								## Reuses the generic list reader rather than a second
-								## copy of a matches parser: search nests its array at
-								## `messages.matches`, which is just another array path.
+								## The shared list reader: search nests its array at `messages.matches`.
 								mentionHits="$( printf '%s\n' "$mentionResponse" | LC_ALL=C awk \
 									-v array=messages.matches -v want=channel.id,ts \
 									-v mode=records -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || mentionHits=""
@@ -361,14 +246,7 @@ AgentsToolsContextScanComms(){
 									threadTargets+=( "$mentionChannel:$mentionTs" )
 									mentionCount=$(( mentionCount + 1 ))
 								done <<< "$mentionHits"
-								## ONE page is read on purpose -- the query carries `in:`
-								## and `after:`, so exceeding 100 matches should be rare.
-								## Slack's own `messages.paging.pages` says how many pages
-								## the query really has (0 when it matched nothing), and a
-								## query that DOES exceed one page says so on the line
-								## below rather than passing a page size off as a match
-								## count. A count that cannot be shown complete is not
-								## reported as complete.
+								## One page is read; Slack's paging count says whether more exist, and an unreadable count is said as incomplete.
 								local mentionPages="" mentionPagesRc=0 mentionMore=""
 								mentionPages="$( printf '%s\n' "$mentionResponse" | LC_ALL=C awk \
 									-v path=messages.paging.pages \
@@ -389,41 +267,24 @@ AgentsToolsContextScanComms(){
 					fi
 				fi
 
-				## Said once, after both scopes have contributed: a member with nothing
-				## configured AND nothing enumerated really has no source, and that is
-				## the only case in which this scan reads no Slack at all.
+				## Only a member with nothing configured and nothing enumerated reads no Slack at all.
 				if [ "$slackOwnCredentials" = "true" ] && [ ${#slackSourceSpecs[@]} -eq 0 ] ; then
 					imSourcesTotal=$(( imSourcesTotal + 1 ))
 					imAnySourceFailed="true"
 					imPartial="$imPartial**NOTE:** partial -- Slack not scanned, no conversation is configured for $actingMember and none was enumerated for any identity it holds"$'\n'
 				fi
 
-				## Every work path here is unique by mktemp, never by $$: scans of several
-				## accounts run concurrently in one process tree and share its $$.
-				## The DM-to-identity map is no work path: a variable, complete before any thread worker forks.
-				local dmIdentityMap="" dmIdentityRows
+				## Work paths by mktemp, never $$: concurrent scans share it.
+				local dmChannel dmIdentity dmIdentityName
 
-				## Per-conversation resume points, `label<TAB>channel<TAB>identity<TAB>ts<TAB>origin`,
-				## collected as the loop resolves each source and handed to the
-				## renderer so the document can state, per correspondent, where this
-				## pass actually started.
+				## Resume points, `label<TAB>channel<TAB>identity<TAB>ts<TAB>origin`, handed to the renderer.
 				local imSourceResume=""
 
-				## THE WATCHED SOURCES ARE READ CONCURRENTLY: each read is a paged network round trip.
-				## One worker per source resolves it and reads it into its own files; the
-				## loop below then works through those files in the sources' order. Parallel
-				## runs in its own subshell: it installs an EXIT trap, which must not
-				## replace the caller's.
+				## Sources are read concurrently, each into its own files; Parallel sits in a subshell, as it installs an EXIT trap.
 				local sourcePrefetchDir
 				sourcePrefetchDir="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/mdat-sweep-sources.XXXXXX" )" \
 					|| { set +e ; contextScanCommsFailed=1 ; return 1 ; }
-				## EACH WORKER ALSO PARSES WHAT IT READ. The item blocks, the cut-off
-				## trim, the DM identity rows and the thread targets of one source
-				## depend on that source alone, so they are made beside its read, in
-				## parallel, rather than one source after another in the loop below.
-				## The loop below only collects the results, in the sources' own order. A
-				## parse failure is a file the loop reads (`fail.<i>`: items or trim;
-				## `disc.<i>`: thread discovery), never a missing result.
+				## Each worker parses what it read; a parse failure is a file (`fail.<i>`, `disc.<i>`), never a missing result.
 				AgentsSessionContextSourceFetchOne(){ ## index into slackSourceSpecs
 					## Past the leg's bound a worker reads nothing and reports the source unreached.
 					if [ "$SECONDS" -ge "$slackLegDeadline" ] ; then
@@ -431,16 +292,15 @@ AgentsToolsContextScanComms(){
 						return 0
 					fi
 					local fetchSpec="${slackSourceSpecs[$1]}" fetchIdentity fetchTarget fetchLabel fetchResolved fetchChannel fetchRc=0
-					local fetchKey fetchFloor="" fetchOrigin="pass cut-off"
+					local fetchFloorName fetchFloor
 					fetchIdentity="${fetchSpec%%|*}"
 					fetchTarget="${fetchSpec#*|}"
 					fetchLabel="${fetchTarget#*|}"
 					fetchLabel="${fetchLabel%%|*}"
 					fetchTarget="${fetchTarget%%|*}"
-					fetchKey="${fetchSpec##*|}"
-					fetchFloor="$( AgentsSessionContextSourceFloor "$fetchKey" )"
-					[ -z "$fetchKey" ] || [ "$fetchFloor" = "$cutoffEpoch" ] || fetchOrigin="this source's own floor"
-					printf '%s\n' "$fetchKey" > "$sourcePrefetchDir/key.$1"
+					fetchFloorName="agentsSweepFloor_${fetchSpec##*|}"
+					fetchFloorName="${fetchFloorName//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}"
+					fetchFloor="${!fetchFloorName-$cutoffEpoch}"
 					type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
 					fetchResolved="$( DistroAgentsToolsResolveTarget "$fetchTarget" )" || {
 						printf 'unresolved\n' > "$sourcePrefetchDir/state.$1"
@@ -454,60 +314,37 @@ AgentsToolsContextScanComms(){
 					if [ "$commsMemberScopeOnly" != "true" ] && [ "$fetchTarget" = "human-owner" ] ; then
 						fetchCheckTarget="$fetchTarget"
 					fi
-					## --page-until, NOT --oldest. The read below is paged to the end of a
-					## conversation, so unbounded it would re-read every watched source from
-					## its first message on every pass. This bounds how far back the PAGING goes -- to the
-					## same cut-off this scan already applies client-side -- while
-					## leaving Slack's own `oldest=` unsent, so the page that
-					## straddles the cut-off still arrives whole and thread
-					## discovery keeps seeing parents older than it.
-					local fetchPageUntilArgs=()
-					if [ -n "$fetchFloor" ] ; then
-						fetchPageUntilArgs=( --page-until "$fetchFloor" )
-					fi
-					## The spec names which token reads this source. `bot` keeps the
-					## identity every team-side source has always been read under; `user`
-					## is the persona's own token, which is what a USER_TOKEN persona's
-					## own DMs and the whole client-* path have always needed.
-					if [ "$fetchIdentity" = "bot" ] ; then
-						AgentsToolsSlackCheck "$actingMember" "$fetchCheckTarget" "${fetchPageUntilArgs[@]+"${fetchPageUntilArgs[@]}"}" --identity-bot --raw > "$sourcePrefetchDir/raw.$1" || fetchRc=$?
-					else
-						AgentsToolsSlackCheck "$actingMember" "$fetchCheckTarget" "${fetchPageUntilArgs[@]+"${fetchPageUntilArgs[@]}"}" --raw > "$sourcePrefetchDir/raw.$1" || fetchRc=$?
-					fi
+					## --page-until, not --oldest: paging stops at the floor while thread discovery still sees older parents.
+					local fetchArgs=()
+					[ -z "$fetchFloor" ] || fetchArgs=( --page-until "$fetchFloor" )
+					## The spec names the token: `bot` for a team-side source, else the persona's own.
+					[ "$fetchIdentity" != "bot" ] || fetchArgs+=( --identity-bot )
+					AgentsToolsSlackCheck "$actingMember" "$fetchCheckTarget" "${fetchArgs[@]+"${fetchArgs[@]}"}" --raw > "$sourcePrefetchDir/raw.$1" || fetchRc=$?
 					if [ "$fetchRc" = "0" ] || [ "$fetchRc" = "3" ] ; then
 						local parseJson="" parseRows="" parseBlocks="" parseFound="" parseFail="" parseKept=-1 parseAll=-1
 						parseJson="$( sed '1d' "$sourcePrefetchDir/raw.$1" 2>/dev/null )" || :
 						parseRows="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextDmIdentityMap.awk" | sort -u )" || :
 						[ -z "$parseRows" ] || printf '%s\n' "$parseRows" > "$sourcePrefetchDir/idmap.$1"
-						parseBlocks="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -v kind=slack -v source="$fetchLabel" -v channel="$fetchChannel" -f "$commsItemsAwk" )" || parseFail="items"
-						## Trimmed against THIS source's resume point, the same value the
-						## paging was bounded by -- two different cut-offs over one read is
-						## how a message ends up fetched and then silently dropped.
+						parseBlocks="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -v kind=slack -v source="$fetchLabel" -v channel="$fetchChannel" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk" )" || parseFail="items"
+						## Trimmed against the floor the paging used, so nothing is fetched and then silently dropped.
 						if [ -z "$parseFail" ] && [ -n "$fetchFloor" ] && [ -n "$parseBlocks" ] ; then
-							parseAll="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk '/^## / { n++ ; } END { print n + 0 ; }' )" || parseAll=-1
+							parseAll="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk '/^## / { hitCount++ ; } END { print hitCount + 0 ; }' )" || parseAll=-1
 							parseBlocks="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk -v cut="$fetchFloor" -v ctx=0 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCutoffTrim.awk" )" || parseFail="trim"
-							parseKept="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk '/^## / { n++ ; } END { print n + 0 ; }' )" || parseKept=-1
+							parseKept="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk '/^## / { hitCount++ ; } END { print hitCount + 0 ; }' )" || parseKept=-1
 						fi
 						if [ -n "$parseFail" ] ; then
 							printf '%s\n' "$parseFail" > "$sourcePrefetchDir/fail.$1"
 						else
 							[ -z "$parseBlocks" ] || printf '%s' "$parseBlocks" > "$sourcePrefetchDir/blocks.$1"
-							## WHAT THE TRIM DROPPED, counted where it dropped it: the read
-							## beside this source is the only place both numbers exist. A
-							## trim that kept everything writes 0, so an absent count file
-							## is a source never trimmed and never a drop of unknown size.
+							## The trim's drop is counted here, the one place both numbers exist; no file means never trimmed.
 							if [ "$parseAll" -ge 0 ] && [ "$parseKept" -ge 0 ] && [ "$parseAll" -gt "$parseKept" ] ; then
 								printf '%s %s %s\n' "$parseAll" "$parseKept" "$(( parseAll - parseKept ))" > "$sourcePrefetchDir/dropped.$1"
 							fi
-							## Fresh targets carry their latest reply, for the display cap
-							## below; known-stale ones are kept apart -- see that awk.
+							## Fresh targets carry their latest reply; known-stale ones are kept apart.
 							if parseFound="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -v channel="$fetchChannel" -v oldest="$fetchFloor" -v vaneId="$ownSlackId" -v stale=1 -v latest=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 							-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackHistoryThreadTargets.awk" )" ; then
 								if [ -n "$parseFound" ] ; then
-									## THE DISCOVERING SOURCE IS KEPT BESIDE EACH TARGET, not thrown
-									## away by a de-duplication later. Two sources finding one thread
-									## hold two floors for it, and the read that follows has to choose
-									## between them instead of being handed one and told nothing.
+									## The discovering source is kept beside each target: two sources hold two floors for one thread.
 									printf '%s\n' "$parseFound" | LC_ALL=C awk -v stalePath="$sourcePrefetchDir/stale.$1" -v srcIndex="$1" '$1 == "stale" { print $2 > stalePath ; next ; } NF >= 2 { print srcIndex "\t" $1 "\t" $2 ; next ; } NF { print srcIndex "\t" $1 ; }' | sort -u > "$sourcePrefetchDir/threads.$1"
 								fi
 							else
@@ -519,11 +356,7 @@ AgentsToolsContextScanComms(){
 					printf 'read\n' > "$sourcePrefetchDir/state.$1"
 					return 0
 				}
-				## Default 8, overridable -- the roster enumerates every channel a
-				## client-* member belongs to (not DMs alone), so a member with many
-				## channel memberships has far more than a handful of sources here, past
-				## what `Parallel`'s own bare default of 4 (parallel.Common) finishes in time. Same overridable
-				## shape as `ENV_MAGIC_SWEEP_THREAD_WORKERS` below, one dial per fan-out.
+				## A member with many channels outruns the Parallel default, so the workers are higher and overridable.
 				local sourceFetchWorkers="${ENV_MAGIC_SWEEP_SOURCE_WORKERS:-8}"
 				case "$sourceFetchWorkers" in
 					*[!0123456789]*|''|0)
@@ -537,25 +370,23 @@ AgentsToolsContextScanComms(){
 						|| echo "$MDSC_CMD: session-context-scan: ⚠️ WARNING: the concurrent source reads did not all report; each one missing is stated below" >&2
 				fi
 
-				## Thread targets found in a source, with the latest reply where the
-				## parent states one (`<channel>:<ts> <latest>`), and the known-stale
-				## ones the thread fetch below counts as assessed without reading.
+				## Thread targets with their latest reply where stated, and the known-stale ones counted without a read.
 				local threadLatest="" staleTargets=() threadSources=() dtLatest sourceFail sourceBlockCount=0
 				local slackSpec slackName slackChannel slackBlocks
-				local specIdentity specTarget specKey specFloor specOrigin sourceIndex=-1 sourceState
+				local specIdentity specKey specFloor specFloorName specOrigin sourceIndex=-1 sourceState
 				for slackSpec in ${slackSourceSpecs[@]+"${slackSourceSpecs[@]}"} ; do
 					sourceIndex=$(( sourceIndex + 1 ))
 					local specRest=""
 					specIdentity="${slackSpec%%|*}"
 					specRest="${slackSpec#*|}"
-					specTarget="${specRest%%|*}"
 					specRest="${specRest#*|}"
 					slackName="${specRest%%|*}"
 					case "$specRest" in
 						*"|"*) specKey="${specRest#*|}" ;;
 						*) specKey="" ;;
 					esac
-					specFloor="$( AgentsSessionContextSourceFloor "$specKey" )"
+					specFloorName="agentsSweepFloor_${specKey//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}"
+				specFloor="${!specFloorName-$cutoffEpoch}"
 					specOrigin="pass cut-off"
 					[ -z "$specKey" ] || [ "$specFloor" = "$cutoffEpoch" ] || specOrigin="this source's own floor"
 
@@ -584,11 +415,7 @@ AgentsToolsContextScanComms(){
 					slackChannel=""
 					[ ! -f "$sourcePrefetchDir/channel.$sourceIndex" ] || read -r slackChannel < "$sourcePrefetchDir/channel.$sourceIndex" || slackChannel=""
 
-					## WHERE THIS SOURCE RESUMES FROM: its own floor where the caller
-					## stated one for its key, the pass cut-off otherwise. This scan still
-					## holds no position of its own and writes none -- a per-source floor
-					## is stated by the caller that keeps them, and a caller that keeps
-					## only a pass position states none and reads from the pass cut-off.
+					## The source's resume point; the scan keeps no position of its own and writes none.
 					imSourceResume="$imSourceResume$slackName	$slackChannel	$specIdentity	$specFloor	$specOrigin"$'\n'
 
 					## Read by this source's worker above, under the identity its spec names.
@@ -600,10 +427,13 @@ AgentsToolsContextScanComms(){
 						continue
 					fi
 					if [ "$slackCheckRc" = "3" ] ; then
-						imPartial="$imPartial**NOTE:** partial -- $slackName partially scanned, one of the human-owner's two DMs could not be read (AgentsToolsSlackCheck rc=3); the other DM's content below is real, not the missing half"$'\n'
+						imPartial="$imPartial**NOTE:** partial -- $slackName partially scanned, one of the human-owner's DMs could not be read (AgentsToolsSlackCheck rc=3); the other DM's content below is real, not the missing half"$'\n'
 						imAnySourceFailed="true"
 					fi
-					[ ! -s "$sourcePrefetchDir/idmap.$sourceIndex" ] || dmIdentityMap="$dmIdentityMap$( < "$sourcePrefetchDir/idmap.$sourceIndex" )"$'\n'
+					[ ! -s "$sourcePrefetchDir/idmap.$sourceIndex" ] || while read -r dmChannel dmIdentity ; do
+						dmIdentityName="agentsSweepIdentity_${dmChannel//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}"
+						[ -n "${!dmIdentityName:-}" ] || local "$dmIdentityName=$dmIdentity"
+					done < "$sourcePrefetchDir/idmap.$sourceIndex"
 					sourceFail=""
 					[ ! -f "$sourcePrefetchDir/fail.$sourceIndex" ] || read -r sourceFail < "$sourcePrefetchDir/fail.$sourceIndex" || sourceFail=""
 					case "$sourceFail" in
@@ -645,20 +475,18 @@ AgentsToolsContextScanComms(){
 					fi
 					if [ -f "$sourcePrefetchDir/threads.$sourceIndex" ] ; then
 						local dtSource=""
-						while IFS=$'\t' read -r dtSource dt dtLatest ; do
-							[ -n "$dt" ] || continue
-							threadTargets+=( "$dt" )
-							## The floor this discovering source reads from travels WITH
-							## the target. Two sources finding one thread hold two floors,
-							## and the read below has to choose between them.
-							threadSources+=( "$dt"$'\034'"$specKey"$'\034'"$specFloor"$'\034'"$specOrigin" )
-							[ -z "$dtLatest" ] || threadLatest="$threadLatest$dt $dtLatest"$'\n'
+						while IFS=$'\t' read -r dtSource threadTarget dtLatest ; do
+							[ -n "$threadTarget" ] || continue
+							threadTargets+=( "$threadTarget" )
+							## The discovering source's floor travels with the target.
+							threadSources+=( "$threadTarget"$'\034'"$specKey"$'\034'"$specFloor"$'\034'"$specOrigin" )
+							[ -z "$dtLatest" ] || threadLatest="$threadLatest$threadTarget $dtLatest"$'\n'
 						done < "$sourcePrefetchDir/threads.$sourceIndex"
 					fi
 					if [ -f "$sourcePrefetchDir/stale.$sourceIndex" ] ; then
-						while read -r dt ; do
-							[ -n "$dt" ] || continue
-							staleTargets+=( "$dt" )
+						while read -r threadTarget ; do
+							[ -n "$threadTarget" ] || continue
+							staleTargets+=( "$threadTarget" )
 						done < "$sourcePrefetchDir/stale.$sourceIndex"
 					fi
 				done
@@ -666,13 +494,10 @@ AgentsToolsContextScanComms(){
 				unset -f AgentsSessionContextSourceFetchOne
 
 				if [ "$commsMemberScopeOnly" != "true" ] && [ ${#matchedFiles[@]} -gt 0 ] ; then
-					local boardThreads
-					boardThreads="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextBoardThreadIds.awk" ${matchedFiles[@]+"${matchedFiles[@]}"} )" || :
-					[ -z "$boardThreads" ] || boardThreads="$( printf '%s\n' "$boardThreads" | sort -u )"
-					while IFS= read -r dt ; do
-						[ -n "$dt" ] || continue
-						threadTargets+=( "$dt" )
-					done <<< "$boardThreads"
+					while IFS= read -r threadTarget ; do
+						[ -n "$threadTarget" ] || continue
+						threadTargets+=( "$threadTarget" )
+					done < <( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextBoardThreadIds.awk" ${matchedFiles[@]+"${matchedFiles[@]}"} | LC_ALL=C sort -u )
 				fi
 
 				local threadFetchWorkDir
@@ -687,59 +512,7 @@ AgentsToolsContextScanComms(){
 					;;
 				esac
 
-				## Real function, not inline, only because a backgrounded job
-				## needs a callable unit -- single-consumer otherwise.
-				AgentsSessionContextThreadFetchOne(){
-					local memberName="$1" dt="$2" threadFloor="$3" ctxBefore="$4" commsItemsAwkFile="$5" trimAwkFile="$6" workDir="$7" memberScopeOnly="$8" identityMap="$9" outBase="${10}"
-					local dtChannel="${dt%%:*}"
-					local blocksFile="$workDir/blocks.$outBase" statusFile="$workDir/status.$outBase"
-					local fetchRaw fetchJson fetchBlocks
-					local dtIdentity=""
-					if [ -n "$identityMap" ] ; then
-						dtIdentity="$( LC_ALL=C awk -v ch="$dtChannel" '$1 == ch { print $2 ; exit ; }' <<< "$identityMap" )"
-					fi
-					## Same paging bound as the watched-source read above: a long
-					## thread is paged to its end, but only back as far as the floor
-					## this thread actually reads from needs.
-					local dtPageUntilArgs=()
-					if [ -n "$threadFloor" ] ; then
-						dtPageUntilArgs=( --page-until "$threadFloor" )
-					fi
-					fetchRaw="$( if [ "$memberScopeOnly" = "true" ] ; then
-						AgentsToolsSlackCheck "$memberName" "$dt" "${dtPageUntilArgs[@]+"${dtPageUntilArgs[@]}"}" --raw
-					elif [ "$dtIdentity" = "bot" ] ; then
-						AgentsToolsSlackCheck "$memberName" "$dt" "${dtPageUntilArgs[@]+"${dtPageUntilArgs[@]}"}" --identity-bot --raw
-					elif [ "$dtIdentity" != "" ] ; then
-						## A non-bot, non-empty mapped identity ("user"): omitting
-						## --identity-bot resolves to the token memberName holds.
-						AgentsToolsSlackCheck "$memberName" "$dt" "${dtPageUntilArgs[@]+"${dtPageUntilArgs[@]}"}" --raw
-					else
-						AgentsToolsSlackCheck "$memberName" "$dt" "${dtPageUntilArgs[@]+"${dtPageUntilArgs[@]}"}" --identity-bot --raw
-					fi )" || {
-						printf 'FAIL:AgentsToolsSlackCheck failed\n' > "$statusFile"
-						return 0
-					}
-					fetchJson="$( printf '%s\n' "$fetchRaw" | sed '1d' )"
-					fetchBlocks="$( printf '%s\n' "$fetchJson" | LC_ALL=C awk -v kind=slack -v source="thread:$dt" -v channel="$dtChannel" -f "$commsItemsAwkFile" )" || {
-						printf 'FAIL:response was an API failure, not an empty thread\n' > "$statusFile"
-						return 0
-					}
-					if [ -n "$threadFloor" ] && [ -n "$fetchBlocks" ] ; then
-						fetchBlocks="$( printf '%s\n' "$fetchBlocks" | LC_ALL=C awk -v cut="$threadFloor" -v ctx="$ctxBefore" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$trimAwkFile" )" || {
-							printf 'FAIL:cut-off filter over the reply set failed\n' > "$statusFile"
-							return 0
-						}
-					fi
-					[ -z "$fetchBlocks" ] || printf '%s\n' "$fetchBlocks" > "$blocksFile"
-					printf 'OK\n' > "$statusFile"
-					return 0
-				}
-
-				## How many conversations already read rank strictly above a thread
-				## whose latest reply is $1 -- the rendering's own grouping, recency
-				## key and de-duplication, over the watched sources and every thread
-				## whose read has finished. A finished read is one with its status
-				## file; its blocks file is written before that.
+				## Conversations already read that rank above a thread of latest reply $1, grouped and de-duplicated as rendered.
 				AgentsSessionContextImGroupsAbove(){ ## latest-reply ts
 					local aboveStatus aboveFiles=()
 					for aboveStatus in "$threadFetchWorkDir"/status.* ; do
@@ -749,123 +522,126 @@ AgentsToolsContextScanComms(){
 					{ printf '%s' "$imBlocks" ; [ ${#aboveFiles[@]} -eq 0 ] || cat ${aboveFiles[@]+"${aboveFiles[@]}"} ; } | LC_ALL=C awk -v est="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextImGroupsAbove.awk"
 				}
 
-				## Each target is named by its line number in the sorted list, not by
-				## a checksum of its name: one counter, no fork per target.
-				local uniqueThreads dt dtIndex threadFloors=""
+				## Each target is named by its line in the sorted list: one counter, no process a target.
+				local uniqueThreads dtIndex threadFloors=""
 				uniqueThreads="$( printf '%s\n' "${threadTargets[@]+"${threadTargets[@]}"}" | LC_ALL=C sort -u )" || :
-				## ONE FLOOR PER DERIVED READ, CHOSEN FROM THE SOURCES THAT FOUND IT.
-				## A thread two sources discover is one read and two floors. The older
-				## floor wins: it reads more and trims less, so the choice never loses a
-				## reply either source would have shown. A target with no discovering
-				## source -- a mention hit, a board item -- takes the pass cut-off.
-				## Comparison is the trim's own string key, never
-				## `+ 0`: at this magnitude a double resolves about 2e-7 apart.
+				## One floor a thread: the older of its discovering sources', else the pass cut-off; compared as strings.
 				threadFloors="$( printf '%s\n' "${threadSources[@]+"${threadSources[@]}"}" | LC_ALL=C awk -F '\034' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextThreadFloors.awk" | LC_ALL=C sort )" || threadFloors=""
-				[ -z "$threadFloors" ] || threadOwnFloors="$( printf '%s\n' "$threadFloors" | LC_ALL=C awk -F '\t' '$3 != "pass cut-off" { n++ ; } END { print n + 0 ; }' )" || threadOwnFloors=0
+				[ -z "$threadFloors" ] || threadOwnFloors="$( printf '%s\n' "$threadFloors" | LC_ALL=C awk -F '\t' '$3 != "pass cut-off" { hitCount++ ; } END { print hitCount + 0 ; }' )" || threadOwnFloors=0
 
-				## KNOWN-STALE THREADS ARE ASSESSED, NOT READ. A thread the history
-				## shows with its latest reply at or before the cut-off holds nothing
-				## the trim would keep, so reading it was a conversations.replies call
-				## returning nothing. It still counts as one scanned source, exactly as
-				## its empty read did -- unless the same thread is a target anyway
-				## (a mention, a board item, another source), and then it is read.
+				## A known-stale thread is counted as scanned without a read, unless it is a target anyway.
 				local staleOnlyCount=0
 				if [ ${#staleTargets[@]} -gt 0 ] ; then
 					staleOnlyCount="$( { printf '%s\n' "$uniqueThreads" | LC_ALL=C sed 's/^/T /' ; printf '%s\n' ${staleTargets[@]+"${staleTargets[@]}"} | LC_ALL=C sort -u | LC_ALL=C sed 's/^/S /' ; } \
-						| LC_ALL=C awk '$1 == "T" { t[$2] = 1 ; next ; } $1 == "S" && $2 != "" && !($2 in t) { n++ ; } END { print n + 0 ; }' )" || staleOnlyCount=0
+						| LC_ALL=C awk '$1 == "T" { readTargets[$2] = 1 ; next ; } $1 == "S" && $2 != "" && !($2 in readTargets) { hitCount++ ; } END { print hitCount + 0 ; }' )" || staleOnlyCount=0
 				fi
 
-				## THE DISPLAY CAP BOUNDS THE READS TOO. The rendering below shows at
-				## most $sessionContextCapIm conversations, the most recently active.
-				## A thread whose latest reply (stated by its parent in the history)
-				## is older than the newest $sessionContextCapIm conversations already
-				## READ could never be shown, so it is not read: threads are read
-				## newest first, those of unknown recency (mentions, board items)
-				## before any, and reading stops at the first thread the cap already
-				## excludes. Exact, not estimated: a conversation counts against the
-				## cap only once read, with its rendered recency, deduplicated the way
-				## the rendering deduplicates. Engaged only when the conversations
-				## could exceed the cap at all; below it every target is read.
-				local threadOrder="" threadCapEngaged="false" threadCapped=0 threadCappedSet=$'\n'
-				local threadUniqueCount=0
-				[ -z "$uniqueThreads" ] || threadUniqueCount="$( printf '%s\n' "$uniqueThreads" | LC_ALL=C awk 'NF { n++ ; } END { print n + 0 ; }' )"
-				if [ $(( sourceBlockCount + threadUniqueCount )) -gt "$sessionContextCapIm" ] ; then
+				## The display cap bounds reads: newest first, unknown recency before any, stopping at the first the cap excludes.
+				local threadOrder="" threadCapEngaged="false" threadCapped=0
+				if [ $(( sourceBlockCount + $( printf '%s\n' "$uniqueThreads" | LC_ALL=C awk 'NF { hitCount++ ; } END { print hitCount + 0 ; }' ) )) -gt "$sessionContextCapIm" ] ; then
 					threadCapEngaged="true"
 				fi
-				## `<index> <target> <latest-or-empty> <floor> <floor-origin>`, in launch
-				## order. The floor comes from the discovering sources, and from the pass
-				## cut-off for a target no source discovered.
+				## `<index> <target> <latest or -> <floor> <origin>`, in launch order.
 				threadOrder="$( printf '%s\n' "$uniqueThreads" | THREAD_LATEST="$threadLatest" THREAD_FLOORS="$threadFloors" PASS_CUTOFF="$cutoffEpoch" LC_ALL=C awk -F '\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextThreadOrder.awk" )" || threadOrder=""
 
-				local threadEst threadCheckedDone=-1 threadCheckedEst="" threadDone threadAbove threadInFlight
-				local threadNotReachedSet=$'\n'
+				local threadEst threadCheckedDone=-1 threadCheckedEst="" threadAbove threadStatusFiles threadRunning
 				local dtFloor dtFloorOrigin
-				## A TAB IS WHITESPACE TO read: an empty field between two tabs vanishes and the fields after it shift. A thread with no latest
-				## reply is written `-` there, and read back as empty, so its floor stays its floor.
-				while IFS=$'\t' read -r dtIndex dt threadEst dtFloor dtFloorOrigin ; do
+				## A tab is whitespace to read, so a missing latest reply is written `-` and read back as empty.
+				while IFS=$'\t' read -r dtIndex threadTarget threadEst dtFloor dtFloorOrigin ; do
 					[ "$threadEst" != "-" ] || threadEst=""
-					[ -n "$dt" ] || continue
+					[ -n "$threadTarget" ] || continue
 					if [ "$SECONDS" -ge "$slackLegDeadline" ] ; then
 						imNotReached=$(( imNotReached + 1 ))
-						imNotReachedList="$imNotReachedList  - $dt"$'\n'
-						threadNotReachedSet="$threadNotReachedSet$dt"$'\n'
+						imNotReachedList="$imNotReachedList  - $threadTarget"$'\n'
+						printf 'NOT-REACHED\n' > "$threadFetchWorkDir/status.$dtIndex"
 						imAnySourceFailed="true"
 						continue
 					fi
 					if [ "$threadCapEngaged" = "true" ] && [ -n "$threadEst" ] ; then
 						if [ "$threadCapped" -gt 0 ] ; then
 							threadCapped=$(( threadCapped + 1 ))
-							threadCappedSet="$threadCappedSet$dt"$'\n'
+							printf 'CAPPED\n' > "$threadFetchWorkDir/status.$dtIndex"
 							continue
 						fi
-						threadDone="$( ls -1 "$threadFetchWorkDir" | LC_ALL=C grep -c '^status\.' || : )"
+						threadStatusFiles=( "$threadFetchWorkDir"/status.* )
+						[ -f "${threadStatusFiles[0]}" ] || threadStatusFiles=()
 						## The count depends on both: the reads finished and this thread's own recency.
-						if [ "$threadDone" != "$threadCheckedDone" ] || [ "$threadEst" != "$threadCheckedEst" ] ; then
-							threadCheckedDone="$threadDone"
+						if [ "${#threadStatusFiles[@]}" != "$threadCheckedDone" ] || [ "$threadEst" != "$threadCheckedEst" ] ; then
+							threadCheckedDone="${#threadStatusFiles[@]}"
 							threadCheckedEst="$threadEst"
 							threadAbove="$( AgentsSessionContextImGroupsAbove "$threadEst" )" || threadAbove=0
 						fi
 						## Reads still in flight could tip it: wait for them, only then.
-						threadInFlight="$( jobs -pr | awk 'END { print NR + 0 }' )"
-						if [ "${threadAbove:-0}" -lt "$sessionContextCapIm" ] && [ "${threadInFlight:-0}" -gt 0 ] \
-							&& [ $(( ${threadAbove:-0} + threadInFlight )) -ge "$sessionContextCapIm" ] ; then
+						threadRunning=( $( jobs -pr ) )
+						if [ "${threadAbove:-0}" -lt "$sessionContextCapIm" ] && [ "${#threadRunning[@]}" -gt 0 ] \
+							&& [ $(( ${threadAbove:-0} + ${#threadRunning[@]} )) -ge "$sessionContextCapIm" ] ; then
 							wait
-							threadCheckedDone="$( ls -1 "$threadFetchWorkDir" | LC_ALL=C grep -c '^status\.' || : )"
+							threadStatusFiles=( "$threadFetchWorkDir"/status.* )
+							threadCheckedDone="${#threadStatusFiles[@]}"
 							threadCheckedEst="$threadEst"
 							threadAbove="$( AgentsSessionContextImGroupsAbove "$threadEst" )" || threadAbove=0
 						fi
 						if [ "${threadAbove:-0}" -ge "$sessionContextCapIm" ] ; then
 							threadCapped=1
-							threadCappedSet="$threadCappedSet$dt"$'\n'
+							printf 'CAPPED\n' > "$threadFetchWorkDir/status.$dtIndex"
 							continue
 						fi
 					fi
-					while [ "$( jobs -pr | awk 'END { print NR + 0 }' )" -ge "$threadFetchWorkers" ] ; do
+					while : ; do
+						threadRunning=( $( jobs -pr ) )
+						[ "${#threadRunning[@]}" -ge "$threadFetchWorkers" ] || break
 						sleep 0.2
 					done
-					AgentsSessionContextThreadFetchOne "$actingMember" "$dt" "$dtFloor" "$sessionContextThreadContextBefore" "$commsItemsAwk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCutoffTrim.awk" "$threadFetchWorkDir" "$commsMemberScopeOnly" "$dmIdentityMap" "$dtIndex" &
+					(
+						dmIdentityName="${threadTarget%%:*}"
+						dmIdentityName="agentsSweepIdentity_${dmIdentityName//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}"
+						## Paged only back as far as this thread's own floor needs.
+						threadArgs=()
+						[ -z "$dtFloor" ] || threadArgs=( --page-until "$dtFloor" )
+						## A member-scope read, and a mapped non-bot identity, read under the member's own token.
+						[ "$commsMemberScopeOnly" = "true" ] || case "${!dmIdentityName:-}" in ''|bot) threadArgs+=( --identity-bot ) ;; esac
+						threadRaw="$( AgentsToolsSlackCheck "$actingMember" "$threadTarget" "${threadArgs[@]+"${threadArgs[@]}"}" --raw )" || {
+							printf 'FAIL:AgentsToolsSlackCheck failed\n' > "$threadFetchWorkDir/status.$dtIndex"
+							exit 0
+						}
+						threadBlocks="$( sed '1d' <<< "$threadRaw" | LC_ALL=C awk -v kind=slack -v source="thread:$threadTarget" -v channel="${threadTarget%%:*}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk" )" || {
+							printf 'FAIL:response was an API failure, not an empty thread\n' > "$threadFetchWorkDir/status.$dtIndex"
+							exit 0
+						}
+						if [ -n "$dtFloor" ] && [ -n "$threadBlocks" ] ; then
+							threadBlocks="$( printf '%s\n' "$threadBlocks" | LC_ALL=C awk -v cut="$dtFloor" -v ctx=3 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCutoffTrim.awk" )" || {
+								printf 'FAIL:cut-off filter over the reply set failed\n' > "$threadFetchWorkDir/status.$dtIndex"
+								exit 0
+							}
+						fi
+						[ -z "$threadBlocks" ] || printf '%s\n' "$threadBlocks" > "$threadFetchWorkDir/blocks.$dtIndex"
+						printf 'OK\n' > "$threadFetchWorkDir/status.$dtIndex"
+					) &
 				done <<< "$threadOrder"
 				wait
 
 				## Merge after `wait`, in the sorted order -- no concurrent writer here, so no lock is needed.
+				local statusLine
 				dtIndex=0
-				while IFS= read -r dt ; do
-					[ -n "$dt" ] || continue
+				while IFS= read -r threadTarget ; do
+					[ -n "$threadTarget" ] || continue
 					dtIndex=$(( dtIndex + 1 ))
-					case "$threadCappedSet" in *$'\n'"$dt"$'\n'*) continue ;; esac
-					case "$threadNotReachedSet" in *$'\n'"$dt"$'\n'*) imSourcesTotal=$(( imSourcesTotal + 1 )) ; continue ;; esac
-					imSourcesTotal=$(( imSourcesTotal + 1 ))
-					local statusLine blocksFile statusFile
-					blocksFile="$threadFetchWorkDir/blocks.$dtIndex"
-					statusFile="$threadFetchWorkDir/status.$dtIndex"
-					if [ -f "$statusFile" ] ; then statusLine="$( < "$statusFile" )" ; else statusLine="FAIL:no status file -- job never ran or was lost" ; fi
+					## One status file a thread says what became of it: no list is searched for it.
+					statusLine="FAIL:no status file -- job never ran or was lost"
+					[ ! -f "$threadFetchWorkDir/status.$dtIndex" ] || statusLine="$( < "$threadFetchWorkDir/status.$dtIndex" )"
 					case "$statusLine" in
+						CAPPED) ;;
+						NOT-REACHED)
+							imSourcesTotal=$(( imSourcesTotal + 1 ))
+						;;
 						OK)
+							imSourcesTotal=$(( imSourcesTotal + 1 ))
 							imSourcesScanned=$(( imSourcesScanned + 1 ))
-							[ -f "$blocksFile" ] && imBlocks="$imBlocks$( < "$blocksFile" )"$'\n\n'
+							[ ! -f "$threadFetchWorkDir/blocks.$dtIndex" ] || imBlocks="$imBlocks$( < "$threadFetchWorkDir/blocks.$dtIndex" )"$'\n\n'
 						;;
 						*)
-							imPartial="$imPartial**NOTE:** partial -- thread $dt not scanned, ${statusLine#FAIL:}"$'\n'
+							imSourcesTotal=$(( imSourcesTotal + 1 ))
+							imPartial="$imPartial**NOTE:** partial -- thread $threadTarget not scanned, ${statusLine#FAIL:}"$'\n'
 							imAnySourceFailed="true"
 						;;
 					esac
@@ -877,19 +653,16 @@ AgentsToolsContextScanComms(){
 				fi
 
 				rm -rf "$threadFetchWorkDir"
-				unset -f AgentsSessionContextThreadFetchOne AgentsSessionContextImGroupsAbove
+				unset -f AgentsSessionContextImGroupsAbove
 				unset COMMS_USER_HANDLES
 
 				[ "$imSourcesScanned" -gt 0 ] || imFailed="true"
 
-				## THREAD ROOTS ARRIVE TWICE: conversations.history emits a thread's
-				## root, and that thread's conversations.replies read emits it again.
-				## The first copy is the one kept -- the history one, so the grouping
-				## filter below keeps the channel's own recency rank.
+				## A thread root arrives from history and from replies: the first copy is kept, with its channel recency.
 				if [ -n "$imBlocks" ] ; then
 					local imDeduped=""
 					imDeduped="$( printf '%s' "$imBlocks" | LC_ALL=C awk '
-						/^## / { dropping = ($0 in seen) ; seen[$0] = 1 ; }
+						/^## / { dropping = ($0 in headSeen) ; headSeen[$0] = 1 ; }
 						!dropping { print ; }
 					' )" || imDeduped=""
 					[ -z "$imDeduped" ] || imBlocks="$imDeduped"$'\n\n'
@@ -900,12 +673,10 @@ AgentsToolsContextScanComms(){
 			local emailUidsTotal=0 emailNotConfigured="false" emailSince="" emailSinceIso=""
 			if [ "$wantEmail" = "true" ] ; then
 				emailInstrument="unread-semantics (IMAP UID SEARCH UNSEEN)"
-				## THE MAILBOX IS COLLECTED, NOT POLLED: the tooling brings it into the member's inbox, TTL by TTL and read-only
-				## (AgentsTools.Collect.include), and this scan reads what it brought. No scan holds the password, and no source is
-				## asked by every scan that wants it.
-				## The mailbox this scan reads as, from the acting member's own scope. A member with no EMAIL_USER keeps the stated default.
+				## Mail is collected into the member's inbox and read from there: no scan holds the password.
 				local emailUser=""
 				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+				type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 				emailUser="$( AgentsToolsCommsOwnSettingsApply "$actingMember" && AgentsToolsConfigOption "$actingMember" --select EMAIL_USER )" || :
 				[ -z "$emailUser" ] || emailIdentity="$emailUser"
 				type AgentsToolsCollectConfigured > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
@@ -935,10 +706,7 @@ AgentsToolsContextScanComms(){
 					[ -z "$emailSince" ] || emailInstrument="unread-semantics (IMAP UID SEARCH UNSEEN SINCE $emailSince)"
 				fi
 				if [ "$emailNotConfigured" = "false" ] && [ "$emailFailed" = "false" ] ; then
-					## THE EMAIL LEG'S OWN BOUND, checked before the call for the same
-					## reason as the Slack leg's: past it the call is not launched, so a
-					## mailbox that would have queued behind a long Slack pass is reported
-					## unreached rather than left to hold the whole pass open.
+					## Checked before the call, as the Slack leg's: past its bound the mailbox is reported unreached.
 					if [ "$SECONDS" -ge "$emailLegDeadline" ] ; then
 						emailOutOfTime="true"
 						emailFailed="true"
@@ -960,12 +728,15 @@ AgentsToolsContextScanComms(){
 				type AgentsToolsCollectEnsure > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
 				## Mirrors the collection's own gate, same reason as the email gate above.
 				AgentsToolsCollectConfigured trello "$actingMember" || trelloNotConfigured="true"
-				local trelloWhoami="" trelloUser="" trelloId=""
+				local trelloLine trelloUser="" trelloId=""
 				if [ "$trelloNotConfigured" = "false" ] ; then
 					type AgentsToolsCommsTrelloWhoami > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.include"
-					trelloWhoami="$( AgentsToolsCommsTrelloWhoami "$actingMember" )" || :
-					trelloUser="$( LC_ALL=C sed -n '/^TRELLO_USERNAME=/{ s/^TRELLO_USERNAME=//p; q; }' <<< "$trelloWhoami" )" || :
-					trelloId="$( LC_ALL=C sed -n '/^TRELLO_USER_ID=/{ s/^TRELLO_USER_ID=//p; q; }' <<< "$trelloWhoami" )" || :
+					while IFS= read -r trelloLine ; do
+						case "$trelloLine" in
+							TRELLO_USERNAME=*) trelloUser="${trelloLine#*=}" ;;
+							TRELLO_USER_ID=*) trelloId="${trelloLine#*=}" ;;
+						esac
+					done <<< "$( AgentsToolsCommsTrelloWhoami "$actingMember" )"
 				fi
 				if [ -n "$trelloUser" ] && [ -n "$trelloId" ] ; then
 					trelloIdentity="@$trelloUser / $trelloId"
@@ -985,16 +756,12 @@ AgentsToolsContextScanComms(){
 			fi
 
 			local imCount emailCount trelloCount
-			imCount="$( printf '%s' "$imBlocks" | LC_ALL=C awk 'BEGIN { c = 0; } /^## / { c++; } END { print c; }' )"
-			emailCount="$( printf '%s' "$emailBlocks" | LC_ALL=C awk 'BEGIN { c = 0; } /^## / { c++; } END { print c; }' )"
-			trelloCount="$( printf '%s' "$trelloBlocks" | LC_ALL=C awk 'BEGIN { c = 0; } /^## / { c++; } END { print c; }' )"
+			imCount="$( printf '%s' "$imBlocks" | LC_ALL=C awk 'BEGIN { blockCount = 0 ; } /^## / { blockCount++ ; } END { print blockCount ; }' )"
+			emailCount="$( printf '%s' "$emailBlocks" | LC_ALL=C awk 'BEGIN { blockCount = 0 ; } /^## / { blockCount++ ; } END { print blockCount ; }' )"
+			trelloCount="$( printf '%s' "$trelloBlocks" | LC_ALL=C awk 'BEGIN { blockCount = 0 ; } /^## / { blockCount++ ; } END { print blockCount ; }' )"
 
-			local anyCommsRequested="false" anyCommsConfigured="false" allCommsEmptyAndScanned="true"
-			if [ "$wantSlack" = "true" ] || [ "$wantEmail" = "true" ] || [ "$wantTrello" = "true" ] ; then
-				anyCommsRequested="true"
-			fi
-			## A source nothing is configured for was never looked at: it cannot
-			## be empty and it cannot have failed, so it decides nothing here.
+			local anyCommsConfigured="false" allCommsEmptyAndScanned="true"
+			## A source nothing is configured for was never looked at, so it decides nothing.
 			if [ "$wantSlack" = "true" ] ; then anyCommsConfigured="true" ; fi
 			if [ "$wantEmail" = "true" ]  && [ "$emailNotConfigured" = "false" ]  ; then anyCommsConfigured="true" ; fi
 			if [ "$wantTrello" = "true" ] && [ "$trelloNotConfigured" = "false" ] ; then anyCommsConfigured="true" ; fi
@@ -1006,8 +773,7 @@ AgentsToolsContextScanComms(){
 				sessionContextSourcesTotal=$(( sessionContextSourcesTotal + imSourcesTotal ))
 				sessionContextSourcesScanned=$(( sessionContextSourcesScanned + imSourcesScanned ))
 			fi
-			## An unconfigured optional source enters neither counter: un-scanned would
-			## report partial for ever, scanned would assert a read that never happened.
+			## An unconfigured optional source enters neither counter.
 			if [ "$wantEmail" = "true" ] && [ "$emailNotConfigured" = "false" ] ; then
 				sessionContextSourcesTotal=$(( sessionContextSourcesTotal + 1 ))
 				[ "$emailFailed" = "true" ] || sessionContextSourcesScanned=$(( sessionContextSourcesScanned + 1 ))
@@ -1017,14 +783,13 @@ AgentsToolsContextScanComms(){
 				[ "$trelloFailed" = "true" ] || sessionContextSourcesScanned=$(( sessionContextSourcesScanned + 1 ))
 			fi
 
-			## The container goes with its three children when every one of them
-			## was declined: a declined section is not emitted at all.
+			## The container goes with its children when every one of them was declined.
 			local commsAllDeclined="false"
 			if [ "$noSlack" = "true" ] && [ "$noEmail" = "true" ] && [ "$noTrello" = "true" ] ; then
 				commsAllDeclined="true"
 			fi
 			[ "$commsAllDeclined" = "true" ] || printf '# New Incoming Communications\n\n'
-			if [ "$anyCommsRequested" = "false" ] ; then
+			if [ "$wantSlack" != "true" ] && [ "$wantEmail" != "true" ] && [ "$wantTrello" != "true" ] ; then
 				[ "$commsAllDeclined" = "true" ] || printf '**NOTE:** not requested\n\n'
 			elif [ "$anyCommsConfigured" = "false" ] ; then
 				printf '**NOTE:** no scan was made -- no requested comms source is configured in this member’s own scope\n\n'
@@ -1033,18 +798,7 @@ AgentsToolsContextScanComms(){
 			fi
 
 			local imNotReachedText=""
-			[ "$imNotReached" -eq 0 ] || imNotReachedText="$( printf 'leg-bound: %s s (ENV_MAGIC_SWEEP_SLACK_LEG_SECONDS) -- launching stopped there, and the reads already in flight were allowed to finish\nnot-reached: %s source(s), which the next pass reads\n%s' "$slackLegSeconds" "$imNotReached" "$imNotReachedList" )"
-			## WHAT THE TRIM DROPPED, said whenever it dropped anything: a message
-			## fetched and then filtered out is the one loss a reader cannot see, and
-			## the count per source is what sizes it. A pass that dropped nothing says
-			## nothing at all, so this line never reads as a standing warning.
-			## Each of these is printed with its own trailing newline rather than
-			## carrying one: a command substitution strips every trailing newline,
-			## which would run the next field onto this one's last line.
-			local imDroppedText=""
-			[ "$imDroppedTotal" -eq 0 ] || imDroppedText="$( printf 'trim-dropped: %s message(s) across %s source(s) -- fetched and then filtered out by that source’s own floor, newest first\n%s' "$imDroppedTotal" "$imDroppedSources" "$imDropped" )"
-			local imFloorText=""
-			[ "$threadOwnFloors" -eq 0 ] || imFloorText="$( printf 'thread-floor: %s derived thread read(s) took a discovering source’s own floor, the rest took the pass cut-off' "$threadOwnFloors" )"
+			[ "$imNotReached" -eq 0 ] || printf -v imNotReachedText 'leg-bound: %s s (ENV_MAGIC_SWEEP_SLACK_LEG_SECONDS) -- launching stopped there, and the reads already in flight were allowed to finish\nnot-reached: %s source(s), which the next pass reads\n%s' "$slackLegSeconds" "$imNotReached" "$imNotReachedList"
 			[ "$noSlack" = "true" ] || printf '## Incoming IM Updates\n\n'
 			if [ "$wantSlack" != "true" ] ; then
 				[ "$noSlack" = "true" ] || printf '**NOTE:** not requested\n\n'
@@ -1063,8 +817,9 @@ AgentsToolsContextScanComms(){
 				printf 'sort: oldest first -- conversations ordered by their own newest message, messages oldest first within each conversation (no message-level merge across conversations)\n'
 				printf 'cap: %s conversations -- a thread, channel or DM is ONE unit however many messages it carries\n' "$sessionContextCapIm"
 				printf 'messages-read: %s\n' "$imCount"
-				[ -z "$imFloorText" ] || printf '%s\n' "$imFloorText"
-				[ -z "$imDroppedText" ] || printf '%s\n' "$imDroppedText"
+				[ "$threadOwnFloors" -eq 0 ] || printf 'thread-floor: %s derived thread read(s) took a discovering source’s own floor, the rest took the pass cut-off\n' "$threadOwnFloors"
+				## Said only when the trim dropped something: a filtered message is a loss a reader cannot see.
+				[ "$imDroppedTotal" -eq 0 ] || printf 'trim-dropped: %s message(s) across %s source(s) -- fetched and then filtered out by that source’s own floor, newest first\n%s' "$imDroppedTotal" "$imDroppedSources" "$imDropped"
 				[ "$imNotReached" -eq 0 ] || printf '%s' "$imNotReachedText"
 				[ -z "$imPartial" ] || printf '%s' "$imPartial"
 				[ -z "$imCapped" ] || printf '%s' "$imCapped"
@@ -1078,8 +833,7 @@ AgentsToolsContextScanComms(){
 						printf 'conversations: unknown -- the grouping/cap filter failed\n'
 						printf '**NOTE:** partial -- the conversation grouping/cap filter failed; IM item blocks are omitted from this document, though their sources WERE read and are counted in sources-scanned above\n\n'
 					}
-					## Guarded, so the failure path above does not also emit the
-					## stray blank-line pair an empty render would produce here.
+					## Nothing is printed for the empty render of the failure path.
 					[ -z "$imRendered" ] || printf '%s\n\n' "$imRendered"
 				fi
 			fi
@@ -1088,12 +842,11 @@ AgentsToolsContextScanComms(){
 			if [ "$wantEmail" != "true" ] ; then
 				[ "$noEmail" = "true" ] || printf '**NOTE:** not requested\n\n'
 			elif [ "$emailNotConfigured" = "true" ] ; then
-				## No sources-scanned: line -- an unconfigured optional source has no
-				## denominator to be a fraction of.
+				## No sources-scanned line: an unconfigured source has no denominator.
 				printf 'identity: email %s (config: %s)\n' "$emailIdentity" "$actingMember"
 				printf 'instrument: %s\n' "$emailInstrument"
-				## A client-* member on our own side holds none: what it holds is the other
-				## organisation's, read by its own sweep.
+				## A client-* member on our own side holds none: its settings are the other organisation's.
+				type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 				if AgentsToolsCommsOwnSettingsApply "$actingMember" ; then
 					printf '**NOTE:** no scan was made -- EMAIL_IMAP_HOST/EMAIL_USER/EMAIL_APP_PASSWORD are not all set in this member’s own scope; this source is optional, is counted in no source total, and does not make the scan partial\n\n'
 				else
@@ -1122,11 +875,10 @@ AgentsToolsContextScanComms(){
 				if [ "$emailCount" = "0" ] ; then
 					printf '**NOTE:** no new incoming email updates -- scanned 1 of 1 sources, 0 messages matched %s\n\n' "$emailInstrument"
 				else
-					## The UID count, not the block count: the fetch loop stops at the cap,
-					## so a block count could never exceed it and would disclose no cut.
+					## The UID count, not the block count: the fetch stops at the cap.
 					[ "$emailUidsTotal" -le "$emailCount" ] || printf '**NOTE:** truncated -- %s items found, capped at %s\n' "$emailUidsTotal" "$emailCount"
 					printf '\n'
-					printf '%s' "$emailBlocks" | LC_ALL=C awk -v cap="$sessionContextCapEmail" '/^## / { c++; } c <= cap'
+					printf '%s' "$emailBlocks" | LC_ALL=C awk -v showCap="$sessionContextCapEmail" '/^## / { blockCount++ ; } blockCount <= showCap'
 				fi
 			fi
 
@@ -1137,8 +889,8 @@ AgentsToolsContextScanComms(){
 				## No sources-scanned: line, same reason as the email section.
 				printf 'identity: trello %s (config: %s)\n' "$trelloIdentity" "$actingMember"
 				printf 'instrument: %s\n' "$trelloInstrument"
-				## A client-* member on our own side holds none: what it holds is the other
-				## organisation's, read by its own sweep.
+				## A client-* member on our own side holds none: its settings are the other organisation's.
+				type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 				if AgentsToolsCommsOwnSettingsApply "$actingMember" ; then
 					printf '**NOTE:** no scan was made -- TRELLO_KEY/TRELLO_TOKEN are not both set in this member’s own scope; this source is optional, is counted in no source total, and does not make the scan partial\n\n'
 				else
@@ -1165,31 +917,19 @@ AgentsToolsContextScanComms(){
 				else
 					[ "$trelloTotal" -le "$trelloCount" ] || printf '**NOTE:** truncated -- %s items found, capped at %s\n' "$trelloTotal" "$trelloCount"
 					printf '\n'
-					printf '%s' "$trelloBlocks" | LC_ALL=C awk -v cap="$sessionContextCapTrello" '/^## / { c++; } c <= cap'
+					printf '%s' "$trelloBlocks" | LC_ALL=C awk -v showCap="$sessionContextCapTrello" '/^## / { blockCount++ ; } blockCount <= showCap'
 				fi
 			fi
 
-			local sessionContextCapInbox=64
-			## A section shows its NEWEST items in full and says the rest in one line each
-			## (a count only for reflections, which are a pile by nature): the item that
-			## matters to a session is the one just filed, never the one filed first.
-			local sessionContextCapInboxReflections=5
-			local sessionContextCapInboxReflectionBytes=1024
-			local sessionContextCapInboxOlderListed=64
+			## Newest items in full and the rest a line each; reflections get a count only.
 			local inboxSectionCap inboxSectionBytes inboxOlderCount inboxOlderListed
 			local inboxFolder
-			local inboxScanned inboxMatched=() inboxOrdered inboxScopeLine inboxFilterText inboxHeading inboxPrefix
-			local inboxSpec inboxWanted inboxWithProcessed inboxDeclined ii
-			local inboxFilterDesc inboxCandidates=() ci inboxEmit=() inboxWhole=() inboxLines=() inboxOlderText
+			local inboxMatched=() inboxOrdered inboxFilterText inboxHeading inboxPrefix inboxFile
+			local inboxSpec inboxWanted inboxWithProcessed inboxDeclined shownCount
+			local inboxFilterDesc inboxCandidates=() inboxWhole=() inboxLines=() inboxOlderText
 
-			## The acting member's own inbox first, and then one labelled group per widened
-			## inbox. A widened inbox is READ and shown, never acted as and never
-			## written to; the banner below states that in the document as well, so a
-			## reader of the scan cannot mistake a client's inbox for the coordinator's.
-			local inboxMembers=( "$actingMember" ) inboxMember inboxHeadingText
-			for alsoSeen in "${inboxAlsoMembers[@]+"${inboxAlsoMembers[@]}"}" ; do
-				inboxMembers+=( "$alsoSeen" )
-			done
+			## The own inbox first, then each widened one: read and shown, never acted as or written.
+			local inboxMembers=( "$actingMember" "${inboxAlsoMembers[@]+"${inboxAlsoMembers[@]}"}" ) inboxMember inboxHeadingText
 
 			for inboxMember in ${inboxMembers[@]+"${inboxMembers[@]}"} ; do
 				if [ "$inboxMember" != "$actingMember" ] ; then
@@ -1233,10 +973,10 @@ AgentsToolsContextScanComms(){
 					esac
 
 					if [ "$inboxWithProcessed" = "true" ] ; then
-						inboxScopeLine="inboxes/$inboxMember/ -- its incoming items and its processed items"
+						printf 'scope: inboxes/%s/ -- its incoming items and its processed items\n' "$inboxMember"
 						inboxFilterText="including processed"
 					else
-						inboxScopeLine="inboxes/$inboxMember/ -- its incoming items, none processed"
+						printf 'scope: inboxes/%s/ -- its incoming items, none processed\n' "$inboxMember"
 						inboxFilterText="excluding processed"
 					fi
 					if [ "$inboxPrefix" = "-other-" ] ; then
@@ -1244,60 +984,52 @@ AgentsToolsContextScanComms(){
 					else
 						inboxFilterDesc="$inboxPrefix*"
 					fi
-					inboxSectionCap="$sessionContextCapInbox"
+					inboxSectionCap=64
 					inboxSectionBytes="$sessionContextCapInboxItemBytes"
 					if [ "$inboxPrefix" = "reflection-" ] ; then
-						inboxSectionCap="$sessionContextCapInboxReflections"
-						inboxSectionBytes="$sessionContextCapInboxReflectionBytes"
+						inboxSectionCap=5
+						inboxSectionBytes=1024
 					fi
-					printf 'scope: %s\n' "$inboxScopeLine"
 					printf 'cap: %s\n' "$inboxSectionCap"
 
-					inboxScanned=0
 					inboxCandidates=()
-					## incoming/ holds what is not processed, processed/ the rest. Both folders come from the inbox's owner,
-					## resolved here so a section that reads processed/ leaves the next one its own incoming/.
+					## Both folders come from the inbox's owner.
 					type AgentsToolsInboxFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 					AgentsToolsInboxFolderInto inboxFolder "$inboxMember" incoming || inboxFolder=""
-					for f in "$inboxFolder"/*.md ; do
-						[ -f "$f" ] && inboxCandidates+=( "$f" )
+					for inboxFile in "$inboxFolder"/*.md ; do
+						[ ! -f "$inboxFile" ] || inboxCandidates+=( "$inboxFile" )
 					done
 					if [ "$inboxWithProcessed" = "true" ] ; then
 						AgentsToolsInboxFolderInto inboxFolder "$inboxMember" processed || inboxFolder=""
-						for f in "$inboxFolder"/*.md ; do
-							[ -f "$f" ] && inboxCandidates+=( "$f" )
+						for inboxFile in "$inboxFolder"/*.md ; do
+							[ ! -f "$inboxFile" ] || inboxCandidates+=( "$inboxFile" )
 						done
 					fi
-					inboxScanned=${#inboxCandidates[@]}
 					inboxMatched=()
-					ci=0
-					while [ "$ci" -lt "$inboxScanned" ] ; do
-						f="${inboxCandidates[$ci]}"
-						ci=$(( ci + 1 ))
-						## The collected mail and Trello notes of the acting member are shown in the section of their source when this scan
-						## reads that source, and not twice; a scan that does not read it lists them as the inbox items they are.
+					for inboxFile in ${inboxCandidates[@]+"${inboxCandidates[@]}"} ; do
+						## Collected mail and Trello notes of the acting member are not shown twice.
 						if [ "$inboxMember" = "$actingMember" ] ; then
-							case "${f##*/}" in
+							case "${inboxFile##*/}" in
 								note-*-email-u*.md) [ "$wantEmail" != "true" ] || continue ;;
 								note-*-trello-*.md) [ "$wantTrello" != "true" ] || continue ;;
 							esac
 						fi
 						case "$inboxPrefix" in
 							-other-)
-								case "${f##*/}" in
+								case "${inboxFile##*/}" in
 									inquiry-*|reflection-*|note-*) ;;
-									*) inboxMatched+=( "$f" ) ;;
+									*) inboxMatched+=( "$inboxFile" ) ;;
 								esac
 							;;
 							*)
-								case "${f##*/}" in "$inboxPrefix"*) inboxMatched+=( "$f" ) ;; esac
+								case "${inboxFile##*/}" in "$inboxPrefix"*) inboxMatched+=( "$inboxFile" ) ;; esac
 							;;
 						esac
 					done
 
 					if [ ${#inboxMatched[@]} -eq 0 ] ; then
 						printf '**NOTE:** no new %s -- scanned %s items, 0 matched %s in inboxes/%s/ (%s)\n\n' \
-							"$inboxHeading" "$inboxScanned" "$inboxFilterDesc" "$inboxMember" "$inboxFilterText"
+							"$inboxHeading" "${#inboxCandidates[@]}" "$inboxFilterDesc" "$inboxMember" "$inboxFilterText"
 						continue
 					fi
 
@@ -1306,30 +1038,29 @@ AgentsToolsContextScanComms(){
 					printf '\n'
 					## NEWEST FIRST: a cut of the report at its bound drops the oldest. The newest <cap> items are shown, and the ones older than that are named, nearest first.
 					inboxOrdered="$( LC_ALL=C ls -t ${inboxMatched[@]+"${inboxMatched[@]}"} )" || :
-					inboxEmit=()
 					inboxWhole=()
 					inboxLines=()
 					inboxOlderListed=0
 					inboxOlderText=""
-					ii=0
-					while IFS= read -r f ; do
-						[ -n "$f" ] || continue
-						ii=$(( ii + 1 ))
-						if [ "$ii" -gt "$inboxSectionCap" ] ; then
-							## Older than the newest cap: a header line, the name only, from the listing
-							## already in hand. Reflections get the count above and no names.
-							if [ "$inboxPrefix" != "reflection-" ] && [ "$inboxOlderListed" -lt "$sessionContextCapInboxOlderListed" ] ; then
+					shownCount=0
+					while IFS= read -r inboxFile ; do
+						[ -n "$inboxFile" ] || continue
+						shownCount=$(( shownCount + 1 ))
+						if [ "$shownCount" -gt "$inboxSectionCap" ] ; then
+							## Older than the cap: the name only; reflections get no names.
+							if [ "$inboxPrefix" != "reflection-" ] && [ "$inboxOlderListed" -lt 64 ] ; then
 								inboxOlderListed=$(( inboxOlderListed + 1 ))
-								inboxOlderText="${inboxOlderText}older: inbox/${f##*/}"$'\n'
+								inboxOlderText="${inboxOlderText}older: inbox/${inboxFile##*/}"$'\n'
 							fi
 							continue
 						fi
-						inboxEmit+=( "$f" )
+						## Only the acting member's own inbox is looked up by name later.
+						[ "$inboxMember" != "$actingMember" ] || inboxEmittedPaths+=( "$inboxFile" )
 						## THE NOTES OF A LEAN SCAN are one line each, and the ones written or changed since the file named (the kept view of the member's previous scan) stay whole once.
-						if [ "$inboxPrefix" = "note-" ] && [ "$inboxNotesLines" = "true" ] && { [ ! -f "$inboxNotesSince" ] || [ ! "$f" -nt "$inboxNotesSince" ] ; } ; then
-							inboxLines+=( "$f" )
+						if [ "$inboxPrefix" = "note-" ] && [ "$inboxNotesLines" = "true" ] && { [ ! -f "$inboxNotesSince" ] || [ ! "$inboxFile" -nt "$inboxNotesSince" ] ; } ; then
+							inboxLines+=( "$inboxFile" )
 						else
-							inboxWhole+=( "$f" )
+							inboxWhole+=( "$inboxFile" )
 						fi
 					done <<< "$inboxOrdered"
 					[ ${#inboxWhole[@]} -eq 0 ] || LC_ALL=C awk \
@@ -1346,19 +1077,12 @@ AgentsToolsContextScanComms(){
 						printf 'older: (+%s more, not listed)\n' "$(( inboxOlderCount - inboxOlderListed ))"
 					fi
 					[ "$inboxOlderListed" -eq 0 ] || printf '\n'
-					## THE SECTION'S CLOSING INSTRUCTION: the acting member's own unprocessed items, never a widened read-only inbox,
-					## whose items are not that member's to mark. A section is one block, so the line stands once in it.
+					## The closing instruction stands on the acting member's own sections, once a section.
 					if [ "$inboxMember" = "$actingMember" ] ; then
-						printf '%s\n\n' "$( AgentsToolsInboxInstruction )"
+						AgentsToolsInboxInstruction
+						printf '\n'
 					fi
 					## THE NOTES OF A LEAN SCAN END ON THE CALL THAT READS ONE.
 					[ "$inboxPrefix" != "note-" ] || [ "$inboxNotesLines" != "true" ] || printf 'Each note is one line: file name, sender, date and first body line. A note is read with --get-inbox-item <file name>.\n\n'
-					## Named-item lookup below is the ACTING member's own inbox only, so
-					## only its paths belong in the already-emitted set.
-					if [ "$inboxMember" = "$actingMember" ] ; then
-						[ ${#inboxEmit[@]} -eq 0 ] || inboxEmittedPaths+=( ${inboxEmit[@]+"${inboxEmit[@]}"} )
-					fi
 				done
 			done
-
-}

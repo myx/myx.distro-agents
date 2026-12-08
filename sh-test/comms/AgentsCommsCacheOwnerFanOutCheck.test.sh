@@ -104,7 +104,7 @@ rigFilled(){ ## entry name
 }
 ## The cache entry a member's own read of a conversation resolves to, by the cache's own key function: the folder's own name.
 rigKey(){ ## conversation id
-	( MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" bash -c '. "$1" ; AgentsToolsCommsCacheSlackDir keeper-rig false "$2" || exit 1 ; printf "%s\n" "${agentsCommsCacheDir##*/}"' _ \
+	( MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" bash -c '. "$1" ; AgentsToolsCommsCacheSlackDirInto rigDir keeper-rig false "$2" || exit 1 ; printf "%s\n" "${rigDir##*/}"' _ \
 		"$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" "$1" ) 2> /dev/null
 }
 

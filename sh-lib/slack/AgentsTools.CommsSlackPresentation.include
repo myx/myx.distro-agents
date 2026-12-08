@@ -7,6 +7,11 @@
 ## size gate with them inside it.
 ##
 
+## A member's alias stands beside its name only where it is another word.
+AgentsToolsCommsSlackAliasShown(){ ## name as the line shows it, alias
+	[ "$2" = "$1" ] || printf '@%s' "$2"
+}
+
 ## One field, counted from 1, of a tab-separated presentation line. Empty
 ## fields count, which a plain `read` would collapse.
 AgentsToolsCommsSlackPresentationField(){ ## number, line

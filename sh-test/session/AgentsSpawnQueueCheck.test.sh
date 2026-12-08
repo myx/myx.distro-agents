@@ -73,10 +73,16 @@ rigFn(){ ## the function and its arguments... -- `<rc>:<what it printed>`; MDAT_
 rigLimit=""
 rigRun(){ rigSpawnLimitRecord "$@" || rigRefuse "the record of $1 could not be written" ; }
 rigRegistry(){ rigSpawnLimitRegistry || rigRefuse "the registry could not be rebuilt from the rig's records" ; }
+## The cap's two opening numbers, `<count> <limit>`: the runs it counted follow them, and AgentsSpawnLimitLiveRunsCheck
+## holds those.
+rigCapNums(){ ## what rigFn printed
+	printf '%s\n' "$1" | LC_ALL=C sed -n 's/^[^:]*:\([0-9]*\) \([0-9]*\).*/\1 \2/p' | LC_ALL=C sed -n 1p
+}
 
-echo "-- 1. the cap: 12 where no setting names one, and this host's rows reading running --"
+echo "-- 1. the cap: 12 where no setting names one, and this host's live runs --"
 ## The store the cap counts, each run written and its state word taken by the shared rig fixture: a session reads
-## running through the control thread's own read, never a state file written here by hand.
+## running through the control thread's own read, never a state file written here by hand. A run the fixture marks
+## running names the rig's own stand-in process as its launch, so the cap reads it as alive.
 rigRun run-one "$rigHost" spawn-started running
 rigRegistry
 rigAssert "no limit set is the cap of 12, not reached by one run" "$( rigFn AgentsToolsSpawnLimitReached )" "1:"
@@ -92,7 +98,7 @@ rigAssert "another host's running row and this host's finished row count nothing
 rigRun run-two "$rigHost" spawn-started running
 rigRun run-three "$rigHost" spawn-started running
 rigRegistry
-rigAssert "three runs of three: reached, and says so" "$( rigFn AgentsToolsSpawnLimitReached )" "0:3 3"
+rigAssert "three runs of three: reached, and says so" "$( rigCapNums "$( rigFn AgentsToolsSpawnLimitReached )" )" "3 3"
 rigLimit=""
 
 echo "-- 2. the queue, a duty running --"

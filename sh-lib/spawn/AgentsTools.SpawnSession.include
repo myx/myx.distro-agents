@@ -430,10 +430,12 @@ case "$1" in
 		## THE SPAWN LIMIT: a start made while the limit of runs is reached is queued, never refused: filed as an inquiry for the coordinator and added to the CheckList of its
 		## running work-duty (AgentsToolsSpawnQueue). A work-duty's own start, a start that joins a session and a start whose own board item (MDAT_SPAWN_START_ITEM) is marked emergency
 		## are never turned away.
-		local spawnLimitLine=""
+		local spawnLimitLine="" spawnLimitRest="" spawnLimitRuns=""
 		type AgentsToolsDutyRoutineIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.include"
 		if [ -z "$sessionJoinId" ] && ! AgentsToolsDutyRoutineIs "$resolvedRoutineName" && spawnLimitLine="$( AgentsToolsSpawnLimitReached "${MDAT_SPAWN_START_ITEM:-}" )" ; then
-			echo "$MDSC_CMD: spawn-session: the limit of ${spawnLimitLine#* } runs at once is reached (${spawnLimitLine%% *} running): nothing was started, and the request is queued" >&2
+			spawnLimitRest="${spawnLimitLine#* }" ; spawnLimitRuns="${spawnLimitRest#* }"
+			[ "$spawnLimitRuns" != "$spawnLimitRest" ] || spawnLimitRuns="none"
+			echo "$MDSC_CMD: spawn-session: the limit of ${spawnLimitRest%% *} runs at once is reached (${spawnLimitLine%% *} live, the runs counted: $spawnLimitRuns): nothing was started, and the request is queued" >&2
 			AgentsToolsSpawnQueue "$spawnLimitLine" "$resolvedRoutineName" "${spawnMembers[*]}" "$sessionDescription" "$spawnTaskText" || { echo "$MDSC_CMD: spawn-session: ⛔ ERROR: the request could not be queued, and nothing was started" >&2 ; set +e ; return 1 ; }
 			set +e ; return 0
 		fi

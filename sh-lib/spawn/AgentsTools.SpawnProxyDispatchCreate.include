@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-			dispatchItemName="dispatch-$timestamp-spawn-proxy-$$-${MDAT_SPAWN_SESSION_ID:0:8}.md"
+			dispatchItemName="dispatch-$spawnStampUtc-spawn-proxy-$$-${MDAT_SPAWN_SESSION_ID:0:8}.md"
 			## The dispatch body is the board writer's own template (sh-lib/templates/board-item.dispatch.document.format.md),
 			## filled from the caller and the brief; the front matter is stamped by the move primitive below.
 			dispatchBriefBody="$( type AgentsToolsToolingTemplateFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include"

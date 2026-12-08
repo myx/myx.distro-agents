@@ -1,15 +1,9 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsHarnessToolsBash.include: the Bash tool and its detached processes. Sourced by AgentsUniversalHarness.sh, definitions only.
-## A call's two streams are joined as they are written unless the caller asks for `output_mode=prefixed`; then stdout and stderr are kept apart and each
-## line is marked `>` for stdout and `!` for stderr, the rendering a detached read already gives.
+## AgentsHarnessToolsBash.include: the Bash tool and its detached processes. Definitions only; design in MAGIC.md.
 
-## A detached process's handle must be unique for the whole SESSION, not for one harness
-## process. The handle is claimed by an exclusive
-## create in the session's own processes folder, which no later start can take whatever process
-## it runs in, and a handle once claimed is never reused: a Wait on an old handle still reads the
-## process it named. Readable in a transcript, and not a pid the system may hand to something else.
+## A handle is unique for the session: claimed by exclusive create and never reused, so an old handle still reads its own process.
 AgentsHarnessProcessClaimHandle(){ ## session -- the handle this start owns, nothing where none could be claimed
 	local claimDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/processes" claimNumber=1 claimFile
 	mkdir -p "$claimDir" 2> /dev/null || return 1
@@ -24,11 +18,7 @@ AgentsHarnessProcessClaimHandle(){ ## session -- the handle this start owns, not
 	return 1
 }
 
-## The byte counts a stopped process's output is closed at, as its `.closed` marker keeps them
-## (`out <n>` and `err <n>`). A reader delivers at most these bytes, so a child that outlived
-## the stop -- one that escaped the process group, or wrote between the signal and its death --
-## cannot add a line to a handle its reader closed. Empty where the handle was never stopped, and
-## where its marker carries no counts: there the output is read whole.
+## A stop closes the output at these byte counts, so a child that outlived it adds nothing; empty reads the files whole.
 AgentsHarnessProcessClosedAt(){ ## session, handle -- "outBytes errBytes", nothing where there are none
 	local closedDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/processes" closedLine closedOut=0 closedErr=0 closedSeen=""
 	[ -f "$closedDir/$2.closed" ] || return 0
@@ -44,10 +34,6 @@ AgentsHarnessProcessClosedAt(){ ## session, handle -- "outBytes errBytes", nothi
 	printf '%s %s' "$closedOut" "$closedErr"
 }
 
-## The output of a detached process as it is delivered: stdout lines prefixed > and stderr
-## lines prefixed !, each stream cut at the byte count the handle was closed at when it has
-## one (empty caps read the file whole). One rendering for the Bash read and one for the Wait
-## probe, so a closed handle says the same thing to both.
 AgentsHarnessProcessRender(){ ## session, handle, out cap, err cap -- the prefixed rendering on stdout
 	local renderDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/processes" renderHandle="$2" renderOut="$3" renderErr="$4"
 	if [ -n "$renderOut" ] ; then
@@ -59,123 +45,7 @@ AgentsHarnessProcessRender(){ ## session, handle, out cap, err cap -- the prefix
 	fi
 }
 
-## One report of a detached process, posted as a notice into the event-track thread, else the session thread, which keeps the credential. The
-## sentence is the tooling's own words and is what the plain-language floor measures; the output lines after it are the process's.
-## Every failure goes to the process's own report log, never to nowhere.
-AgentsHarnessProcessPost(){ ## session, handle, thread, address to, [--again], sentence, output lines
-	local postDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/processes" postHandle="$2" postRc=0 postArgs postAgain=""
-	[ "${5:-}" != "--again" ] || { postAgain="--again" ; set -- "$1" "$2" "$3" "$4" "$6" "$7" ; }
-	if [ -z "$harnessAgent" ] ; then
-		printf 'ERROR: this run has no team identity to post under, so the report was NOT posted: %s\n' "$5" >> "$postDir/$postHandle.report" ; return 1
-	fi
-	## A process's progress and end are tracking notices of this run. They go into its coworking session's event-track thread,
-	## with no addressee, as every tracking post does (AgentsTools.EventTrackThread.include). Its output stays in the process's
-	## own files, which the run reads with TaskOutput. Only where no event-track channel is configured does the notice go
-	## into the session thread, still with no addressee.
-	if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
-		(
-			type AgentsToolsEventTrackThreadPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
-			AgentsToolsEventTrackThreadPost "$harnessAgent" "$MDAT_SPAWN_SESSION_ID" --kind notice \
-				--session-id "$MDAT_SPAWN_SESSION_ID" --field what="$5" < /dev/null
-		) >> "$postDir/$postHandle.report" 2>&1 || postRc=$?
-		case "$postRc" in
-			0) return 0 ;;
-			2) postRc=0 ;;
-			*) printf 'ERROR: the notice was NOT posted to event-track (rc=%s): %s\n' "$postRc" "$5" >> "$postDir/$postHandle.report" ; return "$postRc" ;;
-		esac
-	fi
-	postArgs=( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --slack-send-message --team-member "$harnessAgent" "$3" ${postAgain:+--again} )
-	printf '%s' "$5" > "$postDir/$postHandle.report.prose"
-	{ printf '%s\n' "$5" ; [ -z "$6" ] || printf '\n%s\n' "$6" ; } | MDAT_SEND_PROSE_FILE="$postDir/$postHandle.report.prose" ${postArgs[@]+"${postArgs[@]}"} --from-stdin >> "$postDir/$postHandle.report" 2>&1 || postRc=$?
-	[ "$postRc" = 0 ] || printf 'ERROR: the report was NOT posted (rc=%s): %s\n' "$postRc" "$5" >> "$postDir/$postHandle.report"
-	return "$postRc"
-}
-
-## The reporter of a detached process: it lives as long as the process does and posts into the session thread, still running at the interval
-## MDAT_PROCESS_ALIVE_SECONDS (600; 0 for none), possibly waiting for input once an output that stopped without a newline has been quiet for
-## MDAT_PROCESS_INPUT_IDLE_SECONDS (30), and the end with its exit status and last lines. A process the caller stops is not reported as ended.
-## The poll decides what to post and when by its own clock. Each post is one job of four NUL-ended fields -- address to, `--again` or nothing,
-## the sentence, the output lines -- sent on fd 3 to a sender that posts them one at a time and in order, so a slow send moves no due time.
-AgentsHarnessProcessReporter(){ ## session, handle, wrapper pid, thread, address to
-	local repSession="$1" repDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/processes" repHandle="$2" repPid="$3" repThread="$4" repCaller="$5"
-	local repAlive="${MDAT_PROCESS_ALIVE_SECONDS:-600}" repIdle="${MDAT_PROCESS_INPUT_IDLE_SECONDS:-30}" repPoll="${MDAT_PROCESS_POLL_SECONDS:-5}"
-	## A REPORTER'S NAP FORKS NOTHING: it polls every MDAT_PROCESS_POLL_SECONDS (default 5) and naps with the builtin `read -t` on a fifo nobody writes.
-	local repNap="$repDir/$repHandle.nap"
-	[ -p "$repNap" ] || mkfifo "$repNap" 2> /dev/null || :
-	local repNow repStart repGrew repPosted repSize="" repAsked="" repBytes repStatus repLines repEnd="" repFile repLastByte repPrompt
-	local repSendTo repSendAgain repSendSentence repSendLines repSendPid
-	set +e
-	## A stop ends the send in flight too, as a whole group (`set -m`), and every job after it is read and dropped rather than sent,
-	## so the pipe is never written once its reader has gone. The sender of a start that has already gone holds its read end alone.
-	exec 3> >(
-		exec 3>&-
-		set -m
-		while IFS= read -r -d '' repSendTo && IFS= read -r -d '' repSendAgain && IFS= read -r -d '' repSendSentence && IFS= read -r -d '' repSendLines ; do
-			[ ! -f "$repDir/$repHandle.closed" ] || continue
-			AgentsHarnessProcessPost "$repSession" "$repHandle" "$repThread" "$repSendTo" ${repSendAgain:+"$repSendAgain"} "$repSendSentence" "$repSendLines" &
-			repSendPid=$!
-			while kill -0 "$repSendPid" 2> /dev/null ; do
-				[ ! -f "$repDir/$repHandle.closed" ] || break
-				{ if [ -p "$repNap" ] ; then read -r -t "$repPoll" <> "$repNap" 2> /dev/null || : ; else sleep "$repPoll" ; fi ; }
-			done
-			if kill -0 "$repSendPid" 2> /dev/null ; then kill -TERM -- -"$repSendPid" 2> /dev/null ; fi
-			wait "$repSendPid"
-		done
-	)
-	repStart="$( date +%s )" ; repGrew="$repStart" ; repPosted="$repStart"
-	while : ; do
-		[ ! -f "$repDir/$repHandle.closed" ] || { exec 3>&- ; return 0 ; }
-		if [ -f "$repDir/$repHandle.status" ] ; then repEnd=status ; break ; fi
-		if ! kill -0 "$repPid" 2> /dev/null ; then
-			{ if [ -p "$repNap" ] ; then read -r -t "$repPoll" <> "$repNap" 2> /dev/null || : ; else sleep "$repPoll" ; fi ; }
-			[ ! -f "$repDir/$repHandle.closed" ] || { exec 3>&- ; return 0 ; }
-			if [ -f "$repDir/$repHandle.status" ] ; then repEnd=status ; else repEnd=gone ; fi
-			break
-		fi
-		{ if [ -p "$repNap" ] ; then read -r -t "$repPoll" <> "$repNap" 2> /dev/null || : ; else sleep "$repPoll" ; fi ; }
-		## a stop made during the sleep ends the reporter before it posts
-		[ ! -f "$repDir/$repHandle.closed" ] || { exec 3>&- ; return 0 ; }
-		repNow="$( date +%s )"
-		repBytes="$( cat "$repDir/$repHandle.out" "$repDir/$repHandle.err" 2> /dev/null | wc -c )" ; repBytes="${repBytes// /}"
-		if [ "$repBytes" != "$repSize" ] ; then repSize="$repBytes" ; repGrew="$repNow" ; repAsked="" ; fi
-		if [ "$repIdle" -gt 0 ] && [ "$repBytes" -gt 0 ] && [ "$repAsked" != "$repBytes" ] && [ $(( repNow - repGrew )) -ge "$repIdle" ] ; then
-			repPrompt=""
-			for repFile in "$repDir/$repHandle.out" "$repDir/$repHandle.err" ; do
-				[ -s "$repFile" ] || continue
-				repLastByte="$( tail -c 1 "$repFile" | od -An -c | tr -d ' ' )"
-				[ "$repLastByte" = '\n' ] || repPrompt="$( tail -n 1 "$repFile" )"
-			done
-			repAsked="$repBytes"
-			if [ -n "$repPrompt" ] ; then
-				printf '%s\0\0%s\0%s\0' "$repCaller" "Process $repHandle may be waiting for input. Its output stopped without a newline." "> $repPrompt" >&3
-				repPosted="$repNow"
-				continue
-			fi
-		fi
-		if [ "$repAlive" -gt 0 ] && [ $(( repNow - repPosted )) -ge "$repAlive" ] ; then
-			printf '%s\0--again\0%s\0\0' "" "Process $repHandle is still running. It has written $repBytes bytes so far." >&3
-			repPosted="$repNow"
-		fi
-	done
-	repLines="$( AgentsHarnessProcessRender "$repSession" "$repHandle" "" "" 2> /dev/null | tail -n 20 )"
-	## The output follows the sentence as quoted data in a fence. Every rendered line starts with > or !, so no line the
-	## process wrote can close that fence early.
-	[ -z "$repLines" ] || repLines="Last lines of its output, > for stdout and ! for stderr:"$'\n'$'```'$'\n'"$repLines"$'\n'$'```'
-	if [ "$repEnd" = status ] ; then
-		IFS= read -r repStatus < "$repDir/$repHandle.status" 2> /dev/null || :
-		printf '%s\0\0%s\0%s\0' "$repCaller" "Process $repHandle ended with exit status $repStatus." "$repLines" >&3
-	else
-		printf '%s\0\0%s\0%s\0' "$repCaller" "Process $repHandle is gone and left no exit status." "$repLines" >&3
-	fi
-	## The end waits behind every job before it: the sender sees the closed pipe after this one job.
-	exec 3>&-
-	return 0
-}
-
-## The Wait probe's rendering of a detached process of a session: its State line, the End line a signal death or a ceiling adds, then its output prefixed > for stdout
-## and ! for stderr, each stream cut at the byte count a stop closed it at. Into the named variable, so a wait tick reads a handle through its owner. rc 2 where the
-## session holds no such handle. A STATUS OF 128 OR MORE IS A SIGNAL DEATH, said in the same words the read of a handle in the Bash tool uses.
-AgentsHarnessProcessProbeInto(){ ## variable, session, handle
+AgentsHarnessProcessProbeInto(){ ## variable, session, handle -- rc 2 where the session holds no such handle
 	local probeDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$2/processes" probeCaps="" probeOutCap="" probeErrCap="" probePid="" probeStatus=""
 	printf -v "$1" '%s' ""
 	[ -f "$probeDir/$3.out" ] || [ -f "$probeDir/$3.err" ] || return 2
@@ -184,18 +54,17 @@ AgentsHarnessProcessProbeInto(){ ## variable, session, handle
 	printf -v "$1" '%s' "$( {
 		if [ -f "$probeDir/$3.closed" ] ; then
 			printf 'State: CLOSED\n'
-		## A finished process is read from its own status before its pid is asked: the number may since have been given to another
-		## process, and a handle that ended would then be reported RUNNING for as long as that one lived.
+		## The status is read before the pid, whose number may have been given to another process.
 		elif [ -f "$probeDir/$3.status" ] ; then
-			IFS= read -r probeStatus < "$probeDir/$3.status" 2>/dev/null || :
+			IFS= read -r probeStatus 2> /dev/null < "$probeDir/$3.status" || :
 			printf 'State: FINISHED, exit status %s\n' "$probeStatus"
-			## A STATUS OF 128 OR MORE IS A SIGNAL DEATH. No apostrophe in a comment here: bash 3.2 ends a command substitution at one.
+			## No apostrophe in a comment here: bash 3.2 ends a command substitution at one.
 			if [ "$probeStatus" -ge 128 ] 2>/dev/null ; then
 				printf 'End: ENDED BY A SIGNAL (exit status %s), so its output stops where that signal caught it and may be incomplete.\n' "$probeStatus"
-				[ ! -s "$probeDir/$3.ceiling" ] || printf 'End: %s.\n' "$( cat "$probeDir/$3.ceiling" 2>/dev/null )"
+				[ ! -s "$probeDir/$3.ceiling" ] || printf 'End: %s.\n' "$( < "$probeDir/$3.ceiling" )"
 			fi
 		else
-			read -r probePid < "$probeDir/$3.pid" 2>/dev/null || probePid=""
+			read -r probePid 2> /dev/null < "$probeDir/$3.pid" || probePid=""
 			if [ -n "$probePid" ] && kill -0 "$probePid" 2>/dev/null ; then printf 'State: RUNNING\n' ; else printf 'State: UNKNOWN\n' ; fi
 		fi
 		AgentsHarnessProcessRender "$2" "$3" "$probeOutCap" "$probeErrCap"
@@ -203,8 +72,7 @@ AgentsHarnessProcessProbeInto(){ ## variable, session, handle
 	return 0
 }
 
-## The folder a tool call works in while it runs, inside its session's own processes folder: hidden, so no read of a handle takes it, and into the named variable.
-## Empty where none could be made. A call that ends in time removes it, and a call that returns early keeps it under the handle it is published as.
+## Hidden, so no read of a handle takes it.
 AgentsHarnessProcessRunOpen(){ ## variable, session
 	local openDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$2/processes" openMade=""
 	printf -v "$1" '%s' ""
@@ -214,10 +82,7 @@ AgentsHarnessProcessRunOpen(){ ## variable, session
 	printf -v "$1" '%s' "$openMade"
 }
 
-## A task that returned early, published as a process of its session: the handle claimed so no start takes it, its out, err, status, cmd and ceiling pointed at the run
-## folder, and its pid with when that pid began. A Wait, the Bash read and TaskStop reach it then as they do a detached Bash. Prints the handle, then the
-## handle's own output file, one a line. rc 1 where no handle could be claimed.
-AgentsHarnessProcessTaskPublish(){ ## session, run folder, pid
+AgentsHarnessProcessTaskPublish(){ ## session, run folder, pid -- prints the handle, then its output file; rc 1 where none could be claimed
 	local publishDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/processes" publishRun="${2##*/}" publishHandle="" publishBegan=""
 	publishHandle="$( AgentsHarnessProcessClaimHandle "$1" )" || return 1
 	[ -n "$publishHandle" ] || return 1
@@ -225,8 +90,7 @@ AgentsHarnessProcessTaskPublish(){ ## session, run folder, pid
 	ln -sf "$publishRun/err" "$publishDir/$publishHandle.err"
 	ln -sf "$publishRun/status" "$publishDir/$publishHandle.status"
 	ln -sf "$publishRun/cmd" "$publishDir/$publishHandle.cmd"
-	## The ceiling's marker goes on the handle too: a task it ended keeps its status 137 for ever, and 137 alone does not tell a reader
-	## that a limit ended it, nor which limit. The file is written after this point, so the link stands to a name that appears later.
+	## Status 137 alone does not say a limit ended it; the link stands to a file written later.
 	ln -sf "$publishRun/ceiling" "$publishDir/$publishHandle.ceiling"
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	publishBegan="$( printf '%s\n' "$3" | AgentsToolsRunProcessesBegan 2> /dev/null )" || :
@@ -235,11 +99,8 @@ AgentsHarnessProcessTaskPublish(){ ## session, run folder, pid
 	printf '%s\n%s\n' "$publishHandle" "$publishDir/$publishHandle.out"
 }
 
-## A closed session's leftover processes: every handle still holding the pid it began under, ended with its group and closed where it stands, one line a process it ended:
-## `leftover: <session> <handle> pid <pid>`. A process is signalled only while its pid is still the one that began then, as the stop in the Bash tool does, so a number the
-## system has since given to another is left alone. Nothing where the session has no processes folder.
 AgentsHarnessProcessLeftoversEnd(){ ## session
-	local leftoverDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/processes" leftoverFile leftoverHandle leftoverPid leftoverBegan leftoverTurns leftoverOut leftoverErr
+	local leftoverDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/processes" leftoverFile leftoverHandle leftoverPid leftoverBegan leftoverTurns leftoverOut leftoverErr leftoverOwn
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	[ -d "$leftoverDir" ] || return 0
 	for leftoverFile in "$leftoverDir"/*.pid ; do
@@ -252,35 +113,29 @@ AgentsHarnessProcessLeftoversEnd(){ ## session
 		leftoverBegan=""
 		{ IFS= read -r leftoverBegan < "$leftoverDir/$leftoverHandle.began" ; } 2> /dev/null || leftoverBegan=""
 		[ -n "$leftoverBegan" ] || continue
-		if [ "$( printf '%s\n' "$leftoverPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" != "$leftoverBegan" ] ; then
-			## THE PROCESS IS GONE, so the record is history and is marked closed here: left open, it is read again at every pass and the store never shrinks.
-			leftoverOut=0 ; leftoverErr=0
-			[ ! -f "$leftoverDir/$leftoverHandle.out" ] || leftoverOut="$( wc -c < "$leftoverDir/$leftoverHandle.out" 2> /dev/null )" ; leftoverOut="${leftoverOut// /}"
-			[ ! -f "$leftoverDir/$leftoverHandle.err" ] || leftoverErr="$( wc -c < "$leftoverDir/$leftoverHandle.err" 2> /dev/null )" ; leftoverErr="${leftoverErr// /}"
-			{ printf 'out %s\nerr %s\n' "${leftoverOut:-0}" "${leftoverErr:-0}" > "$leftoverDir/$leftoverHandle.closed" ; } 2> /dev/null || :
-			continue
+		leftoverOwn=""
+		if [ "$( printf '%s\n' "$leftoverPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$leftoverBegan" ] ; then
+			leftoverOwn=1
+			## The group first, so children go too; then the pid, for a process started without a group.
+			kill -TERM -- "-$leftoverPid" 2> /dev/null || :
+			kill -0 "$leftoverPid" 2> /dev/null && kill -TERM "$leftoverPid" 2> /dev/null || :
+			leftoverTurns=0
+			while [ "$leftoverTurns" -lt 20 ] && kill -0 "$leftoverPid" 2> /dev/null ; do sleep 0.1 ; leftoverTurns=$(( leftoverTurns + 1 )) ; done
+			## The hard end goes only while the pid is still the process kept: one that ended in the two seconds gave its number back.
+			if [ "$leftoverTurns" -ge 20 ] && [ "$( printf '%s\n' "$leftoverPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$leftoverBegan" ] ; then
+				kill -KILL -- "-$leftoverPid" 2> /dev/null || :
+				kill -0 "$leftoverPid" 2> /dev/null && kill -KILL "$leftoverPid" 2> /dev/null || :
+			fi
 		fi
-		## A detached start leads a group of its own, so the group is signalled first: a command that started children takes them with it. The pid follows,
-		## for a process a check started without a group of its own.
-		kill -TERM -- "-$leftoverPid" 2> /dev/null || :
-		kill -0 "$leftoverPid" 2> /dev/null && kill -TERM "$leftoverPid" 2> /dev/null || :
-		leftoverTurns=0
-		while [ "$leftoverTurns" -lt 20 ] && kill -0 "$leftoverPid" 2> /dev/null ; do sleep 0.1 ; leftoverTurns=$(( leftoverTurns + 1 )) ; done
-		## The hard end goes only while the pid is still the process kept: one that ended in the two seconds gave its number back.
-		if [ "$leftoverTurns" -ge 20 ] && [ "$( printf '%s\n' "$leftoverPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$leftoverBegan" ] ; then
-			kill -KILL -- "-$leftoverPid" 2> /dev/null || :
-			kill -0 "$leftoverPid" 2> /dev/null && kill -KILL "$leftoverPid" 2> /dev/null || :
-		fi
+		## Closed whether signalled or already gone, or a dead record is read again at every pass.
 		leftoverOut=0 ; leftoverErr=0
 		[ ! -f "$leftoverDir/$leftoverHandle.out" ] || leftoverOut="$( wc -c < "$leftoverDir/$leftoverHandle.out" 2> /dev/null )" ; leftoverOut="${leftoverOut// /}"
 		[ ! -f "$leftoverDir/$leftoverHandle.err" ] || leftoverErr="$( wc -c < "$leftoverDir/$leftoverHandle.err" 2> /dev/null )" ; leftoverErr="${leftoverErr// /}"
 		{ printf 'out %s\nerr %s\n' "${leftoverOut:-0}" "${leftoverErr:-0}" > "$leftoverDir/$leftoverHandle.closed" ; } 2> /dev/null || :
-		printf 'leftover: %s %s pid %s\n' "$1" "$leftoverHandle" "$leftoverPid"
+		[ -z "$leftoverOwn" ] || printf 'leftover: %s %s pid %s\n' "$1" "$leftoverHandle" "$leftoverPid"
 	done
 }
 
-## The live detached processes of a session, into the named variables: the space-separated handles and their count. A handle of the session's processes folder with
-## no status, not closed, and a live pid counts: that is a job the run started and has not collected.
 AgentsHarnessProcessRunningInto(){ ## names variable, count variable, session
 	local runningDir runningFile runningName runningPid runningRest runningList="" runningCount=0
 	printf -v "$1" '%s' "" ; printf -v "$2" '%s' "0"
@@ -290,7 +145,7 @@ AgentsHarnessProcessRunningInto(){ ## names variable, count variable, session
 		[ -f "$runningFile" ] || continue
 		runningName="${runningFile##*/}" ; runningName="${runningName%.pid}"
 		[ ! -f "$runningDir/$runningName.status" ] && [ ! -f "$runningDir/$runningName.closed" ] || continue
-		runningPid="" ; read -r runningPid runningRest < "$runningFile" 2> /dev/null || :
+		runningPid="" ; read -r runningPid runningRest 2> /dev/null < "$runningFile" || :
 		case "$runningPid" in ''|*[!0123456789]*) continue ;; esac
 		kill -0 "$runningPid" 2> /dev/null || continue
 		runningCount=$(( runningCount + 1 )) ; runningList="$runningList $runningName"
@@ -298,57 +153,41 @@ AgentsHarnessProcessRunningInto(){ ## names variable, count variable, session
 	printf -v "$1" '%s' "$runningList" ; printf -v "$2" '%s' "$runningCount"
 }
 
-## The call's own streams, set once so the command inherits them: `prefixed` (a mode, so non-empty) keeps stdout and stderr in two files, and
-## anything else joins them in the order they were written.
-AgentsHarnessToolStreams(){ ## stdin file, stdout file, stderr file, output mode
-	if [ -n "$4" ] ; then exec < "$1" > "$2" 2> "$3" ; else exec < "$1" > "$2" 2>&1 ; fi
-}
-
-## Whether a command text kills by pattern: `pkill` or `killall` standing as a command (first on the line, or
-## after `;`, `&&`, `||`, `|`, `(`, `$(`, a backtick, `then`, `do`, `exec`, `sudo`, `xargs` or `nohup`); a `kill` whose
-## targets come from `pgrep`, `ps` or `xargs`; or a `kill` of every process, `-1`. rc 0 when it does, with the shape found
-## in harnessKillPattern. Comments and the text of a single-quoted string are not read: the words there run nothing.
-AgentsHarnessBashKillByPattern(){ ## command text
+## Comments and single-quoted text run nothing, so they are not read.
+AgentsHarnessBashKillByPattern(){ ## variable, command text
 	local killText
-	harnessKillPattern=""
-	## Comments and single-quoted strings go, line by line, so a word quoted as data is not a command.
-	killText="$( printf '%s\n' "$1" | LC_ALL=C sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
+	printf -v "$1" '%s' ""
+	case "$2" in *kill*) ;; *) return 1 ;; esac
+	killText="$( printf '%s\n' "$2" | LC_ALL=C sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
 	## A command stands first on its line or after a separator, with any run of wrapper words (sudo, nohup, exec, ...) before it.
 	local killAt='(^|[;&|(`])[[:space:]]*((then|do|else|exec|sudo|xargs|nohup|command|builtin|time)[[:space:]]+)*'
 	if printf '%s\n' "$killText" | LC_ALL=C grep -q -E "$killAt"'(pkill|killall)([[:space:]]|$)' ; then
-		harnessKillPattern="pkill or killall" ; return 0
+		printf -v "$1" '%s' "pkill or killall" ; return 0
 	fi
 	if printf '%s\n' "$killText" | LC_ALL=C grep -q -E "$killAt"'kill[[:space:]]+[^;&|]*(\$\([[:space:]]*(pgrep|ps)([[:space:]]|\))|`[[:space:]]*(pgrep|ps)([[:space:]]|`))' ; then
-		harnessKillPattern="kill of what pgrep or ps lists" ; return 0
+		printf -v "$1" '%s' "kill of what pgrep or ps lists" ; return 0
 	fi
 	if printf '%s\n' "$killText" | LC_ALL=C grep -q -E '\|[[:space:]]*xargs([[:space:]]+-[^[:space:]]+)*[[:space:]]+kill([[:space:]]|$)' ; then
-		harnessKillPattern="kill through xargs" ; return 0
+		printf -v "$1" '%s' "kill through xargs" ; return 0
 	fi
 	if printf '%s\n' "$killText" | LC_ALL=C grep -q -E "$killAt"'kill[[:space:]]+(-[A-Za-z0-9]+[[:space:]]+)*-1([[:space:]]|$)' ; then
-		harnessKillPattern="kill of every process" ; return 0
+		printf -v "$1" '%s' "kill of every process" ; return 0
 	fi
 	return 1
 }
 
-## Whether a command text scans a whole tree (the hot-path rule): a recursive `grep` (-r, -R, --recursive, alone or
-## inside a flag run such as -rln) or a `find`, standing as a command, whose path is a workspace root, a store root or the
-## source tree as a whole -- `/`, `~`, `$HOME`, `$MMDAPP`, `.local`, `.local/agents`, one store under it (`spawned`,
-## `sessions`, `inboxes`, `team-data-root`, ...), `source` or one namespace under it, `/Users/<u>/Workspaces/<ws>`,
-## `/Volumes/<v>/<ws>` and those same places under them, or `.` when the call's cwd is one of them. A workspace has about
-## 1300 folders and 900 projects, so such a scan costs every other call its pace for minutes. rc 0 when the text scans wide, with the path in harnessScanWide.
-## Comments and single-quoted strings are not read, as in AgentsHarnessBashKillByPattern.
-AgentsHarnessBashScanWide(){ ## command text, cwd
-	harnessScanWide=""
-	case "$1" in *grep*|*find*) ;; *) return 1 ;; esac
-	local scanText scanLine scanWord scanIsScan scanCwd="${2:-}"
-	scanText="$( printf '%s\n' "$1" | LC_ALL=C sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
+AgentsHarnessBashScanWide(){ ## variable, command text, cwd
+	local scanInto="$1"
+	printf -v "$scanInto" '%s' ""
+	case "$2" in *grep*|*find*) ;; *) return 1 ;; esac
+	local scanText scanLine scanWord scanIsScan scanCwd="${3:-}"
+	scanText="$( printf '%s\n' "$2" | LC_ALL=C sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
 	scanText="${scanText//[;&|(]/$'\n'}" ; scanText="${scanText//\`/$'\n'}"
 	set -f
 	while IFS= read -r scanLine ; do
 		scanIsScan=""
 		set -- $scanLine
-		## The wrapper words before the command go.
-		while [ $# -gt 0 ] ; do case "$1" in then|do|else|exec|sudo|xargs|nohup|command|builtin|time|env|LC_ALL=*|[A-Z_]*=*) shift ;; *) break ;; esac ; done
+		while [ $# -gt 0 ] ; do case "$1" in then|do|else|exec|sudo|xargs|nohup|command|builtin|time|env|LC_ALL=*|[ABCDEFGHIJKLMNOPQRSTUVWXYZ_]*=*) shift ;; *) break ;; esac ; done
 		[ $# -gt 0 ] || continue
 		case "${1##*/}" in
 			find) scanIsScan=find ; shift ;;
@@ -364,10 +203,7 @@ AgentsHarnessBashScanWide(){ ## command text, cwd
 			;;
 		esac
 		[ -n "$scanIsScan" ] || continue
-		## THE PLACE IS JUDGED BY ITS COMPONENTS, since a `*` in a shell pattern crosses slashes: the path is made absolute
-		## (`.`, `~`, `$HOME` and `$MMDAPP` by their values), the workspace root found by shape (/Users/<u>/Workspaces/<ws>,
-		## /Volumes/<v>/<ws>, or $MMDAPP itself), and the rest counted: the root, `.local`, `.local/agents`, one store under
-		## it, `source`, one namespace under it are wide; anything deeper is one folder and runs.
+		## Judged by path components, since `*` in a shell pattern crosses slashes: only the roots and one level under them are wide.
 		local scanPath scanBase scanRest scanDepth scanFirst scanSecond scanParts
 		for scanWord in "$@" ; do
 			case "$scanWord" in -*) continue ;; esac
@@ -379,16 +215,15 @@ AgentsHarnessBashScanWide(){ ## command text, cwd
 				\$MMDAPP|\$MMDAPP/*) scanPath="${MMDAPP:-/nonexistent}${scanPath#\$MMDAPP}" ;;
 			esac
 			case "$scanPath" in /*) ;; *) continue ;; esac
-			case "$scanPath" in /|/Users|/Volumes|"${HOME:-/nonexistent}") harnessScanWide="$scanIsScan over $scanWord" ; set +f ; return 0 ;; esac
-			## The workspace root: the configured workspace where the path is under it, else by shape.
+			case "$scanPath" in /|/Users|/Volumes|"${HOME:-/nonexistent}") printf -v "$scanInto" '%s' "$scanIsScan over $scanWord" ; set +f ; return 0 ;; esac
 			scanBase=""
 			if [ -n "${MMDAPP:-}" ] && [ "${scanPath#"${MMDAPP%/}"}" != "$scanPath" ] ; then
 				scanBase="${MMDAPP%/}"
 			else
 				case "$scanPath" in
-					/Users/*/Workspaces) harnessScanWide="$scanIsScan over $scanWord" ; set +f ; return 0 ;;
+					/Users/*/Workspaces) printf -v "$scanInto" '%s' "$scanIsScan over $scanWord" ; set +f ; return 0 ;;
 					/Users/*/Workspaces/*) scanBase="${scanPath#/Users/}" ; scanBase="/Users/${scanBase%%/*}/Workspaces/" ; scanRest="${scanPath#"$scanBase"}" ; scanBase="$scanBase${scanRest%%/*}" ;;
-					/Volumes/*) scanBase="${scanPath#/Volumes/}" ; scanBase="/Volumes/${scanBase%%/*}" ; scanRest="${scanPath#"$scanBase"}" ; scanRest="${scanRest#/}" ; [ -n "$scanRest" ] || { harnessScanWide="$scanIsScan over $scanWord" ; set +f ; return 0 ; } ; scanBase="$scanBase/${scanRest%%/*}" ;;
+					/Volumes/*) scanBase="${scanPath#/Volumes/}" ; scanBase="/Volumes/${scanBase%%/*}" ; scanRest="${scanPath#"$scanBase"}" ; scanRest="${scanRest#/}" ; [ -n "$scanRest" ] || { printf -v "$scanInto" '%s' "$scanIsScan over $scanWord" ; set +f ; return 0 ; } ; scanBase="$scanBase/${scanRest%%/*}" ;;
 				esac
 			fi
 			[ -n "$scanBase" ] || continue
@@ -396,10 +231,10 @@ AgentsHarnessBashScanWide(){ ## command text, cwd
 			scanParts="${scanRest//[!\/]/}" ; scanDepth=$(( ${#scanParts} + 1 )) ; [ -n "$scanRest" ] || scanDepth=0
 			scanFirst="${scanRest%%/*}" ; scanSecond="${scanRest#*/}" ; scanSecond="${scanSecond%%/*}"
 			case "$scanDepth" in
-				0) harnessScanWide="$scanIsScan over $scanWord" ; set +f ; return 0 ;;
-				1) case "$scanFirst" in .local|source) harnessScanWide="$scanIsScan over $scanWord" ; set +f ; return 0 ;; esac ;;
-				2) case "$scanFirst/$scanSecond" in .local/agents|source/*) harnessScanWide="$scanIsScan over $scanWord" ; set +f ; return 0 ;; esac ;;
-				3) case "$scanFirst/$scanSecond" in .local/agents) harnessScanWide="$scanIsScan over $scanWord" ; set +f ; return 0 ;; esac ;;
+				0) printf -v "$scanInto" '%s' "$scanIsScan over $scanWord" ; set +f ; return 0 ;;
+				1) case "$scanFirst" in .local|source) printf -v "$scanInto" '%s' "$scanIsScan over $scanWord" ; set +f ; return 0 ;; esac ;;
+				2) case "$scanFirst/$scanSecond" in .local/agents|source/*) printf -v "$scanInto" '%s' "$scanIsScan over $scanWord" ; set +f ; return 0 ;; esac ;;
+				3) case "$scanFirst/$scanSecond" in .local/agents) printf -v "$scanInto" '%s' "$scanIsScan over $scanWord" ; set +f ; return 0 ;; esac ;;
 			esac
 		done
 	done <<< "$scanText"
@@ -407,18 +242,13 @@ AgentsHarnessBashScanWide(){ ## command text, cwd
 	return 1
 }
 
-## Whether a command text signals a pid number this run does not own (the part a pattern guard leaves): the
-## numbers that stand after a `kill` are read against the run's own process set at the call (AgentsHarnessSessionPids with
-## `own-word`, and this harness's own pid), and the first not in it is in harnessKillForeign, rc 0. A signal 0 (`-0`, `-s 0`,
-## `-n 0`) is a probe and ends nothing, so it is not read; a `-l` lists and signals nothing. A pid that stands in a variable or a
-## substitution is no number here and is not read. Comments and single-quoted strings go as in AgentsHarnessBashKillByPattern.
-## Only a text that holds the word kill is read, and the own set is read once per call, only where a pid number is found.
-AgentsHarnessBashKillForeign(){ ## command text
-	harnessKillForeign=""
-	case "$1" in *kill*) ;; *) return 1 ;; esac
+## A signal 0 or -l ends nothing; a pid in a variable is not read; the own set is read once, only where a number is found.
+AgentsHarnessBashKillForeign(){ ## variable, command text
+	local killInto="$1"
+	printf -v "$killInto" '%s' ""
+	case "$2" in *kill*) ;; *) return 1 ;; esac
 	local killText killLine killWord killOpts killProbe killPids killPid killOwn="" killOwnRead=""
-	killText="$( printf '%s\n' "$1" | LC_ALL=C sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
-	## One command a line: the separators become line ends, and the words of a line are read without globbing.
+	killText="$( printf '%s\n' "$2" | LC_ALL=C sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
 	killText="${killText//[;&|(]/$'\n'}" ; killText="${killText//\`/$'\n'}"
 	set -f
 	while IFS= read -r killLine ; do
@@ -441,7 +271,7 @@ AgentsHarnessBashKillForeign(){ ## command text
 				esac
 				killOpts=""
 			fi
-			case "$killWord" in -[0-9]*) killWord="${killWord#-}" ;; esac
+			case "$killWord" in -[0123456789]*) killWord="${killWord#-}" ;; esac
 			case "$killWord" in ''|*[!0123456789]*) continue ;; esac
 			killPids="$killPids $killWord"
 		done
@@ -451,27 +281,19 @@ AgentsHarnessBashKillForeign(){ ## command text
 			killOwn=" $$ $( AgentsHarnessSessionPids "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" own-word 2> /dev/null | LC_ALL=C tr '\n' ' ' ) "
 		fi
 		for killPid in $killPids ; do
-			case "$killOwn" in *" $killPid "*) ;; *) harnessKillForeign="$killPid" ; set +f ; return 0 ;; esac
+			case "$killOwn" in *" $killPid "*) ;; *) printf -v "$killInto" '%s' "$killPid" ; set +f ; return 0 ;; esac
 		done
 	done <<< "$killText"
 	set +f
 	return 1
 }
 
-## Ends a process and every process it started, descendants first, so no pipeline stage or search a command started
-## outlives it under launchd. The foreground run uses it, not job control, which would change its stdin and streams.
+## Descendants first; job control is not used, as it would change the command's stdin and streams.
 AgentsHarnessEndTree(){ ## pid
 	local endChild
 	for endChild in $( pgrep -P "$1" 2> /dev/null ) ; do AgentsHarnessEndTree "$endChild" ; done
 	kill -TERM "$1" 2> /dev/null
 }
-
-## THE LEG'S OWN SETTINGS STOP AT THE HARNESS. A leg stub exports the model table, the models and the
-## credential it runs on, and the core becomes that process, so every child a tool starts would inherit
-## them. A check or command run from a member's shell would then meet another service's family table and
-## another service's credential. The child gets the names to remove, read here where the harness is the
-## one deciding.
-harnessLegNames="${!HARNESS_@}"
 
 AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offset, limit, stdin, output mode
 	local toolCwd="$1" toolCommand="$2" toolTimeout="$3" toolDetach="$4" toolHandle="$5" toolStop="$6" toolOffset="$7" toolLimit="$8" toolStdin="$9" toolOutputMode="${10}" toolStatus=0 toolRefusedFolder
@@ -481,7 +303,6 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		*) printf 'ERROR: output_mode must be merged or prefixed, got: %s. Nothing was run.\n' "$toolOutputMode" ; return 0 ;;
 	esac
 	local processSession processDir processPid processStatus processTotal processCaps processWaited processOutBytes processErrBytes processCloseTmp processReportThread processReportNote processBegan processMine
-	## A handle alone names a process this session started detached: read it, or stop it.
 	if [ -n "$toolHandle" ] ; then
 		case "$toolHandle" in
 			process-*) ;;
@@ -506,30 +327,19 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		fi
 		[ -n "$toolLimit" ] || toolLimit="$harnessReadCap"
 		[ "$toolLimit" -le "$harnessReadCap" ] || toolLimit="$harnessReadCap"
-		## No offset means the start, not the end: a detached process's output is read
-		## from its first byte, and the windowed read names the offset to continue.
 		[ -n "$toolOffset" ] || toolOffset=0
 		if [ "$toolStop" = "true" ] || [ "$toolStop" = "1" ] || [ "$toolStop" = "yes" ] ; then
 			processPid="" ; processBegan="" ; processMine=""
-			read -r processPid < "$processDir/$toolHandle.pid" 2>/dev/null || processPid=""
-			read -r processBegan < "$processDir/$toolHandle.began" 2>/dev/null || processBegan=""
+			read -r processPid 2> /dev/null < "$processDir/$toolHandle.pid" || processPid=""
+			read -r processBegan 2> /dev/null < "$processDir/$toolHandle.began" || processBegan=""
 			type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-			## Signalled only while the pid is still the process that began when the handle was started, read by the one reading a process is kept by: a process that
-			## ended, and a number the system has since given to another, are not signalled, and the handle is closed all the same.
-			## The whole GROUP is signalled, not the one pid: the command is the leader of a
-			## process group of its own, so everything it started is in that group. Signalling
-			## the pid alone reaches the wrapper shell and leaves its children running, writing.
-			## Every wait below is on the GROUP (`kill -0 -pgid`), never on the leader: TERM
-			## takes the wrapper at once while a child that ignores TERM lives on, and a check
-			## of the leader alone would then report the stop done with that child still writing.
+			## Waited on the group, never the leader: TERM takes the wrapper while a child that ignores it lives on.
 			if [ -n "$processPid" ] && [ -n "$processBegan" ] && [ "$( printf '%s\n' "$processPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$processBegan" ] && processMine=1 && { kill -TERM -"$processPid" 2>/dev/null || kill -TERM "$processPid" 2>/dev/null || : ; } ; then
 				processWaited=0
 				while [ "$processWaited" -lt 20 ] && kill -0 -"$processPid" 2>/dev/null ; do
 					sleep 0.1
 					processWaited=$(( processWaited + 1 ))
 				done
-				## Whatever still stands in the group after the grace is killed outright: a
-				## command that ignores TERM, or one of its children that does, dies all the same.
 				if kill -0 -"$processPid" 2>/dev/null || kill -0 "$processPid" 2>/dev/null ; then
 					kill -KILL -"$processPid" 2>/dev/null || kill -KILL "$processPid" 2>/dev/null || :
 					processWaited=0
@@ -539,10 +349,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 					done
 				fi
 			fi
-			## CLOSED WHERE IT STANDS: the byte counts are taken once nothing in the group can
-			## write any more, and both readers stop there. A child that outlived the stop
-			## therefore cannot add a line to a handle its reader has closed. A second stop
-			## leaves the marker of the first alone: a close is taken once, where it stood.
+			## Counted only once nothing in the group can write.
 			if [ ! -f "$processDir/$toolHandle.closed" ] ; then
 				processOutBytes=0 ; processErrBytes=0
 				[ ! -f "$processDir/$toolHandle.out" ] || processOutBytes=$(( $( wc -c < "$processDir/$toolHandle.out" ) ))
@@ -561,7 +368,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 			return 0
 		fi
 		processPid=""
-		read -r processPid < "$processDir/$toolHandle.pid" 2>/dev/null || processPid=""
+		read -r processPid 2> /dev/null < "$processDir/$toolHandle.pid" || processPid=""
 		if [ -f "$processDir/$toolHandle.closed" ] ; then
 			printf 'PROCESS-RESULT: CLOSED\n'
 		elif [ -n "$processPid" ] && kill -0 "$processPid" 2>/dev/null ; then
@@ -575,13 +382,10 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		if [ -f "$processDir/$toolHandle.closed" ] ; then
 			printf 'This process was stopped by you, so its output is closed where it stands.\n'
 		elif [ -f "$processDir/$toolHandle.status" ] ; then
-			read -r processStatus < "$processDir/$toolHandle.status" 2>/dev/null || processStatus=0
-			## A STATUS OF 128 OR MORE IS A SIGNAL DEATH, never a result the process chose: 128+N is how a
-			## shell records being ended by signal N, so the output stops where that signal caught it. Said as ended
-			## by a signal, and never as complete, with the reason the handle carries said beside it.
+			read -r processStatus 2> /dev/null < "$processDir/$toolHandle.status" || processStatus=0
 			if [ "$processStatus" -ge 128 ] 2>/dev/null ; then
 				printf 'This process was ENDED BY A SIGNAL (exit status %s), so its output stops where that signal caught it and may be incomplete.\n' "$processStatus"
-				[ ! -s "$processDir/$toolHandle.ceiling" ] || printf 'The reason its handle carries: %s.\n' "$( cat "$processDir/$toolHandle.ceiling" 2>/dev/null )"
+				[ ! -s "$processDir/$toolHandle.ceiling" ] || printf 'The reason its handle carries: %s.\n' "$( < "$processDir/$toolHandle.ceiling" )"
 			else
 				printf 'This process ENDED with exit status %s, so its output is complete.\n' "$processStatus"
 			fi
@@ -601,30 +405,19 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		AgentsHarnessWindowedRead "$harnessScratch/process.read" "$toolOffset" "$toolLimit"
 		return 0
 	fi
-	## No kill by pattern: a run owns its own processes alone, and a `pkill`, a `killall`, a `kill` fed by
-	## `pgrep`, `ps` or `xargs`, or a `kill` of every process (`-1`) ends whatever matches on the whole workstation,
-	## on every rig at once. Refused before anything runs; a `kill <pid>` of a number this run knows is not a pattern.
-	## Nor a kill of a pid number this run does not own (the part a pattern guard leaves): the run's own process set is read at
-	## this call, only where the text signals a number. A signal 0 probe runs.
-	if AgentsHarnessBashKillForeign "$toolCommand" ; then
-		printf 'ERROR: the command signals pid %s, which is no process of this run; a run owns only the processes it started, read at this call. Stop a detached process by its handle (stop: true), or signal one pid this run started; a signal 0 probe runs. Nothing was run.\n' "$harnessKillForeign"
+	local toolGuardFound=""
+	if AgentsHarnessBashKillForeign toolGuardFound "$toolCommand" ; then
+		printf 'ERROR: the command signals pid %s, which is no process of this run; a run owns only the processes it started, read at this call. Stop a detached process by its handle (stop: true), or signal one pid this run started; a signal 0 probe runs. Nothing was run.\n' "$toolGuardFound"
 		return 0
 	fi
-	if AgentsHarnessBashKillByPattern "$toolCommand" ; then
-		printf 'ERROR: the command kills by pattern (%s), which ends whatever matches on this machine, and this run owns only the processes it started: stop a detached process by its handle (stop: true), or signal one pid this run knows. Nothing was run.\n' "$harnessKillPattern"
+	if AgentsHarnessBashKillByPattern toolGuardFound "$toolCommand" ; then
+		printf 'ERROR: the command kills by pattern (%s), which ends whatever matches on this machine, and this run owns only the processes it started: stop a detached process by its handle (stop: true), or signal one pid this run knows. Nothing was run.\n' "$toolGuardFound"
 		return 0
 	fi
-	## NO SCAN OF A WHOLE TREE (the hot-path rule): a recursive grep or a find over a workspace root, a store root or the source
-	## tree as a whole is refused before anything runs. Name the one folder the task needs, or ask the tooling's own index.
-	if AgentsHarnessBashScanWide "$toolCommand" "$toolCwd" ; then
-		printf 'ERROR: the command scans a whole tree (%s), which costs every other call on this machine its pace for minutes: a workspace holds about 1300 folders and 900 projects. Name the one folder the task needs (a project folder, one session or store entry), read the registries the tooling keeps (--spawns, --tasks, the member index), or ask the owner of that store for a read operation. Nothing was started.\n' "$harnessScanWide"
+	if AgentsHarnessBashScanWide toolGuardFound "$toolCommand" "$toolCwd" ; then
+		printf 'ERROR: the command scans a whole tree (%s), which costs every other call on this machine its pace for minutes. Name the one folder the task needs (a project folder, one session or store entry), read the registries the tooling keeps (--spawns, --tasks, the member index), or ask the owner of that store for a read operation. Nothing was started.\n' "$toolGuardFound"
 		return 0
 	fi
-	## NO GIT WRITE OVER A SOURCE TREE, AND NO INDEX OR CACHE FOLDER: a git write that would
-	## reset, checkout, restore, clean, stash, revert or commit a source tree is refused before anything runs, whatever wrapper
-	## reaches it -- a shell function, an alias, a script that calls git, or `git -C <path>`. Read-only git runs, and so does a
-	## write outside a source tree. The guard and its rule are in AgentsTools.GitWrite.include. An index is brought current by
-	## the ingest task. A Bash grant on the folder opens an index or cache folder, for a task that fixes the tools.
 	type AgentsToolsGitWriteStop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include"
 	if AgentsToolsGitWriteStop "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "${harnessAgent:-this run}" "$toolCommand" "$toolCwd" ; then
 		return 0
@@ -639,14 +432,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 			;;
 		esac
 	done
-	## THE STALE TREE IS NEVER READ OR WRITTEN (AgentsHarnessStaleTree, AgentsHarnessAccess.include), where the workspace does not run
-	## from `.local`. An ABSOLUTE path of this workspace's `.local/myx/` is run on the tree the workspace does run from,
-	## `$MDLT_ORIGIN/myx/`, the same path below it, and a line says so: the member learnt it from a link of the stale copy, so the
-	## tooling sends it where it meant to go rather than refusing it. A path is a path, so the rewrite
-	## is the absolute form alone: every text holding `.local/myx/` also holds another workspace's path, a comment, or a spelling that
-	## only looks relative, and rewriting those invents paths that exist nowhere. A RELATIVE `.local/myx/` is refused where the call runs
-	## from the workspace root, the one folder where it resolves into the stale copy, and is left alone from any other folder, where it
-	## names something else entirely.
+	## Stale `.local/myx`: an absolute path is rewritten to the running tree; a relative one is refused only from the workspace root.
 	if [ -n "${MMDAPP:-}" ] && [ -n "${MDLT_ORIGIN:-}" ] && [ "${MDLT_ORIGIN%/}" != "${MMDAPP%/}/.local" ] ; then
 		case "$toolCommand" in
 			*"${MMDAPP%/}/.local/myx/"*)
@@ -655,48 +441,42 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 				printf '# the command named %s/.local/myx, a stale copy of the tooling: it runs on %s/myx, the tree this workspace runs from.\n' "${MMDAPP%/}" "${MDLT_ORIGIN%/}"
 			;;
 			*'.local/myx/'*)
-				## Both sides are resolved before they are compared, as the gate resolves them: a trailing
-				## or doubled slash, or a symlinked spelling of the root, names the same folder.
 				local staleCwd="${toolCwd:-.}" staleRoot="${MMDAPP%/}"
 				staleCwd="$( cd "$staleCwd" 2> /dev/null && pwd -P )" || :
 				staleRoot="$( cd "$staleRoot" 2> /dev/null && pwd -P )" || staleRoot="${MMDAPP%/}"
 				case "$staleCwd" in
 					"$staleRoot")
-						## A word that begins with the path is a relative path; the same text inside a longer
-						## word is another folder's absolute path, and is left alone.
 						local staleWord
+						set -f
 						for staleWord in $toolCommand ; do
 							case "$staleWord" in
 								\"*|\'*) staleWord="${staleWord#?}" ;;
 							esac
 							case "$staleWord" in
 								.local/myx/*|./.local/myx/*)
+									set +f
 									printf 'ERROR: the command names .local/myx relative to the workspace root %s, where it resolves into a stale copy of the tooling this workspace does not run from (MDLT_ORIGIN is %s): name the path in full instead. Nothing was run.\n' "${MMDAPP%/}" "${MDLT_ORIGIN:-unset}"
 									return 0
 								;;
 							esac
 						done
+						set +f
 					;;
 				esac
 			;;
 		esac
 	fi
-	## A tooling command resolves by its name here as in the console and in execute: the one path include, read once per
-	## harness process, puts the family's sh-scripts after the path it was handed. Seven folder tests, no subprocess.
 	case ":$PATH:" in *":$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts:"*) ;; *) . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/console-.local-path.include" ;; esac
-	## No command links a sandbox into source: the guard ln is first on PATH, for the command and for what it starts.
-	## And no shell `grep -r` blocks on a request fifo: the guard grep beside it puts `-D skip` before the arguments.
-	## And no git write over a source tree, however it is reached: the guard git beside them refuses one where the command runs it.
-	## The guards' text is checked once per harness process, whatever PATH it was started with: a process that inherits the
-	## folder on PATH would otherwise never write a changed guard, and the rig would run the old one for ever. Each maker
-	## keeps a guard whose text is the same, so this costs one read of each file per process.
+	## Written once per process even where PATH already holds the folder, so a changed guard is rewritten.
 	if [ -z "${harnessGuardsMade:-}" ] ; then
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include" && AgentsToolsLnGuardMake "$MMDAPP/.local/agents/guard-bin" && AgentsToolsGrepGuardMake "$MMDAPP/.local/agents/guard-bin" \
-			&& AgentsToolsGitGuardMake "$MMDAPP/.local/agents/guard-bin" && harnessGuardsMade=1
+		type AgentsToolsLnGuardMake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include"
+		[ -d "$MMDAPP/.local/agents" ] || mkdir -p "$MMDAPP/.local/agents" 2> /dev/null || :
+		AgentsToolsLnGuardMake "$MMDAPP/.local/agents/guard-bin" && AgentsToolsGrepGuardMake "$MMDAPP/.local/agents/guard-bin" && AgentsToolsGitGuardMake "$MMDAPP/.local/agents/guard-bin" || {
+			printf 'ERROR: the guards against a link into source and a git write over it could not be made in %s, and no command runs without them. Nothing was run.\n' "$MMDAPP/.local/agents/guard-bin" ; return 0
+		}
+		harnessGuardsMade=1
 	fi
-	## Exported, so what the command starts carries the guards too: a wrapper script is a child process, and a guard held in
-	## this shell alone would reach the command but not the script it runs.
-	case ":$PATH:" in *":$MMDAPP/.local/agents/guard-bin:"*) ;; *) [ -z "${harnessGuardsMade:-}" ] || { PATH="$MMDAPP/.local/agents/guard-bin:$PATH" ; export PATH ; } ;; esac
+	case ":$PATH:" in *":$MMDAPP/.local/agents/guard-bin:"*) ;; *) PATH="$MMDAPP/.local/agents/guard-bin:$PATH" ; export PATH ;; esac
 	if [ "$toolDetach" = "true" ] || [ "$toolDetach" = "1" ] || [ "$toolDetach" = "yes" ] ; then
 		if ! AgentsHarnessCwdAllowed "$toolCwd" ; then return 0 ; fi
 		toolCwd="$harnessResolvedPath"
@@ -723,46 +503,124 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		: > "$processDir/$toolHandle.out"
 		: > "$processDir/$toolHandle.err"
 		rm -f "$processDir/$toolHandle.status" "$processDir/$toolHandle.closed"
-		## The command runs detached, its stdout and stderr to two files in the session
-		## folder, its status written by the wrapper that owns it -- nothing else can read
-		## it, and a `wait` here would block for the job's whole life. The wrapper's own
-		## streams go to /dev/null so this call's capture pipe closes at once. Its stdin
-		## is the caller's when one was given, /dev/null otherwise -- a detached process
-		## is never left reading the harness's own stdin.
-		## The wrapper is started under job control, `set -m` and then a `disown`, so it is the
-		## leader of a PROCESS GROUP OF ITS OWN and the command it runs, with everything that
-		## command starts, is in that group: a stop can signal the group, and the children die
-		## with it. Signalling the one pid ends the wrapper and leaves its children writing.
-		## The wrapper is disowned so bash never reports its going on this call's own streams.
+		## Detached under `set -m` and disowned: it leads its own group, writes to files, and holds none of the caller's pipe.
 		set -m
-		## A forked subshell inherits the fds bash saved at 10 and above for a redirection, which an exec would close: one is the write end
-		## of the caller's capture pipe, so the call could not return while the process lived. The wrapper and the reporter close them first.
+		## Fds 10 and up saved for a redirection hold the caller's capture pipe: closed first.
 		( set +m
 		  exec 10>&- 11>&- 12>&- 13>&- 14>&- 15>&- 16>&- 17>&- 18>&- 19>&-
 		  processStatus=0
-		  unset $harnessLegNames
+		  ## Every child has these removed: a leg's model table and credential stop at the harness.
+		  unset ${!HARNESS_@}
 		  if [ -n "$toolStdin" ] ; then
 			( cd "$toolCwd" && set -e && eval "$toolCommand" ) < "$processDir/$toolHandle.in" > "$processDir/$toolHandle.out" 2> "$processDir/$toolHandle.err" &
 		  else
 			( cd "$toolCwd" && set -e && eval "$toolCommand" ) < /dev/null > "$processDir/$toolHandle.out" 2> "$processDir/$toolHandle.err" &
 		  fi
-		  processInner=$!
-		  wait "$processInner" || processStatus=$?
+		  wait "$!" || processStatus=$?
 		  printf '%s\n' "$processStatus" > "$processDir/$toolHandle.status"
 		) > /dev/null 2>&1 < /dev/null &
 		processPid=$!
 		set +m
 		disown "$processPid" 2> /dev/null || :
-		## When the process began is kept beside its pid, written first, so a stop signals the pid only while it is still the process that began then.
 		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 		printf '%s\n' "$processPid" | AgentsToolsRunProcessesBegan 2> /dev/null > "$processDir/$toolHandle.began" || :
 		printf '%s\n' "$processPid" > "$processDir/$toolHandle.pid"
-		## The reporter posts this process's progress and end into the session thread, or says now that it cannot.
 		processReportThread="$( AgentsHarnessSessionThread "$harnessCurrentName" 2> /dev/null )" || :
 		processReportThread="${processReportThread%% *}"
 		rm -f "$processDir/$toolHandle.report" "$processDir/$toolHandle.report.prose"
 		if [ -n "$processReportThread" ] ; then
-			( exec 10>&- 11>&- 12>&- 13>&- 14>&- 15>&- 16>&- 17>&- 18>&- 19>&- ; AgentsHarnessProcessReporter "$processSession" "$toolHandle" "$processPid" "$processReportThread" "$( AgentsHarnessCallerMember 2> /dev/null )" ) > /dev/null 2>&1 < /dev/null &
+			## The reporter: posts that the process waits for input, still runs, or ended.
+			(
+				exec 10>&- 11>&- 12>&- 13>&- 14>&- 15>&- 16>&- 17>&- 18>&- 19>&-
+				local repAlive="${MDAT_PROCESS_ALIVE_SECONDS:-600}" repIdle="${MDAT_PROCESS_INPUT_IDLE_SECONDS:-30}" repPoll="${MDAT_PROCESS_POLL_SECONDS:-5}"
+				## The nap forks nothing: `read -t` on a fifo nobody writes.
+				local repNap="$processDir/$toolHandle.nap"
+				[ -p "$repNap" ] || mkfifo "$repNap" 2> /dev/null || :
+				local repNow repGrew repPosted repSize="" repAsked="" repBytes repStatus repLines repEnd="" repFile repPrompt
+				local repSendAgain repSendSentence repSendLines repSendPid
+				set +e
+				## One sender on fd 3 takes jobs of three NUL-ended fields in order, so a slow send moves no due time.
+				## A stop ends the send in flight as a group and drops later jobs, so the pipe is never written after its reader has gone.
+				exec 3> >(
+					exec 3>&-
+					set -m
+					while IFS= read -r -d '' repSendAgain && IFS= read -r -d '' repSendSentence && IFS= read -r -d '' repSendLines ; do
+						[ ! -f "$processDir/$toolHandle.closed" ] || continue
+						(
+							repPostRc=0
+							if [ -z "$harnessAgent" ] ; then
+								printf 'ERROR: this run has no team identity to post under, so the report was NOT posted: %s\n' "$repSendSentence" >> "$processDir/$toolHandle.report" ; exit 0
+							fi
+							if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
+								(
+									type AgentsToolsEventTrackThreadPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
+									AgentsToolsEventTrackThreadPost "$harnessAgent" "$MDAT_SPAWN_SESSION_ID" --kind notice \
+										--session-id "$MDAT_SPAWN_SESSION_ID" --field what="$repSendSentence" < /dev/null
+								) >> "$processDir/$toolHandle.report" 2>&1 || repPostRc=$?
+								case "$repPostRc" in
+									(0) exit 0 ;;
+									(2) repPostRc=0 ;;
+									(*) printf 'ERROR: the notice was NOT posted to event-track (rc=%s): %s\n' "$repPostRc" "$repSendSentence" >> "$processDir/$toolHandle.report" ; exit 0 ;;
+								esac
+							fi
+							printf '%s' "$repSendSentence" > "$processDir/$toolHandle.report.prose"
+							{ printf '%s\n' "$repSendSentence" ; [ -z "$repSendLines" ] || printf '\n%s\n' "$repSendLines" ; } | MDAT_SEND_PROSE_FILE="$processDir/$toolHandle.report.prose" "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --slack-send-message --team-member "$harnessAgent" "$processReportThread" ${repSendAgain:+--again} --from-stdin >> "$processDir/$toolHandle.report" 2>&1 || repPostRc=$?
+							[ "$repPostRc" = 0 ] || printf 'ERROR: the report was NOT posted (rc=%s): %s\n' "$repPostRc" "$repSendSentence" >> "$processDir/$toolHandle.report"
+						) &
+						repSendPid=$!
+						while kill -0 "$repSendPid" 2> /dev/null ; do
+							[ ! -f "$processDir/$toolHandle.closed" ] || break
+							{ if [ -p "$repNap" ] ; then read -r -t "$repPoll" <> "$repNap" 2> /dev/null || : ; else sleep "$repPoll" ; fi ; }
+						done
+						if kill -0 "$repSendPid" 2> /dev/null ; then kill -TERM -- -"$repSendPid" 2> /dev/null ; fi
+						wait "$repSendPid"
+					done
+				)
+				repGrew=$SECONDS ; repPosted=$SECONDS
+				while : ; do
+					[ ! -f "$processDir/$toolHandle.closed" ] || { exec 3>&- ; exit 0 ; }
+					if [ -f "$processDir/$toolHandle.status" ] ; then repEnd=status ; break ; fi
+					if ! kill -0 "$processPid" 2> /dev/null ; then
+						{ if [ -p "$repNap" ] ; then read -r -t "$repPoll" <> "$repNap" 2> /dev/null || : ; else sleep "$repPoll" ; fi ; }
+						[ ! -f "$processDir/$toolHandle.closed" ] || { exec 3>&- ; exit 0 ; }
+						if [ -f "$processDir/$toolHandle.status" ] ; then repEnd=status ; else repEnd=gone ; fi
+						break
+					fi
+					{ if [ -p "$repNap" ] ; then read -r -t "$repPoll" <> "$repNap" 2> /dev/null || : ; else sleep "$repPoll" ; fi ; }
+					[ ! -f "$processDir/$toolHandle.closed" ] || { exec 3>&- ; exit 0 ; }
+					repNow=$SECONDS
+					repBytes="$( cat "$processDir/$toolHandle.out" "$processDir/$toolHandle.err" 2> /dev/null | wc -c )" ; repBytes="${repBytes// /}"
+					if [ "$repBytes" != "$repSize" ] ; then repSize="$repBytes" ; repGrew="$repNow" ; repAsked="" ; fi
+					if [ "$repIdle" -gt 0 ] && [ "$repBytes" -gt 0 ] && [ "$repAsked" != "$repBytes" ] && [ $(( repNow - repGrew )) -ge "$repIdle" ] ; then
+						repPrompt=""
+						for repFile in "$processDir/$toolHandle.out" "$processDir/$toolHandle.err" ; do
+							[ -s "$repFile" ] || continue
+							## A substitution drops an ending newline, so anything left is an unfinished line.
+							[ -z "$( tail -c 1 "$repFile" )" ] || repPrompt="$( tail -n 1 "$repFile" )"
+						done
+						repAsked="$repBytes"
+						if [ -n "$repPrompt" ] ; then
+							printf '\0%s\0%s\0' "Process $toolHandle may be waiting for input. Its output stopped without a newline." "> $repPrompt" >&3
+							repPosted="$repNow"
+							continue
+						fi
+					fi
+					if [ "$repAlive" -gt 0 ] && [ $(( repNow - repPosted )) -ge "$repAlive" ] ; then
+						printf -- '--again\0%s\0\0' "Process $toolHandle is still running. It has written $repBytes bytes so far." >&3
+						repPosted="$repNow"
+					fi
+				done
+				repLines="$( AgentsHarnessProcessRender "$processSession" "$toolHandle" "" "" 2> /dev/null | tail -n 20 )"
+				## Every rendered line starts with > or !, so no line of the process can close the fence.
+				[ -z "$repLines" ] || repLines="Last lines of its output, > for stdout and ! for stderr:"$'\n'$'```'$'\n'"$repLines"$'\n'$'```'
+				if [ "$repEnd" = status ] ; then
+					IFS= read -r repStatus 2> /dev/null < "$processDir/$toolHandle.status" || :
+					printf '\0%s\0%s\0' "Process $toolHandle ended with exit status $repStatus." "$repLines" >&3
+				else
+					printf '\0%s\0%s\0' "Process $toolHandle is gone and left no exit status." "$repLines" >&3
+				fi
+				exec 3>&-
+			) > /dev/null 2>&1 < /dev/null &
 			disown "$!" 2> /dev/null || :
 			processReportNote="Its progress and its end are posted as notices into the session's event-track thread."
 		else
@@ -777,7 +635,6 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 	if [ ! -d "$toolCwd" ] ; then
 		printf 'ERROR: no such directory: %s\n' "$toolCwd" ; return 0
 	fi
-	## Per-call override of the harness-wide bound, validated the way that bound is.
 	if [ -n "$toolTimeout" ] ; then
 		if { case "$toolTimeout" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
 			printf 'ERROR: timeout must be a whole number of seconds, got: %s\n' "$toolTimeout" ; return 0
@@ -785,77 +642,45 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 	else
 		toolTimeout="$harnessRunTimeout"
 	fi
-	## The command always reaches bash as an argument, never spliced into a quoted string.
-	## Its stdin is the caller's when one was given, /dev/null otherwise -- the tooling
-	## decides it, so a command is never left reading the harness's own stdin.
 	rm -f "$harnessScratch/run.timedout"
 	: > "$harnessScratch/run.stdin"
 	: > "$harnessScratch/run.err"
 	[ -z "$toolStdin" ] || printf '%s' "$toolStdin" > "$harnessScratch/run.stdin"
-	if [ "$toolTimeout" = 0 ] ; then
-		if [ -n "$toolOutputMode" ] ; then
-			bash -c 'set -e ; unset $3 ; cd "$1" && eval "$2"' _ "$toolCwd" "$toolCommand" "$harnessLegNames" < "$harnessScratch/run.stdin" > "$harnessScratch/run.out" 2> "$harnessScratch/run.err" || toolStatus=$?
-		else
-			bash -c 'set -e ; unset $3 ; cd "$1" && eval "$2"' _ "$toolCwd" "$toolCommand" "$harnessLegNames" < "$harnessScratch/run.stdin" > "$harnessScratch/run.out" 2>&1 || toolStatus=$?
-		fi
-	elif [ -n "$harnessTimeoutCmd" ] ; then
-		if [ -n "$toolOutputMode" ] ; then
-			"$harnessTimeoutCmd" "$toolTimeout" bash -c 'set -e ; unset $3 ; cd "$1" && eval "$2"' _ "$toolCwd" "$toolCommand" "$harnessLegNames" < "$harnessScratch/run.stdin" > "$harnessScratch/run.out" 2> "$harnessScratch/run.err" || toolStatus=$?
-		else
-			"$harnessTimeoutCmd" "$toolTimeout" bash -c 'set -e ; unset $3 ; cd "$1" && eval "$2"' _ "$toolCwd" "$toolCommand" "$harnessLegNames" < "$harnessScratch/run.stdin" > "$harnessScratch/run.out" 2>&1 || toolStatus=$?
-		fi
-		[ "$toolStatus" != 124 ] || : > "$harnessScratch/run.timedout"
+	## The command reaches bash as an argument, and `exec` in its subshell keeps the pid kept below the command's own.
+	local toolRun=( bash -c 'set -e ; unset $3 ; cd "$1" && eval "$2"' _ "$toolCwd" "$toolCommand" "${!HARNESS_*}" )
+	if [ "$toolTimeout" = 0 ] || [ -n "$harnessTimeoutCmd" ] ; then
+		[ "$toolTimeout" = 0 ] || toolRun=( "$harnessTimeoutCmd" "$toolTimeout" "${toolRun[@]}" )
+		( if [ -n "$toolOutputMode" ] ; then exec 2> "$harnessScratch/run.err" ; else exec 2>&1 ; fi ; exec "${toolRun[@]}" ) < "$harnessScratch/run.stdin" > "$harnessScratch/run.out" || toolStatus=$?
+		[ "$toolTimeout" = 0 ] || [ "$toolStatus" != 124 ] || : > "$harnessScratch/run.timedout"
 	else
 		## Watchdog where no `timeout` exists; a group, not a subshell, so $toolStatus survives.
 		{
-			## The command runs here, under its own `bash -c`, so the pid kept below is the command's own and a stop reaches it.
-			if [ -n "$toolOutputMode" ] ; then
-				bash -c 'set -e ; unset $3 ; cd "$1" && eval "$2"' _ "$toolCwd" "$toolCommand" "$harnessLegNames" < "$harnessScratch/run.stdin" > "$harnessScratch/run.out" 2> "$harnessScratch/run.err" &
-			else
-				bash -c 'set -e ; unset $3 ; cd "$1" && eval "$2"' _ "$toolCwd" "$toolCommand" "$harnessLegNames" < "$harnessScratch/run.stdin" > "$harnessScratch/run.out" 2>&1 &
-			fi
+			( if [ -n "$toolOutputMode" ] ; then exec 2> "$harnessScratch/run.err" ; else exec 2>&1 ; fi ; exec "${toolRun[@]}" ) < "$harnessScratch/run.stdin" > "$harnessScratch/run.out" &
 			harnessRunPid=$!
 			printf '%s\n' "$harnessRunPid" > "$harnessScratch/run.pid"
-			## The >/dev/null is load-bearing: without it the orphaned `sleep` holds this
-			## function's capture pipe open and every Bash call blocks for the full bound.
-			## The watchdog ends the command it was started for and no other process: at the
-			## bound the pid alone may name whoever was given that number since. So it keeps
-			## when the command began, read as the watchdog starts, and signals only while that
-			## pid is still the process that began then (AgentsToolsRunProcessesBegan, the
-			## one reading a process is kept by, loaded in the watchdog's own shell). Where no
-			## start can be read, nothing is signalled by the number alone.
+			## The >/dev/null is load-bearing; the watchdog signals only while the pid is still the process that began.
 			(
 				type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 				harnessRunBegan="$( printf '%s\n' "$harnessRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
-				## The sleep is a child of this watchdog: the TERM that ends the watchdog once the call
-				## returned must end the sleep too, else one `sleep <timeout>` outlives every call under launchd.
-				## The trap ends every background child of this watchdog, by the job list, not by a pid kept in a variable: a TERM that
-				## lands between the sleep's fork and the assignment of its pid would leave one `sleep <timeout>` under launchd a call.
-				watchSleep="" ; trap 'kill $( jobs -p ) 2>/dev/null ; exit 0' TERM
-				sleep "$toolTimeout" & watchSleep=$!
-				wait "$watchSleep" || exit 0
-				watchSleep=""
+				## The trap ends children by the job list: a TERM between a fork and a pid assignment would leave a sleep behind.
+				trap 'kill $( jobs -p ) 2>/dev/null ; exit 0' TERM
+				sleep "$toolTimeout" & wait "$!" || exit 0
 				[ -n "$harnessRunBegan" ] && [ "$( printf '%s\n' "$harnessRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$harnessRunBegan" ] && AgentsHarnessEndTree "$harnessRunPid" && : > "$harnessScratch/run.timedout"
 			) >/dev/null &
 			harnessWatchPid=$!
 			printf '%s\n' "$harnessWatchPid" > "$harnessScratch/watch.pid"
 			## The child's own run is not machinery time: its span is kept for the call's record (mach_ms).
-			harnessRunT0="$( date +%s )000" || :
+			harnessRunT0=$SECONDS
 			wait "$harnessRunPid" || toolStatus=$?
-			case "$harnessRunT0" in ''|*[!0123456789]*) ;; *) harnessToolRunMs=$(( $( date +%s )000 - harnessRunT0 )) ; [ "$harnessToolRunMs" -ge 0 ] || harnessToolRunMs=0 ; type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include" ; AgentsHarnessToolRunMsKeep "$harnessToolRunMs" ;; esac
+			harnessToolRunMs=$(( ( SECONDS - harnessRunT0 ) * 1000 ))
+			type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
+			AgentsHarnessToolRunMsKeep "$harnessToolRunMs"
 			kill -TERM "$harnessWatchPid" 2>/dev/null || :
 			wait "$harnessWatchPid" 2>/dev/null || :
-			## Reaped normally: the records exist so the cleanup can reach a child the
-			## run never got to wait on, not to re-signal one already gone.
 			rm -f "$harnessScratch/run.pid" "$harnessScratch/watch.pid"
 		} 2>/dev/null
 	fi
-	## The whole output is returned, however long: the reply layer keeps a long result in
-	## the session's results/ folder, so nothing a long-running command wrote is
-	## lost to a byte cap here. A prefixed call renders its two streams apart, exactly as a
-	## detached read does: stdout's lines first, then stderr's, each marked.
 	if [ -n "$toolOutputMode" ] ; then
-		## This call's own two streams, prefixed as a detached read prefixes them: the scratch folder is no session's processes folder.
 		LC_ALL=C awk '{ print ">" $0 ; }' "$harnessScratch/run.out" 2> /dev/null
 		LC_ALL=C awk '{ print "!" $0 ; }' "$harnessScratch/run.err" 2> /dev/null
 	else
@@ -865,43 +690,33 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 	[ ! -f "$harnessScratch/run.timedout" ] || printf '... TIMED OUT after %s seconds ...\n' "$toolTimeout"
 	printf '(exit status %s)\n' "$toolStatus"
 }
-## A COMMAND THAT ONLY READS: rc 0 where every part of it (after a leading `cd <dir> &&` or `;`) begins with a read -- ls, cat, head,
-## tail, sed -n, grep, rg, find, wc, echo, printf, stat, file, pwd -- and every pipe feeds only head, tail, wc, sort, uniq, cut, tr,
-## column or nl, with no redirect, no loop, no substitution and no find action that changes anything. Anything else is no pure read.
 AgentsHarnessBashReadOnly(){ ## command
 	printf '%s' "$1" | LC_ALL=C awk '
-		BEGIN { split( "ls cat head tail grep rg find wc echo printf stat file pwd", r, " " ) ; for ( i in r ) reads[r[i]] = 1
-		        split( "head tail wc sort uniq cut tr column nl grep", f, " " ) ; for ( i in f ) feeds[f[i]] = 1 ; }
-		{ all = all $0 "\n" ; }
+		BEGIN { split( "ls cat head tail grep rg find wc echo printf stat file pwd", readList, " " ) ; for ( listNo in readList ) readWords[readList[listNo]] = 1 ;
+		        split( "head tail wc sort uniq cut tr column nl grep", feedList, " " ) ; for ( listNo in feedList ) feedWords[feedList[listNo]] = 1 ; }
+		{ allText = allText $0 "\n" ; }
 		END {
-			if ( all ~ /[<>]|\$\(|`|(^|[ ;&|])(for|while|until|if|case|function)[ ;]|-delete|-exec|-execdir|sed -i|xargs/ ) exit 1
-			n = split( all, parts, /;|&&|\|\||\n/ ) ; seen = 0
-			for ( p = 1 ; p <= n ; p++ ) {
-				part = parts[p] ; gsub( /^[ \t]+|[ \t]+$/, "", part ) ; if ( part == "" ) continue
-				m = split( part, pipes, /\|/ )
-				for ( q = 1 ; q <= m ; q++ ) {
-					seg = pipes[q] ; gsub( /^[ \t]+/, "", seg ) ; split( seg, w, /[ \t]+/ )
-					if ( q == 1 && w[1] == "cd" && m == 1 ) continue
-					if ( q == 1 ) { if ( w[1] == "sed" ) { if ( w[2] != "-n" ) exit 1 ; } else if ( !( w[1] in reads ) ) exit 1 ; }
-					else if ( !( w[1] in feeds ) ) exit 1
-					seen = 1
+			if ( allText ~ /[<>]|\$\(|`|(^|[ ;&|])(for|while|until|if|case|function)[ ;]|-delete|-exec|-execdir|sed -i|xargs/ ) exit 1
+			partCount = split( allText, partList, /;|&&|\|\||\n/ ) ; readSeen = 0
+			for ( partNo = 1 ; partNo <= partCount ; partNo++ ) {
+				partText = partList[partNo] ; gsub( /^[ \t]+|[ \t]+$/, "", partText ) ; if ( partText == "" ) continue
+				stageCount = split( partText, stageList, /\|/ )
+				for ( stageNo = 1 ; stageNo <= stageCount ; stageNo++ ) {
+					stageText = stageList[stageNo] ; gsub( /^[ \t]+/, "", stageText ) ; split( stageText, stageWords, /[ \t]+/ )
+					if ( stageNo == 1 && stageWords[1] == "cd" && stageCount == 1 ) continue
+					if ( stageNo == 1 ) { if ( stageWords[1] == "sed" ) { if ( stageWords[2] != "-n" ) exit 1 ; } else if ( !( stageWords[1] in readWords ) ) exit 1 ; }
+					else if ( !( stageWords[1] in feedWords ) ) exit 1
+					readSeen = 1
 				}
 			}
-			exit seen ? 0 : 1
+			exit readSeen ? 0 : 1
 		}'
 }
 
 AgentsHarnessToolBash(){ ## cwd, command, timeout, detach, handle, stop, offset, limit, stdin, output mode
-	## A CALL WITH NO CWD RUNS IN THE RUN'S OWN OUTPUT FOLDER where the run has one: the harness's own folder is where its spawner stood, which is no root of the run.
+	## A call with no cwd runs in the run output folder: the harness folder is no root of the run.
 	[ -n "${1:-}" ] || [ -z "${harnessSandboxOutReal:-}" ] || set -- "$harnessSandboxOutReal" "${@:2}"
-	## ONE READ IS NO ROUND OF ITS OWN (BatchTools): a lone Bash call that only reads re-sends the whole context to learn a few
-	## lines. It is answered with the batched form instead of run; inside a BatchTools call it runs, as a batch's reads are the point.
-	## A detached, handled or stopped call is never this case, nor one given stdin: it reads what the caller hands it, not a file.
-	## A served call (--intern-tool) is never this case either: its model is no round of any context, so the reply layer's
-	## cost is not the tool's, and a test that drives the tool through it is stopped by nothing but the cwd gate it exercises.
-	## The cwd gate runs first on the one shape this note would otherwise answer: a plain foreground call with a command. A cwd
-	## outside the allowed roots must refuse with its REFUSAL-ID, never answer with the read-batching note, and must not fall
-	## through to the run, which would refuse the same cwd a second time.
+	## The cwd gate runs first, so a foreign cwd is refused rather than answered with the batching note.
 	if [ -z "${MDAT_REPLY_IN_BATCH:-}" ] && [ -z "${4:-}${5:-}${6:-}${9:-}" ] && [ -n "${2:-}" ] ; then
 		if ! AgentsHarnessCwdAllowed "${1:-}" ; then
 			return 0
@@ -911,7 +726,6 @@ AgentsHarnessToolBash(){ ## cwd, command, timeout, detach, handle, stop, offset,
 			return 0
 		fi
 	fi
-	## A command is held at its EXIT, so it ran and its result waits for the pause to end.
 	local pauseRc=0
 	AgentsHarnessToolBashRun "$@" || pauseRc=$?
 	type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
@@ -923,8 +737,7 @@ AgentsHarnessToolWorkspaceContextExecuteRun(){ ## command, workspace, timeout
 	local toolCommand="$1" toolWorkspace="$2" toolTimeout="$3" toolStatus=0
 	local toolTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	local toolArgs=( "$BASH" "$toolTools" --intern-mcp-execute ) toolLegAt toolEnv=()
-	## The child is a shell of its own, so the leg's settings are removed in it, never in this process.
-	for toolLegAt in $harnessLegNames ; do toolEnv[${#toolEnv[@]}]=-u ; toolEnv[${#toolEnv[@]}]="$toolLegAt" ; done
+	for toolLegAt in ${!HARNESS_@} ; do toolEnv+=( -u "$toolLegAt" ) ; done
 	[ -n "$toolCommand" ] || { printf 'ERROR: command is required: the shell script to run with the myx.distro workspace context already established. Nothing was run.\n' ; return 0 ; }
 	if [ ! -x "$toolTools" ] ; then
 		printf 'ERROR: the team tooling is not present at the origin this workspace resolves, %s. Nothing was run.\n' "$toolTools" ; return 0
@@ -941,9 +754,7 @@ AgentsHarnessToolWorkspaceContextExecuteRun(){ ## command, workspace, timeout
 		toolTimeout="$harnessRunTimeout"
 	fi
 	rm -f "$harnessScratch/run.timedout"
-	## The script runs in a fresh tooling process, as the MCP execute runs it: the process
-	## establishes the workspace context (Distro, Require, Action). Output to a file and wait
-	## on the pid, never a capture: the script may leave a background child behind.
+	## Output to a file and a wait on the pid, never a capture: the script may leave a background child.
 	if [ "$toolTimeout" = 0 ] ; then
 		printf '%s' "$toolCommand" | env ${toolEnv[@]+"${toolEnv[@]}"} ${toolArgs[@]+"${toolArgs[@]}"} > "$harnessScratch/run.out" 2>&1 || toolStatus=$?
 	else
@@ -952,42 +763,32 @@ AgentsHarnessToolWorkspaceContextExecuteRun(){ ## command, workspace, timeout
 			( printf '%s' "$toolCommand" | env ${toolEnv[@]+"${toolEnv[@]}"} ${toolArgs[@]+"${toolArgs[@]}"} ) > "$harnessScratch/run.out" 2>&1 &
 			harnessRunPid=$!
 			printf '%s\n' "$harnessRunPid" > "$harnessScratch/run.pid"
-			## The watchdog ends the group the call leads, as the MCP execute ends its own: the
-			## script runs in a subshell of the tooling process, so a bare pid leaves it running.
+			## The group is ended: the script runs in a subshell of the tooling process.
 			(
 				type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 				harnessRunBegan="$( printf '%s\n' "$harnessRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
-				## The sleep is a child of this watchdog: the TERM that ends the watchdog once the call
-				## returned must end the sleep too, else one `sleep <timeout>` outlives every call under launchd.
-				## The trap ends every background child by the job list, as above: no sleep outlives the call.
-				watchSleep="" ; trap 'kill $( jobs -p ) 2>/dev/null ; exit 0' TERM
-				sleep "$toolTimeout" & watchSleep=$!
-				wait "$watchSleep" || exit 0
-				watchSleep=""
+				trap 'kill $( jobs -p ) 2>/dev/null ; exit 0' TERM
+				sleep "$toolTimeout" & wait "$!" || exit 0
 				[ -n "$harnessRunBegan" ] && [ "$( printf '%s\n' "$harnessRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$harnessRunBegan" ] && kill -TERM -- "-$harnessRunPid" 2>/dev/null && : > "$harnessScratch/run.timedout"
 			) >/dev/null &
 			harnessWatchPid=$!
 			printf '%s\n' "$harnessWatchPid" > "$harnessScratch/watch.pid"
-			## The child's own run is not machinery time: its span is kept for the call's record (mach_ms).
-			harnessRunT0="$( date +%s )000" || :
+			harnessRunT0=$SECONDS
 			wait "$harnessRunPid" || toolStatus=$?
-			case "$harnessRunT0" in ''|*[!0123456789]*) ;; *) harnessToolRunMs=$(( $( date +%s )000 - harnessRunT0 )) ; [ "$harnessToolRunMs" -ge 0 ] || harnessToolRunMs=0 ; type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include" ; AgentsHarnessToolRunMsKeep "$harnessToolRunMs" ;; esac
+			harnessToolRunMs=$(( ( SECONDS - harnessRunT0 ) * 1000 ))
+			type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
+			AgentsHarnessToolRunMsKeep "$harnessToolRunMs"
 			kill -TERM "$harnessWatchPid" 2>/dev/null || :
 			wait "$harnessWatchPid" 2>/dev/null || :
 			rm -f "$harnessScratch/run.pid" "$harnessScratch/watch.pid"
 		} 2>/dev/null
 		set +m
 	fi
-	## The whole output is returned, however long: the reply layer keeps a long result in
-	## the session's results/ folder, so nothing a long-running script wrote is
-	## lost to a byte cap here.
 	cat "$harnessScratch/run.out"
 	[ ! -f "$harnessScratch/run.timedout" ] || printf '... TIMED OUT after %s seconds ...\n' "$toolTimeout"
 	printf '(exit status %s)\n' "$toolStatus"
 }
 AgentsHarnessToolWorkspaceContextExecute(){ ## command, workspace, timeout
-	## A workspace command is held at its EXIT, so it ran and its result waits for the pause to end. The start-check that
-	## refuses instead is `execute`'s own, in the tooling (--intern-mcp-execute), and not this tool's.
 	local pauseRc=0
 	AgentsHarnessToolWorkspaceContextExecuteRun "$@" || pauseRc=$?
 	type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"

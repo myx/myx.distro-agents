@@ -49,11 +49,6 @@ AgentsToolsCommsEmailSend(){ ## member, channel-id or declared name, subject, re
 
 
 ## Message cache, the form every service keeps: email keys on account and mailbox, a mail on its UID, its month on its own date; no body is cut.
-AgentsToolsCommsEmailCacheDir(){ ## account, mailbox
-	type AgentsToolsCommsCacheDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
-	AgentsToolsCommsCacheDir email "$1-${2:-INBOX}"
-}
-
 ## One fetched mail into the cache: its line, its whole body beside it, its UID as pointer; a UID already held is kept; rc 1 where the folder cannot hold it.
 AgentsToolsCommsEmailCacheFile(){ ## cache folder, uid, month (YYYYMM), from, subject, the body file
 	local mailFolder="$1" mailUid="$2" mailMonth="$3" mailFrom="$4" mailSubject="$5" mailBody="$6"

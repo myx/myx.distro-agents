@@ -23,7 +23,7 @@ AgentsHarnessToolToolSearch(){ ## query, max_results
 		AgentsHarnessFileText "$harnessToolSearchFloorFile"
 		searchFloor="$harnessFileText"
 	else
-		searchFloor="$( bash "$harnessHere/harness/AgentsHarnessMcpMirror.sh" "" "" )" || searchRc=$?
+		searchFloor="$( bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpMirror.sh" "" "" )" || searchRc=$?
 	fi
 	case "$searchRc:$searchFloor" in
 		'0:['*']')
@@ -34,7 +34,7 @@ AgentsHarnessToolToolSearch(){ ## query, max_results
 			printf 'ERROR: ToolSearch: the harness tool declarations did not render (rc=%s), so nothing was searched. The renderer names the declaration at fault on stderr.\n' "$searchRc" ; return 0
 		;;
 	esac
-	printf '%s' "${searchFloor%]}${harnessMcpToolsJson:-}]" | MDAT_TOOLSEARCH_QUERY="$toolQuery" MDAT_TOOLSEARCH_MAX="$toolMax" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessToolSearch.awk" || searchRc=$?
+	printf '%s' "${searchFloor%]}${harnessMcpToolsJson:-}]" | MDAT_TOOLSEARCH_QUERY="$toolQuery" MDAT_TOOLSEARCH_MAX="$toolMax" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolSearch.awk" || searchRc=$?
 	[ "$searchRc" = 0 ] || printf 'ERROR: ToolSearch: the tool catalogue could not be read (rc=%s), so nothing is implied about which tools exist. The reader names the declaration at fault on stderr.\n' "$searchRc"
 }
 
@@ -72,7 +72,7 @@ AgentsHarnessSkillPathOk(){ ## one relative path
 ## The first candidate whose folder is named for the skill, or whose frontmatter name is
 ## the skill, wins. A candidate glob that matched nothing is a path getline cannot open.
 AgentsHarnessSkillLocate(){ ## skill name, then candidate SKILL.md paths in search order -- prints the folder
-	printf '%s\n' "${@:2}" | LC_ALL=C awk -v wantName="$1" -f "$harnessHere/harness/AgentsHarnessSkillLocate.awk"
+	printf '%s\n' "${@:2}" | LC_ALL=C awk -v wantName="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkillLocate.awk"
 }
 
 AgentsHarnessPrefetchStamp(){ ## files... -- one line a file: its checksum, size and path; a file that is not there says so
@@ -111,7 +111,7 @@ AgentsHarnessPrefetchEntry(){ ## entry file, body file, stamp text, build functi
 
 AgentsHarnessPrefetchRead(){
 	local readRc=0
-	AgentsHarnessToolSkill "$agentsPrefetchReadName" "$agentsPrefetchReadFile" "" "" "" "" "" "$agentsPrefetchReadSections" || readRc=$?
+	AgentsHarnessToolSkill "$harnessPrefetchReadName" "$harnessPrefetchReadFile" "" "" "" "" "" "$harnessPrefetchReadSections" || readRc=$?
 	return "$readRc"
 }
 
@@ -157,7 +157,7 @@ AgentsHarnessPrefetchReferenceReads(){ ## routine file path, skillset root -- on
 
 AgentsHarnessPrefetchRoutineText(){
 	type AgentsToolsSpawnRoutineMixText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
-	AgentsToolsSpawnRoutineMixText "$agentsPrefetchRoutineFile"
+	AgentsToolsSpawnRoutineMixText "$harnessPrefetchRoutineFile"
 }
 
 AgentsHarnessPrefetchRecordKey(){ ## record file, key -- the value of a line of its front matter
@@ -222,8 +222,8 @@ AgentsHarnessPrefetchBuild(){
 		AgentsHarnessSkillSegmentOk "$pfName" && AgentsHarnessSkillPathOk "$pfFile" && [ -f "$pfRoot/$pfName/$pfFile" ] || continue
 		case $'\n'"$pfReads" in *$'\t'"$pfName"$'\t'"$pfFile"$'\t'"$pfSections"$'\n'*) continue ;; esac
 		pfPath="$pfRoot/$pfName/$pfFile"
-		agentsPrefetchReadName="$pfName" agentsPrefetchReadFile="$pfFile" agentsPrefetchReadSections="$pfSections"
-		pfStamp="$pfName"$'\t'"$pfFile"$'\t'"$pfSections"$'\n'"$( AgentsHarnessPrefetchStamp "$pfPath" "$harnessHere/harness/AgentsUniversalHarness.sh" "$harnessHere/harness/AgentsHarnessSkillSection.awk" )" || continue
+		harnessPrefetchReadName="$pfName" harnessPrefetchReadFile="$pfFile" harnessPrefetchReadSections="$pfSections"
+		pfStamp="$pfName"$'\t'"$pfFile"$'\t'"$pfSections"$'\n'"$( AgentsHarnessPrefetchStamp "$pfPath" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkillSection.awk" )" || continue
 		pfHow="$( AgentsHarnessPrefetchEntry "$pfCacheDir/read.$pfName.${pfFile//\//%}.$( printf '%s' "$pfSections" | LC_ALL=C cksum | LC_ALL=C cut -d ' ' -f 1 )" "$pfBody" "$pfStamp" AgentsHarnessPrefetchRead )" || {
 			## The armed file must come: without it the run is not armed, and there is no prefetch.
 			[ "$pfCount" -gt 0 ] || return 0
@@ -260,15 +260,15 @@ AgentsHarnessPrefetchBuild(){
 	if [ "$pfPolicy" = routine ] && [ -n "$pfRoutine" ] && AgentsHarnessSkillSegmentOk "$pfRoutine" ; then
 		type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 		type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-		agentsPrefetchRoutineFile="$pfRefPath"
-		[ -n "$agentsPrefetchRoutineFile" ] || agentsPrefetchRoutineFile="$( AgentsToolsSpawnRoutineResolve "$pfRoutine" 2> /dev/null )" || :
-		if [ -f "$agentsPrefetchRoutineFile" ] ; then
-			AgentsToolsSpawnRoutineKindPathInto pfKindFile "$agentsPrefetchRoutineFile" 2> /dev/null
+		harnessPrefetchRoutineFile="$pfRefPath"
+		[ -n "$harnessPrefetchRoutineFile" ] || harnessPrefetchRoutineFile="$( AgentsToolsSpawnRoutineResolve "$pfRoutine" 2> /dev/null )" || :
+		if [ -f "$harnessPrefetchRoutineFile" ] ; then
+			AgentsToolsSpawnRoutineKindPathInto pfKindFile "$harnessPrefetchRoutineFile" 2> /dev/null
 			printf -v pfBoardAwk '%s/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk' "${MDLT_ORIGIN:-}"
 			## No further condition: the policy names the routine, and the routine's own text is the session's first item.
-			pfStamp="$( AgentsHarnessPrefetchStamp "$agentsPrefetchRoutineFile" "${pfKindFile:-$agentsPrefetchRoutineFile}" "$harnessHere/spawn/AgentsTools.SpawnRoutine.include" \
-				"$harnessHere/harness/AgentsTools.InternMergeMdFiles.include" "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/markdown/LocalMergeMdFiles.awk" "$pfBoardAwk" \
-				$( AgentsToolsSpawnRoutineIncludePaths "$agentsPrefetchRoutineFile" 2> /dev/null ) )"
+			pfStamp="$( AgentsHarnessPrefetchStamp "$harnessPrefetchRoutineFile" "${pfKindFile:-$harnessPrefetchRoutineFile}" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" \
+				"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternMergeMdFiles.include" "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/markdown/LocalMergeMdFiles.awk" "$pfBoardAwk" \
+				$( AgentsToolsSpawnRoutineIncludePaths "$harnessPrefetchRoutineFile" 2> /dev/null ) )"
 			if pfHow="$( AgentsHarnessPrefetchEntry "$pfCacheDir/routine.$pfRoutine" "$pfRoutineBody" "$pfStamp" AgentsHarnessPrefetchRoutineText )" ; then
 				case "$pfHow" in cache) pfHits=$(( pfHits + 1 )) ;; *) pfBuilt=$(( pfBuilt + 1 )) ;; esac
 				## The routine is the session layer's first item for every policy that carries it: the owner's order puts it
@@ -278,8 +278,8 @@ AgentsHarnessPrefetchBuild(){
 				pfWhat="$pfWhat, the text of your routine mixed with the routine of its kind"
 				## What a read of the routine is compared with: the checksum of the mixed text as read, and of the two files it is mixed of.
 				harnessPrefetchRoutineSum="$( LC_ALL=C cksum < "$pfRoutineBody" )" || :
-				harnessPrefetchRoutineFiles="$( LC_ALL=C cksum "$agentsPrefetchRoutineFile" ${pfKindFile:+"$pfKindFile"} | LC_ALL=C awk '{ name = $3 ; sub( /^.*\//, "", name ) ; print $1 " " $2 " " name ; }' )" || :
-				AgentsToolsPrefetchMarkerWrite "${agentsPrefetchRoutineFile##*/}" "$harnessPrefetchRoutineSum"
+				harnessPrefetchRoutineFiles="$( LC_ALL=C cksum "$harnessPrefetchRoutineFile" ${pfKindFile:+"$pfKindFile"} | LC_ALL=C awk '{ name = $3 ; sub( /^.*\//, "", name ) ; print $1 " " $2 " " name ; }' )" || :
+				AgentsToolsPrefetchMarkerWrite "${harnessPrefetchRoutineFile##*/}" "$harnessPrefetchRoutineSum"
 			fi
 		fi
 	fi
@@ -361,7 +361,7 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 			case "$skillPrefix" in
 				*/*) ;;
 				*)
-					pluginRoot="$( printf '%s\n' "$HOME"/.claude/plugins/synced/*/*/.claude-plugin/plugin.json | LC_ALL=C awk -v wantName="$skillPrefix" -f "$harnessHere/harness/AgentsHarnessPluginNameLocate.awk" )"
+					pluginRoot="$( printf '%s\n' "$HOME"/.claude/plugins/synced/*/*/.claude-plugin/plugin.json | LC_ALL=C awk -v wantName="$skillPrefix" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessPluginNameLocate.awk" )"
 					if [ -n "$pluginRoot" ] ; then
 						skillDir="$( AgentsHarnessSkillLocate "$skillLeaf" "$pluginRoot/skills/$skillLeaf/SKILL.md" "$pluginRoot"/skills/*/SKILL.md )"
 						skillPath="$skillDir/SKILL.md"
@@ -392,7 +392,7 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 		## docs define. SESSION_ID, EFFORT, PROJECT_DIR and ! commands have no value here and
 		## stay as written.
 		skillArgs="$toolArgs" skillLabel="$toolSkill" skillBaseDir="$skillDir" skillPluginRoot="$pluginRoot" skillPluginData="$skillPluginData" \
-		LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessSkillArgumentsFill.awk" "$skillPath" > "$harnessScratch/skill.out"
+		LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkillArgumentsFill.awk" "$skillPath" > "$harnessScratch/skill.out"
 		## A team member's skill is served as one merged bundle instead of its SKILL.md, which stays
 		## a boot file for a native client and puts nothing in the read: the member's basic and armed
 		## files, then the team's, each a section of its own by its file name (--intern-merge-md-files,
@@ -446,7 +446,7 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 			fi
 		fi
 		if [ -n "$toolSection" ] ; then
-			skillSections="$toolSection" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessSkillSection.awk" "$harnessScratch/skill.out" > "$harnessScratch/skill.section" || :
+			skillSections="$toolSection" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkillSection.awk" "$harnessScratch/skill.out" > "$harnessScratch/skill.section" || :
 			mv -f "$harnessScratch/skill.section" "$harnessScratch/skill.out"
 			case "$( head -c 6 "$harnessScratch/skill.out" )" in ERROR:) cat "$harnessScratch/skill.out" ; return 0 ;; esac
 		fi
@@ -575,8 +575,8 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 		skillOwnSum="$( LC_ALL=C cksum < "$skillPath" ) $toolFile"
 		case $'\n'"$harnessPrefetchRoutineFiles"$'\n' in
 			*$'\n'"$skillOwnSum"$'\n'*)
-				if AgentsToolsPrefetchRoutineUnchanged "$agentsPrefetchRoutineFile" "${agentsPrefetchRoutineFile##*/}" "$harnessPrefetchRoutineSum" ; then
-					printf '%s: %s, as part of the text of %s mixed with the routine of its kind. Nothing was read again.\n' "$harnessPrefetchOneLine" "$toolFile" "${agentsPrefetchRoutineFile##*/}"
+				if AgentsToolsPrefetchRoutineUnchanged "$harnessPrefetchRoutineFile" "${harnessPrefetchRoutineFile##*/}" "$harnessPrefetchRoutineSum" ; then
+					printf '%s: %s, as part of the text of %s mixed with the routine of its kind. Nothing was read again.\n' "$harnessPrefetchOneLine" "$toolFile" "${harnessPrefetchRoutineFile##*/}"
 					return 0
 				fi
 			;;
@@ -585,7 +585,7 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 	## section narrows the file to the named headings first; offset, limit and the cap then
 	## apply to that text, as they do to a whole file.
 	if [ -n "$toolSection" ] ; then
-		skillSections="$toolSection" LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessSkillSection.awk" "$skillPath" > "$harnessScratch/skill.out" || :
+		skillSections="$toolSection" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkillSection.awk" "$skillPath" > "$harnessScratch/skill.out" || :
 		case "$( head -c 6 "$harnessScratch/skill.out" )" in ERROR:) cat "$harnessScratch/skill.out" ; return 0 ;; esac
 		skillPath="$harnessScratch/skill.out"
 	fi

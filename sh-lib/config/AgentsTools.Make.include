@@ -85,18 +85,16 @@ case "$1" in
 		## stale one costs time, never a different answer.
 		## The children lists are not this op's: the spawn proxy appends each child and the
 		## main loop repairs them (AgentsTools.ChildrenIndex.include).
-		local indexDir="$MMDAPP/.local/agents" indexHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" indexRoots="" indexHooks="" indexKind indexText indexFile indexTemp
+		local indexDir="$MMDAPP/.local/agents" indexRoots="" indexHooks="" indexKind indexText indexFile indexTemp
 		mkdir -p "$indexDir" || { set +e ; return 1 ; }
 		case "$makeWanted" in *" harness.roots "*)
 			indexRoots="$(
-				harnessHere="$indexHere"
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRootsIndex.include" \
 					&& AgentsHarnessRootsIndexText "$MMDAPP"
 			)" || indexRoots=""
 		;; esac
 		case "$makeWanted" in *" harness.hooks "*)
 			indexHooks="$(
-				harnessHere="$indexHere"
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.include" \
 					&& AgentsHarnessHooksIndexText
 			)" || indexHooks=""
@@ -105,7 +103,7 @@ case "$1" in
 		## back from mcp.servers.json) -- the same writer --install-vscode-integrations runs,
 		## so this op alone, as the source-prepare build runs it, leaves every harness index current.
 		case "$makeWanted" in *" mcp.servers "*)
-			( harnessHere="$indexHere" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpConfig.include" \
+			( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpConfig.include" \
 				&& AgentsHarnessMcpIndexWrite "$MMDAPP" ) || {
 				echo "$MDSC_CMD: ⛔ ERROR: $makeOp: could not write $indexDir/mcp.servers.index" >&2
 				set +e ; return 1

@@ -135,7 +135,7 @@ rigFlags "worktime: no (default)" "weekend: no (default)" "holidays: no" "emerge
 rigLine="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FLAGS="$rigTmp/flags" MDAT_SCHEDULE_PASS_SECONDS=1 \
 	bash -c '
 		AgentsToolsScheduleCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
-		AgentsToolsScheduleLoop(){ sleep 2 ; agentsSchedulePassTimes="rig-step 2s" ; return 0 ; }
+		AgentsToolsScheduleLoop(){ sleep 2 ; printf -v "$1" %s "rig-step 2s" ; return 0 ; }
 		AgentsToolsBoardDependencies(){ return 0 ; }
 		export -f AgentsToolsScheduleCurrentFlags AgentsToolsScheduleLoop AgentsToolsBoardDependencies
 		export RIG_FLAGS

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.ReviewShutdown.include -- Dismisses every live spawn; without --execute (agentsReviewExecute) it only prints the plan.
+## Sourced by the shutdown branch of AgentsReviewOp, inside a function, with: sending member
+
+local sdBy="$1" sdRecord sdSpawn sdItem sdWhy sdSent=0 sdSeen=0 sdRecords=()
+type AgentsReviewChildLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
+type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
+AgentsToolsSpawnedAllRecordsInto sdRecords
+if [ -z "${agentsReviewExecute:-}" ] ; then
+	for sdRecord in ${sdRecords[@]+"${sdRecords[@]}"} ; do
+		[ -f "$sdRecord" ] || continue
+		AgentsReviewChildLive "$sdRecord" > /dev/null || continue
+		sdSpawn="${sdRecord##*/}" ; sdSpawn="${sdSpawn%.spawn.md}"
+		sdSeen=$(( sdSeen + 1 ))
+		printf 'SHUTDOWN-PLAN: spawn %s: would be ended\n' "$sdSpawn"
+	done
+	printf 'SHUTDOWN-PLAN: %s live spawn(s) would be ended, and none was. Pass --execute to end them all now.\n' "$sdSeen"
+	return 0
+fi
+for sdRecord in ${sdRecords[@]+"${sdRecords[@]}"} ; do
+	[ -f "$sdRecord" ] || continue
+	sdWhy="$( AgentsReviewChildLive "$sdRecord" )" || continue
+	sdSpawn="${sdRecord##*/}" ; sdSpawn="${sdSpawn%.spawn.md}"
+	sdSeen=$(( sdSeen + 1 ))
+	type AgentsToolsRunDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
+	if AgentsToolsRunDismiss "$sdSpawn" "$sdBy (the shutdown)" > /dev/null ; then
+		sdSent=$(( sdSent + 1 )) ; sdWhy="dismissed by the tooling"
+	else
+		sdWhy="not dismissed: its mark could not be kept"
+	fi
+	printf 'SHUTDOWN: spawn %s: %s\n' "$sdSpawn" "$sdWhy"
+	sdItem="$( AgentsReviewItemOfSession "$sdSpawn" )" || continue
+	AgentsReviewRecord "$sdBy" "$sdItem" dismissed "shutdown: $sdWhy" ENDING "$sdSpawn"
+done
+printf 'SHUTDOWN: %s of %s live spawn(s) dismissed\n' "$sdSent" "$sdSeen"
+return 0

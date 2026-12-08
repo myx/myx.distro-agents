@@ -69,7 +69,7 @@ if [ "${1:-}" = "--list-models" ] ; then
 	esac
 	localIds="$( printf '%s' "$localBody" | tr ',{}[]' '\n\n\n\n\n' | sed -n 's/^ *"id" *: *"\([^"]*\)".*/\1/p' )" || :
 	[ -n "$localIds" ] || { echo "⛔ ERROR: $HARNESS_SELF_NAME: the local server's answer named no model, so no model was read" >&2 ; exit 1 ; }
-	harnessSelfName="$HARNESS_SELF_NAME" harnessBad="" harnessOff=""
+	harnessBad="" harnessOff=""
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLimits.include"
 	while IFS= read -r localOne ; do
 		[ -n "$localOne" ] || continue

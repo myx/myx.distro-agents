@@ -43,7 +43,6 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-harnessHere="$rigHere"
 . "$rigHere/harness/AgentsHarnessMcpConfig.include"
 
 ## Everything one resolution published, as one string a comparison can print.

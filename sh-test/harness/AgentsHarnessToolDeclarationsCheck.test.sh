@@ -33,7 +33,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigSourced(){ ## wire file, result name -- sources the file as the harness does, in a shell of its own; the JSON and stderr to files
-	env -i PATH="/usr/bin:/bin" MDLT_ORIGIN="$MDLT_ORIGIN" harnessHere="$rigHere" bash -c '. "$1" ; printf "%s" "${harnessToolsJson:-}"' _ "$1" > "$rigTmp/$2.json" 2> "$rigTmp/$2.err"
+	env -i PATH="/usr/bin:/bin" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; printf "%s" "${harnessToolsJson:-}"' _ "$1" > "$rigTmp/$2.json" 2> "$rigTmp/$2.err"
 }
 rigNames(){ ## json file -- the tool names, one a line, or the word broken; a tool is the wire's {"function":{"name"}} or the mirror's {"name"}
 	python3 -I -c 'import json, sys

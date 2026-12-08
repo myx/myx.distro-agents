@@ -19,7 +19,7 @@ rigAssert(){ ## what is asserted, got, want
 rigBody(){ ## the switch value or empty -- one chat request body
 	(
 		set -u
-		harnessHere="$rigHere" harnessWire=OpenAiChat harnessDim="" harnessTool="" harnessOff="" harnessValue="" harnessWarn="" harnessBad="" harnessSelfName=rig
+		harnessWire=OpenAiChat harnessDim="" harnessTool="" harnessOff="" harnessValue="" harnessWarn="" harnessBad="" HARNESS_SELF_NAME=rig
 		. "$rigHere/harness/AgentsOpenAiChatWire.sh"
 		harnessModel=rig-model harnessOutputTokens=64 harnessReasoningEffort="" harnessThinkingOff="" harnessNoneForm=""
 		harnessMessages=( '{"role":"user","content":"RIG-TASK"}' )

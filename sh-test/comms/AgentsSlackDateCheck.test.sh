@@ -219,7 +219,7 @@ mkdir -p "$rigTmp/skills/magic-tester"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigTmp/skills/magic-tester/magic-tester.basic.md"
 MDSC_CMD=rig
 unset MDAT_SKILLSET_ROOT
-. "$rigLib/event-track/AgentsTools.InternOpEventTrackPost.include"
+. "$rigLib"/*/AgentsTools.EventTrackPost.include
 rigRenderWs="$rigTmp/render-ws"
 mkdir -p "$rigRenderWs/.local/.agents"
 rigRender(){ ## kind, out dir, lines file, name=value...

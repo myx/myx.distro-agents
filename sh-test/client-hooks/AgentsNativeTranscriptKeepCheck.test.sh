@@ -134,7 +134,7 @@ rigAssert "Stop: the copy at the end of a turn"                                 
 rigAssert "SessionEnd: the last copy, with its own 5 s"                                "$( rigRecordOf end | LC_ALL=C tr '\t' '|' )" "SessionEnd|native|.claude/hooks/native-transcript-keep.sh end||native-transcript-keep.sh|end|5"
 rigAssert "the root session's own two hooks are as they were"                          "$( printf '%s\n' "$rigRecords" | LC_ALL=C grep -c 'root-session-end.sh' )" 2
 rigAssert "the harness has no counterpart for them: its hook list holds none of them" \
-	"$( env -i PATH="/usr/bin:/bin" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$MMDAPP" BASH="$BASH" bash -c 'harnessHere="$1" ; harnessHooksList="" ; harnessHooksSkipped=0 ; harnessHooksFault="" ; . "$1/harness/AgentsHarnessHooksLoad.include" && . "$1/client/AgentsTools.ClientToolPolicy.include" && AgentsHarnessHooksFromRecords "$( AgentsToolsClientToolPolicyHookRecords )" && printf "%s" "$harnessHooksList"' rig "$rigHere" 2> /dev/null | LC_ALL=C grep -c 'native-transcript-keep' )" 0
+	"$( env -i PATH="/usr/bin:/bin" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$MMDAPP" BASH="$BASH" bash -c 'harnessHooksList="" ; harnessHooksSkipped=0 ; harnessHooksFault="" ; . "$1/harness/AgentsHarnessHooksLoad.include" && . "$1/client/AgentsTools.ClientToolPolicy.include" && AgentsHarnessHooksFromRecords "$( AgentsToolsClientToolPolicyHookRecords )" && printf "%s" "$harnessHooksList"' rig "$rigHere" 2> /dev/null | LC_ALL=C grep -c 'native-transcript-keep' )" 0
 
 echo "-- 5. installed under .claude/hooks, with no MMDAPP --"
 mkdir -p "$rigWs/.claude/hooks"

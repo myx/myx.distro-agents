@@ -23,7 +23,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigTmp/bin"
-## THE CAUSE IS A SECOND RESOLVE WITH A DIFFERENT THREAD. The store asks `AgentsToolsCommsCacheSlackDir` with `threadTs`, which is empty
+## THE CAUSE IS A SECOND RESOLVE WITH A DIFFERENT THREAD. The store asks `AgentsToolsCommsCacheSlackDirInto` with `threadTs`, which is empty
 ## for a post that is not already a reply. The link asks it again with `sentThreadTs`, which is the ts Slack answered. So the two folders
 ## differ, whatever identity sent the post. The fix keeps the store's own folder for the link.
 cat > "$rigTmp/bin/curl" <<- 'EOF'
@@ -72,7 +72,7 @@ PATH="$rigTmp/bin:$PATH"
 printf 'SLACK_USER_TOKEN=rig-user-token-COORD\n' > "$rigWs/.local/.agents/magic-coordinator.agent.env"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 ## The user account is pinned, so the folders are `slack-URIGUSER1-DRIG00001-<thread ts>` (the line) and `slack-bot-DRIG00001-<thread ts>` (the link, wrongly).
-## A reply's folder carries the thread ts, which `AgentsToolsCommsCacheSlackDir` adds as its fourth argument.
+## A reply's folder carries the thread ts, which `AgentsToolsCommsCacheSlackDirInto` adds as its fifth argument.
 mkdir -p "$rigWs/.local/cache/comms/slack"
 printf '%s %s\n' "$( date +%s )" 'URIGUSER1' > "$rigWs/.local/cache/comms/slack/.user-id-magic-coordinator.txt"
 rigFails=0 rigPasses=0

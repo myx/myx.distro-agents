@@ -38,6 +38,7 @@
 ##   rigOwnerSeenMark <member> <conversation>:<ts>           one message kept as already seen, by the seen reaction's own claim
 ##   rigOwnerSpawnPut <run>                                 one spawn record, its frontmatter on stdin
 ##   rigOwnerSessionFolder <session>                        that session's folder, by the session store's own writer
+##   rigOwnerIdentityPut                                    the Slack account cache, its lines on stdin; run in a subshell
 ##   rigOwnerSessionThreadSet <session> <channel:ts>        the session's Slack thread
 ##   rigOwnerSessionActivity <run> <line>                   the session's activity word
 ##   rigOwnerLogAppend <session> <line>                     one line in the session's log
@@ -169,21 +170,21 @@ rigOwnerVaultWrite(){ ## item, format, arguments...
 	printf -- "$ownerFormat" "$@" | rigOwnerVaultPut "$ownerItem"
 }
 
-## A CACHE FOLDER'S OWN STATE LINE, by the cache's own writers: the folder from AgentsToolsCommsCacheSlackDir, the reader's own
-## resolution, since a direct conversation's folder carries the reading account and AgentsToolsCommsCacheDir names another there.
+## A CACHE FOLDER'S OWN STATE LINE, by the cache's own writers: the folder from AgentsToolsCommsCacheSlackDirInto, the reader's own
+## resolution, since a direct conversation's folder carries the reading account and AgentsToolsCommsCacheDirInto names another there.
 ## The line comes from AgentsToolsCommsCacheMerge over a read holding no message. The store writes that line where it is absent
 ## only (AgentsToolsCommsCachePostStore), so a folder a check stood up itself is read as holding none, and every reader that keys
 ## on the recipe skips it. A check seeds it here before the write its reader reads. Slack only: another service resolves its own
-## folder through AgentsToolsCommsCacheDir, and takes a call of its own when a check needs one.
+## folder through AgentsToolsCommsCacheDirInto, and takes a call of its own when a check needs one.
 rigOwnerCommsState(){ ## member, as bot (true|false), channel, thread ts (`-` for none), the recipe line
 	rigOwnerWrap ". \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include\" || exit 1
 seedThread='$4' ; [ \"\$seedThread\" != '-' ] || seedThread=''
-AgentsToolsCommsCacheSlackDir '$1' '$2' '$3' \"\$seedThread\" || exit 1
-mkdir -p \"\$agentsCommsCacheDir\" || exit 1
+AgentsToolsCommsCacheSlackDirInto seedDir '$1' '$2' '$3' \"\$seedThread\" || exit 1
+mkdir -p \"\$seedDir\" || exit 1
 seedAt=\"\$( date +%s )\"
-seedRead=\"\$( mktemp \"\$agentsCommsCacheDir/.seed.XXXXXX\" )\" || exit 1
+seedRead=\"\$( mktemp \"\$seedDir/.seed.XXXXXX\" )\" || exit 1
 : > \"\$seedRead\"
-AgentsToolsCommsCacheMerge \"\$agentsCommsCacheDir\" \"\$seedRead\" \"\$seedAt\" \"\$seedAt\" '$5' ; seedRc=\$? ; rm -f -- \"\$seedRead\" ; exit \$seedRc" "seed the cache folder of $1 at $3"
+AgentsToolsCommsCacheMerge \"\$seedDir\" \"\$seedRead\" \"\$seedAt\" \"\$seedAt\" '$5' ; seedRc=\$? ; rm -f -- \"\$seedRead\" ; exit \$seedRc" "seed the cache folder of $1 at $3"
 }
 
 ## The schedule's own setter for its hold flag, so the flag stands in the rig as it stands in a real workspace. The hold's
@@ -245,6 +246,16 @@ rigOwnerCheckListAppend(){ ## session, member -- the item texts on stdin, a line
 	type AgentsHarnessCheckListAppendLines > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" || return 1
 	AgentsSessionChecklistFileInto ownerList "$1" "$2" || return 1
 	AgentsHarnessCheckListAppendLines "${ownerList%/*}" "$2" > /dev/null
+}
+
+## The place is the identity directory's own answer; run in a subshell, as it sets MMDAPP.
+rigOwnerIdentityPut(){ ## the cache's lines on stdin
+	local ownerCache ownerOrigin
+	rigOwnerStoreFns || return 1
+	ownerOrigin="$( rigOwnerOf rigOwnerOrigin rigOrigin "${MDLT_ORIGIN:-}" )"
+	type AgentsSlackIdentitiesFileInto > /dev/null 2>&1 || . "$ownerOrigin"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SlackIdentities.include || return 1
+	AgentsSlackIdentitiesFileInto ownerCache || return 1
+	cat > "$ownerCache"
 }
 
 rigOwnerSessionActivity(){ ## run, line

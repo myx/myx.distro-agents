@@ -15,7 +15,7 @@ rigAskPermission(){ ## session id, refusal id, reply text
 	rm -f "$rigScenarioDir/posts"
 	rigTool "$1" RequestPermission "{\"to\":\"magic-team\",\"question\":\"May this task write the refused file?\",\"address_to\":\"URIGOWNER\",\"refusal_id\":\"$2\",\"reason\":\"the task report goes there\",\"task_ref\":\"dispatch-rig\"}"
 }
-## The asking member's own Slack account, as its sends keep it (AgentsToolsCommsCacheSlackAccount): one of the
+## The asking member's own Slack account, as its sends keep it (AgentsToolsCommsCacheSlackAccountInto): one of the
 ## team's own accounts, so the outbound contact gate lets a question be addressed to it.
 rigOwnAccount(){ ## user id
 	mkdir -p "$rigScenarioDir/ws/.local/cache/comms/slack"

@@ -28,6 +28,8 @@ AgentsToolsTempClaim(){ ## path...
 			agentsTempPriorExit="$( trap -p EXIT )"
 			agentsTempPriorExit="${agentsTempPriorExit#*\'}"
 			agentsTempPriorExit="${agentsTempPriorExit%\'*}"
+			## A process that names its own EXIT trap in agentsTempProcessExit has it chained only at level 0; a subshell's own trap is still chained.
+			[ "$BASH_SUBSHELL" = 0 ] || [ "$agentsTempPriorExit" != "${agentsTempProcessExit:-}" ] || agentsTempPriorExit=""
 		fi
 		trap 'AgentsToolsTempRelease ; [ -z "${agentsTempPriorExit:-}" ] || eval "$agentsTempPriorExit"' EXIT
 		## A PROCESS THAT OWNS ITS SIGNALS (a daemon thread ignores some and ends on TERM by its own flag) declares it in agentsTempSignalsOwned, and the claim

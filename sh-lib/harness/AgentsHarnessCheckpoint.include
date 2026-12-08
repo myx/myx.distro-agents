@@ -24,7 +24,7 @@
 ## (as a restart does: the transcript has rendered the old rounds already) and says so in the transcript. The tools and the system text are
 ## not touched, so the prefix is the one the input token cache holds. Only the CONVERSATION returns: the files and the sandbox are what the
 ## run made of them (the backlog's "prepared state is larger than the message array"). A snapshot whose tools or system text differ from
-## the run's now is still returned to, with a line saying the cached prefix is not the same (AgentsHarnessCacheWatch says the rest).
+## the run's now is still returned to, with a line saying the cached prefix is not the same (the model loop's cache watch says the rest).
 ##
 ## THE INPUT OF A REWIND is the dispatch it is given: the text on the standard input of `--executor-checkpoint-rewind --from-stdin` (kept in
 ## `checkpoint.dispatch`, spent when the return is made), or the arrival of an `--idle-wait`. Where the snapshot is a count, it is a user
@@ -118,9 +118,9 @@ AgentsHarnessSnapshotTake(){ ## name, kind (count|init)
 	local takeName="$1" takeKind="${2:-count}" takeCount="${#harnessMessages[@]}" takeLine takeKept="" takeRow
 	[ -n "$harnessCheckpointDir" ] || return 1
 	type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
-	AgentsHarnessBareName "$takeName" || { printf '%s\n' "${harnessWarn}⚠️  WARNING:${harnessOff} $harnessSelfName: no snapshot: '$takeName' is not a bare name" >&2 ; return 1 ; }
+	AgentsHarnessBareName "$takeName" || { printf '%s\n' "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: no snapshot: '$takeName' is not a bare name" >&2 ; return 1 ; }
 	if ! AgentsHarnessCheckpointBoundary ; then
-		printf '%s\n' "${harnessWarn}⚠️  WARNING:${harnessOff} $harnessSelfName: no snapshot '$takeName': the conversation is not at a turn boundary" >&2
+		printf '%s\n' "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: no snapshot '$takeName': the conversation is not at a turn boundary" >&2
 		return 1
 	fi
 	[ "$takeKind" != "init" ] || takeCount=0
@@ -183,7 +183,7 @@ AgentsHarnessScanFill(){ ## the input a return carries, `quiet` where nothing ar
 						;;
 						*)
 							fillState="The scan could not be taken, so your scan file, $fillFile, is the old one: its first line gives when it was taken. "
-							printf '%s\n' "${harnessWarn}⚠️  WARNING:${harnessOff} $harnessSelfName: the scan $fillScan could not be taken at this return, so the scan file keeps the old report${fillOut:+: ${fillOut%%$'\n'*}}" >&2
+							printf '%s\n' "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: the scan $fillScan could not be taken at this return, so the scan file keeps the old report${fillOut:+: ${fillOut%%$'\n'*}}" >&2
 						;;
 					esac
 				fi
@@ -211,7 +211,7 @@ AgentsHarnessRewindTo(){ ## name, dispatch text ('' for none), `quiet` where not
 		fi
 	done <<< "$harnessSnapshots"
 	if [ -z "$rewindLine" ] ; then
-		printf '%s\n' "${harnessWarn}⚠️  WARNING:${harnessOff} $harnessSelfName: no rewind: no snapshot ${rewindName:+named '$rewindName'}is held" >&2
+		printf '%s\n' "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: no rewind: no snapshot ${rewindName:+named '$rewindName'}is held" >&2
 		return 1
 	fi
 	## Every return of the conversation passes here: the scan file is current, and the text says so, before the model's next round.
@@ -224,7 +224,7 @@ AgentsHarnessRewindTo(){ ## name, dispatch text ('' for none), `quiet` where not
 	rewindDropped=$(( ${#harnessMessages[@]} - rewindCount ))
 	[ "$rewindKind" != "init" ] || rewindDropped="${#harnessMessages[@]}"
 	nowSum="$( AgentsHarnessCheckpointSum )"
-	[ "$nowSum" = "$rewindTools $rewindSystem" ] || printf '%s\n' "${harnessWarn}⚠️  WARNING:${harnessOff} $harnessSelfName: the tools or the system text differ from those of snapshot $rewindName: the cached prefix is not the same" >&2
+	[ "$nowSum" = "$rewindTools $rewindSystem" ] || printf '%s\n' "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: the tools or the system text differ from those of snapshot $rewindName: the cached prefix is not the same" >&2
 	case "$rewindKind" in
 		init)
 			## The task block is the task the run started with and this input, never the block of the return before.
@@ -309,7 +309,7 @@ AgentsHarnessCodeRestart(){ ## the input the rewind carries (may be empty), `qui
 	type AgentsHarnessWaitChatDismissal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 	! AgentsHarnessDismissedBy > /dev/null || return 0
 	! AgentsHarnessWaitChatDismissal || return 0
-	[ -n "$( find "$harnessHere" -type f \( -name '*.include' -o -name '*.sh' -o -name '*.awk' -o -name '*.py' \) -newer "$harnessScratch/code.stamp" -print -quit 2> /dev/null )" ] || return 0
+	[ -n "$( find "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" -type f \( -name '*.include' -o -name '*.sh' -o -name '*.awk' -o -name '*.py' \) -newer "$harnessScratch/code.stamp" -print -quit 2> /dev/null )" ] || return 0
 	## The restart is a return too: the scan file is made current before the exec, and the input of the first cycle carries its sentence and its first lines.
 	local restartInput="$( AgentsHarnessScanFill "${1:-}" "${2:-}" )" restartPrompt="${harnessCheckpointTask:-${harnessPrompt:-}}" restartArrival=""
 	## The arrival goes in a file beside the run's checkpoint files, so the new process's task is the start task alone and no later return carries the arrival.

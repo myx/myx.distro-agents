@@ -14,51 +14,50 @@
 
 agentsCommsCacheLineCap=2000
 
-## Sets agentsCommsCacheDir to the folder of a channel: the service as its partition, then its communication channel id, the
-## service first, as one filename-safe name.
-AgentsToolsCommsCacheDir(){ ## service, the id within the service
-	local cacheService="${1//[!A-Za-z0-9._-]/_}" cacheId="$1-$2"
-	agentsCommsCacheDir="$MMDAPP/.local/cache/comms/$cacheService/${cacheId//[!A-Za-z0-9._-]/_}"
+## The folder of a channel: the service as its partition, then its communication channel id, as one filename-safe name.
+AgentsToolsCommsCacheDirInto(){ ## variable, service, the id within the service
+	local cacheService="${2//[!A-Za-z0-9._-]/_}" cacheId="$2-$3"
+	printf -v "$1" '%s' "$MMDAPP/.local/cache/comms/$cacheService/${cacheId//[!A-Za-z0-9._-]/_}"
 }
 
 ## THE SLACK CHANNEL ID OF THE CACHE: a channel or thread `slack-<channel>[-<thread ts>]`; a direct conversation is account-bound,
 ## `slack-<user id>-<dm id>[-<thread ts>]`, the user id the reading account's (`bot` for the team bot), never a member's name. A person
 ## named as the target (U..., W...: the DM with that person) is the same, `slack-<user id>-<person's user id>`. A read through a client-*
 ## account, whose ids are its own workspace's only, carries that account first: `slack-<client account>-...`.
-## Sets agentsCommsCacheDir. rc 1 where the account of a direct one cannot be told: that read is not cached.
-AgentsToolsCommsCacheSlackDir(){ ## member, as bot (true|false), channel, thread ts (optional)
-	local slackId="${3#client:}"
+## rc 1 where the account of a direct one cannot be told: that read is not cached.
+AgentsToolsCommsCacheSlackDirInto(){ ## variable, member, as bot (true|false), channel, thread ts (optional)
+	local slackId="${4#client:}" slackAccount=""
 	case "$slackId" in
 		D*|U*|W*)
-			AgentsToolsCommsCacheSlackAccount "$1" "$2" || return 1
-			slackId="$agentsCommsCacheAccount-$slackId"
+			AgentsToolsCommsCacheSlackAccountInto slackAccount "$2" "$3" || return 1
+			slackId="$slackAccount-$slackId"
 		;;
 	esac
-	case "$1:$3" in
-		client-*:*|*:client:*) slackId="$1-$slackId" ;;
+	case "$2:$4" in
+		client-*:*|*:client:*) slackId="$2-$slackId" ;;
 	esac
-	AgentsToolsCommsCacheDir slack "$slackId${4:+-$4}"
+	AgentsToolsCommsCacheDirInto "$1" slack "$slackId${5:+-$5}"
 }
 
 ## The Slack user id a member's reads go under, kept a day in slack/.user-id-<member>.txt (the same file its sends keep): `bot` for
-## the team bot. Sets agentsCommsCacheAccount. rc 1 where it cannot be told.
-AgentsToolsCommsCacheSlackAccount(){ ## member, as bot (true|false)
-	local accountFile="$MMDAPP/.local/cache/comms/slack/.user-id-$1.txt" accountAt="" accountId="" accountNow accountTmp
-	[ "$2" != "true" ] || { agentsCommsCacheAccount="bot" ; return 0 ; }
-	case " ${agentsCommsAccountSeen:-} " in *" $1=U"*) accountId="${agentsCommsAccountSeen##* $1=}" ; agentsCommsCacheAccount="${accountId%% *}" ; return 0 ;; esac
+## the team bot. rc 1 where it cannot be told.
+AgentsToolsCommsCacheSlackAccountInto(){ ## variable, member, as bot (true|false)
+	local accountFile="$MMDAPP/.local/cache/comms/slack/.user-id-$2.txt" accountAt="" accountId="" accountNow accountTmp
+	[ "$3" != "true" ] || { printf -v "$1" '%s' bot ; return 0 ; }
+	case " ${agentsCommsAccountSeen:-} " in *" $2=U"*) accountId="${agentsCommsAccountSeen##* $2=}" ; printf -v "$1" '%s' "${accountId%% *}" ; return 0 ;; esac
 	[ ! -f "$accountFile" ] || { read -r accountAt accountId ; } 2> /dev/null < "$accountFile" || accountId=""
 	case "$accountId" in
 		U[A-Z0-9]*) ;;
 		*)
 			type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
-			accountId="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$1" --api auth.test --context "--comms-cache" 2> /dev/null | LC_ALL=C sed -n '/.*"user_id":"\(U[A-Z0-9]*\)".*/{ s/.*"user_id":"\(U[A-Z0-9]*\)".*/\1/p; q; }' )"
+			accountId="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$2" --api auth.test --context "--comms-cache" 2> /dev/null | LC_ALL=C sed -n '/.*"user_id":"\(U[A-Z0-9]*\)".*/{ s/.*"user_id":"\(U[A-Z0-9]*\)".*/\1/p; q; }' )"
 			case "$accountId" in U[A-Z0-9]*) ;; *) return 1 ;; esac
 			accountNow="$( date +%s )"
 			{ mkdir -p "${accountFile%/*}" && accountTmp="$( mktemp "$accountFile.XXXXXX" )" && printf '%s %s\n' "$accountNow" "$accountId" > "$accountTmp" && mv -f "$accountTmp" "$accountFile" ; } 2> /dev/null || :
 		;;
 	esac
-	agentsCommsAccountSeen="${agentsCommsAccountSeen:-} $1=$accountId"
-	agentsCommsCacheAccount="$accountId"
+	agentsCommsAccountSeen="${agentsCommsAccountSeen:-} $2=$accountId"
+	printf -v "$1" '%s' "$accountId"
 }
 
 ## The UTC month of an epoch, YYYYMM, by arithmetic: no date process per message.
@@ -239,8 +238,7 @@ AgentsToolsCommsCacheSlackThread(){ ## member, <channel>:<thread ts>, the render
 	[ "$tcTtl" != 0 ] && [ -n "${MMDAPP:-}" ] || return 1
 	case "$tcChannel:$tcTs" in *[!A-Za-z0-9.:]*|:*|*:) return 1 ;; esac
 	case "$tcNow" in ''|*[!0123456789]*) tcNow="$( date +%s )" ;; esac
-	AgentsToolsCommsCacheSlackDir "$1" "${4:-false}" "$tcChannel" "$tcTs" || return 1
-	tcDir="$agentsCommsCacheDir"
+	AgentsToolsCommsCacheSlackDirInto tcDir "$1" "${4:-false}" "$tcChannel" "$tcTs" || return 1
 	## A WAIT'S READ IS CACHE ONLY (MDAT_COMMS_CACHE_ONLY=true) on a team rig: the comms thread pulls what is of interest, so this serves
 	## what the cache holds, fresh or stale, and never pulls or refreshes itself. A thread not in the cache yet is marked of interest and
 	## left to the thread as its recipe in `.want`, and is read as unread (rc 1).

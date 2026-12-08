@@ -7,7 +7,7 @@
 ##
 ## WHY. A duty that is not running reads as quiet: no run, so no stall, no failure and no line. A duty that runs in another session
 ## than the kept one is counted by the schedule as the member's duty, so it starts none, and the kept one stays a name nobody runs.
-## THE TEST. The schedule keeps the session of each `magic-*` and `keeper-*` member's duty (AgentsToolsScheduleKeptDutySessionInto), the
+## THE TEST. The schedule keeps the session of each `magic-*` and `keeper-*` member's duty (schedule/duty-session/<member>), the
 ## members that hold one, and drops it when the member's flags end the duty. A kept session, with no duty open and the newest duty record older than twenty minutes, is `duty-down`.
 ## A kept session, with a duty open in another session, is `duty-detached`.
 ## COST. One awk pass over the record table the scan already holds, and one read of a kept session for each member it names.
@@ -16,11 +16,11 @@
 ## <workspace> <now> <record table> -- prints `duty-down <ws> <member> newest=<status> age=<n>m` and
 ## `duty-detached <ws> <member> kept=<session> live=<session>`, one a member. The table is the scan's own, its eleventh field the routine.
 AgentsToolsSuperviseDutyDown(){ ## workspace, now, table
-	type AgentsToolsScheduleKeptDutySessionInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 	local downWs="$1" downMember downState downAge downLive downKept
 	while IFS=' ' read -r downMember downState downAge downLive ; do
 		[ -n "$downMember" ] || continue
-		AgentsToolsScheduleKeptDutySessionInto downKept "$downMember" "$downWs" || continue
+		[ -s "$downWs/.local/agents/schedule/duty-session/$downMember" ] || continue
+		downKept="" ; IFS= read -r downKept < "$downWs/.local/agents/schedule/duty-session/$downMember" || :
 		if [ "$downState" = open ] ; then
 			[ "$downKept" = "$downLive" ] || printf 'duty-detached %s %s kept=%s live=%s\n' "${downWs##*/}" "$downMember" "${downKept:0:8}" "${downLive:0:8}"
 		else

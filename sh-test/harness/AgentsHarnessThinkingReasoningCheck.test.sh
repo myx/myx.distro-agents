@@ -153,7 +153,7 @@ rigTextEvent(){ ## content, this round's total tokens
 rigBuilders(){ ## fabricated answer, family thinking form, thinking off or ""
 	(
 		set -u
-		harnessHere="$rigHere" harnessWire=OpenAiChat harnessResponse="$1"
+		harnessWire=OpenAiChat harnessResponse="$1"
 		harnessNoneForm="$2" harnessThinkingOff="$3"
 		harnessDim="" harnessTool="" harnessOff="" harnessValue="" harnessWarn="" harnessBad=""
 		. "$rigHere/harness/AgentsOpenAiChatWire.sh"
@@ -282,8 +282,8 @@ rigVerdict "quotes, backslashes, newlines and non-ASCII survive the resend"
 rigBody(){ ## model name -- the request body of one round at the effort none, through the open model table
 	(
 		set -u
-		harnessHere="$rigHere" harnessWire=OpenAiChat
-		harnessDim="" harnessTool="" harnessOff="" harnessValue="" harnessWarn="" harnessBad="" harnessSelfName=rig
+		harnessWire=OpenAiChat
+		harnessDim="" harnessTool="" harnessOff="" harnessValue="" harnessWarn="" harnessBad="" HARNESS_SELF_NAME=rig
 		. "$rigHere/harness/AgentsOpenAiChatWire.sh"
 		. "$rigHere/harness/AgentsHarnessLimits.include"
 		HARNESS_MODEL_TABLE="$( AgentsHarnessOpenModelTable )"

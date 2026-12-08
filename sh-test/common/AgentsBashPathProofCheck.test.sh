@@ -136,8 +136,9 @@ rigStarted "fixed" "$( rigPayload Read "$rigMemory/MEMORY.md" )" /bin/sh -c '"$C
 rigAssert "the stand-in is not asked: such a script runs only where bash is at that one path, and nowhere else" "$( wc -l < "$rigTmp/fixed.asked" | LC_ALL=C tr -d ' ' )" 0
 
 echo "-- 3. the harness runs the hooks with the bash it runs in, whatever their first line names --"
-rigLib="$rigTmp/lib"
+rigLib="$rigTmp/origin/myx/myx.distro-agents/sh-lib"
 mkdir -p "$rigLib/client-hooks" || rigRefuse "could not create the rig's copy of sh-lib"
+rigCopyTree "$rigPackage/sh-scripts" "$rigTmp/origin/myx/myx.distro-agents/sh-scripts" || rigRefuse "could not copy sh-scripts into the rig's origin"
 for rigEntry in "$rigHere"/* ; do
 	[ "${rigEntry##*/}" != client-hooks ] || continue
 	rigCopyTree "$rigEntry" "$rigLib/${rigEntry##*/}" || rigRefuse "could not copy ${rigEntry##*/} into the rig's sh-lib"
@@ -162,7 +163,7 @@ rigRefusal(){ ## run name, timeout command or "", tool name, raw arguments -- th
 		export HOME="$rigHome" RIG_BASH_ASKED="$refusalDir/asked" RIG_REAL_BASH="$rigRealBash"
 		PATH="$rigBin:$PATH" ; export PATH
 		cd "$rigProj" || exit 1
-		MMDAPP="$rigProj" harnessHere="$rigLib" harnessScratch="$refusalDir" harnessSelfName=rig
+		MMDAPP="$rigProj" MDLT_ORIGIN="$rigTmp/origin" harnessScratch="$refusalDir" HARNESS_SELF_NAME=rig
 		harnessSessionId='rig-session'
 		harnessDim='' harnessTool='' harnessValue='' harnessWarn='' harnessBad='' harnessOff=''
 		harnessTimeoutCmd="$2"

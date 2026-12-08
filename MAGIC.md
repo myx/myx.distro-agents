@@ -562,8 +562,8 @@ User-facing behaviour is in [docs/configuration.md](docs/configuration.md).
   for a narrow grant.
 - **Workspace paths are machine data.** `--owner-workspace-*` keeps them in the places registries
   above, never in a skill folder. A skill folder is a symlink into a repository's
-  working tree, so data must never be written there. `.gitignore` keeps
-  `skillset/magic-team/human-owner/human-owner.workspaces.md` out of the package.
+  working tree, so data must never be written there. No ignore rule stands for
+  `skillset/magic-team/human-owner/human-owner.workspaces.md` since `d95c48b8` removed it, so this rule alone keeps it out.
 
 ## The comms event stream (S1.12)
 
@@ -5388,9 +5388,8 @@ The heading's first clause is stale: the class reads program text, not invocatio
 
 ## A tool call's streams are named on the command that runs it
 
-- **A tool call's streams are named on the command that runs it, never set by a subshell around it.** The Bash tool runs `< in > out 2> err bash -c 'cd "$1" && set -e && eval "$2"'` as the harness's own child. An `(exec < in > out; exec <cmd>)` wrapper costs one process a call for nothing. Measured on one call with `timeout: 0`: 9 harness-argv ancestors before, 8 after.
+- **No process of the harness stays between it and the command.** The run subshell sets its stderr and `exec`s the command, so the command's parent is the harness.
 - **The command's `cd` and `set -e` stay inside its own `bash -c`.** Run them in the harness's shell and the change of directory outlives the call.
-- **The output mode is a branch at each site, not a helper that redirects the caller's shell:** `2>&1` for merged, `2> err` for prefixed. `AgentsHarnessToolStreams` is the old form and is now unused. A second call site adds the branch, not the helper.
 
 ## The session chat's ts and conversation are stamped beside the index
 
@@ -11176,7 +11175,7 @@ Reads one raw Slack `conversations.history` JSON response on stdin and prints on
 
 ## sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include
 
-- The op posts in a coworking session's event-track thread, which every participant posts into, and nowhere else: never a post in a session thread, where what a participant must be told is a message addressed to it (`sh-lib/templates/tooling-note.post.format.md`, `# Session`). `--session-id` names the run a post is about, the participant's own id; which thread it goes to is the caller's (`AgentsTools.EventTrackThread.include`). Sourced with any other first argument it only defines its functions.
+- The op posts in a coworking session's event-track thread, which every participant posts into, and nowhere else: never a post in a session thread, where what a participant must be told is a message addressed to it (`sh-lib/templates/tooling-note.post.format.md`, `# Session`). `--session-id` names the run a post is about, the participant's own id; which thread it goes to is the caller's (`AgentsTools.EventTrackThread.include`). The renderer and the sender are `AgentsTools.EventTrackPost.include`, functions only; a caller of those loads that file, never this one.
 - The text is the tooling template `sh-lib/templates/event-track.post.format.md`, read from this package's own sh-lib, so the template and the code that fills it are the same version. `AgentsEventTrackPostFill.awk` fills its slots: blocks, each a subject then its lines, every line given becoming one operation's line by its own template, never posted as it came and never as a code block.
 - A post goes as Slack blocks, each block one box (a `container` block: a title, a subtitle with the time of its first line, its lines, its secondary details small and grey), with a short text beside them for a notification. The limits are Slack's, fixed in code: 3000 characters to a section, 10 children to a box, 50 blocks to a post with a box's children counted too; what is beyond goes in the next post. A post whose blocks Slack refuses goes once more as plain text, each block under its header line, in posts of at most 8192 characters, with a warning, so nothing is lost.
 - A post is made once and never edited: what is learned later is a new post, a reply in the thread. Nothing of the member send's addressing runs: no addressee, no author line, no conversation lookup.
@@ -11386,7 +11385,7 @@ Who each person in a Slack response is, from the contact store. Definitions only
 ## sh-lib/supervise/AgentsTools.SuperviseDutyDown.include
 
 - Why: a duty that is not running reads as quiet: no run, so no stall, no failure and no line. A duty that runs in another session than the kept one is counted by the schedule as the member's duty, so it starts none, and the kept one stays a name nobody runs.
-- The test: the schedule keeps the session of each `magic-*` and `keeper-*` member's duty (`AgentsToolsScheduleKeptDutySessionInto`), the members that hold one, and drops it when the member's flags end the duty. A kept session with no duty open and the newest duty record older than twenty minutes is `duty-down`. A kept session with a duty open in another session is `duty-detached`.
+- The test: the schedule keeps the session of each `magic-*` and `keeper-*` member's duty (`.local/agents/schedule/duty-session/<member>`), the members that hold one, and drops it when the member's flags end the duty. A kept session with no duty open and the newest duty record older than twenty minutes is `duty-down`. A kept session with a duty open in another session is `duty-detached`.
 - Cost: one awk pass over the record table the scan already holds, and one read of a kept session for each member it names.
 
 ## sh-lib/supervise/AgentsTools.SuperviseFault.include
@@ -12149,3 +12148,177 @@ workspaces registries; several workspaces each have a member view, settings scop
 - A `--wait` caller's blocking is its dismissal; a run reporting to none is never dismissed or reviewed.
 - A scan wait runs before the lock: an empty scan waits for input, and a start nothing came to makes no lock,
   record, sandbox or agent.
+
+## Review and ordered endings
+
+The contract of `sh-lib/board/AgentsTools.ReviewFlow.include`.
+
+- States of a dispatched item: `running` (asks included), `review` (a handback arrived, or the child ended with no verdict), `processed` (accepted), `pending` (rejected, for a fresh session). Only a `running` item enters `review` of itself. A verdict that starts its run again puts the item into `review` first, from whatever state it stands in (`AgentsReviewPutIntoReview`).
+- Every entry, verdict and ending is one line in the item's `## Decisions` and one in its session transcript: REVIEW, VERDICT or ENDING.
+- A handback that moves an item into review copies the routine's `deliverables:` onto it, never the handback's own account of them.
+- The review wait limit does not run while a question about the death of a run stands open in the session. See "The review wait limit counts from an answer to the run".
+- A restart reuses the coworking session, sandbox and board item. It resumes the native claude transcript where eligible, else a kept universal-harness context, else a new process. `MDAT_REVIEW_RESTART_FRESH` forces a new process and is unset before the start, so the new run does not inherit it. Paying workspace, `cli-asked` service, parent session and `reports-to` come off the old record. A session is joined by its id; a native session resumes only where it has a thread to join.
+- A resume compares the CLI and a CLI setting: the preset, `+`, a short checksum of the vendor binary's `--version`.
+- A handback's parent thread is the parent record's, else the one of its coworking session, else that of the newest live `magic-coordinator` run with one. Never a tracking thread.
+- The review prompt is posted only for the reviewer `human-owner` or `user-<account>`, as the team bot, with a pending record of kind `review` owned by the member that handed back. Only the human-owner's own click or reply is a verdict; a click alone returns or rejects with a fixed text. A review settled another way closes its open prompt.
+- An accept needs `--claim-checked` lines and a close needs `--reason`. The reads an accept asks for are in "The accept gate: both reads, inside the review cycle".
+- An accept closes the record of the run it settles, unless that run's dismissal is held or it still runs.
+- A closing executor dismisses only the runs it brought in (`parent-spawn-id`); a participant's close ends that run alone.
+- A returned or rejected verify is re-armed to the routine that produced the work.
+- The shutdown operation is a readout without `--execute`.
+
+## The claim and the verdict note of an applied answer
+
+How `sh-lib/questions/AgentsTools.Escalation.include` applies one answer once.
+
+- The claim is `pending/<id>.answered/`. Each process that held it left one `holder.<n>`: a file whose text is `<host>:<pid>:<start>`; a symlink of that name is read too. The highest number is in charge. A holder is created under `set -C`, so one number goes to one answer, a takeover alike. Nothing is renamed or removed to take a claim over.
+- A holder that is gone (no such process on this host, or one started at another time) is taken over while the record is open. A live holder, or one on another host, is respected. A claim with no holder named is respected for 30 seconds.
+- The claim directory stays in `pending/` after the record moves to `pending/closed/`, so an apply can still be finished.
+- The note `<id>.answered/verdict` holds `<key>: <value>` lines (verdict, by, text, session, closed-by, floor, then grant-stamp and grant). The holder writes it before anything else, replaces it whole, and renames it `verdict.applied` when all is done. The next holder completes the verdict noted, never another one.
+- Order of an apply, each step safe to repeat: note the verdict; write the grant, or give the review or change verdict; close the record; keep the rest. So a record never says allow with no grant behind it, and a grant is never written twice. A step that cannot be done leaves the request open (rc 5).
+
+## AgentsTestSignalsCheck: what it holds
+
+- **The helper**, `sh-test/check-fixtures/rig-processes.include.sh`, run on stand-in processes of the check's own. A process it noted and that is still itself is signalled, and a pid it never noted is not. A noted pid whose number another process has taken is not signalled, because the note says when its process began. That holds for a plain signal, with children, from a note kept in a file, as a group, and for what a child started.
+- **A process group** is signalled only while a noted process is still itself and a member of it: by its leader, or by a member noted earlier once the leader is gone. Never where no member was noted, and never the group of the check.
+- **Notes** reach across: a stand-in notes itself into a file, and a watchdog in a subshell has the notes of the shell that started it. When a process began is read by `AgentsToolsRunProcessesBegan` alone.
+- **The guard over `sh-test`**: every signal sent outside the helper is on one list, each with the reason it is left. A new one fails the check, and so does a line of the list that no longer stands as often as it says. A signal to a kept pid goes through the helper. It is listed only with the reason its target cannot be gone, and its number given again, before the signal.
+- **Not a signal**: a probe (`kill -0`, python `os.kill(pid, 0)`), a name lookup (`kill -l`), a comment line, the word inside other text.
+- **The guard over the tooling** (`sh-lib`, `sh-scripts`, `builders`) has a list of its own: where each target comes from and why that is the process meant, or that it is left so and why. A signal sent after a wait keeps its process by when it began, and one read from a file is kept there with that time. Help texts send nothing and are not read.
+- **The lists** hold `file|times|text|reason` lines, and the longest text of a file is taken first. They stand between `## LIST LINES` and `## END OF LIST LINES`, which the check's scan of itself takes out with its control lines.
+- **Red**: without the start time in the note the helper section fails. A `kill "$somePid"` added to a file of `sh-test` or of `sh-lib` fails the matching guard.
+
+## AgentsRunTestsQueueCheck: what it holds
+
+- **The fixture** is a machine built by the check: a HOME whose `.agents/magic-team/suite-queue` is the one line and `suite-lanes` holds its lanes, a workspace, and under its `.local/temp` copies of the package, each with the runner under test and a tiny test.
+- **The line**: a run waits its turn in arrival order, whichever copy it starts from, and says in one line whom it waits behind. A run of named tests stands in the same line. A ticket whose runner no longer exists is taken out by whoever waits behind it.
+- **The hand rule's lock** (`$MMDAPP/.local/temp/suite-run.lock`) is kept by both sides: a run at its turn holds it, waits while another holds it by hand and never removes that one, starts under its own caller's only at its own turn and is refused before, and removes one left by a runner that is gone.
+- **The budget of test workers** (`$HOME/.agents/magic-team/suite-workers`) is shared by every runner: the tests at once never pass it, slots go in the order asked for, a slot whose process is gone comes back, a waiting run says how many are in use, and every test runs at a lowered priority. The older hand lock `$MMDAPP/.local/temp/one-test-run.lock` is honoured while a session holds it.
+- **The lanes**: as many runs stand beside each other as the machine's lanes allow, in arrival order, and a test that measures its own timing takes every lane. The rig fixes the lane count and pace floor itself.
+- **The yield**: a run gives its lane up between two checks to a run behind it, keeps its checks once and in order, and takes a lane that stands free. A run of a higher tier yields to no ordinary run behind it. A check started by hand judges a run at work by its lane, never by its beat, and passes a yielding run by.
+- **Order, not time**: a suite that must still run when another starts runs until the rig lets it end, so a busy host changes nothing. The rig cannot show many real sessions at once, or a real suite's length.
+
+## AgentsTools.ContextScanComms.include
+
+The comms sections of `--intern-op-session-context-scan`, sourced as part of that operation's body only when comms are asked for.
+
+**Floors and bounds**
+
+- Each Slack source reads from its own floor where the caller stated one for its source key, else from the pass cut-off. The paging bound, the item trim and the thread floors use that one value. The scan keeps no position of its own.
+- Slack, email and Trello each have a launch bound (`ENV_MAGIC_SWEEP_<LEG>_LEG_SECONDS`). Past it a source is reported unreached. A call already in flight is bounded by its transport alone.
+- `--page-until`, not `--oldest`: paging stops at the floor, and thread discovery still sees parents older than the cut-off, which is applied client-side.
+
+**The Slack source set**
+
+- With the bot token: the `magic-team` channel, the `human-owner` DM and the bot's own DMs. With a persona's user token: all of its DMs and mentions.
+- A source spec is `identity|target|label|source-key`. The label is the `source:` value and the group key, and carries the persona. The source key is `<auth-id>-<conversation-id>`, or `<identity>-<target>` for a source named by config.
+- A `client-*` member reads under its own user token only, since the bot leg would be the shared team bot of another workspace. Its channels are enumerated live too, and one named in `SLACK_CONVERSATIONS` is read once.
+- Every DM is enumerated from `conversations.list` each pass. Presence addresses a DM. The `vaneId` test of `AgentsSlackHistoryThreadTargets.awk` only widens.
+- A roster of rc 0 is complete, rc 3 is partial and said, anything else is an unknown inventory, never an empty one. The `human-owner` DM is left to its alias, which reads both identities with a counterparty control.
+- `search.messages` refuses a bot token, so bot mentions are seen only in conversations already read. Hits become thread targets. The search starts a day early, as `after:` is day-granular. One page is read and a larger count is said.
+
+**Reads**
+
+- One worker a source reads and parses into its own files, and the loop collects them in source order. A parse failure is a file (`fail.<i>`, `disc.<i>`). Work paths are made by `mktemp`, since concurrent scans share `$$`. `Parallel` sits in a subshell, as it installs an EXIT trap.
+- Workers: `ENV_MAGIC_SWEEP_SOURCE_WORKERS` for sources, `ENV_MAGIC_SWEEP_THREAD_WORKERS` for threads, the latter bounded against rate limits.
+- A thread two sources found takes the older floor, and a target no source found takes the pass cut-off. Floors are compared as strings.
+- A thread whose latest reply is at or before the cut-off is counted as scanned without a read.
+- The display cap bounds the reads: newest first, unknown recency before any, stopping at the first thread the cap already excludes.
+- A thread root arrives from history and from replies, and the first copy is kept.
+
+**Mail, Trello and inboxes**
+
+- Mail and Trello are collected into the member's inbox (`AgentsTools.Collect.include`), and the scan reads that. An unconfigured optional source enters no counter.
+- An inbox section shows its newest items in full and names the older ones, reflections by count only. Lean-scan notes are one line each unless changed since the previous kept view.
+- A widened inbox is read and shown, never acted as or written. Only the acting member's own sections carry the closing instruction.
+
+## `Above: local dlBad="" dlLine dlScope=0`
+
+Names that notes above still use, and where each now stands:
+
+- `AgentsReviewPromptPost` is `sh-lib/board/AgentsTools.ReviewPromptPost.include`.
+- `AgentsPendingAsksForRoutine` is `sh-lib/questions/AgentsTools.PendingAsksForRoutine.include`.
+
+Each is an operation body, sourced with its arguments inside a function.
+
+## AgentsTools.Authority.include
+
+The authority to resolve, dismiss or end another run's question or the run itself, and the request that escalates it. Sourced, never run; functions only (`sh-lib/questions/`).
+
+### Who holds it
+
+- Over a run: whoever it reports to (`AgentsToolsRunRoute`). Over a whole session: whoever its founding run reports to.
+- The owners role (`human-owner`) tops every chain, and acts only through its own authenticated channel: the answer of its own Slack account in a request's thread.
+- Anyone else holds it where the owners role granted it by a recorded permission: a refusal of this rule, logged (tool `authority`), and granted with `--intern-op-permission-grant-open`. Never by a built-in equality.
+- The authority over a session is asked of its founding run's record. Where no run of it is known as founder: a run of it the caller does not hold the authority over, else any run, so ending it takes the authority over every run it has. Records come from the kept per-session list, never a grep of every record on an ask.
+- A session is named in a request as `<comment or id> (<founding run's routine>, <members with a run in it>)`.
+- An address is held by the person it names (`user-<account>`, or `<session>:user-<account>`), or by its member (`M`, `S:M`, or `S` where the caller founded `S`).
+- The ladder, only where the run's parent session has ended (it has no live run left): the holder it named holds nothing, so it passes to the root coordinator, the owners role and the console mapped to the owner. Elsewhere a console is gated as the gate says.
+- A holder of `none`, or a run with no parent session (the schedule started it), has only the owners role above it: the role's members and the mapped console hold it.
+
+### Who calls
+
+A spawned member's run is that member in its session (`agentsAuthorityCallerKind` member, `...CallerId`, `...CallerRun`, `...CallerSession`, `...CallerRecord`). Anyone else is the person at the console, `user-<account>`, and never the owners role. For this authority a console account mapped to an owner (`HUMAN_OWNER_CONSOLE_ACCOUNT`, scope `magic-team`) only sends a confirmation to that owner's channel, a second factor, and only the owner's answer there acts. One account is mapped, unset maps none, and `AgentsToolsAuthorityOwnerAccount` is the one read of it. By the same mapping a verdict only the owner gives (review, held change, proposal) is his own when given at that console (`AgentsToolsPermissionIsHumanOwner`); that grants nothing over another run.
+
+### The owners role
+
+- Members are `HUMAN_OWNER_MEMBERS`, one a line, each an authenticated account, Slack or mail. A console account (`user-*`) is never a member. Unset, the role is the one `SLACK_CHANNEL_HUMAN_OWNER` account.
+- `AgentsToolsAuthorityOwnerMembers` drops console accounts and adds no channel: the caller adds `SLACK_CHANNEL_HUMAN_OWNER` beside them, never in place of them.
+- `HUMAN_OWNER_QUORUM` holds `<kind>=<rule>`: `all`, `first`, `any-approves`, `any-rejects`, `majority`; `first` where the kind is unnamed. Any other rule is refused, naming kind and word, never carried or read as unset.
+- Votes are `<member>=<verdict>`, one per member. A verdict approves (an approving word, a decision's chosen option, a question's text) or refuses. `any-approves` is permit-overrides, `any-rejects` deny-overrides, `all` unanimous with a veto, `majority` more than half. The result is `APPROVED|DENIED <verdict> <member>` (the first such member in member order) or `OPEN`. A rule that cannot be applied returns 1, never `OPEN`: `OPEN` says members have not answered, which a waiter with no timeout takes as no answer at all.
+- A role case asks the role, with more than one member and a rule other than `first`. Otherwise, or where the rule cannot be applied, the single-answer path is used.
+
+### Escalation words
+
+- Without the authority nothing is disabled: a bare call fails (exit 3), naming the authority and its two options, said on the tool result (`agentsAuthorityStream` out) or stderr, and logged as a grantable refusal.
+- `--escalate-wait [--timeout <s>]`: ask and wait. 0 approved and acted, 1 denied, 124 at the timeout, where the request is withdrawn and kept, so nothing acts later.
+- `--escalate-enqueue`: first line `PENDING <id>`, exit 0; acted on when answered, by the answer or the pending-collect sweep.
+- `--escalate-stop`, with wait: TERM, INT or HUP withdraw the request, exit 130; USR1 leaves it pending (`ENQUEUED <id>`), exit 0. A wait ended by a signal withdraws even without `--escalate-stop`, so no open request is left for a sweep to act on. An answer standing on the record wins over a signal.
+- `--timeout` is a whole number and goes with `--escalate-wait`. The parsed words are `agentsAuthorityMode`, `...Timeout`, `...Stop`, `...Rest`.
+
+### Refusals are not gated
+
+A refusal grants nothing, so a console person may deny any permission, permission-set or authority request, and dismiss any question, whoever it was asked of. Only approving needs the authority. A review, a held change and a proposal stay the human-owner's own verdict (`AgentsToolsManagerPendingOutcome`). `AgentsToolsAuthorityRefusing` is the one place that says which word refuses. A caller that says its call is a refusal (`agentsAuthorityRefusing`, taken once) is not gated.
+
+### The gate
+
+`AgentsToolsAuthorityGate` is asked by every operation on another run or its question. Outcomes: `act`, `pending`, `refused`, `denied`, `timeout`, `withdrawn`; `AgentsToolsAuthorityExit` turns them into the operation's code. Order: an approved request of this original (`MDAT_AUTHORITY_REQUEST`, taken once and marked acted, so it lets one action run); the holder; the question's `address-to`; a mapped console confirms in the owner's channel; a verdict only the human-owner gives (`agentsAuthorityForceConfirm`) is always a confirmation. A run with no record here is a session of its own.
+
+A call asks once: asked again for the same action on the same original, it joins the open request, and an enqueued one becomes waited. Where no main loop has swept this host, an enqueued call says so.
+
+### A request
+
+- A pending question in the questions store, `.local/questions/`, in the one pending-question form, with its action beside it (`<id>.action`, one word a line).
+- It goes: from the console to the holder; from a member's run to where that run reports; from a coordinator never to a `magic-coordinator`, but to its parent session, else the person who started it, else the owners role.
+- A choice among answers is kind `decision` (the options, plus allow and deny of the one proposed); a text to provide is kind `question` (the reply is the text, or an allow or deny); an owner's confirmation is a `readback`; anything else a `permission`.
+- Asked as the ask tools ask: a person and a confirmation in the owner's conversation; a member or a session in the session's thread, addressed to it (a session: its founding run's member). A session with no thread is asked of the owners role, with one warning naming the session and the record.
+- The text is the permission-request form (`request-permission.post.format.md`, `# Authority` words), naming the refusal it logs, which an `allow-session` is granted from. A permission request keeps its filled slots for a later fill. The owners role's accounts may answer any request. Answer emoji go under the post, except for a text or choice request.
+
+### The answer
+
+- The answer word counts; a comment after it (`yes -- go on`) does not. A text request takes the reply as written.
+- `allow-session` writes the `session` grant of the logged refusal, signed by the answerer, held as the owners role. Where nobody is named or the grant cannot be written, nothing is granted and the request stays open.
+- A waited request is acted on by its waiter, another one on settling, once, as the requester. A failure keeps the action's last words in the printed line.
+- Acted on at settling, the answer is confirmed once in its thread (`AgentsToolsEscalationConfirm`), and the asking run is told in its session chat, whether or not the action applied, since no Wait of it reads the questions store. Telling never fails the caller.
+- A request answered by the escalation answer is taken from whom it asks, or a caller granted the authority in its session.
+
+### Reading and waiting
+
+- `AgentsToolsAuthorityRequestRead` reads the request's thread and settles it; it is the one step of the sweep, the waiter and the console poll, so a request is answered with no main loop running. The owners-role quorum is tried first.
+- A reply naming no answer, and a message the owner wrote in the direct conversation outside the thread (history holds no thread reply), answer nothing: the person is told once what to reply. An ask of the human-owner is told only in his direct conversation (a D, U or W id).
+- The waiter polls the record once a second with no process. It reads the thread at Wait's pace: 5 seconds and 1 more for every 20 quiet, uncapped, so an unanswered request is never dropped. It prints a progress line with its checks and errors.
+- A withdrawal or discard says so in the thread after the record is closed, best effort.
+- The sweep reads every open request and keeps its own time. The console polls only the requests that console made, kept by `checked-at`; a member polls nothing.
+- Store walks are one `awk` over the records (`AgentsToolsAuthorityOpenRows`, separator `\x1c`). The sweep and poll read rows on descriptor 3, since what reads a request may read stdin.
+
+## AgentsHarnessToolsBash.include
+
+This include owns the session's `processes/` folder.
+
+- Reports: tracking notices into the event-track thread with no addressee, else the session thread. Still running every MDAT_PROCESS_ALIVE_SECONDS (600; 0 for none); possibly waiting for input after MDAT_PROCESS_INPUT_IDLE_SECONDS (30) of quiet on an unfinished line; the end with its status and last lines. A process the caller stops is not reported as ended.
+- A call that returns early is published as a handle whose files point into its run folder.
+- Refused before anything runs: a kill by pattern or of a pid the run does not own; a recursive grep or find over a whole workspace, store or source root; a git write over a source tree; an index or cache folder without a Bash grant on it.
+- No command runs where the ln, grep and git guards cannot be made.
+- Where the workspace does not run from `.local`, an absolute path into `.local/myx/` is rewritten to MDLT_ORIGIN; a relative one is refused from the workspace root.
+- A lone foreground call that only reads is answered with the batched form instead of run, except inside BatchTools, in a served call or in an emergency.
+- A call is held at its exit while the session is paused. `execute` has its own start check.

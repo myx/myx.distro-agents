@@ -35,7 +35,7 @@ done
 
 runQueueDir="${HOME:-}/.agents/magic-team/suite-queue"
 runHandLock="$MMDAPP/.local/temp/suite-run.lock"
-runTicket="" runLockMine="" runDir="" runChecks=""
+runTicket="" runDir="" runChecks=""
 runSlotDir="${HOME:-}/.agents/magic-team/suite-workers"
 runSlotDefault="$( sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2 )"
 case "$runSlotDefault" in ''|*[!0123456789]*) runSlotDefault=2 ;; esac

@@ -33,19 +33,19 @@ while [ "$appendIndex" -lt "$appendCount" ] ; do
 	appendItems="$appendItems$harnessArgFound"$'\n'
 	appendIndex=$(( appendIndex + 1 ))
 done
-if [ -z "$appendSession" ] || [ "$appendSession" = "$checkListSession" ] ; then
-	if [ "$appendMember" != "$checkListMember" ] ; then
-		printf 'ERROR: in your own session you append to your own list only (%s), and %s is another list: give the session of a child you started to add to its executor. Nothing was written.\n' "$checkListMember" "$( AgentsHarnessTruncateArg "$appendMember" )" ; return 0
+if [ -z "$appendSession" ] || [ "$appendSession" = "$harnessCheckListSession" ] ; then
+	if [ "$appendMember" != "$harnessCheckListMember" ] ; then
+		printf 'ERROR: in your own session you append to your own list only (%s), and %s is another list: give the session of a child you started to add to its executor. Nothing was written.\n' "$harnessCheckListMember" "$( AgentsHarnessTruncateArg "$appendMember" )" ; return 0
 	fi
-	appendFolder="$checkListFolder" appendOwn=own
+	appendFolder="$harnessCheckListFolder" appendOwn=own
 else
 	AgentsHarnessBareName "$appendSession" || { printf 'ERROR: session is no bare session id. Nothing was written.\n' ; return 0 ; }
 	AgentsSessionRunRecordInto appendRecord "$appendSession" || :
 	if [ -z "$appendRecord" ] ; then
 		printf 'ERROR: no session %s is known here. Nothing was written.\n' "$( AgentsHarnessTruncateArg "$appendSession" )" ; return 0
 	fi
-	if [ "$( AgentsHarnessDispatchField "$appendRecord" parent-session-id )" != "$checkListSession" ] ; then
-		printf 'ERROR: only the parent of session %s adds items to its executor’s list, and this session (%s) is not its parent. Nothing was written.\n' "$appendSession" "$checkListSession" ; return 0
+	if [ "$( AgentsHarnessDispatchField "$appendRecord" parent-session-id )" != "$harnessCheckListSession" ] ; then
+		printf 'ERROR: only the parent of session %s adds items to its executor’s list, and this session (%s) is not its parent. Nothing was written.\n' "$appendSession" "$harnessCheckListSession" ; return 0
 	fi
 	if [ "$( AgentsHarnessDispatchField "$appendRecord" owner )" != "$appendMember" ] ; then
 		printf 'ERROR: %s is not the executor of session %s, whose list takes the parent’s items. Nothing was written.\n' "$( AgentsHarnessTruncateArg "$appendMember" )" "$appendSession" ; return 0
@@ -56,5 +56,5 @@ fi
 if ! appendAdded="$( printf '%s' "$appendItems" | AgentsHarnessCheckListAppendLines "$appendFolder" "$appendMember" "${appendOwn:-}" )" ; then
 	printf 'ERROR: the checklist of %s could not be written to. Nothing was written.\n' "$appendMember" ; return 0
 fi
-printf 'OK: %s item(s) added, as pending, to the checklist of %s in session %s.\n' "$appendAdded" "$appendMember" "${appendSession:-$checkListSession}"
+printf 'OK: %s item(s) added, as pending, to the checklist of %s in session %s.\n' "$appendAdded" "$appendMember" "${appendSession:-$harnessCheckListSession}"
 return 0

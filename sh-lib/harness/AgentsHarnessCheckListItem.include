@@ -23,19 +23,19 @@ todoItemWant="${todoItemWant% \[parent\]}"
 if [ -z "$todoItemWant" ] ; then
 	printf 'ERROR: item must name an item: its number in the list, counting from 1, or its text. Nothing was written.\n' ; return 0
 fi
-todoFile="$checkListFolder/$checkListMember.checklist.md"
+todoFile="$harnessCheckListFolder/$harnessCheckListMember.checklist.md"
 if [ ! -s "$todoFile" ] ; then
-	printf 'ERROR: the checklist of %s in session %s holds no item, so item names none: write the list with todos first. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0
+	printf 'ERROR: the checklist of %s in session %s holds no item, so item names none: write the list with todos first. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0
 fi
-AgentsHarnessCheckListLock "$todoFile" || { printf 'ERROR: the checklist of %s in session %s is being written by another call and could not be taken in five seconds. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0 ; }
+AgentsHarnessCheckListLock "$todoFile" || { printf 'ERROR: the checklist of %s in session %s is being written by another call and could not be taken in five seconds. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0 ; }
 todoTmp="$( mktemp "$todoFile.XXXXXX" 2> /dev/null )" || :
 if [ -z "$todoTmp" ] ; then
 	AgentsHarnessCheckListUnlock "$todoFile"
-	printf 'ERROR: the checklist of %s in session %s could not be written. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0
+	printf 'ERROR: the checklist of %s in session %s could not be written. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0
 fi
 ## One awk reads the list, finds the item, writes the changed list to the temporary file and says the outcome as one line.
 todoItemOut="$( CHECKLIST_WANT="$todoItemWant" CHECKLIST_STATUS="$todoItemStatus" CHECKLIST_FORM="${harnessArgV_activeForm:-}" CHECKLIST_OUT="$todoTmp" \
-	CHECKLIST_WHOSE="$checkListMember in session $checkListSession" LC_ALL=C awk '
+	CHECKLIST_WHOSE="$harnessCheckListMember in session $harnessCheckListSession" LC_ALL=C awk '
 	function itemText( line ) { sub( /^- \[[ x~]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }
 	{ line[++lineNo] = $0 ; if ( $0 ~ /^- \[[ x~]\] / ) { itemAt[++itemNo] = lineNo ; itemSay[itemNo] = itemText( $0 ) ; } ; }
 	END {
@@ -74,13 +74,13 @@ case "$todoItemOut" in
 		if ! mv -f "$todoTmp" "$todoFile" 2> /dev/null ; then
 			rm -f "$todoTmp" 2> /dev/null
 			AgentsHarnessCheckListUnlock "$todoFile"
-			printf 'ERROR: the checklist of %s in session %s could not be written. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0
+			printf 'ERROR: the checklist of %s in session %s could not be written. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0
 		fi
 	;;
 	*) rm -f "$todoTmp" 2> /dev/null ;;
 esac
 AgentsHarnessCheckListUnlock "$todoFile"
-[ -n "$todoItemOut" ] || todoItemOut="$( printf 'ERROR: the checklist of %s in session %s could not be read. Nothing was written.' "$checkListMember" "$checkListSession" )"
+[ -n "$todoItemOut" ] || todoItemOut="$( printf 'ERROR: the checklist of %s in session %s could not be read. Nothing was written.' "$harnessCheckListMember" "$harnessCheckListSession" )"
 printf '%s\n' "$todoItemOut"
 
 return 0

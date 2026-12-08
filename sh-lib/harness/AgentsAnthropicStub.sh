@@ -10,7 +10,6 @@ set -e
 ## neighbouring parser was refused as a shortcut. Honest and non-working beats
 ## plausible and wrong. Running it prints the gaps and exits non-zero.
 
-harnessHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 ## --- identity: ours to choose, no external source needed -----------------
 HARNESS_PROVIDER_NAME="Anthropic"
@@ -98,7 +97,7 @@ anthropicGaps=""
   GAP-1 HARNESS_ENDPOINT   -- the request URL, unobserved"
 [ -n "$HARNESS_HOST" ]        || anthropicGaps="$anthropicGaps
   GAP-1 HARNESS_HOST       -- the host named in refusal messages, unobserved"
-[ -f "$harnessHere/harness/Agents${HARNESS_WIRE}Wire.sh" ] || anthropicGaps="$anthropicGaps
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents${HARNESS_WIRE}Wire.sh" ] || anthropicGaps="$anthropicGaps
   GAP-2 Agents${HARNESS_WIRE}Wire.sh -- the wire adapter, not written (see the constraints above)"
 [ -n "$HARNESS_MODEL_LIGHT" ] || anthropicGaps="$anthropicGaps
   GAP-3 HARNESS_MODEL_LIGHT -- model id for the light tier, unobserved"
@@ -119,4 +118,4 @@ fi
 export HARNESS_PROVIDER_NAME HARNESS_SELF_NAME HARNESS_ENDPOINT HARNESS_HOST
 export HARNESS_WIRE HARNESS_CREDENTIAL_NAMES
 export HARNESS_MODEL_LIGHT HARNESS_MODEL_MAIN HARNESS_TOKEN_LIGHT HARNESS_TOKEN_MAIN
-exec "$BASH" "$harnessHere/harness/AgentsUniversalHarness.sh" "$@"
+exec "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" "$@"

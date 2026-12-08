@@ -144,8 +144,8 @@ rigBash(){ ## scenario, bound in seconds, seconds the command stays, what the ri
 		AgentsHarnessCwdAllowed(){ harnessResolvedPath="$1" ; return 0 ; }
 		AgentsHarnessPathAllowed(){ harnessResolvedPath="$1" ; return 0 ; }
 		AgentsToolsSessionPauseWait(){ return 0 ; }
-		AgentsHarnessBashKillByPattern(){ harnessKillPattern="" ; return 1 ; }
-		AgentsHarnessBashKillForeign(){ harnessKillForeign="" ; return 1 ; }
+		AgentsHarnessBashKillByPattern(){ return 1 ; }
+		AgentsHarnessBashKillForeign(){ return 1 ; }
 		AgentsHarnessToolBash "$rigTmp/ws" ': > "$RIG_DIR/watched.began" ; sleep "$RIG_STAYS" ; : > "$RIG_DIR/watched.ended" ; echo RIG-COMMAND-OUTPUT' "$2" > "$rigDir/out" 2> "$rigDir/err"
 	)
 }
@@ -170,7 +170,7 @@ rigMcp(){ ## scenario, bound in seconds, seconds the server stays, what the rig'
 		set +u
 		cd "$rigTmp/ws" || exit 1
 		PATH="$rigTmp/bin:$PATH"
-		harnessHere="$rigHere" harnessScratch="$rigDir" harnessSelfName=rig harnessMcpConfigFault="" harnessMcpFrom="the rig"
+		harnessScratch="$rigDir" HARNESS_SELF_NAME=rig harnessMcpConfigFault="" harnessMcpFrom="the rig"
 		harnessDim='' harnessTool='' harnessValue='' harnessWarn='' harnessBad='' harnessOff=''
 		harnessTimeoutCmd=""
 		export RIG_DIR="$rigDir" RIG_PS="$4" RIG_STAYS="$3" RIG_REAL_SLEEP="$rigRealSleep" RIG_REAL_PS="$rigRealPs" RIG_WATCH_SECONDS=2

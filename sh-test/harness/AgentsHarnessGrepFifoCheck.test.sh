@@ -58,13 +58,12 @@ cat > "$rigTmp/prelude.sh" <<'PRELUDE'
 . "$RIG_INCLUDE" || exit 1
 AgentsHarnessReadGate(){ harnessResolvedPath="$2" ; return 0 ; }
 AgentsHarnessRefusal(){ printf 'REFUSED: %s\n' "$3" ; return 1 ; }
-harnessHere="$RIG_LIB"
 harnessScratch="$RIG_SCRATCH"
 harnessReadCap=100000
 PRELUDE
 rigGrep(){ ## the output mode, then the path and the pattern
 	rigMode="$1" ; rigPath="$2" ; rigPattern="$3"
-	RIG_INCLUDE="$rigInclude" RIG_LIB="$rigPackage/sh-lib" RIG_SCRATCH="$rigScratch" \
+	RIG_INCLUDE="$rigInclude" RIG_SCRATCH="$rigScratch" \
 		bash -c '. "$1" ; shift ; AgentsHarnessToolGrep "$@"' rig-grep "$rigTmp/prelude.sh" "$rigPattern" "$rigPath" "" "" "" "" "$rigMode" \
 		> "$rigTmp/out" 2>&1 &
 	rigGrepPid="$!"

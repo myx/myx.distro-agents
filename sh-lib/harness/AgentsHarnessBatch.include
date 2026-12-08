@@ -7,33 +7,33 @@ AgentsHarnessCheckListPlace(){
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	type AgentsHarnessDispatchField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	local placeRecord="" placeList=""
-	checkListMember="" checkListSession="" checkListFolder="" checkListWhy=""
+	harnessCheckListMember="" harnessCheckListSession="" harnessCheckListFolder="" harnessCheckListWhy=""
 	if [ -z "$harnessAgent" ] ; then
-		checkListWhy='this session has no team identity, so its checklist has no place to be kept: set MDAT_SKILLSET_ROOT to the team skillset in the server environment so the served member resolves.' ; return 1
+		harnessCheckListWhy='this session has no team identity, so its checklist has no place to be kept: set MDAT_SKILLSET_ROOT to the team skillset in the server environment so the served member resolves.' ; return 1
 	fi
 	if [ -z "${MMDAPP:-}" ] ; then
-		checkListWhy='MMDAPP is not set in this process, so no checklist has a place: run this call from a set-up myx.distro workspace.' ; return 1
+		harnessCheckListWhy='MMDAPP is not set in this process, so no checklist has a place: run this call from a set-up myx.distro workspace.' ; return 1
 	fi
-	checkListSession="${MDAT_SESSION_ID:-}"
-	if [ -z "$checkListSession" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
+	harnessCheckListSession="${MDAT_SESSION_ID:-}"
+	if [ -z "$harnessCheckListSession" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 		AgentsSessionRunRecordInto placeRecord "$MDAT_SPAWN_SESSION_ID" || :
-		[ -z "$placeRecord" ] || checkListSession="$( AgentsHarnessDispatchField "$placeRecord" session-id )"
+		[ -z "$placeRecord" ] || harnessCheckListSession="$( AgentsHarnessDispatchField "$placeRecord" session-id )"
 	fi
-	[ -n "$checkListSession" ] || checkListSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
-	if [ -z "$checkListSession" ] ; then
-		checkListWhy='this call belongs to no session yet, so its checklist has no place to be kept: call RootSession operation=mint to make a session, or operation=adopt to join one that already exists.' ; return 1
+	[ -n "$harnessCheckListSession" ] || harnessCheckListSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	if [ -z "$harnessCheckListSession" ] ; then
+		harnessCheckListWhy='this call belongs to no session yet, so its checklist has no place to be kept: call RootSession operation=mint to make a session, or operation=adopt to join one that already exists.' ; return 1
 	fi
-	if ! AgentsHarnessBareName "$checkListSession" || [ "$checkListSession" = "." ] || [ "$checkListSession" = ".." ] ; then
-		checkListWhy='the session id of this call is no bare name, so it names no place for a checklist: call RootSession operation=mint to make a session, or operation=adopt with the id and token mint printed.'
-		checkListSession="" ; return 1
+	if ! AgentsHarnessBareName "$harnessCheckListSession" || [ "$harnessCheckListSession" = "." ] || [ "$harnessCheckListSession" = ".." ] ; then
+		harnessCheckListWhy='the session id of this call is no bare name, so it names no place for a checklist: call RootSession operation=mint to make a session, or operation=adopt with the id and token mint printed.'
+		harnessCheckListSession="" ; return 1
 	fi
 	## The folder is the session owner's one locator, so this tool, the Wait probe and --idle-wait never name two places for one list.
 	type AgentsSessionChecklistFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
-	if ! AgentsSessionChecklistFileInto placeList "$checkListSession" "$harnessAgent" ; then
-		checkListWhy='the member name of this call is no bare name, so its checklist has no place to be kept: set MDAT_SKILLSET_ROOT to the team skillset in the server environment so the served member resolves.' ; return 1
+	if ! AgentsSessionChecklistFileInto placeList "$harnessCheckListSession" "$harnessAgent" ; then
+		harnessCheckListWhy='the member name of this call is no bare name, so its checklist has no place to be kept: set MDAT_SKILLSET_ROOT to the team skillset in the server environment so the served member resolves.' ; return 1
 	fi
-	checkListMember="$harnessAgent"
-	checkListFolder="${placeList%/*}"
+	harnessCheckListMember="$harnessAgent"
+	harnessCheckListFolder="${placeList%/*}"
 	return 0
 }
 
@@ -54,7 +54,7 @@ AgentsHarnessCheckListLineState(){ ## one line of a list
 AgentsHarnessCheckListOpenItems(){
 	local openFile="" openLine="" openShown=""
 	AgentsHarnessCheckListPlace || return 2
-	openFile="$checkListFolder/$checkListMember.checklist.md"
+	openFile="$harnessCheckListFolder/$harnessCheckListMember.checklist.md"
 	[ -f "$openFile" ] || return 1
 	type AgentsToolsCheckListSourcesTagged > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
 	openShown="$( AgentsToolsCheckListSourcesTagged "$openFile" )"
@@ -68,7 +68,7 @@ AgentsHarnessCheckListOpenItems(){
 AgentsHarnessCheckListDue(){
 	local dueFile="" dueLine="" dueText="" dueAt="" dueNow=0 dueState=0 dueAny="" dueShown=""
 	AgentsHarnessCheckListPlace || return 2
-	dueFile="$checkListFolder/$checkListMember.checklist.md"
+	dueFile="$harnessCheckListFolder/$harnessCheckListMember.checklist.md"
 	[ -f "$dueFile" ] || return 1
 	dueNow="$( date +%s )"
 	type AgentsToolsCheckListSourcesTagged > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
@@ -95,7 +95,7 @@ AgentsHarnessCheckListDue(){
 AgentsHarnessCheckListCounts(){
 	local countFile="" countLine="" countAll=0 countOpen=0 countActive=0 countState=0 countParents="" countShown=""
 	AgentsHarnessCheckListPlace || return 2
-	countFile="$checkListFolder/$checkListMember.checklist.md"
+	countFile="$harnessCheckListFolder/$harnessCheckListMember.checklist.md"
 	[ -f "$countFile" ] || return 1
 	type AgentsToolsCheckListSourcesOpenParents > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
 	countParents="$( AgentsToolsCheckListSourcesOpenParents "$countFile" )"
@@ -130,7 +130,7 @@ AgentsHarnessCheckListNamesHandback(){ ## the item's text, without its mark
 AgentsHarnessCheckListCloseHandback(){
 	local closeFile="" closeLine="" closeOut="" closeTmp="" closeText="" closeClosed=0 closeState=0
 	AgentsHarnessCheckListPlace || return 1
-	closeFile="$checkListFolder/$checkListMember.checklist.md"
+	closeFile="$harnessCheckListFolder/$harnessCheckListMember.checklist.md"
 	[ -f "$closeFile" ] || return 1
 	while IFS= read -r closeLine || [ -n "$closeLine" ] ; do
 		closeState=0

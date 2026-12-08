@@ -93,7 +93,7 @@ mkdir -p "$rigTmp/.claude" "$rigTmp/.local/agents"
 printf '#!/bin/sh\ncat >> %s/hook.log ; echo >> %s/hook.log\n' "$rigTmp" "$rigTmp" > "$rigTmp/rig-hook.sh"
 chmod +x "$rigTmp/rig-hook.sh"
 (
-	harnessHere="$rigHere" ; . "$rigHere/harness/AgentsHarnessHooksLoad.include" && AgentsHarnessHooksRecordsComputed \
+	. "$rigHere/harness/AgentsHarnessHooksLoad.include" && AgentsHarnessHooksRecordsComputed \
 		&& AgentsHarnessHooksIndexText "$agentsHooksRecords"$'PreToolUse\tall\trig-record\tWrite|Edit\t'"$rigTmp/rig-hook.sh"$'\t\n'
 ) > "$rigTmp/.local/agents/harness.hooks.index" || rigRefuse "the rig's harness hook index could not be written"
 printf '{"hooks":{"PreToolUse":[{"matcher":"Write|Edit","hooks":[{"type":"command","command":"cat >> %s/settings-hook.log"}]}]}}\n' "$rigTmp" > "$rigTmp/.claude/settings.json"

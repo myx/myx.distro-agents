@@ -371,7 +371,7 @@ AgentsHarnessWaitCheckListIdle(){ ## the sources the call itself named, its mode
 	idleOpen="$idlePending"
 	[ $(( idleCount + idleWorked )) -gt 0 ] || return 0
 	AgentsHarnessCheckListPlace || return 0
-	idleFolder="$checkListFolder"
+	idleFolder="$harnessCheckListFolder"
 	if [ -z "$idleDuty" ] && ! AgentsHarnessWorkDuty ; then
 		[ -f "$idleFolder/handback.given" ] || return 0
 		IFS= read -r idleGiven < "$idleFolder/handback.given" || :
@@ -399,7 +399,7 @@ AgentsHarnessWaitChatDismissal(){
 	[ -n "$peekKey" ] && [ -n "$harnessAgent" ] || return 1
 	peekFloor="$( AgentsToolsSessionChatFloor "$peekKey" "$harnessAgent" 2> /dev/null )" || return 1
 	[ -n "$peekFloor" ] || return 1
-	printf '%s\n' "$peekFloor" | dismissalMember="$harnessAgent" dismissalRun="${MDAT_SPAWN_SESSION_ID:-}" LC_ALL=C awk -f "$harnessHere/questions/AgentsDismissalMatch.awk" -f "$harnessHere/harness/AgentsHarnessWaitDismissed.awk" > /dev/null 2>&1
+	printf '%s\n' "$peekFloor" | dismissalMember="$harnessAgent" dismissalRun="${MDAT_SPAWN_SESSION_ID:-}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWaitDismissed.awk" > /dev/null 2>&1
 }
 
 ## A Wait that delivered an arrival answers whatever handback was given before it: the mark is cleared here, so the next idle Wait
@@ -408,7 +408,7 @@ AgentsHarnessWaitCheckListAnswered(){
 	local answeredFolder=""
 	type AgentsHarnessCheckListPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 	AgentsHarnessCheckListPlace || return 0
-	answeredFolder="$checkListFolder"
+	answeredFolder="$harnessCheckListFolder"
 	[ ! -f "$answeredFolder/handback.given" ] || rm -f "$answeredFolder/handback.given" 2> /dev/null || :
 	return 0
 }
@@ -606,7 +606,7 @@ AgentsHarnessToolWait(){
 				if [ -n "$waitRecord" ] && AgentsToolsSessionLimitHeld "$waitRecord" > /dev/null ; then
 					waitReviewLeft=""
 				else
-					waitDismissedEarlier="$( AgentsReviewWaitExpire "${harnessAgent:-unknown}" "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" 2> /dev/null )" || :
+					waitDismissedEarlier="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewWaitExpire.include" "${harnessAgent:-unknown}" "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" 2> /dev/null )" || :
 					[ -z "$waitDismissedEarlier" ] || printf '%s\n' "$waitDismissedEarlier"
 					waitDismissedEarlier="$( LC_ALL=C sed -n '/^WAIT-DISMISSED-BY: /{ s/^WAIT-DISMISSED-BY: //p; q; }' <<< "$waitDismissedEarlier" )"
 					[ -z "$waitDismissedEarlier" ] || AgentsHarnessDismissedKeep "$waitDismissedEarlier"
@@ -727,7 +727,7 @@ AgentsHarnessToolWait(){
 	## wait returned still follows, so nothing it saw is hidden behind the outcome.
 	local waitDismissedBy=""
 	if [ "$( head -1 "$harnessScratch/wait.out" )" = "WAIT-RESULT: RECEIVED" ] \
-		&& waitDismissedBy="$( dismissalMember="$harnessAgent" dismissalRun="${MDAT_SPAWN_SESSION_ID:-}" LC_ALL=C awk -f "$harnessHere/questions/AgentsDismissalMatch.awk" -f "$harnessHere/harness/AgentsHarnessWaitDismissed.awk" "$harnessScratch/wait.out" )" ; then
+		&& waitDismissedBy="$( dismissalMember="$harnessAgent" dismissalRun="${MDAT_SPAWN_SESSION_ID:-}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWaitDismissed.awk" "$harnessScratch/wait.out" )" ; then
 		## An executor is not dismissed while another participant of its session runs: its
 		## dismissal is kept, given at its first wait once they have ended, and this wait is what it got.
 		if [ -n "$waitRecord" ] && waitHeldOthers="$( AgentsHarnessDismissWaits )" ; then
@@ -747,7 +747,7 @@ AgentsHarnessToolWait(){
 	## the CheckList's own line follows, which is what the member's list costs a quiet round.
 	## THE SECONDS WAITED ARE NOT MACHINERY TIME (the owner's pace ruling): the call's record keeps what the tooling spent around the
 	## wait (mach_ms), from the wait's own `# waited: <n>s` line, which both a TIMEOUT and a RECEIVED carry.
-	waitWaitedSec="$( LC_ALL=C sed -n '/^# waited: \([0-9]*\)s of .*/{ s/^# waited: \([0-9]*\)s of .*/\1/p; q; } "$harnessScratch/wait.out" 2> /dev/null' )"
+	waitWaitedSec="$( LC_ALL=C sed -n '/^# waited: \([0-9]*\)s of .*/{ s/^# waited: \([0-9]*\)s of .*/\1/p; q; }' "$harnessScratch/wait.out" 2> /dev/null )"
 	## Kept where the record reads it (AgentsHarnessToolRunMsKeep, where the kept context is loaded), else in the variable alone.
 	type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
 	case "$waitWaitedSec" in ''|*[!0123456789]*) ;; *) AgentsHarnessToolRunMsKeep "$(( waitWaitedSec * 1000 ))" ;; esac
@@ -757,9 +757,9 @@ AgentsHarnessToolWait(){
 		[ -z "$waitCounts" ] || read -r waitAll waitOpen waitActive <<< "$waitCounts"
 		case "${waitOpen:-0}${waitActive:-0}" in 00) waitBusy="" ;; *) waitBusy=yes ;; esac
 		if [ -n "$waitBusy" ] ; then
-			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: finish your CheckList, then run --idle-wait, if you are waiting for new work or a dismissal\n' "$( LC_ALL=C sed -n '/^# waited: \([0-9]*\)s of .*/{ s/^# waited: \([0-9]*\)s of .*/\1/p; q; } "$harnessScratch/wait.out"' )"
+			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: finish your CheckList, then run --idle-wait, if you are waiting for new work or a dismissal\n' "$( LC_ALL=C sed -n '/^# waited: \([0-9]*\)s of .*/{ s/^# waited: \([0-9]*\)s of .*/\1/p; q; }' "$harnessScratch/wait.out" )"
 		else
-			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: run --idle-wait, if you are waiting for new work or a dismissal\n' "$( LC_ALL=C sed -n '/^# waited: \([0-9]*\)s of .*/{ s/^# waited: \([0-9]*\)s of .*/\1/p; q; } "$harnessScratch/wait.out"' )"
+			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: run --idle-wait, if you are waiting for new work or a dismissal\n' "$( LC_ALL=C sed -n '/^# waited: \([0-9]*\)s of .*/{ s/^# waited: \([0-9]*\)s of .*/\1/p; q; }' "$harnessScratch/wait.out" )"
 		fi
 		LC_ALL=C grep '^WAIT-NEVER-READ: ' "$harnessScratch/wait.out" || :
 		## A SOURCE DENIED, AND ONE WHOSE PROBE COULD NOT RUN, ARE CARRIED THROUGH TOO: neither is counted as

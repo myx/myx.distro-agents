@@ -42,10 +42,10 @@ if [ -z "$harnessFromContext" ] ; then
 ## for the *-native clients, and anything else written there is theirs, not ours.
 ## Absent, the policy refuses this start: a class that cannot be resolved is not a
 ## class, and guessing it either way is the fault this split exists to remove.
-harnessHooksPolicyFile="$harnessHere/client/AgentsTools.ClientToolPolicy.include"
+harnessHooksPolicyFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
 type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 if [ ! -f "$harnessHooksPolicyFile" ] ; then
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the client tool policy is missing from this package, so no hook class can be resolved: $harnessHooksPolicyFile" >&2
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the client tool policy is missing from this package, so no hook class can be resolved: $harnessHooksPolicyFile" >&2
 	exit 1
 fi
 
@@ -178,7 +178,7 @@ AgentsHarnessHooksRefusal(){
 		## is an allow: fail-open inside a mechanism whose whole point is failing closed.
 		*)
 			hookInputRc=0
-			printf '%s' "$hookArgsRaw" | LC_ALL=C awk -v path=__probe__ -v mode=raw -f "$harnessHere/harness/AgentsHarnessJsonField.awk" >/dev/null 2>&1 || hookInputRc=$?
+			printf '%s' "$hookArgsRaw" | LC_ALL=C awk -v path=__probe__ -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" >/dev/null 2>&1 || hookInputRc=$?
 			## rc 0 found it, rc 3 parsed and it is absent -- both prove one JSON object.
 			hookInputJson='{}'
 			case "$hookInputRc" in
@@ -262,7 +262,7 @@ AgentsHarnessHooksRefusal(){
 		## claude runs the tool anyway on a non-zero hook. This does not: a hook that
 		## crashed, was killed or was never executable has not approved anything.
 		if [ "$hookRc" != "0" ] ; then
-			printf 'ERROR: blocked before running -- the PreToolUse hook `%s` did not complete (exit status %s)%s. A hook that fails refuses the call here rather than letting it through.\n' "$hookCommand" "$hookRc" "$( [ ! -s "$harnessScratch/hook.err" ] || printf ': %s' "$( LC_ALL=C awk -v progressLineCap=400 -f "$harnessHere/core/AgentsProgressLineSafe.awk" < "$harnessScratch/hook.err" )" )"
+			printf 'ERROR: blocked before running -- the PreToolUse hook `%s` did not complete (exit status %s)%s. A hook that fails refuses the call here rather than letting it through.\n' "$hookCommand" "$hookRc" "$( [ ! -s "$harnessScratch/hook.err" ] || printf ': %s' "$( LC_ALL=C awk -v progressLineCap=400 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsProgressLineSafe.awk" < "$harnessScratch/hook.err" )" )"
 			return 0
 		fi
 
@@ -271,7 +271,7 @@ AgentsHarnessHooksRefusal(){
 
 		## Both fields in one read: the decision's own rc, then the decision and the reason.
 		hookRc=0
-		hookRead="$( LC_ALL=C awk -f "$harnessHere/harness/AgentsHarnessJsonField.awk" -f "$harnessHere/harness/AgentsHarnessHookDecision.awk" < "$harnessScratch/hook.out" 2>/dev/null )" || hookRc=$?
+		hookRead="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHookDecision.awk" < "$harnessScratch/hook.out" 2>/dev/null )" || hookRc=$?
 		## Output that is not the decision document is unread input, and unread input is
 		## refusal -- this is the one branch where a missing parser must not mean yes.
 		if [ "$hookRc" != "0" ] && [ "$hookRc" != "3" ] ; then

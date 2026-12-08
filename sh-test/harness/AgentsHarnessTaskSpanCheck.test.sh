@@ -30,7 +30,6 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 ## The harness sets these before it loads the include; a check that loads it alone sets them the same way.
-harnessHere="$rigPkg/sh-lib"
 . "$rigContextLib" > /dev/null 2>&1 || rigRefuse "the context include would not load"
 type AgentsTranscriptOutcomeOf > /dev/null 2>&1 || . "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.include" > /dev/null 2>&1 || rigRefuse "the transcript include would not load"
 eval "$( LC_ALL=C awk '/^AgentsHarnessTaskBody\(\)/ { on = 1 ; } on { print ; } on && /^}/ { exit ; }' "$rigRunLib" )"

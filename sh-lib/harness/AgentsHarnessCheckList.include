@@ -9,9 +9,9 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 	if [ -n "$harnessPlaceOnly" ] ; then
 		## --intern-checklist-place: where the list would go, or why it has no place.
 		if AgentsHarnessCheckListPlace ; then
-			printf 'CHECKLIST-PLACE: %s\n' "$checkListFolder"
+			printf 'CHECKLIST-PLACE: %s\n' "$harnessCheckListFolder"
 		else
-			printf 'ERROR: %s\n' "$checkListWhy"
+			printf 'ERROR: %s\n' "$harnessCheckListWhy"
 		fi
 		return 0
 	fi
@@ -20,7 +20,7 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 	AgentsHarnessArgParse "$1"
 	## No pre-requisites, no tool: a session whose member or place the harness does not know has none.
 	if ! AgentsHarnessCheckListPlace ; then
-		printf 'ERROR: %s Nothing was written.\n' "$checkListWhy" ; return 0
+		printf 'ERROR: %s Nothing was written.\n' "$harnessCheckListWhy" ; return 0
 	fi
 	if AgentsHarnessArgFind append.__count ; then
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckListAppend.include" || return 1
@@ -92,10 +92,10 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 		todoText="$todoText${todoLine//[$'\n\r\t']/ }"$'\n'
 		todoIndex=$(( todoIndex + 1 ))
 	done
-	todoFile="$checkListFolder/$checkListMember.checklist.md"
+	todoFile="$harnessCheckListFolder/$harnessCheckListMember.checklist.md"
 	## A whole-list write keeps every open item a parent set, as the list held it, and drops the member's own items and the routine's steps.
-	mkdir -p "$checkListFolder" 2>/dev/null || :
-	AgentsHarnessCheckListLock "$todoFile" || { printf 'ERROR: the checklist of %s in session %s is being written by another call and could not be taken in five seconds. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0 ; }
+	mkdir -p "$harnessCheckListFolder" 2>/dev/null || :
+	AgentsHarnessCheckListLock "$todoFile" || { printf 'ERROR: the checklist of %s in session %s is being written by another call and could not be taken in five seconds. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0 ; }
 	## A list an older writer added items to keeps them: its `.added` lines become the marks that keep them, once.
 	if [ -s "$todoFile.added" ] && [ -f "$todoFile" ] ; then
 		type AgentsToolsCheckListSourcesMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
@@ -127,7 +127,7 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 			}
 		' "$todoFile" 2> /dev/null )" || {
 			AgentsHarnessCheckListUnlock "$todoFile"
-			printf 'ERROR: the checklist of %s in session %s could not be read for the items a parent set. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0
+			printf 'ERROR: the checklist of %s in session %s could not be read for the items a parent set. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0
 		}
 	fi
 	if [ -n "$todoKept" ] ; then
@@ -147,7 +147,7 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 		&& printf '%s' "$todoText" > "$todoTmp" 2>/dev/null && mv -f "$todoTmp" "$todoFile" 2>/dev/null ; } ; then
 		[ -z "$todoTmp" ] || rm -f "$todoTmp" 2>/dev/null || :
 		AgentsHarnessCheckListUnlock "$todoFile"
-		printf 'ERROR: the checklist of %s in session %s could not be written. Nothing was written.\n' "$checkListMember" "$checkListSession" ; return 0
+		printf 'ERROR: the checklist of %s in session %s could not be written. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0
 	fi
 	## An item of the new list that no mark names is `own`.
 	type AgentsToolsCheckListSourcesMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
@@ -155,5 +155,5 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 	AgentsHarnessCheckListUnlock "$todoFile"
 	## The result names the member and the session and gives no path: the checklist is the tool's, never edited by a member.
 	printf 'OK: the checklist of %s in session %s now holds %s item(s): %s pending, %s in progress, %s completed.%s\n' \
-		"$checkListMember" "$checkListSession" "$todoCount" "$todoPending" "$todoActive" "$todoDone" "$( [ "$todoAdded" -eq 0 ] || printf ' %s item(s) a parent had set were kept, as the list held them.' "$todoAdded" )"
+		"$harnessCheckListMember" "$harnessCheckListSession" "$todoCount" "$todoPending" "$todoActive" "$todoDone" "$( [ "$todoAdded" -eq 0 ] || printf ' %s item(s) a parent had set were kept, as the list held them.' "$todoAdded" )"
 }
