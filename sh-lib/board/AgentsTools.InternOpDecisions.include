@@ -83,12 +83,28 @@ case "$1" in
 			if [ -n "$decStrike" ] ; then
 				[ -n "$decReason" ] || { echo "$MDSC_CMD: ⛔ ERROR: --reason <why the line is struck> is required with --strike" >&2 ; set +e ; return 1 ; }
 				[ -z "$decKind" ] && [ -z "$decText" ] || { echo "$MDSC_CMD: ⛔ ERROR: --strike takes no --kind and no --text: it marks the line it names" >&2 ; set +e ; return 1 ; }
-				local strPath="" strWriter=""
+				local strPath="" strWriter="" strBy=""
 				strPath="$( AgentsToolsDecisionsItemPath "$decItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${decItem%.md} in any board state, so nothing was struck" >&2 ; set +e ; return 1 ; }
 				strWriter="$( AgentsToolsDecisionsOneLine "$decStrike" 300 | LC_ALL=C awk '{ print $3 ; }' )"
 				if [ "$decWho" != "$strWriter" ] && [ "$decWho" != magic-coordinator ] && ! AgentsToolsMemberListHas "$( AgentsToolsDecisionsField "$strPath" owner )" "$decWho" ; then
 					echo "$MDSC_CMD: ⛔ ERROR: $decWho neither wrote that line (${strWriter:-an unnamed member}), owns ${decItem%.md}, nor is magic-coordinator above them, so it strikes nothing" >&2
 					set +e ; return 1
+				fi
+				## A DROP IS PUT TO THE LINE'S OWN CONFIRMER, or to a party with the rights over it: the human-owner, or a contact at tier-admin or tier-owner. Any other party is refused here, so no readback is opened whose answer its own close would throw away. A party is its own account, which is what a readback's answer is read as.
+				strBy=""
+				case "$decStrike" in
+					*"(readback "*", confirmed by "*) strBy="${decStrike##*', confirmed by '}" ; strBy="${strBy%% *}" ;;
+					*"(his message slack:"*", by "*) strBy="${decStrike##*', by '}" ; strBy="${strBy%% *}" ;;
+				esac
+				if [ -n "$decWith" ] && [ -n "$strBy" ] && [ "$decWith" != "$strBy" ] ; then
+					type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
+					if ! AgentsToolsPermissionIsHumanOwner "$decWith" && ! AgentsToolsDecisionPartyDecides "$decWith" "$strPath" ; then
+						type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
+						if [ "$( AgentsSlackIdentityId "$decWith" )" != "$strBy" ] ; then
+							echo "$MDSC_CMD: ⛔ ERROR: the line was confirmed by $strBy, and $decWith neither confirmed it nor holds tier-admin or tier-owner over ${decItem%.md}, so it is asked nothing: put the strike to $strBy, the human-owner, or a contact with those rights" >&2
+							set +e ; return 1
+						fi
+					fi
 				fi
 			fi
 			## A review reads back every unconfirmed line of the item as one list, each with its proposed action, and its answer applies them.
@@ -237,8 +253,6 @@ case "$1" in
 				esac
 				## A strike is confirmed by the line's own confirmer, the human-owner, or a contact at tier-admin or tier-owner.
 				if [ -n "$decStrike" ] ; then
-					local strBy=""
-					strBy="$( LC_ALL=C sed -n '/.*(readback [^,]*, confirmed by \([^ ,)]*\) at .*/{ s/.*(readback [^,]*, confirmed by \([^ ,)]*\) at .*/\1/p; q; }' <<< "$decStrike" )"
 					type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 					if { [ -z "$strBy" ] || [ "${decRbBy:-}" != "$strBy" ] ; } && ! AgentsToolsPermissionIsHumanOwner "${decRbBy:-}" && ! AgentsToolsDecisionAccountDecides "${decRbBy:-}" "${strPath:-}" ; then
 						echo "$MDSC_CMD: ⛔ ERROR: readback $decReadback was answered by ${decRbBy:-nobody}, who did not confirm that line${strBy:+ ($strBy did)}, is not the human-owner, and holds no tier-admin or tier-owner, so nothing was struck: put the strike to ${strBy:+$strBy, }the human-owner or a contact with those rights" >&2

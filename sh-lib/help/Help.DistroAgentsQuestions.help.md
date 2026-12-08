@@ -67,7 +67,9 @@
 			that confirmed the reason. That readback is answered by the account that confirmed the line, or by
 			the human-owner: a line with no confirmation behind it is struck on his confirmation alone. The
 			dismissed line names that readback, so it strikes once. `--with <party>` asks it, and its yes or edit
-			strikes the line by itself; a no keeps it. A strike takes no `--kind` and no `--text`.
+			strikes the line by itself; a no keeps it. `--with` naming anyone but the line's own confirmer, the
+			human-owner, or a contact at tier-admin or tier-owner for the item is refused at once, so no readback
+			is opened that its own close would throw away. A strike takes no `--kind` and no `--text`.
 
 		--record-decision <item-filename> --review --with <party> [--wait]
 			Reads back every unconfirmed line of that item's own Decisions as one numbered list. An unconfirmed

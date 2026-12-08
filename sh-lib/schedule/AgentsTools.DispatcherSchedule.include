@@ -1839,7 +1839,7 @@ AgentsToolsScheduleStartPending(){
 		## alone still holds here. A name in a concluded state prints no row, and holds nothing.
 		if [ -n "$pendBlocked" ] ; then
 			type AgentsToolsBoardBlockedByBlocker > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.include"
-			pendHoldRow="$( AgentsToolsBoardBlockedByBlocker "$pendName" 2> /dev/null )"
+			pendHoldRow="$( AgentsToolsBoardBlockedByBlocker "$pendName" 2> /dev/null )" || :
 			case "$pendHoldRow" in
 				'') ;;
 				*)
