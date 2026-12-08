@@ -9,6 +9,9 @@ type AgentsSettingsScopeCreate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 ##
 
 type AgentsToolsPresetCredentialKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
+## The `secret` registration names this file and .local calls these by name: without them a credential prints in full.
+type AgentsToolsCredentialShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.include"
+type AgentsToolsManagerConfigKeySecret > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.include"
 type LocalToolsManagerScopeNameOk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerScope.include" --definitions-only > /dev/null 2>&1 || :
 
 ## The scopes of the agents, one a line as `.local` lists them: the id, `Agents`, the name, the file, and that it may be deleted.

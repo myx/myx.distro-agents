@@ -1,42 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on the prefetch of what a spawned member is told to read on its way to armed (F10.8 of the refactorings epic),
-## run through the real core against a fake `curl` replaying canned streams, which records each request body. A harness member of a
-## spawned session reads, before it acts, its own armed file, the sections of the team's armed file that its brief names and, where
-## its spawn record asks for the prefix of the routine, the routine's text. Those reads, and no others, are made for it before its
-## task, as a block of its own in the first message with a cache marker at its end, so the prefix is cached for the member's runs and
-## the model needs no round to fetch it. The skillset stays the one source: the content is the Skill tool's own answers, kept in an
-## internal cache that is stamped with every source file and rebuilt on any change. Held:
-##   1. the first message of a spawned member on the Anthropic wire is two blocks: the member layer and the reads, with a marker at
-##      its end, and the task; three markers a request; exactly the armed file where the task names no sections, and the named sections beside it where it
-##      does -- never the whole team file, the basic file again, or the tool index; the reads are the ones the Skill tool serves. The
-##      team's armed file is in the system text now too, so a section of it appears once there and once beside the armed file.
-##   2. the run is armed at its start, so its first acting call is not redirected
-##   3. the same read asked later (the armed file whole, the same sections) answers with one line; a changed source, a range, other
-##      sections, another file, and the whole bundle of a default Skill load are served as they were
-##   4. the cache: served from it while no source changed, rebuilt on any change of any source, a damaged entry rebuilt
-##   5. `cache-prefix: routine` of the spawn record adds the routine's mixed text; `armed`, and no record, do not; a later read of that
-##      routine (its file, its kind's file, and --get-routine-text run by the member) is answered by the one line while the mixed text
-##      is unchanged, and served as it was when a range is asked, when it changed, or when it was not read in
-##   5c. the member layer of a run that carries a prefetch says what it read on its way to armed is in the first message and that it
-##      is armed, in place of asking for the read, and mentions no cache; with no prefetch it is the same conditional sentence
-##   6. no prefetch for a run that is not a spawned session, for a member with no armed file, for a served call, or for a run started
-##      with MDAT_HARNESS_PREFETCH=off; nothing of it in the sandbox's input/ or in the spawn record
-##   7. the chat-completions wire carries the same text as one string
-##   9. the lifetime the cache markers ask for (F10.7): unset and 5m send the bytes they always did, 1h puts its ttl in every marker of the run and changes nothing else,
-##      another lifetime is refused before any request, and a served call is not asked
-##  10. magic-team.work-duty: its routine declares `cache-prefix: extended`, so the harness does NOT preload the routine (it preloads the Member+ layer of the member's
-##      reference files, which a member with none lacks);
-##      the dispatch carries it (AgentsTools.WorkDutyDispatch.include, and the layer check); a `routine`-policy subtask still preloads it.
-##   8. two spawns of one member, in sessions, sandboxes and zones of their own, send requests that are byte for byte the same through the marker
-##      that ends the first user block, and differ in the task block alone: what is of one run (its sandbox and results roots, the sentence of a
-##      spawned session) opens that block, and is in the member layer and the system text nowhere (F10.7, the input token cache)
-## Offline by construction: no socket, no credential.
+## What a spawned member is told to read is prefetched into its first message: run through the real core (MAGIC.md). Offline.
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -48,7 +16,7 @@ rigTmp="$( rigTempDir AgentsPromptPrefetchCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/home"
-cp "$rigTest/check-fixtures/harness-mcp-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-mcp-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 [ "$( PATH="$rigTmp/bin:/usr/bin:/bin" command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check would issue real requests"
 
@@ -78,57 +46,20 @@ rigCount(){ ## file, text -- how many times the file holds the text
 rigOffset(){ ## file, literal text -- the byte offset of its first occurrence, 0-based; empty where it is absent
 	LC_ALL=C grep -b -o -F -- "$2" "$1" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1
 }
-rigEndsWith(){ ## text, tail -- yes where the text ends with the tail
-	case "$1" in
-		*"$2") printf 'yes' ;;
-		*) printf 'no' ;;
-	esac
-}
-## The first message of a run that carries no prefetch: the member layer is its own block with the cache marker at its end, and the task
-## block follows it (a run with a sandbox, as every scene here has, has the member's own roots in that first block: F10.7).
-rigStringTask(){ ## messages text -- yes where the first message is one string that ends with the task
-	case "$1" in
-		'{"role":"user","content":"'*'RIG-TASK-MARKER"}]}') printf 'yes' ;;
-		*) printf 'no' ;;
-	esac
-}
 rigTwoBlockTask(){ ## request file -- yes where the first user record is two blocks and the task block is last
 	case "$( cat "$1" )" in
 		*'{"role":"user","content":[{"type":"text","text":"'*'","cache_control":{"type":"ephemeral"'*'}},{"type":"text","text":"'*'RIG-TASK-MARKER"}]}'*) printf 'yes' ;;
 		*) printf 'no' ;;
 	esac
 }
-rigFirstUserBlock(){ ## request file -- the escaped text of the first user content block
-	LC_ALL=C sed -e 's/.*"role":"user","content":\[{"type":"text","text":"//' -e 's/","cache_control".*//' "$1"
-}
 rigMemberLayer(){ ## request file -- the member layer at the start of the first user block, before the prefetch block; rig path neutralised
-	rigFirstUserBlock "$1" | LC_ALL=C awk '{ at = index( $0, "\\n\\n## Your role" ) ; if ( at > 0 ) $0 = substr( $0, 1, at - 1 ) ; print ; }' | LC_ALL=C sed -e "s#$rigTmp#<rig>#g"
+	LC_ALL=C sed -e 's/.*"role":"user","content":\[{"type":"text","text":"//' -e 's/","cache_control".*//' "$1" \
+		| LC_ALL=C awk '{ roleAt = index( $0, "\\n\\n## Your role" ) ; if ( roleAt > 0 ) $0 = substr( $0, 1, roleAt - 1 ) ; print ; }' | LC_ALL=C sed -e "s#$rigTmp#<rig>#g"
 }
 rigMarkers(){ ## file -- how many cache markers the request carries, plain and hourly alike
 	LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$1" | awk 'END { print NR + 0 ; }'
 }
-rigHourlyTool(){ ## file -- the tool whose marker asks the hour, in the tools array alone
-	LC_ALL=C awk '
-		{ text = text $0 ; }
-		END {
-			mark = "\"cache_control\":{\"type\":\"ephemeral\",\"ttl\":\"1h\"}"
-			from = index( text, "\"tools\":[" )
-			stop = index( text, "\"tool_choice\"" )
-			if ( from == 0 || stop == 0 || stop <= from ) { print "no-tools" ; exit ; }
-			at = index( substr( text, from, stop - from ), mark )
-			if ( at == 0 ) { print "no-hourly-marker" ; exit ; }
-			head = substr( text, from, at - 1 )
-			nameAt = 0 ; cursor = 1
-			while ( ( step = index( substr( head, cursor ), "{\"name\":\"" ) ) > 0 ) { nameAt = cursor + step - 1 ; cursor = nameAt + 1 ; }
-			if ( nameAt == 0 ) { print "no-name" ; exit ; }
-			rest = substr( head, nameAt + 9 )
-			print substr( rest, 1, index( rest, "\"" ) - 1 )
-		}
-	' "$1"
-}
-
-## The skillset of a scene: the team's files, a kind routine and a routine of this check, a member with all of its files, and a
-## member with a basic file alone. The team's armed file has the two sections the brief names and one it does not.
+## The scene skillset: team files, two routines, a member with every file and one with a basic file alone.
 rigSectionA="Nothing stops on its own: log, escalate, resolve"
 rigSectionB="Every message is addressed, tagged, and sent on a real channel"
 rigRoutineFile(){ ## skillset directory, the opening step's text
@@ -137,27 +68,6 @@ rigRoutineFile(){ ## skillset directory, the opening step's text
 		printf "# Routine's local procedures\n\nNone.\n\n# Routine's local rules\n\nNone.\n\n# Routine-specific tooling\n\nNone.\n\n# Maintainer Notes\n\nNone.\n"
 	} > "$1/magic-team/magic-team.rigroutine.routine.md"
 }
-## The kind routine of the rig: short, with the sections the mix reads, so that a routine's mixed text stays under the size at which the
-## reply layer keeps a result in a file (AgentsReplyLongResultCheck) and the member's own call to --get-routine-text answers whole.
-rigKindRoutine(){ ## skillset directory
-	{
-		printf -- '---\ntype: routine\nexecutors: rig-a\nmaintainers: magic-coordinator\nrequires-session-kind: coworking\n---\n# magic-team.coworking.routine — the actual procedure\n\n# Summary\n\nA rig kind routine.\n\n# Opening steps\n\n1. **rig-kind-open**: open.\n\n# Steps\n\n1. **rig-kind-work**: work.\n\n# Closure steps\n\n1. **rig-kind-close**: close.\n\n'
-		printf "# Routine's local procedures\n\nNone.\n\n# Routine's local rules\n\nNone.\n\n# Routine-specific tooling\n\nNone.\n\n# Maintainer Notes\n\nNone.\n"
-	} > "$1/magic-team/magic-team.coworking.routine.md"
-}
-rigMakeSkills(){ ## skillset directory
-	mkdir -p "$1/magic-team" "$1/rig-a" "$1/rig-c"
-	printf 'RIG-TEAM-COMMON-LINE one two\n' > "$1/magic-team/magic-team.basic.md"
-	printf '# %s\n\nRIG-TEAM-SECTION-ONE\n\n# %s\n\nRIG-TEAM-SECTION-TWO\n\n# Something else\n\nRIG-TEAM-UNNAMED\n' "$rigSectionA" "$rigSectionB" > "$1/magic-team/magic-team.armed.md"
-	printf -- '---\nname: magic-team\n---\nteam skill\n' > "$1/magic-team/SKILL.md"
-	rigKindRoutine "$1"
-	rigRoutineFile "$1" RIG-ROUTINE-OPENING
-	printf -- '---\nmaintainers: rig\n---\nRIG-A-BASIC own words\n' > "$1/rig-a/rig-a.basic.md"
-	printf -- '---\nstatus: rig\n---\nRIG-A-ARMED-BODY\n' > "$1/rig-a/rig-a.armed.md"
-	printf -- '---\nname: rig-a\n---\nmember skill\n' > "$1/rig-a/SKILL.md"
-	printf 'RIG-C-BASIC own words\n' > "$1/rig-c/rig-c.basic.md"
-	printf -- '---\nname: rig-c\n---\nmember skill\n' > "$1/rig-c/SKILL.md"
-}
 ## The brief the spawner puts first in a dispatch, as far as it tells the member what to read (spawn-brief.document.format.md).
 rigBrief="SPAWN-PREPARE-BRIEF: rig-a
 read-and-obey: read rig-a.armed.md and the routine through the skillset reader, in full, before you act. Obey them.
@@ -165,30 +75,35 @@ Read these two sections of magic-team/magic-team.armed.md with section and not t
 - {name: magic-team, file: magic-team.armed.md, section: $rigSectionA|$rigSectionB}"
 rigTask="RIG-TASK-MARKER"
 
-## One scene is one run folder: its sandbox and canned streams. Its workspace and skillset are named by the second word, and are
-## shared by the scenes that name the same one, which is how a scene finds the cache an earlier one left, and finds a source as
-## an earlier one changed it.
+## A scene is one run folder; scenes naming one workspace share its skillset and prefetch cache.
 rigSpawn="rig-spawn-one"
 rigDir="" rigWs="" rigSandbox="" rigSkills=""
 rigScene(){ ## scene name, workspace name
 	rigDir="$rigTmp/$1" ; rigWs="$rigTmp/ws-$2" ; rigSandbox="$rigDir/sandbox" ; rigSkills="$rigTmp/skills-$2"
 	mkdir -p "$rigDir" "$rigWs/.local/.agents" "$rigSandbox/input" "$rigSandbox/output"
 	printf '0' > "$rigDir/round"
-	[ -d "$rigSkills" ] || rigMakeSkills "$rigSkills"
+	[ ! -d "$rigSkills" ] || return 0
+	mkdir -p "$rigSkills/magic-team" "$rigSkills/rig-a" "$rigSkills/rig-c"
+	printf 'RIG-TEAM-COMMON-LINE one two\n' > "$rigSkills/magic-team/magic-team.basic.md"
+	printf '# %s\n\nRIG-TEAM-SECTION-ONE\n\n# %s\n\nRIG-TEAM-SECTION-TWO\n\n# Something else\n\nRIG-TEAM-UNNAMED\n' "$rigSectionA" "$rigSectionB" > "$rigSkills/magic-team/magic-team.armed.md"
+	printf -- '---\nname: magic-team\n---\nteam skill\n' > "$rigSkills/magic-team/SKILL.md"
+	## The kind routine is short, so the mixed text stays under the size the reply layer keeps in a file.
+	{
+		printf -- '---\ntype: routine\nexecutors: rig-a\nmaintainers: magic-coordinator\nrequires-session-kind: coworking\n---\n# magic-team.coworking.routine — the actual procedure\n\n# Summary\n\nA rig kind routine.\n\n# Opening steps\n\n1. **rig-kind-open**: open.\n\n# Steps\n\n1. **rig-kind-work**: work.\n\n# Closure steps\n\n1. **rig-kind-close**: close.\n\n'
+		printf "# Routine's local procedures\n\nNone.\n\n# Routine's local rules\n\nNone.\n\n# Routine-specific tooling\n\nNone.\n\n# Maintainer Notes\n\nNone.\n"
+	} > "$rigSkills/magic-team/magic-team.coworking.routine.md"
+	rigRoutineFile "$rigSkills" RIG-ROUTINE-OPENING
+	printf -- '---\nmaintainers: rig\n---\nRIG-A-BASIC own words\n' > "$rigSkills/rig-a/rig-a.basic.md"
+	printf -- '---\nstatus: rig\n---\nRIG-A-ARMED-BODY\n' > "$rigSkills/rig-a/rig-a.armed.md"
+	printf -- '---\nname: rig-a\n---\nmember skill\n' > "$rigSkills/rig-a/SKILL.md"
+	printf 'RIG-C-BASIC own words\n' > "$rigSkills/rig-c/rig-c.basic.md"
+	printf -- '---\nname: rig-c\n---\nmember skill\n' > "$rigSkills/rig-c/SKILL.md"
 }
 rigRecord(){ ## cache-prefix, routine -- the spawn record in the root of the sandbox, as the spawner writes it
 	{
 		printf -- '---\nspawn-id: %s\nparent-spawn-id: none\n' "$rigSpawn"
 		[ -z "$1" ] || printf 'cache-prefix: %s\n' "$1"
 		[ -z "$2" ] || printf 'routine: %s\n' "$2"
-		printf 'status: spawn-started\n---\n\n# Spawn session: %s\n' "$rigSpawn"
-	} > "$rigSandbox/$rigSpawn.spawn.md"
-}
-rigRecordInherited(){ ## cache-prefix, prefix-routine -- a subtask record: the parent's prefix and the routine the prefix mixes, and no routine of its own
-	{
-		printf -- '---\nspawn-id: %s\nparent-spawn-id: none\n' "$rigSpawn"
-		[ -z "$1" ] || printf 'cache-prefix: %s\n' "$1"
-		[ -z "$2" ] || printf 'prefix-routine: %s\n' "$2"
 		printf 'status: spawn-started\n---\n\n# Spawn session: %s\n' "$rigSpawn"
 	} > "$rigSandbox/$rigSpawn.spawn.md"
 }
@@ -220,8 +135,7 @@ rigChatTextStream(){ ## canned-stream file, content
 ## The run: a spawned member's harness (the spawn session id and the sandbox set), or a plain run with none.
 rigWire="AnthropicMessages"
 rigPrefetch="on"
-## Where a scene names them, the one access root all of its runs share (else the scene's folder), the zone the clock of the run reads and the
-## session the run belongs to; no word of them otherwise, so every scene before them runs as it did.
+## Empty by default: the shared access root, zone, session and cache lifetime a scene names.
 rigRoot="" rigTz="" rigSession="" rigCacheTime="" rigNoRequest=""
 rigRun(){ ## member, spawned (yes|no), further harness arguments -- the scene's streams are in place
 	local runMember="$1" runSpawned="$2" runSpawnWord="RIG_NOT_SPAWNED=1" ; shift 2
@@ -243,18 +157,18 @@ rigReq(){ ## round -- the messages of that request, as sent
 rigEscapedResult(){ ## request file
 	rigReplyBare < "$1" | LC_ALL=C awk '
 		{
-			head = "\"tool_use_id\":\"toolu_RIG\",\"content\":\"" ;
-			at = index( $0, head ) ;
-			if ( at == 0 ) { exit ; }
-			rest = substr( $0, at + length( head ) ) ;
-			out = "" ;
-			for ( k = 1 ; k <= length( rest ) ; k++ ) {
-				ch = substr( rest, k, 1 ) ;
-				if ( ch == "\\" ) { out = out ch substr( rest, k + 1, 1 ) ; k++ ; continue ; }
-				if ( ch == "\"" ) { break ; }
-				out = out ch ;
+			callHead = "\"tool_use_id\":\"toolu_RIG\",\"content\":\"" ;
+			headAt = index( $0, callHead ) ;
+			if ( headAt == 0 ) { next ; }
+			restText = substr( $0, headAt + length( callHead ) ) ;
+			outText = "" ;
+			for ( charAt = 1 ; charAt <= length( restText ) ; charAt++ ) {
+				oneChar = substr( restText, charAt, 1 ) ;
+				if ( oneChar == "\\" ) { outText = outText oneChar substr( restText, charAt + 1, 1 ) ; charAt++ ; continue ; }
+				if ( oneChar == "\"" ) { break ; }
+				outText = outText oneChar ;
 			}
-			print out ;
+			print outText ;
 		}
 	'
 }
@@ -273,7 +187,7 @@ rigScene served shared ; rigRecord "" "" ; rigTextStream "$rigDir/res.1" RIG-DON
 rigServedDir="$rigDir"
 rigAssert "the run ends normally"                                                         "$rigRunStatus" 0
 rigAssert "the first message is two text blocks, the read with a marker at its end and the task block after it, the task its last words" \
-	"$( rigIn "$( rigReq 1 )" '{"role":"user","content":[{"type":"text","text":"' ):$( rigIn "$( rigReq 1 )" '","cache_control":{"type":"ephemeral"' ):$( rigEndsWith "$( rigReq 1 )" 'RIG-TASK-MARKER"}]}]}' )" yes:yes:yes
+	"$( rigIn "$( rigReq 1 )" '{"role":"user","content":[{"type":"text","text":"' ):$( rigIn "$( rigReq 1 )" '","cache_control":{"type":"ephemeral"' ):$( case "$( rigReq 1 )" in (*'RIG-TASK-MARKER"}]}]}') printf yes ;; (*) printf no ;; esac )" yes:yes:yes
 rigAssert "three markers a request: the moving one, the floor, the member+prefetch block"  "$( rigMarkers "$rigDir/req.1" )" 3
 rigAssert "the read is the member's armed file, as the Skill tool serves it, front matter and all"  "$( rigIn "$( rigReq 1 )" 'RIG-A-ARMED-BODY' ):$( rigIn "$( rigReq 1 )" 'status: rig' )" yes:yes
 rigAssert "and nothing else: no basic file again, no team file, no tool index"             "$( rigCount "$rigDir/req.1" 'RIG-A-ARMED-BODY' ):$( rigCount "$rigDir/req.1" 'RIG-A-BASIC own words' ):$( rigIn "$( rigReq 1 )" 'RIG-TEAM-' ):$( rigIn "$( rigReq 1 )" 'Tool index' )" 1:1:no:no
@@ -285,8 +199,7 @@ rigScene read shared ; rigToolStream "$rigDir/res.1" Skill "$( rigSkillCall rig-
 rigEscaped="$( rigEscapedResult "$rigDir/req.2" )"
 rigAssert "control: a run that is no spawned session reads the armed file itself"           "$( rigIn "$rigEscaped" 'RIG-A-ARMED-BODY' )" yes
 rigAssert "and its first message is the member block then the task, three markers"     "$( rigTwoBlockTask "$rigDir/req.1" ):$( rigMarkers "$rigDir/req.1" )" yes:3
-rigFirstBlock="$( LC_ALL=C sed 's/.*"messages":\[{"role":"user","content":\[{"type":"text","text":"//' "$rigServedDir/req.1" | LC_ALL=C sed 's/","cache_control".*//' )"
-rigAssert "the first block of the spawned run holds that very text, byte for byte"          "$( [ -n "$rigEscaped" ] && rigIn "$rigFirstBlock" "$rigEscaped" )" yes
+rigAssert "the first block of the spawned run holds that very text, byte for byte"          "$( [ -n "$rigEscaped" ] && rigIn "$( LC_ALL=C sed -e 's/.*"messages":\[{"role":"user","content":\[{"type":"text","text":"//' -e 's/","cache_control".*//' "$rigServedDir/req.1" )" "$rigEscaped" )" yes
 
 echo "-- 1c. the sections the brief names come with it, and only those --"
 rigTask="$rigBrief"$'\n'"RIG-TASK-MARKER"
@@ -299,8 +212,7 @@ rigAssert "the task block is the brief and the task, after them"                
 rigAssert "the prefetch says it carried two reads"                                          "$( rigIn "$( cat "$rigDir/err" )" 'prefetched the reads of the rig-a skill' )" yes
 rigScene read-sec brief ; rigToolStream "$rigDir/res.1" Skill "$( rigSkillCall magic-team magic-team.armed.md "\"section\":\"$rigSecJson\"" )" ; rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun rig-a no
 rigEscaped="$( rigEscapedResult "$rigDir/req.2" )"
-rigFirstBlock="$( LC_ALL=C sed 's/.*"messages":\[{"role":"user","content":\[{"type":"text","text":"//' "$rigBriefDir/req.1" | LC_ALL=C sed 's/","cache_control".*//' )"
-rigAssert "the sections are what the Skill read of those sections serves, byte for byte"    "$( rigIn "$rigEscaped" 'RIG-TEAM-SECTION-ONE' ):$( [ -n "$rigEscaped" ] && rigIn "$rigFirstBlock" "$rigEscaped" )" yes:yes
+rigAssert "the sections are what the Skill read of those sections serves, byte for byte"    "$( rigIn "$rigEscaped" 'RIG-TEAM-SECTION-ONE' ):$( [ -n "$rigEscaped" ] && rigIn "$( LC_ALL=C sed -e 's/.*"messages":\[{"role":"user","content":\[{"type":"text","text":"//' -e 's/","cache_control".*//' "$rigBriefDir/req.1" )" "$rigEscaped" )" yes:yes
 
 echo "-- 2. armed at its start: the first acting call is not redirected --"
 rigTask="RIG-TASK-MARKER"
@@ -368,8 +280,7 @@ rigScene routine1 routine ; rigRecord routine magic-team.rigroutine.routine.md ;
 rigAssert "cache-prefix: routine: the first message holds the routine mixed with its kind routine, after the armed file"  "$( rigIn "$( rigReq 1 )" 'RIG-ROUTINE-OPENING' ):$( rigIn "$( rigReq 1 )" 'rig-own-work' ):$( rigIn "$( rigReq 1 )" 'RIG-A-ARMED-BODY' )" yes:yes:yes
 rigAssert "in the same block, so three markers still"                                       "$( rigMarkers "$rigDir/req.1" )" 3
 rigAssert "the routine text is kept in an entry of its own"                                "$( [ -f "$rigWs/.local/agents/prefetch/routine.magic-team.rigroutine.routine.md" ] && printf kept || printf missing )" kept
-## Reproducible, for the cache (Constraint 3): the same routine built again, in another workspace and another session some seconds later, is the same bytes,
-## in the entry and in the block of the first message.
+## The same routine built again, elsewhere and later, is the same bytes, in the entry and the first message.
 rigRoutineBlock(){ ## request file -- the routine's block of the first message as sent: from its marker to the run's own paths, which the notes after it name
 	LC_ALL=C sed -e 's/.*"messages":\[//' -e 's/.*read for you before your task://' -e "s#$rigTmp.*##" "$1"
 }
@@ -395,10 +306,8 @@ rigScene routine6 routine ; rm -f "$rigSandbox/$rigSpawn.spawn.md" ; rigTextStre
 rigAssert "no record at all: the armed file alone"                                         "$( rigIn "$( rigReq 1 )" 'RIG-ROUTINE-' ):$( rigIn "$( rigReq 1 )" 'RIG-A-ARMED-BODY' )" no:yes
 
 echo "-- 5b. a later read of the routine: the same one line, while the mixed text is unchanged --"
-rigSession="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh"
-rigGetText='bash "'"$rigSession"'" --get-routine-text magic-team.rigroutine.routine.md'
 rigBashJson(){ ## the Bash call that runs --get-routine-text, in the scene's own folder, which is an access root of the run
-	printf '{"cwd":"%s","command":%s}' "$rigDir" "$( printf '%s' "$rigGetText" | LC_ALL=C sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/^/"/' -e 's/$/"/' )"
+	printf '{"cwd":"%s","command":%s}' "$rigDir" "$( printf '%s' "bash \"$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh\" --get-routine-text magic-team.rigroutine.routine.md" | LC_ALL=C sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/^/"/' -e 's/$/"/' )"
 }
 rigScene rd rd ; rigRecord routine magic-team.rigroutine.routine.md ; rigToolStream "$rigDir/res.1" Skill "$( rigSkillCall magic-team magic-team.rigroutine.routine.md )" ; rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun rig-a yes
 rigAssert "the routine file, read whole: one line, and the routine's text is in the context once"  "$( rigIn "$( rigReq 2 )" "$rigOneLine" ):$( rigCount "$rigDir/req.2" 'RIG-ROUTINE-OPENING' )" yes:1
@@ -420,21 +329,16 @@ rigAssert "the routine changed after the prefetch: --get-routine-text prints its
 rigAssert "and the file read too"                                                          "$( rigIn "$( rigReq 4 )" "$rigOneLine" ):$( rigCount "$rigDir/req.4" 'RIG-ROUTINE-CHANGED' )" no:3
 
 echo "-- 5c. the member layer, at the start of the first user block, says what it read is in the first message and the run is armed --"
-rigSystemOf(){ ## request file -- the team system of the request (one string), the rig's own path neutralised
-	LC_ALL=C sed -e 's/.*"system":"//' -e 's/","tools":.*//' -e "s#$rigTmp#<rig>#g" "$1"
-}
 rigRoot="$rigWs"
 rigScene sys shared ; rigRecord "" "" ; rigTextStream "$rigDir/res.1" RIG-DONE ; rigRun rig-a yes
-rigSys="$( rigSystemOf "$rigDir/req.1" )"
 rigMember="$( rigMemberLayer "$rigDir/req.1" )"
-rigAssert "the team system carries the team's basic; the member layer carries the one conditional sentence: prefetched means armed, otherwise read it"  "$( rigIn "$rigSys" 'RIG-TEAM-COMMON-LINE' ):$( rigIn "$rigMember" 'Your own rig-a.armed.md is what arms you. Where the tooling has already put what that read would give you into your first message, ahead of your task, you are armed and do not read it again. Otherwise read it with the Skill tool, name rig-a and file rig-a.armed.md, before your first acting call.' )" yes:yes
+rigAssert "the team system carries the team's basic; the member layer carries the one conditional sentence: prefetched means armed, otherwise read it"  "$( rigIn "$( LC_ALL=C sed -e 's/.*"system":"//' -e 's/","tools":.*//' -e "s#$rigTmp#<rig>#g" "$rigDir/req.1" )" 'RIG-TEAM-COMMON-LINE' ):$( rigIn "$rigMember" 'Your own rig-a.armed.md is what arms you. Where the tooling has already put what that read would give you into your first message, ahead of your task, you are armed and do not read it again. Otherwise read it with the Skill tool, name rig-a and file rig-a.armed.md, before your first acting call.' )" yes:yes
 rigAssert "it names no sections where none are carried, and no longer says the file is not included"  "$( rigIn "$rigMember" 'sections' ):$( rigIn "$rigMember" 'not included here' )" no:no
 rigAssert "it names no routine where none is carried, and does not mention a cache or a prefetch"  "$( rigIn "$rigMember" 'your routine' ):$( rigIn "$rigMember" 'cache' ):$( rigIn "$rigMember" 'prefetch' )" no:no:no
 rigMemberPlain="$rigMember"
 rigTask="$rigBrief"$'\n'"RIG-TASK-MARKER"
 rigScene sys-brief shared ; rigRecord "" "" ; rigTextStream "$rigDir/res.1" RIG-DONE ; rigRun rig-a yes
-rigMemberBrief="$( rigMemberLayer "$rigDir/req.1" )"
-rigAssert "with the sections carried, the member layer still names none of them: it is the plain run's byte for byte"  "$( [ -n "$rigMemberPlain" ] && [ "$rigMemberPlain" = "$rigMemberBrief" ] && printf same || printf differ ):$( rigIn "$( cat "$rigDir/req.1" )" 'RIG-TEAM-SECTION-ONE' )" same:yes
+rigAssert "with the sections carried, the member layer still names none of them: it is the plain run's byte for byte"  "$( [ -n "$rigMemberPlain" ] && [ "$rigMemberPlain" = "$( rigMemberLayer "$rigDir/req.1" )" ] && printf same || printf differ ):$( rigIn "$( cat "$rigDir/req.1" )" 'RIG-TEAM-SECTION-ONE' )" same:yes
 rigTask="RIG-TASK-MARKER"
 rigScene sys-routine shared ; rigRecord routine magic-team.rigroutine.routine.md ; rigTextStream "$rigDir/res.1" RIG-DONE ; rigRun rig-a yes
 rigMemberRoutine="$( rigMemberLayer "$rigDir/req.1" )"
@@ -463,30 +367,29 @@ echo "-- 7. the chat-completions wire: the same text as one string --"
 rigWire="OpenAiChat"
 rigScene chat shared ; rigRecord "" "" ; rigChatTextStream "$rigDir/res.1" RIG-DONE ; rigRun rig-a yes
 rigAssert "the user message is one string: the read, then the task"                        "$( rigIn "$( cat "$rigDir/req.1" )" 'RIG-A-ARMED-BODY' ):$( rigIn "$( cat "$rigDir/req.1" )" 'RIG-TASK-MARKER"}' ):$( rigCount "$rigDir/req.1" 'cache_control' )" yes:yes:0
-rigAssert "in that order"                                                                  "$( LC_ALL=C awk 'BEGIN { RS = "\001" ; } { a = index( $0, "RIG-A-ARMED-BODY" ) ; b = index( $0, "RIG-TASK-MARKER" ) ; print ( a > 0 && b > a ) ? "ordered" : "not" ; }' "$rigDir/req.1" )" ordered
-rigAssert "the run's own roots are in the user message between the read and the task, and the system message names neither the sandbox nor the spawn"  "$( LC_ALL=C awk 'BEGIN { RS = "\001" ; } { u = index( $0, "\"role\":\"user\"" ) ; a = index( $0, "RIG-A-ARMED-BODY" ) ; r = index( $0, "sessions/rig-spawn-one/results" ) ; b = index( $0, "RIG-TASK-MARKER" ) ; print ( u > 0 && a > u && r > a && b > r && index( substr( $0, 1, u ), "rig-spawn-one" ) == 0 && index( substr( $0, 1, u ), "/sandbox" ) == 0 ) ? "ordered" : "not" ; }' "$rigDir/req.1" )" ordered
+rigAssert "in that order"                                                                  "$( LC_ALL=C awk 'BEGIN { RS = "\001" ; } { armedAt = index( $0, "RIG-A-ARMED-BODY" ) ; taskAt = index( $0, "RIG-TASK-MARKER" ) ; print ( armedAt > 0 && taskAt > armedAt ) ? "ordered" : "not" ; }' "$rigDir/req.1" )" ordered
+rigAssert "the run's own roots are in the user message between the read and the task, and the system message names neither the sandbox nor the spawn"  "$( LC_ALL=C awk 'BEGIN { RS = "\001" ; } { userAt = index( $0, "\"role\":\"user\"" ) ; armedAt = index( $0, "RIG-A-ARMED-BODY" ) ; rootAt = index( $0, "sessions/rig-spawn-one/results" ) ; taskAt = index( $0, "RIG-TASK-MARKER" ) ; print ( userAt > 0 && armedAt > userAt && rootAt > armedAt && taskAt > rootAt && index( substr( $0, 1, userAt ), "rig-spawn-one" ) == 0 && index( substr( $0, 1, userAt ), "/sandbox" ) == 0 ) ? "ordered" : "not" ; }' "$rigDir/req.1" )" ordered
 rigAssert "the team's basic file is in the system message once"                            "$( rigCount "$rigDir/req.1" 'RIG-TEAM-COMMON-LINE' )" 1
 rigWire="AnthropicMessages"
 
 echo "-- 8. two spawns of one member: the same bytes through the prefetch marker, apart in the task block alone --"
-## What is of one run alone -- its sandbox and results roots, the sentence of a spawned session, the MCP note -- is not in the system text: it is
-## the task block's, after the marker, so the system text and the prefetch block are the same for every spawn of a member (the input token cache).
+## What is of one run alone is in the task block, after the marker, so every spawn of a member sends one head.
 rigPfEnd(){ ## request file -- the byte at which the marker that ends the prefetch block ends
-	LC_ALL=C awk 'BEGIN { RS = "\001" ; mark = "\"cache_control\":{\"type\":\"ephemeral\"" ; } { m = index( $0, "\"messages\":[" ) ; k = index( substr( $0, m ), mark ) ; print m + k - 1 + length( mark ) - 1 ; }' "$1"
+	LC_ALL=C awk 'BEGIN { RS = "\001" ; markText = "\"cache_control\":{\"type\":\"ephemeral\"" ; } { messagesAt = index( $0, "\"messages\":[" ) ; markAt = index( substr( $0, messagesAt ), markText ) ; print messagesAt + markAt - 1 + length( markText ) - 1 ; }' "$1"
 }
 rigTask="$rigBrief"$'\n'"RIG-TASK-ONE"
 rigSpawn="rig-spawn-two" rigSession="rig-session-two" rigTz="Pacific/Kiritimati"
-rigScene twin1 twin ; rigRoot="$rigWs" ; rigRecord "" "" ; rigTextStream "$rigDir/res.1" RIG-DONE ; rigRun rig-a yes ; rigTwinOne="$rigDir"
+rigScene twin1 twin ; rigRoot="$rigWs" ; rigRecord "" "" ; rigTextStream "$rigDir/res.1" RIG-DONE ; rigRun rig-a yes ; rigTwinOne="$rigDir" ; rigOneStatus="$rigRunStatus"
 rigTask="$rigBrief"$'\n'"RIG-TASK-TWO is another task, and a longer one"
 rigSpawn="rig-spawn-three" rigSession="rig-session-three" rigTz="Etc/GMT+12"
-rigScene twin2 twin ; rigRoot="$rigWs" ; rigRecord "" "" ; rigTextStream "$rigDir/res.1" RIG-DONE ; rigRun rig-a yes ; rigTwoStatus="$rigRunStatus"
+rigScene twin2 twin ; rigRoot="$rigWs" ; rigRecord "" "" ; rigTextStream "$rigDir/res.1" RIG-DONE ; rigRun rig-a yes
 rigTwinTwo="$rigDir"
 rigSpawn="rig-spawn-one" rigSession="" rigTz="" rigRoot="" ; rigTask="RIG-TASK-MARKER"
 rigPfEndOne="$( rigPfEnd "$rigTwinOne/req.1" )" ; rigPfEndTwo="$( rigPfEnd "$rigTwinTwo/req.1" )"
 head -c "$rigPfEndOne" "$rigTwinOne/req.1" > "$rigTmp/twin.head.1" ; head -c "$rigPfEndTwo" "$rigTwinTwo/req.1" > "$rigTmp/twin.head.2"
 tail -c +"$(( rigPfEndOne + 1 ))" "$rigTwinOne/req.1" > "$rigTmp/twin.task.1" ; tail -c +"$(( rigPfEndTwo + 1 ))" "$rigTwinTwo/req.1" > "$rigTmp/twin.task.2"
 rigDiffAt="$( cmp -l "$rigTwinOne/req.1" "$rigTwinTwo/req.1" 2> /dev/null | sed -n 1p | LC_ALL=C awk '{ print $1 ; }' )"
-rigAssert "both runs end normally, and each is a spawned session of its own: not the same session, sandbox or zone"  "$rigRunStatus:$rigTwoStatus:$( [ "$rigTwinOne/sandbox" != "$rigTwinTwo/sandbox" ] && printf apart )" 0:0:apart
+rigAssert "both runs end normally, and each is a spawned session of its own: not the same session, sandbox or zone"  "$rigOneStatus:$rigRunStatus:$( [ "$rigTwinOne/sandbox" != "$rigTwinTwo/sandbox" ] && printf apart )" 0:0:apart
 rigAssert "the first message is two blocks with three markers, the same in both"                  "$( rigMarkers "$rigTwinOne/req.1" ):$( rigMarkers "$rigTwinTwo/req.1" ):$( [ "$rigPfEndOne" = "$rigPfEndTwo" ] && printf same )" 3:3:same
 rigAssert "the two requests are the same bytes through the marker that ends the prefetch block"  "$( cmp -s "$rigTmp/twin.head.1" "$rigTmp/twin.head.2" && printf same || printf differ )" same
 rigAssert "what is the same is the tools, the common block, the member's own text and the reads: it holds the armed file, once"  "$( LC_ALL=C grep -o -F 'RIG-TEAM-COMMON-LINE' "$rigTmp/twin.head.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F 'RIG-A-BASIC own words' "$rigTmp/twin.head.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F 'RIG-A-ARMED-BODY' "$rigTmp/twin.head.1" | awk 'END { print NR + 0 ; }' )" 1:1:1
@@ -498,7 +401,7 @@ rigAssert "the sentence of a spawned session, that it never ends on its own, is 
 rigAssert "the root all the runs of the workspace share stays in the system text: among the access roots, and the write roots"  "$( LC_ALL=C grep -o -F "$rigWs" "$rigTmp/twin.head.1" | awk 'END { print NR + 0 ; }' )" 2
 rigAssert "the task is the task block's last words, after the run's own roots"                    "$( rigIn "$( cat "$rigTmp/twin.task.1" )" 'RIG-TASK-ONE"}]' ):$( rigIn "$( cat "$rigTmp/twin.task.2" )" 'RIG-TASK-TWO is another task, and a longer one"}]' )" yes:yes
 
-echo "-- 9. the lifetime the cache markers ask for (F10.7) --"
+echo "-- 9. the lifetime the cache markers ask for --"
 rigTask="RIG-TASK-MARKER"
 rigSpawn="rig-spawn-ttl"
 rigTtl(){ ## scene name, the lifetime asked (empty: none) -- the request of a spawned run, its root the workspace's
@@ -510,22 +413,33 @@ rigTtl ttl-five 5m ; rigTtlFive="$rigDir"
 rigTtl ttl-hour 1h ; rigTtlHour="$rigDir"
 rigPlain='"cache_control":{"type":"ephemeral"}'
 rigHourly='"cache_control":{"type":"ephemeral","ttl":"1h"}'
-## The ruling (S26 10): the armed floor's two markers ask the hour and the growing tail's moving marker keeps the
-## provider's own five minutes, which it asks for by saying nothing. Asking 5m drops the floor to the provider's own
-## too, and 1h puts the hour on every marker, as the preset always did.
+## Unset: the floor's two markers ask the hour and the moving one stays plain; 5m makes all plain, 1h all hourly.
 rigAssert "unset: the floor's two markers ask the hour and the moving one stays plain"  "$( rigMarkers "$rigTtlNone/req.1" ):$( rigCount "$rigTtlNone/req.1" "$rigHourly" ):$( rigCount "$rigTtlNone/req.1" "$rigPlain" ):$( rigCount "$rigTtlNone/req.1" '"ttl"' )" 3:2:1:2
-rigFloorMarked(){ ## file -- floor where the hour stands on one of the floor's own tools, wrong where it is MCP's or absent
-	case "$( rigHourlyTool "$1" )" in
-		mcp__*|no-*) printf 'wrong' ;;
-		*) printf 'floor' ;;
-	esac
-}
-rigAssert "the floor's own tool carries the hour, never one the workspace's MCP server adds"  "$( rigFloorMarked "$rigTtlNone/req.1" )" floor
+## Where the hour stands in the tools array, the name before it is one of the floor's own tools, never MCP's.
+case "$( LC_ALL=C awk '
+	{ bodyText = bodyText $0 ; }
+	END {
+		hourMark = "\"cache_control\":{\"type\":\"ephemeral\",\"ttl\":\"1h\"}"
+		toolsFrom = index( bodyText, "\"tools\":[" )
+		toolsStop = index( bodyText, "\"tool_choice\"" )
+		if ( toolsFrom == 0 || toolsStop == 0 || toolsStop <= toolsFrom ) { print "no-tools" ; exit ; }
+		markAt = index( substr( bodyText, toolsFrom, toolsStop - toolsFrom ), hourMark )
+		if ( markAt == 0 ) { print "no-hourly-marker" ; exit ; }
+		headText = substr( bodyText, toolsFrom, markAt - 1 )
+		nameAt = 0 ; scanAt = 1
+		while ( ( nextStep = index( substr( headText, scanAt ), "{\"name\":\"" ) ) > 0 ) { nameAt = scanAt + nextStep - 1 ; scanAt = nameAt + 1 ; }
+		if ( nameAt == 0 ) { print "no-name" ; exit ; }
+		restText = substr( headText, nameAt + 9 )
+		print substr( restText, 1, index( restText, "\"" ) - 1 )
+	}
+' "$rigTtlNone/req.1" )" in
+	mcp__*|no-*|'') rigAssert "the floor's own tool carries the hour, never one the workspace's MCP server adds" wrong floor ;;
+	*) rigAssert "the floor's own tool carries the hour, never one the workspace's MCP server adds" floor floor ;;
+esac
 rigAssert "5m is the provider's own and says nothing: no marker of the request carries a ttl"  "$( rigCount "$rigTtlFive/req.1" '"ttl"' ):$( rigMarkers "$rigTtlFive/req.1" )" 0:3
 rigAssert "asked for 5m, every marker is plain and no ttl is anywhere in the request"    "$( rigCount "$rigTtlFive/req.1" '"ttl"' ):$( rigCount "$rigTtlFive/req.1" "$rigPlain" ):$( rigMarkers "$rigTtlFive/req.1" )" 0:3:3
 rigAssert "1h: all three markers of the run carry the ttl -- the moving one, the end of the floor, the end of the member+prefetch block -- and none is plain"  "$( rigCount "$rigTtlHour/req.1" "$rigHourly" ):$( rigCount "$rigTtlHour/req.1" "$rigPlain" ):$( rigCount "$rigTtlHour/req.1" '"cache_control":{' )" 3:0:3
-## The moving marker is the only marker the lifetime still reaches: with it set back to the provider's own 5m, the hour-asked
-## request is the unset one through the prefetch marker, byte for byte.
+## The moving marker set back to 5m makes the hour-asked request the unset one through the prefetch marker.
 rigMoved(){ ## request file -- the request through its prefetch marker, the body's moving marker normalised to the plain one
 	head -c "$( rigPfEnd "$1" )" "$1" | LC_ALL=C sed 's/"stream":true,"cache_control":{"type":"ephemeral","ttl":"1h"}/"stream":true,"cache_control":{"type":"ephemeral"}/'
 }
@@ -545,9 +459,9 @@ rigSpawn="rig-spawn-one"
 
 echo "-- 10. magic-team.work-duty: extended, so the harness does not preload the routine --"
 rigWorkDuty="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team"
-rigAssert "the routine declares cache-prefix: extended (AgentsToolsRoutineKey)"  "$( . "$rigHere/routine/AgentsTools.RoutineRequirements.include" ; AgentsToolsRoutineKey "$rigWorkDuty/magic-team.work-duty.routine.md" cache-prefix )" extended
+rigWdPolicy="$( . "$( LC_ALL=C grep -l '^AgentsToolsRoutineKey()' "$rigHere"/*/*.include )" && AgentsToolsRoutineKey "$rigWorkDuty/magic-team.work-duty.routine.md" cache-prefix )"
+rigAssert "the routine declares cache-prefix: extended (AgentsToolsRoutineKey)"  "$rigWdPolicy" extended
 rigAssert "and the validator takes the file"                                              "$( MDLT_ORIGIN="$MDLT_ORIGIN" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-doc-validate routine "$rigWorkDuty/magic-team.work-duty.routine.md" > /dev/null 2>&1 ; printf 'rc=%s' "$?" )" rc=0
-rigWdPolicy="$( . "$rigHere/routine/AgentsTools.RoutineRequirements.include" ; AgentsToolsRoutineKey "$rigWorkDuty/magic-team.work-duty.routine.md" cache-prefix )"
 rigScene wd wd ; rigRecord "$rigWdPolicy" magic-team.work-duty.routine.md
 cp "$rigWorkDuty/magic-team.work-duty.routine.md" "$rigWorkDuty/magic-team.standalone.routine.md" "$rigSkills/magic-team/"
 rigTextStream "$rigDir/res.1" RIG-DONE ; rigRun rig-a yes
@@ -555,7 +469,9 @@ rigAssert "a run of it carries the armed file and NOT the routine: the dispatch 
 rigAssert "three markers a request, no team+ block, and no member+ block: the rig member has no reference file"                        "$( rigMarkers "$rigDir/req.1" ):$( rigCount "$rigDir/req.1" '## Team+' ):$( rigCount "$rigDir/req.1" '## Member+' )" 3:0:0
 rigScene wd-none wd ; rigRecord "" magic-team.work-duty.routine.md ; rigTextStream "$rigDir/res.1" RIG-DONE ; rigRun rig-a yes
 rigAssert "control: a record with no policy carries no routine either, the armed file alone"  "$( rigCount "$rigDir/req.1" '**work-the-input**' ):$( rigIn "$( rigReq 1 )" 'RIG-A-ARMED-BODY' )" 0:yes
-rigScene wd-inherit wd ; rigRecordInherited routine magic-team.work-duty.routine.md ; rigTextStream "$rigDir/res.1" RIG-DONE ; rigRun rig-a yes
+rigScene wd-inherit wd
+printf -- '---\nspawn-id: %s\nparent-spawn-id: none\ncache-prefix: routine\nprefix-routine: magic-team.work-duty.routine.md\nstatus: spawn-started\n---\n\n# Spawn session: %s\n' "$rigSpawn" "$rigSpawn" > "$rigSandbox/$rigSpawn.spawn.md"
+rigTextStream "$rigDir/res.1" RIG-DONE ; rigRun rig-a yes
 rigAssert "a routine-policy subtask names the routine as prefix-routine, and the harness preloads its mixed text"  "$( rigCount "$rigDir/req.1" '**work-the-input**' ):$( rigCount "$rigDir/req.1" '### session-start' ):$( rigIn "$( rigReq 1 )" 'RIG-A-ARMED-BODY' )" 1:1:yes
 
 echo "-- 11. a work-duty dispatch keeps its run notes last, after its variables --"

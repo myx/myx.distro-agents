@@ -116,7 +116,7 @@ So a caller's three moves are one handle each: read it with `TaskOutput`, watch 
 Each moment has its own path to the run.
 
 - During a call, the task's own watcher reads the floor every `MDAT_TOOL_TASK_RECHECK` seconds, 20 by default, and signals the waiting shell when it finds one. `sh-lib/session/AgentsTools.ToolTask.include:144` to `:155`.
-- At the turn's end, a run that is a work-duty, or is not the last one of its session running, makes an idle wait instead of ending. `sh-lib/harness/AgentsUniversalHarness.sh:2456` to `:2476`.
+- At the turn's end, a run that is a work-duty, or is not the last one of its session running, makes an idle wait instead of ending. `sh-lib/harness/AgentsUniversalHarness.sh:1701` to `:1712`.
 - While the run sleeps, the idle wait holds outside the model and wakes on an arrival or on its keepalive round. `sh-lib/harness/AgentsHarnessCheckpoint.include:430`, and the keepalive at `:260` to `:266`.
 
 ## The one address a message carries
@@ -130,7 +130,7 @@ One value names a channel on one comms service: `<service>:<address>[:<ts>]`. `s
 
 The same value reaches a board item, an inbox item and the chat file unchanged. A message's own id is `<service>:<container>:<message-id>`, which is what a reply targets.
 
-The comms cache keeps that same id as a folder name, with the service repeated as its partition: `slack:<channel>` is `.local/cache/comms/slack/slack-<channel>`. `sh-lib/comms/AgentsTools.CommsCache.include:2` to `:5`, built at `:24` to `:27`. Inside it, one line a message in its UTC month's `messages.txt`, the ts in the first field. `AgentsTools.CommsCache.include:14`, `:352`.
+The comms cache keeps that same id as a folder name, with the service repeated as its partition: `slack:<channel>` is `.local/cache/comms/slack/slack-<channel>`. `sh-lib/comms/AgentsTools.CommsCache.include:2` to `:4`, built at `:9` to `:13`. Inside it, one line a message in its UTC month's `messages.txt`, the ts in the first field. `AgentsTools.CommsCache.include:3`, `:645`.
 
 ## Which sources a wait watches
 
@@ -167,7 +167,7 @@ A wake is a signal that makes a sleeping wait look.
 A rewind is a return to an earlier point of the conversation.
 
 - A snapshot is a name for the conversation at a turn boundary, never inside a round. `sh-lib/harness/AgentsHarnessCheckpoint.include:8` to `:11`.
-- The `--idle-wait` wait is the harness's own idle wait, made where the model would have made it. When it returns quiet at the keepalive round, the conversation returns to its checkpoint, `opening` where held, else `armed`. `AgentsHarnessIdleWait` at `AgentsHarnessCheckpoint.include:430`, called at `sh-lib/harness/AgentsUniversalHarness.sh:2473`, and the keepalive at `AgentsHarnessCheckpoint.include:260` to `:266`.
+- The `--idle-wait` wait is the harness's own idle wait, made where the model would have made it. When it returns quiet at the keepalive round, the conversation returns to its checkpoint, `opening` where held, else `armed`. `AgentsHarnessIdleWait` at `AgentsHarnessCheckpoint.include:448`, called at `sh-lib/harness/AgentsUniversalHarness.sh:1711`, and the keepalive at `AgentsHarnessCheckpoint.include:260` to `:266`.
 
 So a wake changes what the run looks at, and a rewind changes how much conversation it pays for.
 

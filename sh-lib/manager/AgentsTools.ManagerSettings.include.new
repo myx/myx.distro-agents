@@ -1,0 +1,420 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## The declarations, readers and writers of this workspace's settings, for the --manager-config-* operations and other
+## readers of one function. A credential is printed in one form only, and every line of a scope is never asked of the
+## setting reader, since that form prints a secret like any value (MAGIC.md, "AgentsTools.ManagerSettings.include").
+
+## The interface settings are .local's declaration; the labels and rows below expand it, so it loads with this file.
+[ -n "${localManagerInterfaceLabels:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerInterface.include"
+
+## The subjects of the digest, printed in this order whatever order they are asked in.
+agentsManagerConfigSubjects="workspace cli systems loop scopes interface console control"
+
+## THE LABELS: `<subject>|<group>|<key>|<label>|<belongs>|<description>`, the first row that fits a line names it (MAGIC.md).
+agentsManagerConfigLabels="workspace|||Workspace Paths||
+workspace|paths||Workspace Folders||
+workspace|places||Registered Places||
+workspace|mode||Workspace Role||
+workspace|paths|workspace-root|Workspace Root|configuration|The root folder of this workspace, which every path of the tooling starts from. It is where the workspace was installed.
+workspace|paths|tooling-origin|Tooling Origin|configuration|The source tree the tooling runs from. It follows the console origin of the workspace, at the next start of a console.
+workspace|paths|team-data-root|Team Data Root|configuration|The folder that holds the board and the inboxes of the team. It follows the team data directory the owner setup saves.
+workspace|paths|session-records|Session Records|configuration|The folder the record of every started run is kept in. The tooling makes it at the first start of a run.
+workspace|paths|session-stores|Session Stores|configuration|The folder each session keeps its own store in. The tooling makes it at the first session.
+workspace|paths|settings|Scope Settings Folder|configuration|The folder that holds one settings file for each scope, the team's and each member's. Only its owner and its group can read it.
+workspace|mode|MDAT_WORKSPACE_MODE|Workspace Mode|configuration|What this workspace is to the team. Just agents: it works inline and can start sessions with the native consoles of this computer, but keeps no documents, no reflections and the like. Remote rig client: it will start sessions on a remote rig or dispatch documents to it; that is not built yet, so it acts as just agents for now. Team rig: it is a rig itself, which uses and maintains the team data here, with a shared persistence for it or none. The installer of the workspace sets it in the settings of the team, and where nothing sets it the workspace is just agents.
+workspace|mode|full-team-rig|Full Team Rig|configuration|Whether this workspace is a full team rig: a team rig whose team data has a shared persistence configured, today a git remote. Only a full team rig checks the team data and the main loop and judges them. It is measured at the call.
+workspace|places|*|Registered Place {name}|configuration|The path of the place registered under this name. A place is registered and forgotten by the owner's own operations, or declared by a project.
+cli|||CLI Presets and Tiers||
+cli|workspace||Workspace Defaults||
+cli|*||{name}||
+cli|workspace|SPAWN_HARNESS_TIER|Spawn Harness Tier|configuration|The tier a harness leg is asked for at a start. What it may be is each leg's own, so it is set by the owner setup.
+cli|workspace|WAIT_ROUND_SECONDS|Wait Round Seconds|configuration|How long a wait that brings nothing runs before it comes back, for every CLI service. A round longer than a CLI allows ends the waits of running sessions, so it is set by the owner setup.
+cli|workspace|WAIT_COLLECT_SECONDS|Wait Collect Seconds|configuration|How long the work-duty input scan collects the team channel before it returns, in seconds. A tagged message ends the collect at once. A minute when it is not set.
+cli|workspace|WAIT_MENTIONS_SEARCHER|Wait Mentions Searcher|configuration|The team member whose user token searches the mentions of a member that may not search them itself. The team coordinator searches when it is not set.
+cli|workspace|spawn-settings-workspace|Spawn Settings Workspace|configuration|The workspace the spawn settings are read from. It is found at the call, from the settings of the team.
+cli|*|present|CLI Present|configuration|Whether this vendor CLI is on the machine, with the path of its binary. It is measured at the call.
+cli|*|usable|CLI Usable|configuration|Whether a start on this CLI can work: a harness leg with one of its credentials set, a vendor CLI where its binary is. It is measured at the call.
+cli|*|wait-round|CLI Wait Round|configuration|How long a wait runs on this CLI before it comes back, in seconds: the round of the workspace where one is set, else the CLI's own.
+cli|*|*|{words}|configuration|A credential the harness leg of this CLI reads. If it is set, its first quarter is shown and the rest is masked. The owner setup saves it.
+systems|||Outside Systems||
+systems|*||{name}||
+systems|*|-|No Scope Configured|configuration|No scope of this workspace holds a setting of this system, so no member reaches it from here.
+systems|slack|SLACK_*|{words}|configuration|A setting of this outside system as the scope named as its source holds it, with its value. A credential shows its first quarter and the rest masked. The settings of a scope are changed in its Scope Settings.
+systems|email|EMAIL_*|{words}|configuration|A setting of this outside system as the scope named as its source holds it, with its value. A credential shows its first quarter and the rest masked. The settings of a scope are changed in its Scope Settings.
+systems|jira|JIRA_*|{words}|configuration|A setting of this outside system as the scope named as its source holds it, with its value. A credential shows its first quarter and the rest masked. The settings of a scope are changed in its Scope Settings.
+systems|confluence|CONFLUENCE_*|{words}|configuration|A setting of this outside system as the scope named as its source holds it, with its value. A credential shows its first quarter and the rest masked. The settings of a scope are changed in its Scope Settings.
+systems|trello|TRELLO_*|{words}|configuration|A setting of this outside system as the scope named as its source holds it, with its value. A credential shows its first quarter and the rest masked. The settings of a scope are changed in its Scope Settings.
+systems|google|GOOGLE_*|{words}|configuration|A setting of this outside system as the scope named as its source holds it, with its value. A credential shows its first quarter and the rest masked. The settings of a scope are changed in its Scope Settings.
+systems|*|*|Scope {name}|configuration|Whether this scope holds the settings of this system, with the keys it still lacks. Its settings stand under it, each with its value.
+loop|||Main Loop||
+loop|main-loop||Main Loop State||
+loop|main-loop|state-file|Main Loop State File|configuration|The file the main loop leaves after every iteration. It says how the last one ended and when.
+loop|main-loop|MAIN_LOOP_*|{words}|configuration|What the last iteration of the main loop left in its state file. The loop writes it, and nothing reads a change made by hand.
+scopes|||Scope Settings||
+scopes|*||{name}||
+scopes|*|*|{words}|settings|A setting of this scope, saved in its own settings file. It is changed inline in the scope's Scope Settings, and a credential among them shows its first quarter and masks the rest.
+$localManagerInterfaceLabels
+console|||Console Behaviour||
+console|history||Shell History||
+console|origin||Tooling Origin||
+console|detail||Tool Verbosity||
+console|history|MDLT_CONSOLE_HISTORY|Console History Type|settings|Where a console of this workspace keeps the shell history of this user. A change is read by each console at its next start, and what a console wrote already stays in the file it wrote.
+console|origin|MDLT_CONSOLE_ORIGIN|Console Tooling Origin|settings|Which code every console of this workspace runs, from its next start: its own installed copy, or the tooling of a workspace that has it. A console and a session that run already keep what they started with, and it is changed for everybody who works here. An origin whose tooling is older or broken can leave every console of this workspace unable to start, the manager among them: then take the line of this key out of the settings file of the workspace by hand.
+console|detail|MDLT_CONSOLE_DETAIL|Console Verbosity|settings|How much the tools say of what they do in a console this user starts: nothing more, each step, or every detail for finding a fault. It is read at the next start of a console, and today by the agents console alone: the other consoles of the family do not read it yet.
+control|||Session Control||
+control|request||Control Request||
+control|kill||Control Kill||
+control|channel||Root Harness Channel||
+control|request|SESSION_CONTROL_REQUEST_SECONDS|Control Request Seconds|settings|How many seconds a console waits for the control thread of a session to take a request. After that the console takes the request back and carries it out itself, and a change is read at the next request.
+control|kill|SESSION_CONTROL_KILL_SECONDS|Control Kill Seconds|settings|How many seconds the carrying out of a kill request may take before it ends its own work. A change is read at the next request, by the console and by the control thread.
+control|channel|ROOT_HARNESS_VERBOSITY|Root Harness Verbosity|settings|Which external channel the copy of a root-harness session lives on: nothing beyond its own printback output, the tooling's own event-track thread, or a session thread in the team channel. It is read when a session is minted, so a change is the next session's, and it never changes where a message that names an address goes.
+control|channel|SECURITY_TIER_DEFAULT|Security Tier Default|settings|The tier a session records where neither its spawn nor its routine names one: the four are private, system, shared and public. It is read when a session is minted, so a change is the next session's, and a running session keeps the tier it recorded."
+
+type AgentsToolsWorkspaceMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
+
+## The words of a key that stand whole in capitals in a label made of the key's own words.
+agentsManagerConfigLabelCapitals="API CLI ID IMAP SMTP URL UTC XAI"
+
+## Whether a key is a credential, decided here alone: the catalogue marks it secret, or a harness leg reads it.
+AgentsToolsManagerConfigKeySecret(){ ## key
+	local secretSpec secretFile secretLegs=""
+	type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
+	secretSpec="$( AgentsToolsOwnerSetupOptionSpec "$1" )" || :
+	if [ -n "$secretSpec" ] ; then
+		secretSpec="${secretSpec#*|}" ; secretSpec="${secretSpec#*|}"
+		[ "${secretSpec%%|*}" != "secret" ] || return 0
+	fi
+	if [ -z "${agentsManagerConfigLegKeys+x}" ] ; then
+		for secretFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
+			secretLegs="$secretLegs $( LC_ALL=C sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "$secretFile" 2> /dev/null | LC_ALL=C tr -c 'A-Z0-9_' ' ' || : )"
+		done
+		agentsManagerConfigLegKeys="$secretLegs "
+	fi
+	case "$agentsManagerConfigLegKeys" in *" $1 "*) return 0 ;; esac
+	return 1
+}
+
+## The last line of a scope that sets a key, by the setting reader of the sibling package.
+AgentsToolsManagerConfigValue(){ ## scope, key
+	(
+		set -- --agents-config-option "$1" --select "$2"
+		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
+	) 2> /dev/null || :
+}
+
+## Key names under a prefix; a name that is no setting's may be a pasted secret, so it is only counted.
+AgentsToolsManagerConfigScopeKeys(){ ## scope, key prefix (may be empty), `say` to note the lines left out (may be empty)
+	local keysText keysOne keysOdd=0
+	type AgentsSettingsKeyNamesJoined > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+	keysText="$( AgentsSettingsKeyNamesJoined "${MMDAPP%/}" "$1" "${2:-}" "" )" || :
+	while [ -n "$keysText" ] ; do
+		keysOne="${keysText%%, *}"
+		if [ "$keysOne" = "$keysText" ] ; then keysText="" ; else keysText="${keysText#*, }" ; fi
+		case "$keysOne" in
+			''|'#'*) continue ;;
+			[!ABCDEFGHIJKLMNOPQRSTUVWXYZ]*|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_]*) keysOdd=$(( keysOdd + 1 )) ; continue ;;
+		esac
+		printf '%s\n' "$keysOne"
+	done
+	[ "$keysOdd" = 0 ] || [ -z "${3:-}" ] || echo "# $MDSC_CMD --manager-config-digest: the scope '$1' holds $keysOdd line(s) whose name is not a setting's -- capital letters, digits and _ -- so they are not listed" >&2
+	return 0
+}
+
+## One `line` row: each field one word (whitespace as `_`, empty as `-`), a subject's own fields at the end.
+AgentsToolsManagerConfigLine(){ ## subject, group, key, state, value (may be empty), then the fields a subject adds at the end
+	local lineField lineRow="line"
+	for lineField in "$1" "$2" "$3" "$4" "${5:-}" "${@:6}" ; do
+		while : ; do
+			case "$lineField" in
+				*[[:space:]][[:space:]]*) lineField="${lineField//[[:space:]][[:space:]]/ }" ;;
+				*) break ;;
+			esac
+		done
+		lineField="${lineField//[[:space:]]/_}"
+		lineRow="$lineRow	${lineField:--}"
+	done
+	printf '%s\n' "$lineRow"
+}
+
+## The line of a path: set or missing, with the path either way.
+AgentsToolsManagerConfigPathLine(){ ## subject, group, key, path
+	if [ -n "$4" ] && [ -e "$4" ] ; then
+		AgentsToolsManagerConfigLine "$1" "$2" "$3" set "$4"
+	else
+		AgentsToolsManagerConfigLine "$1" "$2" "$3" missing "$4"
+	fi
+}
+
+## `<mode> <source> <full>`; full is a team rig with a git remote, asked through a pipe that keeps no text of it.
+AgentsToolsManagerConfigMode(){
+	local modeValue modeSource modeFull="no" modeSpec
+	type AgentsToolsWorkspaceMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
+	read -r modeValue modeSource <<< "$( AgentsToolsWorkspaceMode )" || :
+	if [ "$modeValue" = "team-rig" ] ; then
+		type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
+		modeSpec="$( AgentsToolsOwnerSetupOptionSpec TEAM_DATA_GIT_REMOTE 2> /dev/null )" || :
+		[ -z "$modeSpec" ] || ! AgentsToolsManagerConfigValue "${modeSpec%%|*}" TEAM_DATA_GIT_REMOTE | LC_ALL=C grep -q . || modeFull="yes"
+	fi
+	printf '%s %s %s\n' "$modeValue" "$modeSource" "$modeFull"
+}
+
+## The CLI services: what the workspace asks of them, then each CLI and harness leg with its credentials and usability.
+AgentsToolsManagerConfigCli(){
+	type AgentsToolsSpawnSettingsWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.include"
+	local cliKnown cliVendor cliLegs="" cliLeg cliName cliFile cliKey cliKeys cliValue cliPath cliUsable
+	type AgentsToolsCliServiceWaitRound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.include"
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+	for cliKey in SPAWN_HARNESS_TIER WAIT_ROUND_SECONDS WAIT_COLLECT_SECONDS WAIT_MENTIONS_SEARCHER ; do
+		cliValue="$( AgentsToolsConfigOption magic-team --select "$cliKey" 2> /dev/null )" || :
+		if [ -n "$cliValue" ] ; then
+			AgentsToolsManagerConfigLine cli workspace "$cliKey" set "$cliValue"
+		else
+			AgentsToolsManagerConfigLine cli workspace "$cliKey" missing ""
+		fi
+	done
+	if cliPath="$( AgentsToolsSpawnSettingsWorkspace 2> /dev/null )" ; then
+		AgentsToolsManagerConfigLine cli workspace spawn-settings-workspace set "${cliPath:-${MMDAPP%/}}"
+	else
+		AgentsToolsManagerConfigLine cli workspace spawn-settings-workspace missing ""
+	fi
+	cliKnown="$( LC_ALL=C sed -n 's/^DAGC_KNOWN_CLIS="\(.*\)"$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" 2> /dev/null )" || :
+	cliVendor="$( LC_ALL=C sed -n 's/^DAGC_VENDOR_CLIS="\(.*\)"$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" 2> /dev/null )" || :
+	## A leg is a file declaring its provider; name and file are two lines each, since a path may hold any separator.
+	for cliFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
+		[ -f "$cliFile" ] || continue
+		LC_ALL=C grep -q '^HARNESS_PROVIDER_NAME=' "$cliFile" || continue
+		cliName="${cliFile##*/Agents}"
+		cliName="$( printf '%s' "${cliName%Harness.sh}" | LC_ALL=C tr 'A-Z' 'a-z' )"
+		cliLegs="$cliLegs$cliName"$'\n'"$cliFile"$'\n'
+		case " $cliKnown " in *" $cliName "*) ;; *) cliKnown="$cliKnown${cliKnown:+ }$cliName" ;; esac
+	done
+	for cliName in $cliKnown ; do
+		cliKeys="" ; cliUsable="no" ; cliFile="" ; cliLeg=""
+		## A vendor name is never a leg's: it means the vendor's own binary, named without -native.
+		case " $cliVendor " in
+			*" $cliName "*) ;;
+			*)
+				while IFS= read -r cliPath ; do
+					if [ -z "$cliLeg" ] ; then cliLeg="$cliPath" ; continue ; fi
+					[ "$cliLeg" != "$cliName" ] || cliFile="$cliPath"
+					cliLeg=""
+				done <<< "$cliLegs"
+			;;
+		esac
+		if [ -n "$cliFile" ] ; then
+			cliKeys="$( LC_ALL=C sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "$cliFile" 2> /dev/null | LC_ALL=C tr -c 'A-Z0-9_' ' ' || : )" || :
+			case "$cliKeys" in *[!\ ]*) ;; *) cliUsable="yes" ;; esac
+			type AgentsToolsCredentialShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.include"
+			for cliKey in $cliKeys ; do
+				cliValue="$( AgentsToolsConfigOption magic-team --select "$cliKey" 2> /dev/null )" || :
+				if [ -n "$cliValue" ] ; then
+					AgentsToolsManagerConfigLine cli "$cliName" "$cliKey" secret-set "$( AgentsToolsCredentialShown "$cliValue" )"
+					cliUsable="yes"
+				else
+					AgentsToolsManagerConfigLine cli "$cliName" "$cliKey" secret-missing ""
+				fi
+			done
+		elif cliPath="$( command -v "${cliName%-native}" 2> /dev/null )" && [ -n "$cliPath" ] ; then
+			AgentsToolsManagerConfigLine cli "$cliName" present set "$cliPath"
+			cliUsable="yes"
+		else
+			AgentsToolsManagerConfigLine cli "$cliName" present missing ""
+		fi
+		if [ "$cliUsable" = "yes" ] ; then
+			AgentsToolsManagerConfigLine cli "$cliName" usable set yes
+		else
+			AgentsToolsManagerConfigLine cli "$cliName" usable missing no
+		fi
+		AgentsToolsManagerConfigLine cli "$cliName" wait-round set "$( AgentsToolsCliServiceWaitRound "$cliName" )"
+	done
+	return 0
+}
+
+## The main loop, by its state file; no file says that a loop runs now, so none is said here.
+AgentsToolsManagerConfigLoop(){
+	local loopFile="${MMDAPP%/}/.local/agents/main-loop.state" loopLine
+	## Only a team rig runs the main loop: in any other mode nothing of it is said.
+	case "$( AgentsToolsManagerConfigMode )" in "team-rig "*) ;; *) return 0 ;; esac
+	if [ -f "$loopFile" ] && [ -r "$loopFile" ] ; then
+		AgentsToolsManagerConfigLine loop main-loop state-file set "$loopFile"
+		while IFS= read -r loopLine || [ -n "$loopLine" ] ; do
+			case "$loopLine" in
+				MAIN_LOOP_*=?*) AgentsToolsManagerConfigLine loop main-loop "${loopLine%%=*}" set "${loopLine#*=}" ;;
+				MAIN_LOOP_*=) AgentsToolsManagerConfigLine loop main-loop "${loopLine%%=*}" missing "" ;;
+			esac
+		done < "$loopFile"
+	else
+		AgentsToolsManagerConfigLine loop main-loop state-file missing "$loopFile"
+	fi
+	return 0
+}
+
+## THE CHANGEABLE SETTINGS: `<subject>|<group>|<key>|<kind>|<read from>|<default>|<takes>|<saved in>`; no secret here (MAGIC.md).
+agentsManagerConfigSettings="$localManagerInterfaceSettings
+console|history|MDLT_CONSOLE_HISTORY|choice|user system|workspace-personal|workspace-personal=Per User In This Workspace,workspace-separate=Per User And Per Console,workspace-shared=Shared By All Users,local-machine-home=In The Home Of The User,bash-default=The File Bash Uses,user-default=As The User Has It
+console|origin|MDLT_CONSOLE_ORIGIN|choice|user system||@origins|system
+console|detail|MDLT_CONSOLE_DETAIL|choice|user||=<default> (none),true=true (track),full=full (debug)
+control|request|SESSION_CONTROL_REQUEST_SECONDS|number|team|5|1..60
+control|kill|SESSION_CONTROL_KILL_SECONDS|number|team|30|5..600
+control|channel|ROOT_HARNESS_VERBOSITY|choice|team|none|none=Printback,track=Tooling Thread,full=Team Thread
+control|channel|SECURITY_TIER_DEFAULT|choice|team|system|private=Private,system=System,shared=Shared,public=Public"
+
+## Other names of a setting's value, each read and saved as the value it means: `<key>|<name>=<value>,...`.
+agentsManagerConfigFormer="$localManagerInterfaceFormer"
+
+## The keys settings were saved under before, `<was>=<now>`.
+agentsManagerConfigFormerKeys="$localManagerInterfaceFormerKeys"
+
+## Subjects whose changeable lines keep their first form where the digest is not asked in full.
+agentsManagerConfigEarlierForm="interface"
+
+## Why no line of the configuration is changed from a console: the words of its field.
+agentsManagerConfigDeployed="set at deployment: a wizard will change it"
+
+## The settings file of the user the operating system says runs the call; rc 1 where it gives no name.
+AgentsToolsManagerConfigUserFile(){
+	local userName
+	userName="$( id -un 2> /dev/null )" || :
+	[ -n "$userName" ] || return 1
+	printf '%s\n' "${MMDAPP%/}/.local/home/$userName/MDLT.settings.env"
+}
+
+## Reads one of that user's settings, whatever USER the environment names; makes no file.
+AgentsToolsManagerConfigUserValue(){ ## key
+	(
+		USER="$( id -un 2> /dev/null )" ; [ -n "$USER" ] || exit 0
+		set -- --custom-config-option --select "$1"
+		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
+	) 2> /dev/null || :
+}
+
+## The reader says nothing where its write fails, so whoever saves reads the value back.
+AgentsToolsManagerConfigUserSave(){ ## key, value
+	(
+		USER="$( id -un 2> /dev/null )" ; [ -n "$USER" ] || exit 1
+		set -- --custom-config-option --upsert "$1" "$2"
+		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
+	) > /dev/null 2>&1
+}
+
+## One setting of the workspace's own settings file, which consoles read after the user's.
+AgentsToolsManagerConfigSystemValue(){ ## key
+	(
+		set -- --system-config-option --select "$1"
+		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
+	) 2> /dev/null || :
+}
+
+AgentsToolsManagerConfigSystemSave(){ ## key, value
+	(
+		set -- --system-config-option --upsert "$1" "$2"
+		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
+	) > /dev/null 2>&1
+}
+
+AgentsToolsManagerConfigSystemDrop(){ ## key
+	[ -f "${MMDAPP%/}/.local/MDLT.settings.env" ] || return 0
+	(
+		set -- --system-config-option --delete "$1"
+		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
+	) > /dev/null 2>&1
+}
+
+AgentsToolsManagerConfigUserDrop(){ ## key
+	local dropFile
+	dropFile="$( AgentsToolsManagerConfigUserFile )" || return 1
+	[ -f "$dropFile" ] || return 0
+	(
+		USER="$( id -un 2> /dev/null )" ; [ -n "$USER" ] || exit 1
+		set -- --custom-config-option --delete "$1"
+		. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include"
+	) > /dev/null 2>&1
+}
+
+## What a setting takes; `@origins` is made now, from registered workspaces holding the three files a console loads first.
+AgentsToolsManagerConfigSettingOffers(){ ## what its row says it takes
+	if [ "$1" != "@origins" ] ; then printf '%s\n' "$1" ; return 0 ; fi
+	type LocalToolsPlacesMergedText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+	local originsName originsKind originsCeiling originsPath originsRest originsSource="" originsLocal="" originsSeen=$'\n' originsHere="${MMDAPP%/}"
+	while IFS=$'\t' read -r originsName originsKind originsCeiling originsPath originsRest ; do
+		[ "$originsKind" = "workspace" ] || continue
+		originsPath="${originsPath%/}"
+		case "$originsPath" in /*) ;; *) continue ;; esac
+		case "$originsPath$originsName" in *,*|*=*|*'|'*|*[[:space:]]*) continue ;; esac
+		case "$originsSeen" in *$'\n'"$originsPath"$'\n'*) continue ;; esac
+		originsSeen="$originsSeen$originsPath"$'\n'
+		[ -d "$originsPath" ] && [ -r "$originsPath" ] && [ -x "$originsPath" ] || continue
+		! { [ -f "$originsPath/source/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include" ] && [ -f "$originsPath/source/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" ] && [ -f "$originsPath/source/myx/myx.distro-system/sh-lib/SystemContext.include" ] ; } || originsSource="$originsSource,$originsPath/source=$originsName (source)"
+		[ "$originsPath" = "$originsHere" ] || ! { [ -f "$originsPath/.local/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include" ] && [ -f "$originsPath/.local/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" ] && [ -f "$originsPath/.local/myx/myx.distro-system/sh-lib/SystemContext.include" ] ; } || originsLocal="$originsLocal,$originsPath/.local=$originsName (.local)"
+	done <<< "$( LocalToolsPlacesMergedText "$originsHere" quiet 2> /dev/null )"
+	printf '%s\n' "=<default> (own .local)$originsSource$originsLocal"
+}
+
+## One setting of the team, its stdin closed so a reader never takes the caller's.
+AgentsToolsManagerConfigTeamValue(){ ## key
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+	AgentsToolsConfigOption magic-team --select "$1" 2> /dev/null < /dev/null || :
+}
+
+## Nothing is said where the write fails, so whoever saves reads the value back.
+AgentsToolsManagerConfigTeamSave(){ ## key, value
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+	AgentsToolsConfigOption magic-team --upsert "$1" "$2" > /dev/null 2>&1 < /dev/null
+}
+
+## Removes one team setting; where there is no file, none is made.
+AgentsToolsManagerConfigTeamDrop(){ ## key
+	type AgentsSettingsKeyNamesJoined > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+	[ -f "$( AgentsSettingsScopeFile "${MMDAPP%/}" magic-team )" ] || return 0
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+	AgentsToolsConfigOption magic-team --delete "$1" > /dev/null 2>&1 < /dev/null
+}
+
+## rc 0 where a setting takes the value; with `read`, a number is any positive one of up to seven digits, as the tooling reads.
+AgentsToolsManagerConfigSettingTakes(){ ## kind, what it takes, value, `read` (may be empty)
+	case "$3" in ''|*,*|*=*|*'|'*) return 1 ;; esac
+	case "$1" in
+		choice)
+			case ",$2" in *",$3="*) return 0 ;; esac
+		;;
+		number)
+			case "$3" in *[!0123456789]*|0*|????????*) return 1 ;; esac
+			[ -z "${4:-}" ] || return 0
+			[ "$3" -ge "${2%%..*}" ] && [ "$3" -le "${2##*..}" ] && return 0
+		;;
+	esac
+	return 1
+}
+
+## The value another name stands for, else the value itself.
+AgentsToolsManagerConfigSettingFormer(){ ## key, value
+	local formerKey formerPairs
+	while IFS='|' read -r formerKey formerPairs ; do
+		[ "$formerKey" = "$1" ] && [ -n "$2" ] || continue
+		case ",$formerPairs," in
+			*",$2="*)
+				formerPairs=",$formerPairs,"
+				formerPairs="${formerPairs#*,"$2"=}"
+				printf '%s\n' "${formerPairs%%,*}"
+				return 0
+			;;
+		esac
+	done <<< "$agentsManagerConfigFormer"
+	printf '%s\n' "$2"
+}
+
+## `<scope>\t<file>` a changeable setting is saved in.
+AgentsToolsManagerConfigSettingPlace(){ ## places, where its row says it is saved (may be empty)
+	type AgentsSettingsKeyNamesJoined > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+	if [ "${2:-}" = "system" ] ; then
+		printf 'workspace\t%s\n' "${MMDAPP%/}/.local/MDLT.settings.env"
+		return 0
+	fi
+	case " $1 " in
+		*" user "*) printf 'user\t%s\n' "$( AgentsToolsManagerConfigUserFile )" ;;
+		*" team "*) printf 'workspace\t%s\n' "$( AgentsSettingsScopeFile "${MMDAPP%/}" magic-team )" ;;
+		*) return 1 ;;
+	esac
+}
+

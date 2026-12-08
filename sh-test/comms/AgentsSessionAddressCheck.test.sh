@@ -1,53 +1,32 @@
 #!/usr/bin/env bash
-## Behavioural check on the two virtual session addresses, session-current and
-## session-parent, run rather than read. Both resolve in the one address resolver
-## (DistroAgentsToolsResolveTarget): session-current is the session thread of the coworking
-## session the caller works in, session-parent the thread of the session that started it.
-## Holds: the resolver's own answers and refusals; the Slack send, read and react
-## operations, the send tools, the ask tools and Wait all take both names and reach the
-## same thread; a name that names nowhere is refused with one line saying why and what to
-## pass instead, and nothing is posted; every other operation that resolves a target
-## refuses it by the same line; <alias>:<ts> names one message in the conversation an alias
-## names, for each of the six built-in aliases and every operation and tool that acts on one
-## message; a conversation alias whose setting is not there is refused by the resolver's one
-## line; where an alias cannot make sense the refusal says why; the wait operation takes
-## both names as sources, as the Wait
-## tool does; a session that is itself the coworking session -- a native client session,
-## never spawned -- finds its thread in its own record, by the name and by a send or an ask
-## with no target alike, and its bare Wait watches that thread beside the two team
-## conversations it always watched; the
-## harness resolves neither name itself; and the help of each operation and tool that takes
-## an address lists both names. Offline: the
-## Slack-shaped fake curl is first on PATH, model CLIs on PATH only log, and each scenario
-## has its own workspace in a rigTempDir folder (under .local/agents/scratch/sh-test).
+## session-current, session-parent and <alias>:<ts>: the resolver, every operation and tool, and the help. Offline (MAGIC.md).
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-harness-text.include.sh" || exit 1
 ## The name of the address field, read where it is held, so a rename is one line there.
-rigReportsTo="$( LC_ALL=C sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHere/spawn/AgentsTools.SpawnSandbox.include" )"
+rigReportsTo="$( LC_ALL=C sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHere"/*/*.include )"
 rigMember="magic-tester"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
+[ -n "$rigReportsTo" ] || rigRefuse "no include of the package names the address field"
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to send under"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionAddressCheck )" || exit 1
-## The parent's run, alive by the one rule a run is alive by: a stand-in whose own --session-id is
-## the parent's id, ended with the rig, through the one way a check signals what it kept
-## (sh-test/check-fixtures/rig-processes.include.sh). A route to a session goes to a member that runs there.
+## A stand-in whose --session-id is the parent's id makes the parent a live run; a route goes only to one.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 bash -c 'sleep 1800 ; :' rig-run --session-id rig-parent-id > /dev/null 2>&1 < /dev/null &
 rigParentPid=$! ; rigProcNote "$rigParentPid"
 disown "$rigParentPid" 2> /dev/null || :
 trap 'rigProcSignalWithChildren TERM "$rigParentPid" ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/tmp"
-cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 ## A model call anywhere would reach one of these first, and it only logs.
 for rigModel in claude codex ; do
 	printf '#!/bin/sh\necho "%s $*" >> "%s/model-calls"\nexit 1\n' "$rigModel" "$rigTmp" > "$rigTmp/bin/$rigModel"
@@ -91,19 +70,15 @@ rigStart(){ ## scenario directory name
 	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"RIG-CURRENT-OPENER"}],"has_more":false}\n' "${rigCurrent#*:}" > "$rigScenarioDir/replies.${rigCurrent#*:}.json"
 	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"RIG-PARENT-OPENER"}],"has_more":false}\n' "${rigParent#*:}" > "$rigScenarioDir/replies.${rigParent#*:}.json"
 }
-## The session's spawn records. The child's record sits in a folder named for neither id,
-## so only a lookup by record name can find it. The parent's id names its run and its session
-## alike, as a founding run's own id names the session it founded.
+## The child's record sits in a folder named for neither id, so only a lookup by record name finds it.
 rigRecords(){ ## parent id for the child record (none for no parent), the parent's thread (empty for none), a thread the spawn settled in the child's own record (optional)
-	local spawnDir="$rigScenarioDir/ws/.local/agents/spawned"
-	mkdir -p "$spawnDir/child-folder" "$spawnDir/parent-folder" "$spawnDir/prefix-folder"
 	local childLines=""
 	[ "$1" = none ] || childLines="parent-session-id: $1"$'\n'
 	printf -- '---\nspawn-id: rig-child-id\nparent-spawn-id: %s\n%s%s---\n' "$1" "${3:+parent-thread: $3
-}" "$childLines" > "$spawnDir/child-folder/rig-child-id.spawn.md"
+}" "$childLines" | ( rigOwnerWs="$rigScenarioDir/ws" ; rigOwnerStore AgentsSpawnRecordWrite rig-child-id child-folder ) || rigRefuse "the child record was not written"
 	printf -- '---\nsession-id: rig-parent-id\nspawn-id: rig-parent-id\nparent-spawn-id: none\nowner: magic-coordinator\nstatus: spawn-started\n%s---\n' "${2:+session-thread: $2
-}" > "$spawnDir/parent-folder/rig-parent-id.spawn.md"
-	printf -- '---\nspawn-id: rig-parent-id-extra\nparent-spawn-id: none\nsession-thread: CWRONG01:1.1\n---\n' > "$spawnDir/prefix-folder/rig-parent-id-extra.spawn.md"
+}" | ( rigOwnerWs="$rigScenarioDir/ws" ; rigOwnerStore AgentsSpawnRecordWrite rig-parent-id parent-folder ) || rigRefuse "the parent record was not written"
+	printf -- '---\nspawn-id: rig-parent-id-extra\nparent-spawn-id: none\nsession-thread: CWRONG01:1.1\n---\n' | ( rigOwnerWs="$rigScenarioDir/ws" ; rigOwnerStore AgentsSpawnRecordWrite rig-parent-id-extra prefix-folder ) || rigRefuse "the look-alike record was not written"
 }
 ## One scenario with the usual records: a parent that has a thread.
 rigScene(){ ## scenario directory name
@@ -115,9 +90,7 @@ rigEnv(){ ## command... -- run under the scenario's workspace, with no model key
 		RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_DATA_ROOT="$rigScenarioDir/data" "$@" )
 }
-## The calling session: spawn rig-child-id, with the session thread given or with none.
-## Given `native` instead, it is a native client session, rig-native-id, never spawned: it
-## has no spawn id, no session it joined and no thread passed to it.
+## The calling session is spawn rig-child-id; `native` is a client session never spawned, rig-native-id.
 rigAs(){ ## session thread (empty for none; native for the native client session), command...
 	local asThread="$1" ; shift
 	if [ "$asThread" = "native" ] ; then
@@ -126,12 +99,10 @@ rigAs(){ ## session thread (empty for none; native for the native client session
 	fi
 	rigEnv env -u MDAT_SESSION_THREAD -u MDAT_SESSION_ID ${asThread:+MDAT_SESSION_THREAD="$asThread"} MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$MDAT_SKILLSET_ROOT" "$@"
 }
-## The thread recorded for a session that is itself the coworking session, as the spawn
-## proxy records it when the first member is brought in.
+## As the spawn proxy records it for a session that is itself the coworking session.
 rigNativeThread="CNATIVE1:1700000005.000505"
 rigSessionRecord(){ ## session id, thread
-	mkdir -p "$rigScenarioDir/ws/.local/agents/sessions/$1"
-	printf '%s\n' "$2" > "$rigScenarioDir/ws/.local/agents/sessions/$1/session.thread"
+	( rigOwnerWs="$rigScenarioDir/ws" ; rigOwnerSessionThreadSet "$1" "$2" ) || rigRefuse "the thread of session $1 was not written"
 }
 rigPosts(){
 	ls "$rigScenarioDir"/post.* 2>/dev/null | awk 'END { print NR ; }'
@@ -152,7 +123,7 @@ rigResolve(){ ## session thread (empty for none), target, who calls (default: th
 			joined) export MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SESSION_ID=rig-native-id ;;
 			*) export MDAT_SPAWN_SESSION_ID=rig-child-id ;;
 		esac
-		. "$rigHere/slack/AgentsTools.CommsSlack.include" ; . "$rigHere/comms/AgentsTools.CommsResolveTarget.include"
+		. "$rigHere"/*/AgentsTools.CommsSlack.include || exit 1 ; . "$rigHere"/*/AgentsTools.CommsResolveTarget.include || exit 1
 		resolveRc=0
 		resolveOut="$( DistroAgentsToolsResolveTarget "$2" )" || resolveRc=$?
 		printf 'rc=%s %s' "$resolveRc" "$( printf '%s' "$resolveOut" | tr '\n' '|' )"
@@ -180,7 +151,7 @@ rigAssert "a member brought in finds it by the session it joined" "$( rigResolve
 rigAssert "the thread passed to a spawn still comes first"        "$( rigResolve "$rigCurrent" session-current joined )" "rc=0 CHANNEL=CSESS001|THREAD_TS=1700000002.000202"
 rigAssert "the record of another session is not this caller's"    "$( rigResolve "" session-current )" "rc=3 $rigNoCurrent"
 rigAssert "such a session has no parent"                          "$( rigResolve "" session-parent native )" "rc=3 $rigNoParent"
-printf '%s\n' 'not-a-thread' > "$rigScenarioDir/ws/.local/agents/sessions/rig-native-id/session.thread"
+rigSessionRecord rig-native-id not-a-thread
 rigAssert "a record that holds no thread names nowhere"           "$( rigResolve "" session-current native )" "rc=3 $rigNoCurrent"
 
 echo "-- the resolver: session-parent is the thread of the session that started the caller --"
@@ -204,7 +175,7 @@ rigScene resolveStartParent
 rigChild(){ ## parent-spawn-id, start-context, parent-session-id, the address it reports to (may be empty), the member that brought it in (may be empty) -- the child's record, as a start writes it now
 	printf -- '---\nspawn-id: rig-child-id\nparent-spawn-id: %s\nstart-context: %s\nparent-session-id: %s\n%s%s---\n' "$1" "$2" "$3" "${4:+$rigReportsTo: $4
 }" "${5:+parent-member: $5
-}" > "$rigScenarioDir/ws/.local/agents/spawned/child-folder/rig-child-id.spawn.md"
+}" | ( rigOwnerWs="$rigScenarioDir/ws" ; rigOwnerStore AgentsSpawnRecordWrite rig-child-id child-folder ) || rigRefuse "the child record was not written"
 }
 rigChild none joined rig-parent-id
 rigAssert "a start whose caller had no run id: the recorded parent session still names the parent" "$( rigResolve "$rigCurrent" session-parent )" "rc=0 CHANNEL=CPARENT1|THREAD_TS=1700000001.000101|PARENT_SESSION_ID=rig-parent-id"
@@ -230,11 +201,9 @@ rigAssert "control: a bare conversation id"                       "$( rigResolve
 rigAssert "control: another session-like word is no address"      "$( rigResolve "$rigCurrent" session-other )" "rc=2 "
 
 ## One operation, as the calling session's own member.
-rigOpRc=0
 rigOp(){ ## session thread (empty for none), operation and its arguments after the member
 	local opThread="$1" opName="$2" ; shift 2
-	rigOpRc=0
-	rigAs "$opThread" bash "$rigTool" "$opName" --team-member "$rigMember" "$@" < /dev/null > "$rigScenarioDir/op.out" 2> "$rigScenarioDir/op.err" || rigOpRc=$?
+	rigAs "$opThread" bash "$rigTool" "$opName" --team-member "$rigMember" "$@" < /dev/null > "$rigScenarioDir/op.out" 2> "$rigScenarioDir/op.err"
 }
 ## The operation's own error lines, whole: a refusal is one line.
 rigOpErrors(){
@@ -246,46 +215,45 @@ rigReacted(){ ## "<ts> <name>" -- how many times that reaction was asked for
 
 echo "-- the send operation takes both names --"
 rigScene opSendCurrent
-rigOp "$rigCurrent" --slack-send-message session-current RIG-BODY
-rigHolds "$rigScenarioDir/op.err" 'SENT_MESSAGE_TS=' | grep -q yes || rigRefuse "no send reached the fake curl at all: $( grep -m1 ERROR "$rigScenarioDir/op.err" )"
+rigOp "$rigCurrent" --slack-send-message session-current RIG-BODY ; rigOpRc=$?
+LC_ALL=C grep -q -F 'SENT_MESSAGE_TS=' "$rigScenarioDir/op.err" || rigRefuse "no send reached the fake curl at all: $( grep -m1 ERROR "$rigScenarioDir/op.err" )"
 rigAssert "session-current: one post, in the session thread"      "$rigOpRc:$( rigPosts ):$( rigPostedTo "$rigCurrent" )" "0:1:yes"
 rigScene opSendParent
-rigOp "$rigCurrent" --slack-send-message session-parent RIG-BODY
+rigOp "$rigCurrent" --slack-send-message session-parent RIG-BODY ; rigOpRc=$?
 rigAssert "session-parent: one post, in the parent's thread"      "$rigOpRc:$( rigPosts ):$( rigPostedTo "$rigParent" )" "0:1:yes"
 rigAssert "and not in the caller's own"                           "$( rigHolds "$rigScenarioDir/post.1" 'CSESS001' )" no
 rigScene opSendNoCurrent
-rigOp "" --slack-send-message session-current RIG-BODY
-## A SESSION ADDRESS THAT CANNOT BE RESOLVED IS NEVER NOWHERE: the send falls through to the parent's thread, the coordinator's
-## duty thread, then the human-owner's conversation with the bot, addressed to magic-coordinator.
+rigOp "" --slack-send-message session-current RIG-BODY ; rigOpRc=$?
+## An unresolved session address falls to the parent, the coordinator's duty thread, then the human-owner.
 rigAssert "no session thread: the post goes to the parent's thread"  "$rigOpRc:$( rigPosts ):$( rigPostedTo "$rigParent" )" "0:1:yes"
 rigAssert "and the line says so, addressed to magic-coordinator"     "$( rigHolds "$rigScenarioDir/op.err" 'so the post goes to session-parent, addressed to magic-coordinator.' )" yes
 rigStart opSendNoParent
 rigRecords none "$rigParent"
-rigOp "$rigCurrent" --slack-send-message session-parent RIG-BODY
+rigOp "$rigCurrent" --slack-send-message session-parent RIG-BODY ; rigOpRc=$?
 rigAssert "no parent: the post goes to the human-owner's conversation" "$rigOpRc:$( rigPosts )" "0:1"
 rigAssert "and the line says so, addressed to magic-coordinator"     "$( rigHolds "$rigScenarioDir/op.err" 'so the post goes to human-owner, addressed to magic-coordinator.' )" yes
 rigAssert "never the caller's own thread instead"                 "$( rigHolds "$rigScenarioDir/op.err" 'CSESS001' )" no
 
 echo "-- the read operation takes both names --"
 rigScene opRead
-rigOp "$rigCurrent" --slack-read session-current --thread
+rigOp "$rigCurrent" --slack-read session-current --thread ; rigOpRc=$?
 rigAssert "session-current --thread: the session thread is read"  "$rigOpRc:$( rigHolds "$rigScenarioDir/op.err" 'GET conversations.replies channel=CSESS001 ts=1700000002.000202 (full thread' )" "0:yes"
 rigAssert "and what it holds is returned"                         "$( rigHolds "$rigScenarioDir/op.out" 'RIG-CURRENT-OPENER' )" yes
-rigOp "$rigCurrent" --slack-read session-parent
+rigOp "$rigCurrent" --slack-read session-parent ; rigOpRc=$?
 rigAssert "session-parent: the parent thread's opening message"   "$rigOpRc:$( rigHolds "$rigScenarioDir/op.err" 'GET conversations.replies channel=CPARENT1 ts=1700000001.000101 (single message' )" "0:yes"
 rigAssert "and what it holds is returned"                         "$( rigHolds "$rigScenarioDir/op.out" 'RIG-PARENT-OPENER' )" yes
 : > "$RIG_CURL_LOG"
-rigOp "" --slack-read session-current --thread
+rigOp "" --slack-read session-current --thread ; rigOpRc=$?
 rigAssert "no session thread: refused by the one line"            "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-read: $rigNoCurrent"
 rigAssert "and nothing was read"                                  "$( LC_ALL=C grep -c -x 'conversations.replies' "$RIG_CURL_LOG" )" 0
 
 echo "-- the react operation takes both names --"
 rigScene opReact
-rigOp "$rigCurrent" --slack-react session-current eyes
+rigOp "$rigCurrent" --slack-react session-current eyes ; rigOpRc=$?
 rigAssert "session-current: on the session thread's opening message" "$rigOpRc:$( rigReacted '1700000002.000202 eyes' ):$( rigHolds "$rigScenarioDir/op.err" 'POST reactions.add channel=CSESS001 timestamp=1700000002.000202 name=eyes' )" "0:1:yes"
-rigOp "$rigCurrent" --slack-react session-parent eyes
+rigOp "$rigCurrent" --slack-react session-parent eyes ; rigOpRc=$?
 rigAssert "session-parent: on the parent thread's opening message"   "$rigOpRc:$( rigReacted '1700000001.000101 eyes' ):$( rigHolds "$rigScenarioDir/op.err" 'POST reactions.add channel=CPARENT1 timestamp=1700000001.000101 name=eyes' )" "0:1:yes"
-rigOp "" --slack-react session-current eyes
+rigOp "" --slack-react session-current eyes ; rigOpRc=$?
 rigAssert "no session thread: refused by the one line"            "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-react: $rigNoCurrent"
 rigAssert "only the two reactions asked for were placed"          "$(( $( wc -l < "$rigScenarioDir/reactions" ) ))" 2
 
@@ -294,13 +262,13 @@ rigStart opOthers
 rigRecords none ""
 printf 'rig\n' > "$rigScenarioDir/share.txt"
 : > "$RIG_CURL_LOG"
-rigOp "" --slack-edit-message session-parent RIG-BODY
+rigOp "" --slack-edit-message session-parent RIG-BODY ; rigOpRc=$?
 rigAssert "edit-message"                                          "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-edit-message: $rigNoParent"
-rigOp "" --slack-search-messages session-parent --comms-since-utime 1700000000
+rigOp "" --slack-search-messages session-parent --comms-since-utime 1700000000 ; rigOpRc=$?
 rigAssert "search-messages"                                       "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-search-messages: $rigNoParent"
-rigOp "" --slack-file-share session-parent --from-file "$rigScenarioDir/share.txt"
+rigOp "" --slack-file-share session-parent --from-file "$rigScenarioDir/share.txt" ; rigOpRc=$?
 rigAssert "file-share, before anything is uploaded"               "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-file-share: $rigNoParent Nothing was uploaded."
-rigOp "" --slack-delete-message session-parent
+rigOp "" --slack-delete-message session-parent ; rigOpRc=$?
 rigAssert "delete-message, for that one target"                   "$rigOpRc:$( rigOpErrors | sed -n 1p )" "1:⛔ ERROR: DistroAgentsTools --slack-delete-message: $rigNoParent Nothing was deleted for this target; the remaining targets are still attempted."
 rigAssert "and its state is the unresolvable one"                 "$( LC_ALL=C grep -c -x -e 'DELETE_TARGET=session-parent' -e 'DELETE_STATE=unresolvable-target' "$rigScenarioDir/op.out" )" 2
 rigAssert "none of them called Slack to post, edit, delete or upload" "$( LC_ALL=C grep -c -v -x -e 'auth.test' -e 'conversations.info' "$RIG_CURL_LOG" )" 0
@@ -333,9 +301,7 @@ for rigPair in 'SendMessage={"to":"session-current","message":"m"}' 'PushNotific
 	rigAssert "${rigPair%%=*} with no session thread: the one line, nothing posted" "$( rigPosts ):$( rigFirst )" "0:ERROR: $rigNoCurrent Nothing was sent."
 done
 
-## One served call of a tool that always waits for its answer. Nobody answers here, so the
-## call is ended once its question is posted, or by the guard: what is asserted is where
-## the question went, never a result of the wait.
+## An ask nobody answers is ended once its question is posted: only where it went is asserted.
 rigAskCall(){ ## session thread (empty for none), tool name, arguments JSON
 	local askPid askLeft=120
 	set -m
@@ -376,11 +342,9 @@ rigRecords none "$rigParent"
 rigCall "$rigCurrent" RequestPermission '{"to":"session-parent","address_to":"magic-coordinator","question":"May the rig write this file?","refusal_id":"refusal-0","reason":"the rig needs it","task_ref":"dispatch-rig"}'
 rigAssert "RequestPermission with no parent: the one line, nothing posted" "$( rigPosts ):$( rigFirst )" "0:ERROR: RequestPermission: $rigNoParent Nothing was sent."
 
-## What the session's stored wait holds as its sources, as the wait operation recorded them.
-## The sources of a wait as a set: the Wait orders them by their check interval (S5.7), which is the
-## Wait's own business, so a row compares the words sorted, on both sides.
+## A wait's sources are compared sorted: their order is the Wait's own business.
 rigSorted(){ ## words...
-	printf '%s\n' "$*" | LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) print $i ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	printf '%s\n' "$*" | LC_ALL=C awk '{ for ( wordAt = 1 ; wordAt <= NF ; wordAt++ ) print $wordAt ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
 }
 rigWaited(){ ## session id (default: the spawn's)
 	rigSorted "$( LC_ALL=C sed -n 's/^sources: //p' "$rigScenarioDir/ws/.local/agents/sessions/${1:-rig-child-id}/wait/state" 2>/dev/null )"
@@ -409,39 +373,39 @@ rigOpSources(){ ## the sources the wait operation says it waited on
 	rigSorted "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigScenarioDir/op.out" )"
 }
 rigScene opWaitCurrent
-rigOp "$rigCurrent" --wait-for-input --wait-source slack:session-current --wait-timeout 1 --wait-since-utime 1700000100
+rigOp "$rigCurrent" --wait-for-input --wait-source slack:session-current --wait-timeout 1 --wait-since-utime 1700000100 ; rigOpRc=$?
 rigAssert "slack:session-current: the session thread was waited on" "$rigOpRc:$( LC_ALL=C sed -n '1p' "$rigScenarioDir/op.out" ):$( rigOpSources )" "0:WAIT-RESULT: TIMEOUT:slack:$rigCurrent:conversation"
 rigScene opWaitParent
-rigOp "$rigCurrent" --wait-for-input --wait-source slack:session-parent --wait-timeout 1 --wait-since-utime 1700000100
+rigOp "$rigCurrent" --wait-for-input --wait-source slack:session-parent --wait-timeout 1 --wait-since-utime 1700000100 ; rigOpRc=$?
 rigAssert "slack:session-parent: the parent's thread was waited on" "$rigOpRc:$( LC_ALL=C sed -n '1p' "$rigScenarioDir/op.out" ):$( rigOpSources )" "0:WAIT-RESULT: TIMEOUT:slack:$rigParent:conversation"
 rigScene opWaitStored
-rigOp "$rigCurrent" --wait-for-input --wait-default --wait-session-id rig-child-id --wait-source "file:$rigTmp/opWaitStored/drop" --wait-source slack:session-parent --wait-source slack:session-current --wait-timeout 1 --wait-since-utime 1700000100
+rigOp "$rigCurrent" --wait-for-input --wait-default --wait-session-id rig-child-id --wait-source "file:$rigTmp/opWaitStored/drop" --wait-source slack:session-parent --wait-source slack:session-current --wait-timeout 1 --wait-since-utime 1700000100 ; rigOpRc=$?
 rigAssert "a stored wait keeps each name as its thread, the rest as given" "$rigOpRc:$( rigWaited )" "0:$( rigSorted "replies:rig-child-id file:$rigTmp/opWaitStored/drop slack:$rigParent:conversation slack:$rigCurrent:conversation dms:$rigMember mentions:$rigMember wake:$rigMember" )"
 rigScene opWaitNoCurrent
 : > "$RIG_CURL_LOG"
-rigOp "" --wait-for-input --wait-source slack:session-current --wait-timeout 1
+rigOp "" --wait-for-input --wait-source slack:session-current --wait-timeout 1 ; rigOpRc=$?
 rigAssert "no session thread: refused before the wait starts"     "$rigOpRc:$( LC_ALL=C sed -n '1p' "$rigScenarioDir/op.out" )" "1:WAIT-RESULT: ERROR"
 rigAssert "by the one line, the same as the Wait tool gives"      "$( rigOpErrors )" "⛔ ERROR: DistroAgentsSession --wait-for-input: $rigNoCurrent Nothing was waited on."
 rigAssert "and nothing was read"                                  "$( LC_ALL=C grep -c . "$RIG_CURL_LOG" )" 0
 rigStart opWaitNoParent
 rigRecords none "$rigParent"
-rigOp "$rigCurrent" --wait-for-input --wait-source slack:session-parent --wait-timeout 1
+rigOp "$rigCurrent" --wait-for-input --wait-source slack:session-parent --wait-timeout 1 ; rigOpRc=$?
 rigAssert "no parent: refused by the one line"                    "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsSession --wait-for-input: $rigNoParent Nothing was waited on."
 
 echo "-- a session that is itself the coworking session: the name and the default are one thing --"
 rigScene nativeSendName
 rigSessionRecord rig-native-id "$rigNativeThread"
-rigOp native --slack-send-message session-current RIG-BODY
+rigOp native --slack-send-message session-current RIG-BODY ; rigOpRc=$?
 rigAssert "the send operation to session-current: its recorded thread" "$rigOpRc:$( rigPosts ):$( rigPostedTo "$rigNativeThread" )" "0:1:yes"
 rigScene nativeSendDefault
 rigSessionRecord rig-native-id "$rigNativeThread"
-rigOp native --slack-send-message "" RIG-BODY
+rigOp native --slack-send-message "" RIG-BODY ; rigOpRc=$?
 rigAssert "the send operation with no target: the same thread"    "$rigOpRc:$( rigPosts ):$( rigPostedTo "$rigNativeThread" )" "0:1:yes"
 rigScene nativeSendDefaultNone
-rigOp native --slack-send-message "" RIG-BODY
+rigOp native --slack-send-message "" RIG-BODY ; rigOpRc=$?
 rigAssert "with no thread recorded it is refused as before"       "$rigOpRc:$( rigPosts ):$( rigOpErrors )" "1:0:⛔ ERROR: DistroAgentsTools --slack-send-message: <target> missing"
 rigScene spawnSendDefault
-rigOp "$rigCurrent" --slack-send-message "" RIG-BODY
+rigOp "$rigCurrent" --slack-send-message "" RIG-BODY ; rigOpRc=$?
 rigAssert "control: a spawn's send with no target, its session thread" "$rigOpRc:$( rigPosts ):$( rigPostedTo "$rigCurrent" )" "0:1:yes"
 rigScene nativeToolName
 rigSessionRecord rig-native-id "$rigNativeThread"
@@ -477,34 +441,30 @@ rigCall native Wait '{"timeout":1}'
 rigAssert "with no thread recorded: the floor and the two conversations alone" "$( rigWaited rig-native-id )" "$( rigSorted "chat:rig-native-id slack:magic-team slack:human-owner dms:$rigMember mentions:$rigMember wake:$rigMember" )"
 rigScene nativeOpWaitBare
 rigSessionRecord rig-native-id "$rigNativeThread"
-rigOp native --wait-for-input --wait-timeout 1
+rigOp native --wait-for-input --wait-timeout 1 ; rigOpRc=$?
 rigAssert "the wait operation: the same three sources"            "$rigOpRc:$( rigOpSources )" "0:$( rigSorted "slack:magic-team slack:human-owner slack:$rigNativeThread:conversation" )"
 rigScene nativeOpWaitBareNone
-rigOp native --wait-for-input --wait-timeout 1
+rigOp native --wait-for-input --wait-timeout 1 ; rigOpRc=$?
 rigAssert "with no thread recorded: the two conversations alone, as before" "$rigOpRc:$( rigOpSources )" "0:$( rigSorted "slack:magic-team slack:human-owner" )"
 rigScene nativeOpWaitBareBad
 rigSessionRecord rig-native-id not-a-thread
-rigOp native --wait-for-input --wait-timeout 1
+rigOp native --wait-for-input --wait-timeout 1 ; rigOpRc=$?
 rigAssert "a record that holds no thread adds nothing"            "$rigOpRc:$( rigOpSources )" "0:$( rigSorted "slack:magic-team slack:human-owner" )"
 rigScene spawnOpWaitBare
-rigOp "$rigCurrent" --wait-for-input --wait-timeout 1
+rigOp "$rigCurrent" --wait-for-input --wait-timeout 1 ; rigOpRc=$?
 rigAssert "control: a spawn's bare wait is its session thread alone" "$rigOpRc:$( rigOpSources )" "0:slack:$rigCurrent:conversation"
 rigScene spawnOpWaitBareNone
 rigSessionRecord rig-native-id "$rigNativeThread"
-rigOp "" --wait-for-input --wait-timeout 1
+rigOp "" --wait-for-input --wait-timeout 1 ; rigOpRc=$?
 rigAssert "control: a spawn with no thread, beside another session's record: the two alone" "$rigOpRc:$( rigOpSources )" "0:$( rigSorted "slack:magic-team slack:human-owner" )"
 
-## The built-in aliases beside the two session addresses, and one message of an alias's
-## conversation. A scenario that names event-track or event-alert has them set.
-rigAliasSettings(){ ## which of the two event conversations are set: both (default), or track
-	printf 'SLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
-	[ "${1:-both}" != "both" ] || printf 'SLACK_CHANNEL_EVENT_ALERT=CRIGALERT\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
-}
+## The other built-in aliases, and one message of an alias's conversation.
 rigMessage="1700000007.000707"
 rigNoAlert="the setting SLACK_CHANNEL_EVENT_ALERT is not set in this workspace, so event-alert names nowhere. Pass the conversation by its id instead."
-rigAliasScene(){ ## scenario directory name, which event conversations are set
+rigAliasScene(){ ## scenario directory name, which event conversations are set: both (default), or track
 	rigScene "$1"
-	rigAliasSettings "${2:-both}"
+	printf 'SLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
+	[ "${2:-both}" != "both" ] || printf 'SLACK_CHANNEL_EVENT_ALERT=CRIGALERT\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"RIG-ONE-MESSAGE"}],"has_more":false}\n' "$rigMessage" > "$rigScenarioDir/replies.$rigMessage.json"
 }
 
@@ -515,26 +475,26 @@ rigAssert "session-parent:<ts>: that message, in the parent thread's conversatio
 rigAssert "with no session thread it names nowhere, by the same line" "$( rigResolve "" "session-current:$rigMessage" )" "rc=3 $rigNoCurrent"
 rigSessionRecord rig-native-id "$rigNativeThread"
 rigAssert "in a session that is itself the coworking session: its recorded conversation" "$( rigResolve "" "session-current:$rigMessage" native )" "rc=0 CHANNEL=CNATIVE1|THREAD_TS=$rigMessage"
-rigAssert "on the client side an alias of our own side stays refused, with its message too" "$( set +u ; export MDAT_COMMS_SIDE=client MDAT_SESSION_THREAD="$rigCurrent" MMDAPP="$rigScenarioDir/ws" ; . "$rigHere/slack/AgentsTools.CommsSlack.include" ; DistroAgentsToolsResolveTarget "session-current:$rigMessage" client-rig > "$rigScenarioDir/client.out" ; printf 'rc=%s:%s' "$?" "$( LC_ALL=C grep -c "is refused: for 'session-current', this addressee alias is only usable in" "$rigScenarioDir/client.out" )" )" "rc=3:1"
+rigAssert "on the client side an alias of our own side stays refused, with its message too" "$( set +u ; export MDAT_COMMS_SIDE=client MDAT_SESSION_THREAD="$rigCurrent" MMDAPP="$rigScenarioDir/ws" ; . "$rigHere"/*/AgentsTools.CommsSlack.include && . "$rigHere"/*/AgentsTools.CommsResolveTarget.include && DistroAgentsToolsResolveTarget "session-current:$rigMessage" client-rig > "$rigScenarioDir/client.out" ; printf 'rc=%s:%s' "$?" "$( LC_ALL=C grep -c "is refused: for 'session-current', this addressee alias is only usable in" "$rigScenarioDir/client.out" )" )" "rc=3:1"
 
 echo "-- every operation that acts on one message takes <alias>:<ts>, for all six aliases --"
 rigAliasScene opMessageRead
-rigOp "$rigCurrent" --slack-read "session-current:$rigMessage"
+rigOp "$rigCurrent" --slack-read "session-current:$rigMessage" ; rigOpRc=$?
 rigAssert "read session-current:<ts>: that one message"           "$rigOpRc:$( rigHolds "$rigScenarioDir/op.err" "GET conversations.replies channel=CSESS001 ts=$rigMessage (single message" ):$( rigHolds "$rigScenarioDir/op.out" 'RIG-ONE-MESSAGE' )" "0:yes:yes"
-rigOp "$rigCurrent" --slack-read "session-parent:$rigMessage" --thread
+rigOp "$rigCurrent" --slack-read "session-parent:$rigMessage" --thread ; rigOpRc=$?
 rigAssert "read session-parent:<ts> --thread: the thread of that message" "$rigOpRc:$( rigHolds "$rigScenarioDir/op.err" "GET conversations.replies channel=CPARENT1 ts=$rigMessage (full thread" )" "0:yes"
-rigOp "$rigCurrent" --slack-read "event-track:$rigMessage"
+rigOp "$rigCurrent" --slack-read "event-track:$rigMessage" ; rigOpRc=$?
 rigAssert "read event-track:<ts>"                                 "$rigOpRc:$( rigHolds "$rigScenarioDir/op.err" "GET conversations.replies channel=CRIGTRACK ts=$rigMessage (single message" )" "0:yes"
-rigOp "$rigCurrent" --slack-read "magic-team:$rigMessage" --thread
+rigOp "$rigCurrent" --slack-read "magic-team:$rigMessage" --thread ; rigOpRc=$?
 rigAssert "read magic-team:<ts> --thread"                         "$rigOpRc:$( rigHolds "$rigScenarioDir/op.err" "GET conversations.replies channel=CRIG00001 ts=$rigMessage (full thread" )" "0:yes"
 rigAliasScene opMessageReact
-rigOp "$rigCurrent" --slack-react "session-current:$rigMessage" eyes
+rigOp "$rigCurrent" --slack-react "session-current:$rigMessage" eyes ; rigOpRc=$?
 rigAssert "react session-current:<ts>"                            "$rigOpRc:$( rigHolds "$rigScenarioDir/op.err" "POST reactions.add channel=CSESS001 timestamp=$rigMessage name=eyes" )" "0:yes"
-rigOp "$rigCurrent" --slack-react "session-parent:$rigMessage" eyes
+rigOp "$rigCurrent" --slack-react "session-parent:$rigMessage" eyes ; rigOpRc=$?
 rigAssert "react session-parent:<ts>"                             "$rigOpRc:$( rigHolds "$rigScenarioDir/op.err" "POST reactions.add channel=CPARENT1 timestamp=$rigMessage name=eyes" )" "0:yes"
-rigOp "$rigCurrent" --slack-react "event-alert:$rigMessage" eyes
+rigOp "$rigCurrent" --slack-react "event-alert:$rigMessage" eyes ; rigOpRc=$?
 rigAssert "react event-alert:<ts>"                                "$rigOpRc:$( rigHolds "$rigScenarioDir/op.err" "POST reactions.add channel=CRIGALERT timestamp=$rigMessage name=eyes" )" "0:yes"
-rigOp "$rigCurrent" --slack-react magic-team eyes
+rigOp "$rigCurrent" --slack-react magic-team eyes ; rigOpRc=$?
 rigAssert "react on a conversation alias alone: refused, it names no message" "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-react: a specific <ts> is required -- use <channel>:<ts>, or <alias>:<ts> for a message in the conversation an alias names"
 rigAssert "the three reactions asked for were placed, and no other" "$( LC_ALL=C sort "$rigScenarioDir/reactions" | tr '\n' '|' )" "$rigMessage eyes|$rigMessage eyes|$rigMessage eyes|"
 rigAliasScene opMessageEdit
@@ -545,41 +505,41 @@ rigAssert "edit-message event-track:<ts>"                         "$( rigHolds "
 rigOp "$rigCurrent" --slack-edit-message session-parent RIG-BODY
 rigAssert "edit-message session-parent alone: the opening message of that thread" "$( rigHolds "$rigScenarioDir/op.err" "chat.update channel=CPARENT1 ts=${rigParent#*:} " )" yes
 : > "$RIG_CURL_LOG"
-rigOp "$rigCurrent" --slack-edit-message event-track RIG-BODY
+rigOp "$rigCurrent" --slack-edit-message event-track RIG-BODY ; rigOpRc=$?
 rigAssert "edit-message on a conversation alias alone: refused, it names no message" "$rigOpRc:$( rigOpErrors ):$( LC_ALL=C grep -c -x 'chat.update' "$RIG_CURL_LOG" )" "1:⛔ ERROR: DistroAgentsTools --slack-edit-message: a specific <ts> is required -- use <channel>:<ts>, or <alias>:<ts> for a message in the conversation an alias names:0"
 rigAliasScene opMessageDelete
 rigOp "$rigCurrent" --slack-delete-message "session-current:$rigMessage" "magic-team:$rigMessage" session-parent
 rigAssert "delete-message takes each: an alias with its message, and a session address alone" "$( LC_ALL=C grep -c -e "chat.delete channel=CSESS001 ts=$rigMessage " -e "chat.delete channel=CRIG00001 ts=$rigMessage " -e "chat.delete channel=CPARENT1 ts=${rigParent#*:} " "$rigScenarioDir/op.err" )" 3
 : > "$RIG_CURL_LOG"
-rigOp "$rigCurrent" --slack-delete-message human-owner
+rigOp "$rigCurrent" --slack-delete-message human-owner ; rigOpRc=$?
 rigAssert "delete-message on a conversation alias alone: refused, it names no message" "$rigOpRc:$( rigOpErrors | sed -n 1p ):$( LC_ALL=C grep -c -x 'chat.delete' "$RIG_CURL_LOG" )" "1:⛔ ERROR: DistroAgentsTools --slack-delete-message: a specific <ts> is required -- use <channel>:<ts>, or <alias>:<ts> for a message in the conversation an alias names. Nothing was deleted for 'human-owner'; the remaining targets are still attempted.:0"
 rigAliasScene opMessageSendCurrent
-rigOp "$rigCurrent" --slack-send-message "session-current:$rigMessage" RIG-BODY
+rigOp "$rigCurrent" --slack-send-message "session-current:$rigMessage" RIG-BODY ; rigOpRc=$?
 rigAssert "send to session-current:<ts>: a reply in the thread of that message" "$rigOpRc:$( rigPosts ):$( rigPostedTo "CSESS001:$rigMessage" )" "0:1:yes"
 rigAliasScene opMessageSendTrack
-rigOp "$rigCurrent" --slack-send-message "event-track:$rigMessage" RIG-BODY
+rigOp "$rigCurrent" --slack-send-message "event-track:$rigMessage" RIG-BODY ; rigOpRc=$?
 rigAssert "send to event-track:<ts>"                              "$rigOpRc:$( rigPosts ):$( rigPostedTo "CRIGTRACK:$rigMessage" )" "0:1:yes"
 rigAliasScene opMessageSendAlert
-rigOp "$rigCurrent" --slack-send-message event-alert RIG-BODY
+rigOp "$rigCurrent" --slack-send-message event-alert RIG-BODY ; rigOpRc=$?
 rigAssert "send to event-alert alone: a new message there, in no thread" "$rigOpRc:$( rigPosts ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"CRIGALERT"' ):$( rigHolds "$rigScenarioDir/post.1" '"thread_ts"' )" "0:1:yes:no"
 
 echo "-- a conversation alias whose setting is not there names nowhere, by the resolver's one line --"
 rigAliasScene opNoSetting track
 printf 'rig\n' > "$rigScenarioDir/share.txt"
 : > "$RIG_CURL_LOG"
-rigOp "$rigCurrent" --slack-send-message event-alert RIG-BODY
+rigOp "$rigCurrent" --slack-send-message event-alert RIG-BODY ; rigOpRc=$?
 rigAssert "send"                                                  "$rigOpRc:$( rigPosts ):$( rigOpErrors )" "1:0:⛔ ERROR: DistroAgentsTools --slack-send-message: $rigNoAlert Nothing was sent."
-rigOp "$rigCurrent" --slack-read event-alert --oldest 1
+rigOp "$rigCurrent" --slack-read event-alert --oldest 1 ; rigOpRc=$?
 rigAssert "read"                                                  "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-read: $rigNoAlert"
-rigOp "$rigCurrent" --slack-react "event-alert:$rigMessage" eyes
+rigOp "$rigCurrent" --slack-react "event-alert:$rigMessage" eyes ; rigOpRc=$?
 rigAssert "react"                                                 "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-react: $rigNoAlert"
-rigOp "$rigCurrent" --slack-edit-message "event-alert:$rigMessage" RIG-BODY
+rigOp "$rigCurrent" --slack-edit-message "event-alert:$rigMessage" RIG-BODY ; rigOpRc=$?
 rigAssert "edit-message"                                          "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-edit-message: $rigNoAlert"
-rigOp "$rigCurrent" --slack-delete-message "event-alert:$rigMessage"
+rigOp "$rigCurrent" --slack-delete-message "event-alert:$rigMessage" ; rigOpRc=$?
 rigAssert "delete-message"                                        "$rigOpRc:$( rigOpErrors | sed -n 1p )" "1:⛔ ERROR: DistroAgentsTools --slack-delete-message: $rigNoAlert Nothing was deleted for this target; the remaining targets are still attempted."
-rigOp "$rigCurrent" --slack-search-messages event-alert --comms-since-utime 1700000000
+rigOp "$rigCurrent" --slack-search-messages event-alert --comms-since-utime 1700000000 ; rigOpRc=$?
 rigAssert "search-messages"                                       "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-search-messages: $rigNoAlert"
-rigOp "$rigCurrent" --slack-file-share event-alert --from-file "$rigScenarioDir/share.txt"
+rigOp "$rigCurrent" --slack-file-share event-alert --from-file "$rigScenarioDir/share.txt" ; rigOpRc=$?
 rigAssert "file-share"                                            "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-file-share: $rigNoAlert Nothing was uploaded."
 rigAssert "none of them called Slack"                             "$( LC_ALL=C grep -c -v -x -e 'auth.test' -e 'conversations.info' "$RIG_CURL_LOG" )" 0
 rigOp "$rigCurrent" --slack-read event-track --oldest 1
@@ -588,25 +548,25 @@ rigAssert "control: the one that is set still resolves"           "$( rigOpError
 echo "-- where an alias cannot make sense it is refused, and the line says why --"
 rigAliasScene opNoSense
 : > "$RIG_CURL_LOG"
-rigOp "$rigCurrent" --slack-search-messages session-current --comms-since-utime 1700000000
+rigOp "$rigCurrent" --slack-search-messages session-current --comms-since-utime 1700000000 ; rigOpRc=$?
 rigAssert "search-messages with a session address: it names one thread, the search wants a whole conversation" "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-search-messages: 'session-current' names one thread, and this operation searches a whole conversation over a time window, so a session address is refused here. To read that thread, use --slack-read <team-member> session-current --thread."
-rigOp "$rigCurrent" --slack-search-messages "magic-team:$rigMessage" --comms-since-utime 1700000000
+rigOp "$rigCurrent" --slack-search-messages "magic-team:$rigMessage" --comms-since-utime 1700000000 ; rigOpRc=$?
 rigAssert "search-messages with <alias>:<ts>: one message, refused as <channel>:<ts> is" "$rigOpRc:$( rigOpErrors | LC_ALL=C grep -c "names one specific message (<channel>:<ts>), and this operation searches a whole conversation" )" "1:1"
-rigOp "$rigCurrent" --slack-file-info magic-team
+rigOp "$rigCurrent" --slack-file-info magic-team ; rigOpRc=$?
 rigAssert "file-info: a file is named by its id, never by a place" "$rigOpRc:$( rigOpErrors | LC_ALL=C grep -c "'magic-team' is not a Slack file id" )" "1:1"
-rigOp "$rigCurrent" --slack-file-fetch session-current "$rigScenarioDir/fetched"
+rigOp "$rigCurrent" --slack-file-fetch session-current "$rigScenarioDir/fetched" ; rigOpRc=$?
 rigAssert "file-fetch: the same, and nothing is written"          "$rigOpRc:$( rigOpErrors | LC_ALL=C grep -c "'session-current' is not a Slack file id" ):$( [ -e "$rigScenarioDir/fetched" ] && printf written || printf none )" "1:1:none"
 rigAssert "none of them called Slack"                             "$( LC_ALL=C grep -c -v -x -e 'auth.test' -e 'conversations.info' "$RIG_CURL_LOG" )" 0
 
 echo "-- the wait operation and the tools take <alias>:<ts> too --"
 rigAliasScene opWaitMessage
-rigOp "$rigCurrent" --wait-for-input --wait-source "slack:session-current:$rigMessage" --wait-timeout 1 --wait-since-utime "$rigMessage" --wait-addressee URIGOWNER
+rigOp "$rigCurrent" --wait-for-input --wait-source "slack:session-current:$rigMessage" --wait-timeout 1 --wait-since-utime "$rigMessage" --wait-addressee URIGOWNER ; rigOpRc=$?
 rigAssert "slack:session-current:<ts>: the thread of that message, for its answer" "$rigOpRc:$( LC_ALL=C sed -n '1p' "$rigScenarioDir/op.out" ):$( rigOpSources )" "0:WAIT-RESULT: TIMEOUT:slack:CSESS001:$rigMessage"
-rigOp "$rigCurrent" --wait-for-input --wait-source "slack:session-parent:$rigMessage:conversation" --wait-timeout 1 --wait-since-utime 1700000100
+rigOp "$rigCurrent" --wait-for-input --wait-source "slack:session-parent:$rigMessage:conversation" --wait-timeout 1 --wait-since-utime 1700000100 ; rigOpRc=$?
 rigAssert "slack:session-parent:<ts>:conversation: any new post in the thread of that message" "$rigOpRc:$( rigOpSources )" "0:slack:CPARENT1:$rigMessage:conversation"
-rigOp "$rigCurrent" --wait-for-input --wait-source slack:session-current:conversation --wait-timeout 1 --wait-since-utime 1700000100
+rigOp "$rigCurrent" --wait-for-input --wait-source slack:session-current:conversation --wait-timeout 1 --wait-since-utime 1700000100 ; rigOpRc=$?
 rigAssert "slack:session-current:conversation: the session thread, as the name alone" "$rigOpRc:$( rigOpSources )" "0:slack:$rigCurrent:conversation"
-rigOp "" --wait-for-input --wait-source "slack:session-current:$rigMessage" --wait-timeout 1 --wait-since-utime "$rigMessage" --wait-addressee URIGOWNER
+rigOp "" --wait-for-input --wait-source "slack:session-current:$rigMessage" --wait-timeout 1 --wait-since-utime "$rigMessage" --wait-addressee URIGOWNER ; rigOpRc=$?
 rigAssert "with no session thread: the one line"                  "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsSession --wait-for-input: $rigNoCurrent Nothing was waited on."
 rigAliasScene toolMessageSend
 rigCall "$rigCurrent" SendMessage "{\"to\":\"session-parent:$rigMessage\",\"message\":\"m\"}"
@@ -633,39 +593,40 @@ rigAssert "and it asks the one resolver"                          "$( rigHarness
 rigAssert "it reads no parent thread from a spawn record"         "$( rigHarnessCat | LC_ALL=C grep -c -e '\^parent-thread: ' -e 'AgentsHarnessParentThread' )" 0
 
 echo "-- the help of each operation and tool that takes an address lists both names --"
-rigWire="$rigHere/harness/AgentsOpenAiChatWire.sh"
+rigWire="$( printf '%s' "$rigHere"/*/AgentsOpenAiChatWire.sh )"
 ## SubagentHandback takes no address: where it goes is the tooling's.
 for rigHelpTool in SendMessage ReportFindings PushNotification Artifact AskQuestion ConfirmReadback EscalateDecision RequestPermission Wait ; do
 	rigAssert "the tool $rigHelpTool" "$( LC_ALL=C grep -F -- "{\"type\":\"function\",\"function\":{\"name\":\"$rigHelpTool\"," "$rigWire" | LC_ALL=C awk '{ print ( index( $0, "session-current" ) > 0 ) ( index( $0, "session-parent" ) > 0 ) ; }' )" 11
 done
-rigManual="$rigHere/help/Help.DistroAgentsTools.help.md"
-rigSyntax="$rigHere/help/Help.DistroAgentsTools.include"
+rigManual="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.help.md )"
+rigSyntax="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.include )"
+[ -f "$rigWire" ] && [ -f "$rigManual" ] && [ -f "$rigSyntax" ] || rigRefuse "the wire or the help pair is not one file of the package"
 for rigHelpOp in send-message read react ; do
 	rigAssert "the syntax line of --slack-$rigHelpOp" "$( LC_ALL=C grep -- "^echo \"📘 syntax: DistroAgentsSlack.fn.sh --slack-$rigHelpOp \\[--team-member <team-member>\\] " "$rigSyntax" | LC_ALL=C grep -c -e 'session-current|session-parent' )" 1
-	rigAssert "the manual entry of --slack-$rigHelpOp" "$( LC_ALL=C awk -v want="--slack-$rigHelpOp" '
-		/^\t\t--/ { split( $0, word, " " ) ; inEntry = ( word[1] == want ) ; }
-		inEntry && /session-current/ { current = 1 ; }
-		inEntry && /session-parent/ { parent = 1 ; }
-		END { print current + 0 "" parent + 0 ; }' "$rigManual" )" 11
+	rigAssert "the manual entry of --slack-$rigHelpOp" "$( LC_ALL=C awk -v wantEntry="--slack-$rigHelpOp" '
+		/^\t\t--/ { split( $0, headWords, " " ) ; inEntry = ( headWords[1] == wantEntry ) ; }
+		inEntry && /session-current/ { hasCurrent = 1 ; }
+		inEntry && /session-parent/ { hasParent = 1 ; }
+		END { print hasCurrent + 0 "" hasParent + 0 ; }' "$rigManual" )" 11
 done
 for rigHelpOp in delete-message edit-message ; do
 	rigAssert "the syntax lines of --slack-$rigHelpOp, each" "$( LC_ALL=C grep -- "^echo \"📘 syntax: DistroAgentsSlack.fn.sh --slack-$rigHelpOp \\[--team-member <team-member>\\] " "$rigSyntax" | LC_ALL=C grep -c -v -e '<channel>:<ts>|<alias>:<ts>|session-current|session-parent ' )" 0
 done
 for rigHelpOp in send-message read react delete-message edit-message ; do
-	rigAssert "<alias>:<ts> in the syntax line and the manual entry of --slack-$rigHelpOp" "$( LC_ALL=C grep -- "^echo \"📘 syntax: DistroAgentsSlack.fn.sh --slack-$rigHelpOp \\[--team-member <team-member>\\] " "$rigSyntax" | LC_ALL=C grep -c -F -e '<alias>:<ts>' | LC_ALL=C sed 's/^[1-9][0-9]*$/yes/' ):$( LC_ALL=C awk -v want="--slack-$rigHelpOp" '
-		/^\t\t--/ { split( $0, word, " " ) ; inEntry = ( word[1] == want ) ; }
-		inEntry && /<alias>:<ts>/ { said = 1 ; }
-		END { print said + 0 ; }' "$rigManual" )" "yes:1"
+	rigAssert "<alias>:<ts> in the syntax line and the manual entry of --slack-$rigHelpOp" "$( LC_ALL=C grep -- "^echo \"📘 syntax: DistroAgentsSlack.fn.sh --slack-$rigHelpOp \\[--team-member <team-member>\\] " "$rigSyntax" | LC_ALL=C grep -c -F -e '<alias>:<ts>' | LC_ALL=C sed 's/^[1-9][0-9]*$/yes/' ):$( LC_ALL=C awk -v wantEntry="--slack-$rigHelpOp" '
+		/^\t\t--/ { split( $0, headWords, " " ) ; inEntry = ( headWords[1] == wantEntry ) ; }
+		inEntry && /<alias>:<ts>/ { hasAlias = 1 ; }
+		END { print hasAlias + 0 ; }' "$rigManual" )" "yes:1"
 done
 for rigHelpTool in SendMessage AskQuestion Wait ; do
 	rigAssert "a name with :<ts> in the tool $rigHelpTool" "$( LC_ALL=C grep -F -- "{\"type\":\"function\",\"function\":{\"name\":\"$rigHelpTool\"," "$rigWire" | LC_ALL=C grep -c -F -e 'session-current:<ts>' -e 'slack:<name>:<ts>' )" 1
 done
 for rigHelpOp in --slack-delete-message --slack-edit-message --slack-search-messages --slack-file-share --wait-for-input ; do
-	rigAssert "the manual entry of $rigHelpOp" "$( LC_ALL=C awk -v want="$rigHelpOp" '
-		/^\t\t--/ { split( $0, word, " " ) ; inEntry = ( word[1] == want ) ; }
-		inEntry && /session-current/ { current = 1 ; }
-		inEntry && /session-parent/ { parent = 1 ; }
-		END { print current + 0 "" parent + 0 ; }' "$rigManual" )" 11
+	rigAssert "the manual entry of $rigHelpOp" "$( LC_ALL=C awk -v wantEntry="$rigHelpOp" '
+		/^\t\t--/ { split( $0, headWords, " " ) ; inEntry = ( headWords[1] == wantEntry ) ; }
+		inEntry && /session-current/ { hasCurrent = 1 ; }
+		inEntry && /session-parent/ { hasParent = 1 ; }
+		END { print hasCurrent + 0 "" hasParent + 0 ; }' "$rigManual" )" 11
 done
 
 echo "-- no model was called anywhere --"

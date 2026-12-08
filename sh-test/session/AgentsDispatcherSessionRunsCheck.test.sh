@@ -11,7 +11,7 @@
 ## Red before the defect is fixed: the arm at sh-scripts/DistroAgentsDispatcher.fn.sh:132 calls
 ## `AgentsToolsDispatcherListRuns`, which no file defines, so the call dies at 127 with
 ## "AgentsToolsDispatcherListRuns: command not found" and prints no row. The real body is
-## `AgentsToolsThisSessionRuns` (sh-lib/session/AgentsTools.ThisSession.include:804).
+## `AgentsToolsThisSessionRuns` (sh-lib/session/AgentsTools.ThisSession.include:713).
 ## Offline: the workspace, its spawn records and its skills folder are this rig's own temp tree;
 ## nothing opens a socket.
 set -u

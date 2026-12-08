@@ -11231,10 +11231,10 @@ Reads shrunk `users.list` rows from stdin, one member per line, tab-separated `i
 - Environment: `ETP_KIND`; `ETP_MEMBER`; `ETP_MEMBERS` (` <name> ... `, the team's members); `ETP_SESSION` (the id of the run the post is about: the participant's own, a spawn's id, never the coworking session's it may have joined); `ETP_FIELDS` (name=value per line, the last of a name wins); `ETP_DIR` (where each post's files are written: `000001.blocks`, its boxes as a JSON array; `000001.text`, its short text for a notification; `000001.plain.001...`, the same post as plain text); `ETP_USERS` (` <slack id>=<name> ...`, who a message's author is); `ETP_WAIT_STATE` (a file holding the session's previous Wait set, read first and left holding this post's last one; empty for none); `ETP_NOW` (epoch seconds, the moment the post is made: the time of a kind's own lines); `ETP_ROWS` (rows on stdout instead of a post).
 - Slack's limits are fixed here, counted in characters as Slack counts: a section's text is at most 3000, a box has at most 10 children, a post at most 50 blocks with every box's children counted too, and a plain-text post at most 8192, a message's `text`.
 - Exit 3: the template has no block for the kind. Run with `LC_ALL=C`: lengths are bytes, and `charLength()` counts the UTF-8 characters.
-- Template filling: each `{{slot}}` is replaced by position, never `gsub`, so `&` and `\` in a value pass through; `[[ ... ]]` is kept only when every slot in it has a value; an empty slot outside a group is required and counted in `requiredEmpty`; a line whose first field was left out opens with the next one, not with its ` · ` or ` / `.
+- Template filling: each `{{slot}}` is replaced by position, never `gsub`, so `&` and `\` in a value pass through; `[[ ... ]]` is kept only when every slot in it has a value; an empty slot outside a group is required and counted in the shared filler's `ttRequiredEmpty`; a line whose first field was left out opens with the next one, not with its ` · ` or ` / `.
 - A box's subtitle is left out when a required slot of it is empty, so with no date where its template requires one. Its date is one Slack date token made by `sldTokenAs` in the format its subject's template gives, its fallback the UTC date and time, made where it is sent and never escaped. It is at most 150 characters, Slack's limit, and never cut inside its date; longer, it is the date token alone where there is one, else a cut at 147.
-- The plain-text rendering cuts at line boundaries into parts of at most `cap` characters. A part that starts inside a block repeats its header, a header never ends a part, and every header but a part's first has one empty line before it.
-- A value in a box's title is sent unescaped, since a title is rich text, with its backticks kept apart as `\001` from the template's own, which mark the title's code spans (`titleElements`), and put back where the title's text is written (`titleElement`) and named (`titlePlain`). A value in Slack mrkdwn text is escaped once, where it lands: `&`, `<` and `>` as the entities Slack decodes; its backticks stay, but inside a template code span (`ttInCode`), which cannot hold one, each is the modifier letter grave accent U+02CB.
+- The plain-text rendering cuts at line boundaries into parts of at most `plainCap` characters. A part that starts inside a block repeats its header, a header never ends a part, and every header but a part's first has one empty line before it.
+- A value in a box's title is sent unescaped, since a title is rich text, with its backticks kept apart as `\001` from the template's own, which mark the title's code spans, and put back where the title's text is written (`titleElement`) and named (`namePlain`). A value in Slack mrkdwn text is escaped once, where it lands: `&`, `<` and `>` as the entities Slack decodes; its backticks stay, but inside a template code span (`ttInCode`), which cannot hold one, each is the modifier letter grave accent U+02CB.
 
 ## sh-lib/slack/AgentsSlackSearchMatches.awk
 
@@ -12416,3 +12416,100 @@ One team, two organisations. The `--client-*` prefix and the `client:<addressee>
 - The ask tools reach both sides. The record keeps the side, so the answer is read where the question was asked.
 
 Offline: a stand-in `curl` logs each call with its token, and answers a thread only for the token planted for it. Not shown: real Slack or Atlassian answers, and a real client session.
+
+## AgentsPromptPrefetchCheck: what it guards
+
+The reads a spawned member is told to make on its way to armed are made for it, as one block of its first message with a cache marker at its end. The content is the `Skill` tool's own answers, kept in a cache stamped with every source file. The check holds that:
+
+- the block holds the armed file, the team sections the brief names, and the routine only under `cache-prefix: routine`;
+- the run is armed at its start, and a later identical read answers in one line;
+- any source change, a damaged entry, a range or another file is served or rebuilt as usual;
+- nothing is prefetched for a plain run, a member with no armed file, a served call, or `MDAT_HARNESS_PREFETCH=off`;
+- both wires carry the same text, and two spawns of one member send the same bytes through the marker;
+- the cache lifetime changes only the markers, and another value is refused before any request;
+- `magic-team.work-duty` declares `extended`, so its routine is not preloaded.
+
+## AgentsMemberPendingReplyCheck: what it guards
+
+- A list shows the member's own open records. `--all` and `--any-owner` widen it, and `--count` counts what the list shows.
+- Settle closes the member's own open question with a reason. It refuses another member's record and a readback, and of two racing settles one closes.
+- A session settles as itself. The coordinator settles another member's question, and amends a closed verdict.
+- A list rebuilds the pending-replies registry by the one rebuild function. A read by id and `--count` leave the file as it lies.
+- Each open record says whether its asking run is alive (`asker-live:`), measured at the read and stored nowhere. An ask is matched to the run's own id, never to the coworking session it joined.
+- A read by id prints, after the list lines, all the stores hold of that ask (`PENDING-REPLY-STORED:`).
+
+Offline: the rig's own `ps` comes first on PATH, so no process of the host is seen.
+
+## AgentsManagerTeamMemberCheck: what it guards
+
+- The list prints one `member` row each, byte for byte: this workspace's members in registry order, then members set up only elsewhere, then unreachable ones, never dropped. It rebuilds `team-members` and reads `team-members-names` as it lies.
+- The read prints the member's row, information, identity bullets, sessions (live first), grants and settings. Grants are `--list-permissions` rows and settings are `--manager-config-digest` lines.
+- A credential never prints whole, only its first quarter and a `*` for each further character.
+- Refusals are one line, status 1, nothing on stdout. Both operations are refused from inside a member's session.
+- The help pair carries the row forms the output is checked against.
+
+Offline: the rig's own `ps` and `curl` come first on PATH.
+
+## AgentsMagicSpawnSessionCheck: what it guards
+
+- Exactly one of `--routine` and `--routine-default`. Named members are spawned as given, else the routine's `executors`, which must be a plain list of existing members.
+- Every name is asked before anyone starts, so one wrong name starts nobody.
+- Several members run as children of one agent-less parent, which watches them, queues past `--workers`, and closes over their outcomes. `--partition-scope` gives one child per member and scope.
+- Two spawns inside one second each get their own dispatch item and receipt.
+- At the limit of runs a start is queued as an inquiry to the coordinator.
+- Participants and likely needs are checked before anything starts, and no participant is started.
+
+Offline: a stand-in console records each brief and a stand-in `curl` answers Slack.
+
+## AgentsSessionAddressCheck: what it guards
+
+- `session-current` is the caller's coworking session thread. `session-parent` is the thread of the session that started it. Both resolve in `DistroAgentsToolsResolveTarget` alone.
+- The Slack operations, the send and ask tools, `Wait` and the wait operation take both names. Every other operation refuses them by one line saying why and what to pass.
+- `<alias>:<ts>` is one message in the conversation any built-in alias names. An alias with no setting is refused by one line.
+- A native session that is itself the coworking session reads its thread from its own record.
+- The harness resolves neither name, and each operation's help lists both.
+
+Offline: a stand-in `curl`, and model CLIs that only log.
+
+## AgentsTools.CommsCache.include
+
+One folder per channel for the machine: `.local/cache/comms/<service>/<service>-<id>/`.
+
+- `.state.txt`: `<pulled at> <covered from> <newest>`, the read's head line, and the pull recipe `<how> <target> <member> <as bot>`.
+- `.pulling.txt`: the one-pull lock with its epoch.
+- `YYYYMM/messages.txt`: one line per message, oldest first, continuations joined by \037.
+- `YYYYMM/<ts>.body.txt`: the whole text of a message over the line cap.
+- `YYYYMM/<file id>.<name>`: a file a message carried, fetched once.
+- `.local/cache/comms/.interest/<service>-<id>`: the channel's last read and TTL. It is deleted at 36 hours, and not refreshed past 48.
+
+A direct conversation's id carries the reading account's user id, `bot` for the team bot. A `client-*` read carries the client account first, because its ids are its own workspace's.
+
+**Waiting.** A reader that misses waits on the folder's fifo `.ready` after adding a line to `.waiting`. The puller writes one character per line. The fifo is opened by the redirection of the read or write alone, since an `exec` would take a caller's descriptor.
+
+**Outbox.** One record a line: session, block, member, identity, method, payload. `why=` and `local=` ride in front of the payload, so older records still parse. The pusher moves the file to `outbox.pushing.txt` and keeps `<sent> <retry-at> <attempts>` in `.push.txt`. A record left for later holds its place.
+
+**Own posts** are stored once as they are posted, tagged `[local: <id>]`. The Slack ts is a second line with the same tag. A read serves one line per tag, and skips an untagged copy of a recorded ts.
+
+A thread folder made by our own post gets a `slack-local-thread` recipe, which no puller polls.
+
+## AgentsAuthorityResolveCheck: what it guards
+
+Authority to resolve a run's pending question is held by the run's `reports-to`, by the owners role, and by whoever the owners role grants it by a recorded permission. A console account is `user-<account>`, never the owners role. Mapped to an owner (`HUMAN_OWNER_CONSOLE_ACCOUNT`), it gets a confirmation on the owner's channel as a second factor.
+
+- Without authority the call fails, naming it and both options. A dismissal or a deny needs none.
+- `--escalate-wait`: exit 0 approved and acted, 1 denied, 124 at `--timeout`, none by default. `--escalate-stop` lets Cancel withdraw and Enqueue leave it pending.
+- `--escalate-enqueue`: `PENDING <id>`, acted on by the sweep.
+- Escalation goes to `reports-to`, then up its chain. A coordinator goes to its parent session, else whoever started it, else the owners role, never to itself.
+- The waiter reads its own request's thread, prints progress, and a repeat joins the request already made. The console polls its own requests.
+
+## AgentsTools.ThisSession.include
+
+ThisSession's operations act on the session of the call and take no session, thread or target. Nothing existing is renamed into it. Each is a name of its own over the same machinery: the session chat file, Wait's `chat:` source, the Slack send.
+
+`--get-session-channel-id`, `--post-session-channel`, `--post-tier-message`, `--get-session-thread [--own]`, `--wait-session-channel`, `--get-dispatch-text`, `--get-uninvited-participants`, `--executor-checkpoint-push|-rewind|-exit`, `--idle-wait`, `--state-line`, `--session-floor-remove`, `--set-session-topic`, `--set-session-chapter`, `--list-session-runs`.
+
+**Checkpoint.** A shell call has no hand on the conversation, so it writes `sessions/<spawn id>/checkpoint.request`, read by the harness at the round's end. A native client's run, or a routine that does not allow it, gets a notice with rc 0, so a routine's `push opening` step is harmless everywhere.
+
+**Idle wait.** It waits on the floor, the routine's `input-scan-def:` scans as `scan:` sources, its `wait-sources:`, and the run's own wake marker. It returns to a checkpoint only for a single-participant routine or a run with no routine. Others keep their conversation. It marks the run idle. Open CheckList work is given back instead, except the wait-for-more item. A work duty holding a checkpoint may declare the count of its pending items and carry them across.
+
+**Topic and chapter.** The executor sets them. Anyone else escalates to the executor and up. The topic is `session-comment` on every record, and the thread root post is edited to match where the bot posted it.
