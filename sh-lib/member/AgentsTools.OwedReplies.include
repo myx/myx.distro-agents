@@ -21,9 +21,10 @@ AgentsToolsOwedRepliesFile(){ ## member -- sets owedFile and makes the folder. r
 
 ## rc 0 where Slack holds that exact message: its answer carries the message's own permalink. rc 1 where it answers that no
 ## message carries it, which is what leaves an ask row behind a revise, whose record keeps the ts of its first post. rc 2 for
-## any other answer, an `ok:true` with no permalink among them, which proves nothing either way, so the row stays and is asked
-## again. `chat.getPermalink` is the one call that answers about a message itself: one call a row, and no conclusion drawn from
-## a `thread_not_found`, which `conversations.replies` answers for messages Slack holds too.
+## any other answer, an `ok:true` with no permalink among them, which proves nothing either way: the row stays owed, and its
+## answer is kept in `<member>.proved` so no later pass spends the bound on it again. `chat.getPermalink` is the one call that
+## answers about a message itself: one call a row, and no conclusion drawn from a `thread_not_found`, which
+## `conversations.replies` answers for messages Slack holds too.
 AgentsToolsOwedRepliesMessageHere(){ ## member, reply address
 	local hereChannel hereTs hereBody hereRc=0
 	hereChannel="${2#slack:}" ; hereChannel="${hereChannel%%:*}"
@@ -69,8 +70,8 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 	## A ROW IS PROVED ONCE, AND A PASS PROVES AT MOST ITS BOUND. Only a row whose time stamp may name no message is proved: an ask
 	## row, whose record keeps the ts of its first post through a revise, and a whole-second ts, which is the local mirror's own
 	## store line. Either shape is one call of `chat.getPermalink`, whose verdict is kept in <member>.proved or <member>.dismissed
-	## so no later pass asks again. Past the bound the rest wait a pass, which costs the member nothing: such a row is owed and
-	## listed already.
+	## so no later pass asks again. An answer that proves nothing either way is kept there too, with the row still owed. Past the
+	## bound the rest wait a pass, which costs the member nothing: such a row is owed and listed already.
 	owedProveMax="${MDAT_OWED_PROVE_MAX:-4}"
 	case "$owedProveMax" in ''|*[!0123456789]*) owedProveMax=4 ;; esac
 	owedProveLeft="$owedProveMax"
@@ -84,9 +85,13 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 			owedProveLeft=$(( owedProveLeft - 1 ))
 			owedProvedRc=0
 			AgentsToolsOwedRepliesMessageHere "$1" "$owedLineKey" || owedProvedRc=$?
+			## An answer neither way -- an `ok:true` with no permalink, a rate limit, a failed call -- is recorded too. The row stays
+			## owed and listed, and it is not asked again: without the record it spends the pass's whole bound on every pass and no
+			## other row is ever proved.
 			case "$owedProvedRc" in
 				1) owedDismissed="$owedDismissed $owedLineKey " ; printf '%s\t%s\t%s\n' "$owedNow" "$owedLineKey" "no message Slack holds carries that ts" >> "$owedFile.dismissed" 2> /dev/null || : ;;
 				0) owedProved="$owedProved $owedLineKey " ; printf '%s\t%s\t%s\n' "$owedNow" "$owedLineKey" "the message is there" >> "$owedFile.proved" 2> /dev/null || : ;;
+				*) owedProved="$owedProved $owedLineKey " ; printf '%s\t%s\t%s\n' "$owedNow" "$owedLineKey" "the read answered neither way, so the row stays owed" >> "$owedFile.proved" 2> /dev/null || : ;;
 			esac
 		done < "$owedFile"
 	fi
@@ -149,10 +154,11 @@ AgentsToolsOwedRepliesPrint(){ ## member, now (epoch), conversations
 }
 
 ## The newest owed reply, as `<channel>:<ts>`, into the variable. No fork. Filters: channel, user, age in seconds. rc 1 for none.
-## An address the member dismissed is never the place to answer.
+## An address the member dismissed is never the place to answer, and a row is picked only where it addresses the member by the
+## one rule of AgentsOwedRepliesRule.awk. That rule is written out here in shell, because this call path starts no process.
 AgentsToolsOwedRepliesNewest(){ ## out variable, member, channel, user, max age (0 for none), now (epoch)
-	local owedStoreFile="" owedLineEpoch owedLineKey owedLineUser owedLineText owedKeyRest owedKeyChannel owedKeyTs owedDismissedKeys="" owedDismissedAt owedDismissedRest
-	local owedBestKey="" owedBestEpoch=-1 owedBadKeys="" owedMaxAge="${5:-}" owedNowEpoch="${6:-}"
+	local owedStoreFile="" owedLineEpoch owedLineKey owedLineUser owedLineText owedLineOwn owedLineOwed owedKeyRest owedKeyChannel owedKeyTs owedDismissedKeys="" owedDismissedAt owedDismissedRest
+	local owedBestKey="" owedBestEpoch=-1 owedBadKeys="" owedMaxAge="${5:-}" owedNowEpoch="${6:-}" owedMemberId="" owedIdFile owedRowMember owedRowId owedRowRest
 	AgentsToolsOwedRepliesPathInto owedStoreFile "${2:-}" || return 1
 	[ -s "$owedStoreFile" ] || return 1
 	case "$owedMaxAge" in ''|*[!0123456789]*) owedMaxAge=0 ;; esac
@@ -162,7 +168,18 @@ AgentsToolsOwedRepliesNewest(){ ## out variable, member, channel, user, max age 
 	[ ! -f "$owedStoreFile.dismissed" ] || while IFS=$'\t' read -r owedDismissedAt owedLineKey owedDismissedRest ; do
 		[ -z "$owedLineKey" ] || owedDismissedKeys="$owedDismissedKeys $owedLineKey "
 	done < "$owedStoreFile.dismissed"
-	while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineUser owedLineText ; do
+	## The member's own account id, for a row that names it as <@U...>: read from the identity directory's own file, never through
+	## AgentsSlackIdentityRows, which is an awk and would cost this call path a process.
+	type AgentsSlackIdentitiesFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || return 1
+	AgentsSlackIdentitiesFileInto owedIdFile
+	if [ -s "$owedIdFile" ] ; then
+		while IFS='=' read -r owedRowMember owedRowId owedRowRest || [ -n "$owedRowMember" ] ; do
+			[ "$owedRowMember" = "${2:-}" ] || continue
+			case "$owedRowId" in U[A-Z0-9]*) owedMemberId="$owedRowId" ;; esac
+			break
+		done < "$owedIdFile"
+	fi
+	while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineUser owedLineText owedLineOwn ; do
 		case "$owedLineKey" in slack:*) ;; *) continue ;; esac
 		case "$owedDismissedKeys" in *" $owedLineKey "*) continue ;; esac
 		owedKeyRest="${owedLineKey#slack:}" ; owedKeyChannel="${owedKeyRest%%:*}" ; owedKeyTs="${owedKeyRest#*:}"
@@ -176,6 +193,12 @@ AgentsToolsOwedRepliesNewest(){ ## out variable, member, channel, user, max age 
 			owedBadKeys="$owedBadKeys$owedLineKey"$'\n'
 			continue
 		fi
+		owedLineOwed=""
+		case "$owedLineOwn" in own) owedLineOwed=1 ;; esac
+		case "$owedKeyChannel" in D*) owedLineOwed=1 ;; esac
+		case "$owedLineText" in *"[ask: "*|*"[inbox: "*|*"@${2:-}"*|*"*_${2:-}_*"*) owedLineOwed=1 ;; esac
+		if [ -n "$owedMemberId" ] ; then case "$owedLineText" in *"<@$owedMemberId>"*) owedLineOwed=1 ;; esac ; fi
+		[ -n "$owedLineOwed" ] || continue
 		[ -z "${3:-}" ] || [ "$owedKeyChannel" = "$3" ] || continue
 		[ -z "${4:-}" ] || [ "$owedLineUser" = "$4" ] || continue
 		case "$owedLineEpoch" in ''|*[!0123456789]*) continue ;; esac

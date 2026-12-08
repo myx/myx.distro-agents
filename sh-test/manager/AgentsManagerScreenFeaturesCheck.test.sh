@@ -179,6 +179,35 @@ box b
 RIGSCRIPT
 rigAssert "the Install of LanceDB has a plan the operation says is blocked: it says so and Run does nothing" "$( rigVal on.selected ) $( rigHolds b 'less than 1 GB free' ) [$( rigVal pressed.dialogSays )] $( LC_ALL=C grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "$rigLance:install 2 [the plan is blocked: less than 1 GB free] 0"
 
+echo "-- 2b. a broken row keeps its update, and the update asks the plan first --"
+rigCase broken
+{
+	rigRow feature "$rigLance" - not-installed - - - "$rigCmd install $rigLance lancedb" - - platform=macOS_arm64
+	rigRow feature "$rigAi" - installed 2687365743 2790000000 yes - - - host.os=Darwin
+	rigRow part "$rigAi" qwen3-4b-q4_k_m broken 2497280256 2913493632 yes - "$rigCmd update $rigAi qwen3-4b-q4_k_m" "$rigCmd uninstall $rigAi qwen3-4b-q4_k_m" "part=chat; why=the_file_size_differs_from_the_manifest"
+} > "$MANAGER_SCREEN_RIG/rows.--manager-feature-list"
+rigRow plan update "$rigAi" qwen3-4b-q4_k_m - - 234767114240 - 17179869184 no - > "$MANAGER_SCREEN_RIG/rows.--manager-feature-part update $rigAi qwen3-4b-q4_k_m"
+rigScript <<'RIGSCRIPT'
+at @features
+turn
+wait list 30
+rowids ids
+keys DOWN DOWN DOWN DOWN DOWN
+turn
+get on
+keys ENTER
+wait plan 30
+turn
+get asked
+box d
+keys ESC
+turn
+get esc
+RIGSCRIPT
+rigAssert "a broken part draws the update and the uninstall the tooling gave it" "$( rigVal ids )" ".. $rigLance $rigLance:install $rigAi $rigAi/qwen3-4b-q4_k_m $rigAi/qwen3-4b-q4_k_m:update $rigAi/qwen3-4b-q4_k_m:uninstall"
+rigAssert "its update is reached, and Enter reads the plan of the operation, without --yes, and shows it" "$( rigVal on.selected ) $( rigCalled "--manager-feature-part update $rigAi qwen3-4b-q4_k_m" ) $( rigVal asked.dialogTitle )" "$rigAi/qwen3-4b-q4_k_m:update 1 Update qwen3-4b-q4_k_m"
+rigAssert "Esc closes that plan and nothing was run" "[$( rigVal esc.dialog )] $( LC_ALL=C grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 0"
+
 echo "-- 3. Local AI in This Machine: the parts, and their uses --"
 rigCase ai
 rigScript <<'RIGSCRIPT'
